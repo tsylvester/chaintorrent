@@ -5,8 +5,8 @@
 //! Single-use presence-confirmed mutation and lock-release authorizations wrap move-only `SingleUseWrapper` from [`boundary_wrappers::single_use_wrapper`], lock leases and service transitions carry `FencingToken` and `ExecutionIdempotencyScopeKind` from [`boundary_wrappers::idempotency_primitives`], holder principals and compatibility suites bind `PrincipalId` and `CompatibilitySuiteId` from [`protocol_products::deployment_identity`], authenticated daemon binaries bind `MerkleRootProduct` (`CtMerkle512Root`) from [`protocol_products::merkle_commitment`], and product fingerprints delegate to `SecretWrapper::keyed_digest` from [`boundary_wrappers::secret_wrapper`].
 //!
 //! Requirements:
-//! - `SI-06`
-//! - `IC-03`
+//! - `SI-06@v2`
+//! - `IC-03@v2`
 //!
 //! Architectural surface and owned types:
 //! - Width, duration, frame-ceiling, and digest-customization constants:
@@ -51,9 +51,9 @@
 //!     - Constructed infallibly via `LifecycleMemberDeclaration::new(params: LifecycleMemberDeclarationParams) -> Self` over `identifier: LifecycleIdentifier`, `host_platform: LifecycleHostPlatform`, `privilege_admission: LifecyclePrivilegeScopeAdmission`, `lock_admission: LifecycleLockScopeAdmission`, `principal_admission: LifecyclePrincipalWidthAdmission`, `finality_profile: LifecycleMemberFinalityProfile`, and `crash_repeating_primary_mutations: BTreeSet<LifecyclePrimaryMutationOperation>`, or at a boundary via `LifecycleMemberDeclaration::try_new(params: LifecycleMemberDeclarationBoundaryParams) -> LifecycleMemberDeclarationTryNewReturn`.
 //!     - Exposes `identifier`, `host_platform`, `accepted_privilege_scopes`, `accepted_lock_scopes`, `accepted_principal_id_forms`, `accepted_suite_id_forms`, `accepted_binary_root_codecs`, `accepted_operations`, `accepted_command_forms`, `accepted_authorization_slots`, `emitted_outcome_forms`, `accepted_finality_modes`, `finality_declaration`, `crash_repeating_operations`, `crash_repetition_for_operation`, and `const fn has_inner_family_selections(&self) -> bool` (`false`, because OS lifecycle adapters receive holder-scoped collaborators directly from the composition root rather than selecting inner stage families).
 //! - Typed views, owned boundary product wrappers, and family invocation envelopes:
-//!   - `LifecycleCommandProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`) over `LifecycleLockCommandView`, `LifecycleServiceCommandView`, and `LifecycleCommandView` (`LifecycleCommandView::form_descriptor`), keeping private `form_descriptor: LifecycleCommandFormDescriptor` and `LifecycleEncodingVersion::V1`-prefixed `encoding: Vec<u8>`, exposing `try_new`, `form_descriptor`, `decode_receipt`, `keyed_digest`, and `input_fingerprint`.
+//!   - `LifecycleCommandProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`) over `LifecycleLockCommandView`, `LifecycleServiceCommandView`, and `LifecycleCommandView` (`LifecycleCommandView::form_descriptor`), keeping private `form_descriptor: LifecycleCommandFormDescriptor` and `LifecycleEncodingVersion::V1`-prefixed `encoding: Vec<u8>`, exposing `try_new`, `form_descriptor`, `decode_receipt`, `keyed_digest`, `input_fingerprint`, and `#[cfg(any(test, feature = "test-support"))]` borrow-only `encoded_bytes(&self) -> &[u8]`.
 //!   - Move-only (`!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc`/`Rc`) `SingleUseLifecycleAuthorizationProduct` over `LifecycleAuthorizationView` (`LifecycleAuthorizationView::form_descriptor`) and `SingleUseWrapper` from [`boundary_wrappers::single_use_wrapper`]:
-//!     Exposes `try_new`, `form_descriptor`, `single_use_form_descriptor`, borrow-only standalone and relational `decode_receipt` (over `LifecycleAuthorizationReceiptParams<'a> { pub accepted_form: LifecycleAuthorizationFormDescriptor, pub expected_command: Option<LifecycleExpectedCommandRelation<'a>> }`), borrow-only `keyed_digest` and `input_fingerprint`, consuming `commit(self, params: SingleUseCommitParams) -> SingleUseLifecycleAuthorizationCommitReturn` returning `SingleUseLifecycleAuthorizationCommitOutcome { pub commit_receipt: SingleUseCommitReceipt, pub authorization_view: LifecycleAuthorizationView }` or move-only `SingleUseLifecycleAuthorizationCommitError` (`reason`, `into_unconsumed`), descriptor-only `Debug` and `Display`, and `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`.
+//!     Exposes `try_new`, `form_descriptor`, `single_use_form_descriptor`, borrow-only standalone and relational `decode_receipt` (over `LifecycleAuthorizationReceiptParams<'a> { pub accepted_form: LifecycleAuthorizationFormDescriptor, pub expected_command: Option<LifecycleExpectedCommandRelation<'a>> }`), borrow-only `keyed_digest` and `input_fingerprint`, consuming `commit(self, params: SingleUseCommitParams) -> SingleUseLifecycleAuthorizationCommitReturn` returning `SingleUseLifecycleAuthorizationCommitOutcome { pub commit_receipt: SingleUseCommitReceipt, pub authorization_view: LifecycleAuthorizationView }` or move-only `SingleUseLifecycleAuthorizationCommitError` (`reason`, `into_unconsumed`), descriptor-only `Debug` and `Display`, and `#[cfg(any(test, feature = "test-support"))]` borrow-only `encoded_bytes(&self) -> &[u8]`, `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`.
 //!   - `LifecycleOutcomeProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`) over `LifecycleLockOutcomeView`, `LifecycleServiceOutcomeView`, and `LifecycleOutcomeView` (`LifecycleOutcomeView::form_descriptor`), keeping private `form_descriptor: LifecycleOutcomeFormDescriptor` and `LifecycleEncodingVersion::V1`-prefixed `encoding: Vec<u8>`, exposing `try_new`, `form_descriptor`, `decode_receipt`, `to_settled_output_slot` (producing a `OutputSlotCustodyMode::PublicMultiUse` `SettledOutputSlot` from [`boundary_wrappers::idempotency_primitives`]), `decode_from_outcome_slot` (validating `OutputSlotCustodyMode::PublicMultiUse` and full `V1` receipt conformance on durable replay), `keyed_digest`, and `input_fingerprint`.
 //!   - Family call and port envelopes: move-only `LifecycleFamilyInput { pub command: LifecycleCommandProduct, pub authorization: Option<SingleUseLifecycleAuthorizationProduct> }` (with non-consuming `input_forms(&self) -> LifecycleInputFormBundle`, descriptor-only `Debug`, and `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`), `LifecycleInvocationEnvelope` (`Fresh(LifecycleFamilyInput)`, `ResumeByKey`), and `LifecycleFamilyOutput { pub outcome: LifecycleOutcomeProduct }` (`Clone`, `Debug`, `PartialEq`, `Eq`).
 //! - Secret-free uniquely owned thread-safe error `LifecycleDeclarationError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding zero `Arc`/`Rc` handles and zero raw secret bytes):
@@ -62,7 +62,9 @@
 //!   - Finality and plan-parameter variants: `ResumableFinalityForbidsPostEffectRefusal`, `InconsistentPostAdmissionRefusalDeclaration`, `InspectionOperationForbidsFinalityMode { operation: LifecycleOperationKind }`, `InspectionOperationForbidsAuthorizationSlot { operation: LifecycleOperationKind }`, `MutatingOperationRequiresFinalityMode { operation: LifecycleOperationKind }`, `SagaCompletionRequiresResumableFinality { operation: LifecycleOperationKind }`, `SlotRelationWithoutAuthorizationSlot`, and `AuthorizationScopeDisagreesWithStagePlan`.
 //!   - Member-declaration variants: `EmptyDeclaredSet { field: LifecycleDeclaredSetField }`, `CompensableMemberMissingSagaOperations`, `PrimaryFinalityNotAdmitted { finality_mode: LifecycleFinalityMode }`, `NonMutatingCrashRepetitionOperation { operation: LifecycleOperationKind }`, `UnadmittedCrashRepetitionOperation { operation: LifecycleOperationKind }`, and `InconsistentDeclaredFormSets`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
+//!   - Borrow-only raw-byte projections `LifecycleCommandProduct::encoded_bytes(&self) -> &[u8]` (borrowing `self.encoding.as_slice()`) and `SingleUseLifecycleAuthorizationProduct::encoded_bytes(&self) -> &[u8]` (delegating to `SingleUseWrapper::expose_secret_bytes` without copying, decoding, or consuming move-only `self`).
 //!   - Owned-object `Overrides` and `build_*` builders for every struct, view, constructor/boundary/receipt/digest parameter object (handing borrows ahead of `Overrides`), `LifecycleFamilyInput`, `LifecycleFamilyOutput`, named relational input pair `RelatedLifecycleInputPair { pub command: LifecycleCommandProduct, pub authorization: SingleUseLifecycleAuthorizationProduct }` (`RelatedLifecycleInputPairOverrides`, `build_related_lifecycle_input_pair`), and real validated instances (`build_lifecycle_unit_name`, `build_lifecycle_finality_declaration`, `build_lifecycle_stage_plan_params`, `build_lifecycle_member_declaration`, `build_lifecycle_command_product`, `build_single_use_lifecycle_authorization_product`, `build_lifecycle_outcome_product`), plus untrusted byte-wrapping helpers (`wrap_untrusted_lifecycle_command_bytes`, `wrap_untrusted_single_use_lifecycle_authorization_bytes`, `wrap_untrusted_lifecycle_outcome_bytes`) for fuzz and malformed-encoding receipt tests.
+//!   - Custom `SingleUseFormDescriptor` byte wrapper `try_wrap_untrusted_single_use_lifecycle_authorization_with_single_use_form(form_descriptor: LifecycleAuthorizationFormDescriptor, single_use_form_descriptor: SingleUseFormDescriptor, raw_bytes: &[u8]) -> SingleUseLifecycleAuthorizationTryNewReturn`, deterministic `SecretCustodyClass::MemoryOnly` authorization builder `build_memory_only_single_use_lifecycle_authorization_product(base_view: &LifecycleAuthorizationView) -> SingleUseLifecycleAuthorizationProduct`, and deterministic just-out-of-bounds `LifecycleEncodingVersion::V1` wire-frame fixture builders `build_out_of_bounds_lifecycle_command_products(base_view: &LifecycleCommandView) -> Vec<LifecycleCommandProduct>` and `build_out_of_bounds_single_use_lifecycle_authorizations(base_view: &LifecycleAuthorizationView) -> Vec<SingleUseLifecycleAuthorizationProduct>` (reusing the field-offset computation of the malformed-frame corruption helpers).
 //!   - Multi-sample seeded `proptest` form builders (`arb_lifecycle_command_product_for_form`, `arb_lifecycle_command_product`, `arb_single_use_lifecycle_authorization_for_form`, `arb_single_use_lifecycle_authorization`, `arb_related_lifecycle_input_pair`, `arb_lifecycle_outcome_product_for_form`, `arb_lifecycle_outcome_product`) covering every closed form-descriptor variant, boundary extreme (`1`- and `64`-byte unit names, `MIN`/`MAX` lease TTL and deadline bounds, `EvmBytes20` and `ProtocolBytes64` principals, installed vs. uninstalled outcomes, provisional vs. committed forms), seeded interior ranges, and matching `RelatedLifecycleInputPair` values.
 //!   - Shrinking malformed-encoding `proptest` generators (`arb_malformed_lifecycle_command_product`, `arb_malformed_single_use_lifecycle_authorization`, `arb_mismatched_lifecycle_input_pair`, `arb_malformed_lifecycle_outcome_product`) composing empty buffers, unsupported `LifecycleEncodingVersion` wire codes, wrong frame lengths, non-canonical boolean or zero-padding bytes, all-zero principals/suites/roots/nonces/tokens/timestamps, out-of-range lease TTLs and deadlines, installed/uninstalled binary-commitment contradictions, and cross-slot principal/unit/fencing-floor mismatches wrapped under valid form descriptors.
 //!   - Reusable four-slot form conformance runner `run_lifecycle_declaration_form_conformance(deps: &LifecycleFormConformanceDeps, params: LifecycleFormConformanceParams, payload: LifecycleFormConformancePayload) -> LifecycleFormConformanceReturn` (`Result<LifecycleFormConformanceSuccessReturn, LifecycleFormConformanceError>`) replaying persisted `LifecycleDeclarationRegressionCase` fixtures (`LifecycleProductSample`, `LifecycleFormConformanceCheck` with `ALL` and `name`, reconstructing `!Clone` `SingleUseLifecycleAuthorizationProduct` on each pass) ahead of seeded `proptest` runs.
@@ -76,69 +78,45 @@
 //!   Outcome: every `ALL` slice is strictly ascending under `Ord` and `wire_code`, collecting reversed `ALL` into `BTreeSet` reproduces `ALL`, and parameterized descriptors order deterministically by variant then field.
 //!
 //! Branches (closed-set `name`, `try_from_name`, `wire_code`, and `try_from_wire_code` across all wire-coded identifiers, plus `name` on narrowed subsets, admission enums, and `LifecycleDeclaredSetField`):
-//! - `BRANCH-IDENTIFIER-SPELLING`:
-//!   Condition: any closed variant of `LifecycleDeclarationDomain`, `LifecycleEncodingVersion`, `LifecycleIdentifier`, `LifecycleHostPlatform`, `LifecyclePrivilegeScope`, `LifecycleLockScope`, `LifecycleTargetKind`, `LifecycleOperationKind`, `LifecycleFinalityMode`, `LifecycleRefusalPosture`, `LifecycleCrashRepetitionBehavior`, `LifecycleRestartPolicy`, `LifecycleAuthorizationKind`, `LifecycleLockStatus`, `LifecycleServiceRegistrationState`, `LifecycleServiceRuntimeState`, `LifecycleInputSlot`, `LifecycleInheritedProperty`, `LifecycleSlotRelation`, `LifecycleDeclaredSetField`, narrowed operation subsets, or non-empty admission subsets is queried via `name(self)`.
-//!   Decision: exhaustive `match` maps each closed variant to its distinct canonical lowercase snake-case `&'static str` spelling.
-//!   Dependency: none.
+//! - `BRANCH-IDENTIFIER-SPELLING`: Condition: any closed variant of `LifecycleDeclarationDomain`, `LifecycleEncodingVersion`, `LifecycleIdentifier`, `LifecycleHostPlatform`, `LifecyclePrivilegeScope`, `LifecycleLockScope`, `LifecycleTargetKind`, `LifecycleOperationKind`, `LifecycleFinalityMode`, `LifecycleRefusalPosture`, `LifecycleCrashRepetitionBehavior`, `LifecycleRestartPolicy`, `LifecycleAuthorizationKind`, `LifecycleLockStatus`, `LifecycleServiceRegistrationState`, `LifecycleServiceRuntimeState`, `LifecycleInputSlot`, `LifecycleInheritedProperty`, `LifecycleSlotRelation`, `LifecycleDeclaredSetField`, narrowed operation subsets, or non-empty admission subsets is queried via `name(self)`.
+//!   Decision: exhaustive `match` maps each closed variant to its distinct canonical lowercase snake-case `&'static str` spelling. Dependency: none.
 //!   Outcome: returns the variant's distinct static spelling.
-//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME`:
-//!   Condition: boundary `name` matches one spelling in the target wire-coded identifier's `ALL` slice.
-//!   Decision: total spelling comparison across `ALL` locates the unique owning variant.
-//!   Dependency: `<Identifier>::name`.
+//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME`: Condition: boundary `name` matches one spelling in the target wire-coded identifier's `ALL` slice.
+//!   Decision: total spelling comparison across `ALL` locates the unique owning variant. Dependency: `<Identifier>::name`.
 //!   Outcome: returns `Ok(variant)`.
-//! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME`:
-//!   Condition: boundary `name` matches no spelling in the target wire-coded identifier's `ALL` slice.
-//!   Decision: spelling scan exhausts `ALL` without match and fails closed at the text boundary.
-//!   Dependency: `<Identifier>::name`.
+//! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME`: Condition: boundary `name` matches no spelling in the target wire-coded identifier's `ALL` slice.
+//!   Decision: spelling scan exhausts `ALL` without match and fails closed at the text boundary. Dependency: `<Identifier>::name`.
 //!   Outcome: returns `Err(LifecycleDeclarationError::UnknownIdentifierName { domain, unrecognized_name: name.to_owned() })`.
-//! - `BRANCH-IDENTIFIER-WIRE-CODE`:
-//!   Condition: any closed variant of a wire-coded lifecycle identifier is queried via `wire_code(self)`.
-//!   Decision: exhaustive `match` maps each variant to its distinct nonzero `u8` wire code (`1_u8..=N_u8`).
-//!   Dependency: none.
+//! - `BRANCH-IDENTIFIER-WIRE-CODE`: Condition: any closed variant of a wire-coded lifecycle identifier is queried via `wire_code(self)`.
+//!   Decision: exhaustive `match` maps each variant to its distinct nonzero `u8` wire code (`1_u8..=N_u8`). Dependency: none.
 //!   Outcome: returns the variant's nonzero `u8` wire code.
-//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE`:
-//!   Condition: boundary `wire_code` equals the declared nonzero `u8` code of a variant in the target identifier's `ALL` slice.
-//!   Decision: total wire-code check across `ALL` selects the owning variant.
-//!   Dependency: `<Identifier>::wire_code`.
+//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE`: Condition: boundary `wire_code` equals the declared nonzero `u8` code of a variant in the target identifier's `ALL` slice.
+//!   Decision: total wire-code check across `ALL` selects the owning variant. Dependency: `<Identifier>::wire_code`.
 //!   Outcome: returns `Ok(variant)`.
-//! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE`:
-//!   Condition: boundary `wire_code` matches no variant in the target identifier's `ALL` slice (`0_u8` or out-of-range code).
-//!   Decision: wire-code check rejects unrecognized or zero wire code fail-closed.
-//!   Dependency: `<Identifier>::wire_code`.
+//! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE`: Condition: boundary `wire_code` matches no variant in the target identifier's `ALL` slice (`0_u8` or out-of-range code).
+//!   Decision: wire-code check rejects unrecognized or zero wire code fail-closed. Dependency: `<Identifier>::wire_code`.
 //!   Outcome: returns `Err(LifecycleDeclarationError::UnknownWireCode { domain, wire_code })`.
 //!
 //! Branches (`LifecycleFinalityMode::requires_compensation_and_finalizer`):
-//! - `BRANCH-FINALITY-MODE-REQUIRES-SAGA-WIRING`:
-//!   Condition: `self` equals `LifecycleFinalityMode::Compensable`.
-//!   Decision: exhaustive `match` identifies provisional stages requiring both an idempotent finalizer and an idempotent compensation wired in the plan.
-//!   Dependency: none.
+//! - `BRANCH-FINALITY-MODE-REQUIRES-SAGA-WIRING`: Condition: `self` equals `LifecycleFinalityMode::Compensable`.
+//!   Decision: exhaustive `match` identifies provisional stages requiring both an idempotent finalizer and an idempotent compensation wired in the plan. Dependency: none.
 //!   Outcome: returns `true`.
-//! - `BRANCH-FINALITY-MODE-RESUMABLE-NO-SAGA-WIRING`:
-//!   Condition: `self` equals `LifecycleFinalityMode::Resumable`.
-//!   Decision: exhaustive `match` identifies stages retried to completion under their key with zero compensation or finalizer wiring.
-//!   Dependency: none.
+//! - `BRANCH-FINALITY-MODE-RESUMABLE-NO-SAGA-WIRING`: Condition: `self` equals `LifecycleFinalityMode::Resumable`.
+//!   Decision: exhaustive `match` identifies stages retried to completion under their key with zero compensation or finalizer wiring. Dependency: none.
 //!   Outcome: returns `false`.
 //!
 //! Branches (`LifecycleOperationKind::target_kind`, `is_irreversible_mutation`, `into_narrowing`, and narrowed subset projections and widenings):
-//! - `BRANCH-OPERATION-PROJECTIONS`:
-//!   Condition: any `LifecycleOperationKind` variant (or narrowed `LifecycleInspectionOperation`, `LifecyclePrimaryMutationOperation`, or `LifecycleSagaCompletionOperation`) is queried for `target_kind`, `is_irreversible_mutation`, `required_execution_scope`, or `into_operation_kind`.
-//!   Decision: exhaustive `match` classifies `AcquireLock`, `ReleaseLock`, and `InspectLock` as `SingleInstanceLock` and the nine service operations as `DaemonService`; marks `InspectLock` and `InspectService` as `false` on `is_irreversible_mutation` and the remaining ten operations as `true`; maps `FinalizeService` to `ExecutionIdempotencyScopeKind::SagaFinalizer` and `CompensateService` to `ExecutionIdempotencyScopeKind::SagaCompensation` from [`boundary_wrappers::idempotency_primitives`]; and widens narrowed subsets infallibly to `LifecycleOperationKind` preserving spelling identity.
-//!   Dependency: none.
+//! - `BRANCH-OPERATION-PROJECTIONS`: Condition: any `LifecycleOperationKind` variant (or narrowed `LifecycleInspectionOperation`, `LifecyclePrimaryMutationOperation`, or `LifecycleSagaCompletionOperation`) is queried for `target_kind`, `is_irreversible_mutation`, `required_execution_scope`, or `into_operation_kind`.
+//!   Decision: exhaustive `match` classifies `AcquireLock`, `ReleaseLock`, and `InspectLock` as `SingleInstanceLock` and the nine service operations as `DaemonService`; marks `InspectLock` and `InspectService` as `false` on `is_irreversible_mutation` and the remaining ten operations as `true`; maps `FinalizeService` to `ExecutionIdempotencyScopeKind::SagaFinalizer` and `CompensateService` to `ExecutionIdempotencyScopeKind::SagaCompensation` from [`boundary_wrappers::idempotency_primitives`]; and widens narrowed subsets infallibly to `LifecycleOperationKind` preserving spelling identity. Dependency: none.
 //!   Outcome: returns the exact `LifecycleTargetKind`, `bool`, `ExecutionIdempotencyScopeKind`, or widened `LifecycleOperationKind`.
-//! - `BRANCH-OPERATION-NARROW-INSPECTION`:
-//!   Condition: `self` is `LifecycleOperationKind::InspectLock` or `LifecycleOperationKind::InspectService`.
-//!   Decision: one exhaustive consuming `match` maps `self` onto `LifecycleInspectionOperation` with zero runtime re-checks.
-//!   Dependency: none.
+//! - `BRANCH-OPERATION-NARROW-INSPECTION`: Condition: `self` is `LifecycleOperationKind::InspectLock` or `LifecycleOperationKind::InspectService`.
+//!   Decision: one exhaustive consuming `match` maps `self` onto `LifecycleInspectionOperation` with zero runtime re-checks. Dependency: none.
 //!   Outcome: returns `LifecycleOperationNarrowing::Inspection(LifecycleInspectionOperation)`.
-//! - `BRANCH-OPERATION-NARROW-PRIMARY-MUTATION`:
-//!   Condition: `self` is `AcquireLock`, `ReleaseLock`, `InstallService`, `StartService`, `StopService`, `RestartService`, `EnableService`, or `RemoveService`.
-//!   Decision: one exhaustive consuming `match` maps `self` onto `LifecyclePrimaryMutationOperation` with zero runtime re-checks.
-//!   Dependency: none.
+//! - `BRANCH-OPERATION-NARROW-PRIMARY-MUTATION`: Condition: `self` is `AcquireLock`, `ReleaseLock`, `InstallService`, `StartService`, `StopService`, `RestartService`, `EnableService`, or `RemoveService`.
+//!   Decision: one exhaustive consuming `match` maps `self` onto `LifecyclePrimaryMutationOperation` with zero runtime re-checks. Dependency: none.
 //!   Outcome: returns `LifecycleOperationNarrowing::PrimaryMutation(LifecyclePrimaryMutationOperation)`.
-//! - `BRANCH-OPERATION-NARROW-SAGA-COMPLETION`:
-//!   Condition: `self` is `LifecycleOperationKind::FinalizeService` or `LifecycleOperationKind::CompensateService`.
-//!   Decision: one exhaustive consuming `match` maps `self` onto `LifecycleSagaCompletionOperation` with zero runtime re-checks.
-//!   Dependency: none.
+//! - `BRANCH-OPERATION-NARROW-SAGA-COMPLETION`: Condition: `self` is `LifecycleOperationKind::FinalizeService` or `LifecycleOperationKind::CompensateService`.
+//!   Decision: one exhaustive consuming `match` maps `self` onto `LifecycleSagaCompletionOperation` with zero runtime re-checks. Dependency: none.
 //!   Outcome: returns `LifecycleOperationNarrowing::SagaCompletion(LifecycleSagaCompletionOperation)`.
 //!
 //! Branches (form-descriptor metadata, fixed encoded byte widths, view-to-descriptor projections, and output-field inheritance):
@@ -154,37 +132,25 @@
 //!   Outcome: returns `&'static [LifecycleInheritedFieldBinding]` declaring exact input-slot provenance.
 //!
 //! Branches (`LifecycleUnitName::try_new`, `as_str`, `as_bytes`, and `std::fmt::Display`):
-//! - `BRANCH-UNIT-NAME-INVALID`:
-//!   Condition: `params.name` has byte length outside `MIN_LIFECYCLE_UNIT_NAME_BYTES..=MAX_LIFECYCLE_UNIT_NAME_BYTES` (`1..=64`), fails to start with ASCII `[a-z0-9]`, contains any byte outside `[a-z0-9._-]`, or contains `".."`.
-//!   Decision: rejects empty, oversized, traversal-capable, or non-canonical OS unit/lock identifier ahead of allocation into `LifecycleUnitName`.
-//!   Dependency: none.
+//! - `BRANCH-UNIT-NAME-INVALID`: Condition: `params.name` has byte length outside `MIN_LIFECYCLE_UNIT_NAME_BYTES..=MAX_LIFECYCLE_UNIT_NAME_BYTES` (`1..=64`), fails to start with ASCII `[a-z0-9]`, contains any byte outside `[a-z0-9._-]`, or contains `".."`.
+//!   Decision: rejects empty, oversized, traversal-capable, or non-canonical OS unit/lock identifier ahead of allocation into `LifecycleUnitName`. Dependency: none.
 //!   Outcome: returns `Err(LifecycleDeclarationError::InvalidUnitName { byte_length: params.name.len() })`.
-//! - `BRANCH-UNIT-NAME-VALID-AND-PROJECTIONS`:
-//!   Condition: `params.name` has byte length in `1..=64`, starts with ASCII `[a-z0-9]`, contains only `[a-z0-9._-]`, and contains no `".."`.
-//!   Decision: seals `params.name` into `LifecycleUnitName`, borrowing `&str` on `as_str`, `&[u8]` on `as_bytes`, and writing `self.as_str()` in `Display::fmt`.
-//!   Dependency: `std::fmt::Formatter::write_str` on `Display::fmt`.
+//! - `BRANCH-UNIT-NAME-VALID-AND-PROJECTIONS`: Condition: `params.name` has byte length in `1..=64`, starts with ASCII `[a-z0-9]`, contains only `[a-z0-9._-]`, and contains no `".."`.
+//!   Decision: seals `params.name` into `LifecycleUnitName`, borrowing `&str` on `as_str`, `&[u8]` on `as_bytes`, and writing `self.as_str()` in `Display::fmt`. Dependency: `std::fmt::Formatter::write_str` on `Display::fmt`.
 //!   Outcome: returns `Ok(LifecycleUnitName)` and canonical borrowed projections.
 //!
 //! Branches (`LifecycleFinalityDeclaration::new`, `LifecycleFinalityDeclaration::try_new`, and accessors):
-//! - `BRANCH-FINALITY-DECLARATION-NEW-VERIFIED`:
-//!   Condition: `LifecycleFinalityDeclaration::new(params)` is called with `LifecycleFinalityVerifiedParams { spec }` (`Compensable` or `Resumable`), or a validated declaration is queried via `finality_mode`, `refusal_posture`, `default_crash_repetition`, `can_refuse_after_admission`, or `refusal_can_follow_own_effect`.
-//!   Decision: exhaustive `match` on `params.spec` maps `LifecycleCompensableRefusalSpec` (`NeverAfterAdmission`, `PreEffectOnlyAfterAdmission`, `MayFollowOwnEffectAfterAdmission`) under `Compensable` and `(PreEffectOnly, admits_pre_effect_refusal_after_admission)` under `Resumable` into private storage with zero runtime checks and zero backfilled defaults.
-//!   Dependency: none.
+//! - `BRANCH-FINALITY-DECLARATION-NEW-VERIFIED`: Condition: `LifecycleFinalityDeclaration::new(params)` is called with `LifecycleFinalityVerifiedParams { spec }` (`Compensable` or `Resumable`), or a validated declaration is queried via `finality_mode`, `refusal_posture`, `default_crash_repetition`, `can_refuse_after_admission`, or `refusal_can_follow_own_effect`.
+//!   Decision: exhaustive `match` on `params.spec` maps `LifecycleCompensableRefusalSpec` (`NeverAfterAdmission`, `PreEffectOnlyAfterAdmission`, `MayFollowOwnEffectAfterAdmission`) under `Compensable` and `(PreEffectOnly, admits_pre_effect_refusal_after_admission)` under `Resumable` into private storage with zero runtime checks and zero backfilled defaults. Dependency: none.
 //!   Outcome: returns `LifecycleFinalityDeclaration` and exact `const` projections.
-//! - `BRANCH-FINALITY-DECLARATION-TRY-NEW-RESUMABLE-POST-EFFECT-REFUSED`:
-//!   Condition: `params.finality_mode == LifecycleFinalityMode::Resumable` and `params.refusal_posture == LifecycleRefusalPosture::MayFollowOwnEffect`.
-//!   Decision: enforces the saga-finality invariant that only `Compensable` stages may raise a refusal following their own irreversible effect.
-//!   Dependency: none.
+//! - `BRANCH-FINALITY-DECLARATION-TRY-NEW-RESUMABLE-POST-EFFECT-REFUSED`: Condition: `params.finality_mode == LifecycleFinalityMode::Resumable` and `params.refusal_posture == LifecycleRefusalPosture::MayFollowOwnEffect`.
+//!   Decision: enforces the saga-finality invariant that only `Compensable` stages may raise a refusal following their own irreversible effect. Dependency: none.
 //!   Outcome: returns `Err(LifecycleDeclarationError::ResumableFinalityForbidsPostEffectRefusal)`.
-//! - `BRANCH-FINALITY-DECLARATION-TRY-NEW-INCONSISTENT-REFUSAL-REFUSED`:
-//!   Condition: `params.finality_mode == LifecycleFinalityMode::Compensable`, `params.refusal_posture == LifecycleRefusalPosture::MayFollowOwnEffect`, and `!params.can_refuse_after_admission`.
-//!   Decision: rejects contradictory declaration claiming zero post-admission refusals while allowing post-effect refusals.
-//!   Dependency: none.
+//! - `BRANCH-FINALITY-DECLARATION-TRY-NEW-INCONSISTENT-REFUSAL-REFUSED`: Condition: `params.finality_mode == LifecycleFinalityMode::Compensable`, `params.refusal_posture == LifecycleRefusalPosture::MayFollowOwnEffect`, and `!params.can_refuse_after_admission`.
+//!   Decision: rejects contradictory declaration claiming zero post-admission refusals while allowing post-effect refusals. Dependency: none.
 //!   Outcome: returns `Err(LifecycleDeclarationError::InconsistentPostAdmissionRefusalDeclaration)`.
-//! - `BRANCH-FINALITY-DECLARATION-TRY-NEW-VALID`:
-//!   Condition: `(params.finality_mode, params.refusal_posture, params.can_refuse_after_admission)` satisfies finality and post-admission refusal consistency.
-//!   Decision: seals private finality declaration fields.
-//!   Dependency: none.
+//! - `BRANCH-FINALITY-DECLARATION-TRY-NEW-VALID`: Condition: `(params.finality_mode, params.refusal_posture, params.can_refuse_after_admission)` satisfies finality and post-admission refusal consistency.
+//!   Decision: seals private finality declaration fields. Dependency: none.
 //!   Outcome: returns `Ok(LifecycleFinalityDeclaration)`.
 //!
 //! Branches (`LifecycleStagePlanParams::new`, `LifecycleStagePlanParams::try_new`, and form projections):
@@ -343,52 +309,59 @@
 //!   Outcome: returns `Ok(SettledOutputSlot)` on packaging, and `Ok(LifecycleOutcomeProduct)` or `Err(LifecycleDeclarationError)` on durable outcome-slot restoration.
 //!
 //! Branches (`LifecycleCommandProduct::keyed_digest`, `LifecycleCommandProduct::input_fingerprint`, `SingleUseLifecycleAuthorizationProduct::keyed_digest`, `SingleUseLifecycleAuthorizationProduct::input_fingerprint`, `LifecycleOutcomeProduct::keyed_digest`, and `LifecycleOutcomeProduct::input_fingerprint`):
-//! - `BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX`:
-//!   Condition: `params.context.len() > MAX_LIFECYCLE_DIGEST_CONTEXT_BYTES` (`32_768`) on any of the three lifecycle boundary product wrappers.
-//!   Decision: rejects oversized caller context ahead of transcript allocation without consuming `self`.
-//!   Dependency: none.
+//! - `BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX`: Condition: `params.context.len() > MAX_LIFECYCLE_DIGEST_CONTEXT_BYTES` (`32_768`) on any of the three lifecycle boundary product wrappers.
+//!   Decision: rejects oversized caller context ahead of transcript allocation without consuming `self`. Dependency: none.
 //!   Outcome: returns `Err(LifecycleDeclarationError::DigestContextExceedsMaximum { actual_bytes: params.context.len(), max_bytes: MAX_LIFECYCLE_DIGEST_CONTEXT_BYTES })`.
-//! - `BRANCH-PRODUCT-KEYED-DIGEST-TRANSCRIPT-OVERFLOW`:
-//!   Condition: checked transcript sizing converts `params.context.len()` or `encoded_bytes.len()` via `u32::try_from` or sums `LIFECYCLE_DIGEST_HEADER_BYTES`, `LIFECYCLE_DIGEST_LENGTH_PREFIX_BYTES`, `context_bytes`, `LIFECYCLE_DIGEST_LENGTH_PREFIX_BYTES`, and `encoding_bytes` via `usize::checked_add`, and any conversion or addition overflows (zero numeric `as`, zero bare `+`).
-//!   Decision: checked conversion and addition refuse overflowing transcript dimensions prior to buffer allocation.
-//!   Dependency: `u32::try_from` and `usize::checked_add`.
+//! - `BRANCH-PRODUCT-KEYED-DIGEST-TRANSCRIPT-OVERFLOW`: Condition: checked transcript sizing converts `params.context.len()` or `encoded_bytes.len()` via `u32::try_from` or sums `LIFECYCLE_DIGEST_HEADER_BYTES`, `LIFECYCLE_DIGEST_LENGTH_PREFIX_BYTES`, `context_bytes`, `LIFECYCLE_DIGEST_LENGTH_PREFIX_BYTES`, and `encoding_bytes` via `usize::checked_add`, and any conversion or addition overflows (zero numeric `as`, zero bare `+`).
+//!   Decision: checked conversion and addition refuse overflowing transcript dimensions prior to buffer allocation. Dependency: `u32::try_from` and `usize::checked_add`.
 //!   Outcome: returns `Err(LifecycleDeclarationError::DigestTranscriptLengthOverflow { context_bytes, encoding_bytes })`.
-//! - `BRANCH-PRODUCT-KEYED-DIGEST-SECRET-WRAPPER-REFUSAL`:
-//!   Condition: `params.context.len() <= MAX_LIFECYCLE_DIGEST_CONTEXT_BYTES`, checked transcript sizing succeeds, and `params.secret.keyed_digest(...)` rejects `params.digest_key` (empty or exceeding `MAX_DIGEST_KEY_BYTE_LENGTH`).
-//!   Decision: delegates `KMAC256` key-bound validation to `SecretWrapper::keyed_digest` without reading raw secret bytes or consuming `self`.
-//!   Dependency: `SecretWrapper::keyed_digest` from [`boundary_wrappers::secret_wrapper`].
+//! - `BRANCH-PRODUCT-KEYED-DIGEST-SECRET-WRAPPER-REFUSAL`: Condition: `params.context.len() <= MAX_LIFECYCLE_DIGEST_CONTEXT_BYTES`, checked transcript sizing succeeds, and `params.secret.keyed_digest(...)` rejects `params.digest_key` (empty or exceeding `MAX_DIGEST_KEY_BYTE_LENGTH`).
+//!   Decision: delegates `KMAC256` key-bound validation to `SecretWrapper::keyed_digest` without reading raw secret bytes or consuming `self`. Dependency: `SecretWrapper::keyed_digest` from [`boundary_wrappers::secret_wrapper`].
 //!   Outcome: returns `Err(LifecycleDeclarationError::SecretWrapper(error))` carrying `SecretWrapperError` unchanged.
-//! - `BRANCH-PRODUCT-KEYED-DIGEST-AND-FINGERPRINT-SUCCESS`:
-//!   Condition: `params.context.len() <= MAX_LIFECYCLE_DIGEST_CONTEXT_BYTES`, checked transcript sizing succeeds, and `params.digest_key` satisfies `SecretWrapper::keyed_digest` bounds.
-//!   Decision: frames injective transcript `[product_kind_tag, discriminant_wire_code] || context_len_u32.to_le_bytes() || params.context || encoding_len_u32.to_le_bytes() || encoded_bytes` (`product_kind_tag` in `1_u8..=3_u8`, borrowing `SingleUseWrapper::expose_secret_bytes` on `SingleUseLifecycleAuthorizationProduct`) under `LIFECYCLE_KEYED_DIGEST_CUSTOMIZATION`, computes a `64`-byte `KeyedDigest` via `SecretWrapper::keyed_digest`, and on `input_fingerprint` wraps `KeyedDigest` via `InputFingerprint::try_new`.
-//!   Dependency: `SingleUseWrapper::expose_secret_bytes` from [`boundary_wrappers::single_use_wrapper`], `SecretWrapper::keyed_digest` from [`boundary_wrappers::secret_wrapper`], and `InputFingerprint::try_new` from [`boundary_wrappers::idempotency_primitives`].
+//! - `BRANCH-PRODUCT-KEYED-DIGEST-AND-FINGERPRINT-SUCCESS`: Condition: `params.context.len() <= MAX_LIFECYCLE_DIGEST_CONTEXT_BYTES`, checked transcript sizing succeeds, and `params.digest_key` satisfies `SecretWrapper::keyed_digest` bounds.
+//!   Decision: frames injective transcript `[product_kind_tag, discriminant_wire_code] || context_len_u32.to_le_bytes() || params.context || encoding_len_u32.to_le_bytes() || encoded_bytes` (`product_kind_tag` in `1_u8..=3_u8`, borrowing `SingleUseWrapper::expose_secret_bytes` on `SingleUseLifecycleAuthorizationProduct`) under `LIFECYCLE_KEYED_DIGEST_CUSTOMIZATION`, computes a `64`-byte `KeyedDigest` via `SecretWrapper::keyed_digest`, and on `input_fingerprint` wraps `KeyedDigest` via `InputFingerprint::try_new`. Dependency: `SingleUseWrapper::expose_secret_bytes` from [`boundary_wrappers::single_use_wrapper`], `SecretWrapper::keyed_digest` from [`boundary_wrappers::secret_wrapper`], and `InputFingerprint::try_new` from [`boundary_wrappers::idempotency_primitives`].
 //!   Outcome: returns `Ok(KeyedDigest)` on `keyed_digest`, and `Ok(InputFingerprint)` (or `Err(IdempotencyPrimitive(error))` if `InputFingerprint::try_new` rejects an all-zero digest) on `input_fingerprint`.
 //!
 //! Branches (`LifecycleFamilyInput::input_forms`, `LifecycleFamilyInput::fmt` for `std::fmt::Debug`, and `#[cfg(any(test, feature = "test-support"))]` `PartialEq`/`Eq`):
-//! - `BRANCH-FAMILY-INPUT-FORMS-AND-DIAGNOSTICS`:
-//!   Condition: `LifecycleFamilyInput` is borrowed for `input_forms(&self)`, formatted via `std::fmt::Debug`, or compared under `#[cfg(any(test, feature = "test-support"))]`.
-//!   Decision: `input_forms` projects `LifecycleInputFormBundle { command_form: self.command.form_descriptor(), authorization_slot }` (`Absent` when `self.authorization.is_none()`, `Required(auth.form_descriptor())` when `Some(auth)`) without consuming `self`; `Debug` renders `command` and `authorization`'s descriptor-only representation without reading single-use payload bytes; test equality compares `self.command == other.command` and `self.authorization == other.authorization`.
-//!   Dependency: `LifecycleCommandProduct::form_descriptor` and `SingleUseLifecycleAuthorizationProduct::form_descriptor`.
+//! - `BRANCH-FAMILY-INPUT-FORMS-AND-DIAGNOSTICS`: Condition: `LifecycleFamilyInput` is borrowed for `input_forms(&self)`, formatted via `std::fmt::Debug`, or compared under `#[cfg(any(test, feature = "test-support"))]`.
+//!   Decision: `input_forms` projects `LifecycleInputFormBundle { command_form: self.command.form_descriptor(), authorization_slot }` (`Absent` when `self.authorization.is_none()`, `Required(auth.form_descriptor())` when `Some(auth)`) without consuming `self`; `Debug` renders `command` and `authorization`'s descriptor-only representation without reading single-use payload bytes; test equality compares `self.command == other.command` and `self.authorization == other.authorization`. Dependency: `LifecycleCommandProduct::form_descriptor` and `SingleUseLifecycleAuthorizationProduct::form_descriptor`.
 //!   Outcome: returns `LifecycleInputFormBundle`, writes secret-free `Debug` output, or returns deterministic test-configuration `bool`.
 //!
 //! Branches (`LifecycleDeclarationError::fmt` for `std::fmt::Display` and `LifecycleDeclarationError::source` for `std::error::Error`):
-//! - `BRANCH-ERROR-DISPLAY-SECRET-FREE`:
-//!   Condition: any `LifecycleDeclarationError` variant is formatted via `std::fmt::Display`.
-//!   Decision: exhaustive `match` renders canonical identifier spellings, wire codes, bounded lengths and durations, or inner `SecretWrapperError`, `SingleUseWrapperError`, `IdempotencyPrimitiveError`, `DeploymentIdentityError`, or `MerkleCommitmentError` messages with zero raw secret or payload bytes.
-//!   Dependency: `<Identifier>::name`, `SecretWrapperError::fmt`, `SingleUseWrapperError::fmt`, `IdempotencyPrimitiveError::fmt`, `DeploymentIdentityError::fmt`, and `MerkleCommitmentError::fmt`.
+//! - `BRANCH-ERROR-DISPLAY-SECRET-FREE`: Condition: any `LifecycleDeclarationError` variant is formatted via `std::fmt::Display`.
+//!   Decision: exhaustive `match` renders canonical identifier spellings, wire codes, bounded lengths and durations, or inner `SecretWrapperError`, `SingleUseWrapperError`, `IdempotencyPrimitiveError`, `DeploymentIdentityError`, or `MerkleCommitmentError` messages with zero raw secret or payload bytes. Dependency: `<Identifier>::name`, `SecretWrapperError::fmt`, `SingleUseWrapperError::fmt`, `IdempotencyPrimitiveError::fmt`, `DeploymentIdentityError::fmt`, and `MerkleCommitmentError::fmt`.
 //!   Outcome: writes a secret-free diagnostic message and returns `std::fmt::Result`.
-//! - `BRANCH-ERROR-SOURCE-DELEGATE`:
-//!   Condition: `self` is `SecretWrapper(inner)`, `SingleUseWrapper(inner)`, `IdempotencyPrimitive(inner)`, `DeploymentIdentity(inner)`, or `MerkleCommitment(inner)`.
-//!   Decision: exhaustive `match` surfaces the carried upstream error reference as `std::error::Error::source`.
-//!   Dependency: none.
+//! - `BRANCH-ERROR-SOURCE-DELEGATE`: Condition: `self` is `SecretWrapper(inner)`, `SingleUseWrapper(inner)`, `IdempotencyPrimitive(inner)`, `DeploymentIdentity(inner)`, or `MerkleCommitment(inner)`.
+//!   Decision: exhaustive `match` surfaces the carried upstream error reference as `std::error::Error::source`. Dependency: none.
 //!   Outcome: returns `Some(inner)`.
-//! - `BRANCH-ERROR-SOURCE-NONE`:
-//!   Condition: `self` is any local framing, identifier, bound, declaration, plan-parameter, form, or relation `LifecycleDeclarationError` variant originating in `lifecycle_port::declaration`.
-//!   Decision: exhaustive `match` reports zero underlying callee error cause.
-//!   Dependency: none.
+//! - `BRANCH-ERROR-SOURCE-NONE`: Condition: `self` is any local framing, identifier, bound, declaration, plan-parameter, form, or relation `LifecycleDeclarationError` variant originating in `lifecycle_port::declaration`.
+//!   Decision: exhaustive `match` reports zero underlying callee error cause. Dependency: none.
 //!   Outcome: returns `None`.
 //!
-//! Branches (`#[cfg(any(test, feature = "test-support"))]` `arb_*`, `arb_malformed_*`, `wrap_untrusted_*_bytes`, and `run_lifecycle_declaration_form_conformance`):
+//! Branches (`#[cfg(any(test, feature = "test-support"))]` `encoded_bytes`, `try_wrap_untrusted_single_use_lifecycle_authorization_with_single_use_form`, `build_memory_only_single_use_lifecycle_authorization_product`, `build_out_of_bounds_*`, `arb_*`, `arb_malformed_*`, `wrap_untrusted_*_bytes`, and `run_lifecycle_declaration_form_conformance`):
+//! - `BRANCH-TEST-SUPPORT-ENCODED-BYTES-BORROW`: Condition: either `LifecycleCommandProduct` or `SingleUseLifecycleAuthorizationProduct` is borrowed for `encoded_bytes(&self)`.
+//!   Decision: `LifecycleCommandProduct::encoded_bytes` borrows `self.encoding.as_slice()` and `SingleUseLifecycleAuthorizationProduct::encoded_bytes` delegates to `self.wrapper.expose_secret_bytes()`, neither copying, decoding, nor consuming `self`. Dependency: `SingleUseWrapper::expose_secret_bytes` from [`boundary_wrappers::single_use_wrapper`].
+//!   Outcome: returns `&[u8]`, yielding the canonical `LifecycleEncodingVersion::V1` frame for products from `try_new`, the wrapped bytes for products from `wrap_untrusted_*` or `try_wrap_untrusted_single_use_lifecycle_authorization_with_single_use_form`, and `[0_u8]` for an authorization `wrap_untrusted_single_use_lifecycle_authorization_bytes` built from empty bytes or bytes exceeding `MAX_SINGLE_USE_BYTE_LENGTH`.
+//! - `BRANCH-TEST-SUPPORT-TRY-WRAP-SINGLE-USE-FORM-REFUSAL`: Condition: `SecretWrapper::try_new(SecretWrapperConstructorParams { form_descriptor: secret_form, secret_bytes: raw_bytes.to_vec() })` refuses on `Unscoped`, `AssetScoped`, or `EntitlementScoped { secret_form }`, or `SingleUseWrapper::try_new` refuses on `PublicUnscoped` with `declared_byte_length` outside `MIN_SINGLE_USE_BYTE_LENGTH..=MAX_SINGLE_USE_BYTE_LENGTH` or `declared_byte_length != raw_bytes.len()`.
+//!   Decision: selects `SingleUseMaterial::Secret` for the secret-backed variants and `SingleUseMaterial::Public(raw_bytes.to_vec())` for `PublicUnscoped` so payload kind always agrees with `single_use_form_descriptor`. Dependency: `SecretWrapper::try_new` from [`boundary_wrappers::secret_wrapper`] and `SingleUseWrapper::try_new` from [`boundary_wrappers::single_use_wrapper`].
+//!   Outcome: returns `Err(LifecycleDeclarationError::SecretWrapper(e))` or `Err(LifecycleDeclarationError::SingleUseWrapper(e))`.
+//! - `BRANCH-TEST-SUPPORT-TRY-WRAP-SINGLE-USE-FORM-VALID`: Condition: both `SecretWrapper::try_new` (on secret-backed descriptors) and `SingleUseWrapper::try_new` admit `raw_bytes` under `single_use_form_descriptor`.
+//!   Decision: pairs `form_descriptor` with the admitted `SingleUseWrapper` without decoding the frame. Dependency: `SecretWrapper::try_new` from [`boundary_wrappers::secret_wrapper`] and `SingleUseWrapper::try_new` from [`boundary_wrappers::single_use_wrapper`].
+//!   Outcome: returns `Ok(product)` whose `form_descriptor()` equals `form_descriptor`, `single_use_form_descriptor()` equals `single_use_form_descriptor`, and `encoded_bytes()` equals `raw_bytes`.
+//! - `BRANCH-TEST-SUPPORT-MEMORY-ONLY-AUTHORIZATION`: Condition: `SingleUseLifecycleAuthorizationProduct::try_new` accepts `base_view` under `form = base_view.form_descriptor()`.
+//!   Decision: encodes `base_view` through `try_new` and re-wraps its canonical `V1` frame under `SingleUseFormDescriptor::Unscoped { secret_form: SecretFormDescriptor::VerificationSecret { declared_byte_length: form.encoded_byte_length() } }` (`SecretCustodyClass::MemoryOnly`, using one fixed secret material kind so saved regression fixtures stay deterministic while differing from a valid authorization only in custody class). Dependency: `SingleUseLifecycleAuthorizationProduct::try_new`, `SingleUseLifecycleAuthorizationProduct::encoded_bytes`, and `try_wrap_untrusted_single_use_lifecycle_authorization_with_single_use_form`.
+//!   Outcome: returns a `SingleUseLifecycleAuthorizationProduct` with a canonical `V1` frame and custody class `Some(SecretCustodyClass::MemoryOnly)`, refused by `accept_lifecycle` with `MemoryOnlySingleUseCustodyRefused` and by standalone `decode_receipt` with `LifecycleDeclarationError::SingleUseWrapper(SingleUseWrapperError::ReceiptFormMismatch { .. })`.
+//! - `BRANCH-TEST-SUPPORT-OUT-OF-BOUNDS-WIRE-FIXTURES`: Condition: `LifecycleCommandProduct::try_new` or `SingleUseLifecycleAuthorizationProduct::try_new` accepts `base_view`.
+//!   Decision: encodes `base_view` through `try_new` into a canonical `V1` frame of length `L = form.encoded_byte_length()`, then emits one frame per declared bound stepped one unit outside that bound in the fixed emission order below (reusing the field-offset computation of the `corrupt_*_frame` helpers and keeping exact frame length `L` on field cases), wrapping commands with `wrap_untrusted_lifecycle_command_bytes` and authorizations with `wrap_untrusted_single_use_lifecycle_authorization_bytes` (declaring `PublicUnscoped { material_kind: PresenceConfirmationNonce, declared_byte_length: frame.len() }`). Dependency: `LifecycleCommandProduct::try_new`, `LifecycleCommandProduct::encoded_bytes`, `SingleUseLifecycleAuthorizationProduct::try_new`, `SingleUseLifecycleAuthorizationProduct::encoded_bytes`, `wrap_untrusted_lifecycle_command_bytes`, and `wrap_untrusted_single_use_lifecycle_authorization_bytes`.
+//!   Outcome: returns the fixed-order vector below, where each element is refused by `decode_receipt` under `base_view.form_descriptor()` with the stated `LifecycleDeclarationError`:
+//!   - Command fixtures (`L` encoded bytes), in fixed emission order:
+//!     unit-name length `0` with zeroed slot (`InvalidUnitName { byte_length: 0 }`); unit-name length `65` (`InvalidUnitName { byte_length: 65 }`); unit name `"a..b"` (`InvalidUnitName { byte_length: 4 }`); unit-name length `1`, slot `'a'`, then a nonzero padding byte (`NonCanonicalUnitNamePadding`);
+//!     fencing token `0` (`IdempotencyPrimitive(ZeroFencingToken)`); lock lease `999` or service deadline `499` (`LeaseTtlOutOfBounds { lease_ttl_millis: 999 }` / `OperationDeadlineOutOfBounds { operation_deadline_millis: 499 }`); lock lease `86_400_001` or service deadline `300_001` (`LeaseTtlOutOfBounds { lease_ttl_millis: 86_400_001 }` / `OperationDeadlineOutOfBounds { operation_deadline_millis: 300_001 }`);
+//!     frame truncated to `L - 1` (`InvalidEncodedFrameLength { expected_bytes: L, actual_bytes: L - 1 }`); frame extended to `L + 1` (`InvalidEncodedFrameLength { expected_bytes: L, actual_bytes: L + 1 }`); and frame zero-extended to `513` (`EncodedFrameExceedsMaximum { actual_bytes: 513, max_bytes: 512 }`).
+//!   - Authorization fixtures (`L` encoded bytes), in fixed emission order:
+//!     the same four unit-name mutations and refusals as commands; all-zero `confirmation_nonce` (`ZeroConfirmationNonce`); `minimum_fencing_token` `0` (`IdempotencyPrimitive(ZeroFencingToken)`); `issued_at_unix_millis` `0` (`ZeroTimestamp`);
+//!     frame truncated to `L - 1` (`SingleUseWrapper(ReceiptFormMismatch { expected_form: PublicUnscoped { material_kind: PresenceConfirmationNonce, declared_byte_length: L }, actual_form: PublicUnscoped { material_kind: PresenceConfirmationNonce, declared_byte_length: L - 1 } })`); and frame extended to `L + 1` (`SingleUseWrapper(ReceiptFormMismatch { expected_form: PublicUnscoped { material_kind: PresenceConfirmationNonce, declared_byte_length: L }, actual_form: PublicUnscoped { material_kind: PresenceConfirmationNonce, declared_byte_length: L + 1 } })`).
+//!     Truncated and extended authorization frames fail at the wrapper check because `SingleUseFormDescriptor` records frame length; authorizations have no outer size ceiling so there is no `513`-byte case, and commands carry no nonce or timestamp.
 //! - `BRANCH-PROPTEST-VALID-FORM-BUILDERS`:
 //!   Condition: caller requests a `proptest` strategy for any closed form-descriptor variant (or across all variants) of `LifecycleCommandProduct`, `SingleUseLifecycleAuthorizationProduct`, `RelatedLifecycleInputPair`, or `LifecycleOutcomeProduct`.
 //!   Decision: composes deterministic boundary-extreme (`1`- and `64`-byte unit names, `MIN`/`MAX` lease TTL and deadline bounds, `EvmBytes20` and `ProtocolBytes64` principals, installed vs. uninstalled outcomes, provisional vs. committed forms) and seeded interior strategies encoded exclusively through each product's `try_new` form encoder with `LifecycleEncodingVersion::V1` framing.
