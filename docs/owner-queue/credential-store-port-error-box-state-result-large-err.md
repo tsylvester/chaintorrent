@@ -39,5 +39,5 @@
   > - **`Coupled:` line:** None (not a coupled revision set; every public type, constructor, `const fn` / inspection signature, single-use/secret recovery method, and drop-time scrubbing guarantee in `packages/credential-store-port/src/error` remains 100% unchanged).
 
 - **Blocks:** `packages/credential-store-port/src/error` (revision), `packages/credential-store-port/src/port_substitute` (`.agent/worktrees/impl-cred-store-sub`)
-- **Status:** `open`
-- **Resolution:** pending owner setting status to `released`.
+- **Status:** `released`
+- **Resolution:** approved and released by owner to apply boxed `CredentialStoreErrorState` (`XA-04@v2` and `@v2` branch tags) to `packages/credential-store-port/src/error`.
