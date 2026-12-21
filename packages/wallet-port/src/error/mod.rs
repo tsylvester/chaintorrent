@@ -145,3 +145,55 @@
 //!   Decision: exhaustive `match` returns `Some(source.as_ref())` on `WalletErrorCause::MemberSource(source)`, `Some(error.as_ref())` on `WalletErrorCause::RefusalDetail(WalletRefusalDetail::DeclarationValidation { error })`, `None` on all pure data `WalletRefusalDetail` variants and all `WalletErrorValidationReason` variants, and `Some(&self.reason)` on `WalletErrorInvariantError`.
 //!   Dependency: `WalletDeclarationError` from [`crate::declaration`].
 //!   Outcome: returns the exact `WalletStdErrorSource<'_>`.
+
+mod display;
+mod equality;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod interface_refusal;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_construction;
+#[cfg(test)]
+mod test_diagnostics;
+#[cfg(test)]
+mod test_identifiers;
+#[cfg(test)]
+mod test_inspection_and_recovery;
+mod wallet_error;
+
+pub use self::interface::{
+    LiveWalletRefusalDetail, LiveWalletRefusalErrorParams, PostCustodyMemberWalletErrorParams,
+    PostCustodyWalletDisposition, PostCustodyWalletDispositionAdmissionReturn,
+    RecoverableMemberWalletErrorParams, RecoverableWalletDisposition,
+    RecoverableWalletDispositionAdmissionReturn, ReplayedWalletDisposition,
+    ReplayedWalletDispositionAdmissionReturn, ReplayedWalletFailureErrorParams,
+    ValidatedWalletErrorCause, ValidatedWalletErrorParams, WalletAccessScopeRefusal,
+    WalletDisposition, WalletDispositionAdmissionReturn, WalletDispositionNarrowing, WalletError,
+    WalletErrorCause, WalletErrorConstructorParams, WalletErrorDomain,
+    WalletErrorDomainAdmissionReturn, WalletErrorInvariantError,
+    WalletErrorInvariantErrorConstructorParams, WalletErrorParts, WalletErrorTryNewReturn,
+    WalletErrorValidationReason, WalletFailedCapability, WalletFailedCapabilityAdmissionReturn,
+    WalletMemberSourceRef, WalletOpaqueMemberError, WalletRecoveryAction,
+    WalletRecoveryActionAdmissionReturn, WalletRefusalDetail, WalletRefusalDetailNarrowing,
+    WalletRefusedSlot, WalletSecretIsolationRefusal, WalletStdErrorSource,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    LiveWalletRefusalErrorParamsOverrides, PostCustodyMemberWalletErrorParamsOverrides,
+    RecoverableMemberWalletErrorParamsOverrides, ReplayedWalletFailureErrorParamsOverrides,
+    SampleWalletMemberError, SampleWalletMemberErrorOverrides, ValidatedWalletErrorParamsOverrides,
+    WalletErrorConstructorParamsOverrides, WalletErrorInvariantErrorConstructorParamsOverrides,
+    WalletErrorPartsOverrides, build_live_wallet_refusal_error_params,
+    build_post_custody_member_wallet_error_params, build_recoverable_member_wallet_error_params,
+    build_replayed_wallet_failure_error_params, build_sample_wallet_member_error,
+    build_validated_wallet_error_params, build_wallet_error, build_wallet_error_constructor_params,
+    build_wallet_error_invariant_error, build_wallet_error_invariant_error_constructor_params,
+    build_wallet_error_parts,
+};

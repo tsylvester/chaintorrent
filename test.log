@@ -1,34 +1,23 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling lifecycle-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-lifecycle-port-decl\packages\lifecycle-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.99s
+   Compiling wallet-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-wallet-port-error\packages\wallet-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.03s
 ────────────
- Nextest run ID a8ab167a-e9bb-4475-9211-0e5f1ac141ad with nextest profile: measure
-    Starting 26 tests across 1 binary (63 tests skipped)
-        PASS [   0.122s] ( 1/26) lifecycle-port declaration::test_digest_error_conformance::keyed_digest_and_input_fingerprint_frame_products_and_enforce_bounds
-        PASS [   0.124s] ( 2/26) lifecycle-port declaration::test_test_support::try_wrap_authorization_with_single_use_form_refuses_secret_and_public_wrapper_errors
-        PASS [   0.169s] ( 3/26) lifecycle-port declaration::test_test_support::encoded_bytes_borrows_canonical_wrapped_and_sentinel_slices_without_consuming
-        PASS [   0.176s] ( 4/26) lifecycle-port declaration::test_products::command_product_round_trips_lock_and_service_commands
-        PASS [   0.180s] ( 5/26) lifecycle-port declaration::test_digest_error_conformance::declaration_error_display_is_secret_free_and_source_delegates_only_upstream_errors
-        PASS [   0.193s] ( 6/26) lifecycle-port declaration::test_auth_outcome::authorization_try_new_validates_descriptor_nonce_and_timestamp
-        PASS [   0.215s] ( 7/26) lifecycle-port declaration::test_wire_fixtures::build_out_of_bounds_wire_fixtures_emit_exact_fixed_order_refusals
-        PASS [   0.217s] ( 8/26) lifecycle-port declaration::test::all_closed_identifiers_round_trip_spellings_and_wire_codes_and_refuse_unknowns
-        PASS [   0.231s] ( 9/26) lifecycle-port declaration::test_stage_plan::stage_plan_params_computes_forms_and_enforces_boundary_invariants
-        PASS [   0.233s] (10/26) lifecycle-port declaration::test_digest_error_conformance::proptest_generators_and_form_conformance_runner_verify_valid_and_malformed_products
-        PASS [   0.239s] (11/26) lifecycle-port declaration::test_auth_outcome::authorization_decode_receipt_validates_standalone_and_relational_rules
-        PASS [   0.239s] (12/26) lifecycle-port declaration::test_declarations::form_descriptors_report_exact_metadata_lengths_and_inherited_fields
-        PASS [   0.239s] (13/26) lifecycle-port declaration::test::operation_projections_and_narrowing_partition_all_twelve_operations
-        PASS [   0.242s] (14/26) lifecycle-port declaration::test_test_support::try_wrap_authorization_with_single_use_form_admits_all_four_descriptor_variants
-        PASS [   0.245s] (15/26) lifecycle-port declaration::test_products::command_product_decode_receipt_refuses_framing_and_domain_corruptions
-        PASS [   0.252s] (16/26) lifecycle-port declaration::test_digest_error_conformance::family_input_projects_forms_renders_secret_free_debug_and_compares_in_tests
-        PASS [   0.253s] (17/26) lifecycle-port declaration::test_auth_outcome::authorization_commit_recovers_on_refusal_succeeds_on_custody_and_renders_descriptor_only
-        PASS [   0.257s] (18/26) lifecycle-port declaration::test_declarations::unit_name_validates_bounds_characters_and_traversal_sequences
-        PASS [   0.262s] (19/26) lifecycle-port declaration::test_declarations::finality_declaration_enforces_invariants_across_new_and_try_new
-        PASS [   0.264s] (20/26) lifecycle-port declaration::test_test_support::build_memory_only_authorization_preserves_canonical_v1_bytes_and_triggers_receipt_mismatch
-        PASS [   0.267s] (21/26) lifecycle-port declaration::test_auth_outcome::outcome_product_enforces_binary_commitment_rules_and_settled_slot_round_trip
-        PASS [   0.273s] (22/26) lifecycle-port declaration::test::closed_set_order_matches_all_and_deterministic_descriptor_ordering
-        PASS [   0.276s] (23/26) lifecycle-port declaration::test_products::command_product_try_new_refuses_form_mismatch_and_non_plaintext_binary_root
-        PASS [   0.278s] (24/26) lifecycle-port declaration::test_products::command_product_try_new_refuses_out_of_bounds_ttl_and_deadline
-        PASS [   0.280s] (25/26) lifecycle-port declaration::test::finality_mode_requires_saga_wiring_for_compensable_only
-        PASS [   0.285s] (26/26) lifecycle-port declaration::test_member_declaration::member_declaration_expands_sets_enforces_boundary_rules_and_resolves_crash_repetition
+ Nextest run ID a4e3a6cc-bb26-4c06-a2f8-ec405d645f01 with nextest profile: measure
+    Starting 15 tests across 1 binary (22 tests skipped)
+        PASS [   0.102s] ( 1/15) wallet-port error::test::closed_set_identifiers_and_ordered_refusal_sums_maintain_strict_canonical_order
+        PASS [   0.115s] ( 2/15) wallet-port error::test_construction::try_new_refuses_replayed_failure_with_ticket_or_unsettled_disposition
+        PASS [   0.116s] ( 3/15) wallet-port error::test_inspection_and_recovery::non_consuming_getters_project_metadata_refusal_detail_and_ticket_form
+        PASS [   0.118s] ( 4/15) wallet-port error::test_diagnostics::std_error_source_chain_links_member_declaration_and_invariant_errors_only
+        PASS [   0.140s] ( 5/15) wallet-port error::test_inspection_and_recovery::consuming_recovery_moves_single_use_ticket_and_parts_out_intact
+        PASS [   0.152s] ( 6/15) wallet-port error::test_construction::try_new_refuses_single_use_ticket_on_post_custody_dispositions_and_preserves_ticket
+        PASS [   0.157s] ( 7/15) wallet-port error::test::refusal_detail_widening_and_narrowing_partition_all_live_and_replayed_arms
+        PASS [   0.166s] ( 8/15) wallet-port error::test::disposition_narrowing_widening_and_operation_capability_mapping_are_exact
+        PASS [   0.166s] ( 9/15) wallet-port error::test_construction::infallible_constructors_and_mock_builders_preserve_invariants_and_bounds
+        PASS [   0.170s] (10/15) wallet-port error::test_inspection_and_recovery::opaque_member_source_borrows_and_downcasts_exact_dynamic_type_only
+        PASS [   0.174s] (11/15) wallet-port error::test_identifiers::closed_identifiers_refuse_unknown_and_non_canonical_names
+        PASS [   0.183s] (12/15) wallet-port error::test_inspection_and_recovery::outer_equality_ignores_opaque_member_sources_and_distinguishes_metadata_and_ticket_bytes
+        PASS [   0.185s] (13/15) wallet-port error::test_construction::try_new_admits_all_valid_disposition_cause_and_ticket_combinations
+        PASS [   0.188s] (14/15) wallet-port error::test_diagnostics::diagnostics_display_and_debug_render_closed_identifiers_without_leaking_ticket_bytes
+        PASS [   0.200s] (15/15) wallet-port error::test_identifiers::closed_identifiers_spell_and_admit_all_known_canonical_names
 ────────────
-     Summary [   0.286s] 26 tests run: 26 passed, 63 skipped
+     Summary [   0.201s] 15 tests run: 15 passed, 22 skipped
