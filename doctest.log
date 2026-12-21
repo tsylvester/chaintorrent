@@ -1,13 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
-   Doc-tests credential_store_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+   Doc-tests lifecycle_port
 
-running 5 tests
-test packages\credential-store-port\src\reconcile\interface_errors.rs - reconcile::interface_errors::CredentialStoreReconcileError (line 189) ... ok
-test packages\credential-store-port\src\reconcile\interface_errors.rs - reconcile::interface_errors::FencedCredentialStoreError (line 125) ... ok
-test packages\credential-store-port\src\error\interface.rs - error::interface::CredentialStoreDisposition (line 17) ... ok
-test packages\credential-store-port\src\error\interface.rs - error::interface::CredentialStoreError (line 400) ... ok
-test packages\credential-store-port\src\error\interface.rs - error::interface::CredentialStoreRefusalDetail (line 187) ... ok
+running 4 tests
+test packages\lifecycle-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::LifecycleSubstituteState (line 31) ... ok
+test packages\lifecycle-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::LifecycleSubstituteInstanceId (line 157) ... ok
+test packages\lifecycle-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::LifecyclePortSubstitute (line 70) ... ok
+test packages\lifecycle-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_lifecycle_port_contract (line 36) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.32s
 
-all doctests ran in 2.22s; merged doctests compilation took 2.08s
+all doctests ran in 2.92s; merged doctests compilation took 2.38s

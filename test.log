@@ -1,43 +1,34 @@
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
 ────────────
- Nextest run ID e35ee346-d9ca-4d19-8cf8-5eef4656a71a with nextest profile: measure
-    Starting 35 tests across 1 binary (132 tests skipped)
-        PASS [   0.483s] ( 1/35) credential-store-port error::test_error_diagnostics_and_eq::error_outer_equality_matches_across_opaque_sources_and_all_arms
-        PASS [   0.500s] ( 2/35) credential-store-port error::test_error_inspection_and_traits::member_source_downcast_returns_none_for_wrong_concrete_type
-        PASS [   0.528s] ( 3/35) credential-store-port error::test::closed_identifiers_and_refusal_details_expose_canonical_spellings_and_tags
-        PASS [   0.528s] ( 4/35) credential-store-port error::test_error_inspection_and_traits::member_source_downcast_hits_matching_concrete_type
-        PASS [   0.543s] ( 5/35) credential-store-port error::test_error_construction::new_pre_effect_refusal_widens_detail_and_preserves_wrappers
-        PASS [   0.570s] ( 6/35) credential-store-port error::test_refusal_detail::refusal_detail_and_mismatch_display_are_secret_free_and_actionable
-        PASS [   0.578s] ( 7/35) credential-store-port error::test::disposition_into_narrowing_partitions_pre_effect_variants
-        PASS [   0.578s] ( 8/35) credential-store-port error::test_error_inspection_and_traits::into_unconsumed_inputs_returns_empty_on_post_custody_and_replay_arms
-        PASS [   0.579s] ( 9/35) credential-store-port error::test::disposition_into_narrowing_partitions_post_custody_variants
-        PASS [   0.589s] (10/35) credential-store-port error::test_refusal_detail::refusal_detail_widens_and_narrows_losslessly
-        PASS [   0.590s] (11/35) credential-store-port error::test_error_try_new::try_new_admits_all_valid_arm_combinations
-        PASS [   0.590s] (12/35) credential-store-port error::test_error_try_new::validation_error_display_is_secret_free_and_source_is_none
-        PASS [   0.618s] (13/35) credential-store-port error::test_error_diagnostics_and_eq::error_and_cause_debug_and_display_are_actionable_and_secret_free
-        PASS [   0.621s] (14/35) credential-store-port error::test_refusal_detail::receipt_form_mismatch_projects_expected_slot_and_slot_name
-        PASS [   0.622s] (15/35) credential-store-port error::test_error_inspection_and_traits::into_unconsumed_inputs_moves_wrappers_out_on_pre_effect_arms
-        PASS [   0.626s] (16/35) credential-store-port error::test_error_diagnostics_and_eq::error_outer_equality_rejects_any_outer_or_wrapper_difference
-        PASS [   0.627s] (17/35) credential-store-port error::test_error_try_new::try_new_refuses_post_custody_disposition_on_pre_effect_refusal
-        PASS [   0.627s] (18/35) credential-store-port error::test_error_construction::new_pre_effect_member_source_seals_typed_state_and_wrappers
-        PASS [   0.628s] (19/35) credential-store-port error::test::post_custody_dispositions_forbid_pre_effect_inputs
-        PASS [   0.629s] (20/35) credential-store-port error::test_error_inspection_and_traits::inspect_cause_and_context_projects_all_four_arms
-        PASS [   0.629s] (21/35) credential-store-port error::test_error_try_new::try_new_refuses_unconsumed_inputs_on_post_custody_dispositions
-        PASS [   0.630s] (22/35) credential-store-port error::test_error_construction::new_post_custody_member_source_seals_post_custody_state_without_wrappers
-        PASS [   0.630s] (23/35) credential-store-port error::test::narrowed_dispositions_widen_infallibly_preserving_name
-        PASS [   0.631s] (24/35) credential-store-port error::test::pre_effect_dispositions_preserve_pre_effect_inputs
-        PASS [   0.639s] (25/35) credential-store-port error::test_unconsumed_inputs::unconsumed_inputs_and_error_drop_delegate_zeroizing_cleanup
-        PASS [   0.647s] (26/35) credential-store-port error::test_error_inspection_and_traits::refusal_detail_arms_report_no_member_source
-        PASS [   0.676s] (27/35) credential-store-port error::test_error_try_new::try_new_refuses_unconsumed_inputs_on_replayed_failure
-        PASS [   0.691s] (28/35) credential-store-port error::test_unconsumed_inputs::unconsumed_inputs_debug_and_display_emit_only_form_descriptors
-        PASS [   0.708s] (29/35) credential-store-port error::test::closed_sets_follow_canonical_ord_all_and_tag_order
-        PASS [   0.709s] (30/35) credential-store-port error::test_error_try_new::try_new_refuses_ambiguous_disposition_on_replayed_failure
-        PASS [   0.722s] (31/35) credential-store-port error::test_error_inspection_and_traits::recovery_action_maps_every_arm_and_refusal_detail_deterministically
-        PASS [   0.729s] (32/35) credential-store-port error::test_error_construction::new_replayed_failure_seals_settled_outcome_without_wrappers
-        PASS [   0.242s] (33/35) credential-store-port error::test_unconsumed_inputs::unconsumed_inputs_test_equality_matches_identical_bundles
-        PASS [   0.260s] (34/35) credential-store-port error::test_unconsumed_inputs::unconsumed_inputs_reports_emptiness_and_projects_descriptors
-        PASS [   0.225s] (35/35) credential-store-port error::test_unconsumed_inputs::unconsumed_inputs_test_equality_rejects_divergent_bundles
+ Nextest run ID 4dc753e0-dc4d-4224-9f1f-86de34e906c2 with nextest profile: measure
+    Starting 27 tests across 1 binary (125 tests skipped)
+        PASS [   0.157s] ( 1/27) lifecycle-port port_substitute::test_identifiers_and_setup::debug_and_display_outputs_omit_raw_secret_bytes
+        PASS [   0.339s] ( 2/27) lifecycle-port port_substitute::test_invoke_mutations::invoke_executes_host_mutations_and_post_effect_faults
+        PASS [   0.433s] ( 3/27) lifecycle-port port_substitute::test_control_and_factory::transition_service_state_updates_state_and_clears_wedged_unit_on_healthy
+        PASS [   0.419s] ( 4/27) lifecycle-port port_substitute::test_subject_factory_harness::subject_factory_clock_and_fault_injector_conform_to_contract
+        PASS [   0.419s] ( 5/27) lifecycle-port port_substitute::test_identifiers_and_setup::closed_identifiers_and_instance_id_spellings_are_distinct_and_canonical
+        PASS [   0.451s] ( 6/27) lifecycle-port port_substitute::test_invoke_core::invoke_outer_pre_custody_states_return_unconsumed_authorization
+        PASS [   0.452s] ( 7/27) lifecycle-port port_substitute::test_identifiers_and_setup::error_source_delegates_strictly_on_wrapping_variants
+        PASS [   0.453s] ( 8/27) lifecycle-port port_substitute::test_setup_and_builders::setup_refuses_zero_timestamp_and_out_of_bounds_deadlines
+        PASS [   0.454s] ( 9/27) lifecycle-port port_substitute::test_invoke_faults_and_custody::invoke_handles_store_replay_custody_refusals_and_post_custody_crash
+        PASS [   0.474s] (10/27) lifecycle-port port_substitute::test_setup_and_builders::instance_id_constructors_enforce_nonzero_invariant
+        PASS [   0.478s] (11/27) lifecycle-port port_substitute::test_setup_and_builders::from_subject_factory_constructs_isolated_substitute
+        PASS [   0.479s] (12/27) lifecycle-port port_substitute::test_identifiers_and_setup::closed_sets_and_ordered_records_maintain_strict_total_order
+        PASS [   0.479s] (13/27) lifecycle-port port_substitute::test_control_and_factory::seed_host_service_state_validates_invariants_and_tracks_entries
+        PASS [   0.493s] (14/27) lifecycle-port port_substitute::test_control_and_factory::seed_host_lock_state_validates_invariants_and_snapshot_tracks_expiry
+        PASS [   0.479s] (15/27) lifecycle-port port_substitute::test_port_contract::port_contract_refuses_invalid_preconditions_and_missing_fault_injector
+        PASS [   0.479s] (16/27) lifecycle-port port_substitute::test_invoke_inspection::invoke_read_only_inspections_project_lock_and_service_states
+        PASS [   0.480s] (17/27) lifecycle-port port_substitute::test_invoke_core::invoke_refuses_invalid_scope_inspection_resume_and_receipt_errors
+        PASS [   0.484s] (18/27) lifecycle-port port_substitute::test_control_and_factory::virtual_clock_advances_in_lockstep_and_refuses_overflow
+        PASS [   0.490s] (19/27) lifecycle-port port_substitute::test_setup_and_builders::test_support_builders_and_function_mock_produce_valid_defaults
+        PASS [   0.492s] (20/27) lifecycle-port port_substitute::test_setup_and_builders::valid_setup_constructs_substitute_and_factory_with_accessors
+        PASS [   0.492s] (21/27) lifecycle-port port_substitute::test_setup_and_builders::setup_refuses_invalid_fingerprint_bounds_and_backing_store
+        PASS [   0.494s] (22/27) lifecycle-port port_substitute::test_invoke_conflicts::invoke_host_conflicts_settle_observed_outcomes_and_replay_failures
+        PASS [   0.504s] (23/27) lifecycle-port port_substitute::test_control_and_factory::spawn_peer_instance_increments_and_refuses_u64_max_overflow
+        PASS [   0.504s] (24/27) lifecycle-port port_substitute::test_port_contract::port_contract_surfaces_baseline_producer_or_consumer_failure
+        PASS [   0.510s] (25/27) lifecycle-port port_substitute::test_invoke_core::invoke_acceptance_refusals_preserve_slot_attribution_and_single_use_recovery
+        PASS [   0.713s] (26/27) lifecycle-port port_substitute::test_port_contract::port_contract_detects_protocol_and_clock_violations
+        PASS [   1.031s] (27/27) lifecycle-port port_substitute::test_port_contract::port_contract_passes_all_ten_checks_on_lifecycle_substitute
 ────────────
-     Summary [   0.755s] 35 tests run: 35 passed, 132 skipped
+     Summary [   1.046s] 27 tests run: 27 passed, 125 skipped
