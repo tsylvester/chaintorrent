@@ -1,27 +1,23 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
 ────────────
- Nextest run ID f353431e-0228-4ddf-a4ba-f2a4dcfa7337 with nextest profile: measure
-    Starting 20 tests across 1 binary (105 tests skipped)
-        PASS [   0.276s] ( 1/20) lifecycle-port reconcile::test_validation::reconcile_refuses_zero_timestamp_and_zero_scan_batch_with_zero_duration_tracing
-        PASS [   0.287s] ( 2/20) lifecycle-port reconcile::test_validation::reconcile_refuses_incompatible_execution_scope
-        PASS [   0.297s] ( 3/20) lifecycle-port reconcile::test::identifiers_format_canonical_spellings_and_project_resolution_kinds
-        PASS [   0.312s] ( 4/20) lifecycle-port reconcile::test_store_discovery::reconcile_surfaces_store_discovery_and_non_lapsed_replay_errors_intact
-        PASS [   0.322s] ( 5/20) lifecycle-port reconcile::test_inspection_errors::reconcile_escalates_when_inspection_unsupported_without_crash_repetition_including_min_ts_scan
-        PASS [   0.322s] ( 6/20) lifecycle-port reconcile::test_port_resume::reconcile_resumes_through_port_surfaces_errors_and_confirms_or_commits_settlement
-        PASS [   0.327s] ( 7/20) lifecycle-port reconcile::test::test_support_builders_and_function_mock_align_with_plan_and_stage_key
-        PASS [   0.330s] ( 8/20) lifecycle-port reconcile::test_store_discovery::reconcile_replays_settled_output_and_refuses_corrupt_slot_or_wrong_store_output
-        PASS [   0.349s] ( 9/20) lifecycle-port reconcile::test_validation::reconcile_refuses_unregistered_and_miskeyed_lifecycle_member
-        PASS [   0.350s] (10/20) lifecycle-port reconcile::test_validation::reconcile_surfaces_acceptance_refusal_intact
-        PASS [   0.351s] (11/20) lifecycle-port reconcile::test_lapsed_summary::reconcile_refuses_lapsed_custody_and_fingerprint_mismatches_and_emits_lease_event
-        PASS [   0.355s] (12/20) lifecycle-port reconcile::test::closed_sets_and_params_maintain_strict_total_order
-        PASS [   0.358s] (13/20) lifecycle-port reconcile::test::debug_display_error_source_and_recovery_stay_secret_free_and_intact
-        PASS [   0.363s] (14/20) lifecycle-port reconcile::test_conflict_and_resume::reconcile_commits_observed_conflict_settlements_and_releases_no_effect_custody
-        PASS [   0.367s] (15/20) lifecycle-port reconcile::test_inspection_errors::reconcile_maps_host_inspection_child_key_port_decode_and_target_errors
-        PASS [   0.369s] (16/20) lifecycle-port reconcile::test_validation::reconcile_refuses_read_only_inspection_stage_plans
-        PASS [   0.374s] (17/20) lifecycle-port reconcile::test_host_and_resume::reconcile_escalates_failed_and_transitional_host_runtime_states
-        PASS [   0.375s] (18/20) lifecycle-port reconcile::test_validation::reconcile_refuses_invalid_target_command_and_failing_fingerprint_check
-        PASS [   0.376s] (19/20) lifecycle-port reconcile::test_host_and_resume::reconcile_settles_applied_host_observations_directly_and_advances_fencing_token
-        PASS [   0.383s] (20/20) lifecycle-port reconcile::test_host_matrix::reconcile_classifies_all_lock_and_service_operations_deterministically
+ Nextest run ID a51871a8-be79-4468-9311-067e0f392fcf with nextest profile: measure
+    Starting 16 tests across 1 binary (94 tests skipped)
+        PASS [   0.195s] ( 1/16) firewall-port reconcile::test::test_identifiers_and_errors::closed_set_identifiers_preserve_strict_ord_all_spellings_and_wire_codes
+        PASS [   0.210s] ( 2/16) firewall-port reconcile::test::test_reconcile_reexecute_and_errors::reconcile_reexecutes_and_handles_definitive_refusal_post_effect_and_unsettled_failures
+        PASS [   0.238s] ( 3/16) firewall-port reconcile::test::test_reconcile_preconditions::reconcile_refuses_unregistered_member_read_only_stage_zero_timestamp_and_invalid_keys
+        PASS [   0.258s] ( 4/16) firewall-port reconcile::test::test_deps_and_context::resolution_projections_and_mock_reconcile_firewall_satisfy_contract
+        PASS [   0.258s] ( 5/16) firewall-port reconcile::test::test_reconcile_host_query::reconcile_handles_host_query_errors_contradictory_state_and_observed_on_host_settlement
+        PASS [   0.259s] ( 6/16) firewall-port reconcile::test::test_identifiers_and_codec::outcome_slot_encode_refuses_read_only_and_malformed_principal_and_round_trips_min_max_frames
+        PASS [   0.259s] ( 7/16) firewall-port reconcile::test::test_reconcile_reclaimed_custody::reconcile_rejects_invalid_reclaimed_token_dedup_custody_fingerprint_and_missing_query_form
+        PASS [   0.259s] ( 8/16) firewall-port reconcile::test::test_deps_and_context::fingerprint_context_and_payload_enforce_key_customization_bounds_and_descriptor_only_debug
+        PASS [   0.263s] ( 9/16) firewall-port reconcile::test::test_identifiers_and_errors::outcome_record_decode_and_observed_fact_encoding_enforce_arm_slot_count_and_mutation_only
+        PASS [   0.270s] (10/16) firewall-port reconcile::test::test_reconcile_reexecute_settlement::reconcile_reexecutes_nonconformant_checks_settle_errors_and_succeeds_with_telemetry
+        PASS [   0.271s] (11/16) firewall-port reconcile::test::test_deps_and_context::reconcile_member_and_deps_enforce_non_empty_key_parity_and_secret_free_debug
+        PASS [   0.276s] (12/16) firewall-port reconcile::test::test_reconcile_preconditions::reconcile_refuses_rule_spec_plan_mismatch_principal_receipt_and_composition_violations
+        PASS [   0.278s] (13/16) firewall-port reconcile::test::test_reconcile_error_surface::reconcile_error_covers_all_29_variants_display_source_inspectors_and_footprint
+        PASS [   0.279s] (14/16) firewall-port reconcile::test::test_identifiers_and_codec::outcome_slot_decode_refuses_metadata_length_version_malformed_fields_trailing_and_form_mismatch
+        PASS [   0.284s] (15/16) firewall-port reconcile::test::test_identifiers_and_errors::codec_and_construction_errors_render_secret_free_display_source_and_stay_compact
+        PASS [   0.287s] (16/16) firewall-port reconcile::test::test_reconcile_store_and_query::reconcile_handles_store_resume_errors_unexpected_output_and_settled_replay_paths
 ────────────
-     Summary [   0.384s] 20 tests run: 20 passed, 105 skipped
+     Summary [   0.288s] 16 tests run: 16 passed, 94 skipped

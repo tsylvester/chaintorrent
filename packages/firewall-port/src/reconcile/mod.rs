@@ -133,12 +133,9 @@
 //! - `BRANCH-RECONCILE-DEPS-FIREWALL-KEY-MISMATCH-REFUSED`: Condition: `params.firewall_members` is non-empty and at least one `(map_key, member)` entry in ascending `BTreeMap` key order satisfies `*map_key != member.identifier()`.
 //!   Decision: refuses cross-platform miswiring between a firewall `BTreeMap` key and `member.identifier()` at the earliest offending key. Dependency: `FirewallReconcileMember::identifier`.
 //!   Outcome: returns `Err(FirewallReconcileConstructionError::FirewallMemberKeyMismatch { map_key, declared_identifier: member.identifier() })`.
-//! - `BRANCH-RECONCILE-DEPS-EMPTY-STORE-REFUSED`: Condition: firewall member entries are valid and `params.idempotency_store.members.is_empty()`.
-//!   Decision: refuses constructing reconciliation dependencies whose `IdempotencyStoreCallDeps` holds zero durable store members. Dependency: `BTreeMap::is_empty`.
-//!   Outcome: returns `Err(FirewallReconcileConstructionError::EmptyIdempotencyStoreMembers)`.
-//! - `BRANCH-RECONCILE-DEPS-STORE-KEY-MISMATCH-REFUSED`: Condition: firewall and store maps are non-empty and at least one `(map_key, store_member)` entry in `params.idempotency_store.members` satisfies `*map_key != store_member.declaration.identifier()`.
-//!   Decision: refuses miskeyed `IdempotencyStoreRegisteredMember` entries in ascending `IdempotencyStoreIdentifier` order. Dependency: `IdempotencyStoreDeclaration::identifier` from [`idempotency_store_port::declaration`].
-//!   Outcome: returns `Err(FirewallReconcileConstructionError::IdempotencyStoreMemberKeyMismatch { map_key, declared_identifier: store_member.declaration.identifier() })`.
+//! - `BRANCH-RECONCILE-DEPS-EMPTY-STORE-REFUSED`: Condition: firewall member entries are valid and either `params.idempotency_store.members.is_empty()` or an entry in `params.idempotency_store.members` satisfies `*map_key != store_member.declaration.identifier()`.
+//!   Decision: refuses constructing reconciliation dependencies whose `IdempotencyStoreCallDeps` holds zero durable store members or a miskeyed `IdempotencyStoreRegisteredMember` entry in ascending `IdempotencyStoreIdentifier` order. Dependency: `BTreeMap::is_empty` and `IdempotencyStoreDeclaration::identifier` from [`idempotency_store_port::declaration`].
+//!   Outcome: returns `Err(FirewallReconcileConstructionError::EmptyIdempotencyStoreMembers)` or `Err(FirewallReconcileConstructionError::IdempotencyStoreMemberKeyMismatch { map_key, declared_identifier: store_member.declaration.identifier() })`.
 //! - `BRANCH-RECONCILE-DEPS-TRY-NEW-VALID-AND-LOOKUP`: Condition: both `params.firewall_members` and `params.idempotency_store.members` are non-empty with every map key matching its member's declared identifier, and `ReconcileFirewallDeps` is queried via `idempotency_store`, `firewall_members`, `firewall_member`, `contains_firewall_identifier`, `registered_firewall_identifiers`, `firewall_member_count`, or `std::fmt::Debug`.
 //!   Decision: seals collaborators into `ReconcileFirewallDeps`, resolves member lookups via `BTreeMap::get` and `BTreeMap::contains_key`, collects ordered `BTreeSet<FirewallIdentifier>`, reports `firewall_members.len()`, and renders secret-free `Debug`. Dependency: `BTreeMap::get`, `BTreeMap::contains_key`, `BTreeMap::keys`, `BTreeMap::len`, and `std::fmt::Formatter::debug_struct`.
 //!   Outcome: returns `Ok(ReconcileFirewallDeps)`, exact member borrows, ordered `BTreeSet<FirewallIdentifier>`, nonzero `usize` count, and secret-free `std::fmt::Result`.
@@ -245,3 +242,66 @@
 //!   Decision: exhaustive `match` renders canonical closed-identifier `name()` spellings, `FirewallRuleLabel::as_str`, `FencingToken` sequences, and secret-free upstream error summaries with zero raw secret or nonce bytes, delegating `std::error::Error::source` to `Some(inner)` across all thirteen wrapped-callee and `FirewallError`-carrying variants and returning `None` on all sixteen local precondition, custody, and drift variants.
 //!   Dependency: `<Identifier>::name`, `FirewallRuleLabel::as_str` from [`crate::declaration`], `FencingToken::sequence` from [`boundary_wrappers::idempotency_primitives`], and upstream `Display` / `Error::source` implementations.
 //!   Outcome: writes a secret-free diagnostic message (`std::fmt::Result`) and preserves full `std::error::Error::source` chain traversal and member-error downcasting.
+
+mod deps_and_context;
+mod dispatch;
+mod error_impls;
+mod identifiers;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod outcome_codec;
+mod outcome_codec_tags;
+mod reclaim_validation;
+mod settlement;
+mod telemetry;
+#[cfg(test)]
+mod test;
+
+pub use dispatch::reconcile_firewall;
+pub use interface::{
+    FIREWALL_RECONCILE_PRESENCE_CUSTODY_SLOT_INDEX, FIREWALL_RECONCILE_QUERY_CHILD_LABEL,
+    FirewallContradictoryStateDetail, FirewallEscalationDisposition,
+    FirewallEscalationDispositionAdmissionReturn, FirewallFingerprintMismatchDetail,
+    FirewallObservedFactEncodeParams, FirewallObservedFactEncodeReturn, FirewallOutcomeCodecError,
+    FirewallOutcomeEncodingVersion, FirewallOutcomeEncodingVersionAdmissionReturn,
+    FirewallReconcileConstructionError, FirewallReconcileDomain,
+    FirewallReconcileDomainAdmissionReturn, FirewallReconcileError,
+    FirewallReconcileFingerprintContext, FirewallReconcileFingerprintContextConstructorParams,
+    FirewallReconcileFingerprintContextReturn, FirewallReconcileMember, FirewallReconcileMemberMap,
+    FirewallReconcileMemberParams, FirewallReconcilePortHandle, FirewallReconciliationResolution,
+    FirewallReconciliationResolutionKind, FirewallReconciliationResolutionKindAdmissionReturn,
+    FirewallRuleSpecMismatchDetail, FirewallSettledOutcomeSlot,
+    FirewallSettledOutcomeSlotConstructorParams, FirewallSettledPortFailure,
+    FirewallSettledRecordDecodeParams, FirewallSettledSlotDecodeParams,
+    FirewallSettledSlotDecodeReturn, FirewallSettledSlotEncodeReturn, FirewallUnsettledPortFailure,
+    MAX_FIREWALL_OBSERVED_FACT_BYTES, MAX_FIREWALL_OUTCOME_SLOT_ENCODED_BYTES,
+    MIN_FIREWALL_OBSERVED_FACT_BYTES, MIN_FIREWALL_OUTCOME_SLOT_ENCODED_BYTES,
+    ReconcileFirewallDeps, ReconcileFirewallDepsConstructorParams, ReconcileFirewallDepsReturn,
+    ReconcileFirewallFn, ReconcileFirewallFuture, ReconcileFirewallParams,
+    ReconcileFirewallPayload, ReconcileFirewallReturn, ReconcileFirewallSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    FirewallContradictoryStateDetailOverrides, FirewallFingerprintMismatchDetailOverrides,
+    FirewallObservedFactEncodeParamsOverrides,
+    FirewallReconcileFingerprintContextConstructorParamsOverrides,
+    FirewallReconcileMemberParamsOverrides, FirewallRuleSpecMismatchDetailOverrides,
+    FirewallSettledOutcomeSlotConstructorParamsOverrides, FirewallSettledPortFailureOverrides,
+    FirewallSettledRecordDecodeParamsOverrides, FirewallSettledSlotDecodeParamsOverrides,
+    FirewallUnsettledPortFailureOverrides, ReconcileFirewallDepsConstructorParamsOverrides,
+    ReconcileFirewallParamsOverrides, ReconcileFirewallPayloadOverrides,
+    ReconcileFirewallSuccessReturnOverrides, build_firewall_contradictory_state_detail,
+    build_firewall_fingerprint_mismatch_detail, build_firewall_observed_fact_encode_params,
+    build_firewall_reconcile_fingerprint_context,
+    build_firewall_reconcile_fingerprint_context_constructor_params,
+    build_firewall_reconcile_member, build_firewall_reconcile_member_params,
+    build_firewall_rule_spec_mismatch_detail, build_firewall_settled_outcome_slot,
+    build_firewall_settled_outcome_slot_constructor_params, build_firewall_settled_port_failure,
+    build_firewall_settled_record_decode_params, build_firewall_settled_slot_decode_params,
+    build_firewall_unsettled_port_failure, build_reconcile_firewall_deps,
+    build_reconcile_firewall_deps_constructor_params, build_reconcile_firewall_params,
+    build_reconcile_firewall_payload, build_reconcile_firewall_success_return,
+    mock_reconcile_firewall,
+};
