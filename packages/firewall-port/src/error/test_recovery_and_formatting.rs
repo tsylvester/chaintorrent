@@ -32,33 +32,54 @@ use super::mock::{
     build_firewall_unconsumed_digest_params,
 };
 
-/// Covers: SI-19, XA-04, BRANCH-ERROR-UNCONSUMED-PRESENCE-SOME, BRANCH-ERROR-UNCONSUMED-PRESENCE-NONE
-/// Contract: FirewallError projects active_form, slot_form, and SingleUseFormDescriptor non-consumingly and moves out FirewallPresenceNonce via into_unconsumed_presence_nonce and into_parts when present, while reporting false/None across absent, post-custody, and replayed-failure states.
-/// Arrange: two pre-effect FirewallError instances holding 64-byte FirewallPresenceNonce fixtures alongside three absent/post-custody/replayed-failure FirewallError instances.
+/// Covers: SI-19, XA-04@v2, BRANCH-ERROR-UNCONSUMED-PRESENCE-SOME@v2, BRANCH-ERROR-UNCONSUMED-PRESENCE-NONE@v2
+/// Contract: FirewallError projects active_form, slot_form, and SingleUseFormDescriptor non-consumingly through boxed storage and unboxes FirewallPresenceNonce via into_unconsumed_presence_nonce and into_parts when present, while reporting false/None across absent, post-custody, and replayed-failure states.
+/// Arrange: pre-effect member and refusal FirewallError instances holding 64-byte FirewallPresenceNonce fixtures alongside absent pre-effect, post-custody member, post-custody refusal, and replayed-failure FirewallError instances.
 /// Act: query all non-consuming presence accessors and consume each error via into_unconsumed_presence_nonce or into_parts.
-/// Assert: present errors expose matching form descriptors and move out the exact constant-time-equal FirewallPresenceNonce; absent/post-custody/replayed errors return false and None everywhere.
+/// Assert: present errors expose matching form descriptors and move out the exact constant-time-equal FirewallPresenceNonce; absent/post-custody/replayed errors return false and None everywhere across both consuming extractors.
 #[test]
 fn unconsumed_presence_inspection_and_consuming_recovery_match_present_and_absent_states() {
     // Arrange
-    let nonce_bytes = vec![0x7B_u8; FIREWALL_PRESENCE_NONCE_WIDE_BYTES];
+    let wide = FirewallPresenceSlotFormDescriptor::SingleUsePresenceNonce64;
+    let nonce_bytes = [0x7B_u8; FIREWALL_PRESENCE_NONCE_WIDE_BYTES];
     let expected_nonce_direct =
         build_firewall_presence_nonce(FirewallPresenceNonceConstructorParamsOverrides {
-            slot_form: Some(FirewallPresenceSlotFormDescriptor::SingleUsePresenceNonce64),
-            nonce_bytes: Some(nonce_bytes.clone()),
+            slot_form: Some(wide),
+            nonce_bytes: Some(nonce_bytes.to_vec()),
         });
     let expected_nonce_parts =
         build_firewall_presence_nonce(FirewallPresenceNonceConstructorParamsOverrides {
-            slot_form: Some(FirewallPresenceSlotFormDescriptor::SingleUsePresenceNonce64),
-            nonce_bytes: Some(nonce_bytes.clone()),
+            slot_form: Some(wide),
+            nonce_bytes: Some(nonce_bytes.to_vec()),
+        });
+    let expected_nonce_member_parts =
+        build_firewall_presence_nonce(FirewallPresenceNonceConstructorParamsOverrides {
+            slot_form: Some(wide),
+            nonce_bytes: Some(nonce_bytes.to_vec()),
         });
     let error_for_nonce = build_firewall_error(FirewallErrorConstructorParamsOverrides {
         disposition: Some(FirewallDisposition::PreEffectFailure),
         unconsumed_presence_nonce: Some(Some(build_firewall_presence_nonce(
             FirewallPresenceNonceConstructorParamsOverrides {
-                slot_form: Some(FirewallPresenceSlotFormDescriptor::SingleUsePresenceNonce64),
-                nonce_bytes: Some(nonce_bytes.clone()),
+                slot_form: Some(wide),
+                nonce_bytes: Some(nonce_bytes.to_vec()),
             },
         ))),
+        ..Default::default()
+    });
+    let error_for_member_parts = build_firewall_error(FirewallErrorConstructorParamsOverrides {
+        disposition: Some(FirewallDisposition::PreEffectFailure),
+        unconsumed_presence_nonce: Some(Some(build_firewall_presence_nonce(
+            FirewallPresenceNonceConstructorParamsOverrides {
+                slot_form: Some(wide),
+                nonce_bytes: Some(nonce_bytes.to_vec()),
+            },
+        ))),
+        ..Default::default()
+    });
+    let expected_member_parts = build_firewall_error_parts(FirewallErrorPartsOverrides {
+        disposition: Some(FirewallDisposition::PreEffectFailure),
+        unconsumed_presence_nonce: Some(Some(expected_nonce_member_parts)),
         ..Default::default()
     });
     let error_for_parts = build_firewall_error(FirewallErrorConstructorParamsOverrides {
@@ -70,8 +91,8 @@ fn unconsumed_presence_inspection_and_consuming_recovery_match_present_and_absen
         )),
         unconsumed_presence_nonce: Some(Some(build_firewall_presence_nonce(
             FirewallPresenceNonceConstructorParamsOverrides {
-                slot_form: Some(FirewallPresenceSlotFormDescriptor::SingleUsePresenceNonce64),
-                nonce_bytes: Some(nonce_bytes),
+                slot_form: Some(wide),
+                nonce_bytes: Some(nonce_bytes.to_vec()),
             },
         ))),
     });
@@ -94,23 +115,53 @@ fn unconsumed_presence_inspection_and_consuming_recovery_match_present_and_absen
             disposition: Some(FirewallDisposition::SettledPostEffectFailure),
             ..Default::default()
         }),
+        FirewallError::from_post_custody_refusal(build_firewall_post_custody_refusal_params(
+            Default::default(),
+        )),
         FirewallError::from_replayed_failure(build_firewall_replayed_failure_params(
             Default::default(),
         )),
     ];
 
-    let absent_parts_error = FirewallError::from_replayed_failure(
-        build_firewall_replayed_failure_params(Default::default()),
-    );
-    let expected_absent_parts = build_firewall_error_parts(FirewallErrorPartsOverrides {
-        disposition: Some(FirewallDisposition::SettledPostEffectFailure),
-        cause: Some(FirewallErrorCause::RefusalDetail(
-            FirewallRefusalDetail::ReplayedFailure {
-                outcome: build_observed_settlement_outcome(Default::default()),
-            },
-        )),
-        unconsumed_presence_nonce: Some(None),
-    });
+    let absent_parts_cases = [
+        (
+            build_firewall_error(FirewallErrorConstructorParamsOverrides {
+                disposition: Some(FirewallDisposition::SettledPostEffectFailure),
+                ..Default::default()
+            }),
+            build_firewall_error_parts(FirewallErrorPartsOverrides {
+                disposition: Some(FirewallDisposition::SettledPostEffectFailure),
+                unconsumed_presence_nonce: Some(None),
+                ..Default::default()
+            }),
+        ),
+        (
+            FirewallError::from_post_custody_refusal(build_firewall_post_custody_refusal_params(
+                Default::default(),
+            )),
+            build_firewall_error_parts(FirewallErrorPartsOverrides {
+                disposition: Some(FirewallDisposition::SettledPostEffectFailure),
+                cause: Some(FirewallErrorCause::RefusalDetail(
+                    FirewallRefusalDetail::AlreadyClaimedSingleUseOutput,
+                )),
+                unconsumed_presence_nonce: Some(None),
+            }),
+        ),
+        (
+            FirewallError::from_replayed_failure(build_firewall_replayed_failure_params(
+                Default::default(),
+            )),
+            build_firewall_error_parts(FirewallErrorPartsOverrides {
+                disposition: Some(FirewallDisposition::SettledPostEffectFailure),
+                cause: Some(FirewallErrorCause::RefusalDetail(
+                    FirewallRefusalDetail::ReplayedFailure {
+                        outcome: build_observed_settlement_outcome(Default::default()),
+                    },
+                )),
+                unconsumed_presence_nonce: Some(None),
+            }),
+        ),
+    ];
 
     // Act
     let has_nonce = error_for_nonce.has_unconsumed_presence_nonce();
@@ -119,8 +170,8 @@ fn unconsumed_presence_inspection_and_consuming_recovery_match_present_and_absen
     let slot_form = error_for_nonce.unconsumed_presence_slot_form();
     let single_use_form = error_for_nonce.unconsumed_single_use_form_descriptor();
     let recovered_nonce = error_for_nonce.into_unconsumed_presence_nonce();
+    let actual_member_parts = error_for_member_parts.into_parts();
     let actual_parts = error_for_parts.into_parts();
-    let absent_parts = absent_parts_error.into_parts();
 
     // Assert
     assert!(has_nonce);
@@ -141,9 +192,17 @@ fn unconsumed_presence_inspection_and_consuming_recovery_match_present_and_absen
         })
     );
     assert_eq!(recovered_nonce, Some(expected_nonce_direct));
+    assert_eq!(actual_member_parts, expected_member_parts);
     assert_eq!(actual_parts, expected_parts);
-    assert_eq!(absent_parts, expected_absent_parts);
-    assert_eq!(absent_parts.unconsumed_presence_nonce, None);
+
+    for (absent_parts_error, expected_absent_parts) in absent_parts_cases {
+        // Act
+        let absent_parts = absent_parts_error.into_parts();
+
+        // Assert
+        assert_eq!(absent_parts, expected_absent_parts);
+        assert_eq!(absent_parts.unconsumed_presence_nonce, None);
+    }
 
     for absent_error in absent_errors {
         // Act
@@ -164,7 +223,7 @@ fn unconsumed_presence_inspection_and_consuming_recovery_match_present_and_absen
     }
 } // unconsumed_presence_inspection_and_consuming_recovery_match_present_and_absent_states
 
-/// Covers: SI-19, XA-04, BRANCH-ERROR-UNCONSUMED-KEYED-DIGEST-NONE, BRANCH-ERROR-UNCONSUMED-KEYED-DIGEST-REFUSAL, BRANCH-ERROR-UNCONSUMED-KEYED-DIGEST-VALID
+/// Covers: SI-19, XA-04@v2, BRANCH-ERROR-UNCONSUMED-KEYED-DIGEST-NONE, BRANCH-ERROR-UNCONSUMED-KEYED-DIGEST-REFUSAL, BRANCH-ERROR-UNCONSUMED-KEYED-DIGEST-VALID
 /// Contract: unconsumed_presence_keyed_digest returns Ok(None) without checking digest_key bounds when absent, surfaces FirewallDeclarationError unchanged on empty digest_key while leaving self intact, and computes a matching 64-byte KMAC256 KeyedDigest when present with valid bounds.
 /// Arrange: one post-custody FirewallError (no nonce) and one pre-effect FirewallError holding a known 32-byte FirewallPresenceNonce alongside an identical reference FirewallPresenceNonce.
 /// Act: call unconsumed_presence_keyed_digest with an empty key on both errors and with a valid key and context on the present error.
@@ -225,7 +284,7 @@ fn unconsumed_presence_keyed_digest_handles_absent_invalid_bounds_and_valid_dige
     assert_eq!(valid_result, expected_digest.map(Some));
 } // unconsumed_presence_keyed_digest_handles_absent_invalid_bounds_and_valid_digest
 
-/// Covers: SI-19, XA-04, BRANCH-ERROR-OUTER-EQUALITY-MATCH, BRANCH-ERROR-OUTER-EQUALITY-MISMATCH
+/// Covers: SI-19, XA-04@v2, BRANCH-ERROR-OUTER-EQUALITY-MATCH, BRANCH-ERROR-OUTER-EQUALITY-MISMATCH
 /// Contract: PartialEq/Eq on FirewallError and FirewallErrorParts matches identical dispositions, outer-equal causes (ignoring opaque member-source payloads), and constant-time-equal unconsumed presence nonces, while rejecting any disposition, cause, presence-option, form, or nonce-byte mismatch.
 /// Arrange: baseline pre-effect member FirewallError and FirewallErrorParts alongside matching distinct-payload peer and mismatches across disposition, cause arm, refusal detail, nonce presence, nonce form, and nonce content byte.
 /// Act: compare matching and mismatched FirewallError and FirewallErrorParts pairs via PartialEq.
@@ -233,93 +292,55 @@ fn unconsumed_presence_keyed_digest_handles_absent_invalid_bounds_and_valid_dige
 #[test]
 fn outer_equality_matches_opaque_member_sources_and_rejects_outer_or_nonce_mismatches() {
     // Arrange
-    let baseline_bytes = vec![0x2A_u8; FIREWALL_PRESENCE_NONCE_BYTES];
-    let mut flipped_bytes = baseline_bytes.clone();
+    let baseline_bytes = [0x2A_u8; FIREWALL_PRESENCE_NONCE_BYTES];
+    let mut flipped_bytes = baseline_bytes;
     flipped_bytes[0] ^= 0x01_u8;
 
     let base_error = build_firewall_error(FirewallErrorConstructorParamsOverrides {
-        disposition: Some(FirewallDisposition::PreEffectFailure),
         cause: Some(FirewallErrorCause::MemberSource(
             build_boxed_firewall_member_error(SampleFirewallMemberErrorOverrides {
                 reason_code: Some(101),
                 detail_label: Some("first_backend".to_owned()),
             }),
         )),
-        unconsumed_presence_nonce: Some(Some(build_firewall_presence_nonce(
-            FirewallPresenceNonceConstructorParamsOverrides {
-                nonce_bytes: Some(baseline_bytes.clone()),
-                ..Default::default()
-            },
-        ))),
+        ..Default::default()
     });
     let matching_peer = build_firewall_error(FirewallErrorConstructorParamsOverrides {
-        disposition: Some(FirewallDisposition::PreEffectFailure),
         cause: Some(FirewallErrorCause::MemberSource(
             build_boxed_firewall_member_error(SampleFirewallMemberErrorOverrides {
                 reason_code: Some(202),
                 detail_label: Some("second_backend".to_owned()),
             }),
         )),
-        unconsumed_presence_nonce: Some(Some(build_firewall_presence_nonce(
-            FirewallPresenceNonceConstructorParamsOverrides {
-                nonce_bytes: Some(baseline_bytes.clone()),
-                ..Default::default()
-            },
-        ))),
+        ..Default::default()
     });
     let diff_disposition = build_firewall_error(FirewallErrorConstructorParamsOverrides {
         disposition: Some(FirewallDisposition::ValueRefusal),
-        unconsumed_presence_nonce: Some(Some(build_firewall_presence_nonce(
-            FirewallPresenceNonceConstructorParamsOverrides {
-                nonce_bytes: Some(baseline_bytes.clone()),
-                ..Default::default()
-            },
-        ))),
         ..Default::default()
     });
     let diff_cause_arm = build_firewall_error(FirewallErrorConstructorParamsOverrides {
-        disposition: Some(FirewallDisposition::PreEffectFailure),
         cause: Some(FirewallErrorCause::RefusalDetail(
             FirewallRefusalDetail::LiveLeaseConflict,
         )),
-        unconsumed_presence_nonce: Some(Some(build_firewall_presence_nonce(
-            FirewallPresenceNonceConstructorParamsOverrides {
-                nonce_bytes: Some(baseline_bytes.clone()),
-                ..Default::default()
-            },
-        ))),
+        ..Default::default()
     });
     let matching_refusal_peer = build_firewall_error(FirewallErrorConstructorParamsOverrides {
-        disposition: Some(FirewallDisposition::PreEffectFailure),
         cause: Some(FirewallErrorCause::RefusalDetail(
             FirewallRefusalDetail::LiveLeaseConflict,
         )),
-        unconsumed_presence_nonce: Some(Some(build_firewall_presence_nonce(
-            FirewallPresenceNonceConstructorParamsOverrides {
-                nonce_bytes: Some(baseline_bytes.clone()),
-                ..Default::default()
-            },
-        ))),
+        ..Default::default()
     });
     let diff_refusal_detail = build_firewall_error(FirewallErrorConstructorParamsOverrides {
-        disposition: Some(FirewallDisposition::PreEffectFailure),
         cause: Some(FirewallErrorCause::RefusalDetail(
             FirewallRefusalDetail::KeyPayloadMismatch,
         )),
-        unconsumed_presence_nonce: Some(Some(build_firewall_presence_nonce(
-            FirewallPresenceNonceConstructorParamsOverrides {
-                nonce_bytes: Some(baseline_bytes.clone()),
-                ..Default::default()
-            },
-        ))),
+        ..Default::default()
     });
     let diff_presence_none = build_firewall_error(FirewallErrorConstructorParamsOverrides {
-        disposition: Some(FirewallDisposition::PreEffectFailure),
         unconsumed_presence_nonce: Some(None),
         ..Default::default()
     });
     let diff_presence_form = build_firewall_error(FirewallErrorConstructorParamsOverrides {
-        disposition: Some(FirewallDisposition::PreEffectFailure),
         unconsumed_presence_nonce: Some(Some(build_firewall_presence_nonce(
             FirewallPresenceNonceConstructorParamsOverrides {
                 slot_form: Some(FirewallPresenceSlotFormDescriptor::SingleUsePresenceNonce64),
@@ -328,51 +349,55 @@ fn outer_equality_matches_opaque_member_sources_and_rejects_outer_or_nonce_misma
         ))),
         ..Default::default()
     });
-    let diff_presence_byte = build_firewall_error(FirewallErrorConstructorParamsOverrides {
-        disposition: Some(FirewallDisposition::PreEffectFailure),
+    let nonce_base_error = build_firewall_error(FirewallErrorConstructorParamsOverrides {
         unconsumed_presence_nonce: Some(Some(build_firewall_presence_nonce(
             FirewallPresenceNonceConstructorParamsOverrides {
-                nonce_bytes: Some(flipped_bytes.clone()),
+                nonce_bytes: Some(baseline_bytes.to_vec()),
+                ..Default::default()
+            },
+        ))),
+        ..Default::default()
+    });
+    let diff_presence_byte = build_firewall_error(FirewallErrorConstructorParamsOverrides {
+        unconsumed_presence_nonce: Some(Some(build_firewall_presence_nonce(
+            FirewallPresenceNonceConstructorParamsOverrides {
+                nonce_bytes: Some(flipped_bytes.to_vec()),
                 ..Default::default()
             },
         ))),
         ..Default::default()
     });
     let parts_a = build_firewall_error_parts(FirewallErrorPartsOverrides {
-        disposition: Some(FirewallDisposition::PreEffectFailure),
         cause: Some(FirewallErrorCause::MemberSource(
             build_boxed_firewall_member_error(SampleFirewallMemberErrorOverrides {
                 reason_code: Some(1),
                 ..Default::default()
             }),
         )),
-        unconsumed_presence_nonce: Some(Some(build_firewall_presence_nonce(
-            FirewallPresenceNonceConstructorParamsOverrides {
-                nonce_bytes: Some(baseline_bytes.clone()),
-                ..Default::default()
-            },
-        ))),
+        ..Default::default()
     });
     let parts_b = build_firewall_error_parts(FirewallErrorPartsOverrides {
-        disposition: Some(FirewallDisposition::PreEffectFailure),
         cause: Some(FirewallErrorCause::MemberSource(
             build_boxed_firewall_member_error(SampleFirewallMemberErrorOverrides {
                 reason_code: Some(2),
                 ..Default::default()
             }),
         )),
+        ..Default::default()
+    });
+    let nonce_parts_base = build_firewall_error_parts(FirewallErrorPartsOverrides {
         unconsumed_presence_nonce: Some(Some(build_firewall_presence_nonce(
             FirewallPresenceNonceConstructorParamsOverrides {
-                nonce_bytes: Some(baseline_bytes),
+                nonce_bytes: Some(baseline_bytes.to_vec()),
                 ..Default::default()
             },
         ))),
+        ..Default::default()
     });
     let parts_mismatch = build_firewall_error_parts(FirewallErrorPartsOverrides {
-        disposition: Some(FirewallDisposition::PreEffectFailure),
         unconsumed_presence_nonce: Some(Some(build_firewall_presence_nonce(
             FirewallPresenceNonceConstructorParamsOverrides {
-                nonce_bytes: Some(flipped_bytes),
+                nonce_bytes: Some(flipped_bytes.to_vec()),
                 ..Default::default()
             },
         ))),
@@ -393,11 +418,11 @@ fn outer_equality_matches_opaque_member_sources_and_rejects_outer_or_nonce_misma
     assert_ne!(diff_cause_arm, diff_refusal_detail);
     assert_ne!(base_error, diff_presence_none);
     assert_ne!(base_error, diff_presence_form);
-    assert_ne!(base_error, diff_presence_byte);
-    assert_ne!(parts_a, parts_mismatch);
+    assert_ne!(nonce_base_error, diff_presence_byte);
+    assert_ne!(nonce_parts_base, parts_mismatch);
 } // outer_equality_matches_opaque_member_sources_and_rejects_outer_or_nonce_mismatches
 
-/// Covers: SI-19, ST-06, XA-04, BRANCH-REFUSAL-DETAIL-DISPLAY-DIAGNOSTIC, BRANCH-ERROR-DEBUG-AND-DISPLAY-DESCRIPTOR-ONLY, BRANCH-CONSTRUCTION-ERROR-DISPLAY-AND-SOURCE
+/// Covers: SI-19, ST-06, XA-04@v2, BRANCH-REFUSAL-DETAIL-DISPLAY-DIAGNOSTIC, BRANCH-ERROR-DEBUG-AND-DISPLAY-DESCRIPTOR-ONLY, BRANCH-CONSTRUCTION-ERROR-DISPLAY-AND-SOURCE
 /// Contract: Display and Debug on FirewallRefusalDetail, FirewallError, and FirewallErrorConstructionError emit canonical closed-set diagnostics without raw nonce bytes, raw observed fact bytes, or insecure firewall bypass suggestions, and FirewallErrorConstructionError::source returns None.
 /// Arrange: all six FirewallRefusalDetail variants (including ReplayedFailure with a distinct raw fact sentinel), FirewallError instances with and without an identifiable presence nonce, and all three FirewallErrorConstructionError variants.
 /// Act: format each value via Display and Debug and query FirewallErrorConstructionError::source().
@@ -507,10 +532,29 @@ fn diagnostics_are_descriptor_only_secret_free_and_construction_error_source_is_
         ),
     ];
 
-    // Act & Assert
-    for (detail, expected_tokens) in refusal_cases {
-        let rendered = format!("{detail}");
-        for token in expected_tokens {
+    // Act
+    let refusal_displays: Vec<String> = refusal_cases
+        .iter()
+        .map(|(detail, _)| format!("{detail}"))
+        .collect();
+    let member_display = format!("{member_with_nonce}");
+    let member_debug = format!("{member_with_nonce:?}");
+    let refusal_display = format!("{refusal_without_nonce}");
+    let refusal_debug = format!("{refusal_without_nonce:?}");
+    let replayed_debug = format!("{replayed_error:?}");
+    let replayed_display = format!("{replayed_error}");
+    let construction_displays: Vec<String> = construction_cases
+        .iter()
+        .map(|(construction_error, _)| format!("{construction_error}"))
+        .collect();
+    let construction_sources_none: Vec<bool> = construction_cases
+        .iter()
+        .map(|(construction_error, _)| construction_error.source().is_none())
+        .collect();
+
+    // Assert
+    for ((_, expected_tokens), rendered) in refusal_cases.iter().zip(refusal_displays.iter()) {
+        for token in *expected_tokens {
             assert!(
                 rendered.contains(token),
                 "expected token {token:?} in {rendered:?}"
@@ -519,8 +563,6 @@ fn diagnostics_are_descriptor_only_secret_free_and_construction_error_source_is_
         assert!(!rendered.contains("RAW_FACT_SENTINEL_DO_NOT_EMIT"));
     }
 
-    let member_display = format!("{member_with_nonce}");
-    let member_debug = format!("{member_with_nonce:?}");
     for rendered in [&member_display, &member_debug] {
         assert!(rendered.contains("firewall_port"));
         assert!(rendered.contains("pre_effect_failure"));
@@ -532,8 +574,6 @@ fn diagnostics_are_descriptor_only_secret_free_and_construction_error_source_is_
         assert!(!rendered.contains("disable firewall"));
     }
 
-    let refusal_display = format!("{refusal_without_nonce}");
-    let refusal_debug = format!("{refusal_without_nonce:?}");
     for rendered in [&refusal_display, &refusal_debug] {
         assert!(rendered.contains("firewall_port"));
         assert!(rendered.contains("settled_post_effect_failure"));
@@ -541,21 +581,23 @@ fn diagnostics_are_descriptor_only_secret_free_and_construction_error_source_is_
         assert!(rendered.contains("inspect_settled_outcome_or_compensate"));
         assert!(rendered.contains("none"));
     }
-    let replayed_debug = format!("{replayed_error:?}");
-    let replayed_display = format!("{replayed_error}");
+
     for rendered in [&replayed_debug, &replayed_display] {
         assert!(rendered.contains("replayed_failure"));
         assert!(!rendered.contains("RAW_FACT_SENTINEL_DO_NOT_EMIT"));
     }
 
-    for (construction_error, expected_tokens) in construction_cases {
-        let rendered = format!("{construction_error}");
-        for token in expected_tokens {
+    for (((_, expected_tokens), rendered), &source_is_none) in construction_cases
+        .iter()
+        .zip(construction_displays.iter())
+        .zip(construction_sources_none.iter())
+    {
+        for token in *expected_tokens {
             assert!(
                 rendered.contains(token),
                 "expected token {token:?} in {rendered:?}"
             );
         }
-        assert!(construction_error.source().is_none());
+        assert!(source_is_none);
     }
 } // diagnostics_are_descriptor_only_secret_free_and_construction_error_source_is_none

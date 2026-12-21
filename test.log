@@ -1,39 +1,22 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling redirect-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redirect-port-error\packages\redirect-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.83s
+   Compiling firewall-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-firewall-port-error\packages\firewall-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.29s
 ────────────
- Nextest run ID 84e23b73-a5ab-46dd-bf16-6a0c22d37151 with nextest profile: measure
-    Starting 31 tests across 1 binary (16 tests skipped)
-        PASS [   0.136s] ( 1/31) redirect-port error::test_error_constructors::infallible_pre_effect_constructors_preserve_cause_and_single_use_wrapper
-        PASS [   0.164s] ( 2/31) redirect-port error::test::unit_closed_set_identifiers_round_trip_and_refuse_invalid_names_and_tags
-        PASS [   0.194s] ( 3/31) redirect-port declaration::test_input_output_error::execution_payload_validates_operation_scope_and_recovers_single_use
-        PASS [   0.314s] ( 4/31) redirect-port error::test_fmt_and_equality::error_trait_source_matches_member_declaration_and_none_contracts
-        PASS [   0.316s] ( 5/31) redirect-port error::test_refusal_and_cause::error_cause_member_source_inspects_and_downcasts_matching_type_only
-        PASS [   0.317s] ( 6/31) redirect-port declaration::test_output_and_error::declaration_error_display_and_source_cover_all_variants
-        PASS [   0.316s] ( 7/31) redirect-port error::test_refusal_and_cause::live_refusal_details_classify_project_widen_and_narrow
-        PASS [   0.317s] ( 8/31) redirect-port error::test_error_constructors::try_new_refuses_single_use_on_replayed_failure_ahead_of_disposition_check
-        PASS [   0.317s] ( 9/31) redirect-port error::test_refusal_and_cause::replayed_failure_refusal_detail_projects_outcome_and_narrows
-        PASS [   0.317s] (10/31) redirect-port error::test_error_constructors::infallible_post_custody_and_replay_constructors_forbid_single_use_attachment
-        PASS [   0.317s] (11/31) redirect-port error::test::receipt_slot_round_trips_input_slots_and_returns_none_for_non_input_slots
-        PASS [   0.317s] (12/31) redirect-port error::test_refusal_and_cause::error_cause_structural_equality_ignores_opaque_member_payload_and_compares_refusal_details
-        PASS [   1.995s] (13/31) redirect-port error::test::disposition_replay_partition_admits_settled_variants_and_rejects_unsettled_variants
-        PASS [   1.995s] (14/31) redirect-port error::test_error_constructors::try_new_refuses_non_replay_dispositions_for_replayed_failure
-        PASS [   1.994s] (15/31) redirect-port error::test_inspection_recovery_and_fmt::consuming_single_use_recovery_preserves_error_cause_and_moves_wrapper_once
-        PASS [   1.994s] (16/31) redirect-port error::test_fmt_and_equality::test_configuration_equality_checks_disposition_cause_and_single_use_bytes
-        PASS [   1.995s] (17/31) redirect-port error::test_inspection_recovery_and_fmt::redirect_error_delegates_disposition_cause_declaration_error_and_member_source
-        PASS [   1.996s] (18/31) redirect-port declaration::test_input_output_error::redirect_input_pre_commit_refusals_return_exact_errors_and_preserve_single_use
-        PASS [   1.996s] (19/31) redirect-port error::test_fmt_and_equality::debug_and_display_render_canonical_metadata_without_raw_payload_bytes
-        PASS [   1.996s] (20/31) redirect-port declaration::test_input_output_error::redirect_input_slot_forms_and_receipt_decode_succeed_without_consuming_consent
-        PASS [   1.996s] (21/31) redirect-port error::test_inspection_recovery_and_fmt::find_source_in_chain_returns_none_when_absent_past_depth_cap_or_cyclic
-        PASS [   1.995s] (22/31) redirect-port error::test_refusal_and_cause::error_cause_refusal_detail_reports_detail_and_none_for_member_source
-        PASS [   1.996s] (23/31) redirect-port declaration::test_input_output_error::input_fingerprint_is_deterministic_injective_non_consuming_and_checked
-        PASS [   1.996s] (24/31) redirect-port declaration::test_output_and_error::seeded_proptest_strategies_generate_receipt_conforming_samples
-        PASS [   1.996s] (25/31) redirect-port error::test::disposition_custody_partition_and_narrowed_widenings_round_trip
-        PASS [   1.996s] (26/31) redirect-port error::test_inspection_recovery_and_fmt::find_source_in_chain_recovers_declaration_upstream_and_max_depth_errors
-        PASS [   1.996s] (27/31) redirect-port error::test_error_constructors::try_new_admits_all_valid_combinations_matching_infallible_constructors
-        PASS [   1.996s] (28/31) redirect-port declaration::test_output_and_error::redirect_output_verify_receipt_enforces_operation_scope_and_snapshot
-        PASS [   1.996s] (29/31) redirect-port error::test_inspection_recovery_and_fmt::single_use_descriptor_inspection_projects_absent_public_and_secret_forms
-        PASS [   1.996s] (30/31) redirect-port error::test::closed_set_identifiers_and_narrowings_follow_ascending_ord_and_tag_order
-        PASS [   2.196s] (31/31) redirect-port error::test_error_constructors::try_new_refuses_single_use_on_post_custody_dispositions_and_preserves_wrapper
+ Nextest run ID 994bddb4-984d-4200-ba2c-53c592f1e179 with nextest profile: measure
+    Starting 14 tests across 1 binary (42 tests skipped)
+        PASS [   0.122s] ( 1/14) firewall-port error::test_recovery_and_formatting::outer_equality_matches_opaque_member_sources_and_rejects_outer_or_nonce_mismatches
+        PASS [   0.133s] ( 2/14) firewall-port error::test_error_constructors::try_new_matches_all_five_infallible_constructors_and_thread_safety_bounds
+        PASS [   0.149s] ( 3/14) firewall-port error::test_error_constructors::error_inspection_downcasts_member_sources_and_projects_refusal_details
+        PASS [   0.169s] ( 4/14) firewall-port error::test::receipt_slot_from_input_slot_preserves_variant_and_spelling_parity
+        PASS [   0.169s] ( 5/14) firewall-port error::test::refusal_detail_kind_widening_and_narrowing_preserve_non_replay_and_replayed_arms
+        PASS [   0.175s] ( 6/14) firewall-port error::test::disposition_narrowing_and_widening_partition_pre_effect_and_post_custody_states
+        PASS [   0.176s] ( 7/14) firewall-port error::test_error_constructors::try_new_refuses_unconsumed_presence_nonce_on_post_custody_dispositions
+        PASS [   0.178s] ( 8/14) firewall-port error::test::all_unit_and_parameterized_closed_sets_obey_order_spelling_and_admission_contracts
+        PASS [   0.180s] ( 9/14) firewall-port error::test::error_cause_inspection_downcasting_and_outer_equality_match_contract
+        PASS [   0.184s] (10/14) firewall-port error::test_error_constructors::try_new_refuses_unconsumed_presence_nonce_on_replayed_failure
+        PASS [   0.188s] (11/14) firewall-port error::test_recovery_and_formatting::unconsumed_presence_inspection_and_consuming_recovery_match_present_and_absent_states
+        PASS [   0.202s] (12/14) firewall-port error::test_error_constructors::recovery_action_classifies_every_refusal_kind_and_member_disposition
+        PASS [   0.208s] (13/14) firewall-port error::test_recovery_and_formatting::unconsumed_presence_keyed_digest_handles_absent_invalid_bounds_and_valid_digest
+        PASS [   0.222s] (14/14) firewall-port error::test_recovery_and_formatting::diagnostics_are_descriptor_only_secret_free_and_construction_error_source_is_none
 ────────────
-     Summary [   2.196s] 31 tests run: 31 passed, 16 skipped
+     Summary [   0.223s] 14 tests run: 14 passed, 42 skipped

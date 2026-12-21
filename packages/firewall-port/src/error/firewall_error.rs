@@ -98,11 +98,11 @@ impl FirewallError {
     #[must_use]
     pub fn from_pre_effect_member(params: FirewallPreEffectMemberParams) -> Self {
         Self {
-            state: FirewallErrorState::PreEffectMember {
+            state: Box::new(FirewallErrorState::PreEffectMember {
                 disposition: params.disposition,
                 member_source: params.member_source,
                 unconsumed_presence_nonce: params.unconsumed_presence_nonce,
-            },
+            }),
         }
     }
 
@@ -110,10 +110,10 @@ impl FirewallError {
     #[must_use]
     pub fn from_post_custody_member(params: FirewallPostCustodyMemberParams) -> Self {
         Self {
-            state: FirewallErrorState::PostCustodyMember {
+            state: Box::new(FirewallErrorState::PostCustodyMember {
                 disposition: params.disposition,
                 member_source: params.member_source,
-            },
+            }),
         }
     }
 
@@ -121,11 +121,11 @@ impl FirewallError {
     #[must_use]
     pub fn from_pre_effect_refusal(params: FirewallPreEffectRefusalParams) -> Self {
         Self {
-            state: FirewallErrorState::PreEffectRefusal {
+            state: Box::new(FirewallErrorState::PreEffectRefusal {
                 disposition: params.disposition,
                 detail: params.detail.into_refusal_detail(),
                 unconsumed_presence_nonce: params.unconsumed_presence_nonce,
-            },
+            }),
         }
     }
 
@@ -133,10 +133,10 @@ impl FirewallError {
     #[must_use]
     pub fn from_post_custody_refusal(params: FirewallPostCustodyRefusalParams) -> Self {
         Self {
-            state: FirewallErrorState::PostCustodyRefusal {
+            state: Box::new(FirewallErrorState::PostCustodyRefusal {
                 disposition: params.disposition,
                 detail: params.detail.into_refusal_detail(),
-            },
+            }),
         }
     }
 
@@ -144,19 +144,19 @@ impl FirewallError {
     #[must_use]
     pub fn from_replayed_failure(params: FirewallReplayedFailureParams) -> Self {
         Self {
-            state: FirewallErrorState::ReplayedFailure {
+            state: Box::new(FirewallErrorState::ReplayedFailure {
                 disposition: params.disposition,
                 detail: FirewallRefusalDetail::ReplayedFailure {
                     outcome: params.outcome,
                 },
-            },
+            }),
         }
     }
 
     /// Returns the concrete-independent [`FirewallDisposition`] classifying this failure.
     #[must_use]
     pub const fn disposition(&self) -> FirewallDisposition {
-        match &self.state {
+        match &*self.state {
             FirewallErrorState::PreEffectMember { disposition, .. }
             | FirewallErrorState::PreEffectRefusal { disposition, .. } => {
                 disposition.into_disposition()
@@ -172,7 +172,7 @@ impl FirewallError {
     /// Classifies whether this failure carries an opaque member source or a closed family-level refusal detail.
     #[must_use]
     pub const fn cause_kind(&self) -> FirewallCauseKind {
-        match &self.state {
+        match &*self.state {
             FirewallErrorState::PreEffectMember { .. }
             | FirewallErrorState::PostCustodyMember { .. } => FirewallCauseKind::MemberSource,
             FirewallErrorState::PreEffectRefusal { .. }
@@ -184,7 +184,7 @@ impl FirewallError {
     /// Borrows the closed [`FirewallRefusalDetail`] when this error carries a family-level refusal.
     #[must_use]
     pub const fn refusal_detail(&self) -> Option<&FirewallRefusalDetail> {
-        match &self.state {
+        match &*self.state {
             FirewallErrorState::PreEffectMember { .. }
             | FirewallErrorState::PostCustodyMember { .. } => None,
             FirewallErrorState::PreEffectRefusal { detail, .. }
@@ -202,7 +202,7 @@ impl FirewallError {
         }
     }
 
-    /// Classifies this error onto its deterministic, consent-preserving [`FirewallRecoveryAction`] (`SI-19`, `XA-04`).
+    /// Classifies this error onto its deterministic, consent-preserving [`FirewallRecoveryAction`] (`SI-19`, `XA-04@v2`).
     #[must_use]
     pub const fn recovery_action(&self) -> FirewallRecoveryAction {
         match self.refusal_kind() {
@@ -242,7 +242,7 @@ impl FirewallError {
     /// Borrows the uniquely owned opaque member error by shared trait-object reference when present.
     #[must_use]
     pub fn member_source(&self) -> FirewallMemberSourceBorrow<'_> {
-        match &self.state {
+        match &*self.state {
             FirewallErrorState::PreEffectMember { member_source, .. }
             | FirewallErrorState::PostCustodyMember { member_source, .. } => {
                 Some(member_source.as_ref())
@@ -256,7 +256,7 @@ impl FirewallError {
     /// Downcasts the opaque member error by shared reference when `self` holds concrete error type `E`.
     #[must_use]
     pub fn downcast_member_source<E: Error + 'static>(&self) -> Option<&E> {
-        match &self.state {
+        match &*self.state {
             FirewallErrorState::PreEffectMember { member_source, .. }
             | FirewallErrorState::PostCustodyMember { member_source, .. } => {
                 member_source.downcast_ref::<E>()
@@ -276,7 +276,7 @@ impl FirewallError {
     /// Borrows the carried unconsumed [`FirewallPresenceNonce`] without consuming `self`.
     #[must_use]
     pub const fn unconsumed_presence_nonce(&self) -> Option<&FirewallPresenceNonce> {
-        match &self.state {
+        match &*self.state {
             FirewallErrorState::PreEffectMember {
                 unconsumed_presence_nonce,
                 ..
@@ -336,7 +336,7 @@ impl FirewallError {
     /// Consumes `self` by value to move out any unconsumed [`FirewallPresenceNonce`] intact.
     #[must_use]
     pub fn into_unconsumed_presence_nonce(self) -> Option<FirewallPresenceNonce> {
-        match self.state {
+        match *self.state {
             FirewallErrorState::PreEffectMember {
                 unconsumed_presence_nonce,
                 ..
@@ -354,7 +354,7 @@ impl FirewallError {
     /// Consumes `self` by value into [`FirewallErrorParts`] carrying disposition, cause, and any unconsumed [`FirewallPresenceNonce`].
     #[must_use]
     pub fn into_parts(self) -> FirewallErrorParts {
-        match self.state {
+        match *self.state {
             FirewallErrorState::PreEffectMember {
                 disposition,
                 member_source,
@@ -403,7 +403,7 @@ impl FirewallError {
 
 impl Error for FirewallError {
     fn source(&self) -> FirewallStdErrorSourceBorrow<'_> {
-        match &self.state {
+        match &*self.state {
             FirewallErrorState::PreEffectMember { member_source, .. }
             | FirewallErrorState::PostCustodyMember { member_source, .. } => {
                 Some(member_source.as_ref())

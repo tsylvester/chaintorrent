@@ -88,7 +88,7 @@ where
     failures
 }
 
-/// Covers: SI-19, ST-06, XA-04, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: SI-19, ST-06, XA-04@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: every unit closed-set identifier declares ALL in strictly ascending Ord order, maps each variant to its canonical snake-case spelling, round-trips known names via try_from_name and TryFrom<&str>, and refuses unknown names with its typed FirewallErrorDomain; parameterized FirewallDispositionNarrowing and FirewallPreEffectRefusalDetail preserve declared Ord and BTreeSet ordering.
 /// Arrange: all eight unit closed-set ALL slices, their canonical spelling tables, and ordered sample arrays across FirewallDispositionNarrowing and FirewallPreEffectRefusalDetail.
 /// Act: evaluate Ord/BTreeSet ordering, name() outputs, try_from_name/TryFrom<&str> round-trips, and unknown-name refusals across all eight unit domains plus parameterized closed-set ordering.
@@ -224,7 +224,7 @@ fn all_unit_and_parameterized_closed_sets_obey_order_spelling_and_admission_cont
     assert_eq!(failures, Vec::<String>::new());
 } // all_unit_and_parameterized_closed_sets_obey_order_spelling_and_admission_contracts
 
-/// Covers: SI-19, ST-06, XA-04, BRANCH-DISPOSITION-PRE-EFFECT-NARROW-AND-WIDEN, BRANCH-DISPOSITION-POST-CUSTODY-NARROW-AND-WIDEN
+/// Covers: SI-19, ST-06, XA-04@v2, BRANCH-DISPOSITION-PRE-EFFECT-NARROW-AND-WIDEN, BRANCH-DISPOSITION-POST-CUSTODY-NARROW-AND-WIDEN
 /// Contract: FirewallDisposition classifies pre-effect dispositions as admitting single-use recovery and post-custody dispositions as forbidding it, narrowing and widening losslessly while preserving canonical spellings.
 /// Arrange: all four FirewallDisposition variants paired with their expected recovery flags and narrowed subsets.
 /// Act: invoke admits_single_use_recovery, into_narrowing, and into_disposition across every FirewallDisposition variant.
@@ -312,7 +312,7 @@ fn receipt_slot_from_input_slot_preserves_variant_and_spelling_parity() {
     }
 } // receipt_slot_from_input_slot_preserves_variant_and_spelling_parity
 
-/// Covers: SI-19, ST-06, XA-04, BRANCH-REFUSAL-DETAIL-KIND-AND-NARROW-PRE-EFFECT, BRANCH-REFUSAL-DETAIL-KIND-AND-NARROW-REPLAYED
+/// Covers: SI-19, ST-06, XA-04@v2, BRANCH-REFUSAL-DETAIL-KIND-AND-NARROW-PRE-EFFECT, BRANCH-REFUSAL-DETAIL-KIND-AND-NARROW-REPLAYED
 /// Contract: FirewallPreEffectRefusalDetail and FirewallRefusalDetail project matching FirewallRefusalKind values, widen losslessly, and narrow into PreEffect vs ReplayedFailure arms.
 /// Arrange: all five FirewallPreEffectRefusalDetail variants plus one ReplayedFailure carrying a built ObservedSettlementOutcome.
 /// Act: evaluate kind(), into_refusal_detail(), and into_narrowing() across all six refusal variants.
@@ -388,7 +388,7 @@ fn refusal_detail_kind_widening_and_narrowing_preserve_non_replay_and_replayed_a
     );
 } // refusal_detail_kind_widening_and_narrowing_preserve_non_replay_and_replayed_arms
 
-/// Covers: SI-19, XA-04, BRANCH-CAUSE-MEMBER-SOURCE-INSPECT-AND-DOWNCAST, BRANCH-CAUSE-REFUSAL-DETAIL-INSPECT, BRANCH-CAUSE-OUTER-EQUALITY
+/// Covers: SI-19, XA-04@v2, BRANCH-CAUSE-MEMBER-SOURCE-INSPECT-AND-DOWNCAST, BRANCH-CAUSE-REFUSAL-DETAIL-INSPECT, BRANCH-CAUSE-OUTER-EQUALITY
 /// Contract: FirewallErrorCause reports MemberSource vs RefusalDetail kinds, supports typed member-source downcasting, and implements outer equality ignoring opaque member-source payload identity while comparing RefusalDetail structurally.
 /// Arrange: two MemberSource causes carrying distinct SampleFirewallMemberError payloads and two RefusalDetail causes (one ReceiptFormRefusal and one KeyPayloadMismatch).
 /// Act: inspect kind, refusal_detail, member_source, downcast_member_source (matching and mismatched types), and PartialEq across same and mixed cause arms.

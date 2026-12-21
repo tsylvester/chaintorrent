@@ -22,12 +22,12 @@ pub enum FirewallErrorDomain {
 pub type FirewallErrorDomainAdmissionReturn =
     Result<FirewallErrorDomain, FirewallErrorConstructionError>;
 
-/// Concrete-independent host firewall failure disposition classifying every failure without enumerating concrete or OS-vendor variants (`SI-19`, `ST-06`, `XA-04`).
+/// Concrete-independent host firewall failure disposition classifying every failure without enumerating concrete or OS-vendor variants (`SI-19`, `ST-06`, `XA-04@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-19, ST-06, XA-04, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-DISPOSITION-PRE-EFFECT-NARROW-AND-WIDEN, BRANCH-DISPOSITION-POST-CUSTODY-NARROW-AND-WIDEN
+/// // Covers: SI-19, ST-06, XA-04@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-DISPOSITION-PRE-EFFECT-NARROW-AND-WIDEN, BRANCH-DISPOSITION-POST-CUSTODY-NARROW-AND-WIDEN
 /// // Contract: FirewallDisposition round-trips canonical spellings, refuses unknown names with FirewallErrorDomain::Disposition, and partitions pre-effect recovery from post-custody states.
 /// // Arrange: FirewallDisposition::PreEffectFailure and FirewallDisposition::SettledPostEffectFailure.
 /// // Act: inspect canonical spelling, admit known and unknown spellings, and narrow and widen both dispositions.
@@ -157,7 +157,7 @@ pub enum FirewallReceiptSlot {
 pub type FirewallReceiptSlotAdmissionReturn =
     Result<FirewallReceiptSlot, FirewallErrorConstructionError>;
 
-/// Closed consent-preserving recovery-action identifier guiding operator diagnostics without suggesting insecure firewall bypasses (`SI-19`, `XA-04`).
+/// Closed consent-preserving recovery-action identifier guiding operator diagnostics without suggesting insecure firewall bypasses (`SI-19`, `XA-04@v2`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum FirewallRecoveryAction {
     ReverifyConsentedRuleInput,
@@ -242,16 +242,16 @@ pub(super) enum FirewallErrorState {
     },
 }
 
-/// Move-only, uniquely owned thread-safe family error pairing concrete-independent dispositions, opaque member-source downcasting, closed refusal details, and pre-effect single-use presence recovery (`SI-19`, `ST-06`, `XA-04`).
+/// Move-only, uniquely owned thread-safe family error pairing concrete-independent dispositions, opaque member-source downcasting, closed refusal details, and pre-effect single-use presence recovery behind uniquely owned `Box<FirewallErrorState>` storage (`SI-19`, `ST-06`, `XA-04@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-19, ST-06, XA-04, BRANCH-ERROR-FROM-PRE-EFFECT-REFUSAL, BRANCH-ERROR-INSPECT-REFUSAL-DETAIL, BRANCH-ERROR-RECOVERY-ACTION-CLASSIFICATION, BRANCH-ERROR-UNCONSUMED-PRESENCE-SOME, BRANCH-ERROR-TRY-NEW-POST-CUSTODY-WITH-PRESENCE-REFUSED
-/// // Contract: FirewallError carries unconsumed FirewallPresenceNonce on pre-effect refusals for by-value recovery and refuses unconsumed presence material on post-custody dispositions.
+/// // Covers: SI-19, ST-06, XA-04@v2, BRANCH-ERROR-FROM-PRE-EFFECT-REFUSAL@v2, BRANCH-ERROR-INSPECT-REFUSAL-DETAIL, BRANCH-ERROR-RECOVERY-ACTION-CLASSIFICATION, BRANCH-ERROR-UNCONSUMED-PRESENCE-SOME@v2, BRANCH-ERROR-TRY-NEW-POST-CUSTODY-WITH-PRESENCE-REFUSED
+/// // Contract: FirewallError maintains a pointer-sized stack footprint (< 128 bytes) via uniquely owned Box<FirewallErrorState>, carries unconsumed FirewallPresenceNonce on pre-effect refusals for by-value recovery, and refuses unconsumed presence material on post-custody dispositions.
 /// // Arrange: a 32-byte FirewallPresenceNonce and a pre-effect ReceiptFormRefusal for RuleSpec.
-/// // Act: construct FirewallError via from_pre_effect_refusal, inspect disposition, refusal_detail, presence status, and recovery_action, move out the unconsumed nonce, and attempt try_new with SettledPostEffectFailure plus that nonce.
-/// // Assert: pre-effect error reports ValueRefusal, ReceiptFormRefusal { slot: RuleSpec }, present unconsumed nonce, and ReverifyConsentedRuleInput, returns Some(nonce) by value, and post-custody try_new fails with UnconsumedPresenceOnPostCustodyDisposition.
+/// // Act: inspect size_of::<FirewallError>(), construct FirewallError via from_pre_effect_refusal, inspect disposition, refusal_detail, presence status, and recovery_action, move out the unconsumed nonce, and attempt try_new with SettledPostEffectFailure plus that nonce.
+/// // Assert: FirewallError is pointer-sized (< 128 bytes); pre-effect error reports ValueRefusal, ReceiptFormRefusal { slot: RuleSpec }, present unconsumed nonce, and ReverifyConsentedRuleInput, returns Some(nonce) by value, and post-custody try_new fails with UnconsumedPresenceOnPostCustodyDisposition.
 /// use firewall_port::declaration::{
 ///     FIREWALL_PRESENCE_NONCE_BYTES, FirewallDeclarationError, FirewallInputSlot,
 ///     FirewallPresenceNonce, FirewallPresenceNonceConstructorParams,
@@ -272,6 +272,7 @@ pub(super) enum FirewallErrorState {
 /// let slot = FirewallReceiptSlot::from_input_slot(FirewallInputSlot::RuleSpec);
 ///
 /// // Act
+/// let error_size = std::mem::size_of::<FirewallError>();
 /// let pre_error = FirewallError::from_pre_effect_refusal(FirewallPreEffectRefusalParams {
 ///     disposition: FirewallPreEffectDisposition::ValueRefusal,
 ///     detail: FirewallPreEffectRefusalDetail::ReceiptFormRefusal { slot },
@@ -290,6 +291,8 @@ pub(super) enum FirewallErrorState {
 /// });
 ///
 /// // Assert
+/// assert_eq!(error_size, std::mem::size_of::<usize>());
+/// assert!(error_size < 128);
 /// assert_eq!(disposition, FirewallDisposition::ValueRefusal);
 /// assert_eq!(
 ///     refusal_detail,
@@ -309,7 +312,7 @@ pub(super) enum FirewallErrorState {
 /// # Ok::<(), FirewallDeclarationError>(())
 /// ```
 pub struct FirewallError {
-    pub(super) state: FirewallErrorState,
+    pub(super) state: Box<FirewallErrorState>,
 }
 
 /// Fallible boundary constructor parameters for [`FirewallError::try_new`].

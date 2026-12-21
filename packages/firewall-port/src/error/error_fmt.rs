@@ -51,7 +51,7 @@ impl Debug for FirewallError {
             .field("capability", &FIREWALL_CAPABILITY_CONTEXT)
             .field("disposition", &self.disposition().name())
             .field("cause_kind", &self.cause_kind().name());
-        match &self.state {
+        match &*self.state {
             FirewallErrorState::PreEffectMember { member_source, .. }
             | FirewallErrorState::PostCustodyMember { member_source, .. } => {
                 builder.field("cause", member_source);
@@ -84,7 +84,7 @@ impl Display for FirewallError {
             Some(nonce) => write!(f, "{nonce}")?,
             None => f.write_str("none")?,
         }
-        match &self.state {
+        match &*self.state {
             FirewallErrorState::PreEffectMember { member_source, .. }
             | FirewallErrorState::PostCustodyMember { member_source, .. } => {
                 write!(f, "]: {member_source}")

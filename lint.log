@@ -1,2 +1,3 @@
-    Checking credential-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-credential-store-call\packages\credential-store-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.04s
+    Blocking waiting for file lock on package cache
+    Checking firewall-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-firewall-port-error\packages\firewall-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.78s

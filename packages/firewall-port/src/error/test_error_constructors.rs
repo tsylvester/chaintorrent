@@ -31,7 +31,7 @@ use super::mock::{
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: SI-19, XA-04, BRANCH-ERROR-TRY-NEW-POST-CUSTODY-WITH-PRESENCE-REFUSED
+/// Covers: SI-19, XA-04@v2, BRANCH-ERROR-TRY-NEW-POST-CUSTODY-WITH-PRESENCE-REFUSED
 /// Contract: FirewallError::try_new refuses unconsumed single-use presence material on both SettledPostEffectFailure and AmbiguousInFlightFailure, dropping the nonce and returning UnconsumedPresenceOnPostCustodyDisposition.
 /// Arrange: constructor params for both post-custody dispositions carrying an explicit Some(FirewallPresenceNonce) across member-source and replayed-failure causes.
 /// Act: call FirewallError::try_new on each post-custody params fixture.
@@ -79,7 +79,7 @@ fn try_new_refuses_unconsumed_presence_nonce_on_post_custody_dispositions() {
     }
 } // try_new_refuses_unconsumed_presence_nonce_on_post_custody_dispositions
 
-/// Covers: SI-19, XA-04, BRANCH-ERROR-TRY-NEW-REPLAYED-FAILURE-WITH-PRESENCE-REFUSED
+/// Covers: SI-19, XA-04@v2, BRANCH-ERROR-TRY-NEW-REPLAYED-FAILURE-WITH-PRESENCE-REFUSED
 /// Contract: FirewallError::try_new refuses unconsumed single-use presence material on a pre-effect ReplayedFailure refusal, dropping the nonce and returning UnconsumedPresenceOnReplayedFailure.
 /// Arrange: constructor params with ValueRefusal and PreEffectFailure dispositions paired with ReplayedFailure and Some(FirewallPresenceNonce).
 /// Act: invoke FirewallError::try_new for each pre-effect ReplayedFailure fixture.
@@ -117,11 +117,11 @@ fn try_new_refuses_unconsumed_presence_nonce_on_replayed_failure() {
     }
 } // try_new_refuses_unconsumed_presence_nonce_on_replayed_failure
 
-/// Covers: SI-19, ST-06, XA-04, BRANCH-ERROR-TRY-NEW-VALID, BRANCH-ERROR-FROM-PRE-EFFECT-MEMBER, BRANCH-ERROR-FROM-POST-CUSTODY-MEMBER, BRANCH-ERROR-FROM-PRE-EFFECT-REFUSAL, BRANCH-ERROR-FROM-POST-CUSTODY-REFUSAL, BRANCH-ERROR-FROM-REPLAYED-FAILURE
-/// Contract: FirewallError::try_new routes all valid combinations into private storage matching the five infallible constructors (from_pre_effect_member, from_post_custody_member, from_pre_effect_refusal, from_post_custody_refusal, and from_replayed_failure) and all error types satisfy Send + Sync + 'static.
+/// Covers: SI-19, ST-06, XA-04@v2, BRANCH-ERROR-TRY-NEW-VALID@v2, BRANCH-ERROR-FROM-PRE-EFFECT-MEMBER@v2, BRANCH-ERROR-FROM-POST-CUSTODY-MEMBER@v2, BRANCH-ERROR-FROM-PRE-EFFECT-REFUSAL@v2, BRANCH-ERROR-FROM-POST-CUSTODY-REFUSAL@v2, BRANCH-ERROR-FROM-REPLAYED-FAILURE@v2
+/// Contract: FirewallError::try_new routes all valid combinations into boxed private storage matching the five infallible constructors (from_pre_effect_member, from_post_custody_member, from_pre_effect_refusal, from_post_custody_refusal, and from_replayed_failure), keeping FirewallError pointer-sized (< 128 bytes) and Send + Sync + 'static.
 /// Arrange: six valid FirewallErrorConstructorParams covering all five storage states (including both pre-effect and post-custody ReplayedFailure) alongside matching infallible constructor parameter fixtures built directly from mock builders.
-/// Act: construct each FirewallError via try_new and via its corresponding infallible constructor, and verify Send + Sync + 'static bounds.
-/// Assert: each infallible-constructed error independently reports its exact disposition, cause kind, refusal detail or member source, and presence status, and every try_new result equals Ok(infallible_constructed_error) with whole-error equality.
+/// Act: inspect std::mem::size_of::<FirewallError>() and Result<(), FirewallError>, construct each FirewallError via try_new and via its corresponding infallible constructor, and verify Send + Sync + 'static bounds.
+/// Assert: FirewallError equals size_of::<usize>() strictly below 128 bytes, each infallible-constructed error independently reports its exact disposition, cause kind, refusal detail or member source, and presence status, and every try_new result equals Ok(infallible_constructed_error) with whole-error equality.
 #[test]
 fn try_new_matches_all_five_infallible_constructors_and_thread_safety_bounds() {
     // Arrange
@@ -255,6 +255,8 @@ fn try_new_matches_all_five_infallible_constructors_and_thread_safety_bounds() {
     );
 
     // Act
+    let error_size = std::mem::size_of::<FirewallError>();
+    let result_size = std::mem::size_of::<Result<(), FirewallError>>();
     let pre_member_actual = FirewallError::try_new(pre_member_try_params);
     let post_member_actual = FirewallError::try_new(post_member_try_params);
     let pre_refusal_actual = FirewallError::try_new(pre_refusal_try_params);
@@ -263,6 +265,9 @@ fn try_new_matches_all_five_infallible_constructors_and_thread_safety_bounds() {
     let post_replayed_actual = FirewallError::try_new(post_replayed_try_params);
 
     // Assert
+    assert_eq!(error_size, std::mem::size_of::<usize>());
+    assert!(error_size < 128);
+    assert!(result_size < 128);
     assert_eq!(
         pre_member_expected.disposition(),
         FirewallDisposition::PreEffectFailure
@@ -353,7 +358,7 @@ fn try_new_matches_all_five_infallible_constructors_and_thread_safety_bounds() {
     assert_eq!(post_replayed_actual, Ok(post_replayed_expected));
 } // try_new_matches_all_five_infallible_constructors_and_thread_safety_bounds
 
-/// Covers: SI-19, XA-04, BRANCH-ERROR-INSPECT-MEMBER-SOURCE-AND-DOWNCAST, BRANCH-ERROR-INSPECT-REFUSAL-DETAIL
+/// Covers: SI-19, XA-04@v2, BRANCH-ERROR-INSPECT-MEMBER-SOURCE-AND-DOWNCAST, BRANCH-ERROR-INSPECT-REFUSAL-DETAIL
 /// Contract: FirewallError projects exact disposition, cause kind, refusal detail/kind, member_source, std::error::Error::source, and typed member-source downcasting across member-source and refusal-detail arms.
 /// Arrange: one pre-effect MemberSource FirewallError, one post-custody MemberSource FirewallError, and one RefusalDetail FirewallError built directly via mock builders.
 /// Act: inspect disposition, cause_kind, refusal_detail, refusal_kind, member_source, Error::source, and downcast_member_source for matching and mismatched concrete error types.
@@ -452,7 +457,7 @@ fn error_inspection_downcasts_member_sources_and_projects_refusal_details() {
     assert_eq!(refusal_downcast, None);
 } // error_inspection_downcasts_member_sources_and_projects_refusal_details
 
-/// Covers: SI-19, XA-04, BRANCH-ERROR-RECOVERY-ACTION-CLASSIFICATION
+/// Covers: SI-19, XA-04@v2, BRANCH-ERROR-RECOVERY-ACTION-CLASSIFICATION
 /// Contract: FirewallError::recovery_action deterministically classifies every refusal kind and every member-source disposition onto its consent-preserving FirewallRecoveryAction.
 /// Arrange: ten FirewallError fixtures spanning all six FirewallRefusalKind variants and all four FirewallDisposition member-source arms.
 /// Act: evaluate recovery_action() on each fixture.
