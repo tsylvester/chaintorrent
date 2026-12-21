@@ -46,5 +46,5 @@
   >   - Keep all remaining branch tags (`BRANCH-CLOSED-SET-ORDER`, `BRANCH-DISPOSITION-*`, `BRANCH-SLOT-SPELLING`, `BRANCH-AUTHORITY-VIOLATION-KIND-SPELLING`, `BRANCH-PACKUMENT-FAILURE-REASON-KIND-SPELLING`, `BRANCH-REFUSAL-DETAIL-*`, `BRANCH-INSPECT-CAUSE-*`, `BRANCH-DOWNCAST-*`, `BRANCH-ERROR-TRAIT-SOURCE-*`, `BRANCH-DISPLAY-AND-DEBUG-*`, `BRANCH-OUTER-EQUALITY-CAUSE-AND-TEST-WRAPPER-EQUALITY`) unversioned.
 
 - **Blocks:** `packages/package-host-port/src/error` (revision), `packages/package-host-port/src/port` (`.agent/worktrees/impl-package-host-port`), `packages/package-host-port/src/acceptance` (build), `packages/package-host-port/src/call` (build), `packages/package-host-port/src/port_substitute` (build)
-- **Status:** `open`
-- **Resolution:** pending owner setting status to `released`.
+- **Status:** `released`
+- **Resolution:** owner approved and released proposed correction; awaiting `correction` (`applyCorrection.prompt.md`) documentation commit.
