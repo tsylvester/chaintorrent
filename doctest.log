@@ -1,13 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
-   Doc-tests wallet_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s
+   Doc-tests lattice_capability
 
 running 5 tests
-test packages\wallet-port\src\error\interface_error.rs - error::interface_error::WalletError (line 405) ... ok
-test packages\wallet-port\src\error\interface_error.rs - error::interface_error::WalletError (line 292) ... ok
-test packages\wallet-port\src\error\interface_identifiers.rs - error::interface_identifiers::WalletDisposition (line 31) ... ok
-test packages\wallet-port\src\error\interface_error.rs - error::interface_error::WalletErrorInvariantError (line 116) ... ok
-test packages\wallet-port\src\error\interface_refusal.rs - error::interface_refusal::WalletRefusalDetail (line 181) ... ok
+test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12HintColumnKind (line 144) ... ok
+test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12TrapdoorDistributionKind (line 76) ... ok
+test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12GadgetDescriptor (line 203) ... ok
+test packages\lattice-capability\src\mp12_trapdoor\interface_error.rs - mp12_trapdoor::interface_error::Mp12TrapdoorError (line 23) ... ok
+test packages\lattice-capability\src\mp12_trapdoor\interface_ops.rs - mp12_trapdoor::interface_ops::Mp12TrapdoorEngine (line 46) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.04s
 
-all doctests ran in 1.89s; merged doctests compilation took 1.76s
+all doctests ran in 2.48s; merged doctests compilation took 2.29s

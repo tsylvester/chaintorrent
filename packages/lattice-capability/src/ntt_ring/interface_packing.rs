@@ -24,9 +24,10 @@ use super::interface_ops::{
     RingScaleModParams, RingScaleModPayload, RingScaleModReturn, RingSubModParams,
     RingSubModPayload, RingSubModReturn, SignedAddParams, SignedAddPayload, SignedAddReturn,
     SignedConjugateParams, SignedConjugatePayload, SignedConjugateReturn,
-    SignedNegacyclicMulParams, SignedNegacyclicMulPayload, SignedNegacyclicMulReturn,
-    SignedSubParams, SignedSubPayload, SignedSubReturn, SplitD256ToD128Params,
-    SplitD256ToD128Payload, SplitD256ToD128Return,
+    SignedNegacyclicInnerProductParams, SignedNegacyclicInnerProductPayload,
+    SignedNegacyclicInnerProductReturn, SignedNegacyclicMulParams, SignedNegacyclicMulPayload,
+    SignedNegacyclicMulReturn, SignedSubParams, SignedSubPayload, SignedSubReturn,
+    SplitD256ToD128Params, SplitD256ToD128Payload, SplitD256ToD128Return,
 };
 
 /// Parameters slot for [`ILatticeRingCapability::polynomial_norms`].
@@ -390,12 +391,21 @@ pub trait ILatticeRingCapability: Send + Sync {
         payload: SignedConjugatePayload<'_>,
     ) -> SignedConjugateReturn;
 
-    /// Computes exact negacyclic convolution in `Z[X]/(X^d + 1)` via checked `i128` accumulation.
+    /// Computes exact negacyclic convolution in `Z[X]/(X^d + 1)` via `4`-prime `60`-bit CRT-NTT with symmetric Garner
+    /// mixed-radix reconstruction.
     fn signed_negacyclic_mul(
         &self,
         params: SignedNegacyclicMulParams,
         payload: SignedNegacyclicMulPayload<'_>,
     ) -> SignedNegacyclicMulReturn;
+
+    /// Computes exact negacyclic signed module inner product `∑_{i=0}^{m-1} lhs[i] * rhs[i]` in `Z[X]/(X^d + 1)`
+    /// via `4`-prime `60`-bit CRT-NTT with symmetric Garner mixed-radix reconstruction.
+    fn signed_negacyclic_inner_product(
+        &self,
+        params: SignedNegacyclicInnerProductParams,
+        payload: SignedNegacyclicInnerProductPayload<'_>,
+    ) -> SignedNegacyclicInnerProductReturn;
 
     /// Evaluates the `7`-layer (`Primary256`) or `6`-layer (`Subring128`) incomplete negacyclic forward NTT.
     fn ntt_forward(

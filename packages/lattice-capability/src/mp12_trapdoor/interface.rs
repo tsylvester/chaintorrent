@@ -74,7 +74,7 @@ pub const PACKED_TRAPDOOR_MAGIC: [u8; 8] = *b"CTMP12T1";
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07@v2, CR-08, E93, E94, BRANCH-TRAPDOOR-DIST-KIND-METADATA, BRANCH-TRAPDOOR-DIST-KIND-NAME-KNOWN, BRANCH-CLOSED-SET-ORDER
+/// // Covers: CR-07@v2, CR-08@v2, E93, E94, BRANCH-TRAPDOOR-DIST-KIND-METADATA, BRANCH-TRAPDOOR-DIST-KIND-NAME-KNOWN, BRANCH-CLOSED-SET-ORDER
 /// // Contract: Mp12TrapdoorDistributionKind exposes canonical spellings, strictly ascending nonzero tags 1..=3, and boundary admission.
 /// // Arrange: Mp12TrapdoorDistributionKind::ALL across all 3 closed variants.
 /// // Act: inspect name and tag on all variants and admit "centered_binomial_eta2".
@@ -142,7 +142,7 @@ pub enum Mp12TrapdoorDistribution {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07@v2, CR-08, E93, E94, BRANCH-HINT-KIND-METADATA, BRANCH-HINT-KIND-NAME-KNOWN
+/// // Covers: CR-07@v2, CR-08@v2, E93, E94, BRANCH-HINT-KIND-METADATA, BRANCH-HINT-KIND-NAME-KNOWN
 /// // Contract: Mp12HintColumnKind exposes canonical snake-case spellings, nonzero tags 1..=2, and boundary admission.
 /// // Arrange: Mp12HintColumnKind::ALL across ErasedRzLinearHint and PlantedBezoutHint.
 /// // Act: query name and tag on both variants and admit "planted_bezout_hint".
@@ -201,7 +201,7 @@ pub type Mp12GadgetDescriptorTryNewReturn = Result<Mp12GadgetDescriptor, Mp12Tra
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-08, E93, E94, BRANCH-GADGET-VALID, BRANCH-SPECTRAL-RATIO-VALID
+/// // Covers: CR-08@v2, E93, E94, BRANCH-GADGET-VALID, BRANCH-SPECTRAL-RATIO-VALID
 /// // Contract: Mp12GadgetDescriptor::try_new computes unique digit count b^{tau-1} < p < b^tau across power-of-2 and non-power-of-2 bases, and SpectralRatioBound::try_new canonicalizes by gcd.
 /// // Arrange: CT_MLWE_CAT3_NTT_P (68_719_464_449) on Primary256 with non-power-of-two base b = 609 and rank 4, plus SpectralRatioBound 15/10.
 /// // Act: construct Mp12GadgetDescriptor and SpectralRatioBound via try_new.

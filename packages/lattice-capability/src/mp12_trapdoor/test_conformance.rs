@@ -188,7 +188,7 @@ impl<C: IMp12TrapdoorCapability> IMp12TrapdoorCapability for FaultyConformanceCa
     }
 }
 
-/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-CONFORMANCE-SUCCESS
+/// Covers: CR-07@v2, CR-08@v2, E93, E94, BRANCH-CONFORMANCE-SUCCESS
 /// Contract: run_mp12_trapdoor_conformance succeeds across E93 FiveModEight and E94 IncompleteNttNative rings over Primary256 and Subring128.
 /// Arrange: default Mp12TrapdoorEngine, sample_count 1, and default conformance payload (1 regression case + 4 ring/base descriptors).
 /// Act: invoke run_mp12_trapdoor_conformance.
@@ -217,7 +217,7 @@ fn run_mp12_trapdoor_conformance_succeeds_across_e93_and_e94_rings() {
     );
 } // run_mp12_trapdoor_conformance_succeeds_across_e93_and_e94_rings
 
-/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-CONFORMANCE-VIOLATION
+/// Covers: CR-07@v2, CR-08@v2, E93, E94, BRANCH-CONFORMANCE-VIOLATION
 /// Contract: run_mp12_trapdoor_conformance halts and identifies the exact violated check on LawViolated, OperationFailed, and RefusalContractBroken faults.
 /// Arrange: three FaultyConformanceCapability instances corrupting A'_bar expansion, failing Planted-Bezout, and accepting sub-smoothing SampleG.
 /// Act: run_mp12_trapdoor_conformance against each faulty capability and format each returned error.

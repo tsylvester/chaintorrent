@@ -24,11 +24,11 @@ use super::mock::{
     build_signed_polynomial, build_signed_polynomial_constructor_params,
 };
 use super::test::{
-    clear_scrubbed_observations, take_scrubbed_i64_snapshots, take_scrubbed_slot_snapshots,
+    arm_scrubbed_observations, take_scrubbed_i64_snapshots, take_scrubbed_slot_snapshots,
     take_scrubbed_u64_snapshots,
 };
 
-/// Covers: CR-08, E93, BRANCH-RING-POLY-COUNT-MISMATCH, BRANCH-RING-POLY-LOWEST-INDEX-EXCEEDS-MODULUS, BRANCH-RING-POLY-VALID
+/// Covers: CR-08@v2, E93@v2, BRANCH-RING-POLY-COUNT-MISMATCH, BRANCH-RING-POLY-LOWEST-INDEX-EXCEEDS-MODULUS, BRANCH-RING-POLY-VALID
 /// Contract: RingPolynomial::try_new checks coefficient count first, halts at the lowest residue >= modulus, and admits canonical residues.
 /// Arrange: Subring128 ring (p = 3253), wrong-length 127-element vector, vector with residues >= 3253 at indices 3 and 9, and canonical vector.
 /// Act: invoke RingPolynomial::try_new on all three parameter sets.
@@ -85,7 +85,7 @@ fn ring_polynomial_try_new_enforces_count_and_lowest_index_residue_bound() {
     assert_eq!(valid_poly.coefficients()[0], 42);
 } // ring_polynomial_try_new_enforces_count_and_lowest_index_residue_bound
 
-/// Covers: CR-08, E93, BRANCH-SIGNED-POLY-COUNT-MISMATCH, BRANCH-SIGNED-POLY-LOWEST-INDEX-MIN-OVERFLOW, BRANCH-SIGNED-POLY-VALID
+/// Covers: CR-08@v2, E93@v2, BRANCH-SIGNED-POLY-COUNT-MISMATCH, BRANCH-SIGNED-POLY-LOWEST-INDEX-MIN-OVERFLOW, BRANCH-SIGNED-POLY-VALID
 /// Contract: SignedPolynomial::try_new checks degree count first, halts at the lowest i64::MIN entry, and admits (-i64::MAX)..=i64::MAX.
 /// Arrange: Subring128 wrong-length 129-element vector, vector carrying i64::MIN at indices 4 and 11 (with -i64::MAX at index 0), and extreme valid vector.
 /// Act: invoke SignedPolynomial::try_new on all three parameter sets.
@@ -137,7 +137,7 @@ fn signed_polynomial_try_new_enforces_count_and_lowest_index_min_exclusion() {
     assert_eq!(valid_poly.coefficients()[1], i64::MAX);
 } // signed_polynomial_try_new_enforces_count_and_lowest_index_min_exclusion
 
-/// Covers: CR-08, E93, BRANCH-CRT-POLY-PRIMARY-MISMATCH, BRANCH-CRT-POLY-AUXILIARY-MISMATCH, BRANCH-CRT-POLY-VALID
+/// Covers: CR-08@v2, E93@v2, BRANCH-CRT-POLY-PRIMARY-MISMATCH, BRANCH-CRT-POLY-AUXILIARY-MISMATCH, BRANCH-CRT-POLY-VALID
 /// Contract: CrtRingPolynomial::try_new validates primary ring descriptor first, then auxiliary ring descriptor, and admits aligned pairs.
 /// Arrange: CompositeCrtRingDescriptor (3253, 660061), unrelated ring (E77_SET1_Q), mismatched primary, mismatched auxiliary, and aligned pair.
 /// Act: invoke CrtRingPolynomial::try_new across all three parameter sets.
@@ -203,11 +203,11 @@ fn crt_ring_polynomial_try_new_checks_primary_then_auxiliary_descriptors() {
     assert_eq!(valid.auxiliary().ring(), crt_ring.auxiliary_ring());
 } // crt_ring_polynomial_try_new_checks_primary_then_auxiliary_descriptors
 
-/// Covers: CR-08, CR-09@v2, E93, BRANCH-POLYNOMIAL-DROP-ZEROIZES-BUFFERS@v2
-/// Contract: dropping RingPolynomial, SignedPolynomial, and NttPolynomial scrubs every private buffer element with zero, records post-scrub snapshots only inside an armed clear..take window, and retains zero snapshots when disarmed by default or after take.
-/// Arrange: Subring128 IncompleteNttNative ring descriptor alongside default FiveModEight polynomial builders on a thread with default-disarmed drop observers.
-/// Act: drop nonzero RingPolynomial, SignedPolynomial, and Native/FiveModEight NttPolynomial instances while default-disarmed, inside an armed clear_scrubbed_observations..take_* window, and again after take_* disarms the observers.
-/// Assert: default-disarmed and post-take snapshot drains are empty, while armed u64, i64, and QuadraticSlot snapshot drains are non-empty (at least 5 slot buffers) with every recorded element equal to zero.
+/// Covers: CR-08@v2, CR-09@v2, E93@v2, BRANCH-POLYNOMIAL-DROP-ZEROIZES-BUFFERS@v2
+/// Contract: dropping RingPolynomial, SignedPolynomial, and NttPolynomial scrubs every private buffer element with zero, records bounded post-scrub snapshots only while an arm_scrubbed_observations ScrubbedObservationGuard is alive, and empties undrained stores and disarms ARMED when ScrubbedObservationGuard drops.
+/// Arrange: Subring128 IncompleteNttNative ring descriptor alongside built RingPolynomial, SignedPolynomial, and FiveModEight/IncompleteNttNative NttPolynomial fixtures across default-disarmed, armed-and-drained, and armed-then-dropped-without-drain phases.
+/// Act: drop nonzero polynomials while default-disarmed, drop nonzero polynomials inside an armed ScrubbedObservationGuard scope and drain snapshots, then drop nonzero polynomials inside a second ScrubbedObservationGuard scope, drop that guard without draining, and drop further nonzero polynomials afterwards.
+/// Assert: default-disarmed drains are empty, armed drains are non-empty (at least 5 slot buffers) with every recorded element equal to zero, and post-guard-drop drains are empty proving ScrubbedObservationGuard::drop both cleared undrained snapshots and disarmed ARMED.
 #[test]
 fn polynomial_drop_zeroizes_ring_signed_and_ntt_buffers() {
     // Arrange
@@ -215,33 +215,83 @@ fn polynomial_drop_zeroizes_ring_signed_and_ntt_buffers() {
         degree: Some(CyclotomicDegree::Subring128),
         modulus: Some(CT_MLWE_CAT3_NTT_P),
     });
-    let drop_sample_polynomials = || {
-        let _ring_poly = build_ring_polynomial(RingPolynomialConstructorParamsOverrides::default());
-        let _signed_poly =
-            build_signed_polynomial(SignedPolynomialConstructorParamsOverrides::default());
-        let _crt_ntt = build_ntt_polynomial(NttPolynomialOverrides::default());
-        let _native_ntt = build_ntt_polynomial(NttPolynomialOverrides {
-            ring: Some(native_ring.clone()),
-            polynomial: None,
-        });
-    };
+    let disarmed_ring_poly =
+        build_ring_polynomial(RingPolynomialConstructorParamsOverrides::default());
+    let disarmed_signed_poly =
+        build_signed_polynomial(SignedPolynomialConstructorParamsOverrides::default());
+    let disarmed_crt_ntt = build_ntt_polynomial(NttPolynomialOverrides::default());
+    let disarmed_native_ntt = build_ntt_polynomial(NttPolynomialOverrides {
+        ring: Some(native_ring.clone()),
+        polynomial: None,
+    });
+    let armed_ring_poly =
+        build_ring_polynomial(RingPolynomialConstructorParamsOverrides::default());
+    let armed_signed_poly =
+        build_signed_polynomial(SignedPolynomialConstructorParamsOverrides::default());
+    let armed_crt_ntt = build_ntt_polynomial(NttPolynomialOverrides::default());
+    let armed_native_ntt = build_ntt_polynomial(NttPolynomialOverrides {
+        ring: Some(native_ring.clone()),
+        polynomial: None,
+    });
+    let abandoned_ring_poly =
+        build_ring_polynomial(RingPolynomialConstructorParamsOverrides::default());
+    let abandoned_signed_poly =
+        build_signed_polynomial(SignedPolynomialConstructorParamsOverrides::default());
+    let abandoned_crt_ntt = build_ntt_polynomial(NttPolynomialOverrides::default());
+    let abandoned_native_ntt = build_ntt_polynomial(NttPolynomialOverrides {
+        ring: Some(native_ring.clone()),
+        polynomial: None,
+    });
+    let post_drop_ring_poly =
+        build_ring_polynomial(RingPolynomialConstructorParamsOverrides::default());
+    let post_drop_signed_poly =
+        build_signed_polynomial(SignedPolynomialConstructorParamsOverrides::default());
+    let post_drop_crt_ntt = build_ntt_polynomial(NttPolynomialOverrides::default());
+    let post_drop_native_ntt = build_ntt_polynomial(NttPolynomialOverrides {
+        ring: Some(native_ring),
+        polynomial: None,
+    });
 
     // Act
-    drop_sample_polynomials();
+    drop((
+        disarmed_ring_poly,
+        disarmed_signed_poly,
+        disarmed_crt_ntt,
+        disarmed_native_ntt,
+    ));
     let default_disarmed_u64 = take_scrubbed_u64_snapshots();
     let default_disarmed_i64 = take_scrubbed_i64_snapshots();
     let default_disarmed_slots = take_scrubbed_slot_snapshots();
 
-    clear_scrubbed_observations();
-    drop_sample_polynomials();
+    let guard = arm_scrubbed_observations();
+    drop((
+        armed_ring_poly,
+        armed_signed_poly,
+        armed_crt_ntt,
+        armed_native_ntt,
+    ));
     let u64_snaps = take_scrubbed_u64_snapshots();
     let i64_snaps = take_scrubbed_i64_snapshots();
     let slot_snaps = take_scrubbed_slot_snapshots();
+    drop(guard);
 
-    drop_sample_polynomials();
-    let post_take_disarmed_u64 = take_scrubbed_u64_snapshots();
-    let post_take_disarmed_i64 = take_scrubbed_i64_snapshots();
-    let post_take_disarmed_slots = take_scrubbed_slot_snapshots();
+    let abandoned_guard = arm_scrubbed_observations();
+    drop((
+        abandoned_ring_poly,
+        abandoned_signed_poly,
+        abandoned_crt_ntt,
+        abandoned_native_ntt,
+    ));
+    drop(abandoned_guard);
+    drop((
+        post_drop_ring_poly,
+        post_drop_signed_poly,
+        post_drop_crt_ntt,
+        post_drop_native_ntt,
+    ));
+    let post_guard_drop_u64 = take_scrubbed_u64_snapshots();
+    let post_guard_drop_i64 = take_scrubbed_i64_snapshots();
+    let post_guard_drop_slots = take_scrubbed_slot_snapshots();
 
     // Assert
     assert!(default_disarmed_u64.is_empty());
@@ -265,12 +315,12 @@ fn polynomial_drop_zeroizes_ring_signed_and_ntt_buffers() {
             .iter()
             .all(|buf| { !buf.is_empty() && buf.iter().all(|slot| slot.c0 == 0 && slot.c1 == 0) })
     );
-    assert!(post_take_disarmed_u64.is_empty());
-    assert!(post_take_disarmed_i64.is_empty());
-    assert!(post_take_disarmed_slots.is_empty());
+    assert!(post_guard_drop_u64.is_empty());
+    assert!(post_guard_drop_i64.is_empty());
+    assert!(post_guard_drop_slots.is_empty());
 } // polynomial_drop_zeroizes_ring_signed_and_ntt_buffers
 
-/// Covers: CR-08, CR-09@v2, E93, BRANCH-ERROR-DISPLAY-SECRET-FREE
+/// Covers: CR-08@v2, CR-09@v2, E93@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE
 /// Contract: Display and Error::source on LatticeRingError format secret-free structural metadata across all 32 variants and expose callee sources intact.
 /// Arrange: all 32 LatticeRingError variants including EndianBoundary(EndianBoundaryError) and SecretWrapper(SecretWrapperError).
 /// Act: format every variant with Display and inspect Error::source.

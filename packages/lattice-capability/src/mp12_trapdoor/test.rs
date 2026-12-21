@@ -171,7 +171,7 @@ pub(super) fn recorded_hint_erasure_snapshot_count() -> usize {
     SCRUBBED_HINT_ERASURE_SNAPSHOTS.with(|cell| cell.borrow().len())
 }
 
-/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-TRAPDOOR-DIST-KIND-METADATA, BRANCH-TRAPDOOR-DIST-KIND-NAME-KNOWN, BRANCH-TRAPDOOR-DIST-KIND-NAME-UNKNOWN
+/// Covers: CR-07@v2, CR-08@v2, E93, E94, BRANCH-TRAPDOOR-DIST-KIND-METADATA, BRANCH-TRAPDOOR-DIST-KIND-NAME-KNOWN, BRANCH-TRAPDOOR-DIST-KIND-NAME-UNKNOWN
 /// Contract: Mp12TrapdoorDistributionKind and Mp12TrapdoorDistribution return canonical spellings, tags, tail bounds, and admit/refuse boundary names.
 /// Arrange: Mp12TrapdoorDistributionKind::ALL, all 3 Mp12TrapdoorDistribution variants (width 3/2 -> tailcut 30), and unknown name "laplace".
 /// Act: evaluate name, tag, kind, coefficient_tail_bound, try_from_name, and TryFrom<&str>.
@@ -241,7 +241,7 @@ fn trapdoor_distribution_kind_and_descriptor_expose_metadata_and_admit_boundary_
     );
 } // trapdoor_distribution_kind_and_descriptor_expose_metadata_and_admit_boundary_names
 
-/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-HINT-KIND-METADATA, BRANCH-HINT-KIND-NAME-KNOWN, BRANCH-HINT-KIND-NAME-UNKNOWN
+/// Covers: CR-07@v2, CR-08@v2, E93, E94, BRANCH-HINT-KIND-METADATA, BRANCH-HINT-KIND-NAME-KNOWN, BRANCH-HINT-KIND-NAME-UNKNOWN
 /// Contract: Mp12HintColumnKind exposes canonical snake-case spellings and tags 1..=2 and admits/refuses boundary names.
 /// Arrange: Mp12HintColumnKind::ALL and unrecognized spelling "raw_rz_hint".
 /// Act: evaluate name, tag, try_from_name, and TryFrom<&str> on known and unknown spellings.
@@ -275,7 +275,7 @@ fn hint_column_kind_exposes_metadata_and_admits_or_refuses_boundary_names() {
     );
 } // hint_column_kind_exposes_metadata_and_admits_or_refuses_boundary_names
 
-/// Covers: CR-08, E93, E94, BRANCH-GADGET-RANK-OUT-OF-BOUNDS, BRANCH-GADGET-BASE-OUT-OF-BOUNDS, BRANCH-GADGET-EXTENDED-COLUMNS-EXCEED-MAXIMUM, BRANCH-GADGET-VALID
+/// Covers: CR-08@v2, E93, E94, BRANCH-GADGET-RANK-OUT-OF-BOUNDS, BRANCH-GADGET-BASE-OUT-OF-BOUNDS, BRANCH-GADGET-EXTENDED-COLUMNS-EXCEED-MAXIMUM, BRANCH-GADGET-VALID
 /// Contract: Mp12GadgetDescriptor::try_new enforces rank 1..=63, base 2..=min(MAX_GADGET_BASE, p - 1), and extended_columns <= 256, computing exact gadget powers.
 /// Arrange: rank 0, rank 64, base 1, base MAX_GADGET_BASE + 1, base >= p (3253), oversized extended columns (rank 20, base 2 on p = 3253 -> tau = 12), and valid E93/E94 descriptors.
 /// Act: invoke Mp12GadgetDescriptor::try_new on all six invalid and two valid parameter sets.
@@ -425,7 +425,7 @@ fn gadget_descriptor_try_new_validates_rank_base_and_extended_columns() {
     assert_eq!(ok_609.extended_columns(), 68);
 } // gadget_descriptor_try_new_validates_rank_base_and_extended_columns
 
-/// Covers: CR-08, E94, BRANCH-SPECTRAL-RATIO-DENOMINATOR-OUT-OF-BOUNDS, BRANCH-SPECTRAL-RATIO-BELOW-UNITY, BRANCH-SPECTRAL-RATIO-VALID
+/// Covers: CR-08@v2, E94, BRANCH-SPECTRAL-RATIO-DENOMINATOR-OUT-OF-BOUNDS, BRANCH-SPECTRAL-RATIO-BELOW-UNITY, BRANCH-SPECTRAL-RATIO-VALID
 /// Contract: SpectralRatioBound::try_new refuses zero or over-limit denominators and ratios < 1 while gcd-canonicalizing valid bounds >= 1.
 /// Arrange: denominator 0, denominator MAX + 1, below-unity 99/100, unity 7/7, and unreduced 150/100.
 /// Act: invoke SpectralRatioBound::try_new across all five inputs.
@@ -502,7 +502,7 @@ fn spectral_ratio_bound_try_new_validates_bounds_and_canonicalizes_by_gcd() {
     );
 } // spectral_ratio_bound_try_new_validates_bounds_and_canonicalizes_by_gcd
 
-/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-07@v2, CR-08@v2, E93, E94, BRANCH-CLOSED-SET-ORDER
 /// Contract: Mp12TrapdoorDistributionKind, Mp12TrapdoorDistribution, Mp12HintColumnKind, and Mp12TrapdoorConformanceCheck derive canonical total Ord.
 /// Arrange: ALL slices of the 3 parameterless closed sets plus parameterized Mp12TrapdoorDistribution variants in declared order.
 /// Act: collect reversed sets into BTreeSet, query Mp12TrapdoorConformanceCheck::name spellings, and compare adjacent elements under Ord and tag.

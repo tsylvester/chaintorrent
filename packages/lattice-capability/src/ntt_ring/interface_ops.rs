@@ -2,8 +2,7 @@
 //! incomplete negacyclic NTT operations in [`super`].
 
 use super::interface::{
-    CyclotomicDegree, LatticeRingError, NttPolynomial, PrimeRingDescriptor, RingPolynomial,
-    SignedPolynomial,
+    LatticeRingError, NttPolynomial, PrimeRingDescriptor, RingPolynomial, SignedPolynomial,
 };
 pub use super::interface_crt_radix::{
     CrtEmbedSignedParams, CrtEmbedSignedPayload, CrtEmbedSignedReturn, CrtEmbedSignedSuccessReturn,
@@ -18,6 +17,15 @@ pub use super::interface_crt_radix::{
 };
 #[cfg(doc)]
 use super::interface_packing::ILatticeRingCapability;
+pub use super::interface_signed_ops::{
+    SignedAddParams, SignedAddPayload, SignedAddReturn, SignedAddSuccessReturn,
+    SignedConjugateParams, SignedConjugatePayload, SignedConjugateReturn,
+    SignedConjugateSuccessReturn, SignedNegacyclicInnerProductParams,
+    SignedNegacyclicInnerProductPayload, SignedNegacyclicInnerProductReturn,
+    SignedNegacyclicInnerProductSuccessReturn, SignedNegacyclicMulParams,
+    SignedNegacyclicMulPayload, SignedNegacyclicMulReturn, SignedNegacyclicMulSuccessReturn,
+    SignedSubParams, SignedSubPayload, SignedSubReturn, SignedSubSuccessReturn,
+};
 
 /// Typed constructor parameters for [`LatticeRingEngine::new`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -29,7 +37,7 @@ pub struct LatticeRingEngineConstructorParams;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-08, CR-09@v2, E93, BRANCH-ENGINE-NEW, BRANCH-MULTIPLY-POLY-SUCCESS, BRANCH-PACK-U64LE-SUCCESS, BRANCH-UNPACK-U64LE-SUCCESS
+/// // Covers: CR-08@v2, CR-09@v2, E93@v2, BRANCH-ENGINE-NEW, BRANCH-MULTIPLY-POLY-SUCCESS, BRANCH-PACK-U64LE-SUCCESS, BRANCH-UNPACK-U64LE-SUCCESS
 /// // Contract: LatticeRingEngine multiplies polynomials in R_p = Z_p[X]/(X^d + 1) and round-trips canonical BS33 u64le framing.
 /// // Arrange: Subring128 ring over E77_SET2_P (3253), a(X) = 1 + X^127, and b(X) = X.
 /// // Act: multiply a(X) * b(X) via multiply_polynomials (yielding X - 1 mod X^128 + 1 = 3252 + X) and pack/unpack u64le bytes.
@@ -269,108 +277,6 @@ pub struct CenterLiftSuccessReturn {
 
 /// Two-arm return type for [`ILatticeRingCapability::center_lift`].
 pub type CenterLiftReturn = Result<CenterLiftSuccessReturn, LatticeRingError>;
-
-/// Parameters slot for [`ILatticeRingCapability::signed_add`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct SignedAddParams {
-    /// Expected cyclotomic degree `d ∈ {256, 128}`.
-    pub degree: CyclotomicDegree,
-}
-
-/// Borrowed payload slot for [`ILatticeRingCapability::signed_add`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SignedAddPayload<'a> {
-    /// Left signed summand in `Z[X]/(X^d + 1)`.
-    pub lhs: &'a SignedPolynomial,
-    /// Right signed summand in `Z[X]/(X^d + 1)`.
-    pub rhs: &'a SignedPolynomial,
-}
-
-/// Success return value of [`ILatticeRingCapability::signed_add`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SignedAddSuccessReturn {
-    /// Exact per-coefficient signed sum `lhs + rhs`.
-    pub sum: SignedPolynomial,
-}
-
-/// Two-arm return type for [`ILatticeRingCapability::signed_add`].
-pub type SignedAddReturn = Result<SignedAddSuccessReturn, LatticeRingError>;
-
-/// Parameters slot for [`ILatticeRingCapability::signed_sub`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct SignedSubParams {
-    /// Expected cyclotomic degree `d ∈ {256, 128}`.
-    pub degree: CyclotomicDegree,
-}
-
-/// Borrowed payload slot for [`ILatticeRingCapability::signed_sub`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SignedSubPayload<'a> {
-    /// Minuend signed polynomial in `Z[X]/(X^d + 1)`.
-    pub lhs: &'a SignedPolynomial,
-    /// Subtrahend signed polynomial in `Z[X]/(X^d + 1)`.
-    pub rhs: &'a SignedPolynomial,
-}
-
-/// Success return value of [`ILatticeRingCapability::signed_sub`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SignedSubSuccessReturn {
-    /// Exact per-coefficient signed difference `lhs - rhs`.
-    pub difference: SignedPolynomial,
-}
-
-/// Two-arm return type for [`ILatticeRingCapability::signed_sub`].
-pub type SignedSubReturn = Result<SignedSubSuccessReturn, LatticeRingError>;
-
-/// Parameters slot for [`ILatticeRingCapability::signed_conjugate`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct SignedConjugateParams {
-    /// Expected cyclotomic degree `d ∈ {256, 128}`.
-    pub degree: CyclotomicDegree,
-}
-
-/// Borrowed payload slot for [`ILatticeRingCapability::signed_conjugate`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SignedConjugatePayload<'a> {
-    /// Operand signed polynomial in `Z[X]/(X^d + 1)` under `σ_{-1}(X) = -X^{d-1}`.
-    pub polynomial: &'a SignedPolynomial,
-}
-
-/// Success return value of [`ILatticeRingCapability::signed_conjugate`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SignedConjugateSuccessReturn {
-    /// Conjugated signed polynomial `σ_{-1}(polynomial)`.
-    pub conjugated: SignedPolynomial,
-}
-
-/// Two-arm return type for [`ILatticeRingCapability::signed_conjugate`].
-pub type SignedConjugateReturn = Result<SignedConjugateSuccessReturn, LatticeRingError>;
-
-/// Parameters slot for [`ILatticeRingCapability::signed_negacyclic_mul`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct SignedNegacyclicMulParams {
-    /// Expected cyclotomic degree `d ∈ {256, 128}`.
-    pub degree: CyclotomicDegree,
-}
-
-/// Borrowed payload slot for [`ILatticeRingCapability::signed_negacyclic_mul`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SignedNegacyclicMulPayload<'a> {
-    /// Left signed factor in `Z[X]/(X^d + 1)`.
-    pub lhs: &'a SignedPolynomial,
-    /// Right signed factor in `Z[X]/(X^d + 1)`.
-    pub rhs: &'a SignedPolynomial,
-}
-
-/// Success return value of [`ILatticeRingCapability::signed_negacyclic_mul`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SignedNegacyclicMulSuccessReturn {
-    /// Exact negacyclic convolution product `(lhs * rhs) mod (X^d + 1)`.
-    pub product: SignedPolynomial,
-}
-
-/// Two-arm return type for [`ILatticeRingCapability::signed_negacyclic_mul`].
-pub type SignedNegacyclicMulReturn = Result<SignedNegacyclicMulSuccessReturn, LatticeRingError>;
 
 /// Parameters slot for [`ILatticeRingCapability::ntt_forward`].
 #[derive(Clone, Debug, PartialEq, Eq)]

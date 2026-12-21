@@ -37,7 +37,7 @@ use super::mock_ops::{
     build_signed_negacyclic_mul_params, build_signed_negacyclic_mul_payload,
 };
 
-/// Covers: CR-08, E93, BRANCH-CRT-EMBED-DEGREE-MISMATCH, BRANCH-CRT-EMBED-SUCCESS, BRANCH-CRT-MUL-DESCRIPTOR-MISMATCH, BRANCH-CRT-MUL-SUCCESS, BRANCH-CRT-RECONSTRUCT-DESCRIPTOR-MISMATCH, BRANCH-CRT-RECONSTRUCT-SUCCESS
+/// Covers: CR-08@v2, E93@v2, BRANCH-CRT-EMBED-DEGREE-MISMATCH, BRANCH-CRT-EMBED-SUCCESS, BRANCH-CRT-MUL-DESCRIPTOR-MISMATCH, BRANCH-CRT-MUL-SUCCESS, BRANCH-CRT-RECONSTRUCT-DESCRIPTOR-MISMATCH, BRANCH-CRT-RECONSTRUCT-SUCCESS
 /// Contract: crt_embed_signed, crt_multiply, and crt_reconstruct_centered enforce degree and CRT descriptor matching and reconstruct exact centered products modulo q = p * q_2.
 /// Arrange: Subring128 CRT descriptor (3253, 660061), mismatched CRT descriptor (3253, 1_073_741_789), mismatched Primary256 signed polynomial, and signed operands whose product spans [-500_000, 500_000] (exceeding p = 3253 while fitting in q = 2_147_178_433).
 /// Act: test refusal branches and reconstruct crt_multiply(crt_embed(a), crt_embed(b)) via crt_reconstruct_centered.
@@ -195,7 +195,7 @@ fn composite_crt_embed_multiply_and_reconstruct_recover_exact_centered_convoluti
     assert_eq!(reconstructed[2], -357_500_i128);
 } // composite_crt_embed_multiply_and_reconstruct_recover_exact_centered_convolution
 
-/// Covers: CR-08, E93, BRANCH-SUBRING-SPLIT-INVALID-DEGREE, BRANCH-SUBRING-SPLIT-SUCCESS, BRANCH-SUBRING-JOIN-INVALID-DEGREE, BRANCH-SUBRING-JOIN-SUCCESS
+/// Covers: CR-08@v2, E93@v2, BRANCH-SUBRING-SPLIT-INVALID-DEGREE, BRANCH-SUBRING-SPLIT-SUCCESS, BRANCH-SUBRING-JOIN-INVALID-DEGREE, BRANCH-SUBRING-JOIN-SUCCESS
 /// Contract: split_d256_to_d128_subring refuses Subring128 input, join_d128_subring_to_d256 refuses Primary256 halves (even then odd), and split/join bijectively interleaves even/odd indices.
 /// Arrange: Primary256 polynomial with distinct signed values (-1000 - i at 2*i, 2000 + i at 2*i + 1) and Subring128 polynomial.
 /// Act: test invalid degree refusals on split and join, then split Primary256 into (even_half, odd_half) and join back.
@@ -278,7 +278,7 @@ fn subring_split_and_join_enforce_degrees_and_interleave_isometrically() {
     assert_eq!(join_ok.combined, primary_poly);
 } // subring_split_and_join_enforce_degrees_and_interleave_isometrically
 
-/// Covers: CR-08, E93, BRANCH-RADIX-DECOMPOSE-LIMB-COUNT-OUT-OF-BOUNDS, BRANCH-RADIX-DECOMPOSE-DEGREE-MISMATCH, BRANCH-RADIX-DECOMPOSE-OUT-OF-RANGE, BRANCH-RADIX-DECOMPOSE-SUCCESS, BRANCH-RADIX-RECOMBINE-LIMB-COUNT-OUT-OF-BOUNDS, BRANCH-RADIX-RECOMBINE-DEGREE-MISMATCH, BRANCH-RADIX-RECOMBINE-LIMB-OUT-OF-BOUNDS, BRANCH-RADIX-RECOMBINE-SUCCESS
+/// Covers: CR-08@v2, E93@v2, BRANCH-RADIX-DECOMPOSE-LIMB-COUNT-OUT-OF-BOUNDS, BRANCH-RADIX-DECOMPOSE-DEGREE-MISMATCH, BRANCH-RADIX-DECOMPOSE-OUT-OF-RANGE, BRANCH-RADIX-DECOMPOSE-SUCCESS, BRANCH-RADIX-RECOMBINE-LIMB-COUNT-OUT-OF-BOUNDS, BRANCH-RADIX-RECOMBINE-DEGREE-MISMATCH, BRANCH-RADIX-RECOMBINE-LIMB-OUT-OF-BOUNDS, BRANCH-RADIX-RECOMBINE-SUCCESS
 /// Contract: decompose_radix_2_18 and recombine_radix_2_18 enforce 1..=3 limb counts, degree matching, exact 54-bit [-9_007_233_614_610_432, 9_007_164_894_871_551] range, and canonical [-131_072, 131_071] digits.
 /// Arrange: Subring128 target ring (E77_SET1_Q), exact 3-limb extremes (-9_007_233_614_610_432 and 9_007_164_894_871_551), out-of-range value at index 4, and non-canonical digit 131_072 at (limb 1, coeff 3).
 /// Act: invoke decompose_radix_2_18 and recombine_radix_2_18 across all refusal and boundary-extreme cases.

@@ -3,6 +3,9 @@
 
 #![allow(clippy::expect_used)]
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretMaterialKind, SecretWrapperConstructorParamsOverrides,
     build_secret_wrapper,
@@ -21,7 +24,8 @@ use crate::ntt_ring::{
     CyclotomicDegree, E77_SET2_P, ILatticeRingCapability, LatticeRingEngine,
     LatticeRingEngineConstructorParams, LatticeRingError, PackSecretPolynomialsParams,
     PackSecretPolynomialsPayload, PackSecretPolynomialsReturn,
-    PrimeRingDescriptorConstructorParamsOverrides, build_prime_ring_descriptor,
+    PrimeRingDescriptorConstructorParamsOverrides, SignedRingOperation,
+    build_prime_ring_descriptor,
 };
 
 use super::interface::{Mp12TrapdoorError, PACKED_TRAPDOOR_MAGIC};
@@ -43,12 +47,42 @@ use super::mock_sampling_packing_ops::{
     build_unpack_trapdoor_secret_payload,
 };
 
-#[derive(Clone, Copy)]
-struct FaultyPackRingCapability {
+#[derive(Clone)]
+pub(super) struct InstrumentedRingCapability {
     inner: LatticeRingEngine,
+    fail_pack: bool,
+    fail_inner_product_at: Option<usize>,
+    inner_product_calls: Arc<AtomicUsize>,
+    signed_mul_calls: Arc<AtomicUsize>,
 }
 
-impl ILatticeRingCapability for FaultyPackRingCapability {
+impl InstrumentedRingCapability {
+    pub(super) fn faulty_pack() -> Self {
+        Self {
+            inner: LatticeRingEngine::new(LatticeRingEngineConstructorParams),
+            fail_pack: true,
+            fail_inner_product_at: None,
+            inner_product_calls: Arc::new(AtomicUsize::new(0)),
+            signed_mul_calls: Arc::new(AtomicUsize::new(0)),
+        }
+    }
+
+    pub(super) fn counting_inner_product(
+        fail_inner_product_at: Option<usize>,
+        inner_product_calls: Arc<AtomicUsize>,
+        signed_mul_calls: Arc<AtomicUsize>,
+    ) -> Self {
+        Self {
+            inner: LatticeRingEngine::new(LatticeRingEngineConstructorParams),
+            fail_pack: false,
+            fail_inner_product_at,
+            inner_product_calls,
+            signed_mul_calls,
+        }
+    }
+}
+
+impl ILatticeRingCapability for InstrumentedRingCapability {
     fn add_mod(
         &self,
         params: crate::ntt_ring::RingAddModParams,
@@ -124,7 +158,22 @@ impl ILatticeRingCapability for FaultyPackRingCapability {
         params: crate::ntt_ring::SignedNegacyclicMulParams,
         payload: crate::ntt_ring::SignedNegacyclicMulPayload<'_>,
     ) -> crate::ntt_ring::SignedNegacyclicMulReturn {
+        self.signed_mul_calls.fetch_add(1, Ordering::SeqCst);
         self.inner.signed_negacyclic_mul(params, payload)
+    }
+    fn signed_negacyclic_inner_product(
+        &self,
+        params: crate::ntt_ring::SignedNegacyclicInnerProductParams,
+        payload: crate::ntt_ring::SignedNegacyclicInnerProductPayload<'_>,
+    ) -> crate::ntt_ring::SignedNegacyclicInnerProductReturn {
+        let call_index = self.inner_product_calls.fetch_add(1, Ordering::SeqCst);
+        if self.fail_inner_product_at == Some(call_index) {
+            return Err(LatticeRingError::SignedArithmeticOverflow {
+                operation: SignedRingOperation::NegacyclicInnerProduct,
+                index: 3,
+            });
+        }
+        self.inner.signed_negacyclic_inner_product(params, payload)
     }
     fn ntt_forward(
         &self,
@@ -284,14 +333,17 @@ impl ILatticeRingCapability for FaultyPackRingCapability {
     }
     fn pack_secret_polynomials(
         &self,
-        _params: PackSecretPolynomialsParams,
-        _payload: PackSecretPolynomialsPayload<'_>,
+        params: PackSecretPolynomialsParams,
+        payload: PackSecretPolynomialsPayload<'_>,
     ) -> PackSecretPolynomialsReturn {
-        Err(LatticeRingError::SecretBoundOutOfBounds {
-            min_bound: 1,
-            max_bound: 100,
-            actual_bound: 0,
-        })
+        if self.fail_pack {
+            return Err(LatticeRingError::SecretBoundOutOfBounds {
+                min_bound: 1,
+                max_bound: 100,
+                actual_bound: 0,
+            });
+        }
+        self.inner.pack_secret_polynomials(params, payload)
     }
     fn unpack_secret_polynomials(
         &self,
@@ -302,7 +354,7 @@ impl ILatticeRingCapability for FaultyPackRingCapability {
     }
 }
 
-/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-PACK-TRAPDOOR-SECRET-COLLABORATOR-FAILURE, BRANCH-PACK-TRAPDOOR-SECRET-SUCCESS, BRANCH-UNPACK-TRAPDOOR-SECRET-HEADER-OR-FORM-REFUSAL, BRANCH-UNPACK-TRAPDOOR-SECRET-SUCCESS, BRANCH-PACK-SINGLE-USE-TRAPDOOR-SUCCESS, BRANCH-INSPECT-SINGLE-USE-TRAPDOOR-REFUSAL, BRANCH-INSPECT-SINGLE-USE-TRAPDOOR-SUCCESS
+/// Covers: CR-07@v2, CR-08@v2, E93, E94, BRANCH-PACK-TRAPDOOR-SECRET-COLLABORATOR-FAILURE, BRANCH-PACK-TRAPDOOR-SECRET-SUCCESS, BRANCH-UNPACK-TRAPDOOR-SECRET-HEADER-OR-FORM-REFUSAL, BRANCH-UNPACK-TRAPDOOR-SECRET-SUCCESS, BRANCH-PACK-SINGLE-USE-TRAPDOOR-SUCCESS, BRANCH-INSPECT-SINGLE-USE-TRAPDOOR-REFUSAL, BRANCH-INSPECT-SINGLE-USE-TRAPDOOR-SUCCESS
 /// Contract: pack/unpack_trapdoor_secret and pack/inspect_single_use_trapdoor_secret round-trip T_0 under IssuanceSecret, surface collaborator failures, and refuse bad headers/forms without consuming SingleUseWrapper.
 /// Arrange: valid T_0 across EntitlementScope, faulty packing ring engine, wrong SecretMaterialKind wrapper, bad magic bytes, mismatched expected_descriptor, and mismatched accepted_form.
 /// Act: pack, unpack, and non-consumingly inspect T_0 across valid and invalid inputs, then commit the inspected SingleUseWrapper.
@@ -317,9 +369,7 @@ fn trapdoor_secret_packing_unpacking_and_single_use_borrow_inspection_round_trip
         Mp12TrapdoorEngineConstructorParamsOverrides::default(),
     );
     let faulty_pack_engine = build_mp12_trapdoor_engine(
-        FaultyPackRingCapability {
-            inner: LatticeRingEngine::new(LatticeRingEngineConstructorParams),
-        },
+        InstrumentedRingCapability::faulty_pack(),
         DiscreteGaussianEngine::new(DiscreteGaussianEngineConstructorParams),
         Mp12TrapdoorEngineConstructorParamsOverrides::default(),
     );

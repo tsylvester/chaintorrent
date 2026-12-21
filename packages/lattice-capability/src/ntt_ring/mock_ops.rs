@@ -3,7 +3,7 @@
 
 #![allow(clippy::expect_used)]
 
-use super::interface::{CyclotomicDegree, PrimeRingDescriptor, RingPolynomial, SignedPolynomial};
+use super::interface::{PrimeRingDescriptor, RingPolynomial, SignedPolynomial};
 use super::interface_ops::{
     CenterLiftParams, CenterLiftPayload, CenterLiftSuccessReturn, EmbedSignedParams,
     EmbedSignedPayload, EmbedSignedSuccessReturn, LatticeRingEngine,
@@ -11,15 +11,28 @@ use super::interface_ops::{
     RingAddModSuccessReturn, RingConjugateAutomorphismParams, RingConjugateAutomorphismPayload,
     RingConjugateAutomorphismSuccessReturn, RingNegModParams, RingNegModPayload,
     RingNegModSuccessReturn, RingScaleModParams, RingScaleModPayload, RingScaleModSuccessReturn,
-    RingSubModParams, RingSubModPayload, RingSubModSuccessReturn, SignedAddParams,
-    SignedAddPayload, SignedAddSuccessReturn, SignedConjugateParams, SignedConjugatePayload,
-    SignedConjugateSuccessReturn, SignedNegacyclicMulParams, SignedNegacyclicMulPayload,
-    SignedNegacyclicMulSuccessReturn, SignedSubParams, SignedSubPayload, SignedSubSuccessReturn,
+    RingSubModParams, RingSubModPayload, RingSubModSuccessReturn,
 };
 use super::mock::{
     PrimeRingDescriptorConstructorParamsOverrides, RingPolynomialConstructorParamsOverrides,
     SignedPolynomialConstructorParamsOverrides, build_prime_ring_descriptor, build_ring_polynomial,
     build_signed_polynomial,
+};
+pub use super::mock_signed_ops::{
+    SignedAddParamsOverrides, SignedAddPayloadOverrides, SignedAddSuccessReturnOverrides,
+    SignedConjugateParamsOverrides, SignedConjugatePayloadOverrides,
+    SignedConjugateSuccessReturnOverrides, SignedNegacyclicInnerProductParamsOverrides,
+    SignedNegacyclicInnerProductPayloadOverrides,
+    SignedNegacyclicInnerProductSuccessReturnOverrides, SignedNegacyclicMulParamsOverrides,
+    SignedNegacyclicMulPayloadOverrides, SignedNegacyclicMulSuccessReturnOverrides,
+    SignedSubParamsOverrides, SignedSubPayloadOverrides, SignedSubSuccessReturnOverrides,
+    build_signed_add_params, build_signed_add_payload, build_signed_add_success_return,
+    build_signed_conjugate_params, build_signed_conjugate_payload,
+    build_signed_conjugate_success_return, build_signed_negacyclic_inner_product_params,
+    build_signed_negacyclic_inner_product_payload,
+    build_signed_negacyclic_inner_product_success_return, build_signed_negacyclic_mul_params,
+    build_signed_negacyclic_mul_payload, build_signed_negacyclic_mul_success_return,
+    build_signed_sub_params, build_signed_sub_payload, build_signed_sub_success_return,
 };
 
 /// Optional overrides for [`build_lattice_ring_engine_constructor_params`] and [`build_lattice_ring_engine`].
@@ -363,189 +376,6 @@ pub fn build_center_lift_success_return(
 ) -> CenterLiftSuccessReturn {
     CenterLiftSuccessReturn {
         centered: overrides.centered.unwrap_or_else(|| {
-            build_signed_polynomial(SignedPolynomialConstructorParamsOverrides::default())
-        }),
-    }
-}
-
-/// Optional overrides for [`build_signed_add_params`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct SignedAddParamsOverrides {
-    /// Optional replacement `degree`.
-    pub degree: Option<CyclotomicDegree>,
-}
-
-/// Builds [`SignedAddParams`].
-pub fn build_signed_add_params(overrides: SignedAddParamsOverrides) -> SignedAddParams {
-    SignedAddParams {
-        degree: overrides.degree.unwrap_or(CyclotomicDegree::Primary256),
-    }
-}
-
-/// Optional overrides for [`build_signed_add_payload`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct SignedAddPayloadOverrides;
-
-/// Builds [`SignedAddPayload`], taking borrowed `lhs` and `rhs` ahead of `overrides`.
-pub fn build_signed_add_payload<'a>(
-    lhs: &'a SignedPolynomial,
-    rhs: &'a SignedPolynomial,
-    _overrides: SignedAddPayloadOverrides,
-) -> SignedAddPayload<'a> {
-    SignedAddPayload { lhs, rhs }
-}
-
-/// Optional overrides for [`build_signed_add_success_return`].
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct SignedAddSuccessReturnOverrides {
-    /// Optional replacement `sum`.
-    pub sum: Option<SignedPolynomial>,
-}
-
-/// Builds [`SignedAddSuccessReturn`].
-pub fn build_signed_add_success_return(
-    overrides: SignedAddSuccessReturnOverrides,
-) -> SignedAddSuccessReturn {
-    SignedAddSuccessReturn {
-        sum: overrides.sum.unwrap_or_else(|| {
-            build_signed_polynomial(SignedPolynomialConstructorParamsOverrides::default())
-        }),
-    }
-}
-
-/// Optional overrides for [`build_signed_sub_params`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct SignedSubParamsOverrides {
-    /// Optional replacement `degree`.
-    pub degree: Option<CyclotomicDegree>,
-}
-
-/// Builds [`SignedSubParams`].
-pub fn build_signed_sub_params(overrides: SignedSubParamsOverrides) -> SignedSubParams {
-    SignedSubParams {
-        degree: overrides.degree.unwrap_or(CyclotomicDegree::Primary256),
-    }
-}
-
-/// Optional overrides for [`build_signed_sub_payload`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct SignedSubPayloadOverrides;
-
-/// Builds [`SignedSubPayload`], taking borrowed `lhs` and `rhs` ahead of `overrides`.
-pub fn build_signed_sub_payload<'a>(
-    lhs: &'a SignedPolynomial,
-    rhs: &'a SignedPolynomial,
-    _overrides: SignedSubPayloadOverrides,
-) -> SignedSubPayload<'a> {
-    SignedSubPayload { lhs, rhs }
-}
-
-/// Optional overrides for [`build_signed_sub_success_return`].
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct SignedSubSuccessReturnOverrides {
-    /// Optional replacement `difference`.
-    pub difference: Option<SignedPolynomial>,
-}
-
-/// Builds [`SignedSubSuccessReturn`].
-pub fn build_signed_sub_success_return(
-    overrides: SignedSubSuccessReturnOverrides,
-) -> SignedSubSuccessReturn {
-    SignedSubSuccessReturn {
-        difference: overrides.difference.unwrap_or_else(|| {
-            build_signed_polynomial(SignedPolynomialConstructorParamsOverrides::default())
-        }),
-    }
-}
-
-/// Optional overrides for [`build_signed_conjugate_params`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct SignedConjugateParamsOverrides {
-    /// Optional replacement `degree`.
-    pub degree: Option<CyclotomicDegree>,
-}
-
-/// Builds [`SignedConjugateParams`].
-pub fn build_signed_conjugate_params(
-    overrides: SignedConjugateParamsOverrides,
-) -> SignedConjugateParams {
-    SignedConjugateParams {
-        degree: overrides.degree.unwrap_or(CyclotomicDegree::Primary256),
-    }
-}
-
-/// Optional overrides for [`build_signed_conjugate_payload`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct SignedConjugatePayloadOverrides;
-
-/// Builds [`SignedConjugatePayload`], taking borrowed `polynomial` ahead of `overrides`.
-pub fn build_signed_conjugate_payload<'a>(
-    polynomial: &'a SignedPolynomial,
-    _overrides: SignedConjugatePayloadOverrides,
-) -> SignedConjugatePayload<'a> {
-    SignedConjugatePayload { polynomial }
-}
-
-/// Optional overrides for [`build_signed_conjugate_success_return`].
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct SignedConjugateSuccessReturnOverrides {
-    /// Optional replacement `conjugated`.
-    pub conjugated: Option<SignedPolynomial>,
-}
-
-/// Builds [`SignedConjugateSuccessReturn`].
-pub fn build_signed_conjugate_success_return(
-    overrides: SignedConjugateSuccessReturnOverrides,
-) -> SignedConjugateSuccessReturn {
-    SignedConjugateSuccessReturn {
-        conjugated: overrides.conjugated.unwrap_or_else(|| {
-            build_signed_polynomial(SignedPolynomialConstructorParamsOverrides::default())
-        }),
-    }
-}
-
-/// Optional overrides for [`build_signed_negacyclic_mul_params`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct SignedNegacyclicMulParamsOverrides {
-    /// Optional replacement `degree`.
-    pub degree: Option<CyclotomicDegree>,
-}
-
-/// Builds [`SignedNegacyclicMulParams`].
-pub fn build_signed_negacyclic_mul_params(
-    overrides: SignedNegacyclicMulParamsOverrides,
-) -> SignedNegacyclicMulParams {
-    SignedNegacyclicMulParams {
-        degree: overrides.degree.unwrap_or(CyclotomicDegree::Primary256),
-    }
-}
-
-/// Optional overrides for [`build_signed_negacyclic_mul_payload`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct SignedNegacyclicMulPayloadOverrides;
-
-/// Builds [`SignedNegacyclicMulPayload`], taking borrowed `lhs` and `rhs` ahead of `overrides`.
-pub fn build_signed_negacyclic_mul_payload<'a>(
-    lhs: &'a SignedPolynomial,
-    rhs: &'a SignedPolynomial,
-    _overrides: SignedNegacyclicMulPayloadOverrides,
-) -> SignedNegacyclicMulPayload<'a> {
-    SignedNegacyclicMulPayload { lhs, rhs }
-}
-
-/// Optional overrides for [`build_signed_negacyclic_mul_success_return`].
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct SignedNegacyclicMulSuccessReturnOverrides {
-    /// Optional replacement `product`.
-    pub product: Option<SignedPolynomial>,
-}
-
-/// Builds [`SignedNegacyclicMulSuccessReturn`].
-pub fn build_signed_negacyclic_mul_success_return(
-    overrides: SignedNegacyclicMulSuccessReturnOverrides,
-) -> SignedNegacyclicMulSuccessReturn {
-    SignedNegacyclicMulSuccessReturn {
-        product: overrides.product.unwrap_or_else(|| {
             build_signed_polynomial(SignedPolynomialConstructorParamsOverrides::default())
         }),
     }

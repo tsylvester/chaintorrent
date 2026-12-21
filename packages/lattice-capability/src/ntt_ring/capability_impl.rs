@@ -17,7 +17,8 @@ use super::interface_ops::{
     RingNegModParams, RingNegModPayload, RingNegModReturn, RingScaleModParams, RingScaleModPayload,
     RingScaleModReturn, RingSubModParams, RingSubModPayload, RingSubModReturn, SignedAddParams,
     SignedAddPayload, SignedAddReturn, SignedConjugateParams, SignedConjugatePayload,
-    SignedConjugateReturn, SignedNegacyclicMulParams, SignedNegacyclicMulPayload,
+    SignedConjugateReturn, SignedNegacyclicInnerProductParams, SignedNegacyclicInnerProductPayload,
+    SignedNegacyclicInnerProductReturn, SignedNegacyclicMulParams, SignedNegacyclicMulPayload,
     SignedNegacyclicMulReturn, SignedSubParams, SignedSubPayload, SignedSubReturn,
     SplitD256ToD128Params, SplitD256ToD128Payload, SplitD256ToD128Return,
 };
@@ -123,6 +124,14 @@ impl ILatticeRingCapability for LatticeRingEngine {
         payload: SignedNegacyclicMulPayload<'_>,
     ) -> SignedNegacyclicMulReturn {
         Self::signed_negacyclic_mul_impl(params, payload)
+    }
+
+    fn signed_negacyclic_inner_product(
+        &self,
+        params: SignedNegacyclicInnerProductParams,
+        payload: SignedNegacyclicInnerProductPayload<'_>,
+    ) -> SignedNegacyclicInnerProductReturn {
+        Self::signed_negacyclic_inner_product_impl(params, payload)
     }
 
     fn ntt_forward(

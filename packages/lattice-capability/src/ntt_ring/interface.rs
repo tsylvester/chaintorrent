@@ -89,7 +89,7 @@ pub const CT_MLWE_CAT5_NTT_P: u64 = 137_438_949_889;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-08, E93, BRANCH-DEGREE-METADATA, BRANCH-DEGREE-ADMIT-KNOWN, BRANCH-DEGREE-NAME-KNOWN
+/// // Covers: CR-08@v2, E93@v2, BRANCH-DEGREE-METADATA, BRANCH-DEGREE-ADMIT-KNOWN, BRANCH-DEGREE-NAME-KNOWN
 /// // Contract: CyclotomicDegree exposes canonical spellings and dimensions and admits known numeric and text degrees.
 /// // Arrange: CyclotomicDegree::Primary256 and CyclotomicDegree::Subring128.
 /// // Act: query name, degree, ntt_layers, quadratic_slots, try_from_degree, and try_from_name.
@@ -152,11 +152,18 @@ pub enum SignedRingOperation {
     Sub,
     /// Exact negacyclic signed convolution in `Z[X]/(X^d + 1)` (`"signed_negacyclic_mul"`).
     NegacyclicMul,
+    /// Exact negacyclic signed module inner product `∑_i lhs[i] * rhs[i]` in `Z[X]/(X^d + 1)` (`"signed_negacyclic_inner_product"`).
+    NegacyclicInnerProduct,
 }
 
 impl SignedRingOperation {
     /// Complete ordered list of all closed [`SignedRingOperation`] variants.
-    pub const ALL: [Self; 3] = [Self::Add, Self::Sub, Self::NegacyclicMul];
+    pub const ALL: [Self; 4] = [
+        Self::Add,
+        Self::Sub,
+        Self::NegacyclicMul,
+        Self::NegacyclicInnerProduct,
+    ];
 }
 
 /// Typed constructor parameters for [`PrimeRingDescriptor::try_new`].
@@ -177,7 +184,7 @@ pub type PrimeRingDescriptorTryNewReturn = Result<PrimeRingDescriptor, LatticeRi
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-08, E93, BRANCH-PRIME-RING-VALID-FIVE-MOD-EIGHT, BRANCH-PRIME-RING-VALID-INCOMPLETE-NTT-NATIVE
+/// // Covers: CR-08@v2, E93@v2, BRANCH-PRIME-RING-VALID-FIVE-MOD-EIGHT, BRANCH-PRIME-RING-VALID-INCOMPLETE-NTT-NATIVE
 /// // Contract: PrimeRingDescriptor::try_new classifies FiveModEight and IncompleteNttNative primes and computes metadata.
 /// // Arrange: E77_SET1_Q (5 mod 8) on Primary256 and CT_MLWE_CAT3_NTT_P (256 | p - 1) on Subring128.
 /// // Act: construct both PrimeRingDescriptor instances via PrimeRingDescriptor::try_new.

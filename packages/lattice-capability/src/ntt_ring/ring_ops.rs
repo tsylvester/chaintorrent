@@ -1,14 +1,16 @@
 //! `R_p` residue and automorphism algebra (`add_mod`, `sub_mod`, `neg_mod`, `scale_mod`,
 //! `conjugate_automorphism`, `embed_signed`, `center_lift`) and exact `R = Z[X]/(X^d + 1)` signed integer ring
-//! operations (`signed_add`, `signed_sub`, `signed_conjugate`, `signed_negacyclic_mul`).
+//! operations (`signed_add`, `signed_sub`, `signed_conjugate`, `signed_negacyclic_mul`,
+//! `signed_negacyclic_inner_product`).
 
 use subtle::{Choice, ConditionallySelectable};
+use zeroize::Zeroize;
 
 use super::descriptors::{ct_add_mod, ct_neg_mod, ct_sub_mod};
 use super::interface::{
-    CyclotomicDegree, LatticeRingError, PrimeRingDescriptor, RingPolynomial,
-    RingPolynomialConstructorParams, SignedPolynomial, SignedPolynomialConstructorParams,
-    SignedRingOperation,
+    CyclotomicDegree, LatticeRingError, MAX_MODULE_DIMENSION, PrimeRingDescriptor, QuadraticSlot,
+    RingPolynomial, RingPolynomialConstructorParams, SignedPolynomial,
+    SignedPolynomialConstructorParams, SignedRingOperation,
 };
 use super::interface_ops::{
     CenterLiftParams, CenterLiftPayload, CenterLiftReturn, CenterLiftSuccessReturn,
@@ -21,9 +23,16 @@ use super::interface_ops::{
     RingScaleModSuccessReturn, RingSubModParams, RingSubModPayload, RingSubModReturn,
     RingSubModSuccessReturn, SignedAddParams, SignedAddPayload, SignedAddReturn,
     SignedAddSuccessReturn, SignedConjugateParams, SignedConjugatePayload, SignedConjugateReturn,
-    SignedConjugateSuccessReturn, SignedNegacyclicMulParams, SignedNegacyclicMulPayload,
-    SignedNegacyclicMulReturn, SignedNegacyclicMulSuccessReturn, SignedSubParams, SignedSubPayload,
-    SignedSubReturn, SignedSubSuccessReturn,
+    SignedConjugateSuccessReturn, SignedNegacyclicInnerProductParams,
+    SignedNegacyclicInnerProductPayload, SignedNegacyclicInnerProductReturn,
+    SignedNegacyclicInnerProductSuccessReturn, SignedNegacyclicMulParams,
+    SignedNegacyclicMulPayload, SignedNegacyclicMulReturn, SignedNegacyclicMulSuccessReturn,
+    SignedSubParams, SignedSubPayload, SignedSubReturn, SignedSubSuccessReturn,
+};
+use super::ntt::crt_ntt_tables;
+use super::ntt_crt_tables::{
+    crt_limb_rings, forward_signed_into_slots_in_place, garner_reconstruct_four_primes_i64,
+    gs_inverse_slots_in_place, mul_accumulate_slots_mod,
 };
 
 pub(super) fn check_ring_match(
@@ -325,76 +334,120 @@ impl LatticeRingEngine {
         Ok(SignedConjugateSuccessReturn { conjugated })
     }
 
+    fn signed_crt_ntt_inner_product_core(
+        degree: CyclotomicDegree,
+        lhs: &[SignedPolynomial],
+        rhs: &[SignedPolynomial],
+        operation: SignedRingOperation,
+    ) -> Result<SignedPolynomial, LatticeRingError> {
+        let tables = crt_ntt_tables();
+        let limb_rings = crt_limb_rings(tables, degree);
+        let slot_count = degree.quadratic_slots();
+        let d = degree.degree();
+
+        let mut acc_slots = vec![QuadraticSlot { c0: 0, c1: 0 }; slot_count];
+        let mut lhs_slots = vec![QuadraticSlot { c0: 0, c1: 0 }; slot_count];
+        let mut rhs_slots = vec![QuadraticSlot { c0: 0, c1: 0 }; slot_count];
+        let mut limb_coeffs: [Vec<u64>; 4] = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
+
+        for (limb_ring, out_slot) in limb_rings.iter().zip(limb_coeffs.iter_mut()) {
+            acc_slots.fill(QuadraticSlot { c0: 0, c1: 0 });
+            for (lhs_poly, rhs_poly) in lhs.iter().zip(rhs.iter()) {
+                forward_signed_into_slots_in_place(limb_ring, lhs_poly, &mut lhs_slots);
+                forward_signed_into_slots_in_place(limb_ring, rhs_poly, &mut rhs_slots);
+                mul_accumulate_slots_mod(limb_ring, &lhs_slots, &rhs_slots, &mut acc_slots);
+            }
+            *out_slot = gs_inverse_slots_in_place(limb_ring, &mut acc_slots);
+        }
+
+        for slot in &mut acc_slots {
+            slot.zeroize();
+        }
+        acc_slots.clear();
+        for slot in &mut lhs_slots {
+            slot.zeroize();
+        }
+        lhs_slots.clear();
+        for slot in &mut rhs_slots {
+            slot.zeroize();
+        }
+        rhs_slots.clear();
+
+        let mut coefficients = Vec::with_capacity(d);
+        let mut index: usize = 0;
+        while index < d {
+            let residues = [
+                limb_coeffs[0].get(index).copied().unwrap_or(0),
+                limb_coeffs[1].get(index).copied().unwrap_or(0),
+                limb_coeffs[2].get(index).copied().unwrap_or(0),
+                limb_coeffs[3].get(index).copied().unwrap_or(0),
+            ];
+            if let Some(narrowed) = garner_reconstruct_four_primes_i64(tables, residues) {
+                coefficients.push(narrowed);
+            } else {
+                for buf in &mut limb_coeffs {
+                    buf.as_mut_slice().zeroize();
+                    buf.zeroize();
+                }
+                coefficients.as_mut_slice().zeroize();
+                coefficients.zeroize();
+                return Err(LatticeRingError::SignedArithmeticOverflow { operation, index });
+            }
+            index = index.saturating_add(1);
+        }
+
+        for buf in &mut limb_coeffs {
+            buf.as_mut_slice().zeroize();
+            buf.zeroize();
+        }
+
+        SignedPolynomial::try_new(SignedPolynomialConstructorParams {
+            degree,
+            coefficients,
+        })
+    }
+
     pub(super) fn signed_negacyclic_mul_impl(
         params: SignedNegacyclicMulParams,
         payload: SignedNegacyclicMulPayload<'_>,
     ) -> SignedNegacyclicMulReturn {
         check_degree_match(params.degree, payload.lhs.degree())?;
         check_degree_match(params.degree, payload.rhs.degree())?;
-        let d = params.degree.degree();
-        let a_slice = payload.lhs.coefficients();
-        let b_slice = payload.rhs.coefficients();
-        let mut coefficients = Vec::with_capacity(d);
-
-        let mut index: usize = 0;
-        while index < d {
-            let mut acc: i128 = 0;
-            let mut j: usize = 0;
-            while j <= index {
-                let k = index.saturating_sub(j);
-                let a_val = i128::from(a_slice.get(j).copied().unwrap_or(0));
-                let b_val = i128::from(b_slice.get(k).copied().unwrap_or(0));
-                let term =
-                    a_val
-                        .checked_mul(b_val)
-                        .ok_or(LatticeRingError::SignedArithmeticOverflow {
-                            operation: SignedRingOperation::NegacyclicMul,
-                            index,
-                        })?;
-                acc = acc
-                    .checked_add(term)
-                    .ok_or(LatticeRingError::SignedArithmeticOverflow {
-                        operation: SignedRingOperation::NegacyclicMul,
-                        index,
-                    })?;
-                j = j.saturating_add(1);
-            }
-            let mut j_wrap = index.saturating_add(1);
-            while j_wrap < d {
-                let k = d.saturating_add(index).saturating_sub(j_wrap);
-                let a_val = i128::from(a_slice.get(j_wrap).copied().unwrap_or(0));
-                let b_val = i128::from(b_slice.get(k).copied().unwrap_or(0));
-                let term =
-                    a_val
-                        .checked_mul(b_val)
-                        .ok_or(LatticeRingError::SignedArithmeticOverflow {
-                            operation: SignedRingOperation::NegacyclicMul,
-                            index,
-                        })?;
-                acc = acc
-                    .checked_sub(term)
-                    .ok_or(LatticeRingError::SignedArithmeticOverflow {
-                        operation: SignedRingOperation::NegacyclicMul,
-                        index,
-                    })?;
-                j_wrap = j_wrap.saturating_add(1);
-            }
-            match i64::try_from(acc) {
-                Ok(narrowed) if narrowed != i64::MIN => coefficients.push(narrowed),
-                Ok(_) | Err(_) => {
-                    return Err(LatticeRingError::SignedArithmeticOverflow {
-                        operation: SignedRingOperation::NegacyclicMul,
-                        index,
-                    });
-                }
-            }
-            index = index.saturating_add(1);
-        }
-
-        let product = SignedPolynomial::try_new(SignedPolynomialConstructorParams {
-            degree: params.degree,
-            coefficients,
-        })?;
+        let product = Self::signed_crt_ntt_inner_product_core(
+            params.degree,
+            std::slice::from_ref(payload.lhs),
+            std::slice::from_ref(payload.rhs),
+            SignedRingOperation::NegacyclicMul,
+        )?;
         Ok(SignedNegacyclicMulSuccessReturn { product })
+    }
+
+    pub(super) fn signed_negacyclic_inner_product_impl(
+        params: SignedNegacyclicInnerProductParams,
+        payload: SignedNegacyclicInnerProductPayload<'_>,
+    ) -> SignedNegacyclicInnerProductReturn {
+        let lhs_len = payload.lhs.len();
+        if lhs_len == 0 || lhs_len > MAX_MODULE_DIMENSION {
+            return Err(LatticeRingError::ModuleDimensionOutOfBounds {
+                min_dimension: 1,
+                max_dimension: MAX_MODULE_DIMENSION,
+                actual_dimension: lhs_len,
+            });
+        }
+        let rhs_len = payload.rhs.len();
+        if lhs_len != rhs_len {
+            return Err(LatticeRingError::VectorLengthMismatch { lhs_len, rhs_len });
+        }
+        for (lhs_item, rhs_item) in payload.lhs.iter().zip(payload.rhs.iter()) {
+            check_degree_match(params.degree, lhs_item.degree())?;
+            check_degree_match(params.degree, rhs_item.degree())?;
+        }
+        let inner_product = Self::signed_crt_ntt_inner_product_core(
+            params.degree,
+            payload.lhs,
+            payload.rhs,
+            SignedRingOperation::NegacyclicInnerProduct,
+        )?;
+        Ok(SignedNegacyclicInnerProductSuccessReturn { inner_product })
     }
 }

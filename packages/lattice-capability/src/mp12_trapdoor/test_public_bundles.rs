@@ -23,7 +23,7 @@ use super::mock::{
     build_mp12_public_parity_matrix_constructor_params,
 };
 
-/// Covers: CR-08, E93, E94, BRANCH-PARITY-MATRIX-SHAPE-OR-RING-MISMATCH, BRANCH-PARITY-MATRIX-VALID
+/// Covers: CR-08@v2, E93, E94, BRANCH-PARITY-MATRIX-SHAPE-OR-RING-MISMATCH, BRANCH-PARITY-MATRIX-VALID
 /// Contract: Mp12PublicParityMatrix::try_new validates nu x nu A'_bar and nu x w A_{gad} shapes and ring descriptors.
 /// Arrange: valid default parity matrix params alongside mutated row counts, column counts, and mismatched ring polynomial.
 /// Act: invoke Mp12PublicParityMatrix::try_new across all invalid and valid inputs and inspect row accessors.
@@ -136,7 +136,7 @@ fn public_parity_matrix_try_new_validates_shapes_and_ring_alignment() {
     assert!(valid.a_gadget_row(nu).is_none());
 } // public_parity_matrix_try_new_validates_shapes_and_ring_alignment
 
-/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-HINT-BUNDLE-SHAPE-OR-RING-MISMATCH, BRANCH-HINT-BUNDLE-VALID
+/// Covers: CR-07@v2, CR-08@v2, E93, E94, BRANCH-HINT-BUNDLE-SHAPE-OR-RING-MISMATCH, BRANCH-HINT-BUNDLE-VALID
 /// Contract: Mp12ErasedRzHintBundle::try_new and Mp12PlantedBezoutHintBundle::try_new enforce 2 x nu A_1 columns over ring and mu_0 signed polynomials over degree.
 /// Arrange: valid erased-R_Z and planted-Bezout hint bundle params plus mutated column counts, row counts, ring descriptors, vector lengths, and polynomial degrees.
 /// Act: invoke try_new across all invalid and valid hint bundle configurations.

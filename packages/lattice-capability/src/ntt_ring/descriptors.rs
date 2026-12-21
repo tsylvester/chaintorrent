@@ -103,13 +103,15 @@ impl ModulusSplittingKind {
 }
 
 impl SignedRingOperation {
-    /// Returns the total canonical snake-case spelling (`"signed_add"`, `"signed_sub"`, `"signed_negacyclic_mul"`).
+    /// Returns the total canonical snake-case spelling (`"signed_add"`, `"signed_sub"`, `"signed_negacyclic_mul"`,
+    /// `"signed_negacyclic_inner_product"`).
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
             Self::Add => "signed_add",
             Self::Sub => "signed_sub",
             Self::NegacyclicMul => "signed_negacyclic_mul",
+            Self::NegacyclicInnerProduct => "signed_negacyclic_inner_product",
         }
     }
 }

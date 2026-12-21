@@ -1,2 +1,5 @@
-    Checking wallet-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-wallet-port-error\packages\wallet-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.26s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-lattice-ntt-ring\packages\lattice-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.33s

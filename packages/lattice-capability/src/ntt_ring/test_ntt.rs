@@ -31,7 +31,7 @@ use super::mock_ops::{
     build_ring_add_mod_payload,
 };
 
-/// Covers: CR-08, E93, BRANCH-NTT-FORWARD-RING-MISMATCH, BRANCH-NTT-FORWARD-NATIVE, BRANCH-NTT-FORWARD-CRT-FIVE-MOD-EIGHT, BRANCH-NTT-INVERSE-RING-MISMATCH, BRANCH-NTT-INVERSE-NATIVE, BRANCH-NTT-INVERSE-CRT-FIVE-MOD-EIGHT
+/// Covers: CR-08@v2, E93@v2, BRANCH-NTT-FORWARD-RING-MISMATCH, BRANCH-NTT-FORWARD-NATIVE, BRANCH-NTT-FORWARD-CRT-FIVE-MOD-EIGHT, BRANCH-NTT-INVERSE-RING-MISMATCH, BRANCH-NTT-INVERSE-NATIVE, BRANCH-NTT-INVERSE-CRT-FIVE-MOD-EIGHT
 /// Contract: ntt_forward and ntt_inverse refuse mismatched rings and round-trip both IncompleteNttNative (64/128 slots) and FiveModEight CRT-lifted polynomials.
 /// Arrange: Subring128 IncompleteNttNative ring (CT_MLWE_CAT3_NTT_P), Primary256 FiveModEight ring (E77_SET1_Q), and mismatched E77_SET2_P ring.
 /// Act: evaluate ntt_forward and ntt_inverse across mismatched rings and valid native and CRT-lifted polynomials.
@@ -138,7 +138,7 @@ fn ntt_forward_and_ntt_inverse_round_trip_native_and_five_mod_eight_rings() {
     assert_eq!(five_rt, five_poly);
 } // ntt_forward_and_ntt_inverse_round_trip_native_and_five_mod_eight_rings
 
-/// Covers: CR-08, E93, BRANCH-NTT-ADD-RING-MISMATCH, BRANCH-NTT-ADD-SUCCESS, BRANCH-NTT-MUL-RING-MISMATCH, BRANCH-NTT-MUL-SUCCESS
+/// Covers: CR-08@v2, E93@v2, BRANCH-NTT-ADD-RING-MISMATCH, BRANCH-NTT-ADD-SUCCESS, BRANCH-NTT-MUL-RING-MISMATCH, BRANCH-NTT-MUL-SUCCESS
 /// Contract: ntt_add and ntt_pointwise_mul refuse mismatched rings and preserve ring homomorphisms, re-centering chained FiveModEight CRT products automatically when tracked bounds exceed the 4-prime CRT half-modulus.
 /// Arrange: Primary256 FiveModEight ring E77_SET1_Q with maximal centered residues (E77_SET1_Q - 1) / 2 alongside mismatched ring E77_SET2_P.
 /// Act: evaluate ntt_add and ntt_pointwise_mul on mismatched and matching operands, chaining three NTT squarings to p^8 before inverting.
@@ -294,7 +294,7 @@ fn ntt_add_and_ntt_pointwise_mul_preserve_homomorphism_and_recenter_chained_crt_
     assert_eq!(poly_p8_from_ntt, poly_p8_direct);
 } // ntt_add_and_ntt_pointwise_mul_preserve_homomorphism_and_recenter_chained_crt_bounds
 
-/// Covers: CR-08, E93, BRANCH-NTT-INNER-PRODUCT-DIMENSION-OUT-OF-BOUNDS, BRANCH-NTT-INNER-PRODUCT-LENGTH-MISMATCH, BRANCH-NTT-INNER-PRODUCT-RING-MISMATCH, BRANCH-NTT-INNER-PRODUCT-SUCCESS, BRANCH-MULTIPLY-POLY-RING-MISMATCH, BRANCH-MULTIPLY-POLY-SUCCESS
+/// Covers: CR-08@v2, E93@v2, BRANCH-NTT-INNER-PRODUCT-DIMENSION-OUT-OF-BOUNDS, BRANCH-NTT-INNER-PRODUCT-LENGTH-MISMATCH, BRANCH-NTT-INNER-PRODUCT-RING-MISMATCH, BRANCH-NTT-INNER-PRODUCT-SUCCESS, BRANCH-MULTIPLY-POLY-RING-MISMATCH, BRANCH-MULTIPLY-POLY-SUCCESS
 /// Contract: ntt_inner_product enforces 1..=MAX_MODULE_DIMENSION, equal slice lengths, and ring matching (halting at lowest mismatch), and matches ∑_j multiply_polynomials(lhs[j], rhs[j]).
 /// Arrange: Subring128 rings (CT_MLWE_CAT3_NTT_P and E77_SET2_P), empty/257-length slices, unequal slices, mismatched element at index 1, and valid 2-element inner product.
 /// Act: invoke ntt_inner_product and multiply_polynomials across all refusal and valid cases.

@@ -168,7 +168,7 @@ impl IDiscreteGaussianCapability for FaultyGaussianCapability {
     }
 }
 
-/// Covers: CR-08, E93, E94, BRANCH-ENGINE-NEW, BRANCH-EXPAND-ABAR-CONTEXT-EXCEEDS-MAXIMUM, BRANCH-EXPAND-ABAR-SUCCESS
+/// Covers: CR-08@v2, E93, E94, BRANCH-ENGINE-NEW, BRANCH-EXPAND-ABAR-CONTEXT-EXCEEDS-MAXIMUM, BRANCH-EXPAND-ABAR-SUCCESS
 /// Contract: Mp12TrapdoorEngine::new constructs deterministic capability and expand_a_bar_prime enforces 65_536-byte context limit and SHAKE256 determinism.
 /// Arrange: default descriptor, 65_537-byte oversized context, valid context, and alternate context.
 /// Act: construct Mp12TrapdoorEngine and invoke expand_a_bar_prime across oversized, repeated valid, and alternate contexts.
@@ -240,7 +240,7 @@ fn engine_new_and_expand_a_bar_prime_enforce_context_bounds_and_determinism() {
     assert_ne!(first, alt);
 } // engine_new_and_expand_a_bar_prime_enforce_context_bounds_and_determinism
 
-/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-GENTRAP-INPUT-BOUNDS-REFUSAL, BRANCH-GENTRAP-COLLABORATOR-FAILURE, BRANCH-GENTRAP-SUCCESS, BRANCH-VERIFY-TRAPDOOR-MISMATCH, BRANCH-VERIFY-TRAPDOOR-VALID
+/// Covers: CR-07@v2, CR-08@v2, E93, E94, BRANCH-GENTRAP-INPUT-BOUNDS-REFUSAL, BRANCH-GENTRAP-COLLABORATOR-FAILURE, BRANCH-GENTRAP-SUCCESS, BRANCH-VERIFY-TRAPDOOR-MISMATCH, BRANCH-VERIFY-TRAPDOOR-VALID
 /// Contract: gen_trap enforces distribution/framing bounds and collaborator errors, emits HNF A_0 * [R_0; I_w] == G (mod p), and verify_trapdoor_relation detects any mismatch.
 /// Arrange: over-wide distribution, short/long seed, empty/long domain tag, oversized context, faulty sampler, plus valid FiveModEight and IncompleteNttNative descriptors and corrupted A_0 matrices.
 /// Act: invoke gen_trap and verify_trapdoor_relation across all invalid, faulty, and valid inputs.

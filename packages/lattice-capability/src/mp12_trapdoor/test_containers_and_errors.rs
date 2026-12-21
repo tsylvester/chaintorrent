@@ -44,7 +44,7 @@ use super::test::{
     recorded_perturbation_snapshot_count, recorded_trapdoor_snapshot_count,
 };
 
-/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-TRAPDOOR-SECRET-SHAPE-OR-DEGREE-MISMATCH, BRANCH-TRAPDOOR-SECRET-DIST-BOUND-EXCEEDS-MAXIMUM, BRANCH-TRAPDOOR-SECRET-COEFF-OUT-OF-BOUNDS, BRANCH-TRAPDOOR-SECRET-VALID
+/// Covers: CR-07@v2, CR-08@v2, E93, E94, BRANCH-TRAPDOOR-SECRET-SHAPE-OR-DEGREE-MISMATCH, BRANCH-TRAPDOOR-SECRET-DIST-BOUND-EXCEEDS-MAXIMUM, BRANCH-TRAPDOOR-SECRET-COEFF-OUT-OF-BOUNDS, BRANCH-TRAPDOOR-SECRET-VALID
 /// Contract: Mp12TrapdoorSecret::try_new validates 2nu x w shape, degree, distribution tail ceiling <= 16_384, and constant-time lowest out-of-bounds coefficient index.
 /// Arrange: valid T_0 params alongside missing row, missing column, wrong degree, over-wide Gaussian (width 1000 -> tailcut 20_000 > 16_384), and ternary violations at (1, 2, 5) and (3, 0, 1).
 /// Act: invoke Mp12TrapdoorSecret::try_new across all invalid and valid parameter sets.
@@ -196,7 +196,7 @@ fn trapdoor_secret_try_new_enforces_shapes_tail_ceiling_and_lowest_violation_ind
     assert!(valid.max_slot_s1_squared_q30() > 0);
 } // trapdoor_secret_try_new_enforces_shapes_tail_ceiling_and_lowest_violation_index
 
-/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-PERTURBATION-SHAPE-RING-OR-WIDTH-INVALID, BRANCH-PERTURBATION-VALID
+/// Covers: CR-07@v2, CR-08@v2, E93, E94, BRANCH-PERTURBATION-SHAPE-RING-OR-WIDTH-INVALID, BRANCH-PERTURBATION-VALID
 /// Contract: Mp12Perturbation::try_new validates gadget smoothing width, target rounding inequality, vector counts, degrees, and rings.
 /// Arrange: sub-smoothing gadget width 64 (for b=64), sub-rounding target width 65 (<= sqrt(65^2 + 16)), wrong p1/p2/w_bar/w_gadget lengths, wrong degree/ring, and valid perturbation params.
 /// Act: invoke Mp12Perturbation::try_new across all invalid and valid parameter sets.

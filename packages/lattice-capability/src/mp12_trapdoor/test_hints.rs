@@ -47,7 +47,7 @@ use super::test::{
 };
 use super::test_gentrap_and_hints::FaultyGaussianCapability;
 
-/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-ERASED-RZ-DEGREE-OR-BOUNDS-REFUSAL, BRANCH-ERASED-RZ-COLLABORATOR-FAILURE, BRANCH-ERASED-RZ-SUCCESS, BRANCH-PLANT-BEZOUT-PARAM-OR-BOUNDS-REFUSAL, BRANCH-PLANT-BEZOUT-SPECTRAL-BUDGET-EXHAUSTED, BRANCH-PLANT-BEZOUT-COLLABORATOR-FAILURE, BRANCH-PLANT-BEZOUT-SUCCESS, BRANCH-VERIFY-HINT-MISMATCH, BRANCH-VERIFY-HINT-VALID
+/// Covers: CR-07@v2, CR-08@v2, E93, E94, BRANCH-ERASED-RZ-DEGREE-OR-BOUNDS-REFUSAL, BRANCH-ERASED-RZ-COLLABORATOR-FAILURE, BRANCH-ERASED-RZ-SUCCESS, BRANCH-PLANT-BEZOUT-PARAM-OR-BOUNDS-REFUSAL, BRANCH-PLANT-BEZOUT-SPECTRAL-BUDGET-EXHAUSTED, BRANCH-PLANT-BEZOUT-COLLABORATOR-FAILURE, BRANCH-PLANT-BEZOUT-SUCCESS, BRANCH-VERIFY-HINT-MISMATCH, BRANCH-VERIFY-HINT-VALID
 /// Contract: generate_erased_rz_hint_columns and plant_bezout_hint_columns enforce bounds, trial exhaustion, and collaborator errors, produce exact kernel hints, and verify_hint_kernel_relation detects mismatches.
 /// Arrange: default parity_matrix, mismatched m2 degree, over-wide R_Z dist, out-of-range Bezout weights/trials, impossible unity spectral ratio 1/1 (max_trials=3), faulty engine, and tampered hint bundle.
 /// Act: invoke generate_erased_rz_hint_columns, plant_bezout_hint_columns, and verify_hint_kernel_relation across all cases.
@@ -347,7 +347,7 @@ fn hint_generation_and_verification_cover_erased_rz_and_planted_bezout_contracts
     );
 } // hint_generation_and_verification_cover_erased_rz_and_planted_bezout_contracts
 
-/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-SECRET-CONTAINERS-REDACTED-ZEROIZED-AND-CT-EQ@v2, BRANCH-ERASED-RZ-SUCCESS, BRANCH-PLANT-BEZOUT-SUCCESS
+/// Covers: CR-07@v2, CR-08@v2, E93, E94, BRANCH-SECRET-CONTAINERS-REDACTED-ZEROIZED-AND-CT-EQ@v2, BRANCH-ERASED-RZ-SUCCESS, BRANCH-PLANT-BEZOUT-SUCCESS
 /// Contract: transient R_Z and z_{rand} hint-generation buffers scrub and drop on completion, recording post-scrub observations only while HintErasureObservationGuard is alive, keeping unrelated container observers disarmed, and disarming plus emptying the store on guard drop.
 /// Arrange: valid parity matrix, m_2 polynomial, HolderSeed, default R_Z parameters, and Planted-Bezout parameters on a thread with default-disarmed erasure observers.
 /// Act: invoke generate_erased_rz_hint_columns and plant_bezout_hint_columns while default-disarmed, inside an armed guard dropped without draining, inside an armed guard whose snapshots are drained, and after guard drop.

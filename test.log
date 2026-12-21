@@ -1,23 +1,28 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling wallet-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-wallet-port-error\packages\wallet-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.03s
+   Compiling lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-lattice-ntt-ring\packages\lattice-capability)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 27.03s
 ────────────
- Nextest run ID a4e3a6cc-bb26-4c06-a2f8-ec405d645f01 with nextest profile: measure
-    Starting 15 tests across 1 binary (22 tests skipped)
-        PASS [   0.102s] ( 1/15) wallet-port error::test::closed_set_identifiers_and_ordered_refusal_sums_maintain_strict_canonical_order
-        PASS [   0.115s] ( 2/15) wallet-port error::test_construction::try_new_refuses_replayed_failure_with_ticket_or_unsettled_disposition
-        PASS [   0.116s] ( 3/15) wallet-port error::test_inspection_and_recovery::non_consuming_getters_project_metadata_refusal_detail_and_ticket_form
-        PASS [   0.118s] ( 4/15) wallet-port error::test_diagnostics::std_error_source_chain_links_member_declaration_and_invariant_errors_only
-        PASS [   0.140s] ( 5/15) wallet-port error::test_inspection_and_recovery::consuming_recovery_moves_single_use_ticket_and_parts_out_intact
-        PASS [   0.152s] ( 6/15) wallet-port error::test_construction::try_new_refuses_single_use_ticket_on_post_custody_dispositions_and_preserves_ticket
-        PASS [   0.157s] ( 7/15) wallet-port error::test::refusal_detail_widening_and_narrowing_partition_all_live_and_replayed_arms
-        PASS [   0.166s] ( 8/15) wallet-port error::test::disposition_narrowing_widening_and_operation_capability_mapping_are_exact
-        PASS [   0.166s] ( 9/15) wallet-port error::test_construction::infallible_constructors_and_mock_builders_preserve_invariants_and_bounds
-        PASS [   0.170s] (10/15) wallet-port error::test_inspection_and_recovery::opaque_member_source_borrows_and_downcasts_exact_dynamic_type_only
-        PASS [   0.174s] (11/15) wallet-port error::test_identifiers::closed_identifiers_refuse_unknown_and_non_canonical_names
-        PASS [   0.183s] (12/15) wallet-port error::test_inspection_and_recovery::outer_equality_ignores_opaque_member_sources_and_distinguishes_metadata_and_ticket_bytes
-        PASS [   0.185s] (13/15) wallet-port error::test_construction::try_new_admits_all_valid_disposition_cause_and_ticket_combinations
-        PASS [   0.188s] (14/15) wallet-port error::test_diagnostics::diagnostics_display_and_debug_render_closed_identifiers_without_leaking_ticket_bytes
-        PASS [   0.200s] (15/15) wallet-port error::test_identifiers::closed_identifiers_spell_and_admit_all_known_canonical_names
+ Nextest run ID 185fee24-b3db-4e0a-b643-89ce1358ed74 with nextest profile: measure
+    Starting 20 tests across 1 binary (126 tests skipped)
+        PASS [   0.107s] ( 1/20) lattice-capability mp12_trapdoor::test::gadget_descriptor_try_new_validates_rank_base_and_extended_columns
+        PASS [   0.186s] ( 2/20) lattice-capability mp12_trapdoor::test_packing::trapdoor_secret_packing_unpacking_and_single_use_borrow_inspection_round_trip_and_refuse_malformed
+        PASS [   0.196s] ( 3/20) lattice-capability mp12_trapdoor::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering
+        PASS [   0.221s] ( 4/20) lattice-capability mp12_trapdoor::test_gentrap_and_hints::engine_new_and_expand_a_bar_prime_enforce_context_bounds_and_determinism
+        PASS [   0.236s] ( 5/20) lattice-capability mp12_trapdoor::test::spectral_ratio_bound_try_new_validates_bounds_and_canonicalizes_by_gcd
+        PASS [   0.231s] ( 6/20) lattice-capability mp12_trapdoor::test_gentrap_and_hints::gen_trap_and_verify_trapdoor_relation_enforce_bounds_faults_and_hnf_identity
+        PASS [   0.255s] ( 7/20) lattice-capability mp12_trapdoor::test::hint_column_kind_exposes_metadata_and_admits_or_refuses_boundary_names
+        PASS [   0.269s] ( 8/20) lattice-capability mp12_trapdoor::test_hints::hint_generation_erases_transient_rz_and_z_rand_buffers_only_observing_when_armed
+        PASS [   0.273s] ( 9/20) lattice-capability mp12_trapdoor::test::trapdoor_distribution_kind_and_descriptor_expose_metadata_and_admit_boundary_names
+        PASS [   0.277s] (10/20) lattice-capability mp12_trapdoor::test_containers_and_errors::trapdoor_secret_try_new_enforces_shapes_tail_ceiling_and_lowest_violation_index
+        PASS [   0.279s] (11/20) lattice-capability mp12_trapdoor::test_public_bundles::public_parity_matrix_try_new_validates_shapes_and_ring_alignment
+        PASS [   0.287s] (12/20) lattice-capability mp12_trapdoor::test_hints::hint_generation_and_verification_cover_erased_rz_and_planted_bezout_contracts
+        PASS [   0.308s] (13/20) lattice-capability mp12_trapdoor::test_sample_g::sample_g_enforces_smoothing_syndrome_bounds_and_reconstructs_across_all_regimes
+        PASS [   0.327s] (14/20) lattice-capability mp12_trapdoor::test_public_bundles::hint_bundles_try_new_validate_a1_columns_and_signed_polynomial_degrees
+        PASS [   0.857s] (15/20) lattice-capability mp12_trapdoor::test_conformance::run_mp12_trapdoor_conformance_detects_law_operation_and_refusal_violations
+        PASS [   1.338s] (16/20) lattice-capability mp12_trapdoor::test_sampling_and_packing::single_use_perturbation_and_sample_d_recover_on_pre_effect_refusal_and_commit_on_success
+        PASS [   1.599s] (17/20) lattice-capability mp12_trapdoor::test_sample_g::online_and_direct_sample_d_use_signed_negacyclic_inner_product_per_row_and_recover_on_inner_product_failure
+        PASS [   1.675s] (18/20) lattice-capability mp12_trapdoor::test_containers_and_errors::perturbation_try_new_validates_widths_shapes_degrees_and_rings
+        PASS [   1.823s] (19/20) lattice-capability mp12_trapdoor::test_containers_and_errors::secret_containers_and_recovery_errors_redact_zeroize_compare_ct_and_recover_inputs
+        PASS [   3.528s] (20/20) lattice-capability mp12_trapdoor::test_conformance::run_mp12_trapdoor_conformance_succeeds_across_e93_and_e94_rings
 ────────────
-     Summary [   0.201s] 15 tests run: 15 passed, 22 skipped
+     Summary [   3.538s] 20 tests run: 20 passed, 126 skipped

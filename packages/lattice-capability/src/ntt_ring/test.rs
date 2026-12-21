@@ -20,6 +20,8 @@ use super::mock::{
     build_prime_ring_descriptor_constructor_params,
 };
 
+const MAX_SCRUBBED_OBSERVATION_SNAPSHOTS: usize = 64;
+
 thread_local! {
     static ARMED: Cell<bool> = const { Cell::new(false) };
     static SCRUBBED_U64_SNAPSHOTS: RefCell<Vec<Vec<u64>>> = const { RefCell::new(Vec::new()) };
@@ -27,50 +29,87 @@ thread_local! {
     static SCRUBBED_SLOT_SNAPSHOTS: RefCell<Vec<Vec<QuadraticSlot>>> = const { RefCell::new(Vec::new()) };
 }
 
+pub(super) struct ScrubbedObservationGuard;
+
+impl Drop for ScrubbedObservationGuard {
+    fn drop(&mut self) {
+        ARMED.with(|armed| armed.set(false));
+        SCRUBBED_U64_SNAPSHOTS.with(|cell| {
+            let mut store = cell.borrow_mut();
+            store.clear();
+            store.shrink_to_fit();
+        });
+        SCRUBBED_I64_SNAPSHOTS.with(|cell| {
+            let mut store = cell.borrow_mut();
+            store.clear();
+            store.shrink_to_fit();
+        });
+        SCRUBBED_SLOT_SNAPSHOTS.with(|cell| {
+            let mut store = cell.borrow_mut();
+            store.clear();
+            store.shrink_to_fit();
+        });
+    }
+}
+
 pub(super) fn observe_scrubbed_u64_slice(values: &[u64]) {
     if !ARMED.with(Cell::get) {
         return;
     }
-    SCRUBBED_U64_SNAPSHOTS.with(|cell| cell.borrow_mut().push(values.to_vec()));
+    SCRUBBED_U64_SNAPSHOTS.with(|cell| {
+        let mut store = cell.borrow_mut();
+        if store.len() < MAX_SCRUBBED_OBSERVATION_SNAPSHOTS {
+            store.push(values.to_vec());
+        }
+    });
 }
 
 pub(super) fn observe_scrubbed_i64_slice(values: &[i64]) {
     if !ARMED.with(Cell::get) {
         return;
     }
-    SCRUBBED_I64_SNAPSHOTS.with(|cell| cell.borrow_mut().push(values.to_vec()));
+    SCRUBBED_I64_SNAPSHOTS.with(|cell| {
+        let mut store = cell.borrow_mut();
+        if store.len() < MAX_SCRUBBED_OBSERVATION_SNAPSHOTS {
+            store.push(values.to_vec());
+        }
+    });
 }
 
 pub(super) fn observe_scrubbed_slot_slice(slots: &[QuadraticSlot]) {
     if !ARMED.with(Cell::get) {
         return;
     }
-    SCRUBBED_SLOT_SNAPSHOTS.with(|cell| cell.borrow_mut().push(slots.to_vec()));
+    SCRUBBED_SLOT_SNAPSHOTS.with(|cell| {
+        let mut store = cell.borrow_mut();
+        if store.len() < MAX_SCRUBBED_OBSERVATION_SNAPSHOTS {
+            store.push(slots.to_vec());
+        }
+    });
 }
 
-pub(super) fn clear_scrubbed_observations() {
+#[must_use]
+pub(super) fn arm_scrubbed_observations() -> ScrubbedObservationGuard {
     SCRUBBED_U64_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
     SCRUBBED_I64_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
     SCRUBBED_SLOT_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
     ARMED.with(|armed| armed.set(true));
+    ScrubbedObservationGuard
 }
 
 pub(super) fn take_scrubbed_u64_snapshots() -> Vec<Vec<u64>> {
-    ARMED.with(|armed| armed.set(false));
     SCRUBBED_U64_SNAPSHOTS.with(|c| std::mem::take(&mut *c.borrow_mut()))
 }
 
 pub(super) fn take_scrubbed_i64_snapshots() -> Vec<Vec<i64>> {
-    ARMED.with(|armed| armed.set(false));
     SCRUBBED_I64_SNAPSHOTS.with(|c| std::mem::take(&mut *c.borrow_mut()))
 }
 
 pub(super) fn take_scrubbed_slot_snapshots() -> Vec<Vec<QuadraticSlot>> {
-    ARMED.with(|armed| armed.set(false));
     SCRUBBED_SLOT_SNAPSHOTS.with(|c| std::mem::take(&mut *c.borrow_mut()))
 }
 
-/// Covers: CR-08, E93, BRANCH-DEGREE-METADATA
+/// Covers: CR-08@v2, E93@v2, BRANCH-DEGREE-METADATA
 /// Contract: CyclotomicDegree::name, degree, ntt_layers, and quadratic_slots map Primary256 and Subring128 to distinct canonical constants.
 /// Arrange: all closed CyclotomicDegree::ALL variants.
 /// Act: evaluate name, degree, ntt_layers, and quadratic_slots on Primary256 and Subring128.
@@ -101,7 +140,7 @@ fn cyclotomic_degree_metadata_returns_distinct_canonical_dimensions() {
     assert_eq!(spellings.len(), 2);
 } // cyclotomic_degree_metadata_returns_distinct_canonical_dimensions
 
-/// Covers: CR-08, E93, BRANCH-DEGREE-ADMIT-KNOWN, BRANCH-DEGREE-REFUSE-UNSUPPORTED
+/// Covers: CR-08@v2, E93@v2, BRANCH-DEGREE-ADMIT-KNOWN, BRANCH-DEGREE-REFUSE-UNSUPPORTED
 /// Contract: CyclotomicDegree::try_from_degree admits 256 and 128 and refuses unsupported dimensions with UnsupportedCyclotomicDegree.
 /// Arrange: supported degrees 256 and 128 alongside unsupported counterfactual degree 512.
 /// Act: call CyclotomicDegree::try_from_degree on 256, 128, and 512.
@@ -127,7 +166,7 @@ fn cyclotomic_degree_try_from_degree_admits_known_and_refuses_unsupported() {
     );
 } // cyclotomic_degree_try_from_degree_admits_known_and_refuses_unsupported
 
-/// Covers: CR-08, E93, BRANCH-DEGREE-NAME-KNOWN, BRANCH-DEGREE-NAME-UNKNOWN
+/// Covers: CR-08@v2, E93@v2, BRANCH-DEGREE-NAME-KNOWN, BRANCH-DEGREE-NAME-UNKNOWN
 /// Contract: CyclotomicDegree::try_from_name and TryFrom<&str> admit "d256" and "d128" and refuse unknown spellings.
 /// Arrange: valid spellings "d256" and "d128" plus unrecognized boundary spelling "d512".
 /// Act: invoke CyclotomicDegree::try_from_name and CyclotomicDegree::try_from on all three strings.
@@ -155,7 +194,7 @@ fn cyclotomic_degree_try_from_name_admits_known_and_refuses_unknown() {
     );
 } // cyclotomic_degree_try_from_name_admits_known_and_refuses_unknown
 
-/// Covers: CR-08, E93, BRANCH-SPLITTING-KIND-NAME, BRANCH-SIGNED-OP-NAME
+/// Covers: CR-08@v2, E93@v2, BRANCH-SPLITTING-KIND-NAME, BRANCH-SIGNED-OP-NAME@v2
 /// Contract: ModulusSplittingKind::name and SignedRingOperation::name map every closed variant to its distinct canonical spelling.
 /// Arrange: ModulusSplittingKind::ALL and SignedRingOperation::ALL.
 /// Act: read canonical spellings across both closed identifier arrays.
@@ -172,13 +211,19 @@ fn splitting_kind_and_signed_operation_names_are_distinct_and_canonical() {
         signed_ops_all[0].name(),
         signed_ops_all[1].name(),
         signed_ops_all[2].name(),
+        signed_ops_all[3].name(),
     ];
 
     // Assert
     assert_eq!(splitting_names, ["five_mod_eight", "incomplete_ntt_native"]);
     assert_eq!(
         signed_op_names,
-        ["signed_add", "signed_sub", "signed_negacyclic_mul"]
+        [
+            "signed_add",
+            "signed_sub",
+            "signed_negacyclic_mul",
+            "signed_negacyclic_inner_product",
+        ]
     );
     assert_eq!(
         splitting_names.into_iter().collect::<BTreeSet<_>>().len(),
@@ -186,11 +231,11 @@ fn splitting_kind_and_signed_operation_names_are_distinct_and_canonical() {
     );
     assert_eq!(
         signed_op_names.into_iter().collect::<BTreeSet<_>>().len(),
-        3
+        4
     );
 } // splitting_kind_and_signed_operation_names_are_distinct_and_canonical
 
-/// Covers: CR-08, E93, BRANCH-PRIME-RING-MODULUS-OUT-OF-BOUNDS, BRANCH-PRIME-RING-COMPOSITE-MODULUS, BRANCH-PRIME-RING-INCOMPATIBLE-SPLITTING
+/// Covers: CR-08@v2, E93@v2, BRANCH-PRIME-RING-MODULUS-OUT-OF-BOUNDS, BRANCH-PRIME-RING-COMPOSITE-MODULUS, BRANCH-PRIME-RING-INCOMPATIBLE-SPLITTING
 /// Contract: PrimeRingDescriptor::try_new refuses out-of-bounds moduli, composite moduli, and primes satisfying neither p ≡ 5 mod 8 nor d | (p - 1).
 /// Arrange: under-minimum modulus 3, over-62-bit modulus MAX_PRIME_MODULUS + 1, composite 21 ≡ 5 mod 8, and prime 17 (1 mod 8, 128 ∤ 16) alongside valid prime 5.
 /// Act: invoke PrimeRingDescriptor::try_new on each parameter set.
@@ -267,7 +312,7 @@ fn prime_ring_descriptor_try_new_refuses_out_of_bounds_composite_and_incompatibl
     assert!(valid_res.is_ok());
 } // prime_ring_descriptor_try_new_refuses_out_of_bounds_composite_and_incompatible_primes
 
-/// Covers: CR-08, E93, BRANCH-PRIME-RING-VALID-FIVE-MOD-EIGHT, BRANCH-PRIME-RING-VALID-INCOMPLETE-NTT-NATIVE
+/// Covers: CR-08@v2, E93@v2, BRANCH-PRIME-RING-VALID-FIVE-MOD-EIGHT, BRANCH-PRIME-RING-VALID-INCOMPLETE-NTT-NATIVE
 /// Contract: PrimeRingDescriptor::try_new admits FiveModEight and IncompleteNttNative primes and exposes degree, modulus, splitting_kind, modulus_bits, and u64le_byte_length.
 /// Arrange: E77_SET1_Q on Primary256 and CT_MLWE_CAT3_NTT_P on Subring128.
 /// Act: construct both PrimeRingDescriptor instances via PrimeRingDescriptor::try_new.
@@ -311,7 +356,7 @@ fn prime_ring_descriptor_try_new_admits_five_mod_eight_and_ntt_native_primes() {
     assert_eq!(ntt_ring.u64le_byte_length(), 128 * MERKLE_U64LE_BYTES);
 } // prime_ring_descriptor_try_new_admits_five_mod_eight_and_ntt_native_primes
 
-/// Covers: CR-08, E93, BRANCH-CRT-RING-DEGREE-MISMATCH, BRANCH-CRT-RING-NOT-FIVE-MOD-EIGHT, BRANCH-CRT-RING-DUPLICATE-PRIMES, BRANCH-CRT-RING-VALID
+/// Covers: CR-08@v2, E93@v2, BRANCH-CRT-RING-DEGREE-MISMATCH, BRANCH-CRT-RING-NOT-FIVE-MOD-EIGHT, BRANCH-CRT-RING-DUPLICATE-PRIMES, BRANCH-CRT-RING-VALID
 /// Contract: CompositeCrtRingDescriptor::try_new enforces shared degree, FiveModEight splitting on both factors, and distinct moduli, computing q = p * q_2 and p^{-1} mod q_2.
 /// Arrange: mismatched-degree rings, IncompleteNttNative primary/auxiliary rings, duplicate E77_SET2_P rings, and valid (3253, 660061) pair.
 /// Act: invoke CompositeCrtRingDescriptor::try_new across all five configurations.
@@ -416,7 +461,7 @@ fn composite_crt_ring_descriptor_try_new_validates_factors_and_computes_garner_i
     );
 } // composite_crt_ring_descriptor_try_new_validates_factors_and_computes_garner_inverse
 
-/// Covers: CR-08, CR-09@v2, E93, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-08@v2, CR-09@v2, E93@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: CyclotomicDegree, ModulusSplittingKind, SignedRingOperation, and LatticeRingConformanceCheck derive total Ord matching their ALL slices.
 /// Arrange: ALL slices of CyclotomicDegree, ModulusSplittingKind, SignedRingOperation, and LatticeRingConformanceCheck.
 /// Act: verify strict ascending Ord windows across each ALL slice and collect reversed ALL slices into BTreeSet.

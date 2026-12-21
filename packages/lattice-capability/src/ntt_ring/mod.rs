@@ -95,7 +95,7 @@
 //!     exposing `crt_ring(&self) -> &CompositeCrtRingDescriptor`, `primary(&self) -> &RingPolynomial`, and
 //!     `auxiliary(&self) -> &RingPolynomial`) and `Radix2Pow18Split` (`{ target_ring, signed_limbs, ring_limbs }`
 //!     carrying balanced `[-131_072, 131_071]` signed limb polynomials and their `R_{q_{zkp}}` embeddings).
-//!   - Behind `#[cfg(test)]`, private thread-local `Drop` observers for `RingPolynomial`, `SignedPolynomial`, and `NttPolynomial` are gated by thread-local `ARMED: std::cell::Cell<bool>` initialized to `false`: an arming `clear_*` call sets `ARMED` to `true` and clears the snapshot store, each `observe_*` hook returns immediately without copying or retaining dropped buffers when `ARMED` is `false`, and the following `take_*` call resets `ARMED` to `false` and drains the store so non-zeroization test workloads retain zero dropped-buffer snapshots outside armed assertion windows.
+//!   - Behind `#[cfg(test)]`, private thread-local `Drop` observers for `RingPolynomial`, `SignedPolynomial`, and `NttPolynomial` are gated by thread-local `ARMED: std::cell::Cell<bool>` initialized to `false` with bounded per-thread snapshot stores (`MAX_SCRUBBED_OBSERVATION_SNAPSHOTS = 64`): `arm_scrubbed_observations() -> ScrubbedObservationGuard` clears the stores, sets `ARMED` to `true`, and returns an RAII `ScrubbedObservationGuard` whose `Drop` sets `ARMED` to `false` and empties and shrinks every thread-local snapshot store on scope exit or panic unwind, while each `observe_*` hook returns immediately without copying or retaining dropped buffers when `ARMED` is `false` so non-zeroization test workloads retain zero dropped-buffer snapshots.
 //! - Cohesive algebraic-capability trait `ILatticeRingCapability: Send + Sync` (implemented by stateless
 //!   `LatticeRingEngine`, constructed via
 //!   `LatticeRingEngine::new(params: LatticeRingEngineConstructorParams) -> LatticeRingEngine`) exposing fixed 3-arity
@@ -286,10 +286,10 @@
 //!   Outcome: returns `Ok(CrtRingPolynomial)`.
 //!
 //! Branches (`RingPolynomial::drop`, `SignedPolynomial::drop`, `NttPolynomial::drop`, and `LatticeRingError::fmt` for `std::fmt::Display`):
-//! - `BRANCH-POLYNOMIAL-DROP-ZEROIZES-BUFFERS@v2`: Condition: `RingPolynomial`, `SignedPolynomial`, or `NttPolynomial` drops at scope exit or error unwind (inside or outside an armed `#[cfg(test)]` `clear_*`..`take_*` zeroization assertion window).
-//!   Decision: overwrites every element of the private coefficient or quadratic-slot buffer in place with zero prior to releasing heap memory, while `#[cfg(test)]` `observe_*` hooks check thread-local `ARMED: std::cell::Cell<bool>` (`false` by default, set `true` by `clear_*`, and reset `false` with store drain by `take_*`) and return immediately without copying when `ARMED` is `false`.
+//! - `BRANCH-POLYNOMIAL-DROP-ZEROIZES-BUFFERS@v2`: Condition: `RingPolynomial`, `SignedPolynomial`, or `NttPolynomial` drops at scope exit or error unwind (inside or outside an armed `#[cfg(test)]` `ScrubbedObservationGuard` scope).
+//!   Decision: overwrites every element of the private coefficient or quadratic-slot buffer in place with zero prior to releasing heap memory, while `#[cfg(test)]` `observe_*` hooks check thread-local `ARMED: std::cell::Cell<bool>` (`false` by default, set `true` by `arm_scrubbed_observations() -> ScrubbedObservationGuard`, and reset `false` with full thread-local store cleanup by `ScrubbedObservationGuard::drop` on scope exit or panic unwind) and return immediately without copying when `ARMED` is `false` or the bounded `64`-snapshot store is full.
 //!   Dependency: `zeroize::Zeroize::zeroize`.
-//!   Outcome: leaves zero residual witness, credential, or trapdoor coefficients in released heap allocations, records post-scrub snapshots during armed `#[cfg(test)]` `clear_*`..`take_*` assertion windows, and retains zero dropped-buffer snapshots when `ARMED` is `false`.
+//!   Outcome: leaves zero residual witness, credential, or trapdoor coefficients in released heap allocations, records bounded post-scrub snapshots during live `#[cfg(test)]` `ScrubbedObservationGuard` scopes, empties undrained snapshots and disarms `ARMED` when `ScrubbedObservationGuard` drops, and retains zero dropped-buffer snapshots when `ARMED` is `false`.
 //! - `BRANCH-ERROR-DISPLAY-SECRET-FREE`: Condition: any `LatticeRingError` variant is formatted via `std::fmt::Display`.
 //!   Decision: exhaustive `match` renders non-secret structural dimensions, indices, moduli, and bounds or delegates intact to `EndianBoundaryError::fmt` or `SecretWrapperError::fmt`.
 //!   Dependency: `EndianBoundaryError::fmt`, `SecretWrapperError::fmt`, `std::fmt::Formatter::write_fmt`.
@@ -812,6 +812,7 @@ mod interface_crt_radix;
 mod interface_error;
 mod interface_ops;
 mod interface_packing;
+mod interface_signed_ops;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
 #[cfg(any(test, feature = "test-support"))]
@@ -828,6 +829,8 @@ mod mock_ntt_crt;
 mod mock_ops;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_packing;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_signed_ops;
 mod norms_packing;
 mod ntt;
 mod ntt_crt_tables;
@@ -850,6 +853,8 @@ mod test_polynomials_and_errors;
 mod test_ring_ops;
 #[cfg(test)]
 mod test_secret_conformance;
+#[cfg(test)]
+mod test_signed_inner_product;
 
 pub use self::interface::{
     C12_CAT3_CS_P, C12_CAT3_STAT_P, C12_CAT5_CS_P, C12_CAT5_STAT_P, CT_MLWE_CAT3_NTT_P,
@@ -891,10 +896,13 @@ pub use self::interface_ops::{
     RingScaleModReturn, RingScaleModSuccessReturn, RingSubModParams, RingSubModPayload,
     RingSubModReturn, RingSubModSuccessReturn, SignedAddParams, SignedAddPayload, SignedAddReturn,
     SignedAddSuccessReturn, SignedConjugateParams, SignedConjugatePayload, SignedConjugateReturn,
-    SignedConjugateSuccessReturn, SignedNegacyclicMulParams, SignedNegacyclicMulPayload,
-    SignedNegacyclicMulReturn, SignedNegacyclicMulSuccessReturn, SignedSubParams, SignedSubPayload,
-    SignedSubReturn, SignedSubSuccessReturn, SplitD256ToD128Params, SplitD256ToD128Payload,
-    SplitD256ToD128Return, SplitD256ToD128SuccessReturn,
+    SignedConjugateSuccessReturn, SignedNegacyclicInnerProductParams,
+    SignedNegacyclicInnerProductPayload, SignedNegacyclicInnerProductReturn,
+    SignedNegacyclicInnerProductSuccessReturn, SignedNegacyclicMulParams,
+    SignedNegacyclicMulPayload, SignedNegacyclicMulReturn, SignedNegacyclicMulSuccessReturn,
+    SignedSubParams, SignedSubPayload, SignedSubReturn, SignedSubSuccessReturn,
+    SplitD256ToD128Params, SplitD256ToD128Payload, SplitD256ToD128Return,
+    SplitD256ToD128SuccessReturn,
 };
 pub use self::interface_packing::{
     CheckNormBoundsParams, CheckNormBoundsPayload, CheckNormBoundsReturn,
@@ -995,13 +1003,14 @@ pub use self::mock_ops::{
     RingSubModPayloadOverrides, RingSubModSuccessReturnOverrides, SignedAddParamsOverrides,
     SignedAddPayloadOverrides, SignedAddSuccessReturnOverrides, SignedConjugateParamsOverrides,
     SignedConjugatePayloadOverrides, SignedConjugateSuccessReturnOverrides,
-    SignedNegacyclicMulParamsOverrides, SignedNegacyclicMulPayloadOverrides,
-    SignedNegacyclicMulSuccessReturnOverrides, SignedSubParamsOverrides, SignedSubPayloadOverrides,
-    SignedSubSuccessReturnOverrides, build_center_lift_params, build_center_lift_payload,
-    build_center_lift_success_return, build_embed_signed_params, build_embed_signed_payload,
-    build_embed_signed_success_return, build_lattice_ring_engine,
-    build_lattice_ring_engine_constructor_params, build_ring_add_mod_params,
-    build_ring_add_mod_payload, build_ring_add_mod_success_return,
+    SignedNegacyclicInnerProductParamsOverrides, SignedNegacyclicInnerProductPayloadOverrides,
+    SignedNegacyclicInnerProductSuccessReturnOverrides, SignedNegacyclicMulParamsOverrides,
+    SignedNegacyclicMulPayloadOverrides, SignedNegacyclicMulSuccessReturnOverrides,
+    SignedSubParamsOverrides, SignedSubPayloadOverrides, SignedSubSuccessReturnOverrides,
+    build_center_lift_params, build_center_lift_payload, build_center_lift_success_return,
+    build_embed_signed_params, build_embed_signed_payload, build_embed_signed_success_return,
+    build_lattice_ring_engine, build_lattice_ring_engine_constructor_params,
+    build_ring_add_mod_params, build_ring_add_mod_payload, build_ring_add_mod_success_return,
     build_ring_conjugate_automorphism_params, build_ring_conjugate_automorphism_payload,
     build_ring_conjugate_automorphism_success_return, build_ring_neg_mod_params,
     build_ring_neg_mod_payload, build_ring_neg_mod_success_return, build_ring_scale_mod_params,
@@ -1009,9 +1018,10 @@ pub use self::mock_ops::{
     build_ring_sub_mod_payload, build_ring_sub_mod_success_return, build_signed_add_params,
     build_signed_add_payload, build_signed_add_success_return, build_signed_conjugate_params,
     build_signed_conjugate_payload, build_signed_conjugate_success_return,
-    build_signed_negacyclic_mul_params, build_signed_negacyclic_mul_payload,
-    build_signed_negacyclic_mul_success_return, build_signed_sub_params, build_signed_sub_payload,
-    build_signed_sub_success_return,
+    build_signed_negacyclic_inner_product_params, build_signed_negacyclic_inner_product_payload,
+    build_signed_negacyclic_inner_product_success_return, build_signed_negacyclic_mul_params,
+    build_signed_negacyclic_mul_payload, build_signed_negacyclic_mul_success_return,
+    build_signed_sub_params, build_signed_sub_payload, build_signed_sub_success_return,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock_packing::{

@@ -22,9 +22,10 @@ use super::interface_ops::{
     RingScaleModParams, RingScaleModPayload, RingScaleModReturn, RingSubModParams,
     RingSubModPayload, RingSubModReturn, SignedAddParams, SignedAddPayload, SignedAddReturn,
     SignedConjugateParams, SignedConjugatePayload, SignedConjugateReturn,
-    SignedNegacyclicMulParams, SignedNegacyclicMulPayload, SignedNegacyclicMulReturn,
-    SignedSubParams, SignedSubPayload, SignedSubReturn, SplitD256ToD128Params,
-    SplitD256ToD128Payload, SplitD256ToD128Return,
+    SignedNegacyclicInnerProductParams, SignedNegacyclicInnerProductPayload,
+    SignedNegacyclicInnerProductReturn, SignedNegacyclicMulParams, SignedNegacyclicMulPayload,
+    SignedNegacyclicMulReturn, SignedSubParams, SignedSubPayload, SignedSubReturn,
+    SplitD256ToD128Params, SplitD256ToD128Payload, SplitD256ToD128Return,
 };
 use super::interface_packing::{
     CheckNormBoundsParams, CheckNormBoundsPayload, CheckNormBoundsReturn, ILatticeRingCapability,
@@ -117,6 +118,13 @@ impl ILatticeRingCapability for PerturbedAddCapability {
         d: SignedNegacyclicMulPayload<'_>,
     ) -> SignedNegacyclicMulReturn {
         self.inner.signed_negacyclic_mul(p, d)
+    }
+    fn signed_negacyclic_inner_product(
+        &self,
+        p: SignedNegacyclicInnerProductParams,
+        d: SignedNegacyclicInnerProductPayload<'_>,
+    ) -> SignedNegacyclicInnerProductReturn {
+        self.inner.signed_negacyclic_inner_product(p, d)
     }
     fn ntt_forward(&self, p: NttForwardParams, d: NttForwardPayload<'_>) -> NttForwardReturn {
         self.inner.ntt_forward(p, d)
@@ -268,7 +276,7 @@ impl ILatticeRingCapability for PerturbedAddCapability {
     }
 }
 
-/// Covers: CR-08, CR-09@v2, E93, BRANCH-CONFORMANCE-SUCCESS, BRANCH-CONFORMANCE-VIOLATION
+/// Covers: CR-08@v2, CR-09@v2, E93@v2, BRANCH-CONFORMANCE-SUCCESS, BRANCH-CONFORMANCE-VIOLATION
 /// Contract: run_lattice_ring_conformance succeeds across all 18 E77/E93/E94 parameter-table rings on LatticeRingEngine and halts with LatticeRingConformanceError when a law is violated.
 /// Arrange: default LatticeRingEngine across full parameter-table conformance payload and PerturbedAddCapability over Subring128 E77_SET2_P.
 /// Act: invoke run_lattice_ring_conformance on LatticeRingEngine and on PerturbedAddCapability.

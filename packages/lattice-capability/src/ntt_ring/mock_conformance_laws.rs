@@ -13,8 +13,9 @@ use super::interface_ops::{
     NttInnerProductPayload, NttInverseParams, NttInversePayload, NttPointwiseMulParams,
     NttPointwiseMulPayload, RingAddModParams, RingAddModPayload, RingConjugateAutomorphismParams,
     RingConjugateAutomorphismPayload, RingMultiplyParams, RingMultiplyPayload, RingNegModParams,
-    RingNegModPayload, RingSubModParams, RingSubModPayload, SignedNegacyclicMulParams,
-    SignedNegacyclicMulPayload,
+    RingNegModPayload, RingSubModParams, RingSubModPayload, SignedAddParams, SignedAddPayload,
+    SignedNegacyclicInnerProductParams, SignedNegacyclicInnerProductPayload,
+    SignedNegacyclicMulParams, SignedNegacyclicMulPayload,
 };
 use super::interface_packing::ILatticeRingCapability;
 use super::mock_conformance::{LatticeRingConformanceCheck, LatticeRingConformanceError};
@@ -336,7 +337,32 @@ pub(super) fn verify_ring_sample_laws<C: ILatticeRingCapability>(
         )
         .map_err(|e| map_op_err(check4, ring, sample_index, e))?
         .sum;
-    ensure_law(ip_poly == expected_ip, check4, ring, sample_index)?;
+    let signed_ip = cap
+        .signed_negacyclic_inner_product(
+            SignedNegacyclicInnerProductParams { degree },
+            SignedNegacyclicInnerProductPayload {
+                lhs: &[signed_sample.clone(), signed_sample.clone()],
+                rhs: &[signed_sample.clone(), signed_sample.clone()],
+            },
+        )
+        .map_err(|e| map_op_err(check4, ring, sample_index, e))?
+        .inner_product;
+    let expected_signed_ip = cap
+        .signed_add(
+            SignedAddParams { degree },
+            SignedAddPayload {
+                lhs: &signed_sq,
+                rhs: &signed_sq,
+            },
+        )
+        .map_err(|e| map_op_err(check4, ring, sample_index, e))?
+        .sum;
+    ensure_law(
+        ip_poly == expected_ip && signed_ip == expected_signed_ip,
+        check4,
+        ring,
+        sample_index,
+    )?;
 
     // 5. ConjugationAutomorphismInvolution
     let check5 = LatticeRingConformanceCheck::ConjugationAutomorphismInvolution;

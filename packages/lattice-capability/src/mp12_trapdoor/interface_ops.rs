@@ -44,7 +44,7 @@ pub struct Mp12TrapdoorEngineConstructorParams<R, G> {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07@v2, CR-08, E93, E94, BRANCH-ENGINE-NEW, BRANCH-GENTRAP-SUCCESS, BRANCH-VERIFY-TRAPDOOR-VALID, BRANCH-SAMPLE-G-SUCCESS
+/// // Covers: CR-07@v2, CR-08@v2, E93, E94, BRANCH-ENGINE-NEW, BRANCH-GENTRAP-SUCCESS, BRANCH-VERIFY-TRAPDOOR-VALID, BRANCH-SAMPLE-G-SUCCESS
 /// // Contract: Mp12TrapdoorEngine generates HNF G-trapdoors satisfying A_0 * [R_0; I_w] == G (mod p) and samples pure-integer SampleG preimages.
 /// // Arrange: Subring128 ring over E77_SET2_P (3253), rank 2, base 64, 32-byte HolderSeed, and a zero syndrome in R_p^2.
 /// // Act: run gen_trap, verify_trapdoor_relation, and sample_g at gadget width 65.

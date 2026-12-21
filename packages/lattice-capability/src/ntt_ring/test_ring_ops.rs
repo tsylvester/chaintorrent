@@ -34,7 +34,7 @@ use super::mock_ops::{
     build_signed_sub_params, build_signed_sub_payload,
 };
 
-/// Covers: CR-08, E93, BRANCH-ENGINE-NEW, BRANCH-ADD-MOD-RING-MISMATCH, BRANCH-ADD-MOD-SUCCESS
+/// Covers: CR-08@v2, E93@v2, BRANCH-ENGINE-NEW, BRANCH-ADD-MOD-RING-MISMATCH, BRANCH-ADD-MOD-SUCCESS
 /// Contract: LatticeRingEngine::add_mod refuses mismatched operand rings (checking lhs then rhs) and computes (a + b) mod p on matching rings.
 /// Arrange: Subring128 ring (p = 3253), mismatched ring (q_2 = 660061), and operands with wrap-around [3250, 10, 0, ...] + [10, 20, 0, ...].
 /// Act: invoke add_mod with mismatched lhs, mismatched rhs, and matching operands.
@@ -104,7 +104,7 @@ fn add_mod_enforces_ring_matching_and_computes_modular_sum() {
     assert_eq!(ok.sum.coefficients()[2], 0);
 } // add_mod_enforces_ring_matching_and_computes_modular_sum
 
-/// Covers: CR-08, E93, BRANCH-SUB-MOD-RING-MISMATCH, BRANCH-SUB-MOD-SUCCESS, BRANCH-NEG-MOD-RING-MISMATCH, BRANCH-NEG-MOD-SUCCESS
+/// Covers: CR-08@v2, E93@v2, BRANCH-SUB-MOD-RING-MISMATCH, BRANCH-SUB-MOD-SUCCESS, BRANCH-NEG-MOD-RING-MISMATCH, BRANCH-NEG-MOD-SUCCESS
 /// Contract: sub_mod and neg_mod refuse mismatched rings and compute constant-time (a + p - b) mod p and (-a) mod p preserving 0 -> 0.
 /// Arrange: Subring128 ring (p = 3253), mismatched ring (q_2 = 660061), lhs [5, 100, 0, ...], and rhs [12, 40, 0, ...].
 /// Act: invoke sub_mod and neg_mod on mismatched and matching rings.
@@ -185,7 +185,7 @@ fn sub_mod_and_neg_mod_enforce_ring_matching_and_wrap_underflow() {
     assert_eq!(negated.negated.coefficients()[2], 0);
 } // sub_mod_and_neg_mod_enforce_ring_matching_and_wrap_underflow
 
-/// Covers: CR-08, E93, BRANCH-SCALE-MOD-RING-MISMATCH, BRANCH-SCALE-MOD-SCALAR-EXCEEDS-MODULUS, BRANCH-SCALE-MOD-SUCCESS
+/// Covers: CR-08@v2, E93@v2, BRANCH-SCALE-MOD-RING-MISMATCH, BRANCH-SCALE-MOD-SCALAR-EXCEEDS-MODULUS, BRANCH-SCALE-MOD-SUCCESS
 /// Contract: scale_mod checks ring descriptor ahead of scalar < p and reduces products modulo p via Barrett reduction.
 /// Arrange: Subring128 ring (p = 3253), mismatched polynomial (q_2 = 660061), scalar = 3253 (out of bounds), and valid scalar = 1000 over [4, 7, 0, ...].
 /// Act: invoke scale_mod with mismatched ring (and out-of-bounds scalar), matching ring with scalar 3253, and matching ring with scalar 1000.
@@ -261,7 +261,7 @@ fn scale_mod_checks_ring_then_scalar_bound_and_reduces_products() {
     assert_eq!(ok.scaled.coefficients()[2], 0);
 } // scale_mod_checks_ring_then_scalar_bound_and_reduces_products
 
-/// Covers: CR-08, E93, BRANCH-CONJUGATE-RING-MISMATCH, BRANCH-CONJUGATE-SUCCESS, BRANCH-EMBED-SIGNED-DEGREE-MISMATCH, BRANCH-EMBED-SIGNED-SUCCESS, BRANCH-CENTER-LIFT-RING-MISMATCH, BRANCH-CENTER-LIFT-SUCCESS
+/// Covers: CR-08@v2, E93@v2, BRANCH-CONJUGATE-RING-MISMATCH, BRANCH-CONJUGATE-SUCCESS, BRANCH-EMBED-SIGNED-DEGREE-MISMATCH, BRANCH-EMBED-SIGNED-SUCCESS, BRANCH-CENTER-LIFT-RING-MISMATCH, BRANCH-CENTER-LIFT-SUCCESS
 /// Contract: conjugate_automorphism evaluates σ_{-1}(X) = -X^{d-1}, embed_signed reduces signed polynomials mod p, and center_lift maps [0, p) into [-(p - 1)/2, (p - 1)/2].
 /// Arrange: Subring128 ring (p = 3253), mismatched ring (q_2 = 660061), mismatched Primary256 signed polynomial, and signed [-1626, 1626, 0, ..., -5].
 /// Act: test ring/degree mismatches and valid calls across conjugate_automorphism, embed_signed, and center_lift.
@@ -371,7 +371,7 @@ fn conjugate_embed_signed_and_center_lift_satisfy_ring_contracts() {
     assert_eq!(lifted, signed_poly);
 } // conjugate_embed_signed_and_center_lift_satisfy_ring_contracts
 
-/// Covers: CR-08, E93, BRANCH-SIGNED-ADD-DEGREE-MISMATCH, BRANCH-SIGNED-ADD-OVERFLOW, BRANCH-SIGNED-ADD-SUCCESS, BRANCH-SIGNED-SUB-DEGREE-MISMATCH, BRANCH-SIGNED-SUB-OVERFLOW, BRANCH-SIGNED-SUB-SUCCESS
+/// Covers: CR-08@v2, E93@v2, BRANCH-SIGNED-ADD-DEGREE-MISMATCH, BRANCH-SIGNED-ADD-OVERFLOW, BRANCH-SIGNED-ADD-SUCCESS, BRANCH-SIGNED-SUB-DEGREE-MISMATCH, BRANCH-SIGNED-SUB-OVERFLOW, BRANCH-SIGNED-SUB-SUCCESS
 /// Contract: signed_add and signed_sub enforce degree matching, halt at the lowest index overflowing (-i64::MAX)..=i64::MAX, and compute exact sums/differences.
 /// Arrange: Subring128 signed polynomials with overflows at indices 2 and 6, valid Subring128 polynomials, and mismatched Primary256 polynomial.
 /// Act: invoke signed_add and signed_sub across degree-mismatch, overflow, and valid inputs.
@@ -481,7 +481,7 @@ fn signed_add_and_signed_sub_enforce_degrees_lowest_overflow_and_exact_results()
     assert_eq!(sub_ok.difference.coefficients()[0], 19);
 } // signed_add_and_signed_sub_enforce_degrees_lowest_overflow_and_exact_results
 
-/// Covers: CR-08, E93, BRANCH-SIGNED-CONJUGATE-DEGREE-MISMATCH, BRANCH-SIGNED-CONJUGATE-SUCCESS, BRANCH-SIGNED-MUL-DEGREE-MISMATCH, BRANCH-SIGNED-MUL-OVERFLOW, BRANCH-SIGNED-MUL-SUCCESS
+/// Covers: CR-08@v2, E93@v2, BRANCH-SIGNED-CONJUGATE-DEGREE-MISMATCH, BRANCH-SIGNED-CONJUGATE-SUCCESS, BRANCH-SIGNED-MUL-DEGREE-MISMATCH, BRANCH-SIGNED-MUL-OVERFLOW@v2, BRANCH-SIGNED-MUL-SUCCESS@v2
 /// Contract: signed_conjugate evaluates σ_{-1} over Z[X]/(X^d + 1) and signed_negacyclic_mul computes exact negacyclic products while halting at lowest overflowing output index.
 /// Arrange: Subring128 polynomials (3 - 2*X + 5*X^127) and (4 + X), overflowing i64 convolution pair at output index 1, and mismatched Primary256 polynomial.
 /// Act: invoke signed_conjugate and signed_negacyclic_mul on mismatched, overflowing, and valid inputs.

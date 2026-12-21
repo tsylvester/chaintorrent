@@ -11,8 +11,8 @@ use crate::discrete_gaussian::{
 use crate::ntt_ring::{
     EmbedSignedParams, EmbedSignedPayload, ILatticeRingCapability, RingAddModParams,
     RingAddModPayload, RingMultiplyParams, RingMultiplyPayload, RingPolynomial, RingSubModParams,
-    RingSubModPayload, SignedAddParams, SignedAddPayload, SignedNegacyclicMulParams,
-    SignedNegacyclicMulPayload, SignedPolynomial,
+    RingSubModPayload, SignedAddParams, SignedAddPayload, SignedNegacyclicInnerProductParams,
+    SignedNegacyclicInnerProductPayload, SignedPolynomial,
 };
 
 use super::cholesky_plan::{derive_subseed_wrapper, validate_single_use_sampling_coin};
@@ -166,45 +166,47 @@ where
         let two_nu = descriptor.semi_random_columns();
         let w = descriptor.gadget_columns();
         let mu0 = descriptor.base_columns();
+        if z.len() != w {
+            return Err(Mp12TrapdoorError::MatrixRowCountMismatch {
+                expected_rows: w,
+                actual_rows: z.len(),
+            });
+        }
         let mut preimage = Vec::with_capacity(mu0);
 
         for r in 0..two_nu {
-            let mut acc = row_elem(perturbation.p1(), r, two_nu)?.clone();
+            let p1_r = row_elem(perturbation.p1(), r, two_nu)?;
             let r0_row = trapdoor.r0_rows().get(r).map_or(&[][..], Vec::as_slice);
-            for col in 0..w {
-                let r0_rc =
-                    r0_row
-                        .get(col)
-                        .ok_or(Mp12TrapdoorError::MatrixColumnCountMismatch {
-                            row_index: r,
-                            expected_columns: w,
-                            actual_columns: r0_row.len(),
-                        })?;
-                let z_c = row_elem(&z, col, w)?;
-                let prod = self
-                    .ring_capability
-                    .signed_negacyclic_mul(
-                        SignedNegacyclicMulParams { degree },
-                        SignedNegacyclicMulPayload {
-                            lhs: r0_rc,
-                            rhs: z_c,
-                        },
-                    )
-                    .map_err(Mp12TrapdoorError::LatticeRing)?
-                    .product;
-                acc = self
-                    .ring_capability
-                    .signed_add(
-                        SignedAddParams { degree },
-                        SignedAddPayload {
-                            lhs: &acc,
-                            rhs: &prod,
-                        },
-                    )
-                    .map_err(Mp12TrapdoorError::LatticeRing)?
-                    .sum;
+            if r0_row.len() != w {
+                return Err(Mp12TrapdoorError::MatrixColumnCountMismatch {
+                    row_index: r,
+                    expected_columns: w,
+                    actual_columns: r0_row.len(),
+                });
             }
-            preimage.push(acc);
+            let r0_z = self
+                .ring_capability
+                .signed_negacyclic_inner_product(
+                    SignedNegacyclicInnerProductParams { degree },
+                    SignedNegacyclicInnerProductPayload {
+                        lhs: r0_row,
+                        rhs: &z,
+                    },
+                )
+                .map_err(Mp12TrapdoorError::LatticeRing)?
+                .inner_product;
+            let row_sum = self
+                .ring_capability
+                .signed_add(
+                    SignedAddParams { degree },
+                    SignedAddPayload {
+                        lhs: p1_r,
+                        rhs: &r0_z,
+                    },
+                )
+                .map_err(Mp12TrapdoorError::LatticeRing)?
+                .sum;
+            preimage.push(row_sum);
         }
 
         for col in 0..w {

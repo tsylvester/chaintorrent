@@ -18,13 +18,51 @@ use lattice_capability::ntt_ring::{
     NttInnerProductParams, NttInnerProductPayload, NttInverseParams, NttInversePayload,
     PackBitPackedPolynomialParams, PackBitPackedPolynomialPayload, PackSecretPolynomialsParams,
     PackSecretPolynomialsPayload, PackU64LeCoeffsParams, PackU64LeCoeffsPayload,
-    PrimeRingDescriptorConstructorParamsOverrides, SeededRingPolynomialParams,
-    SeededSignedPolynomialParams, UnpackBitPackedPolynomialParams,
-    UnpackBitPackedPolynomialPayload, UnpackSecretPolynomialsParams,
-    UnpackSecretPolynomialsPayload, UnpackU64LeCoeffsParams, UnpackU64LeCoeffsPayload,
-    build_composite_crt_ring_descriptor, build_lattice_ring_engine, build_prime_ring_descriptor,
-    build_seeded_ring_polynomial, build_seeded_signed_polynomial,
+    PrimeRingDescriptor, PrimeRingDescriptorConstructorParamsOverrides, SeededRingPolynomialParams,
+    SeededSignedPolynomialParams, SignedNegacyclicInnerProductParams,
+    SignedNegacyclicInnerProductPayload, SignedNegacyclicMulParams, SignedNegacyclicMulPayload,
+    SignedPolynomial, UnpackBitPackedPolynomialParams, UnpackBitPackedPolynomialPayload,
+    UnpackSecretPolynomialsParams, UnpackSecretPolynomialsPayload, UnpackU64LeCoeffsParams,
+    UnpackU64LeCoeffsPayload, build_composite_crt_ring_descriptor, build_lattice_ring_engine,
+    build_prime_ring_descriptor, build_seeded_ring_polynomial, build_seeded_signed_polynomial,
 };
+
+fn build_bench_signed_vec(count: usize, offset: usize) -> Vec<SignedPolynomial> {
+    (0..count)
+        .map(|idx| {
+            build_seeded_signed_polynomial(SeededSignedPolynomialParams {
+                degree: CyclotomicDegree::Primary256,
+                coefficient_bound: 63,
+                seed: DEFAULT_LATTICE_RING_TEST_SEED,
+                sample_index: u64::try_from(idx.saturating_add(offset)).expect("idx fits u64"),
+            })
+        })
+        .collect()
+}
+
+fn build_bench_ntt_vec<C: ILatticeRingCapability>(
+    engine: &C,
+    ring: &PrimeRingDescriptor,
+    count: usize,
+    offset: usize,
+) -> Vec<lattice_capability::ntt_ring::NttPolynomial> {
+    (0..count)
+        .map(|idx| {
+            let p = build_seeded_ring_polynomial(SeededRingPolynomialParams {
+                ring: ring.clone(),
+                seed: DEFAULT_LATTICE_RING_TEST_SEED,
+                sample_index: u64::try_from(idx.saturating_add(offset)).expect("idx fits u64"),
+            });
+            engine
+                .ntt_forward(
+                    NttForwardParams { ring: ring.clone() },
+                    NttForwardPayload { polynomial: &p },
+                )
+                .expect("bench ntt")
+                .ntt_polynomial
+        })
+        .collect()
+}
 
 fn bench_primary256_ntt_and_c12_inner_products(c: &mut Criterion) {
     let engine = build_lattice_ring_engine(LatticeRingEngineConstructorParamsOverrides);
@@ -135,7 +173,66 @@ fn bench_primary256_ntt_and_c12_inner_products(c: &mut Criterion) {
             )
         });
     });
+    let signed_a = build_seeded_signed_polynomial(SeededSignedPolynomialParams {
+        degree: CyclotomicDegree::Primary256,
+        coefficient_bound: 63,
+        seed: DEFAULT_LATTICE_RING_TEST_SEED,
+        sample_index: 3,
+    });
+    let signed_b = build_seeded_signed_polynomial(SeededSignedPolynomialParams {
+        degree: CyclotomicDegree::Primary256,
+        coefficient_bound: 63,
+        seed: DEFAULT_LATTICE_RING_TEST_SEED,
+        sample_index: 4,
+    });
+    group.bench_function("d256_4limb_crt_signed_negacyclic_mul", |b| {
+        b.iter(|| {
+            black_box(
+                engine
+                    .signed_negacyclic_mul(
+                        SignedNegacyclicMulParams {
+                            degree: CyclotomicDegree::Primary256,
+                        },
+                        SignedNegacyclicMulPayload {
+                            lhs: black_box(&signed_a),
+                            rhs: black_box(&signed_b),
+                        },
+                    )
+                    .expect("signed negacyclic mul"),
+            )
+        });
+    });
     group.finish();
+
+    for (label, w_cols) in [
+        ("c12_cat3_w42_signed_negacyclic_inner_product", 42_usize),
+        ("c12_cat5_w55_signed_negacyclic_inner_product", 55_usize),
+    ] {
+        let lhs_signed = build_bench_signed_vec(w_cols, 200);
+        let rhs_signed = build_bench_signed_vec(w_cols, 300);
+        let mut signed_ip_group = c.benchmark_group("ntt_ring_c12_signed_inner_product");
+        signed_ip_group.throughput(Throughput::Elements(
+            u64::try_from(w_cols.saturating_mul(256)).expect("fits u64"),
+        ));
+        signed_ip_group.bench_function(label, |b| {
+            b.iter(|| {
+                black_box(
+                    engine
+                        .signed_negacyclic_inner_product(
+                            SignedNegacyclicInnerProductParams {
+                                degree: CyclotomicDegree::Primary256,
+                            },
+                            SignedNegacyclicInnerProductPayload {
+                                lhs: black_box(&lhs_signed),
+                                rhs: black_box(&rhs_signed),
+                            },
+                        )
+                        .expect("signed negacyclic inner product"),
+                )
+            });
+        });
+        signed_ip_group.finish();
+    }
 
     for (label, modulus, mu) in [
         ("c12_cat3_mu58_inner_product", C12_CAT3_CS_P, 58_usize),
@@ -145,42 +242,8 @@ fn bench_primary256_ntt_and_c12_inner_products(c: &mut Criterion) {
             degree: Some(CyclotomicDegree::Primary256),
             modulus: Some(modulus),
         });
-        let lhs_vec: Vec<_> = (0..mu)
-            .map(|idx| {
-                let p = build_seeded_ring_polynomial(SeededRingPolynomialParams {
-                    ring: c12_ring.clone(),
-                    seed: DEFAULT_LATTICE_RING_TEST_SEED,
-                    sample_index: u64::try_from(idx).expect("idx fits u64"),
-                });
-                engine
-                    .ntt_forward(
-                        NttForwardParams {
-                            ring: c12_ring.clone(),
-                        },
-                        NttForwardPayload { polynomial: &p },
-                    )
-                    .expect("lhs ntt")
-                    .ntt_polynomial
-            })
-            .collect();
-        let rhs_vec: Vec<_> = (0..mu)
-            .map(|idx| {
-                let p = build_seeded_ring_polynomial(SeededRingPolynomialParams {
-                    ring: c12_ring.clone(),
-                    seed: DEFAULT_LATTICE_RING_TEST_SEED,
-                    sample_index: u64::try_from(idx.saturating_add(100)).expect("idx fits u64"),
-                });
-                engine
-                    .ntt_forward(
-                        NttForwardParams {
-                            ring: c12_ring.clone(),
-                        },
-                        NttForwardPayload { polynomial: &p },
-                    )
-                    .expect("rhs ntt")
-                    .ntt_polynomial
-            })
-            .collect();
+        let lhs_vec = build_bench_ntt_vec(&engine, &c12_ring, mu, 0);
+        let rhs_vec = build_bench_ntt_vec(&engine, &c12_ring, mu, 100);
 
         let mut ip_group = c.benchmark_group("ntt_ring_c12_inner_product");
         ip_group.throughput(Throughput::Elements(

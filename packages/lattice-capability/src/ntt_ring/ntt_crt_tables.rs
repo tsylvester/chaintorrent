@@ -5,10 +5,12 @@ use std::sync::OnceLock;
 
 use subtle::{Choice, ConditionallySelectable};
 
-use super::descriptors::{ct_add_mod, ct_sub_mod, is_prime_u64, low_u64, mod_pow_public};
+use super::descriptors::{
+    ct_add_mod, ct_neg_mod, ct_sub_mod, is_prime_u64, low_u64, mod_pow_public,
+};
 use super::interface::{
     CyclotomicDegree, ModulusSplittingKind, PrimeRingDescriptor,
-    PrimeRingDescriptorConstructorParams,
+    PrimeRingDescriptorConstructorParams, QuadraticSlot, SignedPolynomial,
 };
 
 pub(super) struct CrtNttTables {
@@ -266,13 +268,9 @@ pub(super) fn precompute_q_factors_mod_p(
     [q0_p, q01_p, q012_p, q0123_p]
 }
 
-/// Reconstructs one coefficient modulo `target_ring` from 4 CRT residues `(r_0, r_1, r_2, r_3)` via symmetric Garner CRT.
-pub(super) fn garner_reconstruct_four_primes_mod_p(
-    tables: &CrtNttTables,
-    target_ring: &PrimeRingDescriptor,
-    residues: [u64; 4],
-    q_factors_mod_p: [u64; 4],
-) -> u64 {
+/// Computes symmetric Garner mixed-radix digits `[v0, v1, v2, v3]` and centered sign flag `is_negative`
+/// (`X > (∏ Q_k - 1) / 2`) from 4 CRT residues `(r_0, r_1, r_2, r_3)`.
+fn garner_mixed_radix_digits(tables: &CrtNttTables, residues: [u64; 4]) -> ([u64; 4], Choice) {
     let [r0, r1, r2, r3] = residues;
     let [_, q1, q2, q3] = tables.primes;
     let [_, r_ring1, r_ring2, r_ring3] = &tables.rings_d256;
@@ -310,6 +308,17 @@ pub(super) fn garner_reconstruct_four_primes_mod_p(
         let v_lt_h = Choice::from(u8::from(b_lt));
         is_negative = v_gt_h | ((!v_lt_h) & is_negative);
     }
+    (digits, is_negative)
+}
+
+/// Reconstructs one coefficient modulo `target_ring` from 4 CRT residues `(r_0, r_1, r_2, r_3)` via symmetric Garner CRT.
+pub(super) fn garner_reconstruct_four_primes_mod_p(
+    tables: &CrtNttTables,
+    target_ring: &PrimeRingDescriptor,
+    residues: [u64; 4],
+    q_factors_mod_p: [u64; 4],
+) -> u64 {
+    let ([v0, v1, v2, v3], is_negative) = garner_mixed_radix_digits(tables, residues);
 
     let p = target_ring.modulus();
     let [q0_p, q01_p, q012_p, q0123_p] = q_factors_mod_p;
@@ -323,4 +332,199 @@ pub(super) fn garner_reconstruct_four_primes_mod_p(
     x_mod_p = ct_add_mod(x_mod_p, target_ring.mul_mod_ct(v3_p, q012_p), p);
     let neg_adjusted = ct_sub_mod(x_mod_p, q0123_p, p);
     u64::conditional_select(&x_mod_p, &neg_adjusted, is_negative)
+}
+
+/// Reconstructs an exact signed integer in `(-i64::MAX)..=i64::MAX` from 4 CRT residues `(r_0, r_1, r_2, r_3)`
+/// via symmetric Garner mixed-radix CRT, returning `None` when the centered integer falls outside
+/// `(-i64::MAX)..=i64::MAX`.
+pub(super) fn garner_reconstruct_four_primes_i64(
+    tables: &CrtNttTables,
+    residues: [u64; 4],
+) -> Option<i64> {
+    let ([v0, v1, v2, v3], is_negative) = garner_mixed_radix_digits(tables, residues);
+    let [q0, q1, q2, q3] = tables.primes;
+    let q0_u128 = u128::from(q0);
+
+    if !bool::from(is_negative) {
+        if v2 != 0 || v3 != 0 {
+            return None;
+        }
+        let exact = u128::from(v0).checked_add(u128::from(v1).checked_mul(q0_u128)?)?;
+        i64::try_from(exact).ok()
+    } else {
+        let w0 = q0.saturating_sub(1).saturating_sub(v0);
+        let w1 = q1.saturating_sub(1).saturating_sub(v1);
+        let w2 = q2.saturating_sub(1).saturating_sub(v2);
+        let w3 = q3.saturating_sub(1).saturating_sub(v3);
+        if w2 != 0 || w3 != 0 {
+            return None;
+        }
+        let abs_exact = 1_u128
+            .checked_add(u128::from(w0))?
+            .checked_add(u128::from(w1).checked_mul(q0_u128)?)?;
+        let magnitude = i64::try_from(abs_exact).ok()?;
+        magnitude.checked_neg()
+    }
+}
+
+/// Executes `L` (`7` or `6`) Cooley–Tukey incomplete negacyclic butterfly layers in place over `slots` in `Z_p`.
+pub(super) fn ct_forward_slots_in_place(ring: &PrimeRingDescriptor, slots: &mut [QuadraticSlot]) {
+    let n = ring.degree().quadratic_slots();
+    let modulus = ring.modulus();
+    let mut m: usize = 1;
+    let mut len: usize = n.wrapping_shr(1);
+    while len >= 1 {
+        let mut j: usize = 0;
+        while j < m {
+            let zeta = ring
+                .forward_twiddles
+                .get(m.saturating_add(j))
+                .copied()
+                .unwrap_or(1);
+            let start = j.saturating_mul(len.saturating_mul(2));
+            let mut offset: usize = 0;
+            while offset < len {
+                let lo_idx = start.saturating_add(offset);
+                let hi_idx = lo_idx.saturating_add(len);
+                let lo = slots
+                    .get(lo_idx)
+                    .copied()
+                    .unwrap_or(QuadraticSlot { c0: 0, c1: 0 });
+                let hi = slots
+                    .get(hi_idx)
+                    .copied()
+                    .unwrap_or(QuadraticSlot { c0: 0, c1: 0 });
+                let t0 = ring.mul_mod_ct(zeta, hi.c0);
+                let t1 = ring.mul_mod_ct(zeta, hi.c1);
+                if let Some(hi_slot) = slots.get_mut(hi_idx) {
+                    *hi_slot = QuadraticSlot {
+                        c0: ct_sub_mod(lo.c0, t0, modulus),
+                        c1: ct_sub_mod(lo.c1, t1, modulus),
+                    };
+                }
+                if let Some(lo_slot) = slots.get_mut(lo_idx) {
+                    *lo_slot = QuadraticSlot {
+                        c0: ct_add_mod(lo.c0, t0, modulus),
+                        c1: ct_add_mod(lo.c1, t1, modulus),
+                    };
+                }
+                offset = offset.saturating_add(1);
+            }
+            j = j.saturating_add(1);
+        }
+        m = m.saturating_mul(2);
+        len = len.wrapping_shr(1);
+    }
+}
+
+/// Executes `L` (`7` or `6`) Gentleman–Sande incomplete negacyclic inverse butterfly layers in place over `slots`
+/// and scales each residue by `(d / 2)^{-1} mod p`.
+pub(super) fn gs_inverse_slots_in_place(
+    ring: &PrimeRingDescriptor,
+    slots: &mut [QuadraticSlot],
+) -> Vec<u64> {
+    let n = ring.degree().quadratic_slots();
+    let modulus = ring.modulus();
+    let mut len: usize = 1;
+    let mut m: usize = n.wrapping_shr(1);
+    while m >= 1 {
+        let mut j: usize = 0;
+        while j < m {
+            let zeta_inv = ring
+                .inverse_twiddles
+                .get(m.saturating_add(j))
+                .copied()
+                .unwrap_or(1);
+            let start = j.saturating_mul(len.saturating_mul(2));
+            let mut offset: usize = 0;
+            while offset < len {
+                let lo_idx = start.saturating_add(offset);
+                let hi_idx = lo_idx.saturating_add(len);
+                let lo = slots
+                    .get(lo_idx)
+                    .copied()
+                    .unwrap_or(QuadraticSlot { c0: 0, c1: 0 });
+                let hi = slots
+                    .get(hi_idx)
+                    .copied()
+                    .unwrap_or(QuadraticSlot { c0: 0, c1: 0 });
+                let sum0 = ct_add_mod(lo.c0, hi.c0, modulus);
+                let sum1 = ct_add_mod(lo.c1, hi.c1, modulus);
+                let diff0 = ct_sub_mod(lo.c0, hi.c0, modulus);
+                let diff1 = ct_sub_mod(lo.c1, hi.c1, modulus);
+                if let Some(lo_slot) = slots.get_mut(lo_idx) {
+                    *lo_slot = QuadraticSlot { c0: sum0, c1: sum1 };
+                }
+                if let Some(hi_slot) = slots.get_mut(hi_idx) {
+                    *hi_slot = QuadraticSlot {
+                        c0: ring.mul_mod_ct(diff0, zeta_inv),
+                        c1: ring.mul_mod_ct(diff1, zeta_inv),
+                    };
+                }
+                offset = offset.saturating_add(1);
+            }
+            j = j.saturating_add(1);
+        }
+        len = len.saturating_mul(2);
+        m = m.wrapping_shr(1);
+    }
+
+    let inv_n = ring.half_degree_inv;
+    let mut coeffs = Vec::with_capacity(ring.degree().degree());
+    for slot in slots.iter() {
+        coeffs.push(ring.mul_mod_ct(slot.c0, inv_n));
+        coeffs.push(ring.mul_mod_ct(slot.c1, inv_n));
+    }
+    coeffs
+}
+
+/// Multiplies `lhs` and `rhs` quadratic slots modulo `(X^2 - ζ_i)` and accumulates the product into `acc` modulo `p`.
+pub(super) fn mul_accumulate_slots_mod(
+    ring: &PrimeRingDescriptor,
+    lhs: &[QuadraticSlot],
+    rhs: &[QuadraticSlot],
+    acc: &mut [QuadraticSlot],
+) {
+    let modulus = ring.modulus();
+    for (idx, ((a, b), acc_slot)) in lhs.iter().zip(rhs.iter()).zip(acc.iter_mut()).enumerate() {
+        let zeta = ring.slot_roots.get(idx).copied().unwrap_or(0);
+        let a0b0 = ring.mul_mod_ct(a.c0, b.c0);
+        let a1b1 = ring.mul_mod_ct(a.c1, b.c1);
+        let a1b1_zeta = ring.mul_mod_ct(a1b1, zeta);
+        let a0b1 = ring.mul_mod_ct(a.c0, b.c1);
+        let a1b0 = ring.mul_mod_ct(a.c1, b.c0);
+        let prod_c0 = ct_add_mod(a0b0, a1b1_zeta, modulus);
+        let prod_c1 = ct_add_mod(a0b1, a1b0, modulus);
+        acc_slot.c0 = ct_add_mod(acc_slot.c0, prod_c0, modulus);
+        acc_slot.c1 = ct_add_mod(acc_slot.c1, prod_c1, modulus);
+    }
+}
+
+#[inline]
+fn reduce_signed_i64_mod(crt_ring: &PrimeRingDescriptor, c: i64) -> u64 {
+    let q = crt_ring.modulus();
+    let sign_bit = u64::from_ne_bytes(c.to_ne_bytes()).wrapping_shr(63);
+    let is_neg = Choice::from(u8::try_from(sign_bit).unwrap_or(0));
+    let rem = crt_ring.reduce_u64_ct(c.unsigned_abs());
+    let neg_rem = ct_neg_mod(rem, q);
+    u64::conditional_select(&rem, &neg_rem, is_neg)
+}
+
+/// Lifts a `SignedPolynomial` modulo `crt_ring` and runs the forward incomplete negacyclic NTT into `slots`.
+pub(super) fn forward_signed_into_slots_in_place(
+    crt_ring: &PrimeRingDescriptor,
+    poly: &SignedPolynomial,
+    slots: &mut [QuadraticSlot],
+) {
+    let coeffs = poly.coefficients();
+    for (i, slot) in slots.iter_mut().enumerate() {
+        let two_i = i.saturating_mul(2);
+        let c0 = reduce_signed_i64_mod(crt_ring, coeffs.get(two_i).copied().unwrap_or(0));
+        let c1 = reduce_signed_i64_mod(
+            crt_ring,
+            coeffs.get(two_i.saturating_add(1)).copied().unwrap_or(0),
+        );
+        *slot = QuadraticSlot { c0, c1 };
+    }
+    ct_forward_slots_in_place(crt_ring, slots);
 }
