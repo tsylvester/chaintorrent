@@ -182,3 +182,96 @@
 //! - `BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE`: Condition: any variant of `FirewallProducerContractError` or `FirewallConsumerContractError` is formatted via `std::fmt::Display` or queried via `std::error::Error::source`.
 //!   Decision: exhaustive `match` formats canonical `FirewallIdentifier::name()`, `FirewallProducerContractCheck::name()`, `FirewallConsumerContractCheck::name()`, optional `FirewallBoundaryProbeKind::name()`, sample count bounds, and secret-free failure diagnostics without reading raw secret or nonce bytes, and returns `None` from `std::error::Error::source`. Dependency: `FirewallIdentifier::name` from [`crate::declaration`], `FirewallProducerContractCheck::name`, `FirewallConsumerContractCheck::name`, `FirewallBoundaryProbeKind::name`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a secret-free diagnostic message (`std::fmt::Result`) and returns `None` for the lower error source.
+
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_boundary_probes;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_probes;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_identifiers;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_samples;
+mod deps_and_payload;
+mod dispatch;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod producer_contract;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_contract_types;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_invoke;
+#[cfg(test)]
+mod test_invoke_acceptance;
+#[cfg(test)]
+mod test_invoke_outcomes;
+#[cfg(test)]
+mod test_producer_contract;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::consumer_contract::run_firewall_consumer_contract;
+pub use self::dispatch::invoke_firewall;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    FIREWALL_CONTRACT_DEFAULT_SEED, FIREWALL_CONTRACT_DIGEST_KEY, FirewallBoundaryProbeKind,
+    FirewallBoundaryProbeKindAdmissionReturn, FirewallConsumerContractCheck,
+    FirewallConsumerContractCheckAdmissionReturn, FirewallConsumerContractDeps,
+    FirewallConsumerContractError, FirewallConsumerContractFailureDetail,
+    FirewallConsumerContractFuture, FirewallConsumerContractParams,
+    FirewallConsumerContractPayload, FirewallConsumerContractReturn,
+    FirewallConsumerContractSuccessReturn, FirewallConsumerRegressionCase,
+    FirewallConsumerRegressionSubject, FirewallContractDomain,
+    FirewallContractDomainAdmissionReturn, FirewallContractIdentifierError,
+    FirewallPresenceNonceSample, FirewallProducerContractCheck,
+    FirewallProducerContractCheckAdmissionReturn, FirewallProducerContractDeps,
+    FirewallProducerContractError, FirewallProducerContractFailureDetail,
+    FirewallProducerContractFuture, FirewallProducerContractParams,
+    FirewallProducerContractPayload, FirewallProducerContractReturn,
+    FirewallProducerContractSuccessReturn, FirewallProducerRegressionCase,
+    MAX_FIREWALL_CONTRACT_SAMPLES_PER_FORM, MIN_FIREWALL_CONTRACT_SAMPLES_PER_FORM,
+    RunFirewallConsumerContractFn, RunFirewallProducerContractFn,
+};
+pub use self::interface::{
+    FirewallCallConstructionError, FirewallCallDeps, FirewallCallDepsConstructorParams,
+    FirewallCallDepsReturn, FirewallCallFuture, FirewallCallParams, FirewallCallPayload,
+    FirewallCallReturn, FirewallPortHandle, FirewallRegisteredMember, FirewallRegisteredMemberMap,
+    FirewallRegisteredMemberParams, InvokeFirewallFn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    FirewallCallDepsConstructorParamsOverrides, FirewallCallParamsOverrides,
+    FirewallCallPayloadOverrides, FirewallConsumerContractDepsOverrides,
+    FirewallConsumerContractFailureDetailOverrides, FirewallConsumerContractParamsOverrides,
+    FirewallConsumerContractPayloadOverrides, FirewallConsumerContractSuccessReturnOverrides,
+    FirewallConsumerRegressionCaseOverrides, FirewallPresenceNonceSampleOverrides,
+    FirewallProducerContractDepsOverrides, FirewallProducerContractFailureDetailOverrides,
+    FirewallProducerContractParamsOverrides, FirewallProducerContractPayloadOverrides,
+    FirewallProducerContractSuccessReturnOverrides, FirewallProducerRegressionCaseOverrides,
+    FirewallRegisteredMemberParamsOverrides, build_firewall_call_deps,
+    build_firewall_call_deps_constructor_params, build_firewall_call_params,
+    build_firewall_call_payload, build_firewall_consumer_contract_deps,
+    build_firewall_consumer_contract_failure_detail, build_firewall_consumer_contract_params,
+    build_firewall_consumer_contract_payload, build_firewall_consumer_contract_success_return,
+    build_firewall_consumer_regression_case, build_firewall_presence_nonce_sample,
+    build_firewall_producer_contract_deps, build_firewall_producer_contract_failure_detail,
+    build_firewall_producer_contract_params, build_firewall_producer_contract_payload,
+    build_firewall_producer_contract_success_return, build_firewall_producer_regression_case,
+    build_firewall_registered_member, build_firewall_registered_member_params,
+    mock_invoke_firewall, mock_run_firewall_consumer_contract, mock_run_firewall_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::producer_contract::run_firewall_producer_contract;
