@@ -25,5 +25,5 @@
   > Map `ExecutionScopeUnsupported`, `PlanCallBoundsExceedMemberCeiling`, `MissingRequiredCrossSlotRelation`, `MissingOutputInheritanceRule`, `UnknownRefusalKindName`, and `UnknownRefusalKindWireCode` 1-to-1 to `LiveWalletRefusalDetail::CompositionContract { violation: WalletCompositionContractRefusal::... }` (`CorrectRequestOrAccessScope`), preserving `input.presence_ticket` unconsumed by move.
 
 - **Blocks:** `packages/wallet-port/src/error` (revision), `packages/wallet-port/src/call` (`.agent/worktrees/gen-wallet-port-call`), `packages/wallet-port/src/port_substitute`
-- **Status:** `open`
-- **Resolution:** pending owner setting status to `released`.
+- **Status:** `released`
+- **Resolution:** released by the owner on 2026-12-21; pending the correction's commit.
