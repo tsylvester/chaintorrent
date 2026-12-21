@@ -24,6 +24,7 @@ hashing-port = { path = "../hashing-port" }
 proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
 protocol-products = { path = "../protocol-products" }
 subtle = { version = "2.6", optional = true }
+tracing = "0.1.45"
 
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
