@@ -2,13 +2,14 @@
 //!
 //! This folder owns the sole runtime family call (`call_custody`) for `custody-port` together with its `test-support` reusable producer and consumer contract test runners (`run_custody_producer_contract` and `run_custody_consumer_contract`), keeping callers isolated from `adapter-custody-keyring`, OS keystore handles, filesystem paths, and vendor types.
 //! Rationale: pairing each registered `ICustodyPort` handle with its static `CustodyMemberDeclaration` inside `CustodyCallDeps` allows `call_custody` to enforce member selection, execution idempotency-key scope parity, pre-decode `CustodyFamilyInput::project_input_form`, `accept_custody` receipt form admission, and post-invoke `CustodyFamilyOutput::project_output_form` verification uniformly across `Fresh` and `ResumeByKey` envelopes while recovering every unconsumed secret and single-use wrapper by move on pre-custody refusals.
+//! Rationale: `run_custody_producer_contract` and `run_custody_consumer_contract` thread active provisioned custody state across per-role lifecycle steps, execute full `PurgeRevokedDeviceCustody` (`entitlement_scope_filter: None`) ahead of fresh-profile `RecoverRootFromHolderSeed` and between seeded passes (where supported), and assign a distinct `StageIdempotencyKey` to every generated invocation because every compliant stateful `ICustodyPort` (`port_substitute` and `adapter-custody-keyring`) refuses reads of unprovisioned records, upgrades carrying unprovisioned commitments, public keys, or headers, finalization of unstaged headers, conflicting `PreserveBindings` root recovery, and conflicting idempotency-key reuse (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //! Every boundary gate enforces `SecretCustodyClass::CustodyProtected` from [`boundary_wrappers::secret_wrapper`], confining `holder_seed`, root authority keys, publisher derivation seeds, and `R_Z`-erased single-use `IssuanceSecretProduct` material strictly to `DeviceRole::Root` while refusing `SecretCustodyClass::MemoryOnly` secrets (`DecryptedCredential`, `PieceGroupKey`, un-erased `C12-MP` `TrapdoorSetupIntermediate` setup `R_Z`, and `Q17g` pairwise `EphemeralPairingSecret` `dk_pair` and coin `m`), OS keystore `WrappingKey` material, and `Q17g` pairwise sync envelopes fail-closed.
 //!
 //! Requirements:
-//! - `IW-02`
-//! - `IW-04`
-//! - `IW-05`
-//! - `CR-07`
+//! - `IW-02@v2`
+//! - `IW-04@v2`
+//! - `IW-05@v2`
+//! - `CR-07@v2`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Production family-call wiring, parameter, payload, and signature types (returning `CustodyFamilyOutput` or `CustodyError` directly inside `CustodyCallFuture<'a>` with zero per-function return wrapper):
@@ -124,8 +125,8 @@
 //!   Decision: refuses out-of-bounds sample budgets or unregistered member identifiers ahead of regression replay and seeded sample generation.
 //!   Dependency: `BTreeMap::get` and `CustodyMemberDeclaration::identifier` from [`crate::declaration`].
 //!   Outcome: returns `Err(CustodyProducerContractError::SampleCountOutOfBounds { .. })` or `Err(CustodyProducerContractError::UnregisteredMember { identifier: params.identifier })`.
-//! - `BRANCH-PRODUCER-CONTRACT-CALL-OR-ACCEPTANCE-FAILURE`:
-//!   Condition: sample bounds and member registration hold, and a replayed `CustodyProducerSampleCase` in `payload.regression_cases` (replayed ahead of `payload.supplemental_valid_cases` and seeded generation), a supplemental valid case, or a seeded valid sample across `member.declaration`'s `supported_operations` and `supported_device_roles` fails `accept_custody` or returns `Err(err)` from `call_custody`.
+//! - `BRANCH-PRODUCER-CONTRACT-CALL-OR-ACCEPTANCE-FAILURE@v2`:
+//!   Condition: sample bounds and member registration hold, and a replayed `CustodyProducerSampleCase` in `payload.regression_cases` (replayed ahead of `payload.supplemental_valid_cases` and seeded generation), a supplemental valid case, or a seeded stateful lifecycle sample (including pre-recovery and end-of-pass `PurgeRevokedDeviceCustody`) across `member.declaration`'s `supported_operations` and `supported_device_roles` fails `accept_custody` or returns `Err(err)` from `call_custody`.
 //!   Decision: halts at the failing case and pairs the intact `CustodyCompositionRefusal` or `CustodyError` with its secret-free `CustodyProducerFailureSummary` (`IW-02`, `IW-04`, `IW-05`).
 //!   Dependency: `accept_custody` from [`crate::acceptance`] and `call_custody`.
 //!   Outcome: returns `Err(CustodyProducerContractError::Acceptance(..))` or `Err(CustodyProducerContractError::Call { summary, source: err })`.
@@ -134,8 +135,9 @@
 //!   Decision: refuses non-conforming member outputs against the owning product packages' receipt decoders and custody-class invariants (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //!   Dependency: `CustodyFamilyOutput::project_output_form` from [`crate::port`], `CustodyBlobHeader::decode_wire` from [`crate::declaration`], `SecretWrapper::expose_for_custody` from [`boundary_wrappers::secret_wrapper`], and product `decode_receipt` and `expose_for_custody` checks across [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], and [`protocol_products::envelope_and_pop_forms`].
 //!   Outcome: returns `Err(CustodyProducerContractError)` (`OutputFormMismatch`, `BlobHeaderCodec`, `DeploymentIdentityDecode`, `KeyCommitmentDecode`, `CredentialFormsDecode`, `EnvelopeFormsDecode`, or `SecretCustodyViolation`).
-//! - `BRANCH-PRODUCER-CONTRACT-ALL-CHECKS-PASS`:
-//!   Condition: every replayed `payload.regression_cases` fixture, every `payload.supplemental_valid_cases` fixture, and every seeded lifecycle sample across `member.declaration`'s `supported_operations` and `supported_device_roles` passes all four `CustodyProducerContractCheck` checks (executing `PurgeRevokedDeviceCustody` between seeded passes where supported so subsequent `ProvisionRootAuthority` samples run cleanly).
+//! - `BRANCH-PRODUCER-CONTRACT-ALL-CHECKS-PASS@v2`:
+//!   Condition: every replayed `payload.regression_cases` fixture, every `payload.supplemental_valid_cases` fixture, and every seeded stateful lifecycle pass across `member.declaration`'s `supported_operations` and `supported_device_roles` passes all four `CustodyProducerContractCheck` checks.
+//!   Per seeded pass and supported `DeviceRole`, the pass sequences `ProvisionRootAuthority` -> `ProvisionDeviceAndEnvelopeSecrets` -> `StoreErasedRzIssuanceSecret` -> `PersistEntitlementEnvelope` -> `ReadCustodiedMaterial` strictly over active provisioned records -> `VerifyAndStageInPlaceUpgrade` threading active commitments, keys, headers, and held envelopes -> `FinalizeVerifiedUpgrade` threading returned staged and superseded headers -> full `PurgeRevokedDeviceCustody` (`entitlement_scope_filter: None`) ahead of fresh-profile `RecoverRootFromHolderSeed` -> end-of-pass `PurgeRevokedDeviceCustody` (`entitlement_scope_filter: None`), using standalone declaration-valid fallback only when provisioning, storage, or recovery operations are unsupported for that role, and assigning a distinct `StageIdempotencyKey` per generated invocation.
 //!   Decision: accumulates executed case and verified output totals via checked `u32::checked_add` arithmetic (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //!   Dependency: `call_custody`, `accept_custody` from [`crate::acceptance`], `CustodyBlobHeader::decode_wire` from [`crate::declaration`], and product `decode_receipt` and `expose_for_custody` checks across [`boundary_wrappers::secret_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], and [`protocol_products::envelope_and_pop_forms`].
 //!   Outcome: returns `Ok(CustodyProducerContractSuccessReturn)`.
@@ -146,8 +148,8 @@
 //!   Decision: refuses out-of-bounds sample budgets or unregistered member identifiers ahead of regression replay and seeded generation.
 //!   Dependency: `BTreeMap::get` and `CustodyMemberDeclaration::identifier` from [`crate::declaration`].
 //!   Outcome: returns `Err(CustodyConsumerContractError::SampleCountOutOfBounds { .. })` or `Err(CustodyConsumerContractError::UnregisteredMember { identifier: params.identifier })`.
-//! - `BRANCH-CONSUMER-CONTRACT-ACCEPTED-CASE-FAILURE`:
-//!   Condition: an `AcceptValid` case (from `payload.regression_cases` replayed first, `payload.supplemental_cases`, at-bound boundary fixtures, or seeded valid form and related multi-input tuples across `member.declaration`'s `supported_operations` and `supported_device_roles`) returns `Err(err)` from `call_custody`.
+//! - `BRANCH-CONSUMER-CONTRACT-ACCEPTED-CASE-FAILURE@v2`:
+//!   Condition: an `AcceptValid` case (from `payload.regression_cases` replayed first, `payload.supplemental_cases`, stateful at-bound boundary fixtures, or seeded stateful lifecycle valid form and related multi-input tuples across `member.declaration`'s `supported_operations` and `supported_device_roles`) returns `Err(err)` from `call_custody`.
 //!   Decision: halts immediately and surfaces `err` intact alongside its secret-free `CustodyConsumerFailureSummary` (`IW-02`, `IW-04`, `IW-05`).
 //!   Dependency: `call_custody`.
 //!   Outcome: returns `Err(CustodyConsumerContractError::AcceptedCaseFailed { summary, source: err })`.
@@ -161,8 +163,9 @@
 //!   Decision: refuses any consumer or boundary path that drops, consumes, or alters move-only single-use or secret wrappers on a `ValueRefusal` (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //!   Dependency: `CustodyError::into_unconsumed_inputs` and `CustodyUnconsumedInputs::eq` from [`crate::error`], plus `SingleUseWrapper` from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: returns `Err(CustodyConsumerContractError::UnconsumedInputsMismatch { summary, expected_inputs, actual_inputs })`.
-//! - `BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-PASS`:
+//! - `BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-PASS@v2`:
 //!   Condition: every replayed `payload.regression_cases` fixture, every `payload.supplemental_cases` fixture, every accepted valid form and related multi-input combination, every unaccepted closed descriptor variant, every at-bound acceptance and just-outside-bound refusal threshold, and every `arb_malformed_*` and relational-mismatch `ValueRefusal` with unconsumed-wrapper recovery case passes all five `CustodyConsumerContractCheck` checks.
+//!   Seeded `AcceptValid` passes apply the same per-role stateful lifecycle sequencing and between-pass full `PurgeRevokedDeviceCustody` (`entitlement_scope_filter: None`) cleanup as `run_custody_producer_contract`, thread live provisioned custody into every at-bound `AcceptValid` boundary check (including 256-envelope `VerifyAndStageInPlaceUpgrade`, pre-purged 256-envelope `RecoverRootFromHolderSeed`, staged `FinalizeVerifiedUpgrade`, and active `PurgeRevokedDeviceCustody`), and assign a distinct `StageIdempotencyKey` to every generated invocation.
 //!   Decision: accumulates executed check totals via checked `u32::checked_add` arithmetic (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //!   Dependency: `call_custody`, `CustodyError::into_unconsumed_inputs` from [`crate::error`], `SingleUseWrapper` from [`boundary_wrappers::single_use_wrapper`], and `arb_*` / `arb_malformed_*` generators across [`crate::declaration`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], and [`protocol_products::envelope_and_pop_forms`].
 //!   Outcome: returns `Ok(CustodyConsumerContractSuccessReturn)`.
