@@ -1,22 +1,36 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling ingest-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ingest-port-accept\packages\ingest-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.44s
+   Compiling chain-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-chain-port-call\packages\chain-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.77s
 ────────────
- Nextest run ID dae079b7-aa85-4391-a22d-6fd0265ac8a5 with nextest profile: measure
-    Starting 14 tests across 1 binary (41 tests skipped)
-        PASS [   0.132s] ( 1/14) ingest-port acceptance::test_relations_and_slots::operation_slot_mismatch_and_output_arm_on_input_slot_are_refused
-        PASS [   0.134s] ( 2/14) ingest-port acceptance::test_policy_and_bounds::non_webpki_tls_non_public_disclosure_and_non_ct_merkle_512_plan_are_refused
-        PASS [   0.138s] ( 3/14) ingest-port acceptance::test_policy_and_bounds::disallowed_execution_idempotency_scopes_are_refused
-        PASS [   0.157s] ( 4/14) ingest-port acceptance::test::closed_set_and_record_types_order_deterministically_via_derived_ord
-        PASS [   0.209s] ( 5/14) ingest-port acceptance::test_policy_and_bounds::unsupported_attestation_policy_and_disallowed_signature_schemes_are_refused
-        PASS [   0.209s] ( 6/14) ingest-port acceptance::test_policy_and_bounds::least_authority_refuses_single_use_custody_and_secret_material_on_any_slot
-        PASS [   0.210s] ( 7/14) ingest-port acceptance::test::refusal_display_is_secret_free_and_error_source_is_none_for_every_variant
-        PASS [   0.209s] ( 8/14) ingest-port acceptance::test_descriptors_and_admit::valid_compositions_admit_full_bundle_and_active_slot_and_project_output_forms
-        PASS [   0.209s] ( 9/14) ingest-port acceptance::test_relations_and_slots::declaration_checks_enforce_operation_relations_and_inner_selections
-        PASS [   0.209s] (10/14) ingest-port acceptance::test_relations_and_slots::declaration_checks_enforce_output_inheritance_coverage_and_compatibility
-        PASS [   0.210s] (11/14) ingest-port acceptance::test_policy_and_bounds::tarball_ceiling_deadline_and_retry_budget_outside_declaration_are_refused
-        PASS [   0.210s] (12/14) ingest-port acceptance::test_descriptors_and_admit::input_slot_descriptor_field_mismatches_are_refused
-        PASS [   0.210s] (13/14) ingest-port acceptance::test::real_and_mock_acceptance_functions_conform_to_fn_pointer_and_match_defaults
-        PASS [   0.210s] (14/14) ingest-port acceptance::test::received_slot_form_projects_slot_source_namespace_and_none_single_use
+ Nextest run ID 93a662d4-98c9-46ad-8e75-fc48ea52fcb0 with nextest profile: measure
+    Starting 28 tests across 1 binary (109 tests skipped)
+        PASS [   0.183s] ( 1/28) chain-port call::test_common_gates::call_chain_refuses_operation_correlation_and_received_descriptor_mismatches
+        PASS [   0.191s] ( 2/28) chain-port call::test::input_envelope_and_output_projections_cover_all_post_admission_variants
+        PASS [   0.204s] ( 3/28) chain-port call::test::closed_set_enums_ordinals_and_call_params_order_strictly_ascending
+        PASS [   0.218s] ( 4/28) chain-port call::test_contract_runners::mock_call_chain_handles_all_thirteen_operations
+        PASS [   0.218s] ( 5/28) chain-port call::test_common_gates::call_chain_refuses_unselected_chain_or_endpoint_and_emits_telemetry
+        PASS [   0.218s] ( 6/28) chain-port call::test_core_ops::deployment_and_locators_success_and_decode_or_output_refusals
+        PASS [   0.224s] ( 7/28) chain-port call::test_contract_runners::sample_generators_and_persisted_regression_fixtures_cover_all_operations
+        PASS [   0.231s] ( 8/28) chain-port call::test_acceptance_and_adapter_err::call_chain_maps_pre_decode_acceptance_scope_and_form_refusals
+        PASS [   0.231s] ( 9/28) chain-port call::test_deps::call_deps_validation_projections_and_build_error_display
+        PASS [   0.244s] (10/28) chain-port call::test_acceptance_and_adapter_err::call_chain_surfaces_adapter_error_and_opaque_member_source_intact
+        PASS [   0.266s] (11/28) chain-port call::test_common_gates::call_chain_refuses_pre_fold_read_service_declaration
+        PASS [   0.280s] (12/28) chain-port call::test::closed_identifier_admissions_round_trip_and_refuse_unknowns
+        PASS [   0.287s] (13/28) chain-port call::test_core_ops::settlement_reference_and_inspect_tier_success_and_refusals
+        PASS [   0.294s] (14/28) chain-port call::test_extended_ops::account_and_envelope_keys_success_and_output_refusal
+        PASS [   0.300s] (15/28) chain-port call::test_extended_ops::grant_requests_batch_success_and_bounds_refusals
+        PASS [   0.301s] (16/28) chain-port call::test_core_ops::asset_supply_and_parameter_sets_success_scope_and_bounds_refusals
+        PASS [   0.308s] (17/28) chain-port call::test_contract_runners::consumer_contract_runner_preconditions_failures_pass_and_mock
+        PASS [   0.311s] (18/28) chain-port call::test_common_gates::call_chain_refuses_memory_only_borrowed_single_use_wrapper
+        PASS [   0.305s] (19/28) chain-port call::test_extended_ops::transitions_and_locks_success_scope_and_output_refusals
+        PASS [   0.314s] (20/28) chain-port call::test_core_ops::authorization_single_and_batch_success_scope_and_output_refusals
+        PASS [   0.318s] (21/28) chain-port call::test_contract_runners::producer_contract_runner_preconditions_failures_pass_and_mock
+        PASS [   0.327s] (22/28) chain-port call::test_common_gates::call_chain_refuses_resume_by_key_on_read_only_port
+        PASS [   0.322s] (23/28) chain-port call::test_proofs_archive_estimate::verify_state_and_event_proofs_success_and_scope_or_bounds_refusals
+        PASS [   0.324s] (24/28) chain-port call::test_deps::endpoint_ordinal_bounds_enforced_strictly
+        PASS [   0.327s] (25/28) chain-port call::test_proofs_archive_estimate::recover_archive_envelope_success_and_scope_or_source_refusals
+        PASS [   0.341s] (26/28) chain-port call::test_contract_runners::contract_failure_display_and_error_source_cover_all_variants
+        PASS [   0.336s] (27/28) chain-port call::test_proofs_archive_estimate::estimate_fee_and_resources_success_non_consuming_borrows_and_refusals
+        PASS [   0.364s] (28/28) chain-port call::test_deps::registered_endpoint_refuses_pre_fold_only_and_hides_port_in_debug
 ────────────
-     Summary [   0.210s] 14 tests run: 14 passed, 41 skipped
+     Summary [   0.372s] 28 tests run: 28 passed, 109 skipped

@@ -1,11 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-   Doc-tests ingest_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+   Doc-tests chain_port
 
-running 3 tests
-test packages\ingest-port\src\acceptance\interface.rs - acceptance::interface::IngestCompositionRefusal (line 218) ... ok
-test packages\ingest-port\src\acceptance\mod.rs - acceptance::admit_ingest_composition (line 198) ... ok
-test packages\ingest-port\src\acceptance\interface.rs - acceptance::interface::IngestReceivedSlotForm (line 30) ... ok
+running 4 tests
+test packages\chain-port\src\call\mod.rs - call::call_chain (line 455) ... ok
+test packages\chain-port\src\call\identifiers.rs - call::identifiers::ChainCallInput<'_>::operation (line 85) ... ok
+test packages\chain-port\src\call\interface.rs - call::interface::ChainEndpointOrdinal (line 66) ... ok
+test packages\chain-port\src\call\deps.rs - call::deps::ChainCallDeps::try_new (line 120) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.02s
 
-all doctests ran in 2.87s; merged doctests compilation took 2.68s
+all doctests ran in 3.99s; merged doctests compilation took 3.62s

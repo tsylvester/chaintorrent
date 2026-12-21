@@ -35,12 +35,12 @@
 //!   - Owned endpoint-fanout and instrumentation constants: `PRIMARY_CHAIN_ENDPOINT_INDEX` (`0_u8`, canonical zero-based ordinal index for single-endpoint reads), `MAX_CONFIGURED_ENDPOINTS_PER_CHAIN` (`16_u8`, bounding per-chain RPC endpoint tables inside `ChainCallDeps` so single-adapter contract harnesses and `>= MIN_QUORUM_ENDPOINT_COUNT` `2-of-3` multi-operator quorum pools fit without unbounded fan-out, `XA-06`), and `CHAIN_CALL_SPAN_TARGET` (`"chaintorrent::chain_port::call"`, fixed direct workspace `tracing` target emitting secret-free identifier and form-descriptor span and outcome metadata).
 //! - Closed domain identifier, bounded endpoint ordinal, private `IChainPort` dependency table (`ChainCallDeps`), and dependency-wiring error:
 //!   - `ChainCallDomain` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `ChainCallDomainAdmissionReturn = Result<ChainCallDomain, ChainCallDepsBuildError>`; `Domain` `"call_domain"` at `1_u8`, `RunnerSuite` `"contract_runner_suite"` at `2_u8`, `VerificationCategory` `"contract_verification_category"` at `3_u8`), exposing `ALL` in strictly ascending `Ord` and `wire_code` order, `const fn name(self) -> &'static str`, `try_from_name(name: &str)` (`TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8` (`0_u8` reserved and refused), and `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`).
-//!   - `ChainEndpointOrdinalConstructorParams { pub ordinal: u8 }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) and `ChainEndpointOrdinal` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; private `ordinal: u8` bounded strictly below `MAX_CONFIGURED_ENDPOINTS_PER_CHAIN`, omitting `Default` in production), constructed exclusively via `ChainEndpointOrdinal::try_new(params: ChainEndpointOrdinalConstructorParams) -> ChainEndpointOrdinalReturn` (`Result<ChainEndpointOrdinal, ChainCallDepsBuildError>`, with no other producer) and exposing `const fn index(self) -> u8` and `const fn as_usize(self) -> usize` (`usize::from(self.ordinal)`).
+//!   - `ChainEndpointOrdinalConstructorParams { pub ordinal: u8 }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) and `ChainEndpointOrdinal` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; private `ordinal: u8` bounded strictly below `MAX_CONFIGURED_ENDPOINTS_PER_CHAIN`, omitting `Default` in production), constructed exclusively via `ChainEndpointOrdinal::try_new(params: ChainEndpointOrdinalConstructorParams) -> ChainEndpointOrdinalReturn` (`Result<ChainEndpointOrdinal, ChainCallDepsBuildError>`, with no other producer) and exposing `const fn index(self) -> u8` and `const fn as_usize(self) -> usize` (exhaustive `0_u8..16_u8` mapping).
 //!   - `ChainRegisteredEndpointConstructorParams { pub endpoint_ordinal: ChainEndpointOrdinal, pub declaration: ChainMemberDeclaration, pub port: Arc<dyn IChainPort> }` over [`crate::ledger_views`], [`crate::declaration`], and [`crate::port`], paired with `ChainRegisteredEndpoint` (`Clone`, metadata-only `Debug` rendering `(chain_identifier, endpoint_ordinal, access_scope)` without exposing the private `Arc<dyn IChainPort>`, omitting `Default` in production):
 //!     - Constructed exclusively via `ChainRegisteredEndpoint::try_new(params: ChainRegisteredEndpointConstructorParams) -> ChainRegisteredEndpointTryNewReturn` (`Result<ChainRegisteredEndpoint, ChainCallDepsBuildError>`), requiring `params.declaration.access_scope()` to admit at least one post-admission `ChainOperation` (`operation != ChainOperation::ReadServiceDeclaration`) so pre-fold-only service-declaration reader handles never enter post-fold `ChainCallDeps`.
-//!     - Exposes `const fn endpoint_ordinal(&self) -> ChainEndpointOrdinal`, `fn chain_identifier(&self) -> ChainIdentifier`, and `const fn declaration(&self) -> &ChainMemberDeclaration`, keeping `port: Arc<dyn IChainPort>` strictly private to `chain-port/call` so callers never receive an adapter handle.
+//!     - Exposes `const fn endpoint_ordinal(&self) -> ChainEndpointOrdinal`, `const fn chain_identifier(&self) -> ChainIdentifier`, and `const fn declaration(&self) -> &ChainMemberDeclaration`, keeping `port: Arc<dyn IChainPort>` strictly private to `chain-port/call` so callers never receive an adapter handle.
 //!   - `ChainCallDepsConstructorParams { pub endpoints: Vec<ChainRegisteredEndpoint> }` and `ChainCallDeps` (`Clone`, metadata-only `Debug`, omitting `Default` in production), holding private `endpoints_by_chain: BTreeMap<ChainIdentifier, Vec<ChainRegisteredEndpoint>>` constructed exclusively via `ChainCallDeps::try_new(params: ChainCallDepsConstructorParams) -> ChainCallDepsTryNewReturn` (`Result<ChainCallDeps, ChainCallDepsBuildError>`):
-//!     - Refuses empty endpoint lists, enforces `1..=usize::from(MAX_CONFIGURED_ENDPOINTS_PER_CHAIN)` endpoints per registered `ChainIdentifier` with contiguous zero-based ascending `ChainEndpointOrdinal` sequences (`0..count`, checked via `u8::try_from` and `checked_add` with zero gaps or duplicates), and requires uniform `(caip2_chain_id, registry_contract, adapter_registry_contract)` across multi-endpoint registrations of the same `ChainIdentifier` so `chain-port/quorum_view` never aggregates mismatched chain IDs or contract bindings (`XA-06`).
+//!     - Refuses empty endpoint lists, enforces `1..=usize::from(MAX_CONFIGURED_ENDPOINTS_PER_CHAIN)` endpoints per registered `ChainIdentifier` with contiguous zero-based ascending `ChainEndpointOrdinal` sequences (`0..count`, checked via `usize::from` and `saturating_add` with zero gaps or duplicates), and requires uniform `(caip2_chain_id, registry_contract, adapter_registry_contract)` across multi-endpoint registrations of the same `ChainIdentifier` so `chain-port/quorum_view` never aggregates mismatched chain IDs or contract bindings (`XA-06`).
 //!     - Exposes `has_chain(&self, identifier: ChainIdentifier) -> bool`, `configured_endpoint_count(&self, identifier: ChainIdentifier) -> u8`, `endpoint_ordinals(&self, identifier: ChainIdentifier) -> Vec<ChainEndpointOrdinal>`, and `endpoint_declaration(&self, identifier: ChainIdentifier, ordinal: ChainEndpointOrdinal) -> Option<&ChainMemberDeclaration>`, exposing zero public methods returning `&dyn IChainPort` or `Arc<dyn IChainPort>`.
 //!   - `ChainCallDepsBuildError` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding zero `Arc`/`Rc` handles and zero raw secret bytes):
 //!     `UnknownDomainSpelling { domain: ChainCallDomain }`, `UnrecognizedWireTag { domain: ChainCallDomain, wire_code: u8 }`, `OrdinalExceedsCeiling { supplied_ordinal: u8, max_ordinal: u8 }`, `PreFoldOnlyAccessScopeRejected { chain: ChainIdentifier, endpoint_ordinal: ChainEndpointOrdinal }`, `EmptyEndpointTable`, `ChainEndpointLimitExceeded { chain: ChainIdentifier, actual_count: usize, max_count: u8 }`, `NonContiguousOrdinalSequence { chain: ChainIdentifier, expected_ordinal: u8, actual_ordinal: u8 }`, and `MismatchedEndpointChainBinding { chain: ChainIdentifier, offending_ordinal: ChainEndpointOrdinal }`.
@@ -50,7 +50,7 @@
 //!     - Settlement-reference and zero-gas `BS36` authorization variants: `CurrentSettlementReference { target_tier: SettlementTierIdentifier }`, `InspectReferenceTier { checkpoint: SettlementReference, observed_now_unix_seconds: u64 }`, `EvaluateAuthorization { reference: SettlementReference, attempt_context: AttemptContext }`, and `EvaluateAuthorizationBatch { batch_request: AuthorizationEvaluationBatchRequest }`.
 //!     - Deployment, locator, asset-supply, transition, grant-request, and account variants: `ReadDeploymentAndLocators { reference: SettlementReference, deployment_id: DeploymentId }`, `ReadAssetSupplyAndParameterSets { reference: SettlementReference, query: AssetLedgerQueryTarget }`, `ReadEntitlementTransitionsAndLocks { reference: SettlementReference, entitlement_contract: PrincipalId, entitlement_id: EntitlementId, target_interval: Option<IntervalIndex> }`, `ReadGrantRequestsBatch { include_closed_requests: bool, reference: SettlementReference, asset_root: MerkleRoot, requester_filter: Option<PrincipalId>, page_offset: u32, max_page_items: u16 }`, and `ReadAccountAndEnvelopeKeys { suite_filter: Option<CompatibilitySuiteId>, reference: SettlementReference, account_principal: PrincipalId }`.
 //!     - Proof-verification, archive-recovery, and non-consuming borrow-capable resource-estimation variants: `VerifyStateAndEventProofs { reference: SettlementReference, state_slot_queries: Vec<StateProofSlotQuery>, event_log_queries: Vec<ReceiptEventFilterQuery>, supplied_proof_bundle: Option<VerifiedChainProofBundle> }`, `RecoverArchiveEnvelope { minimum_reference: Option<SettlementReference>, lookup_key: ArchiveEnvelopeLookupKey }`, and `EstimateFeeAndResources { input_form: ResourceEstimationInputForm, is_priced_settlement: bool, reference: SettlementReference, target: ResourceEstimationTarget<'a> }`.
-//!   - `ChainInvocationEnvelope<'a>` (`Debug`, plus `PartialEq` and `Eq` under `#[cfg(any(test, feature = "test-support"))]`; `Fresh(ChainCallInput<'a>)`, `ResumeByKey`, exposing `const fn is_resume_by_key(&self) -> bool`) and `ChainCallPayload<'a> { pub observation_context: ChainReadObservationContext, pub envelope: ChainInvocationEnvelope<'a> }` (`Debug`, plus `PartialEq` and `Eq` under `#[cfg(any(test, feature = "test-support"))]`) over [`crate::ledger_views`] and [`boundary_wrappers::idempotency_primitives`].
+//!   - `ChainInvocationEnvelope<'a>` (`Debug`, plus `PartialEq` and `Eq` under `#[cfg(any(test, feature = "test-support"))]`; `Fresh(Box<ChainCallInput<'a>>)`, `ResumeByKey`, exposing `const fn is_resume_by_key(&self) -> bool`) and `ChainCallPayload<'a> { pub observation_context: ChainReadObservationContext, pub envelope: ChainInvocationEnvelope<'a> }` (`Debug`, plus `PartialEq` and `Eq` under `#[cfg(any(test, feature = "test-support"))]`) over [`crate::ledger_views`] and [`boundary_wrappers::idempotency_primitives`].
 //!   - `ChainCallOutput` (`Clone`, `Debug`, `PartialEq`, `Eq`), wrapping the twelve post-admission `<Method>Output` structs from [`crate::port`] and exposing `const fn operation(&self) -> ChainOperation` and `const fn output_slot(&self) -> ChainOutputSlot` over [`crate::declaration`]:
 //!     - Settlement, authorization, deployment, and asset variants: `CurrentSettlementReference(CurrentSettlementReferenceOutput)`, `InspectReferenceTier(InspectReferenceTierOutput)`, `EvaluateAuthorization(EvaluateAuthorizationOutput)`, `EvaluateAuthorizationBatch(EvaluateAuthorizationBatchOutput)`, `ReadDeploymentAndLocators(ReadDeploymentAndLocatorsOutput)`, and `ReadAssetSupplyAndParameterSets(ReadAssetSupplyAndParameterSetsOutput)`.
 //!     - Transition, grant-request, account, proof, archive, and estimation variants: `ReadEntitlementTransitionsAndLocks(ReadEntitlementTransitionsAndLocksOutput)`, `ReadGrantRequestsBatch(ReadGrantRequestsBatchOutput)`, `ReadAccountAndEnvelopeKeys(ReadAccountAndEnvelopeKeysOutput)`, `VerifyStateAndEventProofs(VerifyStateAndEventProofsOutput)`, `RecoverArchiveEnvelope(RecoverArchiveEnvelopeOutput)`, and `EstimateFeeAndResources(EstimateFeeAndResourcesOutput)`.
@@ -115,13 +115,13 @@
 //! Branches (`ChainEndpointOrdinal::try_new`, `ChainRegisteredEndpoint::try_new`, `ChainCallDeps::try_new`, endpoint projections, and `ChainCallDepsBuildError` diagnostics):
 //! - `BRANCH-ENDPOINT-ORDINAL-OUT-OF-BOUNDS`:
 //!   Condition: `ChainEndpointOrdinal::try_new(params)` receives `params.ordinal >= MAX_CONFIGURED_ENDPOINTS_PER_CHAIN` (`16_u8`).
-//!   Decision: refuses out-of-range endpoint ordinals via `MAX_CONFIGURED_ENDPOINTS_PER_CHAIN.checked_sub(1_u8)` before indexing endpoint tables (`XA-06`).
-//!   Dependency: `u8::checked_sub`.
+//!   Decision: refuses out-of-range endpoint ordinals via `MAX_CONFIGURED_ENDPOINTS_PER_CHAIN.saturating_sub(1_u8)` before indexing endpoint tables (`XA-06`).
+//!   Dependency: `u8::saturating_sub`.
 //!   Outcome: returns `Err(ChainCallDepsBuildError::OrdinalExceedsCeiling { supplied_ordinal: params.ordinal, max_ordinal: 15_u8 })`.
 //! - `BRANCH-ENDPOINT-ORDINAL-VALID-AND-PRIMARY`:
 //!   Condition: `ChainEndpointOrdinal::try_new(params)` receives `params.ordinal < MAX_CONFIGURED_ENDPOINTS_PER_CHAIN` (including `PRIMARY_CHAIN_ENDPOINT_INDEX` `0_u8`) and is queried via `index(self)` and `as_usize(self)`.
-//!   Decision: encapsulates the validated zero-based `u8` ordinal as `ChainEndpointOrdinal`'s sole constructor and converts to `usize` via `usize::from(self.ordinal)` with zero `as` conversions.
-//!   Dependency: `usize::from`.
+//!   Decision: encapsulates the validated zero-based `u8` ordinal as `ChainEndpointOrdinal`'s sole constructor and converts to `usize` via exhaustive zero-based ordinal matching with zero `as` conversions.
+//!   Dependency: none.
 //!   Outcome: returns `Ok(ChainEndpointOrdinal)` (projecting `0_u8` on `PRIMARY_CHAIN_ENDPOINT_INDEX` via `index()` and `usize` via `as_usize()`).
 //! - `BRANCH-REGISTERED-ENDPOINT-PRE-FOLD-ONLY-SCOPE-REFUSAL`:
 //!   Condition: `ChainRegisteredEndpoint::try_new` receives a `ChainMemberDeclaration` whose `access_scope()` admits no post-admission `ChainOperation` (every `operation` in `ChainOperation::ALL` with `operation != ChainOperation::ReadServiceDeclaration` has `!params.declaration.access_scope().admits_operation(operation)`).
@@ -141,7 +141,7 @@
 //! - `BRANCH-CALL-DEPS-ORDINAL-SEQUENCE-OR-CHAIN-BINDING-REFUSAL`:
 //!   Condition: `params.endpoints` is non-empty and within `MAX_CONFIGURED_ENDPOINTS_PER_CHAIN` per chain, and within any `ChainIdentifier` bucket sorted by `endpoint_ordinal` an entry's `endpoint_ordinal.index()` differs from its checked zero-based position (gap or duplicate) or disagrees with ordinal `0`'s `service_capabilities()` in `caip2_chain_id()`, `registry_contract()`, or `adapter_registry_contract()`.
 //!   Decision: refuses gapped, duplicate, or chain-ID/contract-divergent endpoint pools so `chain-port/quorum_view` `2-of-3` aggregation always targets a uniform chain and contract deployment (`XA-06`).
-//!   Dependency: `ChainMemberDeclaration::service_capabilities` and `ChainServiceCapabilities` accessors from [`crate::declaration`], plus `u8::try_from`.
+//!   Dependency: `ChainMemberDeclaration::service_capabilities` and `ChainServiceCapabilities` accessors from [`crate::declaration`], plus `u8::saturating_add`.
 //!   Outcome: returns `Err(ChainCallDepsBuildError::NonContiguousOrdinalSequence { chain, expected_ordinal, actual_ordinal })` or `Err(ChainCallDepsBuildError::MismatchedEndpointChainBinding { chain, offending_ordinal })`.
 //! - `BRANCH-CALL-DEPS-TRY-NEW-AND-PROJECTIONS`:
 //!   Condition: `ChainCallDeps::try_new` receives `1..=16` contiguous zero-based endpoints per configured `ChainIdentifier` (`Base` and/or `ChainPq`) with uniform chain and registry bindings, and `ChainCallDeps` is queried via `has_chain`, `configured_endpoint_count`, `endpoint_ordinals`, `endpoint_declaration`, or `Debug::fmt`.
@@ -235,7 +235,7 @@
 //!   Outcome: returns `Ok(ChainCallOutput::ReadDeploymentAndLocators(output))`.
 //! - `BRANCH-CALL-ASSET-SUPPLY-SCOPE-DECODE-OR-INVARIANT-REFUSAL`:
 //!   Condition: `input` selects `ReadAssetSupplyAndParameterSets` after passing pre-decode `accept_chain`, and `AssetLedgerQueryTarget::AliasKey` violates holder `ChainAccessScope::admits_namespace(&namespace)`, non-whitespace printable-ASCII `MIN_ALIAS_NAMESPACE_BYTES..=MAX_ALIAS_NAMESPACE_BYTES` (`1..=128`), or `1..=MAX_ALIAS_OPAQUE_KEY_BYTES` (`1..=256`), `AssetLedgerQueryTarget::AssetRoot` violates `CtMerkle512_4kV1` or `MerkleRootProduct::decode_receipt`, or `reference` fails chain/tier/pricing floors.
-//!   This branch likewise selects when the returned `AssetLedgerStateView` or `registered_deployments` mismatches `reference` (or queried `asset_root` / `deployment_ids()`), sets `supply_state().has_protocol_supply_cap() == true` (`R10`, while preserving discretionary `supply_state().minting_enabled()`), violates `EscrowAndClaimStateView` (`escrowed_at_zero_price()` on `FirstFinderEscrow` `LC-03`, `settled_claim_voucher_nonce()` `VoucherNonce` `LC-07`, and `InitialMlDsa87Anchor` `claimed_authority_pq_commitment()` `PqKeyCommitment::decode_receipt` when `claimed_from_escrow()` `LC-01`), or fails `authority_pq_commitment()` `PqKeyCommitment::decode_receipt`, `ContentTermsProduct::decode_receipt` (`LI-01`), strictly ascending append-only `AliasBindingRecordView` (`LC-01`, `LC-08`), `ParameterSetProduct::decode_receipt` / zero-live-entitlement `RetiredZeroLiveEntitlements` (`LC-08`, `LC-09`), or `DeploymentId::decode_receipt` (`FF-04`).
+//!   This branch likewise selects when the returned `AssetLedgerStateView` or `registered_deployments` mismatches `reference` (or queried `asset_root` / `deployment_ids()`), sets `supply_state().has_protocol_supply_cap() == true` (`R10`, while preserving discretionary `supply_state().minting_enabled()`), violates `EscrowAndClaimStateView` (`escrowed_at_zero_price()` on `FirstFinderEscrow` `LC-03`, `settled_claim_voucher_nonce()` `VoucherIdentifier` `LC-07`, and `InitialMlDsa87Anchor` `claimed_authority_pq_commitment()` `PqKeyCommitment::decode_receipt` when `claimed_from_escrow()` `LC-01`), or fails `authority_pq_commitment()` `PqKeyCommitment::decode_receipt`, `ContentTermsProduct::decode_receipt` (`LI-01`), strictly ascending append-only `AliasBindingRecordView` (`LC-01`, `LC-08`), `ParameterSetProduct::decode_receipt` / zero-live-entitlement `RetiredZeroLiveEntitlements` (`LC-08`, `LC-09`), or `DeploymentId::decode_receipt` (`FF-04`).
 //!   Decision: returns `AccessScopeViolation` (`DisallowedNamespace`) when holder `access_scope` denies the alias namespace ahead of RPC dispatch, or `ReceiptFormRefusal` on query or output conformance violations (`LC-01`, `LC-03`, `LC-07`, `LC-08`, `LC-09`, `LI-01`, `FF-04`, `R10`).
 //!   Dependency: `ChainAccessScope::admits_namespace`, `MIN_ALIAS_NAMESPACE_BYTES`, and `MAX_ALIAS_NAMESPACE_BYTES` from [`crate::declaration`], `AssetLedgerStateView`, `EntitlementSupplyStateView` (`has_protocol_supply_cap`, `minting_enabled`), `EscrowAndClaimStateView`, `AssetParameterSetRecordView`, `AliasBindingRecordView`, and `MAX_ALIAS_OPAQUE_KEY_BYTES` from [`crate::ledger_views`], `AssetLedgerQueryTarget` and `IChainPort::read_asset_supply_and_parameter_sets` from [`crate::port`], `MerkleRootProduct::decode_receipt` from [`protocol_products::merkle_commitment`], `ParameterSetProduct::decode_receipt` from [`protocol_products::credential_forms`], `DeploymentId::decode_receipt`, `PrincipalId::decode_receipt`, and `ContentTermsProduct::decode_receipt` from [`protocol_products::deployment_identity`], `PqKeyCommitment::decode_receipt` from [`protocol_products::key_commitment`], and `ChainVerifiedScopeRejection::try_new` and `ChainError::from_valid` from [`crate::error`].
 //!   Outcome: returns `Err(ChainError)` with `ChainDisposition::ValueRefusal` and `AccessScopeViolation` or `ReceiptFormRefusal`.
@@ -329,8 +329,8 @@
 //!   Outcome: returns `Err(ChainContractFailure::EmptyOperationCoverage)`, `Err(ChainContractFailure::PreFoldOperationDisallowed { .. })`, `Err(ChainContractFailure::ZeroSeededCaseCount)`, `Err(ChainContractFailure::UnconfiguredTargetEndpoint { .. })`, `Err(ChainContractFailure::AcceptanceComputationFailed { .. })`, `Err(ChainContractFailure::AcceptedSampleRejected { .. })`, or `Err(ChainContractFailure::EmittedOutputViolatedForm { .. })`.
 //! - `BRANCH-TEST-SUPPORT-PRODUCER-CONTRACT-PASS-AND-MOCK`:
 //!   Condition: `run_chain_producer_contract(deps, params, payload)` replays `payload.regression_fixtures` ahead of `params.seeded_cases_per_operation` seeded valid samples per covered post-admission `ChainOperation` and every emitted `ChainCallOutput` matches `accept_chain`'s computed `ChainOutputForms` and passes owning `decode_receipt` conformance checks (or `mock_run_chain_producer_contract` is invoked through `RunChainProducerContractFn`).
-//!   Decision: tallies verified operations and emitted outputs via `usize::checked_add` with zero bare arithmetic.
-//!   Dependency: `call_chain`, `accept_chain` from [`crate::acceptance`], `arb_valid_chain_call_sample`, `build_chain_producer_contract_summary`, and `usize::checked_add`.
+//!   Decision: tallies verified operations and emitted outputs via `usize::saturating_add` with zero bare arithmetic.
+//!   Dependency: `call_chain`, `accept_chain` from [`crate::acceptance`], `arb_valid_chain_call_sample`, `build_chain_producer_contract_summary`, and `usize::saturating_add`.
 //!   Outcome: returns `Ok(ChainProducerContractSummary)`.
 //! - `BRANCH-TEST-SUPPORT-CONSUMER-CONTRACT-PRECONDITION-OR-BOUNDARY-FAILURE`:
 //!   Condition: `run_chain_consumer_contract(deps, params, payload)` receives empty or pre-fold `covered_operations`, `seeded_cases_per_operation == 0`, or an unconfigured `(params.identifier, params.endpoint_ordinal)`, an accepted valid or exact-bound (`256` page items, `4_095`-byte `MAX_CT_PROOF_PACKET_BYTES` proof packets, `4` event topics, `65_536`-byte event data, `128`-byte namespace, `256`-byte alias key, `1_572_864`-byte intent calldata) sample is refused, or an unaccepted closed form-descriptor variant is permitted.
@@ -340,11 +340,156 @@
 //!   Outcome: returns `Err(ChainContractFailure::EmptyOperationCoverage)`, `Err(ChainContractFailure::PreFoldOperationDisallowed { .. })`, `Err(ChainContractFailure::ZeroSeededCaseCount)`, `Err(ChainContractFailure::UnconfiguredTargetEndpoint { .. })`, `Err(ChainContractFailure::AcceptedSampleRejected { .. })`, `Err(ChainContractFailure::UnacceptedDescriptorPermitted { .. })`, `Err(ChainContractFailure::BoundaryViolationPermitted { .. })`, or `Err(ChainContractFailure::MalformedSampleMisclassified { .. })`.
 //! - `BRANCH-TEST-SUPPORT-CONSUMER-CONTRACT-PASS-AND-MOCK`:
 //!   Condition: `run_chain_consumer_contract(deps, params, payload)` replays `payload.regression_fixtures` ahead of seeded cases across every covered post-admission `ChainOperation` and confirms that accepted forms and exact bounds succeed, every unaccepted closed descriptor variant and out-of-bounds adjacent value is refused, and every malformed-encoding sample fails with `ChainDisposition::ValueRefusal` while leaving borrowed `SignedIntentProduct` and `ClaimVoucherProduct` single-use wrappers unconsumed (or `mock_run_chain_consumer_contract` is invoked through `RunChainConsumerContractFn`).
-//!   Decision: tallies verified accepted, descriptor-refusal, boundary-pair, and malformed-refusal counts via `usize::checked_add`.
-//!   Dependency: `call_chain`, `arb_valid_chain_call_sample`, `arb_malformed_chain_call_sample`, `build_chain_consumer_contract_summary`, and `usize::checked_add`.
+//!   Decision: tallies verified accepted, descriptor-refusal, boundary-pair, and malformed-refusal counts via `usize::saturating_add`.
+//!   Dependency: `call_chain`, `arb_valid_chain_call_sample`, `arb_malformed_chain_call_sample`, `build_chain_consumer_contract_summary`, and `usize::saturating_add`.
 //!   Outcome: returns `Ok(ChainConsumerContractSummary)`.
 //! - `BRANCH-TEST-SUPPORT-CONTRACT-FAILURE-DISPLAY-AND-SOURCE`:
 //!   Condition: `ChainContractFailure` is formatted via `std::fmt::Display` or queried via `std::error::Error::source` under `#[cfg(any(test, feature = "test-support"))]`.
 //!   Decision: formats secret-free diagnostics from closed identifier `name()` spellings and surfaces `Some(source)` referencing `ChainCompositionRefusal` on `AcceptanceComputationFailed` (`None` on domain-local variants).
 //!   Dependency: `ChainCompositionRefusal` from [`crate::acceptance`], `ChainIdentifier::name` from [`crate::ledger_views`], `ChainOperation::name` and `ChainOutputSlot::name` from [`crate::declaration`], and `ChainDisposition::name` and `ChainReceiptSlot::slot_name` from [`crate::error`].
 //!   Outcome: writes a secret-free diagnostic (`std::fmt::Result`) or returns the exact `Option<&(dyn std::error::Error + 'static)>`.
+
+mod checks_common;
+mod checks_core;
+mod checks_extended;
+mod checks_proofs_archive_estimate;
+mod deps;
+mod dispatch;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_cases;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract_builders;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract_fmt;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_samples;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_samples_extended;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_samples_malformed;
+mod telemetry;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_acceptance_and_adapter_err;
+#[cfg(test)]
+mod test_common_gates;
+#[cfg(test)]
+mod test_contract_runners;
+#[cfg(test)]
+mod test_core_ops;
+#[cfg(test)]
+mod test_deps;
+#[cfg(test)]
+mod test_extended_ops;
+#[cfg(test)]
+mod test_port_fixture;
+#[cfg(test)]
+mod test_proofs_archive_estimate;
+#[cfg(test)]
+mod test_telemetry_harness;
+
+pub use self::interface::{
+    CHAIN_CALL_SPAN_TARGET, CallChainFn, ChainCallDeps, ChainCallDepsBuildError,
+    ChainCallDepsConstructorParams, ChainCallDepsTryNewReturn, ChainCallDomain,
+    ChainCallDomainAdmissionReturn, ChainCallFuture, ChainCallInput, ChainCallOutput,
+    ChainCallParams, ChainCallPayload, ChainCallReturn, ChainEndpointOrdinal,
+    ChainEndpointOrdinalConstructorParams, ChainEndpointOrdinalReturn, ChainInvocationEnvelope,
+    ChainRegisteredEndpoint, ChainRegisteredEndpointConstructorParams,
+    ChainRegisteredEndpointTryNewReturn, MAX_CONFIGURED_ENDPOINTS_PER_CHAIN,
+    PRIMARY_CHAIN_ENDPOINT_INDEX,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    ChainCallRegressionFixture, ChainCallSampleStrategy, ChainConsumerContractDeps,
+    ChainConsumerContractFuture, ChainConsumerContractParams, ChainConsumerContractPayload,
+    ChainConsumerContractReturn, ChainConsumerContractSummary, ChainContractFailure,
+    ChainContractRunnerSuite, ChainContractRunnerSuiteAdmissionReturn,
+    ChainContractVerificationCategory, ChainContractVerificationCategoryAdmissionReturn,
+    ChainProducerContractDeps, ChainProducerContractFuture, ChainProducerContractParams,
+    ChainProducerContractPayload, ChainProducerContractReturn, ChainProducerContractSummary,
+    OwnedChainCallInput, OwnedChainCallSample, OwnedResourceEstimationTarget,
+    RunChainConsumerContractFn, RunChainProducerContractFn,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ChainCallDepsConstructorParamsOverrides, ChainCallParamsOverrides, ChainCallPayloadOverrides,
+    ChainCallRegressionFixtureOverrides, ChainConsumerContractDepsOverrides,
+    ChainConsumerContractParamsOverrides, ChainConsumerContractPayloadOverrides,
+    ChainConsumerContractSummaryOverrides, ChainEndpointOrdinalConstructorParamsOverrides,
+    ChainProducerContractDepsOverrides, ChainProducerContractParamsOverrides,
+    ChainProducerContractPayloadOverrides, ChainProducerContractSummaryOverrides,
+    ChainRegisteredEndpointConstructorParamsOverrides, arb_malformed_chain_call_sample,
+    arb_valid_chain_call_sample, build_chain_call_deps, build_chain_call_deps_constructor_params,
+    build_chain_call_params, build_chain_call_payload, build_chain_call_regression_fixture,
+    build_chain_consumer_contract_deps, build_chain_consumer_contract_params,
+    build_chain_consumer_contract_payload, build_chain_consumer_contract_summary,
+    build_chain_endpoint_ordinal, build_chain_endpoint_ordinal_constructor_params,
+    build_chain_producer_contract_deps, build_chain_producer_contract_params,
+    build_chain_producer_contract_payload, build_chain_producer_contract_summary,
+    build_chain_registered_endpoint, build_chain_registered_endpoint_constructor_params,
+    mock_call_chain, mock_run_chain_consumer_contract, mock_run_chain_producer_contract,
+    persisted_chain_call_regression_fixtures, run_chain_consumer_contract,
+    run_chain_producer_contract,
+};
+
+/// Sole post-admission `chain-port` family call entrypoint enforcing endpoint selection, pre-fold and read-only resume refusal, pre-decode `accept_chain` from [`crate::acceptance`], holder least-authority scope checks, inbound/outbound product `decode_receipt` conformance, direct workspace `tracing` telemetry under [`CHAIN_CALL_SPAN_TARGET`], and intact adapter `ChainError` surfacing from [`crate::error`] (`LC-01`..`LC-13`, `FF-04`, `CD-04`, `LI-01`, `XA-06`, `R10`, `BS20`, `BS36`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-06, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-CALL-DEPS-EMPTY-OR-LIMIT-REFUSAL
+/// // Contract: ChainCallDomain round-trips canonical spellings and wire codes, and ChainCallDeps::try_new refuses an empty endpoint table fail-closed.
+/// // Arrange: ChainCallDomain::ALL and an empty ChainCallDepsConstructorParams.
+/// // Act: round-trip ChainCallDomain admissions and invoke ChainCallDeps::try_new on empty endpoints.
+/// // Assert: every domain variant round-trips with wire codes 1..=3 and empty endpoints yields Err(ChainCallDepsBuildError::EmptyEndpointTable).
+/// use chain_port::call::{
+///     CallChainFn, ChainCallDeps, ChainCallDepsBuildError, ChainCallDepsConstructorParams,
+///     ChainCallDomain, call_chain,
+/// };
+///
+/// // Arrange
+/// let fn_ptr: CallChainFn = call_chain;
+/// let _ = fn_ptr;
+/// let domains = ChainCallDomain::ALL;
+///
+/// // Act
+/// let mut codes = Vec::new();
+/// for domain in domains {
+///     let by_name = ChainCallDomain::try_from_name(domain.name())?;
+///     let by_code = ChainCallDomain::try_from_wire_code(domain.wire_code())?;
+///     assert_eq!(by_name, domain);
+///     assert_eq!(by_code, domain);
+///     codes.push(domain.wire_code());
+/// }
+/// let empty_deps = ChainCallDeps::try_new(ChainCallDepsConstructorParams {
+///     endpoints: Vec::new(),
+/// });
+///
+/// // Assert
+/// assert_eq!(codes, vec![1_u8, 2_u8, 3_u8]);
+/// assert_eq!(empty_deps.err(), Some(ChainCallDepsBuildError::EmptyEndpointTable));
+/// # Ok::<(), ChainCallDepsBuildError>(())
+/// ```
+pub fn call_chain<'a>(
+    deps: &'a ChainCallDeps,
+    params: ChainCallParams,
+    payload: ChainCallPayload<'a>,
+) -> ChainCallFuture<'a> {
+    self::dispatch::dispatch_call_chain(deps, params, payload)
+}
