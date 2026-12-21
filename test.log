@@ -1,35 +1,20 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-lattice-lnp22_ve_prover\packages\lattice-capability)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 31s
+   Compiling firewall-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-firewall-port-accept\packages\firewall-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.50s
 ────────────
- Nextest run ID 1331e583-fb38-426a-9607-96daf0b03076 with nextest profile: measure
-    Starting 26 tests across 1 binary (142 tests skipped)
-        PASS [   0.250s] ( 1/26) lattice-capability lnp22_ve_prover::test::closed_sets_and_exact_norm_bounds_order_deterministically
-        PASS [   0.304s] ( 2/26) lattice-capability lnp22_ve_prover::test_containers_and_errors::prover_error_display_and_source_cover_local_and_collaborator_variants
-        PASS [   0.305s] ( 3/26) lattice-capability lnp22_ve_prover::test::exact_norm_bounds_try_new_validates_wrap_free_ceilings_and_refuses_invalid_thresholds
-        PASS [   0.309s] ( 4/26) lattice-capability lnp22_ve_prover::test::closed_identifiers_metadata_projections_and_name_admission_cover_known_and_unknown
-        PASS [   0.332s] ( 5/26) lattice-capability lnp22_ve_prover::test::parameter_set_presets_and_try_new_enforce_ring_dimension_abdlop_wrap_free_and_wire_invariants
-        PASS [   7.389s] ( 6/26) lattice-capability lnp22_ve_prover::test_prepare_and_witness::extract_delivery_witness_reconstructs_ahead_and_refuses_origin_or_ciphertext_mismatch
-        PASS [   7.905s] ( 7/26) lattice-capability lnp22_ve_prover::test_prepare_and_witness::prepare_delivery_statement_agrees_across_entry_points_and_refuses_non_lattice_or_mismatched_statements
-        PASS [   8.960s] ( 8/26) lattice-capability lnp22_ve_prover::test_containers_and_errors::secret_witness_recovery_and_engine_redact_zeroize_on_drop_and_preserve_unconsumed_inputs
-        PASS [  11.513s] ( 9/26) lattice-capability lnp22_ve_prover::test_prepare_and_witness::prepare_public_parameters_derives_deterministic_abdlop_matrix_and_refuses_mismatches
-        PASS [  12.241s] (10/26) lattice-capability lnp22_ve_prover::test_prove_and_wire::prove_unchained_delivery_succeeds_under_planted_bezout_orthogonal
-        PASS [  12.663s] (11/26) lattice-capability lnp22_ve_prover::test_conformance::conformance_runner_detects_zero_sample_count_and_counterfactual_law_violations
-        PASS [  15.481s] (12/26) lattice-capability lnp22_ve_prover::test_single_use::prove_single_use_delivery_gates_and_commits_grant_under_holder_assisted_emission
-        PASS [  16.427s] (13/26) lattice-capability lnp22_ve_prover::test_prove_and_wire::prove_unchained_delivery_exhausts_rejection_budget_when_all_trials_abort
-        PASS [  16.462s] (14/26) lattice-capability lnp22_ve_prover::test_wire::wire_transcript_codec_roundtrips_regime_a
-        PASS [  16.479s] (15/26) lattice-capability lnp22_ve_prover::test_prove_and_wire::prove_unchained_delivery_succeeds_in_regime_a
-        PASS [  18.595s] (16/26) lattice-capability lnp22_ve_prover::test_conformance::conformance_runner_passes_cat3_regime_a_laws
-        PASS [  20.235s] (17/26) lattice-capability lnp22_ve_prover::test_containers_and_errors::value_object_constructors_validate_invariants_and_refuse_malformed_inputs
-        PASS [  20.433s] (18/26) lattice-capability lnp22_ve_prover::test_wire::wire_transcript_codec_and_proof_product_assembly_roundtrip_regime_b_and_refuse_tampering
-        PASS [  20.452s] (19/26) lattice-capability lnp22_ve_prover::test_prove_and_wire::prove_unchained_delivery_succeeds_in_regime_b_and_enforces_parallel_and_witness_guards
-        PASS [  23.494s] (20/26) lattice-capability lnp22_ve_prover::test_single_use::prove_single_use_delivery_recovers_and_commits_mint_under_output_emission
-        PASS [  24.012s] (21/26) lattice-capability lnp22_ve_prover::test_wire::assemble_delivery_proof_product_refuses_alt_d_conjunctive_statement
-        PASS [  24.142s] (22/26) lattice-capability lnp22_ve_prover::test_prove_and_wire::prove_unchained_delivery_succeeds_for_alt_d_conjunctive_statement
-        PASS [  41.601s] (23/26) lattice-capability lnp22_ve_prover::test_conformance::conformance_runner_passes_cat3_regime_b_laws
-        PASS [  42.102s] (24/26) lattice-capability lnp22_ve_prover::test_conformance::conformance_runner_replays_cauchy_schwarz_cat5_regime_a_alt_d_regression_case
-        PASS [  58.329s] (25/26) lattice-capability lnp22_ve_prover::test_conformance::conformance_runner_passes_cat5_regime_a_and_alt_d_laws
-        SLOW [> 60.000s] (─────) lattice-capability lnp22_ve_prover::test_conformance::conformance_runner_passes_cat5_regime_b_and_alt_d_laws
-        PASS [  68.903s] (26/26) lattice-capability lnp22_ve_prover::test_conformance::conformance_runner_passes_cat5_regime_b_and_alt_d_laws
+ Nextest run ID 9e982082-c187-49c7-8e66-cf9abb00b08b with nextest profile: measure
+    Starting 12 tests across 1 binary (44 tests skipped)
+        PASS [   0.089s] ( 1/12) firewall-port acceptance::test::admit_firewall_composition_narrows_or_preserves_admitted_interface_reachabilities_by_scope
+        PASS [   0.108s] ( 2/12) firewall-port acceptance::test_refusals::admit_firewall_composition_refuses_rule_and_plan_descriptor_mismatches
+        PASS [   0.114s] ( 3/12) firewall-port acceptance::test_refusal_display::composition_refusal_display_is_secret_free_and_error_source_is_none_for_every_variant
+        PASS [   0.116s] ( 4/12) firewall-port acceptance::test_finality_and_display::admit_firewall_composition_refuses_unsupported_finality_and_missing_companions
+        PASS [   0.119s] ( 5/12) firewall-port acceptance::test_refusals::admit_firewall_composition_refuses_disallowed_interface_reachability
+        PASS [   0.129s] ( 6/12) firewall-port acceptance::test::acceptance_mode_and_records_order_canonically_in_btreeset
+        PASS [   0.131s] ( 7/12) firewall-port acceptance::test_refusals::admit_firewall_composition_refuses_incompatible_execution_scope
+        PASS [   0.131s] ( 8/12) firewall-port acceptance::test::admit_firewall_composition_admits_valid_compensable_apply_fold_and_receipt_check
+        PASS [   0.132s] ( 9/12) firewall-port acceptance::test_finality_and_display::admit_firewall_composition_refuses_fold_saga_wiring_and_resumable_placement_violations
+        PASS [   0.135s] (10/12) firewall-port acceptance::test::admit_firewall_composition_admits_query_compensate_finalize_and_resumable_stages
+        PASS [   0.137s] (11/12) firewall-port acceptance::test_slot_and_port_refusals::admit_firewall_composition_refuses_port_privilege_envelope_and_span_violations
+        PASS [   0.146s] (12/12) firewall-port acceptance::test_slot_and_port_refusals::admit_firewall_composition_refuses_member_slot_cross_slot_and_single_use_violations
 ────────────
-     Summary [  68.904s] 26 tests run: 26 passed (1 slow), 142 skipped
+     Summary [   0.147s] 12 tests run: 12 passed, 44 skipped

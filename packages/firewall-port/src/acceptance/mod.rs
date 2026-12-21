@@ -144,3 +144,267 @@
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: sample values of `FirewallAcceptanceMode` (`ReceiptCheck` and `PlanFold(FirewallFoldFinalityWiring)`), `FirewallAcceptanceDeps`, `FirewallFoldFinalityWiring`, `FirewallAcceptanceParams`, `FirewallAcceptancePayload`, and `FirewallAcceptedForms` are compared under `Ord` and collected into `BTreeSet`.
 //!   Decision: derived `Ord` orders `FirewallAcceptanceMode::ReceiptCheck` strictly ahead of `FirewallAcceptanceMode::PlanFold` and orders parameterized variants and records deterministically by declared field order. Dependency: `Ord::cmp`.
 //!   Outcome: variant and single-field-varying sequences sort in strictly ascending declared order and round-trip identically through `BTreeSet`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal_fmt;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_finality_and_display;
+#[cfg(test)]
+mod test_refusal_display;
+#[cfg(test)]
+mod test_refusals;
+#[cfg(test)]
+mod test_slot_and_port_refusals;
+mod validation;
+
+use std::collections::BTreeSet;
+
+use boundary_wrappers::idempotency_primitives::ExecutionIdempotencyScopeKind;
+
+use crate::declaration::FirewallOutputSlot;
+
+use self::validation::{
+    validate_finality_and_wiring, validate_member_slots_and_single_use, validate_port_bounds,
+    validate_reachability_and_execution_scope, validate_rule_and_plan_parity,
+};
+
+pub use self::interface::{
+    AdmitFirewallCompositionFn, FirewallAcceptanceDeps, FirewallAcceptanceMode,
+    FirewallAcceptanceParams, FirewallAcceptancePayload, FirewallAcceptanceReturn,
+    FirewallAcceptedForms, FirewallCompositionRefusal, FirewallFoldFinalityWiring,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    FirewallAcceptanceDepsOverrides, FirewallAcceptanceParamsOverrides,
+    FirewallAcceptancePayloadOverrides, FirewallAcceptedFormsOverrides,
+    FirewallFoldFinalityWiringOverrides, build_firewall_acceptance_deps,
+    build_firewall_acceptance_params, build_firewall_acceptance_payload,
+    build_firewall_accepted_forms, build_firewall_fold_finality_wiring,
+};
+
+/// Evaluates `firewall-port` consent-scope, port-range, slot-form, cross-slot, single-use, and compensable/resumable finality composition admission strictly from declarations, plan parameters, and closed form descriptors without inspecting runtime payload bytes.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, SI-19, ST-06, BRANCH-ACCEPT-VALID
+/// // Contract: admit_firewall_composition admits a consented Compensable ApplyRule composition under PlanFold and computes its member identifier, RuleOutcome slot, derived ProvisionalRuleApplied output form, inheritance rules, narrowed reachability set, execution scopes, and LeaseFencedIdempotent crash repetition.
+/// // Arrange: default Linux member declaration, Compensable ApplyRule stage plan, wired PlanFold mode, and matching ApplyConsentedRule + SingleUsePresenceNonce32 input forms.
+/// // Act: invoke admit_firewall_composition(&deps, params, payload).
+/// // Assert: returns Ok(accepted) with Linux member_identifier, RuleOutcome output_slot, ProvisionalRuleApplied rule_outcome_form, FIREWALL_OUTPUT_INHERITANCE_RULES output_inheritance_rules, narrowed {PrivateOrLan} admitted_interface_reachabilities, {StageExecution, InnerFamilyCall} admitted_execution_scopes, and LeaseFencedIdempotent crash_repetition_behavior.
+/// use std::collections::BTreeSet;
+/// use boundary_wrappers::idempotency_primitives::ExecutionIdempotencyScopeKind;
+/// use firewall_port::acceptance::{
+///     FirewallAcceptanceDeps, FirewallAcceptanceMode, FirewallAcceptanceParams,
+///     FirewallAcceptancePayload, FirewallFoldFinalityWiring, admit_firewall_composition,
+/// };
+/// use firewall_port::declaration::{
+///     FIREWALL_OUTPUT_INHERITANCE_RULES, FirewallActiveConsentPolicy, FirewallConsentPolicy,
+///     FirewallCrashRepetitionBehavior, FirewallCrossSlotRelation, FirewallFinalityMode,
+///     FirewallIdentifier, FirewallInputForms, FirewallInterfaceScope, FirewallMemberDeclaration,
+///     FirewallMemberDeclarationConstructorParams, FirewallOperationKind,
+///     FirewallOutputFormDescriptor, FirewallOutputSlot, FirewallPortMappingPolicy,
+///     FirewallPortRange, FirewallPortRangeConstructorParams, FirewallPortSelectionMode,
+///     FirewallPresenceSlotFormDescriptor, FirewallPrivilegeScope, FirewallRefusalPosture,
+///     FirewallRuleBaseForm, FirewallRuleFormDescriptor, FirewallStageEffectMode,
+///     FirewallStagePlanParams, FirewallStagePlanParamsConstructorParams,
+///     FirewallTransportProtocol, MAX_EXPLICIT_FIREWALL_PORT_SPAN, MAX_FIREWALL_PORT,
+///     MIN_UNPRIVILEGED_FIREWALL_PORT,
+/// };
+/// use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+/// use protocol_products::swarm_locators::PeerIpReachability;
+///
+/// // Arrange
+/// let base = FirewallRuleBaseForm {
+///     platform: FirewallIdentifier::Linux,
+///     protocol: FirewallTransportProtocol::TcpAndUdp,
+///     port_selection_mode: FirewallPortSelectionMode::ExplicitPort,
+///     interface_scope: FirewallInterfaceScope::LocalNetwork,
+///     port_mapping: FirewallPortMappingPolicy::On,
+///     privilege_scope: FirewallPrivilegeScope::UnprivilegedApplicationPrompt,
+///     principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+/// };
+/// let apply_rule = FirewallRuleFormDescriptor::ApplyConsentedRule {
+///     base,
+///     consent_policy: FirewallActiveConsentPolicy::Prompt,
+/// };
+/// let declaration = FirewallMemberDeclaration::try_new(
+///     FirewallMemberDeclarationConstructorParams {
+///         identifier: FirewallIdentifier::Linux,
+///         accepted_rule_forms: BTreeSet::from([
+///             apply_rule,
+///             FirewallRuleFormDescriptor::CompensateRule {
+///                 base,
+///                 consent_policy: FirewallConsentPolicy::Prompt,
+///             },
+///             FirewallRuleFormDescriptor::FinalizeProvisionalRule {
+///                 base,
+///                 consent_policy: FirewallActiveConsentPolicy::Prompt,
+///             },
+///         ]),
+///         accepted_presence_forms: BTreeSet::from([
+///             FirewallPresenceSlotFormDescriptor::SingleUsePresenceNonce32,
+///         ]),
+///         required_cross_slot_relations: BTreeSet::from([
+///             FirewallCrossSlotRelation::MutationRequiresSingleUsePresenceAndQueryForbidsPresence,
+///         ]),
+///         admitted_port_envelope: FirewallPortRange::try_new(FirewallPortRangeConstructorParams {
+///             start_port: MIN_UNPRIVILEGED_FIREWALL_PORT,
+///             end_port: MAX_FIREWALL_PORT,
+///         })?,
+///         max_explicit_range_ports: MAX_EXPLICIT_FIREWALL_PORT_SPAN,
+///         supported_finality_modes: BTreeSet::from([FirewallFinalityMode::Compensable]),
+///         supported_crash_repetitions: BTreeSet::from([
+///             FirewallCrashRepetitionBehavior::LeaseFencedIdempotent,
+///         ]),
+///         refusal_posture: FirewallRefusalPosture::PreEffectRefusalOnly,
+///     },
+/// )?;
+/// let plan_params = FirewallStagePlanParams::try_new(FirewallStagePlanParamsConstructorParams {
+///     operation_kind: FirewallOperationKind::ApplyRule,
+///     effect_mode: FirewallStageEffectMode::IrreversibleMutation {
+///         finality_mode: FirewallFinalityMode::Compensable,
+///     },
+///     protocol: FirewallTransportProtocol::TcpAndUdp,
+///     port_selection_mode: FirewallPortSelectionMode::ExplicitPort,
+///     port_range: FirewallPortRange::try_new(FirewallPortRangeConstructorParams {
+///         start_port: 6_881,
+///         end_port: 6_881,
+///     })?,
+///     interface_scope: FirewallInterfaceScope::LocalNetwork,
+///     port_mapping: FirewallPortMappingPolicy::On,
+///     consent_policy: FirewallConsentPolicy::Prompt,
+///     privilege_scope: FirewallPrivilegeScope::UnprivilegedApplicationPrompt,
+/// })?;
+/// let params = FirewallAcceptanceParams {
+///     declaration,
+///     plan_params,
+///     check_mode: FirewallAcceptanceMode::PlanFold(FirewallFoldFinalityWiring {
+///         compensation_wired: true,
+///         finalizer_wired: true,
+///         strictly_downstream_of_refusal_stages: false,
+///     }),
+///     required_reachability: Some(PeerIpReachability::PrivateOrLan),
+/// };
+/// let payload = FirewallAcceptancePayload {
+///     input_forms: FirewallInputForms {
+///         rule_spec: apply_rule,
+///         presence_authorization: FirewallPresenceSlotFormDescriptor::SingleUsePresenceNonce32,
+///     },
+///     expected_principal_form: Some(PrincipalIdFormDescriptor::EvmBytes20),
+///     presence_single_use_form: FirewallPresenceSlotFormDescriptor::SingleUsePresenceNonce32
+///         .single_use_form_descriptor(),
+///     execution_scope: Some(ExecutionIdempotencyScopeKind::StageExecution),
+/// };
+///
+/// // Act
+/// let accepted = admit_firewall_composition(&FirewallAcceptanceDeps, params, payload)?;
+///
+/// // Assert
+/// assert_eq!(accepted.member_identifier, FirewallIdentifier::Linux);
+/// assert_eq!(accepted.output_slot, FirewallOutputSlot::RuleOutcome);
+/// assert_eq!(
+///     accepted.rule_outcome_form,
+///     FirewallOutputFormDescriptor::ProvisionalRuleApplied {
+///         base,
+///         consent_policy: FirewallActiveConsentPolicy::Prompt,
+///     }
+/// );
+/// assert_eq!(accepted.output_inheritance_rules, &FIREWALL_OUTPUT_INHERITANCE_RULES);
+/// assert_eq!(
+///     accepted.admitted_interface_reachabilities,
+///     BTreeSet::from([PeerIpReachability::PrivateOrLan])
+/// );
+/// assert_eq!(
+///     accepted.admitted_execution_scopes,
+///     BTreeSet::from([
+///         ExecutionIdempotencyScopeKind::StageExecution,
+///         ExecutionIdempotencyScopeKind::InnerFamilyCall,
+///     ])
+/// );
+/// assert_eq!(
+///     accepted.crash_repetition_behavior,
+///     FirewallCrashRepetitionBehavior::LeaseFencedIdempotent
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+///
+/// ```
+/// // Covers: IC-05, SI-19, ST-06, BRANCH-REFUSAL-DISPLAY-SECRET-FREE, BRANCH-REFUSAL-SOURCE-NONE
+/// // Contract: FirewallCompositionRefusal formats secret-free diagnostics from canonical spellings/bounds and returns None from std::error::Error::source.
+/// // Arrange: a FirewallCompositionRefusal::PrivilegedPortRequiresElevatedScope refusal on port 443.
+/// // Act: format via Display and query std::error::Error::source.
+/// // Assert: Display includes "443..=443", "1024", and "unprivileged_application_prompt", and source() is None.
+/// use std::error::Error;
+/// use firewall_port::acceptance::FirewallCompositionRefusal;
+/// use firewall_port::declaration::{
+///     FirewallDeclarationError, FirewallPortRange, FirewallPortRangeConstructorParams,
+///     FirewallPrivilegeScope, MIN_UNPRIVILEGED_FIREWALL_PORT,
+/// };
+///
+/// // Arrange
+/// let port_range = FirewallPortRange::try_new(FirewallPortRangeConstructorParams {
+///     start_port: 443,
+///     end_port: 443,
+/// })?;
+/// let refusal = FirewallCompositionRefusal::PrivilegedPortRequiresElevatedScope {
+///     port_range,
+///     privilege_scope: FirewallPrivilegeScope::UnprivilegedApplicationPrompt,
+///     min_unprivileged_port: MIN_UNPRIVILEGED_FIREWALL_PORT,
+/// };
+///
+/// // Act
+/// let rendered = refusal.to_string();
+/// let source = refusal.source();
+///
+/// // Assert
+/// assert!(rendered.contains("443..=443"));
+/// assert!(rendered.contains("1024"));
+/// assert!(rendered.contains("unprivileged_application_prompt"));
+/// assert!(source.is_none());
+/// # Ok::<(), FirewallDeclarationError>(())
+/// ```
+pub fn admit_firewall_composition(
+    deps: &FirewallAcceptanceDeps,
+    params: FirewallAcceptanceParams,
+    payload: FirewallAcceptancePayload,
+) -> FirewallAcceptanceReturn {
+    let _ = deps;
+
+    let rule_outcome_form = validate_rule_and_plan_parity(&params, &payload)?;
+    let admitted_interface_reachabilities =
+        validate_reachability_and_execution_scope(&params, &payload)?;
+    validate_member_slots_and_single_use(&params, &payload)?;
+    validate_port_bounds(&params)?;
+    validate_finality_and_wiring(&params, &payload)?;
+
+    let operation = params.plan_params.operation_kind();
+    let admitted_execution_scopes: BTreeSet<ExecutionIdempotencyScopeKind> =
+        ExecutionIdempotencyScopeKind::ALL
+            .into_iter()
+            .filter(|&scope| operation.admits_execution_scope(scope))
+            .collect();
+    let effect_mode = params.plan_params.effect_mode();
+
+    Ok(FirewallAcceptedForms {
+        member_identifier: params.declaration.identifier(),
+        output_slot: FirewallOutputSlot::RuleOutcome,
+        rule_outcome_form,
+        output_inheritance_rules: params.declaration.output_inheritance_rules(),
+        admitted_port_range: params.plan_params.port_range(),
+        inherited_principal_form: payload.input_forms.rule_spec.base().principal_form,
+        consumed_single_use_presence_form: payload
+            .input_forms
+            .presence_authorization
+            .single_use_form_descriptor(),
+        admitted_interface_reachabilities,
+        admitted_execution_scopes,
+        effect_mode,
+        crash_repetition_behavior: effect_mode.crash_repetition_behavior(),
+        refusal_posture: params.declaration.refusal_posture(),
+    })
+}

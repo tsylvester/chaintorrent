@@ -1,16 +1,14 @@
     Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
-   Doc-tests lattice_capability
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.70s
+   Doc-tests firewall_port
 
-running 7 tests
-test packages\lattice-capability\src\lnp22_ve_prover\interface.rs - lnp22_ve_prover::interface::Lnp22VeExactNormBounds (line 281) ... ok
-test packages\lattice-capability\src\lnp22_ve_prover\interface.rs - lnp22_ve_prover::interface::Lnp22VeParameterPreset (line 59) ... ok
-test packages\lattice-capability\src\lnp22_ve_prover\interface.rs - lnp22_ve_prover::interface::Lnp22VeParameterSet (line 367) ... ok
-test packages\lattice-capability\src\lnp22_ve_prover\interface.rs - lnp22_ve_prover::interface::Lnp22VeHintInvariantKind (line 125) ... ok
-test packages\lattice-capability\src\lnp22_ve_prover\interface_containers.rs - lnp22_ve_prover::interface_containers::Lnp22VeProverEngine (line 384) ... ok
-test packages\lattice-capability\src\lnp22_ve_prover\interface_error.rs - lnp22_ve_prover::interface_error::Lnp22VeProverError (line 27) ... ok
-test packages\lattice-capability\src\lnp22_ve_prover\interface_containers.rs - lnp22_ve_prover::interface_containers::Lnp22VeDeliveryWitness (line 212) ... ok
+running 3 tests
+test packages\firewall-port\src\acceptance\mod.rs - acceptance::admit_firewall_composition (line 193) ... ok
+test packages\firewall-port\src\acceptance\interface.rs - acceptance::interface::FirewallAcceptanceMode (line 56) ... ok
+test packages\firewall-port\src\acceptance\mod.rs - acceptance::admit_firewall_composition (line 336) ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.03s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.01s
 
-all doctests ran in 12.15s; merged doctests compilation took 11.94s
+all doctests ran in 2.30s; merged doctests compilation took 2.17s
