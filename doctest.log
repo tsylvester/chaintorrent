@@ -1,10 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
-   Doc-tests cas_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Doc-tests artifact_verifier_port
 
 running 2 tests
-test packages\cas-port\src\acceptance\interface_refusal.rs - acceptance::interface_refusal::CasCompositionRefusal (line 22) ... ok
-test packages\cas-port\src\acceptance\mod.rs - acceptance::accept_cas_forms (line 231) ... ok
+test packages\artifact-verifier-port\src\call\deps.rs - call::deps::ArtifactVerifierCallDeps::try_new (line 257) ... ok
+test packages\artifact-verifier-port\src\call\mod.rs - call::call_artifact_verifier (line 293) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.01s
 
-all doctests ran in 23.60s; merged doctests compilation took 23.48s
+all doctests ran in 2.41s; merged doctests compilation took 2.25s
