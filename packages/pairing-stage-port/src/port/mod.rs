@@ -37,19 +37,20 @@
 //!   - `BootstrapPrepare(ReaderBootstrapInput)` over `ReaderBootstrapInput` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`; `{ pub kem_suite: PairingKemSuite, pub commit_reveal_form: PairingCommitRevealFormDescriptor, pub sas_confirmation_form: PairingSasConfirmationFormDescriptor, pub principal_id: PrincipalId, pub identity_pq_anchor: PqKeyCommitment, pub reader_device_commitment: HandshakeKeyCommitment }`).
 //!   - `ChallengeEncapsulate(RootChallengeInput)` over move-only `RootChallengeInput` (`{ pub kem_suite: PairingKemSuite, pub sas_confirmation_form: PairingSasConfirmationFormDescriptor, pub principal_id: PrincipalId, pub identity_pq_anchor: PqKeyCommitment, pub reader_device_commitment: HandshakeKeyCommitment, pub root_device_commitment: HandshakeKeyCommitment, pub reader_pre_commitment: [u8; PAIRING_COMMITMENT_BYTES], pub reader_ephemeral_public_key: EnvelopePublicKeyProduct, pub device_binding_pop: PopStatementProduct, pub root_static_hedge_salt: SecretWrapper, pub hedged_wrap_coins: WrapCoinsProduct }`).
 //!   - `ConfirmAndWrap(RootWrapSecretsInput)` over move-only `RootWrapSecretsInput` (`{ pub kem_suite: PairingKemSuite, pub sas_confirmation_form: PairingSasConfirmationFormDescriptor, pub principal_id: PrincipalId, pub identity_pq_anchor: PqKeyCommitment, pub reader_device_commitment: HandshakeKeyCommitment, pub root_device_commitment: HandshakeKeyCommitment, pub reader_ephemeral_public_key: EnvelopePublicKeyProduct, pub device_binding_pop: PopStatementProduct, pub local_presence_nonce: SingleUseWrapper, pub recipient_secrets_bundle: BTreeMap<SyncedEnvelopeSecretSlotKey, SyncedRecipientSecretEntry>, pub bootstrap: RootWrapBootstrapInput }`):
-//!     `RootWrapBootstrapInput` enumerates `Qr512Direct(Qr512WrapBootstrapInput)` (`{ pub scanned_qr_commitment: [u8; PAIRING_COMMITMENT_BYTES], pub root_static_hedge_salt: SecretWrapper, pub hedged_wrap_coins: WrapCoinsProduct }`) and `CommitRevealSession(CommitRevealWrapBootstrapInput)` (`{ pub reader_pre_commitment: [u8; PAIRING_COMMITMENT_BYTES], pub root_challenge_randomness: [u8; PAIRING_RANDOMNESS_TOKEN_BYTES], pub challenge_ciphertext: PairwiseKemChallengeCiphertext, pub pre_established_session_key: SingleUseWrapper, pub commit_reveal_token: SingleUseWrapper }`).
+//!     `RootWrapBootstrapInput` enumerates `Qr512Direct(Qr512WrapBootstrapInput)` (`{ pub scanned_qr_commitment: [u8; PAIRING_COMMITMENT_BYTES], pub root_static_hedge_salt: SecretWrapper, pub hedged_wrap_coins: WrapCoinsProduct }`) and `CommitRevealSession(Box<CommitRevealWrapBootstrapInput>)` (boxed to bound enum variant size disparity) (`{ pub reader_pre_commitment: [u8; PAIRING_COMMITMENT_BYTES], pub root_challenge_randomness: [u8; PAIRING_RANDOMNESS_TOKEN_BYTES], pub challenge_ciphertext: PairwiseKemChallengeCiphertext, pub pre_established_session_key: SingleUseWrapper, pub commit_reveal_token: SingleUseWrapper }`).
 //!   - `VerifyAndUnwrap(ReaderUnwrapSecretsInput)` over move-only `ReaderUnwrapSecretsInput` (`{ pub kem_suite: PairingKemSuite, pub commit_reveal_form: PairingCommitRevealFormDescriptor, pub sas_confirmation_form: PairingSasConfirmationFormDescriptor, pub principal_id: PrincipalId, pub identity_pq_anchor: PqKeyCommitment, pub reader_device_commitment: HandshakeKeyCommitment, pub root_device_commitment: HandshakeKeyCommitment, pub reader_ephemeral_public_key: EnvelopePublicKeyProduct, pub device_binding_pop: PopStatementProduct, pub expected_sas_transcript_digest: [u8; PAIRING_COMMITMENT_BYTES], pub ephemeral_decapsulation_key: SingleUsePairingDecapsulationKey, pub local_presence_nonce: SingleUseWrapper, pub pairwise_sync_envelope: EnvelopeProduct }`).
 //!   - Non-consuming projections and consuming pre-effect single-use recovery: `const fn session_form(&self) -> PairingSessionFormDescriptor`, `const fn commit_reveal_form(&self) -> PairingCommitRevealFormDescriptor`, `const fn recoverable_inputs_kind(&self) -> PairingRecoverableInputsKind`, `fn received_input_forms(&self) -> PairingStageInputForms` (projecting every carried product and wrapper form descriptor into the matching `PairingStageInputForms` variant from [`crate::declaration`] with zero payload decoding), and `fn into_recoverable_single_use_inputs(self) -> PairingRecoverableSingleUseInputs` (moving unconsumed single-use wrappers into `NoneSupplied`, `HedgedCoins`, `QrRootWrap`, `CommitRevealRootWrap`, or `ReaderUnwrap` while dropping multi-use `SecretWrapper` and `EnvelopeSecretKeyProduct` fields so their `Drop` zeroizers scrub secret bytes in place).
 //! - Validated stage output objects, move-only 4-arm `PairingStageOutput`, and secret-free validation error `PairingPortValidationError`:
 //!   - `PreparedReaderBootstrapOutput` (move-only omitting `Clone` and `Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug` and `Display`, and `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`): holds private `kem_suite: PairingKemSuite`, `reader_ephemeral_public_key: EnvelopePublicKeyProduct`, `ephemeral_decapsulation_key: SingleUsePairingDecapsulationKey`, and `bootstrap_artifact: PairingBootstrapCommitmentArtifact`, constructed via `PreparedReaderBootstrapOutput::try_new(params: PreparedReaderBootstrapOutputConstructorParams) -> PreparedReaderBootstrapOutputReturn` and exposing typed accessors plus consuming `fn into_parts(self) -> PreparedReaderBootstrapOutputParts`.
-//!   - `IssuedRootChallengeOutput` (move-only omitting `Clone` and `Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug` and `Display`, and `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`): holds private `kem_suite: PairingKemSuite`, `root_device_commitment: HandshakeKeyCommitment`, `challenge_ciphertext: PairwiseKemChallengeCiphertext`, `root_challenge_randomness_r_i: [u8; PAIRING_RANDOMNESS_TOKEN_BYTES]`, and `pre_established_session_key: SingleUseWrapper`, constructed via `IssuedRootChallengeOutput::try_new(params: IssuedRootChallengeOutputConstructorParams) -> IssuedRootChallengeOutputReturn` and exposing typed accessors plus consuming `fn into_parts(self) -> IssuedRootChallengeOutputParts`.
+//!   - `IssuedRootChallengeOutput` (move-only omitting `Clone` and `Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug` and `Display`, and `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`): holds private `kem_suite: PairingKemSuite`, `root_device_commitment: HandshakeKeyCommitment`, `challenge_ciphertext: Box<PairwiseKemChallengeCiphertext>`, `root_challenge_randomness_r_i: [u8; PAIRING_RANDOMNESS_TOKEN_BYTES]`, and `pre_established_session_key: SingleUseWrapper`, constructed via `IssuedRootChallengeOutput::try_new(params: IssuedRootChallengeOutputConstructorParams) -> IssuedRootChallengeOutputReturn` and exposing typed accessors plus consuming `fn into_parts(self) -> IssuedRootChallengeOutputParts`.
 //!   - `WrappedSecretsOutput` (`Clone`, `Debug`, `PartialEq`, `Eq`): holds private `kem_suite: PairingKemSuite`, `commit_reveal_form: PairingCommitRevealFormDescriptor`, `sas_confirmation_form: PairingSasConfirmationFormDescriptor`, `root_device_commitment: HandshakeKeyCommitment`, `sas_transcript_digest: [u8; PAIRING_COMMITMENT_BYTES]`, `pairwise_sync_envelope: EnvelopeProduct`, and `synced_slot_keys: BTreeSet<SyncedEnvelopeSecretSlotKey>`, constructed via `WrappedSecretsOutput::try_new(params: WrappedSecretsOutputConstructorParams) -> WrappedSecretsOutputReturn` and exposing typed accessors.
 //!   - `SyncedReaderSecretsOutput` (`Clone` with independent zeroizing heap custody, `Send + Sync + 'static`, form-descriptor-only `Debug` and `Display`, and `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`): holds private `chain_forms: SuiteChainFormsIdentifier`, `principal_id: PrincipalId`, `verified_sas_transcript_digest: [u8; PAIRING_COMMITMENT_BYTES]`, and `synced_recipient_secrets: BTreeMap<SyncedEnvelopeSecretSlotKey, SyncedRecipientSecretEntry>`, constructed via `SyncedReaderSecretsOutput::try_new(params: SyncedReaderSecretsOutputConstructorParams) -> SyncedReaderSecretsOutputReturn` and exposing typed accessors.
 //!   - `PairingStageOutput` (move-only omitting `Clone` and `Copy`, `Send + Sync + 'static`, zero `Arc`/`Rc`, form-descriptor-only `Debug` and `Display`, and `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`; `PreparedBootstrap(PreparedReaderBootstrapOutput)`, `IssuedChallenge(IssuedRootChallengeOutput)`, `WrappedSecrets(WrappedSecretsOutput)`, `SyncedSecrets(SyncedReaderSecretsOutput)`), exposing `const fn kind(&self) -> PairingOutputKind`, `const fn session_form(&self) -> PairingSessionFormDescriptor`, and `const fn output_slot(&self) -> PairingOutputSlot`.
 //!   - `PairingPortValidationError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, zero `Arc`/`Rc`, zero raw secret bytes):
 //!     - Upstream callee-error variants surfaced intact via `std::error::Error::source`: `Declaration(PairingStageDeclarationError)` and `DeploymentIdentity(DeploymentIdentityError)`.
 //!     - Identifier, challenge-ciphertext, and bootstrap-artifact variants: `UnknownIdentifierName { domain, unrecognized_name }`, `ZeroMlKemChallengeCiphertext`, `InvalidHybridP384EphemeralPointTag { actual_tag }`, `ZeroHybridP384EphemeralCoordinate`, `ZeroBootstrapCommitmentBytes`, and `InvalidCommitRevealTokenForm { expected_form, actual_form }`.
-//!     - Output invariant variants: `EphemeralPublicKeySuiteMismatch { kem_suite, expected_form, actual_form }`, `NonPqOrHybridRootDeviceCommitment { actual_form }`, `ChallengeCiphertextSuiteMismatch { expected_suite, actual_suite }`, `ZeroRootChallengeRandomness`, `InvalidPreEstablishedSessionKeyForm { actual_form }`, `IncompatibleOutputSasAndCommitRevealForms { sas_confirmation_form, commit_reveal_form }`, `ZeroSasTranscriptDigest`, `PairwiseSyncEnvelopeSuiteMismatch { kem_suite, expected_form, actual_form }`, `EmptySyncedSecretSlots`, `SyncedSecretSlotCountExceedsMaximum { actual_count, max_count }`, `PrincipalChainFormMismatch { chain_forms, expected_form, actual_form }`, `IncompatibleSyncedSecretCredentialForm { secret_form, credential_form }`, `SyncedSecretDisallowedOnChain { chain_forms, secret_form, capability_choice }`, and `SyncedSecretSlotKeyMismatch { map_key, entry_key }`.
+//!     - Bootstrap, challenge, and wrapped-envelope output invariant variants: `EphemeralPublicKeySuiteMismatch { kem_suite, expected_form, actual_form }`, `NonPqOrHybridRootDeviceCommitment { actual_form }`, `ChallengeCiphertextSuiteMismatch { expected_suite, actual_suite }`, `ZeroRootChallengeRandomness`, `InvalidPreEstablishedSessionKeyForm { actual_form }`, `IncompatibleOutputSasAndCommitRevealForms { sas_confirmation_form, commit_reveal_form }`, `ZeroSasTranscriptDigest`, and `PairwiseSyncEnvelopeSuiteMismatch { kem_suite, expected_form, actual_form }`.
+//!     - Synced-secret slot and reader-bundle output invariant variants: `EmptySyncedSecretSlots`, `SyncedSecretSlotCountExceedsMaximum { actual_count, max_count }`, `PrincipalChainFormMismatch { chain_forms, expected_form, actual_form }`, `IncompatibleSyncedSecretCredentialForm { secret_form, credential_form }`, `SyncedSecretDisallowedOnChain { chain_forms, secret_form, capability_choice }`, and `SyncedSecretSlotKeyMismatch { map_key: Box<SyncedEnvelopeSecretSlotKey>, entry_key: Box<SyncedEnvelopeSecretSlotKey> }` (boxed to keep `PairingPortValidationError` compact).
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Owned-object `Overrides` and `build_*` builders for call parameters, execution metadata, challenge ciphertexts, bootstrap artifacts, and bundle entries (`PairingStagePortParams`, `PairingExecutionMetadata`, `PairingPayloadRefusalParams`, `PairingStagePayload`, `MlKem1024ChallengeCiphertextConstructorParams`, `MlKem1024ChallengeCiphertext`, `MlKem1024P384ChallengeCiphertextConstructorParams`, `MlKem1024P384ChallengeCiphertext`, `ScannedQr512BootstrapArtifactConstructorParams`, `ScannedQr512BootstrapArtifact`, `CommitRevealBootstrapArtifactConstructorParams`, `CommitRevealBootstrapArtifact`, `CommitRevealBootstrapArtifactParts`, and `SyncedRecipientSecretEntry`).
 //!   - Owned-object `Overrides` and `build_*` builders for all input arm payloads and output objects (`ReaderBootstrapInput`, `RootChallengeInput`, `Qr512WrapBootstrapInput`, `CommitRevealWrapBootstrapInput`, `RootWrapSecretsInput`, `ReaderUnwrapSecretsInput`, `PreparedReaderBootstrapOutputConstructorParams`, `PreparedReaderBootstrapOutput`, `PreparedReaderBootstrapOutputParts`, `IssuedRootChallengeOutputConstructorParams`, `IssuedRootChallengeOutput`, `IssuedRootChallengeOutputParts`, `WrappedSecretsOutputConstructorParams`, `WrappedSecretsOutput`, `SyncedReaderSecretsOutputConstructorParams`, and `SyncedReaderSecretsOutput`), with zero enum builders on closed sums and zero stateful `port_substitute` (rationale: `pairing-stage-port` is an in-process application-stage family port rather than an OS or outside-service process-boundary port).
@@ -142,3 +143,87 @@
 //! - `BRANCH-ERROR-DISPLAY-SECRET-FREE`: Condition: any `PairingPortValidationError` variant is formatted via `std::fmt::Display`. Decision: exhaustive `match` formats a secret-free refusal message from closed-set `name()` spellings, declared bounds, and inner secret-free errors alone. Dependency: closed-set `name()` methods and `std::fmt::Formatter::write_fmt`. Outcome: writes secret-free diagnostic text and returns `std::fmt::Result`.
 //! - `BRANCH-ERROR-SOURCE-DELEGATE`: Condition: `self` is `PairingPortValidationError::Declaration(inner)` or `PairingPortValidationError::DeploymentIdentity(inner)`. Decision: exhaustive `match` delegates `std::error::Error::source` to the wrapped upstream error reference intact. Dependency: none. Outcome: returns `Some(inner)`.
 //! - `BRANCH-ERROR-SOURCE-LOCAL`: Condition: `self` is any local validation variant of `PairingPortValidationError`. Decision: exhaustive `match` reports zero underlying error cause. Dependency: none. Outcome: returns `None`.
+
+mod artifacts;
+#[cfg(any(test, feature = "test-support"))]
+mod ct_equality;
+mod diagnostics_and_equality;
+mod identifiers_and_error;
+mod inputs_and_payload;
+mod interface;
+mod interface_inputs_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_inputs_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+mod outputs;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_artifacts;
+#[cfg(test)]
+mod test_diagnostics_and_equality;
+#[cfg(test)]
+mod test_inputs_and_recovery;
+#[cfg(test)]
+mod test_outputs_bootstrap_challenge;
+#[cfg(test)]
+mod test_outputs_wrapped_synced;
+
+pub use self::interface::{
+    CommitRevealBootstrapArtifact, CommitRevealBootstrapArtifactConstructorParams,
+    CommitRevealBootstrapArtifactParts, CommitRevealBootstrapArtifactReturn,
+    CommitRevealWrapBootstrapInput, IPairingStagePort, IssuedRootChallengeOutput,
+    IssuedRootChallengeOutputConstructorParams, IssuedRootChallengeOutputParts,
+    IssuedRootChallengeOutputReturn, MlKem1024ChallengeCiphertext,
+    MlKem1024ChallengeCiphertextConstructorParams, MlKem1024ChallengeCiphertextReturn,
+    MlKem1024P384ChallengeCiphertext, MlKem1024P384ChallengeCiphertextConstructorParams,
+    MlKem1024P384ChallengeCiphertextReturn, PairingBootstrapCommitmentArtifact,
+    PairingExecutionMetadata, PairingOutputKind, PairingOutputKindAdmissionReturn,
+    PairingPayloadRefusalParams, PairingPortDomain, PairingPortDomainAdmissionReturn,
+    PairingPortValidationError, PairingStageCallFuture, PairingStageInput, PairingStageOutput,
+    PairingStagePayload, PairingStagePortParams, PairingStagePortReturn,
+    PairwiseKemChallengeCiphertext, PreparedReaderBootstrapOutput,
+    PreparedReaderBootstrapOutputConstructorParams, PreparedReaderBootstrapOutputParts,
+    PreparedReaderBootstrapOutputReturn, Qr512WrapBootstrapInput, ReaderBootstrapInput,
+    ReaderUnwrapSecretsInput, RootChallengeInput, RootWrapBootstrapInput, RootWrapSecretsInput,
+    ScannedQr512BootstrapArtifact, ScannedQr512BootstrapArtifactConstructorParams,
+    ScannedQr512BootstrapArtifactReturn, SyncedReaderSecretsOutput,
+    SyncedReaderSecretsOutputConstructorParams, SyncedReaderSecretsOutputReturn,
+    SyncedRecipientSecretEntry, WrappedSecretsOutput, WrappedSecretsOutputConstructorParams,
+    WrappedSecretsOutputReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CommitRevealBootstrapArtifactConstructorParamsOverrides,
+    CommitRevealBootstrapArtifactPartsOverrides, CommitRevealWrapBootstrapInputOverrides,
+    IssuedRootChallengeOutputConstructorParamsOverrides, IssuedRootChallengeOutputPartsOverrides,
+    MlKem1024ChallengeCiphertextConstructorParamsOverrides,
+    MlKem1024P384ChallengeCiphertextConstructorParamsOverrides, PairingExecutionMetadataOverrides,
+    PairingPayloadRefusalParamsOverrides, PairingStagePayloadOverrides,
+    PairingStagePortParamsOverrides, PreparedReaderBootstrapOutputConstructorParamsOverrides,
+    PreparedReaderBootstrapOutputPartsOverrides, Qr512WrapBootstrapInputOverrides,
+    ReaderBootstrapInputOverrides, ReaderUnwrapSecretsInputOverrides, RootChallengeInputOverrides,
+    RootWrapSecretsInputOverrides, ScannedQr512BootstrapArtifactConstructorParamsOverrides,
+    SyncedReaderSecretsOutputConstructorParamsOverrides, SyncedRecipientSecretEntryOverrides,
+    WrappedSecretsOutputConstructorParamsOverrides, build_commit_reveal_bootstrap_artifact,
+    build_commit_reveal_bootstrap_artifact_constructor_params,
+    build_commit_reveal_bootstrap_artifact_parts, build_commit_reveal_wrap_bootstrap_input,
+    build_issued_root_challenge_output, build_issued_root_challenge_output_constructor_params,
+    build_issued_root_challenge_output_parts, build_ml_kem_1024_challenge_ciphertext,
+    build_ml_kem_1024_challenge_ciphertext_constructor_params,
+    build_ml_kem_1024_p384_challenge_ciphertext,
+    build_ml_kem_1024_p384_challenge_ciphertext_constructor_params,
+    build_pairing_execution_metadata, build_pairing_payload_refusal_params,
+    build_pairing_stage_payload, build_pairing_stage_port_params,
+    build_prepared_reader_bootstrap_output,
+    build_prepared_reader_bootstrap_output_constructor_params,
+    build_prepared_reader_bootstrap_output_parts, build_qr512_wrap_bootstrap_input,
+    build_reader_bootstrap_input, build_reader_unwrap_secrets_input, build_root_challenge_input,
+    build_root_wrap_secrets_input, build_scanned_qr512_bootstrap_artifact,
+    build_scanned_qr512_bootstrap_artifact_constructor_params, build_synced_reader_secrets_output,
+    build_synced_reader_secrets_output_constructor_params, build_synced_recipient_secret_entry,
+    build_wrapped_secrets_output, build_wrapped_secrets_output_constructor_params,
+};

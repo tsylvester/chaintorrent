@@ -1,1 +1,5 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.34s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking pairing-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-pairing-stage-port\packages\pairing-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.37s

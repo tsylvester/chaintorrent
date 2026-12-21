@@ -1,26 +1,53 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling transport-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\tf-transport-port-call\packages\transport-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.04s
+   Compiling pairing-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-pairing-stage-port\packages\pairing-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.08s
 ────────────
- Nextest run ID cc6d60d7-e54e-48cc-87be-435bb7cbe538 with nextest profile: measure
-    Starting 18 tests across 1 binary (99 tests skipped)
-        PASS [   0.153s] ( 1/18) transport-port call::test_contract_identifiers::contract_identifiers_admit_known_spellings_and_wire_codes_and_refuse_unknowns
-        PASS [   0.159s] ( 2/18) transport-port call::test_producer_contract::run_transport_producer_contract_refuses_invalid_preconditions
-        PASS [   0.159s] ( 3/18) transport-port call::test_call_refusals::transport_call_params_orders_canonically_and_aligns_default_builders
-        PASS [   0.182s] ( 4/18) transport-port call::test_call_refusals::call_transport_refuses_emitted_output_envelope_form_mismatch
-        PASS [   0.204s] ( 5/18) transport-port call::test_telemetry_harness::call_transport_telemetry_remains_complete_and_thread_isolated_under_concurrent_unarmed_and_armed_threads
-        PASS [   0.208s] ( 6/18) transport-port call::test_call_refusals::call_transport_refuses_unselected_identifier_without_port_invocation
-        PASS [   0.209s] ( 7/18) transport-port call::test_contract_identifiers::contract_violation_formats_secret_free_diagnostics_and_preserves_cause_downcasting
-        PASS [   0.211s] ( 8/18) transport-port call::test_contract_identifiers::contract_identifiers_and_records_project_metadata_and_canonical_order
-        PASS [   0.212s] ( 9/18) transport-port call::test_call_refusals::call_transport_refuses_input_envelope_form_mismatch_ahead_of_port_invocation
-        PASS [   0.231s] (10/18) transport-port call::test::transport_call_deps_debug_renders_only_canonical_member_identifiers
-        PASS [   0.237s] (11/18) transport-port call::test_call_dispatch::call_transport_refuses_emitted_output_conformance_and_request_binding_violations
-        PASS [   0.243s] (12/18) transport-port call::test_call_refusals::call_transport_propagates_port_error_and_opaque_member_source_unchanged
-        PASS [   0.248s] (13/18) transport-port call::test_call_dispatch::call_transport_dispatches_all_cohesive_operations_inside_structured_span
-        PASS [   2.876s] (14/18) transport-port call::test_producer_contract::run_transport_producer_contract_surfaces_acceptance_fixture_dispatch_and_output_violations
-        PASS [   4.259s] (15/18) transport-port call::test_consumer_contract::run_transport_consumer_contract_refuses_preconditions_accepted_failures_and_bad_fingerprints
-        PASS [   7.451s] (16/18) transport-port call::test_consumer_contract::run_transport_consumer_contract_detects_accepted_invalid_payloads_and_wrong_dispositions
-        PASS [  14.736s] (17/18) transport-port call::test_consumer_contract::run_transport_consumer_contract_verifies_accepted_bounds_refusals_and_secret_fingerprints
-        PASS [  26.577s] (18/18) transport-port call::test_producer_contract::run_transport_producer_contract_verifies_admitted_forms_and_peer_seeding
+ Nextest run ID cbec7edb-ddee-4355-8c13-d470d4a6b7c5 with nextest profile: measure
+    Starting 45 tests across 1 binary (60 tests skipped)
+        PASS [   0.134s] ( 1/45) pairing-stage-port port::test_inputs_and_recovery::recover_bootstrap_prepare_returns_none_supplied
+        PASS [   0.234s] ( 2/45) pairing-stage-port port::test_outputs_bootstrap_challenge::issued_challenge_output_refuses_invalid_pre_established_session_key_forms
+        PASS [   0.275s] ( 3/45) pairing-stage-port port::test_artifacts::pure_mlkem_challenge_ciphertext_refuses_all_zero_bytes
+        PASS [   0.275s] ( 4/45) pairing-stage-port port::test_inputs_and_recovery::recover_commit_reveal_root_wrap_moves_all_three_single_use_wrappers_intact
+        PASS [   0.279s] ( 5/45) pairing-stage-port port::test_outputs_bootstrap_challenge::prepared_bootstrap_output_validates_and_decomposes_into_parts
+        PASS [   0.286s] ( 6/45) pairing-stage-port port::test_inputs_and_recovery::stage_input_projects_session_commit_reveal_and_recovery_kind
+        PASS [   0.288s] ( 7/45) pairing-stage-port port::test_artifacts::pure_mlkem_challenge_ciphertext_validates_and_projects_suite
+        PASS [   0.289s] ( 8/45) pairing-stage-port port::test_inputs_and_recovery::payload_into_pre_effect_refusal_error_preserves_disposition_detail_and_single_use_inputs
+        PASS [   0.291s] ( 9/45) pairing-stage-port port::test::closed_identifiers_refuse_unknown_spellings_with_typed_domain
+        PASS [   0.309s] (10/45) pairing-stage-port port::test_artifacts::commit_reveal_artifact_refuses_zero_pre_commitment
+        PASS [   0.309s] (11/45) pairing-stage-port port::test_inputs_and_recovery::recover_challenge_encapsulate_moves_hedged_wrap_coins_intact
+        PASS [   0.324s] (12/45) pairing-stage-port port::test_artifacts::commit_reveal_artifact_refuses_invalid_token_forms
+        PASS [   0.326s] (13/45) pairing-stage-port port::test::closed_identifiers_round_trip_spellings_and_project_output_kind_slots
+        PASS [   0.327s] (14/45) pairing-stage-port port::test_diagnostics_and_equality::port_carriers_test_ct_eq_and_partial_eq_distinguish_secret_and_arm_changes
+        PASS [   0.327s] (15/45) pairing-stage-port port::test_inputs_and_recovery::stage_input_projects_exact_received_input_forms_across_all_arms
+        PASS [   0.331s] (16/45) pairing-stage-port port::test_outputs_bootstrap_challenge::issued_challenge_output_refuses_zero_root_challenge_randomness
+        PASS [   0.335s] (17/45) pairing-stage-port port::test_diagnostics_and_equality::port_carriers_debug_and_display_never_leak_secret_or_nonce_bytes
+        PASS [   0.339s] (18/45) pairing-stage-port port::test_outputs_bootstrap_challenge::issued_challenge_output_admits_64_byte_derived_key_and_decomposes_into_parts
+        PASS [   0.344s] (19/45) pairing-stage-port port::test_artifacts::scanned_qr512_artifact_validates_and_projects_commit_reveal_form
+        PASS [   0.351s] (20/45) pairing-stage-port port::test_artifacts::commit_reveal_artifact_validates_projects_and_decomposes_into_parts
+        PASS [   0.353s] (21/45) pairing-stage-port port::test::closed_sets_and_ordered_port_value_objects_follow_canonical_ord
+        PASS [   0.353s] (22/45) pairing-stage-port port::test_artifacts::hybrid_challenge_ciphertext_validates_and_projects_suite_and_p384_key
+        PASS [   0.353s] (23/45) pairing-stage-port port::test_outputs_bootstrap_challenge::issued_challenge_output_refuses_non_pq_root_commitment
+        PASS [   0.354s] (24/45) pairing-stage-port port::test_outputs_bootstrap_challenge::issued_challenge_output_refuses_challenge_ciphertext_suite_mismatch
+        PASS [   0.355s] (25/45) pairing-stage-port port::test_inputs_and_recovery::recover_reader_unwrap_moves_dk_pair_and_presence_nonce_intact
+        PASS [   0.356s] (26/45) pairing-stage-port port::test_artifacts::hybrid_challenge_ciphertext_refuses_non_uncompressed_sec1_tag
+        PASS [   0.358s] (27/45) pairing-stage-port port::test_artifacts::hybrid_challenge_ciphertext_refuses_zero_x_or_zero_y_coordinate
+        PASS [   0.492s] (28/45) pairing-stage-port port::test_outputs_bootstrap_challenge::prepared_bootstrap_output_refuses_mismatched_ephemeral_public_key_suite
+        PASS [   0.493s] (29/45) pairing-stage-port port::test::port_trait_is_dyn_compatible_and_validation_error_display_and_source_match_contract
+        PASS [   0.493s] (30/45) pairing-stage-port port::test_inputs_and_recovery::recover_qr_root_wrap_moves_coins_and_presence_nonce_intact
+        PASS [   0.217s] (31/45) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_refuses_pairwise_ephemeral_key_and_malformed_digest
+        PASS [   0.259s] (32/45) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_refuses_credential_chain_and_slot_key_mismatches
+        PASS [   0.202s] (33/45) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_refuses_incompatible_sas_and_commit_reveal_forms
+        PASS [   0.205s] (34/45) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_validates_and_exposes_accessors
+        PASS [   0.168s] (35/45) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_validates_and_exposes_accessors
+        PASS [   0.185s] (36/45) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_refuses_mismatched_pairwise_envelope_suite
+        PASS [   0.204s] (37/45) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_refuses_empty_and_over_ceiling_slot_keys
+        PASS [   0.493s] (38/45) pairing-stage-port port::test_artifacts::hybrid_challenge_ciphertext_refuses_zero_mlkem_before_sec1_check
+        PASS [   0.185s] (39/45) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_refuses_non_pq_root_commitment
+        PASS [   0.359s] (40/45) pairing-stage-port port::test_outputs_bootstrap_challenge::stage_output_projects_kind_session_form_and_output_slot_across_all_arms
+        PASS [   0.207s] (41/45) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_refuses_zero_verified_sas_digest
+        PASS [   0.493s] (42/45) pairing-stage-port port::test_artifacts::scanned_qr512_artifact_refuses_zero_commitment
+        PASS [   0.214s] (43/45) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_refuses_principal_chain_form_mismatch
+        PASS [   0.218s] (44/45) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_refuses_empty_and_over_ceiling_bundles
+        PASS [   0.170s] (45/45) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_refuses_zero_sas_transcript_digest
 ────────────
-     Summary [  26.578s] 18 tests run: 18 passed, 99 skipped
+     Summary [   0.494s] 45 tests run: 45 passed, 60 skipped
