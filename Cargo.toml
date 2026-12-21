@@ -41,6 +41,7 @@ members = [
     "packages/platform-paths-port",
     "packages/proof-port",
     "packages/protocol-products",
+    "packages/publisher-proof-port",
     "packages/redirect-port",
     "packages/seed-host-port",
     "packages/sidecar-stage-port",
