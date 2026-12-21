@@ -139,3 +139,89 @@
 //!   Decision: counts every verified consumer acceptance and refusal probe with checked `u32::checked_add` arithmetic.
 //!   Dependency: `accept_credential_store` from [`crate::acceptance`], `call_credential_store`, `arb_principal_id_for_form` and `arb_malformed_principal_id` from [`protocol_products::deployment_identity`], `SingleUseWrapper::eq` from [`boundary_wrappers::single_use_wrapper`], and `CredentialStoreError::into_unconsumed_inputs` from [`crate::error`].
 //!   Outcome: returns `CredentialStoreConsumerContractFuture` resolving to `Ok(CredentialStoreConsumerContractSuccessReturn { cases_verified })`.
+
+mod dispatch;
+mod interface;
+mod types_impl;
+
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_probes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_probes_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract_types;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_step;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_completion;
+#[cfg(test)]
+mod test_call_post_dispatch;
+#[cfg(test)]
+mod test_call_pre_dispatch;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_contract_types;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_support_faults;
+#[cfg(test)]
+mod test_support_port;
+#[cfg(test)]
+mod test_tracing;
+
+pub use self::dispatch::call_credential_store;
+pub use self::interface::{
+    CredentialStoreCallDeps, CredentialStoreCallFn, CredentialStoreCallOutputMismatchError,
+    CredentialStoreCallParams, CredentialStoreCallPayload, CredentialStoreCallReturn,
+    CredentialStoreMemberHandle, CredentialStoreMemberMap,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    CONTRACT_RUNNER_SEED_BYTE_LENGTH, CredentialStoreConsumerContractCheck,
+    CredentialStoreConsumerContractError, CredentialStoreConsumerContractFn,
+    CredentialStoreConsumerContractFuture, CredentialStoreConsumerContractParams,
+    CredentialStoreConsumerContractPayload, CredentialStoreConsumerContractReturn,
+    CredentialStoreConsumerContractSuccessReturn, CredentialStoreProducerContractCheck,
+    CredentialStoreProducerContractError, CredentialStoreProducerContractFn,
+    CredentialStoreProducerContractFuture, CredentialStoreProducerContractParams,
+    CredentialStoreProducerContractPayload, CredentialStoreProducerContractReturn,
+    CredentialStoreProducerContractSuccessReturn, MAX_CONTRACT_SAMPLE_COUNT,
+    MIN_CONTRACT_SAMPLE_COUNT, PreSeededActiveSlotsMap,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CredentialStoreCallDepsOverrides, CredentialStoreCallParamsOverrides,
+    CredentialStoreCallPayloadOverrides, CredentialStoreConsumerContractParamsOverrides,
+    CredentialStoreConsumerContractPayloadOverrides,
+    CredentialStoreConsumerContractSuccessReturnOverrides,
+    CredentialStoreProducerContractParamsOverrides,
+    CredentialStoreProducerContractPayloadOverrides,
+    CredentialStoreProducerContractSuccessReturnOverrides, build_credential_store_call_deps,
+    build_credential_store_call_params, build_credential_store_call_payload,
+    build_credential_store_consumer_contract_params,
+    build_credential_store_consumer_contract_payload,
+    build_credential_store_consumer_contract_success_return,
+    build_credential_store_producer_contract_params,
+    build_credential_store_producer_contract_payload,
+    build_credential_store_producer_contract_success_return, mock_call_credential_store,
+    mock_run_credential_store_consumer_contract, mock_run_credential_store_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_consumer_contract::run_credential_store_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_producer_contract::run_credential_store_producer_contract;
