@@ -98,16 +98,22 @@ pub struct PackageHostErrorParts {
     pub unconsumed_single_use_inputs: BTreeMap<PackageHostInputSlot, SingleUseWrapper>,
 }
 
-/// Uniquely owned move-only thread-safe `package-host-port` family error carrying concrete-independent failure dispositions, opaque member sources, closed refusal details, and pre-effect single-use input recovery (`!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc`/`Rc`, zero raw secret bytes; `XA-01`, `XA-02`, `XA-04`, `PR-01`, `PR-02`, `PR-09`).
+pub(super) struct PackageHostErrorInner {
+    pub(super) disposition: PackageHostDisposition,
+    pub(super) cause: PackageHostErrorCause,
+    pub(super) unconsumed_single_use_inputs: BTreeMap<PackageHostInputSlot, SingleUseWrapper>,
+}
+
+/// Pointer-sized, uniquely owned, move-only thread-safe `package-host-port` family error carrying concrete-independent failure dispositions, opaque member sources, closed refusal details, and pre-effect single-use input recovery behind `Box<PackageHostErrorInner>` (`!Clone`, `!Copy`, `Send + Sync + 'static`, `size_of == size_of::<usize>() < 128`, zero `Arc`/`Rc`, zero raw secret bytes; `XA-01`, `XA-02`, `XA-04@v2`, `PR-01`, `PR-02`, `PR-09`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, XA-02, XA-04, PR-01, PR-02, PR-09, BRANCH-CONSTRUCT-PRE-EFFECT-REFUSAL, BRANCH-INSPECT-CAUSE-NON-COMPETING-REFUSAL, BRANCH-INSPECT-UNCONSUMED-SINGLE-USE-FORMS, BRANCH-EXTRACT-UNCONSUMED-SINGLE-USE-INPUTS, BRANCH-DISPLAY-AND-DEBUG-REFUSAL-DETAIL-SECRET-FREE
-/// // Contract: PackageHostError::from_pre_effect_refusal derives the refusal detail's disposition, formats secret-free diagnostics, and recovers moved single-use inputs intact.
+/// // Covers: XA-01, XA-02, XA-04@v2, PR-01, PR-02, PR-09, BRANCH-CONSTRUCT-PRE-EFFECT-REFUSAL@v2, BRANCH-INSPECT-CAUSE-NON-COMPETING-REFUSAL, BRANCH-INSPECT-UNCONSUMED-SINGLE-USE-FORMS@v2, BRANCH-EXTRACT-UNCONSUMED-SINGLE-USE-INPUTS@v2, BRANCH-DISPLAY-AND-DEBUG-REFUSAL-DETAIL-SECRET-FREE
+/// // Contract: PackageHostError::from_pre_effect_refusal returns a pointer-sized boxed error deriving the refusal detail's disposition, formatting secret-free diagnostics, and recovering moved single-use inputs intact.
 /// // Arrange: PreEffectRefusalErrorParams carrying KeyPayloadMismatch and an empty unconsumed single-use input map.
-/// // Act: construct PackageHostError via from_pre_effect_refusal, inspect disposition, member_identifier, refusal_detail, Display, and into_unconsumed_single_use_inputs.
-/// // Assert: disposition is ValueRefusal, member_identifier is None, refusal_detail equals KeyPayloadMismatch, Display contains canonical names, and recovered map is empty.
+/// // Act: construct PackageHostError via from_pre_effect_refusal, inspect disposition, member_identifier, refusal_detail, has_unconsumed_single_use_inputs, Display, and into_unconsumed_single_use_inputs.
+/// // Assert: PackageHostError is pointer-sized (< 128 bytes), disposition is ValueRefusal, member_identifier is None, refusal_detail equals KeyPayloadMismatch, has_unconsumed_single_use_inputs is false, Display contains canonical names, and recovered map is empty.
 /// use std::collections::BTreeMap;
 ///
 /// use package_host_port::error::{
@@ -131,6 +137,11 @@ pub struct PackageHostErrorParts {
 /// let recovered = error.into_unconsumed_single_use_inputs();
 ///
 /// // Assert
+/// assert_eq!(
+///     std::mem::size_of::<PackageHostError>(),
+///     std::mem::size_of::<usize>()
+/// );
+/// assert!(std::mem::size_of::<PackageHostError>() < 128);
 /// assert_eq!(disposition, PackageHostDisposition::ValueRefusal);
 /// assert_eq!(member, None);
 /// assert_eq!(detail, Some(PackageHostRefusalDetail::KeyPayloadMismatch));
@@ -141,9 +152,7 @@ pub struct PackageHostErrorParts {
 /// assert!(recovered.is_empty());
 /// ```
 pub struct PackageHostError {
-    pub(super) disposition: PackageHostDisposition,
-    pub(super) cause: PackageHostErrorCause,
-    pub(super) unconsumed_single_use_inputs: BTreeMap<PackageHostInputSlot, SingleUseWrapper>,
+    pub(super) inner: Box<PackageHostErrorInner>,
 }
 
 /// Secret-free sample member error for `test-support` opaque-source preservation and downcasting checks (`Send + Sync + 'static`).

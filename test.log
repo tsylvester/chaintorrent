@@ -1,26 +1,38 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
 ────────────
- Nextest run ID 39da3061-9789-4400-9577-21cc80653948 with nextest profile: measure
-    Starting 19 tests across 1 binary (42 tests skipped)
-        PASS [   0.251s] ( 1/19) wallet-port acceptance::test_admitted::admits_valid_inspect_active_session_across_base_and_chain_pq
-        PASS [   0.258s] ( 2/19) wallet-port acceptance::test_slot_refusals::refuses_mismatched_session_slot_form
-        PASS [   0.280s] ( 3/19) wallet-port acceptance::test_admitted::admits_valid_sign_explicit_nonce_intent_across_base_and_chain_pq
-        PASS [   0.283s] ( 4/19) wallet-port acceptance::test_isolation_and_admitted::refuses_incomplete_declaration_cross_slot_relations_and_inheritance_rules
-        PASS [   0.285s] ( 5/19) wallet-port acceptance::test::refusal_kind_and_acceptance_inputs_preserve_canonical_ordering
-        PASS [   0.292s] ( 6/19) wallet-port acceptance::test::refusal_kind_refuses_unknown_names_and_wire_codes
-        PASS [   0.293s] ( 7/19) wallet-port acceptance::test_refusal_display::refusal_display_is_canonical_secret_free_and_error_source_is_none
-        PASS [   0.299s] ( 8/19) wallet-port acceptance::test_scope_and_bounds::refuses_unaccepted_operation_and_input_operation_mismatch
-        PASS [   0.302s] ( 9/19) wallet-port acceptance::test_slot_refusals::refuses_unsupported_signing_scheme_and_incompatible_signer_commitment
-        PASS [   0.304s] (10/19) wallet-port acceptance::test_scope_and_bounds::refuses_unsupported_member_namespace_and_plan_session_member_mismatch
-        PASS [   0.305s] (11/19) wallet-port acceptance::test_slot_refusals::refuses_unsatisfied_pq_anchor_policy_and_unaccepted_pq_anchor_form
-        PASS [   0.309s] (12/19) wallet-port acceptance::test::refusal_kind_spellings_and_wire_codes_round_trip
-        PASS [   0.312s] (13/19) wallet-port acceptance::test_isolation_and_admitted::refuses_forbidden_secret_material_and_disallowed_session_auth_secret
-        PASS [   0.315s] (14/19) wallet-port acceptance::test_scope_and_bounds::refuses_holder_access_scope_and_call_bounds_violations
-        PASS [   0.320s] (15/19) wallet-port acceptance::test_refusal_diagnostics::refusal_classification_and_input_slot_projections_cover_all_28_variants
-        PASS [   0.321s] (16/19) wallet-port acceptance::test_isolation_and_admitted::refuses_secret_policy_violating_and_unaccepted_presence_tickets
-        PASS [   0.321s] (17/19) wallet-port acceptance::test_scope_and_bounds::refuses_saga_run_compensation_and_finalizer_execution_scopes
-        PASS [   0.326s] (18/19) wallet-port acceptance::test_slot_refusals::refuses_unexpected_missing_and_mismatched_signing_request_slot
-        PASS [   0.330s] (19/19) wallet-port acceptance::test::default_builders_and_mock_function_conform_to_acceptance_signature
+ Nextest run ID 90885787-2553-42ec-9681-a550adc67c52 with nextest profile: measure
+    Starting 31 tests across 1 binary (13 tests skipped)
+        PASS [   0.393s] ( 1/31) package-host-port error::test_constructors_and_inspection::construct_pre_effect_refusal_derives_disposition_and_retains_single_use_inputs
+        PASS [   0.401s] ( 2/31) package-host-port error::test_recovery_fmt_and_equality::display_and_debug_member_source_are_secret_free_and_informative
+        PASS [   0.515s] ( 3/31) package-host-port error::test_constructors_and_inspection::inspect_non_competing_refusals_return_detail_without_member_or_competing_roots
+        PASS [   0.561s] ( 4/31) package-host-port error::test_recovery_fmt_and_equality::inspect_unconsumed_single_use_forms_preserves_slot_order_and_descriptors
+        PASS [   0.571s] ( 5/31) package-host-port error::test_downcast_and_error_source::downcast_member_source_returns_none_on_type_mismatch_or_refusal_detail
+        PASS [   0.580s] ( 6/31) package-host-port error::test_downcast_and_error_source::error_trait_source_preserves_declaration_error_and_nested_source_chain
+        PASS [   0.582s] ( 7/31) package-host-port error::test_dispositions_and_slots::post_custody_dispositions_forbid_single_use_recovery
+        PASS [   0.585s] ( 8/31) package-host-port error::test_constructors_and_inspection::construct_pre_effect_member_preserves_disposition_source_and_single_use_inputs
+        PASS [   0.585s] ( 9/31) package-host-port error::test_constructors_and_inspection::construct_post_custody_member_seals_empty_single_use_inputs
+        PASS [   0.586s] (10/31) package-host-port error::test_dispositions_and_slots::authority_violation_maps_to_canonical_kind_names
+        PASS [   0.585s] (11/31) package-host-port error::test_recovery_fmt_and_equality::extract_unconsumed_single_use_inputs_and_into_parts_move_wrappers_intact
+        PASS [   0.586s] (12/31) package-host-port error::test_refusal_details::replayed_failure_projects_settled_post_effect_failure_disposition
+        PASS [   0.587s] (13/31) package-host-port error::test_dispositions_and_slots::closed_sets_and_parameterized_identifiers_enforce_canonical_order
+        PASS [   0.587s] (14/31) package-host-port error::test_recovery_fmt_and_equality::dropping_unrecovered_error_drops_boxed_inner_and_single_use_inputs
+        PASS [   0.587s] (15/31) package-host-port error::test_constructors_and_inspection::inspect_member_source_exposes_member_and_borrowed_opaque_source
+        PASS [   0.588s] (16/31) package-host-port error::test_dispositions_and_slots::pre_effect_dispositions_admit_single_use_recovery
+        PASS [   0.588s] (17/31) package-host-port error::test_dispositions_and_slots::disposition_widening_and_narrowing_round_trip_losslessly
+        PASS [   0.588s] (18/31) package-host-port error::test_refusal_details::refusal_details_map_to_distinct_canonical_detail_names
+        PASS [   0.588s] (19/31) package-host-port error::test_refusal_details::twelve_value_refusal_details_project_value_refusal_disposition
+        PASS [   0.589s] (20/31) package-host-port error::test_downcast_and_error_source::downcast_member_source_returns_some_on_exact_type_match
+        PASS [   0.589s] (21/31) package-host-port error::test_constructors_and_inspection::inspect_competing_roots_refusal_exposes_competing_asset_roots
+        PASS [   0.588s] (22/31) package-host-port error::test_downcast_and_error_source::error_trait_source_returns_none_for_non_declaration_refusals
+        PASS [   0.589s] (23/31) package-host-port error::test_dispositions_and_slots::packument_failure_reason_maps_to_canonical_kind_names
+        PASS [   0.589s] (24/31) package-host-port error::test_refusal_details::refusal_detail_widening_and_narrowing_round_trip_losslessly
+        PASS [   0.589s] (25/31) package-host-port error::test_refusal_fmt::display_and_debug_refusal_details_render_deterministic_competing_roots_secret_free
+        PASS [   0.590s] (26/31) package-host-port error::test_dispositions_and_slots::package_host_slot_maps_to_canonical_prefixed_names
+        PASS [   0.609s] (27/31) package-host-port error::test_constructors_and_inspection::construct_replayed_failure_assigns_settled_disposition_and_empty_inputs
+        PASS [   0.608s] (28/31) package-host-port error::test_recovery_fmt_and_equality::outer_equality_ignores_opaque_source_and_compares_test_single_use_wrappers
+        PASS [   0.608s] (29/31) package-host-port error::test_downcast_and_error_source::error_trait_source_exposes_intact_member_error
+        PASS [   0.610s] (30/31) package-host-port error::test_refusal_details::live_lease_conflict_projects_pre_effect_failure_disposition
+        PASS [   0.617s] (31/31) package-host-port error::test_dispositions_and_slots::dispositions_map_to_canonical_names_and_nonzero_wire_codes
 ────────────
-     Summary [   0.331s] 19 tests run: 19 passed, 42 skipped
+     Summary [   0.618s] 31 tests run: 31 passed, 13 skipped

@@ -352,10 +352,11 @@ impl Display for PackageHostErrorParts {
 
 impl Debug for PackageHostError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        let forms = project_single_use_forms(&self.unconsumed_single_use_inputs);
+        let inner = &*self.inner;
+        let forms = project_single_use_forms(&inner.unconsumed_single_use_inputs);
         f.debug_struct("PackageHostError")
-            .field("disposition", &self.disposition.name())
-            .field("cause", &self.cause)
+            .field("disposition", &inner.disposition.name())
+            .field("cause", &inner.cause)
             .field("unconsumed_single_use_forms", &forms)
             .finish()
     }
@@ -363,15 +364,16 @@ impl Debug for PackageHostError {
 
 impl Display for PackageHostError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let inner = &*self.inner;
         write!(
             f,
             "package_host error (disposition={}); {}",
-            self.disposition.name(),
-            self.cause
+            inner.disposition.name(),
+            inner.cause
         )?;
-        if !self.unconsumed_single_use_inputs.is_empty() {
+        if !inner.unconsumed_single_use_inputs.is_empty() {
             f.write_str("; unconsumed_single_use_forms=")?;
-            fmt_single_use_form_map(f, &self.unconsumed_single_use_inputs)?;
+            fmt_single_use_form_map(f, &inner.unconsumed_single_use_inputs)?;
         }
         Ok(())
     }
@@ -379,7 +381,7 @@ impl Display for PackageHostError {
 
 impl Error for PackageHostError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match &self.cause {
+        match &self.inner.cause {
             PackageHostErrorCause::MemberSource { source, .. } => {
                 let err: &(dyn Error + 'static) = source.as_ref();
                 Some(err)

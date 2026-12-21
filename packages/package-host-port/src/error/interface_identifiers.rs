@@ -8,16 +8,16 @@ use crate::declaration::{
     CanonicalRegistryHost, DistTagName, PackageHostInputSlot, PackageHostOutputSlot, PackageVersion,
 };
 
-/// Closed four-arm concrete-independent failure disposition for `package-host-port` (`XA-01`, `XA-02`, `XA-04`, `PR-01`, `PR-02`, `PR-09`).
+/// Closed four-arm concrete-independent failure disposition for `package-host-port` (`XA-01`, `XA-02`, `XA-04@v2`, `PR-01`, `PR-02`, `PR-09`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, XA-02, XA-04, PR-01, PR-02, PR-09, BRANCH-CLOSED-SET-ORDER, BRANCH-DISPOSITION-SPELLING-AND-WIRE-CODE, BRANCH-DISPOSITION-ADMITS-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-WIDEN-AND-NARROW
+/// // Covers: XA-01, XA-02, XA-04@v2, PR-01, PR-02, PR-09, BRANCH-CLOSED-SET-ORDER, BRANCH-DISPOSITION-SPELLING-AND-WIRE-CODE, BRANCH-DISPOSITION-ADMITS-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-WIDEN-AND-NARROW
 /// // Contract: PackageHostDisposition exposes strictly ascending ALL with canonical names, nonzero wire codes, single-use recovery gating, and lossless narrowing.
 /// // Arrange: all four closed PackageHostDisposition variants.
 /// // Act: inspect names, wire codes, admits_single_use_recovery, and into_narrowing / into_disposition round-trips.
-/// // Assert: ALL is strictly ascending, wire codes are 1..=4, only ValueRefusal and PreEffectFailure admit recovery, and narrowing widens identically.
+/// // Assert: ALL is strictly ascending, names match the four canonical spellings, wire codes are 1..=4 (matching narrowed PreEffect and PostCustody subset wire codes), only ValueRefusal and PreEffectFailure admit recovery, and narrowing widens identically.
 /// use package_host_port::error::{
 ///     PackageHostDisposition, PackageHostDispositionNarrowing, PostCustodyPackageHostDisposition,
 ///     PreEffectPackageHostDisposition,

@@ -18,7 +18,7 @@ use super::interface::{
     PreEffectPackageHostDisposition,
 };
 
-/// Covers: XA-01, XA-02, XA-04, PR-01, PR-02, PR-09, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-01, XA-02, XA-04@v2, PR-01, PR-02, PR-09, BRANCH-CLOSED-SET-ORDER
 /// Contract: derived Ord ranks every parameterless closed set in strictly ascending ALL and nonzero wire_code order, orders Input ahead of Output in PackageHostSlot, and orders parameterized narrowing, authority-violation, and packument-failure enums deterministically.
 /// Arrange: ALL arrays for PackageHostDisposition, PreEffectPackageHostDisposition, PostCustodyPackageHostDisposition, and PackageHostSlot, plus distinct variants of PackageHostDispositionNarrowing, PackageHostAuthorityViolation, and PackumentSynthesisFailureReason.
 /// Act: collect ALL arrays into BTreeSets, inspect adjacent Ord pairs and wire_code values, and sort parameterized enum samples.
@@ -205,7 +205,7 @@ fn closed_sets_and_parameterized_identifiers_enforce_canonical_order() {
     assert_eq!(packument_set.as_slice(), &packument_samples);
 } // closed_sets_and_parameterized_identifiers_enforce_canonical_order
 
-/// Covers: XA-04, PR-01, BRANCH-DISPOSITION-SPELLING-AND-WIRE-CODE
+/// Covers: XA-04@v2, PR-01, BRANCH-DISPOSITION-SPELLING-AND-WIRE-CODE
 /// Contract: name() and wire_code() on PackageHostDisposition, PreEffectPackageHostDisposition, and PostCustodyPackageHostDisposition map each variant to its distinct snake-case spelling and nonzero u8 wire code matching widened dispositions.
 /// Arrange: ALL arrays of PackageHostDisposition, PreEffectPackageHostDisposition, and PostCustodyPackageHostDisposition.
 /// Act: map name() and wire_code() across all three disposition enums.
@@ -251,7 +251,7 @@ fn dispositions_map_to_canonical_names_and_nonzero_wire_codes() {
     );
 } // dispositions_map_to_canonical_names_and_nonzero_wire_codes
 
-/// Covers: XA-04, BRANCH-DISPOSITION-ADMITS-SINGLE-USE-RECOVERY
+/// Covers: XA-04@v2, BRANCH-DISPOSITION-ADMITS-SINGLE-USE-RECOVERY
 /// Contract: PackageHostDisposition::admits_single_use_recovery returns true for ValueRefusal and PreEffectFailure.
 /// Arrange: ValueRefusal and PreEffectFailure variants.
 /// Act: call admits_single_use_recovery on both pre-effect dispositions.
@@ -271,7 +271,7 @@ fn pre_effect_dispositions_admit_single_use_recovery() {
     assert!(admits_pre_effect);
 } // pre_effect_dispositions_admit_single_use_recovery
 
-/// Covers: XA-04, BRANCH-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY
+/// Covers: XA-04@v2, BRANCH-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY
 /// Contract: PackageHostDisposition::admits_single_use_recovery returns false for SettledPostEffectFailure and AmbiguousInFlightFailure.
 /// Arrange: SettledPostEffectFailure and AmbiguousInFlightFailure variants.
 /// Act: call admits_single_use_recovery on both post-custody dispositions.
@@ -291,7 +291,7 @@ fn post_custody_dispositions_forbid_single_use_recovery() {
     assert!(!admits_ambiguous);
 } // post_custody_dispositions_forbid_single_use_recovery
 
-/// Covers: XA-04, BRANCH-DISPOSITION-WIDEN-AND-NARROW
+/// Covers: XA-04@v2, BRANCH-DISPOSITION-WIDEN-AND-NARROW
 /// Contract: into_narrowing partitions PackageHostDisposition into PreEffect and PostCustody subsets and into_disposition widens each narrowed variant losslessly back to the original disposition.
 /// Arrange: all four PackageHostDisposition variants.
 /// Act: narrow each disposition via into_narrowing and widen each narrowed subset back via into_disposition.

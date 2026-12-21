@@ -27,7 +27,7 @@ use super::interface::{
     PreEffectPackageHostDisposition, PreEffectPackageHostRefusalDetail,
 };
 
-/// Covers: XA-01, XA-02, XA-04, PR-01, PR-02, PR-09, BRANCH-REFUSAL-DETAIL-NAME
+/// Covers: XA-01, XA-02, XA-04@v2, PR-01, PR-02, PR-09, BRANCH-REFUSAL-DETAIL-NAME
 /// Contract: detail_name() maps every one of the 13 PreEffectPackageHostRefusalDetail variants and all 14 PackageHostRefusalDetail variants to their distinct canonical snake-case spellings.
 /// Arrange: all 13 pre-effect refusal detail samples plus a ReplayedFailure sample.
 /// Act: evaluate detail_name() on each PreEffectPackageHostRefusalDetail and widened PackageHostRefusalDetail.
@@ -239,7 +239,7 @@ fn twelve_value_refusal_details_project_value_refusal_disposition() {
     );
 } // twelve_value_refusal_details_project_value_refusal_disposition
 
-/// Covers: XA-04, BRANCH-REFUSAL-DETAIL-LIVE-LEASE-PRE-EFFECT-DISPOSITION
+/// Covers: XA-04@v2, BRANCH-REFUSAL-DETAIL-LIVE-LEASE-PRE-EFFECT-DISPOSITION
 /// Contract: LiveLeaseConflict classifies as PreEffectFailure on both PreEffectPackageHostRefusalDetail and PackageHostRefusalDetail.
 /// Arrange: PreEffectPackageHostRefusalDetail::LiveLeaseConflict and PackageHostRefusalDetail::LiveLeaseConflict.
 /// Act: evaluate pre_effect_disposition() and disposition().
@@ -259,7 +259,7 @@ fn live_lease_conflict_projects_pre_effect_failure_disposition() {
     assert_eq!(wide_disp, PackageHostDisposition::PreEffectFailure);
 } // live_lease_conflict_projects_pre_effect_failure_disposition
 
-/// Covers: XA-04, BRANCH-REFUSAL-DETAIL-REPLAYED-SETTLED-DISPOSITION
+/// Covers: XA-04@v2, BRANCH-REFUSAL-DETAIL-REPLAYED-SETTLED-DISPOSITION
 /// Contract: PackageHostRefusalDetail::ReplayedFailure classifies as SettledPostEffectFailure.
 /// Arrange: PackageHostRefusalDetail::ReplayedFailure carrying a built ObservedSettlementOutcome.
 /// Act: call disposition().
@@ -280,7 +280,7 @@ fn replayed_failure_projects_settled_post_effect_failure_disposition() {
     assert_eq!(disp, PackageHostDisposition::SettledPostEffectFailure);
 } // replayed_failure_projects_settled_post_effect_failure_disposition
 
-/// Covers: XA-01, XA-02, XA-04, PR-01, PR-02, PR-09, BRANCH-REFUSAL-DETAIL-WIDEN-AND-NARROW
+/// Covers: XA-01, XA-02, XA-04@v2, PR-01, PR-02, PR-09, BRANCH-REFUSAL-DETAIL-WIDEN-AND-NARROW
 /// Contract: into_refusal_detail widens every one of the 13 pre-effect variants into PackageHostRefusalDetail and into_narrowing partitions all 14 PackageHostRefusalDetail variants losslessly.
 /// Arrange: all 13 pre-effect refusal detail samples and a ReplayedFailure outcome.
 /// Act: widen each pre-effect detail then narrow it back via into_narrowing, and narrow ReplayedFailure via into_narrowing.

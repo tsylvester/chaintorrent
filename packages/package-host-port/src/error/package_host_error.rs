@@ -13,56 +13,65 @@ use super::interface::{
     PostCustodyMemberErrorParams, PreEffectMemberErrorParams, PreEffectRefusalErrorParams,
     ReplayedFailureErrorParams,
 };
+use super::interface_error::PackageHostErrorInner;
 
 impl PackageHostError {
-    /// Infallibly constructs a pre-effect member [`PackageHostError`] preserving an opaque member source and moving unconsumed single-use inputs into private custody.
+    /// Infallibly constructs a pre-effect member [`PackageHostError`] preserving an opaque member source and moving unconsumed single-use inputs into uniquely owned boxed private custody.
     #[must_use]
     pub fn from_pre_effect_member(params: PreEffectMemberErrorParams) -> Self {
         Self {
-            disposition: params.disposition.into_disposition(),
-            cause: PackageHostErrorCause::MemberSource {
-                member: params.member,
-                source: params.source,
-            },
-            unconsumed_single_use_inputs: params.unconsumed_single_use_inputs,
+            inner: Box::new(PackageHostErrorInner {
+                disposition: params.disposition.into_disposition(),
+                cause: PackageHostErrorCause::MemberSource {
+                    member: params.member,
+                    source: params.source,
+                },
+                unconsumed_single_use_inputs: params.unconsumed_single_use_inputs,
+            }),
         }
     }
 
-    /// Infallibly constructs a post-custody member [`PackageHostError`] preserving an opaque member source and sealing zero single-use inputs.
+    /// Infallibly constructs a post-custody member [`PackageHostError`] preserving an opaque member source and sealing zero single-use inputs inside uniquely owned boxed private storage.
     #[must_use]
     pub fn from_post_custody_member(params: PostCustodyMemberErrorParams) -> Self {
         Self {
-            disposition: params.disposition.into_disposition(),
-            cause: PackageHostErrorCause::MemberSource {
-                member: params.member,
-                source: params.source,
-            },
-            unconsumed_single_use_inputs: BTreeMap::new(),
+            inner: Box::new(PackageHostErrorInner {
+                disposition: params.disposition.into_disposition(),
+                cause: PackageHostErrorCause::MemberSource {
+                    member: params.member,
+                    source: params.source,
+                },
+                unconsumed_single_use_inputs: BTreeMap::new(),
+            }),
         }
     }
 
-    /// Infallibly constructs a pre-effect refusal [`PackageHostError`] deriving its disposition from `params.detail` and moving unconsumed single-use inputs into private custody.
+    /// Infallibly constructs a pre-effect refusal [`PackageHostError`] deriving its disposition from `params.detail` and moving unconsumed single-use inputs into uniquely owned boxed private custody.
     #[must_use]
     pub fn from_pre_effect_refusal(params: PreEffectRefusalErrorParams) -> Self {
         let disposition = params.detail.pre_effect_disposition().into_disposition();
         Self {
-            disposition,
-            cause: PackageHostErrorCause::RefusalDetail(params.detail.into_refusal_detail()),
-            unconsumed_single_use_inputs: params.unconsumed_single_use_inputs,
+            inner: Box::new(PackageHostErrorInner {
+                disposition,
+                cause: PackageHostErrorCause::RefusalDetail(params.detail.into_refusal_detail()),
+                unconsumed_single_use_inputs: params.unconsumed_single_use_inputs,
+            }),
         }
     }
 
-    /// Infallibly constructs a settled replayed-failure [`PackageHostError`] carrying `params.outcome` and zero single-use inputs.
+    /// Infallibly constructs a settled replayed-failure [`PackageHostError`] carrying `params.outcome` and zero single-use inputs inside uniquely owned boxed private storage.
     #[must_use]
     pub fn from_replayed_failure(params: ReplayedFailureErrorParams) -> Self {
         Self {
-            disposition: PackageHostDisposition::SettledPostEffectFailure,
-            cause: PackageHostErrorCause::RefusalDetail(
-                PackageHostRefusalDetail::ReplayedFailure {
-                    outcome: params.outcome,
-                },
-            ),
-            unconsumed_single_use_inputs: BTreeMap::new(),
+            inner: Box::new(PackageHostErrorInner {
+                disposition: PackageHostDisposition::SettledPostEffectFailure,
+                cause: PackageHostErrorCause::RefusalDetail(
+                    PackageHostRefusalDetail::ReplayedFailure {
+                        outcome: params.outcome,
+                    },
+                ),
+                unconsumed_single_use_inputs: BTreeMap::new(),
+            }),
         }
     }
 
@@ -88,13 +97,13 @@ impl PackageHostError {
     /// Returns the concrete-independent four-arm failure disposition.
     #[must_use]
     pub const fn disposition(&self) -> PackageHostDisposition {
-        self.disposition
+        self.inner.disposition
     }
 
     /// Borrows the two-arm [`PackageHostErrorCauseRef`] view over this error's cause.
     #[must_use]
     pub fn cause(&self) -> PackageHostErrorCauseRef<'_> {
-        match &self.cause {
+        match &self.inner.cause {
             PackageHostErrorCause::MemberSource { member, source } => {
                 PackageHostErrorCauseRef::MemberSource {
                     member: *member,
@@ -110,7 +119,7 @@ impl PackageHostError {
     /// Returns `Some(member)` when this error carries an opaque member source, or `None` on family refusal details.
     #[must_use]
     pub const fn member_identifier(&self) -> Option<PackageHostIdentifier> {
-        match &self.cause {
+        match &self.inner.cause {
             PackageHostErrorCause::MemberSource { member, .. } => Some(*member),
             PackageHostErrorCause::RefusalDetail(_) => None,
         }
@@ -119,7 +128,7 @@ impl PackageHostError {
     /// Borrows `Some(&PackageHostRefusalDetail)` on family refusal details, or `None` on opaque member sources.
     #[must_use]
     pub const fn refusal_detail(&self) -> Option<&PackageHostRefusalDetail> {
-        match &self.cause {
+        match &self.inner.cause {
             PackageHostErrorCause::MemberSource { .. } => None,
             PackageHostErrorCause::RefusalDetail(detail) => Some(detail),
         }
@@ -128,7 +137,7 @@ impl PackageHostError {
     /// Borrows `Some(&CompetingAssetRoots)` on `PR-02` `CompetingAliasRoots` refusals, or `None` on all other causes.
     #[must_use]
     pub const fn competing_roots(&self) -> Option<&CompetingAssetRoots> {
-        match &self.cause {
+        match &self.inner.cause {
             PackageHostErrorCause::MemberSource { .. } => None,
             PackageHostErrorCause::RefusalDetail(detail) => match detail {
                 PackageHostRefusalDetail::CompetingAliasRoots {
@@ -154,7 +163,7 @@ impl PackageHostError {
     /// Downcasts an opaque `MemberSource` by shared reference to concrete member error type `E`, returning `None` on type mismatch or `RefusalDetail`.
     #[must_use]
     pub fn downcast_member_source<E: Error + 'static>(&self) -> Option<&E> {
-        match &self.cause {
+        match &self.inner.cause {
             PackageHostErrorCause::MemberSource { source, .. } => source.downcast_ref::<E>(),
             PackageHostErrorCause::RefusalDetail(_) => None,
         }
@@ -163,7 +172,7 @@ impl PackageHostError {
     /// Returns `true` when at least one unconsumed [`SingleUseWrapper`] input is held in private custody.
     #[must_use]
     pub fn has_unconsumed_single_use_inputs(&self) -> bool {
-        !self.unconsumed_single_use_inputs.is_empty()
+        !self.inner.unconsumed_single_use_inputs.is_empty()
     }
 
     /// Projects non-secret [`SingleUseFormDescriptor`] metadata for every custodied single-use input slot in deterministic `BTreeMap` order without reading payload bytes.
@@ -171,7 +180,8 @@ impl PackageHostError {
     pub fn unconsumed_single_use_forms(
         &self,
     ) -> BTreeMap<PackageHostInputSlot, SingleUseFormDescriptor> {
-        self.unconsumed_single_use_inputs
+        self.inner
+            .unconsumed_single_use_inputs
             .iter()
             .map(|(&slot, wrapper)| (slot, wrapper.form_descriptor()))
             .collect()
@@ -182,16 +192,18 @@ impl PackageHostError {
     pub fn into_unconsumed_single_use_inputs(
         self,
     ) -> BTreeMap<PackageHostInputSlot, SingleUseWrapper> {
-        self.unconsumed_single_use_inputs
+        let inner = *self.inner;
+        inner.unconsumed_single_use_inputs
     }
 
     /// Consumes `self` and decomposes it into owned [`PackageHostErrorParts`] without cloning or dropping single-use wrappers.
     #[must_use]
     pub fn into_parts(self) -> PackageHostErrorParts {
+        let inner = *self.inner;
         PackageHostErrorParts {
-            disposition: self.disposition,
-            cause: self.cause,
-            unconsumed_single_use_inputs: self.unconsumed_single_use_inputs,
+            disposition: inner.disposition,
+            cause: inner.cause,
+            unconsumed_single_use_inputs: inner.unconsumed_single_use_inputs,
         }
     }
 }
@@ -214,9 +226,11 @@ impl Eq for PackageHostErrorCause {}
 #[cfg(any(test, feature = "test-support"))]
 impl PartialEq for PackageHostError {
     fn eq(&self, other: &Self) -> bool {
-        self.disposition == other.disposition
-            && self.cause == other.cause
-            && self.unconsumed_single_use_inputs == other.unconsumed_single_use_inputs
+        let lhs = &*self.inner;
+        let rhs = &*other.inner;
+        lhs.disposition == rhs.disposition
+            && lhs.cause == rhs.cause
+            && lhs.unconsumed_single_use_inputs == rhs.unconsumed_single_use_inputs
     }
 }
 

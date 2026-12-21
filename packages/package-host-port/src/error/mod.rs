@@ -231,9 +231,13 @@ mod test_constructors_and_inspection;
 #[cfg(test)]
 mod test_dispositions_and_slots;
 #[cfg(test)]
+mod test_downcast_and_error_source;
+#[cfg(test)]
 mod test_recovery_fmt_and_equality;
 #[cfg(test)]
 mod test_refusal_details;
+#[cfg(test)]
+mod test_refusal_fmt;
 
 #[cfg(any(test, feature = "test-support"))]
 pub use interface::SamplePackageHostMemberError;

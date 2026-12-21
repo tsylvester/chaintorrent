@@ -1,11 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.69s
-   Doc-tests wallet_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+   Doc-tests package_host_port
 
-running 3 tests
-test packages\wallet-port\src\acceptance\interface.rs - acceptance::interface::WalletAcceptanceRefusalKind (line 29) ... ok
-test packages\wallet-port\src\acceptance\interface.rs - acceptance::interface::WalletCompositionRefusal (line 148) ... ok
-test packages\wallet-port\src\acceptance\evaluate.rs - acceptance::evaluate::accept_wallet_forms (line 17) ... ok
+running 4 tests
+test packages\package-host-port\src\error\interface_refusal.rs - error::interface_refusal::PackageHostRefusalDetail (line 99) ... ok
+test packages\package-host-port\src\error\interface_error.rs - error::interface_error::PackageHostError (line 111) ... ok
+test packages\package-host-port\src\error\interface_identifiers.rs - error::interface_identifiers::PackageHostSlot (line 104) ... ok
+test packages\package-host-port\src\error\interface_identifiers.rs - error::interface_identifiers::PackageHostDisposition (line 15) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.02s
 
-all doctests ran in 3.03s; merged doctests compilation took 2.86s
+all doctests ran in 1.53s; merged doctests compilation took 1.39s

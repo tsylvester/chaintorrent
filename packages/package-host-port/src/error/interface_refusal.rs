@@ -14,7 +14,7 @@ use super::interface_identifiers::{
     PackageHostAuthorityViolation, PackageHostSlot, PackumentSynthesisFailureReason,
 };
 
-/// Closed 13-variant pre-effect family refusal detail admitting unconsumed single-use input recovery by construction (`XA-01`, `XA-02`, `XA-04`, `PR-01`, `PR-02`, `PR-09`).
+/// Closed 13-variant pre-effect family refusal detail admitting unconsumed single-use input recovery by construction (`XA-01`, `XA-02`, `XA-04@v2`, `PR-01`, `PR-02`, `PR-09`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PreEffectPackageHostRefusalDetail {
     /// Boundary receipt failed form conformance for `expected_slot`.
@@ -92,12 +92,12 @@ pub enum PreEffectPackageHostRefusalDetail {
     },
 }
 
-/// Closed 14-variant family-level refusal detail carrying zero concrete or vendor error variants and zero raw secret bytes (`XA-01`, `XA-02`, `XA-04`, `PR-01`, `PR-02`, `PR-09`).
+/// Closed 14-variant family-level refusal detail carrying zero concrete or vendor error variants and zero raw secret bytes (`XA-01`, `XA-02`, `XA-04@v2`, `PR-01`, `PR-02`, `PR-09`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, XA-02, XA-04, PR-01, PR-02, PR-09, BRANCH-REFUSAL-DETAIL-NAME, BRANCH-REFUSAL-DETAIL-VALUE-REFUSAL-DISPOSITION, BRANCH-REFUSAL-DETAIL-LIVE-LEASE-PRE-EFFECT-DISPOSITION, BRANCH-REFUSAL-DETAIL-WIDEN-AND-NARROW
+/// // Covers: XA-01, XA-02, XA-04@v2, PR-01, PR-02, PR-09, BRANCH-REFUSAL-DETAIL-NAME, BRANCH-REFUSAL-DETAIL-VALUE-REFUSAL-DISPOSITION, BRANCH-REFUSAL-DETAIL-LIVE-LEASE-PRE-EFFECT-DISPOSITION, BRANCH-REFUSAL-DETAIL-WIDEN-AND-NARROW
 /// // Contract: PackageHostRefusalDetail exposes canonical detail names, disposition classifications, and lossless narrowing against PreEffectPackageHostRefusalDetail.
 /// // Arrange: PreEffectPackageHostRefusalDetail::LiveLeaseConflict and PreEffectPackageHostRefusalDetail::KeyPayloadMismatch.
 /// // Act: project pre_effect_disposition, widen via into_refusal_detail, inspect detail_name and disposition, and narrow back via into_narrowing.
