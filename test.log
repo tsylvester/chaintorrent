@@ -1,30 +1,24 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling ingest-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ingest-port-sub\packages\ingest-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.66s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.51s
 ────────────
- Nextest run ID 26e273b3-2580-4792-8cec-46864ef4d59d with nextest profile: measure
-    Starting 22 tests across 1 binary (95 tests skipped)
-        PASS [   0.376s] ( 1/22) ingest-port port_substitute::test_invoke_tarball::invoke_exhausts_call_budget_when_transient_queue_reaches_max_attempts
-        PASS [   0.422s] ( 2/22) ingest-port port_substitute::test_invoke_attestation_escrow::invoke_handles_escrow_coexistence_dead_root_recovery_and_dead_root_conflict
-        PASS [   0.424s] ( 3/22) ingest-port port_substitute::test_invoke_attestation_escrow::invoke_refuses_attestation_preimage_key_window_and_signature_violations
-        PASS [   0.420s] ( 4/22) ingest-port port_substitute::test_substitute::apply_mutation_refuses_invalid_inputs_without_mutating_state
-        PASS [   0.448s] ( 5/22) ingest-port port_substitute::test_invoke::invoke_refuses_malformed_product_receipts_across_all_three_operations
-        PASS [   0.453s] ( 6/22) ingest-port port_substitute::test_substitute::try_new_refuses_duplicate_hosted_alias_and_invalid_tarball_fixture
-        PASS [   0.452s] ( 7/22) ingest-port port_substitute::test::closed_set_enums_and_success_record_order_canonically
-        PASS [   0.461s] ( 8/22) ingest-port port_substitute::test_substitute::apply_mutation_applies_all_eight_valid_transitions
-        PASS [   0.463s] ( 9/22) ingest-port port_substitute::test_invoke_attestation_escrow::invoke_seals_p256_p384_and_recorded_absence_attestations
-        PASS [   0.459s] (10/22) ingest-port port_substitute::test::scenario_and_check_names_and_secret_free_debug_match_contract
-        PASS [   0.462s] (11/22) ingest-port port_substitute::test_invoke::invoke_refuses_all_five_outer_edge_service_states
-        PASS [   0.465s] (12/22) ingest-port port_substitute::test_contract_violations::port_contract_propagates_producer_and_consumer_contract_failures
-        PASS [   0.459s] (13/22) ingest-port port_substitute::test_contract::port_contract_refuses_missing_fault_member_empty_corpus_and_unencodable_fixture
-        PASS [   0.466s] (14/22) ingest-port port_substitute::test::substitute_error_display_and_source_cover_all_variants
-        PASS [   0.466s] (15/22) ingest-port port_substitute::test_substitute::try_new_refuses_invalid_declaration_and_all_zero_source_keys
-        PASS [   0.462s] (16/22) ingest-port port_substitute::test_contract::port_contract_error_display_and_source_cover_all_nine_variants
-        PASS [   0.472s] (17/22) ingest-port port_substitute::test_invoke_tarball::invoke_serves_immutable_tarball_after_transient_recovery_within_budget
-        PASS [   0.474s] (18/22) ingest-port port_substitute::test_substitute::try_new_valid_initializes_exact_snapshot_and_is_send_sync_static
-        PASS [   0.480s] (19/22) ingest-port port_substitute::test_invoke_tarball::invoke_refuses_tarball_not_found_faults_dead_root_ceiling_and_integrity_mismatch
-        PASS [   0.548s] (20/22) ingest-port port_substitute::test_contract_violations::port_contract_detects_all_four_scenario_violation_kinds
-        PASS [   0.554s] (21/22) ingest-port port_substitute::test_contract::port_contract_verifies_all_twelve_checks_against_in_memory_substitute
-        PASS [   0.566s] (22/22) ingest-port port_substitute::test_invoke::invoke_refuses_pre_decode_scope_and_composition_violations_without_upstream_attempts
+ Nextest run ID 021195ea-4646-4a9d-a465-f824dfa446e8 with nextest profile: measure
+    Starting 14 tests across 1 binary (134 tests skipped)
+        PASS [   0.162s] ( 1/14) cas-port port_substitute::test_invoke_commit_integrity::invoke_commit_refuses_ceiling_symlink_root_mismatch_and_incomplete_stream_fail_closed
+        PASS [   0.181s] ( 2/14) cas-port port_substitute::test_identifiers_setup_and_control::debug_display_and_error_source_omit_raw_secret_bytes_and_delegate_sources
+        PASS [   0.201s] ( 3/14) cas-port port_substitute::test_port_contract::port_contract_runner_refuses_invalid_preconditions
+        PASS [   0.214s] ( 4/14) cas-port port_substitute::test_invoke_outer_and_intake::invoke_outer_pre_custody_backend_offline_and_policy_denied_recover_ticket_and_emit_span
+        PASS [   0.221s] ( 5/14) cas-port port_substitute::test_setup_and_control::setup_validation_covers_zero_timestamp_lease_bounds_key_form_all_zero_and_valid
+        PASS [   0.223s] ( 6/14) cas-port port_substitute::test_invoke_lifecycle_and_policy::commit_finalize_compensate_serve_hit_cross_codec_and_policy_report_work_end_to_end
+        PASS [   0.225s] ( 7/14) cas-port port_substitute::test_invoke_quota_and_pins::quota_pressure_pin_protection_lru_eviction_and_non_reauthorizable_warnings_hold
+        PASS [   0.228s] ( 8/14) cas-port port_substitute::test_invoke_outer_and_intake::invoke_refuses_malformed_product_receipts_ahead_of_ticket_consumption
+        PASS [   0.228s] ( 9/14) cas-port port_substitute::test_setup_and_control::control_methods_and_subject_factory_clock_handle_valid_and_overflow_bounds
+        PASS [   0.228s] (10/14) cas-port port_substitute::test_invoke_outer_and_intake::invoke_refuses_invalid_context_pre_decode_and_acceptance_with_ticket_recovery
+        PASS [   0.242s] (11/14) cas-port port_substitute::test_identifiers_setup_and_control::closed_sets_and_ordered_structs_follow_strictly_ascending_ord_and_canonical_spellings
+        PASS [   0.245s] (12/14) cas-port port_substitute::test_invoke_fencing_and_faults::stage_key_fencing_live_lease_reclamation_and_post_custody_faults_hold
+        PASS [   0.374s] (13/14) cas-port port_substitute::test_port_contract::port_contract_runner_passes_all_seven_checks_against_substitute_subject_factory
+        PASS [   0.501s] (14/14) cas-port port_substitute::test_port_contract::port_contract_runner_surfaces_baseline_subject_clock_and_protocol_violations
 ────────────
-     Summary [   0.567s] 22 tests run: 22 passed, 95 skipped
+     Summary [   0.502s] 14 tests run: 14 passed, 134 skipped

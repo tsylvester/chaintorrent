@@ -49,8 +49,8 @@
 //!   - Direct workspace `tracing` instrumentation: executes every `ICasPort::invoke` call inside `"cas_substitute_invoke"` (`tracing::info_span!` carrying lowercase hex `run_key` and `stage_id` from `payload.idempotency_key.correlation_id()` and `payload.idempotency_key.stage_identity_digest()`, `run_key_scope = payload.idempotency_key.scope_kind().name()`, `run_key_issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis()`, `operation = params.plan_params.operation.name()`, `member = self.declaration.identifier().name()`, `envelope = payload.envelope.kind().name()`, and `substitute_state = active_state.name()`).
 //!     Emits secret-free structured outcome events (`duration_millis = 0_u64`, `CasDisposition::name`, `CasRecoveryAction::name`, refusal or opaque-source classification, and optional `SingleUseFormDescriptor` summary) and setting-named events (`"lease_duration_millis"`, `"plan_params.declared_tarball_byte_ceiling"`, `"plan_params.quota_form"`, `"MAX_CAS_COMMIT_SLICE_COUNT"`, and `"MAX_CAS_EVICTION_WARNING_RECORDS"`).
 //! - Cohesive `dyn`-compatible port-contract subject harness, `CasSubstituteSubjectFactory`, reusable `run_cas_port_contract`, and `mock.rs` builders:
-//!   - `ICasPortContractClock: Send + Sync` (`SharedCasPortContractClock = Arc<dyn ICasPortContractClock>`, requiring zero `Sized` bound, zero associated items, and zero generic methods) declaring fixed three-arity `fn advance_subject_clock(&self, params: AdvanceCasContractClockParams, payload: AdvanceCasContractClockPayload) -> AdvanceCasContractClockReturn` (`Result<u64, CasError>` over `AdvanceCasContractClockParams { pub delta_millis: u64 }` and fieldless `AdvanceCasContractClockPayload`).
-//!   - `ICasPortContractSubjectFactory: Send + Sync` (`SharedCasPortContractSubjectFactory = Arc<dyn ICasPortContractSubjectFactory>`, requiring zero `Sized` bound, zero associated items, and zero generic methods) declaring fixed three-arity `fn prepare_port_contract_subject(&self, params: PrepareCasPortContractSubjectParams, payload: PrepareCasPortContractSubjectPayload) -> PrepareCasPortContractSubjectReturn` (`Result<PreparedCasPortContractSubject, CasError>` over `PrepareCasPortContractSubjectParams { pub scenario: CasPortContractSubjectScenario, pub initial_unix_millis: u64, pub lease_duration_millis: u64 }`, fieldless `PrepareCasPortContractSubjectPayload`, and `PreparedCasPortContractSubject { pub call_member: CasRegisteredMember, pub reconcile_member: CasReconcileRegisteredMember, pub current_unix_millis: u64, pub clock_driver: SharedCasPortContractClock }` with metadata-only `Debug` and `!Clone`/`!Copy` over [`crate::call`] and [`crate::reconcile`]).
+//!   - `ICasPortContractClock: Send + Sync` (`SharedCasPortContractClock = Arc<dyn ICasPortContractClock>`, requiring zero `Sized` bound, zero associated items, and zero generic methods) declaring fixed three-arity `fn advance_subject_clock(&self, params: AdvanceCasContractClockParams, payload: AdvanceCasContractClockPayload) -> AdvanceCasContractClockReturn` (`Result<u64, Box<CasError>>` over `AdvanceCasContractClockParams { pub delta_millis: u64 }` and fieldless `AdvanceCasContractClockPayload`).
+//!   - `ICasPortContractSubjectFactory: Send + Sync` (`SharedCasPortContractSubjectFactory = Arc<dyn ICasPortContractSubjectFactory>`, requiring zero `Sized` bound, zero associated items, and zero generic methods) declaring fixed three-arity `fn prepare_port_contract_subject(&self, params: PrepareCasPortContractSubjectParams, payload: PrepareCasPortContractSubjectPayload) -> PrepareCasPortContractSubjectReturn` (`Result<PreparedCasPortContractSubject, Box<CasError>>` over `PrepareCasPortContractSubjectParams { pub scenario: CasPortContractSubjectScenario, pub initial_unix_millis: u64, pub lease_duration_millis: u64 }`, fieldless `PrepareCasPortContractSubjectPayload`, and `PreparedCasPortContractSubject { pub call_member: CasRegisteredMember, pub reconcile_member: CasReconcileRegisteredMember, pub current_unix_millis: u64, pub clock_driver: SharedCasPortContractClock }` with metadata-only `Debug` and `!Clone`/`!Copy` over [`crate::call`] and [`crate::reconcile`]).
 //!   - `CasSubstituteSubjectFactory` (`Clone`, form-descriptor-only `std::fmt::Debug`, `PartialEq`, `Eq`, `Send + Sync + 'static`), constructed via `CasSubstituteSubjectFactory::try_new(params: CasSubstituteSubjectFactoryConstructorParams) -> CasSubstituteSubjectFactoryTryNewReturn` (`{ pub declaration: CasMemberDeclaration, pub default_initial_unix_millis: u64, pub default_lease_duration_millis: u64, pub fingerprint_key: SecretWrapper }`), exposing `declaration(&self) -> &CasMemberDeclaration`, `const fn default_initial_unix_millis(&self) -> u64`, `const fn default_initial_nonzero_unix_millis(&self) -> std::num::NonZeroU64`, `const fn default_lease_duration_millis(&self) -> u64`, and `fingerprint_key_form(&self) -> SecretFormDescriptor`, and implementing `ICasPortContractSubjectFactory`.
 //!   - Four-slot port-contract runner types (`CasPortContractRunnerDeps { pub subject_factory: SharedCasPortContractSubjectFactory }` with `Clone` and metadata-only `Debug`, `CasPortContractRunnerParams { pub seed: [u8; 32], pub seeded_cases: u32, pub initial_unix_millis: u64, pub lease_duration_millis: u64 }`, `CasPortContractRunnerPayload { pub verified_tarball_fixtures: Vec<CasVerifiedTarballFixture>, pub producer_regressions: Vec<CasProducerRegressionCase>, pub consumer_regressions: Vec<CasConsumerRegressionCase> }` over [`crate::call`], `CasPortContractReport { pub member_identifier: CasIdentifier, pub verified_check_count: u16, pub verified_case_count: u64 }`, and `RunCasPortContractFn = fn(&CasPortContractRunnerDeps, CasPortContractRunnerParams, CasPortContractRunnerPayload) -> CasPortContractRunnerReturn`):
 //!     - Data-only fixture corpus rationale: passing `Vec<CasVerifiedTarballFixture>` as pure data objects lets `CasPortSubstitute` verify against `build_cas_verified_tarball_fixture_corpus()` from [`crate::call`] while `adapter-cas-filesystem` supplies cryptographically `CT-MERKLE-512-4K-V1`-hashed tarballs from its own test target without coupling `cas-port` to `hashing-port`.
@@ -135,7 +135,7 @@
 //! - `BRANCH-FACTORY-PREPARE-INVALID-TIMING`: Condition: `prepare_port_contract_subject` is invoked with `std::num::NonZeroU64::new(params.initial_unix_millis) == None` (`0_u64 < MIN_ISSUED_AT_UNIX_MILLIS`) or `!(MIN_LEASE_DURATION_MILLIS..=MAX_LEASE_DURATION_MILLIS).contains(&params.lease_duration_millis)`.
 //!   Decision: wraps `CasSubstituteMemberError::DeadlineArithmeticOverflow { current_unix_millis: params.initial_unix_millis, lease_duration_millis: params.lease_duration_millis }` via `CasError::from_pre_effect_member` under `CasPreEffectDisposition::ValueRefusal` on `CasOperationKind::InspectCachePolicy`.
 //!   Dependency: `std::num::NonZeroU64::new` and `CasError::from_pre_effect_member` from [`crate::error`].
-//!   Outcome: returns `Err(CasError)` (`CasDisposition::ValueRefusal`, `Member` downcastable to `CasSubstituteMemberError::DeadlineArithmeticOverflow`).
+//!   Outcome: returns `Err(Box<CasError>)` (`CasDisposition::ValueRefusal`, `Member` downcastable to `CasSubstituteMemberError::DeadlineArithmeticOverflow`).
 //! - `BRANCH-FACTORY-PREPARE-PORT-CONTRACT-SUBJECT`: Condition: `prepare_port_contract_subject` is invoked with `std::num::NonZeroU64::new(params.initial_unix_millis) == Some(initial_unix_millis)` and `params.lease_duration_millis` in `[MIN_LEASE_DURATION_MILLIS, MAX_LEASE_DURATION_MILLIS]`.
 //!   Decision: maps `CasPortContractSubjectScenario::Healthy` to `CasSubstituteState::Healthy` and `CasPortContractSubjectScenario::SymlinkContaminatedStaging` to `CasSubstituteState::SymlinkEntryDetected` via exhaustive `match`, constructs a fresh `CasPortSubstitute` via `CasPortSubstitute::from_subject_factory` configured to `params.lease_duration_millis`, and wires cloned handles into `CasRegisteredMember`, `CasReconcileRegisteredMember`, and `ICasPortContractClock`.
 //!   Dependency: `std::num::NonZeroU64::new`, `CasPortSubstitute::from_subject_factory`, and `CasPortSubstitute::configure_lease_duration`.
@@ -143,7 +143,7 @@
 //! - `BRANCH-CONTRACT-CLOCK-ADVANCE-OVERFLOW`: Condition: `advance_subject_clock` delegates to `CasPortSubstitute::advance_virtual_clock` and `u64::checked_add` overflows.
 //!   Decision: wraps `CasSubstituteMemberError::DeadlineArithmeticOverflow` inside a pre-effect `PreEffectFailure` `CasError` via `CasError::from_pre_effect_member`.
 //!   Dependency: `CasPortSubstitute::advance_virtual_clock` and `CasError::from_pre_effect_member` from [`crate::error`].
-//!   Outcome: returns `Err(CasError)` (`CasDisposition::PreEffectFailure`, `Member` downcastable to `CasSubstituteMemberError::DeadlineArithmeticOverflow`).
+//!   Outcome: returns `Err(Box<CasError>)` (`CasDisposition::PreEffectFailure`, `Member` downcastable to `CasSubstituteMemberError::DeadlineArithmeticOverflow`).
 //! - `BRANCH-CONTRACT-CLOCK-ADVANCE-SUCCESS`: Condition: `advance_subject_clock` delegates to `CasPortSubstitute::advance_virtual_clock` within `u64` range.
 //!   Decision: advances the subject substitute's virtual clock and returns `current_unix_millis`.
 //!   Dependency: `CasPortSubstitute::advance_virtual_clock`.
@@ -220,3 +220,95 @@
 //!   Decision: accumulates total verified cases via `u64::saturating_add` across all seven `CasPortContractCheck::ALL` suites and records the subject's `CasIdentifier` and `verified_check_count = 7_u16`.
 //!   Dependency: `run_cas_producer_contract`, `run_cas_consumer_contract`, and `call_cas` from [`crate::call`], `ICasPort::invoke` from [`crate::port`], `reconcile_cas` from [`crate::reconcile`], `call_idempotency_store` from [`idempotency_store_port::call`], `IdempotencyStorePortSubstitute` from [`idempotency_store_port::port_substitute`], and `u64::saturating_add`.
 //!   Outcome: returns `Ok(CasPortContractReport { member_identifier, verified_check_count: 7, verified_case_count })`.
+
+mod contract_checks_core;
+mod contract_checks_policy;
+mod contract_checks_reconcile;
+mod contract_helpers;
+mod contract_runner;
+mod contract_store_harness;
+mod identifiers_and_errors;
+mod interface;
+mod interface_contract;
+mod interface_identifiers_and_errors;
+mod interface_substitute;
+mod invoke_engine;
+mod invoke_intake;
+mod invoke_mutating;
+mod invoke_operations;
+mod invoke_precheck;
+mod invoke_storage;
+mod mock;
+mod mock_contract;
+mod setup_and_control;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_identifiers_setup_and_control;
+#[cfg(test)]
+mod test_invoke_commit_integrity;
+#[cfg(test)]
+mod test_invoke_fencing_and_faults;
+#[cfg(test)]
+mod test_invoke_lifecycle_and_policy;
+#[cfg(test)]
+mod test_invoke_outer_and_intake;
+#[cfg(test)]
+mod test_invoke_quota_and_pins;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_setup_and_control;
+
+pub use contract_runner::run_cas_port_contract;
+pub use interface::{
+    AdvanceCasContractClockParams, AdvanceCasContractClockPayload, AdvanceCasContractClockReturn,
+    AdvanceCasSubstituteClockParams, AdvanceCasSubstituteClockPayload,
+    AdvanceCasSubstituteClockReturn, CAS_PORT_CONTRACT_STORE_NAMESPACE,
+    CAS_SUBSTITUTE_DEFAULT_LEASE_DURATION_MILLIS, CAS_SUBSTITUTE_FINGERPRINT_CONTEXT,
+    CAS_SUBSTITUTE_FINGERPRINT_KEY_BYTES, CasPortContractCheck, CasPortContractHarnessError,
+    CasPortContractInvariant, CasPortContractReport, CasPortContractRunnerDeps,
+    CasPortContractRunnerParams, CasPortContractRunnerPayload, CasPortContractRunnerReturn,
+    CasPortContractSubjectScenario, CasPortContractViolation, CasPortSubstitute,
+    CasPortSubstituteConstructorParams, CasPortSubstituteSnapshot, CasPortSubstituteTryNewReturn,
+    CasSubstituteClockAdvanced, CasSubstituteControlError, CasSubstituteFromFactoryParams,
+    CasSubstituteLeaseConfigured, CasSubstituteMemberError, CasSubstituteSetupError,
+    CasSubstituteState, CasSubstituteStateTransitioned, CasSubstituteSubjectFactory,
+    CasSubstituteSubjectFactoryConstructorParams, CasSubstituteSubjectFactoryTryNewReturn,
+    ConfigureCasSubstituteLeaseParams, ConfigureCasSubstituteLeasePayload,
+    ConfigureCasSubstituteLeaseReturn, ICasPortContractClock, ICasPortContractSubjectFactory,
+    InspectCasSubstituteSnapshotParams, InspectCasSubstituteSnapshotPayload,
+    PrepareCasPortContractSubjectParams, PrepareCasPortContractSubjectPayload,
+    PrepareCasPortContractSubjectReturn, PreparedCasPortContractSubject, RunCasPortContractFn,
+    SharedCasPortContractClock, SharedCasPortContractSubjectFactory,
+    TransitionCasSubstituteStateParams, TransitionCasSubstituteStatePayload,
+};
+pub use mock::{
+    AdvanceCasContractClockParamsOverrides, AdvanceCasContractClockPayloadOverrides,
+    AdvanceCasSubstituteClockParamsOverrides, AdvanceCasSubstituteClockPayloadOverrides,
+    CasPortContractReportOverrides, CasPortContractRunnerDepsOverrides,
+    CasPortContractRunnerParamsOverrides, CasPortContractRunnerPayloadOverrides,
+    CasPortSubstituteConstructorParamsOverrides, CasPortSubstituteSnapshotOverrides,
+    CasSubstituteClockAdvancedOverrides, CasSubstituteFromFactoryParamsOverrides,
+    CasSubstituteLeaseConfiguredOverrides, CasSubstituteStateTransitionedOverrides,
+    CasSubstituteSubjectFactoryConstructorParamsOverrides,
+    ConfigureCasSubstituteLeaseParamsOverrides, ConfigureCasSubstituteLeasePayloadOverrides,
+    InspectCasSubstituteSnapshotParamsOverrides, InspectCasSubstituteSnapshotPayloadOverrides,
+    PrepareCasPortContractSubjectParamsOverrides, PrepareCasPortContractSubjectPayloadOverrides,
+    PreparedCasPortContractSubjectOverrides, TransitionCasSubstituteStateParamsOverrides,
+    TransitionCasSubstituteStatePayloadOverrides, build_advance_cas_contract_clock_params,
+    build_advance_cas_contract_clock_payload, build_advance_cas_substitute_clock_params,
+    build_advance_cas_substitute_clock_payload, build_cas_port_contract_report,
+    build_cas_port_contract_runner_deps, build_cas_port_contract_runner_params,
+    build_cas_port_contract_runner_payload, build_cas_port_substitute,
+    build_cas_port_substitute_constructor_params, build_cas_port_substitute_snapshot,
+    build_cas_substitute_clock_advanced, build_cas_substitute_from_factory_params,
+    build_cas_substitute_lease_configured, build_cas_substitute_state_transitioned,
+    build_cas_substitute_subject_factory, build_cas_substitute_subject_factory_constructor_params,
+    build_configure_cas_substitute_lease_params, build_configure_cas_substitute_lease_payload,
+    build_inspect_cas_substitute_snapshot_params, build_inspect_cas_substitute_snapshot_payload,
+    build_prepare_cas_port_contract_subject_params,
+    build_prepare_cas_port_contract_subject_payload, build_prepared_cas_port_contract_subject,
+    build_transition_cas_substitute_state_params, build_transition_cas_substitute_state_payload,
+    mock_run_cas_port_contract,
+};
