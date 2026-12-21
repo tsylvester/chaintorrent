@@ -1,126 +1,102 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
 ────────────
- Nextest run ID 5ad93c9b-ee24-420b-8727-f3698b439271 with nextest profile: measure
-    Starting 115 tests across 1 binary
-        PASS [   0.116s] (  1/115) cas-port acceptance::test::accept_cas_forms_refuses_hit_requiring_remote_or_authorization
-        PASS [   0.123s] (  2/115) cas-port acceptance::test_slots_and_commit::accept_cas_forms_refuses_missing_required_input_slots_in_order
-        PASS [   0.165s] (  3/115) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_missing_finality_on_irreversible_operations
-        PASS [   0.181s] (  4/115) cas-port acceptance::test::accept_cas_forms_refuses_unaccepted_quota_mode
-        PASS [   0.193s] (  5/115) cas-port acceptance::test::accept_cas_forms_refuses_zero_declared_tarball_byte_ceiling
-        PASS [   0.192s] (  6/115) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_finality_on_read_only_operations
-        PASS [   0.193s] (  7/115) cas-port acceptance::test::accept_cas_forms_refuses_declared_tarball_ceiling_above_member_limit
-        PASS [   0.193s] (  8/115) cas-port acceptance::test_display::refusal_display_formats_all_variants_with_canonical_spellings_and_none_source
-        PASS [   0.199s] (  9/115) cas-port acceptance::test_commit_and_pin::accept_cas_forms_refuses_non_plaintext_public_and_unaccepted_root_forms
-        PASS [   0.203s] ( 10/115) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_disallowed_execution_scopes
-        PASS [   0.215s] ( 11/115) cas-port acceptance::test_finality_and_scope::accept_cas_forms_enforces_crash_repetition_admission
-        PASS [   0.225s] ( 12/115) cas-port acceptance::test::accept_cas_forms_refuses_declared_tarball_ceiling_above_protocol_max
-        PASS [   0.232s] ( 13/115) cas-port acceptance::test::accept_cas_forms_refuses_ciphertext_store_coupling
-        PASS [   0.236s] ( 14/115) cas-port acceptance::test::accept_cas_forms_refuses_unaccepted_eviction_form
-        PASS [   0.236s] ( 15/115) cas-port acceptance::test_slots_and_commit::accept_cas_forms_refuses_out_of_bounds_public_single_use_ticket_lengths
-        PASS [   0.243s] ( 16/115) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_finality_outside_operation_admitted_set
-        PASS [   0.246s] ( 17/115) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_resumable_stage_wiring_compensable_handlers
-        PASS [   0.260s] ( 18/115) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_resumable_when_operation_can_refuse_after_own_effect
-        PASS [   0.260s] ( 19/115) cas-port acceptance::test_operations_and_display::accept_cas_forms_admits_pin_and_unpin_project
-        PASS [   0.262s] ( 20/115) cas-port acceptance::test_operations_and_display::accept_cas_forms_admits_finalize_commit_and_compensate_commit
-        PASS [   0.267s] ( 21/115) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_saga_wiring_on_read_only_operations
-        PASS [   0.276s] ( 22/115) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_compensable_stage_missing_saga_wiring
-        PASS [   0.278s] ( 23/115) cas-port acceptance::test_commit_and_pin::accept_cas_forms_refuses_invalid_and_unaccepted_pin_forms
-        PASS [   0.278s] ( 24/115) cas-port acceptance::test_operations_and_display::accept_cas_forms_admits_enforce_quota_eviction_and_inspect_cache_policy
-        PASS [   0.283s] ( 25/115) cas-port acceptance::test::accept_cas_forms_enforces_bounded_quota_against_effective_tarball_ceiling
-        PASS [   0.293s] ( 26/115) cas-port acceptance::test_operations_and_display::accept_cas_forms_admits_commit_artifact_and_computes_eviction_warning_exposure
-        PASS [   0.362s] ( 27/115) cas-port acceptance::test_slots_and_commit::accept_cas_forms_refuses_unexpected_input_slots_in_deterministic_order
-        PASS [   0.540s] ( 28/115) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_terminal_finality_on_irreversible_operations
-        PASS [   0.281s] ( 29/115) cas-port declaration::test_slots_and_fingerprint::stage_plan_input_fingerprint_validates_inputs_and_distinguishes_fields
-        PASS [   0.296s] ( 30/115) cas-port declaration::test_slots_and_fingerprint::output_slot_forms_from_admitted_and_try_new_round_trip_all_operations
-        PASS [   0.587s] ( 31/115) cas-port acceptance::test_commit_and_pin::accept_cas_forms_refuses_commit_slot_mismatch_and_unaccepted_provenance
-        PASS [   0.340s] ( 32/115) cas-port declaration::test_member_and_error::member_declaration_from_cohesive_and_try_new_round_trip_and_lookup
-        PASS [   0.602s] ( 33/115) cas-port acceptance::test::default_builders_and_mock_accept_cas_forms_align_with_real_acceptance
-        PASS [   0.614s] ( 34/115) cas-port acceptance::test_operations_and_display::accept_cas_forms_admits_serve_hit_without_remote_or_auth
-        PASS [   0.424s] ( 35/115) cas-port declaration::test::operation_kind_classifies_irreversible_and_read_only_operations
-        PASS [   0.439s] ( 36/115) cas-port declaration::test_declarations_and_error::operation_declaration_from_valid_and_try_new_round_trip
-        PASS [   0.353s] ( 37/115) cas-port error::test::boundary_unit_closed_sets_admit_known_and_refuse_unknown_names_and_wire_codes
-        PASS [   0.389s] ( 38/115) cas-port declaration::test_forms_and_values::root_form_refuses_all_non_plaintext_public_variants
-        PASS [   0.407s] ( 39/115) cas-port declaration::test_forms_and_values::quota_and_provenance_form_descriptors_project_expected_fields
-        PASS [   0.404s] ( 40/115) cas-port declaration::test_forms_and_values::quota_bytes_validates_positive_ceiling_and_wraps_non_zero
-        PASS [   0.448s] ( 41/115) cas-port declaration::test::finality_mode_narrows_and_admitted_finality_widens
-        PASS [   0.406s] ( 42/115) cas-port declaration::test_forms_and_values::root_form_admits_plaintext_public_and_projects_forms
-        PASS [   0.461s] ( 43/115) cas-port declaration::test::boundary_admitted_closed_sets_order_spell_and_round_trip
-        PASS [   0.451s] ( 44/115) cas-port declaration::test::helper_and_parameterized_closed_sets_order_spell_and_widen
-        PASS [   0.382s] ( 45/115) cas-port declaration::test_member_and_error::declaration_error_display_and_source_cover_all_variants
-        PASS [   0.529s] ( 46/115) cas-port acceptance::test_slots_and_commit::accept_cas_forms_refuses_public_single_use_ticket_when_member_disables_it
-        PASS [   0.363s] ( 47/115) cas-port error::test::irreversible_operation_target_widens_all_six_mutating_operations
-        PASS [   0.658s] ( 48/115) cas-port acceptance::test_commit_and_pin::validate_authorized_deployment_id_form_refuses_unadmitted_deployment_id_form
-        PASS [   0.443s] ( 49/115) cas-port declaration::test_forms_and_values::project_pin_id_validates_bounds_and_converts_from_fingerprint
-        PASS [   0.663s] ( 50/115) cas-port acceptance::test::accept_cas_forms_refuses_symlink_policy_violation_first
-        PASS [   0.403s] ( 51/115) cas-port declaration::test_member_and_error::member_declaration_try_new_refuses_incomplete_or_non_compliant_declarations
-        PASS [   0.541s] ( 52/115) cas-port acceptance::test_slots_and_commit::accept_cas_forms_refuses_secret_single_use_tickets_ahead_of_slot_layout_checks
-        PASS [   0.472s] ( 53/115) cas-port declaration::test_forms_and_values::input_slot_forms_validates_single_use_ticket_slot
-        PASS [   0.495s] ( 54/115) cas-port declaration::test_declarations_and_error::operation_declaration_try_new_refuses_invalid_combinations
-        PASS [   0.170s] ( 55/115) cas-port error::test::pre_effect_dispositions_admit_single_use_and_round_trip_narrowing
-        PASS [   0.431s] ( 56/115) cas-port error::test::closed_set_all_and_parameterized_descriptors_order_strictly_ascending
-        PASS [   0.163s] ( 57/115) cas-port error::test_construction::infallible_constructors_and_from_valid_cover_all_eight_arms
-        PASS [   0.456s] ( 58/115) cas-port declaration::test_slots_and_fingerprint::output_slot_forms_try_new_refuses_invalid_slots_policies_and_inheritance
-        PASS [   0.205s] ( 59/115) cas-port error::test::post_custody_dispositions_refuse_single_use_and_round_trip_narrowing
-        PASS [   0.507s] ( 60/115) cas-port declaration::test_forms_and_values::root_form_matches_and_rejects_commit_artifact_slot_combinations
-        PASS [   0.171s] ( 61/115) cas-port error::test_diagnostics_and_equality::diagnostics_across_all_error_types_are_secret_free_and_actionable
-        PASS [   0.199s] ( 62/115) cas-port error::test_construction::try_new_admits_all_eight_valid_arms_matching_from_valid
-        PASS [   0.155s] ( 63/115) cas-port error::test_inspection_and_recovery::constructor_error_exposes_reason_source_and_ticket_recovery
-        PASS [   0.537s] ( 64/115) cas-port declaration::test_forms_and_values::tarball_byte_limit_enforces_bounds_and_maps_presets
-        PASS [   0.163s] ( 65/115) cas-port error::test_inspection_and_recovery::inspect_refusal_cause_projects_detail_none_sources_and_delegates_recovery_action
-        PASS [   0.210s] ( 66/115) cas-port error::test_diagnostics_and_equality::test_outer_error_equality_detects_mismatches_across_all_outer_fields_and_ticket_bytes
-        PASS [   0.187s] ( 67/115) cas-port error::test_refusal::key_payload_mismatch_and_claimed_output_map_to_fresh_idempotency_key
-        PASS [   0.186s] ( 68/115) cas-port error::test_refusal::lease_and_unknown_resume_key_refusals_map_to_await_or_reconcile
-        PASS [   0.199s] ( 69/115) cas-port error::test_inspection_and_recovery::into_recovery_split_preserves_opaque_member_source_and_moves_ticket
-        PASS [   0.214s] ( 70/115) cas-port error::test_inspection_and_recovery::inspect_member_cause_projects_opaque_source_downcast_and_recovery_actions
-        PASS [   0.210s] ( 71/115) cas-port error::test_refusal::artifact_not_found_maps_to_advance_to_next_resolution_source
-        PASS [   0.249s] ( 72/115) cas-port error::test_diagnostics_and_equality::test_outer_error_equality_matches_across_identical_outer_fields_and_ignores_opaque_member_payload
-        PASS [   0.279s] ( 73/115) cas-port error::test_refusal::integrity_and_symlink_refusals_map_to_discard_and_refetch
-        PASS [   0.272s] ( 74/115) cas-port error::test_refusal::replayed_failure_maps_to_inspect_settled_outcome_and_compensate_or_escalate
-        PASS [   0.285s] ( 75/115) cas-port error::test_inspection_and_recovery::into_unconsumed_single_use_ticket_extracts_ticket_by_move
-        PASS [   0.256s] ( 76/115) cas-port port::test::closed_set_identifiers_and_ordered_records_preserve_canonical_order_and_admissions
-        PASS [   0.262s] ( 77/115) cas-port port::test_dispatch_and_diagnostics::icas_port_dynamic_dispatch_handles_success_and_pre_effect_error_recovery
-        PASS [   0.299s] ( 78/115) cas-port error::test_try_new_refusals::try_new_refuses_operation_and_refusal_detail_mismatches
-        PASS [   0.234s] ( 79/115) cas-port port::test_execution_context::invocation_envelope_inspection_and_single_use_move_extraction_cover_fresh_and_resume
-        PASS [   0.323s] ( 80/115) cas-port error::test_try_new_refusals::try_new_refuses_single_use_ticket_on_ticketless_refusals
-        PASS [   0.226s] ( 81/115) cas-port port::test_pre_decode::commit_slice_form_and_input_slot_form_projections_cover_all_eight_operations
-        PASS [   0.357s] ( 82/115) cas-port error::test_refusal::refusal_subsets_widen_and_all_twenty_one_details_narrow_bijectively
-        PASS [   0.371s] ( 83/115) cas-port error::test_refusal::quota_and_pinning_refusals_map_to_adjust_quota_or_unpin
-        PASS [   0.357s] ( 84/115) cas-port error::test_try_new_refusals::try_new_refuses_post_custody_disposition_carrying_single_use_ticket
-        PASS [   0.268s] ( 85/115) cas-port port::test_outputs::cache_policy_report_hit_rate_and_validation_enforce_all_invariants
-        PASS [   0.352s] ( 86/115) cas-port port::test::pin_slot_relations_and_commit_provenance_projections_match_contract
-        PASS [   0.350s] ( 87/115) cas-port port::test_dispatch_and_diagnostics::port_validation_error_and_move_only_debug_are_secret_free_with_exact_error_sources
-        PASS [   0.420s] ( 88/115) cas-port error::test_refusal::wiring_and_policy_refusals_map_to_verify_plan_and_member_wiring
-        PASS [   0.338s] ( 89/115) cas-port port::test_outputs::committed_artifact_validate_receipt_checks_length_form_encoding_and_root_match
-        PASS [   0.291s] ( 90/115) cas-port reconcile::test::closed_sets_and_ordered_records_preserve_strict_total_order
-        PASS [   0.405s] ( 91/115) cas-port port::test_dispatch_and_diagnostics::test_support_equality_compares_fields_and_constant_time_single_use_tickets
-        PASS [   0.456s] ( 92/115) cas-port error::test_try_new_refusals::try_new_refuses_unselected_identifier_with_member_or_post_custody
-        PASS [   0.391s] ( 93/115) cas-port port::test_fingerprint_and_context::input_fingerprint_is_deterministic_and_sensitive_across_chunked_commits_and_operations
-        PASS [   0.210s] ( 94/115) cas-port reconcile::test_failure_settlement::reconcile_unresolved_definitive_settled_and_post_invoke_conformance_paths_hold
-        PASS [   0.334s] ( 95/115) cas-port port::test_served_and_cas_output::cas_output_projections_slot_forms_and_receipt_validation_cover_all_eight_arms
-        PASS [   0.306s] ( 96/115) cas-port reconcile::test::registered_member_debug_formats_declaration_metadata_only
-        PASS [   0.404s] ( 97/115) cas-port port::test_execution_context::validate_execution_context_enforces_scope_read_only_resume_and_fencing_token_rules
-        PASS [   0.192s] ( 98/115) cas-port reconcile::test_pre_store_and_replay::reconcile_pre_store_member_clock_scope_read_only_and_acceptance_guards_hold
-        PASS [   0.492s] ( 99/115) cas-port error::test_try_new_refusals::try_new_refuses_post_custody_disposition_on_read_only_operations
-        PASS [   0.300s] (100/115) cas-port reconcile::test_error_surface::reconcile_error_recovery_split_secret_free_diagnostics_and_outer_eq_hold
-        PASS [   0.327s] (101/115) cas-port reconcile::test::closed_identifiers_round_trip_and_refuse_unknown_boundaries
-        PASS [   0.245s] (102/115) cas-port reconcile::test_outcome_codec::outcome_frame_encode_rejects_invalid_receipt_and_excessive_pins
-        PASS [   0.350s] (103/115) cas-port reconcile::test::retry_mode_success_projections_size_bounds_and_function_mock_hold
-        PASS [   0.340s] (104/115) cas-port reconcile::test_error_surface::reconcile_error_inspection_escalation_and_member_downcasting_cover_all_variants
-        PASS [   0.268s] (105/115) cas-port reconcile::test_outcome_codec::outcome_frame_encode_refuses_read_only_outputs
-        PASS [   0.230s] (106/115) cas-port reconcile::test_outcome_decode_malformed::outcome_frame_decode_refuses_all_malformed_inputs
-        PASS [   0.274s] (107/115) cas-port reconcile::test_observed_fact_codec::observed_fact_frame_encodes_decodes_and_refuses_malformed_frames
-        PASS [   0.191s] (108/115) cas-port reconcile::test_reclaimed_violations::reconcile_reclaimed_record_invariant_violations_fail_closed_before_cas_invoke
-        PASS [   0.204s] (109/115) cas-port reconcile::test_reclaimed_and_settlement::reconcile_committed_direct_resume_and_rerun_after_unknown_key_settle_and_replay
-        PASS [   0.187s] (110/115) cas-port reconcile::test_settled_replay::reconcile_store_resume_propagation_and_settled_replay_paths_hold
-        PASS [   0.250s] (111/115) cas-port reconcile::test_outcome_codec::outcome_frame_round_trips_all_six_mutating_cas_outputs
-        PASS [   0.401s] (112/115) cas-port port::test_served_and_cas_output::served_tarball_validate_receipt_enforces_bounds_commitments_and_contiguous_coverage
-        PASS [   0.229s] (113/115) cas-port reconcile::test_pre_store_and_replay::reconcile_pre_store_permission_and_retry_input_checks_fail_closed
-        PASS [   0.435s] (114/115) cas-port port::test_pre_decode::verify_pre_decode_receipt_enforces_operation_secret_slice_bounds_and_pin_invariants
-        PASS [   0.524s] (115/115) cas-port port::test_fingerprint_and_context::input_fingerprint_refuses_context_operation_plan_slice_count_and_product_errors
+ Nextest run ID b83517f7-a150-4024-bc9c-92672769517f with nextest profile: measure
+    Starting 95 tests across 1 binary
+        PASS [   0.157s] ( 1/95) ingest-port call::test_producer_contract::producer_contract_detects_member_failure_form_decode_and_provenance_violations
+        PASS [   0.227s] ( 2/95) ingest-port acceptance::test_relations_and_slots::declaration_checks_enforce_output_inheritance_coverage_and_compatibility
+        PASS [   0.287s] ( 3/95) ingest-port call::test::check_identifier_spellings_and_deps_debug_are_canonical
+        PASS [   0.359s] ( 4/95) ingest-port call::test_call_dispatch::call_ingest_propagates_member_errors_intact_and_records_bound_events
+        PASS [   0.364s] ( 5/95) ingest-port call::test::standalone_function_mocks_satisfy_fn_aliases_and_align_outputs
+        PASS [   0.370s] ( 6/95) ingest-port acceptance::test_policy_and_bounds::disallowed_execution_idempotency_scopes_are_refused
+        PASS [   0.372s] ( 7/95) ingest-port call::test::contract_errors_format_canonical_display_and_source
+        PASS [   0.372s] ( 8/95) ingest-port call::test_consumer_contract::consumer_contract_verifies_all_five_checks_on_conformant_member
+        PASS [   0.374s] ( 9/95) ingest-port acceptance::test_descriptors_and_admit::valid_compositions_admit_full_bundle_and_active_slot_and_project_output_forms
+        PASS [   0.392s] (10/95) ingest-port acceptance::test::real_and_mock_acceptance_functions_conform_to_fn_pointer_and_match_defaults
+        PASS [   0.406s] (11/95) ingest-port call::test_telemetry_harness::call_ingest_telemetry_remains_complete_and_thread_isolated_under_concurrent_unarmed_and_armed_threads
+        PASS [   0.407s] (12/95) ingest-port acceptance::test::received_slot_form_projects_slot_source_namespace_and_none_single_use
+        PASS [   0.428s] (13/95) ingest-port acceptance::test::refusal_display_is_secret_free_and_error_source_is_none_for_every_variant
+        PASS [   0.428s] (14/95) ingest-port acceptance::test_descriptors_and_admit::input_slot_descriptor_field_mismatches_are_refused
+        PASS [   0.433s] (15/95) ingest-port call::test::closed_set_and_record_order_matches_declaration
+        PASS [   0.433s] (16/95) ingest-port call::test_call_dispatch::call_ingest_dispatches_and_verifies_outputs_across_operations_and_yields
+        PASS [   0.205s] (17/95) ingest-port declaration::test_attestation_and_escrow::release_attestation_product_enforces_invariants_and_roundtrips
+        PASS [   0.435s] (18/95) ingest-port acceptance::test_relations_and_slots::operation_slot_mismatch_and_output_arm_on_input_slot_are_refused
+        PASS [   0.434s] (19/95) ingest-port call::test_call_refusals::call_ingest_refuses_unselected_identifier_with_telemetry
+        PASS [   0.444s] (20/95) ingest-port call::test_call_refusals::call_ingest_refuses_mismatched_input_receipt_forms_before_invoke
+        PASS [   0.444s] (21/95) ingest-port call::test_producer_contract::producer_contract_rejects_incomplete_corpus_bad_declaration_and_encoding
+        PASS [   0.450s] (22/95) ingest-port call::test_call_dispatch::call_ingest_refuses_non_conformant_member_outputs
+        PASS [   0.450s] (23/95) ingest-port declaration::test_attestation_and_escrow::escrow_provenance_product_and_binding_enforce_pc02_invariants
+        PASS [   0.293s] (24/95) ingest-port declaration::test_attestation_and_escrow::evaluate_attestation_enforces_every_verification_and_refusal_branch
+        PASS [   0.451s] (25/95) ingest-port acceptance::test::closed_set_and_record_types_order_deterministically_via_derived_ord
+        PASS [   0.455s] (26/95) ingest-port acceptance::test_relations_and_slots::declaration_checks_enforce_operation_relations_and_inner_selections
+        PASS [   0.455s] (27/95) ingest-port acceptance::test_policy_and_bounds::unsupported_attestation_policy_and_disallowed_signature_schemes_are_refused
+        PASS [   0.459s] (28/95) ingest-port call::test_consumer_contract::consumer_contract_detects_every_consumer_violation_arm
+        PASS [   0.460s] (29/95) ingest-port call::test_producer_contract::producer_contract_verifies_all_forms_bounds_and_seeded_samples
+        PASS [   0.464s] (30/95) ingest-port acceptance::test_policy_and_bounds::least_authority_refuses_single_use_custody_and_secret_material_on_any_slot
+        PASS [   0.463s] (31/95) ingest-port call::test_call_refusals::call_ingest_refuses_disallowed_idempotency_scopes_before_invoke
+        PASS [   0.469s] (32/95) ingest-port call::test_call_refusals::call_ingest_refuses_plan_and_declaration_policy_violations
+        PASS [   0.478s] (33/95) ingest-port acceptance::test_policy_and_bounds::tarball_ceiling_deadline_and_retry_budget_outside_declaration_are_refused
+        PASS [   0.208s] (34/95) ingest-port declaration::test_errors_and_conformance::ingest_declaration_error_display_and_source_behave_faithfully
+        PASS [   0.136s] (35/95) ingest-port declaration::test_identifiers_and_values::attestation_scheme_policy_filters_external_ecdsa_curves_exhaustively
+        PASS [   0.150s] (36/95) ingest-port declaration::test_errors_and_conformance::proptest_generators_and_form_conformance_runner_verify_valid_and_refuse_malformed
+        PASS [   0.513s] (37/95) ingest-port acceptance::test_policy_and_bounds::non_webpki_tls_non_public_disclosure_and_non_ct_merkle_512_plan_are_refused
+        PASS [   0.130s] (38/95) ingest-port declaration::test_identifiers_and_values::upstream_tarball_size_ceiling_enforces_bounds_and_content_length_checks
+        PASS [   0.145s] (39/95) ingest-port declaration::test_identifiers_and_values::source_namespace_posture_and_attestation_projections_return_exact_values
+        PASS [   0.169s] (40/95) ingest-port declaration::test_identifiers_and_values::ingest_call_budget_enforces_deadline_attempts_and_backoff_invariants
+        PASS [   0.172s] (41/95) ingest-port declaration::test_identifiers_and_values::closed_identifiers_and_descriptors_enforce_canonical_order_and_admissions
+        PASS [   0.182s] (42/95) ingest-port declaration::test_fingerprint_declaration_errors_conformance::product_fingerprint_enforces_bounds_and_separates_descriptors_and_secrets
+        PASS [   0.149s] (43/95) ingest-port declaration::test_tarball_product::admit_fetched_tarball_validates_request_bounds_and_integrity_without_mutating_bytes
+        PASS [   0.149s] (44/95) ingest-port error::test::boundary_admissions_round_trip_every_declared_name_and_wire_code
+        PASS [   0.166s] (45/95) ingest-port error::test::boundary_name_admission_refuses_unknown_spellings_fail_closed
+        PASS [   0.194s] (46/95) ingest-port declaration::test_source_keys_and_preimages::attestation_statement_preimage_validates_canonical_format_and_roundtrips
+        PASS [   0.237s] (47/95) ingest-port declaration::test_fingerprint_declaration_errors_conformance::member_declaration_enforces_least_authority_bounds_and_execution_keys
+        PASS [   0.182s] (48/95) ingest-port declaration::test_tarball_product::upstream_tarball_product_decode_refuses_version_frame_and_domain_corruptions
+        PASS [   0.195s] (49/95) ingest-port declaration::test_source_keys_and_preimages::published_source_key_enforces_sec1_scheme_timestamps_and_activity_window
+        PASS [   0.205s] (50/95) ingest-port declaration::test_tarball_product::upstream_tarball_product_enforces_form_invariants_and_roundtrips
+        PASS [   0.202s] (51/95) ingest-port error::test::boundary_wire_code_admission_refuses_zero_and_out_of_range_codes
+        PASS [   0.194s] (52/95) ingest-port error::test_constructors::from_non_recoverable_refusal_projects_metadata_and_seals_empty_single_use_map
+        PASS [   0.186s] (53/95) ingest-port error::test_inspection_and_traits::outer_equality_compares_metadata_cause_arms_and_single_use_maps
+        PASS [   0.222s] (54/95) ingest-port error::test::closed_set_identifiers_and_composites_follow_canonical_ascending_order
+        PASS [   0.262s] (55/95) ingest-port error::test_constructors::from_pre_effect_member_source_preserves_member_error_and_single_use_inputs
+        PASS [   0.297s] (56/95) ingest-port error::test_constructors::from_recoverable_refusal_projects_canonical_metadata_and_retains_single_use_inputs
+        PASS [   0.328s] (57/95) ingest-port error::test_constructors::try_new_refuses_contradictory_refusal_detail_metadata_and_preserves_single_use_inputs
+        PASS [   0.319s] (58/95) ingest-port error::test_inspection_and_traits::display_and_debug_render_secret_free_and_bypass_free_diagnostics
+        PASS [   0.327s] (59/95) ingest-port error::test_constructors::try_new_refuses_single_use_inputs_on_post_custody_dispositions_and_preserves_them_by_move
+        PASS [   0.345s] (60/95) ingest-port error::test::closed_identifiers_project_exact_canonical_spellings_and_nonzero_wire_codes
+        PASS [   0.335s] (61/95) ingest-port error::test_constructors::try_new_admits_valid_refusal_and_member_source_combinations
+        PASS [   0.229s] (62/95) ingest-port port::test::output_form_descriptor_projects_slots_operations_sources_and_output_direction
+        PASS [   0.282s] (63/95) ingest-port error::test_refusal_detail::dispatch_and_custody_refusal_details_project_exact_metadata_and_narrowing
+        PASS [   0.196s] (64/95) ingest-port port::test_invocation::port_payload_validate_invocation_admits_valid_invocations_across_operations
+        PASS [   0.368s] (65/95) ingest-port error::test::disposition_narrowing_and_read_only_posture_gates_partition_all_four_arms
+        PASS [   0.357s] (66/95) ingest-port error::test_inspection_and_traits::cause_and_opaque_member_downcast_preserve_concrete_type_by_reference
+        PASS [   0.360s] (67/95) ingest-port error::test_constructors::try_new_refuses_single_use_inputs_on_non_recoverable_refusal_detail
+        PASS [   0.380s] (68/95) ingest-port error::test_constructors::from_post_custody_member_source_seals_empty_single_use_map
+        PASS [   0.293s] (69/95) ingest-port error::test_refusal_detail::narrowed_refusal_detail_subsets_round_trip_without_loss
+        PASS [   0.221s] (70/95) ingest-port port::test_invocation::port_payload_admit_execution_scope_refuses_saga_scopes
+        PASS [   0.243s] (71/95) ingest-port port::test_error_and_trait::validation_error_display_is_canonical_secret_free_and_source_is_none
+        PASS [   0.262s] (72/95) ingest-port port::test_error_and_trait::ingest_port_trait_is_dyn_compatible_and_send_sync
+        PASS [   0.303s] (73/95) ingest-port error::test_refusal_detail::upstream_fetch_and_tarball_refusal_details_project_exact_classifications
+        PASS [   0.299s] (74/95) ingest-port port::test::input_form_descriptor_projects_slots_operations_sources_and_request_direction
+        PASS [   0.250s] (75/95) ingest-port port::test_invocation::port_payload_admit_execution_scope_admits_stage_execution_and_inner_family_call
+        PASS [   0.213s] (76/95) ingest-port port::test_params::port_params_projects_expected_slots_forms_and_identity_descriptors
+        PASS [   0.162s] (77/95) ingest-port port::test_params::port_params_verify_attestation_scheme_admits_configured_schemes
+        PASS [   0.380s] (78/95) ingest-port error::test_inspection_and_traits::single_use_inspection_and_consuming_recovery_project_forms_and_move_wrappers
+        PASS [   0.366s] (79/95) ingest-port error::test_refusal_detail::declaration_or_product_validation_classifies_every_declaration_error_category
+        PASS [   0.335s] (80/95) ingest-port port::test::closed_set_ordering_matches_variant_field_and_btreeset_iteration_order
+        PASS [   0.372s] (81/95) ingest-port error::test_inspection_and_traits::std_error_source_chain_preserves_member_declaration_and_validation_causes
+        PASS [   0.279s] (82/95) ingest-port port::test_error_and_trait::validation_error_converts_infallibly_to_recoverable_detail_and_ingest_error
+        PASS [   0.229s] (83/95) ingest-port port::test_params::port_params_validate_protocol_forms_refuses_disallowed_tls_profile
+        PASS [   0.247s] (84/95) ingest-port port::test_params::port_params_validate_protocol_forms_admits_valid_protocol_forms
+        PASS [   0.232s] (85/95) ingest-port port::test_params::port_params_validate_protocol_forms_refuses_non_ct_merkle_512_commitment_scheme
+        PASS [   0.149s] (86/95) ingest-port port::test_params::port_params_verify_attestation_scheme_refuses_disallowed_schemes
+        PASS [   0.266s] (87/95) ingest-port port::test_invocation::port_payload_validate_invocation_fails_closed_on_each_pre_decode_refusal
+        PASS [   0.407s] (88/95) ingest-port error::test_refusal_detail::attestation_and_escrow_refusal_details_project_exact_classifications
+        PASS [   0.137s] (89/95) ingest-port port::test_validation::ingest_input_verify_for_port_params_admits_matching_inputs_across_operations
+        PASS [   0.139s] (90/95) ingest-port port::test_products_and_fingerprint::boundary_fingerprint_delegates_deterministically_and_distinguishes_arms_contexts_and_secrets
+        PASS [   0.144s] (91/95) ingest-port port::test_products_and_fingerprint::boundary_products_and_envelope_project_slots_operations_forms_and_inner_input
+        PASS [   0.129s] (92/95) ingest-port port::test_validation::ingest_output_verify_for_port_params_admits_matching_outputs_across_operations
+        PASS [   0.144s] (93/95) ingest-port port::test_products_and_fingerprint::boundary_fingerprint_surfaces_declaration_errors_for_overlong_context_and_empty_key
+        PASS [   0.116s] (94/95) ingest-port port::test_validation::ingest_output_verify_for_port_params_refuses_protocol_errors_and_mismatched_forms
+        PASS [   0.159s] (95/95) ingest-port port::test_validation::ingest_input_verify_for_port_params_refuses_protocol_errors_and_mismatched_forms
 ────────────
-     Summary [   1.268s] 115 tests run: 115 passed, 0 skipped
+     Summary [   0.951s] 95 tests run: 95 passed, 0 skipped

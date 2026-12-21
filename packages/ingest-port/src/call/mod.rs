@@ -123,3 +123,73 @@
 //!   Decision: exhaustive `match` formats canonical `.name()` spellings and secret-free inner error messages with zero raw secret bytes, returning `Some(inner)` on variants wrapping `IngestCompositionRefusal`, `IngestDeclarationError`, `IngestPortValidationError`, or `Box<IngestError>` (`Some(error.as_ref())`) and `None` on local contract-violation variants.
 //!   Dependency: `IngestOperationKind::name`, `IngestAttestationSchemePolicy::name`, `IngestOutputSlot::name`, `IngestProducerContractCheck::name`, `IngestConsumerContractCheck::name`, `IdempotencyScopeKind::name`, `IngestDisposition::name`, and inner `Display` / `Error::source` implementations across [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], and [`boundary_wrappers::idempotency_primitives`].
 //!   Outcome: writes a secret-free diagnostic summary returning `std::fmt::Result` and returns the intact `Option<&(dyn std::error::Error + 'static)>` source.
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_fmt;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+mod deps;
+mod dispatch;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_dispatch;
+#[cfg(test)]
+mod test_call_refusals;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_harness_outputs;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_telemetry_harness;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use contract_consumer::run_ingest_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use contract_producer::run_ingest_producer_contract;
+pub use dispatch::call_ingest;
+
+pub use interface::{
+    CallIngestFn, IngestCallDeps, IngestCallParams, IngestCallPayload, IngestCallReturn,
+    IngestRegisteredMember,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use interface::{
+    IngestConsumerContractCheck, IngestConsumerContractDeps, IngestConsumerContractError,
+    IngestConsumerContractFuture, IngestConsumerContractParams, IngestConsumerContractPayload,
+    IngestConsumerContractReturn, IngestConsumerContractSuccess, IngestConsumerRegressionCase,
+    IngestContractSeedCorpus, IngestProducerContractCheck, IngestProducerContractDeps,
+    IngestProducerContractError, IngestProducerContractFuture, IngestProducerContractParams,
+    IngestProducerContractPayload, IngestProducerContractReturn, IngestProducerContractSuccess,
+    RunIngestConsumerContractFn, RunIngestProducerContractFn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    IngestCallDepsOverrides, IngestCallParamsOverrides, IngestCallPayloadOverrides,
+    IngestConsumerContractDepsOverrides, IngestConsumerContractParamsOverrides,
+    IngestConsumerContractPayloadOverrides, IngestConsumerContractSuccessOverrides,
+    IngestConsumerRegressionCaseOverrides, IngestContractSeedCorpusOverrides,
+    IngestProducerContractDepsOverrides, IngestProducerContractParamsOverrides,
+    IngestProducerContractPayloadOverrides, IngestProducerContractSuccessOverrides,
+    IngestRegisteredMemberOverrides, build_ingest_call_deps, build_ingest_call_params,
+    build_ingest_call_payload, build_ingest_consumer_contract_deps,
+    build_ingest_consumer_contract_params, build_ingest_consumer_contract_payload,
+    build_ingest_consumer_contract_success, build_ingest_consumer_regression_case,
+    build_ingest_contract_seed_corpus, build_ingest_producer_contract_deps,
+    build_ingest_producer_contract_params, build_ingest_producer_contract_payload,
+    build_ingest_producer_contract_success, build_ingest_registered_member, mock_call_ingest,
+    mock_run_ingest_consumer_contract, mock_run_ingest_producer_contract,
+};

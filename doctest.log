@@ -1,28 +1,28 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
-   Doc-tests cas_port
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
+   Doc-tests ingest_port
 
-running 20 tests
-test packages\cas-port\src\port\interface_outputs.rs - port::interface_outputs::CasCachePolicyReport (line 73) ... ok
-test packages\cas-port\src\acceptance\interface_refusal.rs - acceptance::interface_refusal::CasCompositionRefusal (line 22) ... ok
-test packages\cas-port\src\reconcile\engine.rs - reconcile::engine::reconcile_cas (line 345) ... ok
-test packages\cas-port\src\port\interface_error.rs - port::interface_error::CasPortValidationError (line 23) ... ok
-test packages\cas-port\src\port\interface_inputs.rs - port::interface_inputs::CasProjectPinSlot (line 22) ... ok
-test packages\cas-port\src\error\interface_refusal.rs - error::interface_refusal::CasRefusalDetail (line 142) ... ok
-test packages\cas-port\src\error\interface.rs - error::interface::CasDisposition (line 44) ... ok
-test packages\cas-port\src\port\interface_inputs.rs - port::interface_inputs::CasInput (line 189) ... ok
-test packages\cas-port\src\reconcile\interface.rs - reconcile::interface::CasObservedFactFrame (line 258) ... ok
-test packages\cas-port\src\declaration\interface.rs - declaration::interface::CasRootFormDescriptor (line 444) ... ok
-test packages\cas-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::CasMemberDeclaration (line 274) ... ok
-test packages\cas-port\src\port\interface.rs - port::interface::CasCommitVisibility (line 76) ... ok
-test packages\cas-port\src\declaration\interface_slots.rs - declaration::interface_slots::CasStagePlanParams (line 180) ... ok
-test packages\cas-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::CasReconcileOutcomeEncodingVersion (line 47) ... ok
-test packages\cas-port\src\port\interface.rs - port::interface::ICasPort (line 268) ... ok
-test packages\cas-port\src\reconcile\interface.rs - reconcile::interface::CasOutcomeSlotFrame (line 183) ... ok
-test packages\cas-port\src\acceptance\mod.rs - acceptance::accept_cas_forms (line 231) ... ok
-test packages\cas-port\src\port\interface.rs - port::interface::CasCallPayload (line 179) ... ok
-test packages\cas-port\src\declaration\interface.rs - declaration::interface::CasIdentifier (line 113) ... ok
-test packages\cas-port\src\error\interface_error.rs - error::interface_error::CasError (line 73) ... ok
+running 17 tests
+test packages\ingest-port\src\acceptance\interface.rs - acceptance::interface::IngestReceivedSlotForm (line 30) ... ok
+test packages\ingest-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::IngestIdentifier (line 106) ... ok
+test packages\ingest-port\src\error\interface_error.rs - error::interface_error::IngestError (line 215) ... ok
+test packages\ingest-port\src\acceptance\mod.rs - acceptance::admit_ingest_composition (line 198) ... ok
+test packages\ingest-port\src\acceptance\interface.rs - acceptance::interface::IngestCompositionRefusal (line 218) ... ok
+test packages\ingest-port\src\call\interface_contract.rs - call::interface_contract::IngestProducerContractCheck (line 26) ... ok
+test packages\ingest-port\src\call\dispatch.rs - call::dispatch::call_ingest (line 295) ... ok
+test packages\ingest-port\src\call\interface_contract.rs - call::interface_contract::IngestConsumerContractCheck (line 71) ... ok
+test packages\ingest-port\src\error\interface_identifiers.rs - error::interface_identifiers::IngestDisposition (line 27) ... ok
+test packages\ingest-port\src\port\interface.rs - port::interface::IIngestPort (line 339) ... ok
+test packages\ingest-port\src\declaration\interface_products.rs - declaration::interface_products::EscrowProvenanceProduct (line 300) ... ok
+test packages\ingest-port\src\declaration\interface_values.rs - declaration::interface_values::AttestationStatementPreimage (line 161) ... ok
+test packages\ingest-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::IngestAttestationSchemePolicy (line 157) ... ok
+test packages\ingest-port\src\port\interface.rs - port::interface::IngestPortParams (line 77) ... ok
+test packages\ingest-port\src\declaration\interface_values.rs - declaration::interface_values::UpstreamTarballSizeCeiling (line 29) ... ok
+test packages\ingest-port\src\port\interface.rs - port::interface::IngestPortValidationError (line 209) ... ok
+test packages\ingest-port\src\error\interface_refusal.rs - error::interface_refusal::IngestRefusalDetail (line 26) ... ok
 
-test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
-all doctests ran in 1.83s; merged doctests compilation took 1.64s
+all doctests ran in 1.93s; merged doctests compilation took 1.73s
