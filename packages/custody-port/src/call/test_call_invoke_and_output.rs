@@ -3,16 +3,11 @@
 #![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use std::collections::BTreeMap;
-use std::fmt::Debug;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
 };
-use tracing::field::{Field, Visit};
-use tracing::span::{Attributes, Id, Record};
-use tracing::{Event, Metadata, Subscriber};
 
 use crate::declaration::{
     CustodyIdentifier, CustodyOperationKind, CustodyOutputSlot, CustodyStagePlanParamsOverrides,
@@ -37,6 +32,7 @@ use super::mock::{
     build_custody_call_params, build_custody_call_payload,
 };
 use super::test_support_port::{ConfigurableTestCustodyPort, TestPortMode, poll_ready};
+use super::test_telemetry_harness::TelemetryCaptureGuard;
 
 /// Covers: IW-02, IW-04, IW-05, CR-07, BRANCH-CALL-PROPAGATE-PORT-ERROR-INTACT
 /// Contract: call_custody propagates Err(port_error) unchanged, preserving whole outer CustodyError equality, downcast_member_source::<SampleCustodyMemberError>(), and moved unconsumed wrappers.
@@ -300,113 +296,14 @@ fn call_custody_admits_verified_fresh_and_resume_outputs_intact() {
     assert_eq!(port.invoke_count(), 2);
 } // call_custody_admits_verified_fresh_and_resume_outputs_intact
 
-struct RecordedField {
-    name: String,
-    value: String,
-}
-
-struct RecordedSpan {
-    name: String,
-    fields: Vec<RecordedField>,
-}
-
-#[derive(Default)]
-struct FieldCollector {
-    fields: Vec<RecordedField>,
-}
-
-impl Visit for FieldCollector {
-    fn record_str(&mut self, field: &Field, value: &str) {
-        self.fields.push(RecordedField {
-            name: field.name().to_owned(),
-            value: value.to_owned(),
-        });
-    }
-
-    fn record_u64(&mut self, field: &Field, value: u64) {
-        self.fields.push(RecordedField {
-            name: field.name().to_owned(),
-            value: value.to_string(),
-        });
-    }
-
-    fn record_bool(&mut self, field: &Field, value: bool) {
-        self.fields.push(RecordedField {
-            name: field.name().to_owned(),
-            value: value.to_string(),
-        });
-    }
-
-    fn record_debug(&mut self, field: &Field, value: &dyn Debug) {
-        self.fields.push(RecordedField {
-            name: field.name().to_owned(),
-            value: format!("{value:?}"),
-        });
-    }
-}
-
-#[derive(Default)]
-struct TelemetryStore {
-    spans: Vec<RecordedSpan>,
-    events: Vec<Vec<RecordedField>>,
-}
-
-struct RecordingTelemetrySubscriber {
-    next_id: AtomicU64,
-    store: Arc<Mutex<TelemetryStore>>,
-}
-
-impl Subscriber for RecordingTelemetrySubscriber {
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        true
-    }
-
-    fn new_span(&self, span: &Attributes<'_>) -> Id {
-        let mut collector = FieldCollector::default();
-        span.record(&mut collector);
-        self.store
-            .lock()
-            .expect("telemetry store mutex unpoisoned")
-            .spans
-            .push(RecordedSpan {
-                name: span.metadata().name().to_owned(),
-                fields: collector.fields,
-            });
-        Id::from_u64(self.next_id.fetch_add(1, Ordering::Relaxed))
-    }
-
-    fn record(&self, _span: &Id, _values: &Record<'_>) {}
-
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-
-    fn event(&self, event: &Event<'_>) {
-        let mut collector = FieldCollector::default();
-        event.record(&mut collector);
-        self.store
-            .lock()
-            .expect("telemetry store mutex unpoisoned")
-            .events
-            .push(collector.fields);
-    }
-
-    fn enter(&self, _span: &Id) {}
-
-    fn exit(&self, _span: &Id) {}
-}
-
 /// Covers: IW-02, CR-07, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER, BRANCH-CALL-FRESH-AND-RESUME-SUCCESS
 /// Contract: call_custody runs inside a span carrying run_key, stage_identifier, and member_identifier, and emits secret-free structured outcome events carrying duration_micros and, on error, disposition and refusal_detail.
-/// Arrange: a scoped thread-local RecordingTelemetrySubscriber, an unregistered-member call carrying secret marker bytes, and a registered Conforming Fresh call.
-/// Act: execute both call_custody futures inside tracing::subscriber::with_default.
+/// Arrange: an unregistered-member call carrying secret marker bytes and a registered Conforming Fresh call.
+/// Act: arm the process-global thread-routed telemetry capture guard, execute both call_custody futures, and finish capture.
 /// Assert: unregistered call matches whole expected CustodyError; both spans carry 64-hex run_key, 128-hex stage_identifier, and member_identifier == "keyring"; error event carries duration_micros, disposition == "value_refusal", refusal_detail_kind == "unselected_identifier", and refusal_detail; success event carries duration_micros; zero raw secret bytes appear.
 #[test]
 fn call_custody_emits_required_span_keys_duration_and_secret_free_refusal_detail() {
     // Arrange
-    let store = Arc::new(Mutex::new(TelemetryStore::default()));
-    let subscriber = RecordingTelemetrySubscriber {
-        next_id: AtomicU64::new(1),
-        store: store.clone(),
-    };
     let empty_deps = build_custody_call_deps(CustodyCallDepsOverrides::default());
     let port = Arc::new(ConfigurableTestCustodyPort::new(TestPortMode::Conforming));
     let ok_deps = build_custody_call_deps(CustodyCallDepsOverrides {
@@ -459,19 +356,18 @@ fn call_custody_emits_required_span_keys_duration_and_secret_free_refusal_detail
     let ok_payload = build_custody_call_payload(CustodyCallPayloadOverrides::default());
 
     // Act
-    let (err_res, ok_res) = tracing::subscriber::with_default(subscriber, || {
-        let e = poll_ready(call_custody(
-            &empty_deps,
-            build_custody_call_params(CustodyCallParamsOverrides::default()),
-            err_payload,
-        ));
-        let o = poll_ready(call_custody(
-            &ok_deps,
-            build_custody_call_params(CustodyCallParamsOverrides::default()),
-            ok_payload,
-        ));
-        (e, o)
-    });
+    let telemetry = TelemetryCaptureGuard::arm();
+    let err_res = poll_ready(call_custody(
+        &empty_deps,
+        build_custody_call_params(CustodyCallParamsOverrides::default()),
+        err_payload,
+    ));
+    let ok_res = poll_ready(call_custody(
+        &ok_deps,
+        build_custody_call_params(CustodyCallParamsOverrides::default()),
+        ok_payload,
+    ));
+    let recorded = telemetry.finish();
 
     // Assert
     let actual_err = err_res.expect_err("unselected member must fail");
@@ -481,7 +377,6 @@ fn call_custody_emits_required_span_keys_duration_and_secret_free_refusal_detail
         actual_ok.operation_kind(),
         CustodyOperationKind::ProvisionRootAuthority
     );
-    let recorded = store.lock().expect("telemetry store mutex unpoisoned");
     assert_eq!(recorded.spans.len(), 2);
     for span in &recorded.spans {
         assert_eq!(span.name, "custody_port.call_custody");

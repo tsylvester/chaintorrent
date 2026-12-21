@@ -1,12 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
-   Doc-tests firewall_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Doc-tests custody_port
 
-running 4 tests
-test packages\firewall-port\src\reconcile\interface.rs - reconcile::interface::FirewallSettledOutcomeSlot (line 196) ... ok
-test packages\firewall-port\src\reconcile\interface.rs - reconcile::interface::FirewallOutcomeEncodingVersion (line 73) ... ok
-test packages\firewall-port\src\reconcile\interface.rs - reconcile::interface::ReconcileFirewallDeps (line 341) ... ok
-test packages\firewall-port\src\reconcile\dispatch.rs - reconcile::dispatch::reconcile_firewall (line 264) ... ok
+running 5 tests
+test packages\custody-port\src\call\mod.rs - call::run_custody_producer_contract (line 382) ... ok
+test packages\custody-port\src\call\interface.rs - call::interface::CustodyCallPayload (line 99) ... ok
+test packages\custody-port\src\call\mod.rs - call::run_custody_consumer_contract (line 439) ... ok
+test packages\custody-port\src\call\mod.rs - call::call_custody (line 261) ... ok
+test packages\custody-port\src\call\interface.rs - call::interface::CustodyCallParams (line 35) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.02s
 
-all doctests ran in 2.31s; merged doctests compilation took 2.13s
+all doctests ran in 2.56s; merged doctests compilation took 2.34s

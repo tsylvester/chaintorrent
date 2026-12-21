@@ -212,6 +212,8 @@ mod test_support_port;
 mod test_support_port_reads;
 #[cfg(test)]
 mod test_support_port_responses;
+#[cfg(test)]
+mod test_telemetry_harness;
 
 use crate::port::CustodyCallFuture;
 

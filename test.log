@@ -1,23 +1,33 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
+   Compiling custody-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\tf-custody-port-call\packages\custody-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.57s
 ────────────
- Nextest run ID a51871a8-be79-4468-9311-067e0f392fcf with nextest profile: measure
-    Starting 16 tests across 1 binary (94 tests skipped)
-        PASS [   0.195s] ( 1/16) firewall-port reconcile::test::test_identifiers_and_errors::closed_set_identifiers_preserve_strict_ord_all_spellings_and_wire_codes
-        PASS [   0.210s] ( 2/16) firewall-port reconcile::test::test_reconcile_reexecute_and_errors::reconcile_reexecutes_and_handles_definitive_refusal_post_effect_and_unsettled_failures
-        PASS [   0.238s] ( 3/16) firewall-port reconcile::test::test_reconcile_preconditions::reconcile_refuses_unregistered_member_read_only_stage_zero_timestamp_and_invalid_keys
-        PASS [   0.258s] ( 4/16) firewall-port reconcile::test::test_deps_and_context::resolution_projections_and_mock_reconcile_firewall_satisfy_contract
-        PASS [   0.258s] ( 5/16) firewall-port reconcile::test::test_reconcile_host_query::reconcile_handles_host_query_errors_contradictory_state_and_observed_on_host_settlement
-        PASS [   0.259s] ( 6/16) firewall-port reconcile::test::test_identifiers_and_codec::outcome_slot_encode_refuses_read_only_and_malformed_principal_and_round_trips_min_max_frames
-        PASS [   0.259s] ( 7/16) firewall-port reconcile::test::test_reconcile_reclaimed_custody::reconcile_rejects_invalid_reclaimed_token_dedup_custody_fingerprint_and_missing_query_form
-        PASS [   0.259s] ( 8/16) firewall-port reconcile::test::test_deps_and_context::fingerprint_context_and_payload_enforce_key_customization_bounds_and_descriptor_only_debug
-        PASS [   0.263s] ( 9/16) firewall-port reconcile::test::test_identifiers_and_errors::outcome_record_decode_and_observed_fact_encoding_enforce_arm_slot_count_and_mutation_only
-        PASS [   0.270s] (10/16) firewall-port reconcile::test::test_reconcile_reexecute_settlement::reconcile_reexecutes_nonconformant_checks_settle_errors_and_succeeds_with_telemetry
-        PASS [   0.271s] (11/16) firewall-port reconcile::test::test_deps_and_context::reconcile_member_and_deps_enforce_non_empty_key_parity_and_secret_free_debug
-        PASS [   0.276s] (12/16) firewall-port reconcile::test::test_reconcile_preconditions::reconcile_refuses_rule_spec_plan_mismatch_principal_receipt_and_composition_violations
-        PASS [   0.278s] (13/16) firewall-port reconcile::test::test_reconcile_error_surface::reconcile_error_covers_all_29_variants_display_source_inspectors_and_footprint
-        PASS [   0.279s] (14/16) firewall-port reconcile::test::test_identifiers_and_codec::outcome_slot_decode_refuses_metadata_length_version_malformed_fields_trailing_and_form_mismatch
-        PASS [   0.284s] (15/16) firewall-port reconcile::test::test_identifiers_and_errors::codec_and_construction_errors_render_secret_free_display_source_and_stay_compact
-        PASS [   0.287s] (16/16) firewall-port reconcile::test::test_reconcile_store_and_query::reconcile_handles_store_resume_errors_unexpected_output_and_settled_replay_paths
+ Nextest run ID 2deb8878-7fa8-4bd0-8f6e-d4d8eb0221ef with nextest profile: measure
+    Starting 25 tests across 1 binary (89 tests skipped)
+        PASS [   0.273s] ( 1/25) custody-port call::test::custody_call_payload_projects_flags_and_moves_into_port_or_unconsumed
+        PASS [   0.278s] ( 2/25) custody-port call::test_consumer_contract::consumer_contract_halts_on_accepted_case_failure
+        PASS [   0.431s] ( 3/25) custody-port call::test_call_invoke_and_output::call_custody_emits_required_span_keys_duration_and_secret_free_refusal_detail
+        PASS [   0.448s] ( 4/25) custody-port call::test_call_pre_invoke::call_custody_refuses_resume_by_key_when_plan_unaccepted_by_declaration
+        PASS [   0.450s] ( 5/25) custody-port call::test::custody_call_params_ord_is_deterministic_in_btree_set
+        PASS [   0.462s] ( 6/25) custody-port call::test_call_pre_invoke::call_custody_refuses_fresh_input_projection_violation_and_recovers_wrappers
+        PASS [   0.466s] ( 7/25) custody-port call::test_producer_contract::producer_contract_refuses_out_of_bounds_sample_count_and_unregistered_member
+        PASS [   0.487s] ( 8/25) custody-port call::test_call_pre_invoke::call_custody_refuses_fresh_acceptance_violation_and_recovers_wrappers
+        PASS [   0.492s] ( 9/25) custody-port call::test_contract_types_and_mocks::contract_errors_display_secret_free_and_expose_callee_sources
+        PASS [   0.497s] (10/25) custody-port call::test::call_member_deps_and_payload_debug_format_omit_raw_secret_bytes
+        PASS [   0.497s] (11/25) custody-port call::test_producer_contract::producer_contract_detects_output_conformance_failures
+        PASS [   0.498s] (12/25) custody-port call::test_call_pre_invoke::call_custody_refuses_read_only_resume_by_key_before_port_invoke
+        PASS [   0.498s] (13/25) custody-port call::test_consumer_contract::consumer_contract_detects_dropped_or_altered_unconsumed_wrappers_on_value_refusal
+        PASS [   0.501s] (14/25) custody-port call::test_call_pre_invoke::call_custody_refuses_invalid_execution_idempotency_key_and_recovers_wrappers
+        PASS [   0.502s] (15/25) custody-port call::test_contract_types_and_mocks::standalone_function_mocks_conform_to_production_function_pointer_types
+        PASS [   0.503s] (16/25) custody-port call::test_producer_contract::producer_contract_halts_on_acceptance_or_call_failure_with_summary
+        PASS [   0.503s] (17/25) custody-port call::test_call_pre_invoke::call_custody_refuses_unselected_identifier_and_recovers_unconsumed_wrappers
+        PASS [   0.508s] (18/25) custody-port call::test_contract_types_and_mocks::contract_closed_sets_and_ordered_records_have_canonical_order_and_spellings
+        PASS [   0.517s] (19/25) custody-port call::test_producer_contract::producer_contract_passes_all_checks_across_root_and_reader_declarations
+        PASS [   0.539s] (20/25) custody-port call::test_call_invoke_and_output::call_custody_admits_verified_fresh_and_resume_outputs_intact
+        PASS [   0.549s] (21/25) custody-port call::test_call_invoke_and_output::call_custody_propagates_port_error_and_opaque_member_source_intact
+        PASS [   0.559s] (22/25) custody-port call::test_consumer_contract::consumer_contract_refuses_out_of_bounds_sample_count_and_unregistered_member
+        PASS [   0.567s] (23/25) custody-port call::test_call_invoke_and_output::call_custody_refuses_malformed_or_mismatched_emitted_output_with_effect_aware_disposition
+        PASS [   0.727s] (24/25) custody-port call::test_consumer_contract::consumer_contract_passes_all_five_checks_across_root_and_reader_declarations
+        PASS [   0.796s] (25/25) custody-port call::test_consumer_contract::consumer_contract_detects_unexpected_success_or_wrong_disposition_on_refusal_cases
 ────────────
-     Summary [   0.288s] 16 tests run: 16 passed, 94 skipped
+     Summary [   0.798s] 25 tests run: 25 passed, 89 skipped
