@@ -1,0 +1,1 @@
+//! Dynamically dispatchable `Send`-future `IPublisherProofPort` verifying strength-ordered publisher authority proofs over [`crate::declaration`], [`crate::error`], [`boundary_wrappers`], and [`protocol_products`].

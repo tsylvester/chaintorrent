@@ -1,0 +1,1 @@
+//! `PublisherProofIdentifier` (`name()`: `provenance`, `maintainer_oauth`), strength-ordered Sigstore and OAuth proof forms, member declaration, and `fuzz/fuzz_targets/declaration.rs` over [`boundary_wrappers`] and [`protocol_products`].

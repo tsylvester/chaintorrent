@@ -1,0 +1,1 @@
+//! Single `publisher-proof-port` family call entrypoint plus producer and consumer contract runners behind `test-support` over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`boundary_wrappers`], and [`protocol_products`].

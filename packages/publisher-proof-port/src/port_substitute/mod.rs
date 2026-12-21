@@ -1,0 +1,1 @@
+//! Stateful in-memory `IPublisherProofPort` substitute simulating provenance and OAuth proofs and revocations plus port-contract runner behind `test-support` over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`crate::call`], [`boundary_wrappers`], and [`protocol_products`].
