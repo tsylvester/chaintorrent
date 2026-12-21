@@ -1,23 +1,33 @@
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.06s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.57s
 ────────────
- Nextest run ID d03e6930-e503-4a16-8713-302fb307dcc0 with nextest profile: measure
-    Starting 15 tests across 1 binary (110 tests skipped)
-        PASS [  11.259s] ( 1/15) firewall-port port_substitute::test::test_invoke_intake_and_query::invoke_refuses_composition_bounds_corrupt_receipts_and_daemon_unavailable_with_nonce_recovery
-        PASS [  11.259s] ( 2/15) firewall-port port_substitute::test::test_invoke_commits::invoke_commits_mutations_across_finality_modes_port_modes_and_reclaimed_leases
-        PASS [  11.260s] ( 3/15) firewall-port port_substitute::test::test_invoke_refusals::invoke_definitive_refusals_recover_nonce_under_standard_and_defer_under_reclaimed
-        PASS [  11.263s] ( 4/15) firewall-port port_substitute::test::test_subject_factory::subject_factory_prepares_isolated_subjects_and_drives_lockstep_clock
-        PASS [  11.264s] ( 5/15) firewall-port port_substitute::test::test_error_formatting::debug_and_display_emit_metadata_only_and_omit_raw_secret_bytes
-        PASS [  11.267s] ( 6/15) firewall-port port_substitute::test::test_error_formatting::error_source_delegation_and_footprints_hold_across_all_five_error_types
-        PASS [  11.267s] ( 7/15) firewall-port port_substitute::test::test_identifiers_and_errors::closed_sets_and_ordered_structs_maintain_strict_ascending_ord
-        PASS [  11.268s] ( 8/15) firewall-port port_substitute::test::test_invoke_store_and_reclaim::invoke_coordinates_store_replays_conflicts_and_reclaimed_lease_fencing
-        PASS [  11.268s] ( 9/15) firewall-port port_substitute::test::test_setup_and_control::control_clock_seeding_staging_and_snapshot_methods_enforce_invariants
-        PASS [  11.288s] (10/15) firewall-port port_substitute::test::test_invoke_intake_and_query::invoke_read_only_query_inspects_rules_without_store_calls
-        PASS [  11.311s] (11/15) firewall-port port_substitute::test::test_identifiers_and_errors::substitute_identifiers_round_trip_spellings_and_refuse_unknown_names
-        PASS [  11.324s] (12/15) firewall-port port_substitute::test::test_invoke_mutations_and_faults::invoke_handles_pre_mutation_post_mutation_and_rollback_failure_states
-        PASS [  11.659s] (13/15) firewall-port port_substitute::test::test_port_contract::port_contract_runner_reports_config_baseline_subject_clock_and_stateful_failures
-        PASS [  11.819s] (14/15) firewall-port port_substitute::test::test_port_contract::port_contract_runner_passes_all_six_checks_across_all_firewall_platforms
-        PASS [  11.825s] (15/15) firewall-port port_substitute::test::test_setup_and_control::setup_and_factory_constructors_enforce_all_invariants
+ Nextest run ID 48ab4de1-baf6-4dd0-ab4f-19d27bd6c1b9 with nextest profile: measure
+    Starting 26 tests across 1 binary (44 tests skipped)
+        PASS [   0.454s] ( 1/26) package-host-port port::test_admission::admit_refuses_unsupported_commitment_scheme_ahead_of_slot_projection
+        PASS [   0.502s] ( 2/26) package-host-port port::test_input_projection_and_fingerprint::input_project_forms_refuses_slot_mismatch_and_outbound_polarity
+        PASS [   0.504s] ( 3/26) package-host-port port::test_params_and_input::closed_set_order_for_port_params_and_posture_matches_declared_fields
+        PASS [   0.505s] ( 4/26) package-host-port port::test_output_and_admission::output_fingerprint_delegates_secret_safely_for_all_variants
+        PASS [   0.526s] ( 5/26) package-host-port port::test_admission::admit_refuses_saga_run_idempotency_scope
+        PASS [   0.527s] ( 6/26) package-host-port port::test_admission::verified_output_returns_none_asset_binding_when_not_single_selected_asset
+        PASS [   0.537s] ( 7/26) package-host-port port::test_output_decode::output_decode_returns_verified_views_for_all_operations
+        PASS [   0.539s] ( 8/26) package-host-port port::test_input_projection_and_fingerprint::input_fingerprint_wraps_declaration_refusal_intact
+        PASS [   0.539s] ( 9/26) package-host-port port::test_params_and_input::params_alias_operation_projects_expected_slots_and_form_bundles
+        PASS [   0.539s] (10/26) package-host-port port::test_params_and_input::params_loopback_operation_projects_expected_slots_and_form_bundles
+        PASS [   0.540s] (11/26) package-host-port port::test_params_and_input::params_packument_operation_projects_expected_slots_and_form_bundles
+        PASS [   0.546s] (12/26) package-host-port port::test_admission::admit_refuses_single_use_inputs_and_recovers_all_wrappers_intact
+        PASS [   0.554s] (13/26) package-host-port port::test_admission::admit_refuses_mismatched_input_slot
+        PASS [   0.553s] (14/26) package-host-port port::test_params_and_input::refuse_secret_material_exposure_records_least_authority_violation
+        PASS [   0.555s] (15/26) package-host-port port::test_params_and_input::validate_posture_admits_ct_merkle_512_and_canonical_bytes64
+        PASS [   0.556s] (16/26) package-host-port port::test_admission::verified_output_projects_asset_binding_for_tarball_and_selected_alias
+        PASS [   0.556s] (17/26) package-host-port port::test_params_and_input::validate_posture_refuses_blake3_bao_commitment_scheme
+        PASS [   0.557s] (18/26) package-host-port port::test_output_and_admission::output_fingerprint_wraps_declaration_refusal_intact
+        PASS [   0.557s] (19/26) package-host-port port::test_output_and_admission::output_metadata_and_namespace_match_each_variant
+        PASS [   0.560s] (20/26) package-host-port port::test_output_decode::output_decode_preserves_declaration_errors_for_malformed_frames
+        PASS [   0.563s] (21/26) package-host-port port::test_admission::admit_succeeds_and_dyn_package_host_port_dispatches_send_future
+        PASS [   0.568s] (22/26) package-host-port port::test_output_decode::output_decode_refuses_slot_mismatch_and_form_descriptor_mismatch
+        PASS [   0.580s] (23/26) package-host-port port::test_input_projection_and_fingerprint::input_project_forms_overlays_received_inbound_descriptor_for_all_operations
+        PASS [   0.582s] (24/26) package-host-port port::test_params_and_input::input_metadata_and_namespace_match_each_variant
+        PASS [   0.620s] (25/26) package-host-port port::test_input_projection_and_fingerprint::input_fingerprint_delegates_secret_safely_for_all_variants
+        PASS [   0.629s] (26/26) package-host-port port::test_output_decode::output_decode_refuses_unsupported_commitment_posture_before_slot_check
 ────────────
-     Summary [  11.826s] 15 tests run: 15 passed, 110 skipped
+     Summary [   0.630s] 26 tests run: 26 passed, 44 skipped

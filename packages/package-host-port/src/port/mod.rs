@@ -175,3 +175,39 @@
 //!   Decision: pairs the narrowed `ExecutionStageIdempotencyKey`, projected `PackageHostInputFormBundle`, `params.expected_output_forms()`, and moved `self.input` inside `AdmittedPackageHostInvocation` (`XA-01`, `XA-02`, `PR-01`, `PR-02`, `PR-09`).
 //!   Dependency: `StageIdempotencyKey::into_narrowing`, `PackageHostPortParams::validate_commitment_and_deployment_posture`, `PackageHostInput::project_input_form_bundle`, and `PackageHostPortParams::expected_output_forms`.
 //!   Outcome: returns `Ok(AdmittedPackageHostInvocation { execution_key, input_forms, expected_output_forms, input: self.input })`.
+
+mod admission;
+mod input_output;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod params;
+#[cfg(test)]
+mod test_admission;
+#[cfg(test)]
+mod test_input_projection_and_fingerprint;
+#[cfg(test)]
+mod test_output_and_admission;
+#[cfg(test)]
+mod test_output_decode;
+#[cfg(test)]
+mod test_params_and_input;
+
+pub use interface::{
+    AdmittedPackageHostInvocation, AdmittedPackageHostInvocationReturn, IPackageHostPort,
+    PackageHostCallFuture, PackageHostInput, PackageHostInputFormProjectionReturn,
+    PackageHostOutput, PackageHostPortFingerprintParams, PackageHostPortFingerprintReturn,
+    PackageHostPortParams, PackageHostPortPayload, PackageHostPortReturn,
+    PackageHostPostureCheckReturn, ValidatedPackageHostCommitmentPosture,
+    VerifiedPackageHostAssetBinding, VerifiedPackageHostOutputReturn,
+    VerifiedPackageHostOutputView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    AdmittedPackageHostInvocationOverrides, PackageHostPortFingerprintParamsOverrides,
+    PackageHostPortParamsOverrides, PackageHostPortPayloadOverrides,
+    ValidatedPackageHostCommitmentPostureOverrides, VerifiedPackageHostAssetBindingOverrides,
+    build_admitted_package_host_invocation, build_package_host_port_fingerprint_params,
+    build_package_host_port_params, build_package_host_port_payload,
+    build_validated_package_host_commitment_posture, build_verified_package_host_asset_binding,
+};

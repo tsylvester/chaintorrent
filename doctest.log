@@ -1,11 +1,23 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
-   Doc-tests firewall_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+   Doc-tests package_host_port
 
-running 3 tests
-test packages\firewall-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::FirewallSubstituteState (line 50) ... ok
-test packages\firewall-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::FirewallPortSubstitute (line 76) ... ok
-test packages\firewall-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_firewall_port_contract (line 32) ... ok
+running 15 tests
+test packages\package-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::AliasEvidenceKind (line 303) ... ok
+test packages\package-host-port\src\declaration\interface_values.rs - declaration::interface_values::PreParseRequestCeiling (line 28) ... ok
+test packages\package-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::PackageHostIdentifier (line 152) ... ok
+test packages\package-host-port\src\declaration\interface_values.rs - declaration::interface_values::PackageName (line 82) ... ok
+test packages\package-host-port\src\declaration\interface_products.rs - declaration::interface_products::LoopbackRegistryProduct (line 124) ... ok
+test packages\package-host-port\src\error\interface_error.rs - error::interface_error::PackageHostError (line 111) ... ok
+test packages\package-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::PackageNamespaceIdentifier (line 201) ... ok
+test packages\package-host-port\src\error\interface_identifiers.rs - error::interface_identifiers::PackageHostDisposition (line 15) ... ok
+test packages\package-host-port\src\error\interface_refusal.rs - error::interface_refusal::PackageHostRefusalDetail (line 99) ... ok
+test packages\package-host-port\src\error\interface_identifiers.rs - error::interface_identifiers::PackageHostSlot (line 104) ... ok
+test packages\package-host-port\src\declaration\interface_values.rs - declaration::interface_values::PackageIntegrityDigest (line 252) ... ok
+test packages\package-host-port\src\declaration\interface_values.rs - declaration::interface_values::PackageVersion (line 148) ... ok
+test packages\package-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::LoopbackHttpMethod (line 232) ... ok
+test packages\package-host-port\src\port\interface.rs - port::interface::IPackageHostPort (line 223) ... ok
+test packages\package-host-port\src\port\interface.rs - port::interface::PackageHostPortParams (line 27) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.03s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
-all doctests ran in 3.19s; merged doctests compilation took 2.88s
+all doctests ran in 1.98s; merged doctests compilation took 1.81s
