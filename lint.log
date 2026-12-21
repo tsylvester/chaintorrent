@@ -1,1 +1,6 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.32s
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-ct-merkle-tree-engine\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-ct-merkle-tree-engine\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-ct-merkle-tree-engine\packages\protocol-products)
+    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-ct-merkle-tree-engine\packages\hashing-port)
+    Checking concrete-hashing-ct-merkle v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-ct-merkle-tree-engine\packages\concrete-hashing-ct-merkle)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.63s
