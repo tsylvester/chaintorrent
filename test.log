@@ -1,49 +1,110 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
 ────────────
- Nextest run ID 485becdf-d1f9-4640-a4f2-17d5b12294e2 with nextest profile: measure
-    Starting 42 tests across 1 binary
-        PASS [   0.150s] ( 1/42) wallet-port declaration::test_policies::wallet_member_namespace_scoping_and_form_projections_match_bs32
-        PASS [   0.408s] ( 2/42) wallet-port declaration::test_member_declaration::member_declaration_enforces_coherence_isolation_and_canonical_profiles
-        PASS [   0.433s] ( 3/42) wallet-port error::test_construction::try_new_admits_all_valid_disposition_cause_and_ticket_combinations
-        PASS [   0.463s] ( 4/42) wallet-port error::test_construction::try_new_refuses_single_use_ticket_on_post_custody_dispositions_and_preserves_ticket
-        PASS [   0.482s] ( 5/42) wallet-port declaration::test::closed_sets_order_and_round_trip_names_and_wire_codes
-        PASS [   0.484s] ( 6/42) wallet-port declaration::test_signing_request::signing_request_try_new_refuses_invalid_fields_and_disallowed_schemes
-        PASS [   0.484s] ( 7/42) wallet-port declaration::test_account_scope::caip10_parse_refuses_malformed_inputs_and_narrows_valid_accounts
-        PASS [   0.483s] ( 8/42) wallet-port error::test_diagnostics::diagnostics_display_and_debug_render_closed_identifiers_without_leaking_ticket_bytes
-        PASS [   0.491s] ( 9/42) wallet-port error::test::refusal_detail_widening_and_narrowing_partition_all_live_and_replayed_arms
-        PASS [   0.493s] (10/42) wallet-port declaration::test_policies::signer_scheme_authority_guards_chainpq_and_rotation_while_admitting_base_actions
-        PASS [   0.493s] (11/42) wallet-port declaration::test_products::session_binding_try_new_enforces_bs32_and_commitment_invariants
-        PASS [   0.496s] (12/42) wallet-port declaration::test_account_scope::call_bounds_enforces_limits_namespace_floor_and_raw_rpc_admission
-        PASS [   0.495s] (13/42) wallet-port declaration::test_policies::custody_isolation_posture_refuses_all_custody_and_crypto_secrets_and_admits_verification_secret
-        PASS [   0.509s] (14/42) wallet-port error::test::closed_set_identifiers_and_ordered_refusal_sums_maintain_strict_canonical_order
-        PASS [   0.511s] (15/42) wallet-port declaration::test_ordering::ordered_sums_and_scope_records_order_by_variant_and_single_field
-        PASS [   0.515s] (16/42) wallet-port error::test::disposition_narrowing_widening_and_operation_capability_mapping_are_exact
-        PASS [   0.527s] (17/42) wallet-port declaration::test_access_scope::access_scope_enforces_bounds_namespace_coherence_and_subscope_containment
-        PASS [   0.528s] (18/42) wallet-port error::test_identifiers::closed_identifiers_refuse_unknown_and_non_canonical_names
-        PASS [   0.527s] (19/42) wallet-port error::test_diagnostics::std_error_source_chain_links_member_declaration_and_invariant_errors_only
-        PASS [   0.385s] (20/42) wallet-port error::test_identifiers::closed_identifiers_spell_and_admit_all_known_canonical_names
-        PASS [   0.537s] (21/42) wallet-port error::test_construction::infallible_constructors_and_mock_builders_preserve_invariants_and_bounds
-        PASS [   0.537s] (22/42) wallet-port error::test_construction::try_new_refuses_replayed_failure_with_ticket_or_unsettled_disposition
-        PASS [   0.540s] (23/42) wallet-port declaration::test_input_plan_declaration::wallet_input_and_output_enforce_isolation_fingerprinting_and_form_projection
-        PASS [   0.540s] (24/42) wallet-port declaration::test_access_scope::execution_context_refuses_saga_run_key_and_admits_narrowed_execution_key
-        PASS [   0.555s] (25/42) wallet-port declaration::test_input_plan_declaration::stage_plan_params_enforces_bs32_floors_and_projects_output_forms
-        PASS [   0.554s] (26/42) wallet-port declaration::test_signing_request::signing_request_decode_chunk_digest_and_signed_intent_assembly_match_contract
-        PASS [   0.559s] (27/42) wallet-port declaration::test_ordering_records::ordered_form_plan_and_declaration_records_order_by_single_field
-        PASS [   0.564s] (28/42) wallet-port declaration::test_conformance::declaration_conformance_runner_reports_failing_check_and_reduced_sample
-        PASS [   0.576s] (29/42) wallet-port declaration::test_member_declaration::declaration_error_display_is_secret_free_and_source_delegates_exclusively_to_upstream_errors
-        PASS [   0.176s] (30/42) wallet-port error::test_inspection_and_recovery::consuming_recovery_moves_single_use_ticket_and_parts_out_intact
-        PASS [   0.591s] (31/42) wallet-port declaration::test_products::session_binding_decode_and_keyed_digest_enforce_framing_and_bounds
-        PASS [   0.607s] (32/42) wallet-port declaration::test_policies::policy_gates_effect_posture_and_canonical_inheritance_rules_match_contract
-        PASS [   0.611s] (33/42) wallet-port declaration::test_account_scope::caip10_try_new_enforces_width_receipt_and_formats_canonical_lowercase
-        PASS [   0.184s] (34/42) wallet-port error::test_inspection_and_recovery::non_consuming_getters_project_metadata_refusal_detail_and_ticket_form
-        PASS [   0.157s] (35/42) wallet-port error::test_inspection_and_recovery::opaque_member_source_borrows_and_downcasts_exact_dynamic_type_only
-        PASS [   0.154s] (36/42) wallet-port error::test_inspection_and_recovery::outer_equality_ignores_opaque_member_sources_and_distinguishes_metadata_and_ticket_bytes
-        PASS [   0.154s] (37/42) wallet-port port::test::port_builders_produce_valid_defaults_and_apply_field_overrides_verbatim
-        PASS [   0.158s] (38/42) wallet-port port::test_dispatch_and_recovery::iwallet_port_dynamic_dispatch_across_ref_box_arc_and_btreemap_table_for_base_and_chain_pq
-        PASS [   0.159s] (39/42) wallet-port port::test::wallet_port_types_satisfy_send_sync_static_ordering_and_secret_safe_debug
-        PASS [   0.152s] (40/42) wallet-port port::test_recovery::iwallet_port_recovers_presence_ticket_on_user_rejection_and_opaque_pre_effect_member_error
-        PASS [   0.154s] (41/42) wallet-port port::test_recovery::iwallet_port_enforces_secret_isolation_and_namespace_scoping_recovering_unconsumed_ticket
-        PASS [   0.798s] (42/42) wallet-port declaration::test_conformance::declaration_conformance_runner_passes_regressions_and_seeded_samples
+ Nextest run ID 0e0791a2-7166-4cfb-a899-403cfc31baf0 with nextest profile: measure
+    Starting 103 tests across 1 binary
+        PASS [   0.098s] (  1/103) redirect-port acceptance::test::accept_redirect_admits_valid_backup_and_apply_and_emits_scope_target_inheritance
+        PASS [   0.447s] (  2/103) redirect-port acceptance::test_plan_and_capability_refusals::accept_redirect_refuses_scope_target_scope_mismatch
+        PASS [   0.447s] (  3/103) redirect-port acceptance::test_plan_and_capability_refusals::accept_redirect_refuses_every_disallowed_execution_scope_pairing
+        PASS [   0.462s] (  4/103) redirect-port acceptance::test_capability_refusals::accept_redirect_refuses_unaccepted_commitment_scheme_in_slot_and_codec_precedence_order
+        PASS [   0.462s] (  5/103) redirect-port acceptance::test_capability_refusals::accept_redirect_refuses_unaccepted_principal_form
+        PASS [   0.462s] (  6/103) redirect-port acceptance::test_consent_and_snapshot_refusals::accept_redirect_enforces_inclusive_presence_nonce_bounds
+        PASS [   0.479s] (  7/103) redirect-port acceptance::test_consent_and_snapshot_refusals::accept_redirect_refuses_disallowed_consent_form_for_operation
+        PASS [   0.479s] (  8/103) redirect-port acceptance::test::root_form_slot_all_order_spellings_and_nonzero_tags_match
+        PASS [   0.478s] (  9/103) redirect-port call::test_call_outcomes::call_redirect_succeeds_across_fresh_resume_finalize_and_compensate
+        PASS [   0.479s] ( 10/103) redirect-port acceptance::test::accept_redirect_admits_valid_compensate_restore_transitions
+        PASS [   0.479s] ( 11/103) redirect-port acceptance::test_consent_and_snapshot_refusals::accept_redirect_refuses_every_prior_snapshot_inherited_field_mismatch
+        PASS [   0.482s] ( 12/103) redirect-port acceptance::test_consent_and_snapshot_refusals::accept_redirect_refuses_missing_prior_snapshot_for_restore_and_finalize
+        PASS [   0.482s] ( 13/103) redirect-port acceptance::test_plan_and_capability_refusals::accept_redirect_refuses_disallowed_crash_repetition
+        PASS [   0.499s] ( 14/103) redirect-port acceptance::test_capability_refusals::accept_redirect_refuses_unaccepted_merkle_codec_with_applied_config_precedence
+        PASS [   0.503s] ( 15/103) redirect-port call::test_call::call_redirect_propagates_port_errors_unchanged
+        PASS [   0.508s] ( 16/103) redirect-port acceptance::test_plan_and_capability_refusals::accept_redirect_refuses_missing_compensation_wiring_ahead_of_finalizer
+        PASS [   0.508s] ( 17/103) redirect-port acceptance::test_plan_and_capability_refusals::accept_redirect_refuses_finality_mode_mismatch_ahead_of_wiring_checks
+        PASS [   0.512s] ( 18/103) redirect-port call::test::redirect_call_deps_debug_and_params_ordering_are_deterministic
+        PASS [   0.514s] ( 19/103) redirect-port acceptance::test_consent_and_snapshot_refusals::accept_redirect_refuses_unexpected_prior_snapshot_on_apply
+        PASS [   0.521s] ( 20/103) redirect-port acceptance::test_consent_and_snapshot_refusals::accept_redirect_refuses_disallowed_prior_snapshot_lifecycles
+        PASS [   0.521s] ( 21/103) redirect-port call::test::contract_check_order_runner_deps_debug_and_violation_diagnostics_hold
+        PASS [   0.524s] ( 22/103) redirect-port acceptance::test::composition_refusal_member_display_source_and_bounded_size_cover_all_variants
+        PASS [   0.527s] ( 23/103) redirect-port call::test_call_outcomes::call_redirect_refuses_non_conforming_port_outputs_as_post_custody_failure
+        PASS [   0.532s] ( 24/103) redirect-port call::test::mock_call_redirect_and_contract_builders_satisfy_signatures
+        PASS [   0.533s] ( 25/103) redirect-port acceptance::test_capability_refusals::accept_redirect_refuses_unaccepted_target_binding
+        PASS [   0.540s] ( 26/103) redirect-port acceptance::test::accept_redirect_admits_valid_finalize_redirect_and_may_repeat_after_crash_when_allowed
+        PASS [   0.557s] ( 27/103) redirect-port acceptance::test_plan_and_capability_refusals::accept_redirect_refuses_unaccepted_backup_policy
+        PASS [   0.563s] ( 28/103) redirect-port acceptance::test_plan_and_capability_refusals::accept_redirect_refuses_missing_finalizer_wiring
+        PASS [   0.566s] ( 29/103) redirect-port call::test_call::call_redirect_refuses_unselected_identifier_and_recovers_single_use
+        PASS [   0.566s] ( 30/103) redirect-port acceptance::test_plan_and_capability_refusals::accept_redirect_refuses_scope_target_backup_policy_mismatch
+        PASS [   0.566s] ( 31/103) redirect-port call::test_call::call_redirect_refuses_disallowed_execution_scopes_ahead_of_port
+        PASS [   0.512s] ( 32/103) redirect-port call::test_contracts::consumer_contract_detects_every_boundary_refusal_and_recovery_violation
+        PASS [   0.610s] ( 33/103) redirect-port acceptance::test_plan_and_capability_refusals::accept_redirect_refuses_unaccepted_scope
+        PASS [   0.184s] ( 34/103) redirect-port call::test_contracts::consumer_contract_succeeds_deterministically_against_conformant_port
+        PASS [   0.178s] ( 35/103) redirect-port declaration::test::unit_closed_set_identifiers_satisfy_order_spelling_tag_and_admission_contracts
+        PASS [   0.223s] ( 36/103) redirect-port call::test_telemetry::call_redirect_error_telemetry_emits_descriptor_metadata_without_raw_bytes
+        PASS [   0.214s] ( 37/103) redirect-port declaration::test::redirect_operation_execution_scopes_lifecycle_states_and_finality_match_contract
+        PASS [   0.214s] ( 38/103) redirect-port declaration::test::parameterized_form_descriptors_order_deterministically_in_btree_sets
+        PASS [   0.232s] ( 39/103) redirect-port call::test_telemetry::call_redirect_success_telemetry_emits_canonical_span_and_ok_event
+        PASS [   0.237s] ( 40/103) redirect-port declaration::test_forms::consent_slot_form_and_output_slot_inheritance_match_operation_rules
+        PASS [   0.266s] ( 41/103) redirect-port call::test_contracts::producer_contract_detects_each_lifecycle_and_replay_violation
+        PASS [   0.273s] ( 42/103) redirect-port declaration::test_forms::loopback_port_enforces_unprivileged_bounds
+        PASS [   0.275s] ( 43/103) redirect-port declaration::test_forms::passthrough_count_enforces_maximum_bound
+        PASS [   0.266s] ( 44/103) redirect-port declaration::test_forms::presence_nonce_length_enforces_bounds_and_single_use_form_narrowing
+        PASS [   0.281s] ( 45/103) redirect-port declaration::test_input_output_error::execution_payload_validates_operation_scope_and_recovers_single_use
+        PASS [   0.292s] ( 46/103) redirect-port declaration::test_input_output_error::redirect_input_pre_commit_refusals_return_exact_errors_and_preserve_single_use
+        PASS [   0.327s] ( 47/103) redirect-port declaration::test::redirect_scope_target_binding_classification_matches_truth_table
+        PASS [   0.285s] ( 48/103) redirect-port declaration::test_input_output_error::redirect_input_slot_forms_and_receipt_decode_succeed_without_consuming_consent
+        PASS [   0.328s] ( 49/103) redirect-port declaration::test_input_output_error::input_fingerprint_is_deterministic_injective_non_consuming_and_checked
+        PASS [   0.337s] ( 50/103) redirect-port declaration::test_forms::present_root_form_narrows_and_projects_merkle_root_forms
+        PASS [   0.366s] ( 51/103) redirect-port declaration::test_output_and_error::declaration_error_display_and_source_cover_all_variants
+        PASS [   0.368s] ( 52/103) redirect-port declaration::test_member_declaration::member_declaration_enforces_all_invariants_and_exposes_getters
+        PASS [   0.376s] ( 53/103) redirect-port declaration::test_output_and_error::redirect_output_verify_receipt_enforces_operation_scope_and_snapshot
+        PASS [   0.347s] ( 54/103) redirect-port declaration::test_runtime::prior_config_baseline_verifies_absent_present_and_refuses_mismatch
+        PASS [   0.379s] ( 55/103) redirect-port declaration::test_runtime::backup_snapshot_try_new_and_verify_receipt_enforce_all_product_forms
+        PASS [   0.380s] ( 56/103) redirect-port declaration::test_output_and_error::seeded_proptest_strategies_generate_receipt_conforming_samples
+        PASS [   0.324s] ( 57/103) redirect-port error::test::receipt_slot_round_trips_input_slots_and_returns_none_for_non_input_slots
+        PASS [   0.378s] ( 58/103) redirect-port error::test::disposition_custody_partition_and_narrowed_widenings_round_trip
+        PASS [   0.336s] ( 59/103) redirect-port error::test::disposition_replay_partition_admits_settled_variants_and_rejects_unsettled_variants
+        PASS [   0.277s] ( 60/103) redirect-port error::test_error_constructors::try_new_admits_all_valid_combinations_matching_infallible_constructors
+        PASS [   0.355s] ( 61/103) redirect-port error::test::unit_closed_set_identifiers_round_trip_and_refuse_invalid_names_and_tags
+        PASS [   0.478s] ( 62/103) redirect-port declaration::test_forms::scoped_binding_form_enforces_scope_and_directory_root_pairing
+        PASS [   0.435s] ( 63/103) redirect-port declaration::test_runtime::move_only_carriers_and_declaration_error_are_send_sync_static
+        PASS [   0.338s] ( 64/103) redirect-port error::test_error_constructors::infallible_post_custody_and_replay_constructors_forbid_single_use_attachment
+        PASS [   0.302s] ( 65/103) redirect-port error::test_error_constructors::try_new_refuses_non_replay_dispositions_for_replayed_failure
+        PASS [   0.333s] ( 66/103) redirect-port error::test_fmt_and_equality::debug_and_display_render_canonical_metadata_without_raw_payload_bytes
+        PASS [   0.298s] ( 67/103) redirect-port error::test_inspection_recovery_and_fmt::consuming_single_use_recovery_preserves_error_cause_and_moves_wrapper_once
+        PASS [   0.350s] ( 68/103) redirect-port error::test_error_constructors::try_new_refuses_single_use_on_replayed_failure_ahead_of_disposition_check
+        PASS [   0.279s] ( 69/103) redirect-port error::test_inspection_recovery_and_fmt::find_source_in_chain_recovers_declaration_upstream_and_max_depth_errors
+        PASS [   0.232s] ( 70/103) redirect-port error::test_refusal_and_cause::error_cause_refusal_detail_reports_detail_and_none_for_member_source
+        PASS [   0.524s] ( 71/103) redirect-port error::test::closed_set_identifiers_and_narrowings_follow_ascending_ord_and_tag_order
+        PASS [   0.333s] ( 72/103) redirect-port error::test_fmt_and_equality::test_configuration_equality_checks_disposition_cause_and_single_use_bytes
+        PASS [   0.551s] ( 73/103) redirect-port declaration::test_runtime::consent_input_inspects_without_consuming_redacts_debug_and_recovers_single_use
+        PASS [   0.285s] ( 74/103) redirect-port error::test_inspection_recovery_and_fmt::single_use_descriptor_inspection_projects_absent_public_and_secret_forms
+        PASS [   0.409s] ( 75/103) redirect-port error::test_error_constructors::infallible_pre_effect_constructors_preserve_cause_and_single_use_wrapper
+        PASS [   0.253s] ( 76/103) redirect-port error::test_refusal_and_cause::error_cause_member_source_inspects_and_downcasts_matching_type_only
+        PASS [   0.407s] ( 77/103) redirect-port error::test_error_constructors::try_new_refuses_single_use_on_post_custody_dispositions_and_preserves_wrapper
+        PASS [   0.345s] ( 78/103) redirect-port error::test_fmt_and_equality::error_trait_source_matches_member_declaration_and_none_contracts
+        PASS [   0.295s] ( 79/103) redirect-port error::test_inspection_recovery_and_fmt::find_source_in_chain_returns_none_when_absent_past_depth_cap_or_cyclic
+        PASS [   0.217s] ( 80/103) redirect-port error::test_refusal_and_cause::live_refusal_details_classify_project_widen_and_narrow
+        PASS [   0.197s] ( 81/103) redirect-port port::test::port_params_validate_payload_refuses_disallowed_execution_scopes_without_consuming_single_use
+        PASS [   0.225s] ( 82/103) redirect-port error::test_refusal_and_cause::error_cause_structural_equality_ignores_opaque_member_payload_and_compares_refusal_details
+        PASS [   0.311s] ( 83/103) redirect-port error::test_inspection_recovery_and_fmt::redirect_error_delegates_disposition_cause_declaration_error_and_member_source
+        PASS [   0.206s] ( 84/103) redirect-port port::test::port_params_validate_payload_admits_all_valid_lease_and_envelope_combinations
+        PASS [   0.211s] ( 85/103) redirect-port port::test::closed_set_identifiers_and_port_params_follow_deterministic_ascending_order
+        PASS [   0.556s] ( 86/103) redirect-port declaration::test_runtime::scoped_binding_validates_root_form_binding_match_and_merkle_receipt
+        PASS [   0.178s] ( 87/103) redirect-port port::test_errors_and_port::port_errors_and_pre_effect_params_format_secret_free_and_preserve_source_chain
+        PASS [   0.190s] ( 88/103) redirect-port port::test::port_params_validate_payload_refuses_reclaimed_lease_with_fresh_envelope
+        PASS [   0.197s] ( 89/103) redirect-port port::test::unit_identifiers_admit_canonical_names_and_tags_and_refuse_unknown_inputs
+        PASS [   0.249s] ( 90/103) redirect-port error::test_refusal_and_cause::replayed_failure_refusal_detail_projects_outcome_and_narrows
+        PASS [   0.748s] ( 91/103) redirect-port call::test_contracts::producer_contract_succeeds_deterministically_against_conformant_port
+        PASS [   0.229s] ( 92/103) redirect-port port::test_errors_and_port::validation_error_maps_slots_declaration_error_and_stays_compact
+        PASS [   0.235s] ( 93/103) redirect-port port::test_errors_and_port::test_pre_effect_error_params_equality_delegates_to_constant_time_single_use_eq
+        PASS [   0.186s] ( 94/103) redirect-port port::test_observe_and_observation::observe_params_validate_payload_projects_validated_view_across_all_operations
+        PASS [   0.253s] ( 95/103) redirect-port port::test_errors_and_port::validation_error_into_redirect_error_preserves_declaration_chain_and_single_use_recovery
+        PASS [   0.247s] ( 96/103) redirect-port port::test_observation::observation_committed_output_classifies_all_receipt_slots_and_verifies_valid_output
+        PASS [   0.273s] ( 97/103) redirect-port port::test_errors_and_port::redirect_port_trait_dispatches_dynamically_with_send_futures
+        PASS [   0.174s] ( 98/103) redirect-port port::test_observe_and_observation::observe_params_validate_payload_refuses_principal_and_scoped_binding_receipts
+        PASS [   0.188s] ( 99/103) redirect-port port::test_observe_and_observation::observe_params_validate_payload_refuses_disallowed_execution_scopes
+        PASS [   0.188s] (100/103) redirect-port port::test_observe_and_observation::observe_params_validate_payload_refuses_mismatched_prior_snapshot_receipt
+        PASS [   0.262s] (101/103) redirect-port port::test_observation::observation_unapplied_and_service_state_inspect_and_verify_cleanly
+        PASS [   0.169s] (102/103) redirect-port port::test_observe_and_observation::observe_params_validate_payload_refuses_scope_and_backup_policy_disagreements_in_order
+        PASS [   0.201s] (103/103) redirect-port port::test_observe_and_observation::observe_params_validate_payload_refuses_invalid_prior_snapshot_presence_and_lifecycle
 ────────────
-     Summary [   0.799s] 42 tests run: 42 passed, 0 skipped
+     Summary [   1.268s] 103 tests run: 103 passed, 0 skipped

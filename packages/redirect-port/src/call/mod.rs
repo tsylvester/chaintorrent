@@ -78,3 +78,69 @@
 //!   Decision: counts every verified `call_redirect` consumer check across `cases_verified` using checked addition.
 //!   Dependency: `accept_redirect` from [`crate::acceptance`], `call_redirect`, `RedirectError::into_unconsumed_single_use` from [`crate::error`], and `SingleUseWrapper::eq` from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: returns `Ok(RedirectContractSuccessReturn { cases_verified })`.
+
+mod call_impl;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_probes;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_core;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_types;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call;
+#[cfg(test)]
+mod test_call_outcomes;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_harness_build;
+#[cfg(test)]
+mod test_telemetry;
+#[cfg(test)]
+mod test_telemetry_harness;
+
+pub use self::call_impl::call_redirect;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_consumer::run_redirect_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_producer::run_redirect_producer_contract;
+pub use self::interface::{
+    RedirectCallDeps, RedirectCallFn, RedirectCallFuture, RedirectCallParams, RedirectCallReturn,
+    RedirectMemberMap, RedirectPortHandle,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    RedirectContractCheck, RedirectContractRegressionCase, RedirectContractRunnerDeps,
+    RedirectContractRunnerFuture, RedirectContractRunnerParams, RedirectContractRunnerPayload,
+    RedirectContractRunnerReturn, RedirectContractSuccessReturn, RedirectContractViolation,
+    RedirectMemberFactory,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    RedirectCallDepsOverrides, RedirectCallParamsOverrides,
+    RedirectContractRegressionCaseOverrides, RedirectContractRunnerDepsOverrides,
+    RedirectContractRunnerParamsOverrides, RedirectContractRunnerPayloadOverrides,
+    RedirectContractSuccessReturnOverrides, RedirectContractViolationOverrides,
+    build_redirect_call_deps, build_redirect_call_params, build_redirect_contract_regression_case,
+    build_redirect_contract_runner_deps, build_redirect_contract_runner_params,
+    build_redirect_contract_runner_payload, build_redirect_contract_success_return,
+    build_redirect_contract_violation, mock_call_redirect,
+};
