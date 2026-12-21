@@ -1,4 +1,4 @@
-//! Unchained `LNP22` exact linear verifiable-encryption prover and round-chained QROM Fiat–Shamir transcript algebraic capability over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::credential_forms`], [`protocol_products::envelope_and_pop_forms`], [`protocol_products::delivery_statements`], [`crate::ntt_ring`], [`crate::discrete_gaussian`], [`crate::c12_mp_kem`], [`crate::abdlop_commitment`], and [`crate::mlwe_envelope_pop`].
+//! Unchained `LNP22` exact linear verifiable-encryption prover and round-chained QROM Fiat–Shamir transcript algebraic capability over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], [`protocol_products::envelope_and_pop_forms`], [`protocol_products::delivery_statements`], [`crate::ntt_ring`], [`crate::discrete_gaussian`], [`crate::mp12_trapdoor`], [`crate::c12_mp_kem`], [`crate::abdlop_commitment`], and [`crate::mlwe_envelope_pop`].
 //!
 //! This algebraic-capability folder sits inside `lattice-capability` strictly below post-quantum (`concrete-proof-lnp22-ve-cat5`, `concrete-proof-lnp22-ve-cat3`) and `Alternative D` (`concrete-proof-dual-lnp22-schnorr-bls12-381`) delivery-proof concrete packages, sibling reference-verifier `lnp22_ve_verifier`, and `adapter-chain-pq` (excluded from shared-product, `*-port`, and workflow-orchestrator packages), carrying zero `pairing-capability` or process-boundary port dependency and never sending raw algebraic values across a family boundary outside an owning product wrapper's canonical encoding.
 //!
@@ -39,7 +39,7 @@
 //!     Exposes `parameter_set`, `parameter_set_digest`, `abdlop_matrix_seed`, `abdlop_matrix`, `a_rest_rows`, `target_syndrome_u`, `public_hint_relation`, and associated four-slot `prepare_delivery_statement` generic over `R: ILatticeRingCapability` over `(&PrepareStatementWithRingDeps<'_, R>, PrepareDeliveryStatementParams, PrepareDeliveryStatementPayload<'_>) -> PrepareDeliveryStatementReturn` so sibling `lnp22_ve_verifier` prepares and validates public delivery statements without importing `c12_mp_kem`, `mlwe_envelope_pop`, or `credential_forms`.
 //!   - `Lnp22VePreparedStatement` (`Clone`, `Debug`, `PartialEq`, `Eq`, constructed exclusively via `Lnp22VePreparedStatement::try_new(params: Lnp22VePreparedStatementConstructorParams) -> Lnp22VePreparedStatementTryNewReturn`, exposing `parameter_set`, `statement_form`, `statement_version`, `verifier_form`, `credential_form`, `identity_scope`, `purpose`, `parameter_set_digest`, `shared_t3_context_digest`, `matrix_seed_b`, `matrix_b0_rows`, `matrix_b0_transpose_rows`, `public_vector_tb`, `stream_matrix_rows`, `u_kem`, `v_kem`, `ct_pay`, and `transcript_statement_bytes`).
 //!   - Zeroize-on-drop secret witness `Lnp22VeDeliveryWitness` (`!Copy`, `Clone`, constructed exclusively via `Lnp22VeDeliveryWitness::try_new(params: Lnp22VeDeliveryWitnessConstructorParams) -> Lnp22VeDeliveryWitnessTryNewReturn`, holding `parameter_set`, `witness_origin`, `a_head`, `e_rest`, `coset_perturbation_r: Option<SignedPolynomial>`, `b_eph_pos`, `b_eph_neg`, `s_eph`, `r_kem_0`, `e_kem_0`, `e_kem_1`, and `e_str`, redacting all secret polynomial coefficients in `Debug`/`Display`, scrubbing private buffers via `zeroize::Zeroize` on `Drop`, and implementing `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`).
-//!   - Behind `#[cfg(test)]`, private thread-local `Drop` observers for `Lnp22VeDeliveryWitness` are gated by thread-local `ARMED: std::cell::Cell<bool>` initialized to `false`: an arming `clear_*` call sets `ARMED` to `true` and clears the snapshot store, each `observe_*` hook returns immediately without copying or retaining dropped witness polynomial buffers when `ARMED` is `false`, and the following `take_*` call resets `ARMED` to `false` and drains the store so non-zeroization test workloads retain zero dropped-buffer snapshots outside armed assertion windows.
+//!   - Behind `#[cfg(test)]`, private thread-local `Drop` observers for `Lnp22VeDeliveryWitness` are gated by thread-local `ARMED: std::cell::Cell<bool>` initialized to `false` and bounded at `MAX_SCRUBBED_OBSERVATIONS` (`64`): `clear_scrubbed_observations` sets `ARMED` to `true`, clears the snapshot store, and returns a `#[must_use]` `ScrubbedObservationGuard` whose `Drop` resets `ARMED` to `false` and empties the store on scope exit or panic unwind, each `observe_*` hook returns immediately without copying or retaining dropped witness polynomial buffers when `ARMED` is `false`, and `take_*` resets `ARMED` to `false` and drains the store so non-zeroization test workloads retain zero dropped-buffer snapshots outside armed assertion windows.
 //!   - Public verified-structure transcript `Lnp22VeProofTranscript` (`Clone`, `Debug`, `PartialEq`, `Eq`, constructed exclusively via `Lnp22VeProofTranscript::try_new(params: Lnp22VeProofTranscriptConstructorParams) -> Lnp22VeProofTranscriptTryNewReturn`, exposing `parameter_set`, `verifier_form`, `purpose`, `round_challenge_digests`, `commitment`, `projected_response`, `trace_garbage_evaluations`, `quadratic_mask_difference`, `w_high_in_regime_b`, `opening_response`, `challenge`, `commitment_and_opening_bytes`, and `to_proof_view(&self) -> Lnp22VeProofView`).
 //!   - Move-only `!Clone`, `!Copy` pre-effect recovery carrier `RecoveredLnp22VeProvingInputs` (`{ witness_product: ReissueWitnessProduct, wrap_coins_product: WrapCoinsProduct, proving_coin: SingleUseWrapper }`, form-descriptor-only `Debug`/`Display`, `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, `Eq`) and recovery error `Lnp22VeSingleUseProvingError` (`Send + Sync + 'static`, holding `reason: Lnp22VeProverError` and `unconsumed: RecoveredLnp22VeProvingInputs`, exposing `reason(&self) -> &Lnp22VeProverError`, `into_unconsumed(self) -> RecoveredLnp22VeProvingInputs`, form-descriptor-only `Debug`/`Display`, `std::error::Error::source`, and `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, `Eq`).
 //! - Cohesive algebraic-capability trait `ILnp22VeProverCapability: Send + Sync` (implemented by stateless `Lnp22VeProverEngine<R = LatticeRingEngine, A = AbdlopCommitmentEngine<R, DiscreteGaussianEngine>, E = MlweEnvelopePopEngine<R, DiscreteGaussianEngine, A>>`, constructed via `Lnp22VeProverEngine::new(params: Lnp22VeProverEngineConstructorParams<R, A, E>) -> Lnp22VeProverEngine<R, A, E>` for `R: ILatticeRingCapability, A: IAbdlopCommitmentCapability, E: IMlweEnvelopePopCapability`) exposing fixed 3-arity methods `(&self, params, payload) -> <Method>Return` with checked integer arithmetic, zero IEEE-754 floating-point operations, zeroized working buffers, and zero numeric `as` casts:
@@ -56,8 +56,9 @@
 //!     `ParallelRepetitionForbidden`, `ProvingRejectionBudgetExhausted`, `RoundChallengeDigestZero`, `DuplicateRoundChallengeDigest`, `InvalidProofTranscriptEncoding`, and `ProofChallengeMismatch`;
 //!   - Intact collaborator variants: `SecretWrapper(SecretWrapperError)`, `SingleUseWrapper(SingleUseWrapperError)`, `CredentialForms(CredentialFormsError)`, `EnvelopeForms(EnvelopeFormsError)`, `DeliveryStatements(DeliveryStatementsError)`, `LatticeRing(LatticeRingError)`, `DiscreteGaussian(DiscreteGaussianError)`, `C12MpKem(C12MpKemError)`, `AbdlopCommitment(AbdlopCommitmentError)`, and `MlweEnvelopePop(MlweEnvelopePopError)`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
-//!   - Owned-object `<Type>Overrides` (`Default`, hand-implemented without `T: Default` on generic structs), `build_*` builders for every owned struct, value object, params, payload, recovery carrier, error, and success-return type (handing borrowed references, move-only single-use products and wrappers, and generic capability handles ahead of `overrides` in field order), and deterministic `SHAKE256`-seeded Category 3 and Category 5 (`CompressingRegimeB` and `StatisticallyBindingRegimeA`, pure-PQ and `Alternative D`) statement-and-proof fixture builders (`Lnp22VeSeededDeliveryFixture`, `build_seeded_lnp22_ve_delivery_fixture`).
+//!   - Owned-object `<Type>Overrides` (`Default`, hand-implemented without `T: Default` on generic structs), `build_*` builders for every owned struct, value object, params, payload, recovery carrier, error, and success-return type (handing borrowed references, move-only single-use products and wrappers, and generic capability handles ahead of `overrides` in field order), and deterministic `SHAKE256`-seeded Category 3 and Category 5 (`CompressingRegimeB` and `StatisticallyBindingRegimeA`, pure-PQ and `Alternative D`, `ErasedRzLinear` and `PlantedBezoutOrthogonal`) statement-and-proof fixture builders (`Lnp22VeSeededDeliveryFixture`, `Lnp22VeSeededDeliveryWithSingleUse`, `build_seeded_lnp22_ve_delivery_fixture`, `build_seeded_lnp22_ve_delivery_fixture_with_single_use`, `build_seeded_planted_bezout_delivery_fixture`).
 //!   - Reusable four-slot algebraic conformance runner `run_lnp22_ve_prover_conformance` generic over `C: ILnp22VeProverCapability` (`Lnp22VeProverConformanceReturn = Result<Lnp22VeProverConformanceSuccessReturn, Lnp22VeProverConformanceError>`) over `Lnp22VeProverConformanceDeps<'_, C>`, `Lnp22VeProverConformanceParams`, `Lnp22VeProverConformancePayload`, `Lnp22VeProverConformanceRegressionCase`, and closed `Lnp22VeConformanceCheck` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `ALL`, `name`: `PublicParametersAndStatementDeterminism`, `RegimeBUnchainedAllPurposesCompleteness`, `RegimeAStatisticallyBindingCompleteness`, `AlternativeDSharedT3TranscriptBinding`, `ExactZeroSlackNormAndTamperRefusal`, `ZeroOuterParallelRepetitionAndStageOrder`, `SingleUsePreEffectMoveRecoveryAndGrantGate`, `SecretRedactionAndZeroization`).
+//! - External deterministic `criterion` microbenchmark `src/lnp22_ve_prover/bench.rs` (`[[bench]] name = "lnp22_ve_prover"`, `harness = false`, `required-features = ["test-support"]`, never declared via `mod bench;` in `mod.rs` and exercising only the public and `test-support` surface) measuring synchronous CPU and throughput of `prove_unchained_delivery` across Category 3 `CompressingRegimeB` `ErasedRzLinear` and `PlantedBezoutOrthogonal`.
 //!
 //! Branches (`Lnp22VeParameterPreset`, `Lnp22VeHintInvariantKind`, `Lnp22VeExactNormClaimKind`, and `Lnp22VeWireSection` metadata, projections, and boundary admission):
 //! - `BRANCH-CLOSED-IDENTIFIER-METADATA`: Condition: any closed variant of `Lnp22VeParameterPreset`, `Lnp22VeHintInvariantKind`, `Lnp22VeExactNormClaimKind`, or `Lnp22VeWireSection` is queried via `name`, `tag`, `c12_preset_profile`, `mlwe_parameter_preset`, `binding_regime`, `primary_verifier_form`, `admits_verifier_form`, `exact_norm_claim_count`, or `claim_kinds`.
@@ -105,7 +106,7 @@
 //!   Dependency: none.
 //!   Outcome: returns `Ok` holding the constructed `Lnp22VePublicHintRelation`, `Lnp22VePublicParameters`, `Lnp22VePreparedStatement`, `Lnp22VeDeliveryWitness`, or `Lnp22VeProofTranscript` (or `Lnp22VeProofView` on `to_proof_view`).
 //! - `BRANCH-SECRET-WITNESS-AND-RECOVERY-REDACTED-ZEROIZED-CT-EQ`: Condition: `Lnp22VeDeliveryWitness`, `RecoveredLnp22VeProvingInputs`, or `Lnp22VeSingleUseProvingError` is formatted via `Debug`/`Display`, drops (inside or outside an armed `#[cfg(test)]` `clear_*`..`take_*` zeroization assertion window), is queried via `reason` / `std::error::Error::source` / `into_unconsumed`, or is compared under `#[cfg(any(test, feature = "test-support"))]`.
-//!   Decision: `Debug`/`Display` emit non-secret `WitnessOrigin`, dimensions, form descriptors, or `reason` alone without reading secret coefficients or bytes; `Drop` scrubs all private `SignedPolynomial` buffers via `zeroize::Zeroize` alongside single-use product and wrapper drop clearing while `#[cfg(test)]` `observe_*` hooks check thread-local `ARMED: std::cell::Cell<bool>` (`false` by default, set `true` by `clear_*`, and reset `false` with store drain by `take_*`) and return immediately without copying when `ARMED` is `false`; `reason` and `source` borrow `&self.reason` while `into_unconsumed` recovers `RecoveredLnp22VeProvingInputs` by move; and test-only `ct_eq`/`eq` compare metadata and secret fields in constant time without early branching.
+//!   Decision: `Debug`/`Display` emit non-secret `WitnessOrigin`, dimensions, form descriptors, or `reason` alone without reading secret coefficients or bytes; `Drop` scrubs all private `SignedPolynomial` buffers via `zeroize::Zeroize` alongside single-use product and wrapper drop clearing while `#[cfg(test)]` `observe_*` hooks check thread-local `ARMED: std::cell::Cell<bool>` (`false` by default, armed with a `#[must_use]` `ScrubbedObservationGuard` by `clear_*` whose `Drop` disarms and empties the `MAX_SCRUBBED_OBSERVATIONS`-bounded store on scope exit or unwind, and reset `false` with store drain by `take_*`) and return immediately without copying when `ARMED` is `false`; `reason` and `source` borrow `&self.reason` while `into_unconsumed` recovers `RecoveredLnp22VeProvingInputs` by move; and test-only `ct_eq`/`eq` compare metadata and secret fields in constant time without early branching.
 //!   Dependency: `zeroize::Zeroize::zeroize`, `subtle::ConstantTimeEq::ct_eq`, `SingleUseWrapper::fmt`.
 //!   Outcome: writes secret-free diagnostics, zeroes released memory on drop (recording post-scrub snapshots during armed `#[cfg(test)]` `clear_*`..`take_*` assertion windows and retaining zero dropped-buffer snapshots when `ARMED` is `false`), recovers all three unconsumed single-use inputs by move, or returns constant-time equality result.
 //! - `BRANCH-ERROR-DISPLAY-AND-SOURCE`: Condition: any `Lnp22VeProverError` variant is formatted via `std::fmt::Display` or inspected via `std::error::Error::source`.
@@ -212,3 +213,193 @@
 //!   Decision: derived `Ord` orders every parameterless closed set strictly in ascending declaration and `tag` order matching its `ALL` slice, and orders `Lnp22VeExactNormBounds` deterministically by field order.
 //!   Dependency: `Ord::cmp`.
 //!   Outcome: `ALL` is strictly ascending under `Ord` with strictly ascending tags, collecting reversed `ALL` into `BTreeSet` reproduces `ALL`, and `Lnp22VeExactNormBounds` orders deterministically.
+
+mod capability_impl;
+mod containers;
+mod crt_algebra;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_containers;
+mod interface_error;
+mod interface_ops;
+mod norm_bounds;
+mod parameter_set;
+mod prepare_ops;
+mod prepare_statement_ops;
+mod presets;
+mod prove_mask_ops;
+mod prove_ops;
+mod quadratic_eval_ops;
+mod quadratic_ops;
+mod secret_containers;
+mod single_use_ops;
+mod transcript_container;
+mod wire_ops;
+mod witness_claim_ops;
+mod witness_ops;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_refusal_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_containers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_seeded;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_seeded_helpers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_seeded_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_wire_ops;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_containers_and_errors;
+#[cfg(test)]
+mod test_prepare_and_witness;
+#[cfg(test)]
+mod test_prove_and_wire;
+#[cfg(test)]
+mod test_single_use;
+#[cfg(test)]
+mod test_wire;
+
+pub use self::interface::{
+    BIMODAL_SIGN_NON_CONSTANT_EVALUATION_COUNT, ERASED_RZ_EXACT_NORM_CLAIM_COUNT,
+    LNP22_VE_ABDLOP_MATRIX_DOMAIN_TAG, LNP22_VE_PROVING_MASKS_DOMAIN_TAG,
+    LNP22_VE_QROM_CONTEXT_TAG, LNP22_VE_REJECTION_DOMAIN_TAG, LNP22_VE_STATEMENT_FRAME_TAG,
+    Lnp22VeExactNormBounds, Lnp22VeExactNormBoundsConstructorParams,
+    Lnp22VeExactNormBoundsTryNewReturn, Lnp22VeExactNormClaimKind,
+    Lnp22VeExactNormClaimKindTryFromNameReturn, Lnp22VeHintInvariantKind,
+    Lnp22VeHintInvariantKindTryFromNameReturn, Lnp22VeParameterPreset,
+    Lnp22VeParameterPresetTryFromNameReturn, Lnp22VeParameterSet,
+    Lnp22VeParameterSetConstructorParams, Lnp22VeParameterSetTryNewReturn, Lnp22VeWireSection,
+    Lnp22VeWireSectionTryFromNameReturn, MAX_LNP22_VE_E_REST_LEN, MAX_LNP22_VE_MODULE_RANK,
+    MAX_LNP22_VE_REJECTION_TRIALS, MIN_LNP22_VE_E_REST_LEN, MIN_LNP22_VE_MODULE_RANK,
+    PLANTED_BEZOUT_EXACT_NORM_CLAIM_COUNT, PROOF_TRANSCRIPT_HEADER_MAGIC,
+};
+pub use self::interface_containers::{
+    Lnp22VeDeliveryWitness, Lnp22VeDeliveryWitnessConstructorParams,
+    Lnp22VeDeliveryWitnessTryNewReturn, Lnp22VePreparedStatement,
+    Lnp22VePreparedStatementConstructorParams, Lnp22VePreparedStatementTryNewReturn,
+    Lnp22VeProofTranscript, Lnp22VeProofTranscriptConstructorParams,
+    Lnp22VeProofTranscriptTryNewReturn, Lnp22VeProverEngine, Lnp22VeProverEngineConstructorParams,
+    Lnp22VePublicHintRelation, Lnp22VePublicHintRelationConstructorParams,
+    Lnp22VePublicHintRelationTryNewReturn, Lnp22VePublicParameters,
+    Lnp22VePublicParametersConstructorParams, Lnp22VePublicParametersTryNewReturn,
+    Lnp22VeSingleUseProvingError, Lnp22VeSingleUseProvingErrorConstructorParams,
+    RecoveredLnp22VeProvingInputs,
+};
+pub use self::interface_error::Lnp22VeProverError;
+pub use self::interface_ops::{
+    AssembleDeliveryProofProductParams, AssembleDeliveryProofProductPayload,
+    AssembleDeliveryProofProductReturn, AssembleDeliveryProofProductSuccessReturn,
+    DecodeProofTranscriptDeps, DecodeProofTranscriptParams, DecodeProofTranscriptPayload,
+    DecodeProofTranscriptReturn, DecodeProofTranscriptSuccessReturn, EncodeProofTranscriptParams,
+    EncodeProofTranscriptPayload, EncodeProofTranscriptReturn, EncodeProofTranscriptSuccessReturn,
+    ExtractDeliveryWitnessParams, ExtractDeliveryWitnessPayload, ExtractDeliveryWitnessReturn,
+    ExtractDeliveryWitnessSuccessReturn, ILnp22VeProverCapability, Lnp22VeWitnessSource,
+    PrepareDeliveryStatementParams, PrepareDeliveryStatementPayload,
+    PrepareDeliveryStatementReturn, PrepareDeliveryStatementSuccessReturn,
+    PreparePublicParametersParams, PreparePublicParametersPayload, PreparePublicParametersReturn,
+    PreparePublicParametersSuccessReturn, PrepareStatementWithRingDeps,
+    ProveSingleUseDeliveryParams, ProveSingleUseDeliveryPayload, ProveSingleUseDeliveryReturn,
+    ProveSingleUseDeliverySuccessReturn, ProveUnchainedDeliveryParams,
+    ProveUnchainedDeliveryPayload, ProveUnchainedDeliveryReturn,
+    ProveUnchainedDeliverySuccessReturn,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DEFAULT_LNP22_VE_TEST_SEED, DEFAULT_LNP22_VE_TRANSCRIPT_CONTEXT,
+    Lnp22VeExactNormBoundsConstructorParamsOverrides,
+    Lnp22VeParameterSetConstructorParamsOverrides,
+    Lnp22VePreparedStatementConstructorParamsOverrides,
+    Lnp22VePublicHintRelationConstructorParamsOverrides,
+    Lnp22VePublicParametersConstructorParamsOverrides, build_lnp22_ve_exact_norm_bounds,
+    build_lnp22_ve_exact_norm_bounds_constructor_params, build_lnp22_ve_parameter_set,
+    build_lnp22_ve_parameter_set_constructor_params, build_lnp22_ve_prepared_statement,
+    build_lnp22_ve_prepared_statement_constructor_params, build_lnp22_ve_public_hint_relation,
+    build_lnp22_ve_public_hint_relation_constructor_params, build_lnp22_ve_public_parameters,
+    build_lnp22_ve_public_parameters_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    Lnp22VeConformanceCheck, Lnp22VeProverConformanceDeps, Lnp22VeProverConformanceDepsOverrides,
+    Lnp22VeProverConformanceError, Lnp22VeProverConformanceErrorOverrides,
+    Lnp22VeProverConformanceParams, Lnp22VeProverConformanceParamsOverrides,
+    Lnp22VeProverConformancePayload, Lnp22VeProverConformancePayloadOverrides,
+    Lnp22VeProverConformanceRegressionCase, Lnp22VeProverConformanceRegressionCaseOverrides,
+    Lnp22VeProverConformanceReturn, Lnp22VeProverConformanceSuccessReturn,
+    Lnp22VeProverConformanceSuccessReturnOverrides, build_lnp22_ve_prover_conformance_deps,
+    build_lnp22_ve_prover_conformance_error, build_lnp22_ve_prover_conformance_params,
+    build_lnp22_ve_prover_conformance_payload, build_lnp22_ve_prover_conformance_regression_case,
+    build_lnp22_ve_prover_conformance_success_return, run_lnp22_ve_prover_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_containers::{
+    Lnp22VeDeliveryWitnessConstructorParamsOverrides,
+    Lnp22VeProofTranscriptConstructorParamsOverrides,
+    Lnp22VeProverEngineConstructorParamsOverrides, Lnp22VeProverErrorOverrides,
+    Lnp22VeSingleUseProvingErrorConstructorParamsOverrides, RecoveredLnp22VeProvingInputsOverrides,
+    build_default_lnp22_ve_prover_engine, build_lnp22_ve_delivery_witness,
+    build_lnp22_ve_delivery_witness_constructor_params, build_lnp22_ve_proof_transcript,
+    build_lnp22_ve_proof_transcript_constructor_params, build_lnp22_ve_prover_engine,
+    build_lnp22_ve_prover_engine_constructor_params, build_lnp22_ve_prover_error,
+    build_lnp22_ve_single_use_proving_error,
+    build_lnp22_ve_single_use_proving_error_constructor_params,
+    build_recovered_lnp22_ve_proving_inputs,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_ops::{
+    DecodeProofTranscriptDepsOverrides, ExtractDeliveryWitnessParamsOverrides,
+    ExtractDeliveryWitnessPayloadOverrides, ExtractDeliveryWitnessSuccessReturnOverrides,
+    PrepareDeliveryStatementParamsOverrides, PrepareDeliveryStatementPayloadOverrides,
+    PrepareDeliveryStatementSuccessReturnOverrides, PreparePublicParametersParamsOverrides,
+    PreparePublicParametersPayloadOverrides, PreparePublicParametersSuccessReturnOverrides,
+    PrepareStatementWithRingDepsOverrides, ProveSingleUseDeliveryParamsOverrides,
+    ProveSingleUseDeliveryPayloadOverrides, ProveSingleUseDeliverySuccessReturnOverrides,
+    ProveUnchainedDeliveryParamsOverrides, ProveUnchainedDeliveryPayloadOverrides,
+    ProveUnchainedDeliverySuccessReturnOverrides, build_decode_proof_transcript_deps,
+    build_extract_delivery_witness_params, build_extract_delivery_witness_payload,
+    build_extract_delivery_witness_success_return, build_prepare_delivery_statement_params,
+    build_prepare_delivery_statement_payload, build_prepare_delivery_statement_success_return,
+    build_prepare_public_parameters_params, build_prepare_public_parameters_payload,
+    build_prepare_public_parameters_success_return, build_prepare_statement_with_ring_deps,
+    build_prove_single_use_delivery_params, build_prove_single_use_delivery_payload,
+    build_prove_single_use_delivery_success_return, build_prove_unchained_delivery_params,
+    build_prove_unchained_delivery_payload, build_prove_unchained_delivery_success_return,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_seeded::{
+    Lnp22VeSeededDeliveryFixture, Lnp22VeSeededDeliveryFixtureOverrides,
+    Lnp22VeSeededDeliveryFixtureParams, Lnp22VeSeededDeliveryFixtureParamsOverrides,
+    Lnp22VeSeededDeliveryWithSingleUse, Lnp22VeSeededSingleUseInputs,
+    build_lnp22_ve_seeded_delivery_fixture, build_lnp22_ve_seeded_delivery_fixture_params,
+    build_seeded_lnp22_ve_delivery_fixture, build_seeded_lnp22_ve_delivery_fixture_with_single_use,
+    build_seeded_planted_bezout_delivery_fixture,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_wire_ops::{
+    AssembleDeliveryProofProductParamsOverrides, AssembleDeliveryProofProductPayloadOverrides,
+    AssembleDeliveryProofProductSuccessReturnOverrides, DecodeProofTranscriptParamsOverrides,
+    DecodeProofTranscriptPayloadOverrides, DecodeProofTranscriptSuccessReturnOverrides,
+    EncodeProofTranscriptParamsOverrides, EncodeProofTranscriptPayloadOverrides,
+    EncodeProofTranscriptSuccessReturnOverrides, build_assemble_delivery_proof_product_params,
+    build_assemble_delivery_proof_product_payload,
+    build_assemble_delivery_proof_product_success_return, build_decode_proof_transcript_params,
+    build_decode_proof_transcript_payload, build_decode_proof_transcript_success_return,
+    build_encode_proof_transcript_params, build_encode_proof_transcript_payload,
+    build_encode_proof_transcript_success_return,
+};

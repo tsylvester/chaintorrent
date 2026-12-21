@@ -1,22 +1,16 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
-   Doc-tests cas_port
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
+   Doc-tests lattice_capability
 
-running 14 tests
-test packages\cas-port\src\port\interface.rs - port::interface::CasCallPayload (line 179) ... ok
-test packages\cas-port\src\error\interface_error.rs - error::interface_error::CasError (line 73) ... ok
-test packages\cas-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::CasMemberDeclaration (line 274) ... ok
-test packages\cas-port\src\port\interface_error.rs - port::interface_error::CasPortValidationError (line 23) ... ok
-test packages\cas-port\src\declaration\interface.rs - declaration::interface::CasRootFormDescriptor (line 444) ... ok
-test packages\cas-port\src\port\interface_inputs.rs - port::interface_inputs::CasProjectPinSlot (line 22) ... ok
-test packages\cas-port\src\port\interface.rs - port::interface::CasCommitVisibility (line 76) ... ok
-test packages\cas-port\src\declaration\interface_slots.rs - declaration::interface_slots::CasStagePlanParams (line 180) ... ok
-test packages\cas-port\src\error\interface.rs - error::interface::CasDisposition (line 44) ... ok
-test packages\cas-port\src\port\interface.rs - port::interface::ICasPort (line 268) ... ok
-test packages\cas-port\src\error\interface_refusal.rs - error::interface_refusal::CasRefusalDetail (line 142) ... ok
-test packages\cas-port\src\port\interface_inputs.rs - port::interface_inputs::CasInput (line 189) ... ok
-test packages\cas-port\src\declaration\interface.rs - declaration::interface::CasIdentifier (line 113) ... ok
-test packages\cas-port\src\port\interface_outputs.rs - port::interface_outputs::CasCachePolicyReport (line 73) ... ok
+running 7 tests
+test packages\lattice-capability\src\lnp22_ve_prover\interface.rs - lnp22_ve_prover::interface::Lnp22VeExactNormBounds (line 281) ... ok
+test packages\lattice-capability\src\lnp22_ve_prover\interface.rs - lnp22_ve_prover::interface::Lnp22VeParameterPreset (line 59) ... ok
+test packages\lattice-capability\src\lnp22_ve_prover\interface.rs - lnp22_ve_prover::interface::Lnp22VeParameterSet (line 367) ... ok
+test packages\lattice-capability\src\lnp22_ve_prover\interface.rs - lnp22_ve_prover::interface::Lnp22VeHintInvariantKind (line 125) ... ok
+test packages\lattice-capability\src\lnp22_ve_prover\interface_containers.rs - lnp22_ve_prover::interface_containers::Lnp22VeProverEngine (line 384) ... ok
+test packages\lattice-capability\src\lnp22_ve_prover\interface_error.rs - lnp22_ve_prover::interface_error::Lnp22VeProverError (line 27) ... ok
+test packages\lattice-capability\src\lnp22_ve_prover\interface_containers.rs - lnp22_ve_prover::interface_containers::Lnp22VeDeliveryWitness (line 212) ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.03s
 
-all doctests ran in 1.92s; merged doctests compilation took 1.74s
+all doctests ran in 12.15s; merged doctests compilation took 11.94s

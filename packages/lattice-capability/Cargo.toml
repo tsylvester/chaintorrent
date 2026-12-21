@@ -53,3 +53,9 @@ name = "mlwe_envelope_pop"
 path = "src/mlwe_envelope_pop/bench.rs"
 harness = false
 required-features = ["test-support"]
+
+[[bench]]
+name = "lnp22_ve_prover"
+path = "src/lnp22_ve_prover/bench.rs"
+harness = false
+required-features = ["test-support"]

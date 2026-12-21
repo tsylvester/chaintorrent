@@ -1,23 +1,35 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling cas-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-cas-port-port\packages\cas-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.14s
+   Compiling lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-lattice-lnp22_ve_prover\packages\lattice-capability)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 31s
 ────────────
- Nextest run ID 31a289db-99ce-44a7-ae8c-725b34df557d with nextest profile: measure
-    Starting 15 tests across 1 binary (48 tests skipped)
-        PASS [   0.129s] ( 1/15) cas-port port::test::pin_slot_relations_and_commit_provenance_projections_match_contract
-        PASS [   0.141s] ( 2/15) cas-port port::test_execution_context::invocation_envelope_inspection_and_single_use_move_extraction_cover_fresh_and_resume
-        PASS [   0.151s] ( 3/15) cas-port port::test_outputs::committed_artifact_validate_receipt_checks_length_form_encoding_and_root_match
-        PASS [   0.173s] ( 4/15) cas-port port::test_dispatch_and_diagnostics::icas_port_dynamic_dispatch_handles_success_and_pre_effect_error_recovery
-        PASS [   0.175s] ( 5/15) cas-port port::test_served_and_cas_output::cas_output_projections_slot_forms_and_receipt_validation_cover_all_eight_arms
-        PASS [   0.177s] ( 6/15) cas-port port::test_execution_context::validate_execution_context_enforces_scope_read_only_resume_and_fencing_token_rules
-        PASS [   0.198s] ( 7/15) cas-port port::test_pre_decode::commit_slice_form_and_input_slot_form_projections_cover_all_eight_operations
-        PASS [   0.198s] ( 8/15) cas-port port::test_dispatch_and_diagnostics::port_validation_error_and_move_only_debug_are_secret_free_with_exact_error_sources
-        PASS [   0.199s] ( 9/15) cas-port port::test_dispatch_and_diagnostics::test_support_equality_compares_fields_and_constant_time_single_use_tickets
-        PASS [   0.200s] (10/15) cas-port port::test::closed_set_identifiers_and_ordered_records_preserve_canonical_order_and_admissions
-        PASS [   0.203s] (11/15) cas-port port::test_outputs::cache_policy_report_hit_rate_and_validation_enforce_all_invariants
-        PASS [   0.212s] (12/15) cas-port port::test_fingerprint_and_context::input_fingerprint_is_deterministic_and_sensitive_across_chunked_commits_and_operations
-        PASS [   0.249s] (13/15) cas-port port::test_fingerprint_and_context::input_fingerprint_refuses_context_operation_plan_slice_count_and_product_errors
-        PASS [   0.250s] (14/15) cas-port port::test_pre_decode::verify_pre_decode_receipt_enforces_operation_secret_slice_bounds_and_pin_invariants
-        PASS [   0.259s] (15/15) cas-port port::test_served_and_cas_output::served_tarball_validate_receipt_enforces_bounds_commitments_and_contiguous_coverage
+ Nextest run ID 1331e583-fb38-426a-9607-96daf0b03076 with nextest profile: measure
+    Starting 26 tests across 1 binary (142 tests skipped)
+        PASS [   0.250s] ( 1/26) lattice-capability lnp22_ve_prover::test::closed_sets_and_exact_norm_bounds_order_deterministically
+        PASS [   0.304s] ( 2/26) lattice-capability lnp22_ve_prover::test_containers_and_errors::prover_error_display_and_source_cover_local_and_collaborator_variants
+        PASS [   0.305s] ( 3/26) lattice-capability lnp22_ve_prover::test::exact_norm_bounds_try_new_validates_wrap_free_ceilings_and_refuses_invalid_thresholds
+        PASS [   0.309s] ( 4/26) lattice-capability lnp22_ve_prover::test::closed_identifiers_metadata_projections_and_name_admission_cover_known_and_unknown
+        PASS [   0.332s] ( 5/26) lattice-capability lnp22_ve_prover::test::parameter_set_presets_and_try_new_enforce_ring_dimension_abdlop_wrap_free_and_wire_invariants
+        PASS [   7.389s] ( 6/26) lattice-capability lnp22_ve_prover::test_prepare_and_witness::extract_delivery_witness_reconstructs_ahead_and_refuses_origin_or_ciphertext_mismatch
+        PASS [   7.905s] ( 7/26) lattice-capability lnp22_ve_prover::test_prepare_and_witness::prepare_delivery_statement_agrees_across_entry_points_and_refuses_non_lattice_or_mismatched_statements
+        PASS [   8.960s] ( 8/26) lattice-capability lnp22_ve_prover::test_containers_and_errors::secret_witness_recovery_and_engine_redact_zeroize_on_drop_and_preserve_unconsumed_inputs
+        PASS [  11.513s] ( 9/26) lattice-capability lnp22_ve_prover::test_prepare_and_witness::prepare_public_parameters_derives_deterministic_abdlop_matrix_and_refuses_mismatches
+        PASS [  12.241s] (10/26) lattice-capability lnp22_ve_prover::test_prove_and_wire::prove_unchained_delivery_succeeds_under_planted_bezout_orthogonal
+        PASS [  12.663s] (11/26) lattice-capability lnp22_ve_prover::test_conformance::conformance_runner_detects_zero_sample_count_and_counterfactual_law_violations
+        PASS [  15.481s] (12/26) lattice-capability lnp22_ve_prover::test_single_use::prove_single_use_delivery_gates_and_commits_grant_under_holder_assisted_emission
+        PASS [  16.427s] (13/26) lattice-capability lnp22_ve_prover::test_prove_and_wire::prove_unchained_delivery_exhausts_rejection_budget_when_all_trials_abort
+        PASS [  16.462s] (14/26) lattice-capability lnp22_ve_prover::test_wire::wire_transcript_codec_roundtrips_regime_a
+        PASS [  16.479s] (15/26) lattice-capability lnp22_ve_prover::test_prove_and_wire::prove_unchained_delivery_succeeds_in_regime_a
+        PASS [  18.595s] (16/26) lattice-capability lnp22_ve_prover::test_conformance::conformance_runner_passes_cat3_regime_a_laws
+        PASS [  20.235s] (17/26) lattice-capability lnp22_ve_prover::test_containers_and_errors::value_object_constructors_validate_invariants_and_refuse_malformed_inputs
+        PASS [  20.433s] (18/26) lattice-capability lnp22_ve_prover::test_wire::wire_transcript_codec_and_proof_product_assembly_roundtrip_regime_b_and_refuse_tampering
+        PASS [  20.452s] (19/26) lattice-capability lnp22_ve_prover::test_prove_and_wire::prove_unchained_delivery_succeeds_in_regime_b_and_enforces_parallel_and_witness_guards
+        PASS [  23.494s] (20/26) lattice-capability lnp22_ve_prover::test_single_use::prove_single_use_delivery_recovers_and_commits_mint_under_output_emission
+        PASS [  24.012s] (21/26) lattice-capability lnp22_ve_prover::test_wire::assemble_delivery_proof_product_refuses_alt_d_conjunctive_statement
+        PASS [  24.142s] (22/26) lattice-capability lnp22_ve_prover::test_prove_and_wire::prove_unchained_delivery_succeeds_for_alt_d_conjunctive_statement
+        PASS [  41.601s] (23/26) lattice-capability lnp22_ve_prover::test_conformance::conformance_runner_passes_cat3_regime_b_laws
+        PASS [  42.102s] (24/26) lattice-capability lnp22_ve_prover::test_conformance::conformance_runner_replays_cauchy_schwarz_cat5_regime_a_alt_d_regression_case
+        PASS [  58.329s] (25/26) lattice-capability lnp22_ve_prover::test_conformance::conformance_runner_passes_cat5_regime_a_and_alt_d_laws
+        SLOW [> 60.000s] (─────) lattice-capability lnp22_ve_prover::test_conformance::conformance_runner_passes_cat5_regime_b_and_alt_d_laws
+        PASS [  68.903s] (26/26) lattice-capability lnp22_ve_prover::test_conformance::conformance_runner_passes_cat5_regime_b_and_alt_d_laws
 ────────────
-     Summary [   0.260s] 15 tests run: 15 passed, 48 skipped
+     Summary [  68.904s] 26 tests run: 26 passed (1 slow), 142 skipped
