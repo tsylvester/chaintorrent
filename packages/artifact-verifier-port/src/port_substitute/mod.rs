@@ -37,7 +37,7 @@
 //!       - Process-boundary, capacity, decode, and pre-parse ceiling variants: `VerifierRuntimeUnavailable`, `ProcessBoundaryDeadlineElapsed`, `TrackedExecutionKeyCapacityReached { max_tracked_execution_keys: usize }`, `SlotReceiptDecode(ArtifactVerifierInputDecodeFailure)` (from [`crate::call`]), `ArtifactBytesExceedPlanCeiling { max_artifact_bytes: u64, actual_artifact_bytes: u64 }`, `SignatureBundleBytesExceedPlanCeiling { max_signature_bundle_bytes: usize, actual_signature_bundle_bytes: usize }`, and `ProvenancePayloadBytesExceedPlanCeiling { max_provenance_payload_bytes: usize, actual_provenance_payload_bytes: usize }`.
 //!       - Target-matrix, downgrade, and cross-slot variants: `TargetMatrixMismatch { expected_os: ArtifactTargetOs, actual_os: ArtifactTargetOs, expected_arch: ArtifactTargetArchitecture, actual_arch: ArtifactTargetArchitecture, expected_role: NativeArtifactRole, actual_role: NativeArtifactRole, expected_channel: ArtifactUpdateChannel, actual_channel: ArtifactUpdateChannel }`, `ReleaseVersionFloorRefused { installed_floor: ArtifactReleaseVersion, candidate_version: ArtifactReleaseVersion, policy: DowngradeComparisonPolicy }`, `SignerCommitmentMismatch { bundle_scheme: SignatureSchemeId, commitment_scheme: SignatureSchemeId }`, and `CompatibilitySuiteDigestMismatch`.
 //!       - Signer-lifecycle, authority-revocation, forgery, and emission variants: `UntrustedSignerKey { scheme_id: SignatureSchemeId }`, `SignerRevokedByAuthority { scheme_id: SignatureSchemeId }`, `SignerTimestampRefused { decision: SignerTimestampDecision, signed_at_unix_millis: u64 }`, `ArtifactDigestRevokedByAuthority`, `ProvenanceSequenceBelowFloor { minimum_sequence: u64, actual_sequence: u64 }`, `ForgedSignatureBundle`, `ForgedOrMismatchedProvenanceBundle`, `VerificationSealEvaluation(ArtifactVerifierSubstituteError)`, `AttestationEncoding(ArtifactVerifierDeclarationError)`, `SingleUseTicketCommit(SingleUseWrapperError)`, and `VerificationClockOrCounterOverflow`.
-//!     - `ArtifactVerifierSubstituteMemberErrorParams` (`Clone`, `Debug`, `PartialEq`, `Eq`; `pub verifier: ArtifactVerifierIdentifier`, `pub reason: ArtifactVerifierSubstituteMemberReason`) and `ArtifactVerifierSubstituteMemberError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`), holding private `verifier` and `reason`, constructed infallibly via `pub const fn new(params: ArtifactVerifierSubstituteMemberErrorParams) -> Self`, exposing `pub const fn verifier(&self) -> ArtifactVerifierIdentifier` and `pub const fn reason(&self) -> &ArtifactVerifierSubstituteMemberReason`, formatting secret-free canonical `.name()` diagnostics, and delegating `std::error::Error::source` on `SlotReceiptDecode`, `VerificationSealEvaluation`, `AttestationEncoding`, and `SingleUseTicketCommit`.
+//!     - `ArtifactVerifierSubstituteMemberErrorParams` (`Clone`, `Debug`, `PartialEq`, `Eq`; `pub verifier: ArtifactVerifierIdentifier`, `pub reason: ArtifactVerifierSubstituteMemberReason`) and `ArtifactVerifierSubstituteMemberError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`), holding private `verifier` and `reason`, constructed infallibly via `pub fn new(params: ArtifactVerifierSubstituteMemberErrorParams) -> Self`, exposing `pub const fn verifier(&self) -> ArtifactVerifierIdentifier` and `pub const fn reason(&self) -> &ArtifactVerifierSubstituteMemberReason`, formatting secret-free canonical `.name()` diagnostics, and delegating `std::error::Error::source` on `SlotReceiptDecode`, `VerificationSealEvaluation`, `AttestationEncoding`, and `SingleUseTicketCommit`.
 //! - Reusable async port-contract runner (`run_artifact_verifier_port_contract`) and `mock.rs` builders (`SI-04`, `IC-02`, `XA-08`, `S30`):
 //!   - `ArtifactVerifierPortContractDeps` (`Clone`, `Debug`, `Send + Sync + 'static`; `pub call_deps: ArtifactVerifierCallDeps`, `pub pre_effect_failure_call_deps: ArtifactVerifierCallDeps` from [`crate::call`]), typing both operational and outer-edge `PreEffectFailure` collaborators strictly through `ArtifactVerifierCallDeps` (`Arc<dyn IArtifactVerifierPort>`) so `artifact-verifier-port` and real platform adapter packages execute the identical port-contract runner.
 //!   - `ArtifactVerifierPortContractParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `pub verifier: ArtifactVerifierIdentifier`, `pub fingerprint_tracking: KeyFingerprintTrackingExpectation`).
@@ -210,3 +210,101 @@
 //!   Decision: records exact verified and recovered single-use ticket counts across all port-contract obligation groups (`SI-04`, `IC-02`, `XA-08`, `S30`).
 //!   Dependency: `run_artifact_verifier_consumer_contract`, `run_artifact_verifier_producer_contract`, and `call_artifact_verifier` from [`crate::call`], `ArtifactVerifierError::split_unconsumed_single_use_ticket` from [`crate::error`], and `usize::checked_add`.
 //!   Outcome: returns `Ok(ArtifactVerifierPortContractSuccessReturn { consumer_summary, historical_rotated_key_case_count, revoked_or_expired_signer_case_count, forged_or_tampered_artifact_case_count, idempotent_key_replay_case_count, pre_effect_failure_case_count, recovered_port_single_use_ticket_count })`.
+
+mod interface;
+mod interface_contract;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixtures;
+mod port_contract;
+mod substitute;
+mod substitute_fmt;
+mod substitute_telemetry;
+mod substitute_verify;
+mod substitute_verify_checks;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_port_contract_diagnostics;
+#[cfg(test)]
+mod test_port_contract_refusals;
+#[cfg(test)]
+mod test_port_contract_replay_violations;
+#[cfg(test)]
+mod test_port_contract_verifiers;
+#[cfg(test)]
+mod test_port_contract_violations;
+#[cfg(test)]
+mod test_substitute_diagnostics;
+#[cfg(test)]
+mod test_substitute_lifecycle;
+#[cfg(test)]
+mod test_substitute_mint;
+#[cfg(test)]
+mod test_verify_artifact;
+#[cfg(test)]
+mod test_verify_checks;
+#[cfg(test)]
+mod test_verify_emission;
+#[cfg(test)]
+mod test_verify_forged_seals;
+#[cfg(test)]
+mod test_verify_key_tracking;
+#[cfg(test)]
+mod test_verify_matrix_and_slots;
+#[cfg(test)]
+mod test_verify_trust_and_seals;
+
+pub use self::interface::{
+    ArtifactVerifierPortContractCaseGroup, ArtifactVerifierSubstituteConstructorParams,
+    ArtifactVerifierSubstituteReturn, ArtifactVerifierSubstituteServiceMode,
+    ArtifactVerifierSubstituteStateSnapshot, ArtifactVerifierSubstituteTransition,
+    ArtifactVerifierSubstituteTransitionReturn, InMemoryArtifactVerifierPortSubstitute,
+    KeyFingerprintTrackingExpectation, MAX_SUBSTITUTE_TRACKED_EXECUTION_KEYS,
+    MIN_SUBSTITUTE_TRACKED_EXECUTION_KEYS, MintSignedArtifactParams, MintSignedArtifactReturn,
+    MintedSignedArtifact, SUBSTITUTE_BUNDLE_DIGEST_CONTEXT,
+    SUBSTITUTE_PROVENANCE_PAYLOAD_CUSTOMIZATION, SUBSTITUTE_PROVENANCE_SEAL_CUSTOMIZATION,
+    SUBSTITUTE_SIGNATURE_SEAL_CUSTOMIZATION,
+};
+pub use self::interface_contract::{
+    ArtifactVerifierKeyReplayContractCase, ArtifactVerifierPortContractDeps,
+    ArtifactVerifierPortContractError, ArtifactVerifierPortContractFuture,
+    ArtifactVerifierPortContractParams, ArtifactVerifierPortContractPayload,
+    ArtifactVerifierPortContractReturn, ArtifactVerifierPortContractSuccessReturn,
+    ArtifactVerifierPreEffectFailureContractCase, RunArtifactVerifierPortContractFn,
+};
+pub use self::interface_error::{
+    ArtifactVerifierSubstituteError, ArtifactVerifierSubstituteMemberError,
+    ArtifactVerifierSubstituteMemberErrorParams, ArtifactVerifierSubstituteMemberReason,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ArtifactVerifierSubstituteConstructorParamsOverrides,
+    ArtifactVerifierSubstituteMemberErrorParamsOverrides,
+    ArtifactVerifierSubstituteStateSnapshotOverrides, MintSignedArtifactParamsOverrides,
+    MintedSignedArtifactOverrides, build_artifact_verifier_substitute_constructor_params,
+    build_artifact_verifier_substitute_member_error,
+    build_artifact_verifier_substitute_member_error_params,
+    build_artifact_verifier_substitute_state_snapshot,
+    build_in_memory_artifact_verifier_port_substitute, build_mint_signed_artifact_params,
+    build_minted_signed_artifact,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_contract::{
+    ArtifactVerifierKeyReplayContractCaseOverrides, ArtifactVerifierPortContractDepsOverrides,
+    ArtifactVerifierPortContractParamsOverrides, ArtifactVerifierPortContractPayloadOverrides,
+    ArtifactVerifierPortContractSuccessReturnOverrides,
+    ArtifactVerifierPreEffectFailureContractCaseOverrides,
+    build_artifact_verifier_key_replay_contract_case, build_artifact_verifier_port_contract_deps,
+    build_artifact_verifier_port_contract_params, build_artifact_verifier_port_contract_payload,
+    build_artifact_verifier_port_contract_success_return,
+    build_artifact_verifier_pre_effect_failure_contract_case,
+    mock_run_artifact_verifier_port_contract,
+};
+pub use self::port_contract::run_artifact_verifier_port_contract;
