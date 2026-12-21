@@ -1,38 +1,25 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling package-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-package-host-error\packages\package-host-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.87s
+   Compiling lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-lattice-lnp22-ve-verifier\packages\lattice-capability)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 27.73s
 ────────────
- Nextest run ID 95b43ead-07f0-46a3-9c2e-e7d9152e10ed with nextest profile: measure
-    Starting 30 tests across 1 binary (13 tests skipped)
-        PASS [   0.197s] ( 1/30) package-host-port error::test_recovery_fmt_and_equality::inspect_unconsumed_single_use_forms_preserves_slot_order_and_descriptors
-        PASS [   0.203s] ( 2/30) package-host-port error::test_dispositions_and_slots::authority_violation_maps_to_canonical_kind_names
-        PASS [   0.237s] ( 3/30) package-host-port error::test_constructors_and_inspection::downcast_member_source_returns_none_on_type_mismatch_or_refusal_detail
-        PASS [   0.246s] ( 4/30) package-host-port error::test_dispositions_and_slots::packument_failure_reason_maps_to_canonical_kind_names
-        PASS [   0.248s] ( 5/30) package-host-port error::test_constructors_and_inspection::inspect_member_source_exposes_member_and_borrowed_opaque_source
-        PASS [   0.256s] ( 6/30) package-host-port error::test_dispositions_and_slots::pre_effect_dispositions_admit_single_use_recovery
-        PASS [   0.258s] ( 7/30) package-host-port error::test_recovery_fmt_and_equality::display_and_debug_refusal_details_render_deterministic_competing_roots_secret_free
-        PASS [   0.259s] ( 8/30) package-host-port error::test_constructors_and_inspection::construct_post_custody_member_seals_empty_single_use_inputs
-        PASS [   0.258s] ( 9/30) package-host-port error::test_dispositions_and_slots::closed_sets_and_parameterized_identifiers_enforce_canonical_order
-        PASS [   0.266s] (10/30) package-host-port error::test_dispositions_and_slots::disposition_widening_and_narrowing_round_trip_losslessly
-        PASS [   0.273s] (11/30) package-host-port error::test_constructors_and_inspection::inspect_non_competing_refusals_return_detail_without_member_or_competing_roots
-        PASS [   0.276s] (12/30) package-host-port error::test_constructors_and_inspection::downcast_member_source_returns_some_on_exact_type_match
-        PASS [   0.279s] (13/30) package-host-port error::test_refusal_details::twelve_value_refusal_details_project_value_refusal_disposition
-        PASS [   0.281s] (14/30) package-host-port error::test_constructors_and_inspection::error_trait_source_returns_none_for_non_declaration_refusals
-        PASS [   0.287s] (15/30) package-host-port error::test_dispositions_and_slots::post_custody_dispositions_forbid_single_use_recovery
-        PASS [   0.288s] (16/30) package-host-port error::test_constructors_and_inspection::construct_pre_effect_refusal_derives_disposition_and_retains_single_use_inputs
-        PASS [   0.298s] (17/30) package-host-port error::test_refusal_details::refusal_details_map_to_distinct_canonical_detail_names
-        PASS [   0.313s] (18/30) package-host-port error::test_refusal_details::live_lease_conflict_projects_pre_effect_failure_disposition
-        PASS [   0.325s] (19/30) package-host-port error::test_recovery_fmt_and_equality::outer_equality_ignores_opaque_source_and_compares_test_single_use_wrappers
-        PASS [   0.339s] (20/30) package-host-port error::test_dispositions_and_slots::package_host_slot_maps_to_canonical_prefixed_names
-        PASS [   0.339s] (21/30) package-host-port error::test_refusal_details::replayed_failure_projects_settled_post_effect_failure_disposition
-        PASS [   0.342s] (22/30) package-host-port error::test_constructors_and_inspection::error_trait_source_preserves_declaration_error_and_nested_source_chain
-        PASS [   0.346s] (23/30) package-host-port error::test_refusal_details::refusal_detail_widening_and_narrowing_round_trip_losslessly
-        PASS [   0.348s] (24/30) package-host-port error::test_recovery_fmt_and_equality::extract_unconsumed_single_use_inputs_and_into_parts_move_wrappers_intact
-        PASS [   0.351s] (25/30) package-host-port error::test_constructors_and_inspection::construct_replayed_failure_assigns_settled_disposition_and_empty_inputs
-        PASS [   0.353s] (26/30) package-host-port error::test_constructors_and_inspection::error_trait_source_exposes_intact_member_error
-        PASS [   0.353s] (27/30) package-host-port error::test_constructors_and_inspection::inspect_competing_roots_refusal_exposes_competing_asset_roots
-        PASS [   0.366s] (28/30) package-host-port error::test_constructors_and_inspection::construct_pre_effect_member_preserves_disposition_source_and_single_use_inputs
-        PASS [   0.365s] (29/30) package-host-port error::test_recovery_fmt_and_equality::display_and_debug_member_source_are_secret_free_and_informative
-        PASS [   0.374s] (30/30) package-host-port error::test_dispositions_and_slots::dispositions_map_to_canonical_names_and_nonzero_wire_codes
+ Nextest run ID fd9b5988-b60d-4450-8aac-3bc8313b808c with nextest profile: measure
+    Starting 17 tests across 1 binary (168 tests skipped)
+        PASS [   0.120s] ( 1/17) lattice-capability lnp22_ve_verifier::test::verifier_error_display_and_source_cover_all_local_and_collaborator_variants
+        PASS [   0.191s] ( 2/17) lattice-capability lnp22_ve_verifier::test::closed_identifiers_metadata_ordering_and_boundary_parsing
+        PASS [   2.198s] ( 3/17) lattice-capability lnp22_ve_verifier::test::verified_delivery_receipt_try_new_admits_valid_pure_pq_and_alt_d_receipts
+        PASS [   2.265s] ( 4/17) lattice-capability lnp22_ve_verifier::test_prepare_and_decode::decode_proof_transcript_round_trips_and_refuses_every_wire_or_digest_defect
+        PASS [   2.379s] ( 5/17) lattice-capability lnp22_ve_verifier::test_verify_transcript_and_product::verify_refuses_parallel_repetition_context_overflow_purpose_mismatch_and_non_canonical_wire
+        PASS [   2.539s] ( 6/17) lattice-capability lnp22_ve_verifier::test::verified_delivery_receipt_try_new_refuses_every_invariant_violation
+        PASS [   2.548s] ( 7/17) lattice-capability lnp22_ve_verifier::test_prepare_and_decode::prepare_delivery_statement_refuses_parameter_mismatch_and_non_lattice_statement
+        PASS [   3.741s] ( 8/17) lattice-capability lnp22_ve_verifier::test_verify_tampers_and_product::verify_delivery_proof_product_refuses_context_overflow_wrong_form_and_alt_d_t3_mismatch
+        PASS [   3.764s] ( 9/17) lattice-capability lnp22_ve_verifier::test_verify_tampers_and_product::verify_unchained_transcript_catches_abdlop_garbage_qrom_chain_linear_and_challenge_tampers
+        PASS [   3.872s] (10/17) lattice-capability lnp22_ve_verifier::test_prepare_and_decode::verifier_engine_new_and_prepare_delivery_statement_succeed_across_pure_pq_and_alt_d
+        PASS [   3.892s] (11/17) lattice-capability lnp22_ve_verifier::test_conformance::verifier_conformance_detects_zero_samples_and_parallel_repetition_violation
+        PASS [   5.790s] (12/17) lattice-capability lnp22_ve_verifier::test_conformance::verifier_conformance_passes_cat3_regime_a_laws
+        PASS [   8.244s] (13/17) lattice-capability lnp22_ve_verifier::test_verify_transcript_and_product::verify_transcript_and_product_accept_regime_b_planted_bezout_and_regime_a_alt_d
+        PASS [   9.774s] (14/17) lattice-capability lnp22_ve_verifier::test_conformance::verifier_conformance_replays_cauchy_schwarz_cat5_regime_a_alt_d_regression
+        PASS [  10.012s] (15/17) lattice-capability lnp22_ve_verifier::test_conformance::verifier_conformance_passes_cat3_regime_b_laws
+        PASS [  15.032s] (16/17) lattice-capability lnp22_ve_verifier::test_conformance::verifier_conformance_passes_cat5_regime_a_and_alt_d_laws
+        PASS [  16.535s] (17/17) lattice-capability lnp22_ve_verifier::test_conformance::verifier_conformance_passes_cat5_regime_b_and_alt_d_laws
 ────────────
-     Summary [   0.375s] 30 tests run: 30 passed, 13 skipped
+     Summary [  16.536s] 17 tests run: 17 passed, 168 skipped

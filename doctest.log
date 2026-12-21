@@ -1,12 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
-   Doc-tests package_host_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+   Doc-tests lattice_capability
 
-running 4 tests
-test packages\package-host-port\src\error\interface_refusal.rs - error::interface_refusal::PackageHostRefusalDetail (line 99) ... ok
-test packages\package-host-port\src\error\interface_identifiers.rs - error::interface_identifiers::PackageHostSlot (line 104) ... ok
-test packages\package-host-port\src\error\interface_identifiers.rs - error::interface_identifiers::PackageHostDisposition (line 15) ... ok
-test packages\package-host-port\src\error\interface_error.rs - error::interface_error::PackageHostError (line 105) ... ok
+running 5 tests
+test packages\lattice-capability\src\lnp22_ve_verifier\interface.rs - lnp22_ve_verifier::interface::Lnp22VeLinearRelationKind (line 27) ... ok
+test packages\lattice-capability\src\lnp22_ve_verifier\interface.rs - lnp22_ve_verifier::interface::Lnp22VeVerifiedDeliveryReceipt (line 170) ... ok
+test packages\lattice-capability\src\lnp22_ve_verifier\interface_error.rs - lnp22_ve_verifier::interface_error::Lnp22VeVerifierError (line 21) ... ok
+test packages\lattice-capability\src\lnp22_ve_verifier\interface.rs - lnp22_ve_verifier::interface::Lnp22VeVerifierEngine (line 257) ... ok
+test packages\lattice-capability\src\lnp22_ve_verifier\interface.rs - lnp22_ve_verifier::interface::Lnp22VeVerificationStage (line 85) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.03s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 36 filtered out; finished in 0.05s
 
-all doctests ran in 1.99s; merged doctests compilation took 1.80s
+all doctests ran in 2.74s; merged doctests compilation took 2.49s

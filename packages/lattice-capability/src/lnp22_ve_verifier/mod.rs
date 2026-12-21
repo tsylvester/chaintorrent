@@ -107,11 +107,11 @@
 //!   Dependency: `IAbdlopCommitmentCapability::validate_symmetric_challenge`, `IAbdlopCommitmentCapability::verify_opening_relation`, `IAbdlopCommitmentCapability::verify_approximate_range_bound`, `IAbdlopCommitmentCapability::verify_trace_garbage_vanishing`, `ILatticeRingCapability::ntt_inner_product`, `ILatticeRingCapability::sub_mod`.
 //!   Outcome: returns `Err(Lnp22VeVerifierError::AbdlopCommitment(err))` or `Err(Lnp22VeVerifierError::LatticeRing(err))`.
 //! - `BRANCH-VERIFY-QROM-ROUND-CHAIN-OR-EXACT-NORM-REFUSAL`:
-//!   Condition: `ABDLOP` opening, approximate range, and trace-garbage checks pass, and slicing `z_1` into `(z_{a_head}, z_{e_rest}, z_{b_pos}, z_{b_neg}, z_{r_kem_0}, z_{e_kem_0}, z_{e_kem_1}, z_{e_str}, z_{x, 0..K})` with `z_{s_eph} = z_{b_pos} - z_{b_neg}` to reconstruct `u_{mask}` in `Lnp22VeLinearRelationKind::ALL` order modulo `p` (`u_{mask, head} = z_{a_head} + A_{rest} · z_{e_rest} - c · u`, `u_{mask, kem_u} = B_0^T · z_{r_kem_0} + z_{e_kem_0} - c · u_{kem}`, `u_{mask, kem_v} = ⟨t_B, z_{r_kem_0}⟩ + z_{e_kem_1} + kem_message_scale · pack_base3(z_{s_eph}) - c · v_{kem}`, and `u_{mask, pay} = A_{str} · z_{s_eph} + z_{e_str} + 8 · z_{e_rest} - c · ct_{pay}`)
+//!   Condition: `ABDLOP` opening, approximate range, and trace-garbage checks pass, and slicing `z_1` into `(z_{a_head}, z_{e_rest}, z_{b_pos}, z_{b_neg}, z_{r_kem_0}, z_{e_kem_0}, z_{e_kem_1}, z_{e_str}, z_{x, 0..K})` with `z_{s_eph} = z_{b_pos} - z_{b_neg}` to reconstruct `u_{mask}` in `Lnp22VeLinearRelationKind::ALL` order modulo `p` (`u_{mask, head} = z_{a_head} + A_{rest} · z_{e_rest} - c · u`, `u_{mask, kem_u} = B_0 · z_{r_kem_0} + z_{e_kem_0} - c · u_{kem}`, `u_{mask, kem_v} = ⟨t_B, z_{r_kem_0}⟩ + z_{e_kem_1} + kem_message_scale · pack_base3(z_{s_eph}) - c · v_{kem}`, and `u_{mask, pay} = A_{str} · z_{s_eph} + z_{e_str} + 8 · z_{e_rest} - c · ct_{pay}`)
 //!   while replaying the ordered `4`-stage `E84` `cSHAKE256-512` QROM Fiat–Shamir chain (`LNP22_VE_QROM_CONTEXT_TAG`, `transcript_statement_bytes`, `transcript_context`) across `ProjectionStage` (`a_1` → `(h_1, R^{(e)})`), `AggregationStage` (`(h_1, a_2)` → `(h_2, Γ)`), `BatchingStage` (`(h_2, a_3)` → `(h_3, μ)`), and `ChallengeStage`
 //!   (also reconstructing batched quadratic `v_{quad}` over `Bin_1` range rows, `255` non-constant bimodal `b^{(e)}` rows, bimodal `b^{(e)} * (b^{(e)} - c)`, `[T(x', x' - 1_d)]_0 = 0`, and all `7` `ErasedRzLinear` or `5` `PlantedBezoutOrthogonal` exact `[T(w_i, w_i) + T(p_i, x_i) - β_i^2]_0 = 0` claims in `Lnp22VePublicHintRelation`, then hashing `(h_3, a_4)` → `(h_4, c_derived)`) encounters a `LatticeRingError` / `AbdlopCommitmentError` or yields a `QromChainingDigest` mismatch against `payload.transcript.round_challenge_digests()[round_index]` at the lowest offending `round_index`.
 //!   Decision: reconstructs all four `1`-step unchained `R_p`-linear mask vectors in `Lnp22VeLinearRelationKind::ALL` order alongside full `E77` Fig. 10 / Theorem 5.3 exact (`c_bar = 1, α_slack = 1`) integer-lifted norm and BDLOP quadratic masks (`v_{quad}`) and enforces sequential `E84` digest chaining across all four stages, failing closed on any mutated statement field, violated `R_p`-linear `C12-MP` / `E_n` relation, violated exact norm claim, or tampered `E84` stage digest (`CD-03`, `CR-09`, `X29`, `X31`).
-//!   Dependency: `ILatticeRingCapability::embed_signed`, `ILatticeRingCapability::ntt_forward`, `ILatticeRingCapability::ntt_inner_product`, `ILatticeRingCapability::ntt_inverse`, `ILatticeRingCapability::add_mod`, `ILatticeRingCapability::sub_mod`, `ILatticeRingCapability::scale_mod`, `ILatticeRingCapability::conjugate_automorphism`, `IAbdlopCommitmentCapability::derive_projection_stage_challenge`, `IAbdlopCommitmentCapability::derive_aggregation_stage_challenge`, `IAbdlopCommitmentCapability::derive_batching_stage_challenge`, `IAbdlopCommitmentCapability::derive_challenge_stage_symmetric`, `IAbdlopCommitmentCapability::conjugate_inner_product`.
+//!   Dependency: `ILatticeRingCapability::signed_sub`, `ILatticeRingCapability::embed_signed`, `ILatticeRingCapability::crt_embed_signed`, `ILatticeRingCapability::crt_multiply`, `ILatticeRingCapability::ntt_forward`, `ILatticeRingCapability::ntt_inner_product`, `ILatticeRingCapability::ntt_inverse`, `ILatticeRingCapability::add_mod`, `ILatticeRingCapability::sub_mod`, `ILatticeRingCapability::scale_mod`, `ILatticeRingCapability::pack_u64le_coeffs`, `IAbdlopCommitmentCapability::derive_projection_stage_challenge`, `IAbdlopCommitmentCapability::derive_aggregation_stage_challenge`, `IAbdlopCommitmentCapability::derive_batching_stage_challenge`, `IAbdlopCommitmentCapability::derive_challenge_stage_symmetric`.
 //!   Outcome: returns `Err(Lnp22VeVerifierError::QromRoundDigestMismatch { stage, round_index })`, `Err(Lnp22VeVerifierError::AbdlopCommitment(err))`, or `Err(Lnp22VeVerifierError::LatticeRing(err))`.
 //! - `BRANCH-VERIFY-SYMMETRIC-CHALLENGE-MISMATCH`:
 //!   Condition: all `4` `E84` `cSHAKE256-512` stage digests `(h_1, h_2, h_3, h_4)` match `payload.transcript.round_challenge_digests()`, and the `ChallengeStage`-derived `AbdlopSymmetricChallenge` `c_derived` expanded from `(h_3, a_4)` differs from `payload.transcript.challenge()`.
@@ -147,3 +147,97 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration and `tag` order matching its `ALL` slice, and exhaustive `match` maps each `Lnp22VeVerifierConformanceCheck` variant to its distinct canonical lowercase snake-case `&'static str` spelling.
 //!   Dependency: `Ord::cmp`.
 //!   Outcome: `ALL` is strictly ascending under `Ord` with strictly ascending tags, collecting reversed `ALL` into `BTreeSet` reproduces `ALL`, and every `Lnp22VeVerifierConformanceCheck` spelling is distinct.
+
+mod capability_impl;
+mod containers;
+mod crt_algebra;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_ops;
+mod linear_ops;
+mod quadratic_eval_ops;
+mod quadratic_ops;
+mod verify_ops;
+mod wire_ops;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_refusal_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_ops;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_prepare_and_decode;
+#[cfg(test)]
+mod test_verify_tampers_and_product;
+#[cfg(test)]
+mod test_verify_transcript_and_product;
+
+pub use self::interface::{
+    LNP22_VE_LINEAR_EQUATION_COUNT, Lnp22VeLinearRelationKind,
+    Lnp22VeLinearRelationKindTryFromNameReturn, Lnp22VeVerificationStage,
+    Lnp22VeVerificationStageTryFromNameReturn, Lnp22VeVerifiedDeliveryReceipt,
+    Lnp22VeVerifiedDeliveryReceiptConstructorParams, Lnp22VeVerifiedDeliveryReceiptTryNewReturn,
+    Lnp22VeVerifierEngine, Lnp22VeVerifierEngineConstructorParams,
+    MAX_VERIFIER_TRANSCRIPT_CONTEXT_BYTES,
+};
+pub use self::interface_error::Lnp22VeVerifierError;
+pub use self::interface_ops::{
+    ILnp22VeVerifierCapability, VerifierDecodeTranscriptParams, VerifierDecodeTranscriptPayload,
+    VerifierDecodeTranscriptReturn, VerifierDecodeTranscriptSuccessReturn,
+    VerifierPrepareStatementParams, VerifierPrepareStatementPayload,
+    VerifierPrepareStatementReturn, VerifierPrepareStatementSuccessReturn,
+    VerifyDeliveryProofProductParams, VerifyDeliveryProofProductPayload,
+    VerifyDeliveryProofProductReturn, VerifyDeliveryProofProductSuccessReturn,
+    VerifyUnchainedTranscriptParams, VerifyUnchainedTranscriptPayload,
+    VerifyUnchainedTranscriptReturn, VerifyUnchainedTranscriptSuccessReturn,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Lnp22VeVerifiedDeliveryReceiptConstructorParamsOverrides,
+    Lnp22VeVerifierEngineConstructorParamsOverrides, Lnp22VeVerifierErrorOverrides,
+    build_lnp22_ve_verified_delivery_receipt,
+    build_lnp22_ve_verified_delivery_receipt_constructor_params, build_lnp22_ve_verifier_engine,
+    build_lnp22_ve_verifier_engine_constructor_params, build_lnp22_ve_verifier_error,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    Lnp22VeVerifierConformanceCheck, Lnp22VeVerifierConformanceDeps,
+    Lnp22VeVerifierConformanceDepsOverrides, Lnp22VeVerifierConformanceError,
+    Lnp22VeVerifierConformanceErrorOverrides, Lnp22VeVerifierConformanceParams,
+    Lnp22VeVerifierConformanceParamsOverrides, Lnp22VeVerifierConformancePayload,
+    Lnp22VeVerifierConformancePayloadOverrides, Lnp22VeVerifierConformanceRegressionCase,
+    Lnp22VeVerifierConformanceRegressionCaseOverrides, Lnp22VeVerifierConformanceReturn,
+    Lnp22VeVerifierConformanceSuccessReturn, Lnp22VeVerifierConformanceSuccessReturnOverrides,
+    build_lnp22_ve_verifier_conformance_deps, build_lnp22_ve_verifier_conformance_error,
+    build_lnp22_ve_verifier_conformance_params, build_lnp22_ve_verifier_conformance_payload,
+    build_lnp22_ve_verifier_conformance_regression_case,
+    build_lnp22_ve_verifier_conformance_success_return, run_lnp22_ve_verifier_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_ops::{
+    VerifierDecodeTranscriptParamsOverrides, VerifierDecodeTranscriptPayloadOverrides,
+    VerifierDecodeTranscriptSuccessReturnOverrides, VerifierPrepareStatementParamsOverrides,
+    VerifierPrepareStatementPayloadOverrides, VerifierPrepareStatementSuccessReturnOverrides,
+    VerifyDeliveryProofProductParamsOverrides, VerifyDeliveryProofProductPayloadOverrides,
+    VerifyDeliveryProofProductSuccessReturnOverrides, VerifyUnchainedTranscriptParamsOverrides,
+    VerifyUnchainedTranscriptPayloadOverrides, VerifyUnchainedTranscriptSuccessReturnOverrides,
+    build_verifier_decode_transcript_params, build_verifier_decode_transcript_payload,
+    build_verifier_decode_transcript_success_return, build_verifier_prepare_statement_params,
+    build_verifier_prepare_statement_payload, build_verifier_prepare_statement_success_return,
+    build_verify_delivery_proof_product_params, build_verify_delivery_proof_product_payload,
+    build_verify_delivery_proof_product_success_return, build_verify_unchained_transcript_params,
+    build_verify_unchained_transcript_payload, build_verify_unchained_transcript_success_return,
+};
