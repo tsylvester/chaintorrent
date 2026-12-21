@@ -29,6 +29,7 @@ members = [
     "packages/hashing-port",
     "packages/idempotency-store-port",
     "packages/identity-port",
+    "packages/identity-stage-port",
     "packages/ingest-port",
     "packages/ipc-port",
     "packages/kdf-port",
