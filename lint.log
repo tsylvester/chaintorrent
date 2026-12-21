@@ -1,6 +1,1 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking custody-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-custody-port-reconcile\packages\custody-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.16s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.32s
