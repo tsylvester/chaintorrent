@@ -1,28 +1,13 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+   Compiling submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-submission-port\packages\submission-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.41s
 ────────────
- Nextest run ID 77784754-c97a-47fa-b036-81ed21594558 with nextest profile: measure
-    Starting 21 tests across 1 binary (21 tests skipped)
-        PASS [   0.293s] ( 1/21) consumption-stage-port acceptance::test_unwrap_and_single_use::admit_refuses_pairwise_envelope_algebras_before_generic_slot_mismatch
-        PASS [   0.300s] ( 2/21) consumption-stage-port acceptance::test::closed_set_order_ranks_freshness_window_kind_and_input_forms_deterministically
-        PASS [   0.321s] ( 3/21) consumption-stage-port acceptance::test_inputs_and_slots::admit_refuses_empty_attempt_context_form_set
-        PASS [   0.346s] ( 4/21) consumption-stage-port acceptance::test_declaration_and_policy::admit_refuses_unaccepted_operation_before_input_mismatch
-        PASS [   0.347s] ( 5/21) consumption-stage-port acceptance::test::admit_evaluate_interval_zeroization_admits_heterogeneous_memory_only_live_forms
-        PASS [   0.362s] ( 6/21) consumption-stage-port acceptance::test_declaration_and_policy::admit_refuses_missing_required_cross_slot_relation_in_ascending_ord_order
-        PASS [   0.364s] ( 7/21) consumption-stage-port acceptance::test_declaration_and_policy::admit_refuses_missing_required_inner_family_in_ascending_ord_order
-        PASS [   0.369s] ( 8/21) consumption-stage-port acceptance::test_declaration_and_policy::admit_refuses_mismatched_operation_and_input_forms
-        PASS [   0.369s] ( 9/21) consumption-stage-port acceptance::test_inputs_and_slots::admit_refuses_attempt_context_form_mismatches_and_preserves_option_c1_public_decoupling
-        PASS [   0.369s] (10/21) consumption-stage-port acceptance::test_refusal_diagnostics::composition_refusal_display_is_secret_free_and_source_is_none_across_all_variants
-        PASS [   0.373s] (11/21) consumption-stage-port acceptance::test_unwrap_and_single_use::admit_refuses_invalid_unaccepted_or_mismatched_single_use_decrypt_forms
-        PASS [   0.372s] (12/21) consumption-stage-port acceptance::test_plan_forms::admit_refuses_unaccepted_plan_crypto_and_authorization_forms_in_order
-        PASS [   0.373s] (13/21) consumption-stage-port acceptance::test_declaration_and_policy::admit_refuses_policy_ceiling_violations_in_precedence_order
-        PASS [   0.374s] (14/21) consumption-stage-port acceptance::test_plan_forms::admit_refuses_unaccepted_plan_pre_decapsulation_forms_in_order
-        PASS [   0.375s] (15/21) consumption-stage-port acceptance::test_plan_forms::admit_refuses_unaccepted_plan_acquisition_forms_in_order
-        PASS [   0.377s] (16/21) consumption-stage-port acceptance::test::input_forms_operation_projects_every_variant_onto_matching_operation_kind
-        PASS [   0.386s] (17/21) consumption-stage-port acceptance::test_unwrap_and_single_use::admit_refuses_unwrap_input_slot_form_mismatches_for_every_slot_in_order
-        PASS [   0.387s] (18/21) consumption-stage-port acceptance::test::mock_admit_consumption_stage_composition_matches_fn_alias_and_real_default_output
-        PASS [   0.388s] (19/21) consumption-stage-port acceptance::test::admit_authorize_attempt_computes_attempt_authorization_output_and_inheritance
-        PASS [   0.391s] (20/21) consumption-stage-port acceptance::test::freshness_window_kind_name_returns_canonical_snake_case_spellings
-        PASS [   0.402s] (21/21) consumption-stage-port acceptance::test::admit_unwrap_credential_and_decrypt_group_across_option_c1_modes
+ Nextest run ID a46ae120-be2c-40d7-84c0-d9fd8caf3e26 with nextest profile: measure
+    Starting 5 tests across 1 binary (51 tests skipped)
+        PASS [   0.079s] (1/5) submission-port port::test::fresh_input_and_payload_debug_render_form_descriptors_without_payload_or_signature_bytes
+        PASS [   0.082s] (2/5) submission-port port::test_builders::test_support_builders_produce_valid_defaults_and_apply_all_field_overrides
+        PASS [   0.091s] (3/5) submission-port port::test::dyn_submission_port_dispatches_resume_by_key_across_query_receipt_outputs
+        PASS [   0.091s] (4/5) submission-port port::test::dyn_submission_port_dispatches_sponsored_fresh_submit_with_sponsorship_and_quota
+        PASS [   0.098s] (5/5) submission-port port::test::dyn_submission_port_dispatches_self_funded_fresh_submit_and_recovers_unconsumed_intent
 ────────────
-     Summary [   0.402s] 21 tests run: 21 passed, 21 skipped
+     Summary [   0.098s] 5 tests run: 5 passed, 51 skipped

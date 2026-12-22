@@ -63,3 +63,28 @@
 //!   - Returns `SubmissionError` from [`crate::error`] carrying `SubmissionDisposition`, either an opaque uniquely owned member error source or a closed `SubmissionRefusalDetail`, an actionable `SubmissionRecoveryAction`, and any unconsumed move-only `SignedIntentProduct` returned intact by move on `ValueRefusal` and `PreEffectFailure` (and absent on `SettledPostEffectFailure` and `AmbiguousInFlightFailure`).
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Owned-object `<Type>Overrides` (`#[derive(Default)]`) and `build_<type>` builders for `SubmissionPortParams`, `SubmissionFreshInput`, `SubmissionKeyedRequest`, `SubmissionPortPayload`, `SubmissionPendingStatus`, `SubmissionAbsentStatus`, and `SubmissionObservedRefusal` (zero enum builders on `SubmissionInvocationEnvelope` and `SubmissionOutput`, whose arm payload structs each provide their own builders; stateful `ISubmissionPort` substitution lives in `submission-port/port_substitute`).
+
+mod interface;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_builders;
+
+pub use self::interface::{
+    ISubmissionPort, SubmissionAbsentStatus, SubmissionFreshInput, SubmissionInvocationEnvelope,
+    SubmissionKeyedRequest, SubmissionObservedRefusal, SubmissionOutput, SubmissionPendingStatus,
+    SubmissionPortFuture, SubmissionPortParams, SubmissionPortPayload, SubmissionPortReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    SubmissionAbsentStatusOverrides, SubmissionFreshInputOverrides,
+    SubmissionKeyedRequestOverrides, SubmissionObservedRefusalOverrides,
+    SubmissionPendingStatusOverrides, SubmissionPortParamsOverrides,
+    SubmissionPortPayloadOverrides, build_submission_absent_status, build_submission_fresh_input,
+    build_submission_keyed_request, build_submission_observed_refusal,
+    build_submission_pending_status, build_submission_port_params, build_submission_port_payload,
+};
