@@ -1,0 +1,3 @@
+//! Concrete-independent `IdentityStageDisposition`, `IdentityStageRefusalDetail`, and thread-safe `IdentityStageError` carrying opaque member sources and returning unconsumed single-use identity and pairing inputs by move on pre-effect refusal (`IW-01` to `IW-07`, `EC-04`, `XA-04`, `X33`).
+//!
+//! Cross-references [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], [`protocol_products::envelope_and_pop_forms`], [`protocol_products::intent_and_voucher_forms`], and [`protocol_products::compatibility_suite`].
