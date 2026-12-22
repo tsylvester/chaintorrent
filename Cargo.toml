@@ -4,6 +4,7 @@ members = [
     "packages/adapter-clock-os",
     "packages/adapter-entropy-os",
     "packages/adapter-filesystem-os",
+    "packages/adapter-idempotency-store-redb",
     "packages/artifact-verifier-port",
     "packages/at-rest-cipher-port",
     "packages/boundary-wrappers",

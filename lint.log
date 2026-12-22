@@ -1,4 +1,3 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking adapter-filesystem-os v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-adapter-filesystem-os\packages\adapter-filesystem-os)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.83s
+    Checking adapter-idempotency-store-redb v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\frame-adapter-idempotency-store-redb\packages\adapter-idempotency-store-redb)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.89s

@@ -1,0 +1,45 @@
+[package]
+name = "adapter-idempotency-store-redb"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "at-rest-cipher-port/test-support",
+    "boundary-wrappers/test-support",
+    "clock-port/test-support",
+    "filesystem-port/test-support",
+    "idempotency-store-port/test-support",
+    "protocol-products/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+at-rest-cipher-port = { path = "../at-rest-cipher-port" }
+boundary-wrappers = { path = "../boundary-wrappers" }
+clock-port = { path = "../clock-port" }
+filesystem-port = { path = "../filesystem-port" }
+idempotency-store-port = { path = "../idempotency-store-port" }
+proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
+protocol-products = { path = "../protocol-products" }
+redb = { version = "4.3.0", default-features = false, features = ["std"] }
+serde_json = "1.0"
+tokio = { version = "1.0", default-features = false, features = ["rt", "time"] }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+zeroize = { version = "1.9" }
+
+[dev-dependencies]
+at-rest-cipher-port = { path = "../at-rest-cipher-port", features = ["test-support"] }
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+clock-port = { path = "../clock-port", features = ["test-support"] }
+filesystem-port = { path = "../filesystem-port", features = ["test-support"] }
+idempotency-store-port = { path = "../idempotency-store-port", features = ["test-support"] }
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+protocol-products = { path = "../protocol-products", features = ["test-support"] }
+tokio = { version = "1.0", default-features = false, features = ["rt", "time", "test-util"] }

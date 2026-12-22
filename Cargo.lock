@@ -43,6 +43,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-idempotency-store-redb"
+version = "0.1.0"
+dependencies = [
+ "at-rest-cipher-port",
+ "boundary-wrappers",
+ "clock-port",
+ "filesystem-port",
+ "idempotency-store-port",
+ "proptest",
+ "protocol-products",
+ "redb",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "zeroize",
+]
+
+[[package]]
 name = "ahash"
 version = "0.8.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2720,6 +2738,15 @@ checksum = "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91"
 dependencies = [
  "crossbeam-deque",
  "crossbeam-utils",
+]
+
+[[package]]
+name = "redb"
+version = "4.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "096b1dd5ec053c9c2a5a26a93aafeadf73ebcb710ea54dc3151f17a8e20535ef"
+dependencies = [
+ "libc",
 ]
 
 [[package]]
