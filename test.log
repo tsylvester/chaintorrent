@@ -1,35 +1,26 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling wallet-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-wallet-port-call\packages\wallet-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.22s
+   Compiling first-finder-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-first-finder-port\packages\first-finder-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.76s
 ────────────
- Nextest run ID 51dd085e-aac6-45b1-a2f0-e46b3e2b2bd1 with nextest profile: measure
-    Starting 27 tests across 1 binary (61 tests skipped)
-        PASS [   0.644s] ( 1/27) wallet-port call::test_call_acceptance_refusals::call_wallet_maps_namespace_scope_operation_and_declaration_refusals
-        PASS [   0.644s] ( 2/27) wallet-port call::test_call_dispatch::call_wallet_succeeds_across_base_inspect_and_chain_pq_ml_dsa_87_sign
-        PASS [   0.688s] ( 3/27) wallet-port call::test_call_scope_refusals::call_wallet_maps_access_scope_bounds_scheme_slot_and_unknown_refusals
-        PASS [   0.696s] ( 4/27) wallet-port call::test::contract_check_names_return_distinct_canonical_spellings
-        PASS [   0.712s] ( 5/27) wallet-port call::test_call_pre_dispatch::call_wallet_refuses_member_declaration_key_mismatch_with_ticket_recovery
-        PASS [   0.720s] ( 6/27) wallet-port call::test_call_dispatch::call_wallet_refuses_every_non_conformant_port_output_fail_closed
-        PASS [   0.726s] ( 7/27) wallet-port call::test_contract_runners::producer_contract_passes_for_conformant_base_and_dual_chain_members
-        PASS [   0.732s] ( 8/27) wallet-port call::test_contract_active_session::contract_runners_refuse_all_eight_invalid_active_session_invariants_without_port_calls
-        PASS [   0.737s] ( 9/27) wallet-port call::test_consumer_contract::consumer_contract_outside_bounds_covers_out_of_scope_account_and_unsupported_or_non_mldsa87_scheme
-        PASS [   0.750s] (10/27) wallet-port call::test::builders_and_function_mocks_satisfy_declared_signatures_and_bounds
-        PASS [   0.750s] (11/27) wallet-port call::test_call_pre_dispatch::call_wallet_refuses_unselected_member_and_returns_ticket_intact
-        PASS [   0.754s] (12/27) wallet-port call::test_telemetry::call_wallet_telemetry_emits_duration_micros_disposition_and_refusal_detail_on_errors
-        PASS [   0.760s] (13/27) wallet-port call::test_call_dispatch::call_wallet_propagates_port_errors_and_opaque_member_source_intact
-        PASS [   0.769s] (14/27) wallet-port call::test_telemetry_refusal_summary::refusal_detail_summary_formats_all_variants_secret_free
-        PASS [   0.776s] (15/27) wallet-port call::test::registered_member_and_call_deps_debug_render_secret_free_metadata
-        PASS [   0.775s] (16/27) wallet-port call::test_contract_active_session_pinning::consumer_contract_pins_active_session_for_admitted_cases_and_non_session_mutating_refusals
-        PASS [   0.784s] (17/27) wallet-port call::test_contract_runners::producer_contract_detects_every_violation_mode
-        PASS [   0.786s] (18/27) wallet-port call::test_telemetry::call_wallet_telemetry_emits_secret_free_span_and_success_event_with_duration_micros
-        PASS [   0.797s] (19/27) wallet-port call::test_consumer_contract::consumer_contract_refuses_invalid_params_and_misconfigured_members
-        PASS [   0.798s] (20/27) wallet-port call::test::closed_sets_and_params_maintain_canonical_ascending_ord_order
-        PASS [   0.800s] (21/27) wallet-port call::test_contract_runners::producer_contract_refuses_invalid_params_and_misconfigured_members
-        PASS [   0.804s] (22/27) wallet-port call::test_call_pre_dispatch::call_wallet_enforces_pre_dispatch_secret_and_single_use_isolation
-        PASS [   0.806s] (23/27) wallet-port call::test::contract_errors_format_secret_free_display_and_exact_error_source
-        PASS [   0.811s] (24/27) wallet-port call::test_consumer_contract::consumer_contract_passes_for_conformant_base_and_dual_chain_members
-        PASS [   0.854s] (25/27) wallet-port call::test_consumer_contract::consumer_contract_detects_every_violation_mode
-        PASS [   0.854s] (26/27) wallet-port call::test_contract_active_session_pinning::producer_contract_pins_active_session_and_optional_handshake_commitment
-        PASS [   0.910s] (27/27) wallet-port call::test_contract_runners::producer_contract_seeded_cases_exercise_all_pq_and_handshake_forms_and_propagate_sampled_commitment
+ Nextest run ID 784a0277-6ee1-4b17-afc1-6a4e98328ab2 with nextest profile: measure
+    Starting 18 tests across 1 binary (28 tests skipped)
+        PASS [   0.335s] ( 1/18) first-finder-stage-port port::test_inputs_escrow_and_registration::escrow_kem_self_grant_delivery_interval_and_valid_parts
+        PASS [   0.349s] ( 2/18) first-finder-stage-port port::test::compensable_phase_widening_and_port_params_validation
+        PASS [   0.376s] ( 3/18) first-finder-stage-port port::test_inputs_foreground_and_bootstrap::deployment_bootstrap_refuses_statement_iv_group_and_key_mismatches
+        PASS [   0.398s] ( 4/18) first-finder-stage-port port::test_inputs_foreground_and_bootstrap::deployment_bootstrap_roots_secrets_closure_and_valid_parts
+        PASS [   0.399s] ( 5/18) first-finder-stage-port port::test::lifecycle_action_finality_and_idempotency_scope_matrix
+        PASS [   0.405s] ( 6/18) first-finder-stage-port port::test::wire_coded_identifiers_round_trip_and_fail_closed
+        PASS [   0.420s] ( 7/18) first-finder-stage-port port::test_inputs_escrow_and_registration::escrow_kem_refuses_scope_form_witness_and_sidecar_defects
+        PASS [   0.422s] ( 8/18) first-finder-stage-port port::test_port_and_diagnostics::port_trait_is_dyn_compatible_and_returns_send_future
+        PASS [   0.425s] ( 9/18) first-finder-stage-port port::test_durable_payload_and_outputs::resume_by_key_and_port_payload_fresh_and_resume_envelopes
+        PASS [   0.429s] (10/18) first-finder-stage-port port::test::closed_set_all_orders_match_btreeset_and_wire_codes
+        PASS [   0.431s] (11/18) first-finder-stage-port port::test_secret_free_diagnostics::secret_bearing_port_types_format_secret_free_debug_and_display
+        PASS [   0.431s] (12/18) first-finder-stage-port port::test_outputs::foreground_cas_served_output_validation_and_projection
+        PASS [   0.431s] (13/18) first-finder-stage-port port::test_inputs_foreground_and_bootstrap::foreground_ingest_input_validation_and_accessors
+        PASS [   0.438s] (14/18) first-finder-stage-port port::test_outputs::bootstrap_completed_output_validation_winner_and_loser
+        PASS [   0.439s] (15/18) first-finder-stage-port port::test_outputs::checkpoint_recorded_output_fencing_and_projection
+        PASS [   0.439s] (16/18) first-finder-stage-port port::test_port_and_diagnostics::validation_error_display_and_error_source_cover_all_variants
+        PASS [   0.444s] (17/18) first-finder-stage-port port::test_inputs_registration::registration_and_seeding_input_validation_and_parts
+        PASS [   0.455s] (18/18) first-finder-stage-port port::test_durable_payload_and_outputs::durable_bootstrap_cross_slot_checks_and_unconsumed_recovery
 ────────────
-     Summary [   0.911s] 27 tests run: 27 passed, 61 skipped
+     Summary [   0.455s] 18 tests run: 18 passed, 28 skipped

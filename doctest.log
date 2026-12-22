@@ -1,11 +1,29 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-   Doc-tests wallet_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+   Doc-tests first_finder_stage_port
 
-running 3 tests
-test packages\wallet-port\src\call\dispatch.rs - call::dispatch::call_wallet (line 55) ... ok
-test packages\wallet-port\src\call\interface.rs - call::interface::WalletRegisteredMember (line 22) ... ok
-test packages\wallet-port\src\call\interface.rs - call::interface::WalletCallParams (line 150) ... ok
+running 21 tests
+test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderEscrowRaceDisposition (line 250) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::ForegroundIngestInputForm (line 72) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderRandomnessPolicy (line 217) ... ok
+test packages\first-finder-stage-port\src\port\interface_outputs_and_port.rs - port::interface_outputs_and_port::IFirstFinderStagePort (line 233) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderEscrowHandoverState (line 292) ... ok
+test packages\first-finder-stage-port\src\error\interface_error.rs - error::interface_error::FirstFinderStageError (line 106) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderBootstrapPhase (line 158) ... ok
+test packages\first-finder-stage-port\src\error\interface_identifiers.rs - error::interface_identifiers::FirstFinderRecoveryAction (line 206) ... ok
+test packages\first-finder-stage-port\src\port\interface_error.rs - port::interface_error::FirstFinderStagePortValidationError (line 38) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::FirstFinderStageMemberDeclaration (line 505) ... ok
+test packages\first-finder-stage-port\src\error\interface_refusal.rs - error::interface_refusal::FirstFinderStageRefusalDetail (line 167) ... ok
+test packages\first-finder-stage-port\src\error\interface_unconsumed.rs - error::interface_unconsumed::FirstFinderStageUnconsumedInputs (line 362) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderStageFinalityMode (line 95) ... ok
+test packages\first-finder-stage-port\src\port\interface_identifiers.rs - port::interface_identifiers::FirstFinderStageLifecycleAction (line 46) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderStageIdentifier (line 18) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::FirstFinderStagePlanParameters (line 386) ... ok
+test packages\first-finder-stage-port\src\port\interface_outputs_and_port.rs - port::interface_outputs_and_port::ForegroundCasServedOutput (line 50) ... ok
+test packages\first-finder-stage-port\src\port\interface_identifiers.rs - port::interface_identifiers::FirstFinderStagePortParams (line 192) ... ok
+test packages\first-finder-stage-port\src\error\interface_identifiers.rs - error::interface_identifiers::FirstFinderStageDisposition (line 42) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_error.rs - declaration::interface_error::FirstFinderStageDeclarationError (line 37) ... ok
+test packages\first-finder-stage-port\src\error\interface_refusal.rs - error::interface_refusal::FirstFinderStageSlotForm (line 20) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.02s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
-all doctests ran in 2.30s; merged doctests compilation took 2.11s
+all doctests ran in 2.01s; merged doctests compilation took 1.83s

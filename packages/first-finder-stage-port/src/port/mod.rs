@@ -368,3 +368,114 @@
 //!   Decision: exhaustive `match` returns `None` for all direct port validation variants.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod error_fmt;
+mod fmt_secret_free;
+mod identifiers;
+mod inputs_durable_and_payload;
+mod inputs_escrow_and_registration;
+mod inputs_foreground_and_bootstrap;
+mod inputs_registration;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod interface_inputs;
+mod interface_outputs_and_port;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_escrow;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_inputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_registration_and_durable;
+mod outputs;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_durable_payload_and_outputs;
+#[cfg(test)]
+mod test_inputs_escrow_and_registration;
+#[cfg(test)]
+mod test_inputs_foreground_and_bootstrap;
+#[cfg(test)]
+mod test_inputs_registration;
+#[cfg(test)]
+mod test_outputs;
+#[cfg(test)]
+mod test_port_and_diagnostics;
+#[cfg(test)]
+mod test_secret_free_diagnostics;
+
+pub use self::interface::{
+    BootstrapCheckpointRecordedOutput, BootstrapCheckpointRecordedOutputConstructorParams,
+    BootstrapCheckpointRecordedOutputReturn, BootstrapCompletedOutput,
+    BootstrapCompletedOutputConstructorParams, BootstrapCompletedOutputReturn,
+    DeploymentBootstrapInput, DeploymentBootstrapInputConstructorParams,
+    DeploymentBootstrapInputParts, DeploymentBootstrapInputReturn, EscrowKemAndDeliveryInput,
+    EscrowKemAndDeliveryInputConstructorParams, EscrowKemAndDeliveryInputParts,
+    EscrowKemAndDeliveryInputReturn, FirstFinderCompensableBootstrapPhase,
+    FirstFinderDurableBootstrapInput, FirstFinderDurableBootstrapInputConstructorParams,
+    FirstFinderDurableBootstrapInputParts, FirstFinderDurableBootstrapInputReturn,
+    FirstFinderStageCallFuture, FirstFinderStageFreshInput, FirstFinderStageInvocationEnvelope,
+    FirstFinderStageInvocationKind, FirstFinderStageInvocationKindAdmissionReturn,
+    FirstFinderStageLifecycleAction, FirstFinderStageLifecycleActionAdmissionReturn,
+    FirstFinderStageOutput, FirstFinderStageOutputKind, FirstFinderStageOutputKindAdmissionReturn,
+    FirstFinderStagePortDomain, FirstFinderStagePortDomainAdmissionReturn,
+    FirstFinderStagePortParams, FirstFinderStagePortParamsConstructorParams,
+    FirstFinderStagePortParamsReturn, FirstFinderStagePortPayload,
+    FirstFinderStagePortPayloadParams, FirstFinderStagePortPayloadParts,
+    FirstFinderStagePortReturn, FirstFinderStagePortValidationError,
+    FirstFinderStageResumeByKeyInput, FirstFinderStageResumeByKeyInputParams,
+    FirstFinderValidatedCheckpointRecordedOutputParams, FirstFinderValidatedPhaseAction,
+    FirstFinderValidatedPortParams, ForegroundCasServedOutput,
+    ForegroundCasServedOutputConstructorParams, ForegroundCasServedOutputReturn,
+    ForegroundIngestInput, ForegroundIngestInputConstructorParams, ForegroundIngestInputReturn,
+    IFirstFinderStagePort, MAX_BOOTSTRAP_DEPENDENCY_CLOSURE_ASSETS, MAX_BOOTSTRAP_SIDECAR_ENTRIES,
+    MAX_BOOTSTRAP_SWARM_LOCATORS, MAX_UPSTREAM_PACKAGE_KEY_BYTES,
+    MIN_BOOTSTRAP_DEPENDENCY_CLOSURE_ASSETS, RegistrationAndSeedingInput,
+    RegistrationAndSeedingInputConstructorParams, RegistrationAndSeedingInputParts,
+    RegistrationAndSeedingInputReturn,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    BootstrapCheckpointRecordedOutputConstructorParamsOverrides,
+    BootstrapCheckpointRecordedOutputOverrides, BootstrapCompletedOutputConstructorParamsOverrides,
+    BootstrapCompletedOutputOverrides, DeploymentBootstrapInputConstructorParamsOverrides,
+    DeploymentBootstrapInputOverrides, DeploymentBootstrapInputPartsOverrides,
+    EscrowKemAndDeliveryInputConstructorParamsOverrides, EscrowKemAndDeliveryInputOverrides,
+    EscrowKemAndDeliveryInputPartsOverrides,
+    FirstFinderDurableBootstrapInputConstructorParamsOverrides,
+    FirstFinderDurableBootstrapInputOverrides, FirstFinderDurableBootstrapInputPartsOverrides,
+    FirstFinderStagePortParamsConstructorParamsOverrides, FirstFinderStagePortParamsOverrides,
+    FirstFinderStagePortPayloadOverrides, FirstFinderStagePortPayloadParamsOverrides,
+    FirstFinderStagePortPayloadPartsOverrides, FirstFinderStageResumeByKeyInputOverrides,
+    FirstFinderStageResumeByKeyInputParamsOverrides,
+    FirstFinderValidatedCheckpointRecordedOutputParamsOverrides,
+    FirstFinderValidatedPortParamsOverrides, ForegroundCasServedOutputConstructorParamsOverrides,
+    ForegroundCasServedOutputOverrides, ForegroundIngestInputConstructorParamsOverrides,
+    ForegroundIngestInputOverrides, RegistrationAndSeedingInputConstructorParamsOverrides,
+    RegistrationAndSeedingInputOverrides, RegistrationAndSeedingInputPartsOverrides,
+    build_bootstrap_checkpoint_recorded_output,
+    build_bootstrap_checkpoint_recorded_output_constructor_params,
+    build_bootstrap_completed_output, build_bootstrap_completed_output_constructor_params,
+    build_deployment_bootstrap_input, build_deployment_bootstrap_input_constructor_params,
+    build_deployment_bootstrap_input_parts, build_escrow_kem_and_delivery_input,
+    build_escrow_kem_and_delivery_input_constructor_params,
+    build_escrow_kem_and_delivery_input_parts, build_first_finder_durable_bootstrap_input,
+    build_first_finder_durable_bootstrap_input_constructor_params,
+    build_first_finder_durable_bootstrap_input_parts, build_first_finder_stage_port_params,
+    build_first_finder_stage_port_params_constructor_params, build_first_finder_stage_port_payload,
+    build_first_finder_stage_port_payload_params, build_first_finder_stage_port_payload_parts,
+    build_first_finder_stage_resume_by_key_input,
+    build_first_finder_stage_resume_by_key_input_params,
+    build_first_finder_validated_checkpoint_recorded_output_params,
+    build_first_finder_validated_port_params, build_foreground_cas_served_output,
+    build_foreground_cas_served_output_constructor_params, build_foreground_ingest_input,
+    build_foreground_ingest_input_constructor_params, build_registration_and_seeding_input,
+    build_registration_and_seeding_input_constructor_params,
+    build_registration_and_seeding_input_parts,
+};
