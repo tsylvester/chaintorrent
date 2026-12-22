@@ -241,3 +241,104 @@
 //!   Decision: accumulates verified check and case counts via checked `u16::checked_add` and `u32::checked_add` arithmetic (`IW-02`, `IW-04`, `IW-05`, `CR-07`, `XA-03`).
 //!   Dependency: `run_custody_producer_contract`, `run_custody_consumer_contract`, and `call_custody` from [`crate::call`], `reconcile_custody` from [`crate::reconcile`], `call_idempotency_store` from [`idempotency_store_port::call`], and `IdempotencyStorePortSubstitute` from [`idempotency_store_port::port_substitute`].
 //!   Outcome: resolves to `Ok(CustodyPortContractReport)`.
+
+mod contract_checks_core;
+mod contract_checks_faults_and_reconcile;
+mod contract_checks_lifecycle;
+mod contract_checks_purge_and_faults;
+mod contract_checks_recovery;
+mod contract_helpers;
+mod contract_reconcile_store;
+mod contract_runner;
+mod crypto_and_codec;
+mod crypto_derivation;
+mod crypto_views;
+mod identifiers_and_errors;
+mod interface;
+mod interface_contract;
+mod interface_identifiers_and_errors;
+mod interface_substitute;
+mod invoke_dispatch;
+mod invoke_fingerprint;
+mod invoke_lifecycle;
+mod invoke_provision_and_store;
+mod invoke_reads;
+mod invoke_receipts;
+mod invoke_recovery_purge;
+mod invoke_resume;
+mod invoke_store;
+mod invoke_validation;
+mod mock;
+mod mock_contract;
+mod setup_and_control;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_sources;
+#[cfg(test)]
+mod test_invoke_custody_ops;
+#[cfg(test)]
+mod test_invoke_lifecycle_ops;
+#[cfg(test)]
+mod test_invoke_outer_and_intake;
+#[cfg(test)]
+mod test_invoke_recovery_and_purge;
+#[cfg(test)]
+mod test_invoke_resume_and_fingerprint;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_setup_and_control;
+
+pub use self::contract_runner::run_custody_port_contract;
+pub use self::interface::{
+    CUSTODY_PORT_CONTRACT_LEASE_DURATION_MILLIS, CUSTODY_PORT_CONTRACT_RETENTION_DURATION_MILLIS,
+    CUSTODY_SUBSTITUTE_AUTH_TAG_BYTES, CUSTODY_SUBSTITUTE_DERIVATION_CUSTOMIZATION,
+    CUSTODY_SUBSTITUTE_FINGERPRINT_CUSTOMIZATION, CUSTODY_SUBSTITUTE_KEYSTREAM_CUSTOMIZATION,
+    CUSTODY_SUBSTITUTE_TAG_CUSTOMIZATION, CUSTODY_SUBSTITUTE_WRAPPING_KEY_BYTES,
+    CustodyPortContractCheck, CustodyPortContractDeps, CustodyPortContractError,
+    CustodyPortContractFuture, CustodyPortContractParams, CustodyPortContractPayload,
+    CustodyPortContractReport, CustodyPortContractReturn, CustodyPortSubstitute,
+    CustodyPortSubstituteConstructorParams, CustodyPortSubstituteTryNewReturn,
+    CustodySubstituteFromFactoryParams, CustodySubstituteMemberError, CustodySubstituteSetupError,
+    CustodySubstituteSnapshot, CustodySubstituteState, CustodySubstituteStateTransitioned,
+    CustodySubstituteSubjectFactory, CustodySubstituteSubjectFactoryConstructorParams,
+    CustodySubstituteSubjectFactoryTryNewReturn, DEFAULT_CUSTODY_PORT_CONTRACT_SAMPLE_COUNT,
+    ICustodyPortContractFaultController, ICustodyPortContractSubjectFactory,
+    InspectCustodySubstituteSnapshotParams, InspectCustodySubstituteSnapshotPayload,
+    PrepareCustodyPortContractSubjectParams, PrepareCustodyPortContractSubjectPayload,
+    PrepareCustodyPortContractSubjectReturn, PreparedCustodyPortContractSubject,
+    RunCustodyPortContractFn, SetCustodyContractFaultStateParams,
+    SetCustodyContractFaultStatePayload, SetCustodyContractFaultStateReturn,
+    SharedCustodyPortContractFaultController, SharedCustodyPortContractSubjectFactory,
+    TransitionCustodySubstituteStateParams, TransitionCustodySubstituteStatePayload,
+};
+pub use self::mock::{
+    CustodyPortContractDepsOverrides, CustodyPortContractParamsOverrides,
+    CustodyPortContractPayloadOverrides, CustodyPortContractReportOverrides,
+    CustodyPortSubstituteConstructorParamsOverrides, CustodySubstituteFromFactoryParamsOverrides,
+    CustodySubstituteSnapshotOverrides, CustodySubstituteStateTransitionedOverrides,
+    CustodySubstituteSubjectFactoryConstructorParamsOverrides,
+    InspectCustodySubstituteSnapshotParamsOverrides,
+    InspectCustodySubstituteSnapshotPayloadOverrides,
+    PrepareCustodyPortContractSubjectParamsOverrides,
+    PrepareCustodyPortContractSubjectPayloadOverrides, PreparedCustodyPortContractSubjectOverrides,
+    SetCustodyContractFaultStateParamsOverrides, SetCustodyContractFaultStatePayloadOverrides,
+    TransitionCustodySubstituteStateParamsOverrides,
+    TransitionCustodySubstituteStatePayloadOverrides, build_custody_port_contract_deps,
+    build_custody_port_contract_params, build_custody_port_contract_payload,
+    build_custody_port_contract_report, build_custody_port_substitute,
+    build_custody_port_substitute_constructor_params, build_custody_substitute_from_factory_params,
+    build_custody_substitute_snapshot, build_custody_substitute_state_transitioned,
+    build_custody_substitute_subject_factory,
+    build_custody_substitute_subject_factory_constructor_params,
+    build_inspect_custody_substitute_snapshot_params,
+    build_inspect_custody_substitute_snapshot_payload,
+    build_prepare_custody_port_contract_subject_params,
+    build_prepare_custody_port_contract_subject_payload,
+    build_prepared_custody_port_contract_subject, build_set_custody_contract_fault_state_params,
+    build_set_custody_contract_fault_state_payload,
+    build_transition_custody_substitute_state_params,
+    build_transition_custody_substitute_state_payload, mock_run_custody_port_contract,
+};

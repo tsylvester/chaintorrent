@@ -1,11 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
-   Doc-tests submission_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+   Doc-tests custody_port
 
-running 3 tests
-test packages\submission-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::SubmissionIdentifier (line 141) ... ok
-test packages\submission-port\src\declaration\interface_plan_and_decl.rs - declaration::interface_plan_and_decl::SubmissionPlanParameters (line 69) ... ok
-test packages\submission-port\src\declaration\interface_products.rs - declaration::interface_products::SubmissionDeduplicationKey (line 66) ... ok
+running 5 tests
+test packages\custody-port\src\port_substitute\interface_contract.rs - port_substitute::interface_contract::CustodySubstituteSubjectFactory (line 96) ... ok
+test packages\custody-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::CustodySubstituteState (line 56) ... ok
+test packages\custody-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::CustodyPortContractCheck (line 115) ... ok
+test packages\custody-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::CustodyPortSubstitute (line 286) ... ok
+test packages\custody-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_custody_port_contract (line 39) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.34s
 
-all doctests ran in 1.63s; merged doctests compilation took 1.54s
+all doctests ran in 3.31s; merged doctests compilation took 2.65s
