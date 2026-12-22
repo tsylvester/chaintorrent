@@ -272,3 +272,238 @@
 //!   Decision: exhaustive `match` formats non-secret refusal diagnostics strictly from closed identifier `.name()` projections, bounded counts, and booleans without raw secret material, and `Error::source` returns `None` across all direct variants.
 //!   Dependency: closed-set `.name()` projections over [`crate::declaration`] and [`boundary_wrappers::idempotency_primitives`] and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a secret-free diagnostic message and returns `std::fmt::Result` (`None` from `source`).
+
+mod completeness_and_outputs;
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_receipts;
+mod slot_checks;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_completeness_and_display;
+#[cfg(test)]
+mod test_domain_checks;
+#[cfg(test)]
+mod test_input_slots;
+#[cfg(test)]
+mod test_member_and_finality;
+#[cfg(test)]
+mod test_operations;
+#[cfg(test)]
+mod test_platform_and_stores;
+mod validation;
+
+use crate::declaration::InstallStageMemberDeclaration;
+
+pub use self::interface::{
+    AdmitInstallStageCompositionFn, ArtifactBundleFormDescriptor,
+    CheckpointLedgerReceiptFormDescriptor, InstallReceiptFormDescriptor,
+    InstallStageAcceptancePlanParams, InstallStageAcceptanceReturn, InstallStageCompositionRefusal,
+    InstallStageFinalityOrderingContext, InstallStageInputForms, InstallStageInputSlotForm,
+    InstallStageOutputForms, InstallStageOutputSlotForm, RedirectBackupReceiptFormDescriptor,
+    StoreMigrationReceiptFormDescriptor, StoreRootIsolationFormDescriptor,
+    UninstallRequestFormDescriptor,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ArtifactBundleFormDescriptorOverrides, CheckpointLedgerReceiptFormDescriptorOverrides,
+    InstallReceiptFormDescriptorOverrides, InstallStageAcceptancePlanParamsOverrides,
+    InstallStageFinalityOrderingContextOverrides, InstallStageInputFormsOverrides,
+    InstallStageOutputFormsOverrides, RedirectBackupReceiptFormDescriptorOverrides,
+    StoreMigrationReceiptFormDescriptorOverrides, StoreRootIsolationFormDescriptorOverrides,
+    UninstallRequestFormDescriptorOverrides, build_artifact_bundle_form_descriptor,
+    build_checkpoint_ledger_receipt_form_descriptor, build_install_receipt_form_descriptor,
+    build_install_stage_acceptance_plan_params, build_install_stage_finality_ordering_context,
+    build_install_stage_input_forms, build_install_stage_output_forms,
+    build_redirect_backup_receipt_form_descriptor, build_store_migration_receipt_form_descriptor,
+    build_store_root_isolation_form_descriptor, build_uninstall_request_form_descriptor,
+    mock_admit_install_stage_composition,
+};
+
+/// Admits or refuses an `install-stage-port` composition ahead of execution or product decoding solely from static member declarations, validated plan parameters, wired collaborator sets, DAG finality ordering, and closed slot form descriptors (`IC-05`, `SI-01` to `SI-20`, `IC-01` to `IC-08`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-05, SI-08, SI-13, SI-14, IC-01, IC-05, IC-07, IC-08, BRANCH-INPUT-SLOT-FORM-PROJECTION, BRANCH-OUTPUT-SLOT-FORM-PROJECTIONS, BRANCH-ACCEPT-ADMITTED, BRANCH-ACCEPT-COINCIDENT-STORE-ROOTS, BRANCH-REFUSAL-DISPLAY-SECRET-FREE
+/// // Contract: admit_install_stage_composition admits a distinct six-store-root StoreRootMigration and refuses coincident store roots with a secret-free CoincidentStoreRoots refusal whose Error::source() is None.
+/// // Arrange: Coordinator declaration, Compensable StoreRootMigration plan params, a pairwise-distinct six-store-root layout, and a layout colliding PlaintextCas and OwnedCiphertext.
+/// // Act: call admit_install_stage_composition on both layouts and inspect slot projections, output custody modes, refusal Display, and Error::source().
+/// // Assert: distinct layout admits with four PublicMultiUse output slots; coincident layout fails with CoincidentStoreRoots, non-empty secret-free Display, and Error::source() == None.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::error::Error;
+///
+/// use boundary_wrappers::idempotency_primitives::{
+///     ExecutionIdempotencyScopeKind, OutputSlotCustodyMode, SettlementOutcomeRecordVersion,
+/// };
+/// use install_stage_port::acceptance::{
+///     InstallStageAcceptancePlanParams, InstallStageCompositionRefusal,
+///     InstallStageFinalityOrderingContext, InstallStageInputForms, InstallStageInputSlotForm,
+///     InstallStageOutputSlotForm, StoreRootIsolationFormDescriptor,
+///     admit_install_stage_composition,
+/// };
+/// use install_stage_port::declaration::{
+///     ArtifactSignatureScheme, IdentityOnboardingMode, InstallCheckpointKind,
+///     InstallControlSurface, InstallOperatingMode, InstallOperationKind,
+///     InstallStageCrashRepetitionBehavior, InstallStageDeclarationEncodingVersion,
+///     InstallStageFinalityMode, InstallStageIdentifier, InstallStageInnerFamilyKind,
+///     InstallStageInputSlot, InstallStageMemberDeclaration,
+///     InstallStageMemberDeclarationConstructorParams, InstallStageOutputSlot,
+///     InstallStagePlanParams, InstallStagePlanParamsConstructorParams, InstallStageSlotRelation,
+///     InstallStoreRootKind, OnboardingEntrySurface, PlatformTargetFormDescriptor,
+///     PlatformTargetFormDescriptorConstructorParams, ServiceFacilityKind, StorePermissionScope,
+///     StoreRootLayoutFormDescriptor, StoreRootLayoutFormDescriptorConstructorParams,
+///     SwarmClientProvisioningMode, TargetCpuArchitecture, TargetOperatingSystem,
+/// };
+///
+/// // Arrange
+/// let declaration = InstallStageMemberDeclaration::try_new(
+///     InstallStageMemberDeclarationConstructorParams {
+///         member_id: InstallStageIdentifier::Coordinator,
+///         encoding_version: InstallStageDeclarationEncodingVersion::V1,
+///         accepted_input_slots: BTreeSet::from([
+///             InstallStageInputSlot::PlatformContext,
+///             InstallStageInputSlot::StoreRootLayout,
+///         ]),
+///         emitted_output_slots: BTreeSet::from([
+///             InstallStageOutputSlot::InstallReceipt,
+///             InstallStageOutputSlot::StoreMigrationReceipt,
+///             InstallStageOutputSlot::HealthReport,
+///             InstallStageOutputSlot::CheckpointLedgerReceipt,
+///         ]),
+///         output_inheritance: BTreeSet::new(),
+///         cross_slot_relations: BTreeSet::from(InstallStageSlotRelation::ALL),
+///         inner_families: BTreeSet::from(InstallStageInnerFamilyKind::ALL),
+///         admitted_operations: BTreeSet::from(InstallOperationKind::ALL),
+///         admitted_checkpoints: BTreeSet::from(InstallCheckpointKind::ALL),
+///         performs_irreversible_effect: true,
+///         finality_mode: InstallStageFinalityMode::Compensable,
+///         declares_idempotent_compensation: true,
+///         declares_idempotent_finalizer: true,
+///         crash_repetition: InstallStageCrashRepetitionBehavior::IdempotentLeaseFencedReplay,
+///         can_refuse_after_admission: true,
+///         refusal_can_follow_own_effect: true,
+///     },
+/// )?;
+/// let plan_params = InstallStageAcceptancePlanParams {
+///     stage_params: InstallStagePlanParams::try_new(InstallStagePlanParamsConstructorParams {
+///         entry_surface: OnboardingEntrySurface::NpmBootstrap,
+///         control_surface: InstallControlSurface::Cli,
+///         operation: InstallOperationKind::StoreRootMigration,
+///         operating_mode: InstallOperatingMode::FullNetworked,
+///         swarm_provisioning: SwarmClientProvisioningMode::OwnedDefault,
+///         identity_onboarding: IdentityOnboardingMode::CreateNewIdentity,
+///         finality_mode: InstallStageFinalityMode::Compensable,
+///         outcome_record_version: SettlementOutcomeRecordVersion::V1,
+///         idempotency_scope: ExecutionIdempotencyScopeKind::StageExecution,
+///         active_probe_timeout_millis: 30_000,
+///         checkpoint_lease_ttl_millis: 60_000,
+///     })?,
+///     wired_inner_families: BTreeSet::from(InstallStageInnerFamilyKind::ALL),
+///     finality_ordering: InstallStageFinalityOrderingContext {
+///         has_downstream_or_concurrent_refusal_capable_stage: false,
+///         has_non_compensable_upstream_or_concurrent_irreversible_stage: false,
+///         finalizer_wired_in_plan: true,
+///         compensation_wired_in_plan: true,
+///     },
+/// };
+/// let platform = PlatformTargetFormDescriptor::try_new(
+///     PlatformTargetFormDescriptorConstructorParams {
+///         operating_system: TargetOperatingSystem::Linux,
+///         architecture: TargetCpuArchitecture::X86_64,
+///         service_facility: ServiceFacilityKind::SystemdUser,
+///         artifact_verifier: ArtifactSignatureScheme::Sigstore,
+///     },
+/// )?;
+/// let layout = StoreRootLayoutFormDescriptor::try_new(
+///     StoreRootLayoutFormDescriptorConstructorParams {
+///         root_scopes: InstallStoreRootKind::ALL
+///             .into_iter()
+///             .map(|root| (root, StorePermissionScope::CurrentPrincipalOnly))
+///             .collect(),
+///         ipc_endpoint_scope: StorePermissionScope::CurrentPrincipalOnly,
+///     },
+/// )?;
+/// let distinct_assignments: BTreeMap<InstallStoreRootKind, InstallStoreRootKind> =
+///     InstallStoreRootKind::ALL.into_iter().map(|r| (r, r)).collect();
+/// let mut coincident_assignments = distinct_assignments.clone();
+/// coincident_assignments.insert(
+///     InstallStoreRootKind::OwnedCiphertext,
+///     InstallStoreRootKind::PlaintextCas,
+/// );
+/// let platform_form = InstallStageInputSlotForm::PlatformContext(platform);
+/// let valid_inputs = InstallStageInputForms {
+///     slots: BTreeMap::from([
+///         (platform_form.input_slot(), platform_form.clone()),
+///         (
+///             InstallStageInputSlot::StoreRootLayout,
+///             InstallStageInputSlotForm::StoreRootLayout(StoreRootIsolationFormDescriptor {
+///                 layout: layout.clone(),
+///                 root_target_assignments: distinct_assignments,
+///                 ipc_isolated_from_store_roots: true,
+///             }),
+///         ),
+///     ]),
+/// };
+/// let coincident_inputs = InstallStageInputForms {
+///     slots: BTreeMap::from([
+///         (platform_form.input_slot(), platform_form),
+///         (
+///             InstallStageInputSlot::StoreRootLayout,
+///             InstallStageInputSlotForm::StoreRootLayout(StoreRootIsolationFormDescriptor {
+///                 layout,
+///                 root_target_assignments: coincident_assignments,
+///                 ipc_isolated_from_store_roots: true,
+///             }),
+///         ),
+///     ]),
+/// };
+///
+/// // Act
+/// let admitted = admit_install_stage_composition(&declaration, plan_params.clone(), valid_inputs)?;
+/// let refused = admit_install_stage_composition(&declaration, plan_params, coincident_inputs)
+///     .err()
+///     .ok_or("coincident store roots must be refused")?;
+///
+/// // Assert
+/// assert_eq!(admitted.output_slots.len(), 4);
+/// assert!(admitted.output_slots.values().all(|form| {
+///     form.custody_mode() == OutputSlotCustodyMode::PublicMultiUse
+///         && admitted.output_slots.contains_key(&form.output_slot())
+/// }));
+/// assert!(matches!(
+///     admitted.output_slots.get(&InstallStageOutputSlot::StoreMigrationReceipt),
+///     Some(InstallStageOutputSlotForm::StoreMigrationReceipt(_))
+/// ));
+/// assert_eq!(
+///     refused,
+///     InstallStageCompositionRefusal::CoincidentStoreRoots {
+///         first_root: InstallStoreRootKind::PlaintextCas,
+///         second_root: InstallStoreRootKind::OwnedCiphertext,
+///         shared_partition: InstallStoreRootKind::PlaintextCas,
+///     }
+/// );
+/// assert!(refused.to_string().contains("owned_ciphertext"));
+/// assert!(refused.source().is_none());
+/// Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn admit_install_stage_composition(
+    declaration: &InstallStageMemberDeclaration,
+    plan_params: InstallStageAcceptancePlanParams,
+    input_forms: InstallStageInputForms,
+) -> InstallStageAcceptanceReturn {
+    validation::validate_member_and_finality(declaration, &plan_params)?;
+    let extracted =
+        validation::validate_and_extract_input_slots(declaration, &plan_params, &input_forms)?;
+    slot_checks::validate_slot_domain_invariants(declaration, &plan_params, &extracted)?;
+    completeness_and_outputs::validate_completeness_and_emit_outputs(
+        declaration,
+        &plan_params,
+        &input_forms,
+        &extracted,
+    )
+}

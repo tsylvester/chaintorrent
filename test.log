@@ -1,35 +1,35 @@
 info: experimental features enabled: wrapper-scripts
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-   Compiling install-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-install-stage-port\packages\install-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.47s
+   Compiling install-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-install-stage-acceptance\packages\install-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.21s
 ────────────
- Nextest run ID 29b243a4-bcb9-45ec-8067-e983f72e89d7 with nextest profile: measure
-    Starting 25 tests across 1 binary (57 tests skipped)
-        PASS [   0.467s] ( 1/25) install-stage-port port::test_envelope_and_outputs::port_payload_delegates_projections_and_single_use_recovery
-        PASS [   0.494s] ( 2/25) install-stage-port port::test_envelope_and_outputs::invocation_envelope_debug_is_secret_free_across_both_arms
-        PASS [   0.518s] ( 3/25) install-stage-port port::test_envelope_and_outputs::install_stage_output_present_slots_projects_exact_populated_slots
-        PASS [   0.523s] ( 4/25) install-stage-port port::test_envelope_and_outputs::install_stage_output_admits_protected_operations_when_ready_across_all_surfaces
-        PASS [   0.529s] ( 5/25) install-stage-port port::test::bound_constants_match_exact_specification_values
-        PASS [   0.531s] ( 6/25) install-stage-port port::test_envelope_and_outputs::invocation_envelope_fresh_delegates_presence_and_recovery
-        PASS [   0.532s] ( 7/25) install-stage-port port::test_onboarding_secret::onboarding_secret_input_debug_omits_raw_secret_bytes
-        PASS [   0.542s] ( 8/25) install-stage-port port::test_inputs::install_stage_input_debug_is_secret_free
-        PASS [   0.546s] ( 9/25) install-stage-port port::test_inputs::install_stage_input_reports_absent_onboarding_secret
-        PASS [   0.575s] (10/25) install-stage-port port::test::closed_set_and_ordered_port_structs_order_deterministically
-        PASS [   0.577s] (11/25) install-stage-port port::test_inputs::install_stage_input_into_unconsumed_recovers_present_onboarding_secret
-        PASS [   0.578s] (12/25) install-stage-port port::test_inputs::install_stage_input_reports_present_onboarding_secret_form
-        PASS [   0.586s] (13/25) install-stage-port port::test_envelope_and_outputs::invocation_envelope_test_equality_matches_arms_and_payloads
-        PASS [   0.587s] (14/25) install-stage-port port::test_onboarding_secret::onboarding_secret_input_projects_single_use_form_descriptor
-        PASS [   0.595s] (15/25) install-stage-port port::test_onboarding_secret::onboarding_secret_input_test_equality_checks_metadata_and_secret_bytes
-        PASS [   0.595s] (16/25) install-stage-port port::test_onboarding_secret::onboarding_secret_input_into_unconsumed_moves_wrapper_intact
-        PASS [   0.607s] (17/25) install-stage-port port::test_envelope_and_outputs::port_payload_test_equality_compares_key_token_and_envelope
-        PASS [   0.608s] (18/25) install-stage-port port::test_inputs::install_stage_input_test_equality_compares_all_ten_slots
-        PASS [   0.612s] (19/25) install-stage-port port::test_envelope_and_outputs::install_stage_output_refuses_protected_operations_when_non_ready_or_absent
-        PASS [   0.613s] (20/25) install-stage-port port::test_envelope_and_outputs::port_payload_debug_omits_raw_secret_bytes
-        PASS [   0.613s] (21/25) install-stage-port port::test_inputs::install_stage_input_present_slots_projects_exact_populated_slots
-        PASS [   0.614s] (22/25) install-stage-port port::test_envelope_and_outputs::invocation_envelope_resume_by_key_has_zero_unconsumed_inputs
-        PASS [   0.614s] (23/25) install-stage-port port::test::invocation_kind_names_are_distinct_canonical_snake_case
-        PASS [   0.615s] (24/25) install-stage-port port::test::port_trait_is_dyn_compatible_and_returns_direct_send_future_results
-        PASS [   0.622s] (25/25) install-stage-port port::test_inputs::install_stage_input_into_unconsumed_returns_empty_when_secret_absent
+ Nextest run ID e3590dad-fb63-483f-9e27-f9f25c7225b8 with nextest profile: measure
+    Starting 27 tests across 1 binary (57 tests skipped)
+        PASS [   0.381s] ( 1/27) install-stage-port acceptance::test_input_slots::refuses_supplied_input_slot_not_declared_on_member
+        PASS [   0.438s] ( 2/27) install-stage-port acceptance::test_platform_and_stores::refuses_update_manifest_verifier_mismatch
+        PASS [   0.459s] ( 3/27) install-stage-port acceptance::test_member_and_finality::refuses_resumable_stage_upstream_or_concurrent_with_refusal_capable_stage
+        PASS [   0.498s] ( 4/27) install-stage-port acceptance::test_completeness_and_display::refuses_missing_required_cross_slot_relations
+        PASS [   0.524s] ( 5/27) install-stage-port acceptance::test_domain_checks::refuses_repair_surface_mismatch_and_uninstall_confirmation_contradictions
+        PASS [   0.528s] ( 6/27) install-stage-port acceptance::test_member_and_finality::refuses_saga_compensation_and_finalizer_as_primary_execution_scopes
+        PASS [   0.537s] ( 7/27) install-stage-port acceptance::test::closed_set_order_ranks_slot_forms_and_owned_structs_deterministically
+        PASS [   0.552s] ( 8/27) install-stage-port acceptance::test_domain_checks::refuses_consent_mode_redirect_conflict_resumable_redirect_and_missing_onboarding_consent
+        PASS [   0.561s] ( 9/27) install-stage-port acceptance::test_member_and_finality::refuses_operation_not_admitted_by_declaration
+        PASS [   0.561s] (10/27) install-stage-port acceptance::test_input_slots::refuses_input_slot_key_mismatch_in_ascending_order
+        PASS [   0.569s] (11/27) install-stage-port acceptance::test_member_and_finality::refuses_refusal_capable_stage_after_non_compensable_irreversible_stage
+        PASS [   0.588s] (12/27) install-stage-port acceptance::test_completeness_and_display::refuses_missing_required_checkpoint_and_undeclared_output_slot
+        PASS [   0.588s] (13/27) install-stage-port acceptance::test_member_and_finality::refuses_finality_mode_mismatch_between_declaration_and_plan
+        PASS [   0.590s] (14/27) install-stage-port acceptance::test_operations::admit_all_lifecycle_operations_computes_exact_outputs_and_filtered_inheritance
+        PASS [   0.594s] (15/27) install-stage-port acceptance::test_platform_and_stores::refuses_artifact_platform_and_verifier_mismatches
+        PASS [   0.594s] (16/27) install-stage-port acceptance::test_input_slots::refuses_onboarding_secret_in_cache_only_mode_ahead_of_declaration_slot_scan
+        PASS [   0.594s] (17/27) install-stage-port acceptance::test_member_and_finality::refuses_compensable_stage_missing_finalizer_or_compensation_wiring
+        PASS [   0.599s] (18/27) install-stage-port acceptance::test::admit_clean_install_full_networked_matches_default_output_forms_and_mock
+        PASS [   0.601s] (19/27) install-stage-port acceptance::test::output_slot_form_projects_matching_output_slot_and_public_multi_use_custody
+        PASS [   0.602s] (20/27) install-stage-port acceptance::test_completeness_and_display::refuses_missing_required_inner_families_across_install_and_uninstall_triggers
+        PASS [   0.602s] (21/27) install-stage-port acceptance::test_member_and_finality::refuses_collaborator_set_mismatch_between_declaration_and_plan
+        PASS [   0.604s] (22/27) install-stage-port acceptance::test_member_and_finality::refuses_resumable_stage_with_unexpected_saga_wiring
+        PASS [   0.605s] (23/27) install-stage-port acceptance::test_platform_and_stores::refuses_incomplete_coincident_non_isolated_and_over_scoped_store_root_layouts
+        PASS [   0.607s] (24/27) install-stage-port acceptance::test_completeness_and_display::refusal_display_is_secret_free_and_error_source_is_none_for_all_variants
+        PASS [   0.609s] (25/27) install-stage-port acceptance::test_input_slots::refuses_unexpected_input_slots_across_operations
+        PASS [   0.610s] (26/27) install-stage-port acceptance::test_input_slots::refuses_missing_required_input_slots_across_all_operations_and_repair_components
+        PASS [   0.612s] (27/27) install-stage-port acceptance::test::input_slot_form_projects_every_variant_onto_matching_input_slot
 ────────────
-     Summary [   0.622s] 25 tests run: 25 passed, 57 skipped
+     Summary [   0.613s] 27 tests run: 27 passed, 57 skipped
