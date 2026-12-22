@@ -208,3 +208,66 @@
 //!   Decision: exhaustive `match` writes secret-free diagnostics strictly from closed `.name()` projections, case indices, and `SingleUseFormDescriptor` summaries without reading raw secret bytes, and `Error::source` returns `Some(refusal)` on `UnadmittedProducerCase` and `None` on every other variant.
 //!   Dependency: closed-set `.name()` projections, `InstallStageCompositionRefusal::fmt`, `InstallStageRefusalDetail::fmt`, `SingleUseFormDescriptor::fmt`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free violation diagnostics and returns `std::fmt::Result` (or `Option<&(dyn std::error::Error + 'static)>` from `source`).
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_fmt;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+mod dispatch;
+mod instrumentation;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_cases;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_dispatch;
+#[cfg(test)]
+mod test_dispatch_runtime;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_support;
+
+pub use dispatch::call_install_stage;
+pub use interface::{
+    CallInstallStageFn, InstallStageCallDeps, InstallStageCallParams, InstallStageRegisteredMember,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use contract_consumer::run_install_stage_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use contract_producer::run_install_stage_producer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use interface::{
+    InstallStageConsumerAcceptedCase, InstallStageConsumerContractParams,
+    InstallStageConsumerContractPayload, InstallStageConsumerRefusalCase,
+    InstallStageContractFuture, InstallStageContractReport, InstallStageContractReturn,
+    InstallStageContractViolation, InstallStageProducerContractCase,
+    InstallStageProducerContractParams, InstallStageProducerContractPayload,
+    RunInstallStageConsumerContractFn, RunInstallStageProducerContractFn,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    InstallStageCallDepsOverrides, InstallStageCallParamsOverrides,
+    InstallStageConsumerAcceptedCaseOverrides, InstallStageConsumerContractParamsOverrides,
+    InstallStageConsumerContractPayloadOverrides, InstallStageConsumerRefusalCaseOverrides,
+    InstallStageContractReportOverrides, InstallStageProducerContractCaseOverrides,
+    InstallStageProducerContractParamsOverrides, InstallStageProducerContractPayloadOverrides,
+    build_install_stage_call_deps, build_install_stage_call_params,
+    build_install_stage_consumer_accepted_case, build_install_stage_consumer_contract_params,
+    build_install_stage_consumer_contract_payload, build_install_stage_consumer_refusal_case,
+    build_install_stage_contract_report, build_install_stage_producer_contract_case,
+    build_install_stage_producer_contract_params, build_install_stage_producer_contract_payload,
+    build_install_stage_registered_member, mock_call_install_stage,
+    mock_run_install_stage_consumer_contract, mock_run_install_stage_producer_contract,
+};

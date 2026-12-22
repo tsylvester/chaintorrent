@@ -1,25 +1,35 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling claim-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-claim-stage-port\packages\claim-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 50.08s
+   Compiling install-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-install-stage-call\packages\install-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.73s
 ────────────
- Nextest run ID b47f4547-94b5-4bea-a0a9-381daf36f5dc with nextest profile: measure
-    Starting 17 tests across 1 binary (26 tests skipped)
-        PASS [   0.309s] ( 1/17) claim-stage-port port::test_outputs_successor_migration_retirement::valid_stage_outputs_project_operations_and_output_slot_forms
-        PASS [   0.309s] ( 2/17) claim-stage-port port::test_outputs::authority_receipt_and_handover_acceptance_refuse_invalid_outputs
-        PASS [   0.310s] ( 3/17) claim-stage-port port::test_values::sidecar_bundle_validates_root_locators_entries_and_projects_form
-        PASS [   0.318s] ( 4/17) claim-stage-port port::test_inputs_successor_replace_payload::publish_successor_input_validates_all_invariants_and_recovers_single_use_wrappers
-        PASS [   0.332s] ( 5/17) claim-stage-port port::test_values::escrow_hash_card_slot_validates_disclosure_and_projects_form
-        PASS [   0.337s] ( 6/17) claim-stage-port port::test_values::verifier_key_record_validates_id_scheme_window_and_projects_form
-        PASS [   0.351s] ( 7/17) claim-stage-port port::test_outputs::added_sidecar_and_successor_hash_card_refuse_invalid_outputs
-        PASS [   0.354s] ( 8/17) claim-stage-port port::test::port_validation_error_display_covers_all_variants_and_returns_none_source
-        PASS [   0.361s] ( 9/17) claim-stage-port port::test_inputs_sidecar_and_retire::add_sidecar_and_retire_parameter_set_inputs_validate_and_recover_intent
-        PASS [   0.365s] (10/17) claim-stage-port port::test_inputs_escrow_and_sidecar::claim_escrow_input_refuses_invalid_inputs_and_recovers_single_use_wrappers
-        PASS [   0.368s] (11/17) claim-stage-port port::test_values::voucher_spend_key_and_deduplication_identity_enforce_namespace_and_nonce_rules
-        PASS [   0.370s] (12/17) claim-stage-port port::test_inputs_escrow_and_sidecar::claim_escrow_input_admits_pq_with_handover_and_base_dual_signed
-        PASS [   0.371s] (13/17) claim-stage-port port::test::observation_kind_ordering_admission_projections_and_bounds_match_contract
-        PASS [   0.371s] (14/17) claim-stage-port port::test::port_trait_dispatches_dynamically_across_send_futures
-        PASS [   0.373s] (15/17) claim-stage-port port::test_inputs_replace_credential::replace_credential_input_validates_all_invariants_and_recovers_single_use_wrappers
-        PASS [   0.374s] (16/17) claim-stage-port port::test_outputs_successor_migration_retirement::migrated_credential_and_retired_parameter_set_refuse_invalid_outputs
-        PASS [   0.379s] (17/17) claim-stage-port port::test_inputs_payload::payload_enforces_saga_resume_only_and_projects_all_five_input_arms
+ Nextest run ID d8a5612e-8786-4148-a4df-8b01aeb6804d with nextest profile: measure
+    Starting 27 tests across 1 binary (109 tests skipped)
+        PASS [   0.362s] ( 1/27) install-stage-port call::test_dispatch::call_refuses_unselected_identifier_and_recovers_single_use_inputs
+        PASS [   0.498s] ( 2/27) install-stage-port call::test_consumer_contract::consumer_contract_detects_secret_byte_divergence_in_recovered_inputs
+        PASS [   0.524s] ( 3/27) install-stage-port call::test_consumer_contract::consumer_contract_detects_refusal_case_that_unexpectedly_succeeds
+        PASS [   0.525s] ( 4/27) install-stage-port call::test_consumer_contract::consumer_contract_reports_accepted_case_failure
+        PASS [   0.523s] ( 5/27) install-stage-port call::test_consumer_contract::consumer_contract_refuses_empty_refusal_cases
+        PASS [   0.530s] ( 6/27) install-stage-port call::test_consumer_contract::consumer_contract_detects_refusal_detail_divergence
+        PASS [   0.531s] ( 7/27) install-stage-port call::test_consumer_contract::consumer_contract_passes_full_canonical_matrix
+        PASS [   0.535s] ( 8/27) install-stage-port call::test::ordered_call_and_contract_structs_rank_by_declared_field_order
+        PASS [   0.550s] ( 9/27) install-stage-port call::test_dispatch_runtime::call_dispatches_admitted_fresh_payload_and_returns_output
+        PASS [   0.549s] (10/27) install-stage-port call::test_producer_contract::producer_contract_refuses_empty_cases
+        PASS [   0.560s] (11/27) install-stage-port call::test_producer_contract::producer_contract_refuses_unregistered_member
+        PASS [   0.570s] (12/27) install-stage-port call::test_consumer_contract::consumer_contract_refuses_empty_accepted_cases
+        PASS [   0.593s] (13/27) install-stage-port call::test_dispatch::call_refuses_onboarding_secret_wrapper_form_mismatch_ahead_of_acceptance
+        PASS [   0.604s] (14/27) install-stage-port call::test_producer_contract::producer_contract_passes_full_canonical_matrix
+        PASS [   0.629s] (15/27) install-stage-port call::test_dispatch_runtime::call_dispatches_resume_by_key_bypassing_fresh_acceptance
+        PASS [   0.630s] (16/27) install-stage-port call::test_producer_contract::producer_contract_reports_failed_invocation_on_admitted_case
+        PASS [   0.633s] (17/27) install-stage-port call::test_producer_contract::producer_contract_detects_output_slot_set_mismatch
+        PASS [   0.648s] (18/27) install-stage-port call::test::contract_violation_display_and_source_cover_all_variants
+        PASS [   0.650s] (19/27) install-stage-port call::test::function_pointer_aliases_bind_real_entrypoints_and_exact_mocks
+        PASS [   0.638s] (20/27) install-stage-port call::test_producer_contract::producer_contract_refuses_non_fresh_envelope
+        PASS [   0.650s] (21/27) install-stage-port call::test_producer_contract::producer_contract_detects_conformance_breaches_across_all_six_output_slots
+        PASS [   0.639s] (22/27) install-stage-port call::test_dispatch_runtime::call_propagates_resume_by_key_port_errors_unchanged
+        PASS [   0.652s] (23/27) install-stage-port call::test_consumer_contract::consumer_contract_detects_non_value_refusal_disposition
+        PASS [   0.640s] (24/27) install-stage-port call::test_producer_contract::producer_contract_refuses_unadmitted_fixture_case
+        PASS [   0.658s] (25/27) install-stage-port call::test::debug_formatting_on_deps_and_contract_payloads_is_secret_free
+        PASS [   0.658s] (26/27) install-stage-port call::test_dispatch_runtime::call_propagates_fresh_port_error_with_opaque_source_and_recovered_inputs
+        PASS [   0.673s] (27/27) install-stage-port call::test_dispatch::call_refuses_on_receipt_acceptance_failure_and_maps_all_refusal_variants
 ────────────
-     Summary [   0.380s] 17 tests run: 17 passed, 26 skipped
+     Summary [   0.679s] 27 tests run: 27 passed, 109 skipped
