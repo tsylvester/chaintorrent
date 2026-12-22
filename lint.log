@@ -1,3 +1,3 @@
     Blocking waiting for file lock on package cache
-    Checking consumption-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-consumption-acceptance\packages\consumption-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.49s
+    Checking submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-submission-call\packages\submission-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.14s
