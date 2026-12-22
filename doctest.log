@@ -1,10 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
-   Doc-tests identity_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+   Doc-tests payment_port
 
-running 2 tests
-test packages\identity-port\src\acceptance\interface.rs - acceptance::interface::IdentityCompositionRefusal (line 71) ... ok
-test packages\identity-port\src\acceptance\mod.rs - acceptance::admit_identity_composition (line 142) ... ok
+running 3 tests
+test packages\payment-port\src\error\interface.rs - error::interface::PaymentError (line 344) ... ok
+test packages\payment-port\src\error\interface.rs - error::interface::PaymentDisposition (line 33) ... ok
+test packages\payment-port\src\error\interface.rs - error::interface::PaymentRefusalDetail (line 195) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.01s
 
-all doctests ran in 2.32s; merged doctests compilation took 2.17s
+all doctests ran in 1.53s; merged doctests compilation took 1.44s

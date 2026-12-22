@@ -4,7 +4,7 @@
 //! Every `PaymentError` is uniquely owned and `Send + Sync + 'static`, pairing a concrete-independent `PaymentDisposition` with either a uniquely owned opaque member error source (`Box<dyn std::error::Error + Send + Sync + 'static>`, recoverable by reference via standard error-trait downcasting only by callers naming that member) or a closed `PaymentRefusalDetail` where no live member error exists (`XA-04`).
 //! On `PaymentDisposition::ValueRefusal` and `PaymentDisposition::PreEffectFailure`, `PaymentError` carries unconsumed single-use `SignedIntentProduct` inputs by move inside `UnconsumedPaymentInputs` from [`crate::declaration`] (backed by `SingleUseWrapper` from [`boundary_wrappers::single_use_wrapper`] and `SignedIntentProduct` from [`protocol_products::intent_and_voucher_forms`]) and exposes consuming by-value extractors so buyers and orchestrators recover unspent signed intents on insufficient balance (`RO-02`), unbound or mismatched `CAIP-19` `bytes64` payment assets (`BS28`, `LC-10`), receipt form refusals, or pre-effect lease conflicts (`LC-05`).
 //! Settled post-effect failures (`PaymentDisposition::SettledPostEffectFailure`), ambiguous in-flight failures (`PaymentDisposition::AmbiguousInFlightFailure`), and replayed settled-failure outcomes (`PaymentRefusalDetail::ReplayedFailure` carrying strictly data-only `ObservedSettlementOutcome` from [`boundary_wrappers::idempotency_primitives`]) never carry unconsumed single-use inputs and never reconstruct member errors from stored outcome records.
-//! All `Debug` and `Display` output renders only closed identifiers, form descriptors (matching [`boundary_wrappers::secret_wrapper`]'s form-descriptor-only discipline alongside [`protocol_products::deployment_identity`] and [`protocol_products::delivery_statements`]), and safe `PaymentRecoveryAction` guidance without exposing raw secret material, raw signed-intent bytes, or insecure bypass suggestions (`XA-04`).
+//! All `Debug` and `Display` output renders only closed identifiers, opaque member source display, a refused boundary spelling or wire code, form descriptors (matching [`boundary_wrappers::secret_wrapper`]'s form-descriptor-only discipline alongside [`protocol_products::deployment_identity`] and [`protocol_products::delivery_statements`]), and safe `PaymentRecoveryAction` guidance without exposing raw secret material, raw signed-intent bytes, or insecure bypass suggestions (`XA-04`).
 //!
 //! Requirements:
 //! - `LC-05`
@@ -102,3 +102,37 @@
 //! Branches (`Debug`, `Display`, and `std::error::Error::source` across `PaymentError`, `PaymentRefusalDetail`, `PaymentErrorIdentifierError`, `PaymentErrorConstructionError`, `PaymentMemberErrorParams`, `PaymentRefusalErrorParams`, and `PaymentErrorRecoverySplit`):
 //! - `BRANCH-FORMAT-SECRET-FREE-AND-XA04`: Condition: any owned error or move-only error-parameter struct is formatted via `std::fmt::Debug` or `std::fmt::Display`. Decision: writes only closed identifier spellings (`name()`), closed form descriptors (`unconsumed_input_form()`, `PaymentRefusalDetail`), safe `PaymentRecoveryAction::name()`, and opaque member source display without reading, encoding, or emitting raw secret bytes, raw signed-intent bytes, or insecure bypass instructions (`XA-04`). Dependency: `std::fmt::Formatter`, closed identifier `name` methods, `UnconsumedPaymentInputs::signed_intent_form`, and `PaymentDeclarationError::fmt`. Outcome: writes secret-free `XA-04` diagnostic output and returns `std::fmt::Result`.
 //! - `BRANCH-ERROR-SOURCE-CHAIN`: Condition: `std::error::Error::source(&self)` is called on `PaymentError`, `PaymentErrorIdentifierError`, or `PaymentErrorConstructionError`. Decision: on `PaymentError`, exhaustive `match` over cause returns `Some(source.as_ref())` for opaque `MemberSource`, `Some(inner)` for `PaymentRefusalDetail::Declaration(inner)`, and `None` for all other refusal details; `PaymentErrorIdentifierError::source` and `PaymentErrorConstructionError::source` return `None`. Dependency: none. Outcome: returns `Option<&(dyn std::error::Error + 'static)>` preserving the exact opaque or declaration error chain.
+
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod payment_error;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_equality_and_diagnostics;
+#[cfg(test)]
+mod test_inspection_and_recovery;
+#[cfg(test)]
+mod test_refusal_and_construction;
+mod traits_and_fmt;
+
+pub use self::interface::{
+    PaymentDisposition, PaymentDispositionAdmissionReturn, PaymentError,
+    PaymentErrorConstructionError, PaymentErrorConstructionFailureKind,
+    PaymentErrorConstructionReturn, PaymentErrorDomain, PaymentErrorDomainAdmissionReturn,
+    PaymentErrorIdentifierError, PaymentErrorRecoverySplit, PaymentMemberErrorParams,
+    PaymentOpaqueMemberError, PaymentReceiptSlot, PaymentReceiptSlotAdmissionReturn,
+    PaymentRecoveryAction, PaymentRecoveryActionAdmissionReturn, PaymentRefusalDetail,
+    PaymentRefusalDetailKind, PaymentRefusalDetailKindAdmissionReturn, PaymentRefusalErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PaymentErrorConstructionErrorOverrides, PaymentErrorRecoverySplitOverrides,
+    PaymentMemberErrorParamsOverrides, PaymentRefusalErrorParamsOverrides, StubPaymentMemberError,
+    StubPaymentMemberErrorOverrides, build_payment_error_construction_error,
+    build_payment_error_recovery_split, build_payment_member_error,
+    build_payment_member_error_params, build_payment_refusal_error,
+    build_payment_refusal_error_params, build_stub_payment_member_error,
+};

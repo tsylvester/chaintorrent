@@ -1,2 +1,4 @@
-    Checking identity-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\xref-custody-sub\packages\identity-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.55s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.94s
