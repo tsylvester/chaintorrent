@@ -1,33 +1,25 @@
 info: experimental features enabled: wrapper-scripts
-    Blocking waiting for file lock on package cache
-   Compiling resolution-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-resolution-stage-acceptance\packages\resolution-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.46s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.60s
 ────────────
- Nextest run ID 35fa2ede-efe7-4c30-a0cb-1e4c2edd591a with nextest profile: measure
-    Starting 24 tests across 1 binary (52 tests skipped)
-        PASS [   0.544s] ( 1/24) resolution-stage-port acceptance::test_refusal_display::all_eighteen_composition_refusal_variants_display_canonically_with_none_source
-        PASS [   0.544s] ( 2/24) resolution-stage-port acceptance::test_descriptor_relations::cache_only_package_refuses_every_non_plaintext_public_merkle_root_form
-        PASS [   0.586s] ( 3/24) resolution-stage-port acceptance::test_finality_and_consent::unsupported_finality_mode_is_refused
-        PASS [   0.597s] ( 4/24) resolution-stage-port acceptance::test_finality_and_consent::irreversible_effect_declaration_mismatch_is_refused
-        PASS [   0.597s] ( 5/24) resolution-stage-port acceptance::test_descriptor_batch_prefetch_health::cache_only_resolve_package_inherits_plaintext_root_form
-        PASS [   0.598s] ( 6/24) resolution-stage-port acceptance::test::function_pointer_alias_and_mock_cover_all_input_forms
-        PASS [   0.626s] ( 7/24) resolution-stage-port acceptance::test_finality_and_consent::compensable_finality_required_after_effect_and_resumable_exceptions
-        PASS [   0.626s] ( 8/24) resolution-stage-port acceptance::test_slots_and_relations::required_cross_slot_relations_enforced_per_mode_and_operation_in_ascending_order
-        PASS [   0.634s] ( 9/24) resolution-stage-port acceptance::test_descriptor_batch_prefetch_health::health_probe_refuses_custody_protected_in_cache_only_and_admits_all_valid_pairs
-        PASS [   0.637s] (10/24) resolution-stage-port acceptance::test_descriptor_relations::hedged_package_descriptor_relations_refuse_every_incompatible_combination
-        PASS [   0.641s] (11/24) resolution-stage-port acceptance::test_slots_and_relations::required_inner_family_slots_enforced_per_mode_and_operation_in_ascending_order
-        PASS [   0.647s] (12/24) resolution-stage-port acceptance::test_descriptor_batch_prefetch_health::grant_batch_descriptor_relations_enforce_intent_principal_and_namespace_parity
-        PASS [   0.655s] (13/24) resolution-stage-port acceptance::test::unsupported_operation_kind_is_refused
-        PASS [   0.655s] (14/24) resolution-stage-port acceptance::test::input_form_operating_mode_mismatch_refuses_package_and_health_slots
-        PASS [   0.655s] (15/24) resolution-stage-port acceptance::test_refusal_display::refusal_display_covers_all_input_output_and_merkle_root_form_variants
-        PASS [   0.655s] (16/24) resolution-stage-port acceptance::test_descriptor_relations::outage_packument_descriptor_relations_enforce_namespace_scheme_and_confidentiality
-        PASS [   0.658s] (17/24) resolution-stage-port acceptance::test_finality_and_consent::undeclared_emitted_output_form_is_refused
-        PASS [   0.658s] (18/24) resolution-stage-port acceptance::test_finality_and_consent::input_form_finality_mode_mismatch_is_refused_for_lease_fenced_slots
-        PASS [   0.658s] (19/24) resolution-stage-port acceptance::test_descriptor_batch_prefetch_health::prefetch_set_match_descriptor_relations_enforce_suite_release_and_chain_alignment
-        PASS [   0.732s] (20/24) resolution-stage-port acceptance::test::unaccepted_input_form_is_refused
-        PASS [   0.734s] (21/24) resolution-stage-port acceptance::test::unsupported_operating_mode_refuses_both_modes
-        PASS [   0.737s] (22/24) resolution-stage-port acceptance::test_finality_and_consent::si20_consent_gates_refuse_unconsented_grant_batch_and_prefetch
-        PASS [   0.740s] (23/24) resolution-stage-port acceptance::test_finality_and_consent::incompatible_crash_repetition_policy_refuses_lease_fenced_write_ops_only
-        PASS [   0.742s] (24/24) resolution-stage-port acceptance::test::input_form_operation_mismatch_is_refused
+ Nextest run ID 4f59aefe-2cee-4563-9fbc-81e8fbe10a90 with nextest profile: measure
+    Starting 18 tests across 1 binary (77 tests skipped)
+        PASS [   0.378s] ( 1/18) submission-port reconcile::test::identifiers_and_diagnostics::closed_identifiers_spelling_display_terminality_and_boundary_admission
+        PASS [   0.404s] ( 2/18) submission-port reconcile::test::query_and_rerun::absent_rerun_settles_receipt_strips_error_single_use_and_refuses_second_absent
+        PASS [   0.476s] ( 3/18) submission-port reconcile::test::query_and_rerun::query_receipt_canonicalizes_confirmed_settlement_settles_store_and_emits_telemetry
+        PASS [   0.481s] ( 4/18) submission-port reconcile::test::identifiers_and_diagnostics::closed_set_all_and_btreeset_orders_are_strictly_ascending
+        PASS [   0.497s] ( 5/18) submission-port reconcile::test::query_and_rerun::query_pending_keeps_lease_open_and_emits_deadline_setting_event
+        PASS [   0.503s] ( 6/18) submission-port reconcile::test::store_and_custody::store_resume_live_lease_conflict_and_unexpected_output_are_surfaced
+        PASS [   0.508s] ( 7/18) submission-port reconcile::test::precheck_and_inputs::member_and_declaration_identity_checks_refuse_mismatches
+        PASS [   0.514s] ( 8/18) submission-port reconcile::test::store_and_custody::already_settled_receipt_replays_without_calling_submission_port
+        PASS [   0.526s] ( 9/18) submission-port reconcile::test::precheck_and_inputs::acceptance_checks_both_query_and_submission_plans_before_store
+        PASS [   0.530s] (10/18) submission-port reconcile::test::custody_and_query_error::reclaimed_custody_and_dedup_validation_fails_closed_before_port_call
+        PASS [   0.531s] (11/18) submission-port reconcile::test::custody_and_query_error::query_port_error_propagates_intact_and_preserves_opaque_member_source
+        PASS [   0.522s] (12/18) submission-port reconcile::test::store_and_custody::already_settled_observed_refusal_replays_without_calling_submission_port
+        PASS [   0.569s] (13/18) submission-port reconcile::test::identifiers_and_diagnostics::outcome_kind_and_into_released_signed_intent_cover_all_six_arms
+        PASS [   0.576s] (14/18) submission-port reconcile::test::query_and_rerun::query_observed_refusal_and_absent_settle_no_effect_control_single_use_release
+        PASS [   0.607s] (15/18) submission-port reconcile::test::precheck_and_inputs::precheck_refuses_query_receipt_zero_timestamp_and_insufficient_store_authority
+        PASS [   0.626s] (16/18) submission-port reconcile::test::precheck_and_inputs::tls_dedup_and_sponsorship_input_validation_refuses_violations
+        PASS [   0.630s] (17/18) submission-port reconcile::test::identifiers_and_diagnostics::mock_reconcile_returns_aligned_settled_from_query_receipt
+        PASS [   0.636s] (18/18) submission-port reconcile::test::identifiers_and_diagnostics::diagnostics_hide_adapter_and_signature_bytes_and_error_source_delegates_strictly
 ────────────
-     Summary [   0.743s] 24 tests run: 24 passed, 52 skipped
+     Summary [   0.640s] 18 tests run: 18 passed, 77 skipped

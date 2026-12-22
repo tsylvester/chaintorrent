@@ -48,7 +48,7 @@
 //! - Uniquely owned secret-free reconciliation error `SubmissionReconcileError` (`!Clone`, `!Copy`, `PartialEq`, `Eq`, `Debug`, `Display`, `std::error::Error`, `Send + Sync + 'static`, zero `Arc` or `Rc`, carrying callee errors unchanged with `std::error::Error::source` delegating solely to the seven callee-error variants):
 //!   - Callee-error variants named by distinguishing callee noun:
 //!     `Submission(Box<SubmissionError>)` (from [`crate::error`], preserving opaque member-error downcasting and outer equality; on failed re-run, any reconstructed `SignedIntentProduct` is stripped via `SubmissionError::into_recovery_split().error_without_input` because durable custody stays intact in `idempotency-store-port`, preventing duplicate single-use copies under `X33`), `IdempotencyStore(Box<IdempotencyStoreError>)` (from [`idempotency_store_port::error`]), `Declaration(Box<SubmissionDeclarationError>)` (from [`crate::declaration`]), `Composition(SubmissionCompositionRefusal)` (from [`crate::acceptance`]), `IdempotencyPrimitive(IdempotencyPrimitiveError)` (from [`boundary_wrappers::idempotency_primitives`]), `IdempotencyStoreDeclaration(Box<IdempotencyStoreDeclarationError>)` (from [`idempotency_store_port::declaration`]), and `IntentAndVoucherForms(Box<IntentAndVoucherFormsError>)` (from [`protocol_products::intent_and_voucher_forms`]).
-//!   - Reconcile-originated boundary, pre-dispatch, and authority-check variants: `UnknownIdentifierName { domain: SubmissionReconcileDomain, unrecognized_name: String }`, `NonIrreversibleOperationDisallowed { operation_kind: SubmissionOperationKind }`, `ZeroCallStartTimestamp`, `UnselectedSubmissionMember { identifier: SubmissionIdentifier }`, `MemberDeclarationIdentifierMismatch { expected_identifier: SubmissionIdentifier, actual_identifier: SubmissionIdentifier }`, `OutcomeRecordVersionNotEmitted { record_version: SettlementOutcomeRecordVersion }`, `StoreHolderAuthorityInsufficient { missing_table: Option<IdempotencyRecordTableKind>, missing_operation: Option<IdempotencyStoreOperationKind> }`, and `DeduplicationChainMismatch { plan_chain_id: Caip2ChainId, dedup_chain_id: Caip2ChainId }`.
+//!   - Reconcile-originated boundary, pre-dispatch, and authority-check variants: `UnknownIdentifierName { domain: SubmissionReconcileDomain, unrecognized_name: String }`, `NonIrreversibleOperationDisallowed { operation_kind: SubmissionOperationKind }`, `ZeroCallStartTimestamp`, `UnselectedSubmissionMember { identifier: SubmissionIdentifier }`, `MemberDeclarationIdentifierMismatch { expected_identifier: SubmissionIdentifier, actual_identifier: SubmissionIdentifier }`, `OutcomeRecordVersionNotEmitted { record_version: SettlementOutcomeRecordVersion }`, `StoreHolderAuthorityInsufficient { missing_table: Option<IdempotencyRecordTableKind>, missing_operation: Option<IdempotencyStoreOperationKind> }`, and `DeduplicationChainMismatch { plan_chain_id: Box<Caip2ChainId>, dedup_chain_id: Box<Caip2ChainId> }`.
 //!   - Sponsorship and quota pre-dispatch variants: `UnexpectedSponsorSlotOnInput { slot: SubmissionSlotIdentifier }`, `MissingRerunSponsorSlot { slot: SubmissionSlotIdentifier }`, `SponsorSlotFormMismatch { slot: SubmissionSlotIdentifier }`, `SponsorSlotDeduplicationMismatch { slot: SubmissionSlotIdentifier }`, and `QuotaActionDisallowed { action_kind: IntentActionKind }`.
 //!   - Store-custody conformance variants: `StoreOutputOperationMismatch { expected_operation: IdempotencyStoreOperationKind, actual_operation: IdempotencyStoreOperationKind }`, `RecordedDeduplicationMismatch`, `CustodySlotContractInvalid { expected_slot_count: usize, actual_slot_count: usize }`, `CustodySignedIntentFormMismatch { expected_form: SignedIntentFormDescriptor, actual_form: SignedIntentFormDescriptor }`, `CustodyDeduplicationMismatch`, and `UnexpectedReleasedCustody { expected_signed_intent_count: usize, actual_total_slot_count: usize }`.
 //!   - Port-response conformance variants: `PortResponseIdentityMismatch { expected_identifier: SubmissionIdentifier, actual_identifier: SubmissionIdentifier }`, `PortResponseDeduplicationMismatch`, `PortReceiptFormDisallowed { expected_form: SubmissionReceiptFormDescriptor, actual_form: SubmissionReceiptFormDescriptor }`, `PortReceiptFundingMismatch { expected_mode: SubmissionFundingMode, actual_mode: SubmissionFundingMode }`, `PortReceiptTierBelowMinimum { minimum_tier: SettlementTierIdentifier, actual_tier: SettlementTierIdentifier }`, `PortTimestampPrecedesKeyIssue { issued_at_unix_millis: u64, observed_at_unix_millis: u64 }`, and `RerunReturnedAbsent`.
@@ -145,7 +145,7 @@
 //!   Dependency: `ISubmissionPort::invoke`, `SettlementOutcomeEnvelope::try_new`, `IdempotencyOutcomeRecord::try_new`, `ObservedSettlementOutcome::try_new`, `SubmissionOutcomeRecord::try_new`, and `call_idempotency_store`.
 //!   Outcome: returns `Ok(SubmissionReconcileOutcome::SettledObservedRefusal(_))` carrying `SubmissionOutcomeRecord` and `released_unconsumed_signed_intent`, or `Err(SubmissionReconcileError)` on validation, `SettleStageOutcome`, or `UnexpectedReleasedCustody` refusal.
 //! - `BRANCH-RECONCILE-ABSENT-SETTLE-NO-EFFECT`: Condition: `member.port.invoke` (`QueryReceipt`) returns conforming `Ok(SubmissionOutput::Absent(absent_status))` (`identifier`, `deduplication_key`, and `observed_at_unix_millis.get() >= payload.stage_key.issued_at_unix_millis()`) and `params.absence_policy == SubmissionReconcileAbsencePolicy::SettleNoEffectObserved`.
-//!   Decision: constructs `ObservedServiceSettlement` with `ObservedSettlementFactKind::NoEffectObserved`, `observed_at_unix_millis: absent_status.observed_at_unix_millis.get()`, and `canonical_fact_bytes: payload.deduplication_key.encode_canonical()`, settles via `call_idempotency_store` (`SettleStageOutcome` under `reclaimed.active_fencing_token`), and moves out the single released `SignedIntentProduct` on `SubmitIntent` (or `None` on `CompensateProvisional`/`FinalizeProvisional`).
+//!   Decision: constructs `ObservedServiceSettlement` with `ObservedSettlementFactKind::NoEffectObserved`, `observed_at_unix_millis: absent_status.observed_at_unix_millis.get()`, and `observed_fact_bytes: payload.deduplication_key.encode_canonical()`, settles via `call_idempotency_store` (`SettleStageOutcome` under `reclaimed.active_fencing_token`), and moves out the single released `SignedIntentProduct` on `SubmitIntent` (or `None` on `CompensateProvisional`/`FinalizeProvisional`).
 //!   Dependency: `ISubmissionPort::invoke`, `SubmissionDeduplicationKey::encode_canonical`, `ObservedServiceSettlement::try_new`, `SettlementOutcomeEnvelope::try_new`, `IdempotencyOutcomeRecord::try_new`, `ObservedSettlementOutcome::try_new`, `SubmissionOutcomeRecord::try_new`, and `call_idempotency_store`.
 //!   Outcome: returns `Ok(SubmissionReconcileOutcome::SettledObservedRefusal(_))`, or `Err(SubmissionReconcileError)` on validation, store settlement, or `UnexpectedReleasedCustody` refusal.
 //! - `BRANCH-RECONCILE-ABSENT-RERUN-SETTLED-OR-PENDING`: Condition: `member.port.invoke` (`QueryReceipt`) returns conforming `Ok(SubmissionOutput::Absent(_))` and `params.absence_policy == SubmissionReconcileAbsencePolicy::RerunUnderDeduplicationKey`.
@@ -167,3 +167,287 @@
     doc = "",
     doc = " Also cross-references the stateful idempotency-store substitute in [`idempotency_store_port::port_substitute`]."
 )]
+
+mod diagnostics;
+mod dispatch;
+mod identifiers;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod settlement;
+mod telemetry;
+#[cfg(test)]
+mod test;
+mod validation;
+
+pub use self::interface::{
+    ReconcileSubmissionLapsedLeaseFn, SharedSubmissionPort, SubmissionReconcileAbsencePolicy,
+    SubmissionReconcileAbsencePolicyAdmissionReturn, SubmissionReconcileAlreadySettledReceipt,
+    SubmissionReconcileAlreadySettledRefusal, SubmissionReconcileDeps, SubmissionReconcileDomain,
+    SubmissionReconcileDomainAdmissionReturn, SubmissionReconcileError, SubmissionReconcileFuture,
+    SubmissionReconcileMemberMap, SubmissionReconcileOutcome, SubmissionReconcileOutcomeKind,
+    SubmissionReconcileOutcomeKindAdmissionReturn, SubmissionReconcileParams,
+    SubmissionReconcilePayload, SubmissionReconcilePending, SubmissionReconcileRegisteredMember,
+    SubmissionReconcileReturn, SubmissionReconcileSettledReceipt,
+    SubmissionReconcileSettledRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    SubmissionReconcileAlreadySettledReceiptOverrides,
+    SubmissionReconcileAlreadySettledRefusalOverrides, SubmissionReconcileDepsOverrides,
+    SubmissionReconcileParamsOverrides, SubmissionReconcilePayloadOverrides,
+    SubmissionReconcilePendingOverrides, SubmissionReconcileRegisteredMemberOverrides,
+    SubmissionReconcileSettledReceiptOverrides, SubmissionReconcileSettledRefusalOverrides,
+    build_submission_reconcile_already_settled_receipt,
+    build_submission_reconcile_already_settled_refusal, build_submission_reconcile_deps,
+    build_submission_reconcile_params, build_submission_reconcile_payload,
+    build_submission_reconcile_pending, build_submission_reconcile_registered_member,
+    build_submission_reconcile_settled_receipt, build_submission_reconcile_settled_refusal,
+    mock_reconcile_submission_lapsed_lease,
+};
+
+use tracing::Instrument;
+
+use self::dispatch::execute_reconcile_submission_lapsed_lease;
+use self::telemetry::build_reconcile_span;
+
+/// Sole lapsed-lease intent-submission chain-state reconciliation entrypoint coordinating `idempotency-store-port/call`, `submission-port/acceptance`, and `ISubmissionPort::invoke` under direct workspace `tracing` instrumentation (`XA-03`, `LC-13`, `LC07`, `X33`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-03, LC-13, LC07, X33, BRANCH-RECONCILE-PRECHECK-OPERATION-OR-TIMING-REFUSED, BRANCH-RECONCILE-MEMBER-OR-VERSION-REFUSED
+/// // Contract: reconcile_submission_lapsed_lease enforces pre-dispatch operation irreversibility and bound member selection ahead of touching idempotency-store-port.
+/// // Arrange: empty SubmissionReconcileDeps, one QueryReceipt SubmissionReconcileParams, one SubmitIntent SubmissionReconcileParams, and a valid Base SubmissionReconcilePayload.
+/// // Act: poll reconcile_submission_lapsed_lease for both plans.
+/// // Assert: QueryReceipt returns NonIrreversibleOperationDisallowed and SubmitIntent with empty deps returns UnselectedSubmissionMember.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::task::{Context, Poll, Waker};
+///
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, ExecutionIdempotencyScopeKind, ExecutionStageIdempotencyKey,
+///     ExecutionStageIdempotencyKeyConstructorParams, IdempotencyScopeKind,
+///     STAGE_IDENTITY_DIGEST_BYTE_LENGTH, SettlementOutcomeRecordVersion, StageIdempotencyKey,
+///     StageIdempotencyKeyConstructorParams,
+/// };
+/// use idempotency_store_port::call::{
+///     IdempotencyCallExecutionContext, IdempotencyStoreCallDeps, IdempotencyStoreCallParams,
+/// };
+/// use idempotency_store_port::declaration::{
+///     DerivedTablePlanParams, IdempotencyNamespace, IdempotencyNamespaceConstructorParams,
+///     IdempotencyRecordTableKind, IdempotencyStoreIdentifier, IdempotencyStoreOperationKind,
+///     IdempotencyStorePlanParams, RetentionAndLeasePolicy,
+///     RetentionAndLeasePolicyConstructorParams,
+/// };
+/// use protocol_products::deployment_identity::{
+///     BYTES64_IDENTIFIER_BYTES, EVM_PRINCIPAL_ID_BYTES, EvmBytes20PrincipalView, PrincipalId,
+///     PrincipalIdConstructorParams, PrincipalIdFormDescriptor, PrincipalIdView,
+///     SettlementTierIdentifier,
+/// };
+/// use protocol_products::intent_and_voucher_forms::{
+///     Caip2ChainId, Caip2ChainIdConstructorParams, Caip2ChainNamespace, IntentActionKind,
+///     IntentNonce, IntentNonceConstructorParams, SignedIntentFormDescriptor,
+/// };
+/// use protocol_products::key_commitment::{
+///     PinnedTlsProfileView, ReplayKeyingModeIdentifier, SignatureSchemeId,
+///     TlsCipherSuiteIdentifier, TlsKeyExchangeGroupIdentifier, TlsPeerAuthenticationMode,
+///     TlsProfileDescriptor, TlsProfileDescriptorConstructorParams,
+///     TlsProfileDescriptorFormDescriptor, TlsProfileDescriptorView,
+/// };
+/// use submission_port::declaration::{
+///     SubmissionDeduplicationKey, SubmissionDeduplicationKeyConstructorParams,
+///     SubmissionFinalityMode, SubmissionFundingMode, SubmissionIdentifier,
+///     SubmissionOperationKind, SubmissionPaymentClassForm, SubmissionPlanParameters,
+///     SubmissionPlanParametersConstructorParams,
+/// };
+/// use submission_port::reconcile::{
+///     SubmissionReconcileAbsencePolicy, SubmissionReconcileDeps, SubmissionReconcileError,
+///     SubmissionReconcileParams, SubmissionReconcilePayload, reconcile_submission_lapsed_lease,
+/// };
+///
+/// // Arrange
+/// let chain_id = Caip2ChainId::try_new(Caip2ChainIdConstructorParams {
+///     namespace: Caip2ChainNamespace::Eip155,
+///     chain_id: 8_453,
+/// })?;
+/// let store_call_params = IdempotencyStoreCallParams {
+///     identifier: IdempotencyStoreIdentifier::Redb,
+///     plan_params: IdempotencyStorePlanParams::from_operations(DerivedTablePlanParams {
+///         namespace: IdempotencyNamespace::try_new(IdempotencyNamespaceConstructorParams {
+///             namespace: "submission.doc".to_owned(),
+///         })?,
+///         timing_policy: RetentionAndLeasePolicy::try_new(
+///             RetentionAndLeasePolicyConstructorParams {
+///                 lease_duration_millis: 5_000,
+///                 retention_duration_millis: 60_000,
+///             },
+///         )?,
+///         primary_table: IdempotencyRecordTableKind::StageLeasesAndOutcomes,
+///         additional_tables: BTreeSet::new(),
+///         primary_operation: IdempotencyStoreOperationKind::ResumeStageByKey,
+///         additional_operations: BTreeSet::from([
+///             IdempotencyStoreOperationKind::SettleStageOutcome,
+///         ]),
+///     }),
+/// };
+/// let query_plan = SubmissionPlanParameters::try_new(SubmissionPlanParametersConstructorParams {
+///     funding_mode: SubmissionFundingMode::SelfFunded,
+///     target_chain_id: chain_id.clone(),
+///     signed_intent_form: SignedIntentFormDescriptor::EvmEip712,
+///     operation_kind: SubmissionOperationKind::QueryReceipt,
+///     payment_class: SubmissionPaymentClassForm::NonzeroPaidNative,
+///     sponsorship_envelope_form: None,
+///     quota_allowance_form: None,
+///     tls_profile_form: TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
+///     minimum_confirmation_tier: SettlementTierIdentifier::Soft,
+///     finality_mode: SubmissionFinalityMode::Resumable,
+///     replay_keying_mode: ReplayKeyingModeIdentifier::IntentCounter,
+///     max_call_payload_bytes: 4_096,
+///     deadline_millis: 5_000,
+///     max_sponsor_units: 0,
+/// })?;
+/// let submit_plan = SubmissionPlanParameters::try_new(SubmissionPlanParametersConstructorParams {
+///     funding_mode: SubmissionFundingMode::SelfFunded,
+///     target_chain_id: chain_id.clone(),
+///     signed_intent_form: SignedIntentFormDescriptor::EvmEip712,
+///     operation_kind: SubmissionOperationKind::SubmitIntent,
+///     payment_class: SubmissionPaymentClassForm::NonzeroPaidNative,
+///     sponsorship_envelope_form: None,
+///     quota_allowance_form: None,
+///     tls_profile_form: TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
+///     minimum_confirmation_tier: SettlementTierIdentifier::Soft,
+///     finality_mode: SubmissionFinalityMode::Terminal,
+///     replay_keying_mode: ReplayKeyingModeIdentifier::IntentCounter,
+///     max_call_payload_bytes: 4_096,
+///     deadline_millis: 5_000,
+///     max_sponsor_units: 0,
+/// })?;
+/// let acting = PrincipalId::try_new(PrincipalIdConstructorParams {
+///     form_descriptor: PrincipalIdFormDescriptor::EvmBytes20,
+///     view: PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView {
+///         bytes: [0x22_u8; EVM_PRINCIPAL_ID_BYTES],
+///     }),
+/// })?;
+/// let target = PrincipalId::try_new(PrincipalIdConstructorParams {
+///     form_descriptor: PrincipalIdFormDescriptor::EvmBytes20,
+///     view: PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView {
+///         bytes: [0x11_u8; EVM_PRINCIPAL_ID_BYTES],
+///     }),
+/// })?;
+/// let dedup = SubmissionDeduplicationKey::try_new(SubmissionDeduplicationKeyConstructorParams {
+///     chain_id,
+///     acting_identity: acting,
+///     target_contract: target,
+///     action_kind: IntentActionKind::Grant,
+///     intent_nonce: IntentNonce::try_new(IntentNonceConstructorParams {
+///         replay_mode: ReplayKeyingModeIdentifier::IntentCounter,
+///         counter: 1,
+///     })?,
+///     expires_at_unix_seconds: 1_900_000_600,
+///     unsigned_intent_commitment: [0x33_u8; BYTES64_IDENTIFIER_BYTES],
+/// })?;
+/// let tls_profile = TlsProfileDescriptor::try_new(TlsProfileDescriptorConstructorParams {
+///     form_descriptor: TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
+///     view: TlsProfileDescriptorView::PinnedMlDsa87Channel(PinnedTlsProfileView {
+///         primary_group: TlsKeyExchangeGroupIdentifier::SecP384r1MlKem1024,
+///         fallback_floor_group: TlsKeyExchangeGroupIdentifier::X25519MlKem768,
+///         cipher_suite: TlsCipherSuiteIdentifier::TlsAes256GcmSha384,
+///         peer_authentication_mode: TlsPeerAuthenticationMode::PinnedPureMlDsa87,
+///         classical_only_ecdhe_enabled: false,
+///         kyber_draft_enabled: false,
+///         fips203_ek_validation_required: true,
+///         hedged_encapsulation_rng_required: true,
+///         zero_rtt_early_data_enabled: false,
+///         pinned_peer_scheme: SignatureSchemeId::MlDsa87,
+///         pinned_mldsa87_key_commitment: [0x77_u8; BYTES64_IDENTIFIER_BYTES],
+///     }),
+/// })?;
+/// let run_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::SagaRun,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let stage_key =
+///     ExecutionStageIdempotencyKey::try_new(ExecutionStageIdempotencyKeyConstructorParams {
+///         scope_kind: ExecutionIdempotencyScopeKind::StageExecution,
+///         correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///         stage_identity_digest: [0x44_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///         issued_at_unix_millis: 1_700_000_000_000,
+///     })?;
+/// let deps = SubmissionReconcileDeps {
+///     submission_members: BTreeMap::new(),
+///     idempotency_store_deps: IdempotencyStoreCallDeps {
+///         members: BTreeMap::new(),
+///     },
+/// };
+/// let payload = SubmissionReconcilePayload {
+///     execution_context: IdempotencyCallExecutionContext {
+///         run_key,
+///         call_started_at_unix_millis: 1_700_000_006_000,
+///     },
+///     stage_key,
+///     deduplication_key: dedup,
+///     expected_input_fingerprint: None,
+///     tls_profile,
+///     sponsorship_envelope: None,
+///     quota_allowance: None,
+/// };
+/// let mut cx = Context::from_waker(Waker::noop());
+///
+/// // Act
+/// let mut query_fut = reconcile_submission_lapsed_lease(
+///     &deps,
+///     SubmissionReconcileParams {
+///         identifier: SubmissionIdentifier::SelfFunded,
+///         submission_plan_params: query_plan,
+///         store_call_params: store_call_params.clone(),
+///         outcome_record_version: SettlementOutcomeRecordVersion::V1,
+///         absence_policy: SubmissionReconcileAbsencePolicy::RerunUnderDeduplicationKey,
+///     },
+///     payload.clone(),
+/// );
+/// let err_query = match query_fut.as_mut().poll(&mut cx) {
+///     Poll::Ready(Err(err)) => err,
+///     Poll::Ready(Ok(_)) | Poll::Pending => return Err("expected QueryReceipt refusal".into()),
+/// };
+/// let mut submit_fut = reconcile_submission_lapsed_lease(
+///     &deps,
+///     SubmissionReconcileParams {
+///         identifier: SubmissionIdentifier::SelfFunded,
+///         submission_plan_params: submit_plan,
+///         store_call_params,
+///         outcome_record_version: SettlementOutcomeRecordVersion::V1,
+///         absence_policy: SubmissionReconcileAbsencePolicy::RerunUnderDeduplicationKey,
+///     },
+///     payload,
+/// );
+/// let err_unselected = match submit_fut.as_mut().poll(&mut cx) {
+///     Poll::Ready(Err(err)) => err,
+///     Poll::Ready(Ok(_)) | Poll::Pending => return Err("expected UnselectedSubmissionMember".into()),
+/// };
+///
+/// // Assert
+/// assert_eq!(
+///     err_query,
+///     SubmissionReconcileError::NonIrreversibleOperationDisallowed {
+///         operation_kind: SubmissionOperationKind::QueryReceipt,
+///     }
+/// );
+/// assert_eq!(
+///     err_unselected,
+///     SubmissionReconcileError::UnselectedSubmissionMember {
+///         identifier: SubmissionIdentifier::SelfFunded,
+///     }
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn reconcile_submission_lapsed_lease<'a>(
+    deps: &'a SubmissionReconcileDeps,
+    params: SubmissionReconcileParams,
+    payload: SubmissionReconcilePayload,
+) -> SubmissionReconcileFuture<'a> {
+    let span = build_reconcile_span(&params, &payload);
+    Box::pin(execute_reconcile_submission_lapsed_lease(deps, params, payload).instrument(span))
+}
