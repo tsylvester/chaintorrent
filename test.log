@@ -1,21 +1,64 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-   Compiling publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-publisher-proof-port\packages\publisher-proof-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.80s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
 ────────────
- Nextest run ID 6ba70955-d8bd-4f84-a4d6-263ef61cc822 with nextest profile: measure
-    Starting 9 tests across 1 binary (66 tests skipped)
-        PASS [   0.165s] (1/9) publisher-proof-port port::test_dispatch::dyn_port_refuses_escrow_evidence_against_explicit_publishing_plan
-        PASS [   0.174s] (2/9) publisher-proof-port port::test_dispatch::dropping_unpolled_port_future_is_cancel_safe
-        PASS [   0.191s] (3/9) publisher-proof-port port::test_dispatch::dyn_port_preserves_opaque_member_sources_for_value_refusal_and_pre_effect_failure
-        PASS [   0.195s] (4/9) publisher-proof-port port::test_dispatch::dyn_port_emits_verified_provenance_verdict_for_explicit_publishing
-        PASS [   0.197s] (5/9) publisher-proof-port port::test::test_support_builders_match_defaults_and_apply_overrides
-        PASS [   0.198s] (6/9) publisher-proof-port port::test_dispatch::dyn_port_emits_escrow_maintainer_oauth_verdict_without_explicit_publisher_rights
-        PASS [   0.200s] (7/9) publisher-proof-port port::test::port_payload_debug_omits_raw_oauth_tokens_for_both_evidence_forms
-        PASS [   0.201s] (8/9) publisher-proof-port port::test::port_trait_and_boundary_types_satisfy_dyn_send_sync_and_static_bounds
-        PASS [   0.213s] (9/9) publisher-proof-port port::test_dispatch::dyn_port_refuses_maintainer_oauth_fallback_when_provenance_is_available
+ Nextest run ID 20e79461-1596-4471-b1e1-5dd86c5e45b7 with nextest profile: measure
+    Starting 57 tests across 1 binary
+        PASS [   0.630s] ( 1/57) delivery-stage-port declaration::test_forms_delivery::mint_form_refuses_included_tier_for_priced_deployment
+        PASS [   0.641s] ( 2/57) delivery-stage-port declaration::test::closed_set_identifiers_and_descriptors_have_canonical_total_order
+        PASS [   0.656s] ( 3/57) delivery-stage-port declaration::test_finality::finality_declaration_refuses_compensable_without_both_hooks
+        PASS [   0.658s] ( 4/57) delivery-stage-port declaration::test_forms_delivery::mint_form_refuses_incompatible_hash_card_forms
+        PASS [   0.659s] ( 5/57) delivery-stage-port declaration::test_finality::finality_declaration_refuses_child_hook_execution_scopes
+        PASS [   0.665s] ( 6/57) delivery-stage-port declaration::test_forms_claim_lineage::claim_lineage_form_refuses_mismatched_signed_intent
+        PASS [   0.678s] ( 7/57) delivery-stage-port declaration::test_declarations::member_declaration_forbids_issuance_secret_on_resale_and_grant
+        PASS [   0.681s] ( 8/57) delivery-stage-port declaration::test_finality::finality_declaration_refuses_incompatible_crash_repetition
+        PASS [   0.694s] ( 9/57) delivery-stage-port declaration::test_forms_claim_lineage::claim_lineage_form_refuses_invalid_replacement_statement_purpose_or_credential
+        PASS [   0.694s] (10/57) delivery-stage-port declaration::test::closed_identifiers_round_trip_canonical_spellings_and_refuse_unknown_names
+        PASS [   0.696s] (11/57) delivery-stage-port declaration::test_forms_archive_and_lineage::unified_form_descriptor_projects_all_operation_variants
+        PASS [   0.704s] (12/57) delivery-stage-port declaration::test_forms_claim_lineage::claim_lineage_form_valid_projects_all_four_modes
+        PASS [   0.721s] (13/57) delivery-stage-port declaration::test_forms_delivery::mint_form_refuses_mismatched_signed_intent_principal_form
+        PASS [   0.724s] (14/57) delivery-stage-port declaration::test_forms_delivery::mint_form_refuses_classical_capability_on_chain_pq
+        PASS [   0.736s] (15/57) delivery-stage-port declaration::test_declarations::member_declaration_refuses_missing_required_input_slots
+        PASS [   0.749s] (16/57) delivery-stage-port declaration::test_forms_delivery::mint_form_refuses_transfer_only_statement
+        PASS [   0.760s] (17/57) delivery-stage-port declaration::test_forms_claim_lineage::claim_lineage_form_refuses_escrow_handover_for_entitlement_source
+        PASS [   0.764s] (18/57) delivery-stage-port declaration::test_forms_claim_lineage::claim_lineage_form_refuses_non_ct_merkle_commitment_on_chain_pq
+        PASS [   0.783s] (19/57) delivery-stage-port declaration::test_forms_claim_lineage::claim_lineage_form_refuses_missing_replacement_statement
+        PASS [   0.787s] (20/57) delivery-stage-port declaration::test_finality::finality_declaration_refuses_hooks_on_terminal_or_resumable
+        PASS [   0.788s] (21/57) delivery-stage-port declaration::test_declarations::member_declaration_refuses_operation_map_key_mismatches
+        PASS [   0.790s] (22/57) delivery-stage-port declaration::test_forms_claim_lineage::claim_lineage_form_refuses_incompatible_source_or_claimant_parameter_sets
+        PASS [   0.790s] (23/57) delivery-stage-port declaration::test_finality::finality_declaration_refuses_post_effect_refusal_on_non_compensable
+        PASS [   0.164s] (24/57) delivery-stage-port declaration::test_forms_delivery::mint_form_valid_projects_exact_plan_derived_descriptors
+        PASS [   0.797s] (25/57) delivery-stage-port declaration::test_forms_archive_and_lineage::archive_form_refuses_classical_envelope_on_chain_pq_channel
+        PASS [   0.801s] (26/57) delivery-stage-port declaration::test_forms_archive_and_lineage::archive_form_valid_projects_channel_widths_and_envelope_metadata
+        PASS [   0.803s] (27/57) delivery-stage-port declaration::test_forms_archive_and_lineage::archive_form_refuses_pairwise_device_sync_envelopes
+        PASS [   0.804s] (28/57) delivery-stage-port declaration::test::closed_identifiers_round_trip_wire_codes_and_refuse_zero_or_out_of_range
+        PASS [   0.805s] (29/57) delivery-stage-port declaration::test_declarations::member_declaration_refuses_empty_or_oversized_accepted_forms
+        PASS [   0.213s] (30/57) delivery-stage-port declaration::test_forms_grant::grant_form_refuses_confidential_hash_card_outside_chain_pq_lattice
+        PASS [   0.216s] (31/57) delivery-stage-port declaration::test_forms_grant::grant_form_refuses_mint_only_asset_statement
+        PASS [   0.245s] (32/57) delivery-stage-port declaration::test_forms_grant::grant_form_refuses_classical_capability_on_chain_pq
+        PASS [   0.885s] (33/57) delivery-stage-port declaration::test_forms_claim_lineage::claim_lineage_form_refuses_mismatched_voucher_principal_form
+        PASS [   0.209s] (34/57) delivery-stage-port declaration::test_forms_resale::resale_form_refuses_classical_capability_on_chain_pq
+        PASS [   0.198s] (35/57) delivery-stage-port declaration::test_forms_resale::resale_form_refuses_included_tier_when_priced
+        PASS [   0.198s] (36/57) delivery-stage-port declaration::test_forms_resale::resale_form_refuses_mint_only_statement
+        PASS [   0.192s] (37/57) delivery-stage-port declaration::test_forms_resale::resale_form_refuses_non_caip19_payment_asset_when_priced
+        PASS [   0.234s] (38/57) delivery-stage-port declaration::test_forms_grant::grant_form_refuses_mismatched_signed_intent
+        PASS [   0.913s] (39/57) delivery-stage-port declaration::test_forms_claim_lineage::claim_lineage_form_refuses_unexpected_replacement_statement_on_non_replacement_modes
+        PASS [   0.197s] (40/57) delivery-stage-port declaration::test_forms_resale::resale_form_valid_projects_unchained_and_chained_descriptors
+        PASS [   0.173s] (41/57) delivery-stage-port declaration::test_member_policies::member_declaration_refuses_empty_release_forms_or_classical_under_pq_only
+        PASS [   0.923s] (42/57) delivery-stage-port declaration::test_finality::finality_declaration_valid_projects_accessors_and_provisional_flag
+        PASS [   0.237s] (43/57) delivery-stage-port declaration::test_forms_resale::resale_form_refuses_mismatched_signed_intent
+        PASS [   0.281s] (44/57) delivery-stage-port declaration::test_forms_grant::grant_form_refuses_entitlement_scope_ahead_of_other_checks
+        PASS [   0.973s] (45/57) delivery-stage-port declaration::test_declarations::member_declaration_refuses_missing_required_output_slots
+        PASS [   0.218s] (46/57) delivery-stage-port declaration::test_member_policies::member_declaration_valid_answers_accepts_finality_and_single_use_queries
+        PASS [   0.267s] (47/57) delivery-stage-port declaration::test_member_policies::member_declaration_refuses_empty_or_dangling_output_inheritances
+        PASS [   0.297s] (48/57) delivery-stage-port declaration::test_member_policies::member_declaration_refuses_disallowed_finality_for_operation
+        PASS [   0.259s] (49/57) delivery-stage-port declaration::test_member_policies::member_declaration_refuses_missing_required_slot_relations
+        PASS [   0.235s] (50/57) delivery-stage-port declaration::test_projections_and_error::declaration_error_display_and_source_cover_all_variants
+        PASS [   0.351s] (51/57) delivery-stage-port declaration::test_forms_grant::grant_form_valid_projects_asset_scope_and_commit_mode
+        PASS [   0.268s] (52/57) delivery-stage-port declaration::test_member_policies::member_declaration_refuses_missing_inner_family_roles
+        PASS [   0.252s] (53/57) delivery-stage-port declaration::test_projections_and_error::claim_lineage_mode_projects_proof_retirement_and_zero_reencryption_rules
+        PASS [   0.248s] (54/57) delivery-stage-port declaration::test_projections_and_error::input_and_output_slots_project_single_use_and_secret_custody_modes
+        PASS [   0.258s] (55/57) delivery-stage-port declaration::test_projections_and_error::finality_mode_and_refusal_capability_project_saga_ordering_flags
+        PASS [   0.253s] (56/57) delivery-stage-port declaration::test_projections_and_error::operation_kind_projects_purpose_scope_and_ownership_mutation
+        PASS [   0.278s] (57/57) delivery-stage-port declaration::test_projections_and_error::archive_recovery_channel_projects_chain_forms_and_identifier_widths
 ────────────
-     Summary [   0.213s] 9 tests run: 9 passed, 66 skipped
+     Summary [   1.067s] 57 tests run: 57 passed, 0 skipped

@@ -1,5 +1,4 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Checking publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-publisher-proof-port\packages\publisher-proof-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.78s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.72s

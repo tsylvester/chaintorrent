@@ -32,7 +32,7 @@
 //!   - `DeliveryStageCrashRepetitionBehavior` (`DeliveryStageCrashRepetitionBehaviorAdmissionReturn`; `IdempotentUnderStageKey`, `ReconcileLapsedLease`, `SingleShotAtomicSettlement`, spellings `"idempotent_under_stage_key"`, `"reconcile_lapsed_lease"`, `"single_shot_atomic_settlement"`, wire codes `1_u8..=3_u8`).
 //!   - `DeliveryStageRefusalCapability` (`DeliveryStageRefusalCapabilityAdmissionReturn`; `NeverAfterAdmission`, `PreEffectOnly`, `MayFollowOwnEffect`, spellings `"never_after_admission"`, `"pre_effect_only"`, `"may_follow_own_effect"`, wire codes `1_u8..=3_u8`), exposing `pub const fn can_raise_post_admission_refusal(self) -> bool` (`false` for `NeverAfterAdmission`, `true` for `PreEffectOnly` and `MayFollowOwnEffect`) and `pub const fn can_follow_own_effect(self) -> bool` (`true` solely for `MayFollowOwnEffect`).
 //!   - `DeliveryStageInputSlot` (`DeliveryStageInputSlotAdmissionReturn`; `DeploymentHashCard`, `ParameterSet`, `IssuanceSecret`, `HolderCredential`, `ReissueWitness`, `RecipientEnvelopeKey`, `AuthorEnvelopeKey`, `PreviousEnvelope`, `WrapCoins`, `DeliveryStatement`, `SignedIntent`, `PaymentAsset`, `ClaimVoucher`, `TargetInterval`, `SidecarMerkleRoot`, spellings `"deployment_hash_card"` through `"sidecar_merkle_root"`, wire codes `1_u8..=15_u8`):
-//!     - Exposes `pub const fn is_single_use(self) -> bool` (`true` for `IssuanceSecret`, `ReissueWitness`, `WrapCoins`, `SignedIntent`, and `ClaimVoucher`; `false` otherwise).
+//!     - Exposes `pub const fn is_single_use(self) -> bool` (`true` for `IssuanceSecret`, `HolderCredential`, `ReissueWitness`, `WrapCoins`, `SignedIntent`, and `ClaimVoucher`; `false` otherwise).
 //!     - Exposes `pub const fn expected_secret_custody_class(self) -> Option<SecretCustodyClass>` (`Some(SecretCustodyClass::CustodyProtected)` for `IssuanceSecret`, `Some(SecretCustodyClass::MemoryOnly)` for `HolderCredential`, `ReissueWitness`, and `WrapCoins`, `None` for public slots) and `pub const fn expected_secret_material_kind(self) -> Option<SecretMaterialKind>` (`Some(SecretMaterialKind::IssuanceSecret)` for `IssuanceSecret`, `Some(SecretMaterialKind::DecryptedCredential)` for `HolderCredential`, `Some(SecretMaterialKind::ProtocolWitness)` for `ReissueWitness` and `WrapCoins`, `None` otherwise) over [`boundary_wrappers::secret_wrapper`].
 //!   - `DeliveryStageOutputSlot` (`DeliveryStageOutputSlotAdmissionReturn`; `DeliveredEnvelope`, `DeliveryStatement`, `DeliveryProof`, `SettledInterval`, `SettledPaymentAsset`, `ClaimSidecarRoot`, `HandedOverIssuanceSecret`, `RetiredParameterSet`, spellings `"delivered_envelope"` through `"retired_parameter_set"`, wire codes `1_u8..=8_u8`), exposing `pub const fn outcome_custody_mode(self) -> OutputSlotCustodyMode` (`OutputSlotCustodyMode::EncryptedSingleUseClaimOnce` for `HandedOverIssuanceSecret` and `OutputSlotCustodyMode::PublicMultiUse` for all other variants) over [`boundary_wrappers::idempotency_primitives`] and `pub const fn is_single_use_output(self) -> bool` delegating to `OutputSlotCustodyMode::is_single_use`.
 //!   - `DeliveryStageSlotRelation` (`DeliveryStageSlotRelationAdmissionReturn`; `ParameterSetMatchesHashCardSuite`, `WrapCoinsMatchesEnvelopeAndScope`, `StatementBindsVerifierAndPurpose`, `ChainedEnvelopeMatchesAuthorKey`, `GrantRequiresAssetIdentityScope`, `SignedIntentBindsChainAndReplayMode`, `PaymentAssetMatchesPricedLock`, `DeliveryOnlyOwnershipTransition`, `ArchiveChannelMatchesChainForms`, `ClaimVoucherMatchesClaimLineageSet`, spellings `"parameter_set_matches_hash_card_suite"` through `"claim_voucher_matches_claim_lineage_set"`, wire codes `1_u8..=10_u8`).
@@ -133,7 +133,7 @@
 //!
 //! Branches (`DeliveryStageInputSlot` and `DeliveryStageOutputSlot` custody and single-use projections):
 //! - `BRANCH-SLOT-CUSTODY-PROJECTIONS`: Condition: any `DeliveryStageInputSlot` or `DeliveryStageOutputSlot` variant is queried for single-use classification, `SecretCustodyClass`, `SecretMaterialKind`, or `OutputSlotCustodyMode`.
-//!   Decision: exhaustive `match` classifies `IssuanceSecret`, `ReissueWitness`, `WrapCoins`, `SignedIntent`, and `ClaimVoucher` as single-use inputs, maps `IssuanceSecret` to `CustodyProtected`/`IssuanceSecret`, maps `HolderCredential`, `ReissueWitness`, and `WrapCoins` to `MemoryOnly` (`DecryptedCredential`/`ProtocolWitness`), maps public slots to `None`, and maps `HandedOverIssuanceSecret` to `OutputSlotCustodyMode::EncryptedSingleUseClaimOnce` versus `PublicMultiUse` on all other output slots.
+//!   Decision: exhaustive `match` classifies `IssuanceSecret`, `HolderCredential`, `ReissueWitness`, `WrapCoins`, `SignedIntent`, and `ClaimVoucher` as single-use inputs, maps `IssuanceSecret` to `CustodyProtected`/`IssuanceSecret`, maps `HolderCredential`, `ReissueWitness`, and `WrapCoins` to `MemoryOnly` (`DecryptedCredential`/`ProtocolWitness`), maps public slots to `None`, and maps `HandedOverIssuanceSecret` to `OutputSlotCustodyMode::EncryptedSingleUseClaimOnce` versus `PublicMultiUse` on all other output slots.
 //!   Dependency: `OutputSlotCustodyMode::is_single_use`.
 //!   Outcome: returns the exact `bool`, `Option<SecretCustodyClass>`, `Option<SecretMaterialKind>`, or `OutputSlotCustodyMode`.
 //!
@@ -376,3 +376,86 @@
 //!   Decision: exhaustive `match` formats secret-free diagnostic text using closed identifier spellings and form metadata, delegating `source()` to `Some(error)` solely on `DeploymentIdentity(error)` and `None` on all direct variants.
 //!   Dependency: `<Identifier>::name` and `DeploymentIdentityError::fmt`.
 //!   Outcome: writes secret-free `Display` output and returns `Some(error)` or `None`.
+
+mod declarations;
+mod error_fmt;
+mod forms;
+mod forms_archive_and_lineage;
+mod forms_grant;
+mod identifiers;
+mod identifiers_slots;
+mod interface;
+mod interface_error;
+mod interface_forms;
+mod member_validation;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_declarations;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_declarations;
+#[cfg(test)]
+mod test_finality;
+#[cfg(test)]
+mod test_forms_archive_and_lineage;
+#[cfg(test)]
+mod test_forms_claim_lineage;
+#[cfg(test)]
+mod test_forms_delivery;
+#[cfg(test)]
+mod test_forms_grant;
+#[cfg(test)]
+mod test_forms_resale;
+#[cfg(test)]
+mod test_member_policies;
+#[cfg(test)]
+mod test_projections_and_error;
+
+pub use self::interface::{
+    ArchiveEnvelopePickupForm, ArchiveEnvelopePickupFormConstructorParams,
+    ArchiveEnvelopePickupFormTryNewReturn, ArchiveRecoveryChannel,
+    ArchiveRecoveryChannelAdmissionReturn, AssetScopeGrantForm,
+    AssetScopeGrantFormConstructorParams, AssetScopeGrantFormTryNewReturn, ClaimLineageForm,
+    ClaimLineageFormConstructorParams, ClaimLineageFormTryNewReturn, ClaimLineageMode,
+    ClaimLineageModeAdmissionReturn, DeliveryStageCrashRepetitionBehavior,
+    DeliveryStageCrashRepetitionBehaviorAdmissionReturn, DeliveryStageDeclarationDomain,
+    DeliveryStageDeclarationDomainAdmissionReturn, DeliveryStageDeclarationError,
+    DeliveryStageFinalityDeclaration, DeliveryStageFinalityDeclarationConstructorParams,
+    DeliveryStageFinalityDeclarationTryNewReturn, DeliveryStageFinalityMode,
+    DeliveryStageFinalityModeAdmissionReturn, DeliveryStageFormDescriptor, DeliveryStageIdentifier,
+    DeliveryStageIdentifierAdmissionReturn, DeliveryStageInnerFamilyRole,
+    DeliveryStageInnerFamilyRoleAdmissionReturn, DeliveryStageInputSlot,
+    DeliveryStageInputSlotAdmissionReturn, DeliveryStageMemberDeclaration,
+    DeliveryStageMemberDeclarationConstructorParams, DeliveryStageMemberDeclarationTryNewReturn,
+    DeliveryStageOperationKind, DeliveryStageOperationKindAdmissionReturn,
+    DeliveryStageOutputInheritance, DeliveryStageOutputSlot,
+    DeliveryStageOutputSlotAdmissionReturn, DeliveryStageRefusalCapability,
+    DeliveryStageRefusalCapabilityAdmissionReturn, DeliveryStageSlotRelation,
+    DeliveryStageSlotRelationAdmissionReturn, MAX_DECLARED_DELIVERY_FORMS, MintDeliveryForm,
+    MintDeliveryFormConstructorParams, MintDeliveryFormTryNewReturn, ResaleTransferForm,
+    ResaleTransferFormConstructorParams, ResaleTransferFormTryNewReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ArchiveEnvelopePickupFormConstructorParamsOverrides, ArchiveEnvelopePickupFormOverrides,
+    AssetScopeGrantFormConstructorParamsOverrides, AssetScopeGrantFormOverrides,
+    ClaimLineageFormConstructorParamsOverrides, ClaimLineageFormOverrides,
+    DeliveryStageFinalityDeclarationConstructorParamsOverrides,
+    DeliveryStageFinalityDeclarationOverrides,
+    DeliveryStageMemberDeclarationConstructorParamsOverrides,
+    DeliveryStageMemberDeclarationOverrides, DeliveryStageOutputInheritanceOverrides,
+    MintDeliveryFormConstructorParamsOverrides, MintDeliveryFormOverrides,
+    ResaleTransferFormConstructorParamsOverrides, ResaleTransferFormOverrides,
+    build_archive_envelope_pickup_form, build_archive_envelope_pickup_form_constructor_params,
+    build_asset_scope_grant_form, build_asset_scope_grant_form_constructor_params,
+    build_claim_lineage_form, build_claim_lineage_form_constructor_params,
+    build_delivery_stage_finality_declaration,
+    build_delivery_stage_finality_declaration_constructor_params,
+    build_delivery_stage_member_declaration,
+    build_delivery_stage_member_declaration_constructor_params,
+    build_delivery_stage_output_inheritance, build_mint_delivery_form,
+    build_mint_delivery_form_constructor_params, build_resale_transfer_form,
+    build_resale_transfer_form_constructor_params,
+};
