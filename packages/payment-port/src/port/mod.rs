@@ -38,3 +38,20 @@
 //! - **Deadlines, cancel safety, concurrency, and error recovery (`LC-05`, `LC-10`, `RO-02`, `BS28`):** every returned future runs within `params.plan_params.call_deadline_millis`, never blocks its executor thread, holds no lock guard or borrowed cell across an `.await` point, and is cancel-safe (cancellation or deadline expiry before in-flight custody yields `PaymentDisposition::PreEffectFailure` with zero side effect; cancellation or deadline expiry after in-flight custody yields `PaymentDisposition::AmbiguousInFlightFailure` settled by reconciliation).
 //!   Insufficient buyer balance, unbound or mismatched `CAIP-19` `bytes64` payment assets, sponsored paid attempts, receipt form mismatches, and malformed delivery proofs surface `PaymentDisposition::ValueRefusal` or `PaymentDisposition::PreEffectFailure` returning move-only `UnconsumedPaymentInputs` intact inside `PaymentError` and carrying adapter-specific failures unchanged in `PaymentError`'s opaque member source; `SettledPostEffectFailure`, `AmbiguousInFlightFailure`, and `PaymentRefusalDetail::ReplayedFailure` never return unconsumed single-use inputs.
 //! - **Interface-only proof obligation:** because this public folder holds only types and the `IPaymentPort` trait interface with zero production functions, it carries no branch contract and proves `LC-05`, `LC-10`, `RO-02`, and `BS28` through executable documentation examples covering `PaymentPortParams`, `dyn IPaymentPort` dispatch, `Send` future resolution across lock, delivery-gated release, expiry auto-refund, key-only resume, and lock-status inspection, and failure-disposition single-use recovery.
+
+mod interface;
+mod interface_trait;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_dispatch_and_recovery;
+
+pub use self::interface::PaymentPortParams;
+pub use self::interface_trait::{
+    IPaymentPort, PaymentPortInvokeFuture, PaymentPortInvokeReturn, PaymentPortLockStatusFuture,
+    PaymentPortLockStatusReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{PaymentPortParamsOverrides, build_payment_port_params};

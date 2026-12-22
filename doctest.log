@@ -1,20 +1,18 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.95s
-   Doc-tests claim_verifier_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+   Doc-tests payment_port
 
-running 9 tests
-test packages\claim-verifier-port\src\declaration\interface_records.rs - declaration::interface_records::ClaimVerifierUpstreamTargetDescriptor (line 267) ... ok
-test packages\claim-verifier-port\src\declaration\interface.rs - declaration::interface::ClaimVerifierIdentifier (line 128) ... ok
-test packages\claim-verifier-port\src\declaration\interface.rs - declaration::interface::ClaimVerifierVoucherVersion (line 181) ... ok
-test packages\claim-verifier-port\src\declaration\interface_records.rs - declaration::interface_records::VoucherDeduplicationIdentity (line 187) ... ok
-test packages\claim-verifier-port\src\declaration\interface.rs - declaration::interface::VerifierKeyStatus (line 217) ... ok
-test packages\claim-verifier-port\src\declaration\interface_records.rs - declaration::interface_records::VerifierKeyRecord (line 101) ... ok
-test packages\claim-verifier-port\src\declaration\interface_records.rs - declaration::interface_records::VerifierKeyValidityWindow (line 40) ... ok
-test packages\claim-verifier-port\src\declaration\interface_error.rs - declaration::interface_error::ClaimVerifierDeclarationError (line 29) ... ok
-test packages\claim-verifier-port\src\declaration\interface_envelopes.rs - declaration::interface_envelopes::ClaimVoucherRequestInput (line 86) ... ok
+running 10 tests
+test packages\payment-port\src\declaration\interface.rs - declaration::interface::PaymentIdentifier (line 82) ... ok
+test packages\payment-port\src\declaration\interface.rs - declaration::interface::CheckedPaymentAmount (line 206) ... ok
+test packages\payment-port\src\declaration\interface_forms.rs - declaration::interface_forms::PaymentInputFormDescriptor (line 27) ... ok
+test packages\payment-port\src\error\interface.rs - error::interface::PaymentDisposition (line 33) ... ok
+test packages\payment-port\src\port\mock.rs - port::mock::build_payment_port_params (line 20) ... ok
+test packages\payment-port\src\port\interface.rs - port::interface::PaymentPortParams (line 11) ... ok
+test packages\payment-port\src\declaration\interface.rs - declaration::interface::PublishedLockExpiryWindow (line 256) ... ok
+test packages\payment-port\src\error\interface.rs - error::interface::PaymentRefusalDetail (line 195) ... ok
+test packages\payment-port\src\port\interface_trait.rs - port::interface_trait::IPaymentPort (line 31) ... ok
+test packages\payment-port\src\error\interface.rs - error::interface::PaymentError (line 344) ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 1.83s; merged doctests compilation took 1.68s
+all doctests ran in 1.98s; merged doctests compilation took 1.78s

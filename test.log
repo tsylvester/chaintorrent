@@ -1,30 +1,19 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
 ────────────
- Nextest run ID a4b41e62-82e0-4bb0-b27c-741bc7470ff4 with nextest profile: measure
-    Starting 23 tests across 1 binary
-        PASS [   0.126s] ( 1/23) claim-verifier-port declaration::test_envelopes::call_context_refuses_zero_timestamp_and_admits_positive_timestamp
-        PASS [   0.155s] ( 2/23) claim-verifier-port declaration::test_identifiers::closed_identifiers_and_form_descriptors_satisfy_ordering_and_boundary_admission_laws
-        PASS [   0.438s] ( 3/23) claim-verifier-port declaration::test_identifiers::form_descriptors_project_operation_namespace_and_principal_form
-        PASS [   0.464s] ( 4/23) claim-verifier-port declaration::test_envelopes::verifier_key_query_input_validates_form_tls_and_filter
-        PASS [   0.479s] ( 5/23) claim-verifier-port declaration::test::operational_constants_and_error_thread_safety_hold
-        PASS [   0.479s] ( 6/23) claim-verifier-port declaration::test_records::voucher_deduplication_identity_enforces_namespace_width_and_nonzero_key
-        PASS [   0.479s] ( 7/23) claim-verifier-port declaration::test_records::verifier_key_set_enforces_bounds_uniqueness_and_lookup
-        PASS [   0.479s] ( 8/23) claim-verifier-port declaration::test_error_and_proptest::persisted_regressions_replay_ahead_of_seeded_proptest_strategies
-        PASS [   0.482s] ( 9/23) claim-verifier-port declaration::test_error_and_proptest::declaration_error_display_and_source_cover_all_variants
-        PASS [   0.493s] (10/23) claim-verifier-port declaration::test_records::upstream_target_descriptor_enforces_ascii_digest_and_record_bounds
-        PASS [   0.493s] (11/23) claim-verifier-port declaration::test_records::calldata_verifier_public_key_validates_and_frames_commitment_preimage
-        PASS [   0.494s] (12/23) claim-verifier-port declaration::test::operational_bounds_enforces_every_ceiling
-        PASS [   0.494s] (13/23) claim-verifier-port declaration::test_identifiers::voucher_version_and_replay_policy_bind_protocol_framing_constants
-        PASS [   0.494s] (14/23) claim-verifier-port declaration::test_plan_decl::member_declaration_enforces_coherence_proof_custody_and_non_irreversibility
-        PASS [   0.493s] (15/23) claim-verifier-port declaration::test_identifiers::verifier_key_status_governs_issuance_and_verification_admission
-        PASS [   0.494s] (16/23) claim-verifier-port declaration::test_envelopes::voucher_request_input_refuses_violations_with_move_recovery_and_admits_valid
-        PASS [   0.494s] (17/23) claim-verifier-port declaration::test_plan_decl::plan_params_enforces_key_forms_and_operational_bounds
-        PASS [   0.494s] (18/23) claim-verifier-port declaration::test_records::verifier_key_validity_window_validates_ranges_and_containment
-        PASS [   0.494s] (19/23) claim-verifier-port declaration::test_records::verifier_key_record_enforces_identity_scheme_and_lifecycle_windows
-        PASS [   0.498s] (20/23) claim-verifier-port declaration::test_envelopes_format::payload_and_output_projections_secret_free_formatting_and_equality
-        PASS [   0.514s] (21/23) claim-verifier-port declaration::test_identifiers::verifier_key_form_descriptor_enforces_exact_scheme_admission_matrix
-        PASS [   0.531s] (22/23) claim-verifier-port declaration::test_envelopes_verify::voucher_verification_input_enforces_dual_and_pq_keys_with_move_recovery
-        PASS [   0.548s] (23/23) claim-verifier-port declaration::test_envelopes_output::output_envelopes_enforce_proof_custody_key_status_and_deduplication
+ Nextest run ID 709c000b-dcbc-4241-9f06-7c74222a539b with nextest profile: measure
+    Starting 12 tests across 1 binary (41 tests skipped)
+        PASS [   0.161s] ( 1/12) payment-port port::test::payment_port_types_satisfy_send_sync_object_safety_and_table_composition
+        PASS [   0.163s] ( 2/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_returns_whole_replayed_settled_failure_without_unconsumed_inputs
+        PASS [   0.167s] ( 3/12) payment-port port::test::dyn_ipayment_port_dropping_pending_future_leaves_zero_side_effect
+        PASS [   0.178s] ( 4/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_returns_whole_value_refusal_and_unconsumed_inputs
+        PASS [   0.194s] ( 5/12) payment-port port::test::dyn_ipayment_port_inspects_present_and_absent_lock_status_without_mutation
+        PASS [   0.194s] ( 6/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_executes_fresh_expiry_refund_triggers_via_btreemap_table
+        PASS [   0.195s] ( 7/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_returns_whole_pre_effect_member_error_and_unconsumed_inputs
+        PASS [   0.195s] ( 8/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_executes_fresh_create_lock_via_borrowed_trait_object
+        PASS [   0.196s] ( 9/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_returns_whole_ambiguous_in_flight_member_error_without_unconsumed_inputs
+        PASS [   0.199s] (10/12) payment-port port::test::build_payment_port_params_defaults_and_applies_plan_params_override
+        PASS [   0.206s] (11/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_executes_key_only_resume_via_shared_trait_object
+        PASS [   0.206s] (12/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_executes_fresh_delivery_release_via_boxed_trait_object
 ────────────
-     Summary [   0.548s] 23 tests run: 23 passed, 0 skipped
+     Summary [   0.207s] 12 tests run: 12 passed, 41 skipped
