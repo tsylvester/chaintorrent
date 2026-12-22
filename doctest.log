@@ -1,18 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
-   Doc-tests payment_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+   Doc-tests submission_port
 
-running 10 tests
-test packages\payment-port\src\declaration\interface.rs - declaration::interface::PaymentIdentifier (line 82) ... ok
-test packages\payment-port\src\declaration\interface.rs - declaration::interface::CheckedPaymentAmount (line 206) ... ok
-test packages\payment-port\src\declaration\interface_forms.rs - declaration::interface_forms::PaymentInputFormDescriptor (line 27) ... ok
-test packages\payment-port\src\error\interface.rs - error::interface::PaymentDisposition (line 33) ... ok
-test packages\payment-port\src\port\mock.rs - port::mock::build_payment_port_params (line 20) ... ok
-test packages\payment-port\src\port\interface.rs - port::interface::PaymentPortParams (line 11) ... ok
-test packages\payment-port\src\declaration\interface.rs - declaration::interface::PublishedLockExpiryWindow (line 256) ... ok
-test packages\payment-port\src\error\interface.rs - error::interface::PaymentRefusalDetail (line 195) ... ok
-test packages\payment-port\src\port\interface_trait.rs - port::interface_trait::IPaymentPort (line 31) ... ok
-test packages\payment-port\src\error\interface.rs - error::interface::PaymentError (line 344) ... ok
+running 2 tests
+test packages\submission-port\src\acceptance\interface.rs - acceptance::interface::SubmissionCompositionRefusal (line 109) ... ok
+test packages\submission-port\src\acceptance\mod.rs - acceptance::admit_submission_composition (line 127) ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.01s
 
-all doctests ran in 1.98s; merged doctests compilation took 1.78s
+all doctests ran in 1.83s; merged doctests compilation took 1.70s

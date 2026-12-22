@@ -90,3 +90,246 @@
 //!   Decision: exhaustive `match` renders secret-free diagnostic text from closed identifier `name()` methods, form-descriptor `Display` / `name()` projections, and numeric bounds alone (never `Debug` text), and `source()` returns `None` because every composition refusal is a direct pre-run admission fact wrapping no callee error.
 //!   Dependency: closed identifier `name()` methods, `SingleUseFormDescriptor::fmt`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free diagnostic text and returns `None` from `std::error::Error::source`.
+
+mod checks;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal_display;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_operations_and_display;
+#[cfg(test)]
+mod test_refusals;
+#[cfg(test)]
+mod test_refusals_sponsorship_and_bounds;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use crate::declaration::{
+    SubmissionFinalityMode, SubmissionMemberDeclaration, SubmissionPlanParameters,
+    SubmissionReceiptFormDescriptor,
+};
+
+use checks::{
+    validate_bounds_operation_and_finality, validate_funding_and_action,
+    validate_namespace_and_intent_slot, validate_sponsorship_and_quota,
+    validate_transport_and_replay,
+};
+
+/// Pure `submission-port` composition acceptance function evaluating member capabilities, plan parameters, and input slot descriptors ahead of construction or receipt decode (`IC-05`, `LC-13`, `LC07`, `RO-01`, `RO-02`, `XA-11`, `X33`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, LC-13, LC07, RO-01, RO-02, XA-11, X33, BRANCH-ACCEPT-SUBMIT-TERMINAL, BRANCH-ACCEPT-FUNDING-PAID-OR-ACTION-REFUSED
+/// // Contract: admit_submission_composition admits a valid SelfFunded nonzero paid Base SubmitIntent and refuses routing that nonzero paid plan to a Sponsored member.
+/// // Arrange: a SelfFunded Terminal member declaration, a Sponsored Terminal member declaration, a SelfFunded NonzeroPaidNative Base plan, and matching input form descriptors.
+/// // Act: call admit_submission_composition against both declarations.
+/// // Assert: SelfFunded returns Ok with OnChainCommit, EvmBytes20 principal form, Caip19Native asset form, and PinnedPureMlDsa87 TLS peer-auth mode; Sponsored returns Err(NonzeroPaidRequiresSelfFunded).
+/// use std::collections::BTreeSet;
+/// use boundary_wrappers::idempotency_primitives::SettlementOutcomeRecordVersion;
+/// use protocol_products::deployment_identity::{
+///     PaymentAssetIdFormDescriptor, PrincipalIdFormDescriptor, SettlementTierIdentifier,
+/// };
+/// use protocol_products::intent_and_voucher_forms::{
+///     Caip2ChainId, Caip2ChainIdConstructorParams, Caip2ChainNamespace, IntentActionKind,
+///     SignedIntentFormDescriptor,
+/// };
+/// use protocol_products::key_commitment::{
+///     ReplayKeyingModeIdentifier, TlsPeerAuthenticationMode, TlsProfileDescriptorFormDescriptor,
+/// };
+/// use submission_port::acceptance::{
+///     SubmissionCompositionRefusal, SubmissionInputFormDescriptors, admit_submission_composition,
+/// };
+/// use submission_port::declaration::{
+///     SUBMISSION_RECEIPT_FIELD_INHERITANCE, SponsorshipEnvelopeFormDescriptor,
+///     SubmissionCrashRepetitionPolicy, SubmissionFinalityMode, SubmissionFundingMode,
+///     SubmissionIdentifier, SubmissionMemberDeclaration,
+///     SubmissionMemberDeclarationConstructorParams, SubmissionOperationKind,
+///     SubmissionPaymentClassForm, SubmissionPlanParameters,
+///     SubmissionPlanParametersConstructorParams, SubmissionReceiptFormDescriptor,
+///     signed_intent_single_use_form_descriptor,
+/// };
+///
+/// // Arrange
+/// let chain_id = Caip2ChainId::try_new(Caip2ChainIdConstructorParams {
+///     namespace: Caip2ChainNamespace::Eip155,
+///     chain_id: 8_453,
+/// })?;
+/// let self_funded_decl = SubmissionMemberDeclaration::try_new(
+///     SubmissionMemberDeclarationConstructorParams {
+///         identifier: SubmissionIdentifier::SelfFunded,
+///         funding_mode: SubmissionFundingMode::SelfFunded,
+///         accepted_chain_namespaces: BTreeSet::from([Caip2ChainNamespace::Eip155]),
+///         accepted_signed_intent_forms: BTreeSet::from([SignedIntentFormDescriptor::EvmEip712]),
+///         accepted_tls_profile_forms: BTreeSet::from([
+///             TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
+///         ]),
+///         accepted_sponsorship_envelope_forms: BTreeSet::new(),
+///         accepted_quota_allowance_forms: BTreeSet::new(),
+///         accepted_payment_classes: BTreeSet::from([SubmissionPaymentClassForm::NonzeroPaidNative]),
+///         accepted_actions: BTreeSet::from([IntentActionKind::Lock]),
+///         supported_operations: BTreeSet::from([
+///             SubmissionOperationKind::SubmitIntent,
+///             SubmissionOperationKind::QueryReceipt,
+///         ]),
+///         supported_confirmation_tiers: BTreeSet::from([SettlementTierIdentifier::Soft]),
+///         emitted_outcome_record_versions: BTreeSet::from(SettlementOutcomeRecordVersion::ALL),
+///         output_field_inheritance: BTreeSet::from(SUBMISSION_RECEIPT_FIELD_INHERITANCE),
+///         replay_keying_mode: ReplayKeyingModeIdentifier::IntentCounter,
+///         requires_zero_rtt_disabled: true,
+///         max_call_payload_bytes: 4_096,
+///         max_sponsor_units: 0,
+///         has_fixed_inner_family_selections: false,
+///         performs_irreversible_effect: true,
+///         finality_mode: SubmissionFinalityMode::Terminal,
+///         supports_idempotent_finalizer: false,
+///         supports_idempotent_compensation: false,
+///         crash_repetition_policy: SubmissionCrashRepetitionPolicy::KeyedLeaseReconciliation,
+///         can_raise_post_admission_refusal: true,
+///         refusal_can_follow_own_effect: false,
+///     },
+/// )?;
+/// let sponsored_decl = SubmissionMemberDeclaration::try_new(
+///     SubmissionMemberDeclarationConstructorParams {
+///         identifier: SubmissionIdentifier::Paymaster,
+///         funding_mode: SubmissionFundingMode::Sponsored,
+///         accepted_chain_namespaces: BTreeSet::from([Caip2ChainNamespace::Eip155]),
+///         accepted_signed_intent_forms: BTreeSet::from([SignedIntentFormDescriptor::EvmEip712]),
+///         accepted_tls_profile_forms: BTreeSet::from([
+///             TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
+///         ]),
+///         accepted_sponsorship_envelope_forms: BTreeSet::from([
+///             SponsorshipEnvelopeFormDescriptor::BaseErc4337Paymaster,
+///         ]),
+///         accepted_quota_allowance_forms: BTreeSet::new(),
+///         accepted_payment_classes: BTreeSet::from([
+///             SubmissionPaymentClassForm::ZeroPricedFreePath,
+///         ]),
+///         accepted_actions: BTreeSet::from([IntentActionKind::Grant]),
+///         supported_operations: BTreeSet::from([SubmissionOperationKind::SubmitIntent]),
+///         supported_confirmation_tiers: BTreeSet::from([SettlementTierIdentifier::Soft]),
+///         emitted_outcome_record_versions: BTreeSet::from(SettlementOutcomeRecordVersion::ALL),
+///         output_field_inheritance: BTreeSet::from(SUBMISSION_RECEIPT_FIELD_INHERITANCE),
+///         replay_keying_mode: ReplayKeyingModeIdentifier::IntentCounter,
+///         requires_zero_rtt_disabled: true,
+///         max_call_payload_bytes: 4_096,
+///         max_sponsor_units: 50_000,
+///         has_fixed_inner_family_selections: false,
+///         performs_irreversible_effect: true,
+///         finality_mode: SubmissionFinalityMode::Terminal,
+///         supports_idempotent_finalizer: false,
+///         supports_idempotent_compensation: false,
+///         crash_repetition_policy: SubmissionCrashRepetitionPolicy::KeyedLeaseReconciliation,
+///         can_raise_post_admission_refusal: true,
+///         refusal_can_follow_own_effect: false,
+///     },
+/// )?;
+/// let plan_params = SubmissionPlanParameters::try_new(SubmissionPlanParametersConstructorParams {
+///     funding_mode: SubmissionFundingMode::SelfFunded,
+///     target_chain_id: chain_id,
+///     signed_intent_form: SignedIntentFormDescriptor::EvmEip712,
+///     operation_kind: SubmissionOperationKind::SubmitIntent,
+///     payment_class: SubmissionPaymentClassForm::NonzeroPaidNative,
+///     sponsorship_envelope_form: None,
+///     quota_allowance_form: None,
+///     tls_profile_form: TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
+///     minimum_confirmation_tier: SettlementTierIdentifier::Soft,
+///     finality_mode: SubmissionFinalityMode::Terminal,
+///     replay_keying_mode: ReplayKeyingModeIdentifier::IntentCounter,
+///     max_call_payload_bytes: 4_096,
+///     deadline_millis: 5_000,
+///     max_sponsor_units: 0,
+/// })?;
+/// let input_forms = SubmissionInputFormDescriptors {
+///     signed_intent_form: SignedIntentFormDescriptor::EvmEip712,
+///     signed_intent_single_use_form: Some(signed_intent_single_use_form_descriptor(
+///         SignedIntentFormDescriptor::EvmEip712,
+///     )),
+///     intent_action: IntentActionKind::Lock,
+///     replay_keying_mode: ReplayKeyingModeIdentifier::IntentCounter,
+///     tls_profile_form: TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
+///     tls_zero_rtt_disabled: true,
+///     sponsorship_envelope_form: None,
+///     quota_allowance_form: None,
+/// };
+///
+/// // Act
+/// let admitted = admit_submission_composition(&self_funded_decl, &plan_params, input_forms)?;
+/// let refused = admit_submission_composition(&sponsored_decl, &plan_params, input_forms);
+///
+/// // Assert
+/// assert_eq!(admitted.receipt_form, SubmissionReceiptFormDescriptor::OnChainCommit);
+/// assert_eq!(admitted.principal_form, PrincipalIdFormDescriptor::EvmBytes20);
+/// assert_eq!(admitted.payment_asset_form, Some(PaymentAssetIdFormDescriptor::Caip19Native));
+/// assert_eq!(admitted.tls_peer_auth_mode, TlsPeerAuthenticationMode::PinnedPureMlDsa87);
+/// assert_eq!(
+///     refused,
+///     Err(SubmissionCompositionRefusal::NonzeroPaidRequiresSelfFunded {
+///         funding_mode: SubmissionFundingMode::Sponsored,
+///         payment_class: SubmissionPaymentClassForm::NonzeroPaidNative,
+///     })
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn admit_submission_composition(
+    declaration: &SubmissionMemberDeclaration,
+    plan_params: &SubmissionPlanParameters,
+    input_forms: SubmissionInputFormDescriptors,
+) -> SubmissionAcceptanceReturn {
+    validate_transport_and_replay(declaration, plan_params, input_forms)?;
+    validate_funding_and_action(declaration, plan_params, input_forms)?;
+    let consumed_single_use_signed_intent_form =
+        validate_namespace_and_intent_slot(declaration, plan_params, input_forms)?;
+    validate_sponsorship_and_quota(declaration, plan_params, input_forms)?;
+    validate_bounds_operation_and_finality(declaration, plan_params)?;
+
+    let effective_finality_mode = plan_params.finality_mode();
+    let operation_kind = plan_params.operation_kind();
+    let receipt_form = match effective_finality_mode {
+        SubmissionFinalityMode::Compensable => {
+            SubmissionReceiptFormDescriptor::ProvisionalReservation
+        }
+        SubmissionFinalityMode::Terminal => SubmissionReceiptFormDescriptor::OnChainCommit,
+        SubmissionFinalityMode::Resumable => SubmissionReceiptFormDescriptor::ConfirmedSettlement,
+    };
+    let performs_irreversible_effect = operation_kind.performs_irreversible_effect();
+    let refusal_can_follow_own_effect = performs_irreversible_effect
+        && effective_finality_mode.permits_refusal_after_own_effect()
+        && declaration.refusal_can_follow_own_effect();
+
+    Ok(SubmissionAcceptedOutputForms {
+        identifier: declaration.identifier(),
+        funding_mode: declaration.funding_mode(),
+        target_chain_id: plan_params.target_chain_id().clone(),
+        signed_intent_form: input_forms.signed_intent_form,
+        principal_form: input_forms.signed_intent_form.principal_form(),
+        intent_action: input_forms.intent_action,
+        operation_kind,
+        payment_class: plan_params.payment_class(),
+        payment_asset_form: plan_params.payment_class().payment_asset_form(),
+        tls_profile_form: input_forms.tls_profile_form,
+        tls_peer_auth_mode: input_forms.tls_profile_form.peer_authentication_mode(),
+        sponsorship_envelope_form: input_forms.sponsorship_envelope_form,
+        quota_allowance_form: input_forms.quota_allowance_form,
+        consumed_single_use_signed_intent_form,
+        minimum_confirmation_tier: plan_params.minimum_confirmation_tier(),
+        receipt_form,
+        emitted_outcome_record_versions: declaration.emitted_outcome_record_versions().clone(),
+        effective_finality_mode,
+        performs_irreversible_effect,
+        requires_compensation_and_finalizer: effective_finality_mode
+            .requires_compensation_and_finalizer(),
+        crash_repetition_policy: effective_finality_mode.default_crash_repetition_policy(),
+        can_raise_post_admission_refusal: declaration.can_raise_post_admission_refusal(),
+        refusal_can_follow_own_effect,
+        effective_max_call_payload_bytes: plan_params.max_call_payload_bytes(),
+        effective_max_sponsor_units: plan_params.max_sponsor_units(),
+        deadline_millis: plan_params.deadline_millis(),
+        output_field_inheritance: declaration.output_field_inheritance().clone(),
+    })
+}

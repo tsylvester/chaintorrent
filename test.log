@@ -1,19 +1,22 @@
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Compiling submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-submission-acceptance\packages\submission-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 53s
 ────────────
- Nextest run ID 709c000b-dcbc-4241-9f06-7c74222a539b with nextest profile: measure
-    Starting 12 tests across 1 binary (41 tests skipped)
-        PASS [   0.161s] ( 1/12) payment-port port::test::payment_port_types_satisfy_send_sync_object_safety_and_table_composition
-        PASS [   0.163s] ( 2/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_returns_whole_replayed_settled_failure_without_unconsumed_inputs
-        PASS [   0.167s] ( 3/12) payment-port port::test::dyn_ipayment_port_dropping_pending_future_leaves_zero_side_effect
-        PASS [   0.178s] ( 4/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_returns_whole_value_refusal_and_unconsumed_inputs
-        PASS [   0.194s] ( 5/12) payment-port port::test::dyn_ipayment_port_inspects_present_and_absent_lock_status_without_mutation
-        PASS [   0.194s] ( 6/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_executes_fresh_expiry_refund_triggers_via_btreemap_table
-        PASS [   0.195s] ( 7/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_returns_whole_pre_effect_member_error_and_unconsumed_inputs
-        PASS [   0.195s] ( 8/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_executes_fresh_create_lock_via_borrowed_trait_object
-        PASS [   0.196s] ( 9/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_returns_whole_ambiguous_in_flight_member_error_without_unconsumed_inputs
-        PASS [   0.199s] (10/12) payment-port port::test::build_payment_port_params_defaults_and_applies_plan_params_override
-        PASS [   0.206s] (11/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_executes_key_only_resume_via_shared_trait_object
-        PASS [   0.206s] (12/12) payment-port port::test_dispatch_and_recovery::dyn_ipayment_port_executes_fresh_delivery_release_via_boxed_trait_object
+ Nextest run ID fb212b58-4439-462d-89f0-f57df88ba815 with nextest profile: measure
+    Starting 13 tests across 1 binary (19 tests skipped)
+        PASS [   0.224s] ( 1/13) submission-port acceptance::test_refusals::namespace_and_signed_intent_slot_refuse_mismatches_and_single_use_violations
+        PASS [   0.260s] ( 2/13) submission-port acceptance::test_refusals::replay_keying_refuses_non_intent_counter_modes
+        PASS [   0.268s] ( 3/13) submission-port acceptance::test_operations_and_display::composition_refusal_display_is_secret_free_and_source_is_none_for_every_variant
+        PASS [   0.274s] ( 4/13) submission-port acceptance::test_refusals::tls_profile_refuses_zero_rtt_plan_mismatch_and_unaccepted_forms
+        PASS [   0.281s] ( 5/13) submission-port acceptance::test_refusals_sponsorship_and_bounds::bounds_operation_and_finality_policies_refuse_exceeded_or_unsupported_plans
+        PASS [   0.282s] ( 6/13) submission-port acceptance::test::submit_intent_terminal_admits_self_funded_paid_and_sponsored_routes
+        PASS [   0.284s] ( 7/13) submission-port acceptance::test_refusals::funding_paid_and_action_policies_refuse_violations_in_precedence_order
+        PASS [   0.292s] ( 8/13) submission-port acceptance::test::submit_intent_compensable_admits_self_funded_and_sponsored_routes
+        PASS [   0.294s] ( 9/13) submission-port acceptance::test_operations_and_display::provisional_hooks_admit_compensate_and_finalize_without_single_use_or_sponsorship_slots
+        PASS [   0.294s] (10/13) submission-port acceptance::test_operations_and_display::query_receipt_admits_resumable_read_only_across_compensable_terminal_and_resumable_members
+        PASS [   0.297s] (11/13) submission-port acceptance::test::admit_submission_composition_depends_on_capabilities_not_submission_identifier
+        PASS [   0.297s] (12/13) submission-port acceptance::test_refusals_sponsorship_and_bounds::sponsorship_and_quota_policies_refuse_self_funded_budget_form_and_slot_violations
+        PASS [   0.308s] (13/13) submission-port acceptance::test::mock_admit_submission_composition_matches_acceptance_fn_signature
 ────────────
-     Summary [   0.207s] 12 tests run: 12 passed, 41 skipped
+     Summary [   0.308s] 13 tests run: 13 passed, 19 skipped
