@@ -1,6 +1,3 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking resolution-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-resolution-stage-port\packages\resolution-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.46s
+    Checking first-finder-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-first-finder-acceptance\packages\first-finder-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.98s
