@@ -77,7 +77,7 @@
 //! - Owned-object `<Type>Overrides` (`#[derive(Default)]`), `build_<type>` builders, and production-typed function mock:
 //!   - `ClaimStageCallDepsOverrides { pub admit_composition: Option<AdmitClaimStageCompositionFn> }` + `build_claim_stage_call_deps(members: BTreeMap<ClaimStageIdentifier, Arc<dyn IClaimStagePort>>, overrides: ClaimStageCallDepsOverrides) -> ClaimStageCallDeps` (taking injected `members` as a leading handed parameter because `claim-stage-port` exports zero `port_substitute`, defaulting `admit_composition` to `admit_claim_stage_composition`).
 //!   - `ClaimStageCallParamsOverrides` + `build_claim_stage_call_params` composing `build_claim_stage_member_declaration` and `build_claim_stage_acceptance_plan_params` from [`crate::declaration`] and [`crate::acceptance`].
-//!   - `ClaimStageProducerContractCaseOverrides` + `build_claim_stage_producer_contract_case`, `ClaimStageProducerContractParamsOverrides` + `build_claim_stage_producer_contract_params`, `ClaimStageConsumerAcceptedCaseOverrides` + `build_claim_stage_consumer_accepted_case`, `ClaimStageConsumerRefusalCaseOverrides` + `build_claim_stage_consumer_refusal_case`, and `ClaimStageConsumerContractParamsOverrides` + `build_claim_stage_consumer_contract_params` composing upstream builders from [`crate::port`] and [`crate::error`].
+//!   - `ClaimStageProducerContractCaseOverrides` + `build_claim_stage_producer_contract_case`, `ClaimStageProducerContractParamsOverrides` + `build_claim_stage_producer_contract_params`, `ClaimStageProducerContractReportOverrides` + `build_claim_stage_producer_contract_report`, `ClaimStageConsumerAcceptedCaseOverrides` + `build_claim_stage_consumer_accepted_case`, `ClaimStageConsumerRefusalCaseOverrides` + `build_claim_stage_consumer_refusal_case`, `ClaimStageConsumerContractParamsOverrides` + `build_claim_stage_consumer_contract_params`, and `ClaimStageConsumerContractReportOverrides` + `build_claim_stage_consumer_contract_report` composing upstream builders from [`crate::port`] and [`crate::error`].
 //!   - Production-typed function mock `mock_call_claim_stage` matching `ClaimStageCallFn` (`for<'a> fn(&'a ClaimStageCallDeps, ClaimStageCallParams, ClaimStageCallPayload) -> ClaimStageCallFuture<'a>`) returning a valid operation-matching `ClaimStageOutput` built from [`crate::port`] with zero extra arguments, option bags, or call-recording state.
 //!
 //! Branches (`slot_for_composition_refusal`):
@@ -176,3 +176,58 @@
 //!   Decision: aggregates section counts, saturating `recovered_single_use_wrapper_count`, and verified `ClaimStageOperation`s (`PC-03` to `PC-07`, `CD-06`, `LC-09`, `X33`).
 //!   Dependency: `deps.admit_composition`, `call_claim_stage`, `ClaimStageError::into_unconsumed_inputs`, `ClaimStageUnconsumedInputs::recovered_count`, and `usize::saturating_add`.
 //!   Outcome: returns `Ok(ClaimStageConsumerContractReport)`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_fmt;
+mod dispatch;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod resume_parity;
+mod slot_mapping;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_fresh;
+#[cfg(test)]
+mod test_call_resume;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_contract_runners;
+#[cfg(test)]
+mod test_slot_mapping;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract::{run_claim_stage_consumer_contract, run_claim_stage_producer_contract};
+pub use self::dispatch::call_claim_stage;
+pub use self::interface::{
+    ClaimStageCallDeps, ClaimStageCallFn, ClaimStageCallParams, ClaimStageCallPayload,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    ClaimStageConsumerAcceptedCase, ClaimStageConsumerContractFuture,
+    ClaimStageConsumerContractParams, ClaimStageConsumerContractReport,
+    ClaimStageConsumerContractReturn, ClaimStageConsumerRefusalCase, ClaimStageContractSection,
+    ClaimStageContractViolation, ClaimStageProducerContractCase, ClaimStageProducerContractFuture,
+    ClaimStageProducerContractParams, ClaimStageProducerContractReport,
+    ClaimStageProducerContractReturn, MAX_CONTRACT_CASES,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ClaimStageCallDepsOverrides, ClaimStageCallParamsOverrides,
+    ClaimStageConsumerAcceptedCaseOverrides, ClaimStageConsumerContractParamsOverrides,
+    ClaimStageConsumerContractReportOverrides, ClaimStageConsumerRefusalCaseOverrides,
+    ClaimStageProducerContractCaseOverrides, ClaimStageProducerContractParamsOverrides,
+    ClaimStageProducerContractReportOverrides, build_claim_stage_call_deps,
+    build_claim_stage_call_params, build_claim_stage_consumer_accepted_case,
+    build_claim_stage_consumer_contract_params, build_claim_stage_consumer_contract_report,
+    build_claim_stage_consumer_refusal_case, build_claim_stage_producer_contract_case,
+    build_claim_stage_producer_contract_params, build_claim_stage_producer_contract_report,
+    mock_call_claim_stage,
+};
+pub use self::slot_mapping::slot_for_composition_refusal;
