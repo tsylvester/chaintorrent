@@ -1,2 +1,3 @@
-    Checking identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-identity-stage-decl\packages\identity-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.52s
+    Blocking waiting for file lock on package cache
+    Checking wallet-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-wallet-port-call\packages\wallet-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.89s
