@@ -1,0 +1,3 @@
+//! Static `AtRestCipherDeclaration` for `AtRestCipherIdentifier::Aes256Gcm` refusing `MemoryOnly` secrets and declaring inner `entropy-port` and `clock-port` selections.
+//!
+//! Cross-references [`crate::settings`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::envelope_and_pop_forms`], [`protocol_products::intent_and_voucher_forms`], [`entropy_port::declaration`], [`clock_port::declaration`], and [`at_rest_cipher_port::declaration`].
