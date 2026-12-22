@@ -1,12 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
-   Doc-tests delivery_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+   Doc-tests identity_stage_port
 
-running 4 tests
-test packages\delivery-stage-port\src\acceptance\mod.rs - acceptance::admit_delivery_stage_composition (line 292) ... ok
-test packages\delivery-stage-port\src\acceptance\interface.rs - acceptance::interface::DeliveryStageInputSlotForm (line 50) ... ok
-test packages\delivery-stage-port\src\acceptance\interface.rs - acceptance::interface::DeliveryStageOutputSlotForm (line 168) ... ok
-test packages\delivery-stage-port\src\acceptance\interface_error.rs - acceptance::interface_error::DeliveryStageCompositionRefusal (line 30) ... ok
+running 2 tests
+test packages\identity-stage-port\src\acceptance\mod.rs - acceptance::admit_identity_stage_composition (line 428) ... ok
+test packages\identity-stage-port\src\acceptance\mod.rs - acceptance::admit_identity_stage_composition (line 280) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.02s
 
-all doctests ran in 1.97s; merged doctests compilation took 1.84s
+all doctests ran in 1.80s; merged doctests compilation took 1.63s

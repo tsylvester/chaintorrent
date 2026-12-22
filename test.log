@@ -1,45 +1,49 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+   Compiling identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-stage-acceptance\packages\identity-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.59s
 ────────────
- Nextest run ID 4a48659f-5ae8-4e3b-bce3-49cde6ffd326 with nextest profile: measure
-    Starting 38 tests across 1 binary (79 tests skipped)
-        PASS [   0.535s] ( 1/38) delivery-stage-port acceptance::test::output_slot_form_projects_canonical_output_slots_and_custody_modes
-        PASS [   0.534s] ( 2/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_collaborator_set_mismatch
-        PASS [   0.535s] ( 3/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_compensable_stage_missing_saga_wiring
-        PASS [   0.537s] ( 4/38) delivery-stage-port acceptance::test_admitted_archive_and_lineage::admit_archive_envelope_pickup_emits_stateless_recovery_outputs
-        PASS [   0.557s] ( 5/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_execution_scope_mismatch
-        PASS [   0.606s] ( 6/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_unaccepted_delivery_form_ahead_of_later_checks
-        PASS [   0.621s] ( 7/38) delivery-stage-port acceptance::test_handover_scope::admit_refuses_entitlement_scope_on_all_three_handover_input_slots
-        PASS [   0.622s] ( 8/38) delivery-stage-port acceptance::test_admitted_grant::admit_grant_emits_expected_outputs_for_unchained_and_chained_forms
-        PASS [   0.677s] ( 9/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_non_compensable_stage_before_refusal_capable_stage
-        PASS [   0.677s] (10/38) delivery-stage-port acceptance::test::input_slot_form_projects_canonical_input_slots
-        PASS [   0.677s] (11/38) delivery-stage-port acceptance::test_entitlement_scope::admit_refuses_entitlement_scope_on_all_six_grant_input_slots
-        PASS [   0.696s] (12/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_unexpected_extraneous_input_slot
-        PASS [   0.696s] (13/38) delivery-stage-port acceptance::test_replay_and_forms::admit_refuses_exact_input_slot_form_mismatches
-        PASS [   0.709s] (14/38) delivery-stage-port acceptance::test_admitted_and_display::admit_mint_emits_expected_outputs_for_priced_chain_pq_and_free_compensable_evm
-        PASS [   0.711s] (15/38) delivery-stage-port acceptance::test_admitted_claim_replacement_and_retirement::admit_claim_lineage_emits_exact_outputs_for_replacement_and_retirement_modes
-        PASS [   0.714s] (16/38) delivery-stage-port acceptance::test_admitted_resale::admit_resale_emits_expected_outputs_for_unchained_priced_and_chained_free_forms
-        PASS [   0.716s] (17/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_release_form_disallowing_statement_source_or_evm_chain
-        PASS [   0.717s] (18/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_issuance_secret_on_resale_and_grant_reissue_operations
-        PASS [   0.721s] (19/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_release_form_not_admitted_by_member
-        PASS [   0.722s] (20/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_unexpected_saga_wiring_on_non_compensable_stage
-        PASS [   0.725s] (21/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_refusal_capable_stage_after_non_compensable_stage
-        PASS [   0.725s] (22/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_compatibility_statement_form_mismatch
-        PASS [   0.727s] (23/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_missing_verifier_form_on_proof_bearing_stage
-        PASS [   0.729s] (24/38) delivery-stage-port acceptance::test::mock_and_production_acceptance_match_fn_signature_and_default_mint_output
-        PASS [   0.729s] (25/38) delivery-stage-port acceptance::test_refusal_display::refusal_display_is_secret_free_and_source_is_none_across_all_variants
-        PASS [   0.730s] (26/38) delivery-stage-port acceptance::test_admitted_claim_sidecar_and_handover::admit_claim_lineage_emits_exact_outputs_for_sidecar_and_handover_modes
-        PASS [   0.731s] (27/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_mismatched_verifier_form
-        PASS [   0.739s] (28/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_missing_required_input_slot
-        PASS [   0.740s] (29/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_input_slot_key_mismatch
-        PASS [   0.744s] (30/38) delivery-stage-port acceptance::test::derived_ord_agrees_with_canonical_slot_and_struct_order
-        PASS [   0.744s] (31/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_unexpected_verifier_form_on_non_proof_stage
-        PASS [   0.755s] (32/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_missing_delivery_only_ownership_guard
-        PASS [   0.222s] (33/38) delivery-stage-port acceptance::test_scope_custody_and_forms::admit_refuses_single_use_scope_and_payload_kind_mismatches
-        PASS [   0.238s] (34/38) delivery-stage-port acceptance::test_replay_and_forms::admit_refuses_replay_keying_mode_mismatches
-        PASS [   0.239s] (35/38) delivery-stage-port acceptance::test_scope_custody_and_forms::admit_refuses_secret_custody_and_material_kind_mismatches
-        PASS [   0.250s] (36/38) delivery-stage-port acceptance::test_replay_and_forms::admit_refuses_non_caip19_digest_payment_asset_on_priced_mint
-        PASS [   0.228s] (37/38) delivery-stage-port acceptance::test_sidecar_refusals::admit_refuses_incompatible_sidecar_addition_hash_card
-        PASS [   0.180s] (38/38) delivery-stage-port acceptance::test_sidecar_refusals::admit_refuses_non_sidecar_or_wrong_scheme_merkle_root
+ Nextest run ID 9b406d23-eb93-4e51-b7c3-1ea82122166c with nextest profile: measure
+    Starting 41 tests across 1 binary (32 tests skipped)
+        PASS [   0.584s] ( 1/41) identity-stage-port acceptance::test_finality_and_wiring::refuses_non_irreversible_declaration_on_state_mutating_operations
+        PASS [   0.586s] ( 2/41) identity-stage-port acceptance::test_slot_checks_a::refuses_bind_identity_handshake_form_mismatch
+        PASS [   0.586s] ( 3/41) identity-stage-port acceptance::test_finality_and_wiring::refuses_non_compensable_finality_on_upgrade_custody_in_place
+        PASS [   0.618s] ( 4/41) identity-stage-port acceptance::test_refusal_fmt::refusal_display_and_error_source_cover_all_leaf_and_declaration_variants
+        PASS [   0.622s] ( 5/41) identity-stage-port acceptance::test_slot_checks_a::refuses_handshake_and_device_key_forms_not_accepted_by_declaration
+        PASS [   0.622s] ( 6/41) identity-stage-port acceptance::test_policy_checks::refuses_omitted_mandatory_custody_capabilities_in_canonical_order
+        PASS [   0.630s] ( 7/41) identity-stage-port acceptance::test_slot_checks_pairing_and_custody::refuses_memory_only_secrets_in_custody_upgrade
+        PASS [   0.672s] ( 8/41) identity-stage-port acceptance::test_slot_checks_a::refuses_device_key_form_disallowing_target_scheme
+        PASS [   0.704s] ( 9/41) identity-stage-port acceptance::test_admission_and_refusal::admits_bind_register_and_rotate_pq_commitment_with_exact_provenance
+        PASS [   0.711s] (10/41) identity-stage-port acceptance::test_admission_and_refusal::admits_purge_upgrade_recover_and_rotate_authority_with_exact_provenance
+        PASS [   0.710s] (11/41) identity-stage-port acceptance::test_slot_checks_b::refuses_pop_statement_form_not_accepted_by_declaration
+        PASS [   0.715s] (12/41) identity-stage-port acceptance::test_slot_checks_a::refuses_signed_intent_form_mismatch
+        PASS [   0.721s] (13/41) identity-stage-port acceptance::test_slot_checks_a::refuses_principal_and_successor_principal_form_mismatch
+        PASS [   0.722s] (14/41) identity-stage-port acceptance::test_policy_checks::refuses_unadmitted_acting_and_target_device_roles
+        PASS [   0.723s] (15/41) identity-stage-port acceptance::test_admission_and_refusal::admits_q17g_pairing_and_device_mutations_with_exact_provenance
+        PASS [   0.723s] (16/41) identity-stage-port acceptance::test_slot_checks_pairing_and_custody::refuses_invalid_presence_confirmation_single_use_forms
+        PASS [   0.724s] (17/41) identity-stage-port acceptance::test_policy_checks::refuses_chain_forms_not_accepted_by_member_declaration
+        PASS [   0.723s] (18/41) identity-stage-port acceptance::test_slot_checks_pairing_and_custody::refuses_insufficient_revocation_state_view_tier
+        PASS [   0.724s] (19/41) identity-stage-port acceptance::test_slot_checks_pairing_and_custody::refuses_pairwise_wrap_coins_form_mismatch_for_both_q17g_algebras
+        PASS [   0.726s] (20/41) identity-stage-port acceptance::test_policy_checks::refuses_signing_origin_not_accepted_by_member_declaration
+        PASS [   0.726s] (21/41) identity-stage-port acceptance::test::acceptance_surface_satisfies_thread_safety_and_mock_signature_contract
+        PASS [   0.727s] (22/41) identity-stage-port acceptance::test_finality_and_wiring::refuses_crash_repetition_unless_explicitly_admitted_by_plan
+        PASS [   0.727s] (23/41) identity-stage-port acceptance::test_slot_checks_b::refuses_envelope_public_key_forms_not_accepted_by_declaration
+        PASS [   0.729s] (24/41) identity-stage-port acceptance::test_slot_checks_b::refuses_compatibility_statement_form_mismatch_on_register_envelope_keys
+        PASS [   0.731s] (25/41) identity-stage-port acceptance::test_slot_checks_a::refuses_non_pq_device_key_commitment_form_on_chain_pq
+        PASS [   0.733s] (26/41) identity-stage-port acceptance::test_slot_checks_b::refuses_envelope_public_key_form_mismatch_across_recipient_and_pairwise_ops
+        PASS [   0.737s] (27/41) identity-stage-port acceptance::test_slot_checks_a::refuses_submission_mode_not_accepted_by_declaration
+        PASS [   0.741s] (28/41) identity-stage-port acceptance::test_policy_checks::refuses_unaccepted_custody_capability_in_canonical_order
+        PASS [   0.748s] (29/41) identity-stage-port acceptance::test_policy_checks::refuses_operation_input_form_mismatch_before_declaration_checks
+        PASS [   0.760s] (30/41) identity-stage-port acceptance::test_slot_checks_a::refuses_signed_intent_form_not_accepted_by_declaration
+        PASS [   0.772s] (31/41) identity-stage-port acceptance::test_policy_checks::refuses_operation_not_accepted_by_member_declaration
+        PASS [   0.783s] (32/41) identity-stage-port acceptance::test_slot_checks_b::refuses_pop_statement_form_mismatch_on_register_and_pairing
+        PASS [   0.250s] (33/41) identity-stage-port acceptance::test_slot_checks_pairing_and_custody::refuses_undeclared_custody_protected_secret_kind_in_upgrade
+        PASS [   0.267s] (34/41) identity-stage-port acceptance::test_slot_checks_pairing_and_custody::refuses_pairwise_wrap_coins_form_not_accepted_by_declaration
+        PASS [   0.228s] (35/41) identity-stage-port acceptance::test_slot_checks_pq_and_did::refuses_did_document_anchor_form_not_accepted_by_declaration
+        PASS [   0.272s] (36/41) identity-stage-port acceptance::test_slot_checks_pairing_and_custody::refuses_recipient_envelope_secret_form_mismatch_on_pairing
+        PASS [   0.237s] (37/41) identity-stage-port acceptance::test_slot_checks_pq_and_did::refuses_pq_key_commitment_form_mismatch_across_bind_rotate_and_authority
+        PASS [   0.207s] (38/41) identity-stage-port acceptance::test_wiring_inner_families::refuses_missing_inner_family_selections_in_canonical_order
+        PASS [   0.274s] (39/41) identity-stage-port acceptance::test_slot_checks_pq_and_did::refuses_did_document_anchor_form_mismatch
+        PASS [   0.193s] (40/41) identity-stage-port acceptance::test_wiring_relations::refuses_missing_cross_slot_relations_in_canonical_order
+        PASS [   0.278s] (41/41) identity-stage-port acceptance::test_slot_checks_pq_and_did::refuses_pq_key_commitment_form_not_accepted_in_declared_order
 ────────────
-     Summary [   0.788s] 38 tests run: 38 passed, 79 skipped
+     Summary [   0.909s] 41 tests run: 41 passed, 32 skipped

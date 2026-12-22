@@ -230,3 +230,351 @@
 //!   Decision: delegates formatting to `IdentityStageDeclarationError`'s secret-free `Display` and surfaces `err` intact by reference through `source(&self)`.
 //!   Dependency: `IdentityStageDeclarationError::fmt` and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free diagnostic text returning `std::fmt::Result` on `fmt` and returns `Some(err)` on `source`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod policy_checks;
+mod refusal_fmt;
+mod slot_checks;
+mod slot_checks_lifecycle;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission_and_refusal;
+#[cfg(test)]
+mod test_finality_and_wiring;
+#[cfg(test)]
+mod test_policy_checks;
+#[cfg(test)]
+mod test_refusal_fmt;
+#[cfg(test)]
+mod test_slot_checks_a;
+#[cfg(test)]
+mod test_slot_checks_b;
+#[cfg(test)]
+mod test_slot_checks_pairing_and_custody;
+#[cfg(test)]
+mod test_slot_checks_pq_and_did;
+#[cfg(test)]
+mod test_wiring_inner_families;
+#[cfg(test)]
+mod test_wiring_relations;
+
+pub use self::interface::{
+    AdmitIdentityStageCompositionFn, IdentityStageAcceptanceParams, IdentityStageAcceptanceReturn,
+    IdentityStageCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    IdentityStageAcceptanceParamsOverrides, build_identity_stage_acceptance_params,
+    mock_admit_identity_stage_composition,
+};
+
+/// Pure pre-fold and pre-decode receipt acceptance entrypoint for `identity-stage-port` (`IC-05`, `IW-01`..`IW-07`, `EC-04`, `LC-13`, `X33`).
+///
+/// Evaluates static member declarations, validated plan parameters, custody capabilities, finality posture, inner family selections, cross-slot relations, and closed input slot form descriptors with zero runtime payload inspection and zero side effects, returning the computed [`crate::declaration::IdentityStageOutputFormBundle`] or a distinct [`IdentityStageCompositionRefusal`] directly.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, IW-03, LC-13, X33, BRANCH-ACCEPTANCE-ADMIT-ROTATE-PQ-COMMITMENT
+/// // Contract: admit_identity_stage_composition admits an aligned ChainPq RotatePqKeyCommitment plan and returns RotatedPqKeyCommitment output forms with Principal and PqKeyCommitment provenance.
+/// // Arrange: static account_lifecycle declaration, ChainPq RotatePqKeyCommitment plan parameters, and matching RotatePqKeyCommitment input slot form descriptors.
+/// // Act: call admit_identity_stage_composition with IdentityStageAcceptanceParams.
+/// // Assert: returns Ok with output_form RotatedPqKeyCommitment, principal_form ProtocolBytes64, and both expected inheritance links.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use identity_stage_port::acceptance::{
+///     IdentityStageAcceptanceParams, admit_identity_stage_composition,
+/// };
+/// use identity_stage_port::declaration::{
+///     IdentityCustodyCapability, IdentityDeviceRole, IdentitySigningOrigin,
+///     IdentityStageCrashRepetitionBehavior, IdentityStageCrossSlotRelation,
+///     IdentityStageFieldInheritance, IdentityStageFinalityDeclaration, IdentityStageIdentifier,
+///     IdentityStageInnerFamilySelection, IdentityStageInputFormBundle, IdentityStageInputSlot,
+///     IdentityStageIrreversibleEffectDeclaration, IdentityStageMemberDeclaration,
+///     IdentityStageMemberDeclarationConstructorParams, IdentityStageOperationKind,
+///     IdentityStageOperationPlanParams, IdentityStageOutputField,
+///     IdentityStageOutputFormDescriptor, IdentityStagePlanParameters,
+///     IdentityStagePlanParametersConstructorParams, IdentityStageSideEffectDeclaration,
+///     IdentitySubmissionMode, RotatePqKeyCommitmentInputForms, RotatePqKeyCommitmentPlanParams,
+/// };
+/// use protocol_products::compatibility_suite::SuiteChainFormsIdentifier;
+/// use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+/// use protocol_products::envelope_and_pop_forms::{
+///     EnvelopePublicKeyFormDescriptor, PopStatementFormDescriptor, WrapCoinsFormDescriptor,
+/// };
+/// use protocol_products::intent_and_voucher_forms::{
+///     Caip2ChainId, Caip2ChainIdConstructorParams, Caip2ChainNamespace, SignedIntentFormDescriptor,
+/// };
+/// use protocol_products::key_commitment::{
+///     DidDocumentAnchorFormDescriptor, HandshakeKeyCommitmentFormDescriptor,
+///     PqKeyCommitmentFormDescriptor,
+/// };
+///
+/// // Arrange
+/// let declaration = IdentityStageMemberDeclaration::try_new(
+///     IdentityStageMemberDeclarationConstructorParams {
+///         identifier: IdentityStageIdentifier::AccountLifecycle,
+///         accepted_operations: BTreeSet::from([IdentityStageOperationKind::RotatePqKeyCommitment]),
+///         accepted_chain_forms: BTreeSet::from([SuiteChainFormsIdentifier::ChainPq]),
+///         accepted_intent_forms: BTreeSet::from([SignedIntentFormDescriptor::PqNativeMlDsa87]),
+///         accepted_handshake_forms: BTreeSet::from([
+///             HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///         ]),
+///         accepted_pq_commitment_forms: BTreeSet::from([
+///             PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///             PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87,
+///         ]),
+///         accepted_did_anchor_forms: BTreeSet::from([
+///             DidDocumentAnchorFormDescriptor::OnChainJcsDigest,
+///         ]),
+///         accepted_recipient_envelope_public_key_forms: BTreeSet::from([
+///             EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient,
+///         ]),
+///         accepted_recipient_pop_forms: BTreeSet::from([
+///             PopStatementFormDescriptor::MlweCat5T1ShortKeyPop,
+///         ]),
+///         accepted_pairwise_public_key_forms: BTreeSet::from([
+///             EnvelopePublicKeyFormDescriptor::MlKem1024PairwiseEphemeral,
+///         ]),
+///         accepted_pairwise_pop_forms: BTreeSet::from([
+///             PopStatementFormDescriptor::MlKem1024PairwiseDeviceBinding,
+///         ]),
+///         accepted_pairwise_wrap_coins_forms: BTreeSet::from([
+///             WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync,
+///         ]),
+///         accepted_signing_origins: BTreeSet::from([IdentitySigningOrigin::LocalCustodyKey]),
+///         accepted_device_roles: BTreeSet::from([IdentityDeviceRole::Root]),
+///         accepted_custody_capabilities: BTreeSet::from([IdentityCustodyCapability::Signing]),
+///         accepted_submission_modes: BTreeSet::from([IdentitySubmissionMode::RelayerSubmitted]),
+///         inner_family_selections: BTreeSet::from([
+///             IdentityStageInnerFamilySelection::Custody,
+///             IdentityStageInnerFamilySelection::Chain,
+///             IdentityStageInnerFamilySelection::Submission,
+///             IdentityStageInnerFamilySelection::IdempotencyStore,
+///         ]),
+///         required_cross_slot_relations: BTreeSet::from([
+///             IdentityStageCrossSlotRelation::PrincipalMatchesChainForms,
+///             IdentityStageCrossSlotRelation::SignedIntentMatchesChainAndAction,
+///             IdentityStageCrossSlotRelation::PqRotationSignedByExistingMlDsa87Anchor,
+///         ]),
+///         operation_side_effects: BTreeMap::from([(
+///             IdentityStageOperationKind::RotatePqKeyCommitment,
+///             IdentityStageSideEffectDeclaration::Irreversible(
+///                 IdentityStageIrreversibleEffectDeclaration {
+///                     finality: IdentityStageFinalityDeclaration::Resumable {
+///                         can_refuse_after_admission: true,
+///                     },
+///                     crash_repetition:
+///                         IdentityStageCrashRepetitionBehavior::DeduplicatedByServiceIdentity,
+///                 },
+///             ),
+///         )]),
+///     },
+/// )?;
+/// let plan_params = IdentityStagePlanParameters::try_new(
+///     IdentityStagePlanParametersConstructorParams {
+///         chain_forms: SuiteChainFormsIdentifier::ChainPq,
+///         caip2_chain_id: Caip2ChainId::try_new(Caip2ChainIdConstructorParams {
+///             namespace: Caip2ChainNamespace::ChainPq,
+///             chain_id: 512_001,
+///         })?,
+///         signing_origin: IdentitySigningOrigin::LocalCustodyKey,
+///         acting_device_role: IdentityDeviceRole::Root,
+///         required_custody_capabilities: BTreeSet::from([IdentityCustodyCapability::Signing]),
+///         admit_crash_repetition: false,
+///         operation_params: IdentityStageOperationPlanParams::RotatePqKeyCommitment(
+///             RotatePqKeyCommitmentPlanParams {
+///                 submission_mode: IdentitySubmissionMode::RelayerSubmitted,
+///             },
+///         ),
+///     },
+/// )?;
+/// let input_forms = IdentityStageInputFormBundle::RotatePqKeyCommitment(
+///     RotatePqKeyCommitmentInputForms {
+///         principal_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+///         signed_intent_form: SignedIntentFormDescriptor::PqNativeMlDsa87,
+///         current_pq_key_commitment_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///         next_pq_key_commitment_form: PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87,
+///     },
+/// );
+///
+/// // Act
+/// let output = admit_identity_stage_composition(IdentityStageAcceptanceParams {
+///     declaration: &declaration,
+///     plan_params: &plan_params,
+///     input_forms,
+/// })?;
+///
+/// // Assert
+/// assert_eq!(
+///     output.output_form(),
+///     IdentityStageOutputFormDescriptor::RotatedPqKeyCommitment
+/// );
+/// assert_eq!(output.principal_form(), PrincipalIdFormDescriptor::ProtocolBytes64);
+/// assert_eq!(output.inherited_fields().len(), 2);
+/// assert!(output.inherited_fields().contains(&IdentityStageFieldInheritance {
+///     output_field: IdentityStageOutputField::PrincipalForm,
+///     inherited_from_slot: IdentityStageInputSlot::Principal,
+/// }));
+/// assert!(output.inherited_fields().contains(&IdentityStageFieldInheritance {
+///     output_field: IdentityStageOutputField::PqKeyCommitmentForm,
+///     inherited_from_slot: IdentityStageInputSlot::PqKeyCommitment,
+/// }));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+///
+/// ```
+/// // Covers: IC-05, X33, BRANCH-ACCEPTANCE-PQ-KEY-COMMITMENT-FORM-MISMATCH, BRANCH-REFUSAL-DISPLAY-AND-LEAF-SOURCE
+/// // Contract: admit_identity_stage_composition refuses non-RotationGuardedMlDsa87 next_pq_key_commitment_form with secret-free Display and Error::source() == None.
+/// // Arrange: RotatePqKeyCommitment plan paired with InitialMlDsa87Anchor on next_pq_key_commitment_form.
+/// // Act: call admit_identity_stage_composition and inspect Display and std::error::Error::source.
+/// // Assert: returns Err(PqKeyCommitmentFormMismatch), Display names rotation_guarded_ml_dsa_87, and source() is None.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::error::Error;
+/// use identity_stage_port::acceptance::{
+///     IdentityStageAcceptanceParams, IdentityStageCompositionRefusal,
+///     admit_identity_stage_composition,
+/// };
+/// use identity_stage_port::declaration::{
+///     IdentityCustodyCapability, IdentityDeviceRole, IdentitySigningOrigin,
+///     IdentityStageCrashRepetitionBehavior, IdentityStageCrossSlotRelation,
+///     IdentityStageFinalityDeclaration, IdentityStageIdentifier, IdentityStageInnerFamilySelection,
+///     IdentityStageInputFormBundle, IdentityStageIrreversibleEffectDeclaration,
+///     IdentityStageMemberDeclaration, IdentityStageMemberDeclarationConstructorParams,
+///     IdentityStageOperationKind, IdentityStageOperationPlanParams, IdentityStagePlanParameters,
+///     IdentityStagePlanParametersConstructorParams, IdentityStageSideEffectDeclaration,
+///     IdentitySubmissionMode, RotatePqKeyCommitmentInputForms, RotatePqKeyCommitmentPlanParams,
+/// };
+/// use protocol_products::compatibility_suite::SuiteChainFormsIdentifier;
+/// use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+/// use protocol_products::envelope_and_pop_forms::{
+///     EnvelopePublicKeyFormDescriptor, PopStatementFormDescriptor, WrapCoinsFormDescriptor,
+/// };
+/// use protocol_products::intent_and_voucher_forms::{
+///     Caip2ChainId, Caip2ChainIdConstructorParams, Caip2ChainNamespace, SignedIntentFormDescriptor,
+/// };
+/// use protocol_products::key_commitment::{
+///     DidDocumentAnchorFormDescriptor, HandshakeKeyCommitmentFormDescriptor,
+///     PqKeyCommitmentFormDescriptor,
+/// };
+///
+/// // Arrange
+/// let declaration = IdentityStageMemberDeclaration::try_new(
+///     IdentityStageMemberDeclarationConstructorParams {
+///         identifier: IdentityStageIdentifier::AccountLifecycle,
+///         accepted_operations: BTreeSet::from([IdentityStageOperationKind::RotatePqKeyCommitment]),
+///         accepted_chain_forms: BTreeSet::from([SuiteChainFormsIdentifier::ChainPq]),
+///         accepted_intent_forms: BTreeSet::from([SignedIntentFormDescriptor::PqNativeMlDsa87]),
+///         accepted_handshake_forms: BTreeSet::from([
+///             HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///         ]),
+///         accepted_pq_commitment_forms: BTreeSet::from([
+///             PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///             PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87,
+///         ]),
+///         accepted_did_anchor_forms: BTreeSet::from([
+///             DidDocumentAnchorFormDescriptor::OnChainJcsDigest,
+///         ]),
+///         accepted_recipient_envelope_public_key_forms: BTreeSet::from([
+///             EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient,
+///         ]),
+///         accepted_recipient_pop_forms: BTreeSet::from([
+///             PopStatementFormDescriptor::MlweCat5T1ShortKeyPop,
+///         ]),
+///         accepted_pairwise_public_key_forms: BTreeSet::from([
+///             EnvelopePublicKeyFormDescriptor::MlKem1024PairwiseEphemeral,
+///         ]),
+///         accepted_pairwise_pop_forms: BTreeSet::from([
+///             PopStatementFormDescriptor::MlKem1024PairwiseDeviceBinding,
+///         ]),
+///         accepted_pairwise_wrap_coins_forms: BTreeSet::from([
+///             WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync,
+///         ]),
+///         accepted_signing_origins: BTreeSet::from([IdentitySigningOrigin::LocalCustodyKey]),
+///         accepted_device_roles: BTreeSet::from([IdentityDeviceRole::Root]),
+///         accepted_custody_capabilities: BTreeSet::from([IdentityCustodyCapability::Signing]),
+///         accepted_submission_modes: BTreeSet::from([IdentitySubmissionMode::RelayerSubmitted]),
+///         inner_family_selections: BTreeSet::from([
+///             IdentityStageInnerFamilySelection::Custody,
+///             IdentityStageInnerFamilySelection::Chain,
+///             IdentityStageInnerFamilySelection::Submission,
+///             IdentityStageInnerFamilySelection::IdempotencyStore,
+///         ]),
+///         required_cross_slot_relations: BTreeSet::from([
+///             IdentityStageCrossSlotRelation::PrincipalMatchesChainForms,
+///             IdentityStageCrossSlotRelation::SignedIntentMatchesChainAndAction,
+///             IdentityStageCrossSlotRelation::PqRotationSignedByExistingMlDsa87Anchor,
+///         ]),
+///         operation_side_effects: BTreeMap::from([(
+///             IdentityStageOperationKind::RotatePqKeyCommitment,
+///             IdentityStageSideEffectDeclaration::Irreversible(
+///                 IdentityStageIrreversibleEffectDeclaration {
+///                     finality: IdentityStageFinalityDeclaration::Resumable {
+///                         can_refuse_after_admission: true,
+///                     },
+///                     crash_repetition:
+///                         IdentityStageCrashRepetitionBehavior::DeduplicatedByServiceIdentity,
+///                 },
+///             ),
+///         )]),
+///     },
+/// )?;
+/// let plan_params = IdentityStagePlanParameters::try_new(
+///     IdentityStagePlanParametersConstructorParams {
+///         chain_forms: SuiteChainFormsIdentifier::ChainPq,
+///         caip2_chain_id: Caip2ChainId::try_new(Caip2ChainIdConstructorParams {
+///             namespace: Caip2ChainNamespace::ChainPq,
+///             chain_id: 512_001,
+///         })?,
+///         signing_origin: IdentitySigningOrigin::LocalCustodyKey,
+///         acting_device_role: IdentityDeviceRole::Root,
+///         required_custody_capabilities: BTreeSet::from([IdentityCustodyCapability::Signing]),
+///         admit_crash_repetition: false,
+///         operation_params: IdentityStageOperationPlanParams::RotatePqKeyCommitment(
+///             RotatePqKeyCommitmentPlanParams {
+///                 submission_mode: IdentitySubmissionMode::RelayerSubmitted,
+///             },
+///         ),
+///     },
+/// )?;
+/// let input_forms = IdentityStageInputFormBundle::RotatePqKeyCommitment(
+///     RotatePqKeyCommitmentInputForms {
+///         principal_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+///         signed_intent_form: SignedIntentFormDescriptor::PqNativeMlDsa87,
+///         current_pq_key_commitment_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///         next_pq_key_commitment_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///     },
+/// );
+///
+/// // Act
+/// let refusal = admit_identity_stage_composition(IdentityStageAcceptanceParams {
+///     declaration: &declaration,
+///     plan_params: &plan_params,
+///     input_forms,
+/// })
+/// .err()
+/// .ok_or("expected PqKeyCommitmentFormMismatch refusal")?;
+/// let rendered = refusal.to_string();
+///
+/// // Assert
+/// assert_eq!(
+///     refusal,
+///     IdentityStageCompositionRefusal::PqKeyCommitmentFormMismatch {
+///         expected_form: PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87,
+///         actual_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///     }
+/// );
+/// assert!(rendered.contains(PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87.name()));
+/// assert!(refusal.source().is_none());
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn admit_identity_stage_composition(
+    params: IdentityStageAcceptanceParams<'_>,
+) -> IdentityStageAcceptanceReturn {
+    policy_checks::check_member_and_policy(params)?;
+    slot_checks::check_slots_and_build_output(params)
+}
+
+const _: AdmitIdentityStageCompositionFn = admit_identity_stage_composition;
