@@ -229,3 +229,58 @@
 //!   Decision: compares `reason`, `has_returned_source()`, and pairwise ordered `PublishStageSingleUseInputForm` equality across carried `unconsumed_single_use_inputs` while ignoring opaque `returned_source` identity.
 //!   Dependency: `PartialEq::eq` and `PublishStageSingleUseInput::input_form`.
 //!   Outcome: returns `true` iff `reason`, `has_returned_source()`, and ordered single-use input forms match.
+
+mod error_fmt;
+mod family_error;
+mod identifiers;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod single_use_and_refusal;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_construction;
+#[cfg(test)]
+mod test_error_formatting;
+#[cfg(test)]
+mod test_error_inspection_and_recovery;
+#[cfg(test)]
+mod test_error_validation;
+#[cfg(test)]
+mod test_narrowed_refusal;
+#[cfg(test)]
+mod test_single_use_and_refusal;
+
+pub use self::interface::{
+    AmbiguousLiveLeaseConflictErrorParams, BoxedMemberError, ClaimVoucherRejectionReason,
+    ClaimVoucherRejectionReasonAdmissionReturn, ContentTermsRejectionReason,
+    ContentTermsRejectionReasonAdmissionReturn, DynErrorSourceRef, DynSendSyncErrorRef,
+    KeyHierarchyRejectionReason, KeyHierarchyRejectionReasonAdmissionReturn,
+    PostEffectMemberErrorParams, PreEffectMemberErrorParams, PreEffectRefusalErrorParams,
+    PublishStageDisposition, PublishStageDispositionAdmissionReturn, PublishStageError,
+    PublishStageErrorBuildError, PublishStageErrorBuildErrorParts, PublishStageErrorBuildReturn,
+    PublishStageErrorCause, PublishStageErrorConstructorParams, PublishStageErrorDomain,
+    PublishStageErrorDomainAdmissionReturn, PublishStageErrorValidationError,
+    PublishStageFailedCapability, PublishStageFailedCapabilityAdmissionReturn,
+    PublishStagePostEffectDisposition, PublishStagePreEffectDisposition,
+    PublishStagePreEffectRefusalDetail, PublishStageRecoveryAction,
+    PublishStageRecoveryActionAdmissionReturn, PublishStageRefusalDetail,
+    PublishStageRefusalDetailKind, PublishStageRefusalDetailKindAdmissionReturn,
+    PublishStageSettledOrValueDisposition, PublishStageSettledRefusalDetail,
+    PublishStageSingleUseInput, PublishStageSingleUseInputForm, PublishStageSingleUseInputKind,
+    PublishStageSingleUseInputKindAdmissionReturn, SettledRefusalErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AmbiguousLiveLeaseConflictErrorParamsOverrides, PostEffectMemberErrorParamsOverrides,
+    PreEffectMemberErrorParamsOverrides, PreEffectRefusalErrorParamsOverrides,
+    PublishStageErrorBuildErrorOverrides, PublishStageErrorBuildErrorPartsOverrides,
+    PublishStageErrorConstructorParamsOverrides, SettledRefusalErrorParamsOverrides,
+    build_ambiguous_live_lease_conflict_error_params, build_post_effect_member_error_params,
+    build_pre_effect_member_error_params, build_pre_effect_refusal_error_params,
+    build_publish_stage_error_build_error, build_publish_stage_error_build_error_parts,
+    build_publish_stage_error_constructor_params, build_publish_stage_member_error,
+    build_publish_stage_refusal_error, build_settled_refusal_error_params,
+};
