@@ -1,6 +1,5 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-submission-port\packages\submission-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.59s
+    Checking identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-identity-stage-error\packages\identity-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.80s
