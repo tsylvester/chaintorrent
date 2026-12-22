@@ -1,16 +1,23 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-   Doc-tests delivery_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+   Doc-tests claim_verifier_port
 
-running 8 tests
-test packages\delivery-stage-port\src\declaration\interface.rs - declaration::interface::DeliveryStageIdentifier (line 57) ... ok
-test packages\delivery-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::AssetScopeGrantForm (line 194) ... ok
-test packages\delivery-stage-port\src\declaration\interface.rs - declaration::interface::DeliveryStageInputSlot (line 204) ... ok
-test packages\delivery-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::ArchiveEnvelopePickupForm (line 277) ... ok
-test packages\delivery-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::ResaleTransferForm (line 127) ... ok
-test packages\delivery-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::MintDeliveryForm (line 55) ... ok
-test packages\delivery-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::ClaimLineageForm (line 345) ... ok
-test packages\delivery-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::DeliveryStageFinalityDeclaration (line 437) ... ok
+running 15 tests
+test packages\claim-verifier-port\src\declaration\interface.rs - declaration::interface::ClaimVerifierVoucherVersion (line 181) ... ok
+test packages\claim-verifier-port\src\declaration\interface_records.rs - declaration::interface_records::ClaimVerifierUpstreamTargetDescriptor (line 267) ... ok
+test packages\claim-verifier-port\src\error\interface.rs - error::interface::ClaimVerifierError (line 209) ... ok
+test packages\claim-verifier-port\src\port\interface.rs - port::interface::ClaimVerifierPortParams (line 20) ... ok
+test packages\claim-verifier-port\src\declaration\interface_error.rs - declaration::interface_error::ClaimVerifierDeclarationError (line 29) ... ok
+test packages\claim-verifier-port\src\declaration\interface.rs - declaration::interface::VerifierKeyStatus (line 217) ... ok
+test packages\claim-verifier-port\src\declaration\interface.rs - declaration::interface::ClaimVerifierIdentifier (line 128) ... ok
+test packages\claim-verifier-port\src\error\interface.rs - error::interface::ClaimVerifierError (line 262) ... ok
+test packages\claim-verifier-port\src\error\interface.rs - error::interface::ClaimVerifierRecoveryAction (line 73) ... ok
+test packages\claim-verifier-port\src\declaration\interface_records.rs - declaration::interface_records::VerifierKeyRecord (line 101) ... ok
+test packages\claim-verifier-port\src\declaration\interface_envelopes.rs - declaration::interface_envelopes::ClaimVoucherRequestInput (line 86) ... ok
+test packages\claim-verifier-port\src\error\interface.rs - error::interface::ClaimVerifierDisposition (line 22) ... ok
+test packages\claim-verifier-port\src\declaration\interface_records.rs - declaration::interface_records::VerifierKeyValidityWindow (line 40) ... ok
+test packages\claim-verifier-port\src\port\interface.rs - port::interface::IClaimVerifierPort (line 119) ... ok
+test packages\claim-verifier-port\src\declaration\interface_records.rs - declaration::interface_records::VoucherDeduplicationIdentity (line 187) ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 2.64s; merged doctests compilation took 2.54s
+all doctests ran in 2.78s; merged doctests compilation took 2.64s

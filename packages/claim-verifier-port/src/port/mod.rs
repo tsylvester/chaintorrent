@@ -47,3 +47,15 @@
 //! - `IClaimVerifierPort` exposes one cohesive `invoke` method over closed `ClaimVerifierPayload` and `ClaimVerifierOutput` envelopes rather than separate per-operation methods or a synchronous `declaration` method because every `claim-verifier-port` implementer provides all three `ClaimVerifierOperationKind` capabilities behind one uniform three-slot `Send`-future dispatch surface matching the family call boundary, while member declarations are collected from each member package ahead of the fold before runtime port instances are constructed.
 //! - `IClaimVerifierPort::invoke` returns `ClaimVerifierCallFuture<'a>` (`Pin<Box<dyn Future<Output = ClaimVerifierPortReturn> + Send + 'a>>`) rather than `async fn` or `impl Future` because `claim-verifier-port` is an adapter-bearing outside-service family whose trait objects cross `Arc<dyn IClaimVerifierPort>` boundaries across multithreaded `Send` tasks, requiring strict `dyn`-compatibility without associated types or generic parameters.
 //! - `ClaimVerifierPortParams` exposes `pub plan_params: ClaimVerifierPlanParams` with zero `try_new` constructor and zero production `Default` because `ClaimVerifierPlanParams` already enforces every parameter invariant at construction, keeping port-call parameters extensible by field addition while carrying zero collaborators and zero unvalidated state.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+pub use self::interface::{
+    ClaimVerifierCallFuture, ClaimVerifierPortParams, ClaimVerifierPortReturn, IClaimVerifierPort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{ClaimVerifierPortParamsOverrides, build_claim_verifier_port_params};
