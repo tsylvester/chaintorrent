@@ -1,35 +1,35 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling delivery-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-delivery-stage-call\packages\delivery-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.58s
+   Compiling identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-stage-call\packages\identity-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.26s
 ────────────
- Nextest run ID 60003ca1-73ab-49db-9593-300ceafd6bbe with nextest profile: measure
-    Starting 27 tests across 1 binary (124 tests skipped)
-        PASS [   0.441s] ( 1/27) delivery-stage-port call::test_consumer_contract::consumer_contract_passes_complete_four_section_suite
-        PASS [   0.436s] ( 2/27) delivery-stage-port call::test_contract_types::function_mocks_match_exact_signatures_and_return_defaults
-        PASS [   0.446s] ( 3/27) delivery-stage-port call::test_extract_forms::extract_input_forms_projects_resale_unchained_and_chained
-        PASS [   0.480s] ( 4/27) delivery-stage-port call::test_extract_forms::extract_input_forms_projects_mint_priced_and_unpriced_without_consuming
-        PASS [   0.517s] ( 5/27) delivery-stage-port call::test_producer_contract::producer_contract_passes_full_fresh_and_resume_suite
-        PASS [   0.666s] ( 6/27) delivery-stage-port call::test_consumer_refusals::consumer_contract_detects_all_refused_form_and_cd08_violations
-        PASS [   0.764s] ( 7/27) delivery-stage-port call::test_extract_forms::extract_input_forms_projects_archive_pickup_slots
-        PASS [   0.772s] ( 8/27) delivery-stage-port call::test_call::call_deps_debug_lists_sorted_identifier_names_without_port_internals
-        PASS [   0.772s] ( 9/27) delivery-stage-port call::test_contract_types::contract_closed_sets_order_spellings_and_contract_deps_debug_hold
-        PASS [   0.773s] (10/27) delivery-stage-port call::test_call_outcomes::call_delivery_stage_forwards_member_errors_unchanged_with_opaque_source_and_recovery
-        PASS [   0.773s] (11/27) delivery-stage-port call::test_call_outcomes::call_delivery_stage_forwards_member_success_and_is_cancel_safe
-        PASS [   0.777s] (12/27) delivery-stage-port call::test_producer_contract::producer_contract_refuses_port_plan_and_resume_scope_mismatches
-        PASS [   0.777s] (13/27) delivery-stage-port call::test_producer_contract::producer_contract_preserves_call_failure_source_and_recovery
-        PASS [   4.767s] (14/27) delivery-stage-port call::test_extract_forms::extract_input_forms_projects_asset_scope_grant_unchained_and_chained
-        PASS [   4.767s] (15/27) delivery-stage-port call::test_producer_defects::producer_contract_detects_commit_archive_lineage_saga_and_hygiene_defects
-        PASS [   4.767s] (16/27) delivery-stage-port call::test_call::call_delivery_stage_refuses_envelope_operation_and_claim_lineage_mode_mismatches
-        PASS [   4.767s] (17/27) delivery-stage-port call::test_producer_contract::producer_contract_refuses_missing_declared_form_coverage
-        PASS [   4.767s] (18/27) delivery-stage-port call::test_consumer_contract::consumer_contract_surfaces_accepted_and_bound_admitted_failures
-        PASS [   4.767s] (19/27) delivery-stage-port call::test_producer_contract::producer_contract_refuses_fresh_case_failing_acceptance
-        PASS [   4.767s] (20/27) delivery-stage-port call::test_call::call_delivery_stage_unselected_identifier_recovers_all_single_use_inputs
-        PASS [   4.774s] (21/27) delivery-stage-port call::test_consumer_contract::consumer_contract_refuses_empty_sections_and_unregistered_member
-        PASS [   4.767s] (22/27) delivery-stage-port call::test_producer_contract::producer_contract_refuses_empty_cases_and_unregistered_member
-        PASS [   4.775s] (23/27) delivery-stage-port call::test_call::call_delivery_stage_refuses_disallowed_execution_scopes
-        PASS [   4.767s] (24/27) delivery-stage-port call::test_consumer_refusals::consumer_contract_detects_all_value_refusal_violations
-        PASS [   4.767s] (25/27) delivery-stage-port call::test_extract_forms::extract_input_forms_projects_all_four_claim_lineage_modes
-        PASS [   4.767s] (26/27) delivery-stage-port call::test_producer_defects::producer_contract_detects_core_delivery_and_settlement_defects
-        PASS [   4.768s] (27/27) delivery-stage-port call::test_contract_types::contract_error_display_and_source_cover_all_twenty_variants
+ Nextest run ID ed2be665-44b4-4707-8b4a-8b6cf05e34f1 with nextest profile: measure
+    Starting 27 tests across 1 binary (80 tests skipped)
+        PASS [   0.445s] ( 1/27) identity-stage-port call::test_producer_contract::producer_contract_reports_fresh_and_resume_call_failures
+        PASS [   0.507s] ( 2/27) identity-stage-port call::test_producer_contract::producer_contract_refuses_case_rejected_by_acceptance_with_source
+        PASS [   0.599s] ( 3/27) identity-stage-port call::test_producer_contract::producer_contract_succeeds_over_all_eleven_operations_and_resumes
+        PASS [   0.629s] ( 4/27) identity-stage-port call::test_producer_contract::producer_contract_refuses_empty_misplaced_or_incomplete_cases
+        PASS [   0.642s] ( 5/27) identity-stage-port call::test_producer_contract::producer_contract_detects_every_output_conformance_and_receipt_decode_defect
+        PASS [   0.646s] ( 6/27) identity-stage-port call::test_call::call_identity_stage_refuses_unselected_identifier_and_recovers_single_use_inputs
+        PASS [   0.646s] ( 7/27) identity-stage-port call::test_call_outcomes::call_identity_stage_succeeds_across_all_operations_resume_and_cancel_drop
+        PASS [   0.652s] ( 8/27) identity-stage-port call::test_consumer_contract::consumer_contract_detects_bound_admittance_and_refusal_violations
+        PASS [   0.670s] ( 9/27) identity-stage-port call::test_call::call_identity_stage_refuses_mismatched_fresh_operation_and_recovers_intent
+        PASS [   0.678s] (10/27) identity-stage-port call::test::call_deps_and_contract_debug_format_metadata_only_without_secrets
+        PASS [   0.679s] (11/27) identity-stage-port call::test::contract_error_display_and_source_cover_every_variant
+        PASS [   0.678s] (12/27) identity-stage-port call::test_consumer_probes::consumer_contract_detects_malformed_encoding_single_use_and_secret_leak_violations
+        PASS [   0.679s] (13/27) identity-stage-port call::test_consumer_probes::consumer_contract_enforces_declared_bounds_for_chain_pq_declarations
+        PASS [   0.685s] (14/27) identity-stage-port call::test_consumer_probes::consumer_contract_succeeds_across_all_operations_bounds_and_thirteen_malformed_generators
+        PASS [   0.697s] (15/27) identity-stage-port call::test_consumer_probes::consumer_contract_operation_mismatch_verifier_rejects_ok_and_non_value_refusal
+        PASS [   0.696s] (16/27) identity-stage-port call::test_producer_contract::producer_contract_detects_raw_secret_leak_in_output_diagnostics
+        PASS [   0.707s] (17/27) identity-stage-port call::test_call_outcomes::call_identity_stage_forwards_live_lease_conflicts_on_fresh_and_resume
+        PASS [   0.717s] (18/27) identity-stage-port call::test_call_outcomes::call_identity_stage_forwards_member_error_preserving_opaque_source_and_single_use_inputs
+        PASS [   0.723s] (19/27) identity-stage-port call::test::output_mismatch_error_display_and_source_cover_all_three_variants
+        PASS [   0.723s] (20/27) identity-stage-port call::test_consumer_contract::consumer_contract_refuses_unregistered_member_identifier
+        PASS [   0.726s] (21/27) identity-stage-port call::test_consumer_contract::consumer_contract_reports_accepted_fresh_and_resume_case_failures
+        PASS [   0.737s] (22/27) identity-stage-port call::test_call::call_identity_stage_refuses_fresh_plan_bound_violations_before_dispatch
+        PASS [   0.737s] (23/27) identity-stage-port call::test_consumer_contract::consumer_contract_detects_admitted_unaccepted_descriptor_variant
+        PASS [   0.739s] (24/27) identity-stage-port call::test_call_outcomes::call_identity_stage_refuses_settled_output_mismatches_with_typed_source
+        PASS [   0.749s] (25/27) identity-stage-port call::test::contract_closed_enums_preserve_strict_ord_and_distinct_snake_case_spellings
+        PASS [   0.762s] (26/27) identity-stage-port call::test_producer_contract::producer_contract_refuses_unregistered_member_identifier
+        PASS [   0.824s] (27/27) identity-stage-port call::test_consumer_contract::consumer_contract_refuses_invalid_params_coverage_and_baselines
 ────────────
-     Summary [   4.776s] 27 tests run: 27 passed, 124 skipped
+     Summary [   0.825s] 27 tests run: 27 passed, 80 skipped

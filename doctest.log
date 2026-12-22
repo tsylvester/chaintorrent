@@ -1,11 +1,9 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
-   Doc-tests delivery_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+   Doc-tests identity_stage_port
 
-running 3 tests
-test packages\delivery-stage-port\src\call\interface.rs - call::interface::DeliveryStageCallDeps (line 28) ... ok
-test packages\delivery-stage-port\src\call\call_dispatch.rs - call::call_dispatch::call_delivery_stage (line 240) ... ok
-test packages\delivery-stage-port\src\call\interface.rs - call::interface::DeliveryStageCallParams (line 61) ... ok
+running 1 test
+test packages\identity-stage-port\src\call\mod.rs - call::call_identity_stage (line 306) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.01s
 
-all doctests ran in 2.20s; merged doctests compilation took 2.04s
+all doctests ran in 3.51s; merged doctests compilation took 3.34s

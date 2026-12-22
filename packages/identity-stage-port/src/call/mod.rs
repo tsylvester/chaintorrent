@@ -208,3 +208,345 @@
 //!   Decision: tallies verified accepted fresh cases, resume cases, unaccepted variant refusals, bound checks, malformed samples, and single-use move recoveries via saturating arithmetic (`usize::saturating_add`).
 //!   Dependency: `admit_identity_stage_composition`, `call_identity_stage`, `protocol-products` generators, and `usize::saturating_add`.
 //!   Outcome: resolves to `Ok(IdentityStageConsumerContractSuccessReturn { accepted_cases_verified, resume_cases_verified, unaccepted_variants_refused, bound_checks_verified, malformed_samples_refused, single_use_recoveries_verified })`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_malformed_suites;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_probes;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_unaccepted_and_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_unaccepted_policy;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_checks;
+mod diagnostics;
+mod dispatch;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_baselines;
+#[cfg(any(test, feature = "test-support"))]
+mod producer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod secret_scan;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call;
+#[cfg(test)]
+mod test_call_outcomes;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_consumer_probes;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_support;
+#[cfg(test)]
+mod test_support_cases;
+#[cfg(test)]
+mod test_support_outputs;
+
+use crate::declaration::{IdentityStageCallParams, IdentityStagePayload};
+use crate::port::IdentityStageCallFuture;
+
+pub use self::interface::{
+    IdentityStageCallDeps, IdentityStageCallFn, IdentityStageCallOutputMismatchError,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    IdentityStageBindBaseline, IdentityStageConformanceDefect, IdentityStageConsumerBaselines,
+    IdentityStageConsumerContractFn, IdentityStageConsumerContractFuture,
+    IdentityStageConsumerContractParams, IdentityStageConsumerContractPayload,
+    IdentityStageConsumerContractReturn, IdentityStageConsumerContractSuccessReturn,
+    IdentityStageContractCase, IdentityStageContractCheck, IdentityStageContractDeps,
+    IdentityStageContractError, IdentityStagePairingBaseline, IdentityStageProducerContractFn,
+    IdentityStageProducerContractFuture, IdentityStageProducerContractParams,
+    IdentityStageProducerContractPayload, IdentityStageProducerContractReturn,
+    IdentityStageProducerContractSuccessReturn, IdentityStageRegisterEnvelopeBaseline,
+    IdentityStageRotateAuthorityBaseline, MAX_CONTRACT_SAMPLES_PER_SLOT,
+    MIN_CONTRACT_SAMPLES_PER_SLOT,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    IdentityStageBindBaselineOverrides, IdentityStageCallDepsOverrides,
+    IdentityStageConsumerBaselinesOverrides, IdentityStageConsumerContractParamsOverrides,
+    IdentityStageConsumerContractPayloadOverrides,
+    IdentityStageConsumerContractSuccessReturnOverrides, IdentityStageContractCaseOverrides,
+    IdentityStageContractDepsOverrides, IdentityStagePairingBaselineOverrides,
+    IdentityStageProducerContractParamsOverrides, IdentityStageProducerContractPayloadOverrides,
+    IdentityStageProducerContractSuccessReturnOverrides,
+    IdentityStageRegisterEnvelopeBaselineOverrides, IdentityStageRotateAuthorityBaselineOverrides,
+    build_identity_stage_bind_baseline, build_identity_stage_call_deps,
+    build_identity_stage_consumer_baselines, build_identity_stage_consumer_contract_params,
+    build_identity_stage_consumer_contract_payload,
+    build_identity_stage_consumer_contract_success_return, build_identity_stage_contract_case,
+    build_identity_stage_contract_deps, build_identity_stage_pairing_baseline,
+    build_identity_stage_producer_contract_params, build_identity_stage_producer_contract_payload,
+    build_identity_stage_producer_contract_success_return,
+    build_identity_stage_register_envelope_baseline,
+    build_identity_stage_rotate_authority_baseline, mock_call_identity_stage,
+    mock_run_identity_stage_consumer_contract, mock_run_identity_stage_producer_contract,
+};
+
+/// Sole production family call entrypoint into `identity-stage-port` supporting `Fresh` and key-only `ResumeByKey` envelopes (`IW-01`..`IW-07`, `EC-04`, `LC-13`, `X33`).
+///
+/// Looks up the member port handle in `deps.members` without branching on `IdentityStageIdentifier` variants, verifies pre-dispatch operation parity and plan-to-input bounds on `Fresh` payloads while moving unconsumed single-use inputs intact into `IdentityStageError` on pre-effect refusal, delegates to `IIdentityStagePort::invoke` without holding any `tracing` span guard or lock across `.await`, verifies post-invoke operation and principal-form parity, and emits secret-free `tracing` events.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IW-01, IW-04, IW-05, LC-13, X33, BRANCH-CALL-DEPS-DEBUG-SECRET-FREE, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-MEMBER-SUCCESS
+/// // Contract: call_identity_stage refuses unselected identifiers with intact SignedIntent move recovery and dispatches registered members over Fresh and ResumeByKey envelopes with secret-free IdentityStageCallDeps Debug.
+/// // Arrange: an empty IdentityStageCallDeps and a wired IdentityStageCallDeps holding a local IIdentityStagePort implementer, plus a Fresh BindIdentity payload and a ResumeByKey payload.
+/// // Act: inspect Debug on wired deps, call call_identity_stage on empty deps (Fresh) and wired deps (Fresh and ResumeByKey), polling each returned Send future to completion.
+/// // Assert: Debug lists "account_lifecycle"; empty deps returns the exact ValueRefusal UnselectedIdentifier IdentityStageError with zero Error::source() and recovers the exact SignedIntentProduct; wired deps returns BoundIdentity on both Fresh and ResumeByKey.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::error::Error;
+/// use std::sync::Arc;
+/// use std::task::{Context, Poll, Waker};
+///
+/// use boundary_wrappers::idempotency_primitives::{
+///     ExecutionStageIdempotencyKeyConstructorParamsOverrides, build_execution_stage_idempotency_key,
+/// };
+/// use identity_stage_port::call::{IdentityStageCallDeps, call_identity_stage};
+/// use identity_stage_port::declaration::{
+///     BindIdentityFreshInput, BindIdentityPlanParams, BoundIdentityOutput, IdentityCustodyCapability,
+///     IdentityDeviceRole, IdentitySigningOrigin, IdentityStageCallParams,
+///     IdentityStageFieldInheritance, IdentityStageFreshInput, IdentityStageIdentifier,
+///     IdentityStageInputSlot, IdentityStageInvocationEnvelope, IdentityStageOperationPlanParams,
+///     IdentityStageOutput, IdentityStageOutputField, IdentityStageOutputFormBundle,
+///     IdentityStageOutputFormBundleConstructorParams, IdentityStageOutputFormDescriptor,
+///     IdentityStagePayload, IdentityStagePlanParameters,
+///     IdentityStagePlanParametersConstructorParams, IdentityStagePortParams,
+///     IdentityStageUnconsumedInputs, IdentitySubmissionMode,
+/// };
+/// use identity_stage_port::error::{
+///     IdentityStageError, IdentityStagePreEffectRefusalDetail, IdentityStagePreEffectRefusalParams,
+/// };
+/// use identity_stage_port::port::{IIdentityStagePort, IdentityStageCallFuture};
+/// use protocol_products::compatibility_suite::SuiteChainFormsIdentifier;
+/// use protocol_products::deployment_identity::{
+///     PrincipalIdConstructorParamsOverrides, build_principal_id,
+/// };
+/// use protocol_products::intent_and_voucher_forms::{
+///     Caip2ChainId, Caip2ChainIdConstructorParams, Caip2ChainNamespace,
+///     SignedIntentConstructorParamsOverrides, build_signed_intent_product,
+/// };
+/// use protocol_products::key_commitment::{
+///     DidDocumentAnchorConstructorParamsOverrides, DidDocumentAnchorFormDescriptor,
+///     HandshakeKeyCommitmentConstructorParamsOverrides, HandshakeKeyCommitmentFormDescriptor,
+///     PqKeyCommitmentConstructorParamsOverrides, build_did_document_anchor,
+///     build_handshake_key_commitment, build_pq_key_commitment,
+/// };
+///
+/// struct ExamplePort;
+///
+/// impl IIdentityStagePort for ExamplePort {
+///     fn invoke<'a>(
+///         &'a self,
+///         params: IdentityStagePortParams,
+///         _payload: IdentityStagePayload,
+///     ) -> IdentityStageCallFuture<'a> {
+///         Box::pin(async move {
+///             let bundle = IdentityStageOutputFormBundle::try_new(
+///                 IdentityStageOutputFormBundleConstructorParams {
+///                     operation_kind: params.plan_params.operation_kind(),
+///                     output_form: IdentityStageOutputFormDescriptor::from_operation_kind(
+///                         params.plan_params.operation_kind(),
+///                     ),
+///                     principal_form: params.plan_params.expected_principal_form(),
+///                     inherited_fields: BTreeSet::from([IdentityStageFieldInheritance {
+///                         output_field: IdentityStageOutputField::PrincipalForm,
+///                         inherited_from_slot: IdentityStageInputSlot::Principal,
+///                     }]),
+///                 },
+///             )
+///             .expect("valid output bundle");
+///             Ok(IdentityStageOutput::BoundIdentity(BoundIdentityOutput {
+///                 principal: build_principal_id(PrincipalIdConstructorParamsOverrides::default()),
+///                 handshake_key_commitment: build_handshake_key_commitment(
+///                     HandshakeKeyCommitmentConstructorParamsOverrides::default(),
+///                 ),
+///                 pq_key_commitment: build_pq_key_commitment(
+///                     PqKeyCommitmentConstructorParamsOverrides::default(),
+///                 ),
+///                 did_document_anchor: build_did_document_anchor(
+///                     DidDocumentAnchorConstructorParamsOverrides::default(),
+///                 ),
+///                 output_form_bundle: bundle,
+///             }))
+///         })
+///     }
+/// }
+///
+/// // Arrange
+/// let caip2 = Caip2ChainId::try_new(Caip2ChainIdConstructorParams {
+///     namespace: Caip2ChainNamespace::Eip155,
+///     chain_id: 8453,
+/// })?;
+/// let plan_params = IdentityStagePlanParameters::try_new(
+///     IdentityStagePlanParametersConstructorParams {
+///         chain_forms: SuiteChainFormsIdentifier::Evm,
+///         caip2_chain_id: caip2,
+///         signing_origin: IdentitySigningOrigin::LocalCustodyKey,
+///         acting_device_role: IdentityDeviceRole::Root,
+///         required_custody_capabilities: BTreeSet::from([IdentityCustodyCapability::Signing]),
+///         admit_crash_repetition: false,
+///         operation_params: IdentityStageOperationPlanParams::BindIdentity(BindIdentityPlanParams {
+///             handshake_form: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///             did_anchor_form: DidDocumentAnchorFormDescriptor::OnChainJcsDigest,
+///             submission_mode: IdentitySubmissionMode::PaymasterSponsored,
+///         }),
+///     },
+/// )?;
+/// let make_fresh = || {
+///     IdentityStageFreshInput::BindIdentity(BindIdentityFreshInput {
+///         principal: build_principal_id(PrincipalIdConstructorParamsOverrides::default()),
+///         signed_intent: build_signed_intent_product(
+///             SignedIntentConstructorParamsOverrides::default(),
+///         ),
+///         handshake_key_commitment: build_handshake_key_commitment(
+///             HandshakeKeyCommitmentConstructorParamsOverrides::default(),
+///         ),
+///         pq_key_commitment: build_pq_key_commitment(
+///             PqKeyCommitmentConstructorParamsOverrides::default(),
+///         ),
+///         did_document_anchor: build_did_document_anchor(
+///             DidDocumentAnchorConstructorParamsOverrides::default(),
+///         ),
+///     })
+/// };
+/// let expected_intent =
+///     build_signed_intent_product(SignedIntentConstructorParamsOverrides::default());
+/// let empty_deps = IdentityStageCallDeps { members: BTreeMap::new() };
+/// let wired_deps = IdentityStageCallDeps {
+///     members: BTreeMap::from([(
+///         IdentityStageIdentifier::AccountLifecycle,
+///         Arc::new(ExamplePort) as Arc<dyn IIdentityStagePort>,
+///     )]),
+/// };
+/// let key = build_execution_stage_idempotency_key(
+///     ExecutionStageIdempotencyKeyConstructorParamsOverrides::default(),
+/// );
+/// let call_params = IdentityStageCallParams {
+///     identifier: IdentityStageIdentifier::AccountLifecycle,
+///     plan_params,
+/// };
+/// let expected_unselected_err =
+///     IdentityStageError::pre_effect_refusal(IdentityStagePreEffectRefusalParams {
+///         detail: IdentityStagePreEffectRefusalDetail::UnselectedIdentifier {
+///             identifier: IdentityStageIdentifier::AccountLifecycle,
+///         },
+///         unconsumed_inputs: IdentityStageUnconsumedInputs::SignedIntent(Box::new(
+///             build_signed_intent_product(SignedIntentConstructorParamsOverrides::default()),
+///         )),
+///     });
+/// let mut cx = Context::from_waker(Waker::noop());
+///
+/// // Act
+/// let debug_text = format!("{wired_deps:?}");
+/// let mut unselected = call_identity_stage(
+///     &empty_deps,
+///     call_params.clone(),
+///     IdentityStagePayload {
+///         idempotency_key: key,
+///         envelope: IdentityStageInvocationEnvelope::Fresh(Box::new(make_fresh())),
+///     },
+/// );
+/// let Poll::Ready(unselected_res) = unselected.as_mut().poll(&mut cx) else {
+///     return Err("unexpected pending future".into());
+/// };
+/// let mut fresh_fut = call_identity_stage(
+///     &wired_deps,
+///     call_params.clone(),
+///     IdentityStagePayload {
+///         idempotency_key: key,
+///         envelope: IdentityStageInvocationEnvelope::Fresh(Box::new(make_fresh())),
+///     },
+/// );
+/// let Poll::Ready(fresh_res) = fresh_fut.as_mut().poll(&mut cx) else {
+///     return Err("unexpected pending future".into());
+/// };
+/// let mut resume_fut = call_identity_stage(
+///     &wired_deps,
+///     call_params,
+///     IdentityStagePayload {
+///         idempotency_key: key,
+///         envelope: IdentityStageInvocationEnvelope::ResumeByKey,
+///     },
+/// );
+/// let Poll::Ready(resume_res) = resume_fut.as_mut().poll(&mut cx) else {
+///     return Err("unexpected pending future".into());
+/// };
+///
+/// // Assert
+/// assert!(debug_text.contains("account_lifecycle"));
+/// let err = unselected_res.expect_err("empty deps must refuse");
+/// assert_eq!(err, expected_unselected_err);
+/// assert!(err.source().is_none());
+/// match err.into_unconsumed_inputs() {
+///     IdentityStageUnconsumedInputs::SignedIntent(recovered) => {
+///         assert_eq!(*recovered, expected_intent);
+///     }
+///     IdentityStageUnconsumedInputs::None
+///     | IdentityStageUnconsumedInputs::PairwisePairing { .. } => {
+///         return Err("expected SignedIntent recovery".into());
+///     }
+/// }
+/// assert_eq!(
+///     fresh_res?.form_descriptor(),
+///     IdentityStageOutputFormDescriptor::BoundIdentity
+/// );
+/// assert_eq!(
+///     resume_res?.form_descriptor(),
+///     IdentityStageOutputFormDescriptor::BoundIdentity
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+#[must_use]
+pub fn call_identity_stage<'a>(
+    deps: &'a IdentityStageCallDeps,
+    params: IdentityStageCallParams,
+    payload: IdentityStagePayload,
+) -> IdentityStageCallFuture<'a> {
+    dispatch::execute_call_identity_stage(deps, params, payload)
+}
+
+const _: IdentityStageCallFn = call_identity_stage;
+
+/// Reusable `test-support` four-slot producer-contract runner verifying complete accepted-operation coverage, acceptance admission, output form-bundle parity, owning product `decode_receipt` conformance, domain invariants, and secret-free output diagnostics (`IW-01`..`IW-07`, `EC-04`, `LC-13`, `X33`).
+#[cfg(any(test, feature = "test-support"))]
+#[must_use]
+pub fn run_identity_stage_producer_contract<'a>(
+    deps: &'a IdentityStageContractDeps<'a>,
+    params: IdentityStageProducerContractParams,
+    payload: IdentityStageProducerContractPayload,
+) -> IdentityStageProducerContractFuture<'a> {
+    producer_contract::execute_producer_contract(deps, params, payload)
+}
+
+#[cfg(any(test, feature = "test-support"))]
+const _: IdentityStageProducerContractFn = run_identity_stage_producer_contract;
+
+/// Reusable `test-support` four-slot consumer-contract runner verifying accepted fresh and resume execution, unaccepted closed descriptor refusals, declared bound admittance and outside-bound refusals, seeded `proptest` malformed-encoding refusals across all 13 `protocol-products` generators, constant-time single-use move recovery, operation-mismatch refusal, and secret-free error diagnostics (`IW-01`..`IW-07`, `EC-04`, `LC-13`, `X33`).
+#[cfg(any(test, feature = "test-support"))]
+#[must_use]
+pub fn run_identity_stage_consumer_contract<'a>(
+    deps: &'a IdentityStageContractDeps<'a>,
+    params: IdentityStageConsumerContractParams,
+    payload: IdentityStageConsumerContractPayload,
+) -> IdentityStageConsumerContractFuture<'a> {
+    consumer_contract::execute_consumer_contract(deps, params, payload)
+}
+
+#[cfg(any(test, feature = "test-support"))]
+const _: IdentityStageConsumerContractFn = run_identity_stage_consumer_contract;
