@@ -29,7 +29,7 @@ pub type WalletErrorDomainAdmissionReturn = Result<WalletErrorDomain, WalletErro
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, XA-04, BS32, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-DISPOSITION-RECOVERY-AND-NARROWING, BRANCH-CAPABILITY-FOR-OPERATION
+/// // Covers: IW-07@v2, XA-04@v2, BS32, BRANCH-CLOSED-SET-ORDER@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-DISPOSITION-RECOVERY-AND-NARROWING, BRANCH-CAPABILITY-FOR-OPERATION
 /// // Contract: closed identifiers parse canonical snake-case spellings, refuse unknown names with typed domain context, narrow dispositions losslessly, and map operations to capabilities.
 /// // Arrange: WalletDisposition::ALL, WalletOperationKind variants, and an unrecognized disposition spelling.
 /// // Act: round-trip try_from_name and name, narrow and re-widen dispositions, map operations via for_operation, and reject an unknown spelling.

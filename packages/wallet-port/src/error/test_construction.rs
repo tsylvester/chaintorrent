@@ -94,7 +94,7 @@ fn assert_default_meta_parts(
     );
 }
 
-/// Covers: IW-07, XA-04, BRANCH-TRY-NEW-POST-CUSTODY-TICKET-REFUSED
+/// Covers: IW-07@v2, XA-04@v2, BRANCH-TRY-NEW-POST-CUSTODY-TICKET-REFUSED
 /// Contract: WalletError::try_new refuses any unconsumed single-use ticket on SettledPostEffectFailure or AmbiguousInFlightFailure for live causes while preserving the ticket by move.
 /// Arrange: post-custody WalletErrorConstructorParams built directly for SettledPostEffectFailure (RefusalDetail) and AmbiguousInFlightFailure (MemberSource), each carrying a presence ticket.
 /// Act: invoke WalletError::try_new for each post-custody row.
@@ -150,7 +150,7 @@ fn try_new_refuses_single_use_ticket_on_post_custody_dispositions_and_preserves_
     }
 } // try_new_refuses_single_use_ticket_on_post_custody_dispositions_and_preserves_ticket
 
-/// Covers: IW-07, XA-04, BRANCH-TRY-NEW-REPLAYED-TICKET-OR-DISPOSITION-REFUSED
+/// Covers: IW-07@v2, XA-04@v2, BRANCH-TRY-NEW-REPLAYED-TICKET-OR-DISPOSITION-REFUSED
 /// Contract: WalletError::try_new refuses any presence ticket on ReplayedFailure (preserving it by move) and refuses unsettled dispositions PreEffectFailure and AmbiguousInFlightFailure on ReplayedFailure.
 /// Arrange: ReplayedFailure WalletErrorConstructorParams built directly with a presence ticket (on ValueRefusal and PreEffectFailure) and without a ticket on PreEffectFailure and AmbiguousInFlightFailure.
 /// Act: invoke WalletError::try_new on each invalid replayed row.
@@ -234,7 +234,7 @@ fn try_new_refuses_replayed_failure_with_ticket_or_unsettled_disposition() {
     }
 } // try_new_refuses_replayed_failure_with_ticket_or_unsettled_disposition
 
-/// Covers: IW-07, XA-04, BS32, BRANCH-TRY-NEW-ADMITTED
+/// Covers: IW-07@v2, XA-04@v2, BS32, BRANCH-TRY-NEW-ADMITTED
 /// Contract: WalletError::try_new admits live recoverable errors with or without a ticket, live post-custody errors without a ticket, and settled replayed failures without a ticket.
 /// Arrange: valid WalletErrorConstructorParams built directly across all admitted disposition, cause, and ticket combinations.
 /// Act: construct WalletError via WalletError::try_new for each admitted row.
@@ -375,7 +375,7 @@ fn try_new_admits_all_valid_disposition_cause_and_ticket_combinations() {
     }
 } // try_new_admits_all_valid_disposition_cause_and_ticket_combinations
 
-/// Covers: IW-07, XA-04, BS32, BRANCH-FROM-VALIDATED-AND-TYPED-CONSTRUCTORS
+/// Covers: IW-07@v2, XA-04@v2, BS32, BRANCH-FROM-VALIDATED-AND-TYPED-CONSTRUCTORS
 /// Contract: all five infallible WalletError constructors, WalletErrorInvariantError::new, and default WalletError/WalletErrorParts mock builders produce invariant-preserving thread-safe values within stack size bounds.
 /// Arrange: built parameter objects for from_validated (all 5 ValidatedWalletErrorCause arms), from_live_refusal, from_replayed_failure, from_recoverable_member_error, from_post_custody_member_error, and ticketed WalletErrorInvariantError::new.
 /// Act: verify static Send + Sync + 'static bounds and WalletError stack size, invoke each infallible constructor, and invoke default build_wallet_error and build_wallet_error_parts.

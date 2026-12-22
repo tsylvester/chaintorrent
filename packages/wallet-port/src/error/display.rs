@@ -8,13 +8,90 @@ use protocol_products::key_commitment::{
     HandshakeKeyCommitmentFormDescriptor, PqKeyCommitmentFormDescriptor,
 };
 
-use crate::declaration::WalletIdentifier;
+use crate::declaration::{WalletCallBounds, WalletIdentifier};
 
 use super::interface::{
-    WalletAccessScopeRefusal, WalletError, WalletErrorCause, WalletErrorInvariantError,
-    WalletErrorValidationReason, WalletRefusalDetail, WalletRefusedSlot,
+    WalletAccessScopeRefusal, WalletCompositionContractRefusal, WalletError, WalletErrorCause,
+    WalletErrorInvariantError, WalletErrorValidationReason, WalletRefusalDetail, WalletRefusedSlot,
     WalletSecretIsolationRefusal, WalletStdErrorSource,
 };
+
+fn fmt_optional_millis(value: Option<u64>, f: &mut Formatter<'_>) -> std::fmt::Result {
+    match value {
+        Some(millis) => write!(f, "{millis}"),
+        None => f.write_str("none"),
+    }
+}
+
+fn fmt_call_bounds(bounds: WalletCallBounds, f: &mut Formatter<'_>) -> std::fmt::Result {
+    write!(
+        f,
+        "signing_deadline_millis={}, max_rpc_response_bytes={}, max_transient_retries={}, initial_backoff_millis=",
+        bounds.signing_deadline_millis(),
+        bounds.max_rpc_response_bytes(),
+        bounds.max_transient_retries()
+    )?;
+    fmt_optional_millis(bounds.initial_backoff_millis(), f)?;
+    f.write_str(", max_backoff_millis=")?;
+    fmt_optional_millis(bounds.max_backoff_millis(), f)
+}
+
+fn fmt_composition_contract_refusal(
+    violation: &WalletCompositionContractRefusal,
+    f: &mut Formatter<'_>,
+) -> std::fmt::Result {
+    match violation {
+        WalletCompositionContractRefusal::UnsupportedExecutionScope { actual_scope } => write!(
+            f,
+            "composition_contract(unsupported_execution_scope: actual_scope={})",
+            actual_scope.name()
+        ),
+        WalletCompositionContractRefusal::CallBoundsExceedMemberCeiling {
+            plan_bounds,
+            member_bounds,
+        } => {
+            f.write_str("composition_contract(call_bounds_exceed_member_ceiling: plan_bounds=(")?;
+            fmt_call_bounds(**plan_bounds, f)?;
+            f.write_str("), member_bounds=(")?;
+            fmt_call_bounds(**member_bounds, f)?;
+            f.write_str("))")
+        }
+        WalletCompositionContractRefusal::MissingRequiredCrossSlotRelation {
+            operation,
+            missing_relation,
+        } => write!(
+            f,
+            "composition_contract(missing_required_cross_slot_relation: operation={}, missing_relation={})",
+            operation.name(),
+            missing_relation.name()
+        ),
+        WalletCompositionContractRefusal::MissingOutputInheritanceRule {
+            operation,
+            missing_rule,
+        } => write!(
+            f,
+            "composition_contract(missing_output_inheritance_rule: operation={}, output_slot={}, inherited_property={}, source_input_slot={})",
+            operation.name(),
+            missing_rule.output_slot.name(),
+            missing_rule.inherited_property.name(),
+            missing_rule.source_input_slot.name()
+        ),
+        WalletCompositionContractRefusal::UnknownAcceptanceRefusalKindName {
+            unrecognized_name,
+        } => {
+            write!(
+                f,
+                "composition_contract(unknown_acceptance_refusal_kind_name: unrecognized_name={unrecognized_name:?})"
+            )
+        }
+        WalletCompositionContractRefusal::UnknownAcceptanceRefusalKindWireCode { wire_code } => {
+            write!(
+                f,
+                "composition_contract(unknown_acceptance_refusal_kind_wire_code: wire_code={wire_code})"
+            )
+        }
+    }
+}
 
 fn fmt_refusal_detail(detail: &WalletRefusalDetail, f: &mut Formatter<'_>) -> std::fmt::Result {
     match detail {
@@ -150,6 +227,9 @@ fn fmt_refusal_detail(detail: &WalletRefusalDetail, f: &mut Formatter<'_>) -> st
             expected_form.name(),
             actual_form.map_or("none", SignedIntentFormDescriptor::name)
         ),
+        WalletRefusalDetail::CompositionContract { violation } => {
+            fmt_composition_contract_refusal(violation, f)
+        }
         WalletRefusalDetail::ReplayedFailure { outcome } => write!(
             f,
             "replayed_failure(record_version={}, fact={})",
@@ -285,6 +365,7 @@ impl Error for WalletError {
                 | WalletRefusalDetail::SignerAuthority { .. }
                 | WalletRefusalDetail::UserPromptRejected { .. }
                 | WalletRefusalDetail::EmittedSignedIntentForm { .. }
+                | WalletRefusalDetail::CompositionContract { .. }
                 | WalletRefusalDetail::ReplayedFailure { .. },
             ) => None,
         }

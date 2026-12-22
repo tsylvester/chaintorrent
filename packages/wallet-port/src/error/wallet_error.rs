@@ -31,7 +31,8 @@ const fn is_replayed_failure(cause: &WalletErrorCause) -> bool {
             | WalletRefusalDetail::AccessScope { .. }
             | WalletRefusalDetail::SignerAuthority { .. }
             | WalletRefusalDetail::UserPromptRejected { .. }
-            | WalletRefusalDetail::EmittedSignedIntentForm { .. },
+            | WalletRefusalDetail::EmittedSignedIntentForm { .. }
+            | WalletRefusalDetail::CompositionContract { .. },
         ) => false,
     }
 }

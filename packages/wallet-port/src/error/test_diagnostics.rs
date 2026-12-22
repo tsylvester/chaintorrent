@@ -4,9 +4,7 @@
 
 use std::error::Error;
 
-use boundary_wrappers::idempotency_primitives::{
-    ObservedSettlementOutcomeConstructorParamsOverrides, build_observed_settlement_outcome,
-};
+use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
 use boundary_wrappers::secret_wrapper::{
     SecretCustodyClass, SecretFormDescriptor, SecretMaterialKind,
 };
@@ -14,14 +12,9 @@ use boundary_wrappers::single_use_wrapper::{
     PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial,
     SingleUseWrapperConstructorParamsOverrides, build_public_single_use_wrapper,
 };
-use protocol_products::deployment_identity::{
-    EvmBytes20PrincipalViewOverrides, PrincipalIdConstructorParamsOverrides,
-    PrincipalIdFormDescriptor, PrincipalIdView, build_evm_bytes20_principal_view,
-    build_principal_id,
-};
+use protocol_products::deployment_identity::{PrincipalIdFormDescriptor, build_principal_id};
 use protocol_products::intent_and_voucher_forms::{
-    Caip2ChainIdConstructorParamsOverrides, Caip2ChainNamespace, IntentActionKind,
-    IntentNonceConstructorParamsOverrides, SignedIntentFormDescriptor, build_caip2_chain_id,
+    Caip2ChainNamespace, IntentActionKind, SignedIntentFormDescriptor, build_caip2_chain_id,
     build_intent_nonce,
 };
 use protocol_products::key_commitment::{
@@ -29,27 +22,29 @@ use protocol_products::key_commitment::{
 };
 
 use crate::declaration::{
-    Caip10AccountIdConstructorParamsOverrides, WalletDeclarationError, WalletIdentifier,
-    WalletInputSlot, WalletOperationKind, WalletOutputSlot, WalletPresenceTicketPolicy,
-    WalletSigningProtocol, build_caip10_account_id,
+    WalletCallBoundsConstructorParamsOverrides, WalletCrossSlotRelation, WalletDeclarationError,
+    WalletIdentifier, WalletInheritedProperty, WalletInputSlot, WalletOperationKind,
+    WalletOutputInheritanceRuleOverrides, WalletOutputSlot, WalletPresenceTicketPolicy,
+    WalletSigningProtocol, build_caip10_account_id, build_wallet_call_bounds,
+    build_wallet_output_inheritance_rule,
 };
 
 use super::{
     LiveWalletRefusalDetail, LiveWalletRefusalErrorParamsOverrides, PostCustodyWalletDisposition,
     RecoverableMemberWalletErrorParamsOverrides, ReplayedWalletFailureErrorParamsOverrides,
-    SampleWalletMemberError, WalletAccessScopeRefusal, WalletDisposition, WalletError,
-    WalletErrorConstructorParamsOverrides, WalletErrorDomain,
+    SampleWalletMemberError, WalletAccessScopeRefusal, WalletCompositionContractRefusal,
+    WalletDisposition, WalletError, WalletErrorConstructorParamsOverrides, WalletErrorDomain,
     WalletErrorInvariantErrorConstructorParamsOverrides, WalletErrorValidationReason,
     WalletRefusedSlot, WalletSecretIsolationRefusal, build_live_wallet_refusal_error_params,
     build_recoverable_member_wallet_error_params, build_replayed_wallet_failure_error_params,
     build_sample_wallet_member_error, build_wallet_error, build_wallet_error_invariant_error,
 };
 
-/// Covers: IW-07, XA-04, BS32, BRANCH-SECRET-SAFE-DIAGNOSTIC-DISPLAY-AND-DEBUG
-/// Contract: Display and Debug on WalletError, WalletErrorValidationReason, and WalletErrorInvariantError render closed identifiers and form descriptors while omitting raw single-use ticket bytes.
-/// Arrange: WalletError covering all 13 live refusal details (plus Operation/Output slots, InvalidPresenceTicket Some/None, UnexpectedTransportAuthToken, Chain/Account/Action scope variants, and None intent nonce), ReplayedFailure, MemberSource, a sentinel presence ticket, all 4 WalletErrorValidationReason variants, and WalletErrorInvariantError.
+/// Covers: IW-07@v2, XA-04@v2, BS32, BRANCH-SECRET-SAFE-DIAGNOSTIC-DISPLAY-AND-DEBUG@v2
+/// Contract: Display and Debug on WalletError, WalletErrorValidationReason, and WalletErrorInvariantError render closed identifiers, form descriptors, and WalletCompositionContractRefusal fields while omitting raw single-use ticket bytes.
+/// Arrange: WalletError covering all 14 live refusal details (plus Operation/Output slots, InvalidPresenceTicket Some/None, UnexpectedTransportAuthToken, Chain/Account/Action scope variants, all 6 WalletCompositionContractRefusal variants with Some and None call-bounds backoffs, and None intent nonce), ReplayedFailure, MemberSource, a sentinel presence ticket, all 4 WalletErrorValidationReason variants, and WalletErrorInvariantError.
 /// Act: format Display and Debug strings on each error.
-/// Assert: formatted output includes capability, disposition, member, recovery action, and form-descriptor metadata and never contains sentinel payload bytes.
+/// Assert: formatted output includes capability, disposition, member, recovery action, form-descriptor metadata, and WalletCompositionContractRefusal canonical spellings, numeric bounds, Debug-quoted name, and wire code, and never contains sentinel payload bytes.
 #[test]
 fn diagnostics_display_and_debug_render_closed_identifiers_without_leaking_ticket_bytes() {
     // Arrange
@@ -58,36 +53,8 @@ fn diagnostics_display_and_debug_render_closed_identifiers_without_leaking_ticke
         material_kind: PublicSingleUseMaterialKind::PresenceConfirmationNonce,
         declared_byte_length: sentinel.len(),
     };
-    let base_chain = build_caip2_chain_id(Caip2ChainIdConstructorParamsOverrides {
-        namespace: Some(Caip2ChainNamespace::Eip155),
-        chain_id: Some(8_453),
-    });
-    let pq_chain = build_caip2_chain_id(Caip2ChainIdConstructorParamsOverrides {
-        namespace: Some(Caip2ChainNamespace::ChainPq),
-        chain_id: Some(512_001),
-    });
-    let base_account = build_caip10_account_id(Caip10AccountIdConstructorParamsOverrides {
-        chain_id: Some(base_chain.clone()),
-        principal: None,
-    });
-    let pq_account = build_caip10_account_id(Caip10AccountIdConstructorParamsOverrides {
-        chain_id: Some(pq_chain.clone()),
-        principal: None,
-    });
-    let target_contract = build_principal_id(PrincipalIdConstructorParamsOverrides {
-        form_descriptor: Some(PrincipalIdFormDescriptor::EvmBytes20),
-        view: Some(PrincipalIdView::EvmBytes20(
-            build_evm_bytes20_principal_view(EvmBytes20PrincipalViewOverrides {
-                bytes: Some([0x33_u8; 20]),
-            }),
-        )),
-    });
-    let nonce = build_intent_nonce(IntentNonceConstructorParamsOverrides {
-        counter: Some(7),
-        ..IntentNonceConstructorParamsOverrides::default()
-    });
-    let chain_id = build_caip2_chain_id(Caip2ChainIdConstructorParamsOverrides::default());
-    let account = build_caip10_account_id(Caip10AccountIdConstructorParamsOverrides::default());
+    let chain_id = build_caip2_chain_id(Default::default());
+    let account = build_caip10_account_id(Default::default());
     let details = vec![
         LiveWalletRefusalDetail::ReceiptFormRefusal {
             refused_slot: WalletRefusedSlot::Input {
@@ -115,14 +82,14 @@ fn diagnostics_display_and_debug_render_closed_identifiers_without_leaking_ticke
             protocol: WalletSigningProtocol::ChainPqCtSignIntent,
         },
         LiveWalletRefusalDetail::ChainOrAccountMismatch {
-            expected_chain_id: Box::new(base_chain.clone()),
-            actual_chain_id: Box::new(pq_chain),
-            expected_account: Box::new(base_account.clone()),
-            actual_account: Box::new(pq_account),
+            expected_chain_id: Box::new(chain_id.clone()),
+            actual_chain_id: Box::new(chain_id.clone()),
+            expected_account: Box::new(account.clone()),
+            actual_account: Box::new(account.clone()),
         },
         LiveWalletRefusalDetail::AccessScope {
             violation: WalletAccessScopeRefusal::TargetContract {
-                target_contract: Box::new(target_contract),
+                target_contract: Box::new(build_principal_id(Default::default())),
                 expected_principal_form: PrincipalIdFormDescriptor::EvmBytes20,
             },
         },
@@ -136,13 +103,18 @@ fn diagnostics_display_and_debug_render_closed_identifiers_without_leaking_ticke
         },
         LiveWalletRefusalDetail::UserPromptRejected {
             operation: WalletOperationKind::SignExplicitNonceIntent,
-            target_chain_id: Box::new(base_chain),
-            signer_account: Box::new(base_account),
-            intent_nonce: Some(nonce),
+            target_chain_id: Box::new(chain_id.clone()),
+            signer_account: Box::new(account.clone()),
+            intent_nonce: Some(build_intent_nonce(Default::default())),
         },
         LiveWalletRefusalDetail::EmittedSignedIntentForm {
             expected_form: SignedIntentFormDescriptor::PqNativeMlDsa87,
             actual_form: Some(SignedIntentFormDescriptor::EvmEip712),
+        },
+        LiveWalletRefusalDetail::CompositionContract {
+            violation: WalletCompositionContractRefusal::UnsupportedExecutionScope {
+                actual_scope: IdempotencyScopeKind::SagaRun,
+            },
         },
         LiveWalletRefusalDetail::ReceiptFormRefusal {
             refused_slot: WalletRefusedSlot::Operation {
@@ -198,14 +170,106 @@ fn diagnostics_display_and_debug_render_closed_identifiers_without_leaking_ticke
             intent_nonce: None,
         },
     ];
-    let outcome = build_observed_settlement_outcome(
-        ObservedSettlementOutcomeConstructorParamsOverrides::default(),
-    );
+    let plan_bounds_with_retries =
+        build_wallet_call_bounds(WalletCallBoundsConstructorParamsOverrides {
+            signing_deadline_millis: Some(45_000),
+            max_rpc_response_bytes: Some(32_768),
+            max_transient_retries: Some(2),
+            initial_backoff_millis: Some(Some(250)),
+            max_backoff_millis: Some(Some(2_000)),
+        });
+    let member_bounds_no_retries =
+        build_wallet_call_bounds(WalletCallBoundsConstructorParamsOverrides {
+            signing_deadline_millis: Some(15_000),
+            max_rpc_response_bytes: Some(16_384),
+            max_transient_retries: Some(0),
+            initial_backoff_millis: Some(None),
+            max_backoff_millis: Some(None),
+        });
+    let missing_rule = build_wallet_output_inheritance_rule(WalletOutputInheritanceRuleOverrides {
+        output_slot: Some(WalletOutputSlot::SignedIntent),
+        inherited_property: Some(WalletInheritedProperty::EmittedSignedIntentForm),
+        source_input_slot: Some(WalletInputSlot::SigningRequest),
+    });
+    let contract_cases: Vec<(WalletCompositionContractRefusal, Vec<&'static str>)> = vec![
+        (
+            WalletCompositionContractRefusal::UnsupportedExecutionScope {
+                actual_scope: IdempotencyScopeKind::SagaRun,
+            },
+            vec![
+                "composition_contract",
+                "unsupported_execution_scope",
+                "saga_run",
+            ],
+        ),
+        (
+            WalletCompositionContractRefusal::CallBoundsExceedMemberCeiling {
+                plan_bounds: Box::new(plan_bounds_with_retries),
+                member_bounds: Box::new(member_bounds_no_retries),
+            },
+            vec![
+                "composition_contract",
+                "call_bounds_exceed_member_ceiling",
+                "45000",
+                "32768",
+                "250",
+                "2000",
+                "15000",
+                "16384",
+                "initial_backoff_millis=none",
+                "max_backoff_millis=none",
+            ],
+        ),
+        (
+            WalletCompositionContractRefusal::MissingRequiredCrossSlotRelation {
+                operation: WalletOperationKind::SignExplicitNonceIntent,
+                missing_relation:
+                    WalletCrossSlotRelation::ChainPqAndRotationEnforceMlDsa87Authority,
+            },
+            vec![
+                "composition_contract",
+                "missing_required_cross_slot_relation",
+                "sign_explicit_nonce_intent",
+                "chainpq_and_rotation_enforce_ml_dsa_87_authority",
+            ],
+        ),
+        (
+            WalletCompositionContractRefusal::MissingOutputInheritanceRule {
+                operation: WalletOperationKind::SignExplicitNonceIntent,
+                missing_rule,
+            },
+            vec![
+                "composition_contract",
+                "missing_output_inheritance_rule",
+                "sign_explicit_nonce_intent",
+                "signed_intent",
+                "emitted_signed_intent_form",
+                "signing_request",
+            ],
+        ),
+        (
+            WalletCompositionContractRefusal::UnknownAcceptanceRefusalKindName {
+                unrecognized_name: String::from("bad\"kind"),
+            },
+            vec![
+                "composition_contract",
+                "unknown_acceptance_refusal_kind_name",
+                "\"bad\\\"kind\"",
+            ],
+        ),
+        (
+            WalletCompositionContractRefusal::UnknownAcceptanceRefusalKindWireCode {
+                wire_code: 254,
+            },
+            vec![
+                "composition_contract",
+                "unknown_acceptance_refusal_kind_wire_code",
+                "wire_code=254",
+            ],
+        ),
+    ];
     let replayed = WalletError::from_replayed_failure(build_replayed_wallet_failure_error_params(
-        ReplayedWalletFailureErrorParamsOverrides {
-            outcome: Some(Box::new(outcome)),
-            ..ReplayedWalletFailureErrorParamsOverrides::default()
-        },
+        ReplayedWalletFailureErrorParamsOverrides::default(),
     ));
     let member_err =
         WalletError::from_recoverable_member_error(build_recoverable_member_wallet_error_params(
@@ -253,6 +317,24 @@ fn diagnostics_display_and_debug_render_closed_identifiers_without_leaking_ticke
             (err.to_string(), format!("{err:?}"))
         })
         .collect();
+    let contract_rendered: Vec<(String, String, Vec<&'static str>)> = contract_cases
+        .into_iter()
+        .map(|(violation, expected_tokens)| {
+            let err = WalletError::from_live_refusal(build_live_wallet_refusal_error_params(
+                LiveWalletRefusalErrorParamsOverrides {
+                    detail: Some(LiveWalletRefusalDetail::CompositionContract { violation }),
+                    unconsumed_presence_ticket: Some(Some(build_public_single_use_wrapper(
+                        SingleUseWrapperConstructorParamsOverrides {
+                            form_descriptor: Some(sentinel_form),
+                            material: Some(SingleUseMaterial::Public(sentinel.as_bytes().to_vec())),
+                        },
+                    ))),
+                    ..LiveWalletRefusalErrorParamsOverrides::default()
+                },
+            ));
+            (err.to_string(), format!("{err:?}"), expected_tokens)
+        })
+        .collect();
     let replayed_display = replayed.to_string();
     let member_display = member_err.to_string();
     let member_debug = format!("{member_err:?}");
@@ -285,6 +367,21 @@ fn diagnostics_display_and_debug_render_closed_identifiers_without_leaking_ticke
         assert!(display_out.contains("correct_request_or_access_scope"));
         assert!(display_out.contains("presence_confirmation_nonce"));
     }
+    for (display_out, debug_out, expected_tokens) in contract_rendered {
+        assert!(!display_out.contains(sentinel));
+        assert!(!debug_out.contains(sentinel));
+        assert!(display_out.contains("value_refusal"));
+        assert!(display_out.contains("wallet_receipt_and_isolation_gate"));
+        assert!(display_out.contains("eip1193"));
+        assert!(display_out.contains("correct_request_or_access_scope"));
+        assert!(display_out.contains("presence_confirmation_nonce"));
+        for token in expected_tokens {
+            assert!(
+                display_out.contains(token),
+                "missing token {token:?} in {display_out:?}"
+            );
+        }
+    }
     assert!(replayed_display.contains("replayed_failure"));
     assert!(member_display.contains("member_source"));
     assert!(!member_display.contains(sentinel));
@@ -297,9 +394,9 @@ fn diagnostics_display_and_debug_render_closed_identifiers_without_leaking_ticke
     }
 } // diagnostics_display_and_debug_render_closed_identifiers_without_leaking_ticket_bytes
 
-/// Covers: IW-07, XA-04, BRANCH-STD-ERROR-SOURCE-CHAIN
+/// Covers: IW-07@v2, XA-04@v2, BRANCH-STD-ERROR-SOURCE-CHAIN
 /// Contract: std::error::Error::source returns Some on MemberSource, DeclarationValidation, and WalletErrorInvariantError, and None on all pure data WalletRefusalDetail variants and all WalletErrorValidationReason variants.
-/// Arrange: MemberSource WalletError, DeclarationValidation WalletError, all other 12 live refusal variants, ReplayedFailure, all 4 WalletErrorValidationReason variants, and WalletErrorInvariantError.
+/// Arrange: MemberSource WalletError, DeclarationValidation WalletError, all other 13 live refusal variants, ReplayedFailure, all 4 WalletErrorValidationReason variants, and WalletErrorInvariantError.
 /// Act: evaluate std::error::Error::source on each value.
 /// Assert: MemberSource, DeclarationValidation, and WalletErrorInvariantError return Some downcasting to the exact underlying error, while all data-only refusals and validation reasons return None.
 #[test]
@@ -314,35 +411,9 @@ fn std_error_source_chain_links_member_declaration_and_invariant_errors_only() {
             ..LiveWalletRefusalErrorParamsOverrides::default()
         },
     ));
-    let base_chain = build_caip2_chain_id(Caip2ChainIdConstructorParamsOverrides {
-        namespace: Some(Caip2ChainNamespace::Eip155),
-        chain_id: Some(8_453),
-    });
-    let pq_chain = build_caip2_chain_id(Caip2ChainIdConstructorParamsOverrides {
-        namespace: Some(Caip2ChainNamespace::ChainPq),
-        chain_id: Some(512_001),
-    });
-    let base_account = build_caip10_account_id(Caip10AccountIdConstructorParamsOverrides {
-        chain_id: Some(base_chain.clone()),
-        principal: None,
-    });
-    let pq_account = build_caip10_account_id(Caip10AccountIdConstructorParamsOverrides {
-        chain_id: Some(pq_chain.clone()),
-        principal: None,
-    });
-    let target_contract = build_principal_id(PrincipalIdConstructorParamsOverrides {
-        form_descriptor: Some(PrincipalIdFormDescriptor::EvmBytes20),
-        view: Some(PrincipalIdView::EvmBytes20(
-            build_evm_bytes20_principal_view(EvmBytes20PrincipalViewOverrides {
-                bytes: Some([0x33_u8; 20]),
-            }),
-        )),
-    });
-    let nonce = build_intent_nonce(IntentNonceConstructorParamsOverrides {
-        counter: Some(7),
-        ..IntentNonceConstructorParamsOverrides::default()
-    });
-    let all_live_details = [
+    let chain_id = build_caip2_chain_id(Default::default());
+    let account = build_caip10_account_id(Default::default());
+    let all_live_details = vec![
         LiveWalletRefusalDetail::ReceiptFormRefusal {
             refused_slot: WalletRefusedSlot::Input {
                 slot: WalletInputSlot::SigningRequest,
@@ -369,14 +440,14 @@ fn std_error_source_chain_links_member_declaration_and_invariant_errors_only() {
             protocol: WalletSigningProtocol::ChainPqCtSignIntent,
         },
         LiveWalletRefusalDetail::ChainOrAccountMismatch {
-            expected_chain_id: Box::new(base_chain.clone()),
-            actual_chain_id: Box::new(pq_chain),
-            expected_account: Box::new(base_account.clone()),
-            actual_account: Box::new(pq_account),
+            expected_chain_id: Box::new(chain_id.clone()),
+            actual_chain_id: Box::new(chain_id.clone()),
+            expected_account: Box::new(account.clone()),
+            actual_account: Box::new(account.clone()),
         },
         LiveWalletRefusalDetail::AccessScope {
             violation: WalletAccessScopeRefusal::TargetContract {
-                target_contract: Box::new(target_contract),
+                target_contract: Box::new(build_principal_id(Default::default())),
                 expected_principal_form: PrincipalIdFormDescriptor::EvmBytes20,
             },
         },
@@ -390,23 +461,22 @@ fn std_error_source_chain_links_member_declaration_and_invariant_errors_only() {
         },
         LiveWalletRefusalDetail::UserPromptRejected {
             operation: WalletOperationKind::SignExplicitNonceIntent,
-            target_chain_id: Box::new(base_chain),
-            signer_account: Box::new(base_account),
-            intent_nonce: Some(nonce),
+            target_chain_id: Box::new(chain_id),
+            signer_account: Box::new(account),
+            intent_nonce: Some(build_intent_nonce(Default::default())),
         },
         LiveWalletRefusalDetail::EmittedSignedIntentForm {
             expected_form: SignedIntentFormDescriptor::PqNativeMlDsa87,
             actual_form: Some(SignedIntentFormDescriptor::EvmEip712),
         },
-    ];
-    let outcome = build_observed_settlement_outcome(
-        ObservedSettlementOutcomeConstructorParamsOverrides::default(),
-    );
-    let replayed = WalletError::from_replayed_failure(build_replayed_wallet_failure_error_params(
-        ReplayedWalletFailureErrorParamsOverrides {
-            outcome: Some(Box::new(outcome)),
-            ..ReplayedWalletFailureErrorParamsOverrides::default()
+        LiveWalletRefusalDetail::CompositionContract {
+            violation: WalletCompositionContractRefusal::UnsupportedExecutionScope {
+                actual_scope: IdempotencyScopeKind::SagaRun,
+            },
         },
+    ];
+    let replayed = WalletError::from_replayed_failure(build_replayed_wallet_failure_error_params(
+        ReplayedWalletFailureErrorParamsOverrides::default(),
     ));
     let invariant_err = build_wallet_error_invariant_error(Default::default());
     let reasons = [

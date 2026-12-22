@@ -1,6 +1,6 @@
 //! Concrete-independent external wallet refusal detail enums and consuming narrowing sum for [`super`].
 
-use boundary_wrappers::idempotency_primitives::ObservedSettlementOutcome;
+use boundary_wrappers::idempotency_primitives::{IdempotencyScopeKind, ObservedSettlementOutcome};
 use boundary_wrappers::secret_wrapper::{
     SecretCustodyClass, SecretFormDescriptor, SecretMaterialKind,
 };
@@ -14,8 +14,9 @@ use protocol_products::key_commitment::{
 };
 
 use crate::declaration::{
-    Caip10AccountId, WalletDeclarationError, WalletIdentifier, WalletInputSlot,
-    WalletOperationKind, WalletOutputSlot, WalletPresenceTicketPolicy, WalletSigningProtocol,
+    Caip10AccountId, WalletCallBounds, WalletCrossSlotRelation, WalletDeclarationError,
+    WalletIdentifier, WalletInputSlot, WalletOperationKind, WalletOutputInheritanceRule,
+    WalletOutputSlot, WalletPresenceTicketPolicy, WalletSigningProtocol,
 };
 
 /// Closed slot-acceptance refusal identifier over [`crate::declaration`] slot enums without stringly-typed slot names.
@@ -86,6 +87,103 @@ pub enum WalletAccessScopeRefusal {
     Action {
         /// Disallowed intent action kind.
         action_kind: IntentActionKind,
+    },
+}
+
+/// Closed composition-contract refusal detail over [`crate::declaration`] and [`boundary_wrappers::idempotency_primitives`] (`IW-07`, `XA-04`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IW-07@v2, XA-04@v2, BRANCH-CLOSED-SET-ORDER@v2, BRANCH-SECRET-SAFE-DIAGNOSTIC-DISPLAY-AND-DEBUG@v2
+/// // Contract: WalletCompositionContractRefusal orders deterministically by variant then field and formats via closed-set canonical spellings, numeric wire codes, and Debug-quoted unrecognized names.
+/// // Arrange: distinct WalletCompositionContractRefusal variants including UnsupportedExecutionScope, UnknownAcceptanceRefusalKindName, and UnknownAcceptanceRefusalKindWireCode wrapped in WalletError.
+/// // Act: collect variants into a BTreeSet and format Display and Debug output for a CompositionContract WalletError.
+/// // Assert: BTreeSet iteration preserves canonical variant order and diagnostics render canonical spellings and Debug-quoted unrecognized names.
+/// use std::collections::BTreeSet;
+/// use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
+/// use wallet_port::declaration::WalletIdentifier;
+/// use wallet_port::error::{
+///     LiveWalletRefusalDetail, LiveWalletRefusalErrorParams, RecoverableWalletDisposition,
+///     WalletCompositionContractRefusal, WalletError, WalletFailedCapability, WalletRecoveryAction,
+/// };
+///
+/// // Arrange
+/// let scope_refusal = WalletCompositionContractRefusal::UnsupportedExecutionScope {
+///     actual_scope: IdempotencyScopeKind::SagaRun,
+/// };
+/// let name_refusal = WalletCompositionContractRefusal::UnknownAcceptanceRefusalKindName {
+///     unrecognized_name: String::from("bad_kind"),
+/// };
+/// let code_refusal = WalletCompositionContractRefusal::UnknownAcceptanceRefusalKindWireCode {
+///     wire_code: 99,
+/// };
+/// let ordered_input = [scope_refusal.clone(), name_refusal.clone(), code_refusal.clone()];
+///
+/// // Act
+/// let sorted: Vec<WalletCompositionContractRefusal> = ordered_input
+///     .iter()
+///     .cloned()
+///     .rev()
+///     .collect::<BTreeSet<_>>()
+///     .into_iter()
+///     .collect();
+/// let err = WalletError::from_live_refusal(LiveWalletRefusalErrorParams {
+///     disposition: RecoverableWalletDisposition::ValueRefusal,
+///     failed_capability: WalletFailedCapability::ReceiptAndIsolationGate,
+///     member_id: Some(WalletIdentifier::Eip1193),
+///     recovery_action: WalletRecoveryAction::CorrectRequestOrAccessScope,
+///     detail: LiveWalletRefusalDetail::CompositionContract {
+///         violation: name_refusal,
+///     },
+///     unconsumed_presence_ticket: None,
+/// });
+/// let display_text = err.to_string();
+/// let debug_text = format!("{err:?}");
+///
+/// // Assert
+/// assert_eq!(sorted.as_slice(), ordered_input.as_slice());
+/// assert!(display_text.contains("composition_contract"));
+/// assert!(display_text.contains("\"bad_kind\""));
+/// assert!(debug_text.contains("CompositionContract"));
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum WalletCompositionContractRefusal {
+    /// Execution scope falls outside the wallet stage's admitted idempotency scopes.
+    UnsupportedExecutionScope {
+        /// Presented `IdempotencyScopeKind` that is unsupported for wallet execution.
+        actual_scope: IdempotencyScopeKind,
+    },
+    /// Plan-level call bounds exceed the external wallet member's declared ceiling.
+    CallBoundsExceedMemberCeiling {
+        /// Boxed plan-level [`WalletCallBounds`] exceeding the member ceiling.
+        plan_bounds: Box<WalletCallBounds>,
+        /// Boxed member-declared ceiling [`WalletCallBounds`].
+        member_bounds: Box<WalletCallBounds>,
+    },
+    /// Member declaration omitted a required cross-slot relation for `operation`.
+    MissingRequiredCrossSlotRelation {
+        /// External wallet operation whose declaration omitted the relation.
+        operation: WalletOperationKind,
+        /// Required [`WalletCrossSlotRelation`] omitted by the member declaration.
+        missing_relation: WalletCrossSlotRelation,
+    },
+    /// Member declaration omitted a required output-slot inheritance rule for `operation`.
+    MissingOutputInheritanceRule {
+        /// External wallet operation whose declaration omitted the rule.
+        operation: WalletOperationKind,
+        /// Required [`WalletOutputInheritanceRule`] omitted by the member declaration.
+        missing_rule: WalletOutputInheritanceRule,
+    },
+    /// Acceptance refusal-kind text admission received an unrecognized name.
+    UnknownAcceptanceRefusalKindName {
+        /// Unrecognized boundary acceptance refusal-kind spelling.
+        unrecognized_name: String,
+    },
+    /// Acceptance refusal-kind wire admission received an unrecognized wire code.
+    UnknownAcceptanceRefusalKindWireCode {
+        /// Unrecognized boundary acceptance refusal-kind wire code.
+        wire_code: u8,
     },
 }
 
@@ -172,31 +270,43 @@ pub enum LiveWalletRefusalDetail {
         /// Actual emitted signed-intent form descriptor, or `None` when absent.
         actual_form: Option<SignedIntentFormDescriptor>,
     },
+    /// Plan or member declaration violated a wallet composition contract (`IW-07`, `XA-04`).
+    CompositionContract {
+        /// Closed composition-contract refusal detail.
+        violation: WalletCompositionContractRefusal,
+    },
 }
 
-/// Complete closed family-level refusal detail covering all `13` live refusal variants plus data-only [`WalletRefusalDetail::ReplayedFailure`] (`IW-07`, `BS32`).
+/// Complete closed family-level refusal detail covering all `14` live refusal variants plus data-only [`WalletRefusalDetail::ReplayedFailure`] (`IW-07`, `BS32`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, BS32, BRANCH-REFUSAL-DETAIL-WIDEN-AND-NARROW
+/// // Covers: IW-07@v2, BS32, BRANCH-REFUSAL-DETAIL-WIDEN-AND-NARROW@v2
 /// // Contract: LiveWalletRefusalDetail widens losslessly into WalletRefusalDetail and WalletRefusalDetail::into_narrowing separates live refusals from replayed settlement outcomes.
-/// // Arrange: a LiveWalletRefusalDetail::UnselectedIdentifier and a WalletRefusalDetail::ReplayedFailure over a validated ObservedSettlementOutcome.
-/// // Act: widen the live refusal via into_refusal_detail and narrow both details via into_narrowing.
-/// // Assert: the live detail round-trips into WalletRefusalDetailNarrowing::Live and the replayed detail narrows into WalletRefusalDetailNarrowing::Replayed.
+/// // Arrange: LiveWalletRefusalDetail::UnselectedIdentifier, LiveWalletRefusalDetail::CompositionContract, and a WalletRefusalDetail::ReplayedFailure over a validated ObservedSettlementOutcome.
+/// // Act: widen both live refusals via into_refusal_detail and narrow all three details via into_narrowing.
+/// // Assert: both live details round-trip into WalletRefusalDetailNarrowing::Live and the replayed detail narrows into WalletRefusalDetailNarrowing::Replayed.
 /// use boundary_wrappers::idempotency_primitives::{
-///     FencingToken, ObservedServiceSettlement, ObservedServiceSettlementConstructorParams,
-///     ObservedSettlementFactKind, ObservedSettlementOutcome,
-///     ObservedSettlementOutcomeConstructorParams, SettlementOutcomeRecordVersion,
+///     FencingToken, IdempotencyScopeKind, ObservedServiceSettlement,
+///     ObservedServiceSettlementConstructorParams, ObservedSettlementFactKind,
+///     ObservedSettlementOutcome, ObservedSettlementOutcomeConstructorParams,
+///     SettlementOutcomeRecordVersion,
 /// };
 /// use wallet_port::declaration::WalletIdentifier;
 /// use wallet_port::error::{
-///     LiveWalletRefusalDetail, WalletRefusalDetail, WalletRefusalDetailNarrowing,
+///     LiveWalletRefusalDetail, WalletCompositionContractRefusal, WalletRefusalDetail,
+///     WalletRefusalDetailNarrowing,
 /// };
 ///
 /// // Arrange
 /// let live = LiveWalletRefusalDetail::UnselectedIdentifier {
 ///     identifier: WalletIdentifier::WalletConnect,
+/// };
+/// let live_contract = LiveWalletRefusalDetail::CompositionContract {
+///     violation: WalletCompositionContractRefusal::UnsupportedExecutionScope {
+///         actual_scope: IdempotencyScopeKind::SagaRun,
+///     },
 /// };
 /// let observation = ObservedServiceSettlement::try_new(ObservedServiceSettlementConstructorParams {
 ///     fact_kind: ObservedSettlementFactKind::NoEffectObserved,
@@ -216,10 +326,16 @@ pub enum LiveWalletRefusalDetail {
 /// // Act
 /// let widened = live.clone().into_refusal_detail();
 /// let narrowed_live = widened.into_narrowing();
+/// let widened_contract = live_contract.clone().into_refusal_detail();
+/// let narrowed_contract = widened_contract.into_narrowing();
 /// let narrowed_replayed = replayed.into_narrowing();
 ///
 /// // Assert
 /// assert_eq!(narrowed_live, WalletRefusalDetailNarrowing::Live(live));
+/// assert_eq!(
+///     narrowed_contract,
+///     WalletRefusalDetailNarrowing::Live(live_contract)
+/// );
 /// assert_eq!(narrowed_replayed, WalletRefusalDetailNarrowing::Replayed(Box::new(outcome)));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
@@ -304,6 +420,11 @@ pub enum WalletRefusalDetail {
         expected_form: SignedIntentFormDescriptor,
         /// Actual emitted signed-intent form descriptor, or `None` when absent.
         actual_form: Option<SignedIntentFormDescriptor>,
+    },
+    /// Plan or member declaration violated a wallet composition contract (`IW-07`, `XA-04`).
+    CompositionContract {
+        /// Closed composition-contract refusal detail.
+        violation: WalletCompositionContractRefusal,
     },
     /// Replayed data-only settled failure outcome record from durable idempotency custody.
     ReplayedFailure {

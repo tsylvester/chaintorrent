@@ -6,7 +6,7 @@ use super::{
     WalletRecoveryAction,
 };
 
-/// Covers: IW-07, XA-04, BS32, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
+/// Covers: IW-07@v2, XA-04@v2, BS32, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
 /// Contract: every closed identifier variant yields its exact canonical snake-case spelling and round-trips via try_from_name and TryFrom<&str>.
 /// Arrange: expected (variant, spelling) tables for all 7 closed identifier sets.
 /// Act: query name(self), call try_from_name(spelling), and invoke TryFrom<&str>::try_from(spelling).
@@ -252,7 +252,7 @@ fn closed_identifiers_spell_and_admit_all_known_canonical_names() {
     }
 } // closed_identifiers_spell_and_admit_all_known_canonical_names
 
-/// Covers: IW-07, XA-04, BS32, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: IW-07@v2, XA-04@v2, BS32, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: unknown, empty, uppercase, whitespace-padded, or out-of-subset names fail closed with UnknownIdentifierName carrying the exact WalletErrorDomain.
 /// Arrange: invalid candidate strings including empty text, uppercase variants, padded names, and cross-subset disposition spellings.
 /// Act: invoke try_from_name and TryFrom<&str> across all 7 closed identifier types.

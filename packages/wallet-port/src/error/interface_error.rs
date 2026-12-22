@@ -114,7 +114,7 @@ pub struct WalletErrorInvariantErrorConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, XA-04, BRANCH-TRY-NEW-POST-CUSTODY-TICKET-REFUSED, BRANCH-SINGLE-USE-PRESENCE-TICKET-RECOVERY, BRANCH-STD-ERROR-SOURCE-CHAIN
+/// // Covers: IW-07@v2, XA-04@v2, BRANCH-TRY-NEW-POST-CUSTODY-TICKET-REFUSED, BRANCH-SINGLE-USE-PRESENCE-TICKET-RECOVERY, BRANCH-STD-ERROR-SOURCE-CHAIN
 /// // Contract: WalletError::try_new refuses an unconsumed single-use ticket on a post-custody disposition while preserving the ticket by move inside WalletErrorInvariantError.
 /// // Arrange: a public PresenceConfirmationNonce SingleUseWrapper and post-custody SettledPostEffectFailure constructor params.
 /// // Act: call WalletError::try_new, inspect reason and std::error::Error::source, and recover the ticket via into_unconsumed_presence_ticket.
@@ -155,7 +155,10 @@ pub struct WalletErrorInvariantErrorConstructorParams {
 ///     Err(err) => err,
 /// };
 /// let reason = err.reason().clone();
-/// let has_source = err.source().is_some();
+/// let source_reason = err
+///     .source()
+///     .and_then(|s| s.downcast_ref::<WalletErrorValidationReason>())
+///     .cloned();
 /// let recovered = err.into_unconsumed_presence_ticket();
 ///
 /// // Assert
@@ -165,7 +168,7 @@ pub struct WalletErrorInvariantErrorConstructorParams {
 ///         disposition: PostCustodyWalletDisposition::SettledPostEffect,
 ///     }
 /// );
-/// assert!(has_source);
+/// assert_eq!(source_reason.as_ref(), Some(&reason));
 /// assert_eq!(recovered.map(|t| t.form_descriptor()), Some(ticket_form));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
@@ -290,7 +293,7 @@ pub struct WalletErrorParts {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, XA-04, BS32, BRANCH-FROM-VALIDATED-AND-TYPED-CONSTRUCTORS, BRANCH-OPAQUE-MEMBER-SOURCE-DOWNCAST, BRANCH-REFUSAL-DETAIL-AND-METADATA-INSPECTION, BRANCH-SINGLE-USE-PRESENCE-TICKET-RECOVERY, BRANCH-OUTER-EQUALITY-OPAQUE-BOUNDARY-AND-TICKET, BRANCH-SECRET-SAFE-DIAGNOSTIC-DISPLAY-AND-DEBUG, BRANCH-STD-ERROR-SOURCE-CHAIN
+/// // Covers: IW-07@v2, XA-04@v2, BS32, BRANCH-FROM-VALIDATED-AND-TYPED-CONSTRUCTORS, BRANCH-OPAQUE-MEMBER-SOURCE-DOWNCAST, BRANCH-REFUSAL-DETAIL-AND-METADATA-INSPECTION, BRANCH-SINGLE-USE-PRESENCE-TICKET-RECOVERY, BRANCH-OUTER-EQUALITY-OPAQUE-BOUNDARY-AND-TICKET, BRANCH-SECRET-SAFE-DIAGNOSTIC-DISPLAY-AND-DEBUG@v2, BRANCH-STD-ERROR-SOURCE-CHAIN
 /// // Contract: WalletError::from_recoverable_member_error boxes a concrete member error opaquely, preserves a moved single-use ticket, renders secret-safe diagnostics, supports outer equality and reference downcasting, and returns the ticket intact.
 /// // Arrange: three distinct DemoAdapterError values and three public PresenceConfirmationNonce SingleUseWrapper tickets (two matching and one with a distinct form descriptor).
 /// // Act: construct WalletError values via from_recoverable_member_error, inspect metadata getters, downcast member_source and Error::source, render Display/Debug, compare outer equality, and recover the ticket.
@@ -403,7 +406,7 @@ pub struct WalletErrorParts {
 /// ```
 ///
 /// ```
-/// // Covers: IW-07, XA-04, BRANCH-TRY-NEW-REPLAYED-TICKET-OR-DISPOSITION-REFUSED, BRANCH-TRY-NEW-ADMITTED
+/// // Covers: IW-07@v2, XA-04@v2, BRANCH-TRY-NEW-REPLAYED-TICKET-OR-DISPOSITION-REFUSED, BRANCH-TRY-NEW-ADMITTED
 /// // Contract: WalletError::try_new refuses unsettled dispositions on ReplayedFailure and admits settled ReplayedFailure without a single-use ticket.
 /// // Arrange: a validated ObservedSettlementOutcome wrapped in WalletRefusalDetail::ReplayedFailure.
 /// // Act: invoke WalletError::try_new first with PreEffectFailure and then with SettledPostEffectFailure.

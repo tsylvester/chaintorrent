@@ -27,7 +27,7 @@ use super::{
     build_wallet_error_parts,
 };
 
-/// Covers: IW-07, XA-04, BRANCH-OPAQUE-MEMBER-SOURCE-DOWNCAST
+/// Covers: IW-07@v2, XA-04@v2, BRANCH-OPAQUE-MEMBER-SOURCE-DOWNCAST
 /// Contract: has_member_source, member_source, and downcast_member_source borrow the boxed member error on MemberSource, match only the concrete dynamic type E, and return false/None on RefusalDetail.
 /// Arrange: a MemberSource WalletError holding SampleWalletMemberError and a RefusalDetail WalletError.
 /// Act: evaluate has_member_source, member_source, downcast_member_source::<SampleWalletMemberError>, and downcast_member_source::<AlternateWalletMemberError> on both errors.
@@ -68,7 +68,7 @@ fn opaque_member_source_borrows_and_downcasts_exact_dynamic_type_only() {
     assert_eq!(refusal_downcast, None);
 } // opaque_member_source_borrows_and_downcasts_exact_dynamic_type_only
 
-/// Covers: IW-07, XA-04, BRANCH-REFUSAL-DETAIL-AND-METADATA-INSPECTION
+/// Covers: IW-07@v2, XA-04@v2, BRANCH-REFUSAL-DETAIL-AND-METADATA-INSPECTION
 /// Contract: non-consuming accessors project disposition, failed_capability, member_id, recovery_action, refusal_detail, presence ticket borrow/form, and invariant reason accurately.
 /// Arrange: a RefusalDetail WalletError with a presence ticket, a MemberSource WalletError without a ticket, and a WalletErrorInvariantError with a ticket.
 /// Act: invoke every non-consuming getter on all three values.
@@ -162,7 +162,7 @@ fn non_consuming_getters_project_metadata_refusal_detail_and_ticket_form() {
     );
 } // non_consuming_getters_project_metadata_refusal_detail_and_ticket_form
 
-/// Covers: IW-07, BRANCH-SINGLE-USE-PRESENCE-TICKET-RECOVERY
+/// Covers: IW-07@v2, BRANCH-SINGLE-USE-PRESENCE-TICKET-RECOVERY
 /// Contract: into_unconsumed_presence_ticket and into_parts move Some(SingleUseWrapper) out intact and return None when absent.
 /// Arrange: WalletError instances with and without a presence ticket and WalletErrorInvariantError instances with and without a ticket.
 /// Act: consume via into_unconsumed_presence_ticket and into_parts.
@@ -260,7 +260,7 @@ fn consuming_recovery_moves_single_use_ticket_and_parts_out_intact() {
     assert_eq!(invariant_none, None);
 } // consuming_recovery_moves_single_use_ticket_and_parts_out_intact
 
-/// Covers: IW-07, XA-04, BRANCH-OUTER-EQUALITY-OPAQUE-BOUNDARY-AND-TICKET
+/// Covers: IW-07@v2, XA-04@v2, BRANCH-OUTER-EQUALITY-OPAQUE-BOUNDARY-AND-TICKET
 /// Contract: outer equality compares all metadata and refusal details, treats MemberSource arms as equal across opaque payloads while distinguishing RefusalDetail vs MemberSource, and distinguishes same-descriptor tickets with different bytes under test config.
 /// Arrange: pairs of WalletError, ValidatedWalletErrorCause, WalletErrorConstructorParams, LiveWalletRefusalErrorParams, RecoverableMemberWalletErrorParams, WalletErrorParts, WalletErrorInvariantErrorConstructorParams, and WalletErrorInvariantError differing by opaque source, single metadata or refusal-detail fields, cause arm, or same-length ticket payload bytes.
 /// Act: compare each pair with PartialEq (== / !=).

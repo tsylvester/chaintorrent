@@ -76,6 +76,9 @@ impl LiveWalletRefusalDetail {
                 expected_form,
                 actual_form,
             },
+            Self::CompositionContract { violation } => {
+                WalletRefusalDetail::CompositionContract { violation }
+            }
         }
     }
 }
@@ -172,6 +175,11 @@ impl WalletRefusalDetail {
                     actual_form,
                 },
             ),
+            Self::CompositionContract { violation } => {
+                WalletRefusalDetailNarrowing::Live(LiveWalletRefusalDetail::CompositionContract {
+                    violation,
+                })
+            }
             Self::ReplayedFailure { outcome } => WalletRefusalDetailNarrowing::Replayed(outcome),
         }
     }

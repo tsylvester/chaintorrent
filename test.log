@@ -1,13 +1,23 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Compiling wallet-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-wallet-port-error\packages\wallet-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.73s
 ────────────
- Nextest run ID 3735b3ec-2afc-4df3-9df7-9dff6c7a97c6 with nextest profile: measure
-    Starting 6 tests across 1 binary (54 tests skipped)
-        PASS [   0.093s] (1/6) identity-port port::test::i_identity_port_dispatches_commit_escrow_across_lineage_forms_with_zero_maintainer_or_finder_rights
-        PASS [   0.102s] (2/6) identity-port port::test::i_identity_port_dispatches_bind_publisher_preserving_separable_capabilities_and_explicit_authority
-        PASS [   0.115s] (3/6) identity-port port::test_error::i_identity_port_propagates_pre_decode_receipt_form_refusal_with_single_use_recovery_and_secret_free_diagnostics
-        PASS [   0.115s] (4/6) identity-port port::test::i_identity_port_dispatches_construct_did_and_verify_did_over_bytes64_jcs_anchor
-        PASS [   0.115s] (5/6) identity-port port::test_error::i_identity_port_propagates_opaque_member_source_failure_preserving_downcast_and_single_use_recovery
-        PASS [   0.122s] (6/6) identity-port port::test::i_identity_port_is_dyn_compatible_send_sync_without_sized_bound_and_borrows_non_static_self
+ Nextest run ID 86041dd0-da0f-4941-8ae2-1ee4bd74e177 with nextest profile: measure
+    Starting 15 tests across 1 binary (46 tests skipped)
+        PASS [   0.230s] ( 1/15) wallet-port error::test_construction::infallible_constructors_and_mock_builders_preserve_invariants_and_bounds
+        PASS [   0.266s] ( 2/15) wallet-port error::test_identifiers::closed_identifiers_refuse_unknown_and_non_canonical_names
+        PASS [   0.270s] ( 3/15) wallet-port error::test_inspection_and_recovery::opaque_member_source_borrows_and_downcasts_exact_dynamic_type_only
+        PASS [   0.272s] ( 4/15) wallet-port error::test::closed_set_identifiers_and_ordered_refusal_sums_maintain_strict_canonical_order
+        PASS [   0.278s] ( 5/15) wallet-port error::test_inspection_and_recovery::non_consuming_getters_project_metadata_refusal_detail_and_ticket_form
+        PASS [   0.281s] ( 6/15) wallet-port error::test_identifiers::closed_identifiers_spell_and_admit_all_known_canonical_names
+        PASS [   0.281s] ( 7/15) wallet-port error::test::disposition_narrowing_widening_and_operation_capability_mapping_are_exact
+        PASS [   0.284s] ( 8/15) wallet-port error::test_diagnostics::std_error_source_chain_links_member_declaration_and_invariant_errors_only
+        PASS [   0.284s] ( 9/15) wallet-port error::test_inspection_and_recovery::consuming_recovery_moves_single_use_ticket_and_parts_out_intact
+        PASS [   0.287s] (10/15) wallet-port error::test_construction::try_new_refuses_replayed_failure_with_ticket_or_unsettled_disposition
+        PASS [   0.290s] (11/15) wallet-port error::test_construction::try_new_refuses_single_use_ticket_on_post_custody_dispositions_and_preserves_ticket
+        PASS [   0.297s] (12/15) wallet-port error::test_diagnostics::diagnostics_display_and_debug_render_closed_identifiers_without_leaking_ticket_bytes
+        PASS [   0.301s] (13/15) wallet-port error::test::refusal_detail_widening_and_narrowing_partition_all_live_and_replayed_arms
+        PASS [   0.304s] (14/15) wallet-port error::test_construction::try_new_admits_all_valid_disposition_cause_and_ticket_combinations
+        PASS [   0.304s] (15/15) wallet-port error::test_inspection_and_recovery::outer_equality_ignores_opaque_member_sources_and_distinguishes_metadata_and_ticket_bytes
 ────────────
-     Summary [   0.123s] 6 tests run: 6 passed, 54 skipped
+     Summary [   0.305s] 15 tests run: 15 passed, 46 skipped

@@ -1,21 +1,14 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
-   Doc-tests identity_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Doc-tests wallet_port
 
-running 13 tests
-test packages\identity-port\src\declaration\interface.rs - declaration::interface::IdentityCapabilityLayer (line 251) ... ok
-test packages\identity-port\src\error\interface.rs - error::interface::IdentityDisposition (line 15) ... ok
-test packages\identity-port\src\declaration\interface_products.rs - declaration::interface_products::PublisherAuthorityBindingProduct (line 83) ... ok
-test packages\identity-port\src\declaration\interface.rs - declaration::interface::IdentityIdentifier (line 194) ... ok
-test packages\identity-port\src\declaration\interface_error.rs - declaration::interface_error::IdentityDeclarationError (line 24) ... ok
-test packages\identity-port\src\error\interface.rs - error::interface::IdentityError (line 405) ... ok
-test packages\identity-port\src\error\interface.rs - error::interface::IdentityRefusalDetail (line 171) ... ok
-test packages\identity-port\src\port\interface_types.rs - port::interface_types::IdentityPortCallReturn (line 13) ... ok
-test packages\identity-port\src\declaration\interface_products.rs - declaration::interface_products::DidAnchorRecordProduct (line 335) ... ok
-test packages\identity-port\src\port\interface.rs - port::interface::IIdentityPort (line 13) ... ok
-test packages\identity-port\src\port\interface_types.rs - port::interface_types::IdentityPortCallFuture (line 114) ... ok
-test packages\identity-port\src\declaration\interface_products.rs - declaration::interface_products::EscrowIdentityCommitmentProduct (line 230) ... ok
-test packages\identity-port\src\error\interface.rs - error::interface::IdentityRecoveryAction (line 119) ... ok
+running 6 tests
+test packages\wallet-port\src\error\interface_error.rs - error::interface_error::WalletError (line 295) ... ok
+test packages\wallet-port\src\error\interface_refusal.rs - error::interface_refusal::WalletRefusalDetail (line 284) ... ok
+test packages\wallet-port\src\error\interface_error.rs - error::interface_error::WalletError (line 408) ... ok
+test packages\wallet-port\src\error\interface_error.rs - error::interface_error::WalletErrorInvariantError (line 116) ... ok
+test packages\wallet-port\src\error\interface_identifiers.rs - error::interface_identifiers::WalletDisposition (line 31) ... ok
+test packages\wallet-port\src\error\interface_refusal.rs - error::interface_refusal::WalletCompositionContractRefusal (line 97) ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.02s
 
-all doctests ran in 1.82s; merged doctests compilation took 1.66s
+all doctests ran in 2.06s; merged doctests compilation took 1.90s

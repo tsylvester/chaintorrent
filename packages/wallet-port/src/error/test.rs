@@ -6,7 +6,8 @@ use std::collections::BTreeSet;
 use std::fmt::{Display, Formatter};
 
 use boundary_wrappers::idempotency_primitives::{
-    ObservedSettlementOutcomeConstructorParamsOverrides, build_observed_settlement_outcome,
+    IdempotencyScopeKind, ObservedSettlementOutcomeConstructorParamsOverrides,
+    build_observed_settlement_outcome,
 };
 use boundary_wrappers::secret_wrapper::{
     SecretCustodyClass, SecretFormDescriptor, SecretMaterialKind,
@@ -26,16 +27,18 @@ use protocol_products::key_commitment::{
 };
 
 use crate::declaration::{
-    Caip10AccountIdConstructorParamsOverrides, WalletDeclarationError, WalletIdentifier,
-    WalletInputSlot, WalletOperationKind, WalletOutputSlot, WalletPresenceTicketPolicy,
-    WalletSigningProtocol, build_caip10_account_id,
+    Caip10AccountIdConstructorParamsOverrides, WalletCallBoundsConstructorParamsOverrides,
+    WalletCrossSlotRelation, WalletDeclarationError, WalletIdentifier, WalletInheritedProperty,
+    WalletInputSlot, WalletOperationKind, WalletOutputInheritanceRuleOverrides, WalletOutputSlot,
+    WalletPresenceTicketPolicy, WalletSigningProtocol, build_caip10_account_id,
+    build_wallet_call_bounds, build_wallet_output_inheritance_rule,
 };
 
 use super::{
     LiveWalletRefusalDetail, PostCustodyWalletDisposition, RecoverableWalletDisposition,
-    ReplayedWalletDisposition, WalletAccessScopeRefusal, WalletDisposition,
-    WalletDispositionNarrowing, WalletErrorDomain, WalletFailedCapability, WalletRecoveryAction,
-    WalletRefusalDetail, WalletRefusalDetailNarrowing, WalletRefusedSlot,
+    ReplayedWalletDisposition, WalletAccessScopeRefusal, WalletCompositionContractRefusal,
+    WalletDisposition, WalletDispositionNarrowing, WalletErrorDomain, WalletFailedCapability,
+    WalletRecoveryAction, WalletRefusalDetail, WalletRefusalDetailNarrowing, WalletRefusedSlot,
     WalletSecretIsolationRefusal,
 };
 
@@ -62,9 +65,9 @@ fn assert_strictly_ascending_and_btreeset_aligned<T: Copy + Ord + std::fmt::Debu
     assert_eq!(collected.as_slice(), all);
 }
 
-/// Covers: IW-07, XA-04, BS32, BRANCH-CLOSED-SET-ORDER
+/// Covers: IW-07@v2, XA-04@v2, BS32, BRANCH-CLOSED-SET-ORDER@v2
 /// Contract: every closed identifier ALL slice is strictly ascending in Ord matching BTreeSet order, and ordered refusal sums rank deterministically by variant then field.
-/// Arrange: ALL slices of all 7 closed-set enums plus distinct variants and single-field variations of WalletDispositionNarrowing, WalletRefusedSlot, WalletSecretIsolationRefusal, and WalletAccessScopeRefusal.
+/// Arrange: ALL slices of all 7 closed-set enums plus distinct variants and single-field variations of WalletDispositionNarrowing, WalletRefusedSlot, WalletSecretIsolationRefusal, WalletAccessScopeRefusal, and WalletCompositionContractRefusal.
 /// Act: compare adjacent pairs, collect into BTreeSet, and sort parameterized sum values.
 /// Assert: every ALL slice matches BTreeSet iteration order and parameterized sums order strictly by variant then field.
 #[test]
@@ -89,6 +92,21 @@ fn closed_set_identifiers_and_ordered_refusal_sums_maintain_strict_canonical_ord
                 bytes: Some([0x11_u8; 20]),
             }),
         )),
+    });
+    let bounds_low = build_wallet_call_bounds(WalletCallBoundsConstructorParamsOverrides {
+        signing_deadline_millis: Some(10_000),
+        ..WalletCallBoundsConstructorParamsOverrides::default()
+    });
+    let bounds_high = build_wallet_call_bounds(WalletCallBoundsConstructorParamsOverrides {
+        signing_deadline_millis: Some(30_000),
+        ..WalletCallBoundsConstructorParamsOverrides::default()
+    });
+    let rule_low =
+        build_wallet_output_inheritance_rule(WalletOutputInheritanceRuleOverrides::default());
+    let rule_high = build_wallet_output_inheritance_rule(WalletOutputInheritanceRuleOverrides {
+        output_slot: Some(WalletOutputSlot::SignedIntent),
+        inherited_property: Some(WalletInheritedProperty::EmittedSignedIntentForm),
+        source_input_slot: Some(WalletInputSlot::SigningRequest),
     });
 
     // Act
@@ -157,6 +175,46 @@ fn closed_set_identifiers_and_ordered_refusal_sums_maintain_strict_canonical_ord
             action_kind: IntentActionKind::BindHandshakeKey,
         },
     ];
+    let contracts = [
+        WalletCompositionContractRefusal::UnsupportedExecutionScope {
+            actual_scope: IdempotencyScopeKind::SagaRun,
+        },
+        WalletCompositionContractRefusal::UnsupportedExecutionScope {
+            actual_scope: IdempotencyScopeKind::SagaFinalizer,
+        },
+        WalletCompositionContractRefusal::CallBoundsExceedMemberCeiling {
+            plan_bounds: Box::new(bounds_low),
+            member_bounds: Box::new(bounds_low),
+        },
+        WalletCompositionContractRefusal::CallBoundsExceedMemberCeiling {
+            plan_bounds: Box::new(bounds_high),
+            member_bounds: Box::new(bounds_low),
+        },
+        WalletCompositionContractRefusal::MissingRequiredCrossSlotRelation {
+            operation: WalletOperationKind::InspectActiveSession,
+            missing_relation: WalletCrossSlotRelation::SessionAndRequestAgreeOnChainAndAccount,
+        },
+        WalletCompositionContractRefusal::MissingRequiredCrossSlotRelation {
+            operation: WalletOperationKind::SignExplicitNonceIntent,
+            missing_relation: WalletCrossSlotRelation::SignedIntentPreservesUnsignedFieldsUnchanged,
+        },
+        WalletCompositionContractRefusal::MissingOutputInheritanceRule {
+            operation: WalletOperationKind::InspectActiveSession,
+            missing_rule: rule_low,
+        },
+        WalletCompositionContractRefusal::MissingOutputInheritanceRule {
+            operation: WalletOperationKind::SignExplicitNonceIntent,
+            missing_rule: rule_high,
+        },
+        WalletCompositionContractRefusal::UnknownAcceptanceRefusalKindName {
+            unrecognized_name: String::from("alpha"),
+        },
+        WalletCompositionContractRefusal::UnknownAcceptanceRefusalKindName {
+            unrecognized_name: String::from("beta"),
+        },
+        WalletCompositionContractRefusal::UnknownAcceptanceRefusalKindWireCode { wire_code: 0 },
+        WalletCompositionContractRefusal::UnknownAcceptanceRefusalKindWireCode { wire_code: 255 },
+    ];
 
     // Assert
     assert_strictly_ascending_and_btreeset_aligned(&narrowings);
@@ -167,9 +225,15 @@ fn closed_set_identifiers_and_ordered_refusal_sums_maintain_strict_canonical_ord
     }
     let scope_set: BTreeSet<WalletAccessScopeRefusal> = scopes.iter().cloned().rev().collect();
     assert_eq!(scope_set.into_iter().collect::<Vec<_>>(), scopes);
+    for pair in contracts.windows(2) {
+        assert!(pair[0] < pair[1], "contract order mismatch: {pair:?}");
+    }
+    let contract_set: BTreeSet<WalletCompositionContractRefusal> =
+        contracts.iter().cloned().rev().collect();
+    assert_eq!(contract_set.into_iter().collect::<Vec<_>>(), contracts);
 } // closed_set_identifiers_and_ordered_refusal_sums_maintain_strict_canonical_order
 
-/// Covers: IW-07, XA-04, BRANCH-DISPOSITION-RECOVERY-AND-NARROWING, BRANCH-CAPABILITY-FOR-OPERATION
+/// Covers: IW-07@v2, XA-04@v2, BRANCH-DISPOSITION-RECOVERY-AND-NARROWING, BRANCH-CAPABILITY-FOR-OPERATION
 /// Contract: WalletDisposition recovery predicates and narrowings partition Recoverable vs PostCustody losslessly, and WalletFailedCapability::for_operation maps both wallet operations deterministically.
 /// Arrange: all WalletDisposition, narrowed disposition, and WalletOperationKind variants.
 /// Act: evaluate permits_single_use_recovery, into_narrowing, into_disposition, and for_operation.
@@ -241,9 +305,9 @@ fn disposition_narrowing_widening_and_operation_capability_mapping_are_exact() {
     assert_eq!(cap_sign, WalletFailedCapability::ExplicitNonceIntentSigning);
 } // disposition_narrowing_widening_and_operation_capability_mapping_are_exact
 
-/// Covers: IW-07, BS32, BRANCH-REFUSAL-DETAIL-WIDEN-AND-NARROW
-/// Contract: all 13 LiveWalletRefusalDetail variants widen 1-to-1 into WalletRefusalDetail and narrow back to Live, while ReplayedFailure narrows to Replayed.
-/// Arrange: all 13 distinct LiveWalletRefusalDetail variants plus a WalletRefusalDetail::ReplayedFailure carrying a built ObservedSettlementOutcome.
+/// Covers: IW-07@v2, BS32, BRANCH-REFUSAL-DETAIL-WIDEN-AND-NARROW@v2
+/// Contract: all 14 LiveWalletRefusalDetail variants widen 1-to-1 into WalletRefusalDetail and narrow back to Live, while ReplayedFailure narrows to Replayed.
+/// Arrange: all 14 distinct LiveWalletRefusalDetail variants plus a WalletRefusalDetail::ReplayedFailure carrying a built ObservedSettlementOutcome.
 /// Act: widen every live variant via into_refusal_detail and narrow every WalletRefusalDetail via into_narrowing.
 /// Assert: every live variant round-trips losslessly into WalletRefusalDetailNarrowing::Live and ReplayedFailure narrows into WalletRefusalDetailNarrowing::Replayed.
 #[test]
@@ -333,6 +397,11 @@ fn refusal_detail_widening_and_narrowing_partition_all_live_and_replayed_arms() 
             expected_form: SignedIntentFormDescriptor::PqNativeMlDsa87,
             actual_form: Some(SignedIntentFormDescriptor::EvmEip712),
         },
+        LiveWalletRefusalDetail::CompositionContract {
+            violation: WalletCompositionContractRefusal::UnsupportedExecutionScope {
+                actual_scope: IdempotencyScopeKind::SagaRun,
+            },
+        },
     ];
     let outcome = build_observed_settlement_outcome(
         ObservedSettlementOutcomeConstructorParamsOverrides::default(),
@@ -352,7 +421,7 @@ fn refusal_detail_widening_and_narrowing_partition_all_live_and_replayed_arms() 
     let narrowed_replayed = replayed.into_narrowing();
 
     // Assert
-    assert_eq!(round_tripped.len(), 13);
+    assert_eq!(round_tripped.len(), 14);
     for (live, narrowed) in round_tripped {
         assert_eq!(narrowed, WalletRefusalDetailNarrowing::Live(live));
     }

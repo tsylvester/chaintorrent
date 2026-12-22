@@ -19,6 +19,7 @@ pub use super::interface_identifiers::{
     WalletRecoveryActionAdmissionReturn,
 };
 pub use super::interface_refusal::{
-    LiveWalletRefusalDetail, WalletAccessScopeRefusal, WalletRefusalDetail,
-    WalletRefusalDetailNarrowing, WalletRefusedSlot, WalletSecretIsolationRefusal,
+    LiveWalletRefusalDetail, WalletAccessScopeRefusal, WalletCompositionContractRefusal,
+    WalletRefusalDetail, WalletRefusalDetailNarrowing, WalletRefusedSlot,
+    WalletSecretIsolationRefusal,
 };
