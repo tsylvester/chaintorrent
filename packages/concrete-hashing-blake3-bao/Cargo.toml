@@ -1,0 +1,37 @@
+[package]
+name = "concrete-hashing-blake3-bao"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "boundary-wrappers/test-support",
+    "hashing-port/test-support",
+    "protocol-products/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+bao = "0.13.1"
+blake3 = { version = "1.8.7", default-features = false, features = ["std", "zeroize"] }
+boundary-wrappers = { path = "../boundary-wrappers" }
+hashing-port = { path = "../hashing-port" }
+proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
+protocol-products = { path = "../protocol-products" }
+serde_json = "1.0"
+subtle = "2.6"
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+zeroize = { version = "1.9", features = ["derive"] }
+
+[dev-dependencies]
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+criterion = "0.8"
+hashing-port = { path = "../hashing-port", features = ["test-support"] }
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+protocol-products = { path = "../protocol-products", features = ["test-support"] }
