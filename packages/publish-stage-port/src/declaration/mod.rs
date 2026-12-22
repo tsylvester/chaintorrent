@@ -332,3 +332,76 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic message from non-secret closed identifier spellings, counts, and bounds; `Error::source` returns `Some(inner)` solely on `CompatibilitySuite(inner)` and `None` on every direct variant.
 //!   Dependency: identifier `name` accessors, `CompatibilitySuiteError::fmt`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free diagnostic text and preserves upstream `CompatibilitySuiteError` source chaining.
+
+mod declarations;
+mod error_fmt;
+mod forms_plan;
+mod forms_slots;
+mod identifiers;
+mod identifiers_slots_and_policy;
+mod interface;
+mod interface_error;
+mod interface_forms;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_declarations;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_declarations_and_error;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_plan_params;
+#[cfg(test)]
+mod test_policies;
+#[cfg(test)]
+mod test_slot_forms;
+
+pub use self::interface::{
+    ASSET_SEED_KMAC_CUSTOMIZATION, CatalogPricingTier, CatalogPricingTierAdmissionReturn,
+    DependencyClosureMode, DependencyClosureModeAdmissionReturn, ISSUANCE_SECRET_DERIVATION_LABEL,
+    KeyDerivationLineage, KeyDerivationLineageAdmissionReturn, MAX_DEPENDENCY_CLOSURE_ENTRIES,
+    MAX_PUBLISHER_DERIVATION_SEED_BYTES, MIN_PUBLISHER_DERIVATION_SEED_BYTES,
+    PARAMETER_SET_PUBLIC_DERIVATION_LABEL, PIECE_GROUP_KEY_DERIVATION_LABEL,
+    PUBLISHER_ROOT_KMAC_CUSTOMIZATION, PostAdmissionRefusalProfile,
+    PostAdmissionRefusalProfileAdmissionReturn, PublishKeyHierarchyForm,
+    PublishKeyHierarchyFormConstructorParams, PublishKeyHierarchyFormReturn,
+    PublishStageAcceptedFormSetKind, PublishStageAcceptedFormSetKindAdmissionReturn,
+    PublishStageCrashRepetitionBehavior, PublishStageCrashRepetitionBehaviorAdmissionReturn,
+    PublishStageDeclarationError, PublishStageDomain, PublishStageDomainAdmissionReturn,
+    PublishStageFinalityDeclaration, PublishStageFinalityDeclarationConstructorParams,
+    PublishStageFinalityDeclarationReturn, PublishStageFinalityMode,
+    PublishStageFinalityModeAdmissionReturn, PublishStageIdentifier,
+    PublishStageIdentifierAdmissionReturn, PublishStageInnerFamilyKind,
+    PublishStageInnerFamilyKindAdmissionReturn, PublishStageInputForms,
+    PublishStageInputFormsConstructorParams, PublishStageInputFormsReturn,
+    PublishStageInputSlotRole, PublishStageInputSlotRoleAdmissionReturn,
+    PublishStageMemberDeclaration, PublishStageMemberDeclarationConstructorParams,
+    PublishStageMemberDeclarationReturn, PublishStageOperationKind,
+    PublishStageOperationKindAdmissionReturn, PublishStageOutputForms,
+    PublishStageOutputFormsConstructorParams, PublishStageOutputFormsReturn,
+    PublishStageOutputInheritance, PublishStageOutputInheritanceParams, PublishStageOutputSlotRole,
+    PublishStageOutputSlotRoleAdmissionReturn, PublishStagePlanParams,
+    PublishStagePlanParamsConstructorParams, PublishStagePlanParamsReturn, SupplyIssuancePolicy,
+    SupplyIssuancePolicyAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PublishKeyHierarchyFormConstructorParamsOverrides, PublishKeyHierarchyFormOverrides,
+    PublishStageFinalityDeclarationConstructorParamsOverrides,
+    PublishStageFinalityDeclarationOverrides, PublishStageInputFormsConstructorParamsOverrides,
+    PublishStageInputFormsOverrides, PublishStageMemberDeclarationConstructorParamsOverrides,
+    PublishStageMemberDeclarationOverrides, PublishStageOutputFormsConstructorParamsOverrides,
+    PublishStageOutputFormsOverrides, PublishStageOutputInheritanceOverrides,
+    PublishStageOutputInheritanceParamsOverrides, PublishStagePlanParamsConstructorParamsOverrides,
+    PublishStagePlanParamsOverrides, build_publish_key_hierarchy_form,
+    build_publish_key_hierarchy_form_constructor_params, build_publish_stage_finality_declaration,
+    build_publish_stage_finality_declaration_constructor_params, build_publish_stage_input_forms,
+    build_publish_stage_input_forms_constructor_params, build_publish_stage_member_declaration,
+    build_publish_stage_member_declaration_constructor_params, build_publish_stage_output_forms,
+    build_publish_stage_output_forms_constructor_params, build_publish_stage_output_inheritance,
+    build_publish_stage_output_inheritance_params, build_publish_stage_plan_params,
+    build_publish_stage_plan_params_constructor_params,
+};

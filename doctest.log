@@ -1,13 +1,18 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-   Doc-tests install_stage_port
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
+   Doc-tests publish_stage_port
 
-running 5 tests
-test packages\install-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PlatformTargetFormDescriptor (line 75) ... ok
-test packages\install-stage-port\src\declaration\interface_identifiers_core.rs - declaration::interface_identifiers_core::OnboardingEntrySurface (line 170) ... ok
-test packages\install-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::UpdateFormDescriptor (line 373) ... ok
-test packages\install-stage-port\src\declaration\interface_identifiers_core.rs - declaration::interface_identifiers_core::InstallStageIdentifier (line 116) ... ok
-test packages\install-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::RedirectFormDescriptor (line 153) ... ok
+running 7 tests
+test packages\publish-stage-port\src\declaration\declarations.rs - declaration::declarations::PublishStageMemberDeclaration::try_new (line 103) ... ok
+test packages\publish-stage-port\src\declaration\interface.rs - declaration::interface::CatalogPricingTier (line 221) ... ok
+test packages\publish-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PublishKeyHierarchyForm (line 76) ... ok
+test packages\publish-stage-port\src\declaration\interface.rs - declaration::interface::KeyDerivationLineage (line 166) ... ok
+test packages\publish-stage-port\src\declaration\interface.rs - declaration::interface::PublishStageOperationKind (line 125) ... ok
+test packages\publish-stage-port\src\declaration\interface.rs - declaration::interface::PublishStageIdentifier (line 81) ... ok
+test packages\publish-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PublishStagePlanParams (line 171) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 2.14s; merged doctests compilation took 2.03s
+all doctests ran in 2.89s; merged doctests compilation took 2.69s
