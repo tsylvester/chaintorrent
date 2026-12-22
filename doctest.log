@@ -1,14 +1,11 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.61s
-   Doc-tests claim_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+   Doc-tests first_finder_stage_port
 
 running 3 tests
-test packages\claim-stage-port\src\reconcile\dispatch.rs - reconcile::dispatch::reconcile_claim_stage (line 334) ... ok
-test packages\claim-stage-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::ClaimStageReconcileFailureDisposition (line 45) ... ok
-test packages\claim-stage-port\src\reconcile\interface_error.rs - reconcile::interface_error::ClaimStageReconcileError (line 25) ... ok
+test packages\first-finder-stage-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::FirstFinderDurablePhaseAction (line 188) ... ok
+test packages\first-finder-stage-port\src\reconcile\mod.rs - reconcile::reconcile_first_finder_stage (line 297) ... ok
+test packages\first-finder-stage-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::FirstFinderDurableBootstrapPhase (line 33) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.01s
 
-all doctests ran in 2.21s; merged doctests compilation took 2.04s
+all doctests ran in 2.00s; merged doctests compilation took 1.83s

@@ -248,3 +248,250 @@
     doc = "",
     doc = " Also cross-references the stateful idempotency-store substitute in [`idempotency_store_port::port_substitute`]."
 )]
+
+mod dispatch;
+mod dispatch_classify;
+mod identifiers;
+mod identifiers_outcomes;
+mod inputs;
+mod instrumentation;
+mod interface;
+mod interface_errors;
+mod interface_identifiers;
+mod interface_inputs;
+mod interface_outcomes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outcomes;
+mod outcomes_and_fmt;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_identifiers_and_params;
+#[cfg(test)]
+mod test_params_and_diagnostics;
+#[cfg(test)]
+mod test_reconcile_prechecks_and_scan;
+#[cfg(test)]
+mod test_reconcile_resume_and_stage;
+#[cfg(test)]
+mod test_reconcile_scan;
+#[cfg(test)]
+mod test_reconcile_stage;
+#[cfg(test)]
+mod test_reconcile_stage_output;
+#[cfg(test)]
+mod test_stateful_substitute_and_tracing;
+
+pub use self::interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::*;
+
+use tracing::Instrument;
+
+/// Sole lapsed-lease reconciliation entrypoint for `first-finder-stage-port` across bounded `ListLapsedRecords` batch scans (`ScanBatch`) and targeted single-key recovery (`TargetKey`) over the five asynchronous durable bootstrap phases (`XA-03`, `FF-03` to `FF-07`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-03, FF-03, FF-04, FF-05, FF-06, FF-07, BRANCH-RECONCILE-UNSELECTED-STAGE-MEMBER
+/// // Contract: reconcile_first_finder_stage matches ReconcileFirstFinderStageFn, runs inside a Send future, and refuses unselected stage members with ValueRefusal + UnselectedIdentifier ahead of store or port dispatch.
+/// // Arrange: empty FirstFinderStageReconcileDeps, validated FirstFinderStageReconcileParams targeting Bootstrap, and a ScanBatch FirstFinderStageReconcilePayload.
+/// // Act: call reconcile_first_finder_stage through ReconcileFirstFinderStageFn and poll the ready Send future once.
+/// // Assert: resolves to whole expected Err(FirstFinderStageError) with ValueRefusal, RegistryDeploymentAllocation, StageAdmission, CorrectPlanOrFormDeclaration, and UnselectedIdentifier(Bootstrap).
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::num::NonZeroU64;
+/// use std::task::{Context, Poll, Waker};
+///
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+///     SettlementOutcomeRecordVersion, StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use first_finder_stage_port::acceptance::{
+///     FirstFinderStageCollaboratorSet, FirstFinderStageFinalityWiring,
+///     FirstFinderStageInputFormBundle,
+/// };
+/// use first_finder_stage_port::declaration::{
+///     FirstFinderBootstrapOrigin, FirstFinderBootstrapPhase, FirstFinderStageIdentifier,
+///     FirstFinderStageMemberDeclaration, FirstFinderStagePlanParameters,
+///     FirstFinderStagePlanParametersConstructorParams, MAX_FIRST_FINDER_TARBALL_BYTES,
+/// };
+/// use first_finder_stage_port::error::{
+///     FirstFinderFailedCapability, FirstFinderRecoveryAction, FirstFinderStageError,
+///     FirstFinderValidatedErrorParams, FirstFinderValidatedErrorPayload,
+///     FirstFinderValueRefusalDetail,
+/// };
+/// use first_finder_stage_port::port::FirstFinderStageLifecycleAction;
+/// use first_finder_stage_port::reconcile::{
+///     FirstFinderDurablePhaseAction, FirstFinderDurablePhaseActionConstructorParams,
+///     FirstFinderReconcileScanBatchTarget, FirstFinderReconcileTarget,
+///     FirstFinderStageReconcileDeps, FirstFinderStageReconcileNonZeroPayloadParams,
+///     FirstFinderStageReconcileParams, FirstFinderStageReconcileParamsConstructorParams,
+///     FirstFinderStageReconcilePayload, ReconcileFirstFinderStageFn,
+///     reconcile_first_finder_stage,
+/// };
+/// use idempotency_store_port::call::{IdempotencyStoreCallDeps, IdempotencyStoreCallParams};
+/// use idempotency_store_port::declaration::{
+///     DerivedTablePlanParams, IdempotencyNamespace, IdempotencyNamespaceConstructorParams,
+///     IdempotencyOutcomeRecordForm, IdempotencyRecordTableKind, IdempotencyStoreIdentifier,
+///     IdempotencyStoreOperationKind, IdempotencyStorePlanParams,
+///     ObservedSettlementOutcomeFormParams, RetentionAndLeasePolicy,
+///     RetentionAndLeasePolicyConstructorParams,
+/// };
+/// use protocol_products::capsule_and_key_forms::SidecarWrapSuiteIdentifier;
+/// use protocol_products::compatibility_suite::{
+///     CompatibilityStatementFormDescriptor, SuiteChainFormsIdentifier,
+/// };
+/// use protocol_products::deployment_identity::SettlementTierIdentifier;
+/// use protocol_products::intent_and_voucher_forms::SignedIntentFormDescriptor;
+/// use protocol_products::merkle_commitment::CommitmentSchemeId;
+/// use protocol_products::piece_geometry::CounterLayout;
+///
+/// // Arrange
+/// let fn_ptr: ReconcileFirstFinderStageFn = reconcile_first_finder_stage;
+/// let deps = FirstFinderStageReconcileDeps {
+///     stage_members: BTreeMap::new(),
+///     idempotency_store: IdempotencyStoreCallDeps {
+///         members: BTreeMap::new(),
+///     },
+/// };
+/// let decl = FirstFinderStageMemberDeclaration::canonical_bootstrap_declaration();
+/// let input_forms = FirstFinderStageInputFormBundle {
+///     foreground_ingest: *decl
+///         .accepted_foreground_ingest_forms()
+///         .first()
+///         .ok_or("missing foreground ingest form")?,
+///     deployment_bootstrap: *decl
+///         .accepted_deployment_bootstrap_forms()
+///         .first()
+///         .ok_or("missing deployment bootstrap form")?,
+///     escrow_kem_and_delivery: *decl
+///         .accepted_escrow_kem_and_delivery_forms()
+///         .first()
+///         .ok_or("missing escrow kem form")?,
+///     registration_and_seeding: *decl
+///         .accepted_registration_and_seeding_forms()
+///         .first()
+///         .ok_or("missing registration form")?,
+/// };
+/// let stage_plan_parameters = FirstFinderStagePlanParameters::try_new(
+///     FirstFinderStagePlanParametersConstructorParams {
+///         origin: FirstFinderBootstrapOrigin::DirectOnMiss,
+///         compatibility_statement_form:
+///             CompatibilityStatementFormDescriptor::PurePostQuantumLattice,
+///         commitment_scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///         counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+///         wrap_suite: SidecarWrapSuiteIdentifier::Kmac256OptionH1,
+///         chain_forms: SuiteChainFormsIdentifier::ChainPq,
+///         signed_intent_form: SignedIntentFormDescriptor::PqNativeMlDsa87,
+///         min_settlement_tier: SettlementTierIdentifier::Hard,
+///         require_self_grant_on_completion: true,
+///         require_persistent_seeding_on_completion: true,
+///         max_tarball_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+///     },
+/// )?;
+/// let store_call_params = IdempotencyStoreCallParams {
+///     identifier: IdempotencyStoreIdentifier::Redb,
+///     plan_params: IdempotencyStorePlanParams::from_operations(DerivedTablePlanParams {
+///         namespace: IdempotencyNamespace::try_new(IdempotencyNamespaceConstructorParams {
+///             namespace: "stage.first_finder.reconcile".to_owned(),
+///         })?,
+///         timing_policy: RetentionAndLeasePolicy::try_new(
+///             RetentionAndLeasePolicyConstructorParams {
+///                 lease_duration_millis: 5_000,
+///                 retention_duration_millis: 60_000,
+///             },
+///         )?,
+///         primary_table: IdempotencyRecordTableKind::StageLeasesAndOutcomes,
+///         additional_tables: BTreeSet::new(),
+///         primary_operation: IdempotencyStoreOperationKind::ResumeStageByKey,
+///         additional_operations: BTreeSet::from([IdempotencyStoreOperationKind::ListLapsedRecords]),
+///     }),
+/// };
+/// let phase_action = FirstFinderDurablePhaseAction::try_new(
+///     FirstFinderDurablePhaseActionConstructorParams {
+///         target_phase: FirstFinderBootstrapPhase::RegistryDeploymentAllocation,
+///         lifecycle_action: FirstFinderStageLifecycleAction::Execute,
+///     },
+/// )?;
+/// let params = FirstFinderStageReconcileParams::try_new(
+///     FirstFinderStageReconcileParamsConstructorParams {
+///         stage_member: FirstFinderStageIdentifier::Bootstrap,
+///         stage_plan_parameters,
+///         phase_action,
+///         input_forms,
+///         collaborators: FirstFinderStageCollaboratorSet::canonical_bootstrap(),
+///         finality_wiring: FirstFinderStageFinalityWiring {
+///             compensable_finalizer_wired: true,
+///             compensable_compensation_wired: true,
+///             lease_fenced_reconciliation_wired: true,
+///             upstream_non_compensable_irreversible_stage_present: false,
+///             downstream_refusal_capable_stage_after_terminal: false,
+///         },
+///         store_call_params,
+///         expected_outcome_form: IdempotencyOutcomeRecordForm::from_observed_settlement_form(
+///             ObservedSettlementOutcomeFormParams {
+///                 minimum_record_version: SettlementOutcomeRecordVersion::V1,
+///                 allowed_fact_kind: None,
+///             },
+///         ),
+///         max_records_per_pass: 16,
+///     },
+/// )?;
+/// let run_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::SagaRun,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let payload = FirstFinderStageReconcilePayload::from_nonzero_start(
+///     FirstFinderStageReconcileNonZeroPayloadParams {
+///         run_key,
+///         call_started_at_unix_millis: NonZeroU64::MIN,
+///         target: FirstFinderReconcileTarget::ScanBatch(Box::new(
+///             FirstFinderReconcileScanBatchTarget {
+///                 resume_after_key: None,
+///                 filter: None,
+///                 last_observed_checkpoint: None,
+///             },
+///         )),
+///     },
+/// );
+///
+/// // Act
+/// let mut fut = fn_ptr(&deps, params, payload);
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let outcome = match fut.as_mut().poll(&mut cx) {
+///     Poll::Ready(res) => res,
+///     Poll::Pending => return Err("ready refusal future unexpectedly pending".into()),
+/// };
+///
+/// // Assert
+/// let err = match outcome {
+///     Err(err) => err,
+///     Ok(_) => return Err("expected UnselectedIdentifier refusal".into()),
+/// };
+/// let expected = FirstFinderStageError::from_validated(FirstFinderValidatedErrorParams {
+///     phase: FirstFinderBootstrapPhase::RegistryDeploymentAllocation,
+///     failed_capability: FirstFinderFailedCapability::StageAdmission,
+///     recovery_action: FirstFinderRecoveryAction::CorrectPlanOrFormDeclaration,
+///     payload: FirstFinderValidatedErrorPayload::ValueRefusalDetail {
+///         detail: FirstFinderValueRefusalDetail::UnselectedIdentifier {
+///             identifier: FirstFinderStageIdentifier::Bootstrap,
+///         },
+///         unconsumed_inputs: None,
+///     },
+/// });
+/// assert_eq!(err, expected);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+#[must_use]
+pub fn reconcile_first_finder_stage<'a>(
+    deps: &'a FirstFinderStageReconcileDeps,
+    params: FirstFinderStageReconcileParams,
+    payload: FirstFinderStageReconcilePayload,
+) -> FirstFinderStageReconcileFuture<'a> {
+    let span = instrumentation::build_reconcile_span(&params, &payload);
+    Box::pin(dispatch::execute_first_finder_stage_reconcile(deps, params, payload).instrument(span))
+}

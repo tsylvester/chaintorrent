@@ -1,29 +1,34 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.49s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
 ────────────
- Nextest run ID 3dfe06e2-bcf5-4b38-bda5-1840f34cbaf9 with nextest profile: measure
-    Starting 22 tests across 1 binary (61 tests skipped)
-        PASS [   0.456s] ( 1/22) claim-stage-port reconcile::test_reexecute_and_settle_errors::surfaces_settle_store_errors_unchanged_and_refuses_unexpected_settle_output
-        PASS [   0.678s] ( 2/22) claim-stage-port reconcile::test_errors_and_diagnostics::error_source_downcasting_and_consuming_extractors_preserve_inner_errors
-        PASS [   0.688s] ( 3/22) claim-stage-port reconcile::test::closed_identifiers_refuse_unrecognized_names_and_invalid_wire_codes
-        PASS [   0.691s] ( 4/22) claim-stage-port reconcile::test_observe_and_reexecute::settles_verified_observed_outputs_across_all_five_operations_and_handover
-        PASS [   0.735s] ( 5/22) claim-stage-port reconcile::test_pre_dispatch_and_resume::refuses_payload_scope_operation_and_chain_mismatches_in_order
-        PASS [   0.736s] ( 6/22) claim-stage-port reconcile::test_pre_dispatch_and_resume::refuses_unselected_claim_member_ahead_of_dispatch
-        PASS [   0.751s] ( 7/22) claim-stage-port reconcile::test::outcome_arms_project_kind_stage_key_operation_and_mock_matches_fn_signature
-        PASS [   0.770s] ( 8/22) claim-stage-port reconcile::test_errors_and_diagnostics::claim_stage_and_consistency_errors_classify_deterministically
-        PASS [   0.774s] ( 9/22) claim-stage-port reconcile::test_observe_and_reexecute::validates_and_settles_observed_refusals_releasing_unconsumed_inputs_on_no_effect
-        PASS [   0.770s] (10/22) claim-stage-port reconcile::test_resume_replay_and_dedup::replays_already_settled_output_without_invoking_claim_port
-        PASS [   0.805s] (11/22) claim-stage-port reconcile::test_observe_and_reexecute::refuses_invalid_observed_outputs_ahead_of_store_settlement
-        PASS [   0.808s] (12/22) claim-stage-port reconcile::test_pre_dispatch_and_resume::refuses_unaccepted_composition_ahead_of_store_and_port
-        PASS [   0.812s] (13/22) claim-stage-port reconcile::test_pre_dispatch_and_resume::surfaces_resume_store_errors_unchanged_and_refuses_unexpected_output
-        PASS [   0.816s] (14/22) claim-stage-port reconcile::test_resume_replay_and_dedup::enforces_recorded_deduplication_presence_and_parity
-        PASS [   0.816s] (15/22) claim-stage-port reconcile::test::closed_identifiers_spellings_wire_codes_and_admissions_round_trip
-        PASS [   0.815s] (16/22) claim-stage-port reconcile::test_observe_and_reexecute::surfaces_observe_settlement_error_unchanged_without_mutating_custody
-        PASS [   0.815s] (17/22) claim-stage-port reconcile::test_reexecute_and_settle_errors::reexecutes_unrecorded_stage_by_key_and_settles_or_surfaces_error
-        PASS [   0.824s] (18/22) claim-stage-port reconcile::test_errors_and_diagnostics::pre_dispatch_errors_classify_as_pre_dispatch_refusal_without_escalation
-        PASS [   0.824s] (19/22) claim-stage-port reconcile::test_errors_and_diagnostics::store_error_classification_maps_every_refusal_and_disposition
-        PASS [   0.826s] (20/22) claim-stage-port reconcile::test_pre_dispatch_and_resume::refuses_zero_start_timestamp_ahead_of_dispatch
-        PASS [   0.832s] (21/22) claim-stage-port reconcile::test_errors_and_diagnostics::debug_and_display_render_metadata_only_without_private_state_or_secrets
-        PASS [   0.888s] (22/22) claim-stage-port reconcile::test::closed_identifiers_and_params_payload_follow_canonical_ord_and_wire_codes
+ Nextest run ID 9227c391-6b72-46a8-8be9-5f5db230f055 with nextest profile: measure
+    Starting 24 tests across 1 binary (61 tests skipped)
+        PASS [   0.591s] ( 1/24) first-finder-stage-port reconcile::test_reconcile_scan::reconcile_scan_empty_batch_returns_empty_report_and_records_duration
+        PASS [   0.592s] ( 2/24) first-finder-stage-port reconcile::test_reconcile_prechecks_and_scan::reconcile_refuses_non_conformant_composition_preserving_composition_refusal_source
+        PASS [   0.603s] ( 3/24) first-finder-stage-port reconcile::test_stateful_substitute_and_tracing::stateful_substitute_proves_virtual_clock_lapse_monotonic_reclaim_and_tracing
+        PASS [   0.626s] ( 4/24) first-finder-stage-port reconcile::test_params_and_diagnostics::diagnostics_are_secret_free_and_report_summary_projections_are_exact
+        PASS [   0.631s] ( 5/24) first-finder-stage-port reconcile::test_reconcile_resume_and_stage::reconcile_resume_skips_live_lease_conflict_and_absent_record
+        PASS [   0.631s] ( 6/24) first-finder-stage-port reconcile::test_reconcile_resume_and_stage::reconcile_resume_settled_outputs_replays_without_invoking_stage_port
+        PASS [   0.631s] ( 7/24) first-finder-stage-port reconcile::test_params_and_diagnostics::reconcile_params_try_new_enforces_table_operation_and_scan_bounds
+        PASS [   0.637s] ( 8/24) first-finder-stage-port reconcile::test_reconcile_stage::reconcile_stage_port_errors_escalate_preserving_stage_error_source
+        PASS [   0.638s] ( 9/24) first-finder-stage-port reconcile::test_identifiers_and_params::durable_phase_action_validates_phase_finality_and_projects_port_phase_action
+        PASS [   0.644s] (10/24) first-finder-stage-port reconcile::test_reconcile_stage_output::reconcile_stage_verifies_post_invoke_output_conformance_and_records_reconciled
+        PASS [   0.648s] (11/24) first-finder-stage-port reconcile::test_reconcile_resume_and_stage::reconcile_resume_replayed_failure_records_data_only_settled_failure
+        PASS [   0.652s] (12/24) first-finder-stage-port reconcile::test_identifiers_and_params::closed_identifiers_round_trip_names_and_wire_codes_and_refuse_unknowns
+        PASS [   0.654s] (13/24) first-finder-stage-port reconcile::test_reconcile_scan::reconcile_scan_refuses_unexpected_store_table_and_unexpected_output_arm
+        PASS [   0.654s] (14/24) first-finder-stage-port reconcile::test_reconcile_prechecks_and_scan::reconcile_refuses_target_key_with_disallowed_execution_scope
+        PASS [   0.658s] (15/24) first-finder-stage-port reconcile::test::mock_reconcile_function_matches_signature_and_aligns_report_metadata
+        PASS [   0.660s] (16/24) first-finder-stage-port reconcile::test_reconcile_resume_and_stage::reconcile_resume_store_unresolvable_errors_and_unexpected_arm_escalate
+        PASS [   0.664s] (17/24) first-finder-stage-port reconcile::test_identifiers_and_params::durable_phase_projections_cover_compensable_terminal_resumable_and_refuse_foreground
+        PASS [   0.679s] (18/24) first-finder-stage-port reconcile::test_identifiers_and_params::closed_set_identifiers_and_value_objects_maintain_strict_canonical_order
+        PASS [   0.692s] (19/24) first-finder-stage-port reconcile::test_reconcile_stage::reconcile_stage_concurrent_live_lease_and_replayed_failure_do_not_escalate
+        PASS [   0.692s] (20/24) first-finder-stage-port reconcile::test_params_and_diagnostics::target_key_and_payload_constructors_validate_custody_slots_and_timestamps
+        PASS [   0.692s] (21/24) first-finder-stage-port reconcile::test_reconcile_scan::reconcile_scan_skips_scope_mismatch_and_escalates_unexpected_saga_keys
+        PASS [   0.692s] (22/24) first-finder-stage-port reconcile::test_reconcile_prechecks_and_scan::reconcile_refuses_unselected_stage_member_before_store_or_port_access
+        PASS [   0.692s] (23/24) first-finder-stage-port reconcile::test_stateful_substitute_and_tracing::stateful_substitute_replays_settled_observed_failure_without_stage_invocation
+        PASS [   0.694s] (24/24) first-finder-stage-port reconcile::test_reconcile_scan::reconcile_scan_store_failure_maps_disposition_and_preserves_store_error
 ────────────
-     Summary [   0.890s] 22 tests run: 22 passed, 61 skipped
+     Summary [   0.695s] 24 tests run: 24 passed, 61 skipped
