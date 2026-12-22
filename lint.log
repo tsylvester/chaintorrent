@@ -1,2 +1,3 @@
-    Checking first-finder-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-first-finder-error\packages\first-finder-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.63s
+    Blocking waiting for file lock on package cache
+    Checking identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-identity-stage-acceptance\packages\identity-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.99s
