@@ -1,28 +1,39 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
+   Compiling payment-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-payment-decl\packages\payment-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.05s
 ────────────
- Nextest run ID 56693126-dde4-4a64-b0d0-5e0ae39798f8 with nextest profile: measure
-    Starting 17 tests across 1 binary (133 tests skipped)
-        PASS [   0.275s] ( 1/17) redirect-port port_substitute::test_port_contract::port_contract_runner_refuses_invalid_config_and_matches_function_pointer_signature
-        PASS [   0.292s] ( 2/17) redirect-port port_substitute::test_setup_and_control::seed_host_config_simulate_drift_and_inspect_snapshot_enforce_receipts_and_ordering
-        PASS [   0.298s] ( 3/17) redirect-port port_substitute::test_setup_and_control::substitute_try_new_validates_setup_invariants_and_from_factory_initializes_cleanly
-        PASS [   0.300s] ( 4/17) redirect-port port_substitute::test_invoke_fresh_crash::invoke_fresh_post_custody_crash_and_notification_lost_leave_exact_recovery_state
-        PASS [   0.306s] ( 5/17) redirect-port port_substitute::test_invoke_fresh::invoke_fresh_refuses_port_params_and_acceptance_failures_with_single_use_recovery
-        PASS [   0.317s] ( 6/17) redirect-port port_substitute::test_setup_and_control::substitute_state_transition_and_virtual_clock_advance_enforce_atomicity
-        PASS [   0.321s] ( 7/17) redirect-port port_substitute::test_invoke_fresh::invoke_fresh_healthy_lifecycle_apply_finalize_drift_and_force_restore
-        PASS [   0.327s] ( 8/17) redirect-port port_substitute::test_observe::observe_settlement_covers_validation_faults_committed_observed_and_unapplied
-        PASS [   0.329s] ( 9/17) redirect-port port_substitute::test_diagnostics::debug_display_source_chains_and_equality_are_secret_free_and_exact
-        PASS [   0.333s] (10/17) redirect-port port_substitute::test::closed_set_identifiers_order_round_trip_and_refuse_invalid_boundaries
-        PASS [   0.334s] (11/17) redirect-port port_substitute::test_invoke_resume_and_observe::invoke_resume_unfenced_store_mediated_handles_unrecorded_replay_and_reclaim
-        PASS [   0.335s] (12/17) redirect-port port_substitute::test_invoke_fresh::invoke_fresh_refuses_pre_custody_faults_and_drift_without_consuming_single_use
-        PASS [   0.337s] (13/17) redirect-port port_substitute::test_factory_and_driver::subject_factory_and_contract_driver_enforce_validation_and_delegate_control
-        PASS [   0.345s] (14/17) redirect-port port_substitute::test_invoke_resume_and_observe::invoke_resume_reclaimed_lease_enforces_context_and_monotonic_fencing_without_store_calls
-        PASS [   0.347s] (15/17) redirect-port port_substitute::test_invoke_fresh_store_and_crash::invoke_fresh_maps_store_acquire_replay_mismatch_replayed_failure_and_store_errors
-        PASS [   0.869s] (16/17) redirect-port port_substitute::test_port_contract::port_contract_runner_surfaces_subject_preparation_and_driver_control_violations
-        PASS [   1.174s] (17/17) redirect-port port_substitute::test_port_contract::port_contract_runner_verifies_all_ten_checks_and_regression_cases_on_substitute
+ Nextest run ID 478e5102-0cdf-4eb8-9a66-30e7f47aa7d7 with nextest profile: measure
+    Starting 27 tests across 1 binary (24 tests skipped)
+        PASS [   0.432s] ( 1/27) payment-port acceptance::test_forms_and_finality::admit_refuses_input_form_member_mismatch
+        PASS [   0.469s] ( 2/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_expiry_window_exceeding_declaration_cap
+        PASS [   0.472s] ( 3/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_absent_or_disagreeing_payment_asset
+        PASS [   0.482s] ( 4/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_invalid_member_declaration_with_downcastable_source
+        PASS [   0.493s] ( 5/27) payment-port acceptance::test_forms_and_finality::admit_refuses_invalid_input_forms_and_preserves_declaration_source
+        PASS [   0.498s] ( 6/27) payment-port acceptance::test::closed_set_posture_and_wiring_canonical_order
+        PASS [   0.509s] ( 7/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_inverted_amount_bounds
+        PASS [   0.509s] ( 8/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_unsupported_chain_namespace
+        PASS [   0.512s] ( 9/27) payment-port acceptance::test_forms_and_finality::admit_refuses_invalid_compensable_finalizer_wiring
+        PASS [   0.521s] (10/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_invalid_plan_params_and_propagates_declaration_error
+        PASS [   0.522s] (11/27) payment-port acceptance::test_forms_and_finality::admit_refuses_terminal_stage_with_finalizer_or_compensation_wiring
+        PASS [   0.527s] (12/27) payment-port acceptance::test_admitted_and_refusal::admit_accepts_terminal_delivery_release_and_expiry_refund
+        PASS [   0.528s] (13/27) payment-port acceptance::test_forms_and_finality::admit_refuses_input_form_operation_mismatch
+        PASS [   0.531s] (14/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_declared_amount_exceeding_maximum
+        PASS [   0.532s] (15/27) payment-port acceptance::test_forms_and_finality::admit_refuses_invalid_compensable_compensation_wiring
+        PASS [   0.533s] (16/27) payment-port acceptance::test_forms_and_finality::admit_refuses_unaccepted_input_form_absent_from_declaration
+        PASS [   0.534s] (17/27) payment-port acceptance::test_forms_and_finality::admit_refuses_input_form_tier_below_plan_minimum
+        PASS [   0.535s] (18/27) payment-port acceptance::test::acceptance_builders_and_function_mock_align_with_production_signature
+        PASS [   0.540s] (19/27) payment-port acceptance::test_admitted_and_refusal::refusal_display_and_error_source_cover_all_variants_secret_free
+        PASS [   0.541s] (20/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_declared_amount_below_minimum
+        PASS [   0.541s] (21/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_plan_member_mismatch
+        PASS [   0.543s] (22/27) payment-port acceptance::test::downstream_refusal_posture_spelling_wire_code_and_round_trip
+        PASS [   0.545s] (23/27) payment-port acceptance::test_forms_and_finality::admit_refuses_input_form_chain_namespace_mismatch
+        PASS [   0.547s] (24/27) payment-port acceptance::test::downstream_refusal_posture_refuses_unknown_names_and_wire_codes
+        PASS [   0.548s] (25/27) payment-port acceptance::test_admitted_and_refusal::admit_accepts_compensable_lock_across_members_postures_and_in_bounds_amounts
+        PASS [   0.548s] (26/27) payment-port acceptance::test_forms_and_finality::admit_refuses_terminal_stage_upstream_of_refusal_capable_stage
+        PASS [   0.551s] (27/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_call_deadline_exceeding_declaration_cap
 ────────────
-     Summary [   1.175s] 17 tests run: 17 passed, 133 skipped
+     Summary [   0.552s] 27 tests run: 27 passed, 24 skipped

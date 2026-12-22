@@ -82,4 +82,36 @@
 //!   Outcome: returns `Ok(PaymentAcceptedForms)` carrying `PaymentFinalityMode::Terminal`, the member's declared `PaymentCrashRepetitionPolicy`, `PaymentOutputFormDescriptor::ReleasedSettlement` or `PaymentOutputFormDescriptor::RefundedLock`, `PublicSingleUseMaterialKind::SignedIntent`, and the admitted member, asset, checked-amount bounds, expiry cap, and deadline.
 //!
 //! Branches (`PaymentCompositionRefusal::fmt` for `Display`, `PaymentCompositionRefusal::source`):
-//! - `BRANCH-REFUSAL-DISPLAY-AND-SOURCE-SECRET-FREE`: Condition: any `PaymentCompositionRefusal` variant is formatted via `std::fmt::Display` or inspected via `std::error::Error::source`. Decision: exhaustive `match` writes secret-free diagnostics from closed identifiers, form descriptors, and checked numeric bounds alone, and `source` returns `Some(inner)` solely on `Declaration(inner)` and `None` on every other variant. Dependency: `std::fmt::Formatter` and closed identifier `name` methods. Outcome: writes secret-free diagnostic text (`std::fmt::Result`) and returns `Option<&(dyn std::error::Error + 'static)>`.
+//! - `BRANCH-REFUSAL-DISPLAY-AND-SOURCE-SECRET-FREE`: Condition: any `PaymentCompositionRefusal` variant is formatted via `std::fmt::Display` or inspected via `std::error::Error::source`. Decision: exhaustive `match` writes secret-free diagnostics from closed identifiers, form descriptors, checked numeric bounds, and the refused `wire_code` and `unrecognized_name` boundary inputs alone, and `source` returns `Some(inner)` solely on `Declaration(inner)` and `None` on every other variant. Dependency: `std::fmt::Formatter` and closed identifier `name` methods. Outcome: writes secret-free diagnostic text (`std::fmt::Result`) and returns `Option<&(dyn std::error::Error + 'static)>`.
+
+mod evaluate;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod posture;
+mod refusal_fmt;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admitted_and_refusal;
+#[cfg(test)]
+mod test_forms_and_finality;
+#[cfg(test)]
+mod test_plan_and_bounds;
+
+pub use self::evaluate::admit_payment_composition;
+pub use self::interface::{
+    AdmitPaymentCompositionFn, DownstreamRefusalPosture, DownstreamRefusalPostureAdmissionReturn,
+    PaymentAcceptanceDeps, PaymentAcceptanceParams, PaymentAcceptancePayload,
+    PaymentAcceptanceReturn, PaymentAcceptedForms, PaymentCompositionRefusal,
+    PaymentStageFinalityWiring,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PaymentAcceptanceDepsOverrides, PaymentAcceptanceParamsOverrides,
+    PaymentAcceptancePayloadOverrides, PaymentAcceptedFormsOverrides,
+    PaymentStageFinalityWiringOverrides, build_payment_acceptance_deps,
+    build_payment_acceptance_params, build_payment_acceptance_payload,
+    build_payment_accepted_forms, build_payment_stage_finality_wiring,
+    mock_admit_payment_composition,
+};

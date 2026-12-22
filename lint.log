@@ -1,5 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking redirect-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redirect-sub\packages\redirect-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.38s
+    Checking payment-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-payment-decl\packages\payment-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.95s
