@@ -1,28 +1,31 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+    Blocking waiting for file lock on package cache
+   Compiling resolution-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-resolution-stage-call\packages\resolution-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.45s
 ────────────
- Nextest run ID 569c70c3-33ed-4d0d-87a8-2a92af53b242 with nextest profile: measure
-    Starting 21 tests across 1 binary (61 tests skipped)
-        PASS [   0.445s] ( 1/21) claim-stage-port call::test_contract_runners::producer_contract_detects_every_case_violation
-        PASS [   0.451s] ( 2/21) claim-stage-port call::test_call_fresh::call_refuses_fresh_operation_mismatch_and_recovers_inputs
-        PASS [   0.481s] ( 3/21) claim-stage-port call::test_call_resume::call_resume_dispatch_succeeds_for_stage_and_saga_keys
-        PASS [   0.498s] ( 4/21) claim-stage-port call::test_call_fresh::call_refuses_fresh_receipt_acceptance_failure_and_recovers_inputs
-        PASS [   0.501s] ( 5/21) claim-stage-port call::test_call_resume::call_resume_dispatch_propagates_settled_ambiguous_and_opaque_errors
-        PASS [   0.505s] ( 6/21) claim-stage-port call::test_call_resume::call_resume_refuses_all_plan_parity_violations_with_exact_slots
-        PASS [   0.506s] ( 7/21) claim-stage-port call::test_call_fresh::call_refuses_declaration_member_mismatch_and_recovers_single_use_inputs
-        PASS [   0.517s] ( 8/21) claim-stage-port call::test_contract_runners::producer_contract_passes_fresh_resume_output_and_resume_refusal_cases
-        PASS [   0.530s] ( 9/21) claim-stage-port call::test_slot_mapping::slot_for_composition_refusal_preserves_all_carried_input_and_output_slots
-        PASS [   0.536s] (10/21) claim-stage-port call::test_call_fresh::call_refuses_execution_scope_mismatch_and_recovers_inputs
-        PASS [   0.537s] (11/21) claim-stage-port call::test_consumer_contract::consumer_contract_detects_refusal_and_accepted_violations
-        PASS [   0.538s] (12/21) claim-stage-port call::test_call_fresh::call_fresh_dispatch_propagates_member_error_with_opaque_source_and_recovery
-        PASS [   0.558s] (13/21) claim-stage-port call::test_contract_runners::contract_section_order_spellings_wire_codes_and_violation_display
-        PASS [   0.559s] (14/21) claim-stage-port call::test_slot_mapping::slot_for_composition_refusal_maps_all_plan_and_intent_variants
-        PASS [   0.562s] (15/21) claim-stage-port call::test_contract_runners::producer_contract_refuses_empty_and_oversized_case_lists
-        PASS [   0.567s] (16/21) claim-stage-port call::test_consumer_contract::consumer_contract_refuses_empty_and_oversized_sections
-        PASS [   0.573s] (17/21) claim-stage-port call::test_call_fresh::call_refuses_unselected_identifier_and_recovers_single_use_inputs
-        PASS [   0.593s] (18/21) claim-stage-port call::test_slot_mapping::slot_for_composition_refusal_maps_all_domain_specific_variants
-        PASS [   0.602s] (19/21) claim-stage-port call::test_call_fresh::call_fresh_dispatch_succeeds_and_mock_matches_call_fn_signature
-        PASS [   0.609s] (20/21) claim-stage-port call::test_call_fresh::call_refuses_fresh_batch_and_sidecar_count_bounds_and_recovers_inputs
-        PASS [   0.609s] (21/21) claim-stage-port call::test_consumer_contract::consumer_contract_passes_and_aggregates_recovered_single_use_wrappers
+ Nextest run ID f45914a2-ef1a-4fb9-bb00-24b6b0a7ec84 with nextest profile: measure
+    Starting 19 tests across 1 binary (82 tests skipped)
+        PASS [   0.396s] ( 1/19) resolution-stage-port call::test_dispatch_and_resume::call_resolution_stage_refuses_mismatched_emitted_output_form
+        PASS [   0.404s] ( 2/19) resolution-stage-port call::test_resume::call_resolution_stage_refuses_superseded_and_ahead_of_grant_fencing_tokens
+        PASS [   0.437s] ( 3/19) resolution-stage-port call::test_contracts::producer_contract_detects_fresh_and_resume_failures_and_passes_conformant_member
+        PASS [   0.459s] ( 4/19) resolution-stage-port call::test::call_resolution_stage_refuses_unselected_member_and_recovers_single_use_inputs
+        PASS [   0.472s] ( 5/19) resolution-stage-port call::test_resume::call_resolution_stage_short_circuits_replayed_failure_across_all_settlement_facts
+        PASS [   0.481s] ( 6/19) resolution-stage-port call::test_dispatch_and_resume::call_resolution_stage_dispatches_fresh_and_resume_success_and_mock_matches_fn_type
+        PASS [   0.482s] ( 7/19) resolution-stage-port call::test_dispatch_and_resume::call_resolution_stage_propagates_member_error_with_opaque_source_and_single_use_recovery
+        PASS [   0.488s] ( 8/19) resolution-stage-port call::test_pre_dispatch::call_resolution_stage_refuses_misaligned_execution_context_or_envelope_headers
+        PASS [   0.488s] ( 9/19) resolution-stage-port call::test_resume::call_resolution_stage_falls_back_cleanly_on_oversized_single_use_batch
+        PASS [   0.488s] (10/19) resolution-stage-port call::test_resume::call_resolution_stage_refuses_resume_by_key_on_non_reconcilable_operation
+        PASS [   0.495s] (11/19) resolution-stage-port call::test_pre_dispatch::call_resolution_stage_preserves_cross_slot_relation_and_capability_mapping
+        PASS [   0.515s] (12/19) resolution-stage-port call::test::call_resolution_stage_refuses_cache_only_forbidden_operation_with_single_use_recovery
+        PASS [   0.516s] (13/19) resolution-stage-port call::test_contracts::contract_check_kind_order_and_names_are_strictly_ascending_and_distinct
+        PASS [   0.517s] (14/19) resolution-stage-port call::test_pre_dispatch::call_resolution_stage_refuses_non_cross_slot_acceptance_and_output_form_disagreement
+        PASS [   0.519s] (15/19) resolution-stage-port call::test_contracts::producer_contract_fails_when_declaration_rejected_or_admits_zero_forms
+        PASS [   0.541s] (16/19) resolution-stage-port call::test_contracts::contract_failure_display_renders_canonical_names_and_source_is_none
+        PASS [   0.555s] (17/19) resolution-stage-port call::test::call_deps_debug_formats_sorted_member_keys_without_concrete_type_names
+        PASS [   0.723s] (18/19) resolution-stage-port call::test_consumer_contract::consumer_contract_detects_bound_out_of_bound_and_unaccepted_form_violations
+        PASS [   0.873s] (19/19) resolution-stage-port call::test_consumer_contract::consumer_contract_detects_envelope_resume_malformed_failures_and_passes_conformant_member
 ────────────
-     Summary [   0.611s] 21 tests run: 21 passed, 61 skipped
+     Summary [   0.873s] 19 tests run: 19 passed, 82 skipped

@@ -149,3 +149,298 @@
 //!   Decision: aggregates checked counts into `ResolutionStageContractReport`.
 //!   Dependency: `IResolutionStagePort::invoke`, `admit_resolution_stage_composition`, and `call_resolution_stage`.
 //!   Outcome: returns `Ok(ResolutionStageContractReport)`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_probes;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_helpers;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_types;
+mod dispatch;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_dispatch_and_resume;
+#[cfg(test)]
+mod test_pre_dispatch;
+#[cfg(test)]
+mod test_resume;
+#[cfg(test)]
+mod test_support_port;
+
+use std::fmt::{self, Debug, Formatter};
+
+use crate::declaration::{ResolutionStageCallParams, ResolutionStagePayload};
+use crate::port::ResolutionStageCallFuture;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_consumer::run_resolution_stage_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_producer::run_resolution_stage_producer_contract;
+pub use self::interface::{CallResolutionStageFn, ResolutionStageCallDeps};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    ResolutionStageConsumerContractParams, ResolutionStageConsumerMalformedCase,
+    ResolutionStageContractCheckKind, ResolutionStageContractFailure,
+    ResolutionStageContractFuture, ResolutionStageContractReport, ResolutionStageContractReturn,
+    ResolutionStageProducerContractParams, RunResolutionStageConsumerContractFn,
+    RunResolutionStageProducerContractFn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ResolutionStageCallDepsOverrides, ResolutionStageConsumerContractParamsOverrides,
+    ResolutionStageConsumerMalformedCaseOverrides, ResolutionStageContractFailureOverrides,
+    ResolutionStageContractReportOverrides, ResolutionStageProducerContractParamsOverrides,
+    build_resolution_stage_call_deps, build_resolution_stage_consumer_contract_params,
+    build_resolution_stage_consumer_malformed_case, build_resolution_stage_contract_failure,
+    build_resolution_stage_contract_report, build_resolution_stage_producer_contract_params,
+    mock_call_resolution_stage,
+};
+
+impl Debug for ResolutionStageCallDeps {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let member_keys: Vec<&'static str> = self.members.keys().map(|id| id.name()).collect();
+        f.debug_struct("ResolutionStageCallDeps")
+            .field("members", &member_keys)
+            .finish()
+    }
+}
+
+/// Sole production family-call entrypoint into `resolution-stage-port`, enforcing member selection, `SI-20` cache-only isolation, pre-dispatch acceptance conformance, execution-context/envelope alignment, `ResumeByKey` reconcilable-operation fencing and `ReplayedFailure` short-circuiting, unchanged member-error propagation, post-call output-form verification, and pre-effect move recovery of unconsumed single-use inputs (`PR-03`, `PR-06` to `PR-12`, `LC-12`, `SI-13`, `SI-20`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: PR-03, PR-06, PR-07, PR-08, PR-09, PR-10, PR-11, PR-12, LC-12, SI-13, SI-20, BRANCH-CALL-DEPS-DEBUG-SECRET-FREE, BRANCH-CALL-UNSELECTED-MEMBER, BRANCH-CALL-DISPATCH-SUCCESS
+/// // Contract: call_resolution_stage refuses unregistered members with UnselectedIdentifier ahead of port execution, formats ResolutionStageCallDeps secret-free, and dispatches admitted CacheOnly calls directly to Ok(ResolutionStageOutput).
+/// // Arrange: an empty ResolutionStageCallDeps, a wired ResolutionStageCallDeps with an inline CacheOnly port, and valid CacheOnly ResolvePackage call parameters and payload.
+/// // Act: format deps via Debug, invoke call_resolution_stage on the empty deps and on the wired deps, and poll both Send futures to Ready.
+/// // Assert: Debug exposes "hedged_resolution", the empty deps returns UnselectedIdentifier { identifier: HedgedResolution }, and the wired deps returns Ok(ResolutionStageOutput::ResolvedPackage(..)) matching expected_output_form.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::task::{Context, Poll, Waker};
+/// use boundary_wrappers::idempotency_primitives::{
+///     ExecutionStageIdempotencyKeyConstructorParamsOverrides, FencingToken,
+///     InputFingerprintConstructorParamsOverrides, SettlementOutcomeRecordVersion,
+///     build_execution_stage_idempotency_key, build_input_fingerprint,
+/// };
+/// use protocol_products::merkle_commitment::{
+///     CtMerkle512RootConstructorParamsOverrides, MerkleCodecKind, MerkleRootForm,
+///     build_ct_merkle_512_root,
+/// };
+/// use resolution_stage_port::call::{ResolutionStageCallDeps, call_resolution_stage};
+/// use resolution_stage_port::declaration::{
+///     HealthProbeComponent, ResolutionConsentState, ResolutionConsentStateConstructorParams,
+///     ResolutionHealthProbePolicy, ResolutionHealthProbePolicyConstructorParams,
+///     ResolutionHedgeDeadlinePolicy, ResolutionHedgeDeadlinePolicyConstructorParams,
+///     ResolutionOperatingMode, ResolutionPathReason, ResolutionSourceStage,
+///     ResolutionStageCallParams, ResolutionStageExecutionContext,
+///     ResolutionStageExecutionContextConstructorParams, ResolutionStageFinalityMode,
+///     ResolutionStageFreshInput, ResolutionStageIdentifier, ResolutionStageInputForm,
+///     ResolutionStageInvocationEnvelope, ResolutionStageOperationKind, ResolutionStageOutput,
+///     ResolutionStageOutputForm, ResolutionStagePayload, ResolutionStagePlanParameters,
+///     ResolutionStagePlanParametersConstructorParams, ResolutionStagePortParams,
+///     ResolvePackageInput, ResolvedPackageOutput, ResolvedPackageOutputConstructorParams,
+/// };
+/// use resolution_stage_port::error::{
+///     ResolutionFailedCapability, ResolutionStageDisposition, ResolutionStageRefusalDetail,
+/// };
+/// use resolution_stage_port::port::{
+///     IResolutionStagePort, ResolutionStageCallFuture, ResolutionStageCallReturn,
+/// };
+///
+/// struct CacheOnlyEchoPort;
+///
+/// impl IResolutionStagePort for CacheOnlyEchoPort {
+///     fn invoke<'a>(
+///         &'a self,
+///         params: ResolutionStagePortParams,
+///         _payload: ResolutionStagePayload,
+///     ) -> ResolutionStageCallFuture<'a> {
+///         let asset_root = build_ct_merkle_512_root(
+///             CtMerkle512RootConstructorParamsOverrides::default(),
+///         );
+///         let output = ResolvedPackageOutput::try_new(ResolvedPackageOutputConstructorParams {
+///             output_form: params.expected_output_form,
+///             asset_root,
+///             chosen_stage: ResolutionSourceStage::LocalPlaintextCas,
+///             path_reason: ResolutionPathReason::PlaintextCasHit,
+///             served_without_blocking_background: true,
+///             decryption_authorized: false,
+///             marked_deployment_dead: None,
+///             background_grant_request_queued: false,
+///             background_prefetch_queued: false,
+///         });
+///         Box::pin(async move {
+///             match output {
+///                 Ok(resolved) => Ok(ResolutionStageOutput::ResolvedPackage(resolved)),
+///                 Err(_) => unreachable!("CacheOnly LocalPlaintextCas output is valid"),
+///             }
+///         })
+///     }
+/// }
+///
+/// fn poll_once(mut future: ResolutionStageCallFuture<'_>) -> Option<ResolutionStageCallReturn> {
+///     let mut cx = Context::from_waker(Waker::noop());
+///     match future.as_mut().poll(&mut cx) {
+///         Poll::Ready(res) => Some(res),
+///         Poll::Pending => None,
+///     }
+/// }
+///
+/// // Arrange
+/// let input_form = ResolutionStageInputForm::ResolvePackageCacheOnly {
+///     plaintext_root_form: MerkleRootForm::PlaintextPublic {
+///         codec_kind: MerkleCodecKind::FieldFrame,
+///     },
+/// };
+/// let output_form = ResolutionStageOutputForm::ResolvedPackageCacheOnly {
+///     plaintext_root_form: MerkleRootForm::PlaintextPublic {
+///         codec_kind: MerkleCodecKind::FieldFrame,
+///     },
+/// };
+/// let plan_parameters = ResolutionStagePlanParameters::try_new(
+///     ResolutionStagePlanParametersConstructorParams {
+///         operating_mode: ResolutionOperatingMode::CacheOnly,
+///         operation_kind: ResolutionStageOperationKind::ResolvePackage,
+///         consent_state: ResolutionConsentState::try_new(
+///             ResolutionConsentStateConstructorParams {
+///                 operating_mode: ResolutionOperatingMode::CacheOnly,
+///                 automatic_grant_requests_consented: false,
+///                 ciphertext_prefetch_consented: false,
+///                 first_run_doubling_disclosed: false,
+///             },
+///         )?,
+///         hedge_policy: ResolutionHedgeDeadlinePolicy::try_new(
+///             ResolutionHedgeDeadlinePolicyConstructorParams {
+///                 operating_mode: ResolutionOperatingMode::CacheOnly,
+///                 hedge_delay_millis: 150,
+///                 bounded_grant_wait_millis: 5_000,
+///                 source_sequence: ResolutionOperatingMode::CacheOnly
+///                     .canonical_source_sequence()
+///                     .to_vec(),
+///                 non_blocking_upstream_serve: true,
+///             },
+///         )?,
+///         grant_batch_policy: None,
+///         prefetch_policy: None,
+///         health_probe_policy: ResolutionHealthProbePolicy::try_new(
+///             ResolutionHealthProbePolicyConstructorParams {
+///                 operating_mode: ResolutionOperatingMode::CacheOnly,
+///                 probe_deadline_millis: 2_000,
+///                 required_components: BTreeSet::from([
+///                     HealthProbeComponent::PlaintextCas,
+///                     HealthProbeComponent::IngestEndpoint,
+///                 ]),
+///             },
+///         )?,
+///         finality_mode: ResolutionStageFinalityMode::Compensable,
+///         outage_packument_max_versions: 64,
+///         admitted_release_set_form: None,
+///     },
+/// )?;
+/// let call_params = ResolutionStageCallParams {
+///     member_id: ResolutionStageIdentifier::HedgedResolution,
+///     port_params: ResolutionStagePortParams {
+///         plan_parameters,
+///         accepted_input_form: input_form,
+///         expected_output_form: output_form,
+///     },
+/// };
+/// let execution_context = ResolutionStageExecutionContext::try_new(
+///     ResolutionStageExecutionContextConstructorParams {
+///         operation_kind: ResolutionStageOperationKind::ResolvePackage,
+///         idempotency_key: build_execution_stage_idempotency_key(
+///             ExecutionStageIdempotencyKeyConstructorParamsOverrides::default(),
+///         ),
+///         fencing_token: Some(FencingToken::initial()),
+///         input_fingerprint: build_input_fingerprint(
+///             InputFingerprintConstructorParamsOverrides::default(),
+///         ),
+///         outcome_record_version: SettlementOutcomeRecordVersion::V1,
+///     },
+/// )?;
+/// let make_payload = || ResolutionStagePayload {
+///     execution_context,
+///     envelope: ResolutionStageInvocationEnvelope::Fresh(Box::new(
+///         ResolutionStageFreshInput::ResolvePackage(ResolvePackageInput {
+///             input_form,
+///             expected_asset_root: Some(build_ct_merkle_512_root(
+///                 CtMerkle512RootConstructorParamsOverrides::default(),
+///             )),
+///             hash_card: None,
+///             release_set: None,
+///             requester_principal: None,
+///             ingest_available: true,
+///         }),
+///     )),
+/// };
+/// let empty_deps = ResolutionStageCallDeps {
+///     members: BTreeMap::new(),
+/// };
+/// let mut wired_members: BTreeMap<ResolutionStageIdentifier, Box<dyn IResolutionStagePort>> =
+///     BTreeMap::new();
+/// wired_members.insert(
+///     ResolutionStageIdentifier::HedgedResolution,
+///     Box::new(CacheOnlyEchoPort),
+/// );
+/// let wired_deps = ResolutionStageCallDeps {
+///     members: wired_members,
+/// };
+///
+/// // Act
+/// let debug_text = format!("{wired_deps:?}");
+/// let unselected = poll_once(call_resolution_stage(
+///     &empty_deps,
+///     call_params.clone(),
+///     make_payload(),
+/// ));
+/// let dispatched = poll_once(call_resolution_stage(
+///     &wired_deps,
+///     call_params,
+///     make_payload(),
+/// ));
+///
+/// // Assert
+/// assert!(debug_text.contains("hedged_resolution"));
+/// assert!(!debug_text.contains("CacheOnlyEchoPort"));
+/// if let Some(Err(err)) = unselected {
+///     assert_eq!(err.disposition(), ResolutionStageDisposition::ValueRefusal);
+///     assert_eq!(err.failed_capability(), ResolutionFailedCapability::FamilyDispatch);
+///     assert_eq!(
+///         err.refusal_detail(),
+///         Some(&ResolutionStageRefusalDetail::UnselectedIdentifier {
+///             identifier: ResolutionStageIdentifier::HedgedResolution,
+///         })
+///     );
+/// } else {
+///     return Err("expected unselected member refusal".into());
+/// }
+/// if let Some(Ok(output)) = dispatched {
+///     assert_eq!(output.output_form(), output_form);
+/// } else {
+///     return Err("expected CacheOnly dispatch success".into());
+/// }
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn call_resolution_stage<'a>(
+    deps: &'a ResolutionStageCallDeps,
+    params: ResolutionStageCallParams,
+    payload: ResolutionStagePayload,
+) -> ResolutionStageCallFuture<'a> {
+    let span = dispatch::make_call_span(&params, &payload);
+
+    dispatch::execute_call_resolution_stage(deps, params, payload, span)
+}
