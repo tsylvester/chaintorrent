@@ -368,3 +368,108 @@
 //!   Decision: admits the static `InstallStageMemberDeclaration`.
 //!   Dependency: `InstallOperationKind::requires_compensable_finality`, `BTreeSet::is_empty`, and `BTreeSet::contains`.
 //!   Outcome: returns `Ok(InstallStageMemberDeclaration)`.
+
+mod error_fmt;
+mod forms_basic;
+mod forms_composition;
+mod identifiers_core;
+mod identifiers_stage;
+mod interface;
+mod interface_error;
+mod interface_forms;
+mod interface_identifiers_core;
+mod interface_identifiers_stage;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_composition_and_decl;
+mod plan_and_declaration;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_forms_basic;
+#[cfg(test)]
+mod test_forms_composition;
+#[cfg(test)]
+mod test_plan_and_declaration;
+#[cfg(test)]
+mod test_predicates;
+
+pub use self::interface::{
+    ArtifactSignatureScheme, ArtifactSignatureSchemeAdmissionReturn, ConfigurableEndpointRole,
+    ConfigurableEndpointRoleAdmissionReturn, FirstRunClosureDisclosure,
+    FirstRunClosureDisclosureAdmissionReturn, HealthProbeBasis, HealthProbeBasisAdmissionReturn,
+    HealthReportFormDescriptor, IdentityOnboardingMode, IdentityOnboardingModeAdmissionReturn,
+    InstallCheckpointKind, InstallCheckpointKindAdmissionReturn, InstallComposedFamilyRole,
+    InstallComposedFamilyRoleAdmissionReturn, InstallCompositionFormDescriptor,
+    InstallCompositionFormDescriptorConstructorParams, InstallCompositionFormDescriptorReturn,
+    InstallConsentFormDescriptor, InstallConsentFormDescriptorConstructorParams,
+    InstallConsentFormDescriptorReturn, InstallConsentItem, InstallConsentItemAdmissionReturn,
+    InstallControlSurface, InstallControlSurfaceAdmissionReturn, InstallHealthState,
+    InstallHealthStateAdmissionReturn, InstallOperatingMode, InstallOperatingModeAdmissionReturn,
+    InstallOperationKind, InstallOperationKindAdmissionReturn, InstallStageCrashRepetitionBehavior,
+    InstallStageCrashRepetitionBehaviorAdmissionReturn, InstallStageDeclarationDomain,
+    InstallStageDeclarationDomainAdmissionReturn, InstallStageDeclarationEncodingVersion,
+    InstallStageDeclarationEncodingVersionAdmissionReturn, InstallStageDeclarationError,
+    InstallStageFinalityMode, InstallStageFinalityModeAdmissionReturn, InstallStageIdentifier,
+    InstallStageIdentifierAdmissionReturn, InstallStageInnerFamilyKind,
+    InstallStageInnerFamilyKindAdmissionReturn, InstallStageInputSlot,
+    InstallStageInputSlotAdmissionReturn, InstallStageMemberDeclaration,
+    InstallStageMemberDeclarationConstructorParams, InstallStageMemberDeclarationReturn,
+    InstallStageOutputInheritance, InstallStageOutputSlot, InstallStageOutputSlotAdmissionReturn,
+    InstallStagePlanParams, InstallStagePlanParamsConstructorParams, InstallStagePlanParamsReturn,
+    InstallStageSlotRelation, InstallStageSlotRelationAdmissionReturn, InstallStoreRootKind,
+    InstallStoreRootKindAdmissionReturn, MAX_ACTIVE_PROBE_TIMEOUT_MILLIS,
+    MAX_CHECKPOINT_LEASE_TTL_MILLIS, MIN_ACTIVE_PROBE_TIMEOUT_MILLIS,
+    MIN_CHECKPOINT_LEASE_TTL_MILLIS, MIN_CONFIG_SCHEMA_VERSION, OnboardingEntrySurface,
+    OnboardingEntrySurfaceAdmissionReturn, OnboardingSecretFormDescriptor,
+    OnboardingSecretFormDescriptorConstructorParams, OnboardingSecretFormDescriptorReturn,
+    PlatformTargetFormDescriptor, PlatformTargetFormDescriptorConstructorParams,
+    PlatformTargetFormDescriptorReturn, RedirectConsentDecision,
+    RedirectConsentDecisionAdmissionReturn, RedirectFormDescriptor, RedirectScopeKind,
+    RedirectScopeKindAdmissionReturn, RepairComponentKind, RepairComponentKindAdmissionReturn,
+    RepairFormDescriptor, RepairFormDescriptorConstructorParams, RepairFormDescriptorReturn,
+    ServiceFacilityKind, ServiceFacilityKindAdmissionReturn, ServiceLifecycleAction,
+    ServiceLifecycleActionAdmissionReturn, StorePermissionScope,
+    StorePermissionScopeAdmissionReturn, StoreRootLayoutFormDescriptor,
+    StoreRootLayoutFormDescriptorConstructorParams, StoreRootLayoutFormDescriptorReturn,
+    SubsetCollaboratorFamilyRole, SubsetCollaboratorFamilyRoleAdmissionReturn,
+    SupportedPackageManager, SupportedPackageManagerAdmissionReturn, SwarmClientProvisioningMode,
+    SwarmClientProvisioningModeAdmissionReturn, TargetCpuArchitecture,
+    TargetCpuArchitectureAdmissionReturn, TargetOperatingSystem,
+    TargetOperatingSystemAdmissionReturn, UninstallPreservationPolicy,
+    UninstallPreservationPolicyAdmissionReturn, UpdateFormDescriptor,
+    UpdateFormDescriptorConstructorParams, UpdateFormDescriptorReturn, UpdateSchemaTransitionKind,
+    UpdateSchemaTransitionKindAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    HealthReportFormDescriptorOverrides,
+    InstallCompositionFormDescriptorConstructorParamsOverrides,
+    InstallCompositionFormDescriptorOverrides,
+    InstallConsentFormDescriptorConstructorParamsOverrides, InstallConsentFormDescriptorOverrides,
+    InstallStageMemberDeclarationConstructorParamsOverrides,
+    InstallStageMemberDeclarationOverrides, InstallStageOutputInheritanceOverrides,
+    InstallStagePlanParamsConstructorParamsOverrides, InstallStagePlanParamsOverrides,
+    OnboardingSecretFormDescriptorConstructorParamsOverrides,
+    OnboardingSecretFormDescriptorOverrides,
+    PlatformTargetFormDescriptorConstructorParamsOverrides, PlatformTargetFormDescriptorOverrides,
+    RepairFormDescriptorConstructorParamsOverrides, RepairFormDescriptorOverrides,
+    StoreRootLayoutFormDescriptorConstructorParamsOverrides,
+    StoreRootLayoutFormDescriptorOverrides, UpdateFormDescriptorConstructorParamsOverrides,
+    UpdateFormDescriptorOverrides, build_health_report_form_descriptor,
+    build_install_composition_form_descriptor,
+    build_install_composition_form_descriptor_constructor_params,
+    build_install_consent_form_descriptor,
+    build_install_consent_form_descriptor_constructor_params,
+    build_install_stage_member_declaration,
+    build_install_stage_member_declaration_constructor_params,
+    build_install_stage_output_inheritance, build_install_stage_plan_params,
+    build_install_stage_plan_params_constructor_params, build_onboarding_secret_form_descriptor,
+    build_onboarding_secret_form_descriptor_constructor_params,
+    build_platform_target_form_descriptor,
+    build_platform_target_form_descriptor_constructor_params, build_repair_form_descriptor,
+    build_repair_form_descriptor_constructor_params, build_store_root_layout_form_descriptor,
+    build_store_root_layout_form_descriptor_constructor_params, build_update_form_descriptor,
+    build_update_form_descriptor_constructor_params,
+};

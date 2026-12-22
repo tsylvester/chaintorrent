@@ -1,38 +1,31 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-publisher-proof-call\packages\publisher-proof-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.71s
+   Compiling install-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-install-stage-decl\packages\install-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.50s
 ────────────
- Nextest run ID 1d69fdea-4f7d-4692-be17-64c7ecc23c7a with nextest profile: measure
-    Starting 30 tests across 1 binary (75 tests skipped)
-        PASS [   0.448s] ( 1/30) publisher-proof-port call::test_consumer_contract::consumer_contract_refuses_missing_or_miskeyed_member
-        PASS [   0.488s] ( 2/30) publisher-proof-port call::test_call::call_refuses_validity_window_above_member_limit
-        PASS [   0.504s] ( 3/30) publisher-proof-port call::test_producer_contract::producer_contract_passes_for_conformant_provenance_and_oauth_members
-        PASS [   0.519s] ( 4/30) publisher-proof-port call::test_call::call_refuses_authority_posture_mismatch
-        PASS [   0.531s] ( 5/30) publisher-proof-port call::test_call::call_refuses_weaker_oauth_while_provenance_available
-        PASS [   0.533s] ( 6/30) publisher-proof-port call::test_consumer_contract::consumer_contract_halts_when_accepted_sample_is_rejected_or_corrupt
-        PASS [   0.536s] ( 7/30) publisher-proof-port call::test_producer_contract::producer_contract_refuses_zero_sample_count
-        PASS [   0.536s] ( 8/30) publisher-proof-port call::test_contract_types::builders_and_function_mocks_construct_valid_defaults
-        PASS [   0.536s] ( 9/30) publisher-proof-port call::test_call_dispatch::call_propagates_port_error_with_opaque_source_downcast_intact
-        PASS [   0.537s] (10/30) publisher-proof-port call::test_call::call_refuses_principal_form_mismatch
-        PASS [   0.552s] (11/30) publisher-proof-port call::test_producer_contract::producer_contract_halts_when_accepted_regression_is_rejected
-        PASS [   0.552s] (12/30) publisher-proof-port call::test_consumer_contract::consumer_contract_passes_for_conformant_provenance_and_oauth_members
-        PASS [   0.555s] (13/30) publisher-proof-port call::test_consumer_contract::consumer_contract_halts_when_direct_port_admits_unaccepted_form
-        PASS [   0.587s] (14/30) publisher-proof-port call::test_producer_contract::producer_contract_refuses_missing_or_miskeyed_member
-        PASS [   0.613s] (15/30) publisher-proof-port call::test_consumer_contract::consumer_contract_halts_on_non_value_refusal_disposition
-        PASS [   0.614s] (16/30) publisher-proof-port call::test_producer_contract::producer_contract_reencode_check_detects_non_deterministic_product
-        PASS [   0.624s] (17/30) publisher-proof-port call::test_call::call_refuses_undeclared_evidence_form
-        PASS [   0.626s] (18/30) publisher-proof-port call::test_contract_types::contract_check_order_spellings_and_wire_codes_match_specification
-        PASS [   0.627s] (19/30) publisher-proof-port call::test_call::call_refuses_declaration_key_mismatch_without_dispatching
-        PASS [   0.628s] (20/30) publisher-proof-port call::test_call::call_refuses_evidence_proof_class_mismatch
-        PASS [   0.628s] (21/30) publisher-proof-port call::test_contract_types::contract_error_display_and_source_cover_every_variant
-        PASS [   0.628s] (22/30) publisher-proof-port call::test_consumer_contract::consumer_contract_refuses_zero_valid_or_malformed_sample_counts
-        PASS [   0.629s] (23/30) publisher-proof-port call::test_call_dispatch::call_refuses_emitted_verdict_form_mismatch
-        PASS [   0.629s] (24/30) publisher-proof-port call::test_call_dispatch::call_returns_verified_verdict_with_secret_free_telemetry_and_cancel_safety
-        PASS [   0.630s] (25/30) publisher-proof-port call::test_call_dispatch::debug_formatting_omits_raw_oauth_secrets_and_renders_opaque_port
-        PASS [   0.637s] (26/30) publisher-proof-port call::test_call::call_refuses_member_below_minimum_strength
-        PASS [   0.640s] (27/30) publisher-proof-port call::test_producer_contract::producer_contract_halts_when_emitted_verdict_fails_decode
-        PASS [   0.640s] (28/30) publisher-proof-port call::test_producer_contract::producer_contract_halts_on_verdict_invariant_and_window_violations
-        PASS [   0.640s] (29/30) publisher-proof-port call::test_call::call_refuses_unselected_identifier_without_port_dispatch
-        PASS [   0.645s] (30/30) publisher-proof-port call::test_consumer_contract::consumer_contract_halts_when_malformed_evidence_is_admitted
+ Nextest run ID 407d346b-5441-4b21-881b-a654ab34823f with nextest profile: measure
+    Starting 23 tests across 1 binary
+        PASS [   0.333s] ( 1/23) install-stage-port declaration::test_predicates::health_uninstall_and_finality_predicates_match_contract
+        PASS [   0.352s] ( 2/23) install-stage-port declaration::test_predicates::store_root_kind_projects_reinstall_and_default_uninstall_preservation
+        PASS [   0.353s] ( 3/23) install-stage-port declaration::test_forms_basic::update_and_health_report_forms_enforce_version_transitions_and_active_probe
+        PASS [   0.395s] ( 4/23) install-stage-port declaration::test_forms_basic::install_consent_form_enforces_cache_only_and_full_networked_rules
+        PASS [   0.401s] ( 5/23) install-stage-port declaration::test_forms_basic::platform_target_form_validates_service_facility_and_artifact_verifier
+        PASS [   0.401s] ( 6/23) install-stage-port declaration::test_predicates::artifact_signature_scheme_admits_only_os_compatible_pairs
+        PASS [   0.431s] ( 7/23) install-stage-port declaration::test_predicates::redirect_form_descriptor_projects_consent_and_backup_requirement
+        PASS [   0.435s] ( 8/23) install-stage-port declaration::test_plan_and_declaration::member_declaration_enforces_irreversibility_refusal_and_compensable_handlers
+        PASS [   0.445s] ( 9/23) install-stage-port declaration::test_forms_basic::store_root_layout_form_enforces_complete_six_root_coverage
+        PASS [   0.453s] (10/23) install-stage-port declaration::test_plan_and_declaration::member_declaration_enforces_collections_operations_custody_and_inheritance
+        PASS [   0.457s] (11/23) install-stage-port declaration::test_forms_basic::repair_and_onboarding_secret_forms_enforce_non_empty_and_custody_bounds
+        PASS [   0.458s] (12/23) install-stage-port declaration::test::closed_set_identifiers_round_trip_names_and_wire_codes_and_refuse_unknowns
+        PASS [   0.461s] (13/23) install-stage-port declaration::test_predicates::service_facility_kind_projects_operating_system_and_elevation
+        PASS [   0.462s] (14/23) install-stage-port declaration::test_forms_composition::composition_form_refuses_credential_envelope_and_delivery_mismatches
+        PASS [   0.467s] (15/23) install-stage-port declaration::test_forms_composition::composition_form_admits_pure_pq_and_classical_evm_and_refuses_classical_on_pq_chain
+        PASS [   0.470s] (16/23) install-stage-port declaration::test_predicates::install_operation_kind_projects_finality_and_state_preservation
+        PASS [   0.471s] (17/23) install-stage-port declaration::test_predicates::entry_surface_forbids_install_time_scripts_only_on_npm_bootstrap
+        PASS [   0.475s] (18/23) install-stage-port declaration::test_predicates::consent_item_admits_only_host_local_prompts_in_cache_only
+        PASS [   0.477s] (19/23) install-stage-port declaration::test::declaration_error_is_thread_safe_and_formats_secret_free_diagnostics
+        PASS [   0.477s] (20/23) install-stage-port declaration::test_forms_composition::composition_form_refuses_geometry_scheme_principal_and_hash_card_mismatches
+        PASS [   0.482s] (21/23) install-stage-port declaration::test_plan_and_declaration::plan_params_enforces_mode_identity_finality_and_duration_bounds
+        PASS [   0.487s] (22/23) install-stage-port declaration::test_forms_composition::composition_form_refuses_missing_roles_release_set_and_collaborator_mismatches
+        PASS [   0.490s] (23/23) install-stage-port declaration::test::closed_set_identifiers_and_redirect_form_order_canonically
 ────────────
-     Summary [   0.646s] 30 tests run: 30 passed, 75 skipped
+     Summary [   0.490s] 23 tests run: 23 passed, 0 skipped

@@ -1,13 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-   Doc-tests publisher_proof_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Doc-tests install_stage_port
 
 running 5 tests
-test packages\publisher-proof-port\src\call\interface_contract.rs - call::interface_contract::PublisherProofContractError (line 157) ... ok
-test packages\publisher-proof-port\src\call\contract_producer.rs - call::contract_producer::run_publisher_proof_producer_contract (line 201) ... ok
-test packages\publisher-proof-port\src\call\dispatch.rs - call::dispatch::call_publisher_proof (line 210) ... ok
-test packages\publisher-proof-port\src\call\interface_contract.rs - call::interface_contract::PublisherProofContractCheck (line 42) ... ok
-test packages\publisher-proof-port\src\call\contract_consumer.rs - call::contract_consumer::run_publisher_proof_consumer_contract (line 30) ... ok
+test packages\install-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PlatformTargetFormDescriptor (line 75) ... ok
+test packages\install-stage-port\src\declaration\interface_identifiers_core.rs - declaration::interface_identifiers_core::OnboardingEntrySurface (line 170) ... ok
+test packages\install-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::UpdateFormDescriptor (line 373) ... ok
+test packages\install-stage-port\src\declaration\interface_identifiers_core.rs - declaration::interface_identifiers_core::InstallStageIdentifier (line 116) ... ok
+test packages\install-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::RedirectFormDescriptor (line 153) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 2.00s; merged doctests compilation took 1.85s
+all doctests ran in 2.14s; merged doctests compilation took 2.03s
