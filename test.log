@@ -1,22 +1,16 @@
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+   Compiling identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-stage-port\packages\identity-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.20s
 ────────────
- Nextest run ID c1774fe0-88fc-4733-9108-af27ea24f73f with nextest profile: measure
-    Starting 15 tests across 1 binary (11 tests skipped)
-        PASS [   0.159s] ( 1/15) claim-stage-port error::test_error_constructors_and_recovery::settled_or_in_flight_refusal_maps_all_three_arms_with_no_unconsumed_inputs
-        PASS [   0.167s] ( 2/15) claim-stage-port declaration::test_forms_and_error::declaration_error_is_thread_safe_and_formats_all_forty_five_variants
-        PASS [   0.171s] ( 3/15) claim-stage-port error::test::all_nine_closed_identifiers_satisfy_ordering_spelling_wire_code_and_admission
-        PASS [   0.212s] ( 4/15) claim-stage-port error::test::identifier_error_display_and_source_render_domain_metadata_without_source
-        PASS [   0.222s] ( 5/15) claim-stage-port error::test_error_equality_and_diagnostics::error_outer_equality_is_concrete_independent_and_detects_every_outer_mismatch
-        PASS [   0.230s] ( 6/15) claim-stage-port error::test::parameterized_closed_enums_order_deterministically_and_slots_delegate_names
-        PASS [   0.240s] ( 7/15) claim-stage-port declaration::test_forms_and_error::input_and_output_form_descriptors_project_slots_custody_inheritances_and_ord
-        PASS [   0.245s] ( 8/15) claim-stage-port error::test_error_constructors_and_recovery::member_source_constructors_preserve_opaque_source_downcasting_and_recovery_rules
-        PASS [   0.254s] ( 9/15) claim-stage-port error::test_error_constructors_and_recovery::pre_effect_refusal_maps_all_four_arms_and_recovers_all_populated_bundles
-        PASS [   0.254s] (10/15) claim-stage-port error::test::disposition_narrowing_and_widening_partition_recovery_eligibility_losslessly
-        PASS [   0.255s] (11/15) claim-stage-port error::test::capability_mapping_recovery_guidance_and_refusal_detail_kind_match_contract
-        PASS [   0.259s] (12/15) claim-stage-port error::test_error_equality_and_diagnostics::error_display_debug_and_thread_safety_are_secret_free_and_concrete_independent
-        PASS [   0.265s] (13/15) claim-stage-port error::test_inputs_and_overflow::bounded_recovered_piece_group_keys_admits_valid_ranges_and_preserves_order
-        PASS [   0.270s] (14/15) claim-stage-port error::test_inputs_and_overflow::unconsumed_inputs_form_summary_counts_equality_and_form_only_formatting
-        PASS [   0.295s] (15/15) claim-stage-port error::test_inputs_and_overflow::bounded_recovered_piece_group_keys_overflow_preserves_keys_and_formats_safely
+ Nextest run ID cfe5a922-943d-46c2-9531-35b6e83fe996 with nextest profile: measure
+    Starting 7 tests across 1 binary (32 tests skipped)
+        PASS [   0.155s] (1/7) identity-stage-port port::test_error_recovery::i_identity_stage_port_propagates_settled_and_ambiguous_post_effect_errors_on_resume_by_key_with_empty_unconsumed_inputs
+        PASS [   0.155s] (2/7) identity-stage-port port::test_error_recovery::i_identity_stage_port_propagates_pre_effect_opaque_member_source_returning_pairwise_pairing_intact
+        PASS [   0.169s] (3/7) identity-stage-port port::test::i_identity_stage_port_borrows_non_static_receiver_for_chain_pq_rotation
+        PASS [   0.170s] (4/7) identity-stage-port port::test_dispatch::i_identity_stage_port_pending_future_preserves_cancel_safety_on_drop
+        PASS [   0.171s] (5/7) identity-stage-port port::test_dispatch::i_identity_stage_port_dispatches_all_eleven_fresh_operations_and_resume_by_key_over_btreemap
+        PASS [   0.183s] (6/7) identity-stage-port port::test::i_identity_stage_port_satisfies_dyn_compatibility_send_sync_unsized_and_send_future_contract
+        PASS [   0.189s] (7/7) identity-stage-port port::test_error_recovery::i_identity_stage_port_propagates_pre_effect_receipt_form_refusal_returning_signed_intent_intact
 ────────────
-     Summary [   0.296s] 15 tests run: 15 passed, 11 skipped
+     Summary [   0.189s] 7 tests run: 7 passed, 32 skipped

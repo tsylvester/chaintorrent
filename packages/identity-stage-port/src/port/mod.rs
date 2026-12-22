@@ -63,3 +63,15 @@
 //! Verification and test-support disposition:
 //! - Owns zero object structs, zero standalone functions, zero `mock.rs` builders, and zero `port_substitute` (composing `IdentityStagePortParams`, `IdentityStagePayload`, `IdentityStageOutput`, and their `test-support` builders from [`crate::declaration`], and `IdentityStageError` and `StubIdentityStageMemberError` from [`crate::error`]).
 //! - Proves `IW-01`, `IW-02`, `IW-03`, `IW-04`, `IW-05`, `IW-06`, `IW-07`, `EC-04`, `LC-13`, and `X33` on its public interface through `///` executable documentation examples (exercising `&dyn IIdentityStagePort` and `Box<dyn IIdentityStagePort>` dispatch across `Fresh` and `ResumeByKey` invocations covering binding, envelope-key registration, `ML-DSA-87` rotation, `Q17g` pairing, device-registry control, revoked-device local purge, `Compensable` custody upgrade, identity recovery, and authority rotation, plus concrete-independent `IdentityStageError` pre-effect single-use move recovery and opaque member-source downcasting) and `#[cfg(test)]` compile-time and runtime assertions verifying `dyn`-compatibility, `Send + Sync`, zero `Sized` bound, and `IdentityStageCallFuture<'a>: Future<Output = IdentityStageCallReturn> + Send`.
+
+mod interface;
+mod interface_types;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_dispatch;
+#[cfg(test)]
+mod test_error_recovery;
+
+pub use self::interface::IIdentityStagePort;
+pub use self::interface_types::{IdentityStageCallFuture, IdentityStageCallReturn};
