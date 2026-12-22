@@ -1,11 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
-   Doc-tests payment_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Doc-tests redirect_port
 
 running 3 tests
-test packages\payment-port\src\error\interface.rs - error::interface::PaymentError (line 344) ... ok
-test packages\payment-port\src\error\interface.rs - error::interface::PaymentDisposition (line 33) ... ok
-test packages\payment-port\src\error\interface.rs - error::interface::PaymentRefusalDetail (line 195) ... ok
+test packages\redirect-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::RedirectSubstituteState (line 56) ... ok
+test packages\redirect-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::RedirectPortSubstitute (line 122) ... ok
+test packages\redirect-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_redirect_port_contract (line 117) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.49s
 
-all doctests ran in 1.53s; merged doctests compilation took 1.44s
+all doctests ran in 3.41s; merged doctests compilation took 2.67s

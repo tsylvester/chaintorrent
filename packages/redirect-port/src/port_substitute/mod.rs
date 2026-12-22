@@ -41,8 +41,8 @@
 //!     - `inspect_snapshot(&self, params: InspectRedirectSubstituteSnapshotParams, payload: InspectRedirectSubstituteSnapshotPayload) -> RedirectSubstituteSnapshot` (`InspectRedirectSubstituteSnapshotParams { pub scope_filter: Option<RedirectScope> }`, fieldless `InspectRedirectSubstituteSnapshotPayload`, projecting `declaration`, `active_state`, `current_unix_millis`, `host_configs: Vec<RedirectSubstituteHostConfigSummary>` in `Ord` order of `ValidatedRedirectBindingParts`, `recorded_execution_count: usize`, and `reclaimed_context_count: usize` with zero raw secrets or nonces, where `RedirectSubstituteHostConfigSummary` holds `target_binding: ValidatedRedirectBindingParts`, `present: bool`, `current_config_root: Option<MerkleRoot>`, `preserved_passthrough_count: RedirectPassthroughCount`, `active_lifecycle_state: Option<RedirectSnapshotLifecycleState>`, `active_loopback_port: Option<RedirectLoopbackPort>`, and `drifted_externally: bool`).
 //!   - Direct workspace `tracing` instrumentation attaches `"redirect_substitute.invoke"` and `"redirect_substitute.observe_settlement"` `tracing::info_span!` spans across `.await` via `tracing::Instrument::instrument` (zero span guard or lock guard held across `.await`) carrying hex `run_key` and `stage_id`, canonical `.name()` spellings (`member_id`, `operation`, `scope`, `backup_policy`, `service_state`), and `has_reclaimed_lease` / `fencing_token`, emitting one secret-free outcome event per exit with zero `Debug`-formatted keys and zero raw secret or single-use bytes.
 //! - Cohesive `dyn`-compatible port-contract harness, `RedirectPortSubstituteSubjectFactory`, reusable `run_redirect_port_contract`, and `mock` builders:
-//!   - `IRedirectPortContractDriver: Send + Sync` (`SharedRedirectPortContractDriver = Arc<dyn IRedirectPortContractDriver>`) declaring `fn advance_subject_clock(&self, params: AdvanceRedirectContractClockParams, payload: AdvanceRedirectContractClockPayload) -> AdvanceRedirectContractClockReturn` (`Result<u64, RedirectError>` over `AdvanceRedirectContractClockParams { pub delta_millis: u64 }` and fieldless `AdvanceRedirectContractClockPayload`) and `fn inject_host_config_drift(&self, params: InjectRedirectHostDriftParams, payload: InjectRedirectHostDriftPayload) -> InjectRedirectHostDriftReturn` (`Result<MerkleRootProduct, RedirectError>` over `InjectRedirectHostDriftParams { pub scope: RedirectScope, pub scoped_binding_form: RedirectScopedBindingForm, pub drifted_root_form: RedirectPresentRootForm, pub drift_seed: [u8; 32] }` and `InjectRedirectHostDriftPayload { pub scoped_binding: RedirectScopedBinding }`).
-//!   - `IRedirectPortContractSubjectFactory: Send + Sync` (`SharedRedirectPortContractSubjectFactory = Arc<dyn IRedirectPortContractSubjectFactory>`) declaring `fn prepare_port_contract_subject(&self, params: PrepareRedirectPortContractSubjectParams, payload: PrepareRedirectPortContractSubjectPayload) -> PrepareRedirectPortContractSubjectReturn` (`Result<PreparedRedirectPortContractSubject, RedirectError>`):
+//!   - `IRedirectPortContractDriver: Send + Sync` (`SharedRedirectPortContractDriver = Arc<dyn IRedirectPortContractDriver>`) declaring `fn advance_subject_clock(&self, params: AdvanceRedirectContractClockParams, payload: AdvanceRedirectContractClockPayload) -> AdvanceRedirectContractClockReturn` (`Result<u64, Box<RedirectError>>` over `AdvanceRedirectContractClockParams { pub delta_millis: u64 }` and fieldless `AdvanceRedirectContractClockPayload`) and `fn inject_host_config_drift(&self, params: InjectRedirectHostDriftParams, payload: InjectRedirectHostDriftPayload) -> InjectRedirectHostDriftReturn` (`Result<MerkleRootProduct, Box<RedirectError>>` over `InjectRedirectHostDriftParams { pub scope: RedirectScope, pub scoped_binding_form: RedirectScopedBindingForm, pub drifted_root_form: RedirectPresentRootForm, pub drift_seed: [u8; 32] }` and `InjectRedirectHostDriftPayload { pub scoped_binding: RedirectScopedBinding }`).
+//!   - `IRedirectPortContractSubjectFactory: Send + Sync` (`SharedRedirectPortContractSubjectFactory = Arc<dyn IRedirectPortContractSubjectFactory>`) declaring `fn prepare_port_contract_subject(&self, params: PrepareRedirectPortContractSubjectParams, payload: PrepareRedirectPortContractSubjectPayload) -> PrepareRedirectPortContractSubjectReturn` (`Result<PreparedRedirectPortContractSubject, Box<RedirectError>>`):
 //!     Accepts `PrepareRedirectPortContractSubjectParams { pub initial_unix_millis: u64 }` and `PrepareRedirectPortContractSubjectPayload { pub initial_host_configs: Vec<RedirectInitialHostConfig> }` (`RedirectInitialHostConfig { pub scope: RedirectScope, pub scoped_binding_form: RedirectScopedBindingForm, pub scoped_binding: RedirectScopedBinding, pub prior_config_root_form: RedirectPresentRootForm, pub prior_baseline: RedirectPriorConfigBaseline }`), and returns `PreparedRedirectPortContractSubject { pub declaration: RedirectMemberDeclaration, pub port: RedirectPortHandle, pub idempotency_store: IdempotencyStoreCallDeps, pub store_member: IdempotencyStoreIdentifier, pub store_plan_params: IdempotencyStorePlanParams, pub current_unix_millis: u64, pub driver: SharedRedirectPortContractDriver }` with metadata-only `Debug`.
 //!   - `RedirectPortSubstituteSubjectFactory` (`Clone`, form-descriptor-only `Debug`, `Send + Sync + 'static`) implementing `IRedirectPortContractSubjectFactory`:
 //!     Constructed via `RedirectPortSubstituteSubjectFactory::try_new(params: RedirectPortSubstituteSubjectFactoryConstructorParams) -> RedirectPortSubstituteSubjectFactoryTryNewReturn` (`{ pub declaration: RedirectMemberDeclaration, pub default_initial_unix_millis: u64, pub digest_key: SecretWrapper, pub store_declaration: IdempotencyStoreDeclaration, pub store_plan_params: IdempotencyStorePlanParams, pub store_wrapping_key: SecretWrapper }`), exposing `declaration(&self) -> &RedirectMemberDeclaration`, `const fn default_initial_unix_millis(&self) -> u64`, `const fn default_initial_nonzero_unix_millis(&self) -> std::num::NonZeroU64`, `store_declaration(&self) -> &IdempotencyStoreDeclaration`, and `store_plan_params(&self) -> &IdempotencyStorePlanParams`, and pairing each prepared `RedirectPortSubstitute` and `IdempotencyStorePortSubstitute` inside `RedirectPortSubstituteContractDriver`.
@@ -208,11 +208,11 @@
 //! - `BRANCH-FACTORY-TRY-NEW-AND-PREPARE-SUBJECT`: Condition: `RedirectPortSubstituteSubjectFactory::try_new` passes all validation checks, or `prepare_port_contract_subject` is invoked with `initial_unix_millis` and `payload.initial_host_configs`.
 //!   Decision: rejects `params.initial_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS` or any invalid `initial_host_configs` entry via `RedirectPortSubstitute::seed_host_config` (wrapping setup/control failure into `RedirectError::from_pre_effect_member`), and otherwise builds a fresh isolated `IdempotencyStorePortSubstitute`, wires it behind `IdempotencyStoreCallDeps`, builds a fresh `RedirectPortSubstitute` seeded with every `RedirectInitialHostConfig`, and pairs both inside `RedirectPortSubstituteContractDriver` implementing `IRedirectPortContractDriver`.
 //!   Dependency: `IdempotencyStorePortSubstitute::from_subject_factory`, `RedirectPortSubstitute::from_subject_factory`, and `RedirectPortSubstitute::seed_host_config`.
-//!   Outcome: returns `Ok(RedirectPortSubstituteSubjectFactory)` from `try_new`, and `Ok(PreparedRedirectPortContractSubject)` or `Err(RedirectError)` from `prepare_port_contract_subject`.
+//!   Outcome: returns `Ok(RedirectPortSubstituteSubjectFactory)` from `try_new`, and `Ok(PreparedRedirectPortContractSubject)` or `Err(Box<RedirectError>)` from `prepare_port_contract_subject`.
 //! - `BRANCH-CONTRACT-DRIVER-CLOCK-AND-DRIFT`: Condition: `RedirectPortSubstituteContractDriver::advance_subject_clock` or `inject_host_config_drift` is called.
 //!   Decision: `advance_subject_clock` delegates to `RedirectPortSubstitute::advance_virtual_clock` (advancing both substitute and paired `IdempotencyStorePortSubstitute` clocks atomically and mapping `RedirectSubstituteControlError` into `RedirectError::from_pre_effect_member` under `PreEffectFailure`), and `inject_host_config_drift` delegates to `RedirectPortSubstitute::simulate_config_drift` (mapping `RedirectSubstituteControlError` into `RedirectError::from_pre_effect_member` under `ValueRefusal`).
 //!   Dependency: `RedirectPortSubstitute::advance_virtual_clock`, `RedirectPortSubstitute::simulate_config_drift`, and `RedirectError::from_pre_effect_member`.
-//!   Outcome: returns `Ok(current_unix_millis)` or `Ok(MerkleRootProduct)` on success, or `Err(RedirectError)` carrying the control error intact.
+//!   Outcome: returns `Ok(current_unix_millis)` or `Ok(MerkleRootProduct)` on success, or `Err(Box<RedirectError>)` carrying the control error intact.
 //!
 //! Branches (`run_redirect_port_contract`):
 //! - `BRANCH-PORT-CONTRACT-INVALID-CONFIG`: Condition: `params.sample_count == 0` or `params.initial_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS` (`0_u64`).
@@ -242,3 +242,54 @@
 //!   Decision: renders `RedirectMemberDeclaration`, canonical `<Identifier>::name()` spellings, `SecretWrapper::form_descriptor` metadata, numeric timestamps, fencing-token sequences, and counters alone with zero raw secret or single-use payload bytes, delegates `Error::source` strictly on wrapping variants (preserving `IdempotencyStoreSubstituteSetupError`, `IdempotencyStoreSubstituteControlError`, `IdempotencyStoreError`, `RedirectSettledSlotDecodeError`, `RedirectDeclarationError`, `RedirectError`, `RedirectReconcileError`, `RedirectContractViolation`, `SecretWrapperError`, and `IdempotencyStoreDeclarationError` chains for `find_source_in_chain`), and evaluates `PartialEq` deterministically.
 //!   Dependency: `<Identifier>::name`, `SecretWrapper::form_descriptor`, and `std::fmt::Formatter::debug_struct`.
 //!   Outcome: writes secret-free diagnostic output, returns exact `Option<&(dyn std::error::Error + 'static)>` source chains, and returns deterministic equality results.
+
+mod contract_batches;
+mod contract_checks_drift_and_recovery;
+mod contract_checks_lifecycle;
+mod contract_checks_reconcile;
+mod contract_helpers;
+mod contract_runner;
+mod error_fmt;
+mod host_transitions;
+mod identifiers_and_errors;
+mod interface;
+mod interface_contract;
+mod interface_identifiers_and_errors;
+mod interface_substitute;
+mod invoke_fresh;
+mod invoke_post_custody;
+mod invoke_reclaimed;
+mod invoke_resume;
+mod invoke_store_helpers;
+mod mock;
+mod mock_contract;
+mod mock_control;
+mod observe;
+mod setup_and_control;
+mod subject_factory;
+mod telemetry;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_diagnostics;
+#[cfg(test)]
+mod test_factory_and_driver;
+#[cfg(test)]
+mod test_invoke_fresh;
+#[cfg(test)]
+mod test_invoke_fresh_crash;
+#[cfg(test)]
+mod test_invoke_fresh_store_and_crash;
+#[cfg(test)]
+mod test_invoke_resume_and_observe;
+#[cfg(test)]
+mod test_observe;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_setup_and_control;
+
+pub use contract_runner::run_redirect_port_contract;
+pub use interface::*;
+pub use mock::*;

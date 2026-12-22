@@ -1,2 +1,5 @@
-    Checking wallet-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-wallet-port-error\packages\wallet-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.08s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking redirect-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redirect-sub\packages\redirect-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.38s

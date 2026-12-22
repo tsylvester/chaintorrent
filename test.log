@@ -1,29 +1,28 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling payment-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-cred-store-sub\packages\payment-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.18s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
 ────────────
- Nextest run ID 40a44ef5-b875-4571-a8dc-c30f3534657e with nextest profile: measure
-    Starting 21 tests across 1 binary (20 tests skipped)
-        PASS [   0.316s] ( 1/21) payment-port error::test_refusal_and_construction::try_from_refusal_detail_admits_valid_combinations
-        PASS [   0.354s] ( 2/21) payment-port declaration::test_calls_and_error::fresh_input_and_call_envelope_project_metadata_and_recover_unconsumed_inputs
-        PASS [   0.356s] ( 3/21) payment-port error::test_equality_and_diagnostics::debug_and_display_emit_secret_free_xa04_diagnostics_without_raw_intent_bytes
-        PASS [   0.356s] ( 4/21) payment-port error::test_inspection_and_recovery::single_use_recovery_extracts_present_inputs_preserving_error_and_opaque_source
-        PASS [   0.386s] ( 5/21) payment-port error::test_equality_and_diagnostics::outer_equality_compares_fields_and_treats_opaque_member_sources_by_kind
-        PASS [   0.389s] ( 6/21) payment-port error::test::closed_set_identifiers_satisfy_order_spelling_wire_code_and_admission_contracts
-        PASS [   0.405s] ( 7/21) payment-port declaration::test_calls_and_error::unconsumed_payment_inputs_round_trips_by_move_and_formats_form_descriptor_only
-        PASS [   0.407s] ( 8/21) payment-port error::test_inspection_and_recovery::member_source_error_exposes_context_and_supports_typed_opaque_downcast
-        PASS [   0.419s] ( 9/21) payment-port error::test::payment_disposition_classifies_unconsumed_input_recovery_and_reconciliation
-        PASS [   0.420s] (10/21) payment-port error::test_equality_and_diagnostics::error_source_chain_preserves_member_source_and_declaration_error
-        PASS [   0.424s] (11/21) payment-port error::test_refusal_and_construction::refusal_detail_kind_projects_every_variant_and_enforces_disposition_matrix
-        PASS [   0.433s] (12/21) payment-port error::test::construction_failure_kind_orders_deterministically_across_variants_and_fields
-        PASS [   0.433s] (13/21) payment-port declaration::test_calls_and_error::settlement_output_projects_receipt_metadata_and_absent_snapshot_exposes_none_fields
-        PASS [   0.435s] (14/21) payment-port error::test_refusal_and_construction::try_from_member_source_admits_recoverable_and_inputless_post_effect_member_errors
-        PASS [   0.435s] (15/21) payment-port error::test_inspection_and_recovery::recovery_action_maps_every_valid_cause_and_disposition_pair
-        PASS [   0.437s] (16/21) payment-port error::test_inspection_and_recovery::single_use_recovery_reports_absent_when_inputs_are_none
-        PASS [   0.440s] (17/21) payment-port error::test_refusal_and_construction::try_from_member_source_refuses_unconsumed_inputs_on_post_effect_and_in_flight_dispositions
-        PASS [   0.447s] (18/21) payment-port error::test_refusal_and_construction::try_from_refusal_detail_refuses_unconsumed_inputs_on_settled_and_in_flight_dispositions
-        PASS [   0.447s] (19/21) payment-port declaration::test_calls_and_error::payment_declaration_error_display_and_source_cover_every_variant
-        PASS [   0.449s] (20/21) payment-port error::test_inspection_and_recovery::refusal_detail_error_exposes_detail_kind_and_no_member_source
-        PASS [   0.452s] (21/21) payment-port error::test_refusal_and_construction::try_from_refusal_detail_refuses_incompatible_dispositions_preserving_unconsumed_inputs
+ Nextest run ID 56693126-dde4-4a64-b0d0-5e0ae39798f8 with nextest profile: measure
+    Starting 17 tests across 1 binary (133 tests skipped)
+        PASS [   0.275s] ( 1/17) redirect-port port_substitute::test_port_contract::port_contract_runner_refuses_invalid_config_and_matches_function_pointer_signature
+        PASS [   0.292s] ( 2/17) redirect-port port_substitute::test_setup_and_control::seed_host_config_simulate_drift_and_inspect_snapshot_enforce_receipts_and_ordering
+        PASS [   0.298s] ( 3/17) redirect-port port_substitute::test_setup_and_control::substitute_try_new_validates_setup_invariants_and_from_factory_initializes_cleanly
+        PASS [   0.300s] ( 4/17) redirect-port port_substitute::test_invoke_fresh_crash::invoke_fresh_post_custody_crash_and_notification_lost_leave_exact_recovery_state
+        PASS [   0.306s] ( 5/17) redirect-port port_substitute::test_invoke_fresh::invoke_fresh_refuses_port_params_and_acceptance_failures_with_single_use_recovery
+        PASS [   0.317s] ( 6/17) redirect-port port_substitute::test_setup_and_control::substitute_state_transition_and_virtual_clock_advance_enforce_atomicity
+        PASS [   0.321s] ( 7/17) redirect-port port_substitute::test_invoke_fresh::invoke_fresh_healthy_lifecycle_apply_finalize_drift_and_force_restore
+        PASS [   0.327s] ( 8/17) redirect-port port_substitute::test_observe::observe_settlement_covers_validation_faults_committed_observed_and_unapplied
+        PASS [   0.329s] ( 9/17) redirect-port port_substitute::test_diagnostics::debug_display_source_chains_and_equality_are_secret_free_and_exact
+        PASS [   0.333s] (10/17) redirect-port port_substitute::test::closed_set_identifiers_order_round_trip_and_refuse_invalid_boundaries
+        PASS [   0.334s] (11/17) redirect-port port_substitute::test_invoke_resume_and_observe::invoke_resume_unfenced_store_mediated_handles_unrecorded_replay_and_reclaim
+        PASS [   0.335s] (12/17) redirect-port port_substitute::test_invoke_fresh::invoke_fresh_refuses_pre_custody_faults_and_drift_without_consuming_single_use
+        PASS [   0.337s] (13/17) redirect-port port_substitute::test_factory_and_driver::subject_factory_and_contract_driver_enforce_validation_and_delegate_control
+        PASS [   0.345s] (14/17) redirect-port port_substitute::test_invoke_resume_and_observe::invoke_resume_reclaimed_lease_enforces_context_and_monotonic_fencing_without_store_calls
+        PASS [   0.347s] (15/17) redirect-port port_substitute::test_invoke_fresh_store_and_crash::invoke_fresh_maps_store_acquire_replay_mismatch_replayed_failure_and_store_errors
+        PASS [   0.869s] (16/17) redirect-port port_substitute::test_port_contract::port_contract_runner_surfaces_subject_preparation_and_driver_control_violations
+        PASS [   1.174s] (17/17) redirect-port port_substitute::test_port_contract::port_contract_runner_verifies_all_ten_checks_and_regression_cases_on_substitute
 ────────────
-     Summary [   0.453s] 21 tests run: 21 passed, 20 skipped
+     Summary [   1.175s] 17 tests run: 17 passed, 133 skipped
