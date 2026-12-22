@@ -117,3 +117,77 @@
 //! - `call_claim_verifier` enforces member lookup and delegates receipt acceptance to `IClaimVerifierPort::invoke` rather than duplicating `admit_claim_verifier_composition` at the dispatch boundary because `IClaimVerifierPort` exposes no runtime `declaration` method, member declarations are collected ahead of the fold, and every implementer checks receipt acceptance against its own declaration inside `invoke` so consumer-contract runs exercise the implementer's real receipt check.
 //! - `call_claim_verifier` consumes `ClaimVerifierPayload` directly with no `Fresh`/`ResumeByKey` sum wrapper because every `claim-verifier-port` member is strictly `ClaimVerifierFinalityMode::NonIrreversible` with zero durable store custody and zero `reconcile` surface.
 //! - `run_claim_verifier_consumer_contract` verifies single-use input recovery by comparing pre-call and post-call form descriptors and `KMAC256` `keyed_digest` fingerprints over borrowed `SingleUseWrapper` and `ClaimVoucherProduct` values because both wrappers are move-only (`!Clone`, `!Copy`) and `keyed_digest` hashes valid and malformed wrappers alike without exposing raw secret or private encoding bytes.
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_types;
+mod dispatch;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conforming_port;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_consumer_value_refusal;
+#[cfg(test)]
+mod test_contract_types;
+#[cfg(test)]
+mod test_fixtures;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_producer_conformance;
+#[cfg(test)]
+mod test_producer_contract;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_consumer::run_claim_verifier_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_producer::run_claim_verifier_producer_contract;
+pub use self::dispatch::call_claim_verifier;
+pub use self::interface::{ClaimVerifierCallDeps, ClaimVerifierCallFn, ClaimVerifierCallParams};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    ClaimVerifierConsumerContractDeps, ClaimVerifierConsumerContractError,
+    ClaimVerifierConsumerContractFn, ClaimVerifierConsumerContractFuture,
+    ClaimVerifierConsumerContractParams, ClaimVerifierConsumerContractPayload,
+    ClaimVerifierConsumerContractReturn, ClaimVerifierConsumerContractSection,
+    ClaimVerifierConsumerContractSuccessReturn, ClaimVerifierConsumerRefusedFormCase,
+    ClaimVerifierConsumerValueRefusalCase, ClaimVerifierProducerContractCase,
+    ClaimVerifierProducerContractDeps, ClaimVerifierProducerContractError,
+    ClaimVerifierProducerContractFn, ClaimVerifierProducerContractFuture,
+    ClaimVerifierProducerContractParams, ClaimVerifierProducerContractPayload,
+    ClaimVerifierProducerContractReturn, ClaimVerifierProducerContractSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ClaimVerifierCallDepsOverrides, ClaimVerifierCallParamsOverrides,
+    ClaimVerifierConsumerContractDepsOverrides, ClaimVerifierConsumerContractParamsOverrides,
+    ClaimVerifierConsumerContractPayloadOverrides,
+    ClaimVerifierConsumerContractSuccessReturnOverrides,
+    ClaimVerifierConsumerRefusedFormCaseOverrides, ClaimVerifierConsumerValueRefusalCaseOverrides,
+    ClaimVerifierProducerContractCaseOverrides, ClaimVerifierProducerContractDepsOverrides,
+    ClaimVerifierProducerContractParamsOverrides, ClaimVerifierProducerContractPayloadOverrides,
+    ClaimVerifierProducerContractSuccessReturnOverrides, build_claim_verifier_call_deps,
+    build_claim_verifier_call_params, build_claim_verifier_consumer_contract_deps,
+    build_claim_verifier_consumer_contract_params, build_claim_verifier_consumer_contract_payload,
+    build_claim_verifier_consumer_contract_success_return,
+    build_claim_verifier_consumer_refused_form_case,
+    build_claim_verifier_consumer_value_refusal_case, build_claim_verifier_producer_contract_case,
+    build_claim_verifier_producer_contract_deps, build_claim_verifier_producer_contract_params,
+    build_claim_verifier_producer_contract_payload,
+    build_claim_verifier_producer_contract_success_return, mock_call_claim_verifier,
+    mock_run_claim_verifier_consumer_contract, mock_run_claim_verifier_producer_contract,
+};

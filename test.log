@@ -1,27 +1,24 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling publish-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-publish-stage-decl\packages\publish-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.95s
+   Compiling claim-verifier-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-claim-verifier-call\packages\claim-verifier-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.40s
 ────────────
- Nextest run ID 46cfcad6-a70c-42bc-a375-f3ca97b29b33 with nextest profile: measure
-    Starting 19 tests across 1 binary
-        PASS [   0.270s] ( 1/19) publish-stage-port declaration::test_policies::finality_mode_and_refusal_profile_predicates_enforce_post_effect_ordering
-        PASS [   0.291s] ( 2/19) publish-stage-port declaration::test_policies::publish_key_hierarchy_form_refuses_inconsistent_kdf_wrap_and_seed_configurations
-        PASS [   0.298s] ( 3/19) publish-stage-port declaration::test::operation_kind_projects_explicit_and_escrow_authority_postures
-        PASS [   0.313s] ( 4/19) publish-stage-port declaration::test_declarations_and_error::finality_declaration_enforces_irreversibility_and_post_effect_ordering
-        PASS [   0.320s] ( 5/19) publish-stage-port declaration::test_plan_params::plan_params_admits_valid_base_chain_pq_and_escrow_plans_with_exact_projections
-        PASS [   0.320s] ( 6/19) publish-stage-port declaration::test_plan_params::plan_params_refuses_lineage_suite_posture_base_commitment_and_closure_violations
-        PASS [   0.321s] ( 7/19) publish-stage-port declaration::test_declarations_and_error::member_declaration_enforces_custody_finality_keys_chain_pq_closure_and_valid_lookups
-        PASS [   0.324s] ( 8/19) publish-stage-port declaration::test_slot_forms::input_forms_refuses_merkle_credential_counter_and_wrap_suite_mismatches
-        PASS [   0.328s] ( 9/19) publish-stage-port declaration::test_plan_params::plan_params_refuses_catalog_policy_and_hash_card_resolution_violations
-        PASS [   0.329s] (10/19) publish-stage-port declaration::test_error::declaration_error_display_and_source_cover_all_variants
-        PASS [   0.328s] (11/19) publish-stage-port declaration::test_slot_forms::input_forms_enforces_delivery_envelope_pop_seed_and_valid_construction
-        PASS [   0.338s] (12/19) publish-stage-port declaration::test::closed_set_identifiers_and_composite_forms_have_canonical_total_order
-        PASS [   0.339s] (13/19) publish-stage-port declaration::test::key_derivation_lineage_projects_posture_seed_and_kdf_capability_matrix
-        PASS [   0.344s] (14/19) publish-stage-port declaration::test_policies::catalog_pricing_tier_enforces_disclosure_terms_and_statement_matrices
-        PASS [   0.346s] (15/19) publish-stage-port declaration::test_policies::publish_key_hierarchy_form_admits_valid_explicit_and_escrow_configurations
-        PASS [   0.346s] (16/19) publish-stage-port declaration::test_declarations_and_error::member_declaration_refuses_every_empty_collection_with_exact_set_kind
-        PASS [   0.351s] (17/19) publish-stage-port declaration::test_slot_forms::output_inheritance_and_output_forms_enforce_scopes_proof_and_credential_parity
-        PASS [   0.351s] (18/19) publish-stage-port declaration::test_policies::catalog_pricing_tier_enforces_metadata_and_lc03_chain_namespace_matrix
-        PASS [   0.354s] (19/19) publish-stage-port declaration::test::closed_identifiers_round_trip_canonical_names_and_refuse_unknown_text
+ Nextest run ID 18fd2dbd-6c3f-4add-a4e1-a23e96538f11 with nextest profile: measure
+    Starting 16 tests across 1 binary (56 tests skipped)
+        PASS [   0.268s] ( 1/16) claim-verifier-port call::test_consumer_contract::consumer_contract_enforces_refused_form_acceptance_and_runtime_recovery
+        PASS [   0.277s] ( 2/16) claim-verifier-port call::test::call_claim_verifier_dispatches_success_and_is_cancel_safe
+        PASS [   0.284s] ( 3/16) claim-verifier-port call::test::call_claim_verifier_refuses_unselected_identifier_and_recovers_all_operations
+        PASS [   0.291s] ( 4/16) claim-verifier-port call::test_producer_contract::producer_contract_refuses_empty_cases
+        PASS [   0.303s] ( 5/16) claim-verifier-port call::test_consumer_contract::consumer_contract_refuses_empty_sections_and_propagates_accepted_failure
+        PASS [   0.304s] ( 6/16) claim-verifier-port call::test_producer_contract::producer_contract_preserves_call_failure_and_single_use_input
+        PASS [   0.318s] ( 7/16) claim-verifier-port call::test::call_claim_verifier_preserves_member_error_and_hides_opaque_text_in_telemetry
+        PASS [   0.319s] ( 8/16) claim-verifier-port call::test_consumer_value_refusal::consumer_contract_enforces_value_refusal_and_verifies_all_sections
+        PASS [   0.325s] ( 9/16) claim-verifier-port call::test_contract_types::contract_errors_format_secret_free_and_delegate_source_on_wrapped_variants_only
+        PASS [   0.329s] (10/16) claim-verifier-port call::test::call_deps_debug_renders_keys_only
+        PASS [   0.329s] (11/16) claim-verifier-port call::test_contract_types::contract_section_order_spelling_and_deps_debug_keys_only
+        PASS [   0.330s] (12/16) claim-verifier-port call::test_producer_contract::producer_contract_refuses_output_form_mismatch
+        PASS [   0.333s] (13/16) claim-verifier-port call::test_producer_contract::producer_contract_checks_member_match_and_refuses_acceptance_failure
+        PASS [   0.335s] (14/16) claim-verifier-port call::test::mock_call_claim_verifier_matches_fn_signature_and_returns_default_output
+        PASS [   0.338s] (15/16) claim-verifier-port call::test_producer_conformance::producer_contract_detects_all_output_conformance_failures
+        PASS [   0.341s] (16/16) claim-verifier-port call::test_producer_contract::producer_contract_verifies_all_conforming_operations_and_mock_matches_fn
 ────────────
-     Summary [   0.354s] 19 tests run: 19 passed, 0 skipped
+     Summary [   0.341s] 16 tests run: 16 passed, 56 skipped
