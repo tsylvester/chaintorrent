@@ -1,21 +1,18 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.42s
-   Doc-tests submission_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+   Doc-tests first_finder_stage_port
 
 running 10 tests
-test packages\submission-port\src\acceptance\interface.rs - acceptance::interface::SubmissionCompositionRefusal (line 109) ... ok
-test packages\submission-port\src\declaration\interface_products.rs - declaration::interface_products::SubmissionDeduplicationKey (line 66) ... ok
-test packages\submission-port\src\declaration\interface_plan_and_decl.rs - declaration::interface_plan_and_decl::SubmissionPlanParameters (line 69) ... ok
-test packages\submission-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::SubmissionIdentifier (line 141) ... ok
-test packages\submission-port\src\acceptance\mod.rs - acceptance::admit_submission_composition (line 127) ... ok
-test packages\submission-port\src\error\interface_identifiers.rs - error::interface_identifiers::SubmissionDisposition (line 26) ... ok
-test packages\submission-port\src\port\interface.rs - port::interface::ISubmissionPort (line 30) ... ok
-test packages\submission-port\src\error\interface_error.rs - error::interface_error::SubmissionError (line 402) ... ok
-test packages\submission-port\src\port\interface.rs - port::interface::SubmissionInvocationEnvelope (line 320) ... ok
-test packages\submission-port\src\error\interface_error.rs - error::interface_error::SubmissionRefusalDetail (line 29) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::FirstFinderStagePlanParameters (line 386) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::ForegroundIngestInputForm (line 72) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderBootstrapPhase (line 158) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderEscrowHandoverState (line 292) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_error.rs - declaration::interface_error::FirstFinderStageDeclarationError (line 37) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderEscrowRaceDisposition (line 250) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::FirstFinderStageMemberDeclaration (line 505) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderStageIdentifier (line 18) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderRandomnessPolicy (line 217) ... ok
+test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderStageFinalityMode (line 95) ... ok
 
 test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 2.05s; merged doctests compilation took 1.90s
+all doctests ran in 1.47s; merged doctests compilation took 1.34s

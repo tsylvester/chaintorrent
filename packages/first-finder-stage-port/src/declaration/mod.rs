@@ -281,3 +281,86 @@
 //!   Decision: exhaustive `match` renders a deterministic diagnostic message solely from closed identifier canonical spellings (`name()`), form descriptors, and integer bounds with zero raw secret bytes.
 //!   Dependency: each closed identifier's `name()` and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a secret-free diagnostic message and returns `std::fmt::Result`.
+
+mod canonical_forms;
+mod error_fmt;
+mod identifiers;
+mod identifiers_lifecycle;
+mod identifiers_slots;
+mod interface;
+mod interface_error;
+mod interface_forms;
+mod interface_identifiers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_forms;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_ingest_and_bootstrap;
+mod plan_and_declaration;
+mod slot_forms;
+mod slot_forms_escrow;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_canonical_declaration;
+#[cfg(test)]
+mod test_error_display;
+#[cfg(test)]
+mod test_escrow_and_registration;
+#[cfg(test)]
+mod test_plan_and_declaration;
+#[cfg(test)]
+mod test_registration_and_seeding;
+#[cfg(test)]
+mod test_slot_forms;
+
+pub use self::interface::{
+    DeploymentBootstrapInputForm, DeploymentBootstrapInputFormConstructorParams,
+    DeploymentBootstrapInputFormReturn, EscrowKemAndDeliveryInputForm,
+    EscrowKemAndDeliveryInputFormConstructorParams, EscrowKemAndDeliveryInputFormReturn,
+    FirstFinderBootstrapOrigin, FirstFinderBootstrapOriginAdmissionReturn,
+    FirstFinderBootstrapPhase, FirstFinderBootstrapPhaseAdmissionReturn, FirstFinderCheckpointKind,
+    FirstFinderCheckpointKindAdmissionReturn, FirstFinderCrossSlotRelation,
+    FirstFinderCrossSlotRelationAdmissionReturn, FirstFinderDeclaredSlotKind,
+    FirstFinderDeclaredSlotKindAdmissionReturn, FirstFinderEscrowHandoverState,
+    FirstFinderEscrowHandoverStateAdmissionReturn, FirstFinderEscrowRaceDisposition,
+    FirstFinderEscrowRaceDispositionAdmissionReturn, FirstFinderInnerFamilySelection,
+    FirstFinderInnerFamilySelectionAdmissionReturn, FirstFinderOutputInheritanceRule,
+    FirstFinderOutputInheritanceRuleAdmissionReturn, FirstFinderRandomnessPolicy,
+    FirstFinderRandomnessPolicyAdmissionReturn, FirstFinderStageCrashRepetitionPolicy,
+    FirstFinderStageCrashRepetitionPolicyAdmissionReturn, FirstFinderStageDeclarationDomain,
+    FirstFinderStageDeclarationDomainAdmissionReturn, FirstFinderStageDeclarationError,
+    FirstFinderStageFinalityMode, FirstFinderStageFinalityModeAdmissionReturn,
+    FirstFinderStageIdentifier, FirstFinderStageIdentifierAdmissionReturn,
+    FirstFinderStageInputForm, FirstFinderStageMemberDeclaration,
+    FirstFinderStageMemberDeclarationConstructorParams, FirstFinderStageMemberDeclarationReturn,
+    FirstFinderStageOutputForm, FirstFinderStagePlanParameters,
+    FirstFinderStagePlanParametersConstructorParams, FirstFinderStagePlanParametersReturn,
+    ForegroundIngestInputForm, ForegroundIngestInputFormConstructorParams,
+    ForegroundIngestInputFormReturn, MAX_DECLARED_SLOT_FORMS, MAX_FIRST_FINDER_TARBALL_BYTES,
+    MIN_FIRST_FINDER_TARBALL_BYTES, RegistrationAndSeedingInputForm,
+    RegistrationAndSeedingInputFormConstructorParams, RegistrationAndSeedingInputFormReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeploymentBootstrapInputFormConstructorParamsOverrides, DeploymentBootstrapInputFormOverrides,
+    EscrowKemAndDeliveryInputFormConstructorParamsOverrides,
+    EscrowKemAndDeliveryInputFormOverrides,
+    FirstFinderStageMemberDeclarationConstructorParamsOverrides,
+    FirstFinderStageMemberDeclarationOverrides,
+    FirstFinderStagePlanParametersConstructorParamsOverrides,
+    FirstFinderStagePlanParametersOverrides, ForegroundIngestInputFormConstructorParamsOverrides,
+    ForegroundIngestInputFormOverrides, RegistrationAndSeedingInputFormConstructorParamsOverrides,
+    RegistrationAndSeedingInputFormOverrides, build_deployment_bootstrap_input_form,
+    build_deployment_bootstrap_input_form_constructor_params,
+    build_escrow_kem_and_delivery_input_form,
+    build_escrow_kem_and_delivery_input_form_constructor_params,
+    build_first_finder_stage_member_declaration,
+    build_first_finder_stage_member_declaration_constructor_params,
+    build_first_finder_stage_plan_parameters,
+    build_first_finder_stage_plan_parameters_constructor_params,
+    build_foreground_ingest_input_form, build_foreground_ingest_input_form_constructor_params,
+    build_registration_and_seeding_input_form,
+    build_registration_and_seeding_input_form_constructor_params,
+};

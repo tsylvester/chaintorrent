@@ -1,13 +1,21 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-submission-port\packages\submission-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.41s
+   Compiling first-finder-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-first-finder-decl\packages\first-finder-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.61s
 ────────────
- Nextest run ID a46ae120-be2c-40d7-84c0-d9fd8caf3e26 with nextest profile: measure
-    Starting 5 tests across 1 binary (51 tests skipped)
-        PASS [   0.079s] (1/5) submission-port port::test::fresh_input_and_payload_debug_render_form_descriptors_without_payload_or_signature_bytes
-        PASS [   0.082s] (2/5) submission-port port::test_builders::test_support_builders_produce_valid_defaults_and_apply_all_field_overrides
-        PASS [   0.091s] (3/5) submission-port port::test::dyn_submission_port_dispatches_resume_by_key_across_query_receipt_outputs
-        PASS [   0.091s] (4/5) submission-port port::test::dyn_submission_port_dispatches_sponsored_fresh_submit_with_sponsorship_and_quota
-        PASS [   0.098s] (5/5) submission-port port::test::dyn_submission_port_dispatches_self_funded_fresh_submit_and_recovers_unconsumed_intent
+ Nextest run ID 960efab7-c1bf-457a-af13-fc4abe85ddb5 with nextest profile: measure
+    Starting 13 tests across 1 binary
+        PASS [   0.184s] ( 1/13) first-finder-stage-port declaration::test::bootstrap_phase_projections_match_foreground_and_durable_finality_contract
+        PASS [   0.194s] ( 2/13) first-finder-stage-port declaration::test_slot_forms::deployment_bootstrap_input_form_validates_identity_roots_geometry_and_secrets
+        PASS [   0.195s] ( 3/13) first-finder-stage-port declaration::test::slot_form_sums_order_deterministically_in_declared_variant_order
+        PASS [   0.199s] ( 4/13) first-finder-stage-port declaration::test::randomness_race_and_handover_predicates_enforce_custody_and_zeroization_rules
+        PASS [   0.207s] ( 5/13) first-finder-stage-port declaration::test_registration_and_seeding::registration_and_seeding_input_form_validates_escrow_intent_locators_and_idempotency
+        PASS [   0.211s] ( 6/13) first-finder-stage-port declaration::test::finality_mode_predicates_match_compensable_terminal_and_resumable_semantics
+        PASS [   0.213s] ( 7/13) first-finder-stage-port declaration::test_plan_and_declaration::plan_parameters_validate_bounds_chain_intent_wrap_suite_and_completion_policy
+        PASS [   0.216s] ( 8/13) first-finder-stage-port declaration::test_escrow_and_registration::escrow_kem_and_delivery_input_form_validates_scope_custody_and_self_grant
+        PASS [   0.216s] ( 9/13) first-finder-stage-port declaration::test_error_display::declaration_error_display_is_deterministic_secret_free_and_thread_safe
+        PASS [   0.217s] (10/13) first-finder-stage-port declaration::test::closed_identifier_enums_satisfy_order_spelling_wire_code_and_admission
+        PASS [   0.221s] (11/13) first-finder-stage-port declaration::test_canonical_declaration::canonical_bootstrap_declaration_revalidates_every_declared_slot_form
+        PASS [   0.225s] (12/13) first-finder-stage-port declaration::test_slot_forms::foreground_ingest_input_form_validates_root_attestation_and_tarball_bounds
+        PASS [   0.234s] (13/13) first-finder-stage-port declaration::test_plan_and_declaration::member_declaration_validates_bounds_finality_and_completeness
 ────────────
-     Summary [   0.098s] 5 tests run: 5 passed, 51 skipped
+     Summary [   0.234s] 13 tests run: 13 passed, 0 skipped
