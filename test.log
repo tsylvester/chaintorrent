@@ -1,31 +1,25 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Blocking waiting for file lock on package cache
-   Compiling identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-stage-decl\packages\identity-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.18s
+   Compiling resolution-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-resolution-decl\packages\resolution-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.67s
 ────────────
- Nextest run ID 1c41ea43-7b2c-4371-9ee8-fb514c48dc65 with nextest profile: measure
-    Starting 19 tests across 1 binary
-        PASS [   0.328s] ( 1/19) identity-stage-port declaration::test::device_role_and_permission_policies_confine_control_branch_and_seed_to_root
-        PASS [   0.333s] ( 2/19) identity-stage-port declaration::test::operation_kind_projections_and_output_form_bijection_match_contract
-        PASS [   0.337s] ( 3/19) identity-stage-port declaration::test_outputs_and_diagnostics::output_constructors_and_projections_enforce_invariants_across_all_eleven_arms
-        PASS [   0.339s] ( 4/19) identity-stage-port declaration::test_plan_operations::operation_plan_params_order_follows_declared_variants_and_fields
-        PASS [   0.351s] ( 5/19) identity-stage-port declaration::test_member_and_plan::input_and_output_form_bundles_enforce_operation_alignment_and_provenance
-        PASS [   0.368s] ( 6/19) identity-stage-port declaration::test_fresh_inputs::coordinate_q17g_pairing_fresh_input_enforces_secret_coins_and_presence_forms
-        PASS [   0.371s] ( 7/19) identity-stage-port declaration::test_member_and_plan::member_declaration_try_new_refuses_every_empty_set_kind
-        PASS [   0.372s] ( 8/19) identity-stage-port declaration::test_outputs_and_diagnostics::runtime_containers_render_secret_free_diagnostics_and_support_ct_equality
-        PASS [   0.381s] ( 9/19) identity-stage-port declaration::test::recovery_mode_root_role_requirement_separates_root_seed_from_chain_history
-        PASS [   0.382s] (10/19) identity-stage-port declaration::test_outputs_and_diagnostics::declaration_error_display_and_source_cover_all_thirty_three_variants
-        PASS [   0.394s] (11/19) identity-stage-port declaration::test_member_and_plan::member_declaration_segregates_envelope_algebras_and_side_effect_keys
-        PASS [   0.404s] (12/19) identity-stage-port declaration::test_plan_parameters::plan_parameters_refuse_chain_origin_role_bind_and_register_violations
-        PASS [   0.410s] (13/19) identity-stage-port declaration::test::finality_and_side_effect_declarations_project_exact_postures
-        PASS [   0.411s] (14/19) identity-stage-port declaration::test_fresh_inputs::purge_custody_upgrade_and_authority_rotation_fresh_inputs_enforce_invariants
-        PASS [   0.411s] (15/19) identity-stage-port declaration::test_fresh_inputs::fresh_input_projects_forms_and_extracts_single_use_recovery_across_all_eleven_arms
-        PASS [   0.412s] (16/19) identity-stage-port declaration::test::signing_origin_policies_isolate_external_wallets_and_eip1193_from_pq_and_envelope_custody
-        PASS [   0.413s] (17/19) identity-stage-port declaration::test::closed_identifier_and_policy_sets_enforce_canonical_order_spellings_and_admission
-        PASS [   0.414s] (18/19) identity-stage-port declaration::test_plan_operations::plan_parameters_refuse_pairing_device_purge_custody_recovery_and_authority_violations
-        PASS [   0.423s] (19/19) identity-stage-port declaration::test_plan_parameters::valid_plan_parameters_project_exact_principal_intent_and_replay_modes
+ Nextest run ID c546a983-27d3-49ca-a818-8df8232219fa with nextest profile: measure
+    Starting 17 tests across 1 binary
+        PASS [   0.289s] ( 1/17) resolution-stage-port declaration::test_policies::hedge_deadline_policy_try_new_enforces_bounds_sequence_and_non_blocking_serve
+        PASS [   0.294s] ( 2/17) resolution-stage-port declaration::test_health_and_error::output_sum_projections_and_declaration_error_display_cover_all_variants
+        PASS [   0.302s] ( 3/17) resolution-stage-port declaration::test_envelopes::single_use_recovery_extracts_intact_handles_and_renders_metadata_only
+        PASS [   0.326s] ( 4/17) resolution-stage-port declaration::test_projections::policy_and_status_identifier_projections_match_every_variant
+        PASS [   0.327s] ( 5/17) resolution-stage-port declaration::test_envelopes::execution_context_try_new_enforces_fencing_token_on_reconcilable_operations
+        PASS [   0.327s] ( 6/17) resolution-stage-port declaration::test_policies::health_probe_policy_try_new_enforces_deadline_non_empty_and_cache_only_isolation
+        PASS [   0.336s] ( 7/17) resolution-stage-port declaration::test_policies::grant_request_batch_policy_try_new_enforces_bounds_base_guard_and_exclusions
+        PASS [   0.337s] ( 8/17) resolution-stage-port declaration::test_health_and_error::independence_report_and_health_output_try_new_enforce_pr12_and_si13
+        PASS [   0.339s] ( 9/17) resolution-stage-port declaration::test_projections::form_descriptor_projections_and_deterministic_ordering_hold_across_all_variants
+        PASS [   0.346s] (10/17) resolution-stage-port declaration::test_outputs_and_error::resolved_package_output_try_new_enforces_stage_and_mode_invariants
+        PASS [   0.349s] (11/17) resolution-stage-port declaration::test_policies::consent_state_try_new_enforces_cache_only_and_doubling_disclosure_rules
+        PASS [   0.351s] (12/17) resolution-stage-port declaration::test_plan_and_declaration::plan_parameters_try_new_enforces_mode_policy_presence_and_outage_bounds
+        PASS [   0.353s] (13/17) resolution-stage-port declaration::test_policies::prefetch_policy_try_new_enforces_concurrency_and_safety_flags
+        PASS [   0.353s] (14/17) resolution-stage-port declaration::test_outputs_and_error::outage_grant_batch_and_prefetch_outputs_enforce_invariants
+        PASS [   0.354s] (15/17) resolution-stage-port declaration::test::all_closed_identifiers_obey_ordering_spelling_wire_code_and_boundary_admission_laws
+        PASS [   0.354s] (16/17) resolution-stage-port declaration::test_plan_and_declaration::member_declaration_for_member_and_try_new_enforce_static_invariants
+        PASS [   0.355s] (17/17) resolution-stage-port declaration::test_projections::mode_operation_and_source_stage_projections_enforce_pr03_and_si20_contracts
 ────────────
-     Summary [   0.424s] 19 tests run: 19 passed, 0 skipped
+     Summary [   0.356s] 17 tests run: 17 passed, 0 skipped

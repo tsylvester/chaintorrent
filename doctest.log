@@ -1,14 +1,11 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
-   Doc-tests identity_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+   Doc-tests resolution_stage_port
 
 running 3 tests
-test packages\identity-stage-port\src\declaration\interface_plan_and_forms.rs - declaration::interface_plan_and_forms::IdentityStagePlanParameters (line 208) ... ok
-test packages\identity-stage-port\src\declaration\interface.rs - declaration::interface::IdentityStageIdentifier (line 157) ... ok
-test packages\identity-stage-port\src\declaration\interface.rs - declaration::interface::IdentityStageOperationKind (line 192) ... ok
+test packages\resolution-stage-port\src\declaration\interface.rs - declaration::interface::ResolutionOperatingMode (line 112) ... ok
+test packages\resolution-stage-port\src\declaration\interface_forms_and_policies.rs - declaration::interface_forms_and_policies::ResolutionHealthProbePolicy (line 285) ... ok
+test packages\resolution-stage-port\src\declaration\interface_forms_and_policies.rs - declaration::interface_forms_and_policies::ResolutionStageMemberDeclaration (line 416) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-all doctests ran in 1.63s; merged doctests compilation took 1.48s
+all doctests ran in 1.41s; merged doctests compilation took 1.31s

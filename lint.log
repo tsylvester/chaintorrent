@@ -1,5 +1,7 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Checking claim-verifier-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-claim-verifier-sub\packages\claim-verifier-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.99s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+    Checking resolution-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-resolution-decl\packages\resolution-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.03s

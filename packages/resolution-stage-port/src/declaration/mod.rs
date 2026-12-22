@@ -405,3 +405,160 @@
 //!   Decision: exhaustive `match` projects each output arm to its `ResolutionStageOperationKind` and `ResolutionStageOutputForm`, and formats each declaration error strictly from non-secret domain identifiers, bounds, and counts without reading payload or secret bytes.
 //!   Dependency: identifier `name` helpers and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: returns the exact `ResolutionStageOperationKind` / `ResolutionStageOutputForm`, or writes secret-free diagnostic text and returns `std::fmt::Result`.
+
+mod envelopes_and_outputs;
+mod error_fmt;
+mod forms_and_policies;
+mod identifier_projections;
+mod identifiers;
+mod interface;
+mod interface_envelopes;
+mod interface_forms_and_policies;
+mod interface_outputs_and_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_envelopes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_inputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+mod outputs_batch_and_health;
+mod plan_and_declaration;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_envelopes;
+#[cfg(test)]
+mod test_health_and_error;
+#[cfg(test)]
+mod test_outputs_and_error;
+#[cfg(test)]
+mod test_plan_and_declaration;
+#[cfg(test)]
+mod test_policies;
+#[cfg(test)]
+mod test_projections;
+
+pub use self::interface::{
+    ActiveHealthProbeStatus, ActiveHealthProbeStatusAdmissionReturn, AssetIndependenceState,
+    AssetIndependenceStateAdmissionReturn, DurableGrantRequestState,
+    DurableGrantRequestStateAdmissionReturn, GrantRequestAssetDisposition,
+    GrantRequestAssetDispositionAdmissionReturn, HealthProbeComponent,
+    HealthProbeComponentAdmissionReturn, IndependencePendingReason,
+    IndependencePendingReasonAdmissionReturn, MAX_COMPETING_ROOTS_REPORTED,
+    MAX_GRANT_REQUEST_BATCH_SIZE, MAX_GRANT_WAIT_BUDGET_MILLIS, MAX_HEALTH_PROBE_DEADLINE_MILLIS,
+    MAX_HEDGE_DELAY_MILLIS, MAX_OUTAGE_PACKUMENT_VERSIONS, MAX_PREFETCH_CONCURRENCY,
+    MAX_PROJECT_INDEPENDENCE_ASSETS, MIN_GRANT_REQUEST_BATCH_SIZE, MIN_GRANT_WAIT_BUDGET_MILLIS,
+    MIN_HEALTH_PROBE_DEADLINE_MILLIS, MIN_HEDGE_DELAY_MILLIS, MIN_PREFETCH_CONCURRENCY,
+    OutageAliasEvidenceKind, OutageAliasEvidenceKindAdmissionReturn, PrefetchDeferralConstraint,
+    PrefetchDeferralConstraintAdmissionReturn, ResolutionCrashRepetitionPolicy,
+    ResolutionCrashRepetitionPolicyAdmissionReturn, ResolutionCrossSlotRelation,
+    ResolutionCrossSlotRelationAdmissionReturn, ResolutionInnerFamilySlot,
+    ResolutionInnerFamilySlotAdmissionReturn, ResolutionOperatingMode,
+    ResolutionOperatingModeAdmissionReturn, ResolutionPathReason,
+    ResolutionPathReasonAdmissionReturn, ResolutionSourceStage,
+    ResolutionSourceStageAdmissionReturn, ResolutionStageDeclarationDomain,
+    ResolutionStageDeclarationDomainAdmissionReturn, ResolutionStageFinalityMode,
+    ResolutionStageFinalityModeAdmissionReturn, ResolutionStageIdentifier,
+    ResolutionStageIdentifierAdmissionReturn, ResolutionStageInputSlot,
+    ResolutionStageInputSlotAdmissionReturn, ResolutionStageOperationKind,
+    ResolutionStageOperationKindAdmissionReturn, SetMatchStatus, SetMatchStatusAdmissionReturn,
+};
+pub use self::interface_envelopes::{
+    EnqueueGrantRequestBatchInput, EvaluateIndependenceHealthInput, GrantRequestBatchEntry,
+    PrefetchSetMatchInput, ResolutionStageCallParams, ResolutionStageExecutionContext,
+    ResolutionStageExecutionContextConstructorParams, ResolutionStageExecutionContextTryNewReturn,
+    ResolutionStageFreshInput, ResolutionStageInvocationEnvelope, ResolutionStagePayload,
+    ResolutionStagePortParams, ResolutionStageResumeInput,
+    ResolutionStageUnconsumedSignedIntentsParams, ResolutionStageUnconsumedSingleUseInputs,
+    ResolutionStageUnconsumedSingleUseInputsParams, ResolutionStageUnconsumedSingleUseInputsParts,
+    ResolvePackageInput, SynthesizeOutagePackumentInput,
+};
+pub use self::interface_forms_and_policies::{
+    ResolutionConsentState, ResolutionConsentStateConstructorParams,
+    ResolutionConsentStateTryNewReturn, ResolutionGrantRequestBatchPolicy,
+    ResolutionGrantRequestBatchPolicyConstructorParams,
+    ResolutionGrantRequestBatchPolicyTryNewReturn, ResolutionHealthProbePolicy,
+    ResolutionHealthProbePolicyConstructorParams, ResolutionHealthProbePolicyTryNewReturn,
+    ResolutionHedgeDeadlinePolicy, ResolutionHedgeDeadlinePolicyConstructorParams,
+    ResolutionHedgeDeadlinePolicyTryNewReturn, ResolutionPrefetchPolicy,
+    ResolutionPrefetchPolicyConstructorParams, ResolutionPrefetchPolicyTryNewReturn,
+    ResolutionStageInputForm, ResolutionStageMemberDeclaration,
+    ResolutionStageMemberDeclarationConstructorParams,
+    ResolutionStageMemberDeclarationTryNewReturn, ResolutionStageOutputForm,
+    ResolutionStagePlanParameters, ResolutionStagePlanParametersConstructorParams,
+    ResolutionStagePlanParametersTryNewReturn,
+};
+pub use self::interface_outputs_and_error::{
+    AssetIndependenceReport, AssetIndependenceReportConstructorParams,
+    AssetIndependenceReportTryNewReturn, EnqueuedGrantRequestBatchOutput,
+    EnqueuedGrantRequestBatchOutputConstructorParams, EnqueuedGrantRequestBatchOutputTryNewReturn,
+    EvaluatedIndependenceHealthOutput, EvaluatedIndependenceHealthOutputConstructorParams,
+    EvaluatedIndependenceHealthOutputTryNewReturn, PrefetchedSetMatchOutput,
+    PrefetchedSetMatchOutputConstructorParams, PrefetchedSetMatchOutputTryNewReturn,
+    ResolutionStageDeclarationError, ResolutionStageOutput, ResolvedPackageOutput,
+    ResolvedPackageOutputConstructorParams, ResolvedPackageOutputTryNewReturn,
+    SynthesizedOutagePackumentOutput, SynthesizedOutagePackumentOutputConstructorParams,
+    SynthesizedOutagePackumentOutputTryNewReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ResolutionConsentStateConstructorParamsOverrides,
+    ResolutionGrantRequestBatchPolicyConstructorParamsOverrides,
+    ResolutionHealthProbePolicyConstructorParamsOverrides,
+    ResolutionHedgeDeadlinePolicyConstructorParamsOverrides,
+    ResolutionPrefetchPolicyConstructorParamsOverrides,
+    ResolutionStageMemberDeclarationConstructorParamsOverrides,
+    ResolutionStagePlanParametersConstructorParamsOverrides, build_resolution_consent_state,
+    build_resolution_consent_state_constructor_params, build_resolution_grant_request_batch_policy,
+    build_resolution_grant_request_batch_policy_constructor_params,
+    build_resolution_health_probe_policy, build_resolution_health_probe_policy_constructor_params,
+    build_resolution_hedge_deadline_policy,
+    build_resolution_hedge_deadline_policy_constructor_params, build_resolution_prefetch_policy,
+    build_resolution_prefetch_policy_constructor_params, build_resolution_stage_member_declaration,
+    build_resolution_stage_member_declaration_constructor_params,
+    build_resolution_stage_plan_parameters,
+    build_resolution_stage_plan_parameters_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_envelopes::{
+    ResolutionStageCallParamsOverrides, ResolutionStageExecutionContextConstructorParamsOverrides,
+    ResolutionStagePayloadOverrides, ResolutionStagePortParamsOverrides,
+    ResolutionStageResumeInputOverrides, ResolutionStageUnconsumedSignedIntentsParamsOverrides,
+    ResolutionStageUnconsumedSingleUseInputsParamsOverrides,
+    ResolutionStageUnconsumedSingleUseInputsPartsOverrides, build_resolution_stage_call_params,
+    build_resolution_stage_execution_context,
+    build_resolution_stage_execution_context_constructor_params, build_resolution_stage_payload,
+    build_resolution_stage_port_params, build_resolution_stage_resume_input,
+    build_resolution_stage_unconsumed_signed_intents_params,
+    build_resolution_stage_unconsumed_single_use_inputs,
+    build_resolution_stage_unconsumed_single_use_inputs_params,
+    build_resolution_stage_unconsumed_single_use_inputs_parts,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_inputs::{
+    EnqueueGrantRequestBatchInputOverrides, EvaluateIndependenceHealthInputOverrides,
+    GrantRequestBatchEntryOverrides, PrefetchSetMatchInputOverrides, ResolvePackageInputOverrides,
+    SynthesizeOutagePackumentInputOverrides, build_enqueue_grant_request_batch_input,
+    build_evaluate_independence_health_input, build_grant_request_batch_entry,
+    build_prefetch_set_match_input, build_resolve_package_input,
+    build_synthesize_outage_packument_input,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_outputs::{
+    AssetIndependenceReportConstructorParamsOverrides,
+    EnqueuedGrantRequestBatchOutputConstructorParamsOverrides,
+    EvaluatedIndependenceHealthOutputConstructorParamsOverrides,
+    PrefetchedSetMatchOutputConstructorParamsOverrides,
+    ResolvedPackageOutputConstructorParamsOverrides,
+    SynthesizedOutagePackumentOutputConstructorParamsOverrides, build_asset_independence_report,
+    build_asset_independence_report_constructor_params, build_enqueued_grant_request_batch_output,
+    build_enqueued_grant_request_batch_output_constructor_params,
+    build_evaluated_independence_health_output,
+    build_evaluated_independence_health_output_constructor_params,
+    build_prefetched_set_match_output, build_prefetched_set_match_output_constructor_params,
+    build_resolved_package_output, build_resolved_package_output_constructor_params,
+    build_synthesized_outage_packument_output,
+    build_synthesized_outage_packument_output_constructor_params,
+};
