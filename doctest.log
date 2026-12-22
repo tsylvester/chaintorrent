@@ -1,18 +1,12 @@
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
-   Doc-tests first_finder_stage_port
+   Doc-tests payment_port
 
-running 10 tests
-test packages\first-finder-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::FirstFinderStagePlanParameters (line 386) ... ok
-test packages\first-finder-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::ForegroundIngestInputForm (line 72) ... ok
-test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderBootstrapPhase (line 158) ... ok
-test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderEscrowHandoverState (line 292) ... ok
-test packages\first-finder-stage-port\src\declaration\interface_error.rs - declaration::interface_error::FirstFinderStageDeclarationError (line 37) ... ok
-test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderEscrowRaceDisposition (line 250) ... ok
-test packages\first-finder-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::FirstFinderStageMemberDeclaration (line 505) ... ok
-test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderStageIdentifier (line 18) ... ok
-test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderRandomnessPolicy (line 217) ... ok
-test packages\first-finder-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FirstFinderStageFinalityMode (line 95) ... ok
+running 4 tests
+test packages\payment-port\src\reconcile\interface.rs - reconcile::interface::PaymentReconcileError (line 433) ... ok
+test packages\payment-port\src\reconcile\interface.rs - reconcile::interface::PaymentReconcileRegisteredMember (line 127) ... ok
+test packages\payment-port\src\reconcile\dispatch.rs - reconcile::dispatch::reconcile_payment_lease (line 400) ... ok
+test packages\payment-port\src\reconcile\interface.rs - reconcile::interface::PaymentReconcileEscalationReason (line 57) ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.02s
 
-all doctests ran in 1.47s; merged doctests compilation took 1.34s
+all doctests ran in 2.19s; merged doctests compilation took 2.01s

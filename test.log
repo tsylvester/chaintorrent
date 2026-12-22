@@ -1,21 +1,36 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling first-finder-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-first-finder-decl\packages\first-finder-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.61s
+   Compiling payment-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-payment-reconcile\packages\payment-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 35.81s
 ────────────
- Nextest run ID 960efab7-c1bf-457a-af13-fc4abe85ddb5 with nextest profile: measure
-    Starting 13 tests across 1 binary
-        PASS [   0.184s] ( 1/13) first-finder-stage-port declaration::test::bootstrap_phase_projections_match_foreground_and_durable_finality_contract
-        PASS [   0.194s] ( 2/13) first-finder-stage-port declaration::test_slot_forms::deployment_bootstrap_input_form_validates_identity_roots_geometry_and_secrets
-        PASS [   0.195s] ( 3/13) first-finder-stage-port declaration::test::slot_form_sums_order_deterministically_in_declared_variant_order
-        PASS [   0.199s] ( 4/13) first-finder-stage-port declaration::test::randomness_race_and_handover_predicates_enforce_custody_and_zeroization_rules
-        PASS [   0.207s] ( 5/13) first-finder-stage-port declaration::test_registration_and_seeding::registration_and_seeding_input_form_validates_escrow_intent_locators_and_idempotency
-        PASS [   0.211s] ( 6/13) first-finder-stage-port declaration::test::finality_mode_predicates_match_compensable_terminal_and_resumable_semantics
-        PASS [   0.213s] ( 7/13) first-finder-stage-port declaration::test_plan_and_declaration::plan_parameters_validate_bounds_chain_intent_wrap_suite_and_completion_policy
-        PASS [   0.216s] ( 8/13) first-finder-stage-port declaration::test_escrow_and_registration::escrow_kem_and_delivery_input_form_validates_scope_custody_and_self_grant
-        PASS [   0.216s] ( 9/13) first-finder-stage-port declaration::test_error_display::declaration_error_display_is_deterministic_secret_free_and_thread_safe
-        PASS [   0.217s] (10/13) first-finder-stage-port declaration::test::closed_identifier_enums_satisfy_order_spelling_wire_code_and_admission
-        PASS [   0.221s] (11/13) first-finder-stage-port declaration::test_canonical_declaration::canonical_bootstrap_declaration_revalidates_every_declared_slot_form
-        PASS [   0.225s] (12/13) first-finder-stage-port declaration::test_slot_forms::foreground_ingest_input_form_validates_root_attestation_and_tarball_bounds
-        PASS [   0.234s] (13/13) first-finder-stage-port declaration::test_plan_and_declaration::member_declaration_validates_bounds_finality_and_completeness
+ Nextest run ID 68d5905c-2a84-439b-b91a-50a3fbaf6f14 with nextest profile: measure
+    Starting 28 tests across 1 binary (80 tests skipped)
+        PASS [   0.443s] ( 1/28) payment-port reconcile::test_observed_failures::reconcile_settles_no_effect_on_invoke_value_refusal_without_storing_error_text
+        PASS [   0.508s] ( 2/28) payment-port reconcile::test::escalation_reason_orders_spellings_and_wire_codes_canonically
+        PASS [   0.509s] ( 3/28) payment-port reconcile::test::builders_and_function_mock_produce_valid_defaults
+        PASS [   0.517s] ( 4/28) payment-port reconcile::test_inspect_and_escalation::reconcile_escalates_release_and_refund_when_precondition_lock_is_absent
+        PASS [   0.534s] ( 5/28) payment-port reconcile::test_store_lifecycle::reconcile_propagates_store_resume_errors_and_opaque_sources
+        PASS [   0.536s] ( 6/28) payment-port reconcile::test_invoke_and_settlement::reconcile_propagates_transient_ambiguous_and_non_replayed_invoke_errors
+        PASS [   0.538s] ( 7/28) payment-port reconcile::test_pre_dispatch_and_store::reconcile_refuses_non_output_products_and_single_use_expected_outcome_forms
+        PASS [   0.541s] ( 8/28) payment-port reconcile::test_observed_failures::reconcile_settles_replayed_failure_observation_from_invoke
+        PASS [   0.542s] ( 9/28) payment-port reconcile::test_inspect_and_escalation::reconcile_escalates_on_contradictory_external_lock_attributes
+        PASS [   0.542s] (10/28) payment-port reconcile::test::escalation_reason_boundary_admission_admits_known_and_refuses_unknown
+        PASS [   0.557s] (11/28) payment-port reconcile::test_reexecution_settled::reconcile_reexecutes_and_settles_unapplied_operations_including_freeze_cutover_and_chain_pq
+        PASS [   0.559s] (12/28) payment-port reconcile::test_store_lifecycle::reconcile_returns_already_settled_replay_without_invoking_payment_port
+        PASS [   0.562s] (13/28) payment-port reconcile::test_released_custody::reconcile_preserves_non_conformant_released_custody_without_dropping_wrappers
+        PASS [   0.569s] (14/28) payment-port reconcile::test_store_lifecycle::store_output_arm_matchers_refuse_every_unexpected_variant_fail_closed
+        PASS [   0.569s] (15/28) payment-port reconcile::test_observed_failures::reconcile_settles_deadline_elapsed_on_lapsed_delivery_release
+        PASS [   0.581s] (16/28) payment-port reconcile::test_inspect_and_escalation::reconcile_escalates_when_observed_settlement_tier_is_below_plan_minimum
+        PASS [   0.583s] (17/28) payment-port reconcile::test_pre_dispatch_and_store::reconcile_propagates_pre_dispatch_composition_refusal_unchanged
+        PASS [   0.588s] (18/28) payment-port reconcile::test_store_lifecycle::reconcile_propagates_store_settle_error_verbatim
+        PASS [   0.591s] (19/28) payment-port reconcile::test::formatting_equality_and_error_source_preserve_secret_free_diagnostics
+        PASS [   0.594s] (20/28) payment-port reconcile::test_inspect_and_escalation::reconcile_escalates_create_lock_when_external_state_is_already_terminal
+        PASS [   0.594s] (21/28) payment-port reconcile::test_inspect_and_escalation::reconcile_refuses_malformed_and_non_caip19_lock_snapshots
+        PASS [   0.598s] (22/28) payment-port reconcile::test_pre_dispatch_and_store::reconcile_refuses_missing_and_miskeyed_payment_member
+        PASS [   0.599s] (23/28) payment-port reconcile::test_inspect_and_escalation::reconcile_propagates_inspect_lock_status_errors_leaving_lease_unsettled
+        PASS [   0.602s] (24/28) payment-port reconcile::test_observed_failures::reconcile_settles_no_effect_and_recovers_single_use_intent_for_premature_or_replay_only
+        PASS [   0.603s] (25/28) payment-port reconcile::test_observed_failures::reconcile_settles_counterparty_occupied_on_conflicting_terminal_states
+        PASS [   0.605s] (26/28) payment-port reconcile::test_pre_dispatch_and_store::reconcile_refuses_zero_and_causally_inverted_timestamps
+        PASS [   0.605s] (27/28) payment-port reconcile::test_invoke_and_settlement::reconcile_settles_already_applied_external_state_across_all_three_operations
+        PASS [   0.618s] (28/28) payment-port reconcile::test_invoke_and_settlement::reconcile_refuses_non_conformant_settlement_outputs_ahead_of_store_settle
 ────────────
-     Summary [   0.234s] 13 tests run: 13 passed, 0 skipped
+     Summary [   0.619s] 28 tests run: 28 passed, 80 skipped

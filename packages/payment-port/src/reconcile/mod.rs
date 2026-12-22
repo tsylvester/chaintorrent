@@ -194,3 +194,52 @@
     doc = "",
     doc = " Also cross-references the stateful idempotency-store substitute in [`idempotency_store_port::port_substitute`]."
 )]
+
+mod diagnostics;
+mod dispatch;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod settlement;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_inspect_and_escalation;
+#[cfg(test)]
+mod test_invoke_and_settlement;
+#[cfg(test)]
+mod test_observed_failures;
+#[cfg(test)]
+mod test_pre_dispatch_and_store;
+#[cfg(test)]
+mod test_reexecution_settled;
+#[cfg(test)]
+mod test_released_custody;
+#[cfg(test)]
+mod test_store_lifecycle;
+#[cfg(test)]
+mod test_support_ports;
+mod validation;
+
+pub use self::dispatch::reconcile_payment_lease;
+pub use self::interface::{
+    PaymentReconcileDeps, PaymentReconcileError, PaymentReconcileEscalation,
+    PaymentReconcileEscalationReason, PaymentReconcileFuture,
+    PaymentReconcileIdentifierAdmissionReturn, PaymentReconcileMemberMap,
+    PaymentReconcileObservedFailure, PaymentReconcileOutcome, PaymentReconcileParams,
+    PaymentReconcilePayload, PaymentReconcileRegisteredMember, PaymentReconcileReplayOutcome,
+    PaymentReconcileReturn, PaymentReconcileSettledOutput, ReconcilePaymentLeaseFn,
+    SharedPaymentPort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PaymentReconcileDepsOverrides, PaymentReconcileEscalationOverrides,
+    PaymentReconcileObservedFailureOverrides, PaymentReconcileParamsOverrides,
+    PaymentReconcilePayloadOverrides, PaymentReconcileRegisteredMemberOverrides,
+    PaymentReconcileReplayOutcomeOverrides, PaymentReconcileSettledOutputOverrides,
+    build_payment_reconcile_deps, build_payment_reconcile_escalation,
+    build_payment_reconcile_observed_failure, build_payment_reconcile_params,
+    build_payment_reconcile_payload, build_payment_reconcile_registered_member,
+    build_payment_reconcile_replay_outcome, build_payment_reconcile_settled_output,
+    mock_reconcile_payment_lease,
+};
