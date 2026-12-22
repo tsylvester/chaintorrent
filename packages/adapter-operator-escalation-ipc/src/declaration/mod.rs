@@ -1,0 +1,3 @@
+//! Static `OperatorEscalationMemberDeclaration` for `OperatorEscalationIdentifier::Ipc` (`OperatorEscalationFinalityMode::Resumable`) declaring inner `idempotency-store-port` and `clock-port` selections.
+//!
+//! Cross-references [`crate::settings`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], [`protocol_products::intent_and_voucher_forms`], [`clock_port::declaration`], [`idempotency_store_port::declaration`], and [`operator_escalation_port::declaration`].
