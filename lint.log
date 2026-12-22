@@ -1,2 +1,3 @@
-    Checking resolution-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-resolution-stage-reconcile\packages\resolution-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.41s
+    Blocking waiting for file lock on package cache
+    Checking first-finder-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-first-finder-call\packages\first-finder-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.52s
