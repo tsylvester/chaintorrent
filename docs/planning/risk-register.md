@@ -5,14 +5,14 @@
 
 Specific identified risks to ChainTorrent's MVP and reconciled post-quantum transition, consolidated from:
 - the owner concept record [concept.md](concept.md) (`UC-*`, `US-*`, `CRQ-*`, `PCN-*`, `Constraints`, and all four owner decisions in `Answers to Document Questions`: single-author flat layout at `docs/planning/<output>` with [business-case.md](business-case.md), [business-case-critique.md](business-case-critique.md), and [business-case-revised.md](business-case-revised.md) preserved as-is; [private-projects.md](features/private-projects.md) deferred outside this active MVP planning chain pass; existing planning documents prevailing wherever `concept.md` conflicts with them; and product-owning packages permitted to depend on fixed canonical-format and wrapper-mechanics packages with private vendor types and zero plan-selected implementations);
-- the concluded research specifications and deferred preservation backlogs ([cryptography.md](../research/cryptography.md), [post-quantum-transition.md](../research/post-quantum-transition.md), [PQ Rederivation Summary Conclusion.md](<../research/PQ Rederivation Summary Conclusion.md>), [cryptography-critical-path.md](../research/cryptography-critical-path.md), [blockchain.md](../research/blockchain.md), [MVP Scope](../research/MVP%20Scope.md), [MVP Application Requirements](../research/MVP%20Application%20Requirements.md), [MVP Execution Trace](../research/MVP%20Execution%20Trace.md), [network-deferred-requirements.md](../research/network-deferred-requirements.md), and [application-deferred-requirements.md](../research/application-deferred-requirements.md));
-- the earlier planning chain documents written against them: the preserved [business case](business-case.md), its [critique](business-case-critique.md), and [revised business case](business-case-revised.md) (following current owner records, research conclusions, and governance standards wherever a preserved passage is superseded; [authoring.md](../agents/standards/planning/planning-documents/authoring.md)), alongside the validated [feature spec](feature-spec.md), [success metrics](success-metrics.md), [technical approach](technical-approach.md), and [non-functional requirements review](non-functional-requirements.md); and
+- the concluded research specifications and deferred preservation backlogs ([cryptography.md](../research/cryptography.md), [post-quantum-transition.md](../research/post-quantum-transition.md), [PQ Rederivation Summary Conclusion.md](<../research/PQ Rederivation Summary Conclusion.md>), [cryptography-critical-path.md](../research/cryptography-critical-path.md), [blockchain.md](../research/blockchain.md), [license_model.md](../research/license_model.md), [MVP Scope](../research/MVP%20Scope.md), [MVP Application Requirements](../research/MVP%20Application%20Requirements.md), [MVP Execution Trace](../research/MVP%20Execution%20Trace.md), [network-deferred-requirements.md](../research/network-deferred-requirements.md), and [application-deferred-requirements.md](../research/application-deferred-requirements.md));
+- the earlier planning chain documents its chain row names: the preserved [business case](business-case.md) (following current owner records, research conclusions, and governance standards wherever a preserved passage is superseded; [authoring.md](../agents/standards/planning/planning-documents/authoring.md)), the validated [feature spec](feature-spec.md), [success metrics](success-metrics.md), and [technical approach](technical-approach.md), and the regenerated [dependency map](dependency-map.md) with its subgroup files; and
 - repository engineering and architectural governance ([index.md](../agents/index.md) and [best-practices.md](../agents/standards/best-practices.md), spanning all nine principle groups, thirty-one principle files, and the standards topic sections they cite).
 
 Each risk is one block below with the template's fields; the Notes field of each carries affected components, dependencies, sequencing, guardrails, signals, and open questions, which the document descriptor asks for and the template does not name separately.
 
-Ratings are qualitative. **Impact** is High when the risk would block release, break an invariant, or lose the adopting population; Medium when it would degrade a release-defining metric or require rework across more than one component; Low when it is contained. **Likelihood** is High when the sources record the condition as inherent or unmeasured; Medium when it depends on a decision or measurement; Low when the design already forecloses it and only implementation error remains. The sources supply no probabilities and none are invented.
-Impact and likelihood are declared as rating identifiers in the module implementing this register, one spelling per real rating and an explicit typed ordering for risk sorting; ratings and accepted-residual status are carried as identifiers in risk records and comparisons, their spellings rendered only in the register and summary output. Risks are ordered approximately by the product of the two ratings, highest first, with accepted residuals last because they are not open.
+Ratings are qualitative. **Impact** is High when the risk would block release, break an invariant, or lose the adopting population; Medium when it would degrade a release-defining metric or require rework across more than one component; Low when it is contained; None when the design leaves no impact to rate. **Likelihood** is High when the sources record the condition as inherent or unmeasured; Medium when it depends on a decision or measurement; Low when the design already forecloses it and only implementation error remains; Undetermined when the sources record no basis for a near-term judgment; Foreclosed by design when the structure leaves no condition to occur. The sources supply no probabilities and none are invented.
+Risks retain stable `R-*` identifiers rather than severity ordering; accepted residuals (`R-19`, `R-20`, and `R-28`) are placed last because they are not open.
 
 A summary table is under Additional Content.
 
@@ -41,9 +41,9 @@ The principle is stated in the specification and MVP Scope: free public distribu
 - Give a publisher, when the advisory mechanism is built, a visible channel for objection that conforming clients can act on locally, the objection and advisory dispositions carried as owning identifiers.
 
 ## Notes
-- **Affected components:** `ingest-npm` (`ingest/npm`) as a separate thin adapter package implementing the `ingest` family port (`IIngestSourceAdapter`) — selected by its owning `ingest` member identifier, admitted through its settings admission and the 5-phase pre-run DAG fold, and wired solely at the composition root ([placement.md](../agents/standards/structure/boundaries/placement.md), [configuration-intake.md](../agents/standards/families/configuration-intake.md)) — First Finder bootstrap workflow, seed hosts, MVP Scope's ingest section, business case; `CT-METAREF-V1` advisory backlinks in V2.
+- **Affected components:** `adapter-ingest-npm` as a separate thin adapter package implementing the `ingest-port` family port (`IIngestPort`) — selected by its owning `IngestIdentifier` member, admitted through its settings admission and the 5-phase pre-run DAG fold, and wired solely at the composition root ([placement.md](../agents/standards/structure/boundaries/placement.md), [configuration-intake.md](../agents/standards/families/configuration-intake.md)) — First Finder bootstrap workflow, seed hosts, MVP Scope's ingest section, business case; `CT-METAREF-V1` advisory backlinks in V2.
 - **Dependencies:** none technical; a policy decision.
-- **Sequencing:** before the First Finder engine milestone.
+- **Sequencing:** before `concrete-first-finder-stage` authoring.
 - **Guardrails:** no First Finder ingest from a source the public cannot retrieve at no charge; eligibility carried as an owning disposition identifier, configured source text admitted only at its boundary, source and refusal identities preserved in First Finder and seed-host records, and advisory output rendered without diagnostic names.
 - **Signals:** a rights holder's objection to a specific escrowed asset.
 - **Open questions:** none in the MVP.
@@ -57,11 +57,11 @@ The principle is stated in the specification and MVP Scope: free public distribu
 High. Interactive install wall-clock is the binding constraint every other metric is subordinate to.
 
 ## Likelihood
-Medium. Classical sidecar overhead (`~0.8–1.4%` at `16 KiB` piece groups) and post-quantum `C12-MP` capsule overhead (`~1.5–1.8%` at `4 MiB` piece groups, `45.6–75.8 KiB` per capsule) are bounded, and `E93` host microbenchmarks establish fast primitive baselines (`419.5 MiB/s` `cSHAKE256-512` 1-core leaf hash, `2.96 µs` `KMAC256`, `~0.29–0.57 ms` 3 GHz scalar CPU for `Chain_PQ` `0x0A` verification), while end-to-end Rust KEM decapsulation and live network state-read latency await `apps/harness-crypto` and dogfood measurement.
+Medium. Classical sidecar overhead (`~0.8–1.4%` at `16 KiB` piece groups) and post-quantum `C12-MP` capsule overhead (`~1.5–1.8%` at `4 MiB` piece groups, `45.6–75.8 KiB` per capsule) are bounded, and `E93` host microbenchmarks establish fast primitive baselines (`419.5 MiB/s` `cSHAKE256-512` 1-core leaf hash, `2.96 µs` `KMAC256`, `~0.29–0.57 ms` 3 GHz scalar CPU for `Chain_PQ` `0x0A` verification), while end-to-end Rust KEM decapsulation and live network state-read latency await `apps/calibration` and dogfood measurement.
 
 ## Mitigation
 Configure piece-group defaults (`16 KiB` classical baseline; `4 MiB` post-quantum scale), attempt-rule parameters (`τ_soft`, `τ_wallet`), and per-adapter process-boundary deadlines and hedge delays as explicit shipped defaults in hash-card fields and member settings admissions with zero hidden production defaults ([bounded-calls.md](../agents/standards/families/bounded-calls.md), [no-production-defaults.md](../agents/standards/code/types/no-production-defaults.md)).
-Measure sizes, timings, and gas/CPU across both classical (`Base` Sepolia) and post-quantum (`C12-MP` + `E77`/`E84` `Chain_PQ` `0x09`/`0x0A`) suites in `apps/harness-crypto` (built as a driving composition root over the application's families and plans, owning zero application transforms or requirements of its own; [placement.md](../agents/standards/structure/boundaries/placement.md)) and the dogfood run, adjusting defaults for subsequent deployments where the data supports a better value.
+Measure sizes, timings, and gas/CPU across both classical (`Base` Sepolia) and post-quantum (`C12-MP` + `E77`/`E84` `Chain_PQ` `0x09`/`0x0A`) suites in `apps/calibration` (built as a driving composition root over the application's families and plans, owning zero application transforms or requirements of its own; [placement.md](../agents/standards/structure/boundaries/placement.md)) and the dogfood run, adjusting defaults for subsequent deployments where the data supports a better value.
 Enforce strict five-stage hedged `PR-03` source resolution — (1) local plaintext CAS, (2) local ciphertext under a held credential, (3) swarm ciphertext under a held credential, (4) upstream ingest source, and (5) swarm ciphertext under a bounded-wait grant only when the ingest source is unavailable — under cancel-safe deadlines (`FF-02`, `PR-08`) and zero-gas, zero-session-lock paginated 2-of-3 quorum views (`BS36`, `LC-06`, `XA-06`), and instrument every boundary crossing and setting-named deadline/retry/bound event through the workspace's direct instrumentation facade ([facade.md](../agents/standards/code/instrumentation/facade.md), [required-instrumentation.md](../agents/standards/code/instrumentation/required-instrumentation.md)) to tune `τ_soft` (`PCN-LOCAL-DECRYPTION`). Install-once content crosses the attempt boundary rarely, bounding exposure for the package corpus.
 
 ## Seed Examples
@@ -69,15 +69,15 @@ Enforce strict five-stage hedged `PR-03` source resolution — (1) local plainte
 - Choosing an overly small piece-group size on a post-quantum deployment inflates `C12-MP` sidecar bytes and decapsulation count.
 
 ## Mitigation Plan
-- Run `apps/harness-crypto` across declared classical and post-quantum suites, recording capsule, envelope, and proof sizes, decapsulation time, proof times, and verifier gas/CPU against configured defaults (CD-07, AS-21).
+- Run `apps/calibration` across declared classical and post-quantum suites, recording capsule, envelope, and proof sizes, decapsulation time, proof times, and verifier gas/CPU against configured defaults (CD-07, AS-21).
 - Adjust piece-group defaults where measurements support it, recording measurements and defaults in force in release evidence through canonical spellings or wire codes only.
 - Measure whole-command time, authorization fraction, and state-read latency during the dogfood run; tune `τ_soft` and `τ_wallet`.
 - Report every adjustment with the data behind it.
 
 ## Notes
-- **Affected components:** `apps/harness-crypto`, encrypted consumption and cohesive read-path `consumption-stage` (`consumption-stage-port` / `concrete-consumption-stage`, separated from write-path `delivery-stage`), the chain family's settlement and entitlement-state views, deployment hash-card parameters.
-- **Dependencies:** `apps/harness-crypto` across declared classical and PQ suites; the dogfood run.
-- **Sequencing:** the harness grouping and the dogfood run precede the adjustments and release-evidence records that consume their measurements; unrelated work does not wait on either.
+- **Affected components:** `apps/calibration`, encrypted consumption and cohesive read-path consumption stage (`consumption-stage-port` / `concrete-consumption-stage`, separated from write-path delivery stage), the chain family's settlement and entitlement-state views, deployment hash-card parameters.
+- **Dependencies:** `apps/calibration` across declared classical and PQ suites; the dogfood run.
+- **Sequencing:** `apps/calibration` and the dogfood run precede the adjustments and release-evidence records that consume their measurements; unrelated work does not wait on either.
 - **Guardrails:** none; the measurement drives adjustment (RO-06).
 - **Signals:** authorization fraction of install wall-clock rising; the `PENDING_SETTLEMENT` authorization-decision identifier's dwell time rising; repeated setting-named elapsed-deadline or transient-retry structured events emitted through the direct instrumentation facade ([required-instrumentation.md](../agents/standards/code/instrumentation/required-instrumentation.md)).
 - **Open questions:** measured paginated 2-of-3 quorum batch-read latency (`ct_getProof` and `evaluateAuthorizationBatch`) on `Base` and `Chain_PQ`.
@@ -94,9 +94,9 @@ High. Delivery soundness prevents a seller being paid without delivering a valid
 Low for the mathematics (`S24` and `S35`–`S39` proved in the QROM and independently confirmed in `E94`); Medium for implementation, where canonical field encodings, `p, q_2 ≡ 5 mod 8` 7-layer NTT / radix-`2^{18}` `uint64` arithmetic, `E84` round-prefixed 512-bit Fiat–Shamir chains, subgroup checks, and `T1` short-key PoP (`0x09`) are exact failure points.
 
 ## Mitigation
-External cryptographic review before any priced deployment; cohesive `dyn`-compatible `kem`, `envelope`, and `proof` family port packages over closed bounded form descriptors and versioned canonical product encodings (`boundary-wrappers`, `canonical-codec`, `protocol-products`) with shared algebraic traits isolated in plan-selectable algebraic-capability packages (`pairing`, `pairing-protocol`, `hash-to-scalar` with `cshake256_scalar` wide reduction for `Chain_PQ` `Alternative D` and classical `Base` `keccak256_scalar`, and `lattice`) strictly below concretes and adapters ([placement.md](../agents/standards/structure/boundaries/placement.md), [family-and-capability.md](../agents/standards/families/family-and-capability.md), [cohesive-traits.md](../agents/standards/families/cohesive-traits.md)).
-Each plan-selectable algebraic instantiation (`kem-c12-mp-*`, `envelope-mlwe-*`, `proof-lnp22-ve-*`, `kem-bb1-*`, `envelope-elgamal-*`, `proof-schnorr-fs-*`, plus `Alternative D` concretes) lives in its own separate thin concrete package wired solely at composition roots via exhaustive closed-set `match` arms ([further-member.md](../agents/standards/families/further-member.md), [closed-set-matches.md](../agents/standards/code/types/closed-set-matches.md)).
-Automated constant and wire-coded vector generation from the Rust reference; explicit checked-overflow integer arithmetic ([integer-arithmetic.md](../agents/standards/code/types/integer-arithmetic.md)); reusable `test-support` contract runners, derangement-probed `Covers:` proofs, and coverage-guided fuzz targets over receipt decoders seeded from malformed-encoding generators with shrinking and persisted regression replay ([contract-tests.md](../agents/standards/testing/scopes/integration/contract-tests.md), [fuzz.md](../agents/standards/testing/scopes/fuzz.md)); and bit-for-bit cross-verification against both `contracts/evm` (private to `chain-base`, `BLS12-381`/`BN254`) and `Chain_PQ` `0x09`/`0x0A` plus conjunctive-only `0x10`–`0x19` `Alternative D` precompiles (`0x01`/`0x07` disabled from genesis, `BS29`, `contracts/pq` private to `chain-pq`), mutating every statement field, round chain, and response (CR-08–CR-10, CD-03, AS-13).
+External cryptographic review before any priced deployment; cohesive `dyn`-compatible `kem-port`, `envelope-port`, and `proof-port` family port packages over closed bounded form descriptors and versioned canonical product encodings (`boundary-wrappers`, `canonical-codec`, `protocol-products`) with shared algebraic traits isolated in plan-selectable algebraic-capability packages (`pairing-capability`, `pairing-protocol-capability`, `hash-to-scalar-capability` with `cshake256_scalar` wide reduction for `Chain_PQ` `Alternative D` and classical `Base` `keccak256_scalar`, and `lattice-capability`) strictly below concretes and adapters ([placement.md](../agents/standards/structure/boundaries/placement.md), [family-and-capability.md](../agents/standards/families/family-and-capability.md), [cohesive-traits.md](../agents/standards/families/cohesive-traits.md)).
+Each plan-selectable algebraic instantiation (`concrete-kem-c12-mp-*`, `concrete-envelope-mlwe-*`, `concrete-proof-lnp22-ve-*`, `concrete-kem-bb1-*`, `concrete-envelope-elgamal-*`, `concrete-proof-schnorr-*`, plus `Alternative D` concretes) lives in its own separate thin concrete package wired solely at composition roots via exhaustive closed-set `match` arms ([further-member.md](../agents/standards/families/further-member.md), [closed-set-matches.md](../agents/standards/code/types/closed-set-matches.md)).
+Automated constant and wire-coded vector generation from the Rust reference; explicit checked-overflow integer arithmetic ([integer-arithmetic.md](../agents/standards/code/types/integer-arithmetic.md)); reusable `test-support` contract runners, derangement-probed `Covers:` proofs, and coverage-guided fuzz targets over receipt decoders seeded from malformed-encoding generators with shrinking and persisted regression replay ([contract-tests.md](../agents/standards/testing/scopes/integration/contract-tests.md), [fuzz.md](../agents/standards/testing/scopes/fuzz.md)); and bit-for-bit cross-verification against both `contracts/evm` (private to `adapter-chain-base`, `BLS12-381`/`BN254`) and `Chain_PQ` `0x09`/`0x0A` plus conjunctive-only `0x10`–`0x19` `Alternative D` precompiles (`0x01`/`0x07` disabled from genesis, `BS29`, `contracts/pq` private to `adapter-chain-pq`), mutating every statement field, round chain, and response (CR-08–CR-10, CD-03, AS-13).
 
 ## Seed Examples
 - The `BN254` batched pairing-product check is implemented unweighted rather than hash-weighted, letting a crafted proof pass.
@@ -108,12 +108,12 @@ Automated constant and wire-coded vector generation from the Rust reference; exp
 - Implement Rust reference verifiers first and generate constants and wire-coded test vectors for `contracts/evm` and `Chain_PQ` `0x09`/`0x0A`.
 - Enforce exact target-group encoding vectors (`CR-10`) on pairing concretes and Core-SVP BKZ / exact-norm vectors (`E93`, `CR-08`, `CR-09`) on `C12-MP` and `Lnp22Ve`.
 - Run mutation and replay suites over every statement field, round commitment, and PoP check across all declared concretes.
-- Commission external cryptographic review in parallel with the harness and gate priced deployments on its disposition.
+- Commission external cryptographic review in parallel with `apps/calibration` and gate priced deployments on its disposition.
 
 ## Notes
-- **Affected components:** `kem`, `envelope`, and `proof` family port packages and their per-instantiation thin concrete packages; `pairing`, `pairing-protocol`, `hash-to-scalar` (`cshake256_scalar` and `keccak256_scalar`), and `lattice` algebraic-capability packages below concretes/adapters; `chain-base` (privately owning `contracts/evm`); `Chain_PQ` `0x09`/`0x0A`/conjunctive `0x10`–`0x19` & `chain-pq` (privately owning `contracts/pq`); and the `apps/harness-crypto` driving composition root ([placement.md](../agents/standards/structure/boundaries/placement.md)).
+- **Affected components:** `kem-port`, `envelope-port`, and `proof-port` family port packages and their per-instantiation thin concrete packages; `pairing-capability`, `pairing-protocol-capability`, `hash-to-scalar-capability` (`cshake256_scalar` and `keccak256_scalar`), and `lattice-capability` algebraic-capability packages below concretes/adapters; `adapter-chain-base` (privately owning `contracts/evm`); `Chain_PQ` `0x09`/`0x0A`/conjunctive `0x10`–`0x19` & `adapter-chain-pq` (privately owning `contracts/pq`); and the `apps/calibration` driving composition root ([placement.md](../agents/standards/structure/boundaries/placement.md)).
 - **Dependencies:** declared classical and post-quantum verifier forms.
-- **Sequencing:** the harness grouping; registry contract deployments; external review before Transaction Flow Proof.
+- **Sequencing:** `apps/calibration`; chain-adapter contract deployments; external review before Transaction Flow Proof.
 - **Guardrails:** zero accepted invalid deliveries; zero Rust-vs-chain verifier divergences.
 - **Signals:** any vector divergence between Rust and `contracts/evm` or `Chain_PQ` `0x09`/`0x0A`.
 - **Open questions:** external reviewer selection and lead time.
@@ -121,9 +121,9 @@ Automated constant and wire-coded vector generation from the Rust reference; exp
 ---
 
 ## Risk
-**R-04. Execution breadth across platforms and `Chain_PQ`, and the strict completion boundary.** Every operational requirement carries a boundary-crossing proof, every acceptance scenario (`AS-01`–`AS-30`) runs packaged on clean Windows, macOS, and Linux machines without developer toolchains (`XA-05`, `XA-07`), spanning four control surfaces, signed installation and service lifecycle across all thirteen injected OS, process-boundary, and platform-boundary adapter port families (`service-manager`, `credential-store`, `firewall` controls, `filesystem`, `clock`, `entropy`, durable `idempotency-store`, `storage`, at-rest `secret-cipher`, driven `operator-escalation` channel, `platform-paths`, `artifact-verifier`, and `ipc`), three services, and validation/demonstration harnesses, with no timeline or budget set against them.
-It also spans two chain stages ([blockchain.md](../research/blockchain.md)): `contracts/evm` privately inside `chain-base` on `Base`, plus `theQRL/go-qrl` `QRVM`-modeled first-party `Chain_PQ` (`64 B` addresses, `512`-bit words, `CSHAKE256_512`, `0x03` `ML-DSA-87`, `0x06` `shake256hash`, `0x08`–`0x0B`, V2+ `0x0C` `pqStarkVerify` seam, `0x0D` `sha512hash`, `0x0E` `ctRandaoBeacon` + bounded system `EndBlock` hooks, conjunctive-only `0x10`–`0x19` `Alternative D` pairing precompiles with standalone classical `0x01`/`0x07` disabled from genesis, and pre-work disposition of inherited `0x02`/`0x04`/`0x05` utility precompiles).
-`Chain_PQ` further requires single-slot `CometBFT` `ABCI 2.0` `~1.5–2.0 s` `HARD` finality under non-PoW/non-PoS `IValidatorPowerAdapter` Era-1 PoA across `N >= 21` operators with `< 1/3` power each, 3D vector metering `[exec_gas, transient_witness_bytes, archive_bytes]` + `StateSlotQuota`, segregated permanent `tx_envelope_root_64B` `E_n` archive vs. post-`HARD` prunable `witness_root_64B` `π` proofs, native `LC07` sponsorship, `contracts/pq` privately inside `chain-pq`, and `B_freeze` migration.
+**R-04. Execution breadth across platforms and `Chain_PQ`, and the strict completion boundary.** Every operational requirement carries a boundary-crossing proof, every acceptance scenario (`AS-01`–`AS-30`) runs packaged on clean Windows, macOS, and Linux machines without developer toolchains (`XA-05`, `XA-07`), spanning four control surfaces, signed installation and service lifecycle across all thirteen injected OS, process-boundary, and platform-boundary family ports (`lifecycle-port`, `credential-store-port`, `firewall-port` controls, `filesystem-port`, `clock-port`, `entropy-port`, durable `idempotency-store-port`, `storage-port`, at-rest `at-rest-cipher-port`, driven `operator-escalation-port` channel, `platform-paths-port`, `artifact-verifier-port`, and `ipc-port`), three services, `apps/calibration`, and `apps/harness-demo`, with no timeline or budget set against them.
+It also spans two chain stages ([blockchain.md](../research/blockchain.md)): `contracts/evm` privately inside `adapter-chain-base` on `Base`, plus `theQRL/go-qrl` `QRVM`-modeled first-party `Chain_PQ` (`64 B` addresses, `512`-bit words, `CSHAKE256_512`, `0x03` `ML-DSA-87`, `0x06` `shake256hash`, `0x08`–`0x0B`, V2+ `0x0C` `pqStarkVerify` seam, `0x0D` `sha512hash`, `0x0E` `ctRandaoBeacon` + bounded system `EndBlock` hooks, conjunctive-only `0x10`–`0x19` `Alternative D` pairing precompiles with standalone classical `0x01`/`0x07` disabled from genesis, and pre-work disposition of inherited `0x02`/`0x04`/`0x05` utility precompiles).
+`Chain_PQ` further requires single-slot `CometBFT` `ABCI 2.0` `~1.5–2.0 s` `HARD` finality under non-PoW/non-PoS `IValidatorPowerAdapter` Era-1 PoA across `N >= 21` operators with `< 1/3` power each, 3D vector metering `[exec_gas, transient_witness_bytes, archive_bytes]` + `StateSlotQuota`, segregated permanent `tx_envelope_root_64B` `E_n` archive vs. post-`HARD` prunable `witness_root_64B` `π` proofs, native `LC07` sponsorship, `contracts/pq` privately inside `adapter-chain-pq`, and `B_freeze` migration.
 
 ## Impact
 High. Delivery risk, not design risk: publishing, claims, Transaction Flow Proof, and `Chain_PQ` network engineering sit late in the graph, and the completion boundary forbids mocked adapters, off-chain-only verifiers, and manually prepared machines as completion evidence.
@@ -132,7 +132,8 @@ High. Delivery risk, not design risk: publishing, claims, Transaction Flow Proof
 High. The breadth is a fact of the requirements and no schedule or team exists to set against it.
 
 ## Mitigation
-Producer-first, test-first, bottom-up sequencing across the three-ring hexagonal package boundary ([feature-spec.md](feature-spec.md), [technical-approach.md](technical-approach.md), [placement.md](../agents/standards/structure/boundaries/placement.md), [tdd-ordering.md](../agents/standards/structure/tdd-ordering.md)): fixed canonical-format `canonical-codec` (`alloy-*` private, excluded from Ring 2b workflow orchestrators), upstream shared-product `boundary-wrappers` (`zeroize`/`tiny-keccak` private) and `protocol-products`, and plan-selectable algebraic-capability packages (`pairing`, `pairing-protocol`, `hash-to-scalar`, `lattice` strictly below concretes/adapters) precede cohesive family port packages, Ring 2b workflow orchestrators, and separate thin concrete/adapter packages wired solely at composition roots after 5-phase pre-run DAG fold admission ([composition-root-lifecycle.md](../agents/standards/code/dependency-injection/composition-root-lifecycle.md)).
+Producer-first, test-first, bottom-up sequencing across the three-ring hexagonal package boundary ([feature-spec.md](feature-spec.md), [technical-approach.md](technical-approach.md), [placement.md](../agents/standards/structure/boundaries/placement.md), [tdd-ordering.md](../agents/standards/structure/tdd-ordering.md)): fixed canonical-format `canonical-codec` (`alloy-*` private, excluded from Ring 2b workflow orchestrators), upstream shared-product `boundary-wrappers` (`zeroize`/`tiny-keccak` private) and `protocol-products`,
+and plan-selectable algebraic-capability packages (`pairing-capability`, `pairing-protocol-capability`, `hash-to-scalar-capability`, `lattice-capability` strictly below concretes/adapters) precede cohesive family port packages, Ring 2b workflow orchestrators, and separate thin concrete/adapter packages wired solely at composition roots after 5-phase pre-run DAG fold admission ([composition-root-lifecycle.md](../agents/standards/code/dependency-injection/composition-root-lifecycle.md)).
 Plan unbuilt work directly in plan-only packages, plan-only flat node folders, and executable module documentation (`Requirements:` tags with `@vN`, folder module-path cross-references, branch contracts, and declarative rationale, retiring separate markdown workplans; [workplan-structure.md](../agents/standards/structure/workplan-structure.md), [executable-spec.md](../agents/standards/structure/workplan-structure/executable-spec.md)), decouple the `$0.00` public-plaintext `Base` launch path (anchored from Day 1 with `bytes64` `pq_key_commitment`, `PCN-PHASED-CHAIN-ROLLOUT`) from the parallel `Chain_PQ` track (`LC09`, `R11`, `R13`: zero pre-`B_freeze` offline-holder action, auto-refunding undelivered `Base` locks, zero swarm ciphertext re-encryption), and keep [private-projects.md](features/private-projects.md) ([concept.md](concept.md)), V2+ items, and Layer-2/Layer-3 backlogs (`UN-01`–`UN-05.5`, `UA-01`–`UA-08.3`) strictly deferred.
 
 ## Seed Examples
@@ -142,7 +143,7 @@ Plan unbuilt work directly in plan-only packages, plan-only flat node folders, a
 ## Mitigation Plan
 - Execute in dependency-ordered producer stages (`interface → builders → tests → conformance checks/guards & implementation`; [tdd-ordering.md](../agents/standards/structure/tdd-ordering.md), [technical-approach.md, Sequencing](technical-approach.md#sequencing)), staffing cross-platform packaging and `Chain_PQ` VM engineering in parallel with protocol workflows while reusing verified third-party packages without reimplementation under zero-advisory lockfile gates ([third-party-capabilities.md](../agents/standards/families/third-party-capabilities.md)).
 - Define the demonstrable milestone with its own north-star and install wall-clock measurement.
-- Calibrate team sizing and schedule estimates from measured `apps/harness-crypto` throughput.
+- Calibrate team sizing and schedule estimates from initial foundation, family-port, primary cryptographic-concrete, and `apps/calibration` node-folder velocity.
 
 ## Notes
 - **Affected components:** all.
@@ -164,7 +165,7 @@ High. If the individual developer feels no benefit beyond what they have, the ad
 Medium. The long-tail outage-survival benefit and network accumulation are real and no substitute offers them, but they depend on adoption having happened.
 
 ## Mitigation
-Lead the developer value proposition with what substitutes cannot do: the swarm holds what anyone fetched, not what one machine fetched. Use the business case's build-platform superseeder mechanism as the adoption engine. Present supply-chain benefits, on-chain provenance and advisories that follow content across re-encryptions via the universal `CT-MERKLE-512-4K-V1` `asset_root`, as first-class. Measure the north star on the dogfood population before release so the claim is evidenced.
+Lead the developer value proposition with what substitutes cannot do: the swarm holds what anyone fetched, not what one machine fetched. Use the build-platform superseeder mechanism as the adoption engine. Present supply-chain benefits, on-chain provenance and advisories that follow content across re-encryptions via the universal `CT-MERKLE-512-4K-V1` `asset_root`, as first-class. Measure the north star on the dogfood population before release so the claim is evidenced.
 
 ## Seed Examples
 - A developer already on pnpm installs ChainTorrent, sees identical reuse, notices a daemon and a seeding archive, and removes it.
@@ -208,7 +209,7 @@ Read state from the client's own node where it can, which discloses nothing thro
 - Keep the candidate constructions — unlinkably sponsored ephemeral per-asset 64-byte principals, PQ-ZK-provable `CT-JMT-512` `Entitlement` leaves (`0x0C` `pqStarkVerify`/`LNP22`), blinded/PIR reads, `Dandelion++` relay, and aggregate settlement — recorded as open V2 Layer-2/Layer-3 overlay directions in [cryptography.md](../research/cryptography.md) (`Dependency Graph Privacy`), [blockchain.md](../research/blockchain.md) (`BS09`, `BS36`), and [network-deferred-requirements.md](../research/network-deferred-requirements.md) (`UN-04`).
 
 ## Notes
-- **Affected components:** entitlement contract, entitlement-state adapter, onboarding, documentation.
+- **Affected components:** entitlement contract, `chain-port` entitlement-state views, onboarding, documentation.
 - **Dependencies:** the auditability-versus-privacy tension, unresolved.
 - **Sequencing:** consent text before release; constructions post-MVP.
 - **Guardrails:** telemetry records no identifying data beyond what the ledger publishes.
@@ -228,9 +229,10 @@ High. A compromised daemon can serve arbitrary tarballs to every project on the 
 Medium. The Application Requirements address it: authenticated artifacts and updates, least-privilege authenticated local API, untrusted-until-validated inputs, verified content addressing before anything is served. Residual risk is implementation error and key management for signing.
 
 ## Mitigation
-Artifact and update authentication under the artifact-verifier family's scheme identifier (`SI-04`, `IC-02`, `SI-17`, `XA-08`); plaintext served only after verification against the universal 64-byte `CT-MERKLE-512-4K-V1` `asset_root` or verified upstream attestation (`PR-04`, `EC-07`, `FF-01`); least-authority adapter handles constructed per holder's declared resources, paths, namespaces, and operations with narrow `deps` (so `package-host-npm` holds only resolution and CAS-serving handles with zero custody, signing, or settings-mutation handles; [least-authority.md](../agents/standards/code/dependency-injection/least-authority.md), [standalone-signature.md](../agents/standards/code/composition/standalone-signature.md)) and authenticated IPC requiring interactive local-presence confirmation on a daemon-owned surface for transfer, key export, settings mutation, and binding changes (`XA-02`) backed by a documented supply-chain threat model (`XA-09`).
+Artifact and update authentication under the `artifact-verifier-port` family's scheme identifier (`SI-04`, `IC-02`, `SI-17`, `XA-08`); plaintext served only after verification against the universal 64-byte `CT-MERKLE-512-4K-V1` `asset_root` or verified upstream attestation (`PR-04`, `EC-07`, `FF-01`); least-authority adapter handles constructed per holder's declared resources, paths, namespaces, and operations with narrow `deps` (so `adapter-package-host-npm` holds only the storage and CAS handles its loopback package-host implementation requires, with zero custody, signing, or settings-mutation handles; [least-authority.md](../agents/standards/code/dependency-injection/least-authority.md), [standalone-signature.md](../agents/standards/code/composition/standalone-signature.md)).
+Authenticated IPC requires interactive local-presence confirmation on a daemon-owned surface for transfer, key export, settings mutation, and binding changes (`XA-02`), backed by a documented supply-chain threat model (`XA-09`).
 Pre-parse outside-fed size ceilings (`ConfigurationRefusal`/`ValueRefusal`, [bounded-calls.md](../agents/standards/families/bounded-calls.md)); `RFC 10024` `0x11ED`/`0x11EC` TLS 1.3 rejecting `0-RTT` state-mutating replay (`Q17h`) with `FIPS 203` §7.2 `ek` validation and pinned pure `ML-DSA-87` daemon/relayer channels (`XA-11`); and coverage-guided fuzzing over every untrusted intake surface seeded from owning malformed-encoding generators with shrinking and persisted unit-test regression replay (`XA-01`, `CR-06`; [fuzz.md](../agents/standards/testing/scopes/fuzz.md)).
-5-phase pre-run composition-root admission (`ConfigurationRefusal`, cycle `CompositionRefusal`, settings admissions, `ServiceDeclarationRefusal`, and DAG fold `CompositionRefusal`, refusing incompatible pairs or out-of-release hash-card suites before non-service-reading construction or side effects; `SI-10`, `IC-05`, `IC-09`, `AS-17`; [composition-root-lifecycle.md](../agents/standards/code/dependency-injection/composition-root-lifecycle.md)) and pre-decapsulation receipt decoding on cohesive `sidecar-stage` (`sidecar-stage-port` / `concrete-sidecar-stage`) authenticating deployment record, hash-card, checked-overflow manifest/counter bounds, and `bytes64` sidecar root before any credential is touched (`EC-01`, `CR-06`, proven via chain and custody `test-support` port substitutes).
+5-phase pre-run composition-root admission (`ConfigurationRefusal`, cycle `CompositionRefusal`, settings admissions, `ServiceDeclarationRefusal`, and DAG fold `CompositionRefusal`, refusing incompatible pairs or out-of-release hash-card suites before non-service-reading construction or side effects; `SI-10`, `IC-05`, `IC-09`, `AS-17`; [composition-root-lifecycle.md](../agents/standards/code/dependency-injection/composition-root-lifecycle.md)) and pre-decapsulation receipt decoding on cohesive sidecar stage (`sidecar-stage-port` / `concrete-sidecar-stage`) authenticating deployment record, hash-card, checked-overflow manifest/counter bounds, and `bytes64` sidecar root before any credential is touched (`EC-01`, `CR-06`, proven via chain and custody `test-support` port substitutes).
 Client-evidence alias selection (`PR-02`, failing closed naming competing roots and isolating `DEPLOYMENT_DEAD` root mismatches as further append-only alias entries without rebinding or removing aliases; `PR-10`, `PC-02`, `BX14`) with stateless packuments and upstream resolved-graph/portable-lockfile parity (`PR-01`, `PR-09`);
 strict third-party dependency admission enforcing license compatibility, zero published advisories over the committed lockfile (`cargo audit` / `npm audit` / `pnpm audit`), un-yanked/maintained status, minimal features, and lockfile pinning ([third-party-capabilities.md](../agents/standards/families/third-party-capabilities.md), [once-after-edits.md](../agents/process/proof/linting-proof/once-after-edits.md)); and explicit, visible, reversible redirect (`SI-07`).
 
@@ -246,11 +248,11 @@ strict third-party dependency admission enforcing license compatibility, zero pu
 - Security review of the daemon alongside the cryptographic review.
 
 ## Notes
-- **Affected components:** installer, daemon, composition resolver, cohesive pre-decapsulation `sidecar-stage` (`sidecar-stage-port` / `concrete-sidecar-stage`), IPC, update mechanism, package host (`package-host-npm`).
+- **Affected components:** installer, daemon, `concrete-resolution-stage`, cohesive pre-decapsulation sidecar stage (`sidecar-stage-port` / `concrete-sidecar-stage`), IPC, update mechanism, package host (`adapter-package-host-npm`).
 - **Dependencies:** platform credential stores for signing verification.
-- **Sequencing:** the swarm, contracts, daemon skeleton, and package-host milestones.
+- **Sequencing:** across swarm/storage adapter, chain-adapter, `apps/daemon`, and `adapter-package-host-npm` authoring.
 - **Guardrails:** no protected side effects, non-service-reading member construction, or credential exercise from untrusted input, invalid/out-of-release compositions (`SI-10`, `IC-05`, `IC-09`, `AS-17`), or unauthenticated manifests/sidecars (`EC-01`, `CR-06`); resolved-graph and portable-lockfile parity with upstream (`PR-01`, `PR-09`); no unauthenticated artifact executed.
-- **Signals:** any IPC call from a principal whose capability identifiers do not cover it succeeding beyond package requests; lockfile or resolved-graph divergence from upstream (`PR-01`) or `DEPLOYMENT_DEAD` alias mismatches (`PR-10`); relevant 5-phase composition and `sidecar-stage` admission completing before artifact execution, redirect, credential exercise, or protected IPC effects.
+- **Signals:** any IPC call from a principal whose capability identifiers do not cover it succeeding beyond package requests; lockfile or resolved-graph divergence from upstream (`PR-01`) or `DEPLOYMENT_DEAD` alias mismatches (`PR-10`); relevant 5-phase composition and sidecar stage admission completing before artifact execution, redirect, credential exercise, or protected IPC effects.
 - **Open questions:** none; XA-08 fixes signing-key custody and rotation.
 
 ---
@@ -273,14 +275,14 @@ Sponsorship (`ERC-4337` / relayer on `Base`; native `LC07` `Sponsorship Envelope
 - A buyer opens locks against many listings and lets them lapse.
 
 ## Mitigation Plan
-- Size the grant pool from measured gas per mint and per binding after the harness and dogfood run.
+- Size the grant pool from measured gas per mint and per binding after `apps/calibration` and the dogfood run.
 - Set rate-limit policy as a relayer parameter, not a contract constant, the rate-limit decisions typed.
 - Define what replaces the subsidy and when free onboarding ends, in the business case.
 
 ## Notes
 - **Affected components:** relayer, entitlement contract, lock logic.
 - **Dependencies:** launch network for gas; ERC-4337 support.
-- **Sequencing:** the relayer milestone, entering on the chain and submission families.
+- **Sequencing:** `apps/relayer` authoring, entering on the chain and submission families.
 - **Guardrails:** grant pool not drained by a flood.
 - **Signals:** subsidy consumption rising faster than identity creation.
 - **Open questions:** pool funding source and size; replacement path.
@@ -300,16 +302,16 @@ Medium. Each selection has a clear owner and build-stage gate.
 Treat the license and `LI-02` legal/export review as prerequisites for Transaction Flow Proof and release; decide custody recovery UX at the identity/custody stage; and resolve the `0x02`/`0x04`/`0x05` utility-precompile disposition before freezing the `Chain_PQ` precompile table.
 
 ## Seed Examples
-- Recovery UX is left to the desktop milestone, and the identity stage's custody adapter is reworked to fit it.
+- Recovery UX is left to `apps/desktop` authoring, and the identity stage's custody adapter is reworked to fit it.
 - Contract library compilation on `Chain_PQ` assumes `0x02`/`0x04`/`0x05` 256-bit EVM gas/word behavior before their 512-bit `QRVM` disposition is recorded.
 
 ## Mitigation Plan
 - Decide custody recovery UX before the identity/custody build stage.
-- Start license drafting and `LI-02` legal/export review in parallel with `apps/harness-crypto`.
+- Start license drafting and `LI-02` legal/export review in parallel with `apps/calibration`.
 - Disposition inherited `QRVM` utility precompiles `0x02`, `0x04`, and `0x05` before freezing the `Chain_PQ` precompile table ([blockchain.md, Open Problems](../research/blockchain.md#open-problems)).
 
 ## Notes
-- **Affected components:** identity & custody, licensing, `Chain_PQ` `QRVM` precompile table & `chain-pq` (`contracts/pq`).
+- **Affected components:** identity & custody, licensing, `Chain_PQ` `QRVM` precompile table & `adapter-chain-pq` (`contracts/pq`).
 - **Dependencies:** legal drafting; identity/custody UX design; `Chain_PQ` VM precompile disposition.
 - **Sequencing:** before the build stage that depends on each.
 - **Guardrails:** no plan-only package or flat node folder's executable module documentation authored against an unrecorded decision (halting under [discovery-halt.md](../agents/process/turn/discovery-halt.md) rather than inventing values, with separate markdown workplans retired; [workplan-structure.md](../agents/standards/structure/workplan-structure.md), [executable-spec.md](../agents/standards/structure/workplan-structure/executable-spec.md)), and no consumer built before its owning shared-product, algebraic-capability, or family port package exists in permanent bottom-up dependency order ([tdd-ordering.md](../agents/standards/structure/tdd-ordering.md), [placement.md](../agents/standards/structure/boundaries/placement.md)).
@@ -328,7 +330,7 @@ Medium for the MVP, whose corpus was distributed to the public at no charge by i
 Medium. The MVP's exposure is bounded as R-01 describes; the regulatory questions are unexamined rather than known to be adverse.
 
 ## Mitigation
-Restate the legal framings as analogies and name licensing as the actual protection. Commission legal and export/distribution review (`LI-01`, `LI-02`) scoped to the license text, the eligibility rule, the regulatory treatment of priced entitlements (confined on `Base` to already-public open-source dogfood bytes, `LC-03`) and the paymaster, and shipping a packaged client containing `AES-256`, lattice (`ML-KEM`, `ML-DSA`, `Module-LWE`), and pairing cryptography across supported platforms, in parallel with the harness.
+Restate the legal framings as analogies and name licensing as the actual protection. Commission legal and export/distribution review (`LI-01`, `LI-02`) scoped to the license text, the eligibility rule, the regulatory treatment of priced entitlements (confined on `Base` to already-public dogfood bytes, `LC-03`) and the paymaster, and shipping a packaged client containing `AES-256`, lattice (`ML-KEM`, `ML-DSA`, `Module-LWE`), and pairing cryptography across supported platforms, in parallel with `apps/calibration`.
 
 ## Seed Examples
 - A reader of the business case takes "digital first sale" as a legal basis and relies on it.
@@ -336,7 +338,7 @@ Restate the legal framings as analogies and name licensing as the actual protect
 
 ## Mitigation Plan
 - Keep the legal framings as analogies across the planning set.
-- Legal and cryptographic export review (`LI-01`, `LI-02`) in parallel with the harness.
+- Legal and cryptographic export review (`LI-01`, `LI-02`) in parallel with `apps/calibration`.
 - Record the outcome in release evidence (`LI-02`) and [MVP Scope](../research/MVP%20Scope.md)'s licensing section.
 
 ## Notes
@@ -359,26 +361,26 @@ Medium. Duplicate deployments or parameter sets fragment the swarm; a reused `de
 Low. Registry-assigned `deployment_id` allocation under state lock (`FF-04`), state-locked registration on the universal 64-byte `CT-MERKLE-512-4K-V1` `asset_root` (Option C1, `FF-05`), loser zeroization, delegated Option C1 Merkle audits (`SW-04`), and fencing-token durable idempotent sagas (`FF-03`, `XA-03`) are specified with explicit proofs (`AS-09`, `AS-10`, `AS-12`, `AS-18`).
 
 ## Mitigation
-Obtain a registry-assigned, globally unique, non-reusable `deployment_id` under state lock (held in a move-only single-use wrapper, never locally chosen; `FF-04`, `CR-05`) and draw randomness strictly through the injected `entropy` port ([process-boundary-sources.md](../agents/standards/code/dependency-injection/process-boundary-sources.md)).
-The first state-locked registration on the universal 64-byte `CT-MERKLE-512-4K-V1` `asset_root` wins (Option C1 decoupling universal `Public` `asset_root` from per-deployment `ciphertext_root` and `sidecar_root` `commitment_scheme_id`, with delegated `ISeedHostAdapter` custody verified via random verified-streaming Merkle authentication challenges under `CT-MERKLE-512-4K-V1` or the deployment's declared `commitment_scheme_id`, `SW-04`); the loser zeroizes ciphertext, sidecar, issuance secret, cipher state, and keystream and resolves the winner (`FF-05`).
-Run every irreversible bootstrap stage under an issue-time `StageIdempotencyKey` in `idempotency-store`, recording before the effect its key, keyed input digest fingerprint (via secret wrappers without raw byte exposure), move-only single-use custody, and external deduplication identity, encrypting secret custody at rest via `secret-cipher` (erased on claim/expiry), and enforcing monotonic fencing-token in-flight leases (`LiveLeaseConflict`).
-Commit versioned data-only outcome records (holding output product encodings or observed service settlement, zero stored errors or error codes; `ReplayedFailure`, `KeyPayloadMismatch`) and reconcile lapsed leases via `ResumeByKey` and a background completer that escalates unresolvable records through the driven `operator-escalation` port (`FF-03`, `XA-03`; [irreversible-effects.md](../agents/standards/families/irreversible-effects.md), [outcome-records.md](../agents/standards/code/errors-and-returns/outcome-records.md)), after 5-phase pre-run DAG fold admission across `ingest`, `custody`, `chain`, `seed-host`, `idempotency-store`, `secret-cipher`, and `operator-escalation`.
+Obtain a registry-assigned, globally unique, non-reusable `deployment_id` under state lock (held in a move-only single-use wrapper, never locally chosen; `FF-04`, `CR-05`) and draw randomness strictly through the injected `entropy-port` ([process-boundary-sources.md](../agents/standards/code/dependency-injection/process-boundary-sources.md)).
+The first state-locked registration on the universal 64-byte `CT-MERKLE-512-4K-V1` `asset_root` wins (Option C1 decoupling universal `Public` `asset_root` from per-deployment `ciphertext_root` and `sidecar_root` `commitment_scheme_id`, with delegated `ISeedHostPort` custody verified via random verified-streaming Merkle authentication challenges under `CT-MERKLE-512-4K-V1` or the deployment's declared `commitment_scheme_id`, `SW-04`); the loser zeroizes ciphertext, sidecar, issuance secret, cipher state, and keystream and resolves the winner (`FF-05`).
+Run every irreversible bootstrap stage under an issue-time `StageIdempotencyKey` in `idempotency-store-port`, recording before the effect its key, keyed input digest fingerprint (via secret wrappers without raw byte exposure), move-only single-use custody, and external deduplication identity, encrypting secret custody at rest via `at-rest-cipher-port` (erased on claim/expiry), and enforcing monotonic fencing-token in-flight leases (`LiveLeaseConflict`).
+Commit versioned data-only outcome records (holding output product encodings or observed service settlement, zero stored errors or error codes; `ReplayedFailure`, `KeyPayloadMismatch`) and reconcile lapsed leases via `ResumeByKey` and a background completer that escalates unresolvable records through the driven `operator-escalation-port` (`FF-03`, `XA-03`; [irreversible-effects.md](../agents/standards/families/irreversible-effects.md), [outcome-records.md](../agents/standards/code/errors-and-returns/outcome-records.md)), after 5-phase pre-run DAG fold admission across `ingest-port`, `custody-port`, `chain-port`, `seed-host-port`, `idempotency-store-port`, `at-rest-cipher-port`, and `operator-escalation-port`.
 
 ## Seed Examples
 - Two CI runners in one organization install the same new version within the same block.
 - The daemon is killed between encryption and registration; after its lease lapses, `ResumeByKey` / background completer reconciliation resumes under a fresh fencing token without allocating a duplicate deployment, while a concurrent retry during a live lease is refused as `LiveLeaseConflict`.
 
 ## Mitigation Plan
-- Race the demonstration harness's independent finders and inspect chain state, stores, and secret lifecycle (`AS-12`).
-- Terminate at every checkpoint, inject lease lapses and superseded fencing tokens, verify data-only outcome records and `operator-escalation` routing on unresolvable state, and prove single completion (`FF-03`, `XA-03`, `AS-10`, `AS-18`).
+- Race independent finders in `apps/harness-demo` and inspect chain state, stores, and secret lifecycle (`AS-12`).
+- Terminate at every checkpoint, inject lease lapses and superseded fencing tokens, verify data-only outcome records and `operator-escalation-port` routing on unresolvable state, and prove single completion (`FF-03`, `XA-03`, `AS-10`, `AS-18`).
 - Challenge delegated seed hosts with random verified-streaming Merkle authentication paths (`CT-MERKLE-512-4K-V1` or declared `commitment_scheme_id`) to detect false possession reports (`SW-04`).
 
 ## Notes
-- **Affected components:** First Finder workflow, registry contract (`FF-04` state-locked `deployment_id` & `FF-05` escrow lock), `custody`, `seed-host`, `entropy`, `idempotency-store`, `secret-cipher`, `operator-escalation`.
-- **Dependencies:** registry contract's state lock; durable idempotency store, at-rest secret cipher, and operator-escalation ports.
-- **Sequencing:** the First Finder engine stage.
+- **Affected components:** First Finder workflow, registry contract (`FF-04` state-locked `deployment_id` & `FF-05` escrow lock), `custody-port`, `seed-host-port`, `entropy-port`, `idempotency-store-port`, `at-rest-cipher-port`, `operator-escalation-port`.
+- **Dependencies:** registry contract's state lock; durable idempotency-store, at-rest cipher, and operator-escalation ports.
+- **Sequencing:** `concrete-first-finder-stage` authoring.
 - **Guardrails:** one canonical escrow asset record per `CT-MERKLE-512-4K-V1` `asset_root` from bootstrap; globally unique registry-assigned `deployment_id` (`FF-04`); zero stored errors or error codes in outcome records.
-- **Signals:** any race loser retaining secret state; `LiveLeaseConflict`, `KeyPayloadMismatch`, or `operator-escalation` events emitted in structured spans; failed delegated `SW-04` Merkle challenges.
+- **Signals:** any race loser retaining secret state; `LiveLeaseConflict`, `KeyPayloadMismatch`, or `operator-escalation-port` events emitted in structured spans; failed delegated `SW-04` Merkle challenges.
 - **Open questions:** none.
 
 ---
@@ -394,20 +396,20 @@ Medium. OP Stack upgrades are routine. EIP-2537 (`BLS12-381`) and `RIP-7212` (`P
 
 ## Mitigation
 Chain behind an adapter with settlement expressed through settlement-tier identifiers rather than confirmation counts; 2-of-3 quorum state views failing closed on divergence (`XA-06`, verifying `< 4 KiB` `CT-JMT-512` `ct_getProof` state proofs and `receipts_root_64B` event proofs against quorum headers on `Chain_PQ`, `LC-06`, `BS23`, `BS30`) under declared per-call adapter deadlines and bounded retries with exponential backoff and jitter on declared transient failures ([bounded-calls.md](../agents/standards/families/bounded-calls.md)).
-Complete 5-phase pre-run DAG fold admission across `chain-forms`, `chain`, `submission`, and `payment` (checking algebraic-capability choices as product form-descriptor properties) before post-fold construction, deployment, or mutation ([composition-root-lifecycle.md](../agents/standards/code/dependency-injection/composition-root-lifecycle.md)), instrument gas via the direct instrumentation facade, and store Day-1 `bytes64` `pq_key_commitment` (`ML-DSA-87`, rotation-guarded by self-signed `ML-DSA-87` calldata signature) anchors on `Base` enabling non-deniable `HARD` `B_freeze` snapshot migration to `Chain_PQ` (`R-26`).
+Complete 5-phase pre-run DAG fold admission across `chain-forms-port`, `chain-port`, `submission-port`, and `payment-port` (checking algebraic-capability choices as product form-descriptor properties) before post-fold construction, deployment, or mutation ([composition-root-lifecycle.md](../agents/standards/code/dependency-injection/composition-root-lifecycle.md)), instrument gas via the direct instrumentation facade, and store Day-1 `bytes64` `pq_key_commitment` (`ML-DSA-87`, rotation-guarded by self-signed `ML-DSA-87` calldata signature) anchors on `Base` enabling non-deniable `HARD` `B_freeze` snapshot migration to `Chain_PQ` (`R-26`).
 
 ## Seed Examples
 - Base's sequencer stalls; mints, grants, and transfers wait while reads continue from configured nodes until the freshest agreeing view ages past `τ_soft`.
 - A hard fork changes pairing precompile gas and the free path's cost per mint on `Base` doubles.
 
 ## Mitigation Plan
-- Measure precompile pricing on `Base` Sepolia at the harness and monitor gas against the dogfood baseline.
+- Measure precompile pricing on `Base` Sepolia in `apps/calibration` and monitor gas against the dogfood baseline.
 - Enforce Day-1 `bytes64` `pq_key_commitment` anchors on `Base` so `B_freeze` snapshot cutover to `Chain_PQ` requires zero `Base` contract redesign.
 
 ## Notes
-- **Affected components:** `chain-base` (`chain/base`), `chain-pq` (`chain/pq`), `submission`, `pairing` algebraic-capability package (below classical `Base` concretes), relayer.
+- **Affected components:** `adapter-chain-base`, `adapter-chain-pq`, `submission-port`, `pairing-capability` algebraic-capability package (below classical `Base` concretes), relayer.
 - **Dependencies:** `R-26` for `Chain_PQ` cutover.
-- **Sequencing:** the harness and ongoing.
+- **Sequencing:** `apps/calibration` and ongoing.
 - **Guardrails:** attempts proceed with one node failed; halt on disagreement.
 - **Signals:** rising `PENDING_SETTLEMENT` dwell; gas deviation from baseline.
 - **Open questions:** none.
@@ -418,7 +420,7 @@ Complete 5-phase pre-run DAG fold admission across `chain-forms`, `chain`, `subm
 **R-13. An escrow-salt custodian would leave a record unclaimable or reintroduce a dependency; the escrow record therefore carries no maintainer commitment and no custodian exists.** Siting a salt with the First Finder would make a claim depend on a party designed to be unnecessary; siting it with the claim verifier would make a lost salt a permanently unclaimable record; and the commitment confers nothing the attestor verifier can use. The verifier establishes the claim set from upstream metadata at verification time; a commitment is reopened only with a ZK-Email verifier that computes its own at claim without a custodian — a member excluded from the claim-verifier family's current declared set until a real member provides it, its composition admitted before any commitment-reopening or claim effect.
 
 ## Impact
-None. A custodian would be a contract-level change once deployments exist, which is why the record's form is fixed before the registry contracts grouping.
+None. A custodian would be a contract-level change once deployments exist, which is why the record's form is fixed before `adapter-chain-base` / `adapter-chain-pq` contract authoring.
 
 ## Likelihood
 Foreclosed by design; the residual is the absence of any maintainer binding at ingest, which the per-version claim design does not use.
@@ -435,7 +437,7 @@ PC-02 and PC-04 carry the rule; the claim-set record's form and its absent maint
 ## Notes
 - **Affected components:** escrow contract, claim verifier, PC-02, PC-04.
 - **Dependencies:** none.
-- **Sequencing:** the registry contracts milestone.
+- **Sequencing:** `adapter-chain-base` / `adapter-chain-pq` contract authoring.
 - **Guardrails:** claim completes with the First Finder and any portal-like component absent.
 - **Signals:** none until the surface exists.
 - **Open questions:** none.
@@ -443,7 +445,7 @@ PC-02 and PC-04 carry the rule; the claim-set record's form and its absent maint
 ---
 
 ## Risk
-**R-14. Governance of the adapter registry and centralization scaffolding.** Adapters are resolved from a governance-controlled on-chain `AdapterRegistry`, immutable once bound, governed in the MVP by a single project-held key recorded as scaffolding.
+**R-14. Governance of the adapter registry and centralization scaffolding.** Adapters are resolved from a governance-controlled on-chain `AdapterRegistry`; each contract binding is constructor-injected and immutable once bound, while registry governance in the MVP sits under a single project-held key recorded as scaffolding.
 
 The registry binds the identity adapters, the signature adapter per signature-scheme identifier, the attestation verifier per attestation-source identifier, the entitlement-form identifier, the delivery verifier per delivery-version and verifier-form identifiers, and the payment-asset adapter per payment-asset identifier — every registry value provider-owned and typed, admitted before binding with no consumer-owned enumeration, and requiring no change to the registry, lock, or entitlement contracts when further adapters are bound; the same key updates the upstream source-key table (`LC08`). The relayer, project seed host, and claim verifier are centralized conveniences the project operates off the read path.
 
@@ -470,7 +472,7 @@ constitutionally restricting governance to additive `AdapterRegistry` and source
 ## Notes
 - **Affected components:** `AdapterRegistry` and escrow/registry contracts, source-key table, relayer, seed host, claim verifier, default configuration.
 - **Dependencies:** none.
-- **Sequencing:** before the registry contracts milestone.
+- **Sequencing:** before `adapter-chain-base` / `adapter-chain-pq` contract authoring.
 - **Guardrails:** protocol resolves with every project-run service unreachable.
 - **Signals:** any acceptance scenario that passes only with a project service reachable.
 - **Open questions:** how governance moves off the single key.
@@ -497,9 +499,9 @@ Reads at the declared settlement-tier identifier, destruction at its `HARD` memb
 - Declare and justify a deeper tier for the priced dogfood deployment.
 
 ## Notes
-- **Affected components:** settlement adapter, attempt rule, destruction logic.
+- **Affected components:** `chain-port` settlement-tier views and `concrete-consumption-stage`.
 - **Dependencies:** chain tier mapping.
-- **Sequencing:** the credential delivery milestone.
+- **Sequencing:** `concrete-consumption-stage` and `concrete-delivery-stage` authoring.
 - **Guardrails:** destruction only at the `HARD` tier member, destruction comparisons carrying the identifier.
 - **Signals:** reorg depth on the chosen network identifier exceeding the tier mapping's assumptions, tier and reference states preserved as identifiers in risk signals rather than text.
 - **Open questions:** none; a stated property.
@@ -524,12 +526,12 @@ On-chain verifier-key rotation and revocation, explicit `voucher_nonce` spending
 ## Mitigation Plan
 - Hold verifier signing keys under issuance-grade custody discipline.
 - Exercise key rotation, revocation, and signature-malleation replay refusal (`X33`) in the acceptance run.
-- Admit future ZK-Email or DNSSEC verifiers as further `IClaimVerifierAdapter` concretes post-MVP without contract storage changes.
+- Admit future ZK-Email or DNSSEC verifiers as further `claim-verifier-port` adapter packages post-MVP without contract storage changes.
 
 ## Notes
 - **Affected components:** claim verifier, escrow contract, verifier key registry.
 - **Dependencies:** none.
-- **Sequencing:** the claim milestone.
+- **Sequencing:** `concrete-claim-stage` authoring.
 - **Guardrails:** revoked key's vouchers and replayed `voucher_nonce` values rejected (`X33`).
 - **Signals:** any voucher signed outside the verifier's audited path.
 - **Open questions:** none for the MVP.
@@ -537,7 +539,7 @@ On-chain verifier-key rotation and revocation, explicit `voucher_nonce` spending
 ---
 
 ## Risk
-**R-17. Secret leakage through storage, logs, diagnostics, or crash artifacts.** Decrypted credentials, piece-group keys, cipher state, keystream, issuance secrets (`[MP12]` trapdoor `T_0` or `α`), `holder_seed`, or recipient envelope secrets written where they should not be, or Setup failing to erase `R_Z` in `kem/c12_mp`.
+**R-17. Secret leakage through storage, logs, diagnostics, or crash artifacts.** Decrypted credentials, piece-group keys, cipher state, keystream, issuance secrets (`[MP12]` trapdoor `T_0` or `α`), `holder_seed`, or recipient envelope secrets written where they should not be, or Setup failing to erase `R_Z` in `lattice-capability/c12_mp_kem`.
 
 ## Impact
 High if realized; a persisted decrypted credential defeats interval-end destruction, and a logged issuance secret or un-erased `R_Z` is plaintext-equivalent capability for the asset.
@@ -547,7 +549,7 @@ Low by design, since the specification mandates memory-only material and zeroiza
 
 ## Mitigation
 Hold all memory-only and secret-bearing material inside the upstream shared-product `boundary-wrappers` package's zeroizing secret wrappers and move-only single-use wrappers (`secret_wrapper`, `single_use_wrapper`, privately consuming `zeroize` and `tiny-keccak` with zero plan-selected implementations and zero leaked vendor types; [placement.md](../agents/standards/structure/boundaries/placement.md), [third-party-capabilities.md](../agents/standards/families/third-party-capabilities.md)), which clear bytes on drop/disposal, expose keyed-digest fingerprinting, enforce constant-time equality under `test` configuration alone, and render only closed form descriptors in `Debug`/`Display`/inspect and structured direct-instrumentation events (`CR-07`; [facade.md](../agents/standards/code/instrumentation/facade.md), [required-instrumentation.md](../agents/standards/code/instrumentation/required-instrumentation.md)).
-Erase `R_Z` at `C12-MP` setup and `dk_pair` / coin `m` immediately after `Q17g` pairing, zeroize at success, `HARD` interval-end, revocation, race-loss, cancellation, and error transitions (`EC-08`), encrypt any in-flight saga or outcome-record secret custody at rest via the injected `secret-cipher` port and erase on claim/expiry ([durable-store.md](../agents/standards/families/irreversible-effects/durable-store.md)), forbid raw secret bytes in uniquely owned `Send + Sync + 'static` errors (zero `Arc`/`Rc`; [ownership-and-thread-safety.md](../agents/standards/code/errors-and-returns/ownership-and-thread-safety.md)), inspect custody surfaces before/after decryption and transfer out (`IW-04`), and scan telemetry and exports (`RO-03`, `ST-04`, `AS-20`, `AS-28`).
+Erase `R_Z` at `C12-MP` setup and `dk_pair` / coin `m` immediately after `Q17g` pairing, zeroize at success, `HARD` interval-end, revocation, race-loss, cancellation, and error transitions (`EC-08`), encrypt any in-flight saga or outcome-record secret custody at rest via the injected `at-rest-cipher-port` and erase on claim/expiry ([durable-store.md](../agents/standards/families/irreversible-effects/durable-store.md)), forbid raw secret bytes in uniquely owned `Send + Sync + 'static` errors (zero `Arc`/`Rc`; [ownership-and-thread-safety.md](../agents/standards/code/errors-and-returns/ownership-and-thread-safety.md)), inspect custody surfaces before/after decryption and transfer out (`IW-04`), and scan telemetry and exports (`RO-03`, `ST-04`, `AS-20`, `AS-28`).
 
 ## Seed Examples
 - A crash dump after a failed decryption contains expanded AES key schedules.
@@ -560,7 +562,7 @@ Erase `R_Z` at `C12-MP` setup and `dk_pair` / coin `m` immediately after `Q17g` 
 ## Notes
 - **Affected components:** all components handling decrypt-capable material; logging; diagnostics.
 - **Dependencies:** none.
-- **Sequencing:** the credential delivery milestone and throughout.
+- **Sequencing:** `concrete-delivery-stage` and `concrete-consumption-stage` authoring, and throughout.
 - **Guardrails:** no protected material in any telemetry, log, storage, or crash artifact.
 - **Signals:** any telemetry scan hit.
 - **Open questions:** none.
@@ -577,7 +579,7 @@ High for trust; a toolchain silently rerouted is indistinguishable from a compro
 Low. The requirements mandate explicit reversible consent, backup of every change, rollback on later failure, idempotent reinstall, repair, and exact restoration on uninstall (SI-07, SI-08, SI-14 through SI-18).
 
 ## Mitigation
-Execute onboarding and lifecycle mutations through the shared Rust bootstrap coordinator (`IC-01`) as a durable saga whose full 5-phase pre-run admission — pre-parse document size/schema intake, declaration-graph cycle check, member settings admissions, pre-fold declaration collection, and the DAG fold verifying `compensable`, `resumable`, and `terminal` finality ordering with wired compensations and finalizers — completes before non-service-reading members are constructed with least-authority scoped handles or any mutating stage runs ([composition-root-lifecycle.md](../agents/standards/code/dependency-injection/composition-root-lifecycle.md), [least-authority.md](../agents/standards/code/dependency-injection/least-authority.md), [irreversible-effects.md](../agents/standards/families/irreversible-effects.md)).
+Execute onboarding and lifecycle mutations through `apps/installer` and `plan-orchestrator` (`IC-01`) as a durable saga whose full 5-phase pre-run admission — pre-parse document size/schema intake, declaration-graph cycle check, member settings admissions, pre-fold declaration collection, and the DAG fold verifying `compensable`, `resumable`, and `terminal` finality ordering with wired compensations and finalizers — completes before non-service-reading members are constructed with least-authority scoped handles or any mutating stage runs ([composition-root-lifecycle.md](../agents/standards/code/dependency-injection/composition-root-lifecycle.md), [least-authority.md](../agents/standards/code/dependency-injection/least-authority.md), [irreversible-effects.md](../agents/standards/families/irreversible-effects.md)).
 Run every mutating stage under issue-time idempotency keys, fencing-token leases, and data-only outcome records, compensating in reverse topological order on later refusal, decoding additive versions across every retained configuration and store record version on update (`SI-17`, [versioned-encodings.md](../agents/standards/families/versioned-encodings.md)), and on shutdown stopping intake, draining in-flight calls to the configured drain deadline, disposing members in reverse construction order once, and flushing instrumentation last — proven by injecting failure after every mutating stage via stateful `test-support` port substitutes and comparing to the pre-install snapshot.
 
 ## Seed Examples
@@ -588,9 +590,9 @@ Run every mutating stage under issue-time idempotency keys, fencing-token leases
 - Consent trace review for any unexplained interaction (SI-19).
 
 ## Notes
-- **Affected components:** installer (`IC-01`), configuration registry, `redirect-npm` package-manager configuration, and all thirteen injected OS, process-boundary, and platform-boundary adapter port families (`service-manager`, `credential-store`, `firewall` controls, `filesystem`, `clock`, `entropy`, durable `idempotency-store`, `storage`, at-rest `secret-cipher`, driven `operator-escalation` channel, `platform-paths`, `artifact-verifier`, and `ipc`).
+- **Affected components:** installer (`IC-01`), `settings-catalogue`, `adapter-redirect-npm` package-manager configuration, and all thirteen injected OS, process-boundary, and platform-boundary family ports (`lifecycle-port`, `credential-store-port`, `firewall-port` controls, `filesystem-port`, `clock-port`, `entropy-port`, durable `idempotency-store-port`, `storage-port`, at-rest `at-rest-cipher-port`, driven `operator-escalation-port` channel, `platform-paths-port`, `artifact-verifier-port`, and `ipc-port`).
 - **Dependencies:** all thirteen injected OS, process-boundary, and platform-boundary adapter ports and their stateful `test-support` port substitutes ([process-boundary-sources.md](../agents/standards/code/dependency-injection/process-boundary-sources.md)).
-- **Sequencing:** the installation coordinator milestone.
+- **Sequencing:** `concrete-install-stage` and `apps/installer` authoring.
 - **Guardrails:** consent boundary; exact restoration.
 - **Signals:** any host configuration difference from the snapshot after a failed install, checkpoint and snapshot records preserving the selection identifiers and typed stage outcomes for exact rollback and host comparisons.
 - **Open questions:** none.
@@ -679,9 +681,9 @@ Actively enforce configured daemon upload-bandwidth and idle-CPU limits (`RO-07`
 - Record first-run disk and bandwidth per closure alongside daemon cold-start time (`RO-08`) and idle CPU, memory, and upload bandwidth under default and tightened limits on each supported platform in the acceptance run (`RO-07`).
 
 ## Notes
-- **Affected components:** resolution orchestrator, prefetch job, ciphertext store, installer consent flow.
+- **Affected components:** `concrete-resolution-stage`, prefetch job, ciphertext store, installer consent flow.
 - **Dependencies:** R-06 for the consent step.
-- **Sequencing:** with the CAS and package host milestone.
+- **Sequencing:** with `adapter-cas-filesystem` and `adapter-package-host-npm` authoring.
 - **Guardrails:** the foreground-isolation outcome as a typed identifier.
 - **Signals:** pending assets accumulating under the quota or metered pending-reason identifiers, carried in consent, job, store, and acceptance records and rendered from canonical spellings only at output.
 - **Open questions:** none.
@@ -698,7 +700,7 @@ Medium. A compromised reader under a conforming client reads what the identity h
 Medium for device loss, which is ordinary; Low for an upgrade or pairing fault, which checkpointed chain verification and `Q17g` SAS confirmation prevent.
 
 ## Mitigation
-`holder_seed` never leaves a `root` device (`PCN-KEY-CUSTODY`, `IW-05`); `Q17g` reader pairing on cohesive in-process `pairing-stage` (`pairing-stage-port` / `concrete-q17g-pairing-stage`, separated from persistent process-boundary `custody`; [cohesive-traits.md](../agents/standards/families/cohesive-traits.md)) validates `ek_pair` per `FIPS 203` §7.2, draws hedged coin `m` via the injected `entropy` adapter port + static secret (`RFC 10024` §6, `X33`), confirms local-presence SAS (`XA-02`), wraps `envelope_secrets` only under `AES-256-GCM`, and zeroizes `dk_pair` and `m` immediately (`IW-05`); and every attempt's wallet-control assertion checks that the device key remains admitted on the identity's account in the current 2-of-3 quorum state view — revoking a device purges its envelopes and `envelope_secrets` at its next view (`EC-04`, `EC-08`).
+`holder_seed` never leaves a `root` device (`PCN-KEY-CUSTODY`, `IW-05`); `Q17g` reader pairing on cohesive in-process pairing stage (`pairing-stage-port` / `concrete-q17g-pairing-stage`, separated from persistent process-boundary `custody-port`; [cohesive-traits.md](../agents/standards/families/cohesive-traits.md)) validates `ek_pair` per `FIPS 203` §7.2, draws hedged coin `m` via the injected `entropy-port` + static secret (`RFC 10024` §6, `X33`), confirms local-presence SAS (`XA-02`), wraps `envelope_secrets` only under `AES-256-GCM`, and zeroizes `dk_pair` and `m` immediately (`IW-05`); and every attempt's wallet-control assertion checks that the device key remains admitted on the identity's account in the current 2-of-3 quorum state view — revoking a device purges its envelopes and `envelope_secrets` at its next view (`EC-04`, `EC-08`).
 Custody blobs carry explicit additive encoding/adapter versions, wrapping-key identifiers, and derivation parameters with every retained version readable by its decoder ([versioned-encodings.md](../agents/standards/families/versioned-encodings.md)), and an in-place custody upgrade runs as a checkpointed idempotent job ([irreversible-effects.md](../agents/standards/families/irreversible-effects.md)) that reads the new adapter's declaration before rewrapping beside the old blob, verifies that re-derived public keys match the on-chain binding, `pq_key_commitment`, and envelope-key registration, **and verifies that any held envelope decrypts to a valid credential before retiring the old blob and wrapping key**, compensating cleanly on mismatch (`IW-02`, `IW-04`).
 
 ## Seed Examples
@@ -712,9 +714,9 @@ Custody blobs carry explicit additive encoding/adapter versions, wrapping-key id
 - Prove the in-place upgrade's held-envelope decryption check and clean rollback/compensation on both a mismatched public key and an envelope that fails to decrypt to a valid credential (`IW-02`, `IW-04`).
 
 ## Notes
-- **Affected components:** `custody` (`custody-local-keystore`), cohesive `pairing-stage` (`pairing-stage-port` / `concrete-q17g-pairing-stage`), `identity`, identity contract account, encrypted-consumption attempt workflow & `consumption-stage` (`consumption-stage-port` / `concrete-consumption-stage`), relayer.
+- **Affected components:** `custody-port` (`adapter-custody-keyring`), cohesive pairing stage (`pairing-stage-port` / `concrete-q17g-pairing-stage`), `identity-port`, identity contract account, encrypted-consumption attempt workflow & consumption stage (`consumption-stage-port` / `concrete-consumption-stage`), relayer.
 - **Dependencies:** R-19 for non-conforming retention; R-06, since the signer set on chain discloses how many devices an identity has admitted.
-- **Sequencing:** the registry contracts and identity and custody milestones.
+- **Sequencing:** `adapter-chain-base` / `adapter-chain-pq` contract, `concrete-identity-stage`, `concrete-q17g-pairing-stage`, and `adapter-custody-keyring` authoring.
 - **Guardrails:** no authorization without an admitted device key in the current view.
 - **Signals:** attempts from a revoked device key; upgrade rollbacks.
 - **Open questions:** none.
@@ -725,13 +727,13 @@ Custody blobs carry explicit additive encoding/adapter versions, wrapping-key id
 **R-25. Retroactive quantum harvest-now-decrypt-later (`S23`) and near-term ~256-bit elliptic-curve cryptanalysis (`Q17a`, `S40`).** Classical pairing sidecars, parameter sets (`hpub = g2^α`), and ledger ElGamal envelopes lose confidentiality retroactively to a quantum adversary from permanent public material alone (`S23`), and NSA Advisory `PP-26-4956` plus Valsorda's analysis (`E66`–`E68`) flag ~256-bit prime-order curves (`Ed25519`, `secp256k1`, `P-256`, `BN254`, `BLS12-381`) as an active classical cryptanalysis watch item.
 
 ## Impact
-High if confidential content were encrypted under classical pairings or if `secp256k1` controlled post-quantum migration; Low on the classical `Base` launch stage because `Base` carries only `$0.00` already-public plaintext and stores Day-1 `ML-DSA-87` anchors.
+High if confidential content were encrypted under classical pairings or if `secp256k1` controlled post-quantum migration; Low on the classical `Base` launch stage because `Base` carries only already-public plaintext and stores Day-1 `ML-DSA-87` anchors.
 
 ## Likelihood
 High over long asset lifetimes for quantum adversaries; Low / Undetermined near-term for a practical classical ~256-bit ECDLP break (none published as of `2026-12-04`, `S40`).
 
 ## Mitigation
-Restrict classical `Base` strictly to `$0.00` already-public plaintext (plus the already-public open-source project dogfood package), holding confidential paid catalogs until `Chain_PQ` + `C12-MP` + `E77`/`E84` (`PCN-PHASED-CHAIN-ROLLOUT`, `LC-03`, `S43`); pair all Category 5 hybrid floors strictly with **`P-384`** (`0x11ED`, `0x0051`, `RFC 10073` OID `.49`, distinct from the Category 3 `P-384` composite floor OID `.46` `MLDSA65-P384` and the Category 3 TLS compatibility floor `X25519MLKEM768` `0x11EC`, while strictly forbidding `RFC 10073` composite component-key reuse outside the composite key, `S40`).
+Restrict classical `Base` strictly to `$0.00` already-public plaintext (plus the already-public project dogfood package), holding confidential paid catalogs until `Chain_PQ` + `C12-MP` + `E77`/`E84` (`PCN-PHASED-CHAIN-ROLLOUT`, `LC-03`, `S43`); pair all Category 5 hybrid floors strictly with **`P-384`** (`0x11ED`, `0x0051`, `RFC 10073` OID `.49`, distinct from the Category 3 `P-384` composite floor OID `.46` `MLDSA65-P384` and the Category 3 TLS compatibility floor `X25519MLKEM768` `0x11EC`, while strictly forbidding `RFC 10073` composite component-key reuse outside the composite key, `S40`).
 Disable standalone classical `0x01`/`0x07` precompiles from genesis on `Chain_PQ` while admitting `0x10`–`0x19` pairing precompiles conjunctively only alongside `0x0A` `ctMlweDeliverVerify` (`Alternative D`, `S32`, `BS29`); and store Day-1 `bytes64` `pq_key_commitment` (`ML-DSA-87`) anchors on `Base` so any confirmed ~256-bit ECDLP break triggers immediate `HARD` `B_freeze` cutover to `Chain_PQ` (`LC09`, `R11`, `R13`).
 
 ## Seed Examples
@@ -743,7 +745,7 @@ Disable standalone classical `0x01`/`0x07` precompiles from genesis on `Chain_PQ
 - Track peer-reviewed and ePrint cryptanalysis on ~256-bit elliptic curves (`Q17a`) with a pre-rehearsed `B_freeze` emergency cutover runbook.
 
 ## Notes
-- **Affected components:** `kem`, `envelope`, `proof`, `signature`, `chain-base` (`chain/base`), `chain-pq` (`chain/pq`), endpoint TLS (`XA-11`).
+- **Affected components:** `kem-port`, `envelope-port`, `proof-port`, `signature-port`, `adapter-chain-base`, `adapter-chain-pq`, endpoint TLS (`XA-11`).
 - **Dependencies:** `R-26` (`Chain_PQ` readiness for cutover and confidential catalogs).
 - **Sequencing:** policy active from Day 1; `Chain_PQ` before confidential paid catalogs.
 - **Guardrails:** zero confidential paid assets registered on classical `Base`; zero ~256-bit curves in Category 5 hybrid floors; zero `RFC 10073` component-key reuse outside the composite key (`S40`); standalone classical `0x01`/`0x07` disabled from genesis on `Chain_PQ` (`BS29`).
@@ -776,8 +778,8 @@ At `HARD`-finalized `B_freeze`, auto-refund in-flight `Base` `T2` locks lacking 
 - Rehearse end-to-end `Base → Chain_PQ` `B_freeze` snapshot export/import with active, claimed, escrowed, undelivered-lock auto-refund, and offline-holder fixtures.
 
 ## Notes
-- **Affected components:** `Chain_PQ` node/`QRVM` + `CometBFT` `ABCI 2.0` runtime, `chain-forms-pq` (`chain-forms/pq`), `chain-pq` (`chain/pq`, privately owning `contracts/pq` `Hyperion` PQ Solidity), `chain-base` (`chain/base`, privately owning `contracts/evm` `pq_key_commitment` anchors).
-- **Dependencies:** `apps/harness-crypto` post-quantum reference vectors; pre-work `0x02`/`0x04`/`0x05` utility-precompile disposition.
+- **Affected components:** `Chain_PQ` node/`QRVM` + `CometBFT` `ABCI 2.0` runtime, `concrete-chain-forms-pq`, `adapter-chain-pq` (privately owning `contracts/pq` `Hyperion` PQ Solidity), `adapter-chain-base` (privately owning `contracts/evm` `pq_key_commitment` anchors).
+- **Dependencies:** Rust-reference post-quantum verifier vectors; pre-work `0x02`/`0x04`/`0x05` utility-precompile disposition.
 - **Sequencing:** Day-1 anchors in `contracts/evm`; `0x02`/`0x04`/`0x05` disposition before `Chain_PQ` precompile freeze; `Chain_PQ` devnet and `Q15` vector-fee benchmarks before confidential paid catalogs.
 - **Guardrails:** offline holders require zero pre-`B_freeze` action (`R13`); in-flight `Base` locks lacking `T3` delivery auto-refund; existing swarm ciphertexts require zero re-encryption (`LC09`, `R11`); `secp256k1` carries zero authority on `Chain_PQ` (`X33`); standalone classical `0x01`/`0x07` disabled from genesis (`BS29`); `< 1/3` BFT power per operator across `N >= 21` Era-1 PoA validators (`BS19`, `BS34`).
 - **Signals:** `0x0A` execution time, `CT-JMT-512` state growth, or 3D-metered `T3` fee exceeding free-path subsidy targets (`Q15`).
@@ -795,8 +797,8 @@ High. Any of these creates a silent cross-protocol stripping, replay, seed-leaka
 Low by design, since each is explicitly prohibited in [cryptography.md](../research/cryptography.md), [blockchain.md](../research/blockchain.md), and [MVP Application Requirements](../research/MVP%20Application%20Requirements.md); Medium without dedicated negative tests.
 
 ## Mitigation
-Forbid `RFC 10073` composite component-key reuse outside the composite key (`S40`) and keep `ISignatureAdapter` cohesive without subset-only public-key recovery ([cohesive-traits.md](../agents/standards/families/cohesive-traits.md)); key all replay, uniqueness, `txid`, and idempotency checks strictly on explicit signed nonces and interval counters (`CR-03`, `LC-05`, `LC-13`, `PC-03`, `X33`).
-Hedge `Q17g` `ML-KEM-1024` (`0x0042`) / `MLKEM1024-P384` (`0x0051`) coin `m` on cohesive `pairing-stage` (`pairing-stage-port` / `concrete-q17g-pairing-stage`) via the injected `entropy` port + secret salt (`IW-05`), and pass injected `entropy` in narrow `deps` to hedged `signature-ml-dsa-87`, `signature-ml-dsa-65`, `signature-composite-mldsa87-p384`, and `signature-composite-mldsa65-p384` (forbidding `RFC 10073` `.49`/`.46` component-key reuse `S40`) while deterministic `signature-ed25519`, `signature-secp256k1`, `signature-p256`, and `signature-p384` hold zero `entropy` in `deps` ([further-member.md](../agents/standards/families/further-member.md), [standalone-signature.md](../agents/standards/code/composition/standalone-signature.md), [process-boundary-sources.md](../agents/standards/code/dependency-injection/process-boundary-sources.md)).
+Forbid `RFC 10073` composite component-key reuse outside the composite key (`S40`) and keep `ISignaturePort` cohesive without subset-only public-key recovery ([cohesive-traits.md](../agents/standards/families/cohesive-traits.md)); key all replay, uniqueness, `txid`, and idempotency checks strictly on explicit signed nonces and interval counters (`CR-03`, `LC-05`, `LC-13`, `PC-03`, `X33`).
+Hedge `Q17g` `ML-KEM-1024` (`0x0042`) / `MLKEM1024-P384` (`0x0051`) coin `m` on cohesive pairing stage (`pairing-stage-port` / `concrete-q17g-pairing-stage`) via the injected `entropy-port` + secret salt (`IW-05`), and pass injected `entropy-port` in narrow `deps` to hedged `concrete-signature-ml-dsa-87`, `concrete-signature-ml-dsa-65`, `concrete-signature-composite-mldsa87-p384`, and `concrete-signature-composite-mldsa65-p384` (forbidding `RFC 10073` `.49`/`.46` component-key reuse `S40`) while deterministic `concrete-signature-ed25519`, `concrete-signature-secp256k1`, `concrete-signature-p256`, and `concrete-signature-p384` hold zero `entropy-port` in `deps` ([further-member.md](../agents/standards/families/further-member.md), [standalone-signature.md](../agents/standards/code/composition/standalone-signature.md), [process-boundary-sources.md](../agents/standards/code/dependency-injection/process-boundary-sources.md)).
 Amplify `E77` soundness strictly inside one protocol instance (`|C|`, `λ`, projection rows, `CR-09`), and require a self-signed `ML-DSA-87` calldata signature verified by conforming clients and `Chain_PQ` importers on any `Base` `pq_key_commitment` rotation (`LC-01`).
 
 ## Seed Examples
@@ -808,8 +810,8 @@ Amplify `E77` soundness strictly inside one protocol instance (`|C|`, `λ`, proj
 - Test signature-malleated voucher/intent replays, component-key reuse refusals, unhedged-coin static checks, single-instance `E77` transcripts, and unsigned `pq_key_commitment` rotation rejections in CI (`LC-01`, `IW-05`, `PC-07`).
 
 ## Notes
-- **Affected components:** `signature` (`signature-ml-dsa-87`, `signature-ml-dsa-65`, `signature-composite-mldsa87-p384`, `signature-composite-mldsa65-p384`, `signature-ed25519`, `signature-secp256k1`, `signature-p256`, `signature-p384`), cohesive `pairing-stage` (`pairing-stage-port` / `concrete-q17g-pairing-stage` for `Q17g`, separated from persistent `custody`), `proof-lnp22-ve-*` (`proof/lnp22_ve`), `chain-base` (`contracts/evm`), `chain-pq` (`contracts/pq`), claim verifier.
-- **Dependencies:** injected `entropy` port for hedged `Q17g` `ML-KEM` `pairing-stage` (`concrete-q17g-pairing-stage`) and hedged `signature-ml-dsa-87`, `signature-ml-dsa-65`, `signature-composite-mldsa87-p384`, and `signature-composite-mldsa65-p384` concretes.
+- **Affected components:** `signature-port` (`concrete-signature-ml-dsa-87`, `concrete-signature-ml-dsa-65`, `concrete-signature-composite-mldsa87-p384`, `concrete-signature-composite-mldsa65-p384`, `concrete-signature-ed25519`, `concrete-signature-secp256k1`, `concrete-signature-p256`, `concrete-signature-p384`), cohesive pairing stage (`pairing-stage-port` / `concrete-q17g-pairing-stage` for `Q17g`, separated from persistent `custody-port`), `concrete-proof-lnp22-ve-*`, `adapter-chain-base` (`contracts/evm`), `adapter-chain-pq` (`contracts/pq`), claim verifier.
+- **Dependencies:** injected `entropy-port` for hedged `Q17g` `ML-KEM` pairing stage (`concrete-q17g-pairing-stage`) and hedged `concrete-signature-ml-dsa-87`, `concrete-signature-ml-dsa-65`, `concrete-signature-composite-mldsa87-p384`, and `concrete-signature-composite-mldsa65-p384` concretes.
 - **Sequencing:** enforced from initial interface and test authoring.
 - **Guardrails:** zero `RFC 10073` component-key reuse (`S40`); zero signature-byte nullifiers (`X33`); zero unhedged `ML-KEM.Encaps` calls; zero outer `FS[Π^t]` loops (`X31`); zero `pq_key_commitment` rotations accepted without valid `ML-DSA-87` signatures.
 - **Signals:** any negative replay or rotation guard test failing in CI.
@@ -821,7 +823,7 @@ Amplify `E77` soundness strictly inside one protocol instance (`|C|`, `λ`, proj
 **R-19. Accepted residual: modified-client retention and common piece-group keys.** A modified client can retain a decrypted credential past its interval. Every credential recovers the same encapsulated values, so the piece-group keys are common to every holder and exportable as a payload-proportional key file whose leak is unattributable.
 
 ## Impact
-Medium for priced content; negligible for the MVP's permissively licensed corpus. A published key set decrypts the swarm copy for everyone at zero marginal cost and attributes to no one.
+Medium for priced content; Low for the MVP's already-public corpus. A published key set decrypts the swarm copy for everyone at zero marginal cost and attributes to no one.
 
 ## Likelihood
 High that the capability exists; it is a consequence of one canonical ciphertext under a symmetric cipher without trusted hardware and is recorded as not resolvable with known practical methods.
@@ -847,7 +849,7 @@ Accepted and stated (`PCN-ANALOG-HOLE`, [concept.md](concept.md)). The piece-gro
 ---
 
 ## Risk
-**R-20. Accepted residual: pre-claim grant liveness and asset-scope attribution.** Under asset-scope suites (escrow suites and pure-PQ `Alternative B`, `S27`, `X34`), any current holder can reissue a grant's credential, so a new identity needs at least one holder online during an upstream outage — stricter than a blind seeder holding only ciphertext (and in the MVP, swarm retention replication is unenforced beyond voluntary seeding and the `SW-08` project seed host covering the core closure until Era-2 `PoL + WindowPoSt`; `NF-R11` in [non-functional-requirements.md](non-functional-requirements.md)) — and raw credentials attribute to the asset rather than an individual `tokenId` (explicit publishers wanting classical `tokenId` attribution on `Chain_PQ` may opt into `Alternative D`, `S32`).
+**R-20. Accepted residual: pre-claim grant liveness and asset-scope attribution.** Under asset-scope suites (escrow suites and pure-PQ `Alternative B`, `S27`, `X34`), any current holder can reissue a grant's credential, so a new identity needs at least one holder online during an upstream outage — stricter than a blind seeder holding only ciphertext (and in the MVP, swarm retention replication is unenforced beyond voluntary seeding and the `SW-08` project seed host covering the core closure until Era-2 `PoL + WindowPoSt`; [MVP Scope, Retention Obligation](../research/MVP%20Scope.md#retention-obligation)) — and raw credentials attribute to the asset rather than an individual `tokenId` (explicit publishers wanting classical `tokenId` attribution on `Chain_PQ` may opt into `Alternative D`, `S32`).
 Availability differs per operation and is stated per operation in [MVP Scope](../research/MVP%20Scope.md) and [feature-spec.md](feature-spec.md): cached plaintext needs nobody; an existing holder's encrypted read needs only a 2-of-3 quorum state view; a new escrow grant needs one online holder; post-claim issuance follows the publisher's policy.
 
 ## Impact
@@ -868,9 +870,9 @@ Accepted and stated. An identity without a credential is served by the registry 
 - Monitor grant fulfilment latency separately from swarm health.
 
 ## Notes
-- **Affected components:** credential delivery, seed host, grant service, availability pilot.
+- **Affected components:** `concrete-delivery-stage`, `apps/seed-host`, and the availability pilot.
 - **Dependencies:** none.
-- **Sequencing:** the credential delivery milestone.
+- **Sequencing:** `concrete-delivery-stage` authoring.
 - **Guardrails:** First Finder absence affects nothing.
 - **Signals:** grant fulfilment slowing while the swarm-health outcome identifier holds.
 - **Open questions:** none.
@@ -887,7 +889,7 @@ Medium at the time of use if classical PKI or `P-256` were broken before upstrea
 High that external ecosystems continue using classical signing in the near term; Low that ChainTorrent could unilaterally replace upstream registry keys.
 
 ## Mitigation
-Accepted and bounded at the trust boundary (`S30`): ChainTorrent verifies upstream attestations on chain (`Base` `RIP-7212` `P-256`; `Chain_PQ` contract-only `0x0B` `p256`/`p384` and `0x0D` `sha512hash`, `LC08`, `BS29`, strictly forbidden for transaction sender authentication) against a governance-rotatable source-key table, checks decrypted bytes against lockfile `integrity` and universal `CT-MERKLE-512-4K-V1` `asset_root` (`PR-02`), holds project artifact-signing keys under `XA-08` custody with rotation/revocation, and admits post-quantum upstream schemes as separate thin `artifact-verifier` and `IAttestationVerifier` packages under open/closed extension ([further-member.md](../agents/standards/families/further-member.md), [closed-set-matches.md](../agents/standards/code/types/closed-set-matches.md)) as ecosystems adopt them.
+Accepted and bounded at the trust boundary (`S30`): ChainTorrent verifies upstream attestations on chain (`Base` `RIP-7212` `P-256`; `Chain_PQ` contract-only `0x0B` `p256`/`p384` and `0x0D` `sha512hash`, `LC08`, `BS29`, strictly forbidden for transaction sender authentication) against a governance-rotatable source-key table, checks decrypted bytes against lockfile `integrity` and universal `CT-MERKLE-512-4K-V1` `asset_root` (`PR-02`), holds project artifact-signing keys under `XA-08` custody with rotation/revocation, and admits post-quantum upstream schemes as separate thin adapter packages implementing `artifact-verifier-port`, plus their `IAttestationVerifier` chain verification counterparts, under open/closed extension ([further-member.md](../agents/standards/families/further-member.md), [closed-set-matches.md](../agents/standards/code/types/closed-set-matches.md)) as ecosystems adopt them.
 
 ## Seed Examples
 - `npm` rotates from `ECDSA P-256` to a post-quantum or `P-384` registry key; `AdapterRegistry` and the source-key table bind the new verifier concrete with no change to existing asset roots.
@@ -897,7 +899,7 @@ Accepted and bounded at the trust boundary (`S30`): ChainTorrent verifies upstre
 - Rehearse project artifact signing-key rotation and revocation (`XA-08`).
 
 ## Notes
-- **Affected components:** `artifact-verifier`, `ingest/npm`, `IAttestationVerifier` (`Base` `RIP-7212` and `Chain_PQ` `0x0B`).
+- **Affected components:** `artifact-verifier-port`, `adapter-ingest-npm` (`ingest-port`), `IAttestationVerifier` (`Base` `RIP-7212` and `Chain_PQ` `0x0B`).
 - **Dependencies:** upstream ecosystem standards (`S30`).
 - **Sequencing:** `XA-08` before first signed release.
 - **Guardrails:** tampered artifacts (`SI-04`) and forged attestations (`FF-01`, `PC-02`) always rejected.
@@ -910,7 +912,7 @@ Accepted and bounded at the trust boundary (`S30`): ChainTorrent verifies upstre
 
 ## Summary table
 
-This summary is an output document: it renders the risk, impact, likelihood, and owner-role identifiers with their canonical spellings at this boundary only, while risk records and rating or owner comparisons use the identifiers and the typed rating order rather than displayed text.
+This summary renders the register's risk, impact, likelihood, and owner-role ratings for review.
 
 | ID | Risk | Impact | Likelihood | Owner by role |
 | --- | --- | --- | --- | --- |
@@ -936,16 +938,16 @@ This summary is an output document: it renders the risk, impact, likelihood, and
 | R-22 | Account-to-identity mapping as deanonymizing record | High when built / none in MVP | Medium | Project lead |
 | R-23 | First-run disk and bandwidth doubling | Medium | High | Daemon implementer |
 | R-24 | Lost or compromised device; pairing or custody upgrade fault | Medium | Medium / Low | Daemon implementer |
-| R-25 | Retroactive quantum HNDL (`S23`) and ~256-bit curve watch (`Q17a`) | High unmitigated / Low under `Base` policy | High (quantum) / Low (classical) | Cryptography & chain lead |
+| R-25 | Retroactive quantum HNDL (`S23`) and ~256-bit curve watch (`Q17a`) | High unmitigated / Low under `Base` policy | High (quantum) / Low / Undetermined (classical) | Cryptography & chain lead |
 | R-26 | First-party `Chain_PQ` engineering and `B_freeze` snapshot migration | High for confidential catalogs / Low on `Base` | Medium | Chain & VM implementer |
 | R-27 | PQ pitfalls (`S40` component-key reuse, `X31` parallel FS, `X33` sig-nullifiers / `ML-KEM` coin / rotation) | High | Low / Medium | Cryptography & contract implementers |
-| R-19 | Accepted residual: modified-client retention and common keys | Medium | High | None |
-| R-20 | Accepted residual: pre-claim grant liveness and asset-scope attribution | Low / Medium | High / Low | None |
+| R-19 | Accepted residual: modified-client retention and common keys | Medium / Low | High | None |
+| R-20 | Accepted residual: pre-claim grant liveness and asset-scope attribution | Low / Medium | High / Low / Medium | None |
 | R-28 | Accepted residual: external release and upstream registry signing (`S30`) | Medium | High | None |
 
 ## Relationship to the other documents
 
-[concept.md](concept.md)'s Preferences, Concessions and Non-Goals, the preserved [business-case.md](business-case.md) and [business-case-revised.md](business-case-revised.md)'s Risks & Mitigation and SWOT, [business-case-critique.md](business-case-critique.md)'s Threats and Problems, [feature-spec.md](feature-spec.md), [technical-approach.md](technical-approach.md)'s Risk Mitigation table, and [non-functional-requirements.md](non-functional-requirements.md)'s and [success-metrics.md](success-metrics.md)'s Guardrails and Risk Signals all name subsets of these risks. This register is the consolidated list; where an earlier companion document names a risk not here, the register is incomplete and should be extended rather than the companion trimmed. `R-01`, `R-06`, `R-10`, `R-14`, and `R-25`–`R-28` are inherited directly from the research and specification documents and recorded so every build and launch decision proceeds with them visible.
+[concept.md](concept.md)'s Preferences, Concessions and Non-Goals, the preserved [business-case.md](business-case.md)'s Risks & Mitigation and SWOT, [feature-spec.md](feature-spec.md), [technical-approach.md](technical-approach.md)'s Risk Mitigation table, [success-metrics.md](success-metrics.md)'s Guardrails and Risk Signals, and [dependency-map.md](dependency-map.md)'s Risk Mitigation table and Open Questions all name subsets of these risks. This register is the consolidated list; where an earlier companion document names a risk not here, the register is incomplete and should be extended rather than the companion trimmed. `R-01`, `R-06`, `R-10`, `R-14`, and `R-25`–`R-28` are inherited directly from the research and specification documents and recorded so every build and launch decision proceeds with them visible.
 
 ## What this register does not cover
 
