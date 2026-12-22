@@ -185,3 +185,56 @@
 //!   Decision: fails closed whenever active end-to-end readiness is absent or non-`Ready`.
 //!   Dependency: `InstallHealthState::admits_protected_operations`.
 //!   Outcome: returns `false`.
+
+mod inputs;
+mod interface;
+mod interface_inputs;
+mod interface_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_inputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+mod outputs;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_envelope_and_outputs;
+#[cfg(test)]
+mod test_inputs;
+#[cfg(test)]
+mod test_onboarding_secret;
+
+pub use self::interface::{
+    ArtifactBundleInput, CheckpointLedgerReceiptOutput, CompositionPlanInput,
+    CompositionStatementReceiptOutput, ConsentRecordInput, HealthReportOutput, IInstallStagePort,
+    InstallReceiptOutput, InstallStageCallFuture, InstallStageInput,
+    InstallStageInvocationEnvelope, InstallStageInvocationKind, InstallStageOutput,
+    InstallStagePortParams, InstallStagePortPayload, InstallStagePortResult,
+    MAX_COMPLETED_CHECKPOINTS_PER_RUN, MAX_CONSENT_INTERACTION_TRACE_LEN,
+    MAX_INSTALL_ARTIFACT_BYTES, MAX_SERVICE_ACTIONS_PER_RUN, MIN_RELEASE_SEQUENCE,
+    OnboardingSecretInput, PlatformContextInput, RedirectBackupReceiptOutput, RedirectConfigInput,
+    RepairRequestInput, StoreMigrationReceiptOutput, StoreRootLayoutInput, UninstallRequestInput,
+    UpdateManifestInput,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ArtifactBundleInputOverrides, CheckpointLedgerReceiptOutputOverrides,
+    CompositionPlanInputOverrides, CompositionStatementReceiptOutputOverrides,
+    ConsentRecordInputOverrides, HealthReportOutputOverrides, InstallReceiptOutputOverrides,
+    InstallStageInputOverrides, InstallStageOutputOverrides, InstallStagePortParamsOverrides,
+    InstallStagePortPayloadOverrides, OnboardingSecretInputOverrides,
+    PlatformContextInputOverrides, RedirectBackupReceiptOutputOverrides,
+    RedirectConfigInputOverrides, RepairRequestInputOverrides,
+    StoreMigrationReceiptOutputOverrides, StoreRootLayoutInputOverrides,
+    UninstallRequestInputOverrides, UpdateManifestInputOverrides, build_artifact_bundle_input,
+    build_checkpoint_ledger_receipt_output, build_composition_plan_input,
+    build_composition_statement_receipt_output, build_consent_record_input,
+    build_health_report_output, build_install_receipt_output, build_install_stage_input,
+    build_install_stage_output, build_install_stage_port_params, build_install_stage_port_payload,
+    build_onboarding_secret_input, build_platform_context_input,
+    build_redirect_backup_receipt_output, build_redirect_config_input, build_repair_request_input,
+    build_store_migration_receipt_output, build_store_root_layout_input,
+    build_uninstall_request_input, build_update_manifest_input,
+};

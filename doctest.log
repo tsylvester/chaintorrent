@@ -1,10 +1,20 @@
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
-   Doc-tests identity_stage_port
+   Doc-tests install_stage_port
 
-running 2 tests
-test packages\identity-stage-port\src\acceptance\mod.rs - acceptance::admit_identity_stage_composition (line 428) ... ok
-test packages\identity-stage-port\src\acceptance\mod.rs - acceptance::admit_identity_stage_composition (line 280) ... ok
+running 12 tests
+test packages\install-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::RedirectFormDescriptor (line 153) ... ok
+test packages\install-stage-port\src\port\interface_outputs.rs - port::interface_outputs::InstallStageOutput (line 140) ... ok
+test packages\install-stage-port\src\error\interface.rs - error::interface::InstallStageDisposition (line 17) ... ok
+test packages\install-stage-port\src\port\interface_inputs.rs - port::interface_inputs::InstallStageInvocationKind (line 43) ... ok
+test packages\install-stage-port\src\error\interface.rs - error::interface::InstallStageRefusalDetail (line 72) ... ok
+test packages\install-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PlatformTargetFormDescriptor (line 75) ... ok
+test packages\install-stage-port\src\port\interface_outputs.rs - port::interface_outputs::IInstallStagePort (line 271) ... ok
+test packages\install-stage-port\src\declaration\interface_identifiers_core.rs - declaration::interface_identifiers_core::InstallStageIdentifier (line 116) ... ok
+test packages\install-stage-port\src\declaration\interface_identifiers_core.rs - declaration::interface_identifiers_core::OnboardingEntrySurface (line 170) ... ok
+test packages\install-stage-port\src\port\interface_inputs.rs - port::interface_inputs::InstallStagePortPayload (line 254) ... ok
+test packages\install-stage-port\src\error\interface.rs - error::interface::InstallStageError (line 224) ... ok
+test packages\install-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::UpdateFormDescriptor (line 373) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.02s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 1.80s; merged doctests compilation took 1.63s
+all doctests ran in 1.93s; merged doctests compilation took 1.80s
