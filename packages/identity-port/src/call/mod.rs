@@ -139,3 +139,417 @@
 //!   Decision: exhaustive `match` renders secret-free diagnostic text using closed identifier `name()` spellings and case indices (never `Debug` output of identifiers and never raw secret bytes), and `source()` returns `Some(refusal)` on `ProducerCaseNotAdmitted`/`BoundOrMalformedCaseNotAdmitted`, `Some(error.as_ref())` on `ProducerCallFailed`/`UnacceptedCaseWrongRefusalDetail`, `Some(error)` on `ProducerOutputReceiptDecodeFailed`, and `None` on all remaining self-contained variants (`Empty*`, `ProducerOutputOperationMismatch`, `Missing*Coverage`, `UnacceptedCaseUnexpectedlyAdmitted`, `*UnexpectedlySucceeded`, `*WrongDisposition`, and `UnexpectedSingleUseInputRetained`).
 //!   Dependency: closed identifier `name()` methods, `IdentityCompositionRefusal::fmt`, `IdentityError::fmt`, `IdentityDeclarationError::fmt`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free diagnostic text or returns the exact chained `Option<&(dyn std::error::Error + 'static)>`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_types;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_consumer_fixtures;
+#[cfg(test)]
+mod test_contract_types;
+#[cfg(test)]
+mod test_fixtures;
+#[cfg(test)]
+mod test_producer_contract;
+
+use std::fmt::{Debug, Formatter};
+use std::time::Instant;
+
+use tracing::Instrument as _;
+
+use crate::declaration::{
+    IdentityCallParams, IdentityCallPayload, IdentityCapabilityLayer, IdentityIdentifier,
+    IdentityPortParams,
+};
+use crate::error::{
+    IdentityError, IdentityRecoverableDisposition, IdentityRecoverableRefusalDetail,
+    IdentityRecoverableRefusalErrorParams, IdentityRecoveryAction,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_consumer::run_identity_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_producer::run_identity_producer_contract;
+pub use self::interface::{
+    IdentityCallDeps, IdentityCallFn, IdentityCallFuture, IdentityCallReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    IdentityConsumerContractDeps, IdentityConsumerContractFn, IdentityConsumerContractFuture,
+    IdentityConsumerContractParams, IdentityConsumerContractPayload,
+    IdentityConsumerContractReport, IdentityConsumerContractReturn,
+    IdentityConsumerExpectedRefusalKind, IdentityContractCase, IdentityContractCheck,
+    IdentityContractError, IdentityProducerContractDeps, IdentityProducerContractFn,
+    IdentityProducerContractFuture, IdentityProducerContractParams,
+    IdentityProducerContractPayload, IdentityProducerContractReport,
+    IdentityProducerContractReturn, IdentityUnacceptedFormVariant,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    IdentityCallDepsOverrides, IdentityConsumerContractDepsOverrides,
+    IdentityConsumerContractParamsOverrides, IdentityConsumerContractPayloadOverrides,
+    IdentityConsumerContractReportOverrides, IdentityContractCaseOverrides,
+    IdentityProducerContractDepsOverrides, IdentityProducerContractParamsOverrides,
+    IdentityProducerContractPayloadOverrides, IdentityProducerContractReportOverrides,
+    build_identity_call_deps, build_identity_consumer_contract_deps,
+    build_identity_consumer_contract_params, build_identity_consumer_contract_payload,
+    build_identity_consumer_contract_report, build_identity_contract_case,
+    build_identity_producer_contract_deps, build_identity_producer_contract_params,
+    build_identity_producer_contract_payload, build_identity_producer_contract_report,
+    mock_call_identity, mock_run_identity_consumer_contract, mock_run_identity_producer_contract,
+};
+use self::telemetry::{
+    HexBytes, RefusalDetailSummary, SingleUseFormSummary, elapsed_micros, output_form_name,
+};
+
+impl Debug for IdentityCallDeps {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let registered_members: Vec<IdentityIdentifier> = self.members.keys().copied().collect();
+        f.debug_struct("IdentityCallDeps")
+            .field("members", &registered_members)
+            .finish()
+    }
+}
+
+/// Sole production family call entrypoint into the non-irreversible in-process `identity-port` family.
+///
+/// Dispatches exclusively over [`crate::port::IIdentityPort`] handles registered in [`IdentityCallDeps`]
+/// keyed by [`IdentityIdentifier`] with zero branching on member variants, emits secret-free structured
+/// `tracing` span and outcome events, and propagates [`crate::declaration::IdentityPortOutput`] or [`IdentityError`] directly
+/// with zero per-function return wrapper.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IW-01, IW-03, PC-01, PC-02, S42, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-MEMBER-SUCCESS, BRANCH-CALL-MEMBER-ERROR, BRANCH-CALL-DEPS-DEBUG
+/// // Contract: call_identity refuses unselected identifiers with ValueRefusal/UnselectedIdentifier, dispatches registered members returning IdentityPortOutput directly, propagates IdentityError unchanged, and IdentityCallDeps::fmt renders strictly sorted keys.
+/// // Arrange: an in-memory Escrow IIdentityPort registered in IdentityCallDeps alongside an empty IdentityCallDeps and valid CommitEscrow call payload.
+/// // Act: inspect Debug on IdentityCallDeps, invoke call_identity against an unselected identifier, invoke call_identity on the registered Escrow member for both a valid CommitEscrow request and an invalid zero-asset-root request, and poll each future.
+/// // Assert: Debug lists Escrow, absent member returns UnselectedIdentifier ValueRefusal, valid Escrow call returns receipt-decodable EscrowCommitted, and invalid Escrow call returns ValueRefusal Declaration(ZeroAssetRoot).
+/// use std::collections::BTreeMap;
+/// use std::sync::Arc;
+/// use std::task::{Context, Poll, Waker};
+///
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+///     StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use identity_port::call::{IdentityCallDeps, call_identity};
+/// use identity_port::declaration::{
+///     EscrowIdentityCommitmentConstructorParams, EscrowIdentityCommitmentFormDescriptor,
+///     EscrowIdentityCommitmentProduct, EscrowIdentityCommitmentReceiptParams,
+///     EscrowIdentityCommitmentView, IdentityCallParams, IdentityCallPayload,
+///     IdentityCapabilityLayer, IdentityDeclarationError, IdentityIdentifier,
+///     IdentityOperationKind, IdentityPlanParams, IdentityPortInput, IdentityPortOutput,
+///     IdentityPortParams, ZeroMaintainerEscrowRequest,
+/// };
+/// use identity_port::error::{
+///     IdentityError, IdentityRecoverableDisposition, IdentityRecoverableRefusalDetail,
+///     IdentityRecoverableRefusalErrorParams, IdentityRecoveryAction,
+/// };
+/// use identity_port::port::{IIdentityPort, IdentityPortCallFuture};
+/// use protocol_products::compatibility_suite::{
+///     DeploymentAuthorityPosture, HashCardUpstreamAttestationView, SuiteChainFormsIdentifier,
+/// };
+/// use protocol_products::deployment_identity::{
+///     BYTES64_IDENTIFIER_BYTES, DeploymentId, DeploymentIdConstructorParams,
+///     DeploymentIdFormDescriptor, DeploymentIdView, ParameterSetDigest,
+///     ParameterSetDigestConstructorParams, ParameterSetDigestFormDescriptor,
+///     ParameterSetDigestView,
+/// };
+///
+/// struct ExampleEscrowPort;
+///
+/// impl IIdentityPort for ExampleEscrowPort {
+///     fn invoke<'a>(
+///         &'a self,
+///         params: IdentityPortParams,
+///         payload: IdentityCallPayload,
+///     ) -> IdentityPortCallFuture<'a> {
+///         Box::pin(async move {
+///             match payload.input {
+///                 IdentityPortInput::CommitEscrow(req) => EscrowIdentityCommitmentProduct::try_new(
+///                     EscrowIdentityCommitmentConstructorParams {
+///                         form_descriptor: req.escrow_form,
+///                         view: EscrowIdentityCommitmentView {
+///                             authority_posture: params.plan_params.authority_posture,
+///                             chain_forms: params.plan_params.chain_forms,
+///                             deployment_id: req.deployment_id,
+///                             asset_root: req.asset_root,
+///                             escrow_parameter_set: req.escrow_parameter_set,
+///                             source_provenance: req.source_provenance,
+///                             upstream_attestation: req.upstream_attestation,
+///                             superseded_dead_root: req.superseded_dead_root,
+///                         },
+///                     },
+///                 )
+///                 .map(IdentityPortOutput::EscrowCommitted)
+///                 .map_err(|err| {
+///                     IdentityError::from_recoverable_refusal(
+///                         IdentityRecoverableRefusalErrorParams {
+///                             disposition: IdentityRecoverableDisposition::ValueRefusal,
+///                             operation: params.plan_params.operation,
+///                             capability_layer: IdentityCapabilityLayer::PrincipalAccount,
+///                             recovery_action: IdentityRecoveryAction::RecordZeroMaintainerEscrow,
+///                             detail: IdentityRecoverableRefusalDetail::Declaration(err),
+///                             unconsumed_single_use_inputs: Vec::new(),
+///                         },
+///                     )
+///                 }),
+///                 IdentityPortInput::BindPublisher(_)
+///                 | IdentityPortInput::ConstructDid(_)
+///                 | IdentityPortInput::VerifyDid(_) => Err(IdentityError::from_recoverable_refusal(
+///                     IdentityRecoverableRefusalErrorParams {
+///                         disposition: IdentityRecoverableDisposition::ValueRefusal,
+///                         operation: params.plan_params.operation,
+///                         capability_layer: IdentityCapabilityLayer::PrincipalAccount,
+///                         recovery_action: IdentityRecoveryAction::ProvideAcceptedSlotForm,
+///                         detail: IdentityRecoverableRefusalDetail::Declaration(
+///                             IdentityDeclarationError::ZeroAssetRoot,
+///                         ),
+///                         unconsumed_single_use_inputs: Vec::new(),
+///                     },
+///                 )),
+///             }
+///         })
+///     }
+/// }
+///
+/// fn poll_now(mut fut: identity_port::call::IdentityCallFuture<'_>) -> identity_port::call::IdentityCallReturn {
+///     let mut cx = Context::from_waker(Waker::noop());
+///     match fut.as_mut().poll(&mut cx) {
+///         Poll::Ready(out) => out,
+///         Poll::Pending => panic!("in-memory future unexpectedly pending"),
+///     }
+/// }
+///
+/// // Arrange
+/// let escrow_port: Arc<dyn IIdentityPort> = Arc::new(ExampleEscrowPort);
+/// let deps = IdentityCallDeps {
+///     members: BTreeMap::from([(IdentityIdentifier::Escrow, escrow_port)]),
+/// };
+/// let idempotency_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let deployment_id = DeploymentId::try_new(DeploymentIdConstructorParams {
+///     form_descriptor: DeploymentIdFormDescriptor::CanonicalBytes64,
+///     view: DeploymentIdView {
+///         bytes: [0x33_u8; BYTES64_IDENTIFIER_BYTES],
+///     },
+/// })?;
+/// let escrow_parameter_set = ParameterSetDigest::try_new(ParameterSetDigestConstructorParams {
+///     form_descriptor: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+///     view: ParameterSetDigestView {
+///         bytes: [0x44_u8; BYTES64_IDENTIFIER_BYTES],
+///     },
+/// })?;
+/// let plan_params = IdentityPlanParams {
+///     operation: IdentityOperationKind::CommitZeroMaintainerEscrow,
+///     authority_posture: DeploymentAuthorityPosture::FirstFinderEscrow,
+///     chain_forms: SuiteChainFormsIdentifier::ChainPq,
+///     require_distinct_layer_keys: true,
+///     allow_launch_stage_ed25519_handshake: false,
+/// };
+/// let valid_payload = IdentityCallPayload {
+///     idempotency_key,
+///     input: IdentityPortInput::CommitEscrow(ZeroMaintainerEscrowRequest {
+///         escrow_form: EscrowIdentityCommitmentFormDescriptor::InitialAssetEscrow,
+///         deployment_id: deployment_id.clone(),
+///         asset_root: [0x55_u8; BYTES64_IDENTIFIER_BYTES],
+///         escrow_parameter_set: escrow_parameter_set.clone(),
+///         source_provenance: "registry:pkg@1.0.0".to_owned(),
+///         upstream_attestation: HashCardUpstreamAttestationView::RecordedAbsence,
+///         superseded_dead_root: None,
+///     }),
+/// };
+/// let invalid_payload = IdentityCallPayload {
+///     idempotency_key,
+///     input: IdentityPortInput::CommitEscrow(ZeroMaintainerEscrowRequest {
+///         escrow_form: EscrowIdentityCommitmentFormDescriptor::InitialAssetEscrow,
+///         deployment_id,
+///         asset_root: [0_u8; BYTES64_IDENTIFIER_BYTES],
+///         escrow_parameter_set,
+///         source_provenance: "registry:pkg@1.0.0".to_owned(),
+///         upstream_attestation: HashCardUpstreamAttestationView::RecordedAbsence,
+///         superseded_dead_root: None,
+///     }),
+/// };
+///
+/// // Act
+/// let debug_text = format!("{deps:?}");
+/// let unselected_err = poll_now(call_identity(
+///     &deps,
+///     IdentityCallParams {
+///         identifier: IdentityIdentifier::PublisherAuthority,
+///         plan_params,
+///     },
+///     valid_payload.clone(),
+/// ))
+/// .unwrap_err();
+/// let ok_output = poll_now(call_identity(
+///     &deps,
+///     IdentityCallParams {
+///         identifier: IdentityIdentifier::Escrow,
+///         plan_params,
+///     },
+///     valid_payload,
+/// ))?;
+/// let member_err = poll_now(call_identity(
+///     &deps,
+///     IdentityCallParams {
+///         identifier: IdentityIdentifier::Escrow,
+///         plan_params,
+///     },
+///     invalid_payload,
+/// ))
+/// .unwrap_err();
+///
+/// // Assert
+/// assert!(debug_text.contains("Escrow"));
+/// assert_eq!(
+///     unselected_err,
+///     IdentityError::from_recoverable_refusal(IdentityRecoverableRefusalErrorParams {
+///         disposition: IdentityRecoverableDisposition::ValueRefusal,
+///         operation: IdentityOperationKind::CommitZeroMaintainerEscrow,
+///         capability_layer: IdentityCapabilityLayer::PrincipalAccount,
+///         recovery_action: IdentityRecoveryAction::SelectAdmittedIdentityMember,
+///         detail: IdentityRecoverableRefusalDetail::UnselectedIdentifier {
+///             identifier: IdentityIdentifier::PublisherAuthority,
+///         },
+///         unconsumed_single_use_inputs: Vec::new(),
+///     })
+/// );
+/// match ok_output {
+///     IdentityPortOutput::EscrowCommitted(product) => {
+///         let view = product.decode_receipt(EscrowIdentityCommitmentReceiptParams {
+///             accepted_form: EscrowIdentityCommitmentFormDescriptor::InitialAssetEscrow,
+///         })?;
+///         assert_eq!(view.authority_posture, DeploymentAuthorityPosture::FirstFinderEscrow);
+///     }
+///     IdentityPortOutput::PublisherBound(_)
+///     | IdentityPortOutput::DidConstructed(_)
+///     | IdentityPortOutput::DidVerified(_) => panic!("expected EscrowCommitted"),
+/// }
+/// assert_eq!(
+///     member_err,
+///     IdentityError::from_recoverable_refusal(IdentityRecoverableRefusalErrorParams {
+///         disposition: IdentityRecoverableDisposition::ValueRefusal,
+///         operation: IdentityOperationKind::CommitZeroMaintainerEscrow,
+///         capability_layer: IdentityCapabilityLayer::PrincipalAccount,
+///         recovery_action: IdentityRecoveryAction::RecordZeroMaintainerEscrow,
+///         detail: IdentityRecoverableRefusalDetail::Declaration(
+///             IdentityDeclarationError::ZeroAssetRoot,
+///         ),
+///         unconsumed_single_use_inputs: Vec::new(),
+///     })
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn call_identity<'a>(
+    deps: &'a IdentityCallDeps,
+    params: IdentityCallParams,
+    payload: IdentityCallPayload,
+) -> IdentityCallFuture<'a> {
+    let span = tracing::info_span!(
+        "identity_port.call_identity",
+        idempotency_scope = payload.idempotency_key.scope_kind().name(),
+        issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis(),
+        correlation_id = %HexBytes(payload.idempotency_key.correlation_id()),
+        stage_identity_digest = %HexBytes(payload.idempotency_key.stage_identity_digest()),
+        operation = params.plan_params.operation.name(),
+        authority_posture = params.plan_params.authority_posture.name(),
+        chain_forms = params.plan_params.chain_forms.name(),
+        member = params.identifier.name(),
+    );
+    let member = deps.members.get(&params.identifier);
+
+    Box::pin(
+        async move {
+            let started_at = Instant::now();
+            match member {
+                None => {
+                    let error = IdentityError::from_recoverable_refusal(
+                        IdentityRecoverableRefusalErrorParams {
+                            disposition: IdentityRecoverableDisposition::ValueRefusal,
+                            operation: params.plan_params.operation,
+                            capability_layer: IdentityCapabilityLayer::PrincipalAccount,
+                            recovery_action: IdentityRecoveryAction::SelectAdmittedIdentityMember,
+                            detail: IdentityRecoverableRefusalDetail::UnselectedIdentifier {
+                                identifier: params.identifier,
+                            },
+                            unconsumed_single_use_inputs: Vec::new(),
+                        },
+                    );
+                    tracing::warn!(
+                        elapsed_micros = elapsed_micros(started_at),
+                        disposition = error.disposition().name(),
+                        operation = error.operation().name(),
+                        capability_layer = error.capability_layer().name(),
+                        recovery_action = error.recovery_action().name(),
+                        has_member_source = error.has_member_source(),
+                        unselected_identifier = params.identifier.name(),
+                        refusal_detail = %RefusalDetailSummary(error.refusal_detail()),
+                        "identity family call refused: unselected identifier"
+                    );
+                    Err(error)
+                }
+                Some(port) => {
+                    let outcome = port
+                        .invoke(
+                            IdentityPortParams {
+                                plan_params: params.plan_params,
+                            },
+                            payload,
+                        )
+                        .await;
+                    match outcome {
+                        Ok(output) => {
+                            tracing::info!(
+                                elapsed_micros = elapsed_micros(started_at),
+                                output_operation = output.operation().name(),
+                                output_form = output_form_name(&output),
+                                "identity family call succeeded"
+                            );
+                            Ok(output)
+                        }
+                        Err(error) => {
+                            let single_use_forms = error.unconsumed_single_use_forms();
+                            tracing::warn!(
+                                elapsed_micros = elapsed_micros(started_at),
+                                disposition = error.disposition().name(),
+                                operation = error.operation().name(),
+                                capability_layer = error.capability_layer().name(),
+                                recovery_action = error.recovery_action().name(),
+                                has_member_source = error.has_member_source(),
+                                refusal_detail = %RefusalDetailSummary(error.refusal_detail()),
+                                unconsumed_single_use_count = error.unconsumed_single_use_input_count(),
+                                unconsumed_single_use_forms = %SingleUseFormSummary(&single_use_forms),
+                                "identity family call returned member error"
+                            );
+                            Err(error)
+                        }
+                    }
+                }
+            }
+        }
+        .instrument(span),
+    )
+}
+
+const _: IdentityCallFn = call_identity;
