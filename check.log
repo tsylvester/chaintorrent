@@ -1,2 +1,5 @@
-    Checking submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-submission-call\packages\submission-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.95s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.62s
