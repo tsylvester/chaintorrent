@@ -20,6 +20,7 @@ members = [
     "packages/clock-port",
     "packages/concrete-hashing-blake3-bao",
     "packages/concrete-hashing-ct-merkle",
+    "packages/concrete-kdf-blake3-keyed",
     "packages/concrete-kdf-kmac256",
     "packages/concrete-kem-c12-mp-cat5",
     "packages/concrete-signature-ml-dsa-87",
