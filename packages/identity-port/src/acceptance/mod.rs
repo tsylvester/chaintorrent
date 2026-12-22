@@ -95,3 +95,450 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic message using only closed identifier `name()` spellings and boolean plan flags (never `Debug` output of identifiers), and `source()` returns `None` on every variant because pre-run composition refusals carry zero wrapped member errors.
 //!   Dependency: closed identifier `name()` methods from [`crate::declaration`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], [`protocol_products::envelope_and_pop_forms`], and [`protocol_products::compatibility_suite`], plus `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes the secret-free diagnostic string or returns `None`.
+
+mod evaluate;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal_fmt;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_did_construction;
+#[cfg(test)]
+mod test_escrow_and_did;
+#[cfg(test)]
+mod test_publisher_binding;
+#[cfg(test)]
+mod test_publisher_keys_and_envelope;
+#[cfg(test)]
+mod test_refusal_display;
+
+use protocol_products::compatibility_suite::SuiteChainFormsIdentifier;
+
+use crate::declaration::IdentityInputSlotForms;
+
+use self::evaluate::{
+    DidConstructionSlotForms, DidVerificationSlotForms, EscrowCommitmentSlotForms,
+    PublisherBindingSlotForms, admit_did_construction, admit_did_verification,
+    admit_escrow_commitment, admit_publisher_binding,
+};
+pub use self::interface::{
+    IdentityAcceptanceDeps, IdentityAcceptanceFn, IdentityAcceptanceParams,
+    IdentityAcceptancePayload, IdentityAcceptanceReturn, IdentityCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    IdentityAcceptanceDepsOverrides, IdentityAcceptanceParamsOverrides,
+    IdentityAcceptancePayloadOverrides, build_identity_acceptance_deps,
+    build_identity_acceptance_params, build_identity_acceptance_payload,
+    mock_admit_identity_composition,
+};
+
+/// Evaluates `identity-port` stage preconditions, authority posture, cross-slot relations, and closed slot-form descriptors ahead of member construction or receipt decoding without inspecting `declaration.identifier()` or runtime payload bytes.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, IW-01, IW-03, PC-01, PC-02, S42, BRANCH-PUBLISHER-BINDING-ADMITTED, BRANCH-ESCROW-COMMITMENT-ADMITTED, BRANCH-DID-CONSTRUCTION-ADMITTED, BRANCH-DID-VERIFICATION-ADMITTED
+/// // Contract: admit_identity_composition admits valid ExplicitPublisher, FirstFinderEscrow, ConstructDidAnchor, and VerifyDidAnchor compositions strictly from static declarations, plan parameters, and closed form descriptors, emitting deterministic IdentityOutputSlotForms provenance.
+/// // Arrange: validated ExplicitPublisher and FirstFinderEscrow declarations plus matching ChainPq plan parameters and input slot-form bundles for all four operations.
+/// // Act: invoke admit_identity_composition across PublisherBinding, EscrowCommitment, DidConstruction, and DidVerification.
+/// // Assert: each call returns the corresponding Ok(IdentityOutputSlotForms) variant carrying exact inherited_properties provenance.
+/// use std::collections::BTreeSet;
+///
+/// use identity_port::acceptance::{
+///     IdentityAcceptanceDeps, IdentityAcceptanceParams, IdentityAcceptancePayload,
+///     admit_identity_composition,
+/// };
+/// use identity_port::declaration::{
+///     DidAnchorRecordFormDescriptor, EscrowIdentityCommitmentFormDescriptor,
+///     IdentityDeclarationError, IdentityFinalityMode, IdentityIdentifier, IdentityInputSlotForms,
+///     IdentityMemberDeclaration, IdentityMemberDeclarationConstructorParams,
+///     IdentityOperationKind, IdentityOutputFormInheritance, IdentityOutputProperty,
+///     IdentityOutputSlotForms, IdentityPlanParams, IdentitySlotIdentifier, IdentitySlotRelation,
+///     PublisherAuthorityBindingFormDescriptor,
+/// };
+/// use protocol_products::compatibility_suite::{
+///     DeploymentAuthorityPosture, SuiteChainFormsIdentifier, UpstreamAttestationPresence,
+/// };
+/// use protocol_products::deployment_identity::{
+///     DeploymentIdFormDescriptor, ParameterSetDigestFormDescriptor, PrincipalIdFormDescriptor,
+/// };
+/// use protocol_products::envelope_and_pop_forms::{
+///     EnvelopePublicKeyFormDescriptor, PopStatementFormDescriptor,
+/// };
+/// use protocol_products::key_commitment::{
+///     DidDocumentAnchorFormDescriptor, HandshakeKeyCommitmentFormDescriptor,
+///     PqKeyCommitmentFormDescriptor, ReplayKeyingModeIdentifier,
+/// };
+///
+/// // Arrange
+/// let publisher_decl = IdentityMemberDeclaration::try_new(IdentityMemberDeclarationConstructorParams {
+///     identifier: IdentityIdentifier::PublisherAuthority,
+///     authority_posture: DeploymentAuthorityPosture::ExplicitPublisher,
+///     supported_operations: BTreeSet::from([
+///         IdentityOperationKind::BindPublisherAuthority,
+///         IdentityOperationKind::ConstructDidAnchor,
+///         IdentityOperationKind::VerifyDidAnchor,
+///     ]),
+///     accepted_chain_forms: BTreeSet::from([SuiteChainFormsIdentifier::ChainPq]),
+///     accepted_principal_forms: BTreeSet::from([PrincipalIdFormDescriptor::ProtocolBytes64]),
+///     accepted_publisher_binding_forms: BTreeSet::from([
+///         PublisherAuthorityBindingFormDescriptor::ChainPqExplicitPublisher,
+///     ]),
+///     accepted_handshake_forms: BTreeSet::from([
+///         HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///     ]),
+///     accepted_pq_anchor_forms: BTreeSet::from([PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor]),
+///     accepted_did_anchor_forms: BTreeSet::from([
+///         DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
+///     ]),
+///     accepted_envelope_public_key_forms: BTreeSet::from([
+///         EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient,
+///     ]),
+///     accepted_pop_statement_forms: BTreeSet::from([
+///         PopStatementFormDescriptor::MlweCat5T1ShortKeyPop,
+///     ]),
+///     accepted_escrow_forms: BTreeSet::new(),
+///     accepted_upstream_attestation_presences: BTreeSet::new(),
+///     accepted_replay_keying_modes: BTreeSet::from([ReplayKeyingModeIdentifier::IntentCounter]),
+///     required_slot_relations: BTreeSet::from([
+///         IdentitySlotRelation::ChainFormsMatchesPrincipalWidth,
+///         IdentitySlotRelation::EnvelopeKeyMatchesPopAlgebra,
+///         IdentitySlotRelation::DistinctCapabilityLayersBound,
+///         IdentitySlotRelation::DidProfileForbidsPrivateKeyAndMixedMethods,
+///     ]),
+///     consumed_single_use_forms: BTreeSet::new(),
+///     finality_mode: IdentityFinalityMode::NonIrreversible,
+///     can_raise_post_admission_refusal: true,
+///     refusal_can_follow_own_effect: false,
+/// })?;
+/// let escrow_decl = IdentityMemberDeclaration::try_new(IdentityMemberDeclarationConstructorParams {
+///     identifier: IdentityIdentifier::Escrow,
+///     authority_posture: DeploymentAuthorityPosture::FirstFinderEscrow,
+///     supported_operations: BTreeSet::from([IdentityOperationKind::CommitZeroMaintainerEscrow]),
+///     accepted_chain_forms: BTreeSet::from([SuiteChainFormsIdentifier::ChainPq]),
+///     accepted_principal_forms: BTreeSet::from([PrincipalIdFormDescriptor::ProtocolBytes64]),
+///     accepted_publisher_binding_forms: BTreeSet::new(),
+///     accepted_handshake_forms: BTreeSet::new(),
+///     accepted_pq_anchor_forms: BTreeSet::new(),
+///     accepted_did_anchor_forms: BTreeSet::new(),
+///     accepted_envelope_public_key_forms: BTreeSet::new(),
+///     accepted_pop_statement_forms: BTreeSet::new(),
+///     accepted_escrow_forms: BTreeSet::from([
+///         EscrowIdentityCommitmentFormDescriptor::InitialAssetEscrow,
+///     ]),
+///     accepted_upstream_attestation_presences: BTreeSet::from([
+///         UpstreamAttestationPresence::RecordedAbsence,
+///     ]),
+///     accepted_replay_keying_modes: BTreeSet::new(),
+///     required_slot_relations: BTreeSet::from([
+///         IdentitySlotRelation::EscrowForbidsMaintainerCommitmentAndFinderRights,
+///     ]),
+///     consumed_single_use_forms: BTreeSet::new(),
+///     finality_mode: IdentityFinalityMode::NonIrreversible,
+///     can_raise_post_admission_refusal: true,
+///     refusal_can_follow_own_effect: false,
+/// })?;
+/// let deps = IdentityAcceptanceDeps {};
+///
+/// // Act
+/// let pub_out = admit_identity_composition(
+///     &deps,
+///     IdentityAcceptanceParams {
+///         declaration: &publisher_decl,
+///         plan_params: IdentityPlanParams {
+///             operation: IdentityOperationKind::BindPublisherAuthority,
+///             authority_posture: DeploymentAuthorityPosture::ExplicitPublisher,
+///             chain_forms: SuiteChainFormsIdentifier::ChainPq,
+///             require_distinct_layer_keys: true,
+///             allow_launch_stage_ed25519_handshake: false,
+///         },
+///     },
+///     IdentityAcceptancePayload {
+///         input_slot_forms: IdentityInputSlotForms::PublisherBinding {
+///             binding_form: PublisherAuthorityBindingFormDescriptor::ChainPqExplicitPublisher,
+///             principal_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+///             handshake_form: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///             pq_anchor_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///             did_anchor_form: DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
+///             envelope_public_key_form: EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient,
+///             pop_statement_form: PopStatementFormDescriptor::MlweCat5T1ShortKeyPop,
+///             replay_keying_mode: ReplayKeyingModeIdentifier::IntentCounter,
+///         },
+///     },
+/// );
+/// let escrow_out = admit_identity_composition(
+///     &deps,
+///     IdentityAcceptanceParams {
+///         declaration: &escrow_decl,
+///         plan_params: IdentityPlanParams {
+///             operation: IdentityOperationKind::CommitZeroMaintainerEscrow,
+///             authority_posture: DeploymentAuthorityPosture::FirstFinderEscrow,
+///             chain_forms: SuiteChainFormsIdentifier::ChainPq,
+///             require_distinct_layer_keys: true,
+///             allow_launch_stage_ed25519_handshake: false,
+///         },
+///     },
+///     IdentityAcceptancePayload {
+///         input_slot_forms: IdentityInputSlotForms::EscrowCommitment {
+///             escrow_form: EscrowIdentityCommitmentFormDescriptor::InitialAssetEscrow,
+///             deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+///             escrow_parameter_set_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+///             upstream_attestation_presence: UpstreamAttestationPresence::RecordedAbsence,
+///         },
+///     },
+/// );
+/// let did_construct_out = admit_identity_composition(
+///     &deps,
+///     IdentityAcceptanceParams {
+///         declaration: &publisher_decl,
+///         plan_params: IdentityPlanParams {
+///             operation: IdentityOperationKind::ConstructDidAnchor,
+///             authority_posture: DeploymentAuthorityPosture::ExplicitPublisher,
+///             chain_forms: SuiteChainFormsIdentifier::ChainPq,
+///             require_distinct_layer_keys: true,
+///             allow_launch_stage_ed25519_handshake: false,
+///         },
+///     },
+///     IdentityAcceptancePayload {
+///         input_slot_forms: IdentityInputSlotForms::DidConstruction {
+///             did_record_form: DidAnchorRecordFormDescriptor::ChainPqRfc9964Akp,
+///             principal_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+///             did_anchor_form: DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
+///             pq_anchor_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///             envelope_public_key_form: EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient,
+///         },
+///     },
+/// );
+/// let did_verify_out = admit_identity_composition(
+///     &deps,
+///     IdentityAcceptanceParams {
+///         declaration: &publisher_decl,
+///         plan_params: IdentityPlanParams {
+///             operation: IdentityOperationKind::VerifyDidAnchor,
+///             authority_posture: DeploymentAuthorityPosture::ExplicitPublisher,
+///             chain_forms: SuiteChainFormsIdentifier::ChainPq,
+///             require_distinct_layer_keys: true,
+///             allow_launch_stage_ed25519_handshake: false,
+///         },
+///     },
+///     IdentityAcceptancePayload {
+///         input_slot_forms: IdentityInputSlotForms::DidVerification {
+///             did_record_form: DidAnchorRecordFormDescriptor::ChainPqRfc9964Akp,
+///             expected_principal_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+///         },
+///     },
+/// );
+///
+/// // Assert
+/// assert_eq!(
+///     pub_out,
+///     Ok(IdentityOutputSlotForms::PublisherBound {
+///         binding_form: PublisherAuthorityBindingFormDescriptor::ChainPqExplicitPublisher,
+///         inherited_properties: BTreeSet::from([
+///             IdentityOutputFormInheritance {
+///                 output_property: IdentityOutputProperty::BoundPrincipal,
+///                 inherited_from_slot: IdentitySlotIdentifier::Principal,
+///             },
+///             IdentityOutputFormInheritance {
+///                 output_property: IdentityOutputProperty::HandshakeBinding,
+///                 inherited_from_slot: IdentitySlotIdentifier::HandshakeCommitment,
+///             },
+///             IdentityOutputFormInheritance {
+///                 output_property: IdentityOutputProperty::PostQuantumAnchor,
+///                 inherited_from_slot: IdentitySlotIdentifier::PostQuantumAnchor,
+///             },
+///             IdentityOutputFormInheritance {
+///                 output_property: IdentityOutputProperty::DidProfile,
+///                 inherited_from_slot: IdentitySlotIdentifier::DidDocument,
+///             },
+///             IdentityOutputFormInheritance {
+///                 output_property: IdentityOutputProperty::RecipientEnvelope,
+///                 inherited_from_slot: IdentitySlotIdentifier::EnvelopePublicKey,
+///             },
+///             IdentityOutputFormInheritance {
+///                 output_property: IdentityOutputProperty::RecipientEnvelope,
+///                 inherited_from_slot: IdentitySlotIdentifier::PopStatement,
+///             },
+///         ]),
+///     })
+/// );
+/// assert_eq!(
+///     escrow_out,
+///     Ok(IdentityOutputSlotForms::EscrowCommitted {
+///         escrow_form: EscrowIdentityCommitmentFormDescriptor::InitialAssetEscrow,
+///         inherited_properties: BTreeSet::from([
+///             IdentityOutputFormInheritance {
+///                 output_property: IdentityOutputProperty::EscrowDeployment,
+///                 inherited_from_slot: IdentitySlotIdentifier::Deployment,
+///             },
+///             IdentityOutputFormInheritance {
+///                 output_property: IdentityOutputProperty::EscrowParameterSet,
+///                 inherited_from_slot: IdentitySlotIdentifier::EscrowParameterSet,
+///             },
+///             IdentityOutputFormInheritance {
+///                 output_property: IdentityOutputProperty::UpstreamAttestation,
+///                 inherited_from_slot: IdentitySlotIdentifier::UpstreamAttestation,
+///             },
+///         ]),
+///     })
+/// );
+/// assert_eq!(
+///     did_construct_out,
+///     Ok(IdentityOutputSlotForms::DidConstructed {
+///         did_record_form: DidAnchorRecordFormDescriptor::ChainPqRfc9964Akp,
+///         inherited_properties: BTreeSet::from([
+///             IdentityOutputFormInheritance {
+///                 output_property: IdentityOutputProperty::BoundPrincipal,
+///                 inherited_from_slot: IdentitySlotIdentifier::Principal,
+///             },
+///             IdentityOutputFormInheritance {
+///                 output_property: IdentityOutputProperty::DidProfile,
+///                 inherited_from_slot: IdentitySlotIdentifier::DidDocument,
+///             },
+///             IdentityOutputFormInheritance {
+///                 output_property: IdentityOutputProperty::PostQuantumAnchor,
+///                 inherited_from_slot: IdentitySlotIdentifier::PostQuantumAnchor,
+///             },
+///             IdentityOutputFormInheritance {
+///                 output_property: IdentityOutputProperty::RecipientEnvelope,
+///                 inherited_from_slot: IdentitySlotIdentifier::EnvelopePublicKey,
+///             },
+///         ]),
+///     })
+/// );
+/// assert_eq!(
+///     did_verify_out,
+///     Ok(IdentityOutputSlotForms::DidVerified {
+///         did_record_form: DidAnchorRecordFormDescriptor::ChainPqRfc9964Akp,
+///         inherited_properties: BTreeSet::from([
+///             IdentityOutputFormInheritance {
+///                 output_property: IdentityOutputProperty::BoundPrincipal,
+///                 inherited_from_slot: IdentitySlotIdentifier::Principal,
+///             },
+///             IdentityOutputFormInheritance {
+///                 output_property: IdentityOutputProperty::DidProfile,
+///                 inherited_from_slot: IdentitySlotIdentifier::DidDocument,
+///             },
+///         ]),
+///     })
+/// );
+/// # Ok::<(), IdentityDeclarationError>(())
+/// ```
+pub fn admit_identity_composition(
+    deps: &IdentityAcceptanceDeps,
+    params: IdentityAcceptanceParams<'_>,
+    payload: IdentityAcceptancePayload,
+) -> IdentityAcceptanceReturn {
+    let IdentityAcceptanceDeps {} = *deps;
+    let plan_params = params.plan_params;
+    let input_operation = payload.input_slot_forms.operation();
+    if input_operation != plan_params.operation {
+        return Err(IdentityCompositionRefusal::OperationSlotMismatch {
+            plan_operation: plan_params.operation,
+            input_operation,
+        });
+    }
+    let declaration = params.declaration;
+    let declaration_posture = declaration.authority_posture();
+    if declaration_posture != plan_params.authority_posture {
+        return Err(IdentityCompositionRefusal::AuthorityPostureMismatch {
+            declaration_posture,
+            plan_posture: plan_params.authority_posture,
+        });
+    }
+    if !declaration
+        .supported_operations()
+        .contains(&plan_params.operation)
+    {
+        return Err(IdentityCompositionRefusal::UnsupportedOperation {
+            operation: plan_params.operation,
+        });
+    }
+    if !declaration
+        .accepted_chain_forms()
+        .contains(&plan_params.chain_forms)
+    {
+        return Err(IdentityCompositionRefusal::UnacceptedChainForms {
+            chain_forms: plan_params.chain_forms,
+        });
+    }
+    match plan_params.chain_forms {
+        SuiteChainFormsIdentifier::ChainPq if plan_params.allow_launch_stage_ed25519_handshake => {
+            return Err(IdentityCompositionRefusal::LaunchStageHandshakeDisallowedOnChainPq);
+        }
+        SuiteChainFormsIdentifier::ChainPq | SuiteChainFormsIdentifier::Evm => {}
+    }
+
+    match payload.input_slot_forms {
+        IdentityInputSlotForms::PublisherBinding {
+            binding_form,
+            principal_form,
+            handshake_form,
+            pq_anchor_form,
+            did_anchor_form,
+            envelope_public_key_form,
+            pop_statement_form,
+            replay_keying_mode,
+        } => admit_publisher_binding(
+            declaration,
+            plan_params,
+            PublisherBindingSlotForms {
+                binding_form,
+                principal_form,
+                handshake_form,
+                pq_anchor_form,
+                did_anchor_form,
+                envelope_public_key_form,
+                pop_statement_form,
+                replay_keying_mode,
+            },
+        ),
+        IdentityInputSlotForms::EscrowCommitment {
+            escrow_form,
+            deployment_id_form,
+            escrow_parameter_set_form,
+            upstream_attestation_presence,
+        } => admit_escrow_commitment(
+            declaration,
+            EscrowCommitmentSlotForms {
+                escrow_form,
+                deployment_id_form,
+                escrow_parameter_set_form,
+                upstream_attestation_presence,
+            },
+        ),
+        IdentityInputSlotForms::DidConstruction {
+            did_record_form,
+            principal_form,
+            did_anchor_form,
+            pq_anchor_form,
+            envelope_public_key_form,
+        } => admit_did_construction(
+            declaration,
+            plan_params,
+            DidConstructionSlotForms {
+                did_record_form,
+                principal_form,
+                did_anchor_form,
+                pq_anchor_form,
+                envelope_public_key_form,
+            },
+        ),
+        IdentityInputSlotForms::DidVerification {
+            did_record_form,
+            expected_principal_form,
+        } => admit_did_verification(
+            declaration,
+            plan_params,
+            DidVerificationSlotForms {
+                did_record_form,
+                expected_principal_form,
+            },
+        ),
+    }
+}
+
+const _: IdentityAcceptanceFn = admit_identity_composition;

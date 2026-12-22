@@ -1,35 +1,27 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Compiling identity-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\xref-custody-sub\packages\identity-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.30s
 ────────────
- Nextest run ID b16646e4-cdbe-4a8e-859f-38270bebbd26 with nextest profile: measure
-    Starting 28 tests across 1 binary (26 tests skipped)
-        PASS [   0.470s] ( 1/28) identity-port error::test_equality_and_diagnostics::identity_error_source_returns_none_for_non_declaration_refusals
-        PASS [   0.573s] ( 2/28) identity-port error::test_equality_and_diagnostics::identity_error_eq_returns_false_on_outer_field_form_sequence_or_cause_arm_mismatch
-        PASS [   0.577s] ( 3/28) identity-port error::test_construction_and_accessors::from_replayed_failure_wraps_observed_outcome_with_zero_single_use_inputs
-        PASS [   0.577s] ( 4/28) identity-port error::test::narrowed_dispositions_widen_and_delegate_canonical_names
-        PASS [   0.579s] ( 5/28) identity-port error::test::recoverable_dispositions_admit_single_use_recovery
-        PASS [   0.580s] ( 6/28) identity-port error::test::identity_disposition_narrows_recoverable_variants
-        PASS [   0.580s] ( 7/28) identity-port error::test_construction_and_accessors::from_non_recoverable_member_source_holds_zero_single_use_inputs_and_refuses_mismatched_downcast
-        PASS [   0.581s] ( 8/28) identity-port error::test_refusal::recoverable_refusal_detail_widens_all_variants_intact
-        PASS [   0.587s] ( 9/28) identity-port error::test_equality_and_diagnostics::identity_error_eq_compares_refusal_detail_when_outer_fields_match
-        PASS [   0.587s] (10/28) identity-port error::test_construction_and_accessors::from_recoverable_member_source_stores_opaque_source_and_recovers_single_use_inputs
-        PASS [   0.589s] (11/28) identity-port error::test_construction_and_accessors::single_use_inspection_preserves_positional_order_and_repeated_descriptors
-        PASS [   0.591s] (12/28) identity-port error::test_equality_and_diagnostics::identity_error_source_chains_declaration_refusal_error
-        PASS [   0.593s] (13/28) identity-port declaration::test_error::identity_declaration_error_display_and_source_cover_all_variants
-        PASS [   0.593s] (14/28) identity-port error::test_refusal::refusal_detail_display_formats_canonical_spellings_and_replayed_metadata
-        PASS [   0.593s] (15/28) identity-port error::test_refusal::refusal_detail_narrows_all_non_replayed_variants_to_recoverable
-        PASS [   0.618s] (16/28) identity-port error::test::closed_disposition_and_recovery_sets_match_strictly_ascending_ord_order
-        PASS [   0.626s] (17/28) identity-port error::test::identity_disposition_names_match_canonical_snake_case_spellings
-        PASS [   0.627s] (18/28) identity-port error::test_construction_and_accessors::from_recoverable_refusal_exposes_refusal_detail_without_member_source
-        PASS [   0.631s] (19/28) identity-port error::test_refusal::refusal_detail_narrows_replayed_failure_to_observed_settlement_outcome
-        PASS [   0.633s] (20/28) identity-port error::test::error_types_are_thread_safe_and_mock_builders_construct_valid_defaults
-        PASS [   0.633s] (21/28) identity-port error::test_equality_and_diagnostics::identity_error_source_returns_opaque_member_source
-        PASS [   0.635s] (22/28) identity-port error::test::identity_recovery_action_guidance_is_non_empty_domain_specific_and_bypass_free
-        PASS [   0.635s] (23/28) identity-port error::test_equality_and_diagnostics::identity_error_eq_stops_at_opaque_member_source_boundary
-        PASS [   0.636s] (24/28) identity-port error::test::identity_recovery_action_names_match_canonical_spellings
-        PASS [   0.637s] (25/28) identity-port error::test_construction_and_accessors::from_non_recoverable_refusal_widens_disposition_and_detail_with_empty_single_use_inputs
-        PASS [   0.639s] (26/28) identity-port error::test::identity_disposition_narrows_settled_and_ambiguous_variants
-        PASS [   0.649s] (27/28) identity-port error::test::non_recoverable_dispositions_refuse_single_use_recovery
-        PASS [   0.660s] (28/28) identity-port error::test_equality_and_diagnostics::identity_error_display_and_debug_are_secret_safe_and_complete
+ Nextest run ID 37ac7b37-1dcd-48e1-b591-ea0cc5b9ffff with nextest profile: measure
+    Starting 19 tests across 1 binary (54 tests skipped)
+        PASS [   0.210s] ( 1/19) identity-port acceptance::test_escrow_and_did::escrow_commitment_refuses_missing_relation_and_unaccepted_forms
+        PASS [   0.216s] ( 2/19) identity-port acceptance::test_escrow_and_did::did_verification_admits_all_six_did_record_forms_and_receipt_projection
+        PASS [   0.221s] ( 3/19) identity-port acceptance::test::stage_precondition_refuses_launch_stage_handshake_flag_on_chain_pq_for_any_operation
+        PASS [   0.337s] ( 4/19) identity-port acceptance::test::stage_precondition_refuses_unaccepted_chain_forms
+        PASS [   0.344s] ( 5/19) identity-port acceptance::test_escrow_and_did::did_verification_refuses_missing_relations_and_every_form_mismatch
+        PASS [   0.345s] ( 6/19) identity-port acceptance::test_did_construction::did_construction_admits_all_six_did_record_forms_and_receipt_projection
+        PASS [   0.347s] ( 7/19) identity-port acceptance::test::stage_precondition_refuses_authority_posture_mismatch_both_directions
+        PASS [   0.348s] ( 8/19) identity-port acceptance::test_refusal_display::refusal_display_uses_closed_names_and_source_is_none_for_all_23_variants
+        PASS [   0.350s] ( 9/19) identity-port acceptance::test::stage_precondition_refuses_unsupported_operation
+        PASS [   0.350s] (10/19) identity-port acceptance::test_did_construction::did_construction_refuses_missing_relations_and_every_form_mismatch
+        PASS [   0.355s] (11/19) identity-port acceptance::test_publisher_binding::publisher_binding_refuses_missing_relations_and_layer_policy_disagreements
+        PASS [   0.359s] (12/19) identity-port acceptance::test::admission_ignores_member_identifier_and_evaluates_capabilities_only
+        PASS [   0.367s] (13/19) identity-port acceptance::test_publisher_keys_and_envelope::publisher_binding_refuses_envelope_pop_and_replay_keying_violations
+        PASS [   0.368s] (14/19) identity-port acceptance::test_publisher_binding::publisher_binding_admits_evm_launch_stage_chain_pq_receipt_and_agreed_relaxed_layers
+        PASS [   0.370s] (15/19) identity-port acceptance::test::test_support_builders_and_function_mock_align_with_acceptance_contract
+        PASS [   0.378s] (16/19) identity-port acceptance::test_publisher_binding::publisher_binding_refuses_binding_form_and_principal_width_mismatches
+        PASS [   0.385s] (17/19) identity-port acceptance::test::stage_precondition_refuses_operation_slot_mismatch_first
+        PASS [   0.387s] (18/19) identity-port acceptance::test_publisher_keys_and_envelope::publisher_binding_refuses_handshake_pq_anchor_and_did_anchor_violations
+        PASS [   0.404s] (19/19) identity-port acceptance::test_escrow_and_did::escrow_commitment_admits_all_declared_forms_with_zero_maintainer_provenance
 ────────────
-     Summary [   0.661s] 28 tests run: 28 passed, 26 skipped
+     Summary [   0.406s] 19 tests run: 19 passed, 54 skipped

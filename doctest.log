@@ -1,13 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
    Doc-tests identity_port
 
-running 5 tests
-test packages\identity-port\src\error\interface.rs - error::interface::IdentityRecoveryAction (line 119) ... ok
-test packages\identity-port\src\declaration\interface_error.rs - declaration::interface_error::IdentityDeclarationError (line 24) ... ok
-test packages\identity-port\src\error\interface.rs - error::interface::IdentityError (line 405) ... ok
-test packages\identity-port\src\error\interface.rs - error::interface::IdentityDisposition (line 15) ... ok
-test packages\identity-port\src\error\interface.rs - error::interface::IdentityRefusalDetail (line 171) ... ok
+running 2 tests
+test packages\identity-port\src\acceptance\interface.rs - acceptance::interface::IdentityCompositionRefusal (line 71) ... ok
+test packages\identity-port\src\acceptance\mod.rs - acceptance::admit_identity_composition (line 142) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.01s
 
-all doctests ran in 1.65s; merged doctests compilation took 1.52s
+all doctests ran in 2.32s; merged doctests compilation took 2.17s
