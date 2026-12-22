@@ -1,28 +1,40 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+    Blocking waiting for file lock on package cache
+   Compiling delivery-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-delivery-stage-error\packages\delivery-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.56s
 ────────────
- Nextest run ID a14f1692-96f1-4ef8-ba84-e6cbd4cad17e with nextest profile: measure
-    Starting 21 tests across 1 binary (37 tests skipped)
-        PASS [   0.251s] ( 1/21) submission-port declaration::test_quota::quota_allowance_roundtrips_admits_actions_and_performs_checked_debit
-        PASS [   0.291s] ( 2/21) submission-port declaration::test_receipt_and_outcome::submission_receipt_validates_roundtrips_and_converts_to_output_slot
-        PASS [   0.304s] ( 3/21) submission-port declaration::test_plan_decl_and_conformance::submission_plan_parameters_validates_all_policy_and_bound_rules
-        PASS [   0.315s] ( 4/21) submission-port declaration::test_dedup_key::deduplication_key_try_new_refuses_invalid_principals_zero_fields_and_replay_mode
-        PASS [   0.318s] ( 5/21) submission-port declaration::test_error_and_conformance::error_display_source_and_form_conformance_runner_succeed
-        PASS [   0.321s] ( 6/21) submission-port declaration::test_receipt_and_outcome::submission_outcome_record_validates_narrows_roundtrips_and_fingerprints
-        PASS [   0.339s] ( 7/21) submission-port declaration::test_plan_decl_and_conformance::member_declaration_admits_accepted_tls_profile_and_refuses_unaccepted_form
-        PASS [   0.377s] ( 8/21) submission-port declaration::test_dedup_key::deduplication_key_from_view_roundtrips_fingerprints_and_rejects_malformed
-        PASS [   0.390s] ( 9/21) submission-port declaration::test_receipt_and_outcome::owned_products_compute_domain_separated_keyed_digests_and_enforce_bounds
-        PASS [   0.393s] (10/21) submission-port declaration::test_identifiers_and_dedup::closed_sets_enforce_strict_order_and_boundary_admission
-        PASS [   0.396s] (11/21) submission-port declaration::test_sponsorship_and_quota::sponsorship_envelope_roundtrips_unsigned_frame_and_rejects_corrupt_wire
-        PASS [   0.398s] (12/21) submission-port declaration::test_sponsorship_and_quota::sponsorship_envelope_try_new_refuses_all_invalid_invariants
-        PASS [   0.399s] (13/21) submission-port declaration::test_quota::quota_allowance_try_new_refuses_invalid_limits_windows_and_actions
-        PASS [   0.401s] (14/21) submission-port declaration::test_identifiers_and_dedup::form_descriptor_projections_and_standalone_helpers_enforce_policy
-        PASS [   0.402s] (15/21) submission-port declaration::test::standalone_function_mocks_match_production_functions
-        PASS [   0.409s] (16/21) submission-port declaration::test_error_and_conformance::arb_malformed_submission_receipt_covers_all_form_descriptors_and_fails_decode
-        PASS [   0.413s] (17/21) submission-port declaration::test::persisted_fuzz_regression_cases_fail_closed_across_all_decoders
-        PASS [   0.415s] (18/21) submission-port declaration::test_quota_decode::arb_malformed_quota_allowance_covers_all_form_descriptors_and_fails_decode
-        PASS [   0.417s] (19/21) submission-port declaration::test_quota_decode::quota_allowance_decode_receipt_refuses_mismatched_and_corrupt_frames
-        PASS [   0.419s] (20/21) submission-port declaration::test_identifiers_and_dedup::policy_predicates_classify_funding_finality_slots_payments_and_status
-        PASS [   0.419s] (21/21) submission-port declaration::test_plan_decl_and_conformance::submission_member_declaration_enforces_sets_sponsorship_finality_and_inheritance
+ Nextest run ID 8856caf7-f0c3-4c43-bc34-366e2c2ef0a7 with nextest profile: measure
+    Starting 28 tests across 1 binary (51 tests skipped)
+        PASS [   0.473s] ( 1/28) delivery-stage-port declaration::test_projections_and_error::finality_mode_and_refusal_capability_project_saga_ordering_flags
+        PASS [   0.474s] ( 2/28) delivery-stage-port error::test_recovered_inputs::recovered_inputs_format_debug_and_display_without_secret_bytes
+        PASS [   0.476s] ( 3/28) delivery-stage-port error::test_error_inspection_and_fmt::single_use_by_value_recovery_moves_wrappers_exclusively_on_populated_pre_effect_errors
+        PASS [   0.476s] ( 4/28) delivery-stage-port error::test_error_constructors::entitlement_scope_grant_refusal_constructor_enforces_cd08_policy
+        PASS [   0.476s] ( 5/28) delivery-stage-port error::test::identifier_error_formats_display_and_returns_no_source
+        PASS [   0.516s] ( 6/28) delivery-stage-port declaration::test_projections_and_error::input_and_output_slots_project_single_use_and_secret_custody_modes
+        PASS [   0.541s] ( 7/28) delivery-stage-port declaration::test_projections_and_error::operation_kind_projects_purpose_scope_and_ownership_mutation
+        PASS [   0.543s] ( 8/28) delivery-stage-port error::test::closed_set_identifiers_and_composites_order_canonically
+        PASS [   0.559s] ( 9/28) delivery-stage-port declaration::test_projections_and_error::declaration_error_display_and_source_cover_all_variants
+        PASS [   0.559s] (10/28) delivery-stage-port declaration::test_projections_and_error::archive_recovery_channel_projects_chain_forms_and_identifier_widths
+        PASS [   0.561s] (11/28) delivery-stage-port error::test::closed_identifiers_spell_admit_and_refuse_names
+        PASS [   0.567s] (12/28) delivery-stage-port error::test_projections::narrowed_disposition_subsets_widen_and_preserve_spellings_and_wire_codes
+        PASS [   0.568s] (13/28) delivery-stage-port error::test_error_constructors::receipt_form_refusal_constructor_fixes_policy_and_normalizes_empty_inputs
+        PASS [   0.568s] (14/28) delivery-stage-port error::test_projections::disposition_into_phase_partitions_pre_effect_and_post_custody
+        PASS [   0.568s] (15/28) delivery-stage-port error::test_recovered_inputs::recovered_inputs_test_support_equality_detects_match_and_every_slot_mismatch
+        PASS [   0.569s] (16/28) delivery-stage-port error::test_error_inspection_and_fmt::opaque_source_recovery_matches_exact_type_and_returns_none_on_absent_or_mismatch
+        PASS [   0.572s] (17/28) delivery-stage-port error::test_projections::capability_identifier_maps_inner_family_roles_bijectively
+        PASS [   0.573s] (18/28) delivery-stage-port error::test_error_constructors::opaque_member_source_constructors_preserve_sources_and_enforce_custody_policy
+        PASS [   0.579s] (19/28) delivery-stage-port error::test_error_constructors::replayed_failure_and_already_claimed_constructors_forbid_single_use_recovery
+        PASS [   0.580s] (20/28) delivery-stage-port error::test_projections::refusal_detail_kind_projects_all_seven_variants_uniquely
+        PASS [   0.583s] (21/28) delivery-stage-port error::test_error_inspection_and_fmt::display_and_debug_emit_closed_xa04_metadata_and_zero_secret_bytes
+        PASS [   0.584s] (22/28) delivery-stage-port error::test_error_inspection_and_fmt::outer_equality_compares_outer_fields_and_treats_opaque_member_sources_equivalently
+        PASS [   0.585s] (23/28) delivery-stage-port declaration::test_projections_and_error::claim_lineage_mode_projects_proof_retirement_and_zero_reencryption_rules
+        PASS [   0.585s] (24/28) delivery-stage-port error::test::closed_identifiers_assign_admit_and_refuse_wire_codes
+        PASS [   0.585s] (25/28) delivery-stage-port error::test_projections::disposition_projections_match_custody_and_reconciliation_rules
+        PASS [   0.589s] (26/28) delivery-stage-port error::test_recovered_inputs::recovered_inputs_present_projects_all_six_slots_and_moves_wrappers_intact
+        PASS [   0.593s] (27/28) delivery-stage-port error::test_error_constructors::dispatch_and_pre_effect_custody_refusal_constructors_fix_invariants
+        PASS [   0.596s] (28/28) delivery-stage-port error::test_recovered_inputs::recovered_inputs_empty_constructs_and_extracts_all_none
 ────────────
-     Summary [   0.420s] 21 tests run: 21 passed, 37 skipped
+     Summary [   0.597s] 28 tests run: 28 passed, 51 skipped

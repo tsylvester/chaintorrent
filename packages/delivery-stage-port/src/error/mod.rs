@@ -222,3 +222,57 @@
 //!   Decision: exhaustive `match` formats secret-free diagnostic text using `DeliveryStageErrorDomain::name` and returns `None` from `source()`.
 //!   Dependency: `DeliveryStageErrorDomain::name`.
 //!   Outcome: writes secret-free `Display` output and returns `None` from `source()`.
+
+mod delivery_error;
+mod error_fmt;
+mod identifiers;
+mod identifiers_capabilities;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod recovered_inputs;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_constructors;
+#[cfg(test)]
+mod test_error_inspection_and_fmt;
+#[cfg(test)]
+mod test_projections;
+#[cfg(test)]
+mod test_recovered_inputs;
+
+pub use self::interface::{
+    AlreadyClaimedSingleUseOutputErrorParams, AmbiguousInFlightMemberErrorParams,
+    DeliveryStageCapabilityIdentifier, DeliveryStageCapabilityIdentifierAdmissionReturn,
+    DeliveryStageDisposition, DeliveryStageDispositionAdmissionReturn,
+    DeliveryStageDispositionPhase, DeliveryStageError, DeliveryStageErrorDomain,
+    DeliveryStageErrorDomainAdmissionReturn, DeliveryStageErrorIdentifierError,
+    DeliveryStageRecoveredInputForms, DeliveryStageRecoveredInputs,
+    DeliveryStageRecoveredInputsParams, DeliveryStageRecoveryAction,
+    DeliveryStageRecoveryActionAdmissionReturn, DeliveryStageRefusalDetail,
+    DeliveryStageRefusalKind, DeliveryStageRefusalKindAdmissionReturn,
+    EntitlementScopeGrantRefusalErrorParams, KeyPayloadMismatchErrorParams,
+    LiveLeaseConflictErrorParams, PostCustodyDeliveryDisposition, PreEffectDeliveryDisposition,
+    PreEffectMemberErrorParams, ReceiptFormRefusalErrorParams, ReplayedFailureDisposition,
+    ReplayedFailureErrorParams, SettledPostEffectMemberErrorParams,
+    UnselectedIdentifierErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AlreadyClaimedSingleUseOutputErrorParamsOverrides, AmbiguousInFlightMemberErrorParamsOverrides,
+    DeliveryStageRecoveredInputFormsOverrides, DeliveryStageRecoveredInputsOverrides,
+    DeliveryStageRecoveredInputsParamsOverrides, EntitlementScopeGrantRefusalErrorParamsOverrides,
+    KeyPayloadMismatchErrorParamsOverrides, LiveLeaseConflictErrorParamsOverrides,
+    PreEffectMemberErrorParamsOverrides, ReceiptFormRefusalErrorParamsOverrides,
+    ReplayedFailureErrorParamsOverrides, SettledPostEffectMemberErrorParamsOverrides,
+    UnselectedIdentifierErrorParamsOverrides, build_already_claimed_single_use_output_error_params,
+    build_ambiguous_in_flight_member_error_params, build_delivery_stage_error,
+    build_delivery_stage_member_error, build_delivery_stage_recovered_input_forms,
+    build_delivery_stage_recovered_inputs, build_delivery_stage_recovered_inputs_params,
+    build_entitlement_scope_grant_refusal_error_params, build_key_payload_mismatch_error_params,
+    build_live_lease_conflict_error_params, build_pre_effect_member_error_params,
+    build_receipt_form_refusal_error_params, build_replayed_failure_error_params,
+    build_settled_post_effect_member_error_params, build_unselected_identifier_error_params,
+};

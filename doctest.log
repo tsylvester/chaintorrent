@@ -1,11 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.51s
-   Doc-tests submission_port
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s
+   Doc-tests delivery_stage_port
 
-running 3 tests
-test packages\submission-port\src\declaration\interface_plan_and_decl.rs - declaration::interface_plan_and_decl::SubmissionPlanParameters (line 69) ... ok
-test packages\submission-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::SubmissionIdentifier (line 141) ... ok
-test packages\submission-port\src\declaration\interface_products.rs - declaration::interface_products::SubmissionDeduplicationKey (line 66) ... ok
+running 2 tests
+test packages\delivery-stage-port\src\error\interface.rs - error::interface::DeliveryStageDisposition (line 43) ... ok
+test packages\delivery-stage-port\src\error\interface_error.rs - error::interface_error::DeliveryStageError (line 198) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
 
-all doctests ran in 2.59s; merged doctests compilation took 2.42s
+all doctests ran in 8.84s; merged doctests compilation took 8.75s
