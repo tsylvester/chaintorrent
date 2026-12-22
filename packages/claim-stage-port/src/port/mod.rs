@@ -287,3 +287,118 @@
 //!   Decision: dispatches dynamically without leaking concrete or adapter types, returning `ClaimStagePortReturn` (`Result<ClaimStageOutput, ClaimStageError>`) or `ClaimStageObservationReturn` (`Result<ClaimStageSettlementObservation, ClaimStageError>`) directly from the named `Pin<Box<dyn Future<...> + Send + 'a>>` future.
 //!   Dependency: `IClaimStagePort::invoke` and `IClaimStagePort::observe_settlement`.
 //!   Outcome: resolves to `Ok(ClaimStageOutput)` / `Ok(ClaimStageSettlementObservation)` or `Err(ClaimStageError)` across `Send` boundaries without concrete-type leakage.
+
+mod error_and_kind;
+mod inputs_diagnostics;
+mod inputs_envelope_payload;
+mod inputs_escrow_sidecar;
+mod inputs_successor_replace_payload;
+mod interface;
+mod interface_error;
+mod interface_inputs;
+mod interface_outputs;
+mod interface_values;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_inputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs_successor_migration_retirement;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_values;
+mod outputs;
+mod outputs_successor_migration_retirement;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_inputs_escrow_and_sidecar;
+#[cfg(test)]
+mod test_inputs_payload;
+#[cfg(test)]
+mod test_inputs_replace_credential;
+#[cfg(test)]
+mod test_inputs_sidecar_and_retire;
+#[cfg(test)]
+mod test_inputs_successor_replace_payload;
+#[cfg(test)]
+mod test_outputs;
+#[cfg(test)]
+mod test_outputs_successor_migration_retirement;
+#[cfg(test)]
+mod test_values;
+mod values;
+
+pub use self::interface::{
+    AddSidecarInput, AddSidecarInputConstructorParams, AddSidecarInputReturn, AddedSidecarOutput,
+    AddedSidecarOutputConstructorParams, AddedSidecarOutputReturn, ClaimAuthorityReceiptOutput,
+    ClaimAuthorityReceiptOutputConstructorParams, ClaimAuthorityReceiptOutputReturn,
+    ClaimEscrowHandoverInput, ClaimEscrowInput, ClaimEscrowInputConstructorParams,
+    ClaimEscrowInputReturn, ClaimEscrowOutput, ClaimHandoverAcceptanceOutput,
+    ClaimHandoverAcceptanceOutputConstructorParams, ClaimHandoverAcceptanceOutputReturn,
+    ClaimStageCallFuture, ClaimStageDeduplicationIdentity,
+    ClaimStageDeduplicationIdentityConstructorParams, ClaimStageDeduplicationIdentityReturn,
+    ClaimStageEscrowHashCardSlot, ClaimStageEscrowHashCardSlotConstructorParams,
+    ClaimStageEscrowHashCardSlotReturn, ClaimStageInput, ClaimStageInvocationEnvelope,
+    ClaimStageObservationFuture, ClaimStageObservationKind,
+    ClaimStageObservationKindAdmissionReturn, ClaimStageObservationParams,
+    ClaimStageObservationPayload, ClaimStageObservationReturn, ClaimStageOutput, ClaimStagePayload,
+    ClaimStagePayloadConstructorParams, ClaimStagePayloadParts, ClaimStagePayloadReturn,
+    ClaimStagePortParams, ClaimStagePortReturn, ClaimStagePortValidationError,
+    ClaimStageSettlementObservation, ClaimStageSidecarBundle,
+    ClaimStageSidecarBundleConstructorParams, ClaimStageSidecarBundleReturn,
+    ClaimVerifierKeyRecord, ClaimVerifierKeyRecordConstructorParams, ClaimVerifierKeyRecordReturn,
+    ClaimVoucherSpendKey, ClaimVoucherSpendKeyConstructorParams, ClaimVoucherSpendKeyReturn,
+    IClaimStagePort, MAX_SIDECAR_ENTRIES_PER_BUNDLE, MAX_SUCCESSOR_SIDECAR_LOCATORS,
+    MigratedCredentialOutput, MigratedCredentialOutputConstructorParams,
+    MigratedCredentialOutputReturn, PublishSuccessorInput, PublishSuccessorInputConstructorParams,
+    PublishSuccessorInputReturn, ReplaceCredentialInput, ReplaceCredentialInputConstructorParams,
+    ReplaceCredentialInputReturn, RetireParameterSetInput,
+    RetireParameterSetInputConstructorParams, RetireParameterSetInputReturn,
+    RetiredParameterSetOutput, RetiredParameterSetOutputConstructorParams,
+    RetiredParameterSetOutputReturn, SuccessorHashCardOutput,
+    SuccessorHashCardOutputConstructorParams, SuccessorHashCardOutputReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AddSidecarInputConstructorParamsOverrides, AddedSidecarOutputConstructorParamsOverrides,
+    ClaimAuthorityReceiptOutputConstructorParamsOverrides, ClaimEscrowHandoverInputOverrides,
+    ClaimEscrowInputConstructorParamsOverrides, ClaimEscrowOutputOverrides,
+    ClaimHandoverAcceptanceOutputConstructorParamsOverrides,
+    ClaimStageDeduplicationIdentityConstructorParamsOverrides,
+    ClaimStageEscrowHashCardSlotConstructorParamsOverrides, ClaimStageObservationParamsOverrides,
+    ClaimStageObservationPayloadOverrides, ClaimStagePayloadConstructorParamsOverrides,
+    ClaimStagePayloadPartsOverrides, ClaimStagePortParamsOverrides,
+    ClaimStageSidecarBundleConstructorParamsOverrides,
+    ClaimVerifierKeyRecordConstructorParamsOverrides,
+    ClaimVoucherSpendKeyConstructorParamsOverrides,
+    MigratedCredentialOutputConstructorParamsOverrides,
+    PublishSuccessorInputConstructorParamsOverrides,
+    ReplaceCredentialInputConstructorParamsOverrides,
+    RetireParameterSetInputConstructorParamsOverrides,
+    RetiredParameterSetOutputConstructorParamsOverrides,
+    SuccessorHashCardOutputConstructorParamsOverrides, build_add_sidecar_input,
+    build_add_sidecar_input_constructor_params, build_added_sidecar_output,
+    build_added_sidecar_output_constructor_params, build_claim_authority_receipt_output,
+    build_claim_authority_receipt_output_constructor_params, build_claim_escrow_handover_input,
+    build_claim_escrow_input, build_claim_escrow_input_constructor_params,
+    build_claim_escrow_output, build_claim_handover_acceptance_output,
+    build_claim_handover_acceptance_output_constructor_params,
+    build_claim_stage_deduplication_identity,
+    build_claim_stage_deduplication_identity_constructor_params,
+    build_claim_stage_escrow_hash_card_slot,
+    build_claim_stage_escrow_hash_card_slot_constructor_params,
+    build_claim_stage_observation_params, build_claim_stage_observation_payload,
+    build_claim_stage_payload, build_claim_stage_payload_constructor_params,
+    build_claim_stage_payload_parts, build_claim_stage_port_params,
+    build_claim_stage_sidecar_bundle, build_claim_stage_sidecar_bundle_constructor_params,
+    build_claim_verifier_key_record, build_claim_verifier_key_record_constructor_params,
+    build_claim_voucher_spend_key, build_claim_voucher_spend_key_constructor_params,
+    build_migrated_credential_output, build_migrated_credential_output_constructor_params,
+    build_publish_successor_input, build_publish_successor_input_constructor_params,
+    build_replace_credential_input, build_replace_credential_input_constructor_params,
+    build_retire_parameter_set_input, build_retire_parameter_set_input_constructor_params,
+    build_retired_parameter_set_output, build_retired_parameter_set_output_constructor_params,
+    build_successor_hash_card_output, build_successor_hash_card_output_constructor_params,
+};

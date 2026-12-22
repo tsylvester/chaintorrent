@@ -1,24 +1,25 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
-   Doc-tests publish_stage_port
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+   Doc-tests claim_stage_port
 
 running 16 tests
-test packages\publish-stage-port\src\declaration\interface.rs - declaration::interface::CatalogPricingTier (line 221) ... ok
-test packages\publish-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PublishStagePlanParams (line 171) ... ok
-test packages\publish-stage-port\src\declaration\interface.rs - declaration::interface::PublishStageIdentifier (line 81) ... ok
-test packages\publish-stage-port\src\declaration\interface.rs - declaration::interface::KeyDerivationLineage (line 166) ... ok
-test packages\publish-stage-port\src\error\interface.rs - error::interface::PublishStageDisposition (line 67) ... ok
-test packages\publish-stage-port\src\port\interface.rs - port::interface::PublishPricingSpecification (line 271) ... ok
-test packages\publish-stage-port\src\error\interface.rs - error::interface::PublishStageSingleUseInput (line 352) ... ok
-test packages\publish-stage-port\src\port\interface_outputs.rs - port::interface_outputs::PublishStageSettlementObservation (line 184) ... ok
-test packages\publish-stage-port\src\declaration\declarations.rs - declaration::declarations::PublishStageMemberDeclaration::try_new (line 103) ... ok
-test packages\publish-stage-port\src\declaration\interface.rs - declaration::interface::PublishStageOperationKind (line 125) ... ok
-test packages\publish-stage-port\src\port\interface_outputs.rs - port::interface_outputs::PublishStageOutput (line 114) ... ok
-test packages\publish-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PublishKeyHierarchyForm (line 76) ... ok
-test packages\publish-stage-port\src\error\interface_error.rs - error::interface_error::PublishStageErrorBuildError (line 463) ... ok
-test packages\publish-stage-port\src\port\interface.rs - port::interface::IPublishStagePort (line 53) ... ok
-test packages\publish-stage-port\src\port\interface_inputs.rs - port::interface_inputs::PublishStageInput (line 220) ... ok
-test packages\publish-stage-port\src\error\interface_error.rs - error::interface_error::PublishStageError (line 318) ... ok
+test packages\claim-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ClaimStageOperation (line 107) ... ok
+test packages\claim-stage-port\src\error\interface_identifiers.rs - error::interface_identifiers::ClaimStageFailedCapability (line 140) ... ok
+test packages\claim-stage-port\src\error\interface_identifiers.rs - error::interface_identifiers::ClaimStageRecoveryAction (line 201) ... ok
+test packages\claim-stage-port\src\port\interface_inputs.rs - port::interface_inputs::ClaimStagePayload (line 265) ... ok
+test packages\claim-stage-port\src\port\interface_outputs.rs - port::interface_outputs::IClaimStagePort (line 357) ... ok
+test packages\claim-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::ClaimStageMemberDeclaration (line 465) ... ok
+test packages\claim-stage-port\src\port\interface_error.rs - port::interface_error::ClaimStageObservationKind (line 33) ... ok
+test packages\claim-stage-port\src\error\interface_inputs.rs - error::interface_inputs::ClaimStageUnconsumedInputForm (line 123) ... ok
+test packages\claim-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::ClaimStagePlanParameters (line 352) ... ok
+test packages\claim-stage-port\src\port\interface_values.rs - port::interface_values::ClaimVoucherSpendKey (line 71) ... ok
+test packages\claim-stage-port\src\error\interface_error.rs - error::interface_error::ClaimStageError (line 61) ... ok
+test packages\claim-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ClaimStageFinalityMode (line 157) ... ok
+test packages\claim-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ClaimStageIdentifier (line 69) ... ok
+test packages\claim-stage-port\src\error\interface_identifiers.rs - error::interface_identifiers::ClaimStageDisposition (line 43) ... ok
+test packages\claim-stage-port\src\error\interface_inputs.rs - error::interface_inputs::BoundedRecoveredPieceGroupKeys (line 37) ... ok
+test packages\claim-stage-port\src\port\interface_error.rs - port::interface_error::ClaimStagePortValidationError (line 71) ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 2.92s; merged doctests compilation took 2.73s
+all doctests ran in 1.89s; merged doctests compilation took 1.74s

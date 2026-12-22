@@ -1,25 +1,25 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling publish-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-publish-stage-port\packages\publish-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.96s
+   Compiling claim-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-claim-stage-port\packages\claim-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 50.08s
 ────────────
- Nextest run ID f4c39bd9-f968-45e1-bb57-52bccd4ca849 with nextest profile: measure
-    Starting 17 tests across 1 binary (39 tests skipped)
-        PASS [   0.218s] ( 1/17) publish-stage-port port::test_port_and_builders::all_owned_port_types_satisfy_send_sync_static
-        PASS [   0.237s] ( 2/17) publish-stage-port port::test_single_use_extraction::derive_publisher_keys_extracts_single_use_inputs_in_fixed_slot_order
-        PASS [   0.283s] ( 3/17) publish-stage-port port::test::stage_input_operation_maps_all_four_variants_bijectively
-        PASS [   0.301s] ( 4/17) publish-stage-port port::test::pricing_specification_priced_catalog_reports_priced_and_soft_tier
-        PASS [   0.324s] ( 5/17) publish-stage-port port::test::pricing_specification_zero_price_reports_unpriced_and_included_tier
-        PASS [   0.365s] ( 6/17) publish-stage-port port::test_single_use_extraction::bootstrap_dependency_closure_skips_present_and_emits_escrow_pairs_in_topological_order
-        PASS [   0.375s] ( 7/17) publish-stage-port port::test_single_use_extraction::fresh_envelope_and_payload_delegate_operation_and_single_use_extraction
-        PASS [   0.402s] ( 8/17) publish-stage-port port::test::stage_output_operation_maps_all_four_variants_bijectively
-        PASS [   0.406s] ( 9/17) publish-stage-port port::test_single_use_extraction::publish_deployment_extracts_all_single_use_inputs_in_deterministic_order_and_recovers
-        PASS [   0.408s] (10/17) publish-stage-port port::test_single_use_extraction::resume_by_key_envelope_and_payload_report_absent_operation_and_empty_single_use_inputs
-        PASS [   0.409s] (11/17) publish-stage-port port::test_port_and_builders::test_only_constant_time_equality_detects_field_and_variant_differences
-        PASS [   0.415s] (12/17) publish-stage-port port::test_port_and_builders::move_only_port_types_emit_form_descriptor_only_debug_without_leaking_secrets
-        PASS [   0.416s] (13/17) publish-stage-port port::test::dyn_publish_stage_port_dispatches_send_futures_via_boxed_and_ref_handles
-        PASS [   0.417s] (14/17) publish-stage-port port::test_port_and_builders::all_sixteen_owned_object_builders_apply_field_overrides
-        PASS [   0.421s] (15/17) publish-stage-port port::test::settlement_observation_no_effect_and_indeterminate_report_unsettled
-        PASS [   0.435s] (16/17) publish-stage-port port::test_single_use_extraction::set_dynamic_pricing_and_mint_extracts_three_single_use_inputs_in_fixed_order
-        PASS [   0.450s] (17/17) publish-stage-port port::test::settlement_observation_settled_and_definitive_refusal_report_settled
+ Nextest run ID b47f4547-94b5-4bea-a0a9-381daf36f5dc with nextest profile: measure
+    Starting 17 tests across 1 binary (26 tests skipped)
+        PASS [   0.309s] ( 1/17) claim-stage-port port::test_outputs_successor_migration_retirement::valid_stage_outputs_project_operations_and_output_slot_forms
+        PASS [   0.309s] ( 2/17) claim-stage-port port::test_outputs::authority_receipt_and_handover_acceptance_refuse_invalid_outputs
+        PASS [   0.310s] ( 3/17) claim-stage-port port::test_values::sidecar_bundle_validates_root_locators_entries_and_projects_form
+        PASS [   0.318s] ( 4/17) claim-stage-port port::test_inputs_successor_replace_payload::publish_successor_input_validates_all_invariants_and_recovers_single_use_wrappers
+        PASS [   0.332s] ( 5/17) claim-stage-port port::test_values::escrow_hash_card_slot_validates_disclosure_and_projects_form
+        PASS [   0.337s] ( 6/17) claim-stage-port port::test_values::verifier_key_record_validates_id_scheme_window_and_projects_form
+        PASS [   0.351s] ( 7/17) claim-stage-port port::test_outputs::added_sidecar_and_successor_hash_card_refuse_invalid_outputs
+        PASS [   0.354s] ( 8/17) claim-stage-port port::test::port_validation_error_display_covers_all_variants_and_returns_none_source
+        PASS [   0.361s] ( 9/17) claim-stage-port port::test_inputs_sidecar_and_retire::add_sidecar_and_retire_parameter_set_inputs_validate_and_recover_intent
+        PASS [   0.365s] (10/17) claim-stage-port port::test_inputs_escrow_and_sidecar::claim_escrow_input_refuses_invalid_inputs_and_recovers_single_use_wrappers
+        PASS [   0.368s] (11/17) claim-stage-port port::test_values::voucher_spend_key_and_deduplication_identity_enforce_namespace_and_nonce_rules
+        PASS [   0.370s] (12/17) claim-stage-port port::test_inputs_escrow_and_sidecar::claim_escrow_input_admits_pq_with_handover_and_base_dual_signed
+        PASS [   0.371s] (13/17) claim-stage-port port::test::observation_kind_ordering_admission_projections_and_bounds_match_contract
+        PASS [   0.371s] (14/17) claim-stage-port port::test::port_trait_dispatches_dynamically_across_send_futures
+        PASS [   0.373s] (15/17) claim-stage-port port::test_inputs_replace_credential::replace_credential_input_validates_all_invariants_and_recovers_single_use_wrappers
+        PASS [   0.374s] (16/17) claim-stage-port port::test_outputs_successor_migration_retirement::migrated_credential_and_retired_parameter_set_refuse_invalid_outputs
+        PASS [   0.379s] (17/17) claim-stage-port port::test_inputs_payload::payload_enforces_saga_resume_only_and_projects_all_five_input_arms
 ────────────
-     Summary [   0.450s] 17 tests run: 17 passed, 39 skipped
+     Summary [   0.380s] 17 tests run: 17 passed, 26 skipped
