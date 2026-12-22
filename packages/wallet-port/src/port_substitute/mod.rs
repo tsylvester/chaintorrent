@@ -146,3 +146,55 @@
 //!   Decision: exhaustive `match` renders secret-free diagnostic text from canonical `<ClosedSet>::name` spellings, `WalletIdentifier::name`, form descriptors, and secret-free reason text alone, returns `Some(error.as_ref())` from `std::error::Error::source` exclusively on `WalletPortSubstituteError::InvalidActiveSession`, `WalletPortContractError::ProducerContractFailed`, and `WalletPortContractError::ConsumerContractFailed` (`None` on all local variants including `WalletPortContractError::InvalidActiveSession` and on `WalletSubstituteTransportError`), and formats `WalletPortContractDeps` via `std::fmt::Formatter::debug_struct` with static opaque-port placeholders exposing zero concrete adapter internals or secret bytes.
 //!   Dependency: `<ClosedSet>::name`, `WalletIdentifier::name` and `WalletDeclarationError` from [`crate::declaration`], `WalletDisposition::name`, `WalletFailedCapability::name`, and `WalletRecoveryAction::name` from [`crate::error`], `WalletProducerContractError` and `WalletConsumerContractError` from [`crate::call`], and `std::fmt::Formatter::{write_fmt, debug_struct}`.
 //!   Outcome: writes secret-free `Display` / `Debug` output and returns the exact `Option<&(dyn std::error::Error + 'static)>`.
+
+mod diagnostics;
+mod interface;
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod port_contract;
+mod port_contract_cases;
+mod port_contract_seed;
+mod substitute;
+mod substitute_checks;
+mod substitute_invoke;
+mod substitute_refusal_map;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_substitute_faults_and_signing;
+#[cfg(test)]
+mod test_substitute_invoke;
+#[cfg(test)]
+mod test_substitute_lifecycle;
+
+pub use self::interface::{
+    MAX_WALLET_PORT_CONTRACT_CASES, MAX_WALLET_SUBSTITUTE_RECORDED_CALLS,
+    MIN_WALLET_PORT_CONTRACT_CASES, WALLET_SUBSTITUTE_SIGNATURE_DOMAIN_TAG,
+    WalletPortContractCheck, WalletPortContractDeps, WalletPortContractError, WalletPortContractFn,
+    WalletPortContractFuture, WalletPortContractParams, WalletPortContractPayload,
+    WalletPortContractReturn, WalletPortContractSuccessReturn, WalletPortRegressionCase,
+    WalletPortSubstitute, WalletPortSubstituteConfig, WalletPortSubstituteError,
+    WalletPortSubstituteMutationReturn, WalletPortSubstituteSnapshotReturn,
+    WalletPortSubstituteTryNewReturn, WalletSubstituteCallOutcome, WalletSubstituteRecordedCall,
+    WalletSubstituteResponseMode, WalletSubstituteSnapshot, WalletSubstituteTransportError,
+    WalletSubstituteTransportFaultKind,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    WalletPortContractDepsOverrides, WalletPortContractParamsOverrides,
+    WalletPortContractPayloadOverrides, WalletPortContractSuccessReturnOverrides,
+    WalletPortRegressionCaseOverrides, WalletPortSubstituteConfigOverrides,
+    WalletSubstituteRecordedCallOverrides, WalletSubstituteSnapshotOverrides,
+    WalletSubstituteTransportErrorOverrides, build_wallet_port_contract_deps,
+    build_wallet_port_contract_params, build_wallet_port_contract_payload,
+    build_wallet_port_contract_success_return, build_wallet_port_regression_case,
+    build_wallet_port_substitute, build_wallet_port_substitute_config,
+    build_wallet_substitute_recorded_call, build_wallet_substitute_snapshot,
+    build_wallet_substitute_transport_error, mock_run_wallet_port_contract,
+};
+pub use self::port_contract::run_wallet_port_contract;

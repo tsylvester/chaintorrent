@@ -1,11 +1,17 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
-   Doc-tests first_finder_stage_port
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.50s
+   Doc-tests wallet_port
 
-running 3 tests
-test packages\first-finder-stage-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::FirstFinderDurablePhaseAction (line 188) ... ok
-test packages\first-finder-stage-port\src\reconcile\mod.rs - reconcile::reconcile_first_finder_stage (line 297) ... ok
-test packages\first-finder-stage-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::FirstFinderDurableBootstrapPhase (line 33) ... ok
+running 6 tests
+test packages\wallet-port\src\port_substitute\interface_contract.rs - port_substitute::interface_contract::WalletPortContractDeps (line 25) ... ok
+test packages\wallet-port\src\port_substitute\interface.rs - port_substitute::interface::WalletPortSubstitute (line 326) ... ok
+test packages\wallet-port\src\port_substitute\interface.rs - port_substitute::interface::WalletPortContractCheck (line 117) ... ok
+test packages\wallet-port\src\port_substitute\interface_contract.rs - port_substitute::interface_contract::WalletPortContractError (line 122) ... ok
+test packages\wallet-port\src\port_substitute\interface.rs - port_substitute::interface::WalletSubstituteResponseMode (line 38) ... ok
+test packages\wallet-port\src\port_substitute\port_contract.rs - port_substitute::port_contract::run_wallet_port_contract (line 136) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.04s
 
-all doctests ran in 2.00s; merged doctests compilation took 1.83s
+all doctests ran in 3.09s; merged doctests compilation took 2.81s
