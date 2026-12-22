@@ -1,0 +1,3 @@
+//! Uniquely owned thread-safe `RedbIdempotencyStoreError` confining `redb` storage failures while preserving inner `ClockError`, `FilesystemError`, and `AtRestCipherError` causes and unconsumed single-use custody slots.
+//!
+//! Cross-references [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`clock_port::declaration`], [`clock_port::error`], [`filesystem_port::declaration`], [`filesystem_port::error`], [`at_rest_cipher_port::declaration`], [`at_rest_cipher_port::error`], [`idempotency_store_port::declaration`], and [`idempotency_store_port::error`].

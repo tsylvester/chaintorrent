@@ -1,0 +1,3 @@
+//! Static `IdempotencyStoreDeclaration` for `IdempotencyStoreIdentifier::Redb` declaring inner `clock-port`, `filesystem-port`, and `at-rest-cipher-port` selections and narrowing holder-scoped authority bounds.
+//!
+//! Cross-references [`crate::settings`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], [`protocol_products::intent_and_voucher_forms`], [`clock_port::declaration`], [`filesystem_port::declaration`], [`at_rest_cipher_port::declaration`], and [`idempotency_store_port::declaration`].
