@@ -78,7 +78,7 @@ Refines the remaining `7` of `8` `ISignaturePort` concretes (`3` hedged concrete
 
 ```
 packages/
-  concrete-signature-ml-dsa-65/       Cargo.toml, src/lib.rs, fuzz/Cargo.toml (pure-Rust fips204 0.5.0 Category 3 ML-DSA-65 hedged ISignaturePort concrete; ctx <= 255 B)
+  concrete-signature-ml-dsa-65/       Cargo.toml, src/lib.rs, fuzz/Cargo.toml (pure-Rust fips204 0.5.2 Category 3 ML-DSA-65 hedged ISignaturePort concrete; ctx <= 255 B)
     src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-03]
     src/declaration/                  static MlDsa65Declaration (SignatureIdentifier::MlDsa65, RandomSource, fixed 32 B inner entropy-port selection) [CR-03, LC-13]
     src/error/                        MlDsa65Error preserving inner EntropyError & unconsumed SingleUseSigningMaterial [CR-03]
