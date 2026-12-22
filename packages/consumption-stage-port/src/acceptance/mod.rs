@@ -152,3 +152,419 @@
 //!   Decision: every composition refusal originates directly in `consumption-stage-port/acceptance` with zero wrapped callee error.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod slot_checks;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_declaration_and_policy;
+#[cfg(test)]
+mod test_inputs_and_slots;
+#[cfg(test)]
+mod test_plan_forms;
+#[cfg(test)]
+mod test_refusal_diagnostics;
+#[cfg(test)]
+mod test_unwrap_and_single_use;
+mod validation;
+
+use crate::declaration::{
+    ConsumptionInputSlot, ConsumptionOutputFormDescriptor, ConsumptionOutputInheritance,
+    ConsumptionStageMemberDeclaration, ConsumptionStagePlanParams,
+};
+
+pub use interface::{
+    AdmitConsumptionStageCompositionFn, AuthorizeAttemptInputForms, ConsumptionFreshnessWindowKind,
+    ConsumptionStageAcceptanceReturn, ConsumptionStageCompositionRefusal,
+    ConsumptionStageInputForms, EvaluateIntervalZeroizationInputForms,
+    UnwrapAndDecryptGroupInputForms,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    AuthorizeAttemptInputFormsOverrides, EvaluateIntervalZeroizationInputFormsOverrides,
+    UnwrapAndDecryptGroupInputFormsOverrides, build_authorize_attempt_input_forms,
+    build_evaluate_interval_zeroization_input_forms, build_unwrap_and_decrypt_group_input_forms,
+    mock_admit_consumption_stage_composition,
+};
+
+/// Pure pre-run DAG fold and receipt acceptance function checking member declarations, stage plan parameters, and closed input form descriptors without reading runtime payload bytes (`IC-05`, `EC-01`..`EC-08`, `CR-01`, `CR-04`, `CR-08`, `XA-06`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, EC-03, EC-04, EC-05, XA-06, BRANCH-ACCEPT-AUTHORIZE-ATTEMPT-ADMITTED, BRANCH-ACCEPT-EMPTY-ATTEMPT-CONTEXT-FORM-SET, BRANCH-REFUSAL-DISPLAY-SECRET-FREE, BRANCH-REFUSAL-SOURCE-NONE
+/// // Contract: admit_consumption_stage_composition admits aligned AuthorizeAttempt form descriptors and refuses an empty attempt-context batch with a secret-free EmptyAttemptContextFormSet refusal whose Error::source() is None.
+/// // Arrange: default ChainPq member declaration, AuthorizeAttempt plan params, one valid AttemptContextFormSummary batch, and an empty batch.
+/// // Act: call admit_consumption_stage_composition on both batches.
+/// // Assert: valid batch returns Ok(ConsumptionOutputFormDescriptor::AttemptAuthorization { .. }) and empty batch returns Err(EmptyAttemptContextFormSet) with non-empty Display and source() == None.
+/// use std::collections::BTreeSet;
+/// use std::error::Error;
+///
+/// use boundary_wrappers::secret_wrapper::{SecretFormDescriptor, SecretMaterialKind};
+/// use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+/// use consumption_stage_port::acceptance::{
+///     AuthorizeAttemptInputForms, ConsumptionStageCompositionRefusal, ConsumptionStageInputForms,
+///     admit_consumption_stage_composition,
+/// };
+/// use consumption_stage_port::declaration::{
+///     AcquisitionSourceKind, AttemptAuthorizationFormDescriptor, AttemptAuthorizationFormParams,
+///     AttemptContextFormSummary, ConsumptionCrashRepetition, ConsumptionCrossSlotRelation,
+///     ConsumptionEffectClassification, ConsumptionInnerFamilyKind, ConsumptionInputSlot,
+///     ConsumptionOperationKind, ConsumptionOutputFormDescriptor, ConsumptionOutputInheritance,
+///     ConsumptionPostAdmissionRefusal, ConsumptionStageIdentifier,
+///     ConsumptionStageMemberDeclaration, ConsumptionStageMemberDeclarationConstructorParams,
+///     ConsumptionStagePlanParams, ConsumptionStagePlanParamsConstructorParams,
+///     DecryptAndZeroizationFormDescriptor, DecryptAndZeroizationFormParams,
+///     HardZeroizationPolicy, HardZeroizationPolicyConstructorParams,
+///     PendingSettlementBackoffBounds, PendingSettlementBackoffParams,
+///     PieceAcquisitionReceiptFormDescriptor, PieceAcquisitionReceiptFormParams,
+///     PreDecapsulationReceiptFormDescriptor, PreDecapsulationReceiptFormParams, QuorumViewPolicy,
+///     QuorumViewPolicyConstructorParams,
+/// };
+/// use protocol_products::capsule_and_key_forms::{
+///     CapsuleFormDescriptor, EncapsulatedKeyFormDescriptor, PIECE_GROUP_KEY_ENCODED_BYTES,
+///     PieceGroupKeyFormDescriptor, SidecarEntryFormDescriptor, SidecarWrapSuiteIdentifier,
+///     WrappedPieceGroupKeyFormDescriptor,
+/// };
+/// use protocol_products::compatibility_suite::{
+///     CompatibilityStatementFormDescriptor, DeploymentHashCardFormDescriptor,
+///     ReleaseCompatibilitySetFormDescriptor, SuiteChainFormsIdentifier,
+/// };
+/// use protocol_products::credential_forms::{
+///     CredentialForm, CredentialProductFormDescriptor, ParameterSetFormDescriptor,
+/// };
+/// use protocol_products::deployment_identity::{
+///     DeploymentIdFormDescriptor, EntitlementIdFormDescriptor, IntervalIndexFormDescriptor,
+///     ParameterSetDigestFormDescriptor, PrincipalIdFormDescriptor, SettlementTierIdentifier,
+/// };
+/// use protocol_products::envelope_and_pop_forms::{
+///     EnvelopeAlgebraIdentifier, EnvelopeProductFormDescriptor, EnvelopeSecretKeyFormDescriptor,
+/// };
+/// use protocol_products::key_commitment::HandshakeKeyCommitmentFormDescriptor;
+/// use protocol_products::merkle_commitment::{
+///     CommitmentSchemeId, MerkleCodecKind, MerkleOutboardForm, MerkleRootForm,
+///     MerkleVerifiedSliceForm, PlaintextRootDisclosureMode,
+/// };
+/// use protocol_products::piece_geometry::{
+///     CounterLayout, ExtentWireWidth, GroupIndexForm, PieceGeometryForm,
+/// };
+/// use protocol_products::swarm_locators::{SwarmCodecKind, SwarmLocatorForm};
+///
+/// // Arrange
+/// let su_form = SingleUseFormDescriptor::Unscoped {
+///     secret_form: SecretFormDescriptor::PieceGroupKey {
+///         declared_byte_length: PIECE_GROUP_KEY_ENCODED_BYTES,
+///     },
+/// };
+/// let declaration = ConsumptionStageMemberDeclaration::try_new(
+///     ConsumptionStageMemberDeclarationConstructorParams {
+///         identifier: ConsumptionStageIdentifier::ReadPath,
+///         accepted_operations: BTreeSet::from(ConsumptionOperationKind::ALL),
+///         accepted_hash_card_forms: BTreeSet::from([
+///             DeploymentHashCardFormDescriptor::ExplicitPublisherPublicRightsHolder,
+///         ]),
+///         accepted_statement_forms: BTreeSet::from([
+///             CompatibilityStatementFormDescriptor::PurePostQuantumLattice,
+///         ]),
+///         accepted_release_set_forms: BTreeSet::from([
+///             ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
+///         ]),
+///         accepted_piece_geometry_forms: BTreeSet::from(PieceGeometryForm::ALL),
+///         accepted_group_index_forms: BTreeSet::from(GroupIndexForm::ALL),
+///         accepted_commitment_schemes: BTreeSet::from([CommitmentSchemeId::CtMerkle512_4kV1]),
+///         accepted_disclosure_modes: BTreeSet::from([PlaintextRootDisclosureMode::Public]),
+///         accepted_plaintext_outboard_forms: BTreeSet::from([
+///             MerkleOutboardForm::PlaintextPublic {
+///                 codec_kind: MerkleCodecKind::EvmAbi,
+///             },
+///         ]),
+///         accepted_swarm_locator_forms: BTreeSet::from([
+///             SwarmLocatorForm::MerkleStreamDeploymentCiphertext {
+///                 scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///                 codec_kind: SwarmCodecKind::EvmAbi,
+///             },
+///             SwarmLocatorForm::MerkleStreamDeploymentSidecar {
+///                 scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///                 codec_kind: SwarmCodecKind::EvmAbi,
+///             },
+///         ]),
+///         accepted_credential_forms: BTreeSet::from([CredentialForm::C12MpCat5Asset]),
+///         accepted_envelope_algebras: BTreeSet::from([EnvelopeAlgebraIdentifier::ModuleLweCat5]),
+///         accepted_wrap_suites: BTreeSet::from([SidecarWrapSuiteIdentifier::Kmac256OptionH1]),
+///         accepted_chain_forms: BTreeSet::from([SuiteChainFormsIdentifier::ChainPq]),
+///         accepted_handshake_key_forms: BTreeSet::from([
+///             HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///         ]),
+///         accepted_single_use_decrypt_forms: BTreeSet::from([su_form]),
+///         required_cross_slot_relations: BTreeSet::from(ConsumptionCrossSlotRelation::ALL),
+///         fixed_inner_families: BTreeSet::from(ConsumptionInnerFamilyKind::ALL),
+///         effect_classification: ConsumptionEffectClassification::NonIrreversibleReadOnly,
+///         crash_repetition: ConsumptionCrashRepetition::ReexecuteFromFreshStateView,
+///         post_admission_refusal: ConsumptionPostAdmissionRefusal::CanRefuseWithoutIrreversibleEffect,
+///         min_quorum_configured_nodes: 3,
+///         min_quorum_required_agreements: 2,
+///         max_freshness_window_seconds: 600,
+///         max_pending_settlement_attempts: 8,
+///         max_batch_size: 32,
+///     },
+/// )?;
+/// let authorization_form = AttemptAuthorizationFormDescriptor::try_new(
+///     AttemptAuthorizationFormParams {
+///         chain_forms: SuiteChainFormsIdentifier::ChainPq,
+///         principal_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+///         entitlement_form: EntitlementIdFormDescriptor::ProtocolBytes64,
+///         interval_form: IntervalIndexFormDescriptor::UnconstrainedU64,
+///         handshake_key_form: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///         device_key_form: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///         min_settlement_tier: SettlementTierIdentifier::Soft,
+///         is_priced: true,
+///         require_chain_pq_state_and_receipt_proofs: true,
+///     },
+/// )?;
+/// let plan_params = ConsumptionStagePlanParams::try_new(
+///     ConsumptionStagePlanParamsConstructorParams {
+///         operation: ConsumptionOperationKind::AuthorizeAttempt,
+///         pre_decapsulation_form: PreDecapsulationReceiptFormDescriptor::try_new(
+///             PreDecapsulationReceiptFormParams {
+///                 hash_card_form:
+///                     DeploymentHashCardFormDescriptor::ExplicitPublisherPublicRightsHolder,
+///                 statement_form: CompatibilityStatementFormDescriptor::PurePostQuantumLattice,
+///                 release_set_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
+///                 piece_geometry_form: PieceGeometryForm::EvmAbi {
+///                     counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+///                     extent_width: ExtentWireWidth::SixtyFour,
+///                 },
+///                 group_index_form: GroupIndexForm::EvmAbi,
+///                 sidecar_entry_form: SidecarEntryFormDescriptor::C12MpCat5AssetKmac256,
+///                 sidecar_root_form: MerkleRootForm::Sidecar {
+///                     scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///                     codec_kind: MerkleCodecKind::EvmAbi,
+///                 },
+///                 chain_forms: SuiteChainFormsIdentifier::ChainPq,
+///             },
+///         )?,
+///         acquisition_form: PieceAcquisitionReceiptFormDescriptor::try_new(
+///             PieceAcquisitionReceiptFormParams {
+///                 commitment_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
+///                 plaintext_disclosure_mode: PlaintextRootDisclosureMode::Public,
+///                 ciphertext_slice_form: MerkleVerifiedSliceForm::Ciphertext {
+///                     scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///                     codec_kind: MerkleCodecKind::EvmAbi,
+///                 },
+///                 sidecar_slice_form: MerkleVerifiedSliceForm::Sidecar {
+///                     scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///                     codec_kind: MerkleCodecKind::EvmAbi,
+///                 },
+///                 plaintext_root_form: MerkleRootForm::PlaintextPublic {
+///                     codec_kind: MerkleCodecKind::EvmAbi,
+///                 },
+///                 plaintext_outboard_form: Some(MerkleOutboardForm::PlaintextPublic {
+///                     codec_kind: MerkleCodecKind::EvmAbi,
+///                 }),
+///                 verification_secret_form: None,
+///                 ciphertext_locator_form: SwarmLocatorForm::MerkleStreamDeploymentCiphertext {
+///                     scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///                     codec_kind: SwarmCodecKind::EvmAbi,
+///                 },
+///                 sidecar_locator_form: SwarmLocatorForm::MerkleStreamDeploymentSidecar {
+///                     scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///                     codec_kind: SwarmCodecKind::EvmAbi,
+///                 },
+///                 source_kind: AcquisitionSourceKind::MultiHomedCombined,
+///             },
+///         )?,
+///         authorization_form,
+///         decrypt_form: DecryptAndZeroizationFormDescriptor::try_new(
+///             DecryptAndZeroizationFormParams {
+///                 credential_form: CredentialForm::C12MpCat5Asset,
+///                 envelope_form: EnvelopeProductFormDescriptor::from_credential_form(
+///                     CredentialForm::C12MpCat5Asset,
+///                 ),
+///                 envelope_secret_key_form: EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient,
+///                 parameter_set_form: ParameterSetFormDescriptor::C12MpCat5Asset,
+///                 credential_product_form: CredentialProductFormDescriptor::C12MpCat5Asset,
+///                 capsule_form: CapsuleFormDescriptor::C12MpCat5Asset,
+///                 encapsulated_key_form: EncapsulatedKeyFormDescriptor::C12MpCat5Asset,
+///                 piece_group_key_form: PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour,
+///                 wrapped_key_form: WrappedPieceGroupKeyFormDescriptor::Kmac256SixtyFourIvSixtyFour,
+///                 single_use_decrypt_input_form: su_form,
+///                 stop_attempts_tier: SettlementTierIdentifier::Soft,
+///                 zeroization_tier: SettlementTierIdentifier::Hard,
+///             },
+///         )?,
+///         quorum_policy: QuorumViewPolicy::try_new(QuorumViewPolicyConstructorParams {
+///             configured_node_count: 3,
+///             required_agreement_count: 2,
+///             tau_soft_seconds: 120,
+///             tau_wallet_seconds: 300,
+///             require_chain_pq_proofs: true,
+///         })?,
+///         pending_settlement_backoff: PendingSettlementBackoffBounds::try_new(
+///             PendingSettlementBackoffParams {
+///                 max_attempts: 4,
+///                 initial_delay_millis: 250,
+///                 max_delay_millis: 4_000,
+///                 total_deadline_millis: 30_000,
+///                 jitter_basis_points: 1_000,
+///             },
+///         )?,
+///         zeroization_policy: HardZeroizationPolicy::try_new(
+///             HardZeroizationPolicyConstructorParams {
+///                 stop_attempts_tier: SettlementTierIdentifier::Soft,
+///                 destroy_decrypt_material_tier: SettlementTierIdentifier::Hard,
+///                 retain_persistent_custody_on_interval_end: true,
+///                 purge_envelopes_on_device_revocation: true,
+///                 memory_only_material_kinds: BTreeSet::from([
+///                     SecretMaterialKind::DecryptedCredential,
+///                     SecretMaterialKind::PieceGroupKey,
+///                     SecretMaterialKind::CipherState,
+///                     SecretMaterialKind::DerivedKeyMaterial,
+///                 ]),
+///             },
+///         )?,
+///         max_batch_size: 16,
+///     },
+/// )?;
+/// let valid_inputs = ConsumptionStageInputForms::AuthorizeAttempt(AuthorizeAttemptInputForms {
+///     attempt_context_forms: BTreeSet::from([AttemptContextFormSummary {
+///         asset_root_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
+///         deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+///         parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+///         entitlement_contract_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+///         entitlement_id_form: EntitlementIdFormDescriptor::ProtocolBytes64,
+///         holder_identity_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+///         bound_handshake_key_form: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///         device_key_commitment_form: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///         interval_index_form: IntervalIndexFormDescriptor::UnconstrainedU64,
+///         declared_tier: SettlementTierIdentifier::Soft,
+///     }]),
+/// });
+/// let empty_inputs = ConsumptionStageInputForms::AuthorizeAttempt(AuthorizeAttemptInputForms {
+///     attempt_context_forms: BTreeSet::new(),
+/// });
+///
+/// // Act
+/// let admitted = admit_consumption_stage_composition(&declaration, &plan_params, &valid_inputs)?;
+/// let refused = admit_consumption_stage_composition(&declaration, &plan_params, &empty_inputs)
+///     .expect_err("empty attempt-context batch must be refused");
+///
+/// // Assert
+/// assert_eq!(
+///     admitted,
+///     ConsumptionOutputFormDescriptor::AttemptAuthorization {
+///         authorization_form,
+///         inheritance: ConsumptionOutputInheritance {
+///             deployment_id_slot: ConsumptionInputSlot::AttemptContext,
+///             parameter_set_slot: ConsumptionInputSlot::AttemptContext,
+///             piece_geometry_slot: ConsumptionInputSlot::PieceGeometry,
+///             credential_slot: ConsumptionInputSlot::Credential,
+///             attempt_context_slot: ConsumptionInputSlot::AttemptContext,
+///             plaintext_root_slot: ConsumptionInputSlot::MerkleRoot,
+///             plaintext_outboard_slot: Some(ConsumptionInputSlot::PlaintextOutboard),
+///         },
+///     }
+/// );
+/// assert_eq!(refused, ConsumptionStageCompositionRefusal::EmptyAttemptContextFormSet);
+/// assert!(refused.to_string().contains("attempt_context"));
+/// assert!(refused.source().is_none());
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn admit_consumption_stage_composition(
+    declaration: &ConsumptionStageMemberDeclaration,
+    plan_params: &ConsumptionStagePlanParams,
+    input_forms: &ConsumptionStageInputForms,
+) -> ConsumptionStageAcceptanceReturn {
+    let operation = plan_params.operation();
+    if !declaration.accepted_operations().contains(&operation) {
+        return Err(ConsumptionStageCompositionRefusal::OperationNotAccepted { operation });
+    }
+    let actual_operation = input_forms.operation();
+    if actual_operation != operation {
+        return Err(
+            ConsumptionStageCompositionRefusal::OperationInputFormMismatch {
+                expected_operation: operation,
+                actual_operation,
+            },
+        );
+    }
+    validation::validate_required_inner_families(declaration, plan_params)?;
+    validation::validate_required_cross_slot_relations(declaration, plan_params)?;
+    validation::validate_policy_ceilings(declaration, plan_params)?;
+    validation::validate_plan_forms(declaration, plan_params)?;
+
+    let plaintext_outboard_slot = plan_params
+        .acquisition_form()
+        .plaintext_outboard_form()
+        .map(|_| ConsumptionInputSlot::PlaintextOutboard);
+
+    match input_forms {
+        ConsumptionStageInputForms::AuthorizeAttempt(forms) => {
+            if forms.attempt_context_forms.is_empty() {
+                return Err(ConsumptionStageCompositionRefusal::EmptyAttemptContextFormSet);
+            }
+            for &summary in &forms.attempt_context_forms {
+                slot_checks::validate_attempt_context_form(plan_params, summary)?;
+            }
+            Ok(ConsumptionOutputFormDescriptor::AttemptAuthorization {
+                authorization_form: plan_params.authorization_form(),
+                inheritance: ConsumptionOutputInheritance {
+                    deployment_id_slot: ConsumptionInputSlot::AttemptContext,
+                    parameter_set_slot: ConsumptionInputSlot::AttemptContext,
+                    piece_geometry_slot: ConsumptionInputSlot::PieceGeometry,
+                    credential_slot: ConsumptionInputSlot::Credential,
+                    attempt_context_slot: ConsumptionInputSlot::AttemptContext,
+                    plaintext_root_slot: ConsumptionInputSlot::MerkleRoot,
+                    plaintext_outboard_slot,
+                },
+            })
+        }
+        ConsumptionStageInputForms::UnwrapCredentialAndDecryptGroup(forms) => {
+            slot_checks::validate_unwrap_input_forms(declaration, plan_params, forms)?;
+            let acquisition_form = plan_params.acquisition_form();
+            let decrypt_form = plan_params.decrypt_form();
+            Ok(ConsumptionOutputFormDescriptor::DecryptedPieceGroup {
+                acquisition_form,
+                decrypt_form,
+                piece_geometry_form: plan_params.pre_decapsulation_form().piece_geometry_form(),
+                plaintext_output_form: acquisition_form.emitted_plaintext_output_form(),
+                inheritance: ConsumptionOutputInheritance {
+                    deployment_id_slot: ConsumptionInputSlot::HashCard,
+                    parameter_set_slot: ConsumptionInputSlot::ParameterSet,
+                    piece_geometry_slot: ConsumptionInputSlot::PieceGeometry,
+                    credential_slot: ConsumptionInputSlot::Credential,
+                    attempt_context_slot: ConsumptionInputSlot::AttemptContext,
+                    plaintext_root_slot: ConsumptionInputSlot::MerkleRoot,
+                    plaintext_outboard_slot,
+                },
+            })
+        }
+        ConsumptionStageInputForms::EvaluateIntervalZeroization(forms) => {
+            slot_checks::validate_attempt_context_form(plan_params, forms.attempt_context_form)?;
+            slot_checks::validate_single_use_decrypt_forms(
+                declaration,
+                plan_params,
+                &forms.live_single_use_forms,
+                false,
+            )?;
+            Ok(ConsumptionOutputFormDescriptor::IntervalZeroization {
+                stop_attempts_tier: plan_params.zeroization_policy().stop_attempts_tier(),
+                zeroization_tier: plan_params
+                    .zeroization_policy()
+                    .destroy_decrypt_material_tier(),
+                inheritance: ConsumptionOutputInheritance {
+                    deployment_id_slot: ConsumptionInputSlot::AttemptContext,
+                    parameter_set_slot: ConsumptionInputSlot::AttemptContext,
+                    piece_geometry_slot: ConsumptionInputSlot::PieceGeometry,
+                    credential_slot: ConsumptionInputSlot::Credential,
+                    attempt_context_slot: ConsumptionInputSlot::AttemptContext,
+                    plaintext_root_slot: ConsumptionInputSlot::MerkleRoot,
+                    plaintext_outboard_slot,
+                },
+            })
+        }
+    }
+}
