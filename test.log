@@ -1,39 +1,27 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Blocking waiting for file lock on package cache
-   Compiling payment-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-payment-decl\packages\payment-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.05s
+   Compiling submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-spare-05\packages\submission-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.64s
 ────────────
- Nextest run ID 478e5102-0cdf-4eb8-9a66-30e7f47aa7d7 with nextest profile: measure
-    Starting 27 tests across 1 binary (24 tests skipped)
-        PASS [   0.432s] ( 1/27) payment-port acceptance::test_forms_and_finality::admit_refuses_input_form_member_mismatch
-        PASS [   0.469s] ( 2/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_expiry_window_exceeding_declaration_cap
-        PASS [   0.472s] ( 3/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_absent_or_disagreeing_payment_asset
-        PASS [   0.482s] ( 4/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_invalid_member_declaration_with_downcastable_source
-        PASS [   0.493s] ( 5/27) payment-port acceptance::test_forms_and_finality::admit_refuses_invalid_input_forms_and_preserves_declaration_source
-        PASS [   0.498s] ( 6/27) payment-port acceptance::test::closed_set_posture_and_wiring_canonical_order
-        PASS [   0.509s] ( 7/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_inverted_amount_bounds
-        PASS [   0.509s] ( 8/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_unsupported_chain_namespace
-        PASS [   0.512s] ( 9/27) payment-port acceptance::test_forms_and_finality::admit_refuses_invalid_compensable_finalizer_wiring
-        PASS [   0.521s] (10/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_invalid_plan_params_and_propagates_declaration_error
-        PASS [   0.522s] (11/27) payment-port acceptance::test_forms_and_finality::admit_refuses_terminal_stage_with_finalizer_or_compensation_wiring
-        PASS [   0.527s] (12/27) payment-port acceptance::test_admitted_and_refusal::admit_accepts_terminal_delivery_release_and_expiry_refund
-        PASS [   0.528s] (13/27) payment-port acceptance::test_forms_and_finality::admit_refuses_input_form_operation_mismatch
-        PASS [   0.531s] (14/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_declared_amount_exceeding_maximum
-        PASS [   0.532s] (15/27) payment-port acceptance::test_forms_and_finality::admit_refuses_invalid_compensable_compensation_wiring
-        PASS [   0.533s] (16/27) payment-port acceptance::test_forms_and_finality::admit_refuses_unaccepted_input_form_absent_from_declaration
-        PASS [   0.534s] (17/27) payment-port acceptance::test_forms_and_finality::admit_refuses_input_form_tier_below_plan_minimum
-        PASS [   0.535s] (18/27) payment-port acceptance::test::acceptance_builders_and_function_mock_align_with_production_signature
-        PASS [   0.540s] (19/27) payment-port acceptance::test_admitted_and_refusal::refusal_display_and_error_source_cover_all_variants_secret_free
-        PASS [   0.541s] (20/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_declared_amount_below_minimum
-        PASS [   0.541s] (21/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_plan_member_mismatch
-        PASS [   0.543s] (22/27) payment-port acceptance::test::downstream_refusal_posture_spelling_wire_code_and_round_trip
-        PASS [   0.545s] (23/27) payment-port acceptance::test_forms_and_finality::admit_refuses_input_form_chain_namespace_mismatch
-        PASS [   0.547s] (24/27) payment-port acceptance::test::downstream_refusal_posture_refuses_unknown_names_and_wire_codes
-        PASS [   0.548s] (25/27) payment-port acceptance::test_admitted_and_refusal::admit_accepts_compensable_lock_across_members_postures_and_in_bounds_amounts
-        PASS [   0.548s] (26/27) payment-port acceptance::test_forms_and_finality::admit_refuses_terminal_stage_upstream_of_refusal_capable_stage
-        PASS [   0.551s] (27/27) payment-port acceptance::test_plan_and_bounds::admit_refuses_call_deadline_exceeding_declaration_cap
+ Nextest run ID 74bae17f-0bac-409a-8011-e5bb7d226f94 with nextest profile: measure
+    Starting 19 tests across 1 binary
+        PASS [   0.238s] ( 1/19) submission-port declaration::test_plan_decl_and_conformance::member_declaration_admits_accepted_tls_profile_and_refuses_unaccepted_form
+        PASS [   0.297s] ( 2/19) submission-port declaration::test_identifiers_and_dedup::closed_sets_enforce_strict_order_and_boundary_admission
+        PASS [   0.306s] ( 3/19) submission-port declaration::test_receipt_and_outcome::submission_receipt_validates_roundtrips_and_converts_to_output_slot
+        PASS [   0.314s] ( 4/19) submission-port declaration::test_plan_decl_and_conformance::submission_plan_parameters_validates_all_policy_and_bound_rules
+        PASS [   0.325s] ( 5/19) submission-port declaration::test_quota::quota_allowance_roundtrips_admits_actions_and_performs_checked_debit
+        PASS [   0.331s] ( 6/19) submission-port declaration::test_dedup_key::deduplication_key_try_new_refuses_invalid_principals_zero_fields_and_replay_mode
+        PASS [   0.331s] ( 7/19) submission-port declaration::test_plan_decl_and_conformance::submission_member_declaration_enforces_sets_sponsorship_finality_and_inheritance
+        PASS [   0.336s] ( 8/19) submission-port declaration::test_quota::quota_allowance_try_new_refuses_invalid_limits_windows_and_actions
+        PASS [   0.340s] ( 9/19) submission-port declaration::test_quota_decode::quota_allowance_decode_receipt_refuses_mismatched_and_corrupt_frames
+        PASS [   0.347s] (10/19) submission-port declaration::test_dedup_key::deduplication_key_from_view_roundtrips_fingerprints_and_rejects_malformed
+        PASS [   0.347s] (11/19) submission-port declaration::test::standalone_function_mocks_match_production_functions
+        PASS [   0.353s] (12/19) submission-port declaration::test_error_and_conformance::error_display_source_and_form_conformance_runner_succeed
+        PASS [   0.355s] (13/19) submission-port declaration::test_receipt_and_outcome::owned_products_compute_domain_separated_keyed_digests_and_enforce_bounds
+        PASS [   0.361s] (14/19) submission-port declaration::test_identifiers_and_dedup::form_descriptor_projections_and_standalone_helpers_enforce_policy
+        PASS [   0.362s] (15/19) submission-port declaration::test_identifiers_and_dedup::policy_predicates_classify_funding_finality_slots_payments_and_status
+        PASS [   0.362s] (16/19) submission-port declaration::test_sponsorship_and_quota::sponsorship_envelope_try_new_refuses_all_invalid_invariants
+        PASS [   0.363s] (17/19) submission-port declaration::test::persisted_fuzz_regression_cases_fail_closed_across_all_decoders
+        PASS [   0.364s] (18/19) submission-port declaration::test_receipt_and_outcome::submission_outcome_record_validates_narrows_roundtrips_and_fingerprints
+        PASS [   0.364s] (19/19) submission-port declaration::test_sponsorship_and_quota::sponsorship_envelope_roundtrips_unsigned_frame_and_rejects_corrupt_wire
 ────────────
-     Summary [   0.552s] 27 tests run: 27 passed, 24 skipped
+     Summary [   0.365s] 19 tests run: 19 passed, 0 skipped

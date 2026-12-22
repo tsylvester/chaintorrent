@@ -343,3 +343,57 @@
 //!   Decision: replays persisted fixtures, checks deterministic encode/decode round-trips, verifies signature-byte invariance of `SubmissionDeduplicationKey::from_signed_intent_view` and `SponsorshipEnvelopeView::encode_unsigned_envelope_frame` (`X33`), and verifies every malformed sample is refused fail-closed.
 //!   Dependency: `SponsorshipEnvelope::decode_receipt`, `QuotaAllowance::decode_receipt`, `SubmissionReceipt::decode_receipt`, `SubmissionOutcomeRecord::decode_canonical`, and `SubmissionDeduplicationKey::from_signed_intent_view`.
 //!   Outcome: returns `Ok(SubmissionDeclarationConformanceSuccessReturn { cases_verified })` when every fixture and seeded sample conforms, or `Err(SubmissionDeclarationConformanceError)` (`ValidSampleDecodeFailed`, `NonDeterministicReencode`, `UnsignedTranscriptMutatedBySignature`, or `MalformedSampleAccepted`) on the violating check.
+
+mod codec;
+mod error_display;
+mod identifier_policies;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod interface_plan_and_decl;
+mod interface_products;
+mod member_declaration;
+mod plan_and_decl;
+mod quota;
+mod receipt_and_outcome;
+mod sponsorship_and_quota;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_plan_and_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_quota_and_receipt;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_dedup_key;
+#[cfg(test)]
+mod test_error_and_conformance;
+#[cfg(test)]
+mod test_identifiers_and_dedup;
+#[cfg(test)]
+mod test_plan_decl_and_conformance;
+#[cfg(test)]
+mod test_quota;
+#[cfg(test)]
+mod test_quota_decode;
+#[cfg(test)]
+mod test_receipt_and_outcome;
+#[cfg(test)]
+mod test_sponsorship_and_quota;
+
+pub use identifier_policies::{
+    is_action_sponsorable_on_free_path, signed_intent_single_use_form_descriptor,
+};
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;

@@ -1,11 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
-   Doc-tests payment_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+   Doc-tests submission_port
 
 running 3 tests
-test packages\payment-port\src\acceptance\interface.rs - acceptance::interface::PaymentCompositionRefusal (line 136) ... ok
-test packages\payment-port\src\acceptance\interface.rs - acceptance::interface::DownstreamRefusalPosture (line 17) ... ok
-test packages\payment-port\src\acceptance\evaluate.rs - acceptance::evaluate::admit_payment_composition (line 229) ... ok
+test packages\submission-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::SubmissionIdentifier (line 141) ... ok
+test packages\submission-port\src\declaration\interface_plan_and_decl.rs - declaration::interface_plan_and_decl::SubmissionPlanParameters (line 69) ... ok
+test packages\submission-port\src\declaration\interface_products.rs - declaration::interface_products::SubmissionDeduplicationKey (line 66) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-all doctests ran in 2.29s; merged doctests compilation took 2.17s
+all doctests ran in 1.63s; merged doctests compilation took 1.54s
