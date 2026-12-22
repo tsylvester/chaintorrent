@@ -223,3 +223,256 @@
 //!   Decision: exhaustive `match` formats secret-free, concrete-independent composition-refusal diagnostics exclusively from closed identifier `name()` spellings, `SingleUseFormDescriptor::fmt`, numeric bounds, and booleans, and `source(&self)` returns `None` for every variant (`IC-05`, `PC-03` to `PC-07`, `CD-06`, `LC-09`, `X33`).
 //!   Dependency: closed identifier `name()` methods, `SingleUseFormDescriptor::fmt`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free composition-refusal diagnostics and returns `std::fmt::Result` on `fmt` and `None` on `source`.
+
+mod claim_escrow_checks;
+mod error_fmt;
+mod error_fmt_summary;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod operation_checks;
+mod plan_checks;
+mod replacement_checks;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admitted_add_sidecar_and_retire;
+#[cfg(test)]
+mod test_admitted_successor_and_replace;
+#[cfg(test)]
+mod test_claim_escrow_and_handover;
+#[cfg(test)]
+mod test_handover;
+#[cfg(test)]
+mod test_plan_and_finality;
+#[cfg(test)]
+mod test_refusal_diagnostics;
+#[cfg(test)]
+mod test_replacement_and_tables;
+#[cfg(test)]
+mod test_sidecar_successor_replacement_and_tables;
+#[cfg(test)]
+mod test_slots_intent_and_escrow;
+
+use crate::declaration::ClaimStageMemberDeclaration;
+
+pub use interface::{
+    AdmitClaimStageCompositionFn, ClaimStageAcceptancePlanParams, ClaimStageAcceptanceReturn,
+    ClaimStageCompositionRefusal, ClaimStageFinalityOrderingContext, ClaimStageInputForms,
+    ClaimStageOutputForms,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    ClaimStageAcceptancePlanParamsOverrides, ClaimStageFinalityOrderingContextOverrides,
+    ClaimStageInputFormsOverrides, ClaimStageOutputFormsOverrides,
+    build_claim_stage_acceptance_plan_params, build_claim_stage_finality_ordering_context,
+    build_claim_stage_input_forms, build_claim_stage_output_forms,
+    mock_admit_claim_stage_composition,
+};
+
+use self::operation_checks::validate_operation_and_build_output_forms;
+use self::plan_checks::{
+    validate_plan_and_collaborators, validate_slot_integrity_and_shared_slots,
+};
+
+/// Pure pre-run DAG fold and pre-decode receipt compatibility function for `claim-stage-port` evaluating member declarations, stage plan parameters, collaborator parity, finality ordering, and closed input form descriptors with zero runtime payload reads (`IC-05`, `PC-03` to `PC-07`, `CD-06`, `LC-09`, `X33`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, PC-03, PC-04, PC-05, PC-06, PC-07, CD-06, LC-09, X33, BRANCH-ADMIT-CLAIM-ESCROW, BRANCH-ADMIT-CLAIMANT-PQ-ANCHOR-REFUSED, BRANCH-REFUSAL-DISPLAY-AND-SOURCE
+/// // Contract: admit_claim_stage_composition admits aligned ChainPq ClaimEscrow input forms into AuthorityReceipt with single-use consumption {Voucher, Intent}, and refuses a non-ML-DSA-87 claimant PQ anchor with a secret-free NonMlDsa87ClaimantAnchor refusal whose Error::source() is None.
+/// // Arrange: canonical ChainPq ClaimEscrow declaration, Compensable acceptance plan params, a valid 6-slot input bundle, and a variant overriding ClaimantPqAnchor to MlDsa65.
+/// // Act: invoke admit_claim_stage_composition on both bundles.
+/// // Assert: valid bundle returns Ok(ClaimStageOutputForms) emitting AuthorityReceipt; non-ML-DSA-87 bundle returns Err(NonMlDsa87ClaimantAnchor { actual_scheme: MlDsa65 }) with non-empty Display and source() == None.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::error::Error;
+///
+/// use boundary_wrappers::idempotency_primitives::{
+///     ExecutionIdempotencyScopeKind, OutputSlotCustodyMode, SettlementOutcomeRecordVersion,
+/// };
+/// use boundary_wrappers::single_use_wrapper::PublicSingleUseMaterialKind;
+/// use claim_stage_port::acceptance::{
+///     ClaimStageAcceptancePlanParams, ClaimStageCompositionRefusal,
+///     ClaimStageFinalityOrderingContext, ClaimStageInputForms, admit_claim_stage_composition,
+/// };
+/// use claim_stage_port::declaration::{
+///     ClaimStageCrashRepetitionPolicy, ClaimStageFinalityMode, ClaimStageInputFormDescriptor,
+///     ClaimStageInputSlot, ClaimStageMemberDeclaration, ClaimStageOperation, ClaimStageOutputSlot,
+///     ClaimStagePlanParameters, ClaimStagePlanParametersConstructorParams,
+///     EscrowClaimOperationDeclarationParams, FirstFinderDependencyPolicy, IssuanceHandoverPolicy,
+///     MAX_CLAIM_SET_RECORD_COUNT, MAX_VOUCHER_VALIDITY_WINDOW_SECONDS,
+///     MIN_LIVE_PARAMETER_SETS_AT_CLAIM, ParameterSetLifecycleAction, SidecarMutationPolicy,
+///     VerifierKeyStatusPolicy,
+/// };
+/// use protocol_products::compatibility_suite::{
+///     CompatibilityStatementFormDescriptor, DeploymentAuthorityPosture,
+///     DeploymentHashCardFormDescriptor, ReleaseCompatibilitySetFormDescriptor,
+///     SuiteChainFormsIdentifier,
+/// };
+/// use protocol_products::credential_forms::ParameterSetFormDescriptor;
+/// use protocol_products::deployment_identity::ParameterSetDigestFormDescriptor;
+/// use protocol_products::intent_and_voucher_forms::{
+///     Caip2ChainNamespace, ClaimProofClassIdentifier, ClaimVoucherFormDescriptor, IntentActionKind,
+///     SignedIntentFormDescriptor,
+/// };
+/// use protocol_products::key_commitment::{
+///     HandshakeKeyCommitmentFormDescriptor, PqKeyCommitmentFormDescriptor,
+///     ReplayKeyingModeIdentifier, SignatureSchemeId,
+/// };
+/// use protocol_products::merkle_commitment::{
+///     MerkleCodecKind, MerkleRootForm, PlaintextRootDisclosureMode,
+/// };
+/// use protocol_products::piece_geometry::{CounterLayout, ExtentWireWidth, PieceGeometryForm};
+///
+/// // Arrange
+/// let declaration = ClaimStageMemberDeclaration::escrow_claim_for_operation(
+///     EscrowClaimOperationDeclarationParams {
+///         operation: ClaimStageOperation::ClaimEscrow,
+///         caip2_namespace: Caip2ChainNamespace::ChainPq,
+///         finality_mode: ClaimStageFinalityMode::Compensable,
+///     },
+/// )?;
+/// let plan_params = ClaimStageAcceptancePlanParams {
+///     plan_parameters: ClaimStagePlanParameters::try_new(
+///         ClaimStagePlanParametersConstructorParams {
+///             operation: ClaimStageOperation::ClaimEscrow,
+///             finality_mode: ClaimStageFinalityMode::Compensable,
+///             crash_repetition_policy: ClaimStageCrashRepetitionPolicy::KeyFencedCustodyReplay,
+///             first_finder_dependency: FirstFinderDependencyPolicy::Independent,
+///             issuance_handover_policy: IssuanceHandoverPolicy::None,
+///             verifier_key_status_policy: VerifierKeyStatusPolicy::ActiveWithinWindow,
+///             sidecar_mutation_policy: SidecarMutationPolicy::Unchanged,
+///             parameter_set_lifecycle_action: ParameterSetLifecycleAction::RegisterAndMarkLive,
+///             caip2_namespace: Caip2ChainNamespace::ChainPq,
+///             max_claim_set_records: MAX_CLAIM_SET_RECORD_COUNT,
+///             live_parameter_set_count: MIN_LIVE_PARAMETER_SETS_AT_CLAIM,
+///             max_voucher_validity_window_seconds: MAX_VOUCHER_VALIDITY_WINDOW_SECONDS,
+///             execution_scope: ExecutionIdempotencyScopeKind::StageExecution,
+///             outcome_record_version: SettlementOutcomeRecordVersion::V1,
+///         },
+///     )?,
+///     release_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
+///     wired_inner_capabilities: declaration.inner_capabilities().clone(),
+///     finality_ordering: ClaimStageFinalityOrderingContext {
+///         has_downstream_or_concurrent_refusal_capable_stage: false,
+///         has_non_compensable_upstream_or_concurrent_irreversible_stage: false,
+///         finalizer_wired_in_plan: true,
+///         compensation_wired_in_plan: true,
+///     },
+///     declared_sidecar_count: None,
+/// };
+/// let valid_slots = BTreeMap::from([
+///     (
+///         ClaimStageInputSlot::Voucher,
+///         ClaimStageInputFormDescriptor::Voucher {
+///             voucher_form: ClaimVoucherFormDescriptor::PqPureMlDsa87,
+///             proof_class: ClaimProofClassIdentifier::Provenance,
+///             replay_mode: ReplayKeyingModeIdentifier::VoucherIdentifier,
+///             claim_set_root_form: MerkleRootForm::ClaimSet {
+///                 codec_kind: MerkleCodecKind::EvmAbi,
+///             },
+///             single_use_material_kind: PublicSingleUseMaterialKind::ClaimVoucher,
+///         },
+///     ),
+///     (
+///         ClaimStageInputSlot::Intent,
+///         ClaimStageInputFormDescriptor::Intent {
+///             intent_form: SignedIntentFormDescriptor::PqNativeMlDsa87,
+///             caip2_namespace: Caip2ChainNamespace::ChainPq,
+///             action_kind: IntentActionKind::ClaimEscrow,
+///             replay_mode: ReplayKeyingModeIdentifier::IntentCounter,
+///             single_use_material_kind: PublicSingleUseMaterialKind::SignedIntent,
+///         },
+///     ),
+///     (
+///         ClaimStageInputSlot::ClaimantParameterSet,
+///         ClaimStageInputFormDescriptor::ClaimantParameterSet {
+///             parameter_set_form: ParameterSetFormDescriptor::C12MpCat5Asset,
+///             digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+///             lifecycle_action: ParameterSetLifecycleAction::RegisterAndMarkLive,
+///         },
+///     ),
+///     (
+///         ClaimStageInputSlot::ClaimantPqAnchor,
+///         ClaimStageInputFormDescriptor::ClaimantPqAnchor {
+///             pq_commitment_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///             signer_scheme: SignatureSchemeId::MlDsa87,
+///         },
+///     ),
+///     (
+///         ClaimStageInputSlot::VerifierKey,
+///         ClaimStageInputFormDescriptor::VerifierKey {
+///             handshake_form: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///             verifier_scheme: SignatureSchemeId::MlDsa87,
+///             key_status_policy: VerifierKeyStatusPolicy::ActiveWithinWindow,
+///         },
+///     ),
+///     (
+///         ClaimStageInputSlot::EscrowHashCard,
+///         ClaimStageInputFormDescriptor::EscrowHashCard {
+///             hash_card_form: DeploymentHashCardFormDescriptor::FirstFinderEscrowPublic,
+///             statement_form: CompatibilityStatementFormDescriptor::PurePostQuantumLattice,
+///             chain_forms: SuiteChainFormsIdentifier::ChainPq,
+///             authority_posture: DeploymentAuthorityPosture::FirstFinderEscrow,
+///             geometry_form: PieceGeometryForm::EvmAbi {
+///                 counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+///                 extent_width: ExtentWireWidth::TwoFiftySix,
+///             },
+///             plaintext_disclosure: PlaintextRootDisclosureMode::Public,
+///         },
+///     ),
+/// ]);
+/// let mut bad_anchor_slots = valid_slots.clone();
+/// bad_anchor_slots.insert(
+///     ClaimStageInputSlot::ClaimantPqAnchor,
+///     ClaimStageInputFormDescriptor::ClaimantPqAnchor {
+///         pq_commitment_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///         signer_scheme: SignatureSchemeId::MlDsa65,
+///     },
+/// );
+///
+/// // Act
+/// let admitted = admit_claim_stage_composition(
+///     &declaration,
+///     &plan_params,
+///     &ClaimStageInputForms { slots: valid_slots },
+/// )?;
+/// let refused = admit_claim_stage_composition(
+///     &declaration,
+///     &plan_params,
+///     &ClaimStageInputForms {
+///         slots: bad_anchor_slots,
+///     },
+/// );
+///
+/// // Assert
+/// assert_eq!(
+///     admitted.consumed_single_use_input_slots,
+///     BTreeSet::from([ClaimStageInputSlot::Voucher, ClaimStageInputSlot::Intent])
+/// );
+/// assert_eq!(
+///     admitted.output_custody_modes.get(&ClaimStageOutputSlot::AuthorityReceipt),
+///     Some(&OutputSlotCustodyMode::PublicMultiUse)
+/// );
+/// let err = refused.expect_err("non-ML-DSA-87 claimant anchor must be refused");
+/// assert_eq!(
+///     err,
+///     ClaimStageCompositionRefusal::NonMlDsa87ClaimantAnchor {
+///         actual_scheme: SignatureSchemeId::MlDsa65,
+///     }
+/// );
+/// assert!(err.source().is_none());
+/// assert!(err.to_string().contains("ml_dsa_65"));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn admit_claim_stage_composition(
+    declaration: &ClaimStageMemberDeclaration,
+    plan_params: &ClaimStageAcceptancePlanParams,
+    input_forms: &ClaimStageInputForms,
+) -> ClaimStageAcceptanceReturn {
+    validate_plan_and_collaborators(declaration, plan_params)?;
+    let shared = validate_slot_integrity_and_shared_slots(plan_params, input_forms)?;
+    validate_operation_and_build_output_forms(declaration, plan_params, shared, input_forms)
+}

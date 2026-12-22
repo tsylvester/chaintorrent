@@ -1,25 +1,26 @@
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.60s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
 ────────────
- Nextest run ID 4f59aefe-2cee-4563-9fbc-81e8fbe10a90 with nextest profile: measure
-    Starting 18 tests across 1 binary (77 tests skipped)
-        PASS [   0.378s] ( 1/18) submission-port reconcile::test::identifiers_and_diagnostics::closed_identifiers_spelling_display_terminality_and_boundary_admission
-        PASS [   0.404s] ( 2/18) submission-port reconcile::test::query_and_rerun::absent_rerun_settles_receipt_strips_error_single_use_and_refuses_second_absent
-        PASS [   0.476s] ( 3/18) submission-port reconcile::test::query_and_rerun::query_receipt_canonicalizes_confirmed_settlement_settles_store_and_emits_telemetry
-        PASS [   0.481s] ( 4/18) submission-port reconcile::test::identifiers_and_diagnostics::closed_set_all_and_btreeset_orders_are_strictly_ascending
-        PASS [   0.497s] ( 5/18) submission-port reconcile::test::query_and_rerun::query_pending_keeps_lease_open_and_emits_deadline_setting_event
-        PASS [   0.503s] ( 6/18) submission-port reconcile::test::store_and_custody::store_resume_live_lease_conflict_and_unexpected_output_are_surfaced
-        PASS [   0.508s] ( 7/18) submission-port reconcile::test::precheck_and_inputs::member_and_declaration_identity_checks_refuse_mismatches
-        PASS [   0.514s] ( 8/18) submission-port reconcile::test::store_and_custody::already_settled_receipt_replays_without_calling_submission_port
-        PASS [   0.526s] ( 9/18) submission-port reconcile::test::precheck_and_inputs::acceptance_checks_both_query_and_submission_plans_before_store
-        PASS [   0.530s] (10/18) submission-port reconcile::test::custody_and_query_error::reclaimed_custody_and_dedup_validation_fails_closed_before_port_call
-        PASS [   0.531s] (11/18) submission-port reconcile::test::custody_and_query_error::query_port_error_propagates_intact_and_preserves_opaque_member_source
-        PASS [   0.522s] (12/18) submission-port reconcile::test::store_and_custody::already_settled_observed_refusal_replays_without_calling_submission_port
-        PASS [   0.569s] (13/18) submission-port reconcile::test::identifiers_and_diagnostics::outcome_kind_and_into_released_signed_intent_cover_all_six_arms
-        PASS [   0.576s] (14/18) submission-port reconcile::test::query_and_rerun::query_observed_refusal_and_absent_settle_no_effect_control_single_use_release
-        PASS [   0.607s] (15/18) submission-port reconcile::test::precheck_and_inputs::precheck_refuses_query_receipt_zero_timestamp_and_insufficient_store_authority
-        PASS [   0.626s] (16/18) submission-port reconcile::test::precheck_and_inputs::tls_dedup_and_sponsorship_input_validation_refuses_violations
-        PASS [   0.630s] (17/18) submission-port reconcile::test::identifiers_and_diagnostics::mock_reconcile_returns_aligned_settled_from_query_receipt
-        PASS [   0.636s] (18/18) submission-port reconcile::test::identifiers_and_diagnostics::diagnostics_hide_adapter_and_signature_bytes_and_error_source_delegates_strictly
+ Nextest run ID f404a15a-f29f-4430-a101-a15ffe463111 with nextest profile: measure
+    Starting 18 tests across 1 binary (26 tests skipped)
+        PASS [   0.297s] ( 1/18) claim-stage-port acceptance::test_sidecar_successor_replacement_and_tables::refuses_all_four_successor_deployment_invariants_in_order
+        PASS [   0.349s] ( 2/18) claim-stage-port acceptance::test_admitted_successor_and_replace::admits_publish_successor_across_disclosure_and_terms_modes_and_replace_credential
+        PASS [   0.357s] ( 3/18) claim-stage-port acceptance::test_admitted_add_sidecar_and_retire::admits_add_sidecar_and_retire_parameter_set
+        PASS [   0.385s] ( 4/18) claim-stage-port acceptance::test_claim_escrow_and_handover::refuses_voucher_claimant_parameter_set_and_pq_anchor_violations
+        PASS [   0.399s] ( 5/18) claim-stage-port acceptance::test_sidecar_successor_replacement_and_tables::refuses_all_nine_sidecar_bundle_invariants_in_order
+        PASS [   0.399s] ( 6/18) claim-stage-port acceptance::test_plan_and_finality::refuses_collaborator_mismatch_and_missing_required_inner_capabilities
+        PASS [   0.407s] ( 7/18) claim-stage-port acceptance::test_slots_intent_and_escrow::refuses_all_seven_escrow_hash_card_invariants_in_order
+        PASS [   0.408s] ( 8/18) claim-stage-port acceptance::test::owned_structs_derive_canonical_total_ordering
+        PASS [   0.410s] ( 9/18) claim-stage-port acceptance::test_plan_and_finality::refuses_operation_finality_and_crash_repetition_mismatches
+        PASS [   0.417s] (10/18) claim-stage-port acceptance::test_plan_and_finality::refuses_finality_dag_ordering_and_saga_wiring_violations
+        PASS [   0.427s] (11/18) claim-stage-port acceptance::test_handover::refuses_all_handover_secret_and_handover_proof_violations
+        PASS [   0.428s] (12/18) claim-stage-port acceptance::test_refusal_diagnostics::refusal_display_is_secret_free_and_source_is_none_for_every_variant
+        PASS [   0.435s] (13/18) claim-stage-port acceptance::test_replacement_and_tables::refuses_all_nine_replacement_delivery_invariants_and_member_table_mismatches
+        PASS [   0.441s] (14/18) claim-stage-port acceptance::test_slots_intent_and_escrow::refuses_input_slot_key_mismatch_missing_slot_and_unexpected_slot
+        PASS [   0.443s] (15/18) claim-stage-port acceptance::test_slots_intent_and_escrow::refuses_invalid_intent_replay_single_use_namespace_and_action
+        PASS [   0.460s] (16/18) claim-stage-port acceptance::test_claim_escrow_and_handover::enforces_verifier_key_handshake_form_and_voucher_scheme_matrix
+        PASS [   0.467s] (17/18) claim-stage-port acceptance::test_plan_and_finality::refuses_undeclared_handover_disallowed_release_namespace_and_invalid_sidecar_counts
+        PASS [   0.467s] (18/18) claim-stage-port acceptance::test::admits_claim_escrow_chain_pq_without_and_with_handover_and_base_eip155
 ────────────
-     Summary [   0.640s] 18 tests run: 18 passed, 77 skipped
+     Summary [   0.467s] 18 tests run: 18 passed, 26 skipped

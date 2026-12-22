@@ -1,9 +1,9 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
-   Doc-tests submission_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+   Doc-tests claim_stage_port
 
 running 1 test
-test packages\submission-port\src\reconcile\mod.rs - reconcile::reconcile_submission_lapsed_lease (line 219) ... ok
+test packages\claim-stage-port\src\acceptance\mod.rs - acceptance::admit_claim_stage_composition (line 283) ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.01s
 
-all doctests ran in 3.54s; merged doctests compilation took 3.24s
+all doctests ran in 2.11s; merged doctests compilation took 1.96s
