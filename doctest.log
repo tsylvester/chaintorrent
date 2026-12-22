@@ -1,12 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-   Doc-tests payment_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+   Doc-tests identity_port
 
-running 4 tests
-test packages\payment-port\src\declaration\interface.rs - declaration::interface::PublishedLockExpiryWindow (line 256) ... ok
-test packages\payment-port\src\declaration\interface_forms.rs - declaration::interface_forms::PaymentInputFormDescriptor (line 27) ... ok
-test packages\payment-port\src\declaration\interface.rs - declaration::interface::CheckedPaymentAmount (line 206) ... ok
-test packages\payment-port\src\declaration\interface.rs - declaration::interface::PaymentIdentifier (line 82) ... ok
+running 5 tests
+test packages\identity-port\src\error\interface.rs - error::interface::IdentityRecoveryAction (line 119) ... ok
+test packages\identity-port\src\declaration\interface_error.rs - declaration::interface_error::IdentityDeclarationError (line 24) ... ok
+test packages\identity-port\src\error\interface.rs - error::interface::IdentityError (line 405) ... ok
+test packages\identity-port\src\error\interface.rs - error::interface::IdentityDisposition (line 15) ... ok
+test packages\identity-port\src\error\interface.rs - error::interface::IdentityRefusalDetail (line 171) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.02s
 
-all doctests ran in 1.50s; merged doctests compilation took 1.40s
+all doctests ran in 1.65s; merged doctests compilation took 1.52s

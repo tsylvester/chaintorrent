@@ -107,3 +107,42 @@
 //! - `BRANCH-ERROR-SOURCE-MEMBER-SOURCE`: Condition: `std::error::Error::source(&self)` is called when `self` carries an opaque `MemberSource`. Decision: returns the uniquely owned opaque member source by shared reference so standard error-chain downcasting recovers the concrete member error intact. Dependency: none. Outcome: returns `Some(member_source.as_ref())`.
 //! - `BRANCH-ERROR-SOURCE-DECLARATION-REFUSAL`: Condition: `std::error::Error::source(&self)` is called when `self` carries `IdentityRefusalDetail::Declaration(declaration_error)`. Decision: chains directly to the underlying `IdentityDeclarationError` from [`crate::declaration`]. Dependency: none. Outcome: returns `Some(declaration_error)`.
 //! - `BRANCH-ERROR-SOURCE-OTHER-REFUSAL`: Condition: `std::error::Error::source(&self)` is called when `self` carries any `IdentityRefusalDetail` variant other than `Declaration`. Decision: reports no lower-level error source because the closed refusal detail is self-contained. Dependency: none. Outcome: returns `None`.
+
+mod diagnostics;
+mod identifiers;
+mod identity_error;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_construction_and_accessors;
+#[cfg(test)]
+mod test_equality_and_diagnostics;
+#[cfg(test)]
+mod test_refusal;
+
+pub use self::interface::{
+    BoxedIdentityMemberError, IdentityDisposition, IdentityDispositionNarrowing, IdentityError,
+    IdentityNonRecoverableDisposition, IdentityNonRecoverableMemberSourceErrorParams,
+    IdentityNonRecoverableRefusalErrorParams, IdentityRecoverableDisposition,
+    IdentityRecoverableMemberSourceErrorParams, IdentityRecoverableRefusalDetail,
+    IdentityRecoverableRefusalErrorParams, IdentityRecoveryAction, IdentityRefusalDetail,
+    IdentityRefusalDetailNarrowing, IdentityReplayedFailureDisposition,
+    IdentityReplayedFailureErrorParams, OpaqueIdentityMemberError,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    IdentityNonRecoverableMemberSourceErrorParamsOverrides,
+    IdentityNonRecoverableRefusalErrorParamsOverrides,
+    IdentityRecoverableMemberSourceErrorParamsOverrides,
+    IdentityRecoverableRefusalErrorParamsOverrides, IdentityReplayedFailureErrorParamsOverrides,
+    StubIdentityMemberError, StubIdentityMemberErrorOverrides, build_identity_error,
+    build_identity_member_source_error, build_identity_non_recoverable_member_source_error_params,
+    build_identity_non_recoverable_refusal_error_params,
+    build_identity_recoverable_member_source_error_params,
+    build_identity_recoverable_refusal_error_params, build_identity_replayed_failure_error,
+    build_identity_replayed_failure_error_params, build_stub_identity_member_error,
+};

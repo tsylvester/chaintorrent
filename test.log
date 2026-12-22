@@ -1,31 +1,35 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
 ────────────
- Nextest run ID 52167c9a-6679-4db6-b6b4-e71c39b2c59b with nextest profile: measure
-    Starting 24 tests across 1 binary
-        PASS [   0.453s] ( 1/24) payment-port declaration::test_calls_and_error::payment_declaration_error_display_and_source_cover_every_variant
-        PASS [   0.468s] ( 2/24) payment-port declaration::test_forms::output_form_descriptor_validate_form_refuses_every_malformed_combination
-        PASS [   0.489s] ( 3/24) payment-port declaration::test_plan_and_decl::payment_plan_params_validate_admits_valid_and_refuses_each_violation
-        PASS [   0.506s] ( 4/24) payment-port declaration::test_values::published_lock_expiry_window_enforces_bounds_and_lapse_threshold
-        PASS [   0.529s] ( 5/24) payment-port declaration::test::closed_set_identifiers_satisfy_order_spelling_wire_code_and_admission_contracts
-        PASS [   0.529s] ( 6/24) payment-port declaration::test_member_decl::member_declaration_validate_checks_forms_finality_and_crash_policies
-        PASS [   0.537s] ( 7/24) payment-port declaration::test_forms::valid_input_and_output_form_descriptors_project_derive_and_validate
-        PASS [   0.542s] ( 8/24) payment-port declaration::test_values::payment_lock_id_refuses_all_zero_and_admits_nonzero_bytes64
-        PASS [   0.564s] ( 9/24) payment-port declaration::test_calls_and_error::settlement_output_projects_receipt_metadata_and_absent_snapshot_exposes_none_fields
-        PASS [   0.564s] (10/24) payment-port declaration::test_forms::input_form_descriptor_validate_form_refuses_every_malformed_combination
-        PASS [   0.569s] (11/24) payment-port declaration::test_values::checked_payment_amount_remaining_after_debit_admits_zero_and_traps_underflow
-        PASS [   0.573s] (12/24) payment-port declaration::test_identifiers::expiry_refund_trigger_and_lifecycle_state_classify_namespaces_and_terminality
-        PASS [   0.573s] (13/24) payment-port declaration::test_identifiers::payment_operation_kind_projects_finality_requirements_and_admitted_intent_actions
-        PASS [   0.573s] (14/24) payment-port declaration::test_values::checked_payment_amount_try_new_refuses_zero_and_admits_positive
-        PASS [   0.573s] (15/24) payment-port declaration::test_values::checked_payment_amount_checked_add_traps_overflow_and_returns_valid_sum
-        PASS [   0.574s] (16/24) payment-port declaration::test::parameterized_form_descriptors_order_deterministically_by_variant_and_fields
-        PASS [   0.574s] (17/24) payment-port declaration::test_identifiers::payment_funding_mode_enforces_nonzero_buyer_self_funded_settlement
-        PASS [   0.574s] (18/24) payment-port declaration::test_calls_and_error::unconsumed_payment_inputs_round_trips_by_move_and_formats_form_descriptor_only
-        PASS [   0.590s] (19/24) payment-port declaration::test_values::checked_payment_amount_checked_sub_handles_underflow_zero_and_positive_difference
-        PASS [   0.599s] (20/24) payment-port declaration::test_identifiers::payment_identifier_bijects_asset_kind_and_projects_caip19_form
-        PASS [   0.601s] (21/24) payment-port declaration::test_plan_and_decl::member_declaration_validate_checks_posture_empty_sets_and_bounds
-        PASS [   0.606s] (22/24) payment-port declaration::test_member_decl::member_declaration_validate_refuses_invalid_admitted_payment_assets
-        PASS [   0.610s] (23/24) payment-port declaration::test_calls_and_error::fresh_input_and_call_envelope_project_metadata_and_recover_unconsumed_inputs
-        PASS [   0.610s] (24/24) payment-port declaration::test_identifiers::payment_finality_mode_classifies_compensable_and_terminal_settlements
+ Nextest run ID b16646e4-cdbe-4a8e-859f-38270bebbd26 with nextest profile: measure
+    Starting 28 tests across 1 binary (26 tests skipped)
+        PASS [   0.470s] ( 1/28) identity-port error::test_equality_and_diagnostics::identity_error_source_returns_none_for_non_declaration_refusals
+        PASS [   0.573s] ( 2/28) identity-port error::test_equality_and_diagnostics::identity_error_eq_returns_false_on_outer_field_form_sequence_or_cause_arm_mismatch
+        PASS [   0.577s] ( 3/28) identity-port error::test_construction_and_accessors::from_replayed_failure_wraps_observed_outcome_with_zero_single_use_inputs
+        PASS [   0.577s] ( 4/28) identity-port error::test::narrowed_dispositions_widen_and_delegate_canonical_names
+        PASS [   0.579s] ( 5/28) identity-port error::test::recoverable_dispositions_admit_single_use_recovery
+        PASS [   0.580s] ( 6/28) identity-port error::test::identity_disposition_narrows_recoverable_variants
+        PASS [   0.580s] ( 7/28) identity-port error::test_construction_and_accessors::from_non_recoverable_member_source_holds_zero_single_use_inputs_and_refuses_mismatched_downcast
+        PASS [   0.581s] ( 8/28) identity-port error::test_refusal::recoverable_refusal_detail_widens_all_variants_intact
+        PASS [   0.587s] ( 9/28) identity-port error::test_equality_and_diagnostics::identity_error_eq_compares_refusal_detail_when_outer_fields_match
+        PASS [   0.587s] (10/28) identity-port error::test_construction_and_accessors::from_recoverable_member_source_stores_opaque_source_and_recovers_single_use_inputs
+        PASS [   0.589s] (11/28) identity-port error::test_construction_and_accessors::single_use_inspection_preserves_positional_order_and_repeated_descriptors
+        PASS [   0.591s] (12/28) identity-port error::test_equality_and_diagnostics::identity_error_source_chains_declaration_refusal_error
+        PASS [   0.593s] (13/28) identity-port declaration::test_error::identity_declaration_error_display_and_source_cover_all_variants
+        PASS [   0.593s] (14/28) identity-port error::test_refusal::refusal_detail_display_formats_canonical_spellings_and_replayed_metadata
+        PASS [   0.593s] (15/28) identity-port error::test_refusal::refusal_detail_narrows_all_non_replayed_variants_to_recoverable
+        PASS [   0.618s] (16/28) identity-port error::test::closed_disposition_and_recovery_sets_match_strictly_ascending_ord_order
+        PASS [   0.626s] (17/28) identity-port error::test::identity_disposition_names_match_canonical_snake_case_spellings
+        PASS [   0.627s] (18/28) identity-port error::test_construction_and_accessors::from_recoverable_refusal_exposes_refusal_detail_without_member_source
+        PASS [   0.631s] (19/28) identity-port error::test_refusal::refusal_detail_narrows_replayed_failure_to_observed_settlement_outcome
+        PASS [   0.633s] (20/28) identity-port error::test::error_types_are_thread_safe_and_mock_builders_construct_valid_defaults
+        PASS [   0.633s] (21/28) identity-port error::test_equality_and_diagnostics::identity_error_source_returns_opaque_member_source
+        PASS [   0.635s] (22/28) identity-port error::test::identity_recovery_action_guidance_is_non_empty_domain_specific_and_bypass_free
+        PASS [   0.635s] (23/28) identity-port error::test_equality_and_diagnostics::identity_error_eq_stops_at_opaque_member_source_boundary
+        PASS [   0.636s] (24/28) identity-port error::test::identity_recovery_action_names_match_canonical_spellings
+        PASS [   0.637s] (25/28) identity-port error::test_construction_and_accessors::from_non_recoverable_refusal_widens_disposition_and_detail_with_empty_single_use_inputs
+        PASS [   0.639s] (26/28) identity-port error::test::identity_disposition_narrows_settled_and_ambiguous_variants
+        PASS [   0.649s] (27/28) identity-port error::test::non_recoverable_dispositions_refuse_single_use_recovery
+        PASS [   0.660s] (28/28) identity-port error::test_equality_and_diagnostics::identity_error_display_and_debug_are_secret_safe_and_complete
 ────────────
-     Summary [   0.611s] 24 tests run: 24 passed, 0 skipped
+     Summary [   0.661s] 28 tests run: 28 passed, 26 skipped
