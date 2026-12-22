@@ -1,27 +1,29 @@
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
 ────────────
- Nextest run ID ad85e734-e254-4209-b230-f41b44f60af7 with nextest profile: measure
-    Starting 19 tests across 1 binary (19 tests skipped)
-        PASS [   0.246s] ( 1/19) submission-port error::test_traits_and_recovery::accessors_replayed_settlement_and_opaque_member_downcast_behave_as_specified
-        PASS [   0.248s] ( 2/19) submission-port error::test_constructors::from_member_source_refuses_recovery_action_mismatch_and_preserves_intent
-        PASS [   0.271s] ( 3/19) submission-port error::test_refusal_detail::identifier_boundary_name_admission_accepts_canonical_and_refuses_non_canonical
-        PASS [   0.275s] ( 4/19) submission-port error::test_equality_and_construction::outer_equality_ignores_opaque_source_and_checks_single_use_payloads_in_tests
-        PASS [   0.286s] ( 5/19) submission-port error::test_constructors::from_refusal_detail_refuses_disposition_mismatch_and_disallowed_single_use_intent
-        PASS [   0.309s] ( 6/19) submission-port error::test_constructors::from_member_source_constructs_valid_errors_across_all_dispositions
-        PASS [   0.316s] ( 7/19) submission-port error::test::closed_set_order_and_send_sync_static_bounds_hold
-        PASS [   0.316s] ( 8/19) submission-port error::test_refusal_detail::refusal_detail_name_display_matrix_recovery_and_payment_asset_form_hold
-        PASS [   0.319s] ( 9/19) submission-port error::test::narrowed_subset_widenings_match_policy_predicates_one_to_one
-        PASS [   0.320s] (10/19) submission-port error::test_typed_constructors::from_typed_member_source_constructs_all_four_arms_infallibly
-        PASS [   0.332s] (11/19) submission-port error::test_traits_and_recovery::single_use_form_inspection_and_consuming_recovery_extraction_preserve_intent
-        PASS [   0.335s] (12/19) submission-port error::test_equality_and_construction::construction_reason_and_construction_error_traits_behave_as_specified
-        PASS [   0.336s] (13/19) submission-port error::test_constructors::from_member_source_refuses_single_use_intent_on_settled_or_ambiguous_dispositions
-        PASS [   0.336s] (14/19) submission-port error::test_constructors::from_refusal_detail_refuses_unselected_mismatch_and_invalid_domain_policies
-        PASS [   0.341s] (15/19) submission-port error::test_constructors::from_refusal_detail_constructs_valid_errors_for_all_twelve_details
-        PASS [   0.342s] (16/19) submission-port error::test::closed_set_names_and_display_match_declared_spellings
-        PASS [   0.342s] (17/19) submission-port error::test_traits_and_recovery::debug_display_are_secret_free_and_error_source_chain_matches_spec
-        PASS [   0.346s] (18/19) submission-port error::test_refusal_detail::disposition_predicates_and_recovery_action_matrix_hold
-        PASS [   0.350s] (19/19) submission-port error::test_typed_constructors::from_typed_refusal_constructs_every_pre_effect_unselected_lease_and_settled_arm
+ Nextest run ID f7b1bc82-f10b-4653-be6d-418d15c06eb1 with nextest profile: measure
+    Starting 21 tests across 1 binary
+        PASS [   0.273s] ( 1/21) consumption-stage-port declaration::test_backoff_and_zeroization::hard_zeroization_policy_enforces_invariants_and_evaluates_transitions
+        PASS [   0.279s] ( 2/21) consumption-stage-port declaration::test_context_and_policies::quorum_view_policy_evaluate_node_tallies_enforces_xa06_table
+        PASS [   0.297s] ( 3/21) consumption-stage-port declaration::test_context_and_policies::attempt_context_enforces_chain_alignment_and_projects_form_summary
+        PASS [   0.302s] ( 4/21) consumption-stage-port declaration::test_forms_auth_and_decrypt::decrypt_and_zeroization_form_descriptor_enforces_recipient_custody_and_hard_tier
+        PASS [   0.303s] ( 5/21) consumption-stage-port declaration::test::resolve_for_transfer_tier_and_non_irreversible_posture_match_contract
+        PASS [   0.304s] ( 6/21) consumption-stage-port declaration::test_backoff_and_zeroization::pending_settlement_backoff_bounds_validates_and_computes_checked_delays
+        PASS [   0.307s] ( 7/21) consumption-stage-port declaration::test_carriers_and_error::single_use_carriers_render_form_descriptors_and_zeroization_output_maps_action
+        PASS [   0.308s] ( 8/21) consumption-stage-port declaration::test_plan_and_declaration::consumption_stage_member_declaration_enforces_all_invariants
+        PASS [   0.369s] ( 9/21) consumption-stage-port declaration::test_backoff_and_zeroization::execution_context_and_unverified_absent_plaintext_slice_enforce_bounds
+        PASS [   0.381s] (10/21) consumption-stage-port declaration::test_context_and_policies::quorum_view_policy_validates_node_agreement_and_freshness_bounds
+        PASS [   0.384s] (11/21) consumption-stage-port declaration::test_carriers_and_error::consumption_declaration_error_display_and_source_behave_secret_free
+        PASS [   0.387s] (12/21) consumption-stage-port declaration::test_carriers_and_error::memory_only_single_use_decrypt_secret_admits_refuses_and_recovers_secret_free
+        PASS [   0.386s] (13/21) consumption-stage-port declaration::test_forms_auth_and_decrypt::attempt_authorization_form_descriptor_enforces_pricing_and_chain_rules
+        PASS [   0.386s] (14/21) consumption-stage-port declaration::test_forms::pre_decapsulation_receipt_form_descriptor_enforces_cross_descriptor_alignment
+        PASS [   0.389s] (15/21) consumption-stage-port declaration::test_carriers_and_error::decrypted_plaintext_output_projects_option_c1_properties
+        PASS [   0.391s] (16/21) consumption-stage-port declaration::test_plan_and_declaration::consumption_stage_plan_params_enforces_batch_and_cross_form_coherence
+        PASS [   0.392s] (17/21) consumption-stage-port declaration::test::quorum_outcome_and_device_status_predicates_enforce_fail_closed_rules
+        PASS [   0.393s] (18/21) consumption-stage-port declaration::test::authorization_decision_kind_predicates_are_mutually_exclusive
+        PASS [   0.394s] (19/21) consumption-stage-port declaration::test_context_and_policies::settlement_reference_validates_ordinal_and_digest
+        PASS [   0.398s] (20/21) consumption-stage-port declaration::test::closed_set_enums_and_output_forms_satisfy_order_spelling_and_admission
+        PASS [   0.398s] (21/21) consumption-stage-port declaration::test_forms::piece_acquisition_receipt_form_descriptor_enforces_option_c1_and_projects_output_form
 ────────────
-     Summary [   0.350s] 19 tests run: 19 passed, 19 skipped
+     Summary [   0.398s] 21 tests run: 21 passed, 0 skipped

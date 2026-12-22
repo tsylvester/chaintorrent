@@ -79,7 +79,7 @@
 //!       `plaintext_outboard` supplies the `PlaintextPublic` or `PlaintextKeyed` Bao pre-order parent-node outboard required to verify decrypted plaintext and construct `proof_bytes` on `MerkleVerifiedSliceProduct` (`EC-07`), and is `None` in `Absent` mode.
 //!       Also carries credential-unwrap and decrypt inputs (`pub parameter_set: ParameterSetProduct`, `pub envelope: EnvelopeProduct`, `pub envelope_secret_key: EnvelopeSecretKeyProduct`, `pub sidecar_entry: SidecarEntryProduct`, `pub single_use_decrypt_inputs: Vec<ConsumptionDecryptSingleUseInputs>`, `pub piece_range_count: u32`), with `single_use_decrypt_inputs` ordered by requested piece range.
 //!     - `EvaluateIntervalZeroizationInput` (move-only `!Clone`, `!Copy`, form-descriptor-only `Debug` and `Display`, test-only `PartialEq` and `Eq`): `{ pub attempt_context: AttemptContext, pub observed_transfer_out_tier: Option<SettlementTierIdentifier>, pub device_status: DeviceAuthorizationStatus, pub live_single_use_inputs: Vec<ConsumptionDecryptSingleUseInputs> }` (`live_single_use_inputs` ordered by active decrypt input slot).
-//!     - Move-only `!Clone` `ConsumptionStageInput` (`AuthorizeAttempt(AuthorizeAttemptInput)`, `UnwrapCredentialAndDecryptGroup(UnwrapAndDecryptGroupInput)`, `EvaluateIntervalZeroization(EvaluateIntervalZeroizationInput)`) paired with `ConsumptionStageExecutionContext` in move-only `ConsumptionStagePayload { pub execution_context: ConsumptionStageExecutionContext, pub input: ConsumptionStageInput }`.
+//!     - Move-only `!Clone` `ConsumptionStageInput` (`AuthorizeAttempt(AuthorizeAttemptInput)`, `UnwrapCredentialAndDecryptGroup(Box<UnwrapAndDecryptGroupInput>)`, `EvaluateIntervalZeroization(Box<EvaluateIntervalZeroizationInput>)`) paired with `ConsumptionStageExecutionContext` in move-only `ConsumptionStagePayload { pub execution_context: ConsumptionStageExecutionContext, pub input: ConsumptionStageInput }`.
 //!   - Invocation outputs:
 //!     - `AttemptAuthorizationResult` (`Clone`, `Debug`, `PartialEq`, `Eq`): `{ pub attempt_context: AttemptContext, pub decision: AuthorizationDecisionKind, pub quorum_outcome: QuorumAgreementOutcome, pub device_status: DeviceAuthorizationStatus, pub observed_tier: Option<SettlementTierIdentifier> }` and `AttemptAuthorizationOutput` (`Clone`, `Debug`, `PartialEq`, `Eq`): `{ pub results: Vec<AttemptAuthorizationResult>, pub page_offset: u32, pub has_more: bool }` preserving 1-to-1 per-context ordering across single and paginated batch evaluation (`EC-05`).
 //!     - `DecryptedPlaintextOutput` (`Clone`, `Debug`, `PartialEq`, `Eq`; `EC-07`): closed output sum by Option C1 disclosure mode enumerating `VerifiedPublic { plaintext_root: CtMerkle512Root, plaintext_slice: MerkleVerifiedSliceProduct }` (`CtMerkle512_4kV1` `asset_root` + `PlaintextPublic` verified slice, CAS-committable), `VerifiedKeyed { plaintext_root: MerkleRoot, plaintext_slice: MerkleVerifiedSliceProduct }` (deployment-scheme keyed plaintext root + `PlaintextKeyed` verified slice), and `UnverifiedAbsent { plaintext_slice: UnverifiedAbsentPlaintextSlice }` (unverified `Absent`-mode plaintext bytes with zero plaintext root and zero Merkle proof, excluded from CAS commit), exposing `const fn disclosure_mode(&self) -> PlaintextRootDisclosureMode`, `const fn is_merkle_verified(&self) -> bool`, `const fn is_cas_committable(&self) -> bool`, `const fn plaintext_root(&self) -> Option<MerkleRoot>`, and `const fn verified_slice(&self) -> Option<&MerkleVerifiedSliceProduct>`.
@@ -94,224 +94,176 @@
 //!
 //! Branches (closed-set canonical `Ord` and `ALL` ordering across `ConsumptionDeclarationDomain`, `ConsumptionStageIdentifier`, `ConsumptionOperationKind`, `ConsumptionEffectClassification`, `ConsumptionCrashRepetition`, `ConsumptionPostAdmissionRefusal`, `ConsumptionInnerFamilyKind`, `ConsumptionCrossSlotRelation`, `AuthorizationDecisionKind`, `QuorumAgreementOutcome`, `DeviceAuthorizationStatus`, `IntervalZeroizationAction`, `AcquisitionSourceKind`, `ConsumptionInputSlot`, `ConsumptionOutputSlot`, `DecryptedPlaintextOutputForm`, and `ConsumptionOutputFormDescriptor`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: `ALL` on every parameterless closed identifier enum is inspected across adjacent pairs and `BTreeSet` insertion, and `DecryptedPlaintextOutputForm` and `ConsumptionOutputFormDescriptor` variants are compared across distinct arms and fields.
-//!   Decision: derived `Ord` ranks every parameterless closed identifier in strictly ascending `ALL` order and orders `DecryptedPlaintextOutputForm` and `ConsumptionOutputFormDescriptor` deterministically by variant then carried fields.
-//!   Dependency: `Ord::cmp`.
+//!   Decision: derived `Ord` ranks every parameterless closed identifier in strictly ascending `ALL` order and orders `DecryptedPlaintextOutputForm` and `ConsumptionOutputFormDescriptor` deterministically by variant then carried fields. Dependency: `Ord::cmp`.
 //!   Outcome: `ALL` and `BTreeSet` iteration orders match identically in strictly ascending order with deterministic form-descriptor ordering.
 //!
 //! Branches (`name` across all closed identifier enums):
 //! - `BRANCH-IDENTIFIER-SPELLING`: Condition: any closed variant of an owned identifier enum (`ConsumptionDeclarationDomain`..=`ConsumptionOutputSlot`, including `ConsumptionStageIdentifier::ReadPath`) is queried via `name(self)`.
-//!   Decision: exhaustive `match` maps each variant to its distinct canonical lowercase snake-case `&'static str` spelling (`"read_path"` for `ConsumptionStageIdentifier::ReadPath`).
-//!   Dependency: none.
+//!   Decision: exhaustive `match` maps each variant to its distinct canonical lowercase snake-case `&'static str` spelling (`"read_path"` for `ConsumptionStageIdentifier::ReadPath`). Dependency: none.
 //!   Outcome: returns the variant's distinct static `&'static str` spelling.
 //!
 //! Branches (`try_from_name` and `TryFrom<&str>` across all closed identifier enums):
 //! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME`: Condition: boundary `name` matches one spelling in the target identifier enum's `ALL` slice.
-//!   Decision: total spelling comparison locates the unique variant owning `name`.
-//!   Dependency: `<Identifier>::name`.
+//!   Decision: total spelling comparison locates the unique variant owning `name`. Dependency: `<Identifier>::name`.
 //!   Outcome: returns `Ok(variant)`.
 //! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME`: Condition: boundary `name` matches no spelling in the target identifier enum's `ALL` slice.
-//!   Decision: spelling scan exhausts `ALL` without a match.
-//!   Dependency: `<Identifier>::name`.
+//!   Decision: spelling scan exhausts `ALL` without a match. Dependency: `<Identifier>::name`.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::UnknownIdentifierName { domain, unrecognized_name: name.to_owned() })`.
 //!
 //! Branches (`AuthorizationDecisionKind::permits_decapsulation`, `AuthorizationDecisionKind::requires_bounded_backoff_retry`, and `AuthorizationDecisionKind::is_terminal_refusal`):
 //! - `BRANCH-AUTH-DECISION-AUTHORIZED`: Condition: `self` equals `AuthorizationDecisionKind::Authorized`.
-//!   Decision: exhaustive `match` admits decapsulation and disables retry and terminal refusal.
-//!   Dependency: none.
+//!   Decision: exhaustive `match` admits decapsulation and disables retry and terminal refusal. Dependency: none.
 //!   Outcome: `permits_decapsulation` returns `true`; `requires_bounded_backoff_retry` and `is_terminal_refusal` return `false`.
 //! - `BRANCH-AUTH-DECISION-PENDING-SETTLEMENT`: Condition: `self` equals `AuthorizationDecisionKind::PendingSettlement`.
-//!   Decision: exhaustive `match` routes pending settlement to bounded exponential backoff retry without permitting decapsulation or collapsing into terminal refusal.
-//!   Dependency: none.
+//!   Decision: exhaustive `match` routes pending settlement to bounded exponential backoff retry without permitting decapsulation or collapsing into terminal refusal. Dependency: none.
 //!   Outcome: `requires_bounded_backoff_retry` returns `true`; `permits_decapsulation` and `is_terminal_refusal` return `false`.
 //! - `BRANCH-AUTH-DECISION-DENIED`: Condition: `self` equals `AuthorizationDecisionKind::Denied`.
-//!   Decision: exhaustive `match` marks denial terminal without permitting decapsulation or retry.
-//!   Dependency: none.
+//!   Decision: exhaustive `match` marks denial terminal without permitting decapsulation or retry. Dependency: none.
 //!   Outcome: `is_terminal_refusal` returns `true`; `permits_decapsulation` and `requires_bounded_backoff_retry` return `false`.
 //!
 //! Branches (`QuorumAgreementOutcome::is_admitted_view`):
 //! - `BRANCH-QUORUM-OUTCOME-AGREED`: Condition: `self` equals `QuorumAgreementOutcome::QuorumAgreed`.
-//!   Decision: exhaustive `match` admits the 2-of-3 quorum state view for attempt evaluation.
-//!   Dependency: none.
+//!   Decision: exhaustive `match` admits the 2-of-3 quorum state view for attempt evaluation. Dependency: none.
 //!   Outcome: returns `true`.
 //! - `BRANCH-QUORUM-OUTCOME-FAIL-CLOSED`: Condition: `self` is `DivergentStateAtCommonReference`, `InsufficientFreshReachableNodes`, `StaleViewExceedsTauSoft`, or `InvalidChainPqProof`.
-//!   Decision: exhaustive `match` refuses non-quorum, divergent, stale, or proof-invalid state views fail-closed.
-//!   Dependency: none.
+//!   Decision: exhaustive `match` refuses non-quorum, divergent, stale, or proof-invalid state views fail-closed. Dependency: none.
 //!   Outcome: returns `false`.
 //!
 //! Branches (`DeviceAuthorizationStatus::permits_attempt` and `DeviceAuthorizationStatus::requires_local_envelope_purge`):
 //! - `BRANCH-DEVICE-STATUS-ADMITTED`: Condition: `self` equals `DeviceAuthorizationStatus::AdmittedWithinFreshnessWindow`.
-//!   Decision: exhaustive `match` permits attempt evaluation with zero envelope purge.
-//!   Dependency: none.
+//!   Decision: exhaustive `match` permits attempt evaluation with zero envelope purge. Dependency: none.
 //!   Outcome: `permits_attempt` returns `true`; `requires_local_envelope_purge` returns `false`.
 //! - `BRANCH-DEVICE-STATUS-FRESHNESS-OR-MISSING-DENIED`: Condition: `self` equals `DeviceAuthorizationStatus::AssertionExceedsTauWallet` or `DeviceAuthorizationStatus::AssertionMissing`.
-//!   Decision: exhaustive `match` denies the attempt fail-closed without purging persistent custody for an unrevoked device.
-//!   Dependency: none.
+//!   Decision: exhaustive `match` denies the attempt fail-closed without purging persistent custody for an unrevoked device. Dependency: none.
 //!   Outcome: `permits_attempt` returns `false`; `requires_local_envelope_purge` returns `false`.
 //! - `BRANCH-DEVICE-STATUS-REVOKED-PURGE`: Condition: `self` equals `DeviceAuthorizationStatus::RevokedPurgeRequired`.
-//!   Decision: exhaustive `match` denies the attempt and mandates immediate local purge of envelopes and envelope secrets (`EC-04`).
-//!   Dependency: none.
+//!   Decision: exhaustive `match` denies the attempt and mandates immediate local purge of envelopes and envelope secrets (`EC-04`). Dependency: none.
 //!   Outcome: `permits_attempt` returns `false`; `requires_local_envelope_purge` returns `true`.
 //!
 //! Branches (`IntervalZeroizationAction::resolve_for_transfer_tier`):
 //! - `BRANCH-ZEROIZATION-REVOKED-DEVICE-PURGE`: Condition: `device_status` equals `DeviceAuthorizationStatus::RevokedPurgeRequired`.
-//!   Decision: device revocation takes precedence over transfer tier observation and triggers immediate purge of envelopes, envelope secrets, and memory-only decrypt state (`EC-04`).
-//!   Dependency: `DeviceAuthorizationStatus::requires_local_envelope_purge`.
+//!   Decision: device revocation takes precedence over transfer tier observation and triggers immediate purge of envelopes, envelope secrets, and memory-only decrypt state (`EC-04`). Dependency: `DeviceAuthorizationStatus::requires_local_envelope_purge`.
 //!   Outcome: returns `IntervalZeroizationAction::PurgeEnvelopesAndDecryptMaterialForRevokedDevice`.
 //! - `BRANCH-ZEROIZATION-HARD-OR-SETTLED-DESTROY`: Condition: `device_status` is not revoked and `observed_transfer_out_tier` is `Some(tier)` with `tier.satisfies_minimum(SettlementTierIdentifier::Hard)`.
-//!   Decision: `HARD`-finalized transfer out destroys decrypted credentials, piece-group keys, expanded cipher state, buffered keystream, and live contexts while retaining persistent custody (`EC-08`, `CR-07`).
-//!   Dependency: `SettlementTierIdentifier::satisfies_minimum`.
+//!   Decision: `HARD`-finalized transfer out destroys decrypted credentials, piece-group keys, expanded cipher state, buffered keystream, and live contexts while retaining persistent custody (`EC-08`, `CR-07`). Dependency: `SettlementTierIdentifier::satisfies_minimum`.
 //!   Outcome: returns `IntervalZeroizationAction::DestroyDecryptMaterialRetainPersistentCustody`.
 //! - `BRANCH-ZEROIZATION-DECLARED-TIER-STOP-ATTEMPTS`: Condition: `device_status` is not revoked and `observed_transfer_out_tier` is `Some(tier)` with `tier.satisfies_minimum(declared_min_tier)` and `!tier.satisfies_minimum(SettlementTierIdentifier::Hard)`.
-//!   Decision: stops new attempts at the declared tier while preserving decrypt material until `HARD` so a reorganized transfer never strands a still-owner (`EC-08`).
-//!   Dependency: `SettlementTierIdentifier::satisfies_minimum`.
+//!   Decision: stops new attempts at the declared tier while preserving decrypt material until `HARD` so a reorganized transfer never strands a still-owner (`EC-08`). Dependency: `SettlementTierIdentifier::satisfies_minimum`.
 //!   Outcome: returns `IntervalZeroizationAction::StopNewAttemptsRetainDecryptState`.
 //! - `BRANCH-ZEROIZATION-CONTINUE-ATTEMPTS`: Condition: `device_status` is not revoked and `observed_transfer_out_tier` is `None` or strictly below `declared_min_tier`.
-//!   Decision: keeps attempts eligible with zero premature destruction.
-//!   Dependency: `SettlementTierIdentifier::satisfies_minimum`.
+//!   Decision: keeps attempts eligible with zero premature destruction. Dependency: `SettlementTierIdentifier::satisfies_minimum`.
 //!   Outcome: returns `IntervalZeroizationAction::ContinueAttempts`.
 //!
 //! Branches (`ConsumptionPostAdmissionRefusal::can_follow_own_irreversible_effect`, `ConsumptionStageMemberDeclaration::performs_irreversible_side_effect`, and `ConsumptionStageMemberDeclaration::refusal_can_follow_own_irreversible_effect`):
 //! - `BRANCH-NON-IRREVERSIBLE-NO-EFFECT`: Condition: any `ConsumptionPostAdmissionRefusal` or `ConsumptionStageMemberDeclaration` is queried for irreversible side effects or post-effect refusals.
-//!   Decision: non-irreversible read-path classification proves structurally that no irreversible effect is performed and no refusal can follow an irreversible effect.
-//!   Dependency: none.
+//!   Decision: non-irreversible read-path classification proves structurally that no irreversible effect is performed and no refusal can follow an irreversible effect. Dependency: none.
 //!   Outcome: returns `false`.
 //!
 //! Branches (`SettlementReference::try_new`):
 //! - `BRANCH-SETTLEMENT-REF-ZERO-ORDINAL`: Condition: `params.ordinal < MIN_SETTLEMENT_REFERENCE_ORDINAL` (`0`).
-//!   Decision: refuses zero uninitialized settlement reference ordinals.
-//!   Dependency: none.
+//!   Decision: refuses zero uninitialized settlement reference ordinals. Dependency: none.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::ZeroSettlementReferenceOrdinal)`.
 //! - `BRANCH-SETTLEMENT-REF-ALL-ZERO-DIGEST`: Condition: `params.ordinal >= MIN_SETTLEMENT_REFERENCE_ORDINAL` and `params.opaque_digest == [0_u8; SETTLEMENT_REFERENCE_DIGEST_BYTES]`.
-//!   Decision: refuses all-zero settlement reference digests so uninitialized buffers never pass as quorum references.
-//!   Dependency: none.
+//!   Decision: refuses all-zero settlement reference digests so uninitialized buffers never pass as quorum references. Dependency: none.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::AllZeroSettlementReferenceDigest)`.
 //! - `BRANCH-SETTLEMENT-REF-VALID`: Condition: `params.ordinal >= MIN_SETTLEMENT_REFERENCE_ORDINAL` and `params.opaque_digest != [0_u8; SETTLEMENT_REFERENCE_DIGEST_BYTES]`.
-//!   Decision: admits opaque orderable settlement reference without chain-specific vocabulary.
-//!   Dependency: none.
+//!   Decision: admits opaque orderable settlement reference without chain-specific vocabulary. Dependency: none.
 //!   Outcome: returns `Ok(SettlementReference)`.
 //!
 //! Branches (`AttemptContext::try_new` and `AttemptContext::form_summary`):
 //! - `BRANCH-ATTEMPT-CONTEXT-PRINCIPAL-FORM-MISMATCH`: Condition: `params.holder_identity.form_descriptor() != params.entitlement_contract.form_descriptor()`.
-//!   Decision: refuses cross-chain principal mismatch between entitlement contract and holder identity (`EC-04`).
-//!   Dependency: `PrincipalId::form_descriptor`.
+//!   Decision: refuses cross-chain principal mismatch between entitlement contract and holder identity (`EC-04`). Dependency: `PrincipalId::form_descriptor`.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::PrincipalFormMismatch { expected_form, actual_form })`.
 //! - `BRANCH-ATTEMPT-CONTEXT-ENTITLEMENT-FORM-MISMATCH`: Condition: principal forms match, and `(params.entitlement_contract.form_descriptor(), params.entitlement_id.form_descriptor())` is neither `(EvmBytes20, EvmUint256)` nor `(ProtocolBytes64, ProtocolBytes64)`.
-//!   Decision: refuses mismatched chain entitlement identifier width relative to contract principal width (`EC-04`).
-//!   Dependency: `PrincipalId::form_descriptor` and `EntitlementId::form_descriptor`.
+//!   Decision: refuses mismatched chain entitlement identifier width relative to contract principal width (`EC-04`). Dependency: `PrincipalId::form_descriptor` and `EntitlementId::form_descriptor`.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::EntitlementFormMismatch { expected_form, actual_form })`.
 //! - `BRANCH-ATTEMPT-CONTEXT-HOLDER-EQUALS-CONTRACT`: Condition: principal and entitlement forms align and `params.holder_identity == params.entitlement_contract`.
-//!   Decision: refuses degenerate context claiming the entitlement contract itself as the consuming holder identity.
-//!   Dependency: `PartialEq::eq`.
+//!   Decision: refuses degenerate context claiming the entitlement contract itself as the consuming holder identity. Dependency: `PartialEq::eq`.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::HolderIdentityEqualsEntitlementContract)`.
 //! - `BRANCH-ATTEMPT-CONTEXT-VALID`: Condition: all form descriptors align across `entitlement_contract`, `holder_identity`, and `entitlement_id`, and `holder_identity != entitlement_contract`.
-//!   Decision: constructs complete validated `AttemptContext` binding asset root, deployment, parameter set, group index, contract, token, holder, bound handshake key, device key, interval, tier, and settlement reference (`EC-04`).
-//!   Dependency: `PrincipalId::form_descriptor` and `EntitlementId::form_descriptor`.
+//!   Decision: constructs complete validated `AttemptContext` binding asset root, deployment, parameter set, group index, contract, token, holder, bound handshake key, device key, interval, tier, and settlement reference (`EC-04`). Dependency: `PrincipalId::form_descriptor` and `EntitlementId::form_descriptor`.
 //!   Outcome: returns `Ok(AttemptContext)` whose `form_summary` projects closed form descriptors alone without exposing payload values.
 //!
 //! Branches (`QuorumViewPolicy::try_new`):
 //! - `BRANCH-QUORUM-POLICY-NODE-COUNT-OUT-OF-BOUNDS`: Condition: `params.configured_node_count < MIN_QUORUM_CONFIGURED_NODES` (`3`) or `params.configured_node_count > MAX_QUORUM_CONFIGURED_NODES` (`64`).
-//!   Decision: refuses fewer than three configured nodes (`XA-06`) or counts above the bounded fan-out ceiling.
-//!   Dependency: none.
+//!   Decision: refuses fewer than three configured nodes (`XA-06`) or counts above the bounded fan-out ceiling. Dependency: none.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::QuorumNodeCountOutOfBounds { actual_nodes, min_nodes: MIN_QUORUM_CONFIGURED_NODES, max_nodes: MAX_QUORUM_CONFIGURED_NODES })`.
 //! - `BRANCH-QUORUM-POLICY-AGREEMENT-COUNT-OUT-OF-BOUNDS`: Condition: configured node count is in bounds and `params.required_agreement_count < MIN_QUORUM_REQUIRED_AGREEMENTS` (`2`) or `params.required_agreement_count > params.configured_node_count`.
-//!   Decision: refuses single-node authorization (`< 2`) or unattainable agreement thresholds exceeding configured nodes (`XA-06`).
-//!   Dependency: none.
+//!   Decision: refuses single-node authorization (`< 2`) or unattainable agreement thresholds exceeding configured nodes (`XA-06`). Dependency: none.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::QuorumAgreementCountOutOfBounds { actual_agreements, min_agreements: MIN_QUORUM_REQUIRED_AGREEMENTS, configured_nodes })`.
 //! - `BRANCH-QUORUM-POLICY-TAU-SOFT-OUT-OF-BOUNDS`: Condition: node and agreement counts are valid and `params.tau_soft_seconds < MIN_ATTEMPT_FRESHNESS_WINDOW_SECONDS` (`1`) or `params.tau_soft_seconds > MAX_ATTEMPT_FRESHNESS_WINDOW_SECONDS` (`86_400`).
-//!   Decision: refuses zero or unbounded `τ_soft` state-view freshness windows (`EC-04`, `XA-06`).
-//!   Dependency: none.
+//!   Decision: refuses zero or unbounded `τ_soft` state-view freshness windows (`EC-04`, `XA-06`). Dependency: none.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::FreshnessWindowOutOfBounds { window_seconds: params.tau_soft_seconds, min_seconds: MIN_ATTEMPT_FRESHNESS_WINDOW_SECONDS, max_seconds: MAX_ATTEMPT_FRESHNESS_WINDOW_SECONDS })`.
 //! - `BRANCH-QUORUM-POLICY-TAU-WALLET-OUT-OF-BOUNDS`: Condition: node counts and `τ_soft` are valid and `params.tau_wallet_seconds < MIN_ATTEMPT_FRESHNESS_WINDOW_SECONDS` (`1`) or `params.tau_wallet_seconds > MAX_ATTEMPT_FRESHNESS_WINDOW_SECONDS` (`86_400`).
-//!   Decision: refuses zero or unbounded `τ_wallet` device-assertion freshness windows (`EC-04`).
-//!   Dependency: none.
+//!   Decision: refuses zero or unbounded `τ_wallet` device-assertion freshness windows (`EC-04`). Dependency: none.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::FreshnessWindowOutOfBounds { window_seconds: params.tau_wallet_seconds, min_seconds: MIN_ATTEMPT_FRESHNESS_WINDOW_SECONDS, max_seconds: MAX_ATTEMPT_FRESHNESS_WINDOW_SECONDS })`.
 //! - `BRANCH-QUORUM-POLICY-VALID`: Condition: node counts and both `τ_soft` and `τ_wallet` freshness windows lie within declared bounds.
-//!   Decision: admits validated 2-of-3 quorum view policy (`XA-06`, `EC-04`).
-//!   Dependency: none.
+//!   Decision: admits validated 2-of-3 quorum view policy (`XA-06`, `EC-04`). Dependency: none.
 //!   Outcome: returns `Ok(QuorumViewPolicy)`.
 //!
 //! Branches (`QuorumViewPolicy::evaluate_node_tallies`):
 //! - `BRANCH-QUORUM-TALLY-EXCEEDS-CONFIGURED`: Condition: checked sum `u16::from(params.agreeing_nodes).checked_add(u16::from(params.divergent_nodes)).and_then(|s| s.checked_add(u16::from(params.stale_or_unreachable_nodes)))` overflows or exceeds `u16::from(self.configured_node_count)`.
-//!   Decision: refuses inconsistent node tallies reporting more responses than configured quorum nodes.
-//!   Dependency: `u16::checked_add`.
+//!   Decision: refuses inconsistent node tallies reporting more responses than configured quorum nodes. Dependency: `u16::checked_add`.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::QuorumTallyExceedsConfiguredNodes { total_reported_nodes, configured_nodes })` or `Err(ConsumptionDeclarationError::ArithmeticOverflow)`.
 //! - `BRANCH-QUORUM-TALLY-DIVERGENT-FAIL-CLOSED`: Condition: tally total is within `configured_node_count` and `params.divergent_nodes > 0`.
-//!   Decision: two nodes returning different state at one common reference fail closed unconditionally (`XA-06`).
-//!   Dependency: none.
+//!   Decision: two nodes returning different state at one common reference fail closed unconditionally (`XA-06`). Dependency: none.
 //!   Outcome: returns `Ok(QuorumAgreementOutcome::DivergentStateAtCommonReference)`.
 //! - `BRANCH-QUORUM-TALLY-INVALID-CHAIN-PQ-PROOF`: Condition: tally total is valid, `params.divergent_nodes == 0`, `self.require_chain_pq_proofs` is `true`, and `params.chain_pq_proofs_valid` is `false`.
-//!   Decision: fails closed when `Chain_PQ` `ct_getProof` state proof or `receipts_root_64B` event proof verification fails against quorum headers (`XA-06`).
-//!   Dependency: none.
+//!   Decision: fails closed when `Chain_PQ` `ct_getProof` state proof or `receipts_root_64B` event proof verification fails against quorum headers (`XA-06`). Dependency: none.
 //!   Outcome: returns `Ok(QuorumAgreementOutcome::InvalidChainPqProof)`.
 //! - `BRANCH-QUORUM-TALLY-STALE-EXCEEDS-TAU-SOFT`: Condition: tally total is valid, zero divergence, proofs valid where required, and `params.view_age_seconds > self.tau_soft_seconds`.
-//!   Decision: fails closed when quorum state view exceeds `τ_soft` freshness bound (`EC-04`, `XA-06`).
-//!   Dependency: none.
+//!   Decision: fails closed when quorum state view exceeds `τ_soft` freshness bound (`EC-04`, `XA-06`). Dependency: none.
 //!   Outcome: returns `Ok(QuorumAgreementOutcome::StaleViewExceedsTauSoft)`.
 //! - `BRANCH-QUORUM-TALLY-INSUFFICIENT-REACHABLE`: Condition: tally total is valid, zero divergence, proofs valid where required, `params.view_age_seconds <= self.tau_soft_seconds`, and `params.agreeing_nodes < self.required_agreement_count`.
-//!   Decision: fails closed when fewer than `required_agreement_count` fresh reachable nodes agree at the common reference (`XA-06`).
-//!   Dependency: none.
+//!   Decision: fails closed when fewer than `required_agreement_count` fresh reachable nodes agree at the common reference (`XA-06`). Dependency: none.
 //!   Outcome: returns `Ok(QuorumAgreementOutcome::InsufficientFreshReachableNodes)`.
 //! - `BRANCH-QUORUM-TALLY-AGREED`: Condition: tally total is valid, zero divergence, proofs valid where required, `params.view_age_seconds <= self.tau_soft_seconds`, and `params.agreeing_nodes >= self.required_agreement_count` (tolerating stale or unreachable nodes behind the common reference).
-//!   Decision: admits the quorum state view (`XA-06`).
-//!   Dependency: none.
+//!   Decision: admits the quorum state view (`XA-06`). Dependency: none.
 //!   Outcome: returns `Ok(QuorumAgreementOutcome::QuorumAgreed)`.
 //!
 //! Branches (`PendingSettlementBackoffBounds::try_new`):
 //! - `BRANCH-BACKOFF-ATTEMPTS-OUT-OF-BOUNDS`: Condition: `params.max_attempts < MIN_PENDING_SETTLEMENT_RETRY_ATTEMPTS` (`1`) or `params.max_attempts > MAX_PENDING_SETTLEMENT_RETRY_ATTEMPTS` (`64`).
-//!   Decision: refuses zero or unbounded `PENDING_SETTLEMENT` retry attempt ceilings (`EC-05`, `XA-10`).
-//!   Dependency: none.
+//!   Decision: refuses zero or unbounded `PENDING_SETTLEMENT` retry attempt ceilings (`EC-05`, `XA-10`). Dependency: none.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::RetryAttemptBoundOutOfBounds { actual_attempts, min_attempts: MIN_PENDING_SETTLEMENT_RETRY_ATTEMPTS, max_attempts: MAX_PENDING_SETTLEMENT_RETRY_ATTEMPTS })`.
 //! - `BRANCH-BACKOFF-DELAY-BOUNDS-INVALID`: Condition: `max_attempts` is valid and any of `initial_delay_millis < MIN_BACKOFF_DELAY_MILLIS`, `initial_delay_millis > MAX_BACKOFF_INITIAL_DELAY_MILLIS`, `max_delay_millis < initial_delay_millis`, `max_delay_millis > MAX_BACKOFF_CEILING_DELAY_MILLIS`, `total_deadline_millis < max_delay_millis`, or `total_deadline_millis > MAX_PENDING_SETTLEMENT_DEADLINE_MILLIS` holds.
-//!   Decision: refuses inverted, zero, or over-ceiling backoff and deadline bounds (`XA-10`).
-//!   Dependency: none.
+//!   Decision: refuses inverted, zero, or over-ceiling backoff and deadline bounds (`XA-10`). Dependency: none.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::BackoffDelayBoundsInvalid { initial_delay_millis, max_delay_millis, total_deadline_millis })`.
 //! - `BRANCH-BACKOFF-JITTER-OUT-OF-BOUNDS`: Condition: attempt and delay bounds are valid and `params.jitter_basis_points < MIN_JITTER_BASIS_POINTS` (`1`) or `params.jitter_basis_points > MAX_JITTER_BASIS_POINTS` (`10_000`).
-//!   Decision: refuses unjittered (`0`) or `> 100%` jitter configurations (`XA-10`).
-//!   Dependency: none.
+//!   Decision: refuses unjittered (`0`) or `> 100%` jitter configurations (`XA-10`). Dependency: none.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::JitterBasisPointsOutOfBounds { actual_basis_points })`.
 //! - `BRANCH-BACKOFF-VALID`: Condition: attempt, delay, deadline, and jitter bounds all satisfy declared ceilings and ordering.
-//!   Decision: admits bounded exponential-backoff policy for `PENDING_SETTLEMENT` retries (`EC-05`, `XA-10`).
-//!   Dependency: none.
+//!   Decision: admits bounded exponential-backoff policy for `PENDING_SETTLEMENT` retries (`EC-05`, `XA-10`). Dependency: none.
 //!   Outcome: returns `Ok(PendingSettlementBackoffBounds)`.
 //!
 //! Branches (`PendingSettlementBackoffBounds::compute_retry_delay_ceiling_millis`):
 //! - `BRANCH-BACKOFF-BUDGET-EXHAUSTED`: Condition: `attempt_index >= self.max_attempts`.
-//!   Decision: refuses retry past declared attempt ceiling so `PENDING_SETTLEMENT` retries terminate deterministically (`XA-10`).
-//!   Dependency: none.
+//!   Decision: refuses retry past declared attempt ceiling so `PENDING_SETTLEMENT` retries terminate deterministically (`XA-10`). Dependency: none.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::RetryBudgetExhausted { attempt_index, max_attempts: self.max_attempts })`.
 //! - `BRANCH-BACKOFF-EXPONENTIAL-CAPPED`: Condition: `attempt_index < self.max_attempts` and `1_u64.checked_shl(u32::from(attempt_index)).and_then(|factor| self.initial_delay_millis.checked_mul(factor))` yields `None` or a value `>= self.max_delay_millis`.
-//!   Decision: clamps overflowed or over-ceiling exponential steps strictly to `self.max_delay_millis` without arithmetic overflow (`XA-10`).
-//!   Dependency: `u64::checked_shl` and `u64::checked_mul`.
+//!   Decision: clamps overflowed or over-ceiling exponential steps strictly to `self.max_delay_millis` without arithmetic overflow (`XA-10`). Dependency: `u64::checked_shl` and `u64::checked_mul`.
 //!   Outcome: returns `Ok(self.max_delay_millis)`.
 //! - `BRANCH-BACKOFF-EXPONENTIAL-UNCAPPED`: Condition: `attempt_index < self.max_attempts` and `1_u64.checked_shl(u32::from(attempt_index)).and_then(|factor| self.initial_delay_millis.checked_mul(factor))` yields `Some(delay)` with `delay < self.max_delay_millis`.
-//!   Decision: emits the exact checked exponential backoff ceiling for `attempt_index` (`XA-10`).
-//!   Dependency: `u64::checked_shl` and `u64::checked_mul`.
+//!   Decision: emits the exact checked exponential backoff ceiling for `attempt_index` (`XA-10`). Dependency: `u64::checked_shl` and `u64::checked_mul`.
 //!   Outcome: returns `Ok(delay)`.
 //!
 //! Branches (`HardZeroizationPolicy::try_new` and `HardZeroizationPolicy::evaluate_transition`):
 //! - `BRANCH-HARD-POLICY-ZEROIZATION-TIER-NOT-HARD`: Condition: `params.destroy_decrypt_material_tier != SettlementTierIdentifier::Hard`.
-//!   Decision: refuses premature or deferred destruction tiers other than `HARD` (`EC-08`).
-//!   Dependency: none.
+//!   Decision: refuses premature or deferred destruction tiers other than `HARD` (`EC-08`). Dependency: none.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::ZeroizationTierMustBeHard { actual_tier: params.destroy_decrypt_material_tier })`.
 //! - `BRANCH-HARD-POLICY-STOP-TIER-EXCEEDS-HARD`: Condition: `destroy_decrypt_material_tier == Hard` and `params.stop_attempts_tier > SettlementTierIdentifier::Hard`.
-//!   Decision: refuses attempt-stop tiers deeper than `HARD` that would permit new attempts after `HARD` destruction (`EC-08`).
-//!   Dependency: `Ord::cmp`.
+//!   Decision: refuses attempt-stop tiers deeper than `HARD` that would permit new attempts after `HARD` destruction (`EC-08`). Dependency: `Ord::cmp`.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::StopAttemptsTierExceedsHard { actual_tier: params.stop_attempts_tier })`.
 //! - `BRANCH-HARD-POLICY-PERSISTENT-CUSTODY-NOT-RETAINED`: Condition: tiers are valid and `!params.retain_persistent_custody_on_interval_end`.
-//!   Decision: refuses policy destroying persistent custody on normal interval end (`EC-08`).
-//!   Dependency: none.
+//!   Decision: refuses policy destroying persistent custody on normal interval end (`EC-08`). Dependency: none.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::PersistentCustodyMustBeRetainedOnIntervalEnd)`.
 //! - `BRANCH-HARD-POLICY-REVOKED-PURGE-DISABLED`: Condition: tiers and interval-end retention are valid and `!params.purge_envelopes_on_device_revocation`.
-//!   Decision: refuses policy omitting immediate envelope and envelope-secret purge on device revocation (`EC-04`).
-//!   Dependency: none.
+//!   Decision: refuses policy omitting immediate envelope and envelope-secret purge on device revocation (`EC-04`). Dependency: none.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::RevokedDevicePurgeMustBeEnabled)`.
 //! - `BRANCH-HARD-POLICY-MEMORY-ONLY-SET-INVALID`: Condition: tiers and retention flags are valid and `params.memory_only_material_kinds` lacks any of `{DecryptedCredential, PieceGroupKey, CipherState, DerivedKeyMaterial}` or contains any `SecretCustodyClass::CustodyProtected` kind.
-//!   Decision: enforces that every decrypt-capable transient material kind is tracked as strictly `MemoryOnly` and never conflated with persistent custody material (`CR-07`, `EC-08`).
-//!   Dependency: `SecretMaterialKind::custody_class`.
+//!   Decision: enforces that every decrypt-capable transient material kind is tracked as strictly `MemoryOnly` and never conflated with persistent custody material (`CR-07`, `EC-08`). Dependency: `SecretMaterialKind::custody_class`.
 //!   Outcome: returns `Err(ConsumptionDeclarationError::MemoryOnlyMaterialSetInvalid)`.
 //! - `BRANCH-HARD-POLICY-VALID`: Condition: all tier, retention, revocation-purge, and `MemoryOnly` material-set invariants hold.
-//!   Decision: admits validated `HardZeroizationPolicy` (`EC-04`, `EC-08`, `CR-07`).
-//!   Dependency: `SecretMaterialKind::custody_class`.
+//!   Decision: admits validated `HardZeroizationPolicy` (`EC-04`, `EC-08`, `CR-07`). Dependency: `SecretMaterialKind::custody_class`.
 //!   Outcome: returns `Ok(HardZeroizationPolicy)`, whose `evaluate_transition` delegates deterministically to `IntervalZeroizationAction::resolve_for_transfer_tier`.
 //!
 //! Branches (`PreDecapsulationReceiptFormDescriptor::try_new`):
@@ -517,3 +469,125 @@
 //!   Decision: exhaustive `match` reports no inner error source.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod carriers_and_error;
+mod error_fmt;
+mod forms;
+mod forms_decrypt;
+mod identifiers;
+mod identifiers_policy_and_slots;
+mod interface;
+mod interface_carriers_and_error;
+mod interface_context_and_plan;
+mod interface_forms;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_carriers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_context_and_policies;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_plan_and_declaration;
+mod plan_and_declaration;
+mod policies_and_context;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_backoff_and_zeroization;
+#[cfg(test)]
+mod test_carriers_and_error;
+#[cfg(test)]
+mod test_context_and_policies;
+#[cfg(test)]
+mod test_forms;
+#[cfg(test)]
+mod test_forms_auth_and_decrypt;
+#[cfg(test)]
+mod test_plan_and_declaration;
+
+pub use self::interface::{
+    AcquisitionSourceKind, AcquisitionSourceKindAdmissionReturn,
+    AttemptAuthorizationFormDescriptor, AttemptAuthorizationFormParams,
+    AttemptAuthorizationFormReturn, AttemptAuthorizationOutput, AttemptAuthorizationResult,
+    AttemptContext, AttemptContextConstructorParams, AttemptContextFormSummary,
+    AttemptContextReturn, AuthorizationDecisionKind, AuthorizationDecisionKindAdmissionReturn,
+    AuthorizeAttemptInput, ConsumptionCrashRepetition, ConsumptionCrashRepetitionAdmissionReturn,
+    ConsumptionCrossSlotRelation, ConsumptionCrossSlotRelationAdmissionReturn,
+    ConsumptionDeclarationDomain, ConsumptionDeclarationDomainAdmissionReturn,
+    ConsumptionDeclarationError, ConsumptionDecryptSingleUseInputs,
+    ConsumptionEffectClassification, ConsumptionEffectClassificationAdmissionReturn,
+    ConsumptionInnerFamilyKind, ConsumptionInnerFamilyKindAdmissionReturn, ConsumptionInputSlot,
+    ConsumptionInputSlotAdmissionReturn, ConsumptionOperationKind,
+    ConsumptionOperationKindAdmissionReturn, ConsumptionOutputFormDescriptor,
+    ConsumptionOutputInheritance, ConsumptionOutputSlot, ConsumptionOutputSlotAdmissionReturn,
+    ConsumptionPostAdmissionRefusal, ConsumptionPostAdmissionRefusalAdmissionReturn,
+    ConsumptionStageExecutionContext, ConsumptionStageExecutionContextParams,
+    ConsumptionStageIdentifier, ConsumptionStageIdentifierAdmissionReturn, ConsumptionStageInput,
+    ConsumptionStageMemberDeclaration, ConsumptionStageMemberDeclarationConstructorParams,
+    ConsumptionStageMemberDeclarationReturn, ConsumptionStageOutput, ConsumptionStagePayload,
+    ConsumptionStagePlanParams, ConsumptionStagePlanParamsConstructorParams,
+    ConsumptionStagePlanParamsReturn, DecryptAndZeroizationFormDescriptor,
+    DecryptAndZeroizationFormParams, DecryptAndZeroizationFormReturn, DecryptedPieceGroupOutput,
+    DecryptedPlaintextOutput, DecryptedPlaintextOutputForm, DeviceAuthorizationStatus,
+    DeviceAuthorizationStatusAdmissionReturn, EvaluateIntervalZeroizationInput,
+    HardZeroizationPolicy, HardZeroizationPolicyConstructorParams, HardZeroizationPolicyReturn,
+    IntervalTransitionParams, IntervalZeroizationAction, IntervalZeroizationActionAdmissionReturn,
+    IntervalZeroizationOutput, MAX_ATTEMPT_BATCH_SIZE, MAX_BACKOFF_CEILING_DELAY_MILLIS,
+    MAX_BACKOFF_INITIAL_DELAY_MILLIS, MAX_DECRYPT_PIECE_RANGE_COUNT, MAX_JITTER_BASIS_POINTS,
+    MAX_PENDING_SETTLEMENT_DEADLINE_MILLIS, MAX_PENDING_SETTLEMENT_RETRY_ATTEMPTS,
+    MAX_QUORUM_CONFIGURED_NODES, MIN_ATTEMPT_BATCH_SIZE, MIN_ATTEMPT_FRESHNESS_WINDOW_SECONDS,
+    MIN_BACKOFF_DELAY_MILLIS, MIN_DECRYPT_PIECE_RANGE_COUNT, MIN_JITTER_BASIS_POINTS,
+    MIN_PENDING_SETTLEMENT_RETRY_ATTEMPTS, MIN_QUORUM_CONFIGURED_NODES,
+    MIN_QUORUM_REQUIRED_AGREEMENTS, MIN_SETTLEMENT_REFERENCE_ORDINAL,
+    MemoryOnlySingleUseDecryptSecret, MemoryOnlySingleUseDecryptSecretError,
+    MemoryOnlySingleUseDecryptSecretParams, MemoryOnlySingleUseDecryptSecretReturn,
+    PendingSettlementBackoffBounds, PendingSettlementBackoffParams, PendingSettlementBackoffReturn,
+    PieceAcquisitionReceiptFormDescriptor, PieceAcquisitionReceiptFormParams,
+    PieceAcquisitionReceiptFormReturn, PreDecapsulationReceiptFormDescriptor,
+    PreDecapsulationReceiptFormParams, PreDecapsulationReceiptFormReturn, QuorumAgreementOutcome,
+    QuorumAgreementOutcomeAdmissionReturn, QuorumNodeTallyParams, QuorumTallyEvaluationReturn,
+    QuorumViewPolicy, QuorumViewPolicyConstructorParams, QuorumViewPolicyReturn,
+    RetryDelayCeilingReturn, SETTLEMENT_REFERENCE_DIGEST_BYTES, SettlementReference,
+    SettlementReferenceConstructorParams, SettlementReferenceReturn,
+    UnverifiedAbsentPlaintextSlice, UnverifiedAbsentPlaintextSliceConstructorParams,
+    UnverifiedAbsentPlaintextSliceReturn, UnwrapAndDecryptGroupInput,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AttemptAuthorizationFormParamsOverrides, AttemptAuthorizationOutputOverrides,
+    AttemptAuthorizationResultOverrides, AttemptContextConstructorParamsOverrides,
+    AttemptContextFormSummaryOverrides, AuthorizeAttemptInputOverrides,
+    ConsumptionOutputInheritanceOverrides, ConsumptionStageExecutionContextParamsOverrides,
+    ConsumptionStageMemberDeclarationConstructorParamsOverrides, ConsumptionStagePayloadOverrides,
+    ConsumptionStagePlanParamsConstructorParamsOverrides, DecryptAndZeroizationFormParamsOverrides,
+    DecryptedPieceGroupOutputOverrides, EvaluateIntervalZeroizationInputOverrides,
+    HardZeroizationPolicyConstructorParamsOverrides, IntervalTransitionParamsOverrides,
+    MemoryOnlySingleUseDecryptSecretErrorOverrides,
+    MemoryOnlySingleUseDecryptSecretParamsOverrides, PendingSettlementBackoffParamsOverrides,
+    PieceAcquisitionReceiptFormParamsOverrides, PreDecapsulationReceiptFormParamsOverrides,
+    QuorumNodeTallyParamsOverrides, QuorumViewPolicyConstructorParamsOverrides,
+    SettlementReferenceConstructorParamsOverrides,
+    UnverifiedAbsentPlaintextSliceConstructorParamsOverrides, UnwrapAndDecryptGroupInputOverrides,
+    build_attempt_authorization_form_descriptor, build_attempt_authorization_form_params,
+    build_attempt_authorization_output, build_attempt_authorization_result, build_attempt_context,
+    build_attempt_context_constructor_params, build_attempt_context_form_summary,
+    build_authorize_attempt_input, build_consumption_output_inheritance,
+    build_consumption_stage_execution_context, build_consumption_stage_execution_context_params,
+    build_consumption_stage_member_declaration,
+    build_consumption_stage_member_declaration_constructor_params, build_consumption_stage_payload,
+    build_consumption_stage_plan_params, build_consumption_stage_plan_params_constructor_params,
+    build_decrypt_and_zeroization_form_descriptor, build_decrypt_and_zeroization_form_params,
+    build_decrypted_piece_group_output, build_evaluate_interval_zeroization_input,
+    build_hard_zeroization_policy, build_hard_zeroization_policy_constructor_params,
+    build_interval_transition_params, build_memory_only_single_use_decrypt_secret,
+    build_memory_only_single_use_decrypt_secret_error,
+    build_memory_only_single_use_decrypt_secret_params, build_pending_settlement_backoff_bounds,
+    build_pending_settlement_backoff_params, build_piece_acquisition_receipt_form_descriptor,
+    build_piece_acquisition_receipt_form_params, build_pre_decapsulation_receipt_form_descriptor,
+    build_pre_decapsulation_receipt_form_params, build_quorum_node_tally_params,
+    build_quorum_view_policy, build_quorum_view_policy_constructor_params,
+    build_settlement_reference, build_settlement_reference_constructor_params,
+    build_unverified_absent_plaintext_slice,
+    build_unverified_absent_plaintext_slice_constructor_params,
+    build_unwrap_and_decrypt_group_input,
+};
