@@ -88,3 +88,334 @@
 //! Branches (`ClaimVerifierError::eq`, `#[cfg(any(test, feature = "test-support"))]`):
 //! - `BRANCH-TEST-ERROR-EQ-MATCH`: Condition: two errors carry equal `member_id`, `unconsumed`, and cause arm, with equal refusal details where the cause is a detail. Decision: compares every owned field other than the opaque source, whose contents a test compares after downcasting. Dependency: `ClaimVerifierUnconsumedInput::eq` and `ClaimVerifierRefusalDetail::eq`. Outcome: returns `true`.
 //! - `BRANCH-TEST-ERROR-EQ-MISMATCH`: Condition: two errors differ in `member_id`, `unconsumed`, cause arm, or refusal detail. Decision: the same field comparison. Dependency: `ClaimVerifierUnconsumedInput::eq` and `ClaimVerifierRefusalDetail::eq`. Outcome: returns `false`.
+
+use std::error::Error;
+use std::fmt;
+
+use crate::declaration::{
+    ClaimVerifierIdentifier, ClaimVerifierOperationKind, ClaimVerifierSlotRelation,
+};
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_eq_and_builders;
+#[cfg(test)]
+mod test_recovery_and_fmt;
+#[cfg(test)]
+mod test_source;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use interface::{ClaimVerifierErrorCause, ClaimVerifierErrorInner};
+
+impl ClaimVerifierDisposition {
+    /// Complete closed disposition set in declared, strictly ascending [`Ord`] order.
+    pub const ALL: [Self; 4] = [
+        Self::ValueRefusal,
+        Self::PreEffectFailure,
+        Self::SettledPostEffectFailure,
+        Self::AmbiguousInFlightFailure,
+    ];
+
+    /// Total lowercase snake-case canonical spelling for this disposition.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::ValueRefusal => "value_refusal",
+            Self::PreEffectFailure => "pre_effect_failure",
+            Self::SettledPostEffectFailure => "settled_post_effect_failure",
+            Self::AmbiguousInFlightFailure => "ambiguous_in_flight_failure",
+        }
+    }
+}
+
+impl ClaimVerifierRecoveryAction {
+    /// Complete closed recovery-action set in declared, strictly ascending [`Ord`] order.
+    pub const ALL: [Self; 5] = [
+        Self::SelectConfiguredMember,
+        Self::CorrectRequest,
+        Self::SupplyNewProof,
+        Self::RequestNewVoucher,
+        Self::RestoreVerifierAndResubmit,
+    ];
+
+    /// Total lowercase snake-case canonical spelling for this safe recovery action (`XA-04`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::SelectConfiguredMember => "select_configured_member",
+            Self::CorrectRequest => "correct_request",
+            Self::SupplyNewProof => "supply_new_proof",
+            Self::RequestNewVoucher => "request_new_voucher",
+            Self::RestoreVerifierAndResubmit => "restore_verifier_and_resubmit",
+        }
+    }
+}
+
+impl ClaimVerifierError {
+    /// Constructs a member-sourced value refusal carrying `params.source` and `params.unconsumed` unchanged (`PC-06`).
+    #[must_use]
+    pub fn value_refusal(params: ClaimVerifierMemberErrorConstructorParams) -> Self {
+        Self {
+            inner: Box::new(ClaimVerifierErrorInner {
+                member_id: params.member_id,
+                unconsumed: params.unconsumed,
+                cause: ClaimVerifierErrorCause::MemberValueRefusal(params.source),
+            }),
+        }
+    }
+
+    /// Constructs a member-sourced pre-effect failure carrying `params.source` and `params.unconsumed` unchanged (`PC-06`).
+    #[must_use]
+    pub fn pre_effect_failure(params: ClaimVerifierMemberErrorConstructorParams) -> Self {
+        Self {
+            inner: Box::new(ClaimVerifierErrorInner {
+                member_id: params.member_id,
+                unconsumed: params.unconsumed,
+                cause: ClaimVerifierErrorCause::MemberPreEffectFailure(params.source),
+            }),
+        }
+    }
+
+    /// Constructs a family-level refusal carrying `params.detail` and `params.unconsumed` unchanged (`PC-06`).
+    #[must_use]
+    pub fn family_refusal(params: ClaimVerifierRefusalConstructorParams) -> Self {
+        Self {
+            inner: Box::new(ClaimVerifierErrorInner {
+                member_id: params.member_id,
+                unconsumed: params.unconsumed,
+                cause: ClaimVerifierErrorCause::FamilyRefusal(params.detail),
+            }),
+        }
+    }
+
+    /// Projects the concrete-independent [`ClaimVerifierDisposition`] directly from the closed cause.
+    #[must_use]
+    pub fn disposition(&self) -> ClaimVerifierDisposition {
+        match &self.inner.cause {
+            ClaimVerifierErrorCause::MemberValueRefusal(_)
+            | ClaimVerifierErrorCause::FamilyRefusal(_) => ClaimVerifierDisposition::ValueRefusal,
+            ClaimVerifierErrorCause::MemberPreEffectFailure(_) => {
+                ClaimVerifierDisposition::PreEffectFailure
+            }
+        }
+    }
+
+    /// Returns the failing family member identifier without inspecting payload bytes.
+    #[must_use]
+    pub fn member_id(&self) -> ClaimVerifierIdentifier {
+        self.inner.member_id
+    }
+
+    /// Projects the failed [`ClaimVerifierOperationKind`] from the unconsumed recovery payload variant.
+    #[must_use]
+    pub fn operation_kind(&self) -> ClaimVerifierOperationKind {
+        match &self.inner.unconsumed {
+            ClaimVerifierUnconsumedInput::VoucherRequest(_) => {
+                ClaimVerifierOperationKind::RequestVoucher
+            }
+            ClaimVerifierUnconsumedInput::KeyQuery => ClaimVerifierOperationKind::QueryKeys,
+            ClaimVerifierUnconsumedInput::VoucherVerification(_) => {
+                ClaimVerifierOperationKind::VerifyVoucher
+            }
+        }
+    }
+
+    /// Borrows the carried per-operation recovery payload in place without cloning or exposing payload bytes (`PC-03`, `PC-06`).
+    #[must_use]
+    pub fn unconsumed(&self) -> &ClaimVerifierUnconsumedInput {
+        &self.inner.unconsumed
+    }
+
+    /// Returns the family-level refusal detail when no live member error exists.
+    #[must_use]
+    pub fn refusal_detail(&self) -> Option<&ClaimVerifierRefusalDetail> {
+        match &self.inner.cause {
+            ClaimVerifierErrorCause::FamilyRefusal(detail) => Some(detail),
+            ClaimVerifierErrorCause::MemberValueRefusal(_)
+            | ClaimVerifierErrorCause::MemberPreEffectFailure(_) => None,
+        }
+    }
+
+    /// Borrows the opaque member error source for typed downcasting by callers naming the member.
+    #[must_use]
+    pub fn member_source(&self) -> Option<&(dyn Error + Send + Sync + 'static)> {
+        match &self.inner.cause {
+            ClaimVerifierErrorCause::MemberValueRefusal(source)
+            | ClaimVerifierErrorCause::MemberPreEffectFailure(source) => Some(source.as_ref()),
+            ClaimVerifierErrorCause::FamilyRefusal(_) => None,
+        }
+    }
+
+    /// Derives the safe [`ClaimVerifierRecoveryAction`] directly from the cause and unconsumed input (`XA-04`, `PC-04`, `PC-06`, `PC-07`, `XA-11`, `X33`).
+    #[must_use]
+    pub fn recovery_action(&self) -> ClaimVerifierRecoveryAction {
+        match &self.inner.cause {
+            ClaimVerifierErrorCause::FamilyRefusal(detail) => match detail {
+                ClaimVerifierRefusalDetail::UnselectedIdentifier => {
+                    ClaimVerifierRecoveryAction::SelectConfiguredMember
+                }
+                ClaimVerifierRefusalDetail::ReceiptFormRefusal { slot: _ }
+                | ClaimVerifierRefusalDetail::Declaration(_) => {
+                    ClaimVerifierRecoveryAction::CorrectRequest
+                }
+                ClaimVerifierRefusalDetail::SlotRelationRefusal { relation } => match relation {
+                    ClaimVerifierSlotRelation::NamespaceMatchesVoucherAndPrincipal
+                    | ClaimVerifierSlotRelation::ClaimantDistinctFromRegistry => {
+                        ClaimVerifierRecoveryAction::CorrectRequest
+                    }
+                    ClaimVerifierSlotRelation::VoucherWindowWithinKeyValidity
+                    | ClaimVerifierSlotRelation::KeyStatusAdmitsOperation
+                    | ClaimVerifierSlotRelation::DualVoucherDistinctAttestorKeys
+                    | ClaimVerifierSlotRelation::ExplicitNonceDeduplication => {
+                        ClaimVerifierRecoveryAction::RequestNewVoucher
+                    }
+                },
+                ClaimVerifierRefusalDetail::VoucherForms(_) => {
+                    ClaimVerifierRecoveryAction::RequestNewVoucher
+                }
+            },
+            ClaimVerifierErrorCause::MemberValueRefusal(_) => match &self.inner.unconsumed {
+                ClaimVerifierUnconsumedInput::KeyQuery => {
+                    ClaimVerifierRecoveryAction::CorrectRequest
+                }
+                ClaimVerifierUnconsumedInput::VoucherRequest(Some(_) | None) => {
+                    ClaimVerifierRecoveryAction::SupplyNewProof
+                }
+                ClaimVerifierUnconsumedInput::VoucherVerification(Some(_) | None) => {
+                    ClaimVerifierRecoveryAction::RequestNewVoucher
+                }
+            },
+            ClaimVerifierErrorCause::MemberPreEffectFailure(_) => match &self.inner.unconsumed {
+                ClaimVerifierUnconsumedInput::KeyQuery
+                | ClaimVerifierUnconsumedInput::VoucherRequest(Some(_))
+                | ClaimVerifierUnconsumedInput::VoucherVerification(Some(_)) => {
+                    ClaimVerifierRecoveryAction::RestoreVerifierAndResubmit
+                }
+                ClaimVerifierUnconsumedInput::VoucherRequest(None) => {
+                    ClaimVerifierRecoveryAction::SupplyNewProof
+                }
+                ClaimVerifierUnconsumedInput::VoucherVerification(None) => {
+                    ClaimVerifierRecoveryAction::RequestNewVoucher
+                }
+            },
+        }
+    }
+
+    /// Consumes the error and returns the unconsumed per-operation recovery payload by move (`PC-03`, `PC-06`).
+    #[must_use]
+    pub fn into_unconsumed(self) -> ClaimVerifierUnconsumedInput {
+        self.inner.unconsumed
+    }
+}
+
+impl fmt::Debug for ClaimVerifierError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ClaimVerifierError")
+            .field("member_id", &self.inner.member_id)
+            .field("unconsumed", &self.inner.unconsumed)
+            .field("cause", &self.inner.cause)
+            .finish()
+    }
+}
+
+impl fmt::Display for ClaimVerifierError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "claim_verifier member={} operation={} disposition={} cause=",
+            self.member_id().name(),
+            self.operation_kind().name(),
+            self.disposition().name()
+        )?;
+        match &self.inner.cause {
+            ClaimVerifierErrorCause::MemberValueRefusal(_) => {
+                write!(f, "member_value_refusal")?;
+            }
+            ClaimVerifierErrorCause::MemberPreEffectFailure(_) => {
+                write!(f, "member_pre_effect_failure")?;
+            }
+            ClaimVerifierErrorCause::FamilyRefusal(detail) => match detail {
+                ClaimVerifierRefusalDetail::UnselectedIdentifier => {
+                    write!(f, "unselected_identifier")?;
+                }
+                ClaimVerifierRefusalDetail::ReceiptFormRefusal { slot } => {
+                    write!(f, "receipt_form_refusal(slot={})", slot.name())?;
+                }
+                ClaimVerifierRefusalDetail::SlotRelationRefusal { relation } => {
+                    write!(f, "slot_relation_refusal(relation={})", relation.name())?;
+                }
+                ClaimVerifierRefusalDetail::Declaration(_) => {
+                    write!(f, "declaration")?;
+                }
+                ClaimVerifierRefusalDetail::VoucherForms(_) => {
+                    write!(f, "voucher_forms")?;
+                }
+            },
+        }
+        write!(f, " recovery_action={}", self.recovery_action().name())
+    }
+}
+
+impl Error for ClaimVerifierError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match &self.inner.cause {
+            ClaimVerifierErrorCause::MemberValueRefusal(source)
+            | ClaimVerifierErrorCause::MemberPreEffectFailure(source) => Some(source.as_ref()),
+            ClaimVerifierErrorCause::FamilyRefusal(detail) => match detail {
+                ClaimVerifierRefusalDetail::Declaration(inner) => Some(inner),
+                ClaimVerifierRefusalDetail::VoucherForms(inner) => Some(inner),
+                ClaimVerifierRefusalDetail::UnselectedIdentifier
+                | ClaimVerifierRefusalDetail::ReceiptFormRefusal { slot: _ }
+                | ClaimVerifierRefusalDetail::SlotRelationRefusal { relation: _ } => None,
+            },
+        }
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+impl PartialEq for ClaimVerifierError {
+    fn eq(&self, other: &Self) -> bool {
+        let causes_match = match (&self.inner.cause, &other.inner.cause) {
+            (
+                ClaimVerifierErrorCause::MemberValueRefusal(_),
+                ClaimVerifierErrorCause::MemberValueRefusal(_),
+            )
+            | (
+                ClaimVerifierErrorCause::MemberPreEffectFailure(_),
+                ClaimVerifierErrorCause::MemberPreEffectFailure(_),
+            ) => true,
+            (
+                ClaimVerifierErrorCause::FamilyRefusal(left),
+                ClaimVerifierErrorCause::FamilyRefusal(right),
+            ) => left == right,
+            (
+                ClaimVerifierErrorCause::MemberValueRefusal(_),
+                ClaimVerifierErrorCause::MemberPreEffectFailure(_)
+                | ClaimVerifierErrorCause::FamilyRefusal(_),
+            )
+            | (
+                ClaimVerifierErrorCause::MemberPreEffectFailure(_),
+                ClaimVerifierErrorCause::MemberValueRefusal(_)
+                | ClaimVerifierErrorCause::FamilyRefusal(_),
+            )
+            | (
+                ClaimVerifierErrorCause::FamilyRefusal(_),
+                ClaimVerifierErrorCause::MemberValueRefusal(_)
+                | ClaimVerifierErrorCause::MemberPreEffectFailure(_),
+            ) => false,
+        };
+        self.inner.member_id == other.inner.member_id
+            && self.inner.unconsumed == other.inner.unconsumed
+            && causes_match
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+impl Eq for ClaimVerifierError {}

@@ -1,38 +1,22 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-pub-proof-error\packages\publisher-proof-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.27s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
 ────────────
- Nextest run ID 4e1c8330-90f0-4c43-97dd-eab0cc1cf6bc with nextest profile: measure
-    Starting 30 tests across 1 binary (24 tests skipped)
-        PASS [   0.433s] ( 1/30) publisher-proof-port error::test::refusal_detail_recovery_action_for_plan_and_form_contract_refusals
-        PASS [   0.461s] ( 2/30) publisher-proof-port error::test::refusal_detail_display_renders_canonical_spellings_and_zero_secrets
-        PASS [   0.469s] ( 3/30) publisher-proof-port error::test_error_traits::error_source_surfaces_opaque_member_source_unchanged
-        PASS [   0.476s] ( 4/30) publisher-proof-port error::test::cause_kind_name_and_wire_code_match_canonical_table
-        PASS [   0.492s] ( 5/30) publisher-proof-port error::test::disposition_allows_safe_retry_refuses_non_pre_effect_dispositions
-        PASS [   0.524s] ( 6/30) publisher-proof-port error::test_error_traits::partial_eq_rejects_mismatched_outer_fields_or_mixed_causes
-        PASS [   0.525s] ( 7/30) publisher-proof-port error::test::refusal_detail_recovery_action_for_replayed_failure
-        PASS [   0.530s] ( 8/30) publisher-proof-port error::test::disposition_name_and_wire_code_match_canonical_table
-        PASS [   0.531s] ( 9/30) publisher-proof-port error::test_error::recovery_action_for_refusal_detail_delegates_to_detail
-        PASS [   0.531s] (10/30) publisher-proof-port error::test_error_traits::display_and_debug_render_secret_free_diagnostics_without_bypass_hints
-        PASS [   0.536s] (11/30) publisher-proof-port error::test_error::downcast_member_source_ref_returns_none_on_type_mismatch_or_refusal_detail
-        PASS [   0.543s] (12/30) publisher-proof-port error::test_error::recovery_action_for_member_source_value_refusal_directs_resubmission
-        PASS [   0.545s] (13/30) publisher-proof-port error::test::refusal_detail_recovery_action_for_declaration_error
-        PASS [   0.561s] (14/30) publisher-proof-port error::test_error::from_refusal_detail_moves_detail_and_preserves_optional_member_identifier
-        PASS [   0.567s] (15/30) publisher-proof-port error::test_error_traits::partial_eq_compares_carried_refusal_details_when_outer_fields_match
-        PASS [   0.583s] (16/30) publisher-proof-port error::test::disposition_allows_safe_retry_returns_true_for_pre_effect_failure
-        PASS [   0.593s] (17/30) publisher-proof-port error::test::closed_set_all_arrays_follow_strictly_ascending_ord_and_wire_code_order
-        PASS [   0.596s] (18/30) publisher-proof-port error::test::recovery_action_name_and_wire_code_match_canonical_table
-        PASS [   0.597s] (19/30) publisher-proof-port error::test::refusal_detail_recovery_action_for_live_lease_conflict
-        PASS [   0.605s] (20/30) publisher-proof-port error::test_error::recovery_action_for_member_source_pre_effect_directs_backoff_retry
-        PASS [   0.613s] (21/30) publisher-proof-port error::test_error::downcast_member_source_ref_returns_some_on_matching_concrete_type
-        PASS [   0.614s] (22/30) publisher-proof-port error::test_error::from_member_source_moves_opaque_source_and_records_member_identifier
-        PASS [   0.629s] (23/30) publisher-proof-port error::test_error_traits::error_source_surfaces_wrapped_declaration_error_unchanged
-        PASS [   0.629s] (24/30) publisher-proof-port error::test_error::accessors_on_refusal_detail_error_expose_metadata_and_detail_borrow
-        PASS [   0.634s] (25/30) publisher-proof-port error::test::refusal_detail_recovery_action_for_authority_posture_mismatch
-        PASS [   0.633s] (26/30) publisher-proof-port error::test_error_traits::partial_eq_stops_at_opaque_member_source_boundary_for_matching_outer_fields
-        PASS [   0.633s] (27/30) publisher-proof-port error::test_error_traits::error_source_returns_none_for_every_non_declaration_refusal_detail
-        PASS [   0.635s] (28/30) publisher-proof-port error::test::refusal_detail_recovery_action_for_strength_and_provenance_refusals
-        PASS [   0.635s] (29/30) publisher-proof-port error::test_error::accessors_on_member_source_error_expose_metadata_and_opaque_borrow
-        PASS [   0.638s] (30/30) publisher-proof-port error::test_error::recovery_action_for_member_source_post_or_ambiguous_directs_escalation
+ Nextest run ID f1103002-170b-4cd3-a849-20fb9252c1a2 with nextest profile: measure
+    Starting 15 tests across 1 binary (23 tests skipped)
+        PASS [   0.187s] ( 1/15) claim-verifier-port error::test::value_refusal_preserves_member_source_and_pointer_sized_send_sync_layout
+        PASS [   0.243s] ( 2/15) claim-verifier-port error::test::operation_projection_unconsumed_borrow_and_into_unconsumed_preserve_payloads
+        PASS [   0.255s] ( 3/15) claim-verifier-port error::test_eq_and_builders::test_error_equality_matches_equal_fields_and_cause_arms
+        PASS [   0.258s] ( 4/15) claim-verifier-port error::test_recovery_and_fmt::display_renders_closed_spellings_and_never_interpolates_source_or_carried_text
+        PASS [   0.259s] ( 5/15) claim-verifier-port error::test_recovery_and_fmt::recovery_action_maps_every_cause_and_unconsumed_combination
+        PASS [   0.267s] ( 6/15) claim-verifier-port error::test::closed_identifiers_report_exact_distinct_spellings
+        PASS [   0.297s] ( 7/15) claim-verifier-port error::test::pre_effect_failure_preserves_source_and_recovers_voucher_by_move
+        PASS [   0.301s] ( 8/15) claim-verifier-port error::test_eq_and_builders::mock_builders_use_documented_defaults_and_construct_via_family_refusal
+        PASS [   0.304s] ( 9/15) claim-verifier-port error::test_source::error_source_surfaces_member_source_unchanged
+        PASS [   0.305s] (10/15) claim-verifier-port error::test_source::error_source_surfaces_carried_declaration_and_voucher_forms_errors
+        PASS [   0.309s] (11/15) claim-verifier-port error::test_recovery_and_fmt::debug_renders_form_descriptors_without_leaking_secret_bytes
+        PASS [   0.309s] (12/15) claim-verifier-port error::test_eq_and_builders::test_error_equality_rejects_mismatched_cause_detail_or_unconsumed
+        PASS [   0.309s] (13/15) claim-verifier-port error::test::closed_identifiers_have_strictly_ascending_all_and_btreeset_order
+        PASS [   0.312s] (14/15) claim-verifier-port error::test::family_refusal_exposes_detail_and_value_refusal_disposition_for_all_variants
+        PASS [   0.315s] (15/15) claim-verifier-port error::test_source::error_source_is_none_for_leaf_family_refusals
 ────────────
-     Summary [   0.639s] 30 tests run: 30 passed, 24 skipped
+     Summary [   0.316s] 15 tests run: 15 passed, 23 skipped
