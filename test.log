@@ -1,21 +1,33 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling claim-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-claim-stage-decl\packages\claim-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.71s
+   Compiling publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-publisher-proof-sub\packages\publisher-proof-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.98s
 ────────────
- Nextest run ID 879eb85a-5781-4706-809e-a19042c29942 with nextest profile: measure
-    Starting 13 tests across 1 binary
-        PASS [   0.143s] ( 1/13) claim-stage-port declaration::test::all_fifteen_closed_identifiers_satisfy_ordering_spelling_wire_code_and_admission
-        PASS [   0.156s] ( 2/13) claim-stage-port declaration::test_escrow_claim_for_operation::escrow_claim_for_operation_succeeds_across_all_thirty_triples_with_exact_chain_forms
-        PASS [   0.165s] ( 3/13) claim-stage-port declaration::test_member_form_invariants::member_declaration_refuses_handover_successor_replacement_and_output_invariant_violations
-        PASS [   0.167s] ( 4/13) claim-stage-port declaration::test_member_form_invariants::member_declaration_refuses_anchor_voucher_and_intent_form_invariant_violations
-        PASS [   0.173s] ( 5/13) claim-stage-port declaration::test_member_posture_and_slots::member_declaration_refuses_invalid_posture_finality_crash_policy_and_capability
-        PASS [   0.215s] ( 6/13) claim-stage-port declaration::test_forms_and_error::input_and_output_form_descriptors_project_slots_custody_inheritances_and_ord
-        PASS [   0.216s] ( 7/13) claim-stage-port declaration::test_plan_parameters::plan_parameters_admit_valid_configurations_and_expose_all_readers
-        PASS [   0.223s] ( 8/13) claim-stage-port declaration::test_member_posture_and_slots::member_declaration_refuses_handover_pairing_inheritance_and_missing_relation_errors
-        PASS [   0.224s] ( 9/13) claim-stage-port declaration::test::operation_finality_and_input_slot_projections_match_specification
-        PASS [   0.225s] (10/13) claim-stage-port declaration::test_member_posture_and_slots::member_declaration_admits_valid_claim_with_and_without_optional_handover
-        PASS [   0.227s] (11/13) claim-stage-port declaration::test_forms_and_error::declaration_error_is_thread_safe_and_formats_all_forty_five_variants
-        PASS [   0.233s] (12/13) claim-stage-port declaration::test_plan_parameters::plan_parameters_refuse_out_of_bounds_and_disallowed_policy_combinations
-        PASS [   0.243s] (13/13) claim-stage-port declaration::test_member_posture_and_slots::member_declaration_refuses_empty_mismatched_and_missing_input_or_output_slots
+ Nextest run ID 204d5c87-cd44-44e3-bd6e-2f12cf8e7835 with nextest profile: measure
+    Starting 25 tests across 1 binary (105 tests skipped)
+        PASS [   0.332s] ( 1/25) publisher-proof-port port_substitute::test_ordering_and_errors::outer_edge_scenario_maps_exact_expected_dispositions
+        PASS [   0.359s] ( 2/25) publisher-proof-port port_substitute::test_ordering_and_errors::closed_enums_preserve_ascending_order_spellings_and_nonzero_wire_codes
+        PASS [   0.404s] ( 3/25) publisher-proof-port port_substitute::test_substitute_verify::verify_proof_simulates_all_outer_edge_modes_ahead_of_decoding
+        PASS [   0.413s] ( 4/25) publisher-proof-port port_substitute::test_ordering_and_errors::debug_formatting_is_secret_free_and_poison_safe
+        PASS [   0.414s] ( 5/25) publisher-proof-port port_substitute::test_substitute_controls::try_new_admits_valid_state_and_accessors_do_not_lock
+        PASS [   0.421s] ( 6/25) publisher-proof-port port_substitute::test_ordering_and_errors::oauth_token_digest_produces_deterministic_domain_separated_keyed_digest
+        PASS [   0.428s] ( 7/25) publisher-proof-port port_substitute::test_substitute_verify_verdicts::verify_proof_refuses_every_revocation_and_forged_bundle_dimension
+        PASS [   0.442s] ( 8/25) publisher-proof-port port_substitute::test_ordering_and_errors::sigstore_bundle_digest_refuses_empty_and_oversized_bundles
+        PASS [   0.442s] ( 9/25) publisher-proof-port port_substitute::test_ordering_and_errors::sigstore_bundle_digest_computes_deterministic_roots_within_bounds
+        PASS [   0.430s] (10/25) publisher-proof-port port_substitute::test_substitute_verify_verdicts::verify_proof_emits_maintainer_oauth_verdicts_without_token_or_identity_commitment
+        PASS [   0.445s] (11/25) publisher-proof-port port_substitute::test_port_contract_failures::port_contract_refuses_setup_and_fixture_violations
+        PASS [   0.450s] (12/25) publisher-proof-port port_substitute::test_substitute_verify::verify_proof_fails_closed_when_state_lock_is_poisoned
+        PASS [   0.465s] (13/25) publisher-proof-port port_substitute::test_substitute_verify::verify_proof_refuses_malformed_evidence_encoding_when_healthy
+        PASS [   0.467s] (14/25) publisher-proof-port port_substitute::test_ordering_and_errors::substitute_and_contract_errors_render_canonical_display_and_exact_sources
+        PASS [   0.471s] (15/25) publisher-proof-port port_substitute::test_substitute_controls::control_setters_update_state_and_snapshot_reflects_every_field
+        PASS [   0.477s] (16/25) publisher-proof-port port_substitute::test_substitute_controls::control_setters_and_snapshot_fail_closed_on_poisoned_lock
+        PASS [   0.479s] (17/25) publisher-proof-port port_substitute::test_port_contract_failures::port_contract_detects_valid_rejection_verdict_drift_and_secret_leaks
+        PASS [   0.482s] (18/25) publisher-proof-port port_substitute::test_substitute_verify::verify_proof_maps_every_acceptance_refusal_before_decoding
+        PASS [   0.495s] (19/25) publisher-proof-port port_substitute::test_port_contract_failures::port_contract_detects_policy_revocation_outer_edge_and_cancel_failures
+        PASS [   0.498s] (20/25) publisher-proof-port port_substitute::test_substitute_verify::verify_proof_refuses_maintainer_oauth_when_upstream_provenance_is_marked_available
+        PASS [   0.502s] (21/25) publisher-proof-port port_substitute::test_substitute_controls::control_setters_refuse_invalid_inputs_without_mutating_state
+        PASS [   0.503s] (22/25) publisher-proof-port port_substitute::test_ordering_and_errors::oauth_token_digest_refuses_non_verification_form_and_oversized_length
+        PASS [   0.510s] (23/25) publisher-proof-port port_substitute::test_substitute_controls::try_new_refuses_every_invalid_initial_state_field
+        PASS [   0.516s] (24/25) publisher-proof-port port_substitute::test_substitute_verify_verdicts::verify_proof_emits_provenance_verdicts_honors_overrides_and_caps_history
+        PASS [   0.539s] (25/25) publisher-proof-port port_substitute::test_port_contract::substitutes_pass_port_producer_and_consumer_contracts_for_both_members
 ────────────
-     Summary [   0.243s] 13 tests run: 13 passed, 0 skipped
+     Summary [   0.540s] 25 tests run: 25 passed, 105 skipped

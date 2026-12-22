@@ -177,3 +177,73 @@
 //! - `BRANCH-PORT-CONTRACT-PASS`: Condition: every valid case, repeat-idempotence check, secret-free diagnostic check, strength/availability check, authority-posture separation check, revoked/invalid refusal case, outer-edge refusal scenario, unselected-identifier check, and cancel-safe drop check passes (`PC-01`, `PC-02`, `PC-03`).
 //!   Decision: counts verified valid cases, refusal cases, and outer-edge scenarios via `usize::saturating_add(1)`. Dependency: `call_publisher_proof` from [`crate::call`] and `IPublisherProofPort::verify_proof` from [`crate::port`].
 //!   Outcome: returns `Ok(PublisherProofPortContractSuccessReturn { identifier: params.identifier, valid_cases_verified, refusal_cases_verified, outer_edge_scenarios_verified })`.
+
+mod contract_checks;
+mod contract_runner;
+mod interface;
+mod interface_contract;
+mod mock;
+mod substitute;
+mod substitute_errors;
+mod substitute_verify;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_ordering_and_errors;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_port_contract_failures;
+#[cfg(test)]
+mod test_substitute_controls;
+#[cfg(test)]
+mod test_substitute_verify;
+#[cfg(test)]
+mod test_substitute_verify_verdicts;
+
+pub use self::contract_runner::run_publisher_proof_port_contract;
+
+pub use self::interface::{
+    InMemoryPublisherProofPortSubstitute, MAX_RECORDED_INVOCATIONS,
+    MAX_SUBSTITUTE_TIMESTAMP_SECONDS, MIN_DIAGNOSTIC_LEAK_CHECK_TOKEN_BYTES,
+    MIN_SUBSTITUTE_TIMESTAMP_SECONDS, PUBLISHER_PROOF_SUBSTITUTE_BUNDLE_DIGEST_CUSTOMIZATION,
+    PUBLISHER_PROOF_SUBSTITUTE_DIGEST_KEY,
+    PUBLISHER_PROOF_SUBSTITUTE_MAINTAINER_VERDICT_CUSTOMIZATION,
+    PUBLISHER_PROOF_SUBSTITUTE_OAUTH_TOKEN_CUSTOMIZATION, PublisherProofClaimSetOverride,
+    PublisherProofClaimSetOverrideParams, PublisherProofOuterEdgeScenario,
+    PublisherProofPackageKey, PublisherProofPortContractCheck, PublisherProofPortRefusalScenario,
+    PublisherProofPrincipalAuthorityKey, PublisherProofRecordedInvocation,
+    PublisherProofSubstituteBundleDigestReturn, PublisherProofSubstituteConstructorParams,
+    PublisherProofSubstituteControlReturn, PublisherProofSubstituteError,
+    PublisherProofSubstituteInitialState, PublisherProofSubstituteMemberError,
+    PublisherProofSubstituteOutcomeKind, PublisherProofSubstituteServiceMode,
+    PublisherProofSubstituteSnapshot, PublisherProofSubstituteSnapshotReturn,
+    PublisherProofSubstituteTokenDigestReturn, PublisherProofSubstituteTryNewReturn,
+};
+pub use self::interface_contract::{
+    PublisherProofOuterEdgePortRegistry, PublisherProofPortContractDeps,
+    PublisherProofPortContractError, PublisherProofPortContractFuture,
+    PublisherProofPortContractParams, PublisherProofPortContractPayload,
+    PublisherProofPortContractRefusalCase, PublisherProofPortContractReturn,
+    PublisherProofPortContractSuccessReturn, PublisherProofPortContractValidCase,
+    RunPublisherProofPortContractFn,
+};
+pub use self::mock::{
+    PublisherProofClaimSetOverrideOverrides, PublisherProofClaimSetOverrideParamsOverrides,
+    PublisherProofPackageKeyOverrides, PublisherProofPortContractDepsOverrides,
+    PublisherProofPortContractParamsOverrides, PublisherProofPortContractPayloadOverrides,
+    PublisherProofPortContractRefusalCaseOverrides,
+    PublisherProofPortContractSuccessReturnOverrides, PublisherProofPortContractValidCaseOverrides,
+    PublisherProofPrincipalAuthorityKeyOverrides, PublisherProofRecordedInvocationOverrides,
+    PublisherProofSubstituteConstructorParamsOverrides,
+    PublisherProofSubstituteInitialStateOverrides, PublisherProofSubstituteSnapshotOverrides,
+    build_in_memory_publisher_proof_port_substitute, build_publisher_proof_claim_set_override,
+    build_publisher_proof_claim_set_override_params, build_publisher_proof_package_key,
+    build_publisher_proof_port_contract_deps, build_publisher_proof_port_contract_params,
+    build_publisher_proof_port_contract_payload, build_publisher_proof_port_contract_refusal_case,
+    build_publisher_proof_port_contract_success_return,
+    build_publisher_proof_port_contract_valid_case, build_publisher_proof_principal_authority_key,
+    build_publisher_proof_recorded_invocation, build_publisher_proof_substitute_constructor_params,
+    build_publisher_proof_substitute_initial_state, build_publisher_proof_substitute_snapshot,
+    mock_run_publisher_proof_port_contract,
+};

@@ -1,13 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
-   Doc-tests claim_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+   Doc-tests publisher_proof_port
 
 running 5 tests
-test packages\claim-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::ClaimStageMemberDeclaration (line 465) ... ok
-test packages\claim-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ClaimStageIdentifier (line 69) ... ok
-test packages\claim-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ClaimStageFinalityMode (line 157) ... ok
-test packages\claim-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::ClaimStagePlanParameters (line 352) ... ok
-test packages\claim-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ClaimStageOperation (line 107) ... ok
+test packages\publisher-proof-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_publisher_proof_port_contract (line 29) ... ok
+test packages\publisher-proof-port\src\port_substitute\interface.rs - port_substitute::interface::PublisherProofSubstituteServiceMode (line 49) ... ok
+test packages\publisher-proof-port\src\port_substitute\interface_contract.rs - port_substitute::interface_contract::PublisherProofPortContractError (line 107) ... ok
+test packages\publisher-proof-port\src\port_substitute\interface.rs - port_substitute::interface::PublisherProofOuterEdgeScenario (line 115) ... ok
+test packages\publisher-proof-port\src\port_substitute\substitute.rs - port_substitute::substitute::InMemoryPublisherProofPortSubstitute::try_new (line 130) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.01s
 
-all doctests ran in 1.54s; merged doctests compilation took 1.42s
+all doctests ran in 2.13s; merged doctests compilation took 1.98s
