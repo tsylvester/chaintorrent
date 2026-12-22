@@ -1,10 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
-   Doc-tests resolution_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+   Doc-tests publish_stage_port
 
-running 2 tests
-test packages\resolution-stage-port\src\reconcile\interface.rs - reconcile::interface::ResolutionStageReconcileMember (line 66) ... ok
-test packages\resolution-stage-port\src\reconcile\mod.rs - reconcile::reconcile_resolution_stage (line 247) ... ok
+running 4 tests
+test packages\publish-stage-port\src\reconcile\mod.rs - reconcile::reconcile_publish_stage (line 242) ... ok
+test packages\publish-stage-port\src\reconcile\interface.rs - reconcile::interface::PublishStageReconcileResolutionKind (line 52) ... ok
+test packages\publish-stage-port\src\reconcile\interface.rs - reconcile::interface::PublishStageReconcileOutcome (line 289) ... ok
+test packages\publish-stage-port\src\reconcile\interface.rs - reconcile::interface::PublishStageReconcileProtocolError (line 375) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.01s
 
-all doctests ran in 2.00s; merged doctests compilation took 1.83s
+all doctests ran in 4.26s; merged doctests compilation took 4.11s

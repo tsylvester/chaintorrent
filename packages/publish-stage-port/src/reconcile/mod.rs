@@ -172,3 +172,134 @@
     doc = "",
     doc = " Also cross-references the stateful idempotency-store substitute in [`idempotency_store_port::port_substitute`]."
 )]
+
+mod dispatch;
+mod identifiers_and_diagnostics;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outcomes;
+mod settlement;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_escalation;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_observed_refusal_and_settle;
+#[cfg(test)]
+mod test_observed_settlement;
+#[cfg(test)]
+mod test_ports;
+#[cfg(test)]
+mod test_precheck_and_store;
+#[cfg(test)]
+mod test_reexecute_and_escalation;
+#[cfg(test)]
+mod test_settle_errors;
+#[cfg(test)]
+mod test_store_resume;
+#[cfg(test)]
+mod test_store_resume_failures;
+#[cfg(test)]
+mod test_telemetry;
+mod validation;
+
+use tracing::Instrument;
+
+pub use interface::{
+    PublishStageAlreadySettledReplay, PublishStageEscalationReason, PublishStageEscalationReport,
+    PublishStageObservedOutputSettled, PublishStageObservedRefusalSettled,
+    PublishStageReconcileDeps, PublishStageReconcileFuture, PublishStageReconcileMember,
+    PublishStageReconcileMemberMap, PublishStageReconcileOutcome, PublishStageReconcileParams,
+    PublishStageReconcilePayload, PublishStageReconcileProtocolError,
+    PublishStageReconcileResolutionKind, PublishStageReconcileReturn,
+    PublishStageReconciledOutputPayload, PublishStageReexecutedAndSettled,
+    PublishStageReexecutionTrigger, ReconcilePublishStageFn, ReconciledDerivePublisherKeysCustody,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    PublishStageAlreadySettledReplayOverrides, PublishStageEscalationReportOverrides,
+    PublishStageObservedOutputSettledOverrides, PublishStageObservedRefusalSettledOverrides,
+    PublishStageReconcileDepsOverrides, PublishStageReconcileMemberOverrides,
+    PublishStageReconcileParamsOverrides, PublishStageReconcilePayloadOverrides,
+    PublishStageReexecutedAndSettledOverrides, ReconciledDerivePublisherKeysCustodyOverrides,
+    build_publish_stage_already_settled_replay, build_publish_stage_escalation_report,
+    build_publish_stage_observed_output_settled, build_publish_stage_observed_refusal_settled,
+    build_publish_stage_reconcile_deps, build_publish_stage_reconcile_member,
+    build_publish_stage_reconcile_params, build_publish_stage_reconcile_payload,
+    build_publish_stage_reexecuted_and_settled, build_reconciled_derive_publisher_keys_custody,
+    mock_reconcile_publish_stage,
+};
+
+/// Reclaims a lapsed `publish-stage-port` `FencingToken` lease through `idempotency_store_port::call::call_idempotency_store`, validates member selection and `admit_publish_stage_composition` (`PC-01` to `PC-03`, `FF-09`), queries external settlement via `IPublishStagePort::observe_settlement`, persists data-only settlement outcomes, re-executes key-only `ResumeByKey` solely when authorized, or emits a secret-free operator-escalation report (`XA-03`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: FF-09, PC-01, PC-02, PC-03, XA-03, BRANCH-RECONCILE-UNSELECTED-IDENTIFIER
+/// // Contract: reconcile_publish_stage matches ReconcilePublishStageFn and refuses an unregistered PublishStageIdentifier with ValueRefusal/FamilyDispatch/UnselectedIdentifier ahead of store or port dispatch.
+/// // Arrange: empty PublishStageReconcileDeps, default params selecting ExplicitPublisher, and a default PublishStageReconcilePayload.
+/// // Act: assign reconcile_publish_stage to ReconcilePublishStageFn and poll the returned Send future to completion.
+/// // Assert: resolves to Err(PublishStageError) equal to PreEffectRefusal(ValueRefusal, PublishDeployment, FamilyDispatch, AlignPlanDeclarationAndRetry, UnselectedIdentifier).
+/// # #[cfg(feature = "test-support")]
+/// # fn run() {
+/// use std::task::{Context, Poll, Waker};
+///
+/// use publish_stage_port::declaration::{PublishStageIdentifier, PublishStageOperationKind};
+/// use publish_stage_port::error::{
+///     PreEffectRefusalErrorParams, PublishStageError, PublishStageFailedCapability,
+///     PublishStagePreEffectDisposition, PublishStagePreEffectRefusalDetail,
+///     PublishStageRecoveryAction,
+/// };
+/// use publish_stage_port::reconcile::{
+///     PublishStageReconcileDepsOverrides, PublishStageReconcileParamsOverrides,
+///     PublishStageReconcilePayloadOverrides, ReconcilePublishStageFn,
+///     build_publish_stage_reconcile_deps, build_publish_stage_reconcile_params,
+///     build_publish_stage_reconcile_payload, reconcile_publish_stage,
+/// };
+///
+/// // Arrange
+/// let func: ReconcilePublishStageFn = reconcile_publish_stage;
+/// let deps = build_publish_stage_reconcile_deps(PublishStageReconcileDepsOverrides::default());
+/// let params =
+///     build_publish_stage_reconcile_params(PublishStageReconcileParamsOverrides::default());
+/// let payload =
+///     build_publish_stage_reconcile_payload(PublishStageReconcilePayloadOverrides::default());
+/// let expected = PublishStageError::from_pre_effect_refusal(PreEffectRefusalErrorParams {
+///     disposition: PublishStagePreEffectDisposition::ValueRefusal,
+///     operation: PublishStageOperationKind::PublishDeployment,
+///     failed_capability: PublishStageFailedCapability::FamilyDispatch,
+///     recovery_action: PublishStageRecoveryAction::AlignPlanDeclarationAndRetry,
+///     detail: PublishStagePreEffectRefusalDetail::UnselectedIdentifier {
+///         identifier: PublishStageIdentifier::ExplicitPublisher,
+///     },
+///     unconsumed_single_use_inputs: Vec::new(),
+/// });
+///
+/// // Act
+/// let mut fut = func(&deps, params, payload);
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let outcome = match fut.as_mut().poll(&mut cx) {
+///     Poll::Ready(res) => res,
+///     Poll::Pending => panic!("pre-dispatch refusal future unexpectedly pending"),
+/// };
+///
+/// // Assert
+/// assert_eq!(outcome, Err(expected));
+/// # }
+/// # #[cfg(feature = "test-support")]
+/// # run();
+/// ```
+#[must_use]
+pub fn reconcile_publish_stage<'a>(
+    deps: &'a PublishStageReconcileDeps,
+    params: PublishStageReconcileParams,
+    payload: PublishStageReconcilePayload,
+) -> PublishStageReconcileFuture<'a> {
+    let span = telemetry::build_reconcile_span(&params, &payload);
+    Box::pin(dispatch::reconcile_publish_stage_inner(deps, params, payload).instrument(span))
+}
