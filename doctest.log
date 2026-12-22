@@ -1,15 +1,11 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
-   Doc-tests claim_verifier_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.51s
+   Doc-tests submission_port
 
-running 4 tests
-test packages\claim-verifier-port\src\call\contract_consumer.rs - call::contract_consumer::run_claim_verifier_consumer_contract (line 185) ... ok
-test packages\claim-verifier-port\src\call\interface_contract.rs - call::interface_contract::ClaimVerifierConsumerContractSection (line 150) ... ok
-test packages\claim-verifier-port\src\call\contract_producer.rs - call::contract_producer::run_claim_verifier_producer_contract (line 421) ... ok
-test packages\claim-verifier-port\src\call\dispatch.rs - call::dispatch::call_claim_verifier (line 38) ... ok
+running 3 tests
+test packages\submission-port\src\declaration\interface_plan_and_decl.rs - declaration::interface_plan_and_decl::SubmissionPlanParameters (line 69) ... ok
+test packages\submission-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::SubmissionIdentifier (line 141) ... ok
+test packages\submission-port\src\declaration\interface_products.rs - declaration::interface_products::SubmissionDeduplicationKey (line 66) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.02s
 
-all doctests ran in 2.16s; merged doctests compilation took 1.99s
+all doctests ran in 2.59s; merged doctests compilation took 2.42s

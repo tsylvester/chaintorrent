@@ -1,2 +1,2 @@
-    Checking delivery-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-delivery-stage-port\packages\delivery-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.59s
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.38s

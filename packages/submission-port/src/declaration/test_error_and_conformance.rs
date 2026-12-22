@@ -1,11 +1,14 @@
 //! Unit tests covering `SubmissionDeclarationError` `Display`/source downcasting and `run_submission_declaration_form_conformance` (`LC-13`, `LC07`, `RO-01`, `RO-02`, `XA-11`, `X33`).
 
+use std::collections::BTreeSet;
 use std::error::Error;
 
 use boundary_wrappers::idempotency_primitives::{
     IdempotencyPrimitiveError, OutputSlotCustodyMode, SettlementOutcomeRecordVersion,
 };
 use boundary_wrappers::secret_wrapper::SecretWrapperError;
+use proptest::strategy::{Strategy, ValueTree};
+use proptest::test_runner::{Config, FileFailurePersistence, RngAlgorithm, TestRng, TestRunner};
 use protocol_products::deployment_identity::{
     DeploymentIdentityError, PrincipalIdFormDescriptor, SettlementTierIdentifier,
 };
@@ -27,9 +30,11 @@ use super::interface::{
 };
 use super::mock::{
     SubmissionDeclarationConformanceDepsOverrides, SubmissionDeclarationConformanceParamsOverrides,
-    SubmissionDeclarationConformancePayloadOverrides,
-    build_submission_declaration_conformance_deps, build_submission_declaration_conformance_params,
-    build_submission_declaration_conformance_payload, run_submission_declaration_form_conformance,
+    SubmissionDeclarationConformancePayloadOverrides, SubmissionReceiptReceiptParamsOverrides,
+    arb_malformed_submission_receipt, build_submission_declaration_conformance_deps,
+    build_submission_declaration_conformance_params,
+    build_submission_declaration_conformance_payload, build_submission_receipt_receipt_params,
+    run_submission_declaration_form_conformance,
 };
 
 /// Covers: LC-13, LC07, RO-01, RO-02, XA-11, X33, BRANCH-ERROR-DISPLAY-AND-SOURCE, BRANCH-CONFORMANCE-REGRESSION-AND-VALID-ROUNDTRIP
@@ -307,3 +312,49 @@ fn error_display_source_and_form_conformance_runner_succeed() {
     let summary = conformance.expect("form conformance runner succeeds");
     assert_eq!(summary.cases_verified, 1 + 1 + 8 * 8);
 } // error_display_source_and_form_conformance_runner_succeed
+
+/// Covers: LC-13, RO-01, RO-02, X33, BRANCH-RECEIPT-ENCODE-AND-DECODE, BRANCH-CONFORMANCE-REGRESSION-AND-VALID-ROUNDTRIP
+/// Contract: arb_malformed_submission_receipt emits malformed SubmissionReceipt instances across every SubmissionReceiptFormDescriptor variant (ProvisionalReservation, OnChainCommit, ConfirmedSettlement), and every emitted instance fails SubmissionReceipt::decode_receipt.
+/// Arrange: deterministic ChaCha TestRunner seeded with [0x5C_u8; 32] drawing 64 samples from arb_malformed_submission_receipt.
+/// Act: record each sample's form_descriptor and invoke SubmissionReceipt::decode_receipt with accepted_form equal to that form_descriptor.
+/// Assert: observed form descriptors equal SubmissionReceiptFormDescriptor::ALL, all 64 samples are evaluated, and every sampled instance returns Err from decode_receipt.
+#[test]
+fn arb_malformed_submission_receipt_covers_all_form_descriptors_and_fails_decode() {
+    // Arrange
+    let config = Config {
+        failure_persistence: Some(Box::new(FileFailurePersistence::Off)),
+        ..Config::default()
+    };
+    let mut runner = TestRunner::new_with_rng(
+        config,
+        TestRng::from_seed(RngAlgorithm::ChaCha, &[0x5C_u8; 32]),
+    );
+    let strategy = arb_malformed_submission_receipt();
+    let expected_forms: BTreeSet<SubmissionReceiptFormDescriptor> =
+        SubmissionReceiptFormDescriptor::ALL.into_iter().collect();
+
+    // Act
+    let mut seen_forms = BTreeSet::new();
+    let mut decoded_results = Vec::with_capacity(64);
+    for _ in 0..64 {
+        let sample = strategy
+            .new_tree(&mut runner)
+            .expect("malformed submission receipt strategy generates value")
+            .current();
+        let form = sample.form_descriptor();
+        seen_forms.insert(form);
+        let decoded = sample.decode_receipt(build_submission_receipt_receipt_params(
+            SubmissionReceiptReceiptParamsOverrides {
+                accepted_form: Some(form),
+            },
+        ));
+        decoded_results.push(decoded);
+    }
+
+    // Assert
+    assert_eq!(seen_forms, expected_forms);
+    assert_eq!(decoded_results.len(), 64);
+    for (idx, decoded) in decoded_results.into_iter().enumerate() {
+        assert!(decoded.is_err(), "sample {idx} must fail decode_receipt");
+    }
+} // arb_malformed_submission_receipt_covers_all_form_descriptors_and_fails_decode

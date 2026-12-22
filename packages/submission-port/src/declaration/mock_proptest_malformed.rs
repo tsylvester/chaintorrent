@@ -10,7 +10,7 @@ use super::interface::{
     MalformedSubmissionBytesStrategy, QuotaAllowance, QuotaAllowanceFormDescriptor,
     QuotaAllowanceStrategy, SponsorshipEnvelope, SponsorshipEnvelopeFormDescriptor,
     SponsorshipEnvelopeStrategy, SubmissionReceipt, SubmissionReceiptFormDescriptor,
-    SubmissionReceiptStrategy,
+    SubmissionReceiptStrategy, SubmissionSettlementStatus,
 };
 use super::mock::{
     QuotaAllowanceConstructorParamsOverrides, SponsorshipEnvelopeConstructorParamsOverrides,
@@ -101,14 +101,37 @@ pub fn arb_malformed_sponsorship_envelope() -> SponsorshipEnvelopeStrategy {
 
 /// Shrinking malformed-encoding `proptest` generator producing invalid [`QuotaAllowance`] instances.
 pub fn arb_malformed_quota_allowance() -> QuotaAllowanceStrategy {
-    let periodic_actions = build_quota_allowance(QuotaAllowanceConstructorParamsOverrides {
-        form_descriptor: Some(QuotaAllowanceFormDescriptor::PeriodicAllowedActions),
+    let periodic_only = build_quota_allowance(QuotaAllowanceConstructorParamsOverrides {
+        form_descriptor: Some(QuotaAllowanceFormDescriptor::PeriodicWindow),
         view: None,
     });
     let allowed_only = build_quota_allowance(QuotaAllowanceConstructorParamsOverrides {
         form_descriptor: Some(QuotaAllowanceFormDescriptor::AllowedActions),
         view: None,
     });
+    let periodic_actions = build_quota_allowance(QuotaAllowanceConstructorParamsOverrides {
+        form_descriptor: Some(QuotaAllowanceFormDescriptor::PeriodicAllowedActions),
+        view: None,
+    });
+
+    // Corrupt PeriodicWindow flag byte (index 165 on PQ) to 0_u8 so required window is missing
+    let mut missing_periodic_window = periodic_only.encoding.clone();
+    if let Some(flag) = missing_periodic_window.get_mut(165) {
+        *flag = 0_u8;
+    }
+
+    // Zero out period_duration_seconds (bytes 166..174 on PQ) so periodic-window bounds fail
+    let mut zero_period_duration = periodic_only.encoding.clone();
+    if let Some(duration) = zero_period_duration.get_mut(166..174) {
+        duration.fill(0_u8);
+    }
+
+    // Corrupt PeriodicWindow trailing action count (0_u8 -> 1_u8) with an unexpected action byte
+    let mut unexpected_actions_on_periodic = periodic_only.encoding.clone();
+    if let Some(count_byte) = unexpected_actions_on_periodic.last_mut() {
+        *count_byte = 1_u8;
+    }
+    unexpected_actions_on_periodic.push(IntentActionKind::Grant.wire_code());
 
     // Corrupt boolean window flag byte (index 165 on PQ) to invalid byte 2_u8
     let mut bad_bool_flag = periodic_actions.encoding.clone();
@@ -131,18 +154,39 @@ pub fn arb_malformed_quota_allowance() -> QuotaAllowanceStrategy {
         unsorted_actions[unsorted_len - 1] = IntentActionKind::RequestGrants.wire_code();
     }
 
-    let wire_corrupt =
+    let periodic_wire =
+        wire_corruption_strategy(periodic_only.encoding).prop_map(|encoding| QuotaAllowance {
+            form_descriptor: QuotaAllowanceFormDescriptor::PeriodicWindow,
+            encoding,
+        });
+    let allowed_wire =
+        wire_corruption_strategy(allowed_only.encoding).prop_map(|encoding| QuotaAllowance {
+            form_descriptor: QuotaAllowanceFormDescriptor::AllowedActions,
+            encoding,
+        });
+    let periodic_actions_wire =
         wire_corruption_strategy(periodic_actions.encoding).prop_map(|encoding| QuotaAllowance {
             form_descriptor: QuotaAllowanceFormDescriptor::PeriodicAllowedActions,
             encoding,
         });
 
-    prop_oneof![
-        wire_corrupt,
+    let periodic_window_malformed = prop_oneof![
+        periodic_wire,
         Just(QuotaAllowance {
-            form_descriptor: QuotaAllowanceFormDescriptor::PeriodicAllowedActions,
-            encoding: bad_bool_flag,
+            form_descriptor: QuotaAllowanceFormDescriptor::PeriodicWindow,
+            encoding: missing_periodic_window,
         }),
+        Just(QuotaAllowance {
+            form_descriptor: QuotaAllowanceFormDescriptor::PeriodicWindow,
+            encoding: zero_period_duration,
+        }),
+        Just(QuotaAllowance {
+            form_descriptor: QuotaAllowanceFormDescriptor::PeriodicWindow,
+            encoding: unexpected_actions_on_periodic,
+        }),
+    ];
+    let allowed_actions_malformed = prop_oneof![
+        allowed_wire,
         Just(QuotaAllowance {
             form_descriptor: QuotaAllowanceFormDescriptor::AllowedActions,
             encoding: lock_action,
@@ -151,18 +195,50 @@ pub fn arb_malformed_quota_allowance() -> QuotaAllowanceStrategy {
             form_descriptor: QuotaAllowanceFormDescriptor::AllowedActions,
             encoding: unsorted_actions,
         }),
+    ];
+    let periodic_allowed_malformed = prop_oneof![
+        periodic_actions_wire,
+        Just(QuotaAllowance {
+            form_descriptor: QuotaAllowanceFormDescriptor::PeriodicAllowedActions,
+            encoding: bad_bool_flag,
+        }),
+    ];
+
+    prop_oneof![
+        periodic_window_malformed,
+        allowed_actions_malformed,
+        periodic_allowed_malformed,
     ]
     .boxed()
 }
 
 /// Shrinking malformed-encoding `proptest` generator producing invalid [`SubmissionReceipt`] instances.
 pub fn arb_malformed_submission_receipt() -> SubmissionReceiptStrategy {
+    let provisional = build_submission_receipt(SubmissionReceiptConstructorParamsOverrides {
+        form_descriptor: Some(SubmissionReceiptFormDescriptor::ProvisionalReservation),
+        view: None,
+    });
     let on_chain = build_submission_receipt(SubmissionReceiptConstructorParamsOverrides {
         form_descriptor: Some(SubmissionReceiptFormDescriptor::OnChainCommit),
         view: None,
     });
+    let confirmed = build_submission_receipt(SubmissionReceiptConstructorParamsOverrides {
+        form_descriptor: Some(SubmissionReceiptFormDescriptor::ConfirmedSettlement),
+        view: None,
+    });
 
     // Zero out tx_or_operation_id (bytes 139..203 on Base receipt: 7 header + 132 dedup = 139)
+    let mut provisional_zero_tx_id = provisional.encoding.clone();
+    if let Some(slice) = provisional_zero_tx_id.get_mut(139..203) {
+        slice.fill(0_u8);
+    }
+
+    // Set settlement_status (byte 5) to BroadcastCommitted, disallowed for ProvisionalReservation
+    let mut provisional_bad_status = provisional.encoding.clone();
+    if let Some(status_byte) = provisional_bad_status.get_mut(5) {
+        *status_byte = SubmissionSettlementStatus::BroadcastCommitted.wire_code();
+    }
+
     let mut zero_tx_id = on_chain.encoding.clone();
     if let Some(slice) = zero_tx_id.get_mut(139..203) {
         slice.fill(0_u8);
@@ -171,17 +247,49 @@ pub fn arb_malformed_submission_receipt() -> SubmissionReceiptStrategy {
     // Set settlement_status (byte 5) to ObservedRefusal (6_u8)
     let mut observed_refusal_status = on_chain.encoding.clone();
     if let Some(status_byte) = observed_refusal_status.get_mut(5) {
-        *status_byte = 6_u8;
+        *status_byte = SubmissionSettlementStatus::ObservedRefusal.wire_code();
     }
 
-    let wire_corrupt =
+    let mut confirmed_zero_tx_id = confirmed.encoding.clone();
+    if let Some(slice) = confirmed_zero_tx_id.get_mut(139..203) {
+        slice.fill(0_u8);
+    }
+
+    // Set settlement_status (byte 5) to BroadcastCommitted, disallowed for ConfirmedSettlement
+    let mut confirmed_bad_status = confirmed.encoding.clone();
+    if let Some(status_byte) = confirmed_bad_status.get_mut(5) {
+        *status_byte = SubmissionSettlementStatus::BroadcastCommitted.wire_code();
+    }
+
+    let provisional_wire =
+        wire_corruption_strategy(provisional.encoding).prop_map(|encoding| SubmissionReceipt {
+            form_descriptor: SubmissionReceiptFormDescriptor::ProvisionalReservation,
+            encoding,
+        });
+    let on_chain_wire =
         wire_corruption_strategy(on_chain.encoding).prop_map(|encoding| SubmissionReceipt {
             form_descriptor: SubmissionReceiptFormDescriptor::OnChainCommit,
             encoding,
         });
+    let confirmed_wire =
+        wire_corruption_strategy(confirmed.encoding).prop_map(|encoding| SubmissionReceipt {
+            form_descriptor: SubmissionReceiptFormDescriptor::ConfirmedSettlement,
+            encoding,
+        });
 
-    prop_oneof![
-        wire_corrupt,
+    let provisional_malformed = prop_oneof![
+        provisional_wire,
+        Just(SubmissionReceipt {
+            form_descriptor: SubmissionReceiptFormDescriptor::ProvisionalReservation,
+            encoding: provisional_zero_tx_id,
+        }),
+        Just(SubmissionReceipt {
+            form_descriptor: SubmissionReceiptFormDescriptor::ProvisionalReservation,
+            encoding: provisional_bad_status,
+        }),
+    ];
+    let on_chain_malformed = prop_oneof![
+        on_chain_wire,
         Just(SubmissionReceipt {
             form_descriptor: SubmissionReceiptFormDescriptor::OnChainCommit,
             encoding: zero_tx_id,
@@ -190,6 +298,23 @@ pub fn arb_malformed_submission_receipt() -> SubmissionReceiptStrategy {
             form_descriptor: SubmissionReceiptFormDescriptor::OnChainCommit,
             encoding: observed_refusal_status,
         }),
+    ];
+    let confirmed_malformed = prop_oneof![
+        confirmed_wire,
+        Just(SubmissionReceipt {
+            form_descriptor: SubmissionReceiptFormDescriptor::ConfirmedSettlement,
+            encoding: confirmed_zero_tx_id,
+        }),
+        Just(SubmissionReceipt {
+            form_descriptor: SubmissionReceiptFormDescriptor::ConfirmedSettlement,
+            encoding: confirmed_bad_status,
+        }),
+    ];
+
+    prop_oneof![
+        provisional_malformed,
+        on_chain_malformed,
+        confirmed_malformed,
     ]
     .boxed()
 }

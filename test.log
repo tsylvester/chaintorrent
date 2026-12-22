@@ -1,24 +1,28 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling claim-verifier-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-claim-verifier-call\packages\claim-verifier-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.40s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
 ────────────
- Nextest run ID 18fd2dbd-6c3f-4add-a4e1-a23e96538f11 with nextest profile: measure
-    Starting 16 tests across 1 binary (56 tests skipped)
-        PASS [   0.268s] ( 1/16) claim-verifier-port call::test_consumer_contract::consumer_contract_enforces_refused_form_acceptance_and_runtime_recovery
-        PASS [   0.277s] ( 2/16) claim-verifier-port call::test::call_claim_verifier_dispatches_success_and_is_cancel_safe
-        PASS [   0.284s] ( 3/16) claim-verifier-port call::test::call_claim_verifier_refuses_unselected_identifier_and_recovers_all_operations
-        PASS [   0.291s] ( 4/16) claim-verifier-port call::test_producer_contract::producer_contract_refuses_empty_cases
-        PASS [   0.303s] ( 5/16) claim-verifier-port call::test_consumer_contract::consumer_contract_refuses_empty_sections_and_propagates_accepted_failure
-        PASS [   0.304s] ( 6/16) claim-verifier-port call::test_producer_contract::producer_contract_preserves_call_failure_and_single_use_input
-        PASS [   0.318s] ( 7/16) claim-verifier-port call::test::call_claim_verifier_preserves_member_error_and_hides_opaque_text_in_telemetry
-        PASS [   0.319s] ( 8/16) claim-verifier-port call::test_consumer_value_refusal::consumer_contract_enforces_value_refusal_and_verifies_all_sections
-        PASS [   0.325s] ( 9/16) claim-verifier-port call::test_contract_types::contract_errors_format_secret_free_and_delegate_source_on_wrapped_variants_only
-        PASS [   0.329s] (10/16) claim-verifier-port call::test::call_deps_debug_renders_keys_only
-        PASS [   0.329s] (11/16) claim-verifier-port call::test_contract_types::contract_section_order_spelling_and_deps_debug_keys_only
-        PASS [   0.330s] (12/16) claim-verifier-port call::test_producer_contract::producer_contract_refuses_output_form_mismatch
-        PASS [   0.333s] (13/16) claim-verifier-port call::test_producer_contract::producer_contract_checks_member_match_and_refuses_acceptance_failure
-        PASS [   0.335s] (14/16) claim-verifier-port call::test::mock_call_claim_verifier_matches_fn_signature_and_returns_default_output
-        PASS [   0.338s] (15/16) claim-verifier-port call::test_producer_conformance::producer_contract_detects_all_output_conformance_failures
-        PASS [   0.341s] (16/16) claim-verifier-port call::test_producer_contract::producer_contract_verifies_all_conforming_operations_and_mock_matches_fn
+ Nextest run ID a14f1692-96f1-4ef8-ba84-e6cbd4cad17e with nextest profile: measure
+    Starting 21 tests across 1 binary (37 tests skipped)
+        PASS [   0.251s] ( 1/21) submission-port declaration::test_quota::quota_allowance_roundtrips_admits_actions_and_performs_checked_debit
+        PASS [   0.291s] ( 2/21) submission-port declaration::test_receipt_and_outcome::submission_receipt_validates_roundtrips_and_converts_to_output_slot
+        PASS [   0.304s] ( 3/21) submission-port declaration::test_plan_decl_and_conformance::submission_plan_parameters_validates_all_policy_and_bound_rules
+        PASS [   0.315s] ( 4/21) submission-port declaration::test_dedup_key::deduplication_key_try_new_refuses_invalid_principals_zero_fields_and_replay_mode
+        PASS [   0.318s] ( 5/21) submission-port declaration::test_error_and_conformance::error_display_source_and_form_conformance_runner_succeed
+        PASS [   0.321s] ( 6/21) submission-port declaration::test_receipt_and_outcome::submission_outcome_record_validates_narrows_roundtrips_and_fingerprints
+        PASS [   0.339s] ( 7/21) submission-port declaration::test_plan_decl_and_conformance::member_declaration_admits_accepted_tls_profile_and_refuses_unaccepted_form
+        PASS [   0.377s] ( 8/21) submission-port declaration::test_dedup_key::deduplication_key_from_view_roundtrips_fingerprints_and_rejects_malformed
+        PASS [   0.390s] ( 9/21) submission-port declaration::test_receipt_and_outcome::owned_products_compute_domain_separated_keyed_digests_and_enforce_bounds
+        PASS [   0.393s] (10/21) submission-port declaration::test_identifiers_and_dedup::closed_sets_enforce_strict_order_and_boundary_admission
+        PASS [   0.396s] (11/21) submission-port declaration::test_sponsorship_and_quota::sponsorship_envelope_roundtrips_unsigned_frame_and_rejects_corrupt_wire
+        PASS [   0.398s] (12/21) submission-port declaration::test_sponsorship_and_quota::sponsorship_envelope_try_new_refuses_all_invalid_invariants
+        PASS [   0.399s] (13/21) submission-port declaration::test_quota::quota_allowance_try_new_refuses_invalid_limits_windows_and_actions
+        PASS [   0.401s] (14/21) submission-port declaration::test_identifiers_and_dedup::form_descriptor_projections_and_standalone_helpers_enforce_policy
+        PASS [   0.402s] (15/21) submission-port declaration::test::standalone_function_mocks_match_production_functions
+        PASS [   0.409s] (16/21) submission-port declaration::test_error_and_conformance::arb_malformed_submission_receipt_covers_all_form_descriptors_and_fails_decode
+        PASS [   0.413s] (17/21) submission-port declaration::test::persisted_fuzz_regression_cases_fail_closed_across_all_decoders
+        PASS [   0.415s] (18/21) submission-port declaration::test_quota_decode::arb_malformed_quota_allowance_covers_all_form_descriptors_and_fails_decode
+        PASS [   0.417s] (19/21) submission-port declaration::test_quota_decode::quota_allowance_decode_receipt_refuses_mismatched_and_corrupt_frames
+        PASS [   0.419s] (20/21) submission-port declaration::test_identifiers_and_dedup::policy_predicates_classify_funding_finality_slots_payments_and_status
+        PASS [   0.419s] (21/21) submission-port declaration::test_plan_decl_and_conformance::submission_member_declaration_enforces_sets_sponsorship_finality_and_inheritance
 ────────────
-     Summary [   0.341s] 16 tests run: 16 passed, 56 skipped
+     Summary [   0.420s] 21 tests run: 21 passed, 37 skipped

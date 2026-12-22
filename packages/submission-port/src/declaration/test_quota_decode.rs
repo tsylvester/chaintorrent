@@ -1,9 +1,14 @@
 //! Unit tests covering `QuotaAllowance` receipt-decoding refusals (`LC07`, `RO-02`).
 
+use std::collections::BTreeSet;
+
+use proptest::strategy::{Strategy, ValueTree};
+use proptest::test_runner::{Config, FileFailurePersistence, RngAlgorithm, TestRng, TestRunner};
+
 use super::interface::{QuotaAllowance, QuotaAllowanceFormDescriptor, SubmissionDeclarationError};
 use super::mock::{
     QuotaAllowanceConstructorParamsOverrides, QuotaAllowanceReceiptParamsOverrides,
-    build_quota_allowance, build_quota_allowance_receipt_params,
+    arb_malformed_quota_allowance, build_quota_allowance, build_quota_allowance_receipt_params,
 };
 
 /// Covers: LC07, RO-02, BRANCH-QUOTA-DECODE-REFUSED-OR-VALID, BRANCH-QUOTA-WINDOW-OR-ACTIONS-INVALID
@@ -128,3 +133,49 @@ fn quota_allowance_decode_receipt_refuses_mismatched_and_corrupt_frames() {
         assert_eq!(actual, Err(expected), "case {name}");
     }
 } // quota_allowance_decode_receipt_refuses_mismatched_and_corrupt_frames
+
+/// Covers: LC07, RO-02, BRANCH-QUOTA-DECODE-REFUSED-OR-VALID, BRANCH-CONFORMANCE-REGRESSION-AND-VALID-ROUNDTRIP
+/// Contract: arb_malformed_quota_allowance emits malformed QuotaAllowance instances across every QuotaAllowanceFormDescriptor variant (PeriodicWindow, AllowedActions, PeriodicAllowedActions), and every emitted instance fails QuotaAllowance::decode_receipt.
+/// Arrange: deterministic ChaCha TestRunner seeded with [0x4B_u8; 32] drawing 64 samples from arb_malformed_quota_allowance.
+/// Act: record each sample's form_descriptor and invoke QuotaAllowance::decode_receipt with accepted_form equal to that form_descriptor.
+/// Assert: observed form descriptors equal QuotaAllowanceFormDescriptor::ALL, all 64 samples are evaluated, and every sampled instance returns Err from decode_receipt.
+#[test]
+fn arb_malformed_quota_allowance_covers_all_form_descriptors_and_fails_decode() {
+    // Arrange
+    let config = Config {
+        failure_persistence: Some(Box::new(FileFailurePersistence::Off)),
+        ..Config::default()
+    };
+    let mut runner = TestRunner::new_with_rng(
+        config,
+        TestRng::from_seed(RngAlgorithm::ChaCha, &[0x4B_u8; 32]),
+    );
+    let strategy = arb_malformed_quota_allowance();
+    let expected_forms: BTreeSet<QuotaAllowanceFormDescriptor> =
+        QuotaAllowanceFormDescriptor::ALL.into_iter().collect();
+
+    // Act
+    let mut seen_forms = BTreeSet::new();
+    let mut decoded_results = Vec::with_capacity(64);
+    for _ in 0..64 {
+        let sample = strategy
+            .new_tree(&mut runner)
+            .expect("malformed quota allowance strategy generates value")
+            .current();
+        let form = sample.form_descriptor();
+        seen_forms.insert(form);
+        let decoded = sample.decode_receipt(build_quota_allowance_receipt_params(
+            QuotaAllowanceReceiptParamsOverrides {
+                accepted_form: Some(form),
+            },
+        ));
+        decoded_results.push(decoded);
+    }
+
+    // Assert
+    assert_eq!(seen_forms, expected_forms);
+    assert_eq!(decoded_results.len(), 64);
+    for (idx, decoded) in decoded_results.into_iter().enumerate() {
+        assert!(decoded.is_err(), "sample {idx} must fail decode_receipt");
+    }
+} // arb_malformed_quota_allowance_covers_all_form_descriptors_and_fails_decode
