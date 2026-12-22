@@ -1,13 +1,12 @@
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
    Doc-tests claim_verifier_port
 
-running 5 tests
-test packages\claim-verifier-port\src\error\interface.rs - error::interface::ClaimVerifierDisposition (line 22) ... ok
-test packages\claim-verifier-port\src\error\interface.rs - error::interface::ClaimVerifierRecoveryAction (line 73) ... ok
-test packages\claim-verifier-port\src\declaration\interface_error.rs - declaration::interface_error::ClaimVerifierDeclarationError (line 29) ... ok
-test packages\claim-verifier-port\src\error\interface.rs - error::interface::ClaimVerifierError (line 209) ... ok
-test packages\claim-verifier-port\src\error\interface.rs - error::interface::ClaimVerifierError (line 262) ... ok
+running 4 tests
+test packages\claim-verifier-port\src\acceptance\interface.rs - acceptance::interface::ClaimVerifierKeyStatusExpectation (line 72) ... ok
+test packages\claim-verifier-port\src\acceptance\evaluate.rs - acceptance::evaluate::admit_claim_verifier_composition (line 222) ... ok
+test packages\claim-verifier-port\src\acceptance\evaluate.rs - acceptance::evaluate::admit_claim_verifier_composition (line 363) ... ok
+test packages\claim-verifier-port\src\acceptance\interface.rs - acceptance::interface::ClaimVerifierKeyRole (line 37) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.02s
 
-all doctests ran in 1.53s; merged doctests compilation took 1.42s
+all doctests ran in 1.88s; merged doctests compilation took 1.74s

@@ -74,3 +74,38 @@
 //!
 //! Branches (`ClaimVerifierCompositionRefusal::fmt` for `std::fmt::Display` and `std::error::Error::source`):
 //! - `BRANCH-REFUSAL-DISPLAY-AND-SOURCE`: Condition: any `ClaimVerifierCompositionRefusal` variant is formatted via `std::fmt::Display` or inspected via `std::error::Error::source`. Decision: exhaustive `match` formats secret-free diagnostics exclusively from closed identifier `name()`/`Display` spellings and numeric bounds, and `source(&self)` returns `None` for every leaf variant. Dependency: `ClaimVerifierOperationKind::name`, `ClaimVerifierSlotRelation::name`, `SignatureSchemeId::name`, `Caip2ChainNamespace::name`, `PrincipalIdFormDescriptor::name`, `TlsProfileDescriptorFormDescriptor::name`, `ClaimVoucherFormDescriptor::name`, `ClaimProofClassIdentifier::name`, `VerifierKeyFormDescriptor::name`, `VerifierKeyStatus::name`, `ClaimVerifierKeyRole::name`, `SingleUseFormDescriptor::fmt`, and `std::fmt::Formatter::write_fmt`. Outcome: writes secret-free composition-refusal diagnostics and returns `std::fmt::Result` / `None`.
+
+mod evaluate;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod operations;
+mod refusal_fmt;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_query;
+#[cfg(test)]
+mod test_query_verify_and_refusal;
+#[cfg(test)]
+mod test_request;
+#[cfg(test)]
+mod test_request_status;
+#[cfg(test)]
+mod test_shared_bounds;
+#[cfg(test)]
+mod test_verify;
+
+pub use self::evaluate::admit_claim_verifier_composition;
+pub use self::interface::{
+    ClaimVerifierAcceptanceDeps, ClaimVerifierAcceptanceFn, ClaimVerifierAcceptanceParams,
+    ClaimVerifierAcceptancePayload, ClaimVerifierAcceptanceReturn, ClaimVerifierCompositionRefusal,
+    ClaimVerifierKeyRole, ClaimVerifierKeyStatusExpectation,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ClaimVerifierAcceptanceDepsOverrides, ClaimVerifierAcceptanceParamsOverrides,
+    ClaimVerifierAcceptancePayloadOverrides, build_claim_verifier_acceptance_deps,
+    build_claim_verifier_acceptance_params, build_claim_verifier_acceptance_payload,
+    mock_admit_claim_verifier_composition,
+};

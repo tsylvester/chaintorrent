@@ -1,22 +1,23 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+    Blocking waiting for file lock on package cache
+   Compiling claim-verifier-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-claim-verifier-acceptance\packages\claim-verifier-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.81s
 ────────────
- Nextest run ID f1103002-170b-4cd3-a849-20fb9252c1a2 with nextest profile: measure
-    Starting 15 tests across 1 binary (23 tests skipped)
-        PASS [   0.187s] ( 1/15) claim-verifier-port error::test::value_refusal_preserves_member_source_and_pointer_sized_send_sync_layout
-        PASS [   0.243s] ( 2/15) claim-verifier-port error::test::operation_projection_unconsumed_borrow_and_into_unconsumed_preserve_payloads
-        PASS [   0.255s] ( 3/15) claim-verifier-port error::test_eq_and_builders::test_error_equality_matches_equal_fields_and_cause_arms
-        PASS [   0.258s] ( 4/15) claim-verifier-port error::test_recovery_and_fmt::display_renders_closed_spellings_and_never_interpolates_source_or_carried_text
-        PASS [   0.259s] ( 5/15) claim-verifier-port error::test_recovery_and_fmt::recovery_action_maps_every_cause_and_unconsumed_combination
-        PASS [   0.267s] ( 6/15) claim-verifier-port error::test::closed_identifiers_report_exact_distinct_spellings
-        PASS [   0.297s] ( 7/15) claim-verifier-port error::test::pre_effect_failure_preserves_source_and_recovers_voucher_by_move
-        PASS [   0.301s] ( 8/15) claim-verifier-port error::test_eq_and_builders::mock_builders_use_documented_defaults_and_construct_via_family_refusal
-        PASS [   0.304s] ( 9/15) claim-verifier-port error::test_source::error_source_surfaces_member_source_unchanged
-        PASS [   0.305s] (10/15) claim-verifier-port error::test_source::error_source_surfaces_carried_declaration_and_voucher_forms_errors
-        PASS [   0.309s] (11/15) claim-verifier-port error::test_recovery_and_fmt::debug_renders_form_descriptors_without_leaking_secret_bytes
-        PASS [   0.309s] (12/15) claim-verifier-port error::test_eq_and_builders::test_error_equality_rejects_mismatched_cause_detail_or_unconsumed
-        PASS [   0.309s] (13/15) claim-verifier-port error::test::closed_identifiers_have_strictly_ascending_all_and_btreeset_order
-        PASS [   0.312s] (14/15) claim-verifier-port error::test::family_refusal_exposes_detail_and_value_refusal_disposition_for_all_variants
-        PASS [   0.315s] (15/15) claim-verifier-port error::test_source::error_source_is_none_for_leaf_family_refusals
+ Nextest run ID 002762c2-1d13-4e22-8bed-894370a39661 with nextest profile: measure
+    Starting 14 tests across 1 binary (23 tests skipped)
+        PASS [   0.220s] ( 1/14) claim-verifier-port acceptance::test::shared_checks_refuse_unsupported_operation_input_mismatch_and_missing_slot_relations
+        PASS [   0.245s] ( 2/14) claim-verifier-port acceptance::test_verify::verify_voucher_refuses_voucher_form_key_form_and_key_status_violations
+        PASS [   0.248s] ( 3/14) claim-verifier-port acceptance::test_request_status::request_voucher_admits_valid_base_dual_and_chain_pq_compositions
+        PASS [   0.250s] ( 4/14) claim-verifier-port acceptance::test_request::request_voucher_refuses_invalid_proof_material_forms_and_covered_record_bounds
+        PASS [   0.255s] ( 5/14) claim-verifier-port acceptance::test_shared_bounds::shared_checks_refuse_bound_overflows_and_signature_scheme_collaborator_mismatch
+        PASS [   0.257s] ( 6/14) claim-verifier-port acceptance::test_request_status::request_voucher_refuses_key_status_shape_mismatch_and_non_active_keys
+        PASS [   0.264s] ( 7/14) claim-verifier-port acceptance::test_query_verify_and_refusal::refusal_display_and_error_source_cover_all_variants_secret_free
+        PASS [   0.265s] ( 8/14) claim-verifier-port acceptance::test_query_verify_and_refusal::verify_voucher_admits_active_and_allowed_rotated_keys_across_both_chains
+        PASS [   0.269s] ( 9/14) claim-verifier-port acceptance::test::acceptance_and_mock_match_named_function_pointer_signature
+        PASS [   0.271s] (10/14) claim-verifier-port acceptance::test_request::request_voucher_refuses_voucher_form_proof_class_and_tls_profile_mismatches
+        PASS [   0.272s] (11/14) claim-verifier-port acceptance::test_query::key_query_refuses_tls_key_form_limit_and_key_status_shape_violations
+        PASS [   0.275s] (12/14) claim-verifier-port acceptance::test_shared_bounds::shared_checks_refuse_namespace_principal_and_tls_profile_mismatches
+        PASS [   0.276s] (13/14) claim-verifier-port acceptance::test::closed_set_order_and_key_role_spellings_are_canonical
+        PASS [   0.289s] (14/14) claim-verifier-port acceptance::test_query_verify_and_refusal::key_query_admits_valid_composition_and_inherits_output_form
 ────────────
-     Summary [   0.316s] 15 tests run: 15 passed, 23 skipped
+     Summary [   0.290s] 14 tests run: 14 passed, 23 skipped
