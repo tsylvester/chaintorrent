@@ -252,3 +252,62 @@
 //!   Decision: assembles the exact `Base` (`Caip2ChainNamespace::Eip155`, `ClaimVoucherFormDescriptor::BaseDualSigned`, `SignedIntentFormDescriptor::EvmEip712`, `PrincipalIdFormDescriptor::EvmBytes20`) or `Chain_PQ` (`Caip2ChainNamespace::ChainPq`, `ClaimVoucherFormDescriptor::PqPureMlDsa87`, `SignedIntentFormDescriptor::PqNativeMlDsa87`, `PrincipalIdFormDescriptor::ProtocolBytes64`) accepted input forms, emitted output forms, output inheritances, mandatory cross-slot relations, inner capabilities, and finality posture (`refusal_can_follow_own_effect = finality_mode.permits_post_effect_refusal()`), and delegates validation through `ClaimStageMemberDeclaration::try_new`.
 //!   Dependency: `ClaimStageFinalityMode::permits_post_effect_refusal` and `ClaimStageMemberDeclaration::try_new`.
 //!   Outcome: returns `Ok(ClaimStageMemberDeclaration)` for the requested `EscrowClaim` operation and chain namespace.
+
+mod error_fmt;
+mod escrow_claim_declaration;
+mod forms;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_forms;
+mod interface_identifiers;
+mod member_declaration;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod plan_parameters;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_escrow_claim_for_operation;
+#[cfg(test)]
+mod test_forms_and_error;
+#[cfg(test)]
+mod test_member_form_invariants;
+#[cfg(test)]
+mod test_member_posture_and_slots;
+#[cfg(test)]
+mod test_plan_parameters;
+
+pub use self::interface::{
+    ClaimStageCrashRepetitionPolicy, ClaimStageCrashRepetitionPolicyAdmissionReturn,
+    ClaimStageCrossSlotRelation, ClaimStageCrossSlotRelationAdmissionReturn,
+    ClaimStageDeclarationDomain, ClaimStageDeclarationDomainAdmissionReturn,
+    ClaimStageDeclarationError, ClaimStageFinalityMode, ClaimStageFinalityModeAdmissionReturn,
+    ClaimStageIdentifier, ClaimStageIdentifierAdmissionReturn, ClaimStageInheritedProperty,
+    ClaimStageInheritedPropertyAdmissionReturn, ClaimStageInnerCapability,
+    ClaimStageInnerCapabilityAdmissionReturn, ClaimStageInputFormDescriptor, ClaimStageInputSlot,
+    ClaimStageInputSlotAdmissionReturn, ClaimStageMemberDeclaration,
+    ClaimStageMemberDeclarationConstructorParams, ClaimStageMemberDeclarationReturn,
+    ClaimStageOperation, ClaimStageOperationAdmissionReturn, ClaimStageOutputFormDescriptor,
+    ClaimStageOutputInheritance, ClaimStageOutputSlot, ClaimStageOutputSlotAdmissionReturn,
+    ClaimStagePlanParameters, ClaimStagePlanParametersConstructorParams,
+    ClaimStagePlanParametersReturn, EscrowClaimOperationDeclarationParams,
+    FirstFinderDependencyPolicy, FirstFinderDependencyPolicyAdmissionReturn,
+    IssuanceHandoverPolicy, IssuanceHandoverPolicyAdmissionReturn, MAX_CLAIM_SET_RECORD_COUNT,
+    MAX_LIVE_PARAMETER_SETS_PER_ASSET, MAX_VOUCHER_VALIDITY_WINDOW_SECONDS,
+    MIN_CLAIM_SET_RECORD_COUNT, MIN_LIVE_PARAMETER_SETS_AT_CLAIM, MIN_VOUCHER_NONCE_VALUE,
+    MIN_VOUCHER_VALIDITY_WINDOW_SECONDS, ParameterSetLifecycleAction,
+    ParameterSetLifecycleActionAdmissionReturn, SidecarMutationPolicy,
+    SidecarMutationPolicyAdmissionReturn, VerifierKeyStatusPolicy,
+    VerifierKeyStatusPolicyAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ClaimStageMemberDeclarationConstructorParamsOverrides, ClaimStageMemberDeclarationOverrides,
+    ClaimStageOutputInheritanceOverrides, ClaimStagePlanParametersConstructorParamsOverrides,
+    ClaimStagePlanParametersOverrides, EscrowClaimOperationDeclarationParamsOverrides,
+    build_claim_stage_member_declaration, build_claim_stage_member_declaration_constructor_params,
+    build_claim_stage_output_inheritance, build_claim_stage_plan_parameters,
+    build_claim_stage_plan_parameters_constructor_params,
+    build_escrow_claim_operation_declaration_params,
+};

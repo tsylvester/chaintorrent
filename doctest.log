@@ -1,12 +1,13 @@
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
-   Doc-tests identity_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+   Doc-tests claim_stage_port
 
-running 3 tests
-test packages\identity-stage-port\src\error\interface.rs - error::interface::IdentityStageError (line 460) ... ok
-test packages\identity-stage-port\src\error\interface.rs - error::interface::IdentityStageDisposition (line 46) ... ok
-test packages\identity-stage-port\src\error\interface.rs - error::interface::IdentityStageFailedCapability (line 150) ... ok
+running 5 tests
+test packages\claim-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::ClaimStageMemberDeclaration (line 465) ... ok
+test packages\claim-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ClaimStageIdentifier (line 69) ... ok
+test packages\claim-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ClaimStageFinalityMode (line 157) ... ok
+test packages\claim-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::ClaimStagePlanParameters (line 352) ... ok
+test packages\claim-stage-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ClaimStageOperation (line 107) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 1.48s; merged doctests compilation took 1.38s
+all doctests ran in 1.54s; merged doctests compilation took 1.42s

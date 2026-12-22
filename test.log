@@ -1,21 +1,21 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-stage-error\packages\identity-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.77s
+   Compiling claim-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-claim-stage-decl\packages\claim-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.71s
 ────────────
- Nextest run ID f4951796-a8cc-42b6-9ed0-035e2bc052d7 with nextest profile: measure
-    Starting 13 tests across 1 binary (19 tests skipped)
-        PASS [   0.245s] ( 1/13) identity-stage-port error::test_member_error::post_effect_member_source_fixes_settled_and_ambiguous_outcomes_with_none_unconsumed_inputs
-        PASS [   0.245s] ( 2/13) identity-stage-port error::test_diagnostics_and_equality::error_display_and_debug_render_secret_free_concrete_independent_diagnostics
-        PASS [   0.249s] ( 3/13) identity-stage-port error::test_policy_and_forms::failed_capability_from_operation_kind_maps_all_eleven_operations_deterministically
-        PASS [   0.251s] ( 4/13) identity-stage-port error::test_error::settled_or_in_flight_refusal_maps_all_three_arms_with_zero_unconsumed_inputs
-        PASS [   0.259s] ( 5/13) identity-stage-port error::test_policy_and_forms::refusal_detail_kind_maps_all_six_variants_one_to_one
-        PASS [   0.306s] ( 6/13) identity-stage-port error::test_diagnostics_and_equality::error_outer_equality_compares_metadata_forms_and_cause_arm_while_ignoring_opaque_sources
-        PASS [   0.309s] ( 7/13) identity-stage-port error::test::closed_error_identifier_and_policy_sets_enforce_canonical_order_spellings_and_admission
-        PASS [   0.316s] ( 8/13) identity-stage-port error::test_policy_and_forms::recovery_action_guidance_is_distinct_safe_and_narrowed_subsets_widen_bijectively
-        PASS [   0.317s] ( 9/13) identity-stage-port error::test_diagnostics_and_equality::identifier_error_display_and_source_render_domain_and_unrecognized_name
-        PASS [   0.318s] (10/13) identity-stage-port error::test_policy_and_forms::unconsumed_input_form_projects_none_signed_intent_and_pairwise_pairing
-        PASS [   0.319s] (11/13) identity-stage-port error::test_error::pre_effect_refusal_maps_all_four_arms_and_recovers_intact_single_use_inputs
-        PASS [   0.321s] (12/13) identity-stage-port error::test::disposition_narrowing_and_widening_partition_pre_effect_from_post_effect_losslessly
-        PASS [   0.322s] (13/13) identity-stage-port error::test_member_error::pre_effect_member_source_preserves_opaque_downcast_and_single_use_recovery
+ Nextest run ID 879eb85a-5781-4706-809e-a19042c29942 with nextest profile: measure
+    Starting 13 tests across 1 binary
+        PASS [   0.143s] ( 1/13) claim-stage-port declaration::test::all_fifteen_closed_identifiers_satisfy_ordering_spelling_wire_code_and_admission
+        PASS [   0.156s] ( 2/13) claim-stage-port declaration::test_escrow_claim_for_operation::escrow_claim_for_operation_succeeds_across_all_thirty_triples_with_exact_chain_forms
+        PASS [   0.165s] ( 3/13) claim-stage-port declaration::test_member_form_invariants::member_declaration_refuses_handover_successor_replacement_and_output_invariant_violations
+        PASS [   0.167s] ( 4/13) claim-stage-port declaration::test_member_form_invariants::member_declaration_refuses_anchor_voucher_and_intent_form_invariant_violations
+        PASS [   0.173s] ( 5/13) claim-stage-port declaration::test_member_posture_and_slots::member_declaration_refuses_invalid_posture_finality_crash_policy_and_capability
+        PASS [   0.215s] ( 6/13) claim-stage-port declaration::test_forms_and_error::input_and_output_form_descriptors_project_slots_custody_inheritances_and_ord
+        PASS [   0.216s] ( 7/13) claim-stage-port declaration::test_plan_parameters::plan_parameters_admit_valid_configurations_and_expose_all_readers
+        PASS [   0.223s] ( 8/13) claim-stage-port declaration::test_member_posture_and_slots::member_declaration_refuses_handover_pairing_inheritance_and_missing_relation_errors
+        PASS [   0.224s] ( 9/13) claim-stage-port declaration::test::operation_finality_and_input_slot_projections_match_specification
+        PASS [   0.225s] (10/13) claim-stage-port declaration::test_member_posture_and_slots::member_declaration_admits_valid_claim_with_and_without_optional_handover
+        PASS [   0.227s] (11/13) claim-stage-port declaration::test_forms_and_error::declaration_error_is_thread_safe_and_formats_all_forty_five_variants
+        PASS [   0.233s] (12/13) claim-stage-port declaration::test_plan_parameters::plan_parameters_refuse_out_of_bounds_and_disallowed_policy_combinations
+        PASS [   0.243s] (13/13) claim-stage-port declaration::test_member_posture_and_slots::member_declaration_refuses_empty_mismatched_and_missing_input_or_output_slots
 ────────────
-     Summary [   0.322s] 13 tests run: 13 passed, 19 skipped
+     Summary [   0.243s] 13 tests run: 13 passed, 0 skipped
