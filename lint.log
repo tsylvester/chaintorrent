@@ -1,4 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.53s
+    Checking claim-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-claim-stage-error\packages\claim-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.23s

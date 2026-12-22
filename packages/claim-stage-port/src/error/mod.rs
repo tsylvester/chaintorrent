@@ -258,3 +258,63 @@
 //!   Decision: formats `domain.name()` alongside `unrecognized_name` or `wire_code` without secret material and returns `None` from `source(&self)`.
 //!   Dependency: `ClaimStageErrorDomain::name` and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: returns `std::fmt::Result` on `fmt` and `None` on `source`.
+
+mod claim_stage_error;
+mod diagnostics_and_equality;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod interface_inputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_constructors_and_recovery;
+#[cfg(test)]
+mod test_error_equality_and_diagnostics;
+#[cfg(test)]
+mod test_inputs_and_overflow;
+mod unconsumed_inputs;
+
+pub use self::interface::{
+    BoundedRecoveredPieceGroupKeys, BoundedRecoveredPieceGroupKeysConstructorParams,
+    BoundedRecoveredPieceGroupKeysOverflowError, BoundedRecoveredPieceGroupKeysReturn,
+    ClaimEscrowUnconsumedInputs, ClaimStageDisposition, ClaimStageDispositionAdmissionReturn,
+    ClaimStageDispositionNarrowing, ClaimStageError, ClaimStageErrorDomain,
+    ClaimStageErrorDomainAdmissionReturn, ClaimStageErrorIdentifierError,
+    ClaimStageFailedCapability, ClaimStageFailedCapabilityAdmissionReturn,
+    ClaimStagePostEffectDisposition, ClaimStagePostEffectDispositionAdmissionReturn,
+    ClaimStagePostEffectMemberErrorParams, ClaimStagePostEffectMemberOutcome,
+    ClaimStagePreEffectDisposition, ClaimStagePreEffectDispositionAdmissionReturn,
+    ClaimStagePreEffectMemberErrorParams, ClaimStagePreEffectRecoveryAction,
+    ClaimStagePreEffectRecoveryActionAdmissionReturn, ClaimStagePreEffectRefusalDetail,
+    ClaimStagePreEffectRefusalParams, ClaimStageRecoveryAction,
+    ClaimStageRecoveryActionAdmissionReturn, ClaimStageRefusalDetail, ClaimStageRefusalDetailKind,
+    ClaimStageRefusalDetailKindAdmissionReturn, ClaimStageSettledOrInFlightRefusalDetail,
+    ClaimStageSettledOrInFlightRefusalParams, ClaimStageSettledRecoveryAction,
+    ClaimStageSettledRecoveryActionAdmissionReturn, ClaimStageSlot, ClaimStageUnconsumedInputForm,
+    ClaimStageUnconsumedInputs, MAX_RECOVERED_PIECE_GROUP_KEYS, PublishSuccessorUnconsumedInputs,
+    ReplaceCredentialUnconsumedInputs, SingleRecoveredPieceGroupKeyParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    BoundedRecoveredPieceGroupKeysConstructorParamsOverrides, ClaimEscrowUnconsumedInputsOverrides,
+    ClaimStagePostEffectMemberErrorParamsOverrides, ClaimStagePreEffectMemberErrorParamsOverrides,
+    ClaimStagePreEffectRefusalParamsOverrides, ClaimStageSettledOrInFlightRefusalParamsOverrides,
+    PublishSuccessorUnconsumedInputsOverrides, ReplaceCredentialUnconsumedInputsOverrides,
+    SingleRecoveredPieceGroupKeyParamsOverrides, StubClaimStageMemberError,
+    StubClaimStageMemberErrorParams, StubClaimStageMemberErrorParamsOverrides,
+    build_bounded_recovered_piece_group_keys,
+    build_bounded_recovered_piece_group_keys_constructor_params,
+    build_claim_escrow_unconsumed_inputs, build_claim_stage_error,
+    build_claim_stage_post_effect_member_error, build_claim_stage_post_effect_member_error_params,
+    build_claim_stage_pre_effect_member_error, build_claim_stage_pre_effect_member_error_params,
+    build_claim_stage_pre_effect_refusal_params,
+    build_claim_stage_settled_or_in_flight_refusal_error,
+    build_claim_stage_settled_or_in_flight_refusal_params,
+    build_publish_successor_unconsumed_inputs, build_replace_credential_unconsumed_inputs,
+    build_single_recovered_piece_group_key_params, build_stub_claim_stage_member_error,
+    build_stub_claim_stage_member_error_params,
+};
