@@ -235,3 +235,33 @@
 //!   Decision: prepares one baseline subject via `deps.subject_factory.prepare_port_contract_subject` (reading `declaration.identifier()` and `declaration.funding_mode()`) with zero call-recording state or extra parameters, returning `Ok(SubmissionPortContractReport)` on success or `Err(SubmissionPortContractViolation::SubjectPreparation { .. })` on factory refusal.
 //!   Dependency: `ISubmissionPortContractSubjectFactory::prepare_port_contract_subject`.
 //!   Outcome: returns ready `SubmissionPortContractRunnerFuture<'a>` resolving to `Ok(SubmissionPortContractReport)` or `Err(SubmissionPortContractViolation::SubjectPreparation { .. })`.
+
+mod contract_checks_confirmation;
+mod contract_checks_lifecycle;
+mod contract_checks_policy;
+mod contract_checks_provisional;
+mod contract_checks_sponsorship_tls;
+mod contract_fixtures;
+mod contract_helpers;
+mod contract_runner;
+mod contract_store_fixture;
+mod identifiers_and_errors;
+mod interface;
+mod interface_contract;
+mod interface_identifiers_and_errors;
+mod interface_substitute;
+mod invoke_port;
+mod invoke_submit;
+mod invoke_telemetry;
+mod invoke_validate;
+mod mock;
+mod mock_contract;
+mod mock_control;
+mod setup_and_control;
+
+#[cfg(test)]
+mod test;
+
+pub use contract_runner::run_submission_port_contract;
+pub use interface::*;
+pub use mock::*;

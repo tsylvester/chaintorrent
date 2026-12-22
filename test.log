@@ -1,29 +1,33 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling install-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-install-stage-reconcile\packages\install-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.72s
+   Compiling submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-submission-port-substitute\packages\submission-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.30s
 ────────────
- Nextest run ID f4fcef98-5a79-41e7-a0a0-a5751d8193b1 with nextest profile: measure
-    Starting 21 tests across 1 binary (136 tests skipped)
-        PASS [   0.470s] ( 1/21) install-stage-port reconcile::test_conformance_and_settle::settle_stage_outcome_handles_port_settled_fencing_barriers_errors_and_wrong_variant
-        PASS [   0.505s] ( 2/21) install-stage-port reconcile::test_batch::lapsed_batch_escalates_corrupted_saga_disallowed_scope_and_custody_mismatch_without_blocking
-        PASS [   0.516s] ( 3/21) install-stage-port reconcile::test_batch::lapsed_batch_paginates_and_reconciles_against_stateful_substitute
-        PASS [   0.543s] ( 4/21) install-stage-port reconcile::test_preflight_and_batch::preflight_refuses_unselected_member_and_composition_failures
-        PASS [   0.548s] ( 5/21) install-stage-port reconcile::test_conformance_and_settle::non_conformant_port_outputs_are_rejected_ahead_of_settlement
-        PASS [   0.552s] ( 6/21) install-stage-port reconcile::test::disposition_predicates_partition_settled_and_escalation_exactly
-        PASS [   0.558s] ( 7/21) install-stage-port reconcile::test_resume_errors::resume_stage_handles_unexpected_variant_store_error_non_monotonic_token_and_custody_mismatch
-        PASS [   0.565s] ( 8/21) install-stage-port reconcile::test::target_reason_entry_projections_and_outcome_counters_are_exact
-        PASS [   0.567s] ( 9/21) install-stage-port reconcile::test_telemetry::reconcile_instrumentation_emits_span_outcomes_and_setting_bound_events
-        PASS [   0.573s] (10/21) install-stage-port reconcile::test::closed_reconcile_identifiers_expose_distinct_canonical_names
-        PASS [   0.579s] (11/21) install-stage-port reconcile::test_stage_errors_and_telemetry::stage_live_lease_and_retryable_errors_skip_settlement_and_preserve_member_source
-        PASS [   0.582s] (12/21) install-stage-port reconcile::test_stage_errors_and_telemetry::stage_key_mismatch_value_refusal_and_post_effect_errors_escalate_intact
-        PASS [   0.583s] (13/21) install-stage-port reconcile::test_diagnostics_and_mock::mock_reconcile_install_stage_matches_fn_pointer_and_aligns_outcome
-        PASS [   0.594s] (14/21) install-stage-port reconcile::test_diagnostics_and_mock::diagnostics_format_metadata_and_form_descriptors_without_secret_leakage
-        PASS [   0.595s] (15/21) install-stage-port reconcile::test_batch::lapsed_batch_handles_scan_failure_unexpected_variant_and_empty_page
-        PASS [   0.598s] (16/21) install-stage-port reconcile::test_stage_errors_and_telemetry::reconcile_future_is_send_and_reconciles_compensable_saga_compensation_scope
-        PASS [   0.598s] (17/21) install-stage-port reconcile::test_resume_and_settle::observed_failure_settlement_releases_single_use_onboarding_secret_and_replays_data_only
-        PASS [   0.603s] (18/21) install-stage-port reconcile::test_diagnostics_and_mock::reconcile_error_and_escalation_reason_accessors_preserve_opaque_sources
-        PASS [   0.604s] (19/21) install-stage-port reconcile::test_preflight_and_batch::preflight_refuses_lease_ttl_capabilities_timestamp_batch_limit_and_scope
-        PASS [   0.614s] (20/21) install-stage-port reconcile::test::closed_set_all_arrays_and_ordered_entries_match_canonical_ord
-        PASS [   0.615s] (21/21) install-stage-port reconcile::test_resume_and_settle::stateful_substitute_covers_absent_live_mismatch_reclaim_settle_and_replay
+ Nextest run ID b6ad2723-e56b-471c-93b4-b719d405d7ad with nextest profile: measure
+    Starting 22 tests across 1 binary (98 tests skipped)
+        PASS [   0.393s] ( 1/22) submission-port port_substitute::test::setup_and_control::setup_validates_timestamp_and_funding_mode_invariants
+        PASS [   0.437s] ( 2/22) submission-port port_substitute::test::invoke_pre_effect::invoke_outer_pre_effect_states_preserve_single_use_and_emit_deadline_setting
+        PASS [   0.470s] ( 3/22) submission-port port_substitute::test::closed_set_identifiers_order_matches_all_and_btreeset
+        PASS [   0.488s] ( 4/22) submission-port port_substitute::test::mock_and_builders::builders_construct_valid_defaults_across_substitute_and_harness_surface
+        PASS [   0.494s] ( 5/22) submission-port port_substitute::test::invoke_pre_effect::invoke_refuses_tls_zero_rtt_payload_ceiling_chain_and_composition_violations
+        PASS [   0.500s] ( 6/22) submission-port port_substitute::test::invoke_core::invoke_healthy_submit_and_post_effect_revert_or_ambiguous_states
+        PASS [   0.533s] ( 7/22) submission-port port_substitute::test::setup_and_control::control_confirmation_staging_and_observed_refusal_rules
+        PASS [   0.543s] ( 8/22) submission-port port_substitute::test::invoke_provisional_and_query::invoke_query_receipt_covers_absent_pending_refusal_terminal_and_provisional
+        PASS [   0.546s] ( 9/22) submission-port port_substitute::test::port_contract::port_contract_surfaces_baseline_call_contract_failure
+        PASS [   0.560s] (10/22) submission-port port_substitute::test::port_contract::port_contract_stateful_checks_pass_for_self_funded_paymaster_and_relayer
+        PASS [   0.573s] (11/22) submission-port port_substitute::test::invoke_sponsorship::invoke_refuses_sponsorship_budget_and_quota_exhaustion_without_mutation
+        PASS [   0.578s] (12/22) submission-port port_substitute::test::closed_set_identifiers_spelling_display_and_boundary_admission
+        PASS [   0.580s] (13/22) submission-port port_substitute::test::invoke_provisional_and_query::invoke_provisional_hooks_support_idempotency_refunds_and_conflict_refusals
+        PASS [   0.581s] (14/22) submission-port port_substitute::test::port_contract::port_contract_refuses_invalid_config_and_chain_map
+        PASS [   0.582s] (15/22) submission-port port_substitute::test::invoke_core::invoke_enforces_explicit_intent_nonce_replay_and_monotonic_floor
+        PASS [   0.583s] (16/22) submission-port port_substitute::test::setup_and_control::control_state_clock_budget_and_snapshot_methods
+        PASS [   0.585s] (17/22) submission-port port_substitute::test::mock_and_builders::mock_run_submission_port_contract_reports_or_surfaces_subject_preparation
+        PASS [   0.598s] (18/22) submission-port port_substitute::test::debug_display_secret_free_and_error_source_delegation
+        PASS [   0.601s] (19/22) submission-port port_substitute::test::invoke_pre_effect::invoke_refuses_fresh_envelope_for_non_submit_operations
+        PASS [   0.614s] (20/22) submission-port port_substitute::test::factory_and_driver::factory_preparation_and_driver_confirmation_and_clock_controls
+        PASS [   4.587s] (21/22) submission-port port_substitute::test::port_contract::port_contract_detects_policy_and_lifecycle_violations
+        PASS [  13.638s] (22/22) submission-port port_substitute::test::port_contract::port_contract_passes_end_to_end_for_self_funded_paymaster_and_relayer
 ────────────
-     Summary [   0.616s] 21 tests run: 21 passed, 136 skipped
+     Summary [  13.639s] 22 tests run: 22 passed, 98 skipped

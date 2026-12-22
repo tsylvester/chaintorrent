@@ -1,11 +1,8 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
-   Doc-tests install_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+   Doc-tests submission_port
 
-running 3 tests
-test packages\install-stage-port\src\reconcile\interface.rs - reconcile::interface::InstallStageReconcileError (line 453) ... ok
-test packages\install-stage-port\src\reconcile\interface.rs - reconcile::interface::InstallStageReconcileDisposition (line 67) ... ok
-test packages\install-stage-port\src\reconcile\dispatch.rs - reconcile::dispatch::reconcile_install_stage (line 413) ... ok
+running 0 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
 
-all doctests ran in 2.22s; merged doctests compilation took 2.03s
+all doctests ran in 2.76s; merged doctests compilation took 2.62s
