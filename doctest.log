@@ -1,12 +1,11 @@
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
    Doc-tests publisher_proof_port
 
-running 4 tests
-test packages\publisher-proof-port\src\acceptance\interface.rs - acceptance::interface::PublisherProofAcceptancePayload (line 31) ... ok
-test packages\publisher-proof-port\src\acceptance\mod.rs - acceptance::admit_publisher_proof_composition (line 195) ... ok
-test packages\publisher-proof-port\src\acceptance\interface.rs - acceptance::interface::PublisherProofCompositionRefusal (line 109) ... ok
-test packages\publisher-proof-port\src\acceptance\mod.rs - acceptance::admit_publisher_proof_composition (line 109) ... ok
+running 3 tests
+test packages\publisher-proof-port\src\error\interface.rs - error::interface::PublisherProofRefusalDetail (line 106) ... ok
+test packages\publisher-proof-port\src\error\interface.rs - error::interface::PublisherProofDisposition (line 25) ... ok
+test packages\publisher-proof-port\src\error\interface.rs - error::interface::PublisherProofError (line 238) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
 
-all doctests ran in 1.69s; merged doctests compilation took 1.57s
+all doctests ran in 1.44s; merged doctests compilation took 1.32s

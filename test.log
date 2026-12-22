@@ -1,20 +1,38 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-pub-proof-acceptance\packages\publisher-proof-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.16s
+   Compiling publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-pub-proof-error\packages\publisher-proof-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.27s
 ────────────
- Nextest run ID c91d4661-88a5-4b1c-9d28-2323113c3481 with nextest profile: measure
-    Starting 12 tests across 1 binary (24 tests skipped)
-        PASS [   0.232s] ( 1/12) publisher-proof-port acceptance::test::form_bundle_canonical_order_payload_and_accepted_forms
-        PASS [   0.234s] ( 2/12) publisher-proof-port acceptance::test::admit_maintainer_oauth_when_provenance_absent_and_minimum_allows
-        PASS [   0.238s] ( 3/12) publisher-proof-port acceptance::test::builders_and_function_mock_conform_to_acceptance_signature
-        PASS [   0.239s] ( 4/12) publisher-proof-port acceptance::test_slot_refusal::refuses_undeclared_evidence_form
-        PASS [   0.240s] ( 5/12) publisher-proof-port acceptance::test_refusal::refuses_weaker_fallback_while_provenance_available
-        PASS [   0.240s] ( 6/12) publisher-proof-port acceptance::test_refusal::composition_refusal_display_is_secret_free_and_source_is_none
-        PASS [   0.251s] ( 7/12) publisher-proof-port acceptance::test_slot_refusal::refuses_evidence_principal_form_mismatch
-        PASS [   0.251s] ( 8/12) publisher-proof-port acceptance::test_slot_refusal::refuses_evidence_proof_class_mismatch
-        PASS [   0.253s] ( 9/12) publisher-proof-port acceptance::test_refusal::refuses_validity_window_exceeding_member_limit
-        PASS [   0.259s] (10/12) publisher-proof-port acceptance::test_slot_refusal::refuses_evidence_purpose_and_authority_posture_mismatch
-        PASS [   0.263s] (11/12) publisher-proof-port acceptance::test::admit_provenance_across_availability_purpose_principal_and_minimum_class
-        PASS [   0.271s] (12/12) publisher-proof-port acceptance::test_refusal::refuses_member_below_minimum_strength
+ Nextest run ID 4e1c8330-90f0-4c43-97dd-eab0cc1cf6bc with nextest profile: measure
+    Starting 30 tests across 1 binary (24 tests skipped)
+        PASS [   0.433s] ( 1/30) publisher-proof-port error::test::refusal_detail_recovery_action_for_plan_and_form_contract_refusals
+        PASS [   0.461s] ( 2/30) publisher-proof-port error::test::refusal_detail_display_renders_canonical_spellings_and_zero_secrets
+        PASS [   0.469s] ( 3/30) publisher-proof-port error::test_error_traits::error_source_surfaces_opaque_member_source_unchanged
+        PASS [   0.476s] ( 4/30) publisher-proof-port error::test::cause_kind_name_and_wire_code_match_canonical_table
+        PASS [   0.492s] ( 5/30) publisher-proof-port error::test::disposition_allows_safe_retry_refuses_non_pre_effect_dispositions
+        PASS [   0.524s] ( 6/30) publisher-proof-port error::test_error_traits::partial_eq_rejects_mismatched_outer_fields_or_mixed_causes
+        PASS [   0.525s] ( 7/30) publisher-proof-port error::test::refusal_detail_recovery_action_for_replayed_failure
+        PASS [   0.530s] ( 8/30) publisher-proof-port error::test::disposition_name_and_wire_code_match_canonical_table
+        PASS [   0.531s] ( 9/30) publisher-proof-port error::test_error::recovery_action_for_refusal_detail_delegates_to_detail
+        PASS [   0.531s] (10/30) publisher-proof-port error::test_error_traits::display_and_debug_render_secret_free_diagnostics_without_bypass_hints
+        PASS [   0.536s] (11/30) publisher-proof-port error::test_error::downcast_member_source_ref_returns_none_on_type_mismatch_or_refusal_detail
+        PASS [   0.543s] (12/30) publisher-proof-port error::test_error::recovery_action_for_member_source_value_refusal_directs_resubmission
+        PASS [   0.545s] (13/30) publisher-proof-port error::test::refusal_detail_recovery_action_for_declaration_error
+        PASS [   0.561s] (14/30) publisher-proof-port error::test_error::from_refusal_detail_moves_detail_and_preserves_optional_member_identifier
+        PASS [   0.567s] (15/30) publisher-proof-port error::test_error_traits::partial_eq_compares_carried_refusal_details_when_outer_fields_match
+        PASS [   0.583s] (16/30) publisher-proof-port error::test::disposition_allows_safe_retry_returns_true_for_pre_effect_failure
+        PASS [   0.593s] (17/30) publisher-proof-port error::test::closed_set_all_arrays_follow_strictly_ascending_ord_and_wire_code_order
+        PASS [   0.596s] (18/30) publisher-proof-port error::test::recovery_action_name_and_wire_code_match_canonical_table
+        PASS [   0.597s] (19/30) publisher-proof-port error::test::refusal_detail_recovery_action_for_live_lease_conflict
+        PASS [   0.605s] (20/30) publisher-proof-port error::test_error::recovery_action_for_member_source_pre_effect_directs_backoff_retry
+        PASS [   0.613s] (21/30) publisher-proof-port error::test_error::downcast_member_source_ref_returns_some_on_matching_concrete_type
+        PASS [   0.614s] (22/30) publisher-proof-port error::test_error::from_member_source_moves_opaque_source_and_records_member_identifier
+        PASS [   0.629s] (23/30) publisher-proof-port error::test_error_traits::error_source_surfaces_wrapped_declaration_error_unchanged
+        PASS [   0.629s] (24/30) publisher-proof-port error::test_error::accessors_on_refusal_detail_error_expose_metadata_and_detail_borrow
+        PASS [   0.634s] (25/30) publisher-proof-port error::test::refusal_detail_recovery_action_for_authority_posture_mismatch
+        PASS [   0.633s] (26/30) publisher-proof-port error::test_error_traits::partial_eq_stops_at_opaque_member_source_boundary_for_matching_outer_fields
+        PASS [   0.633s] (27/30) publisher-proof-port error::test_error_traits::error_source_returns_none_for_every_non_declaration_refusal_detail
+        PASS [   0.635s] (28/30) publisher-proof-port error::test::refusal_detail_recovery_action_for_strength_and_provenance_refusals
+        PASS [   0.635s] (29/30) publisher-proof-port error::test_error::accessors_on_member_source_error_expose_metadata_and_opaque_borrow
+        PASS [   0.638s] (30/30) publisher-proof-port error::test_error::recovery_action_for_member_source_post_or_ambiguous_directs_escalation
 ────────────
-     Summary [   0.271s] 12 tests run: 12 passed, 24 skipped
+     Summary [   0.639s] 30 tests run: 30 passed, 24 skipped

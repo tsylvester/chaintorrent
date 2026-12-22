@@ -87,3 +87,427 @@
 //! - `BRANCH-ERROR-SOURCE-DECLARATION`: Condition: `std::error::Error::source(&self)` is called on `RefusalDetail(PublisherProofRefusalDetail::Declaration(inner))`. Decision: surfaces the wrapped `PublisherProofDeclarationError` unchanged as the underlying callee error source. Dependency: none. Outcome: returns `Some(inner)`.
 //! - `BRANCH-ERROR-SOURCE-NONE`: Condition: `std::error::Error::source(&self)` is called on any other `RefusalDetail(_)` variant (`ReceiptFormRefusal`, `UnselectedIdentifier`, `ReplayedFailure`, `LiveLeaseConflict`, `KeyPayloadMismatch`, `AlreadyClaimedSingleUseOutput`, `InsufficientProofStrength`, `ProvenanceRequired`, `AuthorityPostureMismatch`, or `EmittedVerdictFormMismatch`). Decision: identifies zero underlying callee error source. Dependency: none. Outcome: returns `None`.
 //! - `BRANCH-ERROR-DISPLAY-AND-DEBUG-SECRET-FREE`: Condition: `PublisherProofError` is formatted via `std::fmt::Display` or `std::fmt::Debug`. Decision: renders capability `"publisher_proof"`, optional `PublisherProofIdentifier::name()`, `PublisherProofDisposition::name()`, `PublisherProofRefusalDetail::fmt` or opaque member source `fmt`, and `PublisherProofRecoveryAction::name()` with zero raw OAuth token bytes, zero secret material, and zero bypass suggestions (`XA-04`). Dependency: `PublisherProofIdentifier::name` from [`crate::declaration`], `PublisherProofDisposition::name`, `PublisherProofRecoveryAction::name`, `PublisherProofRefusalDetail::fmt`, and `std::fmt::Display::fmt` / `std::fmt::Debug::fmt` on the opaque member source. Outcome: writes secret-free diagnostic text and returns `std::fmt::Result`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_error_traits;
+
+use std::error::Error;
+use std::fmt::{Debug, Display, Formatter};
+
+use crate::declaration::PublisherProofIdentifier;
+
+use self::interface::PublisherProofErrorCause;
+
+pub use self::interface::{
+    OpaqueMemberError, OpaqueMemberErrorRef, PublisherProofDisposition, PublisherProofError,
+    PublisherProofErrorCauseKind, PublisherProofMemberSourceErrorParams,
+    PublisherProofRecoveryAction, PublisherProofRefusalDetail, PublisherProofRefusalErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PublisherProofMemberSourceErrorParamsOverrides, PublisherProofRefusalErrorParamsOverrides,
+    SamplePublisherProofMemberError, SamplePublisherProofMemberErrorOverrides,
+    build_publisher_proof_member_source_error, build_publisher_proof_member_source_error_params,
+    build_publisher_proof_refusal_error, build_publisher_proof_refusal_error_params,
+    build_sample_publisher_proof_member_error,
+};
+
+impl PublisherProofDisposition {
+    /// Complete strictly ascending array of all four closed [`PublisherProofDisposition`] variants in canonical `Ord` and `wire_code` order.
+    pub const ALL: [Self; 4] = [
+        Self::ValueRefusal,
+        Self::PreEffectFailure,
+        Self::SettledPostEffectFailure,
+        Self::AmbiguousInFlightFailure,
+    ];
+
+    /// Total canonical lowercase snake-case spelling for this disposition.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::ValueRefusal => "value_refusal",
+            Self::PreEffectFailure => "pre_effect_failure",
+            Self::SettledPostEffectFailure => "settled_post_effect_failure",
+            Self::AmbiguousInFlightFailure => "ambiguous_in_flight_failure",
+        }
+    }
+
+    /// Distinct nonzero canonical `u8` wire code (`1_u8..=4_u8`; `0_u8` reserved).
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::ValueRefusal => 1_u8,
+            Self::PreEffectFailure => 2_u8,
+            Self::SettledPostEffectFailure => 3_u8,
+            Self::AmbiguousInFlightFailure => 4_u8,
+        }
+    }
+
+    /// Returns `true` solely for [`Self::PreEffectFailure`] and `false` for all other dispositions.
+    #[must_use]
+    pub const fn allows_safe_retry(self) -> bool {
+        match self {
+            Self::PreEffectFailure => true,
+            Self::ValueRefusal
+            | Self::SettledPostEffectFailure
+            | Self::AmbiguousInFlightFailure => false,
+        }
+    }
+}
+
+impl PublisherProofRecoveryAction {
+    /// Complete strictly ascending array of all six closed [`PublisherProofRecoveryAction`] variants in canonical `Ord` and `wire_code` order.
+    pub const ALL: [Self; 6] = [
+        Self::ReauthenticateAndResubmitProof,
+        Self::ProvideStrongerProvenanceProof,
+        Self::CorrectAuthorityPosture,
+        Self::ReconcilePlanAndFormContract,
+        Self::RetrySafelyWithBackoff,
+        Self::InspectSettledOutcomeAndEscalate,
+    ];
+
+    /// Total canonical lowercase snake-case spelling for this recovery action.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::ReauthenticateAndResubmitProof => "reauthenticate_and_resubmit_proof",
+            Self::ProvideStrongerProvenanceProof => "provide_stronger_provenance_proof",
+            Self::CorrectAuthorityPosture => "correct_authority_posture",
+            Self::ReconcilePlanAndFormContract => "reconcile_plan_and_form_contract",
+            Self::RetrySafelyWithBackoff => "retry_safely_with_backoff",
+            Self::InspectSettledOutcomeAndEscalate => "inspect_settled_outcome_and_escalate",
+        }
+    }
+
+    /// Distinct nonzero canonical `u8` wire code (`1_u8..=6_u8`; `0_u8` reserved).
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::ReauthenticateAndResubmitProof => 1_u8,
+            Self::ProvideStrongerProvenanceProof => 2_u8,
+            Self::CorrectAuthorityPosture => 3_u8,
+            Self::ReconcilePlanAndFormContract => 4_u8,
+            Self::RetrySafelyWithBackoff => 5_u8,
+            Self::InspectSettledOutcomeAndEscalate => 6_u8,
+        }
+    }
+}
+
+impl PublisherProofErrorCauseKind {
+    /// Complete strictly ascending array of both closed [`PublisherProofErrorCauseKind`] variants in canonical `Ord` and `wire_code` order.
+    pub const ALL: [Self; 2] = [Self::MemberSource, Self::RefusalDetail];
+
+    /// Total canonical lowercase snake-case spelling for this cause kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::MemberSource => "member_source",
+            Self::RefusalDetail => "refusal_detail",
+        }
+    }
+
+    /// Distinct nonzero canonical `u8` wire code (`1_u8`, `2_u8`; `0_u8` reserved).
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::MemberSource => 1_u8,
+            Self::RefusalDetail => 2_u8,
+        }
+    }
+}
+
+impl PublisherProofRefusalDetail {
+    /// Classifies this refusal detail into its non-bypass safe [`PublisherProofRecoveryAction`] (`PC-01`, `PC-02`, `PC-03`, `XA-04`).
+    #[must_use]
+    pub const fn recovery_action(&self) -> PublisherProofRecoveryAction {
+        match self {
+            Self::InsufficientProofStrength { .. } | Self::ProvenanceRequired { .. } => {
+                PublisherProofRecoveryAction::ProvideStrongerProvenanceProof
+            }
+            Self::AuthorityPostureMismatch { .. } => {
+                PublisherProofRecoveryAction::CorrectAuthorityPosture
+            }
+            Self::ReceiptFormRefusal { .. }
+            | Self::UnselectedIdentifier { .. }
+            | Self::KeyPayloadMismatch
+            | Self::AlreadyClaimedSingleUseOutput
+            | Self::EmittedVerdictFormMismatch { .. } => {
+                PublisherProofRecoveryAction::ReconcilePlanAndFormContract
+            }
+            Self::Declaration(_) => PublisherProofRecoveryAction::ReauthenticateAndResubmitProof,
+            Self::LiveLeaseConflict => PublisherProofRecoveryAction::RetrySafelyWithBackoff,
+            Self::ReplayedFailure { .. } => {
+                PublisherProofRecoveryAction::InspectSettledOutcomeAndEscalate
+            }
+        }
+    }
+}
+
+impl Display for PublisherProofRefusalDetail {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ReceiptFormRefusal {
+                expected_slot,
+                expected_form,
+                actual_form,
+            } => write!(
+                f,
+                "receipt_form_refusal(expected_slot={}, expected_form={}, actual_form={})",
+                expected_slot.name(),
+                expected_form.variant_name(),
+                actual_form.variant_name(),
+            ),
+            Self::UnselectedIdentifier { identifier } => {
+                write!(f, "unselected_identifier(identifier={})", identifier.name())
+            }
+            Self::ReplayedFailure { outcome } => write!(
+                f,
+                "replayed_failure(record_version={}, fencing_token={}, fact_kind={})",
+                outcome.record_version().name(),
+                outcome.fencing_token(),
+                outcome.observation().fact_kind().name(),
+            ),
+            Self::LiveLeaseConflict => write!(f, "live_lease_conflict"),
+            Self::KeyPayloadMismatch => write!(f, "key_payload_mismatch"),
+            Self::AlreadyClaimedSingleUseOutput => write!(f, "already_claimed_single_use_output"),
+            Self::Declaration(inner) => write!(f, "declaration({inner})"),
+            Self::InsufficientProofStrength {
+                minimum_proof_class,
+                presented_proof_class,
+            } => write!(
+                f,
+                "insufficient_proof_strength(minimum_proof_class={}, presented_proof_class={})",
+                minimum_proof_class.name(),
+                presented_proof_class.name(),
+            ),
+            Self::ProvenanceRequired {
+                availability,
+                presented_identifier,
+            } => write!(
+                f,
+                "provenance_required(availability={}, presented_identifier={})",
+                availability.name(),
+                presented_identifier.name(),
+            ),
+            Self::AuthorityPostureMismatch {
+                purpose,
+                expected_posture,
+                actual_posture,
+            } => write!(
+                f,
+                "authority_posture_mismatch(purpose={}, expected_posture={}, actual_posture={})",
+                purpose.name(),
+                expected_posture.name(),
+                actual_posture.name(),
+            ),
+            Self::EmittedVerdictFormMismatch {
+                expected_form,
+                actual_form,
+            } => write!(
+                f,
+                "emitted_verdict_form_mismatch(expected_form={}, actual_form={})",
+                expected_form.variant_name(),
+                actual_form.variant_name(),
+            ),
+        }
+    }
+}
+
+impl PublisherProofError {
+    /// Constructs a uniquely owned [`PublisherProofError`] carrying an opaque member error and its owning [`PublisherProofIdentifier`].
+    #[must_use]
+    pub fn from_member_source(params: PublisherProofMemberSourceErrorParams) -> Self {
+        Self {
+            disposition: params.disposition,
+            member_identifier: Some(params.member_identifier),
+            cause: PublisherProofErrorCause::MemberSource(params.source),
+        }
+    }
+
+    /// Constructs a uniquely owned [`PublisherProofError`] carrying a closed [`PublisherProofRefusalDetail`] and optional [`PublisherProofIdentifier`].
+    #[must_use]
+    pub fn from_refusal_detail(params: PublisherProofRefusalErrorParams) -> Self {
+        Self {
+            disposition: params.disposition,
+            member_identifier: params.member_identifier,
+            cause: PublisherProofErrorCause::RefusalDetail(params.detail),
+        }
+    }
+
+    /// Returns the concrete-independent [`PublisherProofDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> PublisherProofDisposition {
+        self.disposition
+    }
+
+    /// Returns the optional [`PublisherProofIdentifier`] associated with this error.
+    #[must_use]
+    pub const fn member_identifier(&self) -> Option<PublisherProofIdentifier> {
+        self.member_identifier
+    }
+
+    /// Returns the closed [`PublisherProofErrorCauseKind`] without exposing private cause storage.
+    #[must_use]
+    pub const fn cause_kind(&self) -> PublisherProofErrorCauseKind {
+        match &self.cause {
+            PublisherProofErrorCause::MemberSource(_) => PublisherProofErrorCauseKind::MemberSource,
+            PublisherProofErrorCause::RefusalDetail(_) => {
+                PublisherProofErrorCauseKind::RefusalDetail
+            }
+        }
+    }
+
+    /// Borrows the closed [`PublisherProofRefusalDetail`] when `self` holds a family-level refusal.
+    #[must_use]
+    pub const fn refusal_detail(&self) -> Option<&PublisherProofRefusalDetail> {
+        match &self.cause {
+            PublisherProofErrorCause::MemberSource(_) => None,
+            PublisherProofErrorCause::RefusalDetail(detail) => Some(detail),
+        }
+    }
+
+    /// Borrows the uniquely owned opaque member error when `self` holds a member source.
+    #[must_use]
+    pub fn member_source(&self) -> Option<OpaqueMemberErrorRef<'_>> {
+        match &self.cause {
+            PublisherProofErrorCause::MemberSource(source) => Some(source.as_ref()),
+            PublisherProofErrorCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Downcasts the opaque member error by shared reference when `self` holds a member source whose concrete type equals `E`.
+    #[must_use]
+    pub fn downcast_member_source_ref<E>(&self) -> Option<&E>
+    where
+        E: Error + Send + Sync + 'static,
+    {
+        match &self.cause {
+            PublisherProofErrorCause::MemberSource(source) => source.downcast_ref::<E>(),
+            PublisherProofErrorCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Classifies this error into its non-bypass safe [`PublisherProofRecoveryAction`] (`XA-04`).
+    #[must_use]
+    pub const fn recovery_action(&self) -> PublisherProofRecoveryAction {
+        match &self.cause {
+            PublisherProofErrorCause::MemberSource(_) => match self.disposition {
+                PublisherProofDisposition::ValueRefusal => {
+                    PublisherProofRecoveryAction::ReauthenticateAndResubmitProof
+                }
+                PublisherProofDisposition::PreEffectFailure => {
+                    PublisherProofRecoveryAction::RetrySafelyWithBackoff
+                }
+                PublisherProofDisposition::SettledPostEffectFailure
+                | PublisherProofDisposition::AmbiguousInFlightFailure => {
+                    PublisherProofRecoveryAction::InspectSettledOutcomeAndEscalate
+                }
+            },
+            PublisherProofErrorCause::RefusalDetail(detail) => detail.recovery_action(),
+        }
+    }
+}
+
+impl PartialEq for PublisherProofError {
+    fn eq(&self, other: &Self) -> bool {
+        if self.disposition != other.disposition
+            || self.member_identifier != other.member_identifier
+        {
+            return false;
+        }
+        match (&self.cause, &other.cause) {
+            (
+                PublisherProofErrorCause::MemberSource(_),
+                PublisherProofErrorCause::MemberSource(_),
+            ) => true,
+            (
+                PublisherProofErrorCause::RefusalDetail(lhs),
+                PublisherProofErrorCause::RefusalDetail(rhs),
+            ) => lhs == rhs,
+            (
+                PublisherProofErrorCause::MemberSource(_),
+                PublisherProofErrorCause::RefusalDetail(_),
+            )
+            | (
+                PublisherProofErrorCause::RefusalDetail(_),
+                PublisherProofErrorCause::MemberSource(_),
+            ) => false,
+        }
+    }
+}
+
+impl Eq for PublisherProofError {}
+
+impl Display for PublisherProofError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let member_name = match self.member_identifier {
+            Some(identifier) => identifier.name(),
+            None => "none",
+        };
+        write!(
+            f,
+            "publisher_proof error (member={member_name}, disposition={}, cause_kind={}): ",
+            self.disposition.name(),
+            self.cause_kind().name(),
+        )?;
+        match &self.cause {
+            PublisherProofErrorCause::MemberSource(source) => write!(f, "{source}")?,
+            PublisherProofErrorCause::RefusalDetail(detail) => write!(f, "{detail}")?,
+        }
+        write!(f, " [recovery_action={}]", self.recovery_action().name())
+    }
+}
+
+impl Debug for PublisherProofError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let mut builder = f.debug_struct("PublisherProofError");
+        builder
+            .field("capability", &"publisher_proof")
+            .field(
+                "member_identifier",
+                &self.member_identifier.map(PublisherProofIdentifier::name),
+            )
+            .field("disposition", &self.disposition.name())
+            .field("cause_kind", &self.cause_kind().name());
+        match &self.cause {
+            PublisherProofErrorCause::MemberSource(source) => {
+                builder.field("member_source", source);
+            }
+            PublisherProofErrorCause::RefusalDetail(detail) => {
+                let detail_text = detail.to_string();
+                builder.field("refusal_detail", &detail_text);
+            }
+        }
+        builder
+            .field("recovery_action", &self.recovery_action().name())
+            .finish()
+    }
+}
+
+impl Error for PublisherProofError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match &self.cause {
+            PublisherProofErrorCause::MemberSource(source) => Some(source.as_ref()),
+            PublisherProofErrorCause::RefusalDetail(detail) => match detail {
+                PublisherProofRefusalDetail::Declaration(inner) => Some(inner),
+                PublisherProofRefusalDetail::ReceiptFormRefusal { .. }
+                | PublisherProofRefusalDetail::UnselectedIdentifier { .. }
+                | PublisherProofRefusalDetail::ReplayedFailure { .. }
+                | PublisherProofRefusalDetail::LiveLeaseConflict
+                | PublisherProofRefusalDetail::KeyPayloadMismatch
+                | PublisherProofRefusalDetail::AlreadyClaimedSingleUseOutput
+                | PublisherProofRefusalDetail::InsufficientProofStrength { .. }
+                | PublisherProofRefusalDetail::ProvenanceRequired { .. }
+                | PublisherProofRefusalDetail::AuthorityPostureMismatch { .. }
+                | PublisherProofRefusalDetail::EmittedVerdictFormMismatch { .. } => None,
+            },
+        }
+    }
+}
