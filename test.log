@@ -1,37 +1,26 @@
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling publish-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-publish-stage-call\packages\publish-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 31s
+   Compiling first-finder-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-first-finder-call\packages\first-finder-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.10s
 ────────────
- Nextest run ID e7834681-298e-465e-9d45-490bc8d5047e with nextest profile: measure
-    Starting 28 tests across 1 binary (75 tests skipped)
-        PASS [   0.461s] ( 1/28) publish-stage-port call::test_call_dispatch::call_publish_stage_dispatches_coherent_fresh_calls_across_all_four_operations
-        PASS [   0.504s] ( 2/28) publish-stage-port call::test_consumer_contract::consumer_contract_reports_unexpected_refusal_disposition
-        PASS [   0.503s] ( 3/28) publish-stage-port call::test_consumer_contract::consumer_contract_verifies_all_five_sections_with_constant_time_recovery
-        PASS [   0.504s] ( 4/28) publish-stage-port call::test_consumer_contract::consumer_contract_reports_accepted_case_failed
-        PASS [   0.543s] ( 5/28) publish-stage-port call::test_call_mint_slot_refusals::call_publish_stage_refuses_mismatched_set_pricing_and_mint_slots_without_invoking_port
-        PASS [   0.543s] ( 6/28) publish-stage-port call::test_call_dispatch::call_publish_stage_refuses_unselected_identifier_and_recovers_single_use_inputs
-        PASS [   0.546s] ( 7/28) publish-stage-port call::test_producer_contract::producer_contract_refuses_unregistered_member
-        PASS [   0.577s] ( 8/28) publish-stage-port call::test::debug_redaction_thread_safety_and_function_mocks_hold
-        PASS [   0.588s] ( 9/28) publish-stage-port call::test_producer_contract::producer_contract_refuses_empty_case_list
-        PASS [   0.611s] (10/28) publish-stage-port call::test::contract_errors_format_secret_free_display_and_chain_only_admission_source
-        PASS [   0.610s] (11/28) publish-stage-port call::test_producer_contract::producer_contract_reports_invocation_failed_with_secret_free_metadata
-        PASS [   0.626s] (12/28) publish-stage-port call::test_call_slot_refusals::call_publish_stage_refuses_fresh_operation_mismatch_and_recovers_single_use_inputs
-        PASS [   0.627s] (13/28) publish-stage-port call::test_producer_contract::producer_contract_reports_case_admission_refused
-        PASS [   0.628s] (14/28) publish-stage-port call::test_consumer_contract::consumer_contract_reports_single_use_content_mismatch_by_constant_time_eq
-        PASS [   0.631s] (15/28) publish-stage-port call::test_call_publish_slot_refusals::call_publish_stage_refuses_mismatched_publish_deployment_slots_without_invoking_port
-        PASS [   0.639s] (16/28) publish-stage-port call::test_consumer_contract::consumer_contract_refuses_unregistered_member
-        PASS [   0.644s] (17/28) publish-stage-port call::test_call_slot_refusals::call_publish_stage_refuses_mismatched_derive_keys_slots_without_invoking_port
-        PASS [   0.661s] (18/28) publish-stage-port call::test_consumer_contract::consumer_contract_reports_expected_refusal_succeeded
-        PASS [   0.679s] (19/28) publish-stage-port call::test_consumer_contract::consumer_contract_reports_accepted_output_operation_mismatch
-        PASS [   0.698s] (20/28) publish-stage-port call::test_call_dispatch::call_publish_stage_dispatches_resume_by_key_and_preserves_member_outcome_and_source
-        PASS [   0.699s] (21/28) publish-stage-port call::test_producer_contract::producer_contract_reports_output_operation_mismatch
-        PASS [   0.702s] (22/28) publish-stage-port call::test_call_closure_and_mint_refusals::call_publish_stage_refuses_mismatched_bootstrap_closure_slots_without_invoking_port
-        PASS [   0.701s] (23/28) publish-stage-port call::test_producer_contract_verification::producer_contract_reports_output_receipt_conformance_failures
-        PASS [   0.707s] (24/28) publish-stage-port call::test::consumer_contract_case_kind_all_order_and_canonical_spellings_match
-        PASS [   0.706s] (25/28) publish-stage-port call::test_consumer_contract::consumer_contract_reports_single_use_forms_mismatch_when_refusal_drops_inputs
-        PASS [   0.711s] (26/28) publish-stage-port call::test_consumer_contract::consumer_contract_refuses_every_empty_section_in_canonical_order
-        PASS [   0.722s] (27/28) publish-stage-port call::test_producer_contract_verification::producer_contract_verifies_all_four_operations_and_resume_by_key
-        PASS [   0.751s] (28/28) publish-stage-port call::test_call_composition_refusals::call_publish_stage_maps_every_composition_refusal_category_without_invoking_port
+ Nextest run ID c3969b77-b00c-4904-b4f6-a666118168f5 with nextest profile: measure
+    Starting 18 tests across 1 binary (61 tests skipped)
+        PASS [   0.339s] ( 1/18) first-finder-stage-port call::test_call::call_unselected_identifier_recovers_all_eight_durable_single_use_inputs
+        PASS [   0.370s] ( 2/18) first-finder-stage-port call::test::call_and_contract_debug_diagnostics_are_secret_free
+        PASS [   0.390s] ( 3/18) first-finder-stage-port call::test_producer_contract::producer_contract_detects_acceptance_refusal_and_payload_slot_mismatches
+        PASS [   0.402s] ( 4/18) first-finder-stage-port call::test_call::call_dispatches_fresh_and_resume_invocations_directly_to_registered_member
+        PASS [   0.432s] ( 5/18) first-finder-stage-port call::test_call::call_unselected_identifier_without_single_use_fails_closed
+        PASS [   0.434s] ( 6/18) first-finder-stage-port call::test_contract_types::contract_violation_display_and_error_source_cover_all_variants
+        PASS [   0.438s] ( 7/18) first-finder-stage-port call::test_producer_contract::producer_contract_refuses_empty_oversized_and_invalid_param_batches
+        PASS [   0.440s] ( 8/18) first-finder-stage-port call::test_contract_types::contract_closed_enums_preserve_ascending_ord_and_distinct_spellings
+        PASS [   0.463s] ( 9/18) first-finder-stage-port call::test_call::call_propagates_member_source_and_refusal_detail_errors_unchanged
+        PASS [   0.465s] (10/18) first-finder-stage-port call::test_contract_types::standalone_function_mocks_satisfy_production_function_signatures
+        PASS [   0.465s] (11/18) first-finder-stage-port call::test_consumer_contract::consumer_contract_refuses_empty_oversized_and_invalid_param_batches
+        PASS [   0.466s] (12/18) first-finder-stage-port call::test_consumer_contract::consumer_contract_passes_and_aggregates_all_four_categories_and_recoveries
+        PASS [   0.467s] (13/18) first-finder-stage-port call::test_producer_contract::producer_contract_passes_and_aggregates_all_output_forms_and_invocation_kinds
+        PASS [   0.470s] (14/18) first-finder-stage-port call::test::call_deps_from_members_and_accessors_reflect_empty_and_populated_maps
+        PASS [   0.471s] (15/18) first-finder-stage-port call::test_producer_conformance::producer_contract_detects_invocation_error_form_disagreement_and_malformed_products
+        PASS [   0.472s] (16/18) first-finder-stage-port call::test_consumer_refusals::consumer_contract_detects_all_malformed_value_and_recovery_violations
+        PASS [   0.477s] (17/18) first-finder-stage-port call::test_consumer_refusals::consumer_contract_detects_all_unaccepted_form_and_recovery_violations
+        PASS [   0.516s] (18/18) first-finder-stage-port call::test_consumer_contract::consumer_contract_detects_accepted_and_boundary_bound_failures
 ────────────
-     Summary [   0.753s] 28 tests run: 28 passed, 75 skipped
+     Summary [   0.517s] 18 tests run: 18 passed, 61 skipped

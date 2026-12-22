@@ -1,9 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
-   Doc-tests publish_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.12s
+   Doc-tests first_finder_stage_port
 
-running 1 test
-test packages\publish-stage-port\src\call\call_methods.rs - call::call_methods::call_publish_stage (line 116) ... ok
+running 2 tests
+test packages\first-finder-stage-port\src\call\interface.rs - call::interface::FirstFinderStageCallDeps (line 38) ... ok
+test packages\first-finder-stage-port\src\call\dispatch.rs - call::dispatch::call_first_finder_stage (line 154) ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.01s
 
-all doctests ran in 2.53s; merged doctests compilation took 2.38s
+all doctests ran in 22.46s; merged doctests compilation took 22.30s

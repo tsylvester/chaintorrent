@@ -142,3 +142,80 @@
 //!   Decision: formats exclusively closed identifier spellings (`name()`), form descriptors, and case counts with zero concrete type leakage and zero raw secret bytes (`CR-05`).
 //!   Dependency: `FirstFinderStageIdentifier::name`, contained form-descriptor-only `Debug` implementations, and `std::fmt::Formatter::debug_struct`.
 //!   Outcome: writes a deterministic secret-free diagnostic string and returns `std::fmt::Result`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_fmt;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_runners;
+mod dispatch;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_consumer_refusals;
+#[cfg(test)]
+mod test_contract_types;
+#[cfg(test)]
+mod test_producer_conformance;
+#[cfg(test)]
+mod test_producer_contract;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_runners::{
+    run_first_finder_stage_consumer_contract, run_first_finder_stage_producer_contract,
+};
+pub use self::dispatch::call_first_finder_stage;
+pub use self::interface::{
+    CallFirstFinderStageFn, FirstFinderStageCallDeps, FirstFinderStageCallDepsParams,
+    FirstFinderStageCallParams, FirstFinderStageCallPayload, FirstFinderStageCallReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    FirstFinderStageBoundCheckCase, FirstFinderStageConsumerContractFn,
+    FirstFinderStageConsumerContractFuture, FirstFinderStageConsumerContractParams,
+    FirstFinderStageConsumerContractPayload, FirstFinderStageConsumerContractReport,
+    FirstFinderStageConsumerContractReturn, FirstFinderStageContractDeps,
+    FirstFinderStageContractSection, FirstFinderStageContractViolation,
+    FirstFinderStageEmittedProductSlot, FirstFinderStageMalformedInputCase,
+    FirstFinderStageProducerContractCase, FirstFinderStageProducerContractFn,
+    FirstFinderStageProducerContractFuture, FirstFinderStageProducerContractParams,
+    FirstFinderStageProducerContractPayload, FirstFinderStageProducerContractReport,
+    FirstFinderStageProducerContractReturn, FirstFinderStageUnacceptedFormCase,
+    FirstFinderStageUnacceptedInvocation, MAX_CONTRACT_RUNNER_CASES,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    FirstFinderStageBoundCheckCaseOverrides, FirstFinderStageCallDepsOverrides,
+    FirstFinderStageCallDepsParamsOverrides, FirstFinderStageCallParamsOverrides,
+    FirstFinderStageConsumerContractParamsOverrides,
+    FirstFinderStageConsumerContractPayloadOverrides,
+    FirstFinderStageConsumerContractReportOverrides, FirstFinderStageContractDepsOverrides,
+    FirstFinderStageMalformedInputCaseOverrides, FirstFinderStageProducerContractCaseOverrides,
+    FirstFinderStageProducerContractParamsOverrides,
+    FirstFinderStageProducerContractPayloadOverrides,
+    FirstFinderStageProducerContractReportOverrides, FirstFinderStageUnacceptedFormCaseOverrides,
+    FirstFinderStageUnacceptedInvocationOverrides, build_first_finder_stage_bound_check_case,
+    build_first_finder_stage_call_deps, build_first_finder_stage_call_deps_params,
+    build_first_finder_stage_call_params, build_first_finder_stage_consumer_contract_params,
+    build_first_finder_stage_consumer_contract_payload,
+    build_first_finder_stage_consumer_contract_report, build_first_finder_stage_contract_deps,
+    build_first_finder_stage_malformed_input_case, build_first_finder_stage_producer_contract_case,
+    build_first_finder_stage_producer_contract_params,
+    build_first_finder_stage_producer_contract_payload,
+    build_first_finder_stage_producer_contract_report,
+    build_first_finder_stage_unaccepted_form_case, build_first_finder_stage_unaccepted_invocation,
+    mock_call_first_finder_stage, mock_run_first_finder_stage_consumer_contract,
+    mock_run_first_finder_stage_producer_contract,
+};
