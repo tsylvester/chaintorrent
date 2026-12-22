@@ -1,11 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
-   Doc-tests consumption_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+   Doc-tests delivery_stage_port
 
-running 3 tests
-test packages\consumption-stage-port\src\call\contract_consumer.rs - call::contract_consumer::run_consumption_stage_consumer_contract (line 59) ... ok
-test packages\consumption-stage-port\src\call\dispatch.rs - call::dispatch::call_consumption_stage (line 16) ... ok
-test packages\consumption-stage-port\src\call\contract_producer.rs - call::contract_producer::run_consumption_stage_producer_contract (line 29) ... ok
+running 4 tests
+test packages\delivery-stage-port\src\acceptance\mod.rs - acceptance::admit_delivery_stage_composition (line 292) ... ok
+test packages\delivery-stage-port\src\acceptance\interface.rs - acceptance::interface::DeliveryStageInputSlotForm (line 50) ... ok
+test packages\delivery-stage-port\src\acceptance\interface.rs - acceptance::interface::DeliveryStageOutputSlotForm (line 168) ... ok
+test packages\delivery-stage-port\src\acceptance\interface_error.rs - acceptance::interface_error::DeliveryStageCompositionRefusal (line 30) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.02s
 
-all doctests ran in 2.25s; merged doctests compilation took 2.00s
+all doctests ran in 1.97s; merged doctests compilation took 1.84s

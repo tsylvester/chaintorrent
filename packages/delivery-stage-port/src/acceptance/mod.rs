@@ -220,3 +220,228 @@
 //!   Decision: exhaustive `match` formats secret-free diagnostic text using closed identifier `.name()` spellings and form metadata alone, and returns `None` from `source()` across all direct refusal variants.
 //!   Dependency: closed identifier `name()` methods across [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], and `protocol_products`.
 //!   Outcome: writes secret-free `Display` output and returns `None` from `source()`.
+
+mod error_fmt;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod output_forms;
+mod plan_checks;
+mod slot_checks;
+mod slot_forms;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admitted_and_display;
+#[cfg(test)]
+mod test_admitted_archive_and_lineage;
+#[cfg(test)]
+mod test_admitted_claim_replacement_and_retirement;
+#[cfg(test)]
+mod test_admitted_claim_sidecar_and_handover;
+#[cfg(test)]
+mod test_admitted_grant;
+#[cfg(test)]
+mod test_admitted_resale;
+#[cfg(test)]
+mod test_entitlement_scope;
+#[cfg(test)]
+mod test_finality_and_slots;
+#[cfg(test)]
+mod test_handover_scope;
+#[cfg(test)]
+mod test_member_release_verifier;
+#[cfg(test)]
+mod test_refusal_display;
+#[cfg(test)]
+mod test_replay_and_forms;
+#[cfg(test)]
+mod test_scope_custody_and_forms;
+#[cfg(test)]
+mod test_sidecar_refusals;
+
+use crate::declaration::DeliveryStageMemberDeclaration;
+
+pub use self::interface::{
+    DeliveryStageAcceptanceFn, DeliveryStageAcceptanceReturn, DeliveryStageFinalityOrderingContext,
+    DeliveryStageInputForms, DeliveryStageInputSlotForm, DeliveryStageOutputForms,
+    DeliveryStageOutputSlotForm, DeliveryStagePlanParams,
+};
+pub use self::interface_error::DeliveryStageCompositionRefusal;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeliveryStageFinalityOrderingContextOverrides, DeliveryStageInputFormsOverrides,
+    DeliveryStageOutputFormsOverrides, DeliveryStagePlanParamsOverrides,
+    build_delivery_stage_finality_ordering_context, build_delivery_stage_input_forms,
+    build_delivery_stage_output_forms, build_delivery_stage_plan_params,
+    mock_admit_delivery_stage_composition,
+};
+use self::output_forms::build_output_forms;
+use self::plan_checks::validate_member_release_verifier_and_finality;
+use self::slot_checks::{
+    validate_cd08_identity_scopes, validate_custody_single_use_and_replay,
+    validate_slot_keys_and_set,
+};
+use self::slot_forms::validate_operation_slot_forms;
+
+/// Admits a delivery-stage composition against the member's static declaration, plan parameters, finality-ordering context, and closed input-slot form descriptors, returning [`DeliveryStageOutputForms`] or [`DeliveryStageCompositionRefusal`] directly (`IC-05`, `CD-01` to `CD-06`, `CD-08`, `LC-11`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, CD-04, BRANCH-ADMIT-ARCHIVE-PICKUP-SUCCESS
+/// // Contract: admit_delivery_stage_composition admits a coherent Resumable ChainPq ArchiveEnvelopePickup composition and emits DeliveredEnvelope and SettledInterval with zero verifier form or consumed single-use inputs.
+/// // Arrange: static member declaration for ArchiveEnvelopePickup, coherent plan params, and ParameterSet + TargetInterval input forms.
+/// // Act: invoke admit_delivery_stage_composition.
+/// // Assert: returns Ok with operation_kind == ArchiveEnvelopePickup, verified_verifier_form == None, and empty consumed_single_use_input_slots.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use boundary_wrappers::idempotency_primitives::{
+///     ExecutionIdempotencyScopeKind, SettlementOutcomeRecordVersion,
+/// };
+/// use delivery_stage_port::acceptance::{
+///     DeliveryStageFinalityOrderingContext, DeliveryStageInputForms, DeliveryStageInputSlotForm,
+///     DeliveryStagePlanParams, admit_delivery_stage_composition,
+/// };
+/// use delivery_stage_port::declaration::{
+///     ArchiveEnvelopePickupForm, ArchiveEnvelopePickupFormConstructorParams, ArchiveRecoveryChannel,
+///     DeliveryStageCrashRepetitionBehavior, DeliveryStageFinalityDeclaration,
+///     DeliveryStageFinalityDeclarationConstructorParams, DeliveryStageFinalityMode,
+///     DeliveryStageFormDescriptor, DeliveryStageIdentifier, DeliveryStageInnerFamilyRole,
+///     DeliveryStageInputSlot, DeliveryStageMemberDeclaration,
+///     DeliveryStageMemberDeclarationConstructorParams, DeliveryStageOperationKind,
+///     DeliveryStageOutputInheritance, DeliveryStageOutputSlot, DeliveryStageRefusalCapability,
+///     DeliveryStageSlotRelation,
+/// };
+/// use protocol_products::compatibility_suite::{
+///     CompatibilityStatementFormDescriptor, ReleaseCompatibilitySetFormDescriptor,
+/// };
+/// use protocol_products::credential_forms::ParameterSetFormDescriptor;
+/// use protocol_products::deployment_identity::{
+///     IntervalIndexFormDescriptor, SettlementTierIdentifier,
+/// };
+/// use protocol_products::envelope_and_pop_forms::EnvelopeProductFormDescriptor;
+///
+/// // Arrange
+/// let archive = ArchiveEnvelopePickupForm::try_new(ArchiveEnvelopePickupFormConstructorParams {
+///     recovery_channel: ArchiveRecoveryChannel::ChainPqEnvelopeRoot,
+///     envelope_form: EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe,
+///     interval_form: IntervalIndexFormDescriptor::GenesisZero,
+///     minimum_settlement_tier: SettlementTierIdentifier::Soft,
+/// })
+/// .expect("valid ChainPq archive pickup form");
+/// let finality = DeliveryStageFinalityDeclaration::try_new(
+///     DeliveryStageFinalityDeclarationConstructorParams {
+///         finality_mode: DeliveryStageFinalityMode::Resumable,
+///         crash_repetition: DeliveryStageCrashRepetitionBehavior::ReconcileLapsedLease,
+///         refusal_capability: DeliveryStageRefusalCapability::PreEffectOnly,
+///         declares_idempotent_finalizer: false,
+///         declares_idempotent_compensation: false,
+///         execution_scope_kind: ExecutionIdempotencyScopeKind::StageExecution,
+///         outcome_record_version: SettlementOutcomeRecordVersion::V1,
+///     },
+/// )
+/// .expect("valid Resumable finality declaration");
+/// let declaration = DeliveryStageMemberDeclaration::try_new(
+///     DeliveryStageMemberDeclarationConstructorParams {
+///         member_id: DeliveryStageIdentifier::SettlementDelivery,
+///         accepted_forms: BTreeSet::from([DeliveryStageFormDescriptor::ArchiveEnvelopePickup(
+///             archive,
+///         )]),
+///         accepted_input_slots: BTreeMap::from([(
+///             DeliveryStageOperationKind::ArchiveEnvelopePickup,
+///             BTreeSet::from([
+///                 DeliveryStageInputSlot::ParameterSet,
+///                 DeliveryStageInputSlot::TargetInterval,
+///             ]),
+///         )]),
+///         emitted_output_slots: BTreeMap::from([(
+///             DeliveryStageOperationKind::ArchiveEnvelopePickup,
+///             BTreeSet::from([
+///                 DeliveryStageOutputSlot::DeliveredEnvelope,
+///                 DeliveryStageOutputSlot::SettledInterval,
+///             ]),
+///         )]),
+///         slot_relations: BTreeSet::from([
+///             DeliveryStageSlotRelation::ArchiveChannelMatchesChainForms,
+///         ]),
+///         output_inheritances: BTreeSet::from([DeliveryStageOutputInheritance {
+///             output_slot: DeliveryStageOutputSlot::DeliveredEnvelope,
+///             source_input_slot: DeliveryStageInputSlot::ParameterSet,
+///             relation: DeliveryStageSlotRelation::ArchiveChannelMatchesChainForms,
+///         }]),
+///         finality_by_operation: BTreeMap::from([(
+///             DeliveryStageOperationKind::ArchiveEnvelopePickup,
+///             finality,
+///         )]),
+///         inner_family_roles: BTreeSet::from([
+///             DeliveryStageInnerFamilyRole::LedgerChain,
+///             DeliveryStageInnerFamilyRole::EnvelopeCustody,
+///             DeliveryStageInnerFamilyRole::IdempotencyCustody,
+///         ]),
+///         admitted_release_forms: BTreeSet::from([
+///             ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
+///         ]),
+///     },
+/// )
+/// .expect("valid ArchiveEnvelopePickup member declaration");
+/// let params = DeliveryStagePlanParams {
+///     selected_form: DeliveryStageFormDescriptor::ArchiveEnvelopePickup(archive),
+///     release_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
+///     compatibility_statement_form: CompatibilityStatementFormDescriptor::PurePostQuantumLattice,
+///     wired_inner_family_roles: BTreeSet::from([
+///         DeliveryStageInnerFamilyRole::LedgerChain,
+///         DeliveryStageInnerFamilyRole::EnvelopeCustody,
+///         DeliveryStageInnerFamilyRole::IdempotencyCustody,
+///     ]),
+///     expected_verifier_form: None,
+///     finality_ordering: DeliveryStageFinalityOrderingContext {
+///         has_downstream_or_concurrent_refusal_capable_stage: false,
+///         has_non_compensable_upstream_or_concurrent_irreversible_stage: false,
+///         finalizer_wired_in_plan: false,
+///         compensation_wired_in_plan: false,
+///         execution_scope_kind: ExecutionIdempotencyScopeKind::StageExecution,
+///         enforces_delivery_only_ownership_guard: false,
+///     },
+/// };
+/// let input_forms = DeliveryStageInputForms {
+///     slots: BTreeMap::from([
+///         (
+///             DeliveryStageInputSlot::ParameterSet,
+///             DeliveryStageInputSlotForm::ParameterSet(ParameterSetFormDescriptor::C12MpCat5Asset),
+///         ),
+///         (
+///             DeliveryStageInputSlot::TargetInterval,
+///             DeliveryStageInputSlotForm::TargetInterval(IntervalIndexFormDescriptor::GenesisZero),
+///         ),
+///     ]),
+/// };
+///
+/// // Act
+/// let output = admit_delivery_stage_composition(&declaration, params, input_forms)
+///     .expect("coherent ArchiveEnvelopePickup composition must be admitted");
+///
+/// // Assert
+/// assert_eq!(output.operation_kind, DeliveryStageOperationKind::ArchiveEnvelopePickup);
+/// assert_eq!(output.verified_verifier_form, None);
+/// assert!(output.consumed_single_use_input_slots.is_empty());
+/// ```
+pub fn admit_delivery_stage_composition(
+    declaration: &DeliveryStageMemberDeclaration,
+    params: DeliveryStagePlanParams,
+    input_forms: DeliveryStageInputForms,
+) -> DeliveryStageAcceptanceReturn {
+    let declared_finality = validate_member_release_verifier_and_finality(declaration, &params)?;
+
+    validate_slot_keys_and_set(params.selected_form, &input_forms)?;
+    validate_cd08_identity_scopes(params.selected_form, &input_forms)?;
+    validate_custody_single_use_and_replay(params.selected_form, &input_forms)?;
+    validate_operation_slot_forms(params.selected_form, &input_forms)?;
+
+    Ok(build_output_forms(
+        declaration,
+        &params,
+        &input_forms,
+        declared_finality,
+    ))
+}

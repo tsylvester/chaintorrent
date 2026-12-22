@@ -1,37 +1,45 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
 ────────────
- Nextest run ID a1c0856a-6528-43dd-b854-7594a55046ae with nextest profile: measure
-    Starting 30 tests across 1 binary (87 tests skipped)
-        PASS [   0.144s] ( 1/30) consumption-stage-port call::test::extract_input_forms_projects_authorize_attempt
-        PASS [   0.472s] ( 2/30) consumption-stage-port call::test_producer_contract::producer_contract_refuses_empty_and_incomplete_operation_coverage
-        PASS [   0.491s] ( 3/30) consumption-stage-port call::test::extract_input_forms_projects_unwrap_and_maps_sidecar_root_form_exhaustively
-        PASS [   0.491s] ( 4/30) consumption-stage-port call::test_consumer_contract::consumer_contract_detects_diagnostic_secret_leak
-        PASS [   0.527s] ( 5/30) consumption-stage-port call::test::builders_and_function_mocks_satisfy_exact_signatures_and_secret_free_debug
-        PASS [   0.569s] ( 6/30) consumption-stage-port call::test_call_dispatch::call_refuses_operation_input_mismatch_with_expected_slot_and_move_recovery
-        PASS [   0.576s] ( 7/30) consumption-stage-port call::test_consumer_contract::consumer_contract_detects_pairwise_envelope_acceptance
-        PASS [   0.611s] ( 8/30) consumption-stage-port call::test::call_deps_debug_renders_registered_identifier_names_only
-        PASS [   0.626s] ( 9/30) consumption-stage-port call::test_call_post_dispatch::call_emits_pending_settlement_backoff_bound_event_and_forwards_retry_exhausted
-        PASS [   0.626s] (10/30) consumption-stage-port call::test_producer_contract::producer_contract_detects_secret_leak_in_output_diagnostics
-        PASS [   0.628s] (11/30) consumption-stage-port call::test_call_post_dispatch::call_forwards_member_error_preserving_opaque_source_and_single_use_recovery
-        PASS [   0.629s] (12/30) consumption-stage-port call::test::contract_closed_identifiers_preserve_strict_ord_and_canonical_spellings
-        PASS [   0.641s] (13/30) consumption-stage-port call::test_consumer_contract::consumer_contract_refuses_unselected_identifier
-        PASS [   0.641s] (14/30) consumption-stage-port call::test_consumer_contract::consumer_contract_refuses_invalid_params_coverage_and_unadmitted_baseline
-        PASS [   0.645s] (15/30) consumption-stage-port call::test_call_post_dispatch::call_member_success_supports_multi_poll_cancel_safety_and_telemetry
-        PASS [   0.646s] (16/30) consumption-stage-port call::test::extract_input_forms_projects_interval_zeroization
-        PASS [   0.646s] (17/30) consumption-stage-port call::test_producer_contract::producer_contract_rejects_unadmitted_input_by_acceptance
-        PASS [   0.646s] (18/30) consumption-stage-port call::test_consumer_contract::consumer_contract_detects_malformed_encoding_acceptance_and_wrong_disposition
-        PASS [   0.647s] (19/30) consumption-stage-port call::test_producer_contract::producer_contract_refuses_unselected_identifier
-        PASS [   0.647s] (20/30) consumption-stage-port call::test_consumer_contract::consumer_contract_detects_dropped_and_mutated_single_use_move_recovery
-        PASS [   0.656s] (21/30) consumption-stage-port call::test_producer_contract::producer_contract_reports_producer_call_failed
-        PASS [   0.658s] (22/30) consumption-stage-port call::test_call_dispatch::call_refuses_single_use_batch_exceeding_max_and_preserves_leading_entries
-        PASS [   0.661s] (23/30) consumption-stage-port call::test_call_post_dispatch::call_refuses_member_output_operation_mismatch_and_bounds_retained_single_use
-        PASS [   0.662s] (24/30) consumption-stage-port call::test_call_dispatch::call_refuses_unselected_identifier_bounds_overflow_and_emits_telemetry
-        PASS [   0.663s] (25/30) consumption-stage-port call::test_call_dispatch::call_refuses_batch_size_and_piece_range_out_of_bounds
-        PASS [   0.663s] (26/30) consumption-stage-port call::test_producer_contract::producer_contract_succeeds_across_all_accepted_operations
-        PASS [   0.670s] (27/30) consumption-stage-port call::test::contract_error_display_and_source_cover_all_variants
-        PASS [   0.687s] (28/30) consumption-stage-port call::test_consumer_contract::consumer_contract_reports_accepted_case_failure
-        PASS [   0.692s] (29/30) consumption-stage-port call::test_producer_contract::producer_contract_detects_every_output_conformance_defect
-        PASS [   0.743s] (30/30) consumption-stage-port call::test_consumer_contract::consumer_contract_succeeds_deterministically_across_all_probes_and_bounds
+ Nextest run ID 4a48659f-5ae8-4e3b-bce3-49cde6ffd326 with nextest profile: measure
+    Starting 38 tests across 1 binary (79 tests skipped)
+        PASS [   0.535s] ( 1/38) delivery-stage-port acceptance::test::output_slot_form_projects_canonical_output_slots_and_custody_modes
+        PASS [   0.534s] ( 2/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_collaborator_set_mismatch
+        PASS [   0.535s] ( 3/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_compensable_stage_missing_saga_wiring
+        PASS [   0.537s] ( 4/38) delivery-stage-port acceptance::test_admitted_archive_and_lineage::admit_archive_envelope_pickup_emits_stateless_recovery_outputs
+        PASS [   0.557s] ( 5/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_execution_scope_mismatch
+        PASS [   0.606s] ( 6/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_unaccepted_delivery_form_ahead_of_later_checks
+        PASS [   0.621s] ( 7/38) delivery-stage-port acceptance::test_handover_scope::admit_refuses_entitlement_scope_on_all_three_handover_input_slots
+        PASS [   0.622s] ( 8/38) delivery-stage-port acceptance::test_admitted_grant::admit_grant_emits_expected_outputs_for_unchained_and_chained_forms
+        PASS [   0.677s] ( 9/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_non_compensable_stage_before_refusal_capable_stage
+        PASS [   0.677s] (10/38) delivery-stage-port acceptance::test::input_slot_form_projects_canonical_input_slots
+        PASS [   0.677s] (11/38) delivery-stage-port acceptance::test_entitlement_scope::admit_refuses_entitlement_scope_on_all_six_grant_input_slots
+        PASS [   0.696s] (12/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_unexpected_extraneous_input_slot
+        PASS [   0.696s] (13/38) delivery-stage-port acceptance::test_replay_and_forms::admit_refuses_exact_input_slot_form_mismatches
+        PASS [   0.709s] (14/38) delivery-stage-port acceptance::test_admitted_and_display::admit_mint_emits_expected_outputs_for_priced_chain_pq_and_free_compensable_evm
+        PASS [   0.711s] (15/38) delivery-stage-port acceptance::test_admitted_claim_replacement_and_retirement::admit_claim_lineage_emits_exact_outputs_for_replacement_and_retirement_modes
+        PASS [   0.714s] (16/38) delivery-stage-port acceptance::test_admitted_resale::admit_resale_emits_expected_outputs_for_unchained_priced_and_chained_free_forms
+        PASS [   0.716s] (17/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_release_form_disallowing_statement_source_or_evm_chain
+        PASS [   0.717s] (18/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_issuance_secret_on_resale_and_grant_reissue_operations
+        PASS [   0.721s] (19/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_release_form_not_admitted_by_member
+        PASS [   0.722s] (20/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_unexpected_saga_wiring_on_non_compensable_stage
+        PASS [   0.725s] (21/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_refusal_capable_stage_after_non_compensable_stage
+        PASS [   0.725s] (22/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_compatibility_statement_form_mismatch
+        PASS [   0.727s] (23/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_missing_verifier_form_on_proof_bearing_stage
+        PASS [   0.729s] (24/38) delivery-stage-port acceptance::test::mock_and_production_acceptance_match_fn_signature_and_default_mint_output
+        PASS [   0.729s] (25/38) delivery-stage-port acceptance::test_refusal_display::refusal_display_is_secret_free_and_source_is_none_across_all_variants
+        PASS [   0.730s] (26/38) delivery-stage-port acceptance::test_admitted_claim_sidecar_and_handover::admit_claim_lineage_emits_exact_outputs_for_sidecar_and_handover_modes
+        PASS [   0.731s] (27/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_mismatched_verifier_form
+        PASS [   0.739s] (28/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_missing_required_input_slot
+        PASS [   0.740s] (29/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_input_slot_key_mismatch
+        PASS [   0.744s] (30/38) delivery-stage-port acceptance::test::derived_ord_agrees_with_canonical_slot_and_struct_order
+        PASS [   0.744s] (31/38) delivery-stage-port acceptance::test_member_release_verifier::admit_refuses_unexpected_verifier_form_on_non_proof_stage
+        PASS [   0.755s] (32/38) delivery-stage-port acceptance::test_finality_and_slots::admit_refuses_missing_delivery_only_ownership_guard
+        PASS [   0.222s] (33/38) delivery-stage-port acceptance::test_scope_custody_and_forms::admit_refuses_single_use_scope_and_payload_kind_mismatches
+        PASS [   0.238s] (34/38) delivery-stage-port acceptance::test_replay_and_forms::admit_refuses_replay_keying_mode_mismatches
+        PASS [   0.239s] (35/38) delivery-stage-port acceptance::test_scope_custody_and_forms::admit_refuses_secret_custody_and_material_kind_mismatches
+        PASS [   0.250s] (36/38) delivery-stage-port acceptance::test_replay_and_forms::admit_refuses_non_caip19_digest_payment_asset_on_priced_mint
+        PASS [   0.228s] (37/38) delivery-stage-port acceptance::test_sidecar_refusals::admit_refuses_incompatible_sidecar_addition_hash_card
+        PASS [   0.180s] (38/38) delivery-stage-port acceptance::test_sidecar_refusals::admit_refuses_non_sidecar_or_wrong_scheme_merkle_root
 ────────────
-     Summary [   0.744s] 30 tests run: 30 passed, 87 skipped
+     Summary [   0.788s] 38 tests run: 38 passed, 79 skipped
