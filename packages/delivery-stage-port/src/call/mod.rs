@@ -194,3 +194,86 @@
 //!   Decision: tallies verified counts across all four sections and single-use recoveries via `usize::checked_add`.
 //!   Dependency: `run_delivery_stage_producer_contract`, `admit_delivery_stage_composition`, `call_delivery_stage`, single-use `keyed_digest` methods, and `usize::checked_add`.
 //!   Outcome: resolves to `Ok(DeliveryStageConsumerContractSuccessReturn { accepted_cases_verified, bound_admitted_cases_verified, refused_form_cases_verified, runtime_refused_form_cases_verified, value_refusal_cases_verified, single_use_recoveries_verified, verified_forms, verified_operations })`.
+
+mod call_dispatch;
+mod call_telemetry;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_forms_and_recovery;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_output_check;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_output_claim;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_recovery;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_runners;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_types;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call;
+#[cfg(test)]
+mod test_call_outcomes;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_consumer_refusals;
+#[cfg(test)]
+mod test_contract_types;
+#[cfg(test)]
+mod test_extract_forms;
+#[cfg(test)]
+mod test_fixtures;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_producer_defects;
+
+pub use self::call_dispatch::call_delivery_stage;
+#[cfg(test)]
+use self::contract_forms_and_recovery::extract_delivery_stage_input_forms;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_runners::{
+    run_delivery_stage_consumer_contract, run_delivery_stage_producer_contract,
+};
+pub use self::interface::{
+    DeliveryStageCallDeps, DeliveryStageCallFn, DeliveryStageCallFuture, DeliveryStageCallParams,
+    DeliveryStageCallReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    DeliveryStageConsumerContractFn, DeliveryStageConsumerContractFuture,
+    DeliveryStageConsumerContractParams, DeliveryStageConsumerContractPayload,
+    DeliveryStageConsumerContractReturn, DeliveryStageConsumerContractSuccessReturn,
+    DeliveryStageConsumerRefusedFormCase, DeliveryStageConsumerValueRefusalCase,
+    DeliveryStageContractDeps, DeliveryStageContractError, DeliveryStageContractSection,
+    DeliveryStageOutputDefect, DeliveryStageProducerCase, DeliveryStageProducerContractFn,
+    DeliveryStageProducerContractFuture, DeliveryStageProducerContractParams,
+    DeliveryStageProducerContractPayload, DeliveryStageProducerContractReturn,
+    DeliveryStageProducerContractSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeliveryStageCallDepsOverrides, DeliveryStageCallParamsOverrides,
+    DeliveryStageConsumerContractParamsOverrides, DeliveryStageConsumerContractPayloadOverrides,
+    DeliveryStageConsumerContractSuccessReturnOverrides,
+    DeliveryStageConsumerRefusedFormCaseOverrides, DeliveryStageConsumerValueRefusalCaseOverrides,
+    DeliveryStageContractDepsOverrides, DeliveryStageProducerCaseOverrides,
+    DeliveryStageProducerContractParamsOverrides, DeliveryStageProducerContractPayloadOverrides,
+    DeliveryStageProducerContractSuccessReturnOverrides, build_delivery_stage_call_deps,
+    build_delivery_stage_call_params, build_delivery_stage_consumer_contract_params,
+    build_delivery_stage_consumer_contract_payload,
+    build_delivery_stage_consumer_contract_success_return,
+    build_delivery_stage_consumer_refused_form_case,
+    build_delivery_stage_consumer_value_refusal_case, build_delivery_stage_contract_deps,
+    build_delivery_stage_producer_case, build_delivery_stage_producer_contract_params,
+    build_delivery_stage_producer_contract_payload,
+    build_delivery_stage_producer_contract_success_return, mock_call_delivery_stage,
+    mock_run_delivery_stage_consumer_contract, mock_run_delivery_stage_producer_contract,
+};

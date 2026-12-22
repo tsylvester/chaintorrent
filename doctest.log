@@ -1,11 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
-   Doc-tests first_finder_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
+   Doc-tests delivery_stage_port
 
 running 3 tests
-test packages\first-finder-stage-port\src\acceptance\interface.rs - acceptance::interface::FirstFinderStageCompositionRefusal (line 140) ... ok
-test packages\first-finder-stage-port\src\acceptance\interface.rs - acceptance::interface::FirstFinderStageCollaboratorSet (line 49) ... ok
-test packages\first-finder-stage-port\src\acceptance\evaluate.rs - acceptance::evaluate::admit_first_finder_stage_composition (line 13) ... ok
+test packages\delivery-stage-port\src\call\interface.rs - call::interface::DeliveryStageCallDeps (line 28) ... ok
+test packages\delivery-stage-port\src\call\call_dispatch.rs - call::call_dispatch::call_delivery_stage (line 240) ... ok
+test packages\delivery-stage-port\src\call\interface.rs - call::interface::DeliveryStageCallParams (line 61) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.02s
 
-all doctests ran in 2.33s; merged doctests compilation took 2.14s
+all doctests ran in 2.20s; merged doctests compilation took 2.04s

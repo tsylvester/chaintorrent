@@ -1,23 +1,35 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling first-finder-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-first-finder-acceptance\packages\first-finder-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.24s
+   Compiling delivery-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-delivery-stage-call\packages\delivery-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.58s
 ────────────
- Nextest run ID bd598366-875e-4b28-af77-2fdb69d902d2 with nextest profile: measure
-    Starting 15 tests across 1 binary (28 tests skipped)
-        PASS [   0.333s] ( 1/15) first-finder-stage-port acceptance::test_layout_and_chain::admit_composition_refuses_signed_intent_entitlement_and_settlement_tier_mismatches
-        PASS [   0.335s] ( 2/15) first-finder-stage-port acceptance::test_slot_and_bounds::admit_composition_refuses_unaccepted_input_slot_forms_across_all_four_slots
-        PASS [   0.417s] ( 3/15) first-finder-stage-port acceptance::test_layout_and_chain::admit_composition_refuses_counter_layout_and_sidecar_wrap_suite_conflicts
-        PASS [   0.418s] ( 4/15) first-finder-stage-port acceptance::test::collaborator_set_from_selections_preserves_empty_partial_and_complete_sets
-        PASS [   0.418s] ( 5/15) first-finder-stage-port acceptance::test_finality_and_display::admit_composition_refuses_finality_wiring_violations
-        PASS [   0.418s] ( 6/15) first-finder-stage-port acceptance::test_refusals::admit_composition_refuses_bootstrap_and_locator_commitment_scheme_conflicts
-        PASS [   0.418s] ( 7/15) first-finder-stage-port acceptance::test_slot_and_bounds::admit_composition_refuses_unadmitted_origin_and_bootstrap_origin_conflict
-        PASS [   0.419s] ( 8/15) first-finder-stage-port acceptance::test_slot_and_bounds::admit_composition_refuses_missing_collaborator_selections
-        PASS [   0.419s] ( 9/15) first-finder-stage-port acceptance::test_finality_and_display::admit_composition_refuses_undeclared_computed_output_forms
-        PASS [   0.419s] (10/15) first-finder-stage-port acceptance::test_finality_and_display::composition_refusal_display_and_error_surface_is_secret_free_and_thread_safe
-        PASS [   0.419s] (11/15) first-finder-stage-port acceptance::test_refusals::admit_composition_refuses_compatibility_statement_credential_and_chain_capability_mismatches
-        PASS [   0.420s] (12/15) first-finder-stage-port acceptance::test_finality_and_display::admit_composition_refuses_atomic_single_commit_crash_repetition_policy
-        PASS [   0.420s] (13/15) first-finder-stage-port acceptance::test::collaborator_set_canonical_bootstrap_populates_all_nineteen_inner_families
-        PASS [   0.419s] (14/15) first-finder-stage-port acceptance::test_slot_and_bounds::admit_composition_refuses_tarball_limits_outside_declared_and_plan_bounds
-        PASS [   0.420s] (15/15) first-finder-stage-port acceptance::test::admit_composition_admits_canonical_pq_direct_and_explicit_closure_and_projects_outputs
+ Nextest run ID 60003ca1-73ab-49db-9593-300ceafd6bbe with nextest profile: measure
+    Starting 27 tests across 1 binary (124 tests skipped)
+        PASS [   0.441s] ( 1/27) delivery-stage-port call::test_consumer_contract::consumer_contract_passes_complete_four_section_suite
+        PASS [   0.436s] ( 2/27) delivery-stage-port call::test_contract_types::function_mocks_match_exact_signatures_and_return_defaults
+        PASS [   0.446s] ( 3/27) delivery-stage-port call::test_extract_forms::extract_input_forms_projects_resale_unchained_and_chained
+        PASS [   0.480s] ( 4/27) delivery-stage-port call::test_extract_forms::extract_input_forms_projects_mint_priced_and_unpriced_without_consuming
+        PASS [   0.517s] ( 5/27) delivery-stage-port call::test_producer_contract::producer_contract_passes_full_fresh_and_resume_suite
+        PASS [   0.666s] ( 6/27) delivery-stage-port call::test_consumer_refusals::consumer_contract_detects_all_refused_form_and_cd08_violations
+        PASS [   0.764s] ( 7/27) delivery-stage-port call::test_extract_forms::extract_input_forms_projects_archive_pickup_slots
+        PASS [   0.772s] ( 8/27) delivery-stage-port call::test_call::call_deps_debug_lists_sorted_identifier_names_without_port_internals
+        PASS [   0.772s] ( 9/27) delivery-stage-port call::test_contract_types::contract_closed_sets_order_spellings_and_contract_deps_debug_hold
+        PASS [   0.773s] (10/27) delivery-stage-port call::test_call_outcomes::call_delivery_stage_forwards_member_errors_unchanged_with_opaque_source_and_recovery
+        PASS [   0.773s] (11/27) delivery-stage-port call::test_call_outcomes::call_delivery_stage_forwards_member_success_and_is_cancel_safe
+        PASS [   0.777s] (12/27) delivery-stage-port call::test_producer_contract::producer_contract_refuses_port_plan_and_resume_scope_mismatches
+        PASS [   0.777s] (13/27) delivery-stage-port call::test_producer_contract::producer_contract_preserves_call_failure_source_and_recovery
+        PASS [   4.767s] (14/27) delivery-stage-port call::test_extract_forms::extract_input_forms_projects_asset_scope_grant_unchained_and_chained
+        PASS [   4.767s] (15/27) delivery-stage-port call::test_producer_defects::producer_contract_detects_commit_archive_lineage_saga_and_hygiene_defects
+        PASS [   4.767s] (16/27) delivery-stage-port call::test_call::call_delivery_stage_refuses_envelope_operation_and_claim_lineage_mode_mismatches
+        PASS [   4.767s] (17/27) delivery-stage-port call::test_producer_contract::producer_contract_refuses_missing_declared_form_coverage
+        PASS [   4.767s] (18/27) delivery-stage-port call::test_consumer_contract::consumer_contract_surfaces_accepted_and_bound_admitted_failures
+        PASS [   4.767s] (19/27) delivery-stage-port call::test_producer_contract::producer_contract_refuses_fresh_case_failing_acceptance
+        PASS [   4.767s] (20/27) delivery-stage-port call::test_call::call_delivery_stage_unselected_identifier_recovers_all_single_use_inputs
+        PASS [   4.774s] (21/27) delivery-stage-port call::test_consumer_contract::consumer_contract_refuses_empty_sections_and_unregistered_member
+        PASS [   4.767s] (22/27) delivery-stage-port call::test_producer_contract::producer_contract_refuses_empty_cases_and_unregistered_member
+        PASS [   4.775s] (23/27) delivery-stage-port call::test_call::call_delivery_stage_refuses_disallowed_execution_scopes
+        PASS [   4.767s] (24/27) delivery-stage-port call::test_consumer_refusals::consumer_contract_detects_all_value_refusal_violations
+        PASS [   4.767s] (25/27) delivery-stage-port call::test_extract_forms::extract_input_forms_projects_all_four_claim_lineage_modes
+        PASS [   4.767s] (26/27) delivery-stage-port call::test_producer_defects::producer_contract_detects_core_delivery_and_settlement_defects
+        PASS [   4.768s] (27/27) delivery-stage-port call::test_contract_types::contract_error_display_and_source_cover_all_twenty_variants
 ────────────
-     Summary [   0.420s] 15 tests run: 15 passed, 28 skipped
+     Summary [   4.776s] 27 tests run: 27 passed, 124 skipped
