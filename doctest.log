@@ -1,14 +1,27 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
-   Doc-tests payment_port
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.72s
+   Doc-tests publisher_proof_port
 
-running 6 tests
-test packages\payment-port\src\call\contract_consumer.rs - call::contract_consumer::run_payment_consumer_contract (line 236) ... ok
-test packages\payment-port\src\call\contract_producer.rs - call::contract_producer::run_payment_producer_contract (line 185) ... ok
-test packages\payment-port\src\call\interface_contract.rs - call::interface_contract::PaymentConsumerContractCheckKind (line 22) ... ok
-test packages\payment-port\src\call\interface_contract.rs - call::interface_contract::PaymentContractViolation (line 79) ... ok
-test packages\payment-port\src\call\dispatch.rs - call::dispatch::call_payment (line 38) ... ok
-test packages\payment-port\src\call\interface.rs - call::interface::PaymentCallDeps (line 15) ... ok
+running 15 tests
+test packages\publisher-proof-port\src\acceptance\interface.rs - acceptance::interface::PublisherProofCompositionRefusal (line 109) ... ok
+test packages\publisher-proof-port\src\acceptance\mod.rs - acceptance::admit_publisher_proof_composition (line 195) ... ok
+test packages\publisher-proof-port\src\declaration\interface.rs - declaration::interface::PublisherProofIdentifier (line 139) ... ok
+test packages\publisher-proof-port\src\acceptance\interface.rs - acceptance::interface::PublisherProofAcceptancePayload (line 31) ... ok
+test packages\publisher-proof-port\src\declaration\interface.rs - declaration::interface::PublisherProofPurpose (line 190) ... ok
+test packages\publisher-proof-port\src\error\interface.rs - error::interface::PublisherProofRefusalDetail (line 106) ... ok
+test packages\publisher-proof-port\src\declaration\interface_products.rs - declaration::interface_products::PublisherProofEvidenceProduct (line 123) ... ok
+test packages\publisher-proof-port\src\declaration\interface.rs - declaration::interface::PublisherProofPlanParams (line 386) ... ok
+test packages\publisher-proof-port\src\acceptance\mod.rs - acceptance::admit_publisher_proof_composition (line 109) ... ok
+test packages\publisher-proof-port\src\error\interface.rs - error::interface::PublisherProofError (line 238) ... ok
+test packages\publisher-proof-port\src\port\interface.rs - port::interface::IPublisherProofPort (line 220) ... ok
+test packages\publisher-proof-port\src\error\interface.rs - error::interface::PublisherProofDisposition (line 25) ... ok
+test packages\publisher-proof-port\src\port\interface.rs - port::interface::PublisherProofPortPayload (line 105) ... ok
+test packages\publisher-proof-port\src\declaration\interface_products.rs - declaration::interface_products::PublisherProofVerdictProduct (line 310) ... ok
+test packages\publisher-proof-port\src\port\interface.rs - port::interface::PublisherProofPortParams (line 24) ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.02s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 2.33s; merged doctests compilation took 2.13s
+all doctests ran in 2.06s; merged doctests compilation took 1.91s

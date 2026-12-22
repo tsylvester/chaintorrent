@@ -31,3 +31,21 @@
 //!   - Stateful in-memory service simulation and port-contract runners live outside this interface folder in the package's `port_substitute` module, keeping this folder strictly acyclic and adding zero mock variants to production `PublisherProofIdentifier`.
 //! - Verification posture (types-and-interface-only public folder):
 //!   - Rationale: this folder declares only boundary types, type aliases, and the `IPublisherProofPort` trait with zero production functions or provided trait methods, so it carries no branch contract and proves `PC-01`, `PC-02`, and `PC-03` (including `dyn IPublisherProofPort` dynamic dispatch, `Send + Sync` port bounds, `Send` `PublisherProofPortFuture` bounds, direct `PublisherProofVerdictProduct` and `PublisherProofError` returns, secret-free `Debug` on `PublisherProofPortPayload`, and `test-support` builders) through public executable documentation examples and `Covers:`-tagged in-folder unit tests.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_dispatch;
+
+pub use self::interface::{
+    IPublisherProofPort, PublisherProofPortFuture, PublisherProofPortParams,
+    PublisherProofPortPayload, PublisherProofPortReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PublisherProofPortParamsOverrides, PublisherProofPortPayloadOverrides,
+    build_publisher_proof_port_params, build_publisher_proof_port_payload,
+};

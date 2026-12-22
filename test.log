@@ -1,30 +1,21 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-publisher-proof-port\packages\publisher-proof-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.80s
 ────────────
- Nextest run ID 5d8d7f5a-5e12-4829-b01d-1b00720809a4 with nextest profile: measure
-    Starting 23 tests across 1 binary (80 tests skipped)
-        PASS [   0.300s] ( 1/23) payment-port call::test::contract_violation_display_and_source_cover_all_variants
-        PASS [   0.332s] ( 2/23) payment-port call::test_call_pre_dispatch::call_payment_refuses_invalid_plan_params_before_dispatch
-        PASS [   0.358s] ( 3/23) payment-port call::test_call_dispatch::call_payment_succeeds_across_fresh_and_resume_lock_release_and_refund
-        PASS [   0.376s] ( 4/23) payment-port call::test_call_fresh_checks::call_payment_refuses_invalid_fresh_input_form
-        PASS [   0.377s] ( 5/23) payment-port call::test_call_pre_dispatch::call_payment_refuses_unselected_identifier_without_touching_other_members
-        PASS [   0.388s] ( 6/23) payment-port call::test_contract_runners::producer_contract_detects_non_conforming_outputs_in_canonical_slot_order
-        PASS [   0.388s] ( 7/23) payment-port call::test_call_fresh_checks::call_payment_refuses_fresh_plan_alignment_mismatches
-        PASS [   0.392s] ( 8/23) payment-port call::test_contract_runners::producer_contract_reports_unexpected_failures_and_bogus_resume_unconsumed_inputs
-        PASS [   0.394s] ( 9/23) payment-port call::test::contract_params_debug_renders_metadata_without_member_internals
-        PASS [   0.395s] (10/23) payment-port call::test_call_dispatch::call_payment_propagates_port_errors_with_opaque_source_and_recovery_intact
-        PASS [   0.396s] (11/23) payment-port call::test_call_pre_dispatch::call_payment_refuses_invalid_and_misaligned_resume_output_forms
-        PASS [   0.400s] (12/23) payment-port call::test_call_fresh_checks::call_payment_refuses_fresh_slot_form_mismatches_in_canonical_order
-        PASS [   0.411s] (13/23) payment-port call::test_call_fresh_checks::call_payment_refuses_fresh_lock_sponsored_funding_and_over_ceiling_expiry
-        PASS [   0.411s] (14/23) payment-port call::test_call_pre_dispatch::call_payment_refuses_member_id_mismatch_before_dispatch
-        PASS [   0.418s] (15/23) payment-port call::test_contract_runners::producer_contract_passes_strict_member_and_reports_all_forms
-        PASS [   0.422s] (16/23) payment-port call::test_call_pre_dispatch::call_payment_refuses_envelope_operation_mismatch
-        PASS [   0.423s] (17/23) payment-port call::test::function_pointer_aliases_mock_call_and_report_builders_conform
-        PASS [   0.426s] (18/23) payment-port call::test::payment_call_deps_debug_renders_ordered_member_names_only
-        PASS [   0.427s] (19/23) payment-port call::test::contract_check_kind_order_names_and_wire_codes_are_canonical
-        PASS [   0.432s] (20/23) payment-port call::test_call_dispatch::call_payment_refuses_non_conforming_settled_outputs_in_canonical_slot_order
-        PASS [   0.443s] (21/23) payment-port call::test_contract_runners::contract_runners_refuse_invalid_declaration_missing_chain_and_composition_refusal
-        PASS [   0.451s] (22/23) payment-port call::test_contract_runners::consumer_contract_passes_strict_member_and_reports_all_verification_counts
-        PASS [   0.671s] (23/23) payment-port call::test_contract_runners::consumer_contract_pinpoints_acceptance_disposition_and_recovery_violations
+ Nextest run ID 6ba70955-d8bd-4f84-a4d6-263ef61cc822 with nextest profile: measure
+    Starting 9 tests across 1 binary (66 tests skipped)
+        PASS [   0.165s] (1/9) publisher-proof-port port::test_dispatch::dyn_port_refuses_escrow_evidence_against_explicit_publishing_plan
+        PASS [   0.174s] (2/9) publisher-proof-port port::test_dispatch::dropping_unpolled_port_future_is_cancel_safe
+        PASS [   0.191s] (3/9) publisher-proof-port port::test_dispatch::dyn_port_preserves_opaque_member_sources_for_value_refusal_and_pre_effect_failure
+        PASS [   0.195s] (4/9) publisher-proof-port port::test_dispatch::dyn_port_emits_verified_provenance_verdict_for_explicit_publishing
+        PASS [   0.197s] (5/9) publisher-proof-port port::test::test_support_builders_match_defaults_and_apply_overrides
+        PASS [   0.198s] (6/9) publisher-proof-port port::test_dispatch::dyn_port_emits_escrow_maintainer_oauth_verdict_without_explicit_publisher_rights
+        PASS [   0.200s] (7/9) publisher-proof-port port::test::port_payload_debug_omits_raw_oauth_tokens_for_both_evidence_forms
+        PASS [   0.201s] (8/9) publisher-proof-port port::test::port_trait_and_boundary_types_satisfy_dyn_send_sync_and_static_bounds
+        PASS [   0.213s] (9/9) publisher-proof-port port::test_dispatch::dyn_port_refuses_maintainer_oauth_fallback_when_provenance_is_available
 ────────────
-     Summary [   0.672s] 23 tests run: 23 passed, 80 skipped
+     Summary [   0.213s] 9 tests run: 9 passed, 66 skipped
