@@ -1,5 +1,5 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Checking identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-identity-stage-error\packages\identity-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.80s
+    Checking first-finder-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-first-finder-error\packages\first-finder-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.48s
