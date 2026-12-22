@@ -246,3 +246,57 @@
 //!   Decision: compares `reason`, `has_returned_source()`, and pairwise ordered `SingleUseFormDescriptor` equality across carried `unconsumed_single_use_inputs` while ignoring opaque `returned_source` identity.
 //!   Dependency: `PartialEq::eq` and `ConsumptionDecryptSingleUseInputs::form_descriptor`.
 //!   Outcome: returns `true` iff `reason`, `has_returned_source()`, and ordered single-use form descriptors match.
+
+mod ceiling_and_refusal;
+mod error_fmt;
+mod family_error;
+mod identifiers;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_build_error_recovery;
+#[cfg(test)]
+mod test_ceiling_and_refusal;
+#[cfg(test)]
+mod test_error_construction;
+#[cfg(test)]
+mod test_error_equality_and_fmt;
+#[cfg(test)]
+mod test_error_fmt;
+#[cfg(test)]
+mod test_error_inspection_and_recovery;
+#[cfg(test)]
+mod test_member_error_construction;
+
+pub use self::interface::{
+    ConsumptionFailedCapability, ConsumptionFailedCapabilityAdmissionReturn,
+    ConsumptionRecoveryAction, ConsumptionRecoveryActionAdmissionReturn,
+    ConsumptionStageDisposition, ConsumptionStageDispositionAdmissionReturn, ConsumptionStageError,
+    ConsumptionStageErrorBuildError, ConsumptionStageErrorBuildErrorParts,
+    ConsumptionStageErrorBuildReturn, ConsumptionStageErrorDomain,
+    ConsumptionStageErrorDomainAdmissionReturn, ConsumptionStageErrorValidationError,
+    ConsumptionStageMemberErrorParams, ConsumptionStageRefusalDetail,
+    ConsumptionStageRefusalDetailKind, ConsumptionStageRefusalDetailKindAdmissionReturn,
+    ConsumptionStageRefusalErrorParams, DeviceRejectionReason,
+    DeviceRejectionReasonAdmissionReturn, DeviceRejectionReasonReturn, IntervalStopReason,
+    IntervalStopReasonAdmissionReturn, IntervalStopReasonReturn,
+    PendingSettlementCeilingFromBoundsParams, PendingSettlementCeilingReport,
+    PendingSettlementCeilingReportParams, PendingSettlementCeilingReportReturn,
+    QuorumRejectionReason, QuorumRejectionReasonAdmissionReturn, QuorumRejectionReasonReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ConsumptionStageErrorBuildErrorOverrides, ConsumptionStageErrorBuildErrorPartsOverrides,
+    ConsumptionStageMemberErrorParamsOverrides, ConsumptionStageRefusalErrorParamsOverrides,
+    PendingSettlementCeilingFromBoundsParamsOverrides,
+    PendingSettlementCeilingReportParamsOverrides, build_consumption_stage_error_build_error,
+    build_consumption_stage_error_build_error_parts, build_consumption_stage_member_error,
+    build_consumption_stage_member_error_params, build_consumption_stage_refusal_error,
+    build_consumption_stage_refusal_error_params,
+    build_pending_settlement_ceiling_from_bounds_params, build_pending_settlement_ceiling_report,
+    build_pending_settlement_ceiling_report_params,
+};
