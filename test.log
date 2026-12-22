@@ -1,32 +1,13 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-spare-08\packages\publisher-proof-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.17s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
 ────────────
- Nextest run ID 7533563c-38a2-495b-a93d-2f07b6808572 with nextest profile: measure
-    Starting 24 tests across 1 binary
-        PASS [   0.363s] ( 1/24) publisher-proof-port declaration::test_verdict::verdict_encode_refuses_form_mismatch_and_domain_violations
-        PASS [   0.362s] ( 2/24) publisher-proof-port declaration::test_plan_and_decl::plan_params_admits_valid_plans_and_enforces_member_strength_and_availability
-        PASS [   0.364s] ( 3/24) publisher-proof-port declaration::test_conformance_and_fuzz::conformance_runner_handles_non_deterministic_reencode_error_arm
-        PASS [   0.366s] ( 4/24) publisher-proof-port declaration::test_verdict::verdict_keyed_digest_computes_deterministic_tag_and_refuses_oversized_context
-        PASS [   0.450s] ( 5/24) publisher-proof-port declaration::test_evidence::evidence_decode_refuses_mismatched_oversized_malformed_and_invalid_domain_frames
-        PASS [   0.453s] ( 6/24) publisher-proof-port declaration::test_conformance_and_fuzz::conformance_runner_passes_persisted_regressions_and_all_seeded_forms
-        PASS [   0.461s] ( 7/24) publisher-proof-port declaration::test_evidence::evidence_encode_refuses_form_mismatch_and_every_domain_violation
-        PASS [   0.463s] ( 8/24) publisher-proof-port declaration::test_evidence::evidence_keyed_digest_computes_deterministic_tag_and_refuses_oversized_context
-        PASS [   0.475s] ( 9/24) publisher-proof-port declaration::test_plan_and_decl::member_declaration_refuses_empty_mismatched_class_and_non_bijective_forms
-        PASS [   0.483s] (10/24) publisher-proof-port declaration::test::identifier_strength_ordering_and_availability_prevent_oauth_laundering
-        PASS [   0.485s] (11/24) publisher-proof-port declaration::test::closed_sets_and_form_descriptors_follow_strict_canonical_order
-        PASS [   0.486s] (12/24) publisher-proof-port declaration::test_verdict::verdict_product_round_trips_all_forms_and_projects_view_accessors
-        PASS [   0.487s] (13/24) publisher-proof-port declaration::test_plan_and_decl::plan_params_refuses_out_of_bounds_validity_window
-        PASS [   0.493s] (14/24) publisher-proof-port declaration::test_plan_and_decl::member_declaration_admits_valid_members_and_resolves_form_lookups
-        PASS [   0.572s] (15/24) publisher-proof-port declaration::test_conformance_and_fuzz::persisted_fuzz_regression_cases_replay_cleanly_without_panics
-        PASS [   0.575s] (16/24) publisher-proof-port declaration::test::evidence_and_verdict_form_descriptors_project_exact_metadata_and_inheritance
-        PASS [   0.589s] (17/24) publisher-proof-port declaration::test_plan_and_decl::member_declaration_refuses_effect_inner_selection_and_validity_violations
-        PASS [   0.592s] (18/24) publisher-proof-port declaration::test_verdict::verdict_decode_refuses_empty_mismatched_malformed_and_invalid_domain_frames
-        PASS [   0.592s] (19/24) publisher-proof-port declaration::test::proof_purpose_binds_exact_deployment_authority_posture
-        PASS [   0.592s] (20/24) publisher-proof-port declaration::test_evidence::evidence_product_round_trips_all_forms_and_hides_secret_bytes
-        PASS [   0.593s] (21/24) publisher-proof-port declaration::test::closed_identifiers_round_trip_names_and_wire_codes_and_refuse_unknowns
-        PASS [   0.596s] (22/24) publisher-proof-port declaration::test_plan_and_decl::plan_params_refuses_authority_posture_mismatch
-        PASS [   0.597s] (23/24) publisher-proof-port declaration::test_verdict::declaration_error_display_is_secret_free_and_sources_only_upstream_callees
-        PASS [   0.600s] (24/24) publisher-proof-port declaration::test_conformance_and_fuzz::conformance_runner_reports_valid_decode_failure_and_malformed_acceptance
+ Nextest run ID 3735b3ec-2afc-4df3-9df7-9dff6c7a97c6 with nextest profile: measure
+    Starting 6 tests across 1 binary (54 tests skipped)
+        PASS [   0.093s] (1/6) identity-port port::test::i_identity_port_dispatches_commit_escrow_across_lineage_forms_with_zero_maintainer_or_finder_rights
+        PASS [   0.102s] (2/6) identity-port port::test::i_identity_port_dispatches_bind_publisher_preserving_separable_capabilities_and_explicit_authority
+        PASS [   0.115s] (3/6) identity-port port::test_error::i_identity_port_propagates_pre_decode_receipt_form_refusal_with_single_use_recovery_and_secret_free_diagnostics
+        PASS [   0.115s] (4/6) identity-port port::test::i_identity_port_dispatches_construct_did_and_verify_did_over_bytes64_jcs_anchor
+        PASS [   0.115s] (5/6) identity-port port::test_error::i_identity_port_propagates_opaque_member_source_failure_preserving_downcast_and_single_use_recovery
+        PASS [   0.122s] (6/6) identity-port port::test::i_identity_port_is_dyn_compatible_send_sync_without_sized_bound_and_borrows_non_static_self
 ────────────
-     Summary [   0.601s] 24 tests run: 24 passed, 0 skipped
+     Summary [   0.123s] 6 tests run: 6 passed, 54 skipped

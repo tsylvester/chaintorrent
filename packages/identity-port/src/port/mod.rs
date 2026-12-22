@@ -46,3 +46,13 @@
 //! Verification and test-support disposition:
 //! - Owns no object structs, no standalone functions, and no `port_substitute` (per the non-irreversible in-process scope of `identity-port`).
 //! - Proves `IW-01`, `IW-03`, `PC-01`, `PC-02`, and `S42` on its public interface through `///` executable documentation examples (exercising `&dyn IIdentityPort` / `Box<dyn IIdentityPort>` dispatch across `BindPublisher`, `CommitEscrow`, `ConstructDid`, and `VerifyDid`, plus concrete-independent `IdentityError` refusal propagation) and `#[cfg(test)]` compile-time and runtime assertions verifying `dyn`-compatibility, `Send + Sync`, zero `Sized` bound, and `IdentityPortCallFuture<'a>: Future<Output = IdentityPortCallReturn> + Send`.
+
+mod interface;
+mod interface_types;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error;
+
+pub use self::interface::IIdentityPort;
+pub use self::interface_types::{IdentityPortCallFuture, IdentityPortCallReturn};
