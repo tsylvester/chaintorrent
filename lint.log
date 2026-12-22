@@ -1,2 +1,5 @@
-    Checking publish-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-publish-stage-reconcile\packages\publish-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.18s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking claim-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-claim-stage-reconcile\packages\claim-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.99s

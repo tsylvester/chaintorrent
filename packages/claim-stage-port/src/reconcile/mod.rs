@@ -50,8 +50,8 @@
 //! - Uniquely owned thread-safe error `ClaimStageReconcileError` (`!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc`/`Rc`, secret-free form-descriptor-only `Debug` and `Display`, unconditional `PartialEq` and `Eq` across production and test builds, `std::error::Error`):
 //!   - Pre-dispatch refusal variants: `ZeroStartTimestamp`, `UnselectedMember { member_id: ClaimStageIdentifier }`, `RegisteredMemberMismatch { requested_member_id: ClaimStageIdentifier, declaration_member_id: ClaimStageIdentifier }`, `Acceptance(ClaimStageCompositionRefusal)`, `StageKeyScopeMismatch { expected_scope: ExecutionIdempotencyScopeKind, actual_scope: ExecutionIdempotencyScopeKind }`, and `DeduplicationPlanMismatch { expected_operation: ClaimStageOperation, actual_operation: ClaimStageOperation, expected_namespace: Caip2ChainNamespace, actual_namespace: Caip2ChainNamespace }`.
 //!   - Intact callee-error variants (named by callee noun without altering, swallowing, or stripping opaque sources or single-use inputs): `IdempotencyStore(Box<IdempotencyStoreError>)` and `ClaimStage(Box<ClaimStageError>)`.
-//!   - Unresolvable store-output and deduplication-consistency variants: `UnexpectedStoreOutput { expected_operation: IdempotencyStoreOperationKind, actual_operation: IdempotencyStoreOperationKind }`, `MissingRecordedDeduplication { stage_key: ExecutionStageIdempotencyKey, operation: ClaimStageOperation, active_fencing_token: FencingToken }`, and `RecordedDeduplicationMismatch { stage_key: ExecutionStageIdempotencyKey, operation: ClaimStageOperation, recorded_form: ServiceDeduplicationForm }`.
-//!   - Unresolvable observed-outcome consistency variants: `ObservedOutputFormMismatch { stage_key: ExecutionStageIdempotencyKey, expected_operation: ClaimStageOperation, actual_operation: ClaimStageOperation, expected_slots: BTreeMap<ClaimStageOutputSlot, ClaimStageOutputFormDescriptor>, actual_slots: BTreeMap<ClaimStageOutputSlot, ClaimStageOutputFormDescriptor> }`, `ObservedVersionDowngraded { stage_key: ExecutionStageIdempotencyKey, expected_minimum: SettlementOutcomeRecordVersion, actual_version: SettlementOutcomeRecordVersion }`, `SettlementBeforeStageKey { stage_key: ExecutionStageIdempotencyKey, issued_at_unix_millis: u64, settled_at_unix_millis: u64 }`, and `ObservedOutputEncodingInvalid { stage_key: ExecutionStageIdempotencyKey, operation: ClaimStageOperation }`.
+//!   - Unresolvable store-output and deduplication-consistency variants: `UnexpectedStoreOutput { expected_operation: IdempotencyStoreOperationKind, actual_operation: IdempotencyStoreOperationKind }`, `MissingRecordedDeduplication { stage_key: Box<ExecutionStageIdempotencyKey>, operation: ClaimStageOperation, active_fencing_token: FencingToken }`, and `RecordedDeduplicationMismatch { stage_key: Box<ExecutionStageIdempotencyKey>, operation: ClaimStageOperation, recorded_form: ServiceDeduplicationForm }` (boxing `ExecutionStageIdempotencyKey` below `clippy::result_large_err`).
+//!   - Unresolvable observed-outcome consistency variants: `ObservedOutputFormMismatch { stage_key: Box<ExecutionStageIdempotencyKey>, expected_operation: ClaimStageOperation, actual_operation: ClaimStageOperation, expected_slots: BTreeMap<ClaimStageOutputSlot, ClaimStageOutputFormDescriptor>, actual_slots: BTreeMap<ClaimStageOutputSlot, ClaimStageOutputFormDescriptor> }`, `ObservedVersionDowngraded { stage_key: Box<ExecutionStageIdempotencyKey>, expected_minimum: SettlementOutcomeRecordVersion, actual_version: SettlementOutcomeRecordVersion }`, `SettlementBeforeStageKey { stage_key: Box<ExecutionStageIdempotencyKey>, issued_at_unix_millis: u64, settled_at_unix_millis: u64 }`, and `ObservedOutputEncodingInvalid { stage_key: Box<ExecutionStageIdempotencyKey>, operation: ClaimStageOperation }`.
 //!   - Exposes `fn disposition(&self) -> ClaimStageReconcileFailureDisposition`, `fn requires_operator_escalation(&self) -> bool`, consuming `fn into_claim_stage_error(self) -> Option<ClaimStageError>`, consuming `fn into_idempotency_store_error(self) -> Option<IdempotencyStoreError>`, and `std::error::Error::source(&self)` returning `Some` on `Acceptance`, `IdempotencyStore`, and `ClaimStage` (preserving full opaque member-source downcasting) and `None` on all locally originated variants.
 //! - Single primary production entrypoint `reconcile_claim_stage<'a>(deps: &'a ClaimStageReconcileDeps, params: ClaimStageReconcileParams, payload: ClaimStageReconcilePayload) -> ClaimStageReconcileFuture<'a>`:
 //!   - Derives canonical `custodied_input_slots` deterministically from `(admitted_output_forms.execution_scope, &params.input_forms)` (`Vec::new()` on `SagaFinalizer` and `SagaCompensation`; ordered custody-eligible slots `[ClaimVoucher?, SignedIntent, IssuanceSecret?, DeploymentAllocation?]` in strictly ascending `ClaimStageInputSlot` order on `StageExecution` and `InnerFamilyCall`, excluding `MemoryOnly` secrets) and derives canonical `expected_outcome_form` from `&admitted_output_forms` (`slot_index = 0` `PublicMultiUse` across all five operations plus `slot_index = 1` `EncryptedSingleUseClaimOnce` backed by `SingleUseCustodySlotForm::RawWrapper(SingleUseFormDescriptor::AssetScoped { secret_form: SecretFormDescriptor::IssuanceSecret { declared_byte_length: CLAIM_HANDOVER_OUTCOME_RECORD_BYTES } })` solely when `HandoverAcceptance` is admitted on `ClaimEscrow`).
@@ -179,3 +179,38 @@
 //!   Decision: surfaces `store_error` completely unchanged inside `ClaimStageReconcileError::IdempotencyStore` (preserving `SupersededFencingToken` and `RecordAlreadySettled` as `LiveLeaseDeferral`, `PreEffectFailure` as `TransientRetry`, and post-custody/ambiguity errors as `OperatorEscalation`, along with any unconsumed output custody slots) or refuses unexpected store output fail-closed, and emits the error outcome `tracing` event (`XA-03`).
 //!   Dependency: `call_idempotency_store`.
 //!   Outcome: returns `Err(ClaimStageReconcileError::IdempotencyStore(Box::new(store_error)))` or `Err(ClaimStageReconcileError::UnexpectedStoreOutput { expected_operation: IdempotencyStoreOperationKind::SettleStageOutcome, actual_operation })`.
+
+mod dispatch;
+mod encoding;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod outcomes_and_errors;
+mod settlement;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+pub use dispatch::reconcile_claim_stage;
+pub use interface::*;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_errors_and_diagnostics;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_harness_fixtures;
+#[cfg(test)]
+mod test_observe_and_reexecute;
+#[cfg(test)]
+mod test_pre_dispatch_and_resume;
+#[cfg(test)]
+mod test_reexecute_and_settle_errors;
+#[cfg(test)]
+mod test_resume_replay_and_dedup;
