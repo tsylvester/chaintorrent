@@ -1,10 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.12s
-   Doc-tests first_finder_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+   Doc-tests resolution_stage_port
 
 running 2 tests
-test packages\first-finder-stage-port\src\call\interface.rs - call::interface::FirstFinderStageCallDeps (line 38) ... ok
-test packages\first-finder-stage-port\src\call\dispatch.rs - call::dispatch::call_first_finder_stage (line 154) ... ok
+test packages\resolution-stage-port\src\reconcile\interface.rs - reconcile::interface::ResolutionStageReconcileMember (line 66) ... ok
+test packages\resolution-stage-port\src\reconcile\mod.rs - reconcile::reconcile_resolution_stage (line 247) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.01s
 
-all doctests ran in 22.46s; merged doctests compilation took 22.30s
+all doctests ran in 2.00s; merged doctests compilation took 1.83s

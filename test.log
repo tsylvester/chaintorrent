@@ -1,26 +1,27 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling first-finder-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-first-finder-call\packages\first-finder-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.10s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
 ────────────
- Nextest run ID c3969b77-b00c-4904-b4f6-a666118168f5 with nextest profile: measure
-    Starting 18 tests across 1 binary (61 tests skipped)
-        PASS [   0.339s] ( 1/18) first-finder-stage-port call::test_call::call_unselected_identifier_recovers_all_eight_durable_single_use_inputs
-        PASS [   0.370s] ( 2/18) first-finder-stage-port call::test::call_and_contract_debug_diagnostics_are_secret_free
-        PASS [   0.390s] ( 3/18) first-finder-stage-port call::test_producer_contract::producer_contract_detects_acceptance_refusal_and_payload_slot_mismatches
-        PASS [   0.402s] ( 4/18) first-finder-stage-port call::test_call::call_dispatches_fresh_and_resume_invocations_directly_to_registered_member
-        PASS [   0.432s] ( 5/18) first-finder-stage-port call::test_call::call_unselected_identifier_without_single_use_fails_closed
-        PASS [   0.434s] ( 6/18) first-finder-stage-port call::test_contract_types::contract_violation_display_and_error_source_cover_all_variants
-        PASS [   0.438s] ( 7/18) first-finder-stage-port call::test_producer_contract::producer_contract_refuses_empty_oversized_and_invalid_param_batches
-        PASS [   0.440s] ( 8/18) first-finder-stage-port call::test_contract_types::contract_closed_enums_preserve_ascending_ord_and_distinct_spellings
-        PASS [   0.463s] ( 9/18) first-finder-stage-port call::test_call::call_propagates_member_source_and_refusal_detail_errors_unchanged
-        PASS [   0.465s] (10/18) first-finder-stage-port call::test_contract_types::standalone_function_mocks_satisfy_production_function_signatures
-        PASS [   0.465s] (11/18) first-finder-stage-port call::test_consumer_contract::consumer_contract_refuses_empty_oversized_and_invalid_param_batches
-        PASS [   0.466s] (12/18) first-finder-stage-port call::test_consumer_contract::consumer_contract_passes_and_aggregates_all_four_categories_and_recoveries
-        PASS [   0.467s] (13/18) first-finder-stage-port call::test_producer_contract::producer_contract_passes_and_aggregates_all_output_forms_and_invocation_kinds
-        PASS [   0.470s] (14/18) first-finder-stage-port call::test::call_deps_from_members_and_accessors_reflect_empty_and_populated_maps
-        PASS [   0.471s] (15/18) first-finder-stage-port call::test_producer_conformance::producer_contract_detects_invocation_error_form_disagreement_and_malformed_products
-        PASS [   0.472s] (16/18) first-finder-stage-port call::test_consumer_refusals::consumer_contract_detects_all_malformed_value_and_recovery_violations
-        PASS [   0.477s] (17/18) first-finder-stage-port call::test_consumer_refusals::consumer_contract_detects_all_unaccepted_form_and_recovery_violations
-        PASS [   0.516s] (18/18) first-finder-stage-port call::test_consumer_contract::consumer_contract_detects_accepted_and_boundary_bound_failures
+ Nextest run ID 8d811f77-18c7-4b2a-9f2a-73ebf81f2c6c with nextest profile: measure
+    Starting 20 tests across 1 binary (82 tests skipped)
+        PASS [   0.301s] ( 1/20) resolution-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_oversized_or_incompatible_single_key_custody_slots
+        PASS [   0.337s] ( 2/20) resolution-stage-port reconcile::test_settlement_and_outcomes::reclaimed_grant_batch_and_prefetch_settle_output_products_and_replay_idempotently
+        PASS [   0.355s] ( 3/20) resolution-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_out_of_bounds_scan_batch_limit_and_emits_setting_event
+        PASS [   0.405s] ( 4/20) resolution-stage-port reconcile::test_pre_dispatch::pre_dispatch_surfaces_acceptance_refusal_unchanged
+        PASS [   0.406s] ( 5/20) resolution-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_unsupported_expected_outcome_forms
+        PASS [   0.408s] ( 6/20) resolution-stage-port reconcile::test_scan_and_resume::list_lapsed_store_error_surfaces_unchanged_without_invoking_stage_port
+        PASS [   0.437s] ( 7/20) resolution-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_unselected_member_without_touching_store_or_port
+        PASS [   0.443s] ( 8/20) resolution-stage-port reconcile::test_resume::resume_stage_handles_already_settled_output_observed_failure_and_live_lease_conflict
+        PASS [   0.451s] ( 9/20) resolution-stage-port reconcile::test_scan_and_resume::list_lapsed_empty_returns_empty_report_and_records_duration
+        PASS [   0.457s] (10/20) resolution-stage-port reconcile::test::debug_display_error_source_and_outer_equality_are_secret_free_and_exact
+        PASS [   0.465s] (11/20) resolution-stage-port reconcile::test::outcome_kind_order_names_escalation_and_report_counts_match_contract
+        PASS [   0.469s] (12/20) resolution-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_non_reconcilable_operations_and_cache_only_mode
+        PASS [   0.470s] (13/20) resolution-stage-port reconcile::test_settlement_and_outcomes::post_invoke_output_conformance_and_timestamp_failures_escalate_without_persisting
+        PASS [   0.475s] (14/20) resolution-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_zero_reconciliation_timestamp
+        PASS [   0.485s] (15/20) resolution-stage-port reconcile::test_scan_and_resume::scanned_record_with_incompatible_or_oversized_custody_slots_escalates_without_aborting_batch
+        PASS [   0.485s] (16/20) resolution-stage-port reconcile::test_scan_and_resume::list_lapsed_rejects_unexpected_output_or_cross_table_saga_records
+        PASS [   0.488s] (17/20) resolution-stage-port reconcile::test_resume::resume_stage_escalates_store_error_unexpected_output_and_custody_drift
+        PASS [   0.488s] (18/20) resolution-stage-port reconcile::test_batch_and_escalation::multi_record_batch_defers_escalates_saturates_and_preserves_earlier_released_custody
+        PASS [   0.490s] (19/20) resolution-stage-port reconcile::test::mock_reconcile_resolution_stage_returns_empty_conformant_report_without_calling_deps
+        PASS [   0.491s] (20/20) resolution-stage-port reconcile::test_batch_and_escalation::observed_failure_settlement_releases_single_use_inputs_once_and_validates_timestamps
 ────────────
-     Summary [   0.517s] 18 tests run: 18 passed, 61 skipped
+     Summary [   0.492s] 20 tests run: 20 passed, 82 skipped

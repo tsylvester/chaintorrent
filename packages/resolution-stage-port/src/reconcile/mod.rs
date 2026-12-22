@@ -178,3 +178,263 @@
 //!   Decision: derives the matching `ResolutionStageOutputForm` from `params.accepted_input_form` and `params.plan_parameters` with zero extra parameters and zero call-recording state, returning an empty conformant report without calling `deps`.
 //!   Dependency: none.
 //!   Outcome: returns a boxed ready `Send` future resolving to `Ok(ResolutionStageReconcileReport)` with empty `entries` and `observed_at_unix_millis: payload.reconciled_at_unix_millis`.
+
+mod codec;
+mod diagnostics;
+mod engine;
+mod error_fmt;
+mod interface;
+mod interface_errors;
+mod interface_outcomes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outcomes;
+mod settlement;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_batch_and_escalation;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_pre_dispatch;
+#[cfg(test)]
+mod test_resume;
+#[cfg(test)]
+mod test_scan_and_resume;
+#[cfg(test)]
+mod test_settlement_and_outcomes;
+mod validation;
+
+use tracing::Instrument;
+
+pub use interface::{
+    MIN_RECONCILE_SCAN_BATCH_LIMIT, RESOLUTION_RECONCILE_OUTCOME_ENCODING_VERSION_V1,
+    ReconcileResolutionStageFn, ReconciledAlreadySettledFailure, ReconciledAlreadySettledOutput,
+    ReconciledDeferredRetry, ReconciledLiveLeaseConflict, ReconciledObservedFailure,
+    ReconciledSettledOutput, ReconciledUnresolvableRecord, ResolutionStageReconcileDeps,
+    ResolutionStageReconcileEntry, ResolutionStageReconcileError, ResolutionStageReconcileFuture,
+    ResolutionStageReconcileMember, ResolutionStageReconcileMemberMap,
+    ResolutionStageReconcileOutcome, ResolutionStageReconcileOutcomeKind,
+    ResolutionStageReconcileParams, ResolutionStageReconcilePayload,
+    ResolutionStageReconcileReport, ResolutionStageReconcileReturn, ResolutionStageReconcileTarget,
+    ResolutionStageUnresolvableCause, SharedResolutionStagePort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    ReconciledAlreadySettledFailureOverrides, ReconciledAlreadySettledOutputOverrides,
+    ReconciledDeferredRetryOverrides, ReconciledLiveLeaseConflictOverrides,
+    ReconciledObservedFailureOverrides, ReconciledSettledOutputOverrides,
+    ReconciledUnresolvableRecordOverrides, ResolutionStageReconcileDepsOverrides,
+    ResolutionStageReconcileEntryOverrides, ResolutionStageReconcileMemberOverrides,
+    ResolutionStageReconcileParamsOverrides, ResolutionStageReconcilePayloadOverrides,
+    ResolutionStageReconcileReportOverrides, build_reconciled_already_settled_failure,
+    build_reconciled_already_settled_output, build_reconciled_deferred_retry,
+    build_reconciled_live_lease_conflict, build_reconciled_observed_failure,
+    build_reconciled_settled_output, build_reconciled_unresolvable_record,
+    build_resolution_stage_reconcile_deps, build_resolution_stage_reconcile_entry,
+    build_resolution_stage_reconcile_member, build_resolution_stage_reconcile_params,
+    build_resolution_stage_reconcile_payload, build_resolution_stage_reconcile_report,
+    mock_reconcile_resolution_stage,
+};
+
+/// Lapsed-lease grant-request batch (`PR-10`, `LC-12`) and `SET_MATCH` prefetch (`PR-11`) reconciliation entrypoint over `idempotency-store-port` and [`crate::port::IResolutionStagePort`] (`XA-03`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-03, PR-10, PR-11, LC-12, BRANCH-RECONCILE-UNSELECTED-MEMBER, BRANCH-RECONCILE-OUTCOME-KIND-ORDER-AND-PROJECTIONS
+/// // Contract: reconcile_resolution_stage refuses unregistered members ahead of store or port dispatch and ResolutionStageReconcileOutcomeKind orders all seven outcomes canonically with operator escalation flagged solely on UnresolvableForEscalation.
+/// // Arrange: empty ResolutionStageReconcileDeps, valid EnqueueGrantRequestBatch params, and a ScanLapsedBatch payload.
+/// // Act: poll reconcile_resolution_stage to completion and inspect ResolutionStageReconcileOutcomeKind::ALL.
+/// // Assert: returns Err(UnselectedMember { member_id: HedgedResolution }), ALL has 7 strictly ascending variants, and only UnresolvableForEscalation requires operator escalation.
+/// use std::collections::BTreeMap;
+/// use std::task::{Context, Poll, Waker};
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+///     SettlementOutcomeRecordVersion, StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use idempotency_store_port::call::{IdempotencyStoreCallDeps, IdempotencyStoreCallParams};
+/// use idempotency_store_port::declaration::{
+///     DerivedTablePlanParams, IdempotencyNamespace, IdempotencyNamespaceConstructorParams,
+///     IdempotencyOutcomeRecordForm, IdempotencyRecordTableKind, IdempotencyStoreIdentifier,
+///     IdempotencyStoreOperationKind, IdempotencyStorePlanParams, MultiUseOutputCustodyMode,
+///     OutcomeOutputSlotDeclaration, RetentionAndLeasePolicy,
+///     RetentionAndLeasePolicyConstructorParams, SingleOutputOutcomeFormParams,
+///     ValidOutcomeOutputSlotKind, ValidOutcomeOutputSlotParams,
+/// };
+/// use protocol_products::compatibility_suite::ReleaseCompatibilitySetFormDescriptor;
+/// use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+/// use protocol_products::intent_and_voucher_forms::{
+///     Caip2ChainNamespace, SignedIntentFormDescriptor,
+/// };
+/// use resolution_stage_port::declaration::{
+///     HealthProbeComponent, ResolutionConsentState, ResolutionConsentStateConstructorParams,
+///     ResolutionGrantRequestBatchPolicy, ResolutionGrantRequestBatchPolicyConstructorParams,
+///     ResolutionHealthProbePolicy, ResolutionHealthProbePolicyConstructorParams,
+///     ResolutionHedgeDeadlinePolicy, ResolutionHedgeDeadlinePolicyConstructorParams,
+///     ResolutionOperatingMode, ResolutionPrefetchPolicy, ResolutionPrefetchPolicyConstructorParams,
+///     ResolutionStageFinalityMode, ResolutionStageIdentifier, ResolutionStageInputForm,
+///     ResolutionStageOperationKind, ResolutionStagePlanParameters,
+///     ResolutionStagePlanParametersConstructorParams,
+/// };
+/// use resolution_stage_port::reconcile::{
+///     ReconcileResolutionStageFn, ResolutionStageReconcileDeps, ResolutionStageReconcileError,
+///     ResolutionStageReconcileOutcomeKind, ResolutionStageReconcileParams,
+///     ResolutionStageReconcilePayload, ResolutionStageReconcileTarget,
+///     reconcile_resolution_stage,
+/// };
+///
+/// // Arrange
+/// let fn_ptr: ReconcileResolutionStageFn = reconcile_resolution_stage;
+/// let deps = ResolutionStageReconcileDeps {
+///     idempotency_store_deps: IdempotencyStoreCallDeps {
+///         members: BTreeMap::new(),
+///     },
+///     resolution_stage_members: BTreeMap::new(),
+/// };
+/// let plan_parameters = ResolutionStagePlanParameters::try_new(
+///     ResolutionStagePlanParametersConstructorParams {
+///         operating_mode: ResolutionOperatingMode::DefaultHedged,
+///         operation_kind: ResolutionStageOperationKind::EnqueueGrantRequestBatch,
+///         consent_state: ResolutionConsentState::try_new(
+///             ResolutionConsentStateConstructorParams {
+///                 operating_mode: ResolutionOperatingMode::DefaultHedged,
+///                 automatic_grant_requests_consented: true,
+///                 ciphertext_prefetch_consented: true,
+///                 first_run_doubling_disclosed: true,
+///             },
+///         )?,
+///         hedge_policy: ResolutionHedgeDeadlinePolicy::try_new(
+///             ResolutionHedgeDeadlinePolicyConstructorParams {
+///                 operating_mode: ResolutionOperatingMode::DefaultHedged,
+///                 hedge_delay_millis: 150,
+///                 bounded_grant_wait_millis: 5_000,
+///                 source_sequence: ResolutionOperatingMode::DefaultHedged
+///                     .canonical_source_sequence()
+///                     .to_vec(),
+///                 non_blocking_upstream_serve: true,
+///             },
+///         )?,
+///         grant_batch_policy: Some(ResolutionGrantRequestBatchPolicy::try_new(
+///             ResolutionGrantRequestBatchPolicyConstructorParams {
+///                 max_batch_size: 32,
+///                 caip2_namespace: Caip2ChainNamespace::Eip155,
+///                 require_zero_price_on_base: true,
+///                 skip_held_absent_and_dead_roots: true,
+///                 priced_assets_notice_only: true,
+///                 require_key_and_pop_registration_ahead: true,
+///             },
+///         )?),
+///         prefetch_policy: Some(ResolutionPrefetchPolicy::try_new(
+///             ResolutionPrefetchPolicyConstructorParams {
+///                 max_concurrency: 4,
+///                 respect_bandwidth_limit: true,
+///                 defer_on_metered_network: true,
+///                 defer_on_battery_power: true,
+///                 enforce_ciphertext_store_quota: true,
+///                 pin_and_seed_until_grant_lands: true,
+///                 refetch_on_set_mismatch: true,
+///             },
+///         )?),
+///         health_probe_policy: ResolutionHealthProbePolicy::try_new(
+///             ResolutionHealthProbePolicyConstructorParams {
+///                 operating_mode: ResolutionOperatingMode::DefaultHedged,
+///                 probe_deadline_millis: 2_000,
+///                 required_components: HealthProbeComponent::ALL.into_iter().collect(),
+///             },
+///         )?,
+///         finality_mode: ResolutionStageFinalityMode::Compensable,
+///         outage_packument_max_versions: 64,
+///         admitted_release_set_form: Some(ReleaseCompatibilitySetFormDescriptor::DualStage),
+///     },
+/// )?;
+/// let store_params = IdempotencyStoreCallParams {
+///     identifier: IdempotencyStoreIdentifier::Redb,
+///     plan_params: IdempotencyStorePlanParams::from_operations(DerivedTablePlanParams {
+///         namespace: IdempotencyNamespace::try_new(IdempotencyNamespaceConstructorParams {
+///             namespace: "stage.resolution.doc".to_owned(),
+///         })?,
+///         timing_policy: RetentionAndLeasePolicy::try_new(
+///             RetentionAndLeasePolicyConstructorParams {
+///                 lease_duration_millis: 5_000,
+///                 retention_duration_millis: 60_000,
+///             },
+///         )?,
+///         primary_table: IdempotencyRecordTableKind::StageLeasesAndOutcomes,
+///         additional_tables: std::collections::BTreeSet::new(),
+///         primary_operation: IdempotencyStoreOperationKind::ListLapsedRecords,
+///         additional_operations: std::collections::BTreeSet::from([
+///             IdempotencyStoreOperationKind::ResumeStageByKey,
+///             IdempotencyStoreOperationKind::SettleStageOutcome,
+///         ]),
+///     }),
+/// };
+/// let slot_zero = OutcomeOutputSlotDeclaration::from_valid_slot(ValidOutcomeOutputSlotParams {
+///     slot_index: 0,
+///     slot_kind: ValidOutcomeOutputSlotKind::MultiUse(MultiUseOutputCustodyMode::PublicCanonical),
+/// });
+/// let expected_outcome_form = IdempotencyOutcomeRecordForm::from_single_output_slot(
+///     SingleOutputOutcomeFormParams {
+///         minimum_record_version: SettlementOutcomeRecordVersion::V1,
+///         output_slot: slot_zero,
+///     },
+/// );
+/// let params = ResolutionStageReconcileParams {
+///     member_id: ResolutionStageIdentifier::HedgedResolution,
+///     plan_parameters,
+///     accepted_input_form: ResolutionStageInputForm::EnqueueGrantRequestBatch {
+///         principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+///         signed_intent_form: SignedIntentFormDescriptor::EvmEip712,
+///         caip2_namespace: Caip2ChainNamespace::Eip155,
+///         finality_mode: ResolutionStageFinalityMode::Compensable,
+///     },
+///     idempotency_store_params: store_params,
+///     expected_outcome_form,
+///     outcome_record_version: SettlementOutcomeRecordVersion::V1,
+///     scan_batch_limit: 16,
+/// };
+/// let payload = ResolutionStageReconcilePayload {
+///     run_key: StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///         scope_kind: IdempotencyScopeKind::SagaRun,
+///         correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///         stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///         issued_at_unix_millis: 1_700_000_000_000,
+///     })?,
+///     reconciled_at_unix_millis: 1_700_000_010_000,
+///     target: ResolutionStageReconcileTarget::ScanLapsedBatch {
+///         resume_after_key: None,
+///         filter: None,
+///     },
+/// };
+///
+/// // Act
+/// let mut fut = fn_ptr(&deps, params, payload);
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let outcome = match fut.as_mut().poll(&mut cx) {
+///     Poll::Ready(res) => res,
+///     Poll::Pending => return Err("ready refusal future unexpectedly pending".into()),
+/// };
+///
+/// // Assert
+/// assert_eq!(
+///     outcome,
+///     Err(ResolutionStageReconcileError::UnselectedMember {
+///         member_id: ResolutionStageIdentifier::HedgedResolution,
+///     })
+/// );
+/// assert_eq!(ResolutionStageReconcileOutcomeKind::ALL.len(), 7);
+/// assert!(ResolutionStageReconcileOutcomeKind::UnresolvableForEscalation.requires_operator_escalation());
+/// assert!(!ResolutionStageReconcileOutcomeKind::SettledOutput.requires_operator_escalation());
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn reconcile_resolution_stage<'a>(
+    deps: &'a ResolutionStageReconcileDeps,
+    params: ResolutionStageReconcileParams,
+    payload: ResolutionStageReconcilePayload,
+) -> ResolutionStageReconcileFuture<'a> {
+    let span = telemetry::build_reconcile_span(&params, &payload);
+    Box::pin(engine::execute_reconcile(deps, params, payload).instrument(span))
+}
