@@ -1,5 +1,2 @@
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-decl\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-decl\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-decl\packages\protocol-products)
-    Checking identity-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-decl\packages\identity-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.84s
+    Checking payment-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-spare-12\packages\payment-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.13s
