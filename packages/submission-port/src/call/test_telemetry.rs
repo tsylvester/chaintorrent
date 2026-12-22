@@ -1,4 +1,4 @@
-//! Unit tests and thread-scoped `tracing` subscriber proving span and secret-free outcome telemetry emitted by [`call_submission`] (`LC-13`, `RO-01`, `RO-02`, `XA-11`, `X33`).
+//! Unit tests and thread-scoped `tracing` subscriber proving span and secret-free outcome telemetry emitted by [`call_submission`] (`LC-13@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -230,7 +230,7 @@ fn with_captured_telemetry<T>(
     output
 }
 
-/// Covers: LC-13, RO-02, XA-11, X33, BRANCH-CALL-DISPATCH-FRESH, BRANCH-CALL-DISPATCH-RESUME-BY-KEY
+/// Covers: LC-13@v2, RO-02, XA-11, X33@v2, BRANCH-CALL-DISPATCH-FRESH, BRANCH-CALL-DISPATCH-RESUME-BY-KEY
 /// Contract: call_submission wraps synchronous setup and SubmissionPortFuture polling inside a secret-free tracing::info_span! carrying run key, stage identifier, and member identifier as native &str fields without Debug formatting, and emits a structured ok outcome event with monotonic duration_micros inside that span.
 /// Arrange: a conforming SelfFunded adapter, an ExecutionStageIdempotencyKey with InnerFamilyCall scope and distinct correlation_id/stage_identity_digest bytes, a Fresh payload with sentinel signature bytes 0x5E, a ResumeByKey QueryReceipt payload, and a scoped CapturingTracingSubscriber.
 /// Act: invoke call_submission for Fresh and ResumeByKey under with_captured_telemetry.
@@ -386,7 +386,7 @@ fn call_submission_records_span_and_success_outcome_telemetry() {
     assert!(!telemetry_dump.contains("5e5e5e5e"));
 } // call_submission_records_span_and_success_outcome_telemetry
 
-/// Covers: LC-13, RO-01, RO-02, XA-11, X33, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-DISPATCH-FRESH
+/// Covers: LC-13@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-DISPATCH-FRESH
 /// Contract: call_submission emits secret-free structured err outcome events carrying duration_micros, disposition, recovery_action, cause_kind, and refusal_detail inside submission_port.call for both pre-dispatch and post-dispatch SubmissionError outcomes without leaking opaque member source strings.
 /// Arrange: empty SubmissionCallDeps for pre-dispatch UnselectedIdentifier refusal and Relayer bound to AlwaysMemberError for post-dispatch opaque member error, plus a scoped CapturingTracingSubscriber.
 /// Act: invoke call_submission for both pre-dispatch and post-dispatch error paths under with_captured_telemetry.

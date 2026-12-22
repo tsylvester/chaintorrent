@@ -10,6 +10,7 @@ use super::contract_consumer_malformed::{
     MalformedCheckRequest, MalformedSuiteInput, run_malformed_encoding_checks,
     run_single_malformed_check,
 };
+use super::contract_samples::{ContractRunnerDomain, InvocationSequence};
 use super::contract_types::{
     checked_inc, enumerate_admitted_combinations, input_forms_for_plan, validate_runner_config,
 };
@@ -26,6 +27,7 @@ async fn replay_consumer_regression(
     declaration: &SubmissionMemberDeclaration,
     call_deps: &SubmissionCallDeps<'_>,
     regression: &SubmissionConsumerRegressionCase,
+    sequence: &mut InvocationSequence,
 ) -> Result<(), SubmissionContractError> {
     match regression.check {
         SubmissionContractCheckKind::ValidSubmitFresh
@@ -33,24 +35,28 @@ async fn replay_consumer_regression(
         | SubmissionContractCheckKind::ValidProvisionalHook
         | SubmissionContractCheckKind::AcceptedCombination
         | SubmissionContractCheckKind::BoundaryAtLimit => {
+            let identity = sequence.next_invocation(regression.check)?;
             execute_valid_case(ValidCaseRequest {
                 declaration,
                 call_deps,
                 plan_params: &regression.plan_params,
                 intent_action: regression.intent_action,
                 use_resume_envelope: false,
+                identity,
                 sample_seed: regression.sample_seed,
                 check: regression.check,
             })
             .await
         }
         SubmissionContractCheckKind::ValidSubmitResume => {
+            let identity = sequence.next_invocation(regression.check)?;
             execute_valid_case(ValidCaseRequest {
                 declaration,
                 call_deps,
                 plan_params: &regression.plan_params,
                 intent_action: regression.intent_action,
                 use_resume_envelope: true,
+                identity,
                 sample_seed: regression.sample_seed,
                 check: regression.check,
             })
@@ -87,12 +93,14 @@ async fn replay_consumer_regression(
         | SubmissionContractCheckKind::MalformedTlsProfile
         | SubmissionContractCheckKind::MalformedSponsorshipEnvelope
         | SubmissionContractCheckKind::MalformedQuotaAllowance => {
+            let identity = sequence.next_invocation(regression.check)?;
             run_single_malformed_check(MalformedCheckRequest {
                 declaration,
                 call_deps,
                 plan_params: &regression.plan_params,
                 intent_action: regression.intent_action,
                 malformed_raw_bytes: regression.malformed_raw_bytes.as_deref(),
+                identity,
                 sample_seed: regression.sample_seed,
                 check: regression.check,
             })
@@ -101,12 +109,12 @@ async fn replay_consumer_regression(
     }
 }
 
-/// Reusable four-slot consumer-contract runner proving accepted related multi-input tuples succeed, every unaccepted closed form-descriptor variant (including secret-backed `SingleUseFormDescriptor`) is refused, declared bounds hold at the limit and refuse just outside, and every malformed encoding under an accepted descriptor fails with `SubmissionDisposition::ValueRefusal` returning move-only `SignedIntentProduct` intact (`LC-13`, `LC07`, `RO-01`, `RO-02`, `XA-11`, `X33`).
+/// Reusable four-slot consumer-contract runner proving accepted related multi-input tuples succeed, every unaccepted closed form-descriptor variant (including secret-backed `SingleUseFormDescriptor`) is refused, declared bounds hold at the limit and refuse just outside, and every malformed encoding under an accepted descriptor fails with `SubmissionDisposition::ValueRefusal` returning move-only `SignedIntentProduct` intact (`LC-13@v2`, `LC07@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13, RO-02, XA-11, X33, BRANCH-CONSUMER-CONTRACT-PASSED
+/// // Covers: LC-13@v2, RO-02, XA-11, X33@v2, BRANCH-CONSUMER-CONTRACT-PASSED@v2
 /// // Contract: run_submission_consumer_contract validates config, replays regressions, checks accepted tuples, unaccepted variants, declared bounds, and malformed-encoding ValueRefusal with constant-time-equal move-only SignedIntentProduct recovery.
 /// // Arrange: a compact SelfFunded Base SubmissionMemberDeclaration, a conforming adapter that decodes SignedIntentProduct and TlsProfileDescriptor via receipt decoders and returns SignedIntentProduct on refusal, SubmissionCallDeps, and runner params with proptest_cases = 1.
 /// // Act: invoke run_submission_consumer_contract and poll the returned Send future to completion.
@@ -309,10 +317,12 @@ pub fn run_submission_consumer_contract<'a>(
             });
         };
 
+        let mut sequence = InvocationSequence::new(ContractRunnerDomain::Consumer);
+
         // 1. Persisted regression cases replayed first
         let mut regressions_replayed = 0_usize;
         for regression in &payload.regression_cases {
-            replay_consumer_regression(declaration, call_deps, regression).await?;
+            replay_consumer_regression(declaration, call_deps, regression, &mut sequence).await?;
             checked_inc(&mut regressions_replayed, regression.check)?;
         }
 
@@ -322,12 +332,15 @@ pub fn run_submission_consumer_contract<'a>(
             let sample_seed = params
                 .seed
                 .wrapping_add(u64::try_from(idx).unwrap_or(0).wrapping_mul(101));
+            let identity =
+                sequence.next_invocation(SubmissionContractCheckKind::AcceptedCombination)?;
             execute_valid_case(ValidCaseRequest {
                 declaration,
                 call_deps,
                 plan_params,
                 intent_action: base_action,
                 use_resume_envelope: false,
+                identity,
                 sample_seed,
                 check: SubmissionContractCheckKind::AcceptedCombination,
             })
@@ -343,9 +356,15 @@ pub fn run_submission_consumer_contract<'a>(
             run_unaccepted_variant_checks(declaration, base_plan, base_action)?;
 
         // 4. Declared bounds: at-limit acceptance + just-outside-limit refusal
-        let boundary_cases_verified =
-            run_boundary_checks(declaration, call_deps, base_plan, base_action, params.seed)
-                .await?;
+        let boundary_cases_verified = run_boundary_checks(
+            declaration,
+            call_deps,
+            base_plan,
+            base_action,
+            params.seed,
+            &mut sequence,
+        )
+        .await?;
 
         // 5. Malformed encodings under accepted descriptors: ValueRefusal + intact move-only recovery
         let malformed_cases_verified = run_malformed_encoding_checks(MalformedSuiteInput {
@@ -355,6 +374,7 @@ pub fn run_submission_consumer_contract<'a>(
             base_action,
             proptest_cases: params.proptest_cases,
             seed: params.seed,
+            sequence: &mut sequence,
         })
         .await?;
 

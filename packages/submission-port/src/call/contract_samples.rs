@@ -12,29 +12,138 @@ use protocol_products::deployment_identity::{
     ProtocolBytes64PrincipalView, build_principal_id,
 };
 use protocol_products::intent_and_voucher_forms::{
-    Caip2ChainNamespace, IntentActionKind, MIN_INTENT_CALL_PAYLOAD_BYTES,
-    SignedIntentConstructorParams, SignedIntentFormDescriptor, SignedIntentProduct,
-    SignedIntentProductOverrides, SignedIntentReceiptParams, SignedIntentView,
+    Caip2ChainNamespace, IntentActionKind, IntentNonce, IntentNonceConstructorParams,
+    MIN_INTENT_CALL_PAYLOAD_BYTES, SignedIntentConstructorParams, SignedIntentFormDescriptor,
+    SignedIntentProduct, SignedIntentProductOverrides, SignedIntentReceiptParams, SignedIntentView,
     arb_malformed_signed_intent_product, arb_signed_intent_product_for_form,
     build_signed_intent_product_from_custody,
 };
 use protocol_products::key_commitment::{
-    TlsProfileDescriptor, TlsProfileDescriptorFormDescriptor, arb_malformed_tls_profile_descriptor,
-    arb_tls_profile_descriptor_for_form,
+    ReplayKeyingModeIdentifier, TlsProfileDescriptor, TlsProfileDescriptorFormDescriptor,
+    arb_malformed_tls_profile_descriptor, arb_tls_profile_descriptor_for_form,
 };
 
 use crate::declaration::{
-    MIN_SPONSOR_UNITS, QuotaAllowance, QuotaAllowanceConstructorParams,
-    QuotaAllowanceFormDescriptor, QuotaAllowanceReceiptParams, QuotaAllowanceView,
-    SponsorshipEnvelope, SponsorshipEnvelopeConstructorParams, SponsorshipEnvelopeFormDescriptor,
-    SponsorshipEnvelopeReceiptParams, SubmissionDeclarationError, SubmissionDeduplicationKey,
-    SubmissionPlanParameters, arb_malformed_quota_allowance, arb_malformed_sponsorship_envelope,
+    MAX_QUOTA_ALLOWANCE_UNITS, MIN_QUOTA_ALLOWANCE_UNITS, MIN_SPONSOR_UNITS, QuotaAllowance,
+    QuotaAllowanceConstructorParams, QuotaAllowanceFormDescriptor, QuotaAllowanceReceiptParams,
+    QuotaAllowanceView, SponsorshipEnvelope, SponsorshipEnvelopeConstructorParams,
+    SponsorshipEnvelopeFormDescriptor, SponsorshipEnvelopeReceiptParams,
+    SubmissionDeclarationError, SubmissionDeduplicationKey, SubmissionPlanParameters,
+    arb_malformed_quota_allowance, arb_malformed_sponsorship_envelope,
     arb_quota_allowance_for_form, arb_sponsorship_envelope_for_form,
 };
 
 use super::interface_contract::{SubmissionContractCheckKind, SubmissionContractError};
 
 const MAX_MATCHING_MALFORMED_ATTEMPTS: usize = 64;
+const MIN_CONTRACT_UNEXPIRED_UNIX_SECONDS: u64 = 4_102_444_800_u64;
+const MAX_CONTRACT_UNEXPIRED_UNIX_SECONDS: u64 = 253_402_300_799_u64;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ContractRunnerDomain {
+    Producer,
+    Consumer,
+}
+
+impl ContractRunnerDomain {
+    pub(super) const fn domain_byte(self) -> u8 {
+        match self {
+            Self::Producer => 0x50_u8,
+            Self::Consumer => 0x43_u8,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct InvocationIdentity {
+    pub(super) domain: ContractRunnerDomain,
+    pub(super) invocation_seq: u64,
+}
+
+impl InvocationIdentity {
+    pub(super) const fn domain_byte(self) -> u8 {
+        self.domain.domain_byte()
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct InvocationSequence {
+    domain: ContractRunnerDomain,
+    last_seq: u64,
+}
+
+impl InvocationSequence {
+    pub(super) const fn new(domain: ContractRunnerDomain) -> Self {
+        Self {
+            domain,
+            last_seq: 0,
+        }
+    }
+
+    pub(super) fn next_invocation(
+        &mut self,
+        check: SubmissionContractCheckKind,
+    ) -> Result<InvocationIdentity, SubmissionContractError> {
+        let invocation_seq = self
+            .last_seq
+            .checked_add(1)
+            .ok_or(SubmissionContractError::OutputPropertyMismatch { check })?;
+        self.last_seq = invocation_seq;
+        Ok(InvocationIdentity {
+            domain: self.domain,
+            invocation_seq,
+        })
+    }
+}
+
+const fn clamp_unexpired_unix_seconds(raw_unix_seconds: u64) -> u64 {
+    if raw_unix_seconds < MIN_CONTRACT_UNEXPIRED_UNIX_SECONDS {
+        MIN_CONTRACT_UNEXPIRED_UNIX_SECONDS
+    } else if raw_unix_seconds > MAX_CONTRACT_UNEXPIRED_UNIX_SECONDS {
+        MAX_CONTRACT_UNEXPIRED_UNIX_SECONDS
+    } else {
+        raw_unix_seconds
+    }
+}
+
+fn derive_evm_acting_identity(
+    identity: InvocationIdentity,
+    sample_seed: u64,
+    target_contract: &[u8; EVM_PRINCIPAL_ID_BYTES],
+) -> [u8; EVM_PRINCIPAL_ID_BYTES] {
+    let mut bytes = [0_u8; EVM_PRINCIPAL_ID_BYTES];
+    bytes[0] = identity.domain_byte();
+    bytes[1..9].copy_from_slice(&identity.invocation_seq.to_be_bytes());
+    bytes[9..17].copy_from_slice(&sample_seed.to_be_bytes());
+    bytes[17] = 0xA1_u8;
+    bytes[18] = 0xC3_u8;
+    bytes[19] = 0x3C_u8;
+    if &bytes == target_contract {
+        bytes[17] ^= 0xFF_u8;
+    }
+    bytes
+}
+
+fn derive_pq_acting_identity(
+    identity: InvocationIdentity,
+    sample_seed: u64,
+    target_contract: &[u8; BYTES64_IDENTIFIER_BYTES],
+) -> [u8; BYTES64_IDENTIFIER_BYTES] {
+    let mut bytes = [0_u8; BYTES64_IDENTIFIER_BYTES];
+    bytes[0] = identity.domain_byte();
+    bytes[1..9].copy_from_slice(&identity.invocation_seq.to_be_bytes());
+    bytes[9..17].copy_from_slice(&sample_seed.to_be_bytes());
+    bytes[17] = 0xA1_u8;
+    bytes[18] = 0xC3_u8;
+    bytes[19] = 0x3C_u8;
+    let tail = seed_bytes(sample_seed, identity.invocation_seq);
+    bytes[20..52].copy_from_slice(&tail);
+    bytes[52..64].fill(identity.domain_byte());
+    if &bytes == target_contract {
+        bytes[17] ^= 0xFF_u8;
+    }
+    bytes
+}
 
 pub(super) fn seed_bytes(base_seed: u64, salt: u64) -> [u8; 32] {
     let mut out = [0_u8; 32];
@@ -78,13 +187,26 @@ fn align_intent_view(
     mut view: SignedIntentView,
     plan_params: &SubmissionPlanParameters,
     intent_action: IntentActionKind,
-) -> SignedIntentView {
+    identity: InvocationIdentity,
+    sample_seed: u64,
+) -> Result<SignedIntentView, SubmissionContractError> {
     let target_chain_num = plan_params.target_chain_id().chain_id();
     let max_bytes = plan_params.max_call_payload_bytes();
+    let intent_nonce = IntentNonce::try_new(IntentNonceConstructorParams {
+        replay_mode: ReplayKeyingModeIdentifier::IntentCounter,
+        counter: identity.invocation_seq,
+    })
+    .map_err(|err| {
+        SubmissionContractError::Declaration(SubmissionDeclarationError::IntentAndVoucherForms(err))
+    })?;
     match &mut view {
         SignedIntentView::EvmEip712(evm) => {
             evm.chain_id = target_chain_num;
+            evm.acting_identity =
+                derive_evm_acting_identity(identity, sample_seed, &evm.target_contract);
             evm.action_kind = intent_action;
+            evm.intent_nonce = intent_nonce;
+            evm.expires_at_unix_seconds = clamp_unexpired_unix_seconds(evm.expires_at_unix_seconds);
             if evm.call_payload.len() > max_bytes {
                 evm.call_payload.truncate(max_bytes);
             }
@@ -94,7 +216,11 @@ fn align_intent_view(
         }
         SignedIntentView::PqNativeMlDsa87(pq) => {
             pq.chain_id = target_chain_num;
+            pq.acting_identity =
+                derive_pq_acting_identity(identity, sample_seed, &pq.target_contract);
             pq.action_kind = intent_action;
+            pq.intent_nonce = intent_nonce;
+            pq.expires_at_unix_seconds = clamp_unexpired_unix_seconds(pq.expires_at_unix_seconds);
             if pq.call_payload.len() > max_bytes {
                 pq.call_payload.truncate(max_bytes);
             }
@@ -103,7 +229,7 @@ fn align_intent_view(
             }
         }
     }
-    view
+    Ok(view)
 }
 
 pub(super) struct AlignedIntentBundle {
@@ -115,6 +241,7 @@ pub(super) struct AlignedIntentBundle {
 pub(super) fn materialize_aligned_intent(
     plan_params: &SubmissionPlanParameters,
     intent_action: IntentActionKind,
+    identity: InvocationIdentity,
     sample_seed: u64,
     check: SubmissionContractCheckKind,
 ) -> Result<AlignedIntentBundle, SubmissionContractError> {
@@ -130,7 +257,8 @@ pub(super) fn materialize_aligned_intent(
                 err,
             ))
         })?;
-    let aligned_view = align_intent_view(decoded, plan_params, intent_action);
+    let aligned_view =
+        align_intent_view(decoded, plan_params, intent_action, identity, sample_seed)?;
     let deduplication_key = SubmissionDeduplicationKey::from_signed_intent_view(&aligned_view)
         .map_err(SubmissionContractError::Declaration)?;
     let product = SignedIntentProduct::try_new(SignedIntentConstructorParams {
@@ -214,10 +342,8 @@ pub(super) fn materialize_aligned_sponsorship(
     }
     view.intent_nonce = dedup_key.intent_nonce();
     view.unsigned_intent_digest = *dedup_key.unsigned_intent_commitment();
-    view.max_sponsor_units = view
-        .max_sponsor_units
-        .min(plan_params.max_sponsor_units())
-        .max(MIN_SPONSOR_UNITS);
+    view.max_sponsor_units = plan_params.max_sponsor_units().max(MIN_SPONSOR_UNITS);
+    view.valid_until_unix_seconds = clamp_unexpired_unix_seconds(view.valid_until_unix_seconds);
     SponsorshipEnvelope::try_new(SponsorshipEnvelopeConstructorParams {
         form_descriptor: form,
         view,
@@ -244,35 +370,68 @@ pub(super) fn materialize_aligned_quota(
     let ns = target_chain.namespace();
     let grantee = dedup_key.acting_identity().clone();
     let granter = distinct_principal_from(&grantee, ns);
+    let required_units = plan_params
+        .max_sponsor_units()
+        .clamp(MIN_QUOTA_ALLOWANCE_UNITS, MAX_QUOTA_ALLOWANCE_UNITS);
     match &mut view {
         QuotaAllowanceView::PeriodicWindow(v) => {
             v.chain_id = target_chain;
             v.granter_principal = granter;
             v.grantee_principal = grantee;
-            v.remaining_units = v.remaining_units.max(1).min(v.total_spend_limit_units);
+            v.total_spend_limit_units = v
+                .total_spend_limit_units
+                .clamp(required_units, MAX_QUOTA_ALLOWANCE_UNITS);
+            v.remaining_units = v
+                .remaining_units
+                .clamp(required_units, v.total_spend_limit_units);
+            v.periodic_window.period_spend_limit_units = v
+                .periodic_window
+                .period_spend_limit_units
+                .clamp(required_units, v.total_spend_limit_units);
             v.periodic_window.period_remaining_units = v
                 .periodic_window
                 .period_remaining_units
-                .max(1)
-                .min(v.periodic_window.period_spend_limit_units);
+                .clamp(required_units, v.periodic_window.period_spend_limit_units);
+            v.periodic_window.period_reset_at_unix_seconds =
+                clamp_unexpired_unix_seconds(v.periodic_window.period_reset_at_unix_seconds);
+            v.expires_at_unix_seconds = clamp_unexpired_unix_seconds(v.expires_at_unix_seconds)
+                .max(v.periodic_window.period_reset_at_unix_seconds);
         }
         QuotaAllowanceView::AllowedActions(v) => {
             v.chain_id = target_chain;
             v.granter_principal = granter;
             v.grantee_principal = grantee;
-            v.remaining_units = v.remaining_units.max(1).min(v.total_spend_limit_units);
+            v.total_spend_limit_units = v
+                .total_spend_limit_units
+                .clamp(required_units, MAX_QUOTA_ALLOWANCE_UNITS);
+            v.remaining_units = v
+                .remaining_units
+                .clamp(required_units, v.total_spend_limit_units);
+            v.expires_at_unix_seconds = clamp_unexpired_unix_seconds(v.expires_at_unix_seconds);
             v.allowed_actions.insert(intent_action);
         }
         QuotaAllowanceView::PeriodicAllowedActions(v) => {
             v.chain_id = target_chain;
             v.granter_principal = granter;
             v.grantee_principal = grantee;
-            v.remaining_units = v.remaining_units.max(1).min(v.total_spend_limit_units);
+            v.total_spend_limit_units = v
+                .total_spend_limit_units
+                .clamp(required_units, MAX_QUOTA_ALLOWANCE_UNITS);
+            v.remaining_units = v
+                .remaining_units
+                .clamp(required_units, v.total_spend_limit_units);
+            v.periodic_window.period_spend_limit_units = v
+                .periodic_window
+                .period_spend_limit_units
+                .clamp(required_units, v.total_spend_limit_units);
             v.periodic_window.period_remaining_units = v
                 .periodic_window
                 .period_remaining_units
-                .max(1)
-                .min(v.periodic_window.period_spend_limit_units);
+                .clamp(required_units, v.periodic_window.period_spend_limit_units);
+            v.periodic_window.period_reset_at_unix_seconds =
+                clamp_unexpired_unix_seconds(v.periodic_window.period_reset_at_unix_seconds);
+            v.expires_at_unix_seconds = clamp_unexpired_unix_seconds(v.expires_at_unix_seconds)
+                .max(v.periodic_window.period_reset_at_unix_seconds);
             v.allowed_actions.insert(intent_action);
         }
     }

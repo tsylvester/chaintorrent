@@ -1,31 +1,31 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Blocking waiting for file lock on package cache
-   Compiling resolution-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-resolution-stage-call\packages\resolution-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.45s
+   Compiling submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-submission-port-call\packages\submission-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 00s
 ────────────
- Nextest run ID f45914a2-ef1a-4fb9-bb00-24b6b0a7ec84 with nextest profile: measure
-    Starting 19 tests across 1 binary (82 tests skipped)
-        PASS [   0.396s] ( 1/19) resolution-stage-port call::test_dispatch_and_resume::call_resolution_stage_refuses_mismatched_emitted_output_form
-        PASS [   0.404s] ( 2/19) resolution-stage-port call::test_resume::call_resolution_stage_refuses_superseded_and_ahead_of_grant_fencing_tokens
-        PASS [   0.437s] ( 3/19) resolution-stage-port call::test_contracts::producer_contract_detects_fresh_and_resume_failures_and_passes_conformant_member
-        PASS [   0.459s] ( 4/19) resolution-stage-port call::test::call_resolution_stage_refuses_unselected_member_and_recovers_single_use_inputs
-        PASS [   0.472s] ( 5/19) resolution-stage-port call::test_resume::call_resolution_stage_short_circuits_replayed_failure_across_all_settlement_facts
-        PASS [   0.481s] ( 6/19) resolution-stage-port call::test_dispatch_and_resume::call_resolution_stage_dispatches_fresh_and_resume_success_and_mock_matches_fn_type
-        PASS [   0.482s] ( 7/19) resolution-stage-port call::test_dispatch_and_resume::call_resolution_stage_propagates_member_error_with_opaque_source_and_single_use_recovery
-        PASS [   0.488s] ( 8/19) resolution-stage-port call::test_pre_dispatch::call_resolution_stage_refuses_misaligned_execution_context_or_envelope_headers
-        PASS [   0.488s] ( 9/19) resolution-stage-port call::test_resume::call_resolution_stage_falls_back_cleanly_on_oversized_single_use_batch
-        PASS [   0.488s] (10/19) resolution-stage-port call::test_resume::call_resolution_stage_refuses_resume_by_key_on_non_reconcilable_operation
-        PASS [   0.495s] (11/19) resolution-stage-port call::test_pre_dispatch::call_resolution_stage_preserves_cross_slot_relation_and_capability_mapping
-        PASS [   0.515s] (12/19) resolution-stage-port call::test::call_resolution_stage_refuses_cache_only_forbidden_operation_with_single_use_recovery
-        PASS [   0.516s] (13/19) resolution-stage-port call::test_contracts::contract_check_kind_order_and_names_are_strictly_ascending_and_distinct
-        PASS [   0.517s] (14/19) resolution-stage-port call::test_pre_dispatch::call_resolution_stage_refuses_non_cross_slot_acceptance_and_output_form_disagreement
-        PASS [   0.519s] (15/19) resolution-stage-port call::test_contracts::producer_contract_fails_when_declaration_rejected_or_admits_zero_forms
-        PASS [   0.541s] (16/19) resolution-stage-port call::test_contracts::contract_failure_display_renders_canonical_names_and_source_is_none
-        PASS [   0.555s] (17/19) resolution-stage-port call::test::call_deps_debug_formats_sorted_member_keys_without_concrete_type_names
-        PASS [   0.723s] (18/19) resolution-stage-port call::test_consumer_contract::consumer_contract_detects_bound_out_of_bound_and_unaccepted_form_violations
-        PASS [   0.873s] (19/19) resolution-stage-port call::test_consumer_contract::consumer_contract_detects_envelope_resume_malformed_failures_and_passes_conformant_member
+ Nextest run ID ec8f16f6-38c1-481a-82cc-cea066cea4cc with nextest profile: measure
+    Starting 22 tests across 1 binary (76 tests skipped)
+        PASS [   1.729s] ( 1/22) submission-port call::test_call_refusals::call_submission_refuses_unselected_identifier_with_single_use_recovery
+        PASS [   6.066s] ( 2/22) submission-port call::test_producer_contract::producer_contract_passes_across_self_funded_sponsored_and_resumable_adapters
+        PASS [   6.088s] ( 3/22) submission-port call::test_call::call_submission_dispatches_resume_by_key_across_all_operations
+        PASS [   6.087s] ( 4/22) submission-port call::test_call_refusals::call_submission_refuses_fresh_slot_form_mismatches_in_deterministic_order
+        PASS [   6.087s] ( 5/22) submission-port call::test::submission_call_deps_debug_renders_sorted_keys_only
+        PASS [   6.087s] ( 6/22) submission-port call::test_consumer_contract::consumer_contract_passes_across_self_funded_sponsored_and_resumable_adapters
+        PASS [   6.087s] ( 7/22) submission-port call::test_producer_contract::producer_contract_fails_closed_on_regression_invocation_receipt_and_property_faults
+        PASS [   6.088s] ( 8/22) submission-port call::test_call_refusals::call_submission_refuses_resume_by_key_header_mismatches
+        PASS [   6.088s] ( 9/22) submission-port call::test_stateful_contracts::stateful_dual_chain_self_funded_compensable_port_passes_sequential_runs
+        PASS [   6.089s] (10/22) submission-port call::test_producer_contract::producer_contract_refuses_invalid_config_before_dispatch
+        PASS [   6.089s] (11/22) submission-port call::test_telemetry::call_submission_records_span_and_success_outcome_telemetry
+        PASS [   6.090s] (12/22) submission-port call::test_consumer_contract::consumer_contract_detects_malformed_acceptance_wrong_disposition_and_broken_recovery
+        PASS [   6.088s] (13/22) submission-port call::test_stateful_contracts::stateful_dual_chain_sponsored_port_passes_producer_and_consumer_sequentially_with_same_seed
+        PASS [   6.090s] (14/22) submission-port call::test_call::call_submission_dispatches_fresh_and_preserves_output_and_member_source
+        PASS [   6.092s] (15/22) submission-port call::test::contract_check_kind_order_spelling_and_admission_are_exact
+        PASS [   6.101s] (16/22) submission-port call::test::contract_error_display_and_source_cover_every_variant
+        PASS [   6.103s] (17/22) submission-port call::test_telemetry::call_submission_records_span_and_error_outcome_telemetry_for_pre_and_post_dispatch_errors
+        PASS [   6.103s] (18/22) submission-port call::test_call_refusals::call_submission_refuses_fresh_envelope_on_non_submit_operations
+        PASS [   6.103s] (19/22) submission-port call::test::builders_and_standalone_function_mocks_satisfy_aliases_and_debug
+        PASS [   6.104s] (20/22) submission-port call::test_consumer_contract::consumer_contract_refuses_invalid_config_before_dispatch
+        PASS [   6.106s] (21/22) submission-port call::test_consumer_contract::consumer_contract_fails_closed_on_accepted_or_boundary_faults
+        PASS [   6.247s] (22/22) submission-port call::test_stateful_contracts::stateful_malformed_sibling_slots_stay_unexpired_distinct_and_plan_sufficient
 ────────────
-     Summary [   0.873s] 19 tests run: 19 passed, 82 skipped
+     Summary [   6.248s] 22 tests run: 22 passed, 76 skipped

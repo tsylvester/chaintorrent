@@ -20,8 +20,8 @@ use crate::port::{
 };
 
 use super::contract_samples::{
-    materialize_aligned_intent, materialize_aligned_quota, materialize_aligned_sponsorship,
-    materialize_valid_tls, seed_bytes,
+    InvocationIdentity, materialize_aligned_intent, materialize_aligned_quota,
+    materialize_aligned_sponsorship, materialize_valid_tls, seed_bytes,
 };
 use super::contract_types::input_forms_for_plan;
 use super::dispatch::call_submission;
@@ -32,14 +32,22 @@ pub(super) fn build_stage_payload(
     envelope: SubmissionInvocationEnvelope,
     operation_kind: SubmissionOperationKind,
     sample_seed: u64,
+    identity: InvocationIdentity,
 ) -> SubmissionPortPayload {
-    let corr_seed = seed_bytes(sample_seed, 21);
-    let stage_seed = seed_bytes(sample_seed, 22);
+    let domain_salt = u64::from(identity.domain_byte()) << 56_u32;
+    let corr_salt = domain_salt ^ identity.invocation_seq.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 21;
+    let stage_salt = domain_salt ^ identity.invocation_seq.wrapping_mul(0xBF58_476D_1CE4_E5B9) ^ 22;
+    let corr_seed = seed_bytes(sample_seed, corr_salt);
+    let stage_seed = seed_bytes(sample_seed, stage_salt);
     let mut correlation_id = [0x21_u8; 32];
     correlation_id.copy_from_slice(&corr_seed);
+    correlation_id[0] = identity.domain_byte();
+    correlation_id[1..9].copy_from_slice(&identity.invocation_seq.to_be_bytes());
     let mut stage_identity_digest = [0x42_u8; 64];
     stage_identity_digest[0..32].copy_from_slice(&corr_seed);
     stage_identity_digest[32..64].copy_from_slice(&stage_seed);
+    stage_identity_digest[0] = identity.domain_byte();
+    stage_identity_digest[1..9].copy_from_slice(&identity.invocation_seq.to_be_bytes());
     let idempotency_key = build_execution_stage_idempotency_key(
         ExecutionStageIdempotencyKeyConstructorParamsOverrides {
             correlation_id: Some(correlation_id),
@@ -150,6 +158,7 @@ pub(super) struct ValidCaseRequest<'a> {
     pub(super) plan_params: &'a SubmissionPlanParameters,
     pub(super) intent_action: IntentActionKind,
     pub(super) use_resume_envelope: bool,
+    pub(super) identity: InvocationIdentity,
     pub(super) sample_seed: u64,
     pub(super) check: SubmissionContractCheckKind,
 }
@@ -163,6 +172,7 @@ pub(super) async fn execute_valid_case(
     let intent_bundle = materialize_aligned_intent(
         req.plan_params,
         req.intent_action,
+        req.identity,
         req.sample_seed,
         req.check,
     )?;
@@ -209,7 +219,12 @@ pub(super) async fn execute_valid_case(
         })
     };
 
-    let payload = build_stage_payload(envelope, req.plan_params.operation_kind(), req.sample_seed);
+    let payload = build_stage_payload(
+        envelope,
+        req.plan_params.operation_kind(),
+        req.sample_seed,
+        req.identity,
+    );
     let output = call_submission(
         req.call_deps,
         SubmissionCallParams {

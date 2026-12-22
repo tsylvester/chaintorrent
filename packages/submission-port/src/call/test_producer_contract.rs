@@ -1,4 +1,4 @@
-//! Unit tests covering all three branches of [`run_submission_producer_contract`] (`LC-13`, `LC07`, `RO-01`, `RO-02`, `XA-11`, `X33`).
+//! Unit tests covering all three branches of [`run_submission_producer_contract`] (`LC-13@v2`, `LC07@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -31,7 +31,7 @@ use super::{
     build_submission_producer_regression_case, run_submission_producer_contract,
 };
 
-/// Covers: LC-13, RO-01, RO-02, XA-11, X33, BRANCH-PRODUCER-INVALID-CONFIG
+/// Covers: LC-13@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-PRODUCER-INVALID-CONFIG
 /// Contract: run_submission_producer_contract refuses out-of-bounds proptest_cases, missing bound member, missing target chain namespace, and mismatched target chain namespace before invoking any port.
 /// Arrange: valid declaration/adapter plus four invalid runner configurations (cases 0 and 65, empty call_deps, missing ChainPq target chain ID, and ChainPq key mapped to Eip155 chain ID).
 /// Act: invoke run_submission_producer_contract across all five invalid configurations.
@@ -152,7 +152,7 @@ fn producer_contract_refuses_invalid_config_before_dispatch() {
     );
 } // producer_contract_refuses_invalid_config_before_dispatch
 
-/// Covers: LC-13, LC07, RO-01, RO-02, XA-11, X33, BRANCH-PRODUCER-REGRESSION-OR-SAMPLE-FAILED
+/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-PRODUCER-REGRESSION-OR-SAMPLE-FAILED@v2
 /// Contract: run_submission_producer_contract fails closed on regression refusal, adapter invocation error, non-Receipt output on SubmitIntent, wrong receipt form, and inherited-property mismatches (wrong identifier and excess sponsor units).
 /// Arrange: compact Base declarations wired to fault-injecting adapters covering AlwaysMemberError, ReturnPendingOnSubmit, WrongReceiptFormOnSubmit, WrongIdentifierInReceipt, ExcessSponsorUnitsInReceipt, plus a regression case refused by admit_submission_composition.
 /// Act: execute run_submission_producer_contract for each fault mode.
@@ -313,7 +313,7 @@ fn producer_contract_fails_closed_on_regression_invocation_receipt_and_property_
     );
 } // producer_contract_fails_closed_on_regression_invocation_receipt_and_property_faults
 
-/// Covers: LC-13, LC07, RO-01, RO-02, XA-11, X33, BRANCH-PRODUCER-CONTRACT-PASSED
+/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-PRODUCER-CONTRACT-PASSED@v2
 /// Contract: run_submission_producer_contract verifies regressions first and passes across SelfFunded Terminal, Sponsored Compensable, and Resumable QueryReceipt (Absent and ObservedRefusal) adapters with positive tallies.
 /// Arrange: conforming SelfFunded Terminal, Sponsored Compensable Relayer (with sponsorship + quota), and Resumable QueryReceipt (ReturnAbsentOnQuery and ReturnObservedRefusalOnQuery) adapters with persisted regression cases.
 /// Act: execute run_submission_producer_contract through SubmissionProducerContractFn across all four adapter profiles.

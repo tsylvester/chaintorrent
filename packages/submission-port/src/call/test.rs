@@ -33,7 +33,7 @@ use super::{
     mock_run_submission_consumer_contract, mock_run_submission_producer_contract,
 };
 
-/// Covers: LC-13, RO-01, RO-02, XA-11, X33, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY
+/// Covers: LC-13@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY
 /// Contract: SubmissionCallDeps::fmt renders sorted bound SubmissionIdentifier keys alone without inspecting concrete adapters or exposing secret state.
 /// Arrange: an empty SubmissionCallDeps and a SubmissionCallDeps populated with Relayer, SelfFunded, and Paymaster adapters.
 /// Act: format both SubmissionCallDeps values via Debug.
@@ -66,7 +66,7 @@ fn submission_call_deps_debug_renders_sorted_keys_only() {
     assert!(!populated_text.contains("TestSubmissionAdapter"));
 } // submission_call_deps_debug_renders_sorted_keys_only
 
-/// Covers: LC-13, LC07, RO-01, RO-02, XA-11, X33, BRANCH-CONTRACT-CHECK-KIND-ORDER-AND-SPELLING
+/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-CONTRACT-CHECK-KIND-ORDER-AND-SPELLING
 /// Contract: SubmissionContractCheckKind::ALL holds all 14 variants in strictly ascending Ord order with distinct snake-case name/Display spellings and fail-closed try_from_name / TryFrom<&str> admission.
 /// Arrange: SubmissionContractCheckKind::ALL, its BTreeSet projection, and unrecognized names "" and "invalid_check".
 /// Act: compare adjacent pairs, collect names into a BTreeSet, round-trip every spelling through Display, try_from_name, and TryFrom<&str>, and attempt admission on invalid text.
@@ -127,7 +127,7 @@ fn contract_check_kind_order_spelling_and_admission_are_exact() {
     );
 } // contract_check_kind_order_spelling_and_admission_are_exact
 
-/// Covers: LC-13, LC07, RO-01, RO-02, XA-11, X33, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: Every SubmissionContractError variant formats secret-free diagnostics via Display and exposes Error::source solely on Declaration, AcceptanceRefusedValidCase, and ReceiptConformanceFailed.
 /// Arrange: all 16 variants of SubmissionContractError covering configuration, callee-error, and producer/consumer conformance failures.
 /// Act: render Display text and query Error::source on every variant.
@@ -302,7 +302,7 @@ fn contract_error_display_and_source_cover_every_variant() {
     assert_eq!(receipt_source, Some(&receipt_err));
 } // contract_error_display_and_source_cover_every_variant
 
-/// Covers: LC-13, RO-01, RO-02, X33, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY
+/// Covers: LC-13@v2, RO-01@v2, RO-02, X33@v2, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY
 /// Contract: Owned-object builders construct valid defaults, contract deps format metadata-only Debug without exposing concrete adapters, and standalone function mocks match their exact fn-pointer aliases.
 /// Arrange: default builders for call params, producer/consumer contract deps/params/regression/payload/return, and coerced fn pointers for all three standalone mocks.
 /// Act: format producer and consumer contract deps via Debug and invoke all three standalone function mocks.

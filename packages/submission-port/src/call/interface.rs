@@ -5,14 +5,14 @@ use std::collections::BTreeMap;
 use crate::declaration::{SubmissionIdentifier, SubmissionPlanParameters};
 use crate::port::{ISubmissionPort, SubmissionPortFuture, SubmissionPortPayload};
 
-/// Borrowed member-dispatch dependencies mapping closed-set [`SubmissionIdentifier`] keys to dynamically dispatchable [`ISubmissionPort`] adapters (`LC-13`, `LC07`, `RO-01`, `RO-02`, `XA-11`, `X33`).
+/// Borrowed member-dispatch dependencies mapping closed-set [`SubmissionIdentifier`] keys to dynamically dispatchable [`ISubmissionPort`] adapters (`LC-13@v2`, `LC07@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
 ///
 /// Formats via a custom metadata-only [`std::fmt::Debug`] implementation emitting sorted bound [`SubmissionIdentifier`] keys alone without inspecting concrete adapter internals or secret state.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13, RO-01, RO-02, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY
+/// // Covers: LC-13@v2, RO-01@v2, RO-02, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY
 /// // Contract: SubmissionCallDeps formats sorted bound SubmissionIdentifier keys via Debug without exposing concrete adapter internals or secret state.
 /// // Arrange: an empty SubmissionCallDeps and a SubmissionCallDeps binding Paymaster and SelfFunded to a stub ISubmissionPort.
 /// // Act: format both values using std::fmt::Debug.
@@ -85,12 +85,12 @@ pub struct SubmissionCallDeps<'a> {
     pub members: BTreeMap<SubmissionIdentifier, &'a dyn ISubmissionPort>,
 }
 
-/// Fixed-plan family-call parameters selecting the bound adapter and pre-validated [`SubmissionPlanParameters`] (`LC-13`, `LC07`, `RO-01`, `RO-02`, `XA-11`, `X33`).
+/// Fixed-plan family-call parameters selecting the bound adapter and pre-validated [`SubmissionPlanParameters`] (`LC-13@v2`, `LC07@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13, LC07, RO-01, XA-11, X33, BRANCH-CALL-FRESH-SLOT-FORM-MISMATCH, BRANCH-CALL-DISPATCH-FRESH
+/// // Covers: LC-13@v2, LC07@v2, RO-01@v2, XA-11, X33@v2, BRANCH-CALL-FRESH-SLOT-FORM-MISMATCH, BRANCH-CALL-DISPATCH-FRESH
 /// // Contract: SubmissionCallParams fixes LC07 Sponsored SponsorshipEnvelope and QuotaAllowance forms so call_submission refuses mismatched slots with intact move-only SignedIntentProduct recovery and dispatches aligned Paymaster Fresh payloads directly to the bound ISubmissionPort.
 /// // Arrange: a bound Sponsored Paymaster adapter, SubmissionCallParams for Base ZeroPricedFreePath expecting BaseErc4337Paymaster sponsorship and AllowedActions quota, an omitted-sponsorship Fresh payload, and an aligned Sponsored Fresh payload.
 /// // Act: invoke call_submission with the omitted-sponsorship payload, recover the unconsumed SignedIntentProduct, and dispatch the aligned Sponsored Fresh payload.

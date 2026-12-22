@@ -22,6 +22,7 @@ use crate::declaration::{
     SubmissionPlanParametersConstructorParamsOverrides, build_submission_plan_parameters,
 };
 
+use super::contract_samples::InvocationSequence;
 use super::contract_types::{checked_inc, input_forms_for_plan};
 use super::contract_verify::{ValidCaseRequest, execute_valid_case};
 use super::interface::SubmissionCallDeps;
@@ -363,6 +364,7 @@ pub(super) async fn run_boundary_checks(
     base_plan: &SubmissionPlanParameters,
     base_action: IntentActionKind,
     seed: u64,
+    sequence: &mut InvocationSequence,
 ) -> Result<usize, SubmissionContractError> {
     let mut count = 0_usize;
 
@@ -398,12 +400,14 @@ pub(super) async fn run_boundary_checks(
         let plan = SubmissionPlanParameters::try_new(spec)
             .map_err(SubmissionContractError::Declaration)?;
         let sample_seed = seed.wrapping_add(u64::try_from(idx).unwrap_or(0).wrapping_add(500));
+        let identity = sequence.next_invocation(SubmissionContractCheckKind::BoundaryAtLimit)?;
         execute_valid_case(ValidCaseRequest {
             declaration,
             call_deps,
             plan_params: &plan,
             intent_action: base_action,
             use_resume_envelope: false,
+            identity,
             sample_seed,
             check: SubmissionContractCheckKind::BoundaryAtLimit,
         })

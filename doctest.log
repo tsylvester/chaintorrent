@@ -1,9 +1,15 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
-   Doc-tests resolution_stage_port
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.61s
+   Doc-tests submission_port
 
-running 1 test
-test packages\resolution-stage-port\src\call\mod.rs - call::call_resolution_stage (line 226) ... ok
+running 3 tests
+test packages\submission-port\src\call\dispatch.rs - call::dispatch::call_submission (line 38) ... ok
+test packages\submission-port\src\call\interface.rs - call::interface::SubmissionCallDeps (line 14) ... ok
+test packages\submission-port\src\call\interface.rs - call::interface::SubmissionCallParams (line 92) ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.02s
 
-all doctests ran in 2.11s; merged doctests compilation took 1.96s
+all doctests ran in 3.15s; merged doctests compilation took 2.94s

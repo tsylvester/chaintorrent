@@ -11,9 +11,10 @@ use crate::declaration::{
 use crate::port::{SubmissionFreshInput, SubmissionInvocationEnvelope, SubmissionKeyedRequest};
 
 use super::contract_samples::{
-    materialize_aligned_intent, materialize_aligned_quota, materialize_aligned_sponsorship,
-    materialize_malformed_quota, materialize_malformed_signed_intent_pair,
-    materialize_malformed_sponsorship, materialize_malformed_tls, materialize_valid_tls,
+    InvocationIdentity, InvocationSequence, materialize_aligned_intent, materialize_aligned_quota,
+    materialize_aligned_sponsorship, materialize_malformed_quota,
+    materialize_malformed_signed_intent_pair, materialize_malformed_sponsorship,
+    materialize_malformed_tls, materialize_valid_tls,
 };
 use super::contract_types::checked_inc;
 use super::contract_verify::{assert_malformed_refusal_and_recovery, build_stage_payload};
@@ -26,6 +27,7 @@ pub(super) struct MalformedCheckRequest<'a> {
     pub(super) plan_params: &'a SubmissionPlanParameters,
     pub(super) intent_action: IntentActionKind,
     pub(super) malformed_raw_bytes: Option<&'a [u8]>,
+    pub(super) identity: InvocationIdentity,
     pub(super) sample_seed: u64,
     pub(super) check: SubmissionContractCheckKind,
 }
@@ -41,6 +43,7 @@ pub(super) async fn run_single_malformed_check(
         let intent_bundle = materialize_aligned_intent(
             req.plan_params,
             req.intent_action,
+            req.identity,
             req.sample_seed,
             req.check,
         )?;
@@ -56,6 +59,7 @@ pub(super) async fn run_single_malformed_check(
             }),
             req.plan_params.operation_kind(),
             req.sample_seed,
+            req.identity,
         );
         return assert_malformed_refusal_and_recovery(
             req.call_deps,
@@ -70,6 +74,7 @@ pub(super) async fn run_single_malformed_check(
     let valid_bundle = materialize_aligned_intent(
         req.plan_params,
         req.intent_action,
+        req.identity,
         req.sample_seed,
         req.check,
     )?;
@@ -198,6 +203,7 @@ pub(super) async fn run_single_malformed_check(
         SubmissionInvocationEnvelope::Fresh(fresh),
         SubmissionOperationKind::SubmitIntent,
         req.sample_seed,
+        req.identity,
     );
     assert_malformed_refusal_and_recovery(
         req.call_deps,
@@ -216,6 +222,7 @@ pub(super) struct MalformedSuiteInput<'a> {
     pub(super) base_action: IntentActionKind,
     pub(super) proptest_cases: u32,
     pub(super) seed: u64,
+    pub(super) sequence: &'a mut InvocationSequence,
 }
 
 pub(super) async fn run_malformed_encoding_checks(
@@ -240,12 +247,16 @@ pub(super) async fn run_malformed_encoding_checks(
                     .seed
                     .wrapping_add(u64::try_from(idx).unwrap_or(0).wrapping_mul(307))
                     .wrapping_add(u64::from(case_idx));
+                let identity = input
+                    .sequence
+                    .next_invocation(SubmissionContractCheckKind::MalformedTlsProfile)?;
                 run_single_malformed_check(MalformedCheckRequest {
                     declaration: input.declaration,
                     call_deps: input.call_deps,
                     plan_params: plan,
                     intent_action: input.base_action,
                     malformed_raw_bytes: None,
+                    identity,
                     sample_seed,
                     check: SubmissionContractCheckKind::MalformedTlsProfile,
                 })
@@ -289,12 +300,14 @@ pub(super) async fn run_malformed_encoding_checks(
                 if !enabled {
                     continue;
                 }
+                let identity = input.sequence.next_invocation(check)?;
                 run_single_malformed_check(MalformedCheckRequest {
                     declaration: input.declaration,
                     call_deps: input.call_deps,
                     plan_params: plan,
                     intent_action: input.base_action,
                     malformed_raw_bytes: None,
+                    identity,
                     sample_seed: sample_seed.wrapping_add(offset),
                     check,
                 })

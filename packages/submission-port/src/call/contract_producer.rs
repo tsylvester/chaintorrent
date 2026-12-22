@@ -2,6 +2,7 @@
 
 use crate::declaration::{SubmissionOperationKind, SubmissionPlanParameters};
 
+use super::contract_samples::{ContractRunnerDomain, InvocationSequence};
 use super::contract_types::{checked_inc, enumerate_admitted_combinations, validate_runner_config};
 use super::contract_verify::{ValidCaseRequest, execute_valid_case};
 use super::interface_contract::{
@@ -30,12 +31,12 @@ fn check_kind_for_operation(
     }
 }
 
-/// Reusable four-slot producer-contract runner proving every emitted `ISubmissionPort` output passes receipt-decoder conformance and inherited-property invariants across persisted regressions and every admitted input-form combination (`LC-13`, `LC07`, `RO-01`, `RO-02`, `XA-11`, `X33`).
+/// Reusable four-slot producer-contract runner proving every emitted `ISubmissionPort` output passes receipt-decoder conformance and inherited-property invariants across persisted regressions and every admitted input-form combination (`LC-13@v2`, `LC07@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13, LC07, RO-01, RO-02, XA-11, X33, BRANCH-PRODUCER-CONTRACT-PASSED
+/// // Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-PRODUCER-CONTRACT-PASSED@v2
 /// // Contract: run_submission_producer_contract validates runner config, enumerates admitted combinations for both SelfFunded (RO-02) and Sponsored Paymaster (LC07/RO-01) adapters, invokes call_submission over seeded multi-sample valid inputs, and verifies receipt conformance and inherited properties.
 /// // Arrange: compact SelfFunded and Sponsored Paymaster Base SubmissionMemberDeclarations, conforming echo ISubmissionPort adapters, SubmissionCallDeps, and runner params with proptest_cases = 1.
 /// // Act: invoke run_submission_producer_contract for both SelfFunded and Sponsored Paymaster and poll each returned Send future to completion.
@@ -258,16 +259,20 @@ pub fn run_submission_producer_contract<'a>(
             });
         };
 
+        let mut sequence = InvocationSequence::new(ContractRunnerDomain::Producer);
+
         let mut regressions_replayed = 0_usize;
         for regression in &payload.regression_cases {
             let use_resume_envelope =
                 regression.check == SubmissionContractCheckKind::ValidSubmitResume;
+            let identity = sequence.next_invocation(regression.check)?;
             execute_valid_case(ValidCaseRequest {
                 declaration,
                 call_deps,
                 plan_params: &regression.plan_params,
                 intent_action: regression.intent_action,
                 use_resume_envelope,
+                identity,
                 sample_seed: regression.sample_seed,
                 check: regression.check,
             })
@@ -290,12 +295,14 @@ pub fn run_submission_producer_contract<'a>(
                     .wrapping_add(combo_salt.wrapping_mul(1_009))
                     .wrapping_add(u64::from(case_idx));
                 let primary_check = check_kind_for_operation(plan_params.operation_kind(), false);
+                let primary_identity = sequence.next_invocation(primary_check)?;
                 execute_valid_case(ValidCaseRequest {
                     declaration,
                     call_deps,
                     plan_params,
                     intent_action,
                     use_resume_envelope: false,
+                    identity: primary_identity,
                     sample_seed,
                     check: primary_check,
                 })
@@ -304,12 +311,14 @@ pub fn run_submission_producer_contract<'a>(
 
                 if plan_params.operation_kind() == SubmissionOperationKind::SubmitIntent {
                     let resume_check = check_kind_for_operation(plan_params.operation_kind(), true);
+                    let resume_identity = sequence.next_invocation(resume_check)?;
                     execute_valid_case(ValidCaseRequest {
                         declaration,
                         call_deps,
                         plan_params,
                         intent_action,
                         use_resume_envelope: true,
+                        identity: resume_identity,
                         sample_seed: sample_seed.wrapping_add(0x10_000),
                         check: resume_check,
                     })

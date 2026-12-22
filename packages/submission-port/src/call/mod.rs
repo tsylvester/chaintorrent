@@ -165,6 +165,10 @@ mod test_harness;
 #[cfg(test)]
 mod test_producer_contract;
 #[cfg(test)]
+mod test_stateful_contracts;
+#[cfg(test)]
+mod test_stateful_harness;
+#[cfg(test)]
 mod test_telemetry;
 
 #[cfg(any(test, feature = "test-support"))]

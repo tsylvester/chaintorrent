@@ -31,12 +31,12 @@ fn ready_refusal_inner<'a>(refusal: TypedSubmissionRefusal) -> SubmissionPortFut
     Box::pin(async move { Err(error) })
 }
 
-/// Sole `submission-port` family call entrypoint validating member selection, envelope-vs-operation separation, and O(1) slot form-descriptor and chain alignment before dispatching directly to the bound [`crate::port::ISubmissionPort`] (`LC-13`, `LC07`, `RO-01`, `RO-02`, `XA-11`, `X33`).
+/// Sole `submission-port` family call entrypoint validating member selection, envelope-vs-operation separation, and O(1) slot form-descriptor and chain alignment before dispatching directly to the bound [`crate::port::ISubmissionPort`] (`LC-13@v2`, `LC07@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13, RO-02, XA-11, X33, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-DISPATCH-FRESH, BRANCH-CALL-DISPATCH-RESUME-BY-KEY
+/// // Covers: LC-13@v2, RO-02, XA-11, X33@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-DISPATCH-FRESH, BRANCH-CALL-DISPATCH-RESUME-BY-KEY
 /// // Contract: call_submission refuses an unselected SubmissionIdentifier with ValueRefusal and intact move-only SignedIntentProduct recovery, and dispatches aligned Fresh and ResumeByKey payloads directly to the bound ISubmissionPort.
 /// // Arrange: an empty SubmissionCallDeps and a SubmissionCallDeps binding SelfFunded to an in-memory echo adapter, SelfFunded Base SubmitIntent and QueryReceipt plans, and aligned Fresh and ResumeByKey payloads.
 /// // Act: invoke call_submission on empty deps (Fresh), on populated deps (Fresh), and on populated deps (ResumeByKey), polling each returned Send future to completion.
