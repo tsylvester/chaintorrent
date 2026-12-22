@@ -50,3 +50,18 @@
 //!   - Confines decrypted credentials, piece-group keys, expanded cipher state, buffered keystream, and derived key material strictly to `SecretCustodyClass::MemoryOnly` wrappers over [`boundary_wrappers::secret_wrapper`] and [`boundary_wrappers::single_use_wrapper`], excluding all raw secret material from logs, diagnostics, and persistent storage while keeping persistent custody (envelope keys, envelope, interval index) solely under custody (`EC-08`, `CR-07`).
 //!   - Enforces `params.plan_params.zeroization_policy()`: stops new attempts when a transfer out is observed at `stop_attempts_tier` below `Hard` (`IntervalZeroizationOutput::StoppedNewAttempts`, preserving seller decrypt capability across reorganized transfers), destroys all decrypt-capable material when that transfer reaches `SettlementTierIdentifier::Hard` (`IntervalZeroizationOutput::DestroyedAtHardTier`) while retaining persistent custody, purges envelopes and decrypt material on device revocation (`IntervalZeroizationOutput::PurgedForRevokedDevice`), and surfaces post-transfer refusals via `ConsumptionStageRefusalDetail::IntervalTransferObserved` (`EC-04`, `EC-08`, `CR-07`).
 //!   - Returns every unconsumed `ConsumptionDecryptSingleUseInputs` unchanged by move inside `ConsumptionStageError` on `ValueRefusal` and `PreEffectFailure` (`CR-07`), never blocks the async executor thread or holds a lock guard or borrowed cell across an `.await` point inside `ConsumptionStageCallFuture`, and preserves cancel safety so dropping an in-flight future leaves zero irreversible effect and zeroizes transient memory-only secrets on drop (`EC-08`, `CR-07`).
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_errors_and_lifecycle;
+
+pub use self::interface::{
+    ConsumptionStageCallFuture, ConsumptionStageCallReturn, ConsumptionStagePortParams,
+    IConsumptionStagePort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{ConsumptionStagePortParamsOverrides, build_consumption_stage_port_params};

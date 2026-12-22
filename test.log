@@ -1,40 +1,13 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Blocking waiting for file lock on package cache
-   Compiling delivery-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-delivery-stage-error\packages\delivery-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.56s
+   Compiling consumption-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-consumption-port\packages\consumption-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.26s
 ────────────
- Nextest run ID 8856caf7-f0c3-4c43-bc34-366e2c2ef0a7 with nextest profile: measure
-    Starting 28 tests across 1 binary (51 tests skipped)
-        PASS [   0.473s] ( 1/28) delivery-stage-port declaration::test_projections_and_error::finality_mode_and_refusal_capability_project_saga_ordering_flags
-        PASS [   0.474s] ( 2/28) delivery-stage-port error::test_recovered_inputs::recovered_inputs_format_debug_and_display_without_secret_bytes
-        PASS [   0.476s] ( 3/28) delivery-stage-port error::test_error_inspection_and_fmt::single_use_by_value_recovery_moves_wrappers_exclusively_on_populated_pre_effect_errors
-        PASS [   0.476s] ( 4/28) delivery-stage-port error::test_error_constructors::entitlement_scope_grant_refusal_constructor_enforces_cd08_policy
-        PASS [   0.476s] ( 5/28) delivery-stage-port error::test::identifier_error_formats_display_and_returns_no_source
-        PASS [   0.516s] ( 6/28) delivery-stage-port declaration::test_projections_and_error::input_and_output_slots_project_single_use_and_secret_custody_modes
-        PASS [   0.541s] ( 7/28) delivery-stage-port declaration::test_projections_and_error::operation_kind_projects_purpose_scope_and_ownership_mutation
-        PASS [   0.543s] ( 8/28) delivery-stage-port error::test::closed_set_identifiers_and_composites_order_canonically
-        PASS [   0.559s] ( 9/28) delivery-stage-port declaration::test_projections_and_error::declaration_error_display_and_source_cover_all_variants
-        PASS [   0.559s] (10/28) delivery-stage-port declaration::test_projections_and_error::archive_recovery_channel_projects_chain_forms_and_identifier_widths
-        PASS [   0.561s] (11/28) delivery-stage-port error::test::closed_identifiers_spell_admit_and_refuse_names
-        PASS [   0.567s] (12/28) delivery-stage-port error::test_projections::narrowed_disposition_subsets_widen_and_preserve_spellings_and_wire_codes
-        PASS [   0.568s] (13/28) delivery-stage-port error::test_error_constructors::receipt_form_refusal_constructor_fixes_policy_and_normalizes_empty_inputs
-        PASS [   0.568s] (14/28) delivery-stage-port error::test_projections::disposition_into_phase_partitions_pre_effect_and_post_custody
-        PASS [   0.568s] (15/28) delivery-stage-port error::test_recovered_inputs::recovered_inputs_test_support_equality_detects_match_and_every_slot_mismatch
-        PASS [   0.569s] (16/28) delivery-stage-port error::test_error_inspection_and_fmt::opaque_source_recovery_matches_exact_type_and_returns_none_on_absent_or_mismatch
-        PASS [   0.572s] (17/28) delivery-stage-port error::test_projections::capability_identifier_maps_inner_family_roles_bijectively
-        PASS [   0.573s] (18/28) delivery-stage-port error::test_error_constructors::opaque_member_source_constructors_preserve_sources_and_enforce_custody_policy
-        PASS [   0.579s] (19/28) delivery-stage-port error::test_error_constructors::replayed_failure_and_already_claimed_constructors_forbid_single_use_recovery
-        PASS [   0.580s] (20/28) delivery-stage-port error::test_projections::refusal_detail_kind_projects_all_seven_variants_uniquely
-        PASS [   0.583s] (21/28) delivery-stage-port error::test_error_inspection_and_fmt::display_and_debug_emit_closed_xa04_metadata_and_zero_secret_bytes
-        PASS [   0.584s] (22/28) delivery-stage-port error::test_error_inspection_and_fmt::outer_equality_compares_outer_fields_and_treats_opaque_member_sources_equivalently
-        PASS [   0.585s] (23/28) delivery-stage-port declaration::test_projections_and_error::claim_lineage_mode_projects_proof_retirement_and_zero_reencryption_rules
-        PASS [   0.585s] (24/28) delivery-stage-port error::test::closed_identifiers_assign_admit_and_refuse_wire_codes
-        PASS [   0.585s] (25/28) delivery-stage-port error::test_projections::disposition_projections_match_custody_and_reconciliation_rules
-        PASS [   0.589s] (26/28) delivery-stage-port error::test_recovered_inputs::recovered_inputs_present_projects_all_six_slots_and_moves_wrappers_intact
-        PASS [   0.593s] (27/28) delivery-stage-port error::test_error_constructors::dispatch_and_pre_effect_custody_refusal_constructors_fix_invariants
-        PASS [   0.596s] (28/28) delivery-stage-port error::test_recovered_inputs::recovered_inputs_empty_constructs_and_extracts_all_none
+ Nextest run ID 27ed46c6-5508-4f0c-af15-a7eef0a0af51 with nextest profile: measure
+    Starting 5 tests across 1 binary (82 tests skipped)
+        PASS [   0.185s] (1/5) consumption-stage-port port::test::port_params_builder_delegates_defaults_applies_overrides_and_preserves_ord_hash_clone
+        PASS [   0.201s] (2/5) consumption-stage-port port::test_errors_and_lifecycle::port_invoke_enforces_hard_tier_zeroization_and_revoked_device_purge_outcomes
+        PASS [   0.201s] (3/5) consumption-stage-port port::test_errors_and_lifecycle::port_future_borrows_self_across_lifetime_and_cancels_cleanly_on_drop
+        PASS [   0.203s] (4/5) consumption-stage-port port::test_errors_and_lifecycle::port_invoke_surfaces_family_refusals_and_member_errors_with_opaque_source_and_single_use_recovery
+        PASS [   0.203s] (5/5) consumption-stage-port port::test::port_types_satisfy_dyn_compatibility_send_sync_and_three_operation_dispatch
 ────────────
-     Summary [   0.597s] 28 tests run: 28 passed, 51 skipped
+     Summary [   0.204s] 5 tests run: 5 passed, 82 skipped

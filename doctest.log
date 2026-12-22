@@ -1,13 +1,20 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s
-   Doc-tests delivery_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+   Doc-tests consumption_stage_port
 
-running 2 tests
-test packages\delivery-stage-port\src\error\interface.rs - error::interface::DeliveryStageDisposition (line 43) ... ok
-test packages\delivery-stage-port\src\error\interface_error.rs - error::interface_error::DeliveryStageError (line 198) ... ok
+running 12 tests
+test packages\consumption-stage-port\src\error\interface_error.rs - error::interface_error::PendingSettlementCeilingReport (line 50) ... ok
+test packages\consumption-stage-port\src\acceptance\interface.rs - acceptance::interface::ConsumptionStageInputForms (line 131) ... ok
+test packages\consumption-stage-port\src\declaration\interface_context_and_plan.rs - declaration::interface_context_and_plan::QuorumViewPolicy (line 175) ... ok
+test packages\consumption-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PieceAcquisitionReceiptFormDescriptor (line 104) ... ok
+test packages\consumption-stage-port\src\acceptance\mod.rs - acceptance::admit_consumption_stage_composition (line 198) ... ok
+test packages\consumption-stage-port\src\error\interface.rs - error::interface::ConsumptionStageDisposition (line 42) ... ok
+test packages\consumption-stage-port\src\acceptance\interface.rs - acceptance::interface::ConsumptionFreshnessWindowKind (line 39) ... ok
+test packages\consumption-stage-port\src\declaration\interface.rs - declaration::interface::ConsumptionStageIdentifier (line 135) ... ok
+test packages\consumption-stage-port\src\port\interface.rs - port::interface::IConsumptionStagePort (line 29) ... ok
+test packages\consumption-stage-port\src\error\interface_error.rs - error::interface_error::ConsumptionStageError (line 211) ... ok
+test packages\consumption-stage-port\src\error\interface.rs - error::interface::QuorumRejectionReason (line 186) ... ok
+test packages\consumption-stage-port\src\declaration\interface_carriers_and_error.rs - declaration::interface_carriers_and_error::MemoryOnlySingleUseDecryptSecret (line 44) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 8.84s; merged doctests compilation took 8.75s
+all doctests ran in 3.57s; merged doctests compilation took 3.38s
