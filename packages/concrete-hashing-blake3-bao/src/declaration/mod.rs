@@ -1,0 +1,1 @@
+//! Static classical `BLAKE3`/`Bao` `1 KiB`-leaf hashing member declaration for `HashingIdentifier::Blake3Bao` (`Classical128`, Option C1 refusing `PlaintextPublic` and `ClaimSet`) over [`crate::settings`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::merkle_commitment`], and [`hashing_port::declaration`].

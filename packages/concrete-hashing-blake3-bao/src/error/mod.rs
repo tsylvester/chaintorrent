@@ -1,0 +1,1 @@
+//! Uniquely owned secret-free thread-safe `Blake3BaoError` confining `blake3` and `bao` failures and recovering unconsumed `SingleUseWrapper` inputs by move over [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`hashing_port::declaration`], and [`hashing_port::error`].

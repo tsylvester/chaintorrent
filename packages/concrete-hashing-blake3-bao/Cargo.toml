@@ -35,3 +35,9 @@ criterion = "0.8"
 hashing-port = { path = "../hashing-port", features = ["test-support"] }
 proptest = { version = "1.11", default-features = false, features = ["std"] }
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
+
+[[bench]]
+name = "concrete"
+path = "src/concrete/bench.rs"
+harness = false
+required-features = ["test-support"]
