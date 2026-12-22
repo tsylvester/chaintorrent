@@ -32,6 +32,7 @@ members = [
     "packages/identity-port",
     "packages/identity-stage-port",
     "packages/ingest-port",
+    "packages/install-stage-port",
     "packages/ipc-port",
     "packages/kdf-port",
     "packages/kem-port",
