@@ -14,10 +14,10 @@
 //!   - Type aliases `OsClockSettingKeyReturn` (`Result<OsClockSettingKey, OsClockConfigurationRefusal>`), `OsClockSettingsPayloadReturn` (`Result<OsClockSettingsPayload, OsClockConfigurationRefusal>`), `AdmitOsClockSettingsReturn` (`Result<OsClockSettings, OsClockConfigurationRefusal>`), and `AdmitOsClockSettingsFn` (`fn(&AdmitOsClockSettingsDeps, AdmitOsClockSettingsParams, serde_json::Value) -> AdmitOsClockSettingsReturn`).
 //! - Distinct pre-fold configuration refusal `OsClockConfigurationRefusal` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, heap-free, secret-free, zero `Arc`/`Rc`, separate from `ClockError`, `OsClockError`, composition refusals, service-declaration refusals, and runtime value refusals):
 //!   - Variants `ExpectedJsonObject`, `TooManySettingKeys { actual_key_count: usize, max_key_count: usize }`, `UnknownSettingKey`, `MissingRequiredSetting { setting: OsClockSettingKey }`, `InvalidSettingValueType { setting: OsClockSettingKey }`, `AuthorityScopeSpellingTooLong { actual_byte_length: usize, max_byte_length: usize }`, `ClockDeclaration(ClockDeclarationError)` (carrying the callee's error unchanged and exposing it via `std::error::Error::source`), `AuthorityScopeExceedsHolderCeiling { holder_scope_ceiling: ClockAuthorityScope, requested_scope: ClockAuthorityScope }`, and `CallDeadlineOutOfBounds { actual_millis: u64, min_millis: u64, max_millis: u64 }`.
-//! - `#[cfg(any(test, feature = "test-support"))]` builders, deterministic seeded valid/malformed settings generators, and coverage-guided fuzz target:
-//!   - `Option`-override builders for every owned struct (`AdmitOsClockSettingsDeps`, `AdmitOsClockSettingsParams`, `OsClockSettingsPayload`, and `OsClockSettings`, with `build_os_clock_settings` routing through `admit_os_clock_settings`) plus `build_os_clock_settings_json` for valid untrusted JSON documents.
-//!   - Deterministic `proptest`-seeded valid settings generator (`generate_valid_os_clock_settings_documents`) covering all five `ClockAuthorityScope` variants, omitted `call_deadline_millis`, deadline boundary extremes (`MIN_CALL_DEADLINE_MILLIS`, `DEFAULT_CALL_DEADLINE_MILLIS`, `MAX_CALL_DEADLINE_MILLIS`), and interior values paired with admitting `AdmitOsClockSettingsParams`, replaying persisted regression fixtures before seeded generation.
-//!   - Malformed-settings generator (`generate_malformed_os_clock_settings_documents`) covering non-object JSON values, objects exceeding `MAX_SETTINGS_OBJECT_KEYS`, unknown keys, missing `"authority_scope"`, non-string `"authority_scope"`, overlong and unrecognized `"authority_scope"` spellings, scopes widening beyond `holder_scope_ceiling`, non-`u64` `"call_deadline_millis"` values (including `null`, negative numbers, floats, strings, booleans, arrays, and objects), and out-of-bounds `"call_deadline_millis"` (`0` and `> MAX_CALL_DEADLINE_MILLIS`).
+//! - `#[cfg(any(test, feature = "test-support"))]` builders, invalidator, function mock, deterministic seeded valid/malformed settings generators, and coverage-guided fuzz target:
+//!   - `Option`-override builders for every owned struct (`AdmitOsClockSettingsDeps`, `AdmitOsClockSettingsParams`, `OsClockSettingsPayload`, and `OsClockSettings`, with `build_os_clock_settings` routing through `admit_os_clock_settings`) using `DEFAULT_MOCK_AUTHORITY_SCOPE`, plus `build_os_clock_settings_json` (`OsClockSettingsJsonOverrides`) for valid untrusted JSON documents, `invalidate_os_clock_settings_payload` (`OsClockSettingsPayloadCorruptions`) for targeted untrusted JSON corruption, and `mock_admit_os_clock_settings` implementing `AdmitOsClockSettingsFn`.
+//!   - Deterministic `proptest`-seeded valid settings generator (`generate_valid_os_clock_settings_documents` emitting `OsClockSettingsDocumentSample`) covering all five `ClockAuthorityScope` variants, omitted `call_deadline_millis`, deadline boundary extremes (`MIN_CALL_DEADLINE_MILLIS`, `DEFAULT_CALL_DEADLINE_MILLIS`, `MAX_CALL_DEADLINE_MILLIS`), and interior values paired with admitting `AdmitOsClockSettingsParams`, replaying persisted regression fixtures before seeded generation.
+//!   - Malformed-settings generator (`generate_malformed_os_clock_settings_documents` emitting `OsClockSettingsDocumentSample`) covering non-object JSON values, objects exceeding `MAX_SETTINGS_OBJECT_KEYS`, unknown keys, missing `"authority_scope"`, non-string `"authority_scope"`, overlong and unrecognized `"authority_scope"` spellings, scopes widening beyond `holder_scope_ceiling`, non-`u64` `"call_deadline_millis"` values (including `null`, negative numbers, floats, strings, booleans, arrays, and objects), and out-of-bounds `"call_deadline_millis"` (`0` and `> MAX_CALL_DEADLINE_MILLIS`).
 //!   - Coverage-guided fuzz target `fuzz/fuzz_targets/settings.rs` in the package's fuzz crate (`fuzz/Cargo.toml`) exercising only the public and `test-support` surface (`admit_os_clock_settings`, `OsClockSettingsPayload::try_from`, and `OsClockSettingKey::from_name`), seeded from `generate_malformed_os_clock_settings_documents` and `generate_valid_os_clock_settings_documents`, with bounded input length and run/duration configuration and reduced failing cases persisted as unit-test regression fixtures.
 //!
 //! Dependencies:
@@ -113,3 +113,338 @@
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set members of `OsClockSettingKey` are compared via `PartialOrd`/`Ord` or collected into `BTreeSet`.
 //!   Decision: derived `Ord` orders `OsClockSettingKey` strictly in ascending declaration order matching `OsClockSettingKey::ALL`. Dependency: none.
 //!   Outcome: `OsClockSettingKey::ALL` is strictly ascending under `Ord` and collecting reversed `OsClockSettingKey::ALL` into `BTreeSet` reproduces `OsClockSettingKey::ALL`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_generators;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit_and_errors;
+#[cfg(test)]
+mod test_payload_values;
+
+use clock_port::declaration::ClockAuthorityScope;
+
+pub use self::interface::{
+    AdmitOsClockSettingsDeps, AdmitOsClockSettingsFn, AdmitOsClockSettingsParams,
+    AdmitOsClockSettingsReturn, DEFAULT_CALL_DEADLINE_MILLIS,
+    MAX_AUTHORITY_SCOPE_SPELLING_BYTE_LENGTH, MAX_CALL_DEADLINE_MILLIS, MAX_SETTINGS_OBJECT_KEYS,
+    MIN_CALL_DEADLINE_MILLIS, OsClockConfigurationRefusal, OsClockSettingKey,
+    OsClockSettingKeyReturn, OsClockSettings, OsClockSettingsPayload, OsClockSettingsPayloadReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitOsClockSettingsDepsOverrides, AdmitOsClockSettingsParamsOverrides,
+    DEFAULT_MOCK_AUTHORITY_SCOPE, OsClockSettingsDocumentSample, OsClockSettingsJsonOverrides,
+    OsClockSettingsOverrides, OsClockSettingsPayloadCorruptions, OsClockSettingsPayloadOverrides,
+    build_admit_os_clock_settings_deps, build_admit_os_clock_settings_params,
+    build_os_clock_settings, build_os_clock_settings_json, build_os_clock_settings_payload,
+    generate_malformed_os_clock_settings_documents, generate_valid_os_clock_settings_documents,
+    invalidate_os_clock_settings_payload, mock_admit_os_clock_settings,
+};
+
+const _: () = assert!(MAX_SETTINGS_OBJECT_KEYS == OsClockSettingKey::ALL.len());
+
+impl OsClockSettingKey {
+    /// Complete ordered array of all closed [`OsClockSettingKey`] variants in declaration order.
+    pub const ALL: [Self; 2] = [Self::AuthorityScope, Self::CallDeadlineMillis];
+
+    /// Returns the canonical snake-case boundary spelling for this configuration setting key.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::AuthorityScope => "authority_scope",
+            Self::CallDeadlineMillis => "call_deadline_millis",
+        }
+    }
+
+    /// Admits a canonical boundary key spelling into [`OsClockSettingKey`] fail-closed.
+    pub fn from_name(spelling: &str) -> OsClockSettingKeyReturn {
+        match spelling {
+            "authority_scope" => Ok(Self::AuthorityScope),
+            "call_deadline_millis" => Ok(Self::CallDeadlineMillis),
+            _ => Err(OsClockConfigurationRefusal::UnknownSettingKey),
+        }
+    }
+}
+
+impl TryFrom<serde_json::Value> for OsClockSettingsPayload {
+    type Error = OsClockConfigurationRefusal;
+
+    fn try_from(value: serde_json::Value) -> OsClockSettingsPayloadReturn {
+        let map = match value {
+            serde_json::Value::Object(map) => map,
+            serde_json::Value::Null
+            | serde_json::Value::Bool(_)
+            | serde_json::Value::Number(_)
+            | serde_json::Value::String(_)
+            | serde_json::Value::Array(_) => {
+                return Err(OsClockConfigurationRefusal::ExpectedJsonObject);
+            }
+        };
+
+        if map.len() > MAX_SETTINGS_OBJECT_KEYS {
+            return Err(OsClockConfigurationRefusal::TooManySettingKeys {
+                actual_key_count: map.len(),
+                max_key_count: MAX_SETTINGS_OBJECT_KEYS,
+            });
+        }
+
+        for key in map.keys() {
+            let _ = OsClockSettingKey::from_name(key)?;
+        }
+
+        let Some(authority_scope_value) = map.get(OsClockSettingKey::AuthorityScope.name()) else {
+            return Err(OsClockConfigurationRefusal::MissingRequiredSetting {
+                setting: OsClockSettingKey::AuthorityScope,
+            });
+        };
+
+        let authority_scope_text = match authority_scope_value {
+            serde_json::Value::String(text) => text,
+            serde_json::Value::Null
+            | serde_json::Value::Bool(_)
+            | serde_json::Value::Number(_)
+            | serde_json::Value::Array(_)
+            | serde_json::Value::Object(_) => {
+                return Err(OsClockConfigurationRefusal::InvalidSettingValueType {
+                    setting: OsClockSettingKey::AuthorityScope,
+                });
+            }
+        };
+
+        if authority_scope_text.len() > MAX_AUTHORITY_SCOPE_SPELLING_BYTE_LENGTH {
+            return Err(OsClockConfigurationRefusal::AuthorityScopeSpellingTooLong {
+                actual_byte_length: authority_scope_text.len(),
+                max_byte_length: MAX_AUTHORITY_SCOPE_SPELLING_BYTE_LENGTH,
+            });
+        }
+
+        let authority_scope = ClockAuthorityScope::from_name(authority_scope_text)
+            .map_err(OsClockConfigurationRefusal::ClockDeclaration)?;
+
+        let call_deadline_millis = match map.get(OsClockSettingKey::CallDeadlineMillis.name()) {
+            None => None,
+            Some(deadline_value) => {
+                let Some(millis) = deadline_value.as_u64() else {
+                    return Err(OsClockConfigurationRefusal::InvalidSettingValueType {
+                        setting: OsClockSettingKey::CallDeadlineMillis,
+                    });
+                };
+                Some(millis)
+            }
+        };
+
+        Ok(Self {
+            authority_scope,
+            call_deadline_millis,
+        })
+    }
+}
+
+impl OsClockSettings {
+    /// Returns the admitted holder-scoped [`ClockAuthorityScope`].
+    #[must_use]
+    pub const fn authority_scope(&self) -> ClockAuthorityScope {
+        self.authority_scope
+    }
+
+    /// Returns the admitted operational call deadline in milliseconds within `MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS`.
+    #[must_use]
+    pub const fn call_deadline_millis(&self) -> u64 {
+        self.call_deadline_millis
+    }
+}
+
+/// Narrows an untrusted [`serde_json::Value`] configuration document on entry, enforces `params.holder_scope_ceiling` and operational call-deadline bounds, and constructs validated [`OsClockSettings`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-06, XA-10, BRANCH-ADMIT-PAYLOAD-REFUSED, BRANCH-ADMIT-AUTHORITY-SCOPE-EXCEEDS-CEILING, BRANCH-ADMIT-CALL-DEADLINE-OUT-OF-BOUNDS, BRANCH-ADMIT-DEFAULT-CALL-DEADLINE, BRANCH-ADMIT-EXPLICIT-CALL-DEADLINE
+/// // Contract: admit_os_clock_settings propagates payload refusals, refuses scope widening beyond holder_scope_ceiling, refuses out-of-bounds deadlines, applies DEFAULT_CALL_DEADLINE_MILLIS when omitted, and admits valid explicit deadlines.
+/// // Arrange: fieldless deps, WallAndMonotonicReadOnly ceiling, and five JSON documents covering payload refusal, scope widening, zero deadline, omitted deadline, and explicit deadline.
+/// // Act: invoke admit_os_clock_settings on all five documents.
+/// // Assert: malformed payload returns ExpectedJsonObject, sleep widening returns AuthorityScopeExceedsHolderCeiling, zero deadline returns CallDeadlineOutOfBounds, omitted deadline admits 5_000 ms, and explicit 1_000 ms admits 1_000 ms.
+/// use adapter_clock_os::settings::{
+///     AdmitOsClockSettingsDeps, AdmitOsClockSettingsParams, DEFAULT_CALL_DEADLINE_MILLIS,
+///     MAX_CALL_DEADLINE_MILLIS, MIN_CALL_DEADLINE_MILLIS, OsClockConfigurationRefusal,
+///     admit_os_clock_settings,
+/// };
+/// use clock_port::declaration::ClockAuthorityScope;
+///
+/// // Arrange
+/// let deps = AdmitOsClockSettingsDeps {};
+/// let params = AdmitOsClockSettingsParams {
+///     holder_scope_ceiling: ClockAuthorityScope::WallAndMonotonicReadOnly,
+/// };
+///
+/// // Act
+/// let payload_err = admit_os_clock_settings(&deps, params, serde_json::Value::Null);
+/// let widening_err = admit_os_clock_settings(
+///     &deps,
+///     params,
+///     serde_json::json!({ "authority_scope": "wall_and_monotonic_read_and_wait" }),
+/// );
+/// let bounds_err = admit_os_clock_settings(
+///     &deps,
+///     params,
+///     serde_json::json!({
+///         "authority_scope": "wall_clock_read_only",
+///         "call_deadline_millis": 0
+///     }),
+/// );
+/// let defaulted = admit_os_clock_settings(
+///     &deps,
+///     params,
+///     serde_json::json!({ "authority_scope": "wall_clock_read_only" }),
+/// )?;
+/// let explicit = admit_os_clock_settings(
+///     &deps,
+///     params,
+///     serde_json::json!({
+///         "authority_scope": "monotonic_read_only",
+///         "call_deadline_millis": 1000
+///     }),
+/// )?;
+///
+/// // Assert
+/// assert_eq!(payload_err, Err(OsClockConfigurationRefusal::ExpectedJsonObject));
+/// assert_eq!(
+///     widening_err,
+///     Err(OsClockConfigurationRefusal::AuthorityScopeExceedsHolderCeiling {
+///         holder_scope_ceiling: ClockAuthorityScope::WallAndMonotonicReadOnly,
+///         requested_scope: ClockAuthorityScope::WallAndMonotonicReadAndWait,
+///     })
+/// );
+/// assert_eq!(
+///     bounds_err,
+///     Err(OsClockConfigurationRefusal::CallDeadlineOutOfBounds {
+///         actual_millis: 0,
+///         min_millis: MIN_CALL_DEADLINE_MILLIS,
+///         max_millis: MAX_CALL_DEADLINE_MILLIS,
+///     })
+/// );
+/// assert_eq!(defaulted.authority_scope(), ClockAuthorityScope::WallClockReadOnly);
+/// assert_eq!(defaulted.call_deadline_millis(), DEFAULT_CALL_DEADLINE_MILLIS);
+/// assert_eq!(explicit.authority_scope(), ClockAuthorityScope::MonotonicReadOnly);
+/// assert_eq!(explicit.call_deadline_millis(), 1_000);
+/// Ok::<(), OsClockConfigurationRefusal>(())
+/// ```
+pub fn admit_os_clock_settings(
+    deps: &AdmitOsClockSettingsDeps,
+    params: AdmitOsClockSettingsParams,
+    payload: serde_json::Value,
+) -> AdmitOsClockSettingsReturn {
+    let &AdmitOsClockSettingsDeps {} = deps;
+    let narrowed = OsClockSettingsPayload::try_from(payload)?;
+
+    if !params
+        .holder_scope_ceiling
+        .permits_scope(narrowed.authority_scope)
+    {
+        return Err(
+            OsClockConfigurationRefusal::AuthorityScopeExceedsHolderCeiling {
+                holder_scope_ceiling: params.holder_scope_ceiling,
+                requested_scope: narrowed.authority_scope,
+            },
+        );
+    }
+
+    let call_deadline_millis = match narrowed.call_deadline_millis {
+        None => DEFAULT_CALL_DEADLINE_MILLIS,
+        Some(millis) => {
+            if !(MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS).contains(&millis) {
+                return Err(OsClockConfigurationRefusal::CallDeadlineOutOfBounds {
+                    actual_millis: millis,
+                    min_millis: MIN_CALL_DEADLINE_MILLIS,
+                    max_millis: MAX_CALL_DEADLINE_MILLIS,
+                });
+            }
+            millis
+        }
+    };
+
+    Ok(OsClockSettings {
+        authority_scope: narrowed.authority_scope,
+        call_deadline_millis,
+    })
+}
+
+impl std::fmt::Display for OsClockConfigurationRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ExpectedJsonObject => {
+                f.write_str("OS clock settings document must be a JSON object")
+            }
+            Self::TooManySettingKeys {
+                actual_key_count,
+                max_key_count,
+            } => write!(
+                f,
+                "OS clock settings object contains {actual_key_count} keys, exceeding maximum {max_key_count}"
+            ),
+            Self::UnknownSettingKey => {
+                f.write_str("OS clock settings object contains an unrecognized setting key")
+            }
+            Self::MissingRequiredSetting { setting } => write!(
+                f,
+                "OS clock settings object is missing required setting {}",
+                setting.name()
+            ),
+            Self::InvalidSettingValueType { setting } => write!(
+                f,
+                "OS clock settings value for {} has an invalid JSON type",
+                setting.name()
+            ),
+            Self::AuthorityScopeSpellingTooLong {
+                actual_byte_length,
+                max_byte_length,
+            } => write!(
+                f,
+                "OS clock setting {} spelling is {actual_byte_length} bytes, exceeding maximum {max_byte_length} bytes",
+                OsClockSettingKey::AuthorityScope.name()
+            ),
+            Self::ClockDeclaration(source) => {
+                write!(f, "OS clock settings declaration refusal: {source}")
+            }
+            Self::AuthorityScopeExceedsHolderCeiling {
+                holder_scope_ceiling,
+                requested_scope,
+            } => write!(
+                f,
+                "OS clock requested authority scope {} exceeds holder scope ceiling {}",
+                requested_scope.name(),
+                holder_scope_ceiling.name()
+            ),
+            Self::CallDeadlineOutOfBounds {
+                actual_millis,
+                min_millis,
+                max_millis,
+            } => write!(
+                f,
+                "OS clock setting {} value {actual_millis} ms lies outside admitted bounds {min_millis}..={max_millis} ms",
+                OsClockSettingKey::CallDeadlineMillis.name()
+            ),
+        }
+    }
+}
+
+impl std::error::Error for OsClockConfigurationRefusal {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::ClockDeclaration(source) => Some(source),
+            Self::ExpectedJsonObject
+            | Self::TooManySettingKeys { .. }
+            | Self::UnknownSettingKey
+            | Self::MissingRequiredSetting { .. }
+            | Self::InvalidSettingValueType { .. }
+            | Self::AuthorityScopeSpellingTooLong { .. }
+            | Self::AuthorityScopeExceedsHolderCeiling { .. }
+            | Self::CallDeadlineOutOfBounds { .. } => None,
+        }
+    }
+}

@@ -1,33 +1,28 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-submission-port-substitute\packages\submission-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.30s
+   Compiling adapter-clock-os v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-clock-os-settings\packages\adapter-clock-os)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.47s
 ────────────
- Nextest run ID b6ad2723-e56b-471c-93b4-b719d405d7ad with nextest profile: measure
-    Starting 22 tests across 1 binary (98 tests skipped)
-        PASS [   0.393s] ( 1/22) submission-port port_substitute::test::setup_and_control::setup_validates_timestamp_and_funding_mode_invariants
-        PASS [   0.437s] ( 2/22) submission-port port_substitute::test::invoke_pre_effect::invoke_outer_pre_effect_states_preserve_single_use_and_emit_deadline_setting
-        PASS [   0.470s] ( 3/22) submission-port port_substitute::test::closed_set_identifiers_order_matches_all_and_btreeset
-        PASS [   0.488s] ( 4/22) submission-port port_substitute::test::mock_and_builders::builders_construct_valid_defaults_across_substitute_and_harness_surface
-        PASS [   0.494s] ( 5/22) submission-port port_substitute::test::invoke_pre_effect::invoke_refuses_tls_zero_rtt_payload_ceiling_chain_and_composition_violations
-        PASS [   0.500s] ( 6/22) submission-port port_substitute::test::invoke_core::invoke_healthy_submit_and_post_effect_revert_or_ambiguous_states
-        PASS [   0.533s] ( 7/22) submission-port port_substitute::test::setup_and_control::control_confirmation_staging_and_observed_refusal_rules
-        PASS [   0.543s] ( 8/22) submission-port port_substitute::test::invoke_provisional_and_query::invoke_query_receipt_covers_absent_pending_refusal_terminal_and_provisional
-        PASS [   0.546s] ( 9/22) submission-port port_substitute::test::port_contract::port_contract_surfaces_baseline_call_contract_failure
-        PASS [   0.560s] (10/22) submission-port port_substitute::test::port_contract::port_contract_stateful_checks_pass_for_self_funded_paymaster_and_relayer
-        PASS [   0.573s] (11/22) submission-port port_substitute::test::invoke_sponsorship::invoke_refuses_sponsorship_budget_and_quota_exhaustion_without_mutation
-        PASS [   0.578s] (12/22) submission-port port_substitute::test::closed_set_identifiers_spelling_display_and_boundary_admission
-        PASS [   0.580s] (13/22) submission-port port_substitute::test::invoke_provisional_and_query::invoke_provisional_hooks_support_idempotency_refunds_and_conflict_refusals
-        PASS [   0.581s] (14/22) submission-port port_substitute::test::port_contract::port_contract_refuses_invalid_config_and_chain_map
-        PASS [   0.582s] (15/22) submission-port port_substitute::test::invoke_core::invoke_enforces_explicit_intent_nonce_replay_and_monotonic_floor
-        PASS [   0.583s] (16/22) submission-port port_substitute::test::setup_and_control::control_state_clock_budget_and_snapshot_methods
-        PASS [   0.585s] (17/22) submission-port port_substitute::test::mock_and_builders::mock_run_submission_port_contract_reports_or_surfaces_subject_preparation
-        PASS [   0.598s] (18/22) submission-port port_substitute::test::debug_display_secret_free_and_error_source_delegation
-        PASS [   0.601s] (19/22) submission-port port_substitute::test::invoke_pre_effect::invoke_refuses_fresh_envelope_for_non_submit_operations
-        PASS [   0.614s] (20/22) submission-port port_substitute::test::factory_and_driver::factory_preparation_and_driver_confirmation_and_clock_controls
-        PASS [   4.587s] (21/22) submission-port port_substitute::test::port_contract::port_contract_detects_policy_and_lifecycle_violations
-        PASS [  13.638s] (22/22) submission-port port_substitute::test::port_contract::port_contract_passes_end_to_end_for_self_funded_paymaster_and_relayer
+ Nextest run ID e4b39a21-5f83-4fe8-95a8-c08548bc7b63 with nextest profile: measure
+    Starting 20 tests across 1 binary
+        PASS [   0.313s] ( 1/20) adapter-clock-os settings::test::payload_try_from_refuses_objects_exceeding_max_settings_keys_ahead_of_key_scan
+        PASS [   0.331s] ( 2/20) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_non_string_authority_scope_values
+        PASS [   0.405s] ( 3/20) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_refuses_every_widening_authority_scope_pair
+        PASS [   0.450s] ( 4/20) adapter-clock-os settings::test::setting_key_satisfies_canonical_closed_set_ord_and_btreeset_order
+        PASS [   0.455s] ( 5/20) adapter-clock-os settings::test_admit_and_errors::configuration_refusal_display_and_error_source_cover_all_nine_variants
+        PASS [   0.467s] ( 6/20) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_unknown_authority_scope_and_preserves_declaration_error
+        PASS [   0.479s] ( 7/20) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_propagates_payload_refusals_before_ceiling_or_bounds
+        PASS [   0.495s] ( 8/20) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_admits_explicit_deadlines_and_matches_function_signature
+        PASS [   0.495s] ( 9/20) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_all_non_u64_call_deadline_millis_values
+        PASS [   0.495s] (10/20) adapter-clock-os settings::test::setting_key_name_and_operational_constants_match_declared_bounds
+        PASS [   0.496s] (11/20) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_applies_default_deadline_when_omitted
+        PASS [   0.499s] (12/20) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_refuses_out_of_bounds_call_deadlines
+        PASS [   0.500s] (13/20) adapter-clock-os settings::test_admit_and_errors::valid_and_malformed_settings_generators_and_proptest_strategies_conform
+        PASS [   0.502s] (14/20) adapter-clock-os settings::test_payload_values::payload_try_from_narrows_valid_documents_with_omitted_and_explicit_deadlines
+        PASS [   0.511s] (15/20) adapter-clock-os settings::test::payload_try_from_refuses_missing_required_authority_scope
+        PASS [   0.514s] (16/20) adapter-clock-os settings::test::payload_try_from_refuses_unknown_keys_ahead_of_value_parsing
+        PASS [   0.518s] (17/20) adapter-clock-os settings::test::payload_try_from_refuses_all_non_object_json_values
+        PASS [   0.519s] (18/20) adapter-clock-os settings::test::setting_key_from_name_admits_canonical_spellings
+        PASS [   0.520s] (19/20) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_overlong_authority_scope_spellings_by_utf8_byte_length
+        PASS [   0.527s] (20/20) adapter-clock-os settings::test::setting_key_from_name_refuses_unknown_spellings
 ────────────
-     Summary [  13.639s] 22 tests run: 22 passed, 98 skipped
+     Summary [   0.527s] 20 tests run: 20 passed, 0 skipped

@@ -1,8 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-   Doc-tests submission_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+   Doc-tests adapter_clock_os
 
-running 0 tests
+running 5 tests
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockConfigurationRefusal (line 233) ... ok
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettingKey (line 35) ... ok
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettings (line 183) ... ok
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettingsPayload (line 77) ... ok
+test packages\adapter-clock-os\src\settings\mod.rs - settings::admit_os_clock_settings (line 266) ... ok
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 2.76s; merged doctests compilation took 2.62s
+all doctests ran in 0.77s; merged doctests compilation took 0.69s
