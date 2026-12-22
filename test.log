@@ -1,23 +1,27 @@
-info: experimental features enabled: wrapper-scripts
     Blocking waiting for file lock on package cache
-   Compiling claim-verifier-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-claim-verifier-acceptance\packages\claim-verifier-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.81s
+info: experimental features enabled: wrapper-scripts
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
 ────────────
- Nextest run ID 002762c2-1d13-4e22-8bed-894370a39661 with nextest profile: measure
-    Starting 14 tests across 1 binary (23 tests skipped)
-        PASS [   0.220s] ( 1/14) claim-verifier-port acceptance::test::shared_checks_refuse_unsupported_operation_input_mismatch_and_missing_slot_relations
-        PASS [   0.245s] ( 2/14) claim-verifier-port acceptance::test_verify::verify_voucher_refuses_voucher_form_key_form_and_key_status_violations
-        PASS [   0.248s] ( 3/14) claim-verifier-port acceptance::test_request_status::request_voucher_admits_valid_base_dual_and_chain_pq_compositions
-        PASS [   0.250s] ( 4/14) claim-verifier-port acceptance::test_request::request_voucher_refuses_invalid_proof_material_forms_and_covered_record_bounds
-        PASS [   0.255s] ( 5/14) claim-verifier-port acceptance::test_shared_bounds::shared_checks_refuse_bound_overflows_and_signature_scheme_collaborator_mismatch
-        PASS [   0.257s] ( 6/14) claim-verifier-port acceptance::test_request_status::request_voucher_refuses_key_status_shape_mismatch_and_non_active_keys
-        PASS [   0.264s] ( 7/14) claim-verifier-port acceptance::test_query_verify_and_refusal::refusal_display_and_error_source_cover_all_variants_secret_free
-        PASS [   0.265s] ( 8/14) claim-verifier-port acceptance::test_query_verify_and_refusal::verify_voucher_admits_active_and_allowed_rotated_keys_across_both_chains
-        PASS [   0.269s] ( 9/14) claim-verifier-port acceptance::test::acceptance_and_mock_match_named_function_pointer_signature
-        PASS [   0.271s] (10/14) claim-verifier-port acceptance::test_request::request_voucher_refuses_voucher_form_proof_class_and_tls_profile_mismatches
-        PASS [   0.272s] (11/14) claim-verifier-port acceptance::test_query::key_query_refuses_tls_key_form_limit_and_key_status_shape_violations
-        PASS [   0.275s] (12/14) claim-verifier-port acceptance::test_shared_bounds::shared_checks_refuse_namespace_principal_and_tls_profile_mismatches
-        PASS [   0.276s] (13/14) claim-verifier-port acceptance::test::closed_set_order_and_key_role_spellings_are_canonical
-        PASS [   0.289s] (14/14) claim-verifier-port acceptance::test_query_verify_and_refusal::key_query_admits_valid_composition_and_inherits_output_form
+ Nextest run ID ad85e734-e254-4209-b230-f41b44f60af7 with nextest profile: measure
+    Starting 19 tests across 1 binary (19 tests skipped)
+        PASS [   0.246s] ( 1/19) submission-port error::test_traits_and_recovery::accessors_replayed_settlement_and_opaque_member_downcast_behave_as_specified
+        PASS [   0.248s] ( 2/19) submission-port error::test_constructors::from_member_source_refuses_recovery_action_mismatch_and_preserves_intent
+        PASS [   0.271s] ( 3/19) submission-port error::test_refusal_detail::identifier_boundary_name_admission_accepts_canonical_and_refuses_non_canonical
+        PASS [   0.275s] ( 4/19) submission-port error::test_equality_and_construction::outer_equality_ignores_opaque_source_and_checks_single_use_payloads_in_tests
+        PASS [   0.286s] ( 5/19) submission-port error::test_constructors::from_refusal_detail_refuses_disposition_mismatch_and_disallowed_single_use_intent
+        PASS [   0.309s] ( 6/19) submission-port error::test_constructors::from_member_source_constructs_valid_errors_across_all_dispositions
+        PASS [   0.316s] ( 7/19) submission-port error::test::closed_set_order_and_send_sync_static_bounds_hold
+        PASS [   0.316s] ( 8/19) submission-port error::test_refusal_detail::refusal_detail_name_display_matrix_recovery_and_payment_asset_form_hold
+        PASS [   0.319s] ( 9/19) submission-port error::test::narrowed_subset_widenings_match_policy_predicates_one_to_one
+        PASS [   0.320s] (10/19) submission-port error::test_typed_constructors::from_typed_member_source_constructs_all_four_arms_infallibly
+        PASS [   0.332s] (11/19) submission-port error::test_traits_and_recovery::single_use_form_inspection_and_consuming_recovery_extraction_preserve_intent
+        PASS [   0.335s] (12/19) submission-port error::test_equality_and_construction::construction_reason_and_construction_error_traits_behave_as_specified
+        PASS [   0.336s] (13/19) submission-port error::test_constructors::from_member_source_refuses_single_use_intent_on_settled_or_ambiguous_dispositions
+        PASS [   0.336s] (14/19) submission-port error::test_constructors::from_refusal_detail_refuses_unselected_mismatch_and_invalid_domain_policies
+        PASS [   0.341s] (15/19) submission-port error::test_constructors::from_refusal_detail_constructs_valid_errors_for_all_twelve_details
+        PASS [   0.342s] (16/19) submission-port error::test::closed_set_names_and_display_match_declared_spellings
+        PASS [   0.342s] (17/19) submission-port error::test_traits_and_recovery::debug_display_are_secret_free_and_error_source_chain_matches_spec
+        PASS [   0.346s] (18/19) submission-port error::test_refusal_detail::disposition_predicates_and_recovery_action_matrix_hold
+        PASS [   0.350s] (19/19) submission-port error::test_typed_constructors::from_typed_refusal_constructs_every_pre_effect_unselected_lease_and_settled_arm
 ────────────
-     Summary [   0.290s] 14 tests run: 14 passed, 23 skipped
+     Summary [   0.350s] 19 tests run: 19 passed, 19 skipped

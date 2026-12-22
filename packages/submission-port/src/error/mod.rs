@@ -210,3 +210,32 @@
 //!   Decision: `reason` borrows `&self.reason`; `unconsumed_signed_intent_form` projects `SignedIntentProduct::form_descriptor` without consuming; `into_unconsumed_signed_intent` unboxes and moves out `Option<SignedIntentProduct>`; `Debug` and `Display` render `reason` and `Option<SignedIntentFormDescriptor>` alone; `Error::source` returns `Some(&self.reason)` on `SubmissionErrorConstructionError` and `None` on `SubmissionErrorConstructionReason`; and `PartialEq` compares `reason` plus form descriptor (production) or constant-time `SignedIntentProduct` equality (`test-support`).
 //!   Dependency: `SignedIntentProduct::form_descriptor`, `SubmissionErrorDomain::name`, `SubmissionDisposition::name`, `SubmissionRecoveryAction::name`, `SubmissionRefusalDetail::fmt`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: returns the exact borrowed/moved value, `Option<&(dyn std::error::Error + 'static)>`, `bool`, or secret-free `std::fmt::Result`.
+
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod narrowed_subsets;
+mod refusal_detail;
+mod submission_error;
+mod submission_error_traits;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_constructors;
+#[cfg(test)]
+mod test_equality_and_construction;
+#[cfg(test)]
+mod test_refusal_detail;
+#[cfg(test)]
+mod test_traits_and_recovery;
+#[cfg(test)]
+mod test_typed_constructors;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;

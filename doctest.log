@@ -1,12 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
-   Doc-tests claim_verifier_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+   Doc-tests submission_port
 
-running 4 tests
-test packages\claim-verifier-port\src\acceptance\interface.rs - acceptance::interface::ClaimVerifierKeyStatusExpectation (line 72) ... ok
-test packages\claim-verifier-port\src\acceptance\evaluate.rs - acceptance::evaluate::admit_claim_verifier_composition (line 222) ... ok
-test packages\claim-verifier-port\src\acceptance\evaluate.rs - acceptance::evaluate::admit_claim_verifier_composition (line 363) ... ok
-test packages\claim-verifier-port\src\acceptance\interface.rs - acceptance::interface::ClaimVerifierKeyRole (line 37) ... ok
+running 3 tests
+test packages\submission-port\src\error\interface_identifiers.rs - error::interface_identifiers::SubmissionDisposition (line 26) ... ok
+test packages\submission-port\src\error\interface_error.rs - error::interface_error::SubmissionError (line 402) ... ok
+test packages\submission-port\src\error\interface_error.rs - error::interface_error::SubmissionRefusalDetail (line 29) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.02s
 
-all doctests ran in 1.88s; merged doctests compilation took 1.74s
+all doctests ran in 1.66s; merged doctests compilation took 1.54s
