@@ -1,5 +1,4 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking claim-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-claim-stage-reconcile\packages\claim-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.99s
+    Checking adapter-filesystem-os v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-adapter-filesystem-os\packages\adapter-filesystem-os)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.83s
