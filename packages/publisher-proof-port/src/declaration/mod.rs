@@ -150,7 +150,139 @@
 //! - `BRANCH-ERROR-SOURCE-NONE`: Condition: `self` is any boundary, framing, plan-parameter, declaration, or domain-invariant variant originating directly in `publisher-proof-port/declaration`. Decision: exhaustive `match` identifies zero underlying callee error source. Dependency: none. Outcome: returns `None`.
 //!
 //! Branches (`#[cfg(any(test, feature = "test-support"))]` `run_publisher_proof_declaration_form_conformance`):
-//! - `BRANCH-CONFORMANCE-RUNNER-VALID-DECODE-FAILED`: Condition: any persisted valid regression case or seeded valid evidence/verdict sample fails `decode_receipt` under its declared form descriptor. Decision: halts conformance verification immediately reporting the failing check and sample error. Dependency: `PublisherProofEvidenceProduct::decode_receipt` and `PublisherProofVerdictProduct::decode_receipt`. Outcome: returns `Err(PublisherProofConformanceError::ValidSampleDecodeFailed { check, error })`.
-//! - `BRANCH-CONFORMANCE-RUNNER-NON-DETERMINISTIC-REENCODE`: Condition: re-encoding a decoded valid evidence or verdict view through `try_new` fails or differs under constant-time/exact equality from the original product. Decision: halts conformance verification reporting non-deterministic encoding. Dependency: `PublisherProofEvidenceProduct::try_new` and `PublisherProofVerdictProduct::try_new`. Outcome: returns `Err(PublisherProofConformanceError::NonDeterministicReencode { check })`.
-//! - `BRANCH-CONFORMANCE-RUNNER-MALFORMED-ACCEPTED`: Condition: any persisted malformed regression case or shrinking malformed evidence/verdict sample returns `Ok` from `decode_receipt`. Decision: halts conformance verification reporting fail-open receipt decoding. Dependency: `PublisherProofEvidenceProduct::decode_receipt` and `PublisherProofVerdictProduct::decode_receipt`. Outcome: returns `Err(PublisherProofConformanceError::MalformedSampleAccepted { check })`.
-//! - `BRANCH-CONFORMANCE-RUNNER-PASS`: Condition: every persisted regression fixture (replayed ahead of generated samples) and every seeded valid and malformed sample across all `ALL_EVIDENCE_FORM_DESCRIPTORS` and `ALL_VERDICT_FORM_DESCRIPTORS` variants passes round-trip determinism or fail-closed refusal. Decision: accumulates verified case count with `usize::saturating_add(1)`. Dependency: `arb_publisher_proof_evidence_product`, `arb_publisher_proof_verdict_product`, `arb_malformed_publisher_proof_evidence_product`, and `arb_malformed_publisher_proof_verdict_product`. Outcome: returns `Ok(PublisherProofConformanceSuccessReturn { cases_verified })`.
+//! - `BRANCH-CONFORMANCE-RUNNER-VALID-DECODE-FAILED`: Condition: any persisted valid regression view is refused by `try_new`, or any persisted valid regression case or seeded valid evidence/verdict sample fails `decode_receipt` under its declared form descriptor. Decision: halts conformance verification immediately reporting the failing check and sample error. Dependency: `PublisherProofEvidenceProduct::try_new`, `PublisherProofVerdictProduct::try_new`, `PublisherProofEvidenceProduct::decode_receipt`, and `PublisherProofVerdictProduct::decode_receipt`. Outcome: returns `Err(PublisherProofConformanceError::ValidSampleDecodeFailed { check, error })`.
+//! - `BRANCH-CONFORMANCE-RUNNER-NON-DETERMINISTIC-REENCODE`: Condition: re-encoding a decoded valid evidence or verdict view through `try_new` fails or differs under constant-time/exact equality from the original product, or a seeded valid sample's failure does not recur on its shrunk case. Decision: halts conformance verification reporting non-deterministic encoding. Dependency: `PublisherProofEvidenceProduct::try_new` and `PublisherProofVerdictProduct::try_new`. Outcome: returns `Err(PublisherProofConformanceError::NonDeterministicReencode { check })`.
+//! - `BRANCH-CONFORMANCE-RUNNER-MALFORMED-ACCEPTED`: Condition: any persisted malformed regression case or shrinking malformed evidence/verdict sample returns `Ok` from `decode_receipt`, or a shrinking malformed sample's failure does not recur on its shrunk case. Decision: halts conformance verification reporting fail-open receipt decoding. Dependency: `PublisherProofEvidenceProduct::decode_receipt` and `PublisherProofVerdictProduct::decode_receipt`. Outcome: returns `Err(PublisherProofConformanceError::MalformedSampleAccepted { check })`.
+//! - `BRANCH-CONFORMANCE-RUNNER-PASS`: Condition: every persisted regression fixture (replayed ahead of generated samples) and every seeded valid and malformed sample across all `ALL_EVIDENCE_FORM_DESCRIPTORS` and `ALL_VERDICT_FORM_DESCRIPTORS` variants passes round-trip determinism or fail-closed refusal. Decision: accumulates verified case count with `usize::saturating_add(1)`. Dependency: `arb_publisher_proof_evidence_product_for_form`, `arb_publisher_proof_verdict_product_for_form`, `arb_malformed_publisher_proof_evidence_product`, and `arb_malformed_publisher_proof_verdict_product`. Outcome: returns `Ok(PublisherProofConformanceSuccessReturn { cases_verified })`.
+
+mod error_display;
+mod framing;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_products;
+mod plan_and_decl;
+mod products_evidence;
+mod products_verdict;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_verdict;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance_and_fuzz;
+#[cfg(test)]
+mod test_evidence;
+#[cfg(test)]
+mod test_plan_and_decl;
+#[cfg(test)]
+mod test_verdict;
+
+pub use self::interface::{
+    MAX_COVERED_VERSION_COUNT, MAX_DECLARED_FORMS_PER_MEMBER,
+    MAX_MAINTAINER_OAUTH_EVIDENCE_ENCODED_BYTES, MAX_MAINTAINER_OAUTH_VERDICT_ENCODED_BYTES,
+    MAX_OAUTH_TOKEN_BYTES, MAX_PACKAGE_NAME_BYTES, MAX_PACKAGE_NAMESPACE_BYTES,
+    MAX_PROOF_VALIDITY_WINDOW_SECONDS, MAX_PROVENANCE_EVIDENCE_ENCODED_BYTES,
+    MAX_PROVENANCE_VERDICT_ENCODED_BYTES, MAX_REPOSITORY_URI_BYTES, MAX_SIGSTORE_BUNDLE_BYTES,
+    MIN_COVERED_VERSION_COUNT, MIN_OAUTH_TOKEN_BYTES, MIN_PACKAGE_NAME_BYTES,
+    MIN_PACKAGE_NAMESPACE_BYTES, MIN_PROOF_VALIDITY_WINDOW_SECONDS, MIN_REPOSITORY_URI_BYTES,
+    MIN_SIGSTORE_BUNDLE_BYTES, OAuthProviderScope, OAuthProviderScopeAdmissionReturn,
+    PUBLISHER_PROOF_KEYED_DIGEST_CUSTOMIZATION, PackageProvenanceAvailability,
+    PackageProvenanceAvailabilityAdmissionReturn, PublisherProofCrashRepetitionPolicy,
+    PublisherProofCrashRepetitionPolicyAdmissionReturn, PublisherProofDomain,
+    PublisherProofDomainAdmissionReturn, PublisherProofEncodingVersion,
+    PublisherProofEncodingVersionAdmissionReturn, PublisherProofEvidenceFormDescriptor,
+    PublisherProofFieldInheritance, PublisherProofFinalityMode,
+    PublisherProofFinalityModeAdmissionReturn, PublisherProofIdentifier,
+    PublisherProofIdentifierAdmissionReturn, PublisherProofInheritedField,
+    PublisherProofInheritedFieldAdmissionReturn, PublisherProofInputSlot,
+    PublisherProofInputSlotAdmissionReturn, PublisherProofMemberDeclaration,
+    PublisherProofMemberDeclarationConstructorParams, PublisherProofMemberDeclarationTryNewReturn,
+    PublisherProofPlanParams, PublisherProofPlanParamsConstructorParams,
+    PublisherProofPlanParamsTryNewReturn, PublisherProofPurpose,
+    PublisherProofPurposeAdmissionReturn, PublisherProofUtf8Field,
+    PublisherProofUtf8FieldAdmissionReturn, PublisherProofVerdictFormDescriptor,
+    SigstoreTransparencyPolicy, SigstoreTransparencyPolicyAdmissionReturn,
+};
+pub use self::interface_error::PublisherProofDeclarationError;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    MalformedEvidenceSample, MalformedVerdictSample, PublisherProofConformanceCheck,
+    PublisherProofConformanceDeps, PublisherProofConformanceError, PublisherProofConformanceFn,
+    PublisherProofConformanceParams, PublisherProofConformancePayload,
+    PublisherProofConformanceRegressionCase, PublisherProofConformanceReturn,
+    PublisherProofConformanceSample, PublisherProofConformanceSuccessReturn,
+    PublisherProofDeclarationFuzzRegressionCase, PublisherProofEvidenceProductStrategy,
+    PublisherProofVerdictProductStrategy,
+};
+pub use self::interface_products::{
+    MaintainerOauthEvidenceView, PublisherProofEvidenceConstructorParams,
+    PublisherProofEvidenceDecodeReceiptReturn, PublisherProofEvidenceKeyedDigestParams,
+    PublisherProofEvidenceProduct, PublisherProofEvidenceReceiptParams,
+    PublisherProofEvidenceTryNewReturn, PublisherProofEvidenceView,
+    PublisherProofKeyedDigestReturn, PublisherProofVerdictConstructorParams,
+    PublisherProofVerdictDecodeReceiptReturn, PublisherProofVerdictProduct,
+    PublisherProofVerdictReceiptParams, PublisherProofVerdictTryNewReturn,
+    PublisherProofVerdictView, SigstoreProvenanceEvidenceView, VerifiedMaintainerOauthVerdictView,
+    VerifiedProvenanceVerdictView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ALL_EVIDENCE_FORM_DESCRIPTORS, ALL_VERDICT_FORM_DESCRIPTORS, MalformedEvidenceSampleOverrides,
+    MalformedVerdictSampleOverrides, PublisherProofConformanceDepsOverrides,
+    PublisherProofConformanceParamsOverrides, PublisherProofConformancePayloadOverrides,
+    PublisherProofConformanceRegressionCaseOverrides,
+    PublisherProofConformanceSuccessReturnOverrides,
+    PublisherProofDeclarationFuzzRegressionCaseOverrides, PublisherProofFieldInheritanceOverrides,
+    PublisherProofMemberDeclarationConstructorParamsOverrides,
+    PublisherProofPlanParamsConstructorParamsOverrides, build_malformed_evidence_sample,
+    build_malformed_verdict_sample, build_publisher_proof_conformance_deps,
+    build_publisher_proof_conformance_params, build_publisher_proof_conformance_payload,
+    build_publisher_proof_conformance_regression_case,
+    build_publisher_proof_conformance_success_return,
+    build_publisher_proof_declaration_fuzz_regression_case,
+    build_publisher_proof_field_inheritance, build_publisher_proof_member_declaration,
+    build_publisher_proof_member_declaration_constructor_params, build_publisher_proof_plan_params,
+    build_publisher_proof_plan_params_constructor_params,
+    mock_run_publisher_proof_declaration_form_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::run_publisher_proof_declaration_form_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_products::{
+    MaintainerOauthEvidenceViewOverrides, PublisherProofEvidenceConstructorParamsOverrides,
+    PublisherProofEvidenceKeyedDigestParamsOverrides, PublisherProofEvidenceReceiptParamsOverrides,
+    SigstoreProvenanceEvidenceViewOverrides, build_maintainer_oauth_evidence_view,
+    build_publisher_proof_evidence_constructor_params,
+    build_publisher_proof_evidence_keyed_digest_params, build_publisher_proof_evidence_product,
+    build_publisher_proof_evidence_product_from_secret,
+    build_publisher_proof_evidence_receipt_params, build_sigstore_provenance_evidence_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_publisher_proof_evidence_product, arb_publisher_proof_evidence_product_for_form,
+    arb_publisher_proof_verdict_product, arb_publisher_proof_verdict_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_malformed::{
+    arb_malformed_publisher_proof_evidence_product, arb_malformed_publisher_proof_verdict_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_verdict::{
+    PublisherProofVerdictConstructorParamsOverrides, PublisherProofVerdictReceiptParamsOverrides,
+    VerifiedMaintainerOauthVerdictViewOverrides, VerifiedProvenanceVerdictViewOverrides,
+    build_publisher_proof_verdict_constructor_params, build_publisher_proof_verdict_product,
+    build_publisher_proof_verdict_product_from_bytes, build_publisher_proof_verdict_receipt_params,
+    build_verified_maintainer_oauth_verdict_view, build_verified_provenance_verdict_view,
+};

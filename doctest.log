@@ -1,15 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-   Doc-tests package_host_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+   Doc-tests publisher_proof_port
 
-running 7 tests
-test packages\package-host-port\src\call\interface_contract.rs - call::interface_contract::PackageHostConsumerContractCheck (line 90) ... ok
-test packages\package-host-port\src\call\interface_contract.rs - call::interface_contract::PackageHostContractViolation (line 238) ... ok
-test packages\package-host-port\src\call\dispatch.rs - call::dispatch::call_package_host (line 261) ... ok
-test packages\package-host-port\src\call\interface.rs - call::interface::PackageHostCallDepsError (line 87) ... ok
-test packages\package-host-port\src\call\interface.rs - call::interface::PackageHostCallDeps (line 144) ... ok
-test packages\package-host-port\src\call\interface.rs - call::interface::PackageHostCallParams (line 187) ... ok
-test packages\package-host-port\src\call\interface_contract.rs - call::interface_contract::PackageHostProducerContractCheck (line 44) ... ok
+running 5 tests
+test packages\publisher-proof-port\src\declaration\interface.rs - declaration::interface::PublisherProofPurpose (line 190) ... ok
+test packages\publisher-proof-port\src\declaration\interface_products.rs - declaration::interface_products::PublisherProofEvidenceProduct (line 123) ... ok
+test packages\publisher-proof-port\src\declaration\interface.rs - declaration::interface::PublisherProofIdentifier (line 139) ... ok
+test packages\publisher-proof-port\src\declaration\interface.rs - declaration::interface::PublisherProofPlanParams (line 386) ... ok
+test packages\publisher-proof-port\src\declaration\interface_products.rs - declaration::interface_products::PublisherProofVerdictProduct (line 310) ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 1.95s; merged doctests compilation took 1.80s
+all doctests ran in 1.55s; merged doctests compilation took 1.42s

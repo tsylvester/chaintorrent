@@ -1,26 +1,32 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Compiling publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-spare-08\packages\publisher-proof-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.17s
 ────────────
- Nextest run ID c1f65bed-ca9e-4549-89bc-e132290554d9 with nextest profile: measure
-    Starting 19 tests across 1 binary (91 tests skipped)
-        PASS [   0.265s] ( 1/19) package-host-port call::test_call_dispatch::call_refuses_single_use_inputs_and_disallowed_idempotency_scopes
-        PASS [   0.291s] ( 2/19) package-host-port call::test_call_dispatch::call_refuses_unselected_identifier_and_recovers_single_use_intact
-        PASS [   0.318s] ( 3/19) package-host-port call::test_call_dispatch::call_dispatches_and_verifies_outputs_across_all_three_operations
-        PASS [   0.319s] ( 4/19) package-host-port call::test_call_refusals::call_refuses_ceiling_commitment_and_policy_violations_pre_decode
-        PASS [   0.321s] ( 5/19) package-host-port call::test_contract_runners::producer_contract_verifies_all_forms_and_bounds_on_compliant_port
-        PASS [   0.352s] ( 6/19) package-host-port call::test_contract_types::standalone_function_mocks_implement_fn_aliases_and_return_valid_values
-        PASS [   0.356s] ( 7/19) package-host-port call::test_call_dispatch::call_refuses_nonconforming_member_outputs_at_exit_boundary
-        PASS [   0.357s] ( 8/19) package-host-port call::test_call_dispatch::call_propagates_member_errors_intact_with_downcast_and_bound_telemetry
-        PASS [   0.360s] ( 9/19) package-host-port call::test_deps_and_order::call_params_and_payload_conversion_preserve_custody_and_hide_secrets
-        PASS [   0.363s] (10/19) package-host-port call::test_contract_types::contract_check_names_and_secret_free_debug_match_contract
-        PASS [   0.364s] (11/19) package-host-port call::test_contract_runners::consumer_contract_verifies_all_six_checks_on_compliant_port
-        PASS [   0.366s] (12/19) package-host-port call::test_contract_runners::producer_contract_reports_exact_violations_on_corpus_and_member_faults
-        PASS [   0.367s] (13/19) package-host-port call::test_contract_runners::consumer_contract_reports_exact_violations_on_faulty_ports_and_corpus
-        PASS [   0.377s] (14/19) package-host-port call::test_call_dispatch::call_refuses_zero_observed_timestamp_and_recovers_single_use
-        PASS [   0.377s] (15/19) package-host-port call::test_deps_and_order::registered_member_constructs_inspects_and_formats_debug
-        PASS [   0.378s] (16/19) package-host-port call::test_call_refusals::call_refuses_cross_wired_and_mismatched_input_receipt_forms
-        PASS [   0.381s] (17/19) package-host-port call::test_deps_and_order::closed_set_enums_and_records_order_canonically
-        PASS [   0.381s] (18/19) package-host-port call::test_contract_types::contract_violation_display_and_error_source_cover_all_variants
-        PASS [   0.391s] (19/19) package-host-port call::test_deps_and_order::call_deps_wiring_validation_and_error_surface_match_contract
+ Nextest run ID 7533563c-38a2-495b-a93d-2f07b6808572 with nextest profile: measure
+    Starting 24 tests across 1 binary
+        PASS [   0.363s] ( 1/24) publisher-proof-port declaration::test_verdict::verdict_encode_refuses_form_mismatch_and_domain_violations
+        PASS [   0.362s] ( 2/24) publisher-proof-port declaration::test_plan_and_decl::plan_params_admits_valid_plans_and_enforces_member_strength_and_availability
+        PASS [   0.364s] ( 3/24) publisher-proof-port declaration::test_conformance_and_fuzz::conformance_runner_handles_non_deterministic_reencode_error_arm
+        PASS [   0.366s] ( 4/24) publisher-proof-port declaration::test_verdict::verdict_keyed_digest_computes_deterministic_tag_and_refuses_oversized_context
+        PASS [   0.450s] ( 5/24) publisher-proof-port declaration::test_evidence::evidence_decode_refuses_mismatched_oversized_malformed_and_invalid_domain_frames
+        PASS [   0.453s] ( 6/24) publisher-proof-port declaration::test_conformance_and_fuzz::conformance_runner_passes_persisted_regressions_and_all_seeded_forms
+        PASS [   0.461s] ( 7/24) publisher-proof-port declaration::test_evidence::evidence_encode_refuses_form_mismatch_and_every_domain_violation
+        PASS [   0.463s] ( 8/24) publisher-proof-port declaration::test_evidence::evidence_keyed_digest_computes_deterministic_tag_and_refuses_oversized_context
+        PASS [   0.475s] ( 9/24) publisher-proof-port declaration::test_plan_and_decl::member_declaration_refuses_empty_mismatched_class_and_non_bijective_forms
+        PASS [   0.483s] (10/24) publisher-proof-port declaration::test::identifier_strength_ordering_and_availability_prevent_oauth_laundering
+        PASS [   0.485s] (11/24) publisher-proof-port declaration::test::closed_sets_and_form_descriptors_follow_strict_canonical_order
+        PASS [   0.486s] (12/24) publisher-proof-port declaration::test_verdict::verdict_product_round_trips_all_forms_and_projects_view_accessors
+        PASS [   0.487s] (13/24) publisher-proof-port declaration::test_plan_and_decl::plan_params_refuses_out_of_bounds_validity_window
+        PASS [   0.493s] (14/24) publisher-proof-port declaration::test_plan_and_decl::member_declaration_admits_valid_members_and_resolves_form_lookups
+        PASS [   0.572s] (15/24) publisher-proof-port declaration::test_conformance_and_fuzz::persisted_fuzz_regression_cases_replay_cleanly_without_panics
+        PASS [   0.575s] (16/24) publisher-proof-port declaration::test::evidence_and_verdict_form_descriptors_project_exact_metadata_and_inheritance
+        PASS [   0.589s] (17/24) publisher-proof-port declaration::test_plan_and_decl::member_declaration_refuses_effect_inner_selection_and_validity_violations
+        PASS [   0.592s] (18/24) publisher-proof-port declaration::test_verdict::verdict_decode_refuses_empty_mismatched_malformed_and_invalid_domain_frames
+        PASS [   0.592s] (19/24) publisher-proof-port declaration::test::proof_purpose_binds_exact_deployment_authority_posture
+        PASS [   0.592s] (20/24) publisher-proof-port declaration::test_evidence::evidence_product_round_trips_all_forms_and_hides_secret_bytes
+        PASS [   0.593s] (21/24) publisher-proof-port declaration::test::closed_identifiers_round_trip_names_and_wire_codes_and_refuse_unknowns
+        PASS [   0.596s] (22/24) publisher-proof-port declaration::test_plan_and_decl::plan_params_refuses_authority_posture_mismatch
+        PASS [   0.597s] (23/24) publisher-proof-port declaration::test_verdict::declaration_error_display_is_secret_free_and_sources_only_upstream_callees
+        PASS [   0.600s] (24/24) publisher-proof-port declaration::test_conformance_and_fuzz::conformance_runner_reports_valid_decode_failure_and_malformed_acceptance
 ────────────
-     Summary [   0.392s] 19 tests run: 19 passed, 91 skipped
+     Summary [   0.601s] 24 tests run: 24 passed, 0 skipped
