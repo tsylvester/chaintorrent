@@ -55,4 +55,14 @@
 //!   - Inside `ResolutionStageCallFuture<'a>`, implementers never block executor threads and never hold a lock guard or borrowed cell across an `.await` point; cancel-safe deadlines bound hedge timers, grant waits (`MIN_GRANT_WAIT_BUDGET_MILLIS..=MAX_GRANT_WAIT_BUDGET_MILLIS`), and active health probes.
 //!   - `Fresh` payloads preserve all unconsumed `SignedIntentProduct` and `SingleUseWrapper` inputs across `ValueRefusal` and `PreEffectFailure` via move recovery in `ResolutionStageError`, while `SettledPostEffectFailure`, `AmbiguousInFlightFailure`, `ReplayedFailure`, `AlreadyClaimedSingleUseOutput`, and `ResumeByKey` carry empty `ResolutionStageUnconsumedSingleUseInputs`; `ResumeByKey` carries `expected_fencing_token` and optional data-only `ObservedSettlementOutcome` (zero stored errors or error codes) under `ExecutionStageIdempotencyKey` and `CompatibilityStatementFormDescriptor` / `DeploymentHashCardFormDescriptor` / `ReleaseCompatibilitySetFormDescriptor` ([`protocol_products::compatibility_suite`]) form invariants.
 //!
-//! Verification (interface-only folder): this folder exports only the public `IResolutionStagePort` trait and its two public type aliases (`ResolutionStageCallReturn` and `ResolutionStageCallFuture`) with zero production functions, so it carries no branch contract and proves all eleven `Requirements:` tags through executable `///` documentation examples with `Covers:` headers on the public items alongside `#[cfg(test)]` unit tests in `test.rs` checking `dyn`-compatibility, `Send + Sync` object bounds, `Send` future bounds, direct two-arm returns, and pre-effect single-use recovery.
+//! Verification (interface-only folder): this folder exports only the public `IResolutionStagePort` trait and its two public type aliases (`ResolutionStageCallReturn` and `ResolutionStageCallFuture`) with zero production functions, so it carries no branch contract and proves all eleven `Requirements:` tags through executable `///` documentation examples with `Covers:` headers on the public items alongside `#[cfg(test)]` unit tests in `test_basic.rs` and `test_error.rs` checking `dyn`-compatibility, `Send + Sync` object bounds, `Send` future bounds, direct two-arm returns, and pre-effect single-use recovery.
+
+mod interface;
+#[cfg(test)]
+mod test_basic;
+#[cfg(test)]
+mod test_error;
+
+pub use self::interface::{
+    IResolutionStagePort, ResolutionStageCallFuture, ResolutionStageCallReturn,
+};

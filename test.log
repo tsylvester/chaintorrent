@@ -1,35 +1,13 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling install-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-install-stage-call\packages\install-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.73s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
 ────────────
- Nextest run ID d8a5612e-8786-4148-a4df-8b01aeb6804d with nextest profile: measure
-    Starting 27 tests across 1 binary (109 tests skipped)
-        PASS [   0.362s] ( 1/27) install-stage-port call::test_dispatch::call_refuses_unselected_identifier_and_recovers_single_use_inputs
-        PASS [   0.498s] ( 2/27) install-stage-port call::test_consumer_contract::consumer_contract_detects_secret_byte_divergence_in_recovered_inputs
-        PASS [   0.524s] ( 3/27) install-stage-port call::test_consumer_contract::consumer_contract_detects_refusal_case_that_unexpectedly_succeeds
-        PASS [   0.525s] ( 4/27) install-stage-port call::test_consumer_contract::consumer_contract_reports_accepted_case_failure
-        PASS [   0.523s] ( 5/27) install-stage-port call::test_consumer_contract::consumer_contract_refuses_empty_refusal_cases
-        PASS [   0.530s] ( 6/27) install-stage-port call::test_consumer_contract::consumer_contract_detects_refusal_detail_divergence
-        PASS [   0.531s] ( 7/27) install-stage-port call::test_consumer_contract::consumer_contract_passes_full_canonical_matrix
-        PASS [   0.535s] ( 8/27) install-stage-port call::test::ordered_call_and_contract_structs_rank_by_declared_field_order
-        PASS [   0.550s] ( 9/27) install-stage-port call::test_dispatch_runtime::call_dispatches_admitted_fresh_payload_and_returns_output
-        PASS [   0.549s] (10/27) install-stage-port call::test_producer_contract::producer_contract_refuses_empty_cases
-        PASS [   0.560s] (11/27) install-stage-port call::test_producer_contract::producer_contract_refuses_unregistered_member
-        PASS [   0.570s] (12/27) install-stage-port call::test_consumer_contract::consumer_contract_refuses_empty_accepted_cases
-        PASS [   0.593s] (13/27) install-stage-port call::test_dispatch::call_refuses_onboarding_secret_wrapper_form_mismatch_ahead_of_acceptance
-        PASS [   0.604s] (14/27) install-stage-port call::test_producer_contract::producer_contract_passes_full_canonical_matrix
-        PASS [   0.629s] (15/27) install-stage-port call::test_dispatch_runtime::call_dispatches_resume_by_key_bypassing_fresh_acceptance
-        PASS [   0.630s] (16/27) install-stage-port call::test_producer_contract::producer_contract_reports_failed_invocation_on_admitted_case
-        PASS [   0.633s] (17/27) install-stage-port call::test_producer_contract::producer_contract_detects_output_slot_set_mismatch
-        PASS [   0.648s] (18/27) install-stage-port call::test::contract_violation_display_and_source_cover_all_variants
-        PASS [   0.650s] (19/27) install-stage-port call::test::function_pointer_aliases_bind_real_entrypoints_and_exact_mocks
-        PASS [   0.638s] (20/27) install-stage-port call::test_producer_contract::producer_contract_refuses_non_fresh_envelope
-        PASS [   0.650s] (21/27) install-stage-port call::test_producer_contract::producer_contract_detects_conformance_breaches_across_all_six_output_slots
-        PASS [   0.639s] (22/27) install-stage-port call::test_dispatch_runtime::call_propagates_resume_by_key_port_errors_unchanged
-        PASS [   0.652s] (23/27) install-stage-port call::test_consumer_contract::consumer_contract_detects_non_value_refusal_disposition
-        PASS [   0.640s] (24/27) install-stage-port call::test_producer_contract::producer_contract_refuses_unadmitted_fixture_case
-        PASS [   0.658s] (25/27) install-stage-port call::test::debug_formatting_on_deps_and_contract_payloads_is_secret_free
-        PASS [   0.658s] (26/27) install-stage-port call::test_dispatch_runtime::call_propagates_fresh_port_error_with_opaque_source_and_recovered_inputs
-        PASS [   0.673s] (27/27) install-stage-port call::test_dispatch::call_refuses_on_receipt_acceptance_failure_and_maps_all_refusal_variants
+ Nextest run ID c3cfba6f-7c43-42bf-9468-3066a04b78b0 with nextest profile: measure
+    Starting 6 tests across 1 binary (76 tests skipped)
+        PASS [   0.151s] (1/6) resolution-stage-port port::test_error::pre_effect_failure_preserves_opaque_member_source_and_unconsumed_single_use_inputs
+        PASS [   0.165s] (2/6) resolution-stage-port port::test_error::dyn_port_returns_domain_refusal_errors_directly_with_whole_error_equality
+        PASS [   0.174s] (3/6) resolution-stage-port port::test_basic::dyn_port_dispatches_all_five_operations_returning_validated_outputs_directly
+        PASS [   0.174s] (4/6) resolution-stage-port port::test_basic::trait_object_and_future_satisfy_dyn_compatibility_and_send_sync_bounds
+        PASS [   0.193s] (5/6) resolution-stage-port port::test_error::resume_by_key_dispatch_yields_direct_return_with_empty_single_use_recovery
+        PASS [   0.196s] (6/6) resolution-stage-port port::test_error::cache_only_mode_refuses_hedged_only_operations_and_admits_local_operations
 ────────────
-     Summary [   0.679s] 27 tests run: 27 passed, 109 skipped
+     Summary [   0.197s] 6 tests run: 6 passed, 76 skipped

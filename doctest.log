@@ -1,9 +1,19 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
-   Doc-tests install_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+   Doc-tests resolution_stage_port
 
-running 1 test
-test packages\install-stage-port\src\call\dispatch.rs - call::dispatch::call_install_stage (line 158) ... ok
+running 11 tests
+test packages\resolution-stage-port\src\error\interface.rs - error::interface::CiphertextSourceStage (line 215) ... ok
+test packages\resolution-stage-port\src\error\interface.rs - error::interface::ResolutionStageDisposition (line 48) ... ok
+test packages\resolution-stage-port\src\declaration\interface_forms_and_policies.rs - declaration::interface_forms_and_policies::ResolutionHealthProbePolicy (line 285) ... ok
+test packages\resolution-stage-port\src\port\interface.rs - port::interface::IResolutionStagePort (line 257) ... ok
+test packages\resolution-stage-port\src\error\interface_error.rs - error::interface_error::SourceExhaustionReport (line 47) ... ok
+test packages\resolution-stage-port\src\error\interface_error.rs - error::interface_error::ResolutionStageError (line 344) ... ok
+test packages\resolution-stage-port\src\port\interface.rs - port::interface::ResolutionStageCallFuture (line 140) ... ok
+test packages\resolution-stage-port\src\declaration\interface.rs - declaration::interface::ResolutionOperatingMode (line 112) ... ok
+test packages\resolution-stage-port\src\declaration\interface_forms_and_policies.rs - declaration::interface_forms_and_policies::ResolutionStageMemberDeclaration (line 416) ... ok
+test packages\resolution-stage-port\src\port\interface.rs - port::interface::ResolutionStageCallReturn (line 15) ... ok
+test packages\resolution-stage-port\src\acceptance\mod.rs - acceptance::admit_resolution_stage_composition (line 175) ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.01s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 3.23s; merged doctests compilation took 3.09s
+all doctests ran in 1.95s; merged doctests compilation took 1.81s
