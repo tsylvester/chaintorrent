@@ -48,6 +48,7 @@ members = [
     "packages/protocol-products",
     "packages/publisher-proof-port",
     "packages/redirect-port",
+    "packages/resolution-stage-port",
     "packages/seed-host-port",
     "packages/sidecar-stage-port",
     "packages/signature-port",
