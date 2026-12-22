@@ -1,17 +1,37 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
 ────────────
- Nextest run ID 49e3afb1-7b9a-4162-83b0-55d87889aa6a with nextest profile: measure
-    Starting 7 tests across 1 binary (79 tests skipped)
-        PASS [   0.154s] (1/7) delivery-stage-port port::test_builders::output_and_snapshot_builders_produce_coherent_defaults_and_honor_some_none_overrides
-        PASS [   0.162s] (2/7) delivery-stage-port port::test_recovery_and_debug::dyn_delivery_stage_port_pre_effect_refusal_recovers_single_use_inputs_and_opaque_source
-        PASS [   0.163s] (3/7) delivery-stage-port port::test_recovery_and_debug::dyn_delivery_stage_port_inspects_all_four_settlement_snapshots
-        PASS [   0.168s] (4/7) delivery-stage-port port::test_recovery_and_debug::port_params_order_canonically_and_secret_bearing_debug_is_form_descriptor_only
-        PASS [   0.171s] (5/7) delivery-stage-port port::test::dyn_delivery_stage_port_dispatches_across_btreemap_and_all_operations
-        PASS [   0.178s] (6/7) delivery-stage-port port::test_builders::input_and_payload_builders_produce_coherent_defaults_and_honor_some_none_overrides
-        PASS [   0.184s] (7/7) delivery-stage-port port::test_ct_equality::move_only_types_constant_time_equality_detects_field_and_variant_mismatches
+ Nextest run ID a1c0856a-6528-43dd-b854-7594a55046ae with nextest profile: measure
+    Starting 30 tests across 1 binary (87 tests skipped)
+        PASS [   0.144s] ( 1/30) consumption-stage-port call::test::extract_input_forms_projects_authorize_attempt
+        PASS [   0.472s] ( 2/30) consumption-stage-port call::test_producer_contract::producer_contract_refuses_empty_and_incomplete_operation_coverage
+        PASS [   0.491s] ( 3/30) consumption-stage-port call::test::extract_input_forms_projects_unwrap_and_maps_sidecar_root_form_exhaustively
+        PASS [   0.491s] ( 4/30) consumption-stage-port call::test_consumer_contract::consumer_contract_detects_diagnostic_secret_leak
+        PASS [   0.527s] ( 5/30) consumption-stage-port call::test::builders_and_function_mocks_satisfy_exact_signatures_and_secret_free_debug
+        PASS [   0.569s] ( 6/30) consumption-stage-port call::test_call_dispatch::call_refuses_operation_input_mismatch_with_expected_slot_and_move_recovery
+        PASS [   0.576s] ( 7/30) consumption-stage-port call::test_consumer_contract::consumer_contract_detects_pairwise_envelope_acceptance
+        PASS [   0.611s] ( 8/30) consumption-stage-port call::test::call_deps_debug_renders_registered_identifier_names_only
+        PASS [   0.626s] ( 9/30) consumption-stage-port call::test_call_post_dispatch::call_emits_pending_settlement_backoff_bound_event_and_forwards_retry_exhausted
+        PASS [   0.626s] (10/30) consumption-stage-port call::test_producer_contract::producer_contract_detects_secret_leak_in_output_diagnostics
+        PASS [   0.628s] (11/30) consumption-stage-port call::test_call_post_dispatch::call_forwards_member_error_preserving_opaque_source_and_single_use_recovery
+        PASS [   0.629s] (12/30) consumption-stage-port call::test::contract_closed_identifiers_preserve_strict_ord_and_canonical_spellings
+        PASS [   0.641s] (13/30) consumption-stage-port call::test_consumer_contract::consumer_contract_refuses_unselected_identifier
+        PASS [   0.641s] (14/30) consumption-stage-port call::test_consumer_contract::consumer_contract_refuses_invalid_params_coverage_and_unadmitted_baseline
+        PASS [   0.645s] (15/30) consumption-stage-port call::test_call_post_dispatch::call_member_success_supports_multi_poll_cancel_safety_and_telemetry
+        PASS [   0.646s] (16/30) consumption-stage-port call::test::extract_input_forms_projects_interval_zeroization
+        PASS [   0.646s] (17/30) consumption-stage-port call::test_producer_contract::producer_contract_rejects_unadmitted_input_by_acceptance
+        PASS [   0.646s] (18/30) consumption-stage-port call::test_consumer_contract::consumer_contract_detects_malformed_encoding_acceptance_and_wrong_disposition
+        PASS [   0.647s] (19/30) consumption-stage-port call::test_producer_contract::producer_contract_refuses_unselected_identifier
+        PASS [   0.647s] (20/30) consumption-stage-port call::test_consumer_contract::consumer_contract_detects_dropped_and_mutated_single_use_move_recovery
+        PASS [   0.656s] (21/30) consumption-stage-port call::test_producer_contract::producer_contract_reports_producer_call_failed
+        PASS [   0.658s] (22/30) consumption-stage-port call::test_call_dispatch::call_refuses_single_use_batch_exceeding_max_and_preserves_leading_entries
+        PASS [   0.661s] (23/30) consumption-stage-port call::test_call_post_dispatch::call_refuses_member_output_operation_mismatch_and_bounds_retained_single_use
+        PASS [   0.662s] (24/30) consumption-stage-port call::test_call_dispatch::call_refuses_unselected_identifier_bounds_overflow_and_emits_telemetry
+        PASS [   0.663s] (25/30) consumption-stage-port call::test_call_dispatch::call_refuses_batch_size_and_piece_range_out_of_bounds
+        PASS [   0.663s] (26/30) consumption-stage-port call::test_producer_contract::producer_contract_succeeds_across_all_accepted_operations
+        PASS [   0.670s] (27/30) consumption-stage-port call::test::contract_error_display_and_source_cover_all_variants
+        PASS [   0.687s] (28/30) consumption-stage-port call::test_consumer_contract::consumer_contract_reports_accepted_case_failure
+        PASS [   0.692s] (29/30) consumption-stage-port call::test_producer_contract::producer_contract_detects_every_output_conformance_defect
+        PASS [   0.743s] (30/30) consumption-stage-port call::test_consumer_contract::consumer_contract_succeeds_deterministically_across_all_probes_and_bounds
 ────────────
-     Summary [   0.184s] 7 tests run: 7 passed, 79 skipped
+     Summary [   0.744s] 30 tests run: 30 passed, 87 skipped

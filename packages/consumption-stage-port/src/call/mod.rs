@@ -191,3 +191,94 @@
 //!   Decision: tallies verified accepted cases, unaccepted variant refusals, bound checks, malformed samples, and single-use move recoveries using checked arithmetic.
 //!   Dependency: `admit_consumption_stage_composition`, `call_consumption_stage`, `protocol-products` generators, and `usize::checked_add`.
 //!   Outcome: resolves to `Ok(ConsumptionStageConsumerContractSuccessReturn { accepted_cases_verified, unaccepted_variants_refused, bound_checks_verified, malformed_samples_refused, single_use_recoveries_verified })`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_malformed_unwrap;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_probes;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_unaccepted;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_forms;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_types;
+mod dispatch;
+mod dispatch_helpers;
+mod instrumentation;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract_builders;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_dispatch;
+#[cfg(test)]
+mod test_call_post_dispatch;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_support_ops;
+#[cfg(test)]
+mod test_support_port;
+#[cfg(test)]
+mod test_support_receipts;
+#[cfg(test)]
+mod test_telemetry;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_consumer::run_consumption_stage_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_producer::run_consumption_stage_producer_contract;
+pub use self::dispatch::call_consumption_stage;
+pub use self::interface::{
+    ConsumptionStageCallDeps, ConsumptionStageCallFn, ConsumptionStageCallParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    ConsumptionStageConformanceDefect, ConsumptionStageConsumerBaselineUnwrap,
+    ConsumptionStageConsumerContractFn, ConsumptionStageConsumerContractFuture,
+    ConsumptionStageConsumerContractParams, ConsumptionStageConsumerContractPayload,
+    ConsumptionStageConsumerContractReturn, ConsumptionStageConsumerContractSuccessReturn,
+    ConsumptionStageContractCheck, ConsumptionStageContractDeps, ConsumptionStageContractError,
+    ConsumptionStageProducerCase, ConsumptionStageProducerContractFn,
+    ConsumptionStageProducerContractFuture, ConsumptionStageProducerContractParams,
+    ConsumptionStageProducerContractPayload, ConsumptionStageProducerContractReturn,
+    ConsumptionStageProducerContractSuccessReturn, MAX_CONTRACT_SAMPLES_PER_SLOT,
+    MIN_CONTRACT_SAMPLES_PER_SLOT,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ConsumptionStageCallDepsOverrides, ConsumptionStageCallParamsOverrides,
+    ConsumptionStageConsumerBaselineUnwrapOverrides,
+    ConsumptionStageConsumerContractParamsOverrides,
+    ConsumptionStageConsumerContractPayloadOverrides,
+    ConsumptionStageConsumerContractSuccessReturnOverrides, ConsumptionStageContractDepsOverrides,
+    ConsumptionStageProducerCaseOverrides, ConsumptionStageProducerContractParamsOverrides,
+    ConsumptionStageProducerContractPayloadOverrides,
+    ConsumptionStageProducerContractSuccessReturnOverrides, build_consumption_stage_call_deps,
+    build_consumption_stage_call_params, build_consumption_stage_consumer_baseline_unwrap,
+    build_consumption_stage_consumer_contract_params,
+    build_consumption_stage_consumer_contract_payload,
+    build_consumption_stage_consumer_contract_success_return,
+    build_consumption_stage_contract_deps, build_consumption_stage_producer_case,
+    build_consumption_stage_producer_contract_params,
+    build_consumption_stage_producer_contract_payload,
+    build_consumption_stage_producer_contract_success_return, mock_call_consumption_stage,
+    mock_run_consumption_stage_consumer_contract, mock_run_consumption_stage_producer_contract,
+};
