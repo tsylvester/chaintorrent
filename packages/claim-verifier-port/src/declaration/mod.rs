@@ -217,3 +217,52 @@
 //! - `BRANCH-PAYLOAD-AND-OUTPUT-FORM-PROJECTION`: Condition: `ClaimVerifierPayload::input_form_descriptor`, `ClaimVerifierPayload::operation_kind`, `ClaimVerifierOutput::output_form_descriptor`, or `ClaimVerifierOutput::operation_kind` is evaluated. Decision: exhaustive `match` over `ClaimVerifierPayloadBody` or `ClaimVerifierOutputBody` returns the carried closed form descriptor and `ClaimVerifierOperationKind`. Dependency: `ClaimVerifierInputFormDescriptor::operation_kind` and `ClaimVerifierOutputFormDescriptor::operation_kind`. Outcome: returns the exact closed form descriptor or `ClaimVerifierOperationKind`.
 //! - `BRANCH-MOVE-ONLY-DEBUG-AND-DISPLAY-FORM-ONLY`: Condition: `ClaimVoucherRequestInput`, `ClaimVoucherRequestInputError`, `ClaimVoucherVerificationInput`, `ClaimVoucherVerificationInputError`, `ClaimVerifierPayload`, `IssuedClaimVoucherOutput`, `IssuedClaimVoucherOutputError`, `VerifiedClaimVoucherOutput`, `VerifiedClaimVoucherOutputError`, or `ClaimVerifierOutput` is formatted via `std::fmt::Debug` or `std::fmt::Display`, or any of the four move-only recovery errors is inspected via `std::error::Error::source`. Decision: emits closed form descriptors, non-secret counts/identifiers, and error reasons alone without reading or formatting raw proof bytes or private voucher encodings, and returns `Some(&self.reason)` from `Error::source` (`PC-06`). Dependency: `SingleUseWrapper::fmt`, `ClaimVoucherProduct::fmt`, and `std::fmt::Formatter`. Outcome: writes secret-free metadata-only diagnostic output, preserves error-chain traversal, and returns `std::fmt::Result`.
 //! - `BRANCH-ERROR-DISPLAY-AND-SOURCE`: Condition: any `ClaimVerifierDeclarationError` variant is formatted via `std::fmt::Display` or inspected via `std::error::Error::source`. Decision: exhaustive `match` formats non-secret diagnostic messages from closed identifier canonical `name()`/`Display` spellings and bounds, and returns `Some(inner)` solely for `KeyCommitment` (`None` for all leaf variants). Dependency: `ClaimVerifierDomain::name`, `ClaimVerifierDeclarationSetSlot::name`, `SignatureSchemeId::name`, `VerifierKeyStatus::name`, `VerifierKeyFormDescriptor::name`, `Caip2ChainNamespace::name`, `PrincipalIdFormDescriptor::name`, `ClaimVoucherFormDescriptor::name`, `ClaimProofClassIdentifier::name`, `TlsProfileDescriptorFormDescriptor::name`, `SingleUseFormDescriptor::fmt`, `SingleUseCommitMode::name`, and `std::fmt::Formatter::write_fmt`. Outcome: writes secret-free error diagnostics and preserves error-chain source traversal.
+
+mod envelopes;
+#[cfg(any(test, feature = "test-support"))]
+mod envelopes_eq;
+mod envelopes_output;
+mod envelopes_verified;
+mod envelopes_verify;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_envelopes;
+mod interface_error;
+mod interface_records;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_envelopes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_envelopes_output;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_forms;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_plan_decl;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod records;
+mod records_plan_decl;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_envelopes;
+#[cfg(test)]
+mod test_envelopes_format;
+#[cfg(test)]
+mod test_envelopes_output;
+#[cfg(test)]
+mod test_envelopes_verify;
+#[cfg(test)]
+mod test_error_and_proptest;
+#[cfg(test)]
+mod test_identifiers;
+#[cfg(test)]
+mod test_plan_decl;
+#[cfg(test)]
+mod test_records;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;

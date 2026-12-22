@@ -1,23 +1,30 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling wallet-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-wallet-port-error\packages\wallet-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.73s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
 ────────────
- Nextest run ID 86041dd0-da0f-4941-8ae2-1ee4bd74e177 with nextest profile: measure
-    Starting 15 tests across 1 binary (46 tests skipped)
-        PASS [   0.230s] ( 1/15) wallet-port error::test_construction::infallible_constructors_and_mock_builders_preserve_invariants_and_bounds
-        PASS [   0.266s] ( 2/15) wallet-port error::test_identifiers::closed_identifiers_refuse_unknown_and_non_canonical_names
-        PASS [   0.270s] ( 3/15) wallet-port error::test_inspection_and_recovery::opaque_member_source_borrows_and_downcasts_exact_dynamic_type_only
-        PASS [   0.272s] ( 4/15) wallet-port error::test::closed_set_identifiers_and_ordered_refusal_sums_maintain_strict_canonical_order
-        PASS [   0.278s] ( 5/15) wallet-port error::test_inspection_and_recovery::non_consuming_getters_project_metadata_refusal_detail_and_ticket_form
-        PASS [   0.281s] ( 6/15) wallet-port error::test_identifiers::closed_identifiers_spell_and_admit_all_known_canonical_names
-        PASS [   0.281s] ( 7/15) wallet-port error::test::disposition_narrowing_widening_and_operation_capability_mapping_are_exact
-        PASS [   0.284s] ( 8/15) wallet-port error::test_diagnostics::std_error_source_chain_links_member_declaration_and_invariant_errors_only
-        PASS [   0.284s] ( 9/15) wallet-port error::test_inspection_and_recovery::consuming_recovery_moves_single_use_ticket_and_parts_out_intact
-        PASS [   0.287s] (10/15) wallet-port error::test_construction::try_new_refuses_replayed_failure_with_ticket_or_unsettled_disposition
-        PASS [   0.290s] (11/15) wallet-port error::test_construction::try_new_refuses_single_use_ticket_on_post_custody_dispositions_and_preserves_ticket
-        PASS [   0.297s] (12/15) wallet-port error::test_diagnostics::diagnostics_display_and_debug_render_closed_identifiers_without_leaking_ticket_bytes
-        PASS [   0.301s] (13/15) wallet-port error::test::refusal_detail_widening_and_narrowing_partition_all_live_and_replayed_arms
-        PASS [   0.304s] (14/15) wallet-port error::test_construction::try_new_admits_all_valid_disposition_cause_and_ticket_combinations
-        PASS [   0.304s] (15/15) wallet-port error::test_inspection_and_recovery::outer_equality_ignores_opaque_member_sources_and_distinguishes_metadata_and_ticket_bytes
+ Nextest run ID a4b41e62-82e0-4bb0-b27c-741bc7470ff4 with nextest profile: measure
+    Starting 23 tests across 1 binary
+        PASS [   0.126s] ( 1/23) claim-verifier-port declaration::test_envelopes::call_context_refuses_zero_timestamp_and_admits_positive_timestamp
+        PASS [   0.155s] ( 2/23) claim-verifier-port declaration::test_identifiers::closed_identifiers_and_form_descriptors_satisfy_ordering_and_boundary_admission_laws
+        PASS [   0.438s] ( 3/23) claim-verifier-port declaration::test_identifiers::form_descriptors_project_operation_namespace_and_principal_form
+        PASS [   0.464s] ( 4/23) claim-verifier-port declaration::test_envelopes::verifier_key_query_input_validates_form_tls_and_filter
+        PASS [   0.479s] ( 5/23) claim-verifier-port declaration::test::operational_constants_and_error_thread_safety_hold
+        PASS [   0.479s] ( 6/23) claim-verifier-port declaration::test_records::voucher_deduplication_identity_enforces_namespace_width_and_nonzero_key
+        PASS [   0.479s] ( 7/23) claim-verifier-port declaration::test_records::verifier_key_set_enforces_bounds_uniqueness_and_lookup
+        PASS [   0.479s] ( 8/23) claim-verifier-port declaration::test_error_and_proptest::persisted_regressions_replay_ahead_of_seeded_proptest_strategies
+        PASS [   0.482s] ( 9/23) claim-verifier-port declaration::test_error_and_proptest::declaration_error_display_and_source_cover_all_variants
+        PASS [   0.493s] (10/23) claim-verifier-port declaration::test_records::upstream_target_descriptor_enforces_ascii_digest_and_record_bounds
+        PASS [   0.493s] (11/23) claim-verifier-port declaration::test_records::calldata_verifier_public_key_validates_and_frames_commitment_preimage
+        PASS [   0.494s] (12/23) claim-verifier-port declaration::test::operational_bounds_enforces_every_ceiling
+        PASS [   0.494s] (13/23) claim-verifier-port declaration::test_identifiers::voucher_version_and_replay_policy_bind_protocol_framing_constants
+        PASS [   0.494s] (14/23) claim-verifier-port declaration::test_plan_decl::member_declaration_enforces_coherence_proof_custody_and_non_irreversibility
+        PASS [   0.493s] (15/23) claim-verifier-port declaration::test_identifiers::verifier_key_status_governs_issuance_and_verification_admission
+        PASS [   0.494s] (16/23) claim-verifier-port declaration::test_envelopes::voucher_request_input_refuses_violations_with_move_recovery_and_admits_valid
+        PASS [   0.494s] (17/23) claim-verifier-port declaration::test_plan_decl::plan_params_enforces_key_forms_and_operational_bounds
+        PASS [   0.494s] (18/23) claim-verifier-port declaration::test_records::verifier_key_validity_window_validates_ranges_and_containment
+        PASS [   0.494s] (19/23) claim-verifier-port declaration::test_records::verifier_key_record_enforces_identity_scheme_and_lifecycle_windows
+        PASS [   0.498s] (20/23) claim-verifier-port declaration::test_envelopes_format::payload_and_output_projections_secret_free_formatting_and_equality
+        PASS [   0.514s] (21/23) claim-verifier-port declaration::test_identifiers::verifier_key_form_descriptor_enforces_exact_scheme_admission_matrix
+        PASS [   0.531s] (22/23) claim-verifier-port declaration::test_envelopes_verify::voucher_verification_input_enforces_dual_and_pq_keys_with_move_recovery
+        PASS [   0.548s] (23/23) claim-verifier-port declaration::test_envelopes_output::output_envelopes_enforce_proof_custody_key_status_and_deduplication
 ────────────
-     Summary [   0.305s] 15 tests run: 15 passed, 46 skipped
+     Summary [   0.548s] 23 tests run: 23 passed, 0 skipped

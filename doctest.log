@@ -1,14 +1,20 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-   Doc-tests wallet_port
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.95s
+   Doc-tests claim_verifier_port
 
-running 6 tests
-test packages\wallet-port\src\error\interface_error.rs - error::interface_error::WalletError (line 295) ... ok
-test packages\wallet-port\src\error\interface_refusal.rs - error::interface_refusal::WalletRefusalDetail (line 284) ... ok
-test packages\wallet-port\src\error\interface_error.rs - error::interface_error::WalletError (line 408) ... ok
-test packages\wallet-port\src\error\interface_error.rs - error::interface_error::WalletErrorInvariantError (line 116) ... ok
-test packages\wallet-port\src\error\interface_identifiers.rs - error::interface_identifiers::WalletDisposition (line 31) ... ok
-test packages\wallet-port\src\error\interface_refusal.rs - error::interface_refusal::WalletCompositionContractRefusal (line 97) ... ok
+running 9 tests
+test packages\claim-verifier-port\src\declaration\interface_records.rs - declaration::interface_records::ClaimVerifierUpstreamTargetDescriptor (line 267) ... ok
+test packages\claim-verifier-port\src\declaration\interface.rs - declaration::interface::ClaimVerifierIdentifier (line 128) ... ok
+test packages\claim-verifier-port\src\declaration\interface.rs - declaration::interface::ClaimVerifierVoucherVersion (line 181) ... ok
+test packages\claim-verifier-port\src\declaration\interface_records.rs - declaration::interface_records::VoucherDeduplicationIdentity (line 187) ... ok
+test packages\claim-verifier-port\src\declaration\interface.rs - declaration::interface::VerifierKeyStatus (line 217) ... ok
+test packages\claim-verifier-port\src\declaration\interface_records.rs - declaration::interface_records::VerifierKeyRecord (line 101) ... ok
+test packages\claim-verifier-port\src\declaration\interface_records.rs - declaration::interface_records::VerifierKeyValidityWindow (line 40) ... ok
+test packages\claim-verifier-port\src\declaration\interface_error.rs - declaration::interface_error::ClaimVerifierDeclarationError (line 29) ... ok
+test packages\claim-verifier-port\src\declaration\interface_envelopes.rs - declaration::interface_envelopes::ClaimVoucherRequestInput (line 86) ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.02s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 2.06s; merged doctests compilation took 1.90s
+all doctests ran in 1.83s; merged doctests compilation took 1.68s
