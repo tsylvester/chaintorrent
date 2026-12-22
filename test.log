@@ -1,34 +1,26 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
 ────────────
- Nextest run ID 86b587f4-c5a6-435e-bd08-b3ef5b06a7ba with nextest profile: measure
-    Starting 27 tests across 1 binary (142 tests skipped)
-        PASS [   0.571s] ( 1/27) custody-port port_substitute::test_port_contract::port_contract_refuses_invalid_params_and_propagates_subject_setup_failure
-        PASS [   0.590s] ( 2/27) custody-port port_substitute::test_invoke_outer_and_intake::invoke_refuses_locked_keyring_and_offline_backing_store_with_recovery
-        PASS [   0.605s] ( 3/27) custody-port port_substitute::test_invoke_custody_ops::invoke_persists_reads_and_signals_missing_entitlement_envelopes
-        PASS [   0.615s] ( 4/27) custody-port port_substitute::test_invoke_resume_and_fingerprint::invoke_resume_by_key_keeps_in_flight_record_of_another_operation
-        PASS [   0.620s] ( 5/27) custody-port port_substitute::test_invoke_outer_and_intake::invoke_refuses_fresh_receipt_mismatch_replays_settled_output_and_detects_key_payload_mismatch
-        PASS [   0.620s] ( 6/27) custody-port port_substitute::test_invoke_lifecycle_ops::invoke_recovers_root_refuses_binding_conflict_and_purges_revoked_custody
-        PASS [   0.620s] ( 7/27) custody-port port_substitute::test_setup_and_control::setup_refuses_zero_initial_timestamp_ahead_of_wrapping_key_check
-        PASS [   0.624s] ( 8/27) custody-port port_substitute::test::diagnostics_format_metadata_and_omit_raw_secret_bytes
-        PASS [   0.625s] ( 9/27) custody-port port_substitute::test_invoke_lifecycle_ops::invoke_verifies_upgrade_failure_rollback_and_verified_finalization
-        PASS [   0.626s] (10/27) custody-port port_substitute::test_invoke_recovery_and_purge::invoke_recover_root_admits_binding_without_holder_seed_fingerprint
-        PASS [   0.629s] (11/27) custody-port port_substitute::test_invoke_recovery_and_purge::invoke_purge_removes_the_envelope_matching_the_entitlement_filter
-        PASS [   0.630s] (12/27) custody-port port_substitute::test_invoke_resume_and_fingerprint::invoke_resume_by_key_replays_committed_output_under_fault_state
-        PASS [   0.630s] (13/27) custody-port port_substitute::test::closed_sets_and_ordered_records_preserve_canonical_ord_and_spelling
-        PASS [   0.630s] (14/27) custody-port port_substitute::test_setup_and_control::setup_refuses_all_zero_wrapping_key_material
-        PASS [   0.630s] (15/27) custody-port port_substitute::test_invoke_recovery_and_purge::invoke_purge_refuses_target_outside_entitlement_filter
-        PASS [   0.631s] (16/27) custody-port port_substitute::test_error_sources::error_source_delegates_strictly_on_callee_variants_and_mock_matches_fn_signature
-        PASS [   0.631s] (17/27) custody-port port_substitute::test_invoke_custody_ops::invoke_guards_issuance_digest_mismatch_and_commits_encrypted_issuance_secret
-        PASS [   0.634s] (18/27) custody-port port_substitute::test_setup_and_control::setup_valid_and_control_transitions_report_exact_snapshot
-        PASS [   0.635s] (19/27) custody-port port_substitute::test_invoke_custody_ops::invoke_provisions_root_and_device_secrets_and_reads_encrypted_material
-        PASS [   0.635s] (20/27) custody-port port_substitute::test_invoke_outer_and_intake::invoke_refuses_invalid_key_scope_and_recovers_unconsumed_wrappers
-        PASS [   0.640s] (21/27) custody-port port_substitute::test_invoke_recovery_and_purge::invoke_recover_root_retains_custodied_issuance_secrets
-        PASS [   0.650s] (22/27) custody-port port_substitute::test_invoke_resume_and_fingerprint::invoke_refuses_key_reuse_with_different_chain_recovered_envelopes
-        PASS [   0.657s] (23/27) custody-port port_substitute::test_setup_and_control::setup_refuses_invalid_wrapping_key_forms
-        PASS [   0.663s] (24/27) custody-port port_substitute::test_invoke_outer_and_intake::invoke_handles_contended_lease_interrupted_in_flight_and_resume_by_key_lifecycle
-        PASS [   0.674s] (25/27) custody-port port_substitute::test_setup_and_control::factory_refuses_zero_timestamp_and_prepares_isolated_subject_with_fault_controller
-        PASS [   0.935s] (26/27) custody-port port_substitute::test_port_contract::port_contract_detects_and_surfaces_failures_across_all_check_families
-        PASS [   0.986s] (27/27) custody-port port_substitute::test_port_contract::port_contract_passes_all_ten_checks_with_and_without_fault_controller
+ Nextest run ID c1f65bed-ca9e-4549-89bc-e132290554d9 with nextest profile: measure
+    Starting 19 tests across 1 binary (91 tests skipped)
+        PASS [   0.265s] ( 1/19) package-host-port call::test_call_dispatch::call_refuses_single_use_inputs_and_disallowed_idempotency_scopes
+        PASS [   0.291s] ( 2/19) package-host-port call::test_call_dispatch::call_refuses_unselected_identifier_and_recovers_single_use_intact
+        PASS [   0.318s] ( 3/19) package-host-port call::test_call_dispatch::call_dispatches_and_verifies_outputs_across_all_three_operations
+        PASS [   0.319s] ( 4/19) package-host-port call::test_call_refusals::call_refuses_ceiling_commitment_and_policy_violations_pre_decode
+        PASS [   0.321s] ( 5/19) package-host-port call::test_contract_runners::producer_contract_verifies_all_forms_and_bounds_on_compliant_port
+        PASS [   0.352s] ( 6/19) package-host-port call::test_contract_types::standalone_function_mocks_implement_fn_aliases_and_return_valid_values
+        PASS [   0.356s] ( 7/19) package-host-port call::test_call_dispatch::call_refuses_nonconforming_member_outputs_at_exit_boundary
+        PASS [   0.357s] ( 8/19) package-host-port call::test_call_dispatch::call_propagates_member_errors_intact_with_downcast_and_bound_telemetry
+        PASS [   0.360s] ( 9/19) package-host-port call::test_deps_and_order::call_params_and_payload_conversion_preserve_custody_and_hide_secrets
+        PASS [   0.363s] (10/19) package-host-port call::test_contract_types::contract_check_names_and_secret_free_debug_match_contract
+        PASS [   0.364s] (11/19) package-host-port call::test_contract_runners::consumer_contract_verifies_all_six_checks_on_compliant_port
+        PASS [   0.366s] (12/19) package-host-port call::test_contract_runners::producer_contract_reports_exact_violations_on_corpus_and_member_faults
+        PASS [   0.367s] (13/19) package-host-port call::test_contract_runners::consumer_contract_reports_exact_violations_on_faulty_ports_and_corpus
+        PASS [   0.377s] (14/19) package-host-port call::test_call_dispatch::call_refuses_zero_observed_timestamp_and_recovers_single_use
+        PASS [   0.377s] (15/19) package-host-port call::test_deps_and_order::registered_member_constructs_inspects_and_formats_debug
+        PASS [   0.378s] (16/19) package-host-port call::test_call_refusals::call_refuses_cross_wired_and_mismatched_input_receipt_forms
+        PASS [   0.381s] (17/19) package-host-port call::test_deps_and_order::closed_set_enums_and_records_order_canonically
+        PASS [   0.381s] (18/19) package-host-port call::test_contract_types::contract_violation_display_and_error_source_cover_all_variants
+        PASS [   0.391s] (19/19) package-host-port call::test_deps_and_order::call_deps_wiring_validation_and_error_surface_match_contract
 ────────────
-     Summary [   0.987s] 27 tests run: 27 passed, 142 skipped
+     Summary [   0.392s] 19 tests run: 19 passed, 91 skipped

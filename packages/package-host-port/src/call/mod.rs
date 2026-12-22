@@ -51,9 +51,9 @@
 //!     - Contract corpus, runner, and report builders: `PackageHostContractSeedCorpusOverrides` + `build_package_host_contract_seed_corpus`, `PackageHostConsumerRegressionCaseOverrides` + `build_package_host_consumer_regression_case`, `PackageHostContractRunnerParamsOverrides` + `build_package_host_contract_runner_params`, `PackageHostProducerContractPayloadOverrides` + `build_package_host_producer_contract_payload`, `PackageHostConsumerContractPayloadOverrides` + `build_package_host_consumer_contract_payload`, `PackageHostProducerContractReportOverrides` + `build_package_host_producer_contract_report`, and `PackageHostConsumerContractReportOverrides` + `build_package_host_consumer_contract_report`.
 //!     - Standalone function mocks implementing their `Fn` aliases with identical signatures, zero extra parameters, and zero call-recording state: `mock_call_package_host`, `mock_run_package_host_producer_contract`, and `mock_run_package_host_consumer_contract`.
 //!
-//! Branches (canonical closed-set and record ordering across `PackageHostCallParams`, `PackageHostCallDepsErrorConstructorParams`, `PackageHostCallDepsError`, `EmptyPackageHostCallDepsParams`, and `test-support` `PackageHostProducerContractCheck`, `PackageHostConsumerContractCheck`, `PackageHostContractRunnerParams`, `PackageHostProducerContractReport`, and `PackageHostConsumerContractReport`):
+//! Branches (canonical closed-set and record ordering across `PackageHostCallParams` and `test-support` `PackageHostProducerContractCheck`, `PackageHostConsumerContractCheck`, `PackageHostContractRunnerParams`, `PackageHostProducerContractReport`, and `PackageHostConsumerContractReport`):
 //! - `BRANCH-CLOSED-SET-ORDER`:
-//!   Condition: `PackageHostProducerContractCheck::ALL` and `PackageHostConsumerContractCheck::ALL` are inspected across adjacent pairs and `BTreeSet` insertion, and distinct single-field variations of `PackageHostCallParams`, `PackageHostCallDepsErrorConstructorParams`, `PackageHostCallDepsError`, `EmptyPackageHostCallDepsParams`, `PackageHostContractRunnerParams`, `PackageHostProducerContractReport`, and `PackageHostConsumerContractReport` are compared via `PartialOrd` and `Ord`.
+//!   Condition: `PackageHostProducerContractCheck::ALL` and `PackageHostConsumerContractCheck::ALL` are inspected across adjacent pairs and `BTreeSet` insertion, and distinct single-field variations of `PackageHostCallParams`, `PackageHostContractRunnerParams`, `PackageHostProducerContractReport`, and `PackageHostConsumerContractReport` are compared via `PartialOrd` and `Ord`.
 //!   Decision: derived `Ord` ranks every unit closed-set variant in strictly ascending `ALL` declaration order and orders record instances deterministically by their fields in declared order with zero hand-written `Ord` implementations.
 //!   Dependency: `Ord::cmp`.
 //!   Outcome: `ALL` and `BTreeSet` iteration orders match identically and record ordering is total and deterministic across runs.
@@ -168,3 +168,89 @@
 //!   Decision: exhaustive `match` formats canonical `.name()` spellings, `PackageAliasKey::opaque_key_string`, form-descriptor-only `SingleUseFormDescriptor` summaries, and secret-free inner error messages with zero raw secret bytes, returning `Some(&source)` or `Some(&refusal)` on `SampleEncoding`, `DeclarationRejectedByAcceptance`, `AcceptedCaseRefused`, `OutputConformance`, `FingerprintCheck`, `WrongRefusalDisposition`, and `MissingCompetingRootsDetail` via trait upcasting with zero `as` casts and `None` on local contract-assertion variants.
 //!   Dependency: `PackageHostIdentifier::name`, `PackageHostOperationKind::name`, `PackageHostOutputSlot::name`, `PackageAliasKey::opaque_key_string` from [`crate::declaration`], `PackageHostDisposition::name` from [`crate::error`], `PackageHostProducerContractCheck::name`, `PackageHostConsumerContractCheck::name`, `SingleUseFormDescriptor::fmt` from [`boundary_wrappers::single_use_wrapper`], and inner `Display` / `Error::source` implementations across [`crate::declaration`], [`crate::error`], and [`crate::acceptance`].
 //!   Outcome: writes a secret-free diagnostic summary returning `std::fmt::Result` on `Display` and returns the intact `Option<&(dyn std::error::Error + 'static)>` source.
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_types;
+mod deps;
+mod dispatch;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract;
+#[cfg(test)]
+mod test_call_dispatch;
+#[cfg(test)]
+mod test_call_refusals;
+#[cfg(test)]
+mod test_contract_runners;
+#[cfg(test)]
+mod test_contract_types;
+#[cfg(test)]
+mod test_deps_and_order;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_telemetry;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use contract_consumer::run_package_host_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use contract_producer::run_package_host_producer_contract;
+pub use dispatch::call_package_host;
+
+pub use interface::{
+    CallPackageHostFn, EmptyPackageHostCallDepsParams, PackageHostCallDeps,
+    PackageHostCallDepsConstructorParams, PackageHostCallDepsError,
+    PackageHostCallDepsErrorConstructorParams, PackageHostCallDepsReturn, PackageHostCallParams,
+    PackageHostCallPayload, PackageHostCallReturn, PackageHostRegisteredMember,
+    PackageHostRegisteredMemberMap, PackageHostSingleUseFormMap, PackageHostSingleUseInputMap,
+    SharedPackageHostPort, SinglePackageHostMemberDepsParams,
+    ValidatedPackageHostRegisteredMemberParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use interface::{
+    DEFAULT_CONTRACT_CASES_PER_FORM, MAX_CONTRACT_CASES_PER_FORM, MIN_CONTRACT_CASES_PER_FORM,
+    PackageHostAliasCorpusMap, PackageHostConsumerContractCheck, PackageHostConsumerContractFuture,
+    PackageHostConsumerContractPayload, PackageHostConsumerContractReport,
+    PackageHostConsumerContractReturn, PackageHostConsumerRegressionCase,
+    PackageHostContractRunnerDeps, PackageHostContractRunnerParams, PackageHostContractSeedCorpus,
+    PackageHostContractViolation, PackageHostPackumentCorpusMap, PackageHostProducerContractCheck,
+    PackageHostProducerContractFuture, PackageHostProducerContractPayload,
+    PackageHostProducerContractReport, PackageHostProducerContractReturn,
+    RunPackageHostConsumerContractFn, RunPackageHostProducerContractFn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    EmptyPackageHostCallDepsParamsOverrides, PackageHostCallDepsConstructorParamsOverrides,
+    PackageHostCallDepsErrorConstructorParamsOverrides, PackageHostCallDepsErrorOverrides,
+    PackageHostCallDepsOverrides, PackageHostCallParamsOverrides, PackageHostCallPayloadOverrides,
+    PackageHostConsumerContractPayloadOverrides, PackageHostConsumerContractReportOverrides,
+    PackageHostConsumerRegressionCaseOverrides, PackageHostContractRunnerDepsOverrides,
+    PackageHostContractRunnerParamsOverrides, PackageHostContractSeedCorpusOverrides,
+    PackageHostProducerContractPayloadOverrides, PackageHostProducerContractReportOverrides,
+    PackageHostRegisteredMemberOverrides, SinglePackageHostMemberDepsParamsOverrides,
+    ValidatedPackageHostRegisteredMemberParamsOverrides, build_empty_package_host_call_deps_params,
+    build_package_host_call_deps, build_package_host_call_deps_constructor_params,
+    build_package_host_call_deps_error, build_package_host_call_deps_error_constructor_params,
+    build_package_host_call_params, build_package_host_call_payload,
+    build_package_host_consumer_contract_payload, build_package_host_consumer_contract_report,
+    build_package_host_consumer_regression_case, build_package_host_contract_runner_deps,
+    build_package_host_contract_runner_params, build_package_host_contract_seed_corpus,
+    build_package_host_producer_contract_payload, build_package_host_producer_contract_report,
+    build_package_host_registered_member, build_single_package_host_member_deps_params,
+    build_validated_package_host_registered_member_params, mock_call_package_host,
+    mock_run_package_host_consumer_contract, mock_run_package_host_producer_contract,
+};

@@ -1,13 +1,15 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
-   Doc-tests custody_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Doc-tests package_host_port
 
-running 5 tests
-test packages\custody-port\src\port_substitute\interface_contract.rs - port_substitute::interface_contract::CustodySubstituteSubjectFactory (line 96) ... ok
-test packages\custody-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::CustodySubstituteState (line 56) ... ok
-test packages\custody-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::CustodyPortContractCheck (line 115) ... ok
-test packages\custody-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::CustodyPortSubstitute (line 286) ... ok
-test packages\custody-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_custody_port_contract (line 39) ... ok
+running 7 tests
+test packages\package-host-port\src\call\interface_contract.rs - call::interface_contract::PackageHostConsumerContractCheck (line 90) ... ok
+test packages\package-host-port\src\call\interface_contract.rs - call::interface_contract::PackageHostContractViolation (line 238) ... ok
+test packages\package-host-port\src\call\dispatch.rs - call::dispatch::call_package_host (line 261) ... ok
+test packages\package-host-port\src\call\interface.rs - call::interface::PackageHostCallDepsError (line 87) ... ok
+test packages\package-host-port\src\call\interface.rs - call::interface::PackageHostCallDeps (line 144) ... ok
+test packages\package-host-port\src\call\interface.rs - call::interface::PackageHostCallParams (line 187) ... ok
+test packages\package-host-port\src\call\interface_contract.rs - call::interface_contract::PackageHostProducerContractCheck (line 44) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.34s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.02s
 
-all doctests ran in 3.31s; merged doctests compilation took 2.65s
+all doctests ran in 1.95s; merged doctests compilation took 1.80s
