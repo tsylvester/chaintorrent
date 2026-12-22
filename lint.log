@@ -1,2 +1,5 @@
     Blocking waiting for file lock on package cache
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking adapter-filesystem-os v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-filesystem-os-declaration\packages\adapter-filesystem-os)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.51s
