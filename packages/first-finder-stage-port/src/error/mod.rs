@@ -58,29 +58,31 @@
 //! - Uniquely owned opaque member source alias `FirstFinderStageMemberSource = Box<dyn std::error::Error + Send + Sync + 'static>` (never reference-shared via `Arc` or `Rc`) and closed family-level cause `FirstFinderStageErrorCause` (`Send + Sync + 'static`, omitting `Clone` and `Copy`, implementing `Debug`, `PartialEq`, and `Eq` where `RefusalDetail` arms compare by value equality and `MemberSource` arms compare by arm presence alone so opaque source recovery stays strictly behind typed downcasting):
 //!   - `MemberSource(FirstFinderStageMemberSource)` — concrete or adapter member error carried unchanged for reference downcasting exclusively by code naming that member error.
 //!   - `RefusalDetail(FirstFinderStageRefusalDetail)` — family-level refusal detail where no live member error exists.
-//! - Move-only bounded and non-empty recovered single-use collection wrappers (`Send + Sync + 'static`, omitting `Clone` and `Copy`, never reference-shared via `Arc` or `Rc`, private validated `Vec<T>` preserving caller submission order where repeated form descriptors may appear across distinct piece groups or sequential escrow actions, form-descriptor-only `Debug` and `Display` rendering zero raw secret bytes, and `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`):
+//! - Move-only bounded and non-empty recovered single-use collection wrappers (`Send + Sync + 'static`, omitting `Clone` and `Copy`, never reference-shared via `Arc` or `Rc`, private validated `Vec<T>` preserving caller submission order where repeated form descriptors may appear across distinct piece groups or sequential escrow actions, form-descriptor-only `std::fmt::Debug` and `Display` rendering zero raw secret bytes, and `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`; all `BoundedRecovered*ConstructorParams`, `NonEmptyRecovered*ConstructorParams`, `SingleRecovered*Params`, and `BoundedRecovered*Narrowing` types likewise implement secret-free form-descriptor-only `std::fmt::Debug` so test assertions and diagnostics never expose raw secret bytes):
 //!   - `BoundedRecoveredPieceGroupKeys` (`0..=MAX_RECOVERED_PIECE_GROUP_KEYS` over `SingleUsePieceGroupKeyProduct` from [`protocol_products::capsule_and_key_forms`], `BoundedRecoveredPieceGroupKeysConstructorParams { pub piece_group_keys: Vec<SingleUsePieceGroupKeyProduct> }`, `BoundedRecoveredPieceGroupKeysReturn = Result<BoundedRecoveredPieceGroupKeys, FirstFinderStageErrorValidationError>`):
 //!     exposes boundary `try_new`, infallible `empty() -> Self`, consuming narrowing `into_non_empty(self) -> BoundedRecoveredPieceGroupKeysNarrowing` (`Vacant`, `Populated(NonEmptyRecoveredPieceGroupKeys)`), `len(&self) -> usize`, `is_empty(&self) -> bool`, `as_slice(&self) -> &[SingleUsePieceGroupKeyProduct]`, and `into_vec(self) -> Vec<SingleUsePieceGroupKeyProduct>`.
 //!   - `NonEmptyRecoveredPieceGroupKeys` (`1..=MAX_RECOVERED_PIECE_GROUP_KEYS`, `NonEmptyRecoveredPieceGroupKeysConstructorParams { pub piece_group_keys: Vec<SingleUsePieceGroupKeyProduct> }`, `NonEmptyRecoveredPieceGroupKeysReturn = Result<NonEmptyRecoveredPieceGroupKeys, FirstFinderStageErrorValidationError>`, `SingleRecoveredPieceGroupKeyParams { pub piece_group_key: SingleUsePieceGroupKeyProduct }`):
-//!     exposes boundary `try_new`, infallible `from_single(params: SingleRecoveredPieceGroupKeyParams) -> Self`, total infallible widening `into_bounded(self) -> BoundedRecoveredPieceGroupKeys`, `len(&self) -> usize`, `as_slice(&self) -> &[SingleUsePieceGroupKeyProduct]`, and `into_vec(self) -> Vec<SingleUsePieceGroupKeyProduct>`.
+//!     exposes boundary `try_new`, infallible `from_single(params: SingleRecoveredPieceGroupKeyParams) -> Self`, total infallible widening `into_bounded(self) -> BoundedRecoveredPieceGroupKeys`, `len(&self) -> usize`, `const fn is_empty(&self) -> bool` (always `false`, satisfying `clippy::len_without_is_empty` without lint suppression), `as_slice(&self) -> &[SingleUsePieceGroupKeyProduct]`, and `into_vec(self) -> Vec<SingleUsePieceGroupKeyProduct>`.
 //!   - `BoundedRecoveredEncapsulatedKeys` (`0..=MAX_RECOVERED_ENCAPSULATED_KEYS` over `SingleUseEncapsulatedKeyProduct` from [`protocol_products::capsule_and_key_forms`], `BoundedRecoveredEncapsulatedKeysConstructorParams { pub encapsulated_keys: Vec<SingleUseEncapsulatedKeyProduct> }`, `BoundedRecoveredEncapsulatedKeysReturn = Result<BoundedRecoveredEncapsulatedKeys, FirstFinderStageErrorValidationError>`) and `NonEmptyRecoveredEncapsulatedKeys` (`1..=MAX_RECOVERED_ENCAPSULATED_KEYS`, `NonEmptyRecoveredEncapsulatedKeysConstructorParams { pub encapsulated_keys: Vec<SingleUseEncapsulatedKeyProduct> }`, `NonEmptyRecoveredEncapsulatedKeysReturn = Result<NonEmptyRecoveredEncapsulatedKeys, FirstFinderStageErrorValidationError>`, `SingleRecoveredEncapsulatedKeyParams { pub encapsulated_key: SingleUseEncapsulatedKeyProduct }`):
-//!     expose the same `BoundedRecovered*` and `NonEmptyRecovered*` producers, consuming narrowing `BoundedRecoveredEncapsulatedKeysNarrowing` (`Vacant`, `Populated(NonEmptyRecoveredEncapsulatedKeys)`), widening `into_bounded`, and accessors.
+//!     expose the same `BoundedRecovered*` and `NonEmptyRecovered*` producers, consuming narrowing `BoundedRecoveredEncapsulatedKeysNarrowing` (`Vacant`, `Populated(NonEmptyRecoveredEncapsulatedKeys)`), widening `into_bounded`, and accessors (including `const fn is_empty(&self) -> bool` returning `false` on `NonEmptyRecoveredEncapsulatedKeys` alongside `len(&self) -> usize`, satisfying `clippy::len_without_is_empty` without lint suppression).
 //!   - `BoundedRecoveredSignedIntents` (`0..=MAX_RECOVERED_SIGNED_INTENTS` over `SignedIntentProduct` from [`protocol_products::intent_and_voucher_forms`], `BoundedRecoveredSignedIntentsConstructorParams { pub signed_intents: Vec<SignedIntentProduct> }`, `BoundedRecoveredSignedIntentsReturn = Result<BoundedRecoveredSignedIntents, FirstFinderStageErrorValidationError>`) and `NonEmptyRecoveredSignedIntents` (`1..=MAX_RECOVERED_SIGNED_INTENTS`, `NonEmptyRecoveredSignedIntentsConstructorParams { pub signed_intents: Vec<SignedIntentProduct> }`, `NonEmptyRecoveredSignedIntentsReturn = Result<NonEmptyRecoveredSignedIntents, FirstFinderStageErrorValidationError>`, `SingleRecoveredSignedIntentParams { pub signed_intent: SignedIntentProduct }`):
-//!     expose the same `BoundedRecovered*` and `NonEmptyRecovered*` producers, consuming narrowing `BoundedRecoveredSignedIntentsNarrowing` (`Vacant`, `Populated(NonEmptyRecoveredSignedIntents)`), widening `into_bounded`, and accessors.
+//!     expose the same `BoundedRecovered*` and `NonEmptyRecovered*` producers, consuming narrowing `BoundedRecoveredSignedIntentsNarrowing` (`Vacant`, `Populated(NonEmptyRecoveredSignedIntents)`), widening `into_bounded`, and accessors (including `const fn is_empty(&self) -> bool` returning `false` on `NonEmptyRecoveredSignedIntents` alongside `len(&self) -> usize`, satisfying `clippy::len_without_is_empty` without lint suppression).
 //! - Move-only pre-effect single-use recovery bundle `FirstFinderStageUnconsumedInputs` (`Send + Sync + 'static`, omitting `Clone` and `Copy`, never reference-shared via `Arc` or `Rc`, private validated inner state held behind a uniquely owned `Box` so `Option<FirstFinderStageUnconsumedInputs>` stays pointer-sized, `FirstFinderStageUnconsumedInputsConstructorParams`, `FirstFinderStageUnconsumedInputsReturn = Result<FirstFinderStageUnconsumedInputs, FirstFinderStageErrorValidationError>`, destructured via `into_parts(self) -> FirstFinderStageUnconsumedInputsParts` rather than a tuple) over [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::envelope_and_pop_forms`], and [`protocol_products::intent_and_voucher_forms`]:
 //!   - Carries at least one unconsumed move-only single-use input unchanged by move across the eight First Finder single-use slots — preserving even inputs whose form or scope triggered `ReceiptFormRefusal` so pre-effect move recovery never drops caller-owned single-use wrappers:
 //!     - `deployment_id_allocation: Option<SingleUseDeploymentId>` (narrowest single-use deployment-ID product from [`protocol_products::deployment_identity`], `FF-04`) and `payload_cipher_iv: Option<SingleUseWrapper>` (from [`boundary_wrappers::single_use_wrapper`], `FF-04`, `CR-05`).
 //!     - `issuance_secret: Option<IssuanceSecretProduct>` (`FF-04`, `FF-06`, `CR-05`), `mint_reissue_witness: Option<ReissueWitnessProduct>` (`FF-07`), and `self_grant_wrap_coins: Option<WrapCoinsProduct>` (`FF-07`, `CR-05`).
 //!     - `piece_group_keys: Vec<SingleUsePieceGroupKeyProduct>` (bounded to `0..=MAX_RECOVERED_PIECE_GROUP_KEYS`, preserving caller piece-group submission order; repeated form descriptors may appear across distinct piece groups, `FF-04`, `CR-05`), `encapsulated_keys: Vec<SingleUseEncapsulatedKeyProduct>` (bounded to `0..=MAX_RECOVERED_ENCAPSULATED_KEYS`, preserving caller submission order; repeated form descriptors may appear across distinct piece groups, `FF-04`, `CR-05`), and `signed_intents: Vec<SignedIntentProduct>` (bounded to `0..=MAX_RECOVERED_SIGNED_INTENTS`, preserving caller intent submission order; repeated form descriptors may appear across sequential escrow actions, `FF-05`, `FF-07`).
 //!   - Producers: boundary `FirstFinderStageUnconsumedInputs::try_new(params: FirstFinderStageUnconsumedInputsConstructorParams) -> FirstFinderStageUnconsumedInputsReturn` (validating non-emptiness and collection ceilings and delegating to `from_validated`), and infallible `FirstFinderStageUnconsumedInputs::from_validated(params: FirstFinderValidatedUnconsumedInputsParams) -> FirstFinderStageUnconsumedInputs`.
-//!     Closed sum `FirstFinderValidatedUnconsumedInputsParams` fixes the first present slot in canonical slot order so empty and oversized bundles are unrepresentable, boxing the five leading single-use arms via uniquely owned `Box` (zero `Arc`/`Rc`) to prevent `clippy::large_enum_variant` stack inflation:
+//!     Closed sum `FirstFinderValidatedUnconsumedInputsParams` (implementing secret-free form-descriptor-only `std::fmt::Debug` alongside `FirstFinderStageUnconsumedInputsConstructorParams` and `FirstFinderStageUnconsumedInputsParts` so test assertions and diagnostics never expose raw secret bytes) fixes the first present slot in canonical slot order so empty and oversized bundles are unrepresentable, boxing the five leading single-use arms via uniquely owned `Box` (zero `Arc`/`Rc`) to prevent `clippy::large_enum_variant` stack inflation:
 //!     - Boxed single-use arms: `DeploymentIdAllocation(Box<DeploymentIdAllocationUnconsumedInputs>)`, `PayloadCipherIv(Box<PayloadCipherIvUnconsumedInputs>)`, `IssuanceSecret(Box<IssuanceSecretUnconsumedInputs>)`, `MintReissueWitness(Box<MintReissueWitnessUnconsumedInputs>)`, and `SelfGrantWrapCoins(Box<SelfGrantWrapCoinsUnconsumedInputs>)` (each move-only `!Clone`, `!Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug`, `#[cfg(any(test, feature = "test-support"))]` `PartialEq`/`Eq` struct holding its required leading single-use product plus only subsequent `Option` and `BoundedRecovered*` slots).
 //!     - Collection arms: `PieceGroupKeys { piece_group_keys: NonEmptyRecoveredPieceGroupKeys, encapsulated_keys: BoundedRecoveredEncapsulatedKeys, signed_intents: BoundedRecoveredSignedIntents }`, `EncapsulatedKeys { encapsulated_keys: NonEmptyRecoveredEncapsulatedKeys, signed_intents: BoundedRecoveredSignedIntents }`, and `SignedIntents { signed_intents: NonEmptyRecoveredSignedIntents }`.
-//!   - Inspection, extraction, formatting, and test equality: non-consuming secret-free `summary(&self) -> FirstFinderStageUnconsumedInputsSummary` (`Clone`, `Debug`, `PartialEq`, `Eq`, carrying `Option<DeploymentIdFormDescriptor>`, `Option<SingleUseFormDescriptor>`, `Option<IssuanceSecretFormDescriptor>`, `Option<ReissueWitnessFormDescriptor>`, `Option<WrapCoinsFormDescriptor>`, and caller-ordered `Vec<*FormDescriptor>` metadata of every held input plus `total_count(&self) -> usize` computed via `usize::saturating_add`), `total_count(&self) -> usize` (computed via `usize::saturating_add`, exact across `1..=MAX_RECOVERED_TOTAL_SINGLE_USE_INPUTS`), consuming move-out `into_parts(self) -> FirstFinderStageUnconsumedInputsParts`, form-descriptor-only `Debug` and `Display` rendering zero raw secret bytes, and `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq` over all moved single-use wrappers via test-only constant-time equality.
+//!   - Inspection and extraction: non-consuming secret-free `summary(&self) -> FirstFinderStageUnconsumedInputsSummary` (`Clone`, `Debug`, `PartialEq`, `Eq`, carrying `Option<DeploymentIdFormDescriptor>`, `Option<SingleUseFormDescriptor>`, `Option<IssuanceSecretFormDescriptor>`, `Option<ReissueWitnessFormDescriptor>`, `Option<WrapCoinsFormDescriptor>`, and caller-ordered `Vec<*FormDescriptor>` metadata of every held input plus `total_count(&self) -> usize` computed via `usize::saturating_add`), `total_count(&self) -> usize` (computed via `usize::saturating_add`, exact across `1..=MAX_RECOVERED_TOTAL_SINGLE_USE_INPUTS`), and consuming move-out `into_parts(self) -> FirstFinderStageUnconsumedInputsParts`.
+//!   - Formatting and test equality: secret-free form-descriptor-only `std::fmt::Debug` and `Display` on `FirstFinderStageUnconsumedInputs` (plus secret-free form-descriptor-only `std::fmt::Debug` on `FirstFinderStageUnconsumedInputsParts`, `FirstFinderStageUnconsumedInputsConstructorParams`, and `FirstFinderValidatedUnconsumedInputsParams`) rendering zero raw secret bytes so test assertions and diagnostics never expose raw secret bytes, and `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq` over all moved single-use wrappers via test-only constant-time equality.
 //! - Uniquely owned thread-safe family error `FirstFinderStageError` (`Send + Sync + 'static`, omitting `Clone` and `Copy`, never reference-shared via `Arc` or `Rc`, private validated inner state held behind a uniquely owned `Box` keeping `Result<_, FirstFinderStageError>` pointer-sized without `clippy::result_large_err`, `FirstFinderStageErrorConstructorParams { pub disposition: FirstFinderStageDisposition, pub phase: FirstFinderBootstrapPhase, pub failed_capability: FirstFinderFailedCapability, pub recovery_action: FirstFinderRecoveryAction, pub cause: FirstFinderStageErrorCause, pub unconsumed_inputs: Option<FirstFinderStageUnconsumedInputs> }`, `FirstFinderStageErrorReturn = Result<FirstFinderStageError, FirstFinderStageErrorValidationError>`):
 //!   - Infallible production constructor: `FirstFinderStageError::from_validated(params: FirstFinderValidatedErrorParams) -> FirstFinderStageError` over `FirstFinderValidatedErrorParams { pub phase: FirstFinderBootstrapPhase, pub failed_capability: FirstFinderFailedCapability, pub recovery_action: FirstFinderRecoveryAction, pub payload: FirstFinderValidatedErrorPayload }`, executing an exhaustive mapping with zero runtime checks, `unwrap`, `expect`, or `panic!`.
 //!     Closed sum `FirstFinderValidatedErrorPayload` enumerates `PreEffectMemberSource { disposition: FirstFinderPreEffectDisposition, source: FirstFinderStageMemberSource, unconsumed_inputs: Option<FirstFinderStageUnconsumedInputs> }`, `PostEffectMemberSource { disposition: FirstFinderPostEffectDisposition, source: FirstFinderStageMemberSource }`, `ValueRefusalDetail { detail: FirstFinderValueRefusalDetail, unconsumed_inputs: Option<FirstFinderStageUnconsumedInputs> }`, `LiveLeaseConflict { idempotency_key: ExecutionStageIdempotencyKey, active_fencing_token: FencingToken, unconsumed_inputs: Option<FirstFinderStageUnconsumedInputs> }`, and `SettledRefusalDetail { disposition: FirstFinderSettledRefusalDisposition, detail: FirstFinderSettledRefusalDetail }`.
 //!   - Boundary constructor: `FirstFinderStageError::try_new(params: FirstFinderStageErrorConstructorParams) -> FirstFinderStageErrorReturn`, validating raw disposition, cause, and recovery combinations and delegating to `from_validated`.
+//!     `FirstFinderValidatedErrorPayload`, `FirstFinderValidatedErrorParams`, and `FirstFinderStageErrorConstructorParams` each implement secret-free form-descriptor-only `std::fmt::Debug` (rendering `unconsumed_inputs_summary` and member-source display without raw secret bytes) so test assertions and diagnostics never expose raw secret bytes.
 //!   - Exposes `fn disposition(&self) -> FirstFinderStageDisposition`, `fn phase(&self) -> FirstFinderBootstrapPhase`, `fn failed_capability(&self) -> FirstFinderFailedCapability`, `fn recovery_action(&self) -> FirstFinderRecoveryAction`, `fn cause_kind(&self) -> FirstFinderStageCauseKind`, `fn refusal_detail(&self) -> Option<&FirstFinderStageRefusalDetail>`, `fn member_source(&self) -> Option<&(dyn std::error::Error + Send + Sync + 'static)>`, `fn downcast_member_source_ref<E: std::error::Error + Send + Sync + 'static>(&self) -> Option<&E>`, `fn has_unconsumed_inputs(&self) -> bool`, `fn unconsumed_inputs_summary(&self) -> Option<FirstFinderStageUnconsumedInputsSummary>`, and consuming by-value move extractor `fn into_unconsumed_inputs(self) -> Option<FirstFinderStageUnconsumedInputs>`.
 //!   - Implements `PartialEq` and `Eq` over `disposition`, `phase`, `failed_capability`, `recovery_action`, `cause` (`RefusalDetail` exact equality, `MemberSource` arm-presence equality excluding opaque internals), and `unconsumed_inputs_summary` (form-descriptor equality without reading secret bytes); `std::error::Error::source` returning `Some(member_source.as_ref())` on `MemberSource` and `None` on `RefusalDetail`; and secret-free `Debug` and `Display` naming disposition, bootstrap phase, failed capability, safe recovery action and guidance (`XA-04`), refusal detail or member source display, and form-descriptor-only unconsumed-input metadata with zero raw secret bytes and zero insecure bypasses.
 //! - Uniquely owned secret-free thread-safe constructor validation error `FirstFinderStageErrorValidationError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding zero `Arc`/`Rc` handles and zero raw secret bytes, with zero shared variant prefix or suffix):
@@ -270,3 +272,126 @@
 //!   Decision: exhaustive `match` formats deterministic diagnostic text strictly from closed identifier canonical spellings (`name()`), form descriptors, and integer bounds with zero raw secret bytes.
 //!   Dependency: each closed identifier's `name()` and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a secret-free diagnostic message and returns `std::fmt::Result`.
+
+mod error_fmt;
+mod error_ops;
+mod identifiers;
+mod identifiers_xa04;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod interface_refusal;
+mod interface_unconsumed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_collections;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_unconsumed;
+mod refusal;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_error_diagnostics;
+#[cfg(test)]
+mod test_refusal;
+#[cfg(test)]
+mod test_unconsumed;
+#[cfg(test)]
+mod test_unconsumed_bundle;
+mod unconsumed;
+mod unconsumed_collections;
+mod unconsumed_collections_fmt;
+mod unconsumed_fmt;
+
+pub use self::interface::{
+    BoundedRecoveredEncapsulatedKeys, BoundedRecoveredEncapsulatedKeysConstructorParams,
+    BoundedRecoveredEncapsulatedKeysNarrowing, BoundedRecoveredEncapsulatedKeysReturn,
+    BoundedRecoveredPieceGroupKeys, BoundedRecoveredPieceGroupKeysConstructorParams,
+    BoundedRecoveredPieceGroupKeysNarrowing, BoundedRecoveredPieceGroupKeysReturn,
+    BoundedRecoveredSignedIntents, BoundedRecoveredSignedIntentsConstructorParams,
+    BoundedRecoveredSignedIntentsNarrowing, BoundedRecoveredSignedIntentsReturn,
+    DeploymentIdAllocationUnconsumedInputs, FirstFinderFailedCapability,
+    FirstFinderFailedCapabilityAdmissionReturn, FirstFinderKeyPayloadComparison,
+    FirstFinderKeyPayloadComparisonParams, FirstFinderKeyPayloadMismatch,
+    FirstFinderKeyPayloadMismatchConstructorParams, FirstFinderKeyPayloadMismatchReturn,
+    FirstFinderPostEffectDisposition, FirstFinderPreEffectDisposition,
+    FirstFinderReceiptFormMismatch, FirstFinderReceiptFormMismatchConstructorParams,
+    FirstFinderReceiptFormMismatchReturn, FirstFinderRecoveryAction,
+    FirstFinderRecoveryActionAdmissionReturn, FirstFinderRefusalDetailKind,
+    FirstFinderRefusalDetailKindAdmissionReturn, FirstFinderSettledRefusalDetail,
+    FirstFinderSettledRefusalDisposition, FirstFinderSlotFormComparison, FirstFinderStageCauseKind,
+    FirstFinderStageCauseKindAdmissionReturn, FirstFinderStageDisposition,
+    FirstFinderStageDispositionAdmissionReturn, FirstFinderStageDispositionNarrowing,
+    FirstFinderStageError, FirstFinderStageErrorCause, FirstFinderStageErrorConstructorParams,
+    FirstFinderStageErrorDomain, FirstFinderStageErrorDomainAdmissionReturn,
+    FirstFinderStageErrorReturn, FirstFinderStageErrorValidationError,
+    FirstFinderStageMemberSource, FirstFinderStageRefusalDetail, FirstFinderStageSlotForm,
+    FirstFinderStageUnconsumedInputs, FirstFinderStageUnconsumedInputsConstructorParams,
+    FirstFinderStageUnconsumedInputsParts, FirstFinderStageUnconsumedInputsReturn,
+    FirstFinderStageUnconsumedInputsSummary, FirstFinderValidatedErrorParams,
+    FirstFinderValidatedErrorPayload, FirstFinderValidatedUnconsumedInputsParams,
+    FirstFinderValueRefusalDetail, IssuanceSecretUnconsumedInputs, MAX_RECOVERED_ENCAPSULATED_KEYS,
+    MAX_RECOVERED_PIECE_GROUP_KEYS, MAX_RECOVERED_SIGNED_INTENTS,
+    MAX_RECOVERED_TOTAL_SINGLE_USE_INPUTS, MintReissueWitnessUnconsumedInputs,
+    NonEmptyRecoveredEncapsulatedKeys, NonEmptyRecoveredEncapsulatedKeysConstructorParams,
+    NonEmptyRecoveredEncapsulatedKeysReturn, NonEmptyRecoveredPieceGroupKeys,
+    NonEmptyRecoveredPieceGroupKeysConstructorParams, NonEmptyRecoveredPieceGroupKeysReturn,
+    NonEmptyRecoveredSignedIntents, NonEmptyRecoveredSignedIntentsConstructorParams,
+    NonEmptyRecoveredSignedIntentsReturn, PayloadCipherIvUnconsumedInputs,
+    SelfGrantWrapCoinsUnconsumedInputs, SingleRecoveredEncapsulatedKeyParams,
+    SingleRecoveredPieceGroupKeyParams, SingleRecoveredSignedIntentParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    BoundedRecoveredEncapsulatedKeysConstructorParamsOverrides,
+    BoundedRecoveredEncapsulatedKeysOverrides,
+    BoundedRecoveredPieceGroupKeysConstructorParamsOverrides,
+    BoundedRecoveredPieceGroupKeysOverrides,
+    BoundedRecoveredSignedIntentsConstructorParamsOverrides,
+    BoundedRecoveredSignedIntentsOverrides, DeploymentIdAllocationUnconsumedInputsOverrides,
+    FirstFinderKeyPayloadComparisonParamsOverrides,
+    FirstFinderKeyPayloadMismatchConstructorParamsOverrides,
+    FirstFinderKeyPayloadMismatchOverrides,
+    FirstFinderReceiptFormMismatchConstructorParamsOverrides,
+    FirstFinderReceiptFormMismatchOverrides, FirstFinderStageErrorConstructorParamsOverrides,
+    FirstFinderStageErrorOverrides, FirstFinderStageUnconsumedInputsConstructorParamsOverrides,
+    FirstFinderStageUnconsumedInputsOverrides, FirstFinderStageUnconsumedInputsPartsOverrides,
+    FirstFinderStageUnconsumedInputsSummaryOverrides, FirstFinderValidatedErrorParamsOverrides,
+    IssuanceSecretUnconsumedInputsOverrides, MintReissueWitnessUnconsumedInputsOverrides,
+    NonEmptyRecoveredEncapsulatedKeysConstructorParamsOverrides,
+    NonEmptyRecoveredEncapsulatedKeysOverrides,
+    NonEmptyRecoveredPieceGroupKeysConstructorParamsOverrides,
+    NonEmptyRecoveredPieceGroupKeysOverrides,
+    NonEmptyRecoveredSignedIntentsConstructorParamsOverrides,
+    NonEmptyRecoveredSignedIntentsOverrides, PayloadCipherIvUnconsumedInputsOverrides,
+    SelfGrantWrapCoinsUnconsumedInputsOverrides, SingleRecoveredEncapsulatedKeyParamsOverrides,
+    SingleRecoveredPieceGroupKeyParamsOverrides, SingleRecoveredSignedIntentParamsOverrides,
+    build_bounded_recovered_encapsulated_keys,
+    build_bounded_recovered_encapsulated_keys_constructor_params,
+    build_bounded_recovered_piece_group_keys,
+    build_bounded_recovered_piece_group_keys_constructor_params,
+    build_bounded_recovered_signed_intents,
+    build_bounded_recovered_signed_intents_constructor_params,
+    build_deployment_id_allocation_unconsumed_inputs,
+    build_first_finder_key_payload_comparison_params, build_first_finder_key_payload_mismatch,
+    build_first_finder_key_payload_mismatch_constructor_params,
+    build_first_finder_receipt_form_mismatch,
+    build_first_finder_receipt_form_mismatch_constructor_params, build_first_finder_stage_error,
+    build_first_finder_stage_error_constructor_params, build_first_finder_stage_unconsumed_inputs,
+    build_first_finder_stage_unconsumed_inputs_constructor_params,
+    build_first_finder_stage_unconsumed_inputs_parts,
+    build_first_finder_stage_unconsumed_inputs_summary, build_first_finder_validated_error_params,
+    build_issuance_secret_unconsumed_inputs, build_mint_reissue_witness_unconsumed_inputs,
+    build_non_empty_recovered_encapsulated_keys,
+    build_non_empty_recovered_encapsulated_keys_constructor_params,
+    build_non_empty_recovered_piece_group_keys,
+    build_non_empty_recovered_piece_group_keys_constructor_params,
+    build_non_empty_recovered_signed_intents,
+    build_non_empty_recovered_signed_intents_constructor_params,
+    build_payload_cipher_iv_unconsumed_inputs, build_self_grant_wrap_coins_unconsumed_inputs,
+    build_single_recovered_encapsulated_key_params, build_single_recovered_piece_group_key_params,
+    build_single_recovered_signed_intent_params,
+};
