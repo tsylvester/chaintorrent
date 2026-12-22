@@ -1,35 +1,30 @@
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-stage-call\packages\identity-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.26s
+   Compiling identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-stage-reconcile\packages\identity-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.35s
 ────────────
- Nextest run ID ed2be665-44b4-4707-8b4a-8b6cf05e34f1 with nextest profile: measure
-    Starting 27 tests across 1 binary (80 tests skipped)
-        PASS [   0.445s] ( 1/27) identity-stage-port call::test_producer_contract::producer_contract_reports_fresh_and_resume_call_failures
-        PASS [   0.507s] ( 2/27) identity-stage-port call::test_producer_contract::producer_contract_refuses_case_rejected_by_acceptance_with_source
-        PASS [   0.599s] ( 3/27) identity-stage-port call::test_producer_contract::producer_contract_succeeds_over_all_eleven_operations_and_resumes
-        PASS [   0.629s] ( 4/27) identity-stage-port call::test_producer_contract::producer_contract_refuses_empty_misplaced_or_incomplete_cases
-        PASS [   0.642s] ( 5/27) identity-stage-port call::test_producer_contract::producer_contract_detects_every_output_conformance_and_receipt_decode_defect
-        PASS [   0.646s] ( 6/27) identity-stage-port call::test_call::call_identity_stage_refuses_unselected_identifier_and_recovers_single_use_inputs
-        PASS [   0.646s] ( 7/27) identity-stage-port call::test_call_outcomes::call_identity_stage_succeeds_across_all_operations_resume_and_cancel_drop
-        PASS [   0.652s] ( 8/27) identity-stage-port call::test_consumer_contract::consumer_contract_detects_bound_admittance_and_refusal_violations
-        PASS [   0.670s] ( 9/27) identity-stage-port call::test_call::call_identity_stage_refuses_mismatched_fresh_operation_and_recovers_intent
-        PASS [   0.678s] (10/27) identity-stage-port call::test::call_deps_and_contract_debug_format_metadata_only_without_secrets
-        PASS [   0.679s] (11/27) identity-stage-port call::test::contract_error_display_and_source_cover_every_variant
-        PASS [   0.678s] (12/27) identity-stage-port call::test_consumer_probes::consumer_contract_detects_malformed_encoding_single_use_and_secret_leak_violations
-        PASS [   0.679s] (13/27) identity-stage-port call::test_consumer_probes::consumer_contract_enforces_declared_bounds_for_chain_pq_declarations
-        PASS [   0.685s] (14/27) identity-stage-port call::test_consumer_probes::consumer_contract_succeeds_across_all_operations_bounds_and_thirteen_malformed_generators
-        PASS [   0.697s] (15/27) identity-stage-port call::test_consumer_probes::consumer_contract_operation_mismatch_verifier_rejects_ok_and_non_value_refusal
-        PASS [   0.696s] (16/27) identity-stage-port call::test_producer_contract::producer_contract_detects_raw_secret_leak_in_output_diagnostics
-        PASS [   0.707s] (17/27) identity-stage-port call::test_call_outcomes::call_identity_stage_forwards_live_lease_conflicts_on_fresh_and_resume
-        PASS [   0.717s] (18/27) identity-stage-port call::test_call_outcomes::call_identity_stage_forwards_member_error_preserving_opaque_source_and_single_use_inputs
-        PASS [   0.723s] (19/27) identity-stage-port call::test::output_mismatch_error_display_and_source_cover_all_three_variants
-        PASS [   0.723s] (20/27) identity-stage-port call::test_consumer_contract::consumer_contract_refuses_unregistered_member_identifier
-        PASS [   0.726s] (21/27) identity-stage-port call::test_consumer_contract::consumer_contract_reports_accepted_fresh_and_resume_case_failures
-        PASS [   0.737s] (22/27) identity-stage-port call::test_call::call_identity_stage_refuses_fresh_plan_bound_violations_before_dispatch
-        PASS [   0.737s] (23/27) identity-stage-port call::test_consumer_contract::consumer_contract_detects_admitted_unaccepted_descriptor_variant
-        PASS [   0.739s] (24/27) identity-stage-port call::test_call_outcomes::call_identity_stage_refuses_settled_output_mismatches_with_typed_source
-        PASS [   0.749s] (25/27) identity-stage-port call::test::contract_closed_enums_preserve_strict_ord_and_distinct_snake_case_spellings
-        PASS [   0.762s] (26/27) identity-stage-port call::test_producer_contract::producer_contract_refuses_unregistered_member_identifier
-        PASS [   0.824s] (27/27) identity-stage-port call::test_consumer_contract::consumer_contract_refuses_invalid_params_coverage_and_baselines
+ Nextest run ID 4f043c23-a574-49e3-902e-29ba7eec96d3 with nextest profile: measure
+    Starting 21 tests across 1 binary (80 tests skipped)
+        PASS [   0.333s] ( 1/21) identity-stage-port reconcile::test_entries_and_substitute::reconcile_escalates_unexpected_saga_run_and_invalid_key_scope_then_continues
+        PASS [   0.340s] ( 2/21) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_zero_and_over_ceiling_scan_batch_limits
+        PASS [   0.347s] ( 3/21) identity-stage-port reconcile::test::reconcile_error_kind_display_source_and_store_downcast_cover_all_variants
+        PASS [   0.425s] ( 4/21) identity-stage-port reconcile::test_substitute_operations::reconcile_settles_lapsed_leases_across_irreversible_identity_stage_operations
+        PASS [   0.441s] ( 5/21) identity-stage-port reconcile::test_store_scan::reconcile_refuses_store_protocol_violations_ahead_of_stage_invocation
+        PASS [   0.441s] ( 6/21) identity-stage-port reconcile::test::reconcile_member_and_deps_debug_render_metadata_without_port_internals
+        PASS [   0.443s] ( 7/21) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_zero_execution_timestamp_and_saga_run_cursor_scope
+        PASS [   0.450s] ( 8/21) identity-stage-port reconcile::test_entries_and_substitute::reconcile_escalates_all_three_output_conformance_mismatch_arms
+        PASS [   0.459s] ( 9/21) identity-stage-port reconcile::test_store_scan::reconcile_propagates_store_list_errors_and_applies_mandatory_effective_filters
+        PASS [   0.466s] (10/21) identity-stage-port reconcile::test_substitute_batches::reconcile_classifies_mixed_batch_over_stateful_substitute_with_virtual_clock_and_pagination
+        PASS [   0.466s] (11/21) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_non_irreversible_operations_ahead_of_store_scan
+        PASS [   0.471s] (12/21) identity-stage-port reconcile::test_projections_and_mocks::mock_builders_and_function_mock_align_with_reconcile_params
+        PASS [   0.474s] (13/21) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_stage_composition_failures_ahead_of_store_scan
+        PASS [   0.482s] (14/21) identity-stage-port reconcile::test_projections_and_mocks::escalation_projections_and_entry_outcome_kinds_preserve_downcast_and_secret_free_display
+        PASS [   0.482s] (15/21) identity-stage-port reconcile::test_filter_refusals::reconcile_refuses_all_policy_conflicting_record_filters
+        PASS [   0.483s] (16/21) identity-stage-port reconcile::test_store_scan::reconcile_returns_empty_report_and_signals_cursor_bound_when_present
+        PASS [   0.486s] (17/21) identity-stage-port reconcile::test::closed_reconcile_enums_preserve_strictly_ascending_all_and_deterministic_ord
+        PASS [   0.491s] (18/21) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_member_declaration_identifier_mismatch
+        PASS [   0.491s] (19/21) identity-stage-port reconcile::test::closed_reconcile_enums_expose_distinct_canonical_snake_case_names
+        PASS [   0.493s] (20/21) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_unselected_identity_stage_member_ahead_of_store_scan
+        PASS [   0.498s] (21/21) identity-stage-port reconcile::test_entries_and_substitute::reconcile_escalates_memory_only_custody_and_dedup_policy_violations_ahead_of_resume
 ────────────
-     Summary [   0.825s] 27 tests run: 27 passed, 80 skipped
+     Summary [   0.499s] 21 tests run: 21 passed, 80 skipped

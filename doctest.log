@@ -1,9 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
    Doc-tests identity_stage_port
 
-running 1 test
-test packages\identity-stage-port\src\call\mod.rs - call::call_identity_stage (line 306) ... ok
+running 5 tests
+test packages\identity-stage-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::IdentityStageReconcileError (line 236) ... ok
+test packages\identity-stage-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::IdentityStageReconcileEntryKind (line 22) ... ok
+test packages\identity-stage-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::IdentityStageEscalationCandidate (line 66) ... ok
+test packages\identity-stage-port\src\reconcile\interface.rs - reconcile::interface::IdentityStageReconcileDeps (line 65) ... ok
+test packages\identity-stage-port\src\reconcile\mod.rs - reconcile::reconcile_lapsed_identity_stage_leases (line 256) ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.03s
 
-all doctests ran in 3.51s; merged doctests compilation took 3.34s
+all doctests ran in 2.93s; merged doctests compilation took 2.68s

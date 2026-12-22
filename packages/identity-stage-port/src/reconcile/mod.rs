@@ -60,7 +60,7 @@
 //!   - `IdentityStageReconcileReport`: `{ pub store_identifier: IdempotencyStoreIdentifier, pub identity_stage_identifier: IdentityStageIdentifier, pub operation_kind: IdentityStageOperationKind, pub finality_mode: IdentityStageFinalityMode, pub crash_repetition: IdentityStageCrashRepetitionBehavior, pub observed_at_unix_millis: u64, pub scanned_count: usize, pub settled_output_count: usize, pub settled_observed_failure_count: usize, pub settled_already_claimed_count: usize, pub deferred_live_lease_count: usize, pub escalated_count: usize, pub next_cursor: Option<StageIdempotencyKey>, pub entries: Vec<IdentityStageReconcileEntryRecord> }`.
 //!     Preserves `entries` in strictly ascending `stage_key` order with `scanned_count == entries.len()` equal to the exact sum of all five per-kind counts (`settled_output_count`, `settled_observed_failure_count`, `settled_already_claimed_count`, `deferred_live_lease_count`, and `escalated_count`, each accumulated via `usize::saturating_add(1)` within the `MAX_RECONCILE_BATCH_RECORDS` ceiling).
 //! - Uniquely owned secret-free batch-level reconciliation error `IdentityStageReconcileError` (`!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc`/`Rc`, secret-free `Debug` and `Display`, `PartialEq`, `Eq`, `std::error::Error`):
-//!   - Variants: `UnselectedIdentityStageMember { identifier: IdentityStageIdentifier }`, `MemberDeclarationIdentifierMismatch { expected_identifier: IdentityStageIdentifier, declaration_identifier: IdentityStageIdentifier }`, `StageCompositionRefused(Box<IdentityStageCompositionRefusal>)`, `OperationNotIrreversible { operation: IdentityStageOperationKind }`, `InvalidScanBatchLimit { requested_records: u16, min_records: u16, max_records: u16 }`, `InvalidRecordFilter(IdentityStageReconcileFilterRefusal)`, `ResumeCursorScopeInvalid { scope_kind: IdempotencyScopeKind }`, `ExecutionTimestampZero`, `StoreListFailed(Box<IdempotencyStoreError>)`, `UnexpectedStoreOutputVariant { actual_operation: IdempotencyStoreOperationKind }`, `StoreOutputTableMismatch { actual_table: IdempotencyRecordTableKind }`, `StoreBatchLimitExceeded { actual_count: usize, max_records: u16 }`, and `NonAscendingLapsedRecordOrder { previous_key: StageIdempotencyKey, offending_key: StageIdempotencyKey }`.
+//!   - Variants: `UnselectedIdentityStageMember { identifier: IdentityStageIdentifier }`, `MemberDeclarationIdentifierMismatch { expected_identifier: IdentityStageIdentifier, declaration_identifier: IdentityStageIdentifier }`, `StageCompositionRefused(Box<IdentityStageCompositionRefusal>)`, `OperationNotIrreversible { operation: IdentityStageOperationKind }`, `InvalidScanBatchLimit { requested_records: u16, min_records: u16, max_records: u16 }`, `InvalidRecordFilter(IdentityStageReconcileFilterRefusal)`, `ResumeCursorScopeInvalid { scope_kind: IdempotencyScopeKind }`, `ExecutionTimestampZero`, `StoreListFailed(Box<IdempotencyStoreError>)`, `UnexpectedStoreOutputVariant { actual_operation: IdempotencyStoreOperationKind }`, `StoreOutputTableMismatch { actual_table: IdempotencyRecordTableKind }`, `StoreBatchLimitExceeded { actual_count: usize, max_records: u16 }`, and `NonAscendingLapsedRecordOrder { previous_key: Box<StageIdempotencyKey>, offending_key: Box<StageIdempotencyKey> }`.
 //!   - Exposes `const fn kind(&self) -> IdentityStageReconcileErrorKind`, `std::error::Error::source(&self)` delegating to `Some(refusal.as_ref())` on `StageCompositionRefused` and `Some(store_error.as_ref())` on `StoreListFailed` (`None` otherwise), and `fn downcast_store_member_source_ref<E: std::error::Error + 'static>(&self) -> Option<&E>` delegating to `IdempotencyStoreError::downcast_member_source::<E>()` on `StoreListFailed`.
 //! - Sole exported production entrypoint `pub fn reconcile_lapsed_identity_stage_leases<'a>(deps: &'a IdentityStageReconcileDeps, params: IdentityStageReconcileParams, payload: IdentityStageReconcilePayload) -> IdentityStageReconcileFuture<'a>`:
 //!   - Performs zero branching on `IdentityStageIdentifier` or `IdempotencyStoreIdentifier` variants, so adding further concrete members or store adapters changes nothing in `identity-stage-port/reconcile`.
@@ -195,3 +195,289 @@
     doc = "",
     doc = " Also cross-references the stateful idempotency-store substitute in [`idempotency_store_port::port_substitute`]."
 )]
+
+mod diagnostics;
+mod engine;
+mod identifiers;
+mod interface;
+mod interface_identifiers;
+mod interface_outcomes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_entries_and_substitute;
+#[cfg(test)]
+mod test_filter_refusals;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_pre_scan;
+#[cfg(test)]
+mod test_projections_and_mocks;
+#[cfg(test)]
+mod test_store_scan;
+#[cfg(test)]
+mod test_substitute_batches;
+#[cfg(test)]
+mod test_substitute_operations;
+mod validation;
+
+pub use self::interface::{
+    IdentityStageEscalationCandidate, IdentityStageEscalationCause, IdentityStageEscalationReason,
+    IdentityStageReconcileDeps, IdentityStageReconcileEntryKind,
+    IdentityStageReconcileEntryOutcome, IdentityStageReconcileEntryRecord,
+    IdentityStageReconcileError, IdentityStageReconcileErrorKind,
+    IdentityStageReconcileFilterRefusal, IdentityStageReconcileFuture,
+    IdentityStageReconcileMember, IdentityStageReconcileMemberMap,
+    IdentityStageReconcileOutputMismatch, IdentityStageReconcileParams,
+    IdentityStageReconcilePayload, IdentityStageReconcileReport, IdentityStageReconcileReturn,
+    MAX_RECONCILE_BATCH_RECORDS, MIN_RECONCILE_BATCH_RECORDS, ReconcileLapsedIdentityStageLeasesFn,
+    SharedIdentityStagePort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    IdentityStageEscalationCandidateOverrides, IdentityStageReconcileDepsOverrides,
+    IdentityStageReconcileEntryRecordOverrides, IdentityStageReconcileMemberOverrides,
+    IdentityStageReconcileParamsOverrides, IdentityStageReconcilePayloadOverrides,
+    IdentityStageReconcileReportOverrides, build_identity_stage_escalation_candidate,
+    build_identity_stage_reconcile_deps, build_identity_stage_reconcile_entry_record,
+    build_identity_stage_reconcile_member, build_identity_stage_reconcile_params,
+    build_identity_stage_reconcile_payload, build_identity_stage_reconcile_report,
+    mock_reconcile_lapsed_identity_stage_leases,
+};
+
+/// Reconciles one bounded batch of lapsed `StageLeasesAndOutcomes` records for the selected irreversible `identity-stage-port` operation using key-only `ResumeByKey` invocations over dynamically dispatchable `IIdentityStagePort` handles (`XA-03`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-03, IW-01, BRANCH-RECONCILE-EMPTY-BATCH
+/// // Contract: reconcile_lapsed_identity_stage_leases validates composition, irreversibility, bounds, and filters, queries ListLapsedRecords via idempotency-store-port, and resolves an empty batch cleanly with zero stage invocations.
+/// // Arrange: a healthy IdempotencyStorePortSubstitute wired into IdempotencyStoreCallDeps, an AccountLifecycle IdentityStageReconcileMember, and valid BindIdentity reconcile params and payload.
+/// // Act: call reconcile_lapsed_identity_stage_leases and poll the returned Send future to completion with Waker::noop().
+/// // Assert: resolves to Ok(IdentityStageReconcileReport) with scanned_count == 0, finality_mode == Resumable, and next_cursor == None.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::sync::Arc;
+/// use std::task::{Context, Poll, Waker};
+///
+/// use idempotency_store_port::call::{
+///     IdempotencyCallExecutionContextOverrides, IdempotencyStoreCallDeps,
+///     IdempotencyStoreRegisteredMember, build_idempotency_call_execution_context,
+/// };
+/// use idempotency_store_port::declaration::{
+///     DerivedTablePlanParamsOverrides, IdempotencyRecordTableKind, IdempotencyStoreIdentifier,
+///     IdempotencyStoreOperationKind, IdempotencyStorePlanParams, build_derived_table_plan_params,
+///     build_idempotency_store_declaration,
+/// };
+/// use idempotency_store_port::port_substitute::{
+///     IdempotencyStorePortSubstituteConstructorParamsOverrides,
+///     build_idempotency_store_port_substitute,
+/// };
+/// use identity_stage_port::declaration::{
+///     BindIdentityInputForms, BindIdentityPlanParams, IdentityCustodyCapability, IdentityDeviceRole,
+///     IdentitySigningOrigin, IdentityStageCrashRepetitionBehavior, IdentityStageCrossSlotRelation,
+///     IdentityStageFinalityDeclaration, IdentityStageFinalityMode, IdentityStageIdentifier,
+///     IdentityStageInnerFamilySelection, IdentityStageInputFormBundle,
+///     IdentityStageIrreversibleEffectDeclaration, IdentityStageMemberDeclaration,
+///     IdentityStageMemberDeclarationConstructorParams, IdentityStageOperationKind,
+///     IdentityStageOperationPlanParams, IdentityStagePayload, IdentityStagePlanParameters,
+///     IdentityStagePlanParametersConstructorParams, IdentityStagePortParams,
+///     IdentityStageSideEffectDeclaration, IdentitySubmissionMode,
+/// };
+/// use identity_stage_port::port::{IIdentityStagePort, IdentityStageCallFuture};
+/// use identity_stage_port::reconcile::{
+///     IdentityStageReconcileDeps, IdentityStageReconcileMember, IdentityStageReconcileParams,
+///     IdentityStageReconcilePayload, reconcile_lapsed_identity_stage_leases,
+/// };
+/// use protocol_products::compatibility_suite::SuiteChainFormsIdentifier;
+/// use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+/// use protocol_products::envelope_and_pop_forms::{
+///     EnvelopePublicKeyFormDescriptor, PopStatementFormDescriptor, WrapCoinsFormDescriptor,
+/// };
+/// use protocol_products::intent_and_voucher_forms::{
+///     Caip2ChainId, Caip2ChainIdConstructorParams, Caip2ChainNamespace, SignedIntentFormDescriptor,
+/// };
+/// use protocol_products::key_commitment::{
+///     DidDocumentAnchorFormDescriptor, HandshakeKeyCommitmentFormDescriptor,
+///     PqKeyCommitmentFormDescriptor,
+/// };
+///
+/// struct UnusedDocStagePort;
+///
+/// impl IIdentityStagePort for UnusedDocStagePort {
+///     fn invoke<'a>(
+///         &'a self,
+///         _params: IdentityStagePortParams,
+///         _payload: IdentityStagePayload,
+///     ) -> IdentityStageCallFuture<'a> {
+///         unreachable!("empty lapsed-record batch invokes zero stage ports")
+///     }
+/// }
+///
+/// // Arrange
+/// let store_sub = build_idempotency_store_port_substitute(
+///     IdempotencyStorePortSubstituteConstructorParamsOverrides::default(),
+/// );
+/// let mut store_members = BTreeMap::new();
+/// store_members.insert(
+///     IdempotencyStoreIdentifier::Redb,
+///     IdempotencyStoreRegisteredMember {
+///         declaration: build_idempotency_store_declaration(Default::default()),
+///         port: Arc::new(store_sub),
+///     },
+/// );
+/// let declaration = IdentityStageMemberDeclaration::try_new(
+///     IdentityStageMemberDeclarationConstructorParams {
+///         identifier: IdentityStageIdentifier::AccountLifecycle,
+///         accepted_operations: BTreeSet::from([IdentityStageOperationKind::BindIdentity]),
+///         accepted_chain_forms: BTreeSet::from([SuiteChainFormsIdentifier::Evm]),
+///         accepted_intent_forms: BTreeSet::from([SignedIntentFormDescriptor::EvmEip712]),
+///         accepted_handshake_forms: BTreeSet::from([
+///             HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///         ]),
+///         accepted_pq_commitment_forms: BTreeSet::from([
+///             PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///         ]),
+///         accepted_did_anchor_forms: BTreeSet::from([
+///             DidDocumentAnchorFormDescriptor::OnChainJcsDigest,
+///         ]),
+///         accepted_recipient_envelope_public_key_forms: BTreeSet::from([
+///             EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient,
+///         ]),
+///         accepted_recipient_pop_forms: BTreeSet::from([
+///             PopStatementFormDescriptor::MlweCat5T1ShortKeyPop,
+///         ]),
+///         accepted_pairwise_public_key_forms: BTreeSet::from([
+///             EnvelopePublicKeyFormDescriptor::MlKem1024PairwiseEphemeral,
+///         ]),
+///         accepted_pairwise_pop_forms: BTreeSet::from([
+///             PopStatementFormDescriptor::MlKem1024PairwiseDeviceBinding,
+///         ]),
+///         accepted_pairwise_wrap_coins_forms: BTreeSet::from([
+///             WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync,
+///         ]),
+///         accepted_signing_origins: BTreeSet::from([IdentitySigningOrigin::LocalCustodyKey]),
+///         accepted_device_roles: BTreeSet::from([IdentityDeviceRole::Root]),
+///         accepted_custody_capabilities: BTreeSet::from([IdentityCustodyCapability::Signing]),
+///         accepted_submission_modes: BTreeSet::from([IdentitySubmissionMode::PaymasterSponsored]),
+///         inner_family_selections: BTreeSet::from([
+///             IdentityStageInnerFamilySelection::Custody,
+///             IdentityStageInnerFamilySelection::Identity,
+///             IdentityStageInnerFamilySelection::Chain,
+///             IdentityStageInnerFamilySelection::Submission,
+///             IdentityStageInnerFamilySelection::IdempotencyStore,
+///         ]),
+///         required_cross_slot_relations: BTreeSet::from([
+///             IdentityStageCrossSlotRelation::PrincipalMatchesChainForms,
+///             IdentityStageCrossSlotRelation::SignedIntentMatchesChainAndAction,
+///         ]),
+///         operation_side_effects: BTreeMap::from([(
+///             IdentityStageOperationKind::BindIdentity,
+///             IdentityStageSideEffectDeclaration::Irreversible(
+///                 IdentityStageIrreversibleEffectDeclaration {
+///                     finality: IdentityStageFinalityDeclaration::Resumable {
+///                         can_refuse_after_admission: true,
+///                     },
+///                     crash_repetition:
+///                         IdentityStageCrashRepetitionBehavior::DeduplicatedByServiceIdentity,
+///                 },
+///             ),
+///         )]),
+///     },
+/// )?;
+/// let mut stage_members = BTreeMap::new();
+/// stage_members.insert(
+///     IdentityStageIdentifier::AccountLifecycle,
+///     IdentityStageReconcileMember {
+///         declaration,
+///         port: Arc::new(UnusedDocStagePort),
+///     },
+/// );
+/// let deps = IdentityStageReconcileDeps {
+///     idempotency_store: IdempotencyStoreCallDeps {
+///         members: store_members,
+///     },
+///     identity_stage_members: stage_members,
+/// };
+/// let plan_params = IdentityStagePlanParameters::try_new(
+///     IdentityStagePlanParametersConstructorParams {
+///         chain_forms: SuiteChainFormsIdentifier::Evm,
+///         caip2_chain_id: Caip2ChainId::try_new(Caip2ChainIdConstructorParams {
+///             namespace: Caip2ChainNamespace::Eip155,
+///             chain_id: 1,
+///         })?,
+///         signing_origin: IdentitySigningOrigin::LocalCustodyKey,
+///         acting_device_role: IdentityDeviceRole::Root,
+///         required_custody_capabilities: BTreeSet::from([IdentityCustodyCapability::Signing]),
+///         admit_crash_repetition: false,
+///         operation_params: IdentityStageOperationPlanParams::BindIdentity(
+///             BindIdentityPlanParams {
+///                 handshake_form: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///                 did_anchor_form: DidDocumentAnchorFormDescriptor::OnChainJcsDigest,
+///                 submission_mode: IdentitySubmissionMode::PaymasterSponsored,
+///             },
+///         ),
+///     },
+/// )?;
+/// let store_plan_params = IdempotencyStorePlanParams::from_operations(
+///     build_derived_table_plan_params(DerivedTablePlanParamsOverrides {
+///         primary_table: Some(IdempotencyRecordTableKind::StageLeasesAndOutcomes),
+///         primary_operation: Some(IdempotencyStoreOperationKind::ListLapsedRecords),
+///         ..Default::default()
+///     }),
+/// );
+/// let params = IdentityStageReconcileParams {
+///     store_identifier: IdempotencyStoreIdentifier::Redb,
+///     store_plan_params,
+///     identity_stage_identifier: IdentityStageIdentifier::AccountLifecycle,
+///     identity_stage_plan_params: plan_params,
+///     expected_input_forms: IdentityStageInputFormBundle::BindIdentity(BindIdentityInputForms {
+///         principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+///         signed_intent_form: SignedIntentFormDescriptor::EvmEip712,
+///         handshake_form: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///         pq_key_commitment_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///         did_anchor_form: DidDocumentAnchorFormDescriptor::OnChainJcsDigest,
+///     }),
+///     max_lapsed_records_per_pass: 32,
+/// };
+/// let payload = IdentityStageReconcilePayload {
+///     execution_context: build_idempotency_call_execution_context(
+///         IdempotencyCallExecutionContextOverrides::default(),
+///     ),
+///     resume_after_key: None,
+///     record_filter: None,
+/// };
+///
+/// // Act
+/// let mut future = reconcile_lapsed_identity_stage_leases(&deps, params, payload);
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let report = match future.as_mut().poll(&mut cx) {
+///     Poll::Ready(result) => result?,
+///     Poll::Pending => return Err("reconcile future unexpectedly pending".into()),
+/// };
+///
+/// // Assert
+/// assert_eq!(report.scanned_count, 0);
+/// assert_eq!(report.finality_mode, IdentityStageFinalityMode::Resumable);
+/// assert_eq!(report.next_cursor, None);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+#[must_use]
+pub fn reconcile_lapsed_identity_stage_leases<'a>(
+    deps: &'a IdentityStageReconcileDeps,
+    params: IdentityStageReconcileParams,
+    payload: IdentityStageReconcilePayload,
+) -> IdentityStageReconcileFuture<'a> {
+    use tracing::Instrument;
+
+    let span = telemetry::create_reconcile_span(&params, &payload);
+    Box::pin(
+        engine::execute_reconcile_lapsed_identity_stage_leases(deps, params, payload)
+            .instrument(span),
+    )
+}
+
+const _: ReconcileLapsedIdentityStageLeasesFn = reconcile_lapsed_identity_stage_leases;
