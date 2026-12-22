@@ -1,192 +1,25 @@
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling proc-macro2 v1.0.107
-   Compiling quote v1.0.47
-   Compiling unicode-ident v1.0.26
-   Compiling cfg-if v1.0.5
-   Compiling typenum v1.20.1
-   Compiling zerocopy v0.8.59
-   Compiling paste v1.0.15
-   Compiling getrandom v0.3.4
-   Compiling autocfg v1.5.1
-   Compiling cpufeatures v0.2.17
-   Compiling itoa v1.0.18
-   Compiling regex-syntax v0.8.11
-   Compiling version_check v0.9.5
-   Compiling unicode-segmentation v1.13.3
-   Compiling serde_core v1.0.230
-   Compiling dunce v1.0.5
-   Compiling heck v0.5.0
-   Compiling unicode-xid v0.2.6
-   Compiling equivalent v1.0.2
-   Compiling hashbrown v0.17.1
-   Compiling ruint v1.21.1
-   Compiling crunchy v0.2.4
-   Compiling ruint-macro v1.2.1
-   Compiling tiny-keccak v2.0.2
-   Compiling foldhash v0.2.0
-   Compiling crossbeam-utils v0.8.23
-   Compiling crossbeam-epoch v0.9.21
-   Compiling bytes v1.12.1
-   Compiling zmij v1.0.23
-   Compiling bitflags v2.13.2
-   Compiling unarray v0.1.4
-   Compiling find-msvc-tools v0.1.14
-   Compiling keccak v0.2.2
-   Compiling const-hex v1.19.3
-   Compiling shlex v2.0.1
-   Compiling convert_case v0.10.0
-   Compiling windows-link v0.2.1
-   Compiling subtle v2.6.1
-   Compiling crossbeam-deque v0.8.8
-   Compiling indexmap v2.14.2
-   Compiling serde_json v1.0.157
-   Compiling hybrid-array v0.4.15
-   Compiling serde v1.0.230
-   Compiling windows-sys v0.61.2
-   Compiling cc v1.5.1
-   Compiling rayon-core v1.13.0
-   Compiling tracing-core v0.1.37
-   Compiling memchr v2.8.3
-   Compiling pin-project-lite v0.2.19
-   Compiling either v1.18.0
-   Compiling winapi v0.3.9
-   Compiling ciborium-io v0.2.2
-   Compiling generic-array v0.14.7
-   Compiling num-traits v0.2.19
-   Compiling plotters-backend v0.3.7
-   Compiling clap_lex v1.1.2
-   Compiling keccak v0.1.6
-   Compiling anstyle v1.0.15
-   Compiling block-buffer v0.12.1
-   Compiling crypto-common v0.2.2
-   Compiling rand_core v0.9.5
-   Compiling regex-automata v0.4.18
-   Compiling itertools v0.13.0
-   Compiling rand_core v0.6.4
-   Compiling cast v0.3.0
-   Compiling clap_builder v4.6.10
-   Compiling plotters-svg v0.3.7
-   Compiling anes v0.1.6
-   Compiling tracing v0.1.45
-   Compiling rand v0.9.5
-   Compiling rand_xorshift v0.4.0
-   Compiling oorandom v11.1.5
-   Compiling digest v0.11.3
-   Compiling winapi-util v0.1.11
-   Compiling sha3 v0.11.0
-   Compiling same-file v1.0.6
-   Compiling syn v2.0.119
-   Compiling syn v3.0.6
-   Compiling walkdir v2.5.1
-   Compiling block-buffer v0.10.4
-   Compiling crypto-common v0.1.7
-   Compiling digest v0.10.7
-   Compiling proc-macro-error-attr3 v3.0.1
-   Compiling plotters v0.3.7
-   Compiling page_size v0.6.0
-   Compiling criterion-plot v0.8.2
-   Compiling regex v1.13.1
-   Compiling clap v4.6.10
-   Compiling rayon v1.12.0
-   Compiling alloca v0.4.0
-   Compiling macro-string v0.2.0
-   Compiling syn-solidity v1.7.3
-   Compiling proc-macro-error3 v3.0.1
-   Compiling serde_derive v1.0.230
-   Compiling alloy-sol-macro-input v1.7.3
-   Compiling alloy-sol-macro-expander v1.7.3
-   Compiling zerocopy-derive v0.8.59
-   Compiling zeroize_derive v1.5.0
-   Compiling derive_more-impl v2.1.1
-   Compiling zeroize v1.9.0
-   Compiling tinytemplate v1.2.1
-   Compiling boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-fips204-advisory\packages\boundary-wrappers)
-   Compiling sha3 v0.10.9
-   Compiling fips204 v0.5.2
-   Compiling alloy-sol-macro v1.7.3
-   Compiling ppv-lite86 v0.2.21
-   Compiling half v2.7.1
-   Compiling ciborium-ll v0.2.2
-   Compiling rand_chacha v0.9.0
-   Compiling ciborium v0.2.2
-   Compiling proptest v1.11.0
-   Compiling derive_more v2.1.1
-   Compiling alloy-primitives v1.7.3
-   Compiling criterion v0.8.2
-   Compiling entropy-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-fips204-advisory\packages\entropy-port)
-   Compiling alloy-sol-types v1.7.3
-   Compiling canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-fips204-advisory\packages\canonical-codec)
-   Compiling protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-fips204-advisory\packages\protocol-products)
-   Compiling signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-fips204-advisory\packages\signature-port)
-   Compiling concrete-signature-ml-dsa-87 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-fips204-advisory\packages\concrete-signature-ml-dsa-87)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 04s
+   Compiling publish-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-publish-stage-port\packages\publish-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.96s
 ────────────
- Nextest run ID 5819f021-5ac2-437c-b1a7-0d67604154f9 with nextest profile: measure
-    Starting 64 tests across 1 binary
-        PASS [   0.539s] ( 1/64) concrete-signature-ml-dsa-87 concrete::test::try_new_refuses_inner_entropy_declaration_excluding_32_bytes
-        PASS [   0.588s] ( 2/64) concrete-signature-ml-dsa-87 concrete::test_sign_entropy::sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_custody
-        PASS [   0.613s] ( 3/64) concrete-signature-ml-dsa-87 declaration::test_policies::admits_layer_role_and_message_form_partition_all_closed_variants_for_ml_dsa_87
-        PASS [   0.685s] ( 4/64) concrete-signature-ml-dsa-87 concrete::test_verify_crypto::verify_refuses_tampered_signature_message_and_context_cryptographically
-        PASS [   0.694s] ( 5/64) concrete-signature-ml-dsa-87 concrete::test_sign::sign_refuses_s40_disallowed_component_commitment_post_decode
-        PASS [   0.697s] ( 6/64) concrete-signature-ml-dsa-87 concrete::test_verify::verify_refuses_pre_decode_receipt_forms_with_exact_slot_mapping
-        PASS [   0.696s] ( 7/64) concrete-signature-ml-dsa-87 declaration::test::holder_entropy_draw_bounds_and_scope_inner_entropy_declaration_narrow_admitted_bounds_to_32_bytes
-        PASS [   0.696s] ( 8/64) concrete-signature-ml-dsa-87 declaration::test::declaration_static_metadata_emitted_forms_and_width_constants_match_fips_204_category_5
-        PASS [   0.701s] ( 9/64) concrete-signature-ml-dsa-87 concrete::test_verify::verify_wraps_corrupt_receipt_decode_failure
-        PASS [   0.702s] (10/64) concrete-signature-ml-dsa-87 concrete::test::try_new_admits_enclosing_entropy_declaration_and_narrows_to_32_bytes
-        PASS [   0.704s] (11/64) concrete-signature-ml-dsa-87 declaration::test_policies::context_byte_bounds_projects_non_empty_1_to_255_and_empty_0_to_0_ranges
-        PASS [   0.704s] (12/64) concrete-signature-ml-dsa-87 declaration::test::operation_entropy_requirement_selects_32_byte_os_hedged_draw_for_sign_and_deterministic_for_verify
-        PASS [   0.705s] (13/64) concrete-signature-ml-dsa-87 concrete::test::accessors_and_debug_render_sealed_metadata_without_leaking_secrets_or_vendor_types
-        PASS [   0.706s] (14/64) concrete-signature-ml-dsa-87 declaration::test_policies::admits_single_use_commit_mode_admits_output_emission_alone_and_refuses_custody_and_grant_modes
-        PASS [   0.728s] (15/64) concrete-signature-ml-dsa-87 concrete::test_vectors_and_contracts::nist_acvp_tc52_seed_and_expanded_keys_sign_identically_and_verify_across_contexts
-        PASS [   0.732s] (16/64) concrete-signature-ml-dsa-87 declaration::test_ordering::closed_set_and_declaration_value_types_order_deterministically_under_ord_and_btreeset
-        PASS [   0.733s] (17/64) concrete-signature-ml-dsa-87 concrete::test_sign_entropy::sign_preserves_inner_entropy_errors_and_unselected_identifier_with_single_use_recovery
-        PASS [   0.740s] (18/64) concrete-signature-ml-dsa-87 concrete::test_sign::sign_refuses_malformed_expanded_key_without_calling_entropy
-        PASS [   0.748s] (19/64) concrete-signature-ml-dsa-87 concrete::test_sign::sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recovery
-        PASS [   0.747s] (20/64) concrete-signature-ml-dsa-87 declaration::test::declaration_constructors_and_family_projections_expose_complete_ml_dsa_87_forms
-        PASS [   0.751s] (21/64) concrete-signature-ml-dsa-87 declaration::test::scope_inner_entropy_declaration_refuses_inner_declarations_not_enclosing_32_bytes
-        PASS [   0.751s] (22/64) concrete-signature-ml-dsa-87 concrete::test_verify::verify_refuses_s40_exclusion_and_signer_commitment_mismatch_post_decode
-        PASS [   0.788s] (23/64) concrete-signature-ml-dsa-87 concrete::test_verify_crypto::verify_refuses_cross_layer_substitution_cross_policy_and_out_of_bounds_context
-        PASS [   0.800s] (24/64) concrete-signature-ml-dsa-87 concrete::test_sign::sign_wraps_receipt_decode_failure_and_recovers_single_use_material
-        PASS [   0.266s] (25/64) concrete-signature-ml-dsa-87 error::test::closed_error_identifiers_admit_every_known_canonical_name_round_trip
-        PASS [   0.816s] (26/64) concrete-signature-ml-dsa-87 concrete::test_vectors_and_contracts::wycheproof_ml_dsa_87_positive_and_negative_edge_case_vectors
-        PASS [   0.816s] (27/64) concrete-signature-ml-dsa-87 concrete::test_verify_crypto::verify_emits_signature_byte_free_verification_receipt_with_explicit_nonce_and_zero_entropy
-        PASS [   0.817s] (28/64) concrete-signature-ml-dsa-87 declaration::test_policies::signing_key_wrapper_descriptors_project_raw_secret_and_unscoped_single_use_forms
-        PASS [   0.209s] (29/64) concrete-signature-ml-dsa-87 error::test::closed_error_identifiers_spell_and_display_distinct_snake_case_names
-        PASS [   0.825s] (30/64) concrete-signature-ml-dsa-87 concrete::test_sign::sign_refuses_domain_context_outside_declared_bounds
-        PASS [   0.859s] (31/64) concrete-signature-ml-dsa-87 declaration::test_policies::intent_and_voucher_form_projections_map_explicit_context_messages_and_chain_principals
-        PASS [   0.871s] (32/64) concrete-signature-ml-dsa-87 declaration::test_policies::frame_verifying_key_commitment_preimage_frames_2592_byte_key_and_refuses_out_of_bounds_lengths
-        PASS [   0.872s] (33/64) concrete-signature-ml-dsa-87 concrete::test_sign_entropy::sign_refuses_unexpected_entropy_draw_form_and_corrupt_draw_receipt
-        PASS [   0.367s] (34/64) concrete-signature-ml-dsa-87 error::test::closed_error_identifiers_refuse_unknown_and_non_canonical_names
-        PASS [   0.314s] (35/64) concrete-signature-ml-dsa-87 error::test::identifier_admission_error_constructs_projects_and_displays_canonical_domain
-        PASS [   0.311s] (36/64) concrete-signature-ml-dsa-87 error::test::signing_key_descriptor_narrowing_refuses_all_ten_foreign_scheme_forms
-        PASS [   0.322s] (37/64) concrete-signature-ml-dsa-87 error::test::closed_sets_and_narrowing_types_order_strictly_ascending_under_ord_and_btreeset
-        PASS [   0.390s] (38/64) concrete-signature-ml-dsa-87 error::test::signing_key_encoding_narrows_and_projects_both_ml_dsa_87_expanded_forms
-        PASS [   0.392s] (39/64) concrete-signature-ml-dsa-87 error::test::signing_key_encoding_narrows_and_projects_both_ml_dsa_87_seed_forms
-        PASS [   0.402s] (40/64) concrete-signature-ml-dsa-87 error::test_equality::structural_equality_matches_identical_variants_and_distinguishes_differences
-        PASS [   0.395s] (41/64) concrete-signature-ml-dsa-87 error::test_error_custody::error_preserves_inner_entropy_composition_refusal_and_chains_error_source
-        PASS [   0.396s] (42/64) concrete-signature-ml-dsa-87 error::test_error_custody::error_preserves_inner_entropy_declaration_error_and_chains_error_source
-        PASS [   0.501s] (43/64) concrete-signature-ml-dsa-87 error::test_conversions_and_fmt::display_and_debug_across_all_twenty_one_variants_are_canonical_and_vendor_free
-        PASS [   0.507s] (44/64) concrete-signature-ml-dsa-87 error::test_dispositions::disposition_preserves_value_refusal_for_inner_entropy_value_refusal
-        PASS [   0.508s] (45/64) concrete-signature-ml-dsa-87 error::test_error_custody::error_preserves_idempotency_primitive_error_and_chains_error_source
-        PASS [   0.540s] (46/64) concrete-signature-ml-dsa-87 error::test_error_custody::confined_local_refusals_expose_no_callee_error_or_std_error_source
-        PASS [   0.459s] (47/64) concrete-signature-ml-dsa-87 error::test_signature_error_conversions::into_verify_signature_error_preserves_member_source_and_idempotency_key
-        PASS [   0.513s] (48/64) concrete-signature-ml-dsa-87 error::test_error_custody::error_preserves_inner_entropy_error_and_chains_error_source
-        PASS [   0.507s] (49/64) concrete-signature-ml-dsa-87 error::test_signature_error_conversions::into_sign_signature_error_preserves_member_source_idempotency_key_and_single_use_material
-        PASS [   0.534s] (50/64) concrete-signature-ml-dsa-87 error::test_error_custody::error_preserves_signature_declaration_error_and_chains_error_source
-        PASS [   0.432s] (51/64) concrete-signature-ml-dsa-87 settings::test::unexpected_json_kind_spellings_and_known_name_admissions_round_trip
-        PASS [   0.607s] (52/64) concrete-signature-ml-dsa-87 error::test_dispositions::disposition_classifies_signature_and_fips204_refusals_as_value_refusal
-        PASS [   0.502s] (53/64) concrete-signature-ml-dsa-87 settings::test::admit_ml_dsa_87_settings_replays_persisted_fuzz_regression_before_seeded_malformed_proptest
-        PASS [   0.518s] (54/64) concrete-signature-ml-dsa-87 settings::test::admit_ml_dsa_87_settings_admits_empty_json_object
-        PASS [   0.568s] (55/64) concrete-signature-ml-dsa-87 error::test_projections::error_new_and_projections_cover_all_twenty_one_reason_variants
-        PASS [   0.462s] (56/64) concrete-signature-ml-dsa-87 settings::test::unexpected_json_kind_refuses_object_and_unrecognized_names
-        PASS [   0.509s] (57/64) concrete-signature-ml-dsa-87 settings::test::closed_set_and_struct_values_obey_canonical_total_ordering
-        PASS [   0.516s] (58/64) concrete-signature-ml-dsa-87 settings::test::admit_ml_dsa_87_settings_refuses_extra_configuration_keys_without_leaking_raw_values
-        PASS [   0.531s] (59/64) concrete-signature-ml-dsa-87 settings::test::admit_ml_dsa_87_settings_refuses_every_non_object_json_kind
-        PASS [   0.589s] (60/64) concrete-signature-ml-dsa-87 error::test_error_custody::error_preserves_signature_composition_refusals_and_chains_error_source
-        PASS [   0.524s] (61/64) concrete-signature-ml-dsa-87 settings::test::unexpected_configuration_keys_deduplicates_and_orders_keys_lexicographically
-        PASS [   0.656s] (62/64) concrete-signature-ml-dsa-87 error::test_dispositions::disposition_classifies_collaborator_failures_as_pre_effect_failure
-        PASS [   0.544s] (63/64) concrete-signature-ml-dsa-87 settings::test::ml_dsa_87_settings_and_refusals_project_member_identifier
-        PASS [   2.595s] (64/64) concrete-signature-ml-dsa-87 concrete::test_vectors_and_contracts::concrete_passes_signature_port_producer_and_consumer_contract_runners
+ Nextest run ID f4c39bd9-f968-45e1-bb57-52bccd4ca849 with nextest profile: measure
+    Starting 17 tests across 1 binary (39 tests skipped)
+        PASS [   0.218s] ( 1/17) publish-stage-port port::test_port_and_builders::all_owned_port_types_satisfy_send_sync_static
+        PASS [   0.237s] ( 2/17) publish-stage-port port::test_single_use_extraction::derive_publisher_keys_extracts_single_use_inputs_in_fixed_slot_order
+        PASS [   0.283s] ( 3/17) publish-stage-port port::test::stage_input_operation_maps_all_four_variants_bijectively
+        PASS [   0.301s] ( 4/17) publish-stage-port port::test::pricing_specification_priced_catalog_reports_priced_and_soft_tier
+        PASS [   0.324s] ( 5/17) publish-stage-port port::test::pricing_specification_zero_price_reports_unpriced_and_included_tier
+        PASS [   0.365s] ( 6/17) publish-stage-port port::test_single_use_extraction::bootstrap_dependency_closure_skips_present_and_emits_escrow_pairs_in_topological_order
+        PASS [   0.375s] ( 7/17) publish-stage-port port::test_single_use_extraction::fresh_envelope_and_payload_delegate_operation_and_single_use_extraction
+        PASS [   0.402s] ( 8/17) publish-stage-port port::test::stage_output_operation_maps_all_four_variants_bijectively
+        PASS [   0.406s] ( 9/17) publish-stage-port port::test_single_use_extraction::publish_deployment_extracts_all_single_use_inputs_in_deterministic_order_and_recovers
+        PASS [   0.408s] (10/17) publish-stage-port port::test_single_use_extraction::resume_by_key_envelope_and_payload_report_absent_operation_and_empty_single_use_inputs
+        PASS [   0.409s] (11/17) publish-stage-port port::test_port_and_builders::test_only_constant_time_equality_detects_field_and_variant_differences
+        PASS [   0.415s] (12/17) publish-stage-port port::test_port_and_builders::move_only_port_types_emit_form_descriptor_only_debug_without_leaking_secrets
+        PASS [   0.416s] (13/17) publish-stage-port port::test::dyn_publish_stage_port_dispatches_send_futures_via_boxed_and_ref_handles
+        PASS [   0.417s] (14/17) publish-stage-port port::test_port_and_builders::all_sixteen_owned_object_builders_apply_field_overrides
+        PASS [   0.421s] (15/17) publish-stage-port port::test::settlement_observation_no_effect_and_indeterminate_report_unsettled
+        PASS [   0.435s] (16/17) publish-stage-port port::test_single_use_extraction::set_dynamic_pricing_and_mint_extracts_three_single_use_inputs_in_fixed_order
+        PASS [   0.450s] (17/17) publish-stage-port port::test::settlement_observation_settled_and_definitive_refusal_report_settled
 ────────────
-     Summary [   2.595s] 64 tests run: 64 passed, 0 skipped
+     Summary [   0.450s] 17 tests run: 17 passed, 39 skipped

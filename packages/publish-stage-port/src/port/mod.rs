@@ -123,3 +123,56 @@
 //!   Decision: exhaustive `match` classifies absent external records and unqueryable external state as unsettled observations requiring deduplication or crash-repetition admission checks during reconciliation.
 //!   Dependency: none.
 //!   Outcome: returns `false`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod ct_equality;
+mod interface;
+mod interface_inputs;
+mod interface_outputs;
+mod methods;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_closure_and_mint;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_inputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_port_and_builders;
+#[cfg(test)]
+mod test_single_use_extraction;
+
+pub use self::interface::{
+    AbsentEscrowDependencyTarget, BootstrapDependencyClosureInput,
+    BootstrapDependencyClosureOutput, BoxedPublishStagePort, DependencyClosureBootstrapTarget,
+    DependencyClosureEntry, DependencyClosurePublicationSummary, DerivePublisherKeysInput,
+    DerivePublisherKeysOutput, DerivedPieceGroupKeyMaterial, DynPublishStagePortRef,
+    IPublishStagePort, PresentDependencyTarget, PublishDeploymentInput, PublishDeploymentOutput,
+    PublishInvocationEnvelope, PublishPricingSpecification, PublishStageCallFuture,
+    PublishStageInput, PublishStageOutput, PublishStagePayload, PublishStagePortParams,
+    PublishStagePortReturn, PublishStageSettlementObservation, PublishStageSettlementQueryFuture,
+    PublishStageSettlementQueryPayload, PublishStageSettlementQueryReturn,
+    SetDynamicPricingAndMintInput, SetDynamicPricingAndMintOutput,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AbsentEscrowDependencyTargetOverrides, BootstrapDependencyClosureInputOverrides,
+    BootstrapDependencyClosureOutputOverrides, DependencyClosureEntryOverrides,
+    DependencyClosurePublicationSummaryOverrides, DerivePublisherKeysInputOverrides,
+    DerivePublisherKeysOutputOverrides, DerivedPieceGroupKeyMaterialOverrides,
+    PresentDependencyTargetOverrides, PublishDeploymentInputOverrides,
+    PublishDeploymentOutputOverrides, PublishStagePayloadOverrides,
+    PublishStagePortParamsOverrides, PublishStageSettlementQueryPayloadOverrides,
+    SetDynamicPricingAndMintInputOverrides, SetDynamicPricingAndMintOutputOverrides,
+    build_absent_escrow_dependency_target, build_bootstrap_dependency_closure_input,
+    build_bootstrap_dependency_closure_output, build_dependency_closure_entry,
+    build_dependency_closure_publication_summary, build_derive_publisher_keys_input,
+    build_derive_publisher_keys_output, build_derived_piece_group_key_material,
+    build_present_dependency_target, build_publish_deployment_input,
+    build_publish_deployment_output, build_publish_stage_payload, build_publish_stage_port_params,
+    build_publish_stage_settlement_query_payload, build_set_dynamic_pricing_and_mint_input,
+    build_set_dynamic_pricing_and_mint_output,
+};
