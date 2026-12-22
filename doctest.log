@@ -1,13 +1,15 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
    Doc-tests adapter_clock_os
 
-running 5 tests
-test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockConfigurationRefusal (line 233) ... ok
-test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettingKey (line 35) ... ok
-test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettings (line 183) ... ok
-test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettingsPayload (line 77) ... ok
-test packages\adapter-clock-os\src\settings\mod.rs - settings::admit_os_clock_settings (line 266) ... ok
+running 4 tests
+test packages\adapter-clock-os\src\declaration\interface.rs - declaration::interface::OsClockDeclarationError (line 165) ... ok
+test packages\adapter-clock-os\src\declaration\interface.rs - declaration::interface::OsClockDeclaration (line 67) ... ok
+test packages\adapter-clock-os\src\declaration\mod.rs - declaration::declare_os_clock (line 167) ... ok
+test packages\adapter-clock-os\src\declaration\mod.rs - declaration::OsClockDeclaration::narrow_authority_scope (line 380) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
 
-all doctests ran in 0.77s; merged doctests compilation took 0.69s
+all doctests ran in 0.89s; merged doctests compilation took 0.80s

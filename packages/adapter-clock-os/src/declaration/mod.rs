@@ -15,8 +15,8 @@
 //!   - Type aliases `OsClockDeclarationReturn` (`Result<OsClockDeclaration, OsClockDeclarationError>`), `DeclareOsClockReturn` (`Result<OsClockDeclaration, OsClockDeclarationError>`), and `DeclareOsClockFn` (`fn(&DeclareOsClockDeps, DeclareOsClockParams, DeclareOsClockPayload) -> DeclareOsClockReturn`).
 //! - Distinct pre-fold declaration refusal `OsClockDeclarationError` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, heap-free, secret-free, zero `Arc`/`Rc`, separate from `OsClockConfigurationRefusal`, `ClockError`, `OsClockError`, and runtime value refusals):
 //!   - Variants `AuthorityScopeWideningRefused { current_scope: ClockAuthorityScope, requested_scope: ClockAuthorityScope }`, `NarrowedFormNotAcceptedByParent { offending_form: ClockRequestForm }`, and `ClockDeclaration(ClockDeclarationError)` (carrying the callee's error from [`clock_port::declaration`] unchanged and exposing it via `std::error::Error::source`).
-//! - `#[cfg(any(test, feature = "test-support"))]` builders:
-//!   - `Option`-override builders for every owned struct (`DeclareOsClockDeps`, `DeclareOsClockParams`, `DeclareOsClockPayload`, `NarrowOsClockAuthorityScopeParams`, and `OsClockDeclaration`, with `build_os_clock_declaration` routing through `declare_os_clock` and `build_declare_os_clock_params` composing `build_os_clock_settings` from [`crate::settings`]).
+//! - `#[cfg(any(test, feature = "test-support"))]` builders and function mock:
+//!   - `Option`-override builders for every owned struct (`DeclareOsClockDeps`, `DeclareOsClockParams`, `DeclareOsClockPayload`, `NarrowOsClockAuthorityScopeParams`, and `OsClockDeclaration`, with `build_os_clock_declaration` routing through `declare_os_clock` and `build_declare_os_clock_params` composing `build_os_clock_settings` from [`crate::settings`]), plus `mock_declare_os_clock` implementing `DeclareOsClockFn`.
 //!
 //! Dependencies:
 //! - [`crate::settings`]
@@ -123,3 +123,427 @@
 //! - `BRANCH-OS-DECL-ERROR-SOURCE-NONE`: Condition: `self` is `OsClockDeclarationError::AuthorityScopeWideningRefused { .. }` or `OsClockDeclarationError::NarrowedFormNotAcceptedByParent { .. }`.
 //!   Decision: exhaustive `match` over the local refusal variants reports no nested underlying error cause. Dependency: none.
 //!   Outcome: returns `None`.
+
+mod error_impl;
+mod interface;
+mod lattice;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_narrowing_and_errors;
+
+pub use self::interface::{
+    DeclareOsClockDeps, DeclareOsClockFn, DeclareOsClockParams, DeclareOsClockPayload,
+    DeclareOsClockReturn, NarrowOsClockAuthorityScopeParams,
+    OS_CLOCK_CAN_RAISE_POST_ADMISSION_FAILURE, OS_CLOCK_HAS_INNER_FAMILY_SELECTIONS,
+    OS_CLOCK_IDENTIFIER, OS_CLOCK_MAX_REPRESENTABLE_MILLIS, OS_CLOCK_MIN_WALL_CLOCK_UNIX_MILLIS,
+    OS_CLOCK_PERFORMS_IRREVERSIBLE_EFFECT, OsClockDeclaration, OsClockDeclarationError,
+    OsClockDeclarationReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeclareOsClockDepsOverrides, DeclareOsClockParamsOverrides, DeclareOsClockPayloadOverrides,
+    NarrowOsClockAuthorityScopeParamsOverrides, OsClockDeclarationOverrides,
+    build_declare_os_clock_deps, build_declare_os_clock_params, build_declare_os_clock_payload,
+    build_narrow_os_clock_authority_scope_params, build_os_clock_declaration,
+    mock_declare_os_clock,
+};
+
+use std::collections::BTreeSet;
+
+use clock_port::declaration::{
+    ClockAuthorityScope, ClockDeclaration, ClockDeclarationConstructorParams,
+    ClockDeclarationError, ClockIdentifier, ClockRequestForm,
+};
+
+use self::lattice::compute_minimum_required_authority_scope;
+
+/// Validates monotonic least-authority scope narrowing against admitted [`crate::settings::OsClockSettings`], delegates request-form admission to [`ClockDeclaration::try_new`] under [`OS_CLOCK_IDENTIFIER`], and constructs a sealed [`OsClockDeclaration`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-06, XA-10, BRANCH-DECLARE-AUTHORITY-WIDENING-REFUSED, BRANCH-DECLARE-CLOCK-DECLARATION-INVALID, BRANCH-DECLARE-ADMITTED-SETTINGS-SCOPE, BRANCH-DECLARE-NARROWED-SCOPE
+/// // Contract: declare_os_clock refuses scope widening beyond settings.authority_scope(), propagates ClockDeclarationError on invalid forms, and admits both full-settings and monotonically narrowed declarations.
+/// // Arrange: WallAndMonotonicReadOnly settings and payloads covering widening refusal, empty-form refusal, settings-scope admission, and WallClockReadOnly narrowing.
+/// // Act: invoke declare_os_clock across all four scenarios.
+/// // Assert: widening returns AuthorityScopeWideningRefused, empty forms returns ClockDeclaration(EmptyAcceptedRequestForms), and valid admissions fix identifier to OsClock while preserving granted and minimum required scopes.
+/// use std::collections::BTreeSet;
+/// use adapter_clock_os::declaration::{
+///     DeclareOsClockDeps, DeclareOsClockParams, DeclareOsClockPayload, OsClockDeclarationError,
+///     declare_os_clock,
+/// };
+/// use adapter_clock_os::settings::{
+///     AdmitOsClockSettingsDeps, AdmitOsClockSettingsParams, admit_os_clock_settings,
+/// };
+/// use clock_port::declaration::{
+///     ClockAuthorityScope, ClockDeclarationError, ClockIdentifier, ClockRequestForm,
+/// };
+///
+/// // Arrange
+/// let deps = DeclareOsClockDeps {};
+/// let settings = admit_os_clock_settings(
+///     &AdmitOsClockSettingsDeps {},
+///     AdmitOsClockSettingsParams {
+///         holder_scope_ceiling: ClockAuthorityScope::WallAndMonotonicReadOnly,
+///     },
+///     serde_json::json!({ "authority_scope": "wall_and_monotonic_read_only" }),
+/// )
+/// .expect("valid settings");
+///
+/// // Act
+/// let widening = declare_os_clock(
+///     &deps,
+///     DeclareOsClockParams {
+///         settings,
+///         narrowed_authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadAndWait),
+///     },
+///     DeclareOsClockPayload {
+///         accepted_request_forms: BTreeSet::from([ClockRequestForm::WallClockSample]),
+///     },
+/// );
+/// let empty = declare_os_clock(
+///     &deps,
+///     DeclareOsClockParams {
+///         settings,
+///         narrowed_authority_scope: None,
+///     },
+///     DeclareOsClockPayload {
+///         accepted_request_forms: BTreeSet::new(),
+///     },
+/// );
+/// let admitted = declare_os_clock(
+///     &deps,
+///     DeclareOsClockParams {
+///         settings,
+///         narrowed_authority_scope: None,
+///     },
+///     DeclareOsClockPayload {
+///         accepted_request_forms: BTreeSet::from([
+///             ClockRequestForm::WallClockSample,
+///             ClockRequestForm::MonotonicSample,
+///         ]),
+///     },
+/// )?;
+/// let narrowed = declare_os_clock(
+///     &deps,
+///     DeclareOsClockParams {
+///         settings,
+///         narrowed_authority_scope: Some(ClockAuthorityScope::WallClockReadOnly),
+///     },
+///     DeclareOsClockPayload {
+///         accepted_request_forms: BTreeSet::from([ClockRequestForm::WallClockSample]),
+///     },
+/// )?;
+///
+/// // Assert
+/// assert_eq!(
+///     widening,
+///     Err(OsClockDeclarationError::AuthorityScopeWideningRefused {
+///         current_scope: ClockAuthorityScope::WallAndMonotonicReadOnly,
+///         requested_scope: ClockAuthorityScope::WallAndMonotonicReadAndWait,
+///     })
+/// );
+/// assert_eq!(
+///     empty,
+///     Err(OsClockDeclarationError::ClockDeclaration(
+///         ClockDeclarationError::EmptyAcceptedRequestForms,
+///     ))
+/// );
+/// assert_eq!(admitted.identifier(), ClockIdentifier::OsClock);
+/// assert_eq!(
+///     admitted.granted_authority_scope(),
+///     ClockAuthorityScope::WallAndMonotonicReadOnly
+/// );
+/// assert_eq!(
+///     admitted.minimum_required_authority_scope(),
+///     ClockAuthorityScope::WallAndMonotonicReadOnly
+/// );
+/// assert_eq!(
+///     narrowed.granted_authority_scope(),
+///     ClockAuthorityScope::WallClockReadOnly
+/// );
+/// assert_eq!(
+///     narrowed.minimum_required_authority_scope(),
+///     ClockAuthorityScope::WallClockReadOnly
+/// );
+/// Ok::<(), OsClockDeclarationError>(())
+/// ```
+pub fn declare_os_clock(
+    deps: &DeclareOsClockDeps,
+    params: DeclareOsClockParams,
+    payload: DeclareOsClockPayload,
+) -> DeclareOsClockReturn {
+    let &DeclareOsClockDeps {} = deps;
+    let settings_scope = params.settings.authority_scope();
+    let granted_authority_scope = match params.narrowed_authority_scope {
+        None => settings_scope,
+        Some(requested_scope) => {
+            if !settings_scope.permits_scope(requested_scope) {
+                return Err(OsClockDeclarationError::AuthorityScopeWideningRefused {
+                    current_scope: settings_scope,
+                    requested_scope,
+                });
+            }
+            requested_scope
+        }
+    };
+
+    let clock_declaration = ClockDeclaration::try_new(ClockDeclarationConstructorParams {
+        identifier: OS_CLOCK_IDENTIFIER,
+        granted_authority_scope,
+        accepted_request_forms: payload.accepted_request_forms,
+        can_raise_post_admission_refusal_or_failure: OS_CLOCK_CAN_RAISE_POST_ADMISSION_FAILURE,
+    })
+    .map_err(OsClockDeclarationError::ClockDeclaration)?;
+
+    let minimum_required_authority_scope =
+        compute_minimum_required_authority_scope(clock_declaration.accepted_request_forms())
+            .ok_or(OsClockDeclarationError::ClockDeclaration(
+                ClockDeclarationError::EmptyAcceptedRequestForms,
+            ))?;
+
+    Ok(OsClockDeclaration {
+        clock_declaration,
+        minimum_required_authority_scope,
+    })
+}
+
+impl OsClockDeclaration {
+    /// Borrows the sealed [`ClockDeclaration`] in place for fold and receipt acceptance checks.
+    #[must_use]
+    pub const fn clock_declaration(&self) -> &ClockDeclaration {
+        &self.clock_declaration
+    }
+
+    /// Moves the sealed [`ClockDeclaration`] out of this wrapper without cloning.
+    #[must_use]
+    pub fn into_clock_declaration(self) -> ClockDeclaration {
+        self.clock_declaration
+    }
+
+    /// Returns the permanently fixed [`ClockIdentifier::OsClock`] member identifier.
+    #[must_use]
+    pub const fn identifier(&self) -> ClockIdentifier {
+        self.clock_declaration.identifier()
+    }
+
+    /// Returns the holder-scoped [`ClockAuthorityScope`] granted to this declaration.
+    #[must_use]
+    pub const fn granted_authority_scope(&self) -> ClockAuthorityScope {
+        self.clock_declaration.granted_authority_scope()
+    }
+
+    /// Borrows the canonically ordered set of accepted [`ClockRequestForm`]s.
+    #[must_use]
+    pub const fn accepted_request_forms(&self) -> &BTreeSet<ClockRequestForm> {
+        self.clock_declaration.accepted_request_forms()
+    }
+
+    /// Reports whether `form` is accepted by this declaration.
+    #[must_use]
+    pub fn accepts_request_form(&self, form: ClockRequestForm) -> bool {
+        self.clock_declaration.accepts_request_form(form)
+    }
+
+    /// Returns the join-semilattice minimum [`ClockAuthorityScope`] covering every accepted request form.
+    #[must_use]
+    pub const fn minimum_required_authority_scope(&self) -> ClockAuthorityScope {
+        self.minimum_required_authority_scope
+    }
+
+    /// Reports that OS clock reads and cancel-safe retry waits perform zero irreversible side effects (`false`).
+    #[must_use]
+    pub const fn performs_irreversible_effect(&self) -> bool {
+        self.clock_declaration.performs_irreversible_effect()
+    }
+
+    /// Reports that `adapter-clock-os` invokes zero inner family selections (`false`).
+    #[must_use]
+    pub const fn has_inner_family_selections(&self) -> bool {
+        self.clock_declaration.has_inner_family_selections()
+    }
+
+    /// Reports that this process-boundary clock adapter can raise post-admission refusals or failures (`true`).
+    #[must_use]
+    pub const fn can_raise_post_admission_refusal_or_failure(&self) -> bool {
+        self.clock_declaration
+            .can_raise_post_admission_refusal_or_failure()
+    }
+
+    /// Monotonically narrows this declaration's authority scope and optionally its accepted request forms fail-closed, never widening scope, adding parent-absent forms, or silently dropping unpermitted forms.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: XA-06, XA-10, BRANCH-NARROW-AUTHORITY-WIDENING-REFUSED, BRANCH-NARROW-FORM-NOT-IN-PARENT, BRANCH-NARROW-CLOCK-DECLARATION-INVALID, BRANCH-NARROW-RETAINING-FORMS, BRANCH-NARROW-SUBSET-FORMS
+    /// // Contract: OsClockDeclaration::narrow_authority_scope refuses scope widening, parent-absent forms, and unpermitted/empty forms fail-closed while admitting valid retained-form and subset-form narrowings.
+    /// // Arrange: a WallAndMonotonicReadOnly parent declaration accepting WallClockSample and MonotonicSample.
+    /// // Act: attempt widening to WallAndMonotonicReadAndWait, adding an unaccepted FreshnessWindowCheck form, retaining MonotonicSample under WallClockReadOnly, subsetting to WallClockSample, and retaining WallClockSample under WallClockReadOnly.
+    /// // Assert: each invalid narrowing returns its exact OsClockDeclarationError variant and both valid narrowings succeed with expected scopes and forms.
+    /// use std::collections::BTreeSet;
+    /// use adapter_clock_os::declaration::{
+    ///     DeclareOsClockDeps, DeclareOsClockParams, DeclareOsClockPayload,
+    ///     NarrowOsClockAuthorityScopeParams, OsClockDeclarationError, declare_os_clock,
+    /// };
+    /// use adapter_clock_os::settings::{
+    ///     AdmitOsClockSettingsDeps, AdmitOsClockSettingsParams, admit_os_clock_settings,
+    /// };
+    /// use clock_port::declaration::{
+    ///     ClockAuthorityScope, ClockDeclarationError, ClockOperationKind, ClockRequestForm,
+    ///     FreshnessWindowBounds, FreshnessWindowBoundsParams,
+    /// };
+    ///
+    /// // Arrange
+    /// let settings = admit_os_clock_settings(
+    ///     &AdmitOsClockSettingsDeps {},
+    ///     AdmitOsClockSettingsParams {
+    ///         holder_scope_ceiling: ClockAuthorityScope::WallAndMonotonicReadOnly,
+    ///     },
+    ///     serde_json::json!({ "authority_scope": "wall_and_monotonic_read_only" }),
+    /// )
+    /// .expect("valid settings");
+    /// let parent = declare_os_clock(
+    ///     &DeclareOsClockDeps {},
+    ///     DeclareOsClockParams {
+    ///         settings,
+    ///         narrowed_authority_scope: None,
+    ///     },
+    ///     DeclareOsClockPayload {
+    ///         accepted_request_forms: BTreeSet::from([
+    ///             ClockRequestForm::WallClockSample,
+    ///             ClockRequestForm::MonotonicSample,
+    ///         ]),
+    ///     },
+    /// )?;
+    /// let unaccepted_freshness = ClockRequestForm::FreshnessWindowCheck(
+    ///     FreshnessWindowBounds::try_new(FreshnessWindowBoundsParams {
+    ///         declared_window_millis: 30_000,
+    ///         stricter_local_cap_millis: None,
+    ///     })
+    ///     .expect("valid freshness bounds"),
+    /// );
+    ///
+    /// // Act
+    /// let widening = parent.narrow_authority_scope(NarrowOsClockAuthorityScopeParams {
+    ///     target_authority_scope: ClockAuthorityScope::WallAndMonotonicReadAndWait,
+    ///     accepted_request_forms: None,
+    /// });
+    /// let absent_form = parent.narrow_authority_scope(NarrowOsClockAuthorityScopeParams {
+    ///     target_authority_scope: ClockAuthorityScope::WallAndMonotonicReadOnly,
+    ///     accepted_request_forms: Some(BTreeSet::from([unaccepted_freshness])),
+    /// });
+    /// let unpermitted_retained = parent.narrow_authority_scope(NarrowOsClockAuthorityScopeParams {
+    ///     target_authority_scope: ClockAuthorityScope::WallClockReadOnly,
+    ///     accepted_request_forms: None,
+    /// });
+    /// let subset = parent.narrow_authority_scope(NarrowOsClockAuthorityScopeParams {
+    ///     target_authority_scope: ClockAuthorityScope::WallAndMonotonicReadOnly,
+    ///     accepted_request_forms: Some(BTreeSet::from([ClockRequestForm::WallClockSample])),
+    /// })?;
+    /// let retained = subset.narrow_authority_scope(NarrowOsClockAuthorityScopeParams {
+    ///     target_authority_scope: ClockAuthorityScope::WallClockReadOnly,
+    ///     accepted_request_forms: None,
+    /// })?;
+    ///
+    /// // Assert
+    /// assert_eq!(
+    ///     widening,
+    ///     Err(OsClockDeclarationError::AuthorityScopeWideningRefused {
+    ///         current_scope: ClockAuthorityScope::WallAndMonotonicReadOnly,
+    ///         requested_scope: ClockAuthorityScope::WallAndMonotonicReadAndWait,
+    ///     })
+    /// );
+    /// assert_eq!(
+    ///     absent_form,
+    ///     Err(OsClockDeclarationError::NarrowedFormNotAcceptedByParent {
+    ///         offending_form: unaccepted_freshness,
+    ///     })
+    /// );
+    /// assert_eq!(
+    ///     unpermitted_retained,
+    ///     Err(OsClockDeclarationError::ClockDeclaration(
+    ///         ClockDeclarationError::AcceptedFormExceedsAuthorityScope {
+    ///             granted_scope: ClockAuthorityScope::WallClockReadOnly,
+    ///             offending_operation: ClockOperationKind::MonotonicSample,
+    ///         },
+    ///     ))
+    /// );
+    /// assert_eq!(
+    ///     subset.minimum_required_authority_scope(),
+    ///     ClockAuthorityScope::WallClockReadOnly
+    /// );
+    /// assert_eq!(
+    ///     retained.granted_authority_scope(),
+    ///     ClockAuthorityScope::WallClockReadOnly
+    /// );
+    /// assert_eq!(
+    ///     retained.accepted_request_forms(),
+    ///     subset.accepted_request_forms()
+    /// );
+    /// Ok::<(), OsClockDeclarationError>(())
+    /// ```
+    pub fn narrow_authority_scope(
+        &self,
+        params: NarrowOsClockAuthorityScopeParams,
+    ) -> OsClockDeclarationReturn {
+        let current_scope = self.clock_declaration.granted_authority_scope();
+        if !current_scope.permits_scope(params.target_authority_scope) {
+            return Err(OsClockDeclarationError::AuthorityScopeWideningRefused {
+                current_scope,
+                requested_scope: params.target_authority_scope,
+            });
+        }
+
+        match params.accepted_request_forms {
+            None => {
+                let clock_declaration =
+                    ClockDeclaration::try_new(ClockDeclarationConstructorParams {
+                        identifier: OS_CLOCK_IDENTIFIER,
+                        granted_authority_scope: params.target_authority_scope,
+                        accepted_request_forms: self
+                            .clock_declaration
+                            .accepted_request_forms()
+                            .clone(),
+                        can_raise_post_admission_refusal_or_failure:
+                            OS_CLOCK_CAN_RAISE_POST_ADMISSION_FAILURE,
+                    })
+                    .map_err(OsClockDeclarationError::ClockDeclaration)?;
+                Ok(Self {
+                    clock_declaration,
+                    minimum_required_authority_scope: self.minimum_required_authority_scope,
+                })
+            }
+            Some(requested_forms) => {
+                for &form in &requested_forms {
+                    if !self.clock_declaration.accepts_request_form(form) {
+                        return Err(OsClockDeclarationError::NarrowedFormNotAcceptedByParent {
+                            offending_form: form,
+                        });
+                    }
+                }
+                let clock_declaration =
+                    ClockDeclaration::try_new(ClockDeclarationConstructorParams {
+                        identifier: OS_CLOCK_IDENTIFIER,
+                        granted_authority_scope: params.target_authority_scope,
+                        accepted_request_forms: requested_forms,
+                        can_raise_post_admission_refusal_or_failure:
+                            OS_CLOCK_CAN_RAISE_POST_ADMISSION_FAILURE,
+                    })
+                    .map_err(OsClockDeclarationError::ClockDeclaration)?;
+                let minimum_required_authority_scope = compute_minimum_required_authority_scope(
+                    clock_declaration.accepted_request_forms(),
+                )
+                .ok_or(OsClockDeclarationError::ClockDeclaration(
+                    ClockDeclarationError::EmptyAcceptedRequestForms,
+                ))?;
+                Ok(Self {
+                    clock_declaration,
+                    minimum_required_authority_scope,
+                })
+            }
+        }
+    }
+}

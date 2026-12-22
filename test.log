@@ -1,28 +1,22 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling adapter-clock-os v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-clock-os-settings\packages\adapter-clock-os)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.47s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
 ────────────
- Nextest run ID e4b39a21-5f83-4fe8-95a8-c08548bc7b63 with nextest profile: measure
-    Starting 20 tests across 1 binary
-        PASS [   0.313s] ( 1/20) adapter-clock-os settings::test::payload_try_from_refuses_objects_exceeding_max_settings_keys_ahead_of_key_scan
-        PASS [   0.331s] ( 2/20) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_non_string_authority_scope_values
-        PASS [   0.405s] ( 3/20) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_refuses_every_widening_authority_scope_pair
-        PASS [   0.450s] ( 4/20) adapter-clock-os settings::test::setting_key_satisfies_canonical_closed_set_ord_and_btreeset_order
-        PASS [   0.455s] ( 5/20) adapter-clock-os settings::test_admit_and_errors::configuration_refusal_display_and_error_source_cover_all_nine_variants
-        PASS [   0.467s] ( 6/20) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_unknown_authority_scope_and_preserves_declaration_error
-        PASS [   0.479s] ( 7/20) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_propagates_payload_refusals_before_ceiling_or_bounds
-        PASS [   0.495s] ( 8/20) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_admits_explicit_deadlines_and_matches_function_signature
-        PASS [   0.495s] ( 9/20) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_all_non_u64_call_deadline_millis_values
-        PASS [   0.495s] (10/20) adapter-clock-os settings::test::setting_key_name_and_operational_constants_match_declared_bounds
-        PASS [   0.496s] (11/20) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_applies_default_deadline_when_omitted
-        PASS [   0.499s] (12/20) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_refuses_out_of_bounds_call_deadlines
-        PASS [   0.500s] (13/20) adapter-clock-os settings::test_admit_and_errors::valid_and_malformed_settings_generators_and_proptest_strategies_conform
-        PASS [   0.502s] (14/20) adapter-clock-os settings::test_payload_values::payload_try_from_narrows_valid_documents_with_omitted_and_explicit_deadlines
-        PASS [   0.511s] (15/20) adapter-clock-os settings::test::payload_try_from_refuses_missing_required_authority_scope
-        PASS [   0.514s] (16/20) adapter-clock-os settings::test::payload_try_from_refuses_unknown_keys_ahead_of_value_parsing
-        PASS [   0.518s] (17/20) adapter-clock-os settings::test::payload_try_from_refuses_all_non_object_json_values
-        PASS [   0.519s] (18/20) adapter-clock-os settings::test::setting_key_from_name_admits_canonical_spellings
-        PASS [   0.520s] (19/20) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_overlong_authority_scope_spellings_by_utf8_byte_length
-        PASS [   0.527s] (20/20) adapter-clock-os settings::test::setting_key_from_name_refuses_unknown_spellings
+ Nextest run ID 3fa0c153-ed66-45a1-9f6d-eb2f543cf049 with nextest profile: measure
+    Starting 12 tests across 1 binary (20 tests skipped)
+        PASS [   0.202s] ( 1/12) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_retains_forms_and_minimum_scope_when_none_supplied
+        PASS [   0.214s] ( 2/12) adapter-clock-os declaration::test::declare_os_clock_admits_settings_scope_and_computes_exact_lattice_minimum_scope
+        PASS [   0.243s] ( 3/12) adapter-clock-os declaration::test::declare_os_clock_refuses_authority_scope_widening_and_cross_domain_jumps
+        PASS [   0.254s] ( 4/12) adapter-clock-os declaration::test::declare_os_clock_admits_permitted_narrowed_scope
+        PASS [   0.254s] ( 5/12) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_propagates_clock_declaration_invalid_refusals_fail_closed
+        PASS [   0.259s] ( 6/12) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_refuses_widening_and_cross_domain_jumps_before_form_inspection
+        PASS [   0.263s] ( 7/12) adapter-clock-os declaration::test::declare_os_clock_propagates_clock_declaration_validation_refusals_unchanged
+        PASS [   0.265s] ( 8/12) adapter-clock-os declaration::test::static_constants_and_four_slot_function_signature_match_declared_invariants
+        PASS [   0.269s] ( 9/12) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_refuses_least_canonical_form_absent_from_parent
+        PASS [   0.272s] (10/12) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_narrows_subset_forms_and_recomputes_minimum_scope
+        PASS [   0.272s] (11/12) adapter-clock-os declaration::test_narrowing_and_errors::os_clock_declaration_error_display_source_and_thread_safety_hold
+        PASS [   0.290s] (12/12) adapter-clock-os declaration::test::os_clock_declaration_accessors_expose_exact_sealed_clock_declaration_and_flags
 ────────────
-     Summary [   0.527s] 20 tests run: 20 passed, 0 skipped
+     Summary [   0.290s] 12 tests run: 12 passed, 20 skipped

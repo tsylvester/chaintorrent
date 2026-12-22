@@ -1,1 +1,4 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.44s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking adapter-clock-os v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-clock-os-declaration\packages\adapter-clock-os)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.71s
