@@ -1,16 +1,13 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.45s
-   Doc-tests consumption_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+   Doc-tests publisher_proof_port
 
 running 5 tests
-test packages\consumption-stage-port\src\declaration\interface_carriers_and_error.rs - declaration::interface_carriers_and_error::MemoryOnlySingleUseDecryptSecret (line 44) ... ok
-test packages\consumption-stage-port\src\error\interface.rs - error::interface::ConsumptionStageDisposition (line 42) ... ok
-test packages\consumption-stage-port\src\error\interface_error.rs - error::interface_error::PendingSettlementCeilingReport (line 50) ... ok
-test packages\consumption-stage-port\src\error\interface.rs - error::interface::QuorumRejectionReason (line 186) ... ok
-test packages\consumption-stage-port\src\error\interface_error.rs - error::interface_error::ConsumptionStageError (line 211) ... ok
+test packages\publisher-proof-port\src\call\interface_contract.rs - call::interface_contract::PublisherProofContractError (line 157) ... ok
+test packages\publisher-proof-port\src\call\contract_producer.rs - call::contract_producer::run_publisher_proof_producer_contract (line 201) ... ok
+test packages\publisher-proof-port\src\call\dispatch.rs - call::dispatch::call_publisher_proof (line 210) ... ok
+test packages\publisher-proof-port\src\call\interface_contract.rs - call::interface_contract::PublisherProofContractCheck (line 42) ... ok
+test packages\publisher-proof-port\src\call\contract_consumer.rs - call::contract_consumer::run_publisher_proof_consumer_contract (line 30) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.02s
 
-all doctests ran in 1.55s; merged doctests compilation took 1.38s
+all doctests ran in 2.00s; merged doctests compilation took 1.85s

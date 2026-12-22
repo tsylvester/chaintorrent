@@ -1,53 +1,38 @@
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling consumption-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\xref-consumption-error\packages\consumption-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.98s
+   Compiling publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-publisher-proof-call\packages\publisher-proof-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.71s
 ────────────
- Nextest run ID bcabede0-1051-4daa-983a-773987c28fa2 with nextest profile: measure
-    Starting 44 tests across 1 binary (17 tests skipped)
-        PASS [   0.425s] ( 1/44) consumption-stage-port error::test::quorum_rejection_reason_refuses_admitted_quorum_agreed_outcome
-        PASS [   0.455s] ( 2/44) consumption-stage-port error::test_ceiling_and_refusal::ceiling_report_try_new_admits_valid_boundaries_and_exposes_getters
-        PASS [   0.489s] ( 3/44) consumption-stage-port error::test::device_rejection_reason_refuses_admitted_device_status
-        PASS [   0.489s] ( 4/44) consumption-stage-port declaration::test_carriers_and_error::decrypted_plaintext_output_projects_option_c1_properties
-        PASS [   0.549s] ( 5/44) consumption-stage-port error::test_error_construction::try_from_refusal_admits_valid_errors_up_to_maximum_single_use_count
-        PASS [   0.561s] ( 6/44) consumption-stage-port error::test::interval_stop_reason_refuses_continue_attempts_action
-        PASS [   0.562s] ( 7/44) consumption-stage-port declaration::test_carriers_and_error::single_use_carriers_render_form_descriptors_and_zeroization_output_maps_action
-        PASS [   0.566s] ( 8/44) consumption-stage-port error::test::closed_identifiers_refuse_unknown_boundary_names_with_exact_domain
-        PASS [   0.567s] ( 9/44) consumption-stage-port error::test::interval_stop_reason_widens_to_stop_action_and_narrows_back
-        PASS [   0.573s] (10/44) consumption-stage-port error::test_ceiling_and_refusal::ceiling_report_try_new_refuses_out_of_bounds_attempt_counts
-        PASS [   0.580s] (11/44) consumption-stage-port declaration::test_carriers_and_error::consumption_declaration_error_display_and_source_behave_secret_free
-        PASS [   0.579s] (12/44) consumption-stage-port error::test_error_construction::try_from_refusal_refuses_single_use_count_above_maximum_and_returns_all_inputs
-        PASS [   0.604s] (13/44) consumption-stage-port error::test::recovery_action_guidance_messages_are_distinct_non_empty_and_safe
-        PASS [   0.613s] (14/44) consumption-stage-port error::test::device_rejection_reason_widens_to_rejected_status_and_narrows_back
-        PASS [   0.615s] (15/44) consumption-stage-port error::test_ceiling_and_refusal::ceiling_report_try_new_refuses_out_of_bounds_delay_or_deadline
-        PASS [   0.616s] (16/44) consumption-stage-port error::test_error_construction::try_from_refusal_forbids_single_use_inputs_for_replayed_claimed_settled_or_ambiguous
-        PASS [   0.618s] (17/44) consumption-stage-port error::test_ceiling_and_refusal::refusal_detail_pre_effect_only_variants_admit_only_value_refusal_and_pre_effect
-        PASS [   0.628s] (18/44) consumption-stage-port error::test_ceiling_and_refusal::ceiling_report_from_backoff_bounds_refuses_attempts_outside_bounds
-        PASS [   0.630s] (19/44) consumption-stage-port error::test::device_rejection_reason_does_not_flag_purge_for_unrevoked_freshness_or_missing_failures
-        PASS [   0.642s] (20/44) consumption-stage-port error::test::device_rejection_reason_flags_local_envelope_purge_for_revoked_device
-        PASS [   0.642s] (21/44) consumption-stage-port error::test_build_error_recovery::build_error_outer_equality_compares_reason_source_presence_and_ordered_forms
-        PASS [   0.644s] (22/44) consumption-stage-port error::test_build_error_recovery::build_error_recovery_exposes_reason_source_and_moves_inputs_intact
-        PASS [   0.644s] (23/44) consumption-stage-port error::test::closed_identifiers_have_distinct_snake_case_spellings_and_round_trip
-        PASS [   0.644s] (24/44) consumption-stage-port error::test::closed_set_all_arrays_are_strictly_ascending_and_match_btree_set_order
-        PASS [   0.647s] (25/44) consumption-stage-port error::test_ceiling_and_refusal::refusal_detail_live_lease_conflict_admits_value_pre_effect_and_ambiguous_dispositions
-        PASS [   0.656s] (26/44) consumption-stage-port error::test_ceiling_and_refusal::ceiling_report_from_backoff_bounds_projects_validated_bounds
-        PASS [   0.657s] (27/44) consumption-stage-port error::test::disposition_forbids_single_use_recovery_for_settled_and_ambiguous_failures
-        PASS [   0.657s] (28/44) consumption-stage-port declaration::test_carriers_and_error::memory_only_single_use_decrypt_secret_admits_refuses_and_recovers_secret_free
-        PASS [   0.656s] (29/44) consumption-stage-port error::test_ceiling_and_refusal::refusal_detail_kind_maps_every_variant_one_to_one
-        PASS [   0.657s] (30/44) consumption-stage-port error::test::disposition_permits_single_use_recovery_for_value_refusal_and_pre_effect_failure
-        PASS [   0.172s] (31/44) consumption-stage-port error::test_error_equality_and_fmt::error_outer_equality_for_refusal_compares_fields_detail_forms_and_cause_arm
-        PASS [   0.236s] (32/44) consumption-stage-port error::test_error_construction::try_from_refusal_rejects_incompatible_disposition_and_preserves_single_use_inputs
-        PASS [   0.172s] (33/44) consumption-stage-port error::test_error_fmt::error_debug_and_display_render_diagnostics_without_secret_leakage
-        PASS [   0.675s] (34/44) consumption-stage-port error::test::quorum_rejection_reason_widens_to_non_admitted_outcome_and_narrows_back
-        PASS [   0.225s] (35/44) consumption-stage-port error::test_error_equality_and_fmt::error_outer_equality_for_member_source_ignores_opaque_source_identity
-        PASS [   0.691s] (36/44) consumption-stage-port error::test_ceiling_and_refusal::refusal_detail_replayed_failure_and_already_claimed_admit_value_refusal_and_settled_post_effect
-        PASS [   0.142s] (37/44) consumption-stage-port error::test_error_inspection_and_recovery::member_source_error_inspection_downcasts_matching_concrete_type
-        PASS [   0.156s] (38/44) consumption-stage-port error::test_error_inspection_and_recovery::single_use_recovery_non_empty_preserves_order_repeated_descriptors_and_content
-        PASS [   0.157s] (39/44) consumption-stage-port error::test_error_inspection_and_recovery::single_use_recovery_empty_returns_empty_forms_zero_count_and_empty_vec
-        PASS [   0.162s] (40/44) consumption-stage-port error::test_error_inspection_and_recovery::member_source_error_inspection_returns_none_on_type_mismatch_while_preserving_source
-        PASS [   0.154s] (41/44) consumption-stage-port error::test_member_error_construction::try_from_member_source_admits_valid_member_errors_and_preserves_source_and_single_use
-        PASS [   0.162s] (42/44) consumption-stage-port error::test_member_error_construction::try_from_member_source_refuses_single_use_count_above_maximum_and_returns_source_and_inputs
-        PASS [   0.168s] (43/44) consumption-stage-port error::test_member_error_construction::try_from_member_source_forbids_single_use_inputs_on_settled_or_ambiguous_and_returns_source
-        PASS [   0.204s] (44/44) consumption-stage-port error::test_error_inspection_and_recovery::refusal_error_inspection_exposes_detail_and_no_member_source
+ Nextest run ID 1d69fdea-4f7d-4692-be17-64c7ecc23c7a with nextest profile: measure
+    Starting 30 tests across 1 binary (75 tests skipped)
+        PASS [   0.448s] ( 1/30) publisher-proof-port call::test_consumer_contract::consumer_contract_refuses_missing_or_miskeyed_member
+        PASS [   0.488s] ( 2/30) publisher-proof-port call::test_call::call_refuses_validity_window_above_member_limit
+        PASS [   0.504s] ( 3/30) publisher-proof-port call::test_producer_contract::producer_contract_passes_for_conformant_provenance_and_oauth_members
+        PASS [   0.519s] ( 4/30) publisher-proof-port call::test_call::call_refuses_authority_posture_mismatch
+        PASS [   0.531s] ( 5/30) publisher-proof-port call::test_call::call_refuses_weaker_oauth_while_provenance_available
+        PASS [   0.533s] ( 6/30) publisher-proof-port call::test_consumer_contract::consumer_contract_halts_when_accepted_sample_is_rejected_or_corrupt
+        PASS [   0.536s] ( 7/30) publisher-proof-port call::test_producer_contract::producer_contract_refuses_zero_sample_count
+        PASS [   0.536s] ( 8/30) publisher-proof-port call::test_contract_types::builders_and_function_mocks_construct_valid_defaults
+        PASS [   0.536s] ( 9/30) publisher-proof-port call::test_call_dispatch::call_propagates_port_error_with_opaque_source_downcast_intact
+        PASS [   0.537s] (10/30) publisher-proof-port call::test_call::call_refuses_principal_form_mismatch
+        PASS [   0.552s] (11/30) publisher-proof-port call::test_producer_contract::producer_contract_halts_when_accepted_regression_is_rejected
+        PASS [   0.552s] (12/30) publisher-proof-port call::test_consumer_contract::consumer_contract_passes_for_conformant_provenance_and_oauth_members
+        PASS [   0.555s] (13/30) publisher-proof-port call::test_consumer_contract::consumer_contract_halts_when_direct_port_admits_unaccepted_form
+        PASS [   0.587s] (14/30) publisher-proof-port call::test_producer_contract::producer_contract_refuses_missing_or_miskeyed_member
+        PASS [   0.613s] (15/30) publisher-proof-port call::test_consumer_contract::consumer_contract_halts_on_non_value_refusal_disposition
+        PASS [   0.614s] (16/30) publisher-proof-port call::test_producer_contract::producer_contract_reencode_check_detects_non_deterministic_product
+        PASS [   0.624s] (17/30) publisher-proof-port call::test_call::call_refuses_undeclared_evidence_form
+        PASS [   0.626s] (18/30) publisher-proof-port call::test_contract_types::contract_check_order_spellings_and_wire_codes_match_specification
+        PASS [   0.627s] (19/30) publisher-proof-port call::test_call::call_refuses_declaration_key_mismatch_without_dispatching
+        PASS [   0.628s] (20/30) publisher-proof-port call::test_call::call_refuses_evidence_proof_class_mismatch
+        PASS [   0.628s] (21/30) publisher-proof-port call::test_contract_types::contract_error_display_and_source_cover_every_variant
+        PASS [   0.628s] (22/30) publisher-proof-port call::test_consumer_contract::consumer_contract_refuses_zero_valid_or_malformed_sample_counts
+        PASS [   0.629s] (23/30) publisher-proof-port call::test_call_dispatch::call_refuses_emitted_verdict_form_mismatch
+        PASS [   0.629s] (24/30) publisher-proof-port call::test_call_dispatch::call_returns_verified_verdict_with_secret_free_telemetry_and_cancel_safety
+        PASS [   0.630s] (25/30) publisher-proof-port call::test_call_dispatch::debug_formatting_omits_raw_oauth_secrets_and_renders_opaque_port
+        PASS [   0.637s] (26/30) publisher-proof-port call::test_call::call_refuses_member_below_minimum_strength
+        PASS [   0.640s] (27/30) publisher-proof-port call::test_producer_contract::producer_contract_halts_when_emitted_verdict_fails_decode
+        PASS [   0.640s] (28/30) publisher-proof-port call::test_producer_contract::producer_contract_halts_on_verdict_invariant_and_window_violations
+        PASS [   0.640s] (29/30) publisher-proof-port call::test_call::call_refuses_unselected_identifier_without_port_dispatch
+        PASS [   0.645s] (30/30) publisher-proof-port call::test_consumer_contract::consumer_contract_halts_when_malformed_evidence_is_admitted
 ────────────
-     Summary [   0.766s] 44 tests run: 44 passed, 17 skipped
+     Summary [   0.646s] 30 tests run: 30 passed, 75 skipped

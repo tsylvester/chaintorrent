@@ -153,3 +153,66 @@
 //! - `BRANCH-CONSUMER-CONTRACT-PASS`: Condition: every accepted-form sample, declared-bound check, out-of-bound refusal, unaccepted-form/strength/posture/principal refusal (via both `call_publisher_proof` and direct `IPublisherProofPort::verify_proof`), and persisted plus generated malformed-encoding refusal passes with `PublisherProofDisposition::ValueRefusal` on every refusal.
 //!   Decision: accumulates `cases_verified` and `forms_verified` with `usize::saturating_add(1)`. Dependency: `ALL_EVIDENCE_FORM_DESCRIPTORS`, `arb_publisher_proof_evidence_product_for_form`, and `arb_malformed_publisher_proof_evidence_product` from [`crate::declaration`], `admit_publisher_proof_composition` from [`crate::acceptance`], `call_publisher_proof`, and `IPublisherProofPort::verify_proof` from [`crate::port`].
 //!   Outcome: returns `Ok(PublisherProofContractSuccessReturn { identifier: params.identifier, cases_verified, forms_verified })`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_types;
+mod dispatch;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod telemetry;
+#[cfg(test)]
+mod test_call;
+#[cfg(test)]
+mod test_call_dispatch;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_contract_types;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_telemetry;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_consumer::run_publisher_proof_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_producer::run_publisher_proof_producer_contract;
+pub use self::dispatch::call_publisher_proof;
+pub use self::interface::{
+    CallPublisherProofFn, PublisherProofCallDeps, PublisherProofCallFuture,
+    PublisherProofCallParams, PublisherProofCallPayload, PublisherProofCallReturn,
+    PublisherProofMemberRegistry, PublisherProofPortHandle, PublisherProofRegisteredMember,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    PublisherProofConsumerContractParams, PublisherProofContractCheck, PublisherProofContractDeps,
+    PublisherProofContractError, PublisherProofContractFuture, PublisherProofContractPayload,
+    PublisherProofContractReturn, PublisherProofContractSuccessReturn,
+    PublisherProofProducerContractParams, RunPublisherProofConsumerContractFn,
+    RunPublisherProofProducerContractFn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PublisherProofCallDepsOverrides, PublisherProofCallParamsOverrides,
+    PublisherProofCallPayloadOverrides, PublisherProofConsumerContractParamsOverrides,
+    PublisherProofContractDepsOverrides, PublisherProofContractPayloadOverrides,
+    PublisherProofContractSuccessReturnOverrides, PublisherProofProducerContractParamsOverrides,
+    PublisherProofRegisteredMemberOverrides, build_publisher_proof_call_deps,
+    build_publisher_proof_call_params, build_publisher_proof_call_payload,
+    build_publisher_proof_consumer_contract_params, build_publisher_proof_contract_deps,
+    build_publisher_proof_contract_payload, build_publisher_proof_contract_success_return,
+    build_publisher_proof_producer_contract_params, build_publisher_proof_registered_member,
+    mock_call_publisher_proof, mock_run_publisher_proof_consumer_contract,
+    mock_run_publisher_proof_producer_contract,
+};
