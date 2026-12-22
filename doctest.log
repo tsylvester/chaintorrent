@@ -1,15 +1,16 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
-   Doc-tests adapter_clock_os
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+   Doc-tests adapter_filesystem_os
 
 running 4 tests
-test packages\adapter-clock-os\src\declaration\interface.rs - declaration::interface::OsClockDeclarationError (line 165) ... ok
-test packages\adapter-clock-os\src\declaration\interface.rs - declaration::interface::OsClockDeclaration (line 67) ... ok
-test packages\adapter-clock-os\src\declaration\mod.rs - declaration::declare_os_clock (line 167) ... ok
-test packages\adapter-clock-os\src\declaration\mod.rs - declaration::OsClockDeclaration::narrow_authority_scope (line 380) ... ok
+test packages\adapter-filesystem-os\src\settings\mod.rs - settings::admit_os_filesystem_settings (line 455) ... ok
+test packages\adapter-filesystem-os\src\settings\interface.rs - settings::interface::OsFilesystemSettingsError (line 157) ... ok
+test packages\adapter-filesystem-os\src\settings\interface.rs - settings::interface::OsFilesystemSettingsField (line 38) ... ok
+test packages\adapter-filesystem-os\src\settings\interface.rs - settings::interface::SettingsJsonValueKind (line 96) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 0.89s; merged doctests compilation took 0.80s
+all doctests ran in 1.89s; merged doctests compilation took 1.78s

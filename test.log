@@ -1,22 +1,26 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+   Compiling adapter-filesystem-os v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-filesystem-os-settings\packages\adapter-filesystem-os)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.01s
 ────────────
- Nextest run ID 3fa0c153-ed66-45a1-9f6d-eb2f543cf049 with nextest profile: measure
-    Starting 12 tests across 1 binary (20 tests skipped)
-        PASS [   0.202s] ( 1/12) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_retains_forms_and_minimum_scope_when_none_supplied
-        PASS [   0.214s] ( 2/12) adapter-clock-os declaration::test::declare_os_clock_admits_settings_scope_and_computes_exact_lattice_minimum_scope
-        PASS [   0.243s] ( 3/12) adapter-clock-os declaration::test::declare_os_clock_refuses_authority_scope_widening_and_cross_domain_jumps
-        PASS [   0.254s] ( 4/12) adapter-clock-os declaration::test::declare_os_clock_admits_permitted_narrowed_scope
-        PASS [   0.254s] ( 5/12) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_propagates_clock_declaration_invalid_refusals_fail_closed
-        PASS [   0.259s] ( 6/12) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_refuses_widening_and_cross_domain_jumps_before_form_inspection
-        PASS [   0.263s] ( 7/12) adapter-clock-os declaration::test::declare_os_clock_propagates_clock_declaration_validation_refusals_unchanged
-        PASS [   0.265s] ( 8/12) adapter-clock-os declaration::test::static_constants_and_four_slot_function_signature_match_declared_invariants
-        PASS [   0.269s] ( 9/12) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_refuses_least_canonical_form_absent_from_parent
-        PASS [   0.272s] (10/12) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_narrows_subset_forms_and_recomputes_minimum_scope
-        PASS [   0.272s] (11/12) adapter-clock-os declaration::test_narrowing_and_errors::os_clock_declaration_error_display_source_and_thread_safety_hold
-        PASS [   0.290s] (12/12) adapter-clock-os declaration::test::os_clock_declaration_accessors_expose_exact_sealed_clock_declaration_and_flags
+ Nextest run ID 7fc8ee51-cab5-4875-9693-7cf3429edf5b with nextest profile: measure
+    Starting 18 tests across 1 binary
+        PASS [   0.486s] ( 1/18) adapter-filesystem-os settings::test::test_support_builders_invalidator_mock_and_seeded_generators_hold_invariants
+        PASS [   0.486s] ( 2/18) adapter-filesystem-os settings::test::settings_field_try_from_name_refuses_oversized_keys_at_boundary
+        PASS [   0.501s] ( 3/18) adapter-filesystem-os settings::test::settings_field_name_returns_distinct_canonical_spellings
+        PASS [   0.502s] ( 4/18) adapter-filesystem-os settings::test::settings_error_display_and_source_cover_all_variants
+        PASS [   0.503s] ( 5/18) adapter-filesystem-os settings::test_admit_root_and_success::admit_refuses_all_invalid_root_directory_path_forms_and_admits_max_boundary
+        PASS [   0.507s] ( 6/18) adapter-filesystem-os settings::test_admit::admit_refuses_invalid_call_deadline_millis
+        PASS [   0.509s] ( 7/18) adapter-filesystem-os settings::test::settings_field_try_from_name_refuses_bounded_unknown_fields
+        PASS [   0.514s] ( 8/18) adapter-filesystem-os settings::test::settings_json_value_kind_classifies_and_names_all_six_json_kinds
+        PASS [   0.517s] ( 9/18) adapter-filesystem-os settings::test_admit::admit_refuses_non_object_json_documents
+        PASS [   0.521s] (10/18) adapter-filesystem-os settings::test_admit::admit_refuses_invalid_holder_scope_and_preserves_declaration_error
+        PASS [   0.533s] (11/18) adapter-filesystem-os settings::test_admit_root_and_success::admit_accepts_explicit_settings_across_all_holder_scopes_and_bounds
+        PASS [   0.534s] (12/18) adapter-filesystem-os settings::test_admit::admit_refuses_invalid_max_io_bytes
+        PASS [   0.541s] (13/18) adapter-filesystem-os settings::test_admit_root_and_success::admit_applies_declared_defaults_and_exposes_accessors
+        PASS [   0.541s] (14/18) adapter-filesystem-os settings::test_admit_root_and_success::admit_refuses_missing_or_wrong_kind_root_directory
+        PASS [   0.551s] (15/18) adapter-filesystem-os settings::test_admit::admit_refuses_invalid_schema_version_cases
+        PASS [   0.557s] (16/18) adapter-filesystem-os settings::test::settings_field_try_from_name_admits_all_known_fields
+        PASS [   0.560s] (17/18) adapter-filesystem-os settings::test_admit::admit_refuses_unknown_and_oversized_keys_in_deterministic_order
+        PASS [   0.563s] (18/18) adapter-filesystem-os settings::test::closed_set_identifiers_and_settings_follow_canonical_ord
 ────────────
-     Summary [   0.290s] 12 tests run: 12 passed, 20 skipped
+     Summary [   0.563s] 18 tests run: 18 passed, 0 skipped

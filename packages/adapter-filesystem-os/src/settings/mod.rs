@@ -95,3 +95,501 @@
 //!   Decision: constructs valid `OsFilesystemSettings` exclusively through `admit_os_filesystem_settings`, produces corrupted untrusted `serde_json::Value` documents via `invalidate_os_filesystem_settings`, returns built defaults `Ok(build_os_filesystem_settings(Default::default()))` from `mock_admit_os_filesystem_settings`, and yields deterministic seeded `proptest` strategies and fuzz seed corpora covering every `FilesystemHolderScope::ALL` variant, default-versus-explicit optional keys, boundary extremes, interior ranges, and every `OsFilesystemSettingsError` refusal class.
 //!   Dependency: `admit_os_filesystem_settings` and `FilesystemHolderScope::ALL` from [`filesystem_port::declaration`].
 //!   Outcome: returns valid owned instances, `AdmitOsFilesystemSettingsReturn` built defaults, untrusted corrupted `serde_json::Value` documents, `proptest::strategy::BoxedStrategy` generators, or deterministic fuzz seed byte vectors.
+
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit;
+#[cfg(test)]
+mod test_admit_root_and_success;
+
+use std::path::{Component, Path, PathBuf};
+
+use filesystem_port::declaration::{
+    FilesystemHolderScope, FilesystemIdentifier, MAX_ATOMIC_WRITE_PAYLOAD_BYTES,
+    MAX_FILESYSTEM_CALL_DEADLINE_MILLIS, MAX_PATH_SEGMENT_BYTE_LENGTH, MIN_ATOMIC_WRITE_MAX_BYTES,
+    MIN_FILESYSTEM_CALL_DEADLINE_MILLIS,
+};
+
+pub use interface::{
+    AdmitOsFilesystemSettingsDeps, AdmitOsFilesystemSettingsFn, AdmitOsFilesystemSettingsParams,
+    AdmitOsFilesystemSettingsReturn, DEFAULT_FILESYSTEM_CALL_DEADLINE_MILLIS,
+    DEFAULT_FILESYSTEM_MAX_IO_BYTES, MAX_HOLDER_SCOPE_NAME_BYTE_LENGTH,
+    MAX_ROOT_DIRECTORY_BYTE_LENGTH, MAX_SETTINGS_FUZZ_INPUT_BYTES, MAX_SETTINGS_KEY_BYTE_LENGTH,
+    MIN_ROOT_DIRECTORY_BYTE_LENGTH, OS_FILESYSTEM_SETTINGS_SCHEMA_VERSION, OsFilesystemSettings,
+    OsFilesystemSettingsError, OsFilesystemSettingsField, OsFilesystemSettingsFieldAdmissionReturn,
+    SAME_VOLUME_STAGING_DIR_NAME, SettingsJsonValueKind,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    AdmitOsFilesystemSettingsDepsOverrides, AdmitOsFilesystemSettingsParamsOverrides,
+    OsFilesystemSettingsCorruptions, OsFilesystemSettingsOverrides,
+    arb_malformed_os_filesystem_settings_document, arb_os_filesystem_settings,
+    arb_os_filesystem_settings_document, build_admit_os_filesystem_settings_deps,
+    build_admit_os_filesystem_settings_params, build_os_filesystem_settings,
+    invalidate_os_filesystem_settings, malformed_os_filesystem_settings_seed_corpus,
+    mock_admit_os_filesystem_settings,
+};
+
+impl OsFilesystemSettingsField {
+    /// Complete ordered array of all five [`OsFilesystemSettingsField`] variants in strictly ascending derived `Ord` order.
+    pub const ALL: [Self; 5] = [
+        Self::SchemaVersion,
+        Self::HolderScope,
+        Self::RootDirectory,
+        Self::CallDeadlineMillis,
+        Self::MaxIoBytes,
+    ];
+
+    /// Returns the total canonical lowercase snake-case JSON key spelling for this field.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::SchemaVersion => "schema_version",
+            Self::HolderScope => "holder_scope",
+            Self::RootDirectory => "root_directory",
+            Self::CallDeadlineMillis => "call_deadline_millis",
+            Self::MaxIoBytes => "max_io_bytes",
+        }
+    }
+
+    /// Admits an untrusted JSON object key into [`OsFilesystemSettingsField`], refusing oversized (`> 64` bytes) or unrecognized keys fail-closed.
+    pub fn try_from_name(name: &str) -> OsFilesystemSettingsFieldAdmissionReturn {
+        if name.len() > MAX_SETTINGS_KEY_BYTE_LENGTH {
+            return Err(OsFilesystemSettingsError::OversizedFieldName {
+                actual_bytes: name.len(),
+                max_bytes: MAX_SETTINGS_KEY_BYTE_LENGTH,
+            });
+        }
+        for candidate in Self::ALL {
+            if candidate.name() == name {
+                return Ok(candidate);
+            }
+        }
+        Err(OsFilesystemSettingsError::UnknownField {
+            field_name: name.to_owned(),
+        })
+    }
+}
+
+impl TryFrom<&str> for OsFilesystemSettingsField {
+    type Error = OsFilesystemSettingsError;
+
+    fn try_from(value: &str) -> OsFilesystemSettingsFieldAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl SettingsJsonValueKind {
+    /// Complete ordered array of all six [`SettingsJsonValueKind`] variants in strictly ascending derived `Ord` order.
+    pub const ALL: [Self; 6] = [
+        Self::Null,
+        Self::Bool,
+        Self::Number,
+        Self::String,
+        Self::Array,
+        Self::Object,
+    ];
+
+    /// Returns the total canonical lowercase JSON value kind spelling.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Null => "null",
+            Self::Bool => "bool",
+            Self::Number => "number",
+            Self::String => "string",
+            Self::Array => "array",
+            Self::Object => "object",
+        }
+    }
+
+    /// Classifies any [`serde_json::Value`] into its closed [`SettingsJsonValueKind`] variant.
+    #[must_use]
+    pub fn from_json_value(value: &serde_json::Value) -> Self {
+        match value {
+            serde_json::Value::Null => Self::Null,
+            serde_json::Value::Bool(_) => Self::Bool,
+            serde_json::Value::Number(_) => Self::Number,
+            serde_json::Value::String(_) => Self::String,
+            serde_json::Value::Array(_) => Self::Array,
+            serde_json::Value::Object(_) => Self::Object,
+        }
+    }
+}
+
+impl OsFilesystemSettings {
+    /// Returns the admitted configuration document schema version (`1_u32`).
+    #[must_use]
+    pub const fn schema_version(&self) -> u32 {
+        self.schema_version
+    }
+
+    /// Returns the least-authority [`FilesystemHolderScope`] bound to this settings instance (`SI-05`).
+    #[must_use]
+    pub const fn holder_scope(&self) -> FilesystemHolderScope {
+        self.holder_scope
+    }
+
+    /// Returns the validated canonical-form host-absolute holder root directory (`SI-05`).
+    #[must_use]
+    pub fn root_directory(&self) -> &Path {
+        self.root_directory.as_path()
+    }
+
+    /// Returns the derived same-volume staging directory `{holder_root}/tmp/` (`PR-04`).
+    #[must_use]
+    pub fn staging_temp_directory(&self) -> &Path {
+        self.staging_temp_directory.as_path()
+    }
+
+    /// Returns the admitted process-boundary operational call deadline in milliseconds.
+    #[must_use]
+    pub const fn call_deadline_millis(&self) -> u64 {
+        self.call_deadline_millis
+    }
+
+    /// Returns the admitted per-call maximum I/O byte ceiling.
+    #[must_use]
+    pub const fn max_io_bytes(&self) -> u64 {
+        self.max_io_bytes
+    }
+}
+
+fn admit_u64_value(
+    field: OsFilesystemSettingsField,
+    value: &serde_json::Value,
+) -> Result<u64, OsFilesystemSettingsError> {
+    match value {
+        serde_json::Value::Number(number) => number
+            .as_u64()
+            .ok_or(OsFilesystemSettingsError::InvalidIntegerRepresentation { field }),
+        serde_json::Value::Null
+        | serde_json::Value::Bool(_)
+        | serde_json::Value::String(_)
+        | serde_json::Value::Array(_)
+        | serde_json::Value::Object(_) => Err(OsFilesystemSettingsError::UnexpectedValueKind {
+            field,
+            expected_kind: SettingsJsonValueKind::Number,
+            actual_kind: SettingsJsonValueKind::from_json_value(value),
+        }),
+    }
+}
+
+fn admit_string_value(
+    field: OsFilesystemSettingsField,
+    value: &serde_json::Value,
+) -> Result<&str, OsFilesystemSettingsError> {
+    match value {
+        serde_json::Value::String(text) => Ok(text.as_str()),
+        serde_json::Value::Null
+        | serde_json::Value::Bool(_)
+        | serde_json::Value::Number(_)
+        | serde_json::Value::Array(_)
+        | serde_json::Value::Object(_) => Err(OsFilesystemSettingsError::UnexpectedValueKind {
+            field,
+            expected_kind: SettingsJsonValueKind::String,
+            actual_kind: SettingsJsonValueKind::from_json_value(value),
+        }),
+    }
+}
+
+fn admit_schema_version(
+    map: &serde_json::Map<String, serde_json::Value>,
+) -> Result<u32, OsFilesystemSettingsError> {
+    let Some(value) = map.get(OsFilesystemSettingsField::SchemaVersion.name()) else {
+        return Err(OsFilesystemSettingsError::MissingRequiredField {
+            field: OsFilesystemSettingsField::SchemaVersion,
+        });
+    };
+    let as_u64 = admit_u64_value(OsFilesystemSettingsField::SchemaVersion, value)?;
+    let version = u32::try_from(as_u64).map_err(|_| {
+        OsFilesystemSettingsError::InvalidIntegerRepresentation {
+            field: OsFilesystemSettingsField::SchemaVersion,
+        }
+    })?;
+    if version != OS_FILESYSTEM_SETTINGS_SCHEMA_VERSION {
+        return Err(OsFilesystemSettingsError::UnsupportedSchemaVersion {
+            actual_version: version,
+            supported_version: OS_FILESYSTEM_SETTINGS_SCHEMA_VERSION,
+        });
+    }
+    Ok(version)
+}
+
+fn admit_holder_scope(
+    map: &serde_json::Map<String, serde_json::Value>,
+) -> Result<FilesystemHolderScope, OsFilesystemSettingsError> {
+    let Some(value) = map.get(OsFilesystemSettingsField::HolderScope.name()) else {
+        return Err(OsFilesystemSettingsError::MissingRequiredField {
+            field: OsFilesystemSettingsField::HolderScope,
+        });
+    };
+    let raw_scope = admit_string_value(OsFilesystemSettingsField::HolderScope, value)?;
+    if raw_scope.len() > MAX_HOLDER_SCOPE_NAME_BYTE_LENGTH {
+        return Err(OsFilesystemSettingsError::OversizedHolderScopeName {
+            actual_bytes: raw_scope.len(),
+            max_bytes: MAX_HOLDER_SCOPE_NAME_BYTE_LENGTH,
+        });
+    }
+    FilesystemHolderScope::try_from_name(raw_scope)
+        .map_err(OsFilesystemSettingsError::FilesystemDeclaration)
+}
+
+fn admit_root_directory(
+    map: &serde_json::Map<String, serde_json::Value>,
+) -> Result<PathBuf, OsFilesystemSettingsError> {
+    let Some(value) = map.get(OsFilesystemSettingsField::RootDirectory.name()) else {
+        return Err(OsFilesystemSettingsError::MissingRequiredField {
+            field: OsFilesystemSettingsField::RootDirectory,
+        });
+    };
+    let raw_root = admit_string_value(OsFilesystemSettingsField::RootDirectory, value)?;
+
+    if raw_root.len() < MIN_ROOT_DIRECTORY_BYTE_LENGTH {
+        return Err(OsFilesystemSettingsError::EmptyRootDirectory);
+    }
+    if raw_root.len() > MAX_ROOT_DIRECTORY_BYTE_LENGTH {
+        return Err(OsFilesystemSettingsError::RootDirectoryTooLong {
+            actual_bytes: raw_root.len(),
+            max_bytes: MAX_ROOT_DIRECTORY_BYTE_LENGTH,
+        });
+    }
+    if raw_root.chars().any(|ch| ch == '\0' || ch.is_control()) {
+        return Err(OsFilesystemSettingsError::RootDirectoryControlCharacter);
+    }
+
+    let path = Path::new(raw_root);
+    let mut has_root_dir = false;
+    let mut has_non_canonical_component = false;
+    let mut has_normal_segment = false;
+    let mut oversized_segment_bytes: Option<usize> = None;
+
+    for component in path.components() {
+        match component {
+            Component::Prefix(_) => {}
+            Component::RootDir => {
+                has_root_dir = true;
+            }
+            Component::CurDir | Component::ParentDir => {
+                has_non_canonical_component = true;
+            }
+            Component::Normal(segment) => {
+                has_normal_segment = true;
+                let encoded_len = segment.as_encoded_bytes().len();
+                if encoded_len > MAX_PATH_SEGMENT_BYTE_LENGTH && oversized_segment_bytes.is_none() {
+                    oversized_segment_bytes = Some(encoded_len);
+                }
+            }
+        }
+    }
+
+    if !path.is_absolute() || !has_root_dir {
+        return Err(OsFilesystemSettingsError::RootDirectoryNotAbsolute);
+    }
+    let has_raw_non_canonical = raw_root
+        .split(['/', '\\'])
+        .any(|segment| segment == "." || segment == "..");
+    if has_raw_non_canonical || has_non_canonical_component {
+        return Err(OsFilesystemSettingsError::RootDirectoryNonCanonicalSegment);
+    }
+    if !has_normal_segment {
+        return Err(OsFilesystemSettingsError::RootDirectoryMissingDirectorySegment);
+    }
+    if let Some(actual_bytes) = oversized_segment_bytes {
+        return Err(OsFilesystemSettingsError::RootDirectorySegmentTooLong {
+            actual_bytes,
+            max_bytes: MAX_PATH_SEGMENT_BYTE_LENGTH,
+        });
+    }
+
+    Ok(PathBuf::from(raw_root))
+}
+
+fn admit_call_deadline_millis(
+    map: &serde_json::Map<String, serde_json::Value>,
+) -> Result<u64, OsFilesystemSettingsError> {
+    let Some(value) = map.get(OsFilesystemSettingsField::CallDeadlineMillis.name()) else {
+        return Ok(DEFAULT_FILESYSTEM_CALL_DEADLINE_MILLIS);
+    };
+    let millis = admit_u64_value(OsFilesystemSettingsField::CallDeadlineMillis, value)?;
+    if !(MIN_FILESYSTEM_CALL_DEADLINE_MILLIS..=MAX_FILESYSTEM_CALL_DEADLINE_MILLIS)
+        .contains(&millis)
+    {
+        return Err(OsFilesystemSettingsError::CallDeadlineOutOfBounds {
+            actual_millis: millis,
+            min_millis: MIN_FILESYSTEM_CALL_DEADLINE_MILLIS,
+            max_millis: MAX_FILESYSTEM_CALL_DEADLINE_MILLIS,
+        });
+    }
+    Ok(millis)
+}
+
+fn admit_max_io_bytes(
+    map: &serde_json::Map<String, serde_json::Value>,
+) -> Result<u64, OsFilesystemSettingsError> {
+    let Some(value) = map.get(OsFilesystemSettingsField::MaxIoBytes.name()) else {
+        return Ok(DEFAULT_FILESYSTEM_MAX_IO_BYTES);
+    };
+    let max_bytes = admit_u64_value(OsFilesystemSettingsField::MaxIoBytes, value)?;
+    if !(MIN_ATOMIC_WRITE_MAX_BYTES..=MAX_ATOMIC_WRITE_PAYLOAD_BYTES).contains(&max_bytes) {
+        return Err(OsFilesystemSettingsError::MaxIoBytesOutOfBounds {
+            actual_bytes: max_bytes,
+            min_bytes: MIN_ATOMIC_WRITE_MAX_BYTES,
+            max_bytes: MAX_ATOMIC_WRITE_PAYLOAD_BYTES,
+        });
+    }
+    Ok(max_bytes)
+}
+
+/// Narrows an untrusted [`serde_json::Value`] configuration document into validated holder-scoped [`OsFilesystemSettings`] with zero OS I/O and zero process-environment reads (`SI-05`, `PR-04`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-05, PR-04, BRANCH-ADMIT-SUCCESS-WITH-DEFAULTS, BRANCH-ADMIT-SUCCESS-EXPLICIT, BRANCH-SETTINGS-ACCESSORS, BRANCH-ADMIT-DOCUMENT-NOT-OBJECT
+/// // Contract: admit_os_filesystem_settings admits valid documents applying operational defaults when optional keys are omitted, preserves explicit values, derives {holder_root}/tmp, and refuses non-object JSON documents.
+/// // Arrange: fieldless deps/params, a defaults document, an explicit document, and a non-object JSON array.
+/// // Act: invoke admit_os_filesystem_settings on all three documents.
+/// // Assert: defaults document applies 30_000 ms and 64 MiB defaults with {holder_root}/tmp staging; explicit document preserves explicit bounds; array returns DocumentNotObject(Array).
+/// use std::path::PathBuf;
+/// use adapter_filesystem_os::settings::{
+///     AdmitOsFilesystemSettingsDeps, AdmitOsFilesystemSettingsParams,
+///     DEFAULT_FILESYSTEM_CALL_DEADLINE_MILLIS, DEFAULT_FILESYSTEM_MAX_IO_BYTES,
+///     OS_FILESYSTEM_SETTINGS_SCHEMA_VERSION, OsFilesystemSettingsError,
+///     SAME_VOLUME_STAGING_DIR_NAME, SettingsJsonValueKind, admit_os_filesystem_settings,
+/// };
+/// use filesystem_port::declaration::FilesystemHolderScope;
+///
+/// // Arrange
+/// let deps = AdmitOsFilesystemSettingsDeps {};
+/// let params = AdmitOsFilesystemSettingsParams {};
+/// let root_text = if cfg!(windows) {
+///     r"C:\chaintorrent\cas"
+/// } else {
+///     "/var/lib/chaintorrent/cas"
+/// };
+/// let expected_root = PathBuf::from(root_text);
+/// let expected_staging = expected_root.join(SAME_VOLUME_STAGING_DIR_NAME);
+///
+/// // Act
+/// let with_defaults = admit_os_filesystem_settings(
+///     &deps,
+///     params,
+///     serde_json::json!({
+///         "schema_version": OS_FILESYSTEM_SETTINGS_SCHEMA_VERSION,
+///         "holder_scope": FilesystemHolderScope::PlaintextCasStore.name(),
+///         "root_directory": root_text,
+///     }),
+/// )?;
+/// let with_explicit = admit_os_filesystem_settings(
+///     &deps,
+///     params,
+///     serde_json::json!({
+///         "schema_version": OS_FILESYSTEM_SETTINGS_SCHEMA_VERSION,
+///         "holder_scope": FilesystemHolderScope::CustodyKeyringStore.name(),
+///         "root_directory": root_text,
+///         "call_deadline_millis": 5_000_u64,
+///         "max_io_bytes": 1_048_576_u64,
+///     }),
+/// )?;
+/// let refused_array =
+///     admit_os_filesystem_settings(&deps, params, serde_json::Value::Array(Vec::new()));
+///
+/// // Assert
+/// assert_eq!(with_defaults.schema_version(), OS_FILESYSTEM_SETTINGS_SCHEMA_VERSION);
+/// assert_eq!(with_defaults.holder_scope(), FilesystemHolderScope::PlaintextCasStore);
+/// assert_eq!(with_defaults.root_directory(), expected_root.as_path());
+/// assert_eq!(with_defaults.staging_temp_directory(), expected_staging.as_path());
+/// assert_eq!(with_defaults.call_deadline_millis(), DEFAULT_FILESYSTEM_CALL_DEADLINE_MILLIS);
+/// assert_eq!(with_defaults.max_io_bytes(), DEFAULT_FILESYSTEM_MAX_IO_BYTES);
+/// assert_eq!(with_explicit.holder_scope(), FilesystemHolderScope::CustodyKeyringStore);
+/// assert_eq!(with_explicit.call_deadline_millis(), 5_000_u64);
+/// assert_eq!(with_explicit.max_io_bytes(), 1_048_576_u64);
+/// assert_eq!(
+///     refused_array,
+///     Err(OsFilesystemSettingsError::DocumentNotObject {
+///         actual_kind: SettingsJsonValueKind::Array,
+///     })
+/// );
+/// Ok::<(), OsFilesystemSettingsError>(())
+/// ```
+pub fn admit_os_filesystem_settings(
+    deps: &AdmitOsFilesystemSettingsDeps,
+    params: AdmitOsFilesystemSettingsParams,
+    payload: serde_json::Value,
+) -> AdmitOsFilesystemSettingsReturn {
+    let &AdmitOsFilesystemSettingsDeps {} = deps;
+    let AdmitOsFilesystemSettingsParams {} = params;
+
+    let span = tracing::info_span!(
+        "admit_os_filesystem_settings",
+        member = FilesystemIdentifier::Os.name(),
+    );
+    let _entered = span.enter();
+
+    let result = admit_os_filesystem_settings_inner(payload);
+    match &result {
+        Ok(settings) => {
+            tracing::debug!(
+                member = FilesystemIdentifier::Os.name(),
+                schema_version = settings.schema_version(),
+                holder_scope = settings.holder_scope().name(),
+                call_deadline_millis = settings.call_deadline_millis(),
+                max_io_bytes = settings.max_io_bytes(),
+                "admitted OS filesystem settings configuration document"
+            );
+        }
+        Err(refusal) => {
+            tracing::warn!(
+                member = FilesystemIdentifier::Os.name(),
+                refusal = %refusal,
+                "refused OS filesystem settings configuration document"
+            );
+        }
+    }
+    result
+}
+
+fn admit_os_filesystem_settings_inner(
+    payload: serde_json::Value,
+) -> AdmitOsFilesystemSettingsReturn {
+    let map = match payload {
+        serde_json::Value::Object(map) => map,
+        ref other @ (serde_json::Value::Null
+        | serde_json::Value::Bool(_)
+        | serde_json::Value::Number(_)
+        | serde_json::Value::String(_)
+        | serde_json::Value::Array(_)) => {
+            return Err(OsFilesystemSettingsError::DocumentNotObject {
+                actual_kind: SettingsJsonValueKind::from_json_value(other),
+            });
+        }
+    };
+
+    for key in map.keys() {
+        let _admitted_field = OsFilesystemSettingsField::try_from_name(key)?;
+    }
+
+    let schema_version = admit_schema_version(&map)?;
+    let holder_scope = admit_holder_scope(&map)?;
+    let root_directory = admit_root_directory(&map)?;
+    let call_deadline_millis = admit_call_deadline_millis(&map)?;
+    let max_io_bytes = admit_max_io_bytes(&map)?;
+    let staging_temp_directory = root_directory.join(SAME_VOLUME_STAGING_DIR_NAME);
+
+    Ok(OsFilesystemSettings {
+        schema_version,
+        holder_scope,
+        root_directory,
+        staging_temp_directory,
+        call_deadline_millis,
+        max_io_bytes,
+    })
+}
