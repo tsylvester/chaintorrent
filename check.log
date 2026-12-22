@@ -1,2 +1,5 @@
-    Checking claim-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-claim-stage-error\packages\claim-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.38s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-identity-stage-port\packages\identity-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.58s
