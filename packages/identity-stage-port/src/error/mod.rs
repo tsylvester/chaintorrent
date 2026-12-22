@@ -214,3 +214,55 @@
 //!   Decision: formats `domain.name()` and `unrecognized_name` without secret material and returns `None` from `source(&self)`.
 //!   Dependency: `IdentityStageErrorDomain::name` and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: returns `std::fmt::Result` on `fmt` and `None` on `source`.
+
+mod diagnostics_and_equality;
+mod error_ops;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_diagnostics_and_equality;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_member_error;
+#[cfg(test)]
+mod test_policy_and_forms;
+
+pub use self::interface::{
+    IdentityStageDisposition, IdentityStageDispositionAdmissionReturn,
+    IdentityStageDispositionNarrowing, IdentityStageError, IdentityStageErrorDomain,
+    IdentityStageErrorDomainAdmissionReturn, IdentityStageErrorIdentifierError,
+    IdentityStageFailedCapability, IdentityStageFailedCapabilityAdmissionReturn,
+    IdentityStagePostEffectDisposition, IdentityStagePostEffectDispositionAdmissionReturn,
+    IdentityStagePostEffectMemberErrorParams, IdentityStagePostEffectMemberOutcome,
+    IdentityStagePreEffectDisposition, IdentityStagePreEffectDispositionAdmissionReturn,
+    IdentityStagePreEffectMemberErrorParams, IdentityStagePreEffectRecoveryAction,
+    IdentityStagePreEffectRecoveryActionAdmissionReturn, IdentityStagePreEffectRefusalDetail,
+    IdentityStagePreEffectRefusalParams, IdentityStageRecoveryAction,
+    IdentityStageRecoveryActionAdmissionReturn, IdentityStageRefusalDetail,
+    IdentityStageRefusalDetailKind, IdentityStageRefusalDetailKindAdmissionReturn,
+    IdentityStageSettledOrInFlightRefusalDetail, IdentityStageSettledOrInFlightRefusalParams,
+    IdentityStageSettledRecoveryAction, IdentityStageSettledRecoveryActionAdmissionReturn,
+    IdentityStageUnconsumedInputForm, UnknownIdentityStageErrorIdentifierParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    IdentityStagePostEffectMemberErrorParamsOverrides,
+    IdentityStagePreEffectMemberErrorParamsOverrides, IdentityStagePreEffectRefusalParamsOverrides,
+    IdentityStageSettledOrInFlightRefusalParamsOverrides, StubIdentityStageMemberError,
+    StubIdentityStageMemberErrorParams, StubIdentityStageMemberErrorParamsOverrides,
+    UnknownIdentityStageErrorIdentifierParamsOverrides, build_identity_stage_error,
+    build_identity_stage_error_identifier_error, build_identity_stage_post_effect_member_error,
+    build_identity_stage_post_effect_member_error_params,
+    build_identity_stage_pre_effect_member_error,
+    build_identity_stage_pre_effect_member_error_params,
+    build_identity_stage_pre_effect_refusal_params,
+    build_identity_stage_settled_or_in_flight_refusal_error,
+    build_identity_stage_settled_or_in_flight_refusal_params,
+    build_stub_identity_stage_member_error, build_stub_identity_stage_member_error_params,
+    build_unknown_identity_stage_error_identifier_params,
+};

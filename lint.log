@@ -1,5 +1,5 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Checking publish-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-publish-stage-acceptance\packages\publish-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.12s
+    Checking identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-stage-error\packages\identity-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.86s

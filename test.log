@@ -1,13 +1,21 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling consumption-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-consumption-port\packages\consumption-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.26s
+   Compiling identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-stage-error\packages\identity-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.77s
 ────────────
- Nextest run ID 27ed46c6-5508-4f0c-af15-a7eef0a0af51 with nextest profile: measure
-    Starting 5 tests across 1 binary (82 tests skipped)
-        PASS [   0.185s] (1/5) consumption-stage-port port::test::port_params_builder_delegates_defaults_applies_overrides_and_preserves_ord_hash_clone
-        PASS [   0.201s] (2/5) consumption-stage-port port::test_errors_and_lifecycle::port_invoke_enforces_hard_tier_zeroization_and_revoked_device_purge_outcomes
-        PASS [   0.201s] (3/5) consumption-stage-port port::test_errors_and_lifecycle::port_future_borrows_self_across_lifetime_and_cancels_cleanly_on_drop
-        PASS [   0.203s] (4/5) consumption-stage-port port::test_errors_and_lifecycle::port_invoke_surfaces_family_refusals_and_member_errors_with_opaque_source_and_single_use_recovery
-        PASS [   0.203s] (5/5) consumption-stage-port port::test::port_types_satisfy_dyn_compatibility_send_sync_and_three_operation_dispatch
+ Nextest run ID f4951796-a8cc-42b6-9ed0-035e2bc052d7 with nextest profile: measure
+    Starting 13 tests across 1 binary (19 tests skipped)
+        PASS [   0.245s] ( 1/13) identity-stage-port error::test_member_error::post_effect_member_source_fixes_settled_and_ambiguous_outcomes_with_none_unconsumed_inputs
+        PASS [   0.245s] ( 2/13) identity-stage-port error::test_diagnostics_and_equality::error_display_and_debug_render_secret_free_concrete_independent_diagnostics
+        PASS [   0.249s] ( 3/13) identity-stage-port error::test_policy_and_forms::failed_capability_from_operation_kind_maps_all_eleven_operations_deterministically
+        PASS [   0.251s] ( 4/13) identity-stage-port error::test_error::settled_or_in_flight_refusal_maps_all_three_arms_with_zero_unconsumed_inputs
+        PASS [   0.259s] ( 5/13) identity-stage-port error::test_policy_and_forms::refusal_detail_kind_maps_all_six_variants_one_to_one
+        PASS [   0.306s] ( 6/13) identity-stage-port error::test_diagnostics_and_equality::error_outer_equality_compares_metadata_forms_and_cause_arm_while_ignoring_opaque_sources
+        PASS [   0.309s] ( 7/13) identity-stage-port error::test::closed_error_identifier_and_policy_sets_enforce_canonical_order_spellings_and_admission
+        PASS [   0.316s] ( 8/13) identity-stage-port error::test_policy_and_forms::recovery_action_guidance_is_distinct_safe_and_narrowed_subsets_widen_bijectively
+        PASS [   0.317s] ( 9/13) identity-stage-port error::test_diagnostics_and_equality::identifier_error_display_and_source_render_domain_and_unrecognized_name
+        PASS [   0.318s] (10/13) identity-stage-port error::test_policy_and_forms::unconsumed_input_form_projects_none_signed_intent_and_pairwise_pairing
+        PASS [   0.319s] (11/13) identity-stage-port error::test_error::pre_effect_refusal_maps_all_four_arms_and_recovers_intact_single_use_inputs
+        PASS [   0.321s] (12/13) identity-stage-port error::test::disposition_narrowing_and_widening_partition_pre_effect_from_post_effect_losslessly
+        PASS [   0.322s] (13/13) identity-stage-port error::test_member_error::pre_effect_member_source_preserves_opaque_downcast_and_single_use_recovery
 ────────────
-     Summary [   0.204s] 5 tests run: 5 passed, 82 skipped
+     Summary [   0.322s] 13 tests run: 13 passed, 19 skipped
