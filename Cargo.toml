@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "packages/adapter-clock-os",
     "packages/adapter-entropy-os",
     "packages/artifact-verifier-port",
     "packages/at-rest-cipher-port",

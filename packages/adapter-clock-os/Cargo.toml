@@ -1,0 +1,31 @@
+[package]
+name = "adapter-clock-os"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "boundary-wrappers/test-support",
+    "clock-port/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+boundary-wrappers = { path = "../boundary-wrappers" }
+clock-port = { path = "../clock-port" }
+proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
+serde_json = "1.0"
+tokio = { version = "1.0", default-features = false, features = ["rt", "time"] }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+clock-port = { path = "../clock-port", features = ["test-support"] }
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+tokio = { version = "1.0", default-features = false, features = ["rt", "time", "test-util"] }
