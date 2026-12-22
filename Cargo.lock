@@ -833,6 +833,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "claim-stage-port"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "idempotency-store-port",
+ "proptest",
+ "protocol-products",
+ "subtle",
+ "tracing",
+]
+
+[[package]]
 name = "claim-verifier-port"
 version = "0.1.0"
 dependencies = [

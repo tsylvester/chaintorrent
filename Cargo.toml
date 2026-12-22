@@ -10,6 +10,7 @@ members = [
     "packages/chain-forms-port",
     "packages/chain-port",
     "packages/cipher-port",
+    "packages/claim-stage-port",
     "packages/claim-verifier-port",
     "packages/clock-port",
     "packages/concrete-hashing-ct-merkle",
