@@ -1,13 +1,23 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Compiling first-finder-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-first-finder-acceptance\packages\first-finder-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.24s
 ────────────
- Nextest run ID c3cfba6f-7c43-42bf-9468-3066a04b78b0 with nextest profile: measure
-    Starting 6 tests across 1 binary (76 tests skipped)
-        PASS [   0.151s] (1/6) resolution-stage-port port::test_error::pre_effect_failure_preserves_opaque_member_source_and_unconsumed_single_use_inputs
-        PASS [   0.165s] (2/6) resolution-stage-port port::test_error::dyn_port_returns_domain_refusal_errors_directly_with_whole_error_equality
-        PASS [   0.174s] (3/6) resolution-stage-port port::test_basic::dyn_port_dispatches_all_five_operations_returning_validated_outputs_directly
-        PASS [   0.174s] (4/6) resolution-stage-port port::test_basic::trait_object_and_future_satisfy_dyn_compatibility_and_send_sync_bounds
-        PASS [   0.193s] (5/6) resolution-stage-port port::test_error::resume_by_key_dispatch_yields_direct_return_with_empty_single_use_recovery
-        PASS [   0.196s] (6/6) resolution-stage-port port::test_error::cache_only_mode_refuses_hedged_only_operations_and_admits_local_operations
+ Nextest run ID bd598366-875e-4b28-af77-2fdb69d902d2 with nextest profile: measure
+    Starting 15 tests across 1 binary (28 tests skipped)
+        PASS [   0.333s] ( 1/15) first-finder-stage-port acceptance::test_layout_and_chain::admit_composition_refuses_signed_intent_entitlement_and_settlement_tier_mismatches
+        PASS [   0.335s] ( 2/15) first-finder-stage-port acceptance::test_slot_and_bounds::admit_composition_refuses_unaccepted_input_slot_forms_across_all_four_slots
+        PASS [   0.417s] ( 3/15) first-finder-stage-port acceptance::test_layout_and_chain::admit_composition_refuses_counter_layout_and_sidecar_wrap_suite_conflicts
+        PASS [   0.418s] ( 4/15) first-finder-stage-port acceptance::test::collaborator_set_from_selections_preserves_empty_partial_and_complete_sets
+        PASS [   0.418s] ( 5/15) first-finder-stage-port acceptance::test_finality_and_display::admit_composition_refuses_finality_wiring_violations
+        PASS [   0.418s] ( 6/15) first-finder-stage-port acceptance::test_refusals::admit_composition_refuses_bootstrap_and_locator_commitment_scheme_conflicts
+        PASS [   0.418s] ( 7/15) first-finder-stage-port acceptance::test_slot_and_bounds::admit_composition_refuses_unadmitted_origin_and_bootstrap_origin_conflict
+        PASS [   0.419s] ( 8/15) first-finder-stage-port acceptance::test_slot_and_bounds::admit_composition_refuses_missing_collaborator_selections
+        PASS [   0.419s] ( 9/15) first-finder-stage-port acceptance::test_finality_and_display::admit_composition_refuses_undeclared_computed_output_forms
+        PASS [   0.419s] (10/15) first-finder-stage-port acceptance::test_finality_and_display::composition_refusal_display_and_error_surface_is_secret_free_and_thread_safe
+        PASS [   0.419s] (11/15) first-finder-stage-port acceptance::test_refusals::admit_composition_refuses_compatibility_statement_credential_and_chain_capability_mismatches
+        PASS [   0.420s] (12/15) first-finder-stage-port acceptance::test_finality_and_display::admit_composition_refuses_atomic_single_commit_crash_repetition_policy
+        PASS [   0.420s] (13/15) first-finder-stage-port acceptance::test::collaborator_set_canonical_bootstrap_populates_all_nineteen_inner_families
+        PASS [   0.419s] (14/15) first-finder-stage-port acceptance::test_slot_and_bounds::admit_composition_refuses_tarball_limits_outside_declared_and_plan_bounds
+        PASS [   0.420s] (15/15) first-finder-stage-port acceptance::test::admit_composition_admits_canonical_pq_direct_and_explicit_closure_and_projects_outputs
 ────────────
-     Summary [   0.197s] 6 tests run: 6 passed, 76 skipped
+     Summary [   0.420s] 15 tests run: 15 passed, 28 skipped

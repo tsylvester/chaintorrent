@@ -1,19 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
-   Doc-tests resolution_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+   Doc-tests first_finder_stage_port
 
-running 11 tests
-test packages\resolution-stage-port\src\error\interface.rs - error::interface::CiphertextSourceStage (line 215) ... ok
-test packages\resolution-stage-port\src\error\interface.rs - error::interface::ResolutionStageDisposition (line 48) ... ok
-test packages\resolution-stage-port\src\declaration\interface_forms_and_policies.rs - declaration::interface_forms_and_policies::ResolutionHealthProbePolicy (line 285) ... ok
-test packages\resolution-stage-port\src\port\interface.rs - port::interface::IResolutionStagePort (line 257) ... ok
-test packages\resolution-stage-port\src\error\interface_error.rs - error::interface_error::SourceExhaustionReport (line 47) ... ok
-test packages\resolution-stage-port\src\error\interface_error.rs - error::interface_error::ResolutionStageError (line 344) ... ok
-test packages\resolution-stage-port\src\port\interface.rs - port::interface::ResolutionStageCallFuture (line 140) ... ok
-test packages\resolution-stage-port\src\declaration\interface.rs - declaration::interface::ResolutionOperatingMode (line 112) ... ok
-test packages\resolution-stage-port\src\declaration\interface_forms_and_policies.rs - declaration::interface_forms_and_policies::ResolutionStageMemberDeclaration (line 416) ... ok
-test packages\resolution-stage-port\src\port\interface.rs - port::interface::ResolutionStageCallReturn (line 15) ... ok
-test packages\resolution-stage-port\src\acceptance\mod.rs - acceptance::admit_resolution_stage_composition (line 175) ... ok
+running 3 tests
+test packages\first-finder-stage-port\src\acceptance\interface.rs - acceptance::interface::FirstFinderStageCompositionRefusal (line 140) ... ok
+test packages\first-finder-stage-port\src\acceptance\interface.rs - acceptance::interface::FirstFinderStageCollaboratorSet (line 49) ... ok
+test packages\first-finder-stage-port\src\acceptance\evaluate.rs - acceptance::evaluate::admit_first_finder_stage_composition (line 13) ... ok
 
-test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.02s
 
-all doctests ran in 1.95s; merged doctests compilation took 1.81s
+all doctests ran in 2.33s; merged doctests compilation took 2.14s

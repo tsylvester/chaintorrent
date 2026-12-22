@@ -40,7 +40,7 @@
 //!   - Option C1 commitment-scheme, counter-layout, sidecar-wrap, intent, entitlement, and settlement-tier variants: `BootstrapCommitmentSchemeConflict { plan_scheme_id: CommitmentSchemeId, slot_scheme_id: CommitmentSchemeId }`, `LocatorCommitmentSchemeConflict { plan_scheme_id: CommitmentSchemeId, locator_scheme_id: CommitmentSchemeId }`, `CounterLayoutConflict { slot_kind: FirstFinderDeclaredSlotKind, plan_layout: CounterLayout, slot_layout: CounterLayout }`, `SidecarWrapSuiteConflict { plan_wrap_suite: SidecarWrapSuiteIdentifier, slot_wrap_suite: SidecarWrapSuiteIdentifier }`, `SignedIntentFormConflict { plan_intent_form: SignedIntentFormDescriptor, slot_intent_form: SignedIntentFormDescriptor }`, `EntitlementFormConflict { expected_entitlement_form: EntitlementIdFormDescriptor, actual_entitlement_form: EntitlementIdFormDescriptor }`, and `SettlementTierBelowMinimum { plan_minimum_tier: SettlementTierIdentifier, slot_tier: SettlementTierIdentifier }`.
 //!   - Crash-repetition, finality-wiring, and output-emission variants: `UnsupportedCrashRepetitionPolicy { actual_policy: FirstFinderStageCrashRepetitionPolicy }`, `IncompleteCompensableWiring { finalizer_wired: bool, compensation_wired: bool }`, `MissingLeaseFencedReconciliation`, `UpstreamNonCompensableStage`, `DownstreamRefusalAfterTerminal`, and `ComputedOutputNotDeclared { computed_form: Box<FirstFinderStageOutputForm> }`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
-//!   owned-object `<Type>Overrides` and `build_<type>` builders for `FirstFinderStageInputFormBundle`, `FirstFinderStageCollaboratorSetParams`, `FirstFinderStageCollaboratorSet`, `FirstFinderStageFinalityWiring`, `FirstFinderStageAcceptanceParams` (taking handed `&'a FirstFinderStageMemberDeclaration` ahead of `overrides`), and `FirstFinderStageAcceptedOutputForms`, with zero enum builders on `FirstFinderStageCompositionRefusal` and zero `port_substitute`.
+//!   owned-object `<Type>Overrides` and `build_<type>` builders for `FirstFinderStageInputFormBundle`, `FirstFinderStageCollaboratorSetParams`, `FirstFinderStageCollaboratorSet`, `FirstFinderStageFinalityWiring`, `FirstFinderStageAcceptanceParams` (taking handed `&'a FirstFinderStageMemberDeclaration` ahead of `overrides`), and `FirstFinderStageAcceptedOutputForms`, plus standalone function mock `mock_admit_first_finder_stage_composition`, with zero enum builders on `FirstFinderStageCompositionRefusal` and zero `port_substitute`.
 //!
 //! Branches (`FirstFinderStageCollaboratorSet::from_selections`, `canonical_bootstrap`, `selections`, `contains`, `len`, and `is_empty`):
 //! - `BRANCH-COLLABORATOR-SET-FROM-SELECTIONS`: Condition: caller constructs a `FirstFinderStageCollaboratorSet` from any `BTreeSet<FirstFinderInnerFamilySelection>` (empty, partial, or complete) via `from_selections` and inspects it with `selections`, `contains`, `len`, and `is_empty`.
@@ -113,3 +113,40 @@
 //!   Decision: exhaustive `match` renders deterministic secret-free diagnostic text strictly from closed identifier canonical spellings (`name()`), form descriptors, and integer bounds with zero raw secret bytes.
 //!   Dependency: each closed identifier's `name()` and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a secret-free composition-refusal diagnostic message and returns `std::fmt::Result`.
+
+mod checks;
+mod evaluate;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal_fmt;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_finality_and_display;
+#[cfg(test)]
+mod test_layout_and_chain;
+#[cfg(test)]
+mod test_refusals;
+#[cfg(test)]
+mod test_slot_and_bounds;
+mod value_objects;
+
+pub use self::evaluate::admit_first_finder_stage_composition;
+pub use self::interface::{
+    AdmitFirstFinderStageCompositionFn, FirstFinderStageAcceptanceParams,
+    FirstFinderStageAcceptanceReturn, FirstFinderStageAcceptedOutputForms,
+    FirstFinderStageCollaboratorSet, FirstFinderStageCollaboratorSetParams,
+    FirstFinderStageCompositionRefusal, FirstFinderStageFinalityWiring,
+    FirstFinderStageInputFormBundle,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    FirstFinderStageAcceptanceParamsOverrides, FirstFinderStageAcceptedOutputFormsOverrides,
+    FirstFinderStageCollaboratorSetOverrides, FirstFinderStageCollaboratorSetParamsOverrides,
+    FirstFinderStageFinalityWiringOverrides, FirstFinderStageInputFormBundleOverrides,
+    build_first_finder_stage_acceptance_params, build_first_finder_stage_accepted_output_forms,
+    build_first_finder_stage_collaborator_set, build_first_finder_stage_collaborator_set_params,
+    build_first_finder_stage_finality_wiring, build_first_finder_stage_input_form_bundle,
+    mock_admit_first_finder_stage_composition,
+};
