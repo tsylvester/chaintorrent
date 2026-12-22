@@ -1,13 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
-   Doc-tests identity_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+   Doc-tests wallet_port
 
-running 5 tests
-test packages\identity-stage-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::IdentityStageReconcileError (line 236) ... ok
-test packages\identity-stage-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::IdentityStageReconcileEntryKind (line 22) ... ok
-test packages\identity-stage-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::IdentityStageEscalationCandidate (line 66) ... ok
-test packages\identity-stage-port\src\reconcile\interface.rs - reconcile::interface::IdentityStageReconcileDeps (line 65) ... ok
-test packages\identity-stage-port\src\reconcile\mod.rs - reconcile::reconcile_lapsed_identity_stage_leases (line 256) ... ok
+running 3 tests
+test packages\wallet-port\src\call\dispatch.rs - call::dispatch::call_wallet (line 55) ... ok
+test packages\wallet-port\src\call\interface.rs - call::interface::WalletRegisteredMember (line 22) ... ok
+test packages\wallet-port\src\call\interface.rs - call::interface::WalletCallParams (line 150) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.03s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.02s
 
-all doctests ran in 2.93s; merged doctests compilation took 2.68s
+all doctests ran in 2.30s; merged doctests compilation took 2.11s

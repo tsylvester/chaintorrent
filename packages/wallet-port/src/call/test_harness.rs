@@ -2,6 +2,7 @@
 
 use std::future::Future;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::task::{Context, Poll, Waker};
 
 use boundary_wrappers::single_use_wrapper::{
@@ -84,6 +85,8 @@ pub(super) enum TestPortBehavior {
 pub(super) struct TestWalletPort {
     pub(super) member_id: WalletIdentifier,
     pub(super) behavior: TestPortBehavior,
+    pub(super) pinned_active_session: Option<crate::declaration::WalletSessionBinding>,
+    pub(super) invocation_count: Arc<AtomicUsize>,
 }
 
 impl TestWalletPort {
@@ -94,7 +97,23 @@ impl TestWalletPort {
         Arc::new(Self {
             member_id,
             behavior,
+            pinned_active_session: None,
+            invocation_count: Arc::new(AtomicUsize::new(0)),
         })
+    }
+
+    pub(super) fn handle_pinned(
+        member_id: WalletIdentifier,
+        active_session: crate::declaration::WalletSessionBinding,
+    ) -> (WalletPortHandle, Arc<AtomicUsize>) {
+        let counter = Arc::new(AtomicUsize::new(0));
+        let handle = Arc::new(Self {
+            member_id,
+            behavior: TestPortBehavior::Conformant,
+            pinned_active_session: Some(active_session),
+            invocation_count: Arc::clone(&counter),
+        });
+        (handle, counter)
     }
 }
 
@@ -124,6 +143,8 @@ impl IWalletPort for TestWalletPort {
     ) -> WalletPortCallFuture<'a> {
         let member_id = self.member_id;
         let behavior = self.behavior;
+        let pinned_active_session = self.pinned_active_session.clone();
+        self.invocation_count.fetch_add(1, Ordering::Relaxed);
         Box::pin(async move {
             let WalletInvocationEnvelope::Fresh(mut input) = payload.envelope;
             if let TestPortBehavior::PropagateOpaqueMemberError { diagnostic_code } = behavior {
@@ -205,6 +226,25 @@ impl IWalletPort for TestWalletPort {
                         accepted_form: params.plan_params.expected_session_form(),
                     })
                     .map_err(|err| decl_err(err, input.presence_ticket.take()))?;
+                if let Some(ref pinned_session) = pinned_active_session
+                    && &input.session_binding != pinned_session
+                {
+                    let pinned_view = pinned_session
+                        .decode_receipt(WalletSessionBindingReceiptParams {
+                            accepted_form: pinned_session.form_descriptor(),
+                        })
+                        .expect("pinned active session decodes");
+                    return Err(gate_err(
+                        WalletRecoveryAction::SwitchChainOrAccount,
+                        LiveWalletRefusalDetail::ChainOrAccountMismatch {
+                            expected_chain_id: Box::new(pinned_view.active_chain_id),
+                            actual_chain_id: Box::new(session_view.active_chain_id),
+                            expected_account: Box::new(pinned_view.active_account),
+                            actual_account: Box::new(session_view.active_account),
+                        },
+                        input.presence_ticket.take(),
+                    ));
+                }
                 if &session_view.active_chain_id != params.plan_params.target_chain_id()
                     || &session_view.active_account != params.plan_params.expected_signer_account()
                 {

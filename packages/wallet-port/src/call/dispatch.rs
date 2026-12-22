@@ -53,7 +53,7 @@ impl Debug for WalletRegisteredMember {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, BS32, BRANCH-UNSELECTED-MEMBER
+/// // Covers: IW-07@v2, BS32@v2, BRANCH-UNSELECTED-MEMBER
 /// // Contract: call_wallet refuses an unconfigured WalletIdentifier under the local-custody empty WalletCallDeps profile and preserves any inbound PresenceConfirmationNonce SingleUseWrapper by move.
 /// // Arrange: empty WalletCallDeps, Eip1193 InspectActiveSession WalletCallParams, and a Fresh WalletCallPayload carrying a 16-byte PresenceConfirmationNonce ticket.
 /// // Act: call call_wallet, poll its Send future to Ready, and recover the ticket via into_unconsumed_presence_ticket.

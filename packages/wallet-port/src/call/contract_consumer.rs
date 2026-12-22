@@ -1,5 +1,6 @@
 //! Reusable `test-support` consumer-contract runner [`run_wallet_consumer_contract`] verifying accepted forms and declared bound extremes, unaccepted descriptor/secret refusals, out-of-bounds refusals, malformed encodings, and constant-time single-use ticket move recovery.
 
+use super::contract_active_session::validate_active_session;
 use super::contract_consumer_admitted::{
     build_admitted_boundary_cases, build_unaccepted_descriptor_cases,
 };
@@ -14,12 +15,12 @@ use super::interface_contract::{
     WalletConsumerContractSuccessReturn,
 };
 
-/// Reusable `test-support` four-slot `Send`-future consumer-contract test runner verifying admitted bound extremes, unaccepted descriptor/secret refusals (`IW-07`, `BS32`), out-of-bounds refusals, and shrinking malformed encodings with constant-time single-use ticket recovery.
+/// Reusable `test-support` four-slot `Send`-future consumer-contract test runner verifying admitted bound extremes, unaccepted descriptor/secret refusals (`IW-07@v2`, `BS32@v2`), out-of-bounds refusals, and shrinking malformed encodings with constant-time single-use ticket recovery.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, BS32, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-MEMBER
+/// // Covers: IW-07@v2, BS32@v2, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-MEMBER@v2
 /// // Contract: run_wallet_consumer_contract refuses oversized proptest_cases and unregistered target members ahead of fixture generation or call_wallet execution.
 /// // Arrange: empty WalletCallDeps inside WalletConsumerContractDeps and oversized/unregistered WalletConsumerContractParams.
 /// // Act: invoke run_wallet_consumer_contract and poll both Send futures to Ready.
@@ -52,6 +53,7 @@ use super::interface_contract::{
 ///         seed: [0x22_u8; 32],
 ///     },
 ///     WalletConsumerContractPayload {
+///         active_session: None,
 ///         regression_cases: Vec::new(),
 ///     },
 /// )
@@ -67,6 +69,7 @@ use super::interface_contract::{
 ///         seed: [0x22_u8; 32],
 ///     },
 ///     WalletConsumerContractPayload {
+///         active_session: None,
 ///         regression_cases: Vec::new(),
 ///     },
 /// )
@@ -120,6 +123,14 @@ pub fn run_wallet_consumer_contract<'a>(
         }
 
         let declaration = registered.declaration.clone();
+        let pinned_active = match payload.active_session {
+            Some(active_session) => Some(
+                validate_active_session(&declaration, params.identifier, active_session).map_err(
+                    |reason| WalletConsumerContractError::InvalidActiveSession { reason },
+                )?,
+            ),
+            None => None,
+        };
         let mut cases_verified: u32 = 0_u32;
 
         // 1. Replay persisted regression cases in deterministic sequence order
@@ -130,7 +141,8 @@ pub fn run_wallet_consumer_contract<'a>(
         }
 
         // 2. Accepted forms and declared bound extremes
-        let admitted_cases = build_admitted_boundary_cases(&declaration, params.seed)?;
+        let admitted_cases =
+            build_admitted_boundary_cases(&declaration, pinned_active.as_ref(), params.seed)?;
         for case in &admitted_cases {
             run_single_consumer_case(&deps.call_deps, params.identifier, case).await?;
             cases_verified = checked_increment_case_count(cases_verified)
@@ -138,7 +150,8 @@ pub fn run_wallet_consumer_contract<'a>(
         }
 
         // 3. Unaccepted closed descriptor variants, BS32 namespace isolation, IW-07 secrets/single-use forms
-        let unaccepted_cases = build_unaccepted_descriptor_cases(&declaration, params.seed)?;
+        let unaccepted_cases =
+            build_unaccepted_descriptor_cases(&declaration, pinned_active.as_ref(), params.seed)?;
         for case in &unaccepted_cases {
             run_single_consumer_case(&deps.call_deps, params.identifier, case).await?;
             cases_verified = checked_increment_case_count(cases_verified)
@@ -146,7 +159,8 @@ pub fn run_wallet_consumer_contract<'a>(
         }
 
         // 4. Inputs and plans just outside declared bounds, scope, and cross-slot parity
-        let outside_cases = build_outside_declared_bounds_cases(&declaration, params.seed)?;
+        let outside_cases =
+            build_outside_declared_bounds_cases(&declaration, pinned_active.as_ref(), params.seed)?;
         for case in &outside_cases {
             run_single_consumer_case(&deps.call_deps, params.identifier, case).await?;
             cases_verified = checked_increment_case_count(cases_verified)
@@ -154,17 +168,21 @@ pub fn run_wallet_consumer_contract<'a>(
         }
 
         // 5. Shrinking malformed encodings under valid form descriptors with ticket move recovery
-        let session_forms: Vec<_> = declaration
-            .accepted_session_forms()
-            .iter()
-            .copied()
-            .collect();
+        let session_forms: Vec<_> = match pinned_active.as_ref() {
+            Some(pinned) => vec![pinned.session_form],
+            None => declaration
+                .accepted_session_forms()
+                .iter()
+                .copied()
+                .collect(),
+        };
         let mut malformed_cursor: u32 = 0_u32;
         for session_form in session_forms {
             for _ in 0..params.proptest_cases {
                 let batch = build_malformed_case_for_index(
                     &declaration,
                     session_form,
+                    pinned_active.as_ref(),
                     params.seed,
                     malformed_cursor,
                 )?;

@@ -22,12 +22,12 @@ pub const MIN_WALLET_CONTRACT_PROPTEST_CASES: u32 = 1_u32;
 /// Inclusive maximum seeded `proptest` case count accepted by [`super::run_wallet_producer_contract`] and [`super::run_wallet_consumer_contract`] (`256`).
 pub const MAX_WALLET_CONTRACT_PROPTEST_CASES: u32 = 256_u32;
 
-/// Closed producer-contract check identifier in strictly ascending `Ord` and [`Self::ALL`] order (`IW-07`, `BS32`).
+/// Closed producer-contract check identifier in strictly ascending `Ord` and [`Self::ALL`] order (`IW-07@v2`, `BS32@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, BS32, BRANCH-CLOSED-SET-AND-PARAMS-ORDER, BRANCH-CONTRACT-CHECK-SPELLING
+/// // Covers: IW-07@v2, BS32@v2, BRANCH-CLOSED-SET-AND-PARAMS-ORDER, BRANCH-CONTRACT-CHECK-SPELLING
 /// // Contract: WalletProducerContractCheck::ALL ascends strictly in Ord, matches BTreeSet iteration order, and maps every variant to its canonical snake-case spelling.
 /// // Arrange: WalletProducerContractCheck::ALL.
 /// // Act: collect reversed ALL into a BTreeSet and project name() across all four variants.
@@ -113,9 +113,11 @@ pub struct WalletProducerContractParams {
     pub seed: [u8; 32],
 }
 
-/// Four-slot payload carrying persisted [`WalletProducerRegressionCase`] fixtures replayed ahead of seeded generation.
+/// Four-slot payload carrying optional live [`WalletSessionBinding`] pinning and persisted [`WalletProducerRegressionCase`] fixtures replayed ahead of seeded generation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WalletProducerContractPayload {
+    /// Optional connected session binding pinning seeded producer cases to a stateful `IWalletPort`'s active session (`None` synthesizes sessions across every accepted form).
+    pub active_session: Option<WalletSessionBinding>,
     /// Persisted regression cases replayed in deterministic sequence order before seeded generation.
     pub regression_cases: Vec<WalletProducerRegressionCase>,
 }
@@ -127,16 +129,16 @@ pub struct WalletProducerContractSuccessReturn {
     pub cases_verified: u32,
 }
 
-/// Compact uniquely owned thread-safe failure error returned by [`super::run_wallet_producer_contract`] (`IW-07`, `BS32`).
+/// Compact uniquely owned thread-safe failure error returned by [`super::run_wallet_producer_contract`] (`IW-07@v2`, `BS32@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, BS32, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
-/// // Contract: WalletProducerContractError renders secret-free diagnostics via Display and returns Some on VerifiedSessionConformanceFailed / SignedIntentConformanceFailed while returning None on local variants.
-/// // Arrange: one local InvalidProptestCaseCount error and one VerifiedSessionConformanceFailed error wrapping WalletDeclarationError::EmptyProductEncoding.
-/// // Act: format both via Display and inspect std::error::Error::source().
-/// // Assert: Display includes canonical check/member text, local source() is None, and VerifiedSessionConformanceFailed source() downcasts to WalletDeclarationError.
+/// // Covers: IW-07@v2, BS32@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE@v2
+/// // Contract: WalletProducerContractError renders secret-free diagnostics via Display and returns Some on VerifiedSessionConformanceFailed / SignedIntentConformanceFailed while returning None on local variants including InvalidActiveSession.
+/// // Arrange: local InvalidProptestCaseCount and InvalidActiveSession errors alongside a VerifiedSessionConformanceFailed error wrapping WalletDeclarationError::EmptyProductEncoding.
+/// // Act: format all three via Display and inspect std::error::Error::source().
+/// // Assert: Display includes canonical check/member/reason text, local and InvalidActiveSession source() are None, and VerifiedSessionConformanceFailed source() downcasts to WalletDeclarationError.
 /// use std::error::Error;
 ///
 /// use wallet_port::call::{
@@ -151,6 +153,9 @@ pub struct WalletProducerContractSuccessReturn {
 ///     max_cases: MAX_WALLET_CONTRACT_PROPTEST_CASES,
 ///     actual_cases: 0,
 /// };
+/// let active_err = WalletProducerContractError::InvalidActiveSession {
+///     reason: "active_session form walletconnect_base_eip712 disagrees with eip1193".to_owned(),
+/// };
 /// let wrapped = WalletProducerContractError::VerifiedSessionConformanceFailed {
 ///     check: WalletProducerContractCheck::InspectActiveSessionOutput,
 ///     error: Box::new(WalletDeclarationError::EmptyProductEncoding),
@@ -158,11 +163,14 @@ pub struct WalletProducerContractSuccessReturn {
 ///
 /// // Act
 /// let local_text = local.to_string();
+/// let active_text = active_err.to_string();
 /// let wrapped_text = wrapped.to_string();
 ///
 /// // Assert
 /// assert!(local_text.contains("proptest_cases"));
 /// assert!(local.source().is_none());
+/// assert!(active_text.contains("walletconnect_base_eip712"));
+/// assert!(active_err.source().is_none());
 /// assert!(wrapped_text.contains("inspect_active_session_output"));
 /// assert_eq!(
 ///     wrapped
@@ -193,6 +201,11 @@ pub enum WalletProducerContractError {
         key: WalletIdentifier,
         /// Member identifier declared inside the registered [`crate::declaration::WalletMemberDeclaration`].
         declared_member: WalletIdentifier,
+    },
+    /// Caller-supplied `payload.active_session` violated one or more declaration admission invariants.
+    InvalidActiveSession {
+        /// Secret-free diagnostic text built from closed identifiers, form descriptors, and `WalletDeclarationError` `Display` text alone.
+        reason: String,
     },
     /// Materializing a regression or deterministic seeded producer fixture failed.
     SeedGenerationFailed {
@@ -270,12 +283,12 @@ pub type WalletProducerContractFn = for<'a> fn(
     WalletProducerContractPayload,
 ) -> WalletProducerContractFuture<'a>;
 
-/// Closed consumer-contract check identifier in strictly ascending `Ord` and [`Self::ALL`] order (`IW-07`, `BS32`).
+/// Closed consumer-contract check identifier in strictly ascending `Ord` and [`Self::ALL`] order (`IW-07@v2`, `BS32@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, BS32, BRANCH-CLOSED-SET-AND-PARAMS-ORDER, BRANCH-CONTRACT-CHECK-SPELLING
+/// // Covers: IW-07@v2, BS32@v2, BRANCH-CLOSED-SET-AND-PARAMS-ORDER, BRANCH-CONTRACT-CHECK-SPELLING
 /// // Contract: WalletConsumerContractCheck::ALL ascends strictly in Ord, matches BTreeSet iteration order, and maps every variant to its canonical snake-case spelling.
 /// // Arrange: WalletConsumerContractCheck::ALL.
 /// // Act: collect reversed ALL into a BTreeSet and project name() across all four variants.
@@ -416,9 +429,11 @@ pub struct WalletConsumerContractParams {
     pub seed: [u8; 32],
 }
 
-/// Four-slot payload carrying persisted [`WalletConsumerRegressionCase`] fixtures replayed ahead of seeded generation.
+/// Four-slot payload carrying optional live [`WalletSessionBinding`] pinning and persisted [`WalletConsumerRegressionCase`] fixtures replayed ahead of seeded generation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WalletConsumerContractPayload {
+    /// Optional connected session binding pinning seeded admitted cases and baseline refusal sessions to a stateful `IWalletPort`'s active session (`None` synthesizes sessions across every accepted form).
+    pub active_session: Option<WalletSessionBinding>,
     /// Persisted regression cases replayed in deterministic sequence order before seeded generation.
     pub regression_cases: Vec<WalletConsumerRegressionCase>,
 }
@@ -430,16 +445,16 @@ pub struct WalletConsumerContractSuccessReturn {
     pub cases_verified: u32,
 }
 
-/// Compact uniquely owned thread-safe failure error returned by [`super::run_wallet_consumer_contract`] (`IW-07`, `BS32`).
+/// Compact uniquely owned thread-safe failure error returned by [`super::run_wallet_consumer_contract`] (`IW-07@v2`, `BS32@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, BS32, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
-/// // Contract: WalletConsumerContractError renders secret-free diagnostics from canonical check and disposition names via Display and returns None from std::error::Error::source.
-/// // Arrange: WalletConsumerContractError::UnexpectedRefusalDisposition carrying PreEffectFailure.
-/// // Act: format Display and inspect std::error::Error::source().
-/// // Assert: Display contains the canonical check and disposition names and Error::source() is None.
+/// // Covers: IW-07@v2, BS32@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE@v2
+/// // Contract: WalletConsumerContractError renders secret-free diagnostics from canonical check, disposition, and active-session reason text via Display and returns None from std::error::Error::source across all variants including InvalidActiveSession.
+/// // Arrange: WalletConsumerContractError::UnexpectedRefusalDisposition carrying PreEffectFailure and WalletConsumerContractError::InvalidActiveSession carrying secret-free form diagnostic text.
+/// // Act: format Display and inspect std::error::Error::source() on both variants.
+/// // Assert: Display contains canonical check, disposition, and form spellings and Error::source() is None on both.
 /// use std::error::Error;
 ///
 /// use wallet_port::call::{WalletConsumerContractCheck, WalletConsumerContractError};
@@ -450,14 +465,20 @@ pub struct WalletConsumerContractSuccessReturn {
 ///     check: WalletConsumerContractCheck::MalformedEncodingsRefusedWithTicketRecovery,
 ///     actual_disposition: WalletDisposition::PreEffectFailure,
 /// };
+/// let active_err = WalletConsumerContractError::InvalidActiveSession {
+///     reason: "active_session form eip1193_base_eip712 is outside member scope".to_owned(),
+/// };
 ///
 /// // Act
 /// let rendered = err.to_string();
+/// let active_rendered = active_err.to_string();
 ///
 /// // Assert
 /// assert!(rendered.contains("malformed_encodings_refused_with_ticket_recovery"));
 /// assert!(rendered.contains("pre_effect_failure"));
 /// assert!(err.source().is_none());
+/// assert!(active_rendered.contains("eip1193_base_eip712"));
+/// assert!(active_err.source().is_none());
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WalletConsumerContractError {
@@ -481,6 +502,11 @@ pub enum WalletConsumerContractError {
         key: WalletIdentifier,
         /// Member identifier declared inside the registered [`crate::declaration::WalletMemberDeclaration`].
         declared_member: WalletIdentifier,
+    },
+    /// Caller-supplied `payload.active_session` violated one or more declaration admission invariants.
+    InvalidActiveSession {
+        /// Secret-free diagnostic text built from closed identifiers, form descriptors, and `WalletDeclarationError` `Display` text alone.
+        reason: String,
     },
     /// Materializing a regression or deterministic seeded consumer fixture failed.
     FixtureConstructionFailed {

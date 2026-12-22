@@ -55,7 +55,7 @@ use super::test_fixtures::{
 use super::test_harness::{TestPortBehavior, TestWalletPort, poll_ready};
 use super::{call_wallet, run_wallet_consumer_contract, run_wallet_producer_contract};
 
-/// Covers: IW-07, BS32, BRANCH-CLOSED-SET-AND-PARAMS-ORDER
+/// Covers: IW-07@v2, BS32@v2, BRANCH-CLOSED-SET-AND-PARAMS-ORDER
 /// Contract: WalletCallParams, WalletProducerContractCheck::ALL, WalletConsumerContractCheck::ALL, and contract parameter/success structs order strictly ascending by Ord and match BTreeSet iteration order.
 /// Arrange: WalletCallParams pairs differing by identifier and plan_params, both check ALL arrays, and parameter/success structs differing by single fields.
 /// Act: compare adjacent pairs, insert into BTreeSet in reverse order, and collect back into Vec.
@@ -200,7 +200,7 @@ fn closed_sets_and_params_maintain_canonical_ascending_ord_order() {
     assert!(cons_ret_low < cons_ret_high);
 } // closed_sets_and_params_maintain_canonical_ascending_ord_order
 
-/// Covers: IW-07, BS32, BRANCH-CONTRACT-CHECK-SPELLING
+/// Covers: IW-07@v2, BS32@v2, BRANCH-CONTRACT-CHECK-SPELLING
 /// Contract: WalletProducerContractCheck::name and WalletConsumerContractCheck::name map every closed variant to its distinct canonical snake-case &'static str spelling.
 /// Arrange: WalletProducerContractCheck::ALL and WalletConsumerContractCheck::ALL.
 /// Act: project name() across both arrays and collect into BTreeSets.
@@ -240,7 +240,7 @@ fn contract_check_names_return_distinct_canonical_spellings() {
     assert_eq!(cons_unique.len(), cons_all.len());
 } // contract_check_names_return_distinct_canonical_spellings
 
-/// Covers: IW-07, BS32, BRANCH-REGISTERED-MEMBER-DEBUG-METADATA
+/// Covers: IW-07@v2, BS32@v2, BRANCH-REGISTERED-MEMBER-DEBUG-METADATA
 /// Contract: WalletRegisteredMember and WalletCallDeps format declaration metadata and an opaque port label deterministically via Debug without requiring IWalletPort: Debug or leaking adapter internals.
 /// Arrange: WalletCallDeps holding Eip1193 and WalletConnect WalletRegisteredMember entries backed by non-Debug TestWalletPort handles.
 /// Act: format individual WalletRegisteredMember and WalletCallDeps via std::fmt::Debug.
@@ -287,11 +287,11 @@ fn registered_member_and_call_deps_debug_render_secret_free_metadata() {
     assert!(eip_idx < wc_idx);
 } // registered_member_and_call_deps_debug_render_secret_free_metadata
 
-/// Covers: IW-07, BS32, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
-/// Contract: Every WalletProducerContractError and WalletConsumerContractError variant formats secret-free canonical diagnostics on Display and delegates Error::source exclusively on VerifiedSessionConformanceFailed and SignedIntentConformanceFailed.
-/// Arrange: all 11 WalletProducerContractError variants and all 9 WalletConsumerContractError variants.
+/// Covers: IW-07@v2, BS32@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE@v2
+/// Contract: Every WalletProducerContractError and WalletConsumerContractError variant (including InvalidActiveSession) formats secret-free canonical diagnostics on Display and delegates Error::source exclusively on VerifiedSessionConformanceFailed and SignedIntentConformanceFailed.
+/// Arrange: all 12 WalletProducerContractError variants and all 10 WalletConsumerContractError variants.
 /// Act: format Display and inspect std::error::Error::source() on every variant.
-/// Assert: every Display output is non-empty and references canonical spellings; Error::source() is Some only on VerifiedSessionConformanceFailed and SignedIntentConformanceFailed and None on all other variants.
+/// Assert: every Display output is non-empty and references canonical spellings; Error::source() is Some only on VerifiedSessionConformanceFailed and SignedIntentConformanceFailed and None on all other variants including InvalidActiveSession.
 #[test]
 fn contract_errors_format_secret_free_display_and_exact_error_source() {
     // Arrange
@@ -325,6 +325,10 @@ fn contract_errors_format_secret_free_display_and_exact_error_source() {
         WalletProducerContractError::DeclarationKeyMismatch {
             key: WalletIdentifier::Eip1193,
             declared_member: WalletIdentifier::WalletConnect,
+        },
+        WalletProducerContractError::InvalidActiveSession {
+            reason: "active_session form walletconnect_base_eip712 belongs to walletconnect"
+                .to_owned(),
         },
         WalletProducerContractError::SeedGenerationFailed {
             check: WalletProducerContractCheck::InspectActiveSessionOutput,
@@ -379,6 +383,9 @@ fn contract_errors_format_secret_free_display_and_exact_error_source() {
             key: WalletIdentifier::WalletConnect,
             declared_member: WalletIdentifier::Eip1193,
         },
+        WalletConsumerContractError::InvalidActiveSession {
+            reason: "active_session form eip1193_base_eip712 is outside member scope".to_owned(),
+        },
         WalletConsumerContractError::FixtureConstructionFailed {
             check: WalletConsumerContractCheck::AcceptedFormsAndBoundsSucceed,
             reason: "bad fixture".to_owned(),
@@ -428,17 +435,18 @@ fn contract_errors_format_secret_free_display_and_exact_error_source() {
     // Assert
     for (idx, (text, has_decl_src, has_intent_src)) in prod_results.iter().enumerate() {
         assert!(!text.is_empty());
-        assert_eq!(*has_decl_src, idx == 7);
-        assert_eq!(*has_intent_src, idx == 8);
-        if idx != 7 && idx != 8 {
+        assert_eq!(*has_decl_src, idx == 8);
+        assert_eq!(*has_intent_src, idx == 9);
+        if idx != 8 && idx != 9 {
             assert!(producer_errors[idx].source().is_none());
         }
     }
     assert!(prod_results[1].0.contains("eip1193"));
     assert!(prod_results[2].0.contains("walletconnect"));
-    assert!(prod_results[5].0.contains("value_refusal"));
+    assert!(prod_results[3].0.contains("walletconnect_base_eip712"));
+    assert!(prod_results[6].0.contains("value_refusal"));
     assert!(
-        prod_results[5]
+        prod_results[6]
             .0
             .contains("wallet_explicit_nonce_intent_signing")
     );
@@ -447,12 +455,13 @@ fn contract_errors_format_secret_free_display_and_exact_error_source() {
         assert!(*source_is_none);
     }
     assert!(cons_results[1].0.contains("walletconnect"));
-    assert!(cons_results[4].0.contains("pre_effect_failure"));
-    assert!(cons_results[5].0.contains("sign_explicit_nonce_intent"));
-    assert!(cons_results[7].0.contains("presence_confirmation_nonce"));
+    assert!(cons_results[3].0.contains("eip1193_base_eip712"));
+    assert!(cons_results[5].0.contains("pre_effect_failure"));
+    assert!(cons_results[6].0.contains("sign_explicit_nonce_intent"));
+    assert!(cons_results[8].0.contains("presence_confirmation_nonce"));
 } // contract_errors_format_secret_free_display_and_exact_error_source
 
-/// Covers: IW-07, BS32, BRANCH-CALL-SUCCESS, BRANCH-PRODUCER-CONTRACT-PASS, BRANCH-CONSUMER-CONTRACT-PASS
+/// Covers: IW-07@v2, BS32@v2, BRANCH-CALL-SUCCESS, BRANCH-PRODUCER-CONTRACT-PASS@v2, BRANCH-CONSUMER-CONTRACT-PASS@v2
 /// Contract: Owned-object builders, Send+Sync bounds, and standalone function mocks conform to WalletCallFn, WalletProducerContractFn, and WalletConsumerContractFn signatures.
 /// Arrange: function pointer assignments and default builder calls across all family-call and contract-runner builders.
 /// Act: invoke every default builder and poll mock_call_wallet, mock_run_wallet_producer_contract, and mock_run_wallet_consumer_contract.
@@ -486,8 +495,10 @@ fn builders_and_function_mocks_satisfy_declared_signatures_and_bounds() {
         build_wallet_producer_regression_case(WalletProducerRegressionCaseOverrides::default());
     let prod_payload =
         build_wallet_producer_contract_payload(WalletProducerContractPayloadOverrides {
+            active_session: None,
             regression_cases: Some(vec![prod_reg]),
         });
+    assert!(prod_payload.active_session.is_none());
     let _prod_ok = build_wallet_producer_contract_success_return(
         WalletProducerContractSuccessReturnOverrides::default(),
     );
@@ -507,8 +518,10 @@ fn builders_and_function_mocks_satisfy_declared_signatures_and_bounds() {
         build_wallet_consumer_contract_params(WalletConsumerContractParamsOverrides::default());
     let cons_payload =
         build_wallet_consumer_contract_payload(WalletConsumerContractPayloadOverrides {
+            active_session: None,
             regression_cases: Some(vec![cons_reg]),
         });
+    assert!(cons_payload.active_session.is_none());
     let _cons_ok = build_wallet_consumer_contract_success_return(
         WalletConsumerContractSuccessReturnOverrides::default(),
     );

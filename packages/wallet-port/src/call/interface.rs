@@ -20,7 +20,7 @@ pub type WalletPortHandle = Arc<dyn IWalletPort>;
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, BS32, BRANCH-REGISTERED-MEMBER-DEBUG-METADATA
+/// // Covers: IW-07@v2, BS32@v2, BRANCH-REGISTERED-MEMBER-DEBUG-METADATA
 /// // Contract: WalletRegisteredMember and WalletCallDeps render declaration metadata and an opaque port label via Debug without requiring IWalletPort: Debug or exposing adapter internals.
 /// // Arrange: a minimal non-Debug IWalletPort implementation paired with a canonical Eip1193BaseOnly WalletMemberDeclaration inside WalletRegisteredMember and WalletCallDeps.
 /// // Act: format both WalletRegisteredMember and WalletCallDeps via std::fmt::Debug.
@@ -148,7 +148,7 @@ pub struct WalletCallDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, BS32, BRANCH-CLOSED-SET-AND-PARAMS-ORDER
+/// // Covers: IW-07@v2, BS32@v2, BRANCH-CLOSED-SET-AND-PARAMS-ORDER
 /// // Contract: WalletCallParams derives deterministic total Ord ordering by (identifier, plan_params) across Base eip155 and Chain_PQ chainpq stage plans in a BTreeSet.
 /// // Arrange: one Eip1193 Base EIP-712 WalletCallParams and one WalletConnect Chain_PQ ct_signIntent WalletCallParams.
 /// // Act: insert both into a BTreeSet in reverse order and collect into a Vec.

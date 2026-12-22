@@ -293,7 +293,7 @@ fn sign_plan_for_decl(
     .expect("valid sign plan")
 }
 
-/// Covers: IW-07, BS32, BRANCH-CALL-SUCCESS
+/// Covers: IW-07@v2, BS32@v2, BRANCH-CALL-SUCCESS
 /// Contract: call_wallet runs inside a `wallet_port.call_wallet` tracing span carrying run-key correlation_id, stage_identity_digest, execution_scope, issued_at_unix_millis, operation, and member_id, and emits a secret-free INFO success event carrying monotonic duration_micros without leaking VerificationSecret or presence-ticket bytes.
 /// Arrange: conformant Eip1193 member with MemoryOnlyVerificationToken, sentinel auth secret "WALLET_SECRET_16", and sentinel presence ticket "WALLET_TICKET_16".
 /// Act: invoke call_wallet inside a scoped per-thread tracing subscriber capture.
@@ -409,7 +409,7 @@ fn call_wallet_telemetry_emits_secret_free_span_and_success_event_with_duration_
     }
 } // call_wallet_telemetry_emits_secret_free_span_and_success_event_with_duration_micros
 
-/// Covers: IW-07, BS32, BRANCH-UNSELECTED-MEMBER, BRANCH-PRE-DISPATCH-SECRET-ISOLATION-REFUSED, BRANCH-PORT-INVOKE-ERROR-PROPAGATED
+/// Covers: IW-07@v2, BS32@v2, BRANCH-UNSELECTED-MEMBER, BRANCH-PRE-DISPATCH-SECRET-ISOLATION-REFUSED, BRANCH-PORT-INVOKE-ERROR-PROPAGATED
 /// Contract: call_wallet error paths emit WARN events inside `wallet_port.call_wallet` carrying u64 duration_micros, disposition, failed_capability, recovery_action, member_id, and secret-free canonical refusal_detail (or "opaque_member_source" when refusal_detail is None) without leaking secret or opaque-error payloads.
 /// Arrange: empty WalletCallDeps (unselected member), conformant member fed a forbidden IdentitySigningKey carrying "FORBIDDEN_KEY_16", and port returning opaque SampleWalletMemberError { diagnostic_code: 9001 }, each carrying a presence ticket.
 /// Act: invoke call_wallet across all three error paths inside scoped per-thread tracing captures and extract unconsumed_presence_ticket.

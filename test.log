@@ -1,30 +1,35 @@
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-stage-reconcile\packages\identity-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.35s
+   Compiling wallet-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-wallet-port-call\packages\wallet-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.22s
 ────────────
- Nextest run ID 4f043c23-a574-49e3-902e-29ba7eec96d3 with nextest profile: measure
-    Starting 21 tests across 1 binary (80 tests skipped)
-        PASS [   0.333s] ( 1/21) identity-stage-port reconcile::test_entries_and_substitute::reconcile_escalates_unexpected_saga_run_and_invalid_key_scope_then_continues
-        PASS [   0.340s] ( 2/21) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_zero_and_over_ceiling_scan_batch_limits
-        PASS [   0.347s] ( 3/21) identity-stage-port reconcile::test::reconcile_error_kind_display_source_and_store_downcast_cover_all_variants
-        PASS [   0.425s] ( 4/21) identity-stage-port reconcile::test_substitute_operations::reconcile_settles_lapsed_leases_across_irreversible_identity_stage_operations
-        PASS [   0.441s] ( 5/21) identity-stage-port reconcile::test_store_scan::reconcile_refuses_store_protocol_violations_ahead_of_stage_invocation
-        PASS [   0.441s] ( 6/21) identity-stage-port reconcile::test::reconcile_member_and_deps_debug_render_metadata_without_port_internals
-        PASS [   0.443s] ( 7/21) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_zero_execution_timestamp_and_saga_run_cursor_scope
-        PASS [   0.450s] ( 8/21) identity-stage-port reconcile::test_entries_and_substitute::reconcile_escalates_all_three_output_conformance_mismatch_arms
-        PASS [   0.459s] ( 9/21) identity-stage-port reconcile::test_store_scan::reconcile_propagates_store_list_errors_and_applies_mandatory_effective_filters
-        PASS [   0.466s] (10/21) identity-stage-port reconcile::test_substitute_batches::reconcile_classifies_mixed_batch_over_stateful_substitute_with_virtual_clock_and_pagination
-        PASS [   0.466s] (11/21) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_non_irreversible_operations_ahead_of_store_scan
-        PASS [   0.471s] (12/21) identity-stage-port reconcile::test_projections_and_mocks::mock_builders_and_function_mock_align_with_reconcile_params
-        PASS [   0.474s] (13/21) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_stage_composition_failures_ahead_of_store_scan
-        PASS [   0.482s] (14/21) identity-stage-port reconcile::test_projections_and_mocks::escalation_projections_and_entry_outcome_kinds_preserve_downcast_and_secret_free_display
-        PASS [   0.482s] (15/21) identity-stage-port reconcile::test_filter_refusals::reconcile_refuses_all_policy_conflicting_record_filters
-        PASS [   0.483s] (16/21) identity-stage-port reconcile::test_store_scan::reconcile_returns_empty_report_and_signals_cursor_bound_when_present
-        PASS [   0.486s] (17/21) identity-stage-port reconcile::test::closed_reconcile_enums_preserve_strictly_ascending_all_and_deterministic_ord
-        PASS [   0.491s] (18/21) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_member_declaration_identifier_mismatch
-        PASS [   0.491s] (19/21) identity-stage-port reconcile::test::closed_reconcile_enums_expose_distinct_canonical_snake_case_names
-        PASS [   0.493s] (20/21) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_unselected_identity_stage_member_ahead_of_store_scan
-        PASS [   0.498s] (21/21) identity-stage-port reconcile::test_entries_and_substitute::reconcile_escalates_memory_only_custody_and_dedup_policy_violations_ahead_of_resume
+ Nextest run ID 51dd085e-aac6-45b1-a2f0-e46b3e2b2bd1 with nextest profile: measure
+    Starting 27 tests across 1 binary (61 tests skipped)
+        PASS [   0.644s] ( 1/27) wallet-port call::test_call_acceptance_refusals::call_wallet_maps_namespace_scope_operation_and_declaration_refusals
+        PASS [   0.644s] ( 2/27) wallet-port call::test_call_dispatch::call_wallet_succeeds_across_base_inspect_and_chain_pq_ml_dsa_87_sign
+        PASS [   0.688s] ( 3/27) wallet-port call::test_call_scope_refusals::call_wallet_maps_access_scope_bounds_scheme_slot_and_unknown_refusals
+        PASS [   0.696s] ( 4/27) wallet-port call::test::contract_check_names_return_distinct_canonical_spellings
+        PASS [   0.712s] ( 5/27) wallet-port call::test_call_pre_dispatch::call_wallet_refuses_member_declaration_key_mismatch_with_ticket_recovery
+        PASS [   0.720s] ( 6/27) wallet-port call::test_call_dispatch::call_wallet_refuses_every_non_conformant_port_output_fail_closed
+        PASS [   0.726s] ( 7/27) wallet-port call::test_contract_runners::producer_contract_passes_for_conformant_base_and_dual_chain_members
+        PASS [   0.732s] ( 8/27) wallet-port call::test_contract_active_session::contract_runners_refuse_all_eight_invalid_active_session_invariants_without_port_calls
+        PASS [   0.737s] ( 9/27) wallet-port call::test_consumer_contract::consumer_contract_outside_bounds_covers_out_of_scope_account_and_unsupported_or_non_mldsa87_scheme
+        PASS [   0.750s] (10/27) wallet-port call::test::builders_and_function_mocks_satisfy_declared_signatures_and_bounds
+        PASS [   0.750s] (11/27) wallet-port call::test_call_pre_dispatch::call_wallet_refuses_unselected_member_and_returns_ticket_intact
+        PASS [   0.754s] (12/27) wallet-port call::test_telemetry::call_wallet_telemetry_emits_duration_micros_disposition_and_refusal_detail_on_errors
+        PASS [   0.760s] (13/27) wallet-port call::test_call_dispatch::call_wallet_propagates_port_errors_and_opaque_member_source_intact
+        PASS [   0.769s] (14/27) wallet-port call::test_telemetry_refusal_summary::refusal_detail_summary_formats_all_variants_secret_free
+        PASS [   0.776s] (15/27) wallet-port call::test::registered_member_and_call_deps_debug_render_secret_free_metadata
+        PASS [   0.775s] (16/27) wallet-port call::test_contract_active_session_pinning::consumer_contract_pins_active_session_for_admitted_cases_and_non_session_mutating_refusals
+        PASS [   0.784s] (17/27) wallet-port call::test_contract_runners::producer_contract_detects_every_violation_mode
+        PASS [   0.786s] (18/27) wallet-port call::test_telemetry::call_wallet_telemetry_emits_secret_free_span_and_success_event_with_duration_micros
+        PASS [   0.797s] (19/27) wallet-port call::test_consumer_contract::consumer_contract_refuses_invalid_params_and_misconfigured_members
+        PASS [   0.798s] (20/27) wallet-port call::test::closed_sets_and_params_maintain_canonical_ascending_ord_order
+        PASS [   0.800s] (21/27) wallet-port call::test_contract_runners::producer_contract_refuses_invalid_params_and_misconfigured_members
+        PASS [   0.804s] (22/27) wallet-port call::test_call_pre_dispatch::call_wallet_enforces_pre_dispatch_secret_and_single_use_isolation
+        PASS [   0.806s] (23/27) wallet-port call::test::contract_errors_format_secret_free_display_and_exact_error_source
+        PASS [   0.811s] (24/27) wallet-port call::test_consumer_contract::consumer_contract_passes_for_conformant_base_and_dual_chain_members
+        PASS [   0.854s] (25/27) wallet-port call::test_consumer_contract::consumer_contract_detects_every_violation_mode
+        PASS [   0.854s] (26/27) wallet-port call::test_contract_active_session_pinning::producer_contract_pins_active_session_and_optional_handshake_commitment
+        PASS [   0.910s] (27/27) wallet-port call::test_contract_runners::producer_contract_seeded_cases_exercise_all_pq_and_handshake_forms_and_propagate_sampled_commitment
 ────────────
-     Summary [   0.499s] 21 tests run: 21 passed, 80 skipped
+     Summary [   0.911s] 27 tests run: 27 passed, 61 skipped

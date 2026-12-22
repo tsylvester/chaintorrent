@@ -136,6 +136,8 @@ pub fn build_wallet_producer_regression_case(
 /// Optional field overrides for [`build_wallet_producer_contract_payload`].
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WalletProducerContractPayloadOverrides {
+    /// Optional replacement optional connected active session binding.
+    pub active_session: Option<Option<WalletSessionBinding>>,
     /// Optional replacement regression case sequence.
     pub regression_cases: Option<Vec<WalletProducerRegressionCase>>,
 }
@@ -146,6 +148,7 @@ pub fn build_wallet_producer_contract_payload(
     overrides: WalletProducerContractPayloadOverrides,
 ) -> WalletProducerContractPayload {
     WalletProducerContractPayload {
+        active_session: overrides.active_session.unwrap_or(None),
         regression_cases: overrides.regression_cases.unwrap_or_default(),
     }
 }
@@ -424,6 +427,8 @@ pub fn build_wallet_consumer_contract_params(
 /// Optional field overrides for [`build_wallet_consumer_contract_payload`].
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WalletConsumerContractPayloadOverrides {
+    /// Optional replacement optional connected active session binding.
+    pub active_session: Option<Option<WalletSessionBinding>>,
     /// Optional replacement regression case sequence.
     pub regression_cases: Option<Vec<WalletConsumerRegressionCase>>,
 }
@@ -434,6 +439,7 @@ pub fn build_wallet_consumer_contract_payload(
     overrides: WalletConsumerContractPayloadOverrides,
 ) -> WalletConsumerContractPayload {
     WalletConsumerContractPayload {
+        active_session: overrides.active_session.unwrap_or(None),
         regression_cases: overrides.regression_cases.unwrap_or_default(),
     }
 }

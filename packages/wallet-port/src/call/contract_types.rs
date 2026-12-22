@@ -81,6 +81,9 @@ impl Display for WalletProducerContractError {
                 key.name(),
                 declared_member.name()
             ),
+            Self::InvalidActiveSession { reason } => {
+                write!(f, "invalid active_session for producer contract: {reason}")
+            }
             Self::SeedGenerationFailed { check, reason } => write!(
                 f,
                 "producer contract check {} seed generation failed: {reason}",
@@ -169,6 +172,7 @@ impl Error for WalletProducerContractError {
             Self::InvalidProptestCaseCount { .. }
             | Self::UnregisteredTargetMember { .. }
             | Self::DeclarationKeyMismatch { .. }
+            | Self::InvalidActiveSession { .. }
             | Self::SeedGenerationFailed { .. }
             | Self::CaseCounterOverflow
             | Self::AcceptedCallRefused { .. }
@@ -204,6 +208,9 @@ impl Display for WalletConsumerContractError {
                 key.name(),
                 declared_member.name()
             ),
+            Self::InvalidActiveSession { reason } => {
+                write!(f, "invalid active_session for consumer contract: {reason}")
+            }
             Self::FixtureConstructionFailed { check, reason } => write!(
                 f,
                 "consumer contract check {} fixture construction failed: {reason}",
@@ -262,6 +269,7 @@ impl Error for WalletConsumerContractError {
             Self::InvalidProptestCaseCount { .. }
             | Self::UnregisteredTargetMember { .. }
             | Self::DeclarationKeyMismatch { .. }
+            | Self::InvalidActiveSession { .. }
             | Self::FixtureConstructionFailed { .. }
             | Self::AcceptedBoundOrFormRefused { .. }
             | Self::UnacceptedOrMalformedSucceeded { .. }

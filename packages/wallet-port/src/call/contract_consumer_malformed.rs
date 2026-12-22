@@ -1,22 +1,21 @@
-//! Synchronous consumer-contract case builder for shrinking malformed product encodings under valid form descriptors with move-only ticket recovery (`IW-07`, `BS32`).
+//! Synchronous consumer-contract case builder for shrinking malformed product encodings under valid form descriptors with move-only ticket recovery (`IW-07@v2`, `BS32@v2`).
 
 use protocol_products::key_commitment::{
-    PqKeyCommitmentFormDescriptor, arb_malformed_handshake_key_commitment,
-    arb_malformed_pq_key_commitment,
+    arb_malformed_handshake_key_commitment, arb_malformed_pq_key_commitment,
 };
 
 use crate::declaration::{
-    WalletMemberDeclaration, WalletOperationKind, WalletPqAnchorRequirement,
-    WalletPresenceTicketPolicy, WalletSessionFormDescriptor,
-    arb_malformed_wallet_session_binding_for_form, arb_malformed_wallet_signing_request_for_form,
-    build_wallet_execution_context,
+    WalletMemberDeclaration, WalletOperationKind, WalletPresenceTicketPolicy,
+    WalletSessionFormDescriptor, arb_malformed_wallet_session_binding_for_form,
+    arb_malformed_wallet_signing_request_for_form, build_wallet_execution_context,
 };
 
-use super::contract_consumer_admitted::default_valid_ticket_fixture;
-use super::contract_fixtures::{
-    build_scoped_plan_params, synthesize_scoped_pq_anchor, synthesize_scoped_session,
-    synthesize_scoped_signing_request,
+use super::contract_active_session::{
+    ConsumerBaselineParams, PinnedActiveSession, build_consumer_baseline_for_session,
+    build_pinned_plan_params,
 };
+use super::contract_consumer_admitted::default_valid_ticket_fixture;
+use super::contract_fixtures::build_scoped_plan_params;
 use super::contract_types::{derive_case_seed, draw_seeded_sample};
 use super::interface_contract::{
     WalletConsumerContractCheck, WalletConsumerContractError, WalletConsumerRefusalCase,
@@ -26,6 +25,7 @@ use super::interface_contract::{
 pub(super) fn build_malformed_case_for_index(
     declaration: &WalletMemberDeclaration,
     session_form: WalletSessionFormDescriptor,
+    pinned_active: Option<&PinnedActiveSession>,
     base_seed: [u8; 32],
     case_index: u32,
 ) -> Result<Vec<WalletConsumerRegressionCase>, WalletConsumerContractError> {
@@ -38,66 +38,22 @@ pub(super) fn build_malformed_case_for_index(
             check,
             reason: "declaration has no accepted operation".to_owned(),
         })?;
-    let (base_plan, base_account, base_contract, base_action, base_scheme) =
-        build_scoped_plan_params(
-            declaration,
-            session_form,
-            first_op,
-            WalletPresenceTicketPolicy::OptionalPublicPresenceNonce,
-            declaration.session_auth_policy(),
-            declaration.call_bounds(),
-        )
-        .map_err(
-            |reason| WalletConsumerContractError::FixtureConstructionFailed { check, reason },
-        )?;
-    let (valid_session, sampled_commitment) = synthesize_scoped_session(
-        derive_case_seed(base_seed, 0x81_u8, case_index),
+    let baseline = build_consumer_baseline_for_session(ConsumerBaselineParams {
+        declaration,
         session_form,
-        &base_account,
-        base_scheme,
-    )
+        pinned_active,
+        operation: first_op,
+        call_bounds: declaration.call_bounds(),
+        base_seed,
+        domain_tags: [0x81_u8, 0x82_u8, 0x83_u8],
+        case_index,
+    })
     .map_err(|reason| WalletConsumerContractError::FixtureConstructionFailed { check, reason })?;
-    let valid_request = match first_op {
-        WalletOperationKind::InspectActiveSession => None,
-        WalletOperationKind::SignExplicitNonceIntent => Some(
-            synthesize_scoped_signing_request(
-                derive_case_seed(base_seed, 0x82_u8, case_index),
-                session_form.compatible_signing_request_form(),
-                &base_account,
-                &base_contract,
-                base_action,
-                base_scheme,
-                sampled_commitment,
-            )
-            .map_err(|reason| {
-                WalletConsumerContractError::FixtureConstructionFailed { check, reason }
-            })?,
-        ),
-    };
-    let valid_pq = match base_plan.pq_anchor_requirement() {
-        WalletPqAnchorRequirement::NotRequired => None,
-        WalletPqAnchorRequirement::InitialOrRotatedMlDsa87 => declaration
-            .accepted_pq_anchor_forms()
-            .iter()
-            .next()
-            .copied()
-            .map(|f| {
-                synthesize_scoped_pq_anchor(derive_case_seed(base_seed, 0x83_u8, case_index), f)
-            })
-            .transpose()
-            .map_err(
-                |reason| WalletConsumerContractError::FixtureConstructionFailed { check, reason },
-            )?,
-        WalletPqAnchorRequirement::RotationGuardedMlDsa87 => Some(
-            synthesize_scoped_pq_anchor(
-                derive_case_seed(base_seed, 0x83_u8, case_index),
-                PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87,
-            )
-            .map_err(|reason| {
-                WalletConsumerContractError::FixtureConstructionFailed { check, reason }
-            })?,
-        ),
-    };
+    let base_plan = baseline.plan_params;
+    let base_scheme = baseline.scheme;
+    let valid_session = baseline.session_binding;
+    let valid_request = baseline.signing_request;
+    let valid_pq = baseline.pq_rotation_anchor;
     let default_ctx = build_wallet_execution_context(Default::default());
     let ticket_salt = u8::try_from(case_index.checked_rem(200_u32).unwrap_or(0_u32))
         .unwrap_or(1_u8)
@@ -128,14 +84,24 @@ pub(super) fn build_malformed_case_for_index(
         .accepted_operations()
         .contains(&WalletOperationKind::SignExplicitNonceIntent)
     {
-        let (sign_plan, ..) = build_scoped_plan_params(
-            declaration,
-            session_form,
-            WalletOperationKind::SignExplicitNonceIntent,
-            WalletPresenceTicketPolicy::OptionalPublicPresenceNonce,
-            declaration.session_auth_policy(),
-            declaration.call_bounds(),
-        )
+        let sign_plan = match pinned_active {
+            Some(pinned) if pinned.session_form == session_form => build_pinned_plan_params(
+                pinned,
+                WalletOperationKind::SignExplicitNonceIntent,
+                WalletPresenceTicketPolicy::OptionalPublicPresenceNonce,
+                declaration.session_auth_policy(),
+                declaration.call_bounds(),
+            ),
+            Some(_) | None => build_scoped_plan_params(
+                declaration,
+                session_form,
+                WalletOperationKind::SignExplicitNonceIntent,
+                WalletPresenceTicketPolicy::OptionalPublicPresenceNonce,
+                declaration.session_auth_policy(),
+                declaration.call_bounds(),
+            )
+            .map(|(plan, ..)| plan),
+        }
         .map_err(
             |reason| WalletConsumerContractError::FixtureConstructionFailed { check, reason },
         )?;

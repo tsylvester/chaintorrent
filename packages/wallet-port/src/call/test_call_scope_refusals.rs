@@ -67,7 +67,7 @@ fn inspect_payload() -> WalletCallPayload {
     }
 }
 
-/// Covers: IW-07, BS32, BRANCH-PRE-DISPATCH-ACCEPTANCE-REFUSED
+/// Covers: IW-07@v2, BS32@v2, BRANCH-PRE-DISPATCH-ACCEPTANCE-REFUSED
 /// Contract: call_wallet maps access-scope (chain, account, contract, action), call-bounds ceiling, unsupported signing scheme, input-slot mismatches, and unknown refusal-kind variants to exact WalletRecoveryAction and LiveWalletRefusalDetail values.
 /// Arrange: Eip1193 member declaration with out-of-scope chain/account/contract/action plans, over-ceiling call bounds, unsupported Ed25519 scheme, plus direct slot-mismatch and UnknownRefusalKind* variants.
 /// Act: invoke call_wallet across the six plan refusals and map_composition_refusal across all 8 input-slot variants and both UnknownRefusalKind variants.

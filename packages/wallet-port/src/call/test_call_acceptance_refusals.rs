@@ -88,7 +88,7 @@ fn inspect_payload(ticket_bytes: Option<&[u8]>) -> WalletCallPayload {
     }
 }
 
-/// Covers: IW-07, BS32, BRANCH-PRE-DISPATCH-ACCEPTANCE-REFUSED
+/// Covers: IW-07@v2, BS32@v2, BRANCH-PRE-DISPATCH-ACCEPTANCE-REFUSED
 /// Contract: call_wallet maps namespace, execution-scope, plan session-form member, operation, and declaration-contract refusals to exact recovery actions and LiveWalletRefusalDetail while preserving presence_ticket by move.
 /// Arrange: Eip1193 member declaration tested against Chain_PQ namespace (BS32), SagaCompensation scope, WalletConnectBaseEip712 plan, unaccepted SignExplicitNonceIntent operation, mismatched input operation, missing cross-slot relation, and missing output inheritance rule.
 /// Act: invoke call_wallet across each configuration.

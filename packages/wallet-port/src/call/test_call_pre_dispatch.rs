@@ -98,7 +98,7 @@ fn secret_form_for_kind(kind: SecretMaterialKind) -> SecretFormDescriptor {
     }
 }
 
-/// Covers: IW-07, BS32, BRANCH-UNSELECTED-MEMBER
+/// Covers: IW-07@v2, BS32@v2, BRANCH-UNSELECTED-MEMBER
 /// Contract: call_wallet refuses an unconfigured WalletIdentifier with ValueRefusal, MemberDispatch, SelectConfiguredMember, UnselectedIdentifier, and returns the inbound SingleUseWrapper intact by move.
 /// Arrange: empty WalletCallDeps (local-custody profile), Eip1193 WalletCallParams, and Fresh payload carrying a PresenceConfirmationNonce ticket.
 /// Act: invoke call_wallet and recover unconsumed_presence_ticket from the returned WalletError.
@@ -147,7 +147,7 @@ fn call_wallet_refuses_unselected_member_and_returns_ticket_intact() {
     );
 } // call_wallet_refuses_unselected_member_and_returns_ticket_intact
 
-/// Covers: IW-07, BS32, BRANCH-MEMBER-DECLARATION-KEY-MISMATCH
+/// Covers: IW-07@v2, BS32@v2, BRANCH-MEMBER-DECLARATION-KEY-MISMATCH
 /// Contract: call_wallet refuses a miskeyed WalletRegisteredMember whose declaration.member_id() disagrees with params.identifier, returning DeclarationScopeMemberMismatch and moving presence_ticket intact.
 /// Arrange: WalletCallDeps mapping Eip1193 to a WalletConnect declaration and a Fresh payload carrying a presence ticket.
 /// Act: invoke call_wallet for Eip1193 and extract unconsumed_presence_ticket.
@@ -211,7 +211,7 @@ fn call_wallet_refuses_member_declaration_key_mismatch_with_ticket_recovery() {
     );
 } // call_wallet_refuses_member_declaration_key_mismatch_with_ticket_recovery
 
-/// Covers: IW-07, BRANCH-PRE-DISPATCH-SECRET-ISOLATION-REFUSED
+/// Covers: IW-07@v2, BRANCH-PRE-DISPATCH-SECRET-ISOLATION-REFUSED
 /// Contract: call_wallet enforces IW-07 isolation ahead of port invocation across every forbidden SecretMaterialKind, secret-backed or non-nonce SingleUseWrapper, mandatory-ticket absence, unaccepted ticket payload kind, and disallowed VerificationSecret transport token while preserving any inbound presence_ticket by move.
 /// Arrange: Eip1193 member declaration under NoTransportAuthSecret and cases covering all 15 forbidden SecretMaterialKinds, secret-backed SingleUseWrapper, non-PresenceConfirmationNonce public SingleUseWrapper, missing mandatory ticket, member-unaccepted Public ticket kind, and disallowed VerificationSecret token.
 /// Act: invoke call_wallet across each case and inspect the returned WalletError and recovered SingleUseWrapper.

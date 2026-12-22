@@ -150,6 +150,8 @@
 //!   Outcome: writes secret-free `Display` output and returns the exact `Option<&(dyn std::error::Error + 'static)>`.
 
 #[cfg(any(test, feature = "test-support"))]
+mod contract_active_session;
+#[cfg(any(test, feature = "test-support"))]
 mod contract_consumer;
 #[cfg(any(test, feature = "test-support"))]
 mod contract_consumer_admitted;
@@ -163,6 +165,8 @@ mod contract_consumer_malformed;
 mod contract_fixtures;
 #[cfg(any(test, feature = "test-support"))]
 mod contract_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer_cases;
 #[cfg(any(test, feature = "test-support"))]
 mod contract_types;
 mod dispatch;
@@ -187,6 +191,10 @@ mod test_call_pre_dispatch;
 mod test_call_scope_refusals;
 #[cfg(test)]
 mod test_consumer_contract;
+#[cfg(test)]
+mod test_contract_active_session;
+#[cfg(test)]
+mod test_contract_active_session_pinning;
 #[cfg(test)]
 mod test_contract_runners;
 #[cfg(test)]

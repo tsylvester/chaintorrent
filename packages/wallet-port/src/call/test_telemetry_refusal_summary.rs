@@ -34,7 +34,7 @@ use crate::error::{
 use super::telemetry::RefusalDetailSummary;
 use super::test_fixtures::canonical_eip1193_declaration;
 
-/// Covers: IW-07, BS32, BRANCH-PRE-DISPATCH-ACCEPTANCE-REFUSED, BRANCH-POST-PORT-OUTPUT-CONFORMANCE-REFUSED
+/// Covers: IW-07@v2, BS32@v2, BRANCH-PRE-DISPATCH-ACCEPTANCE-REFUSED, BRANCH-POST-PORT-OUTPUT-CONFORMANCE-REFUSED
 /// Contract: RefusalDetailSummary renders None as "opaque_member_source" and every WalletRefusalDetail variant via canonical closed identifiers and form descriptors without echoing untrusted strings.
 /// Arrange: None plus representative samples covering every WalletRefusalDetail variant including an UnknownAcceptanceRefusalKindName carrying sentinel text "SENSITIVE_TOKEN_XYZ".
 /// Act: format every sample with RefusalDetailSummary::to_string().

@@ -19,17 +19,15 @@ use crate::declaration::{
     MIN_CHAIN_PQ_RPC_RESPONSE_CEILING_BYTES, MIN_WALLET_RPC_RESPONSE_CEILING_BYTES,
     MIN_WALLET_SIGNING_DEADLINE_MILLIS, WalletCallBounds, WalletCallBoundsConstructorParams,
     WalletExecutionContext, WalletExecutionContextConstructorParams, WalletMemberDeclaration,
-    WalletOperationKind, WalletPqAnchorRequirement, WalletPresenceTicketPolicy,
-    WalletSessionAuthPolicy, WalletSessionBindingConstructorParamsOverrides,
+    WalletOperationKind, WalletSessionAuthPolicy, WalletSessionBindingConstructorParamsOverrides,
     WalletSessionFormDescriptor, WalletSigningRequestConstructorParamsOverrides,
     build_wallet_execution_context, build_wallet_session_binding, build_wallet_signing_request,
 };
 
-use super::contract_fixtures::{
-    build_scoped_plan_params, synthesize_scoped_pq_anchor, synthesize_scoped_session,
-    synthesize_scoped_signing_request,
+use super::contract_active_session::{
+    ConsumerBaselineParams, PinnedActiveSession, build_aligned_handshake_commitment,
+    build_consumer_baseline_for_session,
 };
-use super::contract_types::derive_case_seed;
 use super::interface_contract::{
     WalletConsumerAdmittedCase, WalletConsumerContractCheck, WalletConsumerContractError,
     WalletConsumerRefusalCase, WalletConsumerRegressionCase, WalletConsumerSample,
@@ -129,6 +127,7 @@ fn minimum_valid_bounds_for_namespace(
 
 pub(super) fn build_admitted_boundary_cases(
     declaration: &WalletMemberDeclaration,
+    pinned_active: Option<&PinnedActiveSession>,
     seed: [u8; 32],
 ) -> Result<Vec<WalletConsumerRegressionCase>, WalletConsumerContractError> {
     let check = WalletConsumerContractCheck::AcceptedFormsAndBoundsSucceed;
@@ -137,7 +136,15 @@ pub(super) fn build_admitted_boundary_cases(
     let admits_ticket = declaration
         .accepted_presence_ticket_payload_kinds()
         .contains(&SingleUsePayloadKind::Public);
-    for &session_form in declaration.accepted_session_forms() {
+    let session_forms: Vec<WalletSessionFormDescriptor> = match pinned_active {
+        Some(pinned) => vec![pinned.session_form],
+        None => declaration
+            .accepted_session_forms()
+            .iter()
+            .copied()
+            .collect(),
+    };
+    for session_form in session_forms {
         let min_bounds = minimum_valid_bounds_for_namespace(
             session_form.caip2_namespace(),
             declaration.call_bounds(),
@@ -148,78 +155,55 @@ pub(super) fn build_admitted_boundary_cases(
         let bound_extremes = [min_bounds, declaration.call_bounds()];
         for &operation in declaration.accepted_operations() {
             for bounds in bound_extremes {
-                let (plan_params, account, contract, action, scheme) =
-                    build_scoped_plan_params(
-                        declaration,
-                        session_form,
-                        operation,
-                        WalletPresenceTicketPolicy::OptionalPublicPresenceNonce,
-                        declaration.session_auth_policy(),
-                        bounds,
-                    )
-                    .map_err(|reason| {
-                        WalletConsumerContractError::FixtureConstructionFailed { check, reason }
-                    })?;
-                let (session_binding, sampled_commitment) = synthesize_scoped_session(
-                    derive_case_seed(seed, 0x51_u8, idx),
+                let baseline = build_consumer_baseline_for_session(ConsumerBaselineParams {
+                    declaration,
                     session_form,
-                    &account,
-                    scheme,
-                )
+                    pinned_active,
+                    operation,
+                    call_bounds: bounds,
+                    base_seed: seed,
+                    domain_tags: [0x51_u8, 0x52_u8, 0x53_u8],
+                    case_index: idx,
+                })
                 .map_err(|reason| {
                     WalletConsumerContractError::FixtureConstructionFailed { check, reason }
                 })?;
-                let signing_request = match operation {
-                    WalletOperationKind::InspectActiveSession => None,
-                    WalletOperationKind::SignExplicitNonceIntent => Some(
-                        synthesize_scoped_signing_request(
-                            derive_case_seed(seed, 0x52_u8, idx),
-                            session_form.compatible_signing_request_form(),
-                            &account,
-                            &contract,
-                            action,
-                            scheme,
-                            sampled_commitment,
+                let accepted_hc: Vec<HandshakeKeyCommitmentFormDescriptor> = declaration
+                    .accepted_signer_commitment_forms()
+                    .iter()
+                    .copied()
+                    .filter(|&form| form.admits_scheme(baseline.scheme))
+                    .collect();
+                let signer_key_commitment = if !accepted_hc.is_empty()
+                    && idx.checked_rem(2_u32).unwrap_or(0_u32) == 1_u32
+                {
+                    let hc_idx = usize::try_from(idx.checked_div(2_u32).unwrap_or(0_u32))
+                        .unwrap_or(0_usize)
+                        .checked_rem(accepted_hc.len())
+                        .unwrap_or(0_usize);
+                    Some(
+                        build_aligned_handshake_commitment(
+                            accepted_hc[hc_idx],
+                            baseline.scheme,
+                            baseline.signer_key_commitment,
                         )
                         .map_err(|reason| {
                             WalletConsumerContractError::FixtureConstructionFailed { check, reason }
                         })?,
-                    ),
-                };
-                let pq_rotation_anchor = match plan_params.pq_anchor_requirement() {
-                    WalletPqAnchorRequirement::NotRequired => None,
-                    WalletPqAnchorRequirement::InitialOrRotatedMlDsa87 => declaration
-                        .accepted_pq_anchor_forms()
-                        .iter()
-                        .next()
-                        .copied()
-                        .map(|form| {
-                            synthesize_scoped_pq_anchor(derive_case_seed(seed, 0x53_u8, idx), form)
-                        })
-                        .transpose()
-                        .map_err(|reason| {
-                            WalletConsumerContractError::FixtureConstructionFailed { check, reason }
-                        })?,
-                    WalletPqAnchorRequirement::RotationGuardedMlDsa87 => Some(
-                        synthesize_scoped_pq_anchor(
-                            derive_case_seed(seed, 0x53_u8, idx),
-                            PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87,
-                        )
-                        .map_err(|reason| {
-                            WalletConsumerContractError::FixtureConstructionFailed { check, reason }
-                        })?,
-                    ),
+                    )
+                } else {
+                    None
                 };
                 out.push(WalletConsumerRegressionCase {
                     check,
                     execution_context: build_wallet_execution_context(Default::default()),
                     sample: WalletConsumerSample::AdmittedBoundaryCase(Box::new(
                         WalletConsumerAdmittedCase {
-                            plan_params,
-                            session_binding,
-                            signing_request,
-                            signer_key_commitment: None,
-                            pq_rotation_anchor,
+                            plan_params: baseline.plan_params,
+                            session_binding: baseline.session_binding,
+                            signing_request: baseline.signing_request,
+                            signer_key_commitment,
+                            pq_rotation_anchor: baseline.pq_rotation_anchor,
                             presence_ticket_bytes: admits_ticket.then(|| vec![0x6B_u8; 16]),
                             session_auth_bytes: (declaration.session_auth_policy()
                                 == WalletSessionAuthPolicy::MemoryOnlyVerificationToken)
@@ -236,17 +220,21 @@ pub(super) fn build_admitted_boundary_cases(
 
 pub(super) fn build_unaccepted_descriptor_cases(
     declaration: &WalletMemberDeclaration,
+    pinned_active: Option<&PinnedActiveSession>,
     seed: [u8; 32],
 ) -> Result<Vec<WalletConsumerRegressionCase>, WalletConsumerContractError> {
     let check = WalletConsumerContractCheck::UnacceptedDescriptorVariantsRefused;
-    let first_session_form = *declaration
-        .accepted_session_forms()
-        .iter()
-        .next()
-        .ok_or_else(|| WalletConsumerContractError::FixtureConstructionFailed {
-            check,
-            reason: "declaration has no accepted session form".to_owned(),
-        })?;
+    let first_session_form = match pinned_active {
+        Some(pinned) => pinned.session_form,
+        None => *declaration
+            .accepted_session_forms()
+            .iter()
+            .next()
+            .ok_or_else(|| WalletConsumerContractError::FixtureConstructionFailed {
+                check,
+                reason: "declaration has no accepted session form".to_owned(),
+            })?,
+    };
     let first_op = *declaration
         .accepted_operations()
         .iter()
@@ -255,74 +243,27 @@ pub(super) fn build_unaccepted_descriptor_cases(
             check,
             reason: "declaration has no accepted operation".to_owned(),
         })?;
-    let (base_plan, base_account, base_contract, base_action, base_scheme) =
-        build_scoped_plan_params(
-            declaration,
-            first_session_form,
-            first_op,
-            WalletPresenceTicketPolicy::OptionalPublicPresenceNonce,
-            declaration.session_auth_policy(),
-            declaration.call_bounds(),
-        )
-        .map_err(
-            |reason| WalletConsumerContractError::FixtureConstructionFailed { check, reason },
-        )?;
-    let (valid_session, sampled_commitment) = synthesize_scoped_session(
-        derive_case_seed(seed, 0x61_u8, 0_u32),
-        first_session_form,
-        &base_account,
-        base_scheme,
-    )
+    let baseline = build_consumer_baseline_for_session(ConsumerBaselineParams {
+        declaration,
+        session_form: first_session_form,
+        pinned_active,
+        operation: first_op,
+        call_bounds: declaration.call_bounds(),
+        base_seed: seed,
+        domain_tags: [0x61_u8, 0x62_u8, 0x63_u8],
+        case_index: 0_u32,
+    })
     .map_err(|reason| WalletConsumerContractError::FixtureConstructionFailed { check, reason })?;
-    let valid_request = match first_op {
-        WalletOperationKind::InspectActiveSession => None,
-        WalletOperationKind::SignExplicitNonceIntent => Some(
-            synthesize_scoped_signing_request(
-                derive_case_seed(seed, 0x62_u8, 0_u32),
-                first_session_form.compatible_signing_request_form(),
-                &base_account,
-                &base_contract,
-                base_action,
-                base_scheme,
-                sampled_commitment,
-            )
-            .map_err(|reason| {
-                WalletConsumerContractError::FixtureConstructionFailed { check, reason }
-            })?,
-        ),
-    };
-    let valid_pq = match base_plan.pq_anchor_requirement() {
-        WalletPqAnchorRequirement::NotRequired => None,
-        WalletPqAnchorRequirement::InitialOrRotatedMlDsa87 => declaration
-            .accepted_pq_anchor_forms()
-            .iter()
-            .next()
-            .copied()
-            .map(|f| synthesize_scoped_pq_anchor(derive_case_seed(seed, 0x63_u8, 0_u32), f))
-            .transpose()
-            .map_err(
-                |reason| WalletConsumerContractError::FixtureConstructionFailed { check, reason },
-            )?,
-        WalletPqAnchorRequirement::RotationGuardedMlDsa87 => Some(
-            synthesize_scoped_pq_anchor(
-                derive_case_seed(seed, 0x63_u8, 0_u32),
-                PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87,
-            )
-            .map_err(|reason| {
-                WalletConsumerContractError::FixtureConstructionFailed { check, reason }
-            })?,
-        ),
-    };
 
     let mut out = Vec::new();
     let default_ctx = build_wallet_execution_context(Default::default());
     let base_refusal = || WalletConsumerRefusalCase {
-        plan_params: base_plan.clone(),
+        plan_params: baseline.plan_params.clone(),
         operation: first_op,
-        session_binding: valid_session.clone(),
-        signing_request: valid_request.clone(),
+        session_binding: baseline.session_binding.clone(),
+        signing_request: baseline.signing_request.clone(),
         signer_key_commitment: None,
-        pq_rotation_anchor: valid_pq.clone(),
+        pq_rotation_anchor: baseline.pq_rotation_anchor.clone(),
         presence_ticket: Some(default_valid_ticket_fixture(0x21)),
         session_auth: None,
     };
