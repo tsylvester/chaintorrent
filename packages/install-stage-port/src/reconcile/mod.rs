@@ -261,3 +261,65 @@
     doc = "",
     doc = " Also cross-references the stateful idempotency-store substitute in [`idempotency_store_port::port_substitute`]."
 )]
+
+mod batch_scan;
+mod classifiers_and_fmt;
+mod diagnostics_fmt;
+mod dispatch;
+mod instrumentation;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod settlement;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_batch;
+#[cfg(test)]
+mod test_conformance_and_settle;
+#[cfg(test)]
+mod test_diagnostics_and_mock;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_preflight_and_batch;
+#[cfg(test)]
+mod test_resume_and_settle;
+#[cfg(test)]
+mod test_resume_errors;
+#[cfg(test)]
+mod test_stage_errors_and_telemetry;
+#[cfg(test)]
+mod test_telemetry;
+mod validation;
+
+pub use self::dispatch::reconcile_install_stage;
+pub use self::interface::{
+    AlreadySettledFailureEntry, AlreadySettledOutputEntry, EscalationNeededEntry,
+    FencingSupersededEntry, InstallStageEscalationKind, InstallStageEscalationReason,
+    InstallStageOutputConformanceFailure, InstallStageReconcileDeps,
+    InstallStageReconcileDisposition, InstallStageReconcileEntryOutcome,
+    InstallStageReconcileError, InstallStageReconcileFuture, InstallStageReconcileMemberMap,
+    InstallStageReconcileMode, InstallStageReconcileOutcome, InstallStageReconcileParams,
+    InstallStageReconcilePayload, InstallStageReconcileRegisteredMember,
+    InstallStageReconcileReturn, InstallStageReconcileTarget, LiveLeaseSkippedEntry,
+    ReconcileInstallStageFn, ReconciledFailureEntry, ReconciledOutputEntry, RecordAbsentEntry,
+    RetryableFailureEntry, SharedInstallStagePort,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AlreadySettledFailureEntryOverrides, AlreadySettledOutputEntryOverrides,
+    EscalationNeededEntryOverrides, FencingSupersededEntryOverrides,
+    InstallStageReconcileDepsOverrides, InstallStageReconcileOutcomeOverrides,
+    InstallStageReconcileParamsOverrides, InstallStageReconcilePayloadOverrides,
+    InstallStageReconcileRegisteredMemberOverrides, LiveLeaseSkippedEntryOverrides,
+    ReconciledFailureEntryOverrides, ReconciledOutputEntryOverrides, RecordAbsentEntryOverrides,
+    RetryableFailureEntryOverrides, build_already_settled_failure_entry,
+    build_already_settled_output_entry, build_escalation_needed_entry,
+    build_fencing_superseded_entry, build_install_stage_reconcile_deps,
+    build_install_stage_reconcile_outcome, build_install_stage_reconcile_params,
+    build_install_stage_reconcile_payload, build_install_stage_reconcile_registered_member,
+    build_live_lease_skipped_entry, build_reconciled_failure_entry, build_reconciled_output_entry,
+    build_record_absent_entry, build_retryable_failure_entry, mock_reconcile_install_stage,
+};

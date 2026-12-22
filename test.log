@@ -1,22 +1,29 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Compiling install-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-install-stage-reconcile\packages\install-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.72s
 ────────────
- Nextest run ID 090e16f8-9448-46f7-89df-d15a5149a423 with nextest profile: measure
-    Starting 15 tests across 1 binary (88 tests skipped)
-        PASS [   0.355s] ( 1/15) wallet-port port_substitute::test_substitute_invoke::invoke_distinguishes_live_chain_account_mismatch_from_signer_commitment_mismatch
-        PASS [   0.375s] ( 2/15) wallet-port port_substitute::test::closed_sets_and_contract_records_preserve_canonical_ord_order
-        PASS [   0.379s] ( 3/15) wallet-port port_substitute::test_port_contract::run_wallet_port_contract_refuses_invalid_params_declaration_and_active_session
-        PASS [   0.401s] ( 4/15) wallet-port port_substitute::test::test_support_builders_and_function_mock_align_out_of_the_box
-        PASS [   0.401s] ( 5/15) wallet-port port_substitute::test_substitute_invoke::invoke_refuses_receipt_decode_and_cross_slot_violations_with_ticket_recovery
-        PASS [   0.405s] ( 6/15) wallet-port port_substitute::test_substitute_faults_and_signing::invoke_succeeds_for_inspect_and_chain_pq_ml_dsa_87_deterministic_signing
-        PASS [   0.407s] ( 7/15) wallet-port port_substitute::test::closed_sets_return_canonical_snake_case_spellings
-        PASS [   0.416s] ( 8/15) wallet-port port_substitute::test_substitute_faults_and_signing::invoke_handles_rpc_response_ceiling_and_user_prompt_rejection
-        PASS [   0.421s] ( 9/15) wallet-port port_substitute::test_substitute_faults_and_signing::invoke_raises_pre_effect_transport_deadline_and_poison_faults_with_downcast_and_ticket_recovery
-        PASS [   0.425s] (10/15) wallet-port port_substitute::test_substitute_lifecycle::substitute_try_new_refuses_zero_seed_and_declaration_inconsistent_sessions
-        PASS [   0.426s] (11/15) wallet-port port_substitute::test::error_display_source_and_contract_deps_debug_are_secret_free_and_exact
-        PASS [   0.432s] (12/15) wallet-port port_substitute::test_substitute_invoke::invoke_refuses_forbidden_secret_isolation_and_bs32_acceptance_with_ticket_recovery
-        PASS [   0.441s] (13/15) wallet-port port_substitute::test_substitute_lifecycle::substitute_try_new_mutate_snapshot_poison_and_history_cap
-        PASS [   0.467s] (14/15) wallet-port port_substitute::test_port_contract::run_wallet_port_contract_reports_specific_violation_errors
-        PASS [   0.694s] (15/15) wallet-port port_substitute::test_port_contract::run_wallet_port_contract_passes_across_eip1193_and_dual_chain_walletconnect
+ Nextest run ID f4fcef98-5a79-41e7-a0a0-a5751d8193b1 with nextest profile: measure
+    Starting 21 tests across 1 binary (136 tests skipped)
+        PASS [   0.470s] ( 1/21) install-stage-port reconcile::test_conformance_and_settle::settle_stage_outcome_handles_port_settled_fencing_barriers_errors_and_wrong_variant
+        PASS [   0.505s] ( 2/21) install-stage-port reconcile::test_batch::lapsed_batch_escalates_corrupted_saga_disallowed_scope_and_custody_mismatch_without_blocking
+        PASS [   0.516s] ( 3/21) install-stage-port reconcile::test_batch::lapsed_batch_paginates_and_reconciles_against_stateful_substitute
+        PASS [   0.543s] ( 4/21) install-stage-port reconcile::test_preflight_and_batch::preflight_refuses_unselected_member_and_composition_failures
+        PASS [   0.548s] ( 5/21) install-stage-port reconcile::test_conformance_and_settle::non_conformant_port_outputs_are_rejected_ahead_of_settlement
+        PASS [   0.552s] ( 6/21) install-stage-port reconcile::test::disposition_predicates_partition_settled_and_escalation_exactly
+        PASS [   0.558s] ( 7/21) install-stage-port reconcile::test_resume_errors::resume_stage_handles_unexpected_variant_store_error_non_monotonic_token_and_custody_mismatch
+        PASS [   0.565s] ( 8/21) install-stage-port reconcile::test::target_reason_entry_projections_and_outcome_counters_are_exact
+        PASS [   0.567s] ( 9/21) install-stage-port reconcile::test_telemetry::reconcile_instrumentation_emits_span_outcomes_and_setting_bound_events
+        PASS [   0.573s] (10/21) install-stage-port reconcile::test::closed_reconcile_identifiers_expose_distinct_canonical_names
+        PASS [   0.579s] (11/21) install-stage-port reconcile::test_stage_errors_and_telemetry::stage_live_lease_and_retryable_errors_skip_settlement_and_preserve_member_source
+        PASS [   0.582s] (12/21) install-stage-port reconcile::test_stage_errors_and_telemetry::stage_key_mismatch_value_refusal_and_post_effect_errors_escalate_intact
+        PASS [   0.583s] (13/21) install-stage-port reconcile::test_diagnostics_and_mock::mock_reconcile_install_stage_matches_fn_pointer_and_aligns_outcome
+        PASS [   0.594s] (14/21) install-stage-port reconcile::test_diagnostics_and_mock::diagnostics_format_metadata_and_form_descriptors_without_secret_leakage
+        PASS [   0.595s] (15/21) install-stage-port reconcile::test_batch::lapsed_batch_handles_scan_failure_unexpected_variant_and_empty_page
+        PASS [   0.598s] (16/21) install-stage-port reconcile::test_stage_errors_and_telemetry::reconcile_future_is_send_and_reconciles_compensable_saga_compensation_scope
+        PASS [   0.598s] (17/21) install-stage-port reconcile::test_resume_and_settle::observed_failure_settlement_releases_single_use_onboarding_secret_and_replays_data_only
+        PASS [   0.603s] (18/21) install-stage-port reconcile::test_diagnostics_and_mock::reconcile_error_and_escalation_reason_accessors_preserve_opaque_sources
+        PASS [   0.604s] (19/21) install-stage-port reconcile::test_preflight_and_batch::preflight_refuses_lease_ttl_capabilities_timestamp_batch_limit_and_scope
+        PASS [   0.614s] (20/21) install-stage-port reconcile::test::closed_set_all_arrays_and_ordered_entries_match_canonical_ord
+        PASS [   0.615s] (21/21) install-stage-port reconcile::test_resume_and_settle::stateful_substitute_covers_absent_live_mismatch_reclaim_settle_and_replay
 ────────────
-     Summary [   0.695s] 15 tests run: 15 passed, 88 skipped
+     Summary [   0.616s] 21 tests run: 21 passed, 136 skipped
