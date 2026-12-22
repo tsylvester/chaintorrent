@@ -1,26 +1,33 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+    Blocking waiting for file lock on package cache
+   Compiling resolution-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-resolution-stage-acceptance\packages\resolution-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.46s
 ────────────
- Nextest run ID 81e48e81-6b35-4e42-8dfc-c1b418eec451 with nextest profile: measure
-    Starting 19 tests across 1 binary (39 tests skipped)
-        PASS [   0.230s] ( 1/19) publish-stage-port acceptance::test_member_and_finality::refuses_closure_dependency_count_exceeding_declaration_capacity
-        PASS [   0.308s] ( 2/19) publish-stage-port acceptance::test::admits_explicit_publisher_base_classical_dogfood_with_decoupled_public_plaintext_root
-        PASS [   0.577s] ( 3/19) publish-stage-port acceptance::test_suite_and_authority::refuses_non_initial_pq_commitment_and_disallowed_handshake_key_commitments
-        PASS [   0.578s] ( 4/19) publish-stage-port acceptance::test_member_and_finality::refuses_compensation_and_finalizer_scopes_on_forward_admission
-        PASS [   0.577s] ( 5/19) publish-stage-port acceptance::test_refusal_diagnostics::formats_all_composition_refusals_without_secrets_and_chains_declaration_source
-        PASS [   0.577s] ( 6/19) publish-stage-port acceptance::test_suite_and_authority::refuses_escrow_authority_or_voucher_and_mismatched_or_unaccepted_explicit_vouchers
-        PASS [   0.578s] ( 7/19) publish-stage-port acceptance::test_slots_and_pricing::refuses_statement_form_mismatch_and_disallowed_release_set
-        PASS [   0.578s] ( 8/19) publish-stage-port acceptance::test_slots_and_pricing::refuses_content_terms_mismatch_and_unaccepted_input_or_emitted_swarm_locators
-        PASS [   0.577s] ( 9/19) publish-stage-port acceptance::test_suite_and_authority::refuses_seed_credential_wrap_suite_and_transfer_only_delivery_mismatches
-        PASS [   0.578s] (10/19) publish-stage-port acceptance::test_slots_and_pricing::refuses_plaintext_disclosure_disallowed_scheme_and_cross_slot_scheme_mismatches
-        PASS [   0.577s] (11/19) publish-stage-port acceptance::test_slots_and_pricing::enforces_zero_price_and_priced_caip19_payment_asset_rules
-        PASS [   0.578s] (12/19) publish-stage-port acceptance::test_member_and_finality::enforces_required_inner_families_per_operation_in_canonical_ord_order
-        PASS [   0.578s] (13/19) publish-stage-port acceptance::test_member_and_finality::refuses_unaccepted_member_declaration_capabilities_in_order
-        PASS [   0.578s] (14/19) publish-stage-port acceptance::test_slots_and_pricing::refuses_counter_layout_and_group_index_form_mismatches
-        PASS [   0.578s] (15/19) publish-stage-port acceptance::test_member_and_finality::refuses_unadmitted_crash_repetition_and_admits_when_plan_allows_it
-        PASS [   0.578s] (16/19) publish-stage-port acceptance::test::admits_explicit_publisher_operations_with_expected_output_forms_and_custody
-        PASS [   0.578s] (17/19) publish-stage-port acceptance::test::admits_first_finder_escrow_closure_with_deployment_allocation_authority_source
-        PASS [   0.578s] (18/19) publish-stage-port acceptance::test_member_and_finality::refuses_undeclared_finality_mode
-        PASS [   0.578s] (19/19) publish-stage-port acceptance::test_suite_and_authority::refuses_invalid_signed_intent_and_explicit_authority_proof_slots
+ Nextest run ID 35fa2ede-efe7-4c30-a0cb-1e4c2edd591a with nextest profile: measure
+    Starting 24 tests across 1 binary (52 tests skipped)
+        PASS [   0.544s] ( 1/24) resolution-stage-port acceptance::test_refusal_display::all_eighteen_composition_refusal_variants_display_canonically_with_none_source
+        PASS [   0.544s] ( 2/24) resolution-stage-port acceptance::test_descriptor_relations::cache_only_package_refuses_every_non_plaintext_public_merkle_root_form
+        PASS [   0.586s] ( 3/24) resolution-stage-port acceptance::test_finality_and_consent::unsupported_finality_mode_is_refused
+        PASS [   0.597s] ( 4/24) resolution-stage-port acceptance::test_finality_and_consent::irreversible_effect_declaration_mismatch_is_refused
+        PASS [   0.597s] ( 5/24) resolution-stage-port acceptance::test_descriptor_batch_prefetch_health::cache_only_resolve_package_inherits_plaintext_root_form
+        PASS [   0.598s] ( 6/24) resolution-stage-port acceptance::test::function_pointer_alias_and_mock_cover_all_input_forms
+        PASS [   0.626s] ( 7/24) resolution-stage-port acceptance::test_finality_and_consent::compensable_finality_required_after_effect_and_resumable_exceptions
+        PASS [   0.626s] ( 8/24) resolution-stage-port acceptance::test_slots_and_relations::required_cross_slot_relations_enforced_per_mode_and_operation_in_ascending_order
+        PASS [   0.634s] ( 9/24) resolution-stage-port acceptance::test_descriptor_batch_prefetch_health::health_probe_refuses_custody_protected_in_cache_only_and_admits_all_valid_pairs
+        PASS [   0.637s] (10/24) resolution-stage-port acceptance::test_descriptor_relations::hedged_package_descriptor_relations_refuse_every_incompatible_combination
+        PASS [   0.641s] (11/24) resolution-stage-port acceptance::test_slots_and_relations::required_inner_family_slots_enforced_per_mode_and_operation_in_ascending_order
+        PASS [   0.647s] (12/24) resolution-stage-port acceptance::test_descriptor_batch_prefetch_health::grant_batch_descriptor_relations_enforce_intent_principal_and_namespace_parity
+        PASS [   0.655s] (13/24) resolution-stage-port acceptance::test::unsupported_operation_kind_is_refused
+        PASS [   0.655s] (14/24) resolution-stage-port acceptance::test::input_form_operating_mode_mismatch_refuses_package_and_health_slots
+        PASS [   0.655s] (15/24) resolution-stage-port acceptance::test_refusal_display::refusal_display_covers_all_input_output_and_merkle_root_form_variants
+        PASS [   0.655s] (16/24) resolution-stage-port acceptance::test_descriptor_relations::outage_packument_descriptor_relations_enforce_namespace_scheme_and_confidentiality
+        PASS [   0.658s] (17/24) resolution-stage-port acceptance::test_finality_and_consent::undeclared_emitted_output_form_is_refused
+        PASS [   0.658s] (18/24) resolution-stage-port acceptance::test_finality_and_consent::input_form_finality_mode_mismatch_is_refused_for_lease_fenced_slots
+        PASS [   0.658s] (19/24) resolution-stage-port acceptance::test_descriptor_batch_prefetch_health::prefetch_set_match_descriptor_relations_enforce_suite_release_and_chain_alignment
+        PASS [   0.732s] (20/24) resolution-stage-port acceptance::test::unaccepted_input_form_is_refused
+        PASS [   0.734s] (21/24) resolution-stage-port acceptance::test::unsupported_operating_mode_refuses_both_modes
+        PASS [   0.737s] (22/24) resolution-stage-port acceptance::test_finality_and_consent::si20_consent_gates_refuse_unconsented_grant_batch_and_prefetch
+        PASS [   0.740s] (23/24) resolution-stage-port acceptance::test_finality_and_consent::incompatible_crash_repetition_policy_refuses_lease_fenced_write_ops_only
+        PASS [   0.742s] (24/24) resolution-stage-port acceptance::test::input_form_operation_mismatch_is_refused
 ────────────
-     Summary [   0.579s] 19 tests run: 19 passed, 39 skipped
+     Summary [   0.743s] 24 tests run: 24 passed, 52 skipped

@@ -138,3 +138,167 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic strictly from closed identifiers' canonical `name()` spellings and form-descriptor summaries without reading payload or secret bytes, and `source()` returns `None` across every variant because every composition refusal originates directly in `acceptance` with zero wrapped inner error.
 //!   Dependency: closed identifier `name()` helpers and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free diagnostic text returning `std::fmt::Result`, or returns `None` from `std::error::Error::source`.
+
+mod checks;
+mod checks_descriptors;
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_descriptor_batch_prefetch_health;
+#[cfg(test)]
+mod test_descriptor_relations;
+#[cfg(test)]
+mod test_finality_and_consent;
+#[cfg(test)]
+mod test_refusal_display;
+#[cfg(test)]
+mod test_slots_and_relations;
+
+pub use interface::{
+    AdmitResolutionStageCompositionFn, ResolutionStageAcceptanceParams,
+    ResolutionStageAcceptanceReturn, ResolutionStageCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    ResolutionStageAcceptanceParamsOverrides, build_resolution_stage_acceptance_params,
+    mock_admit_resolution_stage_composition,
+};
+
+/// Pure pre-run DAG fold and on-receipt pre-decode acceptance function checking member declarations, validated plan parameters, and closed bounded form descriptors with zero runtime payload reads (`IC-05`, `PR-03`, `PR-06` to `PR-12`, `LC-12`, `SI-13`, `SI-20`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, PR-12, SI-13, SI-20, BRANCH-ACCEPT-ADMITTED-OUTPUT-FORM, BRANCH-ACCEPT-HEALTH-CACHE-ONLY-CUSTODY-REFUSED, BRANCH-COMPOSITION-REFUSAL-DISPLAY-AND-SOURCE
+/// // Contract: admit_resolution_stage_composition admits an aligned CacheOnly EvaluateIndependenceHealth form with MemoryOnly custody and refuses CustodyProtected in CacheOnly with CacheOnlyZeroRemoteTraffic whose Display is non-empty and Error::source() is None.
+/// // Arrange: canonical HedgedResolution declaration, CacheOnly EvaluateIndependenceHealth plan parameters, and both MemoryOnly and CustodyProtected input forms.
+/// // Act: invoke admit_resolution_stage_composition on both input forms.
+/// // Assert: MemoryOnly returns Ok(EvaluatedIndependenceHealth { operating_mode: CacheOnly, active_probe_verified: true }) and CustodyProtected returns Err(CrossSlotRelationViolation { relation: CacheOnlyZeroRemoteTraffic, input_slot: HealthProbeQuery }) with non-empty Display and source() == None.
+/// use std::collections::BTreeSet;
+/// use std::error::Error;
+///
+/// use boundary_wrappers::secret_wrapper::SecretCustodyClass;
+/// use protocol_products::key_commitment::TlsProfileDescriptorFormDescriptor;
+/// use resolution_stage_port::acceptance::{
+///     ResolutionStageAcceptanceParams, ResolutionStageCompositionRefusal,
+///     admit_resolution_stage_composition,
+/// };
+/// use resolution_stage_port::declaration::{
+///     HealthProbeComponent, ResolutionConsentState, ResolutionConsentStateConstructorParams,
+///     ResolutionCrossSlotRelation, ResolutionHealthProbePolicy,
+///     ResolutionHealthProbePolicyConstructorParams, ResolutionHedgeDeadlinePolicy,
+///     ResolutionHedgeDeadlinePolicyConstructorParams, ResolutionOperatingMode,
+///     ResolutionStageFinalityMode, ResolutionStageIdentifier, ResolutionStageInputForm,
+///     ResolutionStageInputSlot, ResolutionStageMemberDeclaration, ResolutionStageOperationKind,
+///     ResolutionStageOutputForm, ResolutionStagePlanParameters,
+///     ResolutionStagePlanParametersConstructorParams,
+/// };
+///
+/// // Arrange
+/// let declaration =
+///     ResolutionStageMemberDeclaration::for_member(ResolutionStageIdentifier::HedgedResolution);
+/// let plan_parameters = ResolutionStagePlanParameters::try_new(
+///     ResolutionStagePlanParametersConstructorParams {
+///         operating_mode: ResolutionOperatingMode::CacheOnly,
+///         operation_kind: ResolutionStageOperationKind::EvaluateIndependenceHealth,
+///         consent_state: ResolutionConsentState::try_new(
+///             ResolutionConsentStateConstructorParams {
+///                 operating_mode: ResolutionOperatingMode::CacheOnly,
+///                 automatic_grant_requests_consented: false,
+///                 ciphertext_prefetch_consented: false,
+///                 first_run_doubling_disclosed: false,
+///             },
+///         )?,
+///         hedge_policy: ResolutionHedgeDeadlinePolicy::try_new(
+///             ResolutionHedgeDeadlinePolicyConstructorParams {
+///                 operating_mode: ResolutionOperatingMode::CacheOnly,
+///                 hedge_delay_millis: 150,
+///                 bounded_grant_wait_millis: 5_000,
+///                 source_sequence: ResolutionOperatingMode::CacheOnly
+///                     .canonical_source_sequence()
+///                     .to_vec(),
+///                 non_blocking_upstream_serve: true,
+///             },
+///         )?,
+///         grant_batch_policy: None,
+///         prefetch_policy: None,
+///         health_probe_policy: ResolutionHealthProbePolicy::try_new(
+///             ResolutionHealthProbePolicyConstructorParams {
+///                 operating_mode: ResolutionOperatingMode::CacheOnly,
+///                 probe_deadline_millis: 2_000,
+///                 required_components: BTreeSet::from([
+///                     HealthProbeComponent::PlaintextCas,
+///                     HealthProbeComponent::IngestEndpoint,
+///                 ]),
+///             },
+///         )?,
+///         finality_mode: ResolutionStageFinalityMode::Resumable,
+///         outage_packument_max_versions: 64,
+///         admitted_release_set_form: None,
+///     },
+/// )?;
+///
+/// // Act
+/// let admitted = admit_resolution_stage_composition(ResolutionStageAcceptanceParams {
+///     declaration: &declaration,
+///     plan_parameters: &plan_parameters,
+///     input_form: ResolutionStageInputForm::EvaluateIndependenceHealth {
+///         operating_mode: ResolutionOperatingMode::CacheOnly,
+///         tls_profile_form: TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
+///         secret_custody_class: SecretCustodyClass::MemoryOnly,
+///     },
+/// })?;
+/// let refused = admit_resolution_stage_composition(ResolutionStageAcceptanceParams {
+///     declaration: &declaration,
+///     plan_parameters: &plan_parameters,
+///     input_form: ResolutionStageInputForm::EvaluateIndependenceHealth {
+///         operating_mode: ResolutionOperatingMode::CacheOnly,
+///         tls_profile_form: TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
+///         secret_custody_class: SecretCustodyClass::CustodyProtected,
+///     },
+/// });
+///
+/// // Assert
+/// assert_eq!(
+///     admitted,
+///     ResolutionStageOutputForm::EvaluatedIndependenceHealth {
+///         operating_mode: ResolutionOperatingMode::CacheOnly,
+///         active_probe_verified: true,
+///     }
+/// );
+/// let expected_refusal = ResolutionStageCompositionRefusal::CrossSlotRelationViolation {
+///     relation: ResolutionCrossSlotRelation::CacheOnlyZeroRemoteTraffic,
+///     input_slot: ResolutionStageInputSlot::HealthProbeQuery,
+/// };
+/// assert_eq!(refused, Err(expected_refusal.clone()));
+/// assert!(!expected_refusal.to_string().is_empty());
+/// assert!(expected_refusal.source().is_none());
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn admit_resolution_stage_composition(
+    params: ResolutionStageAcceptanceParams<'_>,
+) -> ResolutionStageAcceptanceReturn {
+    checks::validate_declaration_and_slot_alignment(params)?;
+    checks::validate_required_inner_family_slots(params)?;
+    checks::validate_required_cross_slot_relations(params)?;
+    checks::validate_finality_and_crash_repetition(params)?;
+    checks::validate_consent_gates(params)?;
+    let output_form = checks_descriptors::validate_and_compute_output_form(params)?;
+    if !params
+        .declaration
+        .emitted_output_forms()
+        .contains(&output_form)
+    {
+        return Err(
+            ResolutionStageCompositionRefusal::UndeclaredEmittedOutputForm {
+                member_id: params.declaration.member_id(),
+                output_form,
+            },
+        );
+    }
+    Ok(output_form)
+}
