@@ -367,3 +367,157 @@
 //!   Decision: exhaustive `match` writes a secret-free diagnostic message naming closed identifiers via `name()` and numeric bounds, and returns `None` from `source(&self)` (all declaration variants are leaf validation errors).
 //!   Dependency: closed identifier `name()` methods and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: returns `std::fmt::Result` on `fmt` and `None` on `source`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod ct_equality;
+mod declaration_and_plan;
+mod diagnostics;
+mod error_fmt;
+mod identifiers;
+mod identifiers_policy;
+mod interface;
+mod interface_error;
+mod interface_plan_and_forms;
+mod interface_policy_and_decl;
+mod interface_runtime_and_error;
+mod member_declaration;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_forms;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_plan_params;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_runtime;
+mod outputs;
+mod runtime_and_outputs;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_fresh_inputs;
+#[cfg(test)]
+mod test_member_and_plan;
+#[cfg(test)]
+mod test_outputs_and_diagnostics;
+#[cfg(test)]
+mod test_plan_operations;
+#[cfg(test)]
+mod test_plan_parameters;
+
+pub use self::interface::{
+    AdmitDevicePlanParams, BindIdentityFreshInput, BindIdentityInputForms, BindIdentityPlanParams,
+    BoundIdentityOutput, CompensableRefusalProfile, CompensableRefusalProfileAdmissionReturn,
+    CoordinateQ17gPairingFreshInput, CoordinateQ17gPairingFreshInputConstructorParams,
+    CoordinateQ17gPairingFreshInputTryNewReturn, CoordinateQ17gPairingInputForms,
+    CoordinateQ17gPairingPlanParams, DeviceMutationFreshInput, DeviceMutationInputForms,
+    DeviceRegistryMutationOutput, IdentityCustodyCapability,
+    IdentityCustodyCapabilityAdmissionReturn, IdentityDevicePermission,
+    IdentityDevicePermissionAdmissionReturn, IdentityDeviceRole, IdentityDeviceRoleAdmissionReturn,
+    IdentityLocalPurgeTarget, IdentityLocalPurgeTargetAdmissionReturn, IdentityRecoveryMode,
+    IdentityRecoveryModeAdmissionReturn, IdentitySigningOrigin,
+    IdentitySigningOriginAdmissionReturn, IdentityStageCallParams,
+    IdentityStageCrashRepetitionBehavior, IdentityStageCrashRepetitionBehaviorAdmissionReturn,
+    IdentityStageCrossSlotRelation, IdentityStageCrossSlotRelationAdmissionReturn,
+    IdentityStageDeclarationDomain, IdentityStageDeclarationDomainAdmissionReturn,
+    IdentityStageDeclarationError, IdentityStageDeclarationSetKind,
+    IdentityStageDeclarationSetKindAdmissionReturn, IdentityStageFieldInheritance,
+    IdentityStageFinalityDeclaration, IdentityStageFinalityMode,
+    IdentityStageFinalityModeAdmissionReturn, IdentityStageFreshInput, IdentityStageIdentifier,
+    IdentityStageIdentifierAdmissionReturn, IdentityStageInnerFamilySelection,
+    IdentityStageInnerFamilySelectionAdmissionReturn, IdentityStageInputFormBundle,
+    IdentityStageInputSlot, IdentityStageInputSlotAdmissionReturn, IdentityStageInvocationEnvelope,
+    IdentityStageIrreversibleEffectDeclaration, IdentityStageMemberDeclaration,
+    IdentityStageMemberDeclarationConstructorParams, IdentityStageMemberDeclarationTryNewReturn,
+    IdentityStageOperationKind, IdentityStageOperationKindAdmissionReturn,
+    IdentityStageOperationPlanParams, IdentityStageOutput, IdentityStageOutputField,
+    IdentityStageOutputFieldAdmissionReturn, IdentityStageOutputFormBundle,
+    IdentityStageOutputFormBundleConstructorParams, IdentityStageOutputFormBundleTryNewReturn,
+    IdentityStageOutputFormDescriptor, IdentityStageOutputFormDescriptorAdmissionReturn,
+    IdentityStagePayload, IdentityStagePlanParameters,
+    IdentityStagePlanParametersConstructorParams, IdentityStagePlanParametersTryNewReturn,
+    IdentityStagePortParams, IdentityStageSideEffectDeclaration, IdentityStageUnconsumedInputs,
+    IdentitySubmissionMode, IdentitySubmissionModeAdmissionReturn, MAX_REVOCATION_VIEW_AGE_SECONDS,
+    MIN_CUSTODY_ADAPTER_VERSION, PairedReaderEnvelopeSyncOutput,
+    PairedReaderEnvelopeSyncOutputConstructorParams, PairedReaderEnvelopeSyncOutputTryNewReturn,
+    PurgeRevokedDeviceFreshInput, PurgeRevokedDeviceFreshInputConstructorParams,
+    PurgeRevokedDeviceFreshInputTryNewReturn, PurgeRevokedDeviceInputForms,
+    PurgeRevokedDevicePlanParams, PurgedRevokedDeviceOutput,
+    PurgedRevokedDeviceOutputConstructorParams, PurgedRevokedDeviceOutputTryNewReturn,
+    Q17gPairingChannelMode, Q17gPairingChannelModeAdmissionReturn, RecoverIdentityFreshInput,
+    RecoverIdentityInputForms, RecoverIdentityPlanParams, RecoveredIdentityOutput,
+    RegisterEnvelopeKeysFreshInput, RegisterEnvelopeKeysInputForms, RegisterEnvelopeKeysPlanParams,
+    RegisteredEnvelopeKeysOutput, RescopeDevicePlanParams, RevokeDevicePlanParams,
+    RevokedDeviceOutput, RotateAuthorityFreshInput, RotateAuthorityFreshInputConstructorParams,
+    RotateAuthorityFreshInputTryNewReturn, RotateAuthorityInputForms, RotateAuthorityPlanParams,
+    RotatePqKeyCommitmentFreshInput, RotatePqKeyCommitmentInputForms,
+    RotatePqKeyCommitmentPlanParams, RotatedAuthorityOutput,
+    RotatedAuthorityOutputConstructorParams, RotatedAuthorityOutputTryNewReturn,
+    RotatedPqKeyCommitmentOutput, UpgradeCustodyInPlaceFreshInput,
+    UpgradeCustodyInPlaceFreshInputConstructorParams, UpgradeCustodyInPlaceFreshInputTryNewReturn,
+    UpgradeCustodyInPlaceInputForms, UpgradeCustodyInPlacePlanParams, UpgradedCustodyOutput,
+    UpgradedCustodyOutputConstructorParams, UpgradedCustodyOutputTryNewReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitDevicePlanParamsOverrides, BindIdentityFreshInputOverrides,
+    BindIdentityInputFormsOverrides, BindIdentityPlanParamsOverrides, BoundIdentityOutputOverrides,
+    CoordinateQ17gPairingFreshInputConstructorParamsOverrides,
+    CoordinateQ17gPairingInputFormsOverrides, CoordinateQ17gPairingPlanParamsOverrides,
+    DeviceMutationFreshInputOverrides, DeviceMutationInputFormsOverrides,
+    DeviceRegistryMutationOutputOverrides, IdentityStageCallParamsOverrides,
+    IdentityStageFieldInheritanceOverrides, IdentityStageIrreversibleEffectDeclarationOverrides,
+    IdentityStageMemberDeclarationConstructorParamsOverrides,
+    IdentityStageOutputFormBundleConstructorParamsOverrides, IdentityStagePayloadOverrides,
+    IdentityStagePlanParametersConstructorParamsOverrides, IdentityStagePortParamsOverrides,
+    PairedReaderEnvelopeSyncOutputConstructorParamsOverrides,
+    PurgeRevokedDeviceFreshInputConstructorParamsOverrides, PurgeRevokedDeviceInputFormsOverrides,
+    PurgeRevokedDevicePlanParamsOverrides, PurgedRevokedDeviceOutputConstructorParamsOverrides,
+    RecoverIdentityFreshInputOverrides, RecoverIdentityInputFormsOverrides,
+    RecoverIdentityPlanParamsOverrides, RecoveredIdentityOutputOverrides,
+    RegisterEnvelopeKeysFreshInputOverrides, RegisterEnvelopeKeysInputFormsOverrides,
+    RegisterEnvelopeKeysPlanParamsOverrides, RegisteredEnvelopeKeysOutputOverrides,
+    RescopeDevicePlanParamsOverrides, RevokeDevicePlanParamsOverrides,
+    RevokedDeviceOutputOverrides, RotateAuthorityFreshInputConstructorParamsOverrides,
+    RotateAuthorityInputFormsOverrides, RotateAuthorityPlanParamsOverrides,
+    RotatePqKeyCommitmentFreshInputOverrides, RotatePqKeyCommitmentInputFormsOverrides,
+    RotatePqKeyCommitmentPlanParamsOverrides, RotatedAuthorityOutputConstructorParamsOverrides,
+    RotatedPqKeyCommitmentOutputOverrides,
+    UpgradeCustodyInPlaceFreshInputConstructorParamsOverrides,
+    UpgradeCustodyInPlaceInputFormsOverrides, UpgradeCustodyInPlacePlanParamsOverrides,
+    UpgradedCustodyOutputConstructorParamsOverrides, build_admit_device_plan_params,
+    build_bind_identity_fresh_input, build_bind_identity_input_forms,
+    build_bind_identity_plan_params, build_bound_identity_output,
+    build_coordinate_q17g_pairing_fresh_input,
+    build_coordinate_q17g_pairing_fresh_input_constructor_params,
+    build_coordinate_q17g_pairing_input_forms, build_coordinate_q17g_pairing_plan_params,
+    build_device_mutation_fresh_input, build_device_mutation_input_forms,
+    build_device_registry_mutation_output, build_identity_stage_call_params,
+    build_identity_stage_field_inheritance, build_identity_stage_irreversible_effect_declaration,
+    build_identity_stage_member_declaration,
+    build_identity_stage_member_declaration_constructor_params,
+    build_identity_stage_output_form_bundle,
+    build_identity_stage_output_form_bundle_constructor_params, build_identity_stage_payload,
+    build_identity_stage_plan_parameters, build_identity_stage_plan_parameters_constructor_params,
+    build_identity_stage_port_params, build_paired_reader_envelope_sync_output,
+    build_paired_reader_envelope_sync_output_constructor_params,
+    build_purge_revoked_device_fresh_input,
+    build_purge_revoked_device_fresh_input_constructor_params,
+    build_purge_revoked_device_input_forms, build_purge_revoked_device_plan_params,
+    build_purged_revoked_device_output, build_purged_revoked_device_output_constructor_params,
+    build_recover_identity_fresh_input, build_recover_identity_input_forms,
+    build_recover_identity_plan_params, build_recovered_identity_output,
+    build_register_envelope_keys_fresh_input, build_register_envelope_keys_input_forms,
+    build_register_envelope_keys_plan_params, build_registered_envelope_keys_output,
+    build_rescope_device_plan_params, build_revoke_device_plan_params, build_revoked_device_output,
+    build_rotate_authority_fresh_input, build_rotate_authority_fresh_input_constructor_params,
+    build_rotate_authority_input_forms, build_rotate_authority_plan_params,
+    build_rotate_pq_key_commitment_fresh_input, build_rotate_pq_key_commitment_input_forms,
+    build_rotate_pq_key_commitment_plan_params, build_rotated_authority_output,
+    build_rotated_authority_output_constructor_params, build_rotated_pq_key_commitment_output,
+    build_upgrade_custody_in_place_fresh_input,
+    build_upgrade_custody_in_place_fresh_input_constructor_params,
+    build_upgrade_custody_in_place_input_forms, build_upgrade_custody_in_place_plan_params,
+    build_upgraded_custody_output, build_upgraded_custody_output_constructor_params,
+};

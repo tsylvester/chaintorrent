@@ -1,36 +1,31 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling payment-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-payment-reconcile\packages\payment-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 35.81s
+    Blocking waiting for file lock on package cache
+   Compiling identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-stage-decl\packages\identity-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.18s
 ────────────
- Nextest run ID 68d5905c-2a84-439b-b91a-50a3fbaf6f14 with nextest profile: measure
-    Starting 28 tests across 1 binary (80 tests skipped)
-        PASS [   0.443s] ( 1/28) payment-port reconcile::test_observed_failures::reconcile_settles_no_effect_on_invoke_value_refusal_without_storing_error_text
-        PASS [   0.508s] ( 2/28) payment-port reconcile::test::escalation_reason_orders_spellings_and_wire_codes_canonically
-        PASS [   0.509s] ( 3/28) payment-port reconcile::test::builders_and_function_mock_produce_valid_defaults
-        PASS [   0.517s] ( 4/28) payment-port reconcile::test_inspect_and_escalation::reconcile_escalates_release_and_refund_when_precondition_lock_is_absent
-        PASS [   0.534s] ( 5/28) payment-port reconcile::test_store_lifecycle::reconcile_propagates_store_resume_errors_and_opaque_sources
-        PASS [   0.536s] ( 6/28) payment-port reconcile::test_invoke_and_settlement::reconcile_propagates_transient_ambiguous_and_non_replayed_invoke_errors
-        PASS [   0.538s] ( 7/28) payment-port reconcile::test_pre_dispatch_and_store::reconcile_refuses_non_output_products_and_single_use_expected_outcome_forms
-        PASS [   0.541s] ( 8/28) payment-port reconcile::test_observed_failures::reconcile_settles_replayed_failure_observation_from_invoke
-        PASS [   0.542s] ( 9/28) payment-port reconcile::test_inspect_and_escalation::reconcile_escalates_on_contradictory_external_lock_attributes
-        PASS [   0.542s] (10/28) payment-port reconcile::test::escalation_reason_boundary_admission_admits_known_and_refuses_unknown
-        PASS [   0.557s] (11/28) payment-port reconcile::test_reexecution_settled::reconcile_reexecutes_and_settles_unapplied_operations_including_freeze_cutover_and_chain_pq
-        PASS [   0.559s] (12/28) payment-port reconcile::test_store_lifecycle::reconcile_returns_already_settled_replay_without_invoking_payment_port
-        PASS [   0.562s] (13/28) payment-port reconcile::test_released_custody::reconcile_preserves_non_conformant_released_custody_without_dropping_wrappers
-        PASS [   0.569s] (14/28) payment-port reconcile::test_store_lifecycle::store_output_arm_matchers_refuse_every_unexpected_variant_fail_closed
-        PASS [   0.569s] (15/28) payment-port reconcile::test_observed_failures::reconcile_settles_deadline_elapsed_on_lapsed_delivery_release
-        PASS [   0.581s] (16/28) payment-port reconcile::test_inspect_and_escalation::reconcile_escalates_when_observed_settlement_tier_is_below_plan_minimum
-        PASS [   0.583s] (17/28) payment-port reconcile::test_pre_dispatch_and_store::reconcile_propagates_pre_dispatch_composition_refusal_unchanged
-        PASS [   0.588s] (18/28) payment-port reconcile::test_store_lifecycle::reconcile_propagates_store_settle_error_verbatim
-        PASS [   0.591s] (19/28) payment-port reconcile::test::formatting_equality_and_error_source_preserve_secret_free_diagnostics
-        PASS [   0.594s] (20/28) payment-port reconcile::test_inspect_and_escalation::reconcile_escalates_create_lock_when_external_state_is_already_terminal
-        PASS [   0.594s] (21/28) payment-port reconcile::test_inspect_and_escalation::reconcile_refuses_malformed_and_non_caip19_lock_snapshots
-        PASS [   0.598s] (22/28) payment-port reconcile::test_pre_dispatch_and_store::reconcile_refuses_missing_and_miskeyed_payment_member
-        PASS [   0.599s] (23/28) payment-port reconcile::test_inspect_and_escalation::reconcile_propagates_inspect_lock_status_errors_leaving_lease_unsettled
-        PASS [   0.602s] (24/28) payment-port reconcile::test_observed_failures::reconcile_settles_no_effect_and_recovers_single_use_intent_for_premature_or_replay_only
-        PASS [   0.603s] (25/28) payment-port reconcile::test_observed_failures::reconcile_settles_counterparty_occupied_on_conflicting_terminal_states
-        PASS [   0.605s] (26/28) payment-port reconcile::test_pre_dispatch_and_store::reconcile_refuses_zero_and_causally_inverted_timestamps
-        PASS [   0.605s] (27/28) payment-port reconcile::test_invoke_and_settlement::reconcile_settles_already_applied_external_state_across_all_three_operations
-        PASS [   0.618s] (28/28) payment-port reconcile::test_invoke_and_settlement::reconcile_refuses_non_conformant_settlement_outputs_ahead_of_store_settle
+ Nextest run ID 1c41ea43-7b2c-4371-9ee8-fb514c48dc65 with nextest profile: measure
+    Starting 19 tests across 1 binary
+        PASS [   0.328s] ( 1/19) identity-stage-port declaration::test::device_role_and_permission_policies_confine_control_branch_and_seed_to_root
+        PASS [   0.333s] ( 2/19) identity-stage-port declaration::test::operation_kind_projections_and_output_form_bijection_match_contract
+        PASS [   0.337s] ( 3/19) identity-stage-port declaration::test_outputs_and_diagnostics::output_constructors_and_projections_enforce_invariants_across_all_eleven_arms
+        PASS [   0.339s] ( 4/19) identity-stage-port declaration::test_plan_operations::operation_plan_params_order_follows_declared_variants_and_fields
+        PASS [   0.351s] ( 5/19) identity-stage-port declaration::test_member_and_plan::input_and_output_form_bundles_enforce_operation_alignment_and_provenance
+        PASS [   0.368s] ( 6/19) identity-stage-port declaration::test_fresh_inputs::coordinate_q17g_pairing_fresh_input_enforces_secret_coins_and_presence_forms
+        PASS [   0.371s] ( 7/19) identity-stage-port declaration::test_member_and_plan::member_declaration_try_new_refuses_every_empty_set_kind
+        PASS [   0.372s] ( 8/19) identity-stage-port declaration::test_outputs_and_diagnostics::runtime_containers_render_secret_free_diagnostics_and_support_ct_equality
+        PASS [   0.381s] ( 9/19) identity-stage-port declaration::test::recovery_mode_root_role_requirement_separates_root_seed_from_chain_history
+        PASS [   0.382s] (10/19) identity-stage-port declaration::test_outputs_and_diagnostics::declaration_error_display_and_source_cover_all_thirty_three_variants
+        PASS [   0.394s] (11/19) identity-stage-port declaration::test_member_and_plan::member_declaration_segregates_envelope_algebras_and_side_effect_keys
+        PASS [   0.404s] (12/19) identity-stage-port declaration::test_plan_parameters::plan_parameters_refuse_chain_origin_role_bind_and_register_violations
+        PASS [   0.410s] (13/19) identity-stage-port declaration::test::finality_and_side_effect_declarations_project_exact_postures
+        PASS [   0.411s] (14/19) identity-stage-port declaration::test_fresh_inputs::purge_custody_upgrade_and_authority_rotation_fresh_inputs_enforce_invariants
+        PASS [   0.411s] (15/19) identity-stage-port declaration::test_fresh_inputs::fresh_input_projects_forms_and_extracts_single_use_recovery_across_all_eleven_arms
+        PASS [   0.412s] (16/19) identity-stage-port declaration::test::signing_origin_policies_isolate_external_wallets_and_eip1193_from_pq_and_envelope_custody
+        PASS [   0.413s] (17/19) identity-stage-port declaration::test::closed_identifier_and_policy_sets_enforce_canonical_order_spellings_and_admission
+        PASS [   0.414s] (18/19) identity-stage-port declaration::test_plan_operations::plan_parameters_refuse_pairing_device_purge_custody_recovery_and_authority_violations
+        PASS [   0.423s] (19/19) identity-stage-port declaration::test_plan_parameters::valid_plan_parameters_project_exact_principal_intent_and_replay_modes
 ────────────
-     Summary [   0.619s] 28 tests run: 28 passed, 80 skipped
+     Summary [   0.424s] 19 tests run: 19 passed, 0 skipped

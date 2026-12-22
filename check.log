@@ -1,2 +1,5 @@
-    Checking payment-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-payment-reconcile\packages\payment-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.20s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-stage-decl\packages\identity-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.82s
