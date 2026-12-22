@@ -241,3 +241,82 @@
     doc = "",
     doc = " Also cross-references the stateful idempotency-store substitute in [`idempotency_store_port::port_substitute`]."
 )]
+
+mod dispatch;
+mod dispatch_rerun;
+mod error_impls;
+mod identifiers;
+mod interface;
+mod interface_errors;
+mod interface_identifiers;
+mod interface_outcomes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outcomes;
+mod settlement;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_errors_and_mock;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_inspect_commit_and_refusal;
+#[cfg(test)]
+mod test_inspect_settlement;
+#[cfg(test)]
+mod test_ports_and_telemetry;
+#[cfg(test)]
+mod test_pre_dispatch;
+#[cfg(test)]
+mod test_pre_dispatch_forms_and_plan;
+#[cfg(test)]
+mod test_rerun;
+#[cfg(test)]
+mod test_rerun_absent;
+#[cfg(test)]
+mod test_rerun_claim_lineage;
+#[cfg(test)]
+mod test_rerun_non_conformant;
+#[cfg(test)]
+mod test_rerun_settled_and_store;
+#[cfg(test)]
+mod test_store_errors;
+#[cfg(test)]
+mod test_store_resume;
+mod validation;
+
+pub use self::dispatch::reconcile_delivery_stage;
+
+pub use self::interface::{
+    DeliveryStageEscalationReason, DeliveryStageEscalationReasonAdmissionReturn,
+    DeliveryStageReconcileDeps, DeliveryStageReconcileDomain,
+    DeliveryStageReconcileDomainAdmissionReturn, DeliveryStageReconcileError,
+    DeliveryStageReconcileErrorKind, DeliveryStageReconcileErrorKindAdmissionReturn,
+    DeliveryStageReconcileEscalation, DeliveryStageReconcileFn, DeliveryStageReconcileFuture,
+    DeliveryStageReconcileIdentifierError, DeliveryStageReconcileOutcome,
+    DeliveryStageReconcileOutcomeKind, DeliveryStageReconcileOutcomeKindAdmissionReturn,
+    DeliveryStageReconcileParams, DeliveryStageReconcilePayload, DeliveryStageReconcilePortDefect,
+    DeliveryStageReconcilePortDefectAdmissionReturn, DeliveryStageReconcileReturn,
+    ReconciledAbsentRecord, ReconciledExternalSettlement, ReconciledLiveLease,
+    ReconciledObservedRefusalReplay, ReconciledObservedRefusalSettlement,
+    ReconciledPendingSettlement, ReconciledRerunSettlement, ReconciledSettledReplay,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeliveryStageReconcileDepsOverrides, DeliveryStageReconcileEscalationOverrides,
+    DeliveryStageReconcileParamsOverrides, DeliveryStageReconcilePayloadOverrides,
+    ReconciledAbsentRecordOverrides, ReconciledExternalSettlementOverrides,
+    ReconciledLiveLeaseOverrides, ReconciledObservedRefusalReplayOverrides,
+    ReconciledObservedRefusalSettlementOverrides, ReconciledPendingSettlementOverrides,
+    ReconciledRerunSettlementOverrides, ReconciledSettledReplayOverrides,
+    build_delivery_stage_reconcile_deps, build_delivery_stage_reconcile_escalation,
+    build_delivery_stage_reconcile_params, build_delivery_stage_reconcile_payload,
+    build_reconciled_absent_record, build_reconciled_external_settlement,
+    build_reconciled_live_lease, build_reconciled_observed_refusal_replay,
+    build_reconciled_observed_refusal_settlement, build_reconciled_pending_settlement,
+    build_reconciled_rerun_settlement, build_reconciled_settled_replay,
+    mock_reconcile_delivery_stage,
+};

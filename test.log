@@ -1,20 +1,45 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
 ────────────
- Nextest run ID 2fc074d0-8917-4955-82a0-f1be901cce87 with nextest profile: measure
-    Starting 13 tests across 1 binary (80 tests skipped)
-        PASS [   0.210s] ( 1/13) clock-port call::test_contract_types::clock_contract_violation_renders_canonical_display_and_exposes_typed_error_sources
-        PASS [   0.249s] ( 2/13) clock-port call::test_contract_types::producer_and_consumer_contract_builders_apply_defaults_and_independent_overrides
-        PASS [   0.249s] ( 3/13) clock-port call::test_refusals_and_propagation::call_clock_refuses_unwired_identifier_before_envelope_or_acceptance_checks
-        PASS [   0.253s] ( 4/13) clock-port call::test_telemetry_errors::call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch
-        PASS [   0.279s] ( 5/13) clock-port call::test_contracts::producer_contract_runner_verifies_all_declared_forms_and_detects_violations
-        PASS [   0.283s] ( 6/13) clock-port call::test::call_clock_dispatches_all_four_admitted_forms_and_satisfies_function_pointer_surface
-        PASS [   0.283s] ( 7/13) clock-port call::test_refusals_and_propagation::call_clock_refuses_resume_by_key_before_form_acceptance_or_port_invocation
-        PASS [   0.283s] ( 8/13) clock-port call::test_refusals_and_propagation::call_clock_refuses_divergent_emitted_output_form_on_timestamp_output_slot
-        PASS [   0.290s] ( 9/13) clock-port call::test::wired_clock_member_debug_formats_declaration_and_elides_opaque_port_handle
-        PASS [   0.307s] (10/13) clock-port call::test_refusals_and_propagation::call_clock_refuses_all_five_input_form_acceptance_violations_without_invoking_port
-        PASS [   0.324s] (11/13) clock-port call::test_refusals_and_propagation::call_clock_propagates_port_errors_unchanged_with_opaque_member_downcast_fidelity
-        PASS [   0.323s] (12/13) clock-port call::test_contracts::consumer_contract_runner_verifies_acceptance_boundaries_malformed_refusals_and_detects_defects
-        PASS [   0.329s] (13/13) clock-port call::test_telemetry::call_clock_emits_info_outcome_inside_non_guard_retaining_clock_call_span
+ Nextest run ID 45ea0d6e-b190-43a7-80ff-b3a62293f0e9 with nextest profile: measure
+    Starting 38 tests across 1 binary (124 tests skipped)
+        PASS [   0.531s] ( 1/38) delivery-stage-port reconcile::test_inspect_settlement::settled_snapshot_below_minimum_tier_renews_lease_and_returns_still_pending
+        PASS [   0.535s] ( 2/38) delivery-stage-port reconcile::test_errors_and_mock::mock_reconcile_delivery_stage_conforms_to_fn_signature
+        PASS [   0.582s] ( 3/38) delivery-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_all_inconsistent_admitted_output_forms
+        PASS [   0.592s] ( 4/38) delivery-stage-port reconcile::test_inspect_settlement::settled_snapshot_on_handover_escalates_single_use_custody_unavailable
+        PASS [   0.618s] ( 5/38) delivery-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_unselected_delivery_member_and_emits_telemetry
+        PASS [   0.650s] ( 6/38) delivery-stage-port reconcile::test_rerun_settled_and_store::rerun_settles_across_primary_delivery_operations_and_saga_hooks
+        PASS [   0.655s] ( 7/38) delivery-stage-port reconcile::test_inspect_settlement::inspection_error_preserves_delivery_error_and_emits_lapsed_lease_event
+        PASS [   0.712s] ( 8/38) delivery-stage-port reconcile::test::closed_identifiers_round_trip_spellings_and_wire_codes_and_fail_closed
+        PASS [   0.710s] ( 9/38) delivery-stage-port reconcile::test_inspect_commit_and_refusal::observed_refusal_snapshot_settles_and_releases_unconsumed_custody_on_no_effect
+        PASS [   0.717s] (10/38) delivery-stage-port reconcile::test_rerun_claim_lineage::rerun_settles_issuance_secret_handover_and_persists_claim_once_custody
+        PASS [   0.718s] (11/38) delivery-stage-port reconcile::test_pre_dispatch_forms_and_plan::pre_dispatch_refuses_store_plan_missing_required_operations_in_ascending_order
+        PASS [   0.733s] (12/38) delivery-stage-port reconcile::test_inspect_settlement::settled_snapshot_non_conformant_envelopes_fail_closed
+        PASS [   0.733s] (13/38) delivery-stage-port reconcile::test_rerun::rerun_ambiguous_or_post_effect_errors_escalate
+        PASS [   0.742s] (14/38) delivery-stage-port reconcile::test::reconcile_outcome_kind_and_safe_debug_cover_all_nine_arms
+        PASS [   0.759s] (15/38) delivery-stage-port reconcile::test::closed_set_identifiers_and_ordered_structs_follow_canonical_ord
+        PASS [   0.761s] (16/38) delivery-stage-port reconcile::test::outcome_kind_projections_match_terminal_and_escalation_contract
+        PASS [   0.751s] (17/38) delivery-stage-port reconcile::test_errors_and_mock::reconcile_error_and_identifier_error_projections_downcast_and_secret_free_formatting
+        PASS [   0.753s] (18/38) delivery-stage-port reconcile::test_rerun_absent::absent_observation_settles_no_effect_when_rerun_disallowed_or_single_shot
+        PASS [   0.756s] (19/38) delivery-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_missing_delivery_only_ownership_guard
+        PASS [   0.760s] (20/38) delivery-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_zero_start_timestamp
+        PASS [   0.760s] (21/38) delivery-stage-port reconcile::test_rerun_non_conformant::rerun_non_conformant_outputs_fail_closed_across_all_defect_kinds
+        PASS [   0.764s] (22/38) delivery-stage-port reconcile::test_inspect_commit_and_refusal::settled_from_external_observation_commits_durably_and_replays_settled
+        PASS [   0.765s] (23/38) delivery-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_disallowed_execution_scopes
+        PASS [   0.776s] (24/38) delivery-stage-port reconcile::test_rerun::rerun_pre_effect_or_conflict_error_propagates_and_emits_rerun_event
+        PASS [   0.777s] (25/38) delivery-stage-port reconcile::test_inspect_settlement::snapshot_operation_mismatch_and_pre_issue_timestamp_fail_closed
+        PASS [   0.780s] (26/38) delivery-stage-port reconcile::test_store_errors::store_renew_and_settle_errors_propagate_verbatim
+        PASS [   0.788s] (27/38) delivery-stage-port reconcile::test_inspect_commit_and_refusal::pending_snapshot_renews_lease_and_returns_still_pending
+        PASS [   0.809s] (28/38) delivery-stage-port reconcile::test_rerun::rerun_replayed_failure_and_value_refusal_settle_observed_refusal
+        PASS [   0.278s] (29/38) delivery-stage-port reconcile::test_store_resume::resume_propagates_store_errors_preserving_opaque_member_source
+        PASS [   0.818s] (30/38) delivery-stage-port reconcile::test_rerun_absent::absent_under_reconcile_lapsed_lease_without_dedup_escalates
+        PASS [   0.236s] (31/38) delivery-stage-port reconcile::test_store_resume::resume_short_circuits_on_already_settled_outputs
+        PASS [   0.311s] (32/38) delivery-stage-port reconcile::test_store_resume::pending_reconcile_future_drops_cleanly_with_zero_leaked_span_guards
+        PASS [   0.241s] (33/38) delivery-stage-port reconcile::test_store_resume::resume_short_circuits_on_live_lease_held
+        PASS [   0.877s] (34/38) delivery-stage-port reconcile::test::reconcile_deps_debug_renders_keys_only
+        PASS [   0.872s] (35/38) delivery-stage-port reconcile::test_rerun_claim_lineage::rerun_settles_across_multi_use_claim_lineage_modes
+        PASS [   0.890s] (36/38) delivery-stage-port reconcile::test_pre_dispatch_forms_and_plan::pre_dispatch_refuses_invalid_expected_outcome_forms
+        PASS [   0.244s] (37/38) delivery-stage-port reconcile::test_store_resume::resume_short_circuits_on_record_absent_in_store
+        PASS [   0.313s] (38/38) delivery-stage-port reconcile::test_store_resume::resume_short_circuits_on_already_settled_observed_refusal
 ────────────
-     Summary [   0.330s] 13 tests run: 13 passed, 80 skipped
+     Summary [   0.905s] 38 tests run: 38 passed, 124 skipped
