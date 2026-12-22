@@ -1,12 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
-   Doc-tests publish_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+   Doc-tests payment_port
 
 running 4 tests
-test packages\publish-stage-port\src\error\interface_error.rs - error::interface_error::PublishStageErrorBuildError (line 463) ... ok
-test packages\publish-stage-port\src\error\interface.rs - error::interface::PublishStageDisposition (line 67) ... ok
-test packages\publish-stage-port\src\error\interface.rs - error::interface::PublishStageSingleUseInput (line 352) ... ok
-test packages\publish-stage-port\src\error\interface_error.rs - error::interface_error::PublishStageError (line 318) ... ok
+test packages\payment-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::PaymentPortSubstitute (line 114) ... ok
+test packages\payment-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::PaymentSubstituteDomain (line 39) ... ok
+test packages\payment-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_payment_port_contract (line 53) ... ok
+test packages\payment-port\src\port_substitute\interface_contract.rs - port_substitute::interface_contract::PaymentSubstituteSubjectFactory (line 162) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.07s
 
-all doctests ran in 1.53s; merged doctests compilation took 1.40s
+all doctests ran in 2.55s; merged doctests compilation took 2.25s

@@ -352,3 +352,119 @@
 //!   Decision: collects `member_id`, all verified `PaymentPortContractCheck` entries, baseline producer and consumer reports, and `reconciliation_cases_verified` into `PaymentPortContractReport` (`LC-05`, `LC-10`, `RO-02`, `XA-03`, `BS28`).
 //!   Dependency: `run_payment_producer_contract`, `run_payment_consumer_contract`, `call_payment`, `admit_payment_composition`, `reconcile_payment_lease`, `IPaymentPort::inspect_lock_status`, `call_idempotency_store`, and `IdempotencyStorePortSubstitute`.
 //!   Outcome: resolves to `Ok(PaymentPortContractReport)`.
+
+mod contract_checks;
+mod contract_checks_expiry;
+mod contract_checks_status;
+mod contract_helpers;
+mod contract_payloads;
+mod contract_reconcile;
+mod contract_reconcile_store;
+mod contract_runner;
+mod error_fmt;
+mod identifiers_and_errors;
+mod interface;
+mod interface_contract;
+mod interface_identifiers_and_errors;
+mod interface_substitute;
+mod mock;
+mod mock_contract;
+mod mock_control;
+mod setup_and_control;
+mod substitute_fresh;
+mod substitute_fresh_settlement;
+mod substitute_helpers;
+mod substitute_invoke;
+mod substitute_resume;
+mod substitute_resume_exec;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_control_plane;
+#[cfg(test)]
+mod test_format_and_sources;
+#[cfg(test)]
+mod test_invoke_guards;
+#[cfg(test)]
+mod test_invoke_lifecycle;
+#[cfg(test)]
+mod test_invoke_release_refund;
+#[cfg(test)]
+mod test_invoke_replay;
+#[cfg(test)]
+mod test_invoke_resume;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_setup_and_control;
+
+pub use self::contract_runner::run_payment_port_contract;
+pub use self::interface::{
+    AdvancePaymentClockParams, AdvancePaymentClockPayload, AdvancePaymentClockReturn,
+    AdvancePortContractClockParams, AdvancePortContractClockPayload,
+    AdvancePortContractClockReturn, ConfigurePortContractBalanceParams,
+    ConfigurePortContractBalancePayload, ConfigurePortContractBalanceReturn,
+    IPaymentPortContractDriver, IPaymentPortContractSubjectFactory, InspectPaymentSubstituteParams,
+    InspectPaymentSubstitutePayload, MIN_SUBSTITUTE_UNIX_SECONDS, PaymentAccountAssetKey,
+    PaymentAccountBalanceUpdated, PaymentClockAdvanced, PaymentPortContractCheck,
+    PaymentPortContractCheckAdmissionReturn, PaymentPortContractFuture, PaymentPortContractReport,
+    PaymentPortContractReturn, PaymentPortContractRunnerDeps, PaymentPortContractRunnerParams,
+    PaymentPortContractRunnerPayload, PaymentPortContractViolation, PaymentPortSubstitute,
+    PaymentPortSubstituteConstructorParams, PaymentPortSubstituteTryNewReturn,
+    PaymentServiceStateTransitioned, PaymentSettlementTierUpdated, PaymentSubstituteControlError,
+    PaymentSubstituteDomain, PaymentSubstituteDomainAdmissionReturn, PaymentSubstituteMemberError,
+    PaymentSubstituteServiceState, PaymentSubstituteServiceStateAdmissionReturn,
+    PaymentSubstituteSetupError, PaymentSubstituteSnapshot, PaymentSubstituteSubjectFactory,
+    PaymentSubstituteSubjectFactoryConstructorParams, PaymentSubstituteSubjectFactoryTryNewReturn,
+    PreparePaymentPortContractSubjectParams, PreparePaymentPortContractSubjectPayload,
+    PreparePaymentPortContractSubjectReturn, PreparedPaymentPortContractSubject,
+    QueryPortContractBalanceParams, QueryPortContractBalancePayload,
+    QueryPortContractBalanceReturn, ResumablePaymentSeeded, RunPaymentPortContractFn,
+    SUBSTITUTE_SETTLEMENT_DIGEST_KEY_BYTES, SeedResumablePaymentParams,
+    SeedResumablePaymentPayload, SeedResumablePaymentReturn, SetPaymentAccountBalanceParams,
+    SetPaymentAccountBalancePayload, SetPaymentAccountBalanceReturn,
+    SetPaymentSettlementTierParams, SetPaymentSettlementTierPayload,
+    SetPaymentSettlementTierReturn, SharedPaymentPortContractDriver,
+    SharedPaymentPortContractSubjectFactory, TransitionPaymentServiceStateParams,
+    TransitionPaymentServiceStatePayload,
+};
+pub use self::mock::{
+    AdvancePaymentClockParamsOverrides, AdvancePaymentClockPayloadOverrides,
+    AdvancePortContractClockParamsOverrides, AdvancePortContractClockPayloadOverrides,
+    ConfigurePortContractBalanceParamsOverrides, ConfigurePortContractBalancePayloadOverrides,
+    InspectPaymentSubstituteParamsOverrides, InspectPaymentSubstitutePayloadOverrides,
+    PaymentAccountAssetKeyOverrides, PaymentAccountBalanceUpdatedOverrides,
+    PaymentClockAdvancedOverrides, PaymentPortContractReportOverrides,
+    PaymentPortContractRunnerDepsOverrides, PaymentPortContractRunnerParamsOverrides,
+    PaymentPortContractRunnerPayloadOverrides, PaymentPortSubstituteConstructorParamsOverrides,
+    PaymentServiceStateTransitionedOverrides, PaymentSettlementTierUpdatedOverrides,
+    PaymentSubstituteSnapshotOverrides, PaymentSubstituteSubjectFactoryConstructorParamsOverrides,
+    PreparePaymentPortContractSubjectParamsOverrides,
+    PreparePaymentPortContractSubjectPayloadOverrides, PreparedPaymentPortContractSubjectOverrides,
+    QueryPortContractBalanceParamsOverrides, QueryPortContractBalancePayloadOverrides,
+    ResumablePaymentSeededOverrides, SeedResumablePaymentParamsOverrides,
+    SeedResumablePaymentPayloadOverrides, SetPaymentAccountBalanceParamsOverrides,
+    SetPaymentAccountBalancePayloadOverrides, SetPaymentSettlementTierParamsOverrides,
+    SetPaymentSettlementTierPayloadOverrides, TransitionPaymentServiceStateParamsOverrides,
+    TransitionPaymentServiceStatePayloadOverrides, build_advance_payment_clock_params,
+    build_advance_payment_clock_payload, build_advance_port_contract_clock_params,
+    build_advance_port_contract_clock_payload, build_configure_port_contract_balance_params,
+    build_configure_port_contract_balance_payload, build_inspect_payment_substitute_params,
+    build_inspect_payment_substitute_payload, build_payment_account_asset_key,
+    build_payment_account_balance_updated, build_payment_clock_advanced,
+    build_payment_port_contract_report, build_payment_port_contract_runner_deps,
+    build_payment_port_contract_runner_params, build_payment_port_contract_runner_payload,
+    build_payment_port_substitute, build_payment_port_substitute_constructor_params,
+    build_payment_service_state_transitioned, build_payment_settlement_tier_updated,
+    build_payment_substitute_snapshot, build_payment_substitute_subject_factory,
+    build_payment_substitute_subject_factory_constructor_params,
+    build_prepare_payment_port_contract_subject_params,
+    build_prepare_payment_port_contract_subject_payload,
+    build_prepared_payment_port_contract_subject, build_query_port_contract_balance_params,
+    build_query_port_contract_balance_payload, build_resumable_payment_seeded,
+    build_seed_resumable_payment_params, build_seed_resumable_payment_payload,
+    build_set_payment_account_balance_params, build_set_payment_account_balance_payload,
+    build_set_payment_settlement_tier_params, build_set_payment_settlement_tier_payload,
+    build_transition_payment_service_state_params, build_transition_payment_service_state_payload,
+    mock_run_payment_port_contract,
+};

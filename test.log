@@ -1,32 +1,24 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling publish-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-publish-stage-error\packages\publish-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.84s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
 ────────────
- Nextest run ID 28841568-1f78-4688-9aaa-66b46cc2931f with nextest profile: measure
-    Starting 24 tests across 1 binary (15 tests skipped)
-        PASS [   0.303s] ( 1/24) publish-stage-port error::test_error_inspection_and_recovery::build_error_preserves_recovery_parts_and_implements_outer_equality
-        PASS [   0.305s] ( 2/24) publish-stage-port error::test_error_inspection_and_recovery::error_cause_inspection_and_opaque_member_source_downcasting_match_and_mismatch
-        PASS [   0.349s] ( 3/24) publish-stage-port error::test_error_inspection_and_recovery::single_use_recovery_preserves_order_and_handles_empty_errors
-        PASS [   0.381s] ( 4/24) publish-stage-port error::test_single_use_and_refusal::single_use_input_inspect_projects_form_kind_and_slot_across_all_eight_variants
-        PASS [   0.402s] ( 5/24) publish-stage-port error::test::narrowed_dispositions_widen_and_project_canonical_spellings
-        PASS [   0.417s] ( 6/24) publish-stage-port error::test_error_construction::try_new_admits_valid_refusal_and_member_source_without_artificial_input_cap_and_mocks_build_cleanly
-        PASS [   0.420s] ( 7/24) publish-stage-port error::test_error_formatting::debug_and_display_across_all_fifteen_types_are_secret_free_and_actionable
-        PASS [   0.426s] ( 8/24) publish-stage-port error::test_narrowed_refusal::narrowed_refusal_details_project_kind_and_widen_verbatim
-        PASS [   0.427s] ( 9/24) publish-stage-port declaration::test_declarations_and_error::member_declaration_enforces_custody_finality_keys_chain_pq_closure_and_valid_lookups
-        PASS [   0.427s] (10/24) publish-stage-port error::test_single_use_and_refusal::refusal_detail_projects_kind_and_enforces_disposition_admissibility_matrix
-        PASS [   0.447s] (11/24) publish-stage-port error::test::recovery_actions_emit_distinct_safe_non_bypass_guidance_messages
-        PASS [   0.454s] (12/24) publish-stage-port error::test_single_use_and_refusal::single_use_input_constant_time_equality_handles_same_and_distinct_variants
-        PASS [   0.456s] (13/24) publish-stage-port error::test::disposition_gates_single_use_recovery_to_pre_effect_variants_only
-        PASS [   0.457s] (14/24) publish-stage-port declaration::test_error::declaration_error_display_and_source_cover_all_variants
-        PASS [   0.458s] (15/24) publish-stage-port error::test::closed_identifiers_have_distinct_snake_case_spellings_and_round_trip
-        PASS [   0.459s] (16/24) publish-stage-port error::test_error_construction::infallible_constructors_build_all_five_legal_error_shapes_accurately
-        PASS [   0.460s] (17/24) publish-stage-port error::test_error_validation::try_new_refuses_forbidden_single_use_inputs_for_refusals_and_member_sources
-        PASS [   0.461s] (18/24) publish-stage-port error::test_error_validation::try_new_refuses_incompatible_disposition_and_preserves_moved_inputs
-        PASS [   0.463s] (19/24) publish-stage-port error::test_single_use_and_refusal::single_use_input_form_projects_kind_slot_order_and_display
-        PASS [   0.467s] (20/24) publish-stage-port error::test::closed_identifiers_refuse_unknown_boundary_names_with_exact_domain
-        PASS [   0.468s] (21/24) publish-stage-port declaration::test_declarations_and_error::finality_declaration_enforces_irreversibility_and_post_effect_ordering
-        PASS [   0.471s] (22/24) publish-stage-port declaration::test_declarations_and_error::member_declaration_refuses_every_empty_collection_with_exact_set_kind
-        PASS [   0.471s] (23/24) publish-stage-port error::test_error_inspection_and_recovery::outer_equality_compares_refusal_fields_and_ignores_opaque_member_source_identity
-        PASS [   0.483s] (24/24) publish-stage-port error::test::closed_set_all_arrays_are_strictly_ascending_and_match_btree_set_order
+ Nextest run ID 417739c3-e014-439d-9c15-f4643fd4260a with nextest profile: measure
+    Starting 17 tests across 1 binary (131 tests skipped)
+        PASS [   0.215s] ( 1/17) payment-port port_substitute::test_invoke_resume::invoke_resume_by_key_handles_replay_seeded_execution_replayed_failure_and_unknown
+        PASS [   0.243s] ( 2/17) payment-port port_substitute::test_invoke_guards::invoke_refuses_invalid_plan_unbound_asset_and_operation_mismatch_with_recovery
+        PASS [   0.252s] ( 3/17) payment-port port_substitute::test::closed_set_identifiers_and_account_keys_enforce_canonical_order_and_admission
+        PASS [   0.316s] ( 4/17) payment-port port_substitute::test_invoke_guards::invoke_enforces_outer_edge_service_state_refusals_and_timeout_recovery
+        PASS [   0.326s] ( 5/17) payment-port port_substitute::test_setup_and_control::subject_factory_prepare_and_contract_driver_enforce_invariants
+        PASS [   0.330s] ( 6/17) payment-port port_substitute::test_invoke_lifecycle::create_lock_and_inspect_lock_status_enforce_funding_uniqueness_and_notification_drop
+        PASS [   0.333s] ( 7/17) payment-port port_substitute::test_invoke_guards::invoke_refuses_fresh_form_tier_and_receipt_mismatches_with_recovery
+        PASS [   0.336s] ( 8/17) payment-port port_substitute::test_setup_and_control::subject_factory_try_new_enforces_all_validation_rules
+        PASS [   0.338s] ( 9/17) payment-port port_substitute::test_invoke_release_refund::release_on_delivery_and_refund_on_expiry_enforce_lifecycle_and_balances
+        PASS [   0.339s] (10/17) payment-port port_substitute::test_port_contract::run_payment_port_contract_refuses_invalid_runner_params
+        PASS [   0.342s] (11/17) payment-port port_substitute::test_format_and_sources::formatting_is_secret_free_and_error_sources_delegate_strictly_on_wrapped_variants
+        PASS [   0.344s] (12/17) payment-port port_substitute::test_setup_and_control::substitute_try_new_enforces_setup_invariants_and_creates_valid_instance
+        PASS [   0.350s] (13/17) payment-port port_substitute::test_invoke_replay::invoke_refuses_intent_nonce_and_delivery_interval_replays_independent_of_signature
+        PASS [   0.355s] (14/17) payment-port port_substitute::test_invoke_guards::invoke_refuses_idempotency_fingerprint_conflict_and_superseded_fencing_token
+        PASS [   0.356s] (15/17) payment-port port_substitute::test_control_plane::substitute_control_plane_and_snapshot_inspection_cover_all_branches
+        PASS [   0.435s] (16/17) payment-port port_substitute::test_port_contract::run_payment_port_contract_surfaces_preparation_driver_baseline_and_behavioral_violations
+        PASS [   0.463s] (17/17) payment-port port_substitute::test_port_contract::run_payment_port_contract_passes_for_native_and_contract_asset_and_mock_matches_signature
 ────────────
-     Summary [   0.483s] 24 tests run: 24 passed, 15 skipped
+     Summary [   0.464s] 17 tests run: 17 passed, 131 skipped
