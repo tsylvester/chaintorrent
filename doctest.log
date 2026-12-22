@@ -1,13 +1,15 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
-   Doc-tests publisher_proof_port
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+   Doc-tests resolution_stage_port
 
-running 5 tests
-test packages\publisher-proof-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_publisher_proof_port_contract (line 29) ... ok
-test packages\publisher-proof-port\src\port_substitute\interface.rs - port_substitute::interface::PublisherProofSubstituteServiceMode (line 49) ... ok
-test packages\publisher-proof-port\src\port_substitute\interface_contract.rs - port_substitute::interface_contract::PublisherProofPortContractError (line 107) ... ok
-test packages\publisher-proof-port\src\port_substitute\interface.rs - port_substitute::interface::PublisherProofOuterEdgeScenario (line 115) ... ok
-test packages\publisher-proof-port\src\port_substitute\substitute.rs - port_substitute::substitute::InMemoryPublisherProofPortSubstitute::try_new (line 130) ... ok
+running 4 tests
+test packages\resolution-stage-port\src\error\interface_error.rs - error::interface_error::ResolutionStageError (line 344) ... ok
+test packages\resolution-stage-port\src\error\interface_error.rs - error::interface_error::SourceExhaustionReport (line 47) ... ok
+test packages\resolution-stage-port\src\error\interface.rs - error::interface::ResolutionStageDisposition (line 48) ... ok
+test packages\resolution-stage-port\src\error\interface.rs - error::interface::CiphertextSourceStage (line 215) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.01s
 
-all doctests ran in 2.13s; merged doctests compilation took 1.98s
+all doctests ran in 1.49s; merged doctests compilation took 1.38s

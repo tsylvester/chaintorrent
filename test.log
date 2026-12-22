@@ -1,33 +1,46 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-publisher-proof-sub\packages\publisher-proof-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.98s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
 ────────────
- Nextest run ID 204d5c87-cd44-44e3-bd6e-2f12cf8e7835 with nextest profile: measure
-    Starting 25 tests across 1 binary (105 tests skipped)
-        PASS [   0.332s] ( 1/25) publisher-proof-port port_substitute::test_ordering_and_errors::outer_edge_scenario_maps_exact_expected_dispositions
-        PASS [   0.359s] ( 2/25) publisher-proof-port port_substitute::test_ordering_and_errors::closed_enums_preserve_ascending_order_spellings_and_nonzero_wire_codes
-        PASS [   0.404s] ( 3/25) publisher-proof-port port_substitute::test_substitute_verify::verify_proof_simulates_all_outer_edge_modes_ahead_of_decoding
-        PASS [   0.413s] ( 4/25) publisher-proof-port port_substitute::test_ordering_and_errors::debug_formatting_is_secret_free_and_poison_safe
-        PASS [   0.414s] ( 5/25) publisher-proof-port port_substitute::test_substitute_controls::try_new_admits_valid_state_and_accessors_do_not_lock
-        PASS [   0.421s] ( 6/25) publisher-proof-port port_substitute::test_ordering_and_errors::oauth_token_digest_produces_deterministic_domain_separated_keyed_digest
-        PASS [   0.428s] ( 7/25) publisher-proof-port port_substitute::test_substitute_verify_verdicts::verify_proof_refuses_every_revocation_and_forged_bundle_dimension
-        PASS [   0.442s] ( 8/25) publisher-proof-port port_substitute::test_ordering_and_errors::sigstore_bundle_digest_refuses_empty_and_oversized_bundles
-        PASS [   0.442s] ( 9/25) publisher-proof-port port_substitute::test_ordering_and_errors::sigstore_bundle_digest_computes_deterministic_roots_within_bounds
-        PASS [   0.430s] (10/25) publisher-proof-port port_substitute::test_substitute_verify_verdicts::verify_proof_emits_maintainer_oauth_verdicts_without_token_or_identity_commitment
-        PASS [   0.445s] (11/25) publisher-proof-port port_substitute::test_port_contract_failures::port_contract_refuses_setup_and_fixture_violations
-        PASS [   0.450s] (12/25) publisher-proof-port port_substitute::test_substitute_verify::verify_proof_fails_closed_when_state_lock_is_poisoned
-        PASS [   0.465s] (13/25) publisher-proof-port port_substitute::test_substitute_verify::verify_proof_refuses_malformed_evidence_encoding_when_healthy
-        PASS [   0.467s] (14/25) publisher-proof-port port_substitute::test_ordering_and_errors::substitute_and_contract_errors_render_canonical_display_and_exact_sources
-        PASS [   0.471s] (15/25) publisher-proof-port port_substitute::test_substitute_controls::control_setters_update_state_and_snapshot_reflects_every_field
-        PASS [   0.477s] (16/25) publisher-proof-port port_substitute::test_substitute_controls::control_setters_and_snapshot_fail_closed_on_poisoned_lock
-        PASS [   0.479s] (17/25) publisher-proof-port port_substitute::test_port_contract_failures::port_contract_detects_valid_rejection_verdict_drift_and_secret_leaks
-        PASS [   0.482s] (18/25) publisher-proof-port port_substitute::test_substitute_verify::verify_proof_maps_every_acceptance_refusal_before_decoding
-        PASS [   0.495s] (19/25) publisher-proof-port port_substitute::test_port_contract_failures::port_contract_detects_policy_revocation_outer_edge_and_cancel_failures
-        PASS [   0.498s] (20/25) publisher-proof-port port_substitute::test_substitute_verify::verify_proof_refuses_maintainer_oauth_when_upstream_provenance_is_marked_available
-        PASS [   0.502s] (21/25) publisher-proof-port port_substitute::test_substitute_controls::control_setters_refuse_invalid_inputs_without_mutating_state
-        PASS [   0.503s] (22/25) publisher-proof-port port_substitute::test_ordering_and_errors::oauth_token_digest_refuses_non_verification_form_and_oversized_length
-        PASS [   0.510s] (23/25) publisher-proof-port port_substitute::test_substitute_controls::try_new_refuses_every_invalid_initial_state_field
-        PASS [   0.516s] (24/25) publisher-proof-port port_substitute::test_substitute_verify_verdicts::verify_proof_emits_provenance_verdicts_honors_overrides_and_caps_history
-        PASS [   0.539s] (25/25) publisher-proof-port port_substitute::test_port_contract::substitutes_pass_port_producer_and_consumer_contracts_for_both_members
+ Nextest run ID 88a866cd-d063-4752-85b9-232148fb9e62 with nextest profile: measure
+    Starting 39 tests across 1 binary (13 tests skipped)
+        PASS [   0.440s] ( 1/39) resolution-stage-port declaration::test_health_and_error::output_sum_projections_and_declaration_error_display_cover_all_variants
+        PASS [   0.452s] ( 2/39) resolution-stage-port declaration::test_health_and_error::independence_report_and_health_output_try_new_enforce_pr12_and_si13
+        PASS [   0.460s] ( 3/39) resolution-stage-port error::test::closed_identifiers_have_distinct_spellings_and_wire_codes_that_round_trip
+        PASS [   0.460s] ( 4/39) resolution-stage-port error::test_equality_and_fmt::build_error_outer_equality_compares_reason_source_presence_and_single_use_counts
+        PASS [   0.498s] ( 5/39) resolution-stage-port error::test_refusal_detail::refusal_detail_kind_and_disposition_admissibility_cover_all_twenty_one_variants
+        PASS [   0.523s] ( 6/39) resolution-stage-port error::test_inspection_and_recovery::build_error_preserves_reason_source_and_single_use_inputs_across_inspection_and_extraction
+        PASS [   0.524s] ( 7/39) resolution-stage-port declaration::test_outputs_and_error::outage_grant_batch_and_prefetch_outputs_enforce_invariants
+        PASS [   0.551s] ( 8/39) resolution-stage-port declaration::test_outputs_and_error::resolved_package_output_try_new_enforces_stage_and_mode_invariants
+        PASS [   0.589s] ( 9/39) resolution-stage-port error::test_member_error_construction::try_from_member_source_constructs_valid_member_backed_errors
+        PASS [   0.590s] (10/39) resolution-stage-port error::test_inspection_and_recovery::member_source_error_supports_matching_downcast_and_returns_none_on_mismatch
+        PASS [   0.599s] (11/39) resolution-stage-port error::test_inspection_and_recovery::empty_single_use_inputs_report_zero_and_extract_empty_carrier
+        PASS [   0.600s] (12/39) resolution-stage-port error::test_narrowed_subsets::grant_request_refusal_reason_widens_and_narrows_and_refuses_eligible_free
+        PASS [   0.602s] (13/39) resolution-stage-port error::test::closed_set_all_arrays_are_strictly_ascending_with_contiguous_wire_codes
+        PASS [   0.603s] (14/39) resolution-stage-port error::test_equality_and_fmt::refusal_error_outer_equality_checks_every_field_detail_and_single_use_count
+        PASS [   0.611s] (15/39) resolution-stage-port error::test::closed_identifiers_refuse_zero_and_unknown_wire_codes_with_exact_domain
+        PASS [   0.610s] (16/39) resolution-stage-port error::test_equality_and_fmt::member_source_error_outer_equality_ignores_opaque_source_identity_and_checks_outer_fields
+        PASS [   0.618s] (17/39) resolution-stage-port error::test_narrowed_subsets::unready_health_probe_status_widens_and_narrows_and_refuses_ready_probe
+        PASS [   0.617s] (18/39) resolution-stage-port error::test_member_error_construction::try_from_member_source_forbids_single_use_inputs_on_settled_or_ambiguous_dispositions
+        PASS [   0.625s] (19/39) resolution-stage-port error::test_error_construction::try_from_refusal_constructs_valid_thread_safe_family_error
+        PASS [   0.626s] (20/39) resolution-stage-port error::test_inspection_and_recovery::non_empty_single_use_inputs_are_inspected_and_recovered_by_move
+        PASS [   0.628s] (21/39) resolution-stage-port error::test_member_error_construction::try_from_member_source_rejects_oversized_single_use_buckets_and_preserves_source_and_inputs
+        PASS [   0.630s] (22/39) resolution-stage-port error::test_error_construction::try_from_refusal_rejects_incompatible_disposition_and_preserves_single_use_inputs
+        PASS [   0.631s] (23/39) resolution-stage-port error::test::closed_identifiers_refuse_unknown_boundary_names_with_exact_domain
+        PASS [   0.631s] (24/39) resolution-stage-port error::test_narrowed_subsets::ciphertext_source_stage_widens_and_narrows_and_refuses_plaintext_or_ingest
+        PASS [   0.632s] (25/39) resolution-stage-port error::test_narrowed_subsets::default_hedged_only_operation_widens_and_narrows_and_refuses_cache_only_admitted
+        PASS [   0.639s] (26/39) resolution-stage-port error::test_formatting::debug_and_display_are_secret_free_and_render_canonical_metadata_across_all_types
+        PASS [   0.642s] (27/39) resolution-stage-port error::test_error_construction::try_from_refusal_forbids_single_use_inputs_for_replayed_claimed_settled_or_ambiguous
+        PASS [   0.644s] (28/39) resolution-stage-port error::test::recovery_action_guidance_messages_are_distinct_non_empty_and_safe
+        PASS [   0.649s] (29/39) resolution-stage-port error::test_error_construction::try_from_refusal_rejects_oversized_single_use_buckets_and_preserves_inputs
+        PASS [   0.193s] (30/39) resolution-stage-port error::test_reports_and_refusal::source_exhaustion_report_admits_valid_default_hedged_and_cache_only_states
+        PASS [   0.202s] (31/39) resolution-stage-port error::test_reports_and_refusal::set_match_mismatch_report_refuses_identical_digests_and_admits_distinct_digests
+        PASS [   0.223s] (32/39) resolution-stage-port error::test_reports_and_refusal::competing_roots_report_rejects_count_out_of_bounds
+        PASS [   0.164s] (33/39) resolution-stage-port error::test_reports_and_refusal::source_exhaustion_report_rejects_default_hedged_grant_wait_out_of_bounds
+        PASS [   0.221s] (34/39) resolution-stage-port error::test_reports_and_refusal::competing_roots_report_rejects_duplicate_roots
+        PASS [   0.674s] (35/39) resolution-stage-port error::test_reports_and_refusal::competing_roots_report_admits_distinct_roots_preserving_presentation_order
+        PASS [   0.676s] (36/39) resolution-stage-port error::test_inspection_and_recovery::refusal_backed_error_exposes_detail_and_reports_no_member_source
+        PASS [   0.156s] (37/39) resolution-stage-port error::test_reports_and_refusal::source_exhaustion_report_rejects_invalid_mode_states
+        PASS [   0.690s] (38/39) resolution-stage-port error::test::disposition_permits_single_use_recovery_solely_on_value_refusal_and_pre_effect
+        PASS [   0.176s] (39/39) resolution-stage-port error::test_reports_and_refusal::source_exhaustion_report_rejects_hedge_delay_out_of_bounds
 ────────────
-     Summary [   0.540s] 25 tests run: 25 passed, 105 skipped
+     Summary [   0.701s] 39 tests run: 39 passed, 13 skipped

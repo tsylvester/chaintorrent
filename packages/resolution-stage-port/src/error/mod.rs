@@ -295,3 +295,65 @@
 //!   Decision: compares `reason`, `has_returned_source()`, `unconsumed_signed_intent_count()`, and `unconsumed_extra_single_use_count()` while ignoring opaque `returned_source` identity.
 //!   Dependency: `PartialEq::eq`, `ResolutionStageUnconsumedSingleUseInputs::signed_intent_count`, and `ResolutionStageUnconsumedSingleUseInputs::extra_single_use_count`.
 //!   Outcome: returns `true` iff `reason`, `has_returned_source()`, and single-use bucket counts match.
+
+mod error_fmt;
+mod family_error;
+mod identifiers;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod narrowed_subsets;
+mod reports_and_refusal;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_equality_and_fmt;
+#[cfg(test)]
+mod test_error_construction;
+#[cfg(test)]
+mod test_formatting;
+#[cfg(test)]
+mod test_inspection_and_recovery;
+#[cfg(test)]
+mod test_member_error_construction;
+#[cfg(test)]
+mod test_narrowed_subsets;
+#[cfg(test)]
+mod test_refusal_detail;
+#[cfg(test)]
+mod test_reports_and_refusal;
+
+pub use self::interface::{
+    CiphertextSourceStage, CiphertextSourceStageAdmissionReturn, CiphertextSourceStageReturn,
+    CompetingRootsReport, CompetingRootsReportParams, CompetingRootsReportReturn,
+    DefaultHedgedOnlyOperation, DefaultHedgedOnlyOperationAdmissionReturn,
+    DefaultHedgedOnlyOperationReturn, GrantRequestRefusalReason,
+    GrantRequestRefusalReasonAdmissionReturn, GrantRequestRefusalReasonReturn,
+    MIN_COMPETING_ROOTS_REPORTED, ResolutionFailedCapability,
+    ResolutionFailedCapabilityAdmissionReturn, ResolutionRecoveryAction,
+    ResolutionRecoveryActionAdmissionReturn, ResolutionStageDisposition,
+    ResolutionStageDispositionAdmissionReturn, ResolutionStageError,
+    ResolutionStageErrorBuildError, ResolutionStageErrorBuildErrorParts,
+    ResolutionStageErrorBuildReturn, ResolutionStageErrorDomain,
+    ResolutionStageErrorDomainAdmissionReturn, ResolutionStageErrorValidationError,
+    ResolutionStageMemberErrorParams, ResolutionStageRefusalDetail,
+    ResolutionStageRefusalDetailKind, ResolutionStageRefusalDetailKindAdmissionReturn,
+    ResolutionStageRefusalErrorParams, SetMatchMismatchReport, SetMatchMismatchReportParams,
+    SetMatchMismatchReportReturn, SourceExhaustionReport, SourceExhaustionReportParams,
+    SourceExhaustionReportReturn, UnreadyHealthProbeStatus,
+    UnreadyHealthProbeStatusAdmissionReturn, UnreadyHealthProbeStatusReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CompetingRootsReportParamsOverrides, ResolutionStageErrorBuildErrorOverrides,
+    ResolutionStageErrorBuildErrorPartsOverrides, ResolutionStageMemberErrorParamsOverrides,
+    ResolutionStageRefusalErrorParamsOverrides, SetMatchMismatchReportParamsOverrides,
+    SourceExhaustionReportParamsOverrides, build_competing_roots_report,
+    build_competing_roots_report_params, build_resolution_stage_error_build_error,
+    build_resolution_stage_error_build_error_parts, build_resolution_stage_member_error,
+    build_resolution_stage_member_error_params, build_resolution_stage_refusal_error,
+    build_resolution_stage_refusal_error_params, build_set_match_mismatch_report,
+    build_set_match_mismatch_report_params, build_source_exhaustion_report,
+    build_source_exhaustion_report_params,
+};

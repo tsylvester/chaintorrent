@@ -1,2 +1,4 @@
-    Checking publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-publisher-proof-sub\packages\publisher-proof-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.15s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.56s
