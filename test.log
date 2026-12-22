@@ -1,24 +1,24 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
 ────────────
- Nextest run ID 5f60a061-c904-4356-8600-117a698290e5 with nextest profile: measure
-    Starting 17 tests across 1 binary (79 tests skipped)
-        PASS [   0.189s] ( 1/17) identity-port call::test_contract_types::contract_error_display_and_source_cover_all_variants_secret_free
-        PASS [   0.311s] ( 2/17) identity-port call::test::call_builders_and_mocks_produce_valid_defaults
-        PASS [   0.336s] ( 3/17) identity-port call::test_consumer_contract::consumer_contract_enforces_unaccepted_form_refusal_and_complete_variant_coverage
-        PASS [   0.338s] ( 4/17) identity-port call::test::identity_call_deps_debug_renders_sorted_member_keys_without_secrets
-        PASS [   0.354s] ( 5/17) identity-port call::test_producer_contract::producer_contract_rejects_unadmitted_case_before_invocation
-        PASS [   0.366s] ( 6/17) identity-port call::test_consumer_contract::consumer_contract_rejects_empty_required_case_buckets
-        PASS [   0.375s] ( 7/17) identity-port call::test_producer_contract::producer_contract_surfaces_call_failure_operation_mismatch_and_receipt_decode_failure
-        PASS [   0.377s] ( 8/17) identity-port call::test_consumer_contract::consumer_contract_surfaces_accepted_and_bound_admitted_failures
-        PASS [   0.387s] ( 9/17) identity-port call::test_producer_contract::producer_contract_rejects_empty_cases
-        PASS [   0.389s] (10/17) identity-port call::test::call_identity_dispatches_to_registered_member_and_returns_output_unchanged
-        PASS [   0.396s] (11/17) identity-port call::test::call_identity_unselected_identifier_returns_value_refusal
-        PASS [   0.400s] (12/17) identity-port call::test::call_identity_propagates_member_error_opaque_source_and_single_use_inputs_unchanged
-        PASS [   0.401s] (13/17) identity-port call::test_contract_types::contract_closed_sets_preserve_strict_ord_order_and_canonical_spellings
-        PASS [   0.401s] (14/17) identity-port call::test_producer_contract::producer_contract_passes_for_complete_publisher_and_escrow_declarations
-        PASS [   0.405s] (15/17) identity-port call::test_consumer_contract::consumer_contract_passes_all_eight_checks_for_publisher_and_escrow
-        PASS [   0.409s] (16/17) identity-port call::test_producer_contract::producer_contract_detects_missing_declared_coverage_across_all_sets
-        PASS [   0.415s] (17/17) identity-port call::test_consumer_contract::consumer_contract_enforces_outside_bound_and_malformed_encoding_value_refusals
+ Nextest run ID 175791f2-b6c1-41a2-a05b-54f0c3bd9a32 with nextest profile: measure
+    Starting 17 tests across 1 binary (110 tests skipped)
+        PASS [   0.279s] ( 1/17) package-host-port port_substitute::test_port_contract::port_contract_detects_packument_portability_violation
+        PASS [   0.292s] ( 2/17) package-host-port port_substitute::test_errors_and_ordering::substitute_and_contract_errors_format_display_and_preserve_source
+        PASS [   0.306s] ( 3/17) package-host-port port_substitute::test_substitute_invoke_alias_packument::invoke_resolves_merges_and_refuses_client_evidence_aliases
+        PASS [   0.310s] ( 4/17) package-host-port port_substitute::test_errors_and_ordering::closed_set_and_records_order_deterministically
+        PASS [   0.313s] ( 5/17) package-host-port port_substitute::test_port_contract::port_contract_detects_direct_port_single_use_recovery_violation
+        PASS [   0.315s] ( 6/17) package-host-port port_substitute::test_substitute_invoke_alias_packument::invoke_synthesizes_and_refuses_portable_packuments
+        PASS [   0.321s] ( 7/17) package-host-port port_substitute::test_substitute_lifecycle::state_mutators_validate_before_mutating_and_update_snapshot
+        PASS [   0.326s] ( 8/17) package-host-port port_substitute::test_errors_and_ordering::check_spellings_and_secret_free_debug_format_cleanly
+        PASS [   0.329s] ( 9/17) package-host-port port_substitute::test_port_contract::port_contract_passes_all_checks_on_in_memory_substitute
+        PASS [   0.337s] (10/17) package-host-port port_substitute::test_substitute_lifecycle::try_new_refuses_bounds_and_invariant_violations
+        PASS [   0.339s] (11/17) package-host-port port_substitute::test_substitute_lifecycle::try_new_and_wiring_helpers_register_under_npm
+        PASS [   0.343s] (12/17) package-host-port port_substitute::test_substitute_invoke_loopback::invoke_serves_and_refuses_loopback_routes
+        PASS [   0.346s] (13/17) package-host-port port_substitute::test_port_contract::port_contract_detects_alias_order_and_competing_roots_violations
+        PASS [   0.346s] (14/17) package-host-port port_substitute::test_substitute_invoke::invoke_propagates_admission_refusals_and_recovers_single_use
+        PASS [   0.356s] (15/17) package-host-port port_substitute::test_port_contract::port_contract_reports_unregistered_member_and_call_contract_violations
+        PASS [   0.357s] (16/17) package-host-port port_substitute::test_substitute_invoke::invoke_honors_all_outer_edge_refusal_arms_and_telemetry
+        PASS [   0.367s] (17/17) package-host-port port_substitute::test_port_contract::port_contract_detects_loopback_and_unregistered_violations
 ────────────
-     Summary [   0.416s] 17 tests run: 17 passed, 79 skipped
+     Summary [   0.368s] 17 tests run: 17 passed, 110 skipped

@@ -1,11 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
-   Doc-tests identity_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Doc-tests package_host_port
 
-running 3 tests
-test packages\identity-port\src\call\contract_consumer.rs - call::contract_consumer::run_identity_consumer_contract (line 332) ... ok
-test packages\identity-port\src\call\mod.rs - call::call_identity (line 236) ... ok
-test packages\identity-port\src\call\contract_producer.rs - call::contract_producer::run_identity_producer_contract (line 200) ... ok
+running 4 tests
+test packages\package-host-port\src\port_substitute\interface.rs - port_substitute::interface::PackageHostPortContractCheck (line 400) ... ok
+test packages\package-host-port\src\port_substitute\interface.rs - port_substitute::interface::InMemoryPackageHostPortSubstitute (line 317) ... ok
+test packages\package-host-port\src\port_substitute\interface.rs - port_substitute::interface::SubstituteMemberAdapterError (line 79) ... ok
+test packages\package-host-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_package_host_port_contract (line 57) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.02s
 
-all doctests ran in 1.90s; merged doctests compilation took 1.73s
+all doctests ran in 2.24s; merged doctests compilation took 2.00s

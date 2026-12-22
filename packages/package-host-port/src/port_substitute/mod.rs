@@ -168,3 +168,58 @@
 //!   Decision: exhaustive `match` formats canonical `.name()` spellings, `PackageAliasKey::opaque_key_string`, `PackageName::as_str`, form-descriptor-only `SingleUseFormDescriptor` summaries, and secret-free inner error text with zero raw secret bytes, surfacing `Some(inner)` via trait upcasting with zero `as` casts on `PackageHostSubstituteError::{Declaration, DeploymentIdentity}` and `PackageHostPortContractViolation::{CallContract, SampleEncoding, ExpectedSuccessRefused, UnexpectedRefusalDisposition, MissingCompetingRootsRefusal}` and `None` on leaf error variants.
 //!   Dependency: `<Identifier>::name`, `PackageAliasKey::opaque_key_string`, and `PackageName::as_str` from [`crate::declaration`], `PackageHostDisposition::name` from [`crate::error`], `SingleUseFormDescriptor::fmt` from [`boundary_wrappers::single_use_wrapper`], `PackageHostPortContractCheck::name`, and `std::fmt::Formatter`.
 //!   Outcome: writes secret-free diagnostic output returning `std::fmt::Result` on `Display` and returns the intact `Option<&(dyn std::error::Error + 'static)>` from `Error::source`.
+
+mod contract_checks;
+mod contract_checks_alias;
+mod contract_checks_packument_and_direct;
+mod contract_runner;
+mod contract_types;
+mod interface;
+mod mock;
+mod substitute;
+mod substitute_errors;
+mod substitute_invoke;
+#[cfg(test)]
+mod test_errors_and_ordering;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_substitute_invoke;
+#[cfg(test)]
+mod test_substitute_invoke_alias_packument;
+#[cfg(test)]
+mod test_substitute_invoke_loopback;
+#[cfg(test)]
+mod test_substitute_lifecycle;
+
+pub use contract_runner::run_package_host_port_contract;
+pub use interface::{
+    InMemoryPackageHostPortSubstitute, MAX_SUBSTITUTE_OBSERVED_OPERATIONS, MAX_SUBSTITUTE_PACKAGES,
+    MAX_SUBSTITUTE_SEEDED_ALIASES, MAX_SUBSTITUTE_SEEDED_TARBALLS, PackageDistTagMap,
+    PackageHostPortContractCheck, PackageHostPortContractDeps, PackageHostPortContractFuture,
+    PackageHostPortContractParams, PackageHostPortContractPayload, PackageHostPortContractReport,
+    PackageHostPortContractReturn, PackageHostPortContractViolation,
+    PackageHostSubstituteConstructorParams, PackageHostSubstituteError,
+    PackageHostSubstituteOuterEdgeRefusal, PackageHostSubstituteReturn,
+    PackageHostSubstituteSnapshot, PackageHostSubstituteUpdateReturn, RunPackageHostPortContractFn,
+    SeededAliasCandidateMap, SeededDistTagMap, SeededPackageTarballRecord, SeededTarballMap,
+    SubstituteMemberAdapterError, UpsertSeededAliasCandidatesParams, UpsertSeededDistTagsParams,
+    UpsertSeededTarballParams,
+};
+pub use mock::{
+    InMemoryPackageHostPortSubstituteOverrides, PackageHostPortContractDepsOverrides,
+    PackageHostPortContractParamsOverrides, PackageHostPortContractPayloadOverrides,
+    PackageHostPortContractReportOverrides, PackageHostSubstituteConstructorParamsOverrides,
+    PackageHostSubstituteSnapshotOverrides, SeededPackageTarballRecordOverrides,
+    SubstituteMemberAdapterErrorOverrides, UpsertSeededAliasCandidatesParamsOverrides,
+    UpsertSeededDistTagsParamsOverrides, UpsertSeededTarballParamsOverrides,
+    build_in_memory_package_host_port_substitute, build_package_host_port_contract_deps,
+    build_package_host_port_contract_params, build_package_host_port_contract_payload,
+    build_package_host_port_contract_report, build_package_host_substitute_constructor_params,
+    build_package_host_substitute_snapshot, build_seeded_package_tarball_record,
+    build_substitute_member_adapter_error, build_upsert_seeded_alias_candidates_params,
+    build_upsert_seeded_dist_tags_params, build_upsert_seeded_tarball_params,
+    mock_run_package_host_port_contract,
+};
