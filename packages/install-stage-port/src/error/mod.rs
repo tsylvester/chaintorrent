@@ -212,3 +212,49 @@
 //!   Decision: `InstallStageError` renders the failed capability (`install-stage-port`, optional `operation.name()` and `checkpoint.name()`), `disposition.name()`, refusal detail or opaque member source summary, form-descriptor-only `unconsumed_input_forms()`, and `safe_recovery_action().name()`, while `*Params` structs render their typed non-secret fields and form-descriptor-only single-use slot metadata without reading or formatting raw secret bytes (`SI-11`, `IC-04`, `IC-08`, `XA-04`).
 //!   Dependency: `InstallOperationKind::name`, `InstallCheckpointKind::name`, `InstallStageDisposition::name`, `InstallStageRecoveryAction::name`, `InstallStageError::safe_recovery_action`, `InstallStageRefusalDetail::fmt`, `UnconsumedInstallStageInputs::fmt`, `InstallStageInputSlot::name`, `SingleUseWrapper::form_descriptor`, and `std::fmt::Formatter`.
 //!   Outcome: writes secret-free actionable diagnostic output with zero insecure bypass guidance and returns `std::fmt::Result`.
+
+mod classifiers;
+mod error_fmt;
+mod family_error;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_constructors;
+#[cfg(test)]
+mod test_error_diagnostics;
+#[cfg(test)]
+mod test_error_equality;
+#[cfg(test)]
+mod test_error_inspection_and_fmt;
+#[cfg(test)]
+mod test_unconsumed_inputs;
+mod unconsumed_inputs;
+
+pub use self::interface::{
+    InstallStageContextParams, InstallStageDisposition, InstallStageError,
+    InstallStageMemberRecoveryErrorParams, InstallStagePostEffectMemberErrorParams,
+    InstallStagePreEffectRefusalParams, InstallStageReceiptFormRefusalParams,
+    InstallStageRecoveryAction, InstallStageRefusalDetail, InstallStageReplayedFailureParams,
+    InstallStageUnselectedIdentifierParams, UnconsumedInstallStageInputEntry,
+    UnconsumedInstallStageInputs, UnconsumedInstallStageInputsParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    InstallStageContextParamsOverrides, InstallStageErrorOverrides,
+    InstallStageMemberRecoveryErrorParamsOverrides,
+    InstallStagePostEffectMemberErrorParamsOverrides, InstallStagePreEffectRefusalParamsOverrides,
+    InstallStageReceiptFormRefusalParamsOverrides, InstallStageReplayedFailureParamsOverrides,
+    InstallStageUnselectedIdentifierParamsOverrides, TestInstallStageMemberError,
+    TestInstallStageMemberErrorOverrides, UnconsumedInstallStageInputEntryOverrides,
+    UnconsumedInstallStageInputsOverrides, UnconsumedInstallStageInputsParamsOverrides,
+    build_install_stage_context_params, build_install_stage_error,
+    build_install_stage_member_recovery_error_params,
+    build_install_stage_post_effect_member_error_params,
+    build_install_stage_pre_effect_refusal_params, build_install_stage_receipt_form_refusal_params,
+    build_install_stage_replayed_failure_params, build_install_stage_unselected_identifier_params,
+    build_test_install_stage_member_error, build_unconsumed_install_stage_input_entry,
+    build_unconsumed_install_stage_inputs, build_unconsumed_install_stage_inputs_params,
+};

@@ -1,5 +1,3 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.56s
+    Checking install-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-install-stage-error\packages\install-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.17s

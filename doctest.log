@@ -1,17 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
-   Doc-tests wallet_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+   Doc-tests install_stage_port
 
-running 9 tests
-test packages\wallet-port\src\call\interface.rs - call::interface::WalletRegisteredMember (line 22) ... ok
-test packages\wallet-port\src\call\interface_contract.rs - call::interface_contract::WalletProducerContractCheck (line 29) ... ok
-test packages\wallet-port\src\call\interface.rs - call::interface::WalletCallParams (line 150) ... ok
-test packages\wallet-port\src\call\interface_contract.rs - call::interface_contract::WalletConsumerContractError (line 437) ... ok
-test packages\wallet-port\src\call\interface_contract.rs - call::interface_contract::WalletProducerContractError (line 134) ... ok
-test packages\wallet-port\src\call\dispatch.rs - call::dispatch::call_wallet (line 55) ... ok
-test packages\wallet-port\src\call\contract_consumer.rs - call::contract_consumer::run_wallet_consumer_contract (line 21) ... ok
-test packages\wallet-port\src\call\interface_contract.rs - call::interface_contract::WalletConsumerContractCheck (line 277) ... ok
-test packages\wallet-port\src\call\contract_producer.rs - call::contract_producer::run_wallet_producer_contract (line 392) ... ok
+running 3 tests
+test packages\install-stage-port\src\error\interface.rs - error::interface::InstallStageDisposition (line 17) ... ok
+test packages\install-stage-port\src\error\interface.rs - error::interface::InstallStageError (line 224) ... ok
+test packages\install-stage-port\src\error\interface.rs - error::interface::InstallStageRefusalDetail (line 72) ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
 
-all doctests ran in 2.53s; merged doctests compilation took 2.32s
+all doctests ran in 1.73s; merged doctests compilation took 1.62s

@@ -1,31 +1,42 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+   Compiling install-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-install-stage-error\packages\install-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.93s
 ────────────
- Nextest run ID 00bc9d75-1a76-4d1c-810a-e9ba03e6a2d3 with nextest profile: measure
-    Starting 24 tests across 1 binary (61 tests skipped)
-        PASS [   3.529s] ( 1/24) wallet-port call::test_telemetry::call_wallet_telemetry_emits_duration_micros_disposition_and_refusal_detail_on_errors
-        PASS [   3.529s] ( 2/24) wallet-port call::test_contract_runners::producer_contract_refuses_invalid_params_and_misconfigured_members
-        PASS [   3.529s] ( 3/24) wallet-port call::test_call_pre_dispatch::call_wallet_refuses_member_declaration_key_mismatch_with_ticket_recovery
-        PASS [   3.529s] ( 4/24) wallet-port call::test_consumer_contract::consumer_contract_refuses_invalid_params_and_misconfigured_members
-        PASS [   3.529s] ( 5/24) wallet-port call::test_contract_runners::producer_contract_passes_for_conformant_base_and_dual_chain_members
-        PASS [   3.530s] ( 6/24) wallet-port call::test_contract_runners::producer_contract_seeded_cases_exercise_all_pq_and_handshake_forms_and_propagate_sampled_commitment
-        PASS [   3.530s] ( 7/24) wallet-port call::test_call_dispatch::call_wallet_refuses_every_non_conformant_port_output_fail_closed
-        PASS [   3.530s] ( 8/24) wallet-port call::test::closed_sets_and_params_maintain_canonical_ascending_ord_order
-        PASS [   3.530s] ( 9/24) wallet-port call::test_consumer_contract::consumer_contract_outside_bounds_covers_out_of_scope_account_and_unsupported_or_non_mldsa87_scheme
-        PASS [   3.530s] (10/24) wallet-port call::test::contract_errors_format_secret_free_display_and_exact_error_source
-        PASS [   3.530s] (11/24) wallet-port call::test_call_scope_refusals::call_wallet_maps_access_scope_bounds_scheme_slot_and_unknown_refusals
-        PASS [   3.530s] (12/24) wallet-port call::test_telemetry::call_wallet_telemetry_emits_secret_free_span_and_success_event_with_duration_micros
-        PASS [   3.530s] (13/24) wallet-port call::test_consumer_contract::consumer_contract_passes_for_conformant_base_and_dual_chain_members
-        PASS [   3.530s] (14/24) wallet-port call::test_call_acceptance_refusals::call_wallet_maps_namespace_scope_operation_and_declaration_refusals
-        PASS [   3.530s] (15/24) wallet-port call::test_call_dispatch::call_wallet_propagates_port_errors_and_opaque_member_source_intact
-        PASS [   3.530s] (16/24) wallet-port call::test_consumer_contract::consumer_contract_detects_every_violation_mode
-        PASS [   3.530s] (17/24) wallet-port call::test_call_pre_dispatch::call_wallet_enforces_pre_dispatch_secret_and_single_use_isolation
-        PASS [   3.530s] (18/24) wallet-port call::test_call_dispatch::call_wallet_succeeds_across_base_inspect_and_chain_pq_ml_dsa_87_sign
-        PASS [   3.530s] (19/24) wallet-port call::test_telemetry_refusal_summary::refusal_detail_summary_formats_all_variants_secret_free
-        PASS [   3.530s] (20/24) wallet-port call::test::contract_check_names_return_distinct_canonical_spellings
-        PASS [   3.530s] (21/24) wallet-port call::test::registered_member_and_call_deps_debug_render_secret_free_metadata
-        PASS [   3.530s] (22/24) wallet-port call::test::builders_and_function_mocks_satisfy_declared_signatures_and_bounds
-        PASS [   3.530s] (23/24) wallet-port call::test_call_pre_dispatch::call_wallet_refuses_unselected_member_and_returns_ticket_intact
-        PASS [   3.530s] (24/24) wallet-port call::test_contract_runners::producer_contract_detects_every_violation_mode
+ Nextest run ID bde971c9-75dd-471f-b32c-487477bfab42 with nextest profile: measure
+    Starting 34 tests across 1 binary (23 tests skipped)
+        PASS [   0.524s] ( 1/34) install-stage-port error::test_error_inspection_and_fmt::error_metadata_accessors_return_context_and_form_descriptors
+        PASS [   0.586s] ( 2/34) install-stage-port error::test_error_constructors::live_lease_conflict_in_flight_sets_ambiguous_with_empty_inputs
+        PASS [   0.625s] ( 3/34) install-stage-port error::test_error_constructors::settled_post_effect_member_preserves_opaque_source_with_empty_inputs
+        PASS [   0.628s] ( 4/34) install-stage-port error::test_error_constructors::key_payload_mismatch_sets_value_refusal_and_returns_unconsumed_inputs
+        PASS [   0.629s] ( 5/34) install-stage-port error::test::refusal_detail_display_renders_typed_non_secret_context_for_every_variant
+        PASS [   0.634s] ( 6/34) install-stage-port error::test_unconsumed_inputs::unconsumed_inputs_and_entry_test_equality_checks_slots_and_constant_time_bytes
+        PASS [   0.634s] ( 7/34) install-stage-port error::test_unconsumed_inputs::unconsumed_inputs_from_entries_moves_map_into_private_custody
+        PASS [   0.635s] ( 8/34) install-stage-port error::test_unconsumed_inputs::unconsumed_inputs_insert_and_remove_return_displaced_or_removed_wrappers
+        PASS [   0.636s] ( 9/34) install-stage-port error::test_error_constructors::receipt_form_refusal_sets_value_refusal_and_returns_unconsumed_inputs
+        PASS [   0.637s] (10/34) install-stage-port error::test::refusal_detail_names_are_distinct_canonical_snake_case
+        PASS [   0.638s] (11/34) install-stage-port error::test_error_constructors::already_claimed_single_use_output_sets_settled_post_effect_with_empty_inputs
+        PASS [   0.639s] (12/34) install-stage-port error::test_error_inspection_and_fmt::error_into_unconsumed_inputs_moves_inputs_out_and_is_empty_for_post_effect
+        PASS [   0.640s] (13/34) install-stage-port error::test_error_constructors::unselected_identifier_sets_value_refusal_and_returns_unconsumed_inputs
+        PASS [   0.641s] (14/34) install-stage-port error::test_error_constructors::ambiguous_in_flight_member_preserves_opaque_source_with_empty_inputs
+        PASS [   0.641s] (15/34) install-stage-port error::test_error_constructors::live_lease_conflict_pre_effect_sets_pre_effect_and_returns_unconsumed_inputs
+        PASS [   0.641s] (16/34) install-stage-port error::test_error_inspection_and_fmt::post_effect_member_error_params_debug_renders_typed_non_secret_context
+        PASS [   0.644s] (17/34) install-stage-port error::test::disposition_names_are_distinct_canonical_snake_case
+        PASS [   0.643s] (18/34) install-stage-port error::test_error_inspection_and_fmt::error_safe_recovery_action_maps_every_cause_and_disposition_deterministically
+        PASS [   0.647s] (19/34) install-stage-port error::test_error_constructors::replayed_failure_sets_settled_post_effect_with_outcome_and_empty_inputs
+        PASS [   0.649s] (20/34) install-stage-port error::test_error_equality::error_equality_detects_mismatches_across_every_compared_outer_field
+        PASS [   0.649s] (21/34) install-stage-port error::test_error_inspection_and_fmt::error_cause_member_source_exposes_source_and_downcasts_exact_type_only
+        PASS [   0.650s] (22/34) install-stage-port error::test::closed_set_all_arrays_are_strictly_ascending_and_match_btree_set_order
+        PASS [   0.650s] (23/34) install-stage-port error::test_error_constructors::pre_effect_member_preserves_opaque_source_and_unconsumed_inputs
+        PASS [   0.652s] (24/34) install-stage-port error::test::recovery_action_names_are_distinct_canonical_snake_case_without_bypass_terms
+        PASS [   0.671s] (25/34) install-stage-port error::test_error_constructors::value_refusal_member_preserves_opaque_source_and_unconsumed_inputs
+        PASS [   0.678s] (26/34) install-stage-port error::test::disposition_permits_single_use_recovery_for_value_refusal_and_pre_effect
+        PASS [   0.679s] (27/34) install-stage-port error::test::disposition_forbids_single_use_recovery_for_settled_and_ambiguous
+        PASS [   0.679s] (28/34) install-stage-port error::test_unconsumed_inputs::unconsumed_inputs_empty_has_zero_len_and_empty_form_descriptors
+        PASS [   0.682s] (29/34) install-stage-port error::test_error_equality::error_equality_matches_identical_outer_fields_regardless_of_opaque_member_payload
+        PASS [   0.684s] (30/34) install-stage-port error::test_unconsumed_inputs::unconsumed_inputs_and_entry_diagnostics_are_secret_free_and_ordered
+        PASS [   0.163s] (31/34) install-stage-port error::test_unconsumed_inputs::unconsumed_inputs_inspect_and_extract_expose_forms_and_move_entries
+        PASS [   0.688s] (32/34) install-stage-port error::test_error_diagnostics::error_and_params_diagnostics_render_capability_and_recovery_without_secret_bytes
+        PASS [   0.694s] (33/34) install-stage-port error::test_error_inspection_and_fmt::error_cause_refusal_detail_exposes_detail_and_no_member_source
+        PASS [   0.123s] (34/34) install-stage-port error::test_unconsumed_inputs::unconsumed_inputs_single_retains_sole_wrapper_by_move
 ────────────
-     Summary [   3.531s] 24 tests run: 24 passed, 61 skipped
+     Summary [   0.710s] 34 tests run: 34 passed, 23 skipped
