@@ -1,25 +1,30 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-info: experimental features enabled: wrapper-scripts
     Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.45s
+info: experimental features enabled: wrapper-scripts
+   Compiling submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-submission-call\packages\submission-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 25.42s
 ────────────
- Nextest run ID 9c0cd911-b267-4e30-98fb-4d2a4b4e359e with nextest profile: measure
-    Starting 15 tests across 1 binary (13 tests skipped)
-        PASS [   0.260s] ( 1/15) first-finder-stage-port error::test::parameterized_slot_form_and_mismatch_types_have_deterministic_total_order
-        PASS [   0.281s] ( 2/15) first-finder-stage-port error::test::wire_coded_identifiers_enforce_order_spelling_and_wire_code_admission
-        PASS [   0.283s] ( 3/15) first-finder-stage-port error::test::recovery_action_guidance_messages_are_distinct_safe_and_bypass_free
-        PASS [   0.316s] ( 4/15) first-finder-stage-port error::test_refusal::receipt_form_mismatch_rejects_identical_forms_and_accepts_distinct_forms
-        PASS [   0.319s] ( 5/15) first-finder-stage-port error::test_error::error_from_validated_constructs_all_five_payload_arms_pointer_sized_and_thread_safe
-        PASS [   0.320s] ( 6/15) first-finder-stage-port error::test_refusal::slot_form_derives_exact_declared_slot_kind_for_all_inputs_and_outputs
-        PASS [   0.324s] ( 7/15) first-finder-stage-port error::test::dispositions_and_narrowed_subsets_partition_recovery_and_preserve_order
-        PASS [   0.325s] ( 8/15) first-finder-stage-port error::test_error_diagnostics::validation_error_display_renders_all_fourteen_variants_secret_free
-        PASS [   0.326s] ( 9/15) first-finder-stage-port error::test_error_diagnostics::error_opaque_source_recovery_move_extraction_equality_and_secret_free_diagnostics
-        PASS [   0.333s] (10/15) first-finder-stage-port error::test_refusal::key_payload_mismatch_rejects_identical_fingerprints_and_accepts_distinct_fingerprints
-        PASS [   0.333s] (11/15) first-finder-stage-port error::test_unconsumed_bundle::unconsumed_inputs_from_validated_and_summary_preserve_all_eight_slots_secret_free
-        PASS [   0.345s] (12/15) first-finder-stage-port error::test_error::error_try_new_enforces_validation_precedence_and_admits_valid_combinations
-        PASS [   0.348s] (13/15) first-finder-stage-port error::test_refusal::refusal_details_enforce_kind_disposition_admission_recovery_and_subset_widening
-        PASS [   0.428s] (14/15) first-finder-stage-port error::test_unconsumed_bundle::unconsumed_inputs_try_new_refuses_empty_and_overflow_in_canonical_slot_order
-        PASS [   0.442s] (15/15) first-finder-stage-port error::test_unconsumed::recovered_collections_enforce_bounds_non_emptiness_narrowing_and_widening
+ Nextest run ID db510aea-0a65-4793-a641-3aa3b155912f with nextest profile: measure
+    Starting 19 tests across 1 binary (58 tests skipped)
+        PASS [   0.326s] ( 1/19) submission-port call::test_producer_contract::producer_contract_refuses_invalid_config_before_dispatch
+        PASS [   0.335s] ( 2/19) submission-port call::test_call::call_submission_dispatches_fresh_and_preserves_output_and_member_source
+        PASS [   0.352s] ( 3/19) submission-port call::test_call_refusals::call_submission_refuses_unselected_identifier_with_single_use_recovery
+        PASS [   0.353s] ( 4/19) submission-port call::test_telemetry::call_submission_records_span_and_error_outcome_telemetry_for_pre_and_post_dispatch_errors
+        PASS [   0.376s] ( 5/19) submission-port call::test::contract_error_display_and_source_cover_every_variant
+        PASS [   0.385s] ( 6/19) submission-port call::test::contract_check_kind_order_spelling_and_admission_are_exact
+        PASS [   0.394s] ( 7/19) submission-port call::test::builders_and_standalone_function_mocks_satisfy_aliases_and_debug
+        PASS [   0.400s] ( 8/19) submission-port call::test::submission_call_deps_debug_renders_sorted_keys_only
+        PASS [   0.403s] ( 9/19) submission-port call::test_call::call_submission_dispatches_resume_by_key_across_all_operations
+        PASS [   0.414s] (10/19) submission-port call::test_telemetry::call_submission_records_span_and_success_outcome_telemetry
+        PASS [   0.414s] (11/19) submission-port call::test_call_refusals::call_submission_refuses_fresh_slot_form_mismatches_in_deterministic_order
+        PASS [   0.414s] (12/19) submission-port call::test_consumer_contract::consumer_contract_fails_closed_on_accepted_or_boundary_faults
+        PASS [   0.417s] (13/19) submission-port call::test_consumer_contract::consumer_contract_refuses_invalid_config_before_dispatch
+        PASS [   0.420s] (14/19) submission-port call::test_call_refusals::call_submission_refuses_resume_by_key_header_mismatches
+        PASS [   0.423s] (15/19) submission-port call::test_call_refusals::call_submission_refuses_fresh_envelope_on_non_submit_operations
+        PASS [   0.595s] (16/19) submission-port call::test_producer_contract::producer_contract_fails_closed_on_regression_invocation_receipt_and_property_faults
+        PASS [   0.690s] (17/19) submission-port call::test_consumer_contract::consumer_contract_detects_malformed_acceptance_wrong_disposition_and_broken_recovery
+        PASS [   1.367s] (18/19) submission-port call::test_consumer_contract::consumer_contract_passes_across_self_funded_sponsored_and_resumable_adapters
+        PASS [   3.970s] (19/19) submission-port call::test_producer_contract::producer_contract_passes_across_self_funded_sponsored_and_resumable_adapters
 ────────────
-     Summary [   0.442s] 15 tests run: 15 passed, 13 skipped
+     Summary [   3.971s] 19 tests run: 19 passed, 58 skipped

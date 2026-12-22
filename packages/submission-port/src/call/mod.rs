@@ -125,3 +125,50 @@
 //!   Decision: tallies verified accepted combinations, rejected descriptor variants, boundary checks, malformed samples, and replayed regressions via checked `usize::checked_add`.
 //!   Dependency: `admit_submission_composition`, `SubmissionPlanParameters::try_new`, `call_submission`, `SubmissionReceipt::decode_receipt`, `SubmissionError::{disposition, unconsumed_single_use_form, into_unconsumed_signed_intent}`, and upstream `test-support` valid and malformed strategies.
 //!   Outcome: returns `SubmissionConsumerContractFuture<'a>` resolving to `Ok(SubmissionConsumerContractSuccessReturn { accepted_combinations_verified, rejected_variant_cases_verified, boundary_cases_verified, malformed_cases_verified, regressions_replayed })`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_samples;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_types;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_verify;
+mod dispatch;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call;
+#[cfg(test)]
+mod test_call_refusals;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_telemetry;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_consumer::run_submission_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_producer::run_submission_producer_contract;
+pub use self::dispatch::call_submission;
+pub use self::interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::*;
