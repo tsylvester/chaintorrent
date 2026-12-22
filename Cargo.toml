@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "packages/adapter-clock-os",
     "packages/adapter-entropy-os",
+    "packages/adapter-filesystem-os",
     "packages/artifact-verifier-port",
     "packages/at-rest-cipher-port",
     "packages/boundary-wrappers",
