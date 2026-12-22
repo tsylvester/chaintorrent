@@ -1,3 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Checking submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-submission-call\packages\submission-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.14s
+    Checking publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-pub-proof-sub\packages\publisher-proof-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.30s
