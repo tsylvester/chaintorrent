@@ -225,3 +225,320 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic message from non-secret closed identifier spellings, counts, and form descriptors alone; `Error::source` returns `Some(inner)` solely on `Declaration(inner)` and `None` on every direct variant.
 //!   Dependency: identifier `name` accessors, `PublishStageDeclarationError::fmt`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free diagnostic text and preserves upstream `PublishStageDeclarationError` source chaining.
+
+mod error_fmt;
+mod interface;
+mod member_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod slot_checks;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_member_and_finality;
+#[cfg(test)]
+mod test_refusal_diagnostics;
+#[cfg(test)]
+mod test_slots_and_pricing;
+#[cfg(test)]
+mod test_suite_and_authority;
+
+use boundary_wrappers::idempotency_primitives::{
+    OutputSlotCustodyMode, SettlementOutcomeRecordVersion,
+};
+use protocol_products::compatibility_suite::DeploymentAuthorityPosture;
+
+use crate::declaration::{
+    PublishStageInputForms, PublishStageInputSlotRole, PublishStageMemberDeclaration,
+    PublishStageOperationKind, PublishStageOutputForms, PublishStageOutputFormsConstructorParams,
+    PublishStageOutputInheritance, PublishStageOutputInheritanceParams, PublishStagePlanParams,
+};
+
+pub use interface::{
+    AdmitPublishStageCompositionFn, PublishStageAcceptanceReturn, PublishStageCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::mock_admit_publish_stage_composition;
+
+/// Pure pre-run DAG-fold and pre-decode receipt acceptance function for `publish-stage-port` (`IC-05`, `PC-01` to `PC-03`, `LC-03`, `LI-01`, `FF-09`, `R10`).
+///
+/// Inspects `declaration`, `plan_params`, and `input_forms` alone — reading zero runtime payload bytes, performing zero decoding, zero process-boundary I/O, and zero secret exposure — and emits validated [`PublishStageOutputForms`] carrying explicit [`PublishStageOutputInheritance`] provenance on admission.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, PC-01, PC-02, PC-03, LC-03, LI-01, FF-09, R10, BRANCH-ACCEPT-ADMIT-EXPLICIT-PUBLISHER, BRANCH-ACCEPT-MISSING-PAYMENT-ASSET, BRANCH-REFUSAL-DISPLAY-AND-SOURCE
+/// // Contract: admit_publish_stage_composition admits coherent explicit-publisher ChainPq inputs with PublisherAuthorityProof inheritance and PublicMultiUse custody, and refuses priced plans lacking a payment-asset slot with secret-free Display text and Error::source() == None.
+/// // Arrange: a valid PublishStageMemberDeclaration, PublishStagePlanParams for ExplicitPricedGeneralCatalog on ChainPq, valid PublishStageInputForms, and a second input bundle omitting payment_asset_form.
+/// // Act: invoke admit_publish_stage_composition on both input bundles and inspect Display and std::error::Error::source on the refusal.
+/// // Assert: valid inputs emit ExplicitPublisherPublicRightsHolder with V1 outcome record, PublicMultiUse custody, and PublisherAuthorityProof inheritance; omitted payment asset fails with MissingPaymentAssetForPricedTier whose Display contains "explicit_priced_general_catalog" and source() is None.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::error::Error;
+///
+/// use boundary_wrappers::idempotency_primitives::{
+///     ExecutionIdempotencyScopeKind, OutputSlotCustodyMode, SettlementOutcomeRecordVersion,
+/// };
+/// use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+/// use protocol_products::capsule_and_key_forms::{
+///     CapsuleFormDescriptor, EncapsulatedKeyFormDescriptor, PieceGroupKeyFormDescriptor,
+///     SidecarEntryFormDescriptor, SidecarWrapSuiteIdentifier, WrappedPieceGroupKeyFormDescriptor,
+/// };
+/// use protocol_products::compatibility_suite::{
+///     CompatibilityStatementFormDescriptor, DeploymentHashCardFormDescriptor,
+///     ReleaseCompatibilitySetFormDescriptor, SuiteKdfIdentifier, UpstreamAttestationPresence,
+/// };
+/// use protocol_products::credential_forms::{
+///     CredentialForm, IssuanceSecretFormDescriptor, ParameterSetFormDescriptor,
+/// };
+/// use protocol_products::delivery_statements::{
+///     DeliveryProofFormDescriptor, DeliveryStatementFormDescriptor,
+/// };
+/// use protocol_products::deployment_identity::{
+///     ContentTermsFormDescriptor, DeploymentIdFormDescriptor, PaymentAssetIdFormDescriptor,
+/// };
+/// use protocol_products::envelope_and_pop_forms::{
+///     EnvelopeProductFormDescriptor, EnvelopePublicKeyFormDescriptor, PopStatementFormDescriptor,
+/// };
+/// use protocol_products::intent_and_voucher_forms::{
+///     Caip2ChainNamespace, ClaimProofClassIdentifier, ClaimVoucherFormDescriptor,
+///     SignedIntentFormDescriptor,
+/// };
+/// use protocol_products::key_commitment::{
+///     DidDocumentAnchorFormDescriptor, HandshakeKeyCommitmentFormDescriptor,
+///     PqKeyCommitmentFormDescriptor,
+/// };
+/// use protocol_products::merkle_commitment::{
+///     CommitmentSchemeId, MerkleCodecKind, MerkleRootForm, PlaintextRootDisclosureMode,
+/// };
+/// use protocol_products::piece_geometry::{
+///     CounterLayout, ExtentWireWidth, GroupIndexForm, PieceGeometryForm,
+/// };
+/// use protocol_products::swarm_locators::{SwarmCodecKind, SwarmLocatorForm};
+/// use publish_stage_port::acceptance::{
+///     PublishStageCompositionRefusal, admit_publish_stage_composition,
+/// };
+/// use publish_stage_port::declaration::{
+///     CatalogPricingTier, DependencyClosureMode, KeyDerivationLineage,
+///     MAX_DEPENDENCY_CLOSURE_ENTRIES, PostAdmissionRefusalProfile, PublishKeyHierarchyForm,
+///     PublishKeyHierarchyFormConstructorParams, PublishStageCrashRepetitionBehavior,
+///     PublishStageFinalityDeclaration, PublishStageFinalityDeclarationConstructorParams,
+///     PublishStageFinalityMode, PublishStageIdentifier, PublishStageInnerFamilyKind,
+///     PublishStageInputForms, PublishStageInputFormsConstructorParams, PublishStageInputSlotRole,
+///     PublishStageMemberDeclaration, PublishStageMemberDeclarationConstructorParams,
+///     PublishStageOperationKind, PublishStagePlanParams, PublishStagePlanParamsConstructorParams,
+///     SupplyIssuancePolicy,
+/// };
+///
+/// // Arrange
+/// let compensable = PublishStageFinalityDeclaration::try_new(
+///     PublishStageFinalityDeclarationConstructorParams {
+///         finality_mode: PublishStageFinalityMode::Compensable,
+///         performs_irreversible_side_effect: true,
+///         crash_repetition: PublishStageCrashRepetitionBehavior::DeduplicatedByIdempotencyKey,
+///         refusal_profile: PostAdmissionRefusalProfile::RefusesBeforeOrAfterOwnEffect,
+///         execution_scope_kind: ExecutionIdempotencyScopeKind::StageExecution,
+///     },
+/// )?;
+/// let declaration = PublishStageMemberDeclaration::try_new(
+///     PublishStageMemberDeclarationConstructorParams {
+///         member_id: PublishStageIdentifier::ExplicitPublisher,
+///         supported_operations: BTreeSet::from(PublishStageOperationKind::ALL),
+///         accepted_chain_namespaces: BTreeSet::from(Caip2ChainNamespace::ALL),
+///         accepted_pricing_tiers: BTreeSet::from(CatalogPricingTier::ALL),
+///         accepted_key_lineages: BTreeSet::from(KeyDerivationLineage::ALL),
+///         accepted_kdf_suites: BTreeSet::from(SuiteKdfIdentifier::ALL),
+///         accepted_supply_policies: BTreeSet::from(SupplyIssuancePolicy::ALL),
+///         accepted_content_terms_forms: BTreeSet::from(ContentTermsFormDescriptor::ALL),
+///         accepted_disclosure_modes: BTreeSet::from(PlaintextRootDisclosureMode::ALL),
+///         accepted_statement_forms: BTreeSet::from(CompatibilityStatementFormDescriptor::ALL),
+///         accepted_credential_forms: BTreeSet::from(CredentialForm::ALL),
+///         accepted_closure_modes: BTreeSet::from(DependencyClosureMode::ALL),
+///         accepted_proof_classes: BTreeSet::from(ClaimProofClassIdentifier::ALL),
+///         accepted_signed_intent_forms: BTreeSet::from(SignedIntentFormDescriptor::ALL),
+///         accepted_claim_voucher_forms: BTreeSet::from(ClaimVoucherFormDescriptor::ALL),
+///         accepted_swarm_locator_forms: BTreeSet::from([
+///             SwarmLocatorForm::BitTorrentV1DeploymentCiphertext {
+///                 scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///                 codec_kind: SwarmCodecKind::EvmAbi,
+///             },
+///             SwarmLocatorForm::BitTorrentV1DeploymentSidecar {
+///                 scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///                 codec_kind: SwarmCodecKind::EvmAbi,
+///             },
+///         ]),
+///         fixed_inner_families: BTreeSet::from(PublishStageInnerFamilyKind::ALL),
+///         finality_declarations: BTreeMap::from([(
+///             PublishStageFinalityMode::Compensable,
+///             compensable,
+///         )]),
+///         max_closure_dependencies: MAX_DEPENDENCY_CLOSURE_ENTRIES,
+///     },
+/// )?;
+/// let seed = Some(SecretFormDescriptor::PublisherDerivationSeed {
+///     declared_byte_length: 64,
+/// });
+/// let key_hierarchy_form = PublishKeyHierarchyForm::try_new(
+///     PublishKeyHierarchyFormConstructorParams {
+///         lineage: KeyDerivationLineage::ExplicitPublisherHierarchy,
+///         kdf_suite: SuiteKdfIdentifier::Kmac256,
+///         sidecar_wrap_suite: SidecarWrapSuiteIdentifier::Kmac256OptionH1,
+///         deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+///         group_index_form: GroupIndexForm::EvmAbi,
+///         piece_group_key_form: PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour,
+///         publisher_seed_form: seed,
+///     },
+/// )?;
+/// let plan = PublishStagePlanParams::try_new(PublishStagePlanParamsConstructorParams {
+///     operation: PublishStageOperationKind::PublishDeployment,
+///     chain_namespace: Caip2ChainNamespace::ChainPq,
+///     catalog_pricing_tier: CatalogPricingTier::ExplicitPricedGeneralCatalog,
+///     supply_policy: SupplyIssuancePolicy::UnboundedDiscretionary,
+///     key_hierarchy_form,
+///     content_terms_form: ContentTermsFormDescriptor::RightsHolder,
+///     plaintext_disclosure_mode: PlaintextRootDisclosureMode::Public,
+///     compatibility_statement_form: CompatibilityStatementFormDescriptor::PurePostQuantumLattice,
+///     credential_form: CredentialForm::C12MpCat5Asset,
+///     dependency_closure_mode: DependencyClosureMode::LeafPackageZeroDependencies,
+///     declared_closure_dependency_count: 0,
+///     finality_mode: PublishStageFinalityMode::Compensable,
+///     admit_crash_repetition: false,
+///     require_day_one_pq_key_commitment: true,
+/// })?;
+/// let input_params = PublishStageInputFormsConstructorParams {
+///     deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+///     compatibility_statement_form: CompatibilityStatementFormDescriptor::PurePostQuantumLattice,
+///     release_set_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
+///     piece_geometry_form: PieceGeometryForm::EvmAbi {
+///         counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+///         extent_width: ExtentWireWidth::SixtyFour,
+///     },
+///     group_index_form: GroupIndexForm::EvmAbi,
+///     plaintext_root_form: MerkleRootForm::PlaintextPublic {
+///         codec_kind: MerkleCodecKind::EvmAbi,
+///     },
+///     ciphertext_root_form: MerkleRootForm::Ciphertext {
+///         scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///         codec_kind: MerkleCodecKind::EvmAbi,
+///     },
+///     sidecar_root_form: MerkleRootForm::Sidecar {
+///         scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///         codec_kind: MerkleCodecKind::EvmAbi,
+///     },
+///     content_terms_form: ContentTermsFormDescriptor::RightsHolder,
+///     swarm_locator_form: SwarmLocatorForm::BitTorrentV1DeploymentCiphertext {
+///         scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///         codec_kind: SwarmCodecKind::EvmAbi,
+///     },
+///     payment_asset_form: Some(PaymentAssetIdFormDescriptor::Caip19Native),
+///     upstream_attestation_presence: UpstreamAttestationPresence::SignedSourceStatement,
+///     publisher_seed_form: seed,
+///     parameter_set_form: ParameterSetFormDescriptor::C12MpCat5Asset,
+///     issuance_secret_form: IssuanceSecretFormDescriptor::C12MpCat5Asset,
+///     capsule_form: CapsuleFormDescriptor::C12MpCat5Asset,
+///     encapsulated_key_form: EncapsulatedKeyFormDescriptor::C12MpCat5Asset,
+///     piece_group_key_form: PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour,
+///     wrapped_piece_group_key_form: WrappedPieceGroupKeyFormDescriptor::Kmac256SixtyFourIvSixtyFour,
+///     sidecar_entry_form: SidecarEntryFormDescriptor::C12MpCat5AssetKmac256,
+///     envelope_public_key_form: EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient,
+///     envelope_product_form: EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe,
+///     pop_statement_form: PopStatementFormDescriptor::MlweCat5T1ShortKeyPop,
+///     delivery_statement_form: DeliveryStatementFormDescriptor::UnchainedLnp22Cat5RegimeBAsset,
+///     delivery_proof_form: DeliveryProofFormDescriptor::Lnp22VeCat5RegimeB,
+///     signed_intent_form: SignedIntentFormDescriptor::PqNativeMlDsa87,
+///     authority_proof_class: Some(ClaimProofClassIdentifier::Provenance),
+///     claim_voucher_form: Some(ClaimVoucherFormDescriptor::PqPureMlDsa87),
+///     pq_key_commitment_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///     did_document_anchor_form: DidDocumentAnchorFormDescriptor::OnChainJcsDigest,
+///     handshake_key_commitment_form:
+///         HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+/// };
+/// let valid_inputs = PublishStageInputForms::try_new(input_params)?;
+/// let missing_asset_inputs = PublishStageInputForms::try_new(
+///     PublishStageInputFormsConstructorParams {
+///         payment_asset_form: None,
+///         ..input_params
+///     },
+/// )?;
+///
+/// // Act
+/// let admitted = admit_publish_stage_composition(&declaration, &plan, &valid_inputs)?;
+/// let refused = admit_publish_stage_composition(&declaration, &plan, &missing_asset_inputs);
+///
+/// // Assert
+/// assert_eq!(
+///     admitted.hash_card_form(),
+///     DeploymentHashCardFormDescriptor::ExplicitPublisherPublicRightsHolder
+/// );
+/// assert_eq!(admitted.outcome_record_version(), SettlementOutcomeRecordVersion::V1);
+/// assert_eq!(admitted.output_slot_custody_mode(), OutputSlotCustodyMode::PublicMultiUse);
+/// assert_eq!(
+///     admitted.inheritance().hash_card_authority_source(),
+///     PublishStageInputSlotRole::PublisherAuthorityProof
+/// );
+/// let expected_refusal = PublishStageCompositionRefusal::MissingPaymentAssetForPricedTier {
+///     pricing_tier: CatalogPricingTier::ExplicitPricedGeneralCatalog,
+/// };
+/// assert_eq!(refused, Err(expected_refusal.clone()));
+/// assert!(expected_refusal.to_string().contains("explicit_priced_general_catalog"));
+/// assert!(expected_refusal.source().is_none());
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn admit_publish_stage_composition(
+    declaration: &PublishStageMemberDeclaration,
+    plan_params: &PublishStagePlanParams,
+    input_forms: &PublishStageInputForms,
+) -> PublishStageAcceptanceReturn {
+    member_checks::validate_member_and_finality(declaration, plan_params)?;
+    let emitted_locators = slot_checks::validate_statement_geometry_commitments_and_pricing(
+        declaration,
+        plan_params,
+        input_forms,
+    )?;
+    slot_checks::validate_suite_authority_and_key_commitments(
+        declaration,
+        plan_params,
+        input_forms,
+    )?;
+
+    let output_slot_custody_mode = match plan_params.operation() {
+        PublishStageOperationKind::DerivePublisherKeys => {
+            OutputSlotCustodyMode::EncryptedSingleUseClaimOnce
+        }
+        PublishStageOperationKind::PublishDeployment
+        | PublishStageOperationKind::BootstrapDependencyClosure
+        | PublishStageOperationKind::SetDynamicPricingAndMint => {
+            OutputSlotCustodyMode::PublicMultiUse
+        }
+    };
+    let hash_card_authority_source = match plan_params.catalog_pricing_tier().authority_posture() {
+        DeploymentAuthorityPosture::ExplicitPublisher => {
+            PublishStageInputSlotRole::PublisherAuthorityProof
+        }
+        DeploymentAuthorityPosture::FirstFinderEscrow => {
+            PublishStageInputSlotRole::DeploymentAllocation
+        }
+    };
+    let inheritance =
+        PublishStageOutputInheritance::from_params(PublishStageOutputInheritanceParams {
+            hash_card_terms_source: PublishStageInputSlotRole::ContentTerms,
+            hash_card_statement_source: PublishStageInputSlotRole::CompatibilityStatement,
+            hash_card_geometry_source: PublishStageInputSlotRole::PieceGeometry,
+            hash_card_commitments_source: PublishStageInputSlotRole::MerkleCommitments,
+            hash_card_authority_source,
+            sidecar_credential_source: PublishStageInputSlotRole::CredentialAndSidecar,
+            locator_commitment_source: PublishStageInputSlotRole::MerkleCommitments,
+            delivery_envelope_source: PublishStageInputSlotRole::EnvelopeAndDelivery,
+        });
+    PublishStageOutputForms::try_new(PublishStageOutputFormsConstructorParams {
+        hash_card_form: plan_params.expected_hash_card_form(),
+        sidecar_entry_form: input_forms.sidecar_entry_form(),
+        ciphertext_locator_form: emitted_locators.ciphertext,
+        sidecar_locator_form: emitted_locators.sidecar,
+        delivery_statement_form: input_forms.delivery_statement_form(),
+        delivery_proof_form: input_forms.delivery_proof_form(),
+        outcome_record_version: SettlementOutcomeRecordVersion::V1,
+        output_slot_custody_mode,
+        inheritance,
+    })
+    .map_err(PublishStageCompositionRefusal::Declaration)
+}

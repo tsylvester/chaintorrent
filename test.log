@@ -1,35 +1,26 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling install-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-install-stage-acceptance\packages\install-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.21s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
 ────────────
- Nextest run ID e3590dad-fb63-483f-9e27-f9f25c7225b8 with nextest profile: measure
-    Starting 27 tests across 1 binary (57 tests skipped)
-        PASS [   0.381s] ( 1/27) install-stage-port acceptance::test_input_slots::refuses_supplied_input_slot_not_declared_on_member
-        PASS [   0.438s] ( 2/27) install-stage-port acceptance::test_platform_and_stores::refuses_update_manifest_verifier_mismatch
-        PASS [   0.459s] ( 3/27) install-stage-port acceptance::test_member_and_finality::refuses_resumable_stage_upstream_or_concurrent_with_refusal_capable_stage
-        PASS [   0.498s] ( 4/27) install-stage-port acceptance::test_completeness_and_display::refuses_missing_required_cross_slot_relations
-        PASS [   0.524s] ( 5/27) install-stage-port acceptance::test_domain_checks::refuses_repair_surface_mismatch_and_uninstall_confirmation_contradictions
-        PASS [   0.528s] ( 6/27) install-stage-port acceptance::test_member_and_finality::refuses_saga_compensation_and_finalizer_as_primary_execution_scopes
-        PASS [   0.537s] ( 7/27) install-stage-port acceptance::test::closed_set_order_ranks_slot_forms_and_owned_structs_deterministically
-        PASS [   0.552s] ( 8/27) install-stage-port acceptance::test_domain_checks::refuses_consent_mode_redirect_conflict_resumable_redirect_and_missing_onboarding_consent
-        PASS [   0.561s] ( 9/27) install-stage-port acceptance::test_member_and_finality::refuses_operation_not_admitted_by_declaration
-        PASS [   0.561s] (10/27) install-stage-port acceptance::test_input_slots::refuses_input_slot_key_mismatch_in_ascending_order
-        PASS [   0.569s] (11/27) install-stage-port acceptance::test_member_and_finality::refuses_refusal_capable_stage_after_non_compensable_irreversible_stage
-        PASS [   0.588s] (12/27) install-stage-port acceptance::test_completeness_and_display::refuses_missing_required_checkpoint_and_undeclared_output_slot
-        PASS [   0.588s] (13/27) install-stage-port acceptance::test_member_and_finality::refuses_finality_mode_mismatch_between_declaration_and_plan
-        PASS [   0.590s] (14/27) install-stage-port acceptance::test_operations::admit_all_lifecycle_operations_computes_exact_outputs_and_filtered_inheritance
-        PASS [   0.594s] (15/27) install-stage-port acceptance::test_platform_and_stores::refuses_artifact_platform_and_verifier_mismatches
-        PASS [   0.594s] (16/27) install-stage-port acceptance::test_input_slots::refuses_onboarding_secret_in_cache_only_mode_ahead_of_declaration_slot_scan
-        PASS [   0.594s] (17/27) install-stage-port acceptance::test_member_and_finality::refuses_compensable_stage_missing_finalizer_or_compensation_wiring
-        PASS [   0.599s] (18/27) install-stage-port acceptance::test::admit_clean_install_full_networked_matches_default_output_forms_and_mock
-        PASS [   0.601s] (19/27) install-stage-port acceptance::test::output_slot_form_projects_matching_output_slot_and_public_multi_use_custody
-        PASS [   0.602s] (20/27) install-stage-port acceptance::test_completeness_and_display::refuses_missing_required_inner_families_across_install_and_uninstall_triggers
-        PASS [   0.602s] (21/27) install-stage-port acceptance::test_member_and_finality::refuses_collaborator_set_mismatch_between_declaration_and_plan
-        PASS [   0.604s] (22/27) install-stage-port acceptance::test_member_and_finality::refuses_resumable_stage_with_unexpected_saga_wiring
-        PASS [   0.605s] (23/27) install-stage-port acceptance::test_platform_and_stores::refuses_incomplete_coincident_non_isolated_and_over_scoped_store_root_layouts
-        PASS [   0.607s] (24/27) install-stage-port acceptance::test_completeness_and_display::refusal_display_is_secret_free_and_error_source_is_none_for_all_variants
-        PASS [   0.609s] (25/27) install-stage-port acceptance::test_input_slots::refuses_unexpected_input_slots_across_operations
-        PASS [   0.610s] (26/27) install-stage-port acceptance::test_input_slots::refuses_missing_required_input_slots_across_all_operations_and_repair_components
-        PASS [   0.612s] (27/27) install-stage-port acceptance::test::input_slot_form_projects_every_variant_onto_matching_input_slot
+ Nextest run ID 81e48e81-6b35-4e42-8dfc-c1b418eec451 with nextest profile: measure
+    Starting 19 tests across 1 binary (39 tests skipped)
+        PASS [   0.230s] ( 1/19) publish-stage-port acceptance::test_member_and_finality::refuses_closure_dependency_count_exceeding_declaration_capacity
+        PASS [   0.308s] ( 2/19) publish-stage-port acceptance::test::admits_explicit_publisher_base_classical_dogfood_with_decoupled_public_plaintext_root
+        PASS [   0.577s] ( 3/19) publish-stage-port acceptance::test_suite_and_authority::refuses_non_initial_pq_commitment_and_disallowed_handshake_key_commitments
+        PASS [   0.578s] ( 4/19) publish-stage-port acceptance::test_member_and_finality::refuses_compensation_and_finalizer_scopes_on_forward_admission
+        PASS [   0.577s] ( 5/19) publish-stage-port acceptance::test_refusal_diagnostics::formats_all_composition_refusals_without_secrets_and_chains_declaration_source
+        PASS [   0.577s] ( 6/19) publish-stage-port acceptance::test_suite_and_authority::refuses_escrow_authority_or_voucher_and_mismatched_or_unaccepted_explicit_vouchers
+        PASS [   0.578s] ( 7/19) publish-stage-port acceptance::test_slots_and_pricing::refuses_statement_form_mismatch_and_disallowed_release_set
+        PASS [   0.578s] ( 8/19) publish-stage-port acceptance::test_slots_and_pricing::refuses_content_terms_mismatch_and_unaccepted_input_or_emitted_swarm_locators
+        PASS [   0.577s] ( 9/19) publish-stage-port acceptance::test_suite_and_authority::refuses_seed_credential_wrap_suite_and_transfer_only_delivery_mismatches
+        PASS [   0.578s] (10/19) publish-stage-port acceptance::test_slots_and_pricing::refuses_plaintext_disclosure_disallowed_scheme_and_cross_slot_scheme_mismatches
+        PASS [   0.577s] (11/19) publish-stage-port acceptance::test_slots_and_pricing::enforces_zero_price_and_priced_caip19_payment_asset_rules
+        PASS [   0.578s] (12/19) publish-stage-port acceptance::test_member_and_finality::enforces_required_inner_families_per_operation_in_canonical_ord_order
+        PASS [   0.578s] (13/19) publish-stage-port acceptance::test_member_and_finality::refuses_unaccepted_member_declaration_capabilities_in_order
+        PASS [   0.578s] (14/19) publish-stage-port acceptance::test_slots_and_pricing::refuses_counter_layout_and_group_index_form_mismatches
+        PASS [   0.578s] (15/19) publish-stage-port acceptance::test_member_and_finality::refuses_unadmitted_crash_repetition_and_admits_when_plan_allows_it
+        PASS [   0.578s] (16/19) publish-stage-port acceptance::test::admits_explicit_publisher_operations_with_expected_output_forms_and_custody
+        PASS [   0.578s] (17/19) publish-stage-port acceptance::test::admits_first_finder_escrow_closure_with_deployment_allocation_authority_source
+        PASS [   0.578s] (18/19) publish-stage-port acceptance::test_member_and_finality::refuses_undeclared_finality_mode
+        PASS [   0.578s] (19/19) publish-stage-port acceptance::test_suite_and_authority::refuses_invalid_signed_intent_and_explicit_authority_proof_slots
 ────────────
-     Summary [   0.613s] 27 tests run: 27 passed, 57 skipped
+     Summary [   0.579s] 19 tests run: 19 passed, 39 skipped
