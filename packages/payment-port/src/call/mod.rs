@@ -173,3 +173,64 @@
 //!   Decision: summarizes verified counts in `PaymentConsumerContractReport` (`LC-05`, `LC-10`, `RO-02`, `BS28`).
 //!   Dependency: `admit_payment_composition` from [`crate::acceptance`], `call_payment`, and `PaymentError::into_unconsumed_inputs` from [`crate::error`].
 //!   Outcome: returns `Ok(PaymentConsumerContractReport)`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_case_factory;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_types;
+mod dispatch;
+mod dispatch_checks;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_dispatch;
+#[cfg(test)]
+mod test_call_fresh_checks;
+#[cfg(test)]
+mod test_call_pre_dispatch;
+#[cfg(test)]
+mod test_contract_runners;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_harness_faults;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_consumer::run_payment_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_producer::run_payment_producer_contract;
+pub use self::dispatch::call_payment;
+pub use self::interface::{
+    PaymentCallDeps, PaymentCallFn, PaymentCallFuture, PaymentCallParams, PaymentCallReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    PaymentConsumerContractCheckKind, PaymentConsumerContractFuture, PaymentConsumerContractParams,
+    PaymentConsumerContractReport, PaymentConsumerContractReturn, PaymentContractViolation,
+    PaymentProducerContractFuture, PaymentProducerContractParams, PaymentProducerContractReport,
+    PaymentProducerContractReturn, RunPaymentConsumerContractFn, RunPaymentProducerContractFn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PaymentCallDepsOverrides, PaymentCallParamsOverrides, PaymentConsumerContractParamsOverrides,
+    PaymentConsumerContractReportOverrides, PaymentProducerContractParamsOverrides,
+    PaymentProducerContractReportOverrides, build_payment_call_deps, build_payment_call_params,
+    build_payment_consumer_contract_params, build_payment_consumer_contract_report,
+    build_payment_producer_contract_params, build_payment_producer_contract_report,
+    mock_call_payment,
+};

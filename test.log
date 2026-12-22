@@ -1,24 +1,30 @@
 info: experimental features enabled: wrapper-scripts
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
 ────────────
- Nextest run ID 175791f2-b6c1-41a2-a05b-54f0c3bd9a32 with nextest profile: measure
-    Starting 17 tests across 1 binary (110 tests skipped)
-        PASS [   0.279s] ( 1/17) package-host-port port_substitute::test_port_contract::port_contract_detects_packument_portability_violation
-        PASS [   0.292s] ( 2/17) package-host-port port_substitute::test_errors_and_ordering::substitute_and_contract_errors_format_display_and_preserve_source
-        PASS [   0.306s] ( 3/17) package-host-port port_substitute::test_substitute_invoke_alias_packument::invoke_resolves_merges_and_refuses_client_evidence_aliases
-        PASS [   0.310s] ( 4/17) package-host-port port_substitute::test_errors_and_ordering::closed_set_and_records_order_deterministically
-        PASS [   0.313s] ( 5/17) package-host-port port_substitute::test_port_contract::port_contract_detects_direct_port_single_use_recovery_violation
-        PASS [   0.315s] ( 6/17) package-host-port port_substitute::test_substitute_invoke_alias_packument::invoke_synthesizes_and_refuses_portable_packuments
-        PASS [   0.321s] ( 7/17) package-host-port port_substitute::test_substitute_lifecycle::state_mutators_validate_before_mutating_and_update_snapshot
-        PASS [   0.326s] ( 8/17) package-host-port port_substitute::test_errors_and_ordering::check_spellings_and_secret_free_debug_format_cleanly
-        PASS [   0.329s] ( 9/17) package-host-port port_substitute::test_port_contract::port_contract_passes_all_checks_on_in_memory_substitute
-        PASS [   0.337s] (10/17) package-host-port port_substitute::test_substitute_lifecycle::try_new_refuses_bounds_and_invariant_violations
-        PASS [   0.339s] (11/17) package-host-port port_substitute::test_substitute_lifecycle::try_new_and_wiring_helpers_register_under_npm
-        PASS [   0.343s] (12/17) package-host-port port_substitute::test_substitute_invoke_loopback::invoke_serves_and_refuses_loopback_routes
-        PASS [   0.346s] (13/17) package-host-port port_substitute::test_port_contract::port_contract_detects_alias_order_and_competing_roots_violations
-        PASS [   0.346s] (14/17) package-host-port port_substitute::test_substitute_invoke::invoke_propagates_admission_refusals_and_recovers_single_use
-        PASS [   0.356s] (15/17) package-host-port port_substitute::test_port_contract::port_contract_reports_unregistered_member_and_call_contract_violations
-        PASS [   0.357s] (16/17) package-host-port port_substitute::test_substitute_invoke::invoke_honors_all_outer_edge_refusal_arms_and_telemetry
-        PASS [   0.367s] (17/17) package-host-port port_substitute::test_port_contract::port_contract_detects_loopback_and_unregistered_violations
+ Nextest run ID 5d8d7f5a-5e12-4829-b01d-1b00720809a4 with nextest profile: measure
+    Starting 23 tests across 1 binary (80 tests skipped)
+        PASS [   0.300s] ( 1/23) payment-port call::test::contract_violation_display_and_source_cover_all_variants
+        PASS [   0.332s] ( 2/23) payment-port call::test_call_pre_dispatch::call_payment_refuses_invalid_plan_params_before_dispatch
+        PASS [   0.358s] ( 3/23) payment-port call::test_call_dispatch::call_payment_succeeds_across_fresh_and_resume_lock_release_and_refund
+        PASS [   0.376s] ( 4/23) payment-port call::test_call_fresh_checks::call_payment_refuses_invalid_fresh_input_form
+        PASS [   0.377s] ( 5/23) payment-port call::test_call_pre_dispatch::call_payment_refuses_unselected_identifier_without_touching_other_members
+        PASS [   0.388s] ( 6/23) payment-port call::test_contract_runners::producer_contract_detects_non_conforming_outputs_in_canonical_slot_order
+        PASS [   0.388s] ( 7/23) payment-port call::test_call_fresh_checks::call_payment_refuses_fresh_plan_alignment_mismatches
+        PASS [   0.392s] ( 8/23) payment-port call::test_contract_runners::producer_contract_reports_unexpected_failures_and_bogus_resume_unconsumed_inputs
+        PASS [   0.394s] ( 9/23) payment-port call::test::contract_params_debug_renders_metadata_without_member_internals
+        PASS [   0.395s] (10/23) payment-port call::test_call_dispatch::call_payment_propagates_port_errors_with_opaque_source_and_recovery_intact
+        PASS [   0.396s] (11/23) payment-port call::test_call_pre_dispatch::call_payment_refuses_invalid_and_misaligned_resume_output_forms
+        PASS [   0.400s] (12/23) payment-port call::test_call_fresh_checks::call_payment_refuses_fresh_slot_form_mismatches_in_canonical_order
+        PASS [   0.411s] (13/23) payment-port call::test_call_fresh_checks::call_payment_refuses_fresh_lock_sponsored_funding_and_over_ceiling_expiry
+        PASS [   0.411s] (14/23) payment-port call::test_call_pre_dispatch::call_payment_refuses_member_id_mismatch_before_dispatch
+        PASS [   0.418s] (15/23) payment-port call::test_contract_runners::producer_contract_passes_strict_member_and_reports_all_forms
+        PASS [   0.422s] (16/23) payment-port call::test_call_pre_dispatch::call_payment_refuses_envelope_operation_mismatch
+        PASS [   0.423s] (17/23) payment-port call::test::function_pointer_aliases_mock_call_and_report_builders_conform
+        PASS [   0.426s] (18/23) payment-port call::test::payment_call_deps_debug_renders_ordered_member_names_only
+        PASS [   0.427s] (19/23) payment-port call::test::contract_check_kind_order_names_and_wire_codes_are_canonical
+        PASS [   0.432s] (20/23) payment-port call::test_call_dispatch::call_payment_refuses_non_conforming_settled_outputs_in_canonical_slot_order
+        PASS [   0.443s] (21/23) payment-port call::test_contract_runners::contract_runners_refuse_invalid_declaration_missing_chain_and_composition_refusal
+        PASS [   0.451s] (22/23) payment-port call::test_contract_runners::consumer_contract_passes_strict_member_and_reports_all_verification_counts
+        PASS [   0.671s] (23/23) payment-port call::test_contract_runners::consumer_contract_pinpoints_acceptance_disposition_and_recovery_violations
 ────────────
-     Summary [   0.368s] 17 tests run: 17 passed, 110 skipped
+     Summary [   0.672s] 23 tests run: 23 passed, 80 skipped

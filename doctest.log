@@ -1,12 +1,14 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-   Doc-tests package_host_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+   Doc-tests payment_port
 
-running 4 tests
-test packages\package-host-port\src\port_substitute\interface.rs - port_substitute::interface::PackageHostPortContractCheck (line 400) ... ok
-test packages\package-host-port\src\port_substitute\interface.rs - port_substitute::interface::InMemoryPackageHostPortSubstitute (line 317) ... ok
-test packages\package-host-port\src\port_substitute\interface.rs - port_substitute::interface::SubstituteMemberAdapterError (line 79) ... ok
-test packages\package-host-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_package_host_port_contract (line 57) ... ok
+running 6 tests
+test packages\payment-port\src\call\contract_consumer.rs - call::contract_consumer::run_payment_consumer_contract (line 236) ... ok
+test packages\payment-port\src\call\contract_producer.rs - call::contract_producer::run_payment_producer_contract (line 185) ... ok
+test packages\payment-port\src\call\interface_contract.rs - call::interface_contract::PaymentConsumerContractCheckKind (line 22) ... ok
+test packages\payment-port\src\call\interface_contract.rs - call::interface_contract::PaymentContractViolation (line 79) ... ok
+test packages\payment-port\src\call\dispatch.rs - call::dispatch::call_payment (line 38) ... ok
+test packages\payment-port\src\call\interface.rs - call::interface::PaymentCallDeps (line 15) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.02s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.02s
 
-all doctests ran in 2.24s; merged doctests compilation took 2.00s
+all doctests ran in 2.33s; merged doctests compilation took 2.13s
