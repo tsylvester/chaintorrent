@@ -1,31 +1,46 @@
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-submission-port-call\packages\submission-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 00s
+   Compiling delivery-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\tf-delivery-reconcile-telemetry\packages\delivery-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.88s
 ────────────
- Nextest run ID ec8f16f6-38c1-481a-82cc-cea066cea4cc with nextest profile: measure
-    Starting 22 tests across 1 binary (76 tests skipped)
-        PASS [   1.729s] ( 1/22) submission-port call::test_call_refusals::call_submission_refuses_unselected_identifier_with_single_use_recovery
-        PASS [   6.066s] ( 2/22) submission-port call::test_producer_contract::producer_contract_passes_across_self_funded_sponsored_and_resumable_adapters
-        PASS [   6.088s] ( 3/22) submission-port call::test_call::call_submission_dispatches_resume_by_key_across_all_operations
-        PASS [   6.087s] ( 4/22) submission-port call::test_call_refusals::call_submission_refuses_fresh_slot_form_mismatches_in_deterministic_order
-        PASS [   6.087s] ( 5/22) submission-port call::test::submission_call_deps_debug_renders_sorted_keys_only
-        PASS [   6.087s] ( 6/22) submission-port call::test_consumer_contract::consumer_contract_passes_across_self_funded_sponsored_and_resumable_adapters
-        PASS [   6.087s] ( 7/22) submission-port call::test_producer_contract::producer_contract_fails_closed_on_regression_invocation_receipt_and_property_faults
-        PASS [   6.088s] ( 8/22) submission-port call::test_call_refusals::call_submission_refuses_resume_by_key_header_mismatches
-        PASS [   6.088s] ( 9/22) submission-port call::test_stateful_contracts::stateful_dual_chain_self_funded_compensable_port_passes_sequential_runs
-        PASS [   6.089s] (10/22) submission-port call::test_producer_contract::producer_contract_refuses_invalid_config_before_dispatch
-        PASS [   6.089s] (11/22) submission-port call::test_telemetry::call_submission_records_span_and_success_outcome_telemetry
-        PASS [   6.090s] (12/22) submission-port call::test_consumer_contract::consumer_contract_detects_malformed_acceptance_wrong_disposition_and_broken_recovery
-        PASS [   6.088s] (13/22) submission-port call::test_stateful_contracts::stateful_dual_chain_sponsored_port_passes_producer_and_consumer_sequentially_with_same_seed
-        PASS [   6.090s] (14/22) submission-port call::test_call::call_submission_dispatches_fresh_and_preserves_output_and_member_source
-        PASS [   6.092s] (15/22) submission-port call::test::contract_check_kind_order_spelling_and_admission_are_exact
-        PASS [   6.101s] (16/22) submission-port call::test::contract_error_display_and_source_cover_every_variant
-        PASS [   6.103s] (17/22) submission-port call::test_telemetry::call_submission_records_span_and_error_outcome_telemetry_for_pre_and_post_dispatch_errors
-        PASS [   6.103s] (18/22) submission-port call::test_call_refusals::call_submission_refuses_fresh_envelope_on_non_submit_operations
-        PASS [   6.103s] (19/22) submission-port call::test::builders_and_standalone_function_mocks_satisfy_aliases_and_debug
-        PASS [   6.104s] (20/22) submission-port call::test_consumer_contract::consumer_contract_refuses_invalid_config_before_dispatch
-        PASS [   6.106s] (21/22) submission-port call::test_consumer_contract::consumer_contract_fails_closed_on_accepted_or_boundary_faults
-        PASS [   6.247s] (22/22) submission-port call::test_stateful_contracts::stateful_malformed_sibling_slots_stay_unexpired_distinct_and_plan_sufficient
+ Nextest run ID bc2adb87-b47e-41b5-a6f0-5c67ab21aeaa with nextest profile: measure
+    Starting 38 tests across 1 binary (151 tests skipped)
+        PASS [   1.098s] ( 1/38) delivery-stage-port reconcile::test_pre_dispatch_forms_and_plan::pre_dispatch_refuses_invalid_expected_outcome_forms
+        PASS [   1.100s] ( 2/38) delivery-stage-port reconcile::test::reconcile_deps_debug_renders_keys_only
+        PASS [   1.101s] ( 3/38) delivery-stage-port reconcile::test_inspect_settlement::settled_snapshot_below_minimum_tier_renews_lease_and_returns_still_pending
+        PASS [   1.107s] ( 4/38) delivery-stage-port reconcile::test_inspect_settlement::settled_snapshot_on_handover_escalates_single_use_custody_unavailable
+        PASS [   1.109s] ( 5/38) delivery-stage-port reconcile::test_inspect_settlement::snapshot_operation_mismatch_and_pre_issue_timestamp_fail_closed
+        PASS [   1.109s] ( 6/38) delivery-stage-port reconcile::test_rerun_settled_and_store::rerun_settles_across_primary_delivery_operations_and_saga_hooks
+        PASS [   1.109s] ( 7/38) delivery-stage-port reconcile::test_errors_and_mock::reconcile_error_and_identifier_error_projections_downcast_and_secret_free_formatting
+        PASS [   1.109s] ( 8/38) delivery-stage-port reconcile::test_inspect_settlement::inspection_error_preserves_delivery_error_and_emits_lapsed_lease_event
+        PASS [   1.112s] ( 9/38) delivery-stage-port reconcile::test::closed_identifiers_round_trip_spellings_and_wire_codes_and_fail_closed
+        PASS [   1.112s] (10/38) delivery-stage-port reconcile::test_pre_dispatch_forms_and_plan::pre_dispatch_refuses_store_plan_missing_required_operations_in_ascending_order
+        PASS [   1.114s] (11/38) delivery-stage-port reconcile::test::outcome_kind_projections_match_terminal_and_escalation_contract
+        PASS [   1.114s] (12/38) delivery-stage-port reconcile::test::closed_set_identifiers_and_ordered_structs_follow_canonical_ord
+        PASS [   1.114s] (13/38) delivery-stage-port reconcile::test::reconcile_outcome_kind_and_safe_debug_cover_all_nine_arms
+        PASS [   1.116s] (14/38) delivery-stage-port reconcile::test_inspect_commit_and_refusal::pending_snapshot_renews_lease_and_returns_still_pending
+        PASS [   1.117s] (15/38) delivery-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_zero_start_timestamp
+        PASS [   1.116s] (16/38) delivery-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_all_inconsistent_admitted_output_forms
+        PASS [   1.117s] (17/38) delivery-stage-port reconcile::test_rerun_claim_lineage::rerun_settles_issuance_secret_handover_and_persists_claim_once_custody
+        PASS [   1.117s] (18/38) delivery-stage-port reconcile::test_rerun_claim_lineage::rerun_settles_across_multi_use_claim_lineage_modes
+        PASS [   1.118s] (19/38) delivery-stage-port reconcile::test_rerun_absent::absent_under_reconcile_lapsed_lease_without_dedup_escalates
+        PASS [   1.120s] (20/38) delivery-stage-port reconcile::test_inspect_settlement::settled_snapshot_non_conformant_envelopes_fail_closed
+        PASS [   1.120s] (21/38) delivery-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_disallowed_execution_scopes
+        PASS [   1.120s] (22/38) delivery-stage-port reconcile::test_rerun_absent::absent_observation_settles_no_effect_when_rerun_disallowed_or_single_shot
+        PASS [   1.120s] (23/38) delivery-stage-port reconcile::test_rerun::rerun_replayed_failure_and_value_refusal_settle_observed_refusal
+        PASS [   1.121s] (24/38) delivery-stage-port reconcile::test_errors_and_mock::mock_reconcile_delivery_stage_conforms_to_fn_signature
+        PASS [   1.121s] (25/38) delivery-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_missing_delivery_only_ownership_guard
+        PASS [   1.122s] (26/38) delivery-stage-port reconcile::test_rerun::rerun_pre_effect_or_conflict_error_propagates_and_emits_rerun_event
+        PASS [   1.122s] (27/38) delivery-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_unselected_delivery_member_and_emits_telemetry
+        PASS [   1.124s] (28/38) delivery-stage-port reconcile::test_inspect_commit_and_refusal::settled_from_external_observation_commits_durably_and_replays_settled
+        PASS [   1.124s] (29/38) delivery-stage-port reconcile::test_rerun::rerun_ambiguous_or_post_effect_errors_escalate
+        PASS [   1.124s] (30/38) delivery-stage-port reconcile::test_store_errors::store_renew_and_settle_errors_propagate_verbatim
+        PASS [   1.128s] (31/38) delivery-stage-port reconcile::test_inspect_commit_and_refusal::observed_refusal_snapshot_settles_and_releases_unconsumed_custody_on_no_effect
+        PASS [   1.221s] (32/38) delivery-stage-port reconcile::test_rerun_non_conformant::rerun_non_conformant_outputs_fail_closed_across_all_defect_kinds
+        PASS [   0.185s] (33/38) delivery-stage-port reconcile::test_store_resume::pending_reconcile_future_drops_cleanly_with_zero_leaked_span_guards
+        PASS [   0.195s] (34/38) delivery-stage-port reconcile::test_store_resume::resume_short_circuits_on_live_lease_held
+        PASS [   0.203s] (35/38) delivery-stage-port reconcile::test_store_resume::resume_short_circuits_on_already_settled_outputs
+        PASS [   0.206s] (36/38) delivery-stage-port reconcile::test_store_resume::resume_short_circuits_on_record_absent_in_store
+        PASS [   0.215s] (37/38) delivery-stage-port reconcile::test_store_resume::resume_short_circuits_on_already_settled_observed_refusal
+        PASS [   0.232s] (38/38) delivery-stage-port reconcile::test_store_resume::resume_propagates_store_errors_preserving_opaque_member_source
 ────────────
-     Summary [   6.248s] 22 tests run: 22 passed, 76 skipped
+     Summary [   1.333s] 38 tests run: 38 passed, 151 skipped

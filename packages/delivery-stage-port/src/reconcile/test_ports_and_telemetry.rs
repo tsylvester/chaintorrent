@@ -1,21 +1,35 @@
-//! Test-only scripted [`IDeliveryStagePort`] test doubles, dummy member errors, and `tracing` span/event capture subscriber for [`super`].
+//! Test-only scripted [`IDeliveryStagePort`] test doubles, dummy member errors, and process-global thread-routing `tracing` span/event capture subscriber for [`super`].
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, VecDeque};
 use std::fmt::{Display, Formatter};
 use std::future::Future;
 use std::num::NonZeroU64;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::task::{Context, Poll, Waker};
+use std::time::Instant;
 
 use boundary_wrappers::idempotency_primitives::{
     ExecutionStageIdempotencyKey, FencingToken, InputFingerprint,
 };
+use tracing::dispatcher::Dispatch;
+use tracing::level_filters::LevelFilter;
+use tracing::subscriber::Interest;
 
-use crate::declaration::DeliveryStageOperationKind;
+use crate::declaration::{DeliveryStageCrashRepetitionBehavior, DeliveryStageOperationKind};
 use crate::port::{
     DeliveryStagePortFuture, DeliveryStagePortParams, DeliveryStagePortPayload,
     DeliveryStagePortReturn, DeliveryStageSettlementQuery, DeliveryStageSettlementQueryFuture,
     DeliveryStageSettlementQueryReturn, IDeliveryStagePort,
+};
+
+use super::interface::{
+    DeliveryStageReconcileError, DeliveryStageReconcileOutcome, ReconciledAbsentRecord,
+};
+use super::mock::{build_delivery_stage_reconcile_params, build_delivery_stage_reconcile_payload};
+use super::telemetry::{
+    ReconcileInstrumentationMeta, emit_lease_reclaimed_event, emit_lease_renewed_event,
+    emit_rerun_admitted_event, instrument_reconcile_future, make_reconcile_span,
 };
 
 pub(super) fn nonzero_ts(millis: u64) -> NonZeroU64 {
@@ -190,41 +204,95 @@ impl tracing::field::Visit for FieldCollector {
     }
 }
 
-pub(super) struct CaptureSubscriber {
-    pub(super) data: Arc<Mutex<CapturedTelemetry>>,
-    next_id: std::sync::atomic::AtomicU64,
+const NON_RECORDING_SPAN_ID: u64 = u64::MAX;
+const MAX_CALLSITE_WARMUP_ATTEMPTS: u16 = 256_u16;
+
+static GLOBAL_CAPTURE_SUBSCRIBER: OnceLock<bool> = OnceLock::new();
+static FALLBACK_CAPTURE_LOCK: Mutex<()> = Mutex::new(());
+
+struct ThreadCaptureSlot {
+    next_span_id: u64,
+    data: Arc<Mutex<CapturedTelemetry>>,
 }
 
-impl CaptureSubscriber {
-    pub(super) fn new() -> (Self, Arc<Mutex<CapturedTelemetry>>) {
+thread_local! {
+    static ACTIVE_THREAD_TELEMETRY: RefCell<Option<ThreadCaptureSlot>> =
+        const { RefCell::new(None) };
+}
+
+fn is_current_thread_capturing() -> bool {
+    ACTIVE_THREAD_TELEMETRY.with(|slot| slot.borrow().is_some())
+}
+
+struct ThreadTelemetryCaptureGuard;
+
+impl ThreadTelemetryCaptureGuard {
+    fn activate() -> (Self, Arc<Mutex<CapturedTelemetry>>) {
         let data = Arc::new(Mutex::new(CapturedTelemetry::default()));
-        (
-            Self {
+        ACTIVE_THREAD_TELEMETRY.with(|slot| {
+            let mut guard = slot.borrow_mut();
+            assert!(
+                guard.is_none(),
+                "nested with_captured_telemetry capture on the same thread is unsupported"
+            );
+            *guard = Some(ThreadCaptureSlot {
+                next_span_id: 1_u64,
                 data: Arc::clone(&data),
-                next_id: std::sync::atomic::AtomicU64::new(1),
-            },
-            data,
-        )
+            });
+        });
+        (Self, data)
     }
 }
 
-impl tracing::Subscriber for CaptureSubscriber {
+impl Drop for ThreadTelemetryCaptureGuard {
+    fn drop(&mut self) {
+        ACTIVE_THREAD_TELEMETRY.with(|slot| {
+            *slot.borrow_mut() = None;
+        });
+    }
+}
+
+struct ThreadRoutingCaptureSubscriber;
+
+impl tracing::Subscriber for ThreadRoutingCaptureSubscriber {
+    fn register_callsite(&self, _metadata: &'static tracing::Metadata<'static>) -> Interest {
+        Interest::always()
+    }
+
     fn enabled(&self, _metadata: &tracing::Metadata<'_>) -> bool {
         true
     }
 
+    fn max_level_hint(&self) -> Option<LevelFilter> {
+        Some(LevelFilter::TRACE)
+    }
+
     fn new_span(&self, span: &tracing::span::Attributes<'_>) -> tracing::span::Id {
-        let id = self
-            .next_id
-            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if !is_current_thread_capturing() {
+            return tracing::span::Id::from_u64(NON_RECORDING_SPAN_ID);
+        }
         let mut collector = FieldCollector(BTreeMap::new());
         span.record(&mut collector);
-        self.data
-            .lock()
-            .expect("telemetry lock")
-            .spans
-            .push((span.metadata().name().to_owned(), collector.0));
-        tracing::span::Id::from_u64(id)
+        let name = span.metadata().name().to_owned();
+        ACTIVE_THREAD_TELEMETRY.with(|slot| {
+            let mut borrow = slot.borrow_mut();
+            let Some(state) = borrow.as_mut() else {
+                return tracing::span::Id::from_u64(NON_RECORDING_SPAN_ID);
+            };
+            let id = state.next_span_id;
+            assert_ne!(
+                id, NON_RECORDING_SPAN_ID,
+                "captured span counter reached reserved NON_RECORDING_SPAN_ID"
+            );
+            state.next_span_id = state.next_span_id.saturating_add(1_u64);
+            state
+                .data
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .spans
+                .push((name, collector.0));
+            tracing::span::Id::from_u64(id)
+        })
     }
 
     fn record(&self, _span: &tracing::span::Id, _values: &tracing::span::Record<'_>) {}
@@ -232,30 +300,167 @@ impl tracing::Subscriber for CaptureSubscriber {
     fn record_follows_from(&self, _span: &tracing::span::Id, _follows: &tracing::span::Id) {}
 
     fn event(&self, event: &tracing::Event<'_>) {
+        if !is_current_thread_capturing() {
+            return;
+        }
         let mut collector = FieldCollector(BTreeMap::new());
         event.record(&mut collector);
-        self.data
-            .lock()
-            .expect("telemetry lock")
-            .events
-            .push(collector.0);
+        ACTIVE_THREAD_TELEMETRY.with(|slot| {
+            let borrow = slot.borrow();
+            if let Some(state) = borrow.as_ref() {
+                state
+                    .data
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .events
+                    .push(collector.0);
+            }
+        });
     }
 
-    fn enter(&self, _span: &tracing::span::Id) {
-        let mut guard = self.data.lock().expect("telemetry lock");
-        guard.active_entered_spans = guard.active_entered_spans.saturating_add(1);
+    fn enter(&self, span: &tracing::span::Id) {
+        if span.into_u64() == NON_RECORDING_SPAN_ID {
+            return;
+        }
+        ACTIVE_THREAD_TELEMETRY.with(|slot| {
+            let borrow = slot.borrow();
+            if let Some(state) = borrow.as_ref() {
+                let mut guard = state.data.lock().unwrap_or_else(PoisonError::into_inner);
+                guard.active_entered_spans = guard.active_entered_spans.saturating_add(1_usize);
+            }
+        });
     }
 
-    fn exit(&self, _span: &tracing::span::Id) {
-        let mut guard = self.data.lock().expect("telemetry lock");
-        guard.active_entered_spans = guard.active_entered_spans.saturating_sub(1);
+    fn exit(&self, span: &tracing::span::Id) {
+        if span.into_u64() == NON_RECORDING_SPAN_ID {
+            return;
+        }
+        ACTIVE_THREAD_TELEMETRY.with(|slot| {
+            let borrow = slot.borrow();
+            if let Some(state) = borrow.as_ref() {
+                let mut guard = state.data.lock().unwrap_or_else(PoisonError::into_inner);
+                guard.active_entered_spans = guard.active_entered_spans.saturating_sub(1_usize);
+            }
+        });
     }
+}
+
+fn install_global_capture_subscriber() -> bool {
+    *GLOBAL_CAPTURE_SUBSCRIBER.get_or_init(|| {
+        let global_installed =
+            tracing::dispatcher::set_global_default(Dispatch::new(ThreadRoutingCaptureSubscriber))
+                .is_ok();
+        let params = build_delivery_stage_reconcile_params(Default::default());
+        let payload = build_delivery_stage_reconcile_payload(Default::default());
+        let token1 = FencingToken::initial();
+        let token2 = token1.advance().expect("warmup token 2");
+        let mut warmed_up = false;
+        for _ in 0_u16..MAX_CALLSITE_WARMUP_ATTEMPTS {
+            let _fallback_lock = (!global_installed).then(|| {
+                FALLBACK_CAPTURE_LOCK
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+            });
+            let _local_guard = (!global_installed)
+                .then(|| tracing::subscriber::set_default(ThreadRoutingCaptureSubscriber));
+            let (capture_guard, data) = ThreadTelemetryCaptureGuard::activate();
+            tracing::callsite::rebuild_interest_cache();
+
+            let ok_span = make_reconcile_span(&params, &payload);
+            let _ = poll_ready(instrument_reconcile_future(
+                ReconcileInstrumentationMeta {
+                    span: ok_span,
+                    delivery_member_id: "settlement_delivery",
+                    store_member_id: "redb",
+                    operation_kind: "mint",
+                    started_at: Instant::now(),
+                },
+                Box::pin(std::future::ready(Ok(
+                    DeliveryStageReconcileOutcome::RecordAbsentInStore(ReconciledAbsentRecord {
+                        stage_key: payload.idempotency_key,
+                        operation_kind: DeliveryStageOperationKind::Mint,
+                    }),
+                ))),
+            ));
+            let err_span = make_reconcile_span(&params, &payload);
+            let _ = poll_ready(instrument_reconcile_future(
+                ReconcileInstrumentationMeta {
+                    span: err_span,
+                    delivery_member_id: "settlement_delivery",
+                    store_member_id: "redb",
+                    operation_kind: "mint",
+                    started_at: Instant::now(),
+                },
+                Box::pin(std::future::ready(Err(
+                    DeliveryStageReconcileError::ZeroReconcileStartTimestamp,
+                ))),
+            ));
+            emit_lease_reclaimed_event(5_000_u64, token1, token2, 1_700_000_005_000_u64);
+            emit_lease_renewed_event(5_000_u64, token2, 1_700_000_010_000_u64);
+            emit_rerun_admitted_event(
+                DeliveryStageOperationKind::Mint,
+                DeliveryStageCrashRepetitionBehavior::ReconcileLapsedLease,
+                token2,
+            );
+
+            drop(capture_guard);
+            let captured = data.lock().unwrap_or_else(PoisonError::into_inner);
+            let saw_ok = captured
+                .events
+                .iter()
+                .any(|ev| ev.get("outcome").map(String::as_str) == Some("ok"));
+            let saw_err = captured
+                .events
+                .iter()
+                .any(|ev| ev.get("outcome").map(String::as_str) == Some("err"));
+            let lease_events = captured
+                .events
+                .iter()
+                .filter(|ev| {
+                    ev.get("governed_setting").map(String::as_str)
+                        == Some("timing_policy.lease_duration_millis")
+                })
+                .count();
+            let saw_rerun = captured.events.iter().any(|ev| {
+                ev.get("governed_setting").map(String::as_str)
+                    == Some("reconcile.admit_crash_repetition_rerun")
+            });
+            if captured.spans.len() == 2_usize
+                && saw_ok
+                && saw_err
+                && lease_events == 2_usize
+                && saw_rerun
+            {
+                warmed_up = true;
+                break;
+            }
+            std::thread::yield_now();
+        }
+        tracing::callsite::rebuild_interest_cache();
+        assert!(
+            warmed_up,
+            "delivery_stage_reconcile tracing callsites must finish registration warmup"
+        );
+        global_installed
+    })
 }
 
 pub(super) fn with_captured_telemetry<T>(
     f: impl FnOnce() -> T,
 ) -> (T, Arc<Mutex<CapturedTelemetry>>) {
-    let (subscriber, data) = CaptureSubscriber::new();
-    let out = tracing::subscriber::with_default(subscriber, f);
+    let global_installed = install_global_capture_subscriber();
+    let _fallback_lock = (!global_installed).then(|| {
+        FALLBACK_CAPTURE_LOCK
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    });
+    let _local_guard = (!global_installed).then(|| {
+        let guard = tracing::subscriber::set_default(ThreadRoutingCaptureSubscriber);
+        tracing::callsite::rebuild_interest_cache();
+        guard
+    });
+    let (capture_guard, data) = ThreadTelemetryCaptureGuard::activate();
+    let out = f();
+    drop(capture_guard);
     (out, data)
 }
