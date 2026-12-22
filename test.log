@@ -1,16 +1,17 @@
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-identity-stage-port\packages\identity-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.20s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
 ────────────
- Nextest run ID cfe5a922-943d-46c2-9531-35b6e83fe996 with nextest profile: measure
-    Starting 7 tests across 1 binary (32 tests skipped)
-        PASS [   0.155s] (1/7) identity-stage-port port::test_error_recovery::i_identity_stage_port_propagates_settled_and_ambiguous_post_effect_errors_on_resume_by_key_with_empty_unconsumed_inputs
-        PASS [   0.155s] (2/7) identity-stage-port port::test_error_recovery::i_identity_stage_port_propagates_pre_effect_opaque_member_source_returning_pairwise_pairing_intact
-        PASS [   0.169s] (3/7) identity-stage-port port::test::i_identity_stage_port_borrows_non_static_receiver_for_chain_pq_rotation
-        PASS [   0.170s] (4/7) identity-stage-port port::test_dispatch::i_identity_stage_port_pending_future_preserves_cancel_safety_on_drop
-        PASS [   0.171s] (5/7) identity-stage-port port::test_dispatch::i_identity_stage_port_dispatches_all_eleven_fresh_operations_and_resume_by_key_over_btreemap
-        PASS [   0.183s] (6/7) identity-stage-port port::test::i_identity_stage_port_satisfies_dyn_compatibility_send_sync_unsized_and_send_future_contract
-        PASS [   0.189s] (7/7) identity-stage-port port::test_error_recovery::i_identity_stage_port_propagates_pre_effect_receipt_form_refusal_returning_signed_intent_intact
+ Nextest run ID 49e3afb1-7b9a-4162-83b0-55d87889aa6a with nextest profile: measure
+    Starting 7 tests across 1 binary (79 tests skipped)
+        PASS [   0.154s] (1/7) delivery-stage-port port::test_builders::output_and_snapshot_builders_produce_coherent_defaults_and_honor_some_none_overrides
+        PASS [   0.162s] (2/7) delivery-stage-port port::test_recovery_and_debug::dyn_delivery_stage_port_pre_effect_refusal_recovers_single_use_inputs_and_opaque_source
+        PASS [   0.163s] (3/7) delivery-stage-port port::test_recovery_and_debug::dyn_delivery_stage_port_inspects_all_four_settlement_snapshots
+        PASS [   0.168s] (4/7) delivery-stage-port port::test_recovery_and_debug::port_params_order_canonically_and_secret_bearing_debug_is_form_descriptor_only
+        PASS [   0.171s] (5/7) delivery-stage-port port::test::dyn_delivery_stage_port_dispatches_across_btreemap_and_all_operations
+        PASS [   0.178s] (6/7) delivery-stage-port port::test_builders::input_and_payload_builders_produce_coherent_defaults_and_honor_some_none_overrides
+        PASS [   0.184s] (7/7) delivery-stage-port port::test_ct_equality::move_only_types_constant_time_equality_detects_field_and_variant_mismatches
 ────────────
-     Summary [   0.189s] 7 tests run: 7 passed, 32 skipped
+     Summary [   0.184s] 7 tests run: 7 passed, 79 skipped

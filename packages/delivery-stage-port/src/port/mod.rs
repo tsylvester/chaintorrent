@@ -101,3 +101,67 @@
 //!   - `invoke` over `DeliveryStageInvocationEnvelope::ResumeByKey` resumes an in-flight or settled delivery (`StageExecution`/`InnerFamilyCall`) or executes an idempotent `Compensable` finalizer (`SagaFinalizer` -> `DeliveryStageOutput::Finalized`) or compensation (`SagaCompensation` -> `DeliveryStageOutput::Compensated`) strictly by `ExecutionStageIdempotencyKey` and `FencingToken` without re-supplying moved single-use inputs; `inspect_settlement` observes external state read-only (`Settled`, `Pending`, `Absent`, or data-only `ObservedRefusal`) for `delivery-stage-port/reconcile`.
 //!   - Every returned future never blocks its async executor thread, holds zero lock guards or borrowed cells across an `.await` point, and is cancel-safe (cancellation or pre-custody failure before in-flight custody yields `DeliveryStageDisposition::PreEffectFailure` with zero side effect; cancellation or ambiguity after in-flight custody yields `DeliveryStageDisposition::AmbiguousInFlightFailure` settled by reconciliation).
 //!   - On `ValueRefusal` or `PreEffectFailure` (excluding `ReplayedFailure`), `DeliveryStageError` returns every unconsumed single-use wrapper (`IssuanceSecretProduct`, `SingleUseCredentialProduct`, `ReissueWitnessProduct`, `WrapCoinsProduct`, `SignedIntentProduct`, `ClaimVoucherProduct`) intact by move inside `DeliveryStageRecoveredInputs` and preserves concrete-specific member errors unchanged inside its opaque `Send + Sync + 'static` source; `SettledPostEffectFailure`, `AmbiguousInFlightFailure`, `ReplayedFailure`, and `AlreadyClaimedSingleUseOutput` never return unconsumed single-use inputs.
+
+#[cfg(any(test, feature = "test-support"))]
+mod ct_equality;
+mod interface;
+mod interface_inputs;
+mod interface_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_inputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_snapshots;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_builders;
+#[cfg(test)]
+mod test_ct_equality;
+#[cfg(test)]
+mod test_recovery_and_debug;
+
+pub use self::interface::{
+    ArchiveEnvelopePickupInput, ArchiveEnvelopePickupOutput, AssetScopeGrantInput,
+    AssetScopeGrantOutput, ChainedEnvelopeInput, ClaimLineageInput, ClaimLineageOutput,
+    DeliveryStageAbsentStatus, DeliveryStageFreshInput, DeliveryStageInvocationEnvelope,
+    DeliveryStageObservedRefusal, DeliveryStageOutput, DeliveryStagePendingStatus,
+    DeliveryStagePortFuture, DeliveryStagePortParams, DeliveryStagePortPayload,
+    DeliveryStagePortReturn, DeliveryStageResumeByKeyRequest, DeliveryStageSagaHookReceipt,
+    DeliveryStageSettledSnapshot, DeliveryStageSettlementQuery, DeliveryStageSettlementQueryFuture,
+    DeliveryStageSettlementQueryReturn, DeliveryStageSettlementSnapshot, IDeliveryStagePort,
+    IssuanceSecretHandoverInput, IssuanceSecretHandoverOutput, MintDeliveryInput,
+    MintDeliveryOutput, ParameterSetRetirementInput, ParameterSetRetirementOutput,
+    ResaleTransferInput, ResaleTransferOutput, SidecarAdditionInput, SidecarAdditionOutput,
+    VoluntaryReplacementInput, VoluntaryReplacementOutput,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ArchiveEnvelopePickupInputOverrides, ArchiveEnvelopePickupOutputOverrides,
+    AssetScopeGrantInputOverrides, AssetScopeGrantOutputOverrides, ChainedEnvelopeInputOverrides,
+    DeliveryStageAbsentStatusOverrides, DeliveryStageObservedRefusalOverrides,
+    DeliveryStagePendingStatusOverrides, DeliveryStagePortParamsOverrides,
+    DeliveryStagePortPayloadOverrides, DeliveryStageResumeByKeyRequestOverrides,
+    DeliveryStageSagaHookReceiptOverrides, DeliveryStageSettledSnapshotOverrides,
+    DeliveryStageSettlementQueryOverrides, IssuanceSecretHandoverInputOverrides,
+    IssuanceSecretHandoverOutputOverrides, MintDeliveryInputOverrides, MintDeliveryOutputOverrides,
+    ParameterSetRetirementInputOverrides, ParameterSetRetirementOutputOverrides,
+    ResaleTransferInputOverrides, ResaleTransferOutputOverrides, SidecarAdditionInputOverrides,
+    SidecarAdditionOutputOverrides, VoluntaryReplacementInputOverrides,
+    VoluntaryReplacementOutputOverrides, build_archive_envelope_pickup_input,
+    build_archive_envelope_pickup_output, build_asset_scope_grant_input,
+    build_asset_scope_grant_output, build_chained_envelope_input,
+    build_delivery_stage_absent_status, build_delivery_stage_observed_refusal,
+    build_delivery_stage_pending_status, build_delivery_stage_port_params,
+    build_delivery_stage_port_payload, build_delivery_stage_resume_by_key_request,
+    build_delivery_stage_saga_hook_receipt, build_delivery_stage_settled_snapshot,
+    build_delivery_stage_settlement_query, build_issuance_secret_handover_input,
+    build_issuance_secret_handover_output, build_mint_delivery_input, build_mint_delivery_output,
+    build_parameter_set_retirement_input, build_parameter_set_retirement_output,
+    build_resale_transfer_input, build_resale_transfer_output, build_sidecar_addition_input,
+    build_sidecar_addition_output, build_voluntary_replacement_input,
+    build_voluntary_replacement_output,
+};
