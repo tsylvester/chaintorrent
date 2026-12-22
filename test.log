@@ -1,24 +1,35 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
 ────────────
- Nextest run ID 417739c3-e014-439d-9c15-f4643fd4260a with nextest profile: measure
-    Starting 17 tests across 1 binary (131 tests skipped)
-        PASS [   0.215s] ( 1/17) payment-port port_substitute::test_invoke_resume::invoke_resume_by_key_handles_replay_seeded_execution_replayed_failure_and_unknown
-        PASS [   0.243s] ( 2/17) payment-port port_substitute::test_invoke_guards::invoke_refuses_invalid_plan_unbound_asset_and_operation_mismatch_with_recovery
-        PASS [   0.252s] ( 3/17) payment-port port_substitute::test::closed_set_identifiers_and_account_keys_enforce_canonical_order_and_admission
-        PASS [   0.316s] ( 4/17) payment-port port_substitute::test_invoke_guards::invoke_enforces_outer_edge_service_state_refusals_and_timeout_recovery
-        PASS [   0.326s] ( 5/17) payment-port port_substitute::test_setup_and_control::subject_factory_prepare_and_contract_driver_enforce_invariants
-        PASS [   0.330s] ( 6/17) payment-port port_substitute::test_invoke_lifecycle::create_lock_and_inspect_lock_status_enforce_funding_uniqueness_and_notification_drop
-        PASS [   0.333s] ( 7/17) payment-port port_substitute::test_invoke_guards::invoke_refuses_fresh_form_tier_and_receipt_mismatches_with_recovery
-        PASS [   0.336s] ( 8/17) payment-port port_substitute::test_setup_and_control::subject_factory_try_new_enforces_all_validation_rules
-        PASS [   0.338s] ( 9/17) payment-port port_substitute::test_invoke_release_refund::release_on_delivery_and_refund_on_expiry_enforce_lifecycle_and_balances
-        PASS [   0.339s] (10/17) payment-port port_substitute::test_port_contract::run_payment_port_contract_refuses_invalid_runner_params
-        PASS [   0.342s] (11/17) payment-port port_substitute::test_format_and_sources::formatting_is_secret_free_and_error_sources_delegate_strictly_on_wrapped_variants
-        PASS [   0.344s] (12/17) payment-port port_substitute::test_setup_and_control::substitute_try_new_enforces_setup_invariants_and_creates_valid_instance
-        PASS [   0.350s] (13/17) payment-port port_substitute::test_invoke_replay::invoke_refuses_intent_nonce_and_delivery_interval_replays_independent_of_signature
-        PASS [   0.355s] (14/17) payment-port port_substitute::test_invoke_guards::invoke_refuses_idempotency_fingerprint_conflict_and_superseded_fencing_token
-        PASS [   0.356s] (15/17) payment-port port_substitute::test_control_plane::substitute_control_plane_and_snapshot_inspection_cover_all_branches
-        PASS [   0.435s] (16/17) payment-port port_substitute::test_port_contract::run_payment_port_contract_surfaces_preparation_driver_baseline_and_behavioral_violations
-        PASS [   0.463s] (17/17) payment-port port_substitute::test_port_contract::run_payment_port_contract_passes_for_native_and_contract_asset_and_mock_matches_signature
+ Nextest run ID cb65991f-20ff-4aa5-aa0b-c418436fd0c8 with nextest profile: measure
+    Starting 28 tests across 1 binary (72 tests skipped)
+        PASS [   0.393s] ( 1/28) claim-verifier-port port_substitute::test_substitute_config::compute_proof_digest_is_deterministic_and_domain_separated
+        PASS [   0.398s] ( 2/28) claim-verifier-port port_substitute::test_substitute_request::invoke_request_issues_base_dual_and_pq_vouchers_with_monotonic_nonces
+        PASS [   0.404s] ( 3/28) claim-verifier-port port_substitute::test_substitute_invoke::invoke_query_keys_handles_empty_and_discovers_statuses_and_alternate_schemes
+        PASS [   0.446s] ( 4/28) claim-verifier-port port_substitute::test_substitute_keys::register_verifier_key_refuses_invalid_and_admits_valid_keys
+        PASS [   0.478s] ( 5/28) claim-verifier-port port_substitute::test_substitute_config::try_new_refuses_invalid_registered_keys
+        PASS [   0.480s] ( 6/28) claim-verifier-port port_substitute::test_errors::all_substitute_and_contract_errors_format_display_and_delegate_source
+        PASS [   0.493s] ( 7/28) claim-verifier-port port_substitute::test_substitute_verify::invoke_verify_refuses_revoked_disallowed_rotated_and_window_violations
+        PASS [   0.498s] ( 8/28) claim-verifier-port port_substitute::test_substitute_invoke::invoke_returns_pre_effect_failure_across_all_outer_edge_modes
+        PASS [   0.498s] ( 9/28) claim-verifier-port port_substitute::test_substitute_config::try_new_refuses_invalid_upstream_catalog_entries
+        PASS [   0.509s] (10/28) claim-verifier-port port_substitute::test::substitute_accessors_and_debug_render_metadata_without_secrets
+        PASS [   0.511s] (11/28) claim-verifier-port port_substitute::test_substitute_verify::invoke_verify_enforces_signatures_replay_independence_and_success
+        PASS [   0.515s] (12/28) claim-verifier-port port_substitute::test_substitute_verify::invoke_verify_refuses_malformed_chain_mismatch_and_unadmitted_proof_class
+        PASS [   0.520s] (13/28) claim-verifier-port port_substitute::test_port_contract_failures::port_contract_reports_key_query_failure_and_output_mismatch
+        PASS [   0.529s] (14/28) claim-verifier-port port_substitute::test_substitute_config::try_new_refuses_signature_scheme_mismatch
+        PASS [   0.535s] (15/28) claim-verifier-port port_substitute::test::closed_set_identifiers_match_all_order_and_canonical_spellings
+        PASS [   0.536s] (16/28) claim-verifier-port port_substitute::test_substitute_invoke::invoke_refuses_malformed_tls_profile_on_request_and_query
+        PASS [   0.546s] (17/28) claim-verifier-port port_substitute::test_port_contract::port_contract_passes_all_five_sections_over_claim_verifier_port_substitute
+        PASS [   0.553s] (18/28) claim-verifier-port port_substitute::test_substitute_request::invoke_request_refuses_missing_active_signing_key_or_nonce_exhaustion
+        PASS [   0.601s] (19/28) claim-verifier-port port_substitute::test::substitute_and_error_types_satisfy_send_sync_bounds
+        PASS [   0.606s] (20/28) claim-verifier-port port_substitute::test::service_mode_projects_outer_edge_refusal_bijectively
+        PASS [   0.613s] (21/28) claim-verifier-port port_substitute::test_substitute_config::try_new_refuses_zero_initial_voucher_nonce
+        PASS [   0.617s] (22/28) claim-verifier-port port_substitute::test_substitute_keys::rotate_and_revoke_verifier_key_enforce_lifecycle_invariants
+        PASS [   0.617s] (23/28) claim-verifier-port port_substitute::test_substitute_request::invoke_request_refuses_ineligible_upstream_and_invalid_proofs
+        PASS [   0.624s] (24/28) claim-verifier-port port_substitute::test_port_contract::port_contract_refuses_empty_sections_incomplete_outer_edge_and_consumer_failure
+        PASS [   0.625s] (25/28) claim-verifier-port port_substitute::test_port_contract_failures::port_contract_reports_round_trip_verify_and_replay_failures
+        PASS [   0.626s] (26/28) claim-verifier-port port_substitute::test_substitute_invoke::invoke_refuses_receipt_acceptance_failure_with_move_recovery
+        PASS [   0.633s] (27/28) claim-verifier-port port_substitute::test_substitute_verify::invoke_verify_refuses_unregistered_or_mismatched_calldata_keys
+        PASS [   0.650s] (28/28) claim-verifier-port port_substitute::test_port_contract_failures::port_contract_reports_key_lifecycle_and_outer_edge_refusal_failures
 ────────────
-     Summary [   0.464s] 17 tests run: 17 passed, 131 skipped
+     Summary [   0.651s] 28 tests run: 28 passed, 72 skipped

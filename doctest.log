@@ -1,12 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-   Doc-tests payment_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+   Doc-tests claim_verifier_port
 
-running 4 tests
-test packages\payment-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::PaymentPortSubstitute (line 114) ... ok
-test packages\payment-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::PaymentSubstituteDomain (line 39) ... ok
-test packages\payment-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_payment_port_contract (line 53) ... ok
-test packages\payment-port\src\port_substitute\interface_contract.rs - port_substitute::interface_contract::PaymentSubstituteSubjectFactory (line 162) ... ok
+running 3 tests
+test packages\claim-verifier-port\src\port_substitute\interface.rs - port_substitute::interface::ClaimVerifierOuterEdgeRefusalKind (line 54) ... ok
+test packages\claim-verifier-port\src\port_substitute\interface.rs - port_substitute::interface::ClaimVerifierPortSubstitute (line 434) ... ok
+test packages\claim-verifier-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_claim_verifier_port_contract (line 452) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.07s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.01s
 
-all doctests ran in 2.55s; merged doctests compilation took 2.25s
+all doctests ran in 2.24s; merged doctests compilation took 2.06s

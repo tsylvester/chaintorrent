@@ -232,3 +232,40 @@
 //! - `ClaimVerifierPortSubstitute` checks `spent_vouchers.contains(&deduplication_identity)` strictly on `(chain_id, registry_contract, verifier_key_id, voucher_nonce)` ahead of signature-byte verification so both exact replays and signature-malleated replays deterministically produce `VoucherNonceReplayed` without keying replay state on signature bytes (`X33`).
 //! - `ClaimVerifierPortSubstitute` stores mutable state behind `std::sync::Mutex` acquired strictly synchronously before returning an immediately ready `ClaimVerifierCallFuture<'a>` so no lock guard ever crosses an `.await` point and dropping the returned future before polling remains cancel-safe.
 //! - `ClaimVerifierPortContractDeps` accepts `outer_edge_refusal_deps: BTreeMap<ClaimVerifierOuterEdgeRefusalKind, ClaimVerifierCallDeps>` alongside `call_deps` rather than mutating a substitute directly so the exact same `run_claim_verifier_port_contract` runner executes unmodified over `ClaimVerifierPortSubstitute` in `claim-verifier-port`, over real outside-service adapters against deterministic refusal fixtures in adapter package checks, and over live test services outside package checks.
+
+mod contract_round_trip;
+mod contract_runner;
+mod identifiers;
+mod interface;
+mod interface_contract;
+mod mock;
+mod mock_contract;
+mod substitute_errors;
+mod substitute_invoke;
+mod substitute_request;
+mod substitute_state;
+mod substitute_verify;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_errors;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_port_contract_failures;
+#[cfg(test)]
+mod test_substitute_config;
+#[cfg(test)]
+mod test_substitute_invoke;
+#[cfg(test)]
+mod test_substitute_keys;
+#[cfg(test)]
+mod test_substitute_request;
+#[cfg(test)]
+mod test_substitute_verify;
+
+pub use self::contract_runner::run_claim_verifier_port_contract;
+pub use self::interface::*;
+pub use self::mock::*;
