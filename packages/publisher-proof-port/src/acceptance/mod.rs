@@ -74,3 +74,327 @@
 //! - `BRANCH-REFUSAL-SOURCE-NONE`: Condition: `std::error::Error::source` is queried on any `PublisherProofCompositionRefusal` variant.
 //!   Decision: reports zero underlying callee error because every composition refusal originates directly in `publisher-proof-port/acceptance`. Dependency: none.
 //!   Outcome: returns `None`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal_fmt;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_refusal;
+#[cfg(test)]
+mod test_slot_refusal;
+
+use crate::declaration::{PublisherProofInputSlot, PublisherProofVerdictFormDescriptor};
+
+pub use self::interface::{
+    AdmitPublisherProofCompositionFn, PublisherProofAcceptanceDeps, PublisherProofAcceptanceParams,
+    PublisherProofAcceptancePayload, PublisherProofAcceptanceReturn, PublisherProofAcceptedForms,
+    PublisherProofCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PublisherProofAcceptanceDepsOverrides, PublisherProofAcceptanceParamsOverrides,
+    PublisherProofAcceptancePayloadOverrides, PublisherProofAcceptedFormsOverrides,
+    build_publisher_proof_acceptance_deps, build_publisher_proof_acceptance_params,
+    build_publisher_proof_acceptance_payload, build_publisher_proof_accepted_forms,
+    mock_admit_publisher_proof_composition,
+};
+
+/// Evaluates `publisher-proof-port` member strength rank, Sigstore provenance precedence, validity-window ceiling, and `Evidence` slot form alignment ahead of DAG execution or receipt decoding (`IC-05`, `PC-01`, `PC-02`, `PC-03`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, PC-01, PC-02, PC-03, BRANCH-ADMIT-PROVENANCE
+/// // Contract: admit_publisher_proof_composition admits a Provenance member whose declaration, plan parameters, and SigstoreProvenance evidence form align.
+/// // Arrange: validated Provenance member declaration, ExplicitPublishing ProtocolBytes64 plan parameters, and matching SigstoreProvenance evidence form.
+/// // Act: invoke admit_publisher_proof_composition.
+/// // Assert: returns Ok(PublisherProofAcceptedForms) carrying Provenance identifier, emitted Provenance verdict form, NonIrreversible finality, SafeIdempotentRetry policy, and exact plan validity window.
+/// use std::collections::BTreeSet;
+///
+/// use protocol_products::compatibility_suite::DeploymentAuthorityPosture;
+/// use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+/// use protocol_products::intent_and_voucher_forms::ClaimProofClassIdentifier;
+/// use publisher_proof_port::acceptance::{
+///     PublisherProofAcceptanceDeps, PublisherProofAcceptanceParams,
+///     PublisherProofAcceptancePayload, admit_publisher_proof_composition,
+/// };
+/// use publisher_proof_port::declaration::{
+///     PackageProvenanceAvailability, PublisherProofCrashRepetitionPolicy,
+///     PublisherProofEvidenceFormDescriptor, PublisherProofFinalityMode, PublisherProofIdentifier,
+///     PublisherProofMemberDeclaration, PublisherProofMemberDeclarationConstructorParams,
+///     PublisherProofPlanParams, PublisherProofPlanParamsConstructorParams, PublisherProofPurpose,
+///     PublisherProofVerdictFormDescriptor, SigstoreTransparencyPolicy,
+/// };
+///
+/// // Arrange
+/// let evidence_form = PublisherProofEvidenceFormDescriptor::SigstoreProvenance {
+///     purpose: PublisherProofPurpose::ExplicitPublishing,
+///     principal_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+///     transparency_policy: SigstoreTransparencyPolicy::FulcioAndRekorVerified,
+/// };
+/// let declaration = PublisherProofMemberDeclaration::try_new(
+///     PublisherProofMemberDeclarationConstructorParams {
+///         identifier: PublisherProofIdentifier::Provenance,
+///         accepted_evidence_forms: BTreeSet::from([evidence_form]),
+///         emitted_verdict_forms: BTreeSet::from([evidence_form.emitted_verdict_form()]),
+///         finality_mode: PublisherProofFinalityMode::NonIrreversible,
+///         crash_repetition_policy: PublisherProofCrashRepetitionPolicy::SafeIdempotentRetry,
+///         performs_irreversible_side_effect: false,
+///         can_raise_post_admission_refusal: true,
+///         refusal_can_follow_own_effect: false,
+///         has_inner_family_selections: false,
+///         max_supported_validity_window_seconds: 3_600,
+///     },
+/// )?;
+/// let plan_params = PublisherProofPlanParams::try_new(
+///     PublisherProofPlanParamsConstructorParams {
+///         proof_purpose: PublisherProofPurpose::ExplicitPublishing,
+///         authority_posture: DeploymentAuthorityPosture::ExplicitPublisher,
+///         principal_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+///         provenance_availability: PackageProvenanceAvailability::Available,
+///         minimum_proof_class: ClaimProofClassIdentifier::Provenance,
+///         max_proof_validity_window_seconds: 1_800,
+///     },
+/// )?;
+///
+/// // Act
+/// let accepted = admit_publisher_proof_composition(
+///     &PublisherProofAcceptanceDeps {},
+///     PublisherProofAcceptanceParams {
+///         declaration,
+///         plan_params,
+///     },
+///     PublisherProofAcceptancePayload { evidence_form },
+/// )?;
+///
+/// // Assert
+/// assert_eq!(accepted.identifier, PublisherProofIdentifier::Provenance);
+/// assert_eq!(
+///     accepted.verdict_form,
+///     PublisherProofVerdictFormDescriptor::Provenance {
+///         purpose: PublisherProofPurpose::ExplicitPublishing,
+///         principal_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+///         transparency_policy: SigstoreTransparencyPolicy::FulcioAndRekorVerified,
+///     }
+/// );
+/// assert_eq!(
+///     accepted.finality_mode,
+///     PublisherProofFinalityMode::NonIrreversible
+/// );
+/// assert_eq!(
+///     accepted.crash_repetition_policy,
+///     PublisherProofCrashRepetitionPolicy::SafeIdempotentRetry
+/// );
+/// assert_eq!(accepted.effective_max_proof_validity_window_seconds, 1_800);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+///
+/// ```
+/// // Covers: IC-05, PC-01, PC-02, PC-03, BRANCH-ADMIT-MAINTAINER-OAUTH, BRANCH-REFUSE-WEAKER-FALLBACK-WHEN-PROVENANCE-AVAILABLE
+/// // Contract: admit_publisher_proof_composition admits MaintainerOauth when provenance is Absent and refuses it when provenance is Available.
+/// // Arrange: MaintainerOauth declaration and EscrowClaim EvmBytes20 evidence paired first with Absent provenance and then with Available provenance.
+/// // Act: invoke admit_publisher_proof_composition for both provenance availability postures.
+/// // Assert: Absent provenance admits MaintainerOauth verdict form while Available provenance fails closed with WeakerFallbackWhileProvenanceAvailable.
+/// use std::collections::BTreeSet;
+///
+/// use protocol_products::compatibility_suite::DeploymentAuthorityPosture;
+/// use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+/// use protocol_products::intent_and_voucher_forms::ClaimProofClassIdentifier;
+/// use publisher_proof_port::acceptance::{
+///     PublisherProofAcceptanceDeps, PublisherProofAcceptanceParams,
+///     PublisherProofAcceptancePayload, PublisherProofCompositionRefusal,
+///     admit_publisher_proof_composition,
+/// };
+/// use publisher_proof_port::declaration::{
+///     PackageProvenanceAvailability, PublisherProofCrashRepetitionPolicy,
+///     PublisherProofEvidenceFormDescriptor, PublisherProofFinalityMode, PublisherProofIdentifier,
+///     PublisherProofMemberDeclaration, PublisherProofMemberDeclarationConstructorParams,
+///     PublisherProofPlanParams, PublisherProofPlanParamsConstructorParams, PublisherProofPurpose,
+///     PublisherProofVerdictFormDescriptor,
+/// };
+///
+/// // Arrange
+/// let evidence_form = PublisherProofEvidenceFormDescriptor::NpmMaintainerOauth {
+///     purpose: PublisherProofPurpose::EscrowClaim,
+///     principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+/// };
+/// let declaration = PublisherProofMemberDeclaration::try_new(
+///     PublisherProofMemberDeclarationConstructorParams {
+///         identifier: PublisherProofIdentifier::MaintainerOauth,
+///         accepted_evidence_forms: BTreeSet::from([evidence_form]),
+///         emitted_verdict_forms: BTreeSet::from([evidence_form.emitted_verdict_form()]),
+///         finality_mode: PublisherProofFinalityMode::NonIrreversible,
+///         crash_repetition_policy: PublisherProofCrashRepetitionPolicy::SafeIdempotentRetry,
+///         performs_irreversible_side_effect: false,
+///         can_raise_post_admission_refusal: true,
+///         refusal_can_follow_own_effect: false,
+///         has_inner_family_selections: false,
+///         max_supported_validity_window_seconds: 3_600,
+///     },
+/// )?;
+/// let absent_plan = PublisherProofPlanParams::try_new(
+///     PublisherProofPlanParamsConstructorParams {
+///         proof_purpose: PublisherProofPurpose::EscrowClaim,
+///         authority_posture: DeploymentAuthorityPosture::FirstFinderEscrow,
+///         principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+///         provenance_availability: PackageProvenanceAvailability::Absent,
+///         minimum_proof_class: ClaimProofClassIdentifier::MaintainerOauth,
+///         max_proof_validity_window_seconds: 1_800,
+///     },
+/// )?;
+/// let available_plan = PublisherProofPlanParams::try_new(
+///     PublisherProofPlanParamsConstructorParams {
+///         proof_purpose: PublisherProofPurpose::EscrowClaim,
+///         authority_posture: DeploymentAuthorityPosture::FirstFinderEscrow,
+///         principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+///         provenance_availability: PackageProvenanceAvailability::Available,
+///         minimum_proof_class: ClaimProofClassIdentifier::MaintainerOauth,
+///         max_proof_validity_window_seconds: 1_800,
+///     },
+/// )?;
+///
+/// // Act
+/// let admitted = admit_publisher_proof_composition(
+///     &PublisherProofAcceptanceDeps {},
+///     PublisherProofAcceptanceParams {
+///         declaration: declaration.clone(),
+///         plan_params: absent_plan,
+///     },
+///     PublisherProofAcceptancePayload { evidence_form },
+/// )?;
+/// let refused = admit_publisher_proof_composition(
+///     &PublisherProofAcceptanceDeps {},
+///     PublisherProofAcceptanceParams {
+///         declaration,
+///         plan_params: available_plan,
+///     },
+///     PublisherProofAcceptancePayload { evidence_form },
+/// );
+///
+/// // Assert
+/// assert_eq!(
+///     admitted.verdict_form,
+///     PublisherProofVerdictFormDescriptor::MaintainerOauth {
+///         purpose: PublisherProofPurpose::EscrowClaim,
+///         principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+///     }
+/// );
+/// assert_eq!(
+///     refused,
+///     Err(
+///         PublisherProofCompositionRefusal::WeakerFallbackWhileProvenanceAvailable {
+///             member: PublisherProofIdentifier::MaintainerOauth,
+///             provenance_availability: PackageProvenanceAvailability::Available,
+///         }
+///     )
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn admit_publisher_proof_composition(
+    deps: &PublisherProofAcceptanceDeps,
+    params: PublisherProofAcceptanceParams,
+    payload: PublisherProofAcceptancePayload,
+) -> PublisherProofAcceptanceReturn {
+    let PublisherProofAcceptanceDeps {} = deps;
+    let member = params.declaration.identifier();
+    let member_proof_class = member.proof_class();
+    let minimum_proof_class = params.plan_params.minimum_proof_class();
+    if !member.is_at_least_as_strong_as(minimum_proof_class) {
+        return Err(
+            PublisherProofCompositionRefusal::MemberBelowMinimumStrength {
+                member,
+                member_proof_class,
+                minimum_proof_class,
+            },
+        );
+    }
+
+    let provenance_availability = params.plan_params.provenance_availability();
+    if !member.satisfies_availability(provenance_availability) {
+        return Err(
+            PublisherProofCompositionRefusal::WeakerFallbackWhileProvenanceAvailable {
+                member,
+                provenance_availability,
+            },
+        );
+    }
+
+    let requested_seconds = params.plan_params.max_proof_validity_window_seconds();
+    let member_max_seconds = params.declaration.max_supported_validity_window_seconds();
+    if requested_seconds > member_max_seconds {
+        return Err(
+            PublisherProofCompositionRefusal::ValidityWindowExceedsMemberLimit {
+                member,
+                requested_seconds,
+                member_max_seconds,
+            },
+        );
+    }
+
+    let actual_proof_class = payload.evidence_form.proof_class();
+    if actual_proof_class != member_proof_class {
+        return Err(
+            PublisherProofCompositionRefusal::EvidenceProofClassMismatch {
+                slot: PublisherProofInputSlot::Evidence,
+                member,
+                expected_proof_class: member_proof_class,
+                actual_proof_class,
+            },
+        );
+    }
+
+    let expected_purpose = params.plan_params.proof_purpose();
+    let actual_purpose = payload.evidence_form.purpose();
+    let expected_authority_posture = params.plan_params.authority_posture();
+    let actual_authority_posture = payload.evidence_form.required_authority_posture();
+    if actual_purpose != expected_purpose || actual_authority_posture != expected_authority_posture
+    {
+        return Err(PublisherProofCompositionRefusal::EvidencePurposeMismatch {
+            slot: PublisherProofInputSlot::Evidence,
+            expected_purpose,
+            actual_purpose,
+            expected_authority_posture,
+            actual_authority_posture,
+        });
+    }
+
+    let expected_principal_form = params.plan_params.principal_form();
+    let actual_principal_form = payload.evidence_form.principal_form();
+    if actual_principal_form != expected_principal_form {
+        return Err(
+            PublisherProofCompositionRefusal::EvidencePrincipalFormMismatch {
+                slot: PublisherProofInputSlot::Evidence,
+                expected_principal_form,
+                actual_principal_form,
+            },
+        );
+    }
+
+    let Some(verdict_form) = params
+        .declaration
+        .emitted_verdict_form_for(payload.evidence_form)
+    else {
+        return Err(PublisherProofCompositionRefusal::UndeclaredEvidenceForm {
+            slot: PublisherProofInputSlot::Evidence,
+            member,
+            evidence_form: payload.evidence_form,
+        });
+    };
+
+    match verdict_form {
+        PublisherProofVerdictFormDescriptor::Provenance { .. }
+        | PublisherProofVerdictFormDescriptor::MaintainerOauth { .. } => {
+            Ok(PublisherProofAcceptedForms {
+                identifier: member,
+                evidence_form: payload.evidence_form,
+                verdict_form,
+                finality_mode: params.declaration.finality_mode(),
+                crash_repetition_policy: params.declaration.crash_repetition_policy(),
+                effective_max_proof_validity_window_seconds: requested_seconds,
+            })
+        }
+    }
+}

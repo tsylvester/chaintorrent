@@ -1,2 +1,5 @@
-    Checking install-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\frame-install-stage-port\packages\install-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.39s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-pub-proof-acceptance\packages\publisher-proof-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.60s

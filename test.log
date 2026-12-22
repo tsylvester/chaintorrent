@@ -1,22 +1,20 @@
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-submission-acceptance\packages\submission-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 53s
+   Compiling publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-pub-proof-acceptance\packages\publisher-proof-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.16s
 ────────────
- Nextest run ID fb212b58-4439-462d-89f0-f57df88ba815 with nextest profile: measure
-    Starting 13 tests across 1 binary (19 tests skipped)
-        PASS [   0.224s] ( 1/13) submission-port acceptance::test_refusals::namespace_and_signed_intent_slot_refuse_mismatches_and_single_use_violations
-        PASS [   0.260s] ( 2/13) submission-port acceptance::test_refusals::replay_keying_refuses_non_intent_counter_modes
-        PASS [   0.268s] ( 3/13) submission-port acceptance::test_operations_and_display::composition_refusal_display_is_secret_free_and_source_is_none_for_every_variant
-        PASS [   0.274s] ( 4/13) submission-port acceptance::test_refusals::tls_profile_refuses_zero_rtt_plan_mismatch_and_unaccepted_forms
-        PASS [   0.281s] ( 5/13) submission-port acceptance::test_refusals_sponsorship_and_bounds::bounds_operation_and_finality_policies_refuse_exceeded_or_unsupported_plans
-        PASS [   0.282s] ( 6/13) submission-port acceptance::test::submit_intent_terminal_admits_self_funded_paid_and_sponsored_routes
-        PASS [   0.284s] ( 7/13) submission-port acceptance::test_refusals::funding_paid_and_action_policies_refuse_violations_in_precedence_order
-        PASS [   0.292s] ( 8/13) submission-port acceptance::test::submit_intent_compensable_admits_self_funded_and_sponsored_routes
-        PASS [   0.294s] ( 9/13) submission-port acceptance::test_operations_and_display::provisional_hooks_admit_compensate_and_finalize_without_single_use_or_sponsorship_slots
-        PASS [   0.294s] (10/13) submission-port acceptance::test_operations_and_display::query_receipt_admits_resumable_read_only_across_compensable_terminal_and_resumable_members
-        PASS [   0.297s] (11/13) submission-port acceptance::test::admit_submission_composition_depends_on_capabilities_not_submission_identifier
-        PASS [   0.297s] (12/13) submission-port acceptance::test_refusals_sponsorship_and_bounds::sponsorship_and_quota_policies_refuse_self_funded_budget_form_and_slot_violations
-        PASS [   0.308s] (13/13) submission-port acceptance::test::mock_admit_submission_composition_matches_acceptance_fn_signature
+ Nextest run ID c91d4661-88a5-4b1c-9d28-2323113c3481 with nextest profile: measure
+    Starting 12 tests across 1 binary (24 tests skipped)
+        PASS [   0.232s] ( 1/12) publisher-proof-port acceptance::test::form_bundle_canonical_order_payload_and_accepted_forms
+        PASS [   0.234s] ( 2/12) publisher-proof-port acceptance::test::admit_maintainer_oauth_when_provenance_absent_and_minimum_allows
+        PASS [   0.238s] ( 3/12) publisher-proof-port acceptance::test::builders_and_function_mock_conform_to_acceptance_signature
+        PASS [   0.239s] ( 4/12) publisher-proof-port acceptance::test_slot_refusal::refuses_undeclared_evidence_form
+        PASS [   0.240s] ( 5/12) publisher-proof-port acceptance::test_refusal::refuses_weaker_fallback_while_provenance_available
+        PASS [   0.240s] ( 6/12) publisher-proof-port acceptance::test_refusal::composition_refusal_display_is_secret_free_and_source_is_none
+        PASS [   0.251s] ( 7/12) publisher-proof-port acceptance::test_slot_refusal::refuses_evidence_principal_form_mismatch
+        PASS [   0.251s] ( 8/12) publisher-proof-port acceptance::test_slot_refusal::refuses_evidence_proof_class_mismatch
+        PASS [   0.253s] ( 9/12) publisher-proof-port acceptance::test_refusal::refuses_validity_window_exceeding_member_limit
+        PASS [   0.259s] (10/12) publisher-proof-port acceptance::test_slot_refusal::refuses_evidence_purpose_and_authority_posture_mismatch
+        PASS [   0.263s] (11/12) publisher-proof-port acceptance::test::admit_provenance_across_availability_purpose_principal_and_minimum_class
+        PASS [   0.271s] (12/12) publisher-proof-port acceptance::test_refusal::refuses_member_below_minimum_strength
 ────────────
-     Summary [   0.308s] 13 tests run: 13 passed, 19 skipped
+     Summary [   0.271s] 12 tests run: 12 passed, 24 skipped
