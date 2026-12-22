@@ -189,3 +189,84 @@
 //!   Decision: aggregates the verified case count across all five consumer-contract sections.
 //!   Dependency: `deps.call_publish_stage`, `PublishStageError::disposition`, `PublishStageError::unconsumed_single_use_input_forms`, and `PublishStageError::into_unconsumed_single_use_inputs`.
 //!   Outcome: resolves to `Ok(PublishStageConsumerContractSuccessReturn { verified_accepted_count, verified_unaccepted_refusal_count, verified_at_bound_count, verified_outside_bound_refusal_count, verified_malformed_refusal_count })`.
+
+mod call_methods;
+mod call_refusal_map;
+mod call_slot_checks;
+mod call_telemetry;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_errors;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer_verify;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_closure_and_mint_refusals;
+#[cfg(test)]
+mod test_call_composition_refusals;
+#[cfg(test)]
+mod test_call_dispatch;
+#[cfg(test)]
+mod test_call_mint_slot_refusals;
+#[cfg(test)]
+mod test_call_publish_slot_refusals;
+#[cfg(test)]
+mod test_call_slot_refusals;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_producer_contract_verification;
+
+pub use call_methods::call_publish_stage;
+#[cfg(any(test, feature = "test-support"))]
+pub use contract_consumer::run_publish_stage_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use contract_producer::run_publish_stage_producer_contract;
+pub use interface::{
+    CallPublishStageFn, PublishStageCallDeps, PublishStageCallParams, PublishStageMemberBinding,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use interface_contract::{
+    PublishStageConsumerContractCaseKind, PublishStageConsumerContractDeps,
+    PublishStageConsumerContractErrorReturn, PublishStageConsumerContractFuture,
+    PublishStageConsumerContractParams, PublishStageConsumerContractPayload,
+    PublishStageConsumerContractReturn, PublishStageConsumerContractSuccessReturn,
+    PublishStageConsumerRefusalCase, PublishStageProducerContractCase,
+    PublishStageProducerContractDeps, PublishStageProducerContractErrorReturn,
+    PublishStageProducerContractFuture, PublishStageProducerContractParams,
+    PublishStageProducerContractPayload, PublishStageProducerContractReturn,
+    PublishStageProducerContractSuccessReturn, RunPublishStageConsumerContractFn,
+    RunPublishStageProducerContractFn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    PublishStageCallDepsOverrides, PublishStageCallParamsOverrides,
+    PublishStageConsumerContractDepsOverrides, PublishStageConsumerContractParamsOverrides,
+    PublishStageConsumerContractPayloadOverrides,
+    PublishStageConsumerContractSuccessReturnOverrides, PublishStageConsumerRefusalCaseOverrides,
+    PublishStageMemberBindingOverrides, PublishStageProducerContractCaseOverrides,
+    PublishStageProducerContractDepsOverrides, PublishStageProducerContractParamsOverrides,
+    PublishStageProducerContractPayloadOverrides,
+    PublishStageProducerContractSuccessReturnOverrides, build_publish_stage_call_deps,
+    build_publish_stage_call_params, build_publish_stage_consumer_contract_deps,
+    build_publish_stage_consumer_contract_params, build_publish_stage_consumer_contract_payload,
+    build_publish_stage_consumer_contract_success_return,
+    build_publish_stage_consumer_refusal_case, build_publish_stage_member_binding,
+    build_publish_stage_producer_contract_case, build_publish_stage_producer_contract_deps,
+    build_publish_stage_producer_contract_params, build_publish_stage_producer_contract_payload,
+    build_publish_stage_producer_contract_success_return, mock_call_publish_stage,
+    mock_run_publish_stage_consumer_contract, mock_run_publish_stage_producer_contract,
+};
