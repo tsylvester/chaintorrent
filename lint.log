@@ -1,3 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Checking first-finder-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-first-finder-call\packages\first-finder-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.52s
+    Checking publish-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-publish-stage-call\packages\publish-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.70s
