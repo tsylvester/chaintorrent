@@ -32,11 +32,12 @@ use super::mock::{
     WiredClockMemberOverrides, build_call_clock_deps, build_call_clock_params,
     build_call_clock_payload, build_wired_clock_member,
 };
-use super::test::TestCohesiveClockPort;
+use super::test::{TestCohesiveClockPort, poll_future_ready};
 
 const NON_RECORDING_SPAN_ID: u64 = u64::MAX;
+const MAX_CALLSITE_WARMUP_ATTEMPTS: u16 = 256_u16;
 
-static GLOBAL_RECORDING_SUBSCRIBER: OnceLock<()> = OnceLock::new();
+static GLOBAL_RECORDING_SUBSCRIBER: OnceLock<bool> = OnceLock::new();
 
 thread_local! {
     static ACTIVE_THREAD_TELEMETRY: RefCell<Option<RecordedTelemetry>> = const { RefCell::new(None) };
@@ -264,16 +265,82 @@ impl Subscriber for RecordingSubscriber {
     }
 }
 
-fn install_global_recording_subscriber() {
-    GLOBAL_RECORDING_SUBSCRIBER.get_or_init(|| {
-        tracing::dispatcher::set_global_default(Dispatch::new(RecordingSubscriber)).expect(
-            "clock-port test process installs a single global RecordingSubscriber dispatcher",
+fn install_global_recording_subscriber() -> bool {
+    *GLOBAL_RECORDING_SUBSCRIBER.get_or_init(|| {
+        let global_installed =
+            tracing::dispatcher::set_global_default(Dispatch::new(RecordingSubscriber)).is_ok();
+        let declaration = build_clock_declaration(ClockDeclarationOverrides::default());
+        let ok_deps = build_call_clock_deps(
+            BTreeMap::from([(
+                ClockIdentifier::OsClock,
+                build_wired_clock_member(
+                    Box::new(TestCohesiveClockPort::new(
+                        declaration.clone(),
+                        1_700_000_020_000_u64,
+                        50_000_u64,
+                        5_000_u64,
+                        None,
+                    )),
+                    WiredClockMemberOverrides {
+                        declaration: Some(declaration),
+                    },
+                ),
+            )]),
+            CallClockDepsOverrides::default(),
         );
-    });
+        let empty_deps = build_call_clock_deps(BTreeMap::new(), CallClockDepsOverrides::default());
+        let mut warmed_up = false;
+        for _ in 0_u16..MAX_CALLSITE_WARMUP_ATTEMPTS {
+            let _local_guard =
+                (!global_installed).then(|| tracing::subscriber::set_default(RecordingSubscriber));
+            let capture_guard = ThreadTelemetryCaptureGuard::activate();
+            tracing::callsite::rebuild_interest_cache();
+            let _ = poll_future_ready(call_clock(
+                &ok_deps,
+                build_call_clock_params(CallClockParamsOverrides::default()),
+                build_call_clock_payload(CallClockPayloadOverrides::default()),
+            ));
+            let _ = poll_future_ready(call_clock(
+                &empty_deps,
+                build_call_clock_params(CallClockParamsOverrides::default()),
+                build_call_clock_payload(CallClockPayloadOverrides::default()),
+            ));
+            let captured = RecordingSubscriber::current_snapshot();
+            drop(capture_guard);
+            let saw_info = captured
+                .events
+                .iter()
+                .any(|event| event.level == Level::INFO);
+            let saw_warn = captured
+                .events
+                .iter()
+                .any(|event| event.level == Level::WARN);
+            if captured.spans.len() == 2_usize
+                && captured.events.len() == 2_usize
+                && saw_info
+                && saw_warn
+            {
+                warmed_up = true;
+                break;
+            }
+            std::thread::yield_now();
+        }
+        tracing::callsite::rebuild_interest_cache();
+        assert!(
+            warmed_up,
+            "clock_port.call tracing callsites must finish registration warmup"
+        );
+        global_installed
+    })
 }
 
 pub(super) fn with_recording_subscriber<T>(f: impl FnOnce() -> T) -> T {
-    install_global_recording_subscriber();
+    let global_installed = install_global_recording_subscriber();
+    let _local_guard = (!global_installed).then(|| {
+        let guard = tracing::subscriber::set_default(RecordingSubscriber);
+        tracing::callsite::rebuild_interest_cache();
+        guard
+    });
     let _capture_guard = ThreadTelemetryCaptureGuard::activate();
     f()
 }

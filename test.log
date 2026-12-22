@@ -1,26 +1,20 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling first-finder-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-first-finder-port\packages\first-finder-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.76s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s
 ────────────
- Nextest run ID 784a0277-6ee1-4b17-afc1-6a4e98328ab2 with nextest profile: measure
-    Starting 18 tests across 1 binary (28 tests skipped)
-        PASS [   0.335s] ( 1/18) first-finder-stage-port port::test_inputs_escrow_and_registration::escrow_kem_self_grant_delivery_interval_and_valid_parts
-        PASS [   0.349s] ( 2/18) first-finder-stage-port port::test::compensable_phase_widening_and_port_params_validation
-        PASS [   0.376s] ( 3/18) first-finder-stage-port port::test_inputs_foreground_and_bootstrap::deployment_bootstrap_refuses_statement_iv_group_and_key_mismatches
-        PASS [   0.398s] ( 4/18) first-finder-stage-port port::test_inputs_foreground_and_bootstrap::deployment_bootstrap_roots_secrets_closure_and_valid_parts
-        PASS [   0.399s] ( 5/18) first-finder-stage-port port::test::lifecycle_action_finality_and_idempotency_scope_matrix
-        PASS [   0.405s] ( 6/18) first-finder-stage-port port::test::wire_coded_identifiers_round_trip_and_fail_closed
-        PASS [   0.420s] ( 7/18) first-finder-stage-port port::test_inputs_escrow_and_registration::escrow_kem_refuses_scope_form_witness_and_sidecar_defects
-        PASS [   0.422s] ( 8/18) first-finder-stage-port port::test_port_and_diagnostics::port_trait_is_dyn_compatible_and_returns_send_future
-        PASS [   0.425s] ( 9/18) first-finder-stage-port port::test_durable_payload_and_outputs::resume_by_key_and_port_payload_fresh_and_resume_envelopes
-        PASS [   0.429s] (10/18) first-finder-stage-port port::test::closed_set_all_orders_match_btreeset_and_wire_codes
-        PASS [   0.431s] (11/18) first-finder-stage-port port::test_secret_free_diagnostics::secret_bearing_port_types_format_secret_free_debug_and_display
-        PASS [   0.431s] (12/18) first-finder-stage-port port::test_outputs::foreground_cas_served_output_validation_and_projection
-        PASS [   0.431s] (13/18) first-finder-stage-port port::test_inputs_foreground_and_bootstrap::foreground_ingest_input_validation_and_accessors
-        PASS [   0.438s] (14/18) first-finder-stage-port port::test_outputs::bootstrap_completed_output_validation_winner_and_loser
-        PASS [   0.439s] (15/18) first-finder-stage-port port::test_outputs::checkpoint_recorded_output_fencing_and_projection
-        PASS [   0.439s] (16/18) first-finder-stage-port port::test_port_and_diagnostics::validation_error_display_and_error_source_cover_all_variants
-        PASS [   0.444s] (17/18) first-finder-stage-port port::test_inputs_registration::registration_and_seeding_input_validation_and_parts
-        PASS [   0.455s] (18/18) first-finder-stage-port port::test_durable_payload_and_outputs::durable_bootstrap_cross_slot_checks_and_unconsumed_recovery
+ Nextest run ID 2fc074d0-8917-4955-82a0-f1be901cce87 with nextest profile: measure
+    Starting 13 tests across 1 binary (80 tests skipped)
+        PASS [   0.210s] ( 1/13) clock-port call::test_contract_types::clock_contract_violation_renders_canonical_display_and_exposes_typed_error_sources
+        PASS [   0.249s] ( 2/13) clock-port call::test_contract_types::producer_and_consumer_contract_builders_apply_defaults_and_independent_overrides
+        PASS [   0.249s] ( 3/13) clock-port call::test_refusals_and_propagation::call_clock_refuses_unwired_identifier_before_envelope_or_acceptance_checks
+        PASS [   0.253s] ( 4/13) clock-port call::test_telemetry_errors::call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch
+        PASS [   0.279s] ( 5/13) clock-port call::test_contracts::producer_contract_runner_verifies_all_declared_forms_and_detects_violations
+        PASS [   0.283s] ( 6/13) clock-port call::test::call_clock_dispatches_all_four_admitted_forms_and_satisfies_function_pointer_surface
+        PASS [   0.283s] ( 7/13) clock-port call::test_refusals_and_propagation::call_clock_refuses_resume_by_key_before_form_acceptance_or_port_invocation
+        PASS [   0.283s] ( 8/13) clock-port call::test_refusals_and_propagation::call_clock_refuses_divergent_emitted_output_form_on_timestamp_output_slot
+        PASS [   0.290s] ( 9/13) clock-port call::test::wired_clock_member_debug_formats_declaration_and_elides_opaque_port_handle
+        PASS [   0.307s] (10/13) clock-port call::test_refusals_and_propagation::call_clock_refuses_all_five_input_form_acceptance_violations_without_invoking_port
+        PASS [   0.324s] (11/13) clock-port call::test_refusals_and_propagation::call_clock_propagates_port_errors_unchanged_with_opaque_member_downcast_fidelity
+        PASS [   0.323s] (12/13) clock-port call::test_contracts::consumer_contract_runner_verifies_acceptance_boundaries_malformed_refusals_and_detects_defects
+        PASS [   0.329s] (13/13) clock-port call::test_telemetry::call_clock_emits_info_outcome_inside_non_guard_retaining_clock_call_span
 ────────────
-     Summary [   0.455s] 18 tests run: 18 passed, 28 skipped
+     Summary [   0.330s] 13 tests run: 13 passed, 80 skipped

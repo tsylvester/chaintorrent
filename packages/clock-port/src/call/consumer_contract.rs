@@ -26,14 +26,6 @@ use super::producer_contract::{
     narrowest_authority_scope_for_form, synthesize_valid_requests_for_form,
 };
 
-const ALL_AUTHORITY_SCOPES: [ClockAuthorityScope; 5] = [
-    ClockAuthorityScope::WallClockReadOnly,
-    ClockAuthorityScope::MonotonicReadOnly,
-    ClockAuthorityScope::WallAndMonotonicReadOnly,
-    ClockAuthorityScope::MonotonicReadAndWait,
-    ClockAuthorityScope::WallAndMonotonicReadAndWait,
-];
-
 fn collect_unaccepted_candidate_forms(
     declaration: &ClockDeclaration,
     out: &mut Vec<ClockRequestForm>,
@@ -399,7 +391,7 @@ pub fn run_clock_consumer_contract<'a>(
         }
 
         let granted_scope = wired_member.declaration.granted_authority_scope();
-        for requested_scope in ALL_AUTHORITY_SCOPES {
+        for requested_scope in ClockAuthorityScope::ALL {
             if !granted_scope.permits_scope(requested_scope) {
                 let target_form = accepted_slice
                     .iter()

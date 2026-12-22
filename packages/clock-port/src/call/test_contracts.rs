@@ -8,13 +8,14 @@ use std::num::NonZeroUsize;
 use crate::declaration::{
     ClockAuthorityScope, ClockDeclaration, ClockDeclarationError, ClockDeclarationOverrides,
     ClockIdentifier, ClockRequestForm, ClockRequestView, ClockTimestampForm,
-    ClockTimestampProductOverrides, MAX_REPRESENTABLE_CLOCK_MILLIS, MAX_RETRY_CEILING_MILLIS,
-    build_clock_declaration, build_clock_timestamp_product,
-    wrap_raw_clock_timestamp_encoding_for_test,
+    ClockTimestampProductOverrides, FreshnessWindowBoundsOverrides, MAX_REPRESENTABLE_CLOCK_MILLIS,
+    MAX_RETRY_CEILING_MILLIS, build_clock_declaration, build_clock_timestamp_product,
+    build_freshness_window_bounds, wrap_raw_clock_timestamp_encoding_for_test,
 };
 use crate::error::{
     ClockDisposition, ClockError, ClockErrorCause, ClockErrorConstructorParamsOverrides,
-    SyntheticClockMemberErrorOverrides, build_clock_error, build_synthetic_clock_member_error,
+    SyntheticClockMemberError, SyntheticClockMemberErrorOverrides, build_clock_error,
+    build_synthetic_clock_member_error,
 };
 use crate::port::{
     ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload, IClockPort,
@@ -193,7 +194,7 @@ impl IClockPort for DefectiveClockPort {
 /// Contract: run_clock_producer_contract satisfies RunClockProducerContractFn, verifies every accepted form of a cohesive OsClock member deterministically across valid samples, and surfaces UnwiredTargetIdentifier, ProducerInvocationErrored, and EmittedReceiptDecodeFailed on defective setups.
 /// Arrange: (1) cohesive four-form OsClock member with max-ceiling deadline, (2) empty CallClockDeps, (3) scripted port returning PreEffectFailure, and (4) defective port emitting a 2-byte truncated timestamp product under WallClock.
 /// Act: invoke run_clock_producer_contract via RunClockProducerContractFn twice on setup 1 with identical seeds and once on setups 2, 3, and 4.
-/// Assert: setup 1 returns identical Ok(ClockProducerContractReport) across both runs with verified_member OsClock, verified_form_count 4, and verified_sample_count > 16; setup 2 returns Err(UnwiredTargetIdentifier { identifier: OsClock }); setup 3 returns Err(ProducerInvocationErrored) whose Error::source downcasts to ClockError; and setup 4 returns Err(EmittedReceiptDecodeFailed) with TruncatedProductHeader { actual_byte_length: 2 }.
+/// Assert: setup 1 returns identical Ok(ClockProducerContractReport) across both runs with verified_member OsClock, verified_form_count 4, and verified_sample_count > 16; setup 2 returns Err(UnwiredTargetIdentifier { identifier: OsClock }); setup 3 returns Err(ProducerInvocationErrored) whose Error::source downcasts to the expected PreEffectFailure ClockError and whose nested member_source downcasts to the expected SyntheticClockMemberError; and setup 4 returns Err(EmittedReceiptDecodeFailed) with TruncatedProductHeader { actual_byte_length: 2 }.
 #[test]
 fn producer_contract_runner_verifies_all_declared_forms_and_detects_violations() {
     // Arrange
@@ -314,6 +315,12 @@ fn producer_contract_runner_verifies_all_declared_forms_and_detects_violations()
         })
     );
 
+    let expected_producer_member =
+        build_synthetic_clock_member_error(SyntheticClockMemberErrorOverrides::default());
+    let expected_producer_error = build_clock_error(ClockErrorConstructorParamsOverrides {
+        disposition: Some(ClockDisposition::PreEffectFailure),
+        cause: Some(ClockErrorCause::from_member_error(expected_producer_member)),
+    });
     let errored_violation = errored_outcome.expect_err("port error must fail producer contract");
     assert_eq!(
         errored_violation,
@@ -321,19 +328,18 @@ fn producer_contract_runner_verifies_all_declared_forms_and_detects_violations()
             form: ClockRequestForm::WallClockSample,
             error: build_clock_error(ClockErrorConstructorParamsOverrides {
                 disposition: Some(ClockDisposition::PreEffectFailure),
-                cause: Some(ClockErrorCause::from_member_error(
-                    build_synthetic_clock_member_error(
-                        SyntheticClockMemberErrorOverrides::default()
-                    )
-                )),
+                cause: Some(ClockErrorCause::from_member_error(expected_producer_member)),
             }),
         }
     );
-    assert!(
-        errored_violation
-            .source()
-            .and_then(|cause| cause.downcast_ref::<ClockError>())
-            .is_some()
+    let recovered_clock_error = errored_violation
+        .source()
+        .and_then(|cause| cause.downcast_ref::<ClockError>())
+        .expect("ProducerInvocationErrored::source must downcast to ClockError");
+    assert_eq!(recovered_clock_error, &expected_producer_error);
+    assert_eq!(
+        recovered_clock_error.downcast_member_source::<SyntheticClockMemberError>(),
+        Some(&expected_producer_member)
     );
 
     assert_eq!(
@@ -509,20 +515,24 @@ fn consumer_contract_runner_verifies_acceptance_boundaries_malformed_refusals_an
             attempted_form: ClockRequestForm::MonotonicSample,
         })
     );
-    assert!(matches!(
+    assert_eq!(
         defective_outcomes[1],
-        Err(ClockContractViolation::AuthorityWideningAllowed { .. })
-    ));
+        Err(ClockContractViolation::AuthorityWideningAllowed {
+            requested_scope: ClockAuthorityScope::WallAndMonotonicReadOnly,
+        })
+    );
     assert_eq!(
         defective_outcomes[2],
         Err(ClockContractViolation::ResumeEnvelopeNotRejected)
     );
-    assert!(matches!(
+    assert_eq!(
         defective_outcomes[3],
         Err(ClockContractViolation::BoundaryExtremeViolated {
-            checked_form: ClockRequestForm::FreshnessWindowCheck(_),
+            checked_form: ClockRequestForm::FreshnessWindowCheck(build_freshness_window_bounds(
+                FreshnessWindowBoundsOverrides::default()
+            )),
         })
-    ));
+    );
     assert_eq!(
         defective_outcomes[4],
         Err(ClockContractViolation::MalformedPayloadMisclassified {

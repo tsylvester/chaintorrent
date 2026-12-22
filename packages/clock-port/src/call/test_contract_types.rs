@@ -17,7 +17,8 @@ use crate::declaration::{
 };
 use crate::error::{
     ClockDisposition, ClockError, ClockErrorCause, ClockErrorConstructorParamsOverrides,
-    SyntheticClockMemberErrorOverrides, build_clock_error, build_synthetic_clock_member_error,
+    SyntheticClockMemberError, SyntheticClockMemberErrorOverrides, build_clock_error,
+    build_synthetic_clock_member_error,
 };
 
 use super::interface::{
@@ -38,7 +39,7 @@ const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 /// Contract: ClockContractViolation is Send + Sync + 'static, renders secret-free canonical .name() spellings in Display without PascalCase Debug tokens across all 11 closed variants, and exposes underlying refusal, error, decode_error, or key_error through Error::source where present.
 /// Arrange: all 11 closed ClockContractViolation variants covering OsClock, ClockCompositionRefusal, ClockError, ClockDeclarationError, FreshnessWindowBounds, RetryBackoffBounds, ClockAuthorityScope, ClockDisposition, and IdempotencyPrimitiveError.
 /// Act: format each variant via Display (to_string()) and inspect Error::source(&violation).
-/// Assert: every Display string contains its expected canonical snake-case identifier substring without "OsClock" or "Some(", the four cause-bearing variants expose Some(source) downcasting to their exact underlying error type, and the seven local variants return None from Error::source.
+/// Assert: every Display string contains its expected canonical snake-case identifier substring without "OsClock" or "Some(", the four cause-bearing variants expose Some(source) downcasting to their exact expected underlying error values (including nested SyntheticClockMemberError downcasting on ClockError), and the seven local variants return None from Error::source.
 #[test]
 fn clock_contract_violation_renders_canonical_display_and_exposes_typed_error_sources() {
     // Arrange
@@ -191,11 +192,26 @@ fn clock_contract_violation_renders_canonical_display_and_exposes_typed_error_so
             requested_form: ClockRequestForm::WallClockSample,
         })
     );
-    assert!(
-        producer_errored
-            .source()
-            .and_then(|s| s.downcast_ref::<ClockError>())
-            .is_some()
+    let expected_producer_member =
+        build_synthetic_clock_member_error(SyntheticClockMemberErrorOverrides {
+            operation: Some(ClockOperationKind::FreshnessWindowCheck),
+            diagnostic_code: Some(42_u32),
+        });
+    let expected_producer_clock_error = build_clock_error(ClockErrorConstructorParamsOverrides {
+        disposition: Some(ClockDisposition::PreEffectFailure),
+        cause: Some(ClockErrorCause::from_member_error(expected_producer_member)),
+    });
+    let recovered_producer_clock_error = producer_errored
+        .source()
+        .and_then(|s| s.downcast_ref::<ClockError>())
+        .expect("ProducerInvocationErrored::source must downcast to ClockError");
+    assert_eq!(
+        recovered_producer_clock_error,
+        &expected_producer_clock_error
+    );
+    assert_eq!(
+        recovered_producer_clock_error.downcast_member_source::<SyntheticClockMemberError>(),
+        Some(&expected_producer_member)
     );
     assert_eq!(
         decode_failed

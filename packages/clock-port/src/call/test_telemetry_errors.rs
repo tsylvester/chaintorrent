@@ -12,8 +12,8 @@ use crate::declaration::{
 };
 use crate::error::{
     ClockDisposition, ClockErrorCause, ClockErrorConstructorParamsOverrides, ClockProductSlot,
-    ClockRefusalDetail, SyntheticClockMemberErrorOverrides, build_clock_error,
-    build_synthetic_clock_member_error,
+    ClockRefusalDetail, SyntheticClockMemberError, SyntheticClockMemberErrorOverrides,
+    build_clock_error, build_synthetic_clock_member_error,
 };
 use crate::port::ClockInvocationEnvelope;
 
@@ -31,7 +31,7 @@ use super::test_telemetry::{RecordingSubscriber, with_recording_subscriber};
 /// Contract: call_clock emits a secret-free structured WARN event inside CLOCK_CALL_SPAN_NAME across every refusal and port-error branch carrying u64 duration_micros, canonical form descriptors, ClockDisposition::name, ClockRefusalKind::name (or "member_source"), and ClockProductSlot::name.
 /// Arrange: six failure scenarios executed under process-global thread-routing RecordingSubscriber capture covering unwired OsClock, ResumeByKey, input-form refusal, propagated MemberSource PreEffectFailure, propagated RefusalDetail LiveLeaseConflict, and divergent output-form refusal on TimestampOutput.
 /// Act: execute call_clock inside with_recording_subscriber for each scenario and capture both the returned Err(ClockError) and RecordedTelemetry snapshot.
-/// Assert: every scenario returns its exact whole-error ClockError and emits exactly one WARN event parented to "clock_port.call" carrying u64 duration_micros, canonical requested_form and output_form descriptors, and exact canonical disposition, refusal_kind, and product_slot spellings without Debug or member Display text.
+/// Assert: every scenario returns its exact whole-error ClockError (with opaque SyntheticClockMemberError downcast equality on the member-sourced scenario) and emits exactly one WARN event parented to "clock_port.call" carrying u64 duration_micros, canonical requested_form and output_form descriptors, and exact canonical disposition, refusal_kind, and product_slot spellings without Debug or member Display text.
 #[test]
 fn call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch() {
     // Arrange
@@ -207,6 +207,7 @@ fn call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch
         expected_product_slot,
     ) in scenarios
     {
+        let is_member_sourced = expected_refusal_opt.is_none();
         let expected_cause = match expected_refusal_opt {
             Some(detail) => ClockErrorCause::RefusalDetail(detail),
             None => ClockErrorCause::from_member_error(build_synthetic_clock_member_error(
@@ -226,6 +227,18 @@ fn call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch
         // Assert
         let actual_error = outcome.expect_err("failure branch must return Err");
         assert_eq!(actual_error, expected_error, "{case_name}");
+        if is_member_sourced {
+            assert_eq!(
+                actual_error.downcast_member_source::<SyntheticClockMemberError>(),
+                Some(&build_synthetic_clock_member_error(
+                    SyntheticClockMemberErrorOverrides {
+                        operation: Some(ClockOperationKind::WallClockSample),
+                        diagnostic_code: Some(909_u32),
+                    }
+                )),
+                "{case_name}"
+            );
+        }
         let span = snap.spans.get(&1_u64).expect("call_clock span recorded");
         assert_eq!(span.name, CLOCK_CALL_SPAN_NAME, "{case_name}");
         assert_eq!(snap.events.len(), 1_usize, "{case_name}");
