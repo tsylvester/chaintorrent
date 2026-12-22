@@ -1,5 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-identity-stage-call\packages\identity-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.92s
+    Checking wallet-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-wallet-sub\packages\wallet-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.94s

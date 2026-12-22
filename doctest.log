@@ -1,15 +1,17 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
-   Doc-tests resolution_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+   Doc-tests wallet_port
 
-running 4 tests
-test packages\resolution-stage-port\src\error\interface_error.rs - error::interface_error::ResolutionStageError (line 344) ... ok
-test packages\resolution-stage-port\src\error\interface_error.rs - error::interface_error::SourceExhaustionReport (line 47) ... ok
-test packages\resolution-stage-port\src\error\interface.rs - error::interface::ResolutionStageDisposition (line 48) ... ok
-test packages\resolution-stage-port\src\error\interface.rs - error::interface::CiphertextSourceStage (line 215) ... ok
+running 9 tests
+test packages\wallet-port\src\call\interface.rs - call::interface::WalletRegisteredMember (line 22) ... ok
+test packages\wallet-port\src\call\interface_contract.rs - call::interface_contract::WalletProducerContractCheck (line 29) ... ok
+test packages\wallet-port\src\call\interface.rs - call::interface::WalletCallParams (line 150) ... ok
+test packages\wallet-port\src\call\interface_contract.rs - call::interface_contract::WalletConsumerContractError (line 437) ... ok
+test packages\wallet-port\src\call\interface_contract.rs - call::interface_contract::WalletProducerContractError (line 134) ... ok
+test packages\wallet-port\src\call\dispatch.rs - call::dispatch::call_wallet (line 55) ... ok
+test packages\wallet-port\src\call\contract_consumer.rs - call::contract_consumer::run_wallet_consumer_contract (line 21) ... ok
+test packages\wallet-port\src\call\interface_contract.rs - call::interface_contract::WalletConsumerContractCheck (line 277) ... ok
+test packages\wallet-port\src\call\contract_producer.rs - call::contract_producer::run_wallet_producer_contract (line 392) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.01s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.02s
 
-all doctests ran in 1.49s; merged doctests compilation took 1.38s
+all doctests ran in 2.53s; merged doctests compilation took 2.32s

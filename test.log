@@ -1,46 +1,31 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
 ────────────
- Nextest run ID 88a866cd-d063-4752-85b9-232148fb9e62 with nextest profile: measure
-    Starting 39 tests across 1 binary (13 tests skipped)
-        PASS [   0.440s] ( 1/39) resolution-stage-port declaration::test_health_and_error::output_sum_projections_and_declaration_error_display_cover_all_variants
-        PASS [   0.452s] ( 2/39) resolution-stage-port declaration::test_health_and_error::independence_report_and_health_output_try_new_enforce_pr12_and_si13
-        PASS [   0.460s] ( 3/39) resolution-stage-port error::test::closed_identifiers_have_distinct_spellings_and_wire_codes_that_round_trip
-        PASS [   0.460s] ( 4/39) resolution-stage-port error::test_equality_and_fmt::build_error_outer_equality_compares_reason_source_presence_and_single_use_counts
-        PASS [   0.498s] ( 5/39) resolution-stage-port error::test_refusal_detail::refusal_detail_kind_and_disposition_admissibility_cover_all_twenty_one_variants
-        PASS [   0.523s] ( 6/39) resolution-stage-port error::test_inspection_and_recovery::build_error_preserves_reason_source_and_single_use_inputs_across_inspection_and_extraction
-        PASS [   0.524s] ( 7/39) resolution-stage-port declaration::test_outputs_and_error::outage_grant_batch_and_prefetch_outputs_enforce_invariants
-        PASS [   0.551s] ( 8/39) resolution-stage-port declaration::test_outputs_and_error::resolved_package_output_try_new_enforces_stage_and_mode_invariants
-        PASS [   0.589s] ( 9/39) resolution-stage-port error::test_member_error_construction::try_from_member_source_constructs_valid_member_backed_errors
-        PASS [   0.590s] (10/39) resolution-stage-port error::test_inspection_and_recovery::member_source_error_supports_matching_downcast_and_returns_none_on_mismatch
-        PASS [   0.599s] (11/39) resolution-stage-port error::test_inspection_and_recovery::empty_single_use_inputs_report_zero_and_extract_empty_carrier
-        PASS [   0.600s] (12/39) resolution-stage-port error::test_narrowed_subsets::grant_request_refusal_reason_widens_and_narrows_and_refuses_eligible_free
-        PASS [   0.602s] (13/39) resolution-stage-port error::test::closed_set_all_arrays_are_strictly_ascending_with_contiguous_wire_codes
-        PASS [   0.603s] (14/39) resolution-stage-port error::test_equality_and_fmt::refusal_error_outer_equality_checks_every_field_detail_and_single_use_count
-        PASS [   0.611s] (15/39) resolution-stage-port error::test::closed_identifiers_refuse_zero_and_unknown_wire_codes_with_exact_domain
-        PASS [   0.610s] (16/39) resolution-stage-port error::test_equality_and_fmt::member_source_error_outer_equality_ignores_opaque_source_identity_and_checks_outer_fields
-        PASS [   0.618s] (17/39) resolution-stage-port error::test_narrowed_subsets::unready_health_probe_status_widens_and_narrows_and_refuses_ready_probe
-        PASS [   0.617s] (18/39) resolution-stage-port error::test_member_error_construction::try_from_member_source_forbids_single_use_inputs_on_settled_or_ambiguous_dispositions
-        PASS [   0.625s] (19/39) resolution-stage-port error::test_error_construction::try_from_refusal_constructs_valid_thread_safe_family_error
-        PASS [   0.626s] (20/39) resolution-stage-port error::test_inspection_and_recovery::non_empty_single_use_inputs_are_inspected_and_recovered_by_move
-        PASS [   0.628s] (21/39) resolution-stage-port error::test_member_error_construction::try_from_member_source_rejects_oversized_single_use_buckets_and_preserves_source_and_inputs
-        PASS [   0.630s] (22/39) resolution-stage-port error::test_error_construction::try_from_refusal_rejects_incompatible_disposition_and_preserves_single_use_inputs
-        PASS [   0.631s] (23/39) resolution-stage-port error::test::closed_identifiers_refuse_unknown_boundary_names_with_exact_domain
-        PASS [   0.631s] (24/39) resolution-stage-port error::test_narrowed_subsets::ciphertext_source_stage_widens_and_narrows_and_refuses_plaintext_or_ingest
-        PASS [   0.632s] (25/39) resolution-stage-port error::test_narrowed_subsets::default_hedged_only_operation_widens_and_narrows_and_refuses_cache_only_admitted
-        PASS [   0.639s] (26/39) resolution-stage-port error::test_formatting::debug_and_display_are_secret_free_and_render_canonical_metadata_across_all_types
-        PASS [   0.642s] (27/39) resolution-stage-port error::test_error_construction::try_from_refusal_forbids_single_use_inputs_for_replayed_claimed_settled_or_ambiguous
-        PASS [   0.644s] (28/39) resolution-stage-port error::test::recovery_action_guidance_messages_are_distinct_non_empty_and_safe
-        PASS [   0.649s] (29/39) resolution-stage-port error::test_error_construction::try_from_refusal_rejects_oversized_single_use_buckets_and_preserves_inputs
-        PASS [   0.193s] (30/39) resolution-stage-port error::test_reports_and_refusal::source_exhaustion_report_admits_valid_default_hedged_and_cache_only_states
-        PASS [   0.202s] (31/39) resolution-stage-port error::test_reports_and_refusal::set_match_mismatch_report_refuses_identical_digests_and_admits_distinct_digests
-        PASS [   0.223s] (32/39) resolution-stage-port error::test_reports_and_refusal::competing_roots_report_rejects_count_out_of_bounds
-        PASS [   0.164s] (33/39) resolution-stage-port error::test_reports_and_refusal::source_exhaustion_report_rejects_default_hedged_grant_wait_out_of_bounds
-        PASS [   0.221s] (34/39) resolution-stage-port error::test_reports_and_refusal::competing_roots_report_rejects_duplicate_roots
-        PASS [   0.674s] (35/39) resolution-stage-port error::test_reports_and_refusal::competing_roots_report_admits_distinct_roots_preserving_presentation_order
-        PASS [   0.676s] (36/39) resolution-stage-port error::test_inspection_and_recovery::refusal_backed_error_exposes_detail_and_reports_no_member_source
-        PASS [   0.156s] (37/39) resolution-stage-port error::test_reports_and_refusal::source_exhaustion_report_rejects_invalid_mode_states
-        PASS [   0.690s] (38/39) resolution-stage-port error::test::disposition_permits_single_use_recovery_solely_on_value_refusal_and_pre_effect
-        PASS [   0.176s] (39/39) resolution-stage-port error::test_reports_and_refusal::source_exhaustion_report_rejects_hedge_delay_out_of_bounds
+ Nextest run ID 00bc9d75-1a76-4d1c-810a-e9ba03e6a2d3 with nextest profile: measure
+    Starting 24 tests across 1 binary (61 tests skipped)
+        PASS [   3.529s] ( 1/24) wallet-port call::test_telemetry::call_wallet_telemetry_emits_duration_micros_disposition_and_refusal_detail_on_errors
+        PASS [   3.529s] ( 2/24) wallet-port call::test_contract_runners::producer_contract_refuses_invalid_params_and_misconfigured_members
+        PASS [   3.529s] ( 3/24) wallet-port call::test_call_pre_dispatch::call_wallet_refuses_member_declaration_key_mismatch_with_ticket_recovery
+        PASS [   3.529s] ( 4/24) wallet-port call::test_consumer_contract::consumer_contract_refuses_invalid_params_and_misconfigured_members
+        PASS [   3.529s] ( 5/24) wallet-port call::test_contract_runners::producer_contract_passes_for_conformant_base_and_dual_chain_members
+        PASS [   3.530s] ( 6/24) wallet-port call::test_contract_runners::producer_contract_seeded_cases_exercise_all_pq_and_handshake_forms_and_propagate_sampled_commitment
+        PASS [   3.530s] ( 7/24) wallet-port call::test_call_dispatch::call_wallet_refuses_every_non_conformant_port_output_fail_closed
+        PASS [   3.530s] ( 8/24) wallet-port call::test::closed_sets_and_params_maintain_canonical_ascending_ord_order
+        PASS [   3.530s] ( 9/24) wallet-port call::test_consumer_contract::consumer_contract_outside_bounds_covers_out_of_scope_account_and_unsupported_or_non_mldsa87_scheme
+        PASS [   3.530s] (10/24) wallet-port call::test::contract_errors_format_secret_free_display_and_exact_error_source
+        PASS [   3.530s] (11/24) wallet-port call::test_call_scope_refusals::call_wallet_maps_access_scope_bounds_scheme_slot_and_unknown_refusals
+        PASS [   3.530s] (12/24) wallet-port call::test_telemetry::call_wallet_telemetry_emits_secret_free_span_and_success_event_with_duration_micros
+        PASS [   3.530s] (13/24) wallet-port call::test_consumer_contract::consumer_contract_passes_for_conformant_base_and_dual_chain_members
+        PASS [   3.530s] (14/24) wallet-port call::test_call_acceptance_refusals::call_wallet_maps_namespace_scope_operation_and_declaration_refusals
+        PASS [   3.530s] (15/24) wallet-port call::test_call_dispatch::call_wallet_propagates_port_errors_and_opaque_member_source_intact
+        PASS [   3.530s] (16/24) wallet-port call::test_consumer_contract::consumer_contract_detects_every_violation_mode
+        PASS [   3.530s] (17/24) wallet-port call::test_call_pre_dispatch::call_wallet_enforces_pre_dispatch_secret_and_single_use_isolation
+        PASS [   3.530s] (18/24) wallet-port call::test_call_dispatch::call_wallet_succeeds_across_base_inspect_and_chain_pq_ml_dsa_87_sign
+        PASS [   3.530s] (19/24) wallet-port call::test_telemetry_refusal_summary::refusal_detail_summary_formats_all_variants_secret_free
+        PASS [   3.530s] (20/24) wallet-port call::test::contract_check_names_return_distinct_canonical_spellings
+        PASS [   3.530s] (21/24) wallet-port call::test::registered_member_and_call_deps_debug_render_secret_free_metadata
+        PASS [   3.530s] (22/24) wallet-port call::test::builders_and_function_mocks_satisfy_declared_signatures_and_bounds
+        PASS [   3.530s] (23/24) wallet-port call::test_call_pre_dispatch::call_wallet_refuses_unselected_member_and_returns_ticket_intact
+        PASS [   3.530s] (24/24) wallet-port call::test_contract_runners::producer_contract_detects_every_violation_mode
 ────────────
-     Summary [   0.701s] 39 tests run: 39 passed, 13 skipped
+     Summary [   3.531s] 24 tests run: 24 passed, 61 skipped

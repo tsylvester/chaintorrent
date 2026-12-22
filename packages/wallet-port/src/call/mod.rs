@@ -21,7 +21,7 @@
 //!     - Pairs `WalletExecutionContext` from [`crate::declaration`] (`ExecutionStageIdempotencyKey` and `InputFingerprint` from [`boundary_wrappers::idempotency_primitives`]) with `WalletInvocationEnvelope` (`Fresh(WalletInput)` alone, zero `ResumeByKey` because `wallet-port` is non-irreversible) from [`crate::port`], carrying optional `HandshakeKeyCommitment` and `PqKeyCommitment` from [`protocol_products::key_commitment`], optional `PresenceConfirmationNonce` `SingleUseWrapper` from [`boundary_wrappers::single_use_wrapper`], and optional `VerificationSecret` `SecretWrapper` from [`boundary_wrappers::secret_wrapper`].
 //!   - `WalletCallReturn = Result<WalletOutput, WalletError>`, returning move-only `WalletOutput` from [`crate::declaration`] (carrying verified `WalletSessionBinding`, optional move-only `SignedIntentProduct` from [`protocol_products::intent_and_voucher_forms`], and optional `SingleUseCommitReceipt` from [`boundary_wrappers::single_use_wrapper`]) or thread-safe `WalletError` from [`crate::error`] directly with zero per-function return wrapper.
 //!   - `WalletCallFuture<'a> = std::pin::Pin<Box<dyn std::future::Future<Output = WalletCallReturn> + Send + 'a>>`, `WalletCallFn = for<'a> fn(&'a WalletCallDeps, WalletCallParams, WalletCallPayload) -> WalletCallFuture<'a>`, and primary entrypoint `pub fn call_wallet<'a>(deps: &'a WalletCallDeps, params: WalletCallParams, payload: WalletCallPayload) -> WalletCallFuture<'a>`:
-//!     - Runs inside a `tracing` span carrying run-key `correlation_id`, `stage_identity_digest`, execution-key scope (`ExecutionIdempotencyScopeKind::name`), caller-supplied `issued_at_unix_millis`, `WalletOperationKind::name`, and `WalletIdentifier::name`, and emits structured outcome events carrying `WalletDisposition::name`, `WalletFailedCapability::name`, `WalletRecoveryAction::name`, and closed form descriptors alone (zero `Debug` keys, zero raw secret bytes, zero ambient system-clock reads, and zero lock guards or `RefCell` borrows held across `.await`).
+//!     - Runs inside a `tracing` span carrying run-key `correlation_id`, `stage_identity_digest`, execution-key scope (`ExecutionIdempotencyScopeKind::name`), caller-supplied `issued_at_unix_millis`, `WalletOperationKind::name`, and `WalletIdentifier::name`, and emits structured outcome events carrying monotonic elapsed `duration_micros` and, on error, `WalletDisposition::name`, `WalletFailedCapability::name`, `WalletRecoveryAction::name`, and `refusal_detail` rendered from closed identifiers and form descriptors (or `"opaque_member_source"` when no family-level refusal detail is present), with zero `Debug` keys, zero raw secret bytes, zero ambient wall-clock `SystemTime` reads, and zero lock guards or `RefCell` borrows held across `.await`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - `PartialEq` and `Eq` on move-only `WalletCallPayload` (delegating to `WalletExecutionContext` and `WalletInvocationEnvelope` test-configuration constant-time equality), alongside bounded contract-runner case-count constants `MIN_WALLET_CONTRACT_PROPTEST_CASES` (`1_u32`) and `MAX_WALLET_CONTRACT_PROPTEST_CASES` (`256_u32`).
 //!   - Reusable four-slot `Send`-future producer-contract test runner `run_wallet_producer_contract<'a>(deps: &'a WalletProducerContractDeps, params: WalletProducerContractParams, payload: WalletProducerContractPayload) -> WalletProducerContractFuture<'a>` (`WalletProducerContractReturn = Result<WalletProducerContractSuccessReturn, WalletProducerContractError>`, `WalletProducerContractFuture<'a> = std::pin::Pin<Box<dyn std::future::Future<Output = WalletProducerContractReturn> + Send + 'a>>`, `WalletProducerContractFn`):
@@ -140,3 +140,96 @@
 //!   Decision: exhaustive `match` formats secret-free diagnostic text from `<ClosedSet>::name` spellings, `WalletIdentifier::name`, and form descriptors alone, and delegates `std::error::Error::source` exclusively on `VerifiedSessionConformanceFailed` (`Some(error.as_ref())`) and `SignedIntentConformanceFailed` (`Some(error.as_ref())`) while returning `None` on all local variants.
 //!   Dependency: `WalletProducerContractCheck::name`, `WalletConsumerContractCheck::name`, `WalletIdentifier::name` and `WalletDeclarationError` from [`crate::declaration`], `WalletDisposition::name` and `WalletFailedCapability::name` from [`crate::error`], and `IntentAndVoucherFormsError` from [`protocol_products::intent_and_voucher_forms`].
 //!   Outcome: writes secret-free `Display` output and returns the exact `Option<&(dyn std::error::Error + 'static)>`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_admitted;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_cases;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_types;
+mod dispatch;
+mod dispatch_checks;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_acceptance_refusals;
+#[cfg(test)]
+mod test_call_dispatch;
+#[cfg(test)]
+mod test_call_pre_dispatch;
+#[cfg(test)]
+mod test_call_scope_refusals;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_contract_runners;
+#[cfg(test)]
+mod test_fixtures;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_telemetry;
+#[cfg(test)]
+mod test_telemetry_refusal_summary;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_consumer::run_wallet_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_producer::run_wallet_producer_contract;
+pub use self::dispatch::call_wallet;
+pub use self::interface::{
+    WalletCallDeps, WalletCallFn, WalletCallFuture, WalletCallParams, WalletCallPayload,
+    WalletCallReturn, WalletMemberMap, WalletPortHandle, WalletRegisteredMember,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    MAX_WALLET_CONTRACT_PROPTEST_CASES, MIN_WALLET_CONTRACT_PROPTEST_CASES,
+    WalletConsumerAdmittedCase, WalletConsumerContractCheck, WalletConsumerContractDeps,
+    WalletConsumerContractError, WalletConsumerContractFn, WalletConsumerContractFuture,
+    WalletConsumerContractParams, WalletConsumerContractPayload, WalletConsumerContractReturn,
+    WalletConsumerContractSuccessReturn, WalletConsumerRefusalCase, WalletConsumerRegressionCase,
+    WalletConsumerSample, WalletConsumerSecretFixture, WalletConsumerTicketFixture,
+    WalletProducerContractCheck, WalletProducerContractDeps, WalletProducerContractError,
+    WalletProducerContractFn, WalletProducerContractFuture, WalletProducerContractParams,
+    WalletProducerContractPayload, WalletProducerContractReturn,
+    WalletProducerContractSuccessReturn, WalletProducerRegressionCase,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    WalletCallDepsOverrides, WalletCallParamsOverrides, WalletCallPayloadOverrides,
+    WalletConsumerAdmittedCaseOverrides, WalletConsumerContractDepsOverrides,
+    WalletConsumerContractParamsOverrides, WalletConsumerContractPayloadOverrides,
+    WalletConsumerContractSuccessReturnOverrides, WalletConsumerRefusalCaseOverrides,
+    WalletConsumerRegressionCaseOverrides, WalletConsumerSecretFixtureOverrides,
+    WalletConsumerTicketFixtureOverrides, WalletProducerContractDepsOverrides,
+    WalletProducerContractParamsOverrides, WalletProducerContractPayloadOverrides,
+    WalletProducerContractSuccessReturnOverrides, WalletProducerRegressionCaseOverrides,
+    WalletRegisteredMemberOverrides, build_wallet_call_deps, build_wallet_call_params,
+    build_wallet_call_payload, build_wallet_consumer_admitted_case,
+    build_wallet_consumer_contract_deps, build_wallet_consumer_contract_params,
+    build_wallet_consumer_contract_payload, build_wallet_consumer_contract_success_return,
+    build_wallet_consumer_refusal_case, build_wallet_consumer_regression_case,
+    build_wallet_consumer_secret_fixture, build_wallet_consumer_ticket_fixture,
+    build_wallet_producer_contract_deps, build_wallet_producer_contract_params,
+    build_wallet_producer_contract_payload, build_wallet_producer_contract_success_return,
+    build_wallet_producer_regression_case, build_wallet_registered_member, mock_call_wallet,
+    mock_run_wallet_consumer_contract, mock_run_wallet_producer_contract,
+};
