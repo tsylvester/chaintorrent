@@ -1,2 +1,5 @@
-    Checking resolution-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-resolution-error\packages\resolution-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.63s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking claim-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-claim-stage-acceptance\packages\claim-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.57s
