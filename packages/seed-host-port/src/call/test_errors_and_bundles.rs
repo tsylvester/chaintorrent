@@ -27,7 +27,8 @@ use crate::error::{
 };
 use crate::port::{ISeedHostPort, SeedHostPortFuture, SeedHostPortParams, SeedHostPortPayload};
 
-use super::test::{CapturingTracingSubscriber, RecordingSuccessPort, poll_ready};
+use super::test::{RecordingSuccessPort, poll_ready};
+use super::test_tracing::{CapturingTracingSubscriber, with_captured_tracing};
 use super::{
     CallSeedHostFn, SeedHostCallDepsOverrides, SeedHostCallParams, SeedHostCallParamsOverrides,
     SeedHostCallPayloadOverrides, SeedHostMemberHandle, build_seed_host_call_deps,
@@ -237,7 +238,7 @@ fn call_seed_host_surfaces_member_errors_unchanged_preserving_downcast_and_ticke
 
     // Act
     let (actual_vr, actual_pre, actual_settled, actual_ambig) =
-        tracing::subscriber::with_default(subscriber.clone(), || {
+        with_captured_tracing(subscriber.clone(), || {
             let mut f1 = call_seed_host(
                 &deps,
                 build_seed_host_call_params(SeedHostCallParamsOverrides::default()),

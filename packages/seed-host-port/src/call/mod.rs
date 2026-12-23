@@ -152,6 +152,8 @@ mod test_contract_identifiers_and_fixture;
 mod test_contract_runners;
 #[cfg(test)]
 mod test_errors_and_bundles;
+#[cfg(test)]
+mod test_tracing;
 
 pub use self::interface::{
     CallSeedHostFn, SeedHostCallDeps, SeedHostCallFuture, SeedHostCallParams, SeedHostCallPayload,

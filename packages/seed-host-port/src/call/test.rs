@@ -22,9 +22,6 @@ use protocol_products::deployment_identity::{
     SingleUseDeploymentIdConstructorParamsOverrides, build_deployment_id_view,
     build_single_use_deployment_id,
 };
-use tracing::field::{Field, Visit};
-use tracing::span::{Attributes, Id, Record};
-use tracing::{Event, Metadata, Subscriber};
 
 use crate::declaration::{
     SeedHostCapacitySnapshotOverrides, SeedHostIdentifier, SeedHostInputOverrides,
@@ -45,6 +42,7 @@ use crate::port::{
     build_seed_host_port_payload,
 };
 
+use super::test_tracing::{CapturingTracingSubscriber, with_captured_tracing};
 use super::{
     SeedHostCallDepsOverrides, SeedHostCallParamsOverrides, SeedHostCallPayloadOverrides,
     SeedHostMemberHandle, build_seed_host_call_deps, build_seed_host_call_params,
@@ -104,92 +102,6 @@ impl ISeedHostPort for RecordingSuccessPort {
         let output = self.output.clone();
         Box::pin(async move { Ok(output) })
     }
-}
-
-#[derive(Clone, Debug)]
-pub(super) struct CapturedField {
-    pub(super) _name: String,
-    pub(super) _value: String,
-}
-
-#[derive(Clone, Debug)]
-pub(super) struct CapturedSpanRecord {
-    pub(super) _span_name: String,
-    pub(super) _fields: Vec<CapturedField>,
-}
-
-#[derive(Clone, Debug)]
-pub(super) struct CapturedEventRecord {
-    pub(super) _fields: Vec<CapturedField>,
-}
-
-#[derive(Default)]
-struct FieldTranscriptVisitor {
-    rendered_fields: Vec<CapturedField>,
-}
-
-impl Visit for FieldTranscriptVisitor {
-    fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
-        self.rendered_fields.push(CapturedField {
-            _name: field.name().to_owned(),
-            _value: format!("{value:?}"),
-        });
-    }
-
-    fn record_str(&mut self, field: &Field, value: &str) {
-        self.rendered_fields.push(CapturedField {
-            _name: field.name().to_owned(),
-            _value: value.to_owned(),
-        });
-    }
-
-    fn record_u64(&mut self, field: &Field, value: u64) {
-        self.rendered_fields.push(CapturedField {
-            _name: field.name().to_owned(),
-            _value: value.to_string(),
-        });
-    }
-}
-
-#[derive(Clone, Default)]
-pub(super) struct CapturingTracingSubscriber {
-    pub(super) spans: Arc<Mutex<Vec<CapturedSpanRecord>>>,
-    pub(super) events: Arc<Mutex<Vec<CapturedEventRecord>>>,
-}
-
-impl Subscriber for CapturingTracingSubscriber {
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        true
-    }
-
-    fn new_span(&self, span: &Attributes<'_>) -> Id {
-        let mut visitor = FieldTranscriptVisitor::default();
-        span.record(&mut visitor);
-        let mut guard = self.spans.lock().expect("span capture lock unpoisoned");
-        guard.push(CapturedSpanRecord {
-            _span_name: span.metadata().name().to_owned(),
-            _fields: visitor.rendered_fields,
-        });
-        let next_id = u64::try_from(guard.len()).unwrap_or(1_u64);
-        Id::from_u64(next_id)
-    }
-
-    fn record(&self, _span: &Id, _values: &Record<'_>) {}
-
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-
-    fn event(&self, event: &Event<'_>) {
-        let mut visitor = FieldTranscriptVisitor::default();
-        event.record(&mut visitor);
-        let mut guard = self.events.lock().expect("event capture lock unpoisoned");
-        guard.push(CapturedEventRecord {
-            _fields: visitor.rendered_fields,
-        });
-    }
-
-    fn enter(&self, _span: &Id) {}
-
-    fn exit(&self, _span: &Id) {}
 }
 
 struct UnselectedMemberCase {
@@ -377,30 +289,29 @@ fn call_seed_host_refuses_unselected_member_and_recovers_single_use_ticket_by_mo
     let subscriber = CapturingTracingSubscriber::default();
 
     // Act
-    let results: Vec<UnselectedMemberOutcome> =
-        tracing::subscriber::with_default(subscriber.clone(), || {
-            cases
-                .into_iter()
-                .map(|case| {
-                    let params = build_seed_host_call_params(SeedHostCallParamsOverrides {
-                        identifier: Some(SeedHostIdentifier::Rqbit),
-                        ..Default::default()
-                    });
-                    let payload = build_seed_host_call_payload(SeedHostCallPayloadOverrides {
-                        envelope: Some(case.envelope),
-                        ..Default::default()
-                    });
-                    let mut fut = call_seed_host(&deps, params, payload);
-                    let err = poll_ready(fut.as_mut()).expect_err("unselected member must refuse");
-                    UnselectedMemberOutcome {
-                        case_name: case.name,
-                        actual_error: err,
-                        expected_ticket: case.expected_ticket,
-                        expected_error: case.expected_error,
-                    }
-                })
-                .collect()
-        });
+    let results: Vec<UnselectedMemberOutcome> = with_captured_tracing(subscriber.clone(), || {
+        cases
+            .into_iter()
+            .map(|case| {
+                let params = build_seed_host_call_params(SeedHostCallParamsOverrides {
+                    identifier: Some(SeedHostIdentifier::Rqbit),
+                    ..Default::default()
+                });
+                let payload = build_seed_host_call_payload(SeedHostCallPayloadOverrides {
+                    envelope: Some(case.envelope),
+                    ..Default::default()
+                });
+                let mut fut = call_seed_host(&deps, params, payload);
+                let err = poll_ready(fut.as_mut()).expect_err("unselected member must refuse");
+                UnselectedMemberOutcome {
+                    case_name: case.name,
+                    actual_error: err,
+                    expected_ticket: case.expected_ticket,
+                    expected_error: case.expected_error,
+                }
+            })
+            .collect()
+    });
 
     // Assert
     assert_eq!(owned_recorder.calls(), 0);
@@ -495,7 +406,7 @@ fn call_seed_host_dispatches_fresh_envelope_with_none_lease_context_to_selected_
     let subscriber = CapturingTracingSubscriber::default();
 
     // Act
-    let outcome = tracing::subscriber::with_default(subscriber.clone(), || {
+    let outcome = with_captured_tracing(subscriber.clone(), || {
         let mut fut = call_seed_host(&deps, call_params, call_payload);
         poll_ready(fut.as_mut())
     });
