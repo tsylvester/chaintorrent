@@ -77,43 +77,46 @@ packages/
 
 Refines the remaining `7` of `8` `ISignaturePort` concretes (`3` hedged concretes taking `entropy-port` in narrow `deps` with `src/concrete/bench.rs`, and `4` deterministic classical concretes holding **zero** `entropy-port` in `deps` and zero `bench.rs`) and both zero-setting `IChainFormsPort` concretes (`9` thin concrete packages, `36` flat node folders).
 
+Normative `CT-KEY-COMMIT-V1` key-commitment verification (`CR-03`, `LC-13`, `S42`): every `concrete-signature-*` package privately admits lockfile-pinned `tiny-keccak` (`features = ["cshake"]`, zero vendor type leakage, preserving `SignatureCollaboratorSet::None` on deterministic concretes with zero `hashing-port` collaborator) to verify `SigningKeyView::public_key_commitment` (against the derived public key) and `VerifyingKeyView::key_commitment` (against `VerifyingKeyView::public_key_bytes`).
+Each `bytes64` (`512`-bit / `64`-byte non-zero) commitment is computed via `NIST SP 800-185` `cSHAKE256(X, L = 512, N = b"", S = b"CT-KEY-COMMIT-V1")` (`tiny_keccak::CShake::v256(b"", KEY_COMMITMENT_DOMAIN_TAG)`) over `X = SignatureSchemeId::frame_commitment_preimage(public_key_bytes)` (`b"CT-KEY-COMMIT-V1" ‖ u16be(scheme_id) ‖ u32be(|pk|) ‖ pk`), where empty `N = b""` respects NIST SP 800-185 and non-empty `S = b"CT-KEY-COMMIT-V1"` enforces `bytepad` + `0x04` `cSHAKE` domain padding rather than collapsing to `SHAKE256` (`0x1F`), so every `concrete-signature-*` concrete and verifier computes bit-for-bit identical `bytes64` commitments.
+
 ```
 packages/
   concrete-signature-ml-dsa-65/       Cargo.toml, src/lib.rs, fuzz/Cargo.toml (pure-Rust fips204 0.5.2 Category 3 ML-DSA-65 hedged ISignaturePort concrete; ctx <= 255 B)
     src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-03]
     src/declaration/                  static MlDsa65Declaration (SignatureIdentifier::MlDsa65, RandomSource, fixed 32 B inner entropy-port selection) [CR-03, LC-13]
     src/error/                        MlDsa65Error preserving inner EntropyError & unconsumed SingleUseSigningMaterial [CR-03]
-    src/concrete/                     Send-future ISignaturePort over private fips204 + ACVP/Wycheproof vectors + contract runners (+ src/concrete/bench.rs) [CR-03, LC-13, E93]
+    src/concrete/                     Send-future ISignaturePort over private fips204 + tiny-keccak (cshake) CT-KEY-COMMIT-V1 + ACVP/Wycheproof vectors + contract runners (+ src/concrete/bench.rs) [CR-03, LC-13, E93]
   concrete-signature-composite-mldsa87-p384/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (RFC 10073 OID .49 Category 5 MLDSA87-ECDSA-P384-SHA512 hedged ISignaturePort concrete)
     src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-03, S40]
     src/declaration/                  static CompositeMlDsa87P384Declaration (CompositeExclusiveNoComponentReuse S40, fixed inner entropy-port selection) [CR-03, LC-13, S40]
     src/error/                        CompositeMlDsa87P384Error preserving inner EntropyError & component-isolation refusals [CR-03, S40]
-    src/concrete/                     Send-future ISignaturePort over private fips204 + p384 + sha2 (SHA-512) + contract runners (+ src/concrete/bench.rs) [CR-03, LC-13, S40, E93]
+    src/concrete/                     Send-future ISignaturePort over private fips204 + p384 + sha2 (SHA-512) + tiny-keccak (cshake) CT-KEY-COMMIT-V1 + contract runners (+ src/concrete/bench.rs) [CR-03, LC-13, S40, E93]
   concrete-signature-composite-mldsa65-p384/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (RFC 10073 OID .46 Category 3 MLDSA65-ECDSA-P384-SHA512 hedged ISignaturePort concrete)
     src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-03, S40]
     src/declaration/                  static CompositeMlDsa65P384Declaration (CompositeExclusiveNoComponentReuse S40, fixed inner entropy-port selection) [CR-03, LC-13, S40]
     src/error/                        CompositeMlDsa65P384Error preserving inner EntropyError & component-isolation refusals [CR-03, S40]
-    src/concrete/                     Send-future ISignaturePort over private fips204 + p384 + sha2 (SHA-512) + contract runners (+ src/concrete/bench.rs) [CR-03, LC-13, S40, E93]
+    src/concrete/                     Send-future ISignaturePort over private fips204 + p384 + sha2 (SHA-512) + tiny-keccak (cshake) CT-KEY-COMMIT-V1 + contract runners (+ src/concrete/bench.rs) [CR-03, LC-13, S40, E93]
   concrete-signature-ed25519/         Cargo.toml, src/lib.rs, fuzz/Cargo.toml (deterministic RFC 8032 Ed25519 ISignaturePort concrete; 0 entropy-port in deps)
     src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-03]
     src/declaration/                  static Ed25519Declaration (SignatureIdentifier::Ed25519, SignatureCollaboratorSet::None, 0 rotation authority) [CR-03, IW-07, LC-13]
     src/error/                        Ed25519Error confining ed25519-dalek failures & preserving SingleUseSigningMaterial [CR-03]
-    src/concrete/                     Send-future ISignaturePort over private ed25519-dalek + Wycheproof vectors + contract runners [CR-03, IW-07, LC-13]
+    src/concrete/                     Send-future ISignaturePort over private ed25519-dalek + tiny-keccak (cshake) CT-KEY-COMMIT-V1 + Wycheproof vectors + contract runners [CR-03, IW-07, LC-13]
   concrete-signature-secp256k1/       Cargo.toml, src/lib.rs, fuzz/Cargo.toml (deterministic RFC 6979 secp256k1 ISignaturePort concrete; Stage-1 Base layer only, 0 rotation/migration authority X33, 0 entropy-port)
     src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-03, X33]
     src/declaration/                  static Secp256k1Declaration (SignatureCollaboratorSet::None, Base layer only, 0 recovery, 0 rotation/migration authority X33) [CR-03, IW-07, LC-13, X33]
     src/error/                        Secp256k1Error confining k256/alloy-signer failures & preserving SingleUseSigningMaterial [CR-03, X33]
-    src/concrete/                     Send-future ISignaturePort over private k256/alloy-signer + Wycheproof vectors + contract runners [CR-03, IW-07, LC-13, X33]
+    src/concrete/                     Send-future ISignaturePort over private k256/alloy-signer + tiny-keccak (cshake) CT-KEY-COMMIT-V1 + Wycheproof vectors + contract runners [CR-03, IW-07, LC-13, X33]
   concrete-signature-p256/            Cargo.toml, src/lib.rs, fuzz/Cargo.toml (deterministic RFC 6979 ECDSA P-256 ISignaturePort concrete; LC08 attestations & Base/voucher layers, 0 entropy-port)
     src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-03, LC08]
     src/declaration/                  static P256Declaration (SignatureIdentifier::P256, SignatureCollaboratorSet::None, LC08 upstream attestation scoping) [CR-03, IW-07, LC-13, LC08]
     src/error/                        P256Error confining RustCrypto p256 failures & preserving SingleUseSigningMaterial [CR-03, LC08]
-    src/concrete/                     Send-future ISignaturePort over private p256 + Wycheproof vectors + contract runners [CR-03, IW-07, LC-13, LC08]
+    src/concrete/                     Send-future ISignaturePort over private p256 + tiny-keccak (cshake) CT-KEY-COMMIT-V1 + Wycheproof vectors + contract runners [CR-03, IW-07, LC-13, LC08]
   concrete-signature-p384/            Cargo.toml, src/lib.rs, fuzz/Cargo.toml (deterministic RFC 6979 ECDSA P-384 ISignaturePort concrete; LC08 attestations & Base/voucher layers, 0 entropy-port)
     src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-03, LC08]
     src/declaration/                  static P384Declaration (SignatureIdentifier::P384, SignatureCollaboratorSet::None, LC08 upstream attestation scoping) [CR-03, IW-07, LC-13, LC08]
     src/error/                        P384Error confining RustCrypto p384 failures & preserving SingleUseSigningMaterial [CR-03, LC08]
-    src/concrete/                     Send-future ISignaturePort over private p384 + Wycheproof vectors + contract runners [CR-03, IW-07, LC-13, LC08]
+    src/concrete/                     Send-future ISignaturePort over private p384 + tiny-keccak (cshake) CT-KEY-COMMIT-V1 + Wycheproof vectors + contract runners [CR-03, IW-07, LC-13, LC08]
   concrete-chain-forms-evm/           Cargo.toml, src/lib.rs, fuzz/Cargo.toml (Stage-1 Base bytes20 principal, 256-bit EVM ABI transcript, & EIP-712 explicit-IntentNonce IChainFormsPort concrete)
     src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-09, LC-13]
     src/declaration/                  static EvmChainFormsDeclaration (ChainFormsIdentifier::Evm, EvmWords256, eip155:<chain_id>, 0 signature-concrete dep) [CR-09, LC-13, BS33, S32, X33]
