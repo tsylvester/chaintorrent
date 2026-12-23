@@ -1,5 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking concrete-chain-forms-evm v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-9\packages\concrete-chain-forms-evm)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.54s
+    Checking plan-orchestrator v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-filesystem-os-adapter\packages\plan-orchestrator)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.66s
