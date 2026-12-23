@@ -69,3 +69,258 @@
 //!   Decision: exhaustive `match` writes a secret-free diagnostic rendering `member.name()` (via `EnvelopeIdentifier::name` from [`envelope_port::declaration`], never `Debug` text) and either `actual_kind.name()` or the sorted unexpected key names (never key values or secret bytes), and `source()` returns `None` because every variant originates directly in `settings` (`CR-04`).
 //!   Dependency: `EnvelopeIdentifier::name` from [`envelope_port::declaration`], `NonObjectJsonKind::name`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: `fmt` writes the secret-free diagnostic message and returns `std::fmt::Result`, and `source` returns `None`.
+
+use std::collections::BTreeSet;
+use std::fmt;
+
+use envelope_port::declaration::EnvelopeIdentifier;
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_malformed;
+
+pub use interface::{
+    AdmitSettingsDeps, AdmitSettingsErrorReturn, AdmitSettingsFn, AdmitSettingsParams,
+    AdmitSettingsPayload, AdmitSettingsPayloadReturn, AdmitSettingsReturn,
+    AdmitSettingsSuccessReturn, ElgamalBls12_381ArkworksConfigurationRefusal,
+    ElgamalBls12_381ArkworksSettings, NonObjectJsonKind,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    AdmitSettingsDepsOverrides, AdmitSettingsParamsOverrides, AdmitSettingsPayloadOverrides,
+    AdmitSettingsSuccessReturnOverrides, ElgamalBls12_381ArkworksSettingsOverrides,
+    MALFORMED_SETTINGS_REGRESSION_CORPUS, MalformedSettingsKind, MalformedSettingsRegressionCase,
+    MalformedSettingsSample, MalformedSettingsSampleOverrides, MalformedSettingsStrategy,
+    arb_malformed_settings_sample, build_admit_settings_deps, build_admit_settings_params,
+    build_admit_settings_payload, build_admit_settings_success_return,
+    build_elgamal_bls12_381_arkworks_settings, build_malformed_settings_sample,
+    build_valid_settings_document, invalidate_settings_document,
+    malformed_settings_regression_samples, malformed_settings_strategy_for_kind,
+    mock_admit_settings,
+};
+
+impl NonObjectJsonKind {
+    /// Complete ordered array of all `5` closed [`NonObjectJsonKind`] variants in strictly ascending derived `Ord` order.
+    pub const ALL: [Self; 5] = [
+        Self::Null,
+        Self::Boolean,
+        Self::Number,
+        Self::Text,
+        Self::Array,
+    ];
+
+    /// Total canonical lowercase spelling for this closed non-object JSON value kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Null => "null",
+            Self::Boolean => "boolean",
+            Self::Number => "number",
+            Self::Text => "string",
+            Self::Array => "array",
+        }
+    }
+}
+
+impl AdmitSettingsPayload {
+    /// Narrows an untrusted [`serde_json::Value`] configuration document once at the intake boundary, admitting only an empty JSON object (`{}`) and failing closed on non-objects or extra keys (`CR-04`).
+    pub fn try_from_value(value: serde_json::Value) -> AdmitSettingsPayloadReturn {
+        match value {
+            serde_json::Value::Null => Err(
+                ElgamalBls12_381ArkworksConfigurationRefusal::NonObjectDocument {
+                    member: EnvelopeIdentifier::ElgamalBls12_381Arkworks,
+                    actual_kind: NonObjectJsonKind::Null,
+                },
+            ),
+            serde_json::Value::Bool(_) => Err(
+                ElgamalBls12_381ArkworksConfigurationRefusal::NonObjectDocument {
+                    member: EnvelopeIdentifier::ElgamalBls12_381Arkworks,
+                    actual_kind: NonObjectJsonKind::Boolean,
+                },
+            ),
+            serde_json::Value::Number(_) => Err(
+                ElgamalBls12_381ArkworksConfigurationRefusal::NonObjectDocument {
+                    member: EnvelopeIdentifier::ElgamalBls12_381Arkworks,
+                    actual_kind: NonObjectJsonKind::Number,
+                },
+            ),
+            serde_json::Value::String(_) => Err(
+                ElgamalBls12_381ArkworksConfigurationRefusal::NonObjectDocument {
+                    member: EnvelopeIdentifier::ElgamalBls12_381Arkworks,
+                    actual_kind: NonObjectJsonKind::Text,
+                },
+            ),
+            serde_json::Value::Array(_) => Err(
+                ElgamalBls12_381ArkworksConfigurationRefusal::NonObjectDocument {
+                    member: EnvelopeIdentifier::ElgamalBls12_381Arkworks,
+                    actual_kind: NonObjectJsonKind::Array,
+                },
+            ),
+            serde_json::Value::Object(entries) if entries.is_empty() => Ok(Self {
+                admitted_empty_object: (),
+            }),
+            serde_json::Value::Object(entries) => {
+                let unexpected_keys: BTreeSet<String> =
+                    entries.into_iter().map(|(key, _value)| key).collect();
+                Err(
+                    ElgamalBls12_381ArkworksConfigurationRefusal::UnexpectedKeys {
+                        member: EnvelopeIdentifier::ElgamalBls12_381Arkworks,
+                        unexpected_keys,
+                    },
+                )
+            }
+        }
+    }
+}
+
+impl TryFrom<serde_json::Value> for AdmitSettingsPayload {
+    type Error = ElgamalBls12_381ArkworksConfigurationRefusal;
+
+    fn try_from(value: serde_json::Value) -> AdmitSettingsPayloadReturn {
+        Self::try_from_value(value)
+    }
+}
+
+impl ElgamalBls12_381ArkworksSettings {
+    /// Returns the fixed [`EnvelopeIdentifier::ElgamalBls12_381Arkworks`] member bound to this admitted zero-setting value (`CR-04`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> EnvelopeIdentifier {
+        let Self {
+            payload: AdmitSettingsPayload {
+                admitted_empty_object: (),
+            },
+        } = *self;
+        EnvelopeIdentifier::ElgamalBls12_381Arkworks
+    }
+}
+
+impl ElgamalBls12_381ArkworksConfigurationRefusal {
+    /// Returns the fixed [`EnvelopeIdentifier`] bound to this pre-fold configuration refusal (`CR-04`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> EnvelopeIdentifier {
+        match self {
+            Self::NonObjectDocument {
+                member,
+                actual_kind: _,
+            }
+            | Self::UnexpectedKeys {
+                member,
+                unexpected_keys: _,
+            } => *member,
+        }
+    }
+}
+
+impl fmt::Display for ElgamalBls12_381ArkworksConfigurationRefusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NonObjectDocument {
+                member,
+                actual_kind,
+            } => write!(
+                f,
+                "envelope member `{}` requires an empty JSON object for settings, got `{}`",
+                member.name(),
+                actual_kind.name(),
+            ),
+            Self::UnexpectedKeys {
+                member,
+                unexpected_keys,
+            } => {
+                write!(
+                    f,
+                    "envelope member `{}` declares zero operational settings; unexpected keys: [",
+                    member.name(),
+                )?;
+                for (index, key) in unexpected_keys.iter().enumerate() {
+                    if index > 0 {
+                        f.write_str(", ")?;
+                    }
+                    write!(f, "\"{key}\"")?;
+                }
+                f.write_str("]")
+            }
+        }
+    }
+}
+
+impl std::error::Error for ElgamalBls12_381ArkworksConfigurationRefusal {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        None
+    }
+}
+
+/// Strict pre-fold zero-setting configuration admission for [`EnvelopeIdentifier::ElgamalBls12_381Arkworks`], narrowing untrusted [`serde_json::Value`] via [`AdmitSettingsPayload::try_from`] and failing closed on non-objects or any extra key (`CR-04`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-04, BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT, BRANCH-ADMIT-SETTINGS-REFUSE-NON-OBJECT, BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS
+/// // Contract: admit_settings admits an empty JSON object {}, refuses non-object JSON values closed without null coercion, and refuses any extra key while dropping its value.
+/// // Arrange: fieldless AdmitSettingsDeps and AdmitSettingsParams, an empty JSON object, a JSON array, and an object carrying an unexpected key.
+/// // Act: invoke admit_settings on all three configuration documents.
+/// // Assert: empty object returns Ok with member_identifier ElgamalBls12_381Arkworks, array returns NonObjectDocument(Array), and extra key returns UnexpectedKeys({"timeout_ms"}).
+/// use std::collections::BTreeSet;
+///
+/// use concrete_envelope_elgamal_bls12_381_arkworks::settings::{
+///     AdmitSettingsDeps, AdmitSettingsParams, ElgamalBls12_381ArkworksConfigurationRefusal,
+///     NonObjectJsonKind, admit_settings,
+/// };
+/// use envelope_port::declaration::EnvelopeIdentifier;
+///
+/// // Arrange
+/// let deps = AdmitSettingsDeps {};
+/// let params = AdmitSettingsParams {};
+/// let mut extra = serde_json::Map::new();
+/// extra.insert(String::from("timeout_ms"), serde_json::Value::Null);
+///
+/// // Act
+/// let ok = admit_settings(&deps, params, serde_json::Value::Object(serde_json::Map::new()))?;
+/// let array_err = admit_settings(&deps, params, serde_json::Value::Array(Vec::new()));
+/// let extra_err = admit_settings(&deps, params, serde_json::Value::Object(extra));
+///
+/// // Assert
+/// assert_eq!(
+///     ok.settings.member_identifier(),
+///     EnvelopeIdentifier::ElgamalBls12_381Arkworks
+/// );
+/// assert_eq!(
+///     array_err,
+///     Err(
+///         ElgamalBls12_381ArkworksConfigurationRefusal::NonObjectDocument {
+///             member: EnvelopeIdentifier::ElgamalBls12_381Arkworks,
+///             actual_kind: NonObjectJsonKind::Array,
+///         }
+///     )
+/// );
+/// assert_eq!(
+///     extra_err,
+///     Err(
+///         ElgamalBls12_381ArkworksConfigurationRefusal::UnexpectedKeys {
+///             member: EnvelopeIdentifier::ElgamalBls12_381Arkworks,
+///             unexpected_keys: BTreeSet::from([String::from("timeout_ms")]),
+///         }
+///     )
+/// );
+/// # Ok::<(), ElgamalBls12_381ArkworksConfigurationRefusal>(())
+/// ```
+pub fn admit_settings(
+    deps: &AdmitSettingsDeps,
+    params: AdmitSettingsParams,
+    payload: serde_json::Value,
+) -> AdmitSettingsReturn {
+    let AdmitSettingsDeps {} = *deps;
+    let AdmitSettingsParams {} = params;
+    let admitted_payload = AdmitSettingsPayload::try_from(payload)?;
+    Ok(AdmitSettingsSuccessReturn {
+        settings: ElgamalBls12_381ArkworksSettings {
+            payload: admitted_payload,
+        },
+    })
+}
+
+const _: AdmitSettingsFn = admit_settings;

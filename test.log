@@ -1,23 +1,19 @@
-   Compiling concrete-signature-p256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-5\packages\concrete-signature-p256)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.94s
-     Running unittests src\lib.rs (.agent\worktrees\wt-5\target\debug\deps\concrete_signature_p256-e05cf3425ff38463.exe)
+   Compiling concrete-envelope-elgamal-bls12-381-arkworks v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\concrete-envelope-elgamal-bls12-381-arkworks)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.98s
+     Running unittests src\lib.rs (.agent\worktrees\impl-redb-declaration\target\debug\deps\concrete_envelope_elgamal_bls12_381_arkworks-cff7c0f3e259c0e4.exe)
 
-running 15 tests
-test error::test_acceptance_slots::non_acceptance_reasons_report_no_receipt_refusal_slot ... ok
-test error::test_acceptance_slots::verify_acceptance_refusal_slot_partitions_all_twenty_four_refusals ... ok
-test error::test_acceptance_slots::sign_acceptance_refusal_slot_partitions_all_twenty_four_refusals ... ok
-test error::test::closed_error_identifiers_project_distinct_canonical_snake_case_spellings ... ok
-test error::test::new_seals_sign_and_verify_errors_and_projects_metadata ... ok
-test error::test_lift_and_source::into_signature_error_boxes_verify_member_source_without_single_use_material ... ok
-test error::test_equality_and_fmt::error_equality_matches_identical_errors_and_detects_every_mismatch_axis ... ok
-test error::test_lift_and_source::error_source_chains_declaration_and_acceptance_and_confines_all_leaf_reasons ... ok
-test error::test::single_use_signing_material_inspects_and_recovers_once_by_move ... ok
-test error::test_lift_and_source::into_signature_error_hoists_single_use_material_and_boxes_sign_member_source ... ok
-test error::test_lift_and_source::into_signature_error_lifts_verify_acceptance_refusals_across_all_verify_slots ... ok
-test error::test_lift_and_source::into_signature_error_lifts_sign_acceptance_refusal_with_slot_and_single_use_material ... ok
-test error::test::reason_variants_project_exact_error_kind_and_operation ... ok
-test error::test::closed_set_all_arrays_and_into_signature_error_params_have_canonical_order ... ok
-test error::test_equality_and_fmt::debug_and_display_render_canonical_metadata_and_never_leak_secret_bytes ... ok
+running 11 tests
+test settings::test::admit_settings_admits_empty_json_object_for_elgamal_bls12_381_arkworks ... ok
+test settings::test::admit_settings_refuses_every_non_object_json_kind_without_null_coercion ... ok
+test settings::test::member_identifier_returns_elgamal_bls12_381_arkworks_across_settings_and_refusals ... ok
+test settings::test::payload_guard_admits_empty_object_via_try_from_value_and_try_from ... ok
+test settings::test::closed_sets_and_owned_settings_structs_follow_derived_total_order ... ok
+test settings::test::admit_settings_refuses_extra_keys_including_blank_nested_and_null_values ... ok
+test settings::test::configuration_refusal_display_is_secret_free_deterministic_and_source_is_none ... ok
+test settings::test::payload_guard_refuses_extra_keys_deterministically_across_insertion_order ... ok
+test settings::test::non_object_json_kind_and_malformed_kind_expose_distinct_canonical_spellings ... ok
+test settings::test::payload_guard_refuses_all_five_non_object_json_kinds ... ok
+test settings::test_malformed::persisted_regressions_replay_before_deterministic_seeded_malformed_samples ... ok
 
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 

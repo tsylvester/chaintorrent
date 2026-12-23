@@ -1,23 +1,14 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
-   Doc-tests concrete_signature_p256
+   Compiling concrete-envelope-elgamal-bls12-381-arkworks v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\concrete-envelope-elgamal-bls12-381-arkworks)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.09s
+   Doc-tests concrete_envelope_elgamal_bls12_381_arkworks
 
-running 15 tests
-test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::new (line 147) ... ok
-test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_layer_role (line 339) ... ok
-test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256Settings (line 36) ... ok
-test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256SignDeclarationStage (line 23) ... ok
-test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256ErrorKind (line 119) ... ok
-test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256SettingsError (line 110) ... ok
-test packages\concrete-signature-p256\src\declaration\interface.rs - declaration::interface::P256Declaration (line 119) ... ok
-test packages\concrete-signature-p256\src\settings\mod.rs - settings::admit_p256_settings (line 193) ... ok
-test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256VerifyDeclarationStage (line 71) ... ok
-test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256Error (line 424) ... ok
-test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_message_form (line 386) ... ok
-test packages\concrete-signature-p256\src\error\mod.rs - error::P256Error::into_signature_error (line 314) ... ok
-test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256NonObjectJsonKind (line 72) ... ok
-test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256ErrorReason (line 291) ... ok
-test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_context_policy (line 435) ... ok
+running 5 tests
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\settings\interface.rs - settings::interface::AdmitSettingsPayload (line 19) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\settings\mod.rs - settings::admit_settings (line 261) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\settings\interface.rs - settings::interface::ElgamalBls12_381ArkworksConfigurationRefusal (line 182) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\settings\interface.rs - settings::interface::ElgamalBls12_381ArkworksSettings (line 83) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\settings\interface.rs - settings::interface::NonObjectJsonKind (line 137) ... ok
 
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 1.87s; merged doctests compilation took 1.72s
+all doctests ran in 1.95s; merged doctests compilation took 1.81s
