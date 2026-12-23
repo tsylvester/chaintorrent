@@ -1,0 +1,1 @@
+//! Zero-setting configuration admission refusing extra configuration keys (`fuzz/fuzz_targets/settings.rs`) for deterministic `RFC 6979` `ECDSA P-256` (`SignatureIdentifier::P256`, `LC08`) over [`signature_port::declaration`].
