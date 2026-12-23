@@ -52,3 +52,218 @@
 //! - `BRANCH-MEMBER-IDENTIFIER-P256`: Condition: `P256Settings::member_identifier(self)` or `P256SettingsError::member_identifier(&self)` is called.
 //!   Decision: constant projection binds admitted settings and configuration refusals unconditionally to `SignatureIdentifier::P256` from [`signature_port::declaration`]. Dependency: none.
 //!   Outcome: returns `SignatureIdentifier::P256`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+use std::collections::BTreeSet;
+use std::error::Error;
+use std::fmt;
+
+use signature_port::declaration::SignatureIdentifier;
+
+pub use self::interface::{
+    AdmitP256SettingsDeps, AdmitP256SettingsErrorReturn, AdmitP256SettingsFn,
+    AdmitP256SettingsParams, AdmitP256SettingsPayload, AdmitP256SettingsReturn,
+    AdmitP256SettingsSuccessReturn, P256NonObjectJsonKind, P256Settings, P256SettingsError,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{P256MalformedSettingsStrategy, P256SettingsFuzzRegressionCase};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitP256SettingsDepsOverrides, AdmitP256SettingsParamsOverrides,
+    AdmitP256SettingsPayloadOverrides, P256_SETTINGS_FUZZ_REGRESSION_CORPUS,
+    P256SettingsFuzzRegressionCaseOverrides, P256SettingsOverrides, arb_malformed_p256_settings,
+    build_admit_p256_settings_deps, build_admit_p256_settings_params,
+    build_admit_p256_settings_payload, build_p256_settings,
+    build_p256_settings_fuzz_regression_case, mock_admit_p256_settings,
+};
+
+impl P256NonObjectJsonKind {
+    /// Complete ordered array of all five closed non-object JSON value-kind variants in strictly
+    /// ascending `Ord` order.
+    pub const ALL: [Self; 5] = [
+        Self::Null,
+        Self::Bool,
+        Self::Number,
+        Self::String,
+        Self::Array,
+    ];
+
+    /// Total canonical lowercase spelling for this closed non-object JSON value kind (`CR-03`,
+    /// `LC08`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Null => "null",
+            Self::Bool => "bool",
+            Self::Number => "number",
+            Self::String => "string",
+            Self::Array => "array",
+        }
+    }
+}
+
+impl P256Settings {
+    /// Projects the fixed [`SignatureIdentifier::P256`] member identifier bound at zero-setting
+    /// admission (`CR-03`, `LC08`).
+    #[must_use]
+    pub const fn member_identifier(self) -> SignatureIdentifier {
+        SignatureIdentifier::P256
+    }
+}
+
+impl P256SettingsError {
+    /// Projects the fixed [`SignatureIdentifier::P256`] member identifier for this pre-fold
+    /// configuration refusal (`CR-03`, `LC08`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> SignatureIdentifier {
+        SignatureIdentifier::P256
+    }
+}
+
+impl fmt::Display for P256SettingsError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let member_name = self.member_identifier().name();
+        match self {
+            Self::ExpectedEmptyObject { actual_kind } => write!(
+                formatter,
+                "{member_name} settings configuration must be an empty JSON object {{}}, got {}",
+                actual_kind.name(),
+            ),
+            Self::UnexpectedConfigurationKeys { unexpected_keys } => {
+                write!(
+                    formatter,
+                    "{member_name} settings configuration refuses unexpected keys [",
+                )?;
+                for (index, key) in unexpected_keys.iter().enumerate() {
+                    if index > 0 {
+                        formatter.write_str(", ")?;
+                    }
+                    formatter.write_str(key)?;
+                }
+                formatter.write_str("]")
+            }
+        }
+    }
+}
+
+impl Error for P256SettingsError {}
+
+fn narrow_empty_object_payload(
+    payload: serde_json::Value,
+) -> Result<AdmitP256SettingsPayload, P256SettingsError> {
+    match payload {
+        serde_json::Value::Null => Err(P256SettingsError::ExpectedEmptyObject {
+            actual_kind: P256NonObjectJsonKind::Null,
+        }),
+        serde_json::Value::Bool(_) => Err(P256SettingsError::ExpectedEmptyObject {
+            actual_kind: P256NonObjectJsonKind::Bool,
+        }),
+        serde_json::Value::Number(_) => Err(P256SettingsError::ExpectedEmptyObject {
+            actual_kind: P256NonObjectJsonKind::Number,
+        }),
+        serde_json::Value::String(_) => Err(P256SettingsError::ExpectedEmptyObject {
+            actual_kind: P256NonObjectJsonKind::String,
+        }),
+        serde_json::Value::Array(_) => Err(P256SettingsError::ExpectedEmptyObject {
+            actual_kind: P256NonObjectJsonKind::Array,
+        }),
+        serde_json::Value::Object(entries) => {
+            if entries.is_empty() {
+                Ok(AdmitP256SettingsPayload {})
+            } else {
+                let unexpected_keys: BTreeSet<String> =
+                    entries.into_iter().map(|(key, _value)| key).collect();
+                Err(P256SettingsError::UnexpectedConfigurationKeys { unexpected_keys })
+            }
+        }
+    }
+}
+
+/// Validates an untrusted [`serde_json::Value`] configuration document for deterministic
+/// `RFC 6979` `ECDSA P-256` (`SignatureIdentifier::P256`), accepting exclusively `{}` and
+/// refusing every non-object value and every object carrying extra keys (`CR-03`, `LC08`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-03, LC08, BRANCH-ADMIT-EMPTY-OBJECT, BRANCH-REFUSE-NON-OBJECT, BRANCH-REFUSE-EXTRA-KEYS
+/// // Contract: admit_p256_settings admits {} into P256Settings, refuses non-object JSON values with ExpectedEmptyObject, and refuses non-empty JSON objects with UnexpectedConfigurationKeys in ascending BTreeSet order.
+/// // Arrange: fieldless AdmitP256SettingsDeps and AdmitP256SettingsParams alongside {}, [] and {"extra": true}.
+/// // Act: invoke admit_p256_settings over each JSON document.
+/// // Assert: {} returns Ok(settings) bound to SignatureIdentifier::P256, [] returns ExpectedEmptyObject { actual_kind: Array }, and {"extra": true} returns UnexpectedConfigurationKeys { unexpected_keys: {"extra"} }.
+/// use std::collections::BTreeSet;
+/// use concrete_signature_p256::settings::{
+///     AdmitP256SettingsDeps, AdmitP256SettingsParams, P256NonObjectJsonKind,
+///     P256SettingsError, admit_p256_settings,
+/// };
+/// use signature_port::declaration::SignatureIdentifier;
+///
+/// // Arrange
+/// let deps = AdmitP256SettingsDeps {};
+/// let params = AdmitP256SettingsParams {};
+///
+/// // Act
+/// let admitted = admit_p256_settings(&deps, params, serde_json::json!({}))?;
+/// let array_refusal = admit_p256_settings(&deps, params, serde_json::json!([]));
+/// let extra_refusal = admit_p256_settings(&deps, params, serde_json::json!({ "extra": true }));
+///
+/// // Assert
+/// assert_eq!(admitted.member_identifier(), SignatureIdentifier::P256);
+/// assert_eq!(
+///     array_refusal,
+///     Err(P256SettingsError::ExpectedEmptyObject {
+///         actual_kind: P256NonObjectJsonKind::Array,
+///     }),
+/// );
+/// assert_eq!(
+///     extra_refusal,
+///     Err(P256SettingsError::UnexpectedConfigurationKeys {
+///         unexpected_keys: BTreeSet::from([String::from("extra")]),
+///     }),
+/// );
+/// # Ok::<(), P256SettingsError>(())
+/// ```
+pub fn admit_p256_settings(
+    deps: &AdmitP256SettingsDeps,
+    params: AdmitP256SettingsParams,
+    payload: serde_json::Value,
+) -> AdmitP256SettingsReturn {
+    let AdmitP256SettingsDeps {} = *deps;
+    let AdmitP256SettingsParams {} = params;
+
+    match narrow_empty_object_payload(payload) {
+        Ok(AdmitP256SettingsPayload {}) => {
+            tracing::debug!(
+                member_identifier = SignatureIdentifier::P256.name(),
+                "admitted empty-object p256 settings configuration document"
+            );
+            Ok(P256Settings { _seal: () })
+        }
+        Err(refusal) => {
+            match &refusal {
+                P256SettingsError::ExpectedEmptyObject { actual_kind } => {
+                    tracing::warn!(
+                        member_identifier = SignatureIdentifier::P256.name(),
+                        actual_kind = actual_kind.name(),
+                        disposition = "expected_empty_object",
+                        "refused non-object p256 settings configuration document"
+                    );
+                }
+                P256SettingsError::UnexpectedConfigurationKeys { unexpected_keys } => {
+                    tracing::warn!(
+                        member_identifier = SignatureIdentifier::P256.name(),
+                        unexpected_key_count = unexpected_keys.len(),
+                        disposition = "unexpected_configuration_keys",
+                        "refused p256 settings configuration document with unexpected keys"
+                    );
+                }
+            }
+            Err(refusal)
+        }
+    }
+}

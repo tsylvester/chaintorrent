@@ -1,17 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
-     Running unittests src\lib.rs (.agent\worktrees\wt-1\target\debug\deps\concrete_signature_secp256k1-93182024355c7e07.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.50s
+     Running unittests src\lib.rs (.agent\worktrees\wt-5\target\debug\deps\concrete_signature_p256-5d2ec1fc11330ad2.exe)
 
-running 10 tests
-test settings::test::admit_secp256k1_settings_admits_empty_json_object_and_matches_fn_signature ... ok
-test settings::test::document_try_from_admits_only_empty_json_object ... ok
-test settings::test::document_try_from_preserves_exact_key_count_when_truncated_prefixes_collide ... ok
-test settings::test::admit_secp256k1_settings_surfaces_configuration_refusal_unchanged ... ok
-test settings::test::document_try_from_refuses_every_non_object_json_kind_without_retaining_values ... ok
-test settings::test::document_try_from_refuses_forbidden_extra_keys_and_discards_nested_values ... ok
-test settings::test::document_try_from_caps_reported_keys_and_truncates_multibyte_utf8_boundaries ... ok
-test settings::test::settings_projects_fixed_secp256k1_identifier_and_no_collaborators ... ok
-test settings::test::non_object_kind_all_order_and_distinct_snake_case_spellings ... ok
-test settings::test::fuzz_regression_fixtures_and_seeded_malformed_strategy_refuse_every_sample ... ok
+running 6 tests
+test settings::test::admit_p256_settings_admits_empty_json_object ... ok
+test settings::test::admit_p256_settings_refuses_every_non_object_json_kind_without_leaking_values ... ok
+test settings::test::p256_non_object_json_kind_all_ordering_and_distinct_names ... ok
+test settings::test::p256_settings_owned_types_ordering_and_member_identifier_projection ... ok
+test settings::test::admit_p256_settings_refuses_extra_keys_in_ascending_order_without_leaking_values ... ok
+test settings::test::admit_p256_settings_replays_persisted_regression_corpus_before_seeded_malformed_proptest ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 

@@ -1,10 +1,1 @@
-    Blocking waiting for file lock on package cache
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\canonical-codec)
-    Checking clock-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\clock-port)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\protocol-products)
-    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\idempotency-store-port)
-    Checking at-rest-cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\at-rest-cipher-port)
-    Checking filesystem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\filesystem-port)
-    Checking adapter-idempotency-store-redb v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\adapter-idempotency-store-redb)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 55.59s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.38s
