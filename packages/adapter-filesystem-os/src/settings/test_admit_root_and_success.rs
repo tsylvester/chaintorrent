@@ -115,7 +115,7 @@ fn admit_refuses_all_invalid_root_directory_path_forms_and_admits_max_boundary()
     let over_max_root = format!("{max_valid_root}x");
     let seg_256 = "s".repeat(MAX_PATH_SEGMENT_BYTE_LENGTH.saturating_add(1));
 
-    let mut invalid_cases = vec![
+    let invalid_cases = [
         (
             "empty",
             String::new(),
@@ -170,25 +170,25 @@ fn admit_refuses_all_invalid_root_directory_path_forms_and_admits_max_boundary()
                 max_bytes: MAX_PATH_SEGMENT_BYTE_LENGTH,
             },
         ),
-    ];
-    #[cfg(windows)]
-    {
-        invalid_cases.push((
+        #[cfg(windows)]
+        (
             "windows-drive-relative",
             String::from(r"C:relative\store"),
             OsFilesystemSettingsError::RootDirectoryNotAbsolute,
-        ));
-        invalid_cases.push((
+        ),
+        #[cfg(windows)]
+        (
             "windows-verbatim-no-rootdir",
             String::from(r"\\?\COM1"),
             OsFilesystemSettingsError::RootDirectoryNotAbsolute,
-        ));
-        invalid_cases.push((
+        ),
+        #[cfg(windows)]
+        (
             "windows-device-ns-dot-segment",
             String::from(r"\\.\COM1"),
             OsFilesystemSettingsError::RootDirectoryNonCanonicalSegment,
-        ));
-    }
+        ),
+    ];
 
     for (label, raw_path, expected_err) in invalid_cases {
         let doc = invalidate_os_filesystem_settings(OsFilesystemSettingsCorruptions {
