@@ -14,7 +14,7 @@
 //!   - Pre-parse IPC frame bounds and shipped defaults: `ESCALATION_IPC_FRAME_PREFIX_BYTES` (`4`, `u32` little-endian length prefix for local IPC framing), `MIN_ESCALATION_ALERT_FRAME_BYTES` (`8_196`, `MAX_OPERATOR_ESCALATION_ALERT_ENCODED_BYTES` plus `4`-byte length prefix so every valid `V1` alert frame fits without silent truncation), `DEFAULT_ESCALATION_ALERT_FRAME_BYTES` (`8_256`, `8_192` plus `64` bytes framing headroom), `MAX_ESCALATION_ALERT_FRAME_BYTES` (`16_384`, `16 KiB` hard pre-parse ceiling preventing unbounded IPC buffer allocation), `MIN_ESCALATION_RECEIPT_FRAME_BYTES` (`197`, `OPERATOR_ESCALATION_RECEIPT_V1_ENCODED_BYTES` plus `4`-byte length prefix so every valid `V1` receipt frame fits), `DEFAULT_ESCALATION_RECEIPT_FRAME_BYTES` (`260`, `MAX_OPERATOR_ESCALATION_RECEIPT_ENCODED_BYTES` plus `4`-byte length prefix), and `MAX_ESCALATION_RECEIPT_FRAME_BYTES` (`1_024`, `1 KiB` hard pre-parse receipt ceiling with headroom for additive schema versions).
 //!   - Operational call-deadline bounds and shipped default: `MIN_ESCALATION_CALL_DEADLINE_MILLIS` (`100`, refusing zero or sub-100 ms deadlines too brief for local IPC dispatch plus durable idempotency-store lease commit), `DEFAULT_ESCALATION_CALL_DEADLINE_MILLIS` (`5_000`, `5 s` shipped local IPC call deadline), and `MAX_ESCALATION_CALL_DEADLINE_MILLIS` (`60_000`, `60 s` ceiling so a stalled IPC sink cannot pin background reconciliation workers indefinitely).
 //! - Closed settings domain, schema-version, sink-transport, field, and JSON-value-kind identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), each exposing `ALL` in strictly ascending `Ord` and `wire_code` order, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8` (`0_u8` reserved and refused so zero-initialized buffers never alias a valid variant), and boundary wire-code admission `try_from_wire_code(wire_code: u8)` (delegated by `TryFrom<u8>`) returning its named `*AdmissionReturn` alias (`Result<Self, IpcOperatorEscalationSettingsError>`):
-//!   - `IpcOperatorEscalationSettingsDomain` (`IpcOperatorEscalationSettingsDomainAdmissionReturn`; `Schema`, `Transport`, `Field`, `ValueKind`, spellings `"schema"`, `"transport"`, `"field"`, `"value_kind"`, wire codes `1_u8..=4_u8`) typing unknown-spelling and unknown-wire-code refusals without holding closed-set names as text.
+//!   - `IpcOperatorEscalationSettingsDomain` (`IpcOperatorEscalationSettingsDomainAdmissionReturn`; `Domain`, `Schema`, `Transport`, `Field`, `ValueKind`, spellings `"domain"`, `"schema"`, `"transport"`, `"field"`, `"value_kind"`, wire codes `1_u8..=5_u8` under `IpcOperatorEscalationSettingsDomain::Domain`) typing unknown-spelling and unknown-wire-code refusals without holding closed-set names as text.
 //!   - `IpcOperatorEscalationSettingsSchemaVersion` (`IpcOperatorEscalationSettingsSchemaVersionAdmissionReturn`; `V1`, spelling `"v1"`, wire code `1_u8` under `IpcOperatorEscalationSettingsDomain::Schema`) identifying the additive configuration document schema version required on every settings intake document.
 //!   - `EscalationSinkTransportKind` (`EscalationSinkTransportKindAdmissionReturn`; `UnixDomainSocket`, `WindowsNamedPipe`, spellings `"unix_domain_socket"`, `"windows_named_pipe"`, wire codes `1_u8`, `2_u8` under `IpcOperatorEscalationSettingsDomain::Transport`) selecting local-only IPC sink endpoint syntax deterministically across platforms without reading host environment state.
 //!   - `IpcOperatorEscalationSettingsField` (`IpcOperatorEscalationSettingsFieldAdmissionReturn`; `SchemaVersion`, `SinkTransport`, `SinkEndpoint`, `MaxAlertFrameBytes`, `MaxReceiptFrameBytes`, `CallDeadlineMillis`, spellings `"schema_version"`, `"sink_transport"`, `"sink_endpoint"`, `"max_alert_frame_bytes"`, `"max_receipt_frame_bytes"`, `"call_deadline_millis"`, wire codes `1_u8..=6_u8` under `IpcOperatorEscalationSettingsDomain::Field`) typing declared JSON keys for missing-field, type-mismatch, and out-of-bounds refusals.
@@ -28,8 +28,8 @@
 //! - Distinct pre-fold configuration refusal `IpcOperatorEscalationSettingsError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, uniquely owned with zero `Arc`/`Rc`, zero raw endpoint addresses or raw JSON values echoed, and separate from `operator-escalation-port`'s runtime family error, `XA-04`, `RO-05`):
 //!   - `UnknownIdentifierName { domain: IpcOperatorEscalationSettingsDomain, unrecognized_name: String }`, `UnknownWireCode { domain: IpcOperatorEscalationSettingsDomain, wire_code: u8 }`, `DocumentNotJsonObject`, `UnknownSettingsField { field_name: String }`, `MissingRequiredField { field: IpcOperatorEscalationSettingsField }`, `InvalidFieldType { field: IpcOperatorEscalationSettingsField, expected_kind: SettingsJsonValueKind }`, `SettingOutOfBounds { field: IpcOperatorEscalationSettingsField, actual_value: u64, min_value: u64, max_value: u64 }`, `EmptySinkEndpoint { transport: EscalationSinkTransportKind }`, `SinkEndpointWhitespaceOrControl { transport: EscalationSinkTransportKind }`, `SinkEndpointLengthOutOfBounds { transport: EscalationSinkTransportKind, actual_bytes: usize, min_bytes: usize, max_bytes: usize }`, and `SinkEndpointForbiddenSyntax { transport: EscalationSinkTransportKind }`.
 //! - `#[cfg(any(test, feature = "test-support"))]` builders, `proptest` generators, and persisted-regression support:
-//!   - `Option`-override builders (`*Overrides` deriving `Default` + `build_*`): `AdmitIpcOperatorEscalationSettingsDeps`, `AdmitIpcOperatorEscalationSettingsParams`, `AdmitIpcOperatorEscalationSettingsSuccessReturn`, `EscalationSinkEndpointParams`, `EscalationSinkEndpoint` (plus transport-specific `build_unix_socket_escalation_sink_endpoint` and `build_windows_named_pipe_escalation_sink_endpoint`), `IpcOperatorEscalationSettingsParams`, `IpcOperatorEscalationDefaultSettingsParams`, `IpcOperatorEscalationSettings`, and valid JSON document builder `build_ipc_operator_escalation_settings_json` (`IpcOperatorEscalationSettingsJsonOverrides`).
-//!   - Deterministic `proptest` valid-settings strategy `arb_ipc_operator_escalation_settings_json`, shrinking malformed-settings generator `arb_malformed_ipc_operator_escalation_settings_json` (covering non-object JSON roots, unknown keys, missing required fields, wrong types and explicit `null`, unsupported schema/transport spellings, invalid Unix socket and Windows named-pipe endpoints including remote UNC paths, path traversal, control bytes, and out-of-range lengths, and out-of-bounds frame/deadline integers), and persisted regression fixture `IpcOperatorEscalationSettingsRegressionCase` (`IpcOperatorEscalationSettingsRegressionCaseOverrides`, `build_ipc_operator_escalation_settings_regression_case`) replayed by unit tests ahead of seeded `proptest` runs.
+//!   - `Option`-override builders (`*Overrides` deriving `Default` + `build_*`): `AdmitIpcOperatorEscalationSettingsDeps`, `AdmitIpcOperatorEscalationSettingsParams`, `AdmitIpcOperatorEscalationSettingsSuccessReturn`, `EscalationSinkEndpointParams`, `EscalationSinkEndpoint` (plus transport-specific `build_unix_socket_escalation_sink_endpoint` and `build_windows_named_pipe_escalation_sink_endpoint`), `IpcOperatorEscalationSettingsParams`, `IpcOperatorEscalationDefaultSettingsParams`, `IpcOperatorEscalationSettings`, valid JSON document builder `build_ipc_operator_escalation_settings_json` (`IpcOperatorEscalationSettingsJsonOverrides`), untrusted JSON invalidator `invalidate_ipc_operator_escalation_settings_json` (`IpcOperatorEscalationSettingsJsonCorruptions`), and production-typed function mock `mock_admit_ipc_operator_escalation_settings`.
+//!   - Named `proptest` strategy alias `IpcOperatorEscalationSettingsJsonStrategy`, deterministic valid-settings strategy `arb_ipc_operator_escalation_settings_json`, shrinking malformed-settings generator `arb_malformed_ipc_operator_escalation_settings_json` (covering non-object JSON roots, unknown keys, missing required fields, wrong types and explicit `null`, unsupported schema/transport spellings, invalid Unix socket and Windows named-pipe endpoints including remote UNC paths, path traversal, control bytes, and out-of-range lengths, and out-of-bounds frame/deadline integers), and persisted regression fixture `IpcOperatorEscalationSettingsRegressionCase` (`IpcOperatorEscalationSettingsRegressionCaseOverrides`, `build_ipc_operator_escalation_settings_regression_case`, `ipc_operator_escalation_settings_regression_cases`) replayed by unit tests ahead of seeded `proptest` runs.
 //! - Coverage-guided fuzz target `fuzz/fuzz_targets/settings.rs` in `packages/adapter-operator-escalation-ipc/fuzz` exercising `admit_ipc_operator_escalation_settings`, `EscalationSinkEndpoint::try_new`, `IpcOperatorEscalationSettings::try_new`, and closed-set `try_from_name`/`try_from_wire_code` admissions over untrusted bytes/JSON (with declared maximum input length and run/duration budget), seeded from `arb_malformed_ipc_operator_escalation_settings_json`, with reduced failing inputs persisted as `IpcOperatorEscalationSettingsRegressionCase` fixtures replayed by the unit tests.
 //!
 //! Branches (`name`, `wire_code`, `try_from_name`, `TryFrom<&str>`, `try_from_wire_code`, and `TryFrom<u8>` across all 5 closed settings enums):
@@ -74,3 +74,440 @@
 //!
 //! Branches (canonical closed-set and ordered-record ordering across all 5 closed enums, `EscalationSinkEndpoint`, and `IpcOperatorEscalationSettings`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set enum values (`IpcOperatorEscalationSettingsDomain`, `IpcOperatorEscalationSettingsSchemaVersion`, `EscalationSinkTransportKind`, `IpcOperatorEscalationSettingsField`, `SettingsJsonValueKind`) or ordered settings value records (`EscalationSinkEndpoint`, `IpcOperatorEscalationSettings`) are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`/`BTreeMap`. Decision: derived `Ord` orders every closed-set enum strictly in declaration and ascending `wire_code` order matching its `ALL` slice and orders `EscalationSinkEndpoint` and `IpcOperatorEscalationSettings` lexicographically across their fields in declared order. Dependency: none. Outcome: returns deterministic `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod endpoint;
+mod error_fmt;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit;
+#[cfg(test)]
+mod test_endpoint_and_settings;
+
+use std::collections::BTreeSet;
+use std::time::Duration;
+
+use operator_escalation_port::declaration::OperatorEscalationIdentifier;
+
+pub use self::interface::{
+    AdmitIpcOperatorEscalationSettingsDeps, AdmitIpcOperatorEscalationSettingsFn,
+    AdmitIpcOperatorEscalationSettingsParams, AdmitIpcOperatorEscalationSettingsReturn,
+    AdmitIpcOperatorEscalationSettingsSuccessReturn, DEFAULT_ESCALATION_ALERT_FRAME_BYTES,
+    DEFAULT_ESCALATION_CALL_DEADLINE_MILLIS, DEFAULT_ESCALATION_RECEIPT_FRAME_BYTES,
+    ESCALATION_IPC_FRAME_PREFIX_BYTES, EscalationSinkEndpoint, EscalationSinkEndpointParams,
+    EscalationSinkEndpointReturn, EscalationSinkTransportKind,
+    EscalationSinkTransportKindAdmissionReturn, IpcOperatorEscalationDefaultSettingsParams,
+    IpcOperatorEscalationSettings, IpcOperatorEscalationSettingsDomain,
+    IpcOperatorEscalationSettingsDomainAdmissionReturn, IpcOperatorEscalationSettingsError,
+    IpcOperatorEscalationSettingsField, IpcOperatorEscalationSettingsFieldAdmissionReturn,
+    IpcOperatorEscalationSettingsParams, IpcOperatorEscalationSettingsReturn,
+    IpcOperatorEscalationSettingsSchemaVersion,
+    IpcOperatorEscalationSettingsSchemaVersionAdmissionReturn, MAX_ESCALATION_ALERT_FRAME_BYTES,
+    MAX_ESCALATION_CALL_DEADLINE_MILLIS, MAX_ESCALATION_RECEIPT_FRAME_BYTES,
+    MAX_OPERATOR_ESCALATION_ALERT_ENCODED_BYTES, MAX_OPERATOR_ESCALATION_RECEIPT_ENCODED_BYTES,
+    MAX_UNIX_SOCKET_ENDPOINT_BYTES, MAX_WINDOWS_NAMED_PIPE_ENDPOINT_BYTES,
+    MIN_ESCALATION_ALERT_FRAME_BYTES, MIN_ESCALATION_CALL_DEADLINE_MILLIS,
+    MIN_ESCALATION_RECEIPT_FRAME_BYTES, MIN_UNIX_SOCKET_ENDPOINT_BYTES,
+    MIN_WINDOWS_NAMED_PIPE_ENDPOINT_BYTES, OPERATOR_ESCALATION_RECEIPT_V1_ENCODED_BYTES,
+    SettingsJsonValueKind, SettingsJsonValueKindAdmissionReturn, WINDOWS_NAMED_PIPE_LOCAL_PREFIX,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    IpcOperatorEscalationSettingsJsonStrategy, IpcOperatorEscalationSettingsRegressionCase,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitIpcOperatorEscalationSettingsDepsOverrides,
+    AdmitIpcOperatorEscalationSettingsParamsOverrides,
+    AdmitIpcOperatorEscalationSettingsSuccessReturnOverrides, EscalationSinkEndpointOverrides,
+    EscalationSinkEndpointParamsOverrides, IpcOperatorEscalationDefaultSettingsParamsOverrides,
+    IpcOperatorEscalationSettingsJsonCorruptions, IpcOperatorEscalationSettingsJsonOverrides,
+    IpcOperatorEscalationSettingsOverrides, IpcOperatorEscalationSettingsParamsOverrides,
+    IpcOperatorEscalationSettingsRegressionCaseOverrides,
+    arb_ipc_operator_escalation_settings_json, arb_malformed_ipc_operator_escalation_settings_json,
+    build_admit_ipc_operator_escalation_settings_deps,
+    build_admit_ipc_operator_escalation_settings_params,
+    build_admit_ipc_operator_escalation_settings_success_return, build_escalation_sink_endpoint,
+    build_escalation_sink_endpoint_params, build_ipc_operator_escalation_default_settings_params,
+    build_ipc_operator_escalation_settings, build_ipc_operator_escalation_settings_json,
+    build_ipc_operator_escalation_settings_params,
+    build_ipc_operator_escalation_settings_regression_case,
+    build_unix_socket_escalation_sink_endpoint, build_windows_named_pipe_escalation_sink_endpoint,
+    invalidate_ipc_operator_escalation_settings_json,
+    ipc_operator_escalation_settings_regression_cases, mock_admit_ipc_operator_escalation_settings,
+};
+
+fn usize_to_u64_saturated(value: usize) -> u64 {
+    u64::try_from(value).unwrap_or(u64::MAX)
+}
+
+impl IpcOperatorEscalationSettings {
+    /// Validates explicit numeric operational bounds and seals [`IpcOperatorEscalationSettings`] (`XA-04`, `RO-05`).
+    pub fn try_new(
+        params: IpcOperatorEscalationSettingsParams,
+    ) -> IpcOperatorEscalationSettingsReturn {
+        if !(MIN_ESCALATION_ALERT_FRAME_BYTES..=MAX_ESCALATION_ALERT_FRAME_BYTES)
+            .contains(&params.max_alert_frame_bytes)
+        {
+            return Err(IpcOperatorEscalationSettingsError::SettingOutOfBounds {
+                field: IpcOperatorEscalationSettingsField::MaxAlertFrameBytes,
+                actual_value: usize_to_u64_saturated(params.max_alert_frame_bytes),
+                min_value: usize_to_u64_saturated(MIN_ESCALATION_ALERT_FRAME_BYTES),
+                max_value: usize_to_u64_saturated(MAX_ESCALATION_ALERT_FRAME_BYTES),
+            });
+        }
+
+        if !(MIN_ESCALATION_RECEIPT_FRAME_BYTES..=MAX_ESCALATION_RECEIPT_FRAME_BYTES)
+            .contains(&params.max_receipt_frame_bytes)
+        {
+            return Err(IpcOperatorEscalationSettingsError::SettingOutOfBounds {
+                field: IpcOperatorEscalationSettingsField::MaxReceiptFrameBytes,
+                actual_value: usize_to_u64_saturated(params.max_receipt_frame_bytes),
+                min_value: usize_to_u64_saturated(MIN_ESCALATION_RECEIPT_FRAME_BYTES),
+                max_value: usize_to_u64_saturated(MAX_ESCALATION_RECEIPT_FRAME_BYTES),
+            });
+        }
+
+        if !(MIN_ESCALATION_CALL_DEADLINE_MILLIS..=MAX_ESCALATION_CALL_DEADLINE_MILLIS)
+            .contains(&params.call_deadline_millis)
+        {
+            return Err(IpcOperatorEscalationSettingsError::SettingOutOfBounds {
+                field: IpcOperatorEscalationSettingsField::CallDeadlineMillis,
+                actual_value: params.call_deadline_millis,
+                min_value: MIN_ESCALATION_CALL_DEADLINE_MILLIS,
+                max_value: MAX_ESCALATION_CALL_DEADLINE_MILLIS,
+            });
+        }
+
+        Ok(Self {
+            schema_version: params.schema_version,
+            sink_endpoint: params.sink_endpoint,
+            max_alert_frame_bytes: params.max_alert_frame_bytes,
+            max_receipt_frame_bytes: params.max_receipt_frame_bytes,
+            call_deadline_millis: params.call_deadline_millis,
+        })
+    }
+
+    /// Infallibly seals shipped operational defaults for validated schema version and local IPC sink endpoint.
+    #[must_use]
+    pub fn new_with_defaults(params: IpcOperatorEscalationDefaultSettingsParams) -> Self {
+        Self {
+            schema_version: params.schema_version,
+            sink_endpoint: params.sink_endpoint,
+            max_alert_frame_bytes: DEFAULT_ESCALATION_ALERT_FRAME_BYTES,
+            max_receipt_frame_bytes: DEFAULT_ESCALATION_RECEIPT_FRAME_BYTES,
+            call_deadline_millis: DEFAULT_ESCALATION_CALL_DEADLINE_MILLIS,
+        }
+    }
+
+    /// Returns the fixed member identifier [`OperatorEscalationIdentifier::Ipc`].
+    #[must_use]
+    pub const fn member_identifier(&self) -> OperatorEscalationIdentifier {
+        OperatorEscalationIdentifier::Ipc
+    }
+
+    /// Returns the admitted configuration document schema version.
+    #[must_use]
+    pub const fn schema_version(&self) -> IpcOperatorEscalationSettingsSchemaVersion {
+        self.schema_version
+    }
+
+    /// Borrows the validated local-only IPC sink endpoint.
+    #[must_use]
+    pub const fn sink_endpoint(&self) -> &EscalationSinkEndpoint {
+        &self.sink_endpoint
+    }
+
+    /// Returns the admitted pre-parse alert frame byte ceiling.
+    #[must_use]
+    pub const fn max_alert_frame_bytes(&self) -> usize {
+        self.max_alert_frame_bytes
+    }
+
+    /// Returns the admitted pre-parse acknowledgement-receipt frame byte ceiling.
+    #[must_use]
+    pub const fn max_receipt_frame_bytes(&self) -> usize {
+        self.max_receipt_frame_bytes
+    }
+
+    /// Returns the admitted operational call deadline in milliseconds.
+    #[must_use]
+    pub const fn call_deadline_millis(&self) -> u64 {
+        self.call_deadline_millis
+    }
+
+    /// Returns the admitted operational call deadline as a [`Duration`].
+    #[must_use]
+    pub const fn call_deadline(&self) -> Duration {
+        Duration::from_millis(self.call_deadline_millis)
+    }
+}
+
+fn narrow_frame_bound_u64(
+    field: IpcOperatorEscalationSettingsField,
+    raw_value: u64,
+    min_bound: usize,
+    max_bound: usize,
+) -> Result<usize, IpcOperatorEscalationSettingsError> {
+    usize::try_from(raw_value).map_err(|_| IpcOperatorEscalationSettingsError::SettingOutOfBounds {
+        field,
+        actual_value: raw_value,
+        min_value: usize_to_u64_saturated(min_bound),
+        max_value: usize_to_u64_saturated(max_bound),
+    })
+}
+
+fn extract_present_text_field(
+    entries: &serde_json::Map<String, serde_json::Value>,
+    field: IpcOperatorEscalationSettingsField,
+) -> Result<&str, IpcOperatorEscalationSettingsError> {
+    match entries.get(field.name()) {
+        Some(serde_json::Value::String(text)) => Ok(text.as_str()),
+        Some(
+            serde_json::Value::Null
+            | serde_json::Value::Bool(_)
+            | serde_json::Value::Number(_)
+            | serde_json::Value::Array(_)
+            | serde_json::Value::Object(_),
+        ) => Err(IpcOperatorEscalationSettingsError::InvalidFieldType {
+            field,
+            expected_kind: SettingsJsonValueKind::Text,
+        }),
+        None => Err(IpcOperatorEscalationSettingsError::MissingRequiredField { field }),
+    }
+}
+
+fn extract_optional_u64_field(
+    entries: &serde_json::Map<String, serde_json::Value>,
+    field: IpcOperatorEscalationSettingsField,
+) -> Result<Option<u64>, IpcOperatorEscalationSettingsError> {
+    match entries.get(field.name()) {
+        None => Ok(None),
+        Some(serde_json::Value::Number(number)) => match number.as_u64() {
+            Some(value) => Ok(Some(value)),
+            None => Err(IpcOperatorEscalationSettingsError::InvalidFieldType {
+                field,
+                expected_kind: SettingsJsonValueKind::UnsignedInteger,
+            }),
+        },
+        Some(
+            serde_json::Value::Null
+            | serde_json::Value::Bool(_)
+            | serde_json::Value::String(_)
+            | serde_json::Value::Array(_)
+            | serde_json::Value::Object(_),
+        ) => Err(IpcOperatorEscalationSettingsError::InvalidFieldType {
+            field,
+            expected_kind: SettingsJsonValueKind::UnsignedInteger,
+        }),
+    }
+}
+
+/// Narrowing four-slot standalone configuration intake admitting untrusted `serde_json::Value` documents into [`IpcOperatorEscalationSettings`] (`XA-04`, `RO-05`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-04, RO-05, BRANCH-ADMIT-SETTINGS-VALID-WITH-DEFAULTS, BRANCH-ADMIT-SETTINGS-VALID-EXPLICIT, BRANCH-ADMIT-SETTINGS-UNKNOWN-FIELD
+/// // Contract: admit_ipc_operator_escalation_settings admits required-only documents with shipped defaults, admits explicit bounded documents, and refuses unknown keys fail-closed.
+/// // Arrange: fieldless deps/params plus required-only, explicit, and extra-key JSON objects.
+/// // Act: call admit_ipc_operator_escalation_settings over all three documents.
+/// // Assert: required-only seals defaults, explicit preserves exact bounds, and extra-key returns Err(UnknownSettingsField).
+/// use adapter_operator_escalation_ipc::settings::{
+///     AdmitIpcOperatorEscalationSettingsDeps, AdmitIpcOperatorEscalationSettingsParams,
+///     DEFAULT_ESCALATION_ALERT_FRAME_BYTES, DEFAULT_ESCALATION_CALL_DEADLINE_MILLIS,
+///     DEFAULT_ESCALATION_RECEIPT_FRAME_BYTES, IpcOperatorEscalationSettingsError,
+///     admit_ipc_operator_escalation_settings,
+/// };
+///
+/// // Arrange
+/// let deps = AdmitIpcOperatorEscalationSettingsDeps {};
+/// let params = AdmitIpcOperatorEscalationSettingsParams {};
+/// let defaults_doc = serde_json::json!({
+///     "schema_version": "v1",
+///     "sink_transport": "unix_domain_socket",
+///     "sink_endpoint": "/run/chaintorrent/escalation.sock"
+/// });
+/// let explicit_doc = serde_json::json!({
+///     "schema_version": "v1",
+///     "sink_transport": "windows_named_pipe",
+///     "sink_endpoint": r"\\.\pipe\chaintorrent-escalation",
+///     "max_alert_frame_bytes": 10000,
+///     "max_receipt_frame_bytes": 512,
+///     "call_deadline_millis": 2500
+/// });
+/// let unknown_key_doc = serde_json::json!({
+///     "schema_version": "v1",
+///     "sink_transport": "unix_domain_socket",
+///     "sink_endpoint": "/run/chaintorrent/escalation.sock",
+///     "bypass_quorum": true
+/// });
+///
+/// // Act
+/// let defaults_out = admit_ipc_operator_escalation_settings(&deps, params, defaults_doc)?;
+/// let explicit_out = admit_ipc_operator_escalation_settings(&deps, params, explicit_doc)?;
+/// let refused_out = admit_ipc_operator_escalation_settings(&deps, params, unknown_key_doc);
+///
+/// // Assert
+/// assert_eq!(defaults_out.settings.max_alert_frame_bytes(), DEFAULT_ESCALATION_ALERT_FRAME_BYTES);
+/// assert_eq!(defaults_out.settings.max_receipt_frame_bytes(), DEFAULT_ESCALATION_RECEIPT_FRAME_BYTES);
+/// assert_eq!(defaults_out.settings.call_deadline_millis(), DEFAULT_ESCALATION_CALL_DEADLINE_MILLIS);
+/// assert_eq!(explicit_out.settings.max_alert_frame_bytes(), 10_000);
+/// assert_eq!(explicit_out.settings.max_receipt_frame_bytes(), 512);
+/// assert_eq!(explicit_out.settings.call_deadline_millis(), 2_500);
+/// assert_eq!(
+///     refused_out,
+///     Err(IpcOperatorEscalationSettingsError::UnknownSettingsField {
+///         field_name: "bypass_quorum".to_owned(),
+///     }),
+/// );
+/// # Ok::<(), IpcOperatorEscalationSettingsError>(())
+/// ```
+pub fn admit_ipc_operator_escalation_settings(
+    deps: &AdmitIpcOperatorEscalationSettingsDeps,
+    params: AdmitIpcOperatorEscalationSettingsParams,
+    payload: serde_json::Value,
+) -> AdmitIpcOperatorEscalationSettingsReturn {
+    let AdmitIpcOperatorEscalationSettingsDeps {} = deps;
+    let AdmitIpcOperatorEscalationSettingsParams {} = params;
+
+    let member_name = OperatorEscalationIdentifier::Ipc.name();
+    let span = tracing::debug_span!(
+        "admit_ipc_operator_escalation_settings",
+        member = member_name
+    );
+    let _entered = span.enter();
+
+    let entries = match payload {
+        serde_json::Value::Object(entries) => entries,
+        serde_json::Value::Null
+        | serde_json::Value::Bool(_)
+        | serde_json::Value::Number(_)
+        | serde_json::Value::String(_)
+        | serde_json::Value::Array(_) => {
+            tracing::warn!(
+                member = member_name,
+                refusal = "document_not_json_object",
+                "IPC operator escalation settings document refused"
+            );
+            return Err(IpcOperatorEscalationSettingsError::DocumentNotJsonObject);
+        }
+    };
+
+    let sorted_keys: BTreeSet<&str> = entries.keys().map(String::as_str).collect();
+    for key in sorted_keys {
+        if IpcOperatorEscalationSettingsField::try_from_name(key).is_err() {
+            tracing::warn!(
+                member = member_name,
+                refusal = "unknown_settings_field",
+                "IPC operator escalation settings document refused"
+            );
+            return Err(IpcOperatorEscalationSettingsError::UnknownSettingsField {
+                field_name: key.to_owned(),
+            });
+        }
+    }
+
+    for required_field in [
+        IpcOperatorEscalationSettingsField::SchemaVersion,
+        IpcOperatorEscalationSettingsField::SinkTransport,
+        IpcOperatorEscalationSettingsField::SinkEndpoint,
+    ] {
+        if !entries.contains_key(required_field.name()) {
+            tracing::warn!(
+                member = member_name,
+                field = required_field.name(),
+                refusal = "missing_required_field",
+                "IPC operator escalation settings document refused"
+            );
+            return Err(IpcOperatorEscalationSettingsError::MissingRequiredField {
+                field: required_field,
+            });
+        }
+    }
+
+    let schema_version_str =
+        extract_present_text_field(&entries, IpcOperatorEscalationSettingsField::SchemaVersion)?;
+    let sink_transport_str =
+        extract_present_text_field(&entries, IpcOperatorEscalationSettingsField::SinkTransport)?;
+    let sink_endpoint_str =
+        extract_present_text_field(&entries, IpcOperatorEscalationSettingsField::SinkEndpoint)?;
+    let raw_alert_bytes = extract_optional_u64_field(
+        &entries,
+        IpcOperatorEscalationSettingsField::MaxAlertFrameBytes,
+    )?;
+    let raw_receipt_bytes = extract_optional_u64_field(
+        &entries,
+        IpcOperatorEscalationSettingsField::MaxReceiptFrameBytes,
+    )?;
+    let raw_deadline_millis = extract_optional_u64_field(
+        &entries,
+        IpcOperatorEscalationSettingsField::CallDeadlineMillis,
+    )?;
+
+    let schema_version =
+        IpcOperatorEscalationSettingsSchemaVersion::try_from_name(schema_version_str)?;
+    let transport = EscalationSinkTransportKind::try_from_name(sink_transport_str)?;
+    let sink_endpoint = EscalationSinkEndpoint::try_new(EscalationSinkEndpointParams {
+        transport,
+        address: sink_endpoint_str.to_owned(),
+    })?;
+
+    let settings = match (raw_alert_bytes, raw_receipt_bytes, raw_deadline_millis) {
+        (None, None, None) => IpcOperatorEscalationSettings::new_with_defaults(
+            IpcOperatorEscalationDefaultSettingsParams {
+                schema_version,
+                sink_endpoint,
+            },
+        ),
+        (opt_alert, opt_receipt, opt_deadline) => {
+            let max_alert_frame_bytes = match opt_alert {
+                Some(raw) => narrow_frame_bound_u64(
+                    IpcOperatorEscalationSettingsField::MaxAlertFrameBytes,
+                    raw,
+                    MIN_ESCALATION_ALERT_FRAME_BYTES,
+                    MAX_ESCALATION_ALERT_FRAME_BYTES,
+                )?,
+                None => DEFAULT_ESCALATION_ALERT_FRAME_BYTES,
+            };
+            let max_receipt_frame_bytes = match opt_receipt {
+                Some(raw) => narrow_frame_bound_u64(
+                    IpcOperatorEscalationSettingsField::MaxReceiptFrameBytes,
+                    raw,
+                    MIN_ESCALATION_RECEIPT_FRAME_BYTES,
+                    MAX_ESCALATION_RECEIPT_FRAME_BYTES,
+                )?,
+                None => DEFAULT_ESCALATION_RECEIPT_FRAME_BYTES,
+            };
+            let call_deadline_millis =
+                opt_deadline.unwrap_or(DEFAULT_ESCALATION_CALL_DEADLINE_MILLIS);
+            IpcOperatorEscalationSettings::try_new(IpcOperatorEscalationSettingsParams {
+                schema_version,
+                sink_endpoint,
+                max_alert_frame_bytes,
+                max_receipt_frame_bytes,
+                call_deadline_millis,
+            })?
+        }
+    };
+
+    tracing::debug!(
+        member = member_name,
+        schema_version = settings.schema_version().name(),
+        sink_transport = settings.sink_endpoint().transport().name(),
+        max_alert_frame_bytes = settings.max_alert_frame_bytes(),
+        max_receipt_frame_bytes = settings.max_receipt_frame_bytes(),
+        call_deadline_millis = settings.call_deadline_millis(),
+        "IPC operator escalation settings admitted"
+    );
+
+    Ok(AdmitIpcOperatorEscalationSettingsSuccessReturn { settings })
+}
+
+const _: AdmitIpcOperatorEscalationSettingsFn = admit_ipc_operator_escalation_settings;

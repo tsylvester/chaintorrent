@@ -1,25 +1,18 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
-     Running unittests src\lib.rs (.agent\worktrees\wt-3\target\debug\deps\adapter_filesystem_os-4b5c733ac4d0ffb3.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+     Running unittests src\lib.rs (.agent\worktrees\impl-ipc-settings\target\debug\deps\adapter_operator_escalation_ipc-1c4ee31be9a0d185.exe)
 
-running 18 tests
-test settings::test::settings_field_try_from_name_admits_all_known_fields ... ok
-test settings::test::settings_field_try_from_name_refuses_bounded_unknown_fields ... ok
-test settings::test::settings_field_name_returns_distinct_canonical_spellings ... ok
-test settings::test::settings_error_display_and_source_cover_all_variants ... ok
-test settings::test::settings_field_try_from_name_refuses_oversized_keys_at_boundary ... ok
-test settings::test::settings_json_value_kind_classifies_and_names_all_six_json_kinds ... ok
-test settings::test::closed_set_identifiers_and_settings_follow_canonical_ord ... ok
-test settings::test_admit::admit_refuses_unknown_and_oversized_keys_in_deterministic_order ... ok
-test settings::test_admit::admit_refuses_invalid_call_deadline_millis ... ok
-test settings::test_admit::admit_refuses_non_object_json_documents ... ok
-test settings::test_admit::admit_refuses_invalid_max_io_bytes ... ok
-test settings::test_admit::admit_refuses_invalid_holder_scope_and_preserves_declaration_error ... ok
-test settings::test_admit::admit_refuses_invalid_schema_version_cases ... ok
-test settings::test_admit_root_and_success::admit_refuses_all_invalid_root_directory_path_forms_and_admits_max_boundary ... ok
-test settings::test_admit_root_and_success::admit_refuses_missing_or_wrong_kind_root_directory ... ok
-test settings::test_admit_root_and_success::admit_applies_declared_defaults_and_exposes_accessors ... ok
-test settings::test_admit_root_and_success::admit_accepts_explicit_settings_across_all_holder_scopes_and_bounds ... ok
-test settings::test::test_support_builders_invalidator_mock_and_seeded_generators_hold_invariants ... ok
+running 11 tests
+test settings::test::settings_and_endpoint_records_order_canonically_in_btreeset ... ok
+test settings::test::closed_settings_enums_round_trip_spellings_wire_codes_and_order ... ok
+test settings::test::settings_error_display_is_secret_free_and_source_is_none_for_every_variant ... ok
+test settings::test_admit::admit_settings_succeeds_for_defaults_partial_overrides_and_explicit_documents ... ok
+test settings::test_endpoint_and_settings::settings_constructors_admit_defaults_and_bounds_and_inspect_properties ... ok
+test settings::test_endpoint_and_settings::settings_try_new_refuses_out_of_bounds_frames_and_deadline_in_order ... ok
+test settings::test_endpoint_and_settings::escalation_sink_endpoint_refuses_every_invalid_syntax_and_bound_case ... ok
+test settings::test_endpoint_and_settings::escalation_sink_endpoint_admits_valid_boundary_paths_and_inspects ... ok
+test settings::test_admit::admit_settings_propagates_schema_transport_endpoint_and_bounds_refusals ... ok
+test settings::test_admit::admit_settings_refuses_non_object_unknown_missing_and_invalid_type_documents ... ok
+test settings::test::persisted_regressions_and_seeded_proptest_generators_conform_to_admission ... ok
 
-test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.01s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
