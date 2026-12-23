@@ -1,14 +1,85 @@
-   Compiling adapter-operator-escalation-ipc v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ipc-settings\packages\adapter-operator-escalation-ipc)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.76s
-   Doc-tests adapter_operator_escalation_ipc
+   Compiling cfg-if v1.0.5
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.26
+   Compiling quote v1.0.47
+   Compiling typenum v1.20.1
+   Compiling paste v1.0.15
+   Compiling getrandom v0.3.4
+   Compiling cpufeatures v0.2.17
+   Compiling zerocopy v0.8.59
+   Compiling unicode-segmentation v1.13.3
+   Compiling autocfg v1.5.1
+   Compiling hashbrown v0.17.1
+   Compiling unicode-xid v0.2.6
+   Compiling heck v0.5.0
+   Compiling dunce v1.0.5
+   Compiling crunchy v0.2.4
+   Compiling ruint v1.21.1
+   Compiling equivalent v1.0.2
+   Compiling foldhash v0.2.0
+   Compiling itoa v1.0.18
+   Compiling tiny-keccak v2.0.2
+   Compiling ruint-macro v1.2.1
+   Compiling regex-syntax v0.8.11
+   Compiling bytes v1.12.1
+   Compiling bitflags v2.13.2
+   Compiling unarray v0.1.4
+   Compiling pin-project-lite v0.2.19
+   Compiling zeroize v1.9.0
+   Compiling subtle v2.6.1
+   Compiling tracing-core v0.1.37
+   Compiling zmij v1.0.23
+   Compiling serde_core v1.0.230
+   Compiling keccak v0.2.2
+   Compiling const-hex v1.19.3
+   Compiling serde_json v1.0.157
+   Compiling redb v4.6.0
+   Compiling memchr v2.8.3
+   Compiling tokio v1.55.0
+   Compiling tracing v0.1.45
+   Compiling convert_case v0.10.0
+   Compiling indexmap v2.14.2
+   Compiling hybrid-array v0.4.15
+   Compiling num-traits v0.2.19
+   Compiling rand_core v0.9.5
+   Compiling boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\boundary-wrappers)
+   Compiling rand_xorshift v0.4.0
+   Compiling rand v0.9.5
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling syn v2.0.119
+   Compiling digest v0.11.3
+   Compiling sha3 v0.11.0
+   Compiling proc-macro-error-attr3 v3.0.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.9.0
+   Compiling proptest v1.11.0
+   Compiling syn-solidity v1.7.3
+   Compiling macro-string v0.2.0
+   Compiling proc-macro-error3 v3.0.1
+   Compiling alloy-sol-macro-input v1.7.3
+   Compiling alloy-sol-macro-expander v1.7.3
+   Compiling clock-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\clock-port)
+   Compiling derive_more-impl v2.1.1
+   Compiling alloy-sol-macro v1.7.3
+   Compiling derive_more v2.1.1
+   Compiling alloy-primitives v1.7.3
+   Compiling alloy-sol-types v1.7.3
+   Compiling canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\canonical-codec)
+   Compiling protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\protocol-products)
+   Compiling idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\idempotency-store-port)
+   Compiling at-rest-cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\at-rest-cipher-port)
+   Compiling filesystem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\filesystem-port)
+   Compiling adapter-idempotency-store-redb v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\adapter-idempotency-store-redb)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 13s
+   Doc-tests adapter_idempotency_store_redb
 
-running 5 tests
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcOperatorEscalationDeclaration (line 219) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcEscalationIdempotencyStoreSelection (line 68) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\mod.rs - declaration::declare_ipc_operator_escalation (line 355) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcOperatorEscalationDeclarationError (line 354) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcEscalationClockSelection (line 163) ... ok
+running 4 tests
+test packages\adapter-idempotency-store-redb\src\declaration\interface.rs - declaration::interface::RedbInnerClockSelection (line 210) ... ok
+test packages\adapter-idempotency-store-redb\src\declaration\interface.rs - declaration::interface::RedbDeclarationDomain (line 93) ... ok
+test packages\adapter-idempotency-store-redb\src\declaration\interface_error.rs - declaration::interface_error::RedbDeclarationError (line 26) ... ok
+test packages\adapter-idempotency-store-redb\src\declaration\mod.rs - declaration::declare_redb_idempotency_store (line 338) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.02s
 
-all doctests ran in 2.11s; merged doctests compilation took 1.97s
+all doctests ran in 5.37s; merged doctests compilation took 5.16s
