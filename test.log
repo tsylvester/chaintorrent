@@ -1,27 +1,21 @@
-   Compiling concrete-signature-secp256k1 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-6\packages\concrete-signature-secp256k1)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.59s
-     Running unittests src\lib.rs (.agent\worktrees\wt-6\target\debug\deps\concrete_signature_secp256k1-908ceb9f1a5811c6.exe)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.82s
+     Running unittests src\lib.rs (.agent\worktrees\impl-redb-declaration\target\debug\deps\concrete_envelope_elgamal_bls12_381_arkworks-cff7c0f3e259c0e4.exe)
 
-running 19 tests
-test error::test::error_cause_delegates_operation_and_disposition_to_inner_reason ... ok
-test error::test::new_verify_error_projects_metadata_and_forbids_single_use_material ... ok
-test error::test::sign_reason_pre_effect_failure_variants_classify_operation_and_disposition ... ok
-test error::test::verify_reason_value_refusal_variants_classify_operation_and_disposition ... ok
-test error::test::sign_reason_value_refusal_variants_classify_operation_and_disposition ... ok
-test error::test::new_sign_error_projects_metadata_and_reason_infallibly ... ok
-test error::test::single_use_recovery_inspects_and_moves_material_present_and_absent ... ok
-test error::test::verify_reason_pre_effect_failure_variant_classifies_operation_and_disposition ... ok
-test error::test_diagnostics_and_equality::error_source_returns_none_for_every_confined_leaf_variant ... ok
-test error::test_diagnostics_and_equality::error_equality_matches_and_detects_cause_metadata_and_secret_mismatches ... ok
-test error::test_diagnostics_and_equality::error_source_delegates_to_carried_signature_declaration_error ... ok
-test error::test_lifting_and_refusals::map_sign_receipt_refusal_slot_maps_all_24_composition_refusals_exhaustively ... ok
-test error::test_lifting_and_refusals::map_verify_receipt_refusal_slot_maps_all_24_composition_refusals_exhaustively ... ok
-test error::test_lifting::into_signature_error_lifts_verify_error_with_opaque_member_source_intact ... ok
-test error::test_lifting::into_signature_error_lifts_sign_error_moving_single_use_material_to_outer_error ... ok
-test error::test_lifting_and_refusals::receipt_refusal_signature_error_lifts_sign_refusal_and_preserves_single_use_material ... ok
-test error::test_lifting_and_refusals::receipt_refusal_signature_error_lifts_verify_refusal_for_all_three_slots ... ok
-test error::test_lifting::family_error_params_obeys_canonical_total_order_with_eq_and_hash ... ok
-test error::test_diagnostics_and_equality::debug_and_display_render_canonical_spellings_and_bounds_without_secret_leakage ... ok
+running 11 tests
+test declaration::test::declare_member_refuses_entropy_member_bounds_not_enclosing_required_interval ... ok
+test declaration::test::declaration_error_display_and_source_preserve_both_upstream_variants ... ok
+test declaration::test_accessors::declaration_admits_bls12_381_boneh_boyen_credential_forms ... ok
+test declaration::test_accessors::declaration_admits_both_asset_and_entitlement_identity_scopes ... ok
+test declaration::test_accessors::declaration_admits_evm_chain_forms ... ok
+test declaration::test_accessors::declaration_refuses_all_non_bls12_381_boneh_boyen_credential_forms ... ok
+test declaration::test_accessors::declaration_refuses_chain_pq_chain_forms ... ok
+test declaration::test::inner_selections_accessors_report_fixed_entropy_and_hashing_with_zero_kdf ... ok
+test declaration::test_accessors::declaration_static_accessors_project_exact_elgamal_bls12_381_arkworks_invariants ... ok
+test declaration::test::declare_member_succeeds_for_enclosing_and_exact_entropy_draw_bounds ... ok
+test declaration::test::inner_family_spellings_closed_set_ordering_and_thread_safety_hold ... ok
 
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
 

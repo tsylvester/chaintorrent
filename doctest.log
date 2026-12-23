@@ -1,20 +1,18 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
-   Doc-tests concrete_signature_secp256k1
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
+   Doc-tests concrete_envelope_elgamal_bls12_381_arkworks
 
-running 12 tests
-test packages\concrete-signature-secp256k1\src\declaration\mod.rs - declaration::Secp256k1Declaration::admits_message_form (line 373) ... ok
-test packages\concrete-signature-secp256k1\src\settings\interface.rs - settings::interface::Secp256k1SettingsDocument (line 59) ... ok
-test packages\concrete-signature-secp256k1\src\declaration\mod.rs - declaration::Secp256k1Declaration::admits_layer_role (line 325) ... ok
-test packages\concrete-signature-secp256k1\src\error\interface.rs - error::interface::Secp256k1Error (line 325) ... ok
-test packages\concrete-signature-secp256k1\src\error\interface.rs - error::interface::Secp256k1FamilyErrorParams (line 151) ... ok
-test packages\concrete-signature-secp256k1\src\settings\interface.rs - settings::interface::Secp256k1Settings (line 112) ... ok
-test packages\concrete-signature-secp256k1\src\declaration\interface.rs - declaration::interface::Secp256k1Declaration (line 128) ... ok
-test packages\concrete-signature-secp256k1\src\declaration\mod.rs - declaration::Secp256k1Declaration::new (line 130) ... ok
-test packages\concrete-signature-secp256k1\src\error\interface.rs - error::interface::Secp256k1ReceiptRefusalParams (line 216) ... ok
-test packages\concrete-signature-secp256k1\src\settings\interface.rs - settings::interface::Secp256k1SettingsNonObjectKind (line 20) ... ok
-test packages\concrete-signature-secp256k1\src\settings\mod.rs - settings::admit_secp256k1_settings (line 252) ... ok
-test packages\concrete-signature-secp256k1\src\declaration\interface.rs - declaration::interface::Secp256k1DeclarationParams (line 83) ... ok
+running 10 tests
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\declaration\interface.rs - declaration::interface::ElgamalBls12_381InnerSelections (line 109) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\settings\interface.rs - settings::interface::NonObjectJsonKind (line 137) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\settings\interface.rs - settings::interface::AdmitSettingsPayload (line 19) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\declaration\interface.rs - declaration::interface::ElgamalBls12_381ArkworksDeclaration (line 211) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\settings\interface.rs - settings::interface::ElgamalBls12_381ArkworksConfigurationRefusal (line 182) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\declaration\interface.rs - declaration::interface::ElgamalBls12_381InnerFamily (line 53) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\declaration\mod.rs - declaration::declare_member (line 264) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\declaration\interface.rs - declaration::interface::ElgamalBls12_381ArkworksDeclarationError (line 322) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\settings\mod.rs - settings::admit_settings (line 261) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\settings\interface.rs - settings::interface::ElgamalBls12_381ArkworksSettings (line 83) ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 1.88s; merged doctests compilation took 1.73s
+all doctests ran in 2.09s; merged doctests compilation took 1.93s

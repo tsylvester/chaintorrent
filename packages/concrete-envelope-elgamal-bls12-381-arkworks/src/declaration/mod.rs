@@ -90,3 +90,299 @@
 //!   Decision: exhaustive `match` formats a secret-free diagnostic rendering `EnvelopeIdentifier::ElgamalBls12_381Arkworks.name()` (via `EnvelopeIdentifier::name`, never `Debug` text) alongside the wrapped upstream error's `Display` output, and `source()` returns `Some(error)` preserving the underlying `EntropyDeclarationError` or `EnvelopeDeclarationError` intact for typed reference downcasting (`CR-04`).
 //!   Dependency: `EnvelopeIdentifier::name` from [`envelope_port::declaration`], `std::fmt::Display` on `EntropyDeclarationError` and `EnvelopeDeclarationError`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: `fmt` writes the secret-free diagnostic message and returns `std::fmt::Result`, and `source` returns `Some(error)`.
+
+use std::collections::BTreeSet;
+use std::fmt;
+
+use entropy_port::declaration::{
+    EntropyDrawBounds, EntropyDrawBoundsConstructorParams, EntropyHandleScope,
+    EntropyHandleScopeConstructorParams, EntropyIdentifier,
+};
+use envelope_port::declaration::{EnvelopeIdentifier, EnvelopeMemberDeclaration};
+use hashing_port::declaration::{
+    HashingByteInputRole, HashingCustomizationMode, HashingIdentifier, HashingOperationKind,
+    HashingSecurityTier,
+};
+use protocol_products::compatibility_suite::{
+    SuiteChainFormsIdentifier, SuiteHashToScalarIdentifier, SuiteTargetGroupEncodingIdentifier,
+};
+use protocol_products::credential_forms::IdentityScope;
+use protocol_products::deployment_identity::{
+    CompatibilitySuiteIdFormDescriptor, ParameterSetDigestFormDescriptor,
+};
+
+mod interface;
+mod member_declaration;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_accessors;
+
+pub use interface::{
+    DeclareMemberDeps, DeclareMemberErrorReturn, DeclareMemberFn, DeclareMemberParams,
+    DeclareMemberPayload, DeclareMemberReturn, DeclareMemberSuccessReturn,
+    ELGAMAL_BLS12_381_MAX_ENTROPY_DRAW_BYTES, ELGAMAL_BLS12_381_MIN_ENTROPY_DRAW_BYTES,
+    ElgamalBls12_381ArkworksDeclaration, ElgamalBls12_381ArkworksDeclarationError,
+    ElgamalBls12_381EntropySelection, ElgamalBls12_381HashingSelection,
+    ElgamalBls12_381InnerFamily, ElgamalBls12_381InnerSelections,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    DeclareMemberDepsOverrides, DeclareMemberParamsOverrides, DeclareMemberPayloadOverrides,
+    DeclareMemberSuccessReturnOverrides, ElgamalBls12_381ArkworksDeclarationOverrides,
+    ElgamalBls12_381EntropySelectionOverrides, ElgamalBls12_381HashingSelectionOverrides,
+    ElgamalBls12_381InnerSelectionsOverrides, build_declare_member_deps,
+    build_declare_member_params, build_declare_member_payload, build_declare_member_success_return,
+    build_elgamal_bls12_381_arkworks_declaration, build_elgamal_bls12_381_entropy_selection,
+    build_elgamal_bls12_381_hashing_selection, build_elgamal_bls12_381_inner_selections,
+    mock_declare_member,
+};
+
+impl ElgamalBls12_381InnerFamily {
+    /// Complete ordered array of both closed [`ElgamalBls12_381InnerFamily`] variants in strictly ascending derived `Ord` order.
+    pub const ALL: [Self; 2] = [Self::Entropy, Self::Hashing];
+
+    /// Total canonical lowercase snake-case spelling for this closed inner collaborator family (`CR-04`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Entropy => "entropy_port",
+            Self::Hashing => "hashing_port",
+        }
+    }
+}
+
+impl ElgamalBls12_381EntropySelection {
+    /// Returns the fixed [`EntropyIdentifier::Os`] inner entropy member (`CR-04`).
+    #[must_use]
+    pub const fn identifier(&self) -> EntropyIdentifier {
+        self.identifier
+    }
+
+    /// Returns the narrowed least-authority [`EntropyHandleScope`] bounded to `[32, 64]` bytes (`CR-04`).
+    #[must_use]
+    pub const fn handle_scope(&self) -> EntropyHandleScope {
+        self.handle_scope
+    }
+
+    /// Returns the narrowed [`EntropyDrawBounds`] carried by [`Self::handle_scope`] (`CR-04`).
+    #[must_use]
+    pub const fn required_draw_bounds(&self) -> EntropyDrawBounds {
+        self.handle_scope.allowed_draw_bounds()
+    }
+}
+
+impl ElgamalBls12_381HashingSelection {
+    /// Returns the fixed [`HashingIdentifier::CtMerkle`] inner hashing member (`CR-04`).
+    #[must_use]
+    pub const fn identifier(&self) -> HashingIdentifier {
+        self.identifier
+    }
+
+    /// Returns the fixed [`HashingSecurityTier::PostQuantumCategory5`] security tier (`CR-04`).
+    #[must_use]
+    pub const fn security_tier(&self) -> HashingSecurityTier {
+        self.security_tier
+    }
+
+    /// Returns the fixed [`HashingCustomizationMode::DomainSeparated`] customization mode (`CR-04`).
+    #[must_use]
+    pub const fn customization_mode(&self) -> HashingCustomizationMode {
+        self.customization_mode
+    }
+
+    /// Returns the fixed [`HashingByteInputRole::DomainMessage`] byte-input role (`CR-04`).
+    #[must_use]
+    pub const fn byte_input_role(&self) -> HashingByteInputRole {
+        self.byte_input_role
+    }
+
+    /// Borrows the fixed inner hashing operation set (`{DigestBytes64, ExpandXof}`) (`CR-04`).
+    #[must_use]
+    pub const fn operations(&self) -> &BTreeSet<HashingOperationKind> {
+        &self.operations
+    }
+}
+
+impl ElgamalBls12_381InnerSelections {
+    /// Borrows the closed inner collaborator family set (`{Entropy, Hashing}`) (`CR-04`).
+    #[must_use]
+    pub const fn families(&self) -> &BTreeSet<ElgamalBls12_381InnerFamily> {
+        &self.families
+    }
+
+    /// Returns the validated `entropy-port` inner selection (`CR-04`).
+    #[must_use]
+    pub const fn entropy(&self) -> ElgamalBls12_381EntropySelection {
+        self.entropy
+    }
+
+    /// Borrows the validated `hashing-port` inner selection (`CR-04`).
+    #[must_use]
+    pub const fn hashing(&self) -> &ElgamalBls12_381HashingSelection {
+        &self.hashing
+    }
+
+    /// Reports whether this concrete depends on `kdf-port` (`false`) (`CR-04`).
+    #[must_use]
+    pub const fn uses_kdf_port(&self) -> bool {
+        false
+    }
+}
+
+impl fmt::Display for ElgamalBls12_381ArkworksDeclarationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let member_name = EnvelopeIdentifier::ElgamalBls12_381Arkworks.name();
+        match self {
+            Self::EntropyScope(error) => write!(
+                f,
+                "envelope member `{member_name}` entropy scope declaration failed: {error}",
+            ),
+            Self::EnvelopeDeclaration(error) => write!(
+                f,
+                "envelope member `{member_name}` family declaration failed: {error}",
+            ),
+        }
+    }
+}
+
+impl std::error::Error for ElgamalBls12_381ArkworksDeclarationError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::EntropyScope(error) => Some(error),
+            Self::EnvelopeDeclaration(error) => Some(error),
+        }
+    }
+}
+
+/// Assembles the static [`ElgamalBls12_381ArkworksDeclaration`] ahead of the DAG fold from admitted zero-setting [`crate::settings::ElgamalBls12_381ArkworksSettings`] and configured `entropy-port` member [`EntropyDrawBounds`], narrowing the least-authority entropy holder scope to `[32, 64]` bytes without widening (`CR-04`, `LC-08`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-04, LC-08, BRANCH-DECLARE-MEMBER-SUCCESS
+/// // Contract: declare_member conforms to DeclareMemberFn and assembles ElgamalBls12_381ArkworksDeclaration when member entropy bounds enclose [32, 64] bytes.
+/// // Arrange: DeclareMemberDeps, member EntropyDrawBounds [1, 4096], and admitted ElgamalBls12_381ArkworksSettings.
+/// // Act: invoke declare_member via DeclareMemberFn.
+/// // Assert: returns Ok carrying a declaration bound to EnvelopeIdentifier::ElgamalBls12_381Arkworks with [32, 64] entropy bounds and zero kdf-port dependency.
+/// use concrete_envelope_elgamal_bls12_381_arkworks::declaration::{
+///     DeclareMemberDeps, DeclareMemberFn, DeclareMemberParams, DeclareMemberPayload,
+///     ELGAMAL_BLS12_381_MAX_ENTROPY_DRAW_BYTES, ELGAMAL_BLS12_381_MIN_ENTROPY_DRAW_BYTES,
+///     declare_member,
+/// };
+/// use concrete_envelope_elgamal_bls12_381_arkworks::settings::{
+///     AdmitSettingsDeps, AdmitSettingsParams, admit_settings,
+/// };
+/// use entropy_port::declaration::{EntropyDrawBounds, EntropyDrawBoundsConstructorParams};
+/// use envelope_port::declaration::EnvelopeIdentifier;
+///
+/// // Arrange
+/// let declare_fn: DeclareMemberFn = declare_member;
+/// let settings = admit_settings(
+///     &AdmitSettingsDeps {},
+///     AdmitSettingsParams {},
+///     serde_json::Value::Object(serde_json::Map::new()),
+/// )?
+/// .settings;
+/// let entropy_member_draw_bounds = EntropyDrawBounds::try_new(
+///     EntropyDrawBoundsConstructorParams {
+///         min_draw_byte_length: 1,
+///         max_draw_byte_length: 4096,
+///     },
+/// )?;
+///
+/// // Act
+/// let declared = declare_fn(
+///     &DeclareMemberDeps {},
+///     DeclareMemberParams {
+///         entropy_member_draw_bounds,
+///     },
+///     DeclareMemberPayload { settings },
+/// )?;
+///
+/// // Assert
+/// assert_eq!(
+///     declared.declaration.identifier(),
+///     EnvelopeIdentifier::ElgamalBls12_381Arkworks
+/// );
+/// assert_eq!(declared.declaration.settings(), settings);
+/// assert_eq!(
+///     declared
+///         .declaration
+///         .inner_selections()
+///         .entropy()
+///         .required_draw_bounds()
+///         .min_draw_byte_length(),
+///     ELGAMAL_BLS12_381_MIN_ENTROPY_DRAW_BYTES
+/// );
+/// assert_eq!(
+///     declared
+///         .declaration
+///         .inner_selections()
+///         .entropy()
+///         .required_draw_bounds()
+///         .max_draw_byte_length(),
+///     ELGAMAL_BLS12_381_MAX_ENTROPY_DRAW_BYTES
+/// );
+/// assert!(!declared.declaration.inner_selections().uses_kdf_port());
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn declare_member(
+    deps: &DeclareMemberDeps,
+    params: DeclareMemberParams,
+    payload: DeclareMemberPayload,
+) -> DeclareMemberReturn {
+    let DeclareMemberDeps {} = *deps;
+    let required_bounds = EntropyDrawBounds::try_new(EntropyDrawBoundsConstructorParams {
+        min_draw_byte_length: ELGAMAL_BLS12_381_MIN_ENTROPY_DRAW_BYTES,
+        max_draw_byte_length: ELGAMAL_BLS12_381_MAX_ENTROPY_DRAW_BYTES,
+    })
+    .map_err(ElgamalBls12_381ArkworksDeclarationError::EntropyScope)?;
+    let handle_scope = EntropyHandleScope::try_new(EntropyHandleScopeConstructorParams {
+        member_draw_bounds: params.entropy_member_draw_bounds,
+        holder_draw_bounds: required_bounds,
+    })
+    .map_err(ElgamalBls12_381ArkworksDeclarationError::EntropyScope)?;
+    let member_declaration = EnvelopeMemberDeclaration::try_new(
+        EnvelopeIdentifier::ElgamalBls12_381Arkworks.declaration_params(),
+    )
+    .map_err(ElgamalBls12_381ArkworksDeclarationError::EnvelopeDeclaration)?;
+    let admitted_principal_form = SuiteChainFormsIdentifier::Evm.principal_form();
+    let admitted_wrap_commit_scopes = BTreeSet::from([
+        IdentityScope::Asset.to_single_use_scope(),
+        IdentityScope::Entitlement.to_single_use_scope(),
+    ]);
+    let entropy = ElgamalBls12_381EntropySelection {
+        identifier: EntropyIdentifier::Os,
+        handle_scope,
+    };
+    let hashing = ElgamalBls12_381HashingSelection {
+        identifier: HashingIdentifier::CtMerkle,
+        security_tier: HashingSecurityTier::PostQuantumCategory5,
+        customization_mode: HashingCustomizationMode::DomainSeparated,
+        byte_input_role: HashingByteInputRole::DomainMessage,
+        operations: BTreeSet::from([
+            HashingOperationKind::DigestBytes64,
+            HashingOperationKind::ExpandXof,
+        ]),
+    };
+    let inner_selections = ElgamalBls12_381InnerSelections {
+        families: BTreeSet::from(ElgamalBls12_381InnerFamily::ALL),
+        entropy,
+        hashing,
+    };
+    let declaration = ElgamalBls12_381ArkworksDeclaration {
+        settings: payload.settings,
+        member_declaration,
+        hash_to_scalar: SuiteHashToScalarIdentifier::Keccak256,
+        target_group_encoding: SuiteTargetGroupEncodingIdentifier::Bls12_381CfrgEip2537,
+        compatibility_suite_id_form: CompatibilitySuiteIdFormDescriptor::CanonicalBytes64,
+        parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+        admitted_principal_form,
+        admitted_wrap_commit_scopes,
+        inner_selections,
+    };
+    Ok(DeclareMemberSuccessReturn { declaration })
+}
