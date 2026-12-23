@@ -39,4 +39,5 @@ clock-port = { path = "../clock-port", features = ["test-support"] }
 entropy-port = { path = "../entropy-port", features = ["test-support"] }
 proptest = { version = "1.11", default-features = false, features = ["std"] }
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 tokio = { version = "1.0", default-features = false, features = ["rt", "time", "test-util"] }
