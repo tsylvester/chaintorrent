@@ -1,10 +1,11 @@
 //! Shared in-test fixtures, deterministic sync future polling, scripted `IIdentityStagePort` and `IIdempotencyStorePort` stubs, stateful `IdempotencyStorePortSubstitute` helpers, and direct `tracing` capture for [`super`].
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, VecDeque};
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::task::{Context, Poll, Waker};
 
 use boundary_wrappers::idempotency_primitives::{
@@ -35,6 +36,7 @@ use idempotency_store_port::port_substitute::{
 };
 use tracing::field::{Field, Visit};
 use tracing::span::{Attributes, Id, Record};
+use tracing::subscriber::Interest;
 use tracing::{Event, Metadata, Subscriber};
 
 use crate::declaration::{
@@ -403,6 +405,10 @@ impl CapturingTracingSubscriber {
 }
 
 impl Subscriber for CapturingTracingSubscriber {
+    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
+        Interest::always()
+    }
+
     fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
         true
     }
@@ -442,12 +448,121 @@ impl Subscriber for CapturingTracingSubscriber {
     fn exit(&self, _span: &Id) {}
 }
 
-/// Runs `action` under a scoped [`CapturingTracingSubscriber`] and returns `(result, spans, events)`.
+thread_local! {
+    static ACTIVE_CAPTURE: RefCell<Option<CapturingTracingSubscriber>> = const { RefCell::new(None) };
+}
+
+struct ThreadRoutingTracingSubscriber {
+    fallback_next_id: AtomicU64,
+}
+
+impl ThreadRoutingTracingSubscriber {
+    const fn new() -> Self {
+        Self {
+            fallback_next_id: AtomicU64::new(1),
+        }
+    }
+
+    fn current_capture() -> Option<CapturingTracingSubscriber> {
+        ACTIVE_CAPTURE.with(|slot| slot.borrow().clone())
+    }
+}
+
+impl Subscriber for ThreadRoutingTracingSubscriber {
+    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
+        Interest::always()
+    }
+
+    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
+        true
+    }
+
+    fn new_span(&self, span: &Attributes<'_>) -> Id {
+        if let Some(active) = Self::current_capture() {
+            active.new_span(span)
+        } else {
+            let raw = self.fallback_next_id.fetch_add(1, Ordering::Relaxed);
+            Id::from_u64(raw)
+        }
+    }
+
+    fn record(&self, span: &Id, values: &Record<'_>) {
+        if let Some(active) = Self::current_capture() {
+            active.record(span, values);
+        }
+    }
+
+    fn record_follows_from(&self, span: &Id, follows: &Id) {
+        if let Some(active) = Self::current_capture() {
+            active.record_follows_from(span, follows);
+        }
+    }
+
+    fn event(&self, event: &Event<'_>) {
+        if let Some(active) = Self::current_capture() {
+            active.event(event);
+        }
+    }
+
+    fn enter(&self, span: &Id) {
+        if let Some(active) = Self::current_capture() {
+            active.enter(span);
+        }
+    }
+
+    fn exit(&self, span: &Id) {
+        if let Some(active) = Self::current_capture() {
+            active.exit(span);
+        }
+    }
+}
+
+struct ActiveCaptureGuard {
+    previous: Option<CapturingTracingSubscriber>,
+}
+
+impl ActiveCaptureGuard {
+    fn arm(subscriber: CapturingTracingSubscriber) -> Self {
+        let previous = ACTIVE_CAPTURE.with(|slot| slot.borrow_mut().replace(subscriber));
+        Self { previous }
+    }
+}
+
+impl Drop for ActiveCaptureGuard {
+    fn drop(&mut self) {
+        ACTIVE_CAPTURE.with(|slot| {
+            *slot.borrow_mut() = self.previous.take();
+        });
+    }
+}
+
+static GLOBAL_TRACING_ROUTER_INSTALLED: OnceLock<bool> = OnceLock::new();
+
+fn ensure_global_tracing_router() -> bool {
+    *GLOBAL_TRACING_ROUTER_INSTALLED.get_or_init(|| {
+        let installed =
+            tracing::subscriber::set_global_default(ThreadRoutingTracingSubscriber::new()).is_ok();
+        tracing::callsite::rebuild_interest_cache();
+        installed
+    })
+}
+
+/// Runs `action` under a thread-isolated [`CapturingTracingSubscriber`] backed by a process-global `Interest::always()` router and returns `(result, spans, events)`.
 pub(super) fn capture_tracing<T>(
     action: impl FnOnce() -> T,
 ) -> (T, Vec<CapturedTracingRecord>, Vec<CapturedTracingRecord>) {
+    let router_installed = ensure_global_tracing_router();
     let subscriber = CapturingTracingSubscriber::new();
-    let result = tracing::subscriber::with_default(subscriber.clone(), action);
+    let result = if router_installed {
+        let _guard = ActiveCaptureGuard::arm(subscriber.clone());
+        tracing::callsite::rebuild_interest_cache();
+        action()
+    } else {
+        tracing::subscriber::with_default(subscriber.clone(), || {
+            tracing::callsite::rebuild_interest_cache();
+            action()
+        })
+    };
     (result, subscriber.spans(), subscriber.events())
 }
 
