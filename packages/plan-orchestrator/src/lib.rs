@@ -7,3 +7,10 @@
 //! Provides Phase (3) pre-construction topological DAG folding over declarations and plan parameters enforcing per-stage family `acceptance`, inner service-adapter form expectations, immutable `protocol-products` compatibility-suite alignment, single-use single-consumer uniqueness, stage crash-repetition admission, and `compensable`/`terminal`/`resumable` finality ordering (`IC-05`, `IC-09`, `SI-10`).
 //!
 //! Provides Phase (5) flat topological saga execution persisting run-level `IdempotencyScopeKind::SagaRun` checkpoints via `idempotency-store-port`, `at-rest-cipher-port`, and `clock-port` with reverse-topological compensation, finalizer execution, and drain-to-deadline lease abandonment without renewal (`XA-03`, `XA-04`, `SI-10`, `NF-R13`), plus background lapsed-lease reconciliation across `StageLeasesAndOutcomes` and `SagaRuns` driving all 18 irreversible family-port `reconcile` entrypoints and escalating unresolvable incidents via `operator-escalation-port` (`XA-03`, `XA-04`, `RO-05`).
+
+pub mod completer;
+pub mod declaration_graph;
+pub mod error;
+pub mod fold;
+pub mod plan_intake;
+pub mod saga_runner;
