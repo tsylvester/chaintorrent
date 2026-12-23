@@ -1,0 +1,1 @@
+//! Uniquely owned thread-safe `Secp256k1Error` confining `k256` key, signing, and verification refusals with zero vendor type leakage and recovering unconsumed single-use signing material by move over [`crate::declaration`], [`boundary_wrappers::idempotency_primitives`], [`signature_port::declaration`], [`signature_port::error`], and [`signature_port::acceptance`].
