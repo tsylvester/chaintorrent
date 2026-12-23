@@ -1,30 +1,22 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
-   Doc-tests storage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+   Doc-tests pairing_stage_port
 
-running 22 tests
-test packages\storage-port\src\acceptance\interface.rs - acceptance::interface::StorageInputForms (line 112) ... ok
-test packages\storage-port\src\declaration\interface.rs - declaration::interface::StorageHoldingKind (line 219) ... ok
-test packages\storage-port\src\acceptance\interface.rs - acceptance::interface::StorageCompositionRefusal (line 457) ... ok
-test packages\storage-port\src\call\interface.rs - call::interface::StorageCallParams (line 217) ... ok
-test packages\storage-port\src\declaration\interface_checkpoint_products.rs - declaration::interface_checkpoint_products::SingleUseStorageCheckpointTicket (line 71) ... ok
-test packages\storage-port\src\acceptance\interface.rs - acceptance::interface::StorageOperationDomain (line 39) ... ok
-test packages\storage-port\src\declaration\interface.rs - declaration::interface::StorageTableId (line 265) ... ok
-test packages\storage-port\src\declaration\interface_forms.rs - declaration::interface_forms::StorageTableSchemaForm (line 32) ... ok
-test packages\storage-port\src\port\interface.rs - port::interface::IStoragePort (line 222) ... ok
-test packages\storage-port\src\error\interface_recovery.rs - error::interface_recovery::StorageError (line 257) ... ok
-test packages\storage-port\src\port_substitute\interface.rs - port_substitute::interface::InMemoryStoragePortConstructorParams (line 197) ... ok
-test packages\storage-port\src\acceptance\mod.rs - acceptance::accept_storage_forms (line 325) ... ok
-test packages\storage-port\src\declaration\interface_forms.rs - declaration::interface_forms::StorageDeclaration (line 334) ... ok
-test packages\storage-port\src\port\interface.rs - port::interface::StorageTransactionInvocationInputs (line 50) ... ok
-test packages\storage-port\src\call\deps_and_call.rs - call::deps_and_call::call_storage (line 33) ... ok
-test packages\storage-port\src\call\interface.rs - call::interface::StorageCallDeps (line 92) ... ok
-test packages\storage-port\src\error\interface.rs - error::interface::StorageDisposition (line 59) ... ok
-test packages\storage-port\src\declaration\interface_products.rs - declaration::interface_products::StorageTransactionRequestProduct (line 294) ... ok
-test packages\storage-port\src\port_substitute\interface.rs - port_substitute::interface::StorageSubstituteMode (line 42) ... ok
-test packages\storage-port\src\error\interface.rs - error::interface::StorageRefusalDetail (line 196) ... ok
-test packages\storage-port\src\port_substitute\interface_contract.rs - port_substitute::interface_contract::StoragePortContractParams (line 69) ... ok
-test packages\storage-port\src\error\interface.rs - error::interface::StorageFailureContext (line 433) ... ok
+running 14 tests
+test packages\pairing-stage-port\src\declaration\interface_custody_and_error.rs - declaration::interface_custody_and_error::SingleUsePairingDecapsulationKey (line 41) ... ok
+test packages\pairing-stage-port\src\call\call_dispatch.rs - call::call_dispatch::invoke_pairing_stage (line 86) ... ok
+test packages\pairing-stage-port\src\error\interface.rs - error::interface::PairingStageError (line 388) ... ok
+test packages\pairing-stage-port\src\declaration\interface.rs - declaration::interface::PairingKemSuite (line 108) ... ok
+test packages\pairing-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PairingStagePlanParams (line 123) ... ok
+test packages\pairing-stage-port\src\acceptance\mod.rs - acceptance::admit_pairing_stage_composition (line 165) ... ok
+test packages\pairing-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PairingStageDeclaration (line 448) ... ok
+test packages\pairing-stage-port\src\error\interface_refusal.rs - error::interface_refusal::PairingStageRefusalDetail (line 36) ... ok
+test packages\pairing-stage-port\src\error\interface.rs - error::interface::PairingUnknownIdentifierError (line 267) ... ok
+test packages\pairing-stage-port\src\acceptance\mod.rs - acceptance::admit_pairing_stage_composition (line 244) ... ok
+test packages\pairing-stage-port\src\port\interface.rs - port::interface::PairingOutputKind (line 52) ... ok
+test packages\pairing-stage-port\src\error\interface.rs - error::interface::PairingStageDisposition (line 42) ... ok
+test packages\pairing-stage-port\src\port\interface_inputs_outputs.rs - port::interface_inputs_outputs::PairingStageOutput (line 321) ... ok
+test packages\pairing-stage-port\src\port\interface.rs - port::interface::PairwiseKemChallengeCiphertext (line 194) ... ok
 
-test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 2.05s; merged doctests compilation took 1.65s
+all doctests ran in 2.18s; merged doctests compilation took 1.94s

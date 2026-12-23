@@ -48,7 +48,7 @@ use super::test_double_outputs::{
 };
 
 pub(super) use super::test_harness::{
-    CapturingTracingSubscriber, narrowed_single_suite_declaration, poll_ready_once,
+    TracingCaptureGuard, narrowed_single_suite_declaration, poll_ready_once,
 };
 
 /// Fault-injection modes for the private `#[cfg(test)]` [`InMemoryPairingStagePort`] double.
