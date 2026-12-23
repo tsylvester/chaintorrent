@@ -1,10 +1,17 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s
-   Doc-tests telemetry_capture
+   Compiling plan-orchestrator v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-7\packages\plan-orchestrator)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.78s
+   Doc-tests plan_orchestrator
 
-running 2 tests
-test packages\telemetry-capture\src\capture\mod.rs - capture::arm (line 88) ... ok
-test packages\telemetry-capture\src\capture\interface.rs - capture::interface::CaptureGuard (line 111) ... ok
+running 8 tests
+test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ConfigurationRefusal (line 98) ... ok
+test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::CompositionRefusal (line 310) ... ok
+test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ServiceDeclarationRefusal (line 145) ... ok
+test packages\plan-orchestrator\src\error\interface.rs - error::interface::SlotName (line 335) ... ok
+test packages\plan-orchestrator\src\error\interface.rs - error::interface::OrchestratorFailureDisposition (line 176) ... ok
+test packages\plan-orchestrator\src\error\interface.rs - error::interface::OrchestratorFamilyIdentifier (line 24) ... ok
+test packages\plan-orchestrator\src\error\interface.rs - error::interface::StageId (line 293) ... ok
+test packages\plan-orchestrator\src\error\interface_runtime.rs - error::interface_runtime::OrchestratorError (line 94) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 0.61s; merged doctests compilation took 0.51s
+all doctests ran in 4.60s; merged doctests compilation took 4.47s

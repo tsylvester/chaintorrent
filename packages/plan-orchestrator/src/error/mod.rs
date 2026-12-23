@@ -242,3 +242,62 @@
 //! - `BRANCH-ORCH-ERROR-OUTER-EQ`: Condition: two `OrchestratorError` values are compared via `PartialEq::eq`. Decision: compares `trigger_stage`, `run_idempotency_key`, `disposition`, `observed_settlement`, `compensation_failures`, and `recovered_single_use_inputs` (comparing form descriptors alone), ignoring opaque `trigger_source` and opaque compensation sources. Dependency: `PartialEq::eq`. Outcome: returns `true` iff all non-opaque fields and recovered form descriptors match.
 //! - `BRANCH-ORCH-ERROR-DEBUG-SECRET-FREE`: Condition: `OrchestratorError` formatted via `std::fmt::Debug`. Decision: renders `trigger_stage`, `run_idempotency_key`, `disposition`, `observed_settlement`, `compensation_failures`, `recovered_single_use_inputs` (form-descriptor-only), `recovery_action`, and secret-free `trigger_source` debug output with zero raw secret bytes. Dependency: `OrchestratorError::recovery_action` and `std::fmt::Formatter::debug_struct`. Outcome: writes secret-free diagnostic representation and returns `std::fmt::Result`.
 //! - `BRANCH-ORCH-ERROR-DISPLAY-SECRET-FREE`: Condition: `OrchestratorError` formatted via `std::fmt::Display`. Decision: formats triggering `stage_id`, failed capability `family.name()`, `disposition.name()`, compensation failure count, recovered single-use input count, and safe `self.recovery_action().name()` without exposing secret material or suggesting insecure bypasses. Dependency: `OrchestratorFamilyIdentifier::name`, `OrchestratorFailureDisposition::name`, `OrchestratorRecoveryAction::name`, and `std::fmt::Formatter::write_fmt`. Outcome: writes secret-free runtime failure summary and returns `std::fmt::Result`.
+
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_refusals;
+mod interface_runtime;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusals;
+mod runtime;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_compensation_and_recovery;
+#[cfg(test)]
+mod test_composition_refusal;
+#[cfg(test)]
+mod test_config_and_service_refusals;
+#[cfg(test)]
+mod test_orchestrator_error;
+
+pub use self::interface::{
+    ConfigurationSectionKind, ErrorPrimitiveValidationError, MAX_COMPENSATION_FAILURE_COUNT,
+    MAX_CYCLE_PATH_LENGTH, MAX_RECOVERED_SINGLE_USE_INPUT_COUNT, MAX_SLOT_NAME_BYTE_LENGTH,
+    MAX_STAGE_ID_BYTE_LENGTH, MissingCompensableHandlerKind, OrchestratorFailureDisposition,
+    OrchestratorFamilyIdentifier, OrchestratorFamilyIdentifierReturn, OrchestratorRecoveryAction,
+    RecoveredInputOrigin, ServiceDeclarationRefusalKind, SlotName, SlotNameConstructorParams,
+    SlotNameReturn, StageFinalityMode, StageId, StageIdConstructorParams, StageIdReturn,
+};
+pub use self::interface_refusals::{
+    CompositionRefusal, CompositionRefusalDetail, CompositionRefusalReturn, ConfigurationRefusal,
+    ConfigurationRefusalDetail, ConfigurationRefusalReturn, FamilyAcceptanceRefusalParams,
+    FoldCompositionRefusalParams, IntakeConfigurationRefusalParams, MemberSettingsRefusalParams,
+    ServiceDeclarationRefusal, ServiceDeclarationRefusalParams,
+};
+pub use self::interface_runtime::{
+    CompensationStageFailure, CompensationStageFailureParams, CompensationStageFailureReturn,
+    OrchestratorError, OrchestratorErrorConstructorParams, OrchestratorErrorReturn,
+    RecoveredSingleUseInput, RecoveredSingleUseInputParams, StageFailureContext,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CompensationStageFailureParamsOverrides, FamilyAcceptanceRefusalParamsOverrides,
+    FoldCompositionRefusalParamsOverrides, IntakeConfigurationRefusalParamsOverrides,
+    MemberSettingsRefusalParamsOverrides, OrchestratorErrorConstructorParamsOverrides,
+    RecoveredSingleUseInputParamsOverrides, SampleOpaqueFamilyError,
+    SampleOpaqueFamilyErrorOverrides, ServiceDeclarationRefusalParamsOverrides,
+    SlotNameConstructorParamsOverrides, StageFailureContextOverrides,
+    StageIdConstructorParamsOverrides, build_compensation_stage_failure,
+    build_compensation_stage_failure_params, build_composition_refusal,
+    build_configuration_refusal, build_family_acceptance_refusal_params,
+    build_fold_composition_refusal_params, build_intake_configuration_refusal_params,
+    build_member_settings_refusal_params, build_orchestrator_error,
+    build_orchestrator_error_constructor_params, build_recovered_single_use_input,
+    build_recovered_single_use_input_params, build_sample_opaque_family_error,
+    build_service_declaration_refusal, build_service_declaration_refusal_params, build_slot_name,
+    build_slot_name_constructor_params, build_stage_failure_context, build_stage_id,
+    build_stage_id_constructor_params,
+};
