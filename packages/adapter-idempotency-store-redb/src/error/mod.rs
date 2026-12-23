@@ -210,3 +210,64 @@
 //!   Decision: compares `disposition`, `operation_context`, and `cause` by structural equality (preserving inner family-error outer equality) and compares `unconsumed_single_use_slots` / `recovered_slots` via `SingleUseCustodySlot`'s constant-time content-and-descriptor equality under `#[cfg(any(test, feature = "test-support"))]` and via `(slot.slot_index(), slot.slot_form())` descriptor pairs under `#[cfg(not(any(test, feature = "test-support")))]` (`CR-07`).
 //!   Dependency: `IdempotencyStoreDisposition::eq`, `RedbOperationErrorContext::eq`, `RedbIdempotencyStoreCause::eq`, and `SingleUseCustodySlot::{eq, slot_index, slot_form}`.
 //!   Outcome: returns `true` when all compared fields match and `false` otherwise.
+
+mod impls_cause_and_rejected;
+mod impls_identifiers_and_context;
+mod impls_store_error;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_error;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_cause_and_rejected;
+#[cfg(test)]
+mod test_formatting_and_equality;
+#[cfg(test)]
+mod test_operation_context;
+#[cfg(test)]
+mod test_recovery_and_traits;
+#[cfg(test)]
+mod test_store_error;
+#[cfg(test)]
+mod test_store_inspectors;
+
+pub use self::interface::{
+    OptionalErrorSourceRef, PostCustodyRedbErrorParams, PreCustodyRedbErrorParams,
+    RedbErrorBuildReason, RedbErrorCauseKind, RedbErrorCauseKindAdmissionReturn, RedbErrorDomain,
+    RedbErrorDomainAdmissionReturn, RedbErrorInstrumentationView, RedbIdempotencyStoreCause,
+    RedbIdempotencyStoreError, RedbIdempotencyStoreErrorConstructorParams,
+    RedbIdempotencyStoreErrorRejectedError, RedbIdempotencyStoreErrorRejectedParams,
+    RedbIdempotencyStoreErrorSplit, RedbIdempotencyStoreErrorTryNewReturn,
+    RedbOperationErrorContext, RedbOperationErrorContextConstructorParams,
+    RedbOperationErrorContextNewParams, RedbOperationErrorContextReturn, RedbSagaRunTargetContext,
+    RedbScanOperationKind, RedbStageTargetContext, RedbStorageFailureDetail,
+    RedbStorageFailureDetailParams, RedbStorageFailureKind, RedbStorageFailureKindAdmissionReturn,
+    RedbTypedFailureCause, RedbTypedOperationContext,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PostCustodyRedbErrorParamsOverrides, PreCustodyRedbErrorParamsOverrides,
+    RedbErrorInstrumentationViewOverrides, RedbIdempotencyStoreCauseOverrides,
+    RedbIdempotencyStoreErrorConstructorParamsOverrides, RedbIdempotencyStoreErrorOverrides,
+    RedbIdempotencyStoreErrorRejectedErrorOverrides,
+    RedbIdempotencyStoreErrorRejectedParamsOverrides, RedbIdempotencyStoreErrorSplitOverrides,
+    RedbOperationErrorContextConstructorParamsOverrides,
+    RedbOperationErrorContextNewParamsOverrides, RedbOperationErrorContextOverrides,
+    RedbSagaRunTargetContextOverrides, RedbStageTargetContextOverrides,
+    RedbStorageFailureDetailOverrides, RedbStorageFailureDetailParamsOverrides,
+    RedbTypedFailureCauseOverrides, RedbTypedOperationContextOverrides,
+    build_post_custody_redb_error_params, build_pre_custody_redb_error_params,
+    build_redb_error_instrumentation_view, build_redb_idempotency_store_cause,
+    build_redb_idempotency_store_error, build_redb_idempotency_store_error_constructor_params,
+    build_redb_idempotency_store_error_rejected_error,
+    build_redb_idempotency_store_error_rejected_params, build_redb_idempotency_store_error_split,
+    build_redb_operation_error_context, build_redb_operation_error_context_constructor_params,
+    build_redb_operation_error_context_new_params, build_redb_saga_run_target_context,
+    build_redb_stage_target_context, build_redb_storage_failure_detail,
+    build_redb_storage_failure_detail_params, build_redb_typed_failure_cause,
+    build_redb_typed_operation_context,
+};

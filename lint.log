@@ -1,2 +1,3 @@
-    Checking settings-catalogue v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-3\packages\settings-catalogue)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.48s
+    Blocking waiting for file lock on package cache
+    Checking adapter-idempotency-store-redb v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\adapter-idempotency-store-redb)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.27s

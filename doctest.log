@@ -1,11 +1,14 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
-   Doc-tests adapter_at_rest_cipher_aes_gcm
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
+   Doc-tests adapter_idempotency_store_redb
 
-running 3 tests
-test packages\adapter-at-rest-cipher-aes-gcm\src\error\interface.rs - error::interface::Aes256GcmAtRestError (line 284) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\error\interface.rs - error::interface::Aes256GcmAtRestErrorCause (line 95) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\error\interface.rs - error::interface::Aes256GcmAtRestErrorKind (line 21) ... ok
+running 6 tests
+test packages\adapter-idempotency-store-redb\src\declaration\interface_error.rs - declaration::interface_error::RedbDeclarationError (line 26) ... ok
+test packages\adapter-idempotency-store-redb\src\error\interface.rs - error::interface::RedbErrorDomain (line 41) ... ok
+test packages\adapter-idempotency-store-redb\src\error\interface.rs - error::interface::RedbScanOperationKind (line 177) ... ok
+test packages\adapter-idempotency-store-redb\src\error\interface.rs - error::interface::RedbErrorCauseKind (line 115) ... ok
+test packages\adapter-idempotency-store-redb\src\error\interface_error.rs - error::interface_error::RedbIdempotencyStoreError (line 215) ... ok
+test packages\adapter-idempotency-store-redb\src\error\interface.rs - error::interface::RedbOperationErrorContext (line 314) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.02s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.02s
 
-all doctests ran in 2.27s; merged doctests compilation took 2.07s
+all doctests ran in 2.84s; merged doctests compilation took 2.65s

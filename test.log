@@ -1,27 +1,21 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s
-     Running unittests src\lib.rs (.agent\worktrees\wt-5\target\debug\deps\adapter_at_rest_cipher_aes_gcm-f489569764a4ca80.exe)
+   Compiling adapter-idempotency-store-redb v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\adapter-idempotency-store-redb)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.87s
+     Running unittests src\lib.rs (.agent\worktrees\impl-redb-declaration\target\debug\deps\adapter_idempotency_store_redb-bd98addc7ef82f28.exe)
 
-running 20 tests
-test error::test::error_cause_borrows_inner_clock_error_unchanged ... ok
-test error::test::error_cause_borrows_inner_entropy_error_unchanged ... ok
-test error::test::error_cause_kind_projects_all_nineteen_variants_and_builders_honor_overrides ... ok
-test error::test::error_cause_returns_none_for_inner_family_errors_on_other_seventeen_variants ... ok
-test error::test::error_kind_all_is_strictly_ascending_and_reconstructible_via_btree_set ... ok
-test error::test::error_kind_name_maps_all_nineteen_variants_to_distinct_snake_case_spellings ... ok
-test error::test_error_lifecycle::error_inspectors_project_metadata_and_inner_family_causes_across_states ... ok
-test error::test_error_equality::partial_eq_matches_equal_causes_failures_params_errors_and_splits ... ok
-test error::test_error_equality::partial_eq_detects_outer_cause_and_test_config_secret_content_mismatches ... ok
-test error::test_error_lifecycle::error_new_post_effect_preserves_disposition_and_cause_with_no_recoverable_input ... ok
-test error::test_error_lifecycle::error_new_pre_effect_preserves_disposition_cause_and_recoverable_input ... ok
-test error::test_error_lifecycle::error_recoverable_inspectors_report_absence_on_none_and_post_effect_states ... ok
-test error::test_error_recovery::into_family_error_post_effect_boxes_error_without_recoverable_input ... ok
-test error::test_error_recovery::into_unconsumed_input_and_split_unconsumed_input_preserve_error_when_absent ... ok
-test error::test_error_recovery::into_unconsumed_input_and_split_unconsumed_input_extract_present_wrappers_intact ... ok
-test error::test_error_traits::std_error_source_exposes_all_eight_upstream_causes_unchanged ... ok
-test error::test_error_traits::std_error_source_returns_none_on_all_eleven_local_causes ... ok
-test error::test_error_recovery::into_family_error_pre_effect_moves_recoverable_input_and_preserves_nested_downcast_chain ... ok
-test error::test_error_lifecycle::error_recoverable_inspectors_project_descriptors_and_single_use_flag_when_present ... ok
-test error::test_error_traits::debug_and_display_render_closed_spellings_with_zero_secret_bytes_and_drop_cleans_up ... ok
+running 13 tests
+test error::test::cause_kind_inner_family_projection_and_scan_operation_widening_match_contract ... ok
+test error::test::storage_failure_detail_constructs_inspects_and_displays_canonical_names ... ok
+test error::test::closed_error_identifiers_spellings_and_name_admissions_round_trip_and_refuse_unknown ... ok
+test error::test_store_error::typed_and_fallible_constructors_admit_valid_pre_and_post_custody_errors ... ok
+test error::test_operation_context::operation_error_context_try_new_refuses_invalid_table_scan_key_and_token_combinations ... ok
+test error::test_store_error::try_new_refuses_post_custody_slots_and_storage_table_mismatch_without_stranding_slots ... ok
+test error::test_operation_context::operation_error_context_new_matches_try_new_and_displays_secret_free ... ok
+test error::test_cause_and_rejected::rejected_error_preserves_move_only_slots_and_hides_secret_bytes ... ok
+test error::test_formatting_and_equality::debug_display_build_reasons_and_equality_are_secret_free_and_exact ... ok
+test error::test::closed_set_enums_and_storage_failure_detail_follow_canonical_total_order ... ok
+test error::test_cause_and_rejected::cause_classification_accessors_source_error_and_display_cover_all_nine_variants ... ok
+test error::test_store_inspectors::inspectors_instrumentation_view_and_error_source_match_all_cause_arms ... ok
+test error::test_recovery_and_traits::move_recovery_split_and_family_lifting_preserve_slots_and_nested_sources ... ok
 
-test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.00s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.00s
 
