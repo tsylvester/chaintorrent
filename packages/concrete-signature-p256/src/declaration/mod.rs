@@ -99,3 +99,390 @@
 //!   Decision: derived `Ord` orders `P256DeclarationParams` by `settings` and `P256Declaration` by `(settings, member_declaration)`, and both static constant arrays preserve strictly ascending `Ord` and `wire_code` order matching `BTreeSet` iteration (`CR-03`, `LC08`).
 //!   Dependency: `Ord::cmp`.
 //!   Outcome: returns deterministic `std::cmp::Ordering` with strictly ascending static layer and message-form arrays.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission;
+
+use std::collections::BTreeSet;
+
+use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use protocol_products::key_commitment::SignatureSchemeId;
+use signature_port::declaration::{
+    DigitalSignatureFormDescriptor, EcdsaNistAcceptedMessageForm, SignatureCollaboratorSet,
+    SignatureContextPolicy, SignatureEffectProfile, SignatureIdentifier,
+    SignatureKeyUsageIsolation, SignatureLayerRole, SignatureMemberDeclaration,
+    SignatureMemberDeclarationFromSchemeParams, SignatureMessageFormDescriptor,
+    SignatureSchemeDeclarationForms, SignatureVerificationFormDescriptor, SigningKeyFormDescriptor,
+    VerifyingKeyFormDescriptor,
+};
+
+use crate::settings::P256Settings;
+
+pub use self::interface::{
+    P256_ACCEPTED_MESSAGE_FORMS, P256_ADMITTED_LAYER_ROLES, P256_COLLABORATOR_SET,
+    P256_EFFECT_PROFILE, P256_KEY_USAGE_ISOLATION, P256_MEMBER_IDENTIFIER, P256_SCHEME_ID,
+    P256_SIGNATURE_FORM, P256_SIGNING_KEY_FORM, P256_VERIFICATION_FORM, P256_VERIFYING_KEY_FORM,
+    P256Declaration, P256DeclarationParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    P256DeclarationParamsOverrides, build_p256_declaration, build_p256_declaration_params,
+};
+
+impl P256Declaration {
+    /// Constructs [`P256Declaration`] infallibly from admitted [`P256Settings`], sealing the
+    /// complete deterministic `RFC 6979` `ECDSA P-256` [`SignatureMemberDeclaration`] covering
+    /// all four [`EcdsaNistAcceptedMessageForm::ALL`] variants with zero runtime checks, zero
+    /// `entropy-port` dependency, zero address derivation, zero subset-only public-key recovery,
+    /// and zero post-quantum anchor rotation authority (`CR-03`, `IW-07`, `LC-13`, `LC08`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: CR-03, IW-07, LC-13, LC08, BRANCH-NEW-P256-DECLARATION, BRANCH-DECLARATION-CANONICAL-ORDER
+    /// // Contract: P256Declaration::new builds deterministic ECDSA P-256 declarations with canonical Ord equality and strictly ascending P256_ADMITTED_LAYER_ROLES and P256_ACCEPTED_MESSAGE_FORMS.
+    /// // Arrange: two identical P256DeclarationParams values over admitted P256Settings.
+    /// // Act: construct two P256Declaration values, insert them into a BTreeSet, and check ascending order on both static constant arrays.
+    /// // Assert: BTreeSet deduplicates to length 1, member_declaration().accepted_message_forms() equals BTreeSet::from(P256_ACCEPTED_MESSAGE_FORMS), and both static arrays are strictly ascending in Ord and wire_code.
+    /// use std::collections::BTreeSet;
+    /// use concrete_signature_p256::declaration::{
+    ///     P256_ACCEPTED_MESSAGE_FORMS, P256_ADMITTED_LAYER_ROLES, P256Declaration,
+    ///     P256DeclarationParams,
+    /// };
+    /// use concrete_signature_p256::settings::{
+    ///     AdmitP256SettingsDeps, AdmitP256SettingsParams, P256SettingsError, admit_p256_settings,
+    /// };
+    ///
+    /// // Arrange
+    /// let settings = admit_p256_settings(
+    ///     &AdmitP256SettingsDeps {},
+    ///     AdmitP256SettingsParams {},
+    ///     serde_json::json!({}),
+    /// )?;
+    /// let params = P256DeclarationParams { settings };
+    ///
+    /// // Act
+    /// let first = P256Declaration::new(params);
+    /// let second = P256Declaration::new(params);
+    /// let declarations = BTreeSet::from([first.clone(), second]);
+    /// let layers_ascending = P256_ADMITTED_LAYER_ROLES
+    ///     .windows(2)
+    ///     .all(|pair| pair[0] < pair[1] && pair[0].wire_code() < pair[1].wire_code());
+    /// let forms_ascending = P256_ACCEPTED_MESSAGE_FORMS
+    ///     .windows(2)
+    ///     .all(|pair| pair[0] < pair[1] && pair[0].wire_code() < pair[1].wire_code());
+    ///
+    /// // Assert
+    /// assert_eq!(declarations.len(), 1);
+    /// assert_eq!(
+    ///     first.member_declaration().accepted_message_forms(),
+    ///     &BTreeSet::from(P256_ACCEPTED_MESSAGE_FORMS),
+    /// );
+    /// assert!(layers_ascending);
+    /// assert!(forms_ascending);
+    /// # Ok::<(), P256SettingsError>(())
+    /// ```
+    #[must_use]
+    pub fn new(params: P256DeclarationParams) -> Self {
+        let member_identifier = params.settings.member_identifier();
+        let scheme_forms = SignatureSchemeDeclarationForms::EcdsaP256 {
+            primary_message_form: EcdsaNistAcceptedMessageForm::ClaimVoucherNonEmptyContext,
+            additional_message_forms: BTreeSet::from([
+                EcdsaNistAcceptedMessageForm::BaseChainExplicitContextIntent,
+                EcdsaNistAcceptedMessageForm::UpstreamIngestEmptyContext,
+                EcdsaNistAcceptedMessageForm::UpstreamIngestNonEmptyContext,
+            ]),
+        };
+        let member_declaration =
+            SignatureMemberDeclaration::new(SignatureMemberDeclarationFromSchemeParams {
+                member_identifier,
+                scheme_forms,
+            });
+        Self {
+            settings: params.settings,
+            member_declaration,
+        }
+    }
+
+    /// Returns a copy of the admitted [`P256Settings`] bound into this declaration (`CR-03`,
+    /// `LC08`).
+    #[must_use]
+    pub const fn settings(&self) -> P256Settings {
+        self.settings
+    }
+
+    /// Borrows the sealed family [`SignatureMemberDeclaration`] without cloning or re-validating
+    /// (`CR-03`, `LC08`).
+    #[must_use]
+    pub const fn member_declaration(&self) -> &SignatureMemberDeclaration {
+        &self.member_declaration
+    }
+
+    /// Moves the sealed family [`SignatureMemberDeclaration`] out of `self` without cloning
+    /// (`CR-03`, `LC08`).
+    #[must_use]
+    pub fn into_member_declaration(self) -> SignatureMemberDeclaration {
+        self.member_declaration
+    }
+
+    /// Projects [`P256_MEMBER_IDENTIFIER`] (`SignatureIdentifier::P256`, `"p256"`, `7_u8`,
+    /// `CR-03`, `LC08`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> SignatureIdentifier {
+        P256_MEMBER_IDENTIFIER
+    }
+
+    /// Projects [`P256_SCHEME_ID`] (`SignatureSchemeId::EcdsaP256`, `"ecdsa_p256"`, `0x0007_u16`,
+    /// `LC-13`, `LC08`).
+    #[must_use]
+    pub const fn scheme_id(&self) -> SignatureSchemeId {
+        P256_SCHEME_ID
+    }
+
+    /// Projects [`P256_COLLABORATOR_SET`] (`SignatureCollaboratorSet::None`, zero `entropy-port`
+    /// dependency, `CR-03`).
+    #[must_use]
+    pub const fn collaborator_set(&self) -> SignatureCollaboratorSet {
+        P256_COLLABORATOR_SET
+    }
+
+    /// Projects [`P256_KEY_USAGE_ISOLATION`] (`SignatureKeyUsageIsolation::SingleSchemeIsolated`,
+    /// `CR-03`).
+    #[must_use]
+    pub const fn key_usage_isolation(&self) -> SignatureKeyUsageIsolation {
+        P256_KEY_USAGE_ISOLATION
+    }
+
+    /// Projects [`P256_EFFECT_PROFILE`] (`SignatureEffectProfile::PureInProcessTransform`,
+    /// `CR-03`, `LC08`).
+    #[must_use]
+    pub const fn effect_profile(&self) -> SignatureEffectProfile {
+        P256_EFFECT_PROFILE
+    }
+
+    /// Projects `P256_SCHEME_ID.has_pq_rotation_and_migration_authority()`, returning `false`
+    /// because post-quantum anchor rotation and `Chain_PQ` migration belong strictly to
+    /// `ML-DSA-87` (`CR-03`, `LC-13`, `LC08`).
+    #[must_use]
+    pub const fn has_pq_rotation_and_migration_authority(&self) -> bool {
+        P256_SCHEME_ID.has_pq_rotation_and_migration_authority()
+    }
+
+    /// Always returns `false`: address derivation belongs strictly to `chain-forms-port` over
+    /// `PrincipalId` (`IW-07`, `CR-03`).
+    #[must_use]
+    pub const fn exposes_address_derivation(&self) -> bool {
+        false
+    }
+
+    /// Always returns `false`: subset-only public-key recovery is excluded from `ISignaturePort`
+    /// (`CR-03`).
+    #[must_use]
+    pub const fn exposes_public_key_recovery(&self) -> bool {
+        false
+    }
+
+    /// Projects [`P256_SIGNING_KEY_FORM`] (`SigningKeyFormDescriptor::EcdsaP256IdentityScalar`,
+    /// `CR-03`).
+    #[must_use]
+    pub const fn accepted_signing_key_form(&self) -> SigningKeyFormDescriptor {
+        P256_SIGNING_KEY_FORM
+    }
+
+    /// Projects `P256_SIGNING_KEY_FORM.secret_form_descriptor()`
+    /// (`SecretMaterialKind::IdentitySigningKey`, `SecretCustodyClass::CustodyProtected`,
+    /// `CR-03`).
+    #[must_use]
+    pub const fn accepted_signing_key_secret_form(&self) -> SecretFormDescriptor {
+        P256_SIGNING_KEY_FORM.secret_form_descriptor()
+    }
+
+    /// Projects `P256_SIGNING_KEY_FORM.single_use_form_descriptor()`
+    /// (`SingleUseFormDescriptor::Unscoped`, `CR-03`).
+    #[must_use]
+    pub const fn accepted_signing_key_single_use_form(&self) -> SingleUseFormDescriptor {
+        P256_SIGNING_KEY_FORM.single_use_form_descriptor()
+    }
+
+    /// Projects [`P256_VERIFYING_KEY_FORM`] (`VerifyingKeyFormDescriptor::EcdsaP256`, discrete
+    /// `33`-byte compressed or `65`-byte uncompressed `SEC1` point bounds, `CR-03`, `LC08`).
+    #[must_use]
+    pub const fn accepted_verifying_key_form(&self) -> VerifyingKeyFormDescriptor {
+        P256_VERIFYING_KEY_FORM
+    }
+
+    /// Projects [`P256_SIGNATURE_FORM`] (`DigitalSignatureFormDescriptor::EcdsaP256`,
+    /// `64..=72`-byte signature bounds, `CR-03`, `LC08`).
+    #[must_use]
+    pub const fn emitted_signature_form(&self) -> DigitalSignatureFormDescriptor {
+        P256_SIGNATURE_FORM
+    }
+
+    /// Projects [`P256_VERIFICATION_FORM`] (`SignatureVerificationFormDescriptor::EcdsaP256`,
+    /// omitting raw signature bytes for explicit-nonce replay keying, `LC-13`).
+    #[must_use]
+    pub const fn emitted_verification_form(&self) -> SignatureVerificationFormDescriptor {
+        P256_VERIFICATION_FORM
+    }
+
+    /// Returns `true` if `ECDSA P-256` is admitted on `layer_role`, isolating it strictly to
+    /// [`P256_ADMITTED_LAYER_ROLES`] (`CR-03`, `IW-07`, `LC-13`, `LC08`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: CR-03, IW-07, LC-13, LC08, BRANCH-ADMIT-P256-LAYER-ROLE, BRANCH-REFUSE-DISALLOWED-LAYER-ROLE
+    /// // Contract: admits_layer_role admits ClaimVoucherAttestation, BaseChainAccountAndIntent, and UpstreamIngestAttestation while refusing HandshakeAndContent, DidRfc9964Profile, ChainPqNativeIntent, ChainPqContractSigner, and PqAnchorRotationAndMigration.
+    /// // Arrange: P256Declaration over admitted P256Settings.
+    /// // Act: query admits_layer_role for UpstreamIngestAttestation, BaseChainAccountAndIntent, ClaimVoucherAttestation, HandshakeAndContent, and PqAnchorRotationAndMigration.
+    /// // Assert: the three admitted roles return true and disallowed roles return false.
+    /// use concrete_signature_p256::declaration::{P256Declaration, P256DeclarationParams};
+    /// use concrete_signature_p256::settings::{
+    ///     AdmitP256SettingsDeps, AdmitP256SettingsParams, P256SettingsError, admit_p256_settings,
+    /// };
+    /// use signature_port::declaration::SignatureLayerRole;
+    ///
+    /// // Arrange
+    /// let settings = admit_p256_settings(
+    ///     &AdmitP256SettingsDeps {},
+    ///     AdmitP256SettingsParams {},
+    ///     serde_json::json!({}),
+    /// )?;
+    /// let declaration = P256Declaration::new(P256DeclarationParams { settings });
+    ///
+    /// // Act
+    /// let admits_voucher = declaration.admits_layer_role(SignatureLayerRole::ClaimVoucherAttestation);
+    /// let admits_base = declaration.admits_layer_role(SignatureLayerRole::BaseChainAccountAndIntent);
+    /// let admits_ingest = declaration.admits_layer_role(SignatureLayerRole::UpstreamIngestAttestation);
+    /// let admits_handshake = declaration.admits_layer_role(SignatureLayerRole::HandshakeAndContent);
+    /// let admits_rotation =
+    ///     declaration.admits_layer_role(SignatureLayerRole::PqAnchorRotationAndMigration);
+    ///
+    /// // Assert
+    /// assert!(admits_voucher);
+    /// assert!(admits_base);
+    /// assert!(admits_ingest);
+    /// assert!(!admits_handshake);
+    /// assert!(!admits_rotation);
+    /// # Ok::<(), P256SettingsError>(())
+    /// ```
+    #[must_use]
+    pub const fn admits_layer_role(&self, layer_role: SignatureLayerRole) -> bool {
+        layer_role.admits_scheme(P256_SCHEME_ID)
+    }
+
+    /// Returns `true` if `ECDSA P-256` admits `message_form`, matching
+    /// [`P256_ACCEPTED_MESSAGE_FORMS`] and refusing every disallowed layer form including
+    /// `Secp256k1`-only `BaseChainEip712DigestIntent` (`CR-03`, `IW-07`, `LC-13`, `LC08`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: CR-03, IW-07, LC-13, LC08, BRANCH-ADMIT-P256-MESSAGE-FORM, BRANCH-REFUSE-DISALLOWED-MESSAGE-FORM
+    /// // Contract: admits_message_form returns true solely for the four P256_ACCEPTED_MESSAGE_FORMS and returns false for Secp256k1-only BaseChainEip712DigestIntent and disallowed layer forms.
+    /// // Arrange: P256Declaration over admitted P256Settings.
+    /// // Act: query admits_message_form for UpstreamIngestEmptyContext, BaseChainExplicitContextIntent, BaseChainEip712DigestIntent, and PqAnchorRotationNonEmptyContext.
+    /// // Assert: accepted P-256 forms return true while BaseChainEip712DigestIntent and PqAnchorRotationNonEmptyContext return false.
+    /// use concrete_signature_p256::declaration::{P256Declaration, P256DeclarationParams};
+    /// use concrete_signature_p256::settings::{
+    ///     AdmitP256SettingsDeps, AdmitP256SettingsParams, P256SettingsError, admit_p256_settings,
+    /// };
+    /// use signature_port::declaration::SignatureMessageFormDescriptor;
+    ///
+    /// // Arrange
+    /// let settings = admit_p256_settings(
+    ///     &AdmitP256SettingsDeps {},
+    ///     AdmitP256SettingsParams {},
+    ///     serde_json::json!({}),
+    /// )?;
+    /// let declaration = P256Declaration::new(P256DeclarationParams { settings });
+    ///
+    /// // Act
+    /// let admits_ingest_empty =
+    ///     declaration.admits_message_form(SignatureMessageFormDescriptor::UpstreamIngestEmptyContext);
+    /// let admits_base_explicit = declaration
+    ///     .admits_message_form(SignatureMessageFormDescriptor::BaseChainExplicitContextIntent);
+    /// let admits_base_eip712 =
+    ///     declaration.admits_message_form(SignatureMessageFormDescriptor::BaseChainEip712DigestIntent);
+    /// let admits_pq_rotation = declaration
+    ///     .admits_message_form(SignatureMessageFormDescriptor::PqAnchorRotationNonEmptyContext);
+    ///
+    /// // Assert
+    /// assert!(admits_ingest_empty);
+    /// assert!(admits_base_explicit);
+    /// assert!(!admits_base_eip712);
+    /// assert!(!admits_pq_rotation);
+    /// # Ok::<(), P256SettingsError>(())
+    /// ```
+    #[must_use]
+    pub const fn admits_message_form(&self, message_form: SignatureMessageFormDescriptor) -> bool {
+        message_form.admits_scheme(P256_SCHEME_ID)
+    }
+
+    /// Returns `true` if `ECDSA P-256` admits `(layer_role, context_policy)`, requiring non-empty
+    /// `1..=255`-byte `ctx` on claim vouchers and `Base` intents while permitting both
+    /// `EmptyExternalStandard` (`0`-byte external standard `ctx`) and `RequiredNonEmpty` on
+    /// `LC08` upstream ingest attestations (`CR-03`, `LC08`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: CR-03, LC08, BRANCH-ADMIT-P256-CONTEXT-POLICY, BRANCH-REFUSE-DISALLOWED-CONTEXT-POLICY
+    /// // Contract: admits_context_policy permits EmptyExternalStandard and RequiredNonEmpty on UpstreamIngestAttestation and RequiredNonEmpty on BaseChainAccountAndIntent and ClaimVoucherAttestation, refusing EmptyExternalStandard on context-mandatory layers and all disallowed layers.
+    /// // Arrange: P256Declaration over admitted P256Settings.
+    /// // Act: query admits_context_policy across admitted and disallowed (layer_role, context_policy) pairs.
+    /// // Assert: (UpstreamIngestAttestation, EmptyExternalStandard) and (BaseChainAccountAndIntent, RequiredNonEmpty) return true; (BaseChainAccountAndIntent, EmptyExternalStandard) and (HandshakeAndContent, RequiredNonEmpty) return false.
+    /// use concrete_signature_p256::declaration::{P256Declaration, P256DeclarationParams};
+    /// use concrete_signature_p256::settings::{
+    ///     AdmitP256SettingsDeps, AdmitP256SettingsParams, P256SettingsError, admit_p256_settings,
+    /// };
+    /// use signature_port::declaration::{SignatureContextPolicy, SignatureLayerRole};
+    ///
+    /// // Arrange
+    /// let settings = admit_p256_settings(
+    ///     &AdmitP256SettingsDeps {},
+    ///     AdmitP256SettingsParams {},
+    ///     serde_json::json!({}),
+    /// )?;
+    /// let declaration = P256Declaration::new(P256DeclarationParams { settings });
+    ///
+    /// // Act
+    /// let admits_ingest_empty = declaration.admits_context_policy(
+    ///     SignatureLayerRole::UpstreamIngestAttestation,
+    ///     SignatureContextPolicy::EmptyExternalStandard,
+    /// );
+    /// let admits_base_non_empty = declaration.admits_context_policy(
+    ///     SignatureLayerRole::BaseChainAccountAndIntent,
+    ///     SignatureContextPolicy::RequiredNonEmpty,
+    /// );
+    /// let admits_base_empty = declaration.admits_context_policy(
+    ///     SignatureLayerRole::BaseChainAccountAndIntent,
+    ///     SignatureContextPolicy::EmptyExternalStandard,
+    /// );
+    /// let admits_handshake_non_empty = declaration.admits_context_policy(
+    ///     SignatureLayerRole::HandshakeAndContent,
+    ///     SignatureContextPolicy::RequiredNonEmpty,
+    /// );
+    ///
+    /// // Assert
+    /// assert!(admits_ingest_empty);
+    /// assert!(admits_base_non_empty);
+    /// assert!(!admits_base_empty);
+    /// assert!(!admits_handshake_non_empty);
+    /// # Ok::<(), P256SettingsError>(())
+    /// ```
+    #[must_use]
+    pub const fn admits_context_policy(
+        &self,
+        layer_role: SignatureLayerRole,
+        context_policy: SignatureContextPolicy,
+    ) -> bool {
+        layer_role.admits_context_policy(P256_SCHEME_ID, context_policy)
+    }
+}

@@ -1,26 +1,16 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
-     Running unittests src\lib.rs (.agent\worktrees\wt-7\target\debug\deps\plan_orchestrator-b65a0c6908065688.exe)
+   Compiling concrete-signature-p256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-5\packages\concrete-signature-p256)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.10s
+     Running unittests src\lib.rs (.agent\worktrees\wt-5\target\debug\deps\concrete_signature_p256-e05cf3425ff38463.exe)
 
-running 19 tests
-test error::test::failure_disposition_recovery_predicates_match_custody_policy ... ok
-test error::test::family_identifier_try_from_name_round_trips_and_rejects_unknown_spellings ... ok
-test error::test::slot_name_admission_and_formatting_enforce_bounds_and_charset ... ok
-test error::test::validation_error_display_covers_all_variants_secret_freely ... ok
-test error::test::stage_id_admission_and_formatting_enforce_bounds_and_charset ... ok
-test error::test_compensation_and_recovery::compensation_stage_failure_validates_scope_and_preserves_opaque_source ... ok
-test error::test_composition_refusal::composition_refusal_downcast_equality_and_secret_free_formatting ... ok
-test error::test_config_and_service_refusals::configuration_refusal_attribution_and_recovery_actions_match_detail ... ok
-test error::test_composition_refusal::composition_refusal_attribution_and_recovery_action_match_contract ... ok
-test error::test_composition_refusal::composition_refusal_fold_admission_validates_cycles_and_variants ... ok
-test error::test::closed_set_identifiers_preserve_strict_order_and_canonical_spellings ... ok
-test error::test_config_and_service_refusals::configuration_refusal_intake_validates_invariants_and_admits_all_variants ... ok
-test error::test_config_and_service_refusals::configuration_refusal_downcast_equality_and_secret_free_formatting ... ok
-test error::test_config_and_service_refusals::service_declaration_refusal_accessors_downcast_equality_and_formatting ... ok
-test error::test_compensation_and_recovery::recovered_single_use_input_moves_wrapper_without_exposing_secret_bytes ... ok
-test error::test_orchestrator_error::orchestrator_error_accessors_and_recovery_actions_cover_all_dispositions ... ok
-test error::test_orchestrator_error::orchestrator_error_downcasts_trigger_and_compensation_sources_by_type_and_stage ... ok
-test error::test_orchestrator_error::orchestrator_error_extracts_single_use_inputs_and_formats_secret_freely ... ok
-test error::test_orchestrator_error::orchestrator_error_try_new_enforces_all_construction_invariants ... ok
+running 8 tests
+test declaration::test::static_capability_projections_match_constants_and_sealed_member_declaration ... ok
+test declaration::test_admission::admits_context_policy_partitions_full_layer_policy_matrix ... ok
+test declaration::test::accessors_return_bound_settings_borrowed_declaration_and_owned_declaration ... ok
+test declaration::test_admission::admits_layer_role_partitions_admitted_and_disallowed_layer_roles ... ok
+test declaration::test_admission::admits_message_form_partitions_accepted_and_disallowed_message_forms ... ok
+test declaration::test::static_slot_form_projections_match_p256_bounds_and_secret_custody ... ok
+test declaration::test::new_seals_admitted_settings_and_complete_p256_member_declaration ... ok
+test declaration::test::canonical_ordering_is_deterministic_across_params_declarations_and_static_arrays ... ok
 
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
 

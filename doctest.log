@@ -1,17 +1,18 @@
-   Compiling plan-orchestrator v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-7\packages\plan-orchestrator)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.78s
-   Doc-tests plan_orchestrator
+   Compiling concrete-signature-p256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-5\packages\concrete-signature-p256)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.49s
+   Doc-tests concrete_signature_p256
 
-running 8 tests
-test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ConfigurationRefusal (line 98) ... ok
-test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::CompositionRefusal (line 310) ... ok
-test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ServiceDeclarationRefusal (line 145) ... ok
-test packages\plan-orchestrator\src\error\interface.rs - error::interface::SlotName (line 335) ... ok
-test packages\plan-orchestrator\src\error\interface.rs - error::interface::OrchestratorFailureDisposition (line 176) ... ok
-test packages\plan-orchestrator\src\error\interface.rs - error::interface::OrchestratorFamilyIdentifier (line 24) ... ok
-test packages\plan-orchestrator\src\error\interface.rs - error::interface::StageId (line 293) ... ok
-test packages\plan-orchestrator\src\error\interface_runtime.rs - error::interface_runtime::OrchestratorError (line 94) ... ok
+running 9 tests
+test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_layer_role (line 339) ... ok
+test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256Settings (line 36) ... ok
+test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::new (line 147) ... ok
+test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256SettingsError (line 110) ... ok
+test packages\concrete-signature-p256\src\settings\mod.rs - settings::admit_p256_settings (line 193) ... ok
+test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256NonObjectJsonKind (line 72) ... ok
+test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_message_form (line 386) ... ok
+test packages\concrete-signature-p256\src\declaration\interface.rs - declaration::interface::P256Declaration (line 119) ... ok
+test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_context_policy (line 435) ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 4.60s; merged doctests compilation took 4.47s
+all doctests ran in 1.70s; merged doctests compilation took 1.56s
