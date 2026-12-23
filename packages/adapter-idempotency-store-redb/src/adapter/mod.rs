@@ -30,7 +30,7 @@
 //! Architectural surface and owned types in `interface.rs`, `mod.rs`, and `mock.rs` (zero sibling concrete/adapter types, zero vendor `redb` types, zero production `Default` implementations, zero `Arc`/`Rc` outside `AtRestCipherCallDeps` required by [`at_rest_cipher_port::call`]):
 //! - Named collaborator and return aliases in `interface.rs`:
 //!   - `OwnedFilesystemPort = Box<dyn IFilesystemPort>` over `IFilesystemPort` from [`filesystem_port::port`], borrowed alongside `FilesystemDeclaration` into a per-call `CallFilesystemDeps` for [`filesystem_port::call`].
-//!   - `RedbIdempotencyStoreAdapterReturn = Result<RedbIdempotencyStoreAdapter, RedbIdempotencyStoreError>` over `RedbIdempotencyStoreError` from [`crate::error`].
+//!   - `RedbIdempotencyStoreAdapterReturn = Result<RedbIdempotencyStoreAdapter, Box<RedbIdempotencyStoreError>>` over `RedbIdempotencyStoreError` from [`crate::error`].
 //! - Adapter constructor parameter object and adapter struct:
 //!   - `RedbIdempotencyStoreAdapterConstructorParams` (`!Clone`, `!Copy`, `Send + Sync + 'static`, secret-free `std::fmt::Debug` omitting raw secrets and opaque handles):
 //!     - `pub declaration: RedbIdempotencyStoreDeclaration` from [`crate::declaration`] (required to carry `RedbDeclarationScopeKind::HolderScoped`);
@@ -140,6 +140,57 @@
 //!   Dependency: `LapsedStageLease::classify` and `LapsedSagaLease::classify` in [`idempotency_store_port::declaration`], `DeduplicationDescriptorSummary::from_identity` and `RecoveredSingleUseSlotSummary::from_slot_form` in [`idempotency_store_port::error`], `call_clock` in [`clock_port::call`], private `redb` read transaction, and `tracing`.
 //!   Outcome: returns `Ok(IdempotencyStoreOutput::LapsedRecordsListed)` carrying strictly ascending unique `entries` and accurate `next_cursor` (`XA-03`, `CR-07`).
 //! - `BRANCH-PURGE-EXPIRED-RECORDS-SETTLED-ONLY`: Condition: `PurgeExpiredRecords` scans `stage_leases_and_outcomes` or `saga_runs` with `batch_limit` (`1..=declaration.max_scan_batch_records()`).
-//!   Decision: selects up to `batch_limit` settled stage records or terminal (`Completed`/`CompensatedAborted`) saga records whose `retention_expires_at_unix_millis <= observed_at_unix_millis` (never evicting unsettled in-flight/lapsed leases or `EscalatedUnresolvable` saga runs), erases each unclaimed encrypted single-use output slot via `call_at_rest_cipher` `Erase(AtRestErasureReason::LeaseExpired)` and scrubs any retained `EncryptedMultiUse` output slots while accumulating `erased_encrypted_slot_count` via checked `u32::checked_add`, deletes the purged rows from `redb`, sets `has_more_expired` accurately, persists via `call_filesystem` when any row was deleted, and emits setting-named `tracing` events naming `"retention_duration_millis"` and `RedbSettingKey::MaxScanBatchRecords.name()` (`XA-03`, `CR-07`).
+//!   Decision: selects up to `batch_limit` settled stage records or terminal (`Completed`/`CompensatedAborted`) saga records whose `retention_expires_at_unix_millis <= observed_at_unix_millis` (never evicting unsettled in-flight/lapsed leases or `EscalatedUnresolvable` saga runs), sets `has_more_expired` accurately, deletes the purged rows from `redb` and persists via `call_filesystem` when any row was selected, then erases each purged stage row's unclaimed encrypted single-use output slots via `call_at_rest_cipher` `Erase(AtRestErasureReason::LeaseExpired)` and accounts for retained `EncryptedMultiUse` output slots while accumulating `erased_encrypted_slot_count` via checked `u32::checked_add` (returning `SettledPostEffect` on post-commit overflow), and emits setting-named `tracing` events naming `"retention_duration_millis"` and `RedbSettingKey::MaxScanBatchRecords.name()` (`XA-03`, `CR-07`).
 //!   Dependency: `call_clock` in [`clock_port::call`], `call_at_rest_cipher` in [`at_rest_cipher_port::call`], `call_filesystem` in [`filesystem_port::call`], private `redb` write transaction, and `tracing`.
 //!   Outcome: returns `Ok(IdempotencyStoreOutput::ExpiredRecordsPurged)` carrying exact `purged_record_count`, `erased_encrypted_slot_count`, and `has_more_expired` (`XA-03`, `CR-07`).
+
+mod adapter_impl;
+mod codec_protocol;
+mod codec_rows;
+mod codec_views;
+mod codec_voucher;
+mod coordinator;
+mod custody;
+mod custody_digest;
+mod custody_ops;
+mod inner_fs;
+mod inner_ports;
+mod intake;
+mod intake_validate;
+mod interface;
+mod invoke_claim;
+mod invoke_maintenance;
+mod invoke_resume;
+mod invoke_saga;
+mod invoke_settle;
+mod invoke_stage;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod storage;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_invoke_failures;
+#[cfg(test)]
+mod test_live;
+#[cfg(test)]
+mod test_purge;
+#[cfg(test)]
+mod test_saga_and_maintenance;
+#[cfg(test)]
+mod test_stage_lifecycle;
+
+pub use self::interface::{
+    OwnedFilesystemPort, REDB_ADAPTER_INVOKE_SPAN_NAME, REDB_STORE_DIRECTORY_SEGMENT,
+    REDB_STORE_FILE_SUFFIX, REDB_STORED_RECORD_FORMAT_VERSION, RedbIdempotencyStoreAdapter,
+    RedbIdempotencyStoreAdapterConstructorParams, RedbIdempotencyStoreAdapterReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    RedbIdempotencyStoreAdapterConstructorParamsOverrides, build_redb_idempotency_store_adapter,
+    build_redb_idempotency_store_adapter_constructor_params,
+};
