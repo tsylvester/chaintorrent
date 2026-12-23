@@ -1,2 +1,2 @@
-    Checking adapter-idempotency-store-redb v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-settings\packages\adapter-idempotency-store-redb)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.83s
+    Checking adapter-at-rest-cipher-aes-gcm v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-aes-gcm-settings\packages\adapter-at-rest-cipher-aes-gcm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.25s

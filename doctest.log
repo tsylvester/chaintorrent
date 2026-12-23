@@ -1,15 +1,17 @@
     Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s
-   Doc-tests adapter_idempotency_store_redb
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.60s
+   Doc-tests adapter_at_rest_cipher_aes_gcm
 
 running 6 tests
-test packages\adapter-idempotency-store-redb\src\settings\interface.rs - settings::interface::RedbSettingKey (line 85) ... ok
-test packages\adapter-idempotency-store-redb\src\settings\interface.rs - settings::interface::ExpectedJsonValueKind (line 203) ... ok
-test packages\adapter-idempotency-store-redb\src\settings\mod.rs - settings::admit_redb_idempotency_store_settings (line 289) ... ok
-test packages\adapter-idempotency-store-redb\src\settings\interface.rs - settings::interface::RedbSettingsAdmissionError (line 345) ... ok
-test packages\adapter-idempotency-store-redb\src\settings\interface.rs - settings::interface::JsonValueKind (line 154) ... ok
-test packages\adapter-idempotency-store-redb\src\settings\interface.rs - settings::interface::RedbIdempotencyStoreSettings (line 264) ... ok
+test packages\adapter-at-rest-cipher-aes-gcm\src\settings\interface.rs - settings::interface::Aes256GcmAtRestSettingsJsonType (line 187) ... ok
+test packages\adapter-at-rest-cipher-aes-gcm\src\settings\interface.rs - settings::interface::Aes256GcmAtRestSettingsField (line 128) ... ok
+test packages\adapter-at-rest-cipher-aes-gcm\src\settings\mod.rs - settings::admit_aes_256_gcm_at_rest_settings (line 266) ... ok
+test packages\adapter-at-rest-cipher-aes-gcm\src\settings\interface.rs - settings::interface::Aes256GcmAtRestSettingsError (line 347) ... ok
+test packages\adapter-at-rest-cipher-aes-gcm\src\settings\interface.rs - settings::interface::Aes256GcmAtRestSettings (line 237) ... ok
+test packages\adapter-at-rest-cipher-aes-gcm\src\settings\interface.rs - settings::interface::Aes256GcmAtRestSettingsSchemaVersion (line 60) ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 2.76s; merged doctests compilation took 2.51s
+all doctests ran in 1.66s; merged doctests compilation took 1.53s

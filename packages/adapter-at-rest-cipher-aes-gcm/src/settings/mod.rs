@@ -101,3 +101,387 @@
 //!   Decision: applies declared shipped defaults for omitted optional fields (`BTreeSet::new()` for `allowed_device_roles`, `BTreeSet::from(AtRestCipherOperation::ALL)` for `allowed_operations`, `DEFAULT_AES_256_GCM_CALL_DEADLINE_MILLIS` for `call_deadline_millis`, `DEFAULT_AES_256_GCM_MAX_PLAINTEXT_BYTES` for `max_plaintext_bytes`, and `DEFAULT_AES_256_GCM_MANAGED_KEY_SLOTS` when any `HolderManagedSlot` purpose is admitted or `0` for `PairwiseReaderSync`-only scopes), preserves every valid explicit value via checked `usize::try_from`, and constructs immutable `Aes256GcmAtRestSettings`.
 //!   Dependency: `AtRestCipherOperation::ALL`, `AtRestCustodyPurpose::key_binding_mode`, and `MAX_AT_REST_PLAINTEXT_BYTES` in [`at_rest_cipher_port::declaration`], plus `usize::try_from`.
 //!   Outcome: returns `Ok(AdmitAes256GcmAtRestSettingsSuccessReturn { settings })`.
+
+mod error_fmt;
+mod identifiers;
+mod intake;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit_intake;
+#[cfg(test)]
+mod test_admit_scope_and_bounds;
+
+use std::collections::BTreeSet;
+use std::time::Duration;
+
+use at_rest_cipher_port::declaration::{
+    AtRestCipherIdentifier, AtRestCipherOperation, AtRestContextFormDescriptor,
+    AtRestCustodyPurpose, AtRestKeyBindingMode, DeviceCustodyRole, MAX_AT_REST_PLAINTEXT_BYTES,
+    MAX_PAIRWISE_ENVELOPE_SYNC_PLAINTEXT_BYTES, MIN_AT_REST_PLAINTEXT_BYTES,
+};
+
+use self::intake::{checked_usize_in_bounds, narrow_settings_payload};
+pub use self::interface::{
+    AdmitAes256GcmAtRestSettingsDeps, AdmitAes256GcmAtRestSettingsErrorReturn,
+    AdmitAes256GcmAtRestSettingsFn, AdmitAes256GcmAtRestSettingsParams,
+    AdmitAes256GcmAtRestSettingsPayload, AdmitAes256GcmAtRestSettingsReturn,
+    AdmitAes256GcmAtRestSettingsSuccessReturn, Aes256GcmAtRestSettings,
+    Aes256GcmAtRestSettingsError, Aes256GcmAtRestSettingsField, Aes256GcmAtRestSettingsJsonType,
+    Aes256GcmAtRestSettingsSchemaVersion, Aes256GcmSettingsFieldAdmissionReturn,
+    Aes256GcmSettingsJsonTypeAdmissionReturn, Aes256GcmSettingsSchemaVersionAdmissionReturn,
+    DEFAULT_AES_256_GCM_CALL_DEADLINE_MILLIS, DEFAULT_AES_256_GCM_MANAGED_KEY_SLOTS,
+    DEFAULT_AES_256_GCM_MAX_PLAINTEXT_BYTES, MAX_AES_256_GCM_CALL_DEADLINE_MILLIS,
+    MAX_AES_256_GCM_MANAGED_KEY_SLOTS, MAX_AES_256_GCM_SETTINGS_DOCUMENT_BYTES,
+    MAX_AES_256_GCM_SETTINGS_IDENTIFIER_TEXT_BYTES, MAX_AES_256_GCM_SETTINGS_OBJECT_KEYS,
+    MIN_AES_256_GCM_CALL_DEADLINE_MILLIS, MIN_AES_256_GCM_MANAGED_KEY_SLOTS,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    Aes256GcmMalformedSettingsStrategy, Aes256GcmSettingsDocumentStrategy,
+    Aes256GcmSettingsRegressionCase,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AES_256_GCM_SETTINGS_REGRESSION_CASES, AdmitAes256GcmAtRestSettingsDepsOverrides,
+    AdmitAes256GcmAtRestSettingsParamsOverrides, AdmitAes256GcmAtRestSettingsPayloadCorruptions,
+    AdmitAes256GcmAtRestSettingsPayloadOverrides,
+    AdmitAes256GcmAtRestSettingsSuccessReturnOverrides, Aes256GcmAtRestSettingsOverrides,
+    Aes256GcmSettingsRegressionCaseOverrides, arb_malformed_aes_256_gcm_settings_document,
+    arb_valid_aes_256_gcm_settings_document, build_admit_aes_256_gcm_at_rest_settings_deps,
+    build_admit_aes_256_gcm_at_rest_settings_params,
+    build_admit_aes_256_gcm_at_rest_settings_payload,
+    build_admit_aes_256_gcm_at_rest_settings_success_return, build_aes_256_gcm_at_rest_settings,
+    build_aes_256_gcm_settings_regression_case, build_valid_aes_256_gcm_settings_json,
+    invalidate_admit_aes_256_gcm_at_rest_settings_payload, mock_admit_aes_256_gcm_at_rest_settings,
+};
+
+impl Aes256GcmAtRestSettings {
+    /// Fixed [`AtRestCipherIdentifier`] implemented by this adapter (`AtRestCipherIdentifier::Aes256Gcm`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> AtRestCipherIdentifier {
+        AtRestCipherIdentifier::Aes256Gcm
+    }
+
+    /// Admitted settings-document schema version.
+    #[must_use]
+    pub const fn schema_version(&self) -> Aes256GcmAtRestSettingsSchemaVersion {
+        self.schema_version
+    }
+
+    /// Non-empty ordered set of admitted custody purposes.
+    #[must_use]
+    pub fn allowed_purposes(&self) -> &BTreeSet<AtRestCustodyPurpose> {
+        &self.allowed_purposes
+    }
+
+    /// Coherent ordered set of admitted device custody roles.
+    #[must_use]
+    pub fn allowed_device_roles(&self) -> &BTreeSet<DeviceCustodyRole> {
+        &self.allowed_device_roles
+    }
+
+    /// Non-empty ordered set of admitted cipher operations.
+    #[must_use]
+    pub fn allowed_operations(&self) -> &BTreeSet<AtRestCipherOperation> {
+        &self.allowed_operations
+    }
+
+    /// Admitted per-call operational deadline in milliseconds.
+    #[must_use]
+    pub const fn call_deadline_millis(&self) -> u64 {
+        self.call_deadline_millis
+    }
+
+    /// Admitted per-call operational deadline as [`Duration`].
+    #[must_use]
+    pub const fn call_deadline(&self) -> Duration {
+        Duration::from_millis(self.call_deadline_millis)
+    }
+
+    /// Admitted maximum plaintext byte ceiling.
+    #[must_use]
+    pub const fn max_plaintext_bytes(&self) -> usize {
+        self.max_plaintext_bytes
+    }
+
+    /// Admitted maximum in-memory adapter-managed erasable key slots (`0` for `PairwiseReaderSync`-only scopes).
+    #[must_use]
+    pub const fn max_managed_key_slots(&self) -> usize {
+        self.max_managed_key_slots
+    }
+
+    /// Reports whether `operation` is admitted by this holder scope.
+    #[must_use]
+    pub fn admits_operation(&self, operation: AtRestCipherOperation) -> bool {
+        self.allowed_operations.contains(&operation)
+    }
+
+    /// Reports whether `context_form` is admitted by both `allowed_purposes` and (when applicable) `allowed_device_roles`.
+    #[must_use]
+    pub fn admits_context_form(&self, context_form: AtRestContextFormDescriptor) -> bool {
+        if !self.allowed_purposes.contains(&context_form.purpose()) {
+            return false;
+        }
+        match context_form.device_role() {
+            None => true,
+            Some(role) => self.allowed_device_roles.contains(&role),
+        }
+    }
+
+    /// Collects every member of [`AtRestContextFormDescriptor::ALL`] admitted by [`Self::admits_context_form`].
+    #[must_use]
+    pub fn admitted_context_forms(&self) -> BTreeSet<AtRestContextFormDescriptor> {
+        AtRestContextFormDescriptor::ALL
+            .into_iter()
+            .filter(|&context_form| self.admits_context_form(context_form))
+            .collect()
+    }
+
+    /// Reports whether any admitted purpose uses [`AtRestKeyBindingMode::HolderManagedSlot`].
+    #[must_use]
+    pub fn has_holder_managed_slot_purpose(&self) -> bool {
+        purposes_require_managed_key_slots(&self.allowed_purposes)
+    }
+}
+
+fn purposes_require_managed_key_slots(purposes: &BTreeSet<AtRestCustodyPurpose>) -> bool {
+    purposes
+        .iter()
+        .any(|purpose| match purpose.key_binding_mode() {
+            AtRestKeyBindingMode::HolderManagedSlot => true,
+            AtRestKeyBindingMode::PairwiseSessionDerived => false,
+        })
+}
+
+/// Narrows an untrusted [`serde_json::Value`] configuration document into an immutable, holder-scoped [`Aes256GcmAtRestSettings`] ahead of the composition-root fold (`CR-07`, `IW-05`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-07, IW-05, BRANCH-ADMIT-SUCCESS-WITH-EXPLICIT-OR-DEFAULT-SETTINGS, BRANCH-ADMIT-REFUSE-EMPTY-OR-INCOHERENT-HOLDER-SCOPE, BRANCH-ADMIT-REFUSE-OUT-OF-BOUNDS-OPERATIONAL-SETTING
+/// // Contract: admit_aes_256_gcm_at_rest_settings admits coherent holder scopes with explicit or default bounds while refusing incoherent roles and out-of-bounds settings.
+/// // Arrange: a valid Root HolderKeyring document, an incoherent Reader-less PairwiseReaderSync document, and an out-of-bounds call_deadline_millis document.
+/// // Act: invoke admit_aes_256_gcm_at_rest_settings on all three documents.
+/// // Assert: the coherent document succeeds with shipped defaults while the incoherent and out-of-bounds documents return exact configuration refusals.
+/// use adapter_at_rest_cipher_aes_gcm::settings::{
+///     AdmitAes256GcmAtRestSettingsDeps, AdmitAes256GcmAtRestSettingsParams,
+///     Aes256GcmAtRestSettingsError, DEFAULT_AES_256_GCM_CALL_DEADLINE_MILLIS,
+///     DEFAULT_AES_256_GCM_MANAGED_KEY_SLOTS, MAX_AES_256_GCM_CALL_DEADLINE_MILLIS,
+///     MIN_AES_256_GCM_CALL_DEADLINE_MILLIS, admit_aes_256_gcm_at_rest_settings,
+/// };
+/// use at_rest_cipher_port::declaration::AtRestCustodyPurpose;
+///
+/// // Arrange
+/// let deps = AdmitAes256GcmAtRestSettingsDeps {};
+/// let params = AdmitAes256GcmAtRestSettingsParams {};
+/// let valid = serde_json::json!({
+///     "schema_version": "v1",
+///     "allowed_purposes": ["holder_keyring"],
+///     "allowed_device_roles": ["root"]
+/// });
+/// let missing_reader = serde_json::json!({
+///     "schema_version": "v1",
+///     "allowed_purposes": ["pairwise_reader_sync"]
+/// });
+/// let bad_deadline = serde_json::json!({
+///     "schema_version": "v1",
+///     "allowed_purposes": ["in_flight_lease"],
+///     "call_deadline_millis": 5
+/// });
+///
+/// // Act
+/// let ok = admit_aes_256_gcm_at_rest_settings(&deps, params, valid)?;
+/// let err_role = admit_aes_256_gcm_at_rest_settings(&deps, params, missing_reader);
+/// let err_deadline = admit_aes_256_gcm_at_rest_settings(&deps, params, bad_deadline);
+///
+/// // Assert
+/// assert_eq!(ok.settings.call_deadline_millis(), DEFAULT_AES_256_GCM_CALL_DEADLINE_MILLIS);
+/// assert_eq!(ok.settings.max_managed_key_slots(), DEFAULT_AES_256_GCM_MANAGED_KEY_SLOTS);
+/// assert_eq!(
+///     err_role,
+///     Err(Aes256GcmAtRestSettingsError::MissingDeviceRoleForPurpose {
+///         purpose: AtRestCustodyPurpose::PairwiseReaderSync,
+///     })
+/// );
+/// assert_eq!(
+///     err_deadline,
+///     Err(Aes256GcmAtRestSettingsError::CallDeadlineOutOfBounds {
+///         actual_millis: 5,
+///         min_millis: MIN_AES_256_GCM_CALL_DEADLINE_MILLIS,
+///         max_millis: MAX_AES_256_GCM_CALL_DEADLINE_MILLIS,
+///     })
+/// );
+/// Ok::<(), Aes256GcmAtRestSettingsError>(())
+/// ```
+pub fn admit_aes_256_gcm_at_rest_settings(
+    deps: &AdmitAes256GcmAtRestSettingsDeps,
+    params: AdmitAes256GcmAtRestSettingsParams,
+    payload: serde_json::Value,
+) -> AdmitAes256GcmAtRestSettingsReturn {
+    let AdmitAes256GcmAtRestSettingsDeps {} = deps;
+    let AdmitAes256GcmAtRestSettingsParams {} = params;
+
+    let narrowed = narrow_settings_payload(payload)?;
+
+    if narrowed.allowed_purposes.is_empty() {
+        return Err(Aes256GcmAtRestSettingsError::EmptyAllowedPurposes);
+    }
+
+    let allowed_operations = match narrowed.allowed_operations {
+        Some(operations) => {
+            if operations.is_empty() {
+                return Err(Aes256GcmAtRestSettingsError::EmptyAllowedOperations);
+            }
+            operations
+        }
+        None => BTreeSet::from(AtRestCipherOperation::ALL),
+    };
+
+    let allowed_device_roles = narrowed.allowed_device_roles.unwrap_or_default();
+    let has_keyring = narrowed
+        .allowed_purposes
+        .contains(&AtRestCustodyPurpose::HolderKeyring);
+    let has_pairwise = narrowed
+        .allowed_purposes
+        .contains(&AtRestCustodyPurpose::PairwiseReaderSync);
+
+    if has_keyring && allowed_device_roles.is_empty() {
+        return Err(Aes256GcmAtRestSettingsError::MissingDeviceRoleForPurpose {
+            purpose: AtRestCustodyPurpose::HolderKeyring,
+        });
+    }
+    if has_pairwise && !allowed_device_roles.contains(&DeviceCustodyRole::Reader) {
+        return Err(Aes256GcmAtRestSettingsError::MissingDeviceRoleForPurpose {
+            purpose: AtRestCustodyPurpose::PairwiseReaderSync,
+        });
+    }
+    if allowed_device_roles.contains(&DeviceCustodyRole::Root) && !has_keyring {
+        return Err(Aes256GcmAtRestSettingsError::UnusedDeviceRoleForPurposes {
+            role: DeviceCustodyRole::Root,
+        });
+    }
+    if allowed_device_roles.contains(&DeviceCustodyRole::Reader) && !has_keyring && !has_pairwise {
+        return Err(Aes256GcmAtRestSettingsError::UnusedDeviceRoleForPurposes {
+            role: DeviceCustodyRole::Reader,
+        });
+    }
+
+    let call_deadline_millis = match narrowed.call_deadline_millis {
+        Some(actual_millis) => {
+            if !(MIN_AES_256_GCM_CALL_DEADLINE_MILLIS..=MAX_AES_256_GCM_CALL_DEADLINE_MILLIS)
+                .contains(&actual_millis)
+            {
+                tracing::warn!(
+                    member = AtRestCipherIdentifier::Aes256Gcm.name(),
+                    setting = Aes256GcmAtRestSettingsField::CallDeadlineMillis.name(),
+                    actual_millis,
+                    min_millis = MIN_AES_256_GCM_CALL_DEADLINE_MILLIS,
+                    max_millis = MAX_AES_256_GCM_CALL_DEADLINE_MILLIS,
+                    "refused out-of-bounds AES-256-GCM call_deadline_millis setting"
+                );
+                return Err(Aes256GcmAtRestSettingsError::CallDeadlineOutOfBounds {
+                    actual_millis,
+                    min_millis: MIN_AES_256_GCM_CALL_DEADLINE_MILLIS,
+                    max_millis: MAX_AES_256_GCM_CALL_DEADLINE_MILLIS,
+                });
+            }
+            actual_millis
+        }
+        None => DEFAULT_AES_256_GCM_CALL_DEADLINE_MILLIS,
+    };
+
+    let effective_min_plaintext_bytes = if has_pairwise {
+        MAX_PAIRWISE_ENVELOPE_SYNC_PLAINTEXT_BYTES
+    } else {
+        MIN_AT_REST_PLAINTEXT_BYTES
+    };
+    let max_plaintext_bytes = match narrowed.max_plaintext_bytes {
+        Some(actual_bytes) => {
+            let Some(admitted_bytes) = checked_usize_in_bounds(
+                actual_bytes,
+                effective_min_plaintext_bytes,
+                MAX_AT_REST_PLAINTEXT_BYTES,
+            ) else {
+                tracing::warn!(
+                    member = AtRestCipherIdentifier::Aes256Gcm.name(),
+                    setting = Aes256GcmAtRestSettingsField::MaxPlaintextBytes.name(),
+                    actual_bytes,
+                    min_bytes = effective_min_plaintext_bytes,
+                    max_bytes = MAX_AT_REST_PLAINTEXT_BYTES,
+                    "refused out-of-bounds AES-256-GCM max_plaintext_bytes setting"
+                );
+                return Err(Aes256GcmAtRestSettingsError::MaxPlaintextBytesOutOfBounds {
+                    actual_bytes,
+                    min_bytes: effective_min_plaintext_bytes,
+                    max_bytes: MAX_AT_REST_PLAINTEXT_BYTES,
+                });
+            };
+            admitted_bytes
+        }
+        None => DEFAULT_AES_256_GCM_MAX_PLAINTEXT_BYTES,
+    };
+
+    let requires_managed_slots = purposes_require_managed_key_slots(&narrowed.allowed_purposes);
+    let max_managed_key_slots = if requires_managed_slots {
+        match narrowed.max_managed_key_slots {
+            Some(actual_slots) => {
+                let Some(admitted_slots) = checked_usize_in_bounds(
+                    actual_slots,
+                    MIN_AES_256_GCM_MANAGED_KEY_SLOTS,
+                    MAX_AES_256_GCM_MANAGED_KEY_SLOTS,
+                ) else {
+                    tracing::warn!(
+                        member = AtRestCipherIdentifier::Aes256Gcm.name(),
+                        setting = Aes256GcmAtRestSettingsField::MaxManagedKeySlots.name(),
+                        actual_slots,
+                        min_slots = MIN_AES_256_GCM_MANAGED_KEY_SLOTS,
+                        max_slots = MAX_AES_256_GCM_MANAGED_KEY_SLOTS,
+                        "refused out-of-bounds AES-256-GCM max_managed_key_slots setting"
+                    );
+                    return Err(Aes256GcmAtRestSettingsError::ManagedKeySlotsOutOfBounds {
+                        actual_slots,
+                        min_slots: MIN_AES_256_GCM_MANAGED_KEY_SLOTS,
+                        max_slots: MAX_AES_256_GCM_MANAGED_KEY_SLOTS,
+                    });
+                };
+                admitted_slots
+            }
+            None => DEFAULT_AES_256_GCM_MANAGED_KEY_SLOTS,
+        }
+    } else {
+        match narrowed.max_managed_key_slots {
+            Some(configured_slots) if configured_slots > 0_u64 => {
+                tracing::warn!(
+                    member = AtRestCipherIdentifier::Aes256Gcm.name(),
+                    setting = Aes256GcmAtRestSettingsField::MaxManagedKeySlots.name(),
+                    configured_slots,
+                    "refused non-zero AES-256-GCM max_managed_key_slots for pairwise-only scope"
+                );
+                return Err(
+                    Aes256GcmAtRestSettingsError::ManagedKeySlotsForbiddenForPairwiseOnlyScope {
+                        configured_slots,
+                    },
+                );
+            }
+            Some(_) | None => 0_usize,
+        }
+    };
+
+    Ok(AdmitAes256GcmAtRestSettingsSuccessReturn {
+        settings: Aes256GcmAtRestSettings {
+            schema_version: narrowed.schema_version,
+            allowed_purposes: narrowed.allowed_purposes,
+            allowed_device_roles,
+            allowed_operations,
+            call_deadline_millis,
+            max_plaintext_bytes,
+            max_managed_key_slots,
+        },
+    })
+}

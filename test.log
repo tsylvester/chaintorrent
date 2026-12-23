@@ -1,29 +1,21 @@
 info: experimental features enabled: wrapper-scripts
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
 ────────────
- Nextest run ID 28b5de77-d1b8-40c1-a2f9-c1b13455cf0c with nextest profile: measure
-    Starting 22 tests across 1 binary
-        PASS [   0.390s] ( 1/22) adapter-idempotency-store-redb settings::test_try_new::settings_try_new_refuses_call_deadline_outside_bounds
-        PASS [   0.396s] ( 2/22) adapter-idempotency-store-redb settings::test_proptest::valid_settings_regressions_and_proptest_strategies_admit_cleanly
-        PASS [   0.455s] ( 3/22) adapter-idempotency-store-redb settings::test::settings_admission_error_traits_display_and_source_invariants_hold
-        PASS [   0.470s] ( 4/22) adapter-idempotency-store-redb settings::test_try_new::settings_try_new_admits_valid_extrema_and_exposes_exact_accessors
-        PASS [   0.498s] ( 5/22) adapter-idempotency-store-redb settings::test_admit::admit_refuses_unknown_setting_key_within_key_count_limit
-        PASS [   0.501s] ( 6/22) adapter-idempotency-store-redb settings::test_admit_domain::admit_accepts_shipped_defaults_partial_overrides_and_explicit_boundary_settings
-        PASS [   0.513s] ( 7/22) adapter-idempotency-store-redb settings::test_admit_domain::admit_propagates_upstream_declaration_validation_refusals_intact
-        PASS [   0.513s] ( 8/22) adapter-idempotency-store-redb settings::test_admit::admit_refuses_oversized_capability_arrays_before_element_admission
-        PASS [   0.521s] ( 9/22) adapter-idempotency-store-redb settings::test::setting_key_refuses_unknown_spellings_closed
-        PASS [   0.522s] (10/22) adapter-idempotency-store-redb settings::test_admit::admit_refuses_missing_required_least_authority_keys_in_declaration_order
-        PASS [   0.525s] (11/22) adapter-idempotency-store-redb settings::test_admit::admit_refuses_object_with_more_than_max_keys_before_key_scan
-        PASS [   0.527s] (12/22) adapter-idempotency-store-redb settings::test::setting_key_admits_all_canonical_spellings_via_method_and_try_from
-        PASS [   0.527s] (13/22) adapter-idempotency-store-redb settings::test_proptest::malformed_settings_regressions_proptest_and_fuzz_seed_corpus_fail_closed
-        PASS [   0.536s] (14/22) adapter-idempotency-store-redb settings::test::closed_set_enums_and_settings_record_satisfy_canonical_ord_and_btreeset_order
-        PASS [   0.541s] (15/22) adapter-idempotency-store-redb settings::test_admit_domain::admit_refuses_out_of_bounds_call_deadline_and_scan_batch_including_above_u16_max
-        PASS [   0.547s] (16/22) adapter-idempotency-store-redb settings::test_admit::admit_refuses_duplicate_table_and_operation_entries
-        PASS [   0.551s] (17/22) adapter-idempotency-store-redb settings::test_admit::admit_refuses_invalid_field_types_across_string_array_and_u64_settings
-        PASS [   0.552s] (18/22) adapter-idempotency-store-redb settings::test_admit::admit_refuses_all_non_object_json_documents
-        PASS [   0.555s] (19/22) adapter-idempotency-store-redb settings::test::closed_set_spellings_and_declared_constants_match_specification
-        PASS [   0.555s] (20/22) adapter-idempotency-store-redb settings::test_try_new::settings_try_new_refuses_timing_policy_outside_declared_bounds
-        PASS [   0.558s] (21/22) adapter-idempotency-store-redb settings::test_try_new::settings_try_new_refuses_invalid_plan_params_and_preserves_declaration_source
-        PASS [   0.558s] (22/22) adapter-idempotency-store-redb settings::test_try_new::settings_try_new_refuses_scan_batch_outside_bounds
+ Nextest run ID 798813e0-8336-444e-8223-a61ee25c6cbb with nextest profile: measure
+    Starting 14 tests across 1 binary
+        PASS [   0.246s] ( 1/14) adapter-at-rest-cipher-aes-gcm settings::test::closed_identifiers_refuse_oversized_text_before_scanning
+        PASS [   0.260s] ( 2/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_intake::admit_refuses_too_many_oversized_and_unknown_top_level_keys
+        PASS [   0.282s] ( 3/14) adapter-at-rest-cipher-aes-gcm settings::test::closed_identifiers_refuse_unknown_spellings_and_unsupported_version_numbers
+        PASS [   0.284s] ( 4/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_intake::admit_refuses_missing_required_fields_and_wrong_field_types
+        PASS [   0.286s] ( 5/14) adapter-at-rest-cipher-aes-gcm settings::test::closed_identifiers_round_trip_spellings_version_numbers_and_ascending_order
+        PASS [   0.353s] ( 6/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_scope_and_bounds::admit_refuses_empty_and_incoherent_holder_scopes
+        PASS [   0.360s] ( 7/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_scope_and_bounds::admit_applies_shipped_defaults_and_preserves_explicit_boundary_extremes
+        PASS [   0.363s] ( 8/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_scope_and_bounds::admit_refuses_out_of_bounds_deadlines_plaintext_ceilings_and_managed_key_slots
+        PASS [   0.366s] ( 9/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_intake::admit_refuses_oversized_strings_oversized_arrays_unknown_spellings_and_duplicates
+        PASS [   0.371s] (10/14) adapter-at-rest-cipher-aes-gcm settings::test::admitted_settings_project_accessors_operations_and_context_forms_accurately
+        PASS [   0.381s] (11/14) adapter-at-rest-cipher-aes-gcm settings::test::test_support_builders_invalidator_function_mock_and_regression_cases_hold_invariants
+        PASS [   0.387s] (12/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_scope_and_bounds::seeded_proptest_admits_all_valid_documents_and_refuses_all_malformed_documents
+        PASS [   0.388s] (13/14) adapter-at-rest-cipher-aes-gcm settings::test::error_display_and_source_cover_all_variants_and_preserve_declaration_cause
+        PASS [   0.390s] (14/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_intake::admit_refuses_non_object_json_roots
 ────────────
-     Summary [   0.559s] 22 tests run: 22 passed, 0 skipped
+     Summary [   0.391s] 14 tests run: 14 passed, 0 skipped
