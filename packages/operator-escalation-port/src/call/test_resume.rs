@@ -29,7 +29,9 @@ use crate::port::{
     OperatorEscalationOutputOverrides, build_operator_escalation_output,
 };
 
-use super::test_harness::{SingleResponsePort, poll_future_with_telemetry, poll_ready_future};
+use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
+
+use super::test_harness::{SingleResponsePort, poll_ready_future};
 use super::{
     OperatorEscalationCallDepsOverrides, OperatorEscalationCallFn,
     OperatorEscalationCallParamsOverrides, OperatorEscalationCallPayloadOverrides,
@@ -44,14 +46,22 @@ use super::{
     mock_run_operator_escalation_producer_contract,
 };
 
-/// Covers: XA-04@v2, RO-05, BRANCH-CALL-RESUME-BY-KEY-PORT-ERROR
-/// Contract: on ResumeByKey, call_operator_escalation delegates directly to the selected member and propagates LiveLeaseConflict, ReplayedFailure, and live MemberSource errors intact.
-/// Arrange: three ResumeByKey cases returning LiveLeaseConflict, ReplayedFailure (with ObservedSettlementOutcome), and AmbiguousInFlightFailure MemberSource wrapping EmptyCompensationTrail.
-/// Act: invoke call_operator_escalation under ResumeByKey for each case.
-/// Assert: port receives ResumeByKey envelope, each returned error equals the whole expected outer OperatorEscalationError, and MemberSource downcasts to EmptyCompensationTrail.
+/// Covers: XA-04@v2, RO-05@v2, BRANCH-CALL-RESUME-BY-KEY-PORT-ERROR@v2
+/// Contract: on ResumeByKey, call_operator_escalation delegates directly to the selected member, emits the secret-free failure event inside the family-call instrumentation span, and propagates LiveLeaseConflict, ReplayedFailure, and live MemberSource errors intact.
+/// Arrange: three ResumeByKey cases returning LiveLeaseConflict, ReplayedFailure (with ObservedSettlementOutcome), and AmbiguousInFlightFailure MemberSource wrapping EmptyCompensationTrail, and ArmCaptureParams targeting "operator_escalation_port::call".
+/// Act: for each case, arm telemetry_capture::capture::arm, invoke call_operator_escalation under ResumeByKey on the arming thread, and finish the capture guard.
+/// Assert: port receives ResumeByKey envelope, each returned error equals the whole expected outer OperatorEscalationError, MemberSource downcasts to EmptyCompensationTrail, and captured telemetry records one INFO operator_escalation_call span (with balanced non-zero enter/exit counts) and one linked WARN failure event carrying parseable duration_us, canonical disposition/cause/optional refusal/dependency/recovery spellings, and no alert_form field.
 #[test]
 fn call_operator_escalation_surfaces_resume_by_key_port_errors_intact() {
     // Arrange
+    struct ExpectedFailureTelemetry {
+        disposition: &'static str,
+        cause_kind: &'static str,
+        refusal_kind: Option<&'static str>,
+        degraded_dependency: &'static str,
+        recovery_action: &'static str,
+    }
+
     let key = build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides::default());
     let observed_outcome =
         build_observed_settlement_outcome(ObservedSettlementOutcomeConstructorParamsOverrides {
@@ -89,6 +99,13 @@ fn call_operator_escalation_surfaces_resume_by_key_port_errors_intact() {
                 },
             )),
             None,
+            ExpectedFailureTelemetry {
+                disposition: "pre_effect_failure",
+                cause_kind: "refusal_detail",
+                refusal_kind: Some("live_lease_conflict"),
+                degraded_dependency: "durable_store",
+                recovery_action: "run_guided_repair",
+            },
         ),
         (
             "replayed_failure",
@@ -119,6 +136,13 @@ fn call_operator_escalation_surfaces_resume_by_key_port_errors_intact() {
                 },
             )),
             None,
+            ExpectedFailureTelemetry {
+                disposition: "settled_post_effect_failure",
+                cause_kind: "refusal_detail",
+                refusal_kind: Some("replayed_failure"),
+                degraded_dependency: "durable_store",
+                recovery_action: "inspect_store_root_permissions",
+            },
         ),
         (
             "member_source",
@@ -153,10 +177,17 @@ fn call_operator_escalation_surfaces_resume_by_key_port_errors_intact() {
                 },
             )),
             Some(OperatorEscalationDeclarationError::EmptyCompensationTrail),
+            ExpectedFailureTelemetry {
+                disposition: "ambiguous_in_flight_failure",
+                cause_kind: "member_source",
+                refusal_kind: None,
+                degraded_dependency: "local_ipc_channel",
+                recovery_action: "run_guided_repair",
+            },
         ),
     ];
 
-    for (label, port_err, expected_err, expected_downcast) in cases {
+    for (label, port_err, expected_err, expected_downcast, expected_telemetry) in cases {
         let port = Arc::new(SingleResponsePort::new(Err(port_err)));
         let port_handle = port.port_handle();
         let deps = build_operator_escalation_call_deps(OperatorEscalationCallDepsOverrides {
@@ -172,10 +203,16 @@ fn call_operator_escalation_surfaces_resume_by_key_port_errors_intact() {
                 idempotency_key: Some(key),
                 envelope: Some(OperatorEscalationInvocationEnvelope::ResumeByKey),
             });
+        let capture_params = build_arm_capture_params(ArmCaptureParamsOverrides {
+            targets: Some(vec!["operator_escalation_port::call".to_owned()]),
+            ..ArmCaptureParamsOverrides::default()
+        });
 
         // Act
-        let actual_err = poll_ready_future(call_operator_escalation(&deps, params, payload))
-            .expect_err("ResumeByKey error must propagate");
+        let capture_guard = arm(capture_params);
+        let call_outcome = poll_ready_future(call_operator_escalation(&deps, params, payload));
+        let captured = capture_guard.finish();
+        let actual_err = call_outcome.expect_err("ResumeByKey error must propagate");
         let received = port.take_received();
 
         // Assert
@@ -200,14 +237,66 @@ fn call_operator_escalation_surfaces_resume_by_key_port_errors_intact() {
             expected_downcast,
             "case {label}"
         );
+        assert_eq!(captured.spans.len(), 1, "case {label}");
+        assert_eq!(captured.events.len(), 1, "case {label}");
+        let [span] = captured.spans.as_slice() else {
+            panic!("expected one recorded operator_escalation_call span");
+        };
+        let [event] = captured.events.as_slice() else {
+            panic!("expected one recorded operator_escalation_call failure event");
+        };
+        assert_eq!(span.name, "operator_escalation_call", "case {label}");
+        assert_eq!(span.level, tracing::Level::INFO, "case {label}");
+        assert!(span.enter_count >= 1, "case {label}");
+        assert_eq!(span.exit_count, span.enter_count, "case {label}");
+        assert_eq!(
+            span.field("member_identifier"),
+            Some("operator_escalation_ipc"),
+            "case {label}"
+        );
+        assert_eq!(event.level, tracing::Level::WARN, "case {label}");
+        assert_eq!(event.parent_span_id, Some(span.id), "case {label}");
+        assert!(
+            event
+                .field("duration_us")
+                .and_then(|value| value.parse::<u64>().ok())
+                .is_some(),
+            "case {label}"
+        );
+        assert_eq!(
+            event.field("disposition"),
+            Some(expected_telemetry.disposition),
+            "case {label}"
+        );
+        assert_eq!(
+            event.field("cause_kind"),
+            Some(expected_telemetry.cause_kind),
+            "case {label}"
+        );
+        assert_eq!(
+            event.field("refusal_kind"),
+            expected_telemetry.refusal_kind,
+            "case {label}"
+        );
+        assert_eq!(
+            event.field("degraded_dependency"),
+            Some(expected_telemetry.degraded_dependency),
+            "case {label}"
+        );
+        assert_eq!(
+            event.field("recovery_action"),
+            Some(expected_telemetry.recovery_action),
+            "case {label}"
+        );
+        assert_eq!(event.field("alert_form"), None, "case {label}");
     }
 } // call_operator_escalation_surfaces_resume_by_key_port_errors_intact
 
-/// Covers: XA-04@v2, RO-05, BRANCH-CALL-RESUME-BY-KEY-SUCCESS
+/// Covers: XA-04@v2, RO-05@v2, BRANCH-CALL-RESUME-BY-KEY-SUCCESS@v2
 /// Contract: on ResumeByKey, call_operator_escalation dispatches key-only resumption directly to the selected member, emits the receipt_form completion event, and forwards Ok(output).
-/// Arrange: SingleResponsePort returning a ChainPqCompensationAlertDispatched DeduplicatedReplay receipt under ChainPq CompensationFailure plan_params and a SagaCompensation idempotency key.
-/// Act: invoke call_operator_escalation under ResumeByKey inside the telemetry-capture subscriber.
-/// Assert: port receives ResumeByKey envelope, outcome equals Ok(expected_output), and captured event carries parseable duration_us and receipt_form == "receipt_chain_pq_compensation_alert_dispatched" with no alert_form field.
+/// Arrange: SingleResponsePort returning a ChainPqCompensationAlertDispatched DeduplicatedReplay receipt under ChainPq CompensationFailure plan_params, a SagaCompensation idempotency key, and ArmCaptureParams targeting "operator_escalation_port::call".
+/// Act: arm telemetry_capture::capture::arm, invoke call_operator_escalation under ResumeByKey on the arming thread, and finish the capture guard.
+/// Assert: port receives ResumeByKey envelope, outcome equals Ok(expected_output), and captured telemetry records one INFO operator_escalation_call span (with balanced non-zero enter/exit counts, saga_compensation scope, and operator_escalation_ipc member) and one linked INFO event carrying parseable duration_us and receipt_form == "receipt_chain_pq_compensation_alert_dispatched" with no alert_form field.
 #[test]
 fn call_operator_escalation_forwards_resume_by_key_output_and_emits_completion_event() {
     // Arrange
@@ -247,9 +336,15 @@ fn call_operator_escalation_forwards_resume_by_key_output_and_emits_completion_e
         idempotency_key: Some(comp_key),
         envelope: Some(OperatorEscalationInvocationEnvelope::ResumeByKey),
     });
+    let capture_params = build_arm_capture_params(ArmCaptureParamsOverrides {
+        targets: Some(vec!["operator_escalation_port::call".to_owned()]),
+        ..ArmCaptureParamsOverrides::default()
+    });
+
     // Act
-    let (actual, captured) =
-        poll_future_with_telemetry(call_operator_escalation(&deps, params, payload));
+    let capture_guard = arm(capture_params);
+    let actual = poll_ready_future(call_operator_escalation(&deps, params, payload));
+    let captured = capture_guard.finish();
     let received = port.take_received();
 
     // Assert
@@ -264,24 +359,39 @@ fn call_operator_escalation_forwards_resume_by_key_output_and_emits_completion_e
             }
         ))
     );
+    assert_eq!(captured.spans.len(), 1);
+    assert_eq!(captured.events.len(), 1);
+    let [span] = captured.spans.as_slice() else {
+        panic!("expected one recorded operator_escalation_call span");
+    };
+    let [event] = captured.events.as_slice() else {
+        panic!("expected one recorded operator_escalation_call completion event");
+    };
+    assert_eq!(span.name, "operator_escalation_call");
+    assert_eq!(span.level, tracing::Level::INFO);
+    assert!(span.enter_count >= 1);
+    assert_eq!(span.exit_count, span.enter_count);
+    assert_eq!(span.field("idempotency_scope"), Some("saga_compensation"));
+    assert_eq!(
+        span.field("member_identifier"),
+        Some("operator_escalation_ipc")
+    );
+    assert_eq!(event.level, tracing::Level::INFO);
+    assert_eq!(event.parent_span_id, Some(span.id));
     assert!(
-        captured
-            .event_fields
-            .get("duration_us")
+        event
+            .field("duration_us")
             .and_then(|value| value.parse::<u64>().ok())
             .is_some()
     );
     assert_eq!(
-        captured
-            .event_fields
-            .get("receipt_form")
-            .map(String::as_str),
+        event.field("receipt_form"),
         Some("receipt_chain_pq_compensation_alert_dispatched")
     );
-    assert!(!captured.event_fields.contains_key("alert_form"));
+    assert_eq!(event.field("alert_form"), None);
 } // call_operator_escalation_forwards_resume_by_key_output_and_emits_completion_event
 
-/// Covers: XA-04@v2, RO-05, BRANCH-CALL-FRESH-SUCCESS
+/// Covers: XA-04@v2, RO-05@v2, BRANCH-CALL-FRESH-SUCCESS@v2
 /// Contract: call builders construct valid composable defaults, honor explicit field overrides, and mock functions conform to OperatorEscalationCallFn, OperatorEscalationProducerContractFn, and OperatorEscalationConsumerContractFn.
 /// Arrange: default built deps, params, and payload, overridden ChainPq CompensationFailure call params, overridden contract-runner params (sample_count_per_form == 4) and producer payload (SingleFreshPass), and function-pointer bindings for real and mock functions.
 /// Act: invoke call_operator_escalation on built defaults and invoke mock_call_operator_escalation (on overridden params), mock_run_operator_escalation_producer_contract, and mock_run_operator_escalation_consumer_contract.

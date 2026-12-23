@@ -152,7 +152,7 @@ impl IOperatorEscalationPort for NarrowedHostOnlyPort {
     }
 }
 
-/// Covers: XA-04@v2, RO-05, BRANCH-CALL-FRESH-SUCCESS, BRANCH-CALL-FRESH-UNACCEPTED-ALERT-FORM, BRANCH-CALL-FRESH-PORT-ERROR
+/// Covers: XA-04@v2, RO-05@v2, BRANCH-CALL-FRESH-SUCCESS@v2, BRANCH-CALL-FRESH-UNACCEPTED-ALERT-FORM@v2, BRANCH-CALL-FRESH-PORT-ERROR@v2
 /// Contract: run_operator_escalation_consumer_contract verifies accepted forms, unaccepted member forms, plan-disagreeing slot forms, at-bound acceptance, out-of-bounds/MemoryOnly/oversized refusals, and malformed-encoding refusals while flagging permissive or misclassified ports.
 /// Arrange: full 6-form default deps, narrowed 2-form HostOnly declaration + NarrowedHostOnlyPort, and two faulty consumer ports (AcceptEverythingWithoutDecode and WrongDispositionOnDecodeFailure).
 /// Act: execute run_operator_escalation_consumer_contract across all four configurations.

@@ -166,12 +166,12 @@ use self::telemetry::{
     emit_call_failure_event, emit_fresh_success_event, emit_resume_success_event, encode_lower_hex,
 };
 
-/// Dispatches an `operator-escalation-port` invocation by [`crate::declaration::OperatorEscalationIdentifier`] across `Fresh` and `ResumeByKey` envelopes inside a secret-free workspace instrumentation span (`XA-04`, `RO-05`).
+/// Dispatches an `operator-escalation-port` invocation by [`crate::declaration::OperatorEscalationIdentifier`] across `Fresh` and `ResumeByKey` envelopes inside a secret-free workspace instrumentation span (`XA-04@v2`, `RO-05@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v2, RO-05, BRANCH-CALL-FRESH-SUCCESS, BRANCH-CALL-FRESH-UNACCEPTED-ALERT-FORM, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// // Covers: XA-04@v2, RO-05@v2, BRANCH-CALL-FRESH-SUCCESS@v2, BRANCH-CALL-FRESH-UNACCEPTED-ALERT-FORM@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
 /// // Contract: call_operator_escalation dispatches matching Fresh alerts to the selected IOperatorEscalationPort member, refuses plan-disagreeing Fresh alert forms ahead of port dispatch with ReceiptFormRefusal, and refuses unregistered identifiers with UnselectedIdentifier.
 /// // Arrange: an in-memory IOperatorEscalationPort bound to OperatorEscalationIdentifier::Ipc, an empty OperatorEscalationCallDeps, HostOnly UnresolvableLease plan_params, a matching HostProcessUnresolvableLease alert, and a plan-disagreeing HostProcessCompensationAlert product.
 /// // Act: poll call_operator_escalation on the matching Fresh alert, on the plan-disagreeing Fresh alert, and on the empty deps map.

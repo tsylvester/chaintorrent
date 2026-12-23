@@ -29,7 +29,9 @@ use crate::port::{
     build_operator_escalation_input, build_operator_escalation_output,
 };
 
-use super::test_harness::{SingleResponsePort, poll_future_with_telemetry};
+use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
+
+use super::test_harness::{SingleResponsePort, poll_ready_future};
 use super::{
     OperatorEscalationCallDepsOverrides, OperatorEscalationCallParams,
     OperatorEscalationCallParamsOverrides, OperatorEscalationCallPayloadOverrides,
@@ -38,7 +40,7 @@ use super::{
     call_operator_escalation,
 };
 
-/// Covers: XA-04@v2, RO-05, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-04@v2, RO-05@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: OperatorEscalationCallParams orders deterministically by identifier, expected_incident_kind, and expected_protocol_profile matching BTreeSet iteration order.
 /// Arrange: six OperatorEscalationCallParams instances across all (OperatorEscalationIncidentKind, EscalationProtocolProfile) pairs inserted in reverse order into a BTreeSet.
 /// Act: collect the BTreeSet into a Vec and compare adjacent pairs under Ord.
@@ -96,11 +98,11 @@ fn call_params_ord_orders_by_identifier_then_incident_kind_then_protocol_profile
     assert!(collected.windows(2).all(|pair| pair[0] < pair[1]));
 } // call_params_ord_orders_by_identifier_then_incident_kind_then_protocol_profile
 
-/// Covers: XA-04@v2, RO-05, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: XA-04@v2, RO-05@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
 /// Contract: when deps.members has no entry for params.identifier, call_operator_escalation refuses dispatch with PreEffectFailure and UnselectedIdentifier before inspecting payload.envelope and emits canonical telemetry spellings.
-/// Arrange: empty OperatorEscalationCallDeps, default (Ipc, UnresolvableLease/HostOnly) call params, a Fresh payload carrying a plan-disagreeing HostProcessCompensationAlert product, and a telemetry-capture subscriber.
-/// Act: invoke call_operator_escalation inside the telemetry-capture subscriber.
-/// Assert: returns Err equal to the whole expected UnselectedIdentifier OperatorEscalationError (with member_identifier == None), and captured span and event fields carry elapsed duration_us, canonical snake-case spellings, and hex identity digests with zero Debug variant text.
+/// Arrange: empty OperatorEscalationCallDeps, default (Ipc, UnresolvableLease/HostOnly) call params, a Fresh payload carrying a plan-disagreeing HostProcessCompensationAlert product, and ArmCaptureParams targeting "operator_escalation_port::call".
+/// Act: arm telemetry_capture::capture::arm, invoke call_operator_escalation on the arming thread, and finish the capture guard.
+/// Assert: returns Err equal to the whole expected UnselectedIdentifier OperatorEscalationError (with member_identifier == None), and captured telemetry records one INFO operator_escalation_call span (with balanced non-zero enter/exit counts, hex identity digests, and canonical scope/member spellings) and one WARN failure event linked to that span carrying parseable duration_us and canonical snake-case spellings with zero Debug variant text.
 #[test]
 fn call_operator_escalation_refuses_unselected_identifier_before_inspecting_envelope() {
     // Arrange
@@ -142,76 +144,70 @@ fn call_operator_escalation_refuses_unselected_identifier_before_inspecting_enve
             escalated_capability: Some(None),
         },
     ));
+    let capture_params = build_arm_capture_params(ArmCaptureParamsOverrides {
+        targets: Some(vec!["operator_escalation_port::call".to_owned()]),
+        ..ArmCaptureParamsOverrides::default()
+    });
+
     // Act
-    let (result, captured) =
-        poll_future_with_telemetry(call_operator_escalation(&deps, params, payload));
+    let capture_guard = arm(capture_params);
+    let result = poll_ready_future(call_operator_escalation(&deps, params, payload));
+    let captured = capture_guard.finish();
 
     // Assert
     assert_eq!(result, Err(expected_error));
+    assert_eq!(captured.spans.len(), 1);
+    assert_eq!(captured.events.len(), 1);
+    let [span] = captured.spans.as_slice() else {
+        panic!("expected one recorded operator_escalation_call span");
+    };
+    let [event] = captured.events.as_slice() else {
+        panic!("expected one recorded operator_escalation_call failure event");
+    };
+    assert_eq!(span.name, "operator_escalation_call");
+    assert_eq!(span.level, tracing::Level::INFO);
+    assert!(span.enter_count >= 1);
+    assert_eq!(span.exit_count, span.enter_count);
+    assert_eq!(span.field("run_key"), Some("ab".repeat(32).as_str()));
     assert_eq!(
-        captured.span_fields.get("run_key").map(String::as_str),
-        Some("ab".repeat(32).as_str())
-    );
-    assert_eq!(
-        captured
-            .span_fields
-            .get("stage_identity_digest")
-            .map(String::as_str),
+        span.field("stage_identity_digest"),
         Some("cd".repeat(64).as_str())
     );
+    assert_eq!(span.field("idempotency_scope"), Some("stage_execution"));
     assert_eq!(
-        captured
-            .span_fields
-            .get("idempotency_scope")
-            .map(String::as_str),
-        Some("stage_execution")
-    );
-    assert_eq!(
-        captured
-            .span_fields
-            .get("member_identifier")
-            .map(String::as_str),
+        span.field("member_identifier"),
         Some("operator_escalation_ipc")
     );
+    assert_eq!(event.level, tracing::Level::WARN);
+    assert_eq!(event.parent_span_id, Some(span.id));
+    assert_eq!(event.field("disposition"), Some("pre_effect_failure"));
+    assert_eq!(event.field("cause_kind"), Some("refusal_detail"));
+    assert_eq!(event.field("refusal_kind"), Some("unselected_identifier"));
     assert_eq!(
-        captured.event_fields.get("disposition").map(String::as_str),
-        Some("pre_effect_failure")
-    );
-    assert_eq!(
-        captured
-            .event_fields
-            .get("refusal_kind")
-            .map(String::as_str),
-        Some("unselected_identifier")
-    );
-    assert_eq!(
-        captured
-            .event_fields
-            .get("degraded_dependency")
-            .map(String::as_str),
+        event.field("degraded_dependency"),
         Some("local_ipc_channel")
     );
     assert!(
-        captured
-            .event_fields
-            .get("duration_us")
+        event
+            .field("duration_us")
             .and_then(|value| value.parse::<u64>().ok())
             .is_some()
     );
-    assert_eq!(
-        captured
-            .event_fields
-            .get("recovery_action")
-            .map(String::as_str),
-        Some("run_guided_repair")
+    assert_eq!(event.field("recovery_action"), Some("run_guided_repair"));
+    assert_eq!(event.field("alert_form"), None);
+    assert!(
+        span.fields
+            .values()
+            .chain(event.fields.values())
+            .all(|value| !value.contains("UnselectedIdentifier") && !value.contains("Ipc"))
     );
 } // call_operator_escalation_refuses_unselected_identifier_before_inspecting_envelope
 
-/// Covers: XA-04@v2, RO-05, BRANCH-CALL-FRESH-UNACCEPTED-ALERT-FORM
+/// Covers: XA-04@v2, RO-05@v2, BRANCH-CALL-FRESH-UNACCEPTED-ALERT-FORM@v2
 /// Contract: on Fresh(input) whose alert form disagrees with params.plan_params, call_operator_escalation fails closed with ValueRefusal and ReceiptFormRefusal ahead of port invocation.
-/// Arrange: SingleResponsePort registered under Ipc, plan_params expecting BaseEvm UnresolvableLease, and a Fresh payload carrying ChainPqProtocolUnresolvableLease.
-/// Act: invoke call_operator_escalation inside the telemetry-capture subscriber.
-/// Assert: port call_count equals 0, outcome equals the whole expected ReceiptFormRefusal OperatorEscalationError, and captured event fields carry parseable duration_us, "value_refusal", "receipt_form_refusal", and "alert_chain_pq_protocol_unresolvable_lease".
+/// Arrange: SingleResponsePort registered under Ipc, plan_params expecting BaseEvm UnresolvableLease, a Fresh payload carrying ChainPqProtocolUnresolvableLease, and ArmCaptureParams targeting "operator_escalation_port::call".
+/// Act: arm telemetry_capture::capture::arm, invoke call_operator_escalation on the arming thread, and finish the capture guard.
+/// Assert: port call_count equals 0, outcome equals the whole expected ReceiptFormRefusal OperatorEscalationError, and captured telemetry records one INFO operator_escalation_call span (with balanced non-zero enter/exit counts) and one linked WARN event carrying parseable duration_us, "value_refusal", "refusal_detail", "receipt_form_refusal", "local_ipc_channel", "run_guided_repair", and "alert_chain_pq_protocol_unresolvable_lease".
 #[test]
 fn call_operator_escalation_refuses_plan_disagreeing_fresh_alert_form_before_port_invocation() {
     // Arrange
@@ -265,42 +261,62 @@ fn call_operator_escalation_refuses_plan_disagreeing_fresh_alert_form_before_por
             escalated_capability: Some(None),
         },
     ));
+    let capture_params = build_arm_capture_params(ArmCaptureParamsOverrides {
+        targets: Some(vec!["operator_escalation_port::call".to_owned()]),
+        ..ArmCaptureParamsOverrides::default()
+    });
+
     // Act
-    let (result, captured) =
-        poll_future_with_telemetry(call_operator_escalation(&deps, params, payload));
+    let capture_guard = arm(capture_params);
+    let result = poll_ready_future(call_operator_escalation(&deps, params, payload));
+    let captured = capture_guard.finish();
 
     // Assert
     assert_eq!(port.call_count(), 0);
     assert_eq!(result, Err(expected_error));
+    assert_eq!(captured.spans.len(), 1);
+    assert_eq!(captured.events.len(), 1);
+    let [span] = captured.spans.as_slice() else {
+        panic!("expected one recorded operator_escalation_call span");
+    };
+    let [event] = captured.events.as_slice() else {
+        panic!("expected one recorded operator_escalation_call failure event");
+    };
+    assert_eq!(span.name, "operator_escalation_call");
+    assert_eq!(span.level, tracing::Level::INFO);
+    assert!(span.enter_count >= 1);
+    assert_eq!(span.exit_count, span.enter_count);
     assert_eq!(
-        captured.event_fields.get("disposition").map(String::as_str),
-        Some("value_refusal")
+        span.field("member_identifier"),
+        Some("operator_escalation_ipc")
     );
+    assert_eq!(event.level, tracing::Level::WARN);
+    assert_eq!(event.parent_span_id, Some(span.id));
+    assert_eq!(event.field("disposition"), Some("value_refusal"));
+    assert_eq!(event.field("cause_kind"), Some("refusal_detail"));
+    assert_eq!(event.field("refusal_kind"), Some("receipt_form_refusal"));
     assert_eq!(
-        captured
-            .event_fields
-            .get("refusal_kind")
-            .map(String::as_str),
-        Some("receipt_form_refusal")
+        event.field("degraded_dependency"),
+        Some("local_ipc_channel")
     );
+    assert_eq!(event.field("recovery_action"), Some("run_guided_repair"));
     assert!(
-        captured
-            .event_fields
-            .get("duration_us")
+        event
+            .field("duration_us")
             .and_then(|value| value.parse::<u64>().ok())
             .is_some()
     );
     assert_eq!(
-        captured.event_fields.get("alert_form").map(String::as_str),
+        event.field("alert_form"),
         Some("alert_chain_pq_protocol_unresolvable_lease")
     );
 } // call_operator_escalation_refuses_plan_disagreeing_fresh_alert_form_before_port_invocation
 
-/// Covers: XA-04@v2, RO-05, BRANCH-CALL-FRESH-PORT-ERROR
+/// Covers: XA-04@v2, RO-05@v2, BRANCH-CALL-FRESH-PORT-ERROR@v2
 /// Contract: when Fresh(input) passes pre-dispatch acceptance and member.escalate_incident returns Err(error), call_operator_escalation surfaces the member's OperatorEscalationError and opaque MemberSource intact across all four dispositions.
-/// Arrange: table of all four OperatorEscalationDisposition::ALL variants wrapping AttemptCountOutOfBounds inside MemberSource on a SingleResponsePort under matching HostOnly UnresolvableLease plan_params.
-/// Act: invoke call_operator_escalation for each disposition row.
-/// Assert: port call_count equals 1, returned error equals the whole expected OperatorEscalationError, downcast_member_source_ref recovers the exact OperatorEscalationDeclarationError, and telemetry records parseable duration_us and each canonical disposition spelling.
+/// Arrange: table of all four OperatorEscalationDisposition::ALL variants wrapping AttemptCountOutOfBounds inside MemberSource on a SingleResponsePort under matching HostOnly UnresolvableLease plan_params, and ArmCaptureParams targeting "operator_escalation_port::call".
+/// Act: for each disposition row, arm telemetry_capture::capture::arm, invoke call_operator_escalation on the arming thread, and finish the capture guard.
+/// Assert: port call_count equals 1, returned error equals the whole expected OperatorEscalationError, downcast_member_source_ref recovers the exact OperatorEscalationDeclarationError, and captured telemetry records one INFO operator_escalation_call span (with balanced non-zero enter/exit counts) and one linked WARN event carrying parseable duration_us, canonical disposition/cause/dependency/recovery/alert_form spellings, and no refusal_kind.
 #[test]
 fn call_operator_escalation_surfaces_fresh_port_errors_and_opaque_member_sources_intact() {
     // Arrange
@@ -310,7 +326,27 @@ fn call_operator_escalation_surfaces_fresh_port_errors_and_opaque_member_sources
         max_attempts: 65_535,
     };
 
-    for disposition in OperatorEscalationDisposition::ALL {
+    let disposition_cases = [
+        (OperatorEscalationDisposition::ValueRefusal, "value_refusal"),
+        (
+            OperatorEscalationDisposition::PreEffectFailure,
+            "pre_effect_failure",
+        ),
+        (
+            OperatorEscalationDisposition::SettledPostEffectFailure,
+            "settled_post_effect_failure",
+        ),
+        (
+            OperatorEscalationDisposition::AmbiguousInFlightFailure,
+            "ambiguous_in_flight_failure",
+        ),
+    ];
+    assert_eq!(
+        disposition_cases.len(),
+        OperatorEscalationDisposition::ALL.len()
+    );
+
+    for (disposition, expected_disposition_name) in disposition_cases {
         let key =
             build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides::default());
         let port_error = OperatorEscalationError::new(build_operator_escalation_error_params(
@@ -354,43 +390,105 @@ fn call_operator_escalation_surfaces_fresh_port_errors_and_opaque_member_sources
                 idempotency_key: Some(key),
                 envelope: None,
             });
+        let capture_params = build_arm_capture_params(ArmCaptureParamsOverrides {
+            targets: Some(vec!["operator_escalation_port::call".to_owned()]),
+            ..ArmCaptureParamsOverrides::default()
+        });
+
         // Act
-        let (call_outcome, captured) =
-            poll_future_with_telemetry(call_operator_escalation(&deps, params, payload));
+        let capture_guard = arm(capture_params);
+        let call_outcome = poll_ready_future(call_operator_escalation(&deps, params, payload));
+        let captured = capture_guard.finish();
         let actual_err = call_outcome.expect_err("port error must propagate");
 
         // Assert
-        assert_eq!(port.call_count(), 1, "case {}", disposition.name());
-        assert_eq!(actual_err, expected_error, "case {}", disposition.name());
+        assert_eq!(port.call_count(), 1, "case {expected_disposition_name}");
+        assert_eq!(
+            actual_err, expected_error,
+            "case {expected_disposition_name}"
+        );
         assert_eq!(
             actual_err.downcast_member_source_ref::<OperatorEscalationDeclarationError>(),
             Some(&inner_member_error),
-            "case {}",
-            disposition.name()
+            "case {expected_disposition_name}"
         );
-        assert!(
-            captured
-                .event_fields
-                .get("duration_us")
-                .and_then(|value| value.parse::<u64>().ok())
-                .is_some(),
-            "case {}",
-            disposition.name()
+        assert_eq!(captured.spans.len(), 1, "case {expected_disposition_name}");
+        assert_eq!(captured.events.len(), 1, "case {expected_disposition_name}");
+        let [span] = captured.spans.as_slice() else {
+            panic!("expected one recorded operator_escalation_call span");
+        };
+        let [event] = captured.events.as_slice() else {
+            panic!("expected one recorded operator_escalation_call failure event");
+        };
+        assert_eq!(
+            span.name, "operator_escalation_call",
+            "case {expected_disposition_name}"
         );
         assert_eq!(
-            captured.event_fields.get("disposition").map(String::as_str),
-            Some(disposition.name()),
-            "case {}",
-            disposition.name()
+            span.level,
+            tracing::Level::INFO,
+            "case {expected_disposition_name}"
+        );
+        assert!(span.enter_count >= 1, "case {expected_disposition_name}");
+        assert_eq!(
+            span.exit_count, span.enter_count,
+            "case {expected_disposition_name}"
+        );
+        assert_eq!(
+            event.level,
+            tracing::Level::WARN,
+            "case {expected_disposition_name}"
+        );
+        assert_eq!(
+            event.parent_span_id,
+            Some(span.id),
+            "case {expected_disposition_name}"
+        );
+        assert!(
+            event
+                .field("duration_us")
+                .and_then(|value| value.parse::<u64>().ok())
+                .is_some(),
+            "case {expected_disposition_name}"
+        );
+        assert_eq!(
+            event.field("disposition"),
+            Some(expected_disposition_name),
+            "case {expected_disposition_name}"
+        );
+        assert_eq!(
+            event.field("cause_kind"),
+            Some("member_source"),
+            "case {expected_disposition_name}"
+        );
+        assert_eq!(
+            event.field("refusal_kind"),
+            None,
+            "case {expected_disposition_name}"
+        );
+        assert_eq!(
+            event.field("degraded_dependency"),
+            Some("local_ipc_channel"),
+            "case {expected_disposition_name}"
+        );
+        assert_eq!(
+            event.field("recovery_action"),
+            Some("inspect_store_root_permissions"),
+            "case {expected_disposition_name}"
+        );
+        assert_eq!(
+            event.field("alert_form"),
+            Some("alert_host_process_unresolvable_lease"),
+            "case {expected_disposition_name}"
         );
     }
 } // call_operator_escalation_surfaces_fresh_port_errors_and_opaque_member_sources_intact
 
-/// Covers: XA-04@v2, RO-05, BRANCH-CALL-FRESH-SUCCESS
+/// Covers: XA-04@v2, RO-05@v2, BRANCH-CALL-FRESH-SUCCESS@v2
 /// Contract: when Fresh(input) passes pre-dispatch acceptance and member.escalate_incident returns Ok(output), call_operator_escalation forwards OperatorEscalationOutput unchanged and emits canonical alert and receipt form spellings.
-/// Arrange: SingleResponsePort returning an EvmUnresolvableLeaseRecorded receipt under BaseEvm UnresolvableLease plan_params and a matching EvmProtocolUnresolvableLease Fresh input.
-/// Act: invoke call_operator_escalation inside the telemetry-capture subscriber.
-/// Assert: port receives exact EscalateIncidentParams and EscalateIncidentPayload, outcome equals Ok(expected_output), and captured event carries parseable duration_us and canonical alert_form and receipt_form spellings.
+/// Arrange: SingleResponsePort returning an EvmUnresolvableLeaseRecorded receipt under BaseEvm UnresolvableLease plan_params, a matching EvmProtocolUnresolvableLease Fresh input, and ArmCaptureParams targeting "operator_escalation_port::call".
+/// Act: arm telemetry_capture::capture::arm, invoke call_operator_escalation on the arming thread, and finish the capture guard.
+/// Assert: port receives exact EscalateIncidentParams and EscalateIncidentPayload, outcome equals Ok(expected_output), and captured telemetry records one INFO operator_escalation_call span (with balanced non-zero enter/exit counts) and one linked INFO completion event carrying parseable duration_us and canonical alert_form and receipt_form spellings.
 #[test]
 fn call_operator_escalation_forwards_fresh_port_output_and_emits_completion_event() {
     // Arrange
@@ -444,9 +542,15 @@ fn call_operator_escalation_forwards_fresh_port_output_and_emits_completion_even
         idempotency_key: Some(key),
         envelope: Some(OperatorEscalationInvocationEnvelope::Fresh(input.clone())),
     });
+    let capture_params = build_arm_capture_params(ArmCaptureParamsOverrides {
+        targets: Some(vec!["operator_escalation_port::call".to_owned()]),
+        ..ArmCaptureParamsOverrides::default()
+    });
+
     // Act
-    let (actual, captured) =
-        poll_future_with_telemetry(call_operator_escalation(&deps, params, payload));
+    let capture_guard = arm(capture_params);
+    let actual = poll_ready_future(call_operator_escalation(&deps, params, payload));
+    let captured = capture_guard.finish();
     let received = port.take_received();
 
     // Assert
@@ -461,22 +565,32 @@ fn call_operator_escalation_forwards_fresh_port_output_and_emits_completion_even
             }
         ))
     );
+    assert_eq!(captured.spans.len(), 1);
+    assert_eq!(captured.events.len(), 1);
+    let [span] = captured.spans.as_slice() else {
+        panic!("expected one recorded operator_escalation_call span");
+    };
+    let [event] = captured.events.as_slice() else {
+        panic!("expected one recorded operator_escalation_call completion event");
+    };
+    assert_eq!(span.name, "operator_escalation_call");
+    assert_eq!(span.level, tracing::Level::INFO);
+    assert!(span.enter_count >= 1);
+    assert_eq!(span.exit_count, span.enter_count);
+    assert_eq!(event.level, tracing::Level::INFO);
+    assert_eq!(event.parent_span_id, Some(span.id));
     assert_eq!(
-        captured.event_fields.get("alert_form").map(String::as_str),
+        event.field("alert_form"),
         Some("alert_evm_protocol_unresolvable_lease")
     );
     assert!(
-        captured
-            .event_fields
-            .get("duration_us")
+        event
+            .field("duration_us")
             .and_then(|value| value.parse::<u64>().ok())
             .is_some()
     );
     assert_eq!(
-        captured
-            .event_fields
-            .get("receipt_form")
-            .map(String::as_str),
+        event.field("receipt_form"),
         Some("receipt_evm_unresolvable_lease_recorded")
     );
 } // call_operator_escalation_forwards_fresh_port_output_and_emits_completion_event
