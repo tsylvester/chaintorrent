@@ -38,3 +38,134 @@
 //!   Decision: the global subscriber's `register_callsite -> Interest::sometimes()` and `max_level_hint -> None` paired with `tracing::callsite::rebuild_interest_cache()` at every arm re-evaluate callsite interest against the armed thread's active store in fixed deterministic order with zero retries, warm-up calls, yields, sleeps, or locks.
 //!   Dependency called: `tracing::callsite::rebuild_interest_cache` (zero workspace package dependencies).
 //!   Outcome: captures the event emitted on the armed thread from that previously unarmed callsite deterministically under both parallel multi-threaded and process-isolated test runners.
+
+use std::marker::PhantomData;
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod subscriber;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_bounds_and_lifecycle;
+
+pub use self::interface::{
+    ArmCaptureFn, ArmCaptureParams, CaptureGuard, CapturedTelemetry, RecordedEvent, RecordedSpan,
+    RecordedSpanId,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ArmCaptureParamsOverrides, CapturedTelemetryOverrides, DEFAULT_CAPTURE_MAX_RECORDS,
+    DEFAULT_CAPTURE_TARGET, RecordedEventOverrides, RecordedSpanIdOverrides, RecordedSpanOverrides,
+    build_arm_capture_params, build_captured_telemetry, build_recorded_event, build_recorded_span,
+    build_recorded_span_id,
+};
+
+#[cfg(test)]
+use self::subscriber::{
+    CaptureSubscriber, install_global_subscriber_on, is_current_thread_armed,
+    set_span_counts_for_test,
+};
+
+/// Arms per-thread `tracing` capture on the calling thread with caller-specified target filters and a bounded record limit.
+///
+/// Installs the process-wide [`tracing::Subscriber`] once behind [`std::sync::OnceLock`] via
+/// [`tracing::subscriber::set_global_default`] (panicking with the error message on failure),
+/// places a fresh bounded store into the calling thread's thread-local slot, and invokes
+/// [`tracing::callsite::rebuild_interest_cache`] before returning the RAII [`CaptureGuard`].
+///
+/// # Panics
+///
+/// Panics if installing the process-wide global subscriber fails or if the calling thread already
+/// holds an active [`CaptureGuard`]. While armed, recording a matching span or event beyond
+/// `params.max_records` or overflowing a span's enter/exit counter panics immediately to fail the
+/// test, and dropping [`CaptureGuard`] during unwinding disarms and empties the calling thread's
+/// slot.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: RO-04, RO-05, XA-07, BRANCH-TELEMETRY-CAPTURE-INSTALL-ONCE, BRANCH-TELEMETRY-CAPTURE-ARM-REBUILD-AND-RECORD, BRANCH-TELEMETRY-CAPTURE-DISARM-ON-DROP-AND-PANIC, BRANCH-TELEMETRY-CAPTURE-UNARMED-FIRST-CALLSITE
+/// // Contract: arm captures matching events even after an unarmed thread previously reached the same callsite and joined, and disarms and empties the slot on finish.
+/// // Arrange: an unarmed thread emitting from "telemetry_capture::arm_doc_example" joined before arming, and ArmCaptureParams targeting that target.
+/// // Act: arm capture on the main thread, emit from the same callsite, finish the guard, emit again while disarmed, and re-arm and finish.
+/// // Assert: the armed capture holds zero spans and one event carrying phase == "armed" with the unarmed emission absent, and re-arming after finish holds zero spans and zero events.
+/// use std::thread;
+/// use telemetry_capture::capture::{ArmCaptureParams, arm};
+///
+/// fn emit_doc_probe(phase: &str) {
+///     tracing::info!(
+///         target: "telemetry_capture::arm_doc_example",
+///         phase = phase,
+///         "arm-doc-probe",
+///     );
+/// }
+///
+/// // Arrange
+/// let unarmed = thread::spawn(|| emit_doc_probe("unarmed"));
+/// assert!(unarmed.join().is_ok());
+/// let params = ArmCaptureParams {
+///     targets: vec!["telemetry_capture::arm_doc_example".to_owned()],
+///     max_records: 4,
+/// };
+///
+/// // Act
+/// let guard = arm(params.clone());
+/// emit_doc_probe("armed");
+/// let captured = guard.finish();
+/// emit_doc_probe("after_finish");
+/// let after_finish = arm(params).finish();
+///
+/// // Assert
+/// assert!(captured.spans.is_empty());
+/// assert_eq!(captured.events.len(), 1);
+/// assert_eq!(captured.events[0].field("phase"), Some("armed"));
+/// assert!(after_finish.spans.is_empty());
+/// assert!(after_finish.events.is_empty());
+/// ```
+#[must_use]
+pub fn arm(params: ArmCaptureParams) -> CaptureGuard {
+    subscriber::ensure_global_subscriber_installed();
+    subscriber::arm_current_thread(params);
+    tracing::callsite::rebuild_interest_cache();
+    CaptureGuard {
+        disarmed: false,
+        _not_send_or_sync: PhantomData,
+    }
+}
+
+impl CaptureGuard {
+    /// Returns a cloned snapshot of all spans and events recorded on the calling thread while keeping capture armed.
+    #[must_use]
+    pub fn snapshot(&self) -> CapturedTelemetry {
+        subscriber::snapshot_current_thread()
+    }
+
+    /// Returns a cloned vector of all spans recorded on the calling thread while keeping capture armed.
+    #[must_use]
+    pub fn spans(&self) -> Vec<RecordedSpan> {
+        subscriber::snapshot_current_thread_spans()
+    }
+
+    /// Returns a cloned vector of all events recorded on the calling thread while keeping capture armed.
+    #[must_use]
+    pub fn events(&self) -> Vec<RecordedEvent> {
+        subscriber::snapshot_current_thread_events()
+    }
+
+    /// Disarms capture on the calling thread, empties the thread-local store, and returns all recorded spans and events.
+    #[must_use]
+    pub fn finish(mut self) -> CapturedTelemetry {
+        self.disarmed = true;
+        subscriber::take_current_thread_telemetry()
+    }
+}
+
+impl Drop for CaptureGuard {
+    fn drop(&mut self) {
+        if !self.disarmed {
+            subscriber::disarm_current_thread();
+        }
+    }
+}

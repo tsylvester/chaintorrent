@@ -1,10 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
-   Doc-tests concrete_hashing_blake3_bao
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s
+   Doc-tests telemetry_capture
 
 running 2 tests
-test packages\concrete-hashing-blake3-bao\src\declaration\mod.rs - declaration::blake3_bao_declaration (line 85) ... ok
-test packages\concrete-hashing-blake3-bao\src\declaration\interface.rs - declaration::interface::Blake3BaoDeclarationPayload (line 172) ... ok
+test packages\telemetry-capture\src\capture\mod.rs - capture::arm (line 88) ... ok
+test packages\telemetry-capture\src\capture\interface.rs - capture::interface::CaptureGuard (line 111) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 1.85s; merged doctests compilation took 1.73s
+all doctests ran in 0.61s; merged doctests compilation took 0.51s

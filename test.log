@@ -1,10 +1,25 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
-     Running unittests src\lib.rs (.agent\worktrees\wt-4\target\debug\deps\concrete_hashing_blake3_bao-c1c7ca0953d714e8.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s
+     Running unittests src\lib.rs (.agent\worktrees\wt-2\target\debug\deps\telemetry_capture-255417a2bbaae048.exe)
 
-running 3 tests
-test declaration::test::static_constants_enforce_option_c1_strict_ord_ordering_and_family_capacity_bounds ... ok
-test declaration::test::blake3_bao_declaration_returns_validated_classical128_option_c1_member_declaration ... ok
-test declaration::test::builders_and_function_mock_produce_valid_declaration_surface_and_respect_overrides ... ok
+running 18 tests
+test capture::test::builders_construct_expected_defaults_and_apply_overrides ... ok
+test capture::test::arm_filters_exact_and_module_prefix_targets_and_ignores_non_matching_targets ... ok
+test capture::test::arm_handles_reentrant_tracing_inside_debug_field_formatting ... ok
+test capture::test::arm_records_events_across_levels_field_types_and_parent_links ... ok
+test capture::test::arm_records_spans_fields_parent_links_and_enter_exit_counts ... ok
+test capture::test::subscriber_reports_interest_sometimes_no_max_level_hint_and_thread_arming_state ... ok
+test capture::test::install_global_subscriber_reuses_single_subscriber_and_panics_with_err_message_on_duplicate_install ... ok
+test capture::test_bounds_and_lifecycle::dropping_guard_on_normal_exit_disarms_and_empties_slot ... ok
+test capture::test_bounds_and_lifecycle::arm_panics_immediately_when_event_exceeds_max_records_and_disarms_on_unwind ... ok
+test capture::test_bounds_and_lifecycle::nested_arm_on_already_armed_thread_panics_without_corrupting_active_guard ... ok
+test capture::test_bounds_and_lifecycle::arm_panics_immediately_when_span_exceeds_max_records_and_disarms_on_unwind ... ok
+test capture::test_bounds_and_lifecycle::panic_unwind_drops_guard_and_clears_slot_for_subsequent_use ... ok
+test capture::test_bounds_and_lifecycle::span_enter_and_exit_counters_panic_on_u64_max_overflow ... ok
+test capture::test_bounds_and_lifecycle::arm_with_zero_max_records_ignores_unmatched_targets_and_panics_on_first_matched_record ... ok
+test capture::test_bounds_and_lifecycle::concurrently_armed_parallel_threads_remain_isolated_without_cross_thread_leakage ... ok
+test capture::test_bounds_and_lifecycle::unarmed_thread_retains_zero_records_while_executing_instrumented_code ... ok
+test capture::test_bounds_and_lifecycle::unarmed_thread_reaching_span_callsite_first_still_captures_after_join_and_arm ... ok
+test capture::test_bounds_and_lifecycle::unarmed_thread_reaching_event_callsite_first_still_captures_after_join_and_arm ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
