@@ -1,19 +1,27 @@
-   Compiling concrete-envelope-elgamal-bls12-381-arkworks v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\concrete-envelope-elgamal-bls12-381-arkworks)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.98s
-     Running unittests src\lib.rs (.agent\worktrees\impl-redb-declaration\target\debug\deps\concrete_envelope_elgamal_bls12_381_arkworks-cff7c0f3e259c0e4.exe)
+   Compiling concrete-signature-secp256k1 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-6\packages\concrete-signature-secp256k1)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.59s
+     Running unittests src\lib.rs (.agent\worktrees\wt-6\target\debug\deps\concrete_signature_secp256k1-908ceb9f1a5811c6.exe)
 
-running 11 tests
-test settings::test::admit_settings_admits_empty_json_object_for_elgamal_bls12_381_arkworks ... ok
-test settings::test::admit_settings_refuses_every_non_object_json_kind_without_null_coercion ... ok
-test settings::test::member_identifier_returns_elgamal_bls12_381_arkworks_across_settings_and_refusals ... ok
-test settings::test::payload_guard_admits_empty_object_via_try_from_value_and_try_from ... ok
-test settings::test::closed_sets_and_owned_settings_structs_follow_derived_total_order ... ok
-test settings::test::admit_settings_refuses_extra_keys_including_blank_nested_and_null_values ... ok
-test settings::test::configuration_refusal_display_is_secret_free_deterministic_and_source_is_none ... ok
-test settings::test::payload_guard_refuses_extra_keys_deterministically_across_insertion_order ... ok
-test settings::test::non_object_json_kind_and_malformed_kind_expose_distinct_canonical_spellings ... ok
-test settings::test::payload_guard_refuses_all_five_non_object_json_kinds ... ok
-test settings::test_malformed::persisted_regressions_replay_before_deterministic_seeded_malformed_samples ... ok
+running 19 tests
+test error::test::error_cause_delegates_operation_and_disposition_to_inner_reason ... ok
+test error::test::new_verify_error_projects_metadata_and_forbids_single_use_material ... ok
+test error::test::sign_reason_pre_effect_failure_variants_classify_operation_and_disposition ... ok
+test error::test::verify_reason_value_refusal_variants_classify_operation_and_disposition ... ok
+test error::test::sign_reason_value_refusal_variants_classify_operation_and_disposition ... ok
+test error::test::new_sign_error_projects_metadata_and_reason_infallibly ... ok
+test error::test::single_use_recovery_inspects_and_moves_material_present_and_absent ... ok
+test error::test::verify_reason_pre_effect_failure_variant_classifies_operation_and_disposition ... ok
+test error::test_diagnostics_and_equality::error_source_returns_none_for_every_confined_leaf_variant ... ok
+test error::test_diagnostics_and_equality::error_equality_matches_and_detects_cause_metadata_and_secret_mismatches ... ok
+test error::test_diagnostics_and_equality::error_source_delegates_to_carried_signature_declaration_error ... ok
+test error::test_lifting_and_refusals::map_sign_receipt_refusal_slot_maps_all_24_composition_refusals_exhaustively ... ok
+test error::test_lifting_and_refusals::map_verify_receipt_refusal_slot_maps_all_24_composition_refusals_exhaustively ... ok
+test error::test_lifting::into_signature_error_lifts_verify_error_with_opaque_member_source_intact ... ok
+test error::test_lifting::into_signature_error_lifts_sign_error_moving_single_use_material_to_outer_error ... ok
+test error::test_lifting_and_refusals::receipt_refusal_signature_error_lifts_sign_refusal_and_preserves_single_use_material ... ok
+test error::test_lifting_and_refusals::receipt_refusal_signature_error_lifts_verify_refusal_for_all_three_slots ... ok
+test error::test_lifting::family_error_params_obeys_canonical_total_order_with_eq_and_hash ... ok
+test error::test_diagnostics_and_equality::debug_and_display_render_canonical_spellings_and_bounds_without_secret_leakage ... ok
 
-test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
 

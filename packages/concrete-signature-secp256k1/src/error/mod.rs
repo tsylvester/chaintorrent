@@ -172,3 +172,359 @@
 //!   Decision: derived `Ord` orders `Secp256k1FamilyErrorParams` deterministically by `stage_idempotency_key` (`None` before `Some(key)` ordered by `StageIdempotencyKey::cmp`).
 //!   Dependency: `Ord::cmp` on `Option<StageIdempotencyKey>`.
 //!   Outcome: returns `std::cmp::Ordering` consistent with `Eq` and `Hash` for deterministic ordered-set membership.
+
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_diagnostics_and_equality;
+#[cfg(test)]
+mod test_lifting;
+#[cfg(test)]
+mod test_lifting_and_refusals;
+
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use signature_port::acceptance::SignatureCompositionRefusal;
+use signature_port::declaration::{
+    SignatureIdentifier, SignatureOperationKind, SignatureSignInputSlot, SignatureVerifyInputSlot,
+    SigningKeyFormDescriptor, SingleUseSigningMaterial,
+};
+use signature_port::error::{
+    SignatureDisposition, SignatureError, SignatureErrorClassification, SignatureErrorParams,
+    SignaturePreEffectDisposition, SignatureRecoverableSignCause, SignatureVerifyCause,
+};
+
+use crate::declaration::SECP256K1_MEMBER_IDENTIFIER;
+
+pub use self::interface::{
+    Secp256k1Error, Secp256k1ErrorCause, Secp256k1ErrorClassification, Secp256k1ErrorParams,
+    Secp256k1FamilyErrorParams, Secp256k1ReceiptRefusalOperation, Secp256k1ReceiptRefusalParams,
+    Secp256k1SignReason, Secp256k1VerifyReason,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Secp256k1ErrorOverrides, Secp256k1ErrorParamsOverrides, Secp256k1FamilyErrorParamsOverrides,
+    Secp256k1ReceiptRefusalParamsOverrides, build_secp256k1_error, build_secp256k1_error_params,
+    build_secp256k1_family_error_params, build_secp256k1_receipt_refusal_params,
+};
+
+impl Secp256k1SignReason {
+    /// Projects the closed [`SignatureOperationKind`] (`SignatureOperationKind::Sign`) for this reason (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn operation(&self) -> SignatureOperationKind {
+        SignatureOperationKind::Sign
+    }
+
+    /// Classifies this `Sign` reason into its narrowed pre-effect [`SignaturePreEffectDisposition`] (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn disposition(&self) -> SignaturePreEffectDisposition {
+        match self {
+            Self::SigningKeyReceipt(_)
+            | Self::MessageReceipt(_)
+            | Self::PqRotationAndMigrationAuthorityDenied { .. }
+            | Self::DisallowedLayerOrContextPolicy { .. }
+            | Self::DomainContextOutsideDeclaredBounds { .. }
+            | Self::DisallowedSignerKeyCommitment
+            | Self::InvalidSigningKeyScalar { .. }
+            | Self::SigningKeyCommitmentMismatch => SignaturePreEffectDisposition::ValueRefusal,
+            Self::DeterministicSigningRefused
+            | Self::SingleUseCustody(_)
+            | Self::SignatureProduct(_) => SignaturePreEffectDisposition::PreEffectFailure,
+        }
+    }
+}
+
+impl Secp256k1VerifyReason {
+    /// Projects the closed [`SignatureOperationKind`] (`SignatureOperationKind::Verify`) for this reason (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn operation(&self) -> SignatureOperationKind {
+        SignatureOperationKind::Verify
+    }
+
+    /// Classifies this `Verify` reason into its narrowed pre-effect [`SignaturePreEffectDisposition`] (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn disposition(&self) -> SignaturePreEffectDisposition {
+        match self {
+            Self::VerifyingKeyReceipt(_)
+            | Self::MessageReceipt(_)
+            | Self::DigitalSignatureReceipt(_)
+            | Self::PqRotationAndMigrationAuthorityDenied { .. }
+            | Self::DisallowedLayerOrContextPolicy { .. }
+            | Self::DomainContextOutsideDeclaredBounds { .. }
+            | Self::DisallowedSignerKeyCommitment
+            | Self::SignerKeyCommitmentMismatch
+            | Self::SignatureLayerOrContextMismatch { .. }
+            | Self::InvalidVerifyingKeyEncoding { .. }
+            | Self::VerifyingKeyCommitmentMismatch
+            | Self::InvalidSignatureEncoding { .. }
+            | Self::NonCanonicalHighSSignature
+            | Self::VerificationRejected => SignaturePreEffectDisposition::ValueRefusal,
+            Self::VerificationProduct(_) => SignaturePreEffectDisposition::PreEffectFailure,
+        }
+    }
+}
+
+impl Secp256k1ErrorCause {
+    /// Projects the closed [`SignatureOperationKind`] by delegating exhaustively to the inner reason (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn operation(&self) -> SignatureOperationKind {
+        match self {
+            Self::Sign(reason) => reason.operation(),
+            Self::Verify(reason) => reason.operation(),
+        }
+    }
+
+    /// Projects the narrowed pre-effect [`SignaturePreEffectDisposition`] by delegating exhaustively to the inner reason (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn disposition(&self) -> SignaturePreEffectDisposition {
+        match self {
+            Self::Sign(reason) => reason.disposition(),
+            Self::Verify(reason) => reason.disposition(),
+        }
+    }
+}
+
+impl Secp256k1Error {
+    /// Infallibly constructs [`Secp256k1Error`] from an operation-scoped [`Secp256k1ErrorParams`] classification, moving any `Sign` [`SingleUseSigningMaterial`] intact (`CR-03`, `X33`).
+    #[must_use]
+    pub fn new(params: Secp256k1ErrorParams) -> Self {
+        match params.classification {
+            Secp256k1ErrorClassification::Sign {
+                reason,
+                unconsumed_signing_material,
+            } => Self {
+                cause: Secp256k1ErrorCause::Sign(reason),
+                unconsumed_signing_material,
+            },
+            Secp256k1ErrorClassification::Verify { reason } => Self {
+                cause: Secp256k1ErrorCause::Verify(reason),
+                unconsumed_signing_material: None,
+            },
+        }
+    }
+
+    /// Projects the static `secp256k1` [`SignatureIdentifier`] (`SignatureIdentifier::Secp256k1`, `CR-03`, `X33`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> SignatureIdentifier {
+        SECP256K1_MEMBER_IDENTIFIER
+    }
+
+    /// Projects the closed [`SignatureOperationKind`] (`Sign` or `Verify`, `CR-03`, `X33`).
+    #[must_use]
+    pub const fn operation(&self) -> SignatureOperationKind {
+        self.cause.operation()
+    }
+
+    /// Projects the narrowed pre-effect [`SignaturePreEffectDisposition`] (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn pre_effect_disposition(&self) -> SignaturePreEffectDisposition {
+        self.cause.disposition()
+    }
+
+    /// Widens the pre-effect disposition into concrete-independent [`SignatureDisposition`] (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn disposition(&self) -> SignatureDisposition {
+        self.cause.disposition().into_disposition()
+    }
+
+    /// Borrows the operation-scoped [`Secp256k1ErrorCause`] (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn cause(&self) -> &Secp256k1ErrorCause {
+        &self.cause
+    }
+
+    /// Borrows the inner [`Secp256k1SignReason`] when `self` represents a `Sign` refusal (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn sign_reason(&self) -> Option<&Secp256k1SignReason> {
+        match &self.cause {
+            Secp256k1ErrorCause::Sign(reason) => Some(reason),
+            Secp256k1ErrorCause::Verify(_) => None,
+        }
+    }
+
+    /// Borrows the inner [`Secp256k1VerifyReason`] when `self` represents a `Verify` refusal (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn verify_reason(&self) -> Option<&Secp256k1VerifyReason> {
+        match &self.cause {
+            Secp256k1ErrorCause::Sign(_) => None,
+            Secp256k1ErrorCause::Verify(reason) => Some(reason),
+        }
+    }
+
+    /// Reports whether `self` currently holds an unconsumed [`SingleUseSigningMaterial`] wrapper (`CR-03`).
+    #[must_use]
+    pub const fn has_unconsumed_signing_material(&self) -> bool {
+        self.unconsumed_signing_material.is_some()
+    }
+
+    /// Projects the [`SigningKeyFormDescriptor`] of any unconsumed signing material without reading secret bytes (`CR-03`).
+    #[must_use]
+    pub fn unconsumed_signing_key_form(&self) -> Option<SigningKeyFormDescriptor> {
+        self.unconsumed_signing_material
+            .as_ref()
+            .map(SingleUseSigningMaterial::form_descriptor)
+    }
+
+    /// Projects the [`SingleUseFormDescriptor`] of any unconsumed signing material without reading secret bytes (`CR-03`).
+    #[must_use]
+    pub fn unconsumed_single_use_form(&self) -> Option<SingleUseFormDescriptor> {
+        self.unconsumed_signing_material
+            .as_ref()
+            .map(SingleUseSigningMaterial::single_use_form_descriptor)
+    }
+
+    /// Moves out any unconsumed [`SingleUseSigningMaterial`] once via `Option::take` while retaining `self` intact (`CR-03`).
+    pub fn take_unconsumed_signing_material(&mut self) -> Option<SingleUseSigningMaterial> {
+        self.unconsumed_signing_material.take()
+    }
+
+    /// Consumes `self` and moves out any unconsumed [`SingleUseSigningMaterial`] (`CR-03`).
+    #[must_use]
+    pub fn into_unconsumed_signing_material(self) -> Option<SingleUseSigningMaterial> {
+        self.unconsumed_signing_material
+    }
+
+    /// Infallibly lifts `self` into [`SignatureError`], hoisting any unconsumed [`SingleUseSigningMaterial`] onto the outer family error before boxing `self` unchanged as `OpaqueSignatureMemberError` (`CR-03`, `X33`).
+    #[must_use]
+    pub fn into_signature_error(mut self, params: Secp256k1FamilyErrorParams) -> SignatureError {
+        match &self.cause {
+            Secp256k1ErrorCause::Sign(_) => {
+                let unconsumed_signing_material = self.take_unconsumed_signing_material();
+                let disposition = self.pre_effect_disposition();
+                SignatureError::new(SignatureErrorParams {
+                    member_identifier: SECP256K1_MEMBER_IDENTIFIER,
+                    stage_idempotency_key: params.stage_idempotency_key,
+                    classification: SignatureErrorClassification::SignPreEffect {
+                        disposition,
+                        cause: SignatureRecoverableSignCause::MemberSource(Box::new(self)),
+                        unconsumed_signing_material,
+                    },
+                })
+            }
+            Secp256k1ErrorCause::Verify(_) => {
+                let disposition = self.disposition();
+                SignatureError::new(SignatureErrorParams {
+                    member_identifier: SECP256K1_MEMBER_IDENTIFIER,
+                    stage_idempotency_key: params.stage_idempotency_key,
+                    classification: SignatureErrorClassification::Verify {
+                        disposition,
+                        cause: SignatureVerifyCause::MemberSource(Box::new(self)),
+                    },
+                })
+            }
+        }
+    }
+
+    /// Exhaustively maps a pre-decode [`SignatureCompositionRefusal`] to its `Sign`-scoped [`SignatureSignInputSlot`] (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn map_sign_receipt_refusal_slot(
+        refusal: &SignatureCompositionRefusal,
+    ) -> SignatureSignInputSlot {
+        match refusal {
+            SignatureCompositionRefusal::PqRotationAndMigrationAuthorityDenied { .. }
+            | SignatureCompositionRefusal::SchemeDisallowedForLayer { .. }
+            | SignatureCompositionRefusal::ContextPolicyDisallowedForLayerAndScheme { .. }
+            | SignatureCompositionRefusal::MessageLayerOrContextMismatch { .. }
+            | SignatureCompositionRefusal::UnacceptedMessageForm { .. }
+            | SignatureCompositionRefusal::IncompatibleProtocolFormBinding { .. } => {
+                SignatureSignInputSlot::MessageTranscript
+            }
+            SignatureCompositionRefusal::CollaboratorSetMismatch { .. }
+            | SignatureCompositionRefusal::OperationMismatch { .. }
+            | SignatureCompositionRefusal::SigningKeySchemeOrIsolationMismatch { .. }
+            | SignatureCompositionRefusal::SigningKeyMaterialKindMismatch { .. }
+            | SignatureCompositionRefusal::UnacceptedSigningKeyForm { .. }
+            | SignatureCompositionRefusal::MemoryOnlySigningCustodyForbidden { .. }
+            | SignatureCompositionRefusal::InvalidSingleUseSigningScope { .. }
+            | SignatureCompositionRefusal::InvalidSingleUseSigningPayloadKind { .. }
+            | SignatureCompositionRefusal::SigningCustodyDescriptorMismatch { .. }
+            | SignatureCompositionRefusal::UnacceptedVerifyingKeyForm { .. }
+            | SignatureCompositionRefusal::UnacceptedDigitalSignatureForm { .. }
+            | SignatureCompositionRefusal::ZeroProvenanceCommitment
+            | SignatureCompositionRefusal::TooManyProvenanceCommitments { .. }
+            | SignatureCompositionRefusal::ProvenanceSignerCommitmentMismatch { .. }
+            | SignatureCompositionRefusal::MissingCompositeComponentProvenance { .. }
+            | SignatureCompositionRefusal::UnexpectedCompositeComponentProvenance { .. }
+            | SignatureCompositionRefusal::DuplicateCompositeComponentProvenance { .. }
+            | SignatureCompositionRefusal::CompositeComponentKeyReuseForbidden { .. } => {
+                SignatureSignInputSlot::SigningKey
+            }
+        }
+    }
+
+    /// Exhaustively maps a pre-decode [`SignatureCompositionRefusal`] to its `Verify`-scoped [`SignatureVerifyInputSlot`] (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn map_verify_receipt_refusal_slot(
+        refusal: &SignatureCompositionRefusal,
+    ) -> SignatureVerifyInputSlot {
+        match refusal {
+            SignatureCompositionRefusal::UnacceptedDigitalSignatureForm { .. }
+            | SignatureCompositionRefusal::ProvenanceSignerCommitmentMismatch { .. } => {
+                SignatureVerifyInputSlot::DigitalSignature
+            }
+            SignatureCompositionRefusal::PqRotationAndMigrationAuthorityDenied { .. }
+            | SignatureCompositionRefusal::SchemeDisallowedForLayer { .. }
+            | SignatureCompositionRefusal::ContextPolicyDisallowedForLayerAndScheme { .. }
+            | SignatureCompositionRefusal::MessageLayerOrContextMismatch { .. }
+            | SignatureCompositionRefusal::UnacceptedMessageForm { .. }
+            | SignatureCompositionRefusal::IncompatibleProtocolFormBinding { .. } => {
+                SignatureVerifyInputSlot::MessageTranscript
+            }
+            SignatureCompositionRefusal::CollaboratorSetMismatch { .. }
+            | SignatureCompositionRefusal::OperationMismatch { .. }
+            | SignatureCompositionRefusal::SigningKeySchemeOrIsolationMismatch { .. }
+            | SignatureCompositionRefusal::SigningKeyMaterialKindMismatch { .. }
+            | SignatureCompositionRefusal::UnacceptedSigningKeyForm { .. }
+            | SignatureCompositionRefusal::MemoryOnlySigningCustodyForbidden { .. }
+            | SignatureCompositionRefusal::InvalidSingleUseSigningScope { .. }
+            | SignatureCompositionRefusal::InvalidSingleUseSigningPayloadKind { .. }
+            | SignatureCompositionRefusal::SigningCustodyDescriptorMismatch { .. }
+            | SignatureCompositionRefusal::UnacceptedVerifyingKeyForm { .. }
+            | SignatureCompositionRefusal::ZeroProvenanceCommitment
+            | SignatureCompositionRefusal::TooManyProvenanceCommitments { .. }
+            | SignatureCompositionRefusal::MissingCompositeComponentProvenance { .. }
+            | SignatureCompositionRefusal::UnexpectedCompositeComponentProvenance { .. }
+            | SignatureCompositionRefusal::DuplicateCompositeComponentProvenance { .. }
+            | SignatureCompositionRefusal::CompositeComponentKeyReuseForbidden { .. } => {
+                SignatureVerifyInputSlot::VerifyingKey
+            }
+        }
+    }
+
+    /// Directly maps a pre-decode [`SignatureCompositionRefusal`] into [`SignatureError`] (`ValueRefusal`, `ReceiptFormRefusal`, `member_source() == None`) without decoding wire bytes or fabricating a live member error, preserving any `Sign` [`SingleUseSigningMaterial`] by move (`CR-03`, `X33`).
+    #[must_use]
+    pub fn receipt_refusal_signature_error(
+        params: Secp256k1ReceiptRefusalParams,
+    ) -> SignatureError {
+        match params.operation {
+            Secp256k1ReceiptRefusalOperation::Sign {
+                unconsumed_signing_material,
+            } => {
+                let expected_slot = Self::map_sign_receipt_refusal_slot(&params.refusal);
+                SignatureError::new(SignatureErrorParams {
+                    member_identifier: SECP256K1_MEMBER_IDENTIFIER,
+                    stage_idempotency_key: params.stage_idempotency_key,
+                    classification: SignatureErrorClassification::SignPreEffect {
+                        disposition: SignaturePreEffectDisposition::ValueRefusal,
+                        cause: SignatureRecoverableSignCause::ReceiptFormRefusal { expected_slot },
+                        unconsumed_signing_material,
+                    },
+                })
+            }
+            Secp256k1ReceiptRefusalOperation::Verify => {
+                let expected_slot = Self::map_verify_receipt_refusal_slot(&params.refusal);
+                SignatureError::new(SignatureErrorParams {
+                    member_identifier: SECP256K1_MEMBER_IDENTIFIER,
+                    stage_idempotency_key: params.stage_idempotency_key,
+                    classification: SignatureErrorClassification::Verify {
+                        disposition: SignatureDisposition::ValueRefusal,
+                        cause: SignatureVerifyCause::ReceiptFormRefusal { expected_slot },
+                    },
+                })
+            }
+        }
+    }
+}
