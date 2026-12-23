@@ -86,7 +86,7 @@
 //!   Decision: refuses signing with an excluded key commitment ahead of cryptographic signing, preserves `SingleUseSigningMaterial` unconsumed, wraps `P256SignErrorReason::ExcludedKeyCommitment`, lifts via `P256Error::into_signature_error`, and emits a secret-free `tracing::warn!` outcome event (`CR-03`).
 //!   Dependency: `SignatureStagePlanParams::contains_disallowed_component_commitment` and `SigningMaterialSlot::into_single_use` from [`signature_port::declaration`], and `P256Error::new` / `P256Error::into_signature_error` from [`crate::error`].
 //!   Outcome: returns `Err(SignatureError)` (`ValueRefusal`, `MemberSource(Box<P256Error>)`, unconsumed `SingleUseSigningMaterial` recovered by move when present).
-//! - `BRANCH-SIGN-REFUSE-INVALID-SIGNING-KEY-SCALAR`: Condition: bounds and exclusion checks pass and private RustCrypto `p256::ecdsa::SigningKey::from_slice` refuses the decoded `32`-byte `SEC1` scalar (such as scalar `>= n`).
+//! - `BRANCH-SIGN-REFUSE-INVALID-SIGNING-KEY-SCALAR`: Condition: bounds and exclusion checks pass and private RustCrypto `p256::ecdsa::SigningKey::from_bytes` refuses the decoded `32`-byte `SEC1` scalar (such as scalar `>= n`).
 //!   Decision: confines the vendor scalar error into `P256SignErrorReason::InvalidSigningKeyScalar` with zero vendor type leakage, preserves `SingleUseSigningMaterial` unconsumed, lifts via `P256Error::into_signature_error`, and emits a secret-free `tracing::warn!` outcome event (`CR-03`).
 //!   Dependency: `SecretWrapper::expose_secret_bytes` from [`boundary_wrappers::secret_wrapper`], `SigningMaterialSlot::into_single_use` from [`signature_port::declaration`], and `P256Error::new` / `P256Error::into_signature_error` from [`crate::error`].
 //!   Outcome: returns `Err(SignatureError)` (`ValueRefusal`, `MemberSource(Box<P256Error>)`, unconsumed `SingleUseSigningMaterial` recovered by move when present).
@@ -172,3 +172,108 @@
 //!   Decision: emits a secret-free `tracing::info!` outcome event carrying `duration_micros`, `member_identifier`, `operation`, and `P256_VERIFICATION_FORM.name()` inside `p256_signature_concrete` (`CR-03`, `IW-07`, `LC-13`, `LC08`).
 //!   Dependency: `accept_signature_forms` from [`signature_port::acceptance`], `SignatureSchemeId::frame_commitment_preimage` from [`protocol_products::key_commitment`], and `VerifyingKeyProduct::decode_receipt`, `SignatureMessageProduct::decode_receipt`, `DigitalSignatureProduct::decode_receipt`, and `SignatureVerificationProduct::try_new` from [`signature_port::declaration`].
 //!   Outcome: returns `Ok(SignatureVerificationProduct)` bound to `P256_VERIFICATION_FORM`, `P256_SCHEME_ID`, `message_view.layer_role`, `message_view.context_policy`, `verifying_key_view.key_commitment`, and explicit-nonce `message_view.replay_binding` (omitting raw signature bytes).
+
+mod crypto;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod sign;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_sign_bounds;
+#[cfg(test)]
+mod test_sign_crypto;
+#[cfg(test)]
+mod test_sign_intake;
+#[cfg(test)]
+mod test_vectors;
+#[cfg(test)]
+mod test_vectors_wycheproof;
+#[cfg(test)]
+mod test_verify_crypto;
+#[cfg(test)]
+mod test_verify_intake;
+mod verify;
+
+use std::fmt;
+
+use signature_port::declaration::SignatureMemberDeclaration;
+use signature_port::port::{
+    ISignaturePort, SignatureSignFuture, SignatureSignParams, SignatureSignPayload,
+    SignatureVerifyFuture, SignatureVerifyParams, SignatureVerifyPayload,
+};
+
+use crate::declaration::{P256Declaration, P256DeclarationParams};
+use crate::settings::P256Settings;
+
+pub use self::interface::{P256SignatureConcrete, P256SignatureConcreteParams};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    P256SignatureConcreteParamsOverrides, build_p256_signature_concrete,
+    build_p256_signature_concrete_params,
+};
+
+impl P256SignatureConcrete {
+    /// Infallibly constructs [`P256SignatureConcrete`] from admitted [`P256Settings`] by
+    /// delegating directly to [`P256Declaration::new`] with zero runtime checks, `unwrap`,
+    /// `expect`, or `panic!` (`CR-03`, `LC08`).
+    #[must_use]
+    pub fn new(params: P256SignatureConcreteParams) -> Self {
+        Self {
+            declaration: P256Declaration::new(P256DeclarationParams {
+                settings: params.settings,
+            }),
+        }
+    }
+
+    /// Returns the admitted [`P256Settings`] sealed inside `self` (`CR-03`, `LC08`).
+    #[must_use]
+    pub const fn settings(&self) -> P256Settings {
+        self.declaration.settings()
+    }
+
+    /// Borrows the sealed [`P256Declaration`] without cloning or re-validating (`CR-03`,
+    /// `LC08`).
+    #[must_use]
+    pub const fn declaration(&self) -> &P256Declaration {
+        &self.declaration
+    }
+
+    /// Borrows the sealed family [`SignatureMemberDeclaration`] without cloning or re-validating
+    /// (`CR-03`, `LC08`).
+    #[must_use]
+    pub const fn member_declaration(&self) -> &SignatureMemberDeclaration {
+        self.declaration.member_declaration()
+    }
+}
+
+impl fmt::Debug for P256SignatureConcrete {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("P256SignatureConcrete")
+            .field("declaration", &self.declaration)
+            .finish()
+    }
+}
+
+impl ISignaturePort for P256SignatureConcrete {
+    fn sign<'a>(
+        &'a self,
+        params: SignatureSignParams,
+        payload: SignatureSignPayload,
+    ) -> SignatureSignFuture<'a> {
+        self::sign::execute_sign(self, params, payload)
+    }
+
+    fn verify<'a>(
+        &'a self,
+        params: SignatureVerifyParams,
+        payload: SignatureVerifyPayload,
+    ) -> SignatureVerifyFuture<'a> {
+        self::verify::execute_verify(self, params, payload)
+    }
+}

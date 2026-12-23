@@ -1,35 +1,29 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
-     Running unittests src\lib.rs (.agent\worktrees\wt-1\target\debug\deps\adapter_operator_escalation_ipc-d39a2fa7b710f052.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+     Running unittests src\lib.rs (.agent\worktrees\wt-5\target\debug\deps\concrete_signature_p256-e05cf3425ff38463.exe)
 
-running 28 tests
-test adapter::test_contracts::live_ipc_operator_escalation_port_verification ... ignored, out-of-band live service port verification
-test adapter::test_escalate::escalate_alert_frame_budget_refuses_oversized_and_overflowing_frames ... ok
-test adapter::test_contracts::subject_factory_refuses_invalid_timestamp_and_invalid_override ... ok
-test adapter::test_setup::setup_error_display_and_source_cover_all_variants ... ok
-test adapter::test_setup::adapter_and_params_debug_omit_raw_endpoint_and_digest_secrets ... ok
-test adapter::test_setup::try_new_admits_monotonic_narrowing_and_exposes_inspectors ... ok
-test adapter::test_setup::try_new_refuses_override_with_mismatched_inner_dependencies ... ok
-test adapter::test_setup::try_new_refuses_missing_or_incompatible_clock ... ok
-test adapter::test_setup::try_new_refuses_invalid_digest_witness_cases ... ok
-test adapter::test_setup::try_new_refuses_missing_or_incompatible_idempotency_store ... ok
-test adapter::test_escalate::escalate_refuses_mismatched_slot_form_ahead_of_clock_and_io ... ok
-test adapter::test::framing_constants_and_bounded_pending_alert_cache_evict_oldest_entries ... ok
-test adapter::test_contracts::subject_factory_and_fault_controller_transition_all_states_and_advance_clock ... ok
-test adapter::test_escalate::escalate_preserves_pre_dispatch_clock_error ... ok
-test adapter::test_escalate::escalate_refuses_oversized_raw_alert_and_emits_setting_event ... ok
-test adapter::test::escalate_preserves_outcome_settlement_clock_error_after_sink_ack ... ok
-test adapter::test_escalate::escalate_confines_connect_failure_and_transport_mismatch_without_endpoint_leak ... ok
-test adapter::test_reconcile::reconcile_refuses_slot_form_oversized_alert_and_incompatible_scope ... ok
-test adapter::test_escalate_faults::escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection ... ok
-test adapter::test_escalate_faults::escalate_rejects_corrupt_settled_replay_and_form_mismatch_on_resume ... ok
-test adapter::test_reconcile::reconcile_rejects_oversized_receipt_invalid_superseded_and_mismatches ... ok
-test adapter::test_reconcile::reconcile_handles_clock_connect_in_flight_transport_and_deadline_errors ... ok
-test adapter::test_escalate_faults::escalate_rejects_oversized_receipt_frames_codec_errors_and_identity_mismatches ... ok
-test adapter::test_reconcile::reconcile_covers_probe_retry_superseded_policy_notification_and_observed_rejections ... ok
-test adapter::test::escalate_handles_in_flight_deadline_observed_rejection_and_lapsed_cache_recovery ... ok
-test adapter::test_escalate::escalate_commit_replay_saga_run_derivation_and_post_settlement_notification_failed ... ok
-test adapter::test_contracts::adapter_passes_operator_escalation_producer_and_consumer_contracts ... ok
-test adapter::test_contracts::adapter_passes_full_operator_escalation_port_contract ... ok
+running 22 tests
+test concrete::test::concrete_params_obeys_canonical_ord_and_hash ... ok
+test concrete::test::constructor_and_accessors_seal_admitted_settings_and_declaration ... ok
+test concrete::test_sign_crypto::defensive_sign_framing_output_encode_and_commit_refusal_paths_preserve_single_use ... ok
+test concrete::test::concrete_debug_renders_sealed_declaration_metadata_without_vendor_types ... ok
+test concrete::test_sign_crypto::sign_refuses_scalar_ge_curve_order_and_recovers_single_use ... ok
+test concrete::test_sign_bounds::sign_refuses_domain_context_outside_narrowed_stage_bounds ... ok
+test concrete::test_sign_crypto::sign_refuses_mismatched_signing_key_commitment_and_recovers_single_use ... ok
+test concrete::test_sign_bounds::sign_refuses_excluded_key_commitment_and_recovers_single_use ... ok
+test concrete::test_sign_intake::sign_refuses_unaccepted_forms_before_decode_recovering_single_use_and_emitting_warn ... ok
+test concrete::test_sign_intake::sign_refuses_malformed_message_receipt_and_recovers_single_use ... ok
+test concrete::test_sign_intake::sign_refuses_malformed_signing_key_receipt_and_recovers_single_use ... ok
+test concrete::test_verify_intake::verify_refuses_unaccepted_forms_across_all_three_input_slots ... ok
+test concrete::test_verify_intake::verify_refuses_malformed_verifying_key_message_and_signature_receipts ... ok
+test concrete::test::sign_and_verify_emit_secret_free_spans_and_ok_outcome_events_via_telemetry_capture ... ok
+test concrete::test_verify_intake::verify_enforces_stage_bounds_exclusion_and_cross_slot_checks ... ok
+test concrete::test_verify_crypto::verify_confines_crypto_point_commitment_encoding_mismatch_and_output_encode_refusals ... ok
+test concrete::test_vectors::rfc6979_a25_vectors_match_low_s_signing_and_admit_high_s_der_verification ... ok
+test concrete::test_vectors_wycheproof::wycheproof_der_disambiguation_invalid_der_invalid_sec1_and_domain_isolation ... ok
+test concrete::test_sign_crypto::sign_succeeds_deterministically_for_persistent_and_single_use_across_all_admitted_forms ... ok
+test concrete::test_verify_crypto::verify_succeeds_for_compressed_and_uncompressed_keys_across_all_admitted_forms ... ok
+test concrete::test_contracts::p256_concrete_passes_signature_port_consumer_contract_runner ... ok
+test concrete::test_contracts::p256_concrete_passes_signature_port_producer_contract_runner ... ok
 
-test result: ok. 27 passed; 0 failed; 1 ignored; 0 measured; 36 filtered out; finished in 0.08s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.07s
 

@@ -1,25 +1,25 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
-   Doc-tests adapter_operator_escalation_ipc
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+   Doc-tests concrete_signature_p256
 
 running 17 tests
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcEscalationIdempotencyStoreSelection (line 68) ... ok
-test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcEscalationCallPhase (line 17) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcEscalationClockSelection (line 163) ... ok
-test packages\adapter-operator-escalation-ipc\src\adapter\interface.rs - adapter::interface::IpcOperatorEscalationAdapter (line 186) ... ok
-test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::IpcOperatorEscalationSettingsDomain (line 67) ... ok
-test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::IpcOperatorEscalationSettingsError (line 371) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcOperatorEscalationDeclarationError (line 354) ... ok
-test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcTransportFailureKind (line 150) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcOperatorEscalationDeclaration (line 219) ... ok
-test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcTransportPhase (line 75) ... ok
-test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::IpcOperatorEscalationSettings (line 271) ... ok
-test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcOperatorEscalationError (line 386) ... ok
-test packages\adapter-operator-escalation-ipc\src\adapter\interface.rs - adapter::interface::IpcOperatorEscalationAdapterSetupError (line 68) ... ok
-test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcEscalationClockOperation (line 112) ... ok
-test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::EscalationSinkEndpoint (line 197) ... ok
-test packages\adapter-operator-escalation-ipc\src\settings\mod.rs - settings::admit_ipc_operator_escalation_settings (line 316) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\mod.rs - declaration::declare_ipc_operator_escalation (line 355) ... ok
+test packages\concrete-signature-p256\src\declaration\interface.rs - declaration::interface::P256Declaration (line 119) ... ok
+test packages\concrete-signature-p256\src\settings\mod.rs - settings::admit_p256_settings (line 193) ... ok
+test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256VerifyDeclarationStage (line 71) ... ok
+test packages\concrete-signature-p256\src\error\mod.rs - error::P256Error::into_signature_error (line 314) ... ok
+test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_context_policy (line 435) ... ok
+test packages\concrete-signature-p256\src\concrete\interface.rs - concrete::interface::P256SignatureConcrete (line 68) ... ok
+test packages\concrete-signature-p256\src\concrete\interface.rs - concrete::interface::P256SignatureConcreteParams (line 20) ... ok
+test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256Settings (line 36) ... ok
+test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::new (line 147) ... ok
+test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256ErrorKind (line 119) ... ok
+test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256SignDeclarationStage (line 23) ... ok
+test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256NonObjectJsonKind (line 72) ... ok
+test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256ErrorReason (line 291) ... ok
+test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_message_form (line 386) ... ok
+test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256SettingsError (line 110) ... ok
+test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256Error (line 424) ... ok
+test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_layer_role (line 339) ... ok
 
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
-all doctests ran in 2.56s; merged doctests compilation took 2.35s
+all doctests ran in 1.93s; merged doctests compilation took 1.76s
