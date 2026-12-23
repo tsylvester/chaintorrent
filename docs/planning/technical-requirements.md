@@ -310,8 +310,7 @@ ChainTorrent/
     # Refined host, OS service/keystore/firewall, redirect, CAS, package-host, ingest, custody, pairing-stage, wallet, identity, payment, submission, publisher-proof, claim-verifier, consumption-stage, and write-path application-stage family-port packages (26 packages, 161 flat node folders): moved to docs/planning/technical-requirements/host-cas-custody-settlement-and-application-stage-family-ports.md (see technical-requirements/README.md).
 
     # --- Ring 2b: Workflow Orchestrator & Settings Intake Packages (Shared-Product & *-port Only; Zero canonical-codec or Algebraic-Capability Deps) ---
-    plan-orchestrator/                error/ plan_intake/ (+ fuzz) declaration_graph/ fold/ saga_runner/ completer/ [XA-01, IC-05, IC-09, SI-10, XA-03, XA-04, RO-05, NF-R13]
-    settings-catalogue/               declaration/ error/ admission/ (+ fuzz) document_codec/ (+ fuzz) catalogue/ [XA-01, ST-01 to ST-08, SI-17, SI-19, SI-20, IC-04]
+    # Refined Ring 2b workflow orchestrator (plan-orchestrator: 6 flat node folders, 1 fuzz target) and unified settings catalogue (settings-catalogue: 5 flat node folders, 2 fuzz targets) packages (2 packages, 11 flat node folders): moved to docs/planning/technical-requirements/pre-fold-dag-orchestrator-and-unified-settings-catalogue.md (see technical-requirements/README.md).
 
     # --- Ring 3a: Thin Per-Identifier Concrete & Process-Boundary Adapter Packages (Production Imports by Composition Roots Only; + fuzz/ on untrusted settings/decoders) ---
     adapter-entropy-os/  adapter-lifecycle-{systemd,launchd,windows-service,scheduled-task}/  adapter-credential-store-{macos-keychain,windows-dpapi,linux-secret-service}/  adapter-firewall-{windows,macos,linux}/   primary OS CSPRNG & OS service/keystore/firewall adapters [CR-05, CR-07, SI-06, SI-19, IC-03, ST-06, IW-04]
