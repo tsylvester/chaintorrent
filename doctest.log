@@ -1,18 +1,17 @@
-   Compiling concrete-signature-p256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-5\packages\concrete-signature-p256)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.49s
-   Doc-tests concrete_signature_p256
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling concrete-chain-forms-evm v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\concrete-chain-forms-evm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.67s
+   Doc-tests concrete_chain_forms_evm
 
-running 9 tests
-test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_layer_role (line 339) ... ok
-test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256Settings (line 36) ... ok
-test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::new (line 147) ... ok
-test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256SettingsError (line 110) ... ok
-test packages\concrete-signature-p256\src\settings\mod.rs - settings::admit_p256_settings (line 193) ... ok
-test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256NonObjectJsonKind (line 72) ... ok
-test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_message_form (line 386) ... ok
-test packages\concrete-signature-p256\src\declaration\interface.rs - declaration::interface::P256Declaration (line 119) ... ok
-test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_context_policy (line 435) ... ok
+running 5 tests
+test packages\concrete-chain-forms-evm\src\settings\mod.rs - settings::admit_evm_chain_forms_settings (line 301) ... ok
+test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettingsError (line 131) ... ok
+test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettings (line 98) ... ok
+test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettingsRefusalKind (line 56) ... ok
+test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::NonObjectJsonKind (line 20) ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 1.70s; merged doctests compilation took 1.56s
+all doctests ran in 1.82s; merged doctests compilation took 1.67s

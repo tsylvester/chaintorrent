@@ -1,16 +1,17 @@
-   Compiling concrete-signature-p256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-5\packages\concrete-signature-p256)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.10s
-     Running unittests src\lib.rs (.agent\worktrees\wt-5\target\debug\deps\concrete_signature_p256-e05cf3425ff38463.exe)
+   Compiling concrete-chain-forms-evm v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\concrete-chain-forms-evm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.13s
+     Running unittests src\lib.rs (.agent\worktrees\wt-11\target\debug\deps\concrete_chain_forms_evm-27613f3d3faa681e.exe)
 
-running 8 tests
-test declaration::test::static_capability_projections_match_constants_and_sealed_member_declaration ... ok
-test declaration::test_admission::admits_context_policy_partitions_full_layer_policy_matrix ... ok
-test declaration::test::accessors_return_bound_settings_borrowed_declaration_and_owned_declaration ... ok
-test declaration::test_admission::admits_layer_role_partitions_admitted_and_disallowed_layer_roles ... ok
-test declaration::test_admission::admits_message_form_partitions_accepted_and_disallowed_message_forms ... ok
-test declaration::test::static_slot_form_projections_match_p256_bounds_and_secret_custody ... ok
-test declaration::test::new_seals_admitted_settings_and_complete_p256_member_declaration ... ok
-test declaration::test::canonical_ordering_is_deterministic_across_params_declarations_and_static_arrays ... ok
+running 9 tests
+test settings::test::evm_settings_new_constructs_and_projects_fixed_stage1_invariants ... ok
+test settings::test::admit_settings_accepts_empty_object_for_evm_member ... ok
+test settings::test::evm_settings_error_classifies_and_renders_secret_free_diagnostics ... ok
+test settings::test::closed_kind_enums_order_and_canonical_spellings ... ok
+test settings::test::admit_settings_refuses_non_evm_member_ahead_of_payload_inspection ... ok
+test settings::test::admit_settings_refuses_all_five_non_object_json_kinds_without_defaults ... ok
+test settings::test_extra_keys_and_conformance::admit_settings_refuses_unbounded_extra_keys_without_truncation_or_value_leaks ... ok
+test settings::test_extra_keys_and_conformance::admit_settings_bounds_wide_objects_and_multibyte_keys_deterministically ... ok
+test settings::test_extra_keys_and_conformance::conformance_runner_and_seeded_proptest_enforce_fail_closed_settings_bounds ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 

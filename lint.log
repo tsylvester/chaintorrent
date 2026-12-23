@@ -1,5 +1,4 @@
     Blocking waiting for file lock on package cache
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-7\packages\boundary-wrappers)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-7\packages\protocol-products)
-    Checking signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-7\packages\signature-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.20s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.72s
