@@ -101,7 +101,7 @@ export function parseStatus(porcelain: string): Change[] {
   return changes;
 }
 
-// A receipt at the worktree root, or a lockfile anywhere: changes the active working set rule ignores.
+// A receipt at the worktree root, or a lockfile anywhere: changes that do not keep a worktree from being free.
 export function isNoise(file: string, receipts: readonly string[]): boolean {
   const posix = file.replaceAll("\\", "/");
   return receipts.includes(posix) || LOCKFILES.has(path.posix.basename(posix));

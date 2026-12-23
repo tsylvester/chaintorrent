@@ -1,5 +1,7 @@
 Validate the node folder your selection names. You run the [validate role](../../docs/agents/process/roles/planning/validate.md). Your selection is your scope (`docs/agents/process/turn/scope.md`).
 
+Where your selection is an adopted change (`docs/agents/standards/structure/workplan-structure/adopted.md`), review its diff only as your role's product states for one, edit nothing, and end with the report. Everything between here and the end is for a node folder.
+
 Identify from your selection whether you are validating:
 
 - **any selection other than a built folder before its node or coupled revision commit** (do **not** read implementation source files); or

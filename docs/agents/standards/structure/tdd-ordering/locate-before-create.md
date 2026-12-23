@@ -20,6 +20,7 @@ When the invariant search returns nothing, inspect existing call sites to trace 
 
 - **Found in its rightful owner and compliant.** Import it through its folder module path and use it. Writing a duplicate copy is prohibited.
 - **Found in the wrong owner, under a non-compliant name, or missing required capabilities.** Do **not** use a wrong-owner symbol and do **not** record deferred debt in a separate To-Do list. Touching another built folder is outside your scope: report a discovery naming that built folder and the required correction (see [discovery-halt](../../../process/turn/discovery-halt.md), [correction](../../../process/roles/planning/correction.md)) and halt.
+- **Found in [adopted code](../workplan-structure/adopted.md).** Its owner and name are neither wrong nor non-compliant. Use it through the adapter the folder's module documentation names. Where none is planned, report a discovery proposing one, and halt.
 - **Not found.** For logic only this folder needs, write it in this folder. For anything else, report a discovery carrying the **exact patterns and paths searched** and halt (see [discovery-halt](../../../process/turn/discovery-halt.md)).
 - **Not found, and needed by more than one folder.** It belongs to no caller. Report the patterns and paths searched, propose the planning update that gives it its own node folder, and halt.
 - **More than one candidate.** Report both locations as a duplication discovery and halt so the non-owning duplicate can be retired cleanly.

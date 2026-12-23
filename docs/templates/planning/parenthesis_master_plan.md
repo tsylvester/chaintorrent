@@ -11,6 +11,7 @@
 
 {{#section:phases}}
 # Implementation Phases
+<!-- Phases follow the Closing Order of the story book, each naming the stories it closes. -->
 {phases}
 {{/section:phases}}
 

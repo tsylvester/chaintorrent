@@ -9,6 +9,7 @@ Cited by: planning view (`refine`, `frame`, `plan`, `generate`, `validate`, `fix
 - [Tautological, stateless, and unnumbered](workplan-structure/wording.md)
 - [Package and node-folder anatomy](workplan-structure/anatomy.md)
 - [Plan-only packages and plan-only folders](workplan-structure/plan-only.md)
+- [Adopted code](workplan-structure/adopted.md)
 - [Edges and documentation verification](workplan-structure/edges.md)
 - [Executable spec in module documentation](workplan-structure/executable-spec.md)
 - [Tag matching and obligation surfaces](workplan-structure/tag-matching.md)

@@ -9,5 +9,6 @@ One role's declaration; the common rules of every declaration are in [roles](../
 - **Report:** done, or the discovery report.
 - **Routes:**
   - done → [generate](generate.md), for each folder declared or updated;
+  - the package is [adopted](../../../standards/structure/workplan-structure/adopted.md) → the owner queue, with nothing declared in it;
   - the unit is named only as a cluster with no source units → the owner queue, as a finding against a build-view entry naming the milestone entry, for [planning-correction](planning-correction.md);
   - a source unit in the Scope with no row in the subgroup file → the owner queue.

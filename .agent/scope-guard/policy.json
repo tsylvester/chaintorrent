@@ -46,6 +46,10 @@
       "read": "any",
       "write": "any"
     },
+    "amend-adopted": {
+      "read": "any",
+      "write": "any"
+    },
     "correction": {
       "read": "any",
       "write": "any"
@@ -61,6 +65,10 @@
     "planning-correction": {
       "read": "any",
       "write": ["docs/planning/"]
+    },
+    "survey": {
+      "read": "any",
+      "write": ["docs/planning/as-built/", "docs/planning/background/"]
     },
     "author-document": {
       "read": ["docs/", ".agent/orchestrate/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],

@@ -13,7 +13,9 @@ Cited by: planning view (`generate`, `validate`) and implementation view (`imple
 - [Test derangements](tests/derangements.md)
 - [Applying a remedy](tests/remedies.md)
 - [Test cost: budgets, waits, and leaks](tests/test-cost.md)
+- [Pinning tests: holding what adopted code does](tests/pinning.md)
+- [Telemetry capture: one shared capture for the workspace](tests/telemetry-capture.md)
 
 ## Precedence
 
-This topic outranks the statement of work. Any folder contract or edit that silences a RED compiler error, omits `Covers:` tags or contract headers, hand-rolls fixtures, elides outer error fields or skips opaque-source downcasting and single-use input extraction, arranges an incidental or tautological test, tests a producer-consumer stage pair, mocks both a producer and a downstream call, or retains tests for retired branches is defective — comply with this topic and report the discrepancy.
+This topic outranks the statement of work. Any folder contract or edit that silences a RED compiler error, omits `Covers:` tags or contract headers, hand-rolls fixtures, elides outer error fields or skips opaque-source downcasting and single-use input extraction, arranges an incidental or tautological test, tests a producer-consumer stage pair, mocks both a producer and a downstream call, captures telemetry outside the shared capture, or retains tests for retired branches is defective — comply with this topic and report the discrepancy.

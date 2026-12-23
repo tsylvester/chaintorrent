@@ -26,14 +26,16 @@
 
     {{#section:milestones}}
     # Milestones
-    <!-- One subsection per milestone, in dependency order, each stating every field below. refine reads Entry and Scope; the walk reads Entry. Once refine refines a milestone, its subsection is replaced by a link to its entry, docs/planning/milestones/<milestone>.md, which keeps these fields (docs/agents/standards/planning/planning-documents/authoring.md, "Move and link"). -->
+    <!-- One subsection per milestone, in the story book's Closing Order and, within a story, in dependency order, each stating every field below. Each story has a milestone that closes it, however small, whose Scope holds the story's test (docs/agents/standards/testing/scopes/e2e.md); a large story may have more before it. Milestones that serve no story come last. refine reads Entry and Scope; the walk reads Entry and Stories. A refined milestone is never renamed, split, merged, or reordered: a later change adds a milestone or alters an unrefined one. Once refine refines a milestone, its subsection is replaced by a link to its entry, docs/planning/milestones/<milestone>.md, which keeps these fields (docs/agents/standards/planning/planning-documents/authoring.md, "Move and link"). -->
+    <!-- Where the product already exists, one milestone comes first and closes every story it already serves: its Scope is `none`, and its Entry names each adopted package those stories use. It plans no work. An adopted package is never in any milestone's Scope. A change a story needs inside one is stated under Deliverables, by area and observation, as an adopted change for the owner to release (docs/agents/standards/structure/workplan-structure/adopted.md). A milestone whose only work is such changes has the Scope `adopted changes`, so that it is still refined. -->
     ## {milestone_name}
     - **Purpose:** {purpose} — what the milestone establishes, and why it comes at this point.
-    - **Scope:** {scope} — each cluster it covers, named `<subgroup>` / `<cluster>` as the dependency map's subgroup files name it.
-    - **Entry:** {entry} — each milestone whose folders must hold committed module documentation before this one is refined, and each milestone whose measured runtime evidence it consumes; `none` where it has none.
-    - **Exit:** {exit} — the observable condition that makes it done: every folder of its Scope done, and any measurement it produces recorded.
+    - **Stories:** {stories_served} — each story of the story book it serves, marked `closes` where it is the story's last milestone; `none` where it serves no story.
+    - **Scope:** {scope} — each package its stories need that no refined milestone covers, named with its cluster as the dependency map's subgroup files name it (`<subgroup>` / `<cluster>`: `<package>`), or the cluster alone where they need all of it. A package a refined milestone covers is named again only for the members this one adds. `none` where the story needs no source unit, such as a release.
+    - **Entry:** {entry} — each package outside its Scope that its packages depend on, named with the milestone that holds it (`<milestone>`: `<package>`), or that milestone alone where they need all of it; each adopted package they depend on (`adopted`: `<package>`); and each milestone whose measured runtime evidence it consumes. `none` where it has none.
+    - **Exit:** {exit} — the observable condition that makes it done: every folder of its Scope done, any measurement it produces recorded, and, for a milestone that closes a story, the story's **Run** giving what its **Owner sees** states and the owner accepting it.
     - **Deliverables:** {deliverables} — the packages, folders, and measurements it produces.
-    - **Owner:** {owner} — who accepts it.
+    - **Owner:** {owner} — who accepts it, recorded in the owner record that holds its story.
     - **Unblocks:** {unblocks} — each milestone whose Entry names this one.
     {milestones}
     {{/section:milestones}}

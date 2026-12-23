@@ -8,6 +8,7 @@ The chain is the order of the descriptors in `docs/templates/Document descriptor
 - `business_case_revised` follows the review-stage documents and precedes `product_requirements`. Its author reads `business-case.md` and `business-case-critique.md` and writes, from the business case's own template, a revision that answers each point of the critique.
 - The business-case set is authored once and **preserved as-is** during all later revision passes.
 - `dependency_map` is authored twice: at its descriptor position as the presumptive map, and again after `milestones` as the regenerated map that [refine](../../../process/roles/planning/refine.md) expands. Both write the same output, `dependency-map.md` with its subgroup files ([dependency map](dependency-map.md)).
+- `story_book` is the only document that states the order in which stories close. `master_plan` and `milestones` follow that order and never restate it. Stories are added, changed, moved, and retired for as long as the product lives, so an amendment of it is ordinary work, and it holds no status: [the walk](../../structure/workplan-structure/walk.md) reads that.
 
 ## The revision loop
 
@@ -21,7 +22,7 @@ The chain runs one way, with one back-edge:
 
 ## Documents
 
-Each chain document has one template, under `docs/templates/`, one output, and one read set. **Reads** lists the earlier chain documents a document reads; it is the whole of "the chain documents it reads" wherever a role, the [document walk](document-walk.md), or [authoring](authoring.md) uses that phrase. Every document also reads the owner records, its descriptor line in `docs/templates/Document descriptors.md`, and the research its [authoring](authoring.md) rule names, which the column leaves out. "The proposal documents" are `business_case`, `feature_spec`, `success_metrics`, and `technical_approach`. In multi-author mode a document reads each author's copy of a document it lists.
+Each chain document has one template, under `docs/templates/`, one output, and one read set. **Reads** lists the earlier chain documents a document reads; it is the whole of "the chain documents it reads" wherever a role, the [document walk](document-walk.md), or [authoring](authoring.md) uses that phrase. Every document also reads the owner records, the [as-built record](as-built.md) where one exists, its descriptor line in `docs/templates/Document descriptors.md`, and the research its [authoring](authoring.md) rule names, which the column leaves out. "The proposal documents" are `business_case`, `feature_spec`, `success_metrics`, and `technical_approach`. In multi-author mode a document reads each author's copy of a document it lists.
 
 | Document | Template | Output | Reads |
 | --- | --- | --- | --- |
@@ -39,8 +40,9 @@ Each chain document has one template, under `docs/templates/`, one output, and o
 | `system_architecture` | `refinement/synthesis_system_architecture.md` | `system-architecture.md` | `product_requirements`, `technical_approach`, `dependency_map`, `non_functional_requirements`, `technical_feasibility_assessment` |
 | `tech_stack` | `refinement/synthesis_tech_stack.md` | `tech-stack.md` | `system_architecture`, `technical_approach`, `non_functional_requirements`, `technical_feasibility_assessment` |
 | `technical_requirements` | `planning/parenthesis_technical_requirements.md` | `technical-requirements.md` and the entries `docs/planning/technical-requirements/README.md` declares | `product_requirements`, `system_architecture`, `tech_stack`, `non_functional_requirements`, `success_metrics`, `dependency_map` |
-| `master_plan` | `planning/parenthesis_master_plan.md` | `master-plan.md` | `product_requirements`, `technical_requirements`, `risk_register`, `dependency_map` |
-| `milestones` | `planning/parenthesis_milestones.md` | `milestones.md` and the entries `docs/planning/milestones/README.md` declares | `master_plan`, `technical_requirements`, `dependency_map` |
+| `story_book` | `planning/parenthesis_story_book.md` | `story-book.md` | `product_requirements`, `technical_requirements`, `dependency_map` |
+| `master_plan` | `planning/parenthesis_master_plan.md` | `master-plan.md` | `product_requirements`, `technical_requirements`, `story_book`, `risk_register`, `dependency_map` |
+| `milestones` | `planning/parenthesis_milestones.md` | `milestones.md` and the entries `docs/planning/milestones/README.md` declares | `story_book`, `master_plan`, `technical_requirements`, `dependency_map` |
 | `dependency_map`, regenerated | `review/antithesis_dependency_map.md` | `dependency-map.md` and the subgroup files `docs/planning/dependency-map/README.md` declares | the presumptive `dependency_map`, `system_architecture`, `technical_requirements`, `master_plan`, `milestones` |
 
 In multi-author mode `product_requirements` reads every author's `business_case_revised`.

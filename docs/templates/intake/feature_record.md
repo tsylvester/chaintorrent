@@ -8,8 +8,8 @@
 
 {{#section:user_stories}}
 ## User Stories
-| ID | User story | Capability | Use case |
-| --- | --- | --- | --- |
+| ID | User story | Capability | Use case | Needs | Leaves behind | Accepted |
+| --- | --- | --- | --- | --- | --- | --- |
 {user_stories}
 {{/section:user_stories}}
 

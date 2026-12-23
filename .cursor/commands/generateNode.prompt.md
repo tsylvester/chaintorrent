@@ -6,8 +6,8 @@ Do **not** read source implementation files on disk, and do **not** read unrelat
 
 Write the selected folder's module documentation (`//!` in `src/<folder>/mod.rs` in Rust; `/** @module */` in `src/<folder>/<folder>.ts` in TypeScript) to conform with `docs/agents/standards/structure/workplan-structure/executable-spec.md`:
 
-1. **Cross-references** — preserve exact module-path links to every folder this folder depends on (never an item inside a folder).
-2. **Structured `Requirements:` list (non-empty)** — assign every requirement identifier (`REQ-ID`) cited by the folder's source-unit row (never assigning application requirements to a measurement or compatibility harness).
+1. **Cross-references** — preserve exact module-path links to every folder this folder depends on (never an item inside a folder), and remove each link to a folder its source-unit row no longer names.
+2. **Structured `Requirements:` list (non-empty)** — assign every requirement identifier (`REQ-ID`) cited by the folder's source-unit row (never assigning application requirements to a measurement or compatibility harness). For a story test's folder, also state the needs, steps, and results its identifier states (`docs/agents/standards/testing/scopes/e2e.md`).
 3. **Structured branch contract** — where the folder holds a function, state per named branch tag (`BRANCH-ID`): the **Condition**, **Decision**, **Dependency called**, and **Outcome** returned (including failure dispositions, opaque member sources, and single-use input recovery where applicable). Where the folder holds only types or an interface, omit the branch contract.
 4. **Amending a built folder** — when updating a built folder for changed obligations, increment affected requirement tags (`REQ-ID@vN`) and add, remove, or increment affected branch tags (`BRANCH-ID@vN`) in module documentation alone.
 5. **Realigning a documented plan-only folder** — rewrite each requirement tag and branch the report that selected it finds contradicting the committed module documentation of a folder this folder cross-references, so it conforms to that module documentation, versioning no tag.

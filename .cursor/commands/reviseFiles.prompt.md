@@ -17,6 +17,15 @@ Work through each selected folder in dependency order (`docs/agents/standards/st
 - Remove the `Coupled:` line from each folder of a coupled set once the set is revised (`docs/agents/standards/structure/workplan-structure/executable-spec.md`).
 - Preserve all valid, unaffected behavior (`docs/agents/process/turn/fidelity.md`). Never edit a folder's module-documentation `Requirements:` or branch contract tags yourself: report each in-folder module-documentation defect whose edit you can state exactly as `"replace X with Y"`, marked detached where `docs/agents/process/orchestration/detached.md` makes it so.
 
+## Removing an unneeded folder
+
+Where the selection is an unneeded folder, do this in place of the procedure, self-review, and tests:
+
+- Confirm that no other folder in the workspace names it, in code or in module documentation. Where one does, halt with a discovery report.
+- Take out its declaration, its benchmark entry, and each dependency only it used, or the whole package's registration where it is the last folder, as the role's product states.
+- Leave its own files unedited, and list each one in the report. You delete nothing.
+- Run the package's checks once where the package remains.
+
 ## Self-review
 
 Once the last edit is written, and before any check, run the builder's self-review (`docs/agents/process/proof/review-checklist.md`, "The builder's self-review") over each selected folder as it now stands: run every check it lists that bears on a file you edited or on the folder's module documentation, resolve each finding in the folder's files, and report each finding in module documentation, the package root, the build manifest, or a planning document as an edit or addition, as it states. `validate` judges the folder by the same checks.

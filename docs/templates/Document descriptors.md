@@ -1,6 +1,6 @@
-business_case, Business Case, "A business case for building the application. Includes market opportunity, user problem validation, competitive analysis, differentiation and value prop, risks and mitigation, basic SWOT, and next steps." 
+business_case, Business Case, "A business case for building the application, or, where the product already exists, for what the owner wants added or changed in it. Includes market opportunity, user problem validation, competitive analysis, differentiation and value prop, risks and mitigation, basic SWOT, and next steps." 
 
-feature_spec, Feature Specifications, "Features required for the proposed application. Feature names, feature objectives, user stories, acceptance criteria, dependencies, and success metrics for each feature."
+feature_spec, Feature Specifications, "Features required for the proposed application, and, where the product already exists, the features it already has, marked as existing. Feature names, feature objectives, user stories, acceptance criteria, dependencies, and success metrics for each feature."
 
 success_metrics, Success Metrics, "How to measure if the application is successful. North star metric, primary kpis, leading and lagging indicators, guardrails, measurement plan, risk signals, next steps, data sources, reporting cadence, ownership, and escalation." 
 
@@ -26,6 +26,8 @@ tech_stack, Tech Stack, "What technologies will be used to build the system. Fro
 
 technical_requirements, Technical Requirements, "What the application requires to function. One of the most important gating documents for a new project, informs the Master Plan and Milestones. Subsystems, APIs, database schemas, file tree, architecture, feature scope, feasibility insights, non-functional alignment, outcome alignment, north star metric, kpis, guardrails, measurement plan, services, components, data flows, interfaces, integration points, dependencies, security, observability, scalability, resilience, frontend, backend, data platform, devops, libraries, services." 
 
-master_plan, Master Plan, "The high level plan that explains the build. Implementation phases with milestones, dependency resolution, feature scope, features, MVP description, and more. This document summarizes everything that came before it into a cohesive view of the application."
+story_book, Story Book, "How each user story is delivered, and the order the stories close. Joins every user story in the owner records to the product and technical requirements it tests and the packages in the dependency map it uses. For each story: what it needs and where that comes from, what it leaves behind, how to run it, what the owner should see, and what it leaves unproven. The Master Plan and Milestones take their order from it."
 
-milestones, Milestones, "Work segmentation from the Master Plan. What will be done, in what order, including its context and the reason for those milestones. Each milestone is the middle view between the Master Plan and the actual implementation work, and states its Purpose, Scope, Entry, Exit, Deliverables, Owner, and Unblocks." 
+master_plan, Master Plan, "The high level plan that explains the build. Implementation phases in the order the Story Book sets, with milestones, dependency resolution, feature scope, features, MVP description, and more. This document summarizes everything that came before it into a cohesive view of the application."
+
+milestones, Milestones, "Work segmentation from the Master Plan. What will be done, in what order, including its context and the reason for those milestones. Each milestone is the middle view between the Master Plan and the actual implementation work, and states its Purpose, the Stories it serves, Scope, Entry, Exit, Deliverables, Owner, and Unblocks." 

@@ -6,17 +6,32 @@ One role's declaration; the common rules of every declaration are in [roles](../
 - **Selection:** the [document walk's](../../../standards/planning/planning-documents/document-walk.md) report, each research area's state, the [owner queue ledger](../../orchestration/owner-queue.md), its role's live [handoff](../../orchestration/handoff.md), and each run report as it returns.
 - **Sources:**
   - the planning documents (`docs/research` and `docs/planning`), the owner records, and the research areas;
+  - the committed file tree and build manifests, to tell whether the repo holds [adopted code](../../../standards/structure/workplan-structure/adopted.md), and the paths changed since each surveyed commit;
   - `docs/templates/Document descriptors.md` and the templates;
   - the regenerated `dependency_map`'s baseline: the map at `HEAD`, or the content hash its handoff records;
   - each run report;
   - the owner queue ledger (`docs/owner-queue/`) and the handoffs (`.agent/handoffs/`);
   - `.agent/orchestrate/settings.json`.
 - **Product:** dispatches and checks; the owner-queue items it creates, amends, and deletes once resolved (an uncommitted item removed with the path-scoped `rm` or `Remove-Item`, a committed one with `git rm --` in a [run-git](run-git.md) run, its resolution stated in the report so the owner's next document commit carries it); and its handoff; **no other content** and no commit.
-- **Report:** each run dispatched, with its role, selection, check result, and route; each chain document ready for the owner's document commit; the chain complete; each owner-queue item created, amended, or resolved, with the run that produced it and its report; and the path of the handoff written at wrap-up.
+- **Report:** each run dispatched, with its role, selection, check result, and route; each chain document and each as-built or background file ready for the owner's document commit; how many proposals the owner has not answered; the chain complete; each owner-queue item created, amended, or resolved, with the run that produced it and its report; and the path of the handoff written at wrap-up.
 - **Routes:**
   - each report goes to the role its producing role's routes name;
   - each route to the owner queue → an item in the [owner queue ledger](../../orchestration/owner-queue.md), while work that does not depend on it continues;
-  - no concept record, or an open owner-queue item that is a question or decision for the owner, the owner choosing to answer it → [interview](../document/interview.md), in this session;
+  - stories the owner adds, changes, reorders, or retires, or a user's report they pass on → [interview](../document/interview.md), in this session, taking every such change they have before the document walk takes any;
+  - an owner-queue item of kind rejected story → left open for [orchestrate](orchestrate.md);
+  - a requirement retired that a linked-out section or refined row cites → an owner-queue item of kind finding against a build-view entry, naming the requirement and each entry and row, for [planning-correction](../planning/planning-correction.md) in an [orchestrate](orchestrate.md) session;
+  - a story retired, or whose **Needs**, **Run**, or **Owner sees** an amendment of the `story_book` changed, whose [story test](../../../standards/testing/scopes/e2e.md) a refined row holds → once the `story_book` is done, an owner-queue item of the same kind and for the same role, naming the story, the test's row, and its identifier, with the new text or the retirement;
+  - adopted code with no inventory, or an inventory that is stale → [survey](../document/survey.md), for the inventory, before any concept interview;
+  - no concept record, and an inventoried area that holds a way in with no entry → [survey](../document/survey.md), for that entry, before the concept interview;
+  - an area that a story added or changed in an [interview](../document/interview.md), or a document run's report, bears on, with no entry or a stale one → [survey](../document/survey.md), for that entry;
+  - [background](../../../standards/planning/planning-documents/background.md) with no register, or a stale one → [survey](../document/survey.md), for the register;
+  - a document or part the register lists with no reading, or a stale one → [survey](../document/survey.md), for that reading, each in a run of its own and at the same time;
+  - every file the proposed stories are written from done, in a repo that holds adopted code, and those stories missing or stale → [survey](../document/survey.md), for the proposed stories;
+  - every reading done, and the proposed stories too where the repo holds adopted code, with the background proposal missing or stale → [survey](../document/survey.md), for the background proposal;
+  - a proposal the owner answered *misread* → [survey](../document/survey.md), to correct the file that holds it;
+  - proposals the owner has not answered → [interview](../document/interview.md), in this session, where the owner asks to go on or new ones have come in; they hold no path;
+  - a file of the as-built or background record written or edited and not done → [survey](../document/survey.md), to check it, by a run that did not write its last edit;
+  - no concept record, once the [document walk](../../../standards/planning/planning-documents/document-walk.md) lets its interview start, or an open owner-queue item that is a question or decision for the owner, the owner choosing to answer it → [interview](../document/interview.md), in this session;
   - a research requirements file with no notebook → [research-frame](../document/research/research-frame.md), for that area;
   - a research queue question with no scratchpad → [research-question](../document/research/research-question.md), for that question;
   - a research area [research-walk's](../document/research/research-walk.md) selection describes → [research-walk](../document/research/research-walk.md), for that area, up to `loopBound` walks of the area that add a question or change an entry without the area concluding, then the owner queue;

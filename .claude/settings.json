@@ -58,6 +58,8 @@
               "Bash(git add --:*)", "Bash(git rm --:*)", "Bash(git commit -m:*)",
               "Bash(git worktree list:*)", "Bash(git worktree add --detach:*)", "Bash(git worktree remove:*)", "Bash(git worktree prune:*)",
               "Bash(git merge-base --is-ancestor:*)", "Bash(git restore --staged --worktree --source:*)",
+              "Bash(git -C .agent/worktrees/wt-* status --porcelain --untracked-files=all)", "Bash(git -C .agent/worktrees/wt-* add -- *)", "Bash(git -C .agent/worktrees/wt-* commit -m *)", "Bash(git -C .agent/worktrees/wt-* checkout --detach *)",
+              "Bash(cargo nextest run:*)",
               "PowerShell(cargo check:*)", 
               "PowerShell(cargo clippy:*)", 
               "PowerShell(cargo doc:*)", 
@@ -71,7 +73,9 @@
               "PowerShell(git status --porcelain --untracked-files=all)",
               "PowerShell(git add --:*)", "PowerShell(git rm --:*)", "PowerShell(git commit -m:*)",
               "PowerShell(git worktree list:*)", "PowerShell(git worktree add --detach:*)", "PowerShell(git worktree remove:*)", "PowerShell(git worktree prune:*)",
-              "PowerShell(git merge-base --is-ancestor:*)", "PowerShell(git restore --staged --worktree --source:*)"
+              "PowerShell(git merge-base --is-ancestor:*)", "PowerShell(git restore --staged --worktree --source:*)",
+              "PowerShell(git -C .agent/worktrees/wt-* status --porcelain --untracked-files=all)", "PowerShell(git -C .agent/worktrees/wt-* add -- *)", "PowerShell(git -C .agent/worktrees/wt-* commit -m *)", "PowerShell(git -C .agent/worktrees/wt-* checkout --detach *)",
+              "PowerShell(cargo nextest run:*)"
             ]
   }
 }

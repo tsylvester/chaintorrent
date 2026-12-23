@@ -62,6 +62,7 @@
     "lint-complaint": ["@format"],
     "test-failure": ["@format"],
     "optimize": ["@test", "@bench", "@format"],
+    "amend-adopted": ["@test", "git diff --"],
     "validate": ["@test", "@format"],
     "run-checks": ["@test", "@bench", "@advisory", "@fuzz", "@format"],
     "run-git": [

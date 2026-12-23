@@ -7,6 +7,8 @@ Applies to every planning document in `docs/planning` and to every role that rea
 ## Members
 
 - [Owner records](planning-documents/owner-records.md)
+- [Background](planning-documents/background.md)
+- [The as-built record](planning-documents/as-built.md)
 - [The chain](planning-documents/chain.md)
 - [Authors](planning-documents/authors.md)
 - [Authoring](planning-documents/authoring.md)
