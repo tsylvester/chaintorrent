@@ -1,21 +1,17 @@
-   Compiling adapter-idempotency-store-redb v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\adapter-idempotency-store-redb)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.87s
-     Running unittests src\lib.rs (.agent\worktrees\impl-redb-declaration\target\debug\deps\adapter_idempotency_store_redb-bd98addc7ef82f28.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+     Running unittests src\lib.rs (.agent\worktrees\wt-1\target\debug\deps\concrete_signature_secp256k1-93182024355c7e07.exe)
 
-running 13 tests
-test error::test::cause_kind_inner_family_projection_and_scan_operation_widening_match_contract ... ok
-test error::test::storage_failure_detail_constructs_inspects_and_displays_canonical_names ... ok
-test error::test::closed_error_identifiers_spellings_and_name_admissions_round_trip_and_refuse_unknown ... ok
-test error::test_store_error::typed_and_fallible_constructors_admit_valid_pre_and_post_custody_errors ... ok
-test error::test_operation_context::operation_error_context_try_new_refuses_invalid_table_scan_key_and_token_combinations ... ok
-test error::test_store_error::try_new_refuses_post_custody_slots_and_storage_table_mismatch_without_stranding_slots ... ok
-test error::test_operation_context::operation_error_context_new_matches_try_new_and_displays_secret_free ... ok
-test error::test_cause_and_rejected::rejected_error_preserves_move_only_slots_and_hides_secret_bytes ... ok
-test error::test_formatting_and_equality::debug_display_build_reasons_and_equality_are_secret_free_and_exact ... ok
-test error::test::closed_set_enums_and_storage_failure_detail_follow_canonical_total_order ... ok
-test error::test_cause_and_rejected::cause_classification_accessors_source_error_and_display_cover_all_nine_variants ... ok
-test error::test_store_inspectors::inspectors_instrumentation_view_and_error_source_match_all_cause_arms ... ok
-test error::test_recovery_and_traits::move_recovery_split_and_family_lifting_preserve_slots_and_nested_sources ... ok
+running 10 tests
+test settings::test::admit_secp256k1_settings_admits_empty_json_object_and_matches_fn_signature ... ok
+test settings::test::document_try_from_admits_only_empty_json_object ... ok
+test settings::test::document_try_from_preserves_exact_key_count_when_truncated_prefixes_collide ... ok
+test settings::test::admit_secp256k1_settings_surfaces_configuration_refusal_unchanged ... ok
+test settings::test::document_try_from_refuses_every_non_object_json_kind_without_retaining_values ... ok
+test settings::test::document_try_from_refuses_forbidden_extra_keys_and_discards_nested_values ... ok
+test settings::test::document_try_from_caps_reported_keys_and_truncates_multibyte_utf8_boundaries ... ok
+test settings::test::settings_projects_fixed_secp256k1_identifier_and_no_collaborators ... ok
+test settings::test::non_object_kind_all_order_and_distinct_snake_case_spellings ... ok
+test settings::test::fuzz_regression_fixtures_and_seeded_malformed_strategy_refuse_every_sample ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 

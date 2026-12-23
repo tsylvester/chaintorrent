@@ -70,3 +70,279 @@
 //!   Decision: surfaces the distinct pre-fold configuration refusal unchanged without converting it into a family error or runtime value refusal (`CR-03`, `X33`).
 //!   Dependency: `Secp256k1SettingsDocument::try_from`.
 //!   Outcome: returns `Err(error)` carrying the intact `Secp256k1SettingsError` (`NonObjectDocument` or `UnexpectedKeys`).
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+use std::collections::BTreeSet;
+use std::error::Error;
+use std::fmt;
+use std::num::NonZeroUsize;
+
+use signature_port::declaration::{SignatureCollaboratorSet, SignatureIdentifier};
+
+pub use self::interface::{
+    AdmitSecp256k1SettingsDeps, AdmitSecp256k1SettingsErrorReturn, AdmitSecp256k1SettingsFn,
+    AdmitSecp256k1SettingsParams, AdmitSecp256k1SettingsReturn,
+    AdmitSecp256k1SettingsSuccessReturn, MAX_REPORTED_EXTRA_KEY_BYTES, MAX_REPORTED_EXTRA_KEYS,
+    Secp256k1Settings, Secp256k1SettingsDocument, Secp256k1SettingsError,
+    Secp256k1SettingsNonObjectKind,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    MalformedSecp256k1SettingsStrategy, Secp256k1SettingsFuzzRegressionCase,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitSecp256k1SettingsDepsOverrides, AdmitSecp256k1SettingsParamsOverrides,
+    AdmitSecp256k1SettingsSuccessReturnOverrides, Secp256k1SettingsDocumentCorruptions,
+    Secp256k1SettingsDocumentOverrides, Secp256k1SettingsFuzzRegressionCaseOverrides,
+    Secp256k1SettingsOverrides, arb_malformed_secp256k1_settings,
+    build_admit_secp256k1_settings_deps, build_admit_secp256k1_settings_params,
+    build_admit_secp256k1_settings_success_return, build_secp256k1_settings,
+    build_secp256k1_settings_document, build_secp256k1_settings_fuzz_regression_case,
+    invalidate_secp256k1_settings_document, mock_admit_secp256k1_settings,
+};
+
+impl Secp256k1SettingsNonObjectKind {
+    /// Complete closed array of all five non-object JSON value-kind variants in strictly ascending [`Ord`] order.
+    pub const ALL: [Self; 5] = [
+        Self::Null,
+        Self::Bool,
+        Self::Number,
+        Self::String,
+        Self::Array,
+    ];
+
+    /// Total canonical lowercase snake-case spelling for this non-object JSON value kind (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Null => "null",
+            Self::Bool => "bool",
+            Self::Number => "number",
+            Self::String => "string",
+            Self::Array => "array",
+        }
+    }
+}
+
+fn truncate_extra_key(key: &str) -> &str {
+    if key.len() <= MAX_REPORTED_EXTRA_KEY_BYTES {
+        return key;
+    }
+    let boundary = key.floor_char_boundary(MAX_REPORTED_EXTRA_KEY_BYTES);
+    key.get(..boundary).unwrap_or("")
+}
+
+fn collect_bounded_reported_keys(
+    map: serde_json::Map<String, serde_json::Value>,
+) -> BTreeSet<String> {
+    let mut reported_keys = BTreeSet::new();
+    for (key, value) in map {
+        drop(value);
+        let bounded = truncate_extra_key(&key);
+        if reported_keys.len() < MAX_REPORTED_EXTRA_KEYS {
+            reported_keys.insert(bounded.to_owned());
+        } else if let Some(largest) = reported_keys.last()
+            && bounded < largest.as_str()
+            && !reported_keys.contains(bounded)
+        {
+            let _ = reported_keys.pop_last();
+            reported_keys.insert(bounded.to_owned());
+        }
+    }
+    reported_keys
+}
+
+impl TryFrom<serde_json::Value> for Secp256k1SettingsDocument {
+    type Error = Secp256k1SettingsError;
+
+    fn try_from(value: serde_json::Value) -> Result<Self, Self::Error> {
+        match value {
+            serde_json::Value::Null => Err(Secp256k1SettingsError::NonObjectDocument {
+                member_identifier: SignatureIdentifier::Secp256k1,
+                actual_kind: Secp256k1SettingsNonObjectKind::Null,
+            }),
+            serde_json::Value::Bool(_) => Err(Secp256k1SettingsError::NonObjectDocument {
+                member_identifier: SignatureIdentifier::Secp256k1,
+                actual_kind: Secp256k1SettingsNonObjectKind::Bool,
+            }),
+            serde_json::Value::Number(_) => Err(Secp256k1SettingsError::NonObjectDocument {
+                member_identifier: SignatureIdentifier::Secp256k1,
+                actual_kind: Secp256k1SettingsNonObjectKind::Number,
+            }),
+            serde_json::Value::String(_) => Err(Secp256k1SettingsError::NonObjectDocument {
+                member_identifier: SignatureIdentifier::Secp256k1,
+                actual_kind: Secp256k1SettingsNonObjectKind::String,
+            }),
+            serde_json::Value::Array(_) => Err(Secp256k1SettingsError::NonObjectDocument {
+                member_identifier: SignatureIdentifier::Secp256k1,
+                actual_kind: Secp256k1SettingsNonObjectKind::Array,
+            }),
+            serde_json::Value::Object(map) => match NonZeroUsize::new(map.len()) {
+                None => Ok(Self { _admitted: () }),
+                Some(extra_key_count) => Err(Secp256k1SettingsError::UnexpectedKeys {
+                    member_identifier: SignatureIdentifier::Secp256k1,
+                    extra_key_count,
+                    reported_keys: collect_bounded_reported_keys(map),
+                }),
+            },
+        }
+    }
+}
+
+impl Secp256k1Settings {
+    /// Projects the fixed [`SignatureIdentifier::Secp256k1`] member identifier established at boundary admission (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn member_identifier(self) -> SignatureIdentifier {
+        self.member_identifier
+    }
+
+    /// Projects the fixed [`SignatureCollaboratorSet::None`] deterministic collaborator profile established at boundary admission (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn collaborator_set(self) -> SignatureCollaboratorSet {
+        self.collaborator_set
+    }
+}
+
+impl fmt::Display for Secp256k1SettingsError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NonObjectDocument {
+                member_identifier,
+                actual_kind,
+            } => write!(
+                formatter,
+                "{} settings document must be an empty JSON object {{}}, got {}",
+                member_identifier.name(),
+                actual_kind.name(),
+            ),
+            Self::UnexpectedKeys {
+                member_identifier,
+                extra_key_count,
+                reported_keys,
+            } => {
+                write!(
+                    formatter,
+                    "{} settings document refuses {extra_key_count} unexpected key(s) [",
+                    member_identifier.name(),
+                )?;
+                for (index, key) in reported_keys.iter().enumerate() {
+                    if index > 0 {
+                        formatter.write_str(", ")?;
+                    }
+                    formatter.write_str(key)?;
+                }
+                formatter.write_str("]")
+            }
+        }
+    }
+}
+
+impl Error for Secp256k1SettingsError {}
+
+/// Admits an untrusted `serde_json::Value` configuration document for deterministic `RFC 6979` `secp256k1`, accepting solely an empty JSON object `{}` and refusing every non-object document or extra key as a distinct pre-fold [`Secp256k1SettingsError`] (`CR-03`, `X33`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-03, X33, BRANCH-ADMIT-SECP256K1-SETTINGS-SUCCESS, BRANCH-ADMIT-SECP256K1-SETTINGS-CONFIGURATION-REFUSAL
+/// // Contract: admit_secp256k1_settings admits {} into Secp256k1Settings bound to SignatureIdentifier::Secp256k1 and SignatureCollaboratorSet::None, and surfaces Secp256k1SettingsError intact for non-object or extra-key JSON documents.
+/// // Arrange: fieldless AdmitSecp256k1SettingsDeps {} and AdmitSecp256k1SettingsParams {} alongside {}, false, and {"allow_recovery": true}.
+/// // Act: invoke admit_secp256k1_settings over each JSON document.
+/// // Assert: {} returns Ok with Secp256k1 and None, false returns Err(NonObjectDocument { Secp256k1, Bool }), and {"allow_recovery": true} returns Err(UnexpectedKeys { Secp256k1, 1, {"allow_recovery"} }).
+/// use std::collections::BTreeSet;
+/// use std::num::NonZeroUsize;
+///
+/// use concrete_signature_secp256k1::settings::{
+///     AdmitSecp256k1SettingsDeps, AdmitSecp256k1SettingsParams, Secp256k1SettingsError,
+///     Secp256k1SettingsNonObjectKind, admit_secp256k1_settings,
+/// };
+/// use signature_port::declaration::{SignatureCollaboratorSet, SignatureIdentifier};
+///
+/// // Arrange
+/// let deps = AdmitSecp256k1SettingsDeps {};
+/// let params = AdmitSecp256k1SettingsParams {};
+///
+/// // Act
+/// let admitted = admit_secp256k1_settings(&deps, params, serde_json::json!({}))?;
+/// let refused_bool = admit_secp256k1_settings(&deps, params, serde_json::Value::Bool(false));
+/// let refused_extra =
+///     admit_secp256k1_settings(&deps, params, serde_json::json!({ "allow_recovery": true }));
+///
+/// // Assert
+/// assert_eq!(admitted.settings.member_identifier(), SignatureIdentifier::Secp256k1);
+/// assert_eq!(admitted.settings.collaborator_set(), SignatureCollaboratorSet::None);
+/// assert_eq!(
+///     refused_bool,
+///     Err(Secp256k1SettingsError::NonObjectDocument {
+///         member_identifier: SignatureIdentifier::Secp256k1,
+///         actual_kind: Secp256k1SettingsNonObjectKind::Bool,
+///     }),
+/// );
+/// assert_eq!(
+///     refused_extra,
+///     Err(Secp256k1SettingsError::UnexpectedKeys {
+///         member_identifier: SignatureIdentifier::Secp256k1,
+///         extra_key_count: NonZeroUsize::MIN,
+///         reported_keys: BTreeSet::from(["allow_recovery".to_owned()]),
+///     }),
+/// );
+/// # Ok::<(), Secp256k1SettingsError>(())
+/// ```
+pub fn admit_secp256k1_settings(
+    deps: &AdmitSecp256k1SettingsDeps,
+    params: AdmitSecp256k1SettingsParams,
+    payload: serde_json::Value,
+) -> AdmitSecp256k1SettingsReturn {
+    let AdmitSecp256k1SettingsDeps {} = *deps;
+    let AdmitSecp256k1SettingsParams {} = params;
+
+    match Secp256k1SettingsDocument::try_from(payload) {
+        Ok(Secp256k1SettingsDocument { _admitted: () }) => {
+            let settings = Secp256k1Settings {
+                member_identifier: SignatureIdentifier::Secp256k1,
+                collaborator_set: SignatureCollaboratorSet::None,
+            };
+            tracing::debug!(
+                member_identifier = settings.member_identifier().name(),
+                collaborator_set = settings.collaborator_set().name(),
+                "admitted empty-object secp256k1 settings document"
+            );
+            Ok(AdmitSecp256k1SettingsSuccessReturn { settings })
+        }
+        Err(error) => {
+            match &error {
+                Secp256k1SettingsError::NonObjectDocument {
+                    member_identifier,
+                    actual_kind,
+                } => {
+                    tracing::warn!(
+                        member_identifier = member_identifier.name(),
+                        actual_kind = actual_kind.name(),
+                        disposition = "non_object_document",
+                        "refused non-object secp256k1 settings document"
+                    );
+                }
+                Secp256k1SettingsError::UnexpectedKeys {
+                    member_identifier,
+                    extra_key_count,
+                    reported_keys,
+                } => {
+                    tracing::warn!(
+                        member_identifier = member_identifier.name(),
+                        extra_key_count = extra_key_count.get(),
+                        reported_key_count = reported_keys.len(),
+                        disposition = "unexpected_keys",
+                        "refused secp256k1 settings document carrying extra keys"
+                    );
+                }
+            }
+            Err(error)
+        }
+    }
+}

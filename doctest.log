@@ -1,14 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
-   Doc-tests adapter_idempotency_store_redb
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+   Doc-tests concrete_signature_secp256k1
 
-running 6 tests
-test packages\adapter-idempotency-store-redb\src\declaration\interface_error.rs - declaration::interface_error::RedbDeclarationError (line 26) ... ok
-test packages\adapter-idempotency-store-redb\src\error\interface.rs - error::interface::RedbErrorDomain (line 41) ... ok
-test packages\adapter-idempotency-store-redb\src\error\interface.rs - error::interface::RedbScanOperationKind (line 177) ... ok
-test packages\adapter-idempotency-store-redb\src\error\interface.rs - error::interface::RedbErrorCauseKind (line 115) ... ok
-test packages\adapter-idempotency-store-redb\src\error\interface_error.rs - error::interface_error::RedbIdempotencyStoreError (line 215) ... ok
-test packages\adapter-idempotency-store-redb\src\error\interface.rs - error::interface::RedbOperationErrorContext (line 314) ... ok
+running 4 tests
+test packages\concrete-signature-secp256k1\src\settings\interface.rs - settings::interface::Secp256k1Settings (line 112) ... ok
+test packages\concrete-signature-secp256k1\src\settings\interface.rs - settings::interface::Secp256k1SettingsNonObjectKind (line 20) ... ok
+test packages\concrete-signature-secp256k1\src\settings\interface.rs - settings::interface::Secp256k1SettingsDocument (line 59) ... ok
+test packages\concrete-signature-secp256k1\src\settings\mod.rs - settings::admit_secp256k1_settings (line 252) ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 2.84s; merged doctests compilation took 2.65s
+all doctests ran in 1.54s; merged doctests compilation took 1.43s
