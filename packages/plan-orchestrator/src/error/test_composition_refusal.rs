@@ -34,7 +34,7 @@ impl Error for AlternateAcceptanceError {}
 
 fn assert_thread_safe_error<E: Error + Send + Sync + 'static>() {}
 
-/// Covers: IC-05, SI-10, XA-04, BRANCH-COMP-FOLD-ACCEPTANCE-REJECTED, BRANCH-COMP-FOLD-EMPTY-FAMILY-CYCLE, BRANCH-COMP-FOLD-FAMILY-CYCLE-EXCEEDS-MAX, BRANCH-COMP-FOLD-EMPTY-STAGE-CYCLE, BRANCH-COMP-FOLD-STAGE-CYCLE-EXCEEDS-MAX, BRANCH-COMP-FOLD-ADMITTED
+/// Covers: IC-05@v2, SI-10, XA-04@v2, BRANCH-COMP-FOLD-ACCEPTANCE-REJECTED, BRANCH-COMP-FOLD-EMPTY-FAMILY-CYCLE, BRANCH-COMP-FOLD-FAMILY-CYCLE-EXCEEDS-MAX, BRANCH-COMP-FOLD-EMPTY-STAGE-CYCLE, BRANCH-COMP-FOLD-STAGE-CYCLE-EXCEEDS-MAX, BRANCH-COMP-FOLD-ADMITTED
 /// Contract: CompositionRefusal::try_from_fold_violation rejects FamilyAcceptance without source as well as empty or oversized family/stage cycle paths, and admits every valid non-acceptance fold refusal detail.
 /// Arrange: invalid fold refusal details and all eleven valid fold refusal detail variants.
 /// Act: invoke CompositionRefusal::try_from_fold_violation on every invalid and valid case.
@@ -204,7 +204,7 @@ fn composition_refusal_fold_admission_validates_cycles_and_variants() {
     }
 } // composition_refusal_fold_admission_validates_cycles_and_variants
 
-/// Covers: IC-05, SI-10, XA-04, BRANCH-COMP-FAMILY-ACCEPTANCE-CONSTRUCTED, BRANCH-COMP-DETAIL-ACCESSOR, BRANCH-COMP-FAILED-FAMILY-SOME, BRANCH-COMP-FAILED-FAMILY-NONE, BRANCH-COMP-FAILED-STAGE-SOME, BRANCH-COMP-FAILED-STAGE-NONE, BRANCH-COMP-RECOVERY-ACTION
+/// Covers: IC-05@v2, SI-10, XA-04@v2, BRANCH-COMP-FAMILY-ACCEPTANCE-CONSTRUCTED, BRANCH-COMP-DETAIL-ACCESSOR, BRANCH-COMP-FAILED-FAMILY-SOME, BRANCH-COMP-FAILED-FAMILY-NONE, BRANCH-COMP-FAILED-STAGE-SOME, BRANCH-COMP-FAILED-STAGE-NONE, BRANCH-COMP-RECOVERY-ACTION
 /// Contract: CompositionRefusal preserves exact failed_family and failed_stage attribution across all variants and always returns ResolveIncompatibleCompositionAndRetry.
 /// Arrange: FamilyAcceptance, DeclarationGraphCycle, PlanDagCycle, SingleUseMultipleConsumers, and FinalityOrderingViolation refusals.
 /// Act: inspect detail(), failed_family(), failed_stage(), and recovery_action() on each refusal.
@@ -297,7 +297,7 @@ fn composition_refusal_attribution_and_recovery_action_match_contract() {
     assert_eq!(finality_violation.failed_stage(), Some(&stage_b));
 } // composition_refusal_attribution_and_recovery_action_match_contract
 
-/// Covers: IC-05, SI-10, XA-04, BRANCH-COMP-DOWNCAST-MATCH, BRANCH-COMP-DOWNCAST-MISMATCH-OR-ABSENT, BRANCH-COMP-ERROR-SOURCE-SOME, BRANCH-COMP-ERROR-SOURCE-NONE, BRANCH-COMP-OUTER-EQ, BRANCH-COMP-DEBUG-SECRET-FREE, BRANCH-COMP-DISPLAY-SECRET-FREE
+/// Covers: IC-05@v2, SI-10, XA-04@v2, BRANCH-COMP-DOWNCAST-MATCH, BRANCH-COMP-DOWNCAST-MISMATCH-OR-ABSENT, BRANCH-COMP-ERROR-SOURCE-SOME, BRANCH-COMP-ERROR-SOURCE-NONE, BRANCH-COMP-OUTER-EQ, BRANCH-COMP-DEBUG-SECRET-FREE, BRANCH-COMP-DISPLAY-SECRET-FREE
 /// Contract: CompositionRefusal recovers opaque family acceptance sources via downcast_acceptance_source_ref and Error::source, ignores opaque source contents in outer equality, and emits secret-free Debug/Display output naming form descriptors and recovery action.
 /// Arrange: two FamilyAcceptance refusals with different opaque sources and one fold SecretFormMismatch refusal without a source.
 /// Act: downcast matching/mismatched/absent sources, inspect Error::source(), compare via PartialEq, and render Debug/Display strings.

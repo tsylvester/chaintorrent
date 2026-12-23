@@ -1,19 +1,29 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
-     Running unittests src\lib.rs (.agent\worktrees\fix-operator-escalation-port-telemetry\target\debug\deps\operator_escalation_port-d12057f2bccdf27b.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+     Running unittests src\lib.rs (.agent\worktrees\wt-11\target\debug\deps\plan_orchestrator-50fb73a53b0a7080.exe)
 
-running 12 tests
-test call::test::call_params_ord_orders_by_identifier_then_incident_kind_then_protocol_profile ... ok
-test call::test_contract_runners::contract_classifiers_order_deterministically_and_map_canonical_spellings ... ok
-test call::test_resume::call_operator_escalation_forwards_resume_by_key_output_and_emits_completion_event ... ok
-test call::test_contract_runners::contract_error_display_and_source_render_secret_free_diagnostics_across_all_variants ... ok
-test call::test_resume::call_operator_escalation_surfaces_resume_by_key_port_errors_intact ... ok
-test call::test::call_operator_escalation_refuses_unselected_identifier_before_inspecting_envelope ... ok
-test call::test::call_operator_escalation_refuses_plan_disagreeing_fresh_alert_form_before_port_invocation ... ok
-test call::test_resume::call_builders_and_function_mocks_produce_valid_defaults_and_honor_overrides ... ok
-test call::test::call_operator_escalation_forwards_fresh_port_output_and_emits_completion_event ... ok
-test call::test::call_operator_escalation_surfaces_fresh_port_errors_and_opaque_member_sources_intact ... ok
-test call::test_contract_runners::producer_contract_runner_verifies_fresh_and_resume_replay_and_rejects_non_conforming_ports ... ok
-test call::test_consumer_contract::consumer_contract_runner_verifies_accepted_forms_bounds_refusals_and_malformed_encodings ... ok
+running 22 tests
+test error::test::family_identifier_try_from_name_round_trips_and_rejects_unknown_spellings ... ok
+test error::test::slot_name_admission_and_formatting_enforce_bounds_and_charset ... ok
+test error::test::stage_id_admission_and_formatting_enforce_bounds_and_charset ... ok
+test error::test::validation_error_display_covers_all_variants_secret_freely ... ok
+test error::test_compensation_and_recovery::compensation_stage_failure_validates_scope_and_preserves_opaque_source ... ok
+test error::test::failure_disposition_recovery_predicates_match_custody_policy ... ok
+test error::test_compensation_and_recovery::recovered_single_use_input_moves_wrapper_without_exposing_secret_bytes ... ok
+test error::test::closed_set_identifiers_preserve_strict_order_and_canonical_spellings ... ok
+test error::test_composition_refusal::composition_refusal_attribution_and_recovery_action_match_contract ... ok
+test error::test_composition_refusal::composition_refusal_downcast_equality_and_secret_free_formatting ... ok
+test error::test_composition_refusal::composition_refusal_fold_admission_validates_cycles_and_variants ... ok
+test error::test_config_and_service_refusals::configuration_refusal_downcast_equality_and_secret_free_formatting ... ok
+test error::test_document_ceiling_and_validated_intake::document_byte_ceiling_exceedance_validates_bounds_and_formats_secret_freely ... ok
+test error::test_document_ceiling_and_validated_intake::validated_intake_detail_widens_all_variants_and_constructs_refusal_infallibly ... ok
+test error::test_config_and_service_refusals::configuration_refusal_attribution_and_recovery_actions_match_detail ... ok
+test error::test_document_ceiling_and_validated_intake::admitted_document_byte_length_admits_bounded_and_refuses_exceeded_lengths ... ok
+test error::test_config_and_service_refusals::service_declaration_refusal_accessors_downcast_equality_and_formatting ... ok
+test error::test_config_and_service_refusals::configuration_refusal_intake_validates_invariants_and_admits_all_variants ... ok
+test error::test_orchestrator_error::orchestrator_error_accessors_and_recovery_actions_cover_all_dispositions ... ok
+test error::test_orchestrator_error::orchestrator_error_downcasts_trigger_and_compensation_sources_by_type_and_stage ... ok
+test error::test_orchestrator_error::orchestrator_error_extracts_single_use_inputs_and_formats_secret_freely ... ok
+test error::test_orchestrator_error::orchestrator_error_try_new_enforces_all_construction_invariants ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 119 filtered out; finished in 0.02s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 

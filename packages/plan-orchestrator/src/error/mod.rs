@@ -29,7 +29,7 @@
 //!   - Composition and runtime-error invariants: `EmptyCyclePath`, `CyclePathExceedsMaximum { actual_length: usize, max_length: usize }`, `AcceptanceSourceRequired`, `InvalidRunIdempotencyScopeKind { actual_scope_kind: IdempotencyScopeKind }`, `InvalidCompensationIdempotencyScopeKind { actual_scope_kind: IdempotencyScopeKind }`, `CompensationFailuresExceedMaximum { actual_count: usize, max_count: usize }`, `RecoveredInputsExceedMaximum { actual_count: usize, max_count: usize }`, `ReplayedFailureForbidsRecoveredInputs`, `ObservedOutcomeRequiredForReplayedFailure`, `ObservedOutcomeForbiddenForDisposition { disposition: OrchestratorFailureDisposition }`, and `TriggeringStageRecoveryForbidden { disposition: OrchestratorFailureDisposition }`.
 //! - Validated pre-parse document byte-ceiling witness `DocumentByteCeilingExceedance` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Display`, `std::error::Error`, `Send + Sync + 'static`, zero `Arc`/`Rc`, omitting `Default`):
 //!   - Private fields `actual_byte_length: usize` and `max_byte_length: std::num::NonZeroUsize` maintaining `actual_byte_length > max_byte_length.get() >= 1`, exposing `const fn` accessors `actual_byte_length(self) -> usize`, `max_byte_length(self) -> usize`, and `max_byte_length_non_zero(self) -> std::num::NonZeroUsize`, plus secret-free `Display`.
-//!   - Constructed exclusively via `DocumentByteCeilingExceedance::try_new(params: DocumentByteCeilingExceedanceParams) -> DocumentByteCeilingExceedanceReturn` (`Result<DocumentByteCeilingExceedance, ErrorPrimitiveValidationError>` over `DocumentByteCeilingExceedanceParams { pub actual_byte_length: usize, pub max_byte_length: usize }`, deriving `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, omitting `Default`), refusing `max_byte_length == 0` with `ZeroMaxByteLength` and `actual_byte_length <= max_byte_length` with `ActualByteLengthNotExceedingMaximum`.
+//!   - Constructed via `DocumentByteCeilingExceedance::try_new(params: DocumentByteCeilingExceedanceParams) -> DocumentByteCeilingExceedanceReturn` (`Result<DocumentByteCeilingExceedance, ErrorPrimitiveValidationError>` over `DocumentByteCeilingExceedanceParams { pub actual_byte_length: usize, pub max_byte_length: usize }`, deriving `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, omitting `Default`), refusing `max_byte_length == 0` with `ZeroMaxByteLength` and `actual_byte_length <= max_byte_length` with `ActualByteLengthNotExceedingMaximum`, or returned as the `Err` arm of `AdmittedDocumentByteLength::try_new`.
 //! - Pre-parse boundary byte-length admission `AdmittedDocumentByteLength` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, omitting `Default`):
 //!   - Private fields `actual_byte_length: usize` and `max_byte_length: std::num::NonZeroUsize` maintaining `actual_byte_length <= max_byte_length.get()`, exposing `const fn` accessors `actual_byte_length(self) -> usize`, `max_byte_length(self) -> usize`, and `max_byte_length_non_zero(self) -> std::num::NonZeroUsize`.
 //!   - Constructed exclusively via `AdmittedDocumentByteLength::try_new(params: AdmittedDocumentByteLengthParams) -> AdmittedDocumentByteLengthReturn` (`Result<AdmittedDocumentByteLength, DocumentByteCeilingExceedance>` over `AdmittedDocumentByteLengthParams { pub actual_byte_length: usize, pub max_byte_length: std::num::NonZeroUsize }`, deriving `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, omitting `Default`), admitting `actual_byte_length <= max_byte_length.get()` as `Ok(AdmittedDocumentByteLength)` and returning `Err(DocumentByteCeilingExceedance)` when `actual_byte_length > max_byte_length.get()`.
@@ -273,6 +273,8 @@ mod interface_refusals;
 mod interface_runtime;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_runtime;
 mod refusals;
 mod runtime;
 #[cfg(test)]
@@ -283,6 +285,8 @@ mod test_compensation_and_recovery;
 mod test_composition_refusal;
 #[cfg(test)]
 mod test_config_and_service_refusals;
+#[cfg(test)]
+mod test_document_ceiling_and_validated_intake;
 #[cfg(test)]
 mod test_orchestrator_error;
 
@@ -295,10 +299,13 @@ pub use self::interface::{
     SlotNameReturn, StageFinalityMode, StageId, StageIdConstructorParams, StageIdReturn,
 };
 pub use self::interface_refusals::{
+    AdmittedDocumentByteLength, AdmittedDocumentByteLengthParams, AdmittedDocumentByteLengthReturn,
     CompositionRefusal, CompositionRefusalDetail, CompositionRefusalReturn, ConfigurationRefusal,
-    ConfigurationRefusalDetail, ConfigurationRefusalReturn, FamilyAcceptanceRefusalParams,
-    FoldCompositionRefusalParams, IntakeConfigurationRefusalParams, MemberSettingsRefusalParams,
-    ServiceDeclarationRefusal, ServiceDeclarationRefusalParams,
+    ConfigurationRefusalDetail, ConfigurationRefusalReturn, DocumentByteCeilingExceedance,
+    DocumentByteCeilingExceedanceParams, DocumentByteCeilingExceedanceReturn,
+    FamilyAcceptanceRefusalParams, FoldCompositionRefusalParams, IntakeConfigurationRefusalParams,
+    MemberSettingsRefusalParams, ServiceDeclarationRefusal, ServiceDeclarationRefusalParams,
+    ValidatedIntakeConfigurationRefusalDetail, ValidatedIntakeConfigurationRefusalParams,
 };
 pub use self::interface_runtime::{
     CompensationStageFailure, CompensationStageFailureParams, CompensationStageFailureReturn,
@@ -307,20 +314,27 @@ pub use self::interface_runtime::{
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
-    CompensationStageFailureParamsOverrides, FamilyAcceptanceRefusalParamsOverrides,
-    FoldCompositionRefusalParamsOverrides, IntakeConfigurationRefusalParamsOverrides,
-    MemberSettingsRefusalParamsOverrides, OrchestratorErrorConstructorParamsOverrides,
-    RecoveredSingleUseInputParamsOverrides, SampleOpaqueFamilyError,
-    SampleOpaqueFamilyErrorOverrides, ServiceDeclarationRefusalParamsOverrides,
-    SlotNameConstructorParamsOverrides, StageFailureContextOverrides,
-    StageIdConstructorParamsOverrides, build_compensation_stage_failure,
-    build_compensation_stage_failure_params, build_composition_refusal,
-    build_configuration_refusal, build_family_acceptance_refusal_params,
+    AdmittedDocumentByteLengthParamsOverrides, DocumentByteCeilingExceedanceParamsOverrides,
+    FamilyAcceptanceRefusalParamsOverrides, FoldCompositionRefusalParamsOverrides,
+    IntakeConfigurationRefusalParamsOverrides, MemberSettingsRefusalParamsOverrides,
+    SampleOpaqueFamilyError, SampleOpaqueFamilyErrorOverrides,
+    ServiceDeclarationRefusalParamsOverrides, SlotNameConstructorParamsOverrides,
+    StageFailureContextOverrides, StageIdConstructorParamsOverrides,
+    ValidatedIntakeConfigurationRefusalParamsOverrides, build_admitted_document_byte_length,
+    build_admitted_document_byte_length_params, build_composition_refusal,
+    build_configuration_refusal, build_document_byte_ceiling_exceedance,
+    build_document_byte_ceiling_exceedance_params, build_family_acceptance_refusal_params,
     build_fold_composition_refusal_params, build_intake_configuration_refusal_params,
-    build_member_settings_refusal_params, build_orchestrator_error,
-    build_orchestrator_error_constructor_params, build_recovered_single_use_input,
-    build_recovered_single_use_input_params, build_sample_opaque_family_error,
+    build_member_settings_refusal_params, build_sample_opaque_family_error,
     build_service_declaration_refusal, build_service_declaration_refusal_params, build_slot_name,
     build_slot_name_constructor_params, build_stage_failure_context, build_stage_id,
-    build_stage_id_constructor_params,
+    build_stage_id_constructor_params, build_validated_intake_configuration_refusal_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_runtime::{
+    CompensationStageFailureParamsOverrides, OrchestratorErrorConstructorParamsOverrides,
+    RecoveredSingleUseInputParamsOverrides, build_compensation_stage_failure,
+    build_compensation_stage_failure_params, build_orchestrator_error,
+    build_orchestrator_error_constructor_params, build_recovered_single_use_input,
+    build_recovered_single_use_input_params,
 };

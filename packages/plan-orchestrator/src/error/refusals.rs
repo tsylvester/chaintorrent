@@ -1,19 +1,153 @@
-//! Constructors, attribution accessors, recovery actions, opaque-source downcasting, equality, and `Error` implementations for `ConfigurationRefusal`, `ServiceDeclarationRefusal`, and `CompositionRefusal`.
+//! Constructors, attribution accessors, recovery actions, opaque-source downcasting, equality, and `Error` implementations for document byte-ceiling primitives, `ValidatedIntakeConfigurationRefusalDetail`, `ConfigurationRefusal`, `ServiceDeclarationRefusal`, and `CompositionRefusal`.
 
 use std::error::Error;
+use std::num::NonZeroUsize;
 
 use super::interface::{
     ErrorPrimitiveValidationError, MAX_CYCLE_PATH_LENGTH, OrchestratorFamilyIdentifier,
     OrchestratorRecoveryAction, ServiceDeclarationRefusalKind, StageId,
 };
 use super::interface_refusals::{
+    AdmittedDocumentByteLength, AdmittedDocumentByteLengthParams, AdmittedDocumentByteLengthReturn,
     CompositionRefusal, CompositionRefusalDetail, CompositionRefusalReturn, ConfigurationRefusal,
-    ConfigurationRefusalDetail, ConfigurationRefusalReturn, FamilyAcceptanceRefusalParams,
-    FoldCompositionRefusalParams, IntakeConfigurationRefusalParams, MemberSettingsRefusalParams,
-    ServiceDeclarationRefusal, ServiceDeclarationRefusalParams,
+    ConfigurationRefusalDetail, ConfigurationRefusalReturn, DocumentByteCeilingExceedance,
+    DocumentByteCeilingExceedanceParams, DocumentByteCeilingExceedanceReturn,
+    FamilyAcceptanceRefusalParams, FoldCompositionRefusalParams, IntakeConfigurationRefusalParams,
+    MemberSettingsRefusalParams, ServiceDeclarationRefusal, ServiceDeclarationRefusalParams,
+    ValidatedIntakeConfigurationRefusalDetail, ValidatedIntakeConfigurationRefusalParams,
 };
 
+impl DocumentByteCeilingExceedance {
+    /// Validates and constructs a [`DocumentByteCeilingExceedance`] guaranteeing `actual_byte_length > max_byte_length >= 1`.
+    pub fn try_new(
+        params: DocumentByteCeilingExceedanceParams,
+    ) -> DocumentByteCeilingExceedanceReturn {
+        let Some(max_byte_length) = NonZeroUsize::new(params.max_byte_length) else {
+            return Err(ErrorPrimitiveValidationError::ZeroMaxByteLength);
+        };
+        if params.actual_byte_length <= max_byte_length.get() {
+            return Err(
+                ErrorPrimitiveValidationError::ActualByteLengthNotExceedingMaximum {
+                    actual_byte_length: params.actual_byte_length,
+                    max_byte_length: max_byte_length.get(),
+                },
+            );
+        }
+        Ok(Self {
+            actual_byte_length: params.actual_byte_length,
+            max_byte_length,
+        })
+    }
+
+    /// Returns the observed raw document byte length (`> max_byte_length`).
+    #[must_use]
+    pub const fn actual_byte_length(self) -> usize {
+        self.actual_byte_length
+    }
+
+    /// Returns the positive configured maximum byte ceiling (`>= 1`).
+    #[must_use]
+    pub const fn max_byte_length(self) -> usize {
+        self.max_byte_length.get()
+    }
+
+    /// Returns the positive configured maximum byte ceiling as [`NonZeroUsize`].
+    #[must_use]
+    pub const fn max_byte_length_non_zero(self) -> NonZeroUsize {
+        self.max_byte_length
+    }
+}
+
+impl AdmittedDocumentByteLength {
+    /// Admits `params.actual_byte_length <= params.max_byte_length` or returns a validated [`DocumentByteCeilingExceedance`].
+    pub fn try_new(params: AdmittedDocumentByteLengthParams) -> AdmittedDocumentByteLengthReturn {
+        if params.actual_byte_length > params.max_byte_length.get() {
+            return Err(DocumentByteCeilingExceedance {
+                actual_byte_length: params.actual_byte_length,
+                max_byte_length: params.max_byte_length,
+            });
+        }
+        Ok(Self {
+            actual_byte_length: params.actual_byte_length,
+            max_byte_length: params.max_byte_length,
+        })
+    }
+
+    /// Returns the admitted raw document byte length (`<= max_byte_length`).
+    #[must_use]
+    pub const fn actual_byte_length(self) -> usize {
+        self.actual_byte_length
+    }
+
+    /// Returns the positive configured maximum byte ceiling (`>= 1`).
+    #[must_use]
+    pub const fn max_byte_length(self) -> usize {
+        self.max_byte_length.get()
+    }
+
+    /// Returns the positive configured maximum byte ceiling as [`NonZeroUsize`].
+    #[must_use]
+    pub const fn max_byte_length_non_zero(self) -> NonZeroUsize {
+        self.max_byte_length
+    }
+}
+
+impl ValidatedIntakeConfigurationRefusalDetail {
+    /// Widens this validated non-`MemberSettings` intake refusal detail losslessly into [`ConfigurationRefusalDetail`].
+    #[must_use]
+    pub fn into_detail(self) -> ConfigurationRefusalDetail {
+        match self {
+            Self::DocumentByteCeilingExceeded(exceedance) => {
+                ConfigurationRefusalDetail::DocumentByteCeilingExceeded {
+                    actual_byte_length: exceedance.actual_byte_length(),
+                    max_byte_length: exceedance.max_byte_length(),
+                }
+            }
+            Self::JsonSyntax { line, column } => {
+                ConfigurationRefusalDetail::JsonSyntax { line, column }
+            }
+            Self::MissingSchemaVersion => ConfigurationRefusalDetail::MissingSchemaVersion,
+            Self::UnsupportedSchemaVersion {
+                declared_version_byte_length,
+            } => ConfigurationRefusalDetail::UnsupportedSchemaVersion {
+                declared_version_byte_length,
+            },
+            Self::MalformedStructure { section, stage_id } => {
+                ConfigurationRefusalDetail::MalformedStructure { section, stage_id }
+            }
+            Self::DuplicateStage { stage_id } => {
+                ConfigurationRefusalDetail::DuplicateStage { stage_id }
+            }
+            Self::UnknownFamily {
+                stage_id,
+                spelling_byte_length,
+            } => ConfigurationRefusalDetail::UnknownFamily {
+                stage_id,
+                spelling_byte_length,
+            },
+            Self::UnknownMember {
+                stage_id,
+                family,
+                spelling_byte_length,
+            } => ConfigurationRefusalDetail::UnknownMember {
+                stage_id,
+                family,
+                spelling_byte_length,
+            },
+        }
+    }
+}
+
 impl ConfigurationRefusal {
+    /// Infallibly constructs an intake-only [`ConfigurationRefusal`] from a validated [`ValidatedIntakeConfigurationRefusalParams`].
+    #[must_use]
+    pub fn from_intake(params: ValidatedIntakeConfigurationRefusalParams) -> Self {
+        Self {
+            detail: params.detail.into_detail(),
+            member_settings_source: None,
+        }
+    }
+
     /// Validates and constructs an intake-only [`ConfigurationRefusal`] without an opaque settings-admission source.
     pub fn try_from_intake(params: IntakeConfigurationRefusalParams) -> ConfigurationRefusalReturn {
         match &params.detail {

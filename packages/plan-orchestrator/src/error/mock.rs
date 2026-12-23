@@ -3,36 +3,33 @@
 #![allow(clippy::expect_used)]
 
 use std::fmt::{Display, Formatter};
+use std::num::NonZeroUsize;
 
 use boundary_wrappers::idempotency_primitives::{
-    IdempotencyScopeKind, ObservedSettlementOutcome,
-    ObservedSettlementOutcomeConstructorParamsOverrides, StageIdempotencyKey,
-    StageIdempotencyKeyConstructorParamsOverrides, build_observed_settlement_outcome,
-    build_stage_idempotency_key,
-};
-use boundary_wrappers::single_use_wrapper::{
-    SingleUseWrapper, SingleUseWrapperConstructorParamsOverrides, build_single_use_wrapper,
+    StageIdempotencyKey, StageIdempotencyKeyConstructorParamsOverrides, build_stage_idempotency_key,
 };
 
 use super::interface::{
-    OrchestratorFailureDisposition, OrchestratorFamilyIdentifier, RecoveredInputOrigin,
-    ServiceDeclarationRefusalKind, SlotName, SlotNameConstructorParams, StageId,
-    StageIdConstructorParams,
+    OrchestratorFamilyIdentifier, ServiceDeclarationRefusalKind, SlotName,
+    SlotNameConstructorParams, StageId, StageIdConstructorParams,
 };
 use super::interface_refusals::{
-    CompositionRefusal, CompositionRefusalDetail, ConfigurationRefusal, ConfigurationRefusalDetail,
+    AdmittedDocumentByteLength, AdmittedDocumentByteLengthParams, CompositionRefusal,
+    CompositionRefusalDetail, ConfigurationRefusal, ConfigurationRefusalDetail,
+    DocumentByteCeilingExceedance, DocumentByteCeilingExceedanceParams,
     FamilyAcceptanceRefusalParams, FoldCompositionRefusalParams, IntakeConfigurationRefusalParams,
     MemberSettingsRefusalParams, ServiceDeclarationRefusal, ServiceDeclarationRefusalParams,
+    ValidatedIntakeConfigurationRefusalDetail, ValidatedIntakeConfigurationRefusalParams,
 };
-use super::interface_runtime::{
-    CompensationStageFailure, CompensationStageFailureParams, OrchestratorError,
-    OrchestratorErrorConstructorParams, RecoveredSingleUseInput, RecoveredSingleUseInputParams,
-    StageFailureContext,
-};
+use super::interface_runtime::StageFailureContext;
 
 const DEFAULT_STAGE_ID_RAW: &str = "stage_alpha";
 const DEFAULT_SLOT_NAME_RAW: &str = "primary_input";
 const DEFAULT_SAMPLE_ERROR_CODE: u16 = 1;
+const DEFAULT_MAX_DOCUMENT_BYTE_LENGTH: usize = 1024;
+const DEFAULT_MAX_DOCUMENT_BYTE_LENGTH_NON_ZERO: NonZeroUsize =
+    NonZeroUsize::MIN.saturating_add(1023);
+const DEFAULT_ADMITTED_DOCUMENT_BYTE_LENGTH: usize = 512;
 
 /// Deterministic secret-free opaque fixture error proving typed reference downcasting without per-family wrappers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -159,6 +156,76 @@ pub fn build_stage_failure_context(overrides: StageFailureContextOverrides) -> S
     }
 }
 
+/// Optional field overrides for [`build_document_byte_ceiling_exceedance_params`] and [`build_document_byte_ceiling_exceedance`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct DocumentByteCeilingExceedanceParamsOverrides {
+    /// Optional replacement observed raw document byte length.
+    pub actual_byte_length: Option<usize>,
+    /// Optional replacement configured maximum byte ceiling.
+    pub max_byte_length: Option<usize>,
+}
+
+/// Builds a valid [`DocumentByteCeilingExceedanceParams`] instance with documented defaults and overrides.
+#[must_use]
+pub fn build_document_byte_ceiling_exceedance_params(
+    overrides: DocumentByteCeilingExceedanceParamsOverrides,
+) -> DocumentByteCeilingExceedanceParams {
+    let max_byte_length = overrides
+        .max_byte_length
+        .unwrap_or(DEFAULT_MAX_DOCUMENT_BYTE_LENGTH);
+    DocumentByteCeilingExceedanceParams {
+        actual_byte_length: overrides
+            .actual_byte_length
+            .unwrap_or_else(|| max_byte_length.saturating_add(1)),
+        max_byte_length,
+    }
+}
+
+/// Builds a valid real [`DocumentByteCeilingExceedance`] instance from [`build_document_byte_ceiling_exceedance_params`].
+#[must_use]
+pub fn build_document_byte_ceiling_exceedance(
+    overrides: DocumentByteCeilingExceedanceParamsOverrides,
+) -> DocumentByteCeilingExceedance {
+    DocumentByteCeilingExceedance::try_new(build_document_byte_ceiling_exceedance_params(overrides))
+        .expect("built DocumentByteCeilingExceedanceParams satisfy positive ceiling exceedance invariants")
+}
+
+/// Optional field overrides for [`build_admitted_document_byte_length_params`] and [`build_admitted_document_byte_length`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct AdmittedDocumentByteLengthParamsOverrides {
+    /// Optional replacement observed raw document byte length.
+    pub actual_byte_length: Option<usize>,
+    /// Optional replacement configured positive maximum byte ceiling.
+    pub max_byte_length: Option<NonZeroUsize>,
+}
+
+/// Builds a valid [`AdmittedDocumentByteLengthParams`] instance with documented defaults and overrides.
+#[must_use]
+pub fn build_admitted_document_byte_length_params(
+    overrides: AdmittedDocumentByteLengthParamsOverrides,
+) -> AdmittedDocumentByteLengthParams {
+    let max_byte_length = overrides
+        .max_byte_length
+        .unwrap_or(DEFAULT_MAX_DOCUMENT_BYTE_LENGTH_NON_ZERO);
+    AdmittedDocumentByteLengthParams {
+        actual_byte_length: overrides.actual_byte_length.unwrap_or_else(|| {
+            max_byte_length
+                .get()
+                .min(DEFAULT_ADMITTED_DOCUMENT_BYTE_LENGTH)
+        }),
+        max_byte_length,
+    }
+}
+
+/// Builds a valid real [`AdmittedDocumentByteLength`] instance from [`build_admitted_document_byte_length_params`].
+#[must_use]
+pub fn build_admitted_document_byte_length(
+    overrides: AdmittedDocumentByteLengthParamsOverrides,
+) -> AdmittedDocumentByteLength {
+    AdmittedDocumentByteLength::try_new(build_admitted_document_byte_length_params(overrides))
+        .expect("built AdmittedDocumentByteLengthParams satisfy bounded document byte-length invariants")
+}
+
 /// Optional field overrides for [`build_intake_configuration_refusal_params`] and [`build_configuration_refusal`].
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct IntakeConfigurationRefusalParamsOverrides {
@@ -175,6 +242,25 @@ pub fn build_intake_configuration_refusal_params(
         detail: overrides
             .detail
             .unwrap_or(ConfigurationRefusalDetail::MissingSchemaVersion),
+    }
+}
+
+/// Optional field overrides for [`build_validated_intake_configuration_refusal_params`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ValidatedIntakeConfigurationRefusalParamsOverrides {
+    /// Optional replacement [`ValidatedIntakeConfigurationRefusalDetail`].
+    pub detail: Option<ValidatedIntakeConfigurationRefusalDetail>,
+}
+
+/// Builds a valid [`ValidatedIntakeConfigurationRefusalParams`] instance with documented defaults and overrides.
+#[must_use]
+pub fn build_validated_intake_configuration_refusal_params(
+    overrides: ValidatedIntakeConfigurationRefusalParamsOverrides,
+) -> ValidatedIntakeConfigurationRefusalParams {
+    ValidatedIntakeConfigurationRefusalParams {
+        detail: overrides
+            .detail
+            .unwrap_or(ValidatedIntakeConfigurationRefusalDetail::MissingSchemaVersion),
     }
 }
 
@@ -334,180 +420,4 @@ pub fn build_composition_refusal(
 ) -> CompositionRefusal {
     CompositionRefusal::try_from_fold_violation(build_fold_composition_refusal_params(overrides))
         .expect("built FoldCompositionRefusalParams satisfy fold composition refusal invariants")
-}
-
-/// Optional field overrides for [`build_compensation_stage_failure_params`] and [`build_compensation_stage_failure`].
-#[derive(Debug, Default)]
-pub struct CompensationStageFailureParamsOverrides {
-    /// Optional replacement [`StageId`].
-    pub stage_id: Option<StageId>,
-    /// Optional replacement [`OrchestratorFamilyIdentifier`].
-    pub family: Option<OrchestratorFamilyIdentifier>,
-    /// Optional replacement for the optional compensation [`StageIdempotencyKey`].
-    pub stage_idempotency_key: Option<Option<StageIdempotencyKey>>,
-    /// Optional replacement opaque compensation failure source.
-    pub source: Option<Box<dyn std::error::Error + Send + Sync + 'static>>,
-}
-
-/// Builds a valid [`CompensationStageFailureParams`] instance with documented defaults and overrides.
-#[must_use]
-pub fn build_compensation_stage_failure_params(
-    overrides: CompensationStageFailureParamsOverrides,
-) -> CompensationStageFailureParams {
-    let family = overrides
-        .family
-        .unwrap_or(OrchestratorFamilyIdentifier::Payment);
-    CompensationStageFailureParams {
-        stage_id: overrides
-            .stage_id
-            .unwrap_or_else(|| build_stage_id(Default::default())),
-        family,
-        stage_idempotency_key: overrides.stage_idempotency_key.unwrap_or_else(|| {
-            Some(build_stage_idempotency_key(
-                StageIdempotencyKeyConstructorParamsOverrides {
-                    scope_kind: Some(IdempotencyScopeKind::SagaCompensation),
-                    ..Default::default()
-                },
-            ))
-        }),
-        source: overrides.source.unwrap_or_else(|| {
-            Box::new(build_sample_opaque_family_error(
-                SampleOpaqueFamilyErrorOverrides {
-                    family: Some(family),
-                    code: None,
-                },
-            ))
-        }),
-    }
-}
-
-/// Builds a valid real [`CompensationStageFailure`] instance from [`build_compensation_stage_failure_params`].
-#[must_use]
-pub fn build_compensation_stage_failure(
-    overrides: CompensationStageFailureParamsOverrides,
-) -> CompensationStageFailure {
-    CompensationStageFailure::try_new(build_compensation_stage_failure_params(overrides)).expect(
-        "built CompensationStageFailureParams satisfy compensation idempotency scope invariants",
-    )
-}
-
-/// Optional field overrides for [`build_recovered_single_use_input_params`] and [`build_recovered_single_use_input`].
-#[derive(Debug, Default)]
-pub struct RecoveredSingleUseInputParamsOverrides {
-    /// Optional replacement [`StageId`].
-    pub stage_id: Option<StageId>,
-    /// Optional replacement [`SlotName`].
-    pub slot_name: Option<SlotName>,
-    /// Optional replacement [`RecoveredInputOrigin`].
-    pub origin: Option<RecoveredInputOrigin>,
-    /// Optional replacement move-only [`SingleUseWrapper`].
-    pub wrapper: Option<SingleUseWrapper>,
-}
-
-/// Builds a valid [`RecoveredSingleUseInputParams`] instance with documented defaults and overrides.
-#[must_use]
-pub fn build_recovered_single_use_input_params(
-    overrides: RecoveredSingleUseInputParamsOverrides,
-) -> RecoveredSingleUseInputParams {
-    RecoveredSingleUseInputParams {
-        stage_id: overrides
-            .stage_id
-            .unwrap_or_else(|| build_stage_id(Default::default())),
-        slot_name: overrides
-            .slot_name
-            .unwrap_or_else(|| build_slot_name(Default::default())),
-        origin: overrides
-            .origin
-            .unwrap_or(RecoveredInputOrigin::TriggeringStage),
-        wrapper: overrides.wrapper.unwrap_or_else(|| {
-            build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides::default())
-        }),
-    }
-}
-
-/// Builds a valid real move-only [`RecoveredSingleUseInput`] instance from [`build_recovered_single_use_input_params`].
-#[must_use]
-pub fn build_recovered_single_use_input(
-    overrides: RecoveredSingleUseInputParamsOverrides,
-) -> RecoveredSingleUseInput {
-    RecoveredSingleUseInput::new(build_recovered_single_use_input_params(overrides))
-}
-
-/// Optional field overrides for [`build_orchestrator_error_constructor_params`] and [`build_orchestrator_error`].
-#[derive(Debug, Default)]
-pub struct OrchestratorErrorConstructorParamsOverrides {
-    /// Optional replacement [`StageFailureContext`].
-    pub trigger_stage: Option<StageFailureContext>,
-    /// Optional replacement for the optional run-level [`StageIdempotencyKey`].
-    pub run_idempotency_key: Option<Option<StageIdempotencyKey>>,
-    /// Optional replacement [`OrchestratorFailureDisposition`].
-    pub disposition: Option<OrchestratorFailureDisposition>,
-    /// Optional replacement for the optional [`ObservedSettlementOutcome`].
-    pub observed_settlement: Option<Option<ObservedSettlementOutcome>>,
-    /// Optional replacement opaque triggering error source.
-    pub trigger_source: Option<Box<dyn std::error::Error + Send + Sync + 'static>>,
-    /// Optional replacement reverse-topological compensation failures.
-    pub compensation_failures: Option<Vec<CompensationStageFailure>>,
-    /// Optional replacement move-only recovered single-use inputs.
-    pub recovered_single_use_inputs: Option<Vec<RecoveredSingleUseInput>>,
-}
-
-/// Builds a valid [`OrchestratorErrorConstructorParams`] instance with documented defaults and overrides.
-#[must_use]
-pub fn build_orchestrator_error_constructor_params(
-    overrides: OrchestratorErrorConstructorParamsOverrides,
-) -> OrchestratorErrorConstructorParams {
-    let trigger_stage = overrides
-        .trigger_stage
-        .unwrap_or_else(|| build_stage_failure_context(Default::default()));
-    let disposition = overrides
-        .disposition
-        .unwrap_or(OrchestratorFailureDisposition::PreEffectFailure);
-    let observed_settlement = overrides
-        .observed_settlement
-        .unwrap_or_else(|| match disposition {
-            OrchestratorFailureDisposition::ReplayedFailure => {
-                Some(build_observed_settlement_outcome(
-                    ObservedSettlementOutcomeConstructorParamsOverrides::default(),
-                ))
-            }
-            OrchestratorFailureDisposition::ValueRefusal
-            | OrchestratorFailureDisposition::PreEffectFailure
-            | OrchestratorFailureDisposition::SettledPostEffectFailure
-            | OrchestratorFailureDisposition::AmbiguousInFlightFailure => None,
-        });
-    let trigger_family = trigger_stage.family;
-    OrchestratorErrorConstructorParams {
-        trigger_stage,
-        run_idempotency_key: overrides.run_idempotency_key.unwrap_or_else(|| {
-            Some(build_stage_idempotency_key(
-                StageIdempotencyKeyConstructorParamsOverrides {
-                    scope_kind: Some(IdempotencyScopeKind::SagaRun),
-                    ..Default::default()
-                },
-            ))
-        }),
-        disposition,
-        observed_settlement,
-        trigger_source: overrides.trigger_source.unwrap_or_else(|| {
-            Box::new(build_sample_opaque_family_error(
-                SampleOpaqueFamilyErrorOverrides {
-                    family: Some(trigger_family),
-                    code: None,
-                },
-            ))
-        }),
-        compensation_failures: overrides.compensation_failures.unwrap_or_default(),
-        recovered_single_use_inputs: overrides.recovered_single_use_inputs.unwrap_or_default(),
-    }
-}
-
-/// Builds a valid real [`OrchestratorError`] instance from [`build_orchestrator_error_constructor_params`].
-#[must_use]
-pub fn build_orchestrator_error(
-    overrides: OrchestratorErrorConstructorParamsOverrides,
-) -> OrchestratorError {
-    OrchestratorError::try_new(build_orchestrator_error_constructor_params(overrides)).expect(
-        "built OrchestratorErrorConstructorParams satisfy scope, bound, disposition, and recovery invariants",
-    )
 }

@@ -1,4 +1,6 @@
-//! Public pre-run refusal detail enums, parameter structs, return aliases, and distinct refusal types for [`super`].
+//! Public pre-run refusal detail enums, document byte-ceiling primitives, parameter structs, return aliases, and distinct refusal types for [`super`].
+
+use std::num::NonZeroUsize;
 
 use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
 use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
@@ -8,6 +10,122 @@ use super::interface::{
     OrchestratorFamilyIdentifier, ServiceDeclarationRefusalKind, SlotName, StageFinalityMode,
     StageId,
 };
+
+/// Constructor parameters for [`DocumentByteCeilingExceedance::try_new`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct DocumentByteCeilingExceedanceParams {
+    /// Observed raw document byte length (must strictly exceed `max_byte_length`).
+    pub actual_byte_length: usize,
+    /// Configured positive maximum byte ceiling (`>= 1`).
+    pub max_byte_length: usize,
+}
+
+/// Validated pre-parse document byte-ceiling witness guaranteeing `actual_byte_length > max_byte_length >= 1`.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05@v2, XA-04@v2, BRANCH-CEILING-EXCEEDANCE-VALID, BRANCH-CEILING-EXCEEDANCE-ACCESSORS-AND-DISPLAY
+/// // Contract: DocumentByteCeilingExceedance::try_new admits strictly exceeding lengths over a positive ceiling and exposes const accessors and secret-free Display.
+/// // Arrange: DocumentByteCeilingExceedanceParams with actual_byte_length = 2048 and max_byte_length = 1024.
+/// // Act: construct DocumentByteCeilingExceedance via try_new and inspect accessors and Display output.
+/// // Assert: accessors return 2048 and 1024 (including NonZeroUsize) and Display cites both numeric lengths.
+/// use std::num::NonZeroUsize;
+/// use plan_orchestrator::error::{
+///     DocumentByteCeilingExceedance, DocumentByteCeilingExceedanceParams,
+///     ErrorPrimitiveValidationError,
+/// };
+///
+/// // Arrange
+/// let params = DocumentByteCeilingExceedanceParams {
+///     actual_byte_length: 2048,
+///     max_byte_length: 1024,
+/// };
+///
+/// // Act
+/// let exceedance = DocumentByteCeilingExceedance::try_new(params)?;
+/// let display = exceedance.to_string();
+///
+/// // Assert
+/// assert_eq!(exceedance.actual_byte_length(), 2048);
+/// assert_eq!(exceedance.max_byte_length(), 1024);
+/// assert_eq!(exceedance.max_byte_length_non_zero(), NonZeroUsize::MIN.saturating_add(1023));
+/// assert!(display.contains("2048"));
+/// assert!(display.contains("1024"));
+/// # Ok::<(), ErrorPrimitiveValidationError>(())
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct DocumentByteCeilingExceedance {
+    pub(super) actual_byte_length: usize,
+    pub(super) max_byte_length: NonZeroUsize,
+}
+
+/// Two-arm constructor return type for [`DocumentByteCeilingExceedance::try_new`].
+pub type DocumentByteCeilingExceedanceReturn =
+    Result<DocumentByteCeilingExceedance, ErrorPrimitiveValidationError>;
+
+/// Constructor parameters for [`AdmittedDocumentByteLength::try_new`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct AdmittedDocumentByteLengthParams {
+    /// Observed raw document byte length checked against `max_byte_length`.
+    pub actual_byte_length: usize,
+    /// Configured positive maximum byte ceiling.
+    pub max_byte_length: NonZeroUsize,
+}
+
+/// Pre-parse boundary byte-length witness guaranteeing `actual_byte_length <= max_byte_length`.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05@v2, XA-04@v2, BRANCH-ADMITTED-DOC-LEN-VALID, BRANCH-ADMITTED-DOC-LEN-EXCEEDED
+/// // Contract: AdmittedDocumentByteLength::try_new admits byte lengths at or below the positive ceiling and returns DocumentByteCeilingExceedance when exceeded.
+/// // Arrange: a positive NonZeroUsize ceiling (1024) with one bounded length (1024) and one exceeding length (1025).
+/// // Act: call AdmittedDocumentByteLength::try_new for both lengths.
+/// // Assert: the bounded length returns Ok with matching accessors and the exceeding length returns Err with matching exceedance bounds.
+/// use std::num::NonZeroUsize;
+/// use plan_orchestrator::error::{
+///     AdmittedDocumentByteLength, AdmittedDocumentByteLengthParams,
+///     DocumentByteCeilingExceedance, DocumentByteCeilingExceedanceParams,
+/// };
+///
+/// // Arrange
+/// let ceiling = NonZeroUsize::MIN.saturating_add(1023);
+/// let admitted_params = AdmittedDocumentByteLengthParams {
+///     actual_byte_length: 1024,
+///     max_byte_length: ceiling,
+/// };
+/// let exceeded_params = AdmittedDocumentByteLengthParams {
+///     actual_byte_length: 1025,
+///     max_byte_length: ceiling,
+/// };
+/// let expected_exceedance = DocumentByteCeilingExceedance::try_new(
+///     DocumentByteCeilingExceedanceParams {
+///         actual_byte_length: 1025,
+///         max_byte_length: 1024,
+///     },
+/// )?;
+///
+/// // Act
+/// let admitted = AdmittedDocumentByteLength::try_new(admitted_params)?;
+/// let refused = AdmittedDocumentByteLength::try_new(exceeded_params);
+///
+/// // Assert
+/// assert_eq!(admitted.actual_byte_length(), 1024);
+/// assert_eq!(admitted.max_byte_length(), 1024);
+/// assert_eq!(admitted.max_byte_length_non_zero(), ceiling);
+/// assert_eq!(refused, Err(expected_exceedance));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct AdmittedDocumentByteLength {
+    pub(super) actual_byte_length: usize,
+    pub(super) max_byte_length: NonZeroUsize,
+}
+
+/// Two-arm constructor return type for [`AdmittedDocumentByteLength::try_new`].
+pub type AdmittedDocumentByteLengthReturn =
+    Result<AdmittedDocumentByteLength, DocumentByteCeilingExceedance>;
 
 /// Closed configuration and settings-admission refusal detail carried by [`ConfigurationRefusal`].
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -70,6 +188,106 @@ pub enum ConfigurationRefusalDetail {
     },
 }
 
+/// Closed 8-variant plan-intake refusal detail structurally excluding `MemberSettings` and carrying a validated [`DocumentByteCeilingExceedance`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05@v2, XA-04@v2, BRANCH-VALIDATED-INTAKE-DETAIL-WIDEN, BRANCH-CONFIG-INTAKE-FROM-VALIDATED
+/// // Contract: ValidatedIntakeConfigurationRefusalDetail widens losslessly into ConfigurationRefusalDetail and constructs ConfigurationRefusal infallibly via ConfigurationRefusal::from_intake.
+/// // Arrange: a validated DocumentByteCeilingExceedance wrapped in ValidatedIntakeConfigurationRefusalParams.
+/// // Act: call ConfigurationRefusal::from_intake and inspect detail() and recovery_action().
+/// // Assert: detail equals ConfigurationRefusalDetail::DocumentByteCeilingExceeded with matching lengths and recovery_action equals FixPlanDocumentAndRetry.
+/// use plan_orchestrator::error::{
+///     ConfigurationRefusal, ConfigurationRefusalDetail, DocumentByteCeilingExceedance,
+///     DocumentByteCeilingExceedanceParams, ErrorPrimitiveValidationError,
+///     OrchestratorRecoveryAction, ValidatedIntakeConfigurationRefusalDetail,
+///     ValidatedIntakeConfigurationRefusalParams,
+/// };
+///
+/// // Arrange
+/// let exceedance = DocumentByteCeilingExceedance::try_new(
+///     DocumentByteCeilingExceedanceParams {
+///         actual_byte_length: 4097,
+///         max_byte_length: 4096,
+///     },
+/// )?;
+/// let params = ValidatedIntakeConfigurationRefusalParams {
+///     detail: ValidatedIntakeConfigurationRefusalDetail::DocumentByteCeilingExceeded(exceedance),
+/// };
+///
+/// // Act
+/// let refusal = ConfigurationRefusal::from_intake(params);
+///
+/// // Assert
+/// assert_eq!(
+///     refusal.detail(),
+///     &ConfigurationRefusalDetail::DocumentByteCeilingExceeded {
+///         actual_byte_length: 4097,
+///         max_byte_length: 4096,
+///     }
+/// );
+/// assert_eq!(
+///     refusal.recovery_action(),
+///     OrchestratorRecoveryAction::FixPlanDocumentAndRetry
+/// );
+/// # Ok::<(), ErrorPrimitiveValidationError>(())
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ValidatedIntakeConfigurationRefusalDetail {
+    /// Raw plan document byte length exceeded the configured positive intake ceiling.
+    DocumentByteCeilingExceeded(DocumentByteCeilingExceedance),
+    /// Plan document failed JSON syntax parsing at `line` and `column`.
+    JsonSyntax {
+        /// One-based syntax error line number.
+        line: usize,
+        /// One-based syntax error column number.
+        column: usize,
+    },
+    /// Plan document omitted the required schema-version declaration.
+    MissingSchemaVersion,
+    /// Plan document declared an unsupported additive schema version.
+    UnsupportedSchemaVersion {
+        /// Byte length of the unsupported version string (omits raw untrusted text).
+        declared_version_byte_length: usize,
+    },
+    /// Plan document section failed structural validation.
+    MalformedStructure {
+        /// Plan document section where structural validation failed.
+        section: ConfigurationSectionKind,
+        /// Optional attributed workflow stage identifier.
+        stage_id: Option<StageId>,
+    },
+    /// Plan document declared two stages with the same [`StageId`].
+    DuplicateStage {
+        /// Duplicated workflow stage identifier.
+        stage_id: StageId,
+    },
+    /// Plan document named an unrecognized family spelling.
+    UnknownFamily {
+        /// Optional attributed workflow stage identifier.
+        stage_id: Option<StageId>,
+        /// Byte length of the rejected family spelling (omits raw untrusted text).
+        spelling_byte_length: usize,
+    },
+    /// Plan document named an unrecognized member spelling within an admitted family.
+    UnknownMember {
+        /// Attributed workflow stage identifier.
+        stage_id: StageId,
+        /// Admitted family identifier whose member lookup failed.
+        family: OrchestratorFamilyIdentifier,
+        /// Byte length of the rejected member spelling (omits raw untrusted text).
+        spelling_byte_length: usize,
+    },
+}
+
+/// Constructor parameters for infallible [`ConfigurationRefusal::from_intake`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ValidatedIntakeConfigurationRefusalParams {
+    /// Validated non-`MemberSettings` plan-intake refusal detail.
+    pub detail: ValidatedIntakeConfigurationRefusalDetail,
+}
+
 /// Constructor parameters for [`ConfigurationRefusal::try_from_intake`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct IntakeConfigurationRefusalParams {
@@ -96,7 +314,7 @@ pub type ConfigurationRefusalReturn = Result<ConfigurationRefusal, ErrorPrimitiv
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, XA-04, BRANCH-CONFIG-INTAKE-ADMITTED, BRANCH-CONFIG-RECOVERY-PLAN-DOCUMENT
+/// // Covers: IC-05@v2, XA-04@v2, BRANCH-CONFIG-INTAKE-ADMITTED, BRANCH-CONFIG-RECOVERY-PLAN-DOCUMENT
 /// // Contract: ConfigurationRefusal::try_from_intake admits valid intake refusals and assigns FixPlanDocumentAndRetry.
 /// // Arrange: IntakeConfigurationRefusalParams carrying MissingSchemaVersion.
 /// // Act: construct ConfigurationRefusal via try_from_intake and inspect recovery_action().
@@ -143,7 +361,7 @@ pub struct ServiceDeclarationRefusalParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, XA-04, BRANCH-SERVICE-DECL-NEW, BRANCH-SERVICE-DECL-ACCESSORS
+/// // Covers: IC-05@v2, XA-04@v2, BRANCH-SERVICE-DECL-NEW, BRANCH-SERVICE-DECL-ACCESSORS
 /// // Contract: ServiceDeclarationRefusal preserves family, kind, and RestoreServiceReachabilityAndRetry recovery guidance.
 /// // Arrange: ServiceDeclarationRefusalParams for OrchestratorFamilyIdentifier::Chain with DeclarationUnavailable.
 /// // Act: construct ServiceDeclarationRefusal via new and read family(), kind(), and recovery_action().
@@ -308,7 +526,7 @@ pub type CompositionRefusalReturn = Result<CompositionRefusal, ErrorPrimitiveVal
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, SI-10, XA-04, BRANCH-COMP-FOLD-ADMITTED, BRANCH-COMP-RECOVERY-ACTION
+/// // Covers: IC-05@v2, SI-10, XA-04@v2, BRANCH-COMP-FOLD-ADMITTED, BRANCH-COMP-RECOVERY-ACTION
 /// // Contract: CompositionRefusal::try_from_fold_violation admits bounded cycle refusals and recommends ResolveIncompatibleCompositionAndRetry.
 /// // Arrange: FoldCompositionRefusalParams carrying a 3-node DeclarationGraphCycle.
 /// // Act: construct CompositionRefusal via try_from_fold_violation and read failed_family() and recovery_action().

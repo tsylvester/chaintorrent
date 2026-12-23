@@ -56,7 +56,7 @@ fn assert_strictly_ascending_enum<T: Copy + Ord + std::fmt::Debug>(
     }
 }
 
-/// Covers: IC-05, SI-10, XA-04, BRANCH-CLOSED-SET-ORDER, BRANCH-FAMILY-ID-SPELLING, BRANCH-RECOVERY-ACTION-SPELLING, BRANCH-DISPOSITION-SPELLING, BRANCH-RECOVERED-ORIGIN-SPELLING, BRANCH-FINALITY-MODE-SPELLING, BRANCH-CONFIG-SECTION-SPELLING, BRANCH-SERVICE-DECL-KIND-SPELLING, BRANCH-MISSING-HANDLER-SPELLING
+/// Covers: IC-05@v2, SI-10, XA-04@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-FAMILY-ID-SPELLING, BRANCH-RECOVERY-ACTION-SPELLING, BRANCH-DISPOSITION-SPELLING, BRANCH-RECOVERED-ORIGIN-SPELLING, BRANCH-FINALITY-MODE-SPELLING, BRANCH-CONFIG-SECTION-SPELLING, BRANCH-SERVICE-DECL-KIND-SPELLING, BRANCH-MISSING-HANDLER-SPELLING
 /// Contract: all eight closed-set identifier enums have strictly ascending Ord order matching ALL and BTreeSet iteration, and each maps every variant to a distinct lowercase snake-case canonical spelling.
 /// Arrange: ALL arrays for all eight closed-set identifier enums and exact expected spellings for fixed-set enums.
 /// Act: inspect pairwise Ord ordering, BTreeSet iteration order, and name() outputs across every enum.
@@ -172,7 +172,7 @@ fn closed_set_identifiers_preserve_strict_order_and_canonical_spellings() {
     }
 } // closed_set_identifiers_preserve_strict_order_and_canonical_spellings
 
-/// Covers: IC-05, BRANCH-FAMILY-ID-FROM-NAME-ADMITTED, BRANCH-FAMILY-ID-FROM-NAME-UNKNOWN
+/// Covers: IC-05@v2, BRANCH-FAMILY-ID-FROM-NAME-ADMITTED, BRANCH-FAMILY-ID-FROM-NAME-UNKNOWN
 /// Contract: OrchestratorFamilyIdentifier::try_from_name round-trips all 46 canonical names and rejects unrecognized spellings with UnknownFamilySpelling carrying only byte length.
 /// Arrange: all 46 OrchestratorFamilyIdentifier variants plus a table of unrecognized candidate spellings.
 /// Act: call OrchestratorFamilyIdentifier::try_from_name on every canonical spelling and every unrecognized candidate.
@@ -222,7 +222,7 @@ fn family_identifier_try_from_name_round_trips_and_rejects_unknown_spellings() {
     }
 } // family_identifier_try_from_name_round_trips_and_rejects_unknown_spellings
 
-/// Covers: XA-04, BRANCH-DISPOSITION-ADMITS-TRIGGER-RECOVERY, BRANCH-DISPOSITION-REFUSES-TRIGGER-RECOVERY, BRANCH-DISPOSITION-FORBIDS-ALL-RECOVERY-REPLAYED, BRANCH-DISPOSITION-ALLOWS-RECOVERY-NON-REPLAYED
+/// Covers: XA-04@v2, BRANCH-DISPOSITION-ADMITS-TRIGGER-RECOVERY, BRANCH-DISPOSITION-REFUSES-TRIGGER-RECOVERY, BRANCH-DISPOSITION-FORBIDS-ALL-RECOVERY-REPLAYED, BRANCH-DISPOSITION-ALLOWS-RECOVERY-NON-REPLAYED
 /// Contract: ValueRefusal and PreEffectFailure admit triggering-stage single-use recovery; SettledPostEffectFailure, AmbiguousInFlightFailure, and ReplayedFailure refuse it; ReplayedFailure alone forbids all single-use recovery.
 /// Arrange: all five OrchestratorFailureDisposition variants paired with expected recovery-policy booleans.
 /// Act: evaluate admits_triggering_stage_single_use_recovery and forbids_all_single_use_recovery on every disposition.
@@ -269,7 +269,7 @@ fn failure_disposition_recovery_predicates_match_custody_policy() {
     }
 } // failure_disposition_recovery_predicates_match_custody_policy
 
-/// Covers: IC-05, SI-10, BRANCH-STAGE-ID-EMPTY, BRANCH-STAGE-ID-EXCEEDS-MAX, BRANCH-STAGE-ID-INVALID-LEADING-BYTE, BRANCH-STAGE-ID-INVALID-SUBSEQUENT-BYTE, BRANCH-STAGE-ID-VALID, BRANCH-STAGE-ID-AS-STR, BRANCH-STAGE-ID-DISPLAY
+/// Covers: IC-05@v2, SI-10, BRANCH-STAGE-ID-EMPTY, BRANCH-STAGE-ID-EXCEEDS-MAX, BRANCH-STAGE-ID-INVALID-LEADING-BYTE, BRANCH-STAGE-ID-INVALID-SUBSEQUENT-BYTE, BRANCH-STAGE-ID-VALID, BRANCH-STAGE-ID-AS-STR, BRANCH-STAGE-ID-DISPLAY
 /// Contract: StageId::try_new admits lowercase ASCII identifiers with digits, underscores, and hyphens within 1..=128 bytes, rejects empty, oversized, and disallowed bytes at the lowest offending index, and exposes exact as_str and Display output.
 /// Arrange: valid boundary StageId inputs and invalid cases covering empty, oversized, leading byte, and subsequent byte violations.
 /// Act: invoke StageId::try_new on each case and call as_str() and to_string() on admitted StageId values.
@@ -371,7 +371,7 @@ fn stage_id_admission_and_formatting_enforce_bounds_and_charset() {
     assert_eq!(built.as_str(), "stage_alpha");
 } // stage_id_admission_and_formatting_enforce_bounds_and_charset
 
-/// Covers: IC-05, SI-10, BRANCH-SLOT-NAME-EMPTY, BRANCH-SLOT-NAME-EXCEEDS-MAX, BRANCH-SLOT-NAME-INVALID-LEADING-BYTE, BRANCH-SLOT-NAME-INVALID-SUBSEQUENT-BYTE, BRANCH-SLOT-NAME-VALID, BRANCH-SLOT-NAME-AS-STR, BRANCH-SLOT-NAME-DISPLAY
+/// Covers: IC-05@v2, SI-10, BRANCH-SLOT-NAME-EMPTY, BRANCH-SLOT-NAME-EXCEEDS-MAX, BRANCH-SLOT-NAME-INVALID-LEADING-BYTE, BRANCH-SLOT-NAME-INVALID-SUBSEQUENT-BYTE, BRANCH-SLOT-NAME-VALID, BRANCH-SLOT-NAME-AS-STR, BRANCH-SLOT-NAME-DISPLAY
 /// Contract: SlotName::try_new admits lowercase ASCII snake-case identifiers within 1..=128 bytes (disallowing hyphens), rejects empty, oversized, and disallowed bytes at the lowest offending index, and exposes exact as_str and Display output.
 /// Arrange: valid boundary SlotName inputs and invalid cases covering empty, oversized, leading byte, and subsequent hyphen/uppercase violations.
 /// Act: invoke SlotName::try_new on each case and call as_str() and to_string() on admitted SlotName values.
@@ -463,7 +463,7 @@ fn slot_name_admission_and_formatting_enforce_bounds_and_charset() {
     }
 } // slot_name_admission_and_formatting_enforce_bounds_and_charset
 
-/// Covers: IC-05, SI-10, XA-04, BRANCH-VALIDATION-ERROR-DISPLAY
+/// Covers: IC-05@v2, SI-10, XA-04@v2, BRANCH-VALIDATION-ERROR-DISPLAY
 /// Contract: every ErrorPrimitiveValidationError variant formats non-secret lengths, indices, bytes, scope names, and disposition names through Display and implements Send + Sync + 'static std::error::Error.
 /// Arrange: all 21 ErrorPrimitiveValidationError variants.
 /// Act: render each variant via Display and inspect source().

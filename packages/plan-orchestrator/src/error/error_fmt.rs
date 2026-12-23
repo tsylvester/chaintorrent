@@ -6,7 +6,7 @@ use std::fmt::{Debug, Display, Formatter};
 use super::interface::ErrorPrimitiveValidationError;
 use super::interface_refusals::{
     CompositionRefusal, CompositionRefusalDetail, ConfigurationRefusal, ConfigurationRefusalDetail,
-    ServiceDeclarationRefusal,
+    DocumentByteCeilingExceedance, ServiceDeclarationRefusal,
 };
 use super::interface_runtime::{
     CompensationStageFailure, OrchestratorError, RecoveredSingleUseInput,
@@ -112,6 +112,19 @@ impl Display for ErrorPrimitiveValidationError {
 }
 
 impl Error for ErrorPrimitiveValidationError {}
+
+impl Display for DocumentByteCeilingExceedance {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "plan document length {} bytes exceeds ceiling {} bytes",
+            self.actual_byte_length,
+            self.max_byte_length.get()
+        )
+    }
+}
+
+impl Error for DocumentByteCeilingExceedance {}
 
 impl Debug for ConfigurationRefusal {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {

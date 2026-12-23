@@ -20,12 +20,14 @@ use super::interface::{
 };
 use super::interface_runtime::{CompensationStageFailure, RecoveredSingleUseInput};
 use super::mock::{
-    CompensationStageFailureParamsOverrides, RecoveredSingleUseInputParamsOverrides,
     SampleOpaqueFamilyError, SampleOpaqueFamilyErrorOverrides, SlotNameConstructorParamsOverrides,
-    StageIdConstructorParamsOverrides, build_compensation_stage_failure,
-    build_compensation_stage_failure_params, build_recovered_single_use_input,
-    build_recovered_single_use_input_params, build_sample_opaque_family_error, build_slot_name,
+    StageIdConstructorParamsOverrides, build_sample_opaque_family_error, build_slot_name,
     build_stage_id,
+};
+use super::mock_runtime::{
+    CompensationStageFailureParamsOverrides, RecoveredSingleUseInputParamsOverrides,
+    build_compensation_stage_failure, build_compensation_stage_failure_params,
+    build_recovered_single_use_input, build_recovered_single_use_input_params,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,7 +45,7 @@ impl Error for AlternateCompensationError {}
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: SI-10, XA-04, BRANCH-COMPENSATION-FAILURE-INVALID-SCOPE, BRANCH-COMPENSATION-FAILURE-VALID, BRANCH-COMPENSATION-FAILURE-ACCESSORS, BRANCH-COMPENSATION-FAILURE-DOWNCAST-MATCH, BRANCH-COMPENSATION-FAILURE-DOWNCAST-MISMATCH, BRANCH-COMPENSATION-FAILURE-OUTER-EQ, BRANCH-COMPENSATION-FAILURE-DEBUG-AND-DISPLAY
+/// Covers: SI-10, XA-04@v2, BRANCH-COMPENSATION-FAILURE-INVALID-SCOPE, BRANCH-COMPENSATION-FAILURE-VALID, BRANCH-COMPENSATION-FAILURE-ACCESSORS, BRANCH-COMPENSATION-FAILURE-DOWNCAST-MATCH, BRANCH-COMPENSATION-FAILURE-DOWNCAST-MISMATCH, BRANCH-COMPENSATION-FAILURE-OUTER-EQ, BRANCH-COMPENSATION-FAILURE-DEBUG-AND-DISPLAY
 /// Contract: CompensationStageFailure::try_new accepts None or SagaCompensation keys and rejects every other IdempotencyScopeKind, exposes accessors and reference downcasting without altering the opaque source, ignores opaque source contents in outer equality, and emits secret-free Debug/Display output.
 /// Arrange: invalid non-compensation keys, a None-key compensation failure, and two SagaCompensation failures carrying distinct opaque sources.
 /// Act: invoke try_new across invalid and valid scopes, read accessors, downcast matching and mismatched types, compare via PartialEq, and render Debug/Display strings.
@@ -134,7 +136,7 @@ fn compensation_stage_failure_validates_scope_and_preserves_opaque_source() {
     assert!(display_text.contains("payment"));
 } // compensation_stage_failure_validates_scope_and_preserves_opaque_source
 
-/// Covers: XA-04, BRANCH-RECOVERED-INPUT-NEW, BRANCH-RECOVERED-INPUT-ACCESSORS, BRANCH-RECOVERED-INPUT-INTO-WRAPPER, BRANCH-RECOVERED-INPUT-OUTER-EQ, BRANCH-RECOVERED-INPUT-DEBUG-AND-DISPLAY
+/// Covers: XA-04@v2, BRANCH-RECOVERED-INPUT-NEW, BRANCH-RECOVERED-INPUT-ACCESSORS, BRANCH-RECOVERED-INPUT-INTO-WRAPPER, BRANCH-RECOVERED-INPUT-OUTER-EQ, BRANCH-RECOVERED-INPUT-DEBUG-AND-DISPLAY
 /// Contract: RecoveredSingleUseInput moves a SingleUseWrapper into ownership without cloning or reading raw secret bytes, exposes metadata and form_descriptor, compares by metadata and form descriptor alone, emits form-descriptor-only Debug/Display output, and moves the exact wrapper out via into_wrapper.
 /// Arrange: two RecoveredSingleUseInput instances with matching metadata/form descriptors and distinct secret bytes carrying a sentinel marker, one instance differing only in form descriptor, and one instance differing only in origin.
 /// Act: inspect accessors, compare via PartialEq, render Debug/Display strings, and extract the wrapper via into_wrapper.
