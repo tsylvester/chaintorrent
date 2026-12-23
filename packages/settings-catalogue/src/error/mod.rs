@@ -198,3 +198,315 @@
 //!   Decision: formats secret-free diagnostics from canonical identifier `.name()` spellings alone, returns `Some(&self.reason)` from `SettingsErrorConstructionError::source` and `None` from `SettingsErrorConstructionReason::source`, compares `reason` and single-use input via `SettingsSingleUseRecoveryInput::eq`, and moves out any rejected `SettingsSingleUseRecoveryInput` intact.
 //!   Dependency: `SettingsSingleUseRecoveryInput::{fmt, eq}` and identifier `.name()` methods from [`crate::declaration`], [`storage_port::declaration`], and [`storage_port::error`].
 //!   Outcome: returns the borrowed reference, `OptionalStdErrorSource<'_>`, `bool`, `Option<SettingsSingleUseRecoveryInput>`, or `std::fmt::Result`.
+
+mod coinciding_and_context;
+mod error_cause;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod interface_types;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_error;
+mod single_use_and_causes;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_coinciding_and_context;
+#[cfg(test)]
+mod test_settings_error;
+#[cfg(test)]
+mod test_settings_error_diagnostics;
+#[cfg(test)]
+mod test_single_use_and_causes;
+
+use std::error::Error;
+
+use storage_port::error::{StorageDisposition, StorageError};
+
+use crate::declaration::SettingsDeclarationError;
+
+pub use self::interface::{
+    CacheOnlyConflictKind, CoincidingStoreRootsPair, CoincidingStoreRootsPairConstructorParams,
+    CoincidingStoreRootsPairTryNewReturn, DistinctStoreRootPair, DistinctStoreRootPairParams,
+    LocalRefusalSettingsErrorParams, OptionalStdErrorSource, PreCustodyRecoverableStorageSource,
+    PreCustodyStorageSettingsErrorParams, ScopedSettingsCatalogueFailureContextParams,
+    SettingsBackupRefusalKind, SettingsCapabilityKind, SettingsCatalogueError,
+    SettingsCatalogueErrorCause, SettingsCatalogueErrorConstructorParams,
+    SettingsCatalogueErrorParts, SettingsCatalogueErrorTryNewReturn,
+    SettingsCatalogueFailureContext, SettingsCatalogueFailureContextConstructorParams,
+    SettingsCatalogueFailureContextTryNewReturn, SettingsCatalogueFailureScope,
+    SettingsCatalogueRefusalKind, SettingsClassifiedErrorCause, SettingsConstraintViolationKind,
+    SettingsDocumentParseFailureKind, SettingsErrorConstructionError,
+    SettingsErrorConstructionReason, SettingsLocalRefusalCause, SettingsMigrationRefusalKind,
+    SettingsRecoveryAction, SettingsSingleUseInputKind, SettingsSingleUseRecoveryDescriptor,
+    SettingsSingleUseRecoveryInput, StorageSettingsErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CoincidingStoreRootsPairConstructorParamsOverrides, DistinctStoreRootPairParamsOverrides,
+    LocalRefusalSettingsErrorParamsOverrides, PreCustodyStorageSettingsErrorParamsOverrides,
+    ScopedSettingsCatalogueFailureContextParamsOverrides,
+    SettingsCatalogueErrorConstructorParamsOverrides, SettingsCatalogueErrorPartsOverrides,
+    SettingsCatalogueFailureContextConstructorParamsOverrides,
+    SettingsErrorConstructionErrorOverrides, StorageSettingsErrorParamsOverrides,
+    build_coinciding_store_roots_pair, build_coinciding_store_roots_pair_constructor_params,
+    build_distinct_store_root_pair_params, build_local_refusal_settings_error_params,
+    build_migration_ticket_recovery_input, build_pre_custody_storage_settings_error_params,
+    build_presence_nonce_recovery_input, build_scoped_settings_catalogue_failure_context_params,
+    build_settings_catalogue_error, build_settings_catalogue_error_constructor_params,
+    build_settings_catalogue_error_parts, build_settings_catalogue_failure_context,
+    build_settings_catalogue_failure_context_constructor_params,
+    build_settings_error_construction_error, build_storage_settings_catalogue_error,
+    build_storage_settings_error_params,
+};
+
+impl SettingsCatalogueError {
+    /// Validates table attribution and pre-custody single-use recovery invariants, preserving any rejected
+    /// single-use input intact by move inside [`SettingsErrorConstructionError`].
+    pub fn try_new(
+        params: SettingsCatalogueErrorConstructorParams,
+    ) -> SettingsCatalogueErrorTryNewReturn {
+        if let SettingsCatalogueErrorCause::Storage { table_id, source } = &params.cause {
+            if let (Some(cause_table_id), Some(context_table_id)) = (
+                *table_id,
+                params
+                    .context
+                    .as_ref()
+                    .and_then(SettingsCatalogueFailureContext::table_id),
+            ) && cause_table_id != context_table_id
+            {
+                return Err(SettingsErrorConstructionError {
+                    reason: SettingsErrorConstructionReason::StorageTableIdMismatch {
+                        cause_table_id,
+                        context_table_id,
+                    },
+                    unconsumed_single_use_input: params.unconsumed_single_use_input,
+                });
+            }
+
+            if params.unconsumed_single_use_input.is_some() {
+                let disposition = source.disposition();
+                if !disposition.admits_unconsumed_single_use_recovery() {
+                    return Err(SettingsErrorConstructionError {
+                        reason: SettingsErrorConstructionReason::UnconsumedInputDisallowedForStorageDisposition {
+                            disposition,
+                        },
+                        unconsumed_single_use_input: params.unconsumed_single_use_input,
+                    });
+                }
+
+                if let Some(refusal_kind) = source.refusal_kind()
+                    && refusal_kind.forbids_unconsumed_single_use_recovery()
+                {
+                    return Err(SettingsErrorConstructionError {
+                        reason: SettingsErrorConstructionReason::UnconsumedInputDisallowedForStorageRefusalKind {
+                            refusal_kind,
+                        },
+                        unconsumed_single_use_input: params.unconsumed_single_use_input,
+                    });
+                }
+            }
+        }
+
+        Ok(Self {
+            cause: params.cause,
+            context: params.context,
+            unconsumed_single_use_input: params.unconsumed_single_use_input,
+        })
+    }
+
+    /// Infallibly constructs a pre-effect local refusal [`SettingsCatalogueError`] widening [`SettingsLocalRefusalCause`].
+    #[must_use]
+    pub fn from_local_refusal(params: LocalRefusalSettingsErrorParams) -> Self {
+        Self {
+            cause: params.cause.into_cause(),
+            context: params.context,
+            unconsumed_single_use_input: params.unconsumed_single_use_input,
+        }
+    }
+
+    /// Infallibly constructs a storage-backed [`SettingsCatalogueError`], deriving `table_id` directly from `context`
+    /// and binding `unconsumed_single_use_input` to `None`.
+    #[must_use]
+    pub fn from_storage(params: StorageSettingsErrorParams) -> Self {
+        let table_id = params
+            .context
+            .as_ref()
+            .and_then(SettingsCatalogueFailureContext::table_id);
+        Self {
+            cause: SettingsCatalogueErrorCause::Storage {
+                table_id,
+                source: Box::new(params.source),
+            },
+            context: params.context,
+            unconsumed_single_use_input: None,
+        }
+    }
+
+    /// Infallibly constructs a pre-custody recoverable storage-backed [`SettingsCatalogueError`], deriving `table_id`
+    /// directly from `context` and preserving `params.unconsumed_single_use_input`.
+    #[must_use]
+    pub fn from_pre_custody_storage(params: PreCustodyStorageSettingsErrorParams) -> Self {
+        let table_id = params
+            .context
+            .as_ref()
+            .and_then(SettingsCatalogueFailureContext::table_id);
+        let source = match params.pre_custody_storage {
+            PreCustodyRecoverableStorageSource::Member(member_params) => {
+                StorageError::from_pre_custody_member(member_params)
+            }
+            PreCustodyRecoverableStorageSource::Refusal(refusal_params) => {
+                StorageError::from_pre_custody_refusal(refusal_params)
+            }
+        };
+        Self {
+            cause: SettingsCatalogueErrorCause::Storage {
+                table_id,
+                source: Box::new(source),
+            },
+            context: params.context,
+            unconsumed_single_use_input: params.unconsumed_single_use_input,
+        }
+    }
+
+    /// Projects the closed top-level [`SettingsCatalogueRefusalKind`].
+    #[must_use]
+    pub const fn kind(&self) -> SettingsCatalogueRefusalKind {
+        self.cause.kind()
+    }
+
+    /// Projects the failed `XA-04` [`SettingsCapabilityKind`].
+    #[must_use]
+    pub const fn capability(&self) -> SettingsCapabilityKind {
+        self.cause.capability()
+    }
+
+    /// Projects the safe non-bypass `XA-04` [`SettingsRecoveryAction`].
+    #[must_use]
+    pub const fn recovery_action(&self) -> SettingsRecoveryAction {
+        self.cause.recovery_action()
+    }
+
+    /// Returns `true` for all fifteen pre-effect refusal kinds and `!source.disposition().effect_may_have_occurred()` on `Storage`.
+    #[must_use]
+    pub fn preserves_no_side_effect_guarantee(&self) -> bool {
+        match &self.cause {
+            SettingsCatalogueErrorCause::Storage { source, .. } => {
+                !source.disposition().effect_may_have_occurred()
+            }
+            SettingsCatalogueErrorCause::ProtocolFixedOverride { .. }
+            | SettingsCatalogueErrorCause::DeclarationValidation { .. }
+            | SettingsCatalogueErrorCause::ConstraintViolation { .. }
+            | SettingsCatalogueErrorCause::CoincidingStoreRoots { .. }
+            | SettingsCatalogueErrorCause::ForbiddenSetting { .. }
+            | SettingsCatalogueErrorCause::ControlPrincipalRequired { .. }
+            | SettingsCatalogueErrorCause::LocalPresenceRequired { .. }
+            | SettingsCatalogueErrorCause::CacheOnlyModeConflict { .. }
+            | SettingsCatalogueErrorCause::ReservedUnavailableConsentItem { .. }
+            | SettingsCatalogueErrorCause::SecretMaterialRefused { .. }
+            | SettingsCatalogueErrorCause::DocumentCeilingExceeded { .. }
+            | SettingsCatalogueErrorCause::UnsupportedDocumentVersion { .. }
+            | SettingsCatalogueErrorCause::DocumentParseFailure { .. }
+            | SettingsCatalogueErrorCause::BackupRestoreRefused { .. }
+            | SettingsCatalogueErrorCause::MigrationPlanRefused { .. } => true,
+        }
+    }
+
+    /// Borrows the closed sixteen-arm [`SettingsCatalogueErrorCause`].
+    #[must_use]
+    pub const fn cause(&self) -> &SettingsCatalogueErrorCause {
+        &self.cause
+    }
+
+    /// Borrows the optional validated [`SettingsCatalogueFailureContext`].
+    #[must_use]
+    pub const fn context(&self) -> Option<&SettingsCatalogueFailureContext> {
+        self.context.as_ref()
+    }
+
+    /// Borrows the leaf [`SettingsDeclarationError`] on `DeclarationValidation`, or `None` otherwise.
+    #[must_use]
+    pub const fn declaration_error(&self) -> Option<&SettingsDeclarationError> {
+        self.cause.declaration_error()
+    }
+
+    /// Borrows the preserved [`StorageError`] on `Storage`, or `None` on all local causes.
+    #[must_use]
+    pub fn storage_error(&self) -> Option<&StorageError> {
+        self.cause.storage_error()
+    }
+
+    /// Reads the preserved [`StorageDisposition`] on `Storage`, or `None` on all local causes.
+    #[must_use]
+    pub fn storage_disposition(&self) -> Option<StorageDisposition> {
+        self.cause.storage_error().map(StorageError::disposition)
+    }
+
+    /// Downcasts the opaque adapter member error inside `Storage` by reference via [`StorageError::downcast_member_source`].
+    #[must_use]
+    pub fn downcast_storage_member_source<M: Error + 'static>(&self) -> Option<&M> {
+        self.cause
+            .storage_error()
+            .and_then(StorageError::downcast_member_source::<M>)
+    }
+
+    /// Borrows any direct unconsumed [`SettingsSingleUseRecoveryInput`] without consuming `self`.
+    #[must_use]
+    pub const fn unconsumed_single_use_input(&self) -> Option<&SettingsSingleUseRecoveryInput> {
+        self.unconsumed_single_use_input.as_ref()
+    }
+
+    /// Returns `true` when either this error directly holds a [`SettingsSingleUseRecoveryInput`] or its preserved
+    /// [`StorageError`] carries unconsumed single-use inputs.
+    #[must_use]
+    pub fn has_unconsumed_single_use_inputs(&self) -> bool {
+        self.unconsumed_single_use_input.is_some()
+            || self
+                .cause
+                .storage_error()
+                .is_some_and(StorageError::has_unconsumed_single_use_inputs)
+    }
+
+    /// Consumes this error and extracts its direct [`SettingsSingleUseRecoveryInput`] by move.
+    #[must_use]
+    pub fn into_unconsumed_single_use_input(self) -> Option<SettingsSingleUseRecoveryInput> {
+        self.unconsumed_single_use_input
+    }
+
+    /// Consumes this error and unboxes its owned [`StorageError`] on `Storage`, returning `None` on local causes.
+    #[must_use]
+    pub fn into_storage_error(self) -> Option<StorageError> {
+        match self.cause {
+            SettingsCatalogueErrorCause::Storage { source, .. } => Some(*source),
+            SettingsCatalogueErrorCause::ProtocolFixedOverride { .. }
+            | SettingsCatalogueErrorCause::DeclarationValidation { .. }
+            | SettingsCatalogueErrorCause::ConstraintViolation { .. }
+            | SettingsCatalogueErrorCause::CoincidingStoreRoots { .. }
+            | SettingsCatalogueErrorCause::ForbiddenSetting { .. }
+            | SettingsCatalogueErrorCause::ControlPrincipalRequired { .. }
+            | SettingsCatalogueErrorCause::LocalPresenceRequired { .. }
+            | SettingsCatalogueErrorCause::CacheOnlyModeConflict { .. }
+            | SettingsCatalogueErrorCause::ReservedUnavailableConsentItem { .. }
+            | SettingsCatalogueErrorCause::SecretMaterialRefused { .. }
+            | SettingsCatalogueErrorCause::DocumentCeilingExceeded { .. }
+            | SettingsCatalogueErrorCause::UnsupportedDocumentVersion { .. }
+            | SettingsCatalogueErrorCause::DocumentParseFailure { .. }
+            | SettingsCatalogueErrorCause::BackupRestoreRefused { .. }
+            | SettingsCatalogueErrorCause::MigrationPlanRefused { .. } => None,
+        }
+    }
+
+    /// Consumes this error and moves all three fields into [`SettingsCatalogueErrorParts`] with zero cloning.
+    #[must_use]
+    pub fn into_parts(self) -> SettingsCatalogueErrorParts {
+        SettingsCatalogueErrorParts {
+            cause: self.cause,
+            context: self.context,
+            unconsumed_single_use_input: self.unconsumed_single_use_input,
+        }
+    }
+}

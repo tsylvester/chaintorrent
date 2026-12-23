@@ -1,21 +1,31 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-     Running unittests src\lib.rs (.agent\worktrees\wt-11\target\debug\deps\concrete_chain_forms_evm-27613f3d3faa681e.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+     Running unittests src\lib.rs (.agent\worktrees\wt-3\target\debug\deps\settings_catalogue-67cd0ac4d3066f0d.exe)
 
-running 14 tests
-test declaration::test::evm_declaration_construct_and_static_projections ... ok
-test declaration::test_predicates_and_plan::evm_declaration_plan_params_for_stage_derives_coherent_evm_plan ... ok
-test declaration::test::closed_enums_name_projections_and_shared_t3_digest_flags ... ok
-test declaration::test_predicates_and_plan::evm_declaration_capability_commitment_did_and_handshake_predicates ... ok
-test declaration::test_predicates_and_plan::evm_declaration_single_use_form_admission_and_refusal ... ok
-test declaration::test::closed_set_tables_and_enums_strictly_ascend_and_reproduce_in_btreeset ... ok
-test declaration::test_resolve_entrypoint::resolve_declaration_refuses_non_evm_member_and_emits_telemetry ... ok
-test declaration::test_resolve_entrypoint::resolve_declaration_refuses_non_evm_plan_params_and_emits_telemetry ... ok
-test declaration::test_resolve_entrypoint::resolve_declaration_refuses_inconsistent_evm_plan_params_and_emits_telemetry ... ok
-test declaration::test_resolvers_and_errors::declaration_error_classifies_renders_and_exposes_source_chain ... ok
-test declaration::test_resolve_entrypoint::resolve_declaration_accepts_graph_discovery_and_stage_plan_with_telemetry ... ok
-test declaration::test_resolvers_and_errors::resolve_delivery_transcript_family_across_all_statement_forms_and_purposes ... ok
-test declaration::test_resolvers_and_errors::resolve_pop_transcript_family_across_all_pop_forms ... ok
-test declaration::test_resolvers_and_errors::intent_signer_authority_class_and_admission_across_all_actions_and_schemes ... ok
+running 24 tests
+test error::test::refusal_kind_maps_all_sixteen_variants_to_xa04_capability_and_non_bypass_recovery ... ok
+test error::test_coinciding_and_context::failure_context_from_scope_derives_unscoped_and_setting_attributes_infallibly ... ok
+test error::test_coinciding_and_context::coinciding_store_roots_canonicalizes_all_fifteen_distinct_pairs_and_formats_display ... ok
+test error::test_coinciding_and_context::coinciding_store_roots_try_new_refuses_every_identical_root_pair ... ok
+test error::test::refusal_kind_preserves_no_side_effect_guarantee_except_storage_failure ... ok
+test error::test_coinciding_and_context::failure_context_try_new_refuses_setting_consent_item_mismatch ... ok
+test error::test_coinciding_and_context::failure_context_try_new_refuses_setting_scope_mismatch ... ok
+test error::test::closed_diagnostic_identifiers_and_parameterized_descriptors_order_strictly_ascending ... ok
+test error::test_settings_error::settings_error_try_new_refuses_storage_table_id_mismatch_and_preserves_single_use_input ... ok
+test error::test::closed_diagnostic_identifiers_render_distinct_canonical_names_and_display ... ok
+test error::test_coinciding_and_context::failure_context_try_new_admits_coherent_and_empty_metadata_with_secret_free_display ... ok
+test error::test_coinciding_and_context::failure_context_try_new_refuses_setting_store_root_mismatch ... ok
+test error::test_coinciding_and_context::store_root_setting_bijection_maps_all_six_roots_and_rejects_non_root_settings ... ok
+test error::test_settings_error::settings_error_try_new_refuses_post_custody_storage_recovery_and_preserves_single_use_input ... ok
+test error::test_settings_error::settings_error_try_new_and_infallible_constructors_preserve_all_valid_variants ... ok
+test error::test_single_use_and_causes::single_use_recovery_input_equality_compares_bytes_in_test_and_rejects_cross_variant ... ok
+test error::test_settings_error::settings_error_try_new_refuses_zero_recovery_storage_refusal_and_preserves_single_use_input ... ok
+test error::test_settings_error_diagnostics::construction_error_and_reason_render_diagnostics_link_source_and_recover_input ... ok
+test error::test_settings_error_diagnostics::settings_error_consuming_extractors_recover_single_use_storage_and_parts_by_move ... ok
+test error::test_settings_error_diagnostics::settings_error_inspection_delegates_no_side_effect_and_opaque_storage_member_downcast ... ok
+test error::test_single_use_and_causes::single_use_recovery_input_projects_kind_descriptor_and_secret_metadata ... ok
+test error::test_single_use_and_causes::single_use_recovery_input_debug_and_display_emit_descriptors_without_payload_bytes ... ok
+test error::test_settings_error_diagnostics::settings_error_source_chain_and_diagnostics_preserve_inner_errors_without_secrets_or_bypass ... ok
+test error::test_single_use_and_causes::error_cause_projects_classification_partitions_local_vs_storage_and_renders_secret_free_display ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
 

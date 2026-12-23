@@ -1,23 +1,17 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
-   Doc-tests concrete_chain_forms_evm
+   Compiling settings-catalogue v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-3\packages\settings-catalogue)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.19s
+   Doc-tests settings_catalogue
 
-running 15 tests
-test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmIntentSignerAuthorityClass (line 200) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\mod.rs - declaration::resolve_evm_chain_forms_declaration (line 350) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\resolvers.rs - declaration::resolvers::EvmChainFormsDeclaration::admit_intent_signer_scheme (line 187) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\resolvers.rs - declaration::resolvers::EvmChainFormsDeclaration::resolve_pop_transcript_family (line 112) ... ok
-test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettingsError (line 131) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\resolvers.rs - declaration::resolvers::EvmChainFormsDeclaration::resolve_delivery_transcript_family (line 18) ... ok
-test packages\concrete-chain-forms-evm\src\settings\mod.rs - settings::admit_evm_chain_forms_settings (line 301) ... ok
-test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettingsRefusalKind (line 56) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmChainFormsDeclarationRefusalKind (line 233) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmPopTranscriptFamily (line 161) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmChainFormsDeclaration (line 297) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmDeliveryTranscriptFamily (line 120) ... ok
-test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettings (line 98) ... ok
-test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::NonObjectJsonKind (line 20) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmChainFormsDeclarationError (line 433) ... ok
+running 8 tests
+test packages\settings-catalogue\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ConsentItemIdentifier (line 258) ... ok
+test packages\settings-catalogue\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ChainNetworkProfileIdentifier (line 171) ... ok
+test packages\settings-catalogue\src\declaration\interface_descriptors.rs - declaration::interface_descriptors::BytesPerSecondLimit (line 44) ... ok
+test packages\settings-catalogue\src\declaration\interface_setting_identifiers.rs - declaration::interface_setting_identifiers::SettingIdentifier (line 158) ... ok
+test packages\settings-catalogue\src\error\interface_types.rs - error::interface_types::SettingsCatalogueFailureContext (line 178) ... ok
+test packages\settings-catalogue\src\error\interface_error.rs - error::interface_error::SettingsCatalogueError (line 395) ... ok
+test packages\settings-catalogue\src\error\interface_identifiers.rs - error::interface_identifiers::SettingsCatalogueRefusalKind (line 54) ... ok
+test packages\settings-catalogue\src\error\interface_types.rs - error::interface_types::CoincidingStoreRootsPair (line 37) ... ok
 
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 1.53s; merged doctests compilation took 1.39s
+all doctests ran in 4.20s; merged doctests compilation took 4.05s
