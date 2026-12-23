@@ -198,3 +198,231 @@
 //! - `BRANCH-ERROR-SOURCE-NONE`: Condition: `self` is any local validation, inner-selection, or authority-narrowing variant of `RedbDeclarationError` queried via `std::error::Error::source`.
 //!   Decision: exhaustive `match` reports no lower error source. Dependency: none.
 //!   Outcome: returns `None`.
+
+mod impls_declaration;
+mod impls_error;
+mod impls_identifiers;
+mod impls_inner_cipher;
+mod impls_inner_selections;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_declaration;
+#[cfg(test)]
+mod test_inner_cipher;
+#[cfg(test)]
+mod test_inner_selections;
+#[cfg(test)]
+mod test_narrow_and_custody;
+
+use std::collections::BTreeSet;
+
+use boundary_wrappers::idempotency_primitives::SettlementOutcomeRecordVersion;
+use idempotency_store_port::declaration::{
+    IdempotencyRecordTableKind, IdempotencyStoreDeclaration,
+    IdempotencyStoreDeclarationConstructorParams, IdempotencyStoreIdentifier,
+    IdempotencyStoreOperationKind, LeaseDurationBounds, LeaseDurationBoundsConstructorParams,
+    MAX_LEASE_DURATION_MILLIS, MAX_RETENTION_DURATION_MILLIS, MAX_SCAN_BATCH_RECORDS,
+    MIN_LEASE_DURATION_MILLIS, MIN_RETENTION_DURATION_MILLIS, RetentionBounds,
+    RetentionBoundsConstructorParams,
+};
+
+use crate::settings::MAX_CALL_DEADLINE_MILLIS;
+
+pub use self::interface::{
+    DeclareRedbIdempotencyStoreDeps, DeclareRedbIdempotencyStoreFn,
+    DeclareRedbIdempotencyStoreParams, DeclareRedbIdempotencyStorePayload,
+    DeclareRedbIdempotencyStoreReturn, REDB_INNER_AT_REST_CONTEXT_FORMS_COUNT,
+    REDB_INNER_AT_REST_PURPOSES_COUNT, REDB_INNER_AT_REST_TARGET_KINDS_COUNT,
+    REDB_INNER_CLOCK_REQUEST_FORMS_COUNT, REDB_INNER_FILESYSTEM_MAX_IO_BYTES,
+    REDB_INNER_FILESYSTEM_OPERATIONS_COUNT, REDB_INNER_FILESYSTEM_PATH_FORMS_COUNT,
+    REDB_INNER_FILESYSTEM_PERMISSION_FORMS_COUNT, REDB_MAX_FINGERPRINT_SLOTS,
+    REDB_MAX_SAGA_COMPENSABLE_STAGES, REDB_MAX_SINGLE_USE_CUSTODY_SLOTS,
+    REDB_STORE_MAX_RELATIVE_PATH_DEPTH, RedbCanonicalInnerAtRestCipherParams,
+    RedbCanonicalInnerClockParams, RedbCrashRepetitionBehavior,
+    RedbCrashRepetitionBehaviorAdmissionReturn, RedbCustodySlotAdmissionReturn,
+    RedbCustodyStoragePolicy, RedbCustodyStoragePolicyAdmissionReturn, RedbDeclarationDomain,
+    RedbDeclarationDomainAdmissionReturn, RedbDeclarationError, RedbDeclarationScopeKind,
+    RedbDeclarationScopeKindAdmissionReturn, RedbFinalityMode, RedbFinalityModeAdmissionReturn,
+    RedbIdempotencyStoreDeclaration, RedbIdempotencyStoreDeclarationConstructorParams,
+    RedbIdempotencyStoreDeclarationReturn, RedbInnerAtRestCipherSelection,
+    RedbInnerAtRestCipherSelectionConstructorParams, RedbInnerAtRestCipherSelectionReturn,
+    RedbInnerClockSelection, RedbInnerClockSelectionConstructorParams,
+    RedbInnerClockSelectionReturn, RedbInnerFamilyKind, RedbInnerFamilyKindAdmissionReturn,
+    RedbInnerFamilySelections, RedbInnerFamilySelectionsParams, RedbInnerFilesystemSelection,
+    RedbInnerFilesystemSelectionConstructorParams, RedbInnerFilesystemSelectionReturn,
+    RedbInnerSelectionVerificationReturn, RedbScopedInnerFilesystemParams,
+    RedbScopedInnerSelectionsParams, RedbStaticInnerFilesystemParams,
+    RedbStaticInnerSelectionsParams, VerifyRedbInnerDeclarationsParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeclareRedbIdempotencyStoreDepsOverrides, DeclareRedbIdempotencyStoreParamsOverrides,
+    RedbCanonicalInnerAtRestCipherParamsOverrides, RedbCanonicalInnerClockParamsOverrides,
+    RedbIdempotencyStoreDeclarationConstructorParamsOverrides,
+    RedbIdempotencyStoreDeclarationOverrides,
+    RedbInnerAtRestCipherSelectionConstructorParamsOverrides,
+    RedbInnerAtRestCipherSelectionOverrides, RedbInnerClockSelectionConstructorParamsOverrides,
+    RedbInnerClockSelectionOverrides, RedbInnerFamilySelectionsOverrides,
+    RedbInnerFamilySelectionsParamsOverrides,
+    RedbInnerFilesystemSelectionConstructorParamsOverrides, RedbInnerFilesystemSelectionOverrides,
+    RedbScopedInnerFilesystemParamsOverrides, RedbScopedInnerSelectionsParamsOverrides,
+    RedbStaticInnerFilesystemParamsOverrides, RedbStaticInnerSelectionsParamsOverrides,
+    VerifyRedbInnerDeclarationsParamsOverrides, build_declare_redb_idempotency_store_deps,
+    build_declare_redb_idempotency_store_params, build_redb_canonical_inner_at_rest_cipher_params,
+    build_redb_canonical_inner_clock_params, build_redb_idempotency_store_declaration,
+    build_redb_idempotency_store_declaration_constructor_params,
+    build_redb_inner_at_rest_cipher_selection,
+    build_redb_inner_at_rest_cipher_selection_constructor_params, build_redb_inner_clock_selection,
+    build_redb_inner_clock_selection_constructor_params, build_redb_inner_family_selections,
+    build_redb_inner_family_selections_params, build_redb_inner_filesystem_selection,
+    build_redb_inner_filesystem_selection_constructor_params,
+    build_redb_scoped_inner_filesystem_params, build_redb_scoped_inner_selections_params,
+    build_redb_static_inner_filesystem_params, build_redb_static_inner_selections_params,
+    build_verify_redb_inner_declarations_params, mock_declare_redb_idempotency_store,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::arb_redb_idempotency_store_declaration;
+
+fn build_static_full_capability_declaration() -> DeclareRedbIdempotencyStoreReturn {
+    let lease_duration_bounds =
+        LeaseDurationBounds::try_new(LeaseDurationBoundsConstructorParams {
+            min_millis: MIN_LEASE_DURATION_MILLIS,
+            max_millis: MAX_LEASE_DURATION_MILLIS,
+        })?;
+    let retention_bounds = RetentionBounds::try_new(RetentionBoundsConstructorParams {
+        min_millis: MIN_RETENTION_DURATION_MILLIS,
+        max_millis: MAX_RETENTION_DURATION_MILLIS,
+    })?;
+    let member_declaration =
+        IdempotencyStoreDeclaration::try_new(IdempotencyStoreDeclarationConstructorParams {
+            identifier: IdempotencyStoreIdentifier::Redb,
+            supported_tables: BTreeSet::from(IdempotencyRecordTableKind::ALL),
+            supported_operations: BTreeSet::from(IdempotencyStoreOperationKind::ALL),
+            supported_record_versions: BTreeSet::from(SettlementOutcomeRecordVersion::ALL),
+            lease_duration_bounds,
+            retention_bounds,
+            max_fingerprint_slots: REDB_MAX_FINGERPRINT_SLOTS,
+            max_single_use_custody_slots: REDB_MAX_SINGLE_USE_CUSTODY_SLOTS,
+            max_saga_compensable_stages: REDB_MAX_SAGA_COMPENSABLE_STAGES,
+            max_scan_batch_records: MAX_SCAN_BATCH_RECORDS,
+            enforces_at_rest_secret_encryption: true,
+            can_raise_post_admission_failure: true,
+        })?;
+    let inner_selections =
+        RedbInnerFamilySelections::from_static_ceiling(RedbStaticInnerSelectionsParams {});
+
+    Ok(RedbIdempotencyStoreDeclaration {
+        scope_kind: RedbDeclarationScopeKind::StaticFullCapability,
+        member_declaration,
+        holder_plan_params: None,
+        call_deadline_millis: MAX_CALL_DEADLINE_MILLIS,
+        inner_selections,
+        performs_irreversible_side_effect: true,
+        finality_mode: RedbFinalityMode::Resumable,
+        crash_repetition_behavior: RedbCrashRepetitionBehavior::FencingTokenLeaseAndKeyReplay,
+        can_refuse_after_irreversible_effect: false,
+    })
+}
+
+/// Constructs either the unnarrowed static full-capability [`RedbIdempotencyStoreDeclaration`] or a holder-narrowed least-authority declaration bound to admitted [`crate::settings::RedbIdempotencyStoreSettings`] (`XA-03`, `CR-07`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-03, CR-07, BRANCH-DECLARE-STATIC-FULL-CAPABILITY, BRANCH-DECLARE-HOLDER-SCOPED, BRANCH-CUSTODY-SLOT-ENCRYPTED-AT-REST, BRANCH-CUSTODY-SLOT-CANONICAL-PUBLIC
+/// // Contract: declare_redb_idempotency_store produces both StaticFullCapability and HolderScoped declarations enforcing mandatory at-rest encryption and classifying secret versus public custody slots.
+/// // Arrange: fieldless deps/params, admitted holder settings with 4_000 ms call deadline, one IssuanceSecret custody slot, and one DeploymentAllocation slot.
+/// // Act: invoke declare_redb_idempotency_store for StaticFullCapability and HolderScoped and classify both custody slots via admits_custody_slot_form.
+/// // Assert: static declaration has no holder_plan_params, holder declaration narrows call_deadline_millis to 4_000 ms, IssuanceSecret requires Aes256Gcm encryption, and DeploymentAllocation uses CanonicalPublicBytes.
+/// use adapter_idempotency_store_redb::declaration::{
+///     DeclareRedbIdempotencyStoreDeps, DeclareRedbIdempotencyStoreParams,
+///     DeclareRedbIdempotencyStorePayload, RedbCustodyStoragePolicy, RedbDeclarationError,
+///     RedbDeclarationScopeKind, declare_redb_idempotency_store,
+/// };
+/// use adapter_idempotency_store_redb::settings::{
+///     AdmitRedbIdempotencyStoreSettingsDeps, AdmitRedbIdempotencyStoreSettingsParams,
+///     admit_redb_idempotency_store_settings,
+/// };
+/// use idempotency_store_port::declaration::SingleUseCustodySlotForm;
+/// use protocol_products::credential_forms::IssuanceSecretFormDescriptor;
+/// use protocol_products::deployment_identity::DeploymentIdFormDescriptor;
+///
+/// // Arrange
+/// let deps = DeclareRedbIdempotencyStoreDeps {};
+/// let params = DeclareRedbIdempotencyStoreParams {};
+/// let settings = admit_redb_idempotency_store_settings(
+///     &AdmitRedbIdempotencyStoreSettingsDeps {},
+///     AdmitRedbIdempotencyStoreSettingsParams {},
+///     serde_json::json!({
+///         "namespace": "surface.holder.stage",
+///         "admitted_tables": ["stage_leases_and_outcomes"],
+///         "admitted_operations": ["acquire_stage_lease", "settle_stage_outcome"],
+///         "call_deadline_millis": 4000
+///     }),
+/// )
+/// .expect("valid settings JSON admits cleanly");
+/// let secret_slot = SingleUseCustodySlotForm::IssuanceSecret(
+///     IssuanceSecretFormDescriptor::C12MpCat5Asset,
+/// );
+/// let public_slot = SingleUseCustodySlotForm::DeploymentAllocation(
+///     DeploymentIdFormDescriptor::CanonicalBytes64,
+/// );
+///
+/// // Act
+/// let static_decl = declare_redb_idempotency_store(
+///     &deps,
+///     params,
+///     DeclareRedbIdempotencyStorePayload::StaticFullCapability,
+/// )?;
+/// let holder_decl = declare_redb_idempotency_store(
+///     &deps,
+///     params,
+///     DeclareRedbIdempotencyStorePayload::HolderScoped(settings),
+/// )?;
+/// let secret_policy = holder_decl.admits_custody_slot_form(secret_slot)?;
+/// let public_policy = holder_decl.admits_custody_slot_form(public_slot)?;
+///
+/// // Assert
+/// assert_eq!(
+///     static_decl.scope_kind(),
+///     RedbDeclarationScopeKind::StaticFullCapability
+/// );
+/// assert!(static_decl.holder_plan_params().is_none());
+/// assert_eq!(
+///     holder_decl.scope_kind(),
+///     RedbDeclarationScopeKind::HolderScoped
+/// );
+/// assert_eq!(holder_decl.call_deadline_millis(), 4_000);
+/// assert!(holder_decl.enforces_at_rest_secret_encryption());
+/// assert_eq!(
+///     secret_policy,
+///     RedbCustodyStoragePolicy::AtRestEncryptedViaAes256Gcm
+/// );
+/// assert_eq!(public_policy, RedbCustodyStoragePolicy::CanonicalPublicBytes);
+/// # Ok::<(), RedbDeclarationError>(())
+/// ```
+pub fn declare_redb_idempotency_store(
+    deps: &DeclareRedbIdempotencyStoreDeps,
+    params: DeclareRedbIdempotencyStoreParams,
+    payload: DeclareRedbIdempotencyStorePayload,
+) -> DeclareRedbIdempotencyStoreReturn {
+    let DeclareRedbIdempotencyStoreDeps {} = *deps;
+    let DeclareRedbIdempotencyStoreParams {} = params;
+
+    match payload {
+        DeclareRedbIdempotencyStorePayload::StaticFullCapability => {
+            build_static_full_capability_declaration()
+        }
+        DeclareRedbIdempotencyStorePayload::HolderScoped(settings) => {
+            let static_declaration = build_static_full_capability_declaration()?;
+            static_declaration.narrow_for_holder_settings(&settings)
+        }
+    }
+}

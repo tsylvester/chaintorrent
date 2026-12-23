@@ -1,13 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
-   Doc-tests adapter_operator_escalation_ipc
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+   Doc-tests adapter_idempotency_store_redb
 
-running 5 tests
-test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::EscalationSinkEndpoint (line 197) ... ok
-test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::IpcOperatorEscalationSettings (line 271) ... ok
-test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::IpcOperatorEscalationSettingsDomain (line 67) ... ok
-test packages\adapter-operator-escalation-ipc\src\settings\mod.rs - settings::admit_ipc_operator_escalation_settings (line 316) ... ok
-test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::IpcOperatorEscalationSettingsError (line 371) ... ok
+running 4 tests
+test packages\adapter-idempotency-store-redb\src\declaration\interface.rs - declaration::interface::RedbInnerClockSelection (line 210) ... ok
+test packages\adapter-idempotency-store-redb\src\declaration\mod.rs - declaration::declare_redb_idempotency_store (line 338) ... ok
+test packages\adapter-idempotency-store-redb\src\declaration\interface_error.rs - declaration::interface_error::RedbDeclarationError (line 26) ... ok
+test packages\adapter-idempotency-store-redb\src\declaration\interface.rs - declaration::interface::RedbDeclarationDomain (line 93) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.02s
 
-all doctests ran in 2.13s; merged doctests compilation took 2.01s
+all doctests ran in 2.70s; merged doctests compilation took 2.55s

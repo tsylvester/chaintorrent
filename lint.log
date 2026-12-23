@@ -1,2 +1,2 @@
-    Checking adapter-operator-escalation-ipc v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ipc-settings\packages\adapter-operator-escalation-ipc)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.80s
+    Checking adapter-idempotency-store-redb v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\adapter-idempotency-store-redb)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.55s

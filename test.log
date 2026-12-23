@@ -1,18 +1,22 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
-     Running unittests src\lib.rs (.agent\worktrees\impl-ipc-settings\target\debug\deps\adapter_operator_escalation_ipc-1c4ee31be9a0d185.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+     Running unittests src\lib.rs (.agent\worktrees\impl-redb-declaration\target\debug\deps\adapter_idempotency_store_redb-f3d3d4cdad7fbda0.exe)
 
-running 11 tests
-test settings::test::settings_and_endpoint_records_order_canonically_in_btreeset ... ok
-test settings::test::closed_settings_enums_round_trip_spellings_wire_codes_and_order ... ok
-test settings::test::settings_error_display_is_secret_free_and_source_is_none_for_every_variant ... ok
-test settings::test_admit::admit_settings_succeeds_for_defaults_partial_overrides_and_explicit_documents ... ok
-test settings::test_endpoint_and_settings::settings_constructors_admit_defaults_and_bounds_and_inspect_properties ... ok
-test settings::test_endpoint_and_settings::settings_try_new_refuses_out_of_bounds_frames_and_deadline_in_order ... ok
-test settings::test_endpoint_and_settings::escalation_sink_endpoint_refuses_every_invalid_syntax_and_bound_case ... ok
-test settings::test_endpoint_and_settings::escalation_sink_endpoint_admits_valid_boundary_paths_and_inspects ... ok
-test settings::test_admit::admit_settings_propagates_schema_transport_endpoint_and_bounds_refusals ... ok
-test settings::test_admit::admit_settings_refuses_non_object_unknown_missing_and_invalid_type_documents ... ok
-test settings::test::persisted_regressions_and_seeded_proptest_generators_conform_to_admission ... ok
+running 15 tests
+test declaration::test::closed_set_spellings_and_declared_constants_match_specification ... ok
+test declaration::test::closed_identifiers_admit_known_names_and_refuse_unknown_names ... ok
+test declaration::test_inner_selections::inner_clock_selection_constructs_derives_expected_and_verifies_compatible_declarations ... ok
+test declaration::test_inner_selections::inner_clock_selection_refuses_invalid_construction_and_deficient_candidates ... ok
+test declaration::test::error_display_and_source_cover_all_upstream_and_local_variants ... ok
+test declaration::test_narrow_and_custody::admits_custody_slot_form_classifies_encrypted_public_and_refused_slots ... ok
+test declaration::test_inner_selections::inner_filesystem_selection_constructs_and_verifies_compatible_declaration ... ok
+test declaration::test_narrow_and_custody::narrow_for_holder_settings_enforces_monotonic_authority_narrowing ... ok
+test declaration::test_declaration::declaration_try_new_and_declare_function_produce_validated_static_and_holder_declarations ... ok
+test declaration::test_inner_cipher::aggregate_inner_family_selections_construct_and_verify_in_canonical_order ... ok
+test declaration::test_inner_selections::inner_filesystem_selection_refuses_invalid_construction_and_deficient_candidates ... ok
+test declaration::test::closed_sets_payloads_and_declarations_have_canonical_deterministic_order ... ok
+test declaration::test_inner_cipher::inner_at_rest_cipher_selection_enforces_custody_confinement_and_verifies_declarations ... ok
+test declaration::test_declaration::declaration_try_new_refuses_invalid_member_flags_deadlines_and_scopes ... ok
+test declaration::test_declaration::proptest_arb_declaration_preserves_all_invariants ... ok
 
-test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.01s
 
