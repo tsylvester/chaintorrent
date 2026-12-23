@@ -1,20 +1,18 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
-     Running unittests src\lib.rs (.agent\worktrees\wt-6\target\debug\deps\adapter_operator_escalation_ipc-6768111891a38e9b.exe)
+   Compiling concrete-signature-secp256k1 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redb-adapter\packages\concrete-signature-secp256k1)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.22s
+     Running unittests src\lib.rs (.agent\worktrees\gen-redb-adapter\target\debug\deps\concrete_signature_secp256k1-93182024355c7e07.exe)
 
-running 13 tests
-test error::test::call_phase_projects_pre_effect_flag_and_default_disposition ... ok
-test error::test::transport_failure_kind_confines_os_io_error_kinds_totally ... ok
-test error::test::transport_phase_and_clock_operation_project_narrowed_identifiers ... ok
-test error::test::closed_error_enums_render_distinct_canonical_snake_case_spellings ... ok
-test error::test_cause::cause_projects_ro05_degraded_dependency_compatibility_and_recovery_action ... ok
-test error::test_disposition::cause_disposition_projects_product_codec_and_adapter_local_variants ... ok
-test error::test_error::error_converts_into_typed_failure_and_family_error_with_intact_nested_recovery ... ok
-test error::test_cause::cause_projects_kind_and_call_phase_across_all_fourteen_variants ... ok
-test error::test_disposition::cause_disposition_projects_inner_store_and_clock_dispositions_by_phase ... ok
-test error::test_error::error_new_inspectors_diagnostics_and_builders_satisfy_contract ... ok
-test error::test_error::error_inner_accessors_and_std_source_preserve_callee_errors_unchanged ... ok
-test error::test_display_and_order::closed_error_enums_and_diagnostics_satisfy_canonical_ascending_ord ... ok
-test error::test_display_and_order::error_display_renders_secret_free_canonical_summary_across_all_fourteen_variants ... ok
+running 10 tests
+test declaration::test::identity_authority_capability_and_chain_scope_projections_match_invariants ... ok
+test declaration::test::admits_layer_role_refuses_all_non_base_and_rotation_roles ... ok
+test declaration::test::settings_member_declaration_and_into_member_declaration_expose_sealed_state ... ok
+test declaration::test::new_constructs_fold_admissible_secp256k1_member_declaration_infallibly ... ok
+test declaration::test::admits_message_form_accepts_base_chain_and_claim_voucher_forms ... ok
+test declaration::test::admits_layer_role_accepts_base_chain_and_claim_voucher_roles ... ok
+test declaration::test::form_wrapper_and_replay_projections_bind_identity_custody_and_explicit_nonces ... ok
+test declaration::test::admits_message_form_refuses_all_non_base_and_rotation_forms ... ok
+test declaration::test::static_metadata_and_width_constants_match_closed_upstream_bounds ... ok
+test declaration::test::declaration_and_params_total_order_hash_and_builders_are_consistent ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
 

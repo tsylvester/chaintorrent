@@ -1,13 +1,14 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
-   Doc-tests adapter_operator_escalation_ipc
+   Compiling concrete-signature-secp256k1 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redb-adapter\packages\concrete-signature-secp256k1)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.66s
+   Doc-tests concrete_signature_secp256k1
 
 running 5 tests
-test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcOperatorEscalationError (line 386) ... ok
-test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcTransportPhase (line 75) ... ok
-test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcEscalationCallPhase (line 17) ... ok
-test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcEscalationClockOperation (line 112) ... ok
-test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcTransportFailureKind (line 150) ... ok
+test packages\concrete-signature-secp256k1\src\declaration\interface.rs - declaration::interface::Secp256k1DeclarationParams (line 83) ... ok
+test packages\concrete-signature-secp256k1\src\declaration\mod.rs - declaration::Secp256k1Declaration::admits_message_form (line 373) ... ok
+test packages\concrete-signature-secp256k1\src\declaration\interface.rs - declaration::interface::Secp256k1Declaration (line 128) ... ok
+test packages\concrete-signature-secp256k1\src\declaration\mod.rs - declaration::Secp256k1Declaration::admits_layer_role (line 325) ... ok
+test packages\concrete-signature-secp256k1\src\declaration\mod.rs - declaration::Secp256k1Declaration::new (line 130) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.02s
 
-all doctests ran in 2.16s; merged doctests compilation took 1.99s
+all doctests ran in 2.09s; merged doctests compilation took 1.96s
