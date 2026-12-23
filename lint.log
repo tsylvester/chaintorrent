@@ -1,8 +1,1 @@
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ipc-settings\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ipc-settings\packages\canonical-codec)
-    Checking clock-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ipc-settings\packages\clock-port)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ipc-settings\packages\protocol-products)
-    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ipc-settings\packages\idempotency-store-port)
-    Checking operator-escalation-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ipc-settings\packages\operator-escalation-port)
-    Checking adapter-operator-escalation-ipc v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ipc-settings\packages\adapter-operator-escalation-ipc)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.49s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.23s
