@@ -174,3 +174,329 @@
 //!   Decision: detects the mismatch across non-opaque fields or `unconsumed_inputs` constant-time wrapper equality.
 //!   Dependency: `EvmChainFormsErrorContext::eq`, `EvmChainFormsErrorDetail::eq`, and `ChainFormsSingleUseInput::eq` from [`chain_forms_port::error`].
 //!   Outcome: returns `false`.
+
+mod closed_enums;
+mod diagnostics_and_equality;
+mod interface;
+mod interface_enums;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_detail;
+#[cfg(test)]
+mod test_diagnostics_and_equality;
+#[cfg(test)]
+mod test_error_and_conversion;
+#[cfg(test)]
+mod test_family_conversion;
+
+use std::error::Error;
+
+use chain_forms_port::acceptance::ChainFormsAcceptanceSlot;
+use chain_forms_port::declaration::{ChainFormsIdentifier, ChainFormsOperationKind};
+use chain_forms_port::error::{
+    ChainFormsDisposition, ChainFormsError, ChainFormsErrorCause, ChainFormsErrorParams,
+    ChainFormsFailureClassification, ChainFormsInputSlot, ChainFormsPreEffectCause,
+    ChainFormsSingleUseInput, ChainFormsStageKeyContext,
+};
+
+use self::interface::EvmChainFormsErrorInner;
+pub use self::interface::{
+    EvmCanonicalFramingDefect, EvmChainFormsError, EvmChainFormsErrorContext,
+    EvmChainFormsErrorDetail, EvmChainFormsErrorKind, EvmChainFormsErrorParams,
+    EvmChainFormsErrorParts, EvmChainFormsFailureClassification, EvmCodecStage,
+    EvmIntentFieldDefect, EvmSingleUseRecoverySlot,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EvmChainFormsErrorContextOverrides, EvmChainFormsErrorParamsOverrides,
+    EvmChainFormsErrorPartsOverrides, build_evm_chain_forms_error,
+    build_evm_chain_forms_error_context, build_evm_chain_forms_error_params,
+    build_evm_chain_forms_error_parts,
+};
+
+impl EvmChainFormsErrorDetail {
+    /// Classifies this failure detail into its closed [`EvmChainFormsErrorKind`] (`CR-09`, `LC-13`, `BS33`, `X33`).
+    #[must_use]
+    pub const fn kind(&self) -> EvmChainFormsErrorKind {
+        match self {
+            Self::Declaration(_) => EvmChainFormsErrorKind::DeclarationRefusal,
+            Self::PortDeclaration(_) => EvmChainFormsErrorKind::PortDeclarationFailure,
+            Self::ReceiptAcceptance { .. } => EvmChainFormsErrorKind::ReceiptAcceptanceRefusal,
+            Self::SingleUseCustody { .. } => EvmChainFormsErrorKind::SingleUseCustodyFailure,
+            Self::SecretDigest { .. } => EvmChainFormsErrorKind::SecretDigestFailure,
+            Self::WordAlignment { .. } => EvmChainFormsErrorKind::WordAlignmentViolation,
+            Self::WireLengthOutOfBounds { .. } => EvmChainFormsErrorKind::WireLengthViolation,
+            Self::PrincipalDerivation { .. } => {
+                EvmChainFormsErrorKind::PrincipalDerivationViolation
+            }
+            Self::DeliveryTranscript { .. } | Self::PopTranscript { .. } => {
+                EvmChainFormsErrorKind::StatementTranscriptViolation
+            }
+            Self::Eip712Intent { .. } => EvmChainFormsErrorKind::Eip712IntentViolation,
+            Self::SignerAuthority { .. } => EvmChainFormsErrorKind::SignerAuthorityViolation,
+            Self::PrivateCodec { .. } => EvmChainFormsErrorKind::PrivateCodecRefusal,
+        }
+    }
+
+    /// Projects the failing [`ChainFormsInputSlot`] when carried by this detail variant, or `None` for declaration and acceptance variants.
+    #[must_use]
+    pub const fn input_slot(&self) -> Option<ChainFormsInputSlot> {
+        match self {
+            Self::Declaration(_) | Self::PortDeclaration(_) | Self::ReceiptAcceptance { .. } => {
+                None
+            }
+            Self::SingleUseCustody { slot, .. }
+            | Self::SecretDigest { slot, .. }
+            | Self::WordAlignment { slot, .. }
+            | Self::WireLengthOutOfBounds { slot, .. }
+            | Self::PrincipalDerivation { slot, .. }
+            | Self::DeliveryTranscript { slot, .. }
+            | Self::PopTranscript { slot, .. }
+            | Self::Eip712Intent { slot, .. }
+            | Self::SignerAuthority { slot, .. }
+            | Self::PrivateCodec { slot, .. } => Some(*slot),
+        }
+    }
+
+    /// Projects the failing [`ChainFormsAcceptanceSlot`] on [`Self::ReceiptAcceptance`], or `None` on all other variants.
+    #[must_use]
+    pub const fn acceptance_slot(&self) -> Option<ChainFormsAcceptanceSlot> {
+        match self {
+            Self::ReceiptAcceptance { slot, .. } => Some(*slot),
+            Self::Declaration(_)
+            | Self::PortDeclaration(_)
+            | Self::SingleUseCustody { .. }
+            | Self::SecretDigest { .. }
+            | Self::WordAlignment { .. }
+            | Self::WireLengthOutOfBounds { .. }
+            | Self::PrincipalDerivation { .. }
+            | Self::DeliveryTranscript { .. }
+            | Self::PopTranscript { .. }
+            | Self::Eip712Intent { .. }
+            | Self::SignerAuthority { .. }
+            | Self::PrivateCodec { .. } => None,
+        }
+    }
+
+    /// Borrows the intact upstream [`std::error::Error`] source on upstream-wrapping variants, or `None` on member-local refusals.
+    #[must_use]
+    pub fn upstream_source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Declaration(error) => Some(error),
+            Self::PortDeclaration(error) => Some(error),
+            Self::ReceiptAcceptance { source, .. } => Some(source),
+            Self::SingleUseCustody { source, .. } => Some(source),
+            Self::SecretDigest { source, .. } => Some(source),
+            Self::WordAlignment { .. }
+            | Self::WireLengthOutOfBounds { .. }
+            | Self::PrincipalDerivation { .. }
+            | Self::DeliveryTranscript { .. }
+            | Self::PopTranscript { .. }
+            | Self::Eip712Intent { .. }
+            | Self::SignerAuthority { .. }
+            | Self::PrivateCodec { .. } => None,
+        }
+    }
+}
+
+impl EvmChainFormsFailureClassification {
+    /// Projects the concrete-independent [`ChainFormsDisposition`] for this failure classification (`X33`).
+    #[must_use]
+    pub const fn disposition(&self) -> ChainFormsDisposition {
+        match self {
+            Self::WithoutInputRecovery { disposition, .. } => *disposition,
+            Self::PreEffectRecovered { disposition, .. } => disposition.into_disposition(),
+        }
+    }
+
+    /// Borrows the typed [`EvmChainFormsErrorDetail`] carried by this classification.
+    #[must_use]
+    pub const fn detail(&self) -> &EvmChainFormsErrorDetail {
+        match self {
+            Self::WithoutInputRecovery { detail, .. } | Self::PreEffectRecovered { detail, .. } => {
+                detail
+            }
+        }
+    }
+
+    /// Borrows all unconsumed move-only single-use inputs preserved by this classification (`&[]` on `WithoutInputRecovery`; `X33`).
+    #[must_use]
+    pub fn unconsumed_inputs(&self) -> &[ChainFormsSingleUseInput] {
+        match self {
+            Self::WithoutInputRecovery { .. } => &[],
+            Self::PreEffectRecovered {
+                unconsumed_inputs, ..
+            } => unconsumed_inputs.as_slice(),
+        }
+    }
+}
+
+impl EvmChainFormsError {
+    /// Constructs a pointer-sized, uniquely owned [`EvmChainFormsError`] totally from compile-time partitioned [`EvmChainFormsErrorParams`] (`X33`).
+    #[must_use]
+    pub fn new(params: EvmChainFormsErrorParams) -> Self {
+        Self {
+            inner: Box::new(EvmChainFormsErrorInner {
+                context: params.context,
+                classification: params.classification,
+            }),
+        }
+    }
+
+    /// Returns fixed [`ChainFormsIdentifier::Evm`] member attribution (`CR-09`, `LC-13`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> ChainFormsIdentifier {
+        ChainFormsIdentifier::Evm
+    }
+
+    /// Returns the closed [`EvmChainFormsErrorKind`] classifying this error (`CR-09`, `LC-13`, `BS33`, `X33`).
+    #[must_use]
+    pub fn kind(&self) -> EvmChainFormsErrorKind {
+        self.inner.classification.detail().kind()
+    }
+
+    /// Returns the concrete-independent [`ChainFormsDisposition`] classifying this failure.
+    #[must_use]
+    pub fn disposition(&self) -> ChainFormsDisposition {
+        self.inner.classification.disposition()
+    }
+
+    /// Returns the [`EvmChainFormsErrorContext`] attributing operation and stage key.
+    #[must_use]
+    pub fn context(&self) -> EvmChainFormsErrorContext {
+        self.inner.context
+    }
+
+    /// Returns the [`ChainFormsOperationKind`] during which this failure occurred.
+    #[must_use]
+    pub fn operation(&self) -> ChainFormsOperationKind {
+        self.inner.context.operation
+    }
+
+    /// Returns the [`ChainFormsStageKeyContext`] (`Absent` or `Bound`) attached to this failure.
+    #[must_use]
+    pub fn stage_key(&self) -> ChainFormsStageKeyContext {
+        self.inner.context.stage_key
+    }
+
+    /// Borrows the secret-free typed [`EvmChainFormsErrorDetail`] carried by this error.
+    #[must_use]
+    pub fn detail(&self) -> &EvmChainFormsErrorDetail {
+        self.inner.classification.detail()
+    }
+
+    /// Projects the failing [`ChainFormsInputSlot`] when carried by `self.detail()`, or `None`.
+    #[must_use]
+    pub fn input_slot(&self) -> Option<ChainFormsInputSlot> {
+        self.inner.classification.detail().input_slot()
+    }
+
+    /// Projects the failing [`ChainFormsAcceptanceSlot`] on receipt-acceptance failures, or `None`.
+    #[must_use]
+    pub fn acceptance_slot(&self) -> Option<ChainFormsAcceptanceSlot> {
+        self.inner.classification.detail().acceptance_slot()
+    }
+
+    /// Borrows all unconsumed move-only single-use inputs preserved across pre-effect refusals without consuming them (`X33`).
+    #[must_use]
+    pub fn unconsumed_single_use_inputs(&self) -> &[ChainFormsSingleUseInput] {
+        self.inner.classification.unconsumed_inputs()
+    }
+
+    /// Consumes `self` by value and returns all unconsumed move-only single-use inputs intact (`X33`).
+    #[must_use]
+    pub fn into_unconsumed_single_use_inputs(self) -> Vec<ChainFormsSingleUseInput> {
+        let inner = *self.inner;
+        match inner.classification {
+            EvmChainFormsFailureClassification::WithoutInputRecovery { .. } => Vec::new(),
+            EvmChainFormsFailureClassification::PreEffectRecovered {
+                unconsumed_inputs, ..
+            } => unconsumed_inputs,
+        }
+    }
+
+    /// Decomposes `self` by value into [`EvmChainFormsErrorParts`] preserving disposition, context, detail, and unconsumed single-use inputs together (`X33`).
+    #[must_use]
+    pub fn into_parts(self) -> EvmChainFormsErrorParts {
+        let inner = *self.inner;
+        match inner.classification {
+            EvmChainFormsFailureClassification::WithoutInputRecovery {
+                disposition,
+                detail,
+            } => EvmChainFormsErrorParts {
+                disposition,
+                context: inner.context,
+                detail,
+                unconsumed_inputs: Vec::new(),
+            },
+            EvmChainFormsFailureClassification::PreEffectRecovered {
+                disposition,
+                detail,
+                unconsumed_inputs,
+            } => EvmChainFormsErrorParts {
+                disposition: disposition.into_disposition(),
+                context: inner.context,
+                detail,
+                unconsumed_inputs,
+            },
+        }
+    }
+
+    /// Converts `self` losslessly into [`ChainFormsError`], moving any unconsumed single-use inputs onto the family error while preserving the boxed `EvmChainFormsError` intact for `downcast_member_source::<EvmChainFormsError>()` (`CR-09`, `LC-13`, `BS33`, `X33`).
+    #[must_use]
+    pub fn into_family_error(self) -> ChainFormsError {
+        let inner = *self.inner;
+        let port_context = inner.context.to_port_context();
+        match inner.classification {
+            EvmChainFormsFailureClassification::WithoutInputRecovery {
+                disposition,
+                detail,
+            } => {
+                let member_error = Self::new(EvmChainFormsErrorParams {
+                    context: inner.context,
+                    classification: EvmChainFormsFailureClassification::WithoutInputRecovery {
+                        disposition,
+                        detail,
+                    },
+                });
+                ChainFormsError::new(ChainFormsErrorParams {
+                    context: port_context,
+                    classification: ChainFormsFailureClassification::WithoutInputRecovery {
+                        disposition,
+                        cause: ChainFormsErrorCause::from_member_error(member_error),
+                    },
+                })
+            }
+            EvmChainFormsFailureClassification::PreEffectRecovered {
+                disposition,
+                detail,
+                unconsumed_inputs,
+            } => {
+                let member_error = Self::new(EvmChainFormsErrorParams {
+                    context: inner.context,
+                    classification: EvmChainFormsFailureClassification::WithoutInputRecovery {
+                        disposition: disposition.into_disposition(),
+                        detail,
+                    },
+                });
+                ChainFormsError::new(ChainFormsErrorParams {
+                    context: port_context,
+                    classification: ChainFormsFailureClassification::PreEffectRecovered {
+                        disposition,
+                        cause: ChainFormsPreEffectCause::from_member_error(member_error),
+                        unconsumed_inputs,
+                    },
+                })
+            }
+        }
+    }
+}
+
+impl From<EvmChainFormsError> for ChainFormsError {
+    fn from(error: EvmChainFormsError) -> Self {
+        error.into_family_error()
+    }
+}

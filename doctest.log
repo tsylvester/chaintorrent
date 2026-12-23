@@ -1,19 +1,15 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
-   Doc-tests plan_orchestrator
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+   Doc-tests concrete_chain_forms_evm
 
-running 11 tests
-test packages\plan-orchestrator\src\error\interface.rs - error::interface::OrchestratorFamilyIdentifier (line 24) ... ok
-test packages\plan-orchestrator\src\error\interface.rs - error::interface::OrchestratorFailureDisposition (line 176) ... ok
-test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::DocumentByteCeilingExceedance (line 27) ... ok
-test packages\plan-orchestrator\src\error\interface.rs - error::interface::SlotName (line 335) ... ok
-test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::AdmittedDocumentByteLength (line 80) ... ok
-test packages\plan-orchestrator\src\error\interface_runtime.rs - error::interface_runtime::OrchestratorError (line 94) ... ok
-test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ServiceDeclarationRefusal (line 363) ... ok
-test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::CompositionRefusal (line 528) ... ok
-test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ValidatedIntakeConfigurationRefusalDetail (line 195) ... ok
-test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ConfigurationRefusal (line 316) ... ok
-test packages\plan-orchestrator\src\error\interface.rs - error::interface::StageId (line 293) ... ok
+running 7 tests
+test packages\concrete-chain-forms-evm\src\error\interface.rs - error::interface::EvmChainFormsErrorContext (line 26) ... ok
+test packages\concrete-chain-forms-evm\src\error\interface_enums.rs - error::interface_enums::EvmCodecStage (line 115) ... ok
+test packages\concrete-chain-forms-evm\src\error\interface.rs - error::interface::EvmChainFormsError (line 224) ... ok
+test packages\concrete-chain-forms-evm\src\error\interface_enums.rs - error::interface_enums::EvmChainFormsErrorKind (line 7) ... ok
+test packages\concrete-chain-forms-evm\src\error\interface_enums.rs - error::interface_enums::EvmIntentFieldDefect (line 160) ... ok
+test packages\concrete-chain-forms-evm\src\error\interface_enums.rs - error::interface_enums::EvmSingleUseRecoverySlot (line 208) ... ok
+test packages\concrete-chain-forms-evm\src\error\interface_enums.rs - error::interface_enums::EvmCanonicalFramingDefect (line 73) ... ok
 
-test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.02s
 
-all doctests ran in 4.31s; merged doctests compilation took 4.17s
+all doctests ran in 1.83s; merged doctests compilation took 1.70s
