@@ -34,3 +34,9 @@ cipher-port = { path = "../cipher-port", features = ["test-support"] }
 criterion = "0.8"
 proptest = { version = "1.11", default-features = false, features = ["std"] }
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
+
+[[bench]]
+name = "concrete"
+path = "src/concrete/bench.rs"
+harness = false
+required-features = ["test-support"]

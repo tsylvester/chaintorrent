@@ -1,0 +1,1 @@
+//! Uniquely owned secret-free thread-safe member error over counter-window overflow and alignment refusals with single-use key and initialization-vector move recovery over [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`cipher_port::declaration`], and [`cipher_port::error`].

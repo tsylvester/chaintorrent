@@ -1,0 +1,1 @@
+//! Static payload-cipher member declaration for checked-overflow `AES-256-CTR` over [`crate::settings`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::piece_geometry`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::compatibility_suite`], and [`cipher_port::declaration`].
