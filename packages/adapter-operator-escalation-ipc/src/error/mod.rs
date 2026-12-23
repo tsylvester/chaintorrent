@@ -121,3 +121,345 @@
 //!
 //! Branches (canonical closed-set ordering across all 7 closed error enums and `IpcOperatorEscalationDiagnostics`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set values (`IpcEscalationCallPhase`, `IpcTransportPhase`, `IpcEscalationClockOperation`, `IpcTransportFailureKind`, `IpcReceiptMismatchKind`, `IpcSettledOutcomeFaultKind`, `IpcOperatorEscalationErrorKind`, and `IpcOperatorEscalationDiagnostics`) are compared via `PartialOrd` / `Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed-set enum strictly in declaration order matching its `ALL` slice and orders `IpcOperatorEscalationDiagnostics` lexicographically across its declared closed-identifier fields. Dependency: none. Outcome: returns deterministic `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_cause;
+#[cfg(test)]
+mod test_display_and_order;
+#[cfg(test)]
+mod test_disposition;
+#[cfg(test)]
+mod test_error;
+
+use std::error::Error;
+use std::fmt;
+
+use clock_port::error::ClockError;
+use idempotency_store_port::error::IdempotencyStoreError;
+use operator_escalation_port::declaration::{
+    DegradedDependencyKind, EscalatedCapabilityKind, EscalatedDurableJobState,
+    EscalationCompatibilityStatus, OperatorEscalationDeclarationError,
+    OperatorEscalationIdentifier, OperatorRecoveryAction,
+};
+use operator_escalation_port::error::{
+    OPERATOR_ESCALATION_CAPABILITY_NAME, OperatorEscalationDisposition, OperatorEscalationError,
+    OperatorEscalationErrorParams, OperatorEscalationTypedFailure,
+};
+
+use crate::declaration::ESCALATION_RECEIPT_OUTCOME_SLOT_INDEX;
+
+pub use self::interface::{
+    IpcEscalationCallPhase, IpcEscalationClockOperation, IpcOperatorEscalationDiagnostics,
+    IpcOperatorEscalationError, IpcOperatorEscalationErrorCause, IpcOperatorEscalationErrorKind,
+    IpcOperatorEscalationErrorParams, IpcReceiptMismatchKind, IpcSettledOutcomeFaultKind,
+    IpcTransportFailureKind, IpcTransportPhase,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    IpcOperatorEscalationDiagnosticsOverrides, IpcOperatorEscalationErrorOverrides,
+    IpcOperatorEscalationErrorParamsOverrides, build_ipc_operator_escalation_diagnostics,
+    build_ipc_operator_escalation_error, build_ipc_operator_escalation_error_params,
+};
+
+impl IpcOperatorEscalationError {
+    /// Infallibly constructs a uniquely owned thread-safe [`IpcOperatorEscalationError`] from closed [`IpcOperatorEscalationErrorParams`].
+    #[must_use]
+    pub fn new(params: IpcOperatorEscalationErrorParams) -> Self {
+        Self {
+            cause: params.cause,
+            escalated_capability: params.escalated_capability,
+            durable_job_state: params.durable_job_state,
+        }
+    }
+
+    /// Returns the fixed member identifier [`OperatorEscalationIdentifier::Ipc`].
+    #[must_use]
+    pub const fn member_identifier(&self) -> OperatorEscalationIdentifier {
+        OperatorEscalationIdentifier::Ipc
+    }
+
+    /// Returns the closed copyable [`IpcOperatorEscalationErrorKind`] for this error.
+    #[must_use]
+    pub const fn kind(&self) -> IpcOperatorEscalationErrorKind {
+        self.cause.kind()
+    }
+
+    /// Returns the [`IpcEscalationCallPhase`] during which this error occurred.
+    #[must_use]
+    pub const fn call_phase(&self) -> IpcEscalationCallPhase {
+        self.cause.call_phase()
+    }
+
+    /// Borrows the uniquely owned [`IpcOperatorEscalationErrorCause`] of this error.
+    #[must_use]
+    pub const fn cause(&self) -> &IpcOperatorEscalationErrorCause {
+        &self.cause
+    }
+
+    /// Returns the concrete-independent [`OperatorEscalationDisposition`] derived from this error's cause.
+    #[must_use]
+    pub fn disposition(&self) -> OperatorEscalationDisposition {
+        self.cause.disposition()
+    }
+
+    /// Returns the closed `RO-05` [`DegradedDependencyKind`] derived from this error's cause.
+    #[must_use]
+    pub fn degraded_dependency(&self) -> DegradedDependencyKind {
+        self.cause.degraded_dependency()
+    }
+
+    /// Returns the closed `RO-05` [`EscalationCompatibilityStatus`] derived from this error's cause.
+    #[must_use]
+    pub fn compatibility_status(&self) -> EscalationCompatibilityStatus {
+        self.cause.compatibility_status()
+    }
+
+    /// Returns the closed safe non-bypass [`OperatorRecoveryAction`] derived from this error's cause (`XA-04`, `RO-05`).
+    #[must_use]
+    pub fn recovery_action(&self) -> OperatorRecoveryAction {
+        self.cause.recovery_action()
+    }
+
+    /// Returns the optional inner irreversible [`EscalatedCapabilityKind`] context (`XA-04`).
+    #[must_use]
+    pub const fn escalated_capability(&self) -> Option<EscalatedCapabilityKind> {
+        self.escalated_capability
+    }
+
+    /// Returns the optional [`EscalatedDurableJobState`] context active at failure time (`RO-05`).
+    #[must_use]
+    pub const fn durable_job_state(&self) -> Option<EscalatedDurableJobState> {
+        self.durable_job_state
+    }
+
+    /// Assembles the copyable structured `RO-05` [`IpcOperatorEscalationDiagnostics`] view without mutation.
+    #[must_use]
+    pub fn diagnostics(&self) -> IpcOperatorEscalationDiagnostics {
+        IpcOperatorEscalationDiagnostics {
+            member_identifier: self.member_identifier(),
+            error_kind: self.kind(),
+            call_phase: self.call_phase(),
+            disposition: self.disposition(),
+            degraded_dependency: self.degraded_dependency(),
+            compatibility_status: self.compatibility_status(),
+            recovery_action: self.recovery_action(),
+            escalated_capability: self.escalated_capability,
+            durable_job_state: self.durable_job_state,
+        }
+    }
+
+    /// Returns the declared single-slot settled receipt index ([`ESCALATION_RECEIPT_OUTCOME_SLOT_INDEX`], `0_u16`).
+    #[must_use]
+    pub const fn expected_receipt_outcome_slot_index() -> u16 {
+        ESCALATION_RECEIPT_OUTCOME_SLOT_INDEX
+    }
+
+    /// Borrows the preserved inner [`IdempotencyStoreError`] when this error originated in `idempotency-store-port`.
+    #[must_use]
+    pub fn idempotency_store_error(&self) -> Option<&IdempotencyStoreError> {
+        match &self.cause {
+            IpcOperatorEscalationErrorCause::IdempotencyStore { source, .. } => {
+                Some(source.as_ref())
+            }
+            IpcOperatorEscalationErrorCause::Clock { .. }
+            | IpcOperatorEscalationErrorCause::ProductCodec { .. }
+            | IpcOperatorEscalationErrorCause::Transport { .. }
+            | IpcOperatorEscalationErrorCause::CallDeadlineElapsed { .. }
+            | IpcOperatorEscalationErrorCause::CallCancelled { .. }
+            | IpcOperatorEscalationErrorCause::AlertFrameTooLarge { .. }
+            | IpcOperatorEscalationErrorCause::ReceiptFrameTooLarge { .. }
+            | IpcOperatorEscalationErrorCause::ReceiptIdentityMismatch { .. }
+            | IpcOperatorEscalationErrorCause::SettledOutcomeCorrupt { .. }
+            | IpcOperatorEscalationErrorCause::SupersededReconcileToken { .. }
+            | IpcOperatorEscalationErrorCause::SinkPolicyRejected
+            | IpcOperatorEscalationErrorCause::ObservedRejectionSettled { .. }
+            | IpcOperatorEscalationErrorCause::NotificationDeliveryFailed => None,
+        }
+    }
+
+    /// Borrows the preserved inner [`ClockError`] when this error originated in `clock-port`.
+    #[must_use]
+    pub fn clock_error(&self) -> Option<&ClockError> {
+        match &self.cause {
+            IpcOperatorEscalationErrorCause::Clock { source, .. } => Some(source.as_ref()),
+            IpcOperatorEscalationErrorCause::IdempotencyStore { .. }
+            | IpcOperatorEscalationErrorCause::ProductCodec { .. }
+            | IpcOperatorEscalationErrorCause::Transport { .. }
+            | IpcOperatorEscalationErrorCause::CallDeadlineElapsed { .. }
+            | IpcOperatorEscalationErrorCause::CallCancelled { .. }
+            | IpcOperatorEscalationErrorCause::AlertFrameTooLarge { .. }
+            | IpcOperatorEscalationErrorCause::ReceiptFrameTooLarge { .. }
+            | IpcOperatorEscalationErrorCause::ReceiptIdentityMismatch { .. }
+            | IpcOperatorEscalationErrorCause::SettledOutcomeCorrupt { .. }
+            | IpcOperatorEscalationErrorCause::SupersededReconcileToken { .. }
+            | IpcOperatorEscalationErrorCause::SinkPolicyRejected
+            | IpcOperatorEscalationErrorCause::ObservedRejectionSettled { .. }
+            | IpcOperatorEscalationErrorCause::NotificationDeliveryFailed => None,
+        }
+    }
+
+    /// Borrows the preserved upstream [`OperatorEscalationDeclarationError`] when this error originated in declaration or canonical receipt decoding.
+    #[must_use]
+    pub fn declaration_error(&self) -> Option<&OperatorEscalationDeclarationError> {
+        match &self.cause {
+            IpcOperatorEscalationErrorCause::ProductCodec { source, .. } => Some(source.as_ref()),
+            IpcOperatorEscalationErrorCause::IdempotencyStore { .. }
+            | IpcOperatorEscalationErrorCause::Clock { .. }
+            | IpcOperatorEscalationErrorCause::Transport { .. }
+            | IpcOperatorEscalationErrorCause::CallDeadlineElapsed { .. }
+            | IpcOperatorEscalationErrorCause::CallCancelled { .. }
+            | IpcOperatorEscalationErrorCause::AlertFrameTooLarge { .. }
+            | IpcOperatorEscalationErrorCause::ReceiptFrameTooLarge { .. }
+            | IpcOperatorEscalationErrorCause::ReceiptIdentityMismatch { .. }
+            | IpcOperatorEscalationErrorCause::SettledOutcomeCorrupt { .. }
+            | IpcOperatorEscalationErrorCause::SupersededReconcileToken { .. }
+            | IpcOperatorEscalationErrorCause::SinkPolicyRejected
+            | IpcOperatorEscalationErrorCause::ObservedRejectionSettled { .. }
+            | IpcOperatorEscalationErrorCause::NotificationDeliveryFailed => None,
+        }
+    }
+
+    /// Consumes this adapter error and boxes it unchanged as [`OperatorEscalationTypedFailure::MemberSource`].
+    #[must_use]
+    pub fn into_typed_failure(self) -> OperatorEscalationTypedFailure {
+        let disposition = self.disposition();
+        OperatorEscalationTypedFailure::MemberSource {
+            disposition,
+            source: Box::new(self),
+            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+        }
+    }
+
+    /// Consumes this adapter error and constructs an [`OperatorEscalationError`] preserving `self` unchanged as its opaque member source.
+    #[must_use]
+    pub fn into_family_error(self) -> OperatorEscalationError {
+        let degraded_dependency = self.degraded_dependency();
+        let recovery_action = self.recovery_action();
+        let escalated_capability = self.escalated_capability();
+        let failure = self.into_typed_failure();
+        OperatorEscalationError::new(OperatorEscalationErrorParams {
+            failure,
+            degraded_dependency,
+            recovery_action,
+            idempotency_key: None,
+            escalated_capability,
+        })
+    }
+}
+
+impl fmt::Display for IpcOperatorEscalationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "capability={} member={} kind={} phase={} disposition={} degraded_dependency={} compatibility_status={} recovery_action={}",
+            OPERATOR_ESCALATION_CAPABILITY_NAME,
+            OperatorEscalationIdentifier::Ipc.name(),
+            self.kind().name(),
+            self.call_phase().name(),
+            self.disposition().name(),
+            self.degraded_dependency().name(),
+            self.compatibility_status().name(),
+            self.recovery_action().name(),
+        )?;
+        if let Some(capability) = self.escalated_capability {
+            write!(f, " escalated_capability={}", capability.name())?;
+        }
+        if let Some(job_state) = self.durable_job_state {
+            write!(f, " durable_job_state={}", job_state.name())?;
+        }
+        match &self.cause {
+            IpcOperatorEscalationErrorCause::IdempotencyStore { source, .. } => write!(
+                f,
+                " store_operation={} store_disposition={}",
+                source.operation_kind().name(),
+                source.disposition().name(),
+            ),
+            IpcOperatorEscalationErrorCause::Clock {
+                operation, source, ..
+            } => write!(
+                f,
+                " clock_operation={} clock_disposition={}",
+                operation.name(),
+                source.disposition().name(),
+            ),
+            IpcOperatorEscalationErrorCause::ProductCodec { .. }
+            | IpcOperatorEscalationErrorCause::CallCancelled { .. }
+            | IpcOperatorEscalationErrorCause::SinkPolicyRejected
+            | IpcOperatorEscalationErrorCause::NotificationDeliveryFailed => Ok(()),
+            IpcOperatorEscalationErrorCause::Transport { failure_kind, .. } => {
+                write!(f, " transport_failure={}", failure_kind.name())
+            }
+            IpcOperatorEscalationErrorCause::CallDeadlineElapsed {
+                deadline_millis, ..
+            } => write!(f, " deadline_millis={deadline_millis}"),
+            IpcOperatorEscalationErrorCause::AlertFrameTooLarge {
+                encoded_bytes,
+                max_frame_bytes,
+            } => write!(
+                f,
+                " encoded_bytes={encoded_bytes} max_frame_bytes={max_frame_bytes}",
+            ),
+            IpcOperatorEscalationErrorCause::ReceiptFrameTooLarge {
+                announced_bytes,
+                max_frame_bytes,
+            } => write!(
+                f,
+                " announced_bytes={announced_bytes} max_frame_bytes={max_frame_bytes}",
+            ),
+            IpcOperatorEscalationErrorCause::ReceiptIdentityMismatch {
+                mismatch_kind,
+                expected_form,
+            } => write!(
+                f,
+                " mismatch_kind={} expected_form={}",
+                mismatch_kind.name(),
+                expected_form.name(),
+            ),
+            IpcOperatorEscalationErrorCause::SettledOutcomeCorrupt { fault_kind } => write!(
+                f,
+                " fault_kind={} receipt_slot_index={}",
+                fault_kind.name(),
+                ESCALATION_RECEIPT_OUTCOME_SLOT_INDEX,
+            ),
+            IpcOperatorEscalationErrorCause::SupersededReconcileToken {
+                presented_token,
+                active_token,
+            } => write!(
+                f,
+                " presented_token={} active_token={}",
+                presented_token.sequence(),
+                active_token.sequence(),
+            ),
+            IpcOperatorEscalationErrorCause::ObservedRejectionSettled { fact_kind } => {
+                write!(f, " fact_kind={}", fact_kind.name())
+            }
+        }
+    }
+}
+
+impl Error for IpcOperatorEscalationError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match &self.cause {
+            IpcOperatorEscalationErrorCause::IdempotencyStore { source, .. } => Some(&**source),
+            IpcOperatorEscalationErrorCause::Clock { source, .. } => Some(&**source),
+            IpcOperatorEscalationErrorCause::ProductCodec { source, .. } => Some(&**source),
+            IpcOperatorEscalationErrorCause::Transport { .. }
+            | IpcOperatorEscalationErrorCause::CallDeadlineElapsed { .. }
+            | IpcOperatorEscalationErrorCause::CallCancelled { .. }
+            | IpcOperatorEscalationErrorCause::AlertFrameTooLarge { .. }
+            | IpcOperatorEscalationErrorCause::ReceiptFrameTooLarge { .. }
+            | IpcOperatorEscalationErrorCause::ReceiptIdentityMismatch { .. }
+            | IpcOperatorEscalationErrorCause::SettledOutcomeCorrupt { .. }
+            | IpcOperatorEscalationErrorCause::SupersededReconcileToken { .. }
+            | IpcOperatorEscalationErrorCause::SinkPolicyRejected
+            | IpcOperatorEscalationErrorCause::ObservedRejectionSettled { .. }
+            | IpcOperatorEscalationErrorCause::NotificationDeliveryFailed => None,
+        }
+    }
+}

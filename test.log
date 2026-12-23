@@ -1,13 +1,20 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.50s
-     Running unittests src\lib.rs (.agent\worktrees\wt-5\target\debug\deps\concrete_signature_p256-5d2ec1fc11330ad2.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+     Running unittests src\lib.rs (.agent\worktrees\wt-6\target\debug\deps\adapter_operator_escalation_ipc-6768111891a38e9b.exe)
 
-running 6 tests
-test settings::test::admit_p256_settings_admits_empty_json_object ... ok
-test settings::test::admit_p256_settings_refuses_every_non_object_json_kind_without_leaking_values ... ok
-test settings::test::p256_non_object_json_kind_all_ordering_and_distinct_names ... ok
-test settings::test::p256_settings_owned_types_ordering_and_member_identifier_projection ... ok
-test settings::test::admit_p256_settings_refuses_extra_keys_in_ascending_order_without_leaking_values ... ok
-test settings::test::admit_p256_settings_replays_persisted_regression_corpus_before_seeded_malformed_proptest ... ok
+running 13 tests
+test error::test::call_phase_projects_pre_effect_flag_and_default_disposition ... ok
+test error::test::transport_failure_kind_confines_os_io_error_kinds_totally ... ok
+test error::test::transport_phase_and_clock_operation_project_narrowed_identifiers ... ok
+test error::test::closed_error_enums_render_distinct_canonical_snake_case_spellings ... ok
+test error::test_cause::cause_projects_ro05_degraded_dependency_compatibility_and_recovery_action ... ok
+test error::test_disposition::cause_disposition_projects_product_codec_and_adapter_local_variants ... ok
+test error::test_error::error_converts_into_typed_failure_and_family_error_with_intact_nested_recovery ... ok
+test error::test_cause::cause_projects_kind_and_call_phase_across_all_fourteen_variants ... ok
+test error::test_disposition::cause_disposition_projects_inner_store_and_clock_dispositions_by_phase ... ok
+test error::test_error::error_new_inspectors_diagnostics_and_builders_satisfy_contract ... ok
+test error::test_error::error_inner_accessors_and_std_source_preserve_callee_errors_unchanged ... ok
+test error::test_display_and_order::closed_error_enums_and_diagnostics_satisfy_canonical_ascending_ord ... ok
+test error::test_display_and_order::error_display_renders_secret_free_canonical_summary_across_all_fourteen_variants ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.00s
 

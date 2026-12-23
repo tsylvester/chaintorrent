@@ -1,12 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.49s
-   Doc-tests concrete_signature_p256
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+   Doc-tests adapter_operator_escalation_ipc
 
-running 4 tests
-test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256NonObjectJsonKind (line 72) ... ok
-test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256Settings (line 36) ... ok
-test packages\concrete-signature-p256\src\settings\mod.rs - settings::admit_p256_settings (line 193) ... ok
-test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256SettingsError (line 110) ... ok
+running 5 tests
+test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcOperatorEscalationError (line 386) ... ok
+test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcTransportPhase (line 75) ... ok
+test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcEscalationCallPhase (line 17) ... ok
+test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcEscalationClockOperation (line 112) ... ok
+test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcTransportFailureKind (line 150) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.02s
 
-all doctests ran in 1.43s; merged doctests compilation took 1.31s
+all doctests ran in 2.16s; merged doctests compilation took 1.99s
