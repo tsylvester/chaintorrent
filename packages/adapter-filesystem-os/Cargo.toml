@@ -32,4 +32,5 @@ boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"]
 filesystem-port = { path = "../filesystem-port", features = ["test-support"] }
 proptest = { version = "1.11", default-features = false, features = ["std"] }
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 tokio = { version = "1.0", default-features = false, features = ["rt", "time", "test-util"] }
