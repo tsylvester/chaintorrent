@@ -1,24 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
-   Doc-tests adapter_idempotency_store_redb
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
+   Doc-tests concrete_envelope_elgamal_bls12_381_arkworks
 
-running 16 tests
-test packages\adapter-idempotency-store-redb\src\settings\interface.rs - settings::interface::RedbSettingsAdmissionError (line 345) ... ok
-test packages\adapter-idempotency-store-redb\src\error\interface_error.rs - error::interface_error::RedbIdempotencyStoreError (line 215) ... ok
-test packages\adapter-idempotency-store-redb\src\declaration\interface_error.rs - declaration::interface_error::RedbDeclarationError (line 26) ... ok
-test packages\adapter-idempotency-store-redb\src\declaration\interface.rs - declaration::interface::RedbInnerClockSelection (line 210) ... ok
-test packages\adapter-idempotency-store-redb\src\declaration\mod.rs - declaration::declare_redb_idempotency_store (line 338) ... ok
-test packages\adapter-idempotency-store-redb\src\declaration\interface.rs - declaration::interface::RedbDeclarationDomain (line 93) ... ok
-test packages\adapter-idempotency-store-redb\src\settings\mod.rs - settings::admit_redb_idempotency_store_settings (line 289) ... ok
-test packages\adapter-idempotency-store-redb\src\settings\interface.rs - settings::interface::ExpectedJsonValueKind (line 203) ... ok
-test packages\adapter-idempotency-store-redb\src\adapter\interface.rs - adapter::interface::RedbIdempotencyStoreAdapter (line 221) ... ok
-test packages\adapter-idempotency-store-redb\src\error\interface.rs - error::interface::RedbScanOperationKind (line 177) ... ok
-test packages\adapter-idempotency-store-redb\src\error\interface.rs - error::interface::RedbOperationErrorContext (line 314) ... ok
-test packages\adapter-idempotency-store-redb\src\settings\interface.rs - settings::interface::RedbIdempotencyStoreSettings (line 264) ... ok
-test packages\adapter-idempotency-store-redb\src\error\interface.rs - error::interface::RedbErrorCauseKind (line 115) ... ok
-test packages\adapter-idempotency-store-redb\src\error\interface.rs - error::interface::RedbErrorDomain (line 41) ... ok
-test packages\adapter-idempotency-store-redb\src\settings\interface.rs - settings::interface::JsonValueKind (line 154) ... ok
-test packages\adapter-idempotency-store-redb\src\settings\interface.rs - settings::interface::RedbSettingKey (line 85) ... ok
+running 4 tests
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\error\interface.rs - error::interface::ElgamalBls12_381ErrorKind (line 14) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\error\interface.rs - error::interface::ElgamalBls12_381RefusalDetail (line 143) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\error\interface.rs - error::interface::ElgamalBls12_381ArkworksError (line 278) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\error\interface.rs - error::interface::ElgamalBls12_381RefusalKind (line 68) ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.03s
 
-all doctests ran in 3.09s; merged doctests compilation took 2.79s
+all doctests ran in 2.24s; merged doctests compilation took 2.00s

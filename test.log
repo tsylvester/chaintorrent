@@ -1,26 +1,25 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
-     Running unittests src\lib.rs (.agent\worktrees\gen-redb-adapter\target\debug\deps\adapter_idempotency_store_redb-0659a66716505c5b.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+     Running unittests src\lib.rs (.agent\worktrees\impl-redb-declaration\target\debug\deps\concrete_envelope_elgamal_bls12_381_arkworks-510a32d37e5b1229.exe)
 
-running 19 tests
-test adapter::test::coordinator_forwards_wakeup_when_popped_waiter_is_cancelled_before_poll ... ok
-test adapter::test_live::live_local_disk_redb_port_contract_and_reopen_verification ... ignored, out-of-band live local-disk redb verification run outside package checks
-test adapter::test::try_new_refuses_static_full_capability_declaration ... ok
-test adapter::test::try_new_refuses_incompatible_inner_declarations ... ok
-test adapter::test::try_new_refuses_corrupted_holder_principal_receipt ... ok
-test adapter::test::try_new_refuses_unwired_inner_clock_or_cipher_collaborators ... ok
-test adapter::test::try_new_valid_performs_zero_io_and_exposes_secret_free_debug_and_accessors ... ok
-test adapter::test_invoke_failures::invoke_refuses_foreign_namespace_and_envelope_mismatch_preserving_all_slots ... ok
-test adapter::test_invoke_failures::invoke_preserves_clock_error_and_enforces_call_deadline_with_setting_event ... ok
-test adapter::test_invoke_failures::invoke_recovers_all_slots_and_preserves_at_rest_cipher_error ... ok
-test adapter::test_invoke_failures::invoke_handles_deadline_overflow_and_fencing_token_overflow_cleanly ... ok
-test adapter::test_saga_and_maintenance::checkpoint_saga_run_enforces_initial_fenced_reclaim_and_terminal_transitions ... ok
-test adapter::test_stage_lifecycle::acquire_grants_fresh_reclaims_zero_custody_lapsed_and_refuses_conflicts_or_lapsed_custody ... ok
-test adapter::test_saga_and_maintenance::list_lapsed_records_paginates_filters_and_emits_setting_events ... ok
-test adapter::test_invoke_failures::invoke_rolls_back_on_filesystem_failure_and_refuses_corrupt_record_version ... ok
-test adapter::test_stage_lifecycle::renew_extends_live_lease_and_resume_reclaims_custody_across_reopen_cycle ... ok
-test adapter::test_stage_lifecycle::settle_claim_once_and_observed_settlement_replay_enforce_custody_and_data_only_invariants ... ok
-test adapter::test_purge::purge_expired_evicts_settled_only_erases_encrypted_outputs_and_preserves_escalated_sagas ... ok
-test adapter::test_contracts::redb_adapter_passes_producer_consumer_and_full_port_contract_suites ... ok
+running 18 tests
+test error::test_cause::cause_hashing_declaration_error_projects_kind_family_and_pre_effect_disposition ... ok
+test error::test::refusal_detail_orders_deterministically_by_variant_and_fields ... ok
+test error::test::refusal_detail_projections_and_secret_free_display_cover_all_twelve_variants ... ok
+test error::test::error_kind_spellings_and_closed_set_order_are_canonical ... ok
+test error::test_cause_downcast_and_fmt::cause_downcast_inner_member_source_recovers_matching_nested_sources_and_none_otherwise ... ok
+test error::test_cause::cause_concrete_refusal_maps_output_encode_to_pre_effect_and_others_to_value_refusal ... ok
+test error::test_cause::cause_entropy_error_preserves_inner_error_and_maps_all_four_dispositions ... ok
+test error::test::refusal_kind_spellings_and_closed_set_order_are_canonical ... ok
+test error::test_cause::cause_entropy_declaration_error_projects_kind_family_and_pre_effect_disposition ... ok
+test error::test_error_lifecycle::error_accessors_project_every_cause_variant_intact ... ok
+test error::test_cause_downcast_and_fmt::cause_equality_and_secret_free_display_cover_all_five_arms ... ok
+test error::test_error_lifting_and_fmt::error_lifts_into_envelope_error_for_value_refusal_and_pre_effect_failure_with_nested_recovery ... ok
+test error::test_error_lifecycle::error_std_source_exposes_all_four_inner_errors_and_none_for_concrete_refusal ... ok
+test error::test_error_lifecycle::error_new_and_from_params_preserve_accessors_and_nested_downcast ... ok
+test error::test_error_lifecycle::error_consuming_extractors_move_single_use_inputs_and_parts_intact ... ok
+test error::test_cause::cause_hashing_error_preserves_inner_error_and_maps_all_four_dispositions ... ok
+test error::test_error_lifting_and_fmt::dropping_unrecovered_error_and_parts_drops_single_use_and_inner_cause_in_place ... ok
+test error::test_error_lifting_and_fmt::error_and_parts_outer_equality_and_debug_display_are_secret_free ... ok
 
-test result: ok. 18 passed; 0 failed; 1 ignored; 0 measured; 50 filtered out; finished in 0.30s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s
 

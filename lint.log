@@ -1,1 +1,13 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.45s
+    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\telemetry-capture)
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\canonical-codec)
+    Checking entropy-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\entropy-port)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\protocol-products)
+    Checking hash-to-scalar-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\hash-to-scalar-capability)
+    Checking pairing-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\pairing-capability)
+    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\hashing-port)
+    Checking envelope-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\envelope-port)
+    Checking pairing-protocol-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\pairing-protocol-capability)
+    Checking concrete-hashing-ct-merkle v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\concrete-hashing-ct-merkle)
+    Checking concrete-envelope-elgamal-bls12-381-arkworks v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\concrete-envelope-elgamal-bls12-381-arkworks)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.02s

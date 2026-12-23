@@ -138,3 +138,281 @@
 //!   Decision: `Debug` emits struct fields `member` (`EnvelopeIdentifier::ElgamalBls12_381Arkworks`), `operation`, `cause`, and `unconsumed_single_use_inputs` via `Formatter::debug_struct`; `Display` writes canonical `EnvelopeIdentifier::ElgamalBls12_381Arkworks.name()`, `operation.name()`, `ElgamalBls12_381ArkworksErrorCause::fmt`, and form-descriptor-only `EnvelopeUnconsumedSingleUseInputs::fmt` without emitting raw secret bytes or `Debug` identifier text (`CR-04`, `CR-07`).
 //!   Dependency: `EnvelopeIdentifier::name` and `EnvelopeOperation::name` from [`envelope_port::declaration`], `ElgamalBls12_381ArkworksErrorCause::fmt`, `EnvelopeUnconsumedSingleUseInputs::fmt` from [`envelope_port::error`], and `std::fmt::Formatter`.
 //!   Outcome: writes secret-free `Debug` or `Display` diagnostics and returns `std::fmt::Result`.
+
+mod cause;
+mod diagnostics;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_cause;
+#[cfg(test)]
+mod test_cause_downcast_and_fmt;
+#[cfg(test)]
+mod test_error_lifecycle;
+#[cfg(test)]
+mod test_error_lifting_and_fmt;
+
+use std::error::Error;
+use std::fmt;
+
+use entropy_port::declaration::EntropyDeclarationError;
+use entropy_port::error::EntropyError;
+use envelope_port::declaration::{EnvelopeIdentifier, EnvelopeOperation};
+use envelope_port::error::{
+    EnvelopeDisposition, EnvelopeError, EnvelopeInfallibleErrorCause,
+    EnvelopeInfallibleErrorParams, EnvelopeUnconsumedSingleUseInputs,
+};
+use hashing_port::declaration::HashingDeclarationError;
+use hashing_port::error::HashingError;
+
+use crate::declaration::ElgamalBls12_381InnerFamily;
+
+use self::cause::StatelessEnvelopeDisposition;
+
+pub use self::interface::{
+    ElgamalBls12_381ArkworksError, ElgamalBls12_381ArkworksErrorCause,
+    ElgamalBls12_381ArkworksErrorConstructorParams, ElgamalBls12_381ArkworksErrorParts,
+    ElgamalBls12_381ErrorKind, ElgamalBls12_381RefusalDetail, ElgamalBls12_381RefusalKind,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ElgamalBls12_381ArkworksErrorConstructorParamsOverrides,
+    ElgamalBls12_381ArkworksErrorPartsOverrides, build_elgamal_bls12_381_arkworks_error,
+    build_elgamal_bls12_381_arkworks_error_constructor_params,
+    build_elgamal_bls12_381_arkworks_error_parts,
+};
+
+impl PartialEq for ElgamalBls12_381ArkworksErrorParts {
+    fn eq(&self, other: &Self) -> bool {
+        self.operation == other.operation
+            && self.cause == other.cause
+            && self.unconsumed_single_use_inputs.wrap_coins_form()
+                == other.unconsumed_single_use_inputs.wrap_coins_form()
+    }
+}
+
+impl Eq for ElgamalBls12_381ArkworksErrorParts {}
+
+impl fmt::Debug for ElgamalBls12_381ArkworksErrorParts {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ElgamalBls12_381ArkworksErrorParts")
+            .field("member", &EnvelopeIdentifier::ElgamalBls12_381Arkworks)
+            .field("operation", &self.operation)
+            .field("cause", &self.cause)
+            .field(
+                "unconsumed_single_use_inputs",
+                &self.unconsumed_single_use_inputs,
+            )
+            .finish()
+    }
+}
+
+impl fmt::Display for ElgamalBls12_381ArkworksErrorParts {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{} {} ({}): {}",
+            EnvelopeIdentifier::ElgamalBls12_381Arkworks.name(),
+            self.operation.name(),
+            self.unconsumed_single_use_inputs,
+            self.cause,
+        )
+    }
+}
+
+impl ElgamalBls12_381ArkworksError {
+    /// Totally constructs a uniquely owned [`ElgamalBls12_381ArkworksError`] by moving `params` into boxed private custody (`CR-04`, `CR-07`).
+    #[must_use]
+    pub fn new(params: ElgamalBls12_381ArkworksErrorConstructorParams) -> Self {
+        Self {
+            inner: Box::new(ElgamalBls12_381ArkworksErrorParts {
+                operation: params.operation,
+                cause: params.cause,
+                unconsumed_single_use_inputs: params.unconsumed_single_use_inputs,
+            }),
+        }
+    }
+
+    /// Returns the fixed [`EnvelopeIdentifier::ElgamalBls12_381Arkworks`] member identifier (`CR-04`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> EnvelopeIdentifier {
+        EnvelopeIdentifier::ElgamalBls12_381Arkworks
+    }
+
+    /// Returns the cohesive [`EnvelopeOperation`] during which this failure arose (`CR-04`).
+    #[must_use]
+    pub const fn operation(&self) -> EnvelopeOperation {
+        self.inner.operation
+    }
+
+    /// Borrows the preserved [`ElgamalBls12_381ArkworksErrorCause`] without consuming `self` (`CR-04`, `CR-07`).
+    #[must_use]
+    pub const fn cause(&self) -> &ElgamalBls12_381ArkworksErrorCause {
+        &self.inner.cause
+    }
+
+    /// Projects this error onto its closed [`ElgamalBls12_381ErrorKind`] (`CR-04`).
+    #[must_use]
+    pub const fn kind(&self) -> ElgamalBls12_381ErrorKind {
+        self.inner.cause.kind()
+    }
+
+    /// Projects the owning [`ElgamalBls12_381InnerFamily`] when backed by an inner dependency failure, or `None` on concrete refusals (`CR-04`).
+    #[must_use]
+    pub const fn inner_family(&self) -> Option<ElgamalBls12_381InnerFamily> {
+        self.inner.cause.inner_family()
+    }
+
+    /// Projects this error onto its pre-effect [`EnvelopeDisposition`] (`CR-04`, `CR-07`).
+    #[must_use]
+    pub fn envelope_disposition(&self) -> EnvelopeDisposition {
+        self.inner.cause.envelope_disposition()
+    }
+
+    /// Returns `true` when this error holds an unconsumed single-use `WrapCoinsProduct` (`CR-04`, `CR-07`).
+    #[must_use]
+    pub const fn has_unconsumed_single_use_inputs(&self) -> bool {
+        self.inner.unconsumed_single_use_inputs.has_any()
+    }
+
+    /// Borrows the move-only [`EnvelopeUnconsumedSingleUseInputs`] bundle without consuming `self` (`CR-04`, `CR-07`).
+    #[must_use]
+    pub const fn unconsumed_single_use_inputs(&self) -> &EnvelopeUnconsumedSingleUseInputs {
+        &self.inner.unconsumed_single_use_inputs
+    }
+
+    /// Borrows the preserved inner [`EntropyError`] when present (`CR-04`, `CR-07`).
+    #[must_use]
+    pub const fn entropy_error(&self) -> Option<&EntropyError> {
+        self.inner.cause.entropy_error()
+    }
+
+    /// Borrows the preserved inner [`EntropyDeclarationError`] when present (`CR-04`, `CR-07`).
+    #[must_use]
+    pub const fn entropy_declaration_error(&self) -> Option<&EntropyDeclarationError> {
+        self.inner.cause.entropy_declaration_error()
+    }
+
+    /// Borrows the preserved inner [`HashingError`] when present (`CR-04`, `CR-07`).
+    #[must_use]
+    pub const fn hashing_error(&self) -> Option<&HashingError> {
+        self.inner.cause.hashing_error()
+    }
+
+    /// Borrows the preserved inner [`HashingDeclarationError`] when present (`CR-04`, `CR-07`).
+    #[must_use]
+    pub const fn hashing_declaration_error(&self) -> Option<&HashingDeclarationError> {
+        self.inner.cause.hashing_declaration_error()
+    }
+
+    /// Projects the concrete [`ElgamalBls12_381RefusalDetail`] when present (`CR-04`).
+    #[must_use]
+    pub const fn concrete_refusal(&self) -> Option<ElgamalBls12_381RefusalDetail> {
+        self.inner.cause.concrete_refusal()
+    }
+
+    /// Recovers a nested opaque inner-member error `E` by reference without cloning or altering the inner error (`CR-04`, `CR-07`).
+    #[must_use]
+    pub fn downcast_inner_member_source<E: Error + 'static>(&self) -> Option<&E> {
+        self.inner.cause.downcast_inner_member_source::<E>()
+    }
+
+    /// Consumes `self` by value and moves out any unconsumed [`EnvelopeUnconsumedSingleUseInputs`] (`CR-04`, `CR-07`).
+    #[must_use]
+    pub fn into_unconsumed_single_use_inputs(self) -> EnvelopeUnconsumedSingleUseInputs {
+        self.inner.unconsumed_single_use_inputs
+    }
+
+    /// Consumes `self` by value and moves out its owned [`ElgamalBls12_381ArkworksErrorParts`] (`CR-04`, `CR-07`).
+    #[must_use]
+    pub fn into_parts(self) -> ElgamalBls12_381ArkworksErrorParts {
+        *self.inner
+    }
+
+    /// Lifts `self` losslessly into [`EnvelopeError`], moving unconsumed single-use inputs onto the family error and boxing the retained member error for reference downcasting (`CR-04`, `CR-07`).
+    #[must_use]
+    pub fn into_envelope_error(self) -> EnvelopeError {
+        let disposition = self.inner.cause.stateless_disposition();
+        let ElgamalBls12_381ArkworksErrorParts {
+            operation,
+            cause,
+            unconsumed_single_use_inputs,
+        } = *self.inner;
+        let retained = Self::new(ElgamalBls12_381ArkworksErrorConstructorParams {
+            operation,
+            cause,
+            unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::empty(),
+        });
+        let envelope_cause = EnvelopeInfallibleErrorCause::MemberSource(Box::new(retained));
+        let params = match disposition {
+            StatelessEnvelopeDisposition::ValueRefusal => {
+                EnvelopeInfallibleErrorParams::ValueRefusal {
+                    cause: envelope_cause,
+                    unconsumed_single_use_inputs,
+                }
+            }
+            StatelessEnvelopeDisposition::PreEffectFailure => {
+                EnvelopeInfallibleErrorParams::PreEffectFailure {
+                    cause: envelope_cause,
+                    unconsumed_single_use_inputs,
+                }
+            }
+        };
+        EnvelopeError::new(params)
+    }
+}
+
+impl From<ElgamalBls12_381ArkworksErrorConstructorParams> for ElgamalBls12_381ArkworksError {
+    fn from(params: ElgamalBls12_381ArkworksErrorConstructorParams) -> Self {
+        Self::new(params)
+    }
+}
+
+impl From<ElgamalBls12_381ArkworksError> for EnvelopeError {
+    fn from(error: ElgamalBls12_381ArkworksError) -> Self {
+        error.into_envelope_error()
+    }
+}
+
+impl PartialEq for ElgamalBls12_381ArkworksError {
+    fn eq(&self, other: &Self) -> bool {
+        self.inner == other.inner
+    }
+}
+
+impl Eq for ElgamalBls12_381ArkworksError {}
+
+impl fmt::Debug for ElgamalBls12_381ArkworksError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ElgamalBls12_381ArkworksError")
+            .field("member", &EnvelopeIdentifier::ElgamalBls12_381Arkworks)
+            .field("operation", &self.inner.operation)
+            .field("cause", &self.inner.cause)
+            .field(
+                "unconsumed_single_use_inputs",
+                &self.inner.unconsumed_single_use_inputs,
+            )
+            .finish()
+    }
+}
+
+impl fmt::Display for ElgamalBls12_381ArkworksError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(&*self.inner, f)
+    }
+}
+
+impl Error for ElgamalBls12_381ArkworksError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match &self.inner.cause {
+            ElgamalBls12_381ArkworksErrorCause::Entropy(error) => Some(error),
+            ElgamalBls12_381ArkworksErrorCause::EntropyDeclaration(error) => Some(error),
+            ElgamalBls12_381ArkworksErrorCause::Hashing(error) => Some(error),
+            ElgamalBls12_381ArkworksErrorCause::HashingDeclaration(error) => Some(error),
+            ElgamalBls12_381ArkworksErrorCause::ConcreteRefusal(_) => None,
+        }
+    }
+}
