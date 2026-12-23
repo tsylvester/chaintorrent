@@ -1,21 +1,19 @@
-   Compiling adapter-clock-os v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-3\packages\adapter-clock-os)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.51s
-     Running unittests src\lib.rs (.agent\worktrees\wt-3\target\debug\deps\adapter_clock_os-109116f6556170b6.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running unittests src\lib.rs (.agent\worktrees\impl-ipc-settings\target\debug\deps\adapter_operator_escalation_ipc-6768111891a38e9b.exe)
 
-running 13 tests
-test error::test::os_clock_failure_kind_name_and_disposition_classify_all_eight_variants ... ok
-test error::test::closed_set_ordering_matches_all_and_reconstructs_from_reversed_btreeset ... ok
-test error::test::os_clock_error_detail_kind_classifies_all_eight_variants ... ok
-test error::test_accessors_and_conversions::os_clock_error_from_clock_declaration_wraps_upstream_refusal_unchanged ... ok
-test error::test_accessors_and_conversions::os_clock_error_new_and_accessors_report_identifier_detail_kind_disposition_and_none_diagnostic ... ok
-test error::test_accessors_and_conversions::os_clock_error_operation_returns_some_for_local_and_form_variants_and_none_for_clock_declaration ... ok
-test error::test::os_clock_domain_name_and_all_map_all_three_variants_to_distinct_spellings ... ok
-test error::test_diagnostics_and_traits::from_system_time_error_confines_underflow_millis_without_leaking_stdlib_type ... ok
-test error::test_accessors_and_conversions::os_clock_error_into_clock_error_and_from_preserve_disposition_and_opaque_member_source ... ok
-test error::test_diagnostics_and_traits::os_clock_error_debug_formats_public_fields_and_omits_private_syscall_diagnostic ... ok
-test error::test_diagnostics_and_traits::os_clock_error_partial_eq_compares_detail_and_ignores_private_syscall_diagnostic ... ok
-test error::test_diagnostics_and_traits::os_clock_error_source_exposes_only_clock_declaration_and_returns_none_for_local_variants ... ok
-test error::test_diagnostics_and_traits::os_clock_error_display_renders_canonical_names_bounds_and_omits_syscall_diagnostic ... ok
+running 12 tests
+test declaration::test::declaration_error_display_is_secret_free_and_source_is_none ... ok
+test declaration::test::store_selection_admits_dot_delimited_child_namespaces ... ok
+test declaration::test::clock_selection_canonical_seals_read_only_wall_and_monotonic_surface ... ok
+test declaration::test::store_selection_admits_exact_adapter_namespace_with_least_authority_surface ... ok
+test declaration::test::store_selection_rejects_namespaces_outside_adapter_scope ... ok
+test declaration::test_declaration::declaration_try_new_rejects_lease_shorter_than_call_deadline ... ok
+test declaration::test_declaration::declaration_try_new_rejects_out_of_scope_namespace_ahead_of_short_lease ... ok
+test declaration::test_declaration::declaration_try_new_admits_equal_and_longer_leases_and_exposes_properties ... ok
+test declaration::test::declaration_records_and_errors_follow_deterministic_canonical_ordering ... ok
+test declaration::test_declaration::test_support_builders_default_to_documented_namespace_and_headroom_policy ... ok
+test declaration::test_declaration::canonical_member_declaration_delegates_to_ipc_resumable_declaration ... ok
+test declaration::test_declaration::declare_ipc_operator_escalation_propagates_refusals_and_wraps_valid_declaration ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.00s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
 

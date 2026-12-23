@@ -64,3 +64,409 @@
 //!
 //! Branches (canonical ordering across `IpcEscalationIdempotencyStoreSelection`, `IpcEscalationClockSelection`, `IpcOperatorEscalationDeclaration`, and `IpcOperatorEscalationDeclarationError`):
 //! - `BRANCH-ORDERED-DECLARATION-RECORDS`: Condition: `IpcEscalationIdempotencyStoreSelection`, `IpcEscalationClockSelection`, `IpcOperatorEscalationDeclaration`, or `IpcOperatorEscalationDeclarationError` values are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every record lexicographically across its declared fields and orders `IpcOperatorEscalationDeclarationError` deterministically in variant declaration order (`NamespaceOutsideAdapterScope` before `LeaseShorterThanCallDeadline`). Dependency: none. Outcome: returns deterministic `std::cmp::Ordering`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_declaration;
+
+pub use self::interface::{
+    DEFAULT_ESCALATION_OUTCOME_RETENTION_MILLIS, DEFAULT_OPERATOR_ESCALATION_IPC_NAMESPACE,
+    DeclareIpcOperatorEscalationDeps, DeclareIpcOperatorEscalationFn,
+    DeclareIpcOperatorEscalationParams, DeclareIpcOperatorEscalationReturn,
+    DeclareIpcOperatorEscalationSuccessReturn, ESCALATION_LEASE_DEADLINE_MULTIPLIER,
+    ESCALATION_RECEIPT_OUTCOME_SLOT_INDEX, IpcEscalationClockSelection,
+    IpcEscalationIdempotencyStoreSelection, IpcEscalationIdempotencyStoreSelectionParams,
+    IpcEscalationIdempotencyStoreSelectionReturn, IpcOperatorEscalationDeclaration,
+    IpcOperatorEscalationDeclarationError, IpcOperatorEscalationDeclarationParams,
+    IpcOperatorEscalationDeclarationReturn, OPERATOR_ESCALATION_IPC_NAMESPACE_DOT_PREFIX,
+    OPERATOR_ESCALATION_IPC_NAMESPACE_PREFIX,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeclareIpcOperatorEscalationDepsOverrides, DeclareIpcOperatorEscalationParamsOverrides,
+    DeclareIpcOperatorEscalationSuccessReturnOverrides, IpcEscalationClockSelectionOverrides,
+    IpcEscalationIdempotencyStoreSelectionOverrides,
+    IpcEscalationIdempotencyStoreSelectionParamsOverrides,
+    IpcOperatorEscalationDeclarationOverrides, IpcOperatorEscalationDeclarationParamsOverrides,
+    build_declare_ipc_operator_escalation_deps, build_declare_ipc_operator_escalation_params,
+    build_declare_ipc_operator_escalation_success_return, build_ipc_escalation_clock_selection,
+    build_ipc_escalation_idempotency_store_selection,
+    build_ipc_escalation_idempotency_store_selection_params,
+    build_ipc_operator_escalation_declaration, build_ipc_operator_escalation_declaration_params,
+    mock_declare_ipc_operator_escalation,
+};
+
+use std::collections::BTreeSet;
+use std::fmt;
+
+use boundary_wrappers::idempotency_primitives::SettlementOutcomeRecordVersion;
+use clock_port::declaration::{
+    ClockAuthorityScope, ClockIdentifier, ClockRequestForm, ClockStagePlanParams,
+    ClockTimestampForm,
+};
+use idempotency_store_port::declaration::{
+    DerivedTablePlanParams, IdempotencyOutcomeRecordForm, IdempotencyRecordTableKind,
+    IdempotencyStoreIdentifier, IdempotencyStoreOperationKind, IdempotencyStorePlanParams,
+    InputFingerprintSlotForm, MultiUseOutputCustodyMode, OutcomeOutputSlotDeclaration,
+    RetentionAndLeasePolicy, SingleOutputOutcomeFormParams, ValidOutcomeOutputSlotKind,
+    ValidOutcomeOutputSlotParams,
+};
+use operator_escalation_port::declaration::{
+    MAX_OPERATOR_ESCALATION_ALERT_ENCODED_BYTES, OperatorEscalationIdentifier,
+    OperatorEscalationMemberDeclaration,
+};
+
+use crate::settings::IpcOperatorEscalationSettings;
+
+fn is_namespace_within_adapter_scope(namespace: &str) -> bool {
+    namespace == OPERATOR_ESCALATION_IPC_NAMESPACE_PREFIX
+        || namespace.starts_with(OPERATOR_ESCALATION_IPC_NAMESPACE_DOT_PREFIX)
+}
+
+impl IpcEscalationIdempotencyStoreSelection {
+    /// Enforces holder-namespace confinement under [`OPERATOR_ESCALATION_IPC_NAMESPACE_PREFIX`] and seals the fixed least-authority `IdempotencyStoreIdentifier::Redb` stage-table selection (`XA-03`, `XA-04`, `RO-05`).
+    pub fn try_new(
+        params: IpcEscalationIdempotencyStoreSelectionParams,
+    ) -> IpcEscalationIdempotencyStoreSelectionReturn {
+        if !is_namespace_within_adapter_scope(params.idempotency_namespace.as_str()) {
+            return Err(IpcOperatorEscalationDeclarationError::NamespaceOutsideAdapterScope);
+        }
+
+        let plan_params = IdempotencyStorePlanParams::from_operations(DerivedTablePlanParams {
+            namespace: params.idempotency_namespace,
+            timing_policy: params.timing_policy,
+            primary_table: IdempotencyRecordTableKind::StageLeasesAndOutcomes,
+            additional_tables: BTreeSet::new(),
+            primary_operation: IdempotencyStoreOperationKind::AcquireStageLease,
+            additional_operations: BTreeSet::from([
+                IdempotencyStoreOperationKind::ResumeStageByKey,
+                IdempotencyStoreOperationKind::RenewStageLease,
+                IdempotencyStoreOperationKind::SettleStageOutcome,
+            ]),
+        });
+        let input_fingerprint_slot_form = InputFingerprintSlotForm::PublicProductEncoding {
+            declared_max_encoded_bytes: MAX_OPERATOR_ESCALATION_ALERT_ENCODED_BYTES,
+        };
+        let outcome_record_form =
+            IdempotencyOutcomeRecordForm::from_single_output_slot(SingleOutputOutcomeFormParams {
+                minimum_record_version: SettlementOutcomeRecordVersion::V1,
+                output_slot: OutcomeOutputSlotDeclaration::from_valid_slot(
+                    ValidOutcomeOutputSlotParams {
+                        slot_index: ESCALATION_RECEIPT_OUTCOME_SLOT_INDEX,
+                        slot_kind: ValidOutcomeOutputSlotKind::MultiUse(
+                            MultiUseOutputCustodyMode::PublicCanonical,
+                        ),
+                    },
+                ),
+            });
+
+        Ok(Self {
+            identifier: IdempotencyStoreIdentifier::Redb,
+            plan_params,
+            timing_policy: params.timing_policy,
+            input_fingerprint_slot_form,
+            outcome_record_form,
+        })
+    }
+
+    /// Returns the fixed inner store identifier [`IdempotencyStoreIdentifier::Redb`].
+    #[must_use]
+    pub const fn identifier(&self) -> IdempotencyStoreIdentifier {
+        self.identifier
+    }
+
+    /// Borrows the least-authority [`IdempotencyStorePlanParams`] scoping namespace, timing policy, `StageLeasesAndOutcomes`, and the four stage operations.
+    #[must_use]
+    pub const fn plan_params(&self) -> &IdempotencyStorePlanParams {
+        &self.plan_params
+    }
+
+    /// Returns the admitted holder [`RetentionAndLeasePolicy`].
+    #[must_use]
+    pub const fn timing_policy(&self) -> RetentionAndLeasePolicy {
+        self.timing_policy
+    }
+
+    /// Returns the public alert input-fingerprint slot form bound to [`MAX_OPERATOR_ESCALATION_ALERT_ENCODED_BYTES`].
+    #[must_use]
+    pub const fn input_fingerprint_slot_form(&self) -> InputFingerprintSlotForm {
+        self.input_fingerprint_slot_form
+    }
+
+    /// Borrows the `V1` single-slot `PublicCanonical` settled receipt [`IdempotencyOutcomeRecordForm`].
+    #[must_use]
+    pub const fn outcome_record_form(&self) -> &IdempotencyOutcomeRecordForm {
+        &self.outcome_record_form
+    }
+
+    /// Reports whether operator-escalation storage requires single-use custody (`false`).
+    #[must_use]
+    pub const fn requires_single_use_custody(&self) -> bool {
+        false
+    }
+
+    /// Reports whether operator-escalation storage requires secret custody (`false`).
+    #[must_use]
+    pub const fn requires_secret_custody(&self) -> bool {
+        false
+    }
+}
+
+impl IpcEscalationClockSelection {
+    /// Infallibly seals the fixed read-only `ClockIdentifier::OsClock` selection for wall-clock and monotonic sampling (`XA-03`).
+    #[must_use]
+    pub fn canonical() -> Self {
+        let required_authority_scope = ClockAuthorityScope::WallAndMonotonicReadOnly;
+        let required_request_forms = BTreeSet::from([
+            ClockRequestForm::WallClockSample,
+            ClockRequestForm::MonotonicSample,
+        ]);
+        let expected_timestamp_forms = BTreeSet::from([
+            ClockRequestForm::WallClockSample.expected_output_form(),
+            ClockRequestForm::MonotonicSample.expected_output_form(),
+        ]);
+        let stage_plan_params = BTreeSet::from([
+            ClockStagePlanParams {
+                required_authority_scope,
+                requested_form: ClockRequestForm::WallClockSample,
+            },
+            ClockStagePlanParams {
+                required_authority_scope,
+                requested_form: ClockRequestForm::MonotonicSample,
+            },
+        ]);
+
+        Self {
+            identifier: ClockIdentifier::OsClock,
+            required_authority_scope,
+            required_request_forms,
+            expected_timestamp_forms,
+            stage_plan_params,
+        }
+    }
+
+    /// Returns the fixed inner clock identifier [`ClockIdentifier::OsClock`].
+    #[must_use]
+    pub const fn identifier(&self) -> ClockIdentifier {
+        self.identifier
+    }
+
+    /// Returns the fixed least-authority scope [`ClockAuthorityScope::WallAndMonotonicReadOnly`].
+    #[must_use]
+    pub const fn required_authority_scope(&self) -> ClockAuthorityScope {
+        self.required_authority_scope
+    }
+
+    /// Borrows the ordered set of required [`ClockRequestForm`]s (`WallClockSample` and `MonotonicSample`).
+    #[must_use]
+    pub const fn required_request_forms(&self) -> &BTreeSet<ClockRequestForm> {
+        &self.required_request_forms
+    }
+
+    /// Borrows the ordered set of expected [`ClockTimestampForm`]s (`WallClock` and `Monotonic`).
+    #[must_use]
+    pub const fn expected_timestamp_forms(&self) -> &BTreeSet<ClockTimestampForm> {
+        &self.expected_timestamp_forms
+    }
+
+    /// Borrows the ordered set of paired [`ClockStagePlanParams`] governing wall-clock and monotonic reads.
+    #[must_use]
+    pub const fn stage_plan_params(&self) -> &BTreeSet<ClockStagePlanParams> {
+        &self.stage_plan_params
+    }
+}
+
+impl IpcOperatorEscalationDeclaration {
+    /// Projects `OperatorEscalationIdentifier::Ipc`'s canonical `Resumable` and `KeyDeduplicated` member declaration infallibly (`XA-03`, `XA-04`, `RO-05`).
+    #[must_use]
+    pub fn canonical_member_declaration() -> OperatorEscalationMemberDeclaration {
+        OperatorEscalationIdentifier::Ipc.canonical_declaration()
+    }
+
+    /// Validates holder-namespace confinement and lease-vs-deadline coverage (`lease_duration_millis >= call_deadline_millis`), then seals the adapter declaration (`XA-03`, `XA-04`, `RO-05`).
+    pub fn try_new(
+        params: IpcOperatorEscalationDeclarationParams,
+    ) -> IpcOperatorEscalationDeclarationReturn {
+        let idempotency_store_selection = IpcEscalationIdempotencyStoreSelection::try_new(
+            IpcEscalationIdempotencyStoreSelectionParams {
+                idempotency_namespace: params.idempotency_namespace,
+                timing_policy: params.timing_policy,
+            },
+        )?;
+
+        let lease_duration_millis = params.timing_policy.lease_duration_millis();
+        let call_deadline_millis = params.settings.call_deadline_millis();
+        if lease_duration_millis < call_deadline_millis {
+            return Err(
+                IpcOperatorEscalationDeclarationError::LeaseShorterThanCallDeadline {
+                    lease_duration_millis,
+                    call_deadline_millis,
+                },
+            );
+        }
+
+        Ok(Self {
+            settings: params.settings,
+            member_declaration: Self::canonical_member_declaration(),
+            idempotency_store_selection,
+            clock_selection: IpcEscalationClockSelection::canonical(),
+        })
+    }
+
+    /// Returns the fixed member identifier [`OperatorEscalationIdentifier::Ipc`].
+    #[must_use]
+    pub const fn identifier(&self) -> OperatorEscalationIdentifier {
+        self.member_declaration.identifier()
+    }
+
+    /// Borrows the admitted local IPC sink [`IpcOperatorEscalationSettings`].
+    #[must_use]
+    pub const fn settings(&self) -> &IpcOperatorEscalationSettings {
+        &self.settings
+    }
+
+    /// Borrows the canonical `Resumable` [`OperatorEscalationMemberDeclaration`].
+    #[must_use]
+    pub const fn member_declaration(&self) -> &OperatorEscalationMemberDeclaration {
+        &self.member_declaration
+    }
+
+    /// Borrows the fixed least-authority [`IpcEscalationIdempotencyStoreSelection`].
+    #[must_use]
+    pub const fn idempotency_store_selection(&self) -> &IpcEscalationIdempotencyStoreSelection {
+        &self.idempotency_store_selection
+    }
+
+    /// Borrows the fixed least-authority [`IpcEscalationClockSelection`].
+    #[must_use]
+    pub const fn clock_selection(&self) -> &IpcEscalationClockSelection {
+        &self.clock_selection
+    }
+}
+
+/// Standalone trusted four-slot declaration function binding admitted [`IpcOperatorEscalationSettings`] to `OperatorEscalationIdentifier::Ipc`'s canonical declaration and fixed inner store/clock selections (`XA-03`, `XA-04`, `RO-05`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-03, XA-04, RO-05, BRANCH-DECLARE-ADAPTER-VALID, BRANCH-DECLARE-ADAPTER-REFUSED
+/// // Contract: declare_ipc_operator_escalation admits confined namespaces with leases covering call_deadline_millis and propagates NamespaceOutsideAdapterScope or LeaseShorterThanCallDeadline unchanged.
+/// // Arrange: fieldless deps, admitted local IPC settings (5_000 ms deadline), a valid params pair, and an out-of-scope params pair.
+/// // Act: invoke declare_ipc_operator_escalation on both valid and out-of-scope params.
+/// // Assert: valid params return Ok(DeclareIpcOperatorEscalationSuccessReturn) for OperatorEscalationIdentifier::Ipc; out-of-scope returns Err(NamespaceOutsideAdapterScope).
+/// use adapter_operator_escalation_ipc::declaration::{
+///     DEFAULT_ESCALATION_OUTCOME_RETENTION_MILLIS, DEFAULT_OPERATOR_ESCALATION_IPC_NAMESPACE,
+///     DeclareIpcOperatorEscalationDeps, DeclareIpcOperatorEscalationParams,
+///     IpcOperatorEscalationDeclarationError, declare_ipc_operator_escalation,
+/// };
+/// use adapter_operator_escalation_ipc::settings::{
+///     EscalationSinkEndpoint, EscalationSinkEndpointParams, EscalationSinkTransportKind,
+///     IpcOperatorEscalationDefaultSettingsParams, IpcOperatorEscalationSettings,
+///     IpcOperatorEscalationSettingsSchemaVersion,
+/// };
+/// use idempotency_store_port::declaration::{
+///     IdempotencyNamespace, IdempotencyNamespaceConstructorParams, RetentionAndLeasePolicy,
+///     RetentionAndLeasePolicyConstructorParams,
+/// };
+/// use operator_escalation_port::declaration::OperatorEscalationIdentifier;
+///
+/// // Arrange
+/// let deps = DeclareIpcOperatorEscalationDeps {};
+/// let endpoint = EscalationSinkEndpoint::try_new(EscalationSinkEndpointParams {
+///     transport: EscalationSinkTransportKind::UnixDomainSocket,
+///     address: "/run/chaintorrent/escalation.sock".to_owned(),
+/// })?;
+/// let settings = IpcOperatorEscalationSettings::new_with_defaults(
+///     IpcOperatorEscalationDefaultSettingsParams {
+///         schema_version: IpcOperatorEscalationSettingsSchemaVersion::V1,
+///         sink_endpoint: endpoint,
+///     },
+/// );
+/// let policy = RetentionAndLeasePolicy::try_new(RetentionAndLeasePolicyConstructorParams {
+///     lease_duration_millis: 10_000,
+///     retention_duration_millis: DEFAULT_ESCALATION_OUTCOME_RETENTION_MILLIS,
+/// })?;
+/// let valid_params = DeclareIpcOperatorEscalationParams {
+///     idempotency_namespace: IdempotencyNamespace::try_new(IdempotencyNamespaceConstructorParams {
+///         namespace: DEFAULT_OPERATOR_ESCALATION_IPC_NAMESPACE.to_owned(),
+///     })?,
+///     timing_policy: policy,
+/// };
+/// let invalid_params = DeclareIpcOperatorEscalationParams {
+///     idempotency_namespace: IdempotencyNamespace::try_new(IdempotencyNamespaceConstructorParams {
+///         namespace: "adapter.other_service.stage".to_owned(),
+///     })?,
+///     timing_policy: policy,
+/// };
+///
+/// // Act
+/// let admitted = declare_ipc_operator_escalation(&deps, valid_params, settings.clone())?;
+/// let refused = declare_ipc_operator_escalation(&deps, invalid_params, settings);
+///
+/// // Assert
+/// assert_eq!(admitted.declaration.identifier(), OperatorEscalationIdentifier::Ipc);
+/// assert_eq!(refused, Err(IpcOperatorEscalationDeclarationError::NamespaceOutsideAdapterScope));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn declare_ipc_operator_escalation(
+    deps: &DeclareIpcOperatorEscalationDeps,
+    params: DeclareIpcOperatorEscalationParams,
+    payload: IpcOperatorEscalationSettings,
+) -> DeclareIpcOperatorEscalationReturn {
+    let DeclareIpcOperatorEscalationDeps {} = *deps;
+    let declaration =
+        IpcOperatorEscalationDeclaration::try_new(IpcOperatorEscalationDeclarationParams {
+            settings: payload,
+            idempotency_namespace: params.idempotency_namespace,
+            timing_policy: params.timing_policy,
+        })?;
+
+    tracing::debug!(
+        member = declaration.identifier().name(),
+        idempotency_store = declaration
+            .idempotency_store_selection()
+            .identifier()
+            .name(),
+        clock = declaration.clock_selection().identifier().name(),
+        call_deadline_millis = declaration.settings().call_deadline_millis(),
+        lease_duration_millis = declaration
+            .idempotency_store_selection()
+            .timing_policy()
+            .lease_duration_millis(),
+        "IPC operator escalation adapter declaration admitted"
+    );
+
+    Ok(DeclareIpcOperatorEscalationSuccessReturn { declaration })
+}
+
+const _: DeclareIpcOperatorEscalationFn = declare_ipc_operator_escalation;
+
+impl fmt::Display for IpcOperatorEscalationDeclarationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NamespaceOutsideAdapterScope => write!(
+                f,
+                "operator_escalation_ipc declaration refused: holder idempotency namespace must equal '{OPERATOR_ESCALATION_IPC_NAMESPACE_PREFIX}' or begin with '{OPERATOR_ESCALATION_IPC_NAMESPACE_DOT_PREFIX}'",
+            ),
+            Self::LeaseShorterThanCallDeadline {
+                lease_duration_millis,
+                call_deadline_millis,
+            } => write!(
+                f,
+                "operator_escalation_ipc declaration refused: idempotency lease duration ({lease_duration_millis} ms) must be at least the admitted call deadline ({call_deadline_millis} ms)",
+            ),
+        }
+    }
+}
+
+impl std::error::Error for IpcOperatorEscalationDeclarationError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::NamespaceOutsideAdapterScope | Self::LeaseShorterThanCallDeadline { .. } => None,
+        }
+    }
+}
