@@ -1,0 +1,26 @@
+[package]
+name = "concrete-cipher-aes-256-ctr-fuzz"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+cipher-port = { path = "../../cipher-port" }
+concrete-cipher-aes-256-ctr = { path = "..", features = ["test-support"] }
+libfuzzer-sys = "0.4"
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+serde_json = "1.0"
+
+[[bin]]
+name = "settings"
+path = "fuzz_targets/settings.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]

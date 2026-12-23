@@ -1,7 +1,1 @@
-    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-8\packages\telemetry-capture)
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-8\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-8\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-8\packages\protocol-products)
-    Checking chain-forms-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-8\packages\chain-forms-port)
-    Checking concrete-chain-forms-evm v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-8\packages\concrete-chain-forms-evm)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.16s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.44s

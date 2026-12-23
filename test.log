@@ -1,35 +1,15 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s
-     Running unittests src\lib.rs (.agent\worktrees\wt-8\target\debug\deps\concrete_chain_forms_evm-b272d221ea7a63f0.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.42s
+     Running unittests src\lib.rs (.agent\worktrees\wt-9\target\debug\deps\concrete_cipher_aes_256_ctr-8007567fcbc9bf96.exe)
 
-running 25 tests
-test error::test::recovery_slot_admits_boundary_public_unscoped_evm_single_use_wrappers ... ok
-test error::test::recovery_slot_rejects_secret_backed_and_unrelated_public_wrappers ... ok
-test error::test::error_context_projects_fixed_evm_member_to_port_context ... ok
-test error::test::closed_enums_project_distinct_canonical_names_and_recovery_slot_mappings ... ok
-test error::test_detail::error_detail_upstream_source_is_none_for_all_eight_member_local_variants ... ok
-test error::test_detail::error_detail_projects_kind_input_slot_and_acceptance_slot_across_all_variants ... ok
-test error::test_detail::error_detail_upstream_source_surfaces_all_five_upstream_errors_intact ... ok
-test error::test::closed_enums_and_error_context_strictly_ascend_and_roundtrip_in_btreeset ... ok
-test error::test_diagnostics_and_equality::error_trait_source_surfaces_all_five_upstream_errors_intact ... ok
-test error::test_detail::error_detail_display_formats_secret_free_canonical_spellings_across_all_variants ... ok
-test error::test_diagnostics_and_equality::error_trait_source_is_none_for_all_eight_member_local_variants ... ok
-test error::test_diagnostics_and_equality::test_support_equality_matches_for_identical_classifications_params_parts_and_errors ... ok
-test error::test_diagnostics_and_equality::test_support_equality_detects_mismatches_across_arm_disposition_context_detail_and_inputs ... ok
-test error::test::recovery_slot_admits_signed_intent_and_claim_voucher_products ... ok
-test error::test_error_and_conversion::classification_pre_effect_recovered_projects_pre_effect_disposition_and_inputs ... ok
-test error::test_error_and_conversion::classification_without_input_recovery_projects_disposition_detail_and_empty_inputs ... ok
-test error::test_diagnostics_and_equality::error_debug_and_display_emit_canonical_metadata_without_raw_payload_bytes ... ok
-test error::test_error_and_conversion::error_extract_unconsumed_inputs_returns_empty_on_without_input_recovery ... ok
-test error::test_error_and_conversion::error_into_parts_preserves_all_fields_across_both_classifications ... ok
-test error::test_error_and_conversion::error_new_without_input_recovery_is_pointer_sized_thread_safe_and_empty_inputs ... ok
-test error::test_error_and_conversion::error_non_consuming_accessors_project_context_slots_detail_and_inputs ... ok
-test error::test_family_conversion::error_into_family_without_input_recovery_preserves_context_and_member_downcast ... ok
-test error::test_family_conversion::error_into_family_pre_effect_recovered_moves_inputs_and_preserves_member_downcast ... ok
-test error::test_error_and_conversion::error_extract_unconsumed_inputs_returns_moved_wrappers_on_pre_effect_recovered ... ok
-test error::test_error_and_conversion::error_new_pre_effect_recovered_preserves_all_three_single_use_wrappers ... ok
+running 8 tests
+test settings::test::admit_settings_payload_try_from_admits_empty_json_object ... ok
+test settings::test::admit_settings_admits_empty_object_and_binds_aes_256_ctr_member ... ok
+test settings::test::unexpected_json_value_kind_all_order_and_distinct_names ... ok
+test settings::test::admit_settings_refuses_extra_keys_without_leaking_values ... ok
+test settings::test::admit_settings_refuses_non_object_documents_without_leaking_values ... ok
+test settings::test::admit_settings_payload_try_from_refuses_extra_keys_in_ascending_order ... ok
+test settings::test::admit_settings_payload_try_from_refuses_every_non_object_kind ... ok
+test settings::test::persisted_regressions_and_seeded_malformed_documents_are_refused ... ok
 
-test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
