@@ -1,20 +1,23 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s
-   Doc-tests concrete_signature_ml_dsa_87
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+   Doc-tests concrete_chain_forms_evm
 
-running 12 tests
-test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::MlDsa87SettingsConfigurationRefusal (line 180) ... ok
-test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::MlDsa87SettingsUnexpectedJsonKind (line 16) ... ok
-test packages\concrete-signature-ml-dsa-87\src\error\interface.rs - error::interface::MlDsa87SigningKeyEncoding (line 116) ... ok
-test packages\concrete-signature-ml-dsa-87\src\declaration\interface.rs - declaration::interface::MlDsa87Declaration (line 193) ... ok
-test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::UnexpectedConfigurationKeys (line 126) ... ok
-test packages\concrete-signature-ml-dsa-87\src\error\interface.rs - error::interface::MlDsa87IdentifierDomain (line 21) ... ok
-test packages\concrete-signature-ml-dsa-87\src\declaration\interface.rs - declaration::interface::MlDsa87OperationEntropyRequirement (line 121) ... ok
-test packages\concrete-signature-ml-dsa-87\src\concrete\interface.rs - concrete::interface::MlDsa87SignatureConcrete (line 53) ... ok
-test packages\concrete-signature-ml-dsa-87\src\settings\mod.rs - settings::admit_ml_dsa_87_settings (line 277) ... ok
-test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::MlDsa87Settings (line 86) ... ok
-test packages\concrete-signature-ml-dsa-87\src\error\interface.rs - error::interface::MlDsa87Error (line 384) ... ok
-test packages\concrete-signature-ml-dsa-87\src\concrete\interface.rs - concrete::interface::MlDsa87SignatureConcrete (line 264) ... ok
+running 15 tests
+test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmIntentSignerAuthorityClass (line 200) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\mod.rs - declaration::resolve_evm_chain_forms_declaration (line 350) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\resolvers.rs - declaration::resolvers::EvmChainFormsDeclaration::admit_intent_signer_scheme (line 187) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\resolvers.rs - declaration::resolvers::EvmChainFormsDeclaration::resolve_pop_transcript_family (line 112) ... ok
+test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettingsError (line 131) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\resolvers.rs - declaration::resolvers::EvmChainFormsDeclaration::resolve_delivery_transcript_family (line 18) ... ok
+test packages\concrete-chain-forms-evm\src\settings\mod.rs - settings::admit_evm_chain_forms_settings (line 301) ... ok
+test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettingsRefusalKind (line 56) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmChainFormsDeclarationRefusalKind (line 233) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmPopTranscriptFamily (line 161) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmChainFormsDeclaration (line 297) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmDeliveryTranscriptFamily (line 120) ... ok
+test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettings (line 98) ... ok
+test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::NonObjectJsonKind (line 20) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmChainFormsDeclarationError (line 433) ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 1.97s; merged doctests compilation took 1.78s
+all doctests ran in 1.53s; merged doctests compilation took 1.39s

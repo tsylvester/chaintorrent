@@ -1,30 +1,21 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.45s
-     Running unittests src\lib.rs (.agent\worktrees\fix-resolution-stage-port-telemetry\target\debug\deps\concrete_signature_ml_dsa_87-e63ad5862348eb1a.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running unittests src\lib.rs (.agent\worktrees\wt-11\target\debug\deps\concrete_chain_forms_evm-27613f3d3faa681e.exe)
 
-running 23 tests
-test error::test::closed_error_identifiers_admit_every_known_canonical_name_round_trip ... ok
-test error::test::closed_error_identifiers_refuse_unknown_and_non_canonical_names ... ok
-test error::test::signing_key_descriptor_narrowing_refuses_all_ten_foreign_scheme_forms ... ok
-test error::test::identifier_admission_error_constructs_projects_and_displays_canonical_domain ... ok
-test error::test::signing_key_encoding_narrows_and_projects_both_ml_dsa_87_expanded_forms ... ok
-test error::test::signing_key_encoding_narrows_and_projects_both_ml_dsa_87_seed_forms ... ok
-test error::test_dispositions::disposition_classifies_collaborator_failures_as_pre_effect_failure ... ok
-test error::test_dispositions::disposition_classifies_signature_and_fips204_refusals_as_value_refusal ... ok
-test error::test_dispositions::disposition_preserves_value_refusal_for_inner_entropy_value_refusal ... ok
-test error::test::closed_error_identifiers_spell_and_display_distinct_snake_case_names ... ok
-test error::test::closed_sets_and_narrowing_types_order_strictly_ascending_under_ord_and_btreeset ... ok
-test error::test_error_custody::confined_local_refusals_expose_no_callee_error_or_std_error_source ... ok
-test error::test_error_custody::error_preserves_idempotency_primitive_error_and_chains_error_source ... ok
-test error::test_equality::structural_equality_matches_identical_variants_and_distinguishes_differences ... ok
-test error::test_error_custody::error_preserves_inner_entropy_composition_refusal_and_chains_error_source ... ok
-test error::test_error_custody::error_preserves_inner_entropy_declaration_error_and_chains_error_source ... ok
-test error::test_error_custody::error_preserves_inner_entropy_error_and_chains_error_source ... ok
-test error::test_conversions_and_fmt::display_and_debug_across_all_twenty_two_variants_are_canonical_and_vendor_free ... ok
-test error::test_error_custody::error_preserves_signature_composition_refusals_and_chains_error_source ... ok
-test error::test_error_custody::error_preserves_signature_declaration_error_and_chains_error_source ... ok
-test error::test_projections::error_new_and_projections_cover_all_twenty_two_reason_variants ... ok
-test error::test_signature_error_conversions::into_verify_signature_error_preserves_member_source_and_idempotency_key ... ok
-test error::test_signature_error_conversions::into_sign_signature_error_preserves_member_source_idempotency_key_and_single_use_material ... ok
+running 14 tests
+test declaration::test::evm_declaration_construct_and_static_projections ... ok
+test declaration::test_predicates_and_plan::evm_declaration_plan_params_for_stage_derives_coherent_evm_plan ... ok
+test declaration::test::closed_enums_name_projections_and_shared_t3_digest_flags ... ok
+test declaration::test_predicates_and_plan::evm_declaration_capability_commitment_did_and_handshake_predicates ... ok
+test declaration::test_predicates_and_plan::evm_declaration_single_use_form_admission_and_refusal ... ok
+test declaration::test::closed_set_tables_and_enums_strictly_ascend_and_reproduce_in_btreeset ... ok
+test declaration::test_resolve_entrypoint::resolve_declaration_refuses_non_evm_member_and_emits_telemetry ... ok
+test declaration::test_resolve_entrypoint::resolve_declaration_refuses_non_evm_plan_params_and_emits_telemetry ... ok
+test declaration::test_resolve_entrypoint::resolve_declaration_refuses_inconsistent_evm_plan_params_and_emits_telemetry ... ok
+test declaration::test_resolvers_and_errors::declaration_error_classifies_renders_and_exposes_source_chain ... ok
+test declaration::test_resolve_entrypoint::resolve_declaration_accepts_graph_discovery_and_stage_plan_with_telemetry ... ok
+test declaration::test_resolvers_and_errors::resolve_delivery_transcript_family_across_all_statement_forms_and_purposes ... ok
+test declaration::test_resolvers_and_errors::resolve_pop_transcript_family_across_all_pop_forms ... ok
+test declaration::test_resolvers_and_errors::intent_signer_authority_class_and_admission_across_all_actions_and_schemes ... ok
 
-test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 41 filtered out; finished in 0.00s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
 

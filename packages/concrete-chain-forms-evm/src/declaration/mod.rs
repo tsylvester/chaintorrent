@@ -202,3 +202,345 @@
 //!   Decision: confirms stage plan-parameter consistency with `ChainFormsIdentifier::Evm` (`EvmWords256`, `EvmBytes20`, `EvmUint256`, `eip155`, `BaseDualSigned`), constructs `EvmChainFormsDeclaration::new(EvmChainFormsDeclarationConstructorParams { settings: payload.settings })`, and emits a secret-free direct `tracing` admission event naming `ChainFormsIdentifier::Evm.name()`, `ChainWordLayout::EvmWords256.name()`, and `Caip2ChainNamespace::Eip155.name()` (`CR-09`, `LC-13`, `BS33`, `S32`, `X33`).
 //!   Dependency: `ChainFormsPlanParams::validate` from [`chain_forms_port::declaration`], `EvmChainFormsDeclaration::new`, `EvmChainFormsSettings` from [`crate::settings`], `Caip2ChainNamespace::Eip155` from [`protocol_products::intent_and_voucher_forms`], and direct `tracing` span/event emission.
 //!   Outcome: returns `Ok(EvmChainFormsDeclaration)`.
+
+mod closed_enums;
+mod interface;
+mod member_declaration;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod resolvers;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_predicates_and_plan;
+#[cfg(test)]
+mod test_resolve_entrypoint;
+#[cfg(test)]
+mod test_resolvers_and_errors;
+
+use std::error::Error;
+use std::fmt;
+
+use chain_forms_port::declaration::ChainFormsIdentifier;
+
+pub use interface::{
+    EVM_ADMITTED_CAPABILITY_CHOICES, EVM_ADMITTED_COMMITMENT_SCHEMES,
+    EVM_ADMITTED_COMPATIBILITY_STATEMENT_FORMS, EVM_ADMITTED_DELIVERY_TRANSCRIPT_FORMS,
+    EVM_ADMITTED_DEVICE_REGISTRY_SIGNER_SCHEMES, EVM_ADMITTED_OPERATIONS,
+    EVM_ADMITTED_POP_TRANSCRIPT_FORMS, EVM_ADMITTED_SINGLE_USE_MATERIAL_KINDS,
+    EVM_ADMITTED_STATEMENT_TRANSCRIPT_FORMS, EVM_CHAIN_FORMS_MEMBER_DECLARATION,
+    EVM_PQ_ROTATION_AUTHORITY_SCHEMES, EvmChainFormsDeclaration,
+    EvmChainFormsDeclarationConstructorParams, EvmChainFormsDeclarationDeps,
+    EvmChainFormsDeclarationError, EvmChainFormsDeclarationParams, EvmChainFormsDeclarationPayload,
+    EvmChainFormsDeclarationRefusalKind, EvmChainFormsDeclarationReturn,
+    EvmDeliveryTranscriptFamily, EvmDeliveryTranscriptResolveParams,
+    EvmDeliveryTranscriptResolveReturn, EvmIntentSignerAdmissionReturn,
+    EvmIntentSignerAuthorityClass, EvmIntentSignerCheckParams, EvmPopTranscriptFamily,
+    EvmPopTranscriptResolveParams, EvmPopTranscriptResolveReturn, EvmStagePlanCheck,
+    EvmStagePlanParams, ResolveEvmChainFormsDeclarationFn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    EvmChainFormsDeclarationConstructorParamsOverrides, EvmChainFormsDeclarationDepsOverrides,
+    EvmChainFormsDeclarationOverrides, EvmChainFormsDeclarationParamsOverrides,
+    EvmChainFormsDeclarationPayloadOverrides, EvmDeliveryTranscriptResolveParamsOverrides,
+    EvmIntentSignerCheckParamsOverrides, EvmPopTranscriptResolveParamsOverrides,
+    EvmStagePlanParamsOverrides, build_evm_chain_forms_declaration,
+    build_evm_chain_forms_declaration_constructor_params, build_evm_chain_forms_declaration_deps,
+    build_evm_chain_forms_declaration_params, build_evm_chain_forms_declaration_payload,
+    build_evm_delivery_transcript_resolve_params, build_evm_intent_signer_check_params,
+    build_evm_pop_transcript_resolve_params, build_evm_stage_plan_params,
+    mock_resolve_evm_chain_forms_declaration,
+};
+
+impl EvmChainFormsDeclarationError {
+    /// Exhaustive classification of this pre-fold declaration refusal into [`EvmChainFormsDeclarationRefusalKind`].
+    #[must_use]
+    pub const fn kind(&self) -> EvmChainFormsDeclarationRefusalKind {
+        match self {
+            Self::NonEvmMemberRequested { .. } => {
+                EvmChainFormsDeclarationRefusalKind::MemberMismatch
+            }
+            Self::NonEvmPlanParams { .. } => {
+                EvmChainFormsDeclarationRefusalKind::PlanParamsMemberMismatch
+            }
+            Self::PurposeDisallowedForStatementForm { .. } => {
+                EvmChainFormsDeclarationRefusalKind::DisallowedDeliveryPurpose
+            }
+            Self::PairwisePopDisallowedOnChain { .. } => {
+                EvmChainFormsDeclarationRefusalKind::PairwisePopRefusal
+            }
+            Self::IntentSignerSchemeRefused { .. } => {
+                EvmChainFormsDeclarationRefusalKind::SignerAuthorityRefusal
+            }
+            Self::PortDeclaration(_) => EvmChainFormsDeclarationRefusalKind::PortDeclarationFailure,
+        }
+    }
+
+    /// Always returns [`ChainFormsIdentifier::Evm`], making a non-`Evm` expected identifier unrepresentable.
+    #[must_use]
+    pub const fn expected_member(&self) -> ChainFormsIdentifier {
+        ChainFormsIdentifier::Evm
+    }
+}
+
+impl fmt::Display for EvmChainFormsDeclarationError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let kind = self.kind().name();
+        let expected = self.expected_member().name();
+        match self {
+            Self::NonEvmMemberRequested { actual } => write!(
+                formatter,
+                "Stage-1 Base EVM chain-forms declaration refusal `{kind}`: expected member `{expected}`, got `{}`",
+                actual.name(),
+            ),
+            Self::NonEvmPlanParams { actual } => write!(
+                formatter,
+                "Stage-1 Base EVM chain-forms declaration refusal `{kind}`: expected stage plan member `{expected}`, got `{}`",
+                actual.name(),
+            ),
+            Self::PurposeDisallowedForStatementForm {
+                statement_form,
+                purpose,
+            } => write!(
+                formatter,
+                "Stage-1 Base EVM chain-forms declaration refusal `{kind}` for member `{expected}`: statement form `{}` disallows purpose `{}`",
+                statement_form.name(),
+                purpose.name(),
+            ),
+            Self::PairwisePopDisallowedOnChain { pop_form } => write!(
+                formatter,
+                "Stage-1 Base EVM chain-forms declaration refusal `{kind}` for member `{expected}`: off-chain pairwise PoP `{}` is disallowed on-chain",
+                pop_form.name(),
+            ),
+            Self::IntentSignerSchemeRefused {
+                scheme_id,
+                action_kind,
+            } => write!(
+                formatter,
+                "Stage-1 Base EVM chain-forms declaration refusal `{kind}` for member `{expected}`: scheme `{}` lacks authority for intent action `{}`",
+                scheme_id.name(),
+                action_kind.name(),
+            ),
+            Self::PortDeclaration(error) => write!(
+                formatter,
+                "Stage-1 Base EVM chain-forms declaration refusal `{kind}` for member `{expected}`: {error}",
+            ),
+        }
+    }
+}
+
+impl Error for EvmChainFormsDeclarationError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::PortDeclaration(error) => Some(error),
+            Self::NonEvmMemberRequested { .. }
+            | Self::NonEvmPlanParams { .. }
+            | Self::PurposeDisallowedForStatementForm { .. }
+            | Self::PairwisePopDisallowedOnChain { .. }
+            | Self::IntentSignerSchemeRefused { .. } => None,
+        }
+    }
+}
+
+/// Trusted standalone four-slot pre-fold declaration entrypoint resolving [`EvmChainFormsDeclaration`] for declaration-graph discovery or validated Stage-1 `Base` EVM stage plans, emitting secret-free direct `tracing` spans and outcome events (`CR-09`, `LC-13`, `BS33`, `S32`, `X33`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-RESOLVE-DECLARATION-REFUSE-NON-EVM-MEMBER, BRANCH-RESOLVE-DECLARATION-REFUSE-NON-EVM-PLAN-PARAMS, BRANCH-RESOLVE-DECLARATION-REFUSE-INCONSISTENT-PLAN-PARAMS, BRANCH-RESOLVE-DECLARATION-ACCEPT-GRAPH-DISCOVERY, BRANCH-RESOLVE-DECLARATION-ACCEPT-STAGE-PLAN
+/// // Contract: resolve_evm_chain_forms_declaration refuses Pq member routing, refuses Pq stage plans, surfaces ChainFormsDeclarationError on inconsistent Evm stage plans, and admits GraphDiscoveryOnly and validated Evm StagePlan requests.
+/// // Arrange: fieldless deps, admitted EvmChainFormsSettings payload, one Pq plan, one inconsistent Evm plan, and one valid Evm plan.
+/// // Act: call resolve_evm_chain_forms_declaration across all five resolution branches.
+/// // Assert: Pq routing returns NonEvmMemberRequested, Pq plan returns NonEvmPlanParams, inconsistent Evm plan returns PortDeclaration(InconsistentPlanParams), and both GraphDiscoveryOnly and valid Evm StagePlan return Ok(EvmChainFormsDeclaration).
+/// use chain_forms_port::declaration::{
+///     ChainFormsDeclarationError, ChainFormsIdentifier, ChainFormsPlanConstructorParams,
+///     ChainFormsPlanParams, ChainWordLayout, ContentTermsFormExpectation, HashCardFormExpectation,
+///     PaymentAssetFormExpectation,
+/// };
+/// use concrete_chain_forms_evm::declaration::{
+///     EvmChainFormsDeclarationDeps, EvmChainFormsDeclarationError, EvmChainFormsDeclarationParams,
+///     EvmChainFormsDeclarationPayload, EvmStagePlanCheck, resolve_evm_chain_forms_declaration,
+/// };
+/// use concrete_chain_forms_evm::settings::{
+///     EvmChainFormsSettings, EvmChainFormsSettingsConstructorParams,
+/// };
+/// use protocol_products::compatibility_suite::ReleaseCompatibilitySetFormDescriptor;
+/// use protocol_products::deployment_identity::SettlementTierIdentifier;
+///
+/// // Arrange
+/// let deps = EvmChainFormsDeclarationDeps {};
+/// let payload = EvmChainFormsDeclarationPayload {
+///     settings: EvmChainFormsSettings::new(EvmChainFormsSettingsConstructorParams {}),
+/// };
+/// let valid_evm_plan = ChainFormsPlanParams::for_identifier(ChainFormsPlanConstructorParams {
+///     identifier: ChainFormsIdentifier::Evm,
+///     release_compatibility_form: ReleaseCompatibilitySetFormDescriptor::DualStage,
+///     expected_settlement_tier_floor: SettlementTierIdentifier::Soft,
+///     expected_hash_card_form: HashCardFormExpectation::Unconstrained,
+///     expected_content_terms_form: ContentTermsFormExpectation::Unconstrained,
+///     expected_payment_asset_form: PaymentAssetFormExpectation::Unconstrained,
+/// });
+/// let pq_plan = ChainFormsPlanParams::for_identifier(ChainFormsPlanConstructorParams {
+///     identifier: ChainFormsIdentifier::Pq,
+///     release_compatibility_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
+///     expected_settlement_tier_floor: SettlementTierIdentifier::Soft,
+///     expected_hash_card_form: HashCardFormExpectation::Unconstrained,
+///     expected_content_terms_form: ContentTermsFormExpectation::Unconstrained,
+///     expected_payment_asset_form: PaymentAssetFormExpectation::Unconstrained,
+/// });
+/// let mut inconsistent_evm_plan = valid_evm_plan;
+/// inconsistent_evm_plan.expected_word_layout = ChainWordLayout::PqWords512;
+///
+/// // Act
+/// let wrong_member = resolve_evm_chain_forms_declaration(
+///     &deps,
+///     EvmChainFormsDeclarationParams {
+///         expected_member: ChainFormsIdentifier::Pq,
+///         stage_plan_check: EvmStagePlanCheck::GraphDiscoveryOnly,
+///     },
+///     payload,
+/// );
+/// let wrong_plan_member = resolve_evm_chain_forms_declaration(
+///     &deps,
+///     EvmChainFormsDeclarationParams {
+///         expected_member: ChainFormsIdentifier::Evm,
+///         stage_plan_check: EvmStagePlanCheck::StagePlan(pq_plan),
+///     },
+///     payload,
+/// );
+/// let inconsistent = resolve_evm_chain_forms_declaration(
+///     &deps,
+///     EvmChainFormsDeclarationParams {
+///         expected_member: ChainFormsIdentifier::Evm,
+///         stage_plan_check: EvmStagePlanCheck::StagePlan(inconsistent_evm_plan),
+///     },
+///     payload,
+/// );
+/// let discovery = resolve_evm_chain_forms_declaration(
+///     &deps,
+///     EvmChainFormsDeclarationParams {
+///         expected_member: ChainFormsIdentifier::Evm,
+///         stage_plan_check: EvmStagePlanCheck::GraphDiscoveryOnly,
+///     },
+///     payload,
+/// )?;
+/// let stage_plan = resolve_evm_chain_forms_declaration(
+///     &deps,
+///     EvmChainFormsDeclarationParams {
+///         expected_member: ChainFormsIdentifier::Evm,
+///         stage_plan_check: EvmStagePlanCheck::StagePlan(valid_evm_plan),
+///     },
+///     payload,
+/// )?;
+///
+/// // Assert
+/// assert_eq!(
+///     wrong_member,
+///     Err(EvmChainFormsDeclarationError::NonEvmMemberRequested {
+///         actual: ChainFormsIdentifier::Pq,
+///     }),
+/// );
+/// assert_eq!(
+///     wrong_plan_member,
+///     Err(EvmChainFormsDeclarationError::NonEvmPlanParams {
+///         actual: ChainFormsIdentifier::Pq,
+///     }),
+/// );
+/// assert_eq!(
+///     inconsistent,
+///     Err(EvmChainFormsDeclarationError::PortDeclaration(
+///         ChainFormsDeclarationError::InconsistentPlanParams {
+///             identifier: ChainFormsIdentifier::Evm,
+///         },
+///     )),
+/// );
+/// assert_eq!(discovery, stage_plan);
+/// assert_eq!(discovery.member_identifier(), ChainFormsIdentifier::Evm);
+/// # Ok::<(), EvmChainFormsDeclarationError>(())
+/// ```
+pub fn resolve_evm_chain_forms_declaration(
+    deps: &EvmChainFormsDeclarationDeps,
+    params: EvmChainFormsDeclarationParams,
+    payload: EvmChainFormsDeclarationPayload,
+) -> EvmChainFormsDeclarationReturn {
+    let EvmChainFormsDeclarationDeps {} = *deps;
+    let span = tracing::debug_span!(
+        "resolve_evm_chain_forms_declaration",
+        expected_member = ChainFormsIdentifier::Evm.name(),
+        routed_member = params.expected_member.name(),
+    );
+    let _entered = span.enter();
+
+    match params.expected_member {
+        ChainFormsIdentifier::Evm => {}
+        ChainFormsIdentifier::Pq => {
+            tracing::warn!(
+                expected_member = ChainFormsIdentifier::Evm.name(),
+                actual_member = ChainFormsIdentifier::Pq.name(),
+                refusal_kind = EvmChainFormsDeclarationRefusalKind::MemberMismatch.name(),
+                "refused non-evm chain-forms member routed to Stage-1 Base EVM declaration resolution",
+            );
+            return Err(EvmChainFormsDeclarationError::NonEvmMemberRequested {
+                actual: ChainFormsIdentifier::Pq,
+            });
+        }
+    }
+
+    match params.stage_plan_check {
+        EvmStagePlanCheck::GraphDiscoveryOnly => {
+            let declaration =
+                EvmChainFormsDeclaration::new(EvmChainFormsDeclarationConstructorParams {
+                    settings: payload.settings,
+                });
+            tracing::debug!(
+                member = declaration.member_identifier().name(),
+                word_layout = declaration.word_layout().name(),
+                caip2_namespace = declaration.caip2_namespace().name(),
+                "resolved Stage-1 Base EVM chain-forms static member declaration for graph discovery",
+            );
+            Ok(declaration)
+        }
+        EvmStagePlanCheck::StagePlan(plan_params) => {
+            match plan_params.expected_chain_forms {
+                ChainFormsIdentifier::Evm => {}
+                ChainFormsIdentifier::Pq => {
+                    tracing::warn!(
+                        expected_member = ChainFormsIdentifier::Evm.name(),
+                        actual_member = ChainFormsIdentifier::Pq.name(),
+                        refusal_kind =
+                            EvmChainFormsDeclarationRefusalKind::PlanParamsMemberMismatch.name(),
+                        "refused non-evm stage plan parameters routed to Stage-1 Base EVM declaration resolution",
+                    );
+                    return Err(EvmChainFormsDeclarationError::NonEvmPlanParams {
+                        actual: ChainFormsIdentifier::Pq,
+                    });
+                }
+            }
+
+            if let Err(error) = plan_params.validate() {
+                tracing::warn!(
+                    expected_member = ChainFormsIdentifier::Evm.name(),
+                    refusal_kind =
+                        EvmChainFormsDeclarationRefusalKind::PortDeclarationFailure.name(),
+                    "refused inconsistent Stage-1 Base EVM stage plan parameters",
+                );
+                return Err(EvmChainFormsDeclarationError::PortDeclaration(error));
+            }
+
+            let declaration =
+                EvmChainFormsDeclaration::new(EvmChainFormsDeclarationConstructorParams {
+                    settings: payload.settings,
+                });
+            tracing::debug!(
+                member = declaration.member_identifier().name(),
+                word_layout = declaration.word_layout().name(),
+                caip2_namespace = declaration.caip2_namespace().name(),
+                "resolved Stage-1 Base EVM chain-forms static member declaration for validated stage plan",
+            );
+            Ok(declaration)
+        }
+    }
+}
+
+const _: ResolveEvmChainFormsDeclarationFn = resolve_evm_chain_forms_declaration;
