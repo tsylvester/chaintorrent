@@ -1,7 +1,7 @@
 # Proposed Correction: Add Narrowed `ValidatedIntakeConfigurationRefusalDetail` and Infallible `ConfigurationRefusal::from_intake` to `plan-orchestrator/src/error`
 
 - **Kind:** `proposed correction`
-- **Status:** `proposed`
+- **Status:** `released`
 - **Source:** Discovery from `validate` (`7e6b2b0d`) on Story 1 `packages/plan-orchestrator/src/plan_intake`, analyzed against built `packages/plan-orchestrator/src/error` (`8877d97d`) by `correction` (`9cd29d40`)
 - **Affected built folder:** `packages/plan-orchestrator/src/error` (not a coupled revision set; downstream `packages/plan-orchestrator/src/plan_intake` is still plan-only)
 - **Planning-document edits (`docs/planning`):** None required

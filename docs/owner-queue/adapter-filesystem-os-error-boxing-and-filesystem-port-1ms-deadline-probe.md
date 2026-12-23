@@ -1,7 +1,7 @@
 # Proposed Correction: Box `OsFilesystemError` State Under `clippy::result_large_err` and Admit `1` ms Physical Storage Deadline Expiry in `run_filesystem_consumer_contract`
 
 - **Kind:** `proposed correction`
-- **Status:** `proposed`
+- **Status:** `released`
 - **Source:** Discovery report from `implement` (`287b9590`) on Story 1 `packages/adapter-filesystem-os/src/adapter`, analyzed by `correction` (`02be8b3a`)
 - **Affected built folders:** `packages/adapter-filesystem-os/src/error`, `packages/filesystem-port/src/call` (independent; not a coupled revision set)
 - **Planning-document edits (`docs/planning`):** None required
