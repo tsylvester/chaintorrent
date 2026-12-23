@@ -2,7 +2,7 @@
 
 Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./README.md](./README.md)
 
-**Role & granularity.** Root shared-product wrappers (`boundary-wrappers` privately consuming `zeroize` + `tiny-keccak`), fixed canonical-format field and EVM ABI codecs (`canonical-codec` privately wrapping pure-data `alloy-primitives` + `alloy-sol-types` with zero plan-selected implementations and zero leaked vendor types, excluded from workflow orchestrators, `+ fuzz/fuzz_targets/*.rs`), and multi-family protocol boundary products (`protocol-products` defining closed bounded form descriptors, additive-versioned private encodings, encoders, receipt decoders, `proptest` `test-support` generators, and `fuzz/fuzz_targets/<folder>.rs`).
+**Role & granularity.** Root shared-product wrappers (`boundary-wrappers` privately consuming `zeroize` + `tiny-keccak`), fixed canonical-format field and EVM ABI codecs (`canonical-codec` privately wrapping pure-data `alloy-primitives` + `alloy-sol-types` with zero plan-selected implementations and zero leaked vendor types, excluded from workflow orchestrators, `+ fuzz/fuzz_targets/*.rs`), the single shared workspace test-support telemetry-capture package (`telemetry-capture`, zero workspace package dependencies, exported behind `feature = "test-support"`, built directly on pinned `tracing` `0.1.45`, consumed strictly via `[dev-dependencies]` or optional `test-support`), and multi-family protocol boundary products (`protocol-products` defining closed bounded form descriptors, additive-versioned private encodings, encoders, receipt decoders, `proptest` `test-support` generators, and `fuzz/fuzz_targets/<folder>.rs`).
 Also owns the concrete-only plan-selectable pure-Rust algebraic-capability packages (`lattice-capability`, `pairing-capability`, `hash-to-scalar-capability` with both `cshake256_scalar` and `keccak256_scalar`, and `pairing-protocol-capability`, declaring deterministic `criterion` `bench.rs` microbenchmarks), mapped at flat `<package>/<folder>` **source-unit** resolution with zero process-boundary dependencies and zero upstream subgroup imports.
 
 ---
@@ -22,6 +22,7 @@ None (root subgroup).
 | `boundary-wrappers/idempotency_primitives` | Shared-product: `StageIdempotencyKey` carrying issue time, monotonic `FencingToken`, `InputFingerprint`, and additive-versioned data-only settlement outcome-record envelope primitives | `boundary-wrappers/secret_wrapper` | XA-03 idempotency key, lease token, and data-only outcome primitives |
 | `canonical-codec/field_frame` | Fixed canonical-format: `FieldFrame` and `ICanonicalWordCodec` (`&self, params, payload`) deterministic field-count/kind framing, 512-bit big-endian vs. little-endian boundary checks (`BS33`), lowest-index form refusals (`proptest` generators + `fuzz/fuzz_targets/field_frame.rs`) | nothing | XA-01, CR-03, CR-04, CR-09, BS33 canonical field-frame bounds and lowest-index kind refusal |
 | `canonical-codec/evm_abi` | Fixed canonical-format: `EvmAbiCodec` (`ICanonicalWordCodec`) 32-byte word EVM canonical ABI codec privately wrapping pure-data `alloy-primitives` + `alloy-sol-types` (`FixedBytes<20>` as `bytes20`, two-word `bytes64`, zero leaked vendor types, excluded from orchestrators; `+ fuzz/fuzz_targets/evm_abi.rs`) | `canonical-codec/field_frame` | XA-01, CR-09, LC-13 EVM 32-byte word canonical ABI round trips and malformed-byte rejection |
+| `telemetry-capture/capture` | See [telemetry-capture/capture ownership](#telemetry-capturecapture-ownership) below | nothing | RO-04, RO-05, XA-07 shared thread-routed global `tracing::Subscriber`, drop/panic-safe arming guard, `rebuild_interest_cache()`, and unarmed-first-callsite regression proof |
 | `protocol-products/deployment_identity` | Shared-product: registry-assigned non-reusable `bytes64` `DeploymentId` (`FF-04`), `CompatibilitySuiteId`, `ParameterSetDigest`, `PrincipalId` (`bytes20` EVM / `bytes64` `Chain_PQ` `LC04`), `EntitlementId`, `IntervalIndex`, `SettlementTierIdentifier` (`Included`, `Soft`, `Hard`, `Settled`), `CAIP-19` `bytes64` `PaymentAssetId`, and `ContentTermsProduct` (`LI-01`) wrappers, encoders, receipt decoders, `proptest` generators, and `fuzz/fuzz_targets/deployment_identity.rs` | `boundary-wrappers/secret_wrapper`, `boundary-wrappers/single_use_wrapper`, `canonical-codec/field_frame`, `canonical-codec/evm_abi` | IC-05, IC-09, FF-04, LC-04, LC-10, LI-01, XA-01 typed deployment, principal, tier, payment-asset, and content-terms forms |
 | `protocol-products/piece_geometry` | Shared-product: `GroupIndex`, piece size, piece-group size, and checked-overflow addressable extent alignment product wrappers, encoders, receipt decoders, `proptest` generators, and `fuzz/fuzz_targets/piece_geometry.rs` | `canonical-codec/field_frame`, `canonical-codec/evm_abi` | CR-01, CR-06, XA-01 deterministic checked-overflow piece and piece-group geometry alignment |
 | `protocol-products/merkle_commitment` | See [protocol-products/merkle_commitment ownership](#protocol-productsmerkle_commitment-ownership) below | `boundary-wrappers/secret_wrapper`, `canonical-codec/field_frame`, `canonical-codec/evm_abi` | CR-02, EC-02, SW-04, XA-01 64-byte Merkle root, outboard, slice, and challenge product forms |
@@ -53,6 +54,11 @@ None (root subgroup).
 | `pairing-protocol-capability/elgamal_envelope` | Algebraic-capability: generic dual-secret pairing ElGamal recipient envelope and Schnorr proof-of-possession arithmetic generic over `IPairingCapability` and `IHashToScalarCapability` | `boundary-wrappers/secret_wrapper`, `boundary-wrappers/single_use_wrapper`, `protocol-products/credential_forms`, `protocol-products/envelope_and_pop_forms`, `pairing-capability/pairing_trait`, `hash-to-scalar-capability/scalar_hash_trait` | CR-04, LC-08 generic classical pairing ElGamal and Schnorr PoP operations |
 | `pairing-protocol-capability/schnorr_prover` | Algebraic-capability: generic `E_o`-chained Schnorr Fiat–Shamir mint/transfer prover (`G2`-direct and `BN254` `G2`-first-message forms) and transcript builder generic over `IPairingCapability` and `IHashToScalarCapability` | `boundary-wrappers/secret_wrapper`, `boundary-wrappers/single_use_wrapper`, `protocol-products/deployment_identity`, `protocol-products/merkle_commitment`, `protocol-products/key_commitment`, `protocol-products/credential_forms`, `protocol-products/envelope_and_pop_forms`, `protocol-products/delivery_statements`, `pairing-capability/pairing_trait`, `hash-to-scalar-capability/scalar_hash_trait`, `pairing-protocol-capability/bb1_kem`, `pairing-protocol-capability/elgamal_envelope` | CR-09, CD-01, CD-02 generic classical Schnorr delivery-proof prover |
 | `pairing-protocol-capability/schnorr_verifier` | Algebraic-capability: generic dual-form (`G2`-direct MSM and `BN254` hash-weighted pairing-product) Schnorr delivery-proof reference verifier generic over `IPairingCapability` and `IHashToScalarCapability` | `protocol-products/envelope_and_pop_forms`, `protocol-products/delivery_statements`, `pairing-capability/pairing_trait`, `hash-to-scalar-capability/scalar_hash_trait`, `pairing-protocol-capability/schnorr_prover` | CR-09, CD-03 generic classical Schnorr dual-form reference verifier |
+
+#### telemetry-capture/capture ownership
+
+- Sole workspace test-support package owning the recording `tracing::Subscriber`, its `OnceLock` + `set_global_default` installation (panicking with the `Err` message on failure), `register_callsite -> Interest::sometimes()`, `max_level_hint -> None`, `enabled -> is_current_thread_armed()`, thread-local arming guard disarming on drop and panic unwind with caller target filter and bounded record limit failing the test on overflow, `tracing::callsite::rebuild_interest_cache()` at every arm, consumer-agnostic recorded span/event data types, and deterministic unarmed-first-callsite regression proof ([telemetry-capture.md](../../agents/standards/testing/tests/telemetry-capture.md), [placement.md](../../agents/standards/structure/boundaries/placement.md)).
+- Zero workspace package dependencies; built directly on lockfile-pinned `tracing` (`0.1.45`, minimal `std` feature, zero new third-party capture crate under [third-party-capabilities.md](../../agents/standards/families/third-party-capabilities.md)); exports items strictly behind `feature = "test-support"`, consumed solely via `[dev-dependencies]` (or optional `test-support`) with zero production consumers.
 
 #### protocol-products/merkle_commitment ownership
 
@@ -89,6 +95,11 @@ flowchart TB
         cc_frame["canonical-codec/field_frame"]
         cc_evm["canonical-codec/evm_abi"]
         cc_frame --> cc_evm
+    end
+
+    subgraph tc_pkg["telemetry-capture (test-support)"]
+        direction TB
+        tc_cap["telemetry-capture/capture"]
     end
 
     subgraph prod_pkg["protocol-products (shared-product)"]
@@ -225,6 +236,15 @@ flowchart TB
     pp_suite --> d_wf
     bw_idem --> d_shells
     pp_suite --> d_shells
+    tc_cap -.->|test-support| d_proc
+    tc_cap -.->|test-support| d_crypto
+    tc_cap -.->|test-support| d_ledg
+    tc_cap -.->|test-support| d_hostp
+    tc_cap -.->|test-support| d_cconc
+    tc_cap -.->|test-support| d_swad
+    tc_cap -.->|test-support| d_hcad
+    tc_cap -.->|test-support| d_wf
+    tc_cap -.->|test-support| d_shells
 ```
 
 ---
@@ -262,6 +282,30 @@ flowchart TB
   - [signature-and-chain-forms-concretes.md — Import: canonical-codec](./signature-and-chain-forms-concretes.md#import-canonical-codec)
   - [swarm-and-storage-adapters.md — Import: canonical-codec](./swarm-and-storage-adapters.md#import-canonical-codec)
   - [host-custody-and-submission-adapters.md — Import: canonical-codec](./host-custody-and-submission-adapters.md#import-canonical-codec)
+
+### Export: telemetry-capture
+- **Producers:** `telemetry-capture/capture` (strictly behind `feature = "test-support"`, consumed solely via `[dev-dependencies]` or optional `test-support`; zero production consumers)
+- **Downstream consumers:**
+  - [process-and-custody-ports.md — Import: telemetry-capture](./process-and-custody-ports.md#import-telemetry-capture)
+  - [cryptographic-delivery-families.md — Import: telemetry-capture](./cryptographic-delivery-families.md#import-telemetry-capture)
+  - [ledger-and-swarm-ports.md — Import: telemetry-capture](./ledger-and-swarm-ports.md#import-telemetry-capture)
+  - [host-and-stage-ports.md — Import: telemetry-capture](./host-and-stage-ports.md#import-telemetry-capture)
+  - [host-service-and-redirect-ports.md — Import: telemetry-capture](./host-service-and-redirect-ports.md#import-telemetry-capture)
+  - [cas-package-and-ingest-ports.md — Import: telemetry-capture](./cas-package-and-ingest-ports.md#import-telemetry-capture)
+  - [custody-and-identity-ports.md — Import: telemetry-capture](./custody-and-identity-ports.md#import-telemetry-capture)
+  - [settlement-and-claim-ports.md — Import: telemetry-capture](./settlement-and-claim-ports.md#import-telemetry-capture)
+  - [consumption-and-delivery-stage-ports.md — Import: telemetry-capture](./consumption-and-delivery-stage-ports.md#import-telemetry-capture)
+  - [resolution-install-and-publish-stage-ports.md — Import: telemetry-capture](./resolution-install-and-publish-stage-ports.md#import-telemetry-capture)
+  - [cryptographic-and-process-concretes.md — Import: telemetry-capture](./cryptographic-and-process-concretes.md#import-telemetry-capture)
+  - [process-and-custody-adapters.md — Import: telemetry-capture](./process-and-custody-adapters.md#import-telemetry-capture)
+  - [signature-and-chain-forms-concretes.md — Import: telemetry-capture](./signature-and-chain-forms-concretes.md#import-telemetry-capture)
+  - [kem-concretes.md — Import: telemetry-capture](./kem-concretes.md#import-telemetry-capture)
+  - [envelope-concretes.md — Import: telemetry-capture](./envelope-concretes.md#import-telemetry-capture)
+  - [delivery-proof-concretes.md — Import: telemetry-capture](./delivery-proof-concretes.md#import-telemetry-capture)
+  - [swarm-and-storage-adapters.md — Import: telemetry-capture](./swarm-and-storage-adapters.md#import-telemetry-capture)
+  - [host-custody-and-submission-adapters.md — Import: telemetry-capture](./host-custody-and-submission-adapters.md#import-telemetry-capture)
+  - [workflows-and-composition.md — Import: telemetry-capture](./workflows-and-composition.md#import-telemetry-capture)
+  - [shells-services-and-release.md — Import: telemetry-capture](./shells-services-and-release.md#import-telemetry-capture)
 
 ### Export: protocol-products
 - **Producers:** `protocol-products/deployment_identity`, `protocol-products/piece_geometry`, `protocol-products/merkle_commitment`, `protocol-products/key_commitment`, `protocol-products/swarm_locators`, `protocol-products/credential_forms`, `protocol-products/capsule_and_key_forms`, `protocol-products/envelope_and_pop_forms`, `protocol-products/delivery_statements`, `protocol-products/intent_and_voucher_forms`, `protocol-products/compatibility_suite`

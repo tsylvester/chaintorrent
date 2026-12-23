@@ -17,6 +17,10 @@ Also maps the unshipped developer-only empirical calibration composition root (`
 - **Upstream source:** [foundation-and-core-primitives.md — Export: protocol-products](./foundation-and-core-primitives.md#export-protocol-products)
 - **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
 
+### Import: telemetry-capture
+- **Upstream source:** [foundation-and-core-primitives.md — Export: telemetry-capture](./foundation-and-core-primitives.md#export-telemetry-capture)
+- **Consumed by (`dev-dependencies` / `test-support` only):** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+
 ### Import: entropy-port
 - **Upstream source:** [process-and-custody-ports.md — Export: entropy-port](./process-and-custody-ports.md#export-entropy-port)
 - **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
@@ -244,7 +248,7 @@ Also maps the unshipped developer-only empirical calibration composition root (`
 ```mermaid
 flowchart TB
     subgraph upstream["Upstream Peer Imports"]
-        u_ports["Upstream Shared Products & Family Ports (foundation, process/custody, crypto, ledger/swarm, host/stage)"]
+        u_ports["Upstream Shared Products, Test-Support Telemetry Capture & Family Ports (foundation, process/custody, crypto, ledger/swarm, host/stage)"]
         u_impls["Upstream Concrete & Adapter Packages (cryptographic/process, swarm/storage, host/custody/settlement/stage)"]
         u_orch["workflows-and-composition.md (plan-orchestrator, settings-catalogue, installer-and-daemon-roots)"]
     end
