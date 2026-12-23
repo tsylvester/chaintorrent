@@ -70,6 +70,7 @@ members = [
     "packages/signature-port",
     "packages/storage-port",
     "packages/submission-port",
+    "packages/telemetry-capture",
     "packages/transport-port",
     "packages/wallet-port",
 ]
