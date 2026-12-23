@@ -1,0 +1,1 @@
+//! Strict zero-setting configuration admission refusing extra configuration keys for `BLS12-381` `arkworks` recipient ElGamal and Schnorr proof-of-possession envelope concrete over [`envelope_port::declaration`].
