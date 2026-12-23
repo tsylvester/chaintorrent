@@ -1,12 +1,14 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
-   Doc-tests concrete_signature_secp256k1
+   Compiling adapter-operator-escalation-ipc v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ipc-settings\packages\adapter-operator-escalation-ipc)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.76s
+   Doc-tests adapter_operator_escalation_ipc
 
-running 4 tests
-test packages\concrete-signature-secp256k1\src\settings\interface.rs - settings::interface::Secp256k1Settings (line 112) ... ok
-test packages\concrete-signature-secp256k1\src\settings\interface.rs - settings::interface::Secp256k1SettingsNonObjectKind (line 20) ... ok
-test packages\concrete-signature-secp256k1\src\settings\interface.rs - settings::interface::Secp256k1SettingsDocument (line 59) ... ok
-test packages\concrete-signature-secp256k1\src\settings\mod.rs - settings::admit_secp256k1_settings (line 252) ... ok
+running 5 tests
+test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcOperatorEscalationDeclaration (line 219) ... ok
+test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcEscalationIdempotencyStoreSelection (line 68) ... ok
+test packages\adapter-operator-escalation-ipc\src\declaration\mod.rs - declaration::declare_ipc_operator_escalation (line 355) ... ok
+test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcOperatorEscalationDeclarationError (line 354) ... ok
+test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcEscalationClockSelection (line 163) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.02s
 
-all doctests ran in 1.54s; merged doctests compilation took 1.43s
+all doctests ran in 2.11s; merged doctests compilation took 1.97s
