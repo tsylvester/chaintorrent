@@ -1,27 +1,23 @@
-   Compiling settings-catalogue v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-3\packages\settings-catalogue)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.17s
-     Running unittests src\lib.rs (.agent\worktrees\wt-3\target\debug\deps\settings_catalogue-67cd0ac4d3066f0d.exe)
+   Compiling concrete-signature-p256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-5\packages\concrete-signature-p256)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.94s
+     Running unittests src\lib.rs (.agent\worktrees\wt-5\target\debug\deps\concrete_signature_p256-e05cf3425ff38463.exe)
 
-running 19 tests
-test declaration::test::identifier_spellings_and_wire_codes_match_canonical_tables ... ok
-test declaration::test_descriptors::bandwidth_limit_and_descriptor_enforce_ro07_bounds_and_projections ... ok
-test declaration::test_catalogue::catalogue_entry_authority_tier_and_linkage_predicates_match_contract ... ok
-test declaration::test_descriptors::idle_cpu_limit_and_descriptor_enforce_ro07_bounds_and_projections ... ok
-test declaration::test_descriptors::seeding_schedule_window_enforces_day_bounds_and_strict_ordering ... ok
-test declaration::test_descriptors::loopback_port_and_quorum_endpoint_count_enforce_upstream_bounds ... ok
-test declaration::test_admissions::settings_declaration_error_display_and_source_are_secret_free_and_leaf ... ok
-test declaration::test_catalogue::store_root_projection_is_bijective_over_all_six_st02_roots ... ok
-test declaration::test_predicates::apply_mode_predicates_classify_restart_migration_and_mutability ... ok
-test declaration::test_intake_and_deadlines::pre_parse_intake_bounds_and_adapter_deadlines_enforce_upstream_ceilings ... ok
-test declaration::test_predicates::consent_item_predicates_classify_availability_install_presence_and_setting_links ... ok
-test declaration::test_operational_configs::hedged_timing_peer_limits_and_worker_pools_enforce_all_bounds ... ok
-test declaration::test_predicates::exposure_predicates_classify_mvp_editability_and_install_visibility ... ok
-test declaration::test_catalogue::catalogue_entries_align_with_setting_identifier_and_cover_every_domain ... ok
-test declaration::test_admissions::all_closed_set_identifiers_roundtrip_and_fail_closed_on_unknown_inputs ... ok
-test declaration::test_catalogue::default_settings_snapshot_populates_all_seventy_secret_free_defaults ... ok
-test declaration::test_predicates::network_profile_projects_onto_upstream_chain_and_protocol_identifiers ... ok
-test declaration::test_predicates::trace_export_target_enforces_zero_rtt_rejecting_tls13_profile_presence ... ok
-test declaration::test::closed_set_identifiers_and_descriptors_follow_canonical_ord_and_all_order ... ok
+running 15 tests
+test error::test_acceptance_slots::non_acceptance_reasons_report_no_receipt_refusal_slot ... ok
+test error::test_acceptance_slots::verify_acceptance_refusal_slot_partitions_all_twenty_four_refusals ... ok
+test error::test_acceptance_slots::sign_acceptance_refusal_slot_partitions_all_twenty_four_refusals ... ok
+test error::test::closed_error_identifiers_project_distinct_canonical_snake_case_spellings ... ok
+test error::test::new_seals_sign_and_verify_errors_and_projects_metadata ... ok
+test error::test_lift_and_source::into_signature_error_boxes_verify_member_source_without_single_use_material ... ok
+test error::test_equality_and_fmt::error_equality_matches_identical_errors_and_detects_every_mismatch_axis ... ok
+test error::test_lift_and_source::error_source_chains_declaration_and_acceptance_and_confines_all_leaf_reasons ... ok
+test error::test::single_use_signing_material_inspects_and_recovers_once_by_move ... ok
+test error::test_lift_and_source::into_signature_error_hoists_single_use_material_and_boxes_sign_member_source ... ok
+test error::test_lift_and_source::into_signature_error_lifts_verify_acceptance_refusals_across_all_verify_slots ... ok
+test error::test_lift_and_source::into_signature_error_lifts_sign_acceptance_refusal_with_slot_and_single_use_material ... ok
+test error::test::reason_variants_project_exact_error_kind_and_operation ... ok
+test error::test::closed_set_all_arrays_and_into_signature_error_params_have_canonical_order ... ok
+test error::test_equality_and_fmt::debug_and_display_render_canonical_metadata_and_never_leak_secret_bytes ... ok
 
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
 

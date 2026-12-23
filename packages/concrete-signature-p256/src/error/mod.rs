@@ -174,3 +174,313 @@
 //!   Decision: renders `P256_MEMBER_IDENTIFIER.name()`, `operation().name()`, `reason_kind().name()`, stage/layer/context `.name()` spellings, non-secret byte bounds, upstream secret-free `SignatureDeclarationError` or `SignatureCompositionRefusal` `Display` text, and `unconsumed_signing_material` strictly via form-descriptor-only `SingleUseSigningMaterial` `Debug` or `SigningKeyFormDescriptor::name`, never reading or emitting raw secret scalars, raw public-key bytes, or raw commitment bytes (`CR-03`, `LC08`).
 //!   Dependency: `SignatureIdentifier::name`, `SignatureOperationKind::name`, `SignatureLayerRole::name`, `SignatureContextPolicy::name`, `SigningKeyFormDescriptor::name`, `SingleUseSigningMaterial::fmt`, `P256SignDeclarationStage::name`, `P256VerifyDeclarationStage::name`, and `P256ErrorKind::name`.
 //!   Outcome: writes secret-free diagnostic output and returns `std::fmt::Result`.
+
+mod formatting;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_acceptance_slots;
+#[cfg(test)]
+mod test_equality_and_fmt;
+#[cfg(test)]
+mod test_lift_and_source;
+
+use signature_port::declaration::{
+    SignatureIdentifier, SignatureInputSlot, SignatureOperationKind, SigningKeyFormDescriptor,
+    SingleUseSigningMaterial,
+};
+use signature_port::error::{
+    SignatureDisposition, SignatureError, SignatureErrorClassification, SignatureErrorParams,
+    SignaturePreEffectDisposition, SignatureRecoverableSignCause, SignatureVerifyCause,
+};
+
+use crate::declaration::P256_MEMBER_IDENTIFIER;
+
+use self::identifiers::{sign_acceptance_refusal_slot, verify_acceptance_refusal_slot};
+
+pub use self::interface::{
+    P256Error, P256ErrorClassification, P256ErrorKind, P256ErrorParams, P256ErrorReason,
+    P256IntoSignatureErrorParams, P256SignDeclarationStage, P256SignErrorReason,
+    P256VerifyDeclarationStage, P256VerifyErrorReason,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    P256ErrorParamsOverrides, P256IntoSignatureErrorParamsOverrides, build_p256_error,
+    build_p256_error_params, build_p256_into_signature_error_params,
+};
+
+impl P256Error {
+    /// Infallibly constructs a uniquely owned [`P256Error`] from typed [`P256ErrorParams`] with
+    /// zero runtime checks, `unwrap`, `expect`, or `panic!` (`CR-03`, `LC08`).
+    #[must_use]
+    pub fn new(params: P256ErrorParams) -> Self {
+        match params.classification {
+            P256ErrorClassification::Sign {
+                reason,
+                unconsumed_signing_material,
+            } => Self {
+                reason: P256ErrorReason::Sign(reason),
+                unconsumed_signing_material,
+            },
+            P256ErrorClassification::Verify { reason } => Self {
+                reason: P256ErrorReason::Verify(reason),
+                unconsumed_signing_material: None,
+            },
+        }
+    }
+
+    /// Projects [`P256_MEMBER_IDENTIFIER`] (`SignatureIdentifier::P256`) from
+    /// [`crate::declaration`] (`CR-03`, `LC08`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> SignatureIdentifier {
+        P256_MEMBER_IDENTIFIER
+    }
+
+    /// Projects [`SignatureOperationKind::Sign`] or [`SignatureOperationKind::Verify`] from
+    /// `self.reason` (`CR-03`, `LC08`).
+    #[must_use]
+    pub const fn operation(&self) -> SignatureOperationKind {
+        self.reason.operation()
+    }
+
+    /// Projects [`SignaturePreEffectDisposition::ValueRefusal`] unconditionally because every
+    /// deterministic `ECDSA P-256` failure performs zero irreversible side effects (`CR-03`,
+    /// `LC08`).
+    #[must_use]
+    pub const fn disposition(&self) -> SignaturePreEffectDisposition {
+        SignaturePreEffectDisposition::ValueRefusal
+    }
+
+    /// Borrows the operation-partitioned [`P256ErrorReason`] without cloning (`CR-03`, `LC08`).
+    #[must_use]
+    pub const fn reason(&self) -> &P256ErrorReason {
+        &self.reason
+    }
+
+    /// Projects the compact secret-free [`P256ErrorKind`] for `self` (`CR-03`, `LC08`).
+    #[must_use]
+    pub const fn reason_kind(&self) -> P256ErrorKind {
+        self.reason.kind()
+    }
+
+    /// Projects the widened [`SignatureInputSlot`] on pre-decode `SignatureAcceptance` reasons,
+    /// returning `None` on post-acceptance reasons (`CR-03`, `LC08`).
+    #[must_use]
+    pub const fn receipt_refusal_slot(&self) -> Option<SignatureInputSlot> {
+        self.reason.receipt_refusal_slot()
+    }
+
+    /// Returns `true` while `self` holds unconsumed [`SingleUseSigningMaterial`] eligible for
+    /// move recovery (`CR-03`, `LC08`).
+    #[must_use]
+    pub const fn has_unconsumed_signing_material(&self) -> bool {
+        self.unconsumed_signing_material.is_some()
+    }
+
+    /// Projects the [`SigningKeyFormDescriptor`] of any held [`SingleUseSigningMaterial`] without
+    /// exposing secret bytes (`CR-03`, `LC08`).
+    #[must_use]
+    pub fn unconsumed_signing_key_form(&self) -> Option<SigningKeyFormDescriptor> {
+        self.unconsumed_signing_material
+            .as_ref()
+            .map(SingleUseSigningMaterial::form_descriptor)
+    }
+
+    /// Moves out any held [`SingleUseSigningMaterial`] once via [`Option::take`] while retaining
+    /// `self` and `self.reason` intact (`CR-03`, `LC08`).
+    #[must_use]
+    pub fn take_unconsumed_signing_material(&mut self) -> Option<SingleUseSigningMaterial> {
+        self.unconsumed_signing_material.take()
+    }
+
+    /// Consumes `self` and moves out any held [`SingleUseSigningMaterial`] (`CR-03`, `LC08`).
+    #[must_use]
+    pub fn into_unconsumed_signing_material(self) -> Option<SingleUseSigningMaterial> {
+        self.unconsumed_signing_material
+    }
+
+    /// Infallibly lifts `self` into the family [`SignatureError`]: maps pre-decode
+    /// `SignatureAcceptance` reasons into `ReceiptFormRefusal { expected_slot }`, and hoists any
+    /// `SingleUseSigningMaterial` out of `self` ahead of boxing `self` into `MemberSource` on
+    /// every other reason so callers recover both `&P256Error` via `downcast_member_source` and
+    /// `Option<SingleUseSigningMaterial>` on `SignatureError` (`CR-03`, `LC08`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: CR-03, LC08, BRANCH-LIFT-SIGN-ACCEPTANCE-REFUSAL-TO-SIGNATURE-ERROR, BRANCH-LIFT-SIGN-MEMBER-SOURCE-TO-SIGNATURE-ERROR, BRANCH-LIFT-VERIFY-ACCEPTANCE-REFUSAL-TO-SIGNATURE-ERROR, BRANCH-LIFT-VERIFY-MEMBER-SOURCE-TO-SIGNATURE-ERROR
+    /// // Contract: into_signature_error maps Sign and Verify SignatureAcceptance reasons to ReceiptFormRefusal with member_source() == None and lifts all other reasons into MemberSource while hoisting unconsumed SingleUseSigningMaterial onto SignatureError.
+    /// // Arrange: Sign acceptance, Sign confined leaf carrying SingleUseSigningMaterial, Verify acceptance, and Verify confined leaf P256Error values.
+    /// // Act: lift each P256Error via into_signature_error and inspect refusal_detail(), member_source(), downcast_member_source::<P256Error>(), and single-use recovery.
+    /// // Assert: acceptance lifts yield ReceiptFormRefusal and None member_source; non-acceptance lifts yield Some(&P256Error) via downcast_member_source with hoisted SingleUseSigningMaterial recoverable on SignatureError.
+    /// use std::error::Error;
+    ///
+    /// use boundary_wrappers::secret_wrapper::{
+    ///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
+    /// };
+    /// use concrete_signature_p256::error::{
+    ///     P256Error, P256ErrorClassification, P256ErrorParams, P256IntoSignatureErrorParams,
+    ///     P256SignErrorReason, P256VerifyErrorReason,
+    /// };
+    /// use protocol_products::deployment_identity::BYTES64_IDENTIFIER_BYTES;
+    /// use protocol_products::key_commitment::SignatureSchemeId;
+    /// use signature_port::acceptance::SignatureCompositionRefusal;
+    /// use signature_port::declaration::{
+    ///     ECDSA_P256_SIGNING_KEY_BYTES, SignatureInputSlot, SignatureKeyUsageIsolation,
+    ///     SigningKeyConstructorParams, SigningKeyFormDescriptor, SigningKeyView,
+    ///     SingleUseSigningMaterial,
+    /// };
+    /// use signature_port::error::{SignatureDisposition, SignatureRefusalDetail};
+    ///
+    /// // Arrange
+    /// let secret = SecretWrapper::try_new(SecretWrapperConstructorParams {
+    ///     form_descriptor: SecretFormDescriptor::IdentitySigningKey {
+    ///         declared_byte_length: ECDSA_P256_SIGNING_KEY_BYTES,
+    ///     },
+    ///     secret_bytes: [0x2A_u8; ECDSA_P256_SIGNING_KEY_BYTES].to_vec(),
+    /// })?;
+    /// let material = SingleUseSigningMaterial::try_new(SigningKeyConstructorParams {
+    ///     form_descriptor: SigningKeyFormDescriptor::EcdsaP256IdentityScalar,
+    ///     view: SigningKeyView {
+    ///         scheme_id: SignatureSchemeId::EcdsaP256,
+    ///         usage_isolation: SignatureKeyUsageIsolation::SingleSchemeIsolated,
+    ///         public_key_commitment: [0x66_u8; BYTES64_IDENTIFIER_BYTES],
+    ///         composite_component_commitments: None,
+    ///         signing_key_material: secret,
+    ///     },
+    /// })?;
+    /// let lift_params = P256IntoSignatureErrorParams {
+    ///     stage_idempotency_key: None,
+    /// };
+    /// let sign_acc = P256Error::new(P256ErrorParams {
+    ///     classification: P256ErrorClassification::Sign {
+    ///         reason: P256SignErrorReason::SignatureAcceptance(
+    ///             SignatureCompositionRefusal::ZeroProvenanceCommitment,
+    ///         ),
+    ///         unconsumed_signing_material: None,
+    ///     },
+    /// });
+    /// let sign_leaf = P256Error::new(P256ErrorParams {
+    ///     classification: P256ErrorClassification::Sign {
+    ///         reason: P256SignErrorReason::SigningFailed,
+    ///         unconsumed_signing_material: Some(material),
+    ///     },
+    /// });
+    /// let verify_acc = P256Error::new(P256ErrorParams {
+    ///     classification: P256ErrorClassification::Verify {
+    ///         reason: P256VerifyErrorReason::SignatureAcceptance(
+    ///             SignatureCompositionRefusal::ZeroProvenanceCommitment,
+    ///         ),
+    ///     },
+    /// });
+    /// let verify_leaf = P256Error::new(P256ErrorParams {
+    ///     classification: P256ErrorClassification::Verify {
+    ///         reason: P256VerifyErrorReason::VerificationFailed,
+    ///     },
+    /// });
+    ///
+    /// // Act
+    /// let lifted_sign_acc = sign_acc.into_signature_error(lift_params);
+    /// let lifted_sign_leaf = sign_leaf.into_signature_error(lift_params);
+    /// let lifted_verify_acc = verify_acc.into_signature_error(lift_params);
+    /// let lifted_verify_leaf = verify_leaf.into_signature_error(lift_params);
+    ///
+    /// // Assert
+    /// assert_eq!(lifted_sign_acc.disposition(), SignatureDisposition::ValueRefusal);
+    /// assert_eq!(
+    ///     lifted_sign_acc.refusal_detail(),
+    ///     Some(&SignatureRefusalDetail::ReceiptFormRefusal {
+    ///         expected_slot: SignatureInputSlot::SigningKey,
+    ///     }),
+    /// );
+    /// assert!(lifted_sign_acc.member_source().is_none());
+    /// assert!(
+    ///     lifted_sign_leaf
+    ///         .downcast_member_source::<P256Error>()
+    ///         .is_some_and(|inner| !inner.has_unconsumed_signing_material())
+    /// );
+    /// assert!(lifted_sign_leaf.into_unconsumed_signing_material().is_some());
+    /// assert_eq!(
+    ///     lifted_verify_acc.refusal_detail(),
+    ///     Some(&SignatureRefusalDetail::ReceiptFormRefusal {
+    ///         expected_slot: SignatureInputSlot::VerifyingKey,
+    ///     }),
+    /// );
+    /// assert!(lifted_verify_acc.member_source().is_none());
+    /// assert!(lifted_verify_leaf.downcast_member_source::<P256Error>().is_some());
+    /// assert!(!lifted_verify_leaf.has_unconsumed_signing_material());
+    /// # Ok::<(), Box<dyn Error>>(())
+    /// ```
+    #[must_use]
+    pub fn into_signature_error(mut self, params: P256IntoSignatureErrorParams) -> SignatureError {
+        let member_identifier = P256_MEMBER_IDENTIFIER;
+        let stage_idempotency_key = params.stage_idempotency_key;
+        match &self.reason {
+            P256ErrorReason::Sign(P256SignErrorReason::SignatureAcceptance(refusal)) => {
+                let expected_slot = sign_acceptance_refusal_slot(refusal);
+                let unconsumed_signing_material = self.unconsumed_signing_material.take();
+                SignatureError::new(SignatureErrorParams {
+                    member_identifier,
+                    stage_idempotency_key,
+                    classification: SignatureErrorClassification::SignPreEffect {
+                        disposition: SignaturePreEffectDisposition::ValueRefusal,
+                        cause: SignatureRecoverableSignCause::ReceiptFormRefusal { expected_slot },
+                        unconsumed_signing_material,
+                    },
+                })
+            }
+            P256ErrorReason::Sign(
+                P256SignErrorReason::SignatureDeclaration { .. }
+                | P256SignErrorReason::DomainContextOutsideStageBounds { .. }
+                | P256SignErrorReason::ExcludedKeyCommitment
+                | P256SignErrorReason::InvalidSigningKeyScalar
+                | P256SignErrorReason::SigningKeyCommitmentMismatch
+                | P256SignErrorReason::SigningFailed,
+            ) => {
+                let unconsumed_signing_material = self.unconsumed_signing_material.take();
+                SignatureError::new(SignatureErrorParams {
+                    member_identifier,
+                    stage_idempotency_key,
+                    classification: SignatureErrorClassification::SignPreEffect {
+                        disposition: SignaturePreEffectDisposition::ValueRefusal,
+                        cause: SignatureRecoverableSignCause::MemberSource(Box::new(self)),
+                        unconsumed_signing_material,
+                    },
+                })
+            }
+            P256ErrorReason::Verify(P256VerifyErrorReason::SignatureAcceptance(refusal)) => {
+                let expected_slot = verify_acceptance_refusal_slot(refusal);
+                SignatureError::new(SignatureErrorParams {
+                    member_identifier,
+                    stage_idempotency_key,
+                    classification: SignatureErrorClassification::Verify {
+                        disposition: SignatureDisposition::ValueRefusal,
+                        cause: SignatureVerifyCause::ReceiptFormRefusal { expected_slot },
+                    },
+                })
+            }
+            P256ErrorReason::Verify(
+                P256VerifyErrorReason::SignatureDeclaration { .. }
+                | P256VerifyErrorReason::DomainContextOutsideStageBounds { .. }
+                | P256VerifyErrorReason::ExcludedKeyCommitment
+                | P256VerifyErrorReason::InvalidVerifyingKeyEncoding
+                | P256VerifyErrorReason::VerifyingKeyCommitmentMismatch
+                | P256VerifyErrorReason::SignerKeyCommitmentMismatch
+                | P256VerifyErrorReason::SignatureLayerOrContextMismatch { .. }
+                | P256VerifyErrorReason::InvalidSignatureEncoding
+                | P256VerifyErrorReason::VerificationFailed,
+            ) => SignatureError::new(SignatureErrorParams {
+                member_identifier,
+                stage_idempotency_key,
+                classification: SignatureErrorClassification::Verify {
+                    disposition: SignatureDisposition::ValueRefusal,
+                    cause: SignatureVerifyCause::MemberSource(Box::new(self)),
+                },
+            }),
+        }
+    }
+}

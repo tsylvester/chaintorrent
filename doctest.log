@@ -1,13 +1,23 @@
-   Compiling settings-catalogue v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-3\packages\settings-catalogue)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.80s
-   Doc-tests settings_catalogue
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
+   Doc-tests concrete_signature_p256
 
-running 4 tests
-test packages\settings-catalogue\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ChainNetworkProfileIdentifier (line 171) ... ok
-test packages\settings-catalogue\src\declaration\interface_descriptors.rs - declaration::interface_descriptors::BytesPerSecondLimit (line 44) ... ok
-test packages\settings-catalogue\src\declaration\interface_setting_identifiers.rs - declaration::interface_setting_identifiers::SettingIdentifier (line 158) ... ok
-test packages\settings-catalogue\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ConsentItemIdentifier (line 258) ... ok
+running 15 tests
+test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::new (line 147) ... ok
+test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_layer_role (line 339) ... ok
+test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256Settings (line 36) ... ok
+test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256SignDeclarationStage (line 23) ... ok
+test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256ErrorKind (line 119) ... ok
+test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256SettingsError (line 110) ... ok
+test packages\concrete-signature-p256\src\declaration\interface.rs - declaration::interface::P256Declaration (line 119) ... ok
+test packages\concrete-signature-p256\src\settings\mod.rs - settings::admit_p256_settings (line 193) ... ok
+test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256VerifyDeclarationStage (line 71) ... ok
+test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256Error (line 424) ... ok
+test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_message_form (line 386) ... ok
+test packages\concrete-signature-p256\src\error\mod.rs - error::P256Error::into_signature_error (line 314) ... ok
+test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256NonObjectJsonKind (line 72) ... ok
+test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256ErrorReason (line 291) ... ok
+test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_context_policy (line 435) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 4.07s; merged doctests compilation took 3.91s
+all doctests ran in 1.87s; merged doctests compilation took 1.72s
