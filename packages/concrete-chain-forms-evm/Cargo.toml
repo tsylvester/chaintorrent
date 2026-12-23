@@ -35,3 +35,4 @@ canonical-codec = { path = "../canonical-codec", features = ["test-support"] }
 chain-forms-port = { path = "../chain-forms-port", features = ["test-support"] }
 proptest = { version = "1.11", default-features = false, features = ["std"] }
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
