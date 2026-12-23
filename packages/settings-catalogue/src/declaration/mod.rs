@@ -197,3 +197,112 @@
 //!
 //! Branches (`SettingsDeclarationError::fmt` and `SettingsDeclarationError::source`):
 //! - `BRANCH-DECLARATION-ERROR-DISPLAY-AND-SOURCE`: Condition: any `SettingsDeclarationError` variant is formatted via `std::fmt::Display` or inspected via `std::error::Error::source`. Decision: exhaustive `match` formats a secret-free diagnostic message from `SettingsDeclarationDomain::name`, `SettingsBoundFieldKind::name`, and bounded numeric fields alone, and returns `None` from `Error::source` because every variant is a local leaf validation error. Dependency: `SettingsDeclarationDomain::name`, `SettingsBoundFieldKind::name`, and `std::fmt::Formatter::write_fmt`. Outcome: writes non-empty secret-free `Display` output and returns `None` from `Error::source`.
+
+mod catalogue_defaults;
+mod catalogue_entries;
+mod catalogue_entries_meta;
+mod catalogue_table;
+mod descriptors;
+mod error_fmt;
+mod identifiers_bounds;
+mod identifiers_consent;
+mod identifiers_core;
+mod identifiers_domains;
+mod identifiers_profiles;
+mod identifiers_settings;
+mod interface;
+mod interface_constants;
+mod interface_descriptors;
+mod interface_identifiers;
+mod interface_setting_identifiers;
+
+pub use catalogue_defaults::build_default_settings_catalogue_snapshot;
+pub use catalogue_table::catalogue_entries;
+pub use interface::{
+    AdapterDeadlinesAndRetriesConfig, AdapterDeadlinesAndRetriesConfigConstructorParams,
+    AdapterDeadlinesAndRetriesConfigReturn, BandwidthLimitDescriptor, BandwidthLimitMode,
+    BandwidthLimitModeAdmissionReturn, BuildDefaultSettingsCatalogueSnapshotFn,
+    BytesPerSecondLimit, BytesPerSecondLimitConstructorParams, BytesPerSecondLimitReturn,
+    CatalogueEntriesFn, ChainNetworkProfileIdentifier,
+    ChainNetworkProfileIdentifierAdmissionReturn, ConsentItemIdentifier,
+    ConsentItemIdentifierAdmissionReturn, ConsentTraceOperationKind,
+    ConsentTraceOperationKindAdmissionReturn, DEFAULT_CHAIN_NETWORK_PROFILE,
+    DEFAULT_UPSTREAM_NPM_REGISTRY_HOST, ForbiddenSettingKind, ForbiddenSettingKindAdmissionReturn,
+    HedgedResolutionTimingConfig, HedgedResolutionTimingConfigConstructorParams,
+    HedgedResolutionTimingConfigReturn, IdleCpuLimitDescriptor, IdleCpuLimitMode,
+    IdleCpuLimitModeAdmissionReturn, IdleCpuPercentLimit, IdleCpuPercentLimitConstructorParams,
+    IdleCpuPercentLimitReturn, InstrumentationLevelIdentifier,
+    InstrumentationLevelIdentifierAdmissionReturn, LogLevelIdentifier,
+    LogLevelIdentifierAdmissionReturn, MAX_BANDWIDTH_LIMIT_BYTES_PER_SEC,
+    MAX_DISCOVERY_TRACKER_URLS, MAX_HEDGED_DELAY_MILLIS, MAX_HEDGED_SOURCE_DEADLINE_MILLIS,
+    MAX_IDLE_CPU_PERCENT, MAX_JOB_CONCURRENCY, MAX_METRICS_RETENTION_HOURS, MAX_PEER_CONNECTIONS,
+    MAX_QUORUM_RPC_ENDPOINTS, MAX_SEEDING_SCHEDULE_WINDOWS, MAX_SETTINGS_DOCUMENT_BYTES,
+    MAX_SHUTDOWN_DRAIN_DEADLINE_MILLIS, MAX_STAGE_FIVE_GRANT_WAIT_MILLIS, MAX_WORKER_POOL_THREADS,
+    MIN_BANDWIDTH_LIMIT_BYTES_PER_SEC, MIN_HEDGED_DELAY_MILLIS, MIN_HEDGED_SOURCE_DEADLINE_MILLIS,
+    MIN_IDLE_CPU_PERCENT, MIN_JOB_CONCURRENCY, MIN_METRICS_RETENTION_HOURS, MIN_PEER_CONNECTIONS,
+    MIN_SETTINGS_DOCUMENT_BYTES, MIN_SHUTDOWN_DRAIN_DEADLINE_MILLIS,
+    MIN_STAGE_FIVE_GRANT_WAIT_MILLIS, MIN_WORKER_POOL_THREADS, MINUTES_PER_DAY,
+    PeerConnectionLimitsConfig, PeerConnectionLimitsConfigConstructorParams,
+    PeerConnectionLimitsConfigReturn, PreParseIntakeBoundsConfig,
+    PreParseIntakeBoundsConfigConstructorParams, PreParseIntakeBoundsConfigReturn,
+    ProtocolFixedFieldKind, ProtocolFixedFieldKindAdmissionReturn, SETTINGS_CATALOGUE_COUNT,
+    SeedingScheduleWindow, SeedingScheduleWindowConstructorParams, SeedingScheduleWindowReturn,
+    SettingApplyModeIdentifier, SettingApplyModeIdentifierAdmissionReturn, SettingCatalogueEntry,
+    SettingCategoryIdentifier, SettingCategoryIdentifierAdmissionReturn, SettingDefaultValue,
+    SettingExposureIdentifier, SettingExposureIdentifierAdmissionReturn, SettingIdentifier,
+    SettingIdentifierAdmissionReturn, SettingScopeIdentifier,
+    SettingScopeIdentifierAdmissionReturn, SettingValueDomainKind,
+    SettingValueDomainKindAdmissionReturn, SettingsBoundFieldKind,
+    SettingsBoundFieldKindAdmissionReturn, SettingsDeclarationDomain,
+    SettingsDeclarationDomainAdmissionReturn, SettingsDeclarationError, SettingsDocumentVersion,
+    SettingsDocumentVersionAdmissionReturn, SettingsLoopbackPort,
+    SettingsLoopbackPortConstructorParams, SettingsLoopbackPortReturn, SettingsQuorumEndpointCount,
+    SettingsQuorumEndpointCountConstructorParams, SettingsQuorumEndpointCountReturn,
+    SettingsSurfaceIdentifier, SettingsSurfaceIdentifierAdmissionReturn, ShippedDefaultKind,
+    ShippedDefaultKindAdmissionReturn, TraceExportTargetIdentifier,
+    TraceExportTargetIdentifierAdmissionReturn, WorkerPoolSizesConfig,
+    WorkerPoolSizesConfigConstructorParams, WorkerPoolSizesConfigReturn,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    AdapterDeadlinesAndRetriesConfigConstructorParamsOverrides,
+    BytesPerSecondLimitConstructorParamsOverrides,
+    HedgedResolutionTimingConfigConstructorParamsOverrides,
+    IdleCpuPercentLimitConstructorParamsOverrides,
+    PeerConnectionLimitsConfigConstructorParamsOverrides,
+    PreParseIntakeBoundsConfigConstructorParamsOverrides,
+    SeedingScheduleWindowConstructorParamsOverrides, SettingCatalogueEntryOverrides,
+    SettingsLoopbackPortConstructorParamsOverrides,
+    SettingsQuorumEndpointCountConstructorParamsOverrides,
+    WorkerPoolSizesConfigConstructorParamsOverrides, build_adapter_deadlines_and_retries_config,
+    build_adapter_deadlines_and_retries_config_constructor_params, build_bytes_per_second_limit,
+    build_bytes_per_second_limit_constructor_params, build_hedged_resolution_timing_config,
+    build_hedged_resolution_timing_config_constructor_params, build_idle_cpu_percent_limit,
+    build_idle_cpu_percent_limit_constructor_params, build_peer_connection_limits_config,
+    build_peer_connection_limits_config_constructor_params, build_pre_parse_intake_bounds_config,
+    build_pre_parse_intake_bounds_config_constructor_params, build_seeding_schedule_window,
+    build_seeding_schedule_window_constructor_params, build_setting_catalogue_entry,
+    build_settings_loopback_port, build_settings_loopback_port_constructor_params,
+    build_settings_quorum_endpoint_count, build_settings_quorum_endpoint_count_constructor_params,
+    build_worker_pool_sizes_config, build_worker_pool_sizes_config_constructor_params,
+    mock_build_default_settings_catalogue_snapshot, mock_catalogue_entries,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admissions;
+#[cfg(test)]
+mod test_catalogue;
+#[cfg(test)]
+mod test_descriptors;
+#[cfg(test)]
+mod test_intake_and_deadlines;
+#[cfg(test)]
+mod test_operational_configs;
+#[cfg(test)]
+mod test_predicates;

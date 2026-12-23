@@ -1,17 +1,13 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-   Compiling concrete-chain-forms-evm v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\concrete-chain-forms-evm)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.67s
-   Doc-tests concrete_chain_forms_evm
+   Compiling settings-catalogue v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-3\packages\settings-catalogue)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.80s
+   Doc-tests settings_catalogue
 
-running 5 tests
-test packages\concrete-chain-forms-evm\src\settings\mod.rs - settings::admit_evm_chain_forms_settings (line 301) ... ok
-test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettingsError (line 131) ... ok
-test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettings (line 98) ... ok
-test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettingsRefusalKind (line 56) ... ok
-test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::NonObjectJsonKind (line 20) ... ok
+running 4 tests
+test packages\settings-catalogue\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ChainNetworkProfileIdentifier (line 171) ... ok
+test packages\settings-catalogue\src\declaration\interface_descriptors.rs - declaration::interface_descriptors::BytesPerSecondLimit (line 44) ... ok
+test packages\settings-catalogue\src\declaration\interface_setting_identifiers.rs - declaration::interface_setting_identifiers::SettingIdentifier (line 158) ... ok
+test packages\settings-catalogue\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ConsentItemIdentifier (line 258) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 1.82s; merged doctests compilation took 1.67s
+all doctests ran in 4.07s; merged doctests compilation took 3.91s
