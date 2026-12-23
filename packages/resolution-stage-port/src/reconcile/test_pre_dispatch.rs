@@ -37,10 +37,10 @@ use super::mock::{
 };
 use super::reconcile_resolution_stage;
 use super::test_harness::{
-    ScriptedStagePort, ScriptedStorePort, TEST_LAPSED_UNIX_MILLIS, TelemetryCapture,
-    make_deps_with_ports, make_exec_key, make_grant_batch_params, make_prefetch_params,
-    make_saga_run_key, poll_ready,
+    ScriptedStagePort, ScriptedStorePort, TEST_LAPSED_UNIX_MILLIS, make_deps_with_ports,
+    make_exec_key, make_grant_batch_params, make_prefetch_params, make_saga_run_key, poll_ready,
 };
+use super::test_telemetry::TelemetryCapture;
 
 /// Covers: XA-03, BRANCH-RECONCILE-UNSELECTED-MEMBER
 /// Contract: reconcile_resolution_stage refuses dispatch when params.member_id is absent from deps.resolution_stage_members without calling store or port, emitting an error outcome tracing event inside resolution_stage_reconcile.

@@ -206,6 +206,8 @@ mod test_resume;
 mod test_scan_and_resume;
 #[cfg(test)]
 mod test_settlement_and_outcomes;
+#[cfg(test)]
+mod test_telemetry;
 mod validation;
 
 use tracing::Instrument;

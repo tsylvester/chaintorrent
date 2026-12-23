@@ -35,9 +35,10 @@ use super::reconcile_resolution_stage;
 use super::settlement::expect_lapsed_records_listed;
 use super::test_harness::{
     ScriptedStagePort, ScriptedStorePort, SentinelMemberError, TEST_BASE_UNIX_MILLIS,
-    TEST_LAPSED_UNIX_MILLIS, TelemetryCapture, make_deps_with_ports, make_exec_key,
-    make_grant_batch_params, make_prefetch_params, make_saga_run_key, poll_ready,
+    TEST_LAPSED_UNIX_MILLIS, make_deps_with_ports, make_exec_key, make_grant_batch_params,
+    make_prefetch_params, make_saga_run_key, poll_ready,
 };
+use super::test_telemetry::TelemetryCapture;
 
 /// Covers: XA-03, BRANCH-RECONCILE-LIST-LAPSED-STORE-ERROR
 /// Contract: when ListLapsedRecords returns Err(store_error), reconcile_resolution_stage surfaces store_error unchanged with opaque member source intact and invokes IResolutionStagePort zero times.

@@ -215,4 +215,5 @@ pub(super) type ExpectedStageOutcomeSettledReturn = Result<
 pub(super) type TestTelemetryEventMap = BTreeMap<String, String>;
 
 #[cfg(test)]
-pub(super) type SharedTestTelemetry = Arc<std::sync::Mutex<super::test_harness::RecordedTelemetry>>;
+pub(super) type SharedTestTelemetry =
+    Arc<std::sync::Mutex<super::test_telemetry::RecordedTelemetry>>;

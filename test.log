@@ -1,136 +1,129 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-identity-stage-port-telemetry\packages\identity-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.85s
+   Compiling resolution-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-resolution-stage-port-telemetry\packages\resolution-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.36s
 ────────────
- Nextest run ID 67460d02-2d2f-48e8-8ed0-da45329a3540 with nextest profile: measure
-    Starting 128 tests across 1 binary
-        PASS [   0.907s] (  1/128) identity-stage-port acceptance::test_policy_checks::refuses_operation_input_form_mismatch_before_declaration_checks
-        PASS [   0.907s] (  2/128) identity-stage-port acceptance::test_policy_checks::refuses_chain_forms_not_accepted_by_member_declaration
-        PASS [   0.948s] (  3/128) identity-stage-port acceptance::test_slot_checks_a::refuses_non_pq_device_key_commitment_form_on_chain_pq
-        PASS [   0.953s] (  4/128) identity-stage-port acceptance::test_slot_checks_b::refuses_envelope_public_key_forms_not_accepted_by_declaration
-        PASS [   0.955s] (  5/128) identity-stage-port acceptance::test_admission_and_refusal::admits_q17g_pairing_and_device_mutations_with_exact_provenance
-        PASS [   0.975s] (  6/128) identity-stage-port acceptance::test_admission_and_refusal::admits_purge_upgrade_recover_and_rotate_authority_with_exact_provenance
-        PASS [   0.988s] (  7/128) identity-stage-port acceptance::test_admission_and_refusal::admits_bind_register_and_rotate_pq_commitment_with_exact_provenance
-        PASS [   0.990s] (  8/128) identity-stage-port acceptance::test_slot_checks_pairing_and_custody::refuses_pairwise_wrap_coins_form_mismatch_for_both_q17g_algebras
-        PASS [   1.003s] (  9/128) identity-stage-port acceptance::test_slot_checks_pairing_and_custody::refuses_insufficient_revocation_state_view_tier
-        PASS [   1.003s] ( 10/128) identity-stage-port acceptance::test_policy_checks::refuses_omitted_mandatory_custody_capabilities_in_canonical_order
-        PASS [   1.037s] ( 11/128) identity-stage-port acceptance::test_finality_and_wiring::refuses_non_compensable_finality_on_upgrade_custody_in_place
-        PASS [   1.036s] ( 12/128) identity-stage-port acceptance::test_slot_checks_a::refuses_signed_intent_form_not_accepted_by_declaration
-        PASS [   1.068s] ( 13/128) identity-stage-port acceptance::test_slot_checks_pairing_and_custody::refuses_invalid_presence_confirmation_single_use_forms
-        PASS [   1.068s] ( 14/128) identity-stage-port acceptance::test_slot_checks_pairing_and_custody::refuses_memory_only_secrets_in_custody_upgrade
-        PASS [   1.118s] ( 15/128) identity-stage-port acceptance::test_finality_and_wiring::refuses_crash_repetition_unless_explicitly_admitted_by_plan
-        PASS [   1.122s] ( 16/128) identity-stage-port acceptance::test_slot_checks_a::refuses_submission_mode_not_accepted_by_declaration
-        PASS [   1.175s] ( 17/128) identity-stage-port acceptance::test_slot_checks_a::refuses_bind_identity_handshake_form_mismatch
-        PASS [   1.175s] ( 18/128) identity-stage-port acceptance::test_slot_checks_a::refuses_device_key_form_disallowing_target_scheme
-        PASS [   1.176s] ( 19/128) identity-stage-port acceptance::test_policy_checks::refuses_unadmitted_acting_and_target_device_roles
-        PASS [   1.176s] ( 20/128) identity-stage-port acceptance::test_slot_checks_a::refuses_principal_and_successor_principal_form_mismatch
-        PASS [   1.176s] ( 21/128) identity-stage-port acceptance::test_policy_checks::refuses_signing_origin_not_accepted_by_member_declaration
-        PASS [   1.185s] ( 22/128) identity-stage-port acceptance::test_slot_checks_b::refuses_envelope_public_key_form_mismatch_across_recipient_and_pairwise_ops
-        PASS [   0.258s] ( 23/128) identity-stage-port acceptance::test_slot_checks_pairing_and_custody::refuses_undeclared_custody_protected_secret_kind_in_upgrade
-        PASS [   0.310s] ( 24/128) identity-stage-port acceptance::test_slot_checks_pairing_and_custody::refuses_pairwise_wrap_coins_form_not_accepted_by_declaration
-        PASS [   1.283s] ( 25/128) identity-stage-port acceptance::test_slot_checks_b::refuses_pop_statement_form_not_accepted_by_declaration
-        PASS [   0.305s] ( 26/128) identity-stage-port acceptance::test_wiring_inner_families::refuses_missing_inner_family_selections_in_canonical_order
-        PASS [   0.374s] ( 27/128) identity-stage-port acceptance::test_slot_checks_pq_and_did::refuses_pq_key_commitment_form_mismatch_across_bind_rotate_and_authority
-        PASS [   0.395s] ( 28/128) identity-stage-port acceptance::test_slot_checks_pq_and_did::refuses_did_document_anchor_form_mismatch
-        PASS [   1.367s] ( 29/128) identity-stage-port acceptance::test_slot_checks_a::refuses_handshake_and_device_key_forms_not_accepted_by_declaration
-        PASS [   0.462s] ( 30/128) identity-stage-port acceptance::test_slot_checks_pairing_and_custody::refuses_recipient_envelope_secret_form_mismatch_on_pairing
-        PASS [   1.377s] ( 31/128) identity-stage-port acceptance::test_slot_checks_b::refuses_compatibility_statement_form_mismatch_on_register_envelope_keys
-        PASS [   0.408s] ( 32/128) identity-stage-port call::test::call_deps_and_contract_debug_format_metadata_only_without_secrets
-        PASS [   1.426s] ( 33/128) identity-stage-port acceptance::test_finality_and_wiring::refuses_non_irreversible_declaration_on_state_mutating_operations
-        PASS [   0.429s] ( 34/128) identity-stage-port call::test_call::call_identity_stage_refuses_unselected_identifier_and_recovers_single_use_inputs
-        PASS [   1.612s] ( 35/128) identity-stage-port acceptance::test_refusal_fmt::refusal_display_and_error_source_cover_all_leaf_and_declaration_variants
-        PASS [   1.672s] ( 36/128) identity-stage-port acceptance::test_slot_checks_a::refuses_signed_intent_form_mismatch
-        PASS [   1.671s] ( 37/128) identity-stage-port acceptance::test_slot_checks_b::refuses_pop_statement_form_mismatch_on_register_and_pairing
-        PASS [   0.608s] ( 38/128) identity-stage-port call::test_call::call_identity_stage_refuses_mismatched_fresh_operation_and_recovers_intent
-        PASS [   0.703s] ( 39/128) identity-stage-port call::test::contract_error_display_and_source_cover_every_variant
-        PASS [   0.564s] ( 40/128) identity-stage-port call::test_call_outcomes::call_identity_stage_succeeds_across_all_operations_resume_and_cancel_drop
-        PASS [   1.754s] ( 41/128) identity-stage-port acceptance::test::acceptance_surface_satisfies_thread_safety_and_mock_signature_contract
-        PASS [   1.754s] ( 42/128) identity-stage-port acceptance::test_policy_checks::refuses_operation_not_accepted_by_member_declaration
-        PASS [   0.603s] ( 43/128) identity-stage-port call::test_consumer_contract::consumer_contract_detects_admitted_unaccepted_descriptor_variant
-        PASS [   0.468s] ( 44/128) identity-stage-port call::test_producer_contract::producer_contract_detects_raw_secret_leak_in_output_diagnostics
-        PASS [   0.497s] ( 45/128) identity-stage-port call::test_consumer_probes::consumer_contract_enforces_declared_bounds_for_chain_pq_declarations
-        PASS [   0.666s] ( 46/128) identity-stage-port call::test_call_outcomes::call_identity_stage_forwards_member_error_preserving_opaque_source_and_single_use_inputs
-        PASS [   0.662s] ( 47/128) identity-stage-port call::test_consumer_contract::consumer_contract_reports_accepted_fresh_and_resume_case_failures
-        PASS [   0.524s] ( 48/128) identity-stage-port call::test_producer_contract::producer_contract_refuses_empty_misplaced_or_incomplete_cases
-        PASS [   0.995s] ( 49/128) identity-stage-port acceptance::test_slot_checks_pq_and_did::refuses_did_document_anchor_form_not_accepted_by_declaration
-        PASS [   0.746s] ( 50/128) identity-stage-port call::test_consumer_contract::consumer_contract_refuses_unregistered_member_identifier
-        PASS [   0.895s] ( 51/128) identity-stage-port call::test_call::call_identity_stage_refuses_fresh_plan_bound_violations_before_dispatch
-        PASS [   0.976s] ( 52/128) identity-stage-port acceptance::test_slot_checks_pq_and_did::refuses_pq_key_commitment_form_not_accepted_in_declared_order
-        PASS [   0.963s] ( 53/128) identity-stage-port acceptance::test_wiring_relations::refuses_missing_cross_slot_relations_in_canonical_order
-        PASS [   0.625s] ( 54/128) identity-stage-port call::test_consumer_probes::consumer_contract_succeeds_across_all_operations_bounds_and_thirteen_malformed_generators
-        PASS [   0.395s] ( 55/128) identity-stage-port call::test_producer_contract::producer_contract_reports_fresh_and_resume_call_failures
-        PASS [   0.838s] ( 56/128) identity-stage-port call::test_call_outcomes::call_identity_stage_forwards_live_lease_conflicts_on_fresh_and_resume
-        PASS [   0.946s] ( 57/128) identity-stage-port call::test::output_mismatch_error_display_and_source_cover_all_three_variants
-        PASS [   0.299s] ( 58/128) identity-stage-port declaration::test::operation_kind_projections_and_output_form_bijection_match_contract
-        PASS [   0.371s] ( 59/128) identity-stage-port declaration::test::closed_identifier_and_policy_sets_enforce_canonical_order_spellings_and_admission
-        PASS [   0.780s] ( 60/128) identity-stage-port call::test_producer_contract::producer_contract_detects_every_output_conformance_and_receipt_decode_defect
-        PASS [   0.964s] ( 61/128) identity-stage-port call::test_consumer_contract::consumer_contract_detects_bound_admittance_and_refusal_violations
-        PASS [   0.944s] ( 62/128) identity-stage-port call::test_consumer_contract::consumer_contract_refuses_invalid_params_coverage_and_baselines
-        PASS [   0.371s] ( 63/128) identity-stage-port declaration::test_fresh_inputs::coordinate_q17g_pairing_fresh_input_enforces_secret_coins_and_presence_forms
-        PASS [   1.002s] ( 64/128) identity-stage-port call::test_call_outcomes::call_identity_stage_refuses_settled_output_mismatches_with_typed_source
-        PASS [   0.521s] ( 65/128) identity-stage-port call::test_producer_contract::producer_contract_succeeds_over_all_eleven_operations_and_resumes
-        PASS [   0.782s] ( 66/128) identity-stage-port call::test_producer_contract::producer_contract_refuses_case_rejected_by_acceptance_with_source
-        PASS [   2.209s] ( 67/128) identity-stage-port acceptance::test_policy_checks::refuses_unaccepted_custody_capability_in_canonical_order
-        PASS [   0.475s] ( 68/128) identity-stage-port declaration::test::signing_origin_policies_isolate_external_wallets_and_eip1193_from_pq_and_envelope_custody
-        PASS [   0.943s] ( 69/128) identity-stage-port call::test_consumer_probes::consumer_contract_detects_malformed_encoding_single_use_and_secret_leak_violations
-        PASS [   0.934s] ( 70/128) identity-stage-port call::test_consumer_probes::consumer_contract_operation_mismatch_verifier_rejects_ok_and_non_value_refusal
-        PASS [   0.557s] ( 71/128) identity-stage-port declaration::test::device_role_and_permission_policies_confine_control_branch_and_seed_to_root
-        PASS [   0.769s] ( 72/128) identity-stage-port call::test_producer_contract::producer_contract_refuses_unregistered_member_identifier
-        PASS [   0.475s] ( 73/128) identity-stage-port declaration::test_fresh_inputs::purge_custody_upgrade_and_authority_rotation_fresh_inputs_enforce_invariants
-        PASS [   0.384s] ( 74/128) identity-stage-port declaration::test_outputs_and_diagnostics::runtime_containers_render_secret_free_diagnostics_and_support_ct_equality
-        PASS [   1.370s] ( 75/128) identity-stage-port call::test::contract_closed_enums_preserve_strict_ord_and_distinct_snake_case_spellings
-        PASS [   0.476s] ( 76/128) identity-stage-port declaration::test_outputs_and_diagnostics::declaration_error_display_and_source_cover_all_thirty_three_variants
-        PASS [   0.688s] ( 77/128) identity-stage-port declaration::test::finality_and_side_effect_declarations_project_exact_postures
-        PASS [   0.675s] ( 78/128) identity-stage-port declaration::test::recovery_mode_root_role_requirement_separates_root_seed_from_chain_history
-        PASS [   0.697s] ( 79/128) identity-stage-port error::test::disposition_narrowing_and_widening_partition_pre_effect_from_post_effect_losslessly
-        PASS [   0.562s] ( 80/128) identity-stage-port error::test_error::settled_or_in_flight_refusal_maps_all_three_arms_with_zero_unconsumed_inputs
-        PASS [   0.736s] ( 81/128) identity-stage-port declaration::test_plan_parameters::valid_plan_parameters_project_exact_principal_intent_and_replay_modes
-        PASS [   0.705s] ( 82/128) identity-stage-port error::test_diagnostics_and_equality::error_display_and_debug_render_secret_free_concrete_independent_diagnostics
-        PASS [   0.594s] ( 83/128) identity-stage-port error::test_diagnostics_and_equality::identifier_error_display_and_source_render_domain_and_unrecognized_name
-        PASS [   0.808s] ( 84/128) identity-stage-port declaration::test_member_and_plan::member_declaration_segregates_envelope_algebras_and_side_effect_keys
-        PASS [   0.621s] ( 85/128) identity-stage-port error::test_policy_and_forms::unconsumed_input_form_projects_none_signed_intent_and_pairwise_pairing
-        PASS [   0.584s] ( 86/128) identity-stage-port port::test_dispatch::i_identity_stage_port_dispatches_all_eleven_fresh_operations_and_resume_by_key_over_btreemap
-        PASS [   0.928s] ( 87/128) identity-stage-port declaration::test_member_and_plan::member_declaration_try_new_refuses_every_empty_set_kind
-        PASS [   0.721s] ( 88/128) identity-stage-port error::test_policy_and_forms::recovery_action_guidance_is_distinct_safe_and_narrowed_subsets_widen_bijectively
-        PASS [   0.675s] ( 89/128) identity-stage-port port::test::i_identity_stage_port_borrows_non_static_receiver_for_chain_pq_rotation
-        PASS [   0.706s] ( 90/128) identity-stage-port error::test_policy_and_forms::refusal_detail_kind_maps_all_six_variants_one_to_one
-        PASS [   0.487s] ( 91/128) identity-stage-port reconcile::test::reconcile_error_kind_display_source_and_store_downcast_cover_all_variants
-        PASS [   0.900s] ( 92/128) identity-stage-port error::test::closed_error_identifier_and_policy_sets_enforce_canonical_order_spellings_and_admission
-        PASS [   0.996s] ( 93/128) identity-stage-port declaration::test_outputs_and_diagnostics::output_constructors_and_projections_enforce_invariants_across_all_eleven_arms
-        PASS [   0.813s] ( 94/128) identity-stage-port error::test_error::pre_effect_refusal_maps_all_four_arms_and_recovers_intact_single_use_inputs
-        PASS [   0.536s] ( 95/128) identity-stage-port reconcile::test::closed_reconcile_enums_expose_distinct_canonical_snake_case_names
-        PASS [   0.809s] ( 96/128) identity-stage-port error::test_member_error::pre_effect_member_source_preserves_opaque_downcast_and_single_use_recovery
-        PASS [   0.663s] ( 97/128) identity-stage-port port::test_error_recovery::i_identity_stage_port_propagates_pre_effect_receipt_form_refusal_returning_signed_intent_intact
-        PASS [   1.044s] ( 98/128) identity-stage-port declaration::test_plan_operations::plan_parameters_refuse_pairing_device_purge_custody_recovery_and_authority_violations
-        PASS [   0.861s] ( 99/128) identity-stage-port error::test_member_error::post_effect_member_source_fixes_settled_and_ambiguous_outcomes_with_none_unconsumed_inputs
-        PASS [   0.396s] (100/128) identity-stage-port reconcile::test_entries_and_substitute::reconcile_escalates_memory_only_custody_and_dedup_policy_violations_ahead_of_resume
-        PASS [   0.830s] (101/128) identity-stage-port port::test_dispatch::i_identity_stage_port_pending_future_preserves_cancel_safety_on_drop
-        PASS [   0.744s] (102/128) identity-stage-port port::test_error_recovery::i_identity_stage_port_propagates_settled_and_ambiguous_post_effect_errors_on_resume_by_key_with_empty_unconsumed_inputs
-        PASS [   1.187s] (103/128) identity-stage-port declaration::test_plan_operations::operation_plan_params_order_follows_declared_variants_and_fields
-        PASS [   0.439s] (104/128) identity-stage-port reconcile::test_entries_and_substitute::reconcile_escalates_all_three_output_conformance_mismatch_arms
-        PASS [   0.868s] (105/128) identity-stage-port port::test::i_identity_stage_port_satisfies_dyn_compatibility_send_sync_unsized_and_send_future_contract
-        PASS [   0.898s] (106/128) identity-stage-port port::test_error_recovery::i_identity_stage_port_propagates_pre_effect_opaque_member_source_returning_pairwise_pairing_intact
-        PASS [   0.466s] (107/128) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_member_declaration_identifier_mismatch
-        PASS [   0.512s] (108/128) identity-stage-port reconcile::test::reconcile_member_and_deps_debug_render_metadata_without_port_internals
-        PASS [   1.183s] (109/128) identity-stage-port error::test_diagnostics_and_equality::error_outer_equality_compares_metadata_forms_and_cause_arm_while_ignoring_opaque_sources
-        PASS [   0.363s] (110/128) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_unselected_identity_stage_member_ahead_of_store_scan
-        PASS [   1.402s] (111/128) identity-stage-port declaration::test_fresh_inputs::fresh_input_projects_forms_and_extracts_single_use_recovery_across_all_eleven_arms
-        PASS [   1.413s] (112/128) identity-stage-port declaration::test_member_and_plan::input_and_output_form_bundles_enforce_operation_alignment_and_provenance
-        PASS [   0.521s] (113/128) identity-stage-port reconcile::test_entries_and_substitute::reconcile_escalates_unexpected_saga_run_and_invalid_key_scope_then_continues
-        PASS [   1.276s] (114/128) identity-stage-port declaration::test_plan_parameters::plan_parameters_refuse_chain_origin_role_bind_and_register_violations
-        PASS [   0.417s] (115/128) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_stage_composition_failures_ahead_of_store_scan
-        PASS [   0.376s] (116/128) identity-stage-port reconcile::test_store_scan::reconcile_propagates_store_list_errors_and_applies_mandatory_effective_filters
-        PASS [   0.900s] (117/128) identity-stage-port reconcile::test::closed_reconcile_enums_preserve_strictly_ascending_all_and_deterministic_ord
-        PASS [   0.479s] (118/128) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_non_irreversible_operations_ahead_of_store_scan
-        PASS [   1.149s] (119/128) identity-stage-port error::test_policy_and_forms::failed_capability_from_operation_kind_maps_all_eleven_operations_deterministically
-        PASS [   0.600s] (120/128) identity-stage-port reconcile::test_filter_refusals::reconcile_refuses_all_policy_conflicting_record_filters
-        PASS [   0.430s] (121/128) identity-stage-port reconcile::test_projections_and_mocks::escalation_projections_and_entry_outcome_kinds_preserve_downcast_and_secret_free_display
-        PASS [   0.416s] (122/128) identity-stage-port reconcile::test_projections_and_mocks::mock_builders_and_function_mock_align_with_reconcile_params
-        PASS [   0.416s] (123/128) identity-stage-port reconcile::test_substitute_batches::reconcile_classifies_mixed_batch_over_stateful_substitute_with_virtual_clock_and_pagination
-        PASS [   0.390s] (124/128) identity-stage-port reconcile::test_substitute_operations::reconcile_settles_lapsed_leases_across_irreversible_identity_stage_operations
-        PASS [   0.475s] (125/128) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_zero_and_over_ceiling_scan_batch_limits
-        PASS [   0.446s] (126/128) identity-stage-port reconcile::test_store_scan::reconcile_refuses_store_protocol_violations_ahead_of_stage_invocation
-        PASS [   0.485s] (127/128) identity-stage-port reconcile::test_pre_scan::reconcile_refuses_zero_execution_timestamp_and_saga_run_cursor_scope
-        PASS [   0.467s] (128/128) identity-stage-port reconcile::test_store_scan::reconcile_returns_empty_report_and_signals_cursor_bound_when_present
+ Nextest run ID e6b668b9-9c4b-4db4-b78d-88563d170fe4 with nextest profile: measure
+    Starting 121 tests across 1 binary
+        PASS [   0.659s] (  1/121) resolution-stage-port acceptance::test_slots_and_relations::required_cross_slot_relations_enforced_per_mode_and_operation_in_ascending_order
+        PASS [   0.659s] (  2/121) resolution-stage-port call::test::call_resolution_stage_refuses_unselected_member_and_recovers_single_use_inputs
+        PASS [   0.662s] (  3/121) resolution-stage-port acceptance::test_descriptor_batch_prefetch_health::health_probe_refuses_custody_protected_in_cache_only_and_admits_all_valid_pairs
+        PASS [   0.690s] (  4/121) resolution-stage-port acceptance::test_refusal_display::refusal_display_covers_all_input_output_and_merkle_root_form_variants
+        PASS [   0.744s] (  5/121) resolution-stage-port acceptance::test_descriptor_relations::cache_only_package_refuses_every_non_plaintext_public_merkle_root_form
+        PASS [   0.755s] (  6/121) resolution-stage-port call::test::call_deps_debug_formats_sorted_member_keys_without_concrete_type_names
+        PASS [   0.773s] (  7/121) resolution-stage-port call::test_contracts::contract_failure_display_renders_canonical_names_and_source_is_none
+        PASS [   0.794s] (  8/121) resolution-stage-port acceptance::test::unsupported_operation_kind_is_refused
+        PASS [   0.798s] (  9/121) resolution-stage-port acceptance::test_descriptor_batch_prefetch_health::cache_only_resolve_package_inherits_plaintext_root_form
+        PASS [   0.816s] ( 10/121) resolution-stage-port acceptance::test::unaccepted_input_form_is_refused
+        PASS [   0.839s] ( 11/121) resolution-stage-port acceptance::test_descriptor_batch_prefetch_health::prefetch_set_match_descriptor_relations_enforce_suite_release_and_chain_alignment
+        PASS [   0.839s] ( 12/121) resolution-stage-port acceptance::test_finality_and_consent::incompatible_crash_repetition_policy_refuses_lease_fenced_write_ops_only
+        PASS [   0.858s] ( 13/121) resolution-stage-port acceptance::test_finality_and_consent::si20_consent_gates_refuse_unconsented_grant_batch_and_prefetch
+        PASS [   0.859s] ( 14/121) resolution-stage-port acceptance::test::input_form_operation_mismatch_is_refused
+        PASS [   0.866s] ( 15/121) resolution-stage-port acceptance::test::input_form_operating_mode_mismatch_refuses_package_and_health_slots
+        PASS [   0.866s] ( 16/121) resolution-stage-port call::test::call_resolution_stage_refuses_cache_only_forbidden_operation_with_single_use_recovery
+        PASS [   0.884s] ( 17/121) resolution-stage-port acceptance::test::unsupported_operating_mode_refuses_both_modes
+        PASS [   0.889s] ( 18/121) resolution-stage-port acceptance::test_finality_and_consent::undeclared_emitted_output_form_is_refused
+        PASS [   0.905s] ( 19/121) resolution-stage-port acceptance::test::function_pointer_alias_and_mock_cover_all_input_forms
+        PASS [   0.904s] ( 20/121) resolution-stage-port acceptance::test_descriptor_relations::hedged_package_descriptor_relations_refuse_every_incompatible_combination
+        PASS [   0.904s] ( 21/121) resolution-stage-port acceptance::test_finality_and_consent::irreversible_effect_declaration_mismatch_is_refused
+        PASS [   0.904s] ( 22/121) resolution-stage-port acceptance::test_finality_and_consent::input_form_finality_mode_mismatch_is_refused_for_lease_fenced_slots
+        PASS [   0.913s] ( 23/121) resolution-stage-port acceptance::test_descriptor_relations::outage_packument_descriptor_relations_enforce_namespace_scheme_and_confidentiality
+        PASS [   0.916s] ( 24/121) resolution-stage-port acceptance::test_finality_and_consent::unsupported_finality_mode_is_refused
+        PASS [   0.265s] ( 25/121) resolution-stage-port call::test_dispatch_and_resume::call_resolution_stage_dispatches_fresh_and_resume_success_and_mock_matches_fn_type
+        PASS [   0.289s] ( 26/121) resolution-stage-port call::test_dispatch_and_resume::call_resolution_stage_propagates_member_error_with_opaque_source_and_single_use_recovery
+        PASS [   0.951s] ( 27/121) resolution-stage-port acceptance::test_finality_and_consent::compensable_finality_required_after_effect_and_resumable_exceptions
+        PASS [   0.996s] ( 28/121) resolution-stage-port call::test_contracts::producer_contract_detects_fresh_and_resume_failures_and_passes_conformant_member
+        PASS [   0.285s] ( 29/121) resolution-stage-port call::test_pre_dispatch::call_resolution_stage_preserves_cross_slot_relation_and_capability_mapping
+        PASS [   1.028s] ( 30/121) resolution-stage-port acceptance::test_refusal_display::all_eighteen_composition_refusal_variants_display_canonically_with_none_source
+        PASS [   0.384s] ( 31/121) resolution-stage-port call::test_contracts::producer_contract_fails_when_declaration_rejected_or_admits_zero_forms
+        PASS [   0.354s] ( 32/121) resolution-stage-port call::test_dispatch_and_resume::call_resolution_stage_refuses_mismatched_emitted_output_form
+        PASS [   0.292s] ( 33/121) resolution-stage-port call::test_pre_dispatch::call_resolution_stage_refuses_misaligned_execution_context_or_envelope_headers
+        PASS [   1.053s] ( 34/121) resolution-stage-port acceptance::test_descriptor_batch_prefetch_health::grant_batch_descriptor_relations_enforce_intent_principal_and_namespace_parity
+        PASS [   1.053s] ( 35/121) resolution-stage-port call::test_contracts::contract_check_kind_order_and_names_are_strictly_ascending_and_distinct
+        PASS [   0.288s] ( 36/121) resolution-stage-port call::test_pre_dispatch::call_resolution_stage_refuses_non_cross_slot_acceptance_and_output_form_disagreement
+        PASS [   1.078s] ( 37/121) resolution-stage-port acceptance::test_slots_and_relations::required_inner_family_slots_enforced_per_mode_and_operation_in_ascending_order
+        PASS [   0.354s] ( 38/121) resolution-stage-port call::test_resume::call_resolution_stage_falls_back_cleanly_on_oversized_single_use_batch
+        PASS [   1.148s] ( 39/121) resolution-stage-port call::test_consumer_contract::consumer_contract_detects_bound_out_of_bound_and_unaccepted_form_violations
+        PASS [   0.351s] ( 40/121) resolution-stage-port call::test_resume::call_resolution_stage_refuses_resume_by_key_on_non_reconcilable_operation
+        PASS [   0.367s] ( 41/121) resolution-stage-port call::test_resume::call_resolution_stage_refuses_superseded_and_ahead_of_grant_fencing_tokens
+        PASS [   0.344s] ( 42/121) resolution-stage-port call::test_resume::call_resolution_stage_short_circuits_replayed_failure_across_all_settlement_facts
+        PASS [   0.404s] ( 43/121) resolution-stage-port declaration::test_plan_and_declaration::plan_parameters_try_new_enforces_mode_policy_presence_and_outage_bounds
+        PASS [   0.450s] ( 44/121) resolution-stage-port declaration::test_envelopes::single_use_recovery_extracts_intact_handles_and_renders_metadata_only
+        PASS [   0.475s] ( 45/121) resolution-stage-port declaration::test_outputs_and_error::outage_grant_batch_and_prefetch_outputs_enforce_invariants
+        PASS [   1.366s] ( 46/121) resolution-stage-port call::test_consumer_contract::consumer_contract_detects_envelope_resume_malformed_failures_and_passes_conformant_member
+        PASS [   0.565s] ( 47/121) resolution-stage-port declaration::test::all_closed_identifiers_obey_ordering_spelling_wire_code_and_boundary_admission_laws
+        PASS [   0.553s] ( 48/121) resolution-stage-port declaration::test_health_and_error::independence_report_and_health_output_try_new_enforce_pr12_and_si13
+        PASS [   0.609s] ( 49/121) resolution-stage-port declaration::test_health_and_error::output_sum_projections_and_declaration_error_display_cover_all_variants
+        PASS [   0.607s] ( 50/121) resolution-stage-port declaration::test_plan_and_declaration::member_declaration_for_member_and_try_new_enforce_static_invariants
+        PASS [   0.610s] ( 51/121) resolution-stage-port declaration::test_policies::hedge_deadline_policy_try_new_enforces_bounds_sequence_and_non_blocking_serve
+        PASS [   0.542s] ( 52/121) resolution-stage-port declaration::test_projections::policy_and_status_identifier_projections_match_every_variant
+        PASS [   0.592s] ( 53/121) resolution-stage-port declaration::test_projections::form_descriptor_projections_and_deterministic_ordering_hold_across_all_variants
+        PASS [   0.506s] ( 54/121) resolution-stage-port error::test::closed_set_all_arrays_are_strictly_ascending_with_contiguous_wire_codes
+        PASS [   0.528s] ( 55/121) resolution-stage-port error::test::closed_identifiers_refuse_unknown_boundary_names_with_exact_domain
+        PASS [   0.682s] ( 56/121) resolution-stage-port declaration::test_policies::consent_state_try_new_enforces_cache_only_and_doubling_disclosure_rules
+        PASS [   0.729s] ( 57/121) resolution-stage-port declaration::test_policies::grant_request_batch_policy_try_new_enforces_bounds_base_guard_and_exclusions
+        PASS [   0.683s] ( 58/121) resolution-stage-port declaration::test_projections::mode_operation_and_source_stage_projections_enforce_pr03_and_si20_contracts
+        PASS [   0.619s] ( 59/121) resolution-stage-port error::test::closed_identifiers_have_distinct_spellings_and_wire_codes_that_round_trip
+        PASS [   0.723s] ( 60/121) resolution-stage-port declaration::test_policies::prefetch_policy_try_new_enforces_concurrency_and_safety_flags
+        PASS [   0.640s] ( 61/121) resolution-stage-port error::test::disposition_permits_single_use_recovery_solely_on_value_refusal_and_pre_effect
+        PASS [   0.808s] ( 62/121) resolution-stage-port declaration::test_outputs_and_error::resolved_package_output_try_new_enforces_stage_and_mode_invariants
+        PASS [   0.579s] ( 63/121) resolution-stage-port error::test_error_construction::try_from_refusal_forbids_single_use_inputs_for_replayed_claimed_settled_or_ambiguous
+        PASS [   0.680s] ( 64/121) resolution-stage-port error::test::recovery_action_guidance_messages_are_distinct_non_empty_and_safe
+        PASS [   0.555s] ( 65/121) resolution-stage-port error::test_error_construction::try_from_refusal_rejects_oversized_single_use_buckets_and_preserves_inputs
+        PASS [   0.557s] ( 66/121) resolution-stage-port error::test_formatting::debug_and_display_are_secret_free_and_render_canonical_metadata_across_all_types
+        PASS [   0.664s] ( 67/121) resolution-stage-port error::test_equality_and_fmt::refusal_error_outer_equality_checks_every_field_detail_and_single_use_count
+        PASS [   0.685s] ( 68/121) resolution-stage-port error::test_equality_and_fmt::member_source_error_outer_equality_ignores_opaque_source_identity_and_checks_outer_fields
+        PASS [   0.463s] ( 69/121) resolution-stage-port error::test_inspection_and_recovery::empty_single_use_inputs_report_zero_and_extract_empty_carrier
+        PASS [   0.682s] ( 70/121) resolution-stage-port error::test_error_construction::try_from_refusal_rejects_incompatible_disposition_and_preserves_single_use_inputs
+        PASS [   0.917s] ( 71/121) resolution-stage-port declaration::test_policies::health_probe_policy_try_new_enforces_deadline_non_empty_and_cache_only_isolation
+        PASS [   0.975s] ( 72/121) resolution-stage-port declaration::test_envelopes::execution_context_try_new_enforces_fencing_token_on_reconcilable_operations
+        PASS [   0.804s] ( 73/121) resolution-stage-port error::test::closed_identifiers_refuse_zero_and_unknown_wire_codes_with_exact_domain
+        PASS [   0.724s] ( 74/121) resolution-stage-port error::test_error_construction::try_from_refusal_constructs_valid_thread_safe_family_error
+        PASS [   0.819s] ( 75/121) resolution-stage-port error::test_equality_and_fmt::build_error_outer_equality_compares_reason_source_presence_and_single_use_counts
+        PASS [   0.470s] ( 76/121) resolution-stage-port error::test_member_error_construction::try_from_member_source_constructs_valid_member_backed_errors
+        PASS [   0.499s] ( 77/121) resolution-stage-port error::test_member_error_construction::try_from_member_source_rejects_oversized_single_use_buckets_and_preserves_source_and_inputs
+        PASS [   0.462s] ( 78/121) resolution-stage-port error::test_narrowed_subsets::unready_health_probe_status_widens_and_narrows_and_refuses_ready_probe
+        PASS [   0.493s] ( 79/121) resolution-stage-port error::test_narrowed_subsets::default_hedged_only_operation_widens_and_narrows_and_refuses_cache_only_admitted
+        PASS [   0.565s] ( 80/121) resolution-stage-port error::test_member_error_construction::try_from_member_source_forbids_single_use_inputs_on_settled_or_ambiguous_dispositions
+        PASS [   0.790s] ( 81/121) resolution-stage-port error::test_inspection_and_recovery::build_error_preserves_reason_source_and_single_use_inputs_across_inspection_and_extraction
+        PASS [   0.544s] ( 82/121) resolution-stage-port error::test_reports_and_refusal::competing_roots_report_rejects_duplicate_roots
+        PASS [   0.812s] ( 83/121) resolution-stage-port error::test_inspection_and_recovery::non_empty_single_use_inputs_are_inspected_and_recovered_by_move
+        PASS [   0.551s] ( 84/121) resolution-stage-port error::test_reports_and_refusal::source_exhaustion_report_admits_valid_default_hedged_and_cache_only_states
+        PASS [   0.663s] ( 85/121) resolution-stage-port error::test_narrowed_subsets::grant_request_refusal_reason_widens_and_narrows_and_refuses_eligible_free
+        PASS [   0.604s] ( 86/121) resolution-stage-port error::test_reports_and_refusal::set_match_mismatch_report_refuses_identical_digests_and_admits_distinct_digests
+        PASS [   0.903s] ( 87/121) resolution-stage-port error::test_inspection_and_recovery::member_source_error_supports_matching_downcast_and_returns_none_on_mismatch
+        PASS [   0.706s] ( 88/121) resolution-stage-port error::test_refusal_detail::refusal_detail_kind_and_disposition_admissibility_cover_all_twenty_one_variants
+        PASS [   0.676s] ( 89/121) resolution-stage-port error::test_reports_and_refusal::competing_roots_report_admits_distinct_roots_preserving_presentation_order
+        PASS [   0.873s] ( 90/121) resolution-stage-port error::test_inspection_and_recovery::refusal_backed_error_exposes_detail_and_reports_no_member_source
+        PASS [   0.751s] ( 91/121) resolution-stage-port error::test_narrowed_subsets::ciphertext_source_stage_widens_and_narrows_and_refuses_plaintext_or_ingest
+        PASS [   0.547s] ( 92/121) resolution-stage-port port::test_basic::dyn_port_dispatches_all_five_operations_returning_validated_outputs_directly
+        PASS [   0.585s] ( 93/121) resolution-stage-port error::test_reports_and_refusal::source_exhaustion_report_rejects_hedge_delay_out_of_bounds
+        PASS [   0.544s] ( 94/121) resolution-stage-port port::test_error::pre_effect_failure_preserves_opaque_member_source_and_unconsumed_single_use_inputs
+        PASS [   0.484s] ( 95/121) resolution-stage-port reconcile::test::debug_display_error_source_and_outer_equality_are_secret_free_and_exact
+        PASS [   0.611s] ( 96/121) resolution-stage-port port::test_error::cache_only_mode_refuses_hedged_only_operations_and_admits_local_operations
+        PASS [   0.478s] ( 97/121) resolution-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_non_reconcilable_operations_and_cache_only_mode
+        PASS [   0.718s] ( 98/121) resolution-stage-port error::test_reports_and_refusal::competing_roots_report_rejects_count_out_of_bounds
+        PASS [   0.463s] ( 99/121) resolution-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_out_of_bounds_scan_batch_limit_and_emits_setting_event
+        PASS [   0.680s] (100/121) resolution-stage-port error::test_reports_and_refusal::source_exhaustion_report_rejects_default_hedged_grant_wait_out_of_bounds
+        PASS [   0.650s] (101/121) resolution-stage-port port::test_error::dyn_port_returns_domain_refusal_errors_directly_with_whole_error_equality
+        PASS [   0.637s] (102/121) resolution-stage-port port::test_error::resume_by_key_dispatch_yields_direct_return_with_empty_single_use_recovery
+        PASS [   0.677s] (103/121) resolution-stage-port port::test_basic::trait_object_and_future_satisfy_dyn_compatibility_and_send_sync_bounds
+        PASS [   0.405s] (104/121) resolution-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_unselected_member_without_touching_store_or_port
+        PASS [   0.691s] (105/121) resolution-stage-port error::test_reports_and_refusal::source_exhaustion_report_rejects_invalid_mode_states
+        PASS [   0.612s] (106/121) resolution-stage-port reconcile::test::mock_reconcile_resolution_stage_returns_empty_conformant_report_without_calling_deps
+        PASS [   0.403s] (107/121) resolution-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_zero_reconciliation_timestamp
+        PASS [   0.620s] (108/121) resolution-stage-port reconcile::test::outcome_kind_order_names_escalation_and_report_counts_match_contract
+        PASS [   0.610s] (109/121) resolution-stage-port reconcile::test_batch_and_escalation::observed_failure_settlement_releases_single_use_inputs_once_and_validates_timestamps
+        PASS [   0.662s] (110/121) resolution-stage-port reconcile::test_batch_and_escalation::multi_record_batch_defers_escalates_saturates_and_preserves_earlier_released_custody
+        PASS [   0.511s] (111/121) resolution-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_oversized_or_incompatible_single_key_custody_slots
+        PASS [   0.499s] (112/121) resolution-stage-port reconcile::test_pre_dispatch::pre_dispatch_refuses_unsupported_expected_outcome_forms
+        PASS [   0.368s] (113/121) resolution-stage-port reconcile::test_resume::resume_stage_handles_already_settled_output_observed_failure_and_live_lease_conflict
+        PASS [   0.372s] (114/121) resolution-stage-port reconcile::test_resume::resume_stage_escalates_store_error_unexpected_output_and_custody_drift
+        PASS [   0.347s] (115/121) resolution-stage-port reconcile::test_scan_and_resume::list_lapsed_rejects_unexpected_output_or_cross_table_saga_records
+        PASS [   0.364s] (116/121) resolution-stage-port reconcile::test_scan_and_resume::list_lapsed_empty_returns_empty_report_and_records_duration
+        PASS [   0.309s] (117/121) resolution-stage-port reconcile::test_settlement_and_outcomes::post_invoke_output_conformance_and_timestamp_failures_escalate_without_persisting
+        PASS [   0.316s] (118/121) resolution-stage-port reconcile::test_scan_and_resume::scanned_record_with_incompatible_or_oversized_custody_slots_escalates_without_aborting_batch
+        PASS [   0.480s] (119/121) resolution-stage-port reconcile::test_pre_dispatch::pre_dispatch_surfaces_acceptance_refusal_unchanged
+        PASS [   0.337s] (120/121) resolution-stage-port reconcile::test_scan_and_resume::list_lapsed_store_error_surfaces_unchanged_without_invoking_stage_port
+        PASS [   0.343s] (121/121) resolution-stage-port reconcile::test_settlement_and_outcomes::reclaimed_grant_batch_and_prefetch_settle_output_products_and_replay_idempotently
 ────────────
-     Summary [   3.431s] 128 tests run: 128 passed, 0 skipped
+     Summary [   2.607s] 121 tests run: 121 passed, 0 skipped

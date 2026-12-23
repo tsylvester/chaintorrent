@@ -30,10 +30,11 @@ use super::mock::{
 use super::reconcile_resolution_stage;
 use super::test_harness::{
     ScriptedStagePort, SentinelMemberError, TEST_BASE_UNIX_MILLIS, TEST_LAPSED_UNIX_MILLIS,
-    TelemetryCapture, advance_store_past_lease, make_deps_with_ports, make_evm_signed_intent,
-    make_exec_key, make_grant_batch_params, make_saga_run_key, make_store_substitute, poll_ready,
+    advance_store_past_lease, make_deps_with_ports, make_evm_signed_intent, make_exec_key,
+    make_grant_batch_params, make_saga_run_key, make_store_substitute, poll_ready,
     seed_in_flight_stage,
 };
+use super::test_telemetry::TelemetryCapture;
 
 /// Covers: XA-03, PR-10, PR-11, LC-12, BRANCH-RECONCILE-RECORD-PORT-SETTLED-OBSERVED-FAILURE, BRANCH-RECONCILE-RECORD-OBSERVED-FAILURE-SETTLE-FAILED
 /// Contract: definitive no-effect ValueRefusal settles NoEffectObserved and moves custodied SignedIntentProduct out once in released_unconsumed_inputs while preserving stage_error unchanged; ReplayedFailure on SettledPostEffectFailure settles its observed fact with empty released_unconsumed_inputs; and reconciled_at preceding observation timestamp escalates with TimestampPrecedesObservation leaving custody intact.
