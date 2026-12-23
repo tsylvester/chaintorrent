@@ -1,32 +1,32 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.94s
-     Running unittests src\lib.rs (.agent\worktrees\fix-resolution-stage-port-telemetry\target\debug\deps\concrete_signature_ml_dsa_87-3002a4117346006a.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+     Running unittests src\lib.rs (.agent\worktrees\wt-12\target\debug\deps\adapter_at_rest_cipher_aes_gcm-7fa22a444a699077.exe)
 
-running 22 tests
-test concrete::test::try_new_admits_enclosing_entropy_declaration_and_narrows_to_32_bytes ... ok
-test concrete::test::try_new_refuses_inner_entropy_declaration_excluding_32_bytes ... ok
-test concrete::test::accessors_and_debug_render_sealed_metadata_without_leaking_secrets_or_vendor_types ... ok
-test concrete::test_sign::sign_refuses_domain_context_outside_declared_bounds ... ok
-test concrete::test_sign::sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recovery ... ok
-test concrete::test_sign::sign_wraps_receipt_decode_failure_and_recovers_single_use_material ... ok
-test concrete::test_verify::verify_wraps_corrupt_receipt_decode_failure ... ok
-test concrete::test_sign::sign_refuses_malformed_expanded_key_without_calling_entropy ... ok
-test concrete::test_vectors_and_contracts::wycheproof_ml_dsa_87_positive_and_negative_edge_case_vectors ... ok
-test concrete::test_sign_entropy::sign_refuses_unexpected_entropy_draw_form_and_corrupt_draw_receipt ... ok
-test concrete::test_sign::sign_refuses_s40_disallowed_component_commitment_post_decode ... ok
-test concrete::test_key_commitment::sign_refuses_key_commitment_mismatch_for_seed_and_expanded_keys_without_calling_entropy ... ok
-test concrete::test_sign_entropy::sign_preserves_inner_entropy_errors_and_unselected_identifier_with_single_use_recovery ... ok
-test concrete::test_key_commitment::verify_refuses_key_commitment_mismatch_ahead_of_fips204_verification ... ok
-test concrete::test_verify_crypto::verify_refuses_tampered_signature_message_and_context_cryptographically ... ok
-test concrete::test_verify_crypto::verify_refuses_cross_layer_substitution_cross_policy_and_out_of_bounds_context ... ok
-test concrete::test_verify::verify_refuses_pre_decode_receipt_forms_with_exact_slot_mapping ... ok
-test concrete::test_verify::verify_refuses_s40_exclusion_and_signer_commitment_mismatch_post_decode ... ok
-test concrete::test_verify_crypto::verify_emits_signature_byte_free_verification_receipt_with_explicit_nonce_and_zero_entropy ... ok
-test concrete::test_sign_entropy::sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_custody ... ok
-test concrete::test_vectors_and_contracts::nist_acvp_tc52_seed_and_expanded_keys_sign_identically_and_verify_across_contexts ... ok
-test concrete::test_vectors_and_contracts::concrete_passes_signature_port_producer_and_consumer_contract_runners ... ok
+running 25 tests
+test adapter::test_contracts::live_port_contract_verification_under_unpaused_tokio_scheduling_and_live_deadlines ... ignored, out-of-band live port-contract verification exercising unpaused tokio scheduling, spawn_blocking, and live tokio::time::timeout deadlines
+test adapter::test::constructor_error_display_and_source_cover_all_variants ... ok
+test adapter::test::try_new_refuses_absent_clock_binding ... ok
+test adapter::test::try_new_refuses_invalid_inner_entropy_and_clock_declarations ... ok
+test adapter::test::try_new_refuses_unwired_entropy_member ... ok
+test adapter::test_seal_faults::seal_commit_refusal_preserves_recoverable_input_without_mutating_ledger ... ok
+test adapter::test_guards_and_seal::invoke_refuses_resume_by_key_fail_closed ... ok
+test adapter::test_guards_and_seal::invoke_refuses_operation_outside_holder_scope_with_intact_recovery ... ok
+test adapter::test_guards_and_seal::invoke_refuses_zero_start_timestamp_and_recovers_single_use_subject ... ok
+test adapter::test_guards_and_seal::invoke_refuses_memory_only_reader_confinement_and_envelope_slot_mismatch ... ok
+test adapter::test_guards_and_seal::seal_refuses_malformed_context_and_zero_pairwise_key_with_recovery ... ok
+test adapter::test_guards_and_seal::seal_refuses_when_managed_key_slot_capacity_is_exhausted ... ok
+test adapter::test::try_new_constructs_valid_adapter_and_debug_omits_secret_material ... ok
+test adapter::test_telemetry::telemetry_captures_secret_free_spans_and_completion_events_for_seal_open_and_erase ... ok
+test adapter::test_open_and_erase::open_enforces_single_use_claim_once_sequentially_and_concurrently ... ok
+test adapter::test_seal_faults::seal_succeeds_for_managed_single_use_and_zero_slot_pairwise_scope ... ok
+test adapter::test_seal_faults::seal_preserves_inner_faults_and_enforces_entropy_clock_and_deadline_guards ... ok
+test adapter::test_open_and_erase::open_supports_cross_device_root_to_reader_pairwise_decryption ... ok
+test adapter::test_telemetry::telemetry_captures_error_dispositions_and_setting_named_capacity_and_deadline_events ... ok
+test adapter::test_erase_and_clock_faults::erase_refuses_invalid_binding_and_idempotently_zeroizes_target_preserving_siblings ... ok
+test adapter::test_erase_and_clock_faults::open_and_erase_preserve_clock_faults_without_mutating_custody_state ... ok
+test adapter::test_open_and_erase::open_refuses_aad_nonce_tag_key_tampering_and_unavailable_key_slot ... ok
+test adapter::test_contracts::producer_contract_passes_against_real_aes_256_gcm_adapter ... ok
+test adapter::test_contracts::deterministic_port_contract_passes_against_real_aes_256_gcm_adapter ... ok
+test adapter::test_contracts::consumer_contract_passes_against_real_aes_256_gcm_adapter ... ok
 
-test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 44 filtered out; finished in 1.82s
+test result: ok. 24 passed; 0 failed; 1 ignored; 0 measured; 43 filtered out; finished in 2.24s
 

@@ -162,3 +162,74 @@
 //!   Decision: acquires the single `Mutex` synchronously (dropping the guard prior to completion), drops and zeroizes any `Active` `SecretWrapper` key material in `managed_key_slots` for `key_slot_id` into `ZeroizedAndRetired { context_form, erasure_reason: input.erasure_reason }` (`CR-07`, `IW-05`), transitions the custody record to `Erased { erasure_reason: input.erasure_reason }` without disturbing sibling entries, builds `AtRestErasureReceiptProduct::try_new` confirming `key_material_zeroized == true` (mapping any unexpected encoding refusal to `PortDeclaration`), computes `completed_at_unix_millis = payload.call_started_at_unix_millis.saturating_add(elapsed_millis)`, and emits a secret-free `tracing::info!` completion event carrying `duration_millis = elapsed_millis`.
 //!   Dependency: `call_clock` in [`clock_port::call`], `Drop` zeroization on `SecretWrapper` in [`boundary_wrappers::secret_wrapper`], `AtRestErasureReceiptProduct::try_new` in [`at_rest_cipher_port::declaration`], `std::sync::Mutex::lock`, and `u64::saturating_add`.
 //!   Outcome: returns `AtRestCipherCallFuture` resolving to `Ok(AtRestCipherOutput::ErasureConfirmed(AtRestEraseOutput { erasure_receipt, completed_at_unix_millis }))`.
+
+#[path = "adapter.rs"]
+mod cipher_adapter;
+mod crypto_and_ports;
+mod interface;
+mod ledger;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod op_erase;
+mod op_open;
+mod operations;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_erase_and_clock_faults;
+#[cfg(test)]
+mod test_fixtures;
+#[cfg(test)]
+mod test_guards_and_seal;
+#[cfg(test)]
+mod test_open_and_erase;
+#[cfg(test)]
+mod test_seal_faults;
+#[cfg(test)]
+mod test_telemetry;
+
+use std::error::Error;
+use std::fmt::{Display, Formatter};
+
+pub use self::cipher_adapter::Aes256GcmAtRestCipherAdapter;
+pub use self::interface::{
+    AES_256_GCM_ADAPTER_SPAN_NAME, AT_REST_AES_256_GCM_AAD_COMMITMENT_CUSTOMIZATION,
+    AT_REST_AES_256_GCM_AAD_COMMITMENT_KEY, AT_REST_AES_256_GCM_AAD_COMMITMENT_SEED,
+    Aes256GcmAtRestCipherAdapterConstructorError, Aes256GcmAtRestCipherAdapterConstructorParams,
+    Aes256GcmAtRestCipherAdapterTryNewReturn, MAX_AES_256_GCM_TRACKED_CUSTODY_RECORDS,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Aes256GcmAtRestCipherAdapterConstructorParamsOverrides,
+    build_aes_256_gcm_at_rest_cipher_adapter,
+    build_aes_256_gcm_at_rest_cipher_adapter_constructor_params,
+};
+
+impl Display for Aes256GcmAtRestCipherAdapterConstructorError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::DeclarationRefusal(error) => Display::fmt(error, formatter),
+            Self::UnwiredEntropyMember { identifier } => write!(
+                formatter,
+                "required inner entropy member `{}` is not wired into entropy_call_deps",
+                identifier.name()
+            ),
+            Self::AbsentClockBinding { identifier } => write!(
+                formatter,
+                "required inner clock member `{}` is not wired into clock_call_deps",
+                identifier.name()
+            ),
+        }
+    }
+}
+
+impl Error for Aes256GcmAtRestCipherAdapterConstructorError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::DeclarationRefusal(error) => Some(error),
+            Self::UnwiredEntropyMember { .. } | Self::AbsentClockBinding { .. } => None,
+        }
+    }
+}
