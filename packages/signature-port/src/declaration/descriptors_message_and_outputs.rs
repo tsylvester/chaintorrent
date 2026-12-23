@@ -1,6 +1,8 @@
 //! Implementations of [`SignatureMessageFormDescriptor`], [`DigitalSignatureFormDescriptor`], and [`SignatureVerificationFormDescriptor`] (`CR-03`, `LC08`, `S40`, `X33`).
 
-use protocol_products::intent_and_voucher_forms::signature_byte_bounds_for_scheme;
+use protocol_products::intent_and_voucher_forms::{
+    EIP712_HASH_BYTES, signature_byte_bounds_for_scheme,
+};
 use protocol_products::key_commitment::{ReplayKeyingModeIdentifier, SignatureSchemeId};
 
 use super::identifiers::{admit_by_name, admit_by_u8_wire_code};
@@ -20,7 +22,7 @@ use super::interface_error::SignatureDeclarationError;
 const MSG_MAX_NO_COUNTER_EMPTY_CTX: usize = 2_097_164;
 const MSG_MAX_NO_COUNTER_NON_EMPTY_CTX: usize = 2_097_419;
 const MSG_MAX_ROTATION_NON_EMPTY_CTX: usize = 2_097_427;
-const MSG_MAX_MODE_COUNTER_EMPTY_CTX: usize = 2_097_173;
+const MSG_MAX_EIP712_DIGEST_EMPTY_CTX: usize = 53;
 const MSG_MAX_MODE_COUNTER_NON_EMPTY_CTX: usize = 2_097_428;
 
 const SIG_MAX_MLDSA87: usize = 4_701;
@@ -212,12 +214,26 @@ impl SignatureMessageFormDescriptor {
         self.context_policy().context_byte_bounds()
     }
 
-    /// Returns `MIN_SIGNATURE_MESSAGE_BYTES..=MAX_SIGNATURE_MESSAGE_BYTES` (`1..=2_097_152`).
+    /// Returns exact `EIP712_HASH_BYTES..=EIP712_HASH_BYTES` (`32..=32`) for `BaseChainEip712DigestIntent` and `MIN_SIGNATURE_MESSAGE_BYTES..=MAX_SIGNATURE_MESSAGE_BYTES` (`1..=2_097_152`) for the other nine variants (`CR-03@v4`, `X33@v2`).
     #[must_use]
     pub const fn message_byte_bounds(self) -> SignatureByteWidthBounds {
-        SignatureByteWidthBounds {
-            min_bytes: MIN_SIGNATURE_MESSAGE_BYTES,
-            max_bytes: MAX_SIGNATURE_MESSAGE_BYTES,
+        match self {
+            Self::BaseChainEip712DigestIntent => SignatureByteWidthBounds {
+                min_bytes: EIP712_HASH_BYTES,
+                max_bytes: EIP712_HASH_BYTES,
+            },
+            Self::HandshakeAndContentNonEmptyContext
+            | Self::DidRfc9964EmptyContext
+            | Self::ClaimVoucherNonEmptyContext
+            | Self::BaseChainExplicitContextIntent
+            | Self::ChainPqNativeIntentNonEmptyContext
+            | Self::ChainPqContractIntentNonEmptyContext
+            | Self::PqAnchorRotationNonEmptyContext
+            | Self::UpstreamIngestEmptyContext
+            | Self::UpstreamIngestNonEmptyContext => SignatureByteWidthBounds {
+                min_bytes: MIN_SIGNATURE_MESSAGE_BYTES,
+                max_bytes: MAX_SIGNATURE_MESSAGE_BYTES,
+            },
         }
     }
 
@@ -239,7 +255,7 @@ impl SignatureMessageFormDescriptor {
                 MSG_MAX_NO_COUNTER_NON_EMPTY_CTX
             }
             Self::PqAnchorRotationNonEmptyContext => MSG_MAX_ROTATION_NON_EMPTY_CTX,
-            Self::BaseChainEip712DigestIntent => MSG_MAX_MODE_COUNTER_EMPTY_CTX,
+            Self::BaseChainEip712DigestIntent => MSG_MAX_EIP712_DIGEST_EMPTY_CTX,
             Self::ClaimVoucherNonEmptyContext
             | Self::BaseChainExplicitContextIntent
             | Self::ChainPqNativeIntentNonEmptyContext

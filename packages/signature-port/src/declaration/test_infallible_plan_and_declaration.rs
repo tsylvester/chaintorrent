@@ -35,7 +35,7 @@ use super::{
     build_signature_stage_plan_params_from_typed_params,
 };
 
-/// Covers: CR-03@v3, S40, X33, BRANCH-NON-EMPTY-CONTEXT-BOUNDS-CONSTRUCT-AND-TRY-NEW, BRANCH-DECLARED-COMPONENT-EXCLUSIONS-EMPTY-AND-TRY-NEW, BRANCH-STAGE-PLAN-PARAMS-INFALLIBLE-NEW
+/// Covers: CR-03@v4, S40, X33@v2, BRANCH-NON-EMPTY-CONTEXT-BOUNDS-CONSTRUCT-AND-TRY-NEW, BRANCH-DECLARED-COMPONENT-EXCLUSIONS-EMPTY-AND-TRY-NEW, BRANCH-STAGE-PLAN-PARAMS-INFALLIBLE-NEW
 /// Contract: NonEmptyDomainContextBounds, SignatureContextPolicyBounds, and DeclaredComponentExclusions construct infallibly or enforce boundary limits via try_new, and SignatureStagePlanParams::new seals identical validated plan parameters without runtime checks.
 /// Arrange: full_policy_range and exact (1, 35, 255) context bounds, inverted/zero/oversize/valid try_new context bounds, empty/oversize/zero/max-64 component exclusions, and RequiredNonEmpty plus EmptyExternalStandard typed stage plan parameters.
 /// Act: evaluate constructors, boundary admissions, accessors, conversions, and SignatureStagePlanParams::new across both context policies.
@@ -238,7 +238,7 @@ fn non_empty_context_bounds_policy_bounds_exclusions_and_infallible_stage_plan_n
     assert_eq!(typed_did_plan, expected_did_plan);
 } // non_empty_context_bounds_policy_bounds_exclusions_and_infallible_stage_plan_new_hold
 
-/// Covers: CR-03@v3, LC08, S40, X33, BRANCH-MEMBER-DECLARATION-INFALLIBLE-NEW
+/// Covers: CR-03@v4, LC08, S40, X33@v2, BRANCH-MEMBER-DECLARATION-INFALLIBLE-NEW
 /// Contract: SignatureMemberDeclaration::new constructs valid member declarations infallibly across all eight SignatureSchemeDeclarationForms variants without matching on member_identifier, projecting exact scheme_id, collaborator_set, key_usage_isolation, rotation authority, zero address-derivation/recovery, and widened slot forms matching SignatureMemberDeclaration::try_new.
 /// Arrange: all eight SignatureSchemeDeclarationForms variants covering every narrowed signing-key and accepted-message form, including decoupled member_identifier (SignatureIdentifier::P384 paired with SignatureSchemeId::MlDsa87).
 /// Act: evaluate scheme_forms.scheme_id(), narrowed form name() and into_form_descriptor(), and SignatureMemberDeclaration::new across all eight cases.

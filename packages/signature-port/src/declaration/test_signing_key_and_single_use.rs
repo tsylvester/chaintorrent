@@ -242,7 +242,7 @@ fn signing_key_try_new_refuses_violated_key_and_s40_invariants() {
     }
 } // signing_key_try_new_refuses_violated_key_and_s40_invariants
 
-/// Covers: CR-03@v3, S40, BRANCH-SIGNING-KEY-TRY-NEW-VALID, BRANCH-SIGNING-KEY-INSPECT-DESCRIPTORS, BRANCH-SIGNING-KEY-DECODE-VALID, BRANCH-SIGNING-KEY-DECODE-FORM-MISMATCH, BRANCH-SIGNING-KEY-DECODE-MALFORMED-OR-INVARIANT-REFUSAL
+/// Covers: CR-03@v4, S40, BRANCH-SIGNING-KEY-TRY-NEW-VALID, BRANCH-SIGNING-KEY-INSPECT-DESCRIPTORS, BRANCH-SIGNING-KEY-DECODE-VALID, BRANCH-SIGNING-KEY-DECODE-FORM-MISMATCH, BRANCH-SIGNING-KEY-DECODE-MALFORMED-OR-INVARIANT-REFUSAL
 /// Contract: SigningKeyProduct and SingleUseSigningMaterial round-trip composite and single-scheme views, project descriptors without exposing secret bytes, render secret-free Debug/Display, refuse form mismatches, and refuse corrupt wire frames while surfacing inner SingleUseWrapperError and KeyCommitmentError sources.
 /// Arrange: composite SigningKeyProduct and SingleUseSigningMaterial carrying ASCII marker "SECRET_SIGNING_MATERIAL_DO_NOT_LEAK!!..." plus corrupted custody wrappers.
 /// Act: inspect descriptors, format Debug/Display, decode valid receipts, decode under mismatched accepted_form, and decode corrupted frames.
@@ -391,7 +391,7 @@ fn signing_key_and_single_use_material_encode_inspect_decode_and_render_secret_f
     );
 } // signing_key_and_single_use_material_encode_inspect_decode_and_render_secret_free
 
-/// Covers: CR-03@v3, S40, X33, BRANCH-SIGNING-KEY-DIGEST-REFUSAL, BRANCH-SIGNING-KEY-DIGEST-VALID, BRANCH-SINGLE-USE-SIGNING-COMMIT-REFUSED, BRANCH-SINGLE-USE-SIGNING-COMMIT-ADMITTED, BRANCH-SIGNING-SLOT-PERSISTENT, BRANCH-SIGNING-SLOT-SINGLE-USE
+/// Covers: CR-03@v4, S40, X33@v2, BRANCH-SIGNING-KEY-DIGEST-REFUSAL, BRANCH-SIGNING-KEY-DIGEST-VALID, BRANCH-SINGLE-USE-SIGNING-COMMIT-REFUSED, BRANCH-SINGLE-USE-SIGNING-COMMIT-ADMITTED, BRANCH-SIGNING-SLOT-PERSISTENT, BRANCH-SIGNING-SLOT-SINGLE-USE
 /// Contract: SigningKeyProduct and SingleUseSigningMaterial compute domain-separated KMAC256 digests (tags 1_u8 vs 2_u8), refuse oversize contexts and empty digest keys, recover intact custody on refused HolderAssistedGrantEmission commit, commit under DurableStoreCustody/OutputEmission, and dispatch cleanly through SigningMaterialSlot.
 /// Arrange: matching SigningKeyProduct and SingleUseSigningMaterial instances, valid and invalid SigningKeyDigestParams, and SigningMaterialSlot::Persistent / SingleUse variants.
 /// Act: compute keyed_digest, evaluate oversize/empty-key digest refusals, exercise SigningMaterialSlot projections and into_single_use recovery, attempt refused commit, recover via into_unconsumed, and commit under DurableStoreCustody.

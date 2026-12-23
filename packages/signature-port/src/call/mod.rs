@@ -1,4 +1,4 @@
-//! Single protocol, account, attestation, and voucher signature family call entrypoint and `test-support` reusable producer and consumer contract runners over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], and [`protocol_products::intent_and_voucher_forms`].
+//! Single protocol, account, attestation, and voucher signature family call entrypoint and `test-support` reusable producer and consumer contract runners over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], and [`protocol_products::intent_and_voucher_forms`] (with unit-test telemetry capture over `telemetry_capture::capture` in `[dev-dependencies]`).
 //!
 //! This entry folder sits at the top of `signature-port` with zero concrete, algebraic-capability, process-boundary, or vendor cryptographic dependencies, owning the sole family dispatch entrypoint `call_signature` consumed by `plan-orchestrator`, composition roots, and outer concretes making declared inner signature calls across all eight `SignatureIdentifier` members (`ml_dsa_87`, `ml_dsa_65`, `composite_mldsa87_p384`, `composite_mldsa65_p384`, `ed25519`, `secp256k1`, `p256`, `p384`), together with the `#[cfg(any(test, feature = "test-support"))]` reusable producer and consumer contract test runners executed by every `concrete-signature-*` test target.
 //! Callers never receive a concrete or adapter handle: `SignatureCallDeps` holds constructed `&dyn ISignaturePort` collaborators from [`crate::port`] in a deterministic `BTreeMap` keyed by `SignatureIdentifier` from [`crate::declaration`] (forbidding `HashMap` and `HashSet`), keeping address derivation outside `signature-port` (`PrincipalId` width belongs to `chain-forms-port` over [`protocol_products::deployment_identity`]) and excluding subset-only public-key recovery across all eight `u16` `SignatureSchemeId` schemes from [`protocol_products::key_commitment`] (`CR-03@v2`).
@@ -10,8 +10,6 @@
 //!
 //! Requirements:
 //! - `CR-03@v2`
-//!
-//! Coupled: `signature-port/declaration`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants and zero production `Default` implementations):
 //! - Production family-call dependency, parameter, input, payload, output, future, and entrypoint definitions:
@@ -185,8 +183,6 @@ mod test_producer_contract;
 mod test_reference_fixtures;
 #[cfg(test)]
 mod test_reference_port;
-#[cfg(test)]
-mod test_telemetry;
 
 use tracing::Instrument;
 

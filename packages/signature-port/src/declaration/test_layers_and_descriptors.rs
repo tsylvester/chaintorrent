@@ -5,8 +5,8 @@
 use boundary_wrappers::secret_wrapper::{SecretFormDescriptor, SecretMaterialKind};
 use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
 use protocol_products::intent_and_voucher_forms::{
-    IntentNonceConstructorParamsOverrides, VoucherNonceConstructorParamsOverrides,
-    build_intent_nonce, build_voucher_nonce,
+    EIP712_HASH_BYTES, IntentNonceConstructorParamsOverrides,
+    VoucherNonceConstructorParamsOverrides, build_intent_nonce, build_voucher_nonce,
 };
 use protocol_products::key_commitment::{ReplayKeyingModeIdentifier, SignatureSchemeId};
 
@@ -21,7 +21,7 @@ use super::{
     VerifyingKeyFormDescriptor,
 };
 
-/// Covers: CR-03@v3, LC08, S40, X33, BRANCH-LAYER-ROLE-SCHEME-ADMISSION
+/// Covers: CR-03@v4, LC08, S40, X33@v2, BRANCH-LAYER-ROLE-SCHEME-ADMISSION
 /// Contract: SignatureLayerRole::admits_scheme enforces zero Secp256k1 authority on rotation/migration and Chain_PQ native intents, isolates EcdsaP256/EcdsaP384 on UpstreamIngestAttestation, and restricts DID/handshake/contract-signer layers to their declared schemes.
 /// Arrange: all eight SignatureLayerRole variants paired with their exact expected admitted SignatureSchemeId sets.
 /// Act: evaluate layer.admits_scheme(scheme) over every (SignatureLayerRole, SignatureSchemeId) pair.
@@ -98,7 +98,7 @@ fn layer_role_admits_exact_declared_schemes_per_layer() {
     }
 } // layer_role_admits_exact_declared_schemes_per_layer
 
-/// Covers: CR-03@v3, LC08, X33, BRANCH-LAYER-CONTEXT-REPLAY-AND-SECRET-POLICY
+/// Covers: CR-03@v4, LC08, X33@v2, BRANCH-LAYER-CONTEXT-REPLAY-AND-SECRET-POLICY
 /// Contract: admits_context_policy, required_replay_keying_mode, required_secret_material_kind, and context_byte_bounds enforce non-empty vs external-standard 0-byte context, explicit replay modes, and PostQuantumAnchorKey isolation.
 /// Arrange: all eight SignatureLayerRole variants and both SignatureContextPolicy variants.
 /// Act: query admits_context_policy across schemes and policies, required_replay_keying_mode, required_secret_material_kind, and context_byte_bounds.
@@ -196,7 +196,7 @@ fn layer_context_replay_and_secret_material_policies_hold() {
     }
 } // layer_context_replay_and_secret_material_policies_hold
 
-/// Covers: X33, BRANCH-REPLAY-BINDING-PROJECTIONS, BRANCH-REPLAY-BINDING-ZERO-ROTATION-NONCE, BRANCH-REPLAY-BINDING-LAYER-MISMATCH, BRANCH-REPLAY-BINDING-LAYER-ADMITTED
+/// Covers: X33@v2, BRANCH-REPLAY-BINDING-PROJECTIONS, BRANCH-REPLAY-BINDING-ZERO-ROTATION-NONCE, BRANCH-REPLAY-BINDING-LAYER-MISMATCH, BRANCH-REPLAY-BINDING-LAYER-ADMITTED
 /// Contract: SignatureReplayBinding projects kind and replay_keying_mode, refuses ExplicitRotationCounter(0), refuses layer mode mismatches, and admits matching bindings across all layer roles.
 /// Arrange: LayerScopedNoCounter, ExplicitIntentCounter(42), ExplicitVoucherIdentifier(7), ExplicitRotationCounter(0), and ExplicitRotationCounter(9).
 /// Act: evaluate kind(), replay_keying_mode(), and validate_for_layer across matching and mismatched layers.
@@ -292,7 +292,7 @@ fn replay_binding_projects_modes_and_enforces_layer_and_nonzero_rotation_invaria
     assert_eq!(admitted_rotation, Ok(valid_rotation));
 } // replay_binding_projects_modes_and_enforces_layer_and_nonzero_rotation_invariants
 
-/// Covers: CR-03@v3, LC08, S40, X33, BRANCH-FORM-DESCRIPTOR-SPELLING-CODE-AND-PROJECTIONS, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN
+/// Covers: CR-03@v4, LC08, S40, X33@v2, BRANCH-FORM-DESCRIPTOR-SPELLING-CODE-AND-PROJECTIONS@v2, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN
 /// Contract: all five closed *FormDescriptor types round-trip spellings and nonzero u8 wire codes, refuse unknown names/codes under their exact SignatureDeclarationDomain, and project deterministic wrapper descriptors, width bounds, scheme admission, and strictly ascending output_inheritance tables.
 /// Arrange: ALL slices of all five *FormDescriptor enums, boundary unknown tokens, and expected inheritance slices.
 /// Act: inspect projections, for_scheme mappings, wrapper descriptors, output_inheritance tables, and boundary admissions across all five descriptor types.
@@ -411,13 +411,26 @@ fn form_descriptors_project_static_metadata_inheritance_and_boundary_admissions(
     );
     assert_eq!(
         eip712_msg_form.message_byte_bounds().min_bytes(),
-        MIN_SIGNATURE_MESSAGE_BYTES
+        EIP712_HASH_BYTES
     );
     assert_eq!(
         eip712_msg_form.message_byte_bounds().max_bytes(),
-        MAX_SIGNATURE_MESSAGE_BYTES
+        EIP712_HASH_BYTES
     );
-    assert!(eip712_msg_form.max_encoded_bytes() > MAX_SIGNATURE_MESSAGE_BYTES);
+    assert_eq!(eip712_msg_form.max_encoded_bytes(), 53);
+    for msg_form in SignatureMessageFormDescriptor::ALL {
+        if msg_form != eip712_msg_form {
+            assert_eq!(
+                msg_form.message_byte_bounds().min_bytes(),
+                MIN_SIGNATURE_MESSAGE_BYTES
+            );
+            assert_eq!(
+                msg_form.message_byte_bounds().max_bytes(),
+                MAX_SIGNATURE_MESSAGE_BYTES
+            );
+            assert!(msg_form.max_encoded_bytes() > MAX_SIGNATURE_MESSAGE_BYTES);
+        }
+    }
 
     assert_eq!(sig_inheritance.operation, SignatureOperationKind::Sign);
     assert_eq!(

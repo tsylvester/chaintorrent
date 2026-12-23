@@ -42,10 +42,10 @@ pub const MIN_NON_EMPTY_DOMAIN_CONTEXT_BYTES: usize = 1;
 /// Inclusive maximum domain-context byte length (`255`, exact `FIPS 204` and `RFC 10073` single-octet `|ctx|` ceiling).
 pub const MAX_SIGNATURE_DOMAIN_CONTEXT_BYTES: usize = 255;
 
-/// Inclusive minimum unsigned message-transcript byte length (`1`).
+/// Inclusive minimum unsigned message-transcript byte length across the nine non-`EIP-712` message forms (`1`).
 pub const MIN_SIGNATURE_MESSAGE_BYTES: usize = 1;
 
-/// Inclusive maximum unsigned message-transcript byte length (`2_097_152`, `2 MiB`).
+/// Inclusive maximum unsigned message-transcript byte length across the nine non-`EIP-712` message forms (`2_097_152`, `2 MiB`).
 pub const MAX_SIGNATURE_MESSAGE_BYTES: usize = 2_097_152;
 
 /// Maximum number of per-stage `S40` excluded composite-component key commitments (`64`).
@@ -153,7 +153,7 @@ pub type SignatureByteWidthBoundsTryNewReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03@v3, BRANCH-BYTE-WIDTH-BOUNDS-EXACT, BRANCH-BYTE-WIDTH-BOUNDS-VALID-AND-CONTAINS
+/// // Covers: CR-03@v4, BRANCH-BYTE-WIDTH-BOUNDS-EXACT, BRANCH-BYTE-WIDTH-BOUNDS-VALID-AND-CONTAINS
 /// // Contract: SignatureByteWidthBounds::exact seals equal min_bytes and max_bytes infallibly and contains admits only that exact width.
 /// // Arrange: SignatureExactByteWidthParams { exact_bytes: 32 }.
 /// // Act: construct SignatureByteWidthBounds::exact and query min_bytes, max_bytes, and contains.
@@ -240,7 +240,7 @@ pub type SignatureEncodingVersionAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03@v3, S40, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-U8-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN
+/// // Covers: CR-03@v4, S40, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-U8-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN
 /// // Contract: SignatureIdentifier maps all eight concretes to exact snake-case spellings and nonzero u8 wire codes 1..=8 and admits them round-trip.
 /// // Arrange: SignatureIdentifier::MlDsa87 and SignatureIdentifier::CompositeMlDsa87P384.
 /// // Act: inspect name() and wire_code(), then round-trip through try_from_name and try_from_wire_code.
@@ -348,7 +348,7 @@ pub type SignatureInputSlotAdmissionReturn = Result<SignatureInputSlot, Signatur
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03@v3, BRANCH-INPUT-SLOT-NARROW-FOR-SIGN, BRANCH-INPUT-SLOT-NARROW-FOR-VERIFY
+/// // Covers: CR-03@v4, BRANCH-INPUT-SLOT-NARROW-FOR-SIGN, BRANCH-INPUT-SLOT-NARROW-FOR-VERIFY
 /// // Contract: narrow_for_sign and narrow_for_verify partition SignatureInputSlot exhaustively into Admitted narrowed slots and Disallowed original slots, and into_input_slot and name round-trip spellings.
 /// // Arrange: SignatureInputSlot::SigningKey and SignatureInputSlot::VerifyingKey.
 /// // Act: evaluate narrow_for_sign and narrow_for_verify and inspect name() and into_input_slot().
@@ -438,7 +438,7 @@ pub enum SignatureVerifyInputSlotNarrowing {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03@v3, LC08, S40, X33, BRANCH-LAYER-ROLE-SCHEME-ADMISSION, BRANCH-LAYER-CONTEXT-REPLAY-AND-SECRET-POLICY
+/// // Covers: CR-03@v4, LC08, S40, X33@v2, BRANCH-LAYER-ROLE-SCHEME-ADMISSION, BRANCH-LAYER-CONTEXT-REPLAY-AND-SECRET-POLICY
 /// // Contract: PqAnchorRotationAndMigration admits MlDsa87 alone under PostQuantumAnchorKey and RotationCounter with zero Secp256k1 authority, while UpstreamIngestAttestation isolates EcdsaP256/EcdsaP384.
 /// // Arrange: PqAnchorRotationAndMigration and UpstreamIngestAttestation layer roles.
 /// // Act: evaluate admits_scheme, required_replay_keying_mode, and required_secret_material_kind.

@@ -10,8 +10,6 @@
 //! - `S40`
 //! - `X33@v2`
 //!
-//! Coupled: `signature-port/call`
-//!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Width, length, ceiling, and domain-customization constants:
 //!   - Shared framing and digest-transcript constants reused from [`protocol_products::deployment_identity`]:
@@ -291,6 +289,8 @@ mod scheme_forms;
 mod signing_products;
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod test_eip712_message_bounds;
 #[cfg(test)]
 mod test_infallible_plan_and_declaration;
 #[cfg(test)]

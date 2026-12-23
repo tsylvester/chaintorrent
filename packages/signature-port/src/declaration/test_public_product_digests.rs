@@ -19,7 +19,7 @@ use super::{
     build_signature_verification_product, build_verifying_key_product,
 };
 
-/// Covers: CR-03@v3, X33, BRANCH-PUBLIC-PRODUCT-DIGEST-REFUSAL, BRANCH-PUBLIC-PRODUCT-DIGEST-VALID
+/// Covers: CR-03@v4, X33@v2, BRANCH-PUBLIC-PRODUCT-DIGEST-REFUSAL, BRANCH-PUBLIC-PRODUCT-DIGEST-VALID
 /// Contract: public boundary products compute deterministic domain-separated KMAC256 digests (tags 3..=6), fold multi-chunk (> 32_768-byte) SignatureMessageProduct transcripts within SecretWrapper's 65_536-byte context ceiling, and refuse oversize contexts and empty digest keys.
 /// Arrange: VerifyingKeyProduct, multi-chunk 70_000-byte SignatureMessageProduct (and last-byte-mutated counterpart), DigitalSignatureProduct, SignatureVerificationProduct, and valid/invalid ProductKeyedDigestParams.
 /// Act: compute keyed_digest across all four products, repeat on the multi-chunk message and its mutated counterpart, and submit oversize context and empty digest_key.

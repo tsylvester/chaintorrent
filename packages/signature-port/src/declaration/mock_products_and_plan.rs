@@ -27,9 +27,18 @@ use super::interface_products::{
     SignatureVerificationReceiptParams, SignatureVerificationView,
 };
 use super::mock::{
-    DEFAULT_DOMAIN_CONTEXT, DEFAULT_MESSAGE_BYTES, DEFAULT_PUBLIC_KEY_COMMITMENT_BYTE,
-    DEFAULT_SIGNATURE_BYTE,
+    DEFAULT_BOUNDED_MESSAGE_FILL_BYTE, DEFAULT_DOMAIN_CONTEXT, DEFAULT_MESSAGE_BYTES,
+    DEFAULT_PUBLIC_KEY_COMMITMENT_BYTE, DEFAULT_SIGNATURE_BYTE,
 };
+
+fn default_message_bytes_for_form(form_descriptor: SignatureMessageFormDescriptor) -> Vec<u8> {
+    let bounds = form_descriptor.message_byte_bounds();
+    if bounds.contains(DEFAULT_MESSAGE_BYTES.len()) {
+        DEFAULT_MESSAGE_BYTES.to_vec()
+    } else {
+        vec![DEFAULT_BOUNDED_MESSAGE_FILL_BYTE; bounds.min_bytes()]
+    }
+}
 
 pub(super) fn default_replay_binding_for_layer(
     layer_role: SignatureLayerRole,
@@ -108,9 +117,16 @@ pub fn build_signature_message_view(
     let replay_binding = overrides
         .replay_binding
         .unwrap_or_else(|| default_replay_binding_for_layer(layer_role));
-    let message_bytes = overrides
-        .message_bytes
-        .unwrap_or_else(|| DEFAULT_MESSAGE_BYTES.to_vec());
+    let message_bytes = overrides.message_bytes.unwrap_or_else(|| {
+        match SignatureMessageFormDescriptor::ALL
+            .into_iter()
+            .find(|candidate| {
+                candidate.layer_role() == layer_role && candidate.context_policy() == context_policy
+            }) {
+            Some(matched_form) => default_message_bytes_for_form(matched_form),
+            None => DEFAULT_MESSAGE_BYTES.to_vec(),
+        }
+    });
     SignatureMessageView {
         layer_role,
         context_policy,
@@ -148,6 +164,7 @@ pub fn build_signature_message_constructor_params(
         build_signature_message_view(SignatureMessageViewOverrides {
             layer_role: Some(form_descriptor.layer_role()),
             context_policy: Some(form_descriptor.context_policy()),
+            message_bytes: Some(default_message_bytes_for_form(form_descriptor)),
             ..SignatureMessageViewOverrides::default()
         })
     });

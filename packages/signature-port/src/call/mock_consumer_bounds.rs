@@ -32,11 +32,19 @@ use super::mock_shrinking::{
 
 const TESTED_CONTEXT_MIN_BYTES: usize = 8;
 const TESTED_CONTEXT_MAX_BYTES: usize = 24;
+const DEFAULT_BOUNDS_MESSAGE_PAYLOAD: &[u8] = b"declared-bounds-contract-transcript";
+const BOUNDS_MESSAGE_FALLBACK_BYTE: u8 = 0x5B;
 
 fn build_message_with_context_len(
     message_form: SignatureMessageFormDescriptor,
     context_len: usize,
 ) -> SignatureMessageProduct {
+    let msg_bounds = message_form.message_byte_bounds();
+    let message_bytes = if msg_bounds.contains(DEFAULT_BOUNDS_MESSAGE_PAYLOAD.len()) {
+        DEFAULT_BOUNDS_MESSAGE_PAYLOAD.to_vec()
+    } else {
+        vec![BOUNDS_MESSAGE_FALLBACK_BYTE; msg_bounds.min_bytes()]
+    };
     build_signature_message_product(SignatureMessageConstructorParamsOverrides {
         form_descriptor: Some(message_form),
         view: Some(build_signature_message_view(
@@ -45,7 +53,7 @@ fn build_message_with_context_len(
                 context_policy: Some(message_form.context_policy()),
                 domain_context: Some(vec![0x43_u8; context_len]),
                 replay_binding: None,
-                message_bytes: Some(b"declared-bounds-contract-transcript".to_vec()),
+                message_bytes: Some(message_bytes),
             },
         )),
     })

@@ -11,8 +11,8 @@ use proptest::prop_oneof;
 use proptest::strategy::Union;
 use protocol_products::deployment_identity::BYTES64_IDENTIFIER_BYTES;
 use protocol_products::intent_and_voucher_forms::{
-    IntentNonceConstructorParamsOverrides, VoucherNonceConstructorParamsOverrides,
-    build_intent_nonce, build_voucher_nonce,
+    EIP712_HASH_BYTES, IntentNonceConstructorParamsOverrides,
+    VoucherNonceConstructorParamsOverrides, build_intent_nonce, build_voucher_nonce,
 };
 use protocol_products::key_commitment::{
     COMPOSITE_MLDSA65_P384_PUBLIC_KEY_BYTES, COMPOSITE_MLDSA87_P384_PUBLIC_KEY_BYTES,
@@ -173,13 +173,31 @@ pub(super) fn arb_domain_context_for_policy(
     }
 }
 
-pub(super) fn arb_message_payload_bytes() -> InternalByteVecStrategy {
-    prop_oneof![
-        collection::vec(any::<u8>(), MIN_SIGNATURE_MESSAGE_BYTES),
-        collection::vec(any::<u8>(), 2..=512),
-        collection::vec(any::<u8>(), 513..=4_096),
-    ]
-    .boxed()
+pub(super) fn arb_message_payload_bytes_for_form(
+    form_descriptor: SignatureMessageFormDescriptor,
+) -> InternalByteVecStrategy {
+    match form_descriptor {
+        SignatureMessageFormDescriptor::BaseChainEip712DigestIntent => prop_oneof![
+            Just(vec![0_u8; EIP712_HASH_BYTES]),
+            Just(vec![u8::MAX; EIP712_HASH_BYTES]),
+            collection::vec(any::<u8>(), EIP712_HASH_BYTES),
+        ]
+        .boxed(),
+        SignatureMessageFormDescriptor::HandshakeAndContentNonEmptyContext
+        | SignatureMessageFormDescriptor::DidRfc9964EmptyContext
+        | SignatureMessageFormDescriptor::ClaimVoucherNonEmptyContext
+        | SignatureMessageFormDescriptor::BaseChainExplicitContextIntent
+        | SignatureMessageFormDescriptor::ChainPqNativeIntentNonEmptyContext
+        | SignatureMessageFormDescriptor::ChainPqContractIntentNonEmptyContext
+        | SignatureMessageFormDescriptor::PqAnchorRotationNonEmptyContext
+        | SignatureMessageFormDescriptor::UpstreamIngestEmptyContext
+        | SignatureMessageFormDescriptor::UpstreamIngestNonEmptyContext => prop_oneof![
+            collection::vec(any::<u8>(), MIN_SIGNATURE_MESSAGE_BYTES),
+            collection::vec(any::<u8>(), 2..=512),
+            collection::vec(any::<u8>(), 513..=4_096),
+        ]
+        .boxed(),
+    }
 }
 
 fn arb_public_key_bytes_for_scheme(scheme_id: SignatureSchemeId) -> InternalByteVecStrategy {
@@ -374,7 +392,7 @@ pub fn arb_signature_message_product_for_form(
     (
         arb_domain_context_for_policy(context_policy),
         arb_replay_binding_for_layer(layer_role),
-        arb_message_payload_bytes(),
+        arb_message_payload_bytes_for_form(form_descriptor),
     )
         .prop_map(move |(domain_context, replay_binding, message_bytes)| {
             SignatureMessageProduct::try_new(SignatureMessageConstructorParams {

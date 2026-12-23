@@ -19,7 +19,7 @@ use crate::port::{ISignaturePort, SignatureSignInput, SignatureVerifyInput};
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, BRANCH-CALL-DEBUG-SECRET-FREE, BRANCH-CALL-SIGN-SUCCESS, BRANCH-CALL-VERIFY-SUCCESS, BRANCH-CALL-OUTPUT-PROJECTIONS
+/// // Covers: CR-03@v2, BRANCH-CALL-DEBUG-SECRET-FREE, BRANCH-CALL-SIGN-SUCCESS, BRANCH-CALL-VERIFY-SUCCESS, BRANCH-CALL-OUTPUT-PROJECTIONS
 /// // Contract: call_signature dispatches Sign and Verify through SignatureCallDeps over &dyn ISignaturePort, renders secret-free Debug output on SignatureCallDeps/SignatureCallInput/SignatureCallPayload, and projects SignatureCallOutput metadata.
 /// // Arrange: an Ed25519 ISignaturePort member registered in SignatureCallDeps, admitted Sign and Verify SignatureCallParams, SingleUseSigningMaterial carrying marker bytes, VerifyingKeyProduct, SignatureMessageProduct, and ExecutionStageIdempotencyKey.
 /// // Act: inspect Debug formatting, invoke call_signature for Sign and Verify, and inspect SignatureCallOutput::operation, emitted_form, and scheme_id.
@@ -287,7 +287,7 @@ pub struct SignatureCallParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, BRANCH-CALL-INPUT-SIGN-PROJECTIONS-AND-RECOVERY, BRANCH-CALL-INPUT-VERIFY-PROJECTIONS
+/// // Covers: CR-03@v2, BRANCH-CALL-INPUT-SIGN-PROJECTIONS-AND-RECOVERY, BRANCH-CALL-INPUT-VERIFY-PROJECTIONS
 /// // Contract: SignatureCallInput::operation, input_forms, and into_unconsumed_signing_material project Sign and Verify descriptors without decoding wire bytes and recover unconsumed SingleUseSigningMaterial solely on Sign(SingleUse).
 /// // Arrange: SingleUseSigningMaterial Sign input, Persistent SigningKeyProduct Sign input, and Verify input over explicit VerifyingKeyProduct.
 /// // Act: inspect operation() and input_forms() on each variant, then consume each via into_unconsumed_signing_material().

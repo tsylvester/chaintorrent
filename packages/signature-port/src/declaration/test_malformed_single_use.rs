@@ -1,4 +1,4 @@
-//! Unit tests proving `arb_malformed_single_use_signing_material` preserves `SecretFormDescriptor` mismatches over canonical signing-key frames and fails `SingleUseSigningMaterial::decode_receipt` closed across all fourteen `SigningKeyFormDescriptor` variants (`CR-03@v3`, `S40`).
+//! Unit tests proving `arb_malformed_single_use_signing_material` preserves `SecretFormDescriptor` mismatches over canonical signing-key frames and fails `SingleUseSigningMaterial::decode_receipt` closed across all fourteen `SigningKeyFormDescriptor` variants (`CR-03@v4`, `S40`).
 
 #![allow(clippy::expect_used)]
 
@@ -13,7 +13,7 @@ use super::{
     arb_malformed_single_use_signing_material, build_signing_key_receipt_params,
 };
 
-/// Covers: CR-03@v3, S40, BRANCH-MALFORMED-SINGLE-USE-SIGNING-MATERIAL-REFUSED
+/// Covers: CR-03@v4, S40, BRANCH-MALFORMED-SINGLE-USE-SIGNING-MATERIAL-REFUSED
 /// Contract: arb_malformed_single_use_signing_material wraps malformed SigningKeyProduct custody under SingleUseFormDescriptor::Unscoped without stripping SecretFormDescriptor mismatches off canonical signing-key frames, so every generated sample across all 14 SigningKeyFormDescriptor variants fails SingleUseSigningMaterial::decode_receipt.
 /// Arrange: all 14 SigningKeyFormDescriptor::ALL variants and a deterministic ChaCha-seeded proptest TestRunner.
 /// Act: run arb_malformed_single_use_signing_material(form) across all 14 forms and decode each sample via SingleUseSigningMaterial::decode_receipt.

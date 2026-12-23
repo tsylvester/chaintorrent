@@ -77,7 +77,7 @@ pub struct DeclaredComponentExclusions {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03@v3, S40, X33, BRANCH-NON-EMPTY-CONTEXT-BOUNDS-CONSTRUCT-AND-TRY-NEW, BRANCH-DECLARED-COMPONENT-EXCLUSIONS-EMPTY-AND-TRY-NEW, BRANCH-STAGE-PLAN-PARAMS-INFALLIBLE-NEW
+/// // Covers: CR-03@v4, S40, X33@v2, BRANCH-NON-EMPTY-CONTEXT-BOUNDS-CONSTRUCT-AND-TRY-NEW, BRANCH-DECLARED-COMPONENT-EXCLUSIONS-EMPTY-AND-TRY-NEW, BRANCH-STAGE-PLAN-PARAMS-INFALLIBLE-NEW
 /// // Contract: SignatureStagePlanParams::new constructs stage plan parameters infallibly from typed NonEmptyDomainContextBounds, SignatureContextPolicyBounds, and DeclaredComponentExclusions, deriving required_replay_mode from layer_role.
 /// // Arrange: NonZeroU8 exact context length 35 on PqAnchorRotationAndMigration with empty component exclusions.
 /// // Act: construct NonEmptyDomainContextBounds::exact, DeclaredComponentExclusions::empty, and SignatureStagePlanParams::new.
@@ -250,7 +250,7 @@ pub enum EcdsaNistAcceptedMessageForm {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03@v3, LC08, S40, X33, BRANCH-MEMBER-DECLARATION-INFALLIBLE-NEW, BRANCH-CLOSED-SET-ORDER@v2
+/// // Covers: CR-03@v4, LC08, S40, X33@v2, BRANCH-MEMBER-DECLARATION-INFALLIBLE-NEW, BRANCH-CLOSED-SET-ORDER@v2
 /// // Contract: SignatureMemberDeclaration::new constructs a scheme-valid member declaration infallibly from SignatureSchemeDeclarationForms without matching on member_identifier, and narrowed forms widen deterministically in ascending Ord order.
 /// // Arrange: SignatureSchemeDeclarationForms::MlDsa87 over MlDsa87SigningKeyForm::ALL and MlDsa87AcceptedMessageForm::PqAnchorRotationNonEmptyContext.
 /// // Act: construct SignatureMemberDeclaration::new and inspect scheme_id, collaborator_set, rotation authority, address-derivation/recovery flags, and widened signing-key forms.

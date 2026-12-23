@@ -228,7 +228,7 @@ fn encode_signature_message_view(
 }
 
 impl SignatureMessageProduct {
-    /// Validates layer role, `0..=255`-byte domain-context bounds, `X33` replay binding, and `1..=2 MiB` message bounds and encodes [`SignatureMessageProduct`].
+    /// Validates layer role, `0..=255`-byte domain-context bounds, `X33@v2` replay binding, and `form_descriptor.message_byte_bounds()` and encodes [`SignatureMessageProduct`].
     pub fn try_new(
         params: SignatureMessageConstructorParams,
     ) -> SignatureMessageProductTryNewReturn {

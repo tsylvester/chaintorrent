@@ -2,8 +2,9 @@
 
 #![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
-use proptest::prelude::Strategy;
+use proptest::prelude::{Just, Strategy};
 use proptest::prop_oneof;
+use protocol_products::intent_and_voucher_forms::EIP712_HASH_BYTES;
 use protocol_products::key_commitment::{ReplayKeyingModeIdentifier, SignatureSchemeId};
 
 use super::interface::{
@@ -41,6 +42,25 @@ fn disallowed_role_for_scheme(scheme_id: SignatureSchemeId) -> SignatureLayerRol
     }
 }
 
+fn build_raw_msg_frame(
+    role_code: u8,
+    policy_code: u8,
+    ctx: &[u8],
+    replay_raw: &[u8],
+    msg: &[u8],
+) -> Vec<u8> {
+    let mut out = Vec::new();
+    out.push(SignatureEncodingVersion::V1.wire_code());
+    out.push(role_code);
+    out.push(policy_code);
+    out.extend_from_slice(&u32::try_from(ctx.len()).expect("ctx u32").to_be_bytes());
+    out.extend_from_slice(ctx);
+    out.extend_from_slice(replay_raw);
+    out.extend_from_slice(&u32::try_from(msg.len()).expect("msg u32").to_be_bytes());
+    out.extend_from_slice(msg);
+    out
+}
+
 /// Shrinking malformed-encoding `proptest` generator for [`SignatureMessageProduct`] under `form_descriptor`.
 pub fn arb_malformed_signature_message_product(
     form_descriptor: SignatureMessageFormDescriptor,
@@ -76,20 +96,6 @@ pub fn arb_malformed_signature_message_product(
         SignatureContextPolicy::EmptyExternalStandard => vec![0x61_u8],
     };
     let oversize_ctx_vec = vec![0x62_u8; MAX_SIGNATURE_DOMAIN_CONTEXT_BYTES + 1];
-
-    let build_raw_msg_frame =
-        |role_code: u8, policy_code: u8, ctx: &[u8], replay_raw: &[u8], msg: &[u8]| -> Vec<u8> {
-            let mut out = Vec::new();
-            out.push(SignatureEncodingVersion::V1.wire_code());
-            out.push(role_code);
-            out.push(policy_code);
-            out.extend_from_slice(&u32::try_from(ctx.len()).expect("ctx u32").to_be_bytes());
-            out.extend_from_slice(ctx);
-            out.extend_from_slice(replay_raw);
-            out.extend_from_slice(&u32::try_from(msg.len()).expect("msg u32").to_be_bytes());
-            out.extend_from_slice(msg);
-            out
-        };
 
     let valid_ctx: Vec<u8> = match form_descriptor.context_policy() {
         SignatureContextPolicy::RequiredNonEmpty => vec![0x41_u8],
@@ -139,31 +145,71 @@ pub fn arb_malformed_signature_message_product(
 
     let role_c = form_descriptor.layer_role().wire_code();
     let pol_c = form_descriptor.context_policy().wire_code();
+    let valid_msg = vec![0x99_u8; form_descriptor.message_byte_bounds().min_bytes()];
     let domain_corruptions = [
         bad_role_bytes,
         bad_policy_bytes,
-        build_raw_msg_frame(role_c, pol_c, &bad_ctx_vec, &valid_replay_raw, &[0x99_u8]),
+        build_raw_msg_frame(role_c, pol_c, &bad_ctx_vec, &valid_replay_raw, &valid_msg),
         build_raw_msg_frame(
             role_c,
             pol_c,
             &oversize_ctx_vec,
             &valid_replay_raw,
-            &[0x99_u8],
+            &valid_msg,
         ),
         build_raw_msg_frame(role_c, pol_c, &valid_ctx, &valid_replay_raw, &[]),
-        build_raw_msg_frame(role_c, pol_c, &valid_ctx, &wrong_replay_raw, &[0x99_u8]),
-        build_raw_msg_frame(role_c, pol_c, &valid_ctx, &zero_rotation_raw, &[0x99_u8]),
-        build_raw_msg_frame(role_c, pol_c, &valid_ctx, &zero_voucher_raw, &[0x99_u8]),
+        build_raw_msg_frame(role_c, pol_c, &valid_ctx, &wrong_replay_raw, &valid_msg),
+        build_raw_msg_frame(role_c, pol_c, &valid_ctx, &zero_rotation_raw, &valid_msg),
+        build_raw_msg_frame(role_c, pol_c, &valid_ctx, &zero_voucher_raw, &valid_msg),
     ];
 
     let domain_strategy =
         (0_usize..domain_corruptions.len()).prop_map(move |idx| domain_corruptions[idx].clone());
-    prop_oneof![raw_wire_corruptions(valid_bytes), domain_strategy]
-        .prop_map(move |encoding| SignatureMessageProduct {
-            form_descriptor,
-            encoding,
-        })
-        .boxed()
+    let invalid_width_strategy = match form_descriptor {
+        SignatureMessageFormDescriptor::BaseChainEip712DigestIntent => {
+            let ctx_for_width = valid_ctx;
+            let replay_for_width = valid_replay_raw;
+            prop_oneof![
+                Just(0_usize),
+                1_usize..EIP712_HASH_BYTES,
+                (EIP712_HASH_BYTES + 1)..=(EIP712_HASH_BYTES + 64),
+            ]
+            .prop_map(move |bad_len| {
+                let bad_payload = vec![0x99_u8; bad_len];
+                build_raw_msg_frame(
+                    role_c,
+                    pol_c,
+                    &ctx_for_width,
+                    &replay_for_width,
+                    &bad_payload,
+                )
+            })
+            .boxed()
+        }
+        SignatureMessageFormDescriptor::HandshakeAndContentNonEmptyContext
+        | SignatureMessageFormDescriptor::DidRfc9964EmptyContext
+        | SignatureMessageFormDescriptor::ClaimVoucherNonEmptyContext
+        | SignatureMessageFormDescriptor::BaseChainExplicitContextIntent
+        | SignatureMessageFormDescriptor::ChainPqNativeIntentNonEmptyContext
+        | SignatureMessageFormDescriptor::ChainPqContractIntentNonEmptyContext
+        | SignatureMessageFormDescriptor::PqAnchorRotationNonEmptyContext
+        | SignatureMessageFormDescriptor::UpstreamIngestEmptyContext
+        | SignatureMessageFormDescriptor::UpstreamIngestNonEmptyContext => {
+            let empty_frame =
+                build_raw_msg_frame(role_c, pol_c, &valid_ctx, &valid_replay_raw, &[]);
+            Just(empty_frame).boxed()
+        }
+    };
+    prop_oneof![
+        raw_wire_corruptions(valid_bytes),
+        domain_strategy,
+        invalid_width_strategy,
+    ]
+    .prop_map(move |encoding| SignatureMessageProduct {
+        form_descriptor,
+        encoding,
+    })
+    .boxed()
 }
 
 /// Shrinking malformed-encoding `proptest` generator for [`DigitalSignatureProduct`] under `form_descriptor`.

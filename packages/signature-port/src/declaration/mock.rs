@@ -39,6 +39,7 @@ pub(super) const DEFAULT_VERIFYING_KEY_BYTE: u8 = 0x75;
 pub(super) const DEFAULT_SIGNATURE_BYTE: u8 = 0x86;
 pub(super) const DEFAULT_DOMAIN_CONTEXT: &[u8] = b"chaintorrent.signature-port.test.v1";
 pub(super) const DEFAULT_MESSAGE_BYTES: &[u8] = b"chaintorrent-unsigned-transcript-payload-v1";
+pub(super) const DEFAULT_BOUNDED_MESSAGE_FILL_BYTE: u8 = 0x5A;
 
 const DEFAULT_INHERITED_FIELDS: &[SignatureSlotInheritance] = &[SignatureSlotInheritance {
     property: SignatureInheritedProperty::SchemeId,

@@ -28,7 +28,7 @@ use super::interface_products::{
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03@v3, X33, BRANCH-IDENTIFIER-SPELLING
+/// // Covers: CR-03@v4, X33@v2, BRANCH-IDENTIFIER-SPELLING
 /// // Contract: Display on SignatureDeclarationError renders canonical scheme and layer-role spellings without raw secret bytes.
 /// // Arrange: SignatureDeclarationError::SchemeDisallowedForLayerRole for Secp256k1 on PqAnchorRotationAndMigration.
 /// // Act: format the error via std::fmt::Display.
@@ -278,11 +278,11 @@ pub enum SignatureDeclarationError {
         /// Actual or offending declared byte length.
         actual_bytes: usize,
     },
-    /// Unsigned message-transcript byte length fell outside `MIN_SIGNATURE_MESSAGE_BYTES..=MAX_SIGNATURE_MESSAGE_BYTES`.
+    /// Unsigned message-transcript byte length fell outside `form_descriptor.message_byte_bounds()` (exact `32..=32` on `BaseChainEip712DigestIntent`, or `MIN_SIGNATURE_MESSAGE_BYTES..=MAX_SIGNATURE_MESSAGE_BYTES` on the other nine message forms).
     MessageLengthOutOfBounds {
-        /// Inclusive minimum message byte length (`1`).
+        /// Inclusive minimum message byte length (`32` on `BaseChainEip712DigestIntent`, `1` on the other nine message forms).
         min_bytes: usize,
-        /// Inclusive maximum message byte length (`2_097_152`).
+        /// Inclusive maximum message byte length (`32` on `BaseChainEip712DigestIntent`, `2_097_152` on the other nine message forms).
         max_bytes: usize,
         /// Actual message byte length supplied.
         actual_bytes: usize,

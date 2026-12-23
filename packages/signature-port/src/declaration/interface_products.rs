@@ -96,7 +96,7 @@ pub type SingleUseSigningMaterialCommitReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: S40, X33, BRANCH-SIGNING-KEY-TRY-NEW-VALID, BRANCH-SIGNING-KEY-DECODE-VALID, BRANCH-SINGLE-USE-SIGNING-COMMIT-REFUSED, BRANCH-SINGLE-USE-SIGNING-COMMIT-ADMITTED
+/// // Covers: S40, X33@v2, BRANCH-SIGNING-KEY-TRY-NEW-VALID, BRANCH-SIGNING-KEY-DECODE-VALID, BRANCH-SINGLE-USE-SIGNING-COMMIT-REFUSED, BRANCH-SINGLE-USE-SIGNING-COMMIT-ADMITTED
 /// // Contract: SingleUseSigningMaterial supports non-consuming borrow-only decode_receipt, recovers unconsumed custody when HolderAssistedGrantEmission is refused, and commits once under OutputEmission.
 /// // Arrange: valid 32-byte MlDsa87PqAnchorSeed SingleUseSigningMaterial.
 /// // Act: decode receipt by shared reference, attempt refused HolderAssistedGrantEmission commit, recover via into_unconsumed, and commit under OutputEmission.
@@ -227,7 +227,7 @@ pub struct SignatureMessageView {
     pub domain_context: Vec<u8>,
     /// Signature-byte-independent replay binding validated against `layer_role` (`X33`).
     pub replay_binding: SignatureReplayBinding,
-    /// Non-empty unsigned message-transcript payload bounded to `MIN_SIGNATURE_MESSAGE_BYTES..=MAX_SIGNATURE_MESSAGE_BYTES`.
+    /// Non-empty unsigned message-transcript payload bounded to `form_descriptor.message_byte_bounds()` (exact `32..=32` `EIP712_HASH_BYTES` on `BaseChainEip712DigestIntent`, and `MIN_SIGNATURE_MESSAGE_BYTES..=MAX_SIGNATURE_MESSAGE_BYTES` on the other nine message forms).
     pub message_bytes: Vec<u8>,
 }
 
@@ -430,7 +430,7 @@ pub type SignatureMemberDeclarationTryNewReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03@v3, LC08, S40, X33, BRANCH-MEMBER-DECLARATION-TRY-NEW-VALID-AND-ACCESSORS
+/// // Covers: CR-03@v4, LC08, S40, X33@v2, BRANCH-MEMBER-DECLARATION-TRY-NEW-VALID-AND-ACCESSORS
 /// // Contract: SignatureMemberDeclaration::try_new admits a valid scheme-consistent declaration without address derivation or public-key recovery.
 /// // Arrange: SignatureMemberDeclarationParams for SignatureIdentifier::Ed25519 over SignatureSchemeId::Ed25519.
 /// // Act: construct SignatureMemberDeclaration::try_new and inspect declaration projections.

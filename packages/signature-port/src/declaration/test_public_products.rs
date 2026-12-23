@@ -35,7 +35,7 @@ use super::{
     build_verifying_key_receipt_params, build_verifying_key_view,
 };
 
-/// Covers: CR-03@v3, LC08, S40, X33, BRANCH-PUBLIC-PRODUCT-TRY-NEW-INVARIANT-REFUSAL
+/// Covers: CR-03@v4, LC08, S40, X33@v2, BRANCH-PUBLIC-PRODUCT-TRY-NEW-INVARIANT-REFUSAL@v2
 /// Contract: VerifyingKeyProduct, SignatureMessageProduct, DigitalSignatureProduct, and SignatureVerificationProduct try_new refuse scheme, isolation, discrete/point width, zero-material, S40 component, CR-03 context, message-width, layer-authority, and X33 replay violations.
 /// Arrange: invalid constructor-parameter fixtures across all four public boundary products.
 /// Act: invoke try_new on each invalid fixture and inspect Error::source on delegated KeyCommitment refusals.
@@ -294,7 +294,7 @@ fn public_products_try_new_refuse_violated_domain_invariants() {
     );
 } // public_products_try_new_refuse_violated_domain_invariants
 
-/// Covers: CR-03@v3, LC08, S40, X33, BRANCH-PUBLIC-PRODUCT-TRY-NEW-VALID, BRANCH-PUBLIC-PRODUCT-INSPECT-FORM-DESCRIPTOR, BRANCH-PUBLIC-PRODUCT-DECODE-VALID, BRANCH-PUBLIC-PRODUCT-DECODE-FORM-MISMATCH, BRANCH-PUBLIC-PRODUCT-DECODE-MALFORMED-OR-INVARIANT-REFUSAL
+/// Covers: CR-03@v4, LC08, S40, X33@v2, BRANCH-PUBLIC-PRODUCT-TRY-NEW-VALID@v2, BRANCH-PUBLIC-PRODUCT-INSPECT-FORM-DESCRIPTOR, BRANCH-PUBLIC-PRODUCT-DECODE-VALID@v2, BRANCH-PUBLIC-PRODUCT-DECODE-FORM-MISMATCH, BRANCH-PUBLIC-PRODUCT-DECODE-MALFORMED-OR-INVARIANT-REFUSAL@v2
 /// Contract: VerifyingKeyProduct, SignatureMessageProduct, DigitalSignatureProduct, and SignatureVerificationProduct round-trip valid views, project form_descriptor, refuse form mismatches, and refuse empty, bad-version, truncated, trailing, non-canonical, and invalid-nonce frames while surfacing KeyCommitment and IntentAndVoucherForms sources.
 /// Arrange: valid composite/classical product instances and raw malformed wire encodings across all four public products.
 /// Act: inspect form_descriptor(), decode valid receipts, decode under mismatched accepted_form, and decode empty, unsupported-version, truncated, trailing, non-canonical, unknown-scheme, and zero-voucher-nonce frames.

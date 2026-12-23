@@ -63,7 +63,7 @@ fn assert_parameterless_closed_set<T: Copy + Ord + std::fmt::Debug>(
     );
 }
 
-/// Covers: CR-03@v3, LC08, S40, X33, BRANCH-CLOSED-SET-ORDER@v2
+/// Covers: CR-03@v4, LC08, S40, X33@v2, BRANCH-CLOSED-SET-ORDER@v2
 /// Contract: every closed-set enum, form descriptor, replay union, bounds struct, inheritance struct, plan-params struct, member declaration, and conformance-check enum orders deterministically in declaration and ascending wire_code order.
 /// Arrange: ALL slices for all 19 parameterless closed enums and differing instances for all 6 parameterized ordered types.
 /// Act: evaluate Ord, wire_code monotonicity, BTreeSet collection from reversed slices, and field-level ordering comparisons.
@@ -267,7 +267,7 @@ fn closed_sets_and_ordered_records_ascend_deterministically() {
     assert!(decl_mldsa87 < decl_ed25519);
 } // closed_sets_and_ordered_records_ascend_deterministically
 
-/// Covers: CR-03@v3, LC08, S40, X33, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-U8-WIRE-CODE, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN, BRANCH-U8-WIRE-CODE-REFUSE-UNKNOWN
+/// Covers: CR-03@v4, LC08, S40, X33@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-U8-WIRE-CODE, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN, BRANCH-U8-WIRE-CODE-REFUSE-UNKNOWN
 /// Contract: all thirteen closed identifier enums round-trip exact snake-case spellings and nonzero u8 wire codes via try_from_name/try_from_wire_code and TryFrom, and fail closed on 0_u8, out-of-range codes, and unrecognized spellings.
 /// Arrange: ALL slices and exact expected spellings for SignatureIdentifier plus out-of-domain spellings ("composite_mldsa44_p256", "signature_bytes_nullifier", "ecdsa_recover_public_key") and wire codes 0_u8 and 250_u8.
 /// Act: round-trip every variant of all thirteen identifier enums by name and u8 wire code and submit unknown names and wire codes.

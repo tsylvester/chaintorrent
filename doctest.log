@@ -1,25 +1,27 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
-   Doc-tests concrete_signature_p256
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+   Doc-tests signature_port
 
-running 17 tests
-test packages\concrete-signature-p256\src\declaration\interface.rs - declaration::interface::P256Declaration (line 119) ... ok
-test packages\concrete-signature-p256\src\settings\mod.rs - settings::admit_p256_settings (line 193) ... ok
-test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256VerifyDeclarationStage (line 71) ... ok
-test packages\concrete-signature-p256\src\error\mod.rs - error::P256Error::into_signature_error (line 314) ... ok
-test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_context_policy (line 435) ... ok
-test packages\concrete-signature-p256\src\concrete\interface.rs - concrete::interface::P256SignatureConcrete (line 68) ... ok
-test packages\concrete-signature-p256\src\concrete\interface.rs - concrete::interface::P256SignatureConcreteParams (line 20) ... ok
-test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256Settings (line 36) ... ok
-test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::new (line 147) ... ok
-test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256ErrorKind (line 119) ... ok
-test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256SignDeclarationStage (line 23) ... ok
-test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256NonObjectJsonKind (line 72) ... ok
-test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256ErrorReason (line 291) ... ok
-test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_message_form (line 386) ... ok
-test packages\concrete-signature-p256\src\settings\interface.rs - settings::interface::P256SettingsError (line 110) ... ok
-test packages\concrete-signature-p256\src\error\interface.rs - error::interface::P256Error (line 424) ... ok
-test packages\concrete-signature-p256\src\declaration\mod.rs - declaration::P256Declaration::admits_layer_role (line 339) ... ok
+running 19 tests
+test packages\signature-port\src\call\interface.rs - call::interface::SignatureCallDeps (line 21) ... ok
+test packages\signature-port\src\declaration\interface_products.rs - declaration::interface_products::SingleUseSigningMaterial (line 98) ... ok
+test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureByteWidthBounds (line 155) ... ok
+test packages\signature-port\src\declaration\interface_error.rs - declaration::interface_error::SignatureDeclarationError (line 30) ... ok
+test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureLayerRole (line 440) ... ok
+test packages\signature-port\src\acceptance\interface.rs - acceptance::interface::SignatureEmittedOutputForm (line 191) ... ok
+test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureSignInputSlot (line 350) ... ok
+test packages\signature-port\src\declaration\interface_products.rs - declaration::interface_products::SignatureMemberDeclaration (line 432) ... ok
+test packages\signature-port\src\acceptance\mod.rs - acceptance::accept_signature_forms (line 310) ... ok
+test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureIdentifier (line 242) ... ok
+test packages\signature-port\src\acceptance\interface.rs - acceptance::interface::SignatureSigningCustodyForm (line 45) ... ok
+test packages\signature-port\src\error\interface.rs - error::interface::SignatureError (line 352) ... ok
+test packages\signature-port\src\declaration\interface_plan_and_forms.rs - declaration::interface_plan_and_forms::SignatureStagePlanParamsFromTypedParams (line 79) ... ok
+test packages\signature-port\src\call\interface.rs - call::interface::SignatureCallInput (line 289) ... ok
+test packages\signature-port\src\error\interface.rs - error::interface::SignatureDisposition (line 37) ... ok
+test packages\signature-port\src\error\mod.rs - error::SignatureError::new (line 199) ... ok
+test packages\signature-port\src\port\interface.rs - port::interface::ISignaturePort (line 166) ... ok
+test packages\signature-port\src\declaration\interface_plan_and_forms.rs - declaration::interface_plan_and_forms::SignatureSchemeDeclarationForms (line 252) ... ok
+test packages\signature-port\src\port\interface.rs - port::interface::SignatureSignPayload (line 35) ... ok
 
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 1.93s; merged doctests compilation took 1.76s
+all doctests ran in 1.71s; merged doctests compilation took 1.56s

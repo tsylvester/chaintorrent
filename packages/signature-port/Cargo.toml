@@ -29,3 +29,4 @@ boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"]
 proptest = { version = "1.11", default-features = false, features = ["std"] }
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 subtle = "2.6"
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
