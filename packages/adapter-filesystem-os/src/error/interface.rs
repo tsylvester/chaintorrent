@@ -48,11 +48,11 @@ pub struct OsIoFailureParams<'a> {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05, PR-04, BRANCH-DETAIL-FROM-IO-ERROR, BRANCH-DETAIL-KIND-PROJECTION, BRANCH-DETAIL-SOURCE-ERROR-LOCAL, BRANCH-DETAIL-SOURCE-ERROR-UPSTREAM, BRANCH-DETAIL-AND-ADMISSION-ERROR-DISPLAY-SECRET-FREE
+/// // Covers: SI-05@v2, PR-04@v2, BRANCH-DETAIL-FROM-IO-ERROR, BRANCH-DETAIL-KIND-PROJECTION, BRANCH-DETAIL-SOURCE-ERROR-LOCAL, BRANCH-DETAIL-SOURCE-ERROR-UPSTREAM, BRANCH-DETAIL-AND-ADMISSION-ERROR-DISPLAY-SECRET-FREE
 /// // Contract: OsFilesystemFailureDetail confines std::io::Error into IoOperation with source_error() == None, preserves upstream errors intact via source_error(), and renders secret-free Display text.
 /// // Arrange: a std::io::Error carrying raw path text "/secret/path" and an upstream SecretWrapperError::EmptyDigestKey.
 /// // Act: construct IoOperation via from_io_error and SecretWrapper detail, then inspect kind(), source_error(), and Display.
-/// // Assert: IoOperation omits raw OS message text and returns None from source_error(), while SecretWrapper downcasts source_error() to &SecretWrapperError::EmptyDigestKey.
+/// // Assert: io_detail equals IoOperation { phase: EntryRead, io_kind: NotFound, optional_raw_os_error: None }, projects OsFilesystemFailureKind::IoOperation, returns None from source_error(), and renders "entry_read" and "not_found" while omitting "/secret/path"; upstream_detail projects OsFilesystemFailureKind::SecretWrapper and downcasts source_error() to &SecretWrapperError::EmptyDigestKey.
 /// use adapter_filesystem_os::error::{
 ///     OsFilesystemFailureDetail, OsFilesystemFailureKind, OsFilesystemPhase, OsIoFailureKind,
 ///     OsIoFailureParams,
@@ -258,16 +258,30 @@ pub struct OsFilesystemErrorDecomposedParts {
     pub optional_recovered_inputs: Option<FilesystemRecoveredInputs>,
 }
 
-/// Uniquely owned, thread-safe (`Send + Sync + 'static`, zero `Arc` or `Rc`), secret-free adapter member error preserving unconsumed single-use and custody-secret wrappers while confining OS I/O and permission failures (`SI-05`, `PR-04`).
+/// Private heap-allocated state owned uniquely behind [`OsFilesystemError`]'s `Box` so `OsFilesystemError` stays pointer-sized.
+pub(super) struct OsFilesystemErrorState {
+    /// Fixed adapter member identity (`OS_FILESYSTEM_ERROR_MEMBER_IDENTIFIER`).
+    pub(super) member_identifier: FilesystemIdentifier,
+    /// Least-authority holder scope confining the failed operation.
+    pub(super) holder_scope: FilesystemHolderScope,
+    /// Closed operation identifier classifying the failed stage operation.
+    pub(super) operation_kind: FilesystemOperationKind,
+    /// Disposition-narrowed recovery sum enforcing pre-custody recovery invariants by construction.
+    pub(super) typed_disposition: OsFilesystemTypedDisposition,
+    /// Secret-free confined OS, permission, commitment, or upstream-preserving failure detail.
+    pub(super) detail: OsFilesystemFailureDetail,
+}
+
+/// Uniquely owned, pointer-sized (`std::mem::size_of::<OsFilesystemError>() == std::mem::size_of::<usize>()`), thread-safe (`Send + Sync + 'static`, zero `Arc` or `Rc`), secret-free adapter member error preserving unconsumed single-use and custody-secret wrappers while confining OS I/O and permission failures (`SI-05`, `PR-04`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05, PR-04, BRANCH-TYPED-DISPOSITION-PRE-CUSTODY, BRANCH-ERROR-NEW-AND-INSPECTORS, BRANCH-ERROR-INTO-FILESYSTEM-ERROR-PRE-CUSTODY, BRANCH-ERROR-DEBUG-DISPLAY-AND-EQUALITY
-/// // Contract: OsFilesystemError::new binds OS_FILESYSTEM_ERROR_MEMBER_IDENTIFIER, renders secret-free Debug/Display, and into_filesystem_error lifts recovered inputs onto FilesystemError while keeping OsFilesystemError downcastable by reference.
+/// // Covers: SI-05@v2, PR-04@v2, BRANCH-TYPED-DISPOSITION-PRE-CUSTODY, BRANCH-ERROR-NEW-AND-INSPECTORS@v2, BRANCH-ERROR-INTO-FILESYSTEM-ERROR-PRE-CUSTODY, BRANCH-ERROR-DEBUG-DISPLAY-AND-EQUALITY
+/// // Contract: OsFilesystemError::new returns a pointer-sized error binding OS_FILESYSTEM_ERROR_MEMBER_IDENTIFIER, renders secret-free Debug/Display, and into_filesystem_error lifts recovered inputs onto FilesystemError while keeping OsFilesystemError downcastable by reference.
 /// // Arrange: an OsFilesystemError with PreCustody ValueRefusal carrying a custody SecretWrapper containing "SECRET_CUSTODY_MARKER" and a PermissionPosture detail.
-/// // Act: inspect accessors, format Debug and Display, and lift into FilesystemError via into_filesystem_error.
-/// // Assert: accessors match, Debug/Display omit "SECRET_CUSTODY_MARKER", downcast_member_source_ref::<OsFilesystemError>() recovers the expected member error without inputs, and into_recovered_inputs() returns the intact SecretWrapper.
+/// // Act: inspect size_of::<OsFilesystemError>() and accessors, format Debug and Display, and lift into FilesystemError via into_filesystem_error.
+/// // Assert: size_of::<OsFilesystemError>() equals size_of::<usize>() (< 128), accessors match, Debug/Display omit "SECRET_CUSTODY_MARKER", downcast_member_source_ref::<OsFilesystemError>() recovers the expected member error without inputs, and into_recovered_inputs() returns the intact SecretWrapper.
 /// use adapter_filesystem_os::error::{
 ///     OS_FILESYSTEM_ERROR_MEMBER_IDENTIFIER, OsFilesystemError, OsFilesystemErrorNewParams,
 ///     OsFilesystemErrorWrapParams, OsFilesystemFailureDetail, OsFilesystemFailureKind,
@@ -335,6 +349,7 @@ pub struct OsFilesystemErrorDecomposedParts {
 /// });
 ///
 /// // Act
+/// let error_size = std::mem::size_of::<OsFilesystemError>();
 /// let debug_text = format!("{member_error:?}");
 /// let display_text = format!("{member_error}");
 /// let member_id = member_error.member_identifier();
@@ -345,6 +360,8 @@ pub struct OsFilesystemErrorDecomposedParts {
 /// let downcast = family_error.downcast_member_source_ref::<OsFilesystemError>();
 ///
 /// // Assert
+/// assert_eq!(error_size, std::mem::size_of::<usize>());
+/// assert!(error_size < 128);
 /// assert_eq!(member_id, OS_FILESYSTEM_ERROR_MEMBER_IDENTIFIER);
 /// assert_eq!(failure_kind, OsFilesystemFailureKind::PermissionPosture);
 /// assert!(!debug_text.contains("SECRET_CUSTODY_MARKER"));
@@ -357,9 +374,8 @@ pub struct OsFilesystemErrorDecomposedParts {
 /// assert!(extracted.has_custody_secret_payload());
 /// ```
 pub struct OsFilesystemError {
-    pub(super) member_identifier: FilesystemIdentifier,
-    pub(super) holder_scope: FilesystemHolderScope,
-    pub(super) operation_kind: FilesystemOperationKind,
-    pub(super) typed_disposition: OsFilesystemTypedDisposition,
-    pub(super) detail: OsFilesystemFailureDetail,
+    pub(super) state: Box<OsFilesystemErrorState>,
 }
+
+const _: () = assert!(std::mem::size_of::<OsFilesystemError>() == std::mem::size_of::<usize>());
+const _: () = assert!(std::mem::size_of::<OsFilesystemError>() < 128);

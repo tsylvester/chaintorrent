@@ -27,7 +27,7 @@ use super::mock::{
     build_os_io_failure_params,
 };
 
-/// Covers: SI-05, PR-04, BRANCH-ERROR-INTO-FILESYSTEM-ERROR-PRE-CUSTODY
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-ERROR-INTO-FILESYSTEM-ERROR-PRE-CUSTODY
 /// Contract: into_filesystem_error lifts PreCustody OsFilesystemError into FilesystemError carrying moved recovered inputs on the outer error and the recovered-input-free OsFilesystemError downcastable by reference.
 /// Arrange: a PreCustody OsFilesystemError carrying single-use+secret wrappers and wrap params built via build_os_filesystem_error and build_os_filesystem_error_wrap_params.
 /// Act: invoke into_filesystem_error, compare against whole expected FilesystemError, downcast member source, and extract recovered inputs.
@@ -142,7 +142,7 @@ fn member_error_into_filesystem_error_lifts_pre_custody_recovery_and_preserves_d
     assert_eq!(extracted, expected_recovered);
 } // member_error_into_filesystem_error_lifts_pre_custody_recovery_and_preserves_downcast
 
-/// Covers: SI-05, PR-04, BRANCH-ERROR-INTO-FILESYSTEM-ERROR-POST-CUSTODY
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-ERROR-INTO-FILESYSTEM-ERROR-POST-CUSTODY
 /// Contract: into_filesystem_error lifts SettledOrInFlight OsFilesystemError into FilesystemError with PostCustodyMember, zero recovered inputs, and intact OsFilesystemError downcast.
 /// Arrange: an AmbiguousInFlight OsFilesystemError and wrap params built via build_os_filesystem_error and build_os_filesystem_error_wrap_params.
 /// Act: lift via into_filesystem_error, compare against whole expected FilesystemError, downcast member source, and extract recovered inputs.
@@ -196,7 +196,7 @@ fn member_error_into_filesystem_error_lifts_post_custody_without_recovered_input
     assert!(lifted.into_recovered_inputs().is_none());
 } // member_error_into_filesystem_error_lifts_post_custody_without_recovered_inputs
 
-/// Covers: SI-05, PR-04, BRANCH-ERROR-DEBUG-DISPLAY-AND-EQUALITY
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-ERROR-DEBUG-DISPLAY-AND-EQUALITY
 /// Contract: Debug and Display render closed-set spellings and form-descriptor-only recovery metadata without secret bytes, and PartialEq compares all fields including recovered wrapper contents under test configuration.
 /// Arrange: two identical OsFilesystemError values carrying secret bytes "DO_NOT_LEAK_SECRET01", plus single-field counterfactuals differing in secret bytes, absent recovered inputs, holder_scope, operation_kind, and detail.
 /// Act: format Debug and Display and compare equality across identical and single-field-distinct instances.
@@ -320,7 +320,7 @@ fn member_error_debug_display_omit_secrets_and_partial_eq_compares_all_fields() 
     assert_ne!(no_recovered, different_detail);
 } // member_error_debug_display_omit_secrets_and_partial_eq_compares_all_fields
 
-/// Covers: SI-05, PR-04, BRANCH-TEST-SUPPORT-BUILDERS
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-TEST-SUPPORT-BUILDERS
 /// Contract: all five test-support builders produce valid default and override-customized owned structs satisfying every declared invariant.
 /// Arrange: default and custom override values for all five builders including a member error carrying recovered inputs passed into build_os_filesystem_error_decomposed_parts.
 /// Act: invoke default and overridden calls of build_os_io_failure_params, build_os_filesystem_error_new_params, build_os_filesystem_error_wrap_params, build_os_filesystem_error, and build_os_filesystem_error_decomposed_parts.

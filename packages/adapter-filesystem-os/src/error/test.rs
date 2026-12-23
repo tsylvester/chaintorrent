@@ -79,7 +79,7 @@ fn assert_strictly_ascending_order<T: Copy + Ord + Debug>(all: &[T], wire_fn: fn
     assert_eq!(collected.as_slice(), all);
 }
 
-/// Covers: SI-05, PR-04, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: every closed error identifier exposes canonical snake-case names and nonzero wire codes 1..=N, round-trips try_from_name/try_from_wire_code/TryFrom, and refuses unknown names, 0, and out-of-range codes.
 /// Arrange: complete expected variant tables for OsFilesystemErrorDomain, OsFilesystemPhase, OsIoFailureKind, OsPermissionViolationKind, and OsFilesystemFailureKind.
 /// Act: evaluate ALL, name, wire_code, try_from_name, try_from_wire_code, TryFrom<&str>, and TryFrom<u8> across valid and invalid inputs.
@@ -350,7 +350,7 @@ fn closed_error_identifiers_round_trip_names_and_wire_codes_and_refuse_invalid_b
     );
 } // closed_error_identifiers_round_trip_names_and_wire_codes_and_refuse_invalid_boundaries
 
-/// Covers: SI-05, PR-04, BRANCH-CLOSED-SET-ORDER
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: derived Ord ranks every variant in declaration order matching ALL, ascending wire_code, and BTreeSet iteration.
 /// Arrange: ALL slices of all five closed error identifier enums.
 /// Act: compare adjacent ALL pairs, compare wire_code values, and collect reversed slices into BTreeSet.

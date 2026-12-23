@@ -9,11 +9,11 @@ pub(super) type InternalOsErrorIdentifierAdmissionReturn<T> =
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-CLOSED-SET-ORDER
+/// // Covers: SI-05@v2, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-CLOSED-SET-ORDER
 /// // Contract: OsFilesystemErrorDomain round-trips canonical names and nonzero wire codes in strictly ascending order and refuses unknown names or zero codes.
 /// // Arrange: OsFilesystemErrorDomain::ALL slice, unknown name "unknown", and zero wire code 0_u8.
-/// // Act: inspect name(), wire_code(), try_from_name(), and try_from_wire_code().
-/// // Assert: every variant round-trips in ascending order, unknown name yields UnrecognizedName, and 0_u8 yields InvalidWireCode.
+/// // Act: round-trip every variant in ALL via try_from_name(name()) and try_from_wire_code(wire_code()), and evaluate try_from_name("unknown") and try_from_wire_code(0_u8).
+/// // Assert: ALL has 5 variants in strictly ascending Ord and wire_code order, every variant round-trips by name and wire code, unknown name yields UnrecognizedName, and 0_u8 yields InvalidWireCode.
 /// use adapter_filesystem_os::error::{
 ///     OsFilesystemErrorAdmissionError, OsFilesystemErrorDomain,
 /// };
@@ -22,16 +22,26 @@ pub(super) type InternalOsErrorIdentifierAdmissionReturn<T> =
 /// let all = OsFilesystemErrorDomain::ALL;
 ///
 /// // Act
-/// let by_name = OsFilesystemErrorDomain::try_from_name(OsFilesystemErrorDomain::Phase.name())?;
-/// let by_code = OsFilesystemErrorDomain::try_from_wire_code(OsFilesystemErrorDomain::FailureKind.wire_code())?;
+/// let round_tripped: Result<Vec<(OsFilesystemErrorDomain, OsFilesystemErrorDomain)>, OsFilesystemErrorAdmissionError> = all
+///     .iter()
+///     .map(|&variant| {
+///         Ok((
+///             OsFilesystemErrorDomain::try_from_name(variant.name())?,
+///             OsFilesystemErrorDomain::try_from_wire_code(variant.wire_code())?,
+///         ))
+///     })
+///     .collect();
+/// let round_tripped = round_tripped?;
 /// let bad_name = OsFilesystemErrorDomain::try_from_name("unknown");
 /// let bad_code = OsFilesystemErrorDomain::try_from_wire_code(0_u8);
 ///
 /// // Assert
 /// assert_eq!(all.len(), 5);
 /// assert!(all.windows(2).all(|pair| pair[0] < pair[1] && pair[0].wire_code() < pair[1].wire_code()));
-/// assert_eq!(by_name, OsFilesystemErrorDomain::Phase);
-/// assert_eq!(by_code, OsFilesystemErrorDomain::FailureKind);
+/// assert!(all
+///     .iter()
+///     .zip(round_tripped.iter())
+///     .all(|(&variant, &(by_name, by_code))| by_name == variant && by_code == variant));
 /// assert_eq!(
 ///     bad_name,
 ///     Err(OsFilesystemErrorAdmissionError::UnrecognizedName {
@@ -106,7 +116,7 @@ pub type OsFilesystemPhaseAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05, PR-04, BRANCH-IO-KIND-KNOWN-CLASSIFICATION, BRANCH-IO-KIND-OTHER-FALLBACK
+/// // Covers: SI-05@v2, PR-04@v2, BRANCH-IO-KIND-KNOWN-CLASSIFICATION, BRANCH-IO-KIND-OTHER-FALLBACK
 /// // Contract: OsIoFailureKind::from_io_error_kind confines named std::io::ErrorKind categories to closed variants and maps Other or unclassified kinds to OsIoFailureKind::Other.
 /// // Arrange: std::io::ErrorKind::PermissionDenied, std::io::ErrorKind::CrossesDevices, and std::io::ErrorKind::BrokenPipe.
 /// // Act: classify each std::io::ErrorKind via OsIoFailureKind::from_io_error_kind.

@@ -1,15 +1,12 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
-   Doc-tests concrete_cipher_aes_256_ctr
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+   Doc-tests adapter_filesystem_os
 
-running 5 tests
-test packages\concrete-cipher-aes-256-ctr\src\settings\mod.rs - settings::admit_settings (line 234) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\settings\interface.rs - settings::interface::UnexpectedJsonValueKind (line 17) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\settings\interface.rs - settings::interface::Aes256CtrSettings (line 122) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\settings\interface.rs - settings::interface::AdmitSettingsPayload (line 66) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\settings\interface.rs - settings::interface::Aes256CtrSettingsRefusal (line 165) ... ok
+running 4 tests
+test packages\adapter-filesystem-os\src\error\interface_identifiers.rs - error::interface_identifiers::OsIoFailureKind (line 118) ... ok
+test packages\adapter-filesystem-os\src\error\interface.rs - error::interface::OsFilesystemFailureDetail (line 50) ... ok
+test packages\adapter-filesystem-os\src\error\interface.rs - error::interface::OsFilesystemError (line 279) ... ok
+test packages\adapter-filesystem-os\src\error\interface_identifiers.rs - error::interface_identifiers::OsFilesystemErrorDomain (line 11) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.02s
 
-all doctests ran in 1.71s; merged doctests compilation took 1.61s
+all doctests ran in 2.68s; merged doctests compilation took 2.55s

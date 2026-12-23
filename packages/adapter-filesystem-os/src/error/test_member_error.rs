@@ -29,7 +29,7 @@ use super::mock::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: SI-05, PR-04, BRANCH-TYPED-DISPOSITION-PRE-CUSTODY, BRANCH-TYPED-DISPOSITION-SETTLED-OR-IN-FLIGHT
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-TYPED-DISPOSITION-PRE-CUSTODY, BRANCH-TYPED-DISPOSITION-SETTLED-OR-IN-FLIGHT
 /// Contract: OsFilesystemTypedDisposition widens PreCustody and SettledOrInFlight into FilesystemDisposition and exposes recovered_inputs only on PreCustody.
 /// Arrange: PreCustody variants with ValueRefusal + Some(recovered) and PreEffectFailure + None, and SettledOrInFlight variants for SettledPostEffect and AmbiguousInFlight.
 /// Act: query disposition() and recovered_inputs() on each OsFilesystemTypedDisposition variant.
@@ -81,11 +81,11 @@ fn typed_disposition_widens_all_four_dispositions_and_confines_recovered_inputs_
     assert!(ambiguous_is_none);
 } // typed_disposition_widens_all_four_dispositions_and_confines_recovered_inputs_to_pre_custody
 
-/// Covers: SI-05, PR-04, BRANCH-ERROR-NEW-AND-INSPECTORS
-/// Contract: OsFilesystemError::new binds OS_FILESYSTEM_ERROR_MEMBER_IDENTIFIER, satisfies Send + Sync + 'static, projects all accessors accurately, and delegates Error::source to OsFilesystemFailureDetail::source_error.
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-ERROR-NEW-AND-INSPECTORS@v2
+/// Contract: OsFilesystemError::new returns a pointer-sized (size_of::<usize>(), < 128 bytes) error binding OS_FILESYSTEM_ERROR_MEMBER_IDENTIFIER, satisfies Send + Sync + 'static, projects all accessors accurately, and delegates Error::source to OsFilesystemFailureDetail::source_error.
 /// Arrange: three OsFilesystemErrorNewParams built via build_os_filesystem_error_new_params: secret-only PreCustody with upstream SecretWrapperError, single-use+secret PreCustody with local IoOperation, and post-custody AmbiguousInFlight.
-/// Act: construct via OsFilesystemError::new and evaluate every non-consuming inspector and Error::source().
-/// Assert: OsFilesystemError and OsFilesystemErrorAdmissionError satisfy Send + Sync + 'static, and member_identifier, holder_scope, operation_kind, disposition, detail, failure_kind, recovered_inputs, has_recovered_inputs, has_unconsumed_single_use_inputs, and Error::source() match exact expectations.
+/// Act: construct via OsFilesystemError::new, read std::mem::size_of::<OsFilesystemError>(), and evaluate every non-consuming inspector and Error::source().
+/// Assert: OsFilesystemError has size_of::<OsFilesystemError>() == size_of::<usize>() (< 128), OsFilesystemError and OsFilesystemErrorAdmissionError satisfy Send + Sync + 'static, and member_identifier, holder_scope, operation_kind, disposition, detail, failure_kind, recovered_inputs, has_recovered_inputs, has_unconsumed_single_use_inputs, and Error::source() match exact expectations.
 #[test]
 fn member_error_new_and_inspectors_project_fields_recovery_flags_and_source() {
     // Arrange
@@ -161,6 +161,7 @@ fn member_error_new_and_inspectors_project_fields_recovery_flags_and_source() {
         });
 
     // Act
+    let error_size = std::mem::size_of::<OsFilesystemError>();
     let err_secret_only = OsFilesystemError::new(params_secret_only);
     let err_with_single_use = OsFilesystemError::new(params_with_single_use);
     let err_post_custody = OsFilesystemError::new(params_post_custody);
@@ -169,6 +170,8 @@ fn member_error_new_and_inspectors_project_fields_recovery_flags_and_source() {
         .and_then(|cause| cause.downcast_ref::<SecretWrapperError>());
 
     // Assert
+    assert_eq!(error_size, std::mem::size_of::<usize>());
+    assert!(error_size < 128);
     assert_send_sync_static::<OsFilesystemError>();
     assert_send_sync_static::<OsFilesystemErrorAdmissionError>();
     assert_eq!(
@@ -240,7 +243,7 @@ fn member_error_new_and_inspectors_project_fields_recovery_flags_and_source() {
     assert!(err_post_custody.source().is_none());
 } // member_error_new_and_inspectors_project_fields_recovery_flags_and_source
 
-/// Covers: SI-05, PR-04, BRANCH-ERROR-INTO-RECOVERED-INPUTS-AND-INTO-PARTS-PRE-CUSTODY
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-ERROR-INTO-RECOVERED-INPUTS-AND-INTO-PARTS-PRE-CUSTODY
 /// Contract: into_recovered_inputs and into_parts move PreCustody recovered wrappers out intact while preserving all other fields on error_without_recovered_inputs.
 /// Arrange: two PreCustody OsFilesystemError values carrying single-use+secret wrappers and one PreCustody OsFilesystemError carrying None, built via build_os_filesystem_error.
 /// Act: consume via into_recovered_inputs and into_parts.
@@ -353,7 +356,7 @@ fn member_error_pre_custody_into_recovered_inputs_and_into_parts_extract_wrapper
     assert!(none_extracted.is_none());
 } // member_error_pre_custody_into_recovered_inputs_and_into_parts_extract_wrappers_intact
 
-/// Covers: SI-05, PR-04, BRANCH-ERROR-INTO-RECOVERED-INPUTS-AND-INTO-PARTS-POST-CUSTODY
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-ERROR-INTO-RECOVERED-INPUTS-AND-INTO-PARTS-POST-CUSTODY
 /// Contract: into_recovered_inputs and into_parts on SettledOrInFlight return None and preserve self unchanged.
 /// Arrange: SettledPostEffect and AmbiguousInFlight OsFilesystemError instances.
 /// Act: consume via into_recovered_inputs and into_parts.

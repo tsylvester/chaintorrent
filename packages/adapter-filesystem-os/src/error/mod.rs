@@ -162,6 +162,7 @@ use filesystem_port::error::{
     FilesystemRecoveredInputs, FilesystemTypedFailure,
 };
 
+use self::interface::OsFilesystemErrorState;
 pub use self::interface::{
     OS_FILESYSTEM_ERROR_MEMBER_IDENTIFIER, OsFilesystemError, OsFilesystemErrorAdmissionError,
     OsFilesystemErrorDecomposedParts, OsFilesystemErrorDomain,
@@ -213,70 +214,72 @@ impl OsFilesystemTypedDisposition {
 }
 
 impl OsFilesystemError {
-    /// Constructs a uniquely owned, thread-safe [`OsFilesystemError`] infallibly with zero runtime checks.
+    /// Constructs a uniquely owned, pointer-sized, thread-safe [`OsFilesystemError`] infallibly with zero runtime checks.
     #[must_use]
     pub fn new(params: OsFilesystemErrorNewParams) -> Self {
         Self {
-            member_identifier: OS_FILESYSTEM_ERROR_MEMBER_IDENTIFIER,
-            holder_scope: params.holder_scope,
-            operation_kind: params.operation_kind,
-            typed_disposition: params.typed_disposition,
-            detail: params.detail,
+            state: Box::new(OsFilesystemErrorState {
+                member_identifier: OS_FILESYSTEM_ERROR_MEMBER_IDENTIFIER,
+                holder_scope: params.holder_scope,
+                operation_kind: params.operation_kind,
+                typed_disposition: params.typed_disposition,
+                detail: params.detail,
+            }),
         }
     }
 
     /// Returns the fixed adapter member identifier ([`OS_FILESYSTEM_ERROR_MEMBER_IDENTIFIER`]).
     #[must_use]
     pub const fn member_identifier(&self) -> FilesystemIdentifier {
-        self.member_identifier
+        self.state.member_identifier
     }
 
     /// Returns the least-authority [`FilesystemHolderScope`] confining the failed operation.
     #[must_use]
     pub const fn holder_scope(&self) -> FilesystemHolderScope {
-        self.holder_scope
+        self.state.holder_scope
     }
 
     /// Returns the closed [`FilesystemOperationKind`] of the failed operation.
     #[must_use]
     pub const fn operation_kind(&self) -> FilesystemOperationKind {
-        self.operation_kind
+        self.state.operation_kind
     }
 
     /// Returns the widened concrete-independent [`FilesystemDisposition`].
     #[must_use]
     pub const fn disposition(&self) -> FilesystemDisposition {
-        self.typed_disposition.disposition()
+        self.state.typed_disposition.disposition()
     }
 
     /// Borrows the secret-free confined [`OsFilesystemFailureDetail`].
     #[must_use]
     pub const fn detail(&self) -> &OsFilesystemFailureDetail {
-        &self.detail
+        &self.state.detail
     }
 
     /// Projects [`OsFilesystemError::detail`] onto its closed unit [`OsFilesystemFailureKind`].
     #[must_use]
     pub const fn failure_kind(&self) -> OsFilesystemFailureKind {
-        self.detail.kind()
+        self.state.detail.kind()
     }
 
     /// Borrows any pre-custody [`FilesystemRecoveredInputs`] carried by this member error without consuming `self`.
     #[must_use]
     pub const fn recovered_inputs(&self) -> Option<&FilesystemRecoveredInputs> {
-        self.typed_disposition.recovered_inputs()
+        self.state.typed_disposition.recovered_inputs()
     }
 
     /// Returns `true` when this member error carries pre-custody [`FilesystemRecoveredInputs`].
     #[must_use]
     pub const fn has_recovered_inputs(&self) -> bool {
-        self.typed_disposition.recovered_inputs().is_some()
+        self.state.typed_disposition.recovered_inputs().is_some()
     }
 
     /// Returns `true` when this member error carries at least one unconsumed single-use wrapper or deployment identifier.
     #[must_use]
     pub fn has_unconsumed_single_use_inputs(&self) -> bool {
-        match self.typed_disposition.recovered_inputs() {
+        match self.state.typed_disposition.recovered_inputs() {
             Some(recovered) => recovered.has_single_use_inputs(),
             None => false,
         }
@@ -285,7 +288,7 @@ impl OsFilesystemError {
     /// Consumes `self` and moves out any pre-custody [`FilesystemRecoveredInputs`].
     #[must_use]
     pub fn into_recovered_inputs(self) -> Option<FilesystemRecoveredInputs> {
-        match self.typed_disposition {
+        match self.state.typed_disposition {
             OsFilesystemTypedDisposition::PreCustody {
                 optional_recovered_inputs,
                 ..
@@ -297,73 +300,32 @@ impl OsFilesystemError {
     /// Decomposes `self` by move into [`OsFilesystemErrorDecomposedParts`], extracting pre-custody wrappers while preserving all other fields intact.
     #[must_use]
     pub fn into_parts(self) -> OsFilesystemErrorDecomposedParts {
-        let Self {
-            member_identifier,
-            holder_scope,
-            operation_kind,
-            typed_disposition,
-            detail,
-        } = self;
-        match typed_disposition {
+        let mut state = self.state;
+        let optional_recovered_inputs = match &mut state.typed_disposition {
             OsFilesystemTypedDisposition::PreCustody {
-                disposition,
                 optional_recovered_inputs,
-            } => OsFilesystemErrorDecomposedParts {
-                error_without_recovered_inputs: Self {
-                    member_identifier,
-                    holder_scope,
-                    operation_kind,
-                    typed_disposition: OsFilesystemTypedDisposition::PreCustody {
-                        disposition,
-                        optional_recovered_inputs: None,
-                    },
-                    detail,
-                },
-                optional_recovered_inputs,
-            },
-            OsFilesystemTypedDisposition::SettledOrInFlight { disposition } => {
-                OsFilesystemErrorDecomposedParts {
-                    error_without_recovered_inputs: Self {
-                        member_identifier,
-                        holder_scope,
-                        operation_kind,
-                        typed_disposition: OsFilesystemTypedDisposition::SettledOrInFlight {
-                            disposition,
-                        },
-                        detail,
-                    },
-                    optional_recovered_inputs: None,
-                }
-            }
+                ..
+            } => optional_recovered_inputs.take(),
+            OsFilesystemTypedDisposition::SettledOrInFlight { .. } => None,
+        };
+        OsFilesystemErrorDecomposedParts {
+            error_without_recovered_inputs: Self { state },
+            optional_recovered_inputs,
         }
     }
 
     /// Lifts `self` infallibly into [`FilesystemError`], moving pre-custody wrappers onto the outer [`FilesystemError`] while boxing the recovered-input-free [`OsFilesystemError`] for reference downcasting.
     #[must_use]
     pub fn into_filesystem_error(self, params: OsFilesystemErrorWrapParams) -> FilesystemError {
-        let Self {
-            member_identifier,
-            holder_scope,
-            operation_kind,
-            typed_disposition,
-            detail,
-        } = self;
-        let failure = match typed_disposition {
+        let mut state = self.state;
+        let failure = match &mut state.typed_disposition {
             OsFilesystemTypedDisposition::PreCustody {
                 disposition,
                 optional_recovered_inputs,
             } => {
-                let error_without_recovered_inputs = Self {
-                    member_identifier,
-                    holder_scope,
-                    operation_kind,
-                    typed_disposition: OsFilesystemTypedDisposition::PreCustody {
-                        disposition,
-                        optional_recovered_inputs: None,
-                    },
-                    detail,
-                };
-                let source: BoxedFilesystemMemberError = Box::new(error_without_recovered_inputs);
+                let disposition = *disposition;
+                let optional_recovered_inputs = optional_recovered_inputs.take();
+                let source: BoxedFilesystemMemberError = Box::new(Self { state });
                 FilesystemTypedFailure::PreCustodyMember {
                     disposition,
                     source,
@@ -371,15 +333,8 @@ impl OsFilesystemError {
                 }
             }
             OsFilesystemTypedDisposition::SettledOrInFlight { disposition } => {
-                let source: BoxedFilesystemMemberError = Box::new(Self {
-                    member_identifier,
-                    holder_scope,
-                    operation_kind,
-                    typed_disposition: OsFilesystemTypedDisposition::SettledOrInFlight {
-                        disposition,
-                    },
-                    detail,
-                });
+                let disposition = *disposition;
+                let source: BoxedFilesystemMemberError = Box::new(Self { state });
                 FilesystemTypedFailure::PostCustodyMember {
                     disposition,
                     source,
@@ -396,11 +351,11 @@ impl OsFilesystemError {
 impl std::fmt::Debug for OsFilesystemError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("OsFilesystemError")
-            .field("member_identifier", &self.member_identifier.name())
-            .field("holder_scope", &self.holder_scope.name())
-            .field("operation_kind", &self.operation_kind.name())
+            .field("member_identifier", &self.state.member_identifier.name())
+            .field("holder_scope", &self.state.holder_scope.name())
+            .field("operation_kind", &self.state.operation_kind.name())
             .field("disposition", &self.disposition().name())
-            .field("detail", &self.detail)
+            .field("detail", &self.state.detail)
             .field("recovered_inputs", &self.recovered_inputs())
             .finish()
     }
@@ -411,11 +366,11 @@ impl std::fmt::Display for OsFilesystemError {
         write!(
             f,
             "OsFilesystemError(member={}, holder_scope={}, operation={}, disposition={}, detail={}, recovered_inputs=",
-            self.member_identifier.name(),
-            self.holder_scope.name(),
-            self.operation_kind.name(),
+            self.state.member_identifier.name(),
+            self.state.holder_scope.name(),
+            self.state.operation_kind.name(),
             self.disposition().name(),
-            self.detail
+            self.state.detail
         )?;
         match self.recovered_inputs() {
             Some(recovered) => write!(f, "{recovered})"),
@@ -426,17 +381,17 @@ impl std::fmt::Display for OsFilesystemError {
 
 impl std::error::Error for OsFilesystemError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        self.detail.source_error()
+        self.state.detail.source_error()
     }
 }
 
 impl PartialEq for OsFilesystemError {
     fn eq(&self, other: &Self) -> bool {
-        self.member_identifier == other.member_identifier
-            && self.holder_scope == other.holder_scope
-            && self.operation_kind == other.operation_kind
-            && self.typed_disposition == other.typed_disposition
-            && self.detail == other.detail
+        self.state.member_identifier == other.state.member_identifier
+            && self.state.holder_scope == other.state.holder_scope
+            && self.state.operation_kind == other.state.operation_kind
+            && self.state.typed_disposition == other.state.typed_disposition
+            && self.state.detail == other.state.detail
     }
 }
 

@@ -1,15 +1,23 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.42s
-     Running unittests src\lib.rs (.agent\worktrees\wt-9\target\debug\deps\concrete_cipher_aes_256_ctr-8007567fcbc9bf96.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running unittests src\lib.rs (.agent\worktrees\wt-3\target\debug\deps\adapter_filesystem_os-8bafad3a69e99b87.exe)
 
-running 8 tests
-test settings::test::admit_settings_payload_try_from_admits_empty_json_object ... ok
-test settings::test::admit_settings_admits_empty_object_and_binds_aes_256_ctr_member ... ok
-test settings::test::unexpected_json_value_kind_all_order_and_distinct_names ... ok
-test settings::test::admit_settings_refuses_extra_keys_without_leaking_values ... ok
-test settings::test::admit_settings_refuses_non_object_documents_without_leaking_values ... ok
-test settings::test::admit_settings_payload_try_from_refuses_extra_keys_in_ascending_order ... ok
-test settings::test::admit_settings_payload_try_from_refuses_every_non_object_kind ... ok
-test settings::test::persisted_regressions_and_seeded_malformed_documents_are_refused ... ok
+running 16 tests
+test error::test_detail::from_io_error_kind_maps_all_eighteen_named_categories ... ok
+test error::test_detail::failure_detail_from_io_error_confines_kind_and_raw_os_code_without_leaking_message ... ok
+test error::test_detail::from_io_error_kind_falls_back_to_other_for_other_and_unclassified_kinds ... ok
+test error::test_detail::failure_detail_and_admission_error_display_secret_free_and_admission_source_is_none ... ok
+test error::test::closed_error_identifiers_round_trip_names_and_wire_codes_and_refuse_invalid_boundaries ... ok
+test error::test_member_error::member_error_new_and_inspectors_project_fields_recovery_flags_and_source ... ok
+test error::test::closed_error_identifiers_order_strictly_ascending_across_all_and_btreeset ... ok
+test error::test_member_error::typed_disposition_widens_all_four_dispositions_and_confines_recovered_inputs_to_pre_custody ... ok
+test error::test_detail::failure_detail_local_variants_project_exact_kinds_and_return_none_source ... ok
+test error::test_detail::failure_detail_upstream_variants_preserve_typed_source_errors_intact ... ok
+test error::test_member_error::member_error_pre_custody_into_recovered_inputs_and_into_parts_extract_wrappers_intact ... ok
+test error::test_member_error::member_error_post_custody_into_recovered_inputs_and_into_parts_yield_none ... ok
+test error::test_member_error_lifting::member_error_debug_display_omit_secrets_and_partial_eq_compares_all_fields ... ok
+test error::test_member_error_lifting::member_error_into_filesystem_error_lifts_post_custody_without_recovered_inputs ... ok
+test error::test_member_error_lifting::member_error_into_filesystem_error_lifts_pre_custody_recovery_and_preserves_downcast ... ok
+test error::test_member_error_lifting::test_support_builders_produce_valid_defaults_and_apply_overrides ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.00s
 

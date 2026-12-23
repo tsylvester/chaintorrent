@@ -154,7 +154,7 @@ const LOCAL_FAILURE_DETAILS: [(OsFilesystemFailureDetail, OsFilesystemFailureKin
     ),
 ];
 
-/// Covers: SI-05, PR-04, BRANCH-IO-KIND-KNOWN-CLASSIFICATION
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-IO-KIND-KNOWN-CLASSIFICATION
 /// Contract: all 18 named std::io::ErrorKind categories confine to their exact closed OsIoFailureKind variants.
 /// Arrange: 18 (std::io::ErrorKind, expected OsIoFailureKind) pairs covering every named category.
 /// Act: invoke OsIoFailureKind::from_io_error_kind on each std::io::ErrorKind.
@@ -237,7 +237,7 @@ fn from_io_error_kind_maps_all_eighteen_named_categories() {
     }
 } // from_io_error_kind_maps_all_eighteen_named_categories
 
-/// Covers: SI-05, PR-04, BRANCH-IO-KIND-OTHER-FALLBACK
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-IO-KIND-OTHER-FALLBACK
 /// Contract: std::io::ErrorKind::Other and unclassified ErrorKind variants fall back to OsIoFailureKind::Other.
 /// Arrange: Other, BrokenPipe, ConnectionRefused, and AddrInUse ErrorKind values.
 /// Act: call OsIoFailureKind::from_io_error_kind on each variant.
@@ -264,7 +264,7 @@ fn from_io_error_kind_falls_back_to_other_for_other_and_unclassified_kinds() {
     }
 } // from_io_error_kind_falls_back_to_other_for_other_and_unclassified_kinds
 
-/// Covers: SI-05, PR-04, BRANCH-DETAIL-FROM-IO-ERROR
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-DETAIL-FROM-IO-ERROR
 /// Contract: OsFilesystemFailureDetail::from_io_error confines kind and raw_os_error while dropping std::io::Error and OS path text.
 /// Arrange: a custom std::io::Error carrying raw path text "/var/holder/secret.key" and a raw OS error from_raw_os_error(2), both wrapped via build_os_io_failure_params.
 /// Act: invoke OsFilesystemFailureDetail::from_io_error on both OsIoFailureParams values.
@@ -313,7 +313,7 @@ fn failure_detail_from_io_error_confines_kind_and_raw_os_code_without_leaking_me
     );
 } // failure_detail_from_io_error_confines_kind_and_raw_os_code_without_leaking_message
 
-/// Covers: SI-05, PR-04, BRANCH-DETAIL-KIND-PROJECTION, BRANCH-DETAIL-SOURCE-ERROR-LOCAL
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-DETAIL-KIND-PROJECTION, BRANCH-DETAIL-SOURCE-ERROR-LOCAL
 /// Contract: all 17 adapter-local OsFilesystemFailureDetail variants project their exact OsFilesystemFailureKind and return None from source_error.
 /// Arrange: representative values of all 17 adapter-local and 5 upstream OsFilesystemFailureDetail variants paired with expected OsFilesystemFailureKind.
 /// Act: evaluate kind() and source_error().is_none() across all 17 adapter-local variants and kind() across all 5 upstream variants.
@@ -393,7 +393,7 @@ fn failure_detail_local_variants_project_exact_kinds_and_return_none_source() {
     assert_eq!(seen_kinds, all_kinds);
 } // failure_detail_local_variants_project_exact_kinds_and_return_none_source
 
-/// Covers: SI-05, PR-04, BRANCH-DETAIL-SOURCE-ERROR-UPSTREAM
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-DETAIL-SOURCE-ERROR-UPSTREAM
 /// Contract: all 5 upstream OsFilesystemFailureDetail variants expose their carried typed error intact via source_error().
 /// Arrange: Declaration, Port, SecretWrapper, SingleUseWrapper, and IdempotencyPrimitive detail variants.
 /// Act: call source_error() on each variant and downcast by shared reference to the concrete upstream error type.
@@ -444,7 +444,7 @@ fn failure_detail_upstream_variants_preserve_typed_source_errors_intact() {
     assert_eq!(idempotency_source, Some(&idempotency_inner));
 } // failure_detail_upstream_variants_preserve_typed_source_errors_intact
 
-/// Covers: SI-05, PR-04, BRANCH-DETAIL-AND-ADMISSION-ERROR-DISPLAY-SECRET-FREE
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-DETAIL-AND-ADMISSION-ERROR-DISPLAY-SECRET-FREE
 /// Contract: Display on every OsFilesystemFailureDetail and OsFilesystemErrorAdmissionError renders non-empty secret-free diagnostics naming closed-set spellings and variant fields, and OsFilesystemErrorAdmissionError::source returns None.
 /// Arrange: all 22 OsFilesystemFailureDetail variants (plus IoOperation with optional_raw_os_error: None) paired with expected field tokens and both OsFilesystemErrorAdmissionError variants.
 /// Act: format each value via Display and inspect std::error::Error::source on OsFilesystemErrorAdmissionError.
