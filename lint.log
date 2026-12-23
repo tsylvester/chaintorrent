@@ -1,2 +1,5 @@
-    Checking concrete-hashing-blake3-bao v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-blake3-bao-declaration\packages\concrete-hashing-blake3-bao)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.57s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking concrete-kdf-blake3-keyed v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-kdf-blake3-settings\packages\concrete-kdf-blake3-keyed)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.76s
