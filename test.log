@@ -1,18 +1,10 @@
-   Compiling concrete-signature-secp256k1 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redb-adapter\packages\concrete-signature-secp256k1)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.22s
-     Running unittests src\lib.rs (.agent\worktrees\gen-redb-adapter\target\debug\deps\concrete_signature_secp256k1-93182024355c7e07.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+     Running unittests src\lib.rs (.agent\worktrees\wt-4\target\debug\deps\concrete_hashing_blake3_bao-c1c7ca0953d714e8.exe)
 
-running 10 tests
-test declaration::test::identity_authority_capability_and_chain_scope_projections_match_invariants ... ok
-test declaration::test::admits_layer_role_refuses_all_non_base_and_rotation_roles ... ok
-test declaration::test::settings_member_declaration_and_into_member_declaration_expose_sealed_state ... ok
-test declaration::test::new_constructs_fold_admissible_secp256k1_member_declaration_infallibly ... ok
-test declaration::test::admits_message_form_accepts_base_chain_and_claim_voucher_forms ... ok
-test declaration::test::admits_layer_role_accepts_base_chain_and_claim_voucher_roles ... ok
-test declaration::test::form_wrapper_and_replay_projections_bind_identity_custody_and_explicit_nonces ... ok
-test declaration::test::admits_message_form_refuses_all_non_base_and_rotation_forms ... ok
-test declaration::test::static_metadata_and_width_constants_match_closed_upstream_bounds ... ok
-test declaration::test::declaration_and_params_total_order_hash_and_builders_are_consistent ... ok
+running 3 tests
+test declaration::test::static_constants_enforce_option_c1_strict_ord_ordering_and_family_capacity_bounds ... ok
+test declaration::test::blake3_bao_declaration_returns_validated_classical128_option_c1_member_declaration ... ok
+test declaration::test::builders_and_function_mock_produce_valid_declaration_surface_and_respect_overrides ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
 

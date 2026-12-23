@@ -39,3 +39,156 @@
 //!   Emits a secret-free `tracing` declaration event carrying `HashingIdentifier::Blake3Bao.name()`, `CommitmentSchemeId::Blake3Bao1k.name()`, and `HashingSecurityTier::Classical128.name()`.
 //!   Dependency: `Blake3BaoSettings::member_identifier`, `HashingMemberDeclaration::try_new`.
 //!   Outcome: returns `Ok(Blake3BaoDeclarationSuccessReturn { declaration })` where `declaration.identifier() == HashingIdentifier::Blake3Bao`, `declaration.commitment_scheme_id() == CommitmentSchemeId::Blake3Bao1k`, `declaration.security_tier() == HashingSecurityTier::Classical128`, `declaration.accepted_object_roles()` excludes `MerkleObjectRole::ClaimSet`, `declaration.accepted_disclosure_modes()` excludes `PlaintextRootDisclosureMode::Public`, `declaration.accepted_byte_input_roles()` excludes `HashingByteInputRole::ClaimSetTranscript`, `declaration.inner_selections()` is empty, `declaration.effect_profile() == HashingEffectProfile::PureInProcessDeterministic`, `declaration.crash_repetition() == HashingCrashRepetition::SafeDeterministicReplay`, and `declaration.post_admission_refusal_behavior() == HashingPostAdmissionRefusalBehavior::CanRaisePreEffectValueRefusalOnly`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+use std::collections::BTreeSet;
+
+use hashing_port::declaration::{
+    HashingMemberDeclaration, HashingMemberDeclarationConstructorParams,
+};
+
+pub use self::interface::{
+    BLAKE3_BAO_ACCEPTED_BYTE_INPUT_ROLES, BLAKE3_BAO_ACCEPTED_CODEC_KINDS,
+    BLAKE3_BAO_ACCEPTED_CUSTOMIZATION_MODES, BLAKE3_BAO_ACCEPTED_DISCLOSURE_MODES,
+    BLAKE3_BAO_ACCEPTED_OBJECT_ROLES, BLAKE3_BAO_COMMITMENT_SCHEME_ID,
+    BLAKE3_BAO_CROSS_SLOT_RELATIONS, BLAKE3_BAO_IDENTIFIER, BLAKE3_BAO_MAX_DOMAIN_TAG_BYTES,
+    BLAKE3_BAO_MAX_PUBLIC_INPUT_BYTES, BLAKE3_BAO_MAX_SECRET_INPUT_BYTES,
+    BLAKE3_BAO_MAX_SECRET_XOF_OUTPUT_BYTES, BLAKE3_BAO_MAX_SINGLE_USE_INPUT_BYTES,
+    BLAKE3_BAO_MAX_VERIFIED_SLICE_BYTES, BLAKE3_BAO_MAX_XOF_OUTPUT_BYTES, BLAKE3_BAO_SECURITY_TIER,
+    Blake3BaoDeclarationDeps, Blake3BaoDeclarationErrorReturn, Blake3BaoDeclarationFn,
+    Blake3BaoDeclarationParams, Blake3BaoDeclarationPayload, Blake3BaoDeclarationReturn,
+    Blake3BaoDeclarationSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Blake3BaoDeclarationDepsOverrides, Blake3BaoDeclarationParamsOverrides,
+    Blake3BaoDeclarationPayloadOverrides, Blake3BaoDeclarationSuccessReturnOverrides,
+    build_blake3_bao_declaration_deps, build_blake3_bao_declaration_params,
+    build_blake3_bao_declaration_payload, build_blake3_bao_declaration_success_return,
+    mock_blake3_bao_declaration,
+};
+
+/// Assembles the static pre-fold [`HashingMemberDeclaration`] for
+/// [`hashing_port::declaration::HashingIdentifier::Blake3Bao`] (`CommitmentSchemeId::Blake3Bao1k`,
+/// `HashingSecurityTier::Classical128`) over an already-admitted
+/// [`crate::settings::Blake3BaoSettings`] token, enforcing Option C1 exclusions of
+/// `PlaintextRootDisclosureMode::Public`, `MerkleObjectRole::ClaimSet`, and
+/// `HashingByteInputRole::ClaimSetTranscript`.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-02, CR-11, BRANCH-DECLARE-BLAKE3-BAO-MEMBER
+/// // Contract: blake3_bao_declaration turns an admitted Blake3BaoSettings token into a validated HashingMemberDeclaration for Blake3Bao/Blake3Bao1k/Classical128 enforcing Option C1 exclusions and pure deterministic replay metadata.
+/// // Arrange: admit empty JSON settings {} into Blake3BaoSettings and assemble Blake3BaoDeclarationDeps, Blake3BaoDeclarationParams, and Blake3BaoDeclarationPayload.
+/// // Act: call blake3_bao_declaration(&deps, params, payload).
+/// // Assert: returned HashingMemberDeclaration reports Blake3Bao, Blake3Bao1k, Classical128, Option C1 exclusions, full family ceilings, empty inner_selections, PureInProcessDeterministic, SafeDeterministicReplay, and CanRaisePreEffectValueRefusalOnly.
+/// use concrete_hashing_blake3_bao::declaration::{
+///     Blake3BaoDeclarationDeps, Blake3BaoDeclarationParams, Blake3BaoDeclarationPayload,
+///     blake3_bao_declaration,
+/// };
+/// use concrete_hashing_blake3_bao::settings::{
+///     AdmitBlake3BaoSettingsDeps, AdmitBlake3BaoSettingsParams, admit_blake3_bao_settings,
+/// };
+/// use hashing_port::declaration::{
+///     HashingByteInputRole, HashingCrashRepetition, HashingEffectProfile, HashingIdentifier,
+///     HashingPostAdmissionRefusalBehavior, HashingSecurityTier, MAX_HASHING_DOMAIN_TAG_BYTES,
+///     MAX_HASHING_PUBLIC_INPUT_BYTES, MAX_HASHING_SECRET_INPUT_BYTES,
+///     MAX_HASHING_SECRET_XOF_OUTPUT_BYTES, MAX_HASHING_SINGLE_USE_INPUT_BYTES,
+///     MAX_HASHING_XOF_OUTPUT_BYTES,
+/// };
+/// use protocol_products::merkle_commitment::{
+///     CommitmentSchemeId, MAX_VERIFIED_SLICE_BYTES, MerkleObjectRole, PlaintextRootDisclosureMode,
+/// };
+///
+/// // Arrange
+/// let settings = admit_blake3_bao_settings(
+///     &AdmitBlake3BaoSettingsDeps {},
+///     AdmitBlake3BaoSettingsParams {},
+///     serde_json::json!({}),
+/// )?
+/// .settings;
+/// let deps = Blake3BaoDeclarationDeps {};
+/// let params = Blake3BaoDeclarationParams {};
+/// let payload = Blake3BaoDeclarationPayload { settings };
+///
+/// // Act
+/// let declaration = blake3_bao_declaration(&deps, params, payload)?.declaration;
+///
+/// // Assert
+/// assert_eq!(declaration.identifier(), HashingIdentifier::Blake3Bao);
+/// assert_eq!(declaration.commitment_scheme_id(), CommitmentSchemeId::Blake3Bao1k);
+/// assert_eq!(declaration.security_tier(), HashingSecurityTier::Classical128);
+/// assert!(!declaration.accepted_object_roles().contains(&MerkleObjectRole::ClaimSet));
+/// assert!(!declaration.accepted_disclosure_modes().contains(&PlaintextRootDisclosureMode::Public));
+/// assert!(!declaration.accepted_byte_input_roles().contains(&HashingByteInputRole::ClaimSetTranscript));
+/// assert_eq!(declaration.max_public_input_bytes(), MAX_HASHING_PUBLIC_INPUT_BYTES);
+/// assert_eq!(declaration.max_secret_input_bytes(), MAX_HASHING_SECRET_INPUT_BYTES);
+/// assert_eq!(declaration.max_single_use_input_bytes(), MAX_HASHING_SINGLE_USE_INPUT_BYTES);
+/// assert_eq!(declaration.max_verified_slice_bytes(), MAX_VERIFIED_SLICE_BYTES);
+/// assert_eq!(declaration.max_domain_tag_bytes(), MAX_HASHING_DOMAIN_TAG_BYTES);
+/// assert_eq!(declaration.max_xof_output_bytes(), MAX_HASHING_XOF_OUTPUT_BYTES);
+/// assert_eq!(declaration.max_secret_xof_output_bytes(), MAX_HASHING_SECRET_XOF_OUTPUT_BYTES);
+/// assert!(declaration.inner_selections().is_empty());
+/// assert_eq!(declaration.effect_profile(), HashingEffectProfile::PureInProcessDeterministic);
+/// assert_eq!(declaration.crash_repetition(), HashingCrashRepetition::SafeDeterministicReplay);
+/// assert_eq!(
+///     declaration.post_admission_refusal_behavior(),
+///     HashingPostAdmissionRefusalBehavior::CanRaisePreEffectValueRefusalOnly
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn blake3_bao_declaration(
+    deps: &Blake3BaoDeclarationDeps,
+    params: Blake3BaoDeclarationParams,
+    payload: Blake3BaoDeclarationPayload,
+) -> Blake3BaoDeclarationReturn {
+    let Blake3BaoDeclarationDeps {} = *deps;
+    let Blake3BaoDeclarationParams {} = params;
+    let member_identifier = payload.settings.member_identifier();
+
+    let span = tracing::debug_span!(
+        "blake3_bao_declaration",
+        member = member_identifier.name(),
+        commitment_scheme = BLAKE3_BAO_COMMITMENT_SCHEME_ID.name(),
+        security_tier = BLAKE3_BAO_SECURITY_TIER.name()
+    );
+    let _entered = span.enter();
+
+    let declaration =
+        HashingMemberDeclaration::try_new(HashingMemberDeclarationConstructorParams {
+            identifier: member_identifier,
+            commitment_scheme_id: BLAKE3_BAO_COMMITMENT_SCHEME_ID,
+            security_tier: BLAKE3_BAO_SECURITY_TIER,
+            accepted_object_roles: BTreeSet::from(BLAKE3_BAO_ACCEPTED_OBJECT_ROLES),
+            accepted_disclosure_modes: BTreeSet::from(BLAKE3_BAO_ACCEPTED_DISCLOSURE_MODES),
+            accepted_codec_kinds: BTreeSet::from(BLAKE3_BAO_ACCEPTED_CODEC_KINDS),
+            accepted_byte_input_roles: BTreeSet::from(BLAKE3_BAO_ACCEPTED_BYTE_INPUT_ROLES),
+            accepted_customization_modes: BTreeSet::from(BLAKE3_BAO_ACCEPTED_CUSTOMIZATION_MODES),
+            cross_slot_relations: BTreeSet::from(BLAKE3_BAO_CROSS_SLOT_RELATIONS),
+            max_public_input_bytes: BLAKE3_BAO_MAX_PUBLIC_INPUT_BYTES,
+            max_secret_input_bytes: BLAKE3_BAO_MAX_SECRET_INPUT_BYTES,
+            max_single_use_input_bytes: BLAKE3_BAO_MAX_SINGLE_USE_INPUT_BYTES,
+            max_verified_slice_bytes: BLAKE3_BAO_MAX_VERIFIED_SLICE_BYTES,
+            max_domain_tag_bytes: BLAKE3_BAO_MAX_DOMAIN_TAG_BYTES,
+            max_xof_output_bytes: BLAKE3_BAO_MAX_XOF_OUTPUT_BYTES,
+            max_secret_xof_output_bytes: BLAKE3_BAO_MAX_SECRET_XOF_OUTPUT_BYTES,
+        })?;
+
+    tracing::debug!(
+        member = member_identifier.name(),
+        commitment_scheme = BLAKE3_BAO_COMMITMENT_SCHEME_ID.name(),
+        security_tier = BLAKE3_BAO_SECURITY_TIER.name(),
+        outcome = "declared",
+        "assembled static BLAKE3/Bao hashing member declaration"
+    );
+
+    Ok(Blake3BaoDeclarationSuccessReturn { declaration })
+}
+
+const _: Blake3BaoDeclarationFn = blake3_bao_declaration;
