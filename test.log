@@ -1,31 +1,28 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
-     Running unittests src\lib.rs (.agent\worktrees\wt-3\target\debug\deps\settings_catalogue-67cd0ac4d3066f0d.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.19s
+     Running unittests src\lib.rs (.agent\worktrees\wt-10\target\debug\deps\adapter_clock_os-75a4be3f06cd89b3.exe)
 
-running 24 tests
-test error::test::refusal_kind_maps_all_sixteen_variants_to_xa04_capability_and_non_bypass_recovery ... ok
-test error::test_coinciding_and_context::failure_context_from_scope_derives_unscoped_and_setting_attributes_infallibly ... ok
-test error::test_coinciding_and_context::coinciding_store_roots_canonicalizes_all_fifteen_distinct_pairs_and_formats_display ... ok
-test error::test_coinciding_and_context::coinciding_store_roots_try_new_refuses_every_identical_root_pair ... ok
-test error::test::refusal_kind_preserves_no_side_effect_guarantee_except_storage_failure ... ok
-test error::test_coinciding_and_context::failure_context_try_new_refuses_setting_consent_item_mismatch ... ok
-test error::test_coinciding_and_context::failure_context_try_new_refuses_setting_scope_mismatch ... ok
-test error::test::closed_diagnostic_identifiers_and_parameterized_descriptors_order_strictly_ascending ... ok
-test error::test_settings_error::settings_error_try_new_refuses_storage_table_id_mismatch_and_preserves_single_use_input ... ok
-test error::test::closed_diagnostic_identifiers_render_distinct_canonical_names_and_display ... ok
-test error::test_coinciding_and_context::failure_context_try_new_admits_coherent_and_empty_metadata_with_secret_free_display ... ok
-test error::test_coinciding_and_context::failure_context_try_new_refuses_setting_store_root_mismatch ... ok
-test error::test_coinciding_and_context::store_root_setting_bijection_maps_all_six_roots_and_rejects_non_root_settings ... ok
-test error::test_settings_error::settings_error_try_new_refuses_post_custody_storage_recovery_and_preserves_single_use_input ... ok
-test error::test_settings_error::settings_error_try_new_and_infallible_constructors_preserve_all_valid_variants ... ok
-test error::test_single_use_and_causes::single_use_recovery_input_equality_compares_bytes_in_test_and_rejects_cross_variant ... ok
-test error::test_settings_error::settings_error_try_new_refuses_zero_recovery_storage_refusal_and_preserves_single_use_input ... ok
-test error::test_settings_error_diagnostics::construction_error_and_reason_render_diagnostics_link_source_and_recover_input ... ok
-test error::test_settings_error_diagnostics::settings_error_consuming_extractors_recover_single_use_storage_and_parts_by_move ... ok
-test error::test_settings_error_diagnostics::settings_error_inspection_delegates_no_side_effect_and_opaque_storage_member_downcast ... ok
-test error::test_single_use_and_causes::single_use_recovery_input_projects_kind_descriptor_and_secret_metadata ... ok
-test error::test_single_use_and_causes::single_use_recovery_input_debug_and_display_emit_descriptors_without_payload_bytes ... ok
-test error::test_settings_error_diagnostics::settings_error_source_chain_and_diagnostics_preserve_inner_errors_without_secrets_or_bypass ... ok
-test error::test_single_use_and_causes::error_cause_projects_classification_partitions_local_vs_storage_and_renders_secret_free_display ... ok
+running 21 tests
+test adapter::test_contracts::os_clock_adapter_passes_live_host_os_clock_port_contract ... ignored, out-of-band live host-OS wall-clock and real-time timer verification
+test adapter::test::try_new_refuses_declaration_scope_exceeding_settings_scope ... ok
+test adapter::test::invoke_maps_corrupt_request_decode_receipt_to_os_clock_value_refusal ... ok
+test adapter::test::invoke_refuses_resume_by_key_fail_closed_ahead_of_backend ... ok
+test adapter::test_operations_and_faults::invoke_refuses_call_deadline_exceeded_as_pre_effect_failure ... ok
+test adapter::test_operations_and_faults::invoke_completes_retry_backoff_wait_at_exact_call_deadline_with_submillis_offset ... ok
+test adapter::test::try_new_accessors_and_debug_work_outside_and_inside_tokio_runtime ... ok
+test adapter::test_operations_and_faults::invoke_evaluates_freshness_window_across_wall_and_monotonic_domains ... ok
+test adapter::test_operations_and_faults::invoke_is_cancel_safe_on_drop_and_maps_observed_cancellation ... ok
+test adapter::test_operations_and_faults::invoke_samples_wall_clock_and_monotonic_timestamps_within_bounds ... ok
+test adapter::test::invoke_refuses_all_accept_clock_forms_refusal_cases_before_decode_and_backend ... ok
+test adapter::test_os_faults::invoke_maps_post_sample_timestamp_encode_refusal_to_os_clock_value_refusal ... ok
+test adapter::test_os_faults::invoke_confines_monotonic_regression_and_timer_subsystem_fault_as_timer_unavailable ... ok
+test adapter::test_telemetry::invoke_emits_setting_named_deadline_and_outcome_warn_events ... ok
+test adapter::test_telemetry::invoke_emits_refusal_slot_and_system_time_underflow_warn_events ... ok
+test adapter::test_os_faults::invoke_refuses_out_of_range_readings_and_retry_arithmetic_overflows ... ok
+test adapter::test_telemetry::invoke_emits_span_zero_guard_across_await_and_retry_info_events ... ok
+test adapter::test_os_faults::invoke_confines_pre_epoch_system_time_error_and_zero_wall_clock ... ok
+test adapter::test_contracts::os_clock_adapter_passes_clock_producer_contract_under_paused_clock ... ok
+test adapter::test_contracts::os_clock_adapter_passes_mandatory_clock_port_contract_under_paused_clock ... ok
+test adapter::test_contracts::os_clock_adapter_passes_clock_consumer_contract_under_paused_clock ... ok
 
-test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
+test result: ok. 20 passed; 0 failed; 1 ignored; 0 measured; 45 filtered out; finished in 0.01s
 

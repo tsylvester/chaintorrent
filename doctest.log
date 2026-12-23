@@ -1,17 +1,24 @@
-   Compiling settings-catalogue v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-3\packages\settings-catalogue)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.19s
-   Doc-tests settings_catalogue
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+   Doc-tests adapter_clock_os
 
-running 8 tests
-test packages\settings-catalogue\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ConsentItemIdentifier (line 258) ... ok
-test packages\settings-catalogue\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ChainNetworkProfileIdentifier (line 171) ... ok
-test packages\settings-catalogue\src\declaration\interface_descriptors.rs - declaration::interface_descriptors::BytesPerSecondLimit (line 44) ... ok
-test packages\settings-catalogue\src\declaration\interface_setting_identifiers.rs - declaration::interface_setting_identifiers::SettingIdentifier (line 158) ... ok
-test packages\settings-catalogue\src\error\interface_types.rs - error::interface_types::SettingsCatalogueFailureContext (line 178) ... ok
-test packages\settings-catalogue\src\error\interface_error.rs - error::interface_error::SettingsCatalogueError (line 395) ... ok
-test packages\settings-catalogue\src\error\interface_identifiers.rs - error::interface_identifiers::SettingsCatalogueRefusalKind (line 54) ... ok
-test packages\settings-catalogue\src\error\interface_types.rs - error::interface_types::CoincidingStoreRootsPair (line 37) ... ok
+running 16 tests
+test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockErrorDetail (line 106) ... ok
+test packages\adapter-clock-os\src\declaration\mod.rs - declaration::declare_os_clock (line 167) ... ok
+test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockDomain (line 13) ... ok
+test packages\adapter-clock-os\src\declaration\mod.rs - declaration::OsClockDeclaration::narrow_authority_scope (line 380) ... ok
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettingsPayload (line 77) ... ok
+test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockError (line 265) ... ok
+test packages\adapter-clock-os\src\adapter\interface.rs - adapter::interface::OsClockAdapter (line 327) ... ok
+test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockError (line 212) ... ok
+test packages\adapter-clock-os\src\declaration\interface.rs - declaration::interface::OsClockDeclaration (line 67) ... ok
+test packages\adapter-clock-os\src\settings\mod.rs - settings::admit_os_clock_settings (line 266) ... ok
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettingKey (line 35) ... ok
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockConfigurationRefusal (line 233) ... ok
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettings (line 183) ... ok
+test packages\adapter-clock-os\src\declaration\interface.rs - declaration::interface::OsClockDeclarationError (line 165) ... ok
+test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockFailureKind (line 48) ... ok
+test packages\adapter-clock-os\src\adapter\interface.rs - adapter::interface::OsClockAdapter (line 72) ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 4.20s; merged doctests compilation took 4.05s
+all doctests ran in 1.22s; merged doctests compilation took 1.08s
