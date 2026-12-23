@@ -1,9 +1,9 @@
 # `BaseChainEip712DigestIntent` exact `32`-byte (`EIP712_HASH_BYTES`) digest width across `signature-port/declaration` and `concrete-signature-secp256k1/error`
 
-- **Kind:** a proposed correction (adopted change to `packages/signature-port/src/declaration` coupled with `packages/concrete-signature-secp256k1/src/error`)
-- **Blocks:** `packages/concrete-signature-secp256k1/src/concrete`
-- **Status:** `open`
-- **Resolution:** pending owner release / answer
+- **Kind:** a proposed correction
+- **Blocks:** `packages/concrete-signature-secp256k1/src/error`, `packages/concrete-signature-secp256k1/src/concrete`
+- **Status:** `released`
+- **Resolution:** released by owner as amended under `## What to amend` (`signature-port/declaration` and `signature-port/call` coupled `@vN` amendment + unbuilt `concrete-signature-secp256k1/src/error` module-documentation edit)
 
 ## Source
 
@@ -49,3 +49,20 @@ Run `90dce5b1-73f3-415c-abce-063a0b3b3230`, role `generate`, selection `packages
 >    - **Branch contract revisions:** increment `BRANCH-SIGN-REASON-VALUE-REFUSAL@v2`, `BRANCH-VERIFY-REASON-VALUE-REFUSAL@v2`, `BRANCH-ERROR-SOURCE-CONFINED-LEAF@v2`, and `BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE@v2` to reflect removal of the unreachable `InvalidMessageDigestLength` variants.
 >
 > 3. **Re-dispatch `generate` on `packages/concrete-signature-secp256k1/src/concrete`** once both coupled revisions are committed, authoring `packages/concrete-signature-secp256k1/src/concrete/mod.rs` with `BaseChainEip712DigestIntent` prehash `32`-byte signing/verification (`k256` `PrehashSigner`/`PrehashVerifier`), explicit-context `SHA-256` signing/verification for `ClaimVoucherNonEmptyContext` and `BaseChainExplicitContextIntent`, `tiny-keccak` `cSHAKE256-512` `CT-KEY-COMMIT-V1` key-commitment verification, `telemetry-capture/capture` instrumentation proofs, and `signature-port/call` producer and consumer contract runners.
+
+## What holds up
+- **The conflict is real.** `message_byte_bounds()` returns `1..=2_097_152` for every form ([descriptors_message_and_outputs.rs:217](packages/signature-port/src/declaration/descriptors_message_and_outputs.rs:217)). The generator then draws 1 to 4,096-byte payloads for the EIP-712 form too ([mock_proptest.rs:176](packages/signature-port/src/declaration/mock_proptest.rs:176)). A strict 32-byte `secp256k1` signer would fail the contract runners.
+- **The fix is in the right place.** Only `secp256k1` accepts this form, and `try_new` and `decode_receipt` already enforce the form's bounds. The new maximum encoded size is 53 bytes.
+- **Dropping `InvalidMessageDigestLength` is right.** `MessageReceipt` would already cover that failure.
+
+## What to amend
+1. **`signature-port/call` must change too.** The item says it needs no contract change. Its consumer runner builds a fixed 35-byte message for every accepted form, including EIP-712 ([mock_consumer_bounds.rs:48](packages/signature-port/src/call/mock_consumer_bounds.rs:48)). After narrowing, that hits an `.expect` and panics, including in the existing `secp256k1` consumer test.
+2. **`concrete-signature-secp256k1/src/error` is not built.** It contains only a `mod.rs` spec, so it needs a documentation edit, with no `@v2` tags and no place in the coupled set. The coupled set should be `signature-port/declaration` and `signature-port/call`.
+3. **This is not an "adopted change".** Both packages have `Requirements:` tags, so that label could send it to `amend-adopted`. It belongs with `correction`, then `validate` and `revise`.
+4. **The `declaration` work list is incomplete.** It also needs:
+   - **Default builder:** its payload is 43 bytes ([mock.rs:41](packages/signature-port/src/declaration/mock.rs:41)), so building a default EIP-712 message would panic. The malformed generator, the port tests and the `call` runner all use it.
+   - **Malformed frames:** the context and replay cases use a 1-byte message. They need a valid 32-byte one so each case tests a single fault.
+   - **Existing test:** [test_layers_and_descriptors.rs:412](packages/signature-port/src/declaration/test_layers_and_descriptors.rs:412) asserts the old bounds.
+5. **There is a typo.** `SignatureMessageFormDescriptor::BaseChainFormDescriptor` doesn't exist; it should be `BaseChainEip712DigestIntent`.
+
+For `call`, I'd add `CR-03@v2` and `BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-PASS@v2`, so the walk sends it to `revise`. The runner should take its message length from `message_form.message_byte_bounds()` rather than another fixed string.
