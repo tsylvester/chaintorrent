@@ -28,4 +28,5 @@ tracing = { version = "0.1", default-features = false, features = ["std"] }
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 clock-port = { path = "../clock-port", features = ["test-support"] }
 proptest = { version = "1.11", default-features = false, features = ["std"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 tokio = { version = "1.0", default-features = false, features = ["rt", "time", "test-util"] }
