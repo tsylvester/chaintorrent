@@ -1,21 +1,37 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+   Compiling adapter-filesystem-os v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-filesystem-os-declaration\packages\adapter-filesystem-os)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.16s
 ────────────
- Nextest run ID 798813e0-8336-444e-8223-a61ee25c6cbb with nextest profile: measure
-    Starting 14 tests across 1 binary
-        PASS [   0.246s] ( 1/14) adapter-at-rest-cipher-aes-gcm settings::test::closed_identifiers_refuse_oversized_text_before_scanning
-        PASS [   0.260s] ( 2/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_intake::admit_refuses_too_many_oversized_and_unknown_top_level_keys
-        PASS [   0.282s] ( 3/14) adapter-at-rest-cipher-aes-gcm settings::test::closed_identifiers_refuse_unknown_spellings_and_unsupported_version_numbers
-        PASS [   0.284s] ( 4/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_intake::admit_refuses_missing_required_fields_and_wrong_field_types
-        PASS [   0.286s] ( 5/14) adapter-at-rest-cipher-aes-gcm settings::test::closed_identifiers_round_trip_spellings_version_numbers_and_ascending_order
-        PASS [   0.353s] ( 6/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_scope_and_bounds::admit_refuses_empty_and_incoherent_holder_scopes
-        PASS [   0.360s] ( 7/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_scope_and_bounds::admit_applies_shipped_defaults_and_preserves_explicit_boundary_extremes
-        PASS [   0.363s] ( 8/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_scope_and_bounds::admit_refuses_out_of_bounds_deadlines_plaintext_ceilings_and_managed_key_slots
-        PASS [   0.366s] ( 9/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_intake::admit_refuses_oversized_strings_oversized_arrays_unknown_spellings_and_duplicates
-        PASS [   0.371s] (10/14) adapter-at-rest-cipher-aes-gcm settings::test::admitted_settings_project_accessors_operations_and_context_forms_accurately
-        PASS [   0.381s] (11/14) adapter-at-rest-cipher-aes-gcm settings::test::test_support_builders_invalidator_function_mock_and_regression_cases_hold_invariants
-        PASS [   0.387s] (12/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_scope_and_bounds::seeded_proptest_admits_all_valid_documents_and_refuses_all_malformed_documents
-        PASS [   0.388s] (13/14) adapter-at-rest-cipher-aes-gcm settings::test::error_display_and_source_cover_all_variants_and_preserve_declaration_cause
-        PASS [   0.390s] (14/14) adapter-at-rest-cipher-aes-gcm settings::test_admit_intake::admit_refuses_non_object_json_roots
+ Nextest run ID 90006ad8-3d7e-42ae-b45e-e2fca9e7da09 with nextest profile: measure
+    Starting 29 tests across 1 binary
+        PASS [   0.681s] ( 1/29) adapter-filesystem-os settings::test::settings_error_display_and_source_cover_all_variants
+        PASS [   0.681s] ( 2/29) adapter-filesystem-os settings::test_admit_root_and_success::admit_accepts_explicit_settings_across_all_holder_scopes_and_bounds
+        PASS [   0.681s] ( 3/29) adapter-filesystem-os settings::test_admit::admit_refuses_invalid_holder_scope_and_preserves_declaration_error
+        PASS [   0.838s] ( 4/29) adapter-filesystem-os settings::test_admit::admit_refuses_invalid_schema_version_cases
+        PASS [   0.839s] ( 5/29) adapter-filesystem-os declaration::test_custody_and_idempotency::declare_job_and_idempotency_scope_full_ceiling_admits_twenty_writes_and_four_single_use_forms
+        PASS [   0.839s] ( 6/29) adapter-filesystem-os settings::test_admit_root_and_success::admit_refuses_all_invalid_root_directory_path_forms_and_admits_max_boundary
+        PASS [   0.839s] ( 7/29) adapter-filesystem-os declaration::test_config_and_auxiliary::declare_package_manager_config_scope_admits_project_config_permission_and_six_writes
+        PASS [   0.840s] ( 8/29) adapter-filesystem-os declaration::test_config_and_auxiliary::declare_strict_auxiliary_store_scopes_admit_base_paths_strict_permissions_and_four_writes
+        PASS [   0.839s] ( 9/29) adapter-filesystem-os settings::test_admit::admit_refuses_unknown_and_oversized_keys_in_deterministic_order
+        PASS [   0.840s] (10/29) adapter-filesystem-os settings::test::closed_set_identifiers_and_settings_follow_canonical_ord
+        PASS [   0.840s] (11/29) adapter-filesystem-os declaration::test::declare_ciphertext_store_scope_admits_four_single_tier_paths_and_thirty_two_writes
+        PASS [   0.841s] (12/29) adapter-filesystem-os declaration::test_custody_and_idempotency::declare_custody_keyring_scope_low_ceiling_gates_custody_and_single_use_forms_by_max_io_bytes
+        PASS [   0.841s] (13/29) adapter-filesystem-os declaration::test_config_and_auxiliary::params_and_payload_derive_deterministic_canonical_ordering
+        PASS [   0.841s] (14/29) adapter-filesystem-os settings::test::settings_json_value_kind_classifies_and_names_all_six_json_kinds
+        PASS [   0.843s] (15/29) adapter-filesystem-os settings::test::settings_field_name_returns_distinct_canonical_spellings
+        PASS [   0.843s] (16/29) adapter-filesystem-os declaration::test_config_and_auxiliary::test_support_builders_and_mock_construct_valid_inputs_and_default_declaration
+        PASS [   0.844s] (17/29) adapter-filesystem-os settings::test_admit_root_and_success::admit_applies_declared_defaults_and_exposes_accessors
+        PASS [   0.846s] (18/29) adapter-filesystem-os settings::test::settings_field_try_from_name_admits_all_known_fields
+        PASS [   0.845s] (19/29) adapter-filesystem-os settings::test_admit::admit_refuses_invalid_max_io_bytes
+        PASS [   0.847s] (20/29) adapter-filesystem-os declaration::test_custody_and_idempotency::declare_custody_keyring_scope_full_ceiling_admits_twenty_four_writes_and_three_single_use_forms
+        PASS [   0.849s] (21/29) adapter-filesystem-os settings::test_admit::admit_refuses_invalid_call_deadline_millis
+        PASS [   0.848s] (22/29) adapter-filesystem-os settings::test_admit_root_and_success::admit_refuses_missing_or_wrong_kind_root_directory
+        PASS [   0.849s] (23/29) adapter-filesystem-os declaration::test::declare_plaintext_cas_scope_admits_two_level_ct_merkle_and_sixteen_writes
+        PASS [   0.849s] (24/29) adapter-filesystem-os declaration::test_custody_and_idempotency::declare_job_and_idempotency_scope_low_ceiling_gates_forms_at_31_32_63_and_64_bytes
+        PASS [   0.850s] (25/29) adapter-filesystem-os settings::test::test_support_builders_invalidator_mock_and_seeded_generators_hold_invariants
+        PASS [   0.857s] (26/29) adapter-filesystem-os settings::test_admit::admit_refuses_non_object_json_documents
+        PASS [   0.861s] (27/29) adapter-filesystem-os settings::test::settings_field_try_from_name_refuses_oversized_keys_at_boundary
+        PASS [   0.862s] (28/29) adapter-filesystem-os settings::test::settings_field_try_from_name_refuses_bounded_unknown_fields
+        PASS [   0.882s] (29/29) adapter-filesystem-os declaration::test::declare_configuration_store_scope_admits_identity_partitions_and_four_public_writes
 ────────────
-     Summary [   0.391s] 14 tests run: 14 passed, 0 skipped
+     Summary [   0.882s] 29 tests run: 29 passed, 0 skipped

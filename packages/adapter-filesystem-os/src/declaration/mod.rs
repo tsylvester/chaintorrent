@@ -97,3 +97,443 @@
 //!   Decision: constructs valid owned `DeclareOsFilesystemDeps`, `DeclareOsFilesystemParams`, and `DeclareOsFilesystemPayload` values (defaulting `settings` through `build_os_filesystem_settings` from [`crate::settings`]) and returns built defaults from `mock_declare_os_filesystem` by calling `declare_os_filesystem` over built defaults.
 //!   Dependency: `build_os_filesystem_settings` from [`crate::settings`] and `declare_os_filesystem`.
 //!   Outcome: returns valid owned instances or `DeclareOsFilesystemReturn` carrying the default `FilesystemDeclaration` for `FilesystemIdentifier::Os`.
+
+mod forms;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_config_and_auxiliary;
+#[cfg(test)]
+mod test_custody_and_idempotency;
+
+use std::collections::BTreeSet;
+
+use boundary_wrappers::idempotency_primitives::OutputSlotCustodyMode;
+use filesystem_port::declaration::{
+    AtomicTargetReplacementPolicy, AtomicWriteFormDescriptor, AtomicWriteFormDescriptorParams,
+    ContentShardingLayout, FilesystemDeclaration, FilesystemDeclarationParams,
+    FilesystemHolderScope, FilesystemOperationKind, FilesystemPathFormDescriptor,
+    PayloadPersistenceClass, PrincipalPermissionFormDescriptor,
+};
+use protocol_products::deployment_identity::DeploymentIdFormDescriptor;
+use protocol_products::merkle_commitment::{
+    CommitmentSchemeId, MerkleCodecKind, MerkleObjectRole, MerkleRootForm,
+};
+
+use forms::{
+    ALL_CUSTODY_PROTECTED_SECRET_FORMS, JOB_STORE_CUSTODY_SECRET_FORMS,
+    PACKAGE_CONFIG_FILE_PERMISSIONS, STRICT_FILE_PERMISSIONS, build_admitted_finality_declarations,
+    build_admitted_permission_forms, build_base_path_forms, fits_within_max_io,
+    insert_custody_secret_multi_use_writes, insert_custody_secret_single_use_writes,
+    insert_identity_partitioned_path_forms, insert_public_multi_use_writes,
+};
+
+pub use interface::{
+    DeclareOsFilesystemDeps, DeclareOsFilesystemFn, DeclareOsFilesystemParams,
+    DeclareOsFilesystemPayload, DeclareOsFilesystemReturn,
+    OS_FILESYSTEM_CUSTODY_KEY_OR_SEED_BYTE_LENGTH,
+    OS_FILESYSTEM_CUSTODY_PROTOCOL_SECRET_BYTE_LENGTH, OS_FILESYSTEM_INNER_FAMILY_SELECTION_COUNT,
+    OS_FILESYSTEM_MAX_RELATIVE_PATH_DEPTH, OS_FILESYSTEM_MEMBER_IDENTIFIER,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    DeclareOsFilesystemDepsOverrides, DeclareOsFilesystemParamsOverrides,
+    DeclareOsFilesystemPayloadOverrides, build_declare_os_filesystem_deps,
+    build_declare_os_filesystem_params, build_declare_os_filesystem_payload,
+    mock_declare_os_filesystem,
+};
+
+/// Constructs the static, vendor-free [`FilesystemDeclaration`] (`FilesystemIdentifier::Os`) for one admitted holder scope (`SI-05`, `PR-04`) with zero OS I/O and zero inner family selections.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-05, PR-04, BRANCH-DECLARE-PLAINTEXT-CAS-SCOPE, BRANCH-DECLARE-PACKAGE-MANAGER-CONFIG-SCOPE, BRANCH-CLOSED-SET-ORDER
+/// // Contract: declare_os_filesystem binds admitted OsFilesystemSettings to a static FilesystemIdentifier::Os declaration for PlaintextCasStore (8 paths, 3 strict permissions, 16 writes) and PackageManagerConfigScope (7 paths, 4 permissions, 6 writes) while Params and Payload derive deterministic Ord.
+/// // Arrange: admit PlaintextCasStore and PackageManagerConfigScope OsFilesystemSettings through admit_os_filesystem_settings.
+/// // Act: call declare_os_filesystem for both scopes and compare DeclareOsFilesystemParams and DeclareOsFilesystemPayload via Ord.
+/// // Assert: OS_FILESYSTEM_INNER_FAMILY_SELECTION_COUNT is 0; PlaintextCasStore yields identifier Os, holder_scope PlaintextCasStore, 8 paths, 3 permissions, 16 writes, and 6 finality declarations; PackageManagerConfigScope yields 7 paths, 4 permissions including ProjectConfigReadWrite, and 6 writes; Params compare Equal and cas_payload orders Less than pkg_payload.
+/// use std::cmp::Ordering;
+/// use adapter_filesystem_os::declaration::{
+///     DeclareOsFilesystemDeps, DeclareOsFilesystemParams, DeclareOsFilesystemPayload,
+///     OS_FILESYSTEM_INNER_FAMILY_SELECTION_COUNT, declare_os_filesystem,
+/// };
+/// use adapter_filesystem_os::settings::{
+///     AdmitOsFilesystemSettingsDeps, AdmitOsFilesystemSettingsParams, admit_os_filesystem_settings,
+/// };
+/// use filesystem_port::declaration::{
+///     FilesystemHolderScope, FilesystemIdentifier, PrincipalPermissionFormDescriptor,
+/// };
+///
+/// // Arrange
+/// let root_dir = if cfg!(windows) {
+///     r"C:\chaintorrent-doc\store"
+/// } else {
+///     "/var/lib/chaintorrent-doc/store"
+/// };
+/// let cas_settings = admit_os_filesystem_settings(
+///     &AdmitOsFilesystemSettingsDeps {},
+///     AdmitOsFilesystemSettingsParams {},
+///     serde_json::json!({
+///         "schema_version": 1,
+///         "holder_scope": "plaintext_cas_store",
+///         "root_directory": root_dir,
+///     }),
+/// )?;
+/// let pkg_settings = admit_os_filesystem_settings(
+///     &AdmitOsFilesystemSettingsDeps {},
+///     AdmitOsFilesystemSettingsParams {},
+///     serde_json::json!({
+///         "schema_version": 1,
+///         "holder_scope": "package_manager_config_scope",
+///         "root_directory": root_dir,
+///     }),
+/// )?;
+/// let cas_payload = DeclareOsFilesystemPayload {
+///     settings: cas_settings,
+/// };
+/// let pkg_payload = DeclareOsFilesystemPayload {
+///     settings: pkg_settings,
+/// };
+///
+/// // Act
+/// let cas_decl = declare_os_filesystem(
+///     &DeclareOsFilesystemDeps {},
+///     DeclareOsFilesystemParams {},
+///     cas_payload.clone(),
+/// )?;
+/// let pkg_decl = declare_os_filesystem(
+///     &DeclareOsFilesystemDeps {},
+///     DeclareOsFilesystemParams {},
+///     pkg_payload.clone(),
+/// )?;
+///
+/// // Assert
+/// assert_eq!(OS_FILESYSTEM_INNER_FAMILY_SELECTION_COUNT, 0);
+/// assert_eq!(cas_decl.identifier(), FilesystemIdentifier::Os);
+/// assert_eq!(cas_decl.holder_scope(), FilesystemHolderScope::PlaintextCasStore);
+/// assert_eq!(cas_decl.admitted_path_forms().len(), 8);
+/// assert_eq!(cas_decl.admitted_permission_forms().len(), 3);
+/// assert_eq!(cas_decl.admitted_atomic_write_forms().len(), 16);
+/// assert_eq!(cas_decl.admitted_finality_declarations().len(), 6);
+/// assert_eq!(pkg_decl.admitted_path_forms().len(), 7);
+/// assert_eq!(pkg_decl.admitted_permission_forms().len(), 4);
+/// assert!(
+///     pkg_decl
+///         .admitted_permission_forms()
+///         .contains(&PrincipalPermissionFormDescriptor::ProjectConfigReadWrite)
+/// );
+/// assert_eq!(pkg_decl.admitted_atomic_write_forms().len(), 6);
+/// assert_eq!(
+///     DeclareOsFilesystemParams {}.cmp(&DeclareOsFilesystemParams {}),
+///     Ordering::Equal
+/// );
+/// assert_eq!(cas_payload.cmp(&pkg_payload), Ordering::Less);
+/// Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+///
+/// ```
+/// // Covers: SI-05, PR-04, BRANCH-DECLARE-CUSTODY-KEYRING-SCOPE-FULL-CEILING, BRANCH-DECLARE-JOB-AND-IDEMPOTENCY-SCOPE-FULL-CEILING
+/// // Contract: declare_os_filesystem admits custody-protected multi-use and single-use forms on CustodyKeyringStore (24 writes, 3 single-use) and JobAndIdempotencyStore (20 writes, 4 single-use) when max_io_bytes meets their width ceilings.
+/// // Arrange: admit CustodyKeyringStore (max_io_bytes 64) and JobAndIdempotencyStore (max_io_bytes 65) settings.
+/// // Act: call declare_os_filesystem for both scopes.
+/// // Assert: CustodyKeyringStore yields 24 atomic writes and 3 single-use forms; JobAndIdempotencyStore yields 20 atomic writes and 4 single-use forms.
+/// use adapter_filesystem_os::declaration::{
+///     DeclareOsFilesystemDeps, DeclareOsFilesystemParams, DeclareOsFilesystemPayload,
+///     declare_os_filesystem,
+/// };
+/// use adapter_filesystem_os::settings::{
+///     AdmitOsFilesystemSettingsDeps, AdmitOsFilesystemSettingsParams, admit_os_filesystem_settings,
+/// };
+///
+/// // Arrange
+/// let root_dir = if cfg!(windows) {
+///     r"C:\chaintorrent-doc\custody"
+/// } else {
+///     "/var/lib/chaintorrent-doc/custody"
+/// };
+/// let custody_settings = admit_os_filesystem_settings(
+///     &AdmitOsFilesystemSettingsDeps {},
+///     AdmitOsFilesystemSettingsParams {},
+///     serde_json::json!({
+///         "schema_version": 1,
+///         "holder_scope": "custody_keyring_store",
+///         "root_directory": root_dir,
+///         "max_io_bytes": 64,
+///     }),
+/// )?;
+/// let job_settings = admit_os_filesystem_settings(
+///     &AdmitOsFilesystemSettingsDeps {},
+///     AdmitOsFilesystemSettingsParams {},
+///     serde_json::json!({
+///         "schema_version": 1,
+///         "holder_scope": "job_and_idempotency_store",
+///         "root_directory": root_dir,
+///         "max_io_bytes": 65,
+///     }),
+/// )?;
+///
+/// // Act
+/// let custody_decl = declare_os_filesystem(
+///     &DeclareOsFilesystemDeps {},
+///     DeclareOsFilesystemParams {},
+///     DeclareOsFilesystemPayload {
+///         settings: custody_settings,
+///     },
+/// )?;
+/// let job_decl = declare_os_filesystem(
+///     &DeclareOsFilesystemDeps {},
+///     DeclareOsFilesystemParams {},
+///     DeclareOsFilesystemPayload {
+///         settings: job_settings,
+///     },
+/// )?;
+///
+/// // Assert
+/// assert_eq!(custody_decl.admitted_atomic_write_forms().len(), 24);
+/// assert_eq!(custody_decl.admitted_single_use_forms().len(), 3);
+/// assert_eq!(job_decl.admitted_atomic_write_forms().len(), 20);
+/// assert_eq!(job_decl.admitted_single_use_forms().len(), 4);
+/// Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn declare_os_filesystem(
+    deps: &DeclareOsFilesystemDeps,
+    params: DeclareOsFilesystemParams,
+    payload: DeclareOsFilesystemPayload,
+) -> DeclareOsFilesystemReturn {
+    let &DeclareOsFilesystemDeps {} = deps;
+    let DeclareOsFilesystemParams {} = params;
+
+    let holder_scope = payload.settings.holder_scope();
+    let max_io_bytes = payload.settings.max_io_bytes();
+    let call_deadline_millis = payload.settings.call_deadline_millis();
+
+    let span = tracing::info_span!(
+        "declare_os_filesystem",
+        member = OS_FILESYSTEM_MEMBER_IDENTIFIER.name(),
+        holder_scope = holder_scope.name(),
+    );
+    let _entered = span.enter();
+
+    let result = declare_os_filesystem_inner(holder_scope, max_io_bytes, call_deadline_millis);
+    match &result {
+        Ok(declaration) => {
+            tracing::debug!(
+                member = OS_FILESYSTEM_MEMBER_IDENTIFIER.name(),
+                holder_scope = declaration.holder_scope().name(),
+                inner_family_selection_count = OS_FILESYSTEM_INNER_FAMILY_SELECTION_COUNT,
+                path_form_count = declaration.admitted_path_forms().len(),
+                permission_form_count = declaration.admitted_permission_forms().len(),
+                atomic_write_form_count = declaration.admitted_atomic_write_forms().len(),
+                single_use_form_count = declaration.admitted_single_use_forms().len(),
+                finality_declaration_count = declaration.admitted_finality_declarations().len(),
+                max_supported_io_bytes = declaration.max_supported_io_bytes(),
+                max_supported_deadline_millis = declaration.max_supported_deadline_millis(),
+                "constructed static OS filesystem member declaration"
+            );
+        }
+        Err(refusal) => {
+            tracing::warn!(
+                member = OS_FILESYSTEM_MEMBER_IDENTIFIER.name(),
+                holder_scope = holder_scope.name(),
+                refusal = %refusal,
+                "failed to construct static OS filesystem member declaration"
+            );
+        }
+    }
+    result
+}
+
+fn declare_os_filesystem_inner(
+    holder_scope: FilesystemHolderScope,
+    max_io_bytes: u64,
+    call_deadline_millis: u64,
+) -> DeclareOsFilesystemReturn {
+    let mut admitted_path_forms = build_base_path_forms(holder_scope);
+    let admitted_permission_forms = build_admitted_permission_forms(holder_scope);
+    let mut admitted_atomic_write_forms = BTreeSet::new();
+    let mut admitted_single_use_forms = BTreeSet::new();
+
+    match holder_scope {
+        FilesystemHolderScope::PlaintextCasStore => {
+            admitted_path_forms.insert(FilesystemPathFormDescriptor::ContentAddressedMerkle {
+                holder_scope,
+                object_role: MerkleObjectRole::Plaintext,
+                commitment_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
+                sharding_layout: ContentShardingLayout::TwoPrefixLevels,
+            });
+            for root_form in [
+                MerkleRootForm::PlaintextPublic {
+                    codec_kind: MerkleCodecKind::FieldFrame,
+                },
+                MerkleRootForm::PlaintextPublic {
+                    codec_kind: MerkleCodecKind::EvmAbi,
+                },
+                MerkleRootForm::PlaintextKeyed {
+                    scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+                    codec_kind: MerkleCodecKind::FieldFrame,
+                },
+                MerkleRootForm::PlaintextKeyed {
+                    scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+                    codec_kind: MerkleCodecKind::EvmAbi,
+                },
+            ] {
+                insert_public_multi_use_writes(
+                    &mut admitted_atomic_write_forms,
+                    holder_scope,
+                    &STRICT_FILE_PERMISSIONS,
+                    Some(root_form),
+                    max_io_bytes,
+                )?;
+            }
+        }
+        FilesystemHolderScope::CiphertextStore => {
+            for object_role in [MerkleObjectRole::Ciphertext, MerkleObjectRole::Sidecar] {
+                for commitment_scheme in CommitmentSchemeId::ALL {
+                    admitted_path_forms.insert(
+                        FilesystemPathFormDescriptor::ContentAddressedMerkle {
+                            holder_scope,
+                            object_role,
+                            commitment_scheme,
+                            sharding_layout: ContentShardingLayout::SinglePrefixTier,
+                        },
+                    );
+                }
+            }
+            for scheme_id in CommitmentSchemeId::ALL {
+                for codec_kind in MerkleCodecKind::ALL {
+                    for root_form in [
+                        MerkleRootForm::Ciphertext {
+                            scheme_id,
+                            codec_kind,
+                        },
+                        MerkleRootForm::Sidecar {
+                            scheme_id,
+                            codec_kind,
+                        },
+                    ] {
+                        insert_public_multi_use_writes(
+                            &mut admitted_atomic_write_forms,
+                            holder_scope,
+                            &STRICT_FILE_PERMISSIONS,
+                            Some(root_form),
+                            max_io_bytes,
+                        )?;
+                    }
+                }
+            }
+        }
+        FilesystemHolderScope::ConfigurationStore => {
+            insert_identity_partitioned_path_forms(&mut admitted_path_forms, holder_scope);
+            insert_public_multi_use_writes(
+                &mut admitted_atomic_write_forms,
+                holder_scope,
+                &STRICT_FILE_PERMISSIONS,
+                None,
+                max_io_bytes,
+            )?;
+        }
+        FilesystemHolderScope::CustodyKeyringStore => {
+            insert_identity_partitioned_path_forms(&mut admitted_path_forms, holder_scope);
+            insert_public_multi_use_writes(
+                &mut admitted_atomic_write_forms,
+                holder_scope,
+                &STRICT_FILE_PERMISSIONS,
+                None,
+                max_io_bytes,
+            )?;
+            insert_custody_secret_multi_use_writes(
+                &mut admitted_atomic_write_forms,
+                holder_scope,
+                &ALL_CUSTODY_PROTECTED_SECRET_FORMS,
+                max_io_bytes,
+            )?;
+            insert_custody_secret_single_use_writes(
+                &mut admitted_atomic_write_forms,
+                &mut admitted_single_use_forms,
+                holder_scope,
+                max_io_bytes,
+            )?;
+        }
+        FilesystemHolderScope::JobAndIdempotencyStore => {
+            insert_identity_partitioned_path_forms(&mut admitted_path_forms, holder_scope);
+            insert_public_multi_use_writes(
+                &mut admitted_atomic_write_forms,
+                holder_scope,
+                &STRICT_FILE_PERMISSIONS,
+                None,
+                max_io_bytes,
+            )?;
+            let deployment_single_use =
+                DeploymentIdFormDescriptor::CanonicalBytes64.single_use_form_descriptor();
+            if fits_within_max_io(deployment_single_use.declared_byte_length(), max_io_bytes) {
+                admitted_single_use_forms.insert(deployment_single_use);
+                for replacement_policy in AtomicTargetReplacementPolicy::ALL {
+                    admitted_atomic_write_forms.insert(AtomicWriteFormDescriptor::try_new(
+                        AtomicWriteFormDescriptorParams {
+                            holder_scope,
+                            target_permission: PrincipalPermissionFormDescriptor::FileReadWrite,
+                            replacement_policy,
+                            payload_persistence: PayloadPersistenceClass::PublicOrAtRestCiphertext,
+                            optional_single_use_input: Some(deployment_single_use),
+                            required_merkle_root_form: None,
+                            settled_output_custody: OutputSlotCustodyMode::PublicSingleUseClaimOnce,
+                            max_payload_bytes: max_io_bytes,
+                        },
+                    )?);
+                }
+            }
+            insert_custody_secret_multi_use_writes(
+                &mut admitted_atomic_write_forms,
+                holder_scope,
+                &JOB_STORE_CUSTODY_SECRET_FORMS,
+                max_io_bytes,
+            )?;
+            insert_custody_secret_single_use_writes(
+                &mut admitted_atomic_write_forms,
+                &mut admitted_single_use_forms,
+                holder_scope,
+                max_io_bytes,
+            )?;
+        }
+        FilesystemHolderScope::PackageManagerConfigScope => {
+            insert_public_multi_use_writes(
+                &mut admitted_atomic_write_forms,
+                holder_scope,
+                &PACKAGE_CONFIG_FILE_PERMISSIONS,
+                None,
+                max_io_bytes,
+            )?;
+        }
+        FilesystemHolderScope::IpcEndpointDirectory
+        | FilesystemHolderScope::LogsAndMetricsStore
+        | FilesystemHolderScope::TemporaryDirectory
+        | FilesystemHolderScope::ServiceLifecycleStore => {
+            insert_public_multi_use_writes(
+                &mut admitted_atomic_write_forms,
+                holder_scope,
+                &STRICT_FILE_PERMISSIONS,
+                None,
+                max_io_bytes,
+            )?;
+        }
+    }
+
+    let admitted_finality_declarations = build_admitted_finality_declarations()?;
+
+    FilesystemDeclaration::try_new(FilesystemDeclarationParams {
+        identifier: OS_FILESYSTEM_MEMBER_IDENTIFIER,
+        holder_scope,
+        admitted_operations: BTreeSet::from(FilesystemOperationKind::ALL),
+        admitted_path_forms,
+        admitted_permission_forms,
+        admitted_atomic_write_forms,
+        admitted_single_use_forms,
+        admitted_finality_declarations,
+        max_supported_io_bytes: max_io_bytes,
+        max_supported_deadline_millis: call_deadline_millis,
+    })
+}
