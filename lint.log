@@ -1,2 +1,5 @@
-    Checking pairing-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-pairing-stage-port-telemetry\packages\pairing-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.32s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking adapter-idempotency-store-redb v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redb-error\packages\adapter-idempotency-store-redb)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.55s
