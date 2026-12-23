@@ -1183,6 +1183,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "concrete-signature-secp256k1"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "k256",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "signature-port",
+ "tracing",
+ "zeroize",
+]
+
+[[package]]
 name = "const-hex"
 version = "1.19.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
