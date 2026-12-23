@@ -1,33 +1,16 @@
     Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
-   Doc-tests seed_host_port
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.10s
+   Doc-tests concrete_hashing_blake3_bao
 
-running 24 tests
-test packages\seed-host-port\src\declaration\interface.rs - declaration::interface::SeedHostOutput (line 394) ... ok
-test packages\seed-host-port\src\call\interface.rs - call::interface::SeedHostCallDeps (line 39) ... ok
-test packages\seed-host-port\src\declaration\interface_tickets_and_records.rs - declaration::interface_tickets_and_records::SeedHostSingleUseTicket (line 42) ... ok
-test packages\seed-host-port\src\acceptance\interface.rs - acceptance::interface::SeedHostAcceptanceParams (line 23) ... ok
-test packages\seed-host-port\src\call\interface.rs - call::interface::SeedHostCallParams (line 142) ... ok
-test packages\seed-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::SeedHostIdentifier (line 81) ... ok
-test packages\seed-host-port\src\declaration\interface_forms.rs - declaration::interface_forms::SeedHostCapacityQuota (line 37) ... ok
-test packages\seed-host-port\src\call\interface_contract.rs - call::interface_contract::SeedHostContractDomain (line 39) ... ok
-test packages\seed-host-port\src\error\interface.rs - error::interface::SeedHostCustodyChallengeFailureDetail (line 60) ... ok
-test packages\seed-host-port\src\port\interface.rs - port::interface::ISeedHostPort (line 389) ... ok
-test packages\seed-host-port\src\error\interface_identifiers.rs - error::interface_identifiers::SeedHostDisposition (line 46) ... ok
-test packages\seed-host-port\src\error\interface.rs - error::interface::SeedHostError (line 346) ... ok
-test packages\seed-host-port\src\acceptance\mod.rs - acceptance::accept_seed_host (line 170) ... ok
-test packages\seed-host-port\src\acceptance\interface.rs - acceptance::interface::SeedHostCompositionRefusal (line 175) ... ok
-test packages\seed-host-port\src\port\interface.rs - port::interface::SeedHostLeaseContext (line 199) ... ok
-test packages\seed-host-port\src\reconcile\engine.rs - reconcile::engine::reconcile_seed_host (line 89) ... ok
-test packages\seed-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::SeedHostHoldingKind (line 119) ... ok
-test packages\seed-host-port\src\port_substitute\interface_identifiers.rs - port_substitute::interface_identifiers::SeedHostSubstituteDomain (line 41) ... ok
-test packages\seed-host-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::SeedHostPortSubstitute (line 182) ... ok
-test packages\seed-host-port\src\port\interface.rs - port::interface::SeedHostPortParams (line 23) ... ok
-test packages\seed-host-port\src\reconcile\interface.rs - reconcile::interface::SeedHostReconcileRegisteredMember (line 62) ... ok
-test packages\seed-host-port\src\reconcile\interface_errors.rs - reconcile::interface_errors::SeedHostReconcileError (line 135) ... ok
-test packages\seed-host-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::SeedHostReconcileFailureDisposition (line 45) ... ok
-test packages\seed-host-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_seed_host_port_contract (line 35) ... ok
+running 4 tests
+test packages\concrete-hashing-blake3-bao\src\settings\interface.rs - settings::interface::Blake3BaoSettings (line 69) ... ok
+test packages\concrete-hashing-blake3-bao\src\settings\interface.rs - settings::interface::Blake3BaoSettingsJsonKind (line 31) ... ok
+test packages\concrete-hashing-blake3-bao\src\settings\interface.rs - settings::interface::Blake3BaoSettingsError (line 104) ... ok
+test packages\concrete-hashing-blake3-bao\src\settings\mod.rs - settings::admit_blake3_bao_settings (line 207) ... ok
 
-test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 3.02s; merged doctests compilation took 2.59s
+all doctests ran in 3.24s; merged doctests compilation took 3.10s
