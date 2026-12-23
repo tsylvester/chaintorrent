@@ -206,3 +206,107 @@
 //!   Decision: validates `u64::checked_add` and `<= MAX_REPRESENTABLE_CLOCK_MILLIS` (across both wall-clock and monotonic readings) ahead of mutating any clock, then advances `ClockPortSubstitute`, `IdempotencyStorePortSubstitute`, and the local IPC sink fixture's virtual clock in lockstep by `params.delta_millis` with zero wall-clock sleeps, returning `Err(Box<OperatorEscalationError>)` (`PreEffectFailure`) without partial advancement on overflow or representable-clock ceiling breach.
 //!   Dependency: `u64::checked_add`, `ClockPortSubstitute::advance_clock`, `IdempotencyStorePortSubstitute::advance_virtual_clock`, and `OperatorEscalationError::new` in [`operator_escalation_port::error`].
 //!   Outcome: returns `Ok(updated_unix_millis)` or `Err(Box<OperatorEscalationError>)` (`PreEffectFailure`).
+
+mod escalate;
+mod escalate_response;
+mod escalate_store;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_sink;
+#[cfg(test)]
+mod mock_sink_faults;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_sink_protocol;
+mod receipt_slot;
+mod reconcile;
+mod setup;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_escalate;
+#[cfg(test)]
+mod test_escalate_faults;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_reconcile;
+#[cfg(test)]
+mod test_setup;
+mod transport;
+mod wire;
+
+pub use interface::{
+    ESCALATION_IPC_FRAME_PREFIX_BYTES, IPC_ESCALATE_SPAN_NAME, IPC_ESCALATION_WIRE_VERSION_V1,
+    IPC_RECONCILE_SPAN_NAME, IPC_REQUEST_HEADER_PAYLOAD_BYTES, IPC_RESPONSE_STATUS_PAYLOAD_BYTES,
+    IpcOperatorEscalationAdapter, IpcOperatorEscalationAdapterConstructorParams,
+    IpcOperatorEscalationAdapterReturn, IpcOperatorEscalationAdapterSetupError,
+    MAX_IN_FLIGHT_ALERT_CACHE_ENTRIES, SAGA_RUN_STAGE_LEASE_DERIVATION_LABEL,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    IpcOperatorEscalationAdapterConstructorParamsOverrides,
+    IpcOperatorEscalationAdapterFaultController, IpcOperatorEscalationAdapterSubjectFactory,
+    build_ipc_operator_escalation_adapter,
+    build_ipc_operator_escalation_adapter_constructor_params,
+};
+
+use operator_escalation_port::declaration::OperatorEscalationIdentifier;
+use operator_escalation_port::port::{
+    EscalateIncidentFuture, EscalateIncidentParams, EscalateIncidentPayload,
+    IOperatorEscalationPort, ReconcileIncidentFuture, ReconcileIncidentParams,
+    ReconcileIncidentPayload,
+};
+use tracing::Instrument;
+
+impl IOperatorEscalationPort for IpcOperatorEscalationAdapter {
+    fn escalate_incident<'a>(
+        &'a self,
+        params: EscalateIncidentParams,
+        payload: EscalateIncidentPayload,
+    ) -> EscalateIncidentFuture<'a> {
+        let span = tracing::info_span!(
+            IPC_ESCALATE_SPAN_NAME,
+            run_key_scope = payload.idempotency_key.scope_kind().name(),
+            run_key_issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis(),
+            stage_id = params.plan_params.expected_alert_form().name(),
+            member_id = OperatorEscalationIdentifier::Ipc.name(),
+        );
+        Box::pin(
+            async move {
+                escalate::execute_escalate_incident(self, params, payload)
+                    .await
+                    .map_err(|err| *err)
+            }
+            .instrument(span),
+        )
+    }
+
+    fn reconcile_incident<'a>(
+        &'a self,
+        params: ReconcileIncidentParams,
+        payload: ReconcileIncidentPayload,
+    ) -> ReconcileIncidentFuture<'a> {
+        let span = tracing::info_span!(
+            IPC_RECONCILE_SPAN_NAME,
+            run_key_scope = payload.idempotency_key.scope_kind().name(),
+            run_key_issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis(),
+            stage_id = params.plan_params.expected_alert_form().name(),
+            member_id = OperatorEscalationIdentifier::Ipc.name(),
+        );
+        Box::pin(
+            async move {
+                reconcile::execute_reconcile_incident(self, params, payload)
+                    .await
+                    .map_err(|err| *err)
+            }
+            .instrument(span),
+        )
+    }
+}

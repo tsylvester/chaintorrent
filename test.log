@@ -1,28 +1,35 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.19s
-     Running unittests src\lib.rs (.agent\worktrees\wt-10\target\debug\deps\adapter_clock_os-75a4be3f06cd89b3.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+     Running unittests src\lib.rs (.agent\worktrees\wt-1\target\debug\deps\adapter_operator_escalation_ipc-d39a2fa7b710f052.exe)
 
-running 21 tests
-test adapter::test_contracts::os_clock_adapter_passes_live_host_os_clock_port_contract ... ignored, out-of-band live host-OS wall-clock and real-time timer verification
-test adapter::test::try_new_refuses_declaration_scope_exceeding_settings_scope ... ok
-test adapter::test::invoke_maps_corrupt_request_decode_receipt_to_os_clock_value_refusal ... ok
-test adapter::test::invoke_refuses_resume_by_key_fail_closed_ahead_of_backend ... ok
-test adapter::test_operations_and_faults::invoke_refuses_call_deadline_exceeded_as_pre_effect_failure ... ok
-test adapter::test_operations_and_faults::invoke_completes_retry_backoff_wait_at_exact_call_deadline_with_submillis_offset ... ok
-test adapter::test::try_new_accessors_and_debug_work_outside_and_inside_tokio_runtime ... ok
-test adapter::test_operations_and_faults::invoke_evaluates_freshness_window_across_wall_and_monotonic_domains ... ok
-test adapter::test_operations_and_faults::invoke_is_cancel_safe_on_drop_and_maps_observed_cancellation ... ok
-test adapter::test_operations_and_faults::invoke_samples_wall_clock_and_monotonic_timestamps_within_bounds ... ok
-test adapter::test::invoke_refuses_all_accept_clock_forms_refusal_cases_before_decode_and_backend ... ok
-test adapter::test_os_faults::invoke_maps_post_sample_timestamp_encode_refusal_to_os_clock_value_refusal ... ok
-test adapter::test_os_faults::invoke_confines_monotonic_regression_and_timer_subsystem_fault_as_timer_unavailable ... ok
-test adapter::test_telemetry::invoke_emits_setting_named_deadline_and_outcome_warn_events ... ok
-test adapter::test_telemetry::invoke_emits_refusal_slot_and_system_time_underflow_warn_events ... ok
-test adapter::test_os_faults::invoke_refuses_out_of_range_readings_and_retry_arithmetic_overflows ... ok
-test adapter::test_telemetry::invoke_emits_span_zero_guard_across_await_and_retry_info_events ... ok
-test adapter::test_os_faults::invoke_confines_pre_epoch_system_time_error_and_zero_wall_clock ... ok
-test adapter::test_contracts::os_clock_adapter_passes_clock_producer_contract_under_paused_clock ... ok
-test adapter::test_contracts::os_clock_adapter_passes_mandatory_clock_port_contract_under_paused_clock ... ok
-test adapter::test_contracts::os_clock_adapter_passes_clock_consumer_contract_under_paused_clock ... ok
+running 28 tests
+test adapter::test_contracts::live_ipc_operator_escalation_port_verification ... ignored, out-of-band live service port verification
+test adapter::test_escalate::escalate_alert_frame_budget_refuses_oversized_and_overflowing_frames ... ok
+test adapter::test_contracts::subject_factory_refuses_invalid_timestamp_and_invalid_override ... ok
+test adapter::test_setup::setup_error_display_and_source_cover_all_variants ... ok
+test adapter::test_setup::adapter_and_params_debug_omit_raw_endpoint_and_digest_secrets ... ok
+test adapter::test_setup::try_new_admits_monotonic_narrowing_and_exposes_inspectors ... ok
+test adapter::test_setup::try_new_refuses_override_with_mismatched_inner_dependencies ... ok
+test adapter::test_setup::try_new_refuses_missing_or_incompatible_clock ... ok
+test adapter::test_setup::try_new_refuses_invalid_digest_witness_cases ... ok
+test adapter::test_setup::try_new_refuses_missing_or_incompatible_idempotency_store ... ok
+test adapter::test_escalate::escalate_refuses_mismatched_slot_form_ahead_of_clock_and_io ... ok
+test adapter::test::framing_constants_and_bounded_pending_alert_cache_evict_oldest_entries ... ok
+test adapter::test_contracts::subject_factory_and_fault_controller_transition_all_states_and_advance_clock ... ok
+test adapter::test_escalate::escalate_preserves_pre_dispatch_clock_error ... ok
+test adapter::test_escalate::escalate_refuses_oversized_raw_alert_and_emits_setting_event ... ok
+test adapter::test::escalate_preserves_outcome_settlement_clock_error_after_sink_ack ... ok
+test adapter::test_escalate::escalate_confines_connect_failure_and_transport_mismatch_without_endpoint_leak ... ok
+test adapter::test_reconcile::reconcile_refuses_slot_form_oversized_alert_and_incompatible_scope ... ok
+test adapter::test_escalate_faults::escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection ... ok
+test adapter::test_escalate_faults::escalate_rejects_corrupt_settled_replay_and_form_mismatch_on_resume ... ok
+test adapter::test_reconcile::reconcile_rejects_oversized_receipt_invalid_superseded_and_mismatches ... ok
+test adapter::test_reconcile::reconcile_handles_clock_connect_in_flight_transport_and_deadline_errors ... ok
+test adapter::test_escalate_faults::escalate_rejects_oversized_receipt_frames_codec_errors_and_identity_mismatches ... ok
+test adapter::test_reconcile::reconcile_covers_probe_retry_superseded_policy_notification_and_observed_rejections ... ok
+test adapter::test::escalate_handles_in_flight_deadline_observed_rejection_and_lapsed_cache_recovery ... ok
+test adapter::test_escalate::escalate_commit_replay_saga_run_derivation_and_post_settlement_notification_failed ... ok
+test adapter::test_contracts::adapter_passes_operator_escalation_producer_and_consumer_contracts ... ok
+test adapter::test_contracts::adapter_passes_full_operator_escalation_port_contract ... ok
 
-test result: ok. 20 passed; 0 failed; 1 ignored; 0 measured; 45 filtered out; finished in 0.01s
+test result: ok. 27 passed; 0 failed; 1 ignored; 0 measured; 36 filtered out; finished in 0.08s
 
