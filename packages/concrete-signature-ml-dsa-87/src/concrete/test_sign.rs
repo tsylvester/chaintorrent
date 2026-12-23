@@ -1,10 +1,9 @@
-//! Unit tests proving `ISignaturePort::sign` pre-decode receipt refusal, receipt-decode failure, post-decode `S40` provenance refusal, domain-context bounds refusal, and malformed expanded-key refusal with `SingleUseSigningMaterial` move recovery for [`super`] (`CR-03`).
+//! Unit tests proving `ISignaturePort::sign` pre-decode receipt refusal, receipt-decode failure, post-decode `S40` provenance refusal, domain-context bounds refusal, and malformed expanded-key refusal with `SingleUseSigningMaterial` move recovery for [`super`] (`CR-03@v2`).
 
 #![allow(clippy::expect_used)]
 
 use std::collections::BTreeSet;
 use std::pin::pin;
-use std::sync::Arc;
 
 use boundary_wrappers::idempotency_primitives::{
     CORRELATION_ID_BYTE_LENGTH, StageIdempotencyKeyConstructorParamsOverrides,
@@ -12,12 +11,6 @@ use boundary_wrappers::idempotency_primitives::{
 };
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
-};
-use entropy_port::call::{EntropyCallDepsOverrides, EntropyMemberMap, build_entropy_call_deps};
-use entropy_port::declaration::EntropyIdentifier;
-use entropy_port::port::IEntropyPort;
-use entropy_port::port_substitute::{
-    EntropyPortSubstituteConstructorParamsOverrides, build_entropy_port_substitute,
 };
 use proptest::prelude::Strategy;
 use proptest::strategy::ValueTree;
@@ -43,6 +36,7 @@ use signature_port::port::{
     SignatureSignPayloadOverrides, build_signature_sign_input, build_signature_sign_params,
     build_signature_sign_payload,
 };
+use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
 use tracing::Level;
 
 use crate::declaration::{
@@ -53,12 +47,11 @@ use crate::error::{
     build_ml_dsa_87_error,
 };
 
-use super::test::{CapturingSubscriber, poll_immediate};
-use super::{
-    ML_DSA_87_SIGN_SPAN_NAME, MlDsa87SignatureConcreteConstructorParamsOverrides,
-    MlDsa87SignatureConcreteDepsOverrides, build_ml_dsa_87_contract_keypair_fixtures,
-    build_ml_dsa_87_signature_concrete, build_ml_dsa_87_signature_concrete_deps,
+use super::test::{
+    CONCRETE_TELEMETRY_TARGET, assert_telemetry_secret_and_vendor_free, build_observed_concrete,
+    poll_immediate,
 };
+use super::{ML_DSA_87_SIGN_SPAN_NAME, build_ml_dsa_87_contract_keypair_fixtures};
 
 fn assert_sign_member_refusal(
     mut err: SignatureError,
@@ -78,34 +71,15 @@ fn assert_sign_member_refusal(
     err
 }
 
-/// Covers: CR-03, BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED
-/// Contract: sign refuses disallowed operation/key/message receipt forms ahead of decode_receipt and entropy-port invocation, maps message vs signing-key slots exhaustively, recovers SingleUseSigningMaterial by move, and emits a secret-free warn event in ML_DSA_87_SIGN_SPAN_NAME.
+/// Covers: CR-03@v2, BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED@v2
+/// Contract: sign refuses disallowed operation/key/message receipt forms ahead of decode_receipt and entropy-port invocation, maps message vs signing-key slots exhaustively, recovers SingleUseSigningMaterial by move, and emits a secret-free warn event in ML_DSA_87_SIGN_SPAN_NAME captured solely via telemetry_capture::capture::arm.
 /// Arrange: concrete wired with an observed EntropyPortSubstitute, foreign Ed25519 single-use key, mismatched DidRfc9964EmptyContext message, and Verify-operation plan.
-/// Act: invoke ISignaturePort::sign across foreign signing key, mismatched message form, and Verify plan inside a CapturingSubscriber.
-/// Assert: each refusal equals the whole expected outer SignatureError (ValueRefusal, exact ReceiptFormRefusal slot, stage_idempotency_key, unconsumed SingleUseSigningMaterial), yields the exact SingleUseSigningMaterial by constant-time equality on extraction, makes zero entropy calls, and records three warn events inside ML_DSA_87_SIGN_SPAN_NAME.
+/// Act: arm telemetry_capture::capture::arm targeting CONCRETE_TELEMETRY_TARGET and invoke ISignaturePort::sign across foreign signing key, mismatched message form, and Verify plan.
+/// Assert: each refusal equals the whole expected outer SignatureError (ValueRefusal, exact ReceiptFormRefusal slot, stage_idempotency_key, unconsumed SingleUseSigningMaterial), yields the exact SingleUseSigningMaterial by constant-time equality on extraction, makes zero entropy calls, and records three ML_DSA_87_SIGN_SPAN_NAME spans with three parent-linked secret-free warn events.
 #[test]
 fn sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recovery() {
     // Arrange
-    let substitute = Arc::new(build_entropy_port_substitute(
-        EntropyPortSubstituteConstructorParamsOverrides::default(),
-    ));
-    let mut members = EntropyMemberMap::new();
-    let cloned = Arc::clone(&substitute);
-    let handle: Arc<dyn IEntropyPort> = cloned;
-    members.insert(EntropyIdentifier::Os, handle);
-    let concrete =
-        build_ml_dsa_87_signature_concrete(MlDsa87SignatureConcreteConstructorParamsOverrides {
-            deps: Some(build_ml_dsa_87_signature_concrete_deps(
-                MlDsa87SignatureConcreteDepsOverrides {
-                    entropy_deps: Some(build_entropy_call_deps(
-                        members,
-                        EntropyCallDepsOverrides::default(),
-                    )),
-                    call_entropy: None,
-                },
-            )),
-            ..MlDsa87SignatureConcreteConstructorParamsOverrides::default()
-        });
+    let (substitute, concrete) = build_observed_concrete(None);
     let verify_plan = build_signature_stage_plan_params(SignatureStagePlanParamsInputOverrides {
         operation: Some(SignatureOperationKind::Verify),
         ..SignatureStagePlanParamsInputOverrides::default()
@@ -124,7 +98,7 @@ fn sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recove
     let default_key_overrides = SigningKeyConstructorParamsOverrides::default();
     let cases = [
         (
-            "BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED:foreign-signing-key",
+            "BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED@v2:foreign-signing-key",
             1_u8,
             None,
             foreign_key_overrides,
@@ -132,7 +106,7 @@ fn sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recove
             SignatureSignInputSlot::SigningKey,
         ),
         (
-            "BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED:mismatched-message",
+            "BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED@v2:mismatched-message",
             2_u8,
             None,
             default_key_overrides.clone(),
@@ -140,7 +114,7 @@ fn sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recove
             SignatureSignInputSlot::MessageTranscript,
         ),
         (
-            "BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED:verify-operation-plan",
+            "BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED@v2:verify-operation-plan",
             3_u8,
             Some(verify_plan),
             default_key_overrides,
@@ -148,40 +122,41 @@ fn sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recove
             SignatureSignInputSlot::SigningKey,
         ),
     ];
-    let subscriber = CapturingSubscriber::default();
 
     // Act
-    let actual_outcomes: Vec<_> = subscriber.capture(|| {
-        cases
-            .into_iter()
-            .map(
-                |(case_name, tag, plan_override, key_overrides, message, expected_slot)| {
-                    let key = build_stage_idempotency_key(
-                        StageIdempotencyKeyConstructorParamsOverrides {
-                            correlation_id: Some([tag; CORRELATION_ID_BYTE_LENGTH]),
-                            ..StageIdempotencyKeyConstructorParamsOverrides::default()
-                        },
-                    );
-                    let err = poll_immediate(pin!(concrete.sign(
-                        build_signature_sign_params(SignatureSignParamsOverrides {
-                            plan_params: plan_override,
-                        }),
-                        build_signature_sign_payload(SignatureSignPayloadOverrides {
-                            idempotency_key: Some(key),
-                            input: Some(build_signature_sign_input(SignatureSignInputOverrides {
-                                signing_material: Some(SigningMaterialSlot::SingleUse(
-                                    build_single_use_signing_material(key_overrides.clone()),
-                                )),
-                                message: Some(message),
-                            })),
-                        }),
-                    )))
-                    .expect_err(case_name);
-                    (case_name, key, key_overrides, expected_slot, err)
-                },
-            )
-            .collect()
-    });
+    let capture_guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
+        targets: Some(vec![CONCRETE_TELEMETRY_TARGET.to_owned()]),
+        max_records: Some(16),
+    }));
+    let actual_outcomes: Vec<_> = cases
+        .into_iter()
+        .map(
+            |(case_name, tag, plan_override, key_overrides, message, expected_slot)| {
+                let key =
+                    build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides {
+                        correlation_id: Some([tag; CORRELATION_ID_BYTE_LENGTH]),
+                        ..StageIdempotencyKeyConstructorParamsOverrides::default()
+                    });
+                let err = poll_immediate(pin!(concrete.sign(
+                    build_signature_sign_params(SignatureSignParamsOverrides {
+                        plan_params: plan_override,
+                    }),
+                    build_signature_sign_payload(SignatureSignPayloadOverrides {
+                        idempotency_key: Some(key),
+                        input: Some(build_signature_sign_input(SignatureSignInputOverrides {
+                            signing_material: Some(SigningMaterialSlot::SingleUse(
+                                build_single_use_signing_material(key_overrides.clone()),
+                            )),
+                            message: Some(message),
+                        })),
+                    }),
+                )))
+                .expect_err(case_name);
+                (case_name, key, key_overrides, expected_slot, err)
+            },
+        )
+        .collect();
+    let captured = capture_guard.finish();
 
     // Assert
     assert_eq!(substitute.snapshot().expect("snapshot").total_call_count, 0);
@@ -206,22 +181,25 @@ fn sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recove
             "{case_name}"
         );
     }
-    let trace = subscriber.snapshot();
-    assert!(
-        trace
-            .iter()
-            .any(|r| r.kind == "span" && r.name == ML_DSA_87_SIGN_SPAN_NAME)
-    );
-    assert_eq!(
-        trace
-            .iter()
-            .filter(|r| r.kind == "event" && r.level == Level::WARN)
-            .count(),
-        3
-    );
+    assert_eq!(captured.spans.len(), 3);
+    assert_eq!(captured.events.len(), 3);
+    for (span, event) in captured.spans.iter().zip(captured.events.iter()) {
+        assert_eq!(span.name, ML_DSA_87_SIGN_SPAN_NAME);
+        assert_eq!(span.level, Level::INFO);
+        assert!(span.enter_count >= 1);
+        assert_eq!(span.enter_count, span.exit_count);
+        assert_eq!(span.field("member_id"), Some("ml_dsa_87"));
+        assert_eq!(span.field("operation"), Some("sign"));
+        assert_eq!(event.level, Level::WARN);
+        assert_eq!(event.parent_span_id, Some(span.id));
+        assert_eq!(event.field("outcome"), Some("err"));
+        assert_eq!(event.field("disposition"), Some("value_refusal"));
+        assert_eq!(event.field("refusal_detail"), Some("receipt_form_refusal"));
+    }
+    assert_telemetry_secret_and_vendor_free(&captured, &[]);
 } // sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recovery
 
-/// Covers: CR-03, BRANCH-SIGN-RECEIPT-DECODE-FAILED
+/// Covers: CR-03@v2, BRANCH-SIGN-RECEIPT-DECODE-FAILED
 /// Contract: sign wraps malformed message or signing-key receipt decoding errors intact inside MlDsa87ErrorReason::SignatureDeclaration without calling entropy-port and recovers SingleUseSigningMaterial by move.
 /// Arrange: concrete with observed EntropyPortSubstitute, valid ML-DSA-87 single-use seed key, and a malformed SignatureMessageProduct under accepted HandshakeAndContentNonEmptyContext descriptor.
 /// Act: invoke ISignaturePort::sign over the malformed message product.
@@ -229,26 +207,7 @@ fn sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recove
 #[test]
 fn sign_wraps_receipt_decode_failure_and_recovers_single_use_material() {
     // Arrange
-    let substitute = Arc::new(build_entropy_port_substitute(
-        EntropyPortSubstituteConstructorParamsOverrides::default(),
-    ));
-    let mut members = EntropyMemberMap::new();
-    let cloned = Arc::clone(&substitute);
-    let handle: Arc<dyn IEntropyPort> = cloned;
-    members.insert(EntropyIdentifier::Os, handle);
-    let concrete =
-        build_ml_dsa_87_signature_concrete(MlDsa87SignatureConcreteConstructorParamsOverrides {
-            deps: Some(build_ml_dsa_87_signature_concrete_deps(
-                MlDsa87SignatureConcreteDepsOverrides {
-                    entropy_deps: Some(build_entropy_call_deps(
-                        members,
-                        EntropyCallDepsOverrides::default(),
-                    )),
-                    call_entropy: None,
-                },
-            )),
-            ..MlDsa87SignatureConcreteConstructorParamsOverrides::default()
-        });
+    let (substitute, concrete) = build_observed_concrete(None);
     let mut runner = TestRunner::new_with_rng(
         Config::default(),
         TestRng::from_seed(RngAlgorithm::ChaCha, &[0x42_u8; 32]),
@@ -310,7 +269,7 @@ fn sign_wraps_receipt_decode_failure_and_recovers_single_use_material() {
     assert_eq!(substitute.snapshot().expect("snapshot").total_call_count, 0);
 } // sign_wraps_receipt_decode_failure_and_recovers_single_use_material
 
-/// Covers: CR-03, BRANCH-SIGN-POST-DECODE-PROVENANCE-REFUSED
+/// Covers: CR-03@v2, BRANCH-SIGN-POST-DECODE-PROVENANCE-REFUSED
 /// Contract: sign enforces post-decode accept_signature_forms S40 disallowed_component_commitments exclusion ahead of entropy-port invocation and recovers SingleUseSigningMaterial by move.
 /// Arrange: concrete with observed EntropyPortSubstitute, valid ML-DSA-87 seed fixture, and Sign stage plan listing the fixture's public_key_commitment in disallowed_component_commitments.
 /// Act: invoke ISignaturePort::sign.
@@ -318,26 +277,7 @@ fn sign_wraps_receipt_decode_failure_and_recovers_single_use_material() {
 #[test]
 fn sign_refuses_s40_disallowed_component_commitment_post_decode() {
     // Arrange
-    let substitute = Arc::new(build_entropy_port_substitute(
-        EntropyPortSubstituteConstructorParamsOverrides::default(),
-    ));
-    let mut members = EntropyMemberMap::new();
-    let cloned = Arc::clone(&substitute);
-    let handle: Arc<dyn IEntropyPort> = cloned;
-    members.insert(EntropyIdentifier::Os, handle);
-    let concrete =
-        build_ml_dsa_87_signature_concrete(MlDsa87SignatureConcreteConstructorParamsOverrides {
-            deps: Some(build_ml_dsa_87_signature_concrete_deps(
-                MlDsa87SignatureConcreteDepsOverrides {
-                    entropy_deps: Some(build_entropy_call_deps(
-                        members,
-                        EntropyCallDepsOverrides::default(),
-                    )),
-                    call_entropy: None,
-                },
-            )),
-            ..MlDsa87SignatureConcreteConstructorParamsOverrides::default()
-        });
+    let (substitute, concrete) = build_observed_concrete(None);
     let fixtures = build_ml_dsa_87_contract_keypair_fixtures();
     let seed_fixture = fixtures
         .get(&SigningKeyFormDescriptor::MlDsa87IdentitySeed)
@@ -396,7 +336,7 @@ fn sign_refuses_s40_disallowed_component_commitment_post_decode() {
     assert_eq!(substitute.snapshot().expect("snapshot").total_call_count, 0);
 } // sign_refuses_s40_disallowed_component_commitment_post_decode
 
-/// Covers: CR-03, BRANCH-SIGN-DOMAIN-CONTEXT-BOUNDS-REFUSED
+/// Covers: CR-03@v2, BRANCH-SIGN-DOMAIN-CONTEXT-BOUNDS-REFUSED
 /// Contract: sign refuses messages whose domain_context length lies outside declared_context_bounds ahead of entropy-port invocation with DomainContextLengthOutOfBounds and recovers SingleUseSigningMaterial by move.
 /// Arrange: concrete with observed EntropyPortSubstitute, stage plan narrowing declared_context_bounds to 8..=16 bytes, and valid message carrying a 4-byte domain context.
 /// Act: invoke ISignaturePort::sign.
@@ -404,26 +344,7 @@ fn sign_refuses_s40_disallowed_component_commitment_post_decode() {
 #[test]
 fn sign_refuses_domain_context_outside_declared_bounds() {
     // Arrange
-    let substitute = Arc::new(build_entropy_port_substitute(
-        EntropyPortSubstituteConstructorParamsOverrides::default(),
-    ));
-    let mut members = EntropyMemberMap::new();
-    let cloned = Arc::clone(&substitute);
-    let handle: Arc<dyn IEntropyPort> = cloned;
-    members.insert(EntropyIdentifier::Os, handle);
-    let concrete =
-        build_ml_dsa_87_signature_concrete(MlDsa87SignatureConcreteConstructorParamsOverrides {
-            deps: Some(build_ml_dsa_87_signature_concrete_deps(
-                MlDsa87SignatureConcreteDepsOverrides {
-                    entropy_deps: Some(build_entropy_call_deps(
-                        members,
-                        EntropyCallDepsOverrides::default(),
-                    )),
-                    call_entropy: None,
-                },
-            )),
-            ..MlDsa87SignatureConcreteConstructorParamsOverrides::default()
-        });
+    let (substitute, concrete) = build_observed_concrete(None);
     let plan = build_signature_stage_plan_params(SignatureStagePlanParamsInputOverrides {
         declared_context_bounds: Some(build_signature_byte_width_bounds(
             SignatureByteWidthBoundsConstructorParamsOverrides {
@@ -491,7 +412,7 @@ fn sign_refuses_domain_context_outside_declared_bounds() {
     assert_eq!(substitute.snapshot().expect("snapshot").total_call_count, 0);
 } // sign_refuses_domain_context_outside_declared_bounds
 
-/// Covers: CR-03, BRANCH-SIGN-MALFORMED-EXPANDED-KEY-REFUSED
+/// Covers: CR-03@v2, BRANCH-SIGN-MALFORMED-EXPANDED-KEY-REFUSED
 /// Contract: sign rejects a 4,896-byte expanded signing key with out-of-range s1/s2 coefficients as MalformedExpandedSigningKey with zero vendor error leakage, zero inner entropy-port calls, and intact SingleUseSigningMaterial recovery.
 /// Arrange: concrete with observed EntropyPortSubstitute and a 4,896-byte MlDsa87IdentityExpanded SingleUseSigningMaterial filled with 0xFF (setting 3-bit s1/s2 coefficients to 7 > 2*eta = 4).
 /// Act: invoke ISignaturePort::sign.
@@ -499,26 +420,7 @@ fn sign_refuses_domain_context_outside_declared_bounds() {
 #[test]
 fn sign_refuses_malformed_expanded_key_without_calling_entropy() {
     // Arrange
-    let substitute = Arc::new(build_entropy_port_substitute(
-        EntropyPortSubstituteConstructorParamsOverrides::default(),
-    ));
-    let mut members = EntropyMemberMap::new();
-    let cloned = Arc::clone(&substitute);
-    let handle: Arc<dyn IEntropyPort> = cloned;
-    members.insert(EntropyIdentifier::Os, handle);
-    let concrete =
-        build_ml_dsa_87_signature_concrete(MlDsa87SignatureConcreteConstructorParamsOverrides {
-            deps: Some(build_ml_dsa_87_signature_concrete_deps(
-                MlDsa87SignatureConcreteDepsOverrides {
-                    entropy_deps: Some(build_entropy_call_deps(
-                        members,
-                        EntropyCallDepsOverrides::default(),
-                    )),
-                    call_entropy: None,
-                },
-            )),
-            ..MlDsa87SignatureConcreteConstructorParamsOverrides::default()
-        });
+    let (substitute, concrete) = build_observed_concrete(None);
     let malformed_overrides = SigningKeyConstructorParamsOverrides {
         form_descriptor: Some(SigningKeyFormDescriptor::MlDsa87IdentityExpanded),
         view: Some(build_signing_key_view(SigningKeyViewOverrides {

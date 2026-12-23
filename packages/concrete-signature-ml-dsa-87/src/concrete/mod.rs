@@ -142,6 +142,8 @@ mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
+mod test_key_commitment;
+#[cfg(test)]
 mod test_sign;
 #[cfg(test)]
 mod test_sign_entropy;
@@ -161,16 +163,21 @@ use entropy_port::acceptance::{
     EntropyAcceptanceDeps, EntropyAcceptanceParams, EntropyAcceptancePayload, accept_entropy,
 };
 use entropy_port::declaration::EntropyDeclaration;
+use protocol_products::key_commitment::KEY_COMMITMENT_DOMAIN_TAG;
 use signature_port::declaration::{SignatureIdentifier, SignatureMemberDeclaration};
 use signature_port::port::{
     ISignaturePort, SignatureSignFuture, SignatureSignParams, SignatureSignPayload,
     SignatureVerifyFuture, SignatureVerifyParams, SignatureVerifyPayload,
 };
+use tiny_keccak::{CShake, Hasher};
 
-use crate::declaration::{MlDsa87Declaration, MlDsa87DeclarationFromSettingsParams};
+use crate::declaration::{
+    ML_DSA_87_KEY_COMMITMENT_BYTES, MlDsa87Declaration, MlDsa87DeclarationFromSettingsParams,
+};
 use crate::error::{MlDsa87Error, MlDsa87ErrorParams, MlDsa87ErrorReason};
 use crate::settings::{ML_DSA_87_MEMBER_IDENTIFIER, MlDsa87Settings};
 
+use self::interface::InternalMlDsa87KeyCommitmentReturn;
 pub use self::interface::{
     ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL, ML_DSA_87_SIGN_SPAN_NAME, ML_DSA_87_VERIFY_SPAN_NAME,
     MlDsa87SignatureConcrete, MlDsa87SignatureConcreteConstructorParams,
@@ -183,6 +190,26 @@ pub use self::mock::{
     build_ml_dsa_87_signature_concrete, build_ml_dsa_87_signature_concrete_constructor_params,
     build_ml_dsa_87_signature_concrete_deps,
 };
+
+pub(super) fn compute_verifying_key_commitment(
+    declaration: &MlDsa87Declaration,
+    public_key_bytes: &[u8],
+) -> InternalMlDsa87KeyCommitmentReturn {
+    let preimage = declaration
+        .frame_verifying_key_commitment_preimage(public_key_bytes)
+        .map_err(|_| {
+            MlDsa87Error::new(MlDsa87ErrorParams {
+                reason: MlDsa87ErrorReason::VerifyingKeyByteWidth {
+                    actual_bytes: public_key_bytes.len(),
+                },
+            })
+        })?;
+    let mut cshake = CShake::v256(b"", KEY_COMMITMENT_DOMAIN_TAG);
+    cshake.update(&preimage);
+    let mut commitment = [0_u8; ML_DSA_87_KEY_COMMITMENT_BYTES];
+    cshake.finalize(&mut commitment);
+    Ok(commitment)
+}
 
 impl fmt::Debug for MlDsa87SignatureConcreteDeps {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

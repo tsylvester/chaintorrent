@@ -1,4 +1,4 @@
-//! Private deterministic Category 5 `FIPS 204` `ML-DSA-87` verification execution with zero inner `entropy-port` calls, post-decode `S40` and signer-commitment provenance enforcement, and signature-byte-free `SignatureVerificationProduct` emission for [`super`] (`CR-03`, `E93`).
+//! Private deterministic Category 5 `FIPS 204` `ML-DSA-87` verification execution with zero inner `entropy-port` calls, post-decode `S40` and signer-commitment provenance enforcement, `CT-KEY-COMMIT-V1` `cSHAKE256-512` key-commitment verification, and signature-byte-free `SignatureVerificationProduct` emission for [`super`] (`CR-03@v2`, `E93`).
 
 use std::collections::BTreeSet;
 
@@ -260,6 +260,16 @@ fn verify_after_pre_decode(
                 },
             })
         })?;
+
+    let expected_commitment =
+        super::compute_verifying_key_commitment(&concrete.declaration, &pk_array)?;
+    if expected_commitment != verifying_key_view.key_commitment {
+        return Err(MlDsa87Error::new(MlDsa87ErrorParams {
+            reason: MlDsa87ErrorReason::KeyCommitmentMismatch {
+                operation: SignatureOperationKind::Verify,
+            },
+        }));
+    }
 
     let InternalMlDsa87CryptographicVerifyOk = verify_fips204_signature(
         pk_array,

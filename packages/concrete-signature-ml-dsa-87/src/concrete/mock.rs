@@ -1,4 +1,4 @@
-//! Reusable `test-support` owned-object `Overrides`, `build_*` builders, and real `FIPS 204` `ML-DSA-87` contract keypair fixtures for [`super`] (`CR-03`, `E93`).
+//! Reusable `test-support` owned-object `Overrides`, `build_*` builders, and real `FIPS 204` `ML-DSA-87` contract keypair fixtures carrying canonical `CT-KEY-COMMIT-V1` `cSHAKE256-512` key commitments for [`super`] (`CR-03@v2`, `E93`).
 
 #![allow(clippy::expect_used)]
 
@@ -6,9 +6,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
 
-use boundary_wrappers::secret_wrapper::{
-    KeyedDigestParams, SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
-};
+use boundary_wrappers::secret_wrapper::{SecretWrapper, SecretWrapperConstructorParams};
 use entropy_port::call::{
     EntropyCallDeps, EntropyCallDepsOverrides, EntropyCallFn, EntropyMemberMap,
     build_entropy_call_deps, call_entropy,
@@ -25,7 +23,6 @@ use entropy_port::port_substitute::{
 use fips204::ml_dsa_87::KG;
 use fips204::traits::{KeyGen, SerDes};
 use protocol_products::deployment_identity::BYTES64_IDENTIFIER_BYTES;
-use protocol_products::key_commitment::KEY_COMMITMENT_DOMAIN_TAG;
 use signature_port::call::SignatureContractKeypairFixture;
 use signature_port::declaration::{
     MlDsa87SigningKeyForm, SigningKeyConstructorParams, SigningKeyFormDescriptor, SigningKeyView,
@@ -47,8 +44,6 @@ use super::interface::{
 
 /// Deterministic default `64`-bit seed used strictly by `mock.rs` builders when wiring a `32..=32`-scoped `EntropyPortSubstitute` (`CR-03`).
 pub const DEFAULT_ML_DSA_87_ENTROPY_SUBSTITUTE_SEED: u64 = 0x5EED_0870_F195_2041_u64;
-
-const FIXTURE_COMMITMENT_DIGEST_KEY: &[u8; 32] = b"concrete-sig-ml-dsa-87.fixture.k";
 
 fn build_default_scoped_entropy_declaration() -> EntropyDeclaration {
     let base = build_entropy_declaration(EntropyDeclarationConstructorParamsOverrides {
@@ -181,27 +176,11 @@ fn derive_fixture_key_commitment(
     declaration: &MlDsa87Declaration,
     public_key_bytes: &[u8],
 ) -> [u8; BYTES64_IDENTIFIER_BYTES] {
-    let preimage = declaration
-        .frame_verifying_key_commitment_preimage(public_key_bytes)
-        .expect("2,592-byte ML-DSA-87 public key frames into a valid commitment preimage");
-    let wrapper = SecretWrapper::try_new(SecretWrapperConstructorParams {
-        form_descriptor: SecretFormDescriptor::EntropyDraw {
-            declared_byte_length: FIXTURE_COMMITMENT_DIGEST_KEY.len(),
-        },
-        secret_bytes: FIXTURE_COMMITMENT_DIGEST_KEY.to_vec(),
-    })
-    .expect("32-byte fixture commitment digest key is valid");
-    let digest = wrapper
-        .keyed_digest(KeyedDigestParams {
-            digest_key: FIXTURE_COMMITMENT_DIGEST_KEY,
-            customization: KEY_COMMITMENT_DOMAIN_TAG,
-            context: &preimage,
-        })
-        .expect("KMAC256 fixture commitment digest succeeds");
-    digest.bytes
+    super::compute_verifying_key_commitment(declaration, public_key_bytes)
+        .expect("2,592-byte ML-DSA-87 public key computes canonical CT-KEY-COMMIT-V1 commitment")
 }
 
-/// Derives real deterministic `FIPS 204` `ML-DSA-87` keypairs across all four [`MlDsa87SigningKeyForm::ALL`] variants without exposing any `fips204` vendor types (`CR-03`, `E93`).
+/// Derives real deterministic `FIPS 204` `ML-DSA-87` keypairs and canonical `CT-KEY-COMMIT-V1` `cSHAKE256-512` key commitments across all four [`MlDsa87SigningKeyForm::ALL`] variants without exposing any `fips204` or `tiny-keccak` vendor types (`CR-03@v2`, `E93`).
 #[must_use]
 pub fn build_ml_dsa_87_contract_keypair_fixtures()
 -> BTreeMap<SigningKeyFormDescriptor, SignatureContractKeypairFixture> {

@@ -1,4 +1,4 @@
-//! Private Category 5 `FIPS 204` `ML-DSA-87` signing execution over injected `entropy-port`, `Zeroizing` secret buffers, post-decode `S40` provenance enforcement, and single-use `OutputEmission` commit for [`super`] (`CR-03`, `E93`).
+//! Private Category 5 `FIPS 204` `ML-DSA-87` signing execution over `CT-KEY-COMMIT-V1` `cSHAKE256-512` key-commitment verification, injected `entropy-port`, `Zeroizing` secret buffers, post-decode `S40` provenance enforcement, and single-use `OutputEmission` commit for [`super`] (`CR-03@v2`, `E93`).
 
 use std::collections::BTreeSet;
 
@@ -46,8 +46,9 @@ use crate::error::{
 
 use super::interface::{
     InternalMlDsa87HedgedRndReturn, InternalMlDsa87PrivateKeyReturn,
-    InternalMlDsa87SignProductReturn, InternalMlDsa87SignatureBytesReturn,
-    ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL, MlDsa87SignatureConcrete,
+    InternalMlDsa87ReconstructedSigningKey, InternalMlDsa87SignProductReturn,
+    InternalMlDsa87SignatureBytesReturn, ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL,
+    MlDsa87SignatureConcrete,
 };
 use super::telemetry::{
     SignTelemetryContext, TelemetryTimer, build_sign_span, emit_sign_err_event, emit_sign_ok_event,
@@ -104,21 +105,28 @@ fn reconstruct_private_key(
         MlDsa87SigningKeyEncoding::Seed(_) => {
             let mut seed_buf = Zeroizing::new([0_u8; ML_DSA_87_SEED_SIGNING_KEY_BYTES]);
             seed_buf.copy_from_slice(raw_key_bytes);
-            let (_pk, sk) = KG::keygen_from_seed(&seed_buf);
-            Ok(Box::new(sk))
+            let (pk, sk) = KG::keygen_from_seed(&seed_buf);
+            let derived_public_key_bytes = pk.into_bytes();
+            Ok(InternalMlDsa87ReconstructedSigningKey {
+                sk: Box::new(sk),
+                derived_public_key_bytes,
+            })
         }
         MlDsa87SigningKeyEncoding::Expanded(expanded_form) => {
             let mut sk_buf = Zeroizing::new([0_u8; ML_DSA_87_EXPANDED_PRIVATE_KEY_BYTES]);
             sk_buf.copy_from_slice(raw_key_bytes);
-            PrivateKey::try_from_bytes(*sk_buf)
-                .map(Box::new)
-                .map_err(|_| {
-                    MlDsa87Error::new(MlDsa87ErrorParams {
-                        reason: MlDsa87ErrorReason::MalformedExpandedSigningKey {
-                            key_form: expanded_form,
-                        },
-                    })
+            let sk = PrivateKey::try_from_bytes(*sk_buf).map_err(|_| {
+                MlDsa87Error::new(MlDsa87ErrorParams {
+                    reason: MlDsa87ErrorReason::MalformedExpandedSigningKey {
+                        key_form: expanded_form,
+                    },
                 })
+            })?;
+            let derived_public_key_bytes = sk.get_public_key().into_bytes();
+            Ok(InternalMlDsa87ReconstructedSigningKey {
+                sk: Box::new(sk),
+                derived_public_key_bytes,
+            })
         }
     }
 }
@@ -339,11 +347,25 @@ async fn sign_after_pre_decode(
     }
 
     let public_key_commitment = signing_key_view.public_key_commitment;
-    let sk = reconstruct_private_key(
+    let InternalMlDsa87ReconstructedSigningKey {
+        sk,
+        derived_public_key_bytes,
+    } = reconstruct_private_key(
         key_encoding,
         signing_key_view.signing_key_material.expose_secret_bytes(),
     )?;
     drop(signing_key_view);
+
+    let expected_commitment =
+        super::compute_verifying_key_commitment(&concrete.declaration, &derived_public_key_bytes)?;
+    if expected_commitment != public_key_commitment {
+        drop(sk);
+        return Err(MlDsa87Error::new(MlDsa87ErrorParams {
+            reason: MlDsa87ErrorReason::KeyCommitmentMismatch {
+                operation: SignatureOperationKind::Sign,
+            },
+        }));
+    }
 
     let rnd = draw_hedged_signing_rnd(concrete, idempotency_key).await?;
     let signature_bytes = compute_hedged_signature_bytes(

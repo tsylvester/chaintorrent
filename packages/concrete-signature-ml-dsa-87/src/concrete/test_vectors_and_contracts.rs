@@ -1,4 +1,4 @@
-//! Authoritative NIST ACVP `FIPS 204` `ML-DSA-87` KAT vectors, C2SP Wycheproof `ML-DSA-87` positive and negative edge-case vectors, and `signature-port` reusable producer and consumer contract-runner tests for [`super`] (`CR-03`, `E93`).
+//! Authoritative NIST ACVP `FIPS 204` `ML-DSA-87` KAT vectors, C2SP Wycheproof `ML-DSA-87` positive and negative edge-case vectors, and `signature-port` reusable producer and consumer contract-runner tests for [`super`] (`CR-03@v2`, `E93`).
 
 #![allow(clippy::expect_used)]
 
@@ -13,19 +13,11 @@ use boundary_wrappers::idempotency_primitives::{
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
 };
-use entropy_port::call::{EntropyCallDepsOverrides, EntropyMemberMap, build_entropy_call_deps};
-use entropy_port::declaration::{
-    EntropyDeclarationConstructorParamsOverrides, EntropyIdentifier, build_entropy_declaration,
-};
-use entropy_port::port_substitute::{
-    EntropyPortSubstituteConstructorParamsOverrides, EntropySubstituteInitialState,
-    build_entropy_port_substitute,
-};
-use protocol_products::deployment_identity::BYTES64_IDENTIFIER_BYTES;
 use protocol_products::intent_and_voucher_forms::{
     CLAIM_VOUCHER_MLDSA87_SIGNING_CONTEXT, VoucherNonceConstructorParamsOverrides,
     build_voucher_nonce,
 };
+use protocol_products::key_commitment::KEY_COMMITMENT_DOMAIN_TAG;
 use signature_port::call::{
     SignatureCallDepsOverrides, SignatureConsumerContractPayloadOverrides,
     SignatureContractRunnerParamsOverrides, SignatureProducerContractPayloadOverrides,
@@ -58,33 +50,34 @@ use signature_port::port::{
     build_signature_sign_payload, build_signature_verify_input, build_signature_verify_params,
     build_signature_verify_payload,
 };
+use tiny_keccak::{CShake, Hasher};
 
 use crate::declaration::{
-    ML_DSA_87_EXPANDED_PRIVATE_KEY_BYTES, ML_DSA_87_HEDGED_SIGNING_ENTROPY_BYTES,
-    ML_DSA_87_MAX_DOMAIN_CONTEXT_BYTES, ML_DSA_87_SEED_SIGNING_KEY_BYTES,
-    ML_DSA_87_SIGNATURE_BYTE_LENGTH, ML_DSA_87_VERIFYING_KEY_BYTES,
+    ML_DSA_87_EXPANDED_PRIVATE_KEY_BYTES, ML_DSA_87_KEY_COMMITMENT_BYTES,
+    ML_DSA_87_MAX_DOMAIN_CONTEXT_BYTES, ML_DSA_87_SCHEME_WIRE_CODE,
+    ML_DSA_87_SEED_SIGNING_KEY_BYTES, ML_DSA_87_SIGNATURE_BYTE_LENGTH,
+    ML_DSA_87_VERIFYING_KEY_BYTES, MlDsa87Declaration, MlDsa87DeclarationParams,
 };
 use crate::error::{
     MlDsa87Error, MlDsa87ErrorParamsOverrides, MlDsa87ErrorReason, build_ml_dsa_87_error,
 };
 
-use super::test::poll_immediate;
+use super::test::{build_observed_concrete, poll_immediate};
 use super::test_vector_fixtures::{
     ACVP_ML_DSA_87_TC52_PK_HEX, ACVP_ML_DSA_87_TC52_SEED_HEX, ACVP_ML_DSA_87_TC52_SK_HEX,
     WYCHEPROOF_ML_DSA_87_G1_PK_HEX, WYCHEPROOF_ML_DSA_87_TC1_MSG, WYCHEPROOF_ML_DSA_87_TC1_SIG_HEX,
     decode_hex,
 };
 use super::{
-    MlDsa87SignatureConcreteConstructorParamsOverrides, MlDsa87SignatureConcreteDepsOverrides,
-    build_ml_dsa_87_contract_keypair_fixtures, build_ml_dsa_87_signature_concrete,
-    build_ml_dsa_87_signature_concrete_deps,
+    MlDsa87SignatureConcreteConstructorParamsOverrides, build_ml_dsa_87_contract_keypair_fixtures,
+    build_ml_dsa_87_signature_concrete,
 };
 
-/// Covers: CR-03, E93, BRANCH-SIGN-SEED-KEY-SUCCESS, BRANCH-SIGN-EXPANDED-KEY-SUCCESS, BRANCH-VERIFY-SUCCESS
-/// Contract: NIST ACVP FIPS 204 ML-DSA-87 keyGen tcId 52 (seed, pk, sk) produces identical signatures from Seed and Expanded signing keys under identical injected 32-byte rnd across empty ctx, CLAIM_VOUCHER_MLDSA87_SIGNING_CONTEXT, and 255-byte max ctx, all verifying cleanly against the ACVP tcId 52 pk.
-/// Arrange: NIST ACVP tcId 52 32-byte seed, 4,896-byte expanded sk, and 2,592-byte pk alongside two identically seeded concretes and three messages (empty DID ctx, claim voucher ctx, and 255-byte handshake ctx).
-/// Act: sign each message using tcId 52 Seed on concrete_a and tcId 52 Expanded on concrete_b, and verify each signature against tcId 52 pk.
-/// Assert: decoded ACVP tcId 52 seed, pk, and sk match 32, 2,592, and 4,896 bytes, seed and expanded signatures are byte-for-byte identical under identical injected rnd, each is 4,627 bytes, and all verify Ok against ACVP tcId 52 pk.
+/// Covers: CR-03@v2, E93, BRANCH-SIGN-SEED-KEY-SUCCESS@v2, BRANCH-SIGN-EXPANDED-KEY-SUCCESS@v2, BRANCH-VERIFY-SUCCESS@v2
+/// Contract: NIST ACVP FIPS 204 ML-DSA-87 keyGen tcId 52 (seed, pk, sk) binds to its normative NIST SP 800-185 cSHAKE256(X, L=512, N=b"", S=b"CT-KEY-COMMIT-V1") key commitment over X = b"CT-KEY-COMMIT-V1" || u16be(0x0001) || u32be(2592) || pk, and produces identical signatures from Seed and Expanded signing keys under identical injected 32-byte rnd across empty ctx, CLAIM_VOUCHER_MLDSA87_SIGNING_CONTEXT, and 255-byte max ctx, all verifying cleanly against ACVP tcId 52 pk.
+/// Arrange: NIST ACVP tcId 52 32-byte seed, 4,896-byte expanded sk, and 2,592-byte pk with its canonical CT-KEY-COMMIT-V1 cSHAKE256-512 commitment alongside two identically seeded concretes and three messages (empty DID ctx, claim voucher ctx, and 255-byte handshake ctx).
+/// Act: compute canonical commitment and independent cSHAKE256-512 cross-check, sign each message using tcId 52 Seed on concrete_a and tcId 52 Expanded on concrete_b, and verify each signature against tcId 52 pk.
+/// Assert: decoded ACVP tcId 52 seed, pk, and sk match 32, 2,592, and 4,896 bytes, commitment matches independent NIST SP 800-185 cSHAKE256-512 framing, seed and expanded signatures are byte-for-byte identical under identical injected rnd, each is 4,627 bytes, and all verify Ok against ACVP tcId 52 pk.
 #[test]
 fn nist_acvp_tc52_seed_and_expanded_keys_sign_identically_and_verify_across_contexts() {
     // Arrange
@@ -95,7 +88,23 @@ fn nist_acvp_tc52_seed_and_expanded_keys_sign_identically_and_verify_across_cont
     assert_eq!(pk_bytes.len(), ML_DSA_87_VERIFYING_KEY_BYTES);
     assert_eq!(sk_bytes.len(), ML_DSA_87_EXPANDED_PRIVATE_KEY_BYTES);
 
-    let commitment = [0x52_u8; BYTES64_IDENTIFIER_BYTES];
+    let declaration = MlDsa87Declaration::new(MlDsa87DeclarationParams {});
+    let commitment = super::compute_verifying_key_commitment(&declaration, &pk_bytes)
+        .expect("ACVP tcId 52 pk computes canonical CT-KEY-COMMIT-V1 commitment");
+    let mut manual_preimage = Vec::new();
+    manual_preimage.extend_from_slice(KEY_COMMITMENT_DOMAIN_TAG);
+    manual_preimage.extend_from_slice(&ML_DSA_87_SCHEME_WIRE_CODE.to_be_bytes());
+    manual_preimage.extend_from_slice(
+        &u32::try_from(ML_DSA_87_VERIFYING_KEY_BYTES)
+            .expect("2,592 fits in u32")
+            .to_be_bytes(),
+    );
+    manual_preimage.extend_from_slice(&pk_bytes);
+    let mut manual_cshake = CShake::v256(b"", KEY_COMMITMENT_DOMAIN_TAG);
+    manual_cshake.update(&manual_preimage);
+    let mut manual_commitment = [0_u8; ML_DSA_87_KEY_COMMITMENT_BYTES];
+    manual_cshake.finalize(&mut manual_commitment);
+    assert_eq!(commitment, manual_commitment);
     let seed_sk = build_signing_key_product(SigningKeyConstructorParamsOverrides {
         form_descriptor: Some(SigningKeyFormDescriptor::MlDsa87IdentitySeed),
         view: Some(build_signing_key_view(SigningKeyViewOverrides {
@@ -135,38 +144,8 @@ fn nist_acvp_tc52_seed_and_expanded_keys_sign_identically_and_verify_across_cont
         })),
     });
 
-    let entropy_decl = build_entropy_declaration(EntropyDeclarationConstructorParamsOverrides {
-        min_draw_byte_length: Some(ML_DSA_87_HEDGED_SIGNING_ENTROPY_BYTES),
-        max_draw_byte_length: Some(ML_DSA_87_HEDGED_SIGNING_ENTROPY_BYTES),
-        ..EntropyDeclarationConstructorParamsOverrides::default()
-    });
-    let [concrete_a, concrete_b] = [0_u8, 1_u8].map(|_| {
-        let mut members = EntropyMemberMap::new();
-        members.insert(
-            EntropyIdentifier::Os,
-            Arc::new(build_entropy_port_substitute(
-                EntropyPortSubstituteConstructorParamsOverrides {
-                    declaration: Some(entropy_decl),
-                    handle_scope: None,
-                    initial_state: Some(EntropySubstituteInitialState::SeededHealthy {
-                        seed: 0xAC0F_0052,
-                    }),
-                },
-            )),
-        );
-        build_ml_dsa_87_signature_concrete(MlDsa87SignatureConcreteConstructorParamsOverrides {
-            deps: Some(build_ml_dsa_87_signature_concrete_deps(
-                MlDsa87SignatureConcreteDepsOverrides {
-                    entropy_deps: Some(build_entropy_call_deps(
-                        members,
-                        EntropyCallDepsOverrides::default(),
-                    )),
-                    call_entropy: None,
-                },
-            )),
-            ..MlDsa87SignatureConcreteConstructorParamsOverrides::default()
-        })
-    });
+    let (_, concrete_a) = build_observed_concrete(Some(0xAC0F_0052));
+    let (_, concrete_b) = build_observed_concrete(Some(0xAC0F_0052));
 
     let empty_ctx_msg =
         build_signature_message_product(SignatureMessageConstructorParamsOverrides {
@@ -324,9 +303,9 @@ fn nist_acvp_tc52_seed_and_expanded_keys_sign_identically_and_verify_across_cont
     }
 } // nist_acvp_tc52_seed_and_expanded_keys_sign_identically_and_verify_across_contexts
 
-/// Covers: CR-03, BRANCH-VERIFY-SUCCESS, BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED
-/// Contract: C2SP Wycheproof ML-DSA-87 tcId 1 verifies Ok with empty context, while Wycheproof negative mutations (InvalidHintsEncoding non-zero trailing hint and omega>75 overflow, InfinityNormViolation out-of-range z, ModifiedSignature c_tilde flip, tampered pk, and tampered msg) all fail closed as CryptographicVerificationFailed.
-/// Arrange: Wycheproof Group 1 2,592-byte pk, tcId 1 "Hello world" message, and valid 4,627-byte signature alongside six Wycheproof negative mutations.
+/// Covers: CR-03@v2, BRANCH-VERIFY-SUCCESS@v2, BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED@v2
+/// Contract: C2SP Wycheproof ML-DSA-87 tcId 1 verifies Ok with empty context under its canonical CT-KEY-COMMIT-V1 commitment, while Wycheproof negative mutations (InvalidHintsEncoding non-zero trailing hint and omega>75 overflow, InfinityNormViolation out-of-range z, ModifiedSignature c_tilde flip, tampered pk carrying its own valid CT-KEY-COMMIT-V1 commitment, and tampered msg) all fail closed as CryptographicVerificationFailed.
+/// Arrange: Wycheproof Group 1 2,592-byte pk with its canonical CT-KEY-COMMIT-V1 commitment, tcId 1 "Hello world" message, and valid 4,627-byte signature alongside six Wycheproof negative mutations.
 /// Act: invoke ISignaturePort::verify on the valid Wycheproof tcId 1 vector and each negative mutation.
 /// Assert: decoded Wycheproof pk and signature match 2,592 and 4,627 bytes, valid tcId 1 resolves Ok, and all six negative Wycheproof mutations equal the whole expected outer SignatureError (ValueRefusal) and downcast to the whole expected MlDsa87Error carrying CryptographicVerificationFailed.
 #[test]
@@ -335,12 +314,14 @@ fn wycheproof_ml_dsa_87_positive_and_negative_edge_case_vectors() {
     let concrete = build_ml_dsa_87_signature_concrete(
         MlDsa87SignatureConcreteConstructorParamsOverrides::default(),
     );
+    let declaration = MlDsa87Declaration::new(MlDsa87DeclarationParams {});
     let pk_bytes = decode_hex(WYCHEPROOF_ML_DSA_87_G1_PK_HEX);
     let sig_bytes = decode_hex(WYCHEPROOF_ML_DSA_87_TC1_SIG_HEX);
     assert_eq!(pk_bytes.len(), ML_DSA_87_VERIFYING_KEY_BYTES);
     assert_eq!(sig_bytes.len(), ML_DSA_87_SIGNATURE_BYTE_LENGTH);
 
-    let commitment = [0x61_u8; BYTES64_IDENTIFIER_BYTES];
+    let commitment = super::compute_verifying_key_commitment(&declaration, &pk_bytes)
+        .expect("Wycheproof G1 pk computes canonical CT-KEY-COMMIT-V1 commitment");
     let verify_plan = build_signature_stage_plan_params(SignatureStagePlanParamsInputOverrides {
         operation: Some(SignatureOperationKind::Verify),
         layer_role: Some(SignatureLayerRole::DidRfc9964Profile),
@@ -392,11 +373,14 @@ fn wycheproof_ml_dsa_87_positive_and_negative_edge_case_vectors() {
         *slot = 0xFF;
     }
     // Negative 4: ModifiedSignature (c_tilde bit flip in bytes 0..64)
-    let mut bad_c_tilde = sig_bytes;
+    let mut bad_c_tilde = sig_bytes.clone();
     bad_c_tilde[0] ^= 0x80;
-    // Negative 5: tampered public key
+    // Negative 5: tampered public key carrying its own valid CT-KEY-COMMIT-V1 commitment
     let mut tampered_pk = pk_bytes;
     tampered_pk[32] ^= 0x01;
+    let tampered_pk_commitment =
+        super::compute_verifying_key_commitment(&declaration, &tampered_pk)
+            .expect("tampered pk computes canonical CT-KEY-COMMIT-V1 commitment");
 
     let mut negatives: Vec<_> = [bad_hint_nonzero, bad_hint_overflow, bad_z_norm, bad_c_tilde]
         .into_iter()
@@ -423,13 +407,24 @@ fn wycheproof_ml_dsa_87_positive_and_negative_edge_case_vectors() {
         build_verifying_key_product(VerifyingKeyConstructorParamsOverrides {
             form_descriptor: Some(VerifyingKeyFormDescriptor::MlDsa87),
             view: Some(build_verifying_key_view(VerifyingKeyViewOverrides {
-                key_commitment: Some(commitment),
+                key_commitment: Some(tampered_pk_commitment),
                 public_key_bytes: Some(tampered_pk),
                 ..VerifyingKeyViewOverrides::default()
             })),
         }),
         valid_msg.clone(),
-        valid_sig.clone(),
+        build_digital_signature_product(DigitalSignatureConstructorParamsOverrides {
+            form_descriptor: Some(DigitalSignatureFormDescriptor::MlDsa87),
+            view: Some(build_digital_signature_view(
+                DigitalSignatureViewOverrides {
+                    layer_role: Some(SignatureLayerRole::DidRfc9964Profile),
+                    context_policy: Some(SignatureContextPolicy::EmptyExternalStandard),
+                    signer_key_commitment: Some(tampered_pk_commitment),
+                    signature_bytes: Some(sig_bytes),
+                    ..DigitalSignatureViewOverrides::default()
+                },
+            )),
+        }),
     ));
     negatives.push((
         valid_vk.clone(),
@@ -530,7 +525,7 @@ fn wycheproof_ml_dsa_87_positive_and_negative_edge_case_vectors() {
     }
 } // wycheproof_ml_dsa_87_positive_and_negative_edge_case_vectors
 
-/// Covers: CR-03, E93, BRANCH-SIGN-SEED-KEY-SUCCESS, BRANCH-SIGN-EXPANDED-KEY-SUCCESS, BRANCH-VERIFY-SUCCESS, BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED, BRANCH-SIGN-RECEIPT-DECODE-FAILED, BRANCH-SIGN-POST-DECODE-PROVENANCE-REFUSED, BRANCH-SIGN-DOMAIN-CONTEXT-BOUNDS-REFUSED, BRANCH-VERIFY-PRE-DECODE-RECEIPT-FORM-REFUSED, BRANCH-VERIFY-RECEIPT-DECODE-FAILED, BRANCH-VERIFY-POST-DECODE-PROVENANCE-REFUSED, BRANCH-VERIFY-CROSS-LAYER-OR-CONTEXT-REFUSED, BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED
+/// Covers: CR-03@v2, E93, BRANCH-SIGN-SEED-KEY-SUCCESS@v2, BRANCH-SIGN-EXPANDED-KEY-SUCCESS@v2, BRANCH-VERIFY-SUCCESS@v2, BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED@v2, BRANCH-SIGN-RECEIPT-DECODE-FAILED, BRANCH-SIGN-POST-DECODE-PROVENANCE-REFUSED, BRANCH-SIGN-DOMAIN-CONTEXT-BOUNDS-REFUSED, BRANCH-VERIFY-PRE-DECODE-RECEIPT-FORM-REFUSED@v2, BRANCH-VERIFY-RECEIPT-DECODE-FAILED, BRANCH-VERIFY-POST-DECODE-PROVENANCE-REFUSED, BRANCH-VERIFY-CROSS-LAYER-OR-CONTEXT-REFUSED, BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED@v2
 /// Contract: MlDsa87SignatureConcrete passes both reusable signature-port producer and consumer contract runners across all four accepted ML-DSA-87 signing-key forms and all seven accepted message forms.
 /// Arrange: MlDsa87SignatureConcrete registered under SignatureIdentifier::MlDsa87 in SignatureCallDeps, build_ml_dsa_87_contract_keypair_fixtures(), and bounded deterministic SignatureContractRunnerParams.
 /// Act: invoke run_signature_producer_contract and run_signature_consumer_contract over MlDsa87SignatureConcrete.

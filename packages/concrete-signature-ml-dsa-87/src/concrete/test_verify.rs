@@ -1,20 +1,13 @@
-//! Unit tests proving `ISignaturePort::verify` pre-decode receipt refusal, receipt-decode failure, and post-decode `S40` and signer-commitment provenance refusal for [`super`] (`CR-03`).
+//! Unit tests proving `ISignaturePort::verify` pre-decode receipt refusal, receipt-decode failure, and post-decode `S40` and signer-commitment provenance refusal for [`super`] (`CR-03@v2`).
 
 #![allow(clippy::expect_used)]
 
 use std::collections::BTreeSet;
 use std::pin::pin;
-use std::sync::Arc;
 
 use boundary_wrappers::idempotency_primitives::{
     CORRELATION_ID_BYTE_LENGTH, StageIdempotencyKeyConstructorParamsOverrides,
     build_stage_idempotency_key,
-};
-use entropy_port::call::{EntropyCallDepsOverrides, EntropyMemberMap, build_entropy_call_deps};
-use entropy_port::declaration::EntropyIdentifier;
-use entropy_port::port::IEntropyPort;
-use entropy_port::port_substitute::{
-    EntropyPortSubstituteConstructorParamsOverrides, build_entropy_port_substitute,
 };
 use proptest::prelude::Strategy;
 use proptest::strategy::ValueTree;
@@ -43,6 +36,7 @@ use signature_port::port::{
     build_signature_sign_payload, build_signature_verify_input, build_signature_verify_params,
     build_signature_verify_payload,
 };
+use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
 use tracing::Level;
 
 use crate::declaration::{ML_DSA_87_KEY_USAGE_ISOLATION, ML_DSA_87_SCHEME_ID};
@@ -50,11 +44,13 @@ use crate::error::{
     MlDsa87Error, MlDsa87ErrorParamsOverrides, MlDsa87ErrorReason, build_ml_dsa_87_error,
 };
 
-use super::test::{CapturingSubscriber, poll_immediate};
+use super::test::{
+    CONCRETE_TELEMETRY_TARGET, assert_telemetry_secret_and_vendor_free, build_observed_concrete,
+    poll_immediate,
+};
 use super::{
-    ML_DSA_87_VERIFY_SPAN_NAME, MlDsa87SignatureConcreteConstructorParamsOverrides,
-    MlDsa87SignatureConcreteDepsOverrides, build_ml_dsa_87_contract_keypair_fixtures,
-    build_ml_dsa_87_signature_concrete, build_ml_dsa_87_signature_concrete_deps,
+    ML_DSA_87_VERIFY_SPAN_NAME, build_ml_dsa_87_contract_keypair_fixtures,
+    build_ml_dsa_87_signature_concrete,
 };
 
 fn assert_verify_member_refusal(
@@ -71,34 +67,15 @@ fn assert_verify_member_refusal(
     );
 }
 
-/// Covers: CR-03, BRANCH-VERIFY-PRE-DECODE-RECEIPT-FORM-REFUSED
-/// Contract: verify refuses disallowed operation, verifying-key, message, and signature forms ahead of decode_receipt with zero entropy-port calls and maps each refusal to its exact Verify input slot.
+/// Covers: CR-03@v2, BRANCH-VERIFY-PRE-DECODE-RECEIPT-FORM-REFUSED@v2
+/// Contract: verify refuses disallowed operation, verifying-key, message, and signature forms ahead of decode_receipt with zero entropy-port calls, maps each refusal to its exact Verify input slot, and emits secret-free warn events in ML_DSA_87_VERIFY_SPAN_NAME captured solely via telemetry_capture::capture::arm.
 /// Arrange: concrete wired with an observed EntropyPortSubstitute, valid ML-DSA-87 key/message/signature, plus foreign Ed25519 verifying key, foreign Ed25519 signature, mismatched DidRfc9964EmptyContext message, and Sign-operation plan.
-/// Act: invoke ISignaturePort::verify across all four refusal shapes inside a CapturingSubscriber.
-/// Assert: each equals the whole expected outer SignatureError (ValueRefusal, Verify, has_unconsumed_signing_material() == false, exact expected_slot, stage_idempotency_key), makes zero entropy calls during verify, and records four warn events inside ML_DSA_87_VERIFY_SPAN_NAME.
+/// Act: arm telemetry_capture::capture::arm targeting CONCRETE_TELEMETRY_TARGET and invoke ISignaturePort::verify across all four refusal shapes.
+/// Assert: each equals the whole expected outer SignatureError (ValueRefusal, Verify, has_unconsumed_signing_material() == false, exact expected_slot, stage_idempotency_key), makes zero entropy calls during verify, and records four ML_DSA_87_VERIFY_SPAN_NAME spans with four parent-linked secret-free warn events.
 #[test]
 fn verify_refuses_pre_decode_receipt_forms_with_exact_slot_mapping() {
     // Arrange
-    let substitute = Arc::new(build_entropy_port_substitute(
-        EntropyPortSubstituteConstructorParamsOverrides::default(),
-    ));
-    let mut members = EntropyMemberMap::new();
-    let cloned = Arc::clone(&substitute);
-    let handle: Arc<dyn IEntropyPort> = cloned;
-    members.insert(EntropyIdentifier::Os, handle);
-    let concrete =
-        build_ml_dsa_87_signature_concrete(MlDsa87SignatureConcreteConstructorParamsOverrides {
-            deps: Some(build_ml_dsa_87_signature_concrete_deps(
-                MlDsa87SignatureConcreteDepsOverrides {
-                    entropy_deps: Some(build_entropy_call_deps(
-                        members,
-                        EntropyCallDepsOverrides::default(),
-                    )),
-                    call_entropy: None,
-                },
-            )),
-            ..MlDsa87SignatureConcreteConstructorParamsOverrides::default()
-        });
+    let (substitute, concrete) = build_observed_concrete(None);
     let fixtures = build_ml_dsa_87_contract_keypair_fixtures();
     let seed_fixture = fixtures
         .get(&SigningKeyFormDescriptor::MlDsa87IdentitySeed)
@@ -143,7 +120,7 @@ fn verify_refuses_pre_decode_receipt_forms_with_exact_slot_mapping() {
     });
     let pre_decode_cases = [
         (
-            "BRANCH-VERIFY-PRE-DECODE-RECEIPT-FORM-REFUSED:foreign-verifying-key",
+            "BRANCH-VERIFY-PRE-DECODE-RECEIPT-FORM-REFUSED@v2:foreign-verifying-key",
             31_u8,
             None,
             foreign_vk,
@@ -152,7 +129,7 @@ fn verify_refuses_pre_decode_receipt_forms_with_exact_slot_mapping() {
             SignatureVerifyInputSlot::VerifyingKey,
         ),
         (
-            "BRANCH-VERIFY-PRE-DECODE-RECEIPT-FORM-REFUSED:foreign-digital-signature",
+            "BRANCH-VERIFY-PRE-DECODE-RECEIPT-FORM-REFUSED@v2:foreign-digital-signature",
             32_u8,
             None,
             vk.clone(),
@@ -161,7 +138,7 @@ fn verify_refuses_pre_decode_receipt_forms_with_exact_slot_mapping() {
             SignatureVerifyInputSlot::DigitalSignature,
         ),
         (
-            "BRANCH-VERIFY-PRE-DECODE-RECEIPT-FORM-REFUSED:mismatched-message",
+            "BRANCH-VERIFY-PRE-DECODE-RECEIPT-FORM-REFUSED@v2:mismatched-message",
             33_u8,
             None,
             vk.clone(),
@@ -170,7 +147,7 @@ fn verify_refuses_pre_decode_receipt_forms_with_exact_slot_mapping() {
             SignatureVerifyInputSlot::MessageTranscript,
         ),
         (
-            "BRANCH-VERIFY-PRE-DECODE-RECEIPT-FORM-REFUSED:sign-operation-plan",
+            "BRANCH-VERIFY-PRE-DECODE-RECEIPT-FORM-REFUSED@v2:sign-operation-plan",
             34_u8,
             Some(sign_plan),
             vk,
@@ -179,49 +156,42 @@ fn verify_refuses_pre_decode_receipt_forms_with_exact_slot_mapping() {
             SignatureVerifyInputSlot::VerifyingKey,
         ),
     ];
-    let subscriber = CapturingSubscriber::default();
 
     // Act
-    let actual_errors: Vec<_> = subscriber.capture(|| {
-        pre_decode_cases
-            .into_iter()
-            .map(
-                |(
-                    case_name,
-                    tag,
-                    plan_override,
-                    verifying_key,
-                    message,
-                    signature,
-                    expected_slot,
-                )| {
-                    let key = build_stage_idempotency_key(
-                        StageIdempotencyKeyConstructorParamsOverrides {
-                            correlation_id: Some([tag; CORRELATION_ID_BYTE_LENGTH]),
-                            ..StageIdempotencyKeyConstructorParamsOverrides::default()
-                        },
-                    );
-                    let err = poll_immediate(pin!(concrete.verify(
-                        build_signature_verify_params(SignatureVerifyParamsOverrides {
-                            plan_params: plan_override,
-                        }),
-                        build_signature_verify_payload(SignatureVerifyPayloadOverrides {
-                            idempotency_key: Some(key),
-                            input: Some(build_signature_verify_input(
-                                SignatureVerifyInputOverrides {
-                                    verifying_key: Some(verifying_key),
-                                    message: Some(message),
-                                    signature: Some(signature),
-                                }
-                            )),
-                        }),
-                    )))
-                    .expect_err(case_name);
-                    (case_name, err, expected_slot, key)
-                },
-            )
-            .collect()
-    });
+    let capture_guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
+        targets: Some(vec![CONCRETE_TELEMETRY_TARGET.to_owned()]),
+        max_records: Some(16),
+    }));
+    let actual_errors: Vec<_> = pre_decode_cases
+        .into_iter()
+        .map(
+            |(case_name, tag, plan_override, verifying_key, message, signature, expected_slot)| {
+                let key =
+                    build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides {
+                        correlation_id: Some([tag; CORRELATION_ID_BYTE_LENGTH]),
+                        ..StageIdempotencyKeyConstructorParamsOverrides::default()
+                    });
+                let err = poll_immediate(pin!(concrete.verify(
+                    build_signature_verify_params(SignatureVerifyParamsOverrides {
+                        plan_params: plan_override,
+                    }),
+                    build_signature_verify_payload(SignatureVerifyPayloadOverrides {
+                        idempotency_key: Some(key),
+                        input: Some(build_signature_verify_input(
+                            SignatureVerifyInputOverrides {
+                                verifying_key: Some(verifying_key),
+                                message: Some(message),
+                                signature: Some(signature),
+                            }
+                        )),
+                    }),
+                )))
+                .expect_err(case_name);
+                (case_name, err, expected_slot, key)
+            },
+        )
+        .collect();
+    let captured = capture_guard.finish();
 
     // Assert
     assert_eq!(
@@ -245,22 +215,25 @@ fn verify_refuses_pre_decode_receipt_forms_with_exact_slot_mapping() {
         );
         assert!(!err.has_unconsumed_signing_material(), "{case_name}");
     }
-    let trace = subscriber.snapshot();
-    assert!(
-        trace
-            .iter()
-            .any(|r| r.kind == "span" && r.name == ML_DSA_87_VERIFY_SPAN_NAME)
-    );
-    assert_eq!(
-        trace
-            .iter()
-            .filter(|r| r.kind == "event" && r.level == Level::WARN)
-            .count(),
-        4
-    );
+    assert_eq!(captured.spans.len(), 4);
+    assert_eq!(captured.events.len(), 4);
+    for (span, event) in captured.spans.iter().zip(captured.events.iter()) {
+        assert_eq!(span.name, ML_DSA_87_VERIFY_SPAN_NAME);
+        assert_eq!(span.level, Level::INFO);
+        assert!(span.enter_count >= 1);
+        assert_eq!(span.enter_count, span.exit_count);
+        assert_eq!(span.field("member_id"), Some("ml_dsa_87"));
+        assert_eq!(span.field("operation"), Some("verify"));
+        assert_eq!(event.level, Level::WARN);
+        assert_eq!(event.parent_span_id, Some(span.id));
+        assert_eq!(event.field("outcome"), Some("err"));
+        assert_eq!(event.field("disposition"), Some("value_refusal"));
+        assert_eq!(event.field("refusal_detail"), Some("receipt_form_refusal"));
+    }
+    assert_telemetry_secret_and_vendor_free(&captured, &[]);
 } // verify_refuses_pre_decode_receipt_forms_with_exact_slot_mapping
 
-/// Covers: CR-03, BRANCH-VERIFY-RECEIPT-DECODE-FAILED
+/// Covers: CR-03@v2, BRANCH-VERIFY-RECEIPT-DECODE-FAILED
 /// Contract: verify wraps malformed signature, verifying-key, or message receipt decode failures intact inside MlDsa87ErrorReason::SignatureDeclaration as ValueRefusal.
 /// Arrange: concrete, valid ML-DSA-87 verifying key and message, and a corrupted DigitalSignatureProduct under accepted DigitalSignatureFormDescriptor::MlDsa87.
 /// Act: invoke ISignaturePort::verify.
@@ -322,7 +295,7 @@ fn verify_wraps_corrupt_receipt_decode_failure() {
     );
 } // verify_wraps_corrupt_receipt_decode_failure
 
-/// Covers: CR-03, BRANCH-VERIFY-POST-DECODE-PROVENANCE-REFUSED
+/// Covers: CR-03@v2, BRANCH-VERIFY-POST-DECODE-PROVENANCE-REFUSED
 /// Contract: verify refuses S40 disallowed_component_commitments exclusions and cross-slot signer_key_commitment != key_commitment mismatches ahead of cryptographic verification via post-decode accept_signature_forms.
 /// Arrange: valid ML-DSA-87 keypair and signature, plus an S40-excluded Verify plan and a verifying key carrying a mismatched key_commitment.
 /// Act: invoke ISignaturePort::verify under both provenance violations.

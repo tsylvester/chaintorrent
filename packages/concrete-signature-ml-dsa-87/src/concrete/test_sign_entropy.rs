@@ -1,8 +1,7 @@
-//! Unit tests proving `ISignaturePort::sign` inner `entropy-port` fault/unselected/draw-form handling, `Seed` and `Expanded` signing across `Persistent` and `SingleUse` custody, deterministic `InnerFamilyCall` child-key derivation, and secret-free `tracing` for [`super`] (`CR-03`, `E93`).
+//! Unit tests proving `ISignaturePort::sign` inner `entropy-port` fault/unselected/draw-form handling, `Seed` and `Expanded` signing across `Persistent` and `SingleUse` custody, deterministic `InnerFamilyCall` child-key derivation, and secret-free `tracing` captured via `telemetry_capture::capture::arm` for [`super`] (`CR-03@v2`, `E93`).
 
 #![allow(clippy::expect_used)]
 
-use std::fmt::Write;
 use std::pin::pin;
 use std::sync::Arc;
 
@@ -37,7 +36,7 @@ use signature_port::declaration::{
     DigitalSignatureFormDescriptor, DigitalSignatureReceiptParamsOverrides,
     SigningKeyFormDescriptor, SigningKeyProduct, SigningMaterialSlot, SingleUseSigningMaterial,
     VerifyingKeyReceiptParamsOverrides, build_digital_signature_receipt_params,
-    build_single_use_signing_material, build_verifying_key_receipt_params,
+    build_verifying_key_receipt_params,
 };
 use signature_port::error::{
     SignatureDisposition, SignatureError, SignatureErrorCause,
@@ -50,6 +49,7 @@ use signature_port::port::{
     build_signature_sign_payload, build_signature_verify_input, build_signature_verify_params,
     build_signature_verify_payload,
 };
+use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
 use tracing::Level;
 
 use crate::declaration::{ML_DSA_87_INNER_ENTROPY_DRAW_FORM, ML_DSA_87_SIGNATURE_BYTE_LENGTH};
@@ -57,9 +57,12 @@ use crate::error::{
     MlDsa87Error, MlDsa87ErrorParamsOverrides, MlDsa87ErrorReason, build_ml_dsa_87_error,
 };
 
-use super::test::{CapturingSubscriber, poll_immediate};
+use super::test::{
+    CONCRETE_TELEMETRY_TARGET, assert_telemetry_secret_and_vendor_free, build_observed_concrete,
+    encode_hex_pair, poll_immediate,
+};
 use super::{
-    ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL, ML_DSA_87_SIGN_SPAN_NAME,
+    ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL, ML_DSA_87_SIGN_SPAN_NAME, ML_DSA_87_VERIFY_SPAN_NAME,
     MlDsa87SignatureConcreteConstructorParamsOverrides, MlDsa87SignatureConcreteDepsOverrides,
     build_ml_dsa_87_contract_keypair_fixtures, build_ml_dsa_87_signature_concrete,
     build_ml_dsa_87_signature_concrete_deps,
@@ -136,14 +139,18 @@ fn call_entropy_returns_corrupt_draw<'a>(
     })))
 }
 
-/// Covers: CR-03, BRANCH-SIGN-INNER-ENTROPY-CALL-FAILED
-/// Contract: sign preserves inner EntropyError failures (PreEffectFailure from AlwaysUnavailable EntropyPortSubstitute, ValueRefusal from 1..=16-scoped EntropyPortSubstitute, and UnselectedIdentifier from an empty table) unchanged inside MlDsa87ErrorReason::Entropy, maps disposition accurately, preserves nested EntropyError::downcast_member_source, and recovers SingleUseSigningMaterial by move.
-/// Arrange: three concretes wired with an AlwaysUnavailable EntropyPortSubstitute, a 1..=16-scoped EntropyPortSubstitute, and an empty EntropyMemberMap (UnselectedIdentifier).
-/// Act: invoke ISignaturePort::sign on each concrete with SingleUseSigningMaterial.
+/// Covers: CR-03@v2, BRANCH-SIGN-INNER-ENTROPY-CALL-FAILED@v2
+/// Contract: sign preserves inner EntropyError failures (PreEffectFailure from AlwaysUnavailable EntropyPortSubstitute, ValueRefusal from 1..=16-scoped EntropyPortSubstitute, and UnselectedIdentifier from an empty table) unchanged inside MlDsa87ErrorReason::Entropy after passing CT-KEY-COMMIT-V1 commitment verification, maps disposition accurately, preserves nested EntropyError::downcast_member_source, and recovers SingleUseSigningMaterial by move.
+/// Arrange: three concretes wired with an AlwaysUnavailable EntropyPortSubstitute, a 1..=16-scoped EntropyPortSubstitute, and an empty EntropyMemberMap (UnselectedIdentifier), paired with a real ML-DSA-87 seed fixture carrying its canonical CT-KEY-COMMIT-V1 commitment.
+/// Act: invoke ISignaturePort::sign on each concrete with SingleUseSigningMaterial from the real seed fixture.
 /// Assert: each equals the whole expected outer SignatureError, downcasts to the whole expected MlDsa87Error carrying the exact EntropyError (and nested EntropySubstituteMemberError::InjectedFault for AlwaysUnavailable), and extracts the exact SingleUseSigningMaterial by constant-time equality.
 #[test]
 fn sign_preserves_inner_entropy_errors_and_unselected_identifier_with_single_use_recovery() {
     // Arrange
+    let fixtures = build_ml_dsa_87_contract_keypair_fixtures();
+    let seed_fixture = fixtures
+        .get(&SigningKeyFormDescriptor::MlDsa87IdentitySeed)
+        .expect("seed fixture");
     let mut pre_effect_members = EntropyMemberMap::new();
     pre_effect_members.insert(
         EntropyIdentifier::Os,
@@ -248,7 +255,9 @@ fn sign_preserves_inner_entropy_errors_and_unselected_identifier_with_single_use
         let expected_member = build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
             reason: Some(make_reason()),
         });
-        let expected_unconsumed = build_single_use_signing_material(Default::default());
+        let expected_unconsumed =
+            SingleUseSigningMaterial::try_new(seed_fixture.signing_key_params.clone())
+                .expect("expected single-use seed");
         let expected_outer = build_signature_error(SignatureErrorConstructorParamsOverrides {
             disposition: Some(disposition),
             stage_idempotency_key: Some(Some(key)),
@@ -257,25 +266,31 @@ fn sign_preserves_inner_entropy_errors_and_unselected_identifier_with_single_use
                     reason: Some(make_reason()),
                 }),
             ))),
-            unconsumed_signing_material: Some(Some(build_single_use_signing_material(
-                Default::default(),
-            ))),
+            unconsumed_signing_material: Some(Some(
+                SingleUseSigningMaterial::try_new(seed_fixture.signing_key_params.clone())
+                    .expect("expected single-use seed"),
+            )),
             ..Default::default()
         });
 
         // Act
-        let raw_err = poll_immediate(pin!(concrete.sign(
-            build_signature_sign_params(Default::default()),
-            build_signature_sign_payload(SignatureSignPayloadOverrides {
-                idempotency_key: Some(key),
-                input: Some(build_signature_sign_input(SignatureSignInputOverrides {
-                    signing_material: Some(SigningMaterialSlot::SingleUse(
-                        build_single_use_signing_material(Default::default()),
-                    )),
-                    message: None,
-                })),
-            }),
-        )))
+        let raw_err = poll_immediate(pin!(
+            concrete.sign(
+                build_signature_sign_params(Default::default()),
+                build_signature_sign_payload(SignatureSignPayloadOverrides {
+                    idempotency_key: Some(key),
+                    input: Some(build_signature_sign_input(SignatureSignInputOverrides {
+                        signing_material: Some(SigningMaterialSlot::SingleUse(
+                            SingleUseSigningMaterial::try_new(
+                                seed_fixture.signing_key_params.clone()
+                            )
+                            .expect("single-use seed"),
+                        )),
+                        message: None,
+                    })),
+                }),
+            )
+        ))
         .expect_err(case_name);
 
         // Assert
@@ -298,14 +313,18 @@ fn sign_preserves_inner_entropy_errors_and_unselected_identifier_with_single_use
     }
 } // sign_preserves_inner_entropy_errors_and_unselected_identifier_with_single_use_recovery
 
-/// Covers: CR-03, BRANCH-SIGN-ENTROPY-DRAW-FORM-OR-RECEIPT-REFUSED
-/// Contract: sign rejects unexpected EntropyDrawFormDescriptor (16B instead of 32B) and corrupt EntropyDrawProduct receipts as PreEffectFailure with UnexpectedEntropyDrawForm / EntropyDeclaration and recovers SingleUseSigningMaterial by move.
-/// Arrange: concrete wired with WrongDrawFormEntropyPort(16) and concrete wired with call_entropy_returns_corrupt_draw.
-/// Act: invoke ISignaturePort::sign on both concretes with SingleUseSigningMaterial.
+/// Covers: CR-03@v2, BRANCH-SIGN-ENTROPY-DRAW-FORM-OR-RECEIPT-REFUSED@v2
+/// Contract: sign rejects unexpected EntropyDrawFormDescriptor (16B instead of 32B) and corrupt EntropyDrawProduct receipts as PreEffectFailure with UnexpectedEntropyDrawForm / EntropyDeclaration after passing CT-KEY-COMMIT-V1 commitment verification and recovers SingleUseSigningMaterial by move.
+/// Arrange: concrete wired with WrongDrawFormEntropyPort(16) and concrete wired with call_entropy_returns_corrupt_draw, paired with a real ML-DSA-87 seed fixture carrying its canonical CT-KEY-COMMIT-V1 commitment.
+/// Act: invoke ISignaturePort::sign on both concretes with SingleUseSigningMaterial from the real seed fixture.
 /// Assert: both equal their whole expected outer SignatureError (PreEffectFailure), downcast to the whole expected MlDsa87Error (UnexpectedEntropyDrawForm / EntropyDeclaration), and extract the exact SingleUseSigningMaterial by constant-time equality.
 #[test]
 fn sign_refuses_unexpected_entropy_draw_form_and_corrupt_draw_receipt() {
     // Arrange
+    let fixtures = build_ml_dsa_87_contract_keypair_fixtures();
+    let seed_fixture = fixtures
+        .get(&SigningKeyFormDescriptor::MlDsa87IdentitySeed)
+        .expect("seed fixture");
     let corrupt_draw = wrap_malformed_entropy_draw_product(
         ML_DSA_87_INNER_ENTROPY_DRAW_FORM,
         build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
@@ -370,7 +389,9 @@ fn sign_refuses_unexpected_entropy_draw_form_and_corrupt_draw_receipt() {
         let expected_member = build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
             reason: Some(reason_a),
         });
-        let expected_unconsumed = build_single_use_signing_material(Default::default());
+        let expected_unconsumed =
+            SingleUseSigningMaterial::try_new(seed_fixture.signing_key_params.clone())
+                .expect("expected single-use seed");
         let expected_outer = build_signature_error(SignatureErrorConstructorParamsOverrides {
             disposition: Some(SignatureDisposition::PreEffectFailure),
             stage_idempotency_key: Some(Some(key)),
@@ -379,25 +400,31 @@ fn sign_refuses_unexpected_entropy_draw_form_and_corrupt_draw_receipt() {
                     reason: Some(reason_b),
                 }),
             ))),
-            unconsumed_signing_material: Some(Some(build_single_use_signing_material(
-                Default::default(),
-            ))),
+            unconsumed_signing_material: Some(Some(
+                SingleUseSigningMaterial::try_new(seed_fixture.signing_key_params.clone())
+                    .expect("expected single-use seed"),
+            )),
             ..Default::default()
         });
 
         // Act
-        let err = poll_immediate(pin!(concrete.sign(
-            build_signature_sign_params(Default::default()),
-            build_signature_sign_payload(SignatureSignPayloadOverrides {
-                idempotency_key: Some(key),
-                input: Some(build_signature_sign_input(SignatureSignInputOverrides {
-                    signing_material: Some(SigningMaterialSlot::SingleUse(
-                        build_single_use_signing_material(Default::default()),
-                    )),
-                    message: None,
-                })),
-            }),
-        )))
+        let err = poll_immediate(pin!(
+            concrete.sign(
+                build_signature_sign_params(Default::default()),
+                build_signature_sign_payload(SignatureSignPayloadOverrides {
+                    idempotency_key: Some(key),
+                    input: Some(build_signature_sign_input(SignatureSignInputOverrides {
+                        signing_material: Some(SigningMaterialSlot::SingleUse(
+                            SingleUseSigningMaterial::try_new(
+                                seed_fixture.signing_key_params.clone()
+                            )
+                            .expect("single-use seed"),
+                        )),
+                        message: None,
+                    })),
+                }),
+            )
+        ))
         .expect_err(case_name);
 
         // Assert
@@ -411,29 +438,15 @@ fn sign_refuses_unexpected_entropy_draw_form_and_corrupt_draw_receipt() {
     }
 } // sign_refuses_unexpected_entropy_draw_form_and_corrupt_draw_receipt
 
-/// Covers: CR-03, E93, BRANCH-SIGN-SEED-KEY-SUCCESS, BRANCH-SIGN-EXPANDED-KEY-SUCCESS
-/// Contract: sign draws 32-byte hedged randomness strictly through injected entropy-port under the deterministic InnerFamilyCall child key, signs both 32-byte Seed and 4,896-byte Expanded keys across Persistent and SingleUse custody into verifiable 4,627-byte DigitalSignatureProduct receipts, and emits secret-free tracing::info! events inside ML_DSA_87_SIGN_SPAN_NAME.
+/// Covers: CR-03@v2, E93, BRANCH-SIGN-SEED-KEY-SUCCESS@v2, BRANCH-SIGN-EXPANDED-KEY-SUCCESS@v2
+/// Contract: sign verifies CT-KEY-COMMIT-V1 cSHAKE256-512 key commitments, draws 32-byte hedged randomness strictly through injected entropy-port under the deterministic InnerFamilyCall child key, signs both 32-byte Seed and 4,896-byte Expanded keys across Persistent and SingleUse custody into verifiable 4,627-byte DigitalSignatureProduct receipts, and emits secret-free tracing::info! events inside ML_DSA_87_SIGN_SPAN_NAME captured solely via telemetry_capture::capture::arm.
 /// Arrange: concrete wired with an observed seeded EntropyPortSubstitute, real ML-DSA-87 Seed and Expanded fixtures, and matching Sign/Verify plans.
-/// Act: sign with Seed (SingleUse + Persistent) and Expanded (SingleUse + Persistent) inside a CapturingSubscriber, verify each emitted signature, and inspect the substitute's recorded calls and captured trace events.
-/// Assert: every signature carries DigitalSignatureFormDescriptor::MlDsa87, SignatureSchemeId::MlDsa87, signer_key_commitment matching its fixture verifying key, and 4,627 signature bytes, verifies Ok, records 4 deterministic InnerFamilyCall entropy draws matching StageIdempotencyKey::derive_child, and emits 4 sign spans plus 4 sign and 4 verify info events omitting raw secret bytes and "fips204".
+/// Act: arm telemetry_capture::capture::arm targeting CONCRETE_TELEMETRY_TARGET, sign with Seed (SingleUse + Persistent) and Expanded (SingleUse + Persistent), verify each emitted signature, and inspect the substitute's recorded calls and captured telemetry.
+/// Assert: every signature carries DigitalSignatureFormDescriptor::MlDsa87, SignatureSchemeId::MlDsa87, signer_key_commitment matching its fixture verifying key, and 4,627 signature bytes, verifies Ok, records 4 deterministic InnerFamilyCall entropy draws matching StageIdempotencyKey::derive_child, and emits 4 sign spans, 4 verify spans, 4 sign info events, and 4 verify info events linked to their spans while omitting raw secret bytes and vendor names.
 #[test]
 fn sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_custody() {
     // Arrange
-    let substitute = Arc::new(build_entropy_port_substitute(Default::default()));
-    let mut members = EntropyMemberMap::new();
-    let cloned = Arc::clone(&substitute);
-    let handle: Arc<dyn IEntropyPort> = cloned;
-    members.insert(EntropyIdentifier::Os, handle);
-    let concrete =
-        build_ml_dsa_87_signature_concrete(MlDsa87SignatureConcreteConstructorParamsOverrides {
-            deps: Some(build_ml_dsa_87_signature_concrete_deps(
-                MlDsa87SignatureConcreteDepsOverrides {
-                    entropy_deps: Some(build_entropy_call_deps(members, Default::default())),
-                    call_entropy: None,
-                },
-            )),
-            ..Default::default()
-        });
+    let (substitute, concrete) = build_observed_concrete(None);
     let fixtures = build_ml_dsa_87_contract_keypair_fixtures();
     let seed_fixture = fixtures
         .get(&SigningKeyFormDescriptor::MlDsa87IdentitySeed)
@@ -441,7 +454,6 @@ fn sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_cus
     let expanded_fixture = fixtures
         .get(&SigningKeyFormDescriptor::MlDsa87IdentityExpanded)
         .expect("expanded fixture");
-    let subscriber = CapturingSubscriber::default();
 
     let cases = [
         (seed_fixture, true, 21_u8),
@@ -451,57 +463,60 @@ fn sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_cus
     ];
 
     // Act
-    let results: Vec<_> = subscriber.capture(|| {
-        cases
-            .iter()
-            .map(|(fixture, single_use, tag)| {
-                let stage_key =
-                    build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides {
-                        correlation_id: Some([*tag; CORRELATION_ID_BYTE_LENGTH]),
-                        ..Default::default()
-                    });
-                let slot = if *single_use {
-                    SigningMaterialSlot::SingleUse(
-                        SingleUseSigningMaterial::try_new(fixture.signing_key_params.clone())
-                            .expect("su"),
-                    )
-                } else {
-                    SigningMaterialSlot::Persistent(
-                        SigningKeyProduct::try_new(fixture.signing_key_params.clone())
-                            .expect("persistent"),
-                    )
-                };
-                let sign_input = build_signature_sign_input(SignatureSignInputOverrides {
-                    signing_material: Some(slot),
-                    message: None,
+    let capture_guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
+        targets: Some(vec![CONCRETE_TELEMETRY_TARGET.to_owned()]),
+        max_records: Some(32),
+    }));
+    let results: Vec<_> = cases
+        .iter()
+        .map(|(fixture, single_use, tag)| {
+            let stage_key =
+                build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides {
+                    correlation_id: Some([*tag; CORRELATION_ID_BYTE_LENGTH]),
+                    ..Default::default()
                 });
-                let msg = sign_input.message.clone();
-                let sig = poll_immediate(pin!(concrete.sign(
-                    build_signature_sign_params(SignatureSignParamsOverrides::default()),
-                    build_signature_sign_payload(SignatureSignPayloadOverrides {
-                        idempotency_key: Some(stage_key),
-                        input: Some(sign_input),
-                    }),
-                )))
-                .expect("sign must succeed");
-                let ver = poll_immediate(pin!(concrete.verify(
-                    build_signature_verify_params(SignatureVerifyParamsOverrides::default()),
-                    build_signature_verify_payload(SignatureVerifyPayloadOverrides {
-                        idempotency_key: Some(stage_key),
-                        input: Some(build_signature_verify_input(
-                            SignatureVerifyInputOverrides {
-                                verifying_key: Some(fixture.verifying_key.clone()),
-                                message: Some(msg),
-                                signature: Some(sig.clone()),
-                            }
-                        )),
-                    }),
-                )))
-                .expect("verify must succeed");
-                (sig, ver, fixture.verifying_key.clone(), stage_key)
-            })
-            .collect()
-    });
+            let slot = if *single_use {
+                SigningMaterialSlot::SingleUse(
+                    SingleUseSigningMaterial::try_new(fixture.signing_key_params.clone())
+                        .expect("su"),
+                )
+            } else {
+                SigningMaterialSlot::Persistent(
+                    SigningKeyProduct::try_new(fixture.signing_key_params.clone())
+                        .expect("persistent"),
+                )
+            };
+            let sign_input = build_signature_sign_input(SignatureSignInputOverrides {
+                signing_material: Some(slot),
+                message: None,
+            });
+            let msg = sign_input.message.clone();
+            let sig = poll_immediate(pin!(concrete.sign(
+                build_signature_sign_params(SignatureSignParamsOverrides::default()),
+                build_signature_sign_payload(SignatureSignPayloadOverrides {
+                    idempotency_key: Some(stage_key),
+                    input: Some(sign_input),
+                }),
+            )))
+            .expect("sign must succeed");
+            let ver = poll_immediate(pin!(concrete.verify(
+                build_signature_verify_params(SignatureVerifyParamsOverrides::default()),
+                build_signature_verify_payload(SignatureVerifyPayloadOverrides {
+                    idempotency_key: Some(stage_key),
+                    input: Some(build_signature_verify_input(
+                        SignatureVerifyInputOverrides {
+                            verifying_key: Some(fixture.verifying_key.clone()),
+                            message: Some(msg),
+                            signature: Some(sig.clone()),
+                        }
+                    )),
+                }),
+            )))
+            .expect("verify must succeed");
+            (sig, ver, fixture.verifying_key.clone(), stage_key)
+        })
+        .collect();
+    let captured = capture_guard.finish();
 
     // Assert
     let snap = substitute.snapshot().expect("snapshot");
@@ -538,58 +553,48 @@ fn sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_cus
             .expect("derive expected child key");
         assert_eq!(snap.recorded_calls[idx].idempotency_key, expected_child);
     }
-    let trace = subscriber.snapshot();
-    assert_eq!(
-        trace
+    assert_eq!(captured.spans.len(), 8);
+    assert_eq!(captured.events.len(), 8);
+    let sign_spans: Vec<_> = captured
+        .spans
+        .iter()
+        .filter(|s| s.name == ML_DSA_87_SIGN_SPAN_NAME)
+        .collect();
+    let verify_spans: Vec<_> = captured
+        .spans
+        .iter()
+        .filter(|s| s.name == ML_DSA_87_VERIFY_SPAN_NAME)
+        .collect();
+    assert_eq!(sign_spans.len(), 4);
+    assert_eq!(verify_spans.len(), 4);
+    for span in &captured.spans {
+        assert_eq!(span.level, Level::INFO);
+        assert!(span.enter_count >= 1);
+        assert_eq!(span.enter_count, span.exit_count);
+    }
+    for (op_name, op_spans) in [("sign", &sign_spans), ("verify", &verify_spans)] {
+        let count = captured
+            .events
             .iter()
-            .filter(|r| r.kind == "span" && r.name == ML_DSA_87_SIGN_SPAN_NAME)
-            .count(),
-        4
-    );
-    let ml_dsa_sign_info_events = trace
-        .iter()
-        .filter(|r| {
-            r.kind == "event"
-                && r.level == Level::INFO
-                && r.fields
-                    .iter()
-                    .any(|(k, v)| k == "member_id" && v == "ml_dsa_87")
-                && r.fields
-                    .iter()
-                    .any(|(k, v)| k == "operation" && v == "sign")
-        })
-        .count();
-    let ml_dsa_verify_info_events = trace
-        .iter()
-        .filter(|r| {
-            r.kind == "event"
-                && r.level == Level::INFO
-                && r.fields
-                    .iter()
-                    .any(|(k, v)| k == "member_id" && v == "ml_dsa_87")
-                && r.fields
-                    .iter()
-                    .any(|(k, v)| k == "operation" && v == "verify")
-        })
-        .count();
-    assert_eq!(ml_dsa_sign_info_events, 4);
-    assert_eq!(ml_dsa_verify_info_events, 4);
+            .filter(|e| {
+                e.level == Level::INFO
+                    && e.field("member_id") == Some("ml_dsa_87")
+                    && e.field("operation") == Some(op_name)
+                    && e.field("outcome") == Some("ok")
+                    && e.parent_span_id
+                        .is_some_and(|id| op_spans.iter().any(|s| s.id == id))
+            })
+            .count();
+        assert_eq!(count, 4, "expected 4 ok INFO events for {op_name}");
+    }
     let seed_raw_bytes = seed_fixture
         .signing_key_params
         .view
         .signing_key_material
         .expose_secret_bytes();
-    let mut seed_hex_lower = String::with_capacity(seed_raw_bytes.len().saturating_mul(2));
-    let mut seed_hex_upper = String::with_capacity(seed_raw_bytes.len().saturating_mul(2));
-    for &byte in seed_raw_bytes {
-        let _ = write!(seed_hex_lower, "{byte:02x}");
-        let _ = write!(seed_hex_upper, "{byte:02X}");
-    }
-    for record in &trace {
-        for (k, v) in &record.fields {
-            assert!(!v.contains("fips204"), "vendor leak in {k}={v}");
-            assert!(!v.contains(&seed_hex_lower), "secret leak in {k}={v}");
-            assert!(!v.contains(&seed_hex_upper), "secret leak in {k}={v}");
-        }
-    }
+    let (seed_hex_lower, seed_hex_upper) = encode_hex_pair(seed_raw_bytes);
+    assert_telemetry_secret_and_vendor_free(
+        &captured,
+        &[seed_hex_lower.as_str(), seed_hex_upper.as_str()],
+    );
 } // sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_custody

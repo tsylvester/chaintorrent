@@ -1,22 +1,12 @@
-//! Unit tests proving `ISignaturePort::verify` cross-layer/context-bounds refusal, cryptographic refusal, and deterministic verification success emitting signature-byte-free `SignatureVerificationProduct` with explicit-nonce replay binding for [`super`] (`CR-03`, `E93`).
+//! Unit tests proving `ISignaturePort::verify` cross-layer/context-bounds refusal, cryptographic refusal, and deterministic verification success emitting signature-byte-free `SignatureVerificationProduct` with explicit-nonce replay binding and `telemetry_capture::capture::arm` assertions for [`super`] (`CR-03@v2`, `E93`).
 
 #![allow(clippy::expect_used)]
 
 use std::pin::pin;
-use std::sync::Arc;
 
 use boundary_wrappers::idempotency_primitives::{
     CORRELATION_ID_BYTE_LENGTH, StageIdempotencyKeyConstructorParamsOverrides,
     build_stage_idempotency_key,
-};
-use entropy_port::call::{EntropyCallDepsOverrides, EntropyMemberMap, build_entropy_call_deps};
-use entropy_port::declaration::{
-    EntropyDeclarationConstructorParamsOverrides, EntropyIdentifier, build_entropy_declaration,
-};
-use entropy_port::port::IEntropyPort;
-use entropy_port::port_substitute::{
-    EntropyPortSubstituteConstructorParamsOverrides, EntropySubstituteInitialState,
-    build_entropy_port_substitute,
 };
 use protocol_products::intent_and_voucher_forms::{
     CLAIM_VOUCHER_MLDSA87_SIGNING_CONTEXT, VoucherNonceConstructorParamsOverrides,
@@ -47,58 +37,31 @@ use signature_port::port::{
     build_signature_sign_payload, build_signature_verify_input, build_signature_verify_params,
     build_signature_verify_payload,
 };
+use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
 use tracing::Level;
 
-use crate::declaration::ML_DSA_87_HEDGED_SIGNING_ENTROPY_BYTES;
 use crate::error::{
     MlDsa87Error, MlDsa87ErrorParamsOverrides, MlDsa87ErrorReason, build_ml_dsa_87_error,
 };
 
-use super::test::{CapturingSubscriber, poll_immediate};
+use super::test::{
+    CONCRETE_TELEMETRY_TARGET, assert_telemetry_secret_and_vendor_free, build_observed_concrete,
+    poll_immediate,
+};
 use super::{
-    ML_DSA_87_VERIFY_SPAN_NAME, MlDsa87SignatureConcreteConstructorParamsOverrides,
-    MlDsa87SignatureConcreteDepsOverrides, build_ml_dsa_87_contract_keypair_fixtures,
-    build_ml_dsa_87_signature_concrete, build_ml_dsa_87_signature_concrete_deps,
+    ML_DSA_87_VERIFY_SPAN_NAME, build_ml_dsa_87_contract_keypair_fixtures,
+    build_ml_dsa_87_signature_concrete,
 };
 
-/// Covers: CR-03, BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED
-/// Contract: verify rejects bit-flipped signatures, tampered messages, and altered domain contexts as ValueRefusal with CryptographicVerificationFailed and zero inner entropy-port calls.
-/// Arrange: valid ML-DSA-87 signature alongside a bit-flipped signature, a tampered message, and an altered domain context.
-/// Act: invoke ISignaturePort::verify on all three negative cases.
-/// Assert: each equals the whole expected SignatureError (ValueRefusal, Verify, stage_idempotency_key), downcasts to the whole expected MlDsa87Error (CryptographicVerificationFailed { layer_role: HandshakeAndContent, context_policy: RequiredNonEmpty }), omits "fips204" from Display, and makes zero entropy-port calls during verify.
+/// Covers: CR-03@v2, BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED@v2
+/// Contract: verify rejects bit-flipped signatures, tampered messages, altered domain contexts, and wrong verifying keys carrying their own valid CT-KEY-COMMIT-V1 commitment as ValueRefusal with CryptographicVerificationFailed and zero inner entropy-port calls.
+/// Arrange: valid ML-DSA-87 signature alongside a bit-flipped signature, a tampered message, an altered domain context, and a distinct PqAnchorSeed verifying key carrying its own valid CT-KEY-COMMIT-V1 commitment paired with a signature carrying that key's commitment.
+/// Act: invoke ISignaturePort::verify on all four negative cases.
+/// Assert: each equals the whole expected SignatureError (ValueRefusal, Verify, stage_idempotency_key), downcasts to the whole expected MlDsa87Error (CryptographicVerificationFailed { layer_role: HandshakeAndContent, context_policy: RequiredNonEmpty }), omits "fips204", "tiny-keccak", and "tiny_keccak" from Display, and makes zero entropy-port calls during verify.
 #[test]
 fn verify_refuses_tampered_signature_message_and_context_cryptographically() {
     // Arrange
-    let substitute = Arc::new(build_entropy_port_substitute(
-        EntropyPortSubstituteConstructorParamsOverrides {
-            declaration: Some(build_entropy_declaration(
-                EntropyDeclarationConstructorParamsOverrides {
-                    min_draw_byte_length: Some(ML_DSA_87_HEDGED_SIGNING_ENTROPY_BYTES),
-                    max_draw_byte_length: Some(ML_DSA_87_HEDGED_SIGNING_ENTROPY_BYTES),
-                    ..EntropyDeclarationConstructorParamsOverrides::default()
-                },
-            )),
-            handle_scope: None,
-            initial_state: Some(EntropySubstituteInitialState::SeededHealthy { seed: 0x202 }),
-        },
-    ));
-    let mut members = EntropyMemberMap::new();
-    let cloned = Arc::clone(&substitute);
-    let handle: Arc<dyn IEntropyPort> = cloned;
-    members.insert(EntropyIdentifier::Os, handle);
-    let concrete =
-        build_ml_dsa_87_signature_concrete(MlDsa87SignatureConcreteConstructorParamsOverrides {
-            deps: Some(build_ml_dsa_87_signature_concrete_deps(
-                MlDsa87SignatureConcreteDepsOverrides {
-                    entropy_deps: Some(build_entropy_call_deps(
-                        members,
-                        EntropyCallDepsOverrides::default(),
-                    )),
-                    call_entropy: None,
-                },
-            )),
-            ..MlDsa87SignatureConcreteConstructorParamsOverrides::default()
-        });
+    let (substitute, concrete) = build_observed_concrete(Some(0x202));
     let fixtures = build_ml_dsa_87_contract_keypair_fixtures();
     let seed_fixture = fixtures
         .get(&SigningKeyFormDescriptor::MlDsa87IdentitySeed)
@@ -132,11 +95,28 @@ fn verify_refuses_tampered_signature_message_and_context_cryptographically() {
     .expect("fixture sign must succeed");
     let calls_before_verify = substitute.snapshot().expect("snapshot").total_call_count;
 
+    let other_fixture = fixtures
+        .get(&SigningKeyFormDescriptor::MlDsa87PqAnchorSeed)
+        .expect("pq anchor seed fixture");
+    let other_vk = other_fixture.verifying_key.clone();
+    let other_vk_view = other_vk
+        .decode_receipt(build_verifying_key_receipt_params(
+            VerifyingKeyReceiptParamsOverrides::default(),
+        ))
+        .expect("decode other vk");
+
     let mut sig_view = sig
         .decode_receipt(build_digital_signature_receipt_params(
             DigitalSignatureReceiptParamsOverrides::default(),
         ))
         .expect("decode sig");
+    let mut wrong_key_sig_view = sig_view.clone();
+    wrong_key_sig_view.signer_key_commitment = other_vk_view.key_commitment;
+    let wrong_key_sig =
+        build_digital_signature_product(DigitalSignatureConstructorParamsOverrides {
+            form_descriptor: Some(DigitalSignatureFormDescriptor::MlDsa87),
+            view: Some(wrong_key_sig_view),
+        });
     sig_view.signature_bytes[0] ^= 0x01;
     let flipped_sig = build_digital_signature_product(DigitalSignatureConstructorParamsOverrides {
         form_descriptor: Some(DigitalSignatureFormDescriptor::MlDsa87),
@@ -166,29 +146,39 @@ fn verify_refuses_tampered_signature_message_and_context_cryptographically() {
         });
     let crypto_cases = [
         (
-            "BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED:bit-flipped-signature",
+            "BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED@v2:bit-flipped-signature",
             41_u8,
-            msg,
+            vk.clone(),
+            msg.clone(),
             flipped_sig,
         ),
         (
-            "BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED:tampered-message",
+            "BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED@v2:tampered-message",
             42_u8,
+            vk.clone(),
             tampered_msg,
             sig.clone(),
         ),
         (
-            "BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED:altered-domain-context",
+            "BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED@v2:altered-domain-context",
             43_u8,
+            vk,
             altered_ctx_msg,
             sig,
+        ),
+        (
+            "BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED@v2:wrong-verifying-key-valid-commitment",
+            44_u8,
+            other_vk,
+            msg,
+            wrong_key_sig,
         ),
     ];
 
     // Act
     let actual_errors: Vec<_> = crypto_cases
         .into_iter()
-        .map(|(case_name, tag, message, signature)| {
+        .map(|(case_name, tag, verifying_key, message, signature)| {
             let key = build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides {
                 correlation_id: Some([tag; CORRELATION_ID_BYTE_LENGTH]),
                 ..StageIdempotencyKeyConstructorParamsOverrides::default()
@@ -199,7 +189,7 @@ fn verify_refuses_tampered_signature_message_and_context_cryptographically() {
                     idempotency_key: Some(key),
                     input: Some(build_signature_verify_input(
                         SignatureVerifyInputOverrides {
-                            verifying_key: Some(vk.clone()),
+                            verifying_key: Some(verifying_key),
                             message: Some(message),
                             signature: Some(signature),
                         }
@@ -237,7 +227,10 @@ fn verify_refuses_tampered_signature_message_and_context_cryptographically() {
             ..SignatureErrorConstructorParamsOverrides::default()
         });
         assert_eq!(err, expected_outer, "{case_name}");
-        assert!(!err.to_string().contains("fips204"), "{case_name}");
+        let rendered = err.to_string();
+        assert!(!rendered.contains("fips204"), "{case_name}");
+        assert!(!rendered.contains("tiny-keccak"), "{case_name}");
+        assert!(!rendered.contains("tiny_keccak"), "{case_name}");
         assert_eq!(
             err.downcast_member_source::<MlDsa87Error>(),
             Some(&expected_member),
@@ -246,44 +239,15 @@ fn verify_refuses_tampered_signature_message_and_context_cryptographically() {
     }
 } // verify_refuses_tampered_signature_message_and_context_cryptographically
 
-/// Covers: CR-03, E93, BRANCH-VERIFY-SUCCESS
-/// Contract: verify executes deterministically with zero inner entropy-port calls and emits a signature-byte-free SignatureVerificationProduct inheriting SchemeId, VerifiedKeyCommitment, LayerRole, ContextPolicy, and explicit-nonce ReplayBinding.
+/// Covers: CR-03@v2, E93, BRANCH-VERIFY-SUCCESS@v2
+/// Contract: verify checks CT-KEY-COMMIT-V1 cSHAKE256-512 key-commitment binding, executes deterministically with zero inner entropy-port calls, emits a signature-byte-free SignatureVerificationProduct inheriting SchemeId, VerifiedKeyCommitment, LayerRole, ContextPolicy, and explicit-nonce ReplayBinding, and records one info event inside ML_DSA_87_VERIFY_SPAN_NAME captured solely via telemetry_capture::capture::arm.
 /// Arrange: concrete with observed EntropyPortSubstitute, ClaimVoucherAttestation message carrying CLAIM_VOUCHER_MLDSA87_SIGNING_CONTEXT and VoucherNonce replay binding, and a valid ML-DSA-87 signature.
-/// Act: invoke ISignaturePort::verify inside a CapturingSubscriber and decode the emitted SignatureVerificationProduct.
-/// Assert: zero entropy-port calls occurred during verify, emitted product carries SignatureVerificationFormDescriptor::MlDsa87 with exact SchemeId, VerifiedKeyCommitment, ClaimVoucherAttestation layer role, RequiredNonEmpty context policy, and explicit VoucherNonce replay binding, and tracing emits one info event inside ML_DSA_87_VERIFY_SPAN_NAME.
+/// Act: arm telemetry_capture::capture::arm targeting CONCRETE_TELEMETRY_TARGET, invoke ISignaturePort::verify, finish capture, and decode the emitted SignatureVerificationProduct.
+/// Assert: zero entropy-port calls occurred during verify, emitted product carries SignatureVerificationFormDescriptor::MlDsa87 with exact SchemeId, VerifiedKeyCommitment, ClaimVoucherAttestation layer role, RequiredNonEmpty context policy, and explicit VoucherNonce replay binding, and captured telemetry holds one ML_DSA_87_VERIFY_SPAN_NAME span with one parent-linked secret-free info event.
 #[test]
 fn verify_emits_signature_byte_free_verification_receipt_with_explicit_nonce_and_zero_entropy() {
     // Arrange
-    let substitute = Arc::new(build_entropy_port_substitute(
-        EntropyPortSubstituteConstructorParamsOverrides {
-            declaration: Some(build_entropy_declaration(
-                EntropyDeclarationConstructorParamsOverrides {
-                    min_draw_byte_length: Some(ML_DSA_87_HEDGED_SIGNING_ENTROPY_BYTES),
-                    max_draw_byte_length: Some(ML_DSA_87_HEDGED_SIGNING_ENTROPY_BYTES),
-                    ..EntropyDeclarationConstructorParamsOverrides::default()
-                },
-            )),
-            handle_scope: None,
-            initial_state: Some(EntropySubstituteInitialState::SeededHealthy { seed: 0x203 }),
-        },
-    ));
-    let mut members = EntropyMemberMap::new();
-    let cloned = Arc::clone(&substitute);
-    let handle: Arc<dyn IEntropyPort> = cloned;
-    members.insert(EntropyIdentifier::Os, handle);
-    let concrete =
-        build_ml_dsa_87_signature_concrete(MlDsa87SignatureConcreteConstructorParamsOverrides {
-            deps: Some(build_ml_dsa_87_signature_concrete_deps(
-                MlDsa87SignatureConcreteDepsOverrides {
-                    entropy_deps: Some(build_entropy_call_deps(
-                        members,
-                        EntropyCallDepsOverrides::default(),
-                    )),
-                    call_entropy: None,
-                },
-            )),
-            ..MlDsa87SignatureConcreteConstructorParamsOverrides::default()
-        });
+    let (substitute, concrete) = build_observed_concrete(Some(0x203));
     let fixtures = build_ml_dsa_87_contract_keypair_fixtures();
     let seed_fixture = fixtures
         .get(&SigningKeyFormDescriptor::MlDsa87IdentitySeed)
@@ -341,27 +305,29 @@ fn verify_emits_signature_byte_free_verification_receipt_with_explicit_nonce_and
         ))
         .expect("decode vk");
     let calls_before_verify = substitute.snapshot().expect("snapshot").total_call_count;
-    let subscriber = CapturingSubscriber::default();
 
     // Act
-    let receipt = subscriber.capture(|| {
-        poll_immediate(pin!(concrete.verify(
-            build_signature_verify_params(SignatureVerifyParamsOverrides {
-                plan_params: Some(verify_plan),
-            }),
-            build_signature_verify_payload(SignatureVerifyPayloadOverrides {
-                idempotency_key: None,
-                input: Some(build_signature_verify_input(
-                    SignatureVerifyInputOverrides {
-                        verifying_key: Some(vk),
-                        message: Some(voucher_msg),
-                        signature: Some(sig),
-                    }
-                )),
-            }),
-        )))
-        .expect("claim voucher verify must succeed")
-    });
+    let capture_guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
+        targets: Some(vec![CONCRETE_TELEMETRY_TARGET.to_owned()]),
+        max_records: Some(8),
+    }));
+    let receipt = poll_immediate(pin!(concrete.verify(
+        build_signature_verify_params(SignatureVerifyParamsOverrides {
+            plan_params: Some(verify_plan),
+        }),
+        build_signature_verify_payload(SignatureVerifyPayloadOverrides {
+            idempotency_key: None,
+            input: Some(build_signature_verify_input(
+                SignatureVerifyInputOverrides {
+                    verifying_key: Some(vk),
+                    message: Some(voucher_msg),
+                    signature: Some(sig),
+                }
+            )),
+        }),
+    )))
+    .expect("claim voucher verify must succeed");
+    let captured = capture_guard.finish();
 
     // Assert
     assert_eq!(
@@ -388,24 +354,25 @@ fn verify_emits_signature_byte_free_verification_receipt_with_explicit_nonce_and
         view.replay_binding,
         SignatureReplayBinding::ExplicitVoucherIdentifier(voucher_nonce)
     );
-    let trace = subscriber.snapshot();
+    assert_eq!(captured.spans.len(), 1);
+    assert_eq!(captured.events.len(), 1);
+    let span = &captured.spans[0];
+    let event = &captured.events[0];
+    assert_eq!(span.name, ML_DSA_87_VERIFY_SPAN_NAME);
+    assert_eq!(span.level, Level::INFO);
+    assert!(span.enter_count >= 1);
+    assert_eq!(span.enter_count, span.exit_count);
+    assert_eq!(event.level, Level::INFO);
+    assert_eq!(event.parent_span_id, Some(span.id));
+    assert_eq!(event.field("outcome"), Some("ok"));
     assert_eq!(
-        trace
-            .iter()
-            .filter(|r| r.kind == "span" && r.name == ML_DSA_87_VERIFY_SPAN_NAME)
-            .count(),
-        1
+        event.field("emitted_form"),
+        Some(SignatureVerificationFormDescriptor::MlDsa87.name())
     );
-    assert_eq!(
-        trace
-            .iter()
-            .filter(|r| r.kind == "event" && r.level == Level::INFO)
-            .count(),
-        1
-    );
+    assert_telemetry_secret_and_vendor_free(&captured, &[]);
 } // verify_emits_signature_byte_free_verification_receipt_with_explicit_nonce_and_zero_entropy
 
-/// Covers: CR-03, BRANCH-VERIFY-CROSS-LAYER-OR-CONTEXT-REFUSED
+/// Covers: CR-03@v2, BRANCH-VERIFY-CROSS-LAYER-OR-CONTEXT-REFUSED
 /// Contract: verify refuses cross-layer signature substitution (ClaimVoucherAttestation and DidRfc9964Profile) and domain contexts below or above declared_context_bounds ahead of cryptographic verification.
 /// Arrange: valid ML-DSA-87 HandshakeAndContent signature alongside ClaimVoucherAttestation and DidRfc9964Profile cross-layer signatures built with build_digital_signature_view and a Verify plan narrowing declared_context_bounds to 16..=32 bytes against 5-byte and 40-byte contexts.
 /// Act: invoke ISignaturePort::verify on all four cases.

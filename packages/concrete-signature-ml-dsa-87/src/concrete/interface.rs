@@ -1,4 +1,4 @@
-//! Public constants, narrow collaborator bundle, constructor parameters, direct construction return alias, and cohesive `ISignaturePort` concrete type [`MlDsa87SignatureConcrete`] for [`super`] (`CR-03`, `E93`).
+//! Public constants, narrow collaborator bundle, constructor parameters, direct construction return alias, and cohesive `ISignaturePort` concrete type [`MlDsa87SignatureConcrete`] for [`super`] (`CR-03@v2`, `E93`).
 
 use entropy_port::call::{EntropyCallDeps, EntropyCallFn};
 use entropy_port::declaration::EntropyDeclaration;
@@ -6,7 +6,10 @@ use fips204::ml_dsa_87::PrivateKey;
 use signature_port::declaration::{DigitalSignatureProduct, SignatureVerificationProduct};
 use zeroize::Zeroizing;
 
-use crate::declaration::{ML_DSA_87_HEDGED_SIGNING_ENTROPY_BYTES, MlDsa87Declaration};
+use crate::declaration::{
+    ML_DSA_87_HEDGED_SIGNING_ENTROPY_BYTES, ML_DSA_87_KEY_COMMITMENT_BYTES,
+    ML_DSA_87_VERIFYING_KEY_BYTES, MlDsa87Declaration,
+};
 use crate::error::MlDsa87Error;
 use crate::settings::MlDsa87Settings;
 
@@ -46,14 +49,14 @@ pub struct MlDsa87SignatureConcreteConstructorParams {
 /// Direct two-arm construction return alias for [`MlDsa87SignatureConcrete::try_new`] (`CR-03`).
 pub type MlDsa87SignatureConcreteReturn = Result<MlDsa87SignatureConcrete, MlDsa87Error>;
 
-/// Cohesive pure-Rust Category 5 `FIPS 204` `ML-DSA-87` concrete implementing [`signature_port::port::ISignaturePort`] whole with zero leaked vendor types (`CR-03`, `E93`).
+/// Cohesive pure-Rust Category 5 `FIPS 204` `ML-DSA-87` concrete implementing [`signature_port::port::ISignaturePort`] whole with zero leaked vendor types (`CR-03@v2`, `E93`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, E93, BRANCH-CONCRETE-TRY-NEW-VALID, BRANCH-CONCRETE-ACCESSORS-AND-SECRET-FREE-DEBUG, BRANCH-SIGN-SEED-KEY-SUCCESS
-/// // Contract: MlDsa87SignatureConcrete::try_new narrows inner entropy to 32..=32 bytes, exposes sealed metadata and secret-free Debug, and signs with a 32-byte seed key via injected entropy-port while committing SingleUseSigningMaterial once on emission.
-/// // Arrange: a 32-byte IEntropyPort wired under EntropyIdentifier::Os in MlDsa87SignatureConcreteDeps, a 1..=4,096 Os EntropyDeclaration, MlDsa87Settings, 32-byte MlDsa87IdentitySeed SingleUseSigningMaterial, and HandshakeAndContentNonEmptyContext message.
+/// // Covers: CR-03@v2, E93, BRANCH-CONCRETE-TRY-NEW-VALID, BRANCH-CONCRETE-ACCESSORS-AND-SECRET-FREE-DEBUG, BRANCH-SIGN-SEED-KEY-SUCCESS@v2
+/// // Contract: MlDsa87SignatureConcrete::try_new narrows inner entropy to 32..=32 bytes, exposes sealed metadata and secret-free Debug, and signs with a 32-byte seed key carrying its canonical CT-KEY-COMMIT-V1 cSHAKE256-512 commitment via injected entropy-port while committing SingleUseSigningMaterial once on emission.
+/// // Arrange: a 32-byte IEntropyPort wired under EntropyIdentifier::Os in MlDsa87SignatureConcreteDeps, a 1..=4,096 Os EntropyDeclaration, MlDsa87Settings, 32-byte MlDsa87IdentitySeed SingleUseSigningMaterial with its canonical CT-KEY-COMMIT-V1 commitment, and HandshakeAndContentNonEmptyContext message.
 /// // Act: construct MlDsa87SignatureConcrete::try_new, inspect accessors and Debug, and poll ISignaturePort::sign over SingleUseSigningMaterial.
 /// // Assert: member_identifier equals SignatureIdentifier::MlDsa87, scoped entropy bounds equal 32..=32, Debug names MlDsa87SignatureConcrete while omitting vendor names, and sign emits a 4,627-byte MlDsa87 DigitalSignatureProduct inheriting SchemeId and SignerKeyCommitment.
 /// use std::collections::BTreeSet;
@@ -167,7 +170,16 @@ pub type MlDsa87SignatureConcreteReturn = Result<MlDsa87SignatureConcrete, MlDsa
 ///     settings: MlDsa87Settings::new(MlDsa87SettingsParams {}),
 ///     inner_entropy_declaration,
 /// })?;
-/// let commitment = [0x31_u8; BYTES64_IDENTIFIER_BYTES];
+/// let commitment: [u8; BYTES64_IDENTIFIER_BYTES] = [
+///     0xAD, 0x11, 0xAD, 0x5F, 0xDB, 0xF8, 0x1F, 0xE0,
+///     0x92, 0x84, 0x26, 0x66, 0x34, 0x50, 0xE3, 0x14,
+///     0x08, 0x70, 0xFE, 0x03, 0xBD, 0x77, 0x59, 0xCE,
+///     0x83, 0x36, 0x0D, 0x16, 0x5B, 0x0B, 0x22, 0x20,
+///     0x0E, 0xC8, 0x86, 0xC0, 0xCB, 0x8C, 0x58, 0x2B,
+///     0x7E, 0xB0, 0xA7, 0xD0, 0x3B, 0x1C, 0x05, 0xD1,
+///     0x48, 0xAA, 0x7F, 0x2A, 0x6A, 0xAC, 0xE8, 0xEC,
+///     0xB9, 0x20, 0x91, 0x7F, 0x80, 0x95, 0xB8, 0xC5,
+/// ];
 /// let single_use = SingleUseSigningMaterial::try_new(SigningKeyConstructorParams {
 ///     form_descriptor: SigningKeyFormDescriptor::MlDsa87IdentitySeed,
 ///     view: SigningKeyView {
@@ -246,6 +258,8 @@ pub type MlDsa87SignatureConcreteReturn = Result<MlDsa87SignatureConcrete, MlDsa
 /// );
 /// assert!(debug_text.contains("MlDsa87SignatureConcrete"));
 /// assert!(!debug_text.contains("fips204"));
+/// assert!(!debug_text.contains("tiny-keccak"));
+/// assert!(!debug_text.contains("tiny_keccak"));
 /// assert_eq!(
 ///     signature.form_descriptor(),
 ///     DigitalSignatureFormDescriptor::MlDsa87
@@ -265,7 +279,7 @@ pub type MlDsa87SignatureConcreteReturn = Result<MlDsa87SignatureConcrete, MlDsa
 ### Full Sign + Verify Round-Trip (`test-support`)
 
 ```
-// Covers: CR-03, E93, BRANCH-SIGN-SEED-KEY-SUCCESS, BRANCH-VERIFY-SUCCESS
+// Covers: CR-03@v2, E93, BRANCH-SIGN-SEED-KEY-SUCCESS@v2, BRANCH-VERIFY-SUCCESS@v2
 // Contract: build_ml_dsa_87_signature_concrete and build_ml_dsa_87_contract_keypair_fixtures execute a full hedged sign and deterministic verify round-trip emitting a signature-byte-free SignatureVerificationProduct.
 // Arrange: built MlDsa87SignatureConcrete, MlDsa87IdentitySeed keypair fixture, and HandshakeAndContentNonEmptyContext message.
 // Act: poll ISignaturePort::sign and ISignaturePort::verify over &dyn ISignaturePort.
@@ -400,7 +414,16 @@ pub struct MlDsa87SignatureConcrete {
     pub(super) scoped_entropy_declaration: EntropyDeclaration,
 }
 
-pub(super) type InternalMlDsa87PrivateKeyReturn = Result<Box<PrivateKey>, MlDsa87Error>;
+pub(super) struct InternalMlDsa87ReconstructedSigningKey {
+    pub(super) sk: Box<PrivateKey>,
+    pub(super) derived_public_key_bytes: [u8; ML_DSA_87_VERIFYING_KEY_BYTES],
+}
+
+pub(super) type InternalMlDsa87PrivateKeyReturn =
+    Result<InternalMlDsa87ReconstructedSigningKey, MlDsa87Error>;
+
+pub(super) type InternalMlDsa87KeyCommitmentReturn =
+    Result<[u8; ML_DSA_87_KEY_COMMITMENT_BYTES], MlDsa87Error>;
 
 pub(super) type InternalMlDsa87SignatureBytesReturn = Result<Vec<u8>, MlDsa87Error>;
 

@@ -1,25 +1,32 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
-     Running unittests src\lib.rs (.agent\worktrees\impl-redb-declaration\target\debug\deps\concrete_envelope_elgamal_bls12_381_arkworks-510a32d37e5b1229.exe)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.94s
+     Running unittests src\lib.rs (.agent\worktrees\fix-resolution-stage-port-telemetry\target\debug\deps\concrete_signature_ml_dsa_87-3002a4117346006a.exe)
 
-running 18 tests
-test error::test_cause::cause_hashing_declaration_error_projects_kind_family_and_pre_effect_disposition ... ok
-test error::test::refusal_detail_orders_deterministically_by_variant_and_fields ... ok
-test error::test::refusal_detail_projections_and_secret_free_display_cover_all_twelve_variants ... ok
-test error::test::error_kind_spellings_and_closed_set_order_are_canonical ... ok
-test error::test_cause_downcast_and_fmt::cause_downcast_inner_member_source_recovers_matching_nested_sources_and_none_otherwise ... ok
-test error::test_cause::cause_concrete_refusal_maps_output_encode_to_pre_effect_and_others_to_value_refusal ... ok
-test error::test_cause::cause_entropy_error_preserves_inner_error_and_maps_all_four_dispositions ... ok
-test error::test::refusal_kind_spellings_and_closed_set_order_are_canonical ... ok
-test error::test_cause::cause_entropy_declaration_error_projects_kind_family_and_pre_effect_disposition ... ok
-test error::test_error_lifecycle::error_accessors_project_every_cause_variant_intact ... ok
-test error::test_cause_downcast_and_fmt::cause_equality_and_secret_free_display_cover_all_five_arms ... ok
-test error::test_error_lifting_and_fmt::error_lifts_into_envelope_error_for_value_refusal_and_pre_effect_failure_with_nested_recovery ... ok
-test error::test_error_lifecycle::error_std_source_exposes_all_four_inner_errors_and_none_for_concrete_refusal ... ok
-test error::test_error_lifecycle::error_new_and_from_params_preserve_accessors_and_nested_downcast ... ok
-test error::test_error_lifecycle::error_consuming_extractors_move_single_use_inputs_and_parts_intact ... ok
-test error::test_cause::cause_hashing_error_preserves_inner_error_and_maps_all_four_dispositions ... ok
-test error::test_error_lifting_and_fmt::dropping_unrecovered_error_and_parts_drops_single_use_and_inner_cause_in_place ... ok
-test error::test_error_lifting_and_fmt::error_and_parts_outer_equality_and_debug_display_are_secret_free ... ok
+running 22 tests
+test concrete::test::try_new_admits_enclosing_entropy_declaration_and_narrows_to_32_bytes ... ok
+test concrete::test::try_new_refuses_inner_entropy_declaration_excluding_32_bytes ... ok
+test concrete::test::accessors_and_debug_render_sealed_metadata_without_leaking_secrets_or_vendor_types ... ok
+test concrete::test_sign::sign_refuses_domain_context_outside_declared_bounds ... ok
+test concrete::test_sign::sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recovery ... ok
+test concrete::test_sign::sign_wraps_receipt_decode_failure_and_recovers_single_use_material ... ok
+test concrete::test_verify::verify_wraps_corrupt_receipt_decode_failure ... ok
+test concrete::test_sign::sign_refuses_malformed_expanded_key_without_calling_entropy ... ok
+test concrete::test_vectors_and_contracts::wycheproof_ml_dsa_87_positive_and_negative_edge_case_vectors ... ok
+test concrete::test_sign_entropy::sign_refuses_unexpected_entropy_draw_form_and_corrupt_draw_receipt ... ok
+test concrete::test_sign::sign_refuses_s40_disallowed_component_commitment_post_decode ... ok
+test concrete::test_key_commitment::sign_refuses_key_commitment_mismatch_for_seed_and_expanded_keys_without_calling_entropy ... ok
+test concrete::test_sign_entropy::sign_preserves_inner_entropy_errors_and_unselected_identifier_with_single_use_recovery ... ok
+test concrete::test_key_commitment::verify_refuses_key_commitment_mismatch_ahead_of_fips204_verification ... ok
+test concrete::test_verify_crypto::verify_refuses_tampered_signature_message_and_context_cryptographically ... ok
+test concrete::test_verify_crypto::verify_refuses_cross_layer_substitution_cross_policy_and_out_of_bounds_context ... ok
+test concrete::test_verify::verify_refuses_pre_decode_receipt_forms_with_exact_slot_mapping ... ok
+test concrete::test_verify::verify_refuses_s40_exclusion_and_signer_commitment_mismatch_post_decode ... ok
+test concrete::test_verify_crypto::verify_emits_signature_byte_free_verification_receipt_with_explicit_nonce_and_zero_entropy ... ok
+test concrete::test_sign_entropy::sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_custody ... ok
+test concrete::test_vectors_and_contracts::nist_acvp_tc52_seed_and_expanded_keys_sign_identically_and_verify_across_contexts ... ok
+test concrete::test_vectors_and_contracts::concrete_passes_signature_port_producer_and_consumer_contract_runners ... ok
 
-test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 44 filtered out; finished in 1.82s
 
