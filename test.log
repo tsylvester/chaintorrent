@@ -1,16 +1,23 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-     Running unittests src\lib.rs (.agent\worktrees\wt-5\target\debug\deps\adapter_at_rest_cipher_aes_gcm-17288b50564c4a54.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running unittests src\lib.rs (.agent\worktrees\wt-6\target\debug\deps\adapter_filesystem_os-ebd6343079899b97.exe)
 
-running 9 tests
-test declaration::test_builders_and_errors::declaration_error_display_and_source_cover_all_variants ... ok
-test declaration::test_validation::validate_inner_entropy_declaration_narrows_enclosing_and_refuses_insufficient_bounds ... ok
-test declaration::test_validation::validate_inner_clock_declaration_narrows_and_refuses_scope_or_missing_form ... ok
-test declaration::test::declaration_and_inner_selection_accessors_project_exact_values ... ok
-test declaration::test::declare_pairwise_only_scope_omits_key_slot_entropy_and_limits_targets_and_contexts ... ok
-test declaration::test_validation::validate_stage_plan_params_checks_port_invariants_then_holder_scope ... ok
-test declaration::test::declare_holder_managed_slot_scope_derives_plaintext_targets_and_inner_selections ... ok
-test declaration::test_validation::validate_plaintext_for_context_enforces_context_policy_and_holder_max_bytes ... ok
-test declaration::test_builders_and_errors::builders_and_function_mock_produce_valid_defaults_and_honor_overrides ... ok
+running 16 tests
+test error::test_detail::failure_detail_from_io_error_confines_kind_and_raw_os_code_without_leaking_message ... ok
+test error::test_detail::from_io_error_kind_falls_back_to_other_for_other_and_unclassified_kinds ... ok
+test error::test_detail::failure_detail_upstream_variants_preserve_typed_source_errors_intact ... ok
+test error::test_member_error::member_error_new_and_inspectors_project_fields_recovery_flags_and_source ... ok
+test error::test_detail::failure_detail_and_admission_error_display_secret_free_and_admission_source_is_none ... ok
+test error::test::closed_error_identifiers_order_strictly_ascending_across_all_and_btreeset ... ok
+test error::test_detail::from_io_error_kind_maps_all_eighteen_named_categories ... ok
+test error::test_member_error::member_error_post_custody_into_recovered_inputs_and_into_parts_yield_none ... ok
+test error::test_detail::failure_detail_local_variants_project_exact_kinds_and_return_none_source ... ok
+test error::test::closed_error_identifiers_round_trip_names_and_wire_codes_and_refuse_invalid_boundaries ... ok
+test error::test_member_error::member_error_pre_custody_into_recovered_inputs_and_into_parts_extract_wrappers_intact ... ok
+test error::test_member_error_lifting::member_error_into_filesystem_error_lifts_post_custody_without_recovered_inputs ... ok
+test error::test_member_error_lifting::test_support_builders_produce_valid_defaults_and_apply_overrides ... ok
+test error::test_member_error::typed_disposition_widens_all_four_dispositions_and_confines_recovered_inputs_to_pre_custody ... ok
+test error::test_member_error_lifting::member_error_debug_display_omit_secrets_and_partial_eq_compares_all_fields ... ok
+test error::test_member_error_lifting::member_error_into_filesystem_error_lifts_pre_custody_recovery_and_preserves_downcast ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.00s
 

@@ -1,13 +1,12 @@
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-   Doc-tests adapter_at_rest_cipher_aes_gcm
+   Doc-tests adapter_filesystem_os
 
-running 5 tests
-test packages\adapter-at-rest-cipher-aes-gcm\src\declaration\mod.rs - declaration::declare_aes_256_gcm_at_rest_cipher (line 369) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\declaration\interface.rs - declaration::interface::Aes256GcmInnerClockSelection (line 160) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\declaration\interface.rs - declaration::interface::Aes256GcmAtRestDeclaration (line 261) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\declaration\interface.rs - declaration::interface::Aes256GcmInnerEntropySelection (line 58) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\declaration\interface.rs - declaration::interface::Aes256GcmAtRestDeclarationError (line 402) ... ok
+running 4 tests
+test packages\adapter-filesystem-os\src\error\interface_identifiers.rs - error::interface_identifiers::OsIoFailureKind (line 108) ... ok
+test packages\adapter-filesystem-os\src\error\interface.rs - error::interface::OsFilesystemFailureDetail (line 50) ... ok
+test packages\adapter-filesystem-os\src\error\interface.rs - error::interface::OsFilesystemError (line 265) ... ok
+test packages\adapter-filesystem-os\src\error\interface_identifiers.rs - error::interface_identifiers::OsFilesystemErrorDomain (line 11) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.02s
 
-all doctests ran in 1.80s; merged doctests compilation took 1.67s
+all doctests ran in 2.48s; merged doctests compilation took 2.36s
