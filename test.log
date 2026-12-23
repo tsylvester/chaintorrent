@@ -1,95 +1,112 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-signature-port-telemetry\packages\signature-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.14s
+   Compiling adapter-clock-os v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-clock-os-error\packages\adapter-clock-os)
+warning: associated items `from_system_time_error`, `from_os_io_error`, and `syscall_diagnostic` are never used
+   --> packages\adapter-clock-os\src\error\mod.rs:284:19
+    |
+272 | impl OsClockError {
+    | ----------------- associated items in this implementation
+...
+284 |     pub(crate) fn from_system_time_error(params: OsClockSystemTimeErrorParams<'_>) -> Self {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^
+...
+299 |     pub(crate) fn from_os_io_error(params: OsClockIoErrorParams<'_>) -> Self {
+    |                   ^^^^^^^^^^^^^^^^
+...
+356 |     pub(crate) const fn syscall_diagnostic(&self) -> Option<OsClockSyscallDiagnostic> {
+    |                         ^^^^^^^^^^^^^^^^^^
+    |
+    = note: requested on the command line with `-W dead-code`
+
+warning: variants `SystemTimeUnderflow` and `OsIo` are never constructed
+   --> packages\adapter-clock-os\src\error\interface.rs:187:5
+    |
+185 | pub(crate) enum OsClockSyscallDiagnostic {
+    |                 ------------------------ variants in this enum
+186 |     /// Saturating millisecond underflow delta captured from [`SystemTimeError::duration`].
+187 |     SystemTimeUnderflow {
+    |     ^^^^^^^^^^^^^^^^^^^
+...
+192 |     OsIo {
+    |     ^^^^
+    |
+    = note: `OsClockSyscallDiagnostic` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: struct `OsClockSystemTimeErrorParams` is never constructed
+   --> packages\adapter-clock-os\src\error\interface.rs:200:19
+    |
+200 | pub(crate) struct OsClockSystemTimeErrorParams<'a> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `OsClockIoErrorParams` is never constructed
+   --> packages\adapter-clock-os\src\error\interface.rs:209:19
+    |
+209 | pub(crate) struct OsClockIoErrorParams<'a> {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: field `syscall_diagnostic` is never read
+   --> packages\adapter-clock-os\src\error\interface.rs:317:16
+    |
+315 | pub struct OsClockError {
+    |            ------------ field in this struct
+316 |     pub(super) detail: OsClockErrorDetail,
+317 |     pub(super) syscall_diagnostic: Option<OsClockSyscallDiagnostic>,
+    |                ^^^^^^^^^^^^^^^^^^
+    |
+    = note: `OsClockError` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: `adapter-clock-os` (lib) generated 5 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
 ────────────
- Nextest run ID 8ddf8142-b172-4b92-bac2-35af1ef0d182 with nextest profile: measure
-    Starting 87 tests across 1 binary
-        PASS [   0.705s] ( 1/87) signature-port acceptance::test_stage_and_slot_refusals::accept_signature_forms_refuses_operation_mismatch
-        PASS [   0.705s] ( 2/87) signature-port call::test_contract_diagnostics::standalone_function_mocks_and_builders_return_valid_defaults
-        PASS [   0.715s] ( 3/87) signature-port acceptance::test::persistent_custody_form_projects_secret_form_and_omits_single_use_form
-        PASS [   0.730s] ( 4/87) signature-port call::test_call_execution::call_signature_surfaces_member_errors_intact_with_downcast_recovery_and_telemetry
-        PASS [   0.731s] ( 5/87) signature-port acceptance::test_stage_and_slot_refusals::accept_signature_forms_refuses_scheme_disallowed_for_layer
-        PASS [   0.757s] ( 6/87) signature-port acceptance::test_custody_verify_and_message_refusals::accept_signature_forms_refuses_verify_slot_and_message_transcript_mismatches
-        PASS [   0.764s] ( 7/87) signature-port call::test_call_dispatch::call_signature_refuses_operation_and_slot_form_mismatches_before_port_delegation
-        PASS [   0.773s] ( 8/87) signature-port call::test_contract_diagnostics::contract_identifiers_fixture_debug_and_violation_diagnostics_are_exact_and_secret_free
-        PASS [   0.775s] ( 9/87) signature-port acceptance::test_ordering_and_success::accept_signature_forms_admits_valid_secp256k1_verify_stage_with_explicit_verifying_key
-        PASS [   0.775s] (10/87) signature-port acceptance::test::input_and_emitted_output_forms_project_operation_scheme_and_inheritance
-        PASS [   0.789s] (11/87) signature-port acceptance::test::composition_refusal_display_is_secret_free_and_source_is_none_across_all_variants
-        PASS [   0.789s] (12/87) signature-port acceptance::test_bindings_and_provenance::accept_signature_forms_enforces_s40_composite_component_provenance_and_bidirectional_non_reuse
-        PASS [   0.788s] (13/87) signature-port call::test_call_execution::call_signature_executes_send_sign_and_verify_futures_and_emits_info_telemetry
-        PASS [   0.789s] (14/87) signature-port acceptance::test_stage_and_slot_refusals::accept_signature_forms_refuses_disallowed_context_policy_for_layer_and_scheme
-        PASS [   0.809s] (15/87) signature-port acceptance::test_stage_and_slot_refusals::accept_signature_forms_refuses_mismatched_or_unaccepted_signing_key_forms
-        PASS [   0.811s] (16/87) signature-port call::test_consumer_contract::consumer_contract_runner_refuses_invalid_preconditions_and_keypair_fixtures
-        PASS [   0.836s] (17/87) signature-port acceptance::test_custody_verify_and_message_refusals::accept_signature_forms_refuses_invalid_signing_custody_forms
-        PASS [   0.848s] (18/87) signature-port acceptance::test_bindings_and_provenance::accept_signature_forms_refuses_zero_oversized_and_signer_mismatched_provenance
-        PASS [   0.895s] (19/87) signature-port acceptance::test_ordering_and_success::accept_signature_forms_admits_valid_sign_stage_with_single_use_custody_and_composite_provenance
-        PASS [   0.943s] (20/87) signature-port acceptance::test_stage_and_slot_refusals::accept_signature_forms_refuses_collaborator_set_mismatch
-        PASS [   0.943s] (21/87) signature-port call::test::sign_call_input_projects_forms_and_recovers_single_use_material
-        PASS [   0.949s] (22/87) signature-port call::test::call_output_projects_operation_emitted_form_and_scheme_id
-        PASS [   0.949s] (23/87) signature-port acceptance::test_bindings_and_provenance::accept_signature_forms_refuses_incompatible_protocol_form_bindings
-        PASS [   0.952s] (24/87) signature-port acceptance::test_ordering_and_success::closed_set_enums_and_ordered_bundles_follow_canonical_derived_ord
-        PASS [   0.970s] (25/87) signature-port call::test::closed_set_and_ordered_bundles_satisfy_canonical_total_order
-        PASS [   0.970s] (26/87) signature-port call::test_call_dispatch::call_signature_refuses_unselected_identifier_preserving_single_use_and_telemetry
-        PASS [   0.971s] (27/87) signature-port call::test::verify_call_input_projects_explicit_verifying_key_forms_and_no_recovery
-        PASS [   0.972s] (28/87) signature-port acceptance::test_stage_and_slot_refusals::accept_signature_forms_denies_pq_rotation_and_migration_authority_outside_mldsa87
-        PASS [   0.971s] (29/87) signature-port call::test::debug_formatting_emits_sorted_member_keys_and_omits_secret_bytes
-        PASS [   0.971s] (30/87) signature-port call::test_consumer_contract::consumer_contract_runner_passes_across_pq_composite_secp256k1_and_nist_members
-        PASS [   0.996s] (31/87) signature-port acceptance::test::single_use_custody_form_projects_single_use_and_optional_secret_form
-        PASS [   0.266s] (32/87) signature-port declaration::test::closed_sets_and_ordered_records_ascend_deterministically
-        PASS [   0.293s] (33/87) signature-port call::test_producer_contract::producer_contract_runner_refuses_invalid_preconditions_and_keypair_fixtures
-        PASS [   0.335s] (34/87) signature-port call::test_producer_contract::producer_contract_runner_passes_across_pq_composite_and_classical_members
-        PASS [   0.336s] (35/87) signature-port declaration::test::identifiers_round_trip_spellings_and_nonzero_wire_codes_and_refuse_unknowns
-        PASS [   0.319s] (36/87) signature-port declaration::test_infallible_plan_and_declaration::infallible_member_declaration_new_projects_all_eight_scheme_forms_without_matching_member_identifier
-        PASS [   0.524s] (37/87) signature-port declaration::test_scheme_bounds::byte_width_bounds_validate_intervals_and_membership
-        PASS [   0.707s] (38/87) signature-port declaration::test_layers_and_descriptors::layer_context_replay_and_secret_material_policies_hold
-        PASS [   0.623s] (39/87) signature-port declaration::test_public_products::public_products_encode_inspect_decode_and_refuse_malformed_wire_frames
-        PASS [   0.736s] (40/87) signature-port declaration::test_layers_and_descriptors::replay_binding_projects_modes_and_enforces_layer_and_nonzero_rotation_invariants
-        PASS [   0.793s] (41/87) signature-port declaration::test_narrowed_slots_and_plan_forms::narrowed_closed_sets_and_scheme_declaration_forms_ascend_deterministically
-        PASS [   0.651s] (42/87) signature-port declaration::test_scheme_bounds::scheme_collaborator_isolation_and_discrete_key_widths_hold_across_all_eight_schemes
-        PASS [   0.639s] (43/87) signature-port error::test::error_identifiers_map_every_variant_to_distinct_canonical_snake_case_spellings
-        PASS [   0.659s] (44/87) signature-port declaration::test_signing_key_and_single_use::signing_key_and_single_use_material_encode_inspect_decode_and_render_secret_free
-        PASS [   0.822s] (45/87) signature-port declaration::test_narrowed_slots_and_plan_forms::input_slots_narrow_for_sign_and_verify_and_round_trip_spellings_and_widenings
-        PASS [   0.647s] (46/87) signature-port error::test::error_identifiers_map_every_variant_to_distinct_nonzero_u8_wire_codes
-        PASS [   0.822s] (47/87) signature-port declaration::test_plan_declaration_and_conformance::stage_plan_params_enforce_context_replay_and_s40_exclusion_bounds
-        PASS [   0.723s] (48/87) signature-port declaration::test_public_products::public_products_try_new_refuse_violated_domain_invariants
-        PASS [   0.671s] (49/87) signature-port error::test::error_identifiers_refuse_zero_and_out_of_range_u8_wire_codes
-        PASS [   0.696s] (50/87) signature-port error::test_classifications_and_order::closed_set_error_identifiers_are_strictly_ascending_under_ord_and_wire_code
-        PASS [   0.845s] (51/87) signature-port declaration::test_public_product_digests::public_products_compute_domain_separated_and_chunked_kmac256_digests_and_refuse_invalid_params
-        PASS [   0.616s] (52/87) signature-port error::test_diagnostics_and_build_error::signature_error_debug_and_display_emit_identifier_spellings_and_zero_secret_bytes
-        PASS [   0.913s] (53/87) signature-port declaration::test_malformed_single_use::malformed_single_use_signing_material_generator_refuses_all_fourteen_forms
-        PASS [   0.933s] (54/87) signature-port declaration::test_layers_and_descriptors::form_descriptors_project_static_metadata_inheritance_and_boundary_admissions
-        PASS [   0.943s] (55/87) signature-port declaration::test_infallible_plan_and_declaration::non_empty_context_bounds_policy_bounds_exclusions_and_infallible_stage_plan_new_hold
-        PASS [   0.194s] (56/87) signature-port error::test_infallible_new::new_constructs_sign_pre_effect_errors_infallibly_and_preserves_signing_material
-        PASS [   0.652s] (57/87) signature-port error::test_classifications_and_order::signature_disposition_narrows_exhaustively_and_projects_pre_effect_spellings_and_widening
-        PASS [   0.953s] (58/87) signature-port declaration::test_layers_and_descriptors::layer_role_admits_exact_declared_schemes_per_layer
-        PASS [   0.246s] (59/87) signature-port error::test_equality_and_diagnostics::signature_error_outer_equality_detects_mismatches_across_metadata_cause_and_secret_bytes
-        PASS [   0.248s] (60/87) signature-port error::test_equality_and_diagnostics::signature_error_outer_equality_matches_refusal_details_opaque_boundary_and_signing_material
-        PASS [   0.979s] (61/87) signature-port declaration::test_plan_declaration_and_conformance::conformance_runner_replays_regressions_detects_violations_and_passes_all_forms_and_fuzz_fixtures
-        PASS [   0.258s] (62/87) signature-port error::test_infallible_new::new_constructs_sign_without_recovery_errors_across_every_sign_cause
-        PASS [   0.277s] (63/87) signature-port error::test_projections_and_downcast::signature_error_inspects_and_recovers_single_use_signing_material_at_most_once
-        PASS [   0.955s] (64/87) signature-port error::test::error_identifiers_refuse_unrecognized_names_under_each_owning_domain
-        PASS [   0.956s] (65/87) signature-port error::test::error_identifiers_admit_every_declared_name_via_try_from_name_and_try_from_str
-        PASS [   0.978s] (66/87) signature-port declaration::test_signing_key_and_single_use::signing_key_and_single_use_keyed_digest_commit_recovery_and_slot_dispatch_hold
-        PASS [   0.972s] (67/87) signature-port error::test::error_identifiers_admit_every_declared_u8_wire_code_via_try_from_wire_code_and_try_from_u8
-        PASS [   0.973s] (68/87) signature-port declaration::test_signing_key_and_single_use::signing_key_try_new_refuses_violated_key_and_s40_invariants
-        PASS [   0.943s] (69/87) signature-port error::test_classifications_and_order::refusal_detail_and_error_cause_project_exact_closed_kinds
-        PASS [   0.910s] (70/87) signature-port error::test_classifications_and_order::signature_disposition_gates_single_use_recovery_to_pre_effect_dispositions
-        PASS [   1.152s] (71/87) signature-port declaration::test_plan_declaration_and_conformance::member_declaration_validates_strictly_by_scheme_id_without_matching_member_identifier
-        PASS [   0.350s] (72/87) signature-port error::test_try_new_and_recovery::try_new_admits_valid_member_source_and_refusal_detail_configurations
-        PASS [   0.358s] (73/87) signature-port error::test_projections_and_downcast::signature_error_preserves_opaque_member_source_downcasting_and_refusal_detail_separation
-        PASS [   0.370s] (74/87) signature-port error::test_projections_and_downcast::signature_error_projects_metadata_and_exhaustive_safe_recovery_actions
-        PASS [   0.314s] (75/87) signature-port error::test_try_new_and_recovery::try_new_refuses_single_use_signing_material_on_non_recoverable_dispositions
-        PASS [   0.513s] (76/87) signature-port error::test_diagnostics_and_build_error::validation_reason_and_build_error_format_secret_free_and_recover_signing_material
-        PASS [   0.323s] (77/87) signature-port error::test_try_new_and_recovery::try_new_refuses_disallowed_input_slots_for_sign_and_verify_operations
-        PASS [   0.400s] (78/87) signature-port error::test_infallible_new::new_constructs_verify_errors_across_every_verify_slot_and_cause
-        PASS [   0.311s] (79/87) signature-port port::test_dynamic_dispatch::isignature_port_dispatches_dynamically_across_ref_box_and_arc_for_all_eight_schemes
-        PASS [   0.326s] (80/87) signature-port error::test_try_new_and_recovery::try_new_refuses_single_use_signing_material_on_verify_operation
-        PASS [   0.332s] (81/87) signature-port error::test_try_new_and_recovery::try_new_refuses_unselected_identifier_mismatch_and_preserves_signing_material
-        PASS [   0.321s] (82/87) signature-port port::test_refusal_and_recovery::isignature_port_fails_closed_with_whole_errors_opaque_downcast_and_single_use_recovery
-        PASS [   0.326s] (83/87) signature-port port::test_payload_and_builders::port_builders_align_defaults_and_partial_overrides_across_schemes_layers_and_commitments
-        PASS [   0.322s] (84/87) signature-port port::test_payload_and_builders::sign_and_verify_types_satisfy_send_sync_static_and_form_descriptor_only_debug
-        PASS [   0.381s] (85/87) signature-port error::test_try_new_and_recovery::try_new_refuses_single_use_signing_material_on_replayed_or_already_claimed_refusals
-        PASS [   9.171s] (86/87) signature-port call::test_consumer_contract::consumer_contract_runner_detects_and_shrinks_acceptance_bounds_and_refusal_violations
-        PASS [  31.368s] (87/87) signature-port call::test_producer_contract::producer_contract_runner_detects_and_synchronously_shrinks_output_violations
+ Nextest run ID 3e0c4149-ea7a-44de-b002-742592e80e8e with nextest profile: measure
+    Starting 46 tests across 1 binary
+        PASS [   0.601s] ( 1/46) adapter-clock-os error::test::os_clock_failure_kind_name_and_disposition_classify_all_eight_variants
+        PASS [   0.607s] ( 2/46) adapter-clock-os error::test::os_clock_error_detail_kind_classifies_all_eight_variants
+        PASS [   0.607s] ( 3/46) adapter-clock-os error::test_accessors_and_conversions::os_clock_error_operation_returns_some_for_local_and_form_variants_and_none_for_clock_declaration
+        PASS [   0.640s] ( 4/46) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_refuses_least_canonical_form_absent_from_parent
+        PASS [   0.668s] ( 5/46) adapter-clock-os error::test_diagnostics_and_traits::os_clock_error_source_exposes_only_clock_declaration_and_returns_none_for_local_variants
+        PASS [   0.668s] ( 6/46) adapter-clock-os error::test_diagnostics_and_traits::os_clock_error_display_renders_canonical_names_bounds_and_omits_syscall_diagnostic
+        PASS [   0.693s] ( 7/46) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_refuses_widening_and_cross_domain_jumps_before_form_inspection
+        PASS [   0.722s] ( 8/46) adapter-clock-os error::test_diagnostics_and_traits::from_system_time_error_confines_underflow_millis_without_leaking_stdlib_type
+        PASS [   0.723s] ( 9/46) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_retains_forms_and_minimum_scope_when_none_supplied
+        PASS [   0.765s] (10/46) adapter-clock-os settings::test::payload_try_from_refuses_objects_exceeding_max_settings_keys_ahead_of_key_scan
+        PASS [   0.783s] (11/46) adapter-clock-os error::test::closed_set_ordering_matches_all_and_reconstructs_from_reversed_btreeset
+        PASS [   0.782s] (12/46) adapter-clock-os settings::test::payload_try_from_refuses_unknown_keys_ahead_of_value_parsing
+        PASS [   0.810s] (13/46) adapter-clock-os error::test_diagnostics_and_traits::os_clock_error_partial_eq_compares_detail_and_ignores_private_syscall_diagnostic
+        PASS [   0.820s] (14/46) adapter-clock-os error::test::os_clock_domain_name_and_all_map_all_three_variants_to_distinct_spellings
+        PASS [   0.823s] (15/46) adapter-clock-os declaration::test::declare_os_clock_admits_settings_scope_and_computes_exact_lattice_minimum_scope
+        PASS [   0.823s] (16/46) adapter-clock-os settings::test::payload_try_from_refuses_missing_required_authority_scope
+        PASS [   0.824s] (17/46) adapter-clock-os error::test_diagnostics_and_traits::os_clock_error_debug_formats_public_fields_and_omits_private_syscall_diagnostic
+        PASS [   0.833s] (18/46) adapter-clock-os settings::test::setting_key_from_name_refuses_unknown_spellings
+        PASS [   0.834s] (19/46) adapter-clock-os error::test_accessors_and_conversions::os_clock_error_into_clock_error_and_from_preserve_disposition_and_opaque_member_source
+        PASS [   0.834s] (20/46) adapter-clock-os declaration::test::static_constants_and_four_slot_function_signature_match_declared_invariants
+        PASS [   0.833s] (21/46) adapter-clock-os settings::test::payload_try_from_refuses_all_non_object_json_values
+        PASS [   0.834s] (22/46) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_narrows_subset_forms_and_recomputes_minimum_scope
+        PASS [   0.834s] (23/46) adapter-clock-os declaration::test::declare_os_clock_propagates_clock_declaration_validation_refusals_unchanged
+        PASS [   0.844s] (24/46) adapter-clock-os error::test_diagnostics_and_traits::from_os_io_error_confines_raw_os_error_for_some_and_none_errnos
+        PASS [   0.844s] (25/46) adapter-clock-os declaration::test::os_clock_declaration_accessors_expose_exact_sealed_clock_declaration_and_flags
+        PASS [   0.249s] (26/46) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_admits_explicit_deadlines_and_matches_function_signature
+        PASS [   0.859s] (27/46) adapter-clock-os declaration::test::declare_os_clock_admits_permitted_narrowed_scope
+        PASS [   0.236s] (28/46) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_applies_default_deadline_when_omitted
+        PASS [   0.876s] (29/46) adapter-clock-os settings::test::setting_key_from_name_admits_canonical_spellings
+        PASS [   0.886s] (30/46) adapter-clock-os error::test_accessors_and_conversions::os_clock_error_new_and_accessors_report_identifier_detail_kind_disposition_and_none_diagnostic
+        PASS [   0.228s] (31/46) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_refuses_every_widening_authority_scope_pair
+        PASS [   0.897s] (32/46) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_propagates_clock_declaration_invalid_refusals_fail_closed
+        PASS [   0.237s] (33/46) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_refuses_out_of_bounds_call_deadlines
+        PASS [   0.213s] (34/46) adapter-clock-os settings::test_admit_and_errors::valid_and_malformed_settings_generators_and_proptest_strategies_conform
+        PASS [   0.937s] (35/46) adapter-clock-os declaration::test_narrowing_and_errors::os_clock_declaration_error_display_source_and_thread_safety_hold
+        PASS [   0.968s] (36/46) adapter-clock-os declaration::test::declare_os_clock_refuses_authority_scope_widening_and_cross_domain_jumps
+        PASS [   0.301s] (37/46) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_propagates_payload_refusals_before_ceiling_or_bounds
+        PASS [   0.987s] (38/46) adapter-clock-os error::test_accessors_and_conversions::os_clock_error_from_clock_declaration_wraps_upstream_refusal_unchanged
+        PASS [   0.393s] (39/46) adapter-clock-os settings::test::setting_key_satisfies_canonical_closed_set_ord_and_btreeset_order
+        PASS [   0.219s] (40/46) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_non_string_authority_scope_values
+        PASS [   0.414s] (41/46) adapter-clock-os settings::test::setting_key_name_and_operational_constants_match_declared_bounds
+        PASS [   0.305s] (42/46) adapter-clock-os settings::test_admit_and_errors::configuration_refusal_display_and_error_source_cover_all_nine_variants
+        PASS [   0.271s] (43/46) adapter-clock-os settings::test_payload_values::payload_try_from_narrows_valid_documents_with_omitted_and_explicit_deadlines
+        PASS [   0.218s] (44/46) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_unknown_authority_scope_and_preserves_declaration_error
+        PASS [   0.239s] (45/46) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_overlong_authority_scope_spellings_by_utf8_byte_length
+        PASS [   0.278s] (46/46) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_all_non_u64_call_deadline_millis_values
 ────────────
-     Summary [  32.075s] 87 tests run: 87 passed, 0 skipped
+     Summary [   1.062s] 46 tests run: 46 passed, 0 skipped

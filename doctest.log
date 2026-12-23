@@ -1,27 +1,77 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
-   Doc-tests signature_port
+warning: associated items `from_system_time_error`, `from_os_io_error`, and `syscall_diagnostic` are never used
+   --> packages\adapter-clock-os\src\error\mod.rs:284:19
+    |
+272 | impl OsClockError {
+    | ----------------- associated items in this implementation
+...
+284 |     pub(crate) fn from_system_time_error(params: OsClockSystemTimeErrorParams<'_>) -> Self {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^
+...
+299 |     pub(crate) fn from_os_io_error(params: OsClockIoErrorParams<'_>) -> Self {
+    |                   ^^^^^^^^^^^^^^^^
+...
+356 |     pub(crate) const fn syscall_diagnostic(&self) -> Option<OsClockSyscallDiagnostic> {
+    |                         ^^^^^^^^^^^^^^^^^^
+    |
+    = note: requested on the command line with `-W dead-code`
 
-running 19 tests
-test packages\signature-port\src\declaration\interface_error.rs - declaration::interface_error::SignatureDeclarationError (line 30) ... ok
-test packages\signature-port\src\call\interface.rs - call::interface::SignatureCallDeps (line 21) ... ok
-test packages\signature-port\src\declaration\interface_products.rs - declaration::interface_products::SignatureMemberDeclaration (line 432) ... ok
-test packages\signature-port\src\declaration\interface_plan_and_forms.rs - declaration::interface_plan_and_forms::SignatureStagePlanParamsFromTypedParams (line 79) ... ok
-test packages\signature-port\src\acceptance\mod.rs - acceptance::accept_signature_forms (line 310) ... ok
-test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureLayerRole (line 440) ... ok
-test packages\signature-port\src\acceptance\interface.rs - acceptance::interface::SignatureEmittedOutputForm (line 191) ... ok
-test packages\signature-port\src\call\interface.rs - call::interface::SignatureCallInput (line 289) ... ok
-test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureSignInputSlot (line 350) ... ok
-test packages\signature-port\src\declaration\interface_products.rs - declaration::interface_products::SingleUseSigningMaterial (line 98) ... ok
-test packages\signature-port\src\error\interface.rs - error::interface::SignatureDisposition (line 37) ... ok
-test packages\signature-port\src\acceptance\interface.rs - acceptance::interface::SignatureSigningCustodyForm (line 45) ... ok
-test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureByteWidthBounds (line 155) ... ok
-test packages\signature-port\src\declaration\interface_plan_and_forms.rs - declaration::interface_plan_and_forms::SignatureSchemeDeclarationForms (line 252) ... ok
-test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureIdentifier (line 242) ... ok
-test packages\signature-port\src\error\interface.rs - error::interface::SignatureError (line 352) ... ok
-test packages\signature-port\src\port\interface.rs - port::interface::SignatureSignPayload (line 35) ... ok
-test packages\signature-port\src\port\interface.rs - port::interface::ISignaturePort (line 166) ... ok
-test packages\signature-port\src\error\mod.rs - error::SignatureError::new (line 199) ... ok
+warning: variants `SystemTimeUnderflow` and `OsIo` are never constructed
+   --> packages\adapter-clock-os\src\error\interface.rs:187:5
+    |
+185 | pub(crate) enum OsClockSyscallDiagnostic {
+    |                 ------------------------ variants in this enum
+186 |     /// Saturating millisecond underflow delta captured from [`SystemTimeError::duration`].
+187 |     SystemTimeUnderflow {
+    |     ^^^^^^^^^^^^^^^^^^^
+...
+192 |     OsIo {
+    |     ^^^^
+    |
+    = note: `OsClockSyscallDiagnostic` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
 
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+warning: struct `OsClockSystemTimeErrorParams` is never constructed
+   --> packages\adapter-clock-os\src\error\interface.rs:200:19
+    |
+200 | pub(crate) struct OsClockSystemTimeErrorParams<'a> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-all doctests ran in 3.03s; merged doctests compilation took 2.84s
+warning: struct `OsClockIoErrorParams` is never constructed
+   --> packages\adapter-clock-os\src\error\interface.rs:209:19
+    |
+209 | pub(crate) struct OsClockIoErrorParams<'a> {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: field `syscall_diagnostic` is never read
+   --> packages\adapter-clock-os\src\error\interface.rs:317:16
+    |
+315 | pub struct OsClockError {
+    |            ------------ field in this struct
+316 |     pub(super) detail: OsClockErrorDetail,
+317 |     pub(super) syscall_diagnostic: Option<OsClockSyscallDiagnostic>,
+    |                ^^^^^^^^^^^^^^^^^^
+    |
+    = note: `OsClockError` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: `adapter-clock-os` (lib) generated 5 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+   Doc-tests adapter_clock_os
+
+running 14 tests
+test packages\adapter-clock-os\src\declaration\mod.rs - declaration::OsClockDeclaration::narrow_authority_scope (line 380) ... ok
+test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockError (line 229) ... ok
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettings (line 183) ... ok
+test packages\adapter-clock-os\src\declaration\interface.rs - declaration::interface::OsClockDeclarationError (line 165) ... ok
+test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockFailureKind (line 49) ... ok
+test packages\adapter-clock-os\src\declaration\mod.rs - declaration::declare_os_clock (line 167) ... ok
+test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockError (line 279) ... ok
+test packages\adapter-clock-os\src\declaration\interface.rs - declaration::interface::OsClockDeclaration (line 67) ... ok
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettingsPayload (line 77) ... ok
+test packages\adapter-clock-os\src\settings\mod.rs - settings::admit_os_clock_settings (line 266) ... ok
+test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockErrorDetail (line 107) ... ok
+test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockDomain (line 14) ... ok
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockConfigurationRefusal (line 233) ... ok
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettingKey (line 35) ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+all doctests ran in 1.27s; merged doctests compilation took 1.14s

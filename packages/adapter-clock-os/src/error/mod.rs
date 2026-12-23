@@ -157,3 +157,317 @@
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set members of `OsClockDomain` or `OsClockFailureKind` are compared via `PartialOrd`/`Ord` or collected into `BTreeSet`.
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration order matching its `ALL` slice. Dependency: none.
 //!   Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_accessors_and_conversions;
+#[cfg(test)]
+mod test_diagnostics_and_traits;
+
+use std::error::Error;
+use std::fmt;
+
+use clock_port::declaration::{ClockDeclarationError, ClockIdentifier, ClockOperationKind};
+use clock_port::error::{
+    ClockDisposition, ClockError, ClockErrorCause, ClockErrorConstructorParams,
+};
+
+use crate::declaration::{
+    OS_CLOCK_IDENTIFIER, OS_CLOCK_MAX_REPRESENTABLE_MILLIS, OS_CLOCK_MIN_WALL_CLOCK_UNIX_MILLIS,
+};
+
+pub use self::interface::{
+    OsClockDomain, OsClockError, OsClockErrorConstructorParams, OsClockErrorDetail,
+    OsClockFailureKind,
+};
+pub(crate) use self::interface::{
+    OsClockIoErrorParams, OsClockSyscallDiagnostic, OsClockSystemTimeErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    OsClockErrorConstructorParamsOverrides, build_os_clock_error,
+    build_os_clock_error_constructor_params,
+};
+
+impl OsClockDomain {
+    /// Complete ordered array of all three closed [`OsClockDomain`] variants.
+    pub const ALL: [Self; 3] = [Self::Wall, Self::Monotonic, Self::RetryTimer];
+
+    /// Returns the canonical snake-case spelling for this operating-system clock domain.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Wall => "wall",
+            Self::Monotonic => "monotonic",
+            Self::RetryTimer => "retry_timer",
+        }
+    }
+}
+
+impl OsClockFailureKind {
+    /// Complete ordered array of all eight closed [`OsClockFailureKind`] variants.
+    pub const ALL: [Self; 8] = [
+        Self::AuthorityScopeExceeded,
+        Self::UnacceptedRequestForm,
+        Self::ClockDeclaration,
+        Self::CallDeadlineExceeded,
+        Self::OperationCancelled,
+        Self::WallClockBeforeUnixEpoch,
+        Self::ReadingOutOfRange,
+        Self::TimerUnavailable,
+    ];
+
+    /// Returns the canonical snake-case spelling for this adapter failure classification.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::AuthorityScopeExceeded => "authority_scope_exceeded",
+            Self::UnacceptedRequestForm => "unaccepted_request_form",
+            Self::ClockDeclaration => "clock_declaration",
+            Self::CallDeadlineExceeded => "call_deadline_exceeded",
+            Self::OperationCancelled => "operation_cancelled",
+            Self::WallClockBeforeUnixEpoch => "wall_clock_before_unix_epoch",
+            Self::ReadingOutOfRange => "reading_out_of_range",
+            Self::TimerUnavailable => "timer_unavailable",
+        }
+    }
+
+    /// Maps this closed adapter failure kind totally onto its concrete-independent [`ClockDisposition`].
+    #[must_use]
+    pub const fn disposition(self) -> ClockDisposition {
+        match self {
+            Self::AuthorityScopeExceeded | Self::UnacceptedRequestForm | Self::ClockDeclaration => {
+                ClockDisposition::ValueRefusal
+            }
+            Self::CallDeadlineExceeded
+            | Self::OperationCancelled
+            | Self::WallClockBeforeUnixEpoch
+            | Self::ReadingOutOfRange
+            | Self::TimerUnavailable => ClockDisposition::PreEffectFailure,
+        }
+    }
+}
+
+impl OsClockErrorDetail {
+    /// Classifies this public failure detail into its copyable [`OsClockFailureKind`].
+    #[must_use]
+    pub const fn kind(self) -> OsClockFailureKind {
+        match self {
+            Self::AuthorityScopeExceeded { .. } => OsClockFailureKind::AuthorityScopeExceeded,
+            Self::UnacceptedRequestForm { .. } => OsClockFailureKind::UnacceptedRequestForm,
+            Self::ClockDeclaration(_) => OsClockFailureKind::ClockDeclaration,
+            Self::CallDeadlineExceeded { .. } => OsClockFailureKind::CallDeadlineExceeded,
+            Self::OperationCancelled { .. } => OsClockFailureKind::OperationCancelled,
+            Self::WallClockBeforeUnixEpoch { .. } => OsClockFailureKind::WallClockBeforeUnixEpoch,
+            Self::ReadingOutOfRange { .. } => OsClockFailureKind::ReadingOutOfRange,
+            Self::TimerUnavailable { .. } => OsClockFailureKind::TimerUnavailable,
+        }
+    }
+}
+
+impl OsClockError {
+    /// Constructs a uniquely owned thread-safe [`OsClockError`] from [`OsClockErrorConstructorParams`] with zero internal OS syscall diagnostic.
+    #[must_use]
+    pub const fn new(params: OsClockErrorConstructorParams) -> Self {
+        Self {
+            detail: params.detail,
+            syscall_diagnostic: None,
+        }
+    }
+
+    /// Constructs a pre-effect [`OsClockError`] confining a pre-epoch [`std::time::SystemTimeError`] underflow duration internally without exposing the stdlib type publicly.
+    #[must_use]
+    pub(crate) fn from_system_time_error(params: OsClockSystemTimeErrorParams<'_>) -> Self {
+        let underflow_millis =
+            u64::try_from(params.source.duration().as_millis()).unwrap_or(u64::MAX);
+        Self {
+            detail: OsClockErrorDetail::WallClockBeforeUnixEpoch {
+                operation: params.operation,
+            },
+            syscall_diagnostic: Some(OsClockSyscallDiagnostic::SystemTimeUnderflow {
+                underflow_millis,
+            }),
+        }
+    }
+
+    /// Constructs a pre-effect [`OsClockError`] confining a [`std::io::Error`] raw platform errno internally without storing or exposing `std::io::Error`.
+    #[must_use]
+    pub(crate) fn from_os_io_error(params: OsClockIoErrorParams<'_>) -> Self {
+        let raw_os_error = params.source.raw_os_error();
+        Self {
+            detail: OsClockErrorDetail::TimerUnavailable {
+                domain: params.domain,
+                operation: params.operation,
+            },
+            syscall_diagnostic: Some(OsClockSyscallDiagnostic::OsIo { raw_os_error }),
+        }
+    }
+
+    /// Returns the fixed `adapter-clock-os` member identifier ([`OS_CLOCK_IDENTIFIER`], `ClockIdentifier::OsClock`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> ClockIdentifier {
+        OS_CLOCK_IDENTIFIER
+    }
+
+    /// Returns a copy of this error's closed public [`OsClockErrorDetail`].
+    #[must_use]
+    pub const fn detail(&self) -> OsClockErrorDetail {
+        self.detail
+    }
+
+    /// Classifies this error into its copyable [`OsClockFailureKind`].
+    #[must_use]
+    pub const fn kind(&self) -> OsClockFailureKind {
+        self.detail.kind()
+    }
+
+    /// Maps this error onto its concrete-independent [`ClockDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> ClockDisposition {
+        self.detail.kind().disposition()
+    }
+
+    /// Extracts the [`ClockOperationKind`] associated with this error, or `None` when the failure originated inside [`clock_port::declaration`].
+    #[must_use]
+    pub const fn operation(&self) -> Option<ClockOperationKind> {
+        match self.detail {
+            OsClockErrorDetail::AuthorityScopeExceeded {
+                requested_operation,
+                ..
+            } => Some(requested_operation),
+            OsClockErrorDetail::UnacceptedRequestForm { rejected_form } => {
+                Some(rejected_form.operation_kind())
+            }
+            OsClockErrorDetail::ClockDeclaration(_) => None,
+            OsClockErrorDetail::CallDeadlineExceeded { operation, .. }
+            | OsClockErrorDetail::OperationCancelled { operation }
+            | OsClockErrorDetail::WallClockBeforeUnixEpoch { operation }
+            | OsClockErrorDetail::ReadingOutOfRange { operation, .. }
+            | OsClockErrorDetail::TimerUnavailable { operation, .. } => Some(operation),
+        }
+    }
+
+    /// Returns the confined crate-internal [`OsClockSyscallDiagnostic`] when captured for internal instrumentation.
+    #[must_use]
+    pub(crate) const fn syscall_diagnostic(&self) -> Option<OsClockSyscallDiagnostic> {
+        self.syscall_diagnostic
+    }
+
+    /// Converts this adapter error by value onto [`clock_port::error::ClockError`], preserving `self` unchanged as its opaque member source.
+    #[must_use]
+    pub fn into_clock_error(self) -> ClockError {
+        let disposition = self.disposition();
+        ClockError::new(ClockErrorConstructorParams {
+            disposition,
+            cause: ClockErrorCause::from_member_error(self),
+        })
+    }
+}
+
+impl From<ClockDeclarationError> for OsClockError {
+    fn from(source: ClockDeclarationError) -> Self {
+        Self::new(OsClockErrorConstructorParams {
+            detail: OsClockErrorDetail::ClockDeclaration(source),
+        })
+    }
+}
+
+impl From<OsClockError> for ClockError {
+    fn from(error: OsClockError) -> Self {
+        error.into_clock_error()
+    }
+}
+
+impl PartialEq for OsClockError {
+    fn eq(&self, other: &Self) -> bool {
+        self.detail == other.detail
+    }
+}
+
+impl Eq for OsClockError {}
+
+impl fmt::Debug for OsClockError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("OsClockError")
+            .field("disposition", &self.disposition())
+            .field("kind", &self.kind())
+            .field("detail", &self.detail)
+            .finish()
+    }
+}
+
+impl fmt::Display for OsClockError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let member = OS_CLOCK_IDENTIFIER.name();
+        let disposition = self.disposition().name();
+        let kind = self.kind().name();
+        match self.detail {
+            OsClockErrorDetail::AuthorityScopeExceeded {
+                granted_scope,
+                requested_operation,
+            } => write!(
+                f,
+                "{member} error ({disposition}, {kind}): granted_scope={} does not permit operation={}",
+                granted_scope.name(),
+                requested_operation.name()
+            ),
+            OsClockErrorDetail::UnacceptedRequestForm { rejected_form } => write!(
+                f,
+                "{member} error ({disposition}, {kind}): operation={} request form is not accepted",
+                rejected_form.operation_kind().name()
+            ),
+            OsClockErrorDetail::ClockDeclaration(source) => {
+                write!(f, "{member} error ({disposition}, {kind}): {source}")
+            }
+            OsClockErrorDetail::CallDeadlineExceeded {
+                operation,
+                deadline_millis,
+            } => write!(
+                f,
+                "{member} error ({disposition}, {kind}): operation={} exceeded deadline_millis={deadline_millis}",
+                operation.name()
+            ),
+            OsClockErrorDetail::OperationCancelled { operation } => write!(
+                f,
+                "{member} error ({disposition}, {kind}): operation={} cancelled before completion",
+                operation.name()
+            ),
+            OsClockErrorDetail::WallClockBeforeUnixEpoch { operation } => write!(
+                f,
+                "{member} error ({disposition}, {kind}): operation={} returned wall clock below min_unix_millis={OS_CLOCK_MIN_WALL_CLOCK_UNIX_MILLIS}",
+                operation.name()
+            ),
+            OsClockErrorDetail::ReadingOutOfRange { domain, operation } => write!(
+                f,
+                "{member} error ({disposition}, {kind}): domain={} operation={} exceeded max_representable_millis={OS_CLOCK_MAX_REPRESENTABLE_MILLIS}",
+                domain.name(),
+                operation.name()
+            ),
+            OsClockErrorDetail::TimerUnavailable { domain, operation } => write!(
+                f,
+                "{member} error ({disposition}, {kind}): domain={} operation={} timer subsystem unavailable",
+                domain.name(),
+                operation.name()
+            ),
+        }
+    }
+}
+
+impl Error for OsClockError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match &self.detail {
+            OsClockErrorDetail::ClockDeclaration(source) => Some(source),
+            OsClockErrorDetail::AuthorityScopeExceeded { .. }
+            | OsClockErrorDetail::UnacceptedRequestForm { .. }
+            | OsClockErrorDetail::CallDeadlineExceeded { .. }
+            | OsClockErrorDetail::OperationCancelled { .. }
+            | OsClockErrorDetail::WallClockBeforeUnixEpoch { .. }
+            | OsClockErrorDetail::ReadingOutOfRange { .. }
+            | OsClockErrorDetail::TimerUnavailable { .. } => None,
+        }
+    }
+}
