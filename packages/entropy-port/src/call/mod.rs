@@ -207,6 +207,8 @@ mod test_consumer_contract;
 mod test_consumer_contract_refusals;
 #[cfg(test)]
 mod test_producer_contract;
+#[cfg(test)]
+mod test_telemetry;
 
 use std::fmt::Write;
 use std::sync::Arc;

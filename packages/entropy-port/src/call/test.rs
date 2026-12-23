@@ -1,18 +1,15 @@
-//! Unit tests proving [`EntropyCallDeps`] secret-free registered-identifier `Debug` formatting, [`EntropyCallParams`] and `test-support` builders/mocks, and [`super::call_entropy`] dispatch and `tracing` span/event instrumentation across unselected-identifier, member-success, and member-error branches.
+//! Unit tests proving [`EntropyCallDeps`] secret-free registered-identifier `Debug` formatting, [`EntropyCallParams`] and `test-support` builders/mocks, and shared member test doubles for [`super::call_entropy`] and contract runner suites.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
 };
-use tracing::field::{Field, Visit};
-use tracing::span::{Attributes, Id, Record};
-use tracing::{Event, Level, Metadata, Subscriber};
 
 use crate::acceptance::{
     EntropyAcceptanceDepsOverrides, EntropyAcceptanceParamsOverrides,
@@ -330,158 +327,6 @@ pub(super) fn poll_future_to_completion<T>(
         }
     }
     panic!("sendable test future did not resolve within 32 polls")
-}
-
-#[derive(Clone, Debug, Default)]
-pub(super) struct FieldVisitor {
-    pub(super) str_fields: BTreeMap<String, String>,
-    pub(super) u64_fields: BTreeMap<String, u64>,
-    pub(super) debug_fields: Vec<String>,
-}
-
-impl Visit for FieldVisitor {
-    fn record_str(&mut self, field: &Field, value: &str) {
-        self.str_fields
-            .insert(field.name().to_owned(), value.to_owned());
-    }
-
-    fn record_u64(&mut self, field: &Field, value: u64) {
-        self.u64_fields.insert(field.name().to_owned(), value);
-    }
-
-    fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
-        self.debug_fields
-            .push(format!("{}={value:?}", field.name()));
-    }
-}
-
-#[derive(Clone, Debug)]
-pub(super) struct RecordedSpan {
-    pub(super) name: String,
-    pub(super) level: Level,
-    pub(super) fields: FieldVisitor,
-    pub(super) enter_count: usize,
-    pub(super) exit_count: usize,
-}
-
-#[derive(Clone, Debug)]
-pub(super) struct RecordedEvent {
-    pub(super) level: Level,
-    pub(super) parent_span_id: Option<u64>,
-    pub(super) fields: FieldVisitor,
-}
-
-#[derive(Default)]
-pub(super) struct CallTelemetrySubscriber {
-    next_id: AtomicU64,
-    pub(super) spans: Mutex<BTreeMap<u64, RecordedSpan>>,
-    pub(super) active_stack: Mutex<Vec<u64>>,
-    pub(super) events: Mutex<Vec<RecordedEvent>>,
-}
-
-impl CallTelemetrySubscriber {
-    pub(super) fn new() -> Arc<Self> {
-        Arc::new(Self {
-            next_id: AtomicU64::new(1),
-            spans: Mutex::new(BTreeMap::new()),
-            active_stack: Mutex::new(Vec::new()),
-            events: Mutex::new(Vec::new()),
-        })
-    }
-}
-
-impl Subscriber for CallTelemetrySubscriber {
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        true
-    }
-
-    fn new_span(&self, span: &Attributes<'_>) -> Id {
-        let id = self.next_id.fetch_add(1, Ordering::SeqCst);
-        let mut visitor = FieldVisitor::default();
-        span.record(&mut visitor);
-        self.spans.lock().expect("spans mutex not poisoned").insert(
-            id,
-            RecordedSpan {
-                name: span.metadata().name().to_owned(),
-                level: *span.metadata().level(),
-                fields: visitor,
-                enter_count: 0,
-                exit_count: 0,
-            },
-        );
-        Id::from_u64(id)
-    }
-
-    fn record(&self, span: &Id, values: &Record<'_>) {
-        if let Some(entry) = self
-            .spans
-            .lock()
-            .expect("spans mutex not poisoned")
-            .get_mut(&span.into_u64())
-        {
-            values.record(&mut entry.fields);
-        }
-    }
-
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-
-    fn event(&self, event: &Event<'_>) {
-        let parent_span_id = if let Some(explicit) = event.parent() {
-            Some(explicit.into_u64())
-        } else if event.is_contextual() {
-            self.active_stack
-                .lock()
-                .expect("active_stack mutex not poisoned")
-                .last()
-                .copied()
-        } else {
-            None
-        };
-        let mut visitor = FieldVisitor::default();
-        event.record(&mut visitor);
-        self.events
-            .lock()
-            .expect("events mutex not poisoned")
-            .push(RecordedEvent {
-                level: *event.metadata().level(),
-                parent_span_id,
-                fields: visitor,
-            });
-    }
-
-    fn enter(&self, span: &Id) {
-        let raw_id = span.into_u64();
-        if let Some(entry) = self
-            .spans
-            .lock()
-            .expect("spans mutex not poisoned")
-            .get_mut(&raw_id)
-        {
-            entry.enter_count = entry.enter_count.saturating_add(1);
-        }
-        self.active_stack
-            .lock()
-            .expect("active_stack mutex not poisoned")
-            .push(raw_id);
-    }
-
-    fn exit(&self, span: &Id) {
-        let raw_id = span.into_u64();
-        if let Some(entry) = self
-            .spans
-            .lock()
-            .expect("spans mutex not poisoned")
-            .get_mut(&raw_id)
-        {
-            entry.exit_count = entry.exit_count.saturating_add(1);
-        }
-        let popped = self
-            .active_stack
-            .lock()
-            .expect("active_stack mutex not poisoned")
-            .pop();
-        assert_eq!(popped, Some(raw_id));
-    }
 }
 
 /// Covers: CR-05, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY

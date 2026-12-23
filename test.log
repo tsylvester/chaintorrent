@@ -1,18 +1,95 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
 ────────────
- Nextest run ID 566c7f62-6ab6-473a-a24a-7adad619d21e with nextest profile: measure
-    Starting 9 tests across 1 binary
-        PASS [   0.252s] (1/9) concrete-hashing-blake3-bao settings::test::admit_settings_accepts_empty_json_object_and_returns_blake3_bao_settings
-        PASS [   0.261s] (2/9) concrete-hashing-blake3-bao settings::test::settings_error_reports_blake3_bao_member_identifier_and_renders_secret_free_display
-        PASS [   0.267s] (3/9) concrete-hashing-blake3-bao settings::test::admit_settings_refuses_all_five_non_object_json_kinds_without_retaining_values
-        PASS [   0.269s] (4/9) concrete-hashing-blake3-bao settings::test::admit_settings_truncates_overlong_keys_on_valid_utf8_char_boundaries
-        PASS [   0.270s] (5/9) concrete-hashing-blake3-bao settings::test::admit_settings_refuses_in_bounds_unexpected_keys_in_sorted_order_and_drops_values
-        PASS [   0.270s] (6/9) concrete-hashing-blake3-bao settings::test::json_kind_all_and_name_expose_canonical_distinct_spellings_in_strict_ord_order
-        PASS [   0.271s] (7/9) concrete-hashing-blake3-bao settings::test::admitted_settings_reports_blake3_bao_member_identifier_and_deterministic_ord
-        PASS [   0.282s] (8/9) concrete-hashing-blake3-bao settings::test::persisted_regressions_and_proptest_malformed_documents_always_refuse_within_bounds
-        PASS [   0.294s] (9/9) concrete-hashing-blake3-bao settings::test::admit_settings_bounds_key_count_to_lexicographically_smallest_sixteen_invariant_to_order
+ Nextest run ID ff6a7e25-e85a-474f-a564-7eb36178050a with nextest profile: measure
+    Starting 85 tests across 1 binary
+        PASS [   0.748s] ( 1/85) entropy-port call::test_producer_contract::producer_contract_error_display_and_source_format_secret_free_diagnostics_and_delegate_sources
+        PASS [   0.758s] ( 2/85) entropy-port call::test_call_dispatch::call_entropy_surfaces_member_errors_intact_and_emits_structured_warn_telemetry_in_span
+        PASS [   0.764s] ( 3/85) entropy-port call::test_producer_contract::producer_contract_verifies_boundary_and_seeded_interior_samples_across_full_narrowed_and_singleton_bounds
+        PASS [   0.771s] ( 4/85) entropy-port declaration::test_declaration_and_errors::declaration_error_formats_secret_free_diagnostics_and_chains_secret_wrapper_source
+        PASS [   0.772s] ( 5/85) entropy-port declaration::test::handle_scope_try_new_refuses_holder_bounds_exceeding_member_bounds
+        PASS [   0.772s] ( 6/85) entropy-port call::test_consumer_contract_refusals::consumer_contract_error_display_and_source_format_secret_free_diagnostics_and_delegate_sources
+        PASS [   0.869s] ( 7/85) entropy-port acceptance::test::accept_entropy_computes_secret_random_bytes_output_forms_across_admitted_boundaries
+        PASS [   0.873s] ( 8/85) entropy-port declaration::test::draw_form_descriptor_maps_to_memory_only_entropy_secret_descriptor_and_display
+        PASS [   0.879s] ( 9/85) entropy-port declaration::test::identifier_name_returns_canonical_os_spelling_for_all_variants
+        PASS [   0.892s] (10/85) entropy-port declaration::test::identifier_display_writes_canonical_os_spelling
+        PASS [   0.892s] (11/85) entropy-port call::test_call_dispatch::call_entropy_refuses_unselected_identifier_and_emits_warn_telemetry_in_span
+        PASS [   0.935s] (12/85) entropy-port acceptance::test_refusal_and_mocks::test_support_builders_and_mock_accept_entropy_match_acceptance_signature
+        PASS [   0.939s] (13/85) entropy-port declaration::test::handle_scope_enforces_holder_scoped_draw_bounds
+        PASS [   0.943s] (14/85) entropy-port call::test::call_deps_debug_and_call_params_builders_preserve_registered_identifiers_and_mock_signature
+        PASS [   0.943s] (15/85) entropy-port call::test_consumer_contract_refusals::consumer_contract_detects_fold_and_member_boundary_and_malformed_encoding_violations
+        PASS [   0.943s] (16/85) entropy-port acceptance::test_refusal_and_mocks::composition_refusal_display_formats_secret_free_diagnostics_and_error_traits
+        PASS [   0.948s] (17/85) entropy-port call::test_consumer_contract::consumer_contract_verifies_accepted_samples_boundary_refusals_and_malformed_encodings_across_bounds
+        PASS [   0.950s] (18/85) entropy-port declaration::test::identifier_try_from_name_refuses_unknown_or_non_canonical_spellings
+        PASS [   0.949s] (19/85) entropy-port declaration::test::handle_scope_try_narrow_admits_subinterval_and_refuses_widening
+        PASS [   0.952s] (20/85) entropy-port acceptance::test::accept_entropy_refuses_invalid_plan_and_request_forms
+        PASS [   0.953s] (21/85) entropy-port declaration::test::draw_bounds_admits_draw_byte_length_discriminates_inside_and_outside_widths
+        PASS [   0.955s] (22/85) entropy-port call::test_consumer_contract::consumer_contract_execution_surfaces_fixture_preparation_and_unexpected_composition_refusals
+        PASS [   0.957s] (23/85) entropy-port call::test_producer_contract::producer_contract_execution_surfaces_encoding_refusal_composition_refusal_and_non_canonical_diagnostic
+        PASS [   0.968s] (24/85) entropy-port call::test_consumer_contract::consumer_contract_refuses_excessive_sample_count_and_accepted_sample_call_form_and_decode_failures
+        PASS [   0.970s] (25/85) entropy-port declaration::test::identifier_try_from_name_and_try_from_admit_canonical_os_spelling
+        PASS [   1.016s] (26/85) entropy-port declaration::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering
+        PASS [   0.303s] (27/85) entropy-port declaration::test_declaration_and_errors::declaration_try_new_binds_metadata_accessors_and_fold_predicates
+        PASS [   0.299s] (28/85) entropy-port declaration::test_declaration_and_errors::declaration_try_new_refuses_invalid_draw_bounds
+        PASS [   1.057s] (29/85) entropy-port call::test_call_dispatch::call_entropy_dispatches_selected_member_across_await_and_emits_info_telemetry_in_span
+        PASS [   1.100s] (30/85) entropy-port declaration::test::draw_bounds_try_new_refuses_zero_oversized_and_inverted_intervals
+        PASS [   0.342s] (31/85) entropy-port declaration::test_draw_diagnostics_and_equality::draw_product_keyed_digest_computes_domain_separated_digest_and_propagates_errors
+        PASS [   1.128s] (32/85) entropy-port declaration::test::draw_bounds_encloses_accepts_subintervals_and_rejects_wider_intervals
+        PASS [   0.356s] (33/85) entropy-port declaration::test_draw_diagnostics_and_equality::draw_view_product_and_output_expose_form_descriptors_alone_without_secret_leakage
+        PASS [   1.129s] (34/85) entropy-port declaration::test::draw_bounds_try_new_admits_valid_intervals_and_inspects_bounds
+        PASS [   1.132s] (35/85) entropy-port call::test_producer_contract::producer_contract_refuses_excessive_sample_count_call_errors_form_mismatches_and_corrupt_receipts
+        PASS [   1.142s] (36/85) entropy-port declaration::test::request_form_descriptor_inspects_width_and_renders_canonical_display
+        PASS [   0.370s] (37/85) entropy-port declaration::test_draw_diagnostics_and_equality::draw_secret_types_implement_constant_time_equality_and_partial_eq
+        PASS [   0.475s] (38/85) entropy-port declaration::test_declaration_and_errors::declaration_try_with_handle_scope_narrows_draw_bounds_and_refuses_widening
+        PASS [   0.513s] (39/85) entropy-port declaration::test_draw_product::draw_product_encodes_canonical_secret_frame_and_decodes_memory_only_receipt
+        PASS [   0.687s] (40/85) entropy-port error::test_error::entropy_error_from_member_source_boxes_opaque_source_and_reports_no_refusal_detail
+        PASS [   0.770s] (41/85) entropy-port error::test_error::entropy_error_downcast_member_source_rejects_mismatched_type_without_altering_source
+        PASS [   0.884s] (42/85) entropy-port declaration::test_draw_product::draw_product_decode_receipt_refuses_invalid_accepted_forms_and_malformed_secret_frames
+        PASS [   0.814s] (43/85) entropy-port error::test::cause_kind_name_and_display_map_both_arms_to_distinct_canonical_spellings
+        PASS [   0.650s] (44/85) entropy-port port::test::dyn_entropy_port_handles_dispatch_pending_send_futures_to_memory_only_secret_outputs
+        PASS [   0.838s] (45/85) entropy-port declaration::test_request_product::request_product_encode_refuses_out_of_bounds_and_mismatched_widths
+        PASS [   0.720s] (46/85) entropy-port error::test_error::entropy_error_partial_eq_evaluates_disposition_cause_arm_and_refusal_detail_excluding_opaque_sources
+        PASS [   0.670s] (47/85) entropy-port port::test_error::dyn_entropy_port_surfaces_pre_effect_failure_with_recoverable_opaque_member_source
+        PASS [   0.884s] (48/85) entropy-port error::test::disposition_name_and_display_map_all_variants_to_distinct_canonical_spellings
+        PASS [   0.887s] (49/85) entropy-port error::test::slot_name_and_display_map_to_canonical_declaration_slot_spellings
+        PASS [   0.720s] (50/85) entropy-port port::test::port_params_builder_and_value_traits_preserve_admitted_draw_width
+        PASS [   0.930s] (51/85) entropy-port error::test::error_cause_constructors_wrap_and_classify_member_source_and_refusal_detail
+        PASS [   0.929s] (52/85) entropy-port error::test::refusal_detail_display_formats_secret_free_diagnostics_without_raw_payload_bytes
+        PASS [   0.914s] (53/85) entropy-port error::test_error::entropy_error_debug_and_display_render_secret_free_diagnostics_for_member_sources_and_refusal_details
+        PASS [   0.949s] (54/85) entropy-port error::test::disposition_is_pre_effect_classifies_pre_effect_and_post_or_in_flight_dispositions
+        PASS [   0.965s] (55/85) entropy-port declaration::test_request_product::request_product_encodes_canonical_frame_and_decodes_receipt_across_bounds
+        PASS [   1.043s] (56/85) entropy-port declaration::test_draw_diagnostics_and_equality::seeded_draw_form_samples_conform_and_malformed_generators_are_refused
+        PASS [   1.026s] (57/85) entropy-port declaration::test_request_product::entropy_input_projects_request_form_descriptor_without_decoding_bytes
+        PASS [   0.868s] (58/85) entropy-port error::test_error::entropy_error_from_refusal_detail_preserves_detail_and_reports_no_member_source
+        PASS [   0.990s] (59/85) entropy-port declaration::test_request_product::seeded_request_form_samples_conform_and_malformed_generators_are_refused
+        PASS [   0.790s] (60/85) entropy-port port_substitute::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering
+        PASS [   1.054s] (61/85) entropy-port declaration::test_draw_product::draw_product_encode_refuses_out_of_bounds_wrong_material_and_mismatched_widths
+        PASS [   0.694s] (62/85) entropy-port port_substitute::test::substitute_inject_fault_and_snapshot_update_active_mode_preserve_history_and_refuse_zero_or_poisoned_state
+        PASS [   0.878s] (63/85) entropy-port error::test_error::entropy_error_new_from_constructor_params_binds_disposition_and_cause
+        PASS [   0.835s] (64/85) entropy-port error::test_error::entropy_error_std_error_source_exposes_member_source_and_hides_refusal_details
+        PASS [   0.840s] (65/85) entropy-port port::test_error::dyn_entropy_port_refuses_unaccepted_or_malformed_request_receipts_with_value_refusal
+        PASS [   1.035s] (66/85) entropy-port declaration::test_request_product::request_product_decode_receipt_refuses_invalid_accepted_forms_and_malformed_frames
+        PASS [   0.564s] (67/85) entropy-port port_substitute::test::substitute_inspectors_and_debug_omit_seed_and_secrets_across_healthy_and_poisoned_locks
+        PASS [   0.868s] (68/85) entropy-port port_substitute::test::fault_kind_maps_all_variants_to_canonical_spellings_and_display
+        PASS [   1.056s] (69/85) entropy-port error::test::refusal_detail_kind_name_maps_all_six_variants_to_distinct_canonical_spellings
+        PASS [   1.076s] (70/85) entropy-port error::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering
+        PASS [   0.275s] (71/85) entropy-port port_substitute::test_port_contract::port_contract_preflight_refuses_excessive_samples_invalid_or_vacuous_narrowed_scopes_and_misaligned_or_aliased_collaborators
+        PASS [   0.297s] (72/85) entropy-port port_substitute::test_port_contract::port_contract_deps_debug_emits_collaborator_presence_flags_without_inspecting_members
+        PASS [   0.370s] (73/85) entropy-port port_substitute::test::substitute_try_new_refuses_widened_handle_scope_and_initializes_all_explicit_service_states
+        PASS [   0.345s] (74/85) entropy-port port_substitute::test_port_contract_error::port_contract_error_return_formats_secret_free_diagnostics_and_delegates_or_terminates_error_sources_exhaustively
+        PASS [   0.982s] (75/85) entropy-port port::test::port_payload_builder_and_fresh_envelope_apply_selective_field_overrides
+        PASS [   0.369s] (76/85) entropy-port port_substitute::test_port_contract_probes::port_contract_detects_probe_encoding_child_key_active_probe_custody_fingerprint_and_repeated_window_violations
+        PASS [   0.340s] (77/85) entropy-port port_substitute::test_substitute_error::substitute_and_member_errors_format_secret_free_diagnostics_and_delegate_or_terminate_error_sources
+        PASS [   0.336s] (78/85) entropy-port port_substitute::test_substitute_faults::substitute_invoke_enforces_persistent_transient_and_healthy_budget_exhaustion_fault_transitions
+        PASS [   0.324s] (79/85) entropy-port port_substitute::test_substitute_faults::substitute_invoke_fails_closed_on_poisoned_lock_history_capacity_counter_overflow_and_stream_or_encoding_errors
+        PASS [   0.331s] (80/85) entropy-port port_substitute::test_substitute_invoke::substitute_invoke_emits_deterministic_kmac256_draws_invariant_to_idempotency_timestamp_and_non_repeating_across_sequences_and_multiblock_widths
+        PASS [   0.467s] (81/85) entropy-port port_substitute::test_port_contract_dispatch::port_contract_detects_unselected_dispatch_replay_peer_and_delegated_producer_and_consumer_violations
+        PASS [   0.425s] (82/85) entropy-port port_substitute::test_port_contract_scope_and_faults::port_contract_detects_narrowed_scope_in_bounds_and_excluded_endpoint_violations
+        PASS [   0.351s] (83/85) entropy-port port_substitute::test_substitute_invoke::substitute_invoke_refuses_out_of_scope_receipt_forms_and_malformed_requests_without_advancing_draw_sequence_or_fault_schedule
+        PASS [   0.493s] (84/85) entropy-port port_substitute::test_port_contract_scope_and_faults::port_contract_detects_fault_member_boundary_and_pre_effect_fault_violations_and_counter_overflow
+        PASS [   0.446s] (85/85) entropy-port port_substitute::test_port_contract_scope_and_faults::port_contract_verifies_substitute_across_full_seeded_replay_narrowed_fault_and_singleton_one_byte_window_modes
 ────────────
-     Summary [   0.294s] 9 tests run: 9 passed, 0 skipped
+     Summary [   2.281s] 85 tests run: 85 passed, 0 skipped
