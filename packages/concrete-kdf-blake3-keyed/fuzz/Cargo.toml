@@ -1,0 +1,29 @@
+[package]
+name = "concrete-kdf-blake3-keyed-fuzz"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+concrete-kdf-blake3-keyed = { path = "..", features = ["test-support"] }
+kdf-port = { path = "../../kdf-port", features = ["test-support"] }
+libfuzzer-sys = "0.4"
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+serde_json = "1.0"
+
+[[bin]]
+name = "settings"
+path = "fuzz_targets/settings.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]
+
+[patch.crates-io]
+halo2curves = { git = "https://github.com/tsylvester/halo2curves", branch = "gt-accessor" }

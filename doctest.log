@@ -1,12 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-   Doc-tests adapter_filesystem_os
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.42s
+   Doc-tests concrete_kdf_blake3_keyed
 
 running 4 tests
-test packages\adapter-filesystem-os\src\error\interface_identifiers.rs - error::interface_identifiers::OsIoFailureKind (line 108) ... ok
-test packages\adapter-filesystem-os\src\error\interface.rs - error::interface::OsFilesystemFailureDetail (line 50) ... ok
-test packages\adapter-filesystem-os\src\error\interface.rs - error::interface::OsFilesystemError (line 265) ... ok
-test packages\adapter-filesystem-os\src\error\interface_identifiers.rs - error::interface_identifiers::OsFilesystemErrorDomain (line 11) ... ok
+test packages\concrete-kdf-blake3-keyed\src\settings\mod.rs - settings::admit_settings (line 181) ... ok
+test packages\concrete-kdf-blake3-keyed\src\settings\interface.rs - settings::interface::Blake3KeyedSettingsError (line 120) ... ok
+test packages\concrete-kdf-blake3-keyed\src\settings\interface.rs - settings::interface::UnexpectedSettingsValueKind (line 26) ... ok
+test packages\concrete-kdf-blake3-keyed\src\settings\interface.rs - settings::interface::Blake3KeyedSettings (line 68) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-all doctests ran in 2.48s; merged doctests compilation took 2.36s
+all doctests ran in 1.70s; merged doctests compilation took 1.58s

@@ -1,23 +1,14 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
-     Running unittests src\lib.rs (.agent\worktrees\wt-6\target\debug\deps\adapter_filesystem_os-ebd6343079899b97.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+     Running unittests src\lib.rs (.agent\worktrees\wt-1\target\debug\deps\concrete_kdf_blake3_keyed-09d11516f404d86a.exe)
 
-running 16 tests
-test error::test_detail::failure_detail_from_io_error_confines_kind_and_raw_os_code_without_leaking_message ... ok
-test error::test_detail::from_io_error_kind_falls_back_to_other_for_other_and_unclassified_kinds ... ok
-test error::test_detail::failure_detail_upstream_variants_preserve_typed_source_errors_intact ... ok
-test error::test_member_error::member_error_new_and_inspectors_project_fields_recovery_flags_and_source ... ok
-test error::test_detail::failure_detail_and_admission_error_display_secret_free_and_admission_source_is_none ... ok
-test error::test::closed_error_identifiers_order_strictly_ascending_across_all_and_btreeset ... ok
-test error::test_detail::from_io_error_kind_maps_all_eighteen_named_categories ... ok
-test error::test_member_error::member_error_post_custody_into_recovered_inputs_and_into_parts_yield_none ... ok
-test error::test_detail::failure_detail_local_variants_project_exact_kinds_and_return_none_source ... ok
-test error::test::closed_error_identifiers_round_trip_names_and_wire_codes_and_refuse_invalid_boundaries ... ok
-test error::test_member_error::member_error_pre_custody_into_recovered_inputs_and_into_parts_extract_wrappers_intact ... ok
-test error::test_member_error_lifting::member_error_into_filesystem_error_lifts_post_custody_without_recovered_inputs ... ok
-test error::test_member_error_lifting::test_support_builders_produce_valid_defaults_and_apply_overrides ... ok
-test error::test_member_error::typed_disposition_widens_all_four_dispositions_and_confines_recovered_inputs_to_pre_custody ... ok
-test error::test_member_error_lifting::member_error_debug_display_omit_secrets_and_partial_eq_compares_all_fields ... ok
-test error::test_member_error_lifting::member_error_into_filesystem_error_lifts_pre_custody_recovery_and_preserves_downcast ... ok
+running 7 tests
+test settings::test::admit_settings_accepts_empty_json_object_and_pins_blake3_keyed_member ... ok
+test settings::test::admit_settings_refuses_all_five_non_object_json_roots_without_retaining_values ... ok
+test settings::test::value_kind_all_and_name_project_distinct_spellings_in_strict_ord_order ... ok
+test settings::test::admit_settings_truncates_overlong_keys_on_utf8_scalar_boundaries ... ok
+test settings::test::admit_settings_caps_wide_objects_to_lexicographically_smallest_sixteen_keys ... ok
+test settings::test::admit_settings_refuses_in_bounds_unexpected_keys_in_sorted_order_and_drops_values ... ok
+test settings::test::persisted_regressions_and_seeded_proptest_malformed_documents_are_refused_within_bounds ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
