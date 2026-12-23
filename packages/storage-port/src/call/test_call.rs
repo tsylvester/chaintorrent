@@ -43,7 +43,7 @@ use crate::port::{
     build_storage_transaction_invocation_inputs,
 };
 
-use super::test_telemetry::{CapturedTelemetry, QueueStoragePort, RecordingSubscriber, poll_ready};
+use super::test_telemetry::{QueueStoragePort, poll_ready, with_captured_telemetry};
 use super::{
     SharedStoragePort, StorageCallDeps, StorageCallDepsConstructorParamsOverrides,
     StorageCallParamsOverrides, StorageRegisteredMemberOverrides, build_storage_call_deps,
@@ -213,11 +213,8 @@ fn call_storage_refuses_unselected_identifier_and_recovers_single_use_inputs_in_
             ),
         });
 
-    let telemetry = CapturedTelemetry::default();
-    let subscriber = RecordingSubscriber::new(telemetry.clone());
-
     // Act
-    let (fresh_outcome, resume_outcome) = tracing::subscriber::with_default(subscriber, || {
+    let ((fresh_outcome, resume_outcome), telemetry) = with_captured_telemetry(|| {
         let first = poll_ready(call_storage(&empty_deps, tx_call_params, fresh_payload));
         let second = poll_ready(call_storage(
             &empty_deps,
@@ -444,11 +441,8 @@ fn call_storage_refuses_fresh_transaction_and_checkpoint_descriptor_mismatches_b
         ..StorageCallParamsOverrides::default()
     });
 
-    let telemetry = CapturedTelemetry::default();
-    let subscriber = RecordingSubscriber::new(telemetry.clone());
-
     // Act
-    let (tx_result, cp_result) = tracing::subscriber::with_default(subscriber, || {
+    let ((tx_result, cp_result), telemetry) = with_captured_telemetry(|| {
         let first = poll_ready(call_storage(
             &deps,
             build_storage_call_params(StorageCallParamsOverrides::default()),

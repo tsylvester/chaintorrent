@@ -1,100 +1,105 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-kdf-port-telemetry\packages\kdf-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.23s
+   Compiling storage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-storage-port-telemetry\packages\storage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.94s
 ────────────
- Nextest run ID e842bb30-49a7-4297-96ef-b944b3276620 with nextest profile: measure
-    Starting 92 tests across 1 binary
-        PASS [   0.621s] ( 1/92) kdf-port acceptance::test::accept_kdf_refuses_invalid_slot_descriptors_in_slot_order_and_preserves_declaration_source
-        PASS [   0.681s] ( 2/92) kdf-port acceptance::test_cross_slot_relations::accept_kdf_refuses_kem_encapsulated_lattice_slot_relation_violations
-        PASS [   0.744s] ( 3/92) kdf-port call::test_call_dispatch::call_deps_formats_metadata_only_ordered_member_names_and_call_params_orders_canonically
-        PASS [   0.794s] ( 4/92) kdf-port acceptance::test_member_bounds::accept_kdf_refuses_unaccepted_key_kinds_and_out_of_bounds_key_lengths_in_slot_order
-        PASS [   0.809s] ( 5/92) kdf-port acceptance::test_member_bounds::accept_kdf_enforces_context_kind_membership_and_deterministic_context_capacity_ceilings
-        PASS [   0.817s] ( 6/92) kdf-port acceptance::test::accept_kdf_refuses_secondary_key_presence_mismatch_across_modes
-        PASS [   0.816s] ( 7/92) kdf-port acceptance::test_sidecar_and_piece_group::accept_kdf_enforces_classical_pq_exclusion_sidecar_agreement_and_piece_group_layout_binding
-        PASS [   0.824s] ( 8/92) kdf-port acceptance::test_cross_slot_relations::accept_kdf_refuses_swapped_or_non_entitlement_dual_kem_halves_and_asset_scoped_outputs
-        PASS [   0.824s] ( 9/92) kdf-port call::test_call_dispatch::call_kdf_dispatches_selected_member_and_emits_secret_free_success_telemetry
-        PASS [   0.832s] (10/92) kdf-port acceptance::test_scope_provenance::accept_kdf_enforces_q17g_hybrid_halves_single_use_scope_inheritance_and_custom_dual_prf_scope_rules
-        PASS [   1.144s] (11/92) kdf-port acceptance::test::accept_kdf_refuses_unaccepted_operation_modes_and_domain_profiles
-        PASS [   1.143s] (12/92) kdf-port call::test_generators::malformed_invocation_generator_emits_secret_safe_samples_refused_with_value_refusal
-        PASS [   1.145s] (13/92) kdf-port declaration::test::closed_identifier_sets_enforce_spellings_wire_codes_and_boundary_admissions
-        PASS [   1.146s] (14/92) kdf-port acceptance::test_suite_and_valid::accept_kdf_refuses_suite_slot_credential_scope_and_counter_layout_drift
-        PASS [   1.147s] (15/92) kdf-port call::test_runner_diagnostics::contract_check_identifiers_ascend_strictly_and_runner_errors_format_secret_free_with_intact_sources
-        PASS [   1.148s] (16/92) kdf-port acceptance::test_profile_rules::accept_kdf_refuses_custody_protected_ephemeral_outputs_and_disallowed_encapsulated_key_inputs
-        PASS [   0.527s] (17/92) kdf-port declaration::test::kdf_identifier_projects_suites_and_confines_blake3_to_classical_single_key_forms
-        PASS [   1.147s] (18/92) kdf-port call::test_producer_faults::producer_contract_shrinks_and_reports_refusal_descriptor_provenance_and_determinism_faults
-        PASS [   0.354s] (19/92) kdf-port declaration::test_context_and_output_forms::output_form_descriptor_validates_material_bounds_and_slot_provenance
-        PASS [   1.148s] (20/92) kdf-port acceptance::test::accept_kdf_refuses_customization_lengths_and_output_widths_outside_member_bounds
-        PASS [   1.148s] (21/92) kdf-port acceptance::test_suite_and_valid::accept_kdf_projects_accepted_forms_and_provenance_across_valid_single_and_dual_key_profiles
-        PASS [   1.147s] (22/92) kdf-port call::test_producer_contract::producer_contract_fails_closed_on_missing_member_declaration_mismatch_invalid_regression_fold_refusal_and_overflow
-        PASS [   1.147s] (23/92) kdf-port acceptance::test_suite_posture::accept_kdf_enforces_suite_posture_coherence_member_agreement_pairwise_isolation_and_first_finder_escrow_policy
-        PASS [   1.147s] (24/92) kdf-port call::test_generators::proptest_form_generators_reject_invalid_descriptors_and_emit_valid_key_context_and_output_values
-        PASS [   1.148s] (25/92) kdf-port acceptance::test_display_and_ordering::kdf_composition_refusal_formats_canonical_secret_free_diagnostics_and_exposes_declaration_source
-        PASS [   1.148s] (26/92) kdf-port acceptance::test_display_and_ordering::acceptance_records_order_deterministically_under_ord_and_btreeset
-        PASS [   1.148s] (27/92) kdf-port call::test_call_dispatch::call_kdf_surfaces_selected_member_family_refusal_and_opaque_source_intact
-        PASS [   1.147s] (28/92) kdf-port call::test_unselected_and_telemetry::call_kdf_unselected_identifier_recovers_single_use_inputs_and_records_failure_telemetry
-        PASS [   1.149s] (29/92) kdf-port acceptance::test::accept_kdf_refuses_decrypted_credential_material_on_primary_and_secondary_key_slots
-        PASS [   1.148s] (30/92) kdf-port acceptance::test_profile_rules::accept_kdf_refuses_profile_context_kind_mismatches_and_disallowed_output_kinds
-        PASS [   0.407s] (31/92) kdf-port declaration::test_context_and_output_forms::context_form_descriptor_validates_dual_capsule_and_sidecar_suite_compatibility
-        PASS [   0.471s] (32/92) kdf-port declaration::test::operation_mode_and_domain_profiles_project_deterministic_protocol_rules
-        PASS [   1.455s] (33/92) kdf-port call::test_producer_contract::producer_contract_verifies_conforming_kmac256_and_blake3_ports_with_persisted_regressions
-        PASS [   1.476s] (34/92) kdf-port call::test_generators::accepted_invocation_generator_emits_samples_admitted_by_accept_kdf_for_kmac256_and_blake3
-        PASS [   1.476s] (35/92) kdf-port call::test_consumer_faults::consumer_contract_fails_closed_on_wiring_invalid_regression_fold_mismatch_and_faulty_port_violations
-        PASS [   1.595s] (36/92) kdf-port call::test_consumer_contract::consumer_contract_verifies_conforming_kmac256_and_blake3_ports_across_all_four_checks
-        PASS [   0.837s] (37/92) kdf-port declaration::test_plan_and_declaration::plan_params_enforce_mode_policy_width_and_profile_output_alignment
-        PASS [   0.550s] (38/92) kdf-port declaration::test_values_and_forms::key_input_form_descriptor_validates_confidentiality_bounds_and_projections
-        PASS [   0.554s] (39/92) kdf-port error::test::identifier_admission_round_trips_known_names_and_wire_codes
-        PASS [   0.601s] (40/92) kdf-port error::test::identifier_admission_refuses_unknown_names_and_zero_or_out_of_range_wire_codes
-        PASS [   0.599s] (41/92) kdf-port error::test_infallible_member_source::kdf_error_infallible_member_source_constructors_preserve_opaque_downcast_and_phase_custody
-        PASS [   0.940s] (42/92) kdf-port declaration::test_error_display::declaration_error_display_is_secret_free_and_has_no_inner_source
-        PASS [   0.948s] (43/92) kdf-port declaration::test_ordering_and_fuzz::persisted_regression_fixtures_and_seeded_malformed_intakes_fail_closed
-        PASS [   0.627s] (44/92) kdf-port error::test::identifier_name_and_wire_code_are_distinct_and_nonzero_across_all_sets
-        PASS [   0.988s] (45/92) kdf-port declaration::test_ordering_and_fuzz::closed_sets_and_form_descriptors_order_strictly_by_all_wire_code_and_fields
-        PASS [   0.691s] (46/92) kdf-port error::test::closed_sets_maintain_strict_ascending_declaration_and_wire_code_order
-        PASS [   0.695s] (47/92) kdf-port declaration::test_values_and_forms::custom_domain_label_enforces_bounds_ascii_hygiene_and_reserved_prefixes
-        PASS [   0.690s] (48/92) kdf-port error::test_causes_and_recovery::unconsumed_key_input_constant_time_equality_discriminates_variant_form_and_payload
-        PASS [   0.689s] (49/92) kdf-port error::test_causes_and_recovery::unconsumed_key_input_debug_and_display_render_form_descriptors_without_secret_bytes
-        PASS [   1.029s] (50/92) kdf-port declaration::test_member_declaration::member_declaration_enforces_capability_bounds_effect_invariants_and_canonical_tables
-        PASS [   0.736s] (51/92) kdf-port error::test_kdf_error::kdf_error_try_new_admits_valid_member_and_family_refusal_configurations
-        PASS [   0.740s] (52/92) kdf-port error::test_causes_and_recovery::error_cause_opaque_member_source_returns_none_on_mismatched_downcast_type
-        PASS [   0.458s] (53/92) kdf-port error::test_kdf_error::kdf_error_try_new_refuses_unconsumed_inputs_on_post_custody_dispositions
-        PASS [   0.781s] (54/92) kdf-port error::test_infallible_construction::kdf_error_unselected_identifier_enforces_memberless_pre_effect_refusal_and_recovers_inputs
-        PASS [   0.783s] (55/92) kdf-port error::test::disposition_classifies_pre_effect_vs_post_custody_single_use_recovery
-        PASS [   0.781s] (56/92) kdf-port error::test_causes_and_recovery::error_cause_family_refusal_projects_refusal_detail_and_no_opaque_source
-        PASS [   0.778s] (57/92) kdf-port error::test_causes_and_recovery::unconsumed_key_input_encapsulated_key_projects_product_metadata_without_exposing_bytes
-        PASS [   0.781s] (58/92) kdf-port error::test_kdf_error::kdf_error_try_new_refuses_missing_member_for_opaque_source_and_returns_unconsumed_inputs
-        PASS [   0.785s] (59/92) kdf-port error::test_infallible_construction::kdf_error_infallible_replayed_failure_wraps_observed_settlement_with_empty_unconsumed_inputs
-        PASS [   0.795s] (60/92) kdf-port error::test_infallible_construction::kdf_error_infallible_pre_effect_family_refusals_preserve_context_and_single_use_inputs
-        PASS [   0.471s] (61/92) kdf-port error::test_kdf_error_diagnostics::invariant_and_try_new_errors_preserve_secret_free_formatting_source_chain_equality_and_recovery
-        PASS [   0.294s] (62/92) kdf-port error::test_kdf_error_diagnostics::kdf_error_outer_equality_compares_fields_and_ignores_opaque_member_source_payload
-        PASS [   0.808s] (63/92) kdf-port error::test_kdf_error::kdf_error_into_unconsumed_inputs_and_into_parts_recover_single_use_wrappers_by_move
-        PASS [   1.131s] (64/92) kdf-port declaration::test_values_and_forms::bounded_stream_width_and_output_width_descriptors_enforce_bounds_and_projections
-        PASS [   0.373s] (65/92) kdf-port error::test_kdf_error_diagnostics::kdf_error_debug_display_and_error_source_are_secret_free_and_preserve_member_chain
-        PASS [   0.818s] (66/92) kdf-port error::test_causes_and_recovery::unconsumed_key_input_secret_material_projects_wrapper_metadata_without_exposing_bytes
-        PASS [   0.504s] (67/92) kdf-port error::test_kdf_error::kdf_error_try_new_refuses_unconsumed_inputs_on_replayed_failure
-        PASS [   0.832s] (68/92) kdf-port error::test_causes_and_recovery::error_cause_opaque_member_source_projects_metadata_and_downcasts_matching_type
-        PASS [   0.308s] (69/92) kdf-port error::test_mismatch_and_refusal::refusal_detail_projects_kind_and_formats_secret_free_display
-        PASS [   0.282s] (70/92) kdf-port error::test_unconsumed_inputs::unconsumed_inputs_constant_time_equality_compares_both_slots_pairwise
-        PASS [   0.901s] (71/92) kdf-port error::test_kdf_error::kdf_error_try_new_refuses_member_on_unselected_identifier_and_returns_unconsumed_inputs
-        PASS [   0.325s] (72/92) kdf-port port::test::invocation_kind_metadata_wire_codes_and_closed_set_ordering
-        PASS [   0.419s] (73/92) kdf-port error::test_mismatch_and_refusal::receipt_form_mismatch_projects_kind_and_formats_secret_free_display
-        PASS [   0.374s] (74/92) kdf-port error::test_unconsumed_inputs::unconsumed_inputs_debug_and_display_render_slot_forms_without_secret_bytes
-        PASS [   0.333s] (75/92) kdf-port port::test_context::context_transcript_variants_project_descriptors_byte_lengths_and_ceilings
-        PASS [   0.411s] (76/92) kdf-port error::test_unconsumed_inputs::unconsumed_inputs_reports_occupancy_count_forms_and_slot_borrows
-        PASS [   0.442s] (77/92) kdf-port port::test::port_params_confines_classical_blake3_to_classical_single_key_plans
-        PASS [   0.451s] (78/92) kdf-port port::test_context::context_debug_and_display_render_metadata_only_without_raw_transcripts
-        PASS [   0.451s] (79/92) kdf-port port::test_derive_contract::dyn_kdf_port_derive_commits_single_use_keys_and_emits_target_output
-        PASS [   0.451s] (80/92) kdf-port port::test_context::context_structured_product_variants_project_descriptors_and_suite_metadata
-        PASS [   0.484s] (81/92) kdf-port port::test::port_params_projects_plan_parameters_and_admits_kmac256_on_all_plans
-        PASS [   0.392s] (82/92) kdf-port port::test_inputs_and_output::key_input_multi_use_variants_project_metadata_and_drop_to_none_on_recovery
-        PASS [   0.395s] (83/92) kdf-port port::test_inputs_and_output::key_input_single_use_variants_project_metadata_and_recover_by_move
-        PASS [   0.395s] (84/92) kdf-port port::test_output::output_piece_group_and_encapsulated_key_variants_project_product_metadata
-        PASS [   0.395s] (85/92) kdf-port port::test_payload::input_envelope_and_payload_debug_display_and_test_equality
-        PASS [   0.484s] (86/92) kdf-port port::test_derive_contract::dyn_kdf_port_derive_post_acceptance_member_refusal_preserves_opaque_source_and_single_use_inputs
-        PASS [   0.449s] (87/92) kdf-port port::test_derive_contract::dyn_kdf_port_derive_pre_decode_refusal_recovers_all_single_use_inputs
-        PASS [   0.449s] (88/92) kdf-port port::test_inputs_and_output::key_input_debug_display_and_test_constant_time_equality
-        PASS [   0.410s] (89/92) kdf-port port::test_output::output_secret_wrapper_variants_project_descriptor_custody_and_scope_metadata
-        PASS [   0.394s] (90/92) kdf-port port::test_payload::invocation_envelope_and_payload_resume_by_key_report_empty_slots_and_recovery
-        PASS [   0.414s] (91/92) kdf-port port::test_output::output_debug_display_and_test_constant_time_equality
-        PASS [   0.412s] (92/92) kdf-port port::test_payload::input_and_payload_fresh_inspect_slot_forms_occupancy_and_recover_unconsumed_inputs
+ Nextest run ID f018dccc-fce2-4d6f-8441-fecc2f8f3e02 with nextest profile: measure
+    Starting 97 tests across 1 binary
+        PASS [   0.654s] ( 1/97) storage-port acceptance::test::closed_sets_in_acceptance_order_deterministically_under_ord_and_btreeset
+        PASS [   0.697s] ( 2/97) storage-port acceptance::test_transaction::accept_storage_forms_refuses_upstream_budget_or_protocol_product_form_conflicts_in_fixed_order
+        PASS [   0.699s] ( 3/97) storage-port call::test::closed_sets_and_ordered_records_order_strictly_ascending_under_ord
+        PASS [   0.724s] ( 4/97) storage-port acceptance::test::accept_storage_forms_refuses_operation_domain_mismatches_before_slot_checks
+        PASS [   0.726s] ( 5/97) storage-port call::test::try_new_refuses_duplicate_member_identifier_fail_closed
+        PASS [   0.756s] ( 6/97) storage-port call::test_call_dispatch::call_storage_dispatches_admitted_transaction_and_checkpoint_inside_secret_free_tracing_span
+        PASS [   0.802s] ( 7/97) storage-port acceptance::test_checkpoint::accept_storage_forms_refuses_mutating_checkpoint_on_read_only_and_unaccepted_checkpoint_forms
+        PASS [   0.806s] ( 8/97) storage-port acceptance::test::accept_storage_forms_refuses_declaration_missing_zero_raw_secret_persistence_relation
+        PASS [   0.806s] ( 9/97) storage-port acceptance::test_transaction_request::accept_storage_forms_refuses_mutating_transaction_stage_on_read_only_crash_repetition
+        PASS [   0.806s] (10/97) storage-port acceptance::test_transaction::accept_storage_forms_refuses_transaction_store_root_outside_scoped_store_roots
+        PASS [   0.809s] (11/97) storage-port acceptance::test_checkpoint::accept_storage_forms_refuses_checkpoint_plan_disagreements_and_out_of_scope_store_roots
+        PASS [   0.809s] (12/97) storage-port acceptance::test::input_and_accepted_forms_project_transaction_and_checkpoint_metadata
+        PASS [   0.811s] (13/97) storage-port call::test_call::call_storage_refuses_unselected_identifier_and_recovers_single_use_inputs_in_order
+        PASS [   0.813s] (14/97) storage-port acceptance::test_checkpoint_tickets::accept_storage_forms_admits_non_migration_temporary_and_migration_checkpoints
+        PASS [   0.813s] (15/97) storage-port acceptance::test_transaction::accept_storage_forms_refuses_unaccepted_table_schema_form_within_scoped_store_root
+        PASS [   0.813s] (16/97) storage-port acceptance::test::operation_domain_and_admitted_idempotency_scopes_expose_canonical_constants
+        PASS [   0.817s] (17/97) storage-port call::test::registered_member_deps_and_error_format_secret_free_diagnostics_with_none_error_source
+        PASS [   0.820s] (18/97) storage-port acceptance::test::accept_storage_forms_refuses_saga_run_idempotency_scope
+        PASS [   0.824s] (19/97) storage-port call::test_call_dispatch::call_storage_surfaces_port_member_error_and_downcasts_opaque_source_unchanged
+        PASS [   0.826s] (20/97) storage-port acceptance::test_refusal_display::composition_refusal_projects_expected_slot_names_secret_free_display_and_none_error_source
+        PASS [   0.828s] (21/97) storage-port acceptance::test_transaction_request::accept_storage_forms_refuses_transaction_request_slot_conflicts_and_unaccepted_forms
+        PASS [   0.827s] (22/97) storage-port call::test_consumer_contract::run_storage_consumer_contract_refuses_out_of_bounds_cases_and_unselected_member
+        PASS [   0.828s] (23/97) storage-port acceptance::test_checkpoint::accept_storage_forms_refuses_checkpoint_missing_required_cross_slot_relations_in_fixed_order
+        PASS [   0.830s] (24/97) storage-port call::test_call_resume::call_storage_refuses_resume_by_key_on_non_irreversible_read_only_and_unaccepted_plans
+        PASS [   0.833s] (25/97) storage-port acceptance::test_transaction_request::accept_storage_forms_admits_matching_transaction_forms_and_computes_output_projections
+        PASS [   0.841s] (26/97) storage-port acceptance::test_transaction_request::accept_storage_forms_refuses_transaction_batch_ceiling_exceeding_member_limit
+        PASS [   0.846s] (27/97) storage-port acceptance::test_transaction::accept_storage_forms_refuses_transaction_missing_required_cross_slot_relations
+        PASS [   0.203s] (28/97) storage-port call::test_producer_contract::contract_check_spellings_and_error_display_and_source_are_secret_free
+        PASS [   0.250s] (29/97) storage-port call::test_producer_contract::run_storage_producer_contract_detects_shrinks_and_replays_violations_across_checks
+        PASS [   1.013s] (30/97) storage-port call::test_call::call_storage_refuses_fresh_transaction_and_checkpoint_descriptor_mismatches_before_port_invoke
+        PASS [   1.045s] (31/97) storage-port acceptance::test_transaction::accept_storage_forms_refuses_transaction_table_schema_disagreeing_with_stage_plan
+        PASS [   1.062s] (32/97) storage-port acceptance::test_checkpoint_tickets::accept_storage_forms_enforces_zero_secret_and_single_use_migration_ticket_slot_invariants
+        PASS [   1.065s] (33/97) storage-port call::test::try_new_admits_empty_and_distinct_registries_and_projects_accessors
+        PASS [   0.402s] (34/97) storage-port call::test_producer_contract::run_storage_producer_contract_refuses_out_of_bounds_cases_and_unselected_member
+        PASS [   1.150s] (35/97) storage-port call::test_consumer_contract::run_storage_consumer_contract_detects_shrinks_and_replays_violations_across_all_four_checks
+        PASS [   0.463s] (36/97) storage-port call::test_producer_contract::run_storage_producer_contract_succeeds_across_full_and_holder_scoped_declarations
+        PASS [   0.486s] (37/97) storage-port declaration::test::closed_identifiers_round_trip_spellings_and_wire_codes_and_refuse_unknowns
+        PASS [   0.588s] (38/97) storage-port call::test_consumer_contract::run_storage_consumer_contract_succeeds_over_sw05_multi_input_and_holder_scoped_declarations
+        PASS [   0.437s] (39/97) storage-port declaration::test_checkpoint_and_digest::checkpoint_products_and_invocation_inputs_enforce_ticket_table_and_inheritance_contracts
+        PASS [   0.470s] (40/97) storage-port declaration::test_checkpoint_and_digest::single_use_ticket_decode_refusals_diagnostics_constant_time_eq_and_unconsumed_recovery
+        PASS [   0.532s] (41/97) storage-port declaration::test_checkpoint_and_digest::product_keyed_digest_enforces_context_and_overflow_bounds_and_separates_product_domains
+        PASS [   0.532s] (42/97) storage-port declaration::test_tx_products::tx_request_decode_receipt_enforces_framing_version_and_invariant_checks
+        PASS [   0.550s] (43/97) storage-port declaration::test_checkpoint_and_digest::single_use_checkpoint_ticket_enforces_form_and_field_bounds_and_round_trips_borrow_decode
+        PASS [   0.534s] (44/97) storage-port declaration::test_tx_response::tx_response_encode_and_decode_enforce_snapshot_order_inheritance_and_receipt_bounds
+        PASS [   0.548s] (45/97) storage-port declaration::test_error_and_conformance::storage_declaration_error_formats_secret_free_diagnostics_and_delegates_error_sources
+        PASS [   0.582s] (46/97) storage-port error::test_failure_context::storage_failed_operation_form_and_failure_context_refuse_contradictions_and_project_metadata
+        PASS [   0.639s] (47/97) storage-port declaration::test::closed_sets_and_ordered_declarations_obey_canonical_ord_and_wire_code_order
+        PASS [   0.612s] (48/97) storage-port declaration::test_tx_products::tx_request_try_new_refuses_fencing_mismatch_and_batch_bounds_violations
+        PASS [   0.649s] (49/97) storage-port declaration::test_forms_and_declarations::table_key_canonical_sort_bytes_enforces_non_zero_and_cas_scheme_invariants
+        PASS [   0.674s] (50/97) storage-port declaration::test::schema_version_holding_kind_and_table_operation_projections_cover_all_branches
+        PASS [   0.456s] (51/97) storage-port error::test_single_use_and_causes::storage_single_use_input_projects_descriptors_formats_descriptor_only_and_compares_in_constant_time
+        PASS [   0.453s] (52/97) storage-port error::test_storage_error::storage_error_extracts_single_use_inputs_formats_secret_free_and_compares_outer_equality
+        PASS [   0.572s] (53/97) storage-port error::test_refusal_details::storage_refusal_detail_projects_kind_and_renders_secret_free_canonical_display
+        PASS [   0.524s] (54/97) storage-port error::test_single_use_and_causes::storage_error_cause_compares_outer_fields_excluding_opaque_source_and_formats_secret_free
+        PASS [   0.706s] (55/97) storage-port error::test::closed_error_sets_and_descriptors_order_strictly_by_declaration_and_carried_fields
+        PASS [   0.724s] (56/97) storage-port declaration::test_forms_and_declarations::storage_plan_params_try_new_refuses_contradictory_plans_and_admits_valid_plans
+        PASS [   0.393s] (57/97) storage-port error::test_storage_error::storage_error_try_new_admits_valid_combinations_up_to_maximum_single_use_capacity
+        PASS [   0.779s] (58/97) storage-port declaration::test_error_and_conformance::storage_declaration_form_conformance_runner_detects_violations_and_verifies_all_forms
+        PASS [   0.798s] (59/97) storage-port declaration::test_error_and_conformance::proptest_valid_and_malformed_product_generators_pass_and_fail_decode_receipt
+        PASS [   0.797s] (60/97) storage-port declaration::test_forms_and_declarations::closed_form_descriptors_project_metadata_round_trip_and_compute_output_inheritance
+        PASS [   0.371s] (61/97) storage-port port::test::from_parts_moves_validated_request_and_bounded_unconsumed_inputs_infallibly
+        PASS [   0.774s] (62/97) storage-port error::test_failure_context_scope::storage_failure_context_from_scope_constructs_coherent_contexts_across_all_scope_arms
+        PASS [   0.792s] (63/97) storage-port declaration::test_tx_products::tx_request_try_new_enforces_read_only_range_schema_and_sw05_domain_invariants
+        PASS [   0.735s] (64/97) storage-port error::test_refusal_details::storage_refusal_detail_classifies_and_widens_recovery_partition
+        PASS [   0.805s] (65/97) storage-port error::test::closed_error_identifiers_expose_distinct_spellings_display_and_recovery_predicates
+        PASS [   0.817s] (66/97) storage-port declaration::test_forms_and_declarations::storage_declaration_try_new_enforces_scope_closure_batch_relations_and_finality
+        PASS [   0.628s] (67/97) storage-port error::test_single_use_and_causes::storage_error_construction_reason_and_error_format_secret_free_expose_source_and_recover_inputs
+        PASS [   0.502s] (68/97) storage-port error::test_storage_error_infallible::storage_error_infallible_constructors_build_pre_custody_zero_recovery_and_post_custody_errors
+        PASS [   0.502s] (69/97) storage-port error::test_unconsumed_inputs::storage_unconsumed_inputs_constructs_infallibly_enforces_try_new_bound_and_formats_secret_free
+        PASS [   0.622s] (70/97) storage-port error::test_storage_error::storage_error_inspects_member_sources_downcasts_and_projects_refusal_details
+        PASS [   0.413s] (71/97) storage-port port::test::try_new_with_zero_single_use_inputs_admits_empty_unconsumed_carrier
+        PASS [   0.516s] (72/97) storage-port port::test::inspect_diagnostics_equality_and_into_parts_preserve_secret_safety_and_move_semantics
+        PASS [   0.443s] (73/97) storage-port port::test::try_new_with_bounded_single_use_inputs_preserves_submission_order_up_to_ceiling
+        PASS [   0.452s] (74/97) storage-port port::test_port_dispatch::dyn_storage_port_dispatches_sw05_ciphertext_and_cas_index_transactions_and_resume_by_key
+        PASS [   0.629s] (75/97) storage-port error::test_storage_error::storage_error_try_new_refuses_invalid_recovery_or_member_attribution_and_preserves_inputs
+        PASS [   0.553s] (76/97) storage-port port::test_envelope_recovery::envelope_and_input_into_unconsumed_inputs_transfer_infallibly_into_pre_custody_errors
+        PASS [   0.474s] (77/97) storage-port port_substitute::test::substitute_identifiers_and_service_state_mode_project_distinct_canonical_spellings
+        PASS [   0.474s] (78/97) storage-port port_substitute::test::substitute_member_error_delegates_callee_sources_to_inner_errors
+        PASS [   0.467s] (79/97) storage-port port_substitute::test_checkpoint_migration::invoke_prepare_and_commit_migration_enforce_single_use_ticket_nonces
+        PASS [   0.617s] (80/97) storage-port port::test::try_new_exceeding_max_single_use_inputs_refuses_and_recovers_all_inputs_by_move
+        PASS [   0.505s] (81/97) storage-port port_substitute::test_checkpoint_migration::invoke_checkpoint_verify_missing_and_duplicate_create_refusals
+        PASS [   0.579s] (82/97) storage-port port_substitute::test::closed_set_types_and_ordered_records_order_strictly_ascending
+        PASS [   0.484s] (83/97) storage-port port_substitute::test_diagnostics_and_new::in_memory_storage_port_new_initializes_all_closed_service_states
+        PASS [   0.519s] (84/97) storage-port port_substitute::test_invoke_crash_and_commit::invoke_simulated_crash_before_commit_and_ambiguous_in_flight_lease_takeover
+        PASS [   0.547s] (85/97) storage-port port_substitute::test_invoke_commit_retention::invoke_atomic_transaction_commit_retention_merge_and_post_commit_notification_drop
+        PASS [   0.550s] (86/97) storage-port port_substitute::test_invoke_idempotency::invoke_idempotency_key_payload_mismatch_already_claimed_and_settled_replay_failure
+        PASS [   0.571s] (87/97) storage-port port_substitute::test_diagnostics_and_new::substitute_diagnostics_and_local_error_sources_render_secret_free_text
+        PASS [   0.503s] (88/97) storage-port port_substitute::test_invoke_refusals::invoke_outer_edge_pre_custody_failure_surfaces_typed_fault_and_recovers_inputs
+        PASS [   0.559s] (89/97) storage-port port_substitute::test_invoke_refusals::invoke_fresh_receipt_acceptance_refused_recovers_single_use_inputs
+        PASS [   0.494s] (90/97) storage-port port_substitute::test_invoke_refusals::invoke_resume_by_key_acceptance_refused_rejects_read_only_and_non_irreversible_plans
+        PASS [   0.561s] (91/97) storage-port port_substitute::test_invoke_idempotency::invoke_unknown_resume_by_key_superseded_fencing_token_and_budget_domain_quota_refused
+        PASS [   0.497s] (92/97) storage-port port_substitute::test_invoke_state_machine::invoke_read_snapshot_returns_isolated_ascending_bounded_records
+        PASS [   0.489s] (93/97) storage-port port_substitute::test_port_contract::invoke_checkpoint_create_verify_and_root_isolated_rollback
+        PASS [   0.500s] (94/97) storage-port port_substitute::test_invoke_state_machine::invoke_settled_replay_output_and_mid_batch_conflict_rollback_with_replayed_failure
+        PASS [   0.496s] (95/97) storage-port port_substitute::test_invoke_validation::invoke_decode_or_pre_custody_validation_refuses_invalid_frames_metadata_bounds_and_attachments
+        PASS [   0.534s] (96/97) storage-port port_substitute::test_port_contract_runner::run_storage_port_contract_rejects_invalid_params_unselected_member_and_contract_violations
+        PASS [   0.895s] (97/97) storage-port port_substitute::test_port_contract_runner::run_storage_port_producer_and_consumer_contracts_succeed_over_in_memory_storage_port
 ────────────
-     Summary [   2.347s] 92 tests run: 92 passed, 0 skipped
+     Summary [   2.531s] 97 tests run: 97 passed, 0 skipped

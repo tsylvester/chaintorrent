@@ -31,7 +31,7 @@ use crate::port::{
     StoragePortParams, build_storage_payload,
 };
 
-use super::test_telemetry::{CapturedTelemetry, QueueStoragePort, RecordingSubscriber, poll_ready};
+use super::test_telemetry::{QueueStoragePort, poll_ready, with_captured_telemetry};
 use super::{
     SharedStoragePort, StorageCallDepsConstructorParamsOverrides, StorageCallParamsOverrides,
     StorageRegisteredMemberOverrides, build_storage_call_deps, build_storage_call_params,
@@ -133,11 +133,8 @@ fn call_storage_surfaces_port_member_error_and_downcasts_opaque_source_unchanged
     });
     let call_params = build_storage_call_params(StorageCallParamsOverrides::default());
 
-    let telemetry = CapturedTelemetry::default();
-    let subscriber = RecordingSubscriber::new(telemetry.clone());
-
     // Act
-    let surfaced = tracing::subscriber::with_default(subscriber, || {
+    let (surfaced, telemetry) = with_captured_telemetry(|| {
         poll_ready(call_storage(&deps, call_params, payload))
             .expect_err("port error must surface intact")
     });
@@ -248,18 +245,14 @@ fn call_storage_dispatches_admitted_transaction_and_checkpoint_inside_secret_fre
         ..StoragePayloadOverrides::default()
     });
 
-    let telemetry = CapturedTelemetry::default();
-    let subscriber = RecordingSubscriber::new(telemetry.clone());
-
     // Act
-    let (tx_fresh_res, tx_resume_res, cp_fresh_res) =
-        tracing::subscriber::with_default(subscriber, || {
-            (
-                poll_ready(call_storage(&deps, tx_params, fresh_tx_payload)),
-                poll_ready(call_storage(&deps, tx_params, resume_tx_payload)),
-                poll_ready(call_storage(&deps, cp_params, fresh_cp_payload)),
-            )
-        });
+    let ((tx_fresh_res, tx_resume_res, cp_fresh_res), telemetry) = with_captured_telemetry(|| {
+        (
+            poll_ready(call_storage(&deps, tx_params, fresh_tx_payload)),
+            poll_ready(call_storage(&deps, tx_params, resume_tx_payload)),
+            poll_ready(call_storage(&deps, cp_params, fresh_cp_payload)),
+        )
+    });
 
     // Assert
     assert_eq!(

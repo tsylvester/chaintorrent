@@ -1,15 +1,19 @@
-//! Shared `#[cfg(test)]` `tracing` span/event collector, canned queue [`IStoragePort`], and ready-future polling helper.
+//! Shared `#[cfg(test)]` process-global thread-routing `tracing` span/event collector, canned queue [`IStoragePort`],
+//! and ready-future polling helper.
 
 #![allow(clippy::expect_used)]
 
+use std::cell::RefCell;
 use std::fmt::Debug;
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 
 use tracing::field::{Field, Visit};
 use tracing::span::{Attributes, Id, Record};
-use tracing::{Event, Metadata, Subscriber};
+use tracing::subscriber::Interest;
+use tracing::{Dispatch, Event, Metadata, Subscriber};
 
 use crate::port::{
     IStoragePort, StorageCallFuture, StoragePayload, StoragePortParams, StoragePortReturn,
@@ -94,37 +98,47 @@ impl CapturedTelemetry {
     }
 }
 
-pub(super) struct RecordingSubscriber {
-    next_id: AtomicU64,
-    telemetry: CapturedTelemetry,
+static GLOBAL_SUBSCRIBER_INSTALLED: OnceLock<bool> = OnceLock::new();
+static NEXT_SPAN_ID: AtomicU64 = AtomicU64::new(2);
+
+thread_local! {
+    static THREAD_TELEMETRY: RefCell<Option<CapturedTelemetry>> = const { RefCell::new(None) };
 }
 
-impl RecordingSubscriber {
-    pub(super) fn new(telemetry: CapturedTelemetry) -> Self {
-        Self {
-            next_id: AtomicU64::new(1),
-            telemetry,
-        }
+struct ThreadRoutingSubscriber;
+
+impl Subscriber for ThreadRoutingSubscriber {
+    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
+        Interest::always()
     }
-}
 
-impl Subscriber for RecordingSubscriber {
     fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        true
+        THREAD_TELEMETRY.with(|slot| slot.borrow().is_some())
     }
 
     fn new_span(&self, span: &Attributes<'_>) -> Id {
-        let mut visitor = FieldCollector::default();
-        span.record(&mut visitor);
-        self.telemetry
-            .spans
-            .lock()
-            .expect("telemetry spans mutex must not poison")
-            .push(CapturedSpan {
-                name: String::from(span.metadata().name()),
-                fields: visitor.rendered,
-            });
-        Id::from_u64(self.next_id.fetch_add(1, Ordering::Relaxed))
+        let armed = THREAD_TELEMETRY.with(|slot| {
+            if let Some(telemetry) = slot.borrow().as_ref() {
+                let mut visitor = FieldCollector::default();
+                span.record(&mut visitor);
+                telemetry
+                    .spans
+                    .lock()
+                    .expect("telemetry spans mutex must not poison")
+                    .push(CapturedSpan {
+                        name: String::from(span.metadata().name()),
+                        fields: visitor.rendered,
+                    });
+                true
+            } else {
+                false
+            }
+        });
+        if armed {
+            Id::from_u64(NEXT_SPAN_ID.fetch_add(1, Ordering::Relaxed))
+        } else {
+            Id::from_u64(1)
+        }
     }
 
     fn record(&self, _span: &Id, _values: &Record<'_>) {}
@@ -132,20 +146,65 @@ impl Subscriber for RecordingSubscriber {
     fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
 
     fn event(&self, event: &Event<'_>) {
-        let mut visitor = FieldCollector::default();
-        event.record(&mut visitor);
-        self.telemetry
-            .events
-            .lock()
-            .expect("telemetry events mutex must not poison")
-            .push(CapturedEvent {
-                fields: visitor.rendered,
-            });
+        THREAD_TELEMETRY.with(|slot| {
+            if let Some(telemetry) = slot.borrow().as_ref() {
+                let mut visitor = FieldCollector::default();
+                event.record(&mut visitor);
+                telemetry
+                    .events
+                    .lock()
+                    .expect("telemetry events mutex must not poison")
+                    .push(CapturedEvent {
+                        fields: visitor.rendered,
+                    });
+            }
+        });
     }
 
     fn enter(&self, _span: &Id) {}
 
     fn exit(&self, _span: &Id) {}
+}
+
+struct TelemetryScopeGuard {
+    _fallback_default: Option<tracing::subscriber::DefaultGuard>,
+    previous: Option<CapturedTelemetry>,
+}
+
+impl Drop for TelemetryScopeGuard {
+    fn drop(&mut self) {
+        let previous = self.previous.take();
+        THREAD_TELEMETRY.with(|slot| {
+            *slot.borrow_mut() = previous;
+        });
+    }
+}
+
+pub(super) fn with_captured_telemetry<T>(run: impl FnOnce() -> T) -> (T, CapturedTelemetry) {
+    let global_installed = *GLOBAL_SUBSCRIBER_INSTALLED.get_or_init(|| {
+        let installed =
+            tracing::dispatcher::set_global_default(Dispatch::new(ThreadRoutingSubscriber)).is_ok();
+        tracing::callsite::rebuild_interest_cache();
+        installed
+    });
+    let fallback_default = if global_installed {
+        None
+    } else {
+        let guard = tracing::subscriber::set_default(ThreadRoutingSubscriber);
+        tracing::callsite::rebuild_interest_cache();
+        Some(guard)
+    };
+    tracing::callsite::rebuild_interest_cache();
+
+    let telemetry = CapturedTelemetry::default();
+    let previous = THREAD_TELEMETRY.with(|slot| slot.borrow_mut().replace(telemetry.clone()));
+    let _scope_guard = TelemetryScopeGuard {
+        _fallback_default: fallback_default,
+        previous,
+    };
+    let output = run();
+    drop(_scope_guard);
+    (output, telemetry)
 }
 
 pub(super) struct QueueStoragePort {
