@@ -26,6 +26,7 @@ proptest = { version = "1.11", optional = true, default-features = false, featur
 protocol-products = { path = "../protocol-products" }
 serde_json = "1.0"
 signature-port = { path = "../signature-port" }
+tiny-keccak = { version = "2.0", features = ["cshake"] }
 tracing = { version = "0.1", default-features = false, features = ["std"] }
 zeroize = { version = "1.9", features = ["derive"] }
 
@@ -36,3 +37,4 @@ entropy-port = { path = "../entropy-port", features = ["test-support"] }
 proptest = { version = "1.11", default-features = false, features = ["std"] }
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 signature-port = { path = "../signature-port", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
