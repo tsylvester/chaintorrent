@@ -115,3 +115,377 @@
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set identifiers (`RedbSettingKey::ALL`, `JsonValueKind::ALL`, `ExpectedJsonValueKind::ALL`) and ordered settings records (`RedbIdempotencyStoreSettings`) are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`.
 //!   Decision: derived `Ord` orders every closed-set enum strictly in declaration order matching its `ALL` slice and orders `RedbIdempotencyStoreSettings` lexicographically by its declared fields. Dependency: `Ord::cmp`.
 //!   Outcome: returns `std::cmp::Ordering` with every `ALL` slice and single-field variation strictly ascending.
+
+use std::collections::BTreeSet;
+
+use idempotency_store_port::declaration::{
+    IdempotencyNamespace, IdempotencyNamespaceConstructorParams, IdempotencyRecordTableKind,
+    IdempotencyStoreIdentifier, IdempotencyStoreOperationKind, LeaseDurationBounds,
+    LeaseDurationBoundsConstructorParams, RetentionAndLeasePolicy,
+    RetentionAndLeasePolicyConstructorParams, RetentionBounds, RetentionBoundsConstructorParams,
+};
+
+mod impls;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_corpus;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_malformed;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit;
+#[cfg(test)]
+mod test_admit_domain;
+#[cfg(test)]
+mod test_proptest;
+#[cfg(test)]
+mod test_try_new;
+
+pub use self::interface::{
+    AdmitRedbIdempotencyStoreSettingsDeps, AdmitRedbIdempotencyStoreSettingsFn,
+    AdmitRedbIdempotencyStoreSettingsParams, AdmitRedbIdempotencyStoreSettingsReturn,
+    DEFAULT_CALL_DEADLINE_MILLIS, DEFAULT_LEASE_DURATION_MILLIS, DEFAULT_MAX_LEASE_DURATION_MILLIS,
+    DEFAULT_MAX_RETENTION_DURATION_MILLIS, DEFAULT_MIN_LEASE_DURATION_MILLIS,
+    DEFAULT_MIN_RETENTION_DURATION_MILLIS, DEFAULT_RETENTION_DURATION_MILLIS,
+    DEFAULT_SCAN_BATCH_RECORDS, ExpectedJsonValueKind, JsonValueKind,
+    MAX_ADMITTED_OPERATIONS_ENTRIES, MAX_ADMITTED_TABLES_ENTRIES, MAX_CALL_DEADLINE_MILLIS,
+    MAX_SETTINGS_OBJECT_KEYS, MIN_CALL_DEADLINE_MILLIS, MIN_SCAN_BATCH_RECORDS,
+    RedbIdempotencyStoreSettings, RedbIdempotencyStoreSettingsConstructorParams,
+    RedbIdempotencyStoreSettingsReturn, RedbSettingKey, RedbSettingKeyAdmissionReturn,
+    RedbSettingsAdmissionError,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitRedbIdempotencyStoreSettingsDepsOverrides,
+    AdmitRedbIdempotencyStoreSettingsParamsOverrides,
+    RedbIdempotencyStoreSettingsConstructorParamsOverrides, RedbIdempotencyStoreSettingsOverrides,
+    RedbSettingsJsonDocumentCorruptions, RedbSettingsJsonDocumentOverrides,
+    build_admit_redb_idempotency_store_settings_deps,
+    build_admit_redb_idempotency_store_settings_params, build_redb_idempotency_store_settings,
+    build_redb_idempotency_store_settings_constructor_params, build_redb_settings_json_document,
+    invalidate_redb_settings_json_document, mock_admit_redb_idempotency_store_settings,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_corpus::{
+    RedbSettingsFuzzSeedCorpus, RedbSettingsFuzzSeedEntry, build_redb_settings_fuzz_seed_corpus,
+    persisted_malformed_redb_settings_regression_documents,
+    persisted_valid_redb_settings_regression_documents,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_redb_idempotency_store_settings, arb_valid_redb_settings_json_document,
+    settings_proptest_config,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_malformed::arb_malformed_redb_settings_json_document;
+
+fn classify_json_value(value: &serde_json::Value) -> JsonValueKind {
+    match value {
+        serde_json::Value::Null => JsonValueKind::Null,
+        serde_json::Value::Bool(_) => JsonValueKind::Boolean,
+        serde_json::Value::Number(_) => JsonValueKind::Number,
+        serde_json::Value::String(_) => JsonValueKind::Text,
+        serde_json::Value::Array(_) => JsonValueKind::Array,
+        serde_json::Value::Object(_) => JsonValueKind::Object,
+    }
+}
+
+fn narrow_required_text(
+    map: &serde_json::Map<String, serde_json::Value>,
+    key: RedbSettingKey,
+) -> Result<&str, RedbSettingsAdmissionError> {
+    let Some(value) = map.get(key.name()) else {
+        return Err(RedbSettingsAdmissionError::MissingRequiredSetting { key });
+    };
+    value
+        .as_str()
+        .ok_or_else(|| RedbSettingsAdmissionError::InvalidFieldType {
+            key,
+            expected_kind: ExpectedJsonValueKind::Text,
+            actual_kind: classify_json_value(value),
+        })
+}
+
+fn narrow_required_text_array(
+    map: &serde_json::Map<String, serde_json::Value>,
+    key: RedbSettingKey,
+    max_entries: usize,
+) -> Result<Vec<&str>, RedbSettingsAdmissionError> {
+    let Some(value) = map.get(key.name()) else {
+        return Err(RedbSettingsAdmissionError::MissingRequiredSetting { key });
+    };
+    let Some(entries) = value.as_array() else {
+        return Err(RedbSettingsAdmissionError::InvalidFieldType {
+            key,
+            expected_kind: ExpectedJsonValueKind::TextArray,
+            actual_kind: classify_json_value(value),
+        });
+    };
+    if entries.len() > max_entries {
+        tracing::warn!(
+            member_id = IdempotencyStoreIdentifier::Redb.name(),
+            setting = key.name(),
+            actual_entries = entries.len(),
+            max_entries,
+            "redb idempotency store capability array length ceiling reached"
+        );
+        return Err(RedbSettingsAdmissionError::ArrayLengthExceedsMaximum {
+            key,
+            actual_entries: entries.len(),
+            max_entries,
+        });
+    }
+    let mut texts = Vec::with_capacity(entries.len());
+    for element in entries {
+        let Some(text) = element.as_str() else {
+            return Err(RedbSettingsAdmissionError::InvalidFieldType {
+                key,
+                expected_kind: ExpectedJsonValueKind::Text,
+                actual_kind: classify_json_value(element),
+            });
+        };
+        texts.push(text);
+    }
+    Ok(texts)
+}
+
+fn narrow_optional_u64(
+    map: &serde_json::Map<String, serde_json::Value>,
+    key: RedbSettingKey,
+    default_value: u64,
+) -> Result<u64, RedbSettingsAdmissionError> {
+    let Some(value) = map.get(key.name()) else {
+        return Ok(default_value);
+    };
+    value
+        .as_u64()
+        .ok_or_else(|| RedbSettingsAdmissionError::InvalidFieldType {
+            key,
+            expected_kind: ExpectedJsonValueKind::UnsignedInteger,
+            actual_kind: classify_json_value(value),
+        })
+}
+
+fn narrow_optional_u64_fields<const N: usize>(
+    map: &serde_json::Map<String, serde_json::Value>,
+    specs: [(RedbSettingKey, u64); N],
+) -> Result<[u64; N], RedbSettingsAdmissionError> {
+    let mut values = [0_u64; N];
+    for (slot, (key, default_value)) in values.iter_mut().zip(specs) {
+        *slot = narrow_optional_u64(map, key, default_value)?;
+    }
+    Ok(values)
+}
+
+/// Narrows an untrusted [`serde_json::Value`] configuration document into validated holder-scoped [`RedbIdempotencyStoreSettings`] for [`IdempotencyStoreIdentifier::Redb`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-03, BRANCH-ADMIT-DEFAULTS-AND-EXPLICIT-SETTINGS-VALID, BRANCH-ADMIT-MISSING-REQUIRED-SETTING, BRANCH-ADMIT-OPERATIONAL-BOUND-REFUSED
+/// // Contract: admit_redb_idempotency_store_settings applies shipped defaults for omitted operational keys, refuses missing required authority keys, and refuses out-of-bounds operational settings.
+/// // Arrange: fieldless deps and params, a minimal valid JSON document, a document omitting namespace, and a document with call_deadline_millis below MIN_CALL_DEADLINE_MILLIS.
+/// // Act: invoke admit_redb_idempotency_store_settings on all three documents.
+/// // Assert: minimal valid document admits shipped defaults, missing namespace fails with MissingRequiredSetting, and low call deadline fails with CallDeadlineOutOfBounds.
+/// use adapter_idempotency_store_redb::settings::{
+///     AdmitRedbIdempotencyStoreSettingsDeps, AdmitRedbIdempotencyStoreSettingsParams,
+///     DEFAULT_CALL_DEADLINE_MILLIS, DEFAULT_SCAN_BATCH_RECORDS, MAX_CALL_DEADLINE_MILLIS,
+///     MIN_CALL_DEADLINE_MILLIS, RedbSettingKey, RedbSettingsAdmissionError,
+///     admit_redb_idempotency_store_settings,
+/// };
+/// use idempotency_store_port::declaration::IdempotencyStoreIdentifier;
+///
+/// // Arrange
+/// let deps = AdmitRedbIdempotencyStoreSettingsDeps {};
+/// let params = AdmitRedbIdempotencyStoreSettingsParams {};
+/// let minimal_valid = serde_json::json!({
+///     "namespace": "surface.holder.stage",
+///     "admitted_tables": ["stage_leases_and_outcomes"],
+///     "admitted_operations": ["acquire_stage_lease"]
+/// });
+/// let missing_namespace = serde_json::json!({
+///     "admitted_tables": ["stage_leases_and_outcomes"],
+///     "admitted_operations": ["acquire_stage_lease"]
+/// });
+/// let low_deadline = serde_json::json!({
+///     "namespace": "surface.holder.stage",
+///     "admitted_tables": ["stage_leases_and_outcomes"],
+///     "admitted_operations": ["acquire_stage_lease"],
+///     "call_deadline_millis": 50
+/// });
+///
+/// // Act
+/// let admitted = admit_redb_idempotency_store_settings(&deps, params, minimal_valid)?;
+/// let missing_err = admit_redb_idempotency_store_settings(&deps, params, missing_namespace);
+/// let deadline_err = admit_redb_idempotency_store_settings(&deps, params, low_deadline);
+///
+/// // Assert
+/// assert_eq!(admitted.member_identifier(), IdempotencyStoreIdentifier::Redb);
+/// assert_eq!(admitted.call_deadline_millis(), DEFAULT_CALL_DEADLINE_MILLIS);
+/// assert_eq!(admitted.max_scan_batch_records(), DEFAULT_SCAN_BATCH_RECORDS);
+/// assert_eq!(
+///     missing_err,
+///     Err(RedbSettingsAdmissionError::MissingRequiredSetting {
+///         key: RedbSettingKey::Namespace,
+///     })
+/// );
+/// assert_eq!(
+///     deadline_err,
+///     Err(RedbSettingsAdmissionError::CallDeadlineOutOfBounds {
+///         min_millis: MIN_CALL_DEADLINE_MILLIS,
+///         max_millis: MAX_CALL_DEADLINE_MILLIS,
+///         actual_millis: 50,
+///     })
+/// );
+/// # Ok::<(), RedbSettingsAdmissionError>(())
+/// ```
+pub fn admit_redb_idempotency_store_settings(
+    deps: &AdmitRedbIdempotencyStoreSettingsDeps,
+    params: AdmitRedbIdempotencyStoreSettingsParams,
+    payload: serde_json::Value,
+) -> AdmitRedbIdempotencyStoreSettingsReturn {
+    let AdmitRedbIdempotencyStoreSettingsDeps {} = *deps;
+    let AdmitRedbIdempotencyStoreSettingsParams {} = params;
+
+    let serde_json::Value::Object(map) = payload else {
+        return Err(RedbSettingsAdmissionError::DocumentNotObject {
+            actual_kind: classify_json_value(&payload),
+        });
+    };
+
+    if map.len() > MAX_SETTINGS_OBJECT_KEYS {
+        tracing::warn!(
+            member_id = IdempotencyStoreIdentifier::Redb.name(),
+            actual_keys = map.len(),
+            max_keys = MAX_SETTINGS_OBJECT_KEYS,
+            "redb idempotency store settings object key ceiling reached"
+        );
+        return Err(RedbSettingsAdmissionError::ObjectKeyCountExceedsMaximum {
+            actual_keys: map.len(),
+            max_keys: MAX_SETTINGS_OBJECT_KEYS,
+        });
+    }
+
+    for key in map.keys() {
+        let _recognized = RedbSettingKey::try_from_name(key)?;
+    }
+
+    for required_key in [
+        RedbSettingKey::Namespace,
+        RedbSettingKey::AdmittedTables,
+        RedbSettingKey::AdmittedOperations,
+    ] {
+        if !map.contains_key(required_key.name()) {
+            return Err(RedbSettingsAdmissionError::MissingRequiredSetting { key: required_key });
+        }
+    }
+
+    let namespace_raw = narrow_required_text(&map, RedbSettingKey::Namespace)?;
+    let admitted_tables_raw = narrow_required_text_array(
+        &map,
+        RedbSettingKey::AdmittedTables,
+        MAX_ADMITTED_TABLES_ENTRIES,
+    )?;
+    let admitted_operations_raw = narrow_required_text_array(
+        &map,
+        RedbSettingKey::AdmittedOperations,
+        MAX_ADMITTED_OPERATIONS_ENTRIES,
+    )?;
+    let [
+        min_lease_duration_millis,
+        max_lease_duration_millis,
+        min_retention_duration_millis,
+        max_retention_duration_millis,
+        default_lease_duration_millis,
+        default_retention_duration_millis,
+        call_deadline_millis,
+        max_scan_batch_records,
+    ] = narrow_optional_u64_fields(
+        &map,
+        [
+            (
+                RedbSettingKey::MinLeaseDurationMillis,
+                DEFAULT_MIN_LEASE_DURATION_MILLIS,
+            ),
+            (
+                RedbSettingKey::MaxLeaseDurationMillis,
+                DEFAULT_MAX_LEASE_DURATION_MILLIS,
+            ),
+            (
+                RedbSettingKey::MinRetentionDurationMillis,
+                DEFAULT_MIN_RETENTION_DURATION_MILLIS,
+            ),
+            (
+                RedbSettingKey::MaxRetentionDurationMillis,
+                DEFAULT_MAX_RETENTION_DURATION_MILLIS,
+            ),
+            (
+                RedbSettingKey::DefaultLeaseDurationMillis,
+                DEFAULT_LEASE_DURATION_MILLIS,
+            ),
+            (
+                RedbSettingKey::DefaultRetentionDurationMillis,
+                DEFAULT_RETENTION_DURATION_MILLIS,
+            ),
+            (
+                RedbSettingKey::CallDeadlineMillis,
+                DEFAULT_CALL_DEADLINE_MILLIS,
+            ),
+            (
+                RedbSettingKey::MaxScanBatchRecords,
+                u64::from(DEFAULT_SCAN_BATCH_RECORDS),
+            ),
+        ],
+    )?;
+
+    let namespace = IdempotencyNamespace::try_new(IdempotencyNamespaceConstructorParams {
+        namespace: namespace_raw.to_owned(),
+    })?;
+
+    let mut admitted_tables = BTreeSet::new();
+    for entry in admitted_tables_raw {
+        let table_kind = IdempotencyRecordTableKind::try_from_name(entry)?;
+        if !admitted_tables.insert(table_kind) {
+            return Err(RedbSettingsAdmissionError::DuplicateTableEntry { table_kind });
+        }
+    }
+
+    let mut admitted_operations = BTreeSet::new();
+    for entry in admitted_operations_raw {
+        let operation_kind = IdempotencyStoreOperationKind::try_from_name(entry)?;
+        if !admitted_operations.insert(operation_kind) {
+            return Err(RedbSettingsAdmissionError::DuplicateOperationEntry { operation_kind });
+        }
+    }
+
+    let lease_duration_bounds =
+        LeaseDurationBounds::try_new(LeaseDurationBoundsConstructorParams {
+            min_millis: min_lease_duration_millis,
+            max_millis: max_lease_duration_millis,
+        })?;
+    let retention_bounds = RetentionBounds::try_new(RetentionBoundsConstructorParams {
+        min_millis: min_retention_duration_millis,
+        max_millis: max_retention_duration_millis,
+    })?;
+    let default_timing_policy =
+        RetentionAndLeasePolicy::try_new(RetentionAndLeasePolicyConstructorParams {
+            lease_duration_millis: default_lease_duration_millis,
+            retention_duration_millis: default_retention_duration_millis,
+        })?;
+
+    RedbIdempotencyStoreSettings::try_new_inner(self::impls::SettingsConstructionInput {
+        namespace,
+        admitted_tables,
+        admitted_operations,
+        lease_duration_bounds,
+        retention_bounds,
+        default_timing_policy,
+        call_deadline_millis,
+        max_scan_batch_records,
+    })
+}

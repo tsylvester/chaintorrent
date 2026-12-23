@@ -1,145 +1,29 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling pairing-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-pairing-stage-port-telemetry\packages\pairing-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.07s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
 ────────────
- Nextest run ID ae2342b0-f6c9-496b-ab87-e5a70ca7f0cf with nextest profile: measure
-    Starting 137 tests across 1 binary
-        PASS [   0.542s] (  1/137) pairing-stage-port call::test_contract_identifiers_and_errors::closed_contract_identifiers_order_spellings_and_admission_conform
-        PASS [   0.845s] (  2/137) pairing-stage-port acceptance::test::default_builders_admit_through_acceptance_fn_pointer_with_thread_safe_types
-        PASS [   0.845s] (  3/137) pairing-stage-port acceptance::test_input_slots_and_accept::pairwise_kem_suite_slot_mismatches_refuse_recipient_algebras_and_cross_suite_forms
-        PASS [   0.302s] (  4/137) pairing-stage-port declaration::test::closed_set_enums_satisfy_canonical_order_spelling_and_admission
-        PASS [   0.844s] (  5/137) pairing-stage-port acceptance::test_policy_and_declaration::plan_forms_unaccepted_by_declaration_refuse_in_exact_precedence_order
-        PASS [   0.844s] (  6/137) pairing-stage-port call::test_consumer_contract::consumer_contract_detects_erroneous_acceptance_of_negative_input
-        PASS [   0.844s] (  7/137) pairing-stage-port call::test_producer_contract::producer_contract_refuses_invalid_config_bounds_fail_closed
-        PASS [   0.850s] (  8/137) pairing-stage-port call::test_producer_contract::producer_contract_passes_all_accepted_forms_and_replays_persisted_regressions
-        PASS [   0.850s] (  9/137) pairing-stage-port call::test_call_dispatch::invoke_pairing_stage_dispatches_selected_member_success_with_telemetry
-        PASS [   0.850s] ( 10/137) pairing-stage-port call::test_consumer_contract::consumer_contract_refuses_invalid_config_bounds_fail_closed
-        PASS [   0.851s] ( 11/137) pairing-stage-port acceptance::test_secret_slots_and_accept::ephemeral_secret_single_use_presence_nonce_and_recipient_bundle_slots_refuse_invalid_forms
-        PASS [   0.853s] ( 12/137) pairing-stage-port acceptance::test_secret_slots_and_accept::valid_invocations_across_all_session_transforms_and_kem_suites_return_computed_output_forms
-        PASS [   0.853s] ( 13/137) pairing-stage-port call::test_call_dispatch::invoke_pairing_stage_surfaces_selected_member_opaque_error_unchanged_with_telemetry
-        PASS [   0.853s] ( 14/137) pairing-stage-port acceptance::test_secret_slots_and_accept::holder_seed_export_is_forbidden_across_every_secret_and_single_use_slot
-        PASS [   0.853s] ( 15/137) pairing-stage-port acceptance::test_policy_and_declaration::missing_wired_collaborator_refuses_lowest_ordered_first_ahead_of_policy
-        PASS [   0.854s] ( 16/137) pairing-stage-port call::test_contract_identifiers_and_errors::contract_errors_display_secret_free_and_delegate_error_source
-        PASS [   0.855s] ( 17/137) pairing-stage-port acceptance::test_input_slots_and_accept::identity_and_device_commitment_slot_mismatches_refuse_in_slot_order
-        PASS [   0.862s] ( 18/137) pairing-stage-port acceptance::test_input_slots_and_accept::bootstrap_prepare_principal_slot_mismatch_is_refused
-        PASS [   0.862s] ( 19/137) pairing-stage-port call::test_consumer_contract::consumer_contract_refuses_vacuous_zero_admitted_combinations
-        PASS [   0.864s] ( 20/137) pairing-stage-port call::test_call_dispatch::call_deps_debug_is_secret_free_and_call_params_orders_canonically
-        PASS [   0.877s] ( 21/137) pairing-stage-port acceptance::test_release_scope_and_tier::execution_scope_and_single_use_commit_mode_refuse_forbidden_combinations
-        PASS [   0.911s] ( 22/137) pairing-stage-port acceptance::test_release_scope_and_tier::release_compatibility_set_and_credential_coverage_refusals_follow_exact_precedence
-        PASS [   0.911s] ( 23/137) pairing-stage-port call::test_producer_contract::producer_contract_refuses_vacuous_zero_admitted_combinations
-        PASS [   0.913s] ( 24/137) pairing-stage-port acceptance::test_release_scope_and_tier::admission_settlement_tier_enforces_monotonic_finality_floors
-        PASS [   0.913s] ( 25/137) pairing-stage-port acceptance::test_policy_and_declaration::cryptographic_and_replay_policy_violations_refuse_in_declared_order
-        PASS [   0.913s] ( 26/137) pairing-stage-port acceptance::test_refusal_display_and_traits::all_35_composition_refusal_variants_display_canonical_spellings_and_report_no_source
-        PASS [   0.913s] ( 27/137) pairing-stage-port call::test_call_dispatch::invoke_pairing_stage_refuses_unselected_identifier_and_recovers_all_single_use_arms
-        PASS [   0.913s] ( 28/137) pairing-stage-port acceptance::test_input_slots_and_accept::input_forms_session_and_wrap_bootstrap_arm_mismatches_are_refused
-        PASS [   1.040s] ( 29/137) pairing-stage-port call::test_consumer_contract::consumer_contract_detects_wrong_disposition_and_lost_or_corrupted_single_use_recovery
-        PASS [   0.214s] ( 30/137) pairing-stage-port declaration::test::parameterized_form_sums_preserve_declared_variant_and_field_order
-        PASS [   1.100s] ( 31/137) pairing-stage-port call::test_producer_contract::producer_contract_reports_call_failure_and_acceptance_refusal_with_minimized_regression
-        PASS [   1.346s] ( 32/137) pairing-stage-port call::test_consumer_contract::consumer_contract_passes_all_accepted_boundary_unaccepted_and_malformed_checks
-        PASS [   1.352s] ( 33/137) pairing-stage-port call::test_consumer_contract::consumer_contract_detects_false_rejection_of_accepted_input
-        PASS [   0.572s] ( 34/137) pairing-stage-port declaration::test_custody_and_recovery::single_use_dk_try_new_refuses_mismatched_session_guard_form
-        PASS [   0.563s] ( 35/137) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_every_empty_accepted_set
-        PASS [   0.606s] ( 36/137) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_and_infallible_new_q17g_construct_matching_valid_declarations
-        PASS [   0.634s] ( 37/137) pairing-stage-port declaration::test_custody_and_recovery::single_use_carriers_constant_time_equality_discriminates_arms_and_payloads
-        PASS [   0.634s] ( 38/137) pairing-stage-port declaration::test_custody_and_recovery::single_use_dk_try_new_and_consume_for_unwrap_succeeds_under_output_emission
-        PASS [   0.583s] ( 39/137) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_non_ml_dsa_87_non_kmac256_and_non_intent_counter
-        PASS [   0.651s] ( 40/137) pairing-stage-port declaration::test_custody_and_recovery::single_use_dk_try_new_refuses_mismatched_secret_key_form
-        PASS [   0.455s] ( 41/137) pairing-stage-port declaration::test_descriptors_and_coverage::sas_confirmation_presence_nonce_form_returns_32_byte_public_presence_descriptor
-        PASS [   0.601s] ( 42/137) pairing-stage-port declaration::test_descriptors_and_coverage::q17g_coverage_profiles_expand_exact_compatible_sets
-        PASS [   0.603s] ( 43/137) pairing-stage-port declaration::test_descriptors_and_coverage::effect_and_failure_posture_report_non_irreversible_in_process_invariants
-        PASS [   0.695s] ( 44/137) pairing-stage-port declaration::test_custody_and_recovery::single_use_dk_consume_refuses_custody_and_grant_and_recovers_unconsumed_key
-        PASS [   0.472s] ( 45/137) pairing-stage-port declaration::test_descriptors_and_coverage::session_form_admits_commit_reveal_form_confines_challenge_step_to_commit_reveal
-        PASS [   0.754s] ( 46/137) pairing-stage-port declaration::test::pairing_kem_suite_pure_ml_kem_1024_projects_expected_descriptors
-        PASS [   0.752s] ( 47/137) pairing-stage-port declaration::test_context_and_plan::plan_params_refuses_incompatible_session_and_commit_reveal_forms
-        PASS [   0.726s] ( 48/137) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_missing_slot_relation_or_inner_collaborator
-        PASS [   0.781s] ( 49/137) pairing-stage-port declaration::test_context_and_plan::plan_params_refuses_incompatible_sas_and_commit_reveal_forms
-        PASS [   0.770s] ( 50/137) pairing-stage-port declaration::test_declaration_and_error::declaration_error_display_and_source_cover_all_variants_and_thread_safety
-        PASS [   0.788s] ( 51/137) pairing-stage-port declaration::test_custody_and_recovery::single_use_carriers_debug_and_display_emit_metadata_only_without_secret_bytes
-        PASS [   0.734s] ( 52/137) pairing-stage-port declaration::test_descriptors_and_coverage::recipient_delivery_secret_form_refuses_pairwise_ephemeral_forms
-        PASS [   0.299s] ( 53/137) pairing-stage-port declaration::test_descriptors_and_coverage::verified_admission_settlement_tier_narrows_confirmed_tiers_and_refuses_included
-        PASS [   0.760s] ( 54/137) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_unreachable_classical_secret_form_on_chain_pq_only
-        PASS [   0.821s] ( 55/137) pairing-stage-port declaration::test_context_and_plan::plan_params_refuses_classical_secret_form_on_chain_pq
-        PASS [   0.827s] ( 56/137) pairing-stage-port declaration::test::pairing_kem_suite_from_pairwise_envelope_algebra_admits_both_suites
-        PASS [   0.862s] ( 57/137) pairing-stage-port declaration::test_context_and_plan::plan_params_computes_deterministic_input_and_output_forms_for_every_session_step
-        PASS [   0.794s] ( 58/137) pairing-stage-port declaration::test_descriptors_and_coverage::recipient_delivery_secret_form_projections_and_narrowing_round_trip
-        PASS [   0.887s] ( 59/137) pairing-stage-port declaration::test_context_and_plan::plan_params_refuses_empty_synced_recipient_secret_forms
-        PASS [   0.893s] ( 60/137) pairing-stage-port declaration::test::pairing_kem_suite_hybrid_p384_projects_expected_descriptors
-        PASS [   0.333s] ( 61/137) pairing-stage-port declaration::test_transcript_context::synced_envelope_secret_slot_key_admits_non_zero_digest
-        PASS [   0.734s] ( 62/137) pairing-stage-port declaration::test_descriptors_and_coverage::sas_confirmation_admits_commit_reveal_form_enforces_qr_presence_boundary
-        PASS [   0.929s] ( 63/137) pairing-stage-port declaration::test::pairing_kem_suite_from_non_pairwise_envelope_algebra_refuses_all_recipient_algebras
-        PASS [   0.868s] ( 64/137) pairing-stage-port declaration::test_descriptors_and_coverage::commit_reveal_requires_reveal_phase_matches_bootstrap_form
-        PASS [   0.338s] ( 65/137) pairing-stage-port declaration::test_transcript_context::transcript_context_admits_valid_binding_and_projects_principal_form
-        PASS [   0.562s] ( 66/137) pairing-stage-port declaration::test_descriptors_and_coverage::session_form_presence_coins_and_erasure_flags_match_q17g_contract
-        PASS [   0.427s] ( 67/137) pairing-stage-port declaration::test_transcript_context::transcript_context_refuses_zero_admission_tx_digest
-        PASS [   0.442s] ( 68/137) pairing-stage-port declaration::test_transcript_context::transcript_fingerprint_is_deterministic_and_binds_context_fields
-        PASS [   0.423s] ( 69/137) pairing-stage-port error::test::constant_time_equality_checks_both_outer_fields_and_single_use_wrapper_bytes
-        PASS [   0.440s] ( 70/137) pairing-stage-port error::test::error_types_satisfy_send_sync_static_and_fixture_covers_all_twenty_kinds
-        PASS [   0.601s] ( 71/137) pairing-stage-port declaration::test_transcript_context::transcript_context_refuses_zero_explicit_session_nonce
-        PASS [   0.662s] ( 72/137) pairing-stage-port declaration::test_transcript_context::synced_envelope_secret_slot_key_refuses_zero_parameter_set_digest
-        PASS [   0.610s] ( 73/137) pairing-stage-port error::test::outer_equality_compares_non_opaque_fields_and_omits_opaque_member_sources
-        PASS [   0.569s] ( 74/137) pairing-stage-port error::test_diagnostics_and_equality::refusal_detail_debug_and_display_render_xa04_diagnostics_without_secret_leaks
-        PASS [   0.748s] ( 75/137) pairing-stage-port declaration::test_transcript_context::transcript_fingerprint_surfaces_idempotency_error_on_empty_digest_key
-        PASS [   0.610s] ( 76/137) pairing-stage-port error::test_error::into_parts_moves_all_five_components_intact
-        PASS [   0.685s] ( 77/137) pairing-stage-port error::test_error::from_pre_effect_member_error_preserves_nested_opaque_source_and_refuses_wrong_type
-        PASS [   0.678s] ( 78/137) pairing-stage-port error::test_error::into_recoverable_single_use_inputs_returns_all_five_arms_intact_by_move
-        PASS [   0.704s] ( 79/137) pairing-stage-port error::test_identifiers::closed_set_identifiers_and_disposition_narrowing_preserve_canonical_ord
-        PASS [   0.727s] ( 80/137) pairing-stage-port error::test_error::from_pre_effect_refusal_derives_xa04_metadata_and_reports_no_member_source
-        PASS [   0.706s] ( 81/137) pairing-stage-port error::test_refusal::non_recoverable_refusal_details_forbid_recovery_and_round_trip_narrowing
-        PASS [   2.425s] ( 82/137) pairing-stage-port call::test_producer_contract::producer_contract_detects_output_kind_conformance_dk_pair_and_bundle_violations
-        PASS [   0.899s] ( 83/137) pairing-stage-port error::test::refusal_kind_maps_all_twenty_variants_to_xa04_capabilities_and_safe_actions
-        PASS [   0.687s] ( 84/137) pairing-stage-port port::test::closed_identifiers_round_trip_spellings_and_project_output_kind_slots
-        PASS [   0.888s] ( 85/137) pairing-stage-port error::test_diagnostics_and_equality::member_source_debug_and_display_render_opaque_classification_without_secret_leaks
-        PASS [   0.705s] ( 86/137) pairing-stage-port port::test::closed_identifiers_refuse_unknown_spellings_with_typed_domain
-        PASS [   0.741s] ( 87/137) pairing-stage-port error::test_refusal::refusal_detail_enums_project_consistent_kind_and_xa04_metadata_across_all_twenty_variants
-        PASS [   0.750s] ( 88/137) pairing-stage-port error::test_refusal::pre_effect_refusal_details_admit_recovery_and_round_trip_narrowing
-        PASS [   0.799s] ( 89/137) pairing-stage-port error::test_identifiers::unknown_identifier_error_constructs_inspects_formats_and_reports_no_source
-        PASS [   0.705s] ( 90/137) pairing-stage-port port::test_artifacts::commit_reveal_artifact_refuses_invalid_token_forms
-        PASS [   0.908s] ( 91/137) pairing-stage-port error::test_error::from_post_custody_member_error_widens_disposition_and_fixes_none_supplied
-        PASS [   0.937s] ( 92/137) pairing-stage-port error::test_identifiers::recoverable_inputs_kind_classifies_empty_and_populated_arms_non_consumingly
-        PASS [   0.693s] ( 93/137) pairing-stage-port port::test_artifacts::commit_reveal_artifact_validates_projects_and_decomposes_into_parts
-        PASS [   0.677s] ( 94/137) pairing-stage-port port::test_artifacts::hybrid_challenge_ciphertext_refuses_non_uncompressed_sec1_tag
-        PASS [   0.680s] ( 95/137) pairing-stage-port port::test_artifacts::hybrid_challenge_ciphertext_refuses_zero_x_or_zero_y_coordinate
-        PASS [   0.698s] ( 96/137) pairing-stage-port port::test_artifacts::hybrid_challenge_ciphertext_refuses_zero_mlkem_before_sec1_check
-        PASS [   0.985s] ( 97/137) pairing-stage-port error::test_identifiers::disposition_recovery_eligibility_narrowing_and_widening_partition_cleanly
-        PASS [   0.984s] ( 98/137) pairing-stage-port error::test_identifiers::closed_set_identifiers_spellings_and_boundary_admission_round_trip_and_fail_closed
-        PASS [   0.582s] ( 99/137) pairing-stage-port port::test_artifacts::hybrid_challenge_ciphertext_validates_and_projects_suite_and_p384_key
-        PASS [   0.582s] (100/137) pairing-stage-port port::test_artifacts::pure_mlkem_challenge_ciphertext_refuses_all_zero_bytes
-        PASS [   0.421s] (101/137) pairing-stage-port port::test_diagnostics_and_equality::port_carriers_debug_and_display_never_leak_secret_or_nonce_bytes
-        PASS [   0.923s] (102/137) pairing-stage-port port::test::closed_sets_and_ordered_port_value_objects_follow_canonical_ord
-        PASS [   0.570s] (103/137) pairing-stage-port port::test_artifacts::pure_mlkem_challenge_ciphertext_validates_and_projects_suite
-        PASS [   0.928s] (104/137) pairing-stage-port port::test::port_trait_is_dyn_compatible_and_validation_error_display_and_source_match_contract
-        PASS [   0.461s] (105/137) pairing-stage-port port::test_artifacts::scanned_qr512_artifact_validates_and_projects_commit_reveal_form
-        PASS [   1.088s] (106/137) pairing-stage-port error::test_error::from_settled_replay_or_claim_refusal_fixes_none_supplied_and_derives_custody_action
-        PASS [   0.442s] (107/137) pairing-stage-port port::test_diagnostics_and_equality::port_carriers_test_ct_eq_and_partial_eq_distinguish_secret_and_arm_changes
-        PASS [   0.401s] (108/137) pairing-stage-port port::test_inputs_and_recovery::recover_challenge_encapsulate_moves_hedged_wrap_coins_intact
-        PASS [   0.891s] (109/137) pairing-stage-port port::test_artifacts::commit_reveal_artifact_refuses_zero_pre_commitment
-        PASS [   0.637s] (110/137) pairing-stage-port port::test_artifacts::scanned_qr512_artifact_refuses_zero_commitment
-        PASS [   0.386s] (111/137) pairing-stage-port port::test_inputs_and_recovery::recover_qr_root_wrap_moves_coins_and_presence_nonce_intact
-        PASS [   0.369s] (112/137) pairing-stage-port port::test_outputs_bootstrap_challenge::issued_challenge_output_refuses_non_pq_root_commitment
-        PASS [   0.565s] (113/137) pairing-stage-port port::test_inputs_and_recovery::payload_into_pre_effect_refusal_error_preserves_disposition_detail_and_single_use_inputs
-        PASS [   0.534s] (114/137) pairing-stage-port port::test_inputs_and_recovery::recover_bootstrap_prepare_returns_none_supplied
-        PASS [   0.379s] (115/137) pairing-stage-port port::test_outputs_bootstrap_challenge::prepared_bootstrap_output_refuses_mismatched_ephemeral_public_key_suite
-        PASS [   0.496s] (116/137) pairing-stage-port port::test_inputs_and_recovery::stage_input_projects_session_commit_reveal_and_recovery_kind
-        PASS [   0.513s] (117/137) pairing-stage-port port::test_inputs_and_recovery::recover_reader_unwrap_moves_dk_pair_and_presence_nonce_intact
-        PASS [   0.552s] (118/137) pairing-stage-port port::test_inputs_and_recovery::recover_commit_reveal_root_wrap_moves_all_three_single_use_wrappers_intact
-        PASS [   0.527s] (119/137) pairing-stage-port port::test_inputs_and_recovery::stage_input_projects_exact_received_input_forms_across_all_arms
-        PASS [   0.393s] (120/137) pairing-stage-port port::test_outputs_bootstrap_challenge::stage_output_projects_kind_session_form_and_output_slot_across_all_arms
-        PASS [   0.515s] (121/137) pairing-stage-port port::test_outputs_bootstrap_challenge::issued_challenge_output_refuses_invalid_pre_established_session_key_forms
-        PASS [   0.506s] (122/137) pairing-stage-port port::test_outputs_bootstrap_challenge::issued_challenge_output_refuses_zero_root_challenge_randomness
-        PASS [   0.425s] (123/137) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_refuses_pairwise_ephemeral_key_and_malformed_digest
-        PASS [   0.581s] (124/137) pairing-stage-port port::test_outputs_bootstrap_challenge::issued_challenge_output_refuses_challenge_ciphertext_suite_mismatch
-        PASS [   0.604s] (125/137) pairing-stage-port port::test_outputs_bootstrap_challenge::issued_challenge_output_admits_64_byte_derived_key_and_decomposes_into_parts
-        PASS [   0.447s] (126/137) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_refuses_zero_verified_sas_digest
-        PASS [   0.481s] (127/137) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_refuses_empty_and_over_ceiling_bundles
-        PASS [   0.462s] (128/137) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_refuses_principal_chain_form_mismatch
-        PASS [   0.429s] (129/137) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_refuses_mismatched_pairwise_envelope_suite
-        PASS [   0.429s] (130/137) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_refuses_non_pq_root_commitment
-        PASS [   0.413s] (131/137) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_validates_and_exposes_accessors
-        PASS [   0.520s] (132/137) pairing-stage-port port::test_outputs_bootstrap_challenge::prepared_bootstrap_output_validates_and_decomposes_into_parts
-        PASS [   0.460s] (133/137) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_refuses_empty_and_over_ceiling_slot_keys
-        PASS [   0.461s] (134/137) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_refuses_incompatible_sas_and_commit_reveal_forms
-        PASS [   0.431s] (135/137) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_refuses_zero_sas_transcript_digest
-        PASS [   0.472s] (136/137) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_validates_and_exposes_accessors
-        PASS [   0.531s] (137/137) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_refuses_credential_chain_and_slot_key_mismatches
+ Nextest run ID 28b5de77-d1b8-40c1-a2f9-c1b13455cf0c with nextest profile: measure
+    Starting 22 tests across 1 binary
+        PASS [   0.390s] ( 1/22) adapter-idempotency-store-redb settings::test_try_new::settings_try_new_refuses_call_deadline_outside_bounds
+        PASS [   0.396s] ( 2/22) adapter-idempotency-store-redb settings::test_proptest::valid_settings_regressions_and_proptest_strategies_admit_cleanly
+        PASS [   0.455s] ( 3/22) adapter-idempotency-store-redb settings::test::settings_admission_error_traits_display_and_source_invariants_hold
+        PASS [   0.470s] ( 4/22) adapter-idempotency-store-redb settings::test_try_new::settings_try_new_admits_valid_extrema_and_exposes_exact_accessors
+        PASS [   0.498s] ( 5/22) adapter-idempotency-store-redb settings::test_admit::admit_refuses_unknown_setting_key_within_key_count_limit
+        PASS [   0.501s] ( 6/22) adapter-idempotency-store-redb settings::test_admit_domain::admit_accepts_shipped_defaults_partial_overrides_and_explicit_boundary_settings
+        PASS [   0.513s] ( 7/22) adapter-idempotency-store-redb settings::test_admit_domain::admit_propagates_upstream_declaration_validation_refusals_intact
+        PASS [   0.513s] ( 8/22) adapter-idempotency-store-redb settings::test_admit::admit_refuses_oversized_capability_arrays_before_element_admission
+        PASS [   0.521s] ( 9/22) adapter-idempotency-store-redb settings::test::setting_key_refuses_unknown_spellings_closed
+        PASS [   0.522s] (10/22) adapter-idempotency-store-redb settings::test_admit::admit_refuses_missing_required_least_authority_keys_in_declaration_order
+        PASS [   0.525s] (11/22) adapter-idempotency-store-redb settings::test_admit::admit_refuses_object_with_more_than_max_keys_before_key_scan
+        PASS [   0.527s] (12/22) adapter-idempotency-store-redb settings::test::setting_key_admits_all_canonical_spellings_via_method_and_try_from
+        PASS [   0.527s] (13/22) adapter-idempotency-store-redb settings::test_proptest::malformed_settings_regressions_proptest_and_fuzz_seed_corpus_fail_closed
+        PASS [   0.536s] (14/22) adapter-idempotency-store-redb settings::test::closed_set_enums_and_settings_record_satisfy_canonical_ord_and_btreeset_order
+        PASS [   0.541s] (15/22) adapter-idempotency-store-redb settings::test_admit_domain::admit_refuses_out_of_bounds_call_deadline_and_scan_batch_including_above_u16_max
+        PASS [   0.547s] (16/22) adapter-idempotency-store-redb settings::test_admit::admit_refuses_duplicate_table_and_operation_entries
+        PASS [   0.551s] (17/22) adapter-idempotency-store-redb settings::test_admit::admit_refuses_invalid_field_types_across_string_array_and_u64_settings
+        PASS [   0.552s] (18/22) adapter-idempotency-store-redb settings::test_admit::admit_refuses_all_non_object_json_documents
+        PASS [   0.555s] (19/22) adapter-idempotency-store-redb settings::test::closed_set_spellings_and_declared_constants_match_specification
+        PASS [   0.555s] (20/22) adapter-idempotency-store-redb settings::test_try_new::settings_try_new_refuses_timing_policy_outside_declared_bounds
+        PASS [   0.558s] (21/22) adapter-idempotency-store-redb settings::test_try_new::settings_try_new_refuses_invalid_plan_params_and_preserves_declaration_source
+        PASS [   0.558s] (22/22) adapter-idempotency-store-redb settings::test_try_new::settings_try_new_refuses_scan_batch_outside_bounds
 ────────────
-     Summary [   3.146s] 137 tests run: 137 passed, 0 skipped
+     Summary [   0.559s] 22 tests run: 22 passed, 0 skipped

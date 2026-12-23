@@ -1,5 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking adapter-idempotency-store-redb v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redb-error\packages\adapter-idempotency-store-redb)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.55s
+    Checking adapter-idempotency-store-redb v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-settings\packages\adapter-idempotency-store-redb)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.83s

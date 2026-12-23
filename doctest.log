@@ -1,22 +1,15 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
-   Doc-tests pairing_stage_port
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s
+   Doc-tests adapter_idempotency_store_redb
 
-running 14 tests
-test packages\pairing-stage-port\src\declaration\interface_custody_and_error.rs - declaration::interface_custody_and_error::SingleUsePairingDecapsulationKey (line 41) ... ok
-test packages\pairing-stage-port\src\call\call_dispatch.rs - call::call_dispatch::invoke_pairing_stage (line 86) ... ok
-test packages\pairing-stage-port\src\error\interface.rs - error::interface::PairingStageError (line 388) ... ok
-test packages\pairing-stage-port\src\declaration\interface.rs - declaration::interface::PairingKemSuite (line 108) ... ok
-test packages\pairing-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PairingStagePlanParams (line 123) ... ok
-test packages\pairing-stage-port\src\acceptance\mod.rs - acceptance::admit_pairing_stage_composition (line 165) ... ok
-test packages\pairing-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PairingStageDeclaration (line 448) ... ok
-test packages\pairing-stage-port\src\error\interface_refusal.rs - error::interface_refusal::PairingStageRefusalDetail (line 36) ... ok
-test packages\pairing-stage-port\src\error\interface.rs - error::interface::PairingUnknownIdentifierError (line 267) ... ok
-test packages\pairing-stage-port\src\acceptance\mod.rs - acceptance::admit_pairing_stage_composition (line 244) ... ok
-test packages\pairing-stage-port\src\port\interface.rs - port::interface::PairingOutputKind (line 52) ... ok
-test packages\pairing-stage-port\src\error\interface.rs - error::interface::PairingStageDisposition (line 42) ... ok
-test packages\pairing-stage-port\src\port\interface_inputs_outputs.rs - port::interface_inputs_outputs::PairingStageOutput (line 321) ... ok
-test packages\pairing-stage-port\src\port\interface.rs - port::interface::PairwiseKemChallengeCiphertext (line 194) ... ok
+running 6 tests
+test packages\adapter-idempotency-store-redb\src\settings\interface.rs - settings::interface::RedbSettingKey (line 85) ... ok
+test packages\adapter-idempotency-store-redb\src\settings\interface.rs - settings::interface::ExpectedJsonValueKind (line 203) ... ok
+test packages\adapter-idempotency-store-redb\src\settings\mod.rs - settings::admit_redb_idempotency_store_settings (line 289) ... ok
+test packages\adapter-idempotency-store-redb\src\settings\interface.rs - settings::interface::RedbSettingsAdmissionError (line 345) ... ok
+test packages\adapter-idempotency-store-redb\src\settings\interface.rs - settings::interface::JsonValueKind (line 154) ... ok
+test packages\adapter-idempotency-store-redb\src\settings\interface.rs - settings::interface::RedbIdempotencyStoreSettings (line 264) ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 2.18s; merged doctests compilation took 1.94s
+all doctests ran in 2.76s; merged doctests compilation took 2.51s
