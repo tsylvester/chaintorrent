@@ -1,4 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-signature-port-telemetry\packages\signature-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.22s
+    Checking concrete-kdf-blake3-keyed v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kdf-blake3-keyed\packages\concrete-kdf-blake3-keyed)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.58s

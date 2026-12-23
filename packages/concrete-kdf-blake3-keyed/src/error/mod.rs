@@ -1,0 +1,1 @@
+//! Uniquely owned secret-free thread-safe `Blake3KeyedKdfError` confining derivation and framing refusals and recovering `KdfUnconsumedInputs` by move over [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`kdf_port::declaration`], and [`kdf_port::error`].
