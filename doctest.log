@@ -1,77 +1,24 @@
-warning: associated items `from_system_time_error`, `from_os_io_error`, and `syscall_diagnostic` are never used
-   --> packages\adapter-clock-os\src\error\mod.rs:284:19
-    |
-272 | impl OsClockError {
-    | ----------------- associated items in this implementation
-...
-284 |     pub(crate) fn from_system_time_error(params: OsClockSystemTimeErrorParams<'_>) -> Self {
-    |                   ^^^^^^^^^^^^^^^^^^^^^^
-...
-299 |     pub(crate) fn from_os_io_error(params: OsClockIoErrorParams<'_>) -> Self {
-    |                   ^^^^^^^^^^^^^^^^
-...
-356 |     pub(crate) const fn syscall_diagnostic(&self) -> Option<OsClockSyscallDiagnostic> {
-    |                         ^^^^^^^^^^^^^^^^^^
-    |
-    = note: requested on the command line with `-W dead-code`
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+   Doc-tests kdf_port
 
-warning: variants `SystemTimeUnderflow` and `OsIo` are never constructed
-   --> packages\adapter-clock-os\src\error\interface.rs:187:5
-    |
-185 | pub(crate) enum OsClockSyscallDiagnostic {
-    |                 ------------------------ variants in this enum
-186 |     /// Saturating millisecond underflow delta captured from [`SystemTimeError::duration`].
-187 |     SystemTimeUnderflow {
-    |     ^^^^^^^^^^^^^^^^^^^
-...
-192 |     OsIo {
-    |     ^^^^
-    |
-    = note: `OsClockSyscallDiagnostic` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+running 16 tests
+test packages\kdf-port\src\acceptance\mod.rs - acceptance::accept_kdf (line 191) ... ok
+test packages\kdf-port\src\acceptance\interface_refusal.rs - acceptance::interface_refusal::KdfCompositionRefusal (line 27) ... ok
+test packages\kdf-port\src\declaration\interface_forms_and_error.rs - declaration::interface_forms_and_error::KdfMemberDeclaration (line 326) ... ok
+test packages\kdf-port\src\error\interface.rs - error::interface::KdfUnconsumedInputs (line 279) ... ok
+test packages\kdf-port\src\port\interface.rs - port::interface::KdfPortParams (line 30) ... ok
+test packages\kdf-port\src\declaration\interface_forms_and_error.rs - declaration::interface_forms_and_error::KdfPlanParams (line 237) ... ok
+test packages\kdf-port\src\declaration\interface.rs - declaration::interface::KdfIdentifier (line 134) ... ok
+test packages\kdf-port\src\call\mod.rs - call::call_kdf (line 272) ... ok
+test packages\kdf-port\src\port\interface.rs - port::interface::IKdfPort (line 291) ... ok
+test packages\kdf-port\src\error\infallible_error.rs - error::infallible_error::KdfError::replayed_failure (line 151) ... ok
+test packages\kdf-port\src\error\interface_infallible.rs - error::interface_infallible::KdfPreEffectDisposition (line 15) ... ok
+test packages\kdf-port\src\acceptance\interface.rs - acceptance::interface::KdfSuitePosture (line 66) ... ok
+test packages\kdf-port\src\error\interface.rs - error::interface::KdfDisposition (line 54) ... ok
+test packages\kdf-port\src\error\interface.rs - error::interface::KdfErrorTryNewError (line 511) ... ok
+test packages\kdf-port\src\port\interface.rs - port::interface::KdfKeyInput (line 166) ... ok
+test packages\kdf-port\src\error\interface.rs - error::interface::KdfError (line 386) ... ok
 
-warning: struct `OsClockSystemTimeErrorParams` is never constructed
-   --> packages\adapter-clock-os\src\error\interface.rs:200:19
-    |
-200 | pub(crate) struct OsClockSystemTimeErrorParams<'a> {
-    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
-warning: struct `OsClockIoErrorParams` is never constructed
-   --> packages\adapter-clock-os\src\error\interface.rs:209:19
-    |
-209 | pub(crate) struct OsClockIoErrorParams<'a> {
-    |                   ^^^^^^^^^^^^^^^^^^^^
-
-warning: field `syscall_diagnostic` is never read
-   --> packages\adapter-clock-os\src\error\interface.rs:317:16
-    |
-315 | pub struct OsClockError {
-    |            ------------ field in this struct
-316 |     pub(super) detail: OsClockErrorDetail,
-317 |     pub(super) syscall_diagnostic: Option<OsClockSyscallDiagnostic>,
-    |                ^^^^^^^^^^^^^^^^^^
-    |
-    = note: `OsClockError` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
-
-warning: `adapter-clock-os` (lib) generated 5 warnings
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
-   Doc-tests adapter_clock_os
-
-running 14 tests
-test packages\adapter-clock-os\src\declaration\mod.rs - declaration::OsClockDeclaration::narrow_authority_scope (line 380) ... ok
-test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockError (line 229) ... ok
-test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettings (line 183) ... ok
-test packages\adapter-clock-os\src\declaration\interface.rs - declaration::interface::OsClockDeclarationError (line 165) ... ok
-test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockFailureKind (line 49) ... ok
-test packages\adapter-clock-os\src\declaration\mod.rs - declaration::declare_os_clock (line 167) ... ok
-test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockError (line 279) ... ok
-test packages\adapter-clock-os\src\declaration\interface.rs - declaration::interface::OsClockDeclaration (line 67) ... ok
-test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettingsPayload (line 77) ... ok
-test packages\adapter-clock-os\src\settings\mod.rs - settings::admit_os_clock_settings (line 266) ... ok
-test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockErrorDetail (line 107) ... ok
-test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockDomain (line 14) ... ok
-test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockConfigurationRefusal (line 233) ... ok
-test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettingKey (line 35) ... ok
-
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
-
-all doctests ran in 1.27s; merged doctests compilation took 1.14s
+all doctests ran in 1.90s; merged doctests compilation took 1.73s

@@ -1,7 +1,10 @@
-//! Unit tests for `call_kdf` unselected-identifier refusal with single-use input recovery and the shared `TelemetryCaptureSubscriber` harness.
+//! Unit tests for `call_kdf` unselected-identifier refusal with single-use input recovery and the shared armed, thread-routed process-global `tracing` capture harness.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex};
+use std::marker::PhantomData;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, OnceLock};
 
 use boundary_wrappers::idempotency_primitives::{
     IdempotencyScopeKind, StageIdempotencyKeyConstructorParamsOverrides,
@@ -31,6 +34,16 @@ use super::{
     KdfCallDepsOverrides, KdfCallParamsOverrides, KdfMemberMap, build_kdf_call_deps,
     build_kdf_call_params, call_kdf,
 };
+
+const UNARMED_SPAN_ID: u64 = 1_u64;
+const MAX_RECORDED_TELEMETRY_ENTRIES: usize = 64_usize;
+
+static GLOBAL_SUBSCRIBER_INSTALLED: OnceLock<bool> = OnceLock::new();
+static NEXT_SPAN_ID: AtomicU64 = AtomicU64::new(2_u64);
+
+thread_local! {
+    static THREAD_TELEMETRY_STORE: RefCell<Option<CapturedTelemetry>> = const { RefCell::new(None) };
+}
 
 #[derive(Clone, Debug, Default)]
 pub(super) struct CapturedTelemetry {
@@ -67,62 +80,162 @@ impl tracing::field::Visit for FieldMapVisitor {
     }
 }
 
-pub(super) struct TelemetryCaptureSubscriber {
-    pub(super) state: Arc<Mutex<CapturedTelemetry>>,
+struct ThreadRoutedTelemetrySubscriber;
+
+fn is_current_thread_armed() -> bool {
+    THREAD_TELEMETRY_STORE.with(|slot| slot.try_borrow().is_ok_and(|guard| guard.is_some()))
 }
 
-impl tracing::Subscriber for TelemetryCaptureSubscriber {
+impl tracing::Subscriber for ThreadRoutedTelemetrySubscriber {
+    fn register_callsite(
+        &self,
+        _metadata: &'static tracing::Metadata<'static>,
+    ) -> tracing::subscriber::Interest {
+        tracing::subscriber::Interest::always()
+    }
+
     fn enabled(&self, _metadata: &tracing::Metadata<'_>) -> bool {
-        true
+        is_current_thread_armed()
     }
 
     fn new_span(&self, span: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+        if !is_current_thread_armed() {
+            return tracing::span::Id::from_u64(UNARMED_SPAN_ID);
+        }
         let mut visitor = FieldMapVisitor::default();
         span.record(&mut visitor);
-        if let Ok(mut guard) = self.state.lock() {
-            guard.span_names.push(span.metadata().name().to_owned());
-            for (k, v) in visitor.fields {
-                guard.span_fields.insert(k, v);
+        let name = span.metadata().name().to_owned();
+        THREAD_TELEMETRY_STORE.with(|slot| {
+            if let Ok(mut guard) = slot.try_borrow_mut()
+                && let Some(store) = guard.as_mut()
+            {
+                if store.span_names.len() < MAX_RECORDED_TELEMETRY_ENTRIES {
+                    store.span_names.push(name);
+                }
+                for (k, v) in visitor.fields {
+                    if store.span_fields.len() < MAX_RECORDED_TELEMETRY_ENTRIES
+                        || store.span_fields.contains_key(&k)
+                    {
+                        store.span_fields.insert(k, v);
+                    }
+                }
             }
-        }
-        tracing::span::Id::from_u64(1_u64)
+        });
+        let raw_id = NEXT_SPAN_ID.fetch_add(1_u64, Ordering::Relaxed);
+        tracing::span::Id::from_u64(if raw_id == 0_u64 { 2_u64 } else { raw_id })
     }
 
     fn record(&self, _span: &tracing::span::Id, values: &tracing::span::Record<'_>) {
+        if !is_current_thread_armed() {
+            return;
+        }
         let mut visitor = FieldMapVisitor::default();
         values.record(&mut visitor);
-        if let Ok(mut guard) = self.state.lock() {
-            for (k, v) in visitor.fields {
-                guard.span_fields.insert(k, v);
+        THREAD_TELEMETRY_STORE.with(|slot| {
+            if let Ok(mut guard) = slot.try_borrow_mut()
+                && let Some(store) = guard.as_mut()
+            {
+                for (k, v) in visitor.fields {
+                    if store.span_fields.len() < MAX_RECORDED_TELEMETRY_ENTRIES
+                        || store.span_fields.contains_key(&k)
+                    {
+                        store.span_fields.insert(k, v);
+                    }
+                }
             }
-        }
+        });
     }
 
     fn record_follows_from(&self, _span: &tracing::span::Id, _follows: &tracing::span::Id) {}
 
     fn event(&self, event: &tracing::Event<'_>) {
+        if !is_current_thread_armed() {
+            return;
+        }
         let mut visitor = FieldMapVisitor::default();
         event.record(&mut visitor);
-        if let Ok(mut guard) = self.state.lock() {
-            for (k, v) in visitor.fields {
-                guard.event_fields.insert(k, v);
+        THREAD_TELEMETRY_STORE.with(|slot| {
+            if let Ok(mut guard) = slot.try_borrow_mut()
+                && let Some(store) = guard.as_mut()
+            {
+                for (k, v) in visitor.fields {
+                    if store.event_fields.len() < MAX_RECORDED_TELEMETRY_ENTRIES
+                        || store.event_fields.contains_key(&k)
+                    {
+                        store.event_fields.insert(k, v);
+                    }
+                }
             }
-        }
+        });
     }
 
     fn enter(&self, _span: &tracing::span::Id) {
-        if let Ok(mut guard) = self.state.lock() {
-            guard.entered_count = guard.entered_count.saturating_add(1_usize);
+        if !is_current_thread_armed() {
+            return;
         }
+        THREAD_TELEMETRY_STORE.with(|slot| {
+            if let Ok(mut guard) = slot.try_borrow_mut()
+                && let Some(store) = guard.as_mut()
+            {
+                store.entered_count = store.entered_count.saturating_add(1_usize);
+            }
+        });
     }
 
     fn exit(&self, _span: &tracing::span::Id) {}
 }
 
+pub(super) struct TelemetryCaptureGuard {
+    _fallback_default_guard: Option<tracing::subscriber::DefaultGuard>,
+    _not_send: PhantomData<*const ()>,
+}
+
+impl TelemetryCaptureGuard {
+    pub(super) fn arm() -> Self {
+        let global_installed = *GLOBAL_SUBSCRIBER_INSTALLED.get_or_init(|| {
+            tracing::subscriber::set_global_default(ThreadRoutedTelemetrySubscriber).is_ok()
+        });
+        let fallback_default_guard = (!global_installed)
+            .then(|| tracing::subscriber::set_default(ThreadRoutedTelemetrySubscriber));
+        THREAD_TELEMETRY_STORE.with(|slot| {
+            if let Ok(mut guard) = slot.try_borrow_mut() {
+                let _ = guard.replace(CapturedTelemetry::default());
+            }
+        });
+        tracing::callsite::rebuild_interest_cache();
+        Self {
+            _fallback_default_guard: fallback_default_guard,
+            _not_send: PhantomData,
+        }
+    }
+
+    pub(super) fn finish(self) -> CapturedTelemetry {
+        let recorded = THREAD_TELEMETRY_STORE
+            .with(|slot| {
+                slot.try_borrow_mut()
+                    .ok()
+                    .and_then(|mut guard| guard.take())
+            })
+            .unwrap_or_default();
+        drop(self);
+        recorded
+    }
+}
+
+impl Drop for TelemetryCaptureGuard {
+    fn drop(&mut self) {
+        THREAD_TELEMETRY_STORE.with(|slot| {
+            if let Ok(mut guard) = slot.try_borrow_mut() {
+                let _ = guard.take();
+            }
+        });
+    }
+}
+
 /// Covers: CR-05, CR-11, BRANCH-CALL-UNSELECTED-IDENTIFIER-RECOVERING-SINGLE-USE-INPUTS
 /// Contract: when params.identifier is absent from deps.members across Fresh payloads (carrying 0 or 2 single-use key inputs) or ResumeByKey, call_kdf enters "kdf_port.call", emits a secret-free failure event, and returns KdfError::unselected_identifier recovering all single-use inputs by move.
 /// Arrange: KdfCallDeps containing only Kmac256, KdfCallParams selecting unselected Blake3Keyed, and three payloads (Fresh with 2 single-use keys holding sentinel bytes, Fresh with 0 single-use keys, and ResumeByKey).
-/// Act: invoke call_kdf inside TelemetryCaptureSubscriber for each payload.
+/// Act: invoke call_kdf for the 2-single-use payload under TelemetryCaptureGuard and invoke call_kdf for the 0-single-use and ResumeByKey payloads.
 /// Assert: each call matches whole expected KdfError::unselected_identifier, recovers exact 2 / 0 / 0 single-use inputs via constant-time KdfUnconsumedInputs equality, records 64-char hex run_key, 128-char hex stage_id, and member_id="blake3_keyed" on the span, records failure event fields, and leaks zero sentinel secret bytes.
 #[test]
 fn call_kdf_unselected_identifier_recovers_single_use_inputs_and_records_failure_telemetry() {
@@ -255,15 +368,10 @@ fn call_kdf_unselected_identifier_recovers_single_use_inputs_and_records_failure
             ..KdfUnselectedIdentifierErrorParamsOverrides::default()
         }),
     );
-    let captured = Arc::new(Mutex::new(CapturedTelemetry::default()));
-    let subscriber = TelemetryCaptureSubscriber {
-        state: Arc::clone(&captured),
-    };
-
     // Act
-    let two_su_result = tracing::subscriber::with_default(subscriber, || {
-        call_kdf(&deps, params.clone(), two_su_payload)
-    });
+    let telemetry_guard = TelemetryCaptureGuard::arm();
+    let two_su_result = call_kdf(&deps, params.clone(), two_su_payload);
+    let snapshot = telemetry_guard.finish();
     let zero_su_result = call_kdf(&deps, params.clone(), zero_su_payload);
     let resume_result = call_kdf(&deps, params, resume_payload);
 
@@ -281,7 +389,6 @@ fn call_kdf_unselected_identifier_recovers_single_use_inputs_and_records_failure
         assert_eq!(err.into_unconsumed_inputs(), KdfUnconsumedInputs::empty());
     }
 
-    let snapshot = captured.lock().map(|g| g.clone()).unwrap_or_default();
     assert!(snapshot.span_names.contains(&"kdf_port.call".to_owned()));
     assert!(snapshot.entered_count >= 1_usize);
     assert_eq!(snapshot.span_fields.get("run_key"), Some(&"ab".repeat(32)));

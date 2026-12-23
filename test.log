@@ -1,112 +1,100 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling adapter-clock-os v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-clock-os-error\packages\adapter-clock-os)
-warning: associated items `from_system_time_error`, `from_os_io_error`, and `syscall_diagnostic` are never used
-   --> packages\adapter-clock-os\src\error\mod.rs:284:19
-    |
-272 | impl OsClockError {
-    | ----------------- associated items in this implementation
-...
-284 |     pub(crate) fn from_system_time_error(params: OsClockSystemTimeErrorParams<'_>) -> Self {
-    |                   ^^^^^^^^^^^^^^^^^^^^^^
-...
-299 |     pub(crate) fn from_os_io_error(params: OsClockIoErrorParams<'_>) -> Self {
-    |                   ^^^^^^^^^^^^^^^^
-...
-356 |     pub(crate) const fn syscall_diagnostic(&self) -> Option<OsClockSyscallDiagnostic> {
-    |                         ^^^^^^^^^^^^^^^^^^
-    |
-    = note: requested on the command line with `-W dead-code`
-
-warning: variants `SystemTimeUnderflow` and `OsIo` are never constructed
-   --> packages\adapter-clock-os\src\error\interface.rs:187:5
-    |
-185 | pub(crate) enum OsClockSyscallDiagnostic {
-    |                 ------------------------ variants in this enum
-186 |     /// Saturating millisecond underflow delta captured from [`SystemTimeError::duration`].
-187 |     SystemTimeUnderflow {
-    |     ^^^^^^^^^^^^^^^^^^^
-...
-192 |     OsIo {
-    |     ^^^^
-    |
-    = note: `OsClockSyscallDiagnostic` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
-
-warning: struct `OsClockSystemTimeErrorParams` is never constructed
-   --> packages\adapter-clock-os\src\error\interface.rs:200:19
-    |
-200 | pub(crate) struct OsClockSystemTimeErrorParams<'a> {
-    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: struct `OsClockIoErrorParams` is never constructed
-   --> packages\adapter-clock-os\src\error\interface.rs:209:19
-    |
-209 | pub(crate) struct OsClockIoErrorParams<'a> {
-    |                   ^^^^^^^^^^^^^^^^^^^^
-
-warning: field `syscall_diagnostic` is never read
-   --> packages\adapter-clock-os\src\error\interface.rs:317:16
-    |
-315 | pub struct OsClockError {
-    |            ------------ field in this struct
-316 |     pub(super) detail: OsClockErrorDetail,
-317 |     pub(super) syscall_diagnostic: Option<OsClockSyscallDiagnostic>,
-    |                ^^^^^^^^^^^^^^^^^^
-    |
-    = note: `OsClockError` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
-
-warning: `adapter-clock-os` (lib) generated 5 warnings
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+   Compiling kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-kdf-port-telemetry\packages\kdf-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.23s
 ────────────
- Nextest run ID 3e0c4149-ea7a-44de-b002-742592e80e8e with nextest profile: measure
-    Starting 46 tests across 1 binary
-        PASS [   0.601s] ( 1/46) adapter-clock-os error::test::os_clock_failure_kind_name_and_disposition_classify_all_eight_variants
-        PASS [   0.607s] ( 2/46) adapter-clock-os error::test::os_clock_error_detail_kind_classifies_all_eight_variants
-        PASS [   0.607s] ( 3/46) adapter-clock-os error::test_accessors_and_conversions::os_clock_error_operation_returns_some_for_local_and_form_variants_and_none_for_clock_declaration
-        PASS [   0.640s] ( 4/46) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_refuses_least_canonical_form_absent_from_parent
-        PASS [   0.668s] ( 5/46) adapter-clock-os error::test_diagnostics_and_traits::os_clock_error_source_exposes_only_clock_declaration_and_returns_none_for_local_variants
-        PASS [   0.668s] ( 6/46) adapter-clock-os error::test_diagnostics_and_traits::os_clock_error_display_renders_canonical_names_bounds_and_omits_syscall_diagnostic
-        PASS [   0.693s] ( 7/46) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_refuses_widening_and_cross_domain_jumps_before_form_inspection
-        PASS [   0.722s] ( 8/46) adapter-clock-os error::test_diagnostics_and_traits::from_system_time_error_confines_underflow_millis_without_leaking_stdlib_type
-        PASS [   0.723s] ( 9/46) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_retains_forms_and_minimum_scope_when_none_supplied
-        PASS [   0.765s] (10/46) adapter-clock-os settings::test::payload_try_from_refuses_objects_exceeding_max_settings_keys_ahead_of_key_scan
-        PASS [   0.783s] (11/46) adapter-clock-os error::test::closed_set_ordering_matches_all_and_reconstructs_from_reversed_btreeset
-        PASS [   0.782s] (12/46) adapter-clock-os settings::test::payload_try_from_refuses_unknown_keys_ahead_of_value_parsing
-        PASS [   0.810s] (13/46) adapter-clock-os error::test_diagnostics_and_traits::os_clock_error_partial_eq_compares_detail_and_ignores_private_syscall_diagnostic
-        PASS [   0.820s] (14/46) adapter-clock-os error::test::os_clock_domain_name_and_all_map_all_three_variants_to_distinct_spellings
-        PASS [   0.823s] (15/46) adapter-clock-os declaration::test::declare_os_clock_admits_settings_scope_and_computes_exact_lattice_minimum_scope
-        PASS [   0.823s] (16/46) adapter-clock-os settings::test::payload_try_from_refuses_missing_required_authority_scope
-        PASS [   0.824s] (17/46) adapter-clock-os error::test_diagnostics_and_traits::os_clock_error_debug_formats_public_fields_and_omits_private_syscall_diagnostic
-        PASS [   0.833s] (18/46) adapter-clock-os settings::test::setting_key_from_name_refuses_unknown_spellings
-        PASS [   0.834s] (19/46) adapter-clock-os error::test_accessors_and_conversions::os_clock_error_into_clock_error_and_from_preserve_disposition_and_opaque_member_source
-        PASS [   0.834s] (20/46) adapter-clock-os declaration::test::static_constants_and_four_slot_function_signature_match_declared_invariants
-        PASS [   0.833s] (21/46) adapter-clock-os settings::test::payload_try_from_refuses_all_non_object_json_values
-        PASS [   0.834s] (22/46) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_narrows_subset_forms_and_recomputes_minimum_scope
-        PASS [   0.834s] (23/46) adapter-clock-os declaration::test::declare_os_clock_propagates_clock_declaration_validation_refusals_unchanged
-        PASS [   0.844s] (24/46) adapter-clock-os error::test_diagnostics_and_traits::from_os_io_error_confines_raw_os_error_for_some_and_none_errnos
-        PASS [   0.844s] (25/46) adapter-clock-os declaration::test::os_clock_declaration_accessors_expose_exact_sealed_clock_declaration_and_flags
-        PASS [   0.249s] (26/46) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_admits_explicit_deadlines_and_matches_function_signature
-        PASS [   0.859s] (27/46) adapter-clock-os declaration::test::declare_os_clock_admits_permitted_narrowed_scope
-        PASS [   0.236s] (28/46) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_applies_default_deadline_when_omitted
-        PASS [   0.876s] (29/46) adapter-clock-os settings::test::setting_key_from_name_admits_canonical_spellings
-        PASS [   0.886s] (30/46) adapter-clock-os error::test_accessors_and_conversions::os_clock_error_new_and_accessors_report_identifier_detail_kind_disposition_and_none_diagnostic
-        PASS [   0.228s] (31/46) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_refuses_every_widening_authority_scope_pair
-        PASS [   0.897s] (32/46) adapter-clock-os declaration::test_narrowing_and_errors::narrow_authority_scope_propagates_clock_declaration_invalid_refusals_fail_closed
-        PASS [   0.237s] (33/46) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_refuses_out_of_bounds_call_deadlines
-        PASS [   0.213s] (34/46) adapter-clock-os settings::test_admit_and_errors::valid_and_malformed_settings_generators_and_proptest_strategies_conform
-        PASS [   0.937s] (35/46) adapter-clock-os declaration::test_narrowing_and_errors::os_clock_declaration_error_display_source_and_thread_safety_hold
-        PASS [   0.968s] (36/46) adapter-clock-os declaration::test::declare_os_clock_refuses_authority_scope_widening_and_cross_domain_jumps
-        PASS [   0.301s] (37/46) adapter-clock-os settings::test_admit_and_errors::admit_os_clock_settings_propagates_payload_refusals_before_ceiling_or_bounds
-        PASS [   0.987s] (38/46) adapter-clock-os error::test_accessors_and_conversions::os_clock_error_from_clock_declaration_wraps_upstream_refusal_unchanged
-        PASS [   0.393s] (39/46) adapter-clock-os settings::test::setting_key_satisfies_canonical_closed_set_ord_and_btreeset_order
-        PASS [   0.219s] (40/46) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_non_string_authority_scope_values
-        PASS [   0.414s] (41/46) adapter-clock-os settings::test::setting_key_name_and_operational_constants_match_declared_bounds
-        PASS [   0.305s] (42/46) adapter-clock-os settings::test_admit_and_errors::configuration_refusal_display_and_error_source_cover_all_nine_variants
-        PASS [   0.271s] (43/46) adapter-clock-os settings::test_payload_values::payload_try_from_narrows_valid_documents_with_omitted_and_explicit_deadlines
-        PASS [   0.218s] (44/46) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_unknown_authority_scope_and_preserves_declaration_error
-        PASS [   0.239s] (45/46) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_overlong_authority_scope_spellings_by_utf8_byte_length
-        PASS [   0.278s] (46/46) adapter-clock-os settings::test_payload_values::payload_try_from_refuses_all_non_u64_call_deadline_millis_values
+ Nextest run ID e842bb30-49a7-4297-96ef-b944b3276620 with nextest profile: measure
+    Starting 92 tests across 1 binary
+        PASS [   0.621s] ( 1/92) kdf-port acceptance::test::accept_kdf_refuses_invalid_slot_descriptors_in_slot_order_and_preserves_declaration_source
+        PASS [   0.681s] ( 2/92) kdf-port acceptance::test_cross_slot_relations::accept_kdf_refuses_kem_encapsulated_lattice_slot_relation_violations
+        PASS [   0.744s] ( 3/92) kdf-port call::test_call_dispatch::call_deps_formats_metadata_only_ordered_member_names_and_call_params_orders_canonically
+        PASS [   0.794s] ( 4/92) kdf-port acceptance::test_member_bounds::accept_kdf_refuses_unaccepted_key_kinds_and_out_of_bounds_key_lengths_in_slot_order
+        PASS [   0.809s] ( 5/92) kdf-port acceptance::test_member_bounds::accept_kdf_enforces_context_kind_membership_and_deterministic_context_capacity_ceilings
+        PASS [   0.817s] ( 6/92) kdf-port acceptance::test::accept_kdf_refuses_secondary_key_presence_mismatch_across_modes
+        PASS [   0.816s] ( 7/92) kdf-port acceptance::test_sidecar_and_piece_group::accept_kdf_enforces_classical_pq_exclusion_sidecar_agreement_and_piece_group_layout_binding
+        PASS [   0.824s] ( 8/92) kdf-port acceptance::test_cross_slot_relations::accept_kdf_refuses_swapped_or_non_entitlement_dual_kem_halves_and_asset_scoped_outputs
+        PASS [   0.824s] ( 9/92) kdf-port call::test_call_dispatch::call_kdf_dispatches_selected_member_and_emits_secret_free_success_telemetry
+        PASS [   0.832s] (10/92) kdf-port acceptance::test_scope_provenance::accept_kdf_enforces_q17g_hybrid_halves_single_use_scope_inheritance_and_custom_dual_prf_scope_rules
+        PASS [   1.144s] (11/92) kdf-port acceptance::test::accept_kdf_refuses_unaccepted_operation_modes_and_domain_profiles
+        PASS [   1.143s] (12/92) kdf-port call::test_generators::malformed_invocation_generator_emits_secret_safe_samples_refused_with_value_refusal
+        PASS [   1.145s] (13/92) kdf-port declaration::test::closed_identifier_sets_enforce_spellings_wire_codes_and_boundary_admissions
+        PASS [   1.146s] (14/92) kdf-port acceptance::test_suite_and_valid::accept_kdf_refuses_suite_slot_credential_scope_and_counter_layout_drift
+        PASS [   1.147s] (15/92) kdf-port call::test_runner_diagnostics::contract_check_identifiers_ascend_strictly_and_runner_errors_format_secret_free_with_intact_sources
+        PASS [   1.148s] (16/92) kdf-port acceptance::test_profile_rules::accept_kdf_refuses_custody_protected_ephemeral_outputs_and_disallowed_encapsulated_key_inputs
+        PASS [   0.527s] (17/92) kdf-port declaration::test::kdf_identifier_projects_suites_and_confines_blake3_to_classical_single_key_forms
+        PASS [   1.147s] (18/92) kdf-port call::test_producer_faults::producer_contract_shrinks_and_reports_refusal_descriptor_provenance_and_determinism_faults
+        PASS [   0.354s] (19/92) kdf-port declaration::test_context_and_output_forms::output_form_descriptor_validates_material_bounds_and_slot_provenance
+        PASS [   1.148s] (20/92) kdf-port acceptance::test::accept_kdf_refuses_customization_lengths_and_output_widths_outside_member_bounds
+        PASS [   1.148s] (21/92) kdf-port acceptance::test_suite_and_valid::accept_kdf_projects_accepted_forms_and_provenance_across_valid_single_and_dual_key_profiles
+        PASS [   1.147s] (22/92) kdf-port call::test_producer_contract::producer_contract_fails_closed_on_missing_member_declaration_mismatch_invalid_regression_fold_refusal_and_overflow
+        PASS [   1.147s] (23/92) kdf-port acceptance::test_suite_posture::accept_kdf_enforces_suite_posture_coherence_member_agreement_pairwise_isolation_and_first_finder_escrow_policy
+        PASS [   1.147s] (24/92) kdf-port call::test_generators::proptest_form_generators_reject_invalid_descriptors_and_emit_valid_key_context_and_output_values
+        PASS [   1.148s] (25/92) kdf-port acceptance::test_display_and_ordering::kdf_composition_refusal_formats_canonical_secret_free_diagnostics_and_exposes_declaration_source
+        PASS [   1.148s] (26/92) kdf-port acceptance::test_display_and_ordering::acceptance_records_order_deterministically_under_ord_and_btreeset
+        PASS [   1.148s] (27/92) kdf-port call::test_call_dispatch::call_kdf_surfaces_selected_member_family_refusal_and_opaque_source_intact
+        PASS [   1.147s] (28/92) kdf-port call::test_unselected_and_telemetry::call_kdf_unselected_identifier_recovers_single_use_inputs_and_records_failure_telemetry
+        PASS [   1.149s] (29/92) kdf-port acceptance::test::accept_kdf_refuses_decrypted_credential_material_on_primary_and_secondary_key_slots
+        PASS [   1.148s] (30/92) kdf-port acceptance::test_profile_rules::accept_kdf_refuses_profile_context_kind_mismatches_and_disallowed_output_kinds
+        PASS [   0.407s] (31/92) kdf-port declaration::test_context_and_output_forms::context_form_descriptor_validates_dual_capsule_and_sidecar_suite_compatibility
+        PASS [   0.471s] (32/92) kdf-port declaration::test::operation_mode_and_domain_profiles_project_deterministic_protocol_rules
+        PASS [   1.455s] (33/92) kdf-port call::test_producer_contract::producer_contract_verifies_conforming_kmac256_and_blake3_ports_with_persisted_regressions
+        PASS [   1.476s] (34/92) kdf-port call::test_generators::accepted_invocation_generator_emits_samples_admitted_by_accept_kdf_for_kmac256_and_blake3
+        PASS [   1.476s] (35/92) kdf-port call::test_consumer_faults::consumer_contract_fails_closed_on_wiring_invalid_regression_fold_mismatch_and_faulty_port_violations
+        PASS [   1.595s] (36/92) kdf-port call::test_consumer_contract::consumer_contract_verifies_conforming_kmac256_and_blake3_ports_across_all_four_checks
+        PASS [   0.837s] (37/92) kdf-port declaration::test_plan_and_declaration::plan_params_enforce_mode_policy_width_and_profile_output_alignment
+        PASS [   0.550s] (38/92) kdf-port declaration::test_values_and_forms::key_input_form_descriptor_validates_confidentiality_bounds_and_projections
+        PASS [   0.554s] (39/92) kdf-port error::test::identifier_admission_round_trips_known_names_and_wire_codes
+        PASS [   0.601s] (40/92) kdf-port error::test::identifier_admission_refuses_unknown_names_and_zero_or_out_of_range_wire_codes
+        PASS [   0.599s] (41/92) kdf-port error::test_infallible_member_source::kdf_error_infallible_member_source_constructors_preserve_opaque_downcast_and_phase_custody
+        PASS [   0.940s] (42/92) kdf-port declaration::test_error_display::declaration_error_display_is_secret_free_and_has_no_inner_source
+        PASS [   0.948s] (43/92) kdf-port declaration::test_ordering_and_fuzz::persisted_regression_fixtures_and_seeded_malformed_intakes_fail_closed
+        PASS [   0.627s] (44/92) kdf-port error::test::identifier_name_and_wire_code_are_distinct_and_nonzero_across_all_sets
+        PASS [   0.988s] (45/92) kdf-port declaration::test_ordering_and_fuzz::closed_sets_and_form_descriptors_order_strictly_by_all_wire_code_and_fields
+        PASS [   0.691s] (46/92) kdf-port error::test::closed_sets_maintain_strict_ascending_declaration_and_wire_code_order
+        PASS [   0.695s] (47/92) kdf-port declaration::test_values_and_forms::custom_domain_label_enforces_bounds_ascii_hygiene_and_reserved_prefixes
+        PASS [   0.690s] (48/92) kdf-port error::test_causes_and_recovery::unconsumed_key_input_constant_time_equality_discriminates_variant_form_and_payload
+        PASS [   0.689s] (49/92) kdf-port error::test_causes_and_recovery::unconsumed_key_input_debug_and_display_render_form_descriptors_without_secret_bytes
+        PASS [   1.029s] (50/92) kdf-port declaration::test_member_declaration::member_declaration_enforces_capability_bounds_effect_invariants_and_canonical_tables
+        PASS [   0.736s] (51/92) kdf-port error::test_kdf_error::kdf_error_try_new_admits_valid_member_and_family_refusal_configurations
+        PASS [   0.740s] (52/92) kdf-port error::test_causes_and_recovery::error_cause_opaque_member_source_returns_none_on_mismatched_downcast_type
+        PASS [   0.458s] (53/92) kdf-port error::test_kdf_error::kdf_error_try_new_refuses_unconsumed_inputs_on_post_custody_dispositions
+        PASS [   0.781s] (54/92) kdf-port error::test_infallible_construction::kdf_error_unselected_identifier_enforces_memberless_pre_effect_refusal_and_recovers_inputs
+        PASS [   0.783s] (55/92) kdf-port error::test::disposition_classifies_pre_effect_vs_post_custody_single_use_recovery
+        PASS [   0.781s] (56/92) kdf-port error::test_causes_and_recovery::error_cause_family_refusal_projects_refusal_detail_and_no_opaque_source
+        PASS [   0.778s] (57/92) kdf-port error::test_causes_and_recovery::unconsumed_key_input_encapsulated_key_projects_product_metadata_without_exposing_bytes
+        PASS [   0.781s] (58/92) kdf-port error::test_kdf_error::kdf_error_try_new_refuses_missing_member_for_opaque_source_and_returns_unconsumed_inputs
+        PASS [   0.785s] (59/92) kdf-port error::test_infallible_construction::kdf_error_infallible_replayed_failure_wraps_observed_settlement_with_empty_unconsumed_inputs
+        PASS [   0.795s] (60/92) kdf-port error::test_infallible_construction::kdf_error_infallible_pre_effect_family_refusals_preserve_context_and_single_use_inputs
+        PASS [   0.471s] (61/92) kdf-port error::test_kdf_error_diagnostics::invariant_and_try_new_errors_preserve_secret_free_formatting_source_chain_equality_and_recovery
+        PASS [   0.294s] (62/92) kdf-port error::test_kdf_error_diagnostics::kdf_error_outer_equality_compares_fields_and_ignores_opaque_member_source_payload
+        PASS [   0.808s] (63/92) kdf-port error::test_kdf_error::kdf_error_into_unconsumed_inputs_and_into_parts_recover_single_use_wrappers_by_move
+        PASS [   1.131s] (64/92) kdf-port declaration::test_values_and_forms::bounded_stream_width_and_output_width_descriptors_enforce_bounds_and_projections
+        PASS [   0.373s] (65/92) kdf-port error::test_kdf_error_diagnostics::kdf_error_debug_display_and_error_source_are_secret_free_and_preserve_member_chain
+        PASS [   0.818s] (66/92) kdf-port error::test_causes_and_recovery::unconsumed_key_input_secret_material_projects_wrapper_metadata_without_exposing_bytes
+        PASS [   0.504s] (67/92) kdf-port error::test_kdf_error::kdf_error_try_new_refuses_unconsumed_inputs_on_replayed_failure
+        PASS [   0.832s] (68/92) kdf-port error::test_causes_and_recovery::error_cause_opaque_member_source_projects_metadata_and_downcasts_matching_type
+        PASS [   0.308s] (69/92) kdf-port error::test_mismatch_and_refusal::refusal_detail_projects_kind_and_formats_secret_free_display
+        PASS [   0.282s] (70/92) kdf-port error::test_unconsumed_inputs::unconsumed_inputs_constant_time_equality_compares_both_slots_pairwise
+        PASS [   0.901s] (71/92) kdf-port error::test_kdf_error::kdf_error_try_new_refuses_member_on_unselected_identifier_and_returns_unconsumed_inputs
+        PASS [   0.325s] (72/92) kdf-port port::test::invocation_kind_metadata_wire_codes_and_closed_set_ordering
+        PASS [   0.419s] (73/92) kdf-port error::test_mismatch_and_refusal::receipt_form_mismatch_projects_kind_and_formats_secret_free_display
+        PASS [   0.374s] (74/92) kdf-port error::test_unconsumed_inputs::unconsumed_inputs_debug_and_display_render_slot_forms_without_secret_bytes
+        PASS [   0.333s] (75/92) kdf-port port::test_context::context_transcript_variants_project_descriptors_byte_lengths_and_ceilings
+        PASS [   0.411s] (76/92) kdf-port error::test_unconsumed_inputs::unconsumed_inputs_reports_occupancy_count_forms_and_slot_borrows
+        PASS [   0.442s] (77/92) kdf-port port::test::port_params_confines_classical_blake3_to_classical_single_key_plans
+        PASS [   0.451s] (78/92) kdf-port port::test_context::context_debug_and_display_render_metadata_only_without_raw_transcripts
+        PASS [   0.451s] (79/92) kdf-port port::test_derive_contract::dyn_kdf_port_derive_commits_single_use_keys_and_emits_target_output
+        PASS [   0.451s] (80/92) kdf-port port::test_context::context_structured_product_variants_project_descriptors_and_suite_metadata
+        PASS [   0.484s] (81/92) kdf-port port::test::port_params_projects_plan_parameters_and_admits_kmac256_on_all_plans
+        PASS [   0.392s] (82/92) kdf-port port::test_inputs_and_output::key_input_multi_use_variants_project_metadata_and_drop_to_none_on_recovery
+        PASS [   0.395s] (83/92) kdf-port port::test_inputs_and_output::key_input_single_use_variants_project_metadata_and_recover_by_move
+        PASS [   0.395s] (84/92) kdf-port port::test_output::output_piece_group_and_encapsulated_key_variants_project_product_metadata
+        PASS [   0.395s] (85/92) kdf-port port::test_payload::input_envelope_and_payload_debug_display_and_test_equality
+        PASS [   0.484s] (86/92) kdf-port port::test_derive_contract::dyn_kdf_port_derive_post_acceptance_member_refusal_preserves_opaque_source_and_single_use_inputs
+        PASS [   0.449s] (87/92) kdf-port port::test_derive_contract::dyn_kdf_port_derive_pre_decode_refusal_recovers_all_single_use_inputs
+        PASS [   0.449s] (88/92) kdf-port port::test_inputs_and_output::key_input_debug_display_and_test_constant_time_equality
+        PASS [   0.410s] (89/92) kdf-port port::test_output::output_secret_wrapper_variants_project_descriptor_custody_and_scope_metadata
+        PASS [   0.394s] (90/92) kdf-port port::test_payload::invocation_envelope_and_payload_resume_by_key_report_empty_slots_and_recovery
+        PASS [   0.414s] (91/92) kdf-port port::test_output::output_debug_display_and_test_constant_time_equality
+        PASS [   0.412s] (92/92) kdf-port port::test_payload::input_and_payload_fresh_inspect_slot_forms_occupancy_and_recover_unconsumed_inputs
 ────────────
-     Summary [   1.062s] 46 tests run: 46 passed, 0 skipped
+     Summary [   2.347s] 92 tests run: 92 passed, 0 skipped

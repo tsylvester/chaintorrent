@@ -1,2 +1,3 @@
-    Checking adapter-clock-os v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-clock-os-error\packages\adapter-clock-os)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.83s
+    Blocking waiting for file lock on package cache
+    Checking kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-kdf-port-telemetry\packages\kdf-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.98s

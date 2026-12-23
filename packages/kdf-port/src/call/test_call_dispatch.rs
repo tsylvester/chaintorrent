@@ -1,7 +1,7 @@
 //! Unit tests for `call_kdf` selected-member dispatch (error surfacing and output emission), `KdfCallDeps` metadata-only `Debug`, `KdfCallParams` canonical `Ord` ordering, and `mock_call_kdf`.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use boundary_wrappers::idempotency_primitives::{
     IdempotencyScopeKind, StageIdempotencyKeyConstructorParamsOverrides,
@@ -36,7 +36,7 @@ use crate::port::{
 };
 
 use super::test::ReferenceTestKdfPort;
-use super::test_unselected_and_telemetry::{CapturedTelemetry, TelemetryCaptureSubscriber};
+use super::test_unselected_and_telemetry::TelemetryCaptureGuard;
 use super::{
     KdfCallDepsOverrides, KdfCallFn, KdfCallParams, KdfCallParamsOverrides, KdfMemberMap,
     build_kdf_call_deps, build_kdf_call_params, call_kdf, mock_call_kdf,
@@ -87,7 +87,7 @@ impl IKdfPort for FixedErrorPort {
 /// Covers: CR-05, CR-11, BRANCH-CALL-SELECTED-MEMBER-ERROR-SURFACED-INTACT
 /// Contract: when the selected IKdfPort member returns Err(error) (either pre-decode FamilyRefusal or post-acceptance OpaqueMemberSource), call_kdf records secret-free failure telemetry and surfaces error unchanged with intact opaque-source downcasting and single-use input recovery.
 /// Arrange: Kmac256 wired to FixedErrorPort(emit_opaque_source=true), Blake3Keyed wired to FixedErrorPort(emit_opaque_source=false), and payloads carrying single-use primary keys with sentinel bytes.
-/// Act: invoke call_kdf for Kmac256 (opaque member source) and Blake3Keyed (receipt form refusal) under TelemetryCaptureSubscriber.
+/// Act: invoke call_kdf for Kmac256 (opaque member source) under TelemetryCaptureGuard and invoke call_kdf for Blake3Keyed (receipt form refusal).
 /// Assert: both outcomes equal the whole expected outer KdfError, downcast_member_source recovers SyntheticKdfMemberError(7777), into_unconsumed_inputs recovers the exact single-use primary keys, and failure telemetry records cause_kind="opaque_member_source" and unconsumed_single_use_count="1" while omitting sentinel secret bytes.
 #[test]
 fn call_kdf_surfaces_selected_member_family_refusal_and_opaque_source_intact() {
@@ -227,22 +227,17 @@ fn call_kdf_surfaces_selected_member_family_refusal_and_opaque_source_intact() {
         ))),
         secondary_key: None,
     });
-    let captured = Arc::new(Mutex::new(CapturedTelemetry::default()));
-    let subscriber = TelemetryCaptureSubscriber {
-        state: Arc::clone(&captured),
-    };
-
     // Act
-    let opaque_outcome = tracing::subscriber::with_default(subscriber, || {
-        call_kdf(
-            &deps,
-            build_kdf_call_params(KdfCallParamsOverrides {
-                identifier: Some(KdfIdentifier::Kmac256),
-                plan_params: None,
-            }),
-            opaque_payload,
-        )
-    });
+    let telemetry_guard = TelemetryCaptureGuard::arm();
+    let opaque_outcome = call_kdf(
+        &deps,
+        build_kdf_call_params(KdfCallParamsOverrides {
+            identifier: Some(KdfIdentifier::Kmac256),
+            plan_params: None,
+        }),
+        opaque_payload,
+    );
+    let snapshot = telemetry_guard.finish();
     let refusal_outcome = call_kdf(
         &deps,
         build_kdf_call_params(KdfCallParamsOverrides {
@@ -265,7 +260,6 @@ fn call_kdf_surfaces_selected_member_family_refusal_and_opaque_source_intact() {
     if let Err(err) = refusal_outcome {
         assert_eq!(err.into_unconsumed_inputs(), expected_refusal_recovered);
     }
-    let snapshot = captured.lock().map(|g| g.clone()).unwrap_or_default();
     assert_eq!(
         snapshot.event_fields.get("cause_kind"),
         Some(&"opaque_member_source".to_owned())
@@ -280,7 +274,7 @@ fn call_kdf_surfaces_selected_member_family_refusal_and_opaque_source_intact() {
 /// Covers: CR-05, CR-11, BRANCH-CALL-SELECTED-MEMBER-OUTPUT-EMITTED
 /// Contract: when the selected IKdfPort member succeeds, call_kdf returns Ok(output) directly and emits a structured success event carrying duration_nanos, output_kind, form-descriptor-only output_form, and output_bytes without leaking secret bytes.
 /// Arrange: KdfCallDeps containing both Kmac256 and Blake3Keyed ReferenceTestKdfPort handles, PublisherRoot 512-bit KdfCallParams, and a Fresh payload carrying sentinel primary-key bytes.
-/// Act: invoke call_kdf for Kmac256 and Blake3Keyed under TelemetryCaptureSubscriber.
+/// Act: invoke call_kdf for Kmac256 under TelemetryCaptureGuard and invoke call_kdf for Blake3Keyed.
 /// Assert: both calls return Ok(KdfOutput) with distinct member-separated 64-byte outputs matching target_output_form, span/event fields match canonical hex and descriptor spellings, and telemetry omits sentinel secret bytes.
 #[test]
 fn call_kdf_dispatches_selected_member_and_emits_secret_free_success_telemetry() {
@@ -344,15 +338,11 @@ fn call_kdf_dispatches_selected_member_and_emits_secret_free_success_telemetry()
         plan_params: None,
     });
     let expected_form = kmac_params.plan_params.target_output_form();
-    let captured = Arc::new(Mutex::new(CapturedTelemetry::default()));
-    let subscriber = TelemetryCaptureSubscriber {
-        state: Arc::clone(&captured),
-    };
 
     // Act
-    let kmac_out = tracing::subscriber::with_default(subscriber, || {
-        call_kdf(&deps, kmac_params, kmac_payload)
-    });
+    let telemetry_guard = TelemetryCaptureGuard::arm();
+    let kmac_out = call_kdf(&deps, kmac_params, kmac_payload);
+    let snapshot = telemetry_guard.finish();
     let blake3_out = call_kdf(&deps, blake3_params, blake3_payload);
 
     // Assert
@@ -364,7 +354,6 @@ fn call_kdf_dispatches_selected_member_and_emits_secret_free_success_telemetry()
         assert_eq!(b_out.form_descriptor(), expected_form);
         assert_ne!(k_out, b_out);
     }
-    let snapshot = captured.lock().map(|g| g.clone()).unwrap_or_default();
     assert_eq!(snapshot.span_fields.get("run_key"), Some(&"12".repeat(32)));
     assert_eq!(snapshot.span_fields.get("stage_id"), Some(&"34".repeat(64)));
     assert_eq!(
