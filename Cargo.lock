@@ -1151,6 +1151,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "concrete-signature-ml-dsa-65"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "criterion",
+ "entropy-port",
+ "fips204",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "signature-port",
+ "tracing",
+ "zeroize",
+]
+
+[[package]]
 name = "concrete-signature-ml-dsa-87"
 version = "0.1.0"
 dependencies = [
