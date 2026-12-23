@@ -1,12 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
-   Doc-tests adapter_idempotency_store_redb
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+   Doc-tests adapter_at_rest_cipher_aes_gcm
 
-running 4 tests
-test packages\adapter-idempotency-store-redb\src\declaration\interface.rs - declaration::interface::RedbInnerClockSelection (line 210) ... ok
-test packages\adapter-idempotency-store-redb\src\declaration\mod.rs - declaration::declare_redb_idempotency_store (line 338) ... ok
-test packages\adapter-idempotency-store-redb\src\declaration\interface_error.rs - declaration::interface_error::RedbDeclarationError (line 26) ... ok
-test packages\adapter-idempotency-store-redb\src\declaration\interface.rs - declaration::interface::RedbDeclarationDomain (line 93) ... ok
+running 5 tests
+test packages\adapter-at-rest-cipher-aes-gcm\src\declaration\mod.rs - declaration::declare_aes_256_gcm_at_rest_cipher (line 369) ... ok
+test packages\adapter-at-rest-cipher-aes-gcm\src\declaration\interface.rs - declaration::interface::Aes256GcmInnerClockSelection (line 160) ... ok
+test packages\adapter-at-rest-cipher-aes-gcm\src\declaration\interface.rs - declaration::interface::Aes256GcmAtRestDeclaration (line 261) ... ok
+test packages\adapter-at-rest-cipher-aes-gcm\src\declaration\interface.rs - declaration::interface::Aes256GcmInnerEntropySelection (line 58) ... ok
+test packages\adapter-at-rest-cipher-aes-gcm\src\declaration\interface.rs - declaration::interface::Aes256GcmAtRestDeclarationError (line 402) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.01s
 
-all doctests ran in 2.70s; merged doctests compilation took 2.55s
+all doctests ran in 1.80s; merged doctests compilation took 1.67s

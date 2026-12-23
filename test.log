@@ -1,22 +1,16 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
-     Running unittests src\lib.rs (.agent\worktrees\impl-redb-declaration\target\debug\deps\adapter_idempotency_store_redb-f3d3d4cdad7fbda0.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running unittests src\lib.rs (.agent\worktrees\wt-5\target\debug\deps\adapter_at_rest_cipher_aes_gcm-17288b50564c4a54.exe)
 
-running 15 tests
-test declaration::test::closed_set_spellings_and_declared_constants_match_specification ... ok
-test declaration::test::closed_identifiers_admit_known_names_and_refuse_unknown_names ... ok
-test declaration::test_inner_selections::inner_clock_selection_constructs_derives_expected_and_verifies_compatible_declarations ... ok
-test declaration::test_inner_selections::inner_clock_selection_refuses_invalid_construction_and_deficient_candidates ... ok
-test declaration::test::error_display_and_source_cover_all_upstream_and_local_variants ... ok
-test declaration::test_narrow_and_custody::admits_custody_slot_form_classifies_encrypted_public_and_refused_slots ... ok
-test declaration::test_inner_selections::inner_filesystem_selection_constructs_and_verifies_compatible_declaration ... ok
-test declaration::test_narrow_and_custody::narrow_for_holder_settings_enforces_monotonic_authority_narrowing ... ok
-test declaration::test_declaration::declaration_try_new_and_declare_function_produce_validated_static_and_holder_declarations ... ok
-test declaration::test_inner_cipher::aggregate_inner_family_selections_construct_and_verify_in_canonical_order ... ok
-test declaration::test_inner_selections::inner_filesystem_selection_refuses_invalid_construction_and_deficient_candidates ... ok
-test declaration::test::closed_sets_payloads_and_declarations_have_canonical_deterministic_order ... ok
-test declaration::test_inner_cipher::inner_at_rest_cipher_selection_enforces_custody_confinement_and_verifies_declarations ... ok
-test declaration::test_declaration::declaration_try_new_refuses_invalid_member_flags_deadlines_and_scopes ... ok
-test declaration::test_declaration::proptest_arb_declaration_preserves_all_invariants ... ok
+running 9 tests
+test declaration::test_builders_and_errors::declaration_error_display_and_source_cover_all_variants ... ok
+test declaration::test_validation::validate_inner_entropy_declaration_narrows_enclosing_and_refuses_insufficient_bounds ... ok
+test declaration::test_validation::validate_inner_clock_declaration_narrows_and_refuses_scope_or_missing_form ... ok
+test declaration::test::declaration_and_inner_selection_accessors_project_exact_values ... ok
+test declaration::test::declare_pairwise_only_scope_omits_key_slot_entropy_and_limits_targets_and_contexts ... ok
+test declaration::test_validation::validate_stage_plan_params_checks_port_invariants_then_holder_scope ... ok
+test declaration::test::declare_holder_managed_slot_scope_derives_plaintext_targets_and_inner_selections ... ok
+test declaration::test_validation::validate_plaintext_for_context_enforces_context_policy_and_holder_max_bytes ... ok
+test declaration::test_builders_and_errors::builders_and_function_mock_produce_valid_defaults_and_honor_overrides ... ok
 
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.01s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
 

@@ -114,3 +114,359 @@
 //!   Decision: exhaustive `match` renders secret-free diagnostics using closed identifier `name()` spellings (`ClockRequestForm::operation_kind().name()` for clock request forms) and numeric bounds across all variants, and `Error::source` returns `Some(source)` on `PortDeclaration`, `InnerEntropyDeclaration`, and `InnerClockDeclaration` and `None` on all local variants.
 //!   Dependency: `AtRestCipherOperation::name`, `AtRestCustodyPurpose::name`, `DeviceCustodyRole::name`, `AtRestContextFormDescriptor::name`, and `AtRestCipherDeclarationError` in [`at_rest_cipher_port::declaration`], `EntropyDeclarationError` in [`entropy_port::declaration`], and `ClockAuthorityScope::name`, `ClockRequestForm::operation_kind`, `ClockOperationKind::name`, and `ClockDeclarationError` in [`clock_port::declaration`].
 //!   Outcome: writes secret-free `Display` output (`std::fmt::Result`) and returns `Option<&(dyn std::error::Error + 'static)>`.
+
+mod error_fmt;
+mod inner_selections;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_builders_and_errors;
+#[cfg(test)]
+mod test_validation;
+
+use std::collections::BTreeSet;
+
+use at_rest_cipher_port::declaration::{
+    AtRestCipherDeclaration, AtRestCipherDeclarationConstructorParams, AtRestCipherIdentifier,
+    AtRestCipherOperation, AtRestCipherPlanParams, AtRestCipherSuiteIdentifier,
+    AtRestContextFormDescriptor, AtRestCrashRepetitionPolicy, AtRestCustodyPurpose,
+    AtRestInnerDependencyKind, AtRestPlaintextTargetKind, AtRestSlotRelationRule,
+    DeviceCustodyRole,
+};
+use clock_port::declaration::ClockDeclaration;
+use entropy_port::declaration::EntropyDeclaration;
+
+use crate::settings::Aes256GcmAtRestSettings;
+
+use self::inner_selections::{build_inner_clock_selection, build_inner_entropy_selection};
+
+pub use self::interface::{
+    AES_256_GCM_CUSTODY_ID_ENTROPY_BYTES, AES_256_GCM_KEY_SLOT_ENTROPY_BYTES,
+    AES_256_GCM_MAX_ENTROPY_DRAW_BYTES, AES_256_GCM_MIN_ENTROPY_DRAW_BYTES,
+    AES_256_GCM_NONCE_ENTROPY_BYTES, AES_256_GCM_REQUIRED_CLOCK_AUTHORITY_SCOPE,
+    AES_256_GCM_REQUIRED_CLOCK_REQUEST_FORM, Aes256GcmAtRestDeclaration,
+    Aes256GcmAtRestDeclarationError, Aes256GcmInnerClockDeclarationReturn,
+    Aes256GcmInnerClockSelection, Aes256GcmInnerEntropyDeclarationReturn,
+    Aes256GcmInnerEntropySelection, Aes256GcmPlaintextAdmissionParams,
+    Aes256GcmPlaintextAdmissionReturn, Aes256GcmPlanAdmissionReturn,
+    DeclareAes256GcmAtRestCipherDeps, DeclareAes256GcmAtRestCipherErrorReturn,
+    DeclareAes256GcmAtRestCipherFn, DeclareAes256GcmAtRestCipherParams,
+    DeclareAes256GcmAtRestCipherPayload, DeclareAes256GcmAtRestCipherReturn,
+    DeclareAes256GcmAtRestCipherSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Aes256GcmAtRestDeclarationOverrides, Aes256GcmInnerClockSelectionOverrides,
+    Aes256GcmInnerEntropySelectionOverrides, Aes256GcmPlaintextAdmissionParamsOverrides,
+    DeclareAes256GcmAtRestCipherDepsOverrides, DeclareAes256GcmAtRestCipherParamsOverrides,
+    DeclareAes256GcmAtRestCipherPayloadOverrides,
+    DeclareAes256GcmAtRestCipherSuccessReturnOverrides, build_aes_256_gcm_at_rest_declaration,
+    build_aes_256_gcm_inner_clock_selection, build_aes_256_gcm_inner_entropy_selection,
+    build_aes_256_gcm_plaintext_admission_params, build_declare_aes_256_gcm_at_rest_cipher_deps,
+    build_declare_aes_256_gcm_at_rest_cipher_params,
+    build_declare_aes_256_gcm_at_rest_cipher_payload,
+    build_declare_aes_256_gcm_at_rest_cipher_success_return,
+    mock_declare_aes_256_gcm_at_rest_cipher,
+};
+
+impl Aes256GcmAtRestDeclaration {
+    /// Returns the fixed [`AtRestCipherIdentifier`] (`AtRestCipherIdentifier::Aes256Gcm`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> AtRestCipherIdentifier {
+        self.member_declaration.member_identifier()
+    }
+
+    /// Returns the fixed [`AtRestCipherSuiteIdentifier`] (`Aes256Gcm96Nonce128Tag`).
+    #[must_use]
+    pub const fn supported_suite(&self) -> AtRestCipherSuiteIdentifier {
+        self.member_declaration.supported_suite()
+    }
+
+    /// Borrows the validated family-port [`AtRestCipherDeclaration`].
+    #[must_use]
+    pub const fn member_declaration(&self) -> &AtRestCipherDeclaration {
+        &self.member_declaration
+    }
+
+    /// Borrows the admitted holder-scoped [`Aes256GcmAtRestSettings`].
+    #[must_use]
+    pub const fn settings(&self) -> &Aes256GcmAtRestSettings {
+        &self.settings
+    }
+
+    /// Borrows the fixed inner `entropy-port` selection (`EntropyIdentifier::Os`, `[12, 64]` bytes).
+    #[must_use]
+    pub const fn inner_entropy_selection(&self) -> &Aes256GcmInnerEntropySelection {
+        &self.inner_entropy_selection
+    }
+
+    /// Borrows the fixed inner `clock-port` selection (`ClockIdentifier::OsClock`, `MonotonicReadOnly`).
+    #[must_use]
+    pub const fn inner_clock_selection(&self) -> &Aes256GcmInnerClockSelection {
+        &self.inner_clock_selection
+    }
+
+    /// Reports whether `operation` is admitted by the holder's narrowed settings.
+    #[must_use]
+    pub fn admits_operation(&self, operation: AtRestCipherOperation) -> bool {
+        self.settings.admits_operation(operation)
+    }
+
+    /// Reports whether `context_form` is admitted by `member_declaration`.
+    #[must_use]
+    pub fn admits_context_form(&self, context_form: AtRestContextFormDescriptor) -> bool {
+        self.member_declaration.admits_context_form(context_form)
+    }
+
+    /// Reports whether `target_kind` is admitted by `member_declaration`.
+    #[must_use]
+    pub fn admits_plaintext_target_kind(&self, target_kind: AtRestPlaintextTargetKind) -> bool {
+        self.member_declaration
+            .admits_plaintext_target_kind(target_kind)
+    }
+
+    /// Validates and narrows an inner [`EntropyDeclaration`] via [`Aes256GcmInnerEntropySelection::validate_entropy_declaration`].
+    pub fn validate_inner_entropy_declaration(
+        &self,
+        entropy_declaration: &EntropyDeclaration,
+    ) -> Aes256GcmInnerEntropyDeclarationReturn {
+        self.inner_entropy_selection
+            .validate_entropy_declaration(entropy_declaration)
+    }
+
+    /// Validates and narrows an inner [`ClockDeclaration`] via [`Aes256GcmInnerClockSelection::validate_clock_declaration`].
+    pub fn validate_inner_clock_declaration(
+        &self,
+        clock_declaration: &ClockDeclaration,
+    ) -> Aes256GcmInnerClockDeclarationReturn {
+        self.inner_clock_selection
+            .validate_clock_declaration(clock_declaration)
+    }
+
+    /// Validates stage plan parameters against port invariants first and then against the holder's narrowed operation, purpose, and device-role scope (`IW-05`).
+    pub fn validate_stage_plan_params(
+        &self,
+        plan_params: AtRestCipherPlanParams,
+    ) -> Aes256GcmPlanAdmissionReturn {
+        let validated = plan_params
+            .validate()
+            .map_err(Aes256GcmAtRestDeclarationError::PortDeclaration)?;
+        if !self.settings.admits_operation(validated.operation) {
+            return Err(
+                Aes256GcmAtRestDeclarationError::OperationNotAdmittedByHolderScope {
+                    operation: validated.operation,
+                },
+            );
+        }
+        if !self
+            .settings
+            .allowed_purposes()
+            .contains(&validated.purpose)
+        {
+            return Err(
+                Aes256GcmAtRestDeclarationError::PurposeNotAdmittedByHolderScope {
+                    purpose: validated.purpose,
+                },
+            );
+        }
+        if let Some(role) = validated.device_role
+            && !self.settings.allowed_device_roles().contains(&role)
+        {
+            return Err(
+                Aes256GcmAtRestDeclarationError::DeviceRoleNotAdmittedByHolderScope { role },
+            );
+        }
+        match validated.suite {
+            AtRestCipherSuiteIdentifier::Aes256Gcm96Nonce128Tag => Ok(validated),
+        }
+    }
+
+    /// Validates a `(plaintext_form, context_form)` pair against holder context admission, family `MemoryOnly` and role/purpose custody policy, and the holder's narrowed `max_plaintext_bytes` ceiling (`CR-07`, `IW-05`).
+    pub fn validate_plaintext_for_context(
+        &self,
+        params: Aes256GcmPlaintextAdmissionParams,
+    ) -> Aes256GcmPlaintextAdmissionReturn {
+        if !self.admits_context_form(params.context_form) {
+            return Err(
+                Aes256GcmAtRestDeclarationError::ContextFormNotAdmittedByHolderScope {
+                    context_form: params.context_form,
+                },
+            );
+        }
+        let validated_plaintext = params
+            .plaintext_form
+            .validate_for_context_form(params.context_form)
+            .map_err(Aes256GcmAtRestDeclarationError::PortDeclaration)?;
+        let bounds = validated_plaintext
+            .declared_plaintext_byte_bounds()
+            .map_err(Aes256GcmAtRestDeclarationError::PortDeclaration)?;
+        let holder_max_plaintext_bytes = self.member_declaration.max_plaintext_bytes();
+        if bounds.max_bytes > holder_max_plaintext_bytes {
+            return Err(
+                Aes256GcmAtRestDeclarationError::PlaintextExceedsHolderMaxBytes {
+                    required_max_bytes: bounds.max_bytes,
+                    holder_max_plaintext_bytes,
+                },
+            );
+        }
+        Ok(validated_plaintext)
+    }
+}
+
+pub(super) fn derive_accepted_plaintext_target_kinds(
+    settings: &Aes256GcmAtRestSettings,
+) -> BTreeSet<AtRestPlaintextTargetKind> {
+    let mut kinds = BTreeSet::new();
+    for purpose in settings.allowed_purposes() {
+        match purpose {
+            AtRestCustodyPurpose::HolderKeyring => {
+                for role in settings.allowed_device_roles() {
+                    match role {
+                        DeviceCustodyRole::Root => {
+                            kinds.insert(AtRestPlaintextTargetKind::SecretBuffer);
+                            kinds.insert(AtRestPlaintextTargetKind::EnvelopeSecretKey);
+                            kinds.insert(AtRestPlaintextTargetKind::IssuanceSecret);
+                        }
+                        DeviceCustodyRole::Reader => {
+                            kinds.insert(AtRestPlaintextTargetKind::SecretBuffer);
+                            kinds.insert(AtRestPlaintextTargetKind::EnvelopeSecretKey);
+                        }
+                    }
+                }
+            }
+            AtRestCustodyPurpose::PairwiseReaderSync => {
+                kinds.insert(AtRestPlaintextTargetKind::SecretBuffer);
+                kinds.insert(AtRestPlaintextTargetKind::EnvelopeSecretKey);
+            }
+            AtRestCustodyPurpose::InFlightLease => {
+                kinds.insert(AtRestPlaintextTargetKind::SingleUseBuffer);
+                kinds.insert(AtRestPlaintextTargetKind::IssuanceSecret);
+                kinds.insert(AtRestPlaintextTargetKind::AllocatedDeploymentId);
+                kinds.insert(AtRestPlaintextTargetKind::SignedIntent);
+                kinds.insert(AtRestPlaintextTargetKind::ClaimVoucher);
+            }
+            AtRestCustodyPurpose::SettledOutcomeSlot => {
+                kinds.insert(AtRestPlaintextTargetKind::SecretBuffer);
+                kinds.insert(AtRestPlaintextTargetKind::SingleUseBuffer);
+                kinds.insert(AtRestPlaintextTargetKind::EnvelopeSecretKey);
+                kinds.insert(AtRestPlaintextTargetKind::IssuanceSecret);
+                kinds.insert(AtRestPlaintextTargetKind::AllocatedDeploymentId);
+                kinds.insert(AtRestPlaintextTargetKind::SignedIntent);
+                kinds.insert(AtRestPlaintextTargetKind::ClaimVoucher);
+            }
+        }
+    }
+    kinds
+}
+
+/// Builds the static holder-scoped [`Aes256GcmAtRestDeclaration`] for `AtRestCipherIdentifier::Aes256Gcm`, refusing `MemoryOnly` secrets and declaring fixed least-authority inner `entropy-port` and `clock-port` selections (`CR-07`, `IW-05`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-07, IW-05, BRANCH-DECLARE-HOLDER-MANAGED-SLOT-SCOPE
+/// // Contract: declare_aes_256_gcm_at_rest_cipher binds HolderKeyring Root settings to a non-MemoryOnly AtRestCipherDeclaration with {12, 32, 64} Os entropy and MonotonicReadOnly OsClock selections.
+/// // Arrange: admitted HolderKeyring Root settings with max_plaintext_bytes = 2_048.
+/// // Act: call declare_aes_256_gcm_at_rest_cipher with fieldless deps, params, and payload.
+/// // Assert: returned declaration advertises Aes256Gcm with max_plaintext_bytes = 2_048, includes IssuanceSecret and excludes DecryptedCredential, requires {12, 32, 64} entropy draws, and narrows clock scope to MonotonicReadOnly.
+/// use std::collections::BTreeSet;
+/// use adapter_at_rest_cipher_aes_gcm::declaration::{
+///     Aes256GcmAtRestDeclarationError, DeclareAes256GcmAtRestCipherDeps,
+///     DeclareAes256GcmAtRestCipherParams, DeclareAes256GcmAtRestCipherPayload,
+///     declare_aes_256_gcm_at_rest_cipher,
+/// };
+/// use adapter_at_rest_cipher_aes_gcm::settings::{
+///     AdmitAes256GcmAtRestSettingsDeps, AdmitAes256GcmAtRestSettingsParams,
+///     admit_aes_256_gcm_at_rest_settings,
+/// };
+/// use at_rest_cipher_port::declaration::{AtRestCipherIdentifier, AtRestPlaintextTargetKind};
+/// use clock_port::declaration::ClockAuthorityScope;
+/// use entropy_port::declaration::EntropyRequestFormDescriptor;
+///
+/// // Arrange
+/// let settings = admit_aes_256_gcm_at_rest_settings(
+///     &AdmitAes256GcmAtRestSettingsDeps {},
+///     AdmitAes256GcmAtRestSettingsParams {},
+///     serde_json::json!({
+///         "schema_version": "v1",
+///         "allowed_purposes": ["holder_keyring"],
+///         "allowed_device_roles": ["root"],
+///         "max_plaintext_bytes": 2048
+///     }),
+/// )
+/// .expect("valid root keyring settings")
+/// .settings;
+///
+/// // Act
+/// let declaration = declare_aes_256_gcm_at_rest_cipher(
+///     &DeclareAes256GcmAtRestCipherDeps {},
+///     DeclareAes256GcmAtRestCipherParams {},
+///     DeclareAes256GcmAtRestCipherPayload { settings },
+/// )?
+/// .declaration;
+///
+/// // Assert
+/// assert_eq!(declaration.member_identifier(), AtRestCipherIdentifier::Aes256Gcm);
+/// assert_eq!(declaration.member_declaration().max_plaintext_bytes(), 2_048);
+/// assert!(declaration.admits_plaintext_target_kind(AtRestPlaintextTargetKind::IssuanceSecret));
+/// assert!(!declaration.admits_plaintext_target_kind(AtRestPlaintextTargetKind::DecryptedCredential));
+/// assert_eq!(
+///     declaration.inner_entropy_selection().required_request_forms(),
+///     &BTreeSet::from([
+///         EntropyRequestFormDescriptor::FreshDraw { draw_byte_length: 12 },
+///         EntropyRequestFormDescriptor::FreshDraw { draw_byte_length: 32 },
+///         EntropyRequestFormDescriptor::FreshDraw { draw_byte_length: 64 },
+///     ])
+/// );
+/// assert_eq!(
+///     declaration.inner_clock_selection().required_authority_scope(),
+///     ClockAuthorityScope::MonotonicReadOnly
+/// );
+/// Ok::<(), Aes256GcmAtRestDeclarationError>(())
+/// ```
+pub fn declare_aes_256_gcm_at_rest_cipher(
+    deps: &DeclareAes256GcmAtRestCipherDeps,
+    params: DeclareAes256GcmAtRestCipherParams,
+    payload: DeclareAes256GcmAtRestCipherPayload,
+) -> DeclareAes256GcmAtRestCipherReturn {
+    let DeclareAes256GcmAtRestCipherDeps {} = *deps;
+    let DeclareAes256GcmAtRestCipherParams {} = params;
+
+    let settings = payload.settings;
+    let accepted_plaintext_target_kinds = derive_accepted_plaintext_target_kinds(&settings);
+    let member_declaration =
+        AtRestCipherDeclaration::try_new(AtRestCipherDeclarationConstructorParams {
+            member_identifier: AtRestCipherIdentifier::Aes256Gcm,
+            supported_suite: AtRestCipherSuiteIdentifier::Aes256Gcm96Nonce128Tag,
+            accepted_operations: BTreeSet::from(AtRestCipherOperation::ALL),
+            accepted_context_forms: settings.admitted_context_forms(),
+            accepted_plaintext_target_kinds,
+            max_plaintext_bytes: settings.max_plaintext_bytes(),
+            required_slot_relations: BTreeSet::from(AtRestSlotRelationRule::ALL),
+            declared_inner_dependencies: BTreeSet::from(AtRestInnerDependencyKind::ALL),
+            performs_irreversible_side_effect: false,
+            finality_mode: None,
+            crash_repetition_policy: AtRestCrashRepetitionPolicy::FreshNoncePerSealIdempotentErase,
+            can_raise_runtime_refusal_or_failure: true,
+            can_refuse_after_irreversible_effect: false,
+        })
+        .map_err(Aes256GcmAtRestDeclarationError::PortDeclaration)?;
+
+    let inner_entropy_selection =
+        build_inner_entropy_selection(settings.has_holder_managed_slot_purpose())?;
+    let inner_clock_selection = build_inner_clock_selection();
+
+    Ok(DeclareAes256GcmAtRestCipherSuccessReturn {
+        declaration: Aes256GcmAtRestDeclaration {
+            member_declaration,
+            settings,
+            inner_entropy_selection,
+            inner_clock_selection,
+        },
+    })
+}
+
+const _: DeclareAes256GcmAtRestCipherFn = declare_aes_256_gcm_at_rest_cipher;
