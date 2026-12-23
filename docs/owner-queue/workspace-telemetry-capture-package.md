@@ -48,5 +48,8 @@
 - **Blocks:**
   - `packages/operator-escalation-port/src/call` (telemetry-harness revision held in `.agent/worktrees/fix-operator-escalation-port-telemetry`; `operator-escalation-port/call` is already built and committed in `HEAD`, so downstream packages remain unblocked).
   - `packages/adapter-clock-os/src/adapter` (held in `.agent/worktrees/impl-clock-os-adapter` after `validate` run `e1d37b53-11d3-491e-a1f4-e10ab6715063` applied whole-error/direct-builder edits and halted on `packages/adapter-clock-os/src/adapter/test_telemetry.rs:34-231` defining a local `ThreadRoutingSubscriber` and `set_global_default` capture harness; once the shared workspace `telemetry-capture` package is built and declared in `packages/adapter-clock-os/Cargo.toml` `[dev-dependencies]`, route `.agent/worktrees/impl-clock-os-adapter` to `revise` to replace `test_telemetry.rs` lines 34–231 with the shared capture, followed by follow-up `validate`).
-- **Status:** `open`
-- **Resolution:** pending owner decision / planning update.
+  - `packages/adapter-at-rest-cipher-aes-gcm/src/adapter` (held in `.agent/worktrees/wt-8` after `validate` run `f39e902f-309a-41b7-9974-e39f621cccc7` confirmed zero other EO&D across all checklist areas and halted on `packages/adapter-at-rest-cipher-aes-gcm/src/adapter/mod.rs:44` and `Cargo.toml` lacking the shared workspace `telemetry-capture` test-support package).
+- **Owner answer:**
+  > "yes, you're right - the repo doesn't have the package yet. There are multiple existing packages that have their own local implementation. We need to extract one into its own support package, then apply it to each package that currently reproduces it."
+- **Status:** `answered, awaiting planning update`
+- **Resolution:** answered by owner; awaiting `planning-correction` to plan the single workspace telemetry-capture test-support package and add `dev-dependencies` / migration entries for packages currently reproducing local `tracing::Subscriber` test harnesses.

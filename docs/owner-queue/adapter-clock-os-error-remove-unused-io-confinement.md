@@ -46,5 +46,6 @@
 > - **Not a coupled revision set.** Only one built folder (`packages/adapter-clock-os/src/error`) is affected; `packages/adapter-clock-os/src/adapter` is plan-only and no other built folder depends on `packages/adapter-clock-os/src/error` or calls the removed `pub(crate)` items. No `Coupled:` line is added.
 
 - **Blocks:** `packages/adapter-clock-os/src/error` (strict `-D dead_code` whole-package seal of `adapter-clock-os`).
-- **Status:** `open`
-- **Resolution:** pending owner setting status to `released`.
+- **Owner answer:** `"approved, released"`
+- **Status:** `released`
+- **Resolution:** released by owner for `correction` (`.cursor/commands/applyCorrection.prompt.md`).
