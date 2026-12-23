@@ -1,1 +1,45 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.21s
+    Blocking waiting for file lock on package cache
+warning: associated items `from_system_time_error` and `syscall_diagnostic` are never used
+   --> packages\adapter-clock-os\src\error\mod.rs:274:19
+    |
+262 | impl OsClockError {
+    | ----------------- associated items in this implementation
+...
+274 |     pub(crate) fn from_system_time_error(params: OsClockSystemTimeErrorParams<'_>) -> Self {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^
+...
+333 |     pub(crate) const fn syscall_diagnostic(&self) -> Option<OsClockSyscallDiagnostic> {
+    |                         ^^^^^^^^^^^^^^^^^^
+    |
+    = note: requested on the command line with `-W dead-code`
+
+warning: variant `SystemTimeUnderflow` is never constructed
+   --> packages\adapter-clock-os\src\error\interface.rs:186:5
+    |
+184 | pub(crate) enum OsClockSyscallDiagnostic {
+    |                 ------------------------ variant in this enum
+185 |     /// Saturating millisecond underflow delta captured from [`SystemTimeError::duration`].
+186 |     SystemTimeUnderflow {
+    |     ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `OsClockSyscallDiagnostic` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: struct `OsClockSystemTimeErrorParams` is never constructed
+   --> packages\adapter-clock-os\src\error\interface.rs:194:19
+    |
+194 | pub(crate) struct OsClockSystemTimeErrorParams<'a> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `syscall_diagnostic` is never read
+   --> packages\adapter-clock-os\src\error\interface.rs:303:16
+    |
+301 | pub struct OsClockError {
+    |            ------------ field in this struct
+302 |     pub(super) detail: OsClockErrorDetail,
+303 |     pub(super) syscall_diagnostic: Option<OsClockSyscallDiagnostic>,
+    |                ^^^^^^^^^^^^^^^^^^
+    |
+    = note: `OsClockError` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: `adapter-clock-os` (lib) generated 4 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.46s

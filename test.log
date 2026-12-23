@@ -1,14 +1,21 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
-     Running unittests src\lib.rs (.agent\worktrees\wt-1\target\debug\deps\concrete_kdf_blake3_keyed-09d11516f404d86a.exe)
+   Compiling adapter-clock-os v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-3\packages\adapter-clock-os)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.51s
+     Running unittests src\lib.rs (.agent\worktrees\wt-3\target\debug\deps\adapter_clock_os-109116f6556170b6.exe)
 
-running 7 tests
-test settings::test::admit_settings_accepts_empty_json_object_and_pins_blake3_keyed_member ... ok
-test settings::test::admit_settings_refuses_all_five_non_object_json_roots_without_retaining_values ... ok
-test settings::test::value_kind_all_and_name_project_distinct_spellings_in_strict_ord_order ... ok
-test settings::test::admit_settings_truncates_overlong_keys_on_utf8_scalar_boundaries ... ok
-test settings::test::admit_settings_caps_wide_objects_to_lexicographically_smallest_sixteen_keys ... ok
-test settings::test::admit_settings_refuses_in_bounds_unexpected_keys_in_sorted_order_and_drops_values ... ok
-test settings::test::persisted_regressions_and_seeded_proptest_malformed_documents_are_refused_within_bounds ... ok
+running 13 tests
+test error::test::os_clock_failure_kind_name_and_disposition_classify_all_eight_variants ... ok
+test error::test::closed_set_ordering_matches_all_and_reconstructs_from_reversed_btreeset ... ok
+test error::test::os_clock_error_detail_kind_classifies_all_eight_variants ... ok
+test error::test_accessors_and_conversions::os_clock_error_from_clock_declaration_wraps_upstream_refusal_unchanged ... ok
+test error::test_accessors_and_conversions::os_clock_error_new_and_accessors_report_identifier_detail_kind_disposition_and_none_diagnostic ... ok
+test error::test_accessors_and_conversions::os_clock_error_operation_returns_some_for_local_and_form_variants_and_none_for_clock_declaration ... ok
+test error::test::os_clock_domain_name_and_all_map_all_three_variants_to_distinct_spellings ... ok
+test error::test_diagnostics_and_traits::from_system_time_error_confines_underflow_millis_without_leaking_stdlib_type ... ok
+test error::test_accessors_and_conversions::os_clock_error_into_clock_error_and_from_preserve_disposition_and_opaque_member_source ... ok
+test error::test_diagnostics_and_traits::os_clock_error_debug_formats_public_fields_and_omits_private_syscall_diagnostic ... ok
+test error::test_diagnostics_and_traits::os_clock_error_partial_eq_compares_detail_and_ignores_private_syscall_diagnostic ... ok
+test error::test_diagnostics_and_traits::os_clock_error_source_exposes_only_clock_declaration_and_returns_none_for_local_variants ... ok
+test error::test_diagnostics_and_traits::os_clock_error_display_renders_canonical_names_bounds_and_omits_syscall_diagnostic ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.00s
 

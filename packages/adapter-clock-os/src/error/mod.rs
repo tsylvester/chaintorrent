@@ -176,9 +176,7 @@ pub use self::interface::{
     OsClockDomain, OsClockError, OsClockErrorConstructorParams, OsClockErrorDetail,
     OsClockFailureKind,
 };
-pub(crate) use self::interface::{
-    OsClockIoErrorParams, OsClockSyscallDiagnostic, OsClockSystemTimeErrorParams,
-};
+pub(crate) use self::interface::{OsClockSyscallDiagnostic, OsClockSystemTimeErrorParams};
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
     OsClockErrorConstructorParamsOverrides, build_os_clock_error,
@@ -283,19 +281,6 @@ impl OsClockError {
             syscall_diagnostic: Some(OsClockSyscallDiagnostic::SystemTimeUnderflow {
                 underflow_millis,
             }),
-        }
-    }
-
-    /// Constructs a pre-effect [`OsClockError`] confining a [`std::io::Error`] raw platform errno internally without storing or exposing `std::io::Error`.
-    #[must_use]
-    pub(crate) fn from_os_io_error(params: OsClockIoErrorParams<'_>) -> Self {
-        let raw_os_error = params.source.raw_os_error();
-        Self {
-            detail: OsClockErrorDetail::TimerUnavailable {
-                domain: params.domain,
-                operation: params.operation,
-            },
-            syscall_diagnostic: Some(OsClockSyscallDiagnostic::OsIo { raw_os_error }),
         }
     }
 

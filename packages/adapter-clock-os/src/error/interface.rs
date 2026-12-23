@@ -1,6 +1,5 @@
 //! Public closed-set identifiers, failure detail, constructor parameters, uniquely owned [`OsClockError`], and crate-internal OS syscall confinement types for [`super`].
 
-use std::io;
 use std::time::SystemTimeError;
 
 use clock_port::declaration::{
@@ -188,11 +187,6 @@ pub(crate) enum OsClockSyscallDiagnostic {
         /// Milliseconds before `UNIX_EPOCH`, saturated to `u64::MAX`.
         underflow_millis: u64,
     },
-    /// Raw platform error number captured from [`io::Error::raw_os_error`].
-    OsIo {
-        /// Optional platform errno returned by `std::io::Error::raw_os_error`.
-        raw_os_error: Option<i32>,
-    },
 }
 
 /// Crate-internal constructor parameters confining a borrowed [`SystemTimeError`] inside [`OsClockError`].
@@ -202,17 +196,6 @@ pub(crate) struct OsClockSystemTimeErrorParams<'a> {
     pub(crate) operation: ClockOperationKind,
     /// Borrowed stdlib [`SystemTimeError`] whose underflow duration is confined without leaking the stdlib type.
     pub(crate) source: &'a SystemTimeError,
-}
-
-/// Crate-internal constructor parameters confining a borrowed [`io::Error`] inside [`OsClockError`].
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct OsClockIoErrorParams<'a> {
-    /// [`OsClockDomain`] whose OS clock or timer subsystem failed.
-    pub(crate) domain: OsClockDomain,
-    /// [`ClockOperationKind`] that encountered the OS clock or timer fault.
-    pub(crate) operation: ClockOperationKind,
-    /// Borrowed stdlib [`io::Error`] whose optional raw errno is confined without leaking the stdlib type.
-    pub(crate) source: &'a io::Error,
 }
 
 /// Public constructor parameters consumed by [`OsClockError::new`].
@@ -227,11 +210,11 @@ pub struct OsClockErrorConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ERROR-NEW, BRANCH-OS-CLOCK-ERROR-MEMBER-IDENTIFIER, BRANCH-OS-CLOCK-ERROR-INSPECT-DETAIL, BRANCH-OS-CLOCK-ERROR-INSPECT-KIND, BRANCH-OS-CLOCK-ERROR-INSPECT-DISPOSITION, BRANCH-OS-CLOCK-ERROR-OPERATION-SOME, BRANCH-OS-CLOCK-ERROR-INTO-CLOCK-ERROR, BRANCH-CLOCK-ERROR-FROM-OS-CLOCK-ERROR, BRANCH-OS-CLOCK-ERROR-EQ, BRANCH-OS-CLOCK-ERROR-DEBUG, BRANCH-OS-CLOCK-ERROR-DISPLAY, BRANCH-OS-CLOCK-ERROR-SOURCE-NONE
+/// // Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ERROR-NEW, BRANCH-OS-CLOCK-ERROR-MEMBER-IDENTIFIER, BRANCH-OS-CLOCK-ERROR-INSPECT-DETAIL, BRANCH-OS-CLOCK-ERROR-INSPECT-KIND, BRANCH-OS-CLOCK-ERROR-INSPECT-DISPOSITION, BRANCH-OS-CLOCK-ERROR-OPERATION-SOME, BRANCH-OS-CLOCK-ERROR-INTO-CLOCK-ERROR, BRANCH-CLOCK-ERROR-FROM-OS-CLOCK-ERROR, BRANCH-OS-CLOCK-ERROR-EQ, BRANCH-OS-CLOCK-ERROR-DEBUG@v2, BRANCH-OS-CLOCK-ERROR-DISPLAY, BRANCH-OS-CLOCK-ERROR-SOURCE-NONE
 /// // Contract: OsClockError::new constructs a Copy Send+Sync member error with read-only accessors, confined Debug/Display, None Error::source on local faults, and lossless conversion into ClockError via into_clock_error and From<OsClockError>.
 /// // Arrange: CallDeadlineExceeded detail for RetryBackoffWait with deadline_millis = 5_000.
 /// // Act: construct OsClockError, inspect accessors, Debug/Display/Error::source, and convert into ClockError via both into_clock_error and ClockError::from.
-/// // Assert: error equals second, identifier is OsClock, detail/kind/disposition match CallDeadlineExceeded/PreEffectFailure, operation is Some(RetryBackoffWait), Error::source is None, Debug names OsClockError and omits syscall_diagnostic, Display renders os_clock/pre_effect_failure/call_deadline_exceeded/retry_backoff_wait/5000 and omits syscall_diagnostic, and both ClockError conversions match with PreEffectFailure, None refusal_detail, and intact downcast_member_source::<OsClockError> recovery.
+/// // Assert: error equals second, identifier is OsClock, detail/kind/disposition match CallDeadlineExceeded/PreEffectFailure, operation is Some(RetryBackoffWait), Error::source is None, Debug formats OsClockError with disposition/kind/detail and omits syscall_diagnostic, Display renders os_clock/pre_effect_failure/call_deadline_exceeded/retry_backoff_wait/5000 and omits syscall_diagnostic, and both ClockError conversions match with PreEffectFailure, None refusal_detail, and intact downcast_member_source::<OsClockError> recovery.
 /// use std::error::Error;
 /// use adapter_clock_os::error::{
 ///     OsClockError, OsClockErrorConstructorParams, OsClockErrorDetail, OsClockFailureKind,
@@ -262,6 +245,9 @@ pub struct OsClockErrorConstructorParams {
 /// assert_eq!(error.operation(), Some(ClockOperationKind::RetryBackoffWait));
 /// assert!(error.source().is_none());
 /// assert!(debug_text.contains("OsClockError"));
+/// assert!(debug_text.contains("disposition: PreEffectFailure"));
+/// assert!(debug_text.contains("kind: CallDeadlineExceeded"));
+/// assert!(debug_text.contains("detail: CallDeadlineExceeded"));
 /// assert!(!debug_text.contains("syscall_diagnostic"));
 /// assert!(display_text.contains("os_clock"));
 /// assert!(display_text.contains("pre_effect_failure"));
