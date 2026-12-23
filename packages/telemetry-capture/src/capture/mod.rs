@@ -1,0 +1,3 @@
+//! Shared workspace test-support telemetry capture owning the single global `std::sync::OnceLock` `tracing::Subscriber` installed via `tracing::subscriber::set_global_default`, returning `Interest::sometimes()` from `register_callsite`, `None` from `max_level_hint`, and per-thread arming state from `enabled`, alongside the drop- and panic-safe thread-local arming guard invoking `tracing::callsite::rebuild_interest_cache()` at every arm, caller target filtering, bounded record overflow failure, consumer-agnostic recorded span and event data types, and deterministic unarmed-first-callsite regression proof.
+//!
+//! Dependencies: none (zero upstream workspace folders).
