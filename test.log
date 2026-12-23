@@ -1,23 +1,17 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
-     Running unittests src\lib.rs (.agent\worktrees\wt-3\target\debug\deps\adapter_filesystem_os-8bafad3a69e99b87.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.42s
+     Running unittests src\lib.rs (.agent\worktrees\gen-redb-adapter\target\debug\deps\concrete_kdf_blake3_keyed-09d11516f404d86a.exe)
 
-running 16 tests
-test error::test_detail::from_io_error_kind_maps_all_eighteen_named_categories ... ok
-test error::test_detail::failure_detail_from_io_error_confines_kind_and_raw_os_code_without_leaking_message ... ok
-test error::test_detail::from_io_error_kind_falls_back_to_other_for_other_and_unclassified_kinds ... ok
-test error::test_detail::failure_detail_and_admission_error_display_secret_free_and_admission_source_is_none ... ok
-test error::test::closed_error_identifiers_round_trip_names_and_wire_codes_and_refuse_invalid_boundaries ... ok
-test error::test_member_error::member_error_new_and_inspectors_project_fields_recovery_flags_and_source ... ok
-test error::test::closed_error_identifiers_order_strictly_ascending_across_all_and_btreeset ... ok
-test error::test_member_error::typed_disposition_widens_all_four_dispositions_and_confines_recovered_inputs_to_pre_custody ... ok
-test error::test_detail::failure_detail_local_variants_project_exact_kinds_and_return_none_source ... ok
-test error::test_detail::failure_detail_upstream_variants_preserve_typed_source_errors_intact ... ok
-test error::test_member_error::member_error_pre_custody_into_recovered_inputs_and_into_parts_extract_wrappers_intact ... ok
-test error::test_member_error::member_error_post_custody_into_recovered_inputs_and_into_parts_yield_none ... ok
-test error::test_member_error_lifting::member_error_debug_display_omit_secrets_and_partial_eq_compares_all_fields ... ok
-test error::test_member_error_lifting::member_error_into_filesystem_error_lifts_post_custody_without_recovered_inputs ... ok
-test error::test_member_error_lifting::member_error_into_filesystem_error_lifts_pre_custody_recovery_and_preserves_downcast ... ok
-test error::test_member_error_lifting::test_support_builders_produce_valid_defaults_and_apply_overrides ... ok
+running 10 tests
+test declaration::test::admits_context_kind_accepts_classical_contexts_and_refuses_non_classical_transcripts ... ok
+test declaration::test::admits_sidecar_wrap_suite_accepts_classical_blake3_and_refuses_kmac256_option_h1 ... ok
+test declaration::test::admits_capability_choice_accepts_classical_pairings_and_refuses_pq_and_hybrid ... ok
+test declaration::test::admits_domain_profile_accepts_nine_classical_profiles_and_refuses_pq_and_dual_prf ... ok
+test declaration::test::admits_operation_mode_accepts_domain_separated_and_refuses_dual_prf ... ok
+test declaration::test::admits_credential_form_accepts_classical_boneh_boyen_and_refuses_pq_and_hybrid ... ok
+test declaration::test::inner_selections_none_maps_spelling_and_zero_inner_family_count ... ok
+test declaration::test::declaration_accessors_project_bound_classical_fields_and_owned_port_declaration ... ok
+test declaration::test::declare_member_assembles_canonical_classical_blake3_declaration ... ok
+test declaration::test::closed_set_ordering_is_deterministic_across_declaration_value_objects ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
 

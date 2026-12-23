@@ -116,3 +116,260 @@
 //!   Decision: derived `Ord` ranks `Blake3KeyedInnerSelections::ALL` and declaration value objects deterministically without textual comparison.
 //!   Dependency: none.
 //!   Outcome: returns deterministic `std::cmp::Ordering` matching `ALL` and `BTreeSet` iteration order.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+use crate::settings::Blake3KeyedSettings;
+use kdf_port::declaration::{
+    KdfContextKind, KdfDomainProfile, KdfIdentifier, KdfMemberDeclaration, KdfOperationMode,
+};
+use protocol_products::capsule_and_key_forms::SidecarWrapSuiteIdentifier;
+use protocol_products::compatibility_suite::SuiteKdfIdentifier;
+use protocol_products::credential_forms::{AlgebraicCapabilityChoice, CredentialForm};
+
+pub use interface::{
+    BLAKE3_KEYED_ADMITTED_CAPABILITY_CHOICES, BLAKE3_KEYED_ADMITTED_CREDENTIAL_FORMS,
+    BLAKE3_KEYED_KDF_IDENTIFIER, BLAKE3_KEYED_SIDECAR_WRAP_SUITE, BLAKE3_KEYED_SUITE_KDF,
+    Blake3KeyedInnerSelections, Blake3KeyedKdfDeclaration, DeclareMemberDeps,
+    DeclareMemberErrorReturn, DeclareMemberFn, DeclareMemberParams, DeclareMemberPayload,
+    DeclareMemberReturn, DeclareMemberSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    Blake3KeyedKdfDeclarationOverrides, DeclareMemberDepsOverrides, DeclareMemberParamsOverrides,
+    DeclareMemberPayloadOverrides, DeclareMemberSuccessReturnOverrides,
+    build_blake3_keyed_kdf_declaration, build_declare_member_deps, build_declare_member_params,
+    build_declare_member_payload, build_declare_member_success_return, mock_declare_member,
+};
+
+impl Blake3KeyedInnerSelections {
+    /// Complete ordered array of closed [`Blake3KeyedInnerSelections`] variants.
+    pub const ALL: [Self; 1] = [Self::None];
+
+    /// Returns the canonical lowercase snake-case spelling (`"none"`) for this inner-selection
+    /// classification.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::None => "none",
+        }
+    }
+
+    /// Returns the number of inner family selections declared by this leaf concrete (`0`).
+    #[must_use]
+    pub const fn inner_family_count(self) -> usize {
+        match self {
+            Self::None => 0_usize,
+        }
+    }
+}
+
+impl Blake3KeyedKdfDeclaration {
+    /// Returns the admitted zero-setting [`Blake3KeyedSettings`] value bound into this
+    /// declaration.
+    #[must_use]
+    pub const fn settings(&self) -> Blake3KeyedSettings {
+        self.settings
+    }
+
+    /// Returns the fixed `kdf-port` member identifier ([`KdfIdentifier::Blake3Keyed`]).
+    #[must_use]
+    pub const fn member(&self) -> KdfIdentifier {
+        self.port_declaration.member()
+    }
+
+    /// Returns the compatibility-suite KDF projection ([`SuiteKdfIdentifier::Blake3Keyed`]).
+    #[must_use]
+    pub const fn suite_kdf(&self) -> SuiteKdfIdentifier {
+        self.member().to_suite_kdf_identifier()
+    }
+
+    /// Returns the sidecar wrap-suite projection
+    /// ([`SidecarWrapSuiteIdentifier::Blake3KeyedClassical`]).
+    #[must_use]
+    pub const fn sidecar_wrap_suite(&self) -> SidecarWrapSuiteIdentifier {
+        self.member().to_sidecar_wrap_suite()
+    }
+
+    /// Returns the closed inner-selection classification ([`Blake3KeyedInnerSelections::None`]).
+    #[must_use]
+    pub const fn inner_selections(&self) -> Blake3KeyedInnerSelections {
+        self.inner_selections
+    }
+
+    /// Borrows the validated canonical [`KdfMemberDeclaration`] for
+    /// [`KdfIdentifier::Blake3Keyed`].
+    #[must_use]
+    pub fn port_declaration(&self) -> &KdfMemberDeclaration {
+        &self.port_declaration
+    }
+
+    /// Consumes this declaration and returns its owned canonical [`KdfMemberDeclaration`].
+    #[must_use]
+    pub fn into_port_declaration(self) -> KdfMemberDeclaration {
+        self.port_declaration
+    }
+
+    /// Reports whether this classical `BLAKE3` declaration admits `mode`
+    /// (`DomainSeparatedDerivation` only; refuses `DualPrfCombine`).
+    #[must_use]
+    pub fn admits_operation_mode(&self, mode: KdfOperationMode) -> bool {
+        self.port_declaration
+            .accepted_operation_modes()
+            .contains(&mode)
+    }
+
+    /// Reports whether this classical `BLAKE3` declaration admits `profile` (the nine
+    /// classical-eligible single-key profiles; refuses all post-quantum and dual-PRF profiles).
+    #[must_use]
+    pub fn admits_domain_profile(&self, profile: KdfDomainProfile) -> bool {
+        self.port_declaration
+            .accepted_domain_profiles()
+            .contains(&profile)
+    }
+
+    /// Reports whether this classical `BLAKE3` declaration admits `capability_choice` (`Bls12_381`
+    /// and `Bn254`; refuses post-quantum lattice and `Alternative D` hybrid suites).
+    #[must_use]
+    pub fn admits_capability_choice(&self, capability_choice: AlgebraicCapabilityChoice) -> bool {
+        self.member().admits_capability_choice(capability_choice)
+    }
+
+    /// Reports whether this classical `BLAKE3` declaration admits `credential_form` (classical
+    /// `BonehBoyen*` forms; refuses `C12-MP` and `Alternative D` forms).
+    #[must_use]
+    pub fn admits_credential_form(&self, credential_form: CredentialForm) -> bool {
+        self.member().admits_credential_form(credential_form)
+    }
+
+    /// Reports whether this classical `BLAKE3` declaration admits `context_kind` (classical
+    /// single-key transcript kinds; refuses `DualKemCapsuleTranscript` and
+    /// `PairwiseSessionTranscript`).
+    #[must_use]
+    pub fn admits_context_kind(&self, context_kind: KdfContextKind) -> bool {
+        self.port_declaration
+            .accepted_context_kinds()
+            .contains(&context_kind)
+    }
+
+    /// Reports whether this classical `BLAKE3` declaration admits `wrap_suite`
+    /// (`Blake3KeyedClassical` only; refuses `Kmac256OptionH1`).
+    #[must_use]
+    pub const fn admits_sidecar_wrap_suite(&self, wrap_suite: SidecarWrapSuiteIdentifier) -> bool {
+        match self.sidecar_wrap_suite() {
+            SidecarWrapSuiteIdentifier::Blake3KeyedClassical => match wrap_suite {
+                SidecarWrapSuiteIdentifier::Blake3KeyedClassical => true,
+                SidecarWrapSuiteIdentifier::Kmac256OptionH1 => false,
+            },
+            SidecarWrapSuiteIdentifier::Kmac256OptionH1 => false,
+        }
+    }
+}
+
+/// Assembles the static classical `BLAKE3` keyed KDF member declaration by pairing an admitted
+/// [`Blake3KeyedSettings`] value with [`KdfIdentifier::canonical_declaration`] and
+/// [`Blake3KeyedInnerSelections::None`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-05, CR-11, BRANCH-DECLARE-MEMBER-STATIC-CLASSICAL
+/// // Contract: declare_member pairs admitted Blake3KeyedSettings with the canonical Blake3Keyed KdfMemberDeclaration and Blake3KeyedInnerSelections::None, excluding DualPrfCombine and leaving accepted_secondary_key_kinds empty.
+/// // Arrange: admit {} via admit_settings and prepare fieldless DeclareMemberDeps, DeclareMemberParams, and DeclareMemberPayload.
+/// // Act: invoke declare_member(&deps, params, payload).
+/// // Assert: returns Ok carrying Blake3KeyedKdfDeclaration with Blake3Keyed member, None inner_selections, DomainSeparatedDerivation admitted and DualPrfCombine excluded, empty secondary key kinds, NoIrreversibleEffect, StatelessDeterministic, can_raise_post_admission_refusal == true, and post_effect_refusal_possible == false.
+/// use concrete_kdf_blake3_keyed::declaration::{
+///     Blake3KeyedInnerSelections, DeclareMemberDeps, DeclareMemberParams, DeclareMemberPayload,
+///     declare_member,
+/// };
+/// use concrete_kdf_blake3_keyed::settings::{
+///     AdmitSettingsDeps, AdmitSettingsParams, admit_settings,
+/// };
+/// use kdf_port::declaration::{
+///     KdfCrashRepetition, KdfFinalityDeclaration, KdfIdentifier, KdfOperationMode,
+/// };
+///
+/// // Arrange
+/// let admitted = admit_settings(
+///     &AdmitSettingsDeps {},
+///     AdmitSettingsParams {},
+///     serde_json::json!({}),
+/// )
+/// .expect("empty JSON object must admit");
+/// let deps = DeclareMemberDeps {};
+/// let params = DeclareMemberParams {};
+/// let payload = DeclareMemberPayload {
+///     settings: admitted.settings,
+/// };
+///
+/// // Act
+/// let declared = declare_member(&deps, params, payload)
+///     .expect("canonical Blake3Keyed declaration must assemble");
+///
+/// // Assert
+/// let port_decl = declared.declaration.port_declaration();
+/// assert_eq!(declared.declaration.member(), KdfIdentifier::Blake3Keyed);
+/// assert_eq!(
+///     declared.declaration.inner_selections(),
+///     Blake3KeyedInnerSelections::None
+/// );
+/// assert!(
+///     port_decl
+///         .accepted_operation_modes()
+///         .contains(&KdfOperationMode::DomainSeparatedDerivation)
+/// );
+/// assert!(
+///     !port_decl
+///         .accepted_operation_modes()
+///         .contains(&KdfOperationMode::DualPrfCombine)
+/// );
+/// assert!(port_decl.accepted_secondary_key_kinds().is_empty());
+/// assert_eq!(port_decl.finality(), KdfFinalityDeclaration::NoIrreversibleEffect);
+/// assert_eq!(
+///     port_decl.crash_repetition(),
+///     KdfCrashRepetition::StatelessDeterministic
+/// );
+/// assert!(port_decl.can_raise_post_admission_refusal());
+/// assert!(!port_decl.post_effect_refusal_possible());
+/// ```
+pub fn declare_member(
+    deps: &DeclareMemberDeps,
+    params: DeclareMemberParams,
+    payload: DeclareMemberPayload,
+) -> DeclareMemberReturn {
+    let DeclareMemberDeps {} = *deps;
+    let DeclareMemberParams {} = params;
+    let member = payload.settings.member();
+
+    let span = tracing::debug_span!(
+        "declare_member",
+        stage = "member_declaration",
+        member = member.name(),
+    );
+    let _entered = span.enter();
+
+    let port_declaration = member.canonical_declaration()?;
+    let inner_selections = Blake3KeyedInnerSelections::None;
+
+    tracing::debug!(
+        member = member.name(),
+        suite_kdf = member.to_suite_kdf_identifier().name(),
+        sidecar_wrap_suite = member.to_sidecar_wrap_suite().name(),
+        inner_selections = inner_selections.name(),
+        inner_family_count = inner_selections.inner_family_count(),
+        outcome = "declared",
+        "assembled static classical BLAKE3 keyed KDF member declaration"
+    );
+
+    Ok(DeclareMemberSuccessReturn {
+        declaration: Blake3KeyedKdfDeclaration {
+            settings: payload.settings,
+            port_declaration,
+            inner_selections,
+        },
+    })
+}

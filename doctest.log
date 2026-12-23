@@ -1,12 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
-   Doc-tests adapter_filesystem_os
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+   Doc-tests concrete_kdf_blake3_keyed
 
-running 4 tests
-test packages\adapter-filesystem-os\src\error\interface_identifiers.rs - error::interface_identifiers::OsIoFailureKind (line 118) ... ok
-test packages\adapter-filesystem-os\src\error\interface.rs - error::interface::OsFilesystemFailureDetail (line 50) ... ok
-test packages\adapter-filesystem-os\src\error\interface.rs - error::interface::OsFilesystemError (line 279) ... ok
-test packages\adapter-filesystem-os\src\error\interface_identifiers.rs - error::interface_identifiers::OsFilesystemErrorDomain (line 11) ... ok
+running 3 tests
+test packages\concrete-kdf-blake3-keyed\src\declaration\interface.rs - declaration::interface::Blake3KeyedKdfDeclaration (line 98) ... ok
+test packages\concrete-kdf-blake3-keyed\src\declaration\interface.rs - declaration::interface::Blake3KeyedInnerSelections (line 62) ... ok
+test packages\concrete-kdf-blake3-keyed\src\declaration\mod.rs - declaration::declare_member (line 279) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.01s
 
-all doctests ran in 2.68s; merged doctests compilation took 2.55s
+all doctests ran in 1.96s; merged doctests compilation took 1.84s
