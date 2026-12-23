@@ -149,6 +149,8 @@ mod test_pre_dispatch_forms;
 mod test_reference_port;
 #[cfg(test)]
 mod test_runner_execution;
+#[cfg(test)]
+mod test_trace_capture;
 
 pub use self::interface::{
     CipherCallDeps, CipherCallFn, CipherCallParams, CipherCallPayload, CipherCallReturn,

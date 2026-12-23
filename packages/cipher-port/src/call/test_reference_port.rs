@@ -1,11 +1,6 @@
-//! Reference seekable checked-overflow CTR `ICipherPort` concrete and thread-local `tracing` span/event recorder for [`super`] unit tests (`CR-01`).
+//! Reference seekable checked-overflow CTR `ICipherPort` concrete for [`super`] unit and contract tests (`CR-01`).
 
 #![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
-
-use std::collections::BTreeMap;
-use std::fmt::Debug;
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretMaterialKind};
 use boundary_wrappers::single_use_wrapper::{SingleUseCommitMode, SingleUseCommitParams};
@@ -13,9 +8,6 @@ use protocol_products::capsule_and_key_forms::{
     PieceGroupKeyProductReceiptParams, SingleUsePieceGroupKeyProductReceiptParams,
 };
 use protocol_products::piece_geometry::DecodePieceGeometryReceiptParams;
-use tracing::field::{Field, Visit};
-use tracing::span::{Attributes, Id, Record};
-use tracing::{Event, Metadata, Subscriber};
 
 use crate::acceptance::{
     AcceptCipherFormsDeps, AcceptCipherFormsParams, AcceptCipherFormsPayload, accept_cipher_forms,
@@ -488,111 +480,4 @@ impl ICipherPort for ReferenceSeekableCtrPort {
             initialization_vector_commit_receipt,
         })
     }
-}
-
-#[derive(Clone, Debug, Default)]
-pub(super) struct CapturedTraceRecord {
-    pub(super) span_fields: Vec<BTreeMap<String, String>>,
-    pub(super) event_fields: Vec<BTreeMap<String, String>>,
-}
-
-struct MapFieldVisitor {
-    fields: BTreeMap<String, String>,
-}
-
-impl MapFieldVisitor {
-    fn new() -> Self {
-        Self {
-            fields: BTreeMap::new(),
-        }
-    }
-}
-
-impl Visit for MapFieldVisitor {
-    fn record_str(&mut self, field: &Field, value: &str) {
-        self.fields
-            .insert(field.name().to_string(), value.to_string());
-    }
-
-    fn record_bool(&mut self, field: &Field, value: bool) {
-        self.fields
-            .insert(field.name().to_string(), value.to_string());
-    }
-
-    fn record_u64(&mut self, field: &Field, value: u64) {
-        self.fields
-            .insert(field.name().to_string(), value.to_string());
-    }
-
-    fn record_u128(&mut self, field: &Field, value: u128) {
-        self.fields
-            .insert(field.name().to_string(), value.to_string());
-    }
-
-    fn record_debug(&mut self, field: &Field, value: &dyn Debug) {
-        self.fields
-            .insert(field.name().to_string(), format!("{value:?}"));
-    }
-}
-
-pub(super) struct TracingCaptureSubscriber {
-    next_id: AtomicU64,
-    pub(super) captured: std::sync::Arc<Mutex<CapturedTraceRecord>>,
-}
-
-impl TracingCaptureSubscriber {
-    pub(super) fn new() -> (Self, std::sync::Arc<Mutex<CapturedTraceRecord>>) {
-        let captured = std::sync::Arc::new(Mutex::new(CapturedTraceRecord::default()));
-        (
-            Self {
-                next_id: AtomicU64::new(1),
-                captured: captured.clone(),
-            },
-            captured,
-        )
-    }
-}
-
-impl Subscriber for TracingCaptureSubscriber {
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        true
-    }
-
-    fn new_span(&self, span: &Attributes<'_>) -> Id {
-        let mut visitor = MapFieldVisitor::new();
-        span.record(&mut visitor);
-        self.captured
-            .lock()
-            .expect("trace capture mutex poisoned")
-            .span_fields
-            .push(visitor.fields);
-        let id = self.next_id.fetch_add(1, Ordering::Relaxed);
-        Id::from_u64(id)
-    }
-
-    fn record(&self, _span: &Id, values: &Record<'_>) {
-        let mut visitor = MapFieldVisitor::new();
-        values.record(&mut visitor);
-        self.captured
-            .lock()
-            .expect("trace capture mutex poisoned")
-            .span_fields
-            .push(visitor.fields);
-    }
-
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-
-    fn event(&self, event: &Event<'_>) {
-        let mut visitor = MapFieldVisitor::new();
-        event.record(&mut visitor);
-        self.captured
-            .lock()
-            .expect("trace capture mutex poisoned")
-            .event_fields
-            .push(visitor.fields);
-    }
-
-    fn enter(&self, _span: &Id) {}
-
-    fn exit(&self, _span: &Id) {}
 }

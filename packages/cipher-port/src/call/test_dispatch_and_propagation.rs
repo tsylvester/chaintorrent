@@ -26,7 +26,8 @@ use crate::port::{
 use super::mock_proptest::{
     build_key_slot_from_spec, derive_key_secret_wrapper, derive_stream_slice_bytes,
 };
-use super::test_reference_port::{ReferenceSeekableCtrPort, TracingCaptureSubscriber};
+use super::test_reference_port::ReferenceSeekableCtrPort;
+use super::test_trace_capture::capture_tracing;
 use super::{
     CipherCallDepsOverrides, CipherCallFn, CipherCallParams, CipherCallParamsOverrides,
     CipherMemberMap, RelatedCipherCallSampleOverrides, RelatedCipherCallSampleSpecOverrides,
@@ -101,8 +102,8 @@ impl ICipherPort for FamilyCounterOverflowPort {
 
 /// Covers: CR-01, BRANCH-CALL-MEMBER-REFUSAL-PROPAGATED
 /// Contract: when pre-decode `accept_cipher_forms` succeeds and `member.invoke` returns `Err(error)`, `call_cipher` surfaces `error` completely unchanged—preserving opaque `MemberSource` downcasting, `FamilyRefusal` details, and unconsumed single-use recovery—and emits secret-free error telemetry.
-/// Arrange: `OpaqueMemberErrorPort` (`failure_sequence = 42`) with a `SingleUseAllocation` + `SingleUseMoveOnly` sample, plus `FamilyCounterOverflowPort` with a multi-use sample, inside `TracingCaptureSubscriber`.
-/// Act: invoke `call_cipher` against both ports, downcast the opaque `SampleCipherMemberError`, and extract unconsumed single-use inputs by move.
+/// Arrange: `OpaqueMemberErrorPort` (`failure_sequence = 42`) with a `SingleUseAllocation` + `SingleUseMoveOnly` sample, plus `FamilyCounterOverflowPort` with a multi-use sample.
+/// Act: invoke `call_cipher` against both ports inside `capture_tracing`, downcast the opaque `SampleCipherMemberError`, and extract unconsumed single-use inputs by move.
 /// Assert: both errors equal their whole expected outer `CipherError` values, `downcast_member_source_ref::<SampleCipherMemberError>()` equals `Some(&SampleCipherMemberError { failure_sequence: 42 })`, recovered single-use inputs match expected inputs under constant-time equality, and trace telemetry records `member_source` and `counter_overflow` with zero raw secrets.
 #[test]
 fn call_cipher_propagates_member_refusal_unchanged_preserving_opaque_source_and_recovery() {
@@ -151,10 +152,9 @@ fn call_cipher_propagates_member_refusal_unchanged_preserving_opaque_source_and_
     });
     let multi_params = build_cipher_call_params(CipherCallParamsOverrides::default());
     let multi_payload = build_cipher_port_payload(CipherPortPayloadOverrides::default());
-    let (subscriber, captured) = TracingCaptureSubscriber::new();
 
     // Act
-    let (opaque_err, overflow_err) = tracing::subscriber::with_default(subscriber, || {
+    let ((opaque_err, overflow_err), trace) = capture_tracing(|| {
         let e1 = call_cipher(&opaque_deps, sample.params, sample.payload)
             .expect_err("opaque member error must propagate");
         let e2 = call_cipher(&overflow_deps, multi_params, multi_payload)
@@ -206,7 +206,9 @@ fn call_cipher_propagates_member_refusal_unchanged_preserving_opaque_source_and_
     });
     assert_eq!(overflow_err, expected_overflow_err);
 
-    let rendered_trace = format!("{:?}", captured.lock().expect("trace mutex"));
+    assert!(!trace.span_fields.is_empty());
+    assert!(!trace.event_fields.is_empty());
+    let rendered_trace = format!("{trace:?}");
     assert!(rendered_trace.contains("member_source"));
     assert!(rendered_trace.contains("counter_overflow"));
     assert!(!rendered_trace.contains(&format!("{:?}", sample_key.expose_secret_bytes())));
@@ -243,7 +245,7 @@ impl EnvelopeTestRecover for CipherInvocationEnvelope {
 /// Covers: CR-01, BRANCH-CALL-DISPATCH-SUCCESS
 /// Contract: when member selection and pre-decode `accept_cipher_forms` succeed and `member.invoke` returns `Ok(output)`, `call_cipher` emits a secret-free structured success event inside its span and returns `Ok(output)` directly without post-commit rejection.
 /// Arrange: `CipherCallDeps` registering `ReferenceSeekableCtrPort`, a `32`-byte `Encrypt` sample with `(SingleUseAllocation, SingleUseMoveOnly)`, a follow-up `Decrypt` call consuming the emitted `committed_cipher_iv`, and `mock_call_cipher` assigned to `CipherCallFn`.
-/// Act: invoke `call_cipher` for `Encrypt` and `Decrypt` under `TracingCaptureSubscriber`, plus invoke `mock_call_cipher`.
+/// Act: invoke `call_cipher` for `Encrypt` and `Decrypt` under `capture_tracing`, plus invoke `mock_call_cipher`.
 /// Assert: `Encrypt` emits `CiphertextSixtyFourIvSixtyFour`, `Some(committed_cipher_iv)` matching input `DeploymentId` and `PayloadCipherIv`, and both `OutputEmission` commit receipts; `Decrypt` recovers exact original `32`-byte plaintext; `mock_call_cipher` returns `Ok`; and captured telemetry records emitted form-descriptor spellings with zero raw secret or slice bytes.
 #[test]
 fn call_cipher_dispatches_registered_member_and_emits_secret_free_success_telemetry() {
@@ -278,10 +280,9 @@ fn call_cipher_dispatches_registered_member_and_emits_secret_free_success_teleme
         ..RelatedCipherCallSampleOverrides::default()
     });
     let mock_fn: CipherCallFn = mock_call_cipher;
-    let (subscriber, captured) = TracingCaptureSubscriber::new();
 
     // Act
-    let (encrypted, decrypted, mock_out) = tracing::subscriber::with_default(subscriber, || {
+    let ((encrypted, decrypted, mock_out), trace) = capture_tracing(|| {
         let enc = call_cipher(&deps, encrypt_sample.params, encrypt_sample.payload)
             .expect("Encrypt dispatch must succeed");
         let committed_iv = enc
@@ -385,7 +386,9 @@ fn call_cipher_dispatches_registered_member_and_emits_secret_free_success_teleme
 
     let encrypt_secret_key =
         derive_key_secret_wrapper(encrypt_spec.sample_seed, encrypt_spec.group_index);
-    let rendered_trace = format!("{:?}", captured.lock().expect("trace mutex"));
+    assert!(!trace.span_fields.is_empty());
+    assert!(!trace.event_fields.is_empty());
+    let rendered_trace = format!("{trace:?}");
     assert!(rendered_trace.contains("cipher_slice_ciphertext_aes_ctr_64_iv_64_block"));
     assert!(rendered_trace.contains("cipher_slice_plaintext_aes_ctr_64_iv_64_block"));
     assert!(rendered_trace.contains("cipher_iv_64_bit"));

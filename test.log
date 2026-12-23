@@ -1,37 +1,72 @@
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-   Compiling adapter-filesystem-os v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-filesystem-os-declaration\packages\adapter-filesystem-os)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.16s
+   Compiling cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-cipher-port-telemetry\packages\cipher-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.84s
 ────────────
- Nextest run ID 90006ad8-3d7e-42ae-b45e-e2fca9e7da09 with nextest profile: measure
-    Starting 29 tests across 1 binary
-        PASS [   0.681s] ( 1/29) adapter-filesystem-os settings::test::settings_error_display_and_source_cover_all_variants
-        PASS [   0.681s] ( 2/29) adapter-filesystem-os settings::test_admit_root_and_success::admit_accepts_explicit_settings_across_all_holder_scopes_and_bounds
-        PASS [   0.681s] ( 3/29) adapter-filesystem-os settings::test_admit::admit_refuses_invalid_holder_scope_and_preserves_declaration_error
-        PASS [   0.838s] ( 4/29) adapter-filesystem-os settings::test_admit::admit_refuses_invalid_schema_version_cases
-        PASS [   0.839s] ( 5/29) adapter-filesystem-os declaration::test_custody_and_idempotency::declare_job_and_idempotency_scope_full_ceiling_admits_twenty_writes_and_four_single_use_forms
-        PASS [   0.839s] ( 6/29) adapter-filesystem-os settings::test_admit_root_and_success::admit_refuses_all_invalid_root_directory_path_forms_and_admits_max_boundary
-        PASS [   0.839s] ( 7/29) adapter-filesystem-os declaration::test_config_and_auxiliary::declare_package_manager_config_scope_admits_project_config_permission_and_six_writes
-        PASS [   0.840s] ( 8/29) adapter-filesystem-os declaration::test_config_and_auxiliary::declare_strict_auxiliary_store_scopes_admit_base_paths_strict_permissions_and_four_writes
-        PASS [   0.839s] ( 9/29) adapter-filesystem-os settings::test_admit::admit_refuses_unknown_and_oversized_keys_in_deterministic_order
-        PASS [   0.840s] (10/29) adapter-filesystem-os settings::test::closed_set_identifiers_and_settings_follow_canonical_ord
-        PASS [   0.840s] (11/29) adapter-filesystem-os declaration::test::declare_ciphertext_store_scope_admits_four_single_tier_paths_and_thirty_two_writes
-        PASS [   0.841s] (12/29) adapter-filesystem-os declaration::test_custody_and_idempotency::declare_custody_keyring_scope_low_ceiling_gates_custody_and_single_use_forms_by_max_io_bytes
-        PASS [   0.841s] (13/29) adapter-filesystem-os declaration::test_config_and_auxiliary::params_and_payload_derive_deterministic_canonical_ordering
-        PASS [   0.841s] (14/29) adapter-filesystem-os settings::test::settings_json_value_kind_classifies_and_names_all_six_json_kinds
-        PASS [   0.843s] (15/29) adapter-filesystem-os settings::test::settings_field_name_returns_distinct_canonical_spellings
-        PASS [   0.843s] (16/29) adapter-filesystem-os declaration::test_config_and_auxiliary::test_support_builders_and_mock_construct_valid_inputs_and_default_declaration
-        PASS [   0.844s] (17/29) adapter-filesystem-os settings::test_admit_root_and_success::admit_applies_declared_defaults_and_exposes_accessors
-        PASS [   0.846s] (18/29) adapter-filesystem-os settings::test::settings_field_try_from_name_admits_all_known_fields
-        PASS [   0.845s] (19/29) adapter-filesystem-os settings::test_admit::admit_refuses_invalid_max_io_bytes
-        PASS [   0.847s] (20/29) adapter-filesystem-os declaration::test_custody_and_idempotency::declare_custody_keyring_scope_full_ceiling_admits_twenty_four_writes_and_three_single_use_forms
-        PASS [   0.849s] (21/29) adapter-filesystem-os settings::test_admit::admit_refuses_invalid_call_deadline_millis
-        PASS [   0.848s] (22/29) adapter-filesystem-os settings::test_admit_root_and_success::admit_refuses_missing_or_wrong_kind_root_directory
-        PASS [   0.849s] (23/29) adapter-filesystem-os declaration::test::declare_plaintext_cas_scope_admits_two_level_ct_merkle_and_sixteen_writes
-        PASS [   0.849s] (24/29) adapter-filesystem-os declaration::test_custody_and_idempotency::declare_job_and_idempotency_scope_low_ceiling_gates_forms_at_31_32_63_and_64_bytes
-        PASS [   0.850s] (25/29) adapter-filesystem-os settings::test::test_support_builders_invalidator_mock_and_seeded_generators_hold_invariants
-        PASS [   0.857s] (26/29) adapter-filesystem-os settings::test_admit::admit_refuses_non_object_json_documents
-        PASS [   0.861s] (27/29) adapter-filesystem-os settings::test::settings_field_try_from_name_refuses_oversized_keys_at_boundary
-        PASS [   0.862s] (28/29) adapter-filesystem-os settings::test::settings_field_try_from_name_refuses_bounded_unknown_fields
-        PASS [   0.882s] (29/29) adapter-filesystem-os declaration::test::declare_configuration_store_scope_admits_identity_partitions_and_four_public_writes
+ Nextest run ID 295575a5-437e-4cf2-9f6b-4940bf24eb2c with nextest profile: measure
+    Starting 63 tests across 1 binary
+        PASS [   0.560s] ( 1/63) cipher-port declaration::test_counter_and_window::counter_window_bounds_guard_refuses_extent_and_counter_overflows
+        PASS [   0.680s] ( 2/63) cipher-port acceptance::test::accept_cipher_forms_admits_multi_use_iv_and_multi_use_key_across_fold_and_receipt
+        PASS [   0.695s] ( 3/63) cipher-port declaration::test_counter_and_window::counter_window_refuses_layout_length_group_range_offset_alignment_and_containment_violations
+        PASS [   0.704s] ( 4/63) cipher-port acceptance::test_key_slice_and_provenance_refusals::accept_cipher_forms_refuses_key_slot_and_key_wrapper_conflicts
+        PASS [   0.720s] ( 5/63) cipher-port call::test_pre_dispatch_forms::call_cipher_refuses_unaccepted_forms_and_custody_mismatches_pre_dispatch
+        PASS [   0.720s] ( 6/63) cipher-port declaration::test::closed_identifiers_expose_distinct_spellings_nonzero_wire_codes_and_projections
+        PASS [   0.751s] ( 7/63) cipher-port call::test_contract_runners::contract_check_identifiers_and_params_expose_canonical_spellings_and_total_order
+        PASS [   0.751s] ( 8/63) cipher-port acceptance::test_provenance_and_refusal_diagnostics::provenance_id_admits_nonzero_values_and_projects_raw_u64
+        PASS [   0.752s] ( 9/63) cipher-port declaration::test_conformance_and_order::form_conformance_runner_replays_regressions_and_verifies_all_product_forms
+        PASS [   0.780s] (10/63) cipher-port declaration::test::closed_identifiers_admit_every_known_name_and_wire_code
+        PASS [   0.780s] (11/63) cipher-port acceptance::test::accept_cipher_forms_admits_multi_use_iv_and_single_use_key_across_fold_and_receipt
+        PASS [   0.780s] (12/63) cipher-port declaration::test_conformance_and_order::closed_sets_and_ordered_records_obey_canonical_derived_total_order
+        PASS [   0.784s] (13/63) cipher-port call::test_contract_runners::proptest_related_call_sample_builders_emit_accepted_conformance_passing_four_slot_samples
+        PASS [   0.785s] (14/63) cipher-port call::test_dispatch_and_propagation::call_cipher_propagates_member_refusal_unchanged_preserving_opaque_source_and_recovery
+        PASS [   0.802s] (15/63) cipher-port declaration::test::closed_identifiers_refuse_unknown_names_and_reserved_or_out_of_range_wire_codes
+        PASS [   0.802s] (16/63) cipher-port acceptance::test::accept_cipher_forms_admits_single_use_iv_allocation_on_encrypt_across_key_custodies
+        PASS [   0.802s] (17/63) cipher-port acceptance::test_provenance_and_refusal_diagnostics::provenance_id_refuses_zero_raw_identifier
+        PASS [   0.807s] (18/63) cipher-port declaration::test_counter_and_window::counter_block_refuses_32bit_counter_overflow_under_96_32_layout
+        PASS [   0.817s] (19/63) cipher-port declaration::test_counter_and_window::counter_block_advance_preserves_iv_bytes_and_refuses_layout_wraparound
+        PASS [   0.822s] (20/63) cipher-port call::test_contract_runners::contract_errors_format_secret_free_diagnostics_and_expose_callee_error_sources
+        PASS [   0.822s] (21/63) cipher-port call::test::call_cipher_refuses_unselected_identifier_and_recovers_single_use_inputs_with_telemetry
+        PASS [   0.821s] (22/63) cipher-port declaration::test_counter_and_window::counter_block_packs_disjoint_iv_and_big_endian_counter_fields_across_layouts
+        PASS [   0.825s] (23/63) cipher-port call::test_dispatch_and_propagation::call_cipher_dispatches_registered_member_and_emits_secret_free_success_telemetry
+        PASS [   0.836s] (24/63) cipher-port call::test::cipher_call_deps_and_contract_deps_format_secret_free_deterministic_identifiers
+        PASS [   0.848s] (25/63) cipher-port call::test::call_cipher_refuses_resume_by_key_for_pure_in_process_member
+        PASS [   0.297s] (26/63) cipher-port declaration::test_counter_and_window::counter_window_resolves_2_pow_68_ceiling_and_final_truncation_and_guards_block_offsets
+        PASS [   0.871s] (27/63) cipher-port acceptance::test_key_slice_and_provenance_refusals::accept_cipher_forms_refuses_input_slice_and_cross_slot_dag_provenance_conflicts
+        PASS [   0.193s] (28/63) cipher-port declaration::test_descriptors_and_declaration::form_descriptors_and_plan_params_project_metadata_and_admit_or_refuse_boundaries
+        PASS [   0.872s] (29/63) cipher-port acceptance::test_refusals::accept_cipher_forms_refuses_iv_operation_slot_custody_and_single_use_wrapper_conflicts
+        PASS [   0.935s] (30/63) cipher-port declaration::test_conformance_and_order::proptest_valid_and_malformed_generators_satisfy_form_contracts
+        PASS [   0.246s] (31/63) cipher-port declaration::test_descriptors_and_declaration::member_declaration_enforces_invariants_and_operation_slot_admissions
+        PASS [   0.945s] (32/63) cipher-port acceptance::test_refusals::accept_cipher_forms_refuses_plan_layout_suite_expectations_and_geometry_slot_conflicts
+        PASS [   0.945s] (33/63) cipher-port acceptance::test_provenance_and_refusal_diagnostics::composition_refusal_formats_all_variants_without_secrets_and_has_no_source
+        PASS [   0.273s] (34/63) cipher-port declaration::test_products_iv::cipher_iv_product_decode_receipt_enforces_framing_and_domain_invariants
+        PASS [   0.997s] (35/63) cipher-port call::test_runner_execution::producer_contract_runner_accepts_conforming_member_and_detects_each_violation_kind
+        PASS [   0.261s] (36/63) cipher-port declaration::test_products_iv::single_use_cipher_iv_commit_recovers_unconsumed_on_refusal_and_omits_payload_in_diagnostics
+        PASS [   0.340s] (37/63) cipher-port declaration::test_digest_and_error::declaration_and_conformance_errors_format_secret_free_diagnostics_and_preserve_sources
+        PASS [   0.410s] (38/63) cipher-port declaration::test_digest_and_error::product_keyed_digest_chunks_large_slices_and_enforces_context_and_key_bounds
+        PASS [   0.409s] (39/63) cipher-port declaration::test_products_slice_and_digest::cipher_slice_decode_receipt_and_view_window_validation_enforce_all_wire_and_counter_rules
+        PASS [   0.515s] (40/63) cipher-port declaration::test_products_iv::cipher_iv_product_try_new_validates_form_and_deployment_id_and_encodes_v1_frames
+        PASS [   0.526s] (41/63) cipher-port declaration::test_products_iv::single_use_cipher_iv_encode_and_borrow_decode_preserve_move_only_custody
+        PASS [   0.479s] (42/63) cipher-port error::test_declaration_classification::from_declaration_error_classifies_all_alignment_refusal_variants
+        PASS [   0.507s] (43/63) cipher-port error::test::cipher_disposition_admits_single_use_recovery_only_on_pre_effect_dispositions
+        PASS [   0.466s] (44/63) cipher-port error::test_recovery_and_error::cipher_error_try_new_refuses_post_custody_and_replayed_failure_single_use_inputs
+        PASS [   0.544s] (45/63) cipher-port error::test::cipher_refusal_detail_projects_kind_default_disposition_and_lifecycle_admission_matrix
+        PASS [   0.554s] (46/63) cipher-port error::test_declaration_classification::from_declaration_error_classifies_receipt_forms_custody_upstream_and_framing_errors
+        PASS [   0.577s] (47/63) cipher-port error::test::closed_sets_expose_distinct_canonical_spellings_display_and_strict_ascending_order
+        PASS [   0.499s] (48/63) cipher-port error::test_valid_lifecycle::narrow_lifecycle_causes_convert_into_expected_cipher_causes_and_preserve_member_downcast
+        PASS [   0.547s] (49/63) cipher-port error::test_recovery_and_error::cipher_error_try_new_refuses_incompatible_dispositions_and_preserves_unconsumed_inputs
+        PASS [   0.557s] (50/63) cipher-port error::test_recovery_and_error::recovered_single_use_inputs_project_presence_forms_descriptor_diagnostics_and_constant_time_equality
+        PASS [   0.561s] (51/63) cipher-port error::test_from_valid::cipher_error_from_valid_and_from_construct_all_lifecycle_variants_matching_try_new
+        PASS [   0.578s] (52/63) cipher-port error::test_cipher_error::cipher_error_inspects_nested_downcast_recovers_single_use_and_compares_outer_equality
+        PASS [   0.564s] (53/63) cipher-port error::test_refusal_and_cause::cipher_cause_family_refusal_projects_detail_and_blocks_member_downcast
+        PASS [   0.552s] (54/63) cipher-port error::test_refusal_and_cause::cipher_cause_member_source_projects_and_downcasts_concrete_type
+        PASS [   0.518s] (55/63) cipher-port port::test::dyn_cipher_port_dispatches_multi_use_encrypt_and_decrypt_across_threads
+        PASS [   0.455s] (56/63) cipher-port port::test_recovery_and_builders::dyn_cipher_port_refuses_resume_by_key_and_recovers_single_use_inputs_on_pre_effect_refusal
+        PASS [   0.528s] (57/63) cipher-port port::test::dyn_cipher_port_commits_single_use_iv_and_key_into_output_receipts
+        PASS [   0.556s] (58/63) cipher-port error::test_refusal_and_cause::refusal_sources_and_display_surface_upstream_errors_and_omit_raw_bytes
+        PASS [   0.604s] (59/63) cipher-port error::test_declaration_classification::from_declaration_error_classifies_all_counter_overflow_variants
+        PASS [   0.641s] (60/63) cipher-port declaration::test_products_slice_and_digest::cipher_slice_product_try_new_enforces_identity_alignment_group_and_counter_bounds
+        PASS [   0.578s] (61/63) cipher-port error::test_valid_lifecycle::cipher_replayed_disposition_exposes_distinct_spellings_display_into_disposition_and_strict_order
+        PASS [   0.516s] (62/63) cipher-port port::test_recovery_and_builders::port_payload_and_builders_preserve_secret_free_debug_and_cross_slot_consistency
+        PASS [   6.268s] (63/63) cipher-port call::test_runner_execution::consumer_contract_runner_accepts_conforming_member_and_detects_violations
 ────────────
-     Summary [   0.882s] 29 tests run: 29 passed, 0 skipped
+     Summary [   6.268s] 63 tests run: 63 passed, 0 skipped

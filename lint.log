@@ -1,2 +1,5 @@
-    Checking adapter-filesystem-os v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-filesystem-os-declaration\packages\adapter-filesystem-os)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.47s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-cipher-port-telemetry\packages\cipher-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.88s
