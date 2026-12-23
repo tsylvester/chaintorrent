@@ -1,2 +1,2 @@
-    Checking concrete-signature-secp256k1 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-9\packages\concrete-signature-secp256k1)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.48s
+    Checking adapter-idempotency-store-redb v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redb-adapter\packages\adapter-idempotency-store-redb)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
