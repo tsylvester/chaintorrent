@@ -1,14 +1,11 @@
-   Compiling adapter-operator-escalation-ipc v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ipc-settings\packages\adapter-operator-escalation-ipc)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.56s
-   Doc-tests adapter_operator_escalation_ipc
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+   Doc-tests adapter_at_rest_cipher_aes_gcm
 
-running 5 tests
-test packages\adapter-operator-escalation-ipc\src\declaration\mod.rs - declaration::declare_ipc_operator_escalation (line 355) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcEscalationIdempotencyStoreSelection (line 68) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcEscalationClockSelection (line 163) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcOperatorEscalationDeclarationError (line 354) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcOperatorEscalationDeclaration (line 219) ... ok
+running 3 tests
+test packages\adapter-at-rest-cipher-aes-gcm\src\error\interface.rs - error::interface::Aes256GcmAtRestError (line 284) ... ok
+test packages\adapter-at-rest-cipher-aes-gcm\src\error\interface.rs - error::interface::Aes256GcmAtRestErrorCause (line 95) ... ok
+test packages\adapter-at-rest-cipher-aes-gcm\src\error\interface.rs - error::interface::Aes256GcmAtRestErrorKind (line 21) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.02s
 
-all doctests ran in 1.93s; merged doctests compilation took 1.80s
+all doctests ran in 2.27s; merged doctests compilation took 2.07s

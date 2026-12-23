@@ -1,19 +1,27 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-     Running unittests src\lib.rs (.agent\worktrees\impl-ipc-settings\target\debug\deps\adapter_operator_escalation_ipc-6768111891a38e9b.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s
+     Running unittests src\lib.rs (.agent\worktrees\wt-5\target\debug\deps\adapter_at_rest_cipher_aes_gcm-f489569764a4ca80.exe)
 
-running 12 tests
-test declaration::test::declaration_error_display_is_secret_free_and_source_is_none ... ok
-test declaration::test::store_selection_admits_dot_delimited_child_namespaces ... ok
-test declaration::test::clock_selection_canonical_seals_read_only_wall_and_monotonic_surface ... ok
-test declaration::test::store_selection_admits_exact_adapter_namespace_with_least_authority_surface ... ok
-test declaration::test::store_selection_rejects_namespaces_outside_adapter_scope ... ok
-test declaration::test_declaration::declaration_try_new_rejects_lease_shorter_than_call_deadline ... ok
-test declaration::test_declaration::declaration_try_new_rejects_out_of_scope_namespace_ahead_of_short_lease ... ok
-test declaration::test_declaration::declaration_try_new_admits_equal_and_longer_leases_and_exposes_properties ... ok
-test declaration::test::declaration_records_and_errors_follow_deterministic_canonical_ordering ... ok
-test declaration::test_declaration::test_support_builders_default_to_documented_namespace_and_headroom_policy ... ok
-test declaration::test_declaration::canonical_member_declaration_delegates_to_ipc_resumable_declaration ... ok
-test declaration::test_declaration::declare_ipc_operator_escalation_propagates_refusals_and_wraps_valid_declaration ... ok
+running 20 tests
+test error::test::error_cause_borrows_inner_clock_error_unchanged ... ok
+test error::test::error_cause_borrows_inner_entropy_error_unchanged ... ok
+test error::test::error_cause_kind_projects_all_nineteen_variants_and_builders_honor_overrides ... ok
+test error::test::error_cause_returns_none_for_inner_family_errors_on_other_seventeen_variants ... ok
+test error::test::error_kind_all_is_strictly_ascending_and_reconstructible_via_btree_set ... ok
+test error::test::error_kind_name_maps_all_nineteen_variants_to_distinct_snake_case_spellings ... ok
+test error::test_error_lifecycle::error_inspectors_project_metadata_and_inner_family_causes_across_states ... ok
+test error::test_error_equality::partial_eq_matches_equal_causes_failures_params_errors_and_splits ... ok
+test error::test_error_equality::partial_eq_detects_outer_cause_and_test_config_secret_content_mismatches ... ok
+test error::test_error_lifecycle::error_new_post_effect_preserves_disposition_and_cause_with_no_recoverable_input ... ok
+test error::test_error_lifecycle::error_new_pre_effect_preserves_disposition_cause_and_recoverable_input ... ok
+test error::test_error_lifecycle::error_recoverable_inspectors_report_absence_on_none_and_post_effect_states ... ok
+test error::test_error_recovery::into_family_error_post_effect_boxes_error_without_recoverable_input ... ok
+test error::test_error_recovery::into_unconsumed_input_and_split_unconsumed_input_preserve_error_when_absent ... ok
+test error::test_error_recovery::into_unconsumed_input_and_split_unconsumed_input_extract_present_wrappers_intact ... ok
+test error::test_error_traits::std_error_source_exposes_all_eight_upstream_causes_unchanged ... ok
+test error::test_error_traits::std_error_source_returns_none_on_all_eleven_local_causes ... ok
+test error::test_error_recovery::into_family_error_pre_effect_moves_recoverable_input_and_preserves_nested_downcast_chain ... ok
+test error::test_error_lifecycle::error_recoverable_inspectors_project_descriptors_and_single_use_flag_when_present ... ok
+test error::test_error_traits::debug_and_display_render_closed_spellings_with_zero_secret_bytes_and_drop_cleans_up ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.00s
 

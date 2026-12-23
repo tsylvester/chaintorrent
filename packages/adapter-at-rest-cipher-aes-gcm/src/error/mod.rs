@@ -127,3 +127,379 @@
 //!   Decision: detects inequality across outer metadata, cause arm/payload, or recoverable-input state.
 //!   Dependency: `EntropyError::eq` in [`entropy_port::error`], `ClockError::eq` in [`clock_port::error`], `AtRestRecoverableInputDescriptors::from_recoverable_input` in [`at_rest_cipher_port::error`] (non-test builds), and `AtRestRecoverableInput::eq` in [`at_rest_cipher_port::declaration`] (test configuration).
 //!   Outcome: returns `false`.
+
+mod error_traits;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_equality;
+#[cfg(test)]
+mod test_error_lifecycle;
+#[cfg(test)]
+mod test_error_recovery;
+#[cfg(test)]
+mod test_error_traits;
+
+use at_rest_cipher_port::declaration::{
+    AtRestCipherIdentifier, AtRestCipherOperation, AtRestRecoverableInput,
+};
+use at_rest_cipher_port::error::{
+    AtRestCipherDisposition, AtRestCipherError, AtRestCipherErrorNewParams,
+    AtRestCipherTypedFailure, AtRestRecoverableInputDescriptors,
+};
+use clock_port::error::ClockError;
+use entropy_port::error::EntropyError;
+
+use self::interface::Aes256GcmAtRestErrorState;
+pub use self::interface::{
+    Aes256GcmAtRestError, Aes256GcmAtRestErrorCause, Aes256GcmAtRestErrorKind,
+    Aes256GcmAtRestErrorNewParams, Aes256GcmAtRestErrorSplit, Aes256GcmAtRestFailure,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Aes256GcmAtRestErrorNewParamsOverrides, Aes256GcmAtRestErrorSplitOverrides,
+    build_aes_256_gcm_at_rest_error, build_aes_256_gcm_at_rest_error_new_params,
+    build_aes_256_gcm_at_rest_error_split,
+};
+
+impl Aes256GcmAtRestErrorKind {
+    /// Complete ordered array of all 19 closed [`Aes256GcmAtRestErrorKind`] variants in strictly ascending `Ord` order.
+    pub const ALL: [Self; 19] = [
+        Self::Entropy,
+        Self::Clock,
+        Self::EntropyDeclaration,
+        Self::ClockDeclaration,
+        Self::AdapterDeclaration,
+        Self::PortDeclaration,
+        Self::SecretCustody,
+        Self::SingleUseCustody,
+        Self::AeadEncryptionRejected,
+        Self::AeadAuthenticationFailed,
+        Self::ManagedKeySlotCapacityExhausted,
+        Self::ManagedKeySlotUnavailable,
+        Self::KeySlotBindingMismatch,
+        Self::CiphertextPayloadSizeMismatch,
+        Self::CallDeadlineExceeded,
+        Self::BlockingCryptoTaskAborted,
+        Self::UnexpectedEntropyDrawLength,
+        Self::AllZeroEntropyOutput,
+        Self::NonMonotonicClockSample,
+    ];
+
+    /// Returns the distinct canonical lowercase snake-case spelling for this adapter error kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Entropy => "entropy",
+            Self::Clock => "clock",
+            Self::EntropyDeclaration => "entropy_declaration",
+            Self::ClockDeclaration => "clock_declaration",
+            Self::AdapterDeclaration => "adapter_declaration",
+            Self::PortDeclaration => "port_declaration",
+            Self::SecretCustody => "secret_custody",
+            Self::SingleUseCustody => "single_use_custody",
+            Self::AeadEncryptionRejected => "aead_encryption_rejected",
+            Self::AeadAuthenticationFailed => "aead_authentication_failed",
+            Self::ManagedKeySlotCapacityExhausted => "managed_key_slot_capacity_exhausted",
+            Self::ManagedKeySlotUnavailable => "managed_key_slot_unavailable",
+            Self::KeySlotBindingMismatch => "key_slot_binding_mismatch",
+            Self::CiphertextPayloadSizeMismatch => "ciphertext_payload_size_mismatch",
+            Self::CallDeadlineExceeded => "call_deadline_exceeded",
+            Self::BlockingCryptoTaskAborted => "blocking_crypto_task_aborted",
+            Self::UnexpectedEntropyDrawLength => "unexpected_entropy_draw_length",
+            Self::AllZeroEntropyOutput => "all_zero_entropy_output",
+            Self::NonMonotonicClockSample => "non_monotonic_clock_sample",
+        }
+    }
+}
+
+impl Aes256GcmAtRestErrorCause {
+    /// Projects this closed error cause onto its matching [`Aes256GcmAtRestErrorKind`].
+    #[must_use]
+    pub const fn kind(&self) -> Aes256GcmAtRestErrorKind {
+        match self {
+            Self::Entropy(_) => Aes256GcmAtRestErrorKind::Entropy,
+            Self::Clock(_) => Aes256GcmAtRestErrorKind::Clock,
+            Self::EntropyDeclaration(_) => Aes256GcmAtRestErrorKind::EntropyDeclaration,
+            Self::ClockDeclaration(_) => Aes256GcmAtRestErrorKind::ClockDeclaration,
+            Self::AdapterDeclaration(_) => Aes256GcmAtRestErrorKind::AdapterDeclaration,
+            Self::PortDeclaration(_) => Aes256GcmAtRestErrorKind::PortDeclaration,
+            Self::SecretCustody(_) => Aes256GcmAtRestErrorKind::SecretCustody,
+            Self::SingleUseCustody(_) => Aes256GcmAtRestErrorKind::SingleUseCustody,
+            Self::AeadEncryptionRejected { .. } => Aes256GcmAtRestErrorKind::AeadEncryptionRejected,
+            Self::AeadAuthenticationFailed { .. } => {
+                Aes256GcmAtRestErrorKind::AeadAuthenticationFailed
+            }
+            Self::ManagedKeySlotCapacityExhausted { .. } => {
+                Aes256GcmAtRestErrorKind::ManagedKeySlotCapacityExhausted
+            }
+            Self::ManagedKeySlotUnavailable { .. } => {
+                Aes256GcmAtRestErrorKind::ManagedKeySlotUnavailable
+            }
+            Self::KeySlotBindingMismatch { .. } => Aes256GcmAtRestErrorKind::KeySlotBindingMismatch,
+            Self::CiphertextPayloadSizeMismatch { .. } => {
+                Aes256GcmAtRestErrorKind::CiphertextPayloadSizeMismatch
+            }
+            Self::CallDeadlineExceeded { .. } => Aes256GcmAtRestErrorKind::CallDeadlineExceeded,
+            Self::BlockingCryptoTaskAborted => Aes256GcmAtRestErrorKind::BlockingCryptoTaskAborted,
+            Self::UnexpectedEntropyDrawLength { .. } => {
+                Aes256GcmAtRestErrorKind::UnexpectedEntropyDrawLength
+            }
+            Self::AllZeroEntropyOutput { .. } => Aes256GcmAtRestErrorKind::AllZeroEntropyOutput,
+            Self::NonMonotonicClockSample { .. } => {
+                Aes256GcmAtRestErrorKind::NonMonotonicClockSample
+            }
+        }
+    }
+
+    /// Borrows the preserved inner [`EntropyError`] unchanged on [`Self::Entropy`], or `None` on all other variants.
+    #[must_use]
+    pub const fn inner_entropy_error(&self) -> Option<&EntropyError> {
+        match self {
+            Self::Entropy(error) => Some(error),
+            Self::Clock(_)
+            | Self::EntropyDeclaration(_)
+            | Self::ClockDeclaration(_)
+            | Self::AdapterDeclaration(_)
+            | Self::PortDeclaration(_)
+            | Self::SecretCustody(_)
+            | Self::SingleUseCustody(_)
+            | Self::AeadEncryptionRejected { .. }
+            | Self::AeadAuthenticationFailed { .. }
+            | Self::ManagedKeySlotCapacityExhausted { .. }
+            | Self::ManagedKeySlotUnavailable { .. }
+            | Self::KeySlotBindingMismatch { .. }
+            | Self::CiphertextPayloadSizeMismatch { .. }
+            | Self::CallDeadlineExceeded { .. }
+            | Self::BlockingCryptoTaskAborted
+            | Self::UnexpectedEntropyDrawLength { .. }
+            | Self::AllZeroEntropyOutput { .. }
+            | Self::NonMonotonicClockSample { .. } => None,
+        }
+    }
+
+    /// Borrows the preserved inner [`ClockError`] unchanged on [`Self::Clock`], or `None` on all other variants.
+    #[must_use]
+    pub const fn inner_clock_error(&self) -> Option<&ClockError> {
+        match self {
+            Self::Clock(error) => Some(error),
+            Self::Entropy(_)
+            | Self::EntropyDeclaration(_)
+            | Self::ClockDeclaration(_)
+            | Self::AdapterDeclaration(_)
+            | Self::PortDeclaration(_)
+            | Self::SecretCustody(_)
+            | Self::SingleUseCustody(_)
+            | Self::AeadEncryptionRejected { .. }
+            | Self::AeadAuthenticationFailed { .. }
+            | Self::ManagedKeySlotCapacityExhausted { .. }
+            | Self::ManagedKeySlotUnavailable { .. }
+            | Self::KeySlotBindingMismatch { .. }
+            | Self::CiphertextPayloadSizeMismatch { .. }
+            | Self::CallDeadlineExceeded { .. }
+            | Self::BlockingCryptoTaskAborted
+            | Self::UnexpectedEntropyDrawLength { .. }
+            | Self::AllZeroEntropyOutput { .. }
+            | Self::NonMonotonicClockSample { .. } => None,
+        }
+    }
+}
+
+impl Aes256GcmAtRestError {
+    /// Infallibly constructs a uniquely owned [`Aes256GcmAtRestError`] from partitioned pre-effect or post-effect failure parameters.
+    #[must_use]
+    pub fn new(params: Aes256GcmAtRestErrorNewParams) -> Self {
+        let Aes256GcmAtRestErrorNewParams { operation, failure } = params;
+        match failure {
+            Aes256GcmAtRestFailure::PreEffect {
+                disposition,
+                cause,
+                recoverable_input,
+            } => Self {
+                operation,
+                cause,
+                state: Aes256GcmAtRestErrorState::PreEffect {
+                    disposition,
+                    recoverable_input: recoverable_input.map(Box::new),
+                },
+            },
+            Aes256GcmAtRestFailure::SettledOrAmbiguous { disposition, cause } => Self {
+                operation,
+                cause,
+                state: Aes256GcmAtRestErrorState::SettledOrAmbiguous { disposition },
+            },
+        }
+    }
+
+    /// Returns the cohesive [`AtRestCipherOperation`] (`Seal`, `Open`, or `Erase`).
+    #[must_use]
+    pub const fn operation(&self) -> AtRestCipherOperation {
+        self.operation
+    }
+
+    /// Widens the private pre-effect or post-effect failure disposition onto [`AtRestCipherDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> AtRestCipherDisposition {
+        match &self.state {
+            Aes256GcmAtRestErrorState::PreEffect { disposition, .. } => {
+                disposition.into_disposition()
+            }
+            Aes256GcmAtRestErrorState::SettledOrAmbiguous { disposition } => {
+                disposition.into_disposition()
+            }
+        }
+    }
+
+    /// Borrows the closed uniquely owned [`Aes256GcmAtRestErrorCause`].
+    #[must_use]
+    pub const fn cause(&self) -> &Aes256GcmAtRestErrorCause {
+        &self.cause
+    }
+
+    /// Projects the closed [`Aes256GcmAtRestErrorKind`].
+    #[must_use]
+    pub const fn cause_kind(&self) -> Aes256GcmAtRestErrorKind {
+        self.cause.kind()
+    }
+
+    /// Borrows the preserved inner [`EntropyError`] unchanged when the cause is [`Aes256GcmAtRestErrorCause::Entropy`].
+    #[must_use]
+    pub const fn inner_entropy_error(&self) -> Option<&EntropyError> {
+        self.cause.inner_entropy_error()
+    }
+
+    /// Borrows the preserved inner [`ClockError`] unchanged when the cause is [`Aes256GcmAtRestErrorCause::Clock`].
+    #[must_use]
+    pub const fn inner_clock_error(&self) -> Option<&ClockError> {
+        self.cause.inner_clock_error()
+    }
+
+    pub(super) fn recoverable_input_ref(&self) -> Option<&AtRestRecoverableInput> {
+        match &self.state {
+            Aes256GcmAtRestErrorState::PreEffect {
+                recoverable_input, ..
+            } => recoverable_input.as_deref(),
+            Aes256GcmAtRestErrorState::SettledOrAmbiguous { .. } => None,
+        }
+    }
+
+    /// Reports whether an unconsumed [`AtRestRecoverableInput`] is carried inside this error.
+    #[must_use]
+    pub const fn has_recoverable_input(&self) -> bool {
+        match &self.state {
+            Aes256GcmAtRestErrorState::PreEffect {
+                recoverable_input, ..
+            } => recoverable_input.is_some(),
+            Aes256GcmAtRestErrorState::SettledOrAmbiguous { .. } => false,
+        }
+    }
+
+    /// Reports whether this error carries an unconsumed move-only single-use custody subject.
+    #[must_use]
+    pub fn has_single_use_recoverable_subject(&self) -> bool {
+        self.recoverable_input_ref()
+            .is_some_and(AtRestRecoverableInput::has_single_use_subject)
+    }
+
+    /// Projects closed 3-arm form descriptors of any carried [`AtRestRecoverableInput`] without reading raw secret bytes (`CR-07`).
+    #[must_use]
+    pub fn recoverable_input_descriptors(&self) -> Option<AtRestRecoverableInputDescriptors> {
+        self.recoverable_input_ref()
+            .map(AtRestRecoverableInputDescriptors::from_recoverable_input)
+    }
+
+    /// Consumes this error by value and moves out any carried [`AtRestRecoverableInput`].
+    #[must_use]
+    pub fn into_unconsumed_input(self) -> Option<AtRestRecoverableInput> {
+        match self.state {
+            Aes256GcmAtRestErrorState::PreEffect {
+                recoverable_input, ..
+            } => recoverable_input.map(|boxed| *boxed),
+            Aes256GcmAtRestErrorState::SettledOrAmbiguous { .. } => None,
+        }
+    }
+
+    /// Moves out any carried [`AtRestRecoverableInput`] while preserving the stripped [`Aes256GcmAtRestError`] and its cause intact.
+    #[must_use]
+    pub fn split_unconsumed_input(self) -> Aes256GcmAtRestErrorSplit {
+        let Self {
+            operation,
+            cause,
+            state,
+        } = self;
+        match state {
+            Aes256GcmAtRestErrorState::PreEffect {
+                disposition,
+                recoverable_input,
+            } => Aes256GcmAtRestErrorSplit {
+                error: Self {
+                    operation,
+                    cause,
+                    state: Aes256GcmAtRestErrorState::PreEffect {
+                        disposition,
+                        recoverable_input: None,
+                    },
+                },
+                unconsumed_input: recoverable_input.map(|boxed| *boxed),
+            },
+            Aes256GcmAtRestErrorState::SettledOrAmbiguous { disposition } => {
+                Aes256GcmAtRestErrorSplit {
+                    error: Self {
+                        operation,
+                        cause,
+                        state: Aes256GcmAtRestErrorState::SettledOrAmbiguous { disposition },
+                    },
+                    unconsumed_input: None,
+                }
+            }
+        }
+    }
+
+    /// Infallibly converts this member error into [`AtRestCipherError`] under `AtRestCipherIdentifier::Aes256Gcm`, moving any unconsumed [`AtRestRecoverableInput`] onto the family error while preserving `&Aes256GcmAtRestError` reference downcasting.
+    #[must_use]
+    pub fn into_family_error(self) -> AtRestCipherError {
+        let Self {
+            operation,
+            cause,
+            state,
+        } = self;
+        let failure = match state {
+            Aes256GcmAtRestErrorState::PreEffect {
+                disposition,
+                recoverable_input,
+            } => {
+                let unconsumed = recoverable_input.map(|boxed| *boxed);
+                let stripped = Self {
+                    operation,
+                    cause,
+                    state: Aes256GcmAtRestErrorState::PreEffect {
+                        disposition,
+                        recoverable_input: None,
+                    },
+                };
+                AtRestCipherTypedFailure::PreEffectMember {
+                    disposition,
+                    member_identifier: AtRestCipherIdentifier::Aes256Gcm,
+                    source: Box::new(stripped),
+                    recoverable_input: unconsumed,
+                }
+            }
+            Aes256GcmAtRestErrorState::SettledOrAmbiguous { disposition } => {
+                let preserved = Self {
+                    operation,
+                    cause,
+                    state: Aes256GcmAtRestErrorState::SettledOrAmbiguous { disposition },
+                };
+                AtRestCipherTypedFailure::PostEffectMember {
+                    disposition,
+                    member_identifier: AtRestCipherIdentifier::Aes256Gcm,
+                    source: Box::new(preserved),
+                }
+            }
+        };
+        AtRestCipherError::new(AtRestCipherErrorNewParams { operation, failure })
+    }
+}
