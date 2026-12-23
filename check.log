@@ -1,2 +1,3 @@
-    Checking concrete-kdf-blake3-keyed v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\concrete-kdf-blake3-keyed)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.81s
+    Blocking waiting for file lock on package cache
+    Checking concrete-chain-forms-evm v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-9\packages\concrete-chain-forms-evm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.76s
