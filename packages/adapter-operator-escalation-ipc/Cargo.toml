@@ -37,4 +37,5 @@ idempotency-store-port = { path = "../idempotency-store-port", features = ["test
 operator-escalation-port = { path = "../operator-escalation-port", features = ["test-support"] }
 proptest = { version = "1.11", default-features = false, features = ["std"] }
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 tokio = { version = "1.0", default-features = false, features = ["io-util", "net", "rt", "time", "test-util"] }
