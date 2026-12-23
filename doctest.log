@@ -1,18 +1,20 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
-   Doc-tests concrete_envelope_elgamal_bls12_381_arkworks
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s
+   Doc-tests concrete_signature_ml_dsa_87
 
-running 10 tests
-test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\declaration\interface.rs - declaration::interface::ElgamalBls12_381InnerSelections (line 109) ... ok
-test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\settings\interface.rs - settings::interface::NonObjectJsonKind (line 137) ... ok
-test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\settings\interface.rs - settings::interface::AdmitSettingsPayload (line 19) ... ok
-test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\declaration\interface.rs - declaration::interface::ElgamalBls12_381ArkworksDeclaration (line 211) ... ok
-test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\settings\interface.rs - settings::interface::ElgamalBls12_381ArkworksConfigurationRefusal (line 182) ... ok
-test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\declaration\interface.rs - declaration::interface::ElgamalBls12_381InnerFamily (line 53) ... ok
-test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\declaration\mod.rs - declaration::declare_member (line 264) ... ok
-test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\declaration\interface.rs - declaration::interface::ElgamalBls12_381ArkworksDeclarationError (line 322) ... ok
-test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\settings\mod.rs - settings::admit_settings (line 261) ... ok
-test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\settings\interface.rs - settings::interface::ElgamalBls12_381ArkworksSettings (line 83) ... ok
+running 12 tests
+test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::MlDsa87SettingsConfigurationRefusal (line 180) ... ok
+test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::MlDsa87SettingsUnexpectedJsonKind (line 16) ... ok
+test packages\concrete-signature-ml-dsa-87\src\error\interface.rs - error::interface::MlDsa87SigningKeyEncoding (line 116) ... ok
+test packages\concrete-signature-ml-dsa-87\src\declaration\interface.rs - declaration::interface::MlDsa87Declaration (line 193) ... ok
+test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::UnexpectedConfigurationKeys (line 126) ... ok
+test packages\concrete-signature-ml-dsa-87\src\error\interface.rs - error::interface::MlDsa87IdentifierDomain (line 21) ... ok
+test packages\concrete-signature-ml-dsa-87\src\declaration\interface.rs - declaration::interface::MlDsa87OperationEntropyRequirement (line 121) ... ok
+test packages\concrete-signature-ml-dsa-87\src\concrete\interface.rs - concrete::interface::MlDsa87SignatureConcrete (line 53) ... ok
+test packages\concrete-signature-ml-dsa-87\src\settings\mod.rs - settings::admit_ml_dsa_87_settings (line 277) ... ok
+test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::MlDsa87Settings (line 86) ... ok
+test packages\concrete-signature-ml-dsa-87\src\error\interface.rs - error::interface::MlDsa87Error (line 384) ... ok
+test packages\concrete-signature-ml-dsa-87\src\concrete\interface.rs - concrete::interface::MlDsa87SignatureConcrete (line 264) ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
-all doctests ran in 2.09s; merged doctests compilation took 1.93s
+all doctests ran in 1.97s; merged doctests compilation took 1.78s

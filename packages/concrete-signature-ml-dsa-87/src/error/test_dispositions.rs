@@ -1,4 +1,4 @@
-//! Unit tests for `MlDsa87Error` and `MlDsa87ErrorReason` pre-effect and family failure dispositions (`CR-03`).
+//! Unit tests for `MlDsa87Error` and `MlDsa87ErrorReason` pre-effect and family failure dispositions (`CR-03@v2`).
 
 use boundary_wrappers::idempotency_primitives::IdempotencyPrimitiveError;
 use entropy_port::acceptance::EntropyCompositionRefusal;
@@ -12,7 +12,7 @@ use signature_port::acceptance::SignatureCompositionRefusal;
 use signature_port::declaration::{
     DigitalSignatureFormDescriptor, MlDsa87SigningKeyForm, SignatureContextPolicy,
     SignatureDeclarationError, SignatureLayerRole, SignatureMessageFormDescriptor,
-    SigningKeyFormDescriptor, VerifyingKeyFormDescriptor,
+    SignatureOperationKind, SigningKeyFormDescriptor, VerifyingKeyFormDescriptor,
 };
 use signature_port::error::{SignatureDisposition, SignaturePreEffectDisposition};
 
@@ -21,7 +21,7 @@ use crate::error::{
     build_ml_dsa_87_error,
 };
 
-/// Covers: CR-03, BRANCH-DISPOSITION-INNER-ENTROPY-VALUE-REFUSAL
+/// Covers: CR-03@v2, BRANCH-DISPOSITION-INNER-ENTROPY-VALUE-REFUSAL
 /// Contract: MlDsa87ErrorReason::Entropy wrapping a ValueRefusal EntropyError maps to SignaturePreEffectDisposition::ValueRefusal and SignatureDisposition::ValueRefusal.
 /// Arrange: ValueRefusal EntropyError wrapped in MlDsa87Error.
 /// Act: evaluate reason.pre_effect_disposition(), err.pre_effect_disposition(), and err.disposition().
@@ -48,7 +48,7 @@ fn disposition_preserves_value_refusal_for_inner_entropy_value_refusal() {
     assert_eq!(full, SignatureDisposition::ValueRefusal);
 } // disposition_preserves_value_refusal_for_inner_entropy_value_refusal
 
-/// Covers: CR-03, BRANCH-DISPOSITION-COLLABORATOR-PRE-EFFECT-FAILURE
+/// Covers: CR-03@v2, BRANCH-DISPOSITION-COLLABORATOR-PRE-EFFECT-FAILURE
 /// Contract: non-ValueRefusal inner EntropyError dispositions (PreEffectFailure, SettledPostEffectFailure, AmbiguousInFlightFailure) plus IdempotencyPrimitive, EntropyDeclaration, EntropyAcceptance, UnexpectedEntropyDrawForm, and EntropyDrawByteWidth all map to SignaturePreEffectDisposition::PreEffectFailure and SignatureDisposition::PreEffectFailure.
 /// Arrange: all three non-ValueRefusal EntropyDisposition variants and all five other inner-collaborator failure reasons wrapped in built MlDsa87Error instances.
 /// Act: evaluate pre_effect_disposition() and disposition() for each case.
@@ -123,9 +123,9 @@ fn disposition_classifies_collaborator_failures_as_pre_effect_failure() {
     }
 } // disposition_classifies_collaborator_failures_as_pre_effect_failure
 
-/// Covers: CR-03, BRANCH-DISPOSITION-SIGNATURE-AND-FIPS204-VALUE-REFUSAL
-/// Contract: SignatureDeclaration, SignatureAcceptance, all five Disallowed* form/role variants, and all eight confined FIPS 204 key/context/signing/signature/verification refusal variants map to SignaturePreEffectDisposition::ValueRefusal and SignatureDisposition::ValueRefusal.
-/// Arrange: SignatureDeclaration, SignatureAcceptance, and the thirteen signature/FIPS-204 confined local reasons wrapped in built MlDsa87Error instances.
+/// Covers: CR-03@v2, BRANCH-DISPOSITION-SIGNATURE-AND-FIPS204-VALUE-REFUSAL@v2
+/// Contract: SignatureDeclaration, SignatureAcceptance, all five Disallowed* form/role variants, and all nine confined FIPS 204 / CT-KEY-COMMIT-V1 key/context/signing/signature/verification/commitment refusal variants map to SignaturePreEffectDisposition::ValueRefusal and SignatureDisposition::ValueRefusal.
+/// Arrange: SignatureDeclaration, SignatureAcceptance, and the fourteen signature/FIPS-204/CT-KEY-COMMIT-V1 confined local reasons (covering both Sign and Verify KeyCommitmentMismatch) wrapped in built MlDsa87Error instances.
 /// Act: evaluate pre_effect_disposition() and disposition() for each error.
 /// Assert: every case returns SignaturePreEffectDisposition::ValueRefusal and SignatureDisposition::ValueRefusal.
 #[test]
@@ -210,9 +210,19 @@ fn disposition_classifies_signature_and_fips204_refusals_as_value_refusal() {
                 context_policy: SignatureContextPolicy::RequiredNonEmpty,
             }),
         }),
+        build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
+            reason: Some(MlDsa87ErrorReason::KeyCommitmentMismatch {
+                operation: SignatureOperationKind::Sign,
+            }),
+        }),
+        build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
+            reason: Some(MlDsa87ErrorReason::KeyCommitmentMismatch {
+                operation: SignatureOperationKind::Verify,
+            }),
+        }),
     ];
 
-    assert_eq!(cases.len(), 15);
+    assert_eq!(cases.len(), 17);
     for err in cases {
         // Act
         let reason_pre = err.reason().pre_effect_disposition();

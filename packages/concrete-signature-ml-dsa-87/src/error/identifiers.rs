@@ -265,8 +265,8 @@ impl MlDsa87SigningKeyEncoding {
 }
 
 impl MlDsa87ErrorKind {
-    /// Complete ordered array of all twenty-one closed [`MlDsa87ErrorKind`] variants in strictly ascending `Ord` order.
-    pub const ALL: [Self; 21] = [
+    /// Complete ordered array of all twenty-two closed [`MlDsa87ErrorKind`] variants in strictly ascending `Ord` order.
+    pub const ALL: [Self; 22] = [
         Self::Entropy,
         Self::IdempotencyPrimitive,
         Self::EntropyDeclaration,
@@ -288,6 +288,7 @@ impl MlDsa87ErrorKind {
         Self::HedgedSigningRejected,
         Self::SignatureByteWidth,
         Self::CryptographicVerificationFailed,
+        Self::KeyCommitmentMismatch,
     ];
 
     /// Total canonical lowercase snake-case spelling for this closed error kind.
@@ -315,6 +316,7 @@ impl MlDsa87ErrorKind {
             Self::HedgedSigningRejected => "hedged_signing_rejected",
             Self::SignatureByteWidth => "signature_byte_width",
             Self::CryptographicVerificationFailed => "cryptographic_verification_failed",
+            Self::KeyCommitmentMismatch => "key_commitment_mismatch",
         }
     }
 

@@ -1,4 +1,4 @@
-//! Unit tests for `ML-DSA-87` closed error identifiers, boundary text admission, signing-key encoding narrowings, and canonical `Ord` ordering (`CR-03`).
+//! Unit tests for `ML-DSA-87` closed error identifiers, boundary text admission, signing-key encoding narrowings, and canonical `Ord` ordering (`CR-03@v2`).
 
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
@@ -16,9 +16,9 @@ use crate::error::{
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-03, BRANCH-ERROR-IDENTIFIER-SPELLING-AND-DISPLAY
+/// Covers: CR-03@v2, BRANCH-ERROR-IDENTIFIER-SPELLING-AND-DISPLAY@v2
 /// Contract: every closed variant of MlDsa87IdentifierDomain, MlDsa87SeedSigningKeyForm, MlDsa87ExpandedSigningKeyForm, and MlDsa87ErrorKind maps to its distinct static lowercase snake-case spelling and formats identically through Display.
-/// Arrange: ALL slices and expected canonical spelling tables for MlDsa87IdentifierDomain (4), MlDsa87SeedSigningKeyForm (2), MlDsa87ExpandedSigningKeyForm (2), and MlDsa87ErrorKind (21).
+/// Arrange: ALL slices and expected canonical spelling tables for MlDsa87IdentifierDomain (4), MlDsa87SeedSigningKeyForm (2), MlDsa87ExpandedSigningKeyForm (2), and MlDsa87ErrorKind (22).
 /// Act: evaluate name() and format!("{variant}") across every member of all four closed sets.
 /// Assert: every name() equals its expected canonical spelling, Display matches name() exactly, and all spellings within each closed set are distinct.
 #[test]
@@ -129,6 +129,10 @@ fn closed_error_identifiers_spell_and_display_distinct_snake_case_names() {
             MlDsa87ErrorKind::CryptographicVerificationFailed,
             "cryptographic_verification_failed",
         ),
+        (
+            MlDsa87ErrorKind::KeyCommitmentMismatch,
+            "key_commitment_mismatch",
+        ),
     ];
 
     // Act
@@ -179,11 +183,11 @@ fn closed_error_identifiers_spell_and_display_distinct_snake_case_names() {
     }
 } // closed_error_identifiers_spell_and_display_distinct_snake_case_names
 
-/// Covers: CR-03, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME
-/// Contract: try_from_name and TryFrom<&str> admit every canonical variant spelling across MlDsa87IdentifierDomain, MlDsa87SeedSigningKeyForm, MlDsa87ExpandedSigningKeyForm, and MlDsa87ErrorKind back to its exact variant.
-/// Arrange: ALL slices of MlDsa87IdentifierDomain, MlDsa87SeedSigningKeyForm, MlDsa87ExpandedSigningKeyForm, and MlDsa87ErrorKind.
+/// Covers: CR-03@v2, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME@v2
+/// Contract: try_from_name and TryFrom<&str> admit every canonical variant spelling across MlDsa87IdentifierDomain, MlDsa87SeedSigningKeyForm, MlDsa87ExpandedSigningKeyForm, and MlDsa87ErrorKind (including all 22 variants and "key_commitment_mismatch") back to its exact variant.
+/// Arrange: ALL slices of MlDsa87IdentifierDomain, MlDsa87SeedSigningKeyForm, MlDsa87ExpandedSigningKeyForm, and MlDsa87ErrorKind (length 22).
 /// Act: invoke try_from_name(variant.name()) and TryFrom::try_from(variant.name()) for every variant in each closed set.
-/// Assert: every call returns Ok(variant).
+/// Assert: MlDsa87ErrorKind::ALL has length 22 and every call returns Ok(variant).
 #[test]
 fn closed_error_identifiers_admit_every_known_canonical_name_round_trip() {
     // Arrange
@@ -191,6 +195,7 @@ fn closed_error_identifiers_admit_every_known_canonical_name_round_trip() {
     let seeds = MlDsa87SeedSigningKeyForm::ALL;
     let expanded = MlDsa87ExpandedSigningKeyForm::ALL;
     let kinds = MlDsa87ErrorKind::ALL;
+    assert_eq!(kinds.len(), 22);
 
     for variant in domains {
         // Act
@@ -230,7 +235,7 @@ fn closed_error_identifiers_admit_every_known_canonical_name_round_trip() {
     }
 } // closed_error_identifiers_admit_every_known_canonical_name_round_trip
 
-/// Covers: CR-03, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: CR-03@v2, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: try_from_name and TryFrom<&str> fail closed on empty text, non-canonical casing, surrounding whitespace, cross-domain spellings, and unrecognized text, returning MlDsa87IdentifierAdmissionError under the target MlDsa87IdentifierDomain.
 /// Arrange: invalid boundary strings spanning "", "DOMAIN", " entropy ", "ml_dsa_87_identity_expanded" (for seed), "ml_dsa_87_identity_seed" (for expanded), and "unknown_kind".
 /// Act: evaluate try_from_name and TryFrom<&str> across all four closed identifier types.
@@ -315,7 +320,7 @@ fn closed_error_identifiers_refuse_unknown_and_non_canonical_names() {
     }
 } // closed_error_identifiers_refuse_unknown_and_non_canonical_names
 
-/// Covers: CR-03, BRANCH-IDENTIFIER-ADMISSION-ERROR-CONSTRUCT-AND-INSPECT
+/// Covers: CR-03@v2, BRANCH-IDENTIFIER-ADMISSION-ERROR-CONSTRUCT-AND-INSPECT
 /// Contract: MlDsa87IdentifierAdmissionError::new seals domain and unrecognized_name infallibly, projects them via domain() and unrecognized_name(), renders canonical domain.name() and unrecognized_name via Display without Debug identifier text, reports Error::source() == None, and is Send + Sync + 'static.
 /// Arrange: built MlDsa87IdentifierAdmissionErrorParams for ErrorKind and "invalid_kind_token", plus default builder values.
 /// Act: construct MlDsa87IdentifierAdmissionError::new, inspect domain(), unrecognized_name(), Display, and Error::source(), and verify Send + Sync + 'static.
@@ -357,7 +362,7 @@ fn identifier_admission_error_constructs_projects_and_displays_canonical_domain(
     assert_eq!(default_built.unrecognized_name(), "unrecognized_identifier");
 } // identifier_admission_error_constructs_projects_and_displays_canonical_domain
 
-/// Covers: CR-03, BRANCH-SIGNING-KEY-ENCODING-SEED-NARROW-AND-PROJECT
+/// Covers: CR-03@v2, BRANCH-SIGNING-KEY-ENCODING-SEED-NARROW-AND-PROJECT
 /// Contract: ML-DSA-87 seed signing-key forms narrow into MlDsa87SigningKeyEncoding::Seed, project 32 expected bytes, and widen back to MlDsa87SigningKeyForm and SigningKeyFormDescriptor.
 /// Arrange: both ML-DSA-87 seed pairs (IdentitySeed / MlDsa87IdentitySeed and PqAnchorSeed / MlDsa87PqAnchorSeed).
 /// Act: evaluate from_signing_key_form, narrow_descriptor, expected_key_bytes, into_signing_key_form, and into_form_descriptor on both seed forms.
@@ -401,7 +406,7 @@ fn signing_key_encoding_narrows_and_projects_both_ml_dsa_87_seed_forms() {
     }
 } // signing_key_encoding_narrows_and_projects_both_ml_dsa_87_seed_forms
 
-/// Covers: CR-03, BRANCH-SIGNING-KEY-ENCODING-EXPANDED-NARROW-AND-PROJECT
+/// Covers: CR-03@v2, BRANCH-SIGNING-KEY-ENCODING-EXPANDED-NARROW-AND-PROJECT
 /// Contract: ML-DSA-87 expanded signing-key forms narrow into MlDsa87SigningKeyEncoding::Expanded, project 4,896 expected bytes, and widen back to MlDsa87SigningKeyForm and SigningKeyFormDescriptor.
 /// Arrange: both ML-DSA-87 expanded pairs (IdentityExpanded / MlDsa87IdentityExpanded and PqAnchorExpanded / MlDsa87PqAnchorExpanded).
 /// Act: evaluate from_signing_key_form, narrow_descriptor, expected_key_bytes, into_signing_key_form, and into_form_descriptor on both expanded forms.
@@ -445,7 +450,7 @@ fn signing_key_encoding_narrows_and_projects_both_ml_dsa_87_expanded_forms() {
     }
 } // signing_key_encoding_narrows_and_projects_both_ml_dsa_87_expanded_forms
 
-/// Covers: CR-03, BRANCH-SIGNING-KEY-DESCRIPTOR-DISALLOWED-FOREIGN-SCHEME
+/// Covers: CR-03@v2, BRANCH-SIGNING-KEY-DESCRIPTOR-DISALLOWED-FOREIGN-SCHEME
 /// Contract: narrow_descriptor refuses all ten non-ML-DSA-87 SigningKeyFormDescriptor variants unchanged as Disallowed(descriptor).
 /// Arrange: all ten foreign-scheme SigningKeyFormDescriptor variants.
 /// Act: evaluate MlDsa87SigningKeyEncoding::narrow_descriptor on every foreign-scheme descriptor.
@@ -478,8 +483,8 @@ fn signing_key_descriptor_narrowing_refuses_all_ten_foreign_scheme_forms() {
     }
 } // signing_key_descriptor_narrowing_refuses_all_ten_foreign_scheme_forms
 
-/// Covers: CR-03, BRANCH-CLOSED-SET-AND-NARROWING-ORDER
-/// Contract: derived Ord orders every parameterless closed set strictly ascending matching ALL, collecting reversed ALL into BTreeSet reproduces ALL, and parameterized MlDsa87SigningKeyEncoding and MlDsa87SigningKeyDescriptorNarrowing order deterministically by variant and payload.
+/// Covers: CR-03@v2, BRANCH-CLOSED-SET-AND-NARROWING-ORDER@v2
+/// Contract: derived Ord orders every parameterless closed set strictly ascending matching ALL (including MlDsa87ErrorKind::ALL of length 22), collecting reversed ALL into BTreeSet reproduces ALL, and parameterized MlDsa87SigningKeyEncoding and MlDsa87SigningKeyDescriptorNarrowing order deterministically by variant and payload.
 /// Arrange: ALL slices of MlDsa87IdentifierDomain, MlDsa87SeedSigningKeyForm, MlDsa87ExpandedSigningKeyForm, MlDsa87ErrorKind, and ordered sequences of MlDsa87SigningKeyEncoding and MlDsa87SigningKeyDescriptorNarrowing.
 /// Act: compare adjacent elements with cmp/partial_cmp and collect reversed arrays into BTreeSet instances.
 /// Assert: every adjacent pair satisfies Ordering::Less and every BTreeSet reproduces the exact canonical sequence.
@@ -547,6 +552,7 @@ fn closed_sets_and_narrowing_types_order_strictly_ascending_under_ord_and_btrees
         expanded_set.into_iter().collect::<Vec<_>>(),
         MlDsa87ExpandedSigningKeyForm::ALL.to_vec(),
     );
+    assert_eq!(MlDsa87ErrorKind::ALL.len(), 22);
     assert!(
         MlDsa87ErrorKind::ALL
             .windows(2)

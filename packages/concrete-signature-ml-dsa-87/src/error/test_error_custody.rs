@@ -1,4 +1,4 @@
-//! Unit tests for `MlDsa87Error` inner callee-error preservation and confined local refusals (`CR-03`).
+//! Unit tests for `MlDsa87Error` inner callee-error preservation and confined local refusals (`CR-03@v2`).
 
 use std::error::Error;
 
@@ -25,7 +25,7 @@ use crate::error::{
     build_ml_dsa_87_error,
 };
 
-/// Covers: CR-03, BRANCH-ERROR-PRESERVE-INNER-ENTROPY-ERROR
+/// Covers: CR-03@v2, BRANCH-ERROR-PRESERVE-INNER-ENTROPY-ERROR
 /// Contract: MlDsa87ErrorReason::Entropy preserves inner EntropyError intact via entropy_error() and Error::source(), while the other five callee-error accessors return None.
 /// Arrange: PreEffectFailure EntropyError carrying EntropyDeclarationError::ZeroDrawByteLength as opaque member source alongside an independent expected EntropyError.
 /// Act: construct MlDsa87Error and query all six callee-error accessors plus Error::source().
@@ -69,7 +69,7 @@ fn error_preserves_inner_entropy_error_and_chains_error_source() {
     assert_eq!(err.signature_composition_refusal(), None);
 } // error_preserves_inner_entropy_error_and_chains_error_source
 
-/// Covers: CR-03, BRANCH-ERROR-PRESERVE-IDEMPOTENCY-PRIMITIVE-ERROR
+/// Covers: CR-03@v2, BRANCH-ERROR-PRESERVE-IDEMPOTENCY-PRIMITIVE-ERROR
 /// Contract: MlDsa87ErrorReason::IdempotencyPrimitive preserves inner IdempotencyPrimitiveError intact via idempotency_primitive_error() and Error::source(), while the other five callee-error accessors return None.
 /// Arrange: IdempotencyPrimitiveError::EmptyChildIdentityLabel wrapped in MlDsa87Error.
 /// Act: query all six callee-error accessors and Error::source().
@@ -105,7 +105,7 @@ fn error_preserves_idempotency_primitive_error_and_chains_error_source() {
     assert_eq!(err.signature_composition_refusal(), None);
 } // error_preserves_idempotency_primitive_error_and_chains_error_source
 
-/// Covers: CR-03, BRANCH-ERROR-PRESERVE-INNER-ENTROPY-DECLARATION-ERROR
+/// Covers: CR-03@v2, BRANCH-ERROR-PRESERVE-INNER-ENTROPY-DECLARATION-ERROR
 /// Contract: MlDsa87ErrorReason::EntropyDeclaration preserves inner EntropyDeclarationError intact via entropy_declaration_error() and Error::source(), while the other five callee-error accessors return None.
 /// Arrange: EntropyDeclarationError::ZeroDrawByteLength wrapped in MlDsa87Error.
 /// Act: query all six callee-error accessors and Error::source().
@@ -135,7 +135,7 @@ fn error_preserves_inner_entropy_declaration_error_and_chains_error_source() {
     assert_eq!(err.signature_composition_refusal(), None);
 } // error_preserves_inner_entropy_declaration_error_and_chains_error_source
 
-/// Covers: CR-03, BRANCH-ERROR-PRESERVE-INNER-ENTROPY-ACCEPTANCE-REFUSAL
+/// Covers: CR-03@v2, BRANCH-ERROR-PRESERVE-INNER-ENTROPY-ACCEPTANCE-REFUSAL
 /// Contract: MlDsa87ErrorReason::EntropyAcceptance preserves inner EntropyCompositionRefusal intact via entropy_composition_refusal() and Error::source(), while the other five callee-error accessors return None.
 /// Arrange: EntropyCompositionRefusal::ZeroPlanDrawByteLength for Os wrapped in MlDsa87Error.
 /// Act: query all six callee-error accessors and Error::source().
@@ -177,7 +177,7 @@ fn error_preserves_inner_entropy_composition_refusal_and_chains_error_source() {
     assert_eq!(err.signature_composition_refusal(), None);
 } // error_preserves_inner_entropy_composition_refusal_and_chains_error_source
 
-/// Covers: CR-03, BRANCH-ERROR-PRESERVE-SIGNATURE-DECLARATION-ERROR
+/// Covers: CR-03@v2, BRANCH-ERROR-PRESERVE-SIGNATURE-DECLARATION-ERROR
 /// Contract: MlDsa87ErrorReason::SignatureDeclaration preserves inner SignatureDeclarationError intact via signature_declaration_error() and Error::source(), while the other five callee-error accessors return None.
 /// Arrange: SignatureDeclarationError::EmptyProductEncoding wrapped in MlDsa87Error.
 /// Act: query all six callee-error accessors and Error::source().
@@ -213,7 +213,7 @@ fn error_preserves_signature_declaration_error_and_chains_error_source() {
     assert_eq!(err.signature_composition_refusal(), None);
 } // error_preserves_signature_declaration_error_and_chains_error_source
 
-/// Covers: CR-03, BRANCH-ERROR-PRESERVE-SIGNATURE-ACCEPTANCE-REFUSAL
+/// Covers: CR-03@v2, BRANCH-ERROR-PRESERVE-SIGNATURE-ACCEPTANCE-REFUSAL
 /// Contract: MlDsa87ErrorReason::SignatureAcceptance preserves post-decode SignatureKeyProvenance refusals (CompositeComponentKeyReuseForbidden and ProvenanceSignerCommitmentMismatch) intact via signature_composition_refusal() and Error::source(), while the other five callee-error accessors return None.
 /// Arrange: SignatureCompositionRefusal::CompositeComponentKeyReuseForbidden and ProvenanceSignerCommitmentMismatch paired with independent expected values.
 /// Act: build MlDsa87Error and query all six callee-error accessors and Error::source() on both refusals.
@@ -268,9 +268,9 @@ fn error_preserves_signature_composition_refusals_and_chains_error_source() {
     }
 } // error_preserves_signature_composition_refusals_and_chains_error_source
 
-/// Covers: CR-03, BRANCH-ERROR-CONFINED-LOCAL-REFUSAL-NO-SOURCE
-/// Contract: all fifteen concrete-originated confined local MlDsa87ErrorReason variants return None from all six callee-error accessors and from Error::source().
-/// Arrange: all fifteen concrete-originated built MlDsa87Error variants.
+/// Covers: CR-03@v2, BRANCH-ERROR-CONFINED-LOCAL-REFUSAL-NO-SOURCE@v2
+/// Contract: all sixteen concrete-originated confined local MlDsa87ErrorReason variants (including KeyCommitmentMismatch) return None from all six callee-error accessors and from Error::source().
+/// Arrange: all sixteen concrete-originated built MlDsa87Error variants (plus Verify KeyCommitmentMismatch).
 /// Act: inspect all six callee-error accessors and Error::source() on each variant.
 /// Assert: all seven queries return None for every confined local variant.
 #[test]
@@ -355,9 +355,19 @@ fn confined_local_refusals_expose_no_callee_error_or_std_error_source() {
                 context_policy: SignatureContextPolicy::RequiredNonEmpty,
             }),
         }),
+        build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
+            reason: Some(MlDsa87ErrorReason::KeyCommitmentMismatch {
+                operation: SignatureOperationKind::Sign,
+            }),
+        }),
+        build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
+            reason: Some(MlDsa87ErrorReason::KeyCommitmentMismatch {
+                operation: SignatureOperationKind::Verify,
+            }),
+        }),
     ];
 
-    assert_eq!(local_errors.len(), 15);
+    assert_eq!(local_errors.len(), 17);
     for err in local_errors {
         // Act
         let entropy = err.entropy_error();

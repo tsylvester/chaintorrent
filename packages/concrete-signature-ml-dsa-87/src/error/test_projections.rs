@@ -1,4 +1,4 @@
-//! Unit tests for `MlDsa87Error::new`, identity and kind projections, and `into_reason` across all twenty-one variants (`CR-03`).
+//! Unit tests for `MlDsa87Error::new`, identity and kind projections, and `into_reason` across all twenty-two variants (`CR-03@v2`).
 
 use boundary_wrappers::idempotency_primitives::IdempotencyPrimitiveError;
 use entropy_port::acceptance::EntropyCompositionRefusal;
@@ -10,7 +10,8 @@ use signature_port::acceptance::SignatureCompositionRefusal;
 use signature_port::declaration::{
     DigitalSignatureFormDescriptor, MlDsa87SigningKeyForm, SignatureContextPolicy,
     SignatureDeclarationError, SignatureIdentifier, SignatureLayerRole,
-    SignatureMessageFormDescriptor, SigningKeyFormDescriptor, VerifyingKeyFormDescriptor,
+    SignatureMessageFormDescriptor, SignatureOperationKind, SigningKeyFormDescriptor,
+    VerifyingKeyFormDescriptor,
 };
 
 use crate::declaration::ML_DSA_87_INNER_ENTROPY_IDENTIFIER;
@@ -22,13 +23,13 @@ use crate::error::{
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-03, BRANCH-ERROR-CONSTRUCT-KIND-AND-REASON-PROJECTIONS
-/// Contract: MlDsa87Error::new moves params.reason into private custody, projects SignatureIdentifier::MlDsa87, EntropyIdentifier::Os, matching MlDsa87ErrorKind across all 21 variants, borrowed reason(), and consuming into_reason(), and MlDsa87Error / MlDsa87ErrorReason / MlDsa87ErrorParams are Send + Sync + 'static.
-/// Arrange: all 21 MlDsa87ErrorReason variants paired with their expected MlDsa87ErrorKind and independent expected MlDsa87ErrorReason values, plus built default params and error.
+/// Covers: CR-03@v2, BRANCH-ERROR-CONSTRUCT-KIND-AND-REASON-PROJECTIONS@v2
+/// Contract: MlDsa87Error::new moves params.reason into private custody, projects SignatureIdentifier::MlDsa87, EntropyIdentifier::Os, matching MlDsa87ErrorKind across all 22 variants (including KeyCommitmentMismatch), borrowed reason(), and consuming into_reason(), and MlDsa87Error / MlDsa87ErrorReason / MlDsa87ErrorParams are Send + Sync + 'static.
+/// Arrange: all 22 MlDsa87ErrorReason variants paired with their expected MlDsa87ErrorKind and independent expected MlDsa87ErrorReason values, plus built default params and error and a Verify KeyCommitmentMismatch check.
 /// Act: construct each MlDsa87Error via MlDsa87Error::new, query member_identifier(), inner_entropy_identifier(), reason(), kind(), reason.kind(), and into_reason().
-/// Assert: default construction equals built error, member_identifier is MlDsa87, inner_entropy_identifier is Os, kind matches the expected MlDsa87ErrorKind for all 21 variants, borrowed reason() and moved into_reason() equal the exact expected reason.
+/// Assert: default construction equals built error, member_identifier is MlDsa87, inner_entropy_identifier is Os, kind matches the expected MlDsa87ErrorKind for all 22 variants (and both Sign and Verify KeyCommitmentMismatch), borrowed reason() and moved into_reason() equal the exact expected reason.
 #[test]
-fn error_new_and_projections_cover_all_twenty_one_reason_variants() {
+fn error_new_and_projections_cover_all_twenty_two_reason_variants() {
     // Arrange
     assert_send_sync_static::<MlDsa87ErrorReason>();
     assert_send_sync_static::<MlDsa87ErrorParams>();
@@ -231,6 +232,15 @@ fn error_new_and_projections_cover_all_twenty_one_reason_variants() {
                 context_policy: SignatureContextPolicy::RequiredNonEmpty,
             },
         ),
+        (
+            MlDsa87ErrorKind::KeyCommitmentMismatch,
+            MlDsa87ErrorReason::KeyCommitmentMismatch {
+                operation: SignatureOperationKind::Sign,
+            },
+            MlDsa87ErrorReason::KeyCommitmentMismatch {
+                operation: SignatureOperationKind::Sign,
+            },
+        ),
     ];
 
     assert_eq!(MlDsa87Error::new(default_params), default_built);
@@ -256,4 +266,21 @@ fn error_new_and_projections_cover_all_twenty_one_reason_variants() {
         assert!(borrowed_matches);
         assert_eq!(moved_reason, expected_reason);
     }
-} // error_new_and_projections_cover_all_twenty_one_reason_variants
+
+    let verify_commitment =
+        MlDsa87Error::new(build_ml_dsa_87_error_params(MlDsa87ErrorParamsOverrides {
+            reason: Some(MlDsa87ErrorReason::KeyCommitmentMismatch {
+                operation: SignatureOperationKind::Verify,
+            }),
+        }));
+    assert_eq!(
+        verify_commitment.kind(),
+        MlDsa87ErrorKind::KeyCommitmentMismatch
+    );
+    assert_eq!(
+        verify_commitment.into_reason(),
+        MlDsa87ErrorReason::KeyCommitmentMismatch {
+            operation: SignatureOperationKind::Verify,
+        },
+    );
+} // error_new_and_projections_cover_all_twenty_two_reason_variants

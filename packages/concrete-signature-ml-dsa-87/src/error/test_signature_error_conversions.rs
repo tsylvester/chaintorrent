@@ -1,4 +1,4 @@
-//! Unit tests for `MlDsa87Error` conversions into `SignPreEffect` and `Verify` `SignatureError` values (`CR-03`).
+//! Unit tests for `MlDsa87Error` conversions into `SignPreEffect` and `Verify` `SignatureError` values (`CR-03@v2`).
 
 use boundary_wrappers::idempotency_primitives::{
     StageIdempotencyKeyConstructorParamsOverrides, build_stage_idempotency_key,
@@ -34,7 +34,7 @@ use crate::error::{
     build_ml_dsa_87_verify_error_conversion_params,
 };
 
-/// Covers: CR-03, BRANCH-INTO-SIGN-SIGNATURE-ERROR-WITH-SINGLE-USE-RECOVERY
+/// Covers: CR-03@v2, BRANCH-INTO-SIGN-SIGNATURE-ERROR-WITH-SINGLE-USE-RECOVERY
 /// Contract: into_sign_signature_error boxes MlDsa87Error unchanged into SignPreEffect SignatureError carrying SignatureIdentifier::MlDsa87, pre_effect_disposition, optional StageIdempotencyKey, and move-preserved SingleUseSigningMaterial without leaking secret bytes.
 /// Arrange: built MlDsa87Declaration, PreEffectFailure EntropyError inside MlDsa87Error, SingleUseSigningMaterial with sentinel secret bytes, both Some(StageIdempotencyKey) and None conversion parameters, and independent expected whole SignatureError, MlDsa87Error, EntropyError, and SingleUseSigningMaterial values.
 /// Act: convert both MlDsa87Error instances via into_sign_signature_error, format Display and Debug, downcast_member_source::<MlDsa87Error>(), and extract unconsumed_signing_material.
@@ -219,7 +219,7 @@ fn into_sign_signature_error_preserves_member_source_idempotency_key_and_single_
     );
 } // into_sign_signature_error_preserves_member_source_idempotency_key_and_single_use_material
 
-/// Covers: CR-03, BRANCH-INTO-VERIFY-SIGNATURE-ERROR
+/// Covers: CR-03@v2, BRANCH-INTO-VERIFY-SIGNATURE-ERROR
 /// Contract: into_verify_signature_error boxes MlDsa87Error unchanged into Verify SignatureError carrying SignatureIdentifier::MlDsa87, disposition, optional StageIdempotencyKey, and zero unconsumed signing material.
 /// Arrange: built MlDsa87Declaration, CryptographicVerificationFailed and SignatureAcceptance MlDsa87Error instances, Verify conversion parameters with default Some(stage_key) and None, and independent expected whole SignatureError and MlDsa87Error values.
 /// Act: convert both errors via into_verify_signature_error and inspect outer equality, single-use material absence, and downcast_member_source::<MlDsa87Error>().

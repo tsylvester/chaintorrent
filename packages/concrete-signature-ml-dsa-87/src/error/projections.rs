@@ -34,7 +34,8 @@ impl MlDsa87Error {
             | MlDsa87ErrorReason::DomainContextLengthOutOfBounds { .. }
             | MlDsa87ErrorReason::HedgedSigningRejected { .. }
             | MlDsa87ErrorReason::SignatureByteWidth { .. }
-            | MlDsa87ErrorReason::CryptographicVerificationFailed { .. } => None,
+            | MlDsa87ErrorReason::CryptographicVerificationFailed { .. }
+            | MlDsa87ErrorReason::KeyCommitmentMismatch { .. } => None,
         }
     }
 
@@ -62,7 +63,8 @@ impl MlDsa87Error {
             | MlDsa87ErrorReason::DomainContextLengthOutOfBounds { .. }
             | MlDsa87ErrorReason::HedgedSigningRejected { .. }
             | MlDsa87ErrorReason::SignatureByteWidth { .. }
-            | MlDsa87ErrorReason::CryptographicVerificationFailed { .. } => None,
+            | MlDsa87ErrorReason::CryptographicVerificationFailed { .. }
+            | MlDsa87ErrorReason::KeyCommitmentMismatch { .. } => None,
         }
     }
 
@@ -90,7 +92,8 @@ impl MlDsa87Error {
             | MlDsa87ErrorReason::DomainContextLengthOutOfBounds { .. }
             | MlDsa87ErrorReason::HedgedSigningRejected { .. }
             | MlDsa87ErrorReason::SignatureByteWidth { .. }
-            | MlDsa87ErrorReason::CryptographicVerificationFailed { .. } => None,
+            | MlDsa87ErrorReason::CryptographicVerificationFailed { .. }
+            | MlDsa87ErrorReason::KeyCommitmentMismatch { .. } => None,
         }
     }
 
@@ -118,7 +121,8 @@ impl MlDsa87Error {
             | MlDsa87ErrorReason::DomainContextLengthOutOfBounds { .. }
             | MlDsa87ErrorReason::HedgedSigningRejected { .. }
             | MlDsa87ErrorReason::SignatureByteWidth { .. }
-            | MlDsa87ErrorReason::CryptographicVerificationFailed { .. } => None,
+            | MlDsa87ErrorReason::CryptographicVerificationFailed { .. }
+            | MlDsa87ErrorReason::KeyCommitmentMismatch { .. } => None,
         }
     }
 
@@ -146,7 +150,8 @@ impl MlDsa87Error {
             | MlDsa87ErrorReason::DomainContextLengthOutOfBounds { .. }
             | MlDsa87ErrorReason::HedgedSigningRejected { .. }
             | MlDsa87ErrorReason::SignatureByteWidth { .. }
-            | MlDsa87ErrorReason::CryptographicVerificationFailed { .. } => None,
+            | MlDsa87ErrorReason::CryptographicVerificationFailed { .. }
+            | MlDsa87ErrorReason::KeyCommitmentMismatch { .. } => None,
         }
     }
 
@@ -174,7 +179,8 @@ impl MlDsa87Error {
             | MlDsa87ErrorReason::DomainContextLengthOutOfBounds { .. }
             | MlDsa87ErrorReason::HedgedSigningRejected { .. }
             | MlDsa87ErrorReason::SignatureByteWidth { .. }
-            | MlDsa87ErrorReason::CryptographicVerificationFailed { .. } => None,
+            | MlDsa87ErrorReason::CryptographicVerificationFailed { .. }
+            | MlDsa87ErrorReason::KeyCommitmentMismatch { .. } => None,
         }
     }
 }

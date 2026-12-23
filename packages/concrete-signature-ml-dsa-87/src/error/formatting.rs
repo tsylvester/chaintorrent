@@ -136,6 +136,11 @@ impl fmt::Display for MlDsa87Error {
                 layer_role.name(),
                 context_policy.name(),
             ),
+            MlDsa87ErrorReason::KeyCommitmentMismatch { operation } => write!(
+                f,
+                "{member} error ({kind}): CT-KEY-COMMIT-V1 key commitment mismatch during {} operation",
+                operation.name(),
+            ),
         }
     }
 }
@@ -163,7 +168,8 @@ impl Error for MlDsa87Error {
             | MlDsa87ErrorReason::DomainContextLengthOutOfBounds { .. }
             | MlDsa87ErrorReason::HedgedSigningRejected { .. }
             | MlDsa87ErrorReason::SignatureByteWidth { .. }
-            | MlDsa87ErrorReason::CryptographicVerificationFailed { .. } => None,
+            | MlDsa87ErrorReason::CryptographicVerificationFailed { .. }
+            | MlDsa87ErrorReason::KeyCommitmentMismatch { .. } => None,
         }
     }
 }

@@ -235,10 +235,11 @@ impl MlDsa87ErrorReason {
             Self::CryptographicVerificationFailed { .. } => {
                 MlDsa87ErrorKind::CryptographicVerificationFailed
             }
+            Self::KeyCommitmentMismatch { .. } => MlDsa87ErrorKind::KeyCommitmentMismatch,
         }
     }
 
-    /// Maps `self` into its [`SignaturePreEffectDisposition`] (`ValueRefusal` or `PreEffectFailure`) under `SignatureEffectProfile::PureInProcessTransform` (`CR-03`).
+    /// Maps `self` into its [`SignaturePreEffectDisposition`] (`ValueRefusal` or `PreEffectFailure`) under `SignatureEffectProfile::PureInProcessTransform` (`CR-03@v2`).
     #[must_use]
     pub fn pre_effect_disposition(&self) -> SignaturePreEffectDisposition {
         match self {
@@ -269,9 +270,8 @@ impl MlDsa87ErrorReason {
             | Self::DomainContextLengthOutOfBounds { .. }
             | Self::HedgedSigningRejected { .. }
             | Self::SignatureByteWidth { .. }
-            | Self::CryptographicVerificationFailed { .. } => {
-                SignaturePreEffectDisposition::ValueRefusal
-            }
+            | Self::CryptographicVerificationFailed { .. }
+            | Self::KeyCommitmentMismatch { .. } => SignaturePreEffectDisposition::ValueRefusal,
         }
     }
 }

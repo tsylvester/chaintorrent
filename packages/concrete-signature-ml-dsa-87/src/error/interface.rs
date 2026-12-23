@@ -8,26 +8,27 @@ use signature_port::acceptance::SignatureCompositionRefusal;
 use signature_port::declaration::{
     DigitalSignatureFormDescriptor, MlDsa87SigningKeyForm, SignatureContextPolicy,
     SignatureDeclarationError, SignatureLayerRole, SignatureMessageFormDescriptor,
-    SigningKeyFormDescriptor, SingleUseSigningMaterial, VerifyingKeyFormDescriptor,
+    SignatureOperationKind, SigningKeyFormDescriptor, SingleUseSigningMaterial,
+    VerifyingKeyFormDescriptor,
 };
 
 use crate::declaration::MlDsa87Declaration;
 
-/// Closed identifier domain typing unknown-spelling boundary refusals in [`super`] without holding domain names as text (`CR-03`).
+/// Closed identifier domain typing unknown-spelling boundary refusals in [`super`] without holding domain names as text (`CR-03@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, BRANCH-ERROR-IDENTIFIER-SPELLING-AND-DISPLAY, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMISSION-ERROR-CONSTRUCT-AND-INSPECT, BRANCH-CLOSED-SET-AND-NARROWING-ORDER
-/// // Contract: MlDsa87IdentifierDomain::ALL is strictly ascending, maps each variant to its canonical spelling and Display output, admits known names round-trip, and refuses unknown text with MlDsa87IdentifierAdmissionError.
-/// // Arrange: MlDsa87IdentifierDomain::ALL, known spelling "error_kind", and unrecognized spelling "unknown_domain".
-/// // Act: inspect ALL order, name(), Display, try_from_name("error_kind"), and try_from_name("unknown_domain").
-/// // Assert: ALL is strictly ascending, spellings match canonical names, "error_kind" admits ErrorKind, and "unknown_domain" returns Err(MlDsa87IdentifierAdmissionError) carrying Domain and "unknown_domain" with Error::source() == None.
+/// // Covers: CR-03@v2, BRANCH-ERROR-IDENTIFIER-SPELLING-AND-DISPLAY@v2, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMISSION-ERROR-CONSTRUCT-AND-INSPECT, BRANCH-CLOSED-SET-AND-NARROWING-ORDER@v2
+/// // Contract: MlDsa87IdentifierDomain::ALL and MlDsa87ErrorKind::ALL are strictly ascending, map each variant to its canonical spelling and Display output, admit known names round-trip (including "key_commitment_mismatch"), and refuse unknown text with MlDsa87IdentifierAdmissionError.
+/// // Arrange: MlDsa87IdentifierDomain::ALL, known spellings "error_kind" and "key_commitment_mismatch", and unrecognized spelling "unknown_domain".
+/// // Act: inspect ALL order, name(), Display, try_from_name("error_kind"), try_from_name("key_commitment_mismatch"), and try_from_name("unknown_domain").
+/// // Assert: ALL is strictly ascending, spellings match canonical names, "error_kind" admits ErrorKind, "key_commitment_mismatch" admits KeyCommitmentMismatch, and "unknown_domain" returns Err(MlDsa87IdentifierAdmissionError) carrying Domain and "unknown_domain" with Error::source() == None.
 /// use std::error::Error;
 ///
 /// use concrete_signature_ml_dsa_87::error::{
-///     MlDsa87IdentifierAdmissionError, MlDsa87IdentifierAdmissionErrorParams,
-///     MlDsa87IdentifierDomain,
+///     MlDsa87ErrorKind, MlDsa87IdentifierAdmissionError,
+///     MlDsa87IdentifierAdmissionErrorParams, MlDsa87IdentifierDomain,
 /// };
 ///
 /// // Arrange
@@ -36,10 +37,13 @@ use crate::declaration::MlDsa87Declaration;
 /// // Act
 /// let spellings: Vec<&'static str> = all.into_iter().map(MlDsa87IdentifierDomain::name).collect();
 /// let admitted = MlDsa87IdentifierDomain::try_from_name("error_kind")?;
+/// let admitted_kind = MlDsa87ErrorKind::try_from_name("key_commitment_mismatch")?;
 /// let refused = MlDsa87IdentifierDomain::try_from_name("unknown_domain");
 ///
 /// // Assert
 /// assert!(all.windows(2).all(|pair| pair[0] < pair[1]));
+/// assert_eq!(MlDsa87ErrorKind::ALL.len(), 22);
+/// assert!(MlDsa87ErrorKind::ALL.windows(2).all(|pair| pair[0] < pair[1]));
 /// assert_eq!(
 ///     spellings,
 ///     vec![
@@ -51,6 +55,8 @@ use crate::declaration::MlDsa87Declaration;
 /// );
 /// assert_eq!(format!("{admitted}"), "error_kind");
 /// assert_eq!(admitted, MlDsa87IdentifierDomain::ErrorKind);
+/// assert_eq!(admitted_kind, MlDsa87ErrorKind::KeyCommitmentMismatch);
+/// assert_eq!(format!("{admitted_kind}"), "key_commitment_mismatch");
 /// let expected_err = MlDsa87IdentifierAdmissionError::new(MlDsa87IdentifierAdmissionErrorParams {
 ///     domain: MlDsa87IdentifierDomain::Domain,
 ///     unrecognized_name: "unknown_domain".to_owned(),
@@ -103,12 +109,12 @@ pub enum MlDsa87ExpandedSigningKeyForm {
 pub type MlDsa87ExpandedSigningKeyFormAdmissionReturn =
     Result<MlDsa87ExpandedSigningKeyForm, MlDsa87IdentifierAdmissionError>;
 
-/// Narrowed `ML-DSA-87` signing-key encoding sum separating `32`-byte seed forms from `4,896`-byte expanded forms (`CR-03`).
+/// Narrowed `ML-DSA-87` signing-key encoding sum separating `32`-byte seed forms from `4,896`-byte expanded forms (`CR-03@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, BRANCH-SIGNING-KEY-ENCODING-SEED-NARROW-AND-PROJECT, BRANCH-SIGNING-KEY-ENCODING-EXPANDED-NARROW-AND-PROJECT, BRANCH-SIGNING-KEY-DESCRIPTOR-DISALLOWED-FOREIGN-SCHEME
+/// // Covers: CR-03@v2, BRANCH-SIGNING-KEY-ENCODING-SEED-NARROW-AND-PROJECT, BRANCH-SIGNING-KEY-ENCODING-EXPANDED-NARROW-AND-PROJECT, BRANCH-SIGNING-KEY-DESCRIPTOR-DISALLOWED-FOREIGN-SCHEME
 /// // Contract: MlDsa87SigningKeyEncoding narrows ML-DSA-87 seed and expanded descriptors to 32-byte Seed and 4,896-byte Expanded forms and refuses foreign-scheme SigningKeyFormDescriptor values unchanged.
 /// // Arrange: MlDsa87IdentitySeed, MlDsa87PqAnchorExpanded, and Ed25519IdentitySeed descriptors.
 /// // Act: evaluate narrow_descriptor, expected_key_bytes, into_signing_key_form, and into_form_descriptor.
@@ -171,7 +177,7 @@ pub enum MlDsa87SigningKeyDescriptorNarrowing {
     Disallowed(SigningKeyFormDescriptor),
 }
 
-/// Closed failure-kind identifier indexing all twenty-one [`MlDsa87ErrorReason`] variants (`CR-03`).
+/// Closed failure-kind identifier indexing all twenty-two [`MlDsa87ErrorReason`] variants (`CR-03@v2`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MlDsa87ErrorKind {
     /// Inner `entropy-port` failure (`"entropy"`).
@@ -216,6 +222,8 @@ pub enum MlDsa87ErrorKind {
     SignatureByteWidth,
     /// Confined `FIPS 204` Algorithm 3 cryptographic verification refusal (`"cryptographic_verification_failed"`).
     CryptographicVerificationFailed,
+    /// Confined `CT-KEY-COMMIT-V1` verifying-key commitment mismatch (`"key_commitment_mismatch"`).
+    KeyCommitmentMismatch,
 }
 
 /// Two-arm boundary text-admission return type for [`MlDsa87ErrorKind`].
@@ -238,7 +246,7 @@ pub struct MlDsa87IdentifierAdmissionError {
     pub(super) unrecognized_name: String,
 }
 
-/// Closed move-only failure reason sum preserving inner collaborator errors unchanged and confining `FIPS 204` refusals with zero vendor type leakage (`CR-03`).
+/// Closed move-only failure reason sum preserving inner collaborator errors unchanged and confining `FIPS 204` and `CT-KEY-COMMIT-V1` refusals with zero vendor type leakage (`CR-03@v2`).
 #[derive(Debug, PartialEq, Eq)]
 pub enum MlDsa87ErrorReason {
     /// Inner `entropy-port` call failure preserved unchanged.
@@ -335,6 +343,11 @@ pub enum MlDsa87ErrorReason {
         /// Active [`SignatureContextPolicy`] governing verification.
         context_policy: SignatureContextPolicy,
     },
+    /// Confined `CT-KEY-COMMIT-V1` key-commitment mismatch between declared commitment and derived verifying key.
+    KeyCommitmentMismatch {
+        /// Signature operation (`Sign` or `Verify`) during which commitment validation failed.
+        operation: SignatureOperationKind,
+    },
 }
 
 /// Move-only infallible constructor parameters for [`MlDsa87Error::new`] (`CR-03`).
@@ -364,12 +377,12 @@ pub struct MlDsa87VerifyErrorConversionParams<'a> {
     pub stage_idempotency_key: Option<StageIdempotencyKey>,
 }
 
-/// Uniquely owned, move-only, thread-safe member error for Category 5 `FIPS 204` `ML-DSA-87` (`CR-03`).
+/// Uniquely owned, move-only, thread-safe member error for Category 5 `FIPS 204` `ML-DSA-87` (`CR-03@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, BRANCH-ERROR-CONSTRUCT-KIND-AND-REASON-PROJECTIONS, BRANCH-ERROR-PRESERVE-INNER-ENTROPY-ERROR, BRANCH-DISPOSITION-COLLABORATOR-PRE-EFFECT-FAILURE, BRANCH-INTO-SIGN-SIGNATURE-ERROR-WITH-SINGLE-USE-RECOVERY, BRANCH-ERROR-DISPLAY-AND-DEBUG-SECRET-AND-VENDOR-FREE
+/// // Covers: CR-03@v2, BRANCH-ERROR-CONSTRUCT-KIND-AND-REASON-PROJECTIONS@v2, BRANCH-ERROR-PRESERVE-INNER-ENTROPY-ERROR, BRANCH-DISPOSITION-COLLABORATOR-PRE-EFFECT-FAILURE, BRANCH-INTO-SIGN-SIGNATURE-ERROR-WITH-SINGLE-USE-RECOVERY, BRANCH-ERROR-DISPLAY-AND-DEBUG-SECRET-AND-VENDOR-FREE@v2
 /// // Contract: MlDsa87Error preserves an inner PreEffectFailure EntropyError unchanged, classifies it as PreEffectFailure, converts into SignPreEffect SignatureError with move-recovered SingleUseSigningMaterial, and renders secret-free vendor-free diagnostics.
 /// // Arrange: MlDsa87Declaration, PreEffectFailure EntropyError, and valid 32-byte MlDsa87IdentitySeed SingleUseSigningMaterial alongside independent expected MlDsa87Error and SignatureError values.
 /// // Act: construct MlDsa87Error::new, inspect projections and Display, convert via into_sign_signature_error, downcast SignatureError, and take unconsumed_signing_material.
@@ -491,6 +504,8 @@ pub struct MlDsa87VerifyErrorConversionParams<'a> {
 /// assert!(has_error_source);
 /// assert!(!rendered.contains("SECRET-SEED-NEVER-IN-MLDSA87-ERR"));
 /// assert!(!rendered.contains("fips204"));
+/// assert!(!rendered.contains("tiny-keccak"));
+/// assert!(!rendered.contains("tiny_keccak"));
 /// assert_eq!(sig_err, expected_sig_err);
 /// let recovered_member = sig_err.downcast_member_source::<MlDsa87Error>();
 /// assert_eq!(recovered_member, Some(&expected_member));

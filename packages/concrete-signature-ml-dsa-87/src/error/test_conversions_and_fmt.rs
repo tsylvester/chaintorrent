@@ -1,4 +1,4 @@
-//! Unit tests for secret-free and vendor-free `Display` and `Debug` formatting on `MlDsa87Error` (`CR-03`).
+//! Unit tests for secret-free and vendor-free `Display` and `Debug` formatting on `MlDsa87Error` (`CR-03@v2`).
 
 use boundary_wrappers::idempotency_primitives::IdempotencyPrimitiveError;
 use entropy_port::acceptance::EntropyCompositionRefusal;
@@ -10,7 +10,7 @@ use signature_port::acceptance::SignatureCompositionRefusal;
 use signature_port::declaration::{
     DigitalSignatureFormDescriptor, MlDsa87SigningKeyForm, SignatureContextPolicy,
     SignatureDeclarationError, SignatureLayerRole, SignatureMessageFormDescriptor,
-    SigningKeyFormDescriptor, VerifyingKeyFormDescriptor,
+    SignatureOperationKind, SigningKeyFormDescriptor, VerifyingKeyFormDescriptor,
 };
 
 use crate::error::{
@@ -18,13 +18,13 @@ use crate::error::{
     MlDsa87ExpandedSigningKeyForm, build_ml_dsa_87_error, build_ml_dsa_87_error_params,
 };
 
-/// Covers: CR-03, BRANCH-ERROR-DISPLAY-AND-DEBUG-SECRET-AND-VENDOR-FREE
-/// Contract: Display and Debug across all 21 MlDsa87ErrorReason variants render canonical snake-case identifier spellings, declared widths, or inner error Display text without Debug-spelled identifiers, raw secret bytes, or vendor crate names.
-/// Arrange: all 21 distinct built MlDsa87Error variants paired with their expected canonical substrings.
+/// Covers: CR-03@v2, BRANCH-ERROR-DISPLAY-AND-DEBUG-SECRET-AND-VENDOR-FREE@v2
+/// Contract: Display and Debug across all 22 MlDsa87ErrorReason variants (including KeyCommitmentMismatch for both Sign and Verify) render canonical snake-case identifier spellings, declared widths, or inner error Display text without Debug-spelled identifiers, raw secret or commitment bytes, or vendor crate names ("fips204", "tiny-keccak", "tiny_keccak").
+/// Arrange: all 22 distinct built MlDsa87Error variants paired with their expected canonical substrings, plus a Sign KeyCommitmentMismatch check.
 /// Act: format each MlDsa87Error with Display and Debug, plus MlDsa87ErrorReason and MlDsa87ErrorParams with Debug.
-/// Assert: Display contains every expected canonical token, omits PascalCase Debug identifier spellings and "fips204", and Debug on MlDsa87Error, MlDsa87ErrorReason, and MlDsa87ErrorParams is non-empty and omits "fips204".
+/// Assert: Display contains every expected canonical token, omits PascalCase Debug identifier spellings and vendor crate names, and Debug on MlDsa87Error, MlDsa87ErrorReason, and MlDsa87ErrorParams is non-empty and omits vendor crate names.
 #[test]
-fn display_and_debug_across_all_twenty_one_variants_are_canonical_and_vendor_free() {
+fn display_and_debug_across_all_twenty_two_variants_are_canonical_and_vendor_free() {
     // Arrange
     let cases: Vec<(MlDsa87ErrorKind, MlDsa87Error, &'static [&'static str])> = vec![
         (
@@ -275,6 +275,20 @@ fn display_and_debug_across_all_twenty_one_variants_are_canonical_and_vendor_fre
                 "required_non_empty",
             ],
         ),
+        (
+            MlDsa87ErrorKind::KeyCommitmentMismatch,
+            build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
+                reason: Some(MlDsa87ErrorReason::KeyCommitmentMismatch {
+                    operation: SignatureOperationKind::Verify,
+                }),
+            }),
+            &[
+                "ml_dsa_87",
+                "key_commitment_mismatch",
+                "CT-KEY-COMMIT-V1",
+                "verify",
+            ],
+        ),
     ];
 
     assert_eq!(cases.len(), MlDsa87ErrorKind::ALL.len());
@@ -303,11 +317,34 @@ fn display_and_debug_across_all_twenty_one_variants_are_canonical_and_vendor_fre
         }
         assert!(!display_text.contains("MlDsa87"));
         assert!(!display_text.contains("fips204"));
+        assert!(!display_text.contains("tiny-keccak"));
+        assert!(!display_text.contains("tiny_keccak"));
         assert!(!err_debug.is_empty());
         assert!(!err_debug.contains("fips204"));
+        assert!(!err_debug.contains("tiny-keccak"));
+        assert!(!err_debug.contains("tiny_keccak"));
         assert!(!reason_debug.is_empty());
         assert!(!reason_debug.contains("fips204"));
+        assert!(!reason_debug.contains("tiny-keccak"));
+        assert!(!reason_debug.contains("tiny_keccak"));
         assert!(!params_debug.is_empty());
         assert!(!params_debug.contains("fips204"));
+        assert!(!params_debug.contains("tiny-keccak"));
+        assert!(!params_debug.contains("tiny_keccak"));
     }
-} // display_and_debug_across_all_twenty_one_variants_are_canonical_and_vendor_free
+
+    let sign_commitment_err = build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
+        reason: Some(MlDsa87ErrorReason::KeyCommitmentMismatch {
+            operation: SignatureOperationKind::Sign,
+        }),
+    });
+    let sign_commitment_display = format!("{sign_commitment_err}");
+    assert!(sign_commitment_display.contains("ml_dsa_87"));
+    assert!(sign_commitment_display.contains("key_commitment_mismatch"));
+    assert!(sign_commitment_display.contains("CT-KEY-COMMIT-V1"));
+    assert!(sign_commitment_display.contains("sign"));
+    assert!(!sign_commitment_display.contains("Sign"));
+    assert!(!sign_commitment_display.contains("fips204"));
+    assert!(!sign_commitment_display.contains("tiny-keccak"));
+    assert!(!sign_commitment_display.contains("tiny_keccak"));
+} // display_and_debug_across_all_twenty_two_variants_are_canonical_and_vendor_free

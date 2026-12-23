@@ -1,4 +1,4 @@
-//! Unit tests for structural `PartialEq` and `Eq` on `MlDsa87Error`, `MlDsa87ErrorReason`, and `MlDsa87ErrorParams` (`CR-03`).
+//! Unit tests for structural `PartialEq` and `Eq` on `MlDsa87Error`, `MlDsa87ErrorReason`, and `MlDsa87ErrorParams` (`CR-03@v2`).
 
 use boundary_wrappers::idempotency_primitives::IdempotencyPrimitiveError;
 use entropy_port::acceptance::EntropyCompositionRefusal;
@@ -13,7 +13,7 @@ use signature_port::acceptance::SignatureCompositionRefusal;
 use signature_port::declaration::{
     DigitalSignatureFormDescriptor, MlDsa87SigningKeyForm, SignatureContextPolicy,
     SignatureDeclarationError, SignatureLayerRole, SignatureMessageFormDescriptor,
-    SigningKeyFormDescriptor, VerifyingKeyFormDescriptor,
+    SignatureOperationKind, SigningKeyFormDescriptor, VerifyingKeyFormDescriptor,
 };
 
 use crate::error::{
@@ -21,9 +21,9 @@ use crate::error::{
     MlDsa87ExpandedSigningKeyForm, build_ml_dsa_87_error, build_ml_dsa_87_error_params,
 };
 
-/// Covers: CR-03, BRANCH-ERROR-STRUCTURAL-EQUALITY
-/// Contract: derived PartialEq and Eq on MlDsa87Error, MlDsa87ErrorReason, and MlDsa87ErrorParams compare active variants and fields structurally across all 21 variants, delegating inner error equality including EntropyError's opaque-source outer comparison.
-/// Arrange: two independently built lists of all 21 MlDsa87Error variants, PreEffectFailure and ValueRefusal EntropyError pairs, same-variant field-differing pairs, and built MlDsa87ErrorParams values.
+/// Covers: CR-03@v2, BRANCH-ERROR-STRUCTURAL-EQUALITY@v2
+/// Contract: derived PartialEq and Eq on MlDsa87Error, MlDsa87ErrorReason, and MlDsa87ErrorParams compare active variants and fields structurally across all 22 variants (including KeyCommitmentMismatch), delegating inner error equality including EntropyError's opaque-source outer comparison.
+/// Arrange: two independently built lists of all 22 MlDsa87Error variants, PreEffectFailure and ValueRefusal EntropyError pairs, same-variant field-differing pairs (including Sign vs Verify KeyCommitmentMismatch), and built MlDsa87ErrorParams values.
 /// Act: compare matching pairs, cross-variant pairs, same-variant field-differing pairs, and MlDsa87ErrorParams pairs with == and !=.
 /// Assert: every identical pair compares equal across MlDsa87Error, MlDsa87ErrorReason, and MlDsa87ErrorParams, every cross-variant pair compares unequal, same-variant different-field pairs compare unequal, and EntropyError opaque-source outer equality matches equal dispositions while separating distinct dispositions.
 #[test]
@@ -140,6 +140,11 @@ fn structural_equality_matches_identical_variants_and_distinguishes_differences(
                 context_policy: SignatureContextPolicy::RequiredNonEmpty,
             }),
         }),
+        build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
+            reason: Some(MlDsa87ErrorReason::KeyCommitmentMismatch {
+                operation: SignatureOperationKind::Sign,
+            }),
+        }),
     ];
     let second_list = vec![
         build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
@@ -252,6 +257,11 @@ fn structural_equality_matches_identical_variants_and_distinguishes_differences(
                 context_policy: SignatureContextPolicy::RequiredNonEmpty,
             }),
         }),
+        build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
+            reason: Some(MlDsa87ErrorReason::KeyCommitmentMismatch {
+                operation: SignatureOperationKind::Sign,
+            }),
+        }),
     ];
     let entropy_pre_a = build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
         reason: Some(MlDsa87ErrorReason::Entropy(
@@ -295,6 +305,16 @@ fn structural_equality_matches_identical_variants_and_distinguishes_differences(
             actual_bytes: 33,
         }),
     });
+    let commit_sign = build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
+        reason: Some(MlDsa87ErrorReason::KeyCommitmentMismatch {
+            operation: SignatureOperationKind::Sign,
+        }),
+    });
+    let commit_verify = build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
+        reason: Some(MlDsa87ErrorReason::KeyCommitmentMismatch {
+            operation: SignatureOperationKind::Verify,
+        }),
+    });
     let params_a = build_ml_dsa_87_error_params(MlDsa87ErrorParamsOverrides {
         reason: Some(MlDsa87ErrorReason::MalformedVerifyingKey),
     });
@@ -309,6 +329,7 @@ fn structural_equality_matches_identical_variants_and_distinguishes_differences(
     let entropy_pre_equal = entropy_pre_a == entropy_pre_b;
     let entropy_val_equal = entropy_pre_a == entropy_val;
     let width_equal = width_31 == width_33;
+    let commit_op_equal = commit_sign == commit_verify;
     let params_same_equal = params_a == params_b;
     let params_diff_equal = params_a == params_c;
 
@@ -316,6 +337,7 @@ fn structural_equality_matches_identical_variants_and_distinguishes_differences(
     assert!(entropy_pre_equal);
     assert!(!entropy_val_equal);
     assert!(!width_equal);
+    assert!(!commit_op_equal);
     assert!(params_same_equal);
     assert!(!params_diff_equal);
     assert_eq!(first_list.len(), MlDsa87ErrorKind::ALL.len());
