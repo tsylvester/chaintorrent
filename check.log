@@ -1,1 +1,56 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.31s
+warning: associated items `from_system_time_error`, `from_os_io_error`, and `syscall_diagnostic` are never used
+   --> packages\adapter-clock-os\src\error\mod.rs:276:19
+    |
+264 | impl OsClockError {
+    | ----------------- associated items in this implementation
+...
+276 |     pub(crate) fn from_system_time_error(params: OsClockSystemTimeErrorParams<'_>) -> Self {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^
+...
+291 |     pub(crate) fn from_os_io_error(params: OsClockIoErrorParams<'_>) -> Self {
+    |                   ^^^^^^^^^^^^^^^^
+...
+348 |     pub(crate) const fn syscall_diagnostic(&self) -> Option<OsClockSyscallDiagnostic> {
+    |                         ^^^^^^^^^^^^^^^^^^
+    |
+    = note: requested on the command line with `-W dead-code`
+
+warning: variants `SystemTimeUnderflow` and `OsIo` are never constructed
+   --> packages\adapter-clock-os\src\error\interface.rs:187:5
+    |
+185 | pub(crate) enum OsClockSyscallDiagnostic {
+    |                 ------------------------ variants in this enum
+186 |     /// Saturating millisecond underflow delta captured from [`SystemTimeError::duration`].
+187 |     SystemTimeUnderflow {
+    |     ^^^^^^^^^^^^^^^^^^^
+...
+192 |     OsIo {
+    |     ^^^^
+    |
+    = note: `OsClockSyscallDiagnostic` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: struct `OsClockSystemTimeErrorParams` is never constructed
+   --> packages\adapter-clock-os\src\error\interface.rs:200:19
+    |
+200 | pub(crate) struct OsClockSystemTimeErrorParams<'a> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `OsClockIoErrorParams` is never constructed
+   --> packages\adapter-clock-os\src\error\interface.rs:209:19
+    |
+209 | pub(crate) struct OsClockIoErrorParams<'a> {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: field `syscall_diagnostic` is never read
+   --> packages\adapter-clock-os\src\error\interface.rs:317:16
+    |
+315 | pub struct OsClockError {
+    |            ------------ field in this struct
+316 |     pub(super) detail: OsClockErrorDetail,
+317 |     pub(super) syscall_diagnostic: Option<OsClockSyscallDiagnostic>,
+    |                ^^^^^^^^^^^^^^^^^^
+    |
+    = note: `OsClockError` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: `adapter-clock-os` (lib) generated 5 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.21s
