@@ -1,4 +1,4 @@
-//! Unit tests for [`super::call_signature`] unselected-identifier and pre-dispatch operation/slot-form refusals, single-use recovery, and thread-local `tracing` telemetry (`CR-03`, `LC08`, `S40`, `X33`).
+//! Unit tests for [`super::call_signature`] unselected-identifier and pre-dispatch operation/slot-form refusals, single-use recovery, and process-global thread-routing `tracing` telemetry (`CR-03`, `LC08`, `S40`, `X33`).
 
 use boundary_wrappers::idempotency_primitives::{
     CORRELATION_ID_BYTE_LENGTH, ExecutionIdempotencyScopeKind,
@@ -30,9 +30,10 @@ use crate::port::{
     build_signature_verify_input,
 };
 
-use super::interface_contract::TestUnitReturn;
-use super::test::{ThreadLocalTelemetrySubscriber, poll_ready};
+use super::interface_contract::{TestPollReturn, TestUnitReturn};
+use super::test::poll_ready;
 use super::test_reference_port::build_all_members_call_deps;
+use super::test_telemetry::with_captured_telemetry;
 use super::{
     SignatureCallDepsOverrides, SignatureCallInput, SignatureCallParamsOverrides,
     SignatureCallPayloadOverrides, build_signature_call_deps, build_signature_call_params,
@@ -42,7 +43,7 @@ use super::{
 /// Covers: CR-03, BRANCH-CALL-UNSELECTED-IDENTIFIER
 /// Contract: call_signature refuses an unselected SignatureIdentifier with PreEffectFailure (UnselectedIdentifier) attributed to the widened StageIdempotencyKey, recovers unconsumed SingleUseSigningMaterial on Sign, and emits a secret-free tracing::warn! event inside the signature_call span.
 /// Arrange: empty SignatureCallDeps, SingleUseSigningMaterial carrying ASCII secret marker bytes for Sign, Verify payload, and ExecutionStageIdempotencyKey under InnerFamilyCall.
-/// Act: invoke call_signature for Sign and Verify inside a thread-local tracing subscriber guard.
+/// Act: invoke call_signature for Sign and Verify inside with_captured_telemetry.
 /// Assert: Sign and Verify errors equal the whole expected SignatureError values, Sign recovers intact SingleUseSigningMaterial, and captured signature_call span and warn! events carry exact identifier spellings and zero secret bytes.
 #[test]
 fn call_signature_refuses_unselected_identifier_preserving_single_use_and_telemetry()
@@ -111,16 +112,17 @@ fn call_signature_refuses_unselected_identifier_preserving_single_use_and_teleme
         input: Some(SignatureCallInput::Verify(verify_input)),
     });
 
-    let bundle = ThreadLocalTelemetrySubscriber::new_bundle();
-    let _guard = tracing::subscriber::set_default(bundle.subscriber);
-
     // Act
-    let sign_err = poll_ready(call_signature(&deps, sign_params, sign_payload))?
-        .err()
-        .ok_or("expected unselected Sign error")?;
-    let verify_err = poll_ready(call_signature(&deps, verify_params, verify_payload))?
-        .err()
-        .ok_or("expected unselected Verify error")?;
+    let (act_res, store) = with_captured_telemetry(|| -> TestPollReturn<_> {
+        let sign_err = poll_ready(call_signature(&deps, sign_params, sign_payload))?
+            .err()
+            .ok_or("expected unselected Sign error")?;
+        let verify_err = poll_ready(call_signature(&deps, verify_params, verify_payload))?
+            .err()
+            .ok_or("expected unselected Verify error")?;
+        Ok((sign_err, verify_err))
+    });
+    let (sign_err, verify_err) = act_res?;
 
     // Assert
     let expected_sign_err = SignatureError::new(SignatureErrorParams {
@@ -147,10 +149,7 @@ fn call_signature_refuses_unselected_identifier_preserving_single_use_and_teleme
         Some(su_expected_recovered)
     );
 
-    let telemetry = bundle
-        .store
-        .lock()
-        .map_err(|_| "telemetry mutex poisoned")?;
+    let telemetry = store.lock().map_err(|_| "telemetry mutex poisoned")?;
     assert_eq!(telemetry.spans.len(), 2);
     assert_eq!(telemetry.events.len(), 2);
     let first_span = telemetry.spans.values().next().ok_or("missing span")?;
@@ -209,7 +208,7 @@ fn call_signature_refuses_unselected_identifier_preserving_single_use_and_teleme
 /// Covers: CR-03, BRANCH-CALL-OPERATION-OR-SLOT-FORM-REFUSED
 /// Contract: call_signature refuses operation mismatches and slot-form incompatibilities (including X33 zero Secp256k1 rotation authority, LC08 layer scoping, SecretMaterialKind mismatch, MessageTranscript disagreement, and DigitalSignature scheme/isolation mismatch) ahead of port delegation as ValueRefusal (ReceiptFormRefusal), preserving SingleUseSigningMaterial on Sign and emitting tracing::warn! with expected_slot.
 /// Arrange: SignatureCallDeps registering all eight reference members, plus Sign and Verify cases violating each pre-dispatch rule.
-/// Act: invoke call_signature across all pre-dispatch refusal cases under a thread-local tracing subscriber guard.
+/// Act: invoke call_signature across all pre-dispatch refusal cases inside with_captured_telemetry.
 /// Assert: every case resolves to the exact expected whole SignatureError with ValueRefusal and ReceiptFormRefusal blaming the exact slot, every Sign SingleUse case recovers intact SingleUseSigningMaterial, and warn! telemetry records expected_slot.
 #[test]
 fn call_signature_refuses_operation_and_slot_form_mismatches_before_port_delegation()
@@ -330,87 +329,89 @@ fn call_signature_refuses_operation_and_slot_form_mismatches_before_port_delegat
         ),
     ];
 
-    let bundle = ThreadLocalTelemetrySubscriber::new_bundle();
-    let _guard = tracing::subscriber::set_default(bundle.subscriber);
-
     // Act
-    let mut sign_results = Vec::new();
-    for (label, id, plan_params, sk_form, msg_form, blamed_slot) in sign_cases {
-        let su_call = build_single_use_signing_material(SigningKeyConstructorParamsOverrides {
-            form_descriptor: Some(sk_form),
-            view: None,
-        });
-        let su_expected_err =
-            build_single_use_signing_material(SigningKeyConstructorParamsOverrides {
+    let (act_res, store) = with_captured_telemetry(|| -> TestPollReturn<_> {
+        let mut sign_results = Vec::new();
+        for (label, id, plan_params, sk_form, msg_form, blamed_slot) in sign_cases {
+            let su_call = build_single_use_signing_material(SigningKeyConstructorParamsOverrides {
                 form_descriptor: Some(sk_form),
                 view: None,
             });
-        let su_expected_rec =
-            build_single_use_signing_material(SigningKeyConstructorParamsOverrides {
-                form_descriptor: Some(sk_form),
+            let su_expected_err =
+                build_single_use_signing_material(SigningKeyConstructorParamsOverrides {
+                    form_descriptor: Some(sk_form),
+                    view: None,
+                });
+            let su_expected_rec =
+                build_single_use_signing_material(SigningKeyConstructorParamsOverrides {
+                    form_descriptor: Some(sk_form),
+                    view: None,
+                });
+            let msg = build_signature_message_product(SignatureMessageConstructorParamsOverrides {
+                form_descriptor: Some(msg_form),
                 view: None,
             });
-        let msg = build_signature_message_product(SignatureMessageConstructorParamsOverrides {
-            form_descriptor: Some(msg_form),
-            view: None,
-        });
-        let sign_input = build_signature_sign_input(SignatureSignInputOverrides {
-            signing_material: Some(SigningMaterialSlot::SingleUse(su_call)),
-            message: Some(msg),
-        });
-        let call_params = build_signature_call_params(SignatureCallParamsOverrides {
-            identifier: Some(id),
-            plan_params: Some(plan_params),
-        });
-        let call_payload = build_signature_call_payload(SignatureCallPayloadOverrides {
-            idempotency_key: Some(exec_key),
-            input: Some(SignatureCallInput::Sign(sign_input)),
-        });
-        let err = poll_ready(call_signature(&deps, call_params, call_payload))?
-            .err()
-            .ok_or(label)?;
-        sign_results.push((
-            label,
-            id,
-            blamed_slot,
-            su_expected_err,
-            su_expected_rec,
-            err,
-        ));
-    }
+            let sign_input = build_signature_sign_input(SignatureSignInputOverrides {
+                signing_material: Some(SigningMaterialSlot::SingleUse(su_call)),
+                message: Some(msg),
+            });
+            let call_params = build_signature_call_params(SignatureCallParamsOverrides {
+                identifier: Some(id),
+                plan_params: Some(plan_params),
+            });
+            let call_payload = build_signature_call_payload(SignatureCallPayloadOverrides {
+                idempotency_key: Some(exec_key),
+                input: Some(SignatureCallInput::Sign(sign_input)),
+            });
+            let err = poll_ready(call_signature(&deps, call_params, call_payload))?
+                .err()
+                .ok_or(label)?;
+            sign_results.push((
+                label,
+                id,
+                blamed_slot,
+                su_expected_err,
+                su_expected_rec,
+                err,
+            ));
+        }
 
-    let mut verify_results = Vec::new();
-    for (label, id, plan_params, vk_form, msg_form, sig_form, blamed_slot) in verify_cases {
-        let vk = build_verifying_key_product(VerifyingKeyConstructorParamsOverrides {
-            form_descriptor: Some(vk_form),
-            view: None,
-        });
-        let msg = build_signature_message_product(SignatureMessageConstructorParamsOverrides {
-            form_descriptor: Some(msg_form),
-            view: None,
-        });
-        let sig = build_digital_signature_product(DigitalSignatureConstructorParamsOverrides {
-            form_descriptor: Some(sig_form),
-            view: None,
-        });
-        let verify_input = build_signature_verify_input(SignatureVerifyInputOverrides {
-            verifying_key: Some(vk),
-            message: Some(msg),
-            signature: Some(sig),
-        });
-        let call_params = build_signature_call_params(SignatureCallParamsOverrides {
-            identifier: Some(id),
-            plan_params: Some(plan_params),
-        });
-        let call_payload = build_signature_call_payload(SignatureCallPayloadOverrides {
-            idempotency_key: Some(exec_key),
-            input: Some(SignatureCallInput::Verify(verify_input)),
-        });
-        let err = poll_ready(call_signature(&deps, call_params, call_payload))?
-            .err()
-            .ok_or(label)?;
-        verify_results.push((label, id, blamed_slot, err));
-    }
+        let mut verify_results = Vec::new();
+        for (label, id, plan_params, vk_form, msg_form, sig_form, blamed_slot) in verify_cases {
+            let vk = build_verifying_key_product(VerifyingKeyConstructorParamsOverrides {
+                form_descriptor: Some(vk_form),
+                view: None,
+            });
+            let msg = build_signature_message_product(SignatureMessageConstructorParamsOverrides {
+                form_descriptor: Some(msg_form),
+                view: None,
+            });
+            let sig = build_digital_signature_product(DigitalSignatureConstructorParamsOverrides {
+                form_descriptor: Some(sig_form),
+                view: None,
+            });
+            let verify_input = build_signature_verify_input(SignatureVerifyInputOverrides {
+                verifying_key: Some(vk),
+                message: Some(msg),
+                signature: Some(sig),
+            });
+            let call_params = build_signature_call_params(SignatureCallParamsOverrides {
+                identifier: Some(id),
+                plan_params: Some(plan_params),
+            });
+            let call_payload = build_signature_call_payload(SignatureCallPayloadOverrides {
+                idempotency_key: Some(exec_key),
+                input: Some(SignatureCallInput::Verify(verify_input)),
+            });
+            let err = poll_ready(call_signature(&deps, call_params, call_payload))?
+                .err()
+                .ok_or(label)?;
+            verify_results.push((label, id, blamed_slot, err));
+        }
+
+        Ok((sign_results, verify_results))
+    });
+    let (sign_results, verify_results) = act_res?;
 
     // Assert
     for (label, id, blamed_slot, su_expected_err, su_expected_rec, err) in sign_results {
@@ -447,10 +448,7 @@ fn call_signature_refuses_operation_and_slot_form_mismatches_before_port_delegat
         assert_eq!(err, expected_err, "case: {label}");
     }
 
-    let telemetry = bundle
-        .store
-        .lock()
-        .map_err(|_| "telemetry mutex poisoned")?;
+    let telemetry = store.lock().map_err(|_| "telemetry mutex poisoned")?;
     assert_eq!(telemetry.events.len(), 8);
     assert!(telemetry.events.iter().all(|ev| ev.level == Level::WARN));
     assert!(

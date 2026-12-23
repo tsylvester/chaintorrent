@@ -182,6 +182,8 @@ mod test_producer_contract;
 mod test_reference_fixtures;
 #[cfg(test)]
 mod test_reference_port;
+#[cfg(test)]
+mod test_telemetry;
 
 use tracing::Instrument;
 

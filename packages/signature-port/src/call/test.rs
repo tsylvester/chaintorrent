@@ -1,20 +1,15 @@
-//! Shared thread-local `tracing` telemetry harness, deterministic reference [`ISignaturePort`] double, and unit tests for [`super`] debug formatting, projections, and closed-set ordering (`CR-03`).
+//! Shared future polling helper and unit tests for [`super`] debug formatting, projections, and closed-set ordering (`CR-03`).
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Debug;
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::task::{Context, Poll, Waker};
 
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
 };
 use protocol_products::key_commitment::SignatureSchemeId;
-use tracing::field::{Field, Visit};
-use tracing::span::{Attributes, Id, Record};
-use tracing::{Event, Level, Metadata, Subscriber};
 
 use crate::acceptance::{
     SignatureEmittedOutputForm, SignatureInputForms, SignatureSignInputForms,
@@ -57,150 +52,6 @@ pub(super) fn poll_ready<T>(
         }
     }
     Err("test future did not resolve within 16 polls".into())
-}
-
-#[derive(Clone, Debug, Default)]
-pub(super) struct CapturedSpanRecord {
-    pub(super) name: String,
-    pub(super) fields: BTreeMap<String, String>,
-    pub(super) enter_count: usize,
-    pub(super) exit_count: usize,
-}
-
-#[derive(Clone, Debug)]
-pub(super) struct CapturedEventRecord {
-    pub(super) level: Level,
-    pub(super) active_span_name: Option<String>,
-    pub(super) fields: BTreeMap<String, String>,
-}
-
-#[derive(Debug, Default)]
-pub(super) struct TelemetryStore {
-    pub(super) spans: BTreeMap<u64, CapturedSpanRecord>,
-    pub(super) entered_stack: Vec<u64>,
-    pub(super) events: Vec<CapturedEventRecord>,
-}
-
-struct FieldMapVisitor<'a>(&'a mut BTreeMap<String, String>);
-
-impl Visit for FieldMapVisitor<'_> {
-    fn record_str(&mut self, field: &Field, value: &str) {
-        self.0.insert(field.name().to_owned(), value.to_owned());
-    }
-
-    fn record_u128(&mut self, field: &Field, value: u128) {
-        self.0.insert(field.name().to_owned(), value.to_string());
-    }
-
-    fn record_u64(&mut self, field: &Field, value: u64) {
-        self.0.insert(field.name().to_owned(), value.to_string());
-    }
-
-    fn record_i64(&mut self, field: &Field, value: i64) {
-        self.0.insert(field.name().to_owned(), value.to_string());
-    }
-
-    fn record_bool(&mut self, field: &Field, value: bool) {
-        self.0.insert(field.name().to_owned(), value.to_string());
-    }
-
-    fn record_debug(&mut self, field: &Field, value: &dyn Debug) {
-        self.0.insert(field.name().to_owned(), format!("{value:?}"));
-    }
-}
-
-pub(super) struct ThreadLocalTelemetrySubscriber {
-    next_id: AtomicU64,
-    pub(super) store: Arc<Mutex<TelemetryStore>>,
-}
-
-pub(super) struct TelemetryCaptureBundle {
-    pub(super) subscriber: ThreadLocalTelemetrySubscriber,
-    pub(super) store: Arc<Mutex<TelemetryStore>>,
-}
-
-impl ThreadLocalTelemetrySubscriber {
-    pub(super) fn new_bundle() -> TelemetryCaptureBundle {
-        let store = Arc::new(Mutex::new(TelemetryStore::default()));
-        TelemetryCaptureBundle {
-            subscriber: Self {
-                next_id: AtomicU64::new(1),
-                store: Arc::clone(&store),
-            },
-            store,
-        }
-    }
-}
-
-impl Subscriber for ThreadLocalTelemetrySubscriber {
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        true
-    }
-
-    fn new_span(&self, span: &Attributes<'_>) -> Id {
-        let raw_id = self.next_id.fetch_add(1, Ordering::Relaxed);
-        let mut fields = BTreeMap::new();
-        span.record(&mut FieldMapVisitor(&mut fields));
-        if let Ok(mut guard) = self.store.lock() {
-            guard.spans.insert(
-                raw_id,
-                CapturedSpanRecord {
-                    name: span.metadata().name().to_owned(),
-                    fields,
-                    enter_count: 0,
-                    exit_count: 0,
-                },
-            );
-        }
-        Id::from_u64(raw_id)
-    }
-
-    fn record(&self, span: &Id, values: &Record<'_>) {
-        if let Ok(mut guard) = self.store.lock()
-            && let Some(entry) = guard.spans.get_mut(&span.into_u64())
-        {
-            values.record(&mut FieldMapVisitor(&mut entry.fields));
-        }
-    }
-
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-
-    fn event(&self, event: &Event<'_>) {
-        let mut fields = BTreeMap::new();
-        event.record(&mut FieldMapVisitor(&mut fields));
-        if let Ok(mut guard) = self.store.lock() {
-            let active_span_name = guard
-                .entered_stack
-                .last()
-                .and_then(|id| guard.spans.get(id))
-                .map(|s| s.name.clone());
-            guard.events.push(CapturedEventRecord {
-                level: *event.metadata().level(),
-                active_span_name,
-                fields,
-            });
-        }
-    }
-
-    fn enter(&self, span: &Id) {
-        let id = span.into_u64();
-        if let Ok(mut guard) = self.store.lock() {
-            if let Some(entry) = guard.spans.get_mut(&id) {
-                entry.enter_count = entry.enter_count.saturating_add(1);
-            }
-            guard.entered_stack.push(id);
-        }
-    }
-
-    fn exit(&self, span: &Id) {
-        let id = span.into_u64();
-        if let Ok(mut guard) = self.store.lock() {
-            if let Some(entry) = guard.spans.get_mut(&id) {
-                entry.exit_count = entry.exit_count.saturating_add(1);
-            }
-            let _popped = guard.entered_stack.pop();
-        }
-    }
 }
 
 /// Covers: CR-03, BRANCH-CALL-DEBUG-SECRET-FREE

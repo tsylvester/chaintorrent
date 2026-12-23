@@ -1,2 +1,4 @@
-    Checking concrete-hashing-blake3-bao v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-blake3-bao-settings\packages\concrete-hashing-blake3-bao)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.56s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-signature-port-telemetry\packages\signature-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.22s
