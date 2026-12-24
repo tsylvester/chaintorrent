@@ -1,28 +1,26 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
-     Running unittests src\lib.rs (.agent\worktrees\wt-7\target\debug\deps\concrete_signature_secp256k1-f7a40fa19801510c.exe)
+   Compiling concrete-envelope-elgamal-bls12-381-arkworks v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\concrete-envelope-elgamal-bls12-381-arkworks)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.68s
+     Running unittests src\lib.rs (.agent\worktrees\impl-redb-declaration\target\debug\deps\concrete_envelope_elgamal_bls12_381_arkworks-cff7c0f3e259c0e4.exe)
 
-running 21 tests
-test concrete::test_sign_validation_refusals::sign_runtime_defense_in_depth_refuses_pq_rotation_and_disallowed_layer_context ... ok
-test concrete::test::concrete_constructor_accessors_constants_and_params_total_order ... ok
-test concrete::test_verify_branches::verify_runtime_defense_in_depth_refuses_pq_rotation_and_disallowed_layer_context ... ok
-test concrete::test_verify_crypto_and_success::verify_wraps_verification_product_construction_failure_as_pre_effect_failure ... ok
-test concrete::test_sign_pre_effect_failures::sign_pre_effect_signing_product_and_custody_failures_recover_single_use ... ok
-test concrete::test_sign_validation_refusals::sign_refuses_context_outside_declared_bounds_and_disallowed_signer_commitment ... ok
-test concrete::test_sign_branches::sign_refuses_unaccepted_receipt_forms_and_recovers_single_use_material ... ok
-test concrete::test_sign_crypto_and_success::sign_refuses_invalid_scalar_and_key_commitment_mismatch ... ok
-test concrete::test_verify_branches::verify_wraps_verifying_key_message_and_signature_receipt_decode_failures ... ok
-test concrete::test_sign_branches::sign_wraps_key_and_message_receipt_decode_failures_and_recovers_single_use ... ok
-test concrete::test::telemetry_capture_records_required_spans_and_secret_free_success_events ... ok
-test concrete::test_verify_branches::verify_refuses_unaccepted_receipt_forms_ahead_of_decode ... ok
-test concrete::test_verify_validation_refusals::verify_refuses_invalid_verifying_key_encodings_and_commitment_mismatch ... ok
-test concrete::test_verify_crypto_and_success::verify_refuses_invalid_signature_encoding_high_s_and_crypto_rejection ... ok
-test concrete::test_contract_and_vectors::wycheproof_secp256k1_sha256_vectors_and_rfc6979_deterministic_parity ... ok
-test concrete::test_verify_validation_refusals::verify_refuses_context_bounds_exclusion_and_cross_slot_mismatches ... ok
-test concrete::test_substitutions::cross_domain_truncated_context_replay_nonce_and_x33_rotation_substitutions_fail_closed ... ok
-test concrete::test_sign_crypto_and_success::sign_succeeds_across_custody_modes_all_three_message_forms_and_three_commitment_widths ... ok
-test concrete::test_verify_crypto_and_success::verify_succeeds_across_three_key_widths_three_message_forms_and_canonical_65b_trailers ... ok
-test concrete::test_contract_and_vectors::secp256k1_passes_signature_port_producer_contract_runner ... ok
-test concrete::test_contract_and_vectors::secp256k1_passes_signature_port_consumer_contract_runner ... ok
+running 18 tests
+test concrete::test::concrete_try_new_refuses_missing_deps_and_backend_init_failure ... ok
+test concrete::test::concrete_try_new_refuses_incompatible_hashing_declarations ... ok
+test concrete::test::concrete_try_new_valid_accessors_and_secret_free_debug ... ok
+test concrete::test_keygen::generate_keys_refuses_resume_by_key_and_unaccepted_forms ... ok
+test concrete::test_keygen::generate_keys_refuses_malformed_input_receipts_and_seed_bounds ... ok
+test concrete::test_keygen_faults::generate_keys_preserves_inner_errors_and_maps_algebra_and_encode_failures ... ok
+test concrete::test_unwrap::unwrap_refuses_malformed_input_receipts ... ok
+test concrete::test_wrap::wrap_refuses_malformed_and_mismatched_input_receipts_recovering_coins ... ok
+test concrete::test_verify_pop::verify_pop_refuses_malformed_input_receipts ... ok
+test concrete::test_contracts_and_telemetry::concrete_emits_secret_free_tracing_spans_and_outcome_events ... ok
+test concrete::test_wrap_faults::wrap_recovers_coins_on_group_trivial_target_hashing_and_encode_commit_failures ... ok
+test concrete::test_verify_pop_algebra::verify_pop_refuses_binding_swaps_hashing_faults_off_curve_and_invalid_schnorr ... ok
+test concrete::test_wrap::wrap_succeeds_commits_coins_and_refuses_resume_and_unaccepted_forms_recovering_coins ... ok
+test concrete::test_verify_pop::verify_pop_succeeds_and_refuses_resume_and_unaccepted_forms ... ok
+test concrete::test_unwrap::unwrap_round_trips_memory_only_credentials_and_refuses_resume_and_unaccepted_forms ... ok
+test concrete::test_keygen::generate_keys_succeeds_deterministically_with_fresh_pop_nonces ... ok
+test concrete::test_unwrap_faults::unwrap_refuses_binding_keypair_hashing_trivial_credential_degenerate_key_and_encode ... ok
+test concrete::test_contracts_and_telemetry::concrete_passes_envelope_port_producer_and_consumer_contracts ... ok
 
-test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.07s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 1.35s
 

@@ -1,10 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
-   Doc-tests concrete_signature_secp256k1
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+   Doc-tests concrete_envelope_elgamal_bls12_381_arkworks
 
 running 2 tests
-test packages\concrete-signature-secp256k1\src\concrete\interface.rs - concrete::interface::Secp256k1ConcreteParams (line 25) ... ok
-test packages\concrete-signature-secp256k1\src\concrete\interface.rs - concrete::interface::Secp256k1Concrete (line 90) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\concrete\interface.rs - concrete::interface::ElgamalBls12_381ArkworksConcreteInitError (line 91) ... ok
+test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\concrete\interface.rs - concrete::interface::ElgamalBls12_381ArkworksConcrete (line 194) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.09s
 
-all doctests ran in 2.09s; merged doctests compilation took 1.95s
+all doctests ran in 2.61s; merged doctests compilation took 2.27s

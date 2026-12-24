@@ -270,3 +270,297 @@
     test,
     doc = "Test-only instrumentation capture integration: [`telemetry_capture::capture`]."
 )]
+
+mod acceptance_map;
+mod inner_ports;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod op_keygen_and_pop;
+mod op_unwrap;
+mod op_verify_pop;
+mod op_wrap_and_unwrap;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts_and_telemetry;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_keygen;
+#[cfg(test)]
+mod test_keygen_faults;
+#[cfg(test)]
+mod test_unwrap;
+#[cfg(test)]
+mod test_unwrap_faults;
+#[cfg(test)]
+mod test_verify_pop;
+#[cfg(test)]
+mod test_verify_pop_algebra;
+#[cfg(test)]
+mod test_wrap;
+#[cfg(test)]
+mod test_wrap_faults;
+
+use std::error::Error;
+use std::fmt;
+
+use envelope_port::declaration::{
+    EnvelopeIdentifier, EnvelopeMemberDeclaration, EnvelopeOperation,
+};
+use envelope_port::port::{
+    EnvelopeGenerateKeysCallFuture, EnvelopeGenerateKeysParams, EnvelopeGenerateKeysPayload,
+    EnvelopeUnwrapCallFuture, EnvelopeUnwrapParams, EnvelopeUnwrapPayload,
+    EnvelopeVerifyPopCallFuture, EnvelopeVerifyPopParams, EnvelopeVerifyPopPayload,
+    EnvelopeWrapCallFuture, EnvelopeWrapParams, EnvelopeWrapPayload, IEnvelopePort,
+};
+use hash_to_scalar_capability::keccak256_scalar::{
+    Keccak256ScalarHasher, Keccak256ScalarHasherConstructorParams,
+};
+use hash_to_scalar_capability::scalar_hash_trait::HashToScalarAlgorithmId;
+use pairing_capability::bls12_381_arkworks::{
+    Bls12_381ArkworksCapability, Bls12_381ArkworksConstructorParams,
+};
+use pairing_capability::pairing_trait::PairingCurveIdentifier;
+use pairing_protocol_capability::elgamal_envelope::{
+    ElGamalEnvelopeCapability, ElGamalEnvelopeCapabilityConstructorParams,
+};
+use tracing::Instrument;
+
+use crate::declaration::ElgamalBls12_381ArkworksDeclaration;
+use crate::settings::ElgamalBls12_381ArkworksSettings;
+
+use self::acceptance_map::is_hashing_member_compatible;
+use self::telemetry::{
+    TelemetryTimer, build_concrete_span, emit_generate_keys_outcome, emit_unwrap_outcome,
+    emit_verify_pop_outcome, emit_wrap_outcome,
+};
+
+pub use self::interface::{
+    ELGAMAL_BLS12_381_CONCRETE_SPAN_NAME, ELGAMAL_BLS12_381_KEYGEN_SCALAR_X_CHILD_LABEL,
+    ELGAMAL_BLS12_381_KEYGEN_SCALAR_X_DOMAIN_TAG, ELGAMAL_BLS12_381_KEYGEN_SCALAR_Y_CHILD_LABEL,
+    ELGAMAL_BLS12_381_KEYGEN_SCALAR_Y_DOMAIN_TAG, ELGAMAL_BLS12_381_POP_NONCE_K1_CHILD_LABEL,
+    ELGAMAL_BLS12_381_POP_NONCE_K2_CHILD_LABEL, ELGAMAL_BLS12_381_PUBLIC_KEY_DIGEST_CHILD_LABEL,
+    ELGAMAL_BLS12_381_PUBLIC_KEY_DIGEST_DOMAIN_TAG, ELGAMAL_BLS12_381_PUBLIC_KEY_PREIMAGE_BYTES,
+    ELGAMAL_BLS12_381_WIDE_SCALAR_BYTES, ElgamalBls12_381ArkworksConcrete,
+    ElgamalBls12_381ArkworksConcreteConstructorParams, ElgamalBls12_381ArkworksConcreteInitError,
+    ElgamalBls12_381ArkworksConcreteTryNewReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ElgamalBls12_381ArkworksConcreteConstructorParamsOverrides,
+    build_elgamal_bls12_381_arkworks_concrete,
+    build_elgamal_bls12_381_arkworks_concrete_constructor_params,
+};
+
+impl fmt::Display for ElgamalBls12_381ArkworksConcreteInitError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let member = EnvelopeIdentifier::ElgamalBls12_381Arkworks.name();
+        match self {
+            Self::MissingEntropy { expected } => write!(
+                f,
+                "envelope concrete `{member}` requires registered inner entropy member `{}`",
+                expected.name()
+            ),
+            Self::AbsentHashing { expected } => write!(
+                f,
+                "envelope concrete `{member}` requires registered inner hashing member `{}`",
+                expected.name()
+            ),
+            Self::IncompatibleHashingDeclaration { member: hashing } => write!(
+                f,
+                "envelope concrete `{member}` rejected incompatible inner hashing declaration for `{}`",
+                hashing.name()
+            ),
+            Self::BackendCapabilityInit => write!(
+                f,
+                "envelope concrete `{member}` algebraic backend capability initialization failed"
+            ),
+        }
+    }
+}
+
+impl Error for ElgamalBls12_381ArkworksConcreteInitError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        None
+    }
+}
+
+impl ElgamalBls12_381ArkworksConcrete {
+    /// Validates inner `entropy-port` and `hashing-port` collaborator registrations and constructs a stateless `Send + Sync + 'static` [`ElgamalBls12_381ArkworksConcrete`] (`CR-04`, `LC-08`).
+    pub fn try_new(
+        params: ElgamalBls12_381ArkworksConcreteConstructorParams,
+    ) -> ElgamalBls12_381ArkworksConcreteTryNewReturn {
+        Self::try_init_with_expected_suite(
+            params,
+            PairingCurveIdentifier::Bls12_381,
+            HashToScalarAlgorithmId::Keccak256,
+        )
+    }
+
+    pub(super) fn try_init_with_expected_suite(
+        params: ElgamalBls12_381ArkworksConcreteConstructorParams,
+        expected_curve: PairingCurveIdentifier,
+        expected_scalar_hash_algorithm: HashToScalarAlgorithmId,
+    ) -> ElgamalBls12_381ArkworksConcreteTryNewReturn {
+        let expected_entropy = params.declaration.inner_selections().entropy().identifier();
+        if !params.entropy_deps.members.contains_key(&expected_entropy) {
+            return Err(ElgamalBls12_381ArkworksConcreteInitError::MissingEntropy {
+                expected: expected_entropy,
+            });
+        }
+        let expected_hashing = params.declaration.inner_selections().hashing();
+        let Some(hashing_member) = params
+            .hashing_deps
+            .members
+            .get(&expected_hashing.identifier())
+        else {
+            return Err(ElgamalBls12_381ArkworksConcreteInitError::AbsentHashing {
+                expected: expected_hashing.identifier(),
+            });
+        };
+        if !is_hashing_member_compatible(expected_hashing, &hashing_member.declaration) {
+            return Err(
+                ElgamalBls12_381ArkworksConcreteInitError::IncompatibleHashingDeclaration {
+                    member: expected_hashing.identifier(),
+                },
+            );
+        }
+        let pairing = Bls12_381ArkworksCapability::try_new(Bls12_381ArkworksConstructorParams)
+            .map_err(|_| ElgamalBls12_381ArkworksConcreteInitError::BackendCapabilityInit)?;
+        let scalar_hash = Keccak256ScalarHasher::new(Keccak256ScalarHasherConstructorParams);
+        let capability =
+            ElGamalEnvelopeCapability::try_new(ElGamalEnvelopeCapabilityConstructorParams {
+                expected_curve,
+                expected_scalar_hash_algorithm,
+                pairing,
+                scalar_hash,
+            })
+            .map_err(|_| ElgamalBls12_381ArkworksConcreteInitError::BackendCapabilityInit)?;
+        Ok(Self {
+            declaration: params.declaration,
+            entropy_deps: params.entropy_deps,
+            hashing_deps: params.hashing_deps,
+            capability,
+        })
+    }
+
+    /// Borrows the bound static [`ElgamalBls12_381ArkworksDeclaration`] (`CR-04`).
+    #[must_use]
+    pub const fn declaration(&self) -> &ElgamalBls12_381ArkworksDeclaration {
+        &self.declaration
+    }
+
+    /// Borrows the embedded [`EnvelopeMemberDeclaration`] (`CR-04`).
+    #[must_use]
+    pub const fn member_declaration(&self) -> &EnvelopeMemberDeclaration {
+        self.declaration.member_declaration()
+    }
+
+    /// Returns the admitted zero-setting [`ElgamalBls12_381ArkworksSettings`] (`CR-04`).
+    #[must_use]
+    pub const fn settings(&self) -> ElgamalBls12_381ArkworksSettings {
+        self.declaration.settings()
+    }
+
+    /// Returns the fixed [`EnvelopeIdentifier::ElgamalBls12_381Arkworks`] member identifier (`CR-04`).
+    #[must_use]
+    pub const fn identifier(&self) -> EnvelopeIdentifier {
+        EnvelopeIdentifier::ElgamalBls12_381Arkworks
+    }
+}
+
+impl fmt::Debug for ElgamalBls12_381ArkworksConcrete {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ElgamalBls12_381ArkworksConcrete")
+            .field("member", &self.identifier())
+            .field("declaration", &self.declaration)
+            .field("entropy_deps", &self.entropy_deps)
+            .field("hashing_deps", &self.hashing_deps)
+            .finish()
+    }
+}
+
+impl IEnvelopePort for ElgamalBls12_381ArkworksConcrete {
+    fn generate_keys<'a>(
+        &'a self,
+        params: EnvelopeGenerateKeysParams,
+        payload: EnvelopeGenerateKeysPayload,
+    ) -> EnvelopeGenerateKeysCallFuture<'a> {
+        let span = build_concrete_span(payload.idempotency_key, EnvelopeOperation::GenerateKeys);
+        Box::pin(
+            async move {
+                let timer = TelemetryTimer::start();
+                let outcome = self
+                    .execute_generate_keys(params, payload)
+                    .await
+                    .map_err(|boxed| *boxed);
+                emit_generate_keys_outcome(timer.elapsed_micros(), &outcome);
+                outcome
+            }
+            .instrument(span),
+        )
+    }
+
+    fn verify_pop<'a>(
+        &'a self,
+        params: EnvelopeVerifyPopParams,
+        payload: EnvelopeVerifyPopPayload,
+    ) -> EnvelopeVerifyPopCallFuture<'a> {
+        let span = build_concrete_span(payload.idempotency_key, EnvelopeOperation::VerifyPop);
+        Box::pin(
+            async move {
+                let timer = TelemetryTimer::start();
+                let outcome = self
+                    .execute_verify_pop(params, payload)
+                    .await
+                    .map_err(|boxed| *boxed);
+                emit_verify_pop_outcome(timer.elapsed_micros(), &outcome);
+                outcome
+            }
+            .instrument(span),
+        )
+    }
+
+    fn wrap<'a>(
+        &'a self,
+        params: EnvelopeWrapParams,
+        payload: EnvelopeWrapPayload,
+    ) -> EnvelopeWrapCallFuture<'a> {
+        let span = build_concrete_span(payload.idempotency_key, EnvelopeOperation::Wrap);
+        Box::pin(
+            async move {
+                let timer = TelemetryTimer::start();
+                let outcome = self
+                    .execute_wrap(params, payload)
+                    .await
+                    .map_err(|boxed| *boxed);
+                emit_wrap_outcome(timer.elapsed_micros(), &outcome);
+                outcome
+            }
+            .instrument(span),
+        )
+    }
+
+    fn unwrap<'a>(
+        &'a self,
+        params: EnvelopeUnwrapParams,
+        payload: EnvelopeUnwrapPayload,
+    ) -> EnvelopeUnwrapCallFuture<'a> {
+        let span = build_concrete_span(payload.idempotency_key, EnvelopeOperation::Unwrap);
+        Box::pin(
+            async move {
+                let timer = TelemetryTimer::start();
+                let outcome = self
+                    .execute_unwrap(params, payload)
+                    .await
+                    .map_err(|boxed| *boxed);
+                emit_unwrap_outcome(timer.elapsed_micros(), &outcome);
+                outcome
+            }
+            .instrument(span),
+        )
+    }
+}
