@@ -1,3 +1,3 @@
     Blocking waiting for file lock on package cache
-    Checking concrete-proof-schnorr-bls12-381-arkworks v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-operator-escalation-port-telemetry\packages\concrete-proof-schnorr-bls12-381-arkworks)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.00s
+    Checking concrete-chain-forms-pq v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\concrete-chain-forms-pq)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.58s

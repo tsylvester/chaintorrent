@@ -19,6 +19,7 @@ members = [
     "packages/claim-verifier-port",
     "packages/clock-port",
     "packages/concrete-chain-forms-evm",
+    "packages/concrete-chain-forms-pq",
     "packages/concrete-cipher-aes-256-ctr",
     "packages/concrete-envelope-elgamal-bls12-381-arkworks",
     "packages/concrete-hashing-blake3-bao",

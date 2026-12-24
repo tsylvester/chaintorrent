@@ -1077,6 +1077,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "concrete-chain-forms-pq"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "canonical-codec",
+ "chain-forms-port",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "telemetry-capture",
+ "tiny-keccak",
+ "tracing",
+]
+
+[[package]]
 name = "concrete-cipher-aes-256-ctr"
 version = "0.1.0"
 dependencies = [
