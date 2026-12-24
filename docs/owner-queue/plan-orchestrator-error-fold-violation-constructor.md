@@ -5,8 +5,8 @@
 - **Blocks:**
   - `packages/plan-orchestrator/src/declaration_graph` (`generate` / `implement` / `node: plan-orchestrator/declaration_graph`)
   - `packages/plan-orchestrator/src/fold` (`generate` / `implement` / `node: plan-orchestrator/fold`)
-- **Status:** `proposed`
-- **Resolution:** pending owner review and release (`Status: released`).
+- **Status:** `released`
+- **Resolution:** approved and released by owner for immediate execution.
 
 ## Discovery Summary
 
