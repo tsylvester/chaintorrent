@@ -183,7 +183,7 @@ pub(super) fn assert_call_accepted(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v2, BRANCH-CONSUMER-CONTRACT-ZERO-CASE-BUDGET-REFUSED
+/// // Covers: CR-02@v3, BRANCH-CONSUMER-CONTRACT-ZERO-CASE-BUDGET-REFUSED
 /// // Contract: run_hashing_consumer_contract refuses generated_cases_per_check == 0 ahead of executing cases.
 /// // Arrange: a stub IHashingPort, built consumer-contract deps, and generated_cases_per_check 0.
 /// // Act: invoke run_hashing_consumer_contract.

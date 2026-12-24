@@ -1,36 +1,28 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-   Compiling plan-orchestrator v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\plan-orchestrator)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.47s
-   Doc-tests plan_orchestrator
+   Compiling hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\hashing-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.71s
+   Doc-tests hashing_port
 
-running 25 tests
-test packages\plan-orchestrator\src\declaration_graph\mod.rs - declaration_graph::check_declaration_graph_cycles (line 303) ... ok
-test packages\plan-orchestrator\src\error\interface_fold_refusals.rs - error::interface_fold_refusals::ValidatedFoldCompositionRefusalDetail (line 152) ... ok
-test packages\plan-orchestrator\src\error\interface.rs - error::interface::OrchestratorFailureDisposition (line 176) ... ok
-test packages\plan-orchestrator\src\declaration_graph\interface_static.rs - declaration_graph::interface_static::StaticMemberDeclarationSet (line 161) ... ok
-test packages\plan-orchestrator\src\declaration_graph\interface_envelope.rs - declaration_graph::interface_envelope::CollectedChainServiceDeclarations (line 74) ... ok
-test packages\plan-orchestrator\src\error\interface_fold_refusals.rs - error::interface_fold_refusals::BoundedStageCyclePath (line 94) ... ok
-test packages\plan-orchestrator\src\error\interface.rs - error::interface::OrchestratorFamilyIdentifier (line 24) ... ok
-test packages\plan-orchestrator\src\declaration_graph\interface.rs - declaration_graph::interface::DeclaredInnerSelections (line 115) ... ok
-test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ConfigurationRefusal (line 316) ... ok
-test packages\plan-orchestrator\src\declaration_graph\interface.rs - declaration_graph::interface::DeclarationOriginKind (line 28) ... ok
-test packages\plan-orchestrator\src\error\interface_fold_refusals.rs - error::interface_fold_refusals::BoundedFamilyCyclePath (line 22) ... ok
-test packages\plan-orchestrator\src\error\interface.rs - error::interface::StageId (line 293) ... ok
-test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::AdmittedDocumentByteLength (line 80) ... ok
-test packages\plan-orchestrator\src\error\interface.rs - error::interface::SlotName (line 335) ... ok
-test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ServiceDeclarationRefusal (line 363) ... ok
-test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::DocumentByteCeilingExceedance (line 27) ... ok
-test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::CompositionRefusal (line 533) ... ok
-test packages\plan-orchestrator\src\error\interface_runtime.rs - error::interface_runtime::OrchestratorError (line 104) ... ok
-test packages\plan-orchestrator\src\plan_intake\interface.rs - plan_intake::interface::PlanDocumentByteCeiling (line 185) ... ok
-test packages\plan-orchestrator\src\plan_intake\interface.rs - plan_intake::interface::PlanDocumentVersion (line 115) ... ok
-test packages\plan-orchestrator\src\plan_intake\interface.rs - plan_intake::interface::PlanName (line 231) ... ok
-test packages\plan-orchestrator\src\plan_intake\interface_document.rs - plan_intake::interface_document::PlanCompatibilityReleaseBinding (line 23) ... ok
-test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ValidatedIntakeConfigurationRefusalDetail (line 195) ... ok
-test packages\plan-orchestrator\src\plan_intake\interface_selection.rs - plan_intake::interface_selection::AdmittedMemberSelection (line 56) ... ok
-test packages\plan-orchestrator\src\plan_intake\mod.rs - plan_intake::admit_plan_document (line 279) ... ok
+running 19 tests
+test packages\hashing-port\src\error\interface.rs - error::interface::HashingDisposition (line 24) ... ok
+test packages\hashing-port\src\declaration\interface.rs - declaration::interface::HashingByteInputRole (line 122) ... ok
+test packages\hashing-port\src\call\interface.rs - call::interface::HashingCallMember (line 17) ... ok
+test packages\hashing-port\src\error\interface.rs - error::interface::HashingError (line 312) ... ok
+test packages\hashing-port\src\call\interface.rs - call::interface::HashingCallParams (line 100) ... ok
+test packages\hashing-port\src\error\interface.rs - error::interface::HashingReceiptSlot (line 86) ... ok
+test packages\hashing-port\src\port\interface.rs - port::interface::HashingInvocationKind (line 16) ... ok
+test packages\hashing-port\src\declaration\interface_products.rs - declaration::interface_products::HashingSingleUseInputProduct (line 219) ... ok
+test packages\hashing-port\src\call\mod.rs - call::call_hashing (line 379) ... ok
+test packages\hashing-port\src\acceptance\mod.rs - acceptance::accept_hashing_forms (line 194) ... ok
+test packages\hashing-port\src\declaration\interface.rs - declaration::interface::HashingDomainTag (line 340) ... ok
+test packages\hashing-port\src\declaration\interface.rs - declaration::interface::HashingIdentifier (line 69) ... ok
+test packages\hashing-port\src\declaration\interface_products.rs - declaration::interface_products::HashingByteInputProduct (line 76) ... ok
+test packages\hashing-port\src\port\interface.rs - port::interface::HashingPortPayload (line 194) ... ok
+test packages\hashing-port\src\port\interface.rs - port::interface::HashingPortParams (line 56) ... ok
+test packages\hashing-port\src\declaration\interface_products.rs - declaration::interface_products::HashingVerifiedBytesProduct (line 444) ... ok
+test packages\hashing-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::HashingMemberDeclaration (line 420) ... ok
+test packages\hashing-port\src\acceptance\interface.rs - acceptance::interface::HashingCompositionRefusal (line 42) ... ok
+test packages\hashing-port\src\port\interface.rs - port::interface::IHashingPort (line 358) ... ok
 
-test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
-all doctests ran in 10.33s; merged doctests compilation took 9.66s
+all doctests ran in 2.21s; merged doctests compilation took 2.02s

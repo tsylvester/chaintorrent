@@ -1,6 +1,6 @@
 //! Unit tests proving [`super::call_hashing`] `"hashing_port.call"` `tracing::info_span!` correlation fields and
 //! secret-free structured `tracing::warn!` outcome events across pre-dispatch member-selection, receipt-acceptance,
-//! and `ResumeByKey` branches.
+//! and `ResumeByKey` branches via [`telemetry_capture::capture::arm`].
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
@@ -18,6 +18,7 @@ use boundary_wrappers::single_use_wrapper::{
     SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapperConstructorParamsOverrides,
     build_single_use_wrapper,
 };
+use telemetry_capture::capture::{ArmCaptureParams, CapturedTelemetry, RecordedEvent, arm};
 use tracing::Level;
 
 use crate::declaration::{
@@ -43,17 +44,69 @@ use crate::port::{
 
 use super::test_call_dispatch::FixedOutcomePort;
 use super::test_reference_port::ReferenceTestHashingPort;
-use super::test_telemetry_harness::{CallTelemetrySubscriber, ExpectedSpanFields};
 use super::{
     HashingCallDepsOverrides, HashingCallMemberOverrides, HashingCallParamsOverrides,
     build_hashing_call_deps, build_hashing_call_member, build_hashing_call_params, call_hashing,
 };
 
-/// Covers: CR-02@v2, CR-11, BRANCH-CALL-UNSELECTED-MEMBER
+fn assert_hashing_call_span_and_event<'a>(
+    captured: &'a CapturedTelemetry,
+    expected_run_key: &str,
+    expected_stage_id: &str,
+    expected_member_id: &str,
+    expected_operation_kind: &str,
+    expected_invocation_kind: &str,
+) -> &'a RecordedEvent {
+    assert_eq!(captured.spans.len(), 1);
+    let span = &captured.spans[0];
+    assert_eq!(span.name, "hashing_port.call");
+    assert_eq!(span.level, Level::INFO);
+    assert!(
+        span.target == "hashing_port::call" || span.target.starts_with("hashing_port::call::"),
+        "unexpected span target: {}",
+        span.target
+    );
+    assert_eq!(span.parent_span_id, None);
+    assert_eq!(span.enter_count, 1);
+    assert_eq!(span.exit_count, 1);
+    for (key, expected_val) in [
+        ("run_key", expected_run_key),
+        ("stage_id", expected_stage_id),
+        ("member_id", expected_member_id),
+        ("operation_kind", expected_operation_kind),
+        ("invocation_kind", expected_invocation_kind),
+    ] {
+        assert_eq!(
+            span.field(key),
+            Some(expected_val),
+            "span field mismatch on {key}"
+        );
+    }
+    assert_eq!(span.fields.len(), 5);
+
+    assert_eq!(captured.events.len(), 1);
+    let event = &captured.events[0];
+    assert!(
+        event.target == "hashing_port::call" || event.target.starts_with("hashing_port::call::"),
+        "unexpected event target: {}",
+        event.target
+    );
+    assert_eq!(event.parent_span_id, Some(span.id));
+    assert!(
+        event
+            .field("duration_micros")
+            .and_then(|value| value.parse::<u64>().ok())
+            .is_some(),
+        "event must record numeric duration_micros"
+    );
+    event
+}
+
+/// Covers: CR-02@v3, CR-11@v2, BRANCH-CALL-UNSELECTED-MEMBER@v2
 /// Contract: call_hashing emits a structured tracing::warn! event inside "hashing_port.call" carrying duration_micros, disposition "value_refusal", cause_kind "refusal_detail", refusal_detail "unselected_identifier", refused_member_id "blake3_bao", unconsumed_single_use_count 1, and zero cause_member_id or secret leakage when the requested member is absent or mismatched.
-/// Arrange: empty HashingCallDeps, StageExecution StageIdempotencyKey (0x12 correlation_id, 0x34 stage_identity_digest), Blake3Bao DigestBytes64 call carrying single-use secret "UNSELECTED_SU_SECRET", and CallTelemetrySubscriber.
-/// Act: invoke call_hashing inside CallTelemetrySubscriber::capture.
-/// Assert: returns whole-equal ValueRefusal UnselectedIdentifier { Blake3Bao } error recovering the unconsumed SingleUseWrapper by move, and emits one "hashing_port.call" INFO span and one child WARN event with exact unselected_identifier metadata and zero leaked secret bytes.
+/// Arrange: empty HashingCallDeps, StageExecution StageIdempotencyKey (0x12 correlation_id, 0x34 stage_identity_digest), and a Blake3Bao DigestBytes64 call carrying single-use secret "UNSELECTED_SU_SECRET".
+/// Act: arm telemetry_capture::capture::arm for target "hashing_port::call" with max_records 8, invoke call_hashing, and finish the CaptureGuard.
+/// Assert: returns whole-equal ValueRefusal UnselectedIdentifier { Blake3Bao } error recovering the unconsumed SingleUseWrapper by move, and CapturedTelemetry holds one "hashing_port.call" INFO span and one child WARN event with exact unselected_identifier metadata and zero leaked secret bytes.
 #[test]
 fn call_hashing_emits_warn_event_in_span_on_unselected_member_with_single_use_count() {
     // Arrange
@@ -135,7 +188,6 @@ fn call_hashing_emits_warn_event_in_span_on_unselected_member_with_single_use_co
             unconsumed_single_use_inputs: vec![expected_check_su],
         },
     });
-    let subscriber = CallTelemetrySubscriber::new();
     let expected_run_key = "12".repeat(CORRELATION_ID_BYTE_LENGTH);
     let expected_stage_id = format!(
         "stage_execution:{}",
@@ -143,30 +195,27 @@ fn call_hashing_emits_warn_event_in_span_on_unselected_member_with_single_use_co
     );
 
     // Act
-    let err = subscriber
-        .capture(|| call_hashing(&deps, params, payload))
-        .expect_err("unselected member must fail");
+    let guard = arm(ArmCaptureParams {
+        targets: vec!["hashing_port::call".to_owned()],
+        max_records: 8_usize,
+    });
+    let err = call_hashing(&deps, params, payload).expect_err("unselected member must fail");
+    let captured = guard.finish();
 
     // Assert
     assert_eq!(err, expected_err);
     assert_eq!(err.into_unconsumed_single_use_inputs(), vec![expected_su]);
-    let event = subscriber.take_single_span_and_event(&ExpectedSpanFields {
-        run_key: &expected_run_key,
-        stage_id: &expected_stage_id,
-        member_id: "blake3_bao",
-        operation_kind: "digest_bytes64",
-        invocation_kind: "fresh",
-    });
-    assert_eq!(event.level, Level::WARN);
-    assert_eq!(
-        event
-            .fields
-            .u64_fields
-            .get("unconsumed_single_use_count")
-            .copied(),
-        Some(1)
+    let event = assert_hashing_call_span_and_event(
+        &captured,
+        &expected_run_key,
+        &expected_stage_id,
+        "blake3_bao",
+        "digest_bytes64",
+        "fresh",
     );
-    assert!(!event.fields.str_fields.contains_key("cause_member_id"));
+    assert_eq!(event.level, Level::WARN);
+    assert_eq!(event.field("unconsumed_single_use_count"), Some("1"));
+    assert_eq!(event.field("cause_member_id"), None);
     for (k, v) in [
         ("outcome", "err"),
         ("disposition", "value_refusal"),
@@ -174,22 +223,22 @@ fn call_hashing_emits_warn_event_in_span_on_unselected_member_with_single_use_co
         ("refusal_detail", "unselected_identifier"),
         ("refused_member_id", "blake3_bao"),
     ] {
-        assert_eq!(
-            event.fields.str_fields.get(k).map(String::as_str),
-            Some(v),
-            "warn field {k}"
-        );
+        assert_eq!(event.field(k), Some(v), "warn field {k}");
     }
-    for val in event.fields.str_fields.values() {
+    for val in captured.spans[0]
+        .fields
+        .values()
+        .chain(event.fields.values())
+    {
         assert!(!val.contains("UNSELECTED_SU_SECRET"));
     }
 } // call_hashing_emits_warn_event_in_span_on_unselected_member_with_single_use_count
 
-/// Covers: CR-02@v2, CR-11, BRANCH-CALL-RECEIPT-ACCEPTANCE-REFUSAL
+/// Covers: CR-02@v3, CR-11@v2, BRANCH-CALL-RECEIPT-ACCEPTANCE-REFUSAL@v2
 /// Contract: call_hashing emits a structured tracing::warn! event inside "hashing_port.call" carrying receipt_form_refusal slot and received_form descriptor metadata with absent expected_form and unconsumed_single_use_count ahead of any port call when accept_hashing_forms refuses a Fresh input form.
 /// Arrange: CtMerkle FixedOutcomePort, StageExecution StageIdempotencyKey, one CommitMerkle PayloadBytes role-mismatch call, and one confidential single-use DigestBytes64 call targeting public output.
-/// Act: invoke call_hashing on each pre-dispatch refusal inside its own CallTelemetrySubscriber scope.
-/// Assert: both calls return whole-equal ReceiptFormRefusal ValueRefusal errors (recovering the single-use wrapper by move on DigestBytes64); CommitMerkle records refusal_slot_kind "input_slot", refusal_slot_target "payload_bytes", received_form_kind "byte_input", unconsumed_single_use_count 0, and no expected_form; DigestBytes64 records refusal_slot_kind "stage_input_envelope", refusal_slot_target "digest_bytes64", received_form_kind "stage_input", unconsumed_single_use_count 1, and zero leaked secret bytes.
+/// Act: arm telemetry_capture::capture::arm (targets ["hashing_port::call"], max_records 8), invoke each pre-dispatch refusal, and finish each CaptureGuard before arming the next.
+/// Assert: both calls return whole-equal ReceiptFormRefusal ValueRefusal errors (recovering the single-use wrapper by move on DigestBytes64); CommitMerkle records refusal_slot_kind "input_slot", refusal_slot_target "payload_bytes", received_form_kind "byte_input", unconsumed_single_use_count "0", and no expected_form; DigestBytes64 records refusal_slot_kind "stage_input_envelope", refusal_slot_target "digest_bytes64", received_form_kind "stage_input", unconsumed_single_use_count "1", and zero leaked secret bytes.
 #[test]
 fn call_hashing_emits_warn_event_in_span_on_slot_and_envelope_receipt_refusals() {
     // Arrange
@@ -240,7 +289,6 @@ fn call_hashing_emits_warn_event_in_span_on_slot_and_envelope_receipt_refusals()
             unconsumed_single_use_inputs: Vec::new(),
         },
     });
-    let slot_sub = CallTelemetrySubscriber::new();
 
     let su_secret_form = SecretFormDescriptor::EntropyDraw {
         declared_byte_length: 16,
@@ -314,21 +362,27 @@ fn call_hashing_emits_warn_event_in_span_on_slot_and_envelope_receipt_refusals()
             unconsumed_single_use_inputs: vec![expected_check_su],
         },
     });
-    let env_sub = CallTelemetrySubscriber::new();
 
     // Act
-    let slot_err = slot_sub
-        .capture(|| {
-            call_hashing(
-                &deps,
-                build_hashing_call_params(Default::default()),
-                slot_payload,
-            )
-        })
-        .expect_err("slot receipt refusal must fail");
-    let env_err = env_sub
-        .capture(|| call_hashing(&deps, env_params, env_payload))
+    let slot_guard = arm(ArmCaptureParams {
+        targets: vec!["hashing_port::call".to_owned()],
+        max_records: 8_usize,
+    });
+    let slot_err = call_hashing(
+        &deps,
+        build_hashing_call_params(Default::default()),
+        slot_payload,
+    )
+    .expect_err("slot receipt refusal must fail");
+    let slot_captured = slot_guard.finish();
+
+    let env_guard = arm(ArmCaptureParams {
+        targets: vec!["hashing_port::call".to_owned()],
+        max_records: 8_usize,
+    });
+    let env_err = call_hashing(&deps, env_params, env_payload)
         .expect_err("envelope receipt refusal must fail");
+    let env_captured = env_guard.finish();
 
     // Assert
     assert_eq!(slot_err, expected_slot_err);
@@ -337,29 +391,18 @@ fn call_hashing_emits_warn_event_in_span_on_slot_and_envelope_receipt_refusals()
         env_err.into_unconsumed_single_use_inputs(),
         vec![expected_su]
     );
-    let slot_event = slot_sub.take_single_span_and_event(&ExpectedSpanFields {
-        run_key: &expected_run_key,
-        stage_id: &expected_stage_id,
-        member_id: "ct_merkle",
-        operation_kind: "commit_merkle",
-        invocation_kind: "fresh",
-    });
+    let slot_event = assert_hashing_call_span_and_event(
+        &slot_captured,
+        &expected_run_key,
+        &expected_stage_id,
+        "ct_merkle",
+        "commit_merkle",
+        "fresh",
+    );
     assert_eq!(slot_event.level, Level::WARN);
-    assert_eq!(
-        slot_event
-            .fields
-            .u64_fields
-            .get("unconsumed_single_use_count")
-            .copied(),
-        Some(0)
-    );
-    assert!(!slot_event.fields.str_fields.contains_key("expected_form"));
-    assert!(
-        !slot_event
-            .fields
-            .str_fields
-            .contains_key("expected_form_kind")
-    );
+    assert_eq!(slot_event.field("unconsumed_single_use_count"), Some("0"));
+    assert_eq!(slot_event.field("expected_form"), None);
+    assert_eq!(slot_event.field("expected_form_kind"), None);
     let expected_byte_summary = HashingSlotForm::ByteInput(bad_role_form).to_string();
     for (k, v) in [
         ("outcome", "err"),
@@ -371,29 +414,19 @@ fn call_hashing_emits_warn_event_in_span_on_slot_and_envelope_receipt_refusals()
         ("received_form_kind", "byte_input"),
         ("received_form", expected_byte_summary.as_str()),
     ] {
-        assert_eq!(
-            slot_event.fields.str_fields.get(k).map(String::as_str),
-            Some(v),
-            "slot event field {k}"
-        );
+        assert_eq!(slot_event.field(k), Some(v), "slot event field {k}");
     }
 
-    let env_event = env_sub.take_single_span_and_event(&ExpectedSpanFields {
-        run_key: &expected_run_key,
-        stage_id: &expected_stage_id,
-        member_id: "ct_merkle",
-        operation_kind: "digest_bytes64",
-        invocation_kind: "fresh",
-    });
-    assert_eq!(env_event.level, Level::WARN);
-    assert_eq!(
-        env_event
-            .fields
-            .u64_fields
-            .get("unconsumed_single_use_count")
-            .copied(),
-        Some(1)
+    let env_event = assert_hashing_call_span_and_event(
+        &env_captured,
+        &expected_run_key,
+        &expected_stage_id,
+        "ct_merkle",
+        "digest_bytes64",
+        "fresh",
     );
+    assert_eq!(env_event.level, Level::WARN);
+    assert_eq!(env_event.field("unconsumed_single_use_count"), Some("1"));
     for (k, v) in [
         ("refusal_detail", "receipt_form_refusal"),
         ("refusal_slot_kind", "stage_input_envelope"),
@@ -401,21 +434,21 @@ fn call_hashing_emits_warn_event_in_span_on_slot_and_envelope_receipt_refusals()
         ("received_form_kind", "stage_input"),
         ("received_form", expected_env_received.as_str()),
     ] {
-        assert_eq!(
-            env_event.fields.str_fields.get(k).map(String::as_str),
-            Some(v),
-            "env event field {k}"
-        );
+        assert_eq!(env_event.field(k), Some(v), "env event field {k}");
     }
-    for val in env_event.fields.str_fields.values() {
+    for val in env_captured.spans[0]
+        .fields
+        .values()
+        .chain(env_event.fields.values())
+    {
         assert!(!val.contains("RECEIPT_SU_SECRT"));
     }
 } // call_hashing_emits_warn_event_in_span_on_slot_and_envelope_receipt_refusals
 
-/// Covers: CR-02@v2, BRANCH-CALL-RESUME-BY-KEY-PORT-REFUSAL-OR-FAIL-CLOSED
+/// Covers: CR-02@v3, BRANCH-CALL-RESUME-BY-KEY-PORT-REFUSAL-OR-FAIL-CLOSED@v2
 /// Contract: call_hashing records invocation_kind "resume_by_key" on the "hashing_port.call" span and emits a structured tracing::warn! event both when a conforming member refuses ResumeByKey (cause_kind "member_source", cause_member_id "ct_merkle") and when a non-conforming member returns Ok(output) (cause_kind "refusal_detail", refusal_slot_kind "stage_output_envelope", expected_form None).
-/// Arrange: CtMerkle ReferenceTestHashingPort, rogue FixedOutcomePort returning Ok(default output), AuditCustodyResponse call params, ResumeByKey payloads, and two CallTelemetrySubscriber instances.
-/// Act: invoke call_hashing with ResumeByKey against both deps maps inside their subscriber scopes.
+/// Arrange: CtMerkle ReferenceTestHashingPort, rogue FixedOutcomePort returning Ok(default output), AuditCustodyResponse call params, and ResumeByKey payloads.
+/// Act: arm telemetry_capture::capture::arm (targets ["hashing_port::call"], max_records 8), invoke call_hashing with ResumeByKey against each deps map, and finish each CaptureGuard before arming the next.
 /// Assert: conforming call returns whole-equal PreEffectMember ValueRefusal downcasting to HashingSyntheticMemberError(AuditCustodyResponse, 400) and emits WARN with cause_kind "member_source" and cause_member_id "ct_merkle"; rogue Ok call returns whole-equal StageOutputEnvelope ReceiptFormRefusal and emits WARN with cause_kind "refusal_detail", refusal_detail "receipt_form_refusal", refusal_slot_kind "stage_output_envelope", refusal_slot_target "audit_custody_response", and absent expected_form.
 #[test]
 fn call_hashing_emits_warn_event_in_span_on_resume_by_key_member_error_and_fail_closed_output() {
@@ -489,34 +522,37 @@ fn call_hashing_emits_warn_event_in_span_on_resume_by_key_member_error_and_fail_
         "stage_execution:{}",
         "22".repeat(STAGE_IDENTITY_DIGEST_BYTE_LENGTH)
     );
-    let sub_a = CallTelemetrySubscriber::new();
-    let sub_b = CallTelemetrySubscriber::new();
 
     // Act
-    let err_a = sub_a
-        .capture(|| {
-            call_hashing(
-                &conforming_deps,
-                params.clone(),
-                build_hashing_port_payload(HashingPortPayloadOverrides {
-                    idempotency_key: None,
-                    envelope: Some(HashingInvocationEnvelope::ResumeByKey),
-                }),
-            )
-        })
-        .expect_err("conforming ResumeByKey must fail");
-    let err_b = sub_b
-        .capture(|| {
-            call_hashing(
-                &rogue_deps,
-                params,
-                build_hashing_port_payload(HashingPortPayloadOverrides {
-                    idempotency_key: None,
-                    envelope: Some(HashingInvocationEnvelope::ResumeByKey),
-                }),
-            )
-        })
-        .expect_err("rogue ResumeByKey Ok output must fail closed");
+    let guard_a = arm(ArmCaptureParams {
+        targets: vec!["hashing_port::call".to_owned()],
+        max_records: 8_usize,
+    });
+    let err_a = call_hashing(
+        &conforming_deps,
+        params.clone(),
+        build_hashing_port_payload(HashingPortPayloadOverrides {
+            idempotency_key: None,
+            envelope: Some(HashingInvocationEnvelope::ResumeByKey),
+        }),
+    )
+    .expect_err("conforming ResumeByKey must fail");
+    let captured_a = guard_a.finish();
+
+    let guard_b = arm(ArmCaptureParams {
+        targets: vec!["hashing_port::call".to_owned()],
+        max_records: 8_usize,
+    });
+    let err_b = call_hashing(
+        &rogue_deps,
+        params,
+        build_hashing_port_payload(HashingPortPayloadOverrides {
+            idempotency_key: None,
+            envelope: Some(HashingInvocationEnvelope::ResumeByKey),
+        }),
+    )
+    .expect_err("rogue ResumeByKey Ok output must fail closed");
+    let captured_b = guard_b.finish();
 
     // Assert
     assert_eq!(err_a, expected_conforming_err);
@@ -525,31 +561,31 @@ fn call_hashing_emits_warn_event_in_span_on_resume_by_key_member_error_and_fail_
         Some(&expected_member_source)
     );
     assert_eq!(err_b, expected_rogue_err);
-    let expected_span = ExpectedSpanFields {
-        run_key: &expected_run_key,
-        stage_id: &expected_stage_id,
-        member_id: "ct_merkle",
-        operation_kind: "audit_custody_response",
-        invocation_kind: "resume_by_key",
-    };
-    let ev_a = sub_a.take_single_span_and_event(&expected_span);
+    let ev_a = assert_hashing_call_span_and_event(
+        &captured_a,
+        &expected_run_key,
+        &expected_stage_id,
+        "ct_merkle",
+        "audit_custody_response",
+        "resume_by_key",
+    );
     assert_eq!(ev_a.level, Level::WARN);
-    assert_eq!(
-        ev_a.fields.str_fields.get("cause_kind").map(String::as_str),
-        Some("member_source")
-    );
-    assert_eq!(
-        ev_a.fields
-            .str_fields
-            .get("cause_member_id")
-            .map(String::as_str),
-        Some("ct_merkle")
-    );
-    assert!(!ev_a.fields.str_fields.contains_key("refusal_detail"));
+    assert_eq!(ev_a.field("unconsumed_single_use_count"), Some("0"));
+    assert_eq!(ev_a.field("cause_kind"), Some("member_source"));
+    assert_eq!(ev_a.field("cause_member_id"), Some("ct_merkle"));
+    assert_eq!(ev_a.field("refusal_detail"), None);
 
-    let ev_b = sub_b.take_single_span_and_event(&expected_span);
+    let ev_b = assert_hashing_call_span_and_event(
+        &captured_b,
+        &expected_run_key,
+        &expected_stage_id,
+        "ct_merkle",
+        "audit_custody_response",
+        "resume_by_key",
+    );
     assert_eq!(ev_b.level, Level::WARN);
-    assert!(!ev_b.fields.str_fields.contains_key("expected_form"));
+    assert_eq!(ev_b.field("unconsumed_single_use_count"), Some("0"));
+    assert_eq!(ev_b.field("expected_form"), None);
     for (k, v) in [
         ("cause_kind", "refusal_detail"),
         ("refusal_detail", "receipt_form_refusal"),
@@ -558,10 +594,6 @@ fn call_hashing_emits_warn_event_in_span_on_resume_by_key_member_error_and_fail_
         ("received_form_kind", "stage_output"),
         ("received_form", expected_rogue_summary.as_str()),
     ] {
-        assert_eq!(
-            ev_b.fields.str_fields.get(k).map(String::as_str),
-            Some(v),
-            "rogue resume field {k}"
-        );
+        assert_eq!(ev_b.field(k), Some(v), "rogue resume field {k}");
     }
 } // call_hashing_emits_warn_event_in_span_on_resume_by_key_member_error_and_fail_closed_output

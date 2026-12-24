@@ -15,7 +15,7 @@ use crate::port::{HashingPortPayload, SharedHashingPort};
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v2, BRANCH-CALL-DIAGNOSTICS-SECRET-FREE
+/// // Covers: CR-02@v3, BRANCH-CALL-DIAGNOSTICS-SECRET-FREE
 /// // Contract: HashingCallMember formats declaration metadata alone via Debug without requiring Debug on dyn IHashingPort or touching secret material.
 /// // Arrange: a non-Debug IHashingPort implementer and a CtMerkle HashingMemberDeclaration.
 /// // Act: construct HashingCallMember and format it via std::fmt::Debug.
@@ -98,7 +98,7 @@ pub struct HashingCallDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-CALL-PARAMS-PROJECTIONS
+/// // Covers: CR-02@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-CALL-PARAMS-PROJECTIONS
 /// // Contract: HashingCallParams orders deterministically by identifier then plan_params and projects identifier, operation_kind, and into_port_params.
 /// // Arrange: CtMerkle and Blake3Bao HashingCallParams values over AuditCustodyResponse.
 /// // Act: compare CtMerkle against Blake3Bao, query identifier and operation_kind, and consume into_port_params.

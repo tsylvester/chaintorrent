@@ -184,8 +184,6 @@ mod test_reference_port;
 mod test_reference_port_digest;
 #[cfg(test)]
 mod test_reference_port_streaming;
-#[cfg(test)]
-mod test_telemetry_harness;
 
 use std::fmt::{Debug, Formatter};
 
@@ -379,7 +377,7 @@ fn execute_call_hashing(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v2, CR-11, BRANCH-CALL-DISPATCH-SUCCESS, BRANCH-CALL-UNSELECTED-MEMBER
+/// // Covers: CR-02@v3, CR-11@v2, BRANCH-CALL-DISPATCH-SUCCESS@v2, BRANCH-CALL-UNSELECTED-MEMBER@v2
 /// // Contract: call_hashing dispatches accepted Fresh calls to the selected member returning Ok(output) and refuses unwired identifiers with ValueRefusal UnselectedIdentifier.
 /// // Arrange: a CtMerkle stub port returning a PlaintextAbsent CommitMerkle root product, HashingCallDeps wiring CtMerkle alone, and CtMerkle and unwired Blake3Bao CommitMerkle calls.
 /// // Act: invoke call_hashing for CtMerkle and for unwired Blake3Bao.

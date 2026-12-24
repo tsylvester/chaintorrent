@@ -12,7 +12,7 @@ use crate::port::{HashingPortPayload, SharedHashingPort};
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-CONTRACT-CHECK-SPELLING-AND-WIRE-CODE
+/// // Covers: CR-02@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-CONTRACT-CHECK-SPELLING-AND-WIRE-CODE
 /// // Contract: HashingProducerContractCheck::ALL ascends in Ord and nonzero wire_code order 1..=4 and maps every variant to a distinct canonical snake-case spelling.
 /// // Arrange: HashingProducerContractCheck::ALL.
 /// // Act: project (name, wire_code) across ALL and verify adjacent strict ordering.
@@ -126,7 +126,7 @@ pub type HashingProducerContractFn = fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v2, CR-11, BRANCH-CLOSED-SET-ORDER, BRANCH-CONTRACT-CHECK-SPELLING-AND-WIRE-CODE
+/// // Covers: CR-02@v3, CR-11@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-CONTRACT-CHECK-SPELLING-AND-WIRE-CODE
 /// // Contract: HashingConsumerContractCheck::ALL and HashingConsumerRegressionExpectation::ALL ascend in Ord and nonzero wire_code order.
 /// // Arrange: HashingConsumerContractCheck::ALL and HashingConsumerRegressionExpectation::ALL.
 /// // Act: project (name, wire_code) across both closed sets.

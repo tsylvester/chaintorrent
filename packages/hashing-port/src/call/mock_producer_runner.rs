@@ -342,7 +342,7 @@ where
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v2, BRANCH-PRODUCER-CONTRACT-ZERO-CASE-BUDGET-REFUSED
+/// // Covers: CR-02@v3, BRANCH-PRODUCER-CONTRACT-ZERO-CASE-BUDGET-REFUSED
 /// // Contract: run_hashing_producer_contract refuses a zero generated_cases_per_operation budget ahead of running cases.
 /// // Arrange: a stub IHashingPort, built producer-contract deps, and generated_cases_per_operation 0.
 /// // Act: invoke run_hashing_producer_contract.

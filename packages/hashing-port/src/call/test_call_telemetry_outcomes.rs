@@ -1,6 +1,6 @@
 //! Unit tests proving [`super::call_hashing`] `"hashing_port.call"` `tracing::info_span!` and secret-free structured
 //! `tracing::info!` and `tracing::warn!` outcome telemetry across dispatch success, surfaced member/refusal errors, and
-//! emitted output-form mismatch refusal.
+//! emitted output-form mismatch refusal via [`telemetry_capture::capture::arm`].
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
@@ -22,6 +22,7 @@ use boundary_wrappers::single_use_wrapper::{
     build_single_use_wrapper,
 };
 use protocol_products::merkle_commitment::{MerkleCodecKind, MerkleOutboardForm, MerkleRootForm};
+use telemetry_capture::capture::{ArmCaptureParams, CapturedTelemetry, RecordedEvent, arm};
 use tracing::Level;
 
 use crate::declaration::{
@@ -43,11 +44,63 @@ use crate::port::{
 
 use super::test_call_dispatch::FixedOutcomePort;
 use super::test_reference_port::ReferenceTestHashingPort;
-use super::test_telemetry_harness::{CallTelemetrySubscriber, ExpectedSpanFields};
 use super::{
     HashingCallDepsOverrides, HashingCallMemberOverrides, HashingCallParamsOverrides,
     build_hashing_call_deps, build_hashing_call_member, build_hashing_call_params, call_hashing,
 };
+
+fn assert_hashing_call_span_and_event<'a>(
+    captured: &'a CapturedTelemetry,
+    expected_run_key: &str,
+    expected_stage_id: &str,
+    expected_member_id: &str,
+    expected_operation_kind: &str,
+    expected_invocation_kind: &str,
+) -> &'a RecordedEvent {
+    assert_eq!(captured.spans.len(), 1);
+    let span = &captured.spans[0];
+    assert_eq!(span.name, "hashing_port.call");
+    assert_eq!(span.level, Level::INFO);
+    assert!(
+        span.target == "hashing_port::call" || span.target.starts_with("hashing_port::call::"),
+        "unexpected span target: {}",
+        span.target
+    );
+    assert_eq!(span.parent_span_id, None);
+    assert_eq!(span.enter_count, 1);
+    assert_eq!(span.exit_count, 1);
+    for (key, expected_val) in [
+        ("run_key", expected_run_key),
+        ("stage_id", expected_stage_id),
+        ("member_id", expected_member_id),
+        ("operation_kind", expected_operation_kind),
+        ("invocation_kind", expected_invocation_kind),
+    ] {
+        assert_eq!(
+            span.field(key),
+            Some(expected_val),
+            "span field mismatch on {key}"
+        );
+    }
+    assert_eq!(span.fields.len(), 5);
+
+    assert_eq!(captured.events.len(), 1);
+    let event = &captured.events[0];
+    assert!(
+        event.target == "hashing_port::call" || event.target.starts_with("hashing_port::call::"),
+        "unexpected event target: {}",
+        event.target
+    );
+    assert_eq!(event.parent_span_id, Some(span.id));
+    assert!(
+        event
+            .field("duration_micros")
+            .and_then(|value| value.parse::<u64>().ok())
+            .is_some(),
+        "event must record numeric duration_micros"
+    );
+    event
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct SecretBearingMemberError(&'static str);
@@ -81,11 +134,11 @@ impl IHashingPort for QueuedErrorPort {
     }
 }
 
-/// Covers: CR-02@v2, CR-11, BRANCH-CALL-DISPATCH-SUCCESS
+/// Covers: CR-02@v3, CR-11@v2, BRANCH-CALL-DISPATCH-SUCCESS@v2
 /// Contract: call_hashing enters the "hashing_port.call" info_span carrying (run_key, stage_id, member_id, operation_kind, invocation_kind) and emits a secret-free structured tracing::info! completion event on Ok(output) carrying duration_micros, operation_kind, output_form_kind, and the closed HashingSlotForm::StageOutput(output.form()) descriptor summary without leaking raw secret or single-use bytes.
-/// Arrange: CtMerkle ReferenceTestHashingPort, InnerFamilyCall StageIdempotencyKey (0xAB correlation_id, 0xCD stage_identity_digest), confidential single-use DigestBytes64 call carrying ASCII secret "TOP_SECRET_SU_PAYLOAD_01", and CallTelemetrySubscriber.
-/// Act: invoke call_hashing inside CallTelemetrySubscriber::capture.
-/// Assert: call returns Ok(output), one "hashing_port.call" INFO span is entered and exited once with lowercase-hex run_key and stage_id, zero Debug fields, and one child INFO event records outcome "ok", duration_micros, operation_kind "digest_bytes64", output_form_kind "stage_output", and exact HashingSlotForm::StageOutput(output.form()) summary with zero raw secret bytes.
+/// Arrange: CtMerkle ReferenceTestHashingPort, InnerFamilyCall StageIdempotencyKey (0xAB correlation_id, 0xCD stage_identity_digest), and a confidential single-use DigestBytes64 call carrying ASCII secret "TOP_SECRET_SU_PAYLOAD_01".
+/// Act: arm telemetry_capture::capture::arm (targets ["hashing_port::call"], max_records 8), invoke call_hashing, and finish the CaptureGuard.
+/// Assert: call returns Ok(output), CapturedTelemetry holds one "hashing_port.call" INFO span entered and exited once with lowercase-hex run_key and stage_id, and one child INFO event recording outcome "ok", duration_micros, operation_kind "digest_bytes64", output_form_kind "stage_output", and exact HashingSlotForm::StageOutput(output.form()) summary with zero raw secret bytes.
 #[test]
 fn call_hashing_emits_secret_free_info_span_and_completion_event_on_dispatch_success() {
     // Arrange
@@ -154,7 +207,6 @@ fn call_hashing_emits_secret_free_info_span_and_completion_event_on_dispatch_suc
             },
         )),
     });
-    let subscriber = CallTelemetrySubscriber::new();
     let expected_run_key = "ab".repeat(CORRELATION_ID_BYTE_LENGTH);
     let expected_stage_id = format!(
         "inner_family_call:{}",
@@ -162,33 +214,39 @@ fn call_hashing_emits_secret_free_info_span_and_completion_event_on_dispatch_suc
     );
 
     // Act
-    let output = subscriber
-        .capture(|| call_hashing(&deps, params, payload))
+    let guard = arm(ArmCaptureParams {
+        targets: vec!["hashing_port::call".to_owned()],
+        max_records: 8_usize,
+    });
+    let output = call_hashing(&deps, params, payload)
         .expect("accepted confidential single-use DigestBytes64 succeeds");
+    let captured = guard.finish();
 
     // Assert
     let expected_output_summary = HashingSlotForm::StageOutput(output.form()).to_string();
-    let event = subscriber.take_single_span_and_event(&ExpectedSpanFields {
-        run_key: &expected_run_key,
-        stage_id: &expected_stage_id,
-        member_id: "ct_merkle",
-        operation_kind: "digest_bytes64",
-        invocation_kind: "fresh",
-    });
+    let event = assert_hashing_call_span_and_event(
+        &captured,
+        &expected_run_key,
+        &expected_stage_id,
+        "ct_merkle",
+        "digest_bytes64",
+        "fresh",
+    );
     assert_eq!(event.level, Level::INFO);
+    assert_eq!(event.fields.len(), 5);
     for (k, v) in [
         ("outcome", "ok"),
         ("operation_kind", "digest_bytes64"),
         ("output_form_kind", "stage_output"),
         ("output_form", expected_output_summary.as_str()),
     ] {
-        assert_eq!(
-            event.fields.str_fields.get(k).map(String::as_str),
-            Some(v),
-            "info field {k}"
-        );
+        assert_eq!(event.field(k), Some(v), "info field {k}");
     }
-    for val in event.fields.str_fields.values() {
+    for val in captured.spans[0]
+        .fields
+        .values()
+        .chain(event.fields.values())
+    {
         assert!(!val.contains("TOP_SECRET_SU_PAYLOAD_01"));
     }
 } // call_hashing_emits_secret_free_info_span_and_completion_event_on_dispatch_success
@@ -205,17 +263,17 @@ struct RefusalTelemetryCase {
 struct RefusalTelemetryOutcome {
     surfaced_err: HashingError,
     expected_err: HashingError,
-    subscriber: Arc<CallTelemetrySubscriber>,
+    captured: CapturedTelemetry,
     expected_disposition: &'static str,
     expected_refusal_detail: &'static str,
     expected_replayed_version: Option<&'static str>,
     expected_replayed_outcome_kind: Option<&'static str>,
 }
 
-/// Covers: CR-02@v2, CR-11, BRANCH-CALL-MEMBER-ERROR-SURFACED
+/// Covers: CR-02@v3, CR-11@v2, BRANCH-CALL-MEMBER-ERROR-SURFACED@v2
 /// Contract: call_hashing emits a secret-free structured tracing::warn! event on surfaced port errors without dumping opaque MemberSource error strings and records canonical metadata across ReplayedFailure, LiveLeaseConflict, KeyPayloadMismatch, and AlreadyClaimedSingleUseOutput refusal details.
 /// Arrange: QueuedErrorPort wired under CtMerkle, one default opaque MemberSource call carrying "OPAQUE_MEMBER_SECRET_MARKER", and four queued family-level RefusalDetail errors (ReplayedFailure, LiveLeaseConflict, KeyPayloadMismatch, AlreadyClaimedSingleUseOutput).
-/// Act: invoke call_hashing across all five error origins inside dedicated CallTelemetrySubscriber scopes.
+/// Act: arm telemetry_capture::capture::arm (targets ["hashing_port::call"], max_records 8) around each of the five error origins, finishing each CaptureGuard before arming the next.
 /// Assert: every surfaced error equals its whole expected HashingError, opaque MemberSource downcasts by reference to SecretBearingMemberError("OPAQUE_MEMBER_SECRET_MARKER") while its WARN event records cause_kind "member_source" and cause_member_id "ct_merkle" with zero "OPAQUE_MEMBER_SECRET_MARKER" leakage, and the four RefusalDetail events record their canonical refusal_detail, replayed_record_version "v1", and replayed_outcome_kind "observed_service_settlement".
 #[test]
 fn call_hashing_emits_secret_free_warn_telemetry_across_member_source_and_refusal_details() {
@@ -236,13 +294,6 @@ fn call_hashing_emits_secret_free_warn_telemetry_across_member_source_and_refusa
         "stage_execution:{}",
         "22".repeat(STAGE_IDENTITY_DIGEST_BYTE_LENGTH)
     );
-    let expected_span = ExpectedSpanFields {
-        run_key: &expected_run_key,
-        stage_id: &expected_stage_id,
-        member_id: "ct_merkle",
-        operation_kind: "commit_merkle",
-        invocation_kind: "fresh",
-    };
     let expected_member_source = SecretBearingMemberError("OPAQUE_MEMBER_SECRET_MARKER");
     let expected_member_err = HashingError::new(HashingErrorConstructorParams {
         origin: HashingErrorOrigin::PreEffectMember {
@@ -252,7 +303,6 @@ fn call_hashing_emits_secret_free_warn_telemetry_across_member_source_and_refusa
             unconsumed_single_use_inputs: Vec::new(),
         },
     });
-    let member_sub = CallTelemetrySubscriber::new();
     let observed_envelope =
         build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
             payload: Some(SettlementOutcomePayload::ObservedSettlement(
@@ -340,32 +390,36 @@ fn call_hashing_emits_secret_free_warn_telemetry_across_member_source_and_refusa
     ];
 
     // Act
-    let member_err = member_sub
-        .capture(|| {
-            call_hashing(
-                &deps,
-                build_hashing_call_params(Default::default()),
-                build_hashing_port_payload(Default::default()),
-            )
-        })
-        .expect_err("opaque member error must surface");
+    let member_guard = arm(ArmCaptureParams {
+        targets: vec!["hashing_port::call".to_owned()],
+        max_records: 8_usize,
+    });
+    let member_err = call_hashing(
+        &deps,
+        build_hashing_call_params(Default::default()),
+        build_hashing_port_payload(Default::default()),
+    )
+    .expect_err("opaque member error must surface");
+    let member_captured = member_guard.finish();
+
     let mut refusal_outcomes = Vec::with_capacity(refusal_cases.len());
     for case in refusal_cases {
         *queued.next_error.lock().expect("queued mutex") = Some(case.queued_err);
-        let subscriber = CallTelemetrySubscriber::new();
-        let surfaced_err = subscriber
-            .capture(|| {
-                call_hashing(
-                    &deps,
-                    build_hashing_call_params(Default::default()),
-                    build_hashing_port_payload(Default::default()),
-                )
-            })
-            .expect_err("queued refusal error must surface");
+        let guard = arm(ArmCaptureParams {
+            targets: vec!["hashing_port::call".to_owned()],
+            max_records: 8_usize,
+        });
+        let surfaced_err = call_hashing(
+            &deps,
+            build_hashing_call_params(Default::default()),
+            build_hashing_port_payload(Default::default()),
+        )
+        .expect_err("queued refusal error must surface");
+        let captured = guard.finish();
         refusal_outcomes.push(RefusalTelemetryOutcome {
             surfaced_err,
             expected_err: case.expected_err,
-            subscriber,
+            captured,
             expected_disposition: case.expected_disposition,
             expected_refusal_detail: case.expected_refusal_detail,
             expected_replayed_version: case.expected_replayed_version,
@@ -379,27 +433,40 @@ fn call_hashing_emits_secret_free_warn_telemetry_across_member_source_and_refusa
         member_err.downcast_member_source::<SecretBearingMemberError>(),
         Some(&expected_member_source)
     );
-    let member_ev = member_sub.take_single_span_and_event(&expected_span);
+    let member_ev = assert_hashing_call_span_and_event(
+        &member_captured,
+        &expected_run_key,
+        &expected_stage_id,
+        "ct_merkle",
+        "commit_merkle",
+        "fresh",
+    );
     assert_eq!(member_ev.level, Level::WARN);
     for (k, v) in [
         ("cause_kind", "member_source"),
         ("cause_member_id", "ct_merkle"),
     ] {
-        assert_eq!(
-            member_ev.fields.str_fields.get(k).map(String::as_str),
-            Some(v)
-        );
+        assert_eq!(member_ev.field(k), Some(v));
     }
-    assert!(!member_ev.fields.str_fields.contains_key("refusal_detail"));
-    for val in member_ev.fields.str_fields.values() {
+    assert_eq!(member_ev.field("refusal_detail"), None);
+    for val in member_captured.spans[0]
+        .fields
+        .values()
+        .chain(member_ev.fields.values())
+    {
         assert!(!val.contains("OPAQUE_MEMBER_SECRET_MARKER"));
     }
 
     for outcome in refusal_outcomes {
         assert_eq!(outcome.surfaced_err, outcome.expected_err);
-        let ev = outcome
-            .subscriber
-            .take_single_span_and_event(&expected_span);
+        let ev = assert_hashing_call_span_and_event(
+            &outcome.captured,
+            &expected_run_key,
+            &expected_stage_id,
+            "ct_merkle",
+            "commit_merkle",
+            "fresh",
+        );
         assert_eq!(ev.level, Level::WARN);
         for (k, v) in [
             ("disposition", Some(outcome.expected_disposition)),
@@ -411,16 +478,16 @@ fn call_hashing_emits_secret_free_warn_telemetry_across_member_source_and_refusa
                 outcome.expected_replayed_outcome_kind,
             ),
         ] {
-            assert_eq!(ev.fields.str_fields.get(k).map(String::as_str), v);
+            assert_eq!(ev.field(k), v);
         }
     }
 } // call_hashing_emits_secret_free_warn_telemetry_across_member_source_and_refusal_details
 
-/// Covers: CR-02@v2, BRANCH-CALL-OUTPUT-FORM-MISMATCH-REFUSAL
+/// Covers: CR-02@v3, BRANCH-CALL-OUTPUT-FORM-MISMATCH-REFUSAL@v2
 /// Contract: call_hashing emits a structured tracing::warn! event inside "hashing_port.call" carrying expected_form_kind "stage_output", expected_form summary, received_form_kind "stage_output", and received_form summary on StageOutputEnvelope when emitted output.form() diverges from expected_output_form.
-/// Arrange: CtMerkle FixedOutcomePort emitting outboard None on a CommitMerkle stage requesting emit_outboard true, and CallTelemetrySubscriber.
-/// Act: invoke call_hashing inside CallTelemetrySubscriber::capture.
-/// Assert: returns whole-equal StageOutputEnvelope(CommitMerkle) ReceiptFormRefusal ValueRefusal error and emits one child WARN event recording refusal_slot_kind "stage_output_envelope", refusal_slot_target "commit_merkle", expected_form_kind "stage_output", expected_form, received_form_kind "stage_output", and received_form.
+/// Arrange: CtMerkle FixedOutcomePort emitting outboard None on a CommitMerkle stage requesting emit_outboard true.
+/// Act: arm telemetry_capture::capture::arm (targets ["hashing_port::call"], max_records 8), invoke call_hashing, and finish the CaptureGuard.
+/// Assert: returns whole-equal StageOutputEnvelope(CommitMerkle) ReceiptFormRefusal ValueRefusal error and CapturedTelemetry holds one child WARN event recording refusal_slot_kind "stage_output_envelope", refusal_slot_target "commit_merkle", expected_form_kind "stage_output", expected_form, received_form_kind "stage_output", and received_form.
 #[test]
 fn call_hashing_emits_warn_event_with_expected_and_received_stage_output_forms_on_mismatch() {
     // Arrange
@@ -458,7 +525,6 @@ fn call_hashing_emits_warn_event_with_expected_and_received_stage_output_forms_o
             build_hashing_call_member(port, Default::default()),
         )])),
     });
-    let subscriber = CallTelemetrySubscriber::new();
     let expected_run_key = "11".repeat(CORRELATION_ID_BYTE_LENGTH);
     let expected_stage_id = format!(
         "stage_execution:{}",
@@ -466,25 +532,28 @@ fn call_hashing_emits_warn_event_with_expected_and_received_stage_output_forms_o
     );
 
     // Act
-    let err = subscriber
-        .capture(|| {
-            call_hashing(
-                &deps,
-                build_hashing_call_params(Default::default()),
-                build_hashing_port_payload(Default::default()),
-            )
-        })
-        .expect_err("divergent output form must fail");
+    let guard = arm(ArmCaptureParams {
+        targets: vec!["hashing_port::call".to_owned()],
+        max_records: 8_usize,
+    });
+    let err = call_hashing(
+        &deps,
+        build_hashing_call_params(Default::default()),
+        build_hashing_port_payload(Default::default()),
+    )
+    .expect_err("divergent output form must fail");
+    let captured = guard.finish();
 
     // Assert
     assert_eq!(err, expected_err);
-    let ev = subscriber.take_single_span_and_event(&ExpectedSpanFields {
-        run_key: &expected_run_key,
-        stage_id: &expected_stage_id,
-        member_id: "ct_merkle",
-        operation_kind: "commit_merkle",
-        invocation_kind: "fresh",
-    });
+    let ev = assert_hashing_call_span_and_event(
+        &captured,
+        &expected_run_key,
+        &expected_stage_id,
+        "ct_merkle",
+        "commit_merkle",
+        "fresh",
+    );
     assert_eq!(ev.level, Level::WARN);
     for (k, v) in [
         ("outcome", "err"),
@@ -498,10 +567,6 @@ fn call_hashing_emits_warn_event_with_expected_and_received_stage_output_forms_o
         ("received_form_kind", "stage_output"),
         ("received_form", received_summary.as_str()),
     ] {
-        assert_eq!(
-            ev.fields.str_fields.get(k).map(String::as_str),
-            Some(v),
-            "mismatch field {k}"
-        );
+        assert_eq!(ev.field(k), Some(v), "mismatch field {k}");
     }
 } // call_hashing_emits_warn_event_with_expected_and_received_stage_output_forms_on_mismatch

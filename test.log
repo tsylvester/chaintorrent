@@ -1,73 +1,97 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.42s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
 ────────────
- Nextest run ID 5e6fce41-2f7e-4e21-b3db-2cf61b7bc826 with nextest profile: measure
-    Starting 66 tests across 1 binary
-        PASS [   0.828s] ( 1/66) plan-orchestrator declaration_graph::test_cycle_check::check_declaration_graph_cycles_admits_acyclic_dag_and_emits_telemetry
-        PASS [   0.828s] ( 2/66) plan-orchestrator declaration_graph::test::declaration_origin_kind_ordering_and_spellings_match_all
-        PASS [   0.842s] ( 3/66) plan-orchestrator error::test_bounded_cycles_and_validated_fold::bounded_family_cycle_path_validates_bounds_and_builds_simple_cycles
-        PASS [   0.868s] ( 4/66) plan-orchestrator declaration_graph::test::declaration_origin_kind_for_family_classifies_all_46_families
-        PASS [   0.868s] ( 5/66) plan-orchestrator declaration_graph::test::declared_inner_selections_admits_exact_ceiling_and_empty_constructor
-        PASS [   0.880s] ( 6/66) plan-orchestrator declaration_graph::test_static_and_chain::static_member_declaration_set_validates_upstream_deduplicates_and_exposes_accessors
-        PASS [   0.897s] ( 7/66) plan-orchestrator declaration_graph::test_envelope::declaration_collection_envelope_refuses_uncovered_intrinsic_cycle_and_missing
-        PASS [   0.907s] ( 8/66) plan-orchestrator declaration_graph::test_envelope::declaration_collection_envelope_seals_required_declarations_and_emits_telemetry
-        PASS [   0.908s] ( 9/66) plan-orchestrator declaration_graph::test_static_and_chain::collected_chain_service_declaration_enforces_identity_and_exposes_accessors
-        PASS [   0.909s] (10/66) plan-orchestrator declaration_graph::test::declared_inner_selections_refuses_fan_out_above_maximum
-        PASS [   0.911s] (11/66) plan-orchestrator error::test_config_and_service_refusals::configuration_refusal_attribution_and_recovery_actions_match_detail
-        PASS [   0.921s] (12/66) plan-orchestrator error::test::closed_set_identifiers_preserve_strict_order_and_canonical_spellings
-        PASS [   0.981s] (13/66) plan-orchestrator declaration_graph::test_cycle_check::check_declaration_graph_cycles_refuses_multi_hop_and_cross_member_family_cycles
-        PASS [   0.981s] (14/66) plan-orchestrator error::test_bounded_cycles_and_validated_fold::validated_fold_detail_widens_all_variants_and_constructs_refusal_infallibly
-        PASS [   0.984s] (15/66) plan-orchestrator error::test::failure_disposition_recovery_predicates_match_custody_policy
-        PASS [   1.021s] (16/66) plan-orchestrator declaration_graph::test_cycle_check::check_declaration_graph_cycles_refuses_direct_and_same_family_self_loops
-        PASS [   1.053s] (17/66) plan-orchestrator declaration_graph::test::primitive_error_display_and_source_cover_all_four_variants
-        PASS [   1.053s] (18/66) plan-orchestrator declaration_graph::test::static_member_declaration_projects_all_45_families_and_intrinsic_inners
-        PASS [   1.052s] (19/66) plan-orchestrator error::test_compensation_and_recovery::recovered_single_use_input_moves_wrapper_without_exposing_secret_bytes
-        PASS [   1.067s] (20/66) plan-orchestrator error::test_composition_refusal::composition_refusal_downcast_equality_and_secret_free_formatting
-        PASS [   1.067s] (21/66) plan-orchestrator error::test::validation_error_display_covers_all_variants_secret_freely
-        PASS [   1.068s] (22/66) plan-orchestrator error::test_compensation_and_recovery::compensation_stage_failure_validates_scope_and_preserves_opaque_source
-        PASS [   1.072s] (23/66) plan-orchestrator error::test::family_identifier_try_from_name_round_trips_and_rejects_unknown_spellings
-        PASS [   1.076s] (24/66) plan-orchestrator error::test::slot_name_admission_and_formatting_enforce_bounds_and_charset
-        PASS [   1.082s] (25/66) plan-orchestrator error::test_composition_refusal::composition_refusal_fold_admission_validates_cycles_and_variants
-        PASS [   1.097s] (26/66) plan-orchestrator declaration_graph::test_static_and_chain::lift_chain_refusal_maps_all_seven_failure_kinds_and_preserves_opaque_source
-        PASS [   1.097s] (27/66) plan-orchestrator error::test_composition_refusal::composition_refusal_attribution_and_recovery_action_match_contract
-        PASS [   1.098s] (28/66) plan-orchestrator declaration_graph::test_envelope::member_declaration_ref_projects_static_and_chain_service_variants
-        PASS [   1.098s] (29/66) plan-orchestrator error::test_bounded_cycles_and_validated_fold::bounded_stage_cycle_path_validates_bounds_and_caps_cycle_prefixes
-        PASS [   1.121s] (30/66) plan-orchestrator declaration_graph::test_static_and_chain::collected_chain_service_declarations_enforces_bijection_and_telemetry
-        PASS [   1.239s] (31/66) plan-orchestrator error::test::stage_id_admission_and_formatting_enforce_bounds_and_charset
-        PASS [   1.318s] (32/66) plan-orchestrator declaration_graph::test_envelope::declaration_collection_envelope_refuses_missing_static_or_chain_declarations
-        PASS [   0.767s] (33/66) plan-orchestrator error::test_orchestrator_error::orchestrator_error_downcasts_trigger_and_compensation_sources_by_type_and_stage
-        PASS [   0.870s] (34/66) plan-orchestrator plan_intake::test::bounded_plan_text_validates_length_and_forbids_control_bytes
-        PASS [   0.895s] (35/66) plan-orchestrator error::test_orchestrator_error::orchestrator_error_accessors_and_recovery_actions_cover_all_dispositions
-        PASS [   0.965s] (36/66) plan-orchestrator error::test_config_and_service_refusals::configuration_refusal_intake_validates_invariants_and_admits_all_variants
-        PASS [   0.913s] (37/66) plan-orchestrator error::test_document_ceiling_and_validated_intake::validated_intake_detail_widens_all_variants_and_constructs_refusal_infallibly
-        PASS [   0.889s] (38/66) plan-orchestrator error::test_orchestrator_error::orchestrator_error_extracts_single_use_inputs_and_formats_secret_freely
-        PASS [   0.845s] (39/66) plan-orchestrator plan_intake::test::plan_name_validates_length_and_canonical_ascii_bytes
-        PASS [   0.822s] (40/66) plan-orchestrator plan_intake::test_intake_stages::admit_plan_document_refuses_malformed_stage_parameters
-        PASS [   0.903s] (41/66) plan-orchestrator plan_intake::test::plan_document_version_admits_v1_and_refuses_unknown_spellings
-        PASS [   0.839s] (42/66) plan-orchestrator plan_intake::test::stage_parameter_key_validates_canonical_snake_case_bounds
-        PASS [   0.912s] (43/66) plan-orchestrator plan_intake::test::closed_sets_rank_in_strictly_ascending_canonical_order
-        PASS [   0.864s] (44/66) plan-orchestrator plan_intake::test_intake_stages_edges_settings::admit_plan_document_enforces_edges_section_entries_and_unique_input_targets
-        PASS [   1.027s] (45/66) plan-orchestrator error::test_orchestrator_error::orchestrator_error_try_new_enforces_all_construction_invariants
-        PASS [   0.840s] (46/66) plan-orchestrator plan_intake::test_intake_structure::admit_plan_document_refuses_invalid_utf8_and_malformed_json_syntax
-        PASS [   0.871s] (47/66) plan-orchestrator plan_intake::test_intake_stages_edges_settings::admit_plan_document_narrows_full_plan_and_exposes_validated_accessors
-        PASS [   0.932s] (48/66) plan-orchestrator plan_intake::test::primitive_error_display_formats_all_variants_without_secrets
-        PASS [   0.862s] (49/66) plan-orchestrator plan_intake::test_intake_structure::admit_plan_document_refuses_malformed_root_object_and_plan_name
-        PASS [   0.903s] (50/66) plan-orchestrator plan_intake::test_intake_stages_edges_settings::admit_plan_document_refuses_malformed_and_over_deep_member_settings
-        PASS [   0.899s] (51/66) plan-orchestrator plan_intake::test_intake_structure::admit_plan_document_refuses_invalid_compatibility_suite_bindings
-        PASS [   1.155s] (52/66) plan-orchestrator error::test_config_and_service_refusals::configuration_refusal_downcast_equality_and_secret_free_formatting
-        PASS [   0.691s] (53/66) plan-orchestrator plan_intake::test_member_selection::admitted_member_selection_refuses_unknown_spellings_across_all_46_families
-        PASS [   0.911s] (54/66) plan-orchestrator plan_intake::test_intake_telemetry_and_properties::admit_plan_document_emits_reached_bound_and_secret_free_refusal_events
-        PASS [   0.233s] (55/66) plan-orchestrator plan_intake::test_member_selection::compatibility_release_binding_projects_all_five_variants_accurately
-        PASS [   1.146s] (56/66) plan-orchestrator error::test_document_ceiling_and_validated_intake::admitted_document_byte_length_admits_bounded_and_refuses_exceeded_lengths
-        PASS [   0.340s] (57/66) plan-orchestrator plan_intake::test_member_selection::admitted_member_selection_round_trips_every_member_across_all_46_families
-        PASS [   0.957s] (58/66) plan-orchestrator plan_intake::test_intake_structure::admit_plan_document_enforces_missing_malformed_and_unsupported_schema_version
-        PASS [   1.189s] (59/66) plan-orchestrator error::test_config_and_service_refusals::service_declaration_refusal_accessors_downcast_equality_and_formatting
-        PASS [   0.958s] (60/66) plan-orchestrator plan_intake::test_intake_structure::admit_plan_document_refuses_duplicate_json_keys_including_unicode_escapes
-        PASS [   0.916s] (61/66) plan-orchestrator plan_intake::test_intake_telemetry_and_properties::admit_plan_document_emits_secret_free_span_and_admission_event
-        PASS [   1.175s] (62/66) plan-orchestrator error::test_document_ceiling_and_validated_intake::document_byte_ceiling_exceedance_validates_bounds_and_formats_secret_freely
-        PASS [   0.951s] (63/66) plan-orchestrator plan_intake::test_intake_structure::admit_plan_document_refuses_oversized_payload_ahead_of_json_parse
-        PASS [   0.996s] (64/66) plan-orchestrator plan_intake::test_intake_stages::admit_plan_document_enforces_stages_entries_duplicates_family_and_member
-        PASS [   1.133s] (65/66) plan-orchestrator plan_intake::test::byte_ceiling_presets_and_bounds_enforce_pre_parse_limits
-        PASS [   0.844s] (66/66) plan-orchestrator plan_intake::test_intake_telemetry_and_properties::persisted_regressions_and_proptest_malformed_inputs_always_fail_closed
+ Nextest run ID 9cc009ba-03ec-492e-b330-d60abb611424 with nextest profile: measure
+    Starting 90 tests across 1 binary
+        PASS [   0.774s] ( 1/90) hashing-port acceptance::test_digest_source_refusals::accept_hashing_forms_enforces_confidential_and_public_source_output_custody_alignment
+        PASS [   0.774s] ( 2/90) hashing-port acceptance::test_custody_and_digest::accept_hashing_forms_refuses_missing_custody_relation_or_invalid_custody_challenge_slot_phase
+        PASS [   0.820s] ( 3/90) hashing-port acceptance::test::accept_hashing_forms_refuses_commitment_scheme_mismatches_across_merkle_targets_and_slots
+        PASS [   0.819s] ( 4/90) hashing-port acceptance::test_custody_and_digest::accept_hashing_forms_computes_custody_audit_outcome_form_for_unkeyed_and_keyed_audit_custody_response
+        PASS [   0.819s] ( 5/90) hashing-port call::test::call_params_project_identifier_operation_kind_and_port_params_across_all_operations
+        PASS [   0.883s] ( 6/90) hashing-port acceptance::test_merkle_slot_refusals::accept_hashing_forms_refuses_unaccepted_merkle_object_roles_disclosure_modes_and_codec_kinds
+        PASS [   0.932s] ( 7/90) hashing-port acceptance::test::accept_hashing_forms_refuses_mismatched_stage_and_input_operation_kinds
+        PASS [   0.955s] ( 8/90) hashing-port acceptance::test_commit_and_extract_slice::accept_hashing_forms_inherits_verified_slice_form_from_outboard_on_extract_verified_slice
+        PASS [   0.962s] ( 9/90) hashing-port acceptance::test::accept_hashing_forms_enforces_option_c1_universal_ct_merkle_512_ahead_of_capability_slices
+        PASS [   0.961s] (10/90) hashing-port call::test_call_dispatch::call_hashing_refuses_missing_or_mismatched_member_without_port_call_and_recovers_single_use
+        PASS [   0.978s] (11/90) hashing-port call::test::closed_sets_and_call_parameter_structs_order_canonically
+        PASS [   0.980s] (12/90) hashing-port acceptance::test_digest_source_refusals::accept_hashing_forms_refuses_digest_and_xof_secret_or_single_use_source_byte_bounds
+        PASS [   1.020s] (13/90) hashing-port acceptance::test_verify_slice_proof::accept_hashing_forms_refuses_missing_expected_root_slice_relation_or_mismatched_root_and_slice_forms
+        PASS [   1.025s] (14/90) hashing-port acceptance::test_commit_and_extract_slice::accept_hashing_forms_refuses_slice_max_bytes_out_of_range_and_slice_range_exceeding_stage_limit
+        PASS [   1.024s] (15/90) hashing-port call::test_call_dispatch::call_hashing_propagates_resume_by_key_member_refusal_and_fails_closed_on_rogue_ok_output
+        PASS [   1.044s] (16/90) hashing-port acceptance::test_merkle_slot_refusals::accept_hashing_forms_refuses_byte_input_slot_unaccepted_role_payload_bound_and_role_mismatch
+        PASS [   1.068s] (17/90) hashing-port acceptance::test_digest_source_refusals::accept_hashing_forms_refuses_digest_and_xof_security_tier_customization_mode_and_domain_tag_bounds
+        PASS [   1.072s] (18/90) hashing-port acceptance::test_merkle_slot_refusals::accept_hashing_forms_refuses_unexpected_missing_or_out_of_bound_verification_secret_slots
+        PASS [   1.077s] (19/90) hashing-port acceptance::test_commit_and_extract_slice::accept_hashing_forms_refuses_outboard_emission_on_plaintext_absent_and_claim_set_roots
+        PASS [   1.086s] (20/90) hashing-port call::test_call_dispatch::call_hashing_projects_slot_and_envelope_receipt_acceptance_refusals_without_port_call
+        PASS [   1.092s] (21/90) hashing-port acceptance::test_refusal_display::hashing_composition_refusal_formats_all_variants_secret_free_and_implements_error_and_mock_fn
+        PASS [   1.095s] (22/90) hashing-port call::test_call_outcomes::call_hashing_dispatches_accepted_fresh_calls_to_selected_member_and_returns_verified_output
+        PASS [   1.096s] (23/90) hashing-port acceptance::test_digest_outputs_and_display::accept_hashing_forms_computes_public_and_secret_expand_xof_output_forms
+        PASS [   1.102s] (24/90) hashing-port acceptance::test_commit_and_extract_slice::accept_hashing_forms_computes_commit_merkle_output_forms_across_root_and_outboard_combinations
+        PASS [   1.108s] (25/90) hashing-port acceptance::test_custody_and_digest::accept_hashing_forms_refuses_unkeyed_audit_custody_response_when_no_unkeyed_role_is_declared
+        PASS [   1.109s] (26/90) hashing-port acceptance::test_digest_outputs_and_display::accept_hashing_forms_refuses_out_of_range_or_non_64_byte_digest_and_xof_output_widths
+        PASS [   1.109s] (27/90) hashing-port call::test::contract_check_and_expectation_enums_map_distinct_spellings_and_nonzero_wire_codes
+        PASS [   1.110s] (28/90) hashing-port acceptance::test_verify_slice_proof::accept_hashing_forms_inherits_verified_bytes_form_and_allows_cross_codec_slice_verification
+        PASS [   1.119s] (29/90) hashing-port acceptance::test_custody_and_digest::accept_hashing_forms_computes_audit_packet_form_for_keyed_and_unkeyed_answer_custody_challenge
+        PASS [   1.126s] (30/90) hashing-port acceptance::test_verify_slice_proof::accept_hashing_forms_refuses_plaintext_absent_and_claim_set_expected_roots_on_verify_slice_proof
+        PASS [   1.138s] (31/90) hashing-port call::test::diagnostics_render_metadata_only_without_secret_leakage_or_port_debug_bound
+        PASS [   1.180s] (32/90) hashing-port acceptance::test_digest_outputs_and_display::accept_hashing_forms_computes_public_and_secret_digest_bytes64_output_forms
+        PASS [   0.703s] (33/90) hashing-port call::test_call_outcomes::call_hashing_surfaces_member_error_intact_with_opaque_source_and_single_use_recovery
+        PASS [   0.804s] (34/90) hashing-port call::test_consumer_contracts::consumer_contract_runner_classifies_accepted_refusal_and_single_use_recovery_failures
+        PASS [   0.855s] (35/90) hashing-port call::test_contracts::producer_contract_runner_classifies_descriptor_merkle_and_single_family_receipt_failures
+        PASS [   0.839s] (36/90) hashing-port declaration::test::closed_set_enums_order_all_strictly_ascending_with_nonzero_wire_codes
+        PASS [   0.820s] (37/90) hashing-port declaration::test::parameterized_closed_set_forms_and_declarations_order_by_variant_then_fields
+        PASS [   1.055s] (38/90) hashing-port call::test_call_telemetry::call_hashing_emits_warn_event_in_span_on_resume_by_key_member_error_and_fail_closed_output
+        PASS [   0.922s] (39/90) hashing-port call::test_consumer_contracts::consumer_contract_runner_verifies_all_consumer_checks_across_ct_merkle_and_blake3_bao
+        PASS [   0.976s] (40/90) hashing-port call::test_consumer_contracts::consumer_contract_runner_refuses_zero_case_generation_budget
+        PASS [   0.869s] (41/90) hashing-port declaration::test_admissions_and_domain::domain_tag_enforces_customization_mode_and_256_byte_bound
+        PASS [   0.935s] (42/90) hashing-port call::test_contracts::producer_contract_runner_refuses_zero_case_generation_budget
+        PASS [   0.873s] (43/90) hashing-port declaration::test_envelopes::output_form_declares_exact_slot_inheritance_and_plan_fixed_empty_sets
+        PASS [   1.119s] (44/90) hashing-port call::test_call_telemetry_outcomes::call_hashing_emits_secret_free_info_span_and_completion_event_on_dispatch_success
+        PASS [   1.048s] (45/90) hashing-port call::test_call_telemetry_outcomes::call_hashing_emits_warn_event_with_expected_and_received_stage_output_forms_on_mismatch
+        PASS [   0.993s] (46/90) hashing-port call::test_contracts::producer_contract_runner_verifies_all_accepted_outputs_across_ct_merkle_and_blake3_bao
+        PASS [   0.948s] (47/90) hashing-port declaration::test_admissions_and_domain::declaration_error_display_and_source_render_secret_free_diagnostics_for_all_variants
+        PASS [   0.917s] (48/90) hashing-port declaration::test_envelopes::verified_bytes_form_projects_closed_role_scheme_disclosure_and_wire_codes
+        PASS [   0.939s] (49/90) hashing-port declaration::test_conformance::form_conformance_runner_reports_exact_failed_check_on_regression_violations
+        PASS [   0.935s] (50/90) hashing-port declaration::test_envelopes::input_envelopes_recover_unconsumed_single_use_wrappers_only_when_present
+        PASS [   1.099s] (51/90) hashing-port call::test_call_telemetry_outcomes::call_hashing_emits_secret_free_warn_telemetry_across_member_source_and_refusal_details
+        PASS [   1.258s] (52/90) hashing-port call::test_call_outcomes::call_hashing_refuses_divergent_emitted_output_form_on_stage_output_envelope
+        PASS [   0.946s] (53/90) hashing-port declaration::test_envelopes::stage_input_and_output_envelopes_project_operation_kinds_forms_and_equality
+        PASS [   0.945s] (54/90) hashing-port declaration::test_member_declaration::member_declaration_enforces_option_c1_non_empty_sets_and_capacity_bounds
+        PASS [   0.917s] (55/90) hashing-port declaration::test_verified_and_digest_products::custody_audit_outcome_product_enforces_nonce_leaf_geometry_and_118_byte_v1_frame
+        PASS [   0.877s] (56/90) hashing-port declaration::test_verified_and_digest_products::public_digest_and_xof_products_round_trip_and_refuse_bound_and_header_mismatches
+        PASS [   0.991s] (57/90) hashing-port declaration::test_admissions_and_domain::boundary_identifiers_and_encoding_version_admit_known_and_refuse_unknown
+        PASS [   0.955s] (58/90) hashing-port declaration::test_public_products::slice_range_product_enforces_checked_u64_extents_and_17_byte_v1_frames
+        PASS [   1.254s] (59/90) hashing-port call::test_call_telemetry::call_hashing_emits_warn_event_in_span_on_slot_and_envelope_receipt_refusals
+        PASS [   0.957s] (60/90) hashing-port declaration::test_single_use_products::single_use_input_product_preserves_unconsumed_custody_and_secret_free_diagnostics
+        PASS [   0.965s] (61/90) hashing-port declaration::test_secret_and_single_use::secret_input_and_secret_xof_products_enforce_custody_bounds_and_secret_free_diagnostics
+        PASS [   1.277s] (62/90) hashing-port call::test_call_telemetry::call_hashing_emits_warn_event_in_span_on_unselected_member_with_single_use_count
+        PASS [   1.000s] (63/90) hashing-port declaration::test_public_products::byte_input_product_round_trips_and_refuses_precheck_and_frame_violations
+        PASS [   0.791s] (64/90) hashing-port declaration::test_verified_and_digest_products::verified_bytes_product_enforces_option_c1_slice_bounds_and_91_byte_v1_header
+        PASS [   1.247s] (65/90) hashing-port declaration::test_conformance::form_conformance_runner_verifies_all_nine_product_families
+        PASS [   0.514s] (66/90) hashing-port error::test::receipt_slot_projects_kind_target_and_display_across_all_variants
+        PASS [   0.651s] (67/90) hashing-port error::test::closed_disposition_sets_ascend_in_ord_all_wire_code_and_btreeset
+        PASS [   0.522s] (68/90) hashing-port error::test::recoverable_refusal_detail_lifts_into_hashing_refusal_detail_without_alteration
+        PASS [   0.579s] (69/90) hashing-port error::test::recoverable_and_post_custody_dispositions_project_spellings_wire_codes_and_outer_dispositions
+        PASS [   0.601s] (70/90) hashing-port error::test::receipt_slot_and_slot_form_order_by_variant_then_carried_fields
+        PASS [   0.653s] (71/90) hashing-port error::test::hashing_disposition_projects_canonical_spellings_wire_codes_and_recovery_flags
+        PASS [   0.597s] (72/90) hashing-port error::test_error::dropping_unrecovered_error_and_parts_invokes_drop_across_unconsumed_single_use_inputs
+        PASS [   0.625s] (73/90) hashing-port error::test_diagnostics_and_equality::outer_equality_compares_disposition_cause_and_single_use_inputs_while_ignoring_opaque_source
+        PASS [   0.611s] (74/90) hashing-port error::test_error::into_unconsumed_single_use_inputs_and_into_parts_move_wrappers_once_for_commit
+        PASS [   0.578s] (75/90) hashing-port error::test_error::new_and_from_construct_pre_effect_member_and_refusal_preserving_single_use_inputs
+        PASS [   0.646s] (76/90) hashing-port error::test_diagnostics_and_equality::debug_and_display_render_secret_free_metadata_across_all_error_and_refusal_types
+        PASS [   0.594s] (77/90) hashing-port error::test_error::new_constructs_replayed_already_claimed_and_post_custody_origins_with_zero_single_use_inputs
+        PASS [   0.594s] (78/90) hashing-port error::test_error::opaque_member_source_std_error_source_and_downcast_preserve_concrete_and_nested_errors
+        PASS [   0.613s] (79/90) hashing-port port::test::port_params_projects_operation_kind_and_commit_merkle_option_c1_metadata
+        PASS [   0.590s] (80/90) hashing-port port::test_port_dispatch::borrowed_hashing_port_refuses_resume_by_key_with_value_refusal_and_empty_single_use_recovery
+        PASS [   0.621s] (81/90) hashing-port port::test::port_params_projects_custody_codec_slice_audit_and_digest_or_xof_secret_descriptors
+        PASS [   0.587s] (82/90) hashing-port port::test_recovery_and_diagnostics::into_unconsumed_single_use_wrappers_recovers_single_use_custody_by_move_on_fresh_and_returns_empty_on_non_single_use_or_resume
+        PASS [   0.628s] (83/90) hashing-port port::test::invocation_kind_projects_canonical_spellings_nonzero_wire_codes_and_in_process_admission
+        PASS [   0.622s] (84/90) hashing-port port::test_envelope_and_payload::envelope_and_payload_inspect_fresh_and_resume_by_key_metadata_across_all_operations
+        PASS [   0.634s] (85/90) hashing-port error::test_slot_forms::slot_form_projects_distinct_kind_names_and_secret_free_display_across_all_21_variants
+        PASS [   0.603s] (86/90) hashing-port port::test_port_dispatch::shared_hashing_port_borrows_and_commits_single_use_custody_upon_fresh_output_emission
+        PASS [   0.607s] (87/90) hashing-port port::test_recovery_and_diagnostics::debug_display_and_test_equality_render_secret_free_diagnostics_and_compare_constant_time_custody
+        PASS [   0.612s] (88/90) hashing-port port::test_port_dispatch::boxed_hashing_port_recovers_unconsumed_single_use_custody_by_move_on_pre_effect_refusal
+        PASS [   0.646s] (89/90) hashing-port port::test::invocation_kind_and_port_params_satisfy_strict_canonical_closed_set_ordering
+        PASS [   0.628s] (90/90) hashing-port port::test_envelope_and_payload::envelope_and_payload_project_single_use_input_descriptor_only_on_single_use_digest_and_xof_sources
 ────────────
-     Summary [   2.085s] 66 tests run: 66 passed, 0 skipped
+     Summary [   2.677s] 90 tests run: 90 passed, 0 skipped

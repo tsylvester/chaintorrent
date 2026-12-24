@@ -1,2 +1,6 @@
-    Checking plan-orchestrator v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\plan-orchestrator)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.76s
+    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\telemetry-capture)
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\protocol-products)
+    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redb-declaration\packages\hashing-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.08s

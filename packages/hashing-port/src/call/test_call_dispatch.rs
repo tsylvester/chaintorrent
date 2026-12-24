@@ -92,7 +92,7 @@ impl IHashingPort for FixedOutcomePort {
     }
 }
 
-/// Covers: CR-02@v2, CR-11, BRANCH-CALL-UNSELECTED-MEMBER
+/// Covers: CR-02@v3, CR-11@v2, BRANCH-CALL-UNSELECTED-MEMBER@v2
 /// Contract: call_hashing refuses with ValueRefusal UnselectedIdentifier without invoking any port and recovers unconsumed SingleUseWrapper inputs by move when the requested HashingIdentifier is absent from deps.members or paired with a mismatched declaration identifier.
 /// Arrange: one deps map wiring CtMerkle alone (missing Blake3Bao) and one deps map keying Blake3Bao to a CtMerkle declaration alongside CountingNeverInvokedPort, each fed a single-use DigestBytes64 payload.
 /// Act: invoke call_hashing for Blake3Bao against both deps maps.
@@ -211,7 +211,7 @@ fn call_hashing_refuses_missing_or_mismatched_member_without_port_call_and_recov
     }
 } // call_hashing_refuses_missing_or_mismatched_member_without_port_call_and_recovers_single_use
 
-/// Covers: CR-02@v2, CR-11, BRANCH-CALL-RECEIPT-ACCEPTANCE-REFUSAL
+/// Covers: CR-02@v3, CR-11@v2, BRANCH-CALL-RECEIPT-ACCEPTANCE-REFUSAL@v2
 /// Contract: call_hashing projects slot-identifying HashingCompositionRefusal variants onto HashingReceiptSlot::InputSlot(slot) with the slot's present HashingSlotForm and projects cross-slot or stage-envelope refusals onto HashingReceiptSlot::StageInputEnvelope(operation) with HashingSlotForm::StageInput(input_form), recovering unconsumed SingleUseWrapper inputs without invoking the port.
 /// Arrange: CtMerkle declaration paired with CountingNeverInvokedPort, five slot-identifying invalid Fresh calls (PayloadBytes role mismatch, VerificationSecret unexpected on public plaintext, SliceRange exceeding stage limit, ExpectedRoot ClaimSet on VerifySliceProof, CandidateSlice role mismatch), and one confidential single-use DigestBytes64 call targeting public output.
 /// Act: invoke call_hashing on each pre-dispatch refusal case.
@@ -452,7 +452,7 @@ fn call_hashing_projects_slot_and_envelope_receipt_acceptance_refusals_without_p
     );
 } // call_hashing_projects_slot_and_envelope_receipt_acceptance_refusals_without_port_call
 
-/// Covers: CR-02@v2, BRANCH-CALL-RESUME-BY-KEY-PORT-REFUSAL-OR-FAIL-CLOSED
+/// Covers: CR-02@v3, BRANCH-CALL-RESUME-BY-KEY-PORT-REFUSAL-OR-FAIL-CLOSED@v2
 /// Contract: call_hashing delegates ResumeByKey payloads to the selected member port to propagate opaque member ValueRefusal errors intact, and refuses fail-closed on StageOutputEnvelope(operation) with expected_form None if a non-conforming port returns Ok(output).
 /// Arrange: one conforming CtMerkle ReferenceTestHashingPort and one non-conforming FixedOutcomePort returning Ok(CommitMerkle output) on an AuditCustodyResponse ResumeByKey call.
 /// Act: invoke call_hashing with HashingInvocationEnvelope::ResumeByKey against both deps configurations.

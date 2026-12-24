@@ -48,7 +48,7 @@ impl IHashingPort for FixedProducerOutputPort {
     }
 }
 
-/// Covers: CR-02@v2, BRANCH-PRODUCER-CONTRACT-ZERO-CASE-BUDGET-REFUSED
+/// Covers: CR-02@v3, BRANCH-PRODUCER-CONTRACT-ZERO-CASE-BUDGET-REFUSED
 /// Contract: run_hashing_producer_contract refuses generated_cases_per_operation == 0 ahead of executing regression or seeded proptest suites with NoAcceptedOperationCovered on CommitMerkle.
 /// Arrange: CtMerkle producer-contract deps, generated_cases_per_operation 0, and a valid regression case payload.
 /// Act: invoke run_hashing_producer_contract with generated_cases_per_operation 0.
@@ -86,7 +86,7 @@ fn producer_contract_runner_refuses_zero_case_generation_budget() {
     );
 } // producer_contract_runner_refuses_zero_case_generation_budget
 
-/// Covers: CR-02@v2, CR-11, BRANCH-PRODUCER-CONTRACT-REGRESSION-OR-OUTPUT-CONFORMANCE-FAILURE@v2
+/// Covers: CR-02@v3, CR-11@v2, BRANCH-PRODUCER-CONTRACT-REGRESSION-OR-OUTPUT-CONFORMANCE-FAILURE@v2
 /// Contract: run_hashing_producer_contract halts immediately naming OutputDescriptorMatchesComputed on divergent output forms, MerkleOutputReceiptConformance on malformed Merkle output frames, and SingleFamilyOutputReceiptConformance on malformed single-family output frames.
 /// Arrange: three faulty IHashingPort producers (divergent outboard None output, minimal shrunk malformed MerkleRootProduct frame, and minimal shrunk malformed HashingBytes64DigestProduct frame) and corresponding regression cases.
 /// Act: invoke run_hashing_producer_contract against each faulty producer.
@@ -227,7 +227,7 @@ fn producer_contract_runner_classifies_descriptor_merkle_and_single_family_recei
     );
 } // producer_contract_runner_classifies_descriptor_merkle_and_single_family_receipt_failures
 
-/// Covers: CR-02@v2, CR-11, BRANCH-PRODUCER-CONTRACT-ALL-OUTPUTS-VERIFIED@v2
+/// Covers: CR-02@v3, CR-11@v2, BRANCH-PRODUCER-CONTRACT-ALL-OUTPUTS-VERIFIED@v2
 /// Contract: run_hashing_producer_contract replays persisted regression cases ahead of seeded proptest suites across all accepted operations and returns Ok(HashingProducerContractSuccessReturn) with non-zero checked cases_verified across both CtMerkle and Blake3Bao declarations.
 /// Arrange: CtMerkle and Blake3Bao reference ports with one CommitMerkle regression case on CtMerkle and generated_cases_per_operation 1.
 /// Act: execute run_hashing_producer_contract for both CtMerkle and Blake3Bao declarations.
