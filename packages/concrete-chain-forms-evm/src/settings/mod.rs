@@ -1,4 +1,9 @@
 //! Strict zero-setting configuration admission refusing extra configuration keys for Stage-1 `Base` EVM chain forms over [`chain_forms_port::declaration`].
+#![cfg_attr(
+    test,
+    doc = "",
+    doc = " Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` telemetry assertions via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
+)]
 //!
 //! This leaf concrete folder narrows untrusted pre-fold `serde_json::Value` configuration documents for `ChainFormsIdentifier::Evm` (`EvmWords256` layout, `20`-byte `EvmBytes20` principal addressing, `eip155:<chain_id>` explicit-`IntentNonce` intents, and EVM delivery/PoP transcripts) from [`chain_forms_port::declaration`].
 //! Pure in-process Stage-1 `Base` EVM chain-forms transforms expose zero operational settings, so only an empty JSON object (`{}`) targeted at `ChainFormsIdentifier::Evm` is admitted; any non-`Evm` member routing, non-object JSON value (including `null`, preventing hidden production defaults), or JSON object carrying one or more keys fails closed with a distinct pre-fold configuration refusal separate from family runtime errors, composition refusals, and service-declaration refusals.
