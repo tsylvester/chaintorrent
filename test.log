@@ -1,19 +1,24 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.34s
-     Running unittests src\lib.rs (.agent\worktrees\gen-redb-adapter\target\debug\deps\concrete_kdf_blake3_keyed-a1a20bda2bd40768.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.56s
+     Running unittests src\lib.rs (.agent\worktrees\wt-1\target\debug\deps\concrete_chain_forms_evm-b272d221ea7a63f0.exe)
 
-running 12 tests
-test concrete::test_telemetry::internal_framing_and_output_builders_refuse_invalid_domain_width_and_target_forms ... ok
-test concrete::test::concrete_construct_and_accessors_project_validated_classical_declaration ... ok
-test concrete::test_telemetry::derive_refuses_resume_by_key_immediately_with_key_payload_mismatch ... ok
-test concrete::test_vectors_and_outputs::derive_publisher_root_matches_independent_canonical_blake3_known_answer_vector ... ok
-test concrete::test_telemetry::derive_emits_required_tracing_span_and_secret_free_outcome_events ... ok
-test concrete::test_refusals_and_telemetry::derive_refuses_classical_confinement_violations_and_recovers_single_use_inputs ... ok
-test concrete::test::representative_benchmark_workloads_derive_conformant_outputs_through_call_kdf ... ok
-test concrete::test_vectors_and_outputs::derive_enforces_domain_separation_and_emits_single_use_secret_and_piece_group_key_outputs ... ok
-test concrete::test_refusals_and_telemetry::derive_refuses_oversized_and_malformed_context_receipts_with_downcastable_member_error ... ok
-test concrete::test_key_refusals::derive_refuses_malformed_primary_key_receipts_and_out_of_bounds_key_lengths ... ok
-test concrete::test::blake3_keyed_kdf_passes_kdf_port_producer_contract_runner ... ok
-test concrete::test::blake3_keyed_kdf_passes_kdf_port_consumer_contract_runner ... ok
+running 17 tests
+test concrete::test::concrete_construct_and_project_invariants_hold ... ok
+test concrete::test::derive_principal_refuses_resume_by_key_fail_closed ... ok
+test concrete::test_statement::encode_statement_refuses_resume_by_key_fail_closed ... ok
+test concrete::test_intents::intent_operations_refuse_resume_by_key_fail_closed ... ok
+test concrete::test_contract_and_telemetry::concrete_emits_secret_free_direct_tracing_spans_and_events ... ok
+test concrete::test::derive_principal_evm_bytes20_succeeds_deterministically_and_binds_anchors ... ok
+test concrete::test::derive_principal_refuses_slot_mismatches_and_acceptance_conflicts ... ok
+test concrete::test::derive_principal_refuses_malformed_receipts_and_cross_chain_suite ... ok
+test concrete::test_intent_signed::assemble_and_extract_signed_intent_refuse_invalid_authority_and_recover_custody ... ok
+test concrete::test_intents::encode_unsigned_intent_refuses_pre_decode_and_invariant_violations_with_recovery ... ok
+test concrete::test_intent_signed::intent_lifecycle_roundtrips_with_x33_txid_invariance_and_rotation_authority ... ok
+test concrete::test_statement_pop::encode_statement_recipient_pop_families_succeed_and_bind_registry_and_pq_anchor ... ok
+test concrete::test_statement_pop::encode_statement_refuses_slot_mismatches_and_acceptance_conflicts ... ok
+test concrete::test_statement_pop::encode_statement_refuses_cross_product_binding_conflicts ... ok
+test concrete::test_statement::encode_statement_delivery_families_succeed_with_word_aligned_receipts ... ok
+test concrete::test_contract_and_telemetry::concrete_passes_call_chain_forms_and_producer_contract_runner ... ok
+test concrete::test_contract_and_telemetry::concrete_passes_consumer_contract_runner ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.02s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.38s
 

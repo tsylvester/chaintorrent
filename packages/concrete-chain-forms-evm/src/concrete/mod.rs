@@ -172,3 +172,132 @@
 //!   Decision: computes `eip712_signing_digest` (`keccak256(0x19 || 0x01 || eip712_domain_separator || eip712_struct_hash)`), encodes the signature-free `11`-field `32`-byte-word-aligned `canonical_unsigned_transcript_bytes` via `EvmAbiCodec::encode_frame` strictly from the unsigned fields (excluding `signer_scheme`, `signer_key_commitment`, and `signature_bytes` so re-signing leaves `canonical_unsigned_transcript_bytes` and `unsigned_txid` invariant per `X33`), computes `unsigned_txid` (`keccak256(EVM_UNSIGNED_TXID_DOMAIN_TAG || eip712_signing_digest || canonical_unsigned_transcript_bytes)`), builds `ChainIntentTranscriptProduct::try_new` (`EvmEip712`) and `ExtractedIntentSignerSummary`, returns `input.signed_intent` unconsumed by move, and emits a secret-free direct `tracing` outcome event (`CR-09`, `LC-13`, `BS33`, `X33`).
 //!   Dependency: `FieldFrameSchema::try_new` and `FieldFrame::try_new` from [`canonical_codec::field_frame`], `EvmAbiCodec::encode_frame` from [`canonical_codec::evm_abi`], `ChainIntentTranscriptProduct::try_new` from [`chain_forms_port::declaration`], `PrincipalId::try_new` from [`protocol_products::deployment_identity`], private `alloy-primitives::keccak256`, and direct `tracing` span/event emission.
 //!   Outcome: returns `Ok(ExtractSignedIntentTranscriptOutput { intent_transcript_form: ChainIntentTranscriptFormDescriptor::EvmEip712, word_layout: ChainWordLayout::EvmWords256, intent_transcript, signer_summary, signed_intent: input.signed_intent })` returning `input.signed_intent` unconsumed by move.
+
+mod intent_eip712;
+mod intent_encode;
+mod intent_signed;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod principal;
+mod statement;
+mod statement_pop;
+mod support;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contract_and_telemetry;
+#[cfg(test)]
+mod test_intent_signed;
+#[cfg(test)]
+mod test_intents;
+#[cfg(test)]
+mod test_statement;
+#[cfg(test)]
+mod test_statement_pop;
+
+use canonical_codec::evm_abi::{EvmAbiCodec, EvmAbiCodecConstructorParams};
+use chain_forms_port::declaration::{ChainFormsDeclaration, ChainFormsIdentifier};
+use chain_forms_port::port::{
+    AssembleSignedIntentParams, AssembleSignedIntentPayload, AssembleSignedIntentReturn,
+    DerivePrincipalParams, DerivePrincipalPayload, DerivePrincipalReturn,
+    EncodeStatementTranscriptParams, EncodeStatementTranscriptPayload,
+    EncodeStatementTranscriptReturn, EncodeUnsignedIntentTranscriptParams,
+    EncodeUnsignedIntentTranscriptPayload, EncodeUnsignedIntentTranscriptReturn,
+    ExtractSignedIntentTranscriptParams, ExtractSignedIntentTranscriptPayload,
+    ExtractSignedIntentTranscriptReturn, IChainFormsPort,
+};
+
+use crate::declaration::{EvmChainFormsDeclaration, EvmChainFormsDeclarationConstructorParams};
+use crate::settings::EvmChainFormsSettings;
+
+pub use self::interface::{
+    EVM_EIP712_DOMAIN_NAME, EVM_EIP712_DOMAIN_TYPEHASH_SIGNATURE, EVM_EIP712_DOMAIN_VERSION,
+    EVM_EIP712_INTENT_TYPEHASH_SIGNATURE, EVM_INTENT_ATTACHMENTS_DOMAIN_TAG,
+    EVM_PRINCIPAL_DERIVATION_DOMAIN_TAG, EVM_UNSIGNED_TXID_DOMAIN_TAG, EvmChainFormsConcrete,
+    EvmChainFormsConcreteConstructorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EvmChainFormsConcreteConstructorParamsOverrides, build_evm_chain_forms_concrete,
+    build_evm_chain_forms_concrete_constructor_params,
+};
+
+impl EvmChainFormsConcrete {
+    /// Infallibly constructs the Stage-1 `Base` EVM concrete implementation over admitted [`EvmChainFormsSettings`] with zero runtime checks, `unwrap`, `expect`, or `panic!` (`CR-09`, `LC-13`, `BS33`, `S32`, `X33`).
+    #[must_use]
+    pub const fn new(params: EvmChainFormsConcreteConstructorParams) -> Self {
+        Self {
+            declaration: EvmChainFormsDeclaration::new(EvmChainFormsDeclarationConstructorParams {
+                settings: params.settings,
+            }),
+            codec: EvmAbiCodec::new(EvmAbiCodecConstructorParams),
+        }
+    }
+
+    /// Projects the admitted Stage-1 `Base` EVM zero-setting configuration value (`CR-09`, `LC-13`).
+    #[must_use]
+    pub const fn settings(&self) -> EvmChainFormsSettings {
+        self.declaration.settings()
+    }
+
+    /// Projects the admitted static [`EvmChainFormsDeclaration`] (`CR-09`, `LC-13`, `BS33`, `S32`, `X33`).
+    #[must_use]
+    pub const fn declaration(&self) -> EvmChainFormsDeclaration {
+        self.declaration
+    }
+
+    /// Projects the canonical [`ChainFormsDeclaration`] equal to [`crate::declaration::EVM_CHAIN_FORMS_MEMBER_DECLARATION`].
+    #[must_use]
+    pub const fn port_declaration(&self) -> ChainFormsDeclaration {
+        self.declaration.port_declaration()
+    }
+
+    /// Projects [`ChainFormsIdentifier::Evm`].
+    #[must_use]
+    pub const fn member_identifier(&self) -> ChainFormsIdentifier {
+        self.declaration.member_identifier()
+    }
+}
+
+impl IChainFormsPort for EvmChainFormsConcrete {
+    fn derive_principal(
+        &self,
+        params: DerivePrincipalParams,
+        payload: DerivePrincipalPayload,
+    ) -> DerivePrincipalReturn {
+        self.handle_derive_principal(params, payload)
+    }
+
+    fn encode_statement_transcript(
+        &self,
+        params: EncodeStatementTranscriptParams,
+        payload: EncodeStatementTranscriptPayload,
+    ) -> EncodeStatementTranscriptReturn {
+        self.handle_encode_statement_transcript(params, payload)
+    }
+
+    fn encode_unsigned_intent_transcript(
+        &self,
+        params: EncodeUnsignedIntentTranscriptParams,
+        payload: EncodeUnsignedIntentTranscriptPayload,
+    ) -> EncodeUnsignedIntentTranscriptReturn {
+        self.handle_encode_unsigned_intent_transcript(params, payload)
+    }
+
+    fn assemble_signed_intent(
+        &self,
+        params: AssembleSignedIntentParams,
+        payload: AssembleSignedIntentPayload,
+    ) -> AssembleSignedIntentReturn {
+        self.handle_assemble_signed_intent(params, payload)
+    }
+
+    fn extract_signed_intent_transcript(
+        &self,
+        params: ExtractSignedIntentTranscriptParams,
+        payload: ExtractSignedIntentTranscriptPayload,
+    ) -> ExtractSignedIntentTranscriptReturn {
+        self.handle_extract_signed_intent_transcript(params, payload)
+    }
+}

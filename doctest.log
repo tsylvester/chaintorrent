@@ -1,21 +1,33 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
-   Doc-tests concrete_kdf_blake3_keyed
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.60s
+   Doc-tests concrete_chain_forms_evm
 
-running 13 tests
-test packages\concrete-kdf-blake3-keyed\src\error\interface.rs - error::interface::Blake3KeyedFramingStage (line 14) ... ok
-test packages\concrete-kdf-blake3-keyed\src\error\interface.rs - error::interface::Blake3KeyedKdfErrorSplit (line 406) ... ok
-test packages\concrete-kdf-blake3-keyed\src\concrete\interface.rs - concrete::interface::Blake3KeyedKdf (line 82) ... ok
-test packages\concrete-kdf-blake3-keyed\src\concrete\interface.rs - concrete::interface::Blake3KeyedKdf (line 250) ... ok
-test packages\concrete-kdf-blake3-keyed\src\declaration\interface.rs - declaration::interface::Blake3KeyedKdfDeclaration (line 98) ... ok
-test packages\concrete-kdf-blake3-keyed\src\error\interface.rs - error::interface::Blake3KeyedKdfFailureDetail (line 122) ... ok
-test packages\concrete-kdf-blake3-keyed\src\error\interface.rs - error::interface::Blake3KeyedKdfError (line 277) ... ok
-test packages\concrete-kdf-blake3-keyed\src\settings\interface.rs - settings::interface::Blake3KeyedSettingsError (line 120) ... ok
-test packages\concrete-kdf-blake3-keyed\src\settings\interface.rs - settings::interface::UnexpectedSettingsValueKind (line 26) ... ok
-test packages\concrete-kdf-blake3-keyed\src\declaration\mod.rs - declaration::declare_member (line 279) ... ok
-test packages\concrete-kdf-blake3-keyed\src\settings\mod.rs - settings::admit_settings (line 181) ... ok
-test packages\concrete-kdf-blake3-keyed\src\settings\interface.rs - settings::interface::Blake3KeyedSettings (line 68) ... ok
-test packages\concrete-kdf-blake3-keyed\src\declaration\interface.rs - declaration::interface::Blake3KeyedInnerSelections (line 62) ... ok
+running 24 tests
+test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmDeliveryTranscriptFamily (line 120) ... ok
+test packages\concrete-chain-forms-evm\src\error\interface.rs - error::interface::EvmChainFormsErrorContext (line 26) ... ok
+test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettingsError (line 131) ... ok
+test packages\concrete-chain-forms-evm\src\error\interface_enums.rs - error::interface_enums::EvmCanonicalFramingDefect (line 73) ... ok
+test packages\concrete-chain-forms-evm\src\error\interface_enums.rs - error::interface_enums::EvmChainFormsErrorKind (line 7) ... ok
+test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::NonObjectJsonKind (line 20) ... ok
+test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettingsRefusalKind (line 56) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\resolvers.rs - declaration::resolvers::EvmChainFormsDeclaration::admit_intent_signer_scheme (line 187) ... ok
+test packages\concrete-chain-forms-evm\src\concrete\interface.rs - concrete::interface::EvmChainFormsConcrete (line 75) ... ok
+test packages\concrete-chain-forms-evm\src\error\interface_enums.rs - error::interface_enums::EvmIntentFieldDefect (line 160) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\resolvers.rs - declaration::resolvers::EvmChainFormsDeclaration::resolve_delivery_transcript_family (line 18) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\resolvers.rs - declaration::resolvers::EvmChainFormsDeclaration::resolve_pop_transcript_family (line 112) ... ok
+test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettings (line 98) ... ok
+test packages\concrete-chain-forms-evm\src\error\interface.rs - error::interface::EvmChainFormsError (line 224) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmPopTranscriptFamily (line 161) ... ok
+test packages\concrete-chain-forms-evm\src\settings\mod.rs - settings::admit_evm_chain_forms_settings (line 301) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmChainFormsDeclarationRefusalKind (line 233) ... ok
+test packages\concrete-chain-forms-evm\src\concrete\interface.rs - concrete::interface::EvmChainFormsConcrete (line 47) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\mod.rs - declaration::resolve_evm_chain_forms_declaration (line 350) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmChainFormsDeclarationError (line 433) ... ok
+test packages\concrete-chain-forms-evm\src\error\interface_enums.rs - error::interface_enums::EvmCodecStage (line 115) ... ok
+test packages\concrete-chain-forms-evm\src\error\interface_enums.rs - error::interface_enums::EvmSingleUseRecoverySlot (line 208) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmIntentSignerAuthorityClass (line 200) ... ok
+test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmChainFormsDeclaration (line 297) ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
 
-all doctests ran in 1.78s; merged doctests compilation took 1.60s
+all doctests ran in 3.64s; merged doctests compilation took 3.22s
