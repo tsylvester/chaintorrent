@@ -2,11 +2,16 @@
 //!
 //! This family-call folder sits at the top of `pairing-stage-port` above [`crate::declaration`], [`crate::error`], [`crate::port`], and [`crate::acceptance`] with zero concrete, adapter, or vendor dependencies, zero `idempotency-store-port` dependency, zero `reconcile` surface, and zero `port_substitute`.
 //! It owns the sole runtime entrypoint (`invoke_pairing_stage`) into the cohesive in-process `Q17g` reader-pairing stage family — dispatching by closed `PairingStageIdentifier` over a `BTreeMap`-backed `PairingStageCallDeps` table without ever returning a concrete handle to callers, instrumenting every invocation in a secret-free `tracing` span bound to [`boundary_wrappers::idempotency_primitives`] execution metadata, returning unconsumed single-use pairing inputs intact by move on unselected-identifier refusal, and surfacing selected member outputs and `PairingStageError` values unchanged — together with reusable `proptest`-backed producer-contract and consumer-contract test runners behind `#[cfg(any(test, feature = "test-support"))]`.
+#![cfg_attr(
+    test,
+    doc = "",
+    doc = " Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` telemetry assertions via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
+)]
 //!
 //! Requirements:
-//! - `IW-05`
-//! - `XA-02`
-//! - `X33`
+//! - `IW-05@v2`
+//! - `XA-02@v2`
+//! - `X33@v2`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants and zero per-function return wrapper on `invoke_pairing_stage`):
 //! - Production family-call dependencies, parameters, signature aliases, and sole dispatch entrypoint:
@@ -18,6 +23,7 @@
 //!     `pub type PairingStageCallFn = for<'a> fn(&'a PairingStageCallDeps, PairingStageCallParams, PairingStagePayload) -> PairingStageCallFuture<'a>;`, implemented by `pub fn invoke_pairing_stage<'a>(deps: &'a PairingStageCallDeps, params: PairingStageCallParams, payload: PairingStagePayload) -> PairingStageCallFuture<'a>`.
 //!   - Direct `tracing` observability on `invoke_pairing_stage`:
 //!     Attaches a `tracing::info_span!("pairing_stage_call", ...)` via `tracing::Instrument::instrument` (holding zero `!Send` span-entry guard across `.await`) carrying secret-free `execution_scope` (`ExecutionIdempotencyScopeKind::name`), `issued_at_unix_millis`, correlation and stage-identity metadata from `payload.metadata.execution_key` ([`boundary_wrappers::idempotency_primitives`]), `member_identifier` (`params.identifier.name()`), and session/suite spellings, and emits one structured outcome event inside that span recording `duration_micros` (`u64::try_from(...).unwrap_or(u64::MAX)`, zero `as` casts) plus closed output or `XA-04` error identifiers (`disposition`, `failed_capability`, `recovery_action`, `recoverable_inputs_kind`, and refusal-kind or `"opaque_member_source"`) with zero raw secret, SAS, or `XA-02` nonce bytes.
+//!     `#[cfg(test)]` verification of `"pairing_stage_call"` `INFO` spans and child `INFO`/`ERROR` outcome events runs exclusively via `telemetry_capture::capture::arm` (target `"pairing_stage_port::call"`, bounded `max_records`, zero local subscriber or harness).
 //!   - Behind `#[cfg(any(test, feature = "test-support"))]`: `PairingStageCallDepsOverrides` (`#[derive(Default)]`, `{ pub members: Option<PairingStageMemberMap> }`), `build_pairing_stage_call_deps` (defaulting `members` to an empty least-authority `BTreeMap::new()` with zero mock member or `port_substitute`), `PairingStageCallParamsOverrides` (`#[derive(Default)]`), `build_pairing_stage_call_params`, and standalone function mock `mock_invoke_pairing_stage` implementing `PairingStageCallFn` with zero extra parameters and returning `Ok(PairingStageOutput::PreparedBootstrap(build_prepared_reader_bootstrap_output(Default::default())))`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`: bounded contract-runner constants, closed check and slot identifiers, and `PairingContractValidationError`:
 //!   - Resource and deterministic-RNG bounds: `PAIRING_CONTRACT_SEED_BYTES` (`32`, fixed `ChaCha` seed width for `proptest::test_runner::TestRng`), `MIN_PAIRING_CONTRACT_CASES` (`1_u32`), `DEFAULT_PAIRING_CONTRACT_CASES` (`4_u32`), `MAX_PAIRING_CONTRACT_CASES` (`64_u32`), `MAX_PAIRING_REGRESSION_CASES` (`64`), and `MAX_PAIRING_SHRINK_STEPS` (`128`), bounding every generated sample loop, persisted regression replay list, and `ValueTree` simplification pass with checked integer arithmetic (`checked_add`, `saturating_add`, `checked_sub`) and zero `as` conversions.
@@ -63,17 +69,17 @@
 //!   Outcome: writes secret-free `Debug` text for `PairingStageCallDeps` and orders `PairingStageCallParams` deterministically across `BTreeSet` and `Ord::cmp`.
 //!
 //! Branches (`invoke_pairing_stage`):
-//! - `BRANCH-CALL-UNSELECTED-IDENTIFIER`:
+//! - `BRANCH-CALL-UNSELECTED-IDENTIFIER@v2`:
 //!   Condition: `deps.members.get(&params.identifier)` returns `None` for the requested `PairingStageIdentifier` across any of the four `PairingStageInput` arms (`BootstrapPrepare`, `ChallengeEncapsulate`, `ConfirmAndWrap` under `Qr512Direct` or `CommitRevealSession`, or `VerifyAndUnwrap`).
 //!   Decision: refuses dispatch fail-closed before touching any port member, extracts every unconsumed single-use pairing input intact by move via `payload.into_pre_effect_refusal_error(PairingPayloadRefusalParams { disposition: PairingPreEffectDisposition::ValueRefusal, detail: PairingPreEffectRefusalDetail::UnselectedIdentifier { identifier: params.identifier } })`, and emits a secret-free structured `tracing` error outcome event inside the call span carrying `duration_micros` and closed `XA-04` identifiers (`IW-05`, `XA-02`, `X33`).
 //!   Dependency: `BTreeMap::get`, `PairingStagePayload::into_pre_effect_refusal_error` and `PairingPayloadRefusalParams` from [`crate::port`], `PairingPreEffectDisposition` and `PairingPreEffectRefusalDetail` from [`crate::error`], `ExecutionStageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`], and `tracing` (`info_span!`, `Instrument`).
 //!   Outcome: returns `Err(PairingStageError)` with `PairingStageDisposition::ValueRefusal`, `PairingStageRefusalDetail::UnselectedIdentifier { identifier: params.identifier }`, and all unconsumed single-use pairing wrappers preserved by move.
-//! - `BRANCH-CALL-SELECTED-MEMBER-SUCCESS`:
+//! - `BRANCH-CALL-SELECTED-MEMBER-SUCCESS@v2`:
 //!   Condition: `deps.members.get(&params.identifier)` returns `Some(member)` and `member.invoke(PairingStagePortParams { plan_params: params.plan_params }, payload).await` resolves to `Ok(output)` (`PreparedBootstrap`, `IssuedChallenge`, `WrappedSecrets`, or `SyncedSecrets`).
 //!   Decision: executes the member future inside the `tracing` call span without blocking the executor or holding any `!Send` guard across `.await`, emits a secret-free structured `tracing` outcome event recording `duration_micros`, `output.kind().name()`, `output.session_form().name()`, and `output.output_slot().name()`, and returns `output` directly (`IW-05`, `XA-02`, `X33`).
 //!   Dependency: `BTreeMap::get`, `IPairingStagePort::invoke`, `PairingStagePortParams`, and `PairingStageOutput::{kind, session_form, output_slot}` from [`crate::port`], `ExecutionStageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`], and `tracing` (`info_span!`, `Instrument`).
 //!   Outcome: returns `Ok(PairingStageOutput)` directly with zero per-function return wrapper.
-//! - `BRANCH-CALL-SELECTED-MEMBER-ERROR-SURFACED`:
+//! - `BRANCH-CALL-SELECTED-MEMBER-ERROR-SURFACED@v2`:
 //!   Condition: `deps.members.get(&params.identifier)` returns `Some(member)` and `member.invoke(PairingStagePortParams { plan_params: params.plan_params }, payload).await` resolves to `Err(error)` carrying either `PairingStageCause::RefusalDetail` or `PairingStageCause::MemberSource` (with populated pre-effect `PairingRecoverableSingleUseInputs` on `ValueRefusal` / `PreEffectFailure` or `NoneSupplied` on post-custody / replay refusals).
 //!   Decision: emits a secret-free structured `tracing` error outcome event inside the call span recording `duration_micros`, `error.disposition().name()`, `error.failed_capability().name()`, `error.recovery_action().name()`, `error.recoverable_inputs_kind().name()`, and refusal-kind or `"opaque_member_source"` classification without reading raw secret, SAS, or `XA-02` presence-nonce bytes, and surfaces `error` unchanged.
 //!   Dependency: `BTreeMap::get`, `IPairingStagePort::invoke` from [`crate::port`], `PairingStageError` inspection accessors from [`crate::error`], `ExecutionStageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`], and `tracing` (`info_span!`, `Instrument`).
