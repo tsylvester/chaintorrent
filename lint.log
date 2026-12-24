@@ -1,1 +1,7 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.71s
+    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-25\packages\telemetry-capture)
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-25\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-25\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-25\packages\protocol-products)
+    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-25\packages\hashing-port)
+    Checking sidecar-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-25\packages\sidecar-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.18s
