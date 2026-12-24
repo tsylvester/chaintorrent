@@ -22,7 +22,7 @@ Applies to every validate, implement, and revise run. This is a Process topic â€
 
 **Families, ports, and side effects.** Family vs algebraic-capability separation; `dyn`-compatible port interface; concrete vs adapter process-boundary separation (including OS entropy/clock/fs ports); form computability from plan and declarations alone; durable store custody, fencing-token leases, reconciliation, and finality modes where irreversible ([families](../../standards/families.md)).
 
-**Principles.** Each principle [best-practices](../../standards/best-practices.md) points to holds for the folder, judged by the sections its file names, including further-member reach, port vocabulary and trait cohesion, `deps` holding only what is called, scoped handles, bounded and concurrent process-boundary calls, versioned encodings, admitted dependencies, exhaustive matches, explicit integer overflow, and rationale; for a built folder, also required instrumentation and, at a composition root, teardown.
+**Principles.** Each principle [best-practices](../../standards/best-practices.md) points to holds for the folder, judged by the sections its file names, including further-member and further-family reach, port vocabulary and trait cohesion, `deps` holding only what is called, scoped handles, bounded and concurrent process-boundary calls, versioned encodings, admitted dependencies, exhaustive matches, explicit integer overflow, and rationale; for a built folder, also required instrumentation and, at a composition root, teardown.
 
 **Built-folder verification (built folders only).**
 

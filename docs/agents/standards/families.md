@@ -19,6 +19,7 @@ Every example in this topic uses placeholder names (`MyFamily`, `IMyFamilyPort`,
 - [Bounded process-boundary calls](families/bounded-calls.md)
 - [Concurrent calls](families/concurrent-calls.md)
 - [A further member is one package and its place](families/further-member.md)
+- [A further family is one package and its wiring](families/further-family.md)
 - [Family call and driving side](families/construction-and-wiring.md)
 - [Declarations and forms](families/declarations-and-forms.md)
 - [Acceptance and the fold](families/acceptance-and-fold.md)
@@ -28,4 +29,4 @@ Every example in this topic uses placeholder names (`MyFamily`, `IMyFamilyPort`,
 
 ## Precedence
 
-This topic outranks the statement of work. Any plan or implementation that models an algebraic capability as a family, returns a concrete or callback from a family entry, places concretes inside the family package, reads payload values into form descriptors, constructs non-service-reading members before the fold, omits single-use pre-effect recovery or store custody, violates finality ordering, lets a further member change anything beyond its package and its place, shapes a port after a vendor's operations, leaves a process-boundary call without a deadline or an outside-fed buffer without a bound, holds a lock guard across an await point, redefines an existing encoding version, or admits a third-party package outside its admission terms is defective — comply with this topic and report the discrepancy.
+This topic outranks the statement of work. Any plan or implementation that models an algebraic capability as a family, returns a concrete or callback from a family entry, places concretes inside the family package, reads payload values into form descriptors, constructs non-service-reading members before the fold, omits single-use pre-effect recovery or store custody, violates finality ordering, lets a further member change anything beyond its package and its place, or a further family anything beyond its package and its wiring, shapes a port after a vendor's operations, leaves a process-boundary call without a deadline or an outside-fed buffer without a bound, holds a lock guard across an await point, redefines an existing encoding version, or admits a third-party package outside its admission terms is defective — comply with this topic and report the discrepancy.

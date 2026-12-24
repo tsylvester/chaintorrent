@@ -20,7 +20,7 @@
 - **Needs:** {needs} — each thing that must already exist, and the earlier story or outside source that provides it.
 - **Leaves behind:** {leaves_behind} — what exists afterwards that a later story can use.
 - **Requirements tested:** {requirements_tested} — each product and technical requirement identifier its run puts to the test.
-- **Packages:** {packages} — each package it uses, named as the dependency map or technical requirements name it, whether or not it is already planned or built; an adopted package by its area in the as-built inventory. For shared wiring, only the members this story uses.
+- **Packages:** {packages} — each package it uses, named as the dependency map or technical requirements name it, whether or not it is already planned or built; an adopted package by its area in the as-built inventory. For shared equipment (docs/agents/standards/families/further-family.md), name it with the families, members, and settings this story uses; a wiring edge the story does not use adds no package. Each package listed is used by a step of **Run**, or is reached from one that is by need edges and the wiring this story uses.
 - **Run:** {run} — the starting state, then each step the owner takes, through the real interface and against real services or local instances of them.
 - **Owner sees:** {owner_sees} — the result of each step, and one check that must fail when a need is missing.
 - **Leaves unproven:** {leaves_unproven} — what this run doesn't show, and the later story or research area that will.

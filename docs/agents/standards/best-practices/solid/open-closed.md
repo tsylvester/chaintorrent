@@ -6,5 +6,6 @@ A further implementation is one package and its place behind its family's single
 
 ## Realized by
 
-- [families](../../families/further-member.md)
+- [families](../../families/further-member.md) (a further member)
+- [families](../../families/further-family.md) (a further family)
 - [types](../../code/types/closed-set-matches.md)

@@ -62,8 +62,9 @@ To hand a prompt to an agent, invoke it and state its selection in the same mess
 | [lint-complaint](agents/process/roles/implementation/lint-complaint.md) | `linterComplaint` | `lint-complaint` | a folder whose `implement`, `revise`, `test-failure`, `optimize`, or `validate` run failed lint, with the verbatim lint output |
 | [test-failure](agents/process/roles/implementation/test-failure.md) | `testFailure` | `test-failure` | a folder whose tests failed, with the verbatim test output |
 | [optimize](agents/process/roles/implementation/optimize.md) | `optimize` | `optimize` | a folder whose tests are over their time or memory budget, did not finish, were ended at the memory cap, or leak, with the test output and the measuring receipt's lines for the folder |
-| [correction](agents/process/roles/planning/correction.md), proposing | `createCorrection` | `correction` | a discovery report naming built folders and the change they need |
-| [correction](agents/process/roles/planning/correction.md), applying | `applyCorrection` | `correction` | an owner-queue item whose proposed correction the owner has released |
+| [correction](agents/process/roles/planning/correction.md), proposing | `createCorrection` | `correction` | a discovery report naming built folders and the change they need, or a proposal `validate-discovery` found defective, with its report |
+| [validate-discovery](agents/process/roles/planning/validate-discovery.md) | `validateDiscovery` | `validate-discovery` | a discovery report or a proposed correction, other than one for adopted code or a rejected story |
+| [correction](agents/process/roles/planning/correction.md), applying | `applyCorrection` | `correction` | an owner-queue item whose proposed correction has been released |
 | [run-checks](agents/process/roles/orchestrators/run-checks.md) | `runChecks` | `run-checks` | a worktree and the exact check and test commands to run in it, in order |
 | [run-git](agents/process/roles/orchestrators/run-git.md) | `runGit` | `run-git` | the exact git commands of one step, in order |
 
@@ -87,7 +88,7 @@ The orchestrator runs as a root session, which carries no role. Every run it dis
 
 When hand-feeding, carry the role the same way so the guards still apply: in Claude Code, start the session with `claude --agent <role>`; in Cursor, set `AGENT_ROLE` in the session's environment. A session started with no role is a root session, and the scope guard makes no decision for it.
 
-Only the `run-checks` runs the `orchestrate` role dispatches confirm tests, only `orchestrate` makes planning and node commits (run by its `run-git` runs), and no agent makes a document commit ([environment](agents/process/environment.md)). When hand-feeding, the owner runs the tests, supplies their output to the role that needs it, and makes every commit ([environment](agents/process/environment.md), [workplan-structure](agents/standards/structure/workplan-structure/commits.md)).
+Only the `run-checks` runs the `orchestrate` role dispatches confirm tests, only `orchestrate` makes planning and node commits (run by its `run-git` runs), among them each chain document it brings back in step, and no agent commits the documents an `orchestratePlanning` session writes ([environment](agents/process/environment.md)). When hand-feeding, the owner runs the tests, supplies their output to the role that needs it, and makes every commit ([environment](agents/process/environment.md), [workplan-structure](agents/standards/structure/workplan-structure/commits.md)).
 
 ## Find your drop-in point
 
@@ -118,8 +119,9 @@ Read the repo's state, find the row that matches it, and start from that row's p
 | A built folder with unmet or `@vN`-updated requirement or branch tags | `reviseFiles` |
 | A built folder whose lint or tests failed | `linterComplaint` or `testFailure`, with the verbatim output |
 | A built folder whose tests are slow, memory-heavy, hung, ended at the memory cap, or leaking | `optimize`, with the test output and the measuring receipt's lines |
-| A discovery report against built folders | `createCorrection` |
-| An owner-queue item whose proposed correction the owner has released | `applyCorrection` |
+| A discovery report that already proposes its planning update, or a proposed correction with no verdict | `validateDiscovery` |
+| A discovery report against built folders that proposes no complete update, or a proposal found defective | `createCorrection` |
+| An owner-queue item whose proposed correction has been released | `applyCorrection` |
 | Every folder of a milestone's Entry milestones documented | `refine` on that milestone |
 
 ## Running orchestrated
@@ -132,15 +134,26 @@ To add a feature to a project already planned, invoke `orchestratePlanning`, ask
 
 ### Building
 
-Building starts only when you start it: a complete chain is never an instruction to begin ([orchestration](agents/process/orchestration/planning-building-line.md)). Start a root session and invoke `orchestrate`. It walks the milestones and the folder graph, dispatches every ready planning and build run, hands the checks and tests to `run-checks` runs, routes failures through `lint-complaint`, `test-failure`, `optimize`, `revise`, `fix`, and `correction`, and makes each planning commit and node commit as its set comes clean.
+Building starts only when you start it: a complete chain is never an instruction to begin ([orchestration](agents/process/orchestration/planning-building-line.md)). Start a root session and invoke `orchestrate`. It walks the milestones and the folder graph, dispatches every ready planning and build run, hands the checks and tests to `run-checks` runs, routes failures through `lint-complaint`, `test-failure`, `optimize`, `revise`, `fix`, and `correction`, has `validate-discovery` judge each discovery, and makes each planning commit and node commit as its set comes clean.
 
-Its report lists every run, every commit, and the open owner-queue items. It keeps its handoff at `.agent/handoffs/<role>@<entry sha>.md` current path by path, updating each path's line as its runs are dispatched and return and as its commits land; the next session, or the same one after a crash or compaction, checks each path's line against disk before acting on it, instead of rebuilding the whole state ([handoff](agents/process/orchestration/handoff.md)). Both orchestrators dispatch each run the moment its path opens, up to `maxConcurrentRuns` (default 8, at most 32) in `.agent/orchestrate/settings.json`.
+When building changes what a planning document should say, `orchestrate` brings the documents back in step itself, in a [document pass](agents/standards/planning/planning-documents/document-walk.md#the-document-pass): it validates each changed document, amends each one that reads it, and commits each once it is clean. The build doesn't wait for it, and you don't need to run `orchestratePlanning` to clear it. You are asked only what the rules and sources can't settle. A new or changed story, a new document, research, and a survey of existing code still take an `orchestratePlanning` session.
+
+Its report lists every run, every commit, each planning document it amended and why, and the open owner-queue items. It keeps its handoff at `.agent/handoffs/<role>@<entry sha>.md` current path by path, updating each path's line as its runs are dispatched and return and as its commits land; the next session, or the same one after a crash or compaction, checks each path's line against disk before acting on it, instead of rebuilding the whole state ([handoff](agents/process/orchestration/handoff.md)). Both orchestrators dispatch each run the moment its path opens, up to `maxConcurrentRuns` (default 8, at most 32) in `.agent/orchestrate/settings.json`.
 
 ### The owner queue
 
-Anything the rules and sources cannot settle waits for you in the owner queue, a ledger of one file per item under `docs/owner-queue/` ([owner queue ledger](agents/process/orchestration/owner-queue.md)): a question or decision, a discovery report, a proposed correction, a live adapter drift, a pending dependency-map loop pass, a finding held for a later document, a finding against a build-view entry, a handoff discrepancy, a deferred item, or a selection that exhausted `loopBound`.
+Anything the rules and sources cannot settle waits for you in the owner queue, a ledger of one file per item under `docs/owner-queue/` ([owner queue ledger](agents/process/orchestration/owner-queue.md)): a question or decision, a discovery report, a proposed correction, a live adapter drift, a finding against a build-view entry, a handoff discrepancy, a deferred item, or a selection that exhausted `loopBound`. An item of kind upstream change is there only to carry a planning realignment between sessions: it needs nothing from you, and the next session of either orchestrator takes it.
 
-The orchestrator keeps working everything that does not depend on it, and when an item is the only thing holding a path, it asks whether you want to answer it now. A question is answered in an interview turn; one you can't answer becomes research. An answer that changes a build-view entry is marked `answered, awaiting planning update` until `planningCorrection` applies it. A proposed correction is released by setting its item's status to `released`, then applied by `correction`; until it is released, no role works it. An item is deleted only when it resolves.
+The orchestrator keeps working everything that does not depend on it, and when an item is the only thing holding a path, it asks whether you want to answer it now. A question is answered in an interview turn; one you can't answer becomes research. An answer that changes a build-view entry is marked `answered, awaiting planning update` until `planningCorrection` applies it. An item is deleted only when it resolves.
+
+While building, a discovery report or proposed correction goes to `validate-discovery` before you are asked about it. It checks the finding against the planning documents, the solution against the rules, what the change reaches against the code, and every proposed value against its source. Then one of these happens:
+
+- **Validated:** it is released without you, and `correction` applies it. The session's report lists each one. To take one back before it is applied, set its item to `open`.
+- **Not a discovery:** the sources already settle it, so the run that halted resumes with the answer.
+- **Defective:** `correction` revises the proposal and it is validated again, up to `loopBound` times.
+- **Yours to decide:** it waits for you as a question or decision, with the exact question and each compliant answer.
+
+You alone release a change to adopted code or the correction a rejected story takes, by setting the item's status to `released`. You can release any other proposal the same way without waiting for its verdict.
 
 ## Hand-feeding the planning flow
 
@@ -166,7 +179,7 @@ The chain order, each document's template and output, and the single-author vs. 
 - In single-author mode (`authors` omitted, empty, or holding one entry), every chain document has one flat copy at `docs/planning/<output>` and the business case, critique, and revised business case are still written; agents never convert a single-author project into a multi-author layout.
 - A chain document is ready when every earlier chain document it reads is done and every research area gating it is concluded. Invoke `authorDocument` on it (in multi-author mode, naming the author and, for a review-stage document, the proposal author it reviews, authoring each author's copy).
 - Invoke `validateDocument` on the written document. It applies each finding against that document whose edit it can state exactly; if it edited, validate it again. A clean report with no edit means the document is done: make its document commit.
-- A finding it could not apply routes to `planningCorrection` for the named document; then validate it again. A finding against a later document waits for that document's next authoring; one against an earlier document in the revision loop waits for the next loop pass; one against a document before the loop, an open question, or an unresolved finding goes to the owner queue, to answer through `interview`.
+- A finding it could not apply routes to `planningCorrection` for the named document; then validate it again. A finding against another document that the rules or sources settle is part of that document's next amendment. An open question or an unresolved finding goes to the owner queue, to answer through `interview`.
 - Once written on disk, `business-case.md`, `business-case-critique.md`, and `business-case-revised.md` are preserved as-is and are never revised during later revision passes. After upstream changes, invoke `authorDocument` in amend mode on each stale chain document (each revisable document that reads a changed one), all pending changes together, in chain order, each validated before the one after it; an amendment that changes nothing stops there.
 - The documents from the presumptive dependency map through the milestones form the revision loop, closed by the regenerated dependency map. When the regenerated map changes, run a loop pass; the loop is settled when a regeneration changes nothing, and goes to the owner queue after `loopBound` passes.
 - The chain is complete when every active chain document before the revision loop is done and the loop is settled. Planning ends there. Building begins only when you start it.
@@ -177,7 +190,8 @@ The build flow works one milestone at a time, in the dependency order of [milest
 
 ### Planning a milestone
 
-- Invoke `refine` on the milestone once every folder of its Entry milestones is documented and every research area gating it is concluded. It refines the planning documents until the milestone's Scope names each source unit by its folder module path. Invoke `validateDocument` on each entry and subgroup file it wrote, then make its planning-document commit.
+- Invoke `refine` on the milestone once every folder of its Entry milestones is documented and every research area gating it is concluded. It refines the planning documents until the milestone's Scope names each source unit by its folder module path. Invoke `validateDocument` on each entry and subgroup file it wrote, then make its planning-document commit. After that, or after any other planning-document commit that changes a chain document, invoke `validateDocument` on each one it changed and `authorDocument` in amend mode on each document that reads it, in chain order.
+- Where the milestone adds to a folder an earlier story uses, such as an orchestrator, leave those additions unbuilt until you have accepted that story ([walk](agents/standards/structure/workplan-structure/walk.md), "Held additions"). The rest of the milestone goes ahead. Once you accept it, invoke `frame` and `plan` for that package again.
 - Invoke `frame` on the milestone. It creates each plan-only package the milestone needs and declares every manifest dependency its folders will use.
 - Invoke `plan` on each package `frame` reports. It declares each plan-only folder at its package root with its cross-references.
 - Invoke `generateNode` on each folder `plan` reports, once the folders it cross-references are validated. It writes the folder's `Requirements:` tags and branch contract.
@@ -201,7 +215,8 @@ To work a folder file by file instead of by `implementNode`, invoke `start` on t
 ### Corrections to built folders
 
 - An `implement` or `revise` run that meets an error in a built folder it may not touch reports it. Invoke `createCorrection` on that report. It proposes the planning update in its report and writes nothing.
-- Review the proposal. When you release it, invoke `applyCorrection` with it. It versions the affected tags (`REQ-ID@vN`, `BRANCH-ID@vN`) and updates module documentation, package roots, manifests, and named planning documents.
+- Invoke `validateDiscovery` on the proposal in a fresh session, or review it yourself. A defective proposal goes back to `createCorrection` with the report, and a question it reports is yours to answer. A discovery report that already proposes its planning update can go straight to `validateDiscovery`.
+- Once the proposal is validated, or you release it, invoke `applyCorrection` with it. It versions the affected tags (`REQ-ID@vN`, `BRANCH-ID@vN`) and updates module documentation, package roots, manifests, and named planning documents.
 - Invoke `validateNode` on each updated folder, then make the planning commit. The walk then reports each amended built folder for `reviseFiles`; folders a single correction changes together are revised and committed together as a coupled revision.
 
 ### Closing a milestone
@@ -252,6 +267,6 @@ Hand an agent the `optimize` prompt with a folder, a package, or a test file, an
 
 ## When a run goes wrong
 
-- A run that halts with a discovery report has succeeded: read its report and route it as its role's file under [roles](agents/process/roles.md) states, usually to the owner queue or to `createCorrection`.
+- A run that halts with a discovery report has succeeded: read its report and route it as its role's file under [roles](agents/process/roles.md) states, usually to `validateDiscovery` or to `createCorrection`.
 - After `loopBound` cycles of `validateNode` with `fixNode`, `reviseFiles`, or `planningCorrection` on one unit, or `loopBound` `validateDocument` runs with findings on one document, without a clean report, run the validator once more with [insanity-loop](agents/process/turn/insanity-loop.md) prepended; if findings remain, the item goes to the owner queue. Any other selection that fails `loopBound` redispatches goes to the owner queue.
 - After you reject an agent's edit, hand it `compliance`. When a scope has drifted, hand it `scope`.

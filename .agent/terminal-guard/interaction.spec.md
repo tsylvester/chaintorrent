@@ -27,7 +27,8 @@ The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-gu
 - **The object has an own `roles` that is not an object whose every value is an array of strings.** Outcome: `null`.
 - **The object has an own `receipts` that is not an object whose every value is a string.** Outcome: `null`.
 - **The object has an own `paths` that is not an object whose every value is an array of strings.** Outcome: `null`.
-- **Otherwise.** Dependency call: `expandEntries` over the `toolchains` (none where it has no own `toolchains`). Outcome: the allowlist, with its `allow`, its `root` (none where it has no own `root`), and each role's entries in `roles` (none where it has no own `roles`) expanded; each `receipts` key expanded, each prefix it yields mapped to that key's file (none where it has no own `receipts`); and its `paths` as given (none where it has no own `paths`).
+- **The object has an own `locked` that is not an array of strings.** Outcome: `null`.
+- **Otherwise.** Dependency call: `expandEntries` over the `toolchains` (none where it has no own `toolchains`). Outcome: the allowlist, with its `allow`, its `locked` (none where it has no own `locked`), its `root` (none where it has no own `root`), and each role's entries in `roles` (none where it has no own `roles`) expanded; each `receipts` key expanded, each prefix it yields mapped to that key's file (none where it has no own `receipts`); and its `paths` as given (none where it has no own `paths`).
 
 ## `parseWorktreeRoot(text)`
 
@@ -76,10 +77,20 @@ The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-gu
 - **Every operand so normalized begins with one of the key's folders, with a trailing `/`, and is longer than it.** Outcome: `true`.
 - **Otherwise.** Outcome: `false`.
 
+## `rewritesLockfile(command, locked, worktreeRoot)`
+
+`locked` lists the command prefixes that can rewrite a lockfile. The command's own words are those before its first `--` word.
+
+- **`matches` does not admit `command` under `locked`.** Outcome: `false`.
+- **Its own words hold `--locked`.** Outcome: `false`.
+- **`worktreeRoot` is not `null`, and its own words hold `--manifest-path <file>` or `--manifest-path=<file>`, where `<file>`, unquoted and with `\` made `/`, relative or absolute, holds no `..` segment and lies beneath `<worktreeRoot>/<name>/`.** Outcome: `false`.
+- **Otherwise.** Outcome: `true`.
+
 ## `decide(allowlist, worktreeRoot, role, command)`
 
 - **`allowlist` is `null`.** Outcome: `false`.
-- **`role` is `null` and `matchesPath` admits `command` under the allowlist's `paths`.** Outcome: `true`.
+- **`role` is `null` or `run-git`, and `matchesPath` admits `command` under the allowlist's `paths`.** Outcome: `true`.
+- **`rewritesLockfile` holds for the command, with its admitted receipt suffix removed, under the allowlist's `locked`.** Dependency call: `withoutReceipt`. Outcome: `false`.
 - **Otherwise.** Dependency calls: `withoutReceipt` over the allowlist's `receipts` and `worktreeRoot`, `withoutLocation`, `entriesFor`, then `matches`. Outcome: whether the command, with its admitted receipt suffix and worktree location removed, matches the entries admitted for the session.
 
 ## `readAllowlistFile()`

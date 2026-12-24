@@ -8,7 +8,7 @@ Where the finding is that a requirement is retired, first confirm that no live s
 
 Where the finding is that a story changed or retired, version or retire its story test's identifier as the role's product states. Take the new text from `docs/planning/story-book.md`.
 
-Then search the other revisable planning documents for instances of the same defect. Apply each instance in a document later in the chain than the named document the same way, in chain order. Identify every folder whose module documentation does not conform to a source-unit row or milestone entry your change altered, and name each chain document you edited.
+Then search the other revisable planning documents for instances of the same defect. Apply each instance in a document later in the chain than the named document the same way, in chain order. Report each instance in an earlier document, with the rule or source that settles it, and do not edit it. Identify every folder whose module documentation does not conform to a source-unit row or milestone entry your change altered, and name each chain document, entry, and refined row you edited, with each identifier, package, and dependency you changed.
 
 Halt with a discovery report (`docs/agents/process/turn/discovery-halt.md`) when the sources do not resolve the finding or addition.
 

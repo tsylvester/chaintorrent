@@ -9,7 +9,8 @@
     "'format', 'mkdir', and the git commands of 'run-git' are the policy's admitted exceptions to the read-only gate, admitted only to the roles 'roles' names: 'format' rewrites one package's files ('cargo fmt -p <package>'), 'mkdir' creates empty directories, which the file tools cannot, and 'run-git' runs the repository-changing git commands the orchestrators hand it.",
     "'allow' entries are admitted to every session. 'root' entries are admitted, in addition, to a session that carries no role: the root session, where the orchestrator and interactive user-driven sessions run. 'node --test' in 'root' runs this workflow's own guard and hook tests. 'node .agent/orchestrate/probe.mts' runs the orchestrator's read-only worktree probe, which runs only read-only git inspection and reads receipts (docs/agents/process/orchestration/handoff.md). 'root' holds run-git's git commands because a harness whose guard sees no role judges them as the root session's; the orchestrators run none of them themselves. The root session runs no test, bench, advisory, fuzz, or format command: the orchestrator dispatches each to the 'run-checks' role.",
     "A dispatched run carries its role by the mechanism in .agent/scope-guard/README.md, 'Environment contract', and is admitted 'allow' and the entries 'roles' names for its role.",
-    "'paths' admits the root session a file move or delete: a command whose first word is a key, which passes no flag, and whose every operand lies strictly beneath one of that key's folders. It archives handoffs and deletes resolved owner-queue items (docs/agents/process/orchestration/handoff.md, owner-queue.md).",
+    "'paths' admits the root session and the run-git role a file move or delete: a command whose first word is a key, which passes no flag, and whose every operand lies strictly beneath one of that key's folders. It archives handoffs and deletes resolved owner-queue items (docs/agents/process/orchestration/handoff.md, owner-queue.md).",
+    "'locked' names the command prefixes that can rewrite a lockfile. The guard refuses one unless, before any ' -- ', it passes '--manifest-path' naming a file beneath a worktree of 'worktreeRoot', or '--locked', so no agent's build changes the main checkout's lockfile. An '@<category>' entry stands for its bound prefixes.",
     "'receipts' maps each command prefix or category that takes a receipt to its receipt file.",
     "A command beginning 'git -C <worktree>', where <worktree> lies beneath the 'worktreeRoot' of .agent/orchestrate/settings.json, is judged without that location, and a receipt suffix may name the mapped receipt file beneath such a worktree.",
     "A command under such a prefix may end with the receipt suffix ' 2>&1 | Tee-Object <file>' or ' 2>&1 | tee <file>' naming the file mapped to that prefix; the guard removes an admitted suffix before its metacharacter and prefix checks."
@@ -64,8 +65,15 @@
     "optimize": ["@test", "@bench", "@format"],
     "amend-adopted": ["@test", "git diff --"],
     "validate": ["@test", "@format"],
-    "run-checks": ["@test", "@bench", "@advisory", "@fuzz", "@format"],
+    "run-checks": ["@test", "@bench", "@advisory", "@fuzz", "@format", "git status --porcelain --untracked-files=all"],
     "run-git": [
+      "git status --porcelain --untracked-files=all",
+      "git diff",
+      "git log",
+      "git rev-parse",
+      "git merge-base --is-ancestor",
+      "git worktree list",
+      "node .agent/orchestrate/probe.mts",
       "git worktree add --detach",
       "git worktree remove",
       "git worktree prune",
@@ -82,6 +90,7 @@
     "rm": [".agent/handoffs/", "docs/owner-queue/"],
     "Remove-Item": [".agent/handoffs/", "docs/owner-queue/"]
   },
+  "locked": ["cargo check", "cargo clippy", "cargo doc", "cargo test", "cargo nextest run", "cargo bench"],
   "receipts": {
     "@typecheck": "check.log",
     "@lint": "lint.log",

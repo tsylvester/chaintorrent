@@ -17,8 +17,8 @@ The chain runs one way, with one back-edge:
 - The **revision loop** is the run of chain documents from the presumptive `dependency_map` through `milestones`, closed by the regenerated `dependency_map`. Its preserved document (`business_case_revised`) is outside it.
 - The regenerated `dependency_map` is the loop's only back-edge: once it exists, every loop document that reads the dependency map reads the regenerated map, so those documents are revised by it as planning develops. That feedback is intentional. A loop pass never amends the presumptive position: the regenerated map stands in its place.
 - In multi-author mode, a loop pass amends each author's or pair's copy of each stale review-stage document, and the single copies from `product_requirements` through `milestones`.
-- No other document revises an earlier one. A document before the loop is changed only by its own amendment on an upstream change.
-- The [document walk](document-walk.md) runs the loop in passes and stops it when it settles.
+- No other document revises an earlier one. A document before the loop is changed only by its own amendment on an upstream change. A held finding against it is one, where the rules, a source it reads, a released correction, or an owner's answer settles what it should say. A later document that disagrees with it settles nothing.
+- The [document walk](document-walk.md) runs the loop in passes and stops it when it settles, in either orchestrator's session.
 
 ## Documents
 

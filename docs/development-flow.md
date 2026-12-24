@@ -101,10 +101,14 @@ flowchart TD
   DOC --> VD
   VD -->|clean: ready for document commit| USER
   VD -->|finding| PC
-  VD -->|finding held for a later or loop document; owner question| OQ
+  VD -->|settled finding against another document: its next amendment| AD
+  VD -->|owner question| OQ
 
   PC -->|writes| DOC
-  PC -->|upstream change| OP
+  PC -->|upstream change, document view| OP
+  PC & REP & REF -->|upstream change, build view| ORC
+  ORC -->|document pass: amends each written document out of step| AD
+  VD -->|document pass, clean: planning-document commit| ORC
   FR -->|upstream change| OP
   OP -->|walks the change through every later document| AD
 
@@ -124,6 +128,7 @@ flowchart TD
     IMP["implement"]:::oldRole
     REP["fix · revise · lint-complaint · test-failure · optimize · correction"]:::oldRole
     PC["planning-correction"]:::oldRole
+    VDI["validate-discovery<br/>finding · solution · reach · grounding"]:::newRole
   end
 
   MS & DM --> REF
@@ -135,7 +140,11 @@ flowchart TD
   VAL & IMP -->|findings, failures| REP --> VAL
   VAL -->|built, clean| ORC
   ORC -->|planning commit · node commit · ledger commit| ORC
-  VAL -->|discovery| OQ
+  BUILD -->|discovery report · proposed correction| OQ
+  OQ -->|before the owner is asked| VDI
+  VDI -->|validated: released; defective: revised| REP
+  VDI -->|not a discovery: the halted run resumes| ORC
+  VDI -->|owner decision| OQ
   OQ -->|owner releases| REP
   OQ -->|answered, awaiting planning update; finding against a build-view entry| PC
   ORC -.->|dispatches| BUILD

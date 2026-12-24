@@ -6,7 +6,7 @@ Fill every section of the template from its sources, as the document's line in `
 
 Where an as-built record exists, describe the existing product from it and plan only what the owner wants added or changed, as `docs/agents/standards/planning/planning-documents/authoring.md` states. A fact about existing code that the record lacks is a survey request in your report.
 
-In amend mode, change only what the driving change alters and leave the rest as it stands.
+In amend mode, change only what the driving change alters and leave the rest as it stands. Write only what a rule, a source the document reads, a released correction, or an owner's answer settles. State anything else the change calls for as an open question, a change to a story's statement or order, or to the **Run** or **Owner sees** of an accepted story, among them, unless an owner record states it.
 
 Write the document at its output, as `docs/agents/standards/planning/planning-documents.md` declares for single-author or multi-author mode; never convert a single-author flat `docs/planning/` project into a multi-author `docs/planning/authors/` layout.
 

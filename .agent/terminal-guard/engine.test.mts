@@ -17,7 +17,9 @@ import {
   parseAllowlist,
   parseRecord,
   parseWorktreeRoot,
+  readAllowlistFile,
   readSettingsFile,
+  rewritesLockfile,
   roleOf,
   withoutLocation,
   withoutReceipt,
@@ -30,6 +32,7 @@ const ALLOWLIST: Allowlist = {
   roles: {},
   receipts: { "cargo check": "check.log", "cargo test": "test.log" },
   paths: {},
+  locked: [],
 };
 
 const WORKTREE_ROOT = ".agent/worktrees";
@@ -97,7 +100,7 @@ test("parseAllowlist reads an allowlist with no root entries and no receipts", (
   // Act
   const result = parseAllowlist(text);
   // Assert
-  assert.deepEqual(result, { allow: ["cargo check"], root: [], roles: {}, receipts: {}, paths: {} });
+  assert.deepEqual(result, { allow: ["cargo check"], root: [], roles: {}, receipts: {}, paths: {}, locked: [] });
 }); // parseAllowlist reads an allowlist with no root entries and no receipts
 
 /**
@@ -150,7 +153,7 @@ test("parseAllowlist reads a roles map", () => {
   // Act
   const result = parseAllowlist(text);
   // Assert
-  assert.deepEqual(result, { allow: ["cargo check"], root: [], roles: { implement: ["cargo test"] }, receipts: {}, paths: {} });
+  assert.deepEqual(result, { allow: ["cargo check"], root: [], roles: { implement: ["cargo test"] }, receipts: {}, paths: {}, locked: [] });
 }); // parseAllowlist reads a roles map
 
 /**
@@ -669,6 +672,7 @@ test("parseAllowlist expands toolchain categories", () => {
     root: ["@test", "git diff"],
     roles: { implement: ["@test"] },
     receipts: { "@typecheck": "check.log" },
+    locked: ["@test"],
   });
   const malformed = [
     JSON.stringify({ allow: [], toolchains: [] }),
@@ -684,9 +688,129 @@ test("parseAllowlist expands toolchain categories", () => {
     roles: { implement: ["cargo test"] },
     receipts: { "cargo check": "check.log", "tsc --noEmit": "check.log" },
     paths: {},
+    locked: ["cargo test"],
   });
   assert.deepEqual(rejected, [null, null]);
 }); // parseAllowlist expands toolchain categories
+
+// --- lockfile protection --------------------------------------------------------
+
+/**
+ * Contract: locked that is not a string array yields no allowlist.
+ * Arrange: locked as a string, and locked holding a number.
+ * Act:     parseAllowlist on each.
+ * Assert:  each result is null.
+ */
+test("parseAllowlist returns null when locked is malformed", () => {
+  // Arrange
+  const texts = ["{\"allow\":[],\"locked\":\"cargo check\"}", "{\"allow\":[],\"locked\":[7]}"];
+  // Act
+  const results = texts.map((text) => parseAllowlist(text));
+  // Assert
+  assert.deepEqual(results, [null, null]);
+}); // parseAllowlist returns null when locked is malformed
+
+/**
+ * Contract: a locked command is safe only with --locked or a manifest beneath one worktree, passed before any "--".
+ * Arrange: an unnamed command and safe forms (relative, "=", backslashed, quoted, absolute); then forms with no flag, a
+ *          flag after "--", a missing value, and manifests outside a worktree; and a worktree manifest with no root.
+ * Act:     rewritesLockfile on each.
+ * Assert:  false for each safe form, true for each other.
+ */
+test("rewritesLockfile holds for a locked command outside a worktree", () => {
+  // Arrange
+  const safe = [
+    "cargo fmt --check",
+    "cargo check --locked",
+    "cargo check --manifest-path .agent/worktrees/wt-1/Cargo.toml -p domain",
+    "cargo check --manifest-path=./.agent/worktrees/wt-1/Cargo.toml",
+    "cargo check --manifest-path .agent\\worktrees\\wt-1\\Cargo.toml",
+    'cargo check --manifest-path "I:/repo/.agent/worktrees/wt-1/Cargo.toml"',
+  ];
+  const unsafe = [
+    "cargo check",
+    "cargo check -- --locked",
+    "cargo check -- --manifest-path .agent/worktrees/wt-1/Cargo.toml",
+    "cargo check --manifest-path",
+    "cargo check --manifest-path Cargo.toml",
+    "cargo check --manifest-path .agent/worktrees/Cargo.toml",
+    "cargo check --manifest-path .agent/worktrees/wt-1/../../../Cargo.toml",
+  ];
+  const located = "cargo check --manifest-path .agent/worktrees/wt-1/Cargo.toml";
+  // Act
+  const results = [...safe, ...unsafe].map((command) => rewritesLockfile(command, ["cargo check"], WORKTREE_ROOT));
+  const rootless = rewritesLockfile(located, ["cargo check"], null);
+  // Assert
+  assert.deepEqual([...results, rootless], [...safe.map(() => false), ...unsafe.map(() => true), true]);
+}); // rewritesLockfile holds for a locked command outside a worktree
+
+/**
+ * Contract: the repo's own allowlist refuses a lockfile-rewriting build of the main checkout, to every session.
+ * Arrange: the repo's allowlist; a bare check, a suffixed bare check, a --locked check, and a suffixed worktree check.
+ * Act:     decide on each, for the root session and the implement role.
+ * Assert:  false, false, true, true for both.
+ */
+test("decide refuses a build that could rewrite the main checkout's lockfile", () => {
+  // Arrange
+  const text = readAllowlistFile();
+  const allowlist = text === null ? null : parseAllowlist(text);
+  const commands = [
+    "cargo check -p domain",
+    "cargo check -p domain 2>&1 | tee check.log",
+    "cargo check --locked -p domain",
+    "cargo check --manifest-path .agent/worktrees/wt-1/Cargo.toml 2>&1 | tee .agent/worktrees/wt-1/check.log",
+  ];
+  // Act
+  const results = [null, "implement"].map((role) => commands.map((command) => decide(allowlist, WORKTREE_ROOT, role, command)));
+  // Assert
+  assert.deepEqual(results, [[false, false, true, true], [false, false, true, true]]);
+}); // decide refuses a build that could rewrite the main checkout's lockfile
+
+/**
+ * Contract: the repo's own allowlist admits run-checks the worktree status that ends a unit's checks, and no other git.
+ * Arrange: the repo's allowlist; the worktree status command, and a worktree add.
+ * Act:     decide on each for the run-checks role.
+ * Assert:  true, then false.
+ */
+test("decide admits the worktree status to run-checks", () => {
+  // Arrange
+  const text = readAllowlistFile();
+  const allowlist = text === null ? null : parseAllowlist(text);
+  const commands = [
+    "git -C .agent/worktrees/wt-1 status --porcelain --untracked-files=all",
+    "git -C .agent/worktrees/wt-1 add -- Cargo.lock",
+  ];
+  // Act
+  const results = commands.map((command) => decide(allowlist, WORKTREE_ROOT, "run-checks", command));
+  // Assert
+  assert.deepEqual(results, [true, false]);
+}); // decide admits the worktree status to run-checks
+
+/**
+ * Contract: the repo's own allowlist admits run-git every read an orchestrator hands it, and no push.
+ * Arrange: the repo's allowlist; the landing check, the entry reads, the ancestry and worktree reads, the probe; a push.
+ * Act:     decide on each for the run-git role.
+ * Assert:  true for each read, false for the push.
+ */
+test("decide admits the orchestrator's reads to run-git", () => {
+  // Arrange
+  const text = readAllowlistFile();
+  const allowlist = text === null ? null : parseAllowlist(text);
+  const commands = [
+    "git status --porcelain --untracked-files=all -- Cargo.toml Cargo.lock",
+    "git diff --name-only worktrees/wt-1/HEAD...HEAD -- Cargo.toml Cargo.lock",
+    "git rev-parse --abbrev-ref HEAD",
+    "git log --name-only --format=%H abc1234..HEAD",
+    "git merge-base --is-ancestor abc1234 HEAD",
+    "git worktree list --porcelain",
+    "node .agent/orchestrate/probe.mts .agent/worktrees/wt-1",
+    "git push",
+  ];
+  // Act
+  const results = commands.map((command) => decide(allowlist, WORKTREE_ROOT, "run-git", command));
+  // Assert
+  assert.deepEqual(results, [true, true, true, true, true, true, true, false]);
+}); // decide admits the orchestrator's reads to run-git
 
 // --- path-scoped root commands -------------------------------------------------
 
@@ -725,17 +849,18 @@ test("matchesPath admits only flagless operands beneath the key's folders", () =
 }); // matchesPath admits only flagless operands beneath the key's folders
 
 /**
- * Contract: path-scoped commands are admitted to the root session only.
- * Arrange: the test allowlist with PATHS; one admitted move.
- * Act:     decide for the root session and for a role.
- * Assert:  true, then false.
+ * Contract: path-scoped commands are admitted to the root session and run-git only, beneath their folders only.
+ * Arrange: the test allowlist with PATHS; one admitted move, and a delete outside the folders.
+ * Act:     decide the move for the root session, run-git, and implement, and the delete for run-git.
+ * Assert:  true, true, false, false.
  */
-test("decide admits path-scoped commands to the root session only", () => {
+test("decide admits path-scoped commands to the root session and run-git only", () => {
   // Arrange
   const allowlist: Allowlist = { ...ALLOWLIST, paths: PATHS };
   const command = "mv .agent/handoffs/a.md .agent/handoffs/archive/a.md";
   // Act
-  const results = [decide(allowlist, WORKTREE_ROOT, null, command), decide(allowlist, WORKTREE_ROOT, "implement", command)];
+  const results = [null, "run-git", "implement"].map((role) => decide(allowlist, WORKTREE_ROOT, role, command));
+  const outside = decide(allowlist, WORKTREE_ROOT, "run-git", "rm src/lib.rs");
   // Assert
-  assert.deepEqual(results, [true, false]);
-}); // decide admits path-scoped commands to the root session only
+  assert.deepEqual([...results, outside], [true, true, false, false]);
+}); // decide admits path-scoped commands to the root session and run-git only

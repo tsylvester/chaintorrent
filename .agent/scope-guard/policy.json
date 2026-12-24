@@ -54,6 +54,10 @@
       "read": "any",
       "write": "any"
     },
+    "validate-discovery": {
+      "read": "any",
+      "write": []
+    },
     "run-checks": {
       "read": [".cursor/commands/runChecks.prompt.md"],
       "write": []

@@ -1,6 +1,8 @@
-Propose the planning update required for a discovery report naming one or more built folders, or for a story the owner rejected. You run the [correction role](../../docs/agents/process/roles/planning/correction.md) on that report or rejection.
+Propose the planning update required for a discovery report naming one or more built folders, for a proposal found defective, or for a story the owner rejected. You run the [correction role](../../docs/agents/process/roles/planning/correction.md) on that report, proposal, or rejection.
 
 Read what a run reads (`docs/agents/process/orchestration/what-a-run-reads.md`).
+
+For a proposal a `validate-discovery` report found defective, resolve each finding of the report, keep every part it did not fault, and restate the whole proposal.
 
 For a rejected story, first narrow the folders you were handed to those the owner's reason bears on, whether inside the story or outside it, and state why each other one doesn't change.
 

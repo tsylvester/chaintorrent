@@ -13,6 +13,7 @@ export interface Allowlist {
   roles: Record<string, string[]>;
   receipts: Record<string, string>;
   paths: Record<string, string[]>;
+  locked: string[];
 }
 
 // A toolchain binding: each language's command prefixes, by check category.
@@ -24,6 +25,8 @@ const METACHAR = /[;&|<>`$()\n\r]/;
 const RECEIPT_SUFFIX = /^(.+) 2>&1 \| (?:Tee-Object|tee) (\S+)$/;
 // A git command naming its location: the location, then the text after the space that follows it.
 const GIT_LOCATION = /^git -C (\S+) (.+)$/;
+// The one role admitted the path-scoped commands of `paths`, which it runs for the orchestrators.
+const PATH_ROLE = "run-git";
 const ALLOWLIST_URL = new URL("./allowlist.json", import.meta.url);
 const SETTINGS_URL = new URL("../orchestrate/settings.json", import.meta.url);
 
@@ -32,7 +35,9 @@ export const DENIAL =
   "read-only static-analysis commands bound in .agent/terminal-guard/allowlist.json, and for the " +
   "root session its root entries, and for a role the entries its roles map names. Use the internal Read/Grep/Glob tools for files and the fetch " +
   "tool for web references. Tests, running the app, installs, and mutations are denied. If you truly " +
-  "need a command, stop and ask the user to run it. Policy: docs/agents/process/terminal-policy.md";
+  "need a command, stop and ask the user to run it. A command the allowlist's locked list names must pass " +
+  "--manifest-path <worktree>/Cargo.toml, or --locked outside a worktree, so it never rewrites the main " +
+  "checkout's lockfile. Policy: docs/agents/process/terminal-policy.md";
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -95,6 +100,8 @@ export function parseAllowlist(text: string): Allowlist | null {
   if (!isStringRecord(receipts)) return null;
   const paths: unknown = Object.hasOwn(data, "paths") ? data.paths : {};
   if (!isStringArrayRecord(paths)) return null;
+  const locked: unknown = Object.hasOwn(data, "locked") ? data.locked : [];
+  if (!isStringArray(locked)) return null;
   const ownRoles: Record<string, string[]> = {};
   for (const [role, entries] of Object.entries(roles)) ownRoles[role] = expandEntries(entries, toolchains);
   return {
@@ -103,6 +110,7 @@ export function parseAllowlist(text: string): Allowlist | null {
     roles: ownRoles,
     receipts: expandReceipts(receipts, toolchains),
     paths,
+    locked: expandEntries(locked, toolchains),
   };
 }
 
@@ -198,7 +206,7 @@ function relativeOperand(operand: string): string | null {
   return value;
 }
 
-// A path-scoped root command: its first word is a `paths` key, it passes no flag, and every operand lies strictly
+// A path-scoped command: its first word is a `paths` key, it passes no flag, and every operand lies strictly
 // beneath one of that key's folders.
 export function matchesPath(command: string, paths: Record<string, string[]>): boolean {
   const trimmed = command.trim();
@@ -223,6 +231,33 @@ export function matches(command: string, entries: string[]): boolean {
   });
 }
 
+// Whether `manifest`, relative or absolute, lies beneath one worktree of `worktreeRoot`.
+function isWorktreeManifest(manifest: string, worktreeRoot: string): boolean {
+  const segments = slashed(manifest.replace(/^(["'])(.*)\1$/, "$2")).split("/").filter((segment) => segment !== ".");
+  if (segments.includes("..")) return false;
+  const value = "/" + segments.join("/");
+  const root = "/" + worktreeRoot + "/";
+  const start = value.indexOf(root);
+  return start !== -1 && /^[^/]+\/./.test(value.slice(start + root.length));
+}
+
+// Whether a command a `locked` prefix names could rewrite a lockfile outside a worktree: before any ` -- `, it passes
+// neither `--locked` nor a `--manifest-path` beneath a worktree.
+export function rewritesLockfile(command: string, locked: string[], worktreeRoot: string | null): boolean {
+  if (!matches(command, locked)) return false;
+  const words = command.trim().split(/\s+/);
+  const end = words.indexOf("--");
+  const own = end === -1 ? words : words.slice(0, end);
+  if (own.includes("--locked")) return false;
+  if (worktreeRoot === null) return true;
+  const flag = "--manifest-path";
+  const index = own.findIndex((word) => word === flag || word.startsWith(flag + "="));
+  const word = own[index];
+  if (word === undefined) return true;
+  const manifest = word === flag ? own[index + 1] : word.slice(flag.length + 1);
+  return manifest === undefined || !isWorktreeManifest(manifest, worktreeRoot);
+}
+
 export function decide(
   allowlist: Allowlist | null,
   worktreeRoot: string | null,
@@ -230,8 +265,9 @@ export function decide(
   command: string,
 ): boolean {
   if (allowlist === null) return false; // unreadable allowlist: deny everything (fail closed)
-  if (role === null && matchesPath(command, allowlist.paths)) return true;
+  if ((role === null || role === PATH_ROLE) && matchesPath(command, allowlist.paths)) return true;
   const unreceipted = withoutReceipt(command, allowlist.receipts, worktreeRoot);
+  if (rewritesLockfile(unreceipted, allowlist.locked, worktreeRoot)) return false;
   return matches(withoutLocation(unreceipted, worktreeRoot), entriesFor(allowlist, role));
 }
 

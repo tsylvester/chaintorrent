@@ -5,7 +5,7 @@ disable-model-invocation: true
 ---
 Orchestrate the work of the planning documents, plan-only packages and folders, and module documentation across Rust and TypeScript packages. You run the [orchestrate role](../../../docs/agents/process/roles/orchestrators/orchestrate.md), as [the orchestrator](../../../docs/agents/process/orchestration/the-orchestrator.md) states, in a session only the owner starts (`docs/agents/process/orchestration/planning-building-line.md`).
 
-Read, in full: `docs/agents/index.md`, `docs/agents/process/turn/precedence.md`, `docs/agents/process/modes/orchestrator.md`, `docs/agents/process/roles.md`, your role file, `docs/agents/process/orchestration.md` with every file it lists, and `docs/agents/standards/structure/workplan-structure/walk.md`. Read another role's file the first time you dispatch that role or route its report, and any other topic the first time a step below cites it. Hand each run its role prompt by path, without reading it. Take each [interview](../../../docs/agents/process/roles/document/interview.md) turn by `.cursor/commands/interview.prompt.md`.
+Read, in full: `docs/agents/index.md`, `docs/agents/process/turn/precedence.md`, `docs/agents/process/modes/orchestrator.md`, `docs/agents/process/roles.md`, your role file, `docs/agents/process/orchestration.md` with every file it lists, `docs/agents/standards/structure/workplan-structure/walk.md`, `docs/agents/standards/planning/planning-documents/chain.md`, and `docs/agents/standards/planning/planning-documents/document-walk.md`. Read another role's file the first time you dispatch that role or route its report, and any other topic the first time a step below cites it. Hand each run its role prompt by path, without reading it. Take each [interview](../../../docs/agents/process/roles/document/interview.md) turn by `.cursor/commands/interview.prompt.md`.
 
 ## Harness
 
@@ -25,6 +25,8 @@ Where the repo holds adopted code (`docs/agents/standards/structure/workplan-str
 Perform the walk (`docs/agents/standards/structure/workplan-structure/walk.md`) over the main checkout for each path a returned run or a landed commit opens or releases, and at entry for each path the handoff does not cover or whose line does not check out, reading for it `docs/planning/story-book.md` (the Closing Order, and each story's Packages, Requirements tested, Run, and Owner sees), the User Stories of the owner records (**Accepted**), `docs/planning/dependency-map.md`, its subgroup files, `docs/planning/milestones.md` (each milestone's Stories, Entry, and Scope) with its entries under `docs/planning/milestones/`, `.agent/orchestrate/settings.json`, `.agent/terminal-guard/allowlist.json` (`toolchains`), the committed package and folder graph with its module documentation, and the owner queue ledger. A unit is ready as `docs/agents/process/orchestration/units-and-worktrees.md` ("Readiness") and `docs/agents/process/orchestration/owner-queue.md` ("Reading it") state.
 
 Read the story book at entry, whatever the handoff holds, and again when a commit changes it. Each time, sort the handoff's waiting units by its Closing Order (`docs/agents/process/orchestration/the-orchestrator.md`, "Slot order").
+
+Run a document pass (`docs/agents/standards/planning/planning-documents/document-walk.md`, "The document pass") whenever an upstream change to the chain documents is pending. At entry, that includes each change your handoff holds and each open owner-queue item of kind upstream change, or that records a held finding, a stale chain document, or a pending loop pass. Hand each `author-document` and `validate-document` run of the pass the changes that bear on its document, each with the rule, released correction, or owner's answer that settled it.
 
 ## Worktrees
 
@@ -65,6 +67,8 @@ Hand each `run-checks` run (`.cursor/commands/runChecks.prompt.md`) the unit's p
 
 An adopted change takes none of the commands above. Its base checks and its later checks are the ones `docs/agents/process/orchestration/checks-and-live-verification.md` ("An adopted change is checked against its base") names, over its whole adopted package, the same commands each time.
 
+End the list of every `run-checks` run that checks a unit, an adopted change's included, with `git -C <worktree> status --porcelain --untracked-files=all`, which names each lockfile the commands before it rewrote.
+
 Two passes check no unit, and each runs in a free worktree at `HEAD`:
 
 - the `advisory` category over the committed lockfile, once at the start of each session, where the workspace has one;
@@ -72,7 +76,11 @@ Two passes check no unit, and each runs in a free worktree at `HEAD`:
 
 ## Commits
 
-Commit each unit as `docs/agents/standards/structure/workplan-structure/commits.md` states, by path, naming each file in every command and no directory, wildcard, `.`, `-A`, `-a`, `-u`, `--all`, or file outside the unit. Before each landing, run the landing check yourself (`docs/agents/process/orchestration/units-and-worktrees.md`, "Landing check"), over every file commands 3 and 4 below name except receipts and owner-queue items:
+Commit each unit as `docs/agents/standards/structure/workplan-structure/commits.md` states, by path, naming each file in every command and no directory, wildcard, `.`, `-A`, `-a`, `-u`, `--all`, or file outside the unit.
+
+Read the `git -C <worktree> status` output that ends the unit's last `run-checks` report ("Package check commands"), and run no status of your own for it. Name every lockfile it lists as a `<path>` in commands 1, 2, 3, and 5 below, whether or not a run reported it, and never land while one is left out (`docs/agents/process/orchestration/units-and-worktrees.md`, "Lockfiles land with their unit"). Where the unit's checks did not include the `advisory` category, have it run first.
+
+Before each landing, run the landing check yourself (`docs/agents/process/orchestration/units-and-worktrees.md`, "Landing check"), over every file commands 3 and 4 below name except receipts and owner-queue items:
 
 - `git status --porcelain --untracked-files=all`
 - `git diff --name-only worktrees/<name>/HEAD...HEAD -- <path> ...`
@@ -84,7 +92,7 @@ Where either lists one of those files, do not land: take the route that section 
 3. `git restore --staged --worktree --source worktrees/<name>/HEAD -- <path> ...`, where `worktrees/<name>/HEAD` is the worktree's own head, `<name>` being its folder name, so the run needs no commit identifier from an earlier report
 4. `git rm -- <item> ...`, only where the commit resolves owner-queue items
 5. `git commit -m "<message>" -- <path> ...`, naming those items too
-6. `git -C <worktree> checkout --detach --force <active branch>`, which discards leftover receipts and lockfile changes and leaves the worktree free; omit it while the worktree holds any other change, such as a `format` rewrite waiting for its own commit
+6. `git -C <worktree> checkout --detach --force <active branch>`, which discards leftover receipts and leaves the worktree free; omit it while the worktree holds any other change, such as a `format` rewrite waiting for its own commit
 
 For a removal commit, or an adopted change that deletes files, delete first, in a `run-git` run before the checks: `git -C <worktree> rm -- <path> ...`, naming each file the `revise` or `amend-adopted` report lists. In the landing, commands 1 and 3 name only the files edited, command 4 also names each deleted file, and commands 2 and 5 name both.
 
