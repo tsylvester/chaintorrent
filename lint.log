@@ -1,6 +1,6 @@
-    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\telemetry-capture)
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\protocol-products)
-    Checking kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\kdf-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 22.15s
+    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-8\packages\telemetry-capture)
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-8\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-8\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-8\packages\protocol-products)
+    Checking kem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-8\packages\kem-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.29s
