@@ -1,4 +1,9 @@
 //! Single filesystem family call entrypoint supporting fresh and key-resume invocation envelopes alongside `test-support` producer and consumer contract runners over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], and [`protocol_products::merkle_commitment`].
+#![cfg_attr(
+    test,
+    doc = "",
+    doc = " Also cross-references the shared workspace telemetry capture in [`telemetry_capture::capture`]."
+)]
 //!
 //! This call folder of `filesystem-port` owns `call_filesystem`, the sole runtime entrypoint through which downstream concretes, adapters (`adapter-storage-redb`, `adapter-idempotency-store-redb`, `adapter-cas-filesystem`, `adapter-custody-keyring`, `adapter-redirect-npm`), and `plan-orchestrator` invoke constructed `IFilesystemPort` handles without receiving concrete or OS adapter types (`adapter-filesystem-os`).
 //! Ahead of delegating to `IFilesystemPort::invoke`, `call_filesystem` enforces member selection from `CallFilesystemDeps`, non-`SagaRun` execution-context and lease `FencingToken` invariants, pre-decode slot-form and holder-scope acceptance via `accept_filesystem_stage` (`SI-05`, `PR-04`), and borrow-only receipt-decoder conformance checks across `PrincipalId`, `DeploymentId`, `SingleUseDeploymentId`, `MerkleRootProduct`, `SingleUseWrapper`, and `SecretWrapper`, preserving all unconsumed move-only single-use and custody-secret inputs inside `FilesystemError` on every `ValueRefusal` or `PreEffectFailure`.
