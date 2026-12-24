@@ -1,5 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking concrete-kdf-blake3-keyed v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redb-adapter\packages\concrete-kdf-blake3-keyed)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.84s
+    Checking concrete-cipher-aes-256-ctr v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-operator-escalation-port-telemetry\packages\concrete-cipher-aes-256-ctr)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.42s
