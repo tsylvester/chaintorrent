@@ -1,3 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Checking concrete-chain-forms-pq v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\concrete-chain-forms-pq)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.58s
+    Checking plan-orchestrator v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-4\packages\plan-orchestrator)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.31s
