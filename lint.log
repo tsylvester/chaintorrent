@@ -1,8 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\telemetry-capture)
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\protocol-products)
-    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\idempotency-store-port)
-    Checking resolution-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\resolution-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 25.44s
+    Checking concrete-proof-schnorr-bls12-381-arkworks v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-operator-escalation-port-telemetry\packages\concrete-proof-schnorr-bls12-381-arkworks)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.94s
