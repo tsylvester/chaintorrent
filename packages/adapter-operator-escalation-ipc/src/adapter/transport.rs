@@ -25,16 +25,45 @@ pub(super) enum LocalIpcStream {
     NamedPipe(tokio::net::windows::named_pipe::NamedPipeClient),
 }
 
+const CONNECT_FAST_YIELD_RETRIES: u8 = 4;
+const CONNECT_INITIAL_BACKOFF_MILLIS: u64 = 1;
+const CONNECT_MAX_BACKOFF_MILLIS: u64 = 10;
+
+async fn backoff_transient_connect(fast_retries: &mut u8, backoff_millis: &mut u64) {
+    if *fast_retries < CONNECT_FAST_YIELD_RETRIES {
+        *fast_retries = fast_retries.saturating_add(1_u8);
+        tokio::task::yield_now().await;
+    } else {
+        let wait_millis = *backoff_millis;
+        *backoff_millis = backoff_millis
+            .saturating_mul(2_u64)
+            .min(CONNECT_MAX_BACKOFF_MILLIS);
+        tokio::time::sleep(Duration::from_millis(wait_millis)).await;
+    }
+}
+
 #[cfg(unix)]
 async fn connect_platform(
     endpoint: &EscalationSinkEndpoint,
 ) -> Result<LocalIpcStream, IpcTransportFailureKind> {
     match endpoint.transport() {
         EscalationSinkTransportKind::UnixDomainSocket => {
-            tokio::net::UnixStream::connect(endpoint.address())
-                .await
-                .map(LocalIpcStream::Unix)
-                .map_err(|err| IpcTransportFailureKind::from_io_error_kind(err.kind()))
+            let mut fast_retries = 0_u8;
+            let mut backoff_millis = CONNECT_INITIAL_BACKOFF_MILLIS;
+            loop {
+                match tokio::net::UnixStream::connect(endpoint.address()).await {
+                    Ok(stream) => return Ok(LocalIpcStream::Unix(stream)),
+                    Err(err)
+                        if err.kind() == std::io::ErrorKind::WouldBlock
+                            || err.kind() == std::io::ErrorKind::Interrupted =>
+                    {
+                        backoff_transient_connect(&mut fast_retries, &mut backoff_millis).await;
+                    }
+                    Err(err) => {
+                        return Err(IpcTransportFailureKind::from_io_error_kind(err.kind()));
+                    }
+                }
+            }
         }
         EscalationSinkTransportKind::WindowsNamedPipe => {
             Err(IpcTransportFailureKind::EndpointMissing)
@@ -47,23 +76,16 @@ async fn connect_platform(
     endpoint: &EscalationSinkEndpoint,
 ) -> Result<LocalIpcStream, IpcTransportFailureKind> {
     const WINDOWS_ERROR_PIPE_BUSY: i32 = 231;
-    const MAX_PIPE_BUSY_RETRIES: u8 = 8;
     match endpoint.transport() {
         EscalationSinkTransportKind::WindowsNamedPipe => {
-            let mut retries = 0_u8;
+            let mut fast_retries = 0_u8;
+            let mut backoff_millis = CONNECT_INITIAL_BACKOFF_MILLIS;
             loop {
                 match tokio::net::windows::named_pipe::ClientOptions::new().open(endpoint.address())
                 {
                     Ok(client) => return Ok(LocalIpcStream::NamedPipe(client)),
-                    Err(err)
-                        if err.raw_os_error() == Some(WINDOWS_ERROR_PIPE_BUSY)
-                            && retries < MAX_PIPE_BUSY_RETRIES =>
-                    {
-                        retries = retries.saturating_add(1_u8);
-                        tokio::task::yield_now().await;
-                    }
                     Err(err) if err.raw_os_error() == Some(WINDOWS_ERROR_PIPE_BUSY) => {
-                        return Err(IpcTransportFailureKind::ConnectionRefused);
+                        backoff_transient_connect(&mut fast_retries, &mut backoff_millis).await;
                     }
                     Err(err) => {
                         return Err(IpcTransportFailureKind::from_io_error_kind(err.kind()));
@@ -81,17 +103,18 @@ pub(super) async fn connect_local_ipc(
     endpoint: &EscalationSinkEndpoint,
     call_deadline: Duration,
     call_deadline_millis: u64,
+    phase: IpcTransportPhase,
 ) -> InternalWireReturn<LocalIpcStream> {
     match tokio::time::timeout(call_deadline, connect_platform(endpoint)).await {
         Ok(Ok(stream)) => Ok(stream),
         Ok(Err(failure_kind)) => Err(IpcOperatorEscalationErrorCause::Transport {
-            phase: IpcTransportPhase::ConnectBeforeTransmit,
+            phase,
             failure_kind,
         }),
         Err(_elapsed) => {
             emit_setting_event("call_deadline_millis", call_deadline_millis);
             Err(IpcOperatorEscalationErrorCause::CallDeadlineElapsed {
-                phase: IpcEscalationCallPhase::PreDispatch,
+                phase: phase.to_call_phase(),
                 deadline_millis: call_deadline_millis,
             })
         }

@@ -11,11 +11,15 @@ use operator_escalation_port::call::{
     run_operator_escalation_producer_contract,
 };
 use operator_escalation_port::declaration::{
-    EscalationCrashRepetition, OperatorEscalationAlertFormDescriptor, OperatorEscalationIdentifier,
+    DegradedDependencyKind, OperatorEscalationDeclarationError, OperatorEscalationIdentifier,
     OperatorEscalationInnerDependencyKind, OperatorEscalationMemberDeclaration,
-    OperatorEscalationTypedDeclarationParams,
+    OperatorEscalationTypedDeclarationParamsOverrides, OperatorRecoveryAction,
+    build_operator_escalation_typed_declaration_params,
 };
-use operator_escalation_port::error::OperatorEscalationDisposition;
+use operator_escalation_port::error::{
+    OperatorEscalationDisposition, OperatorEscalationError, OperatorEscalationErrorParams,
+    OperatorEscalationTypedFailure,
+};
 use operator_escalation_port::port_substitute::{
     AdvanceEscalationSubstituteClockParams, AdvanceEscalationSubstituteClockPayload,
     IOperatorEscalationPortContractSubjectFactory, OperatorEscalationPortContractCheck,
@@ -26,47 +30,67 @@ use operator_escalation_port::port_substitute::{
     TransitionEscalationSubstituteStatePayload, run_operator_escalation_port_contract,
 };
 
+use super::interface::IpcOperatorEscalationAdapterSetupError;
 use super::mock::IpcOperatorEscalationAdapterSubjectFactory;
+use super::mock_contract::SubjectPreparationLocalError;
 use super::test_harness::{TEST_INITIAL_UNIX_MILLIS, run_async};
 
 /// Covers: XA-03, XA-04, RO-05, BRANCH-SUBJECT-FACTORY-PREPARE-INVALID-TIMESTAMP-OR-OVERRIDE
 /// Contract: IpcOperatorEscalationAdapterSubjectFactory::prepare_port_contract_subject refuses zero initial_unix_millis, timestamps above MAX_REPRESENTABLE_CLOCK_MILLIS, and invalid declaration overrides with ValueRefusal ahead of spawning a local IPC sink.
 /// Arrange: IpcOperatorEscalationAdapterSubjectFactory, timestamp 0, timestamp MAX_REPRESENTABLE_CLOCK_MILLIS + 1, and a declaration override omitting ProcessClock.
 /// Act: invoke prepare_port_contract_subject on all three invalid inputs.
-/// Assert: all three resolve to Err(OperatorEscalationError) with OperatorEscalationDisposition::ValueRefusal.
+/// Assert: all three match their whole expected outer OperatorEscalationError (ValueRefusal), the two invalid-timestamp cases downcast their MemberSource to SubjectPreparationLocalError, and the invalid override downcasts its MemberSource to IpcOperatorEscalationAdapterSetupError::OverrideInnerDependenciesMismatch.
 #[test]
 fn subject_factory_refuses_invalid_timestamp_and_invalid_override() {
     // Arrange
     let factory = IpcOperatorEscalationAdapterSubjectFactory;
-    let bad_override =
-        OperatorEscalationMemberDeclaration::new(OperatorEscalationTypedDeclarationParams {
-            identifier: OperatorEscalationIdentifier::Ipc,
-            primary_accepted_alert_form:
-                OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
-            additional_accepted_alert_forms: BTreeSet::new(),
-            declared_inner_dependencies: BTreeSet::from([
-                OperatorEscalationInnerDependencyKind::IdempotencyStore,
-            ]),
-            crash_repetition: EscalationCrashRepetition::KeyDeduplicated,
-            can_fail_after_plan_admission: true,
-        });
+    let bad_override = OperatorEscalationMemberDeclaration::new(
+        build_operator_escalation_typed_declaration_params(
+            OperatorEscalationTypedDeclarationParamsOverrides {
+                declared_inner_dependencies: Some(BTreeSet::from([
+                    OperatorEscalationInnerDependencyKind::IdempotencyStore,
+                ])),
+                ..Default::default()
+            },
+        ),
+    );
+    let too_large_ts = MAX_REPRESENTABLE_CLOCK_MILLIS + 1_u64;
     let cases = [
-        PrepareEscalationPortContractSubjectParams {
-            declaration_override: None,
-            initial_unix_millis: 0_u64,
-        },
-        PrepareEscalationPortContractSubjectParams {
-            declaration_override: None,
-            initial_unix_millis: MAX_REPRESENTABLE_CLOCK_MILLIS + 1_u64,
-        },
-        PrepareEscalationPortContractSubjectParams {
-            declaration_override: Some(bad_override),
-            initial_unix_millis: TEST_INITIAL_UNIX_MILLIS,
-        },
+        (
+            PrepareEscalationPortContractSubjectParams {
+                declaration_override: None,
+                initial_unix_millis: 0_u64,
+            },
+            DegradedDependencyKind::OsServiceManager,
+            Some(SubjectPreparationLocalError {
+                detail: "invalid_initial_unix_millis=0".to_owned(),
+            }),
+            None,
+        ),
+        (
+            PrepareEscalationPortContractSubjectParams {
+                declaration_override: None,
+                initial_unix_millis: too_large_ts,
+            },
+            DegradedDependencyKind::OsServiceManager,
+            Some(SubjectPreparationLocalError {
+                detail: format!("invalid_initial_unix_millis={too_large_ts}"),
+            }),
+            None,
+        ),
+        (
+            PrepareEscalationPortContractSubjectParams {
+                declaration_override: Some(bad_override),
+                initial_unix_millis: TEST_INITIAL_UNIX_MILLIS,
+            },
+            DegradedDependencyKind::LocalIpcChannel,
+            None,
+            Some(IpcOperatorEscalationAdapterSetupError::OverrideInnerDependenciesMismatch),
+        ),
     ];
 
     // Act & Assert
-    for params in cases {
+    for (params, expected_dep, expected_local_err, expected_setup_err) in cases {
         let err = match run_async(
             factory
                 .prepare_port_contract_subject(params, PrepareEscalationPortContractSubjectPayload),
@@ -74,10 +98,30 @@ fn subject_factory_refuses_invalid_timestamp_and_invalid_override() {
             Ok(_) => panic!("invalid subject preparation must refuse"),
             Err(err) => err,
         };
-        assert_eq!(
-            err.disposition(),
-            OperatorEscalationDisposition::ValueRefusal
-        );
+        let expected_outer = OperatorEscalationError::new(OperatorEscalationErrorParams {
+            failure: OperatorEscalationTypedFailure::MemberSource {
+                disposition: OperatorEscalationDisposition::ValueRefusal,
+                member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+                source: Box::new(OperatorEscalationDeclarationError::EmptyProductEncoding),
+            },
+            degraded_dependency: expected_dep,
+            recovery_action: OperatorRecoveryAction::RunGuidedRepair,
+            idempotency_key: None,
+            escalated_capability: None,
+        });
+        assert_eq!(err, expected_outer);
+        if let Some(expected_local) = expected_local_err {
+            assert_eq!(
+                err.downcast_member_source_ref::<SubjectPreparationLocalError>(),
+                Some(&expected_local),
+            );
+        }
+        if let Some(expected_setup) = expected_setup_err {
+            assert_eq!(
+                err.downcast_member_source_ref::<IpcOperatorEscalationAdapterSetupError>(),
+                Some(&expected_setup),
+            );
+        }
     }
 } // subject_factory_refuses_invalid_timestamp_and_invalid_override
 
@@ -85,7 +129,7 @@ fn subject_factory_refuses_invalid_timestamp_and_invalid_override() {
 /// Contract: prepare_port_contract_subject binds a real local IPC adapter and fault controller that transitions across all seven OperatorEscalationSubstituteState variants, advances all three virtual clocks in lockstep, and refuses overflowing clock steps with PreEffectFailure without partial mutation.
 /// Arrange: IpcOperatorEscalationAdapterSubjectFactory prepared at TEST_INITIAL_UNIX_MILLIS.
 /// Act: cycle controller through all seven states, advance clock by 5_000 ms, and attempt an overflowing u64::MAX advance.
-/// Assert: every state transition reports exact previous_state -> active_state, valid advance returns TEST_INITIAL_UNIX_MILLIS + 5_000, and overflowing advance returns PreEffectFailure while preserving current clock at TEST_INITIAL_UNIX_MILLIS + 5_000.
+/// Assert: every state transition reports exact previous_state -> active_state, valid advance returns TEST_INITIAL_UNIX_MILLIS + 5_000, and overflowing advance matches whole expected outer PreEffectFailure and downcast SubjectPreparationLocalError while preserving current clock at TEST_INITIAL_UNIX_MILLIS + 5_000.
 #[test]
 fn subject_factory_and_fault_controller_transition_all_states_and_advance_clock() {
     // Arrange
@@ -153,9 +197,26 @@ fn subject_factory_and_fault_controller_transition_all_states_and_advance_clock(
 
     // Assert
     assert_eq!(advanced, TEST_INITIAL_UNIX_MILLIS + 5_000_u64);
+    let expected_overflow_outer = OperatorEscalationError::new(OperatorEscalationErrorParams {
+        failure: OperatorEscalationTypedFailure::MemberSource {
+            disposition: OperatorEscalationDisposition::PreEffectFailure,
+            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+            source: Box::new(OperatorEscalationDeclarationError::EmptyProductEncoding),
+        },
+        degraded_dependency: DegradedDependencyKind::OsServiceManager,
+        recovery_action: OperatorRecoveryAction::RunGuidedRepair,
+        idempotency_key: None,
+        escalated_capability: None,
+    });
+    assert_eq!(*overflow_err, expected_overflow_outer);
     assert_eq!(
-        overflow_err.disposition(),
-        OperatorEscalationDisposition::PreEffectFailure,
+        overflow_err.downcast_member_source_ref::<SubjectPreparationLocalError>(),
+        Some(&SubjectPreparationLocalError {
+            detail: format!(
+                "virtual_clock_advance_out_of_bounds delta_millis={}",
+                u64::MAX
+            ),
+        }),
     );
     assert_eq!(post_overflow, TEST_INITIAL_UNIX_MILLIS + 5_000_u64);
 } // subject_factory_and_fault_controller_transition_all_states_and_advance_clock

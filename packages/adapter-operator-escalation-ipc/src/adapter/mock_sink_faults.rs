@@ -18,7 +18,7 @@ use super::mock_sink_protocol::{
 };
 
 /// Scripted low-level wire-response fault used by unit tests to exercise malformed and adversarial sink responses.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(super) enum ScriptedSinkFault {
     UnsupportedWireVersion,
     UnsupportedStatusTag,

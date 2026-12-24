@@ -4,8 +4,10 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use boundary_wrappers::idempotency_primitives::{
-    IdempotencyScopeKind, ObservedSettlementFactKind, OutputSlotCustodyMode, SettledOutputSlot,
-    SettledOutputSlotConstructorParams, SettlementOutcomeEnvelope,
+    FencingToken, IdempotencyScopeKind, ObservedServiceSettlement,
+    ObservedServiceSettlementConstructorParams, ObservedSettlementFactKind,
+    ObservedSettlementOutcome, ObservedSettlementOutcomeConstructorParams, OutputSlotCustodyMode,
+    SettledOutputSlot, SettledOutputSlotConstructorParams, SettlementOutcomeEnvelope,
     SettlementOutcomeEnvelopeConstructorParams, SettlementOutcomePayload,
     SettlementOutcomeRecordVersion,
 };
@@ -29,11 +31,14 @@ use idempotency_store_port::port_substitute::{
     AdvanceSubstituteClockParams, AdvanceSubstituteClockPayload,
 };
 use operator_escalation_port::declaration::{
-    EscalationProtocolProfile, OperatorEscalationDeclarationError, OperatorEscalationIncidentKind,
+    DegradedDependencyKind, EscalatedCapabilityKind, EscalatedDurableJobState,
+    EscalationProtocolProfile, OPERATOR_ESCALATION_RECEIPT_V1_ENCODED_BYTES,
+    OperatorEscalationAlertFormDescriptor, OperatorEscalationDeclarationError,
+    OperatorEscalationIdentifier, OperatorEscalationIncidentKind, OperatorEscalationInputSlot,
     OperatorEscalationPlanParams, OperatorEscalationReceiptFormDescriptor,
 };
 use operator_escalation_port::error::{
-    OperatorEscalationDisposition, OperatorEscalationRefusalKind,
+    OperatorEscalationReplayDisposition, OperatorEscalationTypedFailure,
 };
 use operator_escalation_port::port::{
     EscalateIncidentParams, EscalateIncidentPayload, IOperatorEscalationPort,
@@ -44,14 +49,14 @@ use protocol_products::deployment_identity::ProductKeyedDigestParams;
 
 use crate::declaration::ESCALATION_RECEIPT_OUTCOME_SLOT_INDEX;
 use crate::error::{
-    IpcEscalationCallPhase, IpcOperatorEscalationError, IpcOperatorEscalationErrorCause,
-    IpcOperatorEscalationErrorKind, IpcReceiptMismatchKind,
+    IpcEscalationCallPhase, IpcOperatorEscalationErrorCause, IpcReceiptMismatchKind,
 };
-use crate::settings::MIN_ESCALATION_RECEIPT_FRAME_BYTES;
+use crate::settings::{ESCALATION_IPC_FRAME_PREFIX_BYTES, MIN_ESCALATION_RECEIPT_FRAME_BYTES};
 
 use super::mock_sink::ScriptedSinkFault;
 use super::test_harness::{
-    TEST_INITIAL_UNIX_MILLIS, arm_adapter_telemetry, build_wired_fixture, compute_fingerprint,
+    TEST_INITIAL_UNIX_MILLIS, arm_adapter_telemetry, assert_member_cause_error,
+    assert_refusal_escalation_error, build_wired_fixture, compute_fingerprint,
     host_unresolvable_plan, make_host_unresolvable_alert, make_stage_key, run_async,
 };
 
@@ -59,7 +64,7 @@ use super::test_harness::{
 /// Contract: escalate_incident rejects oversized inbound receipt prefixes ahead of allocation (emitting "max_receipt_frame_bytes"), unsupported wire/status codes, truncated receipt bodies, and all four receipt identity mismatches as AmbiguousInFlightFailure.
 /// Arrange: wired fixture with MIN_ESCALATION_RECEIPT_FRAME_BYTES ceiling and scripted sink faults covering oversized prefix, bad wire version, bad status tag, truncated receipt, and form/key/fencing/fingerprint mismatches.
 /// Act: arm telemetry capture and invoke escalate_incident across each scripted fault.
-/// Assert: oversized prefix returns ReceiptFrameTooLarge and emits "max_receipt_frame_bytes"; codec errors return ProductCodec; identity mismatches return exact IpcReceiptMismatchKind variants.
+/// Assert: every case matches the whole expected outer OperatorEscalationError and whole downcast IpcOperatorEscalationError, and oversized prefix emits "max_receipt_frame_bytes".
 #[test]
 fn escalate_rejects_oversized_receipt_frames_codec_errors_and_identity_mismatches() {
     // Arrange
@@ -68,6 +73,8 @@ fn escalate_rejects_oversized_receipt_frames_codec_errors_and_identity_mismatche
         plan_params: host_unresolvable_plan(),
     };
     let expected_form = OperatorEscalationReceiptFormDescriptor::HostUnresolvableLeaseRecorded;
+    let cap = Some(EscalatedCapabilityKind::FilesystemCommit);
+    let job = Some(EscalatedDurableJobState::LapsedInFlightUnresolvable);
 
     // Act & Assert: oversized prefix
     fixture
@@ -88,25 +95,37 @@ fn escalate_rejects_oversized_receipt_frames_codec_errors_and_identity_mismatche
     ))
     .expect_err("oversized receipt prefix must refuse");
     let captured = guard.finish();
-    assert_eq!(
-        over_err.disposition(),
-        OperatorEscalationDisposition::AmbiguousInFlightFailure,
-    );
-    assert_eq!(
-        over_err
-            .downcast_member_source_ref::<IpcOperatorEscalationError>()
-            .map(IpcOperatorEscalationError::kind),
-        Some(IpcOperatorEscalationErrorKind::ReceiptFrameTooLarge),
+    assert_member_cause_error(
+        &over_err,
+        Some(k1),
+        IpcOperatorEscalationErrorCause::ReceiptFrameTooLarge {
+            announced_bytes: ESCALATION_IPC_FRAME_PREFIX_BYTES + 1_000_000_usize,
+            max_frame_bytes: MIN_ESCALATION_RECEIPT_FRAME_BYTES,
+        },
+        cap,
+        job,
     );
     assert!(captured.events.iter().any(|e| {
         e.level == tracing::Level::WARN && e.field("setting") == Some("max_receipt_frame_bytes")
     }));
 
     // Codec faults
-    for (idx, fault) in [
-        ScriptedSinkFault::UnsupportedWireVersion,
-        ScriptedSinkFault::UnsupportedStatusTag,
-        ScriptedSinkFault::TruncatedReceiptBody,
+    for (idx, (fault, expected_decl_err)) in [
+        (
+            ScriptedSinkFault::UnsupportedWireVersion,
+            OperatorEscalationDeclarationError::UnsupportedEncodingVersion { wire_code: 99_u8 },
+        ),
+        (
+            ScriptedSinkFault::UnsupportedStatusTag,
+            OperatorEscalationDeclarationError::UnsupportedEncodingVersion { wire_code: 99_u8 },
+        ),
+        (
+            ScriptedSinkFault::TruncatedReceiptBody,
+            OperatorEscalationDeclarationError::TruncatedCanonicalFrame {
+                expected_min_bytes: OPERATOR_ESCALATION_RECEIPT_V1_ENCODED_BYTES,
+                remaining_bytes: 3_usize,
+            },
+        ),
     ]
     .into_iter()
     .enumerate()
@@ -124,14 +143,15 @@ fn escalate_rejects_oversized_receipt_frames_codec_errors_and_identity_mismatche
             },
         ))
         .expect_err("malformed wire response must fail");
-        assert_eq!(
-            err.disposition(),
-            OperatorEscalationDisposition::AmbiguousInFlightFailure,
-        );
-        assert_eq!(
-            err.downcast_member_source_ref::<IpcOperatorEscalationError>()
-                .map(IpcOperatorEscalationError::kind),
-            Some(IpcOperatorEscalationErrorKind::ProductCodec),
+        assert_member_cause_error(
+            &err,
+            Some(key),
+            IpcOperatorEscalationErrorCause::ProductCodec {
+                phase: IpcEscalationCallPhase::InFlightDispatch,
+                source: Box::new(expected_decl_err),
+            },
+            cap,
+            job,
         );
     }
 
@@ -171,32 +191,28 @@ fn escalate_rejects_oversized_receipt_frames_codec_errors_and_identity_mismatche
             },
         ))
         .expect_err("identity mismatch must fail");
-        assert_eq!(
-            err.disposition(),
-            OperatorEscalationDisposition::AmbiguousInFlightFailure,
-        );
-        assert_eq!(
-            err.downcast_member_source_ref::<IpcOperatorEscalationError>()
-                .map(IpcOperatorEscalationError::cause),
-            Some(&IpcOperatorEscalationErrorCause::ReceiptIdentityMismatch {
+        assert_member_cause_error(
+            &err,
+            Some(key),
+            IpcOperatorEscalationErrorCause::ReceiptIdentityMismatch {
                 mismatch_kind: expected_mismatch,
                 expected_form,
-            }),
+            },
+            cap,
+            job,
         );
     }
 } // escalate_rejects_oversized_receipt_frames_codec_errors_and_identity_mismatches
 
-/// Covers: XA-03, XA-04, BRANCH-ESCALATE-RESUME-ABSENT-SINK-WITHOUT-CACHED-ALERT, BRANCH-ESCALATE-SINK-POLICY-OR-KEY-PAYLOAD-MISMATCH
-/// Contract: ResumeByKey reclaiming a lapsed lease when the sink returns AbsentOnProbe and the in-process cache has no entry returns ProductCodec(EmptyProductEncoding) (AmbiguousInFlightFailure), and sink SinkPolicyRejected maps to ValueRefusal while sink ReplayedObservedRejection maps to ReplayedFailure.
-/// Arrange: wired fixture with a pre-seeded lapsed lease in the store (simulating a process restart with an empty adapter cache), plus SinkPolicyValueRejected and ReplayedObservedRejection scripted sink states.
-/// Act: invoke escalate_incident(ResumeByKey) on the seeded lapsed key, Fresh on SinkPolicyValueRejected, and Fresh on ReplayedObservedRejection.
-/// Assert: absent-cache resume returns AmbiguousInFlightFailure ProductCodec(EmptyProductEncoding) and emits "timing_policy.lease_duration_millis"; sink policy returns ValueRefusal SinkPolicyRejected; replayed observed rejection returns ValueRefusal ReplayedSettlement.
-#[test]
-fn escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection() {
-    // Arrange
-    let fixture = build_wired_fixture(None, None, 0_u64);
-    let key = make_stage_key(IdempotencyScopeKind::StageExecution, 50_u8);
-    let alert = make_host_unresolvable_alert(key, 1_u32);
+fn seed_stage_lease_in_store(
+    fixture: &super::test_harness::WiredAdapterFixture,
+    key: boundary_wrappers::idempotency_primitives::StageIdempotencyKey,
+    alert: &operator_escalation_port::declaration::OperatorEscalationAlertProduct,
+) -> (
+    IdempotencyStoreCallDeps,
+    boundary_wrappers::idempotency_primitives::InputFingerprint,
+    FencingToken,
+) {
     let digest = alert
         .keyed_digest(ProductKeyedDigestParams {
             secret: &fixture.digest_witness.key_secret,
@@ -204,7 +220,7 @@ fn escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection() 
             context: &fixture.digest_witness.transcript_context,
         })
         .expect("digest valid");
-    let fp = compute_fingerprint(&alert, &fixture.digest_witness);
+    let fp = compute_fingerprint(alert, &fixture.digest_witness);
     let selection = fixture.declaration.idempotency_store_selection();
     let slot = InputFingerprintSlot::try_new(InputFingerprintSlotConstructorParams {
         slot_index: 0_u16,
@@ -216,18 +232,6 @@ fn escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection() 
         composite_fingerprint: fp,
         slot,
     });
-    let op_slots = IdempotencyStoreOperationSlotForms::AcquireStageLease {
-        scope_kind: key.scope_kind(),
-        fingerprint_slots: vec![selection.input_fingerprint_slot_form()],
-        custody_slots: Vec::new(),
-        deduplication_form: None,
-        expected_outcome_form: selection.outcome_record_form().clone(),
-        expected_issuance_scope: None,
-        expected_artifact_commitment_scheme: None,
-        expected_replay_keying_mode: None,
-        required_minimum_settlement_tier: None,
-    };
-    let input_form = op_slots.to_input_form();
     let store_decl = build_idempotency_store_declaration(Default::default());
     let store_cloned = Arc::clone(&fixture.store);
     let store_port: Arc<dyn IIdempotencyStorePort> = store_cloned;
@@ -240,7 +244,19 @@ fn escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection() 
             },
         )]),
     };
-    let _ = run_async(call_idempotency_store(
+    let op_slots = IdempotencyStoreOperationSlotForms::AcquireStageLease {
+        scope_kind: key.scope_kind(),
+        fingerprint_slots: vec![selection.input_fingerprint_slot_form()],
+        custody_slots: Vec::new(),
+        deduplication_form: None,
+        expected_outcome_form: selection.outcome_record_form().clone(),
+        expected_issuance_scope: None,
+        expected_artifact_commitment_scheme: None,
+        expected_replay_keying_mode: None,
+        required_minimum_settlement_tier: None,
+    };
+    let input_form = op_slots.to_input_form();
+    let acq_out = run_async(call_idempotency_store(
         &store_deps,
         IdempotencyStoreCallParams {
             identifier: IdempotencyStoreIdentifier::Redb,
@@ -267,6 +283,37 @@ fn escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection() 
         },
     ))
     .expect("seed lease succeeds");
+    let fencing_token = match acq_out {
+        IdempotencyStoreOutput::StageLeaseOrReplay(resp) => match resp.decision {
+            StageLeaseAcquisitionDecision::LeaseGranted(g) => g.active_fencing_token,
+            StageLeaseAcquisitionDecision::SettledReplay(_) => unreachable!("fresh key"),
+        },
+        IdempotencyStoreOutput::StageResumedOrReplay(_)
+        | IdempotencyStoreOutput::StageLeaseRenewed(_)
+        | IdempotencyStoreOutput::StageOutcomeSettled(_)
+        | IdempotencyStoreOutput::SingleUseOutputsClaimed(_)
+        | IdempotencyStoreOutput::SagaRunCheckpointed(_)
+        | IdempotencyStoreOutput::LapsedRecordsListed(_)
+        | IdempotencyStoreOutput::ExpiredRecordsPurged(_) => {
+            unreachable!("acquire returns StageLeaseOrReplay")
+        }
+    };
+    (store_deps, fp, fencing_token)
+}
+
+/// Covers: XA-03, XA-04, BRANCH-ESCALATE-RESUME-ABSENT-SINK-WITHOUT-CACHED-ALERT, BRANCH-ESCALATE-SINK-POLICY-OR-KEY-PAYLOAD-MISMATCH
+/// Contract: ResumeByKey reclaiming a lapsed lease when the sink returns AbsentOnProbe and the in-process cache has no entry returns ProductCodec(EmptyProductEncoding) (AmbiguousInFlightFailure), and sink SinkPolicyRejected maps to ValueRefusal while sink ReplayedObservedRejection maps to ReplayedFailure.
+/// Arrange: wired fixture with a pre-seeded lapsed lease in the store (simulating a process restart with an empty adapter cache), plus SinkPolicyValueRejected and ReplayedObservedRejection scripted sink states.
+/// Act: invoke escalate_incident(ResumeByKey) on the seeded lapsed key, Fresh on SinkPolicyValueRejected, and Fresh on ReplayedObservedRejection.
+/// Assert: absent-cache resume matches whole outer/member AmbiguousInFlightFailure ProductCodec(EmptyProductEncoding) and emits "timing_policy.lease_duration_millis"; sink policy matches whole outer/member ValueRefusal SinkPolicyRejected; replayed observed rejection matches whole outer ValueRefusal ReplayedFailure.
+#[test]
+fn escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection() {
+    // Arrange
+    let fixture = build_wired_fixture(None, None, 0_u64);
+    let key = make_stage_key(IdempotencyScopeKind::StageExecution, 50_u8);
+    let alert = make_host_unresolvable_alert(key, 1_u32);
+    let selection = fixture.declaration.idempotency_store_selection();
+    let _ = seed_stage_lease_in_store(&fixture, key, &alert);
     let _ = fixture.store.advance_virtual_clock(
         AdvanceSubstituteClockParams {
             delta_millis: selection.timing_policy().lease_duration_millis(),
@@ -290,15 +337,15 @@ fn escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection() 
     let captured = guard.finish();
 
     // Assert
-    assert_eq!(
-        resume_err.disposition(),
-        OperatorEscalationDisposition::AmbiguousInFlightFailure,
-    );
-    assert_eq!(
-        resume_err
-            .downcast_member_source_ref::<IpcOperatorEscalationError>()
-            .and_then(IpcOperatorEscalationError::declaration_error),
-        Some(&OperatorEscalationDeclarationError::EmptyProductEncoding),
+    assert_member_cause_error(
+        &resume_err,
+        Some(key),
+        IpcOperatorEscalationErrorCause::ProductCodec {
+            phase: IpcEscalationCallPhase::InFlightDispatch,
+            source: Box::new(OperatorEscalationDeclarationError::EmptyProductEncoding),
+        },
+        None,
+        None,
     );
     assert!(captured.events.iter().any(|e| {
         e.level == tracing::Level::WARN
@@ -320,15 +367,12 @@ fn escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection() 
         },
     ))
     .expect_err("sink policy rejection must return ValueRefusal");
-    assert_eq!(
-        policy_err.disposition(),
-        OperatorEscalationDisposition::ValueRefusal
-    );
-    assert_eq!(
-        policy_err
-            .downcast_member_source_ref::<IpcOperatorEscalationError>()
-            .map(IpcOperatorEscalationError::kind),
-        Some(IpcOperatorEscalationErrorKind::SinkPolicyRejected),
+    assert_member_cause_error(
+        &policy_err,
+        Some(policy_key),
+        IpcOperatorEscalationErrorCause::SinkPolicyRejected,
+        Some(EscalatedCapabilityKind::FilesystemCommit),
+        Some(EscalatedDurableJobState::LapsedInFlightUnresolvable),
     );
 
     // Act & Assert (ReplayedObservedRejection from sink)
@@ -351,13 +395,31 @@ fn escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection() 
         },
     ))
     .expect_err("replayed observed rejection must return ReplayedFailure");
-    assert_eq!(
-        rep_err.disposition(),
-        OperatorEscalationDisposition::ValueRefusal
-    );
-    assert_eq!(
-        rep_err.refusal_kind(),
-        Some(OperatorEscalationRefusalKind::ReplayedSettlement),
+    let expected_obs =
+        ObservedServiceSettlement::try_new(ObservedServiceSettlementConstructorParams {
+            fact_kind: ObservedSettlementFactKind::CounterpartyStateOccupied,
+            observed_at_unix_millis: TEST_INITIAL_UNIX_MILLIS,
+            observed_fact_bytes: Vec::new(),
+        })
+        .expect("observed settlement valid");
+    let expected_outcome =
+        ObservedSettlementOutcome::try_new(ObservedSettlementOutcomeConstructorParams {
+            record_version: SettlementOutcomeRecordVersion::V1,
+            fencing_token: FencingToken::initial(),
+            settled_at_unix_millis: TEST_INITIAL_UNIX_MILLIS,
+            observation: expected_obs,
+        })
+        .expect("observed outcome valid");
+    assert_refusal_escalation_error(
+        &rep_err,
+        OperatorEscalationTypedFailure::ReplayedFailure {
+            disposition: OperatorEscalationReplayDisposition::ValueRefusal,
+            outcome: expected_outcome,
+            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+        },
+        DegradedDependencyKind::LocalIpcChannel,
+        Some(rep_key),
+        Some(EscalatedCapabilityKind::FilesystemCommit),
     );
 } // escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection
 
@@ -365,98 +427,15 @@ fn escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection() 
 /// Contract: escalate_incident rejects corrupt settled store receipt bytes as SettledPostEffectFailure (ProductCodec under ReplayVerification) and maps plan-form disagreement on ResumeByKey to ValueRefusal ReceiptFormRefusal.
 /// Arrange: wired fixture with one settled store record carrying truncated receipt bytes and one validly settled HostProcessUnresolvableLease record resumed under EvmProtocolUnresolvableLease plan.
 /// Act: invoke escalate_incident(ResumeByKey) on both records.
-/// Assert: corrupt bytes return SettledPostEffectFailure ProductCodec(ReplayVerification); mismatched plan returns ValueRefusal ReceiptFormRefusal.
+/// Assert: corrupt bytes match whole outer/member SettledPostEffectFailure ProductCodec(ReplayVerification); mismatched plan matches whole outer ValueRefusal ReceiptFormRefusal.
 #[test]
 fn escalate_rejects_corrupt_settled_replay_and_form_mismatch_on_resume() {
     // Arrange
     let fixture = build_wired_fixture(None, None, 0_u64);
     let corrupt_key = make_stage_key(IdempotencyScopeKind::StageExecution, 60_u8);
     let alert = make_host_unresolvable_alert(corrupt_key, 1_u32);
-    let digest = alert
-        .keyed_digest(ProductKeyedDigestParams {
-            secret: &fixture.digest_witness.key_secret,
-            digest_key: &fixture.digest_witness.digest_key,
-            context: &fixture.digest_witness.transcript_context,
-        })
-        .expect("digest valid");
-    let fp = compute_fingerprint(&alert, &fixture.digest_witness);
     let selection = fixture.declaration.idempotency_store_selection();
-    let slot = InputFingerprintSlot::try_new(InputFingerprintSlotConstructorParams {
-        slot_index: 0_u16,
-        slot_form: selection.input_fingerprint_slot_form(),
-        slot_digest: digest,
-    })
-    .expect("slot valid");
-    let fp_record = InputFingerprintRecord::from_single_slot(SingleSlotInputFingerprintParams {
-        composite_fingerprint: fp,
-        slot,
-    });
-    let store_decl = build_idempotency_store_declaration(Default::default());
-    let store_cloned = Arc::clone(&fixture.store);
-    let store_port: Arc<dyn IIdempotencyStorePort> = store_cloned;
-    let store_deps = IdempotencyStoreCallDeps {
-        members: BTreeMap::from([(
-            IdempotencyStoreIdentifier::Redb,
-            IdempotencyStoreRegisteredMember {
-                declaration: store_decl,
-                port: store_port,
-            },
-        )]),
-    };
-    let acq_slots = IdempotencyStoreOperationSlotForms::AcquireStageLease {
-        scope_kind: corrupt_key.scope_kind(),
-        fingerprint_slots: vec![selection.input_fingerprint_slot_form()],
-        custody_slots: Vec::new(),
-        deduplication_form: None,
-        expected_outcome_form: selection.outcome_record_form().clone(),
-        expected_issuance_scope: None,
-        expected_artifact_commitment_scheme: None,
-        expected_replay_keying_mode: None,
-        required_minimum_settlement_tier: None,
-    };
-    let acq_form = acq_slots.to_input_form();
-    let acq_out = run_async(call_idempotency_store(
-        &store_deps,
-        IdempotencyStoreCallParams {
-            identifier: IdempotencyStoreIdentifier::Redb,
-            plan_params: selection.plan_params().clone(),
-        },
-        IdempotencyStoreCallPayload {
-            execution_context: IdempotencyCallExecutionContext {
-                run_key: corrupt_key,
-                call_started_at_unix_millis: TEST_INITIAL_UNIX_MILLIS,
-            },
-            operation_slots: acq_slots,
-            store_payload: IdempotencyStorePayload {
-                input_form: acq_form,
-                input: IdempotencyStoreInput::AcquireStageLease(Box::new(
-                    AcquireStageLeaseRequest {
-                        stage_key: corrupt_key,
-                        input_fingerprint: fp_record,
-                        single_use_custody_inputs: Vec::new(),
-                        deduplication_identity: None,
-                        expected_outcome_form: selection.outcome_record_form().clone(),
-                    },
-                )),
-            },
-        },
-    ))
-    .expect("acquire succeeds");
-    let fencing_token = match acq_out {
-        IdempotencyStoreOutput::StageLeaseOrReplay(resp) => match resp.decision {
-            StageLeaseAcquisitionDecision::LeaseGranted(g) => g.active_fencing_token,
-            StageLeaseAcquisitionDecision::SettledReplay(_) => unreachable!("fresh key"),
-        },
-        IdempotencyStoreOutput::StageResumedOrReplay(_)
-        | IdempotencyStoreOutput::StageLeaseRenewed(_)
-        | IdempotencyStoreOutput::StageOutcomeSettled(_)
-        | IdempotencyStoreOutput::SingleUseOutputsClaimed(_)
-        | IdempotencyStoreOutput::SagaRunCheckpointed(_)
-        | IdempotencyStoreOutput::LapsedRecordsListed(_)
-        | IdempotencyStoreOutput::ExpiredRecordsPurged(_) => {
-            unreachable!("acquire returns StageLeaseOrReplay")
-        }
-    };
+    let (store_deps, fp, fencing_token) = seed_stage_lease_in_store(&fixture, corrupt_key, &alert);
     let corrupt_slot = SettledOutputSlot::try_new(SettledOutputSlotConstructorParams {
         slot_index: ESCALATION_RECEIPT_OUTCOME_SLOT_INDEX,
         custody_mode: OutputSlotCustodyMode::PublicMultiUse,
@@ -560,27 +539,30 @@ fn escalate_rejects_corrupt_settled_replay_and_form_mismatch_on_resume() {
     .expect_err("mismatched plan form on ResumeByKey must fail");
 
     // Assert
-    assert_eq!(
-        corrupt_err.disposition(),
-        OperatorEscalationDisposition::SettledPostEffectFailure,
+    assert_member_cause_error(
+        &corrupt_err,
+        Some(corrupt_key),
+        IpcOperatorEscalationErrorCause::ProductCodec {
+            phase: IpcEscalationCallPhase::ReplayVerification,
+            source: Box::new(
+                OperatorEscalationDeclarationError::TruncatedCanonicalFrame {
+                    expected_min_bytes: OPERATOR_ESCALATION_RECEIPT_V1_ENCODED_BYTES,
+                    remaining_bytes: 3_usize,
+                },
+            ),
+        },
+        None,
+        None,
     );
-    let corrupt_member = corrupt_err
-        .downcast_member_source_ref::<IpcOperatorEscalationError>()
-        .expect("MemberSource must be IpcOperatorEscalationError");
-    assert_eq!(
-        corrupt_member.call_phase(),
-        IpcEscalationCallPhase::ReplayVerification
-    );
-    assert_eq!(
-        corrupt_member.kind(),
-        IpcOperatorEscalationErrorKind::ProductCodec
-    );
-    assert_eq!(
-        form_mismatch_err.disposition(),
-        OperatorEscalationDisposition::ValueRefusal,
-    );
-    assert_eq!(
-        form_mismatch_err.refusal_kind(),
-        Some(OperatorEscalationRefusalKind::ReceiptForm),
+    assert_refusal_escalation_error(
+        &form_mismatch_err,
+        OperatorEscalationTypedFailure::ReceiptFormRefusal {
+            expected_slot: OperatorEscalationInputSlot::IncidentAlert,
+            received_form: OperatorEscalationAlertFormDescriptor::EvmProtocolUnresolvableLease,
+            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+        },
+        DegradedDependencyKind::LocalIpcChannel,
+        Some(valid_key),
+        Some(EscalatedCapabilityKind::FilesystemCommit),
     );
 } // escalate_rejects_corrupt_settled_replay_and_form_mismatch_on_resume

@@ -1,20 +1,25 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.42s
-   Doc-tests concrete_cipher_aes_256_ctr
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+   Doc-tests adapter_operator_escalation_ipc
 
-running 12 tests
-test packages\concrete-cipher-aes-256-ctr\src\settings\interface.rs - settings::interface::Aes256CtrSettingsRefusal (line 165) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\settings\interface.rs - settings::interface::UnexpectedJsonValueKind (line 17) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\error\interface.rs - error::interface::Aes256CtrErrorKind (line 27) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\concrete\interface.rs - concrete::interface::Aes256CtrConcrete (line 39) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\error\interface.rs - error::interface::Aes256CtrErrorReason (line 96) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\error\interface.rs - error::interface::Aes256CtrError (line 228) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\declaration\interface.rs - declaration::interface::Aes256CtrDeclaration (line 104) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\settings\interface.rs - settings::interface::AdmitSettingsPayload (line 66) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\settings\mod.rs - settings::admit_settings (line 234) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\settings\interface.rs - settings::interface::Aes256CtrSettings (line 122) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\error\interface.rs - error::interface::Aes256CtrError (line 319) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\declaration\mod.rs - declaration::declare_aes_256_ctr (line 333) ... ok
+running 17 tests
+test packages\adapter-operator-escalation-ipc\src\settings\mod.rs - settings::admit_ipc_operator_escalation_settings (line 316) ... ok
+test packages\adapter-operator-escalation-ipc\src\declaration\mod.rs - declaration::declare_ipc_operator_escalation (line 355) ... ok
+test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::IpcOperatorEscalationSettings (line 271) ... ok
+test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcEscalationClockSelection (line 163) ... ok
+test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcEscalationClockOperation (line 112) ... ok
+test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::IpcOperatorEscalationSettingsDomain (line 67) ... ok
+test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcTransportPhase (line 75) ... ok
+test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::EscalationSinkEndpoint (line 197) ... ok
+test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcOperatorEscalationDeclaration (line 219) ... ok
+test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::IpcOperatorEscalationSettingsError (line 371) ... ok
+test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcOperatorEscalationDeclarationError (line 354) ... ok
+test packages\adapter-operator-escalation-ipc\src\adapter\interface.rs - adapter::interface::IpcOperatorEscalationAdapter (line 188) ... ok
+test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcEscalationIdempotencyStoreSelection (line 68) ... ok
+test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcEscalationCallPhase (line 17) ... ok
+test packages\adapter-operator-escalation-ipc\src\adapter\interface.rs - adapter::interface::IpcOperatorEscalationAdapterSetupError (line 70) ... ok
+test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcOperatorEscalationError (line 386) ... ok
+test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcTransportFailureKind (line 150) ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 2.47s; merged doctests compilation took 2.27s
+all doctests ran in 2.44s; merged doctests compilation took 2.23s

@@ -25,12 +25,20 @@ use super::mock_sink_protocol::{
 
 static NEXT_SINK_FIXTURE_ID: AtomicU64 = AtomicU64::new(1_u64);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum ListenerCommand {
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(super) enum ListenerCommand {
     Run,
     Pause,
     Shutdown,
 }
+
+impl ListenerCommand {
+    pub(super) const ALL: [Self; 3] = [Self::Run, Self::Pause, Self::Shutdown];
+}
+
+const _: () = {
+    assert!(ListenerCommand::ALL.len() == 3_usize);
+};
 
 struct SinkSharedState {
     command: ListenerCommand,
@@ -323,8 +331,18 @@ fn run_sink_thread(address: String, control: Arc<SinkControl>) {
     }
 }
 
+fn current_command(control: &SinkControl) -> ListenerCommand {
+    let guard = control.state.lock().unwrap_or_else(PoisonError::into_inner);
+    guard.command
+}
+
+async fn abort_and_drain_tasks(tasks: &mut tokio::task::JoinSet<()>) {
+    tasks.abort_all();
+    while tasks.join_next().await.is_some() {}
+}
+
 #[cfg(windows)]
-async fn run_active_listener(address: &str, control: &SinkControl) {
+async fn run_active_listener(address: &str, control: &Arc<SinkControl>) {
     use tokio::net::windows::named_pipe::ServerOptions;
 
     let mut server = match ServerOptions::new()
@@ -345,40 +363,62 @@ async fn run_active_listener(address: &str, control: &SinkControl) {
         control.changed.notify_all();
     }
 
+    let mut tasks = tokio::task::JoinSet::new();
     loop {
-        let pre_cmd = {
-            let guard = control.state.lock().unwrap_or_else(PoisonError::into_inner);
-            guard.command
-        };
-        if pre_cmd != ListenerCommand::Run {
+        while tasks.try_join_next().is_some() {}
+        if current_command(control) != ListenerCommand::Run {
             let _ = server.disconnect();
+            drop(server);
+            abort_and_drain_tasks(&mut tasks).await;
             return;
         }
         if server.connect().await.is_err() {
+            if current_command(control) != ListenerCommand::Run {
+                let _ = server.disconnect();
+                drop(server);
+                abort_and_drain_tasks(&mut tasks).await;
+                return;
+            }
+            let next_server = ServerOptions::new().create(address);
             let _ = server.disconnect();
-            return;
+            drop(server);
+            match next_server {
+                Ok(srv) => {
+                    server = srv;
+                    tokio::task::yield_now().await;
+                    continue;
+                }
+                Err(_) => {
+                    abort_and_drain_tasks(&mut tasks).await;
+                    return;
+                }
+            }
         }
-        let current_cmd = {
-            let guard = control.state.lock().unwrap_or_else(PoisonError::into_inner);
-            guard.command
-        };
-        if current_cmd != ListenerCommand::Run {
+        if current_command(control) != ListenerCommand::Run {
             let _ = server.disconnect();
+            drop(server);
+            abort_and_drain_tasks(&mut tasks).await;
             return;
         }
 
         let connected = server;
         let next_server = ServerOptions::new().create(address);
-        handle_sink_connection(connected, control).await;
+        let conn_control = Arc::clone(control);
+        tasks.spawn(async move {
+            handle_sink_connection(connected, &conn_control).await;
+        });
         match next_server {
             Ok(srv) => server = srv,
-            Err(_) => return,
+            Err(_) => {
+                abort_and_drain_tasks(&mut tasks).await;
+                return;
+            }
         }
     }
 }
 
 #[cfg(unix)]
-async fn run_active_listener(address: &str, control: &SinkControl) {
+async fn run_active_listener(address: &str, control: &Arc<SinkControl>) {
     use tokio::net::UnixListener;
 
     let _ = std::fs::remove_file(address);
@@ -397,31 +437,39 @@ async fn run_active_listener(address: &str, control: &SinkControl) {
         control.changed.notify_all();
     }
 
+    let mut tasks = tokio::task::JoinSet::new();
     loop {
-        let pre_cmd = {
-            let guard = control.state.lock().unwrap_or_else(PoisonError::into_inner);
-            guard.command
-        };
-        if pre_cmd != ListenerCommand::Run {
+        while tasks.try_join_next().is_some() {}
+        if current_command(control) != ListenerCommand::Run {
             drop(listener);
             let _ = std::fs::remove_file(address);
+            abort_and_drain_tasks(&mut tasks).await;
             return;
         }
-        let Ok((stream, _peer)) = listener.accept().await else {
-            let _ = std::fs::remove_file(address);
-            return;
+        let stream = match listener.accept().await {
+            Ok((stream, _peer)) => stream,
+            Err(_) => {
+                if current_command(control) != ListenerCommand::Run {
+                    drop(listener);
+                    let _ = std::fs::remove_file(address);
+                    abort_and_drain_tasks(&mut tasks).await;
+                    return;
+                }
+                tokio::task::yield_now().await;
+                continue;
+            }
         };
-        let current_cmd = {
-            let guard = control.state.lock().unwrap_or_else(PoisonError::into_inner);
-            guard.command
-        };
-        if current_cmd != ListenerCommand::Run {
+        if current_command(control) != ListenerCommand::Run {
             drop(stream);
             drop(listener);
             let _ = std::fs::remove_file(address);
+            abort_and_drain_tasks(&mut tasks).await;
             return;
         }
-        handle_sink_connection(stream, control).await;
+        let conn_control = Arc::clone(control);
+        tasks.spawn(async move {
+            handle_sink_connection(stream, &conn_control).await;
+        });
     }
 }
 
@@ -440,11 +488,7 @@ where
             Ok(Ok(_)) => break,
             Ok(Err(_)) => return,
             Err(_elapsed) => {
-                let running = {
-                    let guard = control.state.lock().unwrap_or_else(PoisonError::into_inner);
-                    guard.command == ListenerCommand::Run
-                };
-                if !running {
+                if current_command(control) != ListenerCommand::Run {
                     return;
                 }
             }
@@ -499,12 +543,7 @@ where
                     Ok(Ok(0_usize)) | Ok(Err(_)) => break,
                     Ok(Ok(_)) => {}
                     Err(_elapsed) => {
-                        let running = {
-                            let guard =
-                                control.state.lock().unwrap_or_else(PoisonError::into_inner);
-                            guard.command == ListenerCommand::Run
-                        };
-                        if !running {
+                        if current_command(control) != ListenerCommand::Run {
                             break;
                         }
                     }

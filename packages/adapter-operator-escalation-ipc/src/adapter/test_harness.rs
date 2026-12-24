@@ -5,20 +5,28 @@ use std::future::Future;
 use std::sync::Arc;
 
 use boundary_wrappers::idempotency_primitives::{
-    CORRELATION_ID_BYTE_LENGTH, FencingToken, FencingTokenConstructorParams, IdempotencyScopeKind,
-    InputFingerprint, InputFingerprintConstructorParams, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
-    StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+    CORRELATION_ID_BYTE_LENGTH, FencingToken, FencingTokenConstructorParamsOverrides,
+    IdempotencyScopeKind, InputFingerprint, InputFingerprintConstructorParams,
+    STAGE_IDENTITY_DIGEST_BYTE_LENGTH, StageIdempotencyKey,
+    StageIdempotencyKeyConstructorParamsOverrides, build_fencing_token,
+    build_stage_idempotency_key,
 };
-use clock_port::call::{CallClockDeps, WiredClockMember};
+use clock_port::call::{
+    CallClockDepsOverrides, WiredClockMemberOverrides, build_call_clock_deps,
+    build_wired_clock_member,
+};
 use clock_port::declaration::{
-    ClockAuthorityScope, ClockDeclaration, ClockDeclarationConstructorParams, ClockIdentifier,
-    ClockRequestForm,
+    ClockAuthorityScope, ClockDeclarationOverrides, ClockIdentifier, ClockRequestForm,
+    build_clock_declaration,
 };
 use clock_port::port_substitute::{
-    ClockPortSubstitute, ClockPortSubstituteConstructorParams, ClockSubstituteServiceState,
-    DEFAULT_SUBSTITUTE_INITIAL_MONOTONIC_MILLIS, DEFAULT_SUBSTITUTE_INITIAL_WALL_UNIX_MILLIS,
+    ClockPortSubstitute, ClockPortSubstituteConstructorParamsOverrides,
+    DEFAULT_SUBSTITUTE_INITIAL_WALL_UNIX_MILLIS, build_clock_port_substitute,
 };
-use idempotency_store_port::call::{IdempotencyStoreCallDeps, IdempotencyStoreRegisteredMember};
+use idempotency_store_port::call::{
+    IdempotencyStoreCallDepsOverrides, IdempotencyStoreRegisteredMemberOverrides,
+    build_idempotency_store_call_deps, build_idempotency_store_registered_member,
+};
 use idempotency_store_port::declaration::{
     IdempotencyStoreIdentifier, build_idempotency_store_declaration,
 };
@@ -28,11 +36,16 @@ use idempotency_store_port::port_substitute::{
     build_idempotency_store_port_substitute,
 };
 use operator_escalation_port::declaration::{
-    EscalatedDurableJobState, EscalationDiagnosticContextOverrides, EscalationProtocolProfile,
+    DegradedDependencyKind, EscalatedDurableJobState, EscalationDiagnosticContextOverrides,
     HostUnresolvableLeaseAlertViewOverrides, OperatorEscalationAlertFormDescriptor,
-    OperatorEscalationAlertProduct, OperatorEscalationAlertProductConstructorParams,
-    OperatorEscalationAlertView, OperatorEscalationIncidentKind, OperatorEscalationPlanParams,
+    OperatorEscalationAlertProduct, OperatorEscalationAlertProductConstructorParamsOverrides,
+    OperatorEscalationAlertView, OperatorEscalationDeclarationError, OperatorEscalationIdentifier,
+    OperatorEscalationPlanParams, OperatorEscalationPlanParamsOverrides, OperatorRecoveryAction,
     build_escalation_diagnostic_context, build_host_unresolvable_lease_alert_view,
+    build_operator_escalation_alert_product, build_operator_escalation_plan_params,
+};
+use operator_escalation_port::error::{
+    OperatorEscalationError, OperatorEscalationErrorParams, OperatorEscalationTypedFailure,
 };
 use operator_escalation_port::reconcile::{
     EscalationDigestKeyMaterial, EscalationDigestKeyMaterialOverrides,
@@ -45,12 +58,16 @@ use crate::declaration::{
     IpcOperatorEscalationDeclaration, IpcOperatorEscalationDeclarationOverrides,
     build_ipc_operator_escalation_declaration,
 };
+use crate::error::{
+    IpcOperatorEscalationError, IpcOperatorEscalationErrorCause, IpcOperatorEscalationErrorParams,
+};
 use crate::settings::{
     IpcOperatorEscalationSettingsOverrides, build_ipc_operator_escalation_settings,
 };
 
-use super::interface::{
-    IpcOperatorEscalationAdapter, IpcOperatorEscalationAdapterConstructorParams,
+use super::interface::IpcOperatorEscalationAdapter;
+use super::mock::{
+    IpcOperatorEscalationAdapterConstructorParamsOverrides, build_ipc_operator_escalation_adapter,
 };
 use super::mock_sink::LocalIpcEscalationSinkFixture;
 
@@ -119,53 +136,53 @@ pub(super) fn build_wired_fixture(
     ));
     let store_cloned = Arc::clone(&store);
     let store_port: Arc<dyn IIdempotencyStorePort> = store_cloned;
-    let idempotency_store = IdempotencyStoreCallDeps {
-        members: BTreeMap::from([(
+    let idempotency_store = build_idempotency_store_call_deps(IdempotencyStoreCallDepsOverrides {
+        members: Some(BTreeMap::from([(
             IdempotencyStoreIdentifier::Redb,
-            IdempotencyStoreRegisteredMember {
-                declaration: store_decl,
-                port: store_port,
-            },
-        )]),
-    };
-    let clock_decl = ClockDeclaration::try_new(ClockDeclarationConstructorParams {
-        identifier: ClockIdentifier::OsClock,
-        granted_authority_scope: ClockAuthorityScope::WallAndMonotonicReadOnly,
-        accepted_request_forms: BTreeSet::from([
+            build_idempotency_store_registered_member(
+                store_port,
+                IdempotencyStoreRegisteredMemberOverrides {
+                    declaration: Some(store_decl),
+                },
+            ),
+        )])),
+    });
+    let clock_decl = build_clock_declaration(ClockDeclarationOverrides {
+        granted_authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadOnly),
+        accepted_request_forms: Some(BTreeSet::from([
             ClockRequestForm::WallClockSample,
             ClockRequestForm::MonotonicSample,
-        ]),
-        can_raise_post_admission_refusal_or_failure: true,
-    })
-    .expect("read-only clock declaration valid");
-    let clock = ClockPortSubstitute::try_new(ClockPortSubstituteConstructorParams {
-        declaration: clock_decl.clone(),
-        initial_service_state: ClockSubstituteServiceState::Operational,
-        initial_wall_unix_millis: TEST_INITIAL_UNIX_MILLIS,
-        initial_monotonic_millis: DEFAULT_SUBSTITUTE_INITIAL_MONOTONIC_MILLIS,
-        auto_step_millis: clock_auto_step_millis,
-        couple_retry_wait_to_wall_clock: false,
-        queued_faults: Vec::new(),
-    })
-    .expect("clock substitute valid");
-    let clock_deps = CallClockDeps {
-        members: BTreeMap::from([(
+        ])),
+        ..Default::default()
+    });
+    let clock = build_clock_port_substitute(ClockPortSubstituteConstructorParamsOverrides {
+        declaration: Some(clock_decl.clone()),
+        initial_wall_unix_millis: Some(TEST_INITIAL_UNIX_MILLIS),
+        auto_step_millis: Some(clock_auto_step_millis),
+        couple_retry_wait_to_wall_clock: Some(false),
+        ..Default::default()
+    });
+    let clock_deps = build_call_clock_deps(
+        BTreeMap::from([(
             ClockIdentifier::OsClock,
-            WiredClockMember {
-                declaration: clock_decl,
-                port: Box::new(clock.clone()),
-            },
+            build_wired_clock_member(
+                Box::new(clock.clone()),
+                WiredClockMemberOverrides {
+                    declaration: Some(clock_decl),
+                },
+            ),
         )]),
-    };
-    let adapter =
-        IpcOperatorEscalationAdapter::try_new(IpcOperatorEscalationAdapterConstructorParams {
-            declaration: declaration.clone(),
-            member_declaration_override: None,
-            digest_witness: digest_witness.clone(),
-            idempotency_store,
-            clock: clock_deps,
-        })
-        .expect("wired adapter valid");
+        CallClockDepsOverrides::default(),
+    );
+    let adapter = build_ipc_operator_escalation_adapter(
+        IpcOperatorEscalationAdapterConstructorParamsOverrides {
+            declaration: Some(declaration.clone()),
+            digest_witness: Some(digest_witness.clone()),
+            idempotency_store: Some(idempotency_store),
+            clock: Some(clock_deps),
+            ..Default::default()
+        },
+    );
     WiredAdapterFixture {
         sink,
         clock,
@@ -178,14 +195,14 @@ pub(super) fn build_wired_fixture(
 
 pub(super) fn make_stage_key(scope_kind: IdempotencyScopeKind, tag: u8) -> StageIdempotencyKey {
     let nz = tag.max(1_u8);
-    StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
-        scope_kind,
-        correlation_id: [nz; CORRELATION_ID_BYTE_LENGTH],
-        stage_identity_digest: [nz.wrapping_add(0x10_u8).max(1_u8);
-            STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
-        issued_at_unix_millis: TEST_INITIAL_UNIX_MILLIS,
+    build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides {
+        scope_kind: Some(scope_kind),
+        correlation_id: Some([nz; CORRELATION_ID_BYTE_LENGTH]),
+        stage_identity_digest: Some(
+            [nz.wrapping_add(0x10_u8).max(1_u8); STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+        ),
+        issued_at_unix_millis: Some(TEST_INITIAL_UNIX_MILLIS),
     })
-    .expect("stage key valid")
 }
 
 pub(super) fn make_host_unresolvable_alert(
@@ -199,22 +216,22 @@ pub(super) fn make_host_unresolvable_alert(
         durable_job_state: Some(EscalatedDurableJobState::LapsedInFlightUnresolvable),
         ..Default::default()
     });
-    OperatorEscalationAlertProduct::try_new(OperatorEscalationAlertProductConstructorParams {
-        form_descriptor: OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
-        view: OperatorEscalationAlertView::HostProcessUnresolvableLease(
-            build_host_unresolvable_lease_alert_view(HostUnresolvableLeaseAlertViewOverrides {
-                diagnostic: Some(diagnostic),
-            }),
-        ),
-    })
-    .expect("host unresolvable alert valid")
+    build_operator_escalation_alert_product(
+        OperatorEscalationAlertProductConstructorParamsOverrides {
+            form_descriptor: Some(
+                OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
+            ),
+            view: Some(OperatorEscalationAlertView::HostProcessUnresolvableLease(
+                build_host_unresolvable_lease_alert_view(HostUnresolvableLeaseAlertViewOverrides {
+                    diagnostic: Some(diagnostic),
+                }),
+            )),
+        },
+    )
 }
 
 pub(super) fn host_unresolvable_plan() -> OperatorEscalationPlanParams {
-    OperatorEscalationPlanParams {
-        expected_incident_kind: OperatorEscalationIncidentKind::UnresolvableLease,
-        expected_protocol_profile: EscalationProtocolProfile::HostOnly,
-    }
+    build_operator_escalation_plan_params(OperatorEscalationPlanParamsOverrides::default())
 }
 
 pub(super) fn compute_fingerprint(
@@ -233,5 +250,62 @@ pub(super) fn compute_fingerprint(
 }
 
 pub(super) fn make_token(sequence: u64) -> FencingToken {
-    FencingToken::try_new(FencingTokenConstructorParams { sequence }).expect("fencing token valid")
+    build_fencing_token(FencingTokenConstructorParamsOverrides {
+        sequence: Some(sequence),
+    })
+}
+
+pub(super) fn assert_member_cause_error(
+    actual: &OperatorEscalationError,
+    idempotency_key: Option<StageIdempotencyKey>,
+    cause: IpcOperatorEscalationErrorCause,
+    escalated_capability: Option<operator_escalation_port::declaration::EscalatedCapabilityKind>,
+    durable_job_state: Option<EscalatedDurableJobState>,
+) {
+    let expected_member = IpcOperatorEscalationError::new(IpcOperatorEscalationErrorParams {
+        cause,
+        escalated_capability,
+        durable_job_state,
+    });
+    assert_member_escalation_error(actual, idempotency_key, &expected_member);
+}
+
+pub(super) fn assert_member_escalation_error(
+    actual: &OperatorEscalationError,
+    idempotency_key: Option<StageIdempotencyKey>,
+    expected_member: &IpcOperatorEscalationError,
+) {
+    let expected_outer = OperatorEscalationError::new(OperatorEscalationErrorParams {
+        failure: OperatorEscalationTypedFailure::MemberSource {
+            disposition: expected_member.disposition(),
+            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+            source: Box::new(OperatorEscalationDeclarationError::EmptyProductEncoding),
+        },
+        degraded_dependency: expected_member.degraded_dependency(),
+        recovery_action: expected_member.recovery_action(),
+        idempotency_key,
+        escalated_capability: expected_member.escalated_capability(),
+    });
+    assert_eq!(actual, &expected_outer);
+    assert_eq!(
+        actual.downcast_member_source_ref::<IpcOperatorEscalationError>(),
+        Some(expected_member),
+    );
+}
+
+pub(super) fn assert_refusal_escalation_error(
+    actual: &OperatorEscalationError,
+    failure: OperatorEscalationTypedFailure,
+    degraded_dependency: DegradedDependencyKind,
+    idempotency_key: Option<StageIdempotencyKey>,
+    escalated_capability: Option<operator_escalation_port::declaration::EscalatedCapabilityKind>,
+) {
+    let expected_outer = OperatorEscalationError::new(OperatorEscalationErrorParams {
+        failure,
+        degraded_dependency,
+        recovery_action: OperatorRecoveryAction::RunGuidedRepair,
+        idempotency_key,
+        escalated_capability,
+    });
+    assert_eq!(actual, &expected_outer);
 }

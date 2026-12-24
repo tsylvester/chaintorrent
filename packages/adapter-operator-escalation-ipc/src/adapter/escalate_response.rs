@@ -18,6 +18,7 @@ use operator_escalation_port::port::OperatorEscalationOutput;
 
 use crate::error::{
     IpcEscalationCallPhase, IpcOperatorEscalationErrorCause, IpcReceiptMismatchKind,
+    IpcTransportPhase,
 };
 
 use super::escalate_store::{
@@ -549,6 +550,7 @@ pub(super) async fn execute_after_connect(
                         settings.sink_endpoint(),
                         settings.call_deadline(),
                         settings.call_deadline_millis(),
+                        IpcTransportPhase::ActiveFrameExchange,
                     )
                     .await
                     .map_err(|cause| {

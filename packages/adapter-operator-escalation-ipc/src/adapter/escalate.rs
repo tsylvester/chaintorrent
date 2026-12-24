@@ -23,7 +23,7 @@ use operator_escalation_port::port::{
 };
 use protocol_products::deployment_identity::ProductKeyedDigestParams;
 
-use crate::error::{IpcEscalationCallPhase, IpcOperatorEscalationErrorCause};
+use crate::error::{IpcEscalationCallPhase, IpcOperatorEscalationErrorCause, IpcTransportPhase};
 
 use super::escalate_response::{
     AfterConnectParams, DecodedFreshAlert, PreparedInvocation, execute_after_connect,
@@ -323,6 +323,7 @@ pub(super) async fn execute_escalate_incident(
         settings.sink_endpoint(),
         settings.call_deadline(),
         settings.call_deadline_millis(),
+        IpcTransportPhase::ConnectBeforeTransmit,
     )
     .await
     {

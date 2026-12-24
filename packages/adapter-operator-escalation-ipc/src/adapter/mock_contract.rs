@@ -63,8 +63,8 @@ use super::mock_sink::LocalIpcEscalationSinkFixture;
 
 /// Closed setup/control error wrapped inside [`OperatorEscalationError`] when [`IpcOperatorEscalationAdapterSubjectFactory`] refuses an out-of-bounds timestamp or fixture start failure.
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct SubjectPreparationLocalError {
-    detail: String,
+pub(super) struct SubjectPreparationLocalError {
+    pub(super) detail: String,
 }
 
 impl fmt::Display for SubjectPreparationLocalError {

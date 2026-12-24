@@ -1,24 +1,37 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.71s
-     Running unittests src\lib.rs (.agent\worktrees\wt-9\target\debug\deps\concrete_cipher_aes_256_ctr-e5ddd5a72e1b29a1.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+     Running unittests src\lib.rs (.agent\worktrees\wt-4\target\debug\deps\adapter_operator_escalation_ipc-0d4678243cbae329.exe)
 
-running 14 tests
-test concrete::test::nist_sp_800_38a_f5_5_aes_256_ctr_vector_matches_bit_for_bit_across_2gib_group ... ok
-test concrete::test_refusals::receipt_decode_refusals_and_key_iv_custody_length_checks_recover_single_use ... ok
-test concrete::test_refusals::resume_by_key_refused_fail_closed_with_key_payload_mismatch ... ok
-test concrete::test::concrete_constructor_accessors_handle_and_traits_preserve_declaration ... ok
-test concrete::test_contracts_and_telemetry::invoke_emits_direct_tracing_spans_and_secret_free_outcome_events ... ok
-test concrete::test_refusals::pre_decode_acceptance_refuses_96_32_custody_and_slice_kind_conflicts_recovering_single_use ... ok
-test concrete::test_bounds_and_truncation::exact_u64_max_terminal_block_at_2_pow_68_bytes_encrypts_and_decrypts_without_wrap ... ok
-test concrete::test_bounds_and_truncation::final_deployment_slices_truncate_keystream_across_1_to_15_bytes_and_piece_group_boundaries ... ok
-test concrete::test_refusals_bounds_and_commit::cross_slot_deployment_id_and_group_index_mismatches_refuse_and_recover_single_use ... ok
-test concrete::test_refusals_bounds_and_commit::keystream_exhaustion_and_post_encode_commit_refusal_confine_error_and_recover_single_use ... ok
-test concrete::test_refusals_bounds_and_commit::window_alignment_and_counter_overflow_refusals_classify_member_error_and_recover_single_use ... ok
-test concrete::test_contracts_and_telemetry::concrete_passes_cipher_port_producer_contract_runner ... ok
-test concrete::test_bounds_and_truncation::aligned_16kib_and_4mib_piece_group_encrypt_decrypt_round_trip ... ok
-test concrete::test_contracts_and_telemetry::concrete_passes_cipher_port_consumer_contract_runner ... ok
+running 30 tests
+test adapter::test_contracts::live_ipc_operator_escalation_port_verification ... ignored, out-of-band live service port verification
+test adapter::test_setup::internal_closed_set_types_preserve_strict_ascending_order ... ok
+test adapter::test_contracts::subject_factory_refuses_invalid_timestamp_and_invalid_override ... ok
+test adapter::test_setup::setup_error_display_and_source_cover_all_variants ... ok
+test adapter::test_setup::try_new_admits_monotonic_narrowing_and_exposes_inspectors ... ok
+test adapter::test_escalate::escalate_alert_frame_budget_refuses_oversized_and_overflowing_frames ... ok
+test adapter::test_setup::try_new_refuses_missing_or_incompatible_idempotency_store ... ok
+test adapter::test_setup::try_new_refuses_missing_or_incompatible_clock ... ok
+test adapter::test_setup::try_new_refuses_override_with_mismatched_inner_dependencies ... ok
+test adapter::test_escalate::escalate_refuses_mismatched_slot_form_ahead_of_clock_and_io ... ok
+test adapter::test_setup::adapter_and_params_debug_omit_raw_endpoint_and_digest_secrets ... ok
+test adapter::test_escalate::escalate_preserves_pre_dispatch_clock_error ... ok
+test adapter::test_contracts::subject_factory_and_fault_controller_transition_all_states_and_advance_clock ... ok
+test adapter::test_setup::try_new_refuses_invalid_digest_witness_cases ... ok
+test adapter::test::framing_constants_and_bounded_pending_alert_cache_evict_oldest_entries ... ok
+test adapter::test_escalate::escalate_confines_connect_failure_and_transport_mismatch_without_endpoint_leak ... ok
+test adapter::test_escalate::escalate_refuses_oversized_raw_alert_and_emits_setting_event ... ok
+test adapter::test::escalate_preserves_outcome_settlement_clock_error_after_sink_ack ... ok
+test adapter::test_reconcile::reconcile_refuses_slot_form_oversized_alert_and_incompatible_scope ... ok
+test adapter::test_reconcile_faults::reconcile_rejects_oversized_receipt_invalid_superseded_and_mismatches ... ok
+test adapter::test_escalate_faults::escalate_rejects_corrupt_settled_replay_and_form_mismatch_on_resume ... ok
+test adapter::test_escalate_faults::escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection ... ok
+test adapter::test_reconcile::reconcile_handles_clock_connect_in_flight_transport_and_deadline_errors ... ok
+test adapter::test::escalate_handles_in_flight_deadline_observed_rejection_and_lapsed_cache_recovery ... ok
+test adapter::test_reconcile::reconcile_covers_probe_retry_superseded_policy_notification_and_observed_rejections ... ok
+test adapter::test_escalate::escalate_commit_replay_saga_run_derivation_and_post_settlement_notification_failed ... ok
+test adapter::test_escalate_faults::escalate_rejects_oversized_receipt_frames_codec_errors_and_identity_mismatches ... ok
+test adapter::test::escalate_survives_burst_of_unused_connection_drops_before_fresh_and_resume ... ok
+test adapter::test_contracts::adapter_passes_operator_escalation_producer_and_consumer_contracts ... ok
+test adapter::test_contracts::adapter_passes_full_operator_escalation_port_contract ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 2.98s
+test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 36 filtered out; finished in 0.05s
 

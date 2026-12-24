@@ -1,24 +1,30 @@
 //! Unit and telemetry-capture tests covering every branch of [`super::IpcOperatorEscalationAdapter`] `reconcile_incident` (`XA-03`, `XA-04`, `RO-05`).
 
 use boundary_wrappers::idempotency_primitives::{
-    FencingToken, IdempotencyScopeKind, InputFingerprint, ObservedSettlementFactKind,
-    StageIdempotencyKey,
+    FencingToken, IdempotencyScopeKind, InputFingerprint, ObservedServiceSettlement,
+    ObservedServiceSettlementConstructorParams, ObservedSettlementFactKind,
+    ObservedSettlementOutcome, ObservedSettlementOutcomeConstructorParams,
+    SettlementOutcomeRecordVersion, StageIdempotencyKey,
+};
+use clock_port::declaration::ClockOperationKind;
+use clock_port::error::{
+    ClockDisposition, ClockError, ClockErrorCause, ClockErrorConstructorParams,
 };
 use clock_port::port_substitute::{
-    ClockSubstituteFault, ClockSubstituteServiceState, SetSubstituteServiceStateParams,
+    ClockSubstituteError, ClockSubstituteFault, ClockSubstituteServiceState,
+    SetSubstituteServiceStateParams,
 };
 use operator_escalation_port::declaration::{
     DegradedDependencyKind, EscalatedCapabilityKind, EscalatedDurableJobState,
     EscalationRecordDisposition, MAX_OPERATOR_ESCALATION_ALERT_ENCODED_BYTES,
     OperatorEscalationAlertFormDescriptor, OperatorEscalationAlertProduct,
     OperatorEscalationDeclarationError, OperatorEscalationEncodingVersion,
-    OperatorEscalationIdentifier, OperatorEscalationInputSlot,
+    OperatorEscalationIdentifier, OperatorEscalationIncidentKind, OperatorEscalationInputSlot,
     OperatorEscalationReceiptFormDescriptor, OperatorEscalationReceiptProductReceiptParams,
-    OperatorRecoveryAction, build_raw_operator_escalation_alert_product,
+    build_raw_operator_escalation_alert_product,
 };
 use operator_escalation_port::error::{
-    OperatorEscalationDisposition, OperatorEscalationError, OperatorEscalationErrorParams,
-    OperatorEscalationRefusalDetail, OperatorEscalationRefusalKind, OperatorEscalationTypedFailure,
+    OperatorEscalationError, OperatorEscalationReplayDisposition, OperatorEscalationTypedFailure,
 };
 use operator_escalation_port::port::{
     IOperatorEscalationPort, ReconcileIncidentOutput, ReconcileIncidentParams,
@@ -27,20 +33,18 @@ use operator_escalation_port::port::{
 use operator_escalation_port::port_substitute::OperatorEscalationSubstituteState;
 
 use crate::error::{
-    IpcEscalationCallPhase, IpcOperatorEscalationError, IpcOperatorEscalationErrorCause,
-    IpcOperatorEscalationErrorKind, IpcOperatorEscalationErrorParams, IpcReceiptMismatchKind,
-    IpcTransportPhase,
+    IpcEscalationCallPhase, IpcEscalationClockOperation, IpcOperatorEscalationError,
+    IpcOperatorEscalationErrorCause, IpcTransportFailureKind, IpcTransportPhase,
 };
-use crate::settings::{
-    ESCALATION_IPC_FRAME_PREFIX_BYTES, MIN_ESCALATION_CALL_DEADLINE_MILLIS,
-    MIN_ESCALATION_RECEIPT_FRAME_BYTES,
-};
+use crate::settings::MIN_ESCALATION_CALL_DEADLINE_MILLIS;
 
 use super::interface::{IPC_RECONCILE_SPAN_NAME, IpcOperatorEscalationAdapter};
 use super::mock_sink::ScriptedSinkFault;
 use super::test_harness::{
-    arm_adapter_telemetry, build_wired_fixture, compute_fingerprint, host_unresolvable_plan,
-    make_host_unresolvable_alert, make_stage_key, make_token, run_async, run_async_paused,
+    TEST_INITIAL_UNIX_MILLIS, arm_adapter_telemetry, assert_member_cause_error,
+    assert_refusal_escalation_error, build_wired_fixture, compute_fingerprint,
+    host_unresolvable_plan, make_host_unresolvable_alert, make_stage_key, make_token, run_async,
+    run_async_paused,
 };
 
 fn invoke_reconcile(
@@ -63,43 +67,11 @@ fn invoke_reconcile(
     .map_err(Box::new)
 }
 
-fn expect_ambiguous_member_error(err: &OperatorEscalationError) -> &IpcOperatorEscalationError {
-    assert_eq!(
-        err.disposition(),
-        OperatorEscalationDisposition::AmbiguousInFlightFailure,
-    );
-    err.downcast_member_source_ref::<IpcOperatorEscalationError>()
-        .expect("MemberSource must be IpcOperatorEscalationError")
-}
-
-fn assert_ambiguous_reconcile_error(
-    actual: &OperatorEscalationError,
-    idempotency_key: StageIdempotencyKey,
-    expected_member: &IpcOperatorEscalationError,
-) {
-    let expected_outer = OperatorEscalationError::new(OperatorEscalationErrorParams {
-        failure: OperatorEscalationTypedFailure::MemberSource {
-            disposition: OperatorEscalationDisposition::AmbiguousInFlightFailure,
-            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
-            source: Box::new(OperatorEscalationDeclarationError::EmptyProductEncoding),
-        },
-        degraded_dependency: DegradedDependencyKind::LocalIpcChannel,
-        recovery_action: OperatorRecoveryAction::RunGuidedRepair,
-        idempotency_key: Some(idempotency_key),
-        escalated_capability: expected_member.escalated_capability(),
-    });
-    assert_eq!(actual, &expected_outer);
-    assert_eq!(
-        actual.downcast_member_source_ref::<IpcOperatorEscalationError>(),
-        Some(expected_member),
-    );
-}
-
 /// Covers: XA-04, RO-05, BRANCH-RECONCILE-SLOT-FORM-REFUSED, BRANCH-RECONCILE-RETRY-ALERT-DECODE-SCOPE-OR-FRAME-REFUSED
 /// Contract: reconcile_incident refuses plan-disagreeing retry alerts ahead of clock/IPC I/O, refuses oversized/corrupt retry alerts (emitting "max_operator_escalation_alert_encoded_bytes"), and refuses incompatible idempotency scopes for the incident kind.
 /// Arrange: wired fixture, mismatched compensation alert, oversized raw alert, and SagaCompensation key paired with HostProcessUnresolvableLease retry alert.
 /// Act: arm telemetry capture and invoke reconcile_incident across all three invalid intake cases.
-/// Assert: mismatched form returns ReceiptFormRefusal inside IPC_RECONCILE_SPAN_NAME; oversized alert emits setting event and wraps ProductEncodingExceedsMaximum; wrong scope returns IncompatibleIdempotencyScopeForIncident.
+/// Assert: every case matches its whole expected outer OperatorEscalationError and downcast IpcOperatorEscalationError inside IPC_RECONCILE_SPAN_NAME, and oversized alert emits "max_operator_escalation_alert_encoded_bytes".
 #[test]
 fn reconcile_refuses_slot_form_oversized_alert_and_incompatible_scope() {
     // Arrange
@@ -156,34 +128,47 @@ fn reconcile_refuses_slot_form_oversized_alert_and_incompatible_scope() {
     let captured = guard.finish();
 
     // Assert
-    assert_eq!(
-        form_err.disposition(),
-        OperatorEscalationDisposition::ValueRefusal
-    );
-    assert_eq!(
-        form_err.refusal_detail(),
-        Some(&OperatorEscalationRefusalDetail::ReceiptFormRefusal {
+    assert_refusal_escalation_error(
+        &form_err,
+        OperatorEscalationTypedFailure::ReceiptFormRefusal {
             expected_slot: OperatorEscalationInputSlot::IncidentAlert,
             received_form: OperatorEscalationAlertFormDescriptor::HostProcessCompensationAlert,
-        }),
+            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+        },
+        DegradedDependencyKind::LocalIpcChannel,
+        Some(key),
+        None,
     );
-    assert_eq!(
-        oversized_err
-            .downcast_member_source_ref::<IpcOperatorEscalationError>()
-            .and_then(IpcOperatorEscalationError::declaration_error),
-        Some(
-            &OperatorEscalationDeclarationError::ProductEncodingExceedsMaximum {
-                actual_bytes: MAX_OPERATOR_ESCALATION_ALERT_ENCODED_BYTES + 1,
-                max_bytes: MAX_OPERATOR_ESCALATION_ALERT_ENCODED_BYTES,
-            }
-        ),
+    assert_member_cause_error(
+        &oversized_err,
+        Some(key),
+        IpcOperatorEscalationErrorCause::ProductCodec {
+            phase: IpcEscalationCallPhase::PreDispatch,
+            source: Box::new(
+                OperatorEscalationDeclarationError::ProductEncodingExceedsMaximum {
+                    actual_bytes: MAX_OPERATOR_ESCALATION_ALERT_ENCODED_BYTES + 1,
+                    max_bytes: MAX_OPERATOR_ESCALATION_ALERT_ENCODED_BYTES,
+                },
+            ),
+        },
+        None,
+        None,
     );
-    assert!(matches!(
-        scope_err
-            .downcast_member_source_ref::<IpcOperatorEscalationError>()
-            .and_then(IpcOperatorEscalationError::declaration_error),
-        Some(OperatorEscalationDeclarationError::IncompatibleIdempotencyScopeForIncident { .. })
-    ));
+    assert_member_cause_error(
+        &scope_err,
+        Some(wrong_scope_key),
+        IpcOperatorEscalationErrorCause::ProductCodec {
+            phase: IpcEscalationCallPhase::PreDispatch,
+            source: Box::new(
+                OperatorEscalationDeclarationError::IncompatibleIdempotencyScopeForIncident {
+                    incident_kind: OperatorEscalationIncidentKind::UnresolvableLease,
+                    scope_kind: IdempotencyScopeKind::SagaCompensation,
+                },
+            ),
+        },
+        Some(EscalatedCapabilityKind::FilesystemCommit),
+        Some(EscalatedDurableJobState::LapsedInFlightUnresolvable),
+    );
     assert!(
         captured
             .spans
@@ -200,7 +185,7 @@ fn reconcile_refuses_slot_form_oversized_alert_and_incompatible_scope() {
 /// Contract: reconcile_incident preserves pre-dispatch clock errors, confines connect failures as PreEffectFailure, and maps in-flight disconnects and call deadlines as AmbiguousInFlightFailure emitting "call_deadline_millis".
 /// Arrange: wired fixtures with faulted clock, paused sink, mid-exchange drop, and paused-clock timeout.
 /// Act: invoke reconcile_incident across all four failure conditions while capturing telemetry.
-/// Assert: exact error phases, kinds, preserved ClockError, and "call_deadline_millis" event.
+/// Assert: every case matches its whole expected outer OperatorEscalationError and downcast IpcOperatorEscalationError (plus nested ClockSubstituteError::InjectedFaultTriggered), and deadline emits "call_deadline_millis".
 #[test]
 fn reconcile_handles_clock_connect_in_flight_transport_and_deadline_errors() {
     // Arrange
@@ -232,15 +217,30 @@ fn reconcile_handles_clock_connect_in_flight_transport_and_deadline_errors() {
             .reconcile_incident(params, probe_payload.clone()),
     )
     .expect_err("clock failure must fail");
-    assert_eq!(
-        clock_err.disposition(),
-        OperatorEscalationDisposition::PreEffectFailure
+    let expected_clock_cause = ClockSubstituteError::InjectedFaultTriggered {
+        fault: ClockSubstituteFault::SourceUnavailable,
+        operation: ClockOperationKind::MonotonicSample,
+    };
+    assert_member_cause_error(
+        &clock_err,
+        Some(key),
+        IpcOperatorEscalationErrorCause::Clock {
+            phase: IpcEscalationCallPhase::PreDispatch,
+            operation: IpcEscalationClockOperation::Monotonic,
+            source: Box::new(ClockError::new(ClockErrorConstructorParams {
+                disposition: ClockDisposition::PreEffectFailure,
+                cause: ClockErrorCause::from_member_error(expected_clock_cause),
+            })),
+        },
+        None,
+        None,
     );
-    assert!(
+    assert_eq!(
         clock_err
             .downcast_member_source_ref::<IpcOperatorEscalationError>()
             .and_then(IpcOperatorEscalationError::clock_error)
-            .is_some()
+            .and_then(ClockError::downcast_member_source::<ClockSubstituteError>),
+        Some(&expected_clock_cause),
     );
 
     // Act & Assert (connect failure)
@@ -254,24 +254,15 @@ fn reconcile_handles_clock_connect_in_flight_transport_and_deadline_errors() {
             .reconcile_incident(params, probe_payload.clone()),
     )
     .expect_err("paused sink must fail connect");
-    assert_eq!(
-        conn_err.disposition(),
-        OperatorEscalationDisposition::PreEffectFailure
-    );
-    assert!(
-        matches!(
-            conn_err
-                .downcast_member_source_ref::<IpcOperatorEscalationError>()
-                .map(IpcOperatorEscalationError::cause),
-            Some(IpcOperatorEscalationErrorCause::Transport {
-                phase: IpcTransportPhase::ConnectBeforeTransmit,
-                ..
-            })
-        ),
-        "unexpected conn_err: {:?}",
-        conn_err
-            .downcast_member_source_ref::<IpcOperatorEscalationError>()
-            .map(IpcOperatorEscalationError::cause),
+    assert_member_cause_error(
+        &conn_err,
+        Some(key),
+        IpcOperatorEscalationErrorCause::Transport {
+            phase: IpcTransportPhase::ConnectBeforeTransmit,
+            failure_kind: IpcTransportFailureKind::EndpointMissing,
+        },
+        None,
+        None,
     );
 
     // Act & Assert (active frame disconnect)
@@ -285,13 +276,28 @@ fn reconcile_handles_clock_connect_in_flight_transport_and_deadline_errors() {
             .reconcile_incident(params, probe_payload.clone()),
     )
     .expect_err("mid-exchange disconnect must fail");
-    assert!(matches!(
-        expect_ambiguous_member_error(&drop_err).cause(),
+    let observed_drop_kind = match drop_err
+        .downcast_member_source_ref::<IpcOperatorEscalationError>()
+        .map(IpcOperatorEscalationError::cause)
+    {
+        Some(IpcOperatorEscalationErrorCause::Transport {
+            phase: IpcTransportPhase::ActiveFrameExchange,
+            failure_kind:
+                kind @ (IpcTransportFailureKind::TruncatedStream
+                | IpcTransportFailureKind::PeerDisconnected),
+        }) => *kind,
+        other => panic!("expected ActiveFrameExchange disconnect, got {other:?}"),
+    };
+    assert_member_cause_error(
+        &drop_err,
+        Some(key),
         IpcOperatorEscalationErrorCause::Transport {
             phase: IpcTransportPhase::ActiveFrameExchange,
-            ..
-        }
-    ));
+            failure_kind: observed_drop_kind,
+        },
+        None,
+        None,
+    );
 
     // Act & Assert (in-flight deadline)
     let timeout_fixture =
@@ -307,9 +313,15 @@ fn reconcile_handles_clock_connect_in_flight_transport_and_deadline_errors() {
     )
     .expect_err("slow sink must trip deadline");
     let captured = guard.finish();
-    assert_eq!(
-        expect_ambiguous_member_error(&timeout_err).kind(),
-        IpcOperatorEscalationErrorKind::CallDeadlineElapsed,
+    assert_member_cause_error(
+        &timeout_err,
+        Some(key),
+        IpcOperatorEscalationErrorCause::CallDeadlineElapsed {
+            phase: IpcEscalationCallPhase::InFlightDispatch,
+            deadline_millis: MIN_ESCALATION_CALL_DEADLINE_MILLIS,
+        },
+        None,
+        None,
     );
     assert!(captured.events.iter().any(|e| {
         e.level == tracing::Level::WARN && e.field("setting") == Some("call_deadline_millis")
@@ -320,7 +332,7 @@ fn reconcile_handles_clock_connect_in_flight_transport_and_deadline_errors() {
 /// Contract: reconcile_incident returns None on absent probe, NewlyRecorded on fenced retry delivery, DeduplicatedReplay on subsequent probe, NotificationDeliveryFailed on post-settlement notification failure, SupersededReconcileToken on stale token, SinkPolicyRejected / KeyPayloadMismatch on policy or fingerprint conflicts, and ObservedRejectionSettled / ReplayedFailure on counterparty rejections.
 /// Arrange: wired fixture with healthy, PostSettlementNotificationFailed, SinkPolicyValueRejected, and ObservedServiceRejectionSettled sink states.
 /// Act: execute probe -> fenced retry -> probe replay -> stale token -> fingerprint mismatch -> policy rejection -> notification failure -> observed and replayed rejections.
-/// Assert: every success and failure outcome matches its documented disposition, error kind, and receipt disposition.
+/// Assert: every success matches its expected receipt disposition and every failure matches its whole expected outer OperatorEscalationError and downcast IpcOperatorEscalationError.
 #[test]
 fn reconcile_covers_probe_retry_superseded_policy_notification_and_observed_rejections() {
     // Arrange
@@ -337,12 +349,12 @@ fn reconcile_covers_probe_retry_superseded_policy_notification_and_observed_reje
     };
     let expected_form = OperatorEscalationReceiptFormDescriptor::HostUnresolvableLeaseRecorded;
 
-    // Act: absent probe -> None
+    // Act & Assert: absent probe -> None
     let absent = invoke_reconcile(&fixture.adapter, params, key, make_token(2_u64), fp, None)
         .expect("absent probe succeeds");
     assert!(absent.recorded_receipt.is_none());
 
-    // Act: fenced retry -> NewlyRecorded
+    // Act & Assert: fenced retry -> NewlyRecorded
     let delivered = invoke_reconcile(
         &fixture.adapter,
         params,
@@ -365,7 +377,7 @@ fn reconcile_covers_probe_retry_superseded_policy_notification_and_observed_reje
     );
     assert_eq!(delivered_view.fencing_token, make_token(2_u64));
 
-    // Act: probe replay -> DeduplicatedReplay
+    // Act & Assert: probe replay -> DeduplicatedReplay
     let replayed = invoke_reconcile(&fixture.adapter, params, key, make_token(3_u64), fp, None)
         .expect("probe replay succeeds");
     let replayed_view = replayed
@@ -380,24 +392,21 @@ fn reconcile_covers_probe_retry_superseded_policy_notification_and_observed_reje
         EscalationRecordDisposition::DeduplicatedReplay,
     );
 
-    // Act: superseded token -> PreEffectFailure SupersededReconcileToken
+    // Act & Assert: superseded token -> PreEffectFailure SupersededReconcileToken
     let stale_err = invoke_reconcile(&fixture.adapter, params, key, make_token(1_u64), fp, None)
         .expect_err("stale token must fail");
-    assert_eq!(
-        stale_err.disposition(),
-        OperatorEscalationDisposition::PreEffectFailure
-    );
-    assert_eq!(
-        stale_err
-            .downcast_member_source_ref::<IpcOperatorEscalationError>()
-            .map(IpcOperatorEscalationError::cause),
-        Some(&IpcOperatorEscalationErrorCause::SupersededReconcileToken {
+    assert_member_cause_error(
+        &stale_err,
+        Some(key),
+        IpcOperatorEscalationErrorCause::SupersededReconcileToken {
             presented_token: make_token(1_u64),
             active_token: make_token(2_u64),
-        }),
+        },
+        None,
+        None,
     );
 
-    // Act: key payload mismatch -> ValueRefusal KeyPayload
+    // Act & Assert: key payload mismatch -> ValueRefusal KeyPayload
     let mismatch_err = invoke_reconcile(
         &fixture.adapter,
         params,
@@ -407,40 +416,39 @@ fn reconcile_covers_probe_retry_superseded_policy_notification_and_observed_reje
         None,
     )
     .expect_err("mismatched fingerprint must fail");
-    assert_eq!(
-        mismatch_err.disposition(),
-        OperatorEscalationDisposition::ValueRefusal
-    );
-    assert_eq!(
-        mismatch_err.refusal_kind(),
-        Some(OperatorEscalationRefusalKind::KeyPayload)
+    assert_refusal_escalation_error(
+        &mismatch_err,
+        OperatorEscalationTypedFailure::KeyPayloadMismatch {
+            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+        },
+        DegradedDependencyKind::LocalIpcChannel,
+        Some(key),
+        None,
     );
 
-    // Act: SinkPolicyRejected -> ValueRefusal
+    // Act & Assert: SinkPolicyRejected -> ValueRefusal
     let _ = fixture
         .sink
         .transition_state(OperatorEscalationSubstituteState::SinkPolicyValueRejected);
+    let policy_key = make_stage_key(IdempotencyScopeKind::StageExecution, 86_u8);
     let policy_err = invoke_reconcile(
         &fixture.adapter,
         params,
-        make_stage_key(IdempotencyScopeKind::StageExecution, 86_u8),
+        policy_key,
         make_token(1_u64),
         fp,
         None,
     )
     .expect_err("sink policy rejection must fail");
-    assert_eq!(
-        policy_err.disposition(),
-        OperatorEscalationDisposition::ValueRefusal
-    );
-    assert_eq!(
-        policy_err
-            .downcast_member_source_ref::<IpcOperatorEscalationError>()
-            .map(IpcOperatorEscalationError::kind),
-        Some(IpcOperatorEscalationErrorKind::SinkPolicyRejected),
+    assert_member_cause_error(
+        &policy_err,
+        Some(policy_key),
+        IpcOperatorEscalationErrorCause::SinkPolicyRejected,
+        None,
+        None,
     );
 
-    // Act: PostSettlementNotificationFailed -> SettledPostEffectFailure
+    // Act & Assert: PostSettlementNotificationFailed -> SettledPostEffectFailure
     let _ = fixture
         .sink
         .transition_state(OperatorEscalationSubstituteState::PostSettlementNotificationFailed);
@@ -456,18 +464,15 @@ fn reconcile_covers_probe_retry_superseded_policy_notification_and_observed_reje
         Some(notif_alert),
     )
     .expect_err("post-settlement notification failure must fail");
-    assert_eq!(
-        notif_err.disposition(),
-        OperatorEscalationDisposition::SettledPostEffectFailure,
-    );
-    assert_eq!(
-        notif_err
-            .downcast_member_source_ref::<IpcOperatorEscalationError>()
-            .map(IpcOperatorEscalationError::kind),
-        Some(IpcOperatorEscalationErrorKind::NotificationDeliveryFailed),
+    assert_member_cause_error(
+        &notif_err,
+        Some(notif_key),
+        IpcOperatorEscalationErrorCause::NotificationDeliveryFailed,
+        Some(EscalatedCapabilityKind::FilesystemCommit),
+        Some(EscalatedDurableJobState::LapsedInFlightUnresolvable),
     );
 
-    // Act: ObservedRejectionSettled then ReplayedObservedRejection
+    // Act & Assert: ObservedRejectionSettled then ReplayedObservedRejection
     let _ = fixture
         .sink
         .transition_state(OperatorEscalationSubstituteState::ObservedServiceRejectionSettled);
@@ -483,17 +488,14 @@ fn reconcile_covers_probe_retry_superseded_policy_notification_and_observed_reje
         Some(obs_alert),
     )
     .expect_err("observed rejection must return SettledPostEffectFailure");
-    assert_eq!(
-        obs_err.disposition(),
-        OperatorEscalationDisposition::SettledPostEffectFailure,
-    );
-    assert_eq!(
-        obs_err
-            .downcast_member_source_ref::<IpcOperatorEscalationError>()
-            .map(IpcOperatorEscalationError::cause),
-        Some(&IpcOperatorEscalationErrorCause::ObservedRejectionSettled {
+    assert_member_cause_error(
+        &obs_err,
+        Some(obs_key),
+        IpcOperatorEscalationErrorCause::ObservedRejectionSettled {
             fact_kind: ObservedSettlementFactKind::CounterpartyStateOccupied,
-        }),
+        },
+        Some(EscalatedCapabilityKind::FilesystemCommit),
+        Some(EscalatedDurableJobState::LapsedInFlightUnresolvable),
     );
 
     let _ = fixture
@@ -508,137 +510,30 @@ fn reconcile_covers_probe_retry_superseded_policy_notification_and_observed_reje
         None,
     )
     .expect_err("replayed observed rejection must return ReplayedFailure");
-    assert_eq!(
-        replay_obs_err.disposition(),
-        OperatorEscalationDisposition::ValueRefusal,
-    );
-    assert_eq!(
-        replay_obs_err.refusal_kind(),
-        Some(OperatorEscalationRefusalKind::ReplayedSettlement),
+    let expected_obs =
+        ObservedServiceSettlement::try_new(ObservedServiceSettlementConstructorParams {
+            fact_kind: ObservedSettlementFactKind::CounterpartyStateOccupied,
+            observed_at_unix_millis: TEST_INITIAL_UNIX_MILLIS + 22_u64,
+            observed_fact_bytes: Vec::new(),
+        })
+        .expect("observed settlement valid");
+    let expected_outcome =
+        ObservedSettlementOutcome::try_new(ObservedSettlementOutcomeConstructorParams {
+            record_version: SettlementOutcomeRecordVersion::V1,
+            fencing_token: make_token(3_u64),
+            settled_at_unix_millis: TEST_INITIAL_UNIX_MILLIS + 22_u64,
+            observation: expected_obs,
+        })
+        .expect("observed outcome valid");
+    assert_refusal_escalation_error(
+        &replay_obs_err,
+        OperatorEscalationTypedFailure::ReplayedFailure {
+            disposition: OperatorEscalationReplayDisposition::ValueRefusal,
+            outcome: expected_outcome,
+            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+        },
+        DegradedDependencyKind::LocalIpcChannel,
+        Some(obs_key),
+        None,
     );
 } // reconcile_covers_probe_retry_superseded_policy_notification_and_observed_rejections
-
-/// Covers: XA-04, RO-05, BRANCH-RECONCILE-RECEIPT-FRAME-TOO-LARGE-OR-CODEC-MISMATCH
-/// Contract: reconcile_incident rejects oversized inbound receipt prefixes (emitting "max_receipt_frame_bytes"), AbsentOnProbe when retry_alert is Some, invalid SupersededReconcileToken (active <= presented), NewlyRecorded on retry_alert: None, and mismatched receipt fields as AmbiguousInFlightFailure.
-/// Arrange: wired fixture with MIN_ESCALATION_RECEIPT_FRAME_BYTES ceiling and scripted sink faults.
-/// Act: arm telemetry capture and invoke reconcile_incident across each adversarial sink response.
-/// Assert: every case matches the whole expected outer OperatorEscalationError (AmbiguousInFlightFailure, LocalIpcChannel, RunGuidedRepair, Ipc, idempotency_key, escalated_capability) and downcast IpcOperatorEscalationError (exact cause, escalated_capability, durable_job_state), and oversized prefix emits WARN setting "max_receipt_frame_bytes".
-#[test]
-fn reconcile_rejects_oversized_receipt_invalid_superseded_and_mismatches() {
-    // Arrange
-    let fixture = build_wired_fixture(None, Some(MIN_ESCALATION_RECEIPT_FRAME_BYTES), 0_u64);
-    let key = make_stage_key(IdempotencyScopeKind::StageExecution, 90_u8);
-    let alert = make_host_unresolvable_alert(key, 1_u32);
-    let fp = compute_fingerprint(&alert, &fixture.digest_witness);
-    let params = ReconcileIncidentParams {
-        plan_params: host_unresolvable_plan(),
-    };
-    let expected_form = OperatorEscalationReceiptFormDescriptor::HostUnresolvableLeaseRecorded;
-
-    // Act & Assert: oversized prefix
-    fixture
-        .sink
-        .set_scripted_fault(Some(ScriptedSinkFault::OversizedReceiptFramePrefix {
-            announced_receipt_len: 999_999_u32,
-        }));
-    let guard = arm_adapter_telemetry();
-    let over_err = invoke_reconcile(&fixture.adapter, params, key, make_token(2_u64), fp, None)
-        .expect_err("oversized receipt prefix must refuse");
-    let captured = guard.finish();
-    let expected_over_member = IpcOperatorEscalationError::new(IpcOperatorEscalationErrorParams {
-        cause: IpcOperatorEscalationErrorCause::ReceiptFrameTooLarge {
-            announced_bytes: ESCALATION_IPC_FRAME_PREFIX_BYTES + 999_999_usize,
-            max_frame_bytes: MIN_ESCALATION_RECEIPT_FRAME_BYTES,
-        },
-        escalated_capability: None,
-        durable_job_state: None,
-    });
-    assert_ambiguous_reconcile_error(&over_err, key, &expected_over_member);
-    assert!(captured.events.iter().any(|e| {
-        e.level == tracing::Level::WARN && e.field("setting") == Some("max_receipt_frame_bytes")
-    }));
-
-    // AbsentOnProbe on retry_alert: Some
-    fixture
-        .sink
-        .set_scripted_fault(Some(ScriptedSinkFault::UnexpectedAbsentOnRetry));
-    let absent_retry_err = invoke_reconcile(
-        &fixture.adapter,
-        params,
-        key,
-        make_token(2_u64),
-        fp,
-        Some(alert.clone()),
-    )
-    .expect_err("AbsentOnProbe on retry must fail");
-    let expected_absent_retry_member =
-        IpcOperatorEscalationError::new(IpcOperatorEscalationErrorParams {
-            cause: IpcOperatorEscalationErrorCause::ProductCodec {
-                phase: IpcEscalationCallPhase::InFlightDispatch,
-                source: Box::new(OperatorEscalationDeclarationError::EmptyProductEncoding),
-            },
-            escalated_capability: Some(EscalatedCapabilityKind::FilesystemCommit),
-            durable_job_state: Some(EscalatedDurableJobState::LapsedInFlightUnresolvable),
-        });
-    assert_ambiguous_reconcile_error(&absent_retry_err, key, &expected_absent_retry_member);
-
-    // Invalid SupersededReconcileToken (active <= presented)
-    fixture
-        .sink
-        .set_scripted_fault(Some(ScriptedSinkFault::InvalidSupersededToken {
-            active_sequence: 2_u64,
-        }));
-    let bad_sup_err = invoke_reconcile(&fixture.adapter, params, key, make_token(2_u64), fp, None)
-        .expect_err("non-greater superseded token must fail as AmbiguousInFlightFailure");
-    let expected_bad_sup_member =
-        IpcOperatorEscalationError::new(IpcOperatorEscalationErrorParams {
-            cause: IpcOperatorEscalationErrorCause::ReceiptIdentityMismatch {
-                mismatch_kind: IpcReceiptMismatchKind::FencingToken,
-                expected_form,
-            },
-            escalated_capability: None,
-            durable_job_state: None,
-        });
-    assert_ambiguous_reconcile_error(&bad_sup_err, key, &expected_bad_sup_member);
-
-    // Unexpected NewlyRecorded on retry_alert: None
-    fixture
-        .sink
-        .set_scripted_fault(Some(ScriptedSinkFault::UnexpectedNewlyRecordedOnProbe));
-    let bad_new_err = invoke_reconcile(&fixture.adapter, params, key, make_token(2_u64), fp, None)
-        .expect_err("NewlyRecorded on probe must fail");
-    let expected_bad_new_member =
-        IpcOperatorEscalationError::new(IpcOperatorEscalationErrorParams {
-            cause: IpcOperatorEscalationErrorCause::ReceiptIdentityMismatch {
-                mismatch_kind: IpcReceiptMismatchKind::FencingToken,
-                expected_form,
-            },
-            escalated_capability: Some(EscalatedCapabilityKind::IdempotencyCustody),
-            durable_job_state: Some(EscalatedDurableJobState::LapsedInFlightUnresolvable),
-        });
-    assert_ambiguous_reconcile_error(&bad_new_err, key, &expected_bad_new_member);
-
-    // Mismatched fingerprint on retry
-    fixture
-        .sink
-        .set_scripted_fault(Some(ScriptedSinkFault::MismatchedReceiptFingerprint));
-    let bad_fp_err = invoke_reconcile(
-        &fixture.adapter,
-        params,
-        key,
-        make_token(2_u64),
-        fp,
-        Some(alert),
-    )
-    .expect_err("mismatched fingerprint must fail");
-    let expected_bad_fp_member =
-        IpcOperatorEscalationError::new(IpcOperatorEscalationErrorParams {
-            cause: IpcOperatorEscalationErrorCause::ReceiptIdentityMismatch {
-                mismatch_kind: IpcReceiptMismatchKind::AlertFingerprint,
-                expected_form,
-            },
-            escalated_capability: Some(EscalatedCapabilityKind::FilesystemCommit),
-            durable_job_state: Some(EscalatedDurableJobState::LapsedInFlightUnresolvable),
-        });
-    assert_ambiguous_reconcile_error(&bad_fp_err, key, &expected_bad_fp_member);
-} // reconcile_rejects_oversized_receipt_invalid_superseded_and_mismatches

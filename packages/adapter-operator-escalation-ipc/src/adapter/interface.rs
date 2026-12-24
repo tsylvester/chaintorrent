@@ -59,6 +59,8 @@ const _: () = {
     assert!(IPC_RESPONSE_STATUS_PAYLOAD_BYTES == 1_usize + 1_usize + 1_usize + 8_usize);
     assert!(ESCALATION_IPC_FRAME_PREFIX_BYTES == 4_usize);
     assert!(MAX_IN_FLIGHT_ALERT_CACHE_ENTRIES > 0_usize);
+    assert!(IpcWireOperation::ALL.len() == 3_usize);
+    assert!(IpcWireResponseStatus::ALL.len() == 8_usize);
 };
 
 /// Uniquely owned secret-free post-fold construction error returned by [`IpcOperatorEscalationAdapter::try_new`] (`XA-04`, `RO-05`).
@@ -342,15 +344,23 @@ pub struct IpcOperatorEscalationAdapter {
 }
 
 /// Internal closed IPC request operation discriminator (`1_u8..=3_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(super) enum IpcWireOperation {
     EscalateFresh,
     ReconcileProbe,
     ReconcileRetry,
 }
 
+impl IpcWireOperation {
+    pub(super) const ALL: [Self; 3] = [
+        Self::EscalateFresh,
+        Self::ReconcileProbe,
+        Self::ReconcileRetry,
+    ];
+}
+
 /// Internal closed IPC response status discriminator (`1_u8..=8_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(super) enum IpcWireResponseStatus {
     ReceiptRecorded,
     PostSettlementNotificationFailed,
@@ -360,6 +370,19 @@ pub(super) enum IpcWireResponseStatus {
     SupersededReconcileToken,
     ObservedRejectionSettled,
     ReplayedObservedRejection,
+}
+
+impl IpcWireResponseStatus {
+    pub(super) const ALL: [Self; 8] = [
+        Self::ReceiptRecorded,
+        Self::PostSettlementNotificationFailed,
+        Self::AbsentOnProbe,
+        Self::SinkPolicyRejected,
+        Self::KeyPayloadMismatch,
+        Self::SupersededReconcileToken,
+        Self::ObservedRejectionSettled,
+        Self::ReplayedObservedRejection,
+    ];
 }
 
 /// Internal decoded wire response returned from the local IPC sink.

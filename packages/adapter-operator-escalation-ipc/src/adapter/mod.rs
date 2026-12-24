@@ -238,6 +238,8 @@ mod test_harness;
 #[cfg(test)]
 mod test_reconcile;
 #[cfg(test)]
+mod test_reconcile_faults;
+#[cfg(test)]
 mod test_setup;
 mod transport;
 mod wire;

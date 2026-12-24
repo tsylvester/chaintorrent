@@ -23,6 +23,7 @@ use operator_escalation_port::port::{
 
 use crate::error::{
     IpcEscalationCallPhase, IpcOperatorEscalationErrorCause, IpcReceiptMismatchKind,
+    IpcTransportPhase,
 };
 
 use super::escalate::check_outbound_alert_frame_budget;
@@ -230,6 +231,7 @@ pub(super) async fn execute_reconcile_incident(
         settings.sink_endpoint(),
         settings.call_deadline(),
         settings.call_deadline_millis(),
+        IpcTransportPhase::ConnectBeforeTransmit,
     )
     .await
     {

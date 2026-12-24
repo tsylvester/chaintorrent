@@ -4,20 +4,25 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
 use std::sync::Arc;
 
+use boundary_wrappers::idempotency_primitives::ObservedSettlementFactKind;
 use boundary_wrappers::secret_wrapper::{
     MAX_DIGEST_KEY_BYTE_LENGTH, SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
 };
-use clock_port::call::{CallClockDeps, WiredClockMember};
+use clock_port::call::{
+    CallClockDepsOverrides, WiredClockMemberOverrides, build_call_clock_deps,
+    build_wired_clock_member,
+};
 use clock_port::declaration::{
-    ClockAuthorityScope, ClockDeclaration, ClockDeclarationConstructorParams, ClockIdentifier,
-    ClockRequestForm,
+    ClockAuthorityScope, ClockDeclarationOverrides, ClockIdentifier, build_clock_declaration,
 };
 use clock_port::port_substitute::{
-    ClockPortSubstitute, ClockPortSubstituteConstructorParams, ClockSubstituteServiceState,
-    DEFAULT_SUBSTITUTE_INITIAL_MONOTONIC_MILLIS, DEFAULT_SUBSTITUTE_INITIAL_WALL_UNIX_MILLIS,
+    ClockPortSubstituteConstructorParamsOverrides, build_clock_port_substitute,
 };
 use idempotency_store_port::acceptance::IdempotencyStoreCompositionRefusal;
-use idempotency_store_port::call::{IdempotencyStoreCallDeps, IdempotencyStoreRegisteredMember};
+use idempotency_store_port::call::{
+    IdempotencyStoreCallDepsOverrides, IdempotencyStoreRegisteredMemberOverrides,
+    build_idempotency_store_call_deps, build_idempotency_store_registered_member,
+};
 use idempotency_store_port::declaration::{
     IdempotencyRecordTableKind, IdempotencyStoreDeclarationOverrides, IdempotencyStoreIdentifier,
     IdempotencyStoreOperationKind, build_idempotency_store_declaration,
@@ -28,29 +33,35 @@ use idempotency_store_port::port_substitute::{
     build_idempotency_store_port_substitute,
 };
 use operator_escalation_port::declaration::{
-    EscalationCrashRepetition, MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
-    OperatorEscalationAlertFormDescriptor, OperatorEscalationIdentifier,
-    OperatorEscalationInnerDependencyKind, OperatorEscalationMemberDeclaration,
-    OperatorEscalationTypedDeclarationParams,
+    MAX_PRODUCT_DIGEST_CONTEXT_BYTES, OperatorEscalationAlertFormDescriptor,
+    OperatorEscalationIdentifier, OperatorEscalationInnerDependencyKind,
+    OperatorEscalationMemberDeclaration, OperatorEscalationMemberDeclarationParamsOverrides,
+    OperatorEscalationTypedDeclarationParamsOverrides,
+    build_operator_escalation_member_declaration,
+    build_operator_escalation_typed_declaration_params,
 };
 use operator_escalation_port::reconcile::{
-    EscalationDigestKeyMaterial, EscalationDigestKeyMaterialOverrides,
-    build_escalation_digest_key_material,
+    EscalationDigestKeyMaterialOverrides, build_escalation_digest_key_material,
 };
 
 use crate::declaration::{
     IpcOperatorEscalationDeclarationOverrides, build_ipc_operator_escalation_declaration,
 };
 use crate::settings::{
-    EscalationSinkEndpoint, EscalationSinkEndpointParams, EscalationSinkTransportKind,
-    IpcOperatorEscalationSettingsOverrides, build_ipc_operator_escalation_settings,
+    EscalationSinkEndpointOverrides, EscalationSinkTransportKind,
+    IpcOperatorEscalationSettingsOverrides, build_escalation_sink_endpoint,
+    build_ipc_operator_escalation_settings,
 };
 
-use super::interface::{IpcOperatorEscalationAdapter, IpcOperatorEscalationAdapterSetupError};
+use super::interface::{
+    IpcOperatorEscalationAdapter, IpcOperatorEscalationAdapterSetupError, IpcWireOperation,
+    IpcWireResponseStatus,
+};
 use super::mock::{
     IpcOperatorEscalationAdapterConstructorParamsOverrides, build_ipc_operator_escalation_adapter,
     build_ipc_operator_escalation_adapter_constructor_params,
 };
+use super::mock_sink::{ListenerCommand, ScriptedSinkFault};
 
 /// Covers: XA-04, RO-05, BRANCH-SETUP-ERROR-DISPLAY-AND-SOURCE
 /// Contract: every closed variant of IpcOperatorEscalationAdapterSetupError formats canonical identifier spellings and numeric bounds without secrets and exposes Error::source only on IncompatibleIdempotencyStoreDeclaration.
@@ -167,11 +178,10 @@ fn adapter_and_params_debug_omit_raw_endpoint_and_digest_secrets() {
     // Arrange
     let sentinel_path = "/run/chaintorrent/private-endpoint-sentinel-9876.sock";
     let sentinel_key = "SUPER_SECRET_DIGEST_KEY_SENTINEL_ABCD";
-    let endpoint = EscalationSinkEndpoint::try_new(EscalationSinkEndpointParams {
-        transport: EscalationSinkTransportKind::UnixDomainSocket,
-        address: sentinel_path.to_owned(),
-    })
-    .expect("endpoint valid");
+    let endpoint = build_escalation_sink_endpoint(EscalationSinkEndpointOverrides {
+        transport: Some(EscalationSinkTransportKind::UnixDomainSocket),
+        address: Some(sentinel_path.to_owned()),
+    });
     let settings = build_ipc_operator_escalation_settings(IpcOperatorEscalationSettingsOverrides {
         sink_endpoint: Some(endpoint),
         ..Default::default()
@@ -217,18 +227,16 @@ fn adapter_and_params_debug_omit_raw_endpoint_and_digest_secrets() {
 #[test]
 fn try_new_refuses_override_with_mismatched_inner_dependencies() {
     // Arrange
-    let bad_override =
-        OperatorEscalationMemberDeclaration::new(OperatorEscalationTypedDeclarationParams {
-            identifier: OperatorEscalationIdentifier::Ipc,
-            primary_accepted_alert_form:
-                OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
-            additional_accepted_alert_forms: BTreeSet::new(),
-            declared_inner_dependencies: BTreeSet::from([
-                OperatorEscalationInnerDependencyKind::IdempotencyStore,
-            ]),
-            crash_repetition: EscalationCrashRepetition::KeyDeduplicated,
-            can_fail_after_plan_admission: true,
-        });
+    let bad_override = OperatorEscalationMemberDeclaration::new(
+        build_operator_escalation_typed_declaration_params(
+            OperatorEscalationTypedDeclarationParamsOverrides {
+                declared_inner_dependencies: Some(BTreeSet::from([
+                    OperatorEscalationInnerDependencyKind::IdempotencyStore,
+                ])),
+                ..Default::default()
+            },
+        ),
+    );
     let params = build_ipc_operator_escalation_adapter_constructor_params(
         IpcOperatorEscalationAdapterConstructorParamsOverrides {
             member_declaration_override: Some(Some(bad_override)),
@@ -261,43 +269,37 @@ fn try_new_refuses_invalid_digest_witness_cases() {
         secret_bytes: vec![0_u8; 32],
     })
     .expect("zero secret wrapper builds");
-    let valid_witness =
-        build_escalation_digest_key_material(EscalationDigestKeyMaterialOverrides::default());
 
     let cases = [
         (
-            EscalationDigestKeyMaterial {
-                key_secret: zero_secret,
-                digest_key: valid_witness.digest_key.clone(),
-                transcript_context: valid_witness.transcript_context.clone(),
-            },
+            build_escalation_digest_key_material(EscalationDigestKeyMaterialOverrides {
+                key_secret: Some(zero_secret),
+                ..Default::default()
+            }),
             IpcOperatorEscalationAdapterSetupError::AllZeroDigestSecretMaterial,
         ),
         (
-            EscalationDigestKeyMaterial {
-                key_secret: valid_witness.key_secret.clone(),
-                digest_key: Vec::new(),
-                transcript_context: valid_witness.transcript_context.clone(),
-            },
+            build_escalation_digest_key_material(EscalationDigestKeyMaterialOverrides {
+                digest_key: Some(Vec::new()),
+                ..Default::default()
+            }),
             IpcOperatorEscalationAdapterSetupError::EmptyDigestKey,
         ),
         (
-            EscalationDigestKeyMaterial {
-                key_secret: valid_witness.key_secret.clone(),
-                digest_key: vec![0xAB_u8; MAX_DIGEST_KEY_BYTE_LENGTH + 1],
-                transcript_context: valid_witness.transcript_context.clone(),
-            },
+            build_escalation_digest_key_material(EscalationDigestKeyMaterialOverrides {
+                digest_key: Some(vec![0xAB_u8; MAX_DIGEST_KEY_BYTE_LENGTH + 1]),
+                ..Default::default()
+            }),
             IpcOperatorEscalationAdapterSetupError::DigestKeyExceedsMaximum {
                 actual_bytes: MAX_DIGEST_KEY_BYTE_LENGTH + 1,
                 max_bytes: MAX_DIGEST_KEY_BYTE_LENGTH,
             },
         ),
         (
-            EscalationDigestKeyMaterial {
-                key_secret: valid_witness.key_secret,
-                digest_key: valid_witness.digest_key,
-                transcript_context: vec![0xCD_u8; MAX_PRODUCT_DIGEST_CONTEXT_BYTES + 1],
-            },
+            build_escalation_digest_key_material(EscalationDigestKeyMaterialOverrides {
+                transcript_context: Some(vec![0xCD_u8; MAX_PRODUCT_DIGEST_CONTEXT_BYTES + 1]),
+                ..Default::default()
+            }),
             IpcOperatorEscalationAdapterSetupError::TranscriptContextExceedsMaximum {
                 actual_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES + 1,
                 max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
@@ -330,9 +332,9 @@ fn try_new_refuses_missing_or_incompatible_idempotency_store() {
     // Arrange
     let missing_params = build_ipc_operator_escalation_adapter_constructor_params(
         IpcOperatorEscalationAdapterConstructorParamsOverrides {
-            idempotency_store: Some(IdempotencyStoreCallDeps {
-                members: BTreeMap::new(),
-            }),
+            idempotency_store: Some(build_idempotency_store_call_deps(
+                IdempotencyStoreCallDepsOverrides::default(),
+            )),
             ..Default::default()
         },
     );
@@ -355,15 +357,19 @@ fn try_new_refuses_missing_or_incompatible_idempotency_store() {
     let store_port: Arc<dyn IIdempotencyStorePort> = Arc::new(store_sub);
     let incompat_params = build_ipc_operator_escalation_adapter_constructor_params(
         IpcOperatorEscalationAdapterConstructorParamsOverrides {
-            idempotency_store: Some(IdempotencyStoreCallDeps {
-                members: BTreeMap::from([(
-                    IdempotencyStoreIdentifier::Redb,
-                    IdempotencyStoreRegisteredMember {
-                        declaration: bad_store_decl,
-                        port: store_port,
-                    },
-                )]),
-            }),
+            idempotency_store: Some(build_idempotency_store_call_deps(
+                IdempotencyStoreCallDepsOverrides {
+                    members: Some(BTreeMap::from([(
+                        IdempotencyStoreIdentifier::Redb,
+                        build_idempotency_store_registered_member(
+                            store_port,
+                            IdempotencyStoreRegisteredMemberOverrides {
+                                declaration: Some(bad_store_decl),
+                            },
+                        ),
+                    )])),
+                },
+            )),
             ..Default::default()
         },
     );
@@ -406,40 +412,37 @@ fn try_new_refuses_missing_or_incompatible_clock() {
     // Arrange
     let missing_params = build_ipc_operator_escalation_adapter_constructor_params(
         IpcOperatorEscalationAdapterConstructorParamsOverrides {
-            clock: Some(CallClockDeps {
-                members: BTreeMap::new(),
-            }),
+            clock: Some(build_call_clock_deps(
+                BTreeMap::new(),
+                CallClockDepsOverrides::default(),
+            )),
             ..Default::default()
         },
     );
-    let mono_decl = ClockDeclaration::try_new(ClockDeclarationConstructorParams {
-        identifier: ClockIdentifier::OsClock,
-        granted_authority_scope: ClockAuthorityScope::MonotonicReadOnly,
-        accepted_request_forms: BTreeSet::from([ClockRequestForm::MonotonicSample]),
-        can_raise_post_admission_refusal_or_failure: true,
-    })
-    .expect("monotonic clock declaration valid");
-    let mono_sub = ClockPortSubstitute::try_new(ClockPortSubstituteConstructorParams {
-        declaration: mono_decl.clone(),
-        initial_service_state: ClockSubstituteServiceState::Operational,
-        initial_wall_unix_millis: DEFAULT_SUBSTITUTE_INITIAL_WALL_UNIX_MILLIS,
-        initial_monotonic_millis: DEFAULT_SUBSTITUTE_INITIAL_MONOTONIC_MILLIS,
-        auto_step_millis: 0_u64,
-        couple_retry_wait_to_wall_clock: false,
-        queued_faults: Vec::new(),
-    })
-    .expect("clock substitute valid");
+    let mono_decl = build_clock_declaration(ClockDeclarationOverrides {
+        granted_authority_scope: Some(ClockAuthorityScope::MonotonicReadOnly),
+        ..Default::default()
+    });
+    let mono_sub = build_clock_port_substitute(ClockPortSubstituteConstructorParamsOverrides {
+        declaration: Some(mono_decl.clone()),
+        auto_step_millis: Some(0_u64),
+        couple_retry_wait_to_wall_clock: Some(false),
+        ..Default::default()
+    });
     let incompat_params = build_ipc_operator_escalation_adapter_constructor_params(
         IpcOperatorEscalationAdapterConstructorParamsOverrides {
-            clock: Some(CallClockDeps {
-                members: BTreeMap::from([(
+            clock: Some(build_call_clock_deps(
+                BTreeMap::from([(
                     ClockIdentifier::OsClock,
-                    WiredClockMember {
-                        declaration: mono_decl,
-                        port: Box::new(mono_sub),
-                    },
+                    build_wired_clock_member(
+                        Box::new(mono_sub),
+                        WiredClockMemberOverrides {
+                            declaration: Some(mono_decl),
+                        },
+                    ),
                 )]),
-            }),
+                CallClockDepsOverrides::default(),
+            )),
             ..Default::default()
         },
     );
@@ -474,16 +477,14 @@ fn try_new_refuses_missing_or_incompatible_clock() {
 #[test]
 fn try_new_admits_monotonic_narrowing_and_exposes_inspectors() {
     // Arrange
-    let narrowed =
-        OperatorEscalationMemberDeclaration::new(OperatorEscalationTypedDeclarationParams {
-            identifier: OperatorEscalationIdentifier::Ipc,
-            primary_accepted_alert_form:
+    let narrowed = build_operator_escalation_member_declaration(
+        OperatorEscalationMemberDeclarationParamsOverrides {
+            accepted_incident_alert_forms: Some(BTreeSet::from([
                 OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
-            additional_accepted_alert_forms: BTreeSet::new(),
-            declared_inner_dependencies: BTreeSet::from(OperatorEscalationInnerDependencyKind::ALL),
-            crash_repetition: EscalationCrashRepetition::KeyDeduplicated,
-            can_fail_after_plan_admission: true,
-        });
+            ])),
+            ..Default::default()
+        },
+    );
 
     // Act
     let adapter = build_ipc_operator_escalation_adapter(
@@ -508,3 +509,79 @@ fn try_new_admits_monotonic_narrowing_and_exposes_inspectors() {
     );
     assert_eq!(adapter.effective_member_declaration(), &narrowed);
 } // try_new_admits_monotonic_narrowing_and_exposes_inspectors
+
+/// Covers: XA-03, XA-04, RO-05, BRANCH-TRY-NEW-VALID
+/// Contract: internal closed-set enums (IpcWireOperation, IpcWireResponseStatus, ListenerCommand, ScriptedSinkFault) derive total Ord matching their declared ALL / wire-code / variant-then-field order.
+/// Arrange: ALL arrays for IpcWireOperation, IpcWireResponseStatus, and ListenerCommand, plus one value of each ScriptedSinkFault variant in declared order and single-field pairs for each parameterized variant.
+/// Act: compare adjacent members under derived Ord and inspect IpcWireOperation::wire_code and IpcWireResponseStatus::from_wire_code.
+/// Assert: every ALL array is strictly ascending under Ord, wire codes ascend over ALL, ScriptedSinkFault variants ascend in declared order, and parameterized variants order by their field.
+#[test]
+fn internal_closed_set_types_preserve_strict_ascending_order() {
+    // Arrange
+    let ops = IpcWireOperation::ALL;
+    let statuses = IpcWireResponseStatus::ALL;
+    let commands = ListenerCommand::ALL;
+    let faults = [
+        ScriptedSinkFault::UnsupportedWireVersion,
+        ScriptedSinkFault::UnsupportedStatusTag,
+        ScriptedSinkFault::OversizedReceiptFramePrefix {
+            announced_receipt_len: 1_u32,
+        },
+        ScriptedSinkFault::TruncatedReceiptBody,
+        ScriptedSinkFault::MismatchedReceiptForm,
+        ScriptedSinkFault::MismatchedReceiptKey,
+        ScriptedSinkFault::MismatchedReceiptFencingToken,
+        ScriptedSinkFault::MismatchedReceiptFingerprint,
+        ScriptedSinkFault::InvalidSupersededToken {
+            active_sequence: 1_u64,
+        },
+        ScriptedSinkFault::UnexpectedAbsentOnRetry,
+        ScriptedSinkFault::UnexpectedNewlyRecordedOnProbe,
+        ScriptedSinkFault::HoldOpenUntilClientCloses,
+        ScriptedSinkFault::ReplayedObservedRejection(
+            ObservedSettlementFactKind::CounterpartyStateOccupied,
+        ),
+        ScriptedSinkFault::DropBeforeReply,
+    ];
+
+    // Act
+    let ops_asc = ops
+        .windows(2)
+        .all(|w| w[0] < w[1] && w[0].wire_code() < w[1].wire_code());
+    let statuses_asc = statuses.windows(2).all(|w| w[0] < w[1]);
+    let status_round_trip: Vec<Option<IpcWireResponseStatus>> = (1_u8..=8_u8)
+        .map(IpcWireResponseStatus::from_wire_code)
+        .collect();
+    let commands_asc = commands.windows(2).all(|w| w[0] < w[1]);
+    let faults_asc = faults.windows(2).all(|w| w[0] < w[1]);
+
+    // Assert
+    assert!(ops_asc);
+    assert!(statuses_asc);
+    assert_eq!(
+        status_round_trip,
+        statuses.into_iter().map(Some).collect::<Vec<_>>(),
+    );
+    assert!(commands_asc);
+    assert!(faults_asc);
+    assert!(
+        ScriptedSinkFault::OversizedReceiptFramePrefix {
+            announced_receipt_len: 1_u32,
+        } < ScriptedSinkFault::OversizedReceiptFramePrefix {
+            announced_receipt_len: 2_u32,
+        }
+    );
+    assert!(
+        ScriptedSinkFault::InvalidSupersededToken {
+            active_sequence: 1_u64,
+        } < ScriptedSinkFault::InvalidSupersededToken {
+            active_sequence: 2_u64,
+        }
+    );
+    assert!(
+        ScriptedSinkFault::ReplayedObservedRejection(ObservedSettlementFactKind::NoEffectObserved,)
+            < ScriptedSinkFault::ReplayedObservedRejection(
+                ObservedSettlementFactKind::CounterpartyStateOccupied,
+            )
+    );
+} // internal_closed_set_types_preserve_strict_ascending_order
