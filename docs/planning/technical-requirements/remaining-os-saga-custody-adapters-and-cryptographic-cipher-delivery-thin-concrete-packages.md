@@ -68,7 +68,7 @@ packages/
     src/concrete/                     synchronous IKdfPort over private blake3::derive_key/keyed_hash & canonical-codec + contract runners (+ src/concrete/bench.rs) [CR-05, CR-11, E93]
   concrete-cipher-aes-256-ctr/        Cargo.toml, src/lib.rs, fuzz/Cargo.toml (RustCrypto aes/ctr AES-256-CTR 64-bit IV || 64-bit checked-overflow block-counter ICipherPort concrete)
     src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-01]
-    src/declaration/                  static CipherMemberDeclaration (CipherIdentifier::Aes256Ctr, 64/64 & 96/32 disjoint counter blocks, 2^68 byte extent) [CR-01]
+    src/declaration/                  static CipherMemberDeclaration (CipherIdentifier::Aes256Ctr, 64/64 disjoint counter blocks refusing 96/32, 2^68 byte extent) [CR-01]
     src/error/                        thread-safe Aes256CtrError over counter-window overflow/alignment refusals & single-use key/IV move recovery [CR-01, CR-07]
     src/concrete/                     synchronous ICipherPort over private aes + ctr + zeroize keystream buffers + contract runners (+ src/concrete/bench.rs) [CR-01, CR-07, E93]
 ```
