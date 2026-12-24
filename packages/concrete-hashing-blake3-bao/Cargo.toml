@@ -35,6 +35,7 @@ criterion.workspace = true
 hashing-port = { path = "../hashing-port", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 
 [[bench]]
 name = "concrete"
