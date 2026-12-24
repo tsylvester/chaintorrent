@@ -18,7 +18,7 @@ use super::{
     invalidate_admit_aes_256_gcm_at_rest_settings_payload,
 };
 
-/// Covers: CR-07, BRANCH-ADMIT-REFUSE-NON-OBJECT-ROOT
+/// Covers: CR-07@v2, BRANCH-ADMIT-REFUSE-NON-OBJECT-ROOT
 /// Contract: admit_aes_256_gcm_at_rest_settings refuses every non-object JSON value (null, bool, number, string, array) with RootNotJsonObject.
 /// Arrange: fieldless deps/params and all five non-object serde_json::Value variants.
 /// Act: call admit_aes_256_gcm_at_rest_settings on each non-object document.
@@ -52,7 +52,7 @@ fn admit_refuses_non_object_json_roots() {
     }
 } // admit_refuses_non_object_json_roots
 
-/// Covers: CR-07, BRANCH-ADMIT-REFUSE-TOO-MANY-OR-UNKNOWN-KEYS
+/// Covers: CR-07@v2, BRANCH-ADMIT-REFUSE-TOO-MANY-OR-UNKNOWN-KEYS@v2
 /// Contract: admit_aes_256_gcm_at_rest_settings refuses objects with >7 keys, keys >64 bytes, and unknown keys before parsing field values.
 /// Arrange: an 8-key JSON object, a 3-key object with a 65-byte key, and a 3-key object with an unknown key "rogue_setting".
 /// Act: call admit_aes_256_gcm_at_rest_settings on all three objects.
@@ -131,7 +131,7 @@ fn admit_refuses_too_many_oversized_and_unknown_top_level_keys() {
     );
 } // admit_refuses_too_many_oversized_and_unknown_top_level_keys
 
-/// Covers: CR-07, BRANCH-ADMIT-REFUSE-MISSING-REQUIRED-OR-WRONG-TYPE
+/// Covers: CR-07@v2, BRANCH-ADMIT-REFUSE-MISSING-REQUIRED-OR-WRONG-TYPE
 /// Contract: admit_aes_256_gcm_at_rest_settings refuses absent schema_version or allowed_purposes and rejects wrong JSON types (including non-string array elements and negative/fractional numbers) across all seven fields.
 /// Arrange: objects omitting each required field plus per-field wrong-type documents built via invalidate_admit_aes_256_gcm_at_rest_settings_payload.
 /// Act: call admit_aes_256_gcm_at_rest_settings across every missing-required and wrong-type fixture.
@@ -273,7 +273,7 @@ fn admit_refuses_missing_required_fields_and_wrong_field_types() {
     }
 } // admit_refuses_missing_required_fields_and_wrong_field_types
 
-/// Covers: CR-07, IW-05, BRANCH-ADMIT-REFUSE-INVALID-SCHEMA-OR-IDENTIFIER
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-ADMIT-REFUSE-INVALID-SCHEMA-OR-IDENTIFIER@v2
 /// Contract: admit_aes_256_gcm_at_rest_settings enforces 64-byte string ceilings, closed-set array cardinality ceilings, closed schema/declaration spelling admission preserving AtRestCipherDeclarationError as source, and strict duplicate refusal.
 /// Arrange: corrupted documents triggering oversized text, oversized arrays, unknown schema version, unknown declaration spellings across purposes/roles/operations, and duplicates across purposes/roles/operations.
 /// Act: invoke admit_aes_256_gcm_at_rest_settings across every malformed identifier fixture.

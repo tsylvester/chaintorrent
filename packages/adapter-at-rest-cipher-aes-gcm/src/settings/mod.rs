@@ -122,6 +122,8 @@ mod test;
 mod test_admit_intake;
 #[cfg(test)]
 mod test_admit_scope_and_bounds;
+#[cfg(test)]
+mod test_admit_telemetry;
 
 use std::collections::BTreeSet;
 use std::time::Duration;
@@ -270,7 +272,7 @@ fn purposes_require_managed_key_slots(purposes: &BTreeSet<AtRestCustodyPurpose>)
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-ADMIT-SUCCESS-WITH-EXPLICIT-OR-DEFAULT-SETTINGS, BRANCH-ADMIT-REFUSE-EMPTY-OR-INCOHERENT-HOLDER-SCOPE, BRANCH-ADMIT-REFUSE-OUT-OF-BOUNDS-OPERATIONAL-SETTING
+/// // Covers: CR-07@v2, IW-05@v2, BRANCH-ADMIT-SUCCESS-WITH-EXPLICIT-OR-DEFAULT-SETTINGS, BRANCH-ADMIT-REFUSE-EMPTY-OR-INCOHERENT-HOLDER-SCOPE, BRANCH-ADMIT-REFUSE-OUT-OF-BOUNDS-OPERATIONAL-SETTING@v2
 /// // Contract: admit_aes_256_gcm_at_rest_settings admits coherent holder scopes with explicit or default bounds while refusing incoherent roles and out-of-bounds settings.
 /// // Arrange: a valid Root HolderKeyring document, an incoherent Reader-less PairwiseReaderSync document, and an out-of-bounds call_deadline_millis document.
 /// // Act: invoke admit_aes_256_gcm_at_rest_settings on all three documents.

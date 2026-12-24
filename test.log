@@ -1,100 +1,78 @@
-info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
-────────────
- Nextest run ID 9e2500e9-3ad0-4c26-8fbd-1adf507e1879 with nextest profile: measure
-    Starting 93 tests across 1 binary
-        PASS [   1.304s] ( 1/93) clock-port acceptance::test_refusals::accept_clock_forms_refuses_stage_scope_operation_denials_and_handle_authority_widening
-        PASS [   1.303s] ( 2/93) clock-port call::test_refusals_and_propagation::call_clock_refuses_all_five_input_form_acceptance_violations_without_invoking_port
-        PASS [   1.304s] ( 3/93) clock-port declaration::test::authority_scope_from_name_refuses_unrecognized_spellings
-        PASS [   1.303s] ( 4/93) clock-port declaration::test_bounds_and_declaration::freshness_window_bounds_admits_valid_windows_and_selects_effective_cap
-        PASS [   1.304s] ( 5/93) clock-port declaration::test::encoding_version_from_tag_refuses_zero_and_unretained_tags
-        PASS [   1.305s] ( 6/93) clock-port acceptance::test::acceptance_builders_and_function_mock_agree_with_production_acceptance_entrypoint
-        PASS [   1.305s] ( 7/93) clock-port call::test_refusals_and_propagation::call_clock_refuses_divergent_emitted_output_form_on_timestamp_output_slot
-        PASS [   1.305s] ( 8/93) clock-port call::test_refusals_and_propagation::call_clock_propagates_port_errors_unchanged_with_opaque_member_downcast_fidelity
-        PASS [   1.304s] ( 9/93) clock-port declaration::test::authority_scope_permits_operation_enforces_exact_least_authority_matrix
-        PASS [   1.304s] (10/93) clock-port acceptance::test_refusals::accept_clock_forms_refuses_undeclared_forms_unaccepted_descriptors_and_plan_divergence
-        PASS [   1.303s] (11/93) clock-port call::test_telemetry_errors::call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch
-        PASS [   1.305s] (12/93) clock-port acceptance::test::accept_clock_forms_admits_all_four_clock_forms_and_inherits_output_descriptors
-        PASS [   1.305s] (13/93) clock-port call::test_contracts::consumer_contract_runner_verifies_acceptance_boundaries_malformed_refusals_and_detects_defects
-        PASS [   1.305s] (14/93) clock-port call::test_contract_types::clock_contract_violation_renders_canonical_display_and_exposes_typed_error_sources
-        PASS [   1.305s] (15/93) clock-port call::test_contract_types::producer_and_consumer_contract_builders_apply_defaults_and_independent_overrides
-        PASS [   1.305s] (16/93) clock-port call::test_refusals_and_propagation::call_clock_refuses_unwired_identifier_before_envelope_or_acceptance_checks
-        PASS [   1.304s] (17/93) clock-port declaration::test::encoding_version_name_tag_and_from_tag_round_trip_v1
-        PASS [   1.305s] (18/93) clock-port acceptance::test::clock_composition_refusal_reports_clock_request_slot_canonical_display_and_no_error_source
-        PASS [   1.305s] (19/93) clock-port call::test_refusals_and_propagation::call_clock_refuses_resume_by_key_before_form_acceptance_or_port_invocation
-        PASS [   1.305s] (20/93) clock-port call::test::wired_clock_member_debug_formats_declaration_and_elides_opaque_port_handle
-        PASS [   1.304s] (21/93) clock-port declaration::test::operation_kind_from_tag_refuses_zero_and_out_of_range_tags
-        PASS [   1.304s] (22/93) clock-port call::test_contracts::producer_contract_runner_verifies_all_declared_forms_and_detects_violations
-        PASS [   1.305s] (23/93) clock-port declaration::test::authority_scope_permits_scope_enforces_partial_order_containment
-        PASS [   1.305s] (24/93) clock-port declaration::test::authority_scope_name_and_from_name_round_trip_all_variants
-        PASS [   1.305s] (25/93) clock-port call::test::call_clock_dispatches_all_four_admitted_forms_and_satisfies_function_pointer_surface
-        PASS [   1.305s] (26/93) clock-port declaration::test::clock_identifier_name_and_from_name_round_trip_os_clock_and_anchor_constants
-        PASS [   1.304s] (27/93) clock-port declaration::test::operation_kind_name_tag_and_from_tag_round_trip_all_variants
-        PASS [   1.305s] (28/93) clock-port declaration::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering
-        PASS [   1.305s] (29/93) clock-port declaration::test::clock_identifier_from_name_refuses_unrecognized_spellings
-        PASS [   1.304s] (30/93) clock-port call::test_telemetry::call_clock_emits_info_outcome_inside_non_guard_retaining_clock_call_span
-        PASS [   1.305s] (31/93) clock-port declaration::test::freshness_verdict_from_tag_refuses_zero_and_out_of_range_tags
-        PASS [   0.707s] (32/93) clock-port declaration::test_bounds_and_declaration::freshness_window_bounds_evaluate_freshness_classifies_fresh_stale_and_regressed_readings
-        PASS [   0.708s] (33/93) clock-port declaration::test_bounds_and_declaration::retry_backoff_bounds_admits_valid_delays_and_exposes_accessors
-        PASS [   0.725s] (34/93) clock-port declaration::test_forms_and_declaration::clock_request_and_timestamp_forms_preserve_operation_kinds_and_inherited_bounds
-        PASS [   0.785s] (35/93) clock-port declaration::test_bounds_and_declaration::freshness_window_bounds_compute_expiry_deadline_checks_bounds_and_overflow
-        PASS [   0.824s] (36/93) clock-port declaration::test_generators_and_errors::malformed_clock_product_generators_fail_receipt_decoders
-        PASS [   0.824s] (37/93) clock-port declaration::test_bounds_and_declaration::retry_backoff_bounds_compute_backoff_delay_handles_uncapped_clamped_and_refused_cases
-        PASS [   0.824s] (38/93) clock-port declaration::test_bounds_and_declaration::freshness_window_bounds_try_new_refuses_invalid_windows_and_caps
-        PASS [   0.824s] (39/93) clock-port declaration::test_generators_and_errors::clock_declaration_error_display_and_source_cover_all_variants_with_canonical_names
-        PASS [   0.831s] (40/93) clock-port declaration::test_forms_and_declaration::clock_declaration_admits_max_ascending_forms_and_exposes_all_predicates
-        PASS [   0.838s] (41/93) clock-port declaration::test_bounds_and_declaration::retry_backoff_bounds_try_new_refuses_invalid_delays_and_attempts
-        PASS [   0.838s] (42/93) clock-port declaration::test_timestamp_decode::clock_timestamp_product_decode_receipt_refuses_all_malformed_and_mismatched_frames
-        PASS [   0.846s] (43/93) clock-port declaration::test_generators_and_errors::valid_clock_product_generators_cover_all_forms_and_pass_receipt_decoders
-        PASS [   0.855s] (44/93) clock-port declaration::test_request_product::clock_request_product_encode_refuses_mismatched_operations_and_invalid_payloads
-        PASS [   0.856s] (45/93) clock-port declaration::test_request_product::clock_request_product_decode_receipt_refuses_all_malformed_and_mismatched_frames
-        PASS [   0.913s] (46/93) clock-port declaration::test_request_product::clock_request_product_encodes_exact_v1_frames_and_decodes_all_variants
-        PASS [   0.945s] (47/93) clock-port error::test::clock_error_new_and_inspectors_expose_disposition_and_refusal_detail_without_member_source
-        PASS [   0.965s] (48/93) clock-port error::test::clock_error_cause_from_member_error_and_eq_enforce_opaque_and_refusal_rules
-        PASS [   0.965s] (49/93) clock-port declaration::test_timestamp_product::clock_timestamp_product_encodes_exact_v1_frames_and_decodes_all_variants
-        PASS [   0.966s] (50/93) clock-port declaration::test_forms_and_declaration::clock_declaration_try_new_refuses_invalid_form_lists_scopes_and_flags
-        PASS [   0.970s] (51/93) clock-port port::test::clock_port_builders_produce_matching_defaults_and_apply_field_overrides
-        PASS [   0.976s] (52/93) clock-port declaration::test_bounds_and_declaration::freshness_window_bounds_evaluate_freshness_refuses_zero_unix_and_oversized_timestamps
-        PASS [   0.995s] (53/93) clock-port port::test_dispatch::boxed_dyn_clock_port_completes_multi_poll_retry_backoff_wait
-        PASS [   1.004s] (54/93) clock-port error::test::clock_error_member_source_inspectors_and_downcast_preserve_typed_member_error_fidelity
-        PASS [   1.019s] (55/93) clock-port declaration::test_timestamp_product::clock_timestamp_product_encode_refuses_invalid_timestamps_freshness_and_retry_completions
-        PASS [   2.325s] (56/93) clock-port declaration::test::freshness_verdict_name_tag_and_from_tag_round_trip_all_variants
-        PASS [   1.051s] (57/93) clock-port port::test::clock_port_types_and_trait_objects_satisfy_send_sync_and_copy_contracts
-        PASS [   1.051s] (58/93) clock-port error::test::clock_product_slot_name_maps_both_slots_to_distinct_declaration_constants
-        PASS [   1.095s] (59/93) clock-port error::test_equality_and_display::clock_error_display_renders_canonical_names_and_omits_raw_outcome_bytes
-        PASS [   1.117s] (60/93) clock-port error::test::clock_disposition_name_maps_all_four_variants_to_distinct_canonical_spellings
-        PASS [   1.139s] (61/93) clock-port error::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering
-        PASS [   1.139s] (62/93) clock-port error::test_equality_and_display::clock_error_partial_eq_evaluates_disposition_before_cause_and_stops_at_opaque_member_boundary
-        PASS [   1.350s] (63/93) clock-port error::test::clock_refusal_kind_and_detail_classify_and_spell_all_six_closed_variants
-        PASS [   0.724s] (64/93) clock-port port::test_dispatch::dyn_clock_port_dispatches_wall_and_monotonic_samples_across_threads
-        PASS [   0.735s] (65/93) clock-port port::test_failures::dyn_clock_port_refuses_receipt_violations_fail_closed_before_decode
-        PASS [   0.766s] (66/93) clock-port port_substitute::test::identifiers_render_canonical_spellings_and_dispositions
-        PASS [   0.925s] (67/93) clock-port port::test_dispatch::dyn_clock_port_evaluates_freshness_verdicts_under_stricter_local_cap
-        PASS [   0.781s] (68/93) clock-port port_substitute::test::try_new_rejects_fault_queue_exceeding_max_capacity
-        PASS [   0.790s] (69/93) clock-port port_substitute::test::try_new_initializes_valid_substitute_declaration_snapshot_and_debug
-        PASS [   0.912s] (70/93) clock-port port::test_failures::boxed_dyn_clock_port_surfaces_elapsed_operational_deadline_as_pre_effect_member_source
-        PASS [   0.839s] (71/93) clock-port port_substitute::test::advance_clock_commits_valid_steps_and_refuses_wall_or_monotonic_overflow_atomically
-        PASS [   0.836s] (72/93) clock-port port_substitute::test::regress_wall_clock_refuses_zero_delta_and_below_floor_and_steps_wall_backward_only
-        PASS [   0.847s] (73/93) clock-port port_substitute::test::set_service_state_and_enqueue_fault_update_state_and_enforce_queue_cap
-        PASS [   0.750s] (74/93) clock-port port_substitute::test_invoke::invoke_corrupted_reading_fault_exercises_post_sample_timestamp_encoding_rejection
-        PASS [   0.874s] (75/93) clock-port port_substitute::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering
-        PASS [   0.880s] (76/93) clock-port port_substitute::test::substitute_error_formats_canonical_names_and_exposes_declaration_error_sources
-        PASS [   0.909s] (77/93) clock-port port::test_failures::dyn_clock_port_surfaces_malformed_request_frame_as_value_refusal_member_source
-        PASS [   0.793s] (78/93) clock-port port_substitute::test_invoke::invoke_resolves_latched_and_fifo_pre_effect_faults_across_shared_clones
-        PASS [   0.916s] (79/93) clock-port port_substitute::test::try_new_rejects_out_of_bounds_timestamps_and_auto_step_in_field_order
-        PASS [   0.772s] (80/93) clock-port port_substitute::test_invoke_operations::invoke_executes_retry_backoff_wait_with_coupled_and_uncoupled_wall_clock
-        PASS [   0.888s] (81/93) clock-port port_substitute::test::try_new_rejects_zero_initial_wall_clock
-        PASS [   0.842s] (82/93) clock-port port_substitute::test_invoke::invoke_refuses_resume_by_key_before_acceptance_faults_or_advancement
-        PASS [   0.844s] (83/93) clock-port port_substitute::test_invoke::invoke_refuses_auto_step_and_retry_wait_clock_overflow_without_mutating_clocks
-        PASS [   0.788s] (84/93) clock-port port_substitute::test_port_contract::port_contract_deps_debug_and_violation_display_and_sources_are_secret_free
-        PASS [   0.815s] (85/93) clock-port port_substitute::test_invoke_operations::invoke_evaluates_freshness_window_checks_across_wall_and_monotonic_anchors
-        PASS [   0.677s] (86/93) clock-port port_substitute::test_port_contract_violations::run_clock_port_contract_detects_receipt_refusal_and_malformed_input_violations
-        PASS [   0.800s] (87/93) clock-port port_substitute::test_invoke_operations::invoke_samples_wall_clock_and_monotonic_readings_and_applies_auto_step
-        PASS [   0.857s] (88/93) clock-port port_substitute::test_invoke::invoke_refuses_malformed_request_frame_as_value_refusal_with_member_source
-        PASS [   0.774s] (89/93) clock-port port_substitute::test_port_contract::run_clock_port_contract_verifies_substitute_across_mandatory_live_and_narrow_profiles
-        PASS [   0.857s] (90/93) clock-port port_substitute::test_invoke::invoke_refuses_unaccepted_or_diverging_receipt_form_before_decode_or_faults
-        PASS [   0.779s] (91/93) clock-port port_substitute::test_port_contract::run_clock_port_contract_refuses_unwired_target_missing_fault_probe_and_bad_key_timestamp
-        PASS [   0.718s] (92/93) clock-port port_substitute::test_port_contract_violations::run_clock_port_contract_detects_positive_invocation_error_and_corrupt_emitted_receipt
-        PASS [   0.741s] (93/93) clock-port port_substitute::test_port_contract_violations::run_clock_port_contract_detects_monotonic_freshness_retry_and_outer_fault_violations
-────────────
-     Summary [   3.143s] 93 tests run: 93 passed, 0 skipped
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running unittests src\lib.rs (target\debug\deps\adapter_at_rest_cipher_aes_gcm-141ad0fbd314436d.exe)
+
+running 71 tests
+test adapter::test_contracts::live_port_contract_verification_under_unpaused_tokio_scheduling_and_live_deadlines ... ignored, out-of-band live port-contract verification exercising unpaused tokio scheduling, spawn_blocking, and live tokio::time::timeout deadlines
+test adapter::test::constructor_error_display_and_source_cover_all_variants ... ok
+test adapter::test::try_new_refuses_absent_clock_binding ... ok
+test adapter::test::try_new_refuses_unwired_entropy_member ... ok
+test adapter::test_seal_faults::seal_commit_refusal_preserves_recoverable_input_without_mutating_ledger ... ok
+test adapter::test::try_new_refuses_invalid_inner_entropy_and_clock_declarations ... ok
+test adapter::test_guards_and_seal::invoke_refuses_resume_by_key_fail_closed ... ok
+test declaration::test::declare_holder_managed_slot_scope_derives_plaintext_targets_and_inner_selections ... ok
+test adapter::test_guards_and_seal::invoke_refuses_memory_only_reader_confinement_and_envelope_slot_mismatch ... ok
+test adapter::test_guards_and_seal::invoke_refuses_zero_start_timestamp_and_recovers_single_use_subject ... ok
+test declaration::test::declaration_and_inner_selection_accessors_project_exact_values ... ok
+test declaration::test::declare_pairwise_only_scope_omits_key_slot_entropy_and_limits_targets_and_contexts ... ok
+test declaration::test_builders_and_errors::builders_and_function_mock_produce_valid_defaults_and_honor_overrides ... ok
+test declaration::test_builders_and_errors::declaration_error_display_and_source_cover_all_variants ... ok
+test declaration::test_validation::validate_inner_clock_declaration_narrows_and_refuses_scope_or_missing_form ... ok
+test declaration::test_validation::validate_inner_entropy_declaration_narrows_enclosing_and_refuses_insufficient_bounds ... ok
+test adapter::test_guards_and_seal::seal_refuses_malformed_context_and_zero_pairwise_key_with_recovery ... ok
+test adapter::test_guards_and_seal::invoke_refuses_operation_outside_holder_scope_with_intact_recovery ... ok
+test declaration::test_validation::validate_plaintext_for_context_enforces_context_policy_and_holder_max_bytes ... ok
+test error::test::error_cause_borrows_inner_clock_error_unchanged ... ok
+test error::test::error_cause_borrows_inner_entropy_error_unchanged ... ok
+test adapter::test_guards_and_seal::seal_refuses_when_managed_key_slot_capacity_is_exhausted ... ok
+test error::test::error_kind_all_is_strictly_ascending_and_reconstructible_via_btree_set ... ok
+test error::test::error_cause_returns_none_for_inner_family_errors_on_other_seventeen_variants ... ok
+test declaration::test_validation::validate_stage_plan_params_checks_port_invariants_then_holder_scope ... ok
+test adapter::test::try_new_constructs_valid_adapter_and_debug_omits_secret_material ... ok
+test error::test::error_kind_name_maps_all_nineteen_variants_to_distinct_snake_case_spellings ... ok
+test error::test::error_cause_kind_projects_all_nineteen_variants_and_builders_honor_overrides ... ok
+test adapter::test_telemetry::telemetry_captures_secret_free_spans_and_completion_events_for_seal_open_and_erase ... ok
+test error::test_error_equality::partial_eq_detects_outer_cause_and_test_config_secret_content_mismatches ... ok
+test error::test_error_equality::partial_eq_matches_equal_causes_failures_params_errors_and_splits ... ok
+test adapter::test_open_and_erase::open_enforces_single_use_claim_once_sequentially_and_concurrently ... ok
+test error::test_error_lifecycle::error_inspectors_project_metadata_and_inner_family_causes_across_states ... ok
+test adapter::test_seal_faults::seal_succeeds_for_managed_single_use_and_zero_slot_pairwise_scope ... ok
+test error::test_error_lifecycle::error_new_post_effect_preserves_disposition_and_cause_with_no_recoverable_input ... ok
+test error::test_error_lifecycle::error_new_pre_effect_preserves_disposition_cause_and_recoverable_input ... ok
+test error::test_error_lifecycle::error_recoverable_inspectors_report_absence_on_none_and_post_effect_states ... ok
+test adapter::test_telemetry::telemetry_captures_error_dispositions_and_setting_named_capacity_and_deadline_events ... ok
+test error::test_error_lifecycle::error_recoverable_inspectors_project_descriptors_and_single_use_flag_when_present ... ok
+test error::test_error_recovery::into_family_error_post_effect_boxes_error_without_recoverable_input ... ok
+test adapter::test_open_and_erase::open_supports_cross_device_root_to_reader_pairwise_decryption ... ok
+test error::test_error_recovery::into_unconsumed_input_and_split_unconsumed_input_extract_present_wrappers_intact ... ok
+test adapter::test_erase_and_clock_faults::open_and_erase_preserve_clock_faults_without_mutating_custody_state ... ok
+test error::test_error_recovery::into_unconsumed_input_and_split_unconsumed_input_preserve_error_when_absent ... ok
+test adapter::test_seal_faults::seal_preserves_inner_faults_and_enforces_entropy_clock_and_deadline_guards ... ok
+test error::test_error_recovery::into_family_error_pre_effect_moves_recoverable_input_and_preserves_nested_downcast_chain ... ok
+test adapter::test_open_and_erase::open_refuses_aad_nonce_tag_key_tampering_and_unavailable_key_slot ... ok
+test adapter::test_erase_and_clock_faults::erase_refuses_invalid_binding_and_idempotently_zeroizes_target_preserving_siblings ... ok
+test error::test_error_traits::std_error_source_exposes_all_eight_upstream_causes_unchanged ... ok
+test error::test_error_traits::debug_and_display_render_closed_spellings_with_zero_secret_bytes_and_drop_cleans_up ... ok
+test error::test_error_traits::std_error_source_returns_none_on_all_eleven_local_causes ... ok
+test settings::test::closed_identifiers_refuse_oversized_text_before_scanning ... ok
+test settings::test::admitted_settings_project_accessors_operations_and_context_forms_accurately ... ok
+test settings::test::closed_identifiers_refuse_unknown_spellings_and_unsupported_version_numbers ... ok
+test settings::test::closed_identifiers_round_trip_spellings_version_numbers_and_ascending_order ... ok
+test settings::test::error_display_and_source_cover_all_variants_and_preserve_declaration_cause ... ok
+test settings::test_admit_intake::admit_refuses_non_object_json_roots ... ok
+test settings::test::test_support_builders_invalidator_function_mock_and_regression_cases_hold_invariants ... ok
+test settings::test_admit_intake::admit_refuses_missing_required_fields_and_wrong_field_types ... ok
+test settings::test_admit_intake::admit_refuses_too_many_oversized_and_unknown_top_level_keys ... ok
+test settings::test_admit_intake::admit_refuses_oversized_strings_oversized_arrays_unknown_spellings_and_duplicates ... ok
+test settings::test_admit_scope_and_bounds::admit_applies_shipped_defaults_and_preserves_explicit_boundary_extremes ... ok
+test settings::test_admit_scope_and_bounds::admit_refuses_empty_and_incoherent_holder_scopes ... ok
+test settings::test_admit_scope_and_bounds::admit_refuses_out_of_bounds_deadlines_plaintext_ceilings_and_managed_key_slots ... ok
+test settings::test_admit_telemetry::admit_key_bound_refusals_emit_one_warn_event_each ... ok
+test settings::test_admit_telemetry::admit_value_bound_refusals_emit_one_setting_named_warn_event_each ... ok
+test settings::test_admit_telemetry::admit_operational_bound_refusals_emit_one_setting_named_warn_event_each ... ok
+test settings::test_admit_scope_and_bounds::seeded_proptest_admits_all_valid_documents_and_refuses_all_malformed_documents ... ok
+test adapter::test_contracts::producer_contract_passes_against_real_aes_256_gcm_adapter ... ok
+test adapter::test_contracts::deterministic_port_contract_passes_against_real_aes_256_gcm_adapter ... ok
+test adapter::test_contracts::consumer_contract_passes_against_real_aes_256_gcm_adapter ... ok
+
+test result: ok. 70 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.24s
+

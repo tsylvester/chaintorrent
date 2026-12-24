@@ -32,7 +32,7 @@ use super::{
 
 fn assert_error_is_send_sync_static<E: Error + Send + Sync + 'static>() {}
 
-/// Covers: CR-07, BRANCH-SETTINGS-IDENTIFIER-SPELLING, BRANCH-SETTINGS-IDENTIFIER-ADMIT-KNOWN
+/// Covers: CR-07@v2, BRANCH-SETTINGS-IDENTIFIER-SPELLING, BRANCH-SETTINGS-IDENTIFIER-ADMIT-KNOWN
 /// Contract: every closed variant of Aes256GcmAtRestSettingsSchemaVersion, Aes256GcmAtRestSettingsField, and Aes256GcmAtRestSettingsJsonType exposes distinct lowercase snake-case spellings, strictly ascending Ord matching ALL, and lossless try_from_name/try_from_version_number/TryFrom admission.
 /// Arrange: ALL arrays for schema version, field, and JSON type identifiers.
 /// Act: query name() (and version_number()), verify strictly ascending Ord via BTreeSet, and round-trip through try_from_name/TryFrom<&str> and try_from_version_number/TryFrom<u32>.
@@ -147,7 +147,7 @@ fn closed_identifiers_round_trip_spellings_version_numbers_and_ascending_order()
     }
 } // closed_identifiers_round_trip_spellings_version_numbers_and_ascending_order
 
-/// Covers: CR-07, BRANCH-SETTINGS-IDENTIFIER-REFUSE-OVERSIZED-TEXT
+/// Covers: CR-07@v2, BRANCH-SETTINGS-IDENTIFIER-REFUSE-OVERSIZED-TEXT
 /// Contract: try_from_name on every closed identifier refuses strings exceeding MAX_AES_256_GCM_SETTINGS_IDENTIFIER_TEXT_BYTES (64) before scanning spellings or copying text.
 /// Arrange: a 65-byte UTF-8 candidate string exceeding the 64-byte ceiling by 1 byte.
 /// Act: pass the 65-byte string to try_from_name and TryFrom<&str> on all three closed identifiers.
@@ -180,7 +180,7 @@ fn closed_identifiers_refuse_oversized_text_before_scanning() {
     assert_eq!(json_type_trait_res, Err(expected_err));
 } // closed_identifiers_refuse_oversized_text_before_scanning
 
-/// Covers: CR-07, BRANCH-SETTINGS-IDENTIFIER-REFUSE-UNKNOWN
+/// Covers: CR-07@v2, BRANCH-SETTINGS-IDENTIFIER-REFUSE-UNKNOWN
 /// Contract: closed identifier try_from_name and try_from_version_number fail closed on unrecognized spellings within 64 bytes and on unsupported numeric versions.
 /// Arrange: unknown spellings at 64 bytes and short names ("v2", "unknown_field", "boolean"), plus unsupported version numbers 0_u32 and 2_u32.
 /// Act: invoke try_from_name and try_from_version_number across all three closed identifiers.
@@ -241,7 +241,7 @@ fn closed_identifiers_refuse_unknown_spellings_and_unsupported_version_numbers()
     );
 } // closed_identifiers_refuse_unknown_spellings_and_unsupported_version_numbers
 
-/// Covers: CR-07, IW-05, BRANCH-SETTINGS-ACCESSOR-PROJECTIONS, BRANCH-SETTINGS-ADMITS-CONTEXT-FORM
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-SETTINGS-ACCESSOR-PROJECTIONS, BRANCH-SETTINGS-ADMITS-CONTEXT-FORM
 /// Contract: Aes256GcmAtRestSettings accessors return the narrowed identifier, schema version, sets, deadline Duration, plaintext ceiling, managed key slots, operation membership, holder-managed-slot predicate, and exact admitted context forms.
 /// Arrange: three admitted settings instances via build_aes_256_gcm_at_rest_settings: Root-only HolderKeyring, InFlightLease-only (no device roles), and PairwiseReaderSync-only (Reader role, 0 slots).
 /// Act: invoke every accessor, admits_operation, has_holder_managed_slot_purpose, admits_context_form, and admitted_context_forms across all three instances.
@@ -364,7 +364,7 @@ fn admitted_settings_project_accessors_operations_and_context_forms_accurately()
     }
 } // admitted_settings_project_accessors_operations_and_context_forms_accurately
 
-/// Covers: CR-07, IW-05, BRANCH-SETTINGS-ERROR-DISPLAY-AND-SOURCE
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-SETTINGS-ERROR-DISPLAY-AND-SOURCE
 /// Contract: every Aes256GcmAtRestSettingsError variant formats non-empty secret-free Display text using closed identifier spellings and numeric bounds, is Send + Sync + 'static, and returns Some(source) solely on DeclarationIdentifierRefusal.
 /// Arrange: all 23 Aes256GcmAtRestSettingsError variants including DeclarationIdentifierRefusal carrying AtRestCipherDeclarationError::UnknownIdentifierName.
 /// Act: verify Send + Sync + 'static, format each variant via Display, and inspect Error::source on every variant.
@@ -476,7 +476,7 @@ fn error_display_and_source_cover_all_variants_and_preserve_declaration_cause() 
     }
 } // error_display_and_source_cover_all_variants_and_preserve_declaration_cause
 
-/// Covers: CR-07, IW-05, BRANCH-ADMIT-SUCCESS-WITH-EXPLICIT-OR-DEFAULT-SETTINGS
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-ADMIT-SUCCESS-WITH-EXPLICIT-OR-DEFAULT-SETTINGS
 /// Contract: test-support builders produce valid defaults, invalidator produces rejected documents, mock_admit_aes_256_gcm_at_rest_settings conforms to AdmitAes256GcmAtRestSettingsFn, and persisted regression fixtures stay within MAX_AES_256_GCM_SETTINGS_DOCUMENT_BYTES and replay fail-closed.
 /// Arrange: built deps, params, payload, settings, success return, default invalidator output, function mock pointer, and AES_256_GCM_SETTINGS_REGRESSION_CASES.
 /// Act: admit built valid JSON, invoke mock_admit_aes_256_gcm_at_rest_settings, admit default invalidated JSON, and replay every persisted regression fixture.

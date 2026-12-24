@@ -58,7 +58,7 @@ const _: () = assert!(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, BRANCH-SETTINGS-IDENTIFIER-SPELLING, BRANCH-SETTINGS-IDENTIFIER-ADMIT-KNOWN, BRANCH-SETTINGS-IDENTIFIER-REFUSE-OVERSIZED-TEXT, BRANCH-SETTINGS-IDENTIFIER-REFUSE-UNKNOWN
+/// // Covers: CR-07@v2, BRANCH-SETTINGS-IDENTIFIER-SPELLING, BRANCH-SETTINGS-IDENTIFIER-ADMIT-KNOWN, BRANCH-SETTINGS-IDENTIFIER-REFUSE-OVERSIZED-TEXT, BRANCH-SETTINGS-IDENTIFIER-REFUSE-UNKNOWN
 /// // Contract: Aes256GcmAtRestSettingsSchemaVersion maps V1 to "v1" and 1_u32, round-trips through try_from_name/try_from_version_number and TryFrom, and refuses oversized or unknown inputs.
 /// // Arrange: canonical V1 spelling/number, an oversized 65-byte string, an unknown spelling "v2", and unsupported version 2_u32.
 /// // Act: call name, version_number, try_from_name, try_from_version_number, and TryFrom conversions.
@@ -126,7 +126,7 @@ pub type Aes256GcmSettingsSchemaVersionAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, BRANCH-SETTINGS-IDENTIFIER-SPELLING, BRANCH-SETTINGS-IDENTIFIER-ADMIT-KNOWN, BRANCH-SETTINGS-IDENTIFIER-REFUSE-UNKNOWN
+/// // Covers: CR-07@v2, BRANCH-SETTINGS-IDENTIFIER-SPELLING, BRANCH-SETTINGS-IDENTIFIER-ADMIT-KNOWN, BRANCH-SETTINGS-IDENTIFIER-REFUSE-UNKNOWN
 /// // Contract: Aes256GcmAtRestSettingsField::ALL lists all seven fields in strictly ascending Ord order with distinct spellings round-tripping through try_from_name and failing closed on unknown names.
 /// // Arrange: Aes256GcmAtRestSettingsField::ALL and an unrecognized field spelling "timeout_ms".
 /// // Act: round-trip every variant through name()/try_from_name(), collect reversed ALL into BTreeSet, and reject "timeout_ms".
@@ -185,7 +185,7 @@ pub type Aes256GcmSettingsFieldAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, BRANCH-SETTINGS-IDENTIFIER-SPELLING, BRANCH-SETTINGS-IDENTIFIER-ADMIT-KNOWN, BRANCH-SETTINGS-IDENTIFIER-REFUSE-UNKNOWN
+/// // Covers: CR-07@v2, BRANCH-SETTINGS-IDENTIFIER-SPELLING, BRANCH-SETTINGS-IDENTIFIER-ADMIT-KNOWN, BRANCH-SETTINGS-IDENTIFIER-REFUSE-UNKNOWN
 /// // Contract: Aes256GcmAtRestSettingsJsonType round-trips all four canonical JSON value-kind spellings and refuses unrecognized spellings.
 /// // Arrange: Aes256GcmAtRestSettingsJsonType::ALL and an unrecognized spelling "boolean".
 /// // Act: round-trip each variant through name()/TryFrom<&str> and attempt admission of "boolean".
@@ -235,7 +235,7 @@ pub type Aes256GcmSettingsJsonTypeAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-SETTINGS-ACCESSOR-PROJECTIONS, BRANCH-SETTINGS-ADMITS-CONTEXT-FORM, BRANCH-ADMIT-SUCCESS-WITH-EXPLICIT-OR-DEFAULT-SETTINGS
+/// // Covers: CR-07@v2, IW-05@v2, BRANCH-SETTINGS-ACCESSOR-PROJECTIONS, BRANCH-SETTINGS-ADMITS-CONTEXT-FORM, BRANCH-ADMIT-SUCCESS-WITH-EXPLICIT-OR-DEFAULT-SETTINGS
 /// // Contract: admitting a PairwiseReaderSync-only document constructs Aes256GcmAtRestSettings with 0 managed key slots, default deadline/plaintext ceiling, all operations admitted, and only PairwiseReaderSync context forms admitted.
 /// // Arrange: fieldless deps and params plus a minimal PairwiseReaderSync JSON document scoped to Reader.
 /// // Act: invoke admit_aes_256_gcm_at_rest_settings and query every accessor and context-form projection.
@@ -345,7 +345,7 @@ pub type AdmitAes256GcmAtRestSettingsFn = fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-SETTINGS-ERROR-DISPLAY-AND-SOURCE, BRANCH-ADMIT-REFUSE-INVALID-SCHEMA-OR-IDENTIFIER
+/// // Covers: CR-07@v2, IW-05@v2, BRANCH-SETTINGS-ERROR-DISPLAY-AND-SOURCE, BRANCH-ADMIT-REFUSE-INVALID-SCHEMA-OR-IDENTIFIER@v2
 /// // Contract: DeclarationIdentifierRefusal formats closed field diagnostics and exposes the carried AtRestCipherDeclarationError unchanged via Error::source, while local refusals return None from source().
 /// // Arrange: a document with an unrecognized purpose spelling "unknown_purpose" and a non-object document.
 /// // Act: admit both documents, format both refusals via Display, and inspect std::error::Error::source.

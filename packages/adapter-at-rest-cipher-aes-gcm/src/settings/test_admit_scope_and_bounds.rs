@@ -23,7 +23,7 @@ use super::{
     invalidate_admit_aes_256_gcm_at_rest_settings_payload,
 };
 
-/// Covers: CR-07, IW-05, BRANCH-ADMIT-REFUSE-EMPTY-OR-INCOHERENT-HOLDER-SCOPE
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-ADMIT-REFUSE-EMPTY-OR-INCOHERENT-HOLDER-SCOPE
 /// Contract: admit_aes_256_gcm_at_rest_settings refuses empty purposes, empty explicit operations, missing required roles for HolderKeyring or PairwiseReaderSync, and unused ambient Root or Reader roles.
 /// Arrange: nine incoherent holder-scope JSON documents constructed via builders and invalidators covering every scope-refusal arm.
 /// Act: call admit_aes_256_gcm_at_rest_settings on each document.
@@ -163,7 +163,7 @@ fn admit_refuses_empty_and_incoherent_holder_scopes() {
     );
 } // admit_refuses_empty_and_incoherent_holder_scopes
 
-/// Covers: CR-07, IW-05, BRANCH-ADMIT-REFUSE-OUT-OF-BOUNDS-OPERATIONAL-SETTING
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-ADMIT-REFUSE-OUT-OF-BOUNDS-OPERATIONAL-SETTING@v2
 /// Contract: admit_aes_256_gcm_at_rest_settings enforces u64 operational bounds ahead of usize::try_from for call_deadline_millis, purpose-scoped max_plaintext_bytes, and max_managed_key_slots (including forbidding >0 slots on PairwiseReaderSync-only scopes).
 /// Arrange: below-min and above-max documents (including u64::MAX) across call_deadline_millis, max_plaintext_bytes (with and without PairwiseReaderSync), and max_managed_key_slots (holder-managed vs pairwise-only).
 /// Act: invoke admit_aes_256_gcm_at_rest_settings across every out-of-bounds fixture.
@@ -362,7 +362,7 @@ fn admit_refuses_out_of_bounds_deadlines_plaintext_ceilings_and_managed_key_slot
     );
 } // admit_refuses_out_of_bounds_deadlines_plaintext_ceilings_and_managed_key_slots
 
-/// Covers: CR-07, IW-05, BRANCH-ADMIT-SUCCESS-WITH-EXPLICIT-OR-DEFAULT-SETTINGS
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-ADMIT-SUCCESS-WITH-EXPLICIT-OR-DEFAULT-SETTINGS
 /// Contract: admit_aes_256_gcm_at_rest_settings applies declared shipped defaults for omitted optional fields (including 0 managed key slots for PairwiseReaderSync-only scopes) and preserves explicit boundary extremes exactly.
 /// Arrange: minimal omitted-option documents (lease-only and pairwise-only) plus explicit minimum and maximum boundary documents.
 /// Act: invoke admit_aes_256_gcm_at_rest_settings across all four documents.
@@ -490,7 +490,7 @@ fn admit_applies_shipped_defaults_and_preserves_explicit_boundary_extremes() {
     assert_eq!(max_pairwise_settings.max_managed_key_slots(), 0);
 } // admit_applies_shipped_defaults_and_preserves_explicit_boundary_extremes
 
-/// Covers: CR-07, IW-05, BRANCH-ADMIT-SUCCESS-WITH-EXPLICIT-OR-DEFAULT-SETTINGS, BRANCH-ADMIT-REFUSE-NON-OBJECT-ROOT, BRANCH-ADMIT-REFUSE-TOO-MANY-OR-UNKNOWN-KEYS, BRANCH-ADMIT-REFUSE-MISSING-REQUIRED-OR-WRONG-TYPE, BRANCH-ADMIT-REFUSE-INVALID-SCHEMA-OR-IDENTIFIER, BRANCH-ADMIT-REFUSE-EMPTY-OR-INCOHERENT-HOLDER-SCOPE, BRANCH-ADMIT-REFUSE-OUT-OF-BOUNDS-OPERATIONAL-SETTING
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-ADMIT-SUCCESS-WITH-EXPLICIT-OR-DEFAULT-SETTINGS, BRANCH-ADMIT-REFUSE-NON-OBJECT-ROOT, BRANCH-ADMIT-REFUSE-TOO-MANY-OR-UNKNOWN-KEYS@v2, BRANCH-ADMIT-REFUSE-MISSING-REQUIRED-OR-WRONG-TYPE, BRANCH-ADMIT-REFUSE-INVALID-SCHEMA-OR-IDENTIFIER@v2, BRANCH-ADMIT-REFUSE-EMPTY-OR-INCOHERENT-HOLDER-SCOPE, BRANCH-ADMIT-REFUSE-OUT-OF-BOUNDS-OPERATIONAL-SETTING@v2
 /// Contract: after replaying all persisted regression fixtures, every document from arb_valid_aes_256_gcm_settings_document admits with coherent invariants and every document from arb_malformed_aes_256_gcm_settings_document fails closed.
 /// Arrange: deterministic seeded TestRunner (64 bounded cases each), persisted AES_256_GCM_SETTINGS_REGRESSION_CASES, and both proptest strategies.
 /// Act: replay every persisted regression case first, then run bounded seeded proptest loops over valid and malformed document generators.
