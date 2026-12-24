@@ -34,6 +34,7 @@ cipher-port = { path = "../cipher-port", features = ["test-support"] }
 criterion.workspace = true
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 
 [[bench]]
 name = "concrete"
