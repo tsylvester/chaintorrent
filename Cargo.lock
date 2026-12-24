@@ -3637,7 +3637,7 @@ dependencies = [
  "idempotency-store-port",
  "proptest",
  "protocol-products",
- "subtle",
+ "telemetry-capture",
  "tracing",
 ]
 
