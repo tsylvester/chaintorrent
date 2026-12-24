@@ -74,3 +74,302 @@
 //!   Strictly after output encoding succeeds, commits any move-only `SingleUseCipherIvProduct` (producing `committed_cipher_iv = Some(cipher_iv)` and `initialization_vector_commit_receipt = Some(receipt)` solely on `Encrypt` with `SingleUseAllocation`, and `(None, None)` on `MultiUseDeployment`) and any move-only `SingleUsePieceGroupKeyProduct` (producing `piece_group_key_commit_receipt = Some(receipt)` on `SingleUseMoveOnly`, and `None` on `MultiUseInMemory`) under `SingleUseCommitMode::OutputEmission`.
 //!   Dependency: `accept_cipher_forms` from [`cipher_port::acceptance`], `PieceGeometryProduct::decode_receipt` from [`protocol_products::piece_geometry`], `PieceGroupKeyProduct::decode_receipt`, `SingleUsePieceGroupKeyProduct::decode_receipt`, and `SingleUsePieceGroupKeyProduct::commit` from [`protocol_products::capsule_and_key_forms`], `CipherIvProduct::decode_receipt`, `SingleUseCipherIvProduct::decode_receipt`, `SingleUseCipherIvProduct::commit`, `CipherSliceProduct::decode_receipt`, `CipherCounterWindow::resolve`, `CipherSliceView::validate_against_window`, `CipherCounterWindow::initial_counter_block`, `CipherCounterWindow::counter_block_at`, and `CipherSliceProduct::try_new` from [`cipher_port::declaration`], private RustCrypto `aes`/`ctr` + `zeroize`, and direct `tracing` span and outcome-event instrumentation.
 //!   Outcome: emits a structured secret-free success outcome event inside the span carrying elapsed telemetry nanoseconds, `output_slice_form`, optional `committed_iv_form`, and single-use commit presence flags, and returns `Ok(CipherOutput)` carrying `output_slice`, `committed_cipher_iv`, `piece_group_key_commit_receipt`, and `initialization_vector_commit_receipt`.
+
+mod acceptance_mapping;
+mod cipher_core;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod slot_ops;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_bounds_and_truncation;
+#[cfg(test)]
+mod test_contracts_and_telemetry;
+#[cfg(test)]
+mod test_refusals;
+#[cfg(test)]
+mod test_refusals_bounds_and_commit;
+
+use std::sync::Arc;
+
+use boundary_wrappers::single_use_wrapper::SingleUseCommitMode;
+use cipher_port::acceptance::{
+    AcceptCipherFormsDeps, AcceptCipherFormsParams, accept_cipher_forms,
+};
+use cipher_port::call::CipherPortHandle;
+use cipher_port::declaration::{
+    CipherEffectPosture, CipherIdentifier, CipherSliceProduct, CipherSliceProductConstructorParams,
+    CipherSliceView,
+};
+use cipher_port::error::{
+    CipherError, CipherRecoveredSingleUseInputs, CipherValidErrorParams, CipherValueRefusalCause,
+};
+use cipher_port::port::{
+    CipherInput, CipherInvocationEnvelope, CipherOutput, CipherPortParams, CipherPortPayload,
+    CipherPortReturn, ICipherPort,
+};
+
+use crate::declaration::{AES_256_CTR_EFFECT_POSTURE, Aes256CtrDeclaration};
+use crate::error::{
+    Aes256CtrDeclarationErrorParams, Aes256CtrError, Aes256CtrErrorConstructorParams,
+};
+use crate::settings::Aes256CtrSettings;
+
+use self::acceptance_mapping::{
+    build_pre_decode_accept_payload, extract_unconsumed_single_use_from_input,
+    map_composition_refusal_to_value_cause,
+};
+use self::cipher_core::apply_aes_256_ctr_keystream;
+use self::interface::{Aes256CtrTransformInput, DecodedCipherInputs};
+#[cfg(test)]
+use self::slot_ops::validate_decoded_key_and_iv_metadata;
+use self::slot_ops::{
+    commit_single_use_inputs_with_mode, decode_all_slots, resolve_and_validate_window,
+    validate_cross_slot_identities,
+};
+use self::telemetry::{InvokeTimer, build_invoke_span, emit_outcome_event};
+
+pub use self::interface::{Aes256CtrConcrete, Aes256CtrConcreteConstructorParams};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Aes256CtrConcreteConstructorParamsOverrides, Aes256CtrConcreteOverrides,
+    build_aes_256_ctr_concrete, build_aes_256_ctr_concrete_constructor_params,
+    build_aes_256_ctr_port_handle,
+};
+
+impl Aes256CtrConcrete {
+    /// Constructs the synchronous checked-overflow `AES-256-CTR` concrete [`ICipherPort`] member
+    /// from a validated static `64/64` [`Aes256CtrDeclaration`] (`CR-01`).
+    ///
+    /// Total and infallible because all pre-fold settings and `64/64` capability invariants are
+    /// proven by construction on [`Aes256CtrDeclaration`].
+    #[must_use]
+    pub fn new(params: Aes256CtrConcreteConstructorParams) -> Self {
+        Self {
+            declaration: params.declaration,
+        }
+    }
+
+    /// Returns the bound pre-fold admitted [`Aes256CtrSettings`] (`CR-01`).
+    #[must_use]
+    pub const fn settings(&self) -> Aes256CtrSettings {
+        self.declaration.settings()
+    }
+
+    /// Returns the fixed [`CipherIdentifier::Aes256Ctr`] member identifier (`CR-01`).
+    #[must_use]
+    pub const fn member(&self) -> CipherIdentifier {
+        self.declaration.member()
+    }
+
+    /// Borrows the bound validated static [`Aes256CtrDeclaration`] (`CR-01`).
+    #[must_use]
+    pub const fn declaration(&self) -> &Aes256CtrDeclaration {
+        &self.declaration
+    }
+
+    /// Moves `self` into a dynamically dispatchable [`CipherPortHandle`] (`Arc<dyn ICipherPort>`)
+    /// with zero casts and zero leaked vendor types (`CR-01`).
+    #[must_use]
+    pub fn into_port_handle(self) -> CipherPortHandle {
+        Arc::new(self)
+    }
+}
+
+impl ICipherPort for Aes256CtrConcrete {
+    fn invoke(&self, params: CipherPortParams, payload: CipherPortPayload) -> CipherPortReturn {
+        let span = build_invoke_span(self.declaration.member().name(), &params, &payload);
+        let _entered = span.enter();
+        let timer = InvokeTimer::start();
+        let outcome = self.execute_invoke(params, payload);
+        emit_outcome_event(timer.elapsed_nanos(), &outcome);
+        outcome
+    }
+}
+
+impl Aes256CtrConcrete {
+    fn execute_invoke(
+        &self,
+        params: CipherPortParams,
+        payload: CipherPortPayload,
+    ) -> CipherPortReturn {
+        let CipherInvocationEnvelope::Fresh(boxed_input) = payload.envelope else {
+            return match AES_256_CTR_EFFECT_POSTURE {
+                CipherEffectPosture::PureInProcessTransform => Err(CipherError::from_valid(
+                    CipherValidErrorParams::ValueRefusal {
+                        cause: CipherValueRefusalCause::KeyPayloadMismatch,
+                        unconsumed_inputs: CipherRecoveredSingleUseInputs {
+                            piece_group_key: None,
+                            initialization_vector: None,
+                        },
+                    },
+                )),
+            };
+        };
+
+        let input = *boxed_input;
+        let accept_payload = build_pre_decode_accept_payload(&input);
+        let accepted_forms = match accept_cipher_forms(
+            &AcceptCipherFormsDeps {},
+            AcceptCipherFormsParams {
+                declaration: self.declaration.member_declaration().clone(),
+                plan_params: params.plan_params,
+                suite_expectations: None,
+            },
+            accept_payload,
+        ) {
+            Ok(forms) => forms,
+            Err(refusal) => {
+                let cause = map_composition_refusal_to_value_cause(
+                    params.plan_params,
+                    &accept_payload,
+                    refusal,
+                );
+                let unconsumed_inputs = extract_unconsumed_single_use_from_input(input);
+                return Err(CipherError::from_valid(
+                    CipherValidErrorParams::ValueRefusal {
+                        cause,
+                        unconsumed_inputs,
+                    },
+                ));
+            }
+        };
+
+        let decoded = match decode_all_slots(&self.declaration, &accepted_forms, &input) {
+            Ok(views) => views,
+            Err(reason) => {
+                let unconsumed_inputs = extract_unconsumed_single_use_from_input(input);
+                return Err(Aes256CtrError::new(Aes256CtrErrorConstructorParams {
+                    reason,
+                    unconsumed_inputs,
+                })
+                .into_cipher_error());
+            }
+        };
+
+        let DecodedCipherInputs {
+            geometry,
+            iv_view,
+            key_view,
+            slice_view,
+        } = decoded;
+
+        if let Err(reason) = validate_cross_slot_identities(&iv_view, &key_view, &slice_view) {
+            drop(key_view);
+            let unconsumed_inputs = extract_unconsumed_single_use_from_input(input);
+            return Err(Aes256CtrError::new(Aes256CtrErrorConstructorParams {
+                reason,
+                unconsumed_inputs,
+            })
+            .into_cipher_error());
+        }
+
+        let counter_window = match resolve_and_validate_window(
+            &geometry,
+            iv_view.initialization_vector,
+            &slice_view,
+        ) {
+            Ok(window) => window,
+            Err(declaration_error) => {
+                drop(key_view);
+                let unconsumed_inputs = extract_unconsumed_single_use_from_input(input);
+                return Err(Aes256CtrError::from_declaration_error(
+                    Aes256CtrDeclarationErrorParams {
+                        error: declaration_error,
+                        unconsumed_inputs,
+                    },
+                )
+                .into_cipher_error());
+            }
+        };
+
+        let CipherSliceView {
+            payload_kind: _,
+            counter_layout,
+            deployment_id,
+            group_index,
+            group_byte_offset,
+            starting_block_index,
+            is_final_deployment_slice,
+            slice_bytes,
+        } = slice_view;
+
+        let transform_input = Aes256CtrTransformInput {
+            operation: accepted_forms.operation,
+            deployment_id,
+            group_index,
+            counter_window,
+            key_material: key_view.key_material,
+            slice_bytes,
+        };
+        let mut transform_output = match apply_aes_256_ctr_keystream(transform_input) {
+            Ok(output) => output,
+            Err(reason) => {
+                let unconsumed_inputs = extract_unconsumed_single_use_from_input(input);
+                return Err(Aes256CtrError::new(Aes256CtrErrorConstructorParams {
+                    reason,
+                    unconsumed_inputs,
+                })
+                .into_cipher_error());
+            }
+        };
+
+        let output_form = accepted_forms.emitted_output_slice_form;
+        let transformed_slice_bytes = std::mem::take(&mut *transform_output.transformed_bytes);
+        let output_deployment_id = transform_output.deployment_id;
+        let output_group_index = transform_output.group_index;
+        drop(transform_output.transformed_bytes);
+
+        let output_slice = match CipherSliceProduct::try_new(CipherSliceProductConstructorParams {
+            form_descriptor: output_form,
+            view: CipherSliceView {
+                payload_kind: output_form.payload_kind(),
+                counter_layout,
+                deployment_id: output_deployment_id,
+                group_index: output_group_index,
+                group_byte_offset,
+                starting_block_index,
+                is_final_deployment_slice,
+                slice_bytes: transformed_slice_bytes,
+            },
+        }) {
+            Ok(slice) => slice,
+            Err(declaration_error) => {
+                let unconsumed_inputs = extract_unconsumed_single_use_from_input(input);
+                return Err(Aes256CtrError::from_declaration_error(
+                    Aes256CtrDeclarationErrorParams {
+                        error: declaration_error,
+                        unconsumed_inputs,
+                    },
+                )
+                .into_cipher_error());
+            }
+        };
+
+        let CipherInput {
+            piece_geometry: _,
+            initialization_vector: iv_slot,
+            piece_group_key: key_slot,
+            input_slice: _,
+        } = input;
+
+        let committed = match commit_single_use_inputs_with_mode(
+            iv_slot,
+            key_slot,
+            SingleUseCommitMode::OutputEmission,
+        ) {
+            Ok(committed) => committed,
+            Err(member_err) => return Err(member_err.into_cipher_error()),
+        };
+
+        Ok(CipherOutput {
+            output_slice,
+            committed_cipher_iv: committed.committed_cipher_iv,
+            piece_group_key_commit_receipt: committed.piece_group_key_commit_receipt,
+            initialization_vector_commit_receipt: committed.initialization_vector_commit_receipt,
+        })
+    }
+}

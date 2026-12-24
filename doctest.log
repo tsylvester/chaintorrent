@@ -1,13 +1,20 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
-   Doc-tests settings_catalogue
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.42s
+   Doc-tests concrete_cipher_aes_256_ctr
 
-running 5 tests
-test packages\settings-catalogue\src\admission\interface_mutation.rs - admission::interface_mutation::AdmittedSettingsMutation (line 422) ... ok
-test packages\settings-catalogue\src\admission\interface_mutation.rs - admission::interface_mutation::SettingsAdmissionCaller (line 208) ... ok
-test packages\settings-catalogue\src\admission\interface_identifiers.rs - admission::interface_identifiers::SettingsAdmissionKeyClassification (line 256) ... ok
-test packages\settings-catalogue\src\admission\snapshot_admission.rs - admission::snapshot_admission::AdmittedSettingsSnapshot::try_new (line 17) ... ok
-test packages\settings-catalogue\src\admission\interface_values_paths.rs - admission::interface_values_paths::ValidatedStoreRootPath (line 26) ... ok
+running 12 tests
+test packages\concrete-cipher-aes-256-ctr\src\settings\interface.rs - settings::interface::Aes256CtrSettingsRefusal (line 165) ... ok
+test packages\concrete-cipher-aes-256-ctr\src\settings\interface.rs - settings::interface::UnexpectedJsonValueKind (line 17) ... ok
+test packages\concrete-cipher-aes-256-ctr\src\error\interface.rs - error::interface::Aes256CtrErrorKind (line 27) ... ok
+test packages\concrete-cipher-aes-256-ctr\src\concrete\interface.rs - concrete::interface::Aes256CtrConcrete (line 39) ... ok
+test packages\concrete-cipher-aes-256-ctr\src\error\interface.rs - error::interface::Aes256CtrErrorReason (line 96) ... ok
+test packages\concrete-cipher-aes-256-ctr\src\error\interface.rs - error::interface::Aes256CtrError (line 228) ... ok
+test packages\concrete-cipher-aes-256-ctr\src\declaration\interface.rs - declaration::interface::Aes256CtrDeclaration (line 104) ... ok
+test packages\concrete-cipher-aes-256-ctr\src\settings\interface.rs - settings::interface::AdmitSettingsPayload (line 66) ... ok
+test packages\concrete-cipher-aes-256-ctr\src\settings\mod.rs - settings::admit_settings (line 234) ... ok
+test packages\concrete-cipher-aes-256-ctr\src\settings\interface.rs - settings::interface::Aes256CtrSettings (line 122) ... ok
+test packages\concrete-cipher-aes-256-ctr\src\error\interface.rs - error::interface::Aes256CtrError (line 319) ... ok
+test packages\concrete-cipher-aes-256-ctr\src\declaration\mod.rs - declaration::declare_aes_256_ctr (line 333) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 5.28s; merged doctests compilation took 5.12s
+all doctests ran in 2.47s; merged doctests compilation took 2.27s

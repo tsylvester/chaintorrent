@@ -1,15 +1,1 @@
-    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-2\packages\telemetry-capture)
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-2\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-2\packages\canonical-codec)
-    Checking entropy-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-2\packages\entropy-port)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-2\packages\protocol-products)
-    Checking hash-to-scalar-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-2\packages\hash-to-scalar-capability)
-    Checking pairing-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-2\packages\pairing-capability)
-    Checking kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-2\packages\kdf-port)
-    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-2\packages\hashing-port)
-    Checking kem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-2\packages\kem-port)
-    Checking pairing-protocol-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-2\packages\pairing-protocol-capability)
-    Checking concrete-kdf-kmac256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-2\packages\concrete-kdf-kmac256)
-    Checking concrete-hashing-ct-merkle v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-2\packages\concrete-hashing-ct-merkle)
-    Checking concrete-kem-bb1-bls12-381-arkworks v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-2\packages\concrete-kem-bb1-bls12-381-arkworks)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.65s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.62s
