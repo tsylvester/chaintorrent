@@ -68,3 +68,243 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic message using `DeliveryProofIdentifier::name` from [`proof_port::declaration`] (`"schnorr_bls12_381_arkworks"`), `NonObjectJsonKind::name` on `ExpectedJsonObject`, or the sorted `BTreeSet` key list on `UnexpectedKeys` (omitting all untrusted JSON values), and returns `None` from `Error::source` across both leaf pre-fold refusal variants (`CR-09`).
 //!   Dependency: `DeliveryProofIdentifier::name` from [`proof_port::declaration`], `NonObjectJsonKind::name`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes the secret-free diagnostic message returning `std::fmt::Result`, or returns `None` from `Error::source`.
+
+use std::collections::BTreeSet;
+use std::fmt;
+
+use proof_port::declaration::DeliveryProofIdentifier;
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+pub use interface::{
+    AdmitSchnorrBls12_381ArkworksSettingsDeps, AdmitSchnorrBls12_381ArkworksSettingsFn,
+    AdmitSchnorrBls12_381ArkworksSettingsParams, AdmitSchnorrBls12_381ArkworksSettingsReturn,
+    NonObjectJsonKind, SchnorrBls12_381ArkworksSettings, SchnorrBls12_381ArkworksSettingsError,
+    SchnorrBls12_381ArkworksSettingsPayload, SchnorrBls12_381ArkworksSettingsPayloadReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    AdmitSchnorrBls12_381ArkworksSettingsDepsOverrides,
+    AdmitSchnorrBls12_381ArkworksSettingsParamsOverrides, MALFORMED_SETTINGS_REGRESSION_CORPUS,
+    MalformedSettingsDocumentCase, MalformedSettingsDocumentCaseOverrides,
+    MalformedSettingsDocumentKind, MalformedSettingsDocumentStrategy,
+    MalformedSettingsRegressionFixture, SchnorrBls12_381ArkworksSettingsOverrides,
+    SchnorrBls12_381ArkworksSettingsPayloadOverrides,
+    arb_malformed_schnorr_bls12_381_arkworks_settings_document,
+    build_admit_schnorr_bls12_381_arkworks_settings_deps,
+    build_admit_schnorr_bls12_381_arkworks_settings_params, build_malformed_settings_document_case,
+    build_schnorr_bls12_381_arkworks_settings, build_schnorr_bls12_381_arkworks_settings_payload,
+    build_valid_schnorr_bls12_381_arkworks_settings_document,
+    invalidate_schnorr_bls12_381_arkworks_settings_document,
+    malformed_settings_document_strategy_for_kind, malformed_settings_regression_cases,
+    mock_admit_schnorr_bls12_381_arkworks_settings,
+};
+
+impl NonObjectJsonKind {
+    /// Complete ordered array of all `5` closed [`NonObjectJsonKind`] variants in strictly ascending derived `Ord` order (`CR-09`).
+    pub const ALL: [Self; 5] = [
+        Self::Null,
+        Self::Bool,
+        Self::Number,
+        Self::String,
+        Self::Array,
+    ];
+
+    /// Total canonical lowercase spelling for this closed non-object JSON value kind (`CR-09`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Null => "null",
+            Self::Bool => "bool",
+            Self::Number => "number",
+            Self::String => "string",
+            Self::Array => "array",
+        }
+    }
+}
+
+impl SchnorrBls12_381ArkworksSettingsPayload {
+    /// Narrows an untrusted [`serde_json::Value`] configuration document once at the intake boundary, admitting strictly an empty JSON object (`{}`) and failing closed on every non-object value or extra key (`CR-09`).
+    pub fn try_new(
+        raw_document: serde_json::Value,
+    ) -> SchnorrBls12_381ArkworksSettingsPayloadReturn {
+        match raw_document {
+            serde_json::Value::Null => {
+                Err(SchnorrBls12_381ArkworksSettingsError::ExpectedJsonObject {
+                    member_identifier: DeliveryProofIdentifier::SchnorrBls12_381Arkworks,
+                    actual_kind: NonObjectJsonKind::Null,
+                })
+            }
+            serde_json::Value::Bool(_) => {
+                Err(SchnorrBls12_381ArkworksSettingsError::ExpectedJsonObject {
+                    member_identifier: DeliveryProofIdentifier::SchnorrBls12_381Arkworks,
+                    actual_kind: NonObjectJsonKind::Bool,
+                })
+            }
+            serde_json::Value::Number(_) => {
+                Err(SchnorrBls12_381ArkworksSettingsError::ExpectedJsonObject {
+                    member_identifier: DeliveryProofIdentifier::SchnorrBls12_381Arkworks,
+                    actual_kind: NonObjectJsonKind::Number,
+                })
+            }
+            serde_json::Value::String(_) => {
+                Err(SchnorrBls12_381ArkworksSettingsError::ExpectedJsonObject {
+                    member_identifier: DeliveryProofIdentifier::SchnorrBls12_381Arkworks,
+                    actual_kind: NonObjectJsonKind::String,
+                })
+            }
+            serde_json::Value::Array(_) => {
+                Err(SchnorrBls12_381ArkworksSettingsError::ExpectedJsonObject {
+                    member_identifier: DeliveryProofIdentifier::SchnorrBls12_381Arkworks,
+                    actual_kind: NonObjectJsonKind::Array,
+                })
+            }
+            serde_json::Value::Object(map) if map.is_empty() => Ok(Self {
+                admitted_empty_object: (),
+            }),
+            serde_json::Value::Object(map) => {
+                let unexpected_keys: BTreeSet<String> =
+                    map.into_iter().map(|(key, _value)| key).collect();
+                Err(SchnorrBls12_381ArkworksSettingsError::UnexpectedKeys {
+                    member_identifier: DeliveryProofIdentifier::SchnorrBls12_381Arkworks,
+                    unexpected_keys,
+                })
+            }
+        }
+    }
+}
+
+impl SchnorrBls12_381ArkworksSettings {
+    /// Constructs an admitted zero-setting value infallibly from a proven [`SchnorrBls12_381ArkworksSettingsPayload`] (`CR-09`).
+    #[must_use]
+    pub const fn from_payload(payload: SchnorrBls12_381ArkworksSettingsPayload) -> Self {
+        Self { payload }
+    }
+
+    /// Returns the fixed [`DeliveryProofIdentifier::SchnorrBls12_381Arkworks`] member bound to this admitted zero-setting value (`CR-09`).
+    #[must_use]
+    pub const fn member_identifier(self) -> DeliveryProofIdentifier {
+        let Self {
+            payload:
+                SchnorrBls12_381ArkworksSettingsPayload {
+                    admitted_empty_object: (),
+                },
+        } = self;
+        DeliveryProofIdentifier::SchnorrBls12_381Arkworks
+    }
+}
+
+impl fmt::Display for SchnorrBls12_381ArkworksSettingsError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::ExpectedJsonObject {
+                member_identifier,
+                actual_kind,
+            } => write!(
+                f,
+                "delivery proof member `{}` requires an empty JSON object for settings, got `{}`",
+                member_identifier.name(),
+                actual_kind.name(),
+            ),
+            Self::UnexpectedKeys {
+                member_identifier,
+                unexpected_keys,
+            } => {
+                write!(
+                    f,
+                    "delivery proof member `{}` declares zero operational settings; unexpected keys: [",
+                    member_identifier.name(),
+                )?;
+                for (index, key) in unexpected_keys.iter().enumerate() {
+                    if index > 0 {
+                        f.write_str(", ")?;
+                    }
+                    write!(f, "\"{key}\"")?;
+                }
+                f.write_str("]")
+            }
+        }
+    }
+}
+
+impl std::error::Error for SchnorrBls12_381ArkworksSettingsError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        None
+    }
+}
+
+/// Strict pre-fold zero-setting configuration admission for [`DeliveryProofIdentifier::SchnorrBls12_381Arkworks`], narrowing untrusted [`serde_json::Value`] via [`SchnorrBls12_381ArkworksSettingsPayload::try_new`] and constructing [`SchnorrBls12_381ArkworksSettings`] via [`SchnorrBls12_381ArkworksSettings::from_payload`] (`CR-09`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-09, BRANCH-SETTINGS-ADMIT-EMPTY-OBJECT, BRANCH-SETTINGS-REFUSE-NON-OBJECT-JSON, BRANCH-SETTINGS-REFUSE-EXTRA-KEYS, BRANCH-SETTINGS-MEMBER-IDENTIFIER
+/// // Contract: admit_schnorr_bls12_381_arkworks_settings admits an empty JSON object {}, refuses non-object JSON values closed without coercion, and refuses any extra key while dropping its value.
+/// // Arrange: fieldless deps and params, an empty JSON object, a JSON array, and an object carrying an unexpected key.
+/// // Act: invoke admit_schnorr_bls12_381_arkworks_settings on all three configuration documents.
+/// // Assert: empty object returns Ok with member_identifier SchnorrBls12_381Arkworks, array returns ExpectedJsonObject(Array), and extra key returns UnexpectedKeys({"timeout_ms"}).
+/// use std::collections::BTreeSet;
+///
+/// use concrete_proof_schnorr_bls12_381_arkworks::settings::{
+///     AdmitSchnorrBls12_381ArkworksSettingsDeps, AdmitSchnorrBls12_381ArkworksSettingsParams,
+///     NonObjectJsonKind, SchnorrBls12_381ArkworksSettingsError,
+///     admit_schnorr_bls12_381_arkworks_settings,
+/// };
+/// use proof_port::declaration::DeliveryProofIdentifier;
+///
+/// // Arrange
+/// let deps = AdmitSchnorrBls12_381ArkworksSettingsDeps {};
+/// let params = AdmitSchnorrBls12_381ArkworksSettingsParams {};
+/// let mut extra = serde_json::Map::new();
+/// extra.insert(String::from("timeout_ms"), serde_json::Value::Null);
+///
+/// // Act
+/// let admitted = admit_schnorr_bls12_381_arkworks_settings(
+///     &deps,
+///     params,
+///     serde_json::Value::Object(serde_json::Map::new()),
+/// )?;
+/// let array_err =
+///     admit_schnorr_bls12_381_arkworks_settings(&deps, params, serde_json::Value::Array(Vec::new()));
+/// let extra_err =
+///     admit_schnorr_bls12_381_arkworks_settings(&deps, params, serde_json::Value::Object(extra));
+///
+/// // Assert
+/// assert_eq!(
+///     admitted.member_identifier(),
+///     DeliveryProofIdentifier::SchnorrBls12_381Arkworks
+/// );
+/// assert_eq!(
+///     array_err,
+///     Err(SchnorrBls12_381ArkworksSettingsError::ExpectedJsonObject {
+///         member_identifier: DeliveryProofIdentifier::SchnorrBls12_381Arkworks,
+///         actual_kind: NonObjectJsonKind::Array,
+///     })
+/// );
+/// assert_eq!(
+///     extra_err,
+///     Err(SchnorrBls12_381ArkworksSettingsError::UnexpectedKeys {
+///         member_identifier: DeliveryProofIdentifier::SchnorrBls12_381Arkworks,
+///         unexpected_keys: BTreeSet::from([String::from("timeout_ms")]),
+///     })
+/// );
+/// # Ok::<(), SchnorrBls12_381ArkworksSettingsError>(())
+/// ```
+pub fn admit_schnorr_bls12_381_arkworks_settings(
+    deps: &AdmitSchnorrBls12_381ArkworksSettingsDeps,
+    params: AdmitSchnorrBls12_381ArkworksSettingsParams,
+    payload: serde_json::Value,
+) -> AdmitSchnorrBls12_381ArkworksSettingsReturn {
+    let AdmitSchnorrBls12_381ArkworksSettingsDeps {} = *deps;
+    let AdmitSchnorrBls12_381ArkworksSettingsParams {} = params;
+    let admitted_payload = SchnorrBls12_381ArkworksSettingsPayload::try_new(payload)?;
+    Ok(SchnorrBls12_381ArkworksSettings::from_payload(
+        admitted_payload,
+    ))
+}
+
+const _: AdmitSchnorrBls12_381ArkworksSettingsFn = admit_schnorr_bls12_381_arkworks_settings;

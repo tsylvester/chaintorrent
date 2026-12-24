@@ -1,15 +1,14 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.50s
-     Running unittests src\lib.rs (.agent\worktrees\wt-7\target\debug\deps\concrete_kem_bb1_bls12_381_arkworks-5ad511a5c09e4fd4.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
+     Running unittests src\lib.rs (.agent\worktrees\wt-10\target\debug\deps\concrete_proof_schnorr_bls12_381_arkworks-af72a5264a4262eb.exe)
 
-running 8 tests
-test settings::test_basic::admit_settings_accepts_empty_json_object_and_matches_fn_signature ... ok
-test settings::test_basic::zero_settings_new_binds_bb1_bls12_381_arkworks_infallibly ... ok
-test settings::test_basic::non_object_json_value_kind_all_order_and_names_are_canonical ... ok
-test settings::test_basic::settings_error_member_display_source_and_thread_safety_hold ... ok
-test settings::test_error::admit_settings_refuses_all_five_non_object_json_kinds_without_leaking_values ... ok
-test settings::test_error::persisted_malformed_settings_corpus_replays_all_kinds_and_object_shapes ... ok
-test settings::test_error::admit_settings_refuses_extra_keys_sorted_and_secret_free ... ok
-test settings::test_error::seeded_malformed_settings_strategy_and_shrinking_always_refuse ... ok
+running 7 tests
+test settings::test::admit_settings_admits_empty_object_for_schnorr_bls12_381_arkworks ... ok
+test settings::test::admitted_settings_member_identifier_is_const_schnorr_bls12_381_arkworks ... ok
+test settings::test::admit_settings_refuses_every_non_object_json_kind_without_coercion ... ok
+test settings::test::admit_settings_refuses_extra_keys_with_sorted_names_and_dropped_values ... ok
+test settings::test::non_object_json_kind_spellings_and_closed_set_ordering_hold ... ok
+test settings::test::settings_error_display_is_secret_free_and_source_is_none_and_thread_safe ... ok
+test settings::test::persisted_regressions_replay_before_seeded_shrinking_malformed_samples ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 

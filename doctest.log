@@ -1,12 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.56s
-   Doc-tests concrete_kem_bb1_bls12_381_arkworks
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.60s
+   Doc-tests concrete_proof_schnorr_bls12_381_arkworks
 
-running 4 tests
-test packages\concrete-kem-bb1-bls12-381-arkworks\src\settings\mod.rs - settings::admit_bb1_bls12_381_arkworks_settings (line 189) ... ok
-test packages\concrete-kem-bb1-bls12-381-arkworks\src\settings\interface.rs - settings::interface::Bb1Bls12_381ArkworksSettings (line 52) ... ok
-test packages\concrete-kem-bb1-bls12-381-arkworks\src\settings\interface.rs - settings::interface::Bb1Bls12_381ArkworksSettingsError (line 83) ... ok
-test packages\concrete-kem-bb1-bls12-381-arkworks\src\settings\interface.rs - settings::interface::NonObjectJsonValueKind (line 11) ... ok
+running 5 tests
+test packages\concrete-proof-schnorr-bls12-381-arkworks\src\settings\interface.rs - settings::interface::SchnorrBls12_381ArkworksSettingsError (line 178) ... ok
+test packages\concrete-proof-schnorr-bls12-381-arkworks\src\settings\mod.rs - settings::admit_schnorr_bls12_381_arkworks_settings (line 244) ... ok
+test packages\concrete-proof-schnorr-bls12-381-arkworks\src\settings\interface.rs - settings::interface::SchnorrBls12_381ArkworksSettingsPayload (line 19) ... ok
+test packages\concrete-proof-schnorr-bls12-381-arkworks\src\settings\interface.rs - settings::interface::NonObjectJsonKind (line 133) ... ok
+test packages\concrete-proof-schnorr-bls12-381-arkworks\src\settings\interface.rs - settings::interface::SchnorrBls12_381ArkworksSettings (line 83) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-all doctests ran in 2.19s; merged doctests compilation took 2.10s
+all doctests ran in 1.85s; merged doctests compilation took 1.76s
