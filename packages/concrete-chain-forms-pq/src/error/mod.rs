@@ -1,0 +1,1 @@
+//! Uniquely owned secret-free `PqChainFormsError` preserving unconsumed single-use deployment-allocation, claim-voucher, and signed-intent wrappers over [`crate::declaration`], [`boundary_wrappers::idempotency_primitives`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`chain_forms_port::declaration`], and [`chain_forms_port::error`].
