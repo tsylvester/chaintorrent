@@ -6,8 +6,8 @@
   - `packages/settings-catalogue/src/admission` (`implement` / `node: settings-catalogue/admission`, built files held in `.agent/worktrees/wt-6`)
   - `packages/settings-catalogue/src/document_codec` (`implement` / `node: settings-catalogue/document_codec`)
   - `packages/settings-catalogue/src/catalogue` (`implement` / `node: settings-catalogue/catalogue`)
-- **Status:** `open`
-- **Resolution:** pending owner release (`Status: released`).
+- **Status:** `released`
+- **Resolution:** approved and released by owner; awaiting `correction` application and `@v2` revision commit.
 
 ## Verbatim Report (`correction` `3e111cb8-a91d-4fe3-acbb-9af2ede28262`)
 

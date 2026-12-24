@@ -4,8 +4,8 @@
 - **Source:** `correction` run `25f40dba-13e8-4a69-bb72-fd71ad7938cb` on built folders `packages/chain-forms-port/src/port` and `packages/chain-forms-port/src/call` (from `implement` discovery report `36aa37ae-c870-4707-b224-e6c5fc0eef3e` on `packages/concrete-chain-forms-evm/src/concrete` at `3cd01a1d`), quoted verbatim below.
 - **Blocks:**
   - `packages/concrete-chain-forms-evm/src/concrete` (`implement` / `node: concrete-chain-forms-evm/concrete`)
-- **Status:** `open`
-- **Resolution:** pending owner release (`Status: released`).
+- **Status:** `released`
+- **Resolution:** approved and released by owner; awaiting `correction` application and coupled `@v2` revision commit.
 
 ## Verbatim Report (`correction` `25f40dba-13e8-4a69-bb72-fd71ad7938cb`)
 
