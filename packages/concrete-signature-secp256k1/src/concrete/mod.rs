@@ -125,3 +125,125 @@
 //! - Executes `run_signature_producer_contract` and `run_signature_consumer_contract` from [`signature_port::call`] over `SignatureCallDeps` wired with `Secp256k1Concrete` and real `k256` keypair fixtures carrying authentic `CT-KEY-COMMIT-V1` `cSHAKE256-512` `bytes64` commitments across all three `Secp256k1AcceptedMessageForm` variants, both `Persistent` and `SingleUse` signing-key custody, exact-bound and just-outside-bound checks, closed unaccepted form-descriptor refusals, malformed encodings, and single-use move recovery.
 //! - Exercises Wycheproof `ecdsa_secp256k1_sha256` vectors (valid low-`s` canonical signatures, malleable high-`s` `s > n / 2` refusal as `NonCanonicalHighSSignature`, zero/out-of-range `r`/`s`, invalid `65`-byte trailers, off-curve/invalid-prefix verifying keys across `33`, `64`, and `65` byte encodings, and bit-flipped signatures), deterministic `RFC 6979` repeatability with zero `entropy-port` dependency, cross-domain, cross-layer, truncated-context, and explicit-nonce replay-binding substitutions, and `X33` `PqAnchorRotationAndMigration` refusal.
 //! - Asserts direct `tracing` span fields and secret-free outcome events exclusively through `telemetry-capture` (`telemetry_capture::capture` in `[dev-dependencies]`, `features = ["test-support"]`, zero local `tracing::Subscriber`, `set_global_default`/`set_default`/`with_default`/`rebuild_interest_cache`, or local capture harness).
+
+mod crypto;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod sign;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contract_and_vectors;
+#[cfg(test)]
+mod test_sign_branches;
+#[cfg(test)]
+mod test_sign_crypto_and_success;
+#[cfg(test)]
+mod test_sign_pre_effect_failures;
+#[cfg(test)]
+mod test_sign_validation_refusals;
+#[cfg(test)]
+mod test_substitutions;
+#[cfg(test)]
+mod test_verify_branches;
+#[cfg(test)]
+mod test_verify_crypto_and_success;
+#[cfg(test)]
+mod test_verify_validation_refusals;
+mod verify;
+
+use signature_port::declaration::{SignatureMemberDeclaration, SignatureOperationKind};
+use signature_port::port::{
+    ISignaturePort, SignatureSignFuture, SignatureSignParams, SignatureSignPayload,
+    SignatureVerifyFuture, SignatureVerifyParams, SignatureVerifyPayload,
+};
+use tracing::Instrument;
+
+use crate::declaration::{SECP256K1_MEMBER_IDENTIFIER, Secp256k1Declaration};
+use crate::settings::Secp256k1Settings;
+
+use self::telemetry::encode_lower_hex;
+
+pub use self::interface::{
+    SECP256K1_ADMITTED_SIGNATURE_TRAILER_BYTES, SECP256K1_CONTEXT_DIGEST_DOMAIN_TAG,
+    SECP256K1_TRACING_TARGET, Secp256k1Concrete, Secp256k1ConcreteParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Secp256k1ConcreteOverrides, Secp256k1ConcreteParamsOverrides, build_secp256k1_concrete,
+    build_secp256k1_concrete_params,
+};
+
+impl Secp256k1Concrete {
+    /// Infallibly seals an admitted [`Secp256k1Declaration`] into a stateless deterministic `RFC 6979` `secp256k1` concrete with zero `entropy-port` collaborators (`CR-03`, `IW-07`, `LC-13`, `X33`).
+    #[must_use]
+    pub fn new(params: Secp256k1ConcreteParams) -> Self {
+        Self {
+            declaration: params.declaration,
+        }
+    }
+
+    /// Copies the admitted [`Secp256k1Settings`] sealed inside `self` (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn settings(&self) -> Secp256k1Settings {
+        self.declaration.settings()
+    }
+
+    /// Borrows the sealed [`Secp256k1Declaration`] without cloning (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn declaration(&self) -> &Secp256k1Declaration {
+        &self.declaration
+    }
+
+    /// Borrows the sealed [`SignatureMemberDeclaration`] without cloning (`CR-03`, `X33`).
+    #[must_use]
+    pub const fn member_declaration(&self) -> &SignatureMemberDeclaration {
+        self.declaration.member_declaration()
+    }
+}
+
+impl ISignaturePort for Secp256k1Concrete {
+    fn sign<'a>(
+        &'a self,
+        params: SignatureSignParams,
+        payload: SignatureSignPayload,
+    ) -> SignatureSignFuture<'a> {
+        let run_key_hex = encode_lower_hex(payload.idempotency_key.correlation_id());
+        let stage_id_hex = encode_lower_hex(payload.idempotency_key.stage_identity_digest());
+        let span = tracing::info_span!(
+            target: SECP256K1_TRACING_TARGET,
+            "concrete_signature_secp256k1",
+            run_key = run_key_hex.as_str(),
+            stage_id = stage_id_hex.as_str(),
+            member_identifier = SECP256K1_MEMBER_IDENTIFIER.name(),
+            operation = SignatureOperationKind::Sign.name(),
+        );
+        Box::pin(
+            async move { self.execute_sign(params, payload).map_err(|boxed| *boxed) }
+                .instrument(span),
+        )
+    }
+
+    fn verify<'a>(
+        &'a self,
+        params: SignatureVerifyParams,
+        payload: SignatureVerifyPayload,
+    ) -> SignatureVerifyFuture<'a> {
+        let run_key_hex = encode_lower_hex(payload.idempotency_key.correlation_id());
+        let stage_id_hex = encode_lower_hex(payload.idempotency_key.stage_identity_digest());
+        let span = tracing::info_span!(
+            target: SECP256K1_TRACING_TARGET,
+            "concrete_signature_secp256k1",
+            run_key = run_key_hex.as_str(),
+            stage_id = stage_id_hex.as_str(),
+            member_identifier = SECP256K1_MEMBER_IDENTIFIER.name(),
+            operation = SignatureOperationKind::Verify.name(),
+        );
+        Box::pin(
+            async move { self.execute_verify(params, payload).map_err(|boxed| *boxed) }
+                .instrument(span),
+        )
+    }
+}

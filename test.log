@@ -1,32 +1,28 @@
-   Compiling settings-catalogue v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-filesystem-os-adapter\packages\settings-catalogue)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.47s
-     Running unittests src\lib.rs (.agent\worktrees\gen-filesystem-os-adapter\target\debug\deps\settings_catalogue-67cd0ac4d3066f0d.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+     Running unittests src\lib.rs (.agent\worktrees\wt-7\target\debug\deps\concrete_signature_secp256k1-f7a40fa19801510c.exe)
 
-running 24 tests
-test error::test::refusal_kind_preserves_no_side_effect_guarantee_except_storage_failure ... ok
-test error::test::refusal_kind_maps_all_sixteen_variants_to_xa04_capability_and_non_bypass_recovery ... ok
-test error::test::closed_diagnostic_identifiers_render_distinct_canonical_names_and_display ... ok
-test error::test_coinciding_and_context::coinciding_store_roots_try_new_refuses_every_identical_root_pair ... ok
-test error::test_coinciding_and_context::coinciding_store_roots_canonicalizes_all_fifteen_distinct_pairs_and_formats_display ... ok
-test error::test_coinciding_and_context::store_root_setting_bijection_maps_all_six_roots_and_rejects_non_root_settings ... ok
-test error::test_coinciding_and_context::failure_context_try_new_refuses_setting_consent_item_mismatch ... ok
-test error::test_coinciding_and_context::failure_context_from_scope_derives_unscoped_and_setting_attributes_infallibly ... ok
-test error::test::closed_diagnostic_identifiers_and_parameterized_descriptors_order_strictly_ascending ... ok
-test error::test_coinciding_and_context::failure_context_try_new_refuses_setting_scope_mismatch ... ok
-test error::test_settings_error_diagnostics::construction_error_and_reason_render_diagnostics_link_source_and_recover_input ... ok
-test error::test_coinciding_and_context::failure_context_try_new_refuses_setting_store_root_mismatch ... ok
-test error::test_settings_error::settings_error_try_new_refuses_storage_table_id_mismatch_and_preserves_single_use_input ... ok
-test error::test_coinciding_and_context::failure_context_try_new_admits_coherent_and_empty_metadata_with_secret_free_display ... ok
-test error::test_single_use_and_causes::single_use_recovery_input_projects_kind_descriptor_and_secret_metadata ... ok
-test error::test_settings_error_diagnostics::settings_error_inspection_delegates_no_side_effect_and_opaque_storage_member_downcast ... ok
-test error::test_settings_error::settings_error_try_new_and_infallible_constructors_preserve_all_valid_variants ... ok
-test error::test_settings_error::settings_error_try_new_refuses_post_custody_storage_recovery_and_preserves_single_use_input ... ok
-test error::test_settings_error_diagnostics::settings_error_source_chain_and_diagnostics_preserve_inner_errors_without_secrets_or_bypass ... ok
-test error::test_single_use_and_causes::single_use_recovery_input_debug_and_display_emit_descriptors_without_payload_bytes ... ok
-test error::test_single_use_and_causes::single_use_recovery_input_equality_compares_bytes_in_test_and_rejects_cross_variant ... ok
-test error::test_single_use_and_causes::error_cause_projects_classification_partitions_local_vs_storage_and_renders_secret_free_display ... ok
-test error::test_settings_error::settings_error_try_new_refuses_zero_recovery_storage_refusal_and_preserves_single_use_input ... ok
-test error::test_settings_error_diagnostics::settings_error_consuming_extractors_recover_single_use_storage_and_parts_by_move ... ok
+running 21 tests
+test concrete::test_sign_validation_refusals::sign_runtime_defense_in_depth_refuses_pq_rotation_and_disallowed_layer_context ... ok
+test concrete::test::concrete_constructor_accessors_constants_and_params_total_order ... ok
+test concrete::test_verify_branches::verify_runtime_defense_in_depth_refuses_pq_rotation_and_disallowed_layer_context ... ok
+test concrete::test_verify_crypto_and_success::verify_wraps_verification_product_construction_failure_as_pre_effect_failure ... ok
+test concrete::test_sign_pre_effect_failures::sign_pre_effect_signing_product_and_custody_failures_recover_single_use ... ok
+test concrete::test_sign_validation_refusals::sign_refuses_context_outside_declared_bounds_and_disallowed_signer_commitment ... ok
+test concrete::test_sign_branches::sign_refuses_unaccepted_receipt_forms_and_recovers_single_use_material ... ok
+test concrete::test_sign_crypto_and_success::sign_refuses_invalid_scalar_and_key_commitment_mismatch ... ok
+test concrete::test_verify_branches::verify_wraps_verifying_key_message_and_signature_receipt_decode_failures ... ok
+test concrete::test_sign_branches::sign_wraps_key_and_message_receipt_decode_failures_and_recovers_single_use ... ok
+test concrete::test::telemetry_capture_records_required_spans_and_secret_free_success_events ... ok
+test concrete::test_verify_branches::verify_refuses_unaccepted_receipt_forms_ahead_of_decode ... ok
+test concrete::test_verify_validation_refusals::verify_refuses_invalid_verifying_key_encodings_and_commitment_mismatch ... ok
+test concrete::test_verify_crypto_and_success::verify_refuses_invalid_signature_encoding_high_s_and_crypto_rejection ... ok
+test concrete::test_contract_and_vectors::wycheproof_secp256k1_sha256_vectors_and_rfc6979_deterministic_parity ... ok
+test concrete::test_verify_validation_refusals::verify_refuses_context_bounds_exclusion_and_cross_slot_mismatches ... ok
+test concrete::test_substitutions::cross_domain_truncated_context_replay_nonce_and_x33_rotation_substitutions_fail_closed ... ok
+test concrete::test_sign_crypto_and_success::sign_succeeds_across_custody_modes_all_three_message_forms_and_three_commitment_widths ... ok
+test concrete::test_verify_crypto_and_success::verify_succeeds_across_three_key_widths_three_message_forms_and_canonical_65b_trailers ... ok
+test concrete::test_contract_and_vectors::secp256k1_passes_signature_port_producer_contract_runner ... ok
+test concrete::test_contract_and_vectors::secp256k1_passes_signature_port_consumer_contract_runner ... ok
 
-test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.07s
 

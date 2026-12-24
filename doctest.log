@@ -1,12 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.19s
-   Doc-tests settings_catalogue
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
+   Doc-tests concrete_signature_secp256k1
 
-running 4 tests
-test packages\settings-catalogue\src\error\interface_error.rs - error::interface_error::SettingsCatalogueError (line 397) ... ok
-test packages\settings-catalogue\src\error\interface_types.rs - error::interface_types::CoincidingStoreRootsPair (line 37) ... ok
-test packages\settings-catalogue\src\error\interface_types.rs - error::interface_types::SettingsCatalogueFailureContext (line 178) ... ok
-test packages\settings-catalogue\src\error\interface_identifiers.rs - error::interface_identifiers::SettingsCatalogueRefusalKind (line 54) ... ok
+running 2 tests
+test packages\concrete-signature-secp256k1\src\concrete\interface.rs - concrete::interface::Secp256k1ConcreteParams (line 25) ... ok
+test packages\concrete-signature-secp256k1\src\concrete\interface.rs - concrete::interface::Secp256k1Concrete (line 90) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.01s
 
-all doctests ran in 5.01s; merged doctests compilation took 4.84s
+all doctests ran in 2.09s; merged doctests compilation took 1.95s
