@@ -1,30 +1,28 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
-   Doc-tests settings_catalogue
+   Compiling signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-filesystem-os-adapter\packages\signature-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.01s
+   Doc-tests signature_port
 
-running 22 tests
-test packages\settings-catalogue\src\admission\interface_mutation.rs - admission::interface_mutation::SettingsAdmissionCaller (line 208) ... ok
-test packages\settings-catalogue\src\catalogue\interface.rs - catalogue::interface::SettingsCatalogueOperationKind (line 99) ... ok
-test packages\settings-catalogue\src\catalogue\interface_types.rs - catalogue::interface_types::SettingsBackupId (line 44) ... ok
-test packages\settings-catalogue\src\error\interface_identifiers.rs - error::interface_identifiers::SettingsCatalogueRefusalKind (line 54) ... ok
-test packages\settings-catalogue\src\admission\interface_values_paths.rs - admission::interface_values_paths::ValidatedStoreRootPath (line 26) ... ok
-test packages\settings-catalogue\src\admission\interface_mutation.rs - admission::interface_mutation::AdmittedSettingsMutation (line 422) ... ok
-test packages\settings-catalogue\src\document_codec\interface.rs - document_codec::interface::SettingsDocumentByteCeiling (line 189) ... ok
-test packages\settings-catalogue\src\catalogue\interface_types.rs - catalogue::interface_types::ConsentTraceInput (line 221) ... ok
-test packages\settings-catalogue\src\declaration\interface_descriptors.rs - declaration::interface_descriptors::BytesPerSecondLimit (line 44) ... ok
-test packages\settings-catalogue\src\catalogue\execute.rs - catalogue::execute::execute_settings_catalogue (line 313) ... ok
-test packages\settings-catalogue\src\error\interface_types.rs - error::interface_types::CoincidingStoreRootsPair (line 37) ... ok
-test packages\settings-catalogue\src\catalogue\interface_types.rs - catalogue::interface_types::ConsentTraceEventId (line 123) ... ok
-test packages\settings-catalogue\src\error\interface_types.rs - error::interface_types::SettingsCatalogueFailureContext (line 178) ... ok
-test packages\settings-catalogue\src\document_codec\interface.rs - document_codec::interface::SettingsDocumentTimestamp (line 273) ... ok
-test packages\settings-catalogue\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ConsentItemIdentifier (line 258) ... ok
-test packages\settings-catalogue\src\document_codec\encode.rs - document_codec::encode::EncodedSettingsDocument::try_new (line 197) ... ok
-test packages\settings-catalogue\src\admission\snapshot_admission.rs - admission::snapshot_admission::AdmittedSettingsSnapshot::try_new (line 17) ... ok
-test packages\settings-catalogue\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::ChainNetworkProfileIdentifier (line 171) ... ok
-test packages\settings-catalogue\src\error\interface_error.rs - error::interface_error::SettingsCatalogueError (line 397) ... ok
-test packages\settings-catalogue\src\admission\interface_identifiers.rs - admission::interface_identifiers::SettingsAdmissionKeyClassification (line 256) ... ok
-test packages\settings-catalogue\src\declaration\interface_setting_identifiers.rs - declaration::interface_setting_identifiers::SettingIdentifier (line 158) ... ok
-test packages\settings-catalogue\src\document_codec\interface.rs - document_codec::interface::SettingsDocumentKind (line 84) ... ok
+running 19 tests
+test packages\signature-port\src\call\interface.rs - call::interface::SignatureCallDeps (line 21) ... ok
+test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureIdentifier (line 242) ... ok
+test packages\signature-port\src\acceptance\mod.rs - acceptance::accept_signature_forms (line 310) ... ok
+test packages\signature-port\src\acceptance\interface.rs - acceptance::interface::SignatureSigningCustodyForm (line 45) ... ok
+test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureSignInputSlot (line 350) ... ok
+test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureLayerRole (line 440) ... ok
+test packages\signature-port\src\acceptance\interface.rs - acceptance::interface::SignatureEmittedOutputForm (line 191) ... ok
+test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureByteWidthBounds (line 155) ... ok
+test packages\signature-port\src\call\interface.rs - call::interface::SignatureCallInput (line 289) ... ok
+test packages\signature-port\src\declaration\interface_plan_and_forms.rs - declaration::interface_plan_and_forms::SignatureStagePlanParamsFromTypedParams (line 79) ... ok
+test packages\signature-port\src\declaration\interface_error.rs - declaration::interface_error::SignatureDeclarationError (line 30) ... ok
+test packages\signature-port\src\declaration\interface_plan_and_forms.rs - declaration::interface_plan_and_forms::SignatureSchemeDeclarationForms (line 252) ... ok
+test packages\signature-port\src\declaration\interface_products.rs - declaration::interface_products::SignatureMemberDeclaration (line 432) ... ok
+test packages\signature-port\src\declaration\interface_products.rs - declaration::interface_products::SingleUseSigningMaterial (line 98) ... ok
+test packages\signature-port\src\error\interface.rs - error::interface::SignatureDisposition (line 37) ... ok
+test packages\signature-port\src\error\interface.rs - error::interface::SignatureError (line 352) ... ok
+test packages\signature-port\src\port\interface.rs - port::interface::SignatureSignPayload (line 35) ... ok
+test packages\signature-port\src\error\mod.rs - error::SignatureError::new (line 199) ... ok
+test packages\signature-port\src\port\interface.rs - port::interface::ISignaturePort (line 166) ... ok
 
-test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
-all doctests ran in 5.47s; merged doctests compilation took 5.21s
+all doctests ran in 2.32s; merged doctests compilation took 2.17s

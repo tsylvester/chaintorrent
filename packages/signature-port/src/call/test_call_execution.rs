@@ -46,7 +46,7 @@ use super::{
     build_signature_call_params, build_signature_call_payload, call_signature,
 };
 
-/// Covers: CR-03@v2, BRANCH-CALL-SIGN-SUCCESS, BRANCH-CALL-VERIFY-SUCCESS
+/// Covers: CR-03@v3, BRANCH-CALL-SIGN-SUCCESS@v2, BRANCH-CALL-VERIFY-SUCCESS@v2
 /// Contract: call_signature delegates valid Sign and Verify calls across Send futures to the selected &dyn ISignaturePort member, wraps DigitalSignatureProduct and signature-byte-free SignatureVerificationProduct, and emits structured tracing::info! outcome events in the signature_call span.
 /// Arrange: SignatureCallDeps with all eight reference members, CompositeMlDsa87P384 SingleUse Sign input and aligned Verify input, and telemetry_capture::capture::arm on a spawned worker thread.
 /// Act: spawn a worker thread, arm telemetry_capture::capture::arm, invoke and poll Sign and Verify via call_signature, finish the CaptureGuard, and return the emitted forms and CapturedTelemetry.
@@ -204,7 +204,7 @@ fn call_signature_executes_send_sign_and_verify_futures_and_emits_info_telemetry
     Ok(())
 } // call_signature_executes_send_sign_and_verify_futures_and_emits_info_telemetry
 
-/// Covers: CR-03@v2, BRANCH-CALL-MEMBER-ERROR-SURFACED
+/// Covers: CR-03@v3, BRANCH-CALL-MEMBER-ERROR-SURFACED@v2
 /// Contract: call_signature surfaces member Sign and Verify errors unchanged (preserving downcast_member_source, stage_idempotency_key, and SingleUseSigningMaterial move recovery) and emits secret-free tracing::warn! telemetry including RefusalDetail fields.
 /// Arrange: MlDsa87 ReferenceSignaturePort configured with SimulateHedgedEntropyPreEffectFailure on SingleUse Sign, plus a ReplayedFailure-emitting ISignaturePort double on Verify.
 /// Act: arm telemetry_capture::capture::arm on the current thread, invoke call_signature against both ports, and finish the CaptureGuard.

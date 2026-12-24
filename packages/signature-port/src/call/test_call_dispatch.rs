@@ -40,7 +40,7 @@ use super::{
     build_signature_call_payload, call_signature,
 };
 
-/// Covers: CR-03@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: CR-03@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
 /// Contract: call_signature refuses an unselected SignatureIdentifier with PreEffectFailure (UnselectedIdentifier) attributed to the widened StageIdempotencyKey, recovers unconsumed SingleUseSigningMaterial on Sign, and emits a secret-free tracing::warn! event inside the signature_call span.
 /// Arrange: empty SignatureCallDeps, SingleUseSigningMaterial carrying ASCII secret marker bytes for Sign, Verify payload, and ExecutionStageIdempotencyKey under InnerFamilyCall.
 /// Act: arm telemetry_capture::capture::arm on the current thread, invoke call_signature for Sign and Verify, and finish the CaptureGuard.
@@ -220,7 +220,7 @@ fn call_signature_refuses_unselected_identifier_preserving_single_use_and_teleme
     Ok(())
 } // call_signature_refuses_unselected_identifier_preserving_single_use_and_telemetry
 
-/// Covers: CR-03@v2, BRANCH-CALL-OPERATION-OR-SLOT-FORM-REFUSED
+/// Covers: CR-03@v3, BRANCH-CALL-OPERATION-OR-SLOT-FORM-REFUSED@v2
 /// Contract: call_signature refuses operation mismatches and slot-form incompatibilities (including X33 zero Secp256k1 rotation authority, LC08 layer scoping, SecretMaterialKind mismatch, MessageTranscript disagreement, and DigitalSignature scheme/isolation mismatch) ahead of port delegation as ValueRefusal (ReceiptFormRefusal), preserving SingleUseSigningMaterial on Sign and emitting tracing::warn! with expected_slot.
 /// Arrange: SignatureCallDeps registering all eight reference members, plus Sign and Verify cases violating each pre-dispatch rule.
 /// Act: arm telemetry_capture::capture::arm on the current thread, invoke call_signature across all pre-dispatch refusal cases, and finish the CaptureGuard.

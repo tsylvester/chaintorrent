@@ -65,7 +65,7 @@ fn expect_consumer_violation(
     Ok(err)
 }
 
-/// Covers: CR-03@v2, BRANCH-CONSUMER-CONTRACT-PRECONDITION-OR-FIXTURE-INVALID
+/// Covers: CR-03@v3, BRANCH-CONSUMER-CONTRACT-PRECONDITION-OR-FIXTURE-INVALID
 /// Contract: run_signature_consumer_contract refuses zero or oversize proptest_cases_per_form, unregistered target members, incomplete or extra keypair_fixtures keys, malformed fixture encodings (reason: Some), and cross-product commitment mismatches (reason: None) ahead of consumer contract execution.
 /// Arrange: valid deps and Secp256k1 declaration paired with each invalid precondition or fixture variation.
 /// Act: invoke run_signature_consumer_contract on each invalid case.
@@ -213,7 +213,7 @@ fn consumer_contract_runner_refuses_invalid_preconditions_and_keypair_fixtures()
     Ok(())
 } // consumer_contract_runner_refuses_invalid_preconditions_and_keypair_fixtures
 
-/// Covers: CR-03@v2, BRANCH-CONSUMER-CONTRACT-ACCEPTANCE-OR-REFUSAL-VIOLATION
+/// Covers: CR-03@v3, BRANCH-CONSUMER-CONTRACT-ACCEPTANCE-OR-REFUSAL-VIOLATION
 /// Contract: run_signature_consumer_contract detects accepted-path failures, outside-bound acceptances, malformed-encoding acceptances, wrong refusal dispositions, and lost SingleUseSigningMaterial recovery, synchronously shrinking failing proptest draws into Some(SignatureContractRegressionCase::Consumer(...)).
 /// Arrange: Ed25519 ReferenceSignaturePort instances configured with FailSignWhenMessageAtLeastBytes(4), AcceptOutsideContextBounds, AcceptMalformedInputsWithDefaultOutput, ReturnPreEffectOnMalformedInsteadOfValueRefusal, and DropSingleUseMaterialOnSignRefusal.
 /// Act: invoke run_signature_consumer_contract against each faulty member.
@@ -427,7 +427,7 @@ fn consumer_contract_runner_detects_and_shrinks_acceptance_bounds_and_refusal_vi
     Ok(())
 } // consumer_contract_runner_detects_and_shrinks_acceptance_bounds_and_refusal_violations
 
-/// Covers: CR-03@v2, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-PASS@v2
+/// Covers: CR-03@v3, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-PASS@v2
 /// Contract: run_signature_consumer_contract executes Send futures across persisted consumer regressions (accepted, outside-bounds, and malformed with duplicates) and full consumer phases across PQ, composite, secp256k1 (X33), and P256 (LC08) members, accumulating all five counters via saturating_add.
 /// Arrange: SignatureCallDeps registering all eight reference members, persisted consumer regressions for Secp256k1, and runner configs for MlDsa87, CompositeMlDsa87P384, Secp256k1, and P256.
 /// Act: invoke run_signature_consumer_contract on a spawned thread for Secp256k1 and on the test thread for MlDsa87, CompositeMlDsa87P384, and P256.

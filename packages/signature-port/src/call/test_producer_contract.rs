@@ -39,7 +39,7 @@ use super::{
     run_signature_producer_contract,
 };
 
-/// Covers: CR-03@v2, BRANCH-PRODUCER-CONTRACT-PRECONDITION-OR-FIXTURE-INVALID
+/// Covers: CR-03@v3, BRANCH-PRODUCER-CONTRACT-PRECONDITION-OR-FIXTURE-INVALID
 /// Contract: run_signature_producer_contract refuses zero or oversize proptest_cases_per_form, unregistered target members, incomplete or extra keypair_fixtures keys, malformed fixture encodings (reason: Some), and cross-product key-commitment mismatches (reason: None) ahead of contract sample execution.
 /// Arrange: valid deps and runner params paired with each invalid precondition or fixture variation.
 /// Act: invoke run_signature_producer_contract on each invalid case.
@@ -211,7 +211,7 @@ fn producer_contract_runner_refuses_invalid_preconditions_and_keypair_fixtures()
     Ok(())
 } // producer_contract_runner_refuses_invalid_preconditions_and_keypair_fixtures
 
-/// Covers: CR-03@v2, BRANCH-PRODUCER-CONTRACT-OUTPUT-VIOLATION
+/// Covers: CR-03@v3, BRANCH-PRODUCER-CONTRACT-OUTPUT-VIOLATION
 /// Contract: run_signature_producer_contract detects call failures, wrong output form descriptors, and broken commitment inheritance, synchronously shrinking failing proptest samples via ValueTree::{simplify, complicate} into Some(SignatureContractRegressionCase::Producer(...)).
 /// Arrange: Ed25519 ReferenceSignaturePort instances configured with FailSignWhenMessageAtLeastBytes(600), FailVerifyWhenMessageAtLeastBytes(600), EmitWrongSchemeSignatureOutput, and EmitCorruptSignatureWireBytes.
 /// Act: invoke run_signature_producer_contract against each faulty member.
@@ -455,7 +455,7 @@ fn producer_contract_runner_detects_and_synchronously_shrinks_output_violations(
     Ok(())
 } // producer_contract_runner_detects_and_synchronously_shrinks_output_violations
 
-/// Covers: CR-03@v2, BRANCH-PRODUCER-CONTRACT-ALL-CHECKS-PASS
+/// Covers: CR-03@v3, BRANCH-PRODUCER-CONTRACT-ALL-CHECKS-PASS
 /// Contract: run_signature_producer_contract executes Send futures across persisted regressions (with duplicate entries permitted) and seeded proptest Sign (Persistent + SingleUse) and Verify samples across PQ, composite, secp256k1, and NIST members, accumulating counters via saturating_add.
 /// Arrange: SignatureCallDeps registering all eight reference members, persisted duplicate Sign and Verify regression cases for MlDsa87, and runner configs for MlDsa87, CompositeMlDsa87P384, Secp256k1, and P256.
 /// Act: invoke run_signature_producer_contract on a spawned thread for MlDsa87 and on the test thread for CompositeMlDsa87P384, Secp256k1, and P256.
