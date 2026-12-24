@@ -1,3 +1,6 @@
-    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\packages\telemetry-capture)
-    Checking adapter-clock-os v0.1.0 (I:\Coding\ChainTorrent\packages\adapter-clock-os)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.94s
+    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-1\packages\telemetry-capture)
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-1\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-1\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-1\packages\protocol-products)
+    Checking storage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-1\packages\storage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 32.65s
