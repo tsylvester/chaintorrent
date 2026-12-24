@@ -105,9 +105,9 @@
 //!   - `AdmitPlanDocumentParams { pub byte_ceiling: PlanDocumentByteCeiling, pub admitted_versions: BTreeSet<PlanDocumentVersion> }` (`Clone`, `Debug`, `PartialEq`, `Eq`, omitting `Default`).
 //!   - `AdmitPlanDocumentPayload<'a> { pub raw_document_bytes: &'a [u8] }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, omitting `Default`).
 //!   - Emits secret-free `tracing` spans and structured events recording admitted byte length, schema version spelling, stage/edge counts, reached-bound refusals naming the governing `byte_ceiling` setting, or typed refusal section/family/recovery-action identifiers without ever logging raw JSON document bytes, parameter values, or unvalidated untrusted spellings; `#[cfg(test)]` instrumentation assertions capture and verify all spans and events exclusively through `telemetry_capture::capture` (`telemetry-capture` in `[dev-dependencies]` with `features = ["test-support"]`, zero local `tracing::Subscriber`, `set_global_default`/`set_default`/`with_default`/`rebuild_interest_cache`, or local capture harness).
-//! - `#[cfg(any(test, feature = "test-support"))]` builders, deterministic canonical JSON serializer, shrinking malformed-intake generators, and coverage-guided fuzz target (`XA-01`):
-//!   - `Option`-override builders for every owned struct and parameter struct (`PlanDocumentByteCeilingPresetParams`, `PlanDocumentByteCeilingParams`, `PlanDocumentByteCeiling`, `PlanNameConstructorParams`, `PlanName`, `StageParameterKeyConstructorParams`, `StageParameterKey`, `BoundedPlanTextConstructorParams`, `BoundedPlanText`, `MemberSpellingAdmissionParams`, `AdmittedPlanCompatibilityBinding`, `AdmittedPlanStage`, `AdmittedPlanEdge`, `AdmittedPlanDocument`, `AdmitPlanDocumentDeps`, `AdmitPlanDocumentParams`, `AdmitPlanDocumentPayload`), taking borrowed fields (`member_spelling: &'a str` on `MemberSpellingAdmissionParams<'a>` and `raw_document_bytes: &'a [u8]` on `AdmitPlanDocumentPayload<'a>`) as leading builder parameters ahead of overrides.
-//!   - Deterministic test JSON encoder `render_admitted_plan_document_json_for_test` and `proptest`-backed shrinking malformed-intake generator `generate_malformed_plan_document_inputs` exercising oversized byte slices, invalid UTF-8/JSON syntax, duplicate JSON object keys (including Unicode-escaped duplicates), missing/malformed/unsupported `schema_version`, unknown fields, empty/over-ceiling `stages`, duplicate `stage_id`s, unknown `family` and `member` spellings across all `46` families, malformed `parameters`, malformed/duplicate-target `edges`, invalid `compatibility_suite` bindings, and malformed/over-deep `member_settings`.
+//! - `#[cfg(any(test, feature = "test-support"))]` builders, standalone function mock, `46`-family enumerator, deterministic canonical JSON serializer, shrinking malformed-intake generators, and coverage-guided fuzz target (`XA-01`):
+//!   - `Option`-override builders for every owned struct and parameter struct (`PlanDocumentByteCeilingPresetParams`, `PlanDocumentByteCeilingParams`, `PlanDocumentByteCeiling`, `PlanNameConstructorParams`, `PlanName`, `StageParameterKeyConstructorParams`, `StageParameterKey`, `BoundedPlanTextConstructorParams`, `BoundedPlanText`, `MemberSpellingAdmissionParams`, `AdmittedPlanCompatibilityBinding`, `AdmittedPlanStage`, `AdmittedPlanEdge`, `AdmittedPlanDocument`, `AdmitPlanDocumentDeps`, `AdmitPlanDocumentParams`, `AdmitPlanDocumentPayload`), taking borrowed fields (`member_spelling: &'a str` on `MemberSpellingAdmissionParams<'a>` and `raw_document_bytes: &'a [u8]` on `AdmitPlanDocumentPayload<'a>`) as leading builder parameters ahead of overrides, plus standalone function mock `mock_admit_plan_document` matching `AdmitPlanDocumentFn` with zero extra parameters and total enumerator `all_46_family_member_selections`.
+//!   - Deterministic test JSON encoder `render_admitted_plan_document_json_for_test` and `proptest`-backed shrinking malformed-intake fixtures and generators (`MalformedPlanDocumentInput`, `persisted_plan_intake_regression_inputs`, `malformed_plan_document_input_strategy`, and `generate_malformed_plan_document_inputs`) exercising oversized byte slices, invalid UTF-8/JSON syntax, duplicate JSON object keys (including Unicode-escaped duplicates), missing/malformed/unsupported `schema_version`, unknown fields, empty/over-ceiling `stages`, duplicate `stage_id`s, unknown `family` and `member` spellings across all `46` families, malformed `parameters`, malformed/duplicate-target `edges`, invalid `compatibility_suite` bindings, and malformed/over-deep `member_settings`.
 //!   - Coverage-guided fuzz target `packages/plan-orchestrator/fuzz/fuzz_targets/plan_intake.rs` (`packages/plan-orchestrator/fuzz/Cargo.toml`) seeded from `generate_malformed_plan_document_inputs` with reduced failing inputs persisted as unit-test regression fixtures.
 //!
 //! Requirements:
@@ -170,7 +170,8 @@
 //! - `BRANCH-INTAKE-MISSING-SCHEMA-VERSION`: Condition: root JSON object omits `"schema_version"`. Decision: refuses missing schema version fail-closed via `ConfigurationRefusal::from_intake`; emits a secret-free `tracing` refusal event. Dependency: `ConfigurationRefusal::from_intake` and `tracing`. Outcome: returns `Err(ConfigurationRefusal)` carrying `ValidatedIntakeConfigurationRefusalDetail::MissingSchemaVersion`.
 //! - `BRANCH-INTAKE-MALFORMED-SCHEMA-VERSION`: Condition: root `"schema_version"` is present with a non-string JSON value (null, boolean, number, array, or object). Decision: refuses non-string schema version via `ConfigurationRefusal::from_intake`; emits a secret-free `tracing` refusal event. Dependency: `ConfigurationRefusal::from_intake` and `tracing`. Outcome: returns `Err(ConfigurationRefusal)` carrying `ValidatedIntakeConfigurationRefusalDetail::MalformedStructure { section: ConfigurationSectionKind::SchemaVersion, stage_id: None }`.
 //! - `BRANCH-INTAKE-UNSUPPORTED-SCHEMA-VERSION`: Condition: root `"schema_version"` is a JSON string rejected by `PlanDocumentVersion::try_from_name` or absent from `params.admitted_versions`. Decision: refuses unsupported schema version fail-closed via `ConfigurationRefusal::from_intake` without echoing untrusted text; emits a secret-free `tracing` refusal event. Dependency: `PlanDocumentVersion::try_from_name`, `ConfigurationRefusal::from_intake`, and `tracing`. Outcome: returns `Err(ConfigurationRefusal)` carrying `ValidatedIntakeConfigurationRefusalDetail::UnsupportedSchemaVersion { declared_version_byte_length }`.
-//! - `BRANCH-INTAKE-COMPATIBILITY-SUITE-INVALID`: Condition: optional root `"compatibility_suite"` is present and is non-object, carries an unknown key, omits a required suite identifier, carries a non-string or unrecognized spelling for any [`protocol_products::compatibility_suite`] identifier (`ReleaseCompatibilitySetFormDescriptor`, `CompatibilityStatementFormDescriptor`, `SuiteChainFormsIdentifier`, `SuiteKemConstructionIdentifier`, `SuiteEnvelopeConstructionIdentifier`, `SuiteProofConstructionIdentifier`, `SuitePayloadCipherIdentifier`, `SuiteKdfIdentifier`, `SuiteCanonicalCodecIdentifier`, `SuiteHashToScalarIdentifier`, `SuiteTargetGroupEncodingIdentifier`), supplies pairing collaborators on `PurePostQuantumLattice`, omits them on `HybridDualCombiner`/`ClassicalPairingLaunch`, or fails `release_set_form.admits_statement_form(statement_form)`.
+//! - `BRANCH-INTAKE-COMPATIBILITY-SUITE-INVALID`: Condition: optional root `"compatibility_suite"` is present and is non-object, carries an unknown key outside `{ "release_set_form", "statement_form", "chain_forms", "kem", "envelope", "proof", "payload_cipher", "kdf", "canonical_codec", "hash_to_scalar", "target_group_encoding" }`, omits a required suite identifier (`"release_set_form"`, `"statement_form"`, `"chain_forms"`, `"kem"`, `"envelope"`, `"proof"`, `"payload_cipher"`, `"kdf"`, `"canonical_codec"`), or fails `release_set_form.admits_statement_form(statement_form)`.
+//!   Also selected when any [`protocol_products::compatibility_suite`] identifier (`ReleaseCompatibilitySetFormDescriptor`, `CompatibilityStatementFormDescriptor`, `SuiteChainFormsIdentifier`, `SuiteKemConstructionIdentifier`, `SuiteEnvelopeConstructionIdentifier`, `SuiteProofConstructionIdentifier`, `SuitePayloadCipherIdentifier`, `SuiteKdfIdentifier`, `SuiteCanonicalCodecIdentifier`, `SuiteHashToScalarIdentifier`, `SuiteTargetGroupEncodingIdentifier`) carries a non-string or unrecognized spelling, supplies `"hash_to_scalar"` or `"target_group_encoding"` on `PurePostQuantumLattice`, or omits either on `HybridDualCombiner`/`ClassicalPairingLaunch`.
 //!   Decision: refuses incompatible or malformed suite binding fail-closed via `ConfigurationRefusal::from_intake`; emits a secret-free `tracing` refusal event. Dependency: [`protocol_products::compatibility_suite`] `try_from_name` admissions, `ReleaseCompatibilitySetFormDescriptor::admits_statement_form`, `ConfigurationRefusal::from_intake`, and `tracing`. Outcome: returns `Err(ConfigurationRefusal)` carrying `ValidatedIntakeConfigurationRefusalDetail::MalformedStructure { section: ConfigurationSectionKind::RootObject, stage_id: None }`.
 //! - `BRANCH-INTAKE-STAGES-SECTION-MALFORMED`: Condition: root `"stages"` is missing, is not a JSON array, is empty, or has length exceeding `MAX_PLAN_STAGES` (`128`). Decision: refuses missing, empty, or over-ceiling stage list via `ConfigurationRefusal::from_intake`; emits a secret-free `tracing` refusal event. Dependency: `ConfigurationRefusal::from_intake` and `tracing`. Outcome: returns `Err(ConfigurationRefusal)` carrying `ValidatedIntakeConfigurationRefusalDetail::MalformedStructure { section: ConfigurationSectionKind::Stages, stage_id: None }`.
 //! - `BRANCH-INTAKE-STAGE-ENTRY-MALFORMED`: Condition: an element of `"stages"` is not a JSON object, carries an unknown key outside `{ "stage_id", "family", "member", "parameters" }`, omits or supplies a non-string/invalid `"stage_id"` (`StageId::try_new`), or omits or supplies a non-string `"family"` or `"member"`. Decision: refuses malformed stage entry via `ConfigurationRefusal::from_intake` carrying `Some(stage_id)` once `stage_id` is admitted or `None` before `stage_id` is admitted; emits a secret-free `tracing` refusal event. Dependency: `StageId::try_new`, `ConfigurationRefusal::from_intake`, and `tracing`. Outcome: returns `Err(ConfigurationRefusal)` carrying `ValidatedIntakeConfigurationRefusalDetail::MalformedStructure { section: ConfigurationSectionKind::StageEntry, stage_id }`.
@@ -187,3 +188,168 @@
 //!
 //! Branches (`AdmittedPlanDocument` accessors):
 //! - `BRANCH-ADMITTED-PLAN-ACCESSORS`: Condition: `AdmittedPlanDocument` is queried via `admitted_byte_length`, `schema_version`, `plan_name`, `compatibility_suite`, `stages`, `stage`, `edges`, `member_settings`, or `member_settings_for_stage`. Decision: returns copy or shared-reference views of the private validated fields (`BTreeMap::get` for `stage` and `member_settings_for_stage`) without exposing mutable internals or `serde_json::Value`. Dependency: `BTreeMap::get`. Outcome: returns `AdmittedDocumentByteLength`, `PlanDocumentVersion`, `&PlanName`, `Option<AdmittedPlanCompatibilityBinding>`, `&AdmittedStageMap`, `Option<&AdmittedPlanStage>`, `&AdmittedEdgeSet`, `&MemberSettingsMap`, or `Option<&StageSettingsMap>`.
+
+mod intake;
+mod interface;
+mod interface_document;
+mod interface_selection;
+mod json_scan;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_generators;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_render;
+mod narrow_edges_and_settings;
+mod narrow_sections;
+mod primitives;
+mod selection;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_intake_stages;
+#[cfg(test)]
+mod test_intake_stages_edges_settings;
+#[cfg(test)]
+mod test_intake_structure;
+#[cfg(test)]
+mod test_intake_telemetry_and_properties;
+#[cfg(test)]
+mod test_member_selection;
+
+pub use self::interface::{
+    BoundedPlanText, BoundedPlanTextConstructorParams, BoundedPlanTextReturn,
+    DEFAULT_MAX_PLAN_DOCUMENT_BYTES, MAX_MEMBER_SETTINGS_ENTRY_COUNT,
+    MAX_MEMBER_SETTINGS_NESTING_DEPTH, MAX_MEMBER_SETTINGS_SECTIONS, MAX_PLAN_EDGES,
+    MAX_PLAN_NAME_BYTE_LENGTH, MAX_PLAN_STAGES, MAX_STAGE_PARAMETER_ENTRIES,
+    MAX_STAGE_PARAMETER_KEY_BYTE_LENGTH, MAX_STAGE_PARAMETER_LIST_ITEMS,
+    MAX_STAGE_PARAMETER_STRING_BYTE_LENGTH, MIN_PLAN_DOCUMENT_BYTE_CEILING,
+    PlanDocumentByteCeiling, PlanDocumentByteCeilingParams, PlanDocumentByteCeilingPreset,
+    PlanDocumentByteCeilingPresetParams, PlanDocumentByteCeilingReturn, PlanDocumentVersion,
+    PlanDocumentVersionAdmissionReturn, PlanIntakePrimitiveError, PlanName,
+    PlanNameConstructorParams, PlanNameReturn, StageParameterKey,
+    StageParameterKeyConstructorParams, StageParameterKeyReturn,
+};
+pub use self::interface_document::{
+    AdmitPlanDocumentDeps, AdmitPlanDocumentFn, AdmitPlanDocumentParams, AdmitPlanDocumentPayload,
+    AdmitPlanDocumentReturn, AdmittedEdgeSet, AdmittedPlanCompatibilityBinding,
+    AdmittedPlanDocument, AdmittedPlanEdge, AdmittedPlanStage, AdmittedStageMap, MemberSettingsMap,
+    NarrowedPlanScalar, NarrowedPlanValue, NarrowedSettingsValue, PlanCompatibilityReleaseBinding,
+    StageParameterMap, StageSettingsMap,
+};
+pub use self::interface_selection::{
+    AdmittedMemberSelection, MemberSpellingAdmissionParams, MemberSpellingAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitPlanDocumentDepsOverrides, AdmitPlanDocumentParamsOverrides,
+    AdmitPlanDocumentPayloadOverrides, AdmittedPlanCompatibilityBindingOverrides,
+    AdmittedPlanDocumentOverrides, AdmittedPlanEdgeOverrides, AdmittedPlanStageOverrides,
+    BoundedPlanTextConstructorParamsOverrides, MemberSpellingAdmissionParamsOverrides,
+    PlanDocumentByteCeilingParamsOverrides, PlanDocumentByteCeilingPresetParamsOverrides,
+    PlanNameConstructorParamsOverrides, StageParameterKeyConstructorParamsOverrides,
+    all_46_family_member_selections, build_admit_plan_document_deps,
+    build_admit_plan_document_params, build_admit_plan_document_payload,
+    build_admitted_plan_compatibility_binding, build_admitted_plan_document,
+    build_admitted_plan_edge, build_admitted_plan_stage, build_bounded_plan_text,
+    build_bounded_plan_text_constructor_params, build_member_spelling_admission_params,
+    build_plan_document_byte_ceiling, build_plan_document_byte_ceiling_params,
+    build_plan_document_byte_ceiling_preset_params, build_plan_name,
+    build_plan_name_constructor_params, build_stage_parameter_key,
+    build_stage_parameter_key_constructor_params, mock_admit_plan_document,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_generators::{
+    MalformedPlanDocumentInput, generate_malformed_plan_document_inputs,
+    malformed_plan_document_input_strategy, persisted_plan_intake_regression_inputs,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_render::render_admitted_plan_document_json_for_test;
+
+/// Admits and narrows an untrusted raw JSON plan document ahead of Phase (3) DAG folding (`XA-01`, `IC-05`, `IC-09`).
+///
+/// Enforces the pre-parse byte ceiling before `serde_json::from_slice`, rejects duplicate JSON object
+/// keys (including Unicode-escaped duplicates), admits additive schema versions, validates optional
+/// `compatibility_suite` bindings, admits member spellings across all `46` upstream family ports, and
+/// narrows every stage parameter and operational settings section so zero `serde_json::Value` values
+/// escape into downstream modules.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, IC-05, BRANCH-INTAKE-ADMITTED, BRANCH-ADMITTED-PLAN-ACCESSORS
+/// // Contract: admit_plan_document narrows a canonical v1 JSON plan document into AdmittedPlanDocument exposing validated accessors.
+/// // Arrange: AdmitPlanDocumentDeps, Standard byte ceiling with {V1}, and a minimal valid v1 JSON plan selecting chain::base.
+/// // Act: invoke admit_plan_document and inspect admitted_byte_length(), schema_version(), plan_name(), stages(), and edges().
+/// // Assert: returns Ok with exact byte length, PlanDocumentVersion::V1, "demo_plan", one stage selecting Chain(Base), and zero edges.
+/// use std::collections::BTreeSet;
+/// use chain_port::ledger_views::ChainIdentifier;
+/// use plan_orchestrator::plan_intake::{
+///     AdmitPlanDocumentDeps, AdmitPlanDocumentParams, AdmitPlanDocumentPayload,
+///     AdmittedMemberSelection, PlanDocumentByteCeiling, PlanDocumentByteCeilingPreset,
+///     PlanDocumentByteCeilingPresetParams, PlanDocumentVersion, admit_plan_document,
+/// };
+///
+/// // Arrange
+/// let raw = br#"{"schema_version":"v1","plan_name":"demo_plan","stages":[{"stage_id":"stage_chain","family":"chain","member":"base","parameters":{"confirmations":2}}],"edges":[]}"#;
+/// let deps = AdmitPlanDocumentDeps {};
+/// let mut admitted_versions = BTreeSet::new();
+/// admitted_versions.insert(PlanDocumentVersion::V1);
+/// let params = AdmitPlanDocumentParams {
+///     byte_ceiling: PlanDocumentByteCeiling::from_preset(PlanDocumentByteCeilingPresetParams {
+///         preset: PlanDocumentByteCeilingPreset::Standard,
+///     }),
+///     admitted_versions,
+/// };
+/// let payload = AdmitPlanDocumentPayload {
+///     raw_document_bytes: raw,
+/// };
+///
+/// // Act
+/// let document = admit_plan_document(&deps, params, payload)?;
+///
+/// // Assert
+/// assert_eq!(document.admitted_byte_length().actual_byte_length(), raw.len());
+/// assert_eq!(document.schema_version(), PlanDocumentVersion::V1);
+/// assert_eq!(document.plan_name().as_str(), "demo_plan");
+/// assert_eq!(document.stages().len(), 1);
+/// assert!(document.edges().is_empty());
+/// let stage = document.stages().values().next().expect("one admitted stage");
+/// assert_eq!(stage.selection, AdmittedMemberSelection::Chain(ChainIdentifier::Base));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn admit_plan_document(
+    _deps: &AdmitPlanDocumentDeps,
+    params: AdmitPlanDocumentParams,
+    payload: AdmitPlanDocumentPayload<'_>,
+) -> AdmitPlanDocumentReturn {
+    let span = tracing::info_span!(
+        target: "plan_orchestrator::plan_intake",
+        "admit_plan_document",
+        byte_ceiling = params.byte_ceiling.as_usize(),
+        raw_byte_length = payload.raw_document_bytes.len(),
+        admitted_version_count = params.admitted_versions.len(),
+    );
+    let _entered = span.enter();
+
+    match intake::admit_plan_document_inner(params, payload) {
+        Ok(document) => {
+            tracing::info!(
+                target: "plan_orchestrator::plan_intake",
+                admitted_byte_length = document.admitted_byte_length().actual_byte_length(),
+                byte_ceiling = document.admitted_byte_length().max_byte_length(),
+                schema_version = document.schema_version().name(),
+                stage_count = document.stages().len(),
+                edge_count = document.edges().len(),
+                member_settings_count = document.member_settings().len(),
+                has_compatibility_suite = document.compatibility_suite().is_some(),
+                "plan document admitted"
+            );
+            Ok(document)
+        }
+        Err(refusal) => {
+            intake::emit_intake_refusal_event(&refusal);
+            Err(refusal)
+        }
+    }
+}

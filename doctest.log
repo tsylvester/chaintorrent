@@ -1,13 +1,14 @@
-   Compiling concrete-cipher-aes-256-ctr v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-9\packages\concrete-cipher-aes-256-ctr)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.24s
-   Doc-tests concrete_cipher_aes_256_ctr
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
+   Doc-tests plan_orchestrator
 
-running 4 tests
-test packages\concrete-cipher-aes-256-ctr\src\error\interface.rs - error::interface::Aes256CtrErrorKind (line 27) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\error\interface.rs - error::interface::Aes256CtrError (line 228) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\error\interface.rs - error::interface::Aes256CtrErrorReason (line 96) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\error\interface.rs - error::interface::Aes256CtrError (line 319) ... ok
+running 6 tests
+test packages\plan-orchestrator\src\plan_intake\interface.rs - plan_intake::interface::PlanName (line 231) ... ok
+test packages\plan-orchestrator\src\plan_intake\mod.rs - plan_intake::admit_plan_document (line 279) ... ok
+test packages\plan-orchestrator\src\plan_intake\interface_document.rs - plan_intake::interface_document::PlanCompatibilityReleaseBinding (line 23) ... ok
+test packages\plan-orchestrator\src\plan_intake\interface.rs - plan_intake::interface::PlanDocumentByteCeiling (line 185) ... ok
+test packages\plan-orchestrator\src\plan_intake\interface.rs - plan_intake::interface::PlanDocumentVersion (line 115) ... ok
+test packages\plan-orchestrator\src\plan_intake\interface_selection.rs - plan_intake::interface_selection::AdmittedMemberSelection (line 56) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.02s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.02s
 
-all doctests ran in 1.99s; merged doctests compilation took 1.83s
+all doctests ran in 9.33s; merged doctests compilation took 9.12s
