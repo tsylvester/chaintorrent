@@ -1,13 +1,11 @@
-//! Unit tests for closed settings identifiers, `Aes256GcmAtRestSettings` accessors and context-form projections, `Aes256GcmAtRestSettingsError` diagnostics and `Error::source`, `test-support` builders/invalidators/mocks, and persisted regression replay (`CR-07`, `IW-05`).
+//! Unit tests for closed settings identifiers, `Aes256GcmAtRestSettings` accessors and context-form projections, `test-support` builders/invalidators/mocks, and persisted regression replay (`CR-07`, `IW-05`).
 
 use std::collections::BTreeSet;
-use std::error::Error;
 use std::time::Duration;
 
 use at_rest_cipher_port::declaration::{
-    AtRestCipherDeclarationError, AtRestCipherDomain, AtRestCipherIdentifier,
-    AtRestCipherOperation, AtRestContextFormDescriptor, AtRestCustodyPurpose, DeviceCustodyRole,
-    MAX_AT_REST_PLAINTEXT_BYTES, MIN_AT_REST_PLAINTEXT_BYTES,
+    AtRestCipherIdentifier, AtRestCipherOperation, AtRestContextFormDescriptor,
+    AtRestCustodyPurpose, DeviceCustodyRole,
 };
 
 use super::{
@@ -19,18 +17,14 @@ use super::{
     Aes256GcmAtRestSettingsOverrides, Aes256GcmAtRestSettingsSchemaVersion,
     Aes256GcmSettingsRegressionCaseOverrides, DEFAULT_AES_256_GCM_CALL_DEADLINE_MILLIS,
     DEFAULT_AES_256_GCM_MANAGED_KEY_SLOTS, DEFAULT_AES_256_GCM_MAX_PLAINTEXT_BYTES,
-    MAX_AES_256_GCM_CALL_DEADLINE_MILLIS, MAX_AES_256_GCM_MANAGED_KEY_SLOTS,
     MAX_AES_256_GCM_SETTINGS_DOCUMENT_BYTES, MAX_AES_256_GCM_SETTINGS_IDENTIFIER_TEXT_BYTES,
-    MAX_AES_256_GCM_SETTINGS_OBJECT_KEYS, MIN_AES_256_GCM_CALL_DEADLINE_MILLIS,
-    MIN_AES_256_GCM_MANAGED_KEY_SLOTS, admit_aes_256_gcm_at_rest_settings,
+    MAX_AES_256_GCM_SETTINGS_OBJECT_KEYS, admit_aes_256_gcm_at_rest_settings,
     build_admit_aes_256_gcm_at_rest_settings_deps, build_admit_aes_256_gcm_at_rest_settings_params,
     build_admit_aes_256_gcm_at_rest_settings_payload,
     build_admit_aes_256_gcm_at_rest_settings_success_return, build_aes_256_gcm_at_rest_settings,
     build_aes_256_gcm_settings_regression_case, build_valid_aes_256_gcm_settings_json,
     invalidate_admit_aes_256_gcm_at_rest_settings_payload, mock_admit_aes_256_gcm_at_rest_settings,
 };
-
-fn assert_error_is_send_sync_static<E: Error + Send + Sync + 'static>() {}
 
 /// Covers: CR-07@v2, BRANCH-SETTINGS-IDENTIFIER-SPELLING, BRANCH-SETTINGS-IDENTIFIER-ADMIT-KNOWN
 /// Contract: every closed variant of Aes256GcmAtRestSettingsSchemaVersion, Aes256GcmAtRestSettingsField, and Aes256GcmAtRestSettingsJsonType exposes distinct lowercase snake-case spellings, strictly ascending Ord matching ALL, and lossless try_from_name/try_from_version_number/TryFrom admission.
@@ -363,118 +357,6 @@ fn admitted_settings_project_accessors_operations_and_context_forms_accurately()
         );
     }
 } // admitted_settings_project_accessors_operations_and_context_forms_accurately
-
-/// Covers: CR-07@v2, IW-05@v2, BRANCH-SETTINGS-ERROR-DISPLAY-AND-SOURCE
-/// Contract: every Aes256GcmAtRestSettingsError variant formats non-empty secret-free Display text using closed identifier spellings and numeric bounds, is Send + Sync + 'static, and returns Some(source) solely on DeclarationIdentifierRefusal.
-/// Arrange: all 23 Aes256GcmAtRestSettingsError variants including DeclarationIdentifierRefusal carrying AtRestCipherDeclarationError::UnknownIdentifierName.
-/// Act: verify Send + Sync + 'static, format each variant via Display, and inspect Error::source on every variant.
-/// Assert: every formatted message is non-empty, DeclarationIdentifierRefusal downcasts its source to the exact inner AtRestCipherDeclarationError, and all 22 local variants return None from source().
-#[test]
-fn error_display_and_source_cover_all_variants_and_preserve_declaration_cause() {
-    // Arrange
-    assert_error_is_send_sync_static::<Aes256GcmAtRestSettingsError>();
-    let inner_decl = AtRestCipherDeclarationError::UnknownIdentifierName {
-        domain: AtRestCipherDomain::CustodyPurpose,
-        unrecognized_name: String::from("bad_purpose"),
-    };
-    let decl_variant = Aes256GcmAtRestSettingsError::DeclarationIdentifierRefusal {
-        field: Aes256GcmAtRestSettingsField::AllowedPurposes,
-        source: inner_decl.clone(),
-    };
-    let local_variants = [
-        Aes256GcmAtRestSettingsError::UnknownSchemaVersionName {
-            unrecognized_name: String::from("v9"),
-        },
-        Aes256GcmAtRestSettingsError::UnsupportedSchemaVersionNumber {
-            version_number: 9_u32,
-        },
-        Aes256GcmAtRestSettingsError::UnknownFieldName {
-            unrecognized_name: String::from("extra"),
-        },
-        Aes256GcmAtRestSettingsError::UnknownJsonTypeName {
-            unrecognized_name: String::from("float"),
-        },
-        Aes256GcmAtRestSettingsError::RootNotJsonObject,
-        Aes256GcmAtRestSettingsError::TooManySettingKeys {
-            actual_keys: 8,
-            max_keys: MAX_AES_256_GCM_SETTINGS_OBJECT_KEYS,
-        },
-        Aes256GcmAtRestSettingsError::IdentifierTextExceedsMaximum {
-            field: None,
-            actual_bytes: 65,
-            max_bytes: MAX_AES_256_GCM_SETTINGS_IDENTIFIER_TEXT_BYTES,
-        },
-        Aes256GcmAtRestSettingsError::IdentifierTextExceedsMaximum {
-            field: Some(Aes256GcmAtRestSettingsField::SchemaVersion),
-            actual_bytes: 70,
-            max_bytes: MAX_AES_256_GCM_SETTINGS_IDENTIFIER_TEXT_BYTES,
-        },
-        Aes256GcmAtRestSettingsError::UnknownSettingKey {
-            unrecognized_key: String::from("rogue"),
-        },
-        Aes256GcmAtRestSettingsError::MissingRequiredField {
-            field: Aes256GcmAtRestSettingsField::AllowedPurposes,
-        },
-        Aes256GcmAtRestSettingsError::WrongFieldType {
-            field: Aes256GcmAtRestSettingsField::CallDeadlineMillis,
-            expected_type: Aes256GcmAtRestSettingsJsonType::UnsignedInteger,
-        },
-        Aes256GcmAtRestSettingsError::ArrayLengthExceedsMaximum {
-            field: Aes256GcmAtRestSettingsField::AllowedOperations,
-            actual_len: 4,
-            max_len: AtRestCipherOperation::ALL.len(),
-        },
-        Aes256GcmAtRestSettingsError::DuplicatePurpose {
-            purpose: AtRestCustodyPurpose::HolderKeyring,
-        },
-        Aes256GcmAtRestSettingsError::DuplicateDeviceRole {
-            role: DeviceCustodyRole::Reader,
-        },
-        Aes256GcmAtRestSettingsError::DuplicateOperation {
-            operation: AtRestCipherOperation::Seal,
-        },
-        Aes256GcmAtRestSettingsError::EmptyAllowedPurposes,
-        Aes256GcmAtRestSettingsError::EmptyAllowedOperations,
-        Aes256GcmAtRestSettingsError::MissingDeviceRoleForPurpose {
-            purpose: AtRestCustodyPurpose::PairwiseReaderSync,
-        },
-        Aes256GcmAtRestSettingsError::UnusedDeviceRoleForPurposes {
-            role: DeviceCustodyRole::Root,
-        },
-        Aes256GcmAtRestSettingsError::CallDeadlineOutOfBounds {
-            actual_millis: 5,
-            min_millis: MIN_AES_256_GCM_CALL_DEADLINE_MILLIS,
-            max_millis: MAX_AES_256_GCM_CALL_DEADLINE_MILLIS,
-        },
-        Aes256GcmAtRestSettingsError::MaxPlaintextBytesOutOfBounds {
-            actual_bytes: 0,
-            min_bytes: MIN_AT_REST_PLAINTEXT_BYTES,
-            max_bytes: MAX_AT_REST_PLAINTEXT_BYTES,
-        },
-        Aes256GcmAtRestSettingsError::ManagedKeySlotsOutOfBounds {
-            actual_slots: 70_000,
-            min_slots: MIN_AES_256_GCM_MANAGED_KEY_SLOTS,
-            max_slots: MAX_AES_256_GCM_MANAGED_KEY_SLOTS,
-        },
-        Aes256GcmAtRestSettingsError::ManagedKeySlotsForbiddenForPairwiseOnlyScope {
-            configured_slots: 4,
-        },
-    ];
-
-    // Act
-    let decl_display = decl_variant.to_string();
-    let recovered_source = decl_variant
-        .source()
-        .and_then(|src| src.downcast_ref::<AtRestCipherDeclarationError>());
-
-    // Assert
-    assert!(decl_display.contains("allowed_purposes"));
-    assert_eq!(recovered_source, Some(&inner_decl));
-    for variant in &local_variants {
-        assert!(!variant.to_string().is_empty());
-        assert!(variant.source().is_none());
-    }
-} // error_display_and_source_cover_all_variants_and_preserve_declaration_cause
 
 /// Covers: CR-07@v2, IW-05@v2, BRANCH-ADMIT-SUCCESS-WITH-EXPLICIT-OR-DEFAULT-SETTINGS
 /// Contract: test-support builders produce valid defaults, invalidator produces rejected documents, mock_admit_aes_256_gcm_at_rest_settings conforms to AdmitAes256GcmAtRestSettingsFn, and persisted regression fixtures stay within MAX_AES_256_GCM_SETTINGS_DOCUMENT_BYTES and replay fail-closed.

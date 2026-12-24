@@ -124,6 +124,8 @@ mod test_admit_intake;
 mod test_admit_scope_and_bounds;
 #[cfg(test)]
 mod test_admit_telemetry;
+#[cfg(test)]
+mod test_error_display;
 
 use std::collections::BTreeSet;
 use std::time::Duration;
