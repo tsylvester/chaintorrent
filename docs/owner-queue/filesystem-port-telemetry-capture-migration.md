@@ -1,7 +1,7 @@
 # Migrate `filesystem-port/{call,reconcile,port_substitute}` Tests to `telemetry-capture/capture`
 
 - **Kind:** `correction`
-- **Status:** `open`
+- **Status:** `released`
 - **Created by:** `correction`
 - **Target role:** `correction`
 - **Target selection:** `packages/filesystem-port/src/call`, `packages/filesystem-port/src/reconcile`, `packages/filesystem-port/src/port_substitute`

@@ -1,7 +1,7 @@
 # Align `chain-forms-port/call` Module Documentation with `telemetry-capture/capture`
 
 - **Kind:** `correction`
-- **Status:** `open`
+- **Status:** `released`
 - **Created by:** `correction`
 - **Target role:** `correction`
 - **Target selection:** `packages/chain-forms-port/src/call`
