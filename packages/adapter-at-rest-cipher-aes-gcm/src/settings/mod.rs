@@ -1,13 +1,19 @@
 //! Holder-scoped `DeviceCustodyRole`, `AtRestCustodyPurpose`, `AtRestCipherOperation`, and operational call-deadline and capacity settings admission narrowing untrusted JSON configuration documents for `AtRestCipherIdentifier::Aes256Gcm`.
 //!
 //! Cross-references [`at_rest_cipher_port::declaration`].
+#![cfg_attr(
+    test,
+    doc = "",
+    doc = " Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` telemetry assertions via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
+)]
 //!
 //! This leaf adapter settings folder narrows untrusted `serde_json::Value` configuration documents into an immutable, holder-scoped `Aes256GcmAtRestSettings` before the composition-root fold, applying declared operational defaults and bounds and returning a distinct pre-fold configuration refusal (`Aes256GcmAtRestSettingsError`) separate from `AtRestCipherError` and every runtime value refusal.
 //! Settings carry zero secret bytes, render closed-set names exclusively through declared identifier spellings, enforce least-authority `DeviceCustodyRole` and `AtRestCustodyPurpose` separation (`IW-05`), and supply bounded deadlines, plaintext ceilings, and managed key-slot capacities measured through setting-named instrumentation events (`CR-07`).
+//! `#[cfg(test)]` verification captures every secret-free bound-refusal `tracing::warn!` event of `admit_aes_256_gcm_at_rest_settings` exclusively via `telemetry_capture::capture::arm` against target `"adapter_at_rest_cipher_aes_gcm::settings"` with bounded `max_records` and zero local `tracing::Subscriber`, capture harness, lock, or warm-up call.
 //!
 //! Requirements:
-//! - `CR-07`
-//! - `IW-05`
+//! - `CR-07@v2`
+//! - `IW-05@v2`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across any closed enum's variants):
 //! - Declared intake, deadline, plaintext, and managed-key-slot constants:
@@ -77,7 +83,7 @@
 //!   Decision: refuses non-object configuration documents on entry before inspecting fields.
 //!   Dependency: none.
 //!   Outcome: returns `Err(Aes256GcmAtRestSettingsError::RootNotJsonObject)`.
-//! - `BRANCH-ADMIT-REFUSE-TOO-MANY-OR-UNKNOWN-KEYS`: Condition: root JSON object holds more than `MAX_AES_256_GCM_SETTINGS_OBJECT_KEYS` (`7`) keys, any key exceeds `MAX_AES_256_GCM_SETTINGS_IDENTIFIER_TEXT_BYTES` (`64`), or any key matches no `Aes256GcmAtRestSettingsField` spelling.
+//! - `BRANCH-ADMIT-REFUSE-TOO-MANY-OR-UNKNOWN-KEYS@v2`: Condition: root JSON object holds more than `MAX_AES_256_GCM_SETTINGS_OBJECT_KEYS` (`7`) keys, any key exceeds `MAX_AES_256_GCM_SETTINGS_IDENTIFIER_TEXT_BYTES` (`64`), or any key matches no `Aes256GcmAtRestSettingsField` spelling.
 //!   Decision: enforces bounded object key count and strict closed-schema unknown-key refusal before parsing field values, emitting a secret-free bound-refusal `tracing` event on key-count or key-length overflow.
 //!   Dependency: `Aes256GcmAtRestSettingsField::try_from_name`.
 //!   Outcome: returns `Err(TooManySettingKeys { actual_keys, max_keys: MAX_AES_256_GCM_SETTINGS_OBJECT_KEYS })`, `Err(IdentifierTextExceedsMaximum { field: None, actual_bytes, max_bytes: MAX_AES_256_GCM_SETTINGS_IDENTIFIER_TEXT_BYTES })`, or `Err(UnknownSettingKey { unrecognized_key })`.
@@ -85,7 +91,7 @@
 //!   Decision: fails closed on missing required schema or holder-purpose fields and JSON type mismatches without healing or coercion.
 //!   Dependency: none.
 //!   Outcome: returns `Err(MissingRequiredField { field })` or `Err(WrongFieldType { field, expected_type })`.
-//! - `BRANCH-ADMIT-REFUSE-INVALID-SCHEMA-OR-IDENTIFIER`: Condition: `schema_version` or any string element in `allowed_purposes`, `allowed_device_roles`, or `allowed_operations` exceeds `MAX_AES_256_GCM_SETTINGS_IDENTIFIER_TEXT_BYTES` (`64`), an array exceeds its closed-set cardinality (`AtRestCustodyPurpose::ALL.len()`, `DeviceCustodyRole::ALL.len()`, or `AtRestCipherOperation::ALL.len()`), a string spelling matches no variant, or an array repeats a closed-set member.
+//! - `BRANCH-ADMIT-REFUSE-INVALID-SCHEMA-OR-IDENTIFIER@v2`: Condition: `schema_version` or any string element in `allowed_purposes`, `allowed_device_roles`, or `allowed_operations` exceeds `MAX_AES_256_GCM_SETTINGS_IDENTIFIER_TEXT_BYTES` (`64`), an array exceeds its closed-set cardinality (`AtRestCustodyPurpose::ALL.len()`, `DeviceCustodyRole::ALL.len()`, or `AtRestCipherOperation::ALL.len()`), a string spelling matches no variant, or an array repeats a closed-set member.
 //!   Decision: enforces bounded array lengths, bounded identifier text lengths, closed-set spelling admission, and strict duplicate refusal while narrowing untrusted JSON into `AdmitAes256GcmAtRestSettingsPayload`, emitting a secret-free bound-refusal `tracing` event on array-length or text-length overflow.
 //!   Dependency: `Aes256GcmAtRestSettingsSchemaVersion::try_from_name`, plus `AtRestCustodyPurpose::try_from_name`, `DeviceCustodyRole::try_from_name`, and `AtRestCipherOperation::try_from_name` in [`at_rest_cipher_port::declaration`].
 //!   Outcome: returns `Err(IdentifierTextExceedsMaximum { field: Some(field), .. })`, `Err(ArrayLengthExceedsMaximum { field, .. })`, `Err(UnknownSchemaVersionName { .. })`, `Err(DeclarationIdentifierRefusal { field, source })`, `Err(DuplicatePurpose { .. })`, `Err(DuplicateDeviceRole { .. })`, or `Err(DuplicateOperation { .. })`.
@@ -93,7 +99,7 @@
 //!   Decision: enforces non-empty purpose and operation scopes, `IW-05` `Root`/`Reader` and `PairwiseReaderSync` role confinement, and zero unused ambient role authority on the narrowed `AdmitAes256GcmAtRestSettingsPayload`.
 //!   Dependency: none.
 //!   Outcome: returns `Err(EmptyAllowedPurposes)`, `Err(EmptyAllowedOperations)`, `Err(MissingDeviceRoleForPurpose { purpose })`, or `Err(UnusedDeviceRoleForPurposes { role })`.
-//! - `BRANCH-ADMIT-REFUSE-OUT-OF-BOUNDS-OPERATIONAL-SETTING`: Condition: supplied `call_deadline_millis` lies outside `MIN_AES_256_GCM_CALL_DEADLINE_MILLIS..=MAX_AES_256_GCM_CALL_DEADLINE_MILLIS` (`10..=60_000`); supplied `max_plaintext_bytes` lies outside `effective_min..=MAX_AT_REST_PLAINTEXT_BYTES` (`MAX_PAIRWISE_ENVELOPE_SYNC_PLAINTEXT_BYTES..=MAX_AT_REST_PLAINTEXT_BYTES`, `262_128..=8_388_608`, when `allowed_purposes` contains `PairwiseReaderSync`, matching `AtRestCipherDeclaration::try_new`, and `1..=8_388_608` otherwise); supplied `max_managed_key_slots` lies outside `MIN_AES_256_GCM_MANAGED_KEY_SLOTS..=MAX_AES_256_GCM_MANAGED_KEY_SLOTS` (`1..=65_536`) when any `HolderManagedSlot` purpose is admitted; or supplied `max_managed_key_slots > 0` when `allowed_purposes` admits only `PairwiseReaderSync`.
+//! - `BRANCH-ADMIT-REFUSE-OUT-OF-BOUNDS-OPERATIONAL-SETTING@v2`: Condition: supplied `call_deadline_millis` lies outside `MIN_AES_256_GCM_CALL_DEADLINE_MILLIS..=MAX_AES_256_GCM_CALL_DEADLINE_MILLIS` (`10..=60_000`); supplied `max_plaintext_bytes` lies outside `effective_min..=MAX_AT_REST_PLAINTEXT_BYTES` (`MAX_PAIRWISE_ENVELOPE_SYNC_PLAINTEXT_BYTES..=MAX_AT_REST_PLAINTEXT_BYTES`, `262_128..=8_388_608`, when `allowed_purposes` contains `PairwiseReaderSync`, matching `AtRestCipherDeclaration::try_new`, and `1..=8_388_608` otherwise); supplied `max_managed_key_slots` lies outside `MIN_AES_256_GCM_MANAGED_KEY_SLOTS..=MAX_AES_256_GCM_MANAGED_KEY_SLOTS` (`1..=65_536`) when any `HolderManagedSlot` purpose is admitted; or supplied `max_managed_key_slots > 0` when `allowed_purposes` admits only `PairwiseReaderSync`.
 //!   Decision: enforces declared operational deadline, plaintext ceiling, and managed key-slot bounds in `u64` ahead of checked `usize::try_from` conversion and emits a secret-free bound-refusal `tracing` event naming the governing `Aes256GcmAtRestSettingsField`.
 //!   Dependency: `AtRestCustodyPurpose::key_binding_mode`, `MIN_AT_REST_PLAINTEXT_BYTES`, `MAX_PAIRWISE_ENVELOPE_SYNC_PLAINTEXT_BYTES`, and `MAX_AT_REST_PLAINTEXT_BYTES` in [`at_rest_cipher_port::declaration`].
 //!   Outcome: returns `Err(CallDeadlineOutOfBounds { .. })`, `Err(MaxPlaintextBytesOutOfBounds { .. })`, `Err(ManagedKeySlotsOutOfBounds { .. })`, or `Err(ManagedKeySlotsForbiddenForPairwiseOnlyScope { .. })`.
