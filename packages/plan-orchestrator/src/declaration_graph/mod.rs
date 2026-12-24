@@ -209,3 +209,211 @@
 //!   Decision: retains strictly the required static declarations and required chain service declarations in private maps, emits a secret-free `tracing` envelope-sealed summary event in `try_new`, and exposes deterministic shared-reference lookups across both static and pre-fold chain declarations.
 //!   Dependency: `AcyclicDeclarationGraph::required_static_members`, `AcyclicDeclarationGraph::required_chain_service_members`, `StaticMemberDeclaration::intrinsic_inner_families`, `BTreeMap::get`, and `tracing`.
 //!   Outcome: returns `Ok(DeclarationCollectionEnvelope)`, borrowed maps/slices, `Option<MemberDeclarationRef<'_>>`, or `Option<&CollectedChainServiceDeclaration>`.
+
+mod chain_service;
+mod cycle_check;
+mod envelope;
+mod interface;
+mod interface_envelope;
+mod interface_static;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixtures;
+mod primitives;
+mod static_declarations;
+mod static_inner_families;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_cycle_check;
+#[cfg(test)]
+mod test_envelope;
+#[cfg(test)]
+mod test_static_and_chain;
+
+pub use self::interface::{
+    AcyclicDeclarationGraph, ChainServiceDeclarationMap, CheckDeclarationGraphCyclesDeps,
+    CheckDeclarationGraphCyclesFn, CheckDeclarationGraphCyclesParams,
+    CheckDeclarationGraphCyclesPayload, CheckDeclarationGraphCyclesReturn,
+    DeclarationGraphPrimitiveError, DeclarationOriginKind, DeclaredInnerSelections,
+    DeclaredInnerSelectionsConstructorParams, DeclaredInnerSelectionsReturn,
+    EmptyDeclaredInnerSelectionsParams, MAX_COLLECTED_CHAIN_DECLARATIONS,
+    MAX_DECLARED_GRAPH_MEMBERS, MAX_INNER_SELECTIONS_PER_MEMBER, MemberInnerSelectionMap,
+    MemberInnerSelectionSet, MemberStageAttributionMap, StageMemberSelectionMap,
+    StaticMemberDeclarationMap,
+};
+pub use self::interface_envelope::{
+    ChainServiceReadResultParams, CollectedChainServiceDeclaration,
+    CollectedChainServiceDeclarationConstructorParams, CollectedChainServiceDeclarationReturn,
+    CollectedChainServiceDeclarations, CollectedChainServiceDeclarationsConstructorParams,
+    CollectedChainServiceDeclarationsReturn, DeclarationCollectionEnvelope,
+    DeclarationCollectionEnvelopeConstructorParams, DeclarationCollectionEnvelopeReturn,
+    EmptyCollectedChainServiceDeclarationsParams, LiftChainServiceRefusalParams,
+    MemberDeclarationRef,
+};
+pub use self::interface_static::{
+    EmptyStaticMemberDeclarationSetParams, StaticMemberDeclaration, StaticMemberDeclarationSet,
+    StaticMemberDeclarationSetConstructorParams, StaticMemberDeclarationSetReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AcyclicDeclarationGraphOverrides, ChainServiceReadResultParamsOverrides,
+    CheckDeclarationGraphCyclesDepsOverrides, CheckDeclarationGraphCyclesParamsOverrides,
+    CheckDeclarationGraphCyclesPayloadOverrides,
+    CollectedChainServiceDeclarationConstructorParamsOverrides,
+    CollectedChainServiceDeclarationOverrides,
+    CollectedChainServiceDeclarationsConstructorParamsOverrides,
+    CollectedChainServiceDeclarationsOverrides,
+    DeclarationCollectionEnvelopeConstructorParamsOverrides,
+    DeclarationCollectionEnvelopeOverrides, DeclaredInnerSelectionsConstructorParamsOverrides,
+    DeclaredInnerSelectionsOverrides, EmptyCollectedChainServiceDeclarationsParamsOverrides,
+    EmptyDeclaredInnerSelectionsParamsOverrides, EmptyStaticMemberDeclarationSetParamsOverrides,
+    LiftChainServiceRefusalParamsOverrides, StaticMemberDeclarationSetConstructorParamsOverrides,
+    StaticMemberDeclarationSetOverrides, build_acyclic_declaration_graph,
+    build_chain_service_read_result_params, build_check_declaration_graph_cycles_deps,
+    build_check_declaration_graph_cycles_params, build_check_declaration_graph_cycles_payload,
+    build_collected_chain_service_declaration,
+    build_collected_chain_service_declaration_constructor_params,
+    build_collected_chain_service_declarations,
+    build_collected_chain_service_declarations_constructor_params,
+    build_declaration_collection_envelope,
+    build_declaration_collection_envelope_constructor_params, build_declared_inner_selections,
+    build_declared_inner_selections_constructor_params,
+    build_empty_collected_chain_service_declarations_params,
+    build_empty_declared_inner_selections_params, build_empty_static_member_declaration_set_params,
+    build_lift_chain_service_refusal_params, build_static_member_declaration_set,
+    build_static_member_declaration_set_constructor_params, mock_check_declaration_graph_cycles,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_fixtures::{
+    build_collected_chain_service_declaration_for_chain,
+    build_static_member_declaration_for_selection,
+};
+
+/// Checks the pre-fold declaration graph for member-level and family-level inner-selection cycles ahead of adapter sessions (`IC-05`, `SI-10`).
+///
+/// Walks every stage selection in `payload.admitted_plan.stages()` in ascending [`crate::error::StageId`] order
+/// transitively through `params.inner_selections` in ascending [`crate::plan_intake::AdmittedMemberSelection`] order,
+/// refusing direct self-loops, multi-hop family cycles, and cross-member same-family cycles infallibly via
+/// [`crate::error::CompositionRefusal::from_fold_violation`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, SI-10, BRANCH-CYCLE-CHECK-ACYCLIC-ADMITTED, BRANCH-ACYCLIC-GRAPH-ACCESSORS
+/// // Contract: check_declaration_graph_cycles admits an acyclic plan graph, records deepest_first_construction_order placing callees ahead of callers, and partitions required static and chain service members.
+/// // Arrange: an admitted v1 plan with one Wallet stage and DeclaredInnerSelections wiring Wallet -> Signature(MlDsa87).
+/// // Act: call check_declaration_graph_cycles and inspect reachable_members(), deepest_first_construction_order(), required_static_members(), and required_chain_service_members().
+/// // Assert: returns Ok with both members reachable, Signature preceding Wallet in construction order, two static members, and zero chain service members.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use plan_orchestrator::declaration_graph::{
+///     CheckDeclarationGraphCyclesDeps, CheckDeclarationGraphCyclesParams,
+///     CheckDeclarationGraphCyclesPayload, DeclaredInnerSelections,
+///     DeclaredInnerSelectionsConstructorParams, check_declaration_graph_cycles,
+/// };
+/// use plan_orchestrator::plan_intake::{
+///     AdmitPlanDocumentDeps, AdmitPlanDocumentParams, AdmitPlanDocumentPayload,
+///     AdmittedMemberSelection, PlanDocumentByteCeiling, PlanDocumentByteCeilingPreset,
+///     PlanDocumentByteCeilingPresetParams, PlanDocumentVersion, admit_plan_document,
+/// };
+/// use signature_port::declaration::SignatureIdentifier;
+/// use wallet_port::declaration::WalletIdentifier;
+///
+/// // Arrange
+/// let raw = br#"{"schema_version":"v1","plan_name":"wallet_demo","stages":[{"stage_id":"stage_wallet","family":"wallet","member":"eip1193","parameters":{}}],"edges":[]}"#;
+/// let plan = admit_plan_document(
+///     &AdmitPlanDocumentDeps {},
+///     AdmitPlanDocumentParams {
+///         byte_ceiling: PlanDocumentByteCeiling::from_preset(PlanDocumentByteCeilingPresetParams {
+///             preset: PlanDocumentByteCeilingPreset::Standard,
+///         }),
+///         admitted_versions: BTreeSet::from([PlanDocumentVersion::V1]),
+///     },
+///     AdmitPlanDocumentPayload {
+///         raw_document_bytes: raw,
+///     },
+/// )?;
+/// let wallet = AdmittedMemberSelection::Wallet(WalletIdentifier::Eip1193);
+/// let sig = AdmittedMemberSelection::Signature(SignatureIdentifier::MlDsa87);
+/// let inner_selections = DeclaredInnerSelections::try_new(
+///     DeclaredInnerSelectionsConstructorParams {
+///         edges: BTreeMap::from([(wallet, BTreeSet::from([sig]))]),
+///     },
+/// )?;
+///
+/// // Act
+/// let graph = check_declaration_graph_cycles(
+///     &CheckDeclarationGraphCyclesDeps {},
+///     CheckDeclarationGraphCyclesParams { inner_selections },
+///     CheckDeclarationGraphCyclesPayload {
+///         admitted_plan: &plan,
+///     },
+/// )?;
+///
+/// // Assert
+/// assert_eq!(graph.reachable_members().len(), 2);
+/// assert_eq!(graph.deepest_first_construction_order(), &[sig, wallet]);
+/// assert_eq!(graph.required_static_members().len(), 2);
+/// assert!(graph.required_chain_service_members().is_empty());
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn check_declaration_graph_cycles(
+    _deps: &CheckDeclarationGraphCyclesDeps,
+    params: CheckDeclarationGraphCyclesParams,
+    payload: CheckDeclarationGraphCyclesPayload<'_>,
+) -> CheckDeclarationGraphCyclesReturn {
+    let plan_name = payload.admitted_plan.plan_name().as_str();
+    let stage_count = payload.admitted_plan.stages().len();
+    let span = tracing::info_span!(
+        target: "plan_orchestrator::declaration_graph",
+        "check_declaration_graph_cycles",
+        plan_name,
+        stage_count,
+        declared_outer_member_count = params.inner_selections.edges().len(),
+    );
+    let _entered = span.enter();
+
+    match cycle_check::check_declaration_graph_cycles_inner(params, payload) {
+        Ok(graph) => {
+            tracing::info!(
+                target: "plan_orchestrator::declaration_graph",
+                plan_name,
+                stage_count,
+                reachable_member_count = graph.reachable_members().len(),
+                required_chain_count = graph.required_chain_service_members().len(),
+                "declaration graph admitted cycle-free"
+            );
+            Ok(graph)
+        }
+        Err(refusal) => {
+            let cycle_length = match refusal.detail() {
+                crate::error::CompositionRefusalDetail::DeclarationGraphCycle { family_cycle } => {
+                    family_cycle.len()
+                }
+                crate::error::CompositionRefusalDetail::PlanDagCycle { .. }
+                | crate::error::CompositionRefusalDetail::MissingStageDependency { .. }
+                | crate::error::CompositionRefusalDetail::MissingMemberDeclaration { .. }
+                | crate::error::CompositionRefusalDetail::FamilyAcceptance { .. }
+                | crate::error::CompositionRefusalDetail::InnerServiceExpectationMismatch {
+                    ..
+                }
+                | crate::error::CompositionRefusalDetail::CompatibilitySuiteMismatch { .. }
+                | crate::error::CompositionRefusalDetail::SingleUseMultipleConsumers { .. }
+                | crate::error::CompositionRefusalDetail::SecretFormMismatch { .. }
+                | crate::error::CompositionRefusalDetail::UnadmittedCrashRepetition { .. }
+                | crate::error::CompositionRefusalDetail::FinalityOrderingViolation { .. }
+                | crate::error::CompositionRefusalDetail::UnwiredCompensableHandler { .. } => 0,
+            };
+            tracing::warn!(
+                target: "plan_orchestrator::declaration_graph",
+                plan_name,
+                stage_count,
+                cycle_length,
+                recovery_action = refusal.recovery_action().name(),
+                "declaration graph cycle refused"
+            );
+            Err(*refusal)
+        }
+    }
+}

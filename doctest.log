@@ -1,22 +1,36 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
-   Doc-tests resolution_stage_port
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling plan-orchestrator v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\plan-orchestrator)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.47s
+   Doc-tests plan_orchestrator
 
-running 14 tests
-test packages\resolution-stage-port\src\error\interface_error.rs - error::interface_error::SourceExhaustionReport (line 47) ... ok
-test packages\resolution-stage-port\src\port\interface.rs - port::interface::ResolutionStageCallReturn (line 15) ... ok
-test packages\resolution-stage-port\src\port\interface.rs - port::interface::ResolutionStageCallFuture (line 140) ... ok
-test packages\resolution-stage-port\src\declaration\interface_forms_and_policies.rs - declaration::interface_forms_and_policies::ResolutionHealthProbePolicy (line 285) ... ok
-test packages\resolution-stage-port\src\error\interface.rs - error::interface::CiphertextSourceStage (line 215) ... ok
-test packages\resolution-stage-port\src\error\interface.rs - error::interface::ResolutionStageDisposition (line 48) ... ok
-test packages\resolution-stage-port\src\acceptance\mod.rs - acceptance::admit_resolution_stage_composition (line 175) ... ok
-test packages\resolution-stage-port\src\error\interface_error.rs - error::interface_error::ResolutionStageError (line 344) ... ok
-test packages\resolution-stage-port\src\call\mod.rs - call::call_resolution_stage (line 226) ... ok
-test packages\resolution-stage-port\src\port\interface.rs - port::interface::IResolutionStagePort (line 257) ... ok
-test packages\resolution-stage-port\src\declaration\interface.rs - declaration::interface::ResolutionOperatingMode (line 112) ... ok
-test packages\resolution-stage-port\src\declaration\interface_forms_and_policies.rs - declaration::interface_forms_and_policies::ResolutionStageMemberDeclaration (line 416) ... ok
-test packages\resolution-stage-port\src\reconcile\interface.rs - reconcile::interface::ResolutionStageReconcileMember (line 66) ... ok
-test packages\resolution-stage-port\src\reconcile\mod.rs - reconcile::reconcile_resolution_stage (line 253) ... ok
+running 25 tests
+test packages\plan-orchestrator\src\declaration_graph\mod.rs - declaration_graph::check_declaration_graph_cycles (line 303) ... ok
+test packages\plan-orchestrator\src\error\interface_fold_refusals.rs - error::interface_fold_refusals::ValidatedFoldCompositionRefusalDetail (line 152) ... ok
+test packages\plan-orchestrator\src\error\interface.rs - error::interface::OrchestratorFailureDisposition (line 176) ... ok
+test packages\plan-orchestrator\src\declaration_graph\interface_static.rs - declaration_graph::interface_static::StaticMemberDeclarationSet (line 161) ... ok
+test packages\plan-orchestrator\src\declaration_graph\interface_envelope.rs - declaration_graph::interface_envelope::CollectedChainServiceDeclarations (line 74) ... ok
+test packages\plan-orchestrator\src\error\interface_fold_refusals.rs - error::interface_fold_refusals::BoundedStageCyclePath (line 94) ... ok
+test packages\plan-orchestrator\src\error\interface.rs - error::interface::OrchestratorFamilyIdentifier (line 24) ... ok
+test packages\plan-orchestrator\src\declaration_graph\interface.rs - declaration_graph::interface::DeclaredInnerSelections (line 115) ... ok
+test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ConfigurationRefusal (line 316) ... ok
+test packages\plan-orchestrator\src\declaration_graph\interface.rs - declaration_graph::interface::DeclarationOriginKind (line 28) ... ok
+test packages\plan-orchestrator\src\error\interface_fold_refusals.rs - error::interface_fold_refusals::BoundedFamilyCyclePath (line 22) ... ok
+test packages\plan-orchestrator\src\error\interface.rs - error::interface::StageId (line 293) ... ok
+test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::AdmittedDocumentByteLength (line 80) ... ok
+test packages\plan-orchestrator\src\error\interface.rs - error::interface::SlotName (line 335) ... ok
+test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ServiceDeclarationRefusal (line 363) ... ok
+test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::DocumentByteCeilingExceedance (line 27) ... ok
+test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::CompositionRefusal (line 533) ... ok
+test packages\plan-orchestrator\src\error\interface_runtime.rs - error::interface_runtime::OrchestratorError (line 104) ... ok
+test packages\plan-orchestrator\src\plan_intake\interface.rs - plan_intake::interface::PlanDocumentByteCeiling (line 185) ... ok
+test packages\plan-orchestrator\src\plan_intake\interface.rs - plan_intake::interface::PlanDocumentVersion (line 115) ... ok
+test packages\plan-orchestrator\src\plan_intake\interface.rs - plan_intake::interface::PlanName (line 231) ... ok
+test packages\plan-orchestrator\src\plan_intake\interface_document.rs - plan_intake::interface_document::PlanCompatibilityReleaseBinding (line 23) ... ok
+test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ValidatedIntakeConfigurationRefusalDetail (line 195) ... ok
+test packages\plan-orchestrator\src\plan_intake\interface_selection.rs - plan_intake::interface_selection::AdmittedMemberSelection (line 56) ... ok
+test packages\plan-orchestrator\src\plan_intake\mod.rs - plan_intake::admit_plan_document (line 279) ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
-all doctests ran in 2.32s; merged doctests compilation took 2.13s
+all doctests ran in 10.33s; merged doctests compilation took 9.66s
