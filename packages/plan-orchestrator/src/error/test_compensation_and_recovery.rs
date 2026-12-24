@@ -45,7 +45,7 @@ impl Error for AlternateCompensationError {}
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: SI-10, XA-04@v2, BRANCH-COMPENSATION-FAILURE-INVALID-SCOPE, BRANCH-COMPENSATION-FAILURE-VALID, BRANCH-COMPENSATION-FAILURE-ACCESSORS, BRANCH-COMPENSATION-FAILURE-DOWNCAST-MATCH, BRANCH-COMPENSATION-FAILURE-DOWNCAST-MISMATCH, BRANCH-COMPENSATION-FAILURE-OUTER-EQ, BRANCH-COMPENSATION-FAILURE-DEBUG-AND-DISPLAY
+/// Covers: SI-10@v2, XA-04@v2, BRANCH-COMPENSATION-FAILURE-INVALID-SCOPE, BRANCH-COMPENSATION-FAILURE-VALID, BRANCH-COMPENSATION-FAILURE-ACCESSORS, BRANCH-COMPENSATION-FAILURE-DOWNCAST-MATCH, BRANCH-COMPENSATION-FAILURE-DOWNCAST-MISMATCH, BRANCH-COMPENSATION-FAILURE-OUTER-EQ, BRANCH-COMPENSATION-FAILURE-DEBUG-AND-DISPLAY
 /// Contract: CompensationStageFailure::try_new accepts None or SagaCompensation keys and rejects every other IdempotencyScopeKind, exposes accessors and reference downcasting without altering the opaque source, ignores opaque source contents in outer equality, and emits secret-free Debug/Display output.
 /// Arrange: invalid non-compensation keys, a None-key compensation failure, and two SagaCompensation failures carrying distinct opaque sources.
 /// Act: invoke try_new across invalid and valid scopes, read accessors, downcast matching and mismatched types, compare via PartialEq, and render Debug/Display strings.

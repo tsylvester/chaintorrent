@@ -1,14 +1,23 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
+   Compiling plan-orchestrator v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\plan-orchestrator)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.12s
    Doc-tests plan_orchestrator
 
-running 6 tests
-test packages\plan-orchestrator\src\plan_intake\interface.rs - plan_intake::interface::PlanName (line 231) ... ok
-test packages\plan-orchestrator\src\plan_intake\mod.rs - plan_intake::admit_plan_document (line 279) ... ok
-test packages\plan-orchestrator\src\plan_intake\interface_document.rs - plan_intake::interface_document::PlanCompatibilityReleaseBinding (line 23) ... ok
-test packages\plan-orchestrator\src\plan_intake\interface.rs - plan_intake::interface::PlanDocumentByteCeiling (line 185) ... ok
-test packages\plan-orchestrator\src\plan_intake\interface.rs - plan_intake::interface::PlanDocumentVersion (line 115) ... ok
-test packages\plan-orchestrator\src\plan_intake\interface_selection.rs - plan_intake::interface_selection::AdmittedMemberSelection (line 56) ... ok
+running 14 tests
+test packages\plan-orchestrator\src\error\interface.rs - error::interface::OrchestratorFailureDisposition (line 176) ... ok
+test packages\plan-orchestrator\src\error\interface.rs - error::interface::OrchestratorFamilyIdentifier (line 24) ... ok
+test packages\plan-orchestrator\src\error\interface_fold_refusals.rs - error::interface_fold_refusals::BoundedStageCyclePath (line 94) ... ok
+test packages\plan-orchestrator\src\error\interface.rs - error::interface::StageId (line 293) ... ok
+test packages\plan-orchestrator\src\error\interface.rs - error::interface::SlotName (line 335) ... ok
+test packages\plan-orchestrator\src\error\interface_runtime.rs - error::interface_runtime::OrchestratorError (line 94) ... ok
+test packages\plan-orchestrator\src\error\interface_fold_refusals.rs - error::interface_fold_refusals::ValidatedFoldCompositionRefusalDetail (line 152) ... ok
+test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ServiceDeclarationRefusal (line 363) ... ok
+test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::DocumentByteCeilingExceedance (line 27) ... ok
+test packages\plan-orchestrator\src\error\interface_fold_refusals.rs - error::interface_fold_refusals::BoundedFamilyCyclePath (line 22) ... ok
+test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::AdmittedDocumentByteLength (line 80) ... ok
+test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::CompositionRefusal (line 528) ... ok
+test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ValidatedIntakeConfigurationRefusalDetail (line 195) ... ok
+test packages\plan-orchestrator\src\error\interface_refusals.rs - error::interface_refusals::ConfigurationRefusal (line 316) ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.02s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
-all doctests ran in 9.33s; merged doctests compilation took 9.12s
+all doctests ran in 34.75s; merged doctests compilation took 34.55s

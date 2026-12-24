@@ -49,7 +49,7 @@ impl Error for AlternateRuntimeError {}
 
 fn assert_thread_safe_error<E: Error + Send + Sync + 'static>() {}
 
-/// Covers: SI-10, XA-04@v2, BRANCH-ORCH-ERROR-INVALID-RUN-SCOPE, BRANCH-ORCH-ERROR-COMPENSATION-EXCEEDS-MAX, BRANCH-ORCH-ERROR-RECOVERED-EXCEEDS-MAX, BRANCH-ORCH-ERROR-REPLAYED-FORBIDS-RECOVERED, BRANCH-ORCH-ERROR-REPLAYED-MISSING-OUTCOME, BRANCH-ORCH-ERROR-NON-REPLAYED-UNEXPECTED-OUTCOME, BRANCH-ORCH-ERROR-TRIGGER-RECOVERY-FORBIDDEN
+/// Covers: SI-10@v2, XA-04@v2, BRANCH-ORCH-ERROR-INVALID-RUN-SCOPE, BRANCH-ORCH-ERROR-COMPENSATION-EXCEEDS-MAX, BRANCH-ORCH-ERROR-RECOVERED-EXCEEDS-MAX, BRANCH-ORCH-ERROR-REPLAYED-FORBIDS-RECOVERED, BRANCH-ORCH-ERROR-REPLAYED-MISSING-OUTCOME, BRANCH-ORCH-ERROR-NON-REPLAYED-UNEXPECTED-OUTCOME, BRANCH-ORCH-ERROR-TRIGGER-RECOVERY-FORBIDDEN
 /// Contract: OrchestratorError::try_new refuses non-SagaRun run keys, oversized compensation or recovered-input vectors, any recovered inputs or missing outcome on ReplayedFailure, observed outcomes on non-replayed dispositions, and triggering-stage recovery on post-effect or ambiguous dispositions.
 /// Arrange: invalid OrchestratorErrorConstructorParams covering all seven refusal invariants.
 /// Act: invoke OrchestratorError::try_new for each invalid parameter configuration.
@@ -196,7 +196,7 @@ fn orchestrator_error_try_new_enforces_all_construction_invariants() {
     }
 } // orchestrator_error_try_new_enforces_all_construction_invariants
 
-/// Covers: SI-10, XA-04@v2, BRANCH-ORCH-ERROR-VALID, BRANCH-ORCH-ERROR-ACCESSORS, BRANCH-ORCH-ERROR-RECOVERY-COMPENSATION-FAILED, BRANCH-ORCH-ERROR-RECOVERY-RECOVERABLE-REFUSAL, BRANCH-ORCH-ERROR-RECOVERY-REPLAYED, BRANCH-ORCH-ERROR-RECOVERY-AMBIGUOUS, BRANCH-ORCH-ERROR-RECOVERY-SETTLED-POST-EFFECT
+/// Covers: SI-10@v2, XA-04@v2, BRANCH-ORCH-ERROR-VALID, BRANCH-ORCH-ERROR-ACCESSORS, BRANCH-ORCH-ERROR-RECOVERY-COMPENSATION-FAILED, BRANCH-ORCH-ERROR-RECOVERY-RECOVERABLE-REFUSAL, BRANCH-ORCH-ERROR-RECOVERY-REPLAYED, BRANCH-ORCH-ERROR-RECOVERY-AMBIGUOUS, BRANCH-ORCH-ERROR-RECOVERY-SETTLED-POST-EFFECT
 /// Contract: OrchestratorError admits valid parameters, exposes every attribution accessor, prioritizes EscalateToOperatorForReconciliation whenever compensation failures are present, and maps each clean disposition to its exact safe non-bypass recovery action.
 /// Arrange: valid OrchestratorError instances spanning all five dispositions without compensation failures plus a PreEffectFailure with one compensation failure.
 /// Act: read all accessors and recovery_action() across every instance.
@@ -294,7 +294,7 @@ fn orchestrator_error_accessors_and_recovery_actions_cover_all_dispositions() {
     );
 } // orchestrator_error_accessors_and_recovery_actions_cover_all_dispositions
 
-/// Covers: SI-10, XA-04@v2, BRANCH-ORCH-ERROR-DOWNCAST-TRIGGER-MATCH, BRANCH-ORCH-ERROR-DOWNCAST-TRIGGER-MISMATCH, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-MATCH, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-ABSENT, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-STAGE-MATCH, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-STAGE-ABSENT, BRANCH-ORCH-ERROR-STD-SOURCE
+/// Covers: SI-10@v2, XA-04@v2, BRANCH-ORCH-ERROR-DOWNCAST-TRIGGER-MATCH, BRANCH-ORCH-ERROR-DOWNCAST-TRIGGER-MISMATCH, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-MATCH, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-ABSENT, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-STAGE-MATCH, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-STAGE-ABSENT, BRANCH-ORCH-ERROR-STD-SOURCE
 /// Contract: OrchestratorError recovers triggering and compensation errors by reference in recorded order and by stage identifier without per-family wrappers, and chains the triggering error through std::error::Error::source.
 /// Arrange: an OrchestratorError holding a SampleOpaqueFamilyError trigger and three ordered compensation failures (AlternateRuntimeError at stage_comp_1, SampleOpaqueFamilyError code 202 at stage_comp_2, and SampleOpaqueFamilyError code 203 at stage_comp_3), plus an OrchestratorError with empty compensations.
 /// Act: invoke downcast_trigger_ref, downcast_compensation_ref, downcast_compensation_for_stage_ref, and Error::source.

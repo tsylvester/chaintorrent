@@ -92,7 +92,7 @@ pub type OrchestratorErrorReturn = Result<OrchestratorError, ErrorPrimitiveValid
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-10, XA-04@v2, BRANCH-ORCH-ERROR-VALID, BRANCH-ORCH-ERROR-DOWNCAST-TRIGGER-MATCH, BRANCH-ORCH-ERROR-EXTRACT-RECOVERED-INPUTS
+/// // Covers: SI-10@v2, XA-04@v2, BRANCH-ORCH-ERROR-VALID, BRANCH-ORCH-ERROR-DOWNCAST-TRIGGER-MATCH, BRANCH-ORCH-ERROR-EXTRACT-RECOVERED-INPUTS
 /// // Contract: OrchestratorError preserves opaque triggering sources for typed reference downcasting and returns unconsumed single-use inputs by move on PreEffectFailure.
 /// // Arrange: a StageFailureContext, a PublicUnscoped SingleUseWrapper wrapped in RecoveredSingleUseInput, and an opaque ErrorPrimitiveValidationError trigger source.
 /// // Act: construct OrchestratorError::try_new, downcast the trigger source, and extract recovered single-use inputs by value.

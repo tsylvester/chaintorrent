@@ -1,31 +1,76 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
-     Running unittests src\lib.rs (.agent\worktrees\wt-11\target\debug\deps\plan_orchestrator-b68c7d1781283d9b.exe)
+   Compiling idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\idempotency-store-port)
+   Compiling package-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\package-host-port)
+   Compiling chain-forms-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\chain-forms-port)
+   Compiling hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\hashing-port)
+   Compiling envelope-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\envelope-port)
+   Compiling storage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\storage-port)
+   Compiling pairing-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\pairing-stage-port)
+   Compiling ipc-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\ipc-port)
+   Compiling discovery-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\discovery-port)
+   Compiling platform-paths-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\platform-paths-port)
+   Compiling cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\cipher-port)
+   Compiling consumption-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\consumption-stage-port)
+   Compiling transport-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\transport-port)
+   Compiling wallet-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\wallet-port)
+   Compiling kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\kdf-port)
+   Compiling claim-verifier-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\claim-verifier-port)
+   Compiling signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\signature-port)
+   Compiling proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\proof-port)
+   Compiling identity-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\identity-port)
+   Compiling publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\publisher-proof-port)
+   Compiling kem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\kem-port)
+   Compiling artifact-verifier-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\artifact-verifier-port)
+   Compiling chain-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\chain-port)
+   Compiling ingest-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\ingest-port)
+   Compiling sidecar-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\sidecar-stage-port)
+   Compiling custody-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\custody-port)
+   Compiling credential-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\credential-store-port)
+   Compiling resolution-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\resolution-stage-port)
+   Compiling seed-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\seed-host-port)
+   Compiling submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\submission-port)
+   Compiling payment-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\payment-port)
+   Compiling cas-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\cas-port)
+   Compiling lifecycle-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\lifecycle-port)
+   Compiling claim-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\claim-stage-port)
+   Compiling redirect-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\redirect-port)
+   Compiling delivery-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\delivery-stage-port)
+   Compiling publish-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\publish-stage-port)
+   Compiling operator-escalation-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\operator-escalation-port)
+   Compiling firewall-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\firewall-port)
+   Compiling filesystem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\filesystem-port)
+   Compiling identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\identity-stage-port)
+   Compiling first-finder-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\first-finder-stage-port)
+   Compiling install-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\install-stage-port)
+   Compiling plan-orchestrator v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-12\packages\plan-orchestrator)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 11s
+     Running unittests src\lib.rs (.agent\worktrees\wt-12\target\debug\deps\plan_orchestrator-b68c7d1781283d9b.exe)
 
-running 24 tests
-test plan_intake::test::bounded_plan_text_validates_length_and_forbids_control_bytes ... ok
-test plan_intake::test::plan_name_validates_length_and_canonical_ascii_bytes ... ok
-test plan_intake::test::byte_ceiling_presets_and_bounds_enforce_pre_parse_limits ... ok
-test plan_intake::test::stage_parameter_key_validates_canonical_snake_case_bounds ... ok
-test plan_intake::test::plan_document_version_admits_v1_and_refuses_unknown_spellings ... ok
-test plan_intake::test::primitive_error_display_formats_all_variants_without_secrets ... ok
-test plan_intake::test::closed_sets_rank_in_strictly_ascending_canonical_order ... ok
-test plan_intake::test_intake_structure::admit_plan_document_refuses_oversized_payload_ahead_of_json_parse ... ok
-test plan_intake::test_intake_structure::admit_plan_document_enforces_missing_malformed_and_unsupported_schema_version ... ok
-test plan_intake::test_intake_structure::admit_plan_document_refuses_invalid_utf8_and_malformed_json_syntax ... ok
-test plan_intake::test_member_selection::compatibility_release_binding_projects_all_five_variants_accurately ... ok
-test plan_intake::test_intake_telemetry_and_properties::admit_plan_document_emits_secret_free_span_and_admission_event ... ok
-test plan_intake::test_intake_telemetry_and_properties::admit_plan_document_emits_reached_bound_and_secret_free_refusal_events ... ok
-test plan_intake::test_intake_structure::admit_plan_document_refuses_duplicate_json_keys_including_unicode_escapes ... ok
-test plan_intake::test_member_selection::admitted_member_selection_round_trips_every_member_across_all_46_families ... ok
-test plan_intake::test_intake_structure::admit_plan_document_refuses_malformed_root_object_and_plan_name ... ok
-test plan_intake::test_intake_structure::admit_plan_document_refuses_invalid_compatibility_suite_bindings ... ok
-test plan_intake::test_intake_stages_edges_settings::admit_plan_document_narrows_full_plan_and_exposes_validated_accessors ... ok
-test plan_intake::test_intake_stages::admit_plan_document_refuses_malformed_stage_parameters ... ok
-test plan_intake::test_member_selection::admitted_member_selection_refuses_unknown_spellings_across_all_46_families ... ok
-test plan_intake::test_intake_stages_edges_settings::admit_plan_document_refuses_malformed_and_over_deep_member_settings ... ok
-test plan_intake::test_intake_stages::admit_plan_document_enforces_stages_entries_duplicates_family_and_member ... ok
-test plan_intake::test_intake_stages_edges_settings::admit_plan_document_enforces_edges_section_entries_and_unique_input_targets ... ok
-test plan_intake::test_intake_telemetry_and_properties::persisted_regressions_and_proptest_malformed_inputs_always_fail_closed ... ok
+running 25 tests
+test error::test::failure_disposition_recovery_predicates_match_custody_policy ... ok
+test error::test::family_identifier_try_from_name_round_trips_and_rejects_unknown_spellings ... ok
+test error::test::slot_name_admission_and_formatting_enforce_bounds_and_charset ... ok
+test error::test::stage_id_admission_and_formatting_enforce_bounds_and_charset ... ok
+test error::test::validation_error_display_covers_all_variants_secret_freely ... ok
+test error::test_composition_refusal::composition_refusal_attribution_and_recovery_action_match_contract ... ok
+test error::test_config_and_service_refusals::configuration_refusal_attribution_and_recovery_actions_match_detail ... ok
+test error::test_compensation_and_recovery::compensation_stage_failure_validates_scope_and_preserves_opaque_source ... ok
+test error::test_bounded_cycles_and_validated_fold::bounded_family_cycle_path_validates_bounds_and_builds_simple_cycles ... ok
+test error::test_composition_refusal::composition_refusal_downcast_equality_and_secret_free_formatting ... ok
+test error::test_config_and_service_refusals::configuration_refusal_downcast_equality_and_secret_free_formatting ... ok
+test error::test_compensation_and_recovery::recovered_single_use_input_moves_wrapper_without_exposing_secret_bytes ... ok
+test error::test_document_ceiling_and_validated_intake::document_byte_ceiling_exceedance_validates_bounds_and_formats_secret_freely ... ok
+test error::test_config_and_service_refusals::service_declaration_refusal_accessors_downcast_equality_and_formatting ... ok
+test error::test_config_and_service_refusals::configuration_refusal_intake_validates_invariants_and_admits_all_variants ... ok
+test error::test_composition_refusal::composition_refusal_fold_admission_validates_cycles_and_variants ... ok
+test error::test::closed_set_identifiers_preserve_strict_order_and_canonical_spellings ... ok
+test error::test_document_ceiling_and_validated_intake::admitted_document_byte_length_admits_bounded_and_refuses_exceeded_lengths ... ok
+test error::test_document_ceiling_and_validated_intake::validated_intake_detail_widens_all_variants_and_constructs_refusal_infallibly ... ok
+test error::test_bounded_cycles_and_validated_fold::bounded_stage_cycle_path_validates_bounds_and_caps_cycle_prefixes ... ok
+test error::test_bounded_cycles_and_validated_fold::validated_fold_detail_widens_all_variants_and_constructs_refusal_infallibly ... ok
+test error::test_orchestrator_error::orchestrator_error_downcasts_trigger_and_compensation_sources_by_type_and_stage ... ok
+test error::test_orchestrator_error::orchestrator_error_accessors_and_recovery_actions_cover_all_dispositions ... ok
+test error::test_orchestrator_error::orchestrator_error_extracts_single_use_inputs_and_formats_secret_freely ... ok
+test error::test_orchestrator_error::orchestrator_error_try_new_enforces_all_construction_invariants ... ok
 
-test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.03s
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 

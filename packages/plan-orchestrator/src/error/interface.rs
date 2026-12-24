@@ -22,7 +22,7 @@ pub const MAX_RECOVERED_SINGLE_USE_INPUT_COUNT: usize = 256;
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05@v2, BRANCH-FAMILY-ID-SPELLING, BRANCH-FAMILY-ID-FROM-NAME-ADMITTED, BRANCH-FAMILY-ID-FROM-NAME-UNKNOWN
+/// // Covers: IC-05@v3, BRANCH-FAMILY-ID-SPELLING, BRANCH-FAMILY-ID-FROM-NAME-ADMITTED, BRANCH-FAMILY-ID-FROM-NAME-UNKNOWN
 /// // Contract: OrchestratorFamilyIdentifier maps each closed variant to a canonical snake-case spelling, round-trips try_from_name, and refuses unknown names with byte length alone.
 /// // Arrange: OrchestratorFamilyIdentifier::Chain and an unrecognized candidate spelling.
 /// // Act: read name(), round-trip try_from_name(name), and call try_from_name on the unknown candidate.
@@ -291,7 +291,7 @@ pub struct StageIdConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05@v2, SI-10, BRANCH-STAGE-ID-VALID, BRANCH-STAGE-ID-AS-STR, BRANCH-STAGE-ID-DISPLAY
+/// // Covers: IC-05@v3, SI-10@v2, BRANCH-STAGE-ID-VALID, BRANCH-STAGE-ID-AS-STR, BRANCH-STAGE-ID-DISPLAY
 /// // Contract: StageId::try_new admits valid bounded stage identifiers and exposes identical as_str and Display output.
 /// // Arrange: StageIdConstructorParams with "stage_01-claim".
 /// // Act: construct StageId via try_new and read as_str() and to_string().
@@ -333,7 +333,7 @@ pub struct SlotNameConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05@v2, SI-10, BRANCH-SLOT-NAME-VALID, BRANCH-SLOT-NAME-AS-STR, BRANCH-SLOT-NAME-DISPLAY
+/// // Covers: IC-05@v3, SI-10@v2, BRANCH-SLOT-NAME-VALID, BRANCH-SLOT-NAME-AS-STR, BRANCH-SLOT-NAME-DISPLAY
 /// // Contract: SlotName::try_new admits valid bounded snake-case slot names and exposes identical as_str and Display output.
 /// // Arrange: SlotNameConstructorParams with "receipt_slot_0".
 /// // Act: construct SlotName via try_new and read as_str() and to_string().

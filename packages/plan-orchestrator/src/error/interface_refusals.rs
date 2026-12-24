@@ -25,7 +25,7 @@ pub struct DocumentByteCeilingExceedanceParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05@v2, XA-04@v2, BRANCH-CEILING-EXCEEDANCE-VALID, BRANCH-CEILING-EXCEEDANCE-ACCESSORS-AND-DISPLAY
+/// // Covers: IC-05@v3, XA-04@v2, BRANCH-CEILING-EXCEEDANCE-VALID, BRANCH-CEILING-EXCEEDANCE-ACCESSORS-AND-DISPLAY
 /// // Contract: DocumentByteCeilingExceedance::try_new admits strictly exceeding lengths over a positive ceiling and exposes const accessors and secret-free Display.
 /// // Arrange: DocumentByteCeilingExceedanceParams with actual_byte_length = 2048 and max_byte_length = 1024.
 /// // Act: construct DocumentByteCeilingExceedance via try_new and inspect accessors and Display output.
@@ -78,7 +78,7 @@ pub struct AdmittedDocumentByteLengthParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05@v2, XA-04@v2, BRANCH-ADMITTED-DOC-LEN-VALID, BRANCH-ADMITTED-DOC-LEN-EXCEEDED
+/// // Covers: IC-05@v3, XA-04@v2, BRANCH-ADMITTED-DOC-LEN-VALID, BRANCH-ADMITTED-DOC-LEN-EXCEEDED
 /// // Contract: AdmittedDocumentByteLength::try_new admits byte lengths at or below the positive ceiling and returns DocumentByteCeilingExceedance when exceeded.
 /// // Arrange: a positive NonZeroUsize ceiling (1024) with one bounded length (1024) and one exceeding length (1025).
 /// // Act: call AdmittedDocumentByteLength::try_new for both lengths.
@@ -193,7 +193,7 @@ pub enum ConfigurationRefusalDetail {
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05@v2, XA-04@v2, BRANCH-VALIDATED-INTAKE-DETAIL-WIDEN, BRANCH-CONFIG-INTAKE-FROM-VALIDATED
+/// // Covers: IC-05@v3, XA-04@v2, BRANCH-VALIDATED-INTAKE-DETAIL-WIDEN, BRANCH-CONFIG-INTAKE-FROM-VALIDATED
 /// // Contract: ValidatedIntakeConfigurationRefusalDetail widens losslessly into ConfigurationRefusalDetail and constructs ConfigurationRefusal infallibly via ConfigurationRefusal::from_intake.
 /// // Arrange: a validated DocumentByteCeilingExceedance wrapped in ValidatedIntakeConfigurationRefusalParams.
 /// // Act: call ConfigurationRefusal::from_intake and inspect detail() and recovery_action().
@@ -314,7 +314,7 @@ pub type ConfigurationRefusalReturn = Result<ConfigurationRefusal, ErrorPrimitiv
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05@v2, XA-04@v2, BRANCH-CONFIG-INTAKE-ADMITTED, BRANCH-CONFIG-RECOVERY-PLAN-DOCUMENT
+/// // Covers: IC-05@v3, XA-04@v2, BRANCH-CONFIG-INTAKE-ADMITTED, BRANCH-CONFIG-RECOVERY-PLAN-DOCUMENT
 /// // Contract: ConfigurationRefusal::try_from_intake admits valid intake refusals and assigns FixPlanDocumentAndRetry.
 /// // Arrange: IntakeConfigurationRefusalParams carrying MissingSchemaVersion.
 /// // Act: construct ConfigurationRefusal via try_from_intake and inspect recovery_action().
@@ -361,7 +361,7 @@ pub struct ServiceDeclarationRefusalParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05@v2, XA-04@v2, BRANCH-SERVICE-DECL-NEW, BRANCH-SERVICE-DECL-ACCESSORS
+/// // Covers: IC-05@v3, XA-04@v2, BRANCH-SERVICE-DECL-NEW, BRANCH-SERVICE-DECL-ACCESSORS
 /// // Contract: ServiceDeclarationRefusal preserves family, kind, and RestoreServiceReachabilityAndRetry recovery guidance.
 /// // Arrange: ServiceDeclarationRefusalParams for OrchestratorFamilyIdentifier::Chain with DeclarationUnavailable.
 /// // Act: construct ServiceDeclarationRefusal via new and read family(), kind(), and recovery_action().
@@ -526,7 +526,7 @@ pub type CompositionRefusalReturn = Result<CompositionRefusal, ErrorPrimitiveVal
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05@v2, SI-10, XA-04@v2, BRANCH-COMP-FOLD-ADMITTED, BRANCH-COMP-RECOVERY-ACTION
+/// // Covers: IC-05@v3, SI-10@v2, XA-04@v2, BRANCH-COMP-FOLD-ADMITTED, BRANCH-COMP-RECOVERY-ACTION
 /// // Contract: CompositionRefusal::try_from_fold_violation admits bounded cycle refusals and recommends ResolveIncompatibleCompositionAndRetry.
 /// // Arrange: FoldCompositionRefusalParams carrying a 3-node DeclarationGraphCycle.
 /// // Act: construct CompositionRefusal via try_from_fold_violation and read failed_family() and recovery_action().
