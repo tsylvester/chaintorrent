@@ -82,6 +82,36 @@ edition = "2024"
 rust-version = "1.98"
 publish = false
 
+[workspace.dependencies]
+aes = { version = "0.9.4", default-features = false }
+aes-gcm = { version = "0.11.1", default-features = false }
+alloy-primitives = "1.7"
+alloy-sol-types = "1.7"
+ark-bls12-381 = "0.6"
+ark-bn254 = "0.6"
+ark-ec = "0.6"
+ark-ff = "0.6"
+bao = "0.13.1"
+blake3 = { version = "1.8.7", default-features = false }
+criterion = "0.8"
+crypto-bigint = "0.7.12"
+ctr = { version = "0.10.1", default-features = false }
+fips204 = { version = "0.5.2", default-features = false }
+getrandom = { version = "0.4", default-features = false }
+halo2curves = "0.10"
+k256 = { version = "0.14.0", default-features = false }
+num-bigint = "0.4"
+p256 = { version = "0.14.0", default-features = false }
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+rand_core = { version = "0.10", default-features = false }
+redb = { version = "4.3.0", default-features = false }
+serde_json = "1.0"
+subtle = "2.6"
+tiny-keccak = "2.0"
+tokio = { version = "1.0", default-features = false }
+tracing = { version = "0.1.45", default-features = false, features = ["std"] }
+zeroize = "1.9"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 dead_code = "warn"

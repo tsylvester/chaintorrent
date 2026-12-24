@@ -13,9 +13,9 @@ default = []
 test-support = ["dep:proptest"]
 
 [dependencies]
-alloy-primitives = "1.7"
-alloy-sol-types = "1.7"
-proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
+alloy-primitives.workspace = true
+alloy-sol-types.workspace = true
+proptest = { workspace = true, optional = true }
 
 [dev-dependencies]
-proptest = { version = "1.11", default-features = false, features = ["std"] }
+proptest.workspace = true

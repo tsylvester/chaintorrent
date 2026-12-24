@@ -20,10 +20,10 @@ test-support = [
 boundary-wrappers = { path = "../boundary-wrappers" }
 idempotency-store-port = { path = "../idempotency-store-port" }
 protocol-products = { path = "../protocol-products" }
-tracing = { version = "0.1", default-features = false, features = ["std"] }
+tracing.workspace = true
 
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 idempotency-store-port = { path = "../idempotency-store-port", features = ["test-support"] }
-proptest = { version = "1.11", default-features = false, features = ["std"] }
+proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }

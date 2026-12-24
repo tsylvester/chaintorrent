@@ -18,21 +18,21 @@ test-support = [
 ]
 
 [dependencies]
-aes = { version = "0.9.4", default-features = false, features = ["zeroize"] }
+aes = { workspace = true, features = ["zeroize"] }
 boundary-wrappers = { path = "../boundary-wrappers" }
 cipher-port = { path = "../cipher-port" }
-ctr = { version = "0.10.1", default-features = false, features = ["zeroize"] }
-proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
+ctr = { workspace = true, features = ["zeroize"] }
+proptest = { workspace = true, optional = true }
 protocol-products = { path = "../protocol-products" }
-serde_json = "1.0"
-tracing = { version = "0.1", default-features = false, features = ["std"] }
-zeroize = { version = "1.9", features = ["derive"] }
+serde_json.workspace = true
+tracing.workspace = true
+zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 cipher-port = { path = "../cipher-port", features = ["test-support"] }
-criterion = "0.8"
-proptest = { version = "1.11", default-features = false, features = ["std"] }
+criterion.workspace = true
+proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 
 [[bench]]

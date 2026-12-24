@@ -20,14 +20,14 @@ test-support = [
 boundary-wrappers = { path = "../boundary-wrappers" }
 canonical-codec = { path = "../canonical-codec" }
 protocol-products = { path = "../protocol-products" }
-subtle = "2.6"
-tiny-keccak = { version = "2.0", features = ["cshake", "kmac", "shake"] }
-zeroize = { version = "1.9", features = ["derive"] }
+subtle.workspace = true
+tiny-keccak = { workspace = true, features = ["cshake", "kmac", "shake"] }
+zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 canonical-codec = { path = "../canonical-codec", features = ["test-support"] }
-criterion = "0.8"
+criterion.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 
 [[bench]]

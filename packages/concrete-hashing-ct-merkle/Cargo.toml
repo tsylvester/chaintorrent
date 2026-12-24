@@ -20,19 +20,19 @@ test-support = [
 [dependencies]
 boundary-wrappers = { path = "../boundary-wrappers" }
 hashing-port = { path = "../hashing-port" }
-proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
+proptest = { workspace = true, optional = true }
 protocol-products = { path = "../protocol-products" }
-serde_json = "1.0"
-subtle = "2.6"
-tiny-keccak = { version = "2.0", features = ["cshake", "kmac", "shake"] }
-tracing = { version = "0.1", default-features = false, features = ["std"] }
-zeroize = { version = "1.9", features = ["derive"] }
+serde_json.workspace = true
+subtle.workspace = true
+tiny-keccak = { workspace = true, features = ["cshake", "kmac", "shake"] }
+tracing.workspace = true
+zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
-criterion = "0.8"
+criterion.workspace = true
 hashing-port = { path = "../hashing-port", features = ["test-support"] }
-proptest = { version = "1.11", default-features = false, features = ["std"] }
+proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 
 [[bench]]

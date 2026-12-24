@@ -20,12 +20,12 @@ test-support = [
 [dependencies]
 boundary-wrappers = { path = "../boundary-wrappers" }
 canonical-codec = { path = "../canonical-codec" }
-proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
-subtle = { version = "2.6", optional = true }
-zeroize = { version = "1.9" }
+proptest = { workspace = true, optional = true }
+subtle = { workspace = true, optional = true }
+zeroize.workspace = true
 
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 canonical-codec = { path = "../canonical-codec", features = ["test-support"] }
-proptest = { version = "1.11", default-features = false, features = ["std"] }
-subtle = "2.6"
+proptest.workspace = true
+subtle.workspace = true

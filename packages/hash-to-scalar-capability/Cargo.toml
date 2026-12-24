@@ -17,14 +17,14 @@ test-support = [
 
 [dependencies]
 canonical-codec = { path = "../canonical-codec" }
-crypto-bigint = "0.7.6"
-proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
-tiny-keccak = { version = "2.0", features = ["cshake", "keccak"] }
+crypto-bigint.workspace = true
+proptest = { workspace = true, optional = true }
+tiny-keccak = { workspace = true, features = ["cshake", "keccak"] }
 
 [dev-dependencies]
 canonical-codec = { path = "../canonical-codec", features = ["test-support"] }
-criterion = "0.8"
-proptest = { version = "1.11", default-features = false, features = ["std"] }
+criterion.workspace = true
+proptest.workspace = true
 
 [[bench]]
 name = "cshake256_scalar"

@@ -59,15 +59,15 @@ package-host-port = { path = "../package-host-port" }
 pairing-stage-port = { path = "../pairing-stage-port" }
 payment-port = { path = "../payment-port" }
 platform-paths-port = { path = "../platform-paths-port" }
-proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
+proptest = { workspace = true, optional = true }
 protocol-products = { path = "../protocol-products" }
 publisher-proof-port = { path = "../publisher-proof-port" }
 redirect-port = { path = "../redirect-port" }
 seed-host-port = { path = "../seed-host-port" }
-serde_json = "1.0"
+serde_json.workspace = true
 storage-port = { path = "../storage-port" }
 submission-port = { path = "../submission-port" }
-tracing = { version = "0.1", default-features = false, features = ["std"] }
+tracing.workspace = true
 transport-port = { path = "../transport-port" }
 wallet-port = { path = "../wallet-port" }
 
@@ -90,7 +90,7 @@ package-host-port = { path = "../package-host-port", features = ["test-support"]
 pairing-stage-port = { path = "../pairing-stage-port", features = ["test-support"] }
 payment-port = { path = "../payment-port", features = ["test-support"] }
 platform-paths-port = { path = "../platform-paths-port", features = ["test-support"] }
-proptest = { version = "1.11", default-features = false, features = ["std"] }
+proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 publisher-proof-port = { path = "../publisher-proof-port", features = ["test-support"] }
 redirect-port = { path = "../redirect-port", features = ["test-support"] }

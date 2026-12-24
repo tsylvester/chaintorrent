@@ -17,23 +17,23 @@ test-support = [
 ]
 
 [dependencies]
-ark-bls12-381 = "0.6"
-ark-bn254 = "0.6"
-ark-ec = "0.6"
-ark-ff = "0.6"
+ark-bls12-381.workspace = true
+ark-bn254.workspace = true
+ark-ec.workspace = true
+ark-ff.workspace = true
 boundary-wrappers = { path = "../boundary-wrappers" }
 canonical-codec = { path = "../canonical-codec" }
-halo2curves = "0.10"
-proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
-subtle = "2.6"
-zeroize = { version = "1.9", features = ["derive"] }
+halo2curves.workspace = true
+proptest = { workspace = true, optional = true }
+subtle.workspace = true
+zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 canonical-codec = { path = "../canonical-codec", features = ["test-support"] }
-criterion = "0.8"
-num-bigint = "0.4"
-proptest = { version = "1.11", default-features = false, features = ["std"] }
+criterion.workspace = true
+num-bigint.workspace = true
+proptest.workspace = true
 
 [[bench]]
 name = "bn254_arkworks"

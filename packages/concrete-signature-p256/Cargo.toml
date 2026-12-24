@@ -19,18 +19,18 @@ test-support = [
 
 [dependencies]
 boundary-wrappers = { path = "../boundary-wrappers" }
-p256 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
-proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
+p256 = { workspace = true, features = ["ecdsa"] }
+proptest = { workspace = true, optional = true }
 protocol-products = { path = "../protocol-products" }
-serde_json = "1.0"
+serde_json.workspace = true
 signature-port = { path = "../signature-port" }
-tiny-keccak = { version = "2.0", features = ["cshake"] }
-tracing = { version = "0.1", default-features = false, features = ["std"] }
-zeroize = { version = "1.9", features = ["derive"] }
+tiny-keccak = { workspace = true, features = ["cshake"] }
+tracing.workspace = true
+zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
-proptest = { version = "1.11", default-features = false, features = ["std"] }
+proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 signature-port = { path = "../signature-port", features = ["test-support"] }
 telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }

@@ -28,24 +28,24 @@ hashing-port = { path = "../hashing-port" }
 kdf-port = { path = "../kdf-port" }
 kem-port = { path = "../kem-port" }
 lattice-capability = { path = "../lattice-capability" }
-proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
+proptest = { workspace = true, optional = true }
 protocol-products = { path = "../protocol-products" }
-serde_json = "1.0"
-subtle = "2.6"
-tracing = { version = "0.1", default-features = false, features = ["std"] }
-zeroize = { version = "1.9", features = ["derive"] }
+serde_json.workspace = true
+subtle.workspace = true
+tracing.workspace = true
+zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 concrete-hashing-ct-merkle = { path = "../concrete-hashing-ct-merkle", features = ["test-support"] }
 concrete-kdf-kmac256 = { path = "../concrete-kdf-kmac256", features = ["test-support"] }
-criterion = "0.8"
+criterion.workspace = true
 entropy-port = { path = "../entropy-port", features = ["test-support"] }
 hashing-port = { path = "../hashing-port", features = ["test-support"] }
 kdf-port = { path = "../kdf-port", features = ["test-support"] }
 kem-port = { path = "../kem-port", features = ["test-support"] }
 lattice-capability = { path = "../lattice-capability", features = ["test-support"] }
-proptest = { version = "1.11", default-features = false, features = ["std"] }
+proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 
 [[bench]]

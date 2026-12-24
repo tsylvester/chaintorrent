@@ -13,9 +13,9 @@ default = []
 test-support = ["dep:subtle"]
 
 [dependencies]
-subtle = { version = "2.6", optional = true }
-tiny-keccak = { version = "2.0", features = ["kmac"] }
-zeroize = { version = "1.9" }
+subtle = { workspace = true, optional = true }
+tiny-keccak = { workspace = true, features = ["kmac"] }
+zeroize.workspace = true
 
 [dev-dependencies]
-subtle = "2.6"
+subtle.workspace = true
