@@ -2,7 +2,7 @@
 
 - **Kind:** proposed correction
 - **Blocks:** `packages/resolution-stage-port/src/reconcile`
-- **Status:** `open`
+- **Status:** `released`
 - **Resolution:** pending `validate-discovery`
 
 ## Source
