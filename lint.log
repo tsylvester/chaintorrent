@@ -1,1 +1,6 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+    Checking concrete-kdf-blake3-keyed v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redb-adapter\packages\concrete-kdf-blake3-keyed)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.89s
