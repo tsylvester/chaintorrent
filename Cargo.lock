@@ -1131,6 +1131,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "concrete-envelope-mlwe-cat5"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "concrete-hashing-ct-merkle",
+ "concrete-kdf-kmac256",
+ "criterion",
+ "entropy-port",
+ "envelope-port",
+ "hashing-port",
+ "kdf-port",
+ "lattice-capability",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "subtle",
+ "telemetry-capture",
+ "tracing",
+ "zeroize",
+]
+
+[[package]]
 name = "concrete-hashing-blake3-bao"
 version = "0.1.0"
 dependencies = [

@@ -22,6 +22,7 @@ members = [
     "packages/concrete-chain-forms-pq",
     "packages/concrete-cipher-aes-256-ctr",
     "packages/concrete-envelope-elgamal-bls12-381-arkworks",
+    "packages/concrete-envelope-mlwe-cat5",
     "packages/concrete-hashing-blake3-bao",
     "packages/concrete-hashing-ct-merkle",
     "packages/concrete-kdf-blake3-keyed",

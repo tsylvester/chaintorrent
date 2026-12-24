@@ -1,2 +1,5 @@
-    Checking concrete-proof-schnorr-bls12-381-arkworks v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\concrete-proof-schnorr-bls12-381-arkworks)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.82s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking concrete-envelope-mlwe-cat5 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-17\packages\concrete-envelope-mlwe-cat5)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.75s
