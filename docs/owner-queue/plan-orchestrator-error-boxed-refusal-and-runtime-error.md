@@ -2,8 +2,17 @@
 
 - **Kind:** proposed correction
 - **Blocks:** `packages/plan-orchestrator/src/declaration_graph`, `packages/plan-orchestrator/src/fold`, `packages/plan-orchestrator/src/saga_runner`, `packages/plan-orchestrator/src/completer`
-- **Status:** `open`
-- **Resolution:** pending `validate-discovery`
+- **Status:** `released` (released by `validate-discovery` run `6402898e-25ed-4be3-918a-9bdbf2d6b794`, verdict: `validated`)
+- **Resolution:** pending `correction` application to `packages/plan-orchestrator/src/error`
+
+## Verdict (`validate-discovery` run `6402898e-25ed-4be3-918a-9bdbf2d6b794`)
+
+> - **Verdict:** *validated*
+> - **Covers:** the entire proposed correction in `docs/owner-queue/plan-orchestrator-error-boxed-refusal-and-runtime-error.md` (boxing private state of both `CompositionRefusal` behind `Box<CompositionRefusalState>` and `OrchestratorError` behind `Box<OrchestratorErrorState>` in `packages/plan-orchestrator/src/error`, versioning `XA-04@v2` → `XA-04@v3` and the eight `@v2` branch tags).
+> - **Folders changed:** `packages/plan-orchestrator/src/error` (built; module documentation updated by `correction`, then code, doctests, and unit tests updated by `revise`; `packages/plan-orchestrator/src/plan_intake` receives routine post-commit cross-reference `validate` with zero edits required)
+> - **Planning documents changed:** none
+> - **Coupled revision set:** none (no public API, constructor, accessor, trait, or builder signature changes; no `Coupled:` line is added)
+> - *(Note for `revise` traceability: the struct definitions on disk are at `packages/plan-orchestrator/src/error/interface_refusals.rs:561-564` for `CompositionRefusal` and `packages/plan-orchestrator/src/error/interface_runtime.rs:162-170` for `OrchestratorError`.)*
 
 ## Source
 
