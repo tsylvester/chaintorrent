@@ -1,0 +1,1 @@
+//! Plan-only zero-setting configuration admission folder refusing extra configuration keys for the `BLS12-381` `arkworks` `E_o`-chained Schnorr delivery-proof concrete over [`proof_port::declaration`].

@@ -64,3 +64,9 @@ proof-port = { path = "../proof-port", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
+
+[[bench]]
+name = "concrete"
+path = "src/concrete/bench.rs"
+harness = false
+required-features = ["test-support"]

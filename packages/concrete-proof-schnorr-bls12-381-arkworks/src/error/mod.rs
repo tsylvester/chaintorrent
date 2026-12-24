@@ -1,0 +1,3 @@
+//! Plan-only uniquely owned secret-safe thread-safe `SchnorrBls12_381ArkworksError` folder preserving inner collaborator errors unchanged and returning unconsumed single-use `ReissueWitnessProduct` and `WrapCoinsProduct` inputs by move with zero vendor or algebraic-capability type leakage.
+//!
+//! Composes [`crate::declaration`], [`entropy_port::declaration`], [`entropy_port::error`], [`hashing_port::declaration`], [`hashing_port::error`], [`chain_forms_port::declaration`], [`chain_forms_port::error`], [`kem_port::declaration`], [`kem_port::error`], [`envelope_port::declaration`], [`envelope_port::error`], [`proof_port::declaration`], and [`proof_port::error`].
