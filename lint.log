@@ -1,7 +1,7 @@
-    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redb-adapter\packages\telemetry-capture)
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redb-adapter\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redb-adapter\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redb-adapter\packages\protocol-products)
-    Checking chain-forms-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redb-adapter\packages\chain-forms-port)
-    Checking concrete-chain-forms-evm v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redb-adapter\packages\concrete-chain-forms-evm)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 21.50s
+    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-3\packages\telemetry-capture)
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-3\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-3\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-3\packages\protocol-products)
+    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-3\packages\idempotency-store-port)
+    Checking cas-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-3\packages\cas-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 33.96s
