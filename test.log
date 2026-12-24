@@ -1,24 +1,32 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
-     Running unittests src\lib.rs (.agent\worktrees\wt-10\target\debug\deps\concrete_hashing_blake3_bao-12f1b8be89ddee41.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
+     Running unittests src\lib.rs (.agent\worktrees\gen-filesystem-os-adapter\target\debug\deps\settings_catalogue-4d786cce662c0442.exe)
 
-running 17 tests
-test concrete::test_digest::keyed_verification_secret_width_mismatch_is_refused ... ok
-test concrete::test::test_support_builders_and_mock_conform_to_constructor_surface ... ok
-test concrete::test::construct_blake3_bao_hashing_assembles_option_c1_member_and_traits ... ok
-test concrete::test::invoke_refuses_resume_by_key_with_typed_member_error ... ok
-test concrete::test_acceptance_and_decode::pre_decode_structural_refusals_project_to_receipt_form_and_recover_single_use ... ok
-test concrete::test_acceptance_and_decode::pre_decode_member_refusals_classify_option_c1_tier_confidentiality_secret_and_bounds ... ok
-test concrete::test_decode_and_bounds::over_ceiling_stage_slice_bound_maps_to_input_ceiling_exceeded ... ok
-test concrete::test_digest::digest_bytes64_and_expand_xof_known_answer_domain_separated_and_single_use ... ok
-test concrete::test_telemetry::construct_blake3_bao_hashing_emits_debug_span_and_outcome_event ... ok
-test concrete::test_decode_and_bounds::decode_receipt_refusals_preserve_upstream_source_and_recover_single_use ... ok
-test concrete::test_custody_and_digest::keyed_plaintext_custody_challenge_roundtrip_and_wrong_key_refusal ... ok
-test concrete::test_telemetry::invoke_emits_required_span_ok_warn_events_and_redacts_all_secrets ... ok
-test concrete::test_merkle_and_slices::commit_extract_and_verify_unkeyed_bao_known_answer_and_boundary_slices ... ok
-test concrete::test_keyed_slices::keyed_plaintext_merkle_roundtrip_and_slice_refusals ... ok
-test concrete::test_custody_and_digest::custody_challenge_answer_and_audit_success_and_per_field_refusals ... ok
-test concrete::test_contracts::concrete_passes_hashing_port_producer_contract_runner ... ok
-test concrete::test_contracts::concrete_passes_hashing_port_consumer_contract_runner ... ok
+running 25 tests
+test admission::test_context_and_caller::admission_caller_surface_accessors_and_into_presence_nonce_recovery ... ok
+test admission::test_context_and_caller::admission_caller_constructors_preserve_authority_and_hide_nonce_bytes ... ok
+test admission::test_context_and_caller::policy_context_refuses_included_on_priced_and_admits_valid_floors ... ok
+test admission::test_context_and_caller::presence_confirmation_nonce_validates_form_recovers_unconsumed_wrapper_and_hides_bytes ... ok
+test admission::test_endpoints_and_lists::endpoint_urls_refuse_credentials_and_malformed_inputs_and_admit_valid_endpoints ... ok
+test admission::test_identifiers::admission_identifiers_expose_canonical_spellings_and_projections ... ok
+test admission::test_identifiers::closed_set_identifiers_and_parameterized_sums_have_canonical_order ... ok
+test admission::test_identifiers::key_classification_partitions_ceiling_forbidden_fixed_secret_declared_and_unknown ... ok
+test admission::test_identifiers::secret_key_pattern_projects_material_kind_and_custody_class ... ok
+test admission::test_paths_and_endpoints::store_root_path_enforces_syntax_traversal_and_canonical_normalization ... ok
+test admission::test_admit_mutation::admit_refuses_protocol_fixed_forbidden_secret_reserved_and_informational_targets ... ok
+test admission::test_paths_and_endpoints::store_root_path_refuses_empty_and_over_ceiling_lengths ... ok
+test admission::test_endpoints_and_lists::bounded_lists_and_firewall_port_ranges_enforce_invariants ... ok
+test admission::test_paths_and_endpoints::store_root_set_enforces_completeness_syntax_coinciding_pairs_and_lookups ... ok
+test admission::test_seeding_and_chain::network_contract_bindings_enforce_principal_form_distinctness_and_freeze_roots ... ok
+test admission::test_policies_and_json::pairing_publisher_trace_retention_concurrency_and_ipc_configs_enforce_contracts ... ok
+test admission::test_admit_authority::admit_enforces_control_principal_local_presence_and_root_device_only_rules ... ok
+test admission::test_admit_invariants_and_success::admit_refuses_domain_tier_empty_set_coinciding_roots_composition_and_cache_only_conflicts ... ok
+test admission::test_admit_mutation::admit_refuses_raw_bytes_ceiling_and_malformed_envelopes_with_telemetry_and_nonce_recovery ... ok
+test admission::test_admit_invariants_and_success::admit_succeeds_for_repointing_full_snapshot_and_untrusted_bytes_with_telemetry ... ok
+test admission::test_snapshot_try_new::admitted_snapshot_try_new_refuses_every_invariant_violation_with_attributed_context ... ok
+test admission::test_snapshot_try_new::admitted_snapshot_try_new_admits_valid_reader_and_atomic_swap_snapshots_without_presence ... ok
+test admission::test_seeding_and_chain::object_seeding_entry_and_policy_enforce_obligated_protection_and_bounds ... ok
+test admission::test_json_codec::setting_value_covers_all_49_domains_and_lossless_json_round_trip ... ok
+test admission::test_generators_and_fuzz::proptest_generators_and_persisted_regressions_replay_deterministically ... ok
 
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.05s
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 43 filtered out; finished in 0.01s
 

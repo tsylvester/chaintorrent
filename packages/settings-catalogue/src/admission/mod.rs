@@ -42,7 +42,7 @@
 //!     - `MAX_PER_OBJECT_SEEDING_OVERRIDES: usize = 1_024` (bounding per-`bytes64`-root seeding override maps in a single settings snapshot), `MAX_NETWORK_CONTRACT_BINDINGS: usize = 6` (exact cardinality of `ChainNetworkProfileIdentifier::ALL`), `MAX_ADMISSION_SNAPSHOT_ENTRIES: usize = SETTINGS_CATALOGUE_COUNT` (`70`), and `MAX_RAW_ADMISSION_INPUT_BYTES: usize = 65_536` (`MAX_RAW_ADMISSION_INPUT_BYTES_U32: u32 = 65_536`, `64 KiB` pre-parse ceiling on raw untrusted boundary admission payloads ahead of JSON parsing).
 //! - Named two-arm return and function type aliases (`interface.rs`):
 //!   - Value admission return aliases (`Result<T, SettingsCatalogueError>`): `ValidatedStoreRootPathReturn`, `ValidatedStoreRootSetReturn`, `ValidatedHttpsEndpointUrlReturn`, `ValidatedLoopbackHttpUrlReturn`, `ValidatedServiceEndpointUrlReturn`, `ValidatedRpcEndpointListReturn`, `ValidatedTrackerUrlListReturn`, `ValidatedScheduleWindowListReturn`, `ValidatedExplicitFirewallPortRangeReturn`, `ValidatedObjectSeedingEntryReturn`, `ValidatedPerObjectSeedingPolicyReturn`, `ValidatedNetworkContractBindingReturn`, and `ValidatedNetworkContractBindingsReturn`.
-//!   - Additional value and admission return aliases (`Result<T, SettingsCatalogueError>`): `ValidatedDevicePairingPolicyReturn`, `ValidatedPricedPaymentBindingReturn`, `ValidatedPublisherIssuancePolicyReturn`, `ValidatedTraceExportConfigReturn`, `ValidatedMetricsRetentionHoursReturn`, `ValidatedJobConcurrencyReturn`, `ValidatedIpcEndpointConfigReturn`, `SettingValueReturn` (`Result<SettingValue, SettingsCatalogueError>`), `SettingsAdmissionPolicyContextReturn`, `ValidatedPresenceConfirmationNonceReturn`, and `SettingsAdmissionReturn` (`Result<AdmittedSettingsMutation, SettingsCatalogueError>`).
+//!   - Additional value and admission return aliases (`Result<T, SettingsCatalogueError>`): `ValidatedDevicePairingPolicyReturn`, `ValidatedPricedPaymentBindingReturn`, `ValidatedPublisherIssuancePolicyReturn`, `ValidatedTraceExportConfigReturn`, `ValidatedMetricsRetentionHoursReturn`, `ValidatedJobConcurrencyReturn`, `ValidatedIpcEndpointConfigReturn`, `SettingValueReturn` (`Result<SettingValue, SettingsCatalogueError>`), `SettingsAdmissionPolicyContextReturn`, `ValidatedPresenceConfirmationNonceReturn`, `AdmittedSettingsSnapshotReturn` (`Result<AdmittedSettingsSnapshot, SettingsCatalogueError>`), and `SettingsAdmissionReturn` (`Result<AdmittedSettingsMutation, SettingsCatalogueError>`).
 //!   - Standalone four-slot function type alias: `AdmitSettingsMutationFn = fn(&SettingsAdmissionDeps, SettingsAdmissionParams, SettingsAdmissionPayload) -> SettingsAdmissionReturn`.
 //! - Closed-set admission identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, each declaring `ALL` in strictly ascending derived `Ord` order and total lowercase snake-case `const fn name(self) -> &'static str` with zero wildcard matches):
 //!   - `SettingsAdmissionTargetKind` (`ALL: [Self; 6]`; `DeclaredSetting` `"declared_setting"`, `ProtocolFixedField` `"protocol_fixed_field"`, `ForbiddenSetting` `"forbidden_setting"`, `SecretKeyPattern` `"secret_key_pattern"`, `KeyCeilingExceeded` `"key_ceiling_exceeded"`, `UnknownKey` `"unknown_key"`).
@@ -141,6 +141,7 @@
 //!       Untrusted boundary JSON envelopes (`UntrustedBoundaryBytes` parsed after pre-parse byte ceiling, and `UntrustedBoundaryJson`) require a JSON object root with `"mode": "single_update"` carrying exact keys `{"mode", "key", "value"}` or `"mode": "full_snapshot"` carrying exact keys `{"mode", "entries"}` where `"entries"` is a non-empty JSON array (`1..=MAX_ADMISSION_SNAPSHOT_ENTRIES`) of `{"key": <string>, "value": <json>}` objects with distinct `"key"` strings, refusing missing/unexpected fields and duplicate `"key"` entries fail-closed (`XA-01`, `ST-03`).
 //!     - `AdmittedSettingUpdate` (`Clone`, `Debug`, `PartialEq`, `Eq`; private `setting: SettingIdentifier`, `entry: SettingCatalogueEntry`, `value: SettingValue`, exposing `const fn setting(&self) -> SettingIdentifier`, `const fn entry(&self) -> SettingCatalogueEntry`, and `fn value(&self) -> &SettingValue`) and `AdmittedSettingsMutationOutcome` (`Clone`, `Debug`, `PartialEq`, `Eq`; `SingleUpdate(AdmittedSettingUpdate)`, `FullSnapshot(AdmittedSettingsSnapshot)`).
 //!     - `AdmittedSettingsSnapshot` (`Clone`, `Debug`, `PartialEq`, `Eq`; private `entries: BTreeMap<SettingIdentifier, SettingValue>`), exposing `fn entries(&self) -> &BTreeMap<SettingIdentifier, SettingValue>`, `fn get(&self, setting: SettingIdentifier) -> Option<&SettingValue>`, and `fn to_json_entries(&self) -> Vec<serde_json::Value>` projecting every `(setting, value)` pair in strictly ascending `SettingIdentifier` order into canonical secret-free `{"key": setting.name(), "value": value.to_json_value()}` additive-versioned JSON entry objects.
+//!       Boundary read-only constructor `AdmittedSettingsSnapshot::try_new(params: AdmittedSettingsSnapshotConstructorParams) -> AdmittedSettingsSnapshotReturn` (`{ pub entries: BTreeMap<SettingIdentifier, SettingValue>, pub policy_context: SettingsAdmissionPolicyContext, pub surface: SettingsSurfaceIdentifier }`) validates non-empty persisted snapshots across mutability, value-domain, required-member-set, stricter-only settlement-tier, non-coinciding `ST-02` store-root, composition-policy, and `PCN-CACHE-ONLY-MODE` invariants without requiring `XA-02` mutation local-presence or `RootDeviceOnly` mutator authority so `ST-04` export and pre-apply/pre-migration backup flows never forge a `PresenceConfirmationNonce`.
 //!     - `AdmittedSettingsMutationParts` (`!Clone`, `!Copy`, `Send + Sync + 'static`; `{ pub outcome: AdmittedSettingsMutationOutcome, pub effective_store_roots: ValidatedStoreRootSet, pub effective_cache_only_mode: bool, pub required_authority_tier: IpcCallerAuthorityTier, pub requires_daemon_restart: bool, pub requires_migration_job: bool, pub presence_nonce: Option<SingleUseWrapper> }`) and move-only `AdmittedSettingsMutation` (`!Clone`, `!Copy`, `Send + Sync + 'static`, descriptor-only `Debug`, `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`):
 //!       Exposes read-only inspection accessors `const fn outcome(&self) -> &AdmittedSettingsMutationOutcome`, `const fn effective_store_roots(&self) -> &ValidatedStoreRootSet`, `const fn effective_cache_only_mode(&self) -> bool`, `const fn required_authority_tier(&self) -> IpcCallerAuthorityTier`, `const fn requires_daemon_restart(&self) -> bool`, `const fn requires_migration_job(&self) -> bool`, and `const fn has_presence_nonce(&self) -> bool`, alongside consuming `fn into_parts(self) -> AdmittedSettingsMutationParts`.
 //!   - Primary four-slot standalone entrypoint `admit_settings_mutation(deps: &SettingsAdmissionDeps, params: SettingsAdmissionParams, payload: SettingsAdmissionPayload) -> SettingsAdmissionReturn` matching `AdmitSettingsMutationFn` (delegating per-entry value narrowing on `UntrustedBoundaryBytes` and `UntrustedBoundaryJson` payloads to `SettingValue::try_new`).
@@ -154,7 +155,7 @@
 //!   - Retention, concurrency, and IPC builders: `ValidatedMetricsRetentionHoursConstructorParamsOverrides`, `build_validated_metrics_retention_hours_constructor_params`, `MetricsRetentionPresetParamsOverrides`, `build_metrics_retention_preset_params`, `build_validated_metrics_retention_hours`, `ValidatedJobConcurrencyConstructorParamsOverrides`, `build_validated_job_concurrency_constructor_params`, `JobConcurrencyFromWorkerPoolParamsOverrides`, `build_job_concurrency_from_worker_pool_params`, `build_validated_job_concurrency`, `ValidatedIpcEndpointConfigConstructorParamsOverrides`, `build_validated_ipc_endpoint_config_constructor_params`, `ValidatedIpcEndpointConfigParamsOverrides`, `build_validated_ipc_endpoint_config_params`, and `build_validated_ipc_endpoint_config`.
 //!   - Policy-context, presence-nonce, and caller builders: `SettingsAdmissionPolicyContextConstructorParamsOverrides`, `build_settings_admission_policy_context_constructor_params`, `ValidatedSettingsAdmissionPolicyContextParamsOverrides`, `build_validated_settings_admission_policy_context_params`, `build_settings_admission_policy_context`, `ValidatedPresenceConfirmationNonceConstructorParamsOverrides`, `build_validated_presence_confirmation_nonce_constructor_params`, `build_validated_presence_confirmation_nonce`, `RawSettingsAdmissionCallerParamsOverrides`, `build_raw_settings_admission_caller_params`, `ValidatedSettingsAdmissionCallerParamsOverrides`, `build_validated_settings_admission_caller_params`, and `build_settings_admission_caller`.
 //!   - Value-constructor and admission-slot builders plus standalone mock (`admission::mock`): `SettingValueJsonConstructorParamsOverrides`, `build_setting_value_json_constructor_params` (taking handed borrow `raw_value: &'a serde_json::Value` ahead of overrides), `SettingsAdmissionDepsOverrides`, `build_settings_admission_deps`, `SettingsAdmissionParamsOverrides`, `build_settings_admission_params`, `ProposedSettingUpdateOverrides`, `build_proposed_setting_update`, `ProposedSettingsSnapshotOverrides`, `build_proposed_settings_snapshot`, `AdmittedSettingUpdateOverrides`, `build_admitted_setting_update`, `AdmittedSettingsMutationPartsOverrides`, `build_admitted_settings_mutation_parts`, `build_admitted_settings_mutation`, and `mock_admit_settings_mutation` (`AdmitSettingsMutationFn`).
-//!   - Representative multi-domain snapshot builder (`admission::mock`): `AdmittedSettingsSnapshotOverrides` and `build_admitted_settings_snapshot` constructing a valid `AdmittedSettingsSnapshot` spanning all twelve mutable `SettingCategoryIdentifier` categories (omitting `SettingCategoryIdentifier::Consent`, whose sole setting `ConsentWebsiteAccountLink` is reserved unavailable and refused by `admit_settings_mutation`):
+//!   - Representative multi-domain snapshot builder (`admission::mock`): `AdmittedSettingsSnapshotConstructorParamsOverrides`, `build_admitted_settings_snapshot_constructor_params`, `AdmittedSettingsSnapshotOverrides`, and `build_admitted_settings_snapshot` constructing a valid `AdmittedSettingsSnapshot` spanning all twelve mutable `SettingCategoryIdentifier` categories (omitting `SettingCategoryIdentifier::Consent`, whose sole setting `ConsentWebsiteAccountLink` is reserved unavailable and refused by `admit_settings_mutation`):
 //!     Covers all six distinct `ST-02` store roots, storage, chain/quorum/network-contract/settlement-tier, package-host/redirect/registry, `RO-07` seeding/firewall/per-object-seeding, network/transport/discovery/tracker/peer-limits, identity/custody/pairing/wallet/recovery, publisher issuance/proof, privacy/updates/diagnostics/trace-export/metrics-retention, and advanced worker/concurrency/pre-parse/deadlines/IPC-endpoint settings, satisfying `admit_settings_mutation` and round-tripping losslessly through `to_json_entries` and `SettingValue::try_new`.
 //!   - Seeded shrinking `proptest` valid-input and malformed-setting generators plus fuzz seed corpus (`fuzz/fuzz_targets/admission.rs`): `arb_valid_settings_admission_bytes`, `arb_malformed_setting_key`, `arb_malformed_store_root_path`, `arb_coinciding_store_root_set_inputs`, `arb_forbidden_or_protocol_fixed_json_bytes`, `arb_malformed_admission_boundary_bytes`, and `admission_fuzz_seed_corpus() -> Vec<Vec<u8>>`.
 //!
@@ -358,11 +359,19 @@
 //!   Dependency: none.
 //!   Outcome: returns `SettingValueDomainKind`.
 //!
-//! Branches (`SettingValue::to_json_value`, `AdmittedSettingsSnapshot::to_json_entries`, and `SettingValue::try_new`):
+//! Branches (`SettingValue::to_json_value`, `AdmittedSettingsSnapshot::{try_new, to_json_entries}`, and `SettingValue::try_new`):
 //! - `BRANCH-SETTING-VALUE-TO-JSON-CANONICAL`: Condition: `SettingValue::to_json_value(&self)` is called on any of the `49` closed `SettingValue` variants.
 //!   Decision: exhaustive `match` projects each variant deterministically into a canonical secret-free `serde_json::Value` rendering closed-set identifiers via `.name()`, validated URLs/hosts/labels via `.as_str()`, store roots as `{"path_syntax", "path"}`, member sets and lists in canonical sorted order, binary `bytes20`/`bytes64` commitments as lowercase hex strings, `u128` payment minor units as base-10 strings, marker arms as canonical tag strings, and composite validated structs through their public read-only accessors with zero raw secrets (`ST-03`, `ST-08`).
 //!   Dependency: closed-set `.name()` projections from [`crate::declaration`], [`chain_port::ledger_views`], upstream `*-port::declaration`, [`protocol_products::deployment_identity`], and [`protocol_products::key_commitment`]; read-only accessors on validated structs; `serde_json::Value`.
 //!   Outcome: returns canonical secret-free `serde_json::Value` lossless under `SettingValue::try_new`.
+//! - `BRANCH-ADMITTED-SNAPSHOT-TRY-NEW-REFUSED`: Condition: `AdmittedSettingsSnapshot::try_new(params)` receives empty `params.entries` (`EmptyDocument`), a non-mutable setting (`ReservedUnavailableConsentItem` for `ConsentWebsiteAccountLink` or `ImmutableInformationalSetting` for `PrivacyFirstRunDisclosureReplay`), a value-domain mismatch, an empty required member set, a looser local settlement tier, coinciding or invalid `ST-02` store roots, an incompatible composition policy, or a `PCN-CACHE-ONLY-MODE` conflict (`ST-01`, `ST-02`, `ST-03`, `ST-08`, `SI-19`, `SI-20`, `PCN-CACHE-ONLY-MODE`).
+//!   Decision: enforces every pure snapshot invariant fail-closed attributed to `params.surface` and `params.policy_context` correlation metadata without consulting `XA-02` mutation local-presence or `RootDeviceOnly` mutator authority.
+//!   Dependency: `SettingIdentifier::catalogue_entry` and `SettingApplyModeIdentifier::is_mutable` from [`crate::declaration`]; `ValidatedStoreRootSet::with_updated_root`; `SettingsCatalogueFailureContext::from_scope` and `SettingsCatalogueError::from_local_refusal` from [`crate::error`].
+//!   Outcome: returns `Err(SettingsCatalogueError)` (`DocumentParseFailure`, `ReservedUnavailableConsentItem`, `ConstraintViolation`, `CoincidingStoreRoots`, or `CacheOnlyModeConflict`).
+//! - `BRANCH-ADMITTED-SNAPSHOT-TRY-NEW-VALID`: Condition: `AdmittedSettingsSnapshot::try_new(params)` receives non-empty mutable entries satisfying all value-domain, required-member-set, stricter-only settlement-tier, non-coinciding six-store-root, composition-policy, and `PCN-CACHE-ONLY-MODE` invariants (`ST-01`, `ST-02`, `ST-03`, `SI-20`, `PCN-CACHE-ONLY-MODE`).
+//!   Decision: wraps the validated `params.entries` inside `AdmittedSettingsSnapshot` for read-only `ST-04` export and pre-apply/pre-migration backup encoding without requiring `XA-02` mutation local-presence.
+//!   Dependency: `SettingIdentifier::catalogue_entry` from [`crate::declaration`]; `ValidatedStoreRootSet::with_updated_root`.
+//!   Outcome: returns `Ok(AdmittedSettingsSnapshot)`.
 //! - `BRANCH-ADMITTED-SNAPSHOT-TO-JSON-ENTRIES`: Condition: `AdmittedSettingsSnapshot::to_json_entries(&self)` is called on any admitted snapshot.
 //!   Decision: iterates `self.entries` (`BTreeMap<SettingIdentifier, SettingValue>`) in strictly ascending `SettingIdentifier` `Ord` order and maps each `(setting, value)` pair to `{"key": setting.name(), "value": value.to_json_value()}` with zero raw secrets (`ST-03`, `ST-08`).
 //!   Dependency: `SettingIdentifier::name` from [`crate::declaration`], `SettingValue::to_json_value`, and `serde_json::Value`.
@@ -471,3 +480,75 @@
 //!   Decision: emits a secret-free `tracing` admission-success event and moves the admitted outcome, effective `ValidatedStoreRootSet`, `effective_cache_only_mode`, computed `required_authority_tier`, `requires_daemon_restart`, `requires_migration_job`, and unconsumed `presence_nonce` into `AdmittedSettingsMutation`, exposing read-only inspection via `outcome`, `effective_store_roots`, `effective_cache_only_mode`, `required_authority_tier`, `requires_daemon_restart`, `requires_migration_job`, and `has_presence_nonce` without consuming `presence_nonce` and full move extraction via `into_parts`.
 //!   Dependency: `SettingApplyModeIdentifier::{requires_daemon_restart, requires_migration_job}` from [`crate::declaration`] and `tracing`.
 //!   Outcome: returns `Ok(AdmittedSettingsMutation)`.
+
+mod admit_envelope;
+mod admit_invariants;
+mod admit_mutation;
+mod context_and_caller;
+mod identifiers;
+mod interface;
+mod interface_identifiers;
+mod interface_mutation;
+mod interface_values_paths;
+mod interface_values_policies;
+mod json_codec_decode;
+mod json_codec_decode_issuance;
+mod json_codec_decode_policies;
+mod json_codec_decode_tail;
+mod json_codec_encode;
+mod policy_context;
+mod snapshot_admission;
+mod values_endpoints;
+mod values_paths;
+mod values_policies;
+mod values_seeding_and_chain;
+
+pub use admit_mutation::admit_settings_mutation;
+pub use interface::*;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_admission;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_generators;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_lists_and_seeding;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_ops_and_ipc;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_policies;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_snapshot;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_values;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit_authority;
+#[cfg(test)]
+mod test_admit_invariants_and_success;
+#[cfg(test)]
+mod test_admit_mutation;
+#[cfg(test)]
+mod test_context_and_caller;
+#[cfg(test)]
+mod test_endpoints_and_lists;
+#[cfg(test)]
+mod test_generators_and_fuzz;
+#[cfg(test)]
+mod test_identifiers;
+#[cfg(test)]
+mod test_json_codec;
+#[cfg(test)]
+mod test_paths_and_endpoints;
+#[cfg(test)]
+mod test_policies_and_json;
+#[cfg(test)]
+mod test_seeding_and_chain;
+#[cfg(test)]
+mod test_snapshot_try_new;

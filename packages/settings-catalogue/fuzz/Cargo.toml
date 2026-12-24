@@ -1,0 +1,29 @@
+[package]
+name = "settings-catalogue-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+rust-version = "1.98"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+platform-paths-port = { path = "../../platform-paths-port", features = ["test-support"] }
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+serde_json = "1.0"
+settings-catalogue = { path = "..", features = ["test-support"] }
+
+[[bin]]
+name = "admission"
+path = "fuzz_targets/admission.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]
+
+[patch.crates-io]
+halo2curves = { git = "https://github.com/tsylvester/halo2curves", branch = "gt-accessor" }

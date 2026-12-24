@@ -1,9 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
-   Doc-tests concrete_hashing_blake3_bao
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+   Doc-tests settings_catalogue
 
-running 1 test
-test packages\concrete-hashing-blake3-bao\src\concrete\mod.rs - concrete::construct_blake3_bao_hashing (line 186) ... ok
+running 5 tests
+test packages\settings-catalogue\src\admission\interface_mutation.rs - admission::interface_mutation::AdmittedSettingsMutation (line 422) ... ok
+test packages\settings-catalogue\src\admission\interface_mutation.rs - admission::interface_mutation::SettingsAdmissionCaller (line 208) ... ok
+test packages\settings-catalogue\src\admission\interface_identifiers.rs - admission::interface_identifiers::SettingsAdmissionKeyClassification (line 256) ... ok
+test packages\settings-catalogue\src\admission\snapshot_admission.rs - admission::snapshot_admission::AdmittedSettingsSnapshot::try_new (line 17) ... ok
+test packages\settings-catalogue\src\admission\interface_values_paths.rs - admission::interface_values_paths::ValidatedStoreRootPath (line 26) ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
 
-all doctests ran in 2.04s; merged doctests compilation took 1.86s
+all doctests ran in 5.28s; merged doctests compilation took 5.12s
