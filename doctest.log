@@ -1,12 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.49s
-   Doc-tests concrete_hashing_blake3_bao
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+   Doc-tests filesystem_port
 
-running 4 tests
-test packages\concrete-hashing-blake3-bao\src\error\interface.rs - error::interface::Blake3BaoExclusionReason (line 19) ... ok
-test packages\concrete-hashing-blake3-bao\src\error\interface.rs - error::interface::Blake3BaoError (line 325) ... ok
-test packages\concrete-hashing-blake3-bao\src\error\interface.rs - error::interface::Blake3BaoEngineFailureCategory (line 92) ... ok
-test packages\concrete-hashing-blake3-bao\src\error\interface.rs - error::interface::Blake3BaoErrorKind (line 142) ... ok
+running 5 tests
+test packages\filesystem-port\src\call\interface.rs - call::interface::CallFilesystemDeps (line 56) ... ok
+test packages\filesystem-port\src\call\producer_contract.rs - call::producer_contract::run_filesystem_producer_contract (line 262) ... ok
+test packages\filesystem-port\src\call\interface_contract.rs - call::interface_contract::FilesystemContractCheckKind (line 31) ... ok
+test packages\filesystem-port\src\call\dispatch.rs - call::dispatch::call_filesystem (line 185) ... ok
+test packages\filesystem-port\src\call\consumer_contract.rs - call::consumer_contract::run_filesystem_consumer_contract (line 56) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.13s
 
-all doctests ran in 1.71s; merged doctests compilation took 1.57s
+all doctests ran in 3.55s; merged doctests compilation took 2.96s

@@ -10,9 +10,11 @@ use crate::declaration::{
     MIN_FILESYSTEM_CALL_DEADLINE_MILLIS, MIN_PATH_SEGMENT_BYTE_LENGTH, MIN_RELATIVE_PATH_DEPTH,
     PayloadPersistenceClass, build_staging_temp_key_descriptor,
 };
+use crate::error::{FilesystemCauseKind, FilesystemDisposition, FilesystemRecoveredInputs};
 use crate::port::{
-    FilesystemFreshInput, FilesystemFreshInputParams, FilesystemInvocationEnvelope,
-    FilesystemPortCallParams, FilesystemResumeInput, FilesystemResumeInputParams,
+    FilesystemFreshInput, FilesystemFreshInputError, FilesystemFreshInputParams,
+    FilesystemFreshInputParts, FilesystemInvocationEnvelope, FilesystemPortCallParams,
+    FilesystemPortCallResult, FilesystemResumeInput, FilesystemResumeInputParams,
     FilesystemResumeOperationDirective, FilesystemTargetPath, FilesystemTargetPathParams,
     FilesystemTargetPathSpec, FilesystemWriteContent, FilesystemWritePayload,
     FilesystemWritePayloadParams, ScopedRelativePath, ScopedRelativePathParams,
@@ -21,14 +23,17 @@ use crate::port::{
 
 use super::consumer_contract_bounds::make_paired_fresh_refusal_probe;
 use super::contract_shared::{
-    deterministic_call_payload, duplicate_fresh_input, verify_consumer_refusal_probe,
+    deterministic_call_payload, duplicate_fresh_input, snapshot_expected_recovery_from_fresh,
+    verify_consumer_refusal_probe,
 };
 use super::dispatch::call_filesystem;
 use super::interface::{
     CallFilesystemDeps, FilesystemCallParams, FilesystemConsumerContractError,
     FilesystemContractCheckKind,
 };
-use super::interface_contract::{ConsumerRefusalProbe, InternalConsumerCountReturn};
+use super::interface_contract::{
+    ConsumerRefusalProbe, InternalConsumerCountReturn, InternalConsumerUnitReturn,
+};
 
 fn build_relative_path_of_depth(depth: u8, segment_width: usize) -> ScopedRelativePath {
     let seg = "a".repeat(segment_width);
@@ -40,9 +45,23 @@ fn build_relative_path_of_depth(depth: u8, segment_width: usize) -> ScopedRelati
     .expect("in-bounds relative path depth and segment width satisfy ScopedRelativePath::try_new")
 }
 
+fn rebuild_fresh_from_parts(
+    parts: FilesystemFreshInputParts,
+) -> Result<FilesystemFreshInput, FilesystemFreshInputError> {
+    FilesystemFreshInput::try_new(FilesystemFreshInputParams {
+        directive: parts.directive,
+        target_path: parts.target_path,
+        principal_permission: parts.principal_permission,
+        optional_write_payload: parts.optional_write_payload,
+        optional_single_use_token: parts.optional_single_use_token,
+        optional_merkle_root: parts.optional_merkle_root,
+    })
+}
+
 fn replace_relative_path_on_fresh(
     base_fresh: &FilesystemFreshInput,
     new_rel: ScopedRelativePath,
+    depth_override: Option<u8>,
 ) -> Option<FilesystemFreshInput> {
     let mut parts = duplicate_fresh_input(base_fresh).into_parts();
     let new_spec = match parts.target_path.spec() {
@@ -52,7 +71,7 @@ fn replace_relative_path_on_fresh(
             ..
         } => FilesystemTargetPathSpec::NamedRelativeEntry {
             holder_scope: *holder_scope,
-            max_relative_depth: *max_relative_depth,
+            max_relative_depth: depth_override.unwrap_or(*max_relative_depth),
             relative_path: new_rel,
         },
         FilesystemTargetPathSpec::IdentityPartitioned {
@@ -65,25 +84,16 @@ fn replace_relative_path_on_fresh(
             holder_scope: *holder_scope,
             principal_id: principal_id.clone(),
             optional_deployment_id: optional_deployment_id.clone(),
-            max_relative_depth: *max_relative_depth,
+            max_relative_depth: depth_override.unwrap_or(*max_relative_depth),
             relative_path: new_rel,
         },
         FilesystemTargetPathSpec::RootDirectory { .. }
         | FilesystemTargetPathSpec::ContentAddressedMerkle { .. }
         | FilesystemTargetPathSpec::SameVolumeStagingTemp { .. } => return None,
     };
-    let new_target =
+    parts.target_path =
         FilesystemTargetPath::try_new(FilesystemTargetPathParams { spec: new_spec }).ok()?;
-    parts.target_path = new_target;
-    FilesystemFreshInput::try_new(FilesystemFreshInputParams {
-        directive: parts.directive,
-        target_path: parts.target_path,
-        principal_permission: parts.principal_permission,
-        optional_write_payload: parts.optional_write_payload,
-        optional_single_use_token: parts.optional_single_use_token,
-        optional_merkle_root: parts.optional_merkle_root,
-    })
-    .ok()
+    rebuild_fresh_from_parts(parts).ok()
 }
 
 fn rebuild_plan_with_bounds(
@@ -113,71 +123,177 @@ pub(super) struct BoundaryCheckContext<'a, 'port> {
     pub(super) base_fresh: &'a FilesystemFreshInput,
 }
 
-async fn verify_accepted_pair<'port>(
+#[derive(Clone, Copy)]
+enum AtBoundOutcomePolicy {
+    StrictOk,
+    AdmitMinDeadlineExpiry,
+}
+
+fn check_at_bound_outcome(
+    policy: AtBoundOutcomePolicy,
+    check_kind: FilesystemContractCheckKind,
+    probe_plan: FilesystemStagePlanParams,
+    outcome: FilesystemPortCallResult,
+    expected_recovery: Option<FilesystemRecoveredInputs>,
+) -> InternalConsumerUnitReturn {
+    let Err(error) = outcome else {
+        return Ok(());
+    };
+    if matches!(policy, AtBoundOutcomePolicy::StrictOk) {
+        return Err(Box::new(
+            FilesystemConsumerContractError::AcceptedInputRejected {
+                check_kind,
+                plan_params: probe_plan,
+                error: Box::new(error),
+            },
+        ));
+    }
+    match (error.cause_kind(), error.disposition()) {
+        (FilesystemCauseKind::MemberSource, FilesystemDisposition::PreEffectFailure) => {
+            if error.into_recovered_inputs() == expected_recovery {
+                Ok(())
+            } else {
+                Err(Box::new(
+                    FilesystemConsumerContractError::MissingSingleUseRecovery {
+                        check_kind: FilesystemContractCheckKind::SingleUseInputMoveRecovery,
+                        plan_params: probe_plan,
+                    },
+                ))
+            }
+        }
+        (FilesystemCauseKind::MemberSource, FilesystemDisposition::AmbiguousInFlightFailure)
+            if probe_plan.operation_kind().is_irreversible_mutation() =>
+        {
+            Ok(())
+        }
+        (
+            FilesystemCauseKind::MemberSource,
+            FilesystemDisposition::ValueRefusal
+            | FilesystemDisposition::AmbiguousInFlightFailure
+            | FilesystemDisposition::SettledPostEffectFailure,
+        )
+        | (
+            FilesystemCauseKind::RefusalDetail,
+            FilesystemDisposition::ValueRefusal
+            | FilesystemDisposition::PreEffectFailure
+            | FilesystemDisposition::AmbiguousInFlightFailure
+            | FilesystemDisposition::SettledPostEffectFailure,
+        ) => Err(Box::new(
+            FilesystemConsumerContractError::AcceptedInputRejected {
+                check_kind,
+                plan_params: probe_plan,
+                error: Box::new(error),
+            },
+        )),
+    }
+}
+
+async fn verify_at_bound_pair<'port>(
     ctx: &BoundaryCheckContext<'_, 'port>,
     sequence_tag: &mut u64,
     probe_plan: FilesystemStagePlanParams,
     fresh_prototype: &FilesystemFreshInput,
     check_kind: FilesystemContractCheckKind,
+    policy: AtBoundOutcomePolicy,
 ) -> InternalConsumerCountReturn {
     let call_fresh = duplicate_fresh_input(fresh_prototype);
     let direct_fresh = duplicate_fresh_input(fresh_prototype);
+    let expected_call_recovery = matches!(policy, AtBoundOutcomePolicy::AdmitMinDeadlineExpiry)
+        .then(|| snapshot_expected_recovery_from_fresh(&call_fresh))
+        .flatten();
+    let expected_direct_recovery = matches!(policy, AtBoundOutcomePolicy::AdmitMinDeadlineExpiry)
+        .then(|| snapshot_expected_recovery_from_fresh(&direct_fresh))
+        .flatten();
     let tag_a = *sequence_tag;
     *sequence_tag = sequence_tag.saturating_add(1);
     let tag_b = *sequence_tag;
     *sequence_tag = sequence_tag.saturating_add(1);
 
-    let payload_a = deterministic_call_payload(
-        ctx.seed,
-        probe_plan,
-        tag_a,
-        FilesystemInvocationEnvelope::Fresh(call_fresh),
-    );
-    call_filesystem(
+    let call_outcome = call_filesystem(
         ctx.deps,
         FilesystemCallParams {
             identifier: ctx.identifier,
             plan_params: probe_plan,
         },
-        payload_a,
+        deterministic_call_payload(
+            ctx.seed,
+            probe_plan,
+            tag_a,
+            FilesystemInvocationEnvelope::Fresh(call_fresh),
+        ),
     )
-    .await
-    .map_err(|error| {
-        Box::new(FilesystemConsumerContractError::AcceptedInputRejected {
-            check_kind,
-            plan_params: probe_plan,
-            error: Box::new(error),
-        })
-    })?;
-
-    let payload_b = deterministic_call_payload(
-        ctx.seed,
+    .await;
+    check_at_bound_outcome(
+        policy,
+        check_kind,
         probe_plan,
-        tag_b,
-        FilesystemInvocationEnvelope::Fresh(direct_fresh),
-    );
-    ctx.port
+        call_outcome,
+        expected_call_recovery,
+    )?;
+
+    let direct_outcome = ctx
+        .port
         .invoke(
             FilesystemPortCallParams {
                 plan_params: probe_plan,
             },
-            payload_b,
+            deterministic_call_payload(
+                ctx.seed,
+                probe_plan,
+                tag_b,
+                FilesystemInvocationEnvelope::Fresh(direct_fresh),
+            ),
         )
-        .await
-        .map_err(|error| {
-            Box::new(FilesystemConsumerContractError::AcceptedInputRejected {
-                check_kind,
-                plan_params: probe_plan,
-                error: Box::new(error),
-            })
-        })?;
+        .await;
+    check_at_bound_outcome(
+        policy,
+        check_kind,
+        probe_plan,
+        direct_outcome,
+        expected_direct_recovery,
+    )?;
 
     Ok(2_u32)
+}
+
+fn fresh_with_public_write_len(
+    base_fresh: &FilesystemFreshInput,
+    write_form: crate::declaration::AtomicWriteFormDescriptor,
+    byte_len: usize,
+    fill_byte: u8,
+) -> FilesystemFreshInput {
+    let wp = FilesystemWritePayload::try_new(FilesystemWritePayloadParams {
+        write_form,
+        content: FilesystemWriteContent::PublicOrAtRestCiphertext(vec![fill_byte; byte_len]),
+    })
+    .expect("public write payload within MAX_ATOMIC_WRITE_PAYLOAD_BYTES constructs");
+    let mut parts = duplicate_fresh_input(base_fresh).into_parts();
+    parts.optional_write_payload = Some(wp);
+    rebuild_fresh_from_parts(parts).expect("write fresh input constructs cleanly")
 }
 
 fn add_count(acc: u32, delta: u32) -> InternalConsumerCountReturn {
     acc.checked_add(delta)
         .ok_or_else(|| Box::new(FilesystemConsumerContractError::CaseCounterOverflow))
+}
+
+fn build_atomic_write_resume_for_len(
+    base_fresh: &FilesystemFreshInput,
+    write_form: crate::declaration::AtomicWriteFormDescriptor,
+    expected_bytes: u64,
+) -> Option<FilesystemResumeInput> {
+    FilesystemResumeInput::try_new(FilesystemResumeInputParams {
+        directive: FilesystemResumeOperationDirective::AtomicWrite {
+            prior_staging_key: build_staging_temp_key_descriptor(Default::default()),
+            replacement_policy: write_form.replacement_policy(),
+            settled_output_custody: write_form.settled_output_custody(),
+            optional_expected_byte_length: Some(expected_bytes),
+        },
+        target_path: base_fresh.target_path().clone(),
+        principal_permission: base_fresh.principal_permission(),
+        optional_merkle_root: base_fresh.optional_merkle_root().cloned(),
+    })
+    .ok()
 }
 
 fn outside_bound_admitted_err(
@@ -187,6 +303,33 @@ fn outside_bound_admitted_err(
         check_kind: FilesystemContractCheckKind::OutsideDeclaredBoundRefusal,
         plan_params,
     })
+}
+
+async fn verify_outside_plan_bound<'port>(
+    ctx: &BoundaryCheckContext<'_, 'port>,
+    sequence_tag: &mut u64,
+    declared_max: u64,
+    absolute_max: u64,
+    build_plan: impl Fn(u64) -> Option<FilesystemStagePlanParams>,
+) -> InternalConsumerCountReturn {
+    if declared_max < absolute_max {
+        let Some(over_plan) = build_plan(declared_max.saturating_add(1)) else {
+            return Ok(0_u32);
+        };
+        let probe = make_paired_fresh_refusal_probe(
+            ctx.seed,
+            sequence_tag,
+            FilesystemContractCheckKind::OutsideDeclaredBoundRefusal,
+            over_plan,
+            ctx.plan_params,
+            ctx.base_fresh,
+        );
+        verify_consumer_refusal_probe(ctx.deps, ctx.identifier, ctx.port, probe).await
+    } else if build_plan(absolute_max.saturating_add(1)).is_some() {
+        Err(outside_bound_admitted_err(ctx.plan_params))
+    } else {
+        Ok(1_u32)
+    }
 }
 
 pub(super) async fn run_consumer_boundary_checks<'a, 'port>(
@@ -200,13 +343,10 @@ pub(super) async fn run_consumer_boundary_checks<'a, 'port>(
 
     // 1. Relative path depth and segment width lower/upper/just-outside bounds.
     if let FilesystemPathFormDescriptor::NamedRelativeEntry {
-        holder_scope,
-        max_relative_depth,
+        max_relative_depth, ..
     }
     | FilesystemPathFormDescriptor::IdentityPartitioned {
-        holder_scope,
-        max_relative_depth,
-        ..
+        max_relative_depth, ..
     } = slots.target_path_form()
     {
         for rel in [
@@ -214,13 +354,14 @@ pub(super) async fn run_consumer_boundary_checks<'a, 'port>(
             build_relative_path_of_depth(max_relative_depth, MIN_PATH_SEGMENT_BYTE_LENGTH),
             build_relative_path_of_depth(MIN_RELATIVE_PATH_DEPTH, MAX_PATH_SEGMENT_BYTE_LENGTH),
         ] {
-            if let Some(bound_fresh) = replace_relative_path_on_fresh(ctx.base_fresh, rel) {
-                let delta = verify_accepted_pair(
+            if let Some(bound_fresh) = replace_relative_path_on_fresh(ctx.base_fresh, rel, None) {
+                let delta = verify_at_bound_pair(
                     &ctx,
                     sequence_tag,
                     ctx.plan_params,
                     &bound_fresh,
                     at_bound,
+                    AtBoundOutcomePolicy::StrictOk,
                 )
                 .await?;
                 verified = add_count(verified, delta)?;
@@ -242,43 +383,9 @@ pub(super) async fn run_consumer_boundary_checks<'a, 'port>(
             let deeper_depth = max_relative_depth.saturating_add(1);
             let deeper_rel =
                 build_relative_path_of_depth(deeper_depth, MIN_PATH_SEGMENT_BYTE_LENGTH);
-            let deeper_spec = match ctx.base_fresh.target_path().spec() {
-                FilesystemTargetPathSpec::IdentityPartitioned {
-                    principal_id,
-                    optional_deployment_id,
-                    ..
-                } => FilesystemTargetPathSpec::IdentityPartitioned {
-                    holder_scope,
-                    principal_id: principal_id.clone(),
-                    optional_deployment_id: optional_deployment_id.clone(),
-                    max_relative_depth: deeper_depth,
-                    relative_path: deeper_rel,
-                },
-                FilesystemTargetPathSpec::NamedRelativeEntry { .. }
-                | FilesystemTargetPathSpec::RootDirectory { .. }
-                | FilesystemTargetPathSpec::ContentAddressedMerkle { .. }
-                | FilesystemTargetPathSpec::SameVolumeStagingTemp { .. } => {
-                    FilesystemTargetPathSpec::NamedRelativeEntry {
-                        holder_scope,
-                        max_relative_depth: deeper_depth,
-                        relative_path: deeper_rel,
-                    }
-                }
-            };
-            let deeper_target =
-                FilesystemTargetPath::try_new(FilesystemTargetPathParams { spec: deeper_spec })
-                    .expect("deeper spec within MAX_RELATIVE_PATH_DEPTH constructs valid path");
-            let mut parts = duplicate_fresh_input(ctx.base_fresh).into_parts();
-            parts.target_path = deeper_target;
-            let deeper_fresh = FilesystemFreshInput::try_new(FilesystemFreshInputParams {
-                directive: parts.directive,
-                target_path: parts.target_path,
-                principal_permission: parts.principal_permission,
-                optional_write_payload: parts.optional_write_payload,
-                optional_single_use_token: parts.optional_single_use_token,
-                optional_merkle_root: parts.optional_merkle_root,
-            })
-            .expect("deeper fresh input constructs cleanly");
+            let deeper_fresh =
+                replace_relative_path_on_fresh(ctx.base_fresh, deeper_rel, Some(deeper_depth))
+                    .expect("deeper spec within MAX_RELATIVE_PATH_DEPTH constructs valid fresh");
             let probe = make_paired_fresh_refusal_probe(
                 ctx.seed,
                 sequence_tag,
@@ -313,32 +420,19 @@ pub(super) async fn run_consumer_boundary_checks<'a, 'port>(
                     .min(ctx.declaration.max_supported_io_bytes());
                 for byte_len in [0_u64, upper_bytes] {
                     if let Ok(len_usize) = usize::try_from(byte_len) {
-                        let wp = FilesystemWritePayload::try_new(FilesystemWritePayloadParams {
+                        let bound_fresh = fresh_with_public_write_len(
+                            ctx.base_fresh,
                             write_form,
-                            content: FilesystemWriteContent::PublicOrAtRestCiphertext(vec![
-                                0x55_u8;
-                                len_usize
-                            ]),
-                        })
-                        .expect("at-bound public write payload is valid");
-                        let mut parts = duplicate_fresh_input(ctx.base_fresh).into_parts();
-                        parts.optional_write_payload = Some(wp);
-                        let bound_fresh =
-                            FilesystemFreshInput::try_new(FilesystemFreshInputParams {
-                                directive: parts.directive,
-                                target_path: parts.target_path,
-                                principal_permission: parts.principal_permission,
-                                optional_write_payload: parts.optional_write_payload,
-                                optional_single_use_token: parts.optional_single_use_token,
-                                optional_merkle_root: parts.optional_merkle_root,
-                            })
-                            .expect("at-bound write fresh input is valid");
-                        let delta = verify_accepted_pair(
+                            len_usize,
+                            0x55_u8,
+                        );
+                        let delta = verify_at_bound_pair(
                             &ctx,
                             sequence_tag,
                             ctx.plan_params,
                             &bound_fresh,
                             at_bound,
+                            AtBoundOutcomePolicy::StrictOk,
                         )
                         .await?;
                         verified = add_count(verified, delta)?;
@@ -346,12 +440,13 @@ pub(super) async fn run_consumer_boundary_checks<'a, 'port>(
                 }
             }
             PayloadPersistenceClass::CustodyProtectedSecret { .. } => {
-                let delta = verify_accepted_pair(
+                let delta = verify_at_bound_pair(
                     &ctx,
                     sequence_tag,
                     ctx.plan_params,
                     ctx.base_fresh,
                     at_bound,
+                    AtBoundOutcomePolicy::StrictOk,
                 )
                 .await?;
                 verified = add_count(verified, delta)?;
@@ -365,25 +460,8 @@ pub(super) async fn run_consumer_boundary_checks<'a, 'port>(
                 PayloadPersistenceClass::PublicOrAtRestCiphertext
             ) && let Ok(over_usize) = usize::try_from(over_bytes)
             {
-                let over_wp = FilesystemWritePayload::try_new(FilesystemWritePayloadParams {
-                    write_form,
-                    content: FilesystemWriteContent::PublicOrAtRestCiphertext(vec![
-                        0x66_u8;
-                        over_usize
-                    ]),
-                })
-                .expect("write payload within MAX_ATOMIC_WRITE_PAYLOAD_BYTES constructs");
-                let mut parts = duplicate_fresh_input(ctx.base_fresh).into_parts();
-                parts.optional_write_payload = Some(over_wp);
-                let over_fresh = FilesystemFreshInput::try_new(FilesystemFreshInputParams {
-                    directive: parts.directive,
-                    target_path: parts.target_path,
-                    principal_permission: parts.principal_permission,
-                    optional_write_payload: parts.optional_write_payload,
-                    optional_single_use_token: parts.optional_single_use_token,
-                    optional_merkle_root: parts.optional_merkle_root,
-                })
-                .expect("oversized write fresh input constructs");
+                let over_fresh =
+                    fresh_with_public_write_len(ctx.base_fresh, write_form, over_usize, 0x66_u8);
                 let probe = make_paired_fresh_refusal_probe(
                     ctx.seed,
                     sequence_tag,
@@ -399,18 +477,9 @@ pub(super) async fn run_consumer_boundary_checks<'a, 'port>(
             }
 
             // ResumeByKey expected_bytes == write_form.max_payload_bytes() + 1 refusal.
-            let over_resume = FilesystemResumeInput::try_new(FilesystemResumeInputParams {
-                directive: FilesystemResumeOperationDirective::AtomicWrite {
-                    prior_staging_key: build_staging_temp_key_descriptor(Default::default()),
-                    replacement_policy: write_form.replacement_policy(),
-                    settled_output_custody: write_form.settled_output_custody(),
-                    optional_expected_byte_length: Some(over_bytes),
-                },
-                target_path: ctx.base_fresh.target_path().clone(),
-                principal_permission: ctx.base_fresh.principal_permission(),
-                optional_merkle_root: ctx.base_fresh.optional_merkle_root().cloned(),
-            })
-            .expect("ResumeByKey within MAX_ATOMIC_WRITE_PAYLOAD_BYTES constructs");
+            let over_resume =
+                build_atomic_write_resume_for_len(ctx.base_fresh, write_form, over_bytes)
+                    .expect("ResumeByKey within MAX_ATOMIC_WRITE_PAYLOAD_BYTES constructs");
             let tag_a = *sequence_tag;
             *sequence_tag = sequence_tag.saturating_add(1);
             let tag_b = *sequence_tag;
@@ -440,19 +509,7 @@ pub(super) async fn run_consumer_boundary_checks<'a, 'port>(
             verified = add_count(verified, delta)?;
         } else {
             let over_abs = MAX_ATOMIC_WRITE_PAYLOAD_BYTES.saturating_add(1);
-            if FilesystemResumeInput::try_new(FilesystemResumeInputParams {
-                directive: FilesystemResumeOperationDirective::AtomicWrite {
-                    prior_staging_key: build_staging_temp_key_descriptor(Default::default()),
-                    replacement_policy: write_form.replacement_policy(),
-                    settled_output_custody: write_form.settled_output_custody(),
-                    optional_expected_byte_length: Some(over_abs),
-                },
-                target_path: ctx.base_fresh.target_path().clone(),
-                principal_permission: ctx.base_fresh.principal_permission(),
-                optional_merkle_root: ctx.base_fresh.optional_merkle_root().cloned(),
-            })
-            .is_ok()
-            {
+            if build_atomic_write_resume_for_len(ctx.base_fresh, write_form, over_abs).is_some() {
                 return Err(outside_bound_admitted_err(ctx.plan_params));
             }
             verified = add_count(verified, 1)?;
@@ -468,43 +525,33 @@ pub(super) async fn run_consumer_boundary_checks<'a, 'port>(
                 io_bound,
                 ctx.plan_params.call_deadline_millis(),
             ) {
-                let delta =
-                    verify_accepted_pair(&ctx, sequence_tag, io_plan, ctx.base_fresh, at_bound)
-                        .await?;
-                verified = add_count(verified, delta)?;
-            }
-        }
-        if ctx.declaration.max_supported_io_bytes() < MAX_ATOMIC_WRITE_PAYLOAD_BYTES {
-            let over_io = ctx.declaration.max_supported_io_bytes().saturating_add(1);
-            if let Some(over_io_plan) = rebuild_plan_with_bounds(
-                ctx.plan_params,
-                over_io,
-                ctx.plan_params.call_deadline_millis(),
-            ) {
-                let probe = make_paired_fresh_refusal_probe(
-                    ctx.seed,
+                let delta = verify_at_bound_pair(
+                    &ctx,
                     sequence_tag,
-                    out_bound,
-                    over_io_plan,
-                    ctx.plan_params,
+                    io_plan,
                     ctx.base_fresh,
-                );
-                let delta =
-                    verify_consumer_refusal_probe(ctx.deps, ctx.identifier, ctx.port, probe)
-                        .await?;
+                    at_bound,
+                    AtBoundOutcomePolicy::StrictOk,
+                )
+                .await?;
                 verified = add_count(verified, delta)?;
             }
-        } else if rebuild_plan_with_bounds(
-            ctx.plan_params,
-            MAX_ATOMIC_WRITE_PAYLOAD_BYTES.saturating_add(1),
-            ctx.plan_params.call_deadline_millis(),
-        )
-        .is_some()
-        {
-            return Err(outside_bound_admitted_err(ctx.plan_params));
-        } else {
-            verified = add_count(verified, 1)?;
         }
+        let delta = verify_outside_plan_bound(
+            &ctx,
+            sequence_tag,
+            ctx.declaration.max_supported_io_bytes(),
+            MAX_ATOMIC_WRITE_PAYLOAD_BYTES,
+            |io_bytes| {
+                rebuild_plan_with_bounds(
+                    ctx.plan_params,
+                    io_bytes,
+                    ctx.plan_params.call_deadline_millis(),
+                )
+            },
+        )
+        .await?;
+        verified = add_count(verified, delta)?;
     }
 
     // 3. Deadline lower, upper, and max_supported_deadline_millis + 1 bounds.
@@ -515,42 +562,32 @@ pub(super) async fn run_consumer_boundary_checks<'a, 'port>(
         if let Some(dl_plan) =
             rebuild_plan_with_bounds(ctx.plan_params, ctx.plan_params.max_io_bytes(), deadline)
         {
-            let delta =
-                verify_accepted_pair(&ctx, sequence_tag, dl_plan, ctx.base_fresh, at_bound).await?;
-            verified = add_count(verified, delta)?;
-        }
-    }
-    if ctx.declaration.max_supported_deadline_millis() < MAX_FILESYSTEM_CALL_DEADLINE_MILLIS {
-        let over_dl = ctx
-            .declaration
-            .max_supported_deadline_millis()
-            .saturating_add(1);
-        if let Some(over_dl_plan) =
-            rebuild_plan_with_bounds(ctx.plan_params, ctx.plan_params.max_io_bytes(), over_dl)
-        {
-            let probe = make_paired_fresh_refusal_probe(
-                ctx.seed,
+            let policy = if deadline == MIN_FILESYSTEM_CALL_DEADLINE_MILLIS {
+                AtBoundOutcomePolicy::AdmitMinDeadlineExpiry
+            } else {
+                AtBoundOutcomePolicy::StrictOk
+            };
+            let delta = verify_at_bound_pair(
+                &ctx,
                 sequence_tag,
-                out_bound,
-                over_dl_plan,
-                ctx.plan_params,
+                dl_plan,
                 ctx.base_fresh,
-            );
-            let delta =
-                verify_consumer_refusal_probe(ctx.deps, ctx.identifier, ctx.port, probe).await?;
+                at_bound,
+                policy,
+            )
+            .await?;
             verified = add_count(verified, delta)?;
         }
-    } else if rebuild_plan_with_bounds(
-        ctx.plan_params,
-        ctx.plan_params.max_io_bytes(),
-        MAX_FILESYSTEM_CALL_DEADLINE_MILLIS.saturating_add(1),
-    )
-    .is_some()
-    {
-        return Err(outside_bound_admitted_err(ctx.plan_params));
-    } else {
-        verified = add_count(verified, 1)?;
     }
+    let delta = verify_outside_plan_bound(
+        &ctx,
+        sequence_tag,
+        ctx.declaration.max_supported_deadline_millis(),
+        MAX_FILESYSTEM_CALL_DEADLINE_MILLIS,
+        |dl| rebuild_plan_with_bounds(ctx.plan_params, ctx.plan_params.max_io_bytes(), dl),
+    )
+    .await?;
+    verified = add_count(verified, delta)?;
 
     Ok(verified)
 }

@@ -57,7 +57,7 @@ use super::{
     build_mock_filesystem_port, call_filesystem,
 };
 
-/// Covers: SI-05, BRANCH-CALL-SINGLE-USE-TOKEN-RECEIPT-OR-VALUE-DISAGREEMENT
+/// Covers: SI-05@v2, BRANCH-CALL-SINGLE-USE-TOKEN-RECEIPT-OR-VALUE-DISAGREEMENT
 /// Contract: when a SingleUseDeploymentId fails decode_receipt or disagrees in 64-byte value with the IdentityPartitioned DeploymentId, call_filesystem returns ValueRefusal preserving DeploymentIdentityError or SingleUseDeploymentValueDisagreement and recovers the unconsumed SingleUseDeploymentId by move.
 /// Arrange: ConfigurationStore IdentityPartitioned stage plan carrying CanonicalBytes64 deployment partition and SingleUseDeploymentId slot, AdmitMalformedOrMismatchedValue MockFilesystemPort, one malformed SingleUseDeploymentId, and one valid SingleUseDeploymentId disagreeing with the path DeploymentId.
 /// Act: invoke call_filesystem on the malformed token payload and on the mismatched 64-byte deployment value payload.
@@ -321,7 +321,7 @@ fn call_filesystem_refuses_malformed_or_divergent_single_use_deployment_id_and_r
     );
 } // call_filesystem_refuses_malformed_or_divergent_single_use_deployment_id_and_recovers_token
 
-/// Covers: PR-04, BRANCH-CALL-MERKLE-COMMITMENT-RECEIPT-OR-PATH-ROOT-DISAGREEMENT
+/// Covers: PR-04@v2, BRANCH-CALL-MERKLE-COMMITMENT-RECEIPT-OR-PATH-ROOT-DISAGREEMENT
 /// Contract: when MerkleRootProduct fails decode_receipt or decodes to a MerkleRoot differing from a ContentAddressedMerkle target path, call_filesystem returns ValueRefusal preserving MerkleCommitmentError or ContentAddressedMerkleRootDisagreement and recovering unconsumed wrappers.
 /// Arrange: PlaintextCasStore ContentAddressedMerkle write stage plan with SingleUseWrapper, AdmitMalformedOrMismatchedValue MockFilesystemPort, one malformed MerkleRootProduct, and one valid MerkleRootProduct whose 64-byte root differs from target_path.
 /// Act: invoke call_filesystem on the malformed Merkle product payload and on the root-disagreeing payload.

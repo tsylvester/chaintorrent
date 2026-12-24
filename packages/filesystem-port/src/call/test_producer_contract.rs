@@ -43,7 +43,7 @@ use super::{
     build_mock_filesystem_port, run_filesystem_producer_contract,
 };
 
-/// Covers: SI-05, BRANCH-PRODUCER-CONTRACT-PRECONDITION-OR-ADMISSION-REFUSAL
+/// Covers: SI-05@v2, BRANCH-PRODUCER-CONTRACT-PRECONDITION-OR-ADMISSION-REFUSAL
 /// Contract: run_filesystem_producer_contract rejects unregistered members, out-of-bounds sample counts, empty or oversized stage-plan sequences, and declaration-unadmitted stage plans ahead of port execution.
 /// Arrange: empty deps map, zero and 257 sample counts, empty and 65-item plan payloads, and an out-of-scope CustodyKeyringStore plan against a ConfigurationStore declaration.
 /// Act: invoke run_filesystem_producer_contract across all six invalid precondition and admission cases.
@@ -168,7 +168,7 @@ fn producer_contract_refuses_invalid_preconditions_and_unadmitted_plans() {
     );
 } // producer_contract_refuses_invalid_preconditions_and_unadmitted_plans
 
-/// Covers: SI-05, PR-04, BRANCH-PRODUCER-CONTRACT-CALL-OR-OUTPUT-CONFORMANCE-VIOLATION, BRANCH-PRODUCER-CONTRACT-ALL-PLANS-CONFORMANT
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-PRODUCER-CONTRACT-CALL-OR-OUTPUT-CONFORMANCE-VIOLATION, BRANCH-PRODUCER-CONTRACT-ALL-PLANS-CONFORMANT
 /// Contract: run_filesystem_producer_contract surfaces UnexpectedCallFailure when call_filesystem fails or rejects non-conformant outputs, and returns Ok(FilesystemProducerContractSuccessReturn) tallying verified Fresh and eligible ResumeByKey cases across conformant directory, CAS write, read, finalizer, compensation, and removal plans.
 /// Arrange: (1) MockFilesystemPort in EmitMismatchedOutputForm mode, and (2) PlaintextCasStore ConformantEcho MockFilesystemPort admitting EnsureScopedDirectory, CreateOrIdempotentMatch AtomicTempThenRenameWrite, ReadCommittedEntry, and RemoveScopedEntry.
 /// Act: invoke run_filesystem_producer_contract on the non-conformant port and on the conformant PlaintextCasStore plan sequence.
@@ -386,7 +386,7 @@ fn producer_contract_detects_call_failures_and_verifies_conformant_fresh_and_res
     );
 } // producer_contract_detects_call_failures_and_verifies_conformant_fresh_and_resume_plans
 
-/// Covers: SI-05, BRANCH-CLOSED-SET-ORDER-AND-IDENTIFIERS, BRANCH-CONTRACT-RUNNER-ERRORS-DISPLAY-AND-SOURCE
+/// Covers: SI-05@v2, BRANCH-CLOSED-SET-ORDER-AND-IDENTIFIERS, BRANCH-CONTRACT-RUNNER-ERRORS-DISPLAY-AND-SOURCE
 /// Contract: FilesystemContractCheckKind and MockFilesystemPortMode rank strictly in ascending ALL and wire_code order (1..=8 and 1..=6) with distinct snake-case names, and FilesystemProducerContractError and FilesystemConsumerContractError format secret-free Display text while surfacing carried FilesystemCompositionRefusal or FilesystemError references via Error::source.
 /// Arrange: ALL slices of FilesystemContractCheckKind and MockFilesystemPortMode, every variant of FilesystemProducerContractError, and every variant of FilesystemConsumerContractError.
 /// Act: compare adjacent Ord and wire_code pairs, collect into BTreeSet, format all error variants via Display, and query Error::source on each variant.

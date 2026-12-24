@@ -183,7 +183,7 @@ fn ready_member_value_refusal<'a>(
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05, PR-04, BRANCH-CALL-READ-ONLY-RESUME-BY-KEY-REFUSED
+/// // Covers: SI-05@v2, PR-04@v2, BRANCH-CALL-READ-ONLY-RESUME-BY-KEY-REFUSED
 /// // Contract: call_filesystem refuses ResumeByKey envelopes on ReadCommittedEntry read-only stages with ValueRefusal and ReadOnlyStageDisallowsKeyResume.
 /// // Arrange: an in-memory IFilesystemPort stub, ConfigurationStore ReadCommittedEntry FilesystemDeclaration and stage plan, and a ResumeByKey FilesystemPortCallPayload.
 /// // Act: invoke call_filesystem and poll the returned sendable future to completion.

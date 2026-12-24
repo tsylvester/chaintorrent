@@ -255,6 +255,8 @@ mod test_acceptance_and_resume;
 #[cfg(test)]
 mod test_consumer_and_support;
 #[cfg(test)]
+mod test_consumer_deadline;
+#[cfg(test)]
 mod test_post_invoke_and_errors;
 #[cfg(test)]
 mod test_producer_contract;
