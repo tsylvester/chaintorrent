@@ -1,41 +1,53 @@
 //! Single `install-stage-port` family call entrypoint supporting `Fresh` and `ResumeByKey` envelopes plus `test-support` producer and consumer contract runners (`SI-01` to `SI-20`, `IC-01` to `IC-08`).
 //!
 //! Cross-references [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], [`protocol_products::swarm_locators`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::envelope_and_pop_forms`], [`protocol_products::delivery_statements`], [`protocol_products::intent_and_voucher_forms`], and [`protocol_products::compatibility_suite`].
+#![cfg_attr(
+    test,
+    doc = "",
+    doc = " Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` telemetry assertions via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
+)]
 //!
-//! This family-call folder is the sole runtime entry into `install-stage-port`; callers never receive a concrete or adapter handle and interact exclusively through `call_install_stage`, typed boundary objects, and `Result<InstallStageOutput, InstallStageError>` returned directly inside `InstallStageCallFuture<'a>` with zero per-function return wrapper, zero concrete or adapter dependencies, zero process-boundary dependencies (zero direct OS clock, filesystem, or entropy calls), zero `port_substitute` surface, and zero mock variants on `InstallStageIdentifier`.
+//! This family-call folder is the sole runtime entry into `install-stage-port`; callers never receive a concrete or adapter handle and interact exclusively through `call_install_stage`, typed boundary objects, and `Result<InstallStageOutput, InstallStageError>` returned directly inside `InstallStageCallFuture<'a>` with zero per-function return wrapper, zero concrete or adapter dependencies, zero process-boundary dependencies (zero direct OS clock, filesystem, or entropy calls other than the `std::time::Instant` read that times the outcome event), zero `port_substitute` surface, and zero mock variants on `InstallStageIdentifier`.
 //! Both onboarding entry surfaces (`OnboardingEntrySurface::VsCodeExtension` per `SI-01` and `postinstall`-free `OnboardingEntrySurface::NpmBootstrap` per `SI-02`) and all four control surfaces (`Cli`, `DesktopTauri`, `VsCodeExtension`, `DaemonIpc` per `SI-16`, `IC-01`, `IC-04`, `IC-08`) invoke clean-machine install, idempotent reinstall, interrupted-install resume, six-store-root migration, repair, signed atomic update, reversible redirect, and state-preserving uninstall through `call_install_stage`.
-//! Every invocation executes inside a `"install_stage_call"` `tracing` span carrying non-secret run-key, stage, and member identifiers (never holding a span-entry guard across `.await` so the returned future stays `Send`) and emits structured outcome events rendering only identifiers and form descriptors with zero raw secret bytes.
+//! Every invocation executes inside a `"install_stage_call"` `tracing` span carrying the run key (`correlation_id` as lowercase hex, beside `execution_scope_kind` and `issued_at_unix_millis`), the stage identifier (`stage_identity_digest` as lowercase hex), and the member identifier (`member_id`), alongside `operation` and `invocation_kind`.
+//! `tracing::Instrument` attaches that span to the future that awaits `IInstallStagePort::invoke`, holding no span-entry guard across `.await` so the returned future stays `Send`.
+//! Each exit emits exactly one outcome event in that span, `"install_stage_call completed"` on `Ok` or `"install_stage_call failed"` on `Err`, carrying `duration_micros` and rendering only identifiers and form descriptors with zero raw secret bytes.
+//! `duration_micros` is the call's elapsed time by `std::time::Instant` under `#[cfg(not(target_arch = "wasm32"))]` and `0_u64` on `wasm32`.
+//! The error event carries `disposition`, `safe_recovery_action`, `refusal_detail`, `has_member_source`, and `unconsumed_input_forms`, with `expected_slot` on `ReceiptFormRefusal` and `observed_fact_kind` on `ReplayedFailure`; a member-source error renders `refusal_detail = "member_source"`, and the source's own `Display` text is never emitted.
+//! `call_install_stage` sets no deadline, retry, bound, or lease, and none of its family refusal details reports a reached bound or a lapsed lease, so it emits no setting event.
 //! On `Fresh` envelopes, `call_install_stage` verifies member registration, checks `OnboardingSecretInput` `SingleUseWrapper` form-descriptor parity without reading raw secret bytes, and runs `deps.admit_composition` over the member's static declaration, admitted plan parameters, and projected `InstallStageInputForms` ahead of `IInstallStagePort::invoke`, returning all unconsumed single-use onboarding inputs intact by move inside `InstallStageError` on any refusal; on `ResumeByKey` envelopes, it dispatches directly to the registered member's `IInstallStagePort::invoke` because in-flight single-use inputs are already held in durable store custody.
 //!
 //! Requirements:
-//! - `SI-01`
-//! - `SI-02`
-//! - `SI-03`
-//! - `SI-04`
-//! - `SI-05`
-//! - `SI-06`
-//! - `SI-07`
-//! - `SI-08`
-//! - `SI-09`
-//! - `SI-10`
-//! - `SI-11`
-//! - `SI-12`
-//! - `SI-13`
-//! - `SI-14`
-//! - `SI-15`
-//! - `SI-16`
-//! - `SI-17`
-//! - `SI-18`
-//! - `SI-19`
-//! - `SI-20`
-//! - `IC-01`
-//! - `IC-02`
-//! - `IC-03`
-//! - `IC-04`
-//! - `IC-05`
-//! - `IC-06`
-//! - `IC-07`
-//! - `IC-08`
+//! - `SI-01@v2`
+//! - `SI-02@v2`
+//! - `SI-03@v2`
+//! - `SI-04@v2`
+//! - `SI-05@v2`
+//! - `SI-06@v2`
+//! - `SI-07@v2`
+//! - `SI-08@v2`
+//! - `SI-09@v2`
+//! - `SI-10@v2`
+//! - `SI-11@v2`
+//! - `SI-12@v2`
+//! - `SI-13@v2`
+//! - `SI-14@v2`
+//! - `SI-15@v2`
+//! - `SI-16@v2`
+//! - `SI-17@v2`
+//! - `SI-18@v2`
+//! - `SI-19@v2`
+//! - `SI-20@v2`
+//! - `IC-01@v2`
+//! - `IC-02@v2`
+//! - `IC-03@v2`
+//! - `IC-04@v2`
+//! - `IC-05@v2`
+//! - `IC-06@v2`
+//! - `IC-07@v2`
+//! - `IC-08@v2`
+//!
+//! Coupled: `crate::reconcile`
 //!
 //! Architectural surface and owned types (with zero production `Default` implementations, zero `Arc` or `Rc` shared ownership on move-only single-use payloads, zero concrete or vendor types, and zero shared prefix or suffix across any closed enum's variants):
 //! - Production family-call dependencies, parameters, and entrypoint:
@@ -100,32 +112,37 @@
 //!   Outcome: writes secret-free diagnostic output and returns `std::fmt::Result`.
 //!
 //! Branches (`call_install_stage`):
-//! - `BRANCH-CALL-UNSELECTED-IDENTIFIER`: Condition: `deps.members.get(&params.identifier)` returns `None` on either `Fresh` or `ResumeByKey` invocation.
+//! Capture verification: `#[cfg(test)]` tests prove every `call_install_stage` branch exclusively through `telemetry_capture::capture::arm` (target `"install_stage_port::call"`, bounded `max_records`), with zero local subscriber, lock, or harness.
+//! Each branch records one balanced `"install_stage_call"` span with `correlation_id`, `stage_identity_digest`, and `member_id`, and exactly one in-span outcome event with `duration_micros`: `INFO` `"install_stage_call completed"` on the two success branches, and `WARN` `"install_stage_call failed"` with `disposition` and `refusal_detail` on the five error branches.
+//! `BRANCH-CALL-UNSELECTED-IDENTIFIER@v2` records `value_refusal` and `unselected_identifier`; `BRANCH-CALL-ONBOARDING-SECRET-WRAPPER-FORM-MISMATCH@v2` and `BRANCH-CALL-RECEIPT-ACCEPTANCE-REFUSED@v2` record `value_refusal`, `receipt_form_refusal`, and `expected_slot`; each of the three records `unconsumed_input_forms`.
+//! `BRANCH-CALL-FRESH-DISPATCH-ERROR@v2` and `BRANCH-CALL-RESUME-DISPATCH-ERROR@v2` record the propagated disposition and refusal identifiers, or `refusal_detail = "member_source"` with zero source `Display` text.
+//!
+//! - `BRANCH-CALL-UNSELECTED-IDENTIFIER@v2`: Condition: `deps.members.get(&params.identifier)` returns `None` on either `Fresh` or `ResumeByKey` invocation.
 //!   Decision: refuses dispatch to an unregistered `InstallStageIdentifier` ahead of receipt acceptance or port invocation, recovers all caller-supplied single-use onboarding inputs intact by move via `payload.into_unconsumed_inputs()`, and emits a structured error outcome event inside the `"install_stage_call"` `tracing` span (`SI-01`, `SI-02`, `IC-01`, `IC-05`).
 //!   Dependency: `BTreeMap::get`, `InstallStagePortPayload::into_unconsumed_inputs`, `InstallStageError::unselected_identifier`, and `tracing` span/event.
 //!   Outcome: returns `Err(InstallStageError)` carrying `InstallStageDisposition::ValueRefusal`, `InstallStageRefusalDetail::UnselectedIdentifier { identifier: params.identifier }`, `operation: Some(params.acceptance_plan_params.stage_params.operation())`, `checkpoint: None`, and recovered `UnconsumedInstallStageInputs`.
-//! - `BRANCH-CALL-ONBOARDING-SECRET-WRAPPER-FORM-MISMATCH`: Condition: `params.identifier` is registered in `deps.members`, `payload.envelope` is `InstallStageInvocationEnvelope::Fresh(input)`, `input.onboarding_secret` is `Some(secret)`, and `secret.secret_form_descriptor() != secret.form.single_use_form()`.
+//! - `BRANCH-CALL-ONBOARDING-SECRET-WRAPPER-FORM-MISMATCH@v2`: Condition: `params.identifier` is registered in `deps.members`, `payload.envelope` is `InstallStageInvocationEnvelope::Fresh(input)`, `input.onboarding_secret` is `Some(secret)`, and `secret.secret_form_descriptor() != secret.form.single_use_form()`.
 //!   Decision: refuses a `SingleUseWrapper` whose `SingleUseFormDescriptor` disagrees with `OnboardingSecretFormDescriptor::single_use_form()` ahead of acceptance and port invocation without reading raw secret bytes, recovers the unconsumed wrapper intact by move via `payload.into_unconsumed_inputs()`, and emits a structured error outcome event inside the `"install_stage_call"` `tracing` span (`SI-11`, `IC-04`, `IC-05`).
 //!   Dependency: `OnboardingSecretInput::secret_form_descriptor`, `OnboardingSecretFormDescriptor::single_use_form`, `InstallStagePortPayload::into_unconsumed_inputs`, `InstallStageError::receipt_form_refusal`, and `tracing` span/event.
 //!   Outcome: returns `Err(InstallStageError)` carrying `InstallStageDisposition::ValueRefusal`, `InstallStageRefusalDetail::ReceiptFormRefusal { expected_slot: InstallStageInputSlot::OnboardingSecret }`, `operation: Some(operation)`, `checkpoint: None`, and the unconsumed `OnboardingSecret` wrapper returned intact by move.
-//! - `BRANCH-CALL-RECEIPT-ACCEPTANCE-REFUSED`: Condition: `params.identifier` is registered, `payload.envelope` is `Fresh(input)`, any present `OnboardingSecretInput` wrapper form matches `form.single_use_form()`, and `(deps.admit_composition)(member.declaration, params.acceptance_plan_params.clone(), projected_input_forms)` returns `Err(refusal)`.
+//! - `BRANCH-CALL-RECEIPT-ACCEPTANCE-REFUSED@v2`: Condition: `params.identifier` is registered, `payload.envelope` is `Fresh(input)`, any present `OnboardingSecretInput` wrapper form matches `form.single_use_form()`, and `(deps.admit_composition)(member.declaration, params.acceptance_plan_params.clone(), projected_input_forms)` returns `Err(refusal)`.
 //!   Decision: projects all populated slots of `input` into canonical `InstallStageInputForms`, maps `refusal` exhaustively across every `InstallStageCompositionRefusal` variant to its offending `expected_slot: InstallStageInputSlot` without invoking `member.port.invoke`, moves all unconsumed single-use inputs intact via `payload.into_unconsumed_inputs()`, and emits a structured error outcome event inside the `"install_stage_call"` `tracing` span (`SI-01` to `SI-20`, `IC-01` to `IC-08`).
 //!   Dependency: `deps.admit_composition` (`AdmitInstallStageCompositionFn`), `InstallStagePortPayload::into_unconsumed_inputs`, `InstallStageError::receipt_form_refusal`, and `tracing` span/event.
 //!   Outcome: returns `Err(InstallStageError)` carrying `InstallStageDisposition::ValueRefusal`, `InstallStageRefusalDetail::ReceiptFormRefusal { expected_slot }`, `operation: Some(operation)`, `checkpoint: None`, and recovered `UnconsumedInstallStageInputs`.
-//! - `BRANCH-CALL-FRESH-DISPATCH-SUCCESS`: Condition: `params.identifier` is registered, `payload.envelope` is `Fresh(input)`, wrapper-form parity and `(deps.admit_composition)` succeed, and `member.port.invoke(InstallStagePortParams { plan_params: params.acceptance_plan_params.stage_params }, payload).await` returns `Ok(output)`.
+//! - `BRANCH-CALL-FRESH-DISPATCH-SUCCESS@v2`: Condition: `params.identifier` is registered, `payload.envelope` is `Fresh(input)`, wrapper-form parity and `(deps.admit_composition)` succeed, and `member.port.invoke(InstallStagePortParams { plan_params: params.acceptance_plan_params.stage_params }, payload).await` returns `Ok(output)`.
 //!   Decision: dispatches the admitted `Fresh` envelope to `member.port.invoke` without holding any `tracing` span-entry guard across `.await`, emits a structured success outcome event inside the `"install_stage_call"` span carrying non-secret output slot count, active-probe readiness flag, and completed checkpoint count, and returns `Ok(output)` directly (`SI-01` to `SI-20`, `IC-01` to `IC-08`).
 //!   Dependency: `deps.admit_composition`, `IInstallStagePort::invoke`, `InstallStageOutput::present_slots`, `InstallStageOutput::admits_protected_operations`, and `tracing` span/event.
 //!   Outcome: returns `Ok(InstallStageOutput)` directly with zero per-function return wrapper.
-//! - `BRANCH-CALL-FRESH-DISPATCH-ERROR`: Condition: `params.identifier` is registered, `payload.envelope` is `Fresh(input)`, wrapper-form parity and `(deps.admit_composition)` succeed, and `member.port.invoke(port_params, payload).await` returns `Err(error)`.
-//!   Decision: emits a structured error outcome event inside the `"install_stage_call"` span carrying `error.disposition().name()`, `error.safe_recovery_action().name()`, optional refusal detail name, opaque-source presence flag, and form-descriptor-only `unconsumed_input_forms` metadata without reading raw secret bytes, and propagates `Err(error)` unchanged (`SI-01` to `SI-20`, `IC-01` to `IC-08`).
+//! - `BRANCH-CALL-FRESH-DISPATCH-ERROR@v2`: Condition: `params.identifier` is registered, `payload.envelope` is `Fresh(input)`, wrapper-form parity and `(deps.admit_composition)` succeed, and `member.port.invoke(port_params, payload).await` returns `Err(error)`.
+//!   Decision: emits a structured error outcome event inside the `"install_stage_call"` span carrying `error.disposition().name()`, `error.safe_recovery_action().name()`, the refusal detail name or `"member_source"`, opaque-source presence flag, and form-descriptor-only `unconsumed_input_forms` metadata without reading raw secret bytes, and propagates `Err(error)` unchanged (`SI-01` to `SI-20`, `IC-01` to `IC-08`).
 //!   Dependency: `deps.admit_composition`, `IInstallStagePort::invoke`, `InstallStageError::disposition`, `InstallStageError::safe_recovery_action`, `InstallStageError::refusal_detail`, `InstallStageError::member_source`, `InstallStageError::unconsumed_input_forms`, and `tracing` span/event.
 //!   Outcome: returns `Err(InstallStageError)` unchanged, preserving opaque member error downcasting and by-move `UnconsumedInstallStageInputs` recovery.
-//! - `BRANCH-CALL-RESUME-DISPATCH-SUCCESS`: Condition: `params.identifier` is registered, `payload.envelope` is `InstallStageInvocationEnvelope::ResumeByKey`, and `member.port.invoke(InstallStagePortParams { plan_params: params.acceptance_plan_params.stage_params }, payload).await` returns `Ok(output)`.
+//! - `BRANCH-CALL-RESUME-DISPATCH-SUCCESS@v2`: Condition: `params.identifier` is registered, `payload.envelope` is `InstallStageInvocationEnvelope::ResumeByKey`, and `member.port.invoke(InstallStagePortParams { plan_params: params.acceptance_plan_params.stage_params }, payload).await` returns `Ok(output)`.
 //!   Decision: bypasses forward `Fresh` input-form projection because single-use inputs are already in durable store custody, invokes `member.port.invoke` directly without holding a `tracing` span-entry guard across `.await`, emits a structured success outcome event inside the `"install_stage_call"` span, and returns `Ok(output)` directly (`SI-08`, `SI-14`, `SI-15`, `SI-17`, `IC-07`).
 //!   Dependency: `IInstallStagePort::invoke`, `InstallStageOutput::present_slots`, `InstallStageOutput::admits_protected_operations`, and `tracing` span/event.
 //!   Outcome: returns `Ok(InstallStageOutput)` directly with zero per-function return wrapper.
-//! - `BRANCH-CALL-RESUME-DISPATCH-ERROR`: Condition: `params.identifier` is registered, `payload.envelope` is `InstallStageInvocationEnvelope::ResumeByKey`, and `member.port.invoke(port_params, payload).await` returns `Err(error)`.
-//!   Decision: emits a structured error outcome event inside the `"install_stage_call"` span carrying disposition, safe recovery action, refusal detail or opaque-source presence, and zero raw secret bytes, and propagates `Err(error)` unchanged (`SI-08`, `SI-14`, `SI-15`, `SI-17`, `IC-07`).
+//! - `BRANCH-CALL-RESUME-DISPATCH-ERROR@v2`: Condition: `params.identifier` is registered, `payload.envelope` is `InstallStageInvocationEnvelope::ResumeByKey`, and `member.port.invoke(port_params, payload).await` returns `Err(error)`.
+//!   Decision: emits a structured error outcome event inside the `"install_stage_call"` span carrying disposition, safe recovery action, refusal detail or `"member_source"`, and zero raw secret bytes, and propagates `Err(error)` unchanged (`SI-08`, `SI-14`, `SI-15`, `SI-17`, `IC-07`).
 //!   Dependency: `IInstallStagePort::invoke`, `InstallStageError::disposition`, `InstallStageError::safe_recovery_action`, `InstallStageError::refusal_detail`, `InstallStageError::member_source`, and `tracing` span/event.
 //!   Outcome: returns `Err(InstallStageError)` unchanged (preserving `LiveLeaseConflict`, `ReplayedFailure`, `AlreadyClaimedSingleUseOutput`, and opaque member errors).
 //!
