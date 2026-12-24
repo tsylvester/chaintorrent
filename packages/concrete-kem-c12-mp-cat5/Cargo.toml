@@ -47,6 +47,7 @@ kem-port = { path = "../kem-port", features = ["test-support"] }
 lattice-capability = { path = "../lattice-capability", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 
 [[bench]]
 name = "concrete"

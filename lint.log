@@ -1,3 +1,13 @@
-    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\idempotency-store-port)
-    Checking operator-escalation-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\operator-escalation-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.35s
+    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-resolution-stage-port-telemetry\packages\telemetry-capture)
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-resolution-stage-port-telemetry\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-resolution-stage-port-telemetry\packages\canonical-codec)
+    Checking entropy-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-resolution-stage-port-telemetry\packages\entropy-port)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-resolution-stage-port-telemetry\packages\protocol-products)
+    Checking kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-resolution-stage-port-telemetry\packages\kdf-port)
+    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-resolution-stage-port-telemetry\packages\hashing-port)
+    Checking lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-resolution-stage-port-telemetry\packages\lattice-capability)
+    Checking kem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-resolution-stage-port-telemetry\packages\kem-port)
+    Checking concrete-kdf-kmac256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-resolution-stage-port-telemetry\packages\concrete-kdf-kmac256)
+    Checking concrete-hashing-ct-merkle v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-resolution-stage-port-telemetry\packages\concrete-hashing-ct-merkle)
+    Checking concrete-kem-c12-mp-cat5 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-resolution-stage-port-telemetry\packages\concrete-kem-c12-mp-cat5)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 25.09s
