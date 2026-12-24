@@ -1160,6 +1160,7 @@ dependencies = [
  "proptest",
  "protocol-products",
  "serde_json",
+ "telemetry-capture",
  "tracing",
  "zeroize",
 ]
