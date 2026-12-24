@@ -122,3 +122,381 @@
 //!   Decision: `Error::source` delegates directly to `self.reason().source()`, `Debug` and `Display` render `AES_256_CTR_MEMBER_IDENTIFIER.name()`, `self.reason()`, and form-descriptor-only `self.unconsumed_inputs()` with zero raw secret key or payload bytes, and private `Box<Aes256CtrErrorInner>` keeps `size_of::<Aes256CtrError>() == size_of::<usize>() <= AES_256_CTR_ERROR_MAX_STACK_BYTES` (`64` bytes).
 //!   Dependency: `AES_256_CTR_MEMBER_IDENTIFIER` from [`crate::declaration`], `CipherIdentifier::name` from [`cipher_port::declaration`], `Aes256CtrErrorReason::source`, `Aes256CtrErrorReason::fmt`, and `CipherRecoveredSingleUseInputs` formatting from [`cipher_port::error`].
 //!   Outcome: returns `Option<CipherStdErrorSourceRef<'_>>`, writes secret-free form-descriptor-only `std::fmt::Result`, and satisfies `std::mem::size_of::<Aes256CtrError>() <= 64`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod reason;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_declaration_classification;
+#[cfg(test)]
+mod test_lift_and_traits;
+
+use std::error::Error;
+use std::fmt::{Debug, Display, Formatter};
+
+use cipher_port::declaration::{CipherDeclarationError, CipherIdentifier, CipherIvFormDescriptor};
+use cipher_port::error::{
+    CipherAlignmentRefusalReason, CipherCounterOverflowReason, CipherDisposition, CipherError,
+    CipherRecoveredSingleUseInputs, CipherStdErrorSourceRef, CipherValidErrorParams,
+    CipherValueRefusalCause,
+};
+
+use crate::declaration::AES_256_CTR_MEMBER_IDENTIFIER;
+
+use self::interface::Aes256CtrErrorInner;
+pub use self::interface::{
+    AES_256_CTR_ERROR_MAX_STACK_BYTES, Aes256CtrDeclarationErrorParams, Aes256CtrError,
+    Aes256CtrErrorConstructorParams, Aes256CtrErrorKind, Aes256CtrErrorParts, Aes256CtrErrorReason,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Aes256CtrDeclarationErrorParamsOverrides, Aes256CtrErrorConstructorParamsOverrides,
+    Aes256CtrErrorOverrides, Aes256CtrErrorPartsOverrides,
+    build_aes_256_ctr_declaration_error_params, build_aes_256_ctr_error,
+    build_aes_256_ctr_error_constructor_params, build_aes_256_ctr_error_parts,
+};
+
+const _: () = assert!(std::mem::size_of::<Aes256CtrError>() <= AES_256_CTR_ERROR_MAX_STACK_BYTES);
+
+impl Aes256CtrError {
+    /// Constructs a uniquely owned pointer-sized [`Aes256CtrError`] carrying `params.reason` and
+    /// moving `params.unconsumed_inputs` intact for pre-effect single-use recovery.
+    #[must_use]
+    pub fn new(params: Aes256CtrErrorConstructorParams) -> Self {
+        Self {
+            inner: Box::new(Aes256CtrErrorInner {
+                reason: params.reason,
+                unconsumed_inputs: params.unconsumed_inputs,
+            }),
+        }
+    }
+
+    /// Constructs a uniquely owned [`Aes256CtrError`] carrying `reason` with empty unconsumed
+    /// single-use inputs.
+    #[must_use]
+    pub fn from_reason(reason: Aes256CtrErrorReason) -> Self {
+        Self::new(Aes256CtrErrorConstructorParams {
+            reason,
+            unconsumed_inputs: CipherRecoveredSingleUseInputs {
+                piece_group_key: None,
+                initialization_vector: None,
+            },
+        })
+    }
+
+    /// Exhaustively classifies an upstream [`CipherDeclarationError`] onto
+    /// [`Aes256CtrErrorReason`] with zero wildcard arms while preserving `params.unconsumed_inputs`
+    /// intact by move.
+    #[must_use]
+    pub fn from_declaration_error(params: Aes256CtrDeclarationErrorParams) -> Self {
+        let reason = match params.error {
+            CipherDeclarationError::CounterBlockOverflow {
+                counter_layout,
+                starting_block_index,
+                block_count,
+            } => Aes256CtrErrorReason::CounterOverflow(
+                CipherCounterOverflowReason::BlockCounterWraparound {
+                    counter_layout,
+                    starting_block_index,
+                    block_count,
+                },
+            ),
+            CipherDeclarationError::ExtentExceedsMaxAddressableBytes {
+                counter_layout,
+                max_addressable_bytes,
+                actual_end_byte,
+            } => Aes256CtrErrorReason::CounterOverflow(
+                CipherCounterOverflowReason::AddressableExtentExceeded {
+                    counter_layout,
+                    max_addressable_bytes,
+                    actual_end_byte,
+                },
+            ),
+            CipherDeclarationError::BlockOffsetOutOfRange {
+                block_offset,
+                block_count,
+            } => Aes256CtrErrorReason::CounterOverflow(
+                CipherCounterOverflowReason::BlockOffsetOutOfWindow {
+                    block_offset,
+                    block_count,
+                },
+            ),
+            CipherDeclarationError::ArithmeticOverflow => Aes256CtrErrorReason::CounterOverflow(
+                CipherCounterOverflowReason::CheckedArithmeticOverflow,
+            ),
+            CipherDeclarationError::CounterLayoutMismatch {
+                expected_layout,
+                actual_layout,
+            } => Aes256CtrErrorReason::AlignmentRefusal(
+                CipherAlignmentRefusalReason::CounterLayoutDisagreement {
+                    expected_layout,
+                    actual_layout,
+                },
+            ),
+            CipherDeclarationError::EmptySlicePayload => Aes256CtrErrorReason::AlignmentRefusal(
+                CipherAlignmentRefusalReason::EmptySlicePayload,
+            ),
+            CipherDeclarationError::SliceLengthExceedsMaximum {
+                max_bytes,
+                actual_bytes,
+            } => Aes256CtrErrorReason::AlignmentRefusal(
+                CipherAlignmentRefusalReason::SliceExceedsMaxBytes {
+                    max_bytes,
+                    actual_bytes,
+                },
+            ),
+            CipherDeclarationError::GroupIndexOutOfRange {
+                group_index,
+                group_count,
+            } => Aes256CtrErrorReason::AlignmentRefusal(
+                CipherAlignmentRefusalReason::GroupIndexOutOfBounds {
+                    group_index,
+                    group_count,
+                },
+            ),
+            CipherDeclarationError::GroupOffsetNotBlockAligned {
+                block_bytes,
+                group_byte_offset,
+            } => Aes256CtrErrorReason::AlignmentRefusal(
+                CipherAlignmentRefusalReason::UnalignedGroupByteOffset {
+                    block_bytes,
+                    group_byte_offset,
+                },
+            ),
+            CipherDeclarationError::NonTerminalSliceNotBlockAligned {
+                block_bytes,
+                slice_byte_length,
+            } => Aes256CtrErrorReason::AlignmentRefusal(
+                CipherAlignmentRefusalReason::UnalignedNonTerminalSlice {
+                    block_bytes,
+                    slice_byte_length,
+                },
+            ),
+            CipherDeclarationError::GroupCounterOffsetMismatch {
+                group_index,
+                group_byte_offset,
+                starting_block_index,
+            } => Aes256CtrErrorReason::AlignmentRefusal(
+                CipherAlignmentRefusalReason::StartingBlockOffsetMismatch {
+                    group_index,
+                    group_byte_offset,
+                    starting_block_index,
+                },
+            ),
+            CipherDeclarationError::SliceExceedsGroupBounds {
+                group_index,
+                group_byte_length,
+                group_byte_offset,
+                slice_byte_length,
+            } => Aes256CtrErrorReason::AlignmentRefusal(
+                CipherAlignmentRefusalReason::SliceStraddlesGroupBoundary {
+                    group_index,
+                    group_byte_length,
+                    group_byte_offset,
+                    slice_byte_length,
+                },
+            ),
+            CipherDeclarationError::SliceWindowMismatch {
+                expected_starting_block_index,
+                actual_starting_block_index,
+                expected_byte_length,
+                actual_byte_length,
+                expected_is_final,
+                actual_is_final,
+            } => Aes256CtrErrorReason::AlignmentRefusal(
+                CipherAlignmentRefusalReason::WindowDescriptorDisagreement {
+                    expected_starting_block_index,
+                    actual_starting_block_index,
+                    expected_byte_length,
+                    actual_byte_length,
+                    expected_is_final,
+                    actual_is_final,
+                },
+            ),
+            CipherDeclarationError::SecretWrapper(source) => {
+                Aes256CtrErrorReason::SecretWrapper(source)
+            }
+            CipherDeclarationError::SingleUseWrapper(source) => {
+                Aes256CtrErrorReason::SingleUseWrapper(source)
+            }
+            err @ (CipherDeclarationError::DeploymentIdentity(_)
+            | CipherDeclarationError::PieceGeometry(_)
+            | CipherDeclarationError::CapsuleAndKeyForms(_)
+            | CipherDeclarationError::CompatibilitySuite(_)
+            | CipherDeclarationError::UnknownIdentifierName { .. }
+            | CipherDeclarationError::UnknownWireCode { .. }
+            | CipherDeclarationError::EmptyProductEncoding
+            | CipherDeclarationError::UnsupportedEncodingVersion { .. }
+            | CipherDeclarationError::TruncatedProductEncoding { .. }
+            | CipherDeclarationError::ProductEncodingExceedsMaximum { .. }
+            | CipherDeclarationError::InvalidProductEncodingLength { .. }
+            | CipherDeclarationError::NonCanonicalBooleanFlag { .. }
+            | CipherDeclarationError::IvFormMismatch { .. }
+            | CipherDeclarationError::IvSlotFormMismatch { .. }
+            | CipherDeclarationError::KeySlotFormMismatch { .. }
+            | CipherDeclarationError::SliceFormMismatch { .. }
+            | CipherDeclarationError::SlicePayloadKindMismatch { .. }
+            | CipherDeclarationError::IvCustodyModeMismatch { .. }
+            | CipherDeclarationError::OperationDisallowsIvCustodyMode { .. }
+            | CipherDeclarationError::KeyCustodyModeMismatch { .. }
+            | CipherDeclarationError::InvalidMemberDeclaration { .. }
+            | CipherDeclarationError::DigestContextExceedsMaximum { .. }
+            | CipherDeclarationError::DigestTranscriptLengthOverflow { .. }) => {
+                Aes256CtrErrorReason::CipherDeclaration(err)
+            }
+        };
+        Self::new(Aes256CtrErrorConstructorParams {
+            reason,
+            unconsumed_inputs: params.unconsumed_inputs,
+        })
+    }
+
+    /// Returns the fixed concrete payload-cipher member identifier ([`CipherIdentifier::Aes256Ctr`]).
+    #[must_use]
+    pub const fn member(&self) -> CipherIdentifier {
+        AES_256_CTR_MEMBER_IDENTIFIER
+    }
+
+    /// Returns the fixed pre-effect failure disposition ([`CipherDisposition::ValueRefusal`]).
+    #[must_use]
+    pub const fn disposition(&self) -> CipherDisposition {
+        CipherDisposition::ValueRefusal
+    }
+
+    /// Projects the closed [`Aes256CtrErrorKind`] classifier without consuming `self`.
+    #[must_use]
+    pub fn kind(&self) -> Aes256CtrErrorKind {
+        self.inner.reason.kind()
+    }
+
+    /// Borrows the secret-free [`Aes256CtrErrorReason`] without consuming `self`.
+    #[must_use]
+    pub fn reason(&self) -> &Aes256CtrErrorReason {
+        &self.inner.reason
+    }
+
+    /// Borrows the unconsumed [`CipherRecoveredSingleUseInputs`] without consuming wrappers.
+    #[must_use]
+    pub fn unconsumed_inputs(&self) -> &CipherRecoveredSingleUseInputs {
+        &self.inner.unconsumed_inputs
+    }
+
+    /// Returns `true` when at least one unconsumed single-use wrapper is carried for recovery.
+    #[must_use]
+    pub fn has_unconsumed_single_use_inputs(&self) -> bool {
+        !self.inner.unconsumed_inputs.is_empty()
+    }
+
+    /// Returns `true` when an unconsumed single-use piece-group key is carried for recovery.
+    #[must_use]
+    pub fn has_unconsumed_piece_group_key(&self) -> bool {
+        self.inner.unconsumed_inputs.has_piece_group_key()
+    }
+
+    /// Returns `true` when an unconsumed single-use initialization vector is carried for recovery.
+    #[must_use]
+    pub fn has_unconsumed_initialization_vector(&self) -> bool {
+        self.inner.unconsumed_inputs.has_initialization_vector()
+    }
+
+    /// Projects the closed [`CipherIvFormDescriptor`] of any unconsumed single-use initialization
+    /// vector without consuming wrappers or reading bytes.
+    #[must_use]
+    pub fn unconsumed_initialization_vector_form(&self) -> Option<CipherIvFormDescriptor> {
+        self.inner.unconsumed_inputs.initialization_vector_form()
+    }
+
+    /// Consumes `self` and moves out [`CipherRecoveredSingleUseInputs`] intact with zero secret
+    /// byte copies.
+    #[must_use]
+    pub fn into_unconsumed_single_use_inputs(self) -> CipherRecoveredSingleUseInputs {
+        self.inner.unconsumed_inputs
+    }
+
+    /// Consumes `self` and moves both `reason` and `unconsumed_inputs` into
+    /// [`Aes256CtrErrorParts`].
+    #[must_use]
+    pub fn into_parts(self) -> Aes256CtrErrorParts {
+        let Aes256CtrErrorInner {
+            reason,
+            unconsumed_inputs,
+        } = *self.inner;
+        Aes256CtrErrorParts {
+            reason,
+            unconsumed_inputs,
+        }
+    }
+
+    /// Lifts `self` losslessly into a pre-effect [`CipherDisposition::ValueRefusal`]
+    /// [`CipherError`], moving `unconsumed_inputs` once into `CipherError` and boxing
+    /// `Aes256CtrError::from_reason(reason)` as the downcastable opaque member source.
+    #[must_use]
+    pub fn into_cipher_error(self) -> CipherError {
+        let Aes256CtrErrorInner {
+            reason,
+            unconsumed_inputs,
+        } = *self.inner;
+        CipherError::from_valid(CipherValidErrorParams::ValueRefusal {
+            cause: CipherValueRefusalCause::MemberSource {
+                member_identifier: AES_256_CTR_MEMBER_IDENTIFIER,
+                source: Box::new(Self::from_reason(reason)),
+            },
+            unconsumed_inputs,
+        })
+    }
+}
+
+impl From<Aes256CtrErrorReason> for Aes256CtrError {
+    fn from(reason: Aes256CtrErrorReason) -> Self {
+        Self::from_reason(reason)
+    }
+}
+
+impl From<Aes256CtrError> for CipherError {
+    fn from(error: Aes256CtrError) -> Self {
+        error.into_cipher_error()
+    }
+}
+
+impl Debug for Aes256CtrError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Aes256CtrError")
+            .field("member", &AES_256_CTR_MEMBER_IDENTIFIER.name())
+            .field("reason", &self.inner.reason)
+            .field("unconsumed_inputs", &self.inner.unconsumed_inputs)
+            .finish()
+    }
+}
+
+impl Display for Aes256CtrError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "cipher member {} error: {} (unconsumed_inputs={})",
+            AES_256_CTR_MEMBER_IDENTIFIER.name(),
+            self.inner.reason,
+            self.inner.unconsumed_inputs
+        )
+    }
+}
+
+impl Error for Aes256CtrError {
+    fn source(&self) -> Option<CipherStdErrorSourceRef<'_>> {
+        self.reason().source()
+    }
+}
+
+impl PartialEq for Aes256CtrError {
+    fn eq(&self, other: &Self) -> bool {
+        self.reason() == other.reason()
+            && self.unconsumed_inputs().piece_group_key_form()
+                == other.unconsumed_inputs().piece_group_key_form()
+            && self.unconsumed_inputs().initialization_vector_form()
+                == other.unconsumed_inputs().initialization_vector_form()
+    }
+}
+
+impl Eq for Aes256CtrError {}

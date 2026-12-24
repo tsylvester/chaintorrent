@@ -1,25 +1,18 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.51s
-     Running unittests src\lib.rs (.agent\worktrees\wt-4\target\debug\deps\adapter_filesystem_os-aae4c6db4f5a3be2.exe)
+   Compiling concrete-cipher-aes-256-ctr v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-9\packages\concrete-cipher-aes-256-ctr)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.91s
+     Running unittests src\lib.rs (.agent\worktrees\wt-9\target\debug\deps\concrete_cipher_aes_256_ctr-3144aa95bf5cad12.exe)
 
-running 18 tests
-test adapter::test::try_new_refuses_holder_scope_mismatch_without_os_io ... ok
-test adapter::test::constructor_and_factory_params_implement_deterministic_ord ... ok
-test adapter::test::try_new_refuses_declaration_ceilings_exceeding_settings ... ok
-test adapter::test::test_support_builders_construct_valid_defaults_and_overrides ... ok
-test adapter::test::try_new_valid_exposes_inspectors_and_omits_os_paths_in_debug ... ok
-test adapter::test_confinement_and_deadline::invoke_pre_mutation_deadline_recovers_wrappers_and_aborts_disk_mutation ... ok
-test adapter::test_contract_unit::contract_subject_factory_validates_base_root_and_prepares_subjects ... ok
-test adapter::test_intake_and_confinement::invoke_refuses_read_only_resume_and_execution_context_with_telemetry ... ok
-test adapter::test_intake_receipts::invoke_refuses_receipt_decode_bounds_and_cross_slot_disagreements ... ok
-test adapter::test_intake_and_confinement::invoke_maps_slot_acceptance_scope_and_ceiling_refusals ... ok
-test adapter::test_contract_unit::contract_fixture_controller_refuses_invalid_inputs_and_seeds_staging ... ok
-test adapter::test_ops_and_lifecycle::ensure_scoped_directory_and_absent_or_directory_reads ... ok
-test adapter::test_ops_resume_and_lifecycle::resume_provisional_lifecycle_removal_and_io_confinement ... ok
-test adapter::test_ops_write_fresh::atomic_write_fresh_idempotent_conflict_and_regular_file_integrity_reads ... ok
-test adapter::test_confinement_and_deadline::invoke_refuses_widened_permissions_and_missing_immutable_write_seal ... ok
-test adapter::test_contracts::os_adapter_satisfies_producer_and_consumer_contracts ... ok
-test adapter::test_contracts::os_adapter_passes_full_ten_check_port_contract ... ok
-test adapter::test_contracts::os_adapter_live_port_contract_and_post_restart_survival ... ok
+running 10 tests
+test error::test::reason_projects_kind_exposes_upstream_sources_and_renders_secret_free_display ... ok
+test error::test::error_kind_all_orders_strictly_ascending_and_maps_distinct_names_and_display ... ok
+test error::test_lift_and_traits::error_equality_compares_reason_and_slot_descriptors_while_parts_compares_wrapped_bytes ... ok
+test error::test_declaration_classification::from_declaration_error_preserves_secret_and_single_use_wrapper_callees ... ok
+test error::test_lift_and_traits::error_source_diagnostics_thread_safety_and_pointer_sized_stack_layout ... ok
+test error::test_lift_and_traits::error_lifts_losslessly_into_cipher_error_with_opaque_downcast_and_single_use_recovery ... ok
+test error::test_declaration_classification::from_declaration_error_classifies_all_four_counter_overflow_variants ... ok
+test error::test_declaration_classification::from_declaration_error_classifies_all_nine_alignment_refusal_variants ... ok
+test error::test::error_new_from_reason_accessors_and_move_recovery_across_all_presence_combinations ... ok
+test error::test_declaration_classification::from_declaration_error_preserves_all_twenty_three_remaining_declaration_variants ... ok
 
-test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 45 filtered out; finished in 0.67s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
 
