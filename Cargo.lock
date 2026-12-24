@@ -4226,6 +4226,7 @@ dependencies = [
  "boundary-wrappers",
  "proptest",
  "protocol-products",
+ "telemetry-capture",
  "tracing",
 ]
 
