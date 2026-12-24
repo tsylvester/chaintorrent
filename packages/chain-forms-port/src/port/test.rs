@@ -346,7 +346,7 @@ impl IChainFormsPort for DeterministicTestChainFormsPort {
     }
 }
 
-/// Covers: CR-09, LC-13, BS32, BS33
+/// Covers: CR-09@v2, LC-13, BS32, BS33@v2
 /// Contract: Arc<dyn IChainFormsPort> dispatches all five cohesive synchronous operations across shared references, returning Chain_PQ 512-bit / CAIP-2 chainpq outputs on matching Fresh inputs, downcasting opaque member errors on mismatched inputs, and refusing stateless ResumeByKey fail-closed.
 /// Arrange: an Arc<dyn IChainFormsPort> wrapping DeterministicTestChainFormsPort for ChainFormsIdentifier::Pq, matching Chain_PQ Fresh payloads across all five operations, one cross-chain EvmAccount DerivePrincipalPayload, and one ResumeByKey EncodeStatementTranscriptPayload.
 /// Act: invoke all five trait methods on &dyn IChainFormsPort for the Fresh Chain_PQ payloads plus the cross-chain EvmAccount and ResumeByKey payloads.

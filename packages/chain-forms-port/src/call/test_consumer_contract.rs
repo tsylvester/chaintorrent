@@ -44,7 +44,7 @@ use super::mock::{
 use super::run_chain_forms_consumer_contract;
 use super::test_fixture::{ReferenceTestChainFormsPort, TestPortFaultMode};
 
-/// Covers: CR-09, LC-13, BRANCH-CONSUMER-CONTRACT-INVALID-DECLARATION-OR-PARAMS
+/// Covers: CR-09@v2, LC-13@v2, BRANCH-CONSUMER-CONTRACT-INVALID-DECLARATION-OR-PARAMS
 /// Contract: run_chain_forms_consumer_contract fails closed with InvalidMemberDeclaration when params.declaration.validate() fails, and fails closed with ZeroProptestCases when params.proptest_cases == 0.
 /// Arrange: compliant Pq member, one tampered Pq declaration carrying EvmWords256, and one valid Pq declaration with proptest_cases == 0.
 /// Act: invoke run_chain_forms_consumer_contract on both parameter sets.
@@ -109,7 +109,7 @@ fn consumer_contract_refuses_invalid_declaration_and_zero_proptest_cases() {
     );
 } // consumer_contract_refuses_invalid_declaration_and_zero_proptest_cases
 
-/// Covers: CR-09, LC-13, BRANCH-CONSUMER-CONTRACT-ACCEPTED-BOUNDARY-REFUSED, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-OR-OUT-OF-BOUND-ADMITTED, BRANCH-CONSUMER-CONTRACT-MALFORMED-OR-RESUME-PASSED, BRANCH-CONSUMER-CONTRACT-DISPOSITION-OR-SINGLE-USE-RECOVERY-VIOLATION
+/// Covers: CR-09@v2, LC-13@v2, BRANCH-CONSUMER-CONTRACT-ACCEPTED-BOUNDARY-REFUSED, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-OR-OUT-OF-BOUND-ADMITTED@v2, BRANCH-CONSUMER-CONTRACT-MALFORMED-OR-RESUME-PASSED@v2, BRANCH-CONSUMER-CONTRACT-DISPOSITION-OR-SINGLE-USE-RECOVERY-VIOLATION
 /// Contract: run_chain_forms_consumer_contract detects AcceptedBoundarySampleRefused, UnacceptedFormOrBoundAdmitted, MalformedOrResumeSamplePassed, UnexpectedErrorDispositionOrContext, and UnconsumedSingleUseRecoveryMismatch across faulty member implementations.
 /// Arrange: faulty Evm ReferenceTestChainFormsPort instances (MemberFailure, AdmitOutOfBoundOrMalformed with OutsideDeclaredLimits and MalformedEncodingValueRefusal cases, WrongErrorDisposition, and DropRecoveredSingleUseOnError).
 /// Act: invoke run_chain_forms_consumer_contract with proptest_cases = 1 on each faulty member.
@@ -348,7 +348,7 @@ fn consumer_contract_detects_boundary_refusal_out_of_bound_admission_malformed_p
     assert_eq!(err_recovery_mismatch, expected_err_recovery_mismatch);
 } // consumer_contract_detects_boundary_refusal_out_of_bound_admission_malformed_pass_and_recovery_violations
 
-/// Covers: CR-09, LC-13, BRANCH-CONSUMER-CONTRACT-SUCCESS
+/// Covers: CR-09@v2, LC-13@v2, BRANCH-CONSUMER-CONTRACT-SUCCESS@v2
 /// Contract: when declaration validates and proptest_cases >= 1, run_chain_forms_consumer_contract verifies persisted regressions, exact lower/upper bounds, unaccepted closed descriptor variants, out-of-bound values, shrinking arb_malformed_* encodings, and stateless ResumeByKey refusals with single-use recovery across both Evm and Pq.
 /// Arrange: compliant Evm and Pq ReferenceTestChainFormsPort instances, persisted regression fixtures (AcceptedFormsAndBounds and StatelessResumeKeyMismatch), and proptest_cases = 1.
 /// Act: invoke run_chain_forms_consumer_contract for EVM_CHAIN_FORMS_DECLARATION and PQ_CHAIN_FORMS_DECLARATION.

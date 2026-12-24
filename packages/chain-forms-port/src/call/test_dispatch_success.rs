@@ -10,7 +10,9 @@ use boundary_wrappers::single_use_wrapper::{
 };
 use protocol_products::compatibility_suite::CompatibilityStatementFormDescriptor;
 use protocol_products::deployment_identity::{
-    DeploymentIdFormDescriptor, PrincipalIdFormDescriptor, VERSIONED_BYTES64_PRODUCT_ENCODED_BYTES,
+    BYTES64_IDENTIFIER_BYTES, DeploymentIdFormDescriptor, EVM_PRINCIPAL_ID_BYTES,
+    EvmBytes20PrincipalView, PrincipalIdConstructorParamsOverrides, PrincipalIdFormDescriptor,
+    PrincipalIdView, VERSIONED_BYTES64_PRODUCT_ENCODED_BYTES, build_principal_id,
 };
 use protocol_products::intent_and_voucher_forms::{
     Caip2ChainIdConstructorParamsOverrides, Caip2ChainNamespace, IntentActionKind,
@@ -18,16 +20,17 @@ use protocol_products::intent_and_voucher_forms::{
     build_caip2_chain_id, build_signed_intent_product,
 };
 use protocol_products::key_commitment::{
-    PqKeyCommitmentConstructorParamsOverrides, PqKeyCommitmentFormDescriptor, SignatureSchemeId,
-    build_pq_key_commitment,
+    InitialPqKeyCommitmentView, PqKeyCommitmentConstructorParamsOverrides,
+    PqKeyCommitmentFormDescriptor, PqKeyCommitmentView, SignatureSchemeId, build_pq_key_commitment,
 };
 
 use crate::declaration::{
     ChainAssembleIntentInputFormsOverrides, ChainDeliveryTranscriptFormDescriptor,
     ChainFormsIdentifier, ChainIdentityFormDescriptor, ChainIntentSignerCommitmentForm,
     ChainIntentTranscriptConstructorParamsOverrides, ChainIntentTranscriptFormDescriptor,
-    ChainIntentTranscriptReceiptParams, ChainStatementTranscriptFormDescriptor,
-    ChainStatementTranscriptReceiptParams, ChainUnsignedIntentInputFormsOverrides, ChainWordLayout,
+    ChainIntentTranscriptReceiptParams, ChainPopTranscriptFormDescriptor,
+    ChainStatementTranscriptFormDescriptor, ChainStatementTranscriptReceiptParams,
+    ChainStatementTranscriptView, ChainUnsignedIntentInputFormsOverrides, ChainWordLayout,
     DeploymentAllocationSlotExpectation, build_chain_assemble_intent_input_forms,
     build_chain_intent_transcript_product, build_chain_unsigned_intent_input_forms,
 };
@@ -41,12 +44,13 @@ use crate::port::{
     ExtractSignedIntentTranscriptParamsOverrides, IChainFormsPort, IntentClaimVoucherAttachment,
     IntentDeploymentAllocationAttachment, IntentSignerKeyCommitmentInput,
     IntentSingleUseAttachmentsOverrides, PqPrincipalBindingInputOverrides,
-    StatementTranscriptBindingSummary, build_assemble_signed_intent_input,
-    build_assemble_signed_intent_params, build_delivery_statement_transcript_input,
-    build_derive_principal_params, build_encode_statement_transcript_params,
-    build_encode_unsigned_intent_transcript_input, build_encode_unsigned_intent_transcript_params,
-    build_extract_signed_intent_transcript_input, build_extract_signed_intent_transcript_params,
-    build_intent_single_use_attachments, build_pq_principal_binding_input,
+    RecipientPopTranscriptInputOverrides, StatementTranscriptBindingSummary,
+    build_assemble_signed_intent_input, build_assemble_signed_intent_params,
+    build_delivery_statement_transcript_input, build_derive_principal_params,
+    build_encode_statement_transcript_params, build_encode_unsigned_intent_transcript_input,
+    build_encode_unsigned_intent_transcript_params, build_extract_signed_intent_transcript_input,
+    build_extract_signed_intent_transcript_params, build_intent_single_use_attachments,
+    build_pq_principal_binding_input, build_recipient_pop_transcript_input,
 };
 
 use super::call_chain_forms;
@@ -56,7 +60,7 @@ use super::mock::{
 };
 use super::test_fixture::ReferenceTestChainFormsPort;
 
-/// Covers: CR-09, LC-13, BRANCH-CALL-DISPATCH-DERIVE-PRINCIPAL-SUCCESS
+/// Covers: CR-09@v2, LC-13@v2, BRANCH-CALL-DISPATCH-DERIVE-PRINCIPAL-SUCCESS
 /// Contract: when pre-decode slot-form acceptance succeeds for DerivePrincipal, call_chain_forms dispatches exclusively to the selected Pq member in a multi-member table and returns ChainFormsOutput::DerivePrincipal carrying a 64-byte ProtocolBytes64 principal and 512-bit PqWords512 layout.
 /// Arrange: ChainFormsCallDeps registering both Evm and Pq compliant members, Pq DerivePrincipal params, and a Fresh PqNativePrincipal payload.
 /// Act: invoke call_chain_forms for ChainFormsIdentifier::Pq.
@@ -116,11 +120,11 @@ fn call_chain_forms_dispatches_derive_principal_to_selected_pq_member() {
     }
 } // call_chain_forms_dispatches_derive_principal_to_selected_pq_member
 
-/// Covers: CR-09, LC-13, BRANCH-CALL-DISPATCH-STATEMENT-TRANSCRIPT-SUCCESS
-/// Contract: when pre-decode slot-form acceptance succeeds for EncodeStatementTranscript, call_chain_forms dispatches to the selected Evm member and wraps EncodeStatementTranscriptOutput carrying a receipt-valid ChainStatementTranscriptProduct and DeliverySettlement summary.
-/// Arrange: ChainFormsCallDeps registering Evm and Pq, Evm ChainedSchnorr EncodeStatementTranscript params, and a Fresh DeliverySettlement payload.
-/// Act: invoke call_chain_forms for ChainFormsIdentifier::Evm.
-/// Assert: output is ChainFormsOutput::EncodeStatementTranscript with Delivery(EvmChainedSchnorr), EvmWords256, receipt-decodable transcript, and DeliverySettlement summary.
+/// Covers: CR-09@v2, LC-13@v2, BRANCH-CALL-DISPATCH-STATEMENT-TRANSCRIPT-SUCCESS@v2
+/// Contract: when pre-decode slot-form acceptance succeeds for EncodeStatementTranscript (both DeliverySettlement and RecipientPopRegistration binding registry_contract and registrant_pq_key_commitment), call_chain_forms dispatches to the selected Evm member and wraps EncodeStatementTranscriptOutput carrying a receipt-valid ChainStatementTranscriptProduct and verified summary.
+/// Arrange: ChainFormsCallDeps registering Evm and Pq, (1) Evm ChainedSchnorr DeliverySettlement params and payload, and (2) Evm EvmClassicalSchnorr RecipientPopRegistration params and payload with explicit registry_contract and registrant_pq_key_commitment.
+/// Act: invoke call_chain_forms on both payloads for ChainFormsIdentifier::Evm.
+/// Assert: DeliverySettlement returns Delivery(EvmChainedSchnorr), EvmWords256, receipt-decodable transcript, and DeliverySettlement summary; RecipientPopRegistration returns RecipientPop(EvmClassicalSchnorr), embeds the exact registry_contract and registrant_pq_key_commitment inside EvmRecipientPopTranscriptView, and preserves registrant_pq_key_commitment in RecipientPopTranscriptSummary.
 #[test]
 fn call_chain_forms_dispatches_encode_statement_transcript_and_returns_verified_product() {
     // Arrange
@@ -161,10 +165,53 @@ fn call_chain_forms_dispatches_encode_statement_transcript_and_returns_verified_
         )),
         ..ChainFormsCallPayloadOverrides::default()
     });
+    let expected_pop_form = ChainStatementTranscriptFormDescriptor::RecipientPop(
+        ChainPopTranscriptFormDescriptor::EvmClassicalSchnorr,
+    );
+    let pop_registry = build_principal_id(PrincipalIdConstructorParamsOverrides {
+        form_descriptor: Some(PrincipalIdFormDescriptor::EvmBytes20),
+        view: Some(PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView {
+            bytes: [0x5A; EVM_PRINCIPAL_ID_BYTES],
+        })),
+    });
+    let pop_pq_anchor = build_pq_key_commitment(PqKeyCommitmentConstructorParamsOverrides {
+        form_descriptor: Some(PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor),
+        view: Some(PqKeyCommitmentView::InitialAnchor(
+            InitialPqKeyCommitmentView {
+                scheme_id: SignatureSchemeId::MlDsa87,
+                commitment: [0x6B; BYTES64_IDENTIFIER_BYTES],
+            },
+        )),
+    });
+    let pop_params = build_chain_forms_call_params(ChainFormsCallParamsOverrides {
+        identifier: Some(ChainFormsIdentifier::Evm),
+        operation_params: Some(ChainFormsOperationParams::EncodeStatementTranscript(
+            build_encode_statement_transcript_params(EncodeStatementTranscriptParamsOverrides {
+                expected_transcript_form: Some(expected_pop_form),
+                ..EncodeStatementTranscriptParamsOverrides::default()
+            }),
+        )),
+    });
+    let pop_payload = build_chain_forms_call_payload(ChainFormsCallPayloadOverrides {
+        envelope: Some(ChainFormsInvocationEnvelope::Fresh(
+            ChainFormsInput::EncodeStatementTranscript(
+                EncodeStatementTranscriptInput::RecipientPopRegistration(
+                    build_recipient_pop_transcript_input(RecipientPopTranscriptInputOverrides {
+                        registry_contract: Some(pop_registry.clone()),
+                        registrant_pq_key_commitment: Some(pop_pq_anchor.clone()),
+                        ..RecipientPopTranscriptInputOverrides::default()
+                    }),
+                ),
+            ),
+        )),
+        ..ChainFormsCallPayloadOverrides::default()
+    });
 
     // Act
     let output =
         call_chain_forms(&deps, params, payload).expect("Evm EncodeStatementTranscript succeeds");
+    let pop_output = call_chain_forms(&deps, pop_params, pop_payload)
+        .expect("Evm RecipientPopRegistration EncodeStatementTranscript succeeds");
 
     // Assert
     assert!(matches!(
@@ -187,9 +234,45 @@ fn call_chain_forms_dispatches_encode_statement_transcript_and_returns_verified_
             StatementTranscriptBindingSummary::DeliverySettlement(_)
         ));
     }
+    assert!(matches!(
+        pop_output,
+        ChainFormsOutput::EncodeStatementTranscript(_)
+    ));
+    if let ChainFormsOutput::EncodeStatementTranscript(encoded_pop) = pop_output {
+        assert_eq!(encoded_pop.transcript_form, expected_pop_form);
+        assert_eq!(encoded_pop.word_layout, ChainWordLayout::EvmWords256);
+        let decoded_pop = encoded_pop
+            .transcript
+            .decode_receipt(ChainStatementTranscriptReceiptParams {
+                accepted_form: expected_pop_form,
+            })
+            .expect("Evm RecipientPop transcript decodes");
+        match decoded_pop {
+            ChainStatementTranscriptView::EvmRecipientPop(view) => {
+                assert_eq!(view.registry_contract, pop_registry);
+                assert_eq!(view.recipient_pq_key_commitment, pop_pq_anchor);
+            }
+            ChainStatementTranscriptView::EvmChainedSchnorr(_)
+            | ChainStatementTranscriptView::EvmUnchainedLnp22(_)
+            | ChainStatementTranscriptView::EvmAlternativeDConjunctive(_)
+            | ChainStatementTranscriptView::PqUnchainedLnp22(_)
+            | ChainStatementTranscriptView::PqAlternativeDConjunctive(_)
+            | ChainStatementTranscriptView::PqRecipientPop(_) => {
+                panic!("expected EvmRecipientPop transcript view");
+            }
+        }
+        match encoded_pop.summary {
+            StatementTranscriptBindingSummary::RecipientPopRegistration(summary) => {
+                assert_eq!(summary.registrant_pq_key_commitment, pop_pq_anchor);
+            }
+            StatementTranscriptBindingSummary::DeliverySettlement(_) => {
+                panic!("expected RecipientPopRegistration summary");
+            }
+        }
+    }
 } // call_chain_forms_dispatches_encode_statement_transcript_and_returns_verified_product
 
-/// Covers: LC-13, BRANCH-CALL-DISPATCH-UNSIGNED-INTENT-SUCCESS
+/// Covers: LC-13@v2, BRANCH-CALL-DISPATCH-UNSIGNED-INTENT-SUCCESS
 /// Contract: when pre-decode slot-form and borrow-only SingleUseWrapper checks succeed for EncodeUnsignedIntentTranscript, call_chain_forms dispatches to the selected Pq member and returns ChainFormsOutput::EncodeUnsignedIntentTranscript preserving the signature-free ChainIntentTranscriptProduct and unconsumed SingleUseWrapper by move.
 /// Arrange: ChainFormsCallDeps registering Pq, Pq RegisterDeployment unsigned-intent params, and a Fresh payload carrying a canonical 65-byte DeploymentId SingleUseWrapper.
 /// Act: invoke call_chain_forms for Pq RegisterDeployment.
@@ -310,7 +393,7 @@ fn call_chain_forms_dispatches_unsigned_intent_and_returns_unconsumed_single_use
     }
 } // call_chain_forms_dispatches_unsigned_intent_and_returns_unconsumed_single_use_attachment
 
-/// Covers: LC-13, BRANCH-CALL-DISPATCH-ASSEMBLE-SIGNED-INTENT-SUCCESS
+/// Covers: LC-13@v2, BRANCH-CALL-DISPATCH-ASSEMBLE-SIGNED-INTENT-SUCCESS
 /// Contract: when pre-decode slot-form acceptance succeeds for AssembleSignedIntent, call_chain_forms dispatches to the selected Pq member and returns ChainFormsOutput::AssembleSignedIntent carrying a receipt-valid move-only PqNativeMlDsa87 SignedIntentProduct.
 /// Arrange: ChainFormsCallDeps registering Pq, Pq MlDsa87 Lock AssembleSignedIntent params, and a Fresh payload carrying a PqMlDsa87 ChainIntentTranscriptProduct, InitialMlDsa87Anchor PqKeyCommitment, and MlDsa87 signature bytes.
 /// Act: invoke call_chain_forms for Pq AssembleSignedIntent.
@@ -396,7 +479,7 @@ fn call_chain_forms_dispatches_assemble_signed_intent_and_returns_move_only_prod
     }
 } // call_chain_forms_dispatches_assemble_signed_intent_and_returns_move_only_product
 
-/// Covers: LC-13, BRANCH-CALL-DISPATCH-EXTRACT-SIGNED-INTENT-SUCCESS
+/// Covers: LC-13@v2, BRANCH-CALL-DISPATCH-EXTRACT-SIGNED-INTENT-SUCCESS
 /// Contract: when pre-decode slot-form acceptance succeeds for ExtractSignedIntentTranscript, call_chain_forms dispatches to the selected Evm member and returns ChainFormsOutput::ExtractSignedIntentTranscript preserving the extracted unsigned ChainIntentTranscriptProduct and unconsumed move-only SignedIntentProduct.
 /// Arrange: ChainFormsCallDeps registering Evm, Evm ExtractSignedIntentTranscript params, and a Fresh payload carrying an EvmEip712 SignedIntentProduct.
 /// Act: invoke call_chain_forms for Evm ExtractSignedIntentTranscript.

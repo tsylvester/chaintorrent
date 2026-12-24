@@ -7,18 +7,14 @@ use protocol_products::compatibility_suite::CompatibilityStatementReceiptParams;
 use protocol_products::delivery_statements::{
     DeliveryStatementCommonContext, DeliveryStatementReceiptParams, DeliveryStatementView,
 };
-use protocol_products::deployment_identity::{
-    BYTES64_IDENTIFIER_BYTES, EVM_PRINCIPAL_ID_BYTES, EvmBytes20PrincipalView, PrincipalId,
-    PrincipalIdConstructorParams, PrincipalIdFormDescriptor, PrincipalIdView,
-    ProtocolBytes64PrincipalView,
-};
+use protocol_products::deployment_identity::PrincipalIdReceiptParams;
 use protocol_products::envelope_and_pop_forms::{
     EnvelopePublicKeyFormDescriptor, PopStatementProductReceiptParams, PopStatementView,
 };
 use protocol_products::key_commitment::{
-    PqKeyCommitmentConstructorParamsOverrides, PqKeyCommitmentFormDescriptor,
-    build_pq_key_commitment,
+    PqKeyCommitmentFormDescriptor, PqKeyCommitmentReceiptParams,
 };
+use protocol_products::merkle_commitment::MerkleRootForm;
 
 use crate::acceptance::{
     ChainFormsAcceptanceDeps, ChainFormsAcceptanceParams, ChainFormsAcceptancePayload,
@@ -123,20 +119,20 @@ impl ReferenceTestChainFormsPort {
                 Vec::new(),
             ));
         }
-        if delivery
-            .compatibility_statement
-            .decode_receipt(CompatibilityStatementReceiptParams {
-                accepted_form: forms.compatibility_statement_form,
-            })
-            .is_err()
-        {
+        let Ok(compat_view) =
+            delivery
+                .compatibility_statement
+                .decode_receipt(CompatibilityStatementReceiptParams {
+                    accepted_form: forms.compatibility_statement_form,
+                })
+        else {
             return Err(self.value_refusal_with_recovery(
                 op,
                 stage_key,
                 ChainFormsInputSlot::CompatibilitySuite,
                 Vec::new(),
             ));
-        }
+        };
         let Ok(stmt_view) =
             delivery
                 .delivery_statement
@@ -182,6 +178,30 @@ impl ReferenceTestChainFormsPort {
                 (&v.common, v.shared_t3_context_digest)
             }
         };
+        let keyed_scheme_mismatch =
+            matches!(forms.asset_root_form, MerkleRootForm::PlaintextKeyed { .. })
+                && common.asset_root.scheme_id() != compat_view.commitment_scheme();
+        let delivery_compat_mismatch = compat_view.chain_forms()
+            != self.member.to_suite_chain_forms()
+            || compat_view.suite_id() != &common.suite_id
+            || compat_view.capability_choice() != forms.statement_form.capability_choice()
+            || compat_view.credential_form() != forms.statement_form.credential_form()
+            || compat_view.identity_scope() != forms.statement_form.identity_scope()
+            || compat_view.verifier_form() != forms.statement_form.verifier_form()
+            || compat_view.statement_version() != forms.statement_form.statement_version()
+            || compat_view.envelope_algebra() != forms.statement_form.envelope_algebra()
+            || delivery.caip2_chain_id.chain_id() != common.chain_id
+            || keyed_scheme_mismatch;
+        if delivery_compat_mismatch
+            && !matches!(self.fault, TestPortFaultMode::AdmitOutOfBoundOrMalformed)
+        {
+            return Err(self.value_refusal_with_recovery(
+                op,
+                stage_key,
+                ChainFormsInputSlot::CompatibilitySuite,
+                Vec::new(),
+            ));
+        }
         let fill = self.next_jitter_or(u8::try_from(common.chain_id & 0xFF).unwrap_or(0x41));
         let metadata = DeliveryTranscriptMetadataView {
             chain_id: delivery.caip2_chain_id.chain_id(),
@@ -307,17 +327,44 @@ impl ReferenceTestChainFormsPort {
                 Vec::new(),
             ));
         }
+        let Ok(compat_view) =
+            pop.compatibility_statement
+                .decode_receipt(CompatibilityStatementReceiptParams {
+                    accepted_form: forms.compatibility_statement_form,
+                })
+        else {
+            return Err(self.value_refusal_with_recovery(
+                op,
+                stage_key,
+                ChainFormsInputSlot::CompatibilitySuite,
+                Vec::new(),
+            ));
+        };
         if pop
-            .compatibility_statement
-            .decode_receipt(CompatibilityStatementReceiptParams {
-                accepted_form: forms.compatibility_statement_form,
+            .registry_contract
+            .decode_receipt(PrincipalIdReceiptParams {
+                accepted_form: forms.principal_form,
             })
             .is_err()
         {
             return Err(self.value_refusal_with_recovery(
                 op,
                 stage_key,
-                ChainFormsInputSlot::CompatibilitySuite,
+                ChainFormsInputSlot::TargetContract,
+                Vec::new(),
+            ));
+        }
+        if pop
+            .registrant_pq_key_commitment
+            .decode_receipt(PqKeyCommitmentReceiptParams {
+                accepted_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+            })
+            .is_err()
+        {
+            return Err(self.value_refusal_with_recovery(
+                op,
+                stage_key,
+                ChainFormsInputSlot::PqKeyCommitment,
                 Vec::new(),
             ));
         }
@@ -358,31 +405,27 @@ impl ReferenceTestChainFormsPort {
                 ));
             }
         };
+        let expected_algebra = forms.pop_form.envelope_algebra();
+        let pop_compat_mismatch = compat_view.chain_forms() != self.member.to_suite_chain_forms()
+            || compat_view.suite_id() != &suite_id
+            || compat_view.envelope_algebra() != expected_algebra
+            || expected_algebra
+                .capability_choice()
+                .is_none_or(|cap| compat_view.capability_choice() != cap)
+            || recipient_principal.form_descriptor() != forms.principal_form;
+        if pop_compat_mismatch
+            && !matches!(self.fault, TestPortFaultMode::AdmitOutOfBoundOrMalformed)
+        {
+            return Err(self.value_refusal_with_recovery(
+                op,
+                stage_key,
+                ChainFormsInputSlot::CompatibilitySuite,
+                Vec::new(),
+            ));
+        }
         let fill = self.next_jitter_or(public_key_digest[0]);
-        let registry_contract = match self.member.principal_form() {
-            PrincipalIdFormDescriptor::EvmBytes20 => {
-                PrincipalId::try_new(PrincipalIdConstructorParams {
-                    form_descriptor: PrincipalIdFormDescriptor::EvmBytes20,
-                    view: PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView {
-                        bytes: [0x7E; EVM_PRINCIPAL_ID_BYTES],
-                    }),
-                })
-                .expect("valid 20-byte registry contract")
-            }
-            PrincipalIdFormDescriptor::ProtocolBytes64 => {
-                PrincipalId::try_new(PrincipalIdConstructorParams {
-                    form_descriptor: PrincipalIdFormDescriptor::ProtocolBytes64,
-                    view: PrincipalIdView::ProtocolBytes64(ProtocolBytes64PrincipalView {
-                        bytes: [0x7E; BYTES64_IDENTIFIER_BYTES],
-                    }),
-                })
-                .expect("valid 64-byte registry contract")
-            }
-        };
-        let pq_anchor = build_pq_key_commitment(PqKeyCommitmentConstructorParamsOverrides {
-            form_descriptor: Some(PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor),
-            view: None,
-        });
+        let registry_contract = pop.registry_contract;
+        let pq_anchor = pop.registrant_pq_key_commitment;
         let ChainStatementTranscriptFormDescriptor::RecipientPop(pop_tr_form) =
             params.expected_transcript_form
         else {

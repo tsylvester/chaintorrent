@@ -8,8 +8,8 @@ use boundary_wrappers::single_use_wrapper::{
 use proptest::prelude::{Just, Strategy, any, prop_oneof};
 use proptest::sample;
 use protocol_products::compatibility_suite::{
-    DeploymentHashCardFormDescriptor, ReleaseCompatibilitySetFormDescriptor,
-    arb_deployment_hash_card_product_for_form, arb_release_compatibility_set_product_for_form,
+    DeploymentHashCardFormDescriptor, RelatedReleaseAndHashCardPair,
+    ReleaseCompatibilitySetFormDescriptor, arb_admitted_release_and_hash_card_pair_for_form,
 };
 use protocol_products::deployment_identity::{
     BYTES64_IDENTIFIER_BYTES, ContentTermsFormDescriptor, DeploymentIdFormDescriptor,
@@ -53,7 +53,9 @@ use crate::port::{
 };
 
 use super::interface_contract::InternalSeedStrategy;
-use super::mock_samples::plan_for_identifier_and_release;
+use super::mock_samples::{
+    align_release_set_for_register_deployment, plan_for_identifier_and_release,
+};
 
 #[derive(Clone, Debug)]
 pub(super) enum SingleUseSeedAttachment {
@@ -134,6 +136,17 @@ impl UnsignedIntentSeed {
     }
 }
 
+fn empty_protocol_attachments() -> IntentProtocolAttachments {
+    IntentProtocolAttachments {
+        release_compatibility_set: IntentReleaseSetAttachment::Unconstrained,
+        hash_card: IntentHashCardAttachment::Unattached,
+        content_terms: IntentContentTermsAttachment::Unattached,
+        payment_asset: IntentPaymentAssetAttachment::Unattached,
+        statement_transcript: IntentStatementTranscriptAttachment::Unattached,
+        pq_key_commitment: IntentPqCommitmentAttachment::Unattached,
+    }
+}
+
 pub(super) fn arb_unsigned_intent_seed(
     declaration: ChainFormsDeclaration,
 ) -> InternalSeedStrategy<UnsignedIntentSeed> {
@@ -142,6 +155,12 @@ pub(super) fn arb_unsigned_intent_seed(
     let release_form = match identifier {
         ChainFormsIdentifier::Evm => ReleaseCompatibilitySetFormDescriptor::DualStage,
         ChainFormsIdentifier::Pq => ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
+    };
+    let reg_hc_form = match identifier {
+        ChainFormsIdentifier::Evm => {
+            DeploymentHashCardFormDescriptor::ExplicitPublisherPublicRightsHolder
+        }
+        ChainFormsIdentifier::Pq => DeploymentHashCardFormDescriptor::ExplicitPublisherConfidential,
     };
     let voucher_form = identifier.claim_voucher_form();
     let caip2_strategy = match identifier {
@@ -183,10 +202,7 @@ pub(super) fn arb_unsigned_intent_seed(
         arb_claim_voucher_product_for_form(voucher_form),
         arb_pq_key_commitment_for_form(PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87),
         (
-            arb_release_compatibility_set_product_for_form(release_form),
-            arb_deployment_hash_card_product_for_form(
-                DeploymentHashCardFormDescriptor::ExplicitPublisherPublicRightsHolder,
-            ),
+            arb_admitted_release_and_hash_card_pair_for_form(reg_hc_form),
             arb_content_terms_product_for_form(ContentTermsFormDescriptor::RightsHolder),
             arb_payment_asset_id_for_form(PaymentAssetIdFormDescriptor::Digest),
             arb_chain_statement_transcript_product_for_form(stmt_tr_form),
@@ -204,7 +220,7 @@ pub(super) fn arb_unsigned_intent_seed(
                 dep_id,
                 raw_voucher,
                 rot_pq,
-                (rel_set, hc_prod, ct_prod, pa_prod, stmt_tr),
+                (admitted_pair, ct_prod, pa_prod, stmt_tr),
             )| {
                 let dep_bytes = dep_id
                     .decode_receipt(DeploymentIdReceiptParams {
@@ -212,139 +228,134 @@ pub(super) fn arb_unsigned_intent_seed(
                     })
                     .expect("seeded DeploymentId decodes")
                     .bytes;
-                let voucher_view = raw_voucher
+                let mut voucher_view = raw_voucher
                     .decode_receipt(ClaimVoucherReceiptParams {
                         accepted_form: voucher_form,
                     })
                     .expect("seeded ClaimVoucherProduct decodes");
+                match &mut voucher_view {
+                    ClaimVoucherView::BaseDualSigned(v) => {
+                        v.chain_id = caip2_chain_id.chain_id();
+                    }
+                    ClaimVoucherView::PqPureMlDsa87(v) => {
+                        v.chain_id = caip2_chain_id.chain_id();
+                    }
+                }
+                let RelatedReleaseAndHashCardPair {
+                    release_set: raw_rel_set,
+                    hash_card: hc_prod,
+                } = admitted_pair;
+                let (rel_set, reg_release_form) = align_release_set_for_register_deployment(
+                    identifier,
+                    reg_hc_form,
+                    raw_rel_set,
+                    &hc_prod,
+                );
 
-                let (hc_exp, ct_exp, pa_exp, alloc_slot, protocol_attachments, single_use) =
-                    match action_kind {
-                        IntentActionKind::RegisterDeployment => (
-                            HashCardFormExpectation::Required(
-                                DeploymentHashCardFormDescriptor::ExplicitPublisherPublicRightsHolder,
+                let (
+                    effective_release_form,
+                    hc_exp,
+                    ct_exp,
+                    pa_exp,
+                    alloc_slot,
+                    protocol_attachments,
+                    single_use,
+                ) = match action_kind {
+                    IntentActionKind::RegisterDeployment => (
+                        reg_release_form,
+                        HashCardFormExpectation::Required(reg_hc_form),
+                        ContentTermsFormExpectation::Required(
+                            ContentTermsFormDescriptor::RightsHolder,
+                        ),
+                        PaymentAssetFormExpectation::Required(PaymentAssetIdFormDescriptor::Digest),
+                        DeploymentAllocationSlotExpectation::SingleUseAllocation(
+                            DeploymentIdFormDescriptor::CanonicalBytes64,
+                        ),
+                        IntentProtocolAttachments {
+                            release_compatibility_set: IntentReleaseSetAttachment::AdmittedSet(
+                                rel_set,
                             ),
-                            ContentTermsFormExpectation::Required(
-                                ContentTermsFormDescriptor::RightsHolder,
+                            hash_card: IntentHashCardAttachment::HashCard(hc_prod),
+                            content_terms: IntentContentTermsAttachment::Terms(ct_prod),
+                            payment_asset: IntentPaymentAssetAttachment::PaymentAsset(pa_prod),
+                            statement_transcript: IntentStatementTranscriptAttachment::Unattached,
+                            pq_key_commitment: IntentPqCommitmentAttachment::Unattached,
+                        },
+                        SingleUseSeedAttachment::DeploymentAllocation(dep_bytes),
+                    ),
+                    IntentActionKind::ClaimEscrow => (
+                        release_form,
+                        HashCardFormExpectation::Unconstrained,
+                        ContentTermsFormExpectation::Unconstrained,
+                        PaymentAssetFormExpectation::Unconstrained,
+                        DeploymentAllocationSlotExpectation::Absent,
+                        empty_protocol_attachments(),
+                        SingleUseSeedAttachment::ClaimVoucher {
+                            form: voucher_form,
+                            view: Box::new(voucher_view),
+                        },
+                    ),
+                    IntentActionKind::Deliver => (
+                        release_form,
+                        HashCardFormExpectation::Unconstrained,
+                        ContentTermsFormExpectation::Unconstrained,
+                        PaymentAssetFormExpectation::Unconstrained,
+                        DeploymentAllocationSlotExpectation::Absent,
+                        IntentProtocolAttachments {
+                            statement_transcript: IntentStatementTranscriptAttachment::Transcript(
+                                stmt_tr,
                             ),
-                            PaymentAssetFormExpectation::Required(
-                                PaymentAssetIdFormDescriptor::Digest,
-                            ),
-                            DeploymentAllocationSlotExpectation::SingleUseAllocation(
-                                DeploymentIdFormDescriptor::CanonicalBytes64,
-                            ),
-                            IntentProtocolAttachments {
-                                release_compatibility_set: IntentReleaseSetAttachment::AdmittedSet(
-                                    rel_set,
-                                ),
-                                hash_card: IntentHashCardAttachment::HashCard(hc_prod),
-                                content_terms: IntentContentTermsAttachment::Terms(ct_prod),
-                                payment_asset: IntentPaymentAssetAttachment::PaymentAsset(pa_prod),
-                                statement_transcript:
-                                    IntentStatementTranscriptAttachment::Unattached,
-                                pq_key_commitment: IntentPqCommitmentAttachment::Unattached,
-                            },
-                            SingleUseSeedAttachment::DeploymentAllocation(dep_bytes),
-                        ),
-                        IntentActionKind::ClaimEscrow => (
-                            HashCardFormExpectation::Unconstrained,
-                            ContentTermsFormExpectation::Unconstrained,
-                            PaymentAssetFormExpectation::Unconstrained,
-                            DeploymentAllocationSlotExpectation::Absent,
-                            IntentProtocolAttachments {
-                                release_compatibility_set:
-                                    IntentReleaseSetAttachment::Unconstrained,
-                                hash_card: IntentHashCardAttachment::Unattached,
-                                content_terms: IntentContentTermsAttachment::Unattached,
-                                payment_asset: IntentPaymentAssetAttachment::Unattached,
-                                statement_transcript:
-                                    IntentStatementTranscriptAttachment::Unattached,
-                                pq_key_commitment: IntentPqCommitmentAttachment::Unattached,
-                            },
-                            SingleUseSeedAttachment::ClaimVoucher {
-                                form: voucher_form,
-                                view: Box::new(voucher_view),
-                            },
-                        ),
-                        IntentActionKind::Deliver => (
-                            HashCardFormExpectation::Unconstrained,
-                            ContentTermsFormExpectation::Unconstrained,
-                            PaymentAssetFormExpectation::Unconstrained,
-                            DeploymentAllocationSlotExpectation::Absent,
-                            IntentProtocolAttachments {
-                                release_compatibility_set:
-                                    IntentReleaseSetAttachment::Unconstrained,
-                                hash_card: IntentHashCardAttachment::Unattached,
-                                content_terms: IntentContentTermsAttachment::Unattached,
-                                payment_asset: IntentPaymentAssetAttachment::Unattached,
-                                statement_transcript:
-                                    IntentStatementTranscriptAttachment::Transcript(stmt_tr),
-                                pq_key_commitment: IntentPqCommitmentAttachment::Unattached,
-                            },
-                            SingleUseSeedAttachment::None,
-                        ),
-                        IntentActionKind::RotatePqKeyCommitment => (
-                            HashCardFormExpectation::Unconstrained,
-                            ContentTermsFormExpectation::Unconstrained,
-                            PaymentAssetFormExpectation::Unconstrained,
-                            DeploymentAllocationSlotExpectation::Absent,
-                            IntentProtocolAttachments {
-                                release_compatibility_set:
-                                    IntentReleaseSetAttachment::Unconstrained,
-                                hash_card: IntentHashCardAttachment::Unattached,
-                                content_terms: IntentContentTermsAttachment::Unattached,
-                                payment_asset: IntentPaymentAssetAttachment::Unattached,
-                                statement_transcript:
-                                    IntentStatementTranscriptAttachment::Unattached,
-                                pq_key_commitment: IntentPqCommitmentAttachment::PqCommitment(
-                                    rot_pq,
-                                ),
-                            },
-                            SingleUseSeedAttachment::None,
-                        ),
-                        IntentActionKind::BindHandshakeKey
-                        | IntentActionKind::AdmitDevice
-                        | IntentActionKind::RescopeDevice
-                        | IntentActionKind::RevokeDevice
-                        | IntentActionKind::RegisterEnvelopeKeys
-                        | IntentActionKind::RequestGrants
-                        | IntentActionKind::WithdrawGrantRequests
-                        | IntentActionKind::Grant
-                        | IntentActionKind::Mint
-                        | IntentActionKind::Lock
-                        | IntentActionKind::WithdrawLapsedLock
-                        | IntentActionKind::Replace
-                        | IntentActionKind::RegisterAsset
-                        | IntentActionKind::AddSidecar
-                        | IntentActionKind::RegisterParameterSet
-                        | IntentActionKind::RetireParameterSet
-                        | IntentActionKind::RegisterEscrow
-                        | IntentActionKind::TransferAuthority
-                        | IntentActionKind::RotateSourceKey
-                        | IntentActionKind::RevokeSourceKey
-                        | IntentActionKind::RotateVerifierKey
-                        | IntentActionKind::RevokeVerifierKey => (
-                            HashCardFormExpectation::Unconstrained,
-                            ContentTermsFormExpectation::Unconstrained,
-                            PaymentAssetFormExpectation::Unconstrained,
-                            DeploymentAllocationSlotExpectation::Absent,
-                            IntentProtocolAttachments {
-                                release_compatibility_set:
-                                    IntentReleaseSetAttachment::Unconstrained,
-                                hash_card: IntentHashCardAttachment::Unattached,
-                                content_terms: IntentContentTermsAttachment::Unattached,
-                                payment_asset: IntentPaymentAssetAttachment::Unattached,
-                                statement_transcript:
-                                    IntentStatementTranscriptAttachment::Unattached,
-                                pq_key_commitment: IntentPqCommitmentAttachment::Unattached,
-                            },
-                            SingleUseSeedAttachment::None,
-                        ),
-                    };
+                            ..empty_protocol_attachments()
+                        },
+                        SingleUseSeedAttachment::None,
+                    ),
+                    IntentActionKind::RotatePqKeyCommitment => (
+                        release_form,
+                        HashCardFormExpectation::Unconstrained,
+                        ContentTermsFormExpectation::Unconstrained,
+                        PaymentAssetFormExpectation::Unconstrained,
+                        DeploymentAllocationSlotExpectation::Absent,
+                        IntentProtocolAttachments {
+                            pq_key_commitment: IntentPqCommitmentAttachment::PqCommitment(rot_pq),
+                            ..empty_protocol_attachments()
+                        },
+                        SingleUseSeedAttachment::None,
+                    ),
+                    IntentActionKind::BindHandshakeKey
+                    | IntentActionKind::AdmitDevice
+                    | IntentActionKind::RescopeDevice
+                    | IntentActionKind::RevokeDevice
+                    | IntentActionKind::RegisterEnvelopeKeys
+                    | IntentActionKind::RequestGrants
+                    | IntentActionKind::WithdrawGrantRequests
+                    | IntentActionKind::Grant
+                    | IntentActionKind::Mint
+                    | IntentActionKind::Lock
+                    | IntentActionKind::WithdrawLapsedLock
+                    | IntentActionKind::Replace
+                    | IntentActionKind::RegisterAsset
+                    | IntentActionKind::AddSidecar
+                    | IntentActionKind::RegisterParameterSet
+                    | IntentActionKind::RetireParameterSet
+                    | IntentActionKind::RegisterEscrow
+                    | IntentActionKind::TransferAuthority
+                    | IntentActionKind::RotateSourceKey
+                    | IntentActionKind::RevokeSourceKey
+                    | IntentActionKind::RotateVerifierKey
+                    | IntentActionKind::RevokeVerifierKey => (
+                        release_form,
+                        HashCardFormExpectation::Unconstrained,
+                        ContentTermsFormExpectation::Unconstrained,
+                        PaymentAssetFormExpectation::Unconstrained,
+                        DeploymentAllocationSlotExpectation::Absent,
+                        empty_protocol_attachments(),
+                        SingleUseSeedAttachment::None,
+                    ),
+                };
 
                 let plan_params = plan_for_identifier_and_release(
                     identifier,
-                    release_form,
+                    effective_release_form,
                     hc_exp,
                     ct_exp,
                     pa_exp,

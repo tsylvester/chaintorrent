@@ -239,27 +239,45 @@ pub struct RecipientPopTranscriptInputOverrides {
     pub caip2_chain_id: Option<Caip2ChainId>,
     /// Optional replacement [`CompatibilityStatementProduct`].
     pub compatibility_statement: Option<CompatibilityStatementProduct>,
+    /// Optional replacement target registry contract [`PrincipalId`].
+    pub registry_contract: Option<PrincipalId>,
+    /// Optional replacement registrant initial `ML-DSA-87` [`PqKeyCommitment`].
+    pub registrant_pq_key_commitment: Option<PqKeyCommitment>,
     /// Optional replacement [`PopStatementProduct`].
     pub pop_statement: Option<PopStatementProduct>,
 }
 
-/// Builds a valid [`RecipientPopTranscriptInput`] with suite-aligned `eip155:8453` `SchnorrBls12_381Pop` defaults.
+/// Builds a valid [`RecipientPopTranscriptInput`] with suite-aligned `eip155:8453` `SchnorrBls12_381Pop` defaults and `caip2_chain_id.namespace()`-aligned `registry_contract` width.
 #[must_use]
 pub fn build_recipient_pop_transcript_input(
     overrides: RecipientPopTranscriptInputOverrides,
 ) -> RecipientPopTranscriptInput {
     let suite_id =
         build_compatibility_suite_id(CompatibilitySuiteIdConstructorParamsOverrides::default());
+    let caip2_chain_id = overrides.caip2_chain_id.unwrap_or_else(|| {
+        build_caip2_chain_id(Caip2ChainIdConstructorParamsOverrides {
+            namespace: Some(Caip2ChainNamespace::Eip155),
+            chain_id: Some(DEFAULT_EVM_CHAIN_ID),
+        })
+    });
+    let chain_forms = match caip2_chain_id.namespace() {
+        Caip2ChainNamespace::Eip155 => ChainFormsIdentifier::Evm,
+        Caip2ChainNamespace::ChainPq => ChainFormsIdentifier::Pq,
+    };
     RecipientPopTranscriptInput {
-        caip2_chain_id: overrides.caip2_chain_id.unwrap_or_else(|| {
-            build_caip2_chain_id(Caip2ChainIdConstructorParamsOverrides {
-                namespace: Some(Caip2ChainNamespace::Eip155),
-                chain_id: Some(DEFAULT_EVM_CHAIN_ID),
-            })
-        }),
+        caip2_chain_id,
         compatibility_statement: overrides
             .compatibility_statement
             .unwrap_or_else(|| default_classical_evm_compatibility_statement(suite_id.clone())),
+        registry_contract: overrides
+            .registry_contract
+            .unwrap_or_else(|| default_principal_for_chain(chain_forms, 0x45)),
+        registrant_pq_key_commitment: overrides.registrant_pq_key_commitment.unwrap_or_else(|| {
+            build_pq_key_commitment(PqKeyCommitmentConstructorParamsOverrides {
+                form_descriptor: Some(PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor),
+                view: None,
+            })
+        }),
         pop_statement: overrides.pop_statement.unwrap_or_else(|| {
             build_pop_statement_product(PopStatementProductConstructorParamsOverrides {
                 form_descriptor: Some(PopStatementFormDescriptor::SchnorrBls12_381Pop),
@@ -268,7 +286,7 @@ pub fn build_recipient_pop_transcript_input(
                         SchnorrBls12_381PopStatementViewOverrides {
                             suite_id: Some(suite_id),
                             recipient_principal: Some(default_principal_for_chain(
-                                ChainFormsIdentifier::Evm,
+                                chain_forms,
                                 0x46,
                             )),
                             ..SchnorrBls12_381PopStatementViewOverrides::default()

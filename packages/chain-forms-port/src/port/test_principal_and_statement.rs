@@ -13,7 +13,10 @@ use protocol_products::deployment_identity::{PrincipalIdFormDescriptor, Principa
 use protocol_products::envelope_and_pop_forms::{
     PopStatementFormDescriptor, PopStatementProductReceiptParams,
 };
-use protocol_products::intent_and_voucher_forms::SignedIntentFormDescriptor;
+use protocol_products::intent_and_voucher_forms::{
+    Caip2ChainIdConstructorParamsOverrides, Caip2ChainNamespace, SignedIntentFormDescriptor,
+    build_caip2_chain_id,
+};
 use protocol_products::key_commitment::{
     DidDocumentAnchorFormDescriptor, DidDocumentAnchorReceiptParams,
     HandshakeKeyCommitmentFormDescriptor, HandshakeKeyCommitmentReceiptParams,
@@ -43,7 +46,7 @@ use super::{
     build_recipient_pop_transcript_input, build_recipient_pop_transcript_summary,
 };
 
-/// Covers: CR-09, BS33
+/// Covers: CR-09@v2, BS33@v2
 /// Contract: ChainFormsOperationParams and all five per-operation *Params structs derive a total canonical Ord ranking operations in ChainFormsOperationKind order and Evm 256-bit parameters ahead of Pq 512-bit parameters while deduplicating identical entries in BTreeSet.
 /// Arrange: Pq and Evm parameter instances across all five operations plus duplicate Evm instances inserted into BTreeSet<ChainFormsOperationParams> in reverse order.
 /// Act: collect the BTreeSet<ChainFormsOperationParams> into an ordered Vec.
@@ -150,11 +153,11 @@ fn derive_principal_params_and_statement_params_total_order_ranks_evm_before_pq(
     );
 } // derive_principal_params_and_statement_params_total_order_ranks_evm_before_pq
 
-/// Covers: CR-09, BS33
-/// Contract: principal-derivation and statement-transcript builders compose receipt-decodable Evm 20B/32B-word and Chain_PQ 64B/64B-word boundary products and aligned DeliverySettlement and RecipientPopRegistration summaries.
-/// Arrange: built default Evm and overridden Chain_PQ principal-binding inputs, outputs, delivery-statement and recipient-PoP transcript inputs, summaries, and statement-transcript outputs.
+/// Covers: CR-09@v2, BS33@v2
+/// Contract: principal-derivation and statement-transcript builders compose receipt-decodable Evm 20B/32B-word and Chain_PQ 64B/64B-word boundary products (including RecipientPopTranscriptInput::registry_contract defaulting by caip2_chain_id namespace and InitialMlDsa87Anchor registrant_pq_key_commitment) and aligned DeliverySettlement and RecipientPopRegistration summaries.
+/// Arrange: built default Evm and overridden Chain_PQ principal-binding inputs, outputs, delivery-statement and Evm/Chain_PQ recipient-PoP transcript inputs, summaries, and statement-transcript outputs.
 /// Act: decode every built boundary product through its real receipt decoder under its independent expected form descriptor and inspect projected principal widths, word layouts, and summary fields.
-/// Assert: every built product passes receipt conformance under PurePostQuantumLattice, ClassicalPairingLaunch, PostQuantumOrHybridHandshake (non-zero commitment), InitialMlDsa87Anchor, OnChainJcsDigest, EvmBytes20, ProtocolBytes64, ChainedSchnorrBls12_381AssetMint, SchnorrBls12_381Pop, Delivery(EvmChainedSchnorr), and RecipientPop(PqMlweT1ShortKey); Evm vs Chain_PQ outputs carry EvmWords256 vs PqWords512; and summaries carry BonehBoyenBls12_381Asset / SchnorrG2Direct, SchnorrBls12_381Pop, and RecipientPopRegistration.
+/// Assert: every built product passes receipt conformance under PurePostQuantumLattice, ClassicalPairingLaunch, PostQuantumOrHybridHandshake (non-zero commitment), InitialMlDsa87Anchor, OnChainJcsDigest, EvmBytes20, ProtocolBytes64, ChainedSchnorrBls12_381AssetMint, SchnorrBls12_381Pop, Delivery(EvmChainedSchnorr), and RecipientPop(PqMlweT1ShortKey); Evm vs Chain_PQ RecipientPopTranscriptInput defaults align registry_contract width to EvmBytes20 vs ProtocolBytes64; Evm vs Chain_PQ outputs carry EvmWords256 vs PqWords512; and summaries carry BonehBoyenBls12_381Asset / SchnorrG2Direct, SchnorrBls12_381Pop, and RecipientPopRegistration.
 #[test]
 fn principal_and_statement_builders_compose_receipt_decodable_evm_and_pq_boundaries() {
     // Arrange
@@ -171,6 +174,15 @@ fn principal_and_statement_builders_compose_receipt_decodable_evm_and_pq_boundar
     );
     let pop_input =
         build_recipient_pop_transcript_input(RecipientPopTranscriptInputOverrides::default());
+    let pq_pop_input = build_recipient_pop_transcript_input(RecipientPopTranscriptInputOverrides {
+        caip2_chain_id: Some(build_caip2_chain_id(
+            Caip2ChainIdConstructorParamsOverrides {
+                namespace: Some(Caip2ChainNamespace::ChainPq),
+                chain_id: Some(512_001),
+            },
+        )),
+        ..RecipientPopTranscriptInputOverrides::default()
+    });
     let delivery_summary = build_delivery_statement_transcript_summary(
         DeliveryStatementTranscriptSummaryOverrides::default(),
     );
@@ -237,6 +249,24 @@ fn principal_and_statement_builders_compose_receipt_decodable_evm_and_pq_boundar
             accepted_form: DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381AssetMint,
         })
         .expect("built delivery statement decodes");
+    let pop_registry_view = pop_input
+        .registry_contract
+        .decode_receipt(PrincipalIdReceiptParams {
+            accepted_form: PrincipalIdFormDescriptor::EvmBytes20,
+        })
+        .expect("built Evm recipient PoP registry_contract decodes as EvmBytes20");
+    let pq_pop_registry_view = pq_pop_input
+        .registry_contract
+        .decode_receipt(PrincipalIdReceiptParams {
+            accepted_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+        })
+        .expect("built ChainPq recipient PoP registry_contract decodes as ProtocolBytes64");
+    let pop_pq_anchor_view = pop_input
+        .registrant_pq_key_commitment
+        .decode_receipt(PqKeyCommitmentReceiptParams {
+            accepted_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+        })
+        .expect("built recipient PoP registrant_pq_key_commitment decodes as InitialMlDsa87Anchor");
     let pop_stmt_view = pop_input
         .pop_statement
         .decode_receipt(PopStatementProductReceiptParams {
@@ -290,6 +320,18 @@ fn principal_and_statement_builders_compose_receipt_decodable_evm_and_pq_boundar
         delivery_stmt_view.form_descriptor(),
         DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381AssetMint
     );
+    assert_eq!(
+        pop_registry_view.form_descriptor(),
+        PrincipalIdFormDescriptor::EvmBytes20
+    );
+    assert_eq!(
+        pq_pop_registry_view.form_descriptor(),
+        PrincipalIdFormDescriptor::ProtocolBytes64
+    );
+    assert!(matches!(
+        pop_pq_anchor_view,
+        protocol_products::key_commitment::PqKeyCommitmentView::InitialAnchor(_)
+    ));
     assert_eq!(
         pop_stmt_view.form_descriptor(),
         PopStatementFormDescriptor::SchnorrBls12_381Pop

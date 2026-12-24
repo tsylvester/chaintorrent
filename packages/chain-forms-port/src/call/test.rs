@@ -13,7 +13,9 @@ use boundary_wrappers::single_use_wrapper::{
 };
 use protocol_products::compatibility_suite::ReleaseCompatibilitySetFormDescriptor;
 use protocol_products::deployment_identity::{
-    DeploymentIdFormDescriptor, VERSIONED_BYTES64_PRODUCT_ENCODED_BYTES,
+    BYTES64_IDENTIFIER_BYTES, DeploymentIdFormDescriptor, PrincipalIdConstructorParamsOverrides,
+    PrincipalIdFormDescriptor, PrincipalIdView, ProtocolBytes64PrincipalView,
+    VERSIONED_BYTES64_PRODUCT_ENCODED_BYTES, build_principal_id,
 };
 use protocol_products::intent_and_voucher_forms::{
     Caip2ChainIdConstructorParamsOverrides, Caip2ChainNamespace,
@@ -21,11 +23,16 @@ use protocol_products::intent_and_voucher_forms::{
     SignedIntentConstructorParamsOverrides, SignedIntentFormDescriptor, build_caip2_chain_id,
     build_claim_voucher_product, build_signed_intent_product,
 };
+use protocol_products::key_commitment::{
+    PqKeyCommitmentConstructorParamsOverrides, PqKeyCommitmentFormDescriptor,
+    build_pq_key_commitment,
+};
 
 use crate::declaration::{
     ChainFormsIdentifier, ChainFormsOperationKind, ChainFormsPlanParamsOverrides,
-    ChainIntentTranscriptFormDescriptor, ChainUnsignedIntentInputFormsOverrides, ChainWordLayout,
-    build_chain_forms_plan_params, build_chain_unsigned_intent_input_forms,
+    ChainIntentTranscriptFormDescriptor, ChainPopTranscriptFormDescriptor,
+    ChainStatementTranscriptFormDescriptor, ChainUnsignedIntentInputFormsOverrides,
+    ChainWordLayout, build_chain_forms_plan_params, build_chain_unsigned_intent_input_forms,
 };
 use crate::error::{
     ChainFormsDisposition, ChainFormsError, ChainFormsErrorCause, ChainFormsErrorContext,
@@ -35,14 +42,16 @@ use crate::error::{
 };
 use crate::port::{
     ChainFormsInput, ChainFormsInvocationEnvelope, ChainFormsOperationParams,
+    EncodeStatementTranscriptInput, EncodeStatementTranscriptParamsOverrides,
     EncodeUnsignedIntentTranscriptInputOverrides, EncodeUnsignedIntentTranscriptParamsOverrides,
     ExtractSignedIntentTranscriptInputOverrides, ExtractSignedIntentTranscriptParamsOverrides,
     IChainFormsPort, IntentClaimVoucherAttachment, IntentDeploymentAllocationAttachment,
     IntentPqCommitmentAttachment, IntentProtocolAttachmentsOverrides,
-    IntentSingleUseAttachmentsOverrides, build_encode_unsigned_intent_transcript_input,
+    IntentSingleUseAttachmentsOverrides, RecipientPopTranscriptInputOverrides,
+    build_encode_statement_transcript_params, build_encode_unsigned_intent_transcript_input,
     build_encode_unsigned_intent_transcript_params, build_extract_signed_intent_transcript_input,
     build_extract_signed_intent_transcript_params, build_intent_protocol_attachments,
-    build_intent_single_use_attachments,
+    build_intent_single_use_attachments, build_recipient_pop_transcript_input,
 };
 
 use super::call_chain_forms;
@@ -52,7 +61,7 @@ use super::mock::{
 };
 use super::test_fixture::{ReferenceTestChainFormsPort, TestPortFaultMode};
 
-/// Covers: CR-09, LC-13, BRANCH-CALL-UNSELECTED-MEMBER-IDENTIFIER
+/// Covers: CR-09@v2, LC-13@v2, BRANCH-CALL-UNSELECTED-MEMBER-IDENTIFIER
 /// Contract: when deps.members holds only Evm and call_chain_forms targets Pq, it refuses with PreEffectFailure, Unbound member context, UnselectedIdentifier { identifier: Pq }, and recovers both unconsumed move-only single-use attachments by move.
 /// Arrange: ChainFormsCallDeps registering only Evm, Pq EncodeUnsignedIntentTranscript params, and a Fresh payload carrying both a DeploymentId SingleUseWrapper and a PqPureMlDsa87 ClaimVoucherProduct.
 /// Act: invoke call_chain_forms for ChainFormsIdentifier::Pq.
@@ -160,7 +169,7 @@ fn call_chain_forms_refuses_unselected_member_and_recovers_single_use_inputs() {
     assert_eq!(recovered.len(), 2);
 } // call_chain_forms_refuses_unselected_member_and_recovers_single_use_inputs
 
-/// Covers: CR-09, LC-13, BRANCH-CALL-STATELESS-RESUME-BY-KEY-REFUSED
+/// Covers: CR-09@v2, LC-13@v2, BRANCH-CALL-STATELESS-RESUME-BY-KEY-REFUSED
 /// Contract: when a registered PureStatelessTransform member receives ChainFormsInvocationEnvelope::ResumeByKey, call_chain_forms refuses fail-closed with PreEffectFailure, Selected(identifier), Bound(stage_key), KeyPayloadMismatch, and zero unconsumed single-use inputs.
 /// Arrange: ChainFormsCallDeps registering a Pq member configured with TestPortFaultMode::WrongErrorDisposition (which returns SettledPostEffectFailure if reached), Pq DerivePrincipal params, and a ResumeByKey payload.
 /// Act: invoke call_chain_forms with ResumeByKey.
@@ -205,11 +214,11 @@ fn call_chain_forms_refuses_stateless_resume_by_key_before_member_dispatch() {
     assert_eq!(actual_error, expected_error);
 } // call_chain_forms_refuses_stateless_resume_by_key_before_member_dispatch
 
-/// Covers: CR-09, LC-13, BRANCH-CALL-OPERATION-OR-SLOT-DESCRIPTOR-MISMATCH
-/// Contract: when Fresh(input) disagrees with operation_params in outer variant, missing RotationGuardedMlDsa87 attachment on RotatePqKeyCommitment, or mismatched SignedIntentFormDescriptor on ExtractSignedIntentTranscript, call_chain_forms fails with ValueRefusal, ReceiptFormRefusal naming the leading mismatched ChainFormsInputSlot, and recovers all single-use inputs by move.
-/// Arrange: registered Evm compliant member and Pq member configured with TestPortFaultMode::WrongErrorDisposition (which returns SettledPostEffectFailure if reached), (1) Pq ExtractSignedIntentTranscript params paired with an EvmEip712 SignedIntentProduct, and (2) Pq RotatePqKeyCommitment unsigned-intent params paired with an Unattached PqKeyCommitment slot and an unexpected ClaimVoucherProduct.
-/// Act: invoke call_chain_forms on both mismatched Fresh payloads.
-/// Assert: case (1) refuses pre-dispatch on SignedIntent and recovers the EvmEip712 SignedIntentProduct intact; case (2) refuses pre-dispatch on PqKeyCommitment (leading mismatched attachment ahead of ClaimVoucher) and recovers the ClaimVoucherProduct intact.
+/// Covers: CR-09@v2, LC-13@v2, BRANCH-CALL-OPERATION-OR-SLOT-DESCRIPTOR-MISMATCH@v2
+/// Contract: when Fresh(input) disagrees with operation_params in outer variant, missing RotationGuardedMlDsa87 attachment on RotatePqKeyCommitment, mismatched SignedIntentFormDescriptor on ExtractSignedIntentTranscript, or mismatched registry_contract / registrant_pq_key_commitment on RecipientPopRegistration, call_chain_forms fails with ValueRefusal, ReceiptFormRefusal naming the leading mismatched ChainFormsInputSlot, and recovers all single-use inputs by move.
+/// Arrange: registered Evm compliant member and Pq member configured with TestPortFaultMode::WrongErrorDisposition (which returns SettledPostEffectFailure if reached), (1) Pq ExtractSignedIntentTranscript params paired with an EvmEip712 SignedIntentProduct, (2) Pq RotatePqKeyCommitment unsigned-intent params paired with an Unattached PqKeyCommitment slot and an unexpected ClaimVoucherProduct, (3) Evm RecipientPopRegistration params paired with a 64-byte ProtocolBytes64 registry_contract, and (4) Evm RecipientPopRegistration params paired with a RotationGuardedMlDsa87 registrant_pq_key_commitment.
+/// Act: invoke call_chain_forms on all four mismatched Fresh payloads.
+/// Assert: case (1) refuses pre-dispatch on SignedIntent and recovers the EvmEip712 SignedIntentProduct intact; case (2) refuses pre-dispatch on PqKeyCommitment (leading mismatched attachment ahead of ClaimVoucher) and recovers the ClaimVoucherProduct intact; case (3) refuses pre-dispatch on TargetContract; and case (4) refuses pre-dispatch on PqKeyCommitment.
 #[test]
 fn call_chain_forms_refuses_slot_descriptor_mismatches_in_declared_order_with_recovery() {
     // Arrange
@@ -363,11 +372,102 @@ fn call_chain_forms_refuses_slot_descriptor_mismatches_in_declared_order_with_re
         },
     });
 
+    let pop_params = build_chain_forms_call_params(ChainFormsCallParamsOverrides {
+        identifier: Some(ChainFormsIdentifier::Evm),
+        operation_params: Some(ChainFormsOperationParams::EncodeStatementTranscript(
+            build_encode_statement_transcript_params(EncodeStatementTranscriptParamsOverrides {
+                expected_transcript_form: Some(
+                    ChainStatementTranscriptFormDescriptor::RecipientPop(
+                        ChainPopTranscriptFormDescriptor::EvmClassicalSchnorr,
+                    ),
+                ),
+                ..EncodeStatementTranscriptParamsOverrides::default()
+            }),
+        )),
+    });
+    let pop_bad_registry_payload = build_chain_forms_call_payload(ChainFormsCallPayloadOverrides {
+        idempotency_key: Some(stage_key),
+        envelope: Some(ChainFormsInvocationEnvelope::Fresh(
+            ChainFormsInput::EncodeStatementTranscript(
+                EncodeStatementTranscriptInput::RecipientPopRegistration(
+                    build_recipient_pop_transcript_input(RecipientPopTranscriptInputOverrides {
+                        registry_contract: Some(build_principal_id(
+                            PrincipalIdConstructorParamsOverrides {
+                                form_descriptor: Some(PrincipalIdFormDescriptor::ProtocolBytes64),
+                                view: Some(PrincipalIdView::ProtocolBytes64(
+                                    ProtocolBytes64PrincipalView {
+                                        bytes: [0x66; BYTES64_IDENTIFIER_BYTES],
+                                    },
+                                )),
+                            },
+                        )),
+                        ..RecipientPopTranscriptInputOverrides::default()
+                    }),
+                ),
+            ),
+        )),
+    });
+    let pop_bad_pq_payload = build_chain_forms_call_payload(ChainFormsCallPayloadOverrides {
+        idempotency_key: Some(stage_key),
+        envelope: Some(ChainFormsInvocationEnvelope::Fresh(
+            ChainFormsInput::EncodeStatementTranscript(
+                EncodeStatementTranscriptInput::RecipientPopRegistration(
+                    build_recipient_pop_transcript_input(RecipientPopTranscriptInputOverrides {
+                        registrant_pq_key_commitment: Some(build_pq_key_commitment(
+                            PqKeyCommitmentConstructorParamsOverrides {
+                                form_descriptor: Some(
+                                    PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87,
+                                ),
+                                view: None,
+                            },
+                        )),
+                        ..RecipientPopTranscriptInputOverrides::default()
+                    }),
+                ),
+            ),
+        )),
+    });
+    let expected_pop_registry_err = ChainFormsError::new(ChainFormsErrorParams {
+        context: ChainFormsErrorContext {
+            member: ChainFormsMemberContext::Selected(ChainFormsIdentifier::Evm),
+            operation: ChainFormsOperationKind::EncodeStatementTranscript,
+            stage_key: ChainFormsStageKeyContext::Bound(stage_key),
+        },
+        classification: ChainFormsFailureClassification::WithoutInputRecovery {
+            disposition: ChainFormsDisposition::ValueRefusal,
+            cause: ChainFormsErrorCause::RefusalDetail(
+                ChainFormsRefusalDetail::ReceiptFormRefusal {
+                    expected_slot: ChainFormsInputSlot::TargetContract,
+                },
+            ),
+        },
+    });
+    let expected_pop_pq_err = ChainFormsError::new(ChainFormsErrorParams {
+        context: ChainFormsErrorContext {
+            member: ChainFormsMemberContext::Selected(ChainFormsIdentifier::Evm),
+            operation: ChainFormsOperationKind::EncodeStatementTranscript,
+            stage_key: ChainFormsStageKeyContext::Bound(stage_key),
+        },
+        classification: ChainFormsFailureClassification::WithoutInputRecovery {
+            disposition: ChainFormsDisposition::ValueRefusal,
+            cause: ChainFormsErrorCause::RefusalDetail(
+                ChainFormsRefusalDetail::ReceiptFormRefusal {
+                    expected_slot: ChainFormsInputSlot::PqKeyCommitment,
+                },
+            ),
+        },
+    });
+
     // Act
     let actual_extract_err = call_chain_forms(&deps, extract_params, extract_payload).unwrap_err();
     let actual_rotate_err = call_chain_forms(&deps, rotate_params, rotate_payload).unwrap_err();
+    let actual_pop_registry_err =
+        call_chain_forms(&deps, pop_params, pop_bad_registry_payload).unwrap_err();
+    let actual_pop_pq_err = call_chain_forms(&deps, pop_params, pop_bad_pq_payload).unwrap_err();
 
     // Assert
     assert_eq!(actual_extract_err, expected_extract_err);
     assert_eq!(actual_rotate_err, expected_rotate_err);
+    assert_eq!(actual_pop_registry_err, expected_pop_registry_err);
+    assert_eq!(actual_pop_pq_err, expected_pop_pq_err);
 } // call_chain_forms_refuses_slot_descriptor_mismatches_in_declared_order_with_recovery

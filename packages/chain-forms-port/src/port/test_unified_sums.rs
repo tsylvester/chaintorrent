@@ -26,7 +26,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-09, LC-13, BS32, BS33
+/// Covers: CR-09@v2, LC-13, BS32, BS33@v2
 /// Contract: Box<dyn IChainFormsPort> and every ChainFormsInput, ChainFormsInvocationEnvelope, and ChainFormsOutput arm satisfy Send + Sync + 'static and compare equal on identical instances while rejecting single-byte mutations and distinct arms under test-support PartialEq.
 /// Arrange: pairs of identical, single-byte-mutated, and distinct-arm ChainFormsInput, ChainFormsInvocationEnvelope, and ChainFormsOutput values across all five operations.
 /// Act: verify compile-time Send + Sync + 'static bounds and evaluate PartialEq across matching pairs, single-byte-mutated single-use payload pairs, distinct arms, and ResumeByKey vs Fresh envelopes.

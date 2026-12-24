@@ -50,14 +50,98 @@ pub struct DeliveryStatementTranscriptInput {
     pub delivery_statement: DeliveryStatementProduct,
 }
 
-/// On-chain recipient envelope-key PoP registration transcript input for [`super::IChainFormsPort::encode_statement_transcript`] (`CR-09`, `BS33`).
+/// On-chain recipient envelope-key PoP registration transcript input for [`super::IChainFormsPort::encode_statement_transcript`] (`CR-09@v2`, `BS33@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-09@v2, BS33@v2
+/// // Contract: RecipientPopTranscriptInput binds caip2_chain_id, compatibility_statement, chain-width registry_contract, InitialMlDsa87Anchor registrant_pq_key_commitment, and pop_statement without duplicating recipient public-key or registrant-principal slots.
+/// // Arrange: Chain_PQ chainpq:512001 CAIP-2 chain ID, PurePostQuantumLattice compatibility statement, 64-byte ProtocolBytes64 registry_contract, InitialMlDsa87Anchor registrant_pq_key_commitment, and MlweCat5T1ShortKeyPop PopStatementProduct.
+/// // Act: construct RecipientPopTranscriptInput and inspect its pre-decode form descriptors and CAIP-2 namespace.
+/// // Assert: namespace is ChainPq, registry_contract is ProtocolBytes64, registrant_pq_key_commitment is InitialMlDsa87Anchor, and pop_statement is MlweCat5T1ShortKeyPop.
+/// use chain_forms_port::port::RecipientPopTranscriptInput;
+/// use protocol_products::compatibility_suite::{
+///     CompatibilityStatementConstructorParamsOverrides, CompatibilityStatementFormDescriptor,
+///     build_compatibility_statement_product,
+/// };
+/// use protocol_products::deployment_identity::{
+///     BYTES64_IDENTIFIER_BYTES, PrincipalIdConstructorParamsOverrides, PrincipalIdFormDescriptor,
+///     PrincipalIdView, ProtocolBytes64PrincipalView, build_principal_id,
+/// };
+/// use protocol_products::envelope_and_pop_forms::{
+///     PopStatementFormDescriptor, PopStatementProductConstructorParamsOverrides,
+///     build_pop_statement_product,
+/// };
+/// use protocol_products::intent_and_voucher_forms::{
+///     Caip2ChainIdConstructorParamsOverrides, Caip2ChainNamespace, build_caip2_chain_id,
+/// };
+/// use protocol_products::key_commitment::{
+///     PqKeyCommitmentConstructorParamsOverrides, PqKeyCommitmentFormDescriptor,
+///     build_pq_key_commitment,
+/// };
+///
+/// // Arrange
+/// let caip2_chain_id = build_caip2_chain_id(Caip2ChainIdConstructorParamsOverrides {
+///     namespace: Some(Caip2ChainNamespace::ChainPq),
+///     chain_id: Some(512_001),
+/// });
+/// let compatibility_statement =
+///     build_compatibility_statement_product(CompatibilityStatementConstructorParamsOverrides {
+///         form_descriptor: Some(CompatibilityStatementFormDescriptor::PurePostQuantumLattice),
+///         view: None,
+///     });
+/// let registry_contract = build_principal_id(PrincipalIdConstructorParamsOverrides {
+///     form_descriptor: Some(PrincipalIdFormDescriptor::ProtocolBytes64),
+///     view: Some(PrincipalIdView::ProtocolBytes64(ProtocolBytes64PrincipalView {
+///         bytes: [0x45_u8; BYTES64_IDENTIFIER_BYTES],
+///     })),
+/// });
+/// let registrant_pq_key_commitment =
+///     build_pq_key_commitment(PqKeyCommitmentConstructorParamsOverrides {
+///         form_descriptor: Some(PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor),
+///         view: None,
+///     });
+/// let pop_statement = build_pop_statement_product(PopStatementProductConstructorParamsOverrides {
+///     form_descriptor: Some(PopStatementFormDescriptor::MlweCat5T1ShortKeyPop),
+///     view: None,
+/// });
+///
+/// // Act
+/// let input = RecipientPopTranscriptInput {
+///     caip2_chain_id,
+///     compatibility_statement,
+///     registry_contract,
+///     registrant_pq_key_commitment,
+///     pop_statement,
+/// };
+///
+/// // Assert
+/// assert_eq!(input.caip2_chain_id.namespace(), Caip2ChainNamespace::ChainPq);
+/// assert_eq!(
+///     input.registry_contract.form_descriptor(),
+///     PrincipalIdFormDescriptor::ProtocolBytes64
+/// );
+/// assert_eq!(
+///     input.registrant_pq_key_commitment.form_descriptor(),
+///     PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor
+/// );
+/// assert_eq!(
+///     input.pop_statement.form_descriptor(),
+///     PopStatementFormDescriptor::MlweCat5T1ShortKeyPop
+/// );
+/// ```
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct RecipientPopTranscriptInput {
     /// Target `CAIP-2` chain identifier (`eip155:<chain_id>` vs `chainpq:<chain_id>`).
     pub caip2_chain_id: Caip2ChainId,
     /// Admitted compatibility-suite statement product.
     pub compatibility_statement: CompatibilityStatementProduct,
-    /// Recipient PoP statement product binding the recipient public-key commitment in place.
+    /// Target on-chain recipient-key registry contract [`PrincipalId`] (`EvmBytes20` on `evm` vs `ProtocolBytes64` on `pq`).
+    pub registry_contract: PrincipalId,
+    /// Registrant initial `ML-DSA-87` post-quantum anchor [`PqKeyCommitment`] (`InitialMlDsa87Anchor`).
+    pub registrant_pq_key_commitment: PqKeyCommitment,
+    /// Recipient PoP statement product binding the recipient envelope public-key digest and registrant principal in place.
     pub pop_statement: PopStatementProduct,
 }
 
@@ -156,7 +240,7 @@ pub enum StatementTranscriptBindingSummary {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, BS33
+/// // Covers: CR-09@v2, BS33@v2
 /// // Contract: EncodeStatementTranscriptOutput pairs a 64-byte QRVM-word-aligned Chain_PQ statement transcript product with a verified StatementTranscriptBindingSummary carrying zero Option placeholders.
 /// // Arrange: a 64-byte-word-aligned PqAlternativeDConjunctive ChainStatementTranscriptProduct and matching DeliveryStatementTranscriptSummary over 64-byte ProtocolBytes64 identities.
 /// // Act: construct EncodeStatementTranscriptOutput and inspect transcript_form, word_layout alignment, and DeliverySettlement summary fields.

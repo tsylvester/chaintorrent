@@ -20,6 +20,10 @@ use protocol_products::intent_and_voucher_forms::{
     ClaimVoucherConstructorParamsOverrides, IntentActionKind, build_caip2_chain_id,
     build_claim_voucher_product,
 };
+use protocol_products::key_commitment::{
+    PqKeyCommitmentConstructorParamsOverrides, PqKeyCommitmentFormDescriptor,
+    build_pq_key_commitment,
+};
 use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleCodecKind, MerkleRootForm};
 
 use crate::declaration::{
@@ -322,6 +326,10 @@ fn append_unaccepted_statement_and_address_cases(
     }
 
     // Every unaccepted PopStatementFormDescriptor variant
+    let valid_pop_pq_anchor = build_pq_key_commitment(PqKeyCommitmentConstructorParamsOverrides {
+        form_descriptor: Some(PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor),
+        view: None,
+    });
     for pop_form in PopStatementFormDescriptor::ALL {
         if declaration.accepted_pop_statement_forms.contains(&pop_form) {
             continue;
@@ -362,9 +370,138 @@ fn append_unaccepted_statement_and_address_cases(
                                         },
                                     ),
                                 ),
+                                registry_contract: Some(principal_for(identifier, 0x45)),
+                                registrant_pq_key_commitment: Some(valid_pop_pq_anchor.clone()),
                                 pop_statement: Some(build_pop_statement_product(
                                     PopStatementProductConstructorParamsOverrides {
                                         form_descriptor: Some(pop_form),
+                                        view: None,
+                                    },
+                                )),
+                            },
+                        ),
+                    ),
+                ),
+            ),
+            expected_single_use_count: 0,
+        });
+    }
+
+    // Unaccepted registry_contract principal width on RecipientPopRegistration (`LC04`)
+    let accepted_pop_forms = build_recipient_pop_input_forms(RecipientPopInputFormsOverrides {
+        pop_form: Some(PopStatementFormDescriptor::MlweCat5T1ShortKeyPop),
+        word_layout: Some(identifier.word_layout()),
+        ..RecipientPopInputFormsOverrides::default()
+    });
+    for bad_principal_form in PrincipalIdFormDescriptor::ALL {
+        if bad_principal_form == declaration.principal_form {
+            continue;
+        }
+        cases.push(ChainFormsConsumerRegressionCase {
+            check,
+            operation_params: ChainFormsOperationParams::EncodeStatementTranscript(
+                build_encode_statement_transcript_params(
+                    EncodeStatementTranscriptParamsOverrides {
+                        plan_params: Some(plan_params),
+                        input_forms: Some(ChainStatementInputForms::RecipientPopRegistration(
+                            accepted_pop_forms,
+                        )),
+                        expected_compatibility_form: Some(
+                            accepted_pop_forms.compatibility_statement_form,
+                        ),
+                        expected_transcript_form: Some(pop_tr_form),
+                    },
+                ),
+            ),
+            idempotency_key: stage_key,
+            envelope: ChainFormsInvocationEnvelope::Fresh(
+                ChainFormsInput::EncodeStatementTranscript(
+                    EncodeStatementTranscriptInput::RecipientPopRegistration(
+                        build_recipient_pop_transcript_input(
+                            RecipientPopTranscriptInputOverrides {
+                                caip2_chain_id: Some(caip2_for(identifier, 11)),
+                                compatibility_statement: Some(
+                                    build_compatibility_statement_product(
+                                        CompatibilityStatementConstructorParamsOverrides {
+                                            form_descriptor: Some(
+                                                accepted_pop_forms.compatibility_statement_form,
+                                            ),
+                                            view: None,
+                                        },
+                                    ),
+                                ),
+                                registry_contract: Some(principal_for_form(
+                                    bad_principal_form,
+                                    0x45,
+                                )),
+                                registrant_pq_key_commitment: Some(valid_pop_pq_anchor.clone()),
+                                pop_statement: Some(build_pop_statement_product(
+                                    PopStatementProductConstructorParamsOverrides {
+                                        form_descriptor: Some(
+                                            PopStatementFormDescriptor::MlweCat5T1ShortKeyPop,
+                                        ),
+                                        view: None,
+                                    },
+                                )),
+                            },
+                        ),
+                    ),
+                ),
+            ),
+            expected_single_use_count: 0,
+        });
+    }
+
+    // Non-InitialMlDsa87Anchor registrant_pq_key_commitment on RecipientPopRegistration
+    for bad_pq_form in PqKeyCommitmentFormDescriptor::ALL {
+        if bad_pq_form == PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor {
+            continue;
+        }
+        cases.push(ChainFormsConsumerRegressionCase {
+            check,
+            operation_params: ChainFormsOperationParams::EncodeStatementTranscript(
+                build_encode_statement_transcript_params(
+                    EncodeStatementTranscriptParamsOverrides {
+                        plan_params: Some(plan_params),
+                        input_forms: Some(ChainStatementInputForms::RecipientPopRegistration(
+                            accepted_pop_forms,
+                        )),
+                        expected_compatibility_form: Some(
+                            accepted_pop_forms.compatibility_statement_form,
+                        ),
+                        expected_transcript_form: Some(pop_tr_form),
+                    },
+                ),
+            ),
+            idempotency_key: stage_key,
+            envelope: ChainFormsInvocationEnvelope::Fresh(
+                ChainFormsInput::EncodeStatementTranscript(
+                    EncodeStatementTranscriptInput::RecipientPopRegistration(
+                        build_recipient_pop_transcript_input(
+                            RecipientPopTranscriptInputOverrides {
+                                caip2_chain_id: Some(caip2_for(identifier, 11)),
+                                compatibility_statement: Some(
+                                    build_compatibility_statement_product(
+                                        CompatibilityStatementConstructorParamsOverrides {
+                                            form_descriptor: Some(
+                                                accepted_pop_forms.compatibility_statement_form,
+                                            ),
+                                            view: None,
+                                        },
+                                    ),
+                                ),
+                                registry_contract: Some(principal_for(identifier, 0x45)),
+                                registrant_pq_key_commitment: Some(build_pq_key_commitment(
+                                    PqKeyCommitmentConstructorParamsOverrides {
+                                        form_descriptor: Some(bad_pq_form),
+                                        view: None,
+                                    },
+                                )),
+                                pop_statement: Some(build_pop_statement_product(
+                                    PopStatementProductConstructorParamsOverrides {
+                                        form_descriptor: Some(
+                                            PopStatementFormDescriptor::MlweCat5T1ShortKeyPop,
+                                        ),
                                         view: None,
                                     },
                                 )),

@@ -50,7 +50,7 @@ pub type ChainFormsPortReturn = Result<ChainFormsOutput, ChainFormsError>;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BS33
+/// // Covers: CR-09@v2, LC-13, BS33@v2
 /// // Contract: IChainFormsPort dispatches synchronously behind Arc<dyn IChainFormsPort> (Send + Sync), returning 512-bit PqWords512 / 64-byte ProtocolBytes64 outputs on Fresh Chain_PQ calls and refusing stateless ResumeByKey envelopes fail-closed with bound stage-key attribution.
 /// // Arrange: a zero-lock stub implementing IChainFormsPort behind Arc<dyn IChainFormsPort>, Chain_PQ DerivePrincipalParams, one Fresh(PqNativePrincipal) payload, and one ResumeByKey payload.
 /// // Act: invoke derive_principal across &dyn IChainFormsPort for both Fresh and ResumeByKey payloads.

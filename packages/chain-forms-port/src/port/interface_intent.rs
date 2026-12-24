@@ -145,7 +145,7 @@ pub struct IntentSingleUseAttachments {
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13, BS32, BS33
+/// // Covers: LC-13, BS32, BS33@v2
 /// // Contract: EncodeUnsignedIntentTranscriptInput pairs explicit IntentCounter nonces and CAIP-2 chainpq:<chain_id> routing with move-only single-use attachments whose Debug diagnostics expose form descriptors alone.
 /// // Arrange: CAIP-2 chainpq:512001, 64-byte ProtocolBytes64 target and acting principals, IntentCounter nonce 7, and a PublicUnscoped DeploymentId SingleUseWrapper holding marker payload bytes.
 /// // Act: construct EncodeUnsignedIntentTranscriptInput and render its Debug representation.

@@ -19,7 +19,7 @@ use crate::port::{
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BRANCH-DEPS-DEBUG-IDENTIFIER-SUMMARY, BRANCH-CALL-UNSELECTED-MEMBER-IDENTIFIER
+/// // Covers: CR-09@v2, LC-13@v2, BRANCH-DEPS-DEBUG-IDENTIFIER-SUMMARY, BRANCH-CALL-UNSELECTED-MEMBER-IDENTIFIER
 /// // Contract: ChainFormsCallDeps formats registered member names deterministically without requiring Debug on dyn IChainFormsPort, and call_chain_forms refuses an unselected ChainFormsIdentifier while recovering unconsumed move-only single-use inputs.
 /// // Arrange: an empty ChainFormsCallDeps table, Pq ExtractSignedIntentTranscript ChainFormsCallParams, and a Fresh payload carrying a move-only PqNativeMlDsa87 SignedIntentProduct.
 /// // Act: format Debug on ChainFormsCallDeps and invoke call_chain_forms for the unselected Pq identifier.

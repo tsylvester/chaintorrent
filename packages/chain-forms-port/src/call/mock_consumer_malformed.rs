@@ -4,9 +4,10 @@
 
 use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 use protocol_products::compatibility_suite::{
-    CompatibilityStatementFormDescriptor, DeploymentHashCardFormDescriptor,
-    ReleaseCompatibilitySetFormDescriptor, arb_malformed_compatibility_statement_product,
-    arb_malformed_deployment_hash_card_product, arb_malformed_release_compatibility_set_product,
+    CompatibilityStatementFormDescriptor, CompatibilityStatementReceiptParams,
+    DeploymentHashCardFormDescriptor, ReleaseCompatibilitySetFormDescriptor,
+    arb_malformed_compatibility_statement_product, arb_malformed_deployment_hash_card_product,
+    arb_malformed_release_compatibility_set_product,
 };
 use protocol_products::delivery_statements::{
     DeliveryStatementFormDescriptor, arb_malformed_delivery_statement_product,
@@ -16,13 +17,17 @@ use protocol_products::deployment_identity::{
     arb_malformed_payment_asset_id,
 };
 use protocol_products::envelope_and_pop_forms::{
-    PopStatementFormDescriptor, arb_malformed_pop_statement_product,
+    MlweT1PopStatementViewOverrides, PopStatementFormDescriptor,
+    PopStatementProductConstructorParamsOverrides, PopStatementView,
+    arb_malformed_pop_statement_product, build_mlwe_t1_pop_statement_view,
+    build_pop_statement_product,
 };
 use protocol_products::intent_and_voucher_forms::{Caip2ChainId, Caip2ChainIdConstructorParams};
 use protocol_products::key_commitment::{
     DidDocumentAnchorFormDescriptor, HandshakeKeyCommitmentFormDescriptor,
-    PqKeyCommitmentFormDescriptor, arb_malformed_did_document_anchor,
-    arb_malformed_handshake_key_commitment, arb_malformed_pq_key_commitment,
+    PqKeyCommitmentConstructorParamsOverrides, PqKeyCommitmentFormDescriptor,
+    arb_malformed_did_document_anchor, arb_malformed_handshake_key_commitment,
+    arb_malformed_pq_key_commitment, build_pq_key_commitment,
 };
 
 use crate::declaration::{
@@ -55,6 +60,7 @@ use super::interface_contract::{
     ChainFormsConsumerRegressionCase, InternalConsumerCountReturn,
 };
 use super::mock_consumer::run_seeded_malformed_strategy;
+use super::mock_consumer_cases::principal_for;
 use super::mock_consumer_malformed_intents::run_intent_malformed_checks;
 
 fn fresh_malformed_case(
@@ -230,6 +236,27 @@ pub(super) fn run_all_seeded_malformed_checks(
     )
 }
 
+fn unsigned_attachment_malformed_case(
+    operation_params: ChainFormsOperationParams,
+    idempotency_key: StageIdempotencyKey,
+    caip2_chain_id: Caip2ChainId,
+    attachments: IntentProtocolAttachmentsOverrides,
+) -> ChainFormsConsumerRegressionCase {
+    fresh_malformed_case(
+        operation_params,
+        idempotency_key,
+        ChainFormsInput::EncodeUnsignedIntentTranscript(Box::new(
+            build_encode_unsigned_intent_transcript_input(
+                EncodeUnsignedIntentTranscriptInputOverrides {
+                    caip2_chain_id: Some(caip2_chain_id),
+                    protocol_attachments: Some(build_intent_protocol_attachments(attachments)),
+                    ..EncodeUnsignedIntentTranscriptInputOverrides::default()
+                },
+            ),
+        )),
+    )
+}
+
 fn run_statement_and_attachment_malformed_checks(
     call_deps: &ChainFormsCallDeps,
     params: ChainFormsConsumerContractParams,
@@ -254,9 +281,17 @@ fn run_statement_and_attachment_malformed_checks(
         }),
     );
     let caip2_del = caip2.clone();
-    let compat_for_del =
-        build_pq_principal_binding_input(PqPrincipalBindingInputOverrides::default())
-            .compatibility_statement;
+    let compat_for_chain = match identifier {
+        ChainFormsIdentifier::Evm => {
+            build_evm_principal_binding_input(EvmPrincipalBindingInputOverrides::default())
+                .compatibility_statement
+        }
+        ChainFormsIdentifier::Pq => {
+            build_pq_principal_binding_input(PqPrincipalBindingInputOverrides::default())
+                .compatibility_statement
+        }
+    };
+    let compat_for_del = compat_for_chain.clone();
     cases_verified = run_seeded_malformed_strategy(
         call_deps,
         params,
@@ -297,9 +332,14 @@ fn run_statement_and_attachment_malformed_checks(
         }),
     );
     let caip2_pop = caip2.clone();
-    let compat_for_pop =
-        build_pq_principal_binding_input(PqPrincipalBindingInputOverrides::default())
-            .compatibility_statement;
+    let compat_for_pop = compat_for_chain;
+    let pop_registry = principal_for(identifier, 0x45);
+    let pop_pq_anchor = build_pq_key_commitment(PqKeyCommitmentConstructorParamsOverrides {
+        form_descriptor: Some(PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor),
+        view: None,
+    });
+    let pop_registry_for_stmt = pop_registry.clone();
+    let compat_for_pop_stmt = compat_for_pop.clone();
     cases_verified = run_seeded_malformed_strategy(
         call_deps,
         params,
@@ -314,8 +354,57 @@ fn run_statement_and_attachment_malformed_checks(
                         build_recipient_pop_transcript_input(
                             RecipientPopTranscriptInputOverrides {
                                 caip2_chain_id: Some(caip2_pop.clone()),
-                                compatibility_statement: Some(compat_for_pop.clone()),
+                                compatibility_statement: Some(compat_for_pop_stmt.clone()),
+                                registry_contract: Some(pop_registry_for_stmt.clone()),
+                                registrant_pq_key_commitment: Some(pop_pq_anchor.clone()),
                                 pop_statement: Some(bad_pop),
+                            },
+                        ),
+                    ),
+                ),
+            ),
+            expected_single_use_count: 0,
+        },
+        cases_verified,
+    )?;
+
+    let caip2_pop_pq = caip2.clone();
+    let compat_pop_suite_id = compat_for_pop
+        .decode_receipt(CompatibilityStatementReceiptParams {
+            accepted_form: CompatibilityStatementFormDescriptor::PurePostQuantumLattice,
+        })
+        .expect("built PurePostQuantumLattice compatibility statement decodes cleanly")
+        .suite_id()
+        .clone();
+    let valid_pop_stmt =
+        build_pop_statement_product(PopStatementProductConstructorParamsOverrides {
+            form_descriptor: Some(PopStatementFormDescriptor::MlweCat5T1ShortKeyPop),
+            view: Some(PopStatementView::MlweCat5T1ShortKeyPop(
+                build_mlwe_t1_pop_statement_view(MlweT1PopStatementViewOverrides {
+                    suite_id: Some(compat_pop_suite_id),
+                    recipient_principal: Some(principal_for(identifier, 0x46)),
+                    ..MlweT1PopStatementViewOverrides::default()
+                }),
+            )),
+        });
+    cases_verified = run_seeded_malformed_strategy(
+        call_deps,
+        params,
+        arb_malformed_pq_key_commitment(PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor),
+        move |bad_pq| ChainFormsConsumerRegressionCase {
+            check,
+            operation_params: pop_params,
+            idempotency_key: stage_key,
+            envelope: ChainFormsInvocationEnvelope::Fresh(
+                ChainFormsInput::EncodeStatementTranscript(
+                    EncodeStatementTranscriptInput::RecipientPopRegistration(
+                        build_recipient_pop_transcript_input(
+                            RecipientPopTranscriptInputOverrides {
+                                caip2_chain_id: Some(caip2_pop_pq.clone()),
+                                compatibility_statement: Some(compat_for_pop.clone()),
+                                registry_contract: Some(pop_registry.clone()),
+                                registrant_pq_key_commitment: Some(bad_pq),
+                                pop_statement: Some(valid_pop_stmt.clone()),
                             },
                         ),
                     ),
@@ -340,29 +429,18 @@ fn run_statement_and_attachment_malformed_checks(
         call_deps,
         params,
         arb_malformed_chain_statement_transcript_product(stmt_tr_form),
-        move |bad_st_tr| ChainFormsConsumerRegressionCase {
-            check,
-            operation_params: unsigned_tr_params,
-            idempotency_key: stage_key,
-            envelope: ChainFormsInvocationEnvelope::Fresh(
-                ChainFormsInput::EncodeUnsignedIntentTranscript(Box::new(
-                    build_encode_unsigned_intent_transcript_input(
-                        EncodeUnsignedIntentTranscriptInputOverrides {
-                            caip2_chain_id: Some(caip2_u1.clone()),
-                            protocol_attachments: Some(build_intent_protocol_attachments(
-                                IntentProtocolAttachmentsOverrides {
-                                    statement_transcript: Some(
-                                        IntentStatementTranscriptAttachment::Transcript(bad_st_tr),
-                                    ),
-                                    ..IntentProtocolAttachmentsOverrides::default()
-                                },
-                            )),
-                            ..EncodeUnsignedIntentTranscriptInputOverrides::default()
-                        },
-                    ),
-                )),
-            ),
-            expected_single_use_count: 0,
+        move |bad_st_tr| {
+            unsigned_attachment_malformed_case(
+                unsigned_tr_params,
+                stage_key,
+                caip2_u1.clone(),
+                IntentProtocolAttachmentsOverrides {
+                    statement_transcript: Some(IntentStatementTranscriptAttachment::Transcript(
+                        bad_st_tr,
+                    )),
+                    ..IntentProtocolAttachmentsOverrides::default()
+                },
+            )
         },
         cases_verified,
     )?;
@@ -372,29 +450,18 @@ fn run_statement_and_attachment_malformed_checks(
         call_deps,
         params,
         arb_malformed_release_compatibility_set_product(release_form),
-        move |bad_rel| ChainFormsConsumerRegressionCase {
-            check,
-            operation_params: unsigned_tr_params,
-            idempotency_key: stage_key,
-            envelope: ChainFormsInvocationEnvelope::Fresh(
-                ChainFormsInput::EncodeUnsignedIntentTranscript(Box::new(
-                    build_encode_unsigned_intent_transcript_input(
-                        EncodeUnsignedIntentTranscriptInputOverrides {
-                            caip2_chain_id: Some(caip2_u2.clone()),
-                            protocol_attachments: Some(build_intent_protocol_attachments(
-                                IntentProtocolAttachmentsOverrides {
-                                    release_compatibility_set: Some(
-                                        IntentReleaseSetAttachment::AdmittedSet(bad_rel),
-                                    ),
-                                    ..IntentProtocolAttachmentsOverrides::default()
-                                },
-                            )),
-                            ..EncodeUnsignedIntentTranscriptInputOverrides::default()
-                        },
-                    ),
-                )),
-            ),
-            expected_single_use_count: 0,
+        move |bad_rel| {
+            unsigned_attachment_malformed_case(
+                unsigned_tr_params,
+                stage_key,
+                caip2_u2.clone(),
+                IntentProtocolAttachmentsOverrides {
+                    release_compatibility_set: Some(IntentReleaseSetAttachment::AdmittedSet(
+                        bad_rel,
+                    )),
+                    ..IntentProtocolAttachmentsOverrides::default()
+                },
+            )
         },
         cases_verified,
     )?;
@@ -426,27 +493,16 @@ fn run_statement_and_attachment_malformed_checks(
         call_deps,
         params,
         arb_malformed_deployment_hash_card_product(hc_form),
-        move |bad_hc| ChainFormsConsumerRegressionCase {
-            check,
-            operation_params: hc_only_params,
-            idempotency_key: stage_key,
-            envelope: ChainFormsInvocationEnvelope::Fresh(
-                ChainFormsInput::EncodeUnsignedIntentTranscript(Box::new(
-                    build_encode_unsigned_intent_transcript_input(
-                        EncodeUnsignedIntentTranscriptInputOverrides {
-                            caip2_chain_id: Some(caip2_hc.clone()),
-                            protocol_attachments: Some(build_intent_protocol_attachments(
-                                IntentProtocolAttachmentsOverrides {
-                                    hash_card: Some(IntentHashCardAttachment::HashCard(bad_hc)),
-                                    ..IntentProtocolAttachmentsOverrides::default()
-                                },
-                            )),
-                            ..EncodeUnsignedIntentTranscriptInputOverrides::default()
-                        },
-                    ),
-                )),
-            ),
-            expected_single_use_count: 0,
+        move |bad_hc| {
+            unsigned_attachment_malformed_case(
+                hc_only_params,
+                stage_key,
+                caip2_hc.clone(),
+                IntentProtocolAttachmentsOverrides {
+                    hash_card: Some(IntentHashCardAttachment::HashCard(bad_hc)),
+                    ..IntentProtocolAttachmentsOverrides::default()
+                },
+            )
         },
         cases_verified,
     )?;
@@ -481,29 +537,16 @@ fn run_statement_and_attachment_malformed_checks(
         call_deps,
         params,
         arb_malformed_content_terms_product(ContentTermsFormDescriptor::RightsHolder),
-        move |bad_ct| ChainFormsConsumerRegressionCase {
-            check,
-            operation_params: ct_only_params,
-            idempotency_key: stage_key,
-            envelope: ChainFormsInvocationEnvelope::Fresh(
-                ChainFormsInput::EncodeUnsignedIntentTranscript(Box::new(
-                    build_encode_unsigned_intent_transcript_input(
-                        EncodeUnsignedIntentTranscriptInputOverrides {
-                            caip2_chain_id: Some(caip2_ct.clone()),
-                            protocol_attachments: Some(build_intent_protocol_attachments(
-                                IntentProtocolAttachmentsOverrides {
-                                    content_terms: Some(IntentContentTermsAttachment::Terms(
-                                        bad_ct,
-                                    )),
-                                    ..IntentProtocolAttachmentsOverrides::default()
-                                },
-                            )),
-                            ..EncodeUnsignedIntentTranscriptInputOverrides::default()
-                        },
-                    ),
-                )),
-            ),
-            expected_single_use_count: 0,
+        move |bad_ct| {
+            unsigned_attachment_malformed_case(
+                ct_only_params,
+                stage_key,
+                caip2_ct.clone(),
+                IntentProtocolAttachmentsOverrides {
+                    content_terms: Some(IntentContentTermsAttachment::Terms(bad_ct)),
+                    ..IntentProtocolAttachmentsOverrides::default()
+                },
+            )
         },
         cases_verified,
     )?;
@@ -538,29 +581,16 @@ fn run_statement_and_attachment_malformed_checks(
         call_deps,
         params,
         arb_malformed_payment_asset_id(PaymentAssetIdFormDescriptor::Digest),
-        move |bad_pa| ChainFormsConsumerRegressionCase {
-            check,
-            operation_params: pa_only_params,
-            idempotency_key: stage_key,
-            envelope: ChainFormsInvocationEnvelope::Fresh(
-                ChainFormsInput::EncodeUnsignedIntentTranscript(Box::new(
-                    build_encode_unsigned_intent_transcript_input(
-                        EncodeUnsignedIntentTranscriptInputOverrides {
-                            caip2_chain_id: Some(caip2_pa.clone()),
-                            protocol_attachments: Some(build_intent_protocol_attachments(
-                                IntentProtocolAttachmentsOverrides {
-                                    payment_asset: Some(
-                                        IntentPaymentAssetAttachment::PaymentAsset(bad_pa),
-                                    ),
-                                    ..IntentProtocolAttachmentsOverrides::default()
-                                },
-                            )),
-                            ..EncodeUnsignedIntentTranscriptInputOverrides::default()
-                        },
-                    ),
-                )),
-            ),
-            expected_single_use_count: 0,
+        move |bad_pa| {
+            unsigned_attachment_malformed_case(
+                pa_only_params,
+                stage_key,
+                caip2_pa.clone(),
+                IntentProtocolAttachmentsOverrides {
+                    payment_asset: Some(IntentPaymentAssetAttachment::PaymentAsset(bad_pa)),
+                    ..IntentProtocolAttachmentsOverrides::default()
+                },
+            )
         },
         cases_verified,
     )

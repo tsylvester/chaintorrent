@@ -10,8 +10,8 @@ use protocol_products::deployment_identity::{
     VERSIONED_BYTES64_PRODUCT_ENCODED_BYTES,
 };
 use protocol_products::intent_and_voucher_forms::{
-    ClaimVoucherReceiptParams, EIP712_HASH_BYTES, IntentActionKind, MAX_INTENT_CALL_PAYLOAD_BYTES,
-    MIN_INTENT_CALL_PAYLOAD_BYTES,
+    ClaimVoucherReceiptParams, ClaimVoucherView, EIP712_HASH_BYTES, IntentActionKind,
+    MAX_INTENT_CALL_PAYLOAD_BYTES, MIN_INTENT_CALL_PAYLOAD_BYTES,
 };
 use protocol_products::key_commitment::{PqKeyCommitmentReceiptParams, ReplayKeyingModeIdentifier};
 
@@ -245,20 +245,25 @@ impl ReferenceTestChainFormsPort {
         input: &crate::port::EncodeUnsignedIntentTranscriptInput,
     ) -> bool {
         let att = &input.protocol_attachments;
-        if let IntentReleaseSetAttachment::AdmittedSet(ref set) = att.release_compatibility_set
-            && set
-                .decode_receipt(ReleaseCompatibilitySetReceiptParams {
-                    accepted_form: params.plan_params.release_compatibility_form,
-                })
-                .is_err()
-        {
-            return false;
-        }
+        let admitted_release_set = match &att.release_compatibility_set {
+            IntentReleaseSetAttachment::Unconstrained => None,
+            IntentReleaseSetAttachment::AdmittedSet(set) => {
+                if set
+                    .decode_receipt(ReleaseCompatibilitySetReceiptParams {
+                        accepted_form: params.plan_params.release_compatibility_form,
+                    })
+                    .is_err()
+                {
+                    return false;
+                }
+                Some(set)
+            }
+        };
         if let IntentHashCardAttachment::HashCard(ref hc) = att.hash_card
             && hc
                 .decode_receipt(DeploymentHashCardReceiptParams {
                     accepted_form: hc.form_descriptor(),
-                    admitted_release_set: None,
+                    admitted_release_set,
                 })
                 .is_err()
         {
@@ -322,12 +327,16 @@ impl ReferenceTestChainFormsPort {
                 else {
                     return false;
                 };
-                if voucher
-                    .decode_receipt(ClaimVoucherReceiptParams {
-                        accepted_form: self.member.claim_voucher_form(),
-                    })
-                    .is_err()
-                {
+                let Ok(voucher_view) = voucher.decode_receipt(ClaimVoucherReceiptParams {
+                    accepted_form: self.member.claim_voucher_form(),
+                }) else {
+                    return false;
+                };
+                let voucher_chain_id = match voucher_view {
+                    ClaimVoucherView::BaseDualSigned(v) => v.chain_id,
+                    ClaimVoucherView::PqPureMlDsa87(v) => v.chain_id,
+                };
+                if voucher_chain_id != input.caip2_chain_id.chain_id() {
                     return false;
                 }
             }

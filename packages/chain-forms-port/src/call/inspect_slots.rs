@@ -145,6 +145,16 @@ fn inspect_statement_transcript(
                     ChainFormsInputSlot::CompatibilitySuite,
                 );
             }
+            if pop.registry_contract.form_descriptor() != forms.principal_form {
+                return PreDecodeInspectionOutcome::MismatchedSlot(
+                    ChainFormsInputSlot::TargetContract,
+                );
+            }
+            if pop.registrant_pq_key_commitment.form_descriptor() != forms.pq_anchor_form {
+                return PreDecodeInspectionOutcome::MismatchedSlot(
+                    ChainFormsInputSlot::PqKeyCommitment,
+                );
+            }
             if pop.pop_statement.form_descriptor() != forms.pop_form {
                 return PreDecodeInspectionOutcome::MismatchedSlot(
                     ChainFormsInputSlot::PopStatement,

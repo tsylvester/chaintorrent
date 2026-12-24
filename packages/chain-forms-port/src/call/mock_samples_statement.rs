@@ -8,9 +8,11 @@ use protocol_products::compatibility_suite::{
     CompatibilityStatementFormDescriptor, ReleaseCompatibilitySetFormDescriptor,
     arb_compatibility_statement_product_for_form,
 };
+use protocol_products::credential_forms::CredentialForm;
 use protocol_products::delivery_statements::{
-    DeliveryStatementConstructorParams, DeliveryStatementProduct, DeliveryStatementReceiptParams,
-    DeliveryStatementView, arb_delivery_statement_product_for_form,
+    DeliveryStatementConstructorParams, DeliveryStatementFormDescriptor, DeliveryStatementProduct,
+    DeliveryStatementReceiptParams, DeliveryStatementView, VerifierForm,
+    arb_delivery_statement_product_for_form,
 };
 use protocol_products::deployment_identity::{
     BYTES64_IDENTIFIER_BYTES, CompatibilitySuiteIdConstructorParamsOverrides,
@@ -22,14 +24,16 @@ use protocol_products::deployment_identity::{
     arb_entitlement_id_for_form, arb_principal_id_for_form, build_compatibility_suite_id,
 };
 use protocol_products::envelope_and_pop_forms::{
-    PopStatementProduct, PopStatementProductConstructorParams, PopStatementProductReceiptParams,
-    PopStatementView, arb_pop_statement_product_for_form,
+    PopStatementFormDescriptor, PopStatementProduct, PopStatementProductConstructorParams,
+    PopStatementProductReceiptParams, PopStatementView, arb_pop_statement_product_for_form,
 };
 use protocol_products::intent_and_voucher_forms::{
     Caip2ChainId, Caip2ChainIdConstructorParams, arb_chain_pq_caip2_chain_id,
     arb_eip155_caip2_chain_id,
 };
-use protocol_products::key_commitment::PqKeyCommitmentFormDescriptor;
+use protocol_products::key_commitment::{
+    PqKeyCommitmentFormDescriptor, arb_pq_key_commitment_for_form,
+};
 use protocol_products::merkle_commitment::{
     CommitmentSchemeId, DecodeMerkleRootParams, MerkleCodecKind, MerkleRoot, MerkleRootForm,
     MerkleRootView, arb_merkle_root_product,
@@ -48,7 +52,9 @@ use crate::port::{
 };
 
 use super::interface_contract::InternalSeedStrategy;
-use super::mock_samples::{align_compatibility_statement, plan_for_identifier_and_release};
+use super::mock_samples::{
+    StatementCompatAlignment, align_compat_for_statement, plan_for_identifier_and_release,
+};
 
 #[derive(Clone, Debug)]
 pub(super) struct StatementTranscriptSeed {
@@ -111,9 +117,39 @@ struct DeliveryAlignmentTargets {
     ct_root: MerkleRoot,
 }
 
+fn pop_credential_and_verifier(
+    pop_form: PopStatementFormDescriptor,
+) -> (CredentialForm, VerifierForm) {
+    match pop_form {
+        PopStatementFormDescriptor::SchnorrBls12_381Pop => (
+            CredentialForm::BonehBoyenBls12_381Asset,
+            VerifierForm::SchnorrG2Direct,
+        ),
+        PopStatementFormDescriptor::SchnorrBn254Pop => (
+            CredentialForm::BonehBoyenBn254Asset,
+            VerifierForm::SchnorrBn254G2FirstMessage,
+        ),
+        PopStatementFormDescriptor::MlweCat5T1ShortKeyPop
+        | PopStatementFormDescriptor::MlKem1024PairwiseDeviceBinding
+        | PopStatementFormDescriptor::MlKem1024P384PairwiseDeviceBinding => (
+            CredentialForm::C12MpCat5Asset,
+            VerifierForm::Lnp22VeCat5RegimeB,
+        ),
+        PopStatementFormDescriptor::MlweCat3T1ShortKeyPop => (
+            CredentialForm::C12MpCat3Asset,
+            VerifierForm::Lnp22VeCat3RegimeB,
+        ),
+        PopStatementFormDescriptor::AlternativeDDualPop => (
+            CredentialForm::AlternativeDDualEntitlement,
+            VerifierForm::AlternativeDConjunctiveRegimeB,
+        ),
+    }
+}
+
 fn align_delivery_common(
     common: &mut protocol_products::delivery_statements::DeliveryStatementCommonContext,
     identifier: ChainFormsIdentifier,
+    stmt_form: DeliveryStatementFormDescriptor,
     targets: DeliveryAlignmentTargets,
 ) {
     let DeliveryAlignmentTargets {
@@ -157,7 +193,8 @@ fn align_delivery_common(
     } else {
         src_e
     };
-    if identifier == ChainFormsIdentifier::Pq
+    if (identifier == ChainFormsIdentifier::Pq
+        || stmt_form.capability_choice().uses_lattice_algebra())
         && common.asset_root.scheme_id() == CommitmentSchemeId::Blake3Bao1k
     {
         common.asset_root = ct_root;
@@ -259,6 +296,7 @@ pub(super) fn arb_statement_transcript_seed(
                     align_delivery_common(
                         common,
                         identifier,
+                        stmt_form,
                         DeliveryAlignmentTargets {
                             contract_p: p_contract,
                             author_p: p_author,
@@ -283,8 +321,17 @@ pub(super) fn arb_statement_transcript_seed(
                         view: stmt_view,
                     })
                     .expect("aligned DeliveryStatementProduct re-encodes");
-                let compatibility_statement =
-                    align_compatibility_statement(&raw_compat, identifier, Some(suite_id));
+                let compatibility_statement = align_compat_for_statement(
+                    &raw_compat,
+                    StatementCompatAlignment {
+                        identifier,
+                        suite_id,
+                        credential_form: stmt_form.credential_form(),
+                        envelope_algebra: stmt_form.envelope_algebra(),
+                        verifier_form: stmt_form.verifier_form(),
+                        commitment_scheme: Some(asset_scheme),
+                    },
+                );
                 let caip2_chain_id = Caip2ChainId::try_new(Caip2ChainIdConstructorParams {
                     namespace: identifier.caip2_namespace(),
                     chain_id,
@@ -372,11 +419,22 @@ pub(super) fn arb_statement_transcript_seed(
                 arb_pop_statement_product_for_form(pop_form),
                 arb_compatibility_statement_product_for_form(compat_form),
                 arb_principal_id_for_form(p_form),
+                arb_principal_id_for_form(p_form),
+                arb_pq_key_commitment_for_form(PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor),
                 caip2_strategy.clone(),
             )
         })
         .prop_map(
-            move |(pop_form, compat_form, raw_pop, raw_compat, principal, caip2_chain_id)| {
+            move |(
+                pop_form,
+                compat_form,
+                raw_pop,
+                raw_compat,
+                principal,
+                registry_contract,
+                registrant_pq_key_commitment,
+                caip2_chain_id,
+            )| {
                 let mut pop_view = raw_pop
                     .decode_receipt(PopStatementProductReceiptParams {
                         accepted_form: pop_form,
@@ -413,8 +471,18 @@ pub(super) fn arb_statement_transcript_seed(
                         view: pop_view,
                     })
                     .expect("aligned PopStatementProduct re-encodes");
-                let compatibility_statement =
-                    align_compatibility_statement(&raw_compat, identifier, Some(suite_id));
+                let (credential_form, verifier_form) = pop_credential_and_verifier(pop_form);
+                let compatibility_statement = align_compat_for_statement(
+                    &raw_compat,
+                    StatementCompatAlignment {
+                        identifier,
+                        suite_id,
+                        credential_form,
+                        envelope_algebra: pop_form.envelope_algebra(),
+                        verifier_form,
+                        commitment_scheme: None,
+                    },
+                );
                 let expected_transcript_form = ChainStatementTranscriptFormDescriptor::RecipientPop(
                     ChainPopTranscriptFormDescriptor::resolve(identifier, pop_form)
                         .expect("accepted PoP form resolves for member"),
@@ -445,6 +513,8 @@ pub(super) fn arb_statement_transcript_seed(
                         RecipientPopTranscriptInput {
                             caip2_chain_id,
                             compatibility_statement,
+                            registry_contract,
+                            registrant_pq_key_commitment,
                             pop_statement,
                         },
                     ),

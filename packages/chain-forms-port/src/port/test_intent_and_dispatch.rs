@@ -55,7 +55,7 @@ use super::{
     build_intent_protocol_attachments, build_intent_single_use_attachments,
 };
 
-/// Covers: LC-13, BS32, BS33
+/// Covers: LC-13, BS32, BS33@v2
 /// Contract: EncodeUnsignedIntentTranscriptPayload and IntentSingleUseAttachments render form-descriptor-only Debug diagnostics without raw marker bytes, return unconsumed move-only attachments on Ok for single-commit settlement custody, and recover all unconsumed attachments inside ChainFormsError on pre-effect ValueRefusal.
 /// Arrange: a Chain_PQ DeterministicTestChainFormsPort, one matching chainpq:512001 Fresh payload carrying both a DeploymentId SingleUseWrapper (with 64-byte ASCII marker payload) and a PqPureMlDsa87 ClaimVoucherProduct plus populated IntentProtocolAttachments, and one mismatched eip155:8453 Fresh payload carrying identical single-use attachments.
 /// Act: format Debug on the matching payload, invoke encode_unsigned_intent_transcript for the matching Chain_PQ payload (committing both returned attachments under OutputEmission), and invoke encode_unsigned_intent_transcript for the mismatched eip155 payload.
