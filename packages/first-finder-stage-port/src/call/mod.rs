@@ -1,4 +1,9 @@
 //! Single `first-finder-stage-port` family call entrypoint supporting `Fresh` and `ResumeByKey` envelopes plus `test-support` producer and consumer contract runners (`FF-01` to `FF-09`, `CR-05`).
+#![cfg_attr(
+    test,
+    doc = "",
+    doc = " Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` telemetry assertions via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
+)]
 //!
 //! Cross-references [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], [`protocol_products::swarm_locators`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::envelope_and_pop_forms`], [`protocol_products::delivery_statements`], [`protocol_products::intent_and_voucher_forms`], and [`protocol_products::compatibility_suite`].
 //!
@@ -8,16 +13,18 @@
 //! Behind `#[cfg(any(test, feature = "test-support"))]`, this folder also exports reusable producer-contract and consumer-contract test runners proving emitted output conformance against owning product receipt decoders, unaccepted closed form-descriptor refusals, declared-bound acceptance and just-outside-bound refusals, and malformed-value `ValueRefusal` with lossless move recovery of single-use inputs.
 //!
 //! Requirements:
-//! - `FF-01`
-//! - `FF-02`
-//! - `FF-03`
-//! - `FF-04`
-//! - `FF-05`
-//! - `FF-06`
-//! - `FF-07`
-//! - `FF-08`
-//! - `FF-09`
-//! - `CR-05`
+//! - `FF-01@v2`
+//! - `FF-02@v2`
+//! - `FF-03@v2`
+//! - `FF-04@v2`
+//! - `FF-05@v2`
+//! - `FF-06@v2`
+//! - `FF-07@v2`
+//! - `FF-08@v2`
+//! - `FF-09@v2`
+//! - `CR-05@v2`
+//!
+//! Coupled: `crate::reconcile`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across any closed enum's variants and zero production `Default` implementations):
 //! - Production family-call collaborators, parameters, aliases, and sole entrypoint:
@@ -32,7 +39,10 @@
 //!     - `CallFirstFinderStageFn = for<'a> fn(&'a FirstFinderStageCallDeps, FirstFinderStageCallParams, FirstFinderStageCallPayload) -> FirstFinderStageCallFuture<'a>`.
 //!   - Sole family call entrypoint `pub fn call_first_finder_stage<'a>(deps: &'a FirstFinderStageCallDeps, params: FirstFinderStageCallParams, payload: FirstFinderStageCallPayload) -> FirstFinderStageCallFuture<'a>`:
 //!     - Executes inside a direct workspace `tracing::info_span!` ("first_finder_stage_call") carrying secret-free run-key fields from `ExecutionStageIdempotencyKey` (`idempotency_scope`, `issued_at_unix_millis`, `correlation_id`, and `stage_identity_digest`), stage identifiers (`target_phase`, `finality_mode`, `lifecycle_action`), member identifier (`params.identifier.name()`), and invocation kind (`payload.invocation_kind().name()`), attached to the returned `Send` future via `tracing::Instrument::instrument` so zero span enter guards or lock guards cross `.await`.
-//!     - Records monotonic telemetry duration (`std::time::Instant`, strictly observability-only with zero effect on protocol decisions or outputs) and emits a structured secret-free outcome event inside the span reporting `output_kind` and `output_form` on `Ok(output)`, or `disposition`, `phase`, `failed_capability`, `recovery_action`, `cause_kind`, optional `refusal_detail_kind`, and form-descriptor-only `unconsumed_inputs_summary` on `Err(error)` with zero raw secret bytes from [`boundary_wrappers::secret_wrapper`] or [`boundary_wrappers::single_use_wrapper`].
+//!     - Records monotonic telemetry duration (`duration_micros`, the call's elapsed time by `std::time::Instant` under `#[cfg(not(target_arch = "wasm32"))]` and `0_u64` on `wasm32`, strictly observability-only with zero effect on protocol decisions or outputs) and emits a structured secret-free outcome event inside the span reporting `output_kind` and `output_form` on `Ok(output)`, or `disposition`, `phase`, `failed_capability`, `recovery_action`, `cause_kind`, optional `refusal_detail_kind`, and form-descriptor-only `unconsumed_inputs_summary` on `Err(error)` with zero raw secret bytes from [`boundary_wrappers::secret_wrapper`] or [`boundary_wrappers::single_use_wrapper`].
+//!     - On a member-source error `cause_kind` is the closed identifier `"member_source"`, no `refusal_detail_kind` is recorded, and the source's own `Display` text is never emitted.
+//!     - The entrypoint governs no deadline, retry, bound, or lapsed lease of its own, and no `FirstFinderStageRefusalDetail` variant reports a reached bound, so it emits no setting-named event.
+//!     - `#[cfg(test)]` verification of `"first_finder_stage_call"` spans and `"first_finder_stage_call_completed"` / `"first_finder_stage_call_failed"` events runs exclusively through `telemetry_capture::capture::arm` (target `"first_finder_stage_port::call"`, bounded `max_records`), with zero local subscriber or harness.
 //!     - When `deps.get(params.identifier)` is `None`, fails closed without port dispatch, recovers all eight move-only single-use inputs via `FirstFinderDurableBootstrapInput::into_unconsumed_inputs` on `Fresh(DurableBootstrap)` (passing `None` on `Fresh(ForegroundIngest)` and `ResumeByKey`), and returns `Err(FirstFinderStageError::from_validated(...))` carrying `FirstFinderValueRefusalDetail::UnselectedIdentifier { identifier: params.identifier }`, `FirstFinderFailedCapability::StageAdmission`, and `FirstFinderRecoveryAction::CorrectPlanOrFormDeclaration` from [`crate::error`].
 //!     - When `deps.get(params.identifier)` is `Some(member)`, invokes `member.invoke(params.port_params, payload)` and returns `Ok(FirstFinderStageOutput)` or `Err(FirstFinderStageError)` directly and unchanged, preserving opaque member error sources and moved single-use inputs intact (`FF-01` to `FF-09`, `CR-05`).
 //! - Reusable producer-contract and consumer-contract test runners and builders behind `#[cfg(any(test, feature = "test-support"))]`:
@@ -69,20 +79,20 @@
 //!   Dependency: `BTreeMap::{get, contains_key, keys, len, is_empty}`.
 //!   Outcome: returns `FirstFinderStageCallDeps` matching the supplied member map and deterministic canonical key ordering.
 //!
-//! Branches (`call_first_finder_stage`):
-//! - `BRANCH-CALL-UNSELECTED-IDENTIFIER-WITHOUT-SINGLE-USE`: Condition: `deps.get(params.identifier)` returns `None` and `payload.envelope()` is `FirstFinderStageInvocationEnvelope::Fresh(FirstFinderStageFreshInput::ForegroundIngest(_))` or `FirstFinderStageInvocationEnvelope::ResumeByKey(_)`.
+//! Branches (`call_first_finder_stage`; every branch's `"first_finder_stage_call"` span and its one in-span outcome event are verified under `#[cfg(test)]` exclusively through `telemetry_capture::capture::arm`):
+//! - `BRANCH-CALL-UNSELECTED-IDENTIFIER-WITHOUT-SINGLE-USE@v2`: Condition: `deps.get(params.identifier)` returns `None` and `payload.envelope()` is `FirstFinderStageInvocationEnvelope::Fresh(FirstFinderStageFreshInput::ForegroundIngest(_))` or `FirstFinderStageInvocationEnvelope::ResumeByKey(_)`.
 //!   Decision: fails closed ahead of port dispatch, constructs `FirstFinderStageError::from_validated` with `FirstFinderValueRefusalDetail::UnselectedIdentifier { identifier: params.identifier }`, `phase: params.port_params.target_phase()`, `FirstFinderFailedCapability::StageAdmission`, `FirstFinderRecoveryAction::CorrectPlanOrFormDeclaration`, and `unconsumed_inputs: None`, and emits a secret-free `tracing` error outcome event carrying elapsed telemetry duration inside the instrumented `first_finder_stage_call` span.
 //!   Dependency: `FirstFinderStageCallDeps::get`, `FirstFinderStagePortPayload::into_parts` from [`crate::port`], `FirstFinderStageError::from_validated` from [`crate::error`], `tracing::info_span!`, `tracing::Instrument::instrument`, and `tracing::warn!`.
 //!   Outcome: returns a `Send` `FirstFinderStageCallFuture` resolving directly to `Err(FirstFinderStageError)` (`ValueRefusal`, `UnselectedIdentifier`, `has_unconsumed_inputs() == false`).
-//! - `BRANCH-CALL-UNSELECTED-IDENTIFIER-RECOVER-SINGLE-USE`: Condition: `deps.get(params.identifier)` returns `None` and `payload.envelope()` is `FirstFinderStageInvocationEnvelope::Fresh(FirstFinderStageFreshInput::DurableBootstrap(durable_input))`.
+//! - `BRANCH-CALL-UNSELECTED-IDENTIFIER-RECOVER-SINGLE-USE@v2`: Condition: `deps.get(params.identifier)` returns `None` and `payload.envelope()` is `FirstFinderStageInvocationEnvelope::Fresh(FirstFinderStageFreshInput::DurableBootstrap(durable_input))`.
 //!   Decision: fails closed ahead of port dispatch, destructures `payload` via `into_parts()`, moves all eight single-use inputs (`deployment_id_allocation`, `payload_cipher_iv`, `issuance_secret`, `mint_reissue_witness`, `self_grant_wrap_coins`, `piece_group_keys`, `encapsulated_keys`, `signed_intents`) infallibly via `durable_input.into_unconsumed_inputs()` into `FirstFinderStageError::from_validated` with `FirstFinderValueRefusalDetail::UnselectedIdentifier { identifier: params.identifier }`, `FirstFinderFailedCapability::StageAdmission`, and `FirstFinderRecoveryAction::CorrectPlanOrFormDeclaration`, and emits a secret-free `tracing` error outcome event carrying elapsed telemetry duration and form-descriptor-only `unconsumed_inputs_summary` inside the instrumented span.
 //!   Dependency: `FirstFinderStageCallDeps::get`, `FirstFinderStagePortPayload::into_parts` and `FirstFinderDurableBootstrapInput::into_unconsumed_inputs` from [`crate::port`], `FirstFinderStageError::from_validated` from [`crate::error`], `tracing::info_span!`, `tracing::Instrument::instrument`, and `tracing::warn!`.
 //!   Outcome: returns a `Send` `FirstFinderStageCallFuture` resolving directly to `Err(FirstFinderStageError)` (`ValueRefusal`, `UnselectedIdentifier`) whose consuming `into_unconsumed_inputs()` returns `Some(FirstFinderStageUnconsumedInputs)` holding all eight submitted move-only single-use wrappers unchanged by move.
-//! - `BRANCH-CALL-DISPATCH-FRESH-OR-RESUME-SUCCESS`: Condition: `deps.get(params.identifier)` returns `Some(member)`, `payload` carries `Fresh(ForegroundIngest | DurableBootstrap)` or `ResumeByKey`, and `member.invoke(params.port_params, payload)` resolves to `Ok(output)`.
+//! - `BRANCH-CALL-DISPATCH-FRESH-OR-RESUME-SUCCESS@v2`: Condition: `deps.get(params.identifier)` returns `Some(member)`, `payload` carries `Fresh(ForegroundIngest | DurableBootstrap)` or `ResumeByKey`, and `member.invoke(params.port_params, payload)` resolves to `Ok(output)`.
 //!   Decision: invokes the registered `dyn IFirstFinderStagePort` member inside the instrumented `tracing` span (`tracing::Instrument::instrument`, holding zero span enter guards or lock guards across `.await`), emits a secret-free `tracing` success outcome event carrying elapsed telemetry duration, `output.kind().name()`, and `output.output_form()`, and returns `Ok(output)` directly with zero per-function return wrapper (`FF-01` to `FF-09`, `CR-05`).
 //!   Dependency: `FirstFinderStageCallDeps::get`, `IFirstFinderStagePort::invoke` and `FirstFinderStageOutput::{kind, output_form}` from [`crate::port`], `tracing::info_span!`, `tracing::Instrument::instrument`, and `tracing::info!`.
 //!   Outcome: returns a `Send` `FirstFinderStageCallFuture` resolving directly to `Ok(FirstFinderStageOutput)` (`ForegroundCasServed`, `BootstrapCompleted`, or `BootstrapCheckpointRecorded`).
-//! - `BRANCH-CALL-DISPATCH-ERROR-PROPAGATION`: Condition: `deps.get(params.identifier)` returns `Some(member)` and `member.invoke(params.port_params, payload)` resolves to `Err(error)` carrying either an opaque `MemberSource` or a closed `RefusalDetail`, with or without moved `FirstFinderStageUnconsumedInputs`.
+//! - `BRANCH-CALL-DISPATCH-ERROR-PROPAGATION@v2`: Condition: `deps.get(params.identifier)` returns `Some(member)` and `member.invoke(params.port_params, payload)` resolves to `Err(error)` carrying either an opaque `MemberSource` or a closed `RefusalDetail`, with or without moved `FirstFinderStageUnconsumedInputs`.
 //!   Decision: emits a secret-free `tracing` error outcome event inside the instrumented span carrying elapsed telemetry duration, `disposition`, `phase`, `failed_capability`, `recovery_action`, `cause_kind`, optional `refusal_detail_kind`, and form-descriptor-only `unconsumed_inputs_summary` (zero raw secret bytes), and propagates `Err(error)` intact without wrapping, stripping opaque member sources, or dropping moved single-use inputs.
 //!   Dependency: `FirstFinderStageCallDeps::get`, `IFirstFinderStagePort::invoke` from [`crate::port`], `FirstFinderStageError` accessors from [`crate::error`], `tracing::info_span!`, `tracing::Instrument::instrument`, and `tracing::warn!`.
 //!   Outcome: returns a `Send` `FirstFinderStageCallFuture` resolving directly to the exact `Err(FirstFinderStageError)` raised by the member.
