@@ -1,97 +1,125 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
 ────────────
- Nextest run ID 9cc009ba-03ec-492e-b330-d60abb611424 with nextest profile: measure
-    Starting 90 tests across 1 binary
-        PASS [   0.774s] ( 1/90) hashing-port acceptance::test_digest_source_refusals::accept_hashing_forms_enforces_confidential_and_public_source_output_custody_alignment
-        PASS [   0.774s] ( 2/90) hashing-port acceptance::test_custody_and_digest::accept_hashing_forms_refuses_missing_custody_relation_or_invalid_custody_challenge_slot_phase
-        PASS [   0.820s] ( 3/90) hashing-port acceptance::test::accept_hashing_forms_refuses_commitment_scheme_mismatches_across_merkle_targets_and_slots
-        PASS [   0.819s] ( 4/90) hashing-port acceptance::test_custody_and_digest::accept_hashing_forms_computes_custody_audit_outcome_form_for_unkeyed_and_keyed_audit_custody_response
-        PASS [   0.819s] ( 5/90) hashing-port call::test::call_params_project_identifier_operation_kind_and_port_params_across_all_operations
-        PASS [   0.883s] ( 6/90) hashing-port acceptance::test_merkle_slot_refusals::accept_hashing_forms_refuses_unaccepted_merkle_object_roles_disclosure_modes_and_codec_kinds
-        PASS [   0.932s] ( 7/90) hashing-port acceptance::test::accept_hashing_forms_refuses_mismatched_stage_and_input_operation_kinds
-        PASS [   0.955s] ( 8/90) hashing-port acceptance::test_commit_and_extract_slice::accept_hashing_forms_inherits_verified_slice_form_from_outboard_on_extract_verified_slice
-        PASS [   0.962s] ( 9/90) hashing-port acceptance::test::accept_hashing_forms_enforces_option_c1_universal_ct_merkle_512_ahead_of_capability_slices
-        PASS [   0.961s] (10/90) hashing-port call::test_call_dispatch::call_hashing_refuses_missing_or_mismatched_member_without_port_call_and_recovers_single_use
-        PASS [   0.978s] (11/90) hashing-port call::test::closed_sets_and_call_parameter_structs_order_canonically
-        PASS [   0.980s] (12/90) hashing-port acceptance::test_digest_source_refusals::accept_hashing_forms_refuses_digest_and_xof_secret_or_single_use_source_byte_bounds
-        PASS [   1.020s] (13/90) hashing-port acceptance::test_verify_slice_proof::accept_hashing_forms_refuses_missing_expected_root_slice_relation_or_mismatched_root_and_slice_forms
-        PASS [   1.025s] (14/90) hashing-port acceptance::test_commit_and_extract_slice::accept_hashing_forms_refuses_slice_max_bytes_out_of_range_and_slice_range_exceeding_stage_limit
-        PASS [   1.024s] (15/90) hashing-port call::test_call_dispatch::call_hashing_propagates_resume_by_key_member_refusal_and_fails_closed_on_rogue_ok_output
-        PASS [   1.044s] (16/90) hashing-port acceptance::test_merkle_slot_refusals::accept_hashing_forms_refuses_byte_input_slot_unaccepted_role_payload_bound_and_role_mismatch
-        PASS [   1.068s] (17/90) hashing-port acceptance::test_digest_source_refusals::accept_hashing_forms_refuses_digest_and_xof_security_tier_customization_mode_and_domain_tag_bounds
-        PASS [   1.072s] (18/90) hashing-port acceptance::test_merkle_slot_refusals::accept_hashing_forms_refuses_unexpected_missing_or_out_of_bound_verification_secret_slots
-        PASS [   1.077s] (19/90) hashing-port acceptance::test_commit_and_extract_slice::accept_hashing_forms_refuses_outboard_emission_on_plaintext_absent_and_claim_set_roots
-        PASS [   1.086s] (20/90) hashing-port call::test_call_dispatch::call_hashing_projects_slot_and_envelope_receipt_acceptance_refusals_without_port_call
-        PASS [   1.092s] (21/90) hashing-port acceptance::test_refusal_display::hashing_composition_refusal_formats_all_variants_secret_free_and_implements_error_and_mock_fn
-        PASS [   1.095s] (22/90) hashing-port call::test_call_outcomes::call_hashing_dispatches_accepted_fresh_calls_to_selected_member_and_returns_verified_output
-        PASS [   1.096s] (23/90) hashing-port acceptance::test_digest_outputs_and_display::accept_hashing_forms_computes_public_and_secret_expand_xof_output_forms
-        PASS [   1.102s] (24/90) hashing-port acceptance::test_commit_and_extract_slice::accept_hashing_forms_computes_commit_merkle_output_forms_across_root_and_outboard_combinations
-        PASS [   1.108s] (25/90) hashing-port acceptance::test_custody_and_digest::accept_hashing_forms_refuses_unkeyed_audit_custody_response_when_no_unkeyed_role_is_declared
-        PASS [   1.109s] (26/90) hashing-port acceptance::test_digest_outputs_and_display::accept_hashing_forms_refuses_out_of_range_or_non_64_byte_digest_and_xof_output_widths
-        PASS [   1.109s] (27/90) hashing-port call::test::contract_check_and_expectation_enums_map_distinct_spellings_and_nonzero_wire_codes
-        PASS [   1.110s] (28/90) hashing-port acceptance::test_verify_slice_proof::accept_hashing_forms_inherits_verified_bytes_form_and_allows_cross_codec_slice_verification
-        PASS [   1.119s] (29/90) hashing-port acceptance::test_custody_and_digest::accept_hashing_forms_computes_audit_packet_form_for_keyed_and_unkeyed_answer_custody_challenge
-        PASS [   1.126s] (30/90) hashing-port acceptance::test_verify_slice_proof::accept_hashing_forms_refuses_plaintext_absent_and_claim_set_expected_roots_on_verify_slice_proof
-        PASS [   1.138s] (31/90) hashing-port call::test::diagnostics_render_metadata_only_without_secret_leakage_or_port_debug_bound
-        PASS [   1.180s] (32/90) hashing-port acceptance::test_digest_outputs_and_display::accept_hashing_forms_computes_public_and_secret_digest_bytes64_output_forms
-        PASS [   0.703s] (33/90) hashing-port call::test_call_outcomes::call_hashing_surfaces_member_error_intact_with_opaque_source_and_single_use_recovery
-        PASS [   0.804s] (34/90) hashing-port call::test_consumer_contracts::consumer_contract_runner_classifies_accepted_refusal_and_single_use_recovery_failures
-        PASS [   0.855s] (35/90) hashing-port call::test_contracts::producer_contract_runner_classifies_descriptor_merkle_and_single_family_receipt_failures
-        PASS [   0.839s] (36/90) hashing-port declaration::test::closed_set_enums_order_all_strictly_ascending_with_nonzero_wire_codes
-        PASS [   0.820s] (37/90) hashing-port declaration::test::parameterized_closed_set_forms_and_declarations_order_by_variant_then_fields
-        PASS [   1.055s] (38/90) hashing-port call::test_call_telemetry::call_hashing_emits_warn_event_in_span_on_resume_by_key_member_error_and_fail_closed_output
-        PASS [   0.922s] (39/90) hashing-port call::test_consumer_contracts::consumer_contract_runner_verifies_all_consumer_checks_across_ct_merkle_and_blake3_bao
-        PASS [   0.976s] (40/90) hashing-port call::test_consumer_contracts::consumer_contract_runner_refuses_zero_case_generation_budget
-        PASS [   0.869s] (41/90) hashing-port declaration::test_admissions_and_domain::domain_tag_enforces_customization_mode_and_256_byte_bound
-        PASS [   0.935s] (42/90) hashing-port call::test_contracts::producer_contract_runner_refuses_zero_case_generation_budget
-        PASS [   0.873s] (43/90) hashing-port declaration::test_envelopes::output_form_declares_exact_slot_inheritance_and_plan_fixed_empty_sets
-        PASS [   1.119s] (44/90) hashing-port call::test_call_telemetry_outcomes::call_hashing_emits_secret_free_info_span_and_completion_event_on_dispatch_success
-        PASS [   1.048s] (45/90) hashing-port call::test_call_telemetry_outcomes::call_hashing_emits_warn_event_with_expected_and_received_stage_output_forms_on_mismatch
-        PASS [   0.993s] (46/90) hashing-port call::test_contracts::producer_contract_runner_verifies_all_accepted_outputs_across_ct_merkle_and_blake3_bao
-        PASS [   0.948s] (47/90) hashing-port declaration::test_admissions_and_domain::declaration_error_display_and_source_render_secret_free_diagnostics_for_all_variants
-        PASS [   0.917s] (48/90) hashing-port declaration::test_envelopes::verified_bytes_form_projects_closed_role_scheme_disclosure_and_wire_codes
-        PASS [   0.939s] (49/90) hashing-port declaration::test_conformance::form_conformance_runner_reports_exact_failed_check_on_regression_violations
-        PASS [   0.935s] (50/90) hashing-port declaration::test_envelopes::input_envelopes_recover_unconsumed_single_use_wrappers_only_when_present
-        PASS [   1.099s] (51/90) hashing-port call::test_call_telemetry_outcomes::call_hashing_emits_secret_free_warn_telemetry_across_member_source_and_refusal_details
-        PASS [   1.258s] (52/90) hashing-port call::test_call_outcomes::call_hashing_refuses_divergent_emitted_output_form_on_stage_output_envelope
-        PASS [   0.946s] (53/90) hashing-port declaration::test_envelopes::stage_input_and_output_envelopes_project_operation_kinds_forms_and_equality
-        PASS [   0.945s] (54/90) hashing-port declaration::test_member_declaration::member_declaration_enforces_option_c1_non_empty_sets_and_capacity_bounds
-        PASS [   0.917s] (55/90) hashing-port declaration::test_verified_and_digest_products::custody_audit_outcome_product_enforces_nonce_leaf_geometry_and_118_byte_v1_frame
-        PASS [   0.877s] (56/90) hashing-port declaration::test_verified_and_digest_products::public_digest_and_xof_products_round_trip_and_refuse_bound_and_header_mismatches
-        PASS [   0.991s] (57/90) hashing-port declaration::test_admissions_and_domain::boundary_identifiers_and_encoding_version_admit_known_and_refuse_unknown
-        PASS [   0.955s] (58/90) hashing-port declaration::test_public_products::slice_range_product_enforces_checked_u64_extents_and_17_byte_v1_frames
-        PASS [   1.254s] (59/90) hashing-port call::test_call_telemetry::call_hashing_emits_warn_event_in_span_on_slot_and_envelope_receipt_refusals
-        PASS [   0.957s] (60/90) hashing-port declaration::test_single_use_products::single_use_input_product_preserves_unconsumed_custody_and_secret_free_diagnostics
-        PASS [   0.965s] (61/90) hashing-port declaration::test_secret_and_single_use::secret_input_and_secret_xof_products_enforce_custody_bounds_and_secret_free_diagnostics
-        PASS [   1.277s] (62/90) hashing-port call::test_call_telemetry::call_hashing_emits_warn_event_in_span_on_unselected_member_with_single_use_count
-        PASS [   1.000s] (63/90) hashing-port declaration::test_public_products::byte_input_product_round_trips_and_refuses_precheck_and_frame_violations
-        PASS [   0.791s] (64/90) hashing-port declaration::test_verified_and_digest_products::verified_bytes_product_enforces_option_c1_slice_bounds_and_91_byte_v1_header
-        PASS [   1.247s] (65/90) hashing-port declaration::test_conformance::form_conformance_runner_verifies_all_nine_product_families
-        PASS [   0.514s] (66/90) hashing-port error::test::receipt_slot_projects_kind_target_and_display_across_all_variants
-        PASS [   0.651s] (67/90) hashing-port error::test::closed_disposition_sets_ascend_in_ord_all_wire_code_and_btreeset
-        PASS [   0.522s] (68/90) hashing-port error::test::recoverable_refusal_detail_lifts_into_hashing_refusal_detail_without_alteration
-        PASS [   0.579s] (69/90) hashing-port error::test::recoverable_and_post_custody_dispositions_project_spellings_wire_codes_and_outer_dispositions
-        PASS [   0.601s] (70/90) hashing-port error::test::receipt_slot_and_slot_form_order_by_variant_then_carried_fields
-        PASS [   0.653s] (71/90) hashing-port error::test::hashing_disposition_projects_canonical_spellings_wire_codes_and_recovery_flags
-        PASS [   0.597s] (72/90) hashing-port error::test_error::dropping_unrecovered_error_and_parts_invokes_drop_across_unconsumed_single_use_inputs
-        PASS [   0.625s] (73/90) hashing-port error::test_diagnostics_and_equality::outer_equality_compares_disposition_cause_and_single_use_inputs_while_ignoring_opaque_source
-        PASS [   0.611s] (74/90) hashing-port error::test_error::into_unconsumed_single_use_inputs_and_into_parts_move_wrappers_once_for_commit
-        PASS [   0.578s] (75/90) hashing-port error::test_error::new_and_from_construct_pre_effect_member_and_refusal_preserving_single_use_inputs
-        PASS [   0.646s] (76/90) hashing-port error::test_diagnostics_and_equality::debug_and_display_render_secret_free_metadata_across_all_error_and_refusal_types
-        PASS [   0.594s] (77/90) hashing-port error::test_error::new_constructs_replayed_already_claimed_and_post_custody_origins_with_zero_single_use_inputs
-        PASS [   0.594s] (78/90) hashing-port error::test_error::opaque_member_source_std_error_source_and_downcast_preserve_concrete_and_nested_errors
-        PASS [   0.613s] (79/90) hashing-port port::test::port_params_projects_operation_kind_and_commit_merkle_option_c1_metadata
-        PASS [   0.590s] (80/90) hashing-port port::test_port_dispatch::borrowed_hashing_port_refuses_resume_by_key_with_value_refusal_and_empty_single_use_recovery
-        PASS [   0.621s] (81/90) hashing-port port::test::port_params_projects_custody_codec_slice_audit_and_digest_or_xof_secret_descriptors
-        PASS [   0.587s] (82/90) hashing-port port::test_recovery_and_diagnostics::into_unconsumed_single_use_wrappers_recovers_single_use_custody_by_move_on_fresh_and_returns_empty_on_non_single_use_or_resume
-        PASS [   0.628s] (83/90) hashing-port port::test::invocation_kind_projects_canonical_spellings_nonzero_wire_codes_and_in_process_admission
-        PASS [   0.622s] (84/90) hashing-port port::test_envelope_and_payload::envelope_and_payload_inspect_fresh_and_resume_by_key_metadata_across_all_operations
-        PASS [   0.634s] (85/90) hashing-port error::test_slot_forms::slot_form_projects_distinct_kind_names_and_secret_free_display_across_all_21_variants
-        PASS [   0.603s] (86/90) hashing-port port::test_port_dispatch::shared_hashing_port_borrows_and_commits_single_use_custody_upon_fresh_output_emission
-        PASS [   0.607s] (87/90) hashing-port port::test_recovery_and_diagnostics::debug_display_and_test_equality_render_secret_free_diagnostics_and_compare_constant_time_custody
-        PASS [   0.612s] (88/90) hashing-port port::test_port_dispatch::boxed_hashing_port_recovers_unconsumed_single_use_custody_by_move_on_pre_effect_refusal
-        PASS [   0.646s] (89/90) hashing-port port::test::invocation_kind_and_port_params_satisfy_strict_canonical_closed_set_ordering
-        PASS [   0.628s] (90/90) hashing-port port::test_envelope_and_payload::envelope_and_payload_project_single_use_input_descriptor_only_on_single_use_digest_and_xof_sources
+ Nextest run ID 78078574-a219-4622-9c89-a2d0874bb2f7 with nextest profile: measure
+    Starting 118 tests across 1 binary
+        PASS [   0.680s] (  1/118) settings-catalogue admission::test_admit_mutation::admit_refuses_raw_bytes_ceiling_and_malformed_envelopes_with_telemetry_and_nonce_recovery
+        PASS [   0.811s] (  2/118) settings-catalogue admission::test_identifiers::closed_set_identifiers_and_parameterized_sums_have_canonical_order
+        PASS [   0.810s] (  3/118) settings-catalogue admission::test_seeding_and_chain::object_seeding_entry_and_policy_enforce_obligated_protection_and_bounds
+        PASS [   0.834s] (  4/118) settings-catalogue catalogue::test_dispatch_and_read::read_only_operations_refuse_unexpected_single_use_proof_without_dropping_it
+        PASS [   0.840s] (  5/118) settings-catalogue admission::test_context_and_caller::policy_context_refuses_included_on_priced_and_admits_valid_floors
+        PASS [   0.856s] (  6/118) settings-catalogue admission::test_context_and_caller::admission_caller_constructors_preserve_authority_and_hide_nonce_bytes
+        PASS [   0.856s] (  7/118) settings-catalogue admission::test_admit_invariants_and_success::admit_succeeds_for_repointing_full_snapshot_and_untrusted_bytes_with_telemetry
+        PASS [   0.863s] (  8/118) settings-catalogue admission::test_identifiers::secret_key_pattern_projects_material_kind_and_custody_class
+        PASS [   0.902s] (  9/118) settings-catalogue catalogue::test_consent::record_consent_trace_refuses_ticket_empty_oversize_and_missing_presence
+        PASS [   0.921s] ( 10/118) settings-catalogue admission::test_policies_and_json::pairing_publisher_trace_retention_concurrency_and_ipc_configs_enforce_contracts
+        PASS [   0.921s] ( 11/118) settings-catalogue catalogue::test_documents_and_restore::export_settings_produces_identical_secret_free_v1_json_across_surfaces
+        PASS [   0.922s] ( 12/118) settings-catalogue admission::test_admit_mutation::admit_refuses_protocol_fixed_forbidden_secret_reserved_and_informational_targets
+        PASS [   0.922s] ( 13/118) settings-catalogue admission::test_json_codec::setting_value_covers_all_49_domains_and_lossless_json_round_trip
+        PASS [   0.922s] ( 14/118) settings-catalogue admission::test_identifiers::admission_identifiers_expose_canonical_spellings_and_projections
+        PASS [   0.922s] ( 15/118) settings-catalogue admission::test_seeding_and_chain::network_contract_bindings_enforce_principal_form_distinctness_and_freeze_roots
+        PASS [   0.927s] ( 16/118) settings-catalogue admission::test_generators_and_fuzz::proptest_generators_and_persisted_regressions_replay_deterministically
+        PASS [   0.927s] ( 17/118) settings-catalogue admission::test_paths_and_endpoints::store_root_path_enforces_syntax_traversal_and_canonical_normalization
+        PASS [   0.927s] ( 18/118) settings-catalogue admission::test_admit_authority::admit_enforces_control_principal_local_presence_and_root_device_only_rules
+        PASS [   0.931s] ( 19/118) settings-catalogue admission::test_paths_and_endpoints::store_root_path_refuses_empty_and_over_ceiling_lengths
+        PASS [   0.948s] ( 20/118) settings-catalogue admission::test_context_and_caller::presence_confirmation_nonce_validates_form_recovers_unconsumed_wrapper_and_hides_bytes
+        PASS [   0.955s] ( 21/118) settings-catalogue admission::test_identifiers::key_classification_partitions_ceiling_forbidden_fixed_secret_declared_and_unknown
+        PASS [   0.995s] ( 22/118) settings-catalogue catalogue::test_documents_and_restore::export_settings_refuses_empty_store_and_ceiling_exceeded
+        PASS [   0.995s] ( 23/118) settings-catalogue catalogue::test_consent::record_and_read_consent_trace_supports_filtering_pagination_and_surface_parity
+        PASS [   1.003s] ( 24/118) settings-catalogue admission::test_context_and_caller::admission_caller_surface_accessors_and_into_presence_nonce_recovery
+        PASS [   1.002s] ( 25/118) settings-catalogue admission::test_snapshot_try_new::admitted_snapshot_try_new_admits_valid_reader_and_atomic_swap_snapshots_without_presence
+        PASS [   1.003s] ( 26/118) settings-catalogue admission::test_endpoints_and_lists::bounded_lists_and_firewall_port_ranges_enforce_invariants
+        PASS [   1.014s] ( 27/118) settings-catalogue admission::test_snapshot_try_new::admitted_snapshot_try_new_refuses_every_invariant_violation_with_attributed_context
+        PASS [   1.032s] ( 28/118) settings-catalogue admission::test_paths_and_endpoints::store_root_set_enforces_completeness_syntax_coinciding_pairs_and_lookups
+        PASS [   1.032s] ( 29/118) settings-catalogue admission::test_endpoints_and_lists::endpoint_urls_refuse_credentials_and_malformed_inputs_and_admit_valid_endpoints
+        PASS [   1.069s] ( 30/118) settings-catalogue admission::test_admit_invariants_and_success::admit_refuses_domain_tier_empty_set_coinciding_roots_composition_and_cache_only_conflicts
+        PASS [   1.095s] ( 31/118) settings-catalogue catalogue::test_dispatch_and_read::invalid_or_regressed_clock_timestamp_refused_preserving_single_use_proof
+        PASS [   1.095s] ( 32/118) settings-catalogue catalogue::test_dispatch_and_read::unauthenticated_or_mismatched_principal_is_refused_fail_closed
+        PASS [   0.834s] ( 33/118) settings-catalogue catalogue::test_documents_and_restore::import_settings_refuses_missing_presence_wrong_ticket_and_secret_payloads
+        PASS [   0.800s] ( 34/118) settings-catalogue catalogue::test_migration_and_consent::migration_plan_prepares_checkpoint_backup_and_repoint_consent_trace
+        PASS [   0.770s] ( 35/118) settings-catalogue catalogue::test_migration_and_consent::migration_plan_refuses_coinciding_store_roots_preserving_ticket
+        PASS [   0.782s] ( 36/118) settings-catalogue catalogue::test_read_ops::read_effective_settings_projects_ro07_diagnostics_identically_across_surfaces
+        PASS [   0.811s] ( 37/118) settings-catalogue catalogue::test_mutations::update_setting_refuses_when_pre_apply_backup_exceeds_ceiling_without_mutating
+        PASS [   0.741s] ( 38/118) settings-catalogue declaration::test::closed_set_identifiers_and_descriptors_follow_canonical_ord_and_all_order
+        PASS [   0.811s] ( 39/118) settings-catalogue catalogue::test_restore::restore_backup_refuses_missing_presence_and_missing_backup
+        PASS [   0.892s] ( 40/118) settings-catalogue catalogue::test_init_and_mutations::initialize_or_reinstall_refuses_forbidden_onboarding_and_unexpected_admission_arm
+        PASS [   0.966s] ( 41/118) settings-catalogue catalogue::test_init_and_mutations::initialize_and_reinstall_preserves_existing_user_overrides_and_records_consents
+        PASS [   0.885s] ( 42/118) settings-catalogue catalogue::test_read_ops::query_schema_returns_identical_views_across_all_four_surfaces
+        PASS [   0.794s] ( 43/118) settings-catalogue declaration::test_catalogue::catalogue_entries_align_with_setting_identifier_and_cover_every_domain
+        PASS [   1.129s] ( 44/118) settings-catalogue catalogue::test_documents_and_restore::import_settings_creates_pre_apply_backup_applies_entries_and_records_trace
+        PASS [   0.889s] ( 45/118) settings-catalogue catalogue::test_migration_and_consent::migration_plan_refuses_non_store_root_same_path_zero_checkpoint_and_fencing_mismatch
+        PASS [   1.000s] ( 46/118) settings-catalogue catalogue::test_identifiers_and_values::catalogue_identifiers_project_and_admit_closed_sets_fail_closed
+        PASS [   0.900s] ( 47/118) settings-catalogue catalogue::test_mutations::update_and_reset_persist_backup_before_apply_and_append_consent_trace
+        PASS [   0.896s] ( 48/118) settings-catalogue catalogue::test_restore::restore_backup_replaces_active_settings_exactly_and_deletes_extra_rows
+        PASS [   0.901s] ( 49/118) settings-catalogue catalogue::test_mutations::update_and_reset_refuse_ticket_immutability_forbidden_and_unexpected_arm
+        PASS [   0.766s] ( 50/118) settings-catalogue declaration::test_catalogue::store_root_projection_is_bijective_over_all_six_st02_roots
+        PASS [   0.831s] ( 51/118) settings-catalogue declaration::test_catalogue::catalogue_entry_authority_tier_and_linkage_predicates_match_contract
+        PASS [   0.944s] ( 52/118) settings-catalogue catalogue::test_storage_errors::corrupt_or_secret_bearing_stored_rows_are_refused_fail_closed
+        PASS [   1.019s] ( 53/118) settings-catalogue catalogue::test_init_and_mutations::initialize_or_reinstall_refuses_presence_batch_and_default_violations
+        PASS [   0.951s] ( 54/118) settings-catalogue catalogue::test_migration_and_consent::migration_plan_refuses_missing_or_mismatched_migration_ticket
+        PASS [   1.050s] ( 55/118) settings-catalogue catalogue::test_identifiers_and_values::closed_set_identifiers_and_value_objects_obey_strict_ascending_order
+        PASS [   0.888s] ( 56/118) settings-catalogue declaration::test_admissions::settings_declaration_error_display_and_source_are_secret_free_and_leaf
+        PASS [   0.893s] ( 57/118) settings-catalogue declaration::test::identifier_spellings_and_wire_codes_match_canonical_tables
+        PASS [   0.819s] ( 58/118) settings-catalogue declaration::test_descriptors::bandwidth_limit_and_descriptor_enforce_ro07_bounds_and_projections
+        PASS [   0.960s] ( 59/118) settings-catalogue catalogue::test_values::backup_and_consent_event_ids_validate_and_encode_sorted_storage_keys
+        PASS [   1.097s] ( 60/118) settings-catalogue catalogue::test_storage_errors::storage_port_errors_propagate_opaque_member_source_and_pre_custody_recovery
+        PASS [   1.016s] ( 61/118) settings-catalogue declaration::test_catalogue::default_settings_snapshot_populates_all_seventy_secret_free_defaults
+        PASS [   1.090s] ( 62/118) settings-catalogue declaration::test_admissions::all_closed_set_identifiers_roundtrip_and_fail_closed_on_unknown_inputs
+        PASS [   1.101s] ( 63/118) settings-catalogue declaration::test_descriptors::idle_cpu_limit_and_descriptor_enforce_ro07_bounds_and_projections
+        PASS [   1.474s] ( 64/118) settings-catalogue catalogue::test_values::consent_trace_input_enforces_reserved_account_link_and_coherence
+        PASS [   0.914s] ( 65/118) settings-catalogue declaration::test_intake_and_deadlines::pre_parse_intake_bounds_and_adapter_deadlines_enforce_upstream_ceilings
+        PASS [   0.923s] ( 66/118) settings-catalogue declaration::test_descriptors::seeding_schedule_window_enforces_day_bounds_and_strict_ordering
+        PASS [   0.852s] ( 67/118) settings-catalogue declaration::test_predicates::apply_mode_predicates_classify_restart_migration_and_mutability
+        PASS [   0.779s] ( 68/118) settings-catalogue document_codec::test_encode::encode_succeeds_deterministically_with_ascending_keys_and_telemetry
+        PASS [   0.861s] ( 69/118) settings-catalogue declaration::test_predicates::exposure_predicates_classify_mvp_editability_and_install_visibility
+        PASS [   0.873s] ( 70/118) settings-catalogue document_codec::test_identifiers_and_values::admitted_document_inspection_debug_and_into_parts_preserve_single_use_nonce
+        PASS [   0.907s] ( 71/118) settings-catalogue document_codec::test_encode::encode_refuses_document_exceeding_configured_ceiling
+        PASS [   0.905s] ( 72/118) settings-catalogue document_codec::test_encode::encode_refuses_empty_snapshot_with_surface_attribution_and_telemetry
+        PASS [   0.925s] ( 73/118) settings-catalogue declaration::test_predicates::trace_export_target_enforces_zero_rtt_rejecting_tls13_profile_presence
+        PASS [   0.821s] ( 74/118) settings-catalogue document_codec::test_import_admission::import_propagates_admission_refusal_and_refuses_unexpected_single_update_outcome
+        PASS [   0.973s] ( 75/118) settings-catalogue document_codec::test_encode::encode_refuses_embedded_secrets_and_depth_or_node_budget_overflow
+        PASS [   0.962s] ( 76/118) settings-catalogue document_codec::test_identifiers_and_values::closed_set_identifiers_and_value_objects_order_deterministically
+        PASS [   0.899s] ( 77/118) settings-catalogue document_codec::test_import::import_refuses_missing_non_string_and_unsupported_schema_versions
+        PASS [   0.953s] ( 78/118) settings-catalogue document_codec::test_import::import_refuses_empty_and_over_ceiling_bytes_before_parsing
+        PASS [   0.996s] ( 79/118) settings-catalogue document_codec::test_identifiers_and_values::document_timestamp_refuses_zero_and_admits_nonzero_values
+        PASS [   1.191s] ( 80/118) settings-catalogue declaration::test_descriptors::loopback_port_and_quorum_endpoint_count_enforce_upstream_bounds
+        PASS [   1.026s] ( 81/118) settings-catalogue document_codec::test_generators_and_fuzz::proptest_generators_and_persisted_regressions_replay_deterministically
+        PASS [   0.964s] ( 82/118) settings-catalogue document_codec::test_import::import_classifies_unexpected_root_envelope_keys_by_security_cause
+        PASS [   0.925s] ( 83/118) settings-catalogue document_codec::test_import_admission::import_preserves_inner_value_narrowing_cause_with_setting_scope_and_nonce
+        PASS [   1.137s] ( 84/118) settings-catalogue declaration::test_operational_configs::hedged_timing_peer_limits_and_worker_pools_enforce_all_bounds
+        PASS [   0.983s] ( 85/118) settings-catalogue document_codec::test_identifiers_and_values::identifier_spellings_wire_codes_presets_and_admissions_enforce_closed_sets
+        PASS [   0.962s] ( 86/118) settings-catalogue document_codec::test_import::import_refuses_malformed_json_and_non_object_roots_without_echoing_payload
+        PASS [   0.971s] ( 87/118) settings-catalogue document_codec::test_import::import_refuses_invalid_or_mismatched_kind_and_timestamp_metadata
+        PASS [   1.128s] ( 88/118) settings-catalogue declaration::test_predicates::consent_item_predicates_classify_availability_install_presence_and_setting_links
+        PASS [   0.982s] ( 89/118) settings-catalogue document_codec::test_import_admission::encode_and_import_round_trip_losslessly_with_telemetry
+        PASS [   0.887s] ( 90/118) settings-catalogue document_codec::test_import_entries::import_refuses_embedded_secrets_and_depth_or_node_overflow_in_entries
+        PASS [   1.111s] ( 91/118) settings-catalogue document_codec::test_identifiers_and_values::document_byte_ceiling_enforces_min_max_bounds_and_infallible_constructors
+        PASS [   1.187s] ( 92/118) settings-catalogue declaration::test_predicates::network_profile_projects_onto_upstream_chain_and_protocol_identifiers
+        PASS [   0.889s] ( 93/118) settings-catalogue document_codec::test_import_entries::import_refuses_forbidden_protocol_fixed_secret_unknown_oversized_and_duplicate_entry_keys
+        PASS [   0.882s] ( 94/118) settings-catalogue document_codec::test_import_entries::import_refuses_invalid_entries_array_and_entry_object_shapes
+        PASS [   0.816s] ( 95/118) settings-catalogue error::test::closed_diagnostic_identifiers_and_parameterized_descriptors_order_strictly_ascending
+        PASS [   0.713s] ( 96/118) settings-catalogue error::test::closed_diagnostic_identifiers_render_distinct_canonical_names_and_display
+        PASS [   0.619s] ( 97/118) settings-catalogue error::test_coinciding_and_context::failure_context_from_scope_derives_unscoped_and_setting_attributes_infallibly
+        PASS [   0.636s] ( 98/118) settings-catalogue error::test::refusal_kind_maps_all_sixteen_variants_to_xa04_capability_and_non_bypass_recovery
+        PASS [   0.646s] ( 99/118) settings-catalogue error::test_coinciding_and_context::coinciding_store_roots_canonicalizes_all_fifteen_distinct_pairs_and_formats_display
+        PASS [   0.661s] (100/118) settings-catalogue error::test::refusal_kind_preserves_no_side_effect_guarantee_except_storage_failure
+        PASS [   0.610s] (101/118) settings-catalogue error::test_coinciding_and_context::failure_context_try_new_admits_coherent_and_empty_metadata_with_secret_free_display
+        PASS [   0.717s] (102/118) settings-catalogue error::test_coinciding_and_context::coinciding_store_roots_try_new_refuses_every_identical_root_pair
+        PASS [   0.615s] (103/118) settings-catalogue error::test_coinciding_and_context::failure_context_try_new_refuses_setting_scope_mismatch
+        PASS [   0.499s] (104/118) settings-catalogue error::test_single_use_and_causes::single_use_recovery_input_debug_and_display_emit_descriptors_without_payload_bytes
+        PASS [   0.563s] (105/118) settings-catalogue error::test_settings_error::settings_error_try_new_refuses_post_custody_storage_recovery_and_preserves_single_use_input
+        PASS [   0.640s] (106/118) settings-catalogue error::test_coinciding_and_context::failure_context_try_new_refuses_setting_consent_item_mismatch
+        PASS [   0.520s] (107/118) settings-catalogue error::test_single_use_and_causes::single_use_recovery_input_equality_compares_bytes_in_test_and_rejects_cross_variant
+        PASS [   0.537s] (108/118) settings-catalogue error::test_settings_error_diagnostics::settings_error_consuming_extractors_recover_single_use_storage_and_parts_by_move
+        PASS [   0.657s] (109/118) settings-catalogue error::test_coinciding_and_context::failure_context_try_new_refuses_setting_store_root_mismatch
+        PASS [   0.654s] (110/118) settings-catalogue error::test_coinciding_and_context::store_root_setting_bijection_maps_all_six_roots_and_rejects_non_root_settings
+        PASS [   0.613s] (111/118) settings-catalogue error::test_settings_error::settings_error_try_new_refuses_storage_table_id_mismatch_and_preserves_single_use_input
+        PASS [   0.574s] (112/118) settings-catalogue error::test_settings_error_diagnostics::construction_error_and_reason_render_diagnostics_link_source_and_recover_input
+        PASS [   0.568s] (113/118) settings-catalogue error::test_settings_error_diagnostics::settings_error_inspection_delegates_no_side_effect_and_opaque_storage_member_downcast
+        PASS [   0.566s] (114/118) settings-catalogue error::test_single_use_and_causes::error_cause_projects_classification_partitions_local_vs_storage_and_renders_secret_free_display
+        PASS [   0.566s] (115/118) settings-catalogue error::test_settings_error_diagnostics::settings_error_source_chain_and_diagnostics_preserve_inner_errors_without_secrets_or_bypass
+        PASS [   0.580s] (116/118) settings-catalogue error::test_settings_error::settings_error_try_new_refuses_zero_recovery_storage_refusal_and_preserves_single_use_input
+        PASS [   0.635s] (117/118) settings-catalogue error::test_settings_error::settings_error_try_new_and_infallible_constructors_preserve_all_valid_variants
+        PASS [   0.575s] (118/118) settings-catalogue error::test_single_use_and_causes::single_use_recovery_input_projects_kind_descriptor_and_secret_metadata
 ────────────
-     Summary [   2.677s] 90 tests run: 90 passed, 0 skipped
+     Summary [   3.422s] 118 tests run: 118 passed, 0 skipped

@@ -107,7 +107,7 @@
 //!     - `RecordConsentTrace(RecordConsentTraceRequest { pub entries: Vec<ConsentTraceInput> })`
 //!     - `ReadConsentTrace(ReadConsentTraceRequest { pub consent_item_filter: Option<ConsentItemIdentifier>, pub setting_filter: Option<SettingIdentifier>, pub surface_filter: Option<SettingsSurfaceIdentifier>, pub max_records: u16 })`
 //!   - Closed outcome union `SettingsCatalogueOutcome` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Send + Sync + 'static`, exposing `const fn operation_kind(&self) -> SettingsCatalogueOperationKind`):
-//!     `Schema(SettingsSchemaView)`, `EffectiveSettings(EffectiveSettingsView)`, `Initialized(InitializeOrReinstallReceipt)`, `Updated(SettingMutationReceipt)`, `Reset(SettingMutationReceipt)`, `Exported(EncodedSettingsDocument)`, `Imported(SettingsSnapshotApplyReceipt)`, `RestoredBackup(SettingsSnapshotApplyReceipt)`, `StoreRootMigrationPrepared(StoreRootMigrationPlanDescriptor)`, `ConsentTraceRecorded(ConsentTraceBatchReceipt)`, and `ConsentTrace(ConsentTraceQueryView)`.
+//!     `Schema(SettingsSchemaView)`, `EffectiveSettings(EffectiveSettingsView)`, `Initialized(InitializeOrReinstallReceipt)`, `Updated(SettingMutationReceipt)`, `Reset(SettingMutationReceipt)`, `Exported(EncodedSettingsDocument)`, `Imported(SettingsSnapshotApplyReceipt)`, `RestoredBackup(SettingsSnapshotApplyReceipt)`, `StoreRootMigrationPrepared(Box<StoreRootMigrationPlanDescriptor>)`, `ConsentTraceRecorded(ConsentTraceBatchReceipt)`, and `ConsentTrace(ConsentTraceQueryView)`.
 //!   - Sole primary four-slot async entrypoint `pub fn execute_settings_catalogue<'a>(deps: &'a SettingsCatalogueDeps, params: SettingsCatalogueParams, payload: SettingsCataloguePayload) -> SettingsCatalogueFuture<'a>` matching `ExecuteSettingsCatalogueFn`:
 //!     Attaches direct secret-free `tracing` span `SETTINGS_CATALOGUE_SPAN_NAME` via `tracing::Instrument::instrument` carrying `run_key`, `stage_id`, `member_id`, `surface`, `operation`, and `schema_version`, executes the selected operation strictly through `deps`, preserves `StorageError` chains and `SettingsSingleUseRecoveryInput` move recovery infallibly across every failure, and emits a secret-free structured outcome event (`tracing::info!` on `Ok`, `tracing::warn!` on `Err`) recording `outcome`, `operation`, `surface`, write-only telemetry `duration_micros`, and closed refusal/disposition names.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]` (`catalogue::mock`), `#[derive(Default)]` `<Type>Overrides` structs and `build_<type>` builders for every owned struct and parameter struct (zero enum builders on closed-set identifiers, `SettingsCataloguePayload`, or `SettingsCatalogueOutcome`), standalone function mock `mock_execute_settings_catalogue` (`ExecuteSettingsCatalogueFn`), and stateful `test-support` collaborator wiring composing `InMemoryStoragePort` from `storage_port::port_substitute` and `ClockPortSubstitute` / `call_clock` from `clock_port::port_substitute` and [`clock_port::call`]:
@@ -271,7 +271,7 @@
 //!   Invokes `deps.call_storage` with `StorageCheckpointForm::PrepareMigration { store_root: storage_root, source_version: params.schema_version, target_version: req.target_schema_version }`, `req.fencing_token`, `StorageCheckpointRequestProduct` carrying those `table_schemas`, and move-only `SingleUseStorageCheckpointTicket` (consuming the ticket only upon durable storage custody and decoding `StorageCheckpointResponseProduct::decode_receipt`).
 //!   Then appends a `ConsentTraceOperationKind::RepointStoreRoot` audit row (`flags: req.consent_flags`) into `StorageTableId::ConsentTrace` stamped with the validated `ClockTimestampProduct`, derives paired `CommitMigration` and `RollbackCheckpoint` forms plus `StoreRootKind::relocation_mode()` (`requires_daemon_restart`), and emits a secret-free `tracing` success event.
 //!   Dependency: `deps.call_storage` and `StorageCallDeps::member` from [`storage_port::call`]; `StorageDeclaration::accepted_table_schemas`, `StorageTableSchemaForm::{store_root, schema_version, Settings, ConsentTrace}`, `StorageCheckpointRequestProduct::try_new`, `StorageCheckpointResponseProduct::decode_receipt`, `StorageCheckpointInvocationInputs`, and `StorageCheckpointForm::{PrepareMigration, CommitMigration, RollbackCheckpoint}` from [`storage_port::declaration`]; `StoreRootKind::relocation_mode` from [`platform_paths_port::declaration`]; `AdmittedSettingsSnapshot::try_new` from [`crate::admission`]; `EncodedSettingsDocument::try_new` from [`crate::document_codec`]; `tracing`.
-//!   Outcome: returns `Ok(SettingsCatalogueOutcome::StoreRootMigrationPrepared(StoreRootMigrationPlanDescriptor))`.
+//!   Outcome: returns `Ok(SettingsCatalogueOutcome::StoreRootMigrationPrepared(Box<StoreRootMigrationPlanDescriptor>))`.
 //!
 //! Branches (`execute_settings_catalogue` — `RecordConsentTrace` and `ReadConsentTrace`):
 //! - `BRANCH-CATALOGUE-RECORD-CONSENT-TRACE-REFUSED`: Condition: `payload` is `RecordConsentTrace(req)` and `params.presence_proof` is `Some(SettingsSingleUseRecoveryInput::StoreRootMigrationTicket(_))` (unconditionally refused regardless of whether any entry requires local presence so the move-only migration ticket is never dropped), `req.entries` is empty or exceeds `MAX_CONSENT_TRACE_BATCH_SIZE` (`16`), any entry has `entry.consent_item().requires_local_presence() && entry.flags().acted` while caller lacks `ControlPrincipalWithLocalPresence` (`!params.authority_tier.satisfies_required_tier(IpcCallerAuthorityTier::ControlPrincipalWithLocalPresence)`, `params.confirmation_surface.is_none()`, or `params.presence_proof.is_none()`), OR `params.presence_proof` is `Some(SettingsSingleUseRecoveryInput::PresenceConfirmationNonce(wrapper))` and `ValidatedPresenceConfirmationNonce::try_new` refuses `wrapper` (`ST-03`, `ST-05`, `ST-08`, `SI-19`, `SI-20`).
@@ -297,3 +297,62 @@
     doc = "- [`clock_port::port_substitute`]",
     doc = "- [`storage_port::port_substitute`]"
 )]
+
+mod codec;
+mod codec_backup;
+mod execute;
+mod identifiers;
+mod interface;
+mod interface_requests;
+mod interface_types;
+mod ops_consent;
+mod ops_documents;
+mod ops_migration_and_consent;
+mod ops_mutate_and_docs;
+mod ops_read_and_init;
+mod storage_backup_and_trace;
+mod storage_ops;
+mod storage_write;
+mod values;
+
+pub use execute::execute_settings_catalogue;
+pub use interface::*;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_deps;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_receipts;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_requests;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_views;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_consent;
+#[cfg(test)]
+mod test_dispatch_and_read;
+#[cfg(test)]
+mod test_documents_and_restore;
+#[cfg(test)]
+mod test_identifiers_and_values;
+#[cfg(test)]
+mod test_init_and_mutations;
+#[cfg(test)]
+mod test_migration_and_consent;
+#[cfg(test)]
+mod test_mutations;
+#[cfg(test)]
+mod test_read_ops;
+#[cfg(test)]
+mod test_restore;
+#[cfg(test)]
+mod test_storage_errors;
+#[cfg(test)]
+mod test_values;
