@@ -49,7 +49,7 @@ use super::{
     build_inspect_contract_staging_artifact_payload,
 };
 
-/// Covers: SI-05, PR-04, BRANCH-INVOKE-ATOMIC-WRITE-FRESH-TARGET-CONFLICT-OR-IDEMPOTENT-MATCH, BRANCH-INVOKE-ATOMIC-WRITE-FRESH-STAGED-AND-RENAMED
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-ATOMIC-WRITE-FRESH-TARGET-CONFLICT-OR-IDEMPOTENT-MATCH, BRANCH-INVOKE-ATOMIC-WRITE-FRESH-STAGED-AND-RENAMED
 /// Contract: Fresh AtomicTempThenRenameWrite stages and renames into place, converges idempotently on identical CreateOrIdempotentMatch payloads, refuses divergent CreateOrIdempotentMatch payloads and existing Directory targets with ValueRefusal and intact input recovery.
 /// Arrange: ConfigurationStore substitute with CreateOrIdempotentMatch write plan admitting a SingleUseWrapper, one committed directory path, and one regular file path.
 /// Act: write new regular file, replay identical payload, attempt divergent payload, and attempt write onto existing directory.

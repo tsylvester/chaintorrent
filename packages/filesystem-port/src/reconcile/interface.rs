@@ -67,7 +67,7 @@ pub type ReconcileFilesystemStageFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-REGISTERED-MEMBER-AND-OUTCOME-METADATA-ONLY-DEBUG
+/// // Covers: XA-03@v2, BRANCH-REGISTERED-MEMBER-AND-OUTCOME-METADATA-ONLY-DEBUG
 /// // Contract: FilesystemReconcileRegisteredMember formats declaration metadata alone via Debug without requiring Debug on dyn IFilesystemPort or leaking private adapter state.
 /// // Arrange: a non-Debug IFilesystemPort implementer holding a private sentinel string paired with a FilesystemDeclaration.
 /// // Act: wrap both in FilesystemReconcileRegisteredMember and format via std::fmt::Debug.
@@ -186,7 +186,7 @@ pub struct ReconcileFilesystemStageParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-DIRECTIVE-OPERATION-AND-RESUME-PROJECTION
+/// // Covers: XA-03@v2, BRANCH-DIRECTIVE-OPERATION-AND-RESUME-PROJECTION
 /// // Contract: FilesystemReconcileDirective maps each mutating variant to its FilesystemOperationKind and projects AtomicWrite onto either optional_override_staging_key or derived_prior_staging_key.
 /// // Arrange: one AtomicWrite directive without override key and one with an explicit override key, plus two distinct StagingTempKeyDescriptors.
 /// // Act: query operation_kind() and convert both directives via into_resume_directive.

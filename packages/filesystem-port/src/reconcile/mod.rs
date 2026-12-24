@@ -16,8 +16,6 @@
 //! Requirements:
 //! - `XA-03@v2`
 //!
-//! Coupled: `crate::port_substitute`
-//!
 //! Architectural surface and owned types (with zero shared word prefix or suffix across every closed enum's variants and zero `Default` on production types):
 //! - Data-only settlement slot and observation framing constants (encoding objective filesystem settlement facts with zero stored error objects, zero error strings, zero error codes, and zero raw secret bytes):
 //!   - `FILESYSTEM_SETTLED_OUTPUT_SLOT_INDEX` (`0_u16`, canonical single `SettledOutputSlot` index recorded in `IdempotencyOutcomeRecord` for committed mutating filesystem operations) and `FILESYSTEM_OUTCOME_FACT_FRAME_VERSION` (`1_u8`, nonzero leading additive frame-version byte on data-only output-slot and observed-settlement fact buffers, reserving `0_u8` so zero-filled buffers never alias a valid version).

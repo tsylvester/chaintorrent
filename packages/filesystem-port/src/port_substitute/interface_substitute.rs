@@ -129,7 +129,7 @@ pub struct SubstituteFromSubjectFactoryParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05, PR-04, BRANCH-SETUP-VALID, BRANCH-DERIVE-SAME-SCOPE-HANDLE-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-INSPECT-SNAPSHOT
+/// // Covers: SI-05@v2, PR-04@v2, BRANCH-SETUP-VALID, BRANCH-DERIVE-SAME-SCOPE-HANDLE-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-INSPECT-SNAPSHOT
 /// // Contract: FilesystemPortSubstitute initializes via try_new, derives a same-scope handle over the shared store, transitions service state, and projects a secret-free snapshot.
 /// // Arrange: default ConfigurationStore FilesystemPortSubstituteConstructorParams and a same-scope declaration for derive_same_scope_handle.
 /// // Act: construct the substitute, derive a same-scope handle, transition to PreEffectIoUnavailable, and inspect the snapshot.

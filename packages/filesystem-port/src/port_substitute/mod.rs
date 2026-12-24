@@ -12,8 +12,6 @@
 //! - `SI-05@v2`
 //! - `PR-04@v2`
 //!
-//! Coupled: `crate::reconcile`
-//!
 //! Architectural surface and owned types in `interface.rs`, `mod.rs`, and `mock.rs` (with zero shared word prefix or suffix across every closed enum's variants, zero `Default` on non-mock types, and zero per-function return wrapper on port methods):
 //! - Content-integrity, staging-truncation, and host-environment constants:
 //!   - `SUBSTITUTE_INTEGRITY_KEY_BYTES` (`32_usize`, fixed `256`-bit `SecretFormDescriptor::WrappingKey` byte width required by `FilesystemPortSubstitute` and `FilesystemSubstituteSubjectFactory`) and `SUBSTITUTE_CONTENT_INTEGRITY_CUSTOMIZATION` (`b"chaintorrent.filesystem-substitute.integrity.v1"`, non-empty `47`-byte `NIST SP 800-185` `KMAC256` customization tag within `MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH` (`256`) from [`boundary_wrappers::secret_wrapper`] isolating per-file `64`-byte `KeyedDigest` content-integrity tags).

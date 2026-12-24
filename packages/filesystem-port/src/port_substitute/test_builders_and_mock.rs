@@ -70,7 +70,7 @@ use super::{
     build_transition_filesystem_substitute_state_payload, mock_run_filesystem_port_contract,
 };
 
-/// Covers: SI-05, PR-04, BRANCH-TEST-SUPPORT-SUBSTITUTE-BUILDERS-AND-FUNCTION-MOCK
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-TEST-SUPPORT-SUBSTITUTE-BUILDERS-AND-FUNCTION-MOCK
 /// Contract: every build_* builder produces valid default and override-customized instances and mock_run_filesystem_port_contract implements RunFilesystemPortContractFn returning Ok(FilesystemPortContractReport).
 /// Arrange: default and override inputs for substitute, factory, fixture, and runner builders plus function pointer typed as RunFilesystemPortContractFn.
 /// Act: invoke every builder and poll mock_run_filesystem_port_contract.

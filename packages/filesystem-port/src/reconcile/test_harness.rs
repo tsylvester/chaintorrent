@@ -1,9 +1,7 @@
-//! Thread-isolated `tracing` capture harness and `IdempotencyStorePortSubstitute` fixture helpers for [`super`] unit tests.
+//! `IdempotencyStorePortSubstitute` fixture helpers for [`super`] unit tests.
 
 use std::collections::BTreeMap;
-use std::fmt::Debug;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::Arc;
 
 use boundary_wrappers::idempotency_primitives::{InputFingerprint, StageIdempotencyKey};
 use idempotency_store_port::call::{
@@ -27,12 +25,6 @@ use idempotency_store_port::port_substitute::{
     build_advance_substitute_clock_params, build_advance_substitute_clock_payload,
     build_idempotency_store_port_substitute,
 };
-use tracing::dispatcher::Dispatch;
-use tracing::field::{Field, Visit};
-use tracing::level_filters::LevelFilter;
-use tracing::span::{Attributes, Id, Record};
-use tracing::subscriber::Interest;
-use tracing::{Event, Metadata, Subscriber};
 
 use crate::declaration::{FilesystemDeclaration, FilesystemIdentifier};
 use crate::port::IFilesystemPort;
@@ -137,143 +129,4 @@ pub(super) fn build_deps_with_port(
         filesystem_members: Some(BTreeMap::from([(FilesystemIdentifier::Os, member)])),
         idempotency_store: Some(store_deps),
     })
-}
-
-#[derive(Clone, Debug)]
-pub(super) struct CapturedSpan {
-    pub(super) name: String,
-    pub(super) fields: BTreeMap<String, String>,
-}
-
-#[derive(Clone, Debug, Default)]
-pub(super) struct CapturedTelemetry {
-    pub(super) spans: Vec<CapturedSpan>,
-    pub(super) events: Vec<BTreeMap<String, String>>,
-}
-
-#[derive(Default)]
-struct FieldMapVisitor {
-    fields: BTreeMap<String, String>,
-}
-
-impl Visit for FieldMapVisitor {
-    fn record_u64(&mut self, field: &Field, value: u64) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_string());
-    }
-
-    fn record_i64(&mut self, field: &Field, value: i64) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_string());
-    }
-
-    fn record_bool(&mut self, field: &Field, value: bool) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_string());
-    }
-
-    fn record_str(&mut self, field: &Field, value: &str) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_owned());
-    }
-
-    fn record_debug(&mut self, field: &Field, value: &dyn Debug) {
-        self.fields
-            .insert(field.name().to_owned(), format!("{value:?}"));
-    }
-}
-
-struct IdleSubscriber;
-
-impl Subscriber for IdleSubscriber {
-    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
-        Interest::sometimes()
-    }
-
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        false
-    }
-
-    fn max_level_hint(&self) -> Option<LevelFilter> {
-        Some(LevelFilter::TRACE)
-    }
-
-    fn new_span(&self, _span: &Attributes<'_>) -> Id {
-        Id::from_u64(1)
-    }
-
-    fn record(&self, _span: &Id, _values: &Record<'_>) {}
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-    fn event(&self, _event: &Event<'_>) {}
-    fn enter(&self, _span: &Id) {}
-    fn exit(&self, _span: &Id) {}
-}
-
-struct ThreadCaptureSubscriber {
-    next_id: AtomicU64,
-    captured: Arc<Mutex<CapturedTelemetry>>,
-}
-
-impl Subscriber for ThreadCaptureSubscriber {
-    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
-        Interest::always()
-    }
-
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        true
-    }
-
-    fn max_level_hint(&self) -> Option<LevelFilter> {
-        Some(LevelFilter::TRACE)
-    }
-
-    fn new_span(&self, span: &Attributes<'_>) -> Id {
-        let mut visitor = FieldMapVisitor::default();
-        span.record(&mut visitor);
-        self.captured
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .spans
-            .push(CapturedSpan {
-                name: span.metadata().name().to_owned(),
-                fields: visitor.fields,
-            });
-        let id = self.next_id.fetch_add(1, Ordering::Relaxed);
-        Id::from_u64(id)
-    }
-
-    fn record(&self, _span: &Id, _values: &Record<'_>) {}
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-
-    fn event(&self, event: &Event<'_>) {
-        let mut visitor = FieldMapVisitor::default();
-        event.record(&mut visitor);
-        self.captured
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .events
-            .push(visitor.fields);
-    }
-
-    fn enter(&self, _span: &Id) {}
-    fn exit(&self, _span: &Id) {}
-}
-
-static GLOBAL_ANCHOR: OnceLock<()> = OnceLock::new();
-
-pub(super) fn capture_telemetry<T, F: FnOnce() -> T>(f: F) -> (T, CapturedTelemetry) {
-    let _ = GLOBAL_ANCHOR.get_or_init(|| {
-        let _ = tracing::dispatcher::set_global_default(Dispatch::new(IdleSubscriber));
-    });
-    let captured = Arc::new(Mutex::new(CapturedTelemetry::default()));
-    let subscriber = ThreadCaptureSubscriber {
-        next_id: AtomicU64::new(1),
-        captured: Arc::clone(&captured),
-    };
-    let value = tracing::dispatcher::with_default(&Dispatch::new(subscriber), || {
-        tracing::callsite::rebuild_interest_cache();
-        f()
-    });
-    let telemetry = captured.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    (value, telemetry)
 }

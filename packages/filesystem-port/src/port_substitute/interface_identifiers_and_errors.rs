@@ -35,7 +35,7 @@ pub const SUBSTITUTE_PARTIAL_STAGING_TRUNCATED_BYTES: usize = 1;
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-CLOSED-SET-ORDER
+/// // Covers: SI-05@v2, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-CLOSED-SET-ORDER
 /// // Contract: FilesystemSubstituteDomain orders strictly in ascending ALL and wire_code order and round-trips canonical snake-case names and nonzero wire codes.
 /// // Arrange: FilesystemSubstituteDomain::ALL collected from reverse order.
 /// // Act: sort via BTreeSet and round-trip every variant through try_from_name and try_from_wire_code.
@@ -88,7 +88,7 @@ pub type FilesystemSubstituteDomainSubstituteAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05, PR-04, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-CLOSED-SET-ORDER
+/// // Covers: SI-05@v2, PR-04@v2, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-CLOSED-SET-ORDER
 /// // Contract: FilesystemSubstituteState orders all eight states in strictly ascending ALL and wire_code order (1..=8) with round-tripping snake-case spellings.
 /// // Arrange: FilesystemSubstituteState::ALL reversed.
 /// // Act: sort through BTreeSet and round-trip endpoints via try_from_name and try_from_wire_code.

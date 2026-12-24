@@ -9,6 +9,7 @@ use boundary_wrappers::single_use_wrapper::{
     PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial,
     SingleUseWrapperConstructorParamsOverrides, build_single_use_wrapper,
 };
+use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     AtomicTargetReplacementPolicy, AtomicWriteFormDescriptorOverrides,
@@ -34,7 +35,7 @@ use crate::port::{
     build_filesystem_target_path, build_filesystem_write_payload,
 };
 
-use super::test_harness::{assert_pre_custody_member_error, capture_telemetry, poll_ready};
+use super::test_harness::{assert_pre_custody_member_error, poll_ready};
 use super::{
     FilesystemPortSubstituteConstructorParamsOverrides, FilesystemSubstituteState,
     SubstituteFilesystemMemberError, TransitionFilesystemSubstituteStateParamsOverrides,
@@ -43,10 +44,10 @@ use super::{
     build_transition_filesystem_substitute_state_payload,
 };
 
-/// Covers: SI-05, PR-04, BRANCH-INVOKE-OUTER-PRE-EFFECT-IO-UNAVAILABLE, BRANCH-INVOKE-OUTER-PRE-EFFECT-PRINCIPAL-DENIED, BRANCH-INVOKE-OUTER-DEADLINE-ELAPSED-BEFORE-EFFECT
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-OUTER-PRE-EFFECT-IO-UNAVAILABLE@v2, BRANCH-INVOKE-OUTER-PRE-EFFECT-PRINCIPAL-DENIED@v2, BRANCH-INVOKE-OUTER-DEADLINE-ELAPSED-BEFORE-EFFECT@v2
 /// Contract: outer-edge pre-effect states (PreEffectIoUnavailable, PreEffectPrincipalAccessDenied, DeadlineElapsedBeforeEffect) refuse invocation without mutating state, recover all single-use and custody-secret wrappers by move, and emit span and setting-named telemetry.
 /// Arrange: ConfigurationStore substitute with a single-use AtomicWrite plan transitioned through PreEffectIoUnavailable, PreEffectPrincipalAccessDenied, and DeadlineElapsedBeforeEffect.
-/// Act: invoke IFilesystemPort::invoke in each outer-edge state inside capture_telemetry.
+/// Act: invoke IFilesystemPort::invoke in each outer-edge state, arming telemetry capture via telemetry_capture::capture::arm on DeadlineElapsedBeforeEffect.
 /// Assert: each state returns its exact disposition and downcastable member error with intact recovered SingleUseWrapper, and DeadlineElapsedBeforeEffect emits span "filesystem_substitute_invoke" plus "plan_params.call_deadline_millis".
 #[test]
 fn outer_pre_effect_states_refuse_recover_inputs_and_emit_telemetry() {
@@ -197,27 +198,28 @@ fn outer_pre_effect_states_refuse_recover_inputs_and_emit_telemetry() {
             TransitionFilesystemSubstituteStatePayloadOverrides,
         ),
     );
-    let (err_deadline, telemetry) = capture_telemetry(|| {
-        poll_ready(sub.invoke(
-            call_params,
-            build_filesystem_port_call_payload(FilesystemPortCallPayloadOverrides {
-                idempotency_key: Some(key),
-                optional_fencing_token: Some(Some(FencingToken::initial())),
-                envelope: Some(FilesystemInvocationEnvelope::Fresh(
-                    build_filesystem_fresh_input(FilesystemFreshInputOverrides {
-                        target_path: Some(target_path),
-                        optional_write_payload: Some(Some(wp)),
-                        optional_single_use_token: Some(Some(FilesystemSingleUseToken::Wrapper(
-                            su_dl,
-                        ))),
-                        ..Default::default()
-                    }),
-                )),
-                ..Default::default()
-            }),
-        ))
-        .expect_err("DeadlineElapsedBeforeEffect refuses call")
+    let guard = arm(ArmCaptureParams {
+        targets: vec!["filesystem_port::port_substitute".to_owned()],
+        max_records: 16,
     });
+    let err_deadline = poll_ready(sub.invoke(
+        call_params,
+        build_filesystem_port_call_payload(FilesystemPortCallPayloadOverrides {
+            idempotency_key: Some(key),
+            optional_fencing_token: Some(Some(FencingToken::initial())),
+            envelope: Some(FilesystemInvocationEnvelope::Fresh(
+                build_filesystem_fresh_input(FilesystemFreshInputOverrides {
+                    target_path: Some(target_path),
+                    optional_write_payload: Some(Some(wp)),
+                    optional_single_use_token: Some(Some(FilesystemSingleUseToken::Wrapper(su_dl))),
+                    ..Default::default()
+                }),
+            )),
+            ..Default::default()
+        }),
+    ))
+    .expect_err("DeadlineElapsedBeforeEffect refuses call");
+    let telemetry = guard.finish();
 
     // Assert
     let expected_ctx = FilesystemStageErrorContext::new(FilesystemStageErrorContextNewParams {
@@ -308,14 +310,12 @@ fn outer_pre_effect_states_refuse_recover_inputs_and_emit_telemetry() {
     );
     assert!(telemetry.spans.iter().any(|s| {
         s.name == "filesystem_substitute_invoke"
-            && s.fields.get("substitute_state").map(String::as_str)
-                == Some("deadline_elapsed_before_effect")
+            && s.field("substitute_state") == Some("deadline_elapsed_before_effect")
     }));
     assert!(
         telemetry
             .events
             .iter()
-            .any(|e| e.get("setting").map(String::as_str)
-                == Some("plan_params.call_deadline_millis"))
+            .any(|e| e.field("setting") == Some("plan_params.call_deadline_millis"))
     );
 } // outer_pre_effect_states_refuse_recover_inputs_and_emit_telemetry

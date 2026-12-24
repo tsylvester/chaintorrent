@@ -10,6 +10,7 @@ use protocol_products::merkle_commitment::{
     MerkleCodecKind, MerkleObjectRole, MerkleRootForm, MerkleRootProductConstructorParamsOverrides,
     MerkleRootView, build_ct_merkle_512_root, build_merkle_root_product,
 };
+use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     AtomicTargetReplacementPolicy, AtomicWriteFormDescriptorOverrides, ContentShardingLayout,
@@ -38,7 +39,7 @@ use crate::port::{
     build_filesystem_target_path, build_filesystem_write_payload, build_scoped_relative_path,
 };
 
-use super::test_harness::{assert_pre_custody_member_error, capture_telemetry, poll_ready};
+use super::test_harness::{assert_pre_custody_member_error, poll_ready};
 use super::{
     ClearSubstituteEntryAnomalyParamsOverrides, ClearSubstituteEntryAnomalyPayloadOverrides,
     FilesystemPortSubstituteConstructorParamsOverrides, FilesystemSubstituteEntryAnomaly,
@@ -48,7 +49,7 @@ use super::{
     build_seed_substitute_entry_anomaly_params, build_seed_substitute_entry_anomaly_payload,
 };
 
-/// Covers: SI-05, PR-04, BRANCH-INVOKE-EXECUTION-CONTEXT-OR-ACCEPTANCE-REFUSAL, BRANCH-INVOKE-RECEIPT-DECODE-BOUND-OR-CROSS-SLOT-REFUSAL, BRANCH-INVOKE-ANOMALY-OR-ANCESTOR-KIND-REFUSAL
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-EXECUTION-CONTEXT-OR-ACCEPTANCE-REFUSAL@v2, BRANCH-INVOKE-RECEIPT-DECODE-BOUND-OR-CROSS-SLOT-REFUSAL@v2, BRANCH-INVOKE-ANOMALY-OR-ANCESTOR-KIND-REFUSAL@v2
 /// Contract: IFilesystemPort::invoke refuses ResumeByKey on ReadOnly stages, cross-scope/acceptance mismatches, stage-ceiling and Merkle root disagreements, seeded anomalies, and file-as-directory ancestor conflicts with ValueRefusal and intact input recovery.
 /// Arrange: ConfigurationStore and PlaintextCasStore substitutes with valid and violating payloads, seeded SymbolicLinkOrReparsePoint anomaly, and a regular file blocking a child path.
 /// Act: invoke IFilesystemPort::invoke across each violation class.
@@ -168,24 +169,27 @@ fn invoke_refuses_context_acceptance_receipt_bounds_anomalies_and_ancestor_confl
             40
         ])),
     });
-    let (err_ceiling, ceiling_telemetry) = capture_telemetry(|| {
-        poll_ready(sub.invoke(
-            write_call_params,
-            build_filesystem_port_call_payload(FilesystemPortCallPayloadOverrides {
-                idempotency_key: Some(key),
-                optional_fencing_token: Some(Some(FencingToken::initial())),
-                envelope: Some(FilesystemInvocationEnvelope::Fresh(
-                    build_filesystem_fresh_input(FilesystemFreshInputOverrides {
-                        target_path: Some(file_path.clone()),
-                        optional_write_payload: Some(Some(oversized_wp)),
-                        ..Default::default()
-                    }),
-                )),
-                ..Default::default()
-            }),
-        ))
-        .expect_err("payload > write_form.max_payload_bytes refused")
+    let ceiling_guard = arm(ArmCaptureParams {
+        targets: vec!["filesystem_port::port_substitute".to_owned()],
+        max_records: 16,
     });
+    let err_ceiling = poll_ready(sub.invoke(
+        write_call_params,
+        build_filesystem_port_call_payload(FilesystemPortCallPayloadOverrides {
+            idempotency_key: Some(key),
+            optional_fencing_token: Some(Some(FencingToken::initial())),
+            envelope: Some(FilesystemInvocationEnvelope::Fresh(
+                build_filesystem_fresh_input(FilesystemFreshInputOverrides {
+                    target_path: Some(file_path.clone()),
+                    optional_write_payload: Some(Some(oversized_wp)),
+                    ..Default::default()
+                }),
+            )),
+            ..Default::default()
+        }),
+    ))
+    .expect_err("payload > write_form.max_payload_bytes refused");
+    let ceiling_telemetry = ceiling_guard.finish();
 
     let ct_root_a = build_ct_merkle_512_root(CtMerkle512RootConstructorParamsOverrides {
         bytes: Some([0x11_u8; MERKLE_ROOT_BYTE_LENGTH]),
@@ -429,7 +433,7 @@ fn invoke_refuses_context_acceptance_receipt_bounds_anomalies_and_ancestor_confl
         ceiling_telemetry
             .events
             .iter()
-            .any(|e| e.get("setting").map(String::as_str) == Some("write_form.max_payload_bytes"))
+            .any(|e| e.field("setting") == Some("write_form.max_payload_bytes"))
     );
     assert_pre_custody_member_error(
         err_merkle,

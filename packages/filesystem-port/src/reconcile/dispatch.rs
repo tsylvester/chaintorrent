@@ -322,7 +322,7 @@ async fn execute_reconcile(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-RECONCILE-UNSELECTED-FILESYSTEM-MEMBER
+/// // Covers: XA-03@v2, BRANCH-RECONCILE-UNSELECTED-FILESYSTEM-MEMBER@v2
 /// // Contract: reconcile_filesystem_stage refuses an unselected FilesystemIdentifier ahead of store reclamation or filesystem I/O with PreReclamationRefusal.
 /// // Arrange: empty ReconcileFilesystemStageDeps plus default ConfigurationStore reconcile params and payload.
 /// // Act: invoke reconcile_filesystem_stage and poll the returned sendable future to completion.

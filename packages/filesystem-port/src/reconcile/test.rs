@@ -205,7 +205,7 @@ impl IIdempotencyStorePort for NoEffectStoreWrapper {
     }
 }
 
-/// Covers: XA-03, BRANCH-RECONCILE-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v2, BRANCH-RECONCILE-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-CLOSED-SET-ORDER
 /// Contract: Every closed reconcile identifier enum maps distinct canonical snake-case names and strictly ascending nonzero wire codes matching ALL and BTreeSet order, round-trips via try_from_name/TryFrom<&str> and try_from_wire_code/TryFrom<u8>, and refuses unknown names and zero/out-of-range wire codes with typed domain errors.
 /// Arrange: all five closed reconcile identifier ALL slices alongside unknown names and invalid wire codes (0 and max+1).
 /// Act: inspect name(), wire_code(), try_from_name, TryFrom<&str>, try_from_wire_code, TryFrom<u8>, and BTreeSet ordering across all five domains, plus framing width constants.
@@ -366,7 +366,7 @@ fn closed_reconcile_identifiers_round_trip_refuse_unknowns_and_order_determinist
     );
 } // closed_reconcile_identifiers_round_trip_refuse_unknowns_and_order_deterministically
 
-/// Covers: XA-03, BRANCH-RECONCILE-DISPOSITION-ESCALATION-FLAG, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v2, BRANCH-RECONCILE-DISPOSITION-ESCALATION-FLAG, BRANCH-CLOSED-SET-ORDER
 /// Contract: FilesystemReconcileDisposition::requires_operator_escalation returns true solely on UnresolvableEscalationRequired, and ReconcileFilesystemStageParams and FilesystemTargetProbeSummary order deterministically in BTreeSet.
 /// Arrange: all four FilesystemReconcileDisposition variants, two ReconcileFilesystemStageParams differing in store namespace, and two FilesystemTargetProbeSummary values differing in probe_state.
 /// Act: evaluate requires_operator_escalation across all four dispositions and insert both ordered struct pairs into BTreeSet in reverse order.

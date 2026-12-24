@@ -1,96 +1,179 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.15s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
 ────────────
- Nextest run ID dd937d2f-4b45-4f99-b103-0540585edc2a with nextest profile: measure
-    Starting 89 tests across 1 binary
-        PASS [   0.847s] ( 1/89) signature-port acceptance::test_stage_and_slot_refusals::accept_signature_forms_denies_pq_rotation_and_migration_authority_outside_mldsa87
-        PASS [   0.849s] ( 2/89) signature-port acceptance::test_custody_verify_and_message_refusals::accept_signature_forms_refuses_invalid_signing_custody_forms
-        PASS [   0.919s] ( 3/89) signature-port acceptance::test::input_and_emitted_output_forms_project_operation_scheme_and_inheritance
-        PASS [   0.925s] ( 4/89) signature-port call::test::sign_call_input_projects_forms_and_recovers_single_use_material
-        PASS [   0.932s] ( 5/89) signature-port call::test_consumer_contract::consumer_contract_runner_refuses_invalid_preconditions_and_keypair_fixtures
-        PASS [   0.962s] ( 6/89) signature-port acceptance::test_stage_and_slot_refusals::accept_signature_forms_refuses_mismatched_or_unaccepted_signing_key_forms
-        PASS [   0.985s] ( 7/89) signature-port acceptance::test_bindings_and_provenance::accept_signature_forms_refuses_incompatible_protocol_form_bindings
-        PASS [   1.043s] ( 8/89) signature-port acceptance::test_bindings_and_provenance::accept_signature_forms_enforces_s40_composite_component_provenance_and_bidirectional_non_reuse
-        PASS [   1.046s] ( 9/89) signature-port acceptance::test_ordering_and_success::closed_set_enums_and_ordered_bundles_follow_canonical_derived_ord
-        PASS [   1.046s] (10/89) signature-port acceptance::test_stage_and_slot_refusals::accept_signature_forms_refuses_scheme_disallowed_for_layer
-        PASS [   1.058s] (11/89) signature-port acceptance::test::persistent_custody_form_projects_secret_form_and_omits_single_use_form
-        PASS [   1.057s] (12/89) signature-port call::test::closed_set_and_ordered_bundles_satisfy_canonical_total_order
-        PASS [   1.059s] (13/89) signature-port acceptance::test_stage_and_slot_refusals::accept_signature_forms_refuses_disallowed_context_policy_for_layer_and_scheme
-        PASS [   1.155s] (14/89) signature-port acceptance::test_custody_verify_and_message_refusals::accept_signature_forms_refuses_verify_slot_and_message_transcript_mismatches
-        PASS [   1.160s] (15/89) signature-port call::test_call_dispatch::call_signature_refuses_operation_and_slot_form_mismatches_before_port_delegation
-        PASS [   1.161s] (16/89) signature-port acceptance::test_ordering_and_success::accept_signature_forms_admits_valid_sign_stage_with_single_use_custody_and_composite_provenance
-        PASS [   1.161s] (17/89) signature-port acceptance::test::single_use_custody_form_projects_single_use_and_optional_secret_form
-        PASS [   1.171s] (18/89) signature-port call::test::verify_call_input_projects_explicit_verifying_key_forms_and_no_recovery
-        PASS [   1.173s] (19/89) signature-port call::test::debug_formatting_emits_sorted_member_keys_and_omits_secret_bytes
-        PASS [   1.174s] (20/89) signature-port call::test_call_execution::call_signature_surfaces_member_errors_intact_with_downcast_recovery_and_telemetry
-        PASS [   1.175s] (21/89) signature-port acceptance::test::composition_refusal_display_is_secret_free_and_source_is_none_across_all_variants
-        PASS [   1.190s] (22/89) signature-port call::test_call_dispatch::call_signature_refuses_unselected_identifier_preserving_single_use_and_telemetry
-        PASS [   1.207s] (23/89) signature-port acceptance::test_stage_and_slot_refusals::accept_signature_forms_refuses_collaborator_set_mismatch
-        PASS [   1.261s] (24/89) signature-port call::test_contract_diagnostics::standalone_function_mocks_and_builders_return_valid_defaults
-        PASS [   1.271s] (25/89) signature-port acceptance::test_bindings_and_provenance::accept_signature_forms_refuses_zero_oversized_and_signer_mismatched_provenance
-        PASS [   1.275s] (26/89) signature-port acceptance::test_ordering_and_success::accept_signature_forms_admits_valid_secp256k1_verify_stage_with_explicit_verifying_key
-        PASS [   1.362s] (27/89) signature-port call::test_consumer_contract::consumer_contract_runner_passes_across_pq_composite_secp256k1_and_nist_members
-        PASS [   1.362s] (28/89) signature-port call::test_contract_diagnostics::contract_identifiers_fixture_debug_and_violation_diagnostics_are_exact_and_secret_free
-        PASS [   0.808s] (29/89) signature-port declaration::test::identifiers_round_trip_spellings_and_nonzero_wire_codes_and_refuse_unknowns
-        PASS [   0.860s] (30/89) signature-port declaration::test::closed_sets_and_ordered_records_ascend_deterministically
-        PASS [   1.785s] (31/89) signature-port call::test_call_execution::call_signature_executes_send_sign_and_verify_futures_and_emits_info_telemetry
-        PASS [   0.785s] (32/89) signature-port declaration::test_infallible_plan_and_declaration::infallible_member_declaration_new_projects_all_eight_scheme_forms_without_matching_member_identifier
-        PASS [   1.856s] (33/89) signature-port call::test::call_output_projects_operation_emitted_form_and_scheme_id
-        PASS [   0.924s] (34/89) signature-port declaration::test_eip712_message_bounds::eip712_default_builder_and_proptest_generators_cover_exact_32_byte_and_single_fault_bounds
-        PASS [   0.843s] (35/89) signature-port declaration::test_infallible_plan_and_declaration::non_empty_context_bounds_policy_bounds_exclusions_and_infallible_stage_plan_new_hold
-        PASS [   0.832s] (36/89) signature-port declaration::test_layers_and_descriptors::layer_role_admits_exact_declared_schemes_per_layer
-        PASS [   0.908s] (37/89) signature-port declaration::test_eip712_message_bounds::eip712_digest_message_product_enforces_exact_32_byte_width_on_try_new_and_decode
-        PASS [   0.779s] (38/89) signature-port declaration::test_malformed_single_use::malformed_single_use_signing_material_generator_refuses_all_fourteen_forms
-        PASS [   0.877s] (39/89) signature-port declaration::test_layers_and_descriptors::layer_context_replay_and_secret_material_policies_hold
-        PASS [   0.889s] (40/89) signature-port declaration::test_layers_and_descriptors::form_descriptors_project_static_metadata_inheritance_and_boundary_admissions
-        PASS [   0.783s] (41/89) signature-port declaration::test_public_product_digests::public_products_compute_domain_separated_and_chunked_kmac256_digests_and_refuse_invalid_params
-        PASS [   0.790s] (42/89) signature-port declaration::test_plan_declaration_and_conformance::stage_plan_params_enforce_context_replay_and_s40_exclusion_bounds
-        PASS [   1.994s] (43/89) signature-port acceptance::test_stage_and_slot_refusals::accept_signature_forms_refuses_operation_mismatch
-        PASS [   1.081s] (44/89) signature-port call::test_producer_contract::producer_contract_runner_refuses_invalid_preconditions_and_keypair_fixtures
-        PASS [   0.803s] (45/89) signature-port declaration::test_scheme_bounds::byte_width_bounds_validate_intervals_and_membership
-        PASS [   0.968s] (46/89) signature-port declaration::test_layers_and_descriptors::replay_binding_projects_modes_and_enforces_layer_and_nonzero_rotation_invariants
-        PASS [   0.871s] (47/89) signature-port declaration::test_narrowed_slots_and_plan_forms::narrowed_closed_sets_and_scheme_declaration_forms_ascend_deterministically
-        PASS [   0.782s] (48/89) signature-port declaration::test_scheme_bounds::scheme_collaborator_isolation_and_discrete_key_widths_hold_across_all_eight_schemes
-        PASS [   0.790s] (49/89) signature-port declaration::test_signing_key_and_single_use::signing_key_and_single_use_keyed_digest_commit_recovery_and_slot_dispatch_hold
-        PASS [   0.903s] (50/89) signature-port declaration::test_public_products::public_products_try_new_refuse_violated_domain_invariants
-        PASS [   0.922s] (51/89) signature-port declaration::test_plan_declaration_and_conformance::member_declaration_validates_strictly_by_scheme_id_without_matching_member_identifier
-        PASS [   0.919s] (52/89) signature-port declaration::test_public_products::public_products_encode_inspect_decode_and_refuse_malformed_wire_frames
-        PASS [   0.937s] (53/89) signature-port declaration::test_plan_declaration_and_conformance::conformance_runner_replays_regressions_detects_violations_and_passes_all_forms_and_fuzz_fixtures
-        PASS [   0.949s] (54/89) signature-port declaration::test_narrowed_slots_and_plan_forms::input_slots_narrow_for_sign_and_verify_and_round_trip_spellings_and_widenings
-        PASS [   1.277s] (55/89) signature-port call::test_producer_contract::producer_contract_runner_passes_across_pq_composite_and_classical_members
-        PASS [   0.833s] (56/89) signature-port error::test::error_identifiers_admit_every_declared_name_via_try_from_name_and_try_from_str
-        PASS [   0.929s] (57/89) signature-port declaration::test_signing_key_and_single_use::signing_key_and_single_use_material_encode_inspect_decode_and_render_secret_free
-        PASS [   0.867s] (58/89) signature-port error::test::error_identifiers_admit_every_declared_u8_wire_code_via_try_from_wire_code_and_try_from_u8
-        PASS [   0.847s] (59/89) signature-port error::test::error_identifiers_map_every_variant_to_distinct_canonical_snake_case_spellings
-        PASS [   0.782s] (60/89) signature-port error::test::error_identifiers_refuse_zero_and_out_of_range_u8_wire_codes
-        PASS [   0.814s] (61/89) signature-port error::test::error_identifiers_refuse_unrecognized_names_under_each_owning_domain
-        PASS [   0.756s] (62/89) signature-port error::test_classifications_and_order::closed_set_error_identifiers_are_strictly_ascending_under_ord_and_wire_code
-        PASS [   0.771s] (63/89) signature-port error::test_classifications_and_order::signature_disposition_narrows_exhaustively_and_projects_pre_effect_spellings_and_widening
-        PASS [   0.709s] (64/89) signature-port error::test_equality_and_diagnostics::signature_error_outer_equality_matches_refusal_details_opaque_boundary_and_signing_material
-        PASS [   0.745s] (65/89) signature-port error::test_diagnostics_and_build_error::validation_reason_and_build_error_format_secret_free_and_recover_signing_material
-        PASS [   0.753s] (66/89) signature-port error::test_diagnostics_and_build_error::signature_error_debug_and_display_emit_identifier_spellings_and_zero_secret_bytes
-        PASS [   0.927s] (67/89) signature-port error::test::error_identifiers_map_every_variant_to_distinct_nonzero_u8_wire_codes
-        PASS [   1.350s] (68/89) signature-port declaration::test_signing_key_and_single_use::signing_key_try_new_refuses_violated_key_and_s40_invariants
-        PASS [   0.832s] (69/89) signature-port error::test_classifications_and_order::refusal_detail_and_error_cause_project_exact_closed_kinds
-        PASS [   0.727s] (70/89) signature-port error::test_infallible_new::new_constructs_verify_errors_across_every_verify_slot_and_cause
-        PASS [   0.808s] (71/89) signature-port error::test_equality_and_diagnostics::signature_error_outer_equality_detects_mismatches_across_metadata_cause_and_secret_bytes
-        PASS [   0.725s] (72/89) signature-port error::test_try_new_and_recovery::try_new_admits_valid_member_source_and_refusal_detail_configurations
-        PASS [   0.743s] (73/89) signature-port error::test_projections_and_downcast::signature_error_projects_metadata_and_exhaustive_safe_recovery_actions
-        PASS [   0.900s] (74/89) signature-port error::test_classifications_and_order::signature_disposition_gates_single_use_recovery_to_pre_effect_dispositions
-        PASS [   0.701s] (75/89) signature-port error::test_try_new_and_recovery::try_new_refuses_single_use_signing_material_on_non_recoverable_dispositions
-        PASS [   0.687s] (76/89) signature-port port::test_dynamic_dispatch::isignature_port_dispatches_dynamically_across_ref_box_and_arc_for_all_eight_schemes
-        PASS [   0.804s] (77/89) signature-port error::test_infallible_new::new_constructs_sign_without_recovery_errors_across_every_sign_cause
-        PASS [   0.835s] (78/89) signature-port error::test_infallible_new::new_constructs_sign_pre_effect_errors_infallibly_and_preserves_signing_material
-        PASS [   0.798s] (79/89) signature-port error::test_projections_and_downcast::signature_error_inspects_and_recovers_single_use_signing_material_at_most_once
-        PASS [   0.788s] (80/89) signature-port error::test_projections_and_downcast::signature_error_preserves_opaque_member_source_downcasting_and_refusal_detail_separation
-        PASS [   0.729s] (81/89) signature-port error::test_try_new_and_recovery::try_new_refuses_single_use_signing_material_on_verify_operation
-        PASS [   0.764s] (82/89) signature-port error::test_try_new_and_recovery::try_new_refuses_disallowed_input_slots_for_sign_and_verify_operations
-        PASS [   0.704s] (83/89) signature-port port::test_payload_and_builders::port_builders_align_defaults_and_partial_overrides_across_schemes_layers_and_commitments
-        PASS [   0.739s] (84/89) signature-port error::test_try_new_and_recovery::try_new_refuses_single_use_signing_material_on_replayed_or_already_claimed_refusals
-        PASS [   0.735s] (85/89) signature-port error::test_try_new_and_recovery::try_new_refuses_unselected_identifier_mismatch_and_preserves_signing_material
-        PASS [   0.630s] (86/89) signature-port port::test_refusal_and_recovery::isignature_port_fails_closed_with_whole_errors_opaque_downcast_and_single_use_recovery
-        PASS [   0.641s] (87/89) signature-port port::test_payload_and_builders::sign_and_verify_types_satisfy_send_sync_static_and_form_descriptor_only_debug
-        PASS [   6.781s] (88/89) signature-port call::test_consumer_contract::consumer_contract_runner_detects_and_shrinks_acceptance_bounds_and_refusal_violations
-        PASS [  18.041s] (89/89) signature-port call::test_producer_contract::producer_contract_runner_detects_and_synchronously_shrinks_output_violations
+ Nextest run ID d502cbec-47b7-42d7-b277-ee110b00304e with nextest profile: measure
+    Starting 172 tests across 1 binary
+        PASS [   0.910s] (  1/172) filesystem-port acceptance::test_refusal_diagnostics::filesystem_composition_refusal_display_renders_canonical_secret_free_diagnostics
+        PASS [   0.910s] (  2/172) filesystem-port acceptance::test_received_slots::accept_filesystem_stage_refuses_single_use_form_mismatch
+        PASS [   0.913s] (  3/172) filesystem-port acceptance::test::accept_filesystem_stage_refuses_permission_form_not_admitted
+        PASS [   0.913s] (  4/172) filesystem-port acceptance::test_deployment_merkle_and_scopes::accept_filesystem_stage_admits_identity_partitioned_custody_secret_single_use_and_saga_legs
+        PASS [   0.912s] (  5/172) filesystem-port acceptance::test_received_slots::accept_filesystem_stage_refuses_deployment_id_form_mismatch
+        PASS [   0.965s] (  6/172) filesystem-port acceptance::test_received_slots::accept_filesystem_stage_refuses_secret_payload_form_mismatch
+        PASS [   0.974s] (  7/172) filesystem-port acceptance::test::accept_filesystem_stage_refuses_atomic_write_form_not_admitted
+        PASS [   1.014s] (  8/172) filesystem-port acceptance::test_finality_and_admitted::accept_filesystem_stage_refuses_unadmitted_crash_repetition_policy
+        PASS [   1.041s] (  9/172) filesystem-port acceptance::test_deployment_merkle_and_scopes::accept_filesystem_stage_refuses_staging_temp_scope_mismatch
+        PASS [   1.042s] ( 10/172) filesystem-port acceptance::test::accept_filesystem_stage_refuses_incompatible_path_forms_for_operations
+        PASS [   1.042s] ( 11/172) filesystem-port acceptance::test::accept_filesystem_stage_refuses_io_bytes_exceeding_member_ceiling
+        PASS [   1.042s] ( 12/172) filesystem-port acceptance::test_refusal_and_support::filesystem_composition_refusal_returns_none_for_stage_wide_variants
+        PASS [   1.042s] ( 13/172) filesystem-port acceptance::test_received_slots::accept_filesystem_stage_refuses_principal_permission_form_mismatch
+        PASS [   1.046s] ( 14/172) filesystem-port acceptance::test::accept_filesystem_stage_refuses_deadline_exceeding_member_ceiling
+        PASS [   1.064s] ( 15/172) filesystem-port acceptance::test_deployment_merkle_and_scopes::accept_filesystem_stage_refuses_single_use_deployment_form_disagreement
+        PASS [   1.064s] ( 16/172) filesystem-port acceptance::test_deployment_merkle_and_scopes::accept_filesystem_stage_refuses_invalid_execution_scope_for_operation
+        PASS [   1.064s] ( 17/172) filesystem-port acceptance::test::accept_filesystem_stage_refuses_holder_scope_mismatch
+        PASS [   1.064s] ( 18/172) filesystem-port acceptance::test_received_slots::accept_filesystem_stage_refuses_atomic_write_form_mismatch
+        PASS [   1.063s] ( 19/172) filesystem-port acceptance::test_refusal_and_support::filesystem_composition_refusal_projects_offending_slot_for_slot_attributable_variants
+        PASS [   1.064s] ( 20/172) filesystem-port acceptance::test::accept_filesystem_stage_refuses_path_form_not_admitted
+        PASS [   1.064s] ( 21/172) filesystem-port acceptance::test::accept_filesystem_stage_refuses_single_use_form_not_admitted
+        PASS [   1.064s] ( 22/172) filesystem-port acceptance::test_finality_and_admitted::accept_filesystem_stage_admits_plaintext_cas_ct_merkle_atomic_write
+        PASS [   1.064s] ( 23/172) filesystem-port acceptance::test_deployment_merkle_and_scopes::accept_filesystem_stage_refuses_merkle_root_form_mismatch
+        PASS [   1.076s] ( 24/172) filesystem-port acceptance::test_received_slots::accept_filesystem_stage_refuses_invalid_received_target_path_form
+        PASS [   1.078s] ( 25/172) filesystem-port acceptance::test::accept_filesystem_stage_refuses_operation_not_admitted
+        PASS [   1.082s] ( 26/172) filesystem-port acceptance::test_received_slots::accept_filesystem_stage_refuses_principal_id_form_mismatch
+        PASS [   1.093s] ( 27/172) filesystem-port acceptance::test_received_slots::accept_filesystem_stage_refuses_target_path_form_mismatch
+        PASS [   1.098s] ( 28/172) filesystem-port acceptance::test_finality_and_admitted::accept_filesystem_stage_refuses_finality_not_admitted
+        PASS [   1.160s] ( 29/172) filesystem-port acceptance::test::accept_filesystem_stage_refuses_non_directory_permission_on_ensure_scoped_directory
+        PASS [   1.162s] ( 30/172) filesystem-port acceptance::test_finality_and_admitted::accept_filesystem_stage_refuses_nested_compensable_finality_on_saga_legs
+        PASS [   1.164s] ( 31/172) filesystem-port acceptance::test_received_slots::accept_filesystem_stage_refuses_memory_only_secret_persistence
+        PASS [   1.195s] ( 32/172) filesystem-port acceptance::test_refusal_and_support::test_support_builders_and_mock_accept_filesystem_stage_align_with_declarations
+        PASS [   0.906s] ( 33/172) filesystem-port acceptance::test_refusal_diagnostics::filesystem_composition_refusal_source_returns_none_for_local_variants
+        PASS [   0.784s] ( 34/172) filesystem-port call::test_consumer_and_support::consumer_contract_catches_rejected_accepted_inputs_unaccepted_admissions_and_recovery_defects
+        PASS [   0.814s] ( 35/172) filesystem-port call::test_acceptance_and_resume::call_filesystem_refuses_resume_atomic_write_descriptor_mismatch
+        PASS [   0.779s] ( 36/172) filesystem-port call::test_single_use_and_merkle::call_filesystem_refuses_malformed_or_disagreeing_merkle_root_product_and_recovers_wrappers
+        PASS [   0.801s] ( 37/172) filesystem-port call::test_consumer_and_support::consumer_contract_detects_malformed_product_admissions_and_verifies_conformant_ports
+        PASS [   0.915s] ( 38/172) filesystem-port call::test_acceptance_and_resume::call_filesystem_projects_slot_attributable_acceptance_refusal_and_recovers_wrappers
+        PASS [   0.855s] ( 39/172) filesystem-port call::test_consumer_deadline::consumer_contract_admits_operational_member_deadline_expiry_at_min_deadline
+        PASS [   0.985s] ( 40/172) filesystem-port call::test::call_filesystem_refuses_resume_by_key_on_read_only_stage
+        PASS [   0.985s] ( 41/172) filesystem-port call::test::call_filesystem_refuses_invalid_execution_context_and_recovers_single_use_wrapper
+        PASS [   0.846s] ( 42/172) filesystem-port call::test_receipts_and_post_invoke::call_filesystem_refuses_oversized_fresh_and_resume_write_payloads
+        PASS [   0.851s] ( 43/172) filesystem-port call::test_support_builders::test_support_builders_mock_port_and_function_mocks_satisfy_contracts
+        PASS [   0.890s] ( 44/172) filesystem-port call::test_producer_contract::producer_contract_detects_call_failures_and_verifies_conformant_fresh_and_resume_plans
+        PASS [   0.890s] ( 45/172) filesystem-port call::test_post_invoke_and_errors::call_filesystem_dispatches_fresh_and_resume_by_key_envelopes_to_conformant_success
+        PASS [   0.856s] ( 46/172) filesystem-port declaration::test::closed_identifier_enums_order_strictly_with_all_and_wire_codes
+        PASS [   0.989s] ( 47/172) filesystem-port call::test_acceptance_and_resume::call_filesystem_preserves_stage_wide_composition_refusal_and_recovers_wrappers
+        PASS [   0.792s] ( 48/172) filesystem-port declaration::test_atomic_write::atomic_write_form_descriptor_enforces_all_permission_secret_custody_and_merkle_invariants
+        PASS [   1.065s] ( 49/172) filesystem-port call::test::call_filesystem_refuses_unselected_identifier_and_recovers_wrappers
+        PASS [   0.935s] ( 50/172) filesystem-port call::test_consumer_deadline::consumer_contract_fails_closed_on_invalid_min_deadline_failures_and_upper_deadline_expiry
+        PASS [   0.913s] ( 51/172) filesystem-port call::test_receipts_and_post_invoke::call_filesystem_refuses_malformed_identity_partition_product_and_recovers_wrappers
+        PASS [   0.924s] ( 52/172) filesystem-port call::test_producer_contract::producer_contract_refuses_invalid_preconditions_and_unadmitted_plans
+        PASS [   0.946s] ( 53/172) filesystem-port call::test_consumer_and_support::consumer_contract_refuses_invalid_preconditions_and_unadmitted_plans
+        PASS [   1.091s] ( 54/172) filesystem-port acceptance::test_refusal_diagnostics::filesystem_composition_refusal_source_exposes_declaration_error
+        PASS [   0.937s] ( 55/172) filesystem-port call::test_post_invoke_and_errors::call_filesystem_propagates_port_invoke_error_unchanged
+        PASS [   0.901s] ( 56/172) filesystem-port declaration::test::parameterized_enums_and_ordered_structs_order_by_variant_and_declared_fields
+        PASS [   0.274s] ( 57/172) filesystem-port declaration::test_finality_and_slots::finality_declaration_enforces_wiring_and_post_effect_refusal_rules
+        PASS [   1.040s] ( 58/172) filesystem-port call::test_telemetry::call_filesystem_emits_duration_canonical_refusal_identifiers_and_governed_settings
+        PASS [   1.046s] ( 59/172) filesystem-port call::test_single_use_and_merkle::call_filesystem_refuses_malformed_or_divergent_single_use_deployment_id_and_recovers_token
+        PASS [   1.058s] ( 60/172) filesystem-port call::test_post_invoke_and_errors::filesystem_call_validation_error_formats_secret_free_diagnostics_and_delegates_sources
+        PASS [   1.146s] ( 61/172) filesystem-port call::test_post_invoke_and_errors::call_filesystem_audits_post_invoke_output_conformance_with_operation_disposition
+        PASS [   1.193s] ( 62/172) filesystem-port call::test_producer_contract::closed_set_contract_identifiers_and_runner_errors_order_and_format_cleanly
+        PASS [   1.229s] ( 63/172) filesystem-port declaration::test::scope_operation_permission_persistence_and_effect_predicates_classify_all_variants
+        PASS [   0.522s] ( 64/172) filesystem-port declaration::test_paths_and_writes::derive_merkle_shard_path_projects_lowercase_hex_prefixes_for_both_layouts
+        PASS [   0.780s] ( 65/172) filesystem-port error::test::closed_error_identifiers_refuse_unrecognized_names_fail_closed
+        PASS [   0.764s] ( 66/172) filesystem-port error::test_construction_and_proptest::filesystem_error_infallible_new_constructs_every_typed_failure_arm_without_runtime_checks
+        PASS [   0.795s] ( 67/172) filesystem-port error::test::filesystem_disposition_classifies_pre_custody_recovery_eligibility
+        PASS [   0.786s] ( 68/172) filesystem-port error::test_construction_and_proptest::test_support_builders_and_proptest_strategies_emit_valid_error_domain_values
+        PASS [   0.870s] ( 69/172) filesystem-port error::test_construction_and_proptest::construction_error_exposes_reason_source_secret_free_formatting_equality_and_unconsumed_extraction
+        PASS [   1.025s] ( 70/172) filesystem-port declaration::test_error_and_support::test_support_builders_and_seeded_proptest_strategies_emit_valid_descriptors_and_declarations
+        PASS [   1.010s] ( 71/172) filesystem-port declaration::test_finality_and_slots::input_slot_forms_enforce_path_permission_memory_only_and_cross_slot_agreement
+        PASS [   1.757s] ( 72/172) filesystem-port declaration::test_declaration::filesystem_declaration_enforces_single_scope_confinement_bounds_and_operation_requirements
+        PASS [   1.054s] ( 73/172) filesystem-port declaration::test_paths_and_writes::path_form_descriptor_validates_depths_scopes_merkle_layouts_and_staging_scopes
+        PASS [   1.867s] ( 74/172) filesystem-port declaration::test::all_thirteen_identifiers_round_trip_known_names_and_wire_codes_and_refuse_unknowns
+        PASS [   1.044s] ( 75/172) filesystem-port declaration::test_plan_and_declaration::stage_plan_params_enforce_scope_effect_write_policy_io_bytes_and_deadline_bounds
+        PASS [   1.024s] ( 76/172) filesystem-port error::test::closed_error_identifier_enums_order_strictly_with_all_and_wire_codes
+        PASS [   1.027s] ( 77/172) filesystem-port error::test::closed_error_identifiers_refuse_zero_and_out_of_range_wire_codes
+        PASS [   1.023s] ( 78/172) filesystem-port error::test_construction_and_proptest::construction_reason_formats_all_variants_and_surfaces_stage_context_source
+        PASS [   1.055s] ( 79/172) filesystem-port error::test_construction_and_proptest::filesystem_error_try_new_refuses_recovered_inputs_on_replayed_or_already_claimed_refusals
+        PASS [   0.828s] ( 80/172) filesystem-port error::test_context_and_recovery::stage_error_context_refuses_non_ct_merkle_512_root_on_plaintext_cas_store
+        PASS [   1.100s] ( 81/172) filesystem-port error::test_construction_and_proptest::filesystem_error_try_new_refuses_recovered_inputs_on_post_custody_dispositions_and_preserves_inputs
+        PASS [   1.162s] ( 82/172) filesystem-port error::test::closed_error_identifiers_round_trip_canonical_names_and_wire_codes
+        PASS [   1.006s] ( 83/172) filesystem-port error::test_context_and_recovery::stage_error_context_admits_valid_scopes_and_formats_secret_free_diagnostics
+        PASS [   1.169s] ( 84/172) filesystem-port error::test::filesystem_refusal_kind_enforces_disposition_matrix_and_recovery_eligibility
+        PASS [   1.048s] ( 85/172) filesystem-port error::test_context_and_recovery::stage_error_context_refuses_fencing_token_without_idempotency_key
+        PASS [   0.778s] ( 86/172) filesystem-port error::test_context_and_recovery::stage_error_context_refuses_principal_id_outside_identity_partitioned_scopes
+        PASS [   1.271s] ( 87/172) filesystem-port declaration::test_plan_and_declaration::stage_plan_derive_input_fingerprint_enforces_bounds_and_frames_injective_transcript
+        PASS [   1.059s] ( 88/172) filesystem-port error::test_context_and_recovery::stage_error_context_infallible_new_constructs_every_scope_and_operation_combination
+        PASS [   1.364s] ( 89/172) filesystem-port declaration::test_declaration::output_form_descriptor_projects_fields_and_exact_slot_inheritance_provenance
+        PASS [   0.996s] ( 90/172) filesystem-port error::test_context_and_recovery::stage_error_context_refuses_merkle_root_outside_content_addressed_scopes
+        PASS [   1.353s] ( 91/172) filesystem-port declaration::test_finality_and_slots::compensable_wiring_descriptor_enforces_exact_finalizer_and_compensation_legs
+        PASS [   1.370s] ( 92/172) filesystem-port declaration::test_error_and_support::declaration_error_formats_secret_free_diagnostics_and_delegates_idempotency_source
+        PASS [   1.083s] ( 93/172) filesystem-port error::test_context_and_recovery::stage_error_context_refuses_fencing_token_on_read_only_operation
+        PASS [   1.318s] ( 94/172) filesystem-port declaration::test_paths_and_writes::staging_temp_key_descriptor_refuses_saga_run_and_formats_bounded_fenced_filenames
+        PASS [   0.931s] ( 95/172) filesystem-port error::test_context_and_recovery::stage_error_context_refuses_saga_run_idempotency_key
+        PASS [   1.376s] ( 96/172) filesystem-port error::test::filesystem_refusal_detail_and_error_cause_project_kinds_and_format_secret_free
+        PASS [   0.758s] ( 97/172) filesystem-port error::test_error_and_support::filesystem_error_debug_and_display_render_identifiers_and_form_descriptors_without_secret_bytes
+        PASS [   0.807s] ( 98/172) filesystem-port error::test_error_and_support::filesystem_error_extracts_recovered_inputs_directly_and_via_into_parts_retaining_member_source
+        PASS [   0.941s] ( 99/172) filesystem-port error::test_error_and_support::filesystem_error_member_source_downcast_returns_none_for_non_matching_error_type
+        PASS [   0.848s] (100/172) filesystem-port error::test_error_and_support::filesystem_error_outer_equality_matches_opaque_member_sources_and_compares_outer_fields
+        PASS [   0.761s] (101/172) filesystem-port error::test_error_and_support::filesystem_error_try_new_refuses_post_effect_dispositions_on_pre_effect_refusals_and_recovers_inputs
+        PASS [   0.783s] (102/172) filesystem-port error::test_narrowed_subsets::parameterized_closed_sets_order_by_variant_sequence_and_single_field_deltas
+        PASS [   0.880s] (103/172) filesystem-port error::test_recovered_inputs::recovered_inputs_debug_and_display_emit_only_form_descriptors_without_secret_bytes
+        PASS [   1.060s] (104/172) filesystem-port error::test_error_and_support::filesystem_error_member_source_exposes_error_source_and_downcasts_matching_type
+        PASS [   0.827s] (105/172) filesystem-port error::test_recovered_inputs::recovered_inputs_refuses_oversized_single_use_wrappers_and_preserves_all_unconsumed
+        PASS [   0.996s] (106/172) filesystem-port error::test_narrowed_subsets::narrowed_closed_subsets_order_strictly_with_all_and_widen_preserving_spellings
+        PASS [   0.840s] (107/172) filesystem-port error::test_recovered_inputs::recovered_inputs_refuses_vacuous_all_empty_bundle
+        PASS [   0.960s] (108/172) filesystem-port error::test_recovered_inputs::recovered_inputs_equality_compares_wrappers_and_distinguishes_divergent_material
+        PASS [   0.815s] (109/172) filesystem-port port::test_context_and_outputs::read_entry_enforces_directory_and_regular_file_permission_length_and_custody_invariants
+        PASS [   1.102s] (110/172) filesystem-port error::test_error_and_support::filesystem_error_try_new_refuses_ambiguous_disposition_on_settled_refusals_and_recovers_inputs
+        PASS [   1.052s] (111/172) filesystem-port error::test_error_and_support::filesystem_error_try_new_refuses_non_value_refusal_on_receipt_form_and_recovers_inputs
+        PASS [   1.042s] (112/172) filesystem-port error::test_recovered_inputs::recovered_inputs_admits_bounded_wrappers_and_decomposes_by_move
+        PASS [   0.838s] (113/172) filesystem-port port::test_diagnostics_and_support::port_error_and_fresh_input_error_surface_sources_slot_attributions_and_recovered_inputs
+        PASS [   0.850s] (114/172) filesystem-port port::test::closed_port_identifiers_round_trip_canonical_names_and_wire_codes
+        PASS [   0.830s] (115/172) filesystem-port port::test_envelopes::fresh_input_refuses_memory_only_read_and_recovers_wrappers_across_error_and_valid_paths
+        PASS [   0.969s] (116/172) filesystem-port error::test_recovered_inputs::recovered_inputs_from_stage_inputs_constructs_every_non_empty_arm_infallibly
+        PASS [   0.838s] (117/172) filesystem-port port::test_envelopes::resume_input_enforces_byte_and_merkle_invariants_and_envelope_projects_custody
+        PASS [   3.146s] (118/172) filesystem-port error::test_recovered_inputs::recovered_inputs_refuses_oversized_deployment_ids_and_preserves_all_unconsumed
+        PASS [   3.378s] (119/172) filesystem-port error::test_error_and_support::filesystem_error_refusal_detail_inspectors_return_detail_and_none_for_member_source
+        PASS [   2.674s] (120/172) filesystem-port port::test_paths::scoped_relative_path_refuses_empty_and_oversized_byte_lengths
+        PASS [   2.520s] (121/172) filesystem-port port::test_paths::scoped_relative_path_reserves_leading_tmp_and_exposes_valid_inspectors
+        PASS [   2.303s] (122/172) filesystem-port port::test_write_and_port_output::filesystem_output_enforces_form_agreement_and_dispatches_via_boxed_port
+        PASS [   2.208s] (123/172) filesystem-port port_substitute::test_invoke_writes_and_lifecycle::fresh_atomic_write_stages_renames_converges_idempotently_and_refuses_conflicts
+        PASS [   2.230s] (124/172) filesystem-port port_substitute::test_invoke_crash_and_resume::crash_staging_and_resume_by_key_promote_or_refuse_deterministically
+        PASS [   3.045s] (125/172) filesystem-port port::test_diagnostics_and_support::test_support_port_builders_and_proptest_strategies_generate_valid_instances
+        PASS [   2.208s] (126/172) filesystem-port port_substitute::test_invoke_provisional_and_post_commit::provisional_finalize_compensate_remove_and_post_commit_failures_behave_deterministically
+        PASS [   3.052s] (127/172) filesystem-port port::test_diagnostics_and_support::boundary_payloads_envelopes_and_outputs_format_metadata_only_and_compare_cleanly
+        PASS [   2.276s] (128/172) filesystem-port port_substitute::test::closed_sets_and_ordered_records_preserve_canonical_ord
+        PASS [   2.477s] (129/172) filesystem-port port::test_paths::target_path_constructs_all_five_arms_and_projects_descriptors_and_merkle_shards
+        PASS [   2.232s] (130/172) filesystem-port port_substitute::test_fixture_controller::fixture_controller_enforces_staging_and_corruption_invariants
+        PASS [   2.262s] (131/172) filesystem-port port_substitute::test::debug_display_is_secret_free_and_error_source_delegates_intact
+        PASS [   2.277s] (132/172) filesystem-port port_substitute::test::closed_identifiers_round_trip_refuse_unknowns_and_project_observation_kind
+        PASS [   2.213s] (133/172) filesystem-port port_substitute::test_invoke_dir_and_read::ensure_scoped_directory_and_read_committed_entry_enforce_custody_and_integrity
+        PASS [   3.018s] (134/172) filesystem-port port::test_inputs::fresh_and_resume_directives_project_exact_operation_kinds
+        PASS [   2.239s] (135/172) filesystem-port port_substitute::test_builders_and_mock::builders_and_function_mock_construct_valid_instances
+        PASS [   2.373s] (136/172) filesystem-port port::test_paths::target_path_refuses_invalid_form_excess_relative_depth_and_staging_scope_mismatch
+        PASS [   3.039s] (137/172) filesystem-port port::test_envelopes::fresh_input_validates_received_slot_forms_and_attributes_offending_slots
+        PASS [   3.088s] (138/172) filesystem-port port::test::closed_port_identifiers_refuse_unknown_names_and_wire_codes
+        PASS [   2.884s] (139/172) filesystem-port port::test_inputs::single_use_token_projects_descriptor_formats_metadata_only_and_compares_constant_time
+        PASS [   2.214s] (140/172) filesystem-port port_substitute::test_invoke_intake_and_reads::invoke_refuses_context_acceptance_receipt_bounds_anomalies_and_ancestor_conflicts
+        PASS [   3.111s] (141/172) filesystem-port port::test::closed_port_identifiers_and_received_slot_descriptors_order_canonically
+        PASS [   2.742s] (142/172) filesystem-port port::test_inputs::write_payload_refuses_public_bytes_exceeding_absolute_maximum
+        PASS [   2.327s] (143/172) filesystem-port port::test_write_and_port_output::atomic_write_outcome_enforces_byte_bounds_and_single_use_receipt_agreement
+        PASS [   2.191s] (144/172) filesystem-port port_substitute::test_port_contract::port_contract_passes_all_ten_checks_against_filesystem_port_substitute
+        PASS [   2.881s] (145/172) filesystem-port port::test_inputs::write_payload_evaluates_persistence_and_byte_bounds_and_extracts_secret_wrappers
+        PASS [   2.542s] (146/172) filesystem-port port::test_paths::scoped_relative_path_refuses_empty_oversized_traversal_trailing_and_excess_depth_segments
+        PASS [   2.214s] (147/172) filesystem-port port_substitute::test_invoke_outer_states::outer_pre_effect_states_refuse_recover_inputs_and_emit_telemetry
+        PASS [   3.065s] (148/172) filesystem-port port::test_context_and_outputs::payload_validates_execution_context_derives_staging_key_and_recovers_inputs
+        PASS [   2.540s] (149/172) filesystem-port port::test_paths::scoped_relative_path_refuses_forbidden_separators_and_control_bytes
+        PASS [   0.477s] (150/172) filesystem-port port_substitute::test_setup_control_and_fixture::control_methods_enforce_same_scope_confinement_and_share_virtual_store
+        PASS [   0.494s] (151/172) filesystem-port reconcile::test::closed_reconcile_identifiers_round_trip_refuse_unknowns_and_order_deterministically
+        PASS [   0.519s] (152/172) filesystem-port port_substitute::test_setup_control_and_fixture::setup_and_from_subject_factory_enforce_integrity_key_invariants
+        PASS [   0.575s] (153/172) filesystem-port port_substitute::test_port_contract::port_contract_surfaces_baseline_collaborator_and_protocol_violations
+        PASS [   0.576s] (154/172) filesystem-port port_substitute::test_port_contract::port_contract_rejects_out_of_bounds_sample_count_and_zero_timestamp
+        PASS [   0.616s] (155/172) filesystem-port port_substitute::test_setup_control_and_fixture::subject_factory_partitions_host_environments_and_reports_host_snapshots
+        PASS [   0.619s] (156/172) filesystem-port reconcile::test_projections_and_errors::success_projections_and_metadata_only_formatting_never_leak_secrets
+        PASS [   0.620s] (157/172) filesystem-port reconcile::test_pre_reclamation::primary_acceptance_directive_custody_and_outcome_form_refusals_block_reclamation
+        PASS [   0.622s] (158/172) filesystem-port reconcile::test_error_classification::reconcile_error_disposition_classifies_every_variant_and_underlying_disposition
+        PASS [   0.626s] (159/172) filesystem-port reconcile::test_error_classification::reconcile_error_source_downcast_recovery_formatting_and_equality
+        PASS [   0.665s] (160/172) filesystem-port reconcile::test::disposition_escalation_flag_and_ordered_structs_behave_deterministically
+        PASS [   0.669s] (161/172) filesystem-port reconcile::test_pre_reclamation::companion_probe_and_staging_cleanup_plan_refusals_block_reclamation
+        PASS [   0.671s] (162/172) filesystem-port reconcile::test_store_resume::store_resume_errors_surface_verbatim_without_touching_filesystem_port
+        PASS [   0.679s] (163/172) filesystem-port reconcile::test_projections_and_errors::directive_projects_all_five_operations_and_staging_key_selection
+        PASS [   0.679s] (164/172) filesystem-port reconcile::test_resume_and_no_effect::resume_port_converged_transfers_claim_once_custody_and_rejects_mismatched_output
+        PASS [   0.682s] (165/172) filesystem-port reconcile::test_projections_and_errors::test_support_builders_and_function_mock_produce_valid_aligned_values
+        PASS [   0.683s] (166/172) filesystem-port reconcile::test_pre_reclamation::unselected_filesystem_member_refuses_before_store_or_port_io
+        PASS [   0.683s] (167/172) filesystem-port reconcile::test_resume_and_no_effect::resume_port_failures_retain_store_custody_and_classify_retry_vs_escalation
+        PASS [   0.686s] (168/172) filesystem-port reconcile::test_store_resume::settled_replay_short_circuits_and_stale_lapsed_token_pin_fails_closed
+        PASS [   0.687s] (169/172) filesystem-port reconcile::test_pre_reclamation::read_only_and_invalid_execution_contexts_are_rejected_pre_reclamation
+        PASS [   0.689s] (170/172) filesystem-port reconcile::test_post_reclamation::target_probe_errors_and_conflicts_fail_closed_preserving_custody
+        PASS [   0.694s] (171/172) filesystem-port reconcile::test_post_reclamation::target_probe_converged_short_circuit_cleans_staging_and_settles_merkle_summary
+        PASS [   0.696s] (172/172) filesystem-port reconcile::test_resume_and_no_effect::no_effect_observed_cleans_staging_encodes_16_byte_fact_and_releases_single_use_inputs
 ────────────
-     Summary [  18.889s] 89 tests run: 89 passed, 0 skipped
+     Summary [   6.932s] 172 tests run: 172 passed, 0 skipped

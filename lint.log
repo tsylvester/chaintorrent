@@ -1,2 +1,7 @@
-    Checking clock-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\clock-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.49s
+    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-operator-escalation-port-telemetry\packages\telemetry-capture)
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-operator-escalation-port-telemetry\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-operator-escalation-port-telemetry\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-operator-escalation-port-telemetry\packages\protocol-products)
+    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-operator-escalation-port-telemetry\packages\idempotency-store-port)
+    Checking filesystem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-operator-escalation-port-telemetry\packages\filesystem-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 19.54s

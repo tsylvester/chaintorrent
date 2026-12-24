@@ -18,6 +18,7 @@ use protocol_products::credential_forms::IssuanceSecretFormDescriptor;
 use protocol_products::intent_and_voucher_forms::{
     ClaimVoucherFormDescriptor, SignedIntentFormDescriptor,
 };
+use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::acceptance::FilesystemCompositionRefusal;
 use crate::declaration::{
@@ -33,7 +34,7 @@ use crate::port::{
 };
 
 use super::test::{ScriptedFilesystemPort, poll_ready};
-use super::test_harness::{build_deps_with_port, capture_telemetry};
+use super::test_harness::build_deps_with_port;
 use super::{
     FilesystemNoEffectSettlementPolicy, FilesystemReconcileContextError,
     FilesystemReconcileDirective, FilesystemReconcileError, ReconcileFilesystemStageDepsOverrides,
@@ -42,10 +43,10 @@ use super::{
     build_reconcile_filesystem_stage_payload, reconcile_filesystem_stage,
 };
 
-/// Covers: XA-03, BRANCH-RECONCILE-UNSELECTED-FILESYSTEM-MEMBER
+/// Covers: XA-03@v2, BRANCH-RECONCILE-UNSELECTED-FILESYSTEM-MEMBER@v2
 /// Contract: reconcile_filesystem_stage refuses unregistered filesystem identifiers before touching the idempotency store or filesystem port and emits an error outcome tracing event with duration_millis = 0.
 /// Arrange: empty ReconcileFilesystemStageDeps plus default params and payload.
-/// Act: invoke reconcile_filesystem_stage inside capture_telemetry.
+/// Act: arm telemetry capture via telemetry_capture::capture::arm and invoke reconcile_filesystem_stage.
 /// Assert: returns Err(UnselectedFilesystemIdentifier { identifier: Os }) and records the filesystem_stage_reconcile span and outcome=err event with duration_millis=0.
 #[test]
 fn unselected_filesystem_member_refuses_before_store_or_port_io() {
@@ -59,8 +60,12 @@ fn unselected_filesystem_member_refuses_before_store_or_port_io() {
     );
 
     // Act
-    let (result, telemetry) =
-        capture_telemetry(|| poll_ready(reconcile_filesystem_stage(&deps, params, payload)));
+    let guard = arm(ArmCaptureParams {
+        targets: vec!["filesystem_port::reconcile".to_owned()],
+        max_records: 16,
+    });
+    let result = poll_ready(reconcile_filesystem_stage(&deps, params, payload));
+    let telemetry = guard.finish();
 
     // Assert
     assert_eq!(
@@ -75,40 +80,19 @@ fn unselected_filesystem_member_refuses_before_store_or_port_io() {
         .find(|s| s.name == "filesystem_stage_reconcile")
         .expect("filesystem_stage_reconcile span recorded");
     assert_eq!(
-        reconcile_span
-            .fields
-            .get("run_key_scope")
-            .map(String::as_str),
+        reconcile_span.field("run_key_scope"),
         Some("stage_execution")
     );
     assert_eq!(
-        reconcile_span
-            .fields
-            .get("holder_scope")
-            .map(String::as_str),
+        reconcile_span.field("holder_scope"),
         Some("configuration_store")
     );
     assert_eq!(
-        reconcile_span
-            .fields
-            .get("operation_kind")
-            .map(String::as_str),
+        reconcile_span.field("operation_kind"),
         Some("atomic_temp_then_rename_write")
     );
-    assert_eq!(
-        reconcile_span
-            .fields
-            .get("filesystem_member")
-            .map(String::as_str),
-        Some("os")
-    );
-    assert_eq!(
-        reconcile_span
-            .fields
-            .get("store_member")
-            .map(String::as_str),
-        Some("redb")
-    );
+    assert_eq!(reconcile_span.field("filesystem_member"), Some("os"));
+    assert_eq!(reconcile_span.field("store_member"), Some("redb"));
     assert!(
         reconcile_span
             .fields
@@ -116,13 +100,13 @@ fn unselected_filesystem_member_refuses_before_store_or_port_io() {
     );
     assert!(reconcile_span.fields.contains_key("stage_namespace"));
     assert!(telemetry.events.iter().any(|e| {
-        e.get("outcome").map(String::as_str) == Some("err")
-            && e.get("duration_millis").map(String::as_str) == Some("0")
-            && e.get("reconcile_disposition").map(String::as_str) == Some("pre_reclamation_refusal")
+        e.field("outcome") == Some("err")
+            && e.field("duration_millis") == Some("0")
+            && e.field("reconcile_disposition") == Some("pre_reclamation_refusal")
     }));
 } // unselected_filesystem_member_refuses_before_store_or_port_io
 
-/// Covers: XA-03, BRANCH-RECONCILE-READ-ONLY-OR-EXECUTION-CONTEXT-INVALID
+/// Covers: XA-03@v2, BRANCH-RECONCILE-READ-ONLY-OR-EXECUTION-CONTEXT-INVALID
 /// Contract: reconcile_filesystem_stage rejects read-only stages, zero start timestamps, SagaRun keys, mismatched directive operations, mismatched target holder scopes, and no-effect settlement policies on saga finalizer/compensation legs ahead of port calls.
 /// Arrange: registered filesystem member paired with invalid execution-context parameter/payload cases.
 /// Act: invoke reconcile_filesystem_stage across all seven invalid execution-context cases.
@@ -249,7 +233,7 @@ fn read_only_and_invalid_execution_contexts_are_rejected_pre_reclamation() {
     assert!(fs_port.recorded_calls().is_empty());
 } // read_only_and_invalid_execution_contexts_are_rejected_pre_reclamation
 
-/// Covers: XA-03, BRANCH-RECONCILE-PRIMARY-ACCEPTANCE-OR-RECEIPT-REFUSAL
+/// Covers: XA-03@v2, BRANCH-RECONCILE-PRIMARY-ACCEPTANCE-OR-RECEIPT-REFUSAL@v2
 /// Contract: reconcile_filesystem_stage enforces primary stage acceptance (emitting ceiling setting events), AtomicWrite directive-to-plan alignment, filesystem-only custody slot forms, single-use count alignment, and single-slot OutputProducts outcome-form alignment before calling the store.
 /// Arrange: member declaration with tight ceilings plus payload/plan mutations testing ceiling refusals, directive mismatch, unsupported custody slot forms, slot-count mismatch, and invalid outcome forms.
 /// Act: invoke reconcile_filesystem_stage across each pre-reclamation acceptance and form-validation failure.
@@ -369,18 +353,21 @@ fn primary_acceptance_directive_custody_and_outcome_form_refusals_block_reclamat
         ),
     ];
     for (case_deps, payload, expected_err, expected_setting) in ceiling_cases {
-        let (res, tel) = capture_telemetry(|| {
-            poll_ready(reconcile_filesystem_stage(
-                case_deps,
-                default_params.clone(),
-                payload,
-            ))
+        let guard = arm(ArmCaptureParams {
+            targets: vec!["filesystem_port::reconcile".to_owned()],
+            max_records: 16,
         });
+        let res = poll_ready(reconcile_filesystem_stage(
+            case_deps,
+            default_params.clone(),
+            payload,
+        ));
+        let tel = guard.finish();
         assert_eq!(res, Err(expected_err));
         assert!(
-            tel.events.iter().any(|e| {
-                e.get("governed_setting").map(String::as_str) == Some(expected_setting)
-            })
+            tel.events
+                .iter()
+                .any(|e| e.field("governed_setting") == Some(expected_setting))
         );
     }
 
@@ -456,7 +443,7 @@ fn primary_acceptance_directive_custody_and_outcome_form_refusals_block_reclamat
     assert!(fs_port.recorded_calls().is_empty());
 } // primary_acceptance_directive_custody_and_outcome_form_refusals_block_reclamation
 
-/// Covers: XA-03, BRANCH-RECONCILE-COMPANION-PLAN-REFUSAL
+/// Covers: XA-03@v2, BRANCH-RECONCILE-COMPANION-PLAN-REFUSAL
 /// Contract: reconcile_filesystem_stage validates optional target-probe and staging-cleanup plans against operation kind, holder scope, target path form, and member declaration admission before reclaiming the store lease.
 /// Arrange: valid primary plan paired with invalid probe operation/scope, unadmitted probe operation, invalid cleanup operation/path form, and unadmitted cleanup operation.
 /// Act: invoke reconcile_filesystem_stage for each invalid companion plan configuration.

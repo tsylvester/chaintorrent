@@ -52,7 +52,7 @@ use super::{
     FilesystemReconcileError,
 };
 
-/// Covers: XA-03, BRANCH-RECONCILE-ERROR-DISPOSITION-CLASSIFICATION
+/// Covers: XA-03@v2, BRANCH-RECONCILE-ERROR-DISPOSITION-CLASSIFICATION
 /// Contract: FilesystemReconcileError::reconcile_disposition and requires_operator_escalation classify every outer variant and every underlying IdempotencyStoreDisposition/IdempotencyStoreRefusalKind and FilesystemDisposition deterministically.
 /// Arrange: comprehensive list of FilesystemReconcileError variants spanning pre-reclamation refusals, active lease conflicts, retryable transients, and unresolvable escalations.
 /// Act: evaluate reconcile_disposition() and requires_operator_escalation() on each case.
@@ -364,7 +364,7 @@ fn reconcile_error_disposition_classifies_every_variant_and_underlying_dispositi
     }
 } // reconcile_error_disposition_classifies_every_variant_and_underlying_disposition
 
-/// Covers: XA-03, BRANCH-RECONCILE-ERROR-SOURCE-RECOVERY-FORMAT-AND-EQ
+/// Covers: XA-03@v2, BRANCH-RECONCILE-ERROR-SOURCE-RECOVERY-FORMAT-AND-EQ
 /// Contract: FilesystemReconcileContextError and FilesystemReconcileError implement secret-free Debug/Display, delegate Error::source intact to carried callee errors, evaluate total PartialEq/Eq, and extract recovered single-use inputs by move.
 /// Arrange: context errors, store error with 1 unconsumed single-use slot, filesystem port error with opaque SyntheticFilesystemMemberError + 1 recovered single-use wrapper, single-use commit errors with secret sentinels, and no-source variants.
 /// Act: inspect Error::source + downcast_ref, format Debug/Display, compare PartialEq/Eq, and call into_recovered_store_inputs and into_recovered_filesystem_inputs.
