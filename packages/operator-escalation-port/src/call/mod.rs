@@ -9,8 +9,8 @@
 //! Because incident-alert and acknowledgement-receipt products in [`crate::declaration`] and boundary envelopes in [`crate::port`] carry zero `SecretWrapper` values from [`boundary_wrappers::secret_wrapper`] and zero move-only `SingleUseWrapper` values from [`boundary_wrappers::single_use_wrapper`], pre-effect and post-admission refusals carry zero raw secrets and zero single-use wrapper move-recovery state on `OperatorEscalationError` from [`crate::error`].
 //!
 //! Requirements:
-//! - `XA-04@v2`
-//! - `RO-05@v2`
+//! - `XA-04@v3`
+//! - `RO-05@v3`
 //!
 //! Architectural surface and owned types (with zero production `Default` derives, zero per-function family return wrappers, and zero shared prefix or suffix across every closed enum's variants):
 //! - Production family-call collaborator map, four-slot input objects, direct return and future aliases, and primary entrypoint:
@@ -24,9 +24,9 @@
 //!     Supplies run-scoped `StageIdempotencyKey` alongside `OperatorEscalationInvocationEnvelope` (`Fresh(OperatorEscalationInput)` or `ResumeByKey`) reused directly from [`crate::port`] without redeclaring boundary input or envelope types.
 //!   - `OperatorEscalationCallReturn` (`Result<OperatorEscalationOutput, OperatorEscalationError>` over [`crate::port`] and [`crate::error`]), `OperatorEscalationCallFuture<'a>` (`std::pin::Pin<Box<dyn std::future::Future<Output = OperatorEscalationCallReturn> + Send + 'a>>`), and `OperatorEscalationCallFn` (`for<'a> fn(&'a OperatorEscalationCallDeps, OperatorEscalationCallParams, OperatorEscalationCallPayload) -> OperatorEscalationCallFuture<'a>`):
 //!     Names the direct two-arm family outcome, the heap-allocated `Send` future, and the standalone four-slot function-pointer signature in `interface.rs`, implemented by `pub fn call_operator_escalation<'a>(deps: &'a OperatorEscalationCallDeps, params: OperatorEscalationCallParams, payload: OperatorEscalationCallPayload) -> OperatorEscalationCallFuture<'a>`.
-//!   - Direct workspace instrumentation and pre-dispatch acceptance rationale (`XA-04@v2`, `RO-05@v2`):
-//!     `call_operator_escalation` executes inside a direct workspace instrumentation span carrying the run key (`payload.idempotency_key.correlation_id()`), stage identifier (`payload.idempotency_key.stage_identity_digest()` and `payload.idempotency_key.scope_kind().name()`), and member identifier (`params.identifier.name()`), emitting a structured secret-free outcome event on every exit path carrying elapsed `duration_us` alongside canonical `.name()` spellings (`disposition`, optional `refusal_kind`, `degraded_dependency`, `recovery_action`, and alert/receipt form descriptors) and zero `Debug`-formatted identifiers or raw secrets.
-//!     Instrumentation assertions in `#[cfg(test)]` tests capture and verify all spans and outcome events exclusively through `telemetry_capture::capture::arm` (`telemetry-capture` in `[dev-dependencies]` with `features = ["test-support"]`, zero local `tracing::Subscriber`, zero `set_global_default`/`set_default`/`with_default`/`rebuild_interest_cache` calls, zero local capture harness, and zero retries, warm-up calls, yields, sleeps, or locks; `RO-05@v2`).
+//!   - Direct workspace instrumentation and pre-dispatch acceptance rationale (`XA-04@v3`, `RO-05@v3`):
+//!     `call_operator_escalation` executes inside a direct workspace instrumentation span carrying the run key (`payload.idempotency_key.correlation_id()`), stage identifier (`payload.idempotency_key.stage_identity_digest()` and `payload.idempotency_key.scope_kind().name()`), and member identifier (`params.identifier.name()`), emitting a structured secret-free outcome event on every exit path carrying elapsed `duration_us` (`#[cfg(not(target_arch = "wasm32"))]` `std::time::Instant`, `0_u64` on `wasm32`) alongside canonical `.name()` spellings (`disposition`, optional `refusal_kind`, `degraded_dependency`, `recovery_action`, and alert/receipt form descriptors) and zero `Debug`-formatted identifiers or raw secrets.
+//!     Instrumentation assertions in `#[cfg(test)]` tests capture and verify all spans and outcome events exclusively through `telemetry_capture::capture::arm` (`telemetry-capture` in `[dev-dependencies]` with `features = ["test-support"]`, zero local `tracing::Subscriber`, zero `set_global_default`/`set_default`/`with_default`/`rebuild_interest_cache` calls, zero local capture harness, and zero retries, warm-up calls, yields, sleeps, or locks; `RO-05@v3`).
 //!     On `OperatorEscalationInvocationEnvelope::Fresh`, `call_operator_escalation` runs pre-dispatch slot-form acceptance via `accept_operator_escalation` in [`crate::acceptance`] against `params.identifier.canonical_declaration()` and `params.plan_params` so plan-disagreeing alert descriptors fail closed as `ReceiptFormRefusal` before crossing into `IOperatorEscalationPort::escalate_incident`, while member-specific narrower declaration checks and `ResumeByKey` store-custody replay delegate directly to the selected `IOperatorEscalationPort` handle.
 //! - `#[cfg(any(test, feature = "test-support"))]` builders, standalone function mocks, and reusable producer and consumer contract test runners:
 //!   - Family-call builders and function mock: `OperatorEscalationCallDepsOverrides` (`Default`), `build_operator_escalation_call_deps`, `OperatorEscalationCallParamsOverrides` (`Default`), `build_operator_escalation_call_params`, `OperatorEscalationCallPayloadOverrides` (`Default`), `build_operator_escalation_call_payload`, and `mock_call_operator_escalation` (matching `OperatorEscalationCallFn` with zero configuration wrappers or call-recording state).
@@ -166,7 +166,7 @@ use self::telemetry::{
     emit_call_failure_event, emit_fresh_success_event, emit_resume_success_event, encode_lower_hex,
 };
 
-/// Dispatches an `operator-escalation-port` invocation by [`crate::declaration::OperatorEscalationIdentifier`] across `Fresh` and `ResumeByKey` envelopes inside a secret-free workspace instrumentation span (`XA-04@v2`, `RO-05@v2`).
+/// Dispatches an `operator-escalation-port` invocation by [`crate::declaration::OperatorEscalationIdentifier`] across `Fresh` and `ResumeByKey` envelopes inside a secret-free workspace instrumentation span (`XA-04@v3`, `RO-05@v3`).
 ///
 /// # Examples
 ///

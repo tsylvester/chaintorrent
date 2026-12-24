@@ -1,1 +1,3 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.05s
+    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\idempotency-store-port)
+    Checking operator-escalation-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\operator-escalation-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.44s
