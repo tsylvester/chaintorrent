@@ -1,1 +1,8 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.48s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\protocol-products)
+    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\hashing-port)
+    Checking concrete-hashing-blake3-bao v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\concrete-hashing-blake3-bao)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 31.80s
