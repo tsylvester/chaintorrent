@@ -26,3 +26,4 @@ tracing.workspace = true
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 idempotency-store-port = { path = "../idempotency-store-port", features = ["test-support"] }
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
