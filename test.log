@@ -1,32 +1,18 @@
-   Compiling filesystem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-1\packages\filesystem-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 30.74s
-     Running unittests src\lib.rs (.agent\worktrees\wt-1\target\debug\deps\filesystem_port-86f0f11a71d5f064.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+     Running unittests src\lib.rs (.agent\worktrees\wt-9\target\debug\deps\concrete_cipher_aes_256_ctr-661c480d89c75cb1.exe)
 
-running 24 tests
-test call::test_post_invoke_and_errors::filesystem_call_validation_error_formats_secret_free_diagnostics_and_delegates_sources ... ok
-test call::test_producer_contract::closed_set_contract_identifiers_and_runner_errors_order_and_format_cleanly ... ok
-test call::test_post_invoke_and_errors::call_filesystem_dispatches_fresh_and_resume_by_key_envelopes_to_conformant_success ... ok
-test call::test::call_filesystem_refuses_resume_by_key_on_read_only_stage ... ok
-test call::test_producer_contract::producer_contract_refuses_invalid_preconditions_and_unadmitted_plans ... ok
-test call::test_post_invoke_and_errors::call_filesystem_audits_post_invoke_output_conformance_with_operation_disposition ... ok
-test call::test_acceptance_and_resume::call_filesystem_preserves_stage_wide_composition_refusal_and_recovers_wrappers ... ok
-test call::test_post_invoke_and_errors::call_filesystem_propagates_port_invoke_error_unchanged ... ok
-test call::test_acceptance_and_resume::call_filesystem_refuses_resume_atomic_write_descriptor_mismatch ... ok
-test call::test_consumer_and_support::consumer_contract_refuses_invalid_preconditions_and_unadmitted_plans ... ok
-test call::test_acceptance_and_resume::call_filesystem_projects_slot_attributable_acceptance_refusal_and_recovers_wrappers ... ok
-test call::test_single_use_and_merkle::call_filesystem_refuses_malformed_or_disagreeing_merkle_root_product_and_recovers_wrappers ... ok
-test call::test::call_filesystem_refuses_invalid_execution_context_and_recovers_single_use_wrapper ... ok
-test call::test_receipts_and_post_invoke::call_filesystem_refuses_malformed_identity_partition_product_and_recovers_wrappers ... ok
-test call::test::call_filesystem_refuses_unselected_identifier_and_recovers_wrappers ... ok
-test call::test_single_use_and_merkle::call_filesystem_refuses_malformed_or_divergent_single_use_deployment_id_and_recovers_token ... ok
-test call::test_receipts_and_post_invoke::call_filesystem_refuses_oversized_fresh_and_resume_write_payloads ... ok
-test call::test_support_builders::test_support_builders_mock_port_and_function_mocks_satisfy_contracts ... ok
-test call::test_telemetry::call_filesystem_emits_duration_canonical_refusal_identifiers_and_governed_settings ... ok
-test call::test_consumer_and_support::consumer_contract_catches_rejected_accepted_inputs_unaccepted_admissions_and_recovery_defects ... ok
-test call::test_producer_contract::producer_contract_detects_call_failures_and_verifies_conformant_fresh_and_resume_plans ... ok
-test call::test_consumer_deadline::consumer_contract_admits_operational_member_deadline_expiry_at_min_deadline ... ok
-test call::test_consumer_and_support::consumer_contract_detects_malformed_product_admissions_and_verifies_conformant_ports ... ok
-test call::test_consumer_deadline::consumer_contract_fails_closed_on_invalid_min_deadline_failures_and_upper_deadline_expiry ... ok
+running 11 tests
+test declaration::test::fixed_constants_match_cr01_upstream_widths_custody_and_posture ... ok
+test declaration::test_predicates::admits_iv_slot_form_enforces_operation_custody_and_64_64_layout ... ok
+test declaration::test_predicates::admits_counter_layout_admits_64_64_and_refuses_96_32 ... ok
+test declaration::test::declaration_accessors_return_bound_settings_posture_custody_and_owned_member_declaration ... ok
+test declaration::test_predicates::admits_input_slice_form_matches_operation_payload_kind_and_64_64_layout ... ok
+test declaration::test_predicates::admits_iv_form_admits_64_bit_and_refuses_96_bit ... ok
+test declaration::test::declare_aes_256_ctr_returns_canonical_validated_64_64_member_declaration ... ok
+test declaration::test::mock_declare_aes_256_ctr_matches_production_signature_and_value_traits ... ok
+test declaration::test_predicates::admits_piece_geometry_form_admits_only_64_64_variants ... ok
+test declaration::test_predicates::admits_single_use_iv_form_admits_only_64_bit_public_unscoped_iv_on_encrypt ... ok
+test declaration::test_predicates::admits_piece_group_key_form_key_slot_form_and_key_custody_enforce_64_64_memory_only ... ok
 
-test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 148 filtered out; finished in 0.01s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
 

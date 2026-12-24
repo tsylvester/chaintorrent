@@ -1,13 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
-   Doc-tests filesystem_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.45s
+   Doc-tests concrete_cipher_aes_256_ctr
 
-running 5 tests
-test packages\filesystem-port\src\call\interface.rs - call::interface::CallFilesystemDeps (line 56) ... ok
-test packages\filesystem-port\src\call\producer_contract.rs - call::producer_contract::run_filesystem_producer_contract (line 262) ... ok
-test packages\filesystem-port\src\call\interface_contract.rs - call::interface_contract::FilesystemContractCheckKind (line 31) ... ok
-test packages\filesystem-port\src\call\dispatch.rs - call::dispatch::call_filesystem (line 185) ... ok
-test packages\filesystem-port\src\call\consumer_contract.rs - call::consumer_contract::run_filesystem_consumer_contract (line 56) ... ok
+running 2 tests
+test packages\concrete-cipher-aes-256-ctr\src\declaration\mod.rs - declaration::declare_aes_256_ctr (line 333) ... ok
+test packages\concrete-cipher-aes-256-ctr\src\declaration\interface.rs - declaration::interface::Aes256CtrDeclaration (line 104) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.13s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
 
-all doctests ran in 3.55s; merged doctests compilation took 2.96s
+all doctests ran in 2.03s; merged doctests compilation took 1.83s

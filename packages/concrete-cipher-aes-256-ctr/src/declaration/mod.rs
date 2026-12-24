@@ -115,3 +115,439 @@
 //!   Decision: delegates to `self.member_declaration.admits_input_slice_form(operation, form)`, failing closed on mismatched payload kinds and `96/32` slice forms.
 //!   Dependency: `CipherMemberDeclaration::admits_input_slice_form` from [`cipher_port::declaration`].
 //!   Outcome: returns `false`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_predicates;
+
+use std::collections::BTreeSet;
+
+use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretMaterialKind};
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use cipher_port::declaration::{
+    CipherCrashRepetitionBehavior, CipherCrossSlotRelation, CipherEffectPosture, CipherIdentifier,
+    CipherInheritedProperty, CipherInnerSelectionPolicy, CipherInputSlot, CipherIvFormDescriptor,
+    CipherIvSlotFormDescriptor, CipherKeySlotFormDescriptor, CipherMemberDeclaration,
+    CipherMemberDeclarationConstructorParams, CipherOperation, CipherOutputInheritanceRule,
+    CipherOutputSlot, CipherSliceFormDescriptor,
+};
+use protocol_products::capsule_and_key_forms::PieceGroupKeyFormDescriptor;
+use protocol_products::compatibility_suite::SuitePayloadCipherIdentifier;
+use protocol_products::piece_geometry::{CounterLayout, ExtentWireWidth, PieceGeometryForm};
+
+use crate::settings::Aes256CtrSettings;
+
+pub use self::interface::{
+    AES_256_CTR_BLOCK_BYTES, AES_256_CTR_COUNTER_BLOCK_BYTES, AES_256_CTR_COUNTER_LAYOUT,
+    AES_256_CTR_CRASH_REPETITION, AES_256_CTR_EFFECT_POSTURE, AES_256_CTR_INNER_SELECTION_POLICY,
+    AES_256_CTR_IV_BYTES, AES_256_CTR_IV_ENCODED_BYTES, AES_256_CTR_KEY_BYTES,
+    AES_256_CTR_KEY_CUSTODY_CLASS, AES_256_CTR_KEY_MATERIAL_KIND,
+    AES_256_CTR_MAX_ADDRESSABLE_BYTES, AES_256_CTR_MAX_BLOCKS, AES_256_CTR_MAX_COUNTER_VALUE,
+    AES_256_CTR_MAX_SLICE_PAYLOAD_BYTES, AES_256_CTR_MEMBER_IDENTIFIER,
+    AES_256_CTR_SINGLE_USE_IV_FORM, AES_256_CTR_SINGLE_USE_IV_MATERIAL_KIND,
+    AES_256_CTR_SINGLE_USE_IV_SCOPE, AES_256_CTR_SUITE_PAYLOAD_CIPHER, Aes256CtrDeclaration,
+    DeclareAes256CtrDeps, DeclareAes256CtrErrorReturn, DeclareAes256CtrFn, DeclareAes256CtrParams,
+    DeclareAes256CtrPayload, DeclareAes256CtrReturn, DeclareAes256CtrSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Aes256CtrDeclarationOverrides, DeclareAes256CtrDepsOverrides, DeclareAes256CtrParamsOverrides,
+    DeclareAes256CtrPayloadOverrides, DeclareAes256CtrSuccessReturnOverrides,
+    build_aes_256_ctr_declaration, build_declare_aes_256_ctr_deps,
+    build_declare_aes_256_ctr_params, build_declare_aes_256_ctr_payload,
+    build_declare_aes_256_ctr_success_return, mock_declare_aes_256_ctr,
+};
+
+impl Aes256CtrDeclaration {
+    /// Returns the bound pre-fold admitted [`Aes256CtrSettings`] (`CR-01`).
+    #[must_use]
+    pub const fn settings(&self) -> Aes256CtrSettings {
+        self.settings
+    }
+
+    /// Returns the bound [`CipherIdentifier::Aes256Ctr`] member identifier (`CR-01`).
+    #[must_use]
+    pub const fn member(&self) -> CipherIdentifier {
+        self.settings.member()
+    }
+
+    /// Returns the bound [`SuitePayloadCipherIdentifier::Aes256Ctr`] (`CR-01`).
+    #[must_use]
+    pub fn suite_payload_cipher(&self) -> SuitePayloadCipherIdentifier {
+        self.member_declaration.suite_payload_cipher()
+    }
+
+    /// Borrows the validated static [`CipherMemberDeclaration`] (`CR-01`).
+    #[must_use]
+    pub fn member_declaration(&self) -> &CipherMemberDeclaration {
+        &self.member_declaration
+    }
+
+    /// Consumes this concrete declaration and returns its validated [`CipherMemberDeclaration`]
+    /// (`CR-01`).
+    #[must_use]
+    pub fn into_member_declaration(self) -> CipherMemberDeclaration {
+        self.member_declaration
+    }
+
+    /// Returns the governing `64/64` [`CounterLayout`] (`CR-01`).
+    #[must_use]
+    pub fn counter_layout(&self) -> CounterLayout {
+        self.member_declaration.counter_layout()
+    }
+
+    /// Returns the fixed [`SecretMaterialKind::PieceGroupKey`] classification (`CR-01`).
+    #[must_use]
+    pub const fn key_material_kind(&self) -> SecretMaterialKind {
+        AES_256_CTR_KEY_MATERIAL_KIND
+    }
+
+    /// Returns the fixed [`SecretCustodyClass::MemoryOnly`] custody classification (`CR-01`).
+    #[must_use]
+    pub const fn key_custody_class(&self) -> SecretCustodyClass {
+        AES_256_CTR_KEY_CUSTODY_CLASS
+    }
+
+    /// Returns the fixed `64`-bit [`SingleUseFormDescriptor`] admitted for initial encryption IV
+    /// allocation (`CR-01`).
+    #[must_use]
+    pub const fn single_use_iv_form(&self) -> SingleUseFormDescriptor {
+        AES_256_CTR_SINGLE_USE_IV_FORM
+    }
+
+    /// Returns the fixed [`CipherInnerSelectionPolicy::None`] inner-selection policy (`CR-01`).
+    #[must_use]
+    pub fn inner_selection_policy(&self) -> CipherInnerSelectionPolicy {
+        self.member_declaration.inner_selection_policy()
+    }
+
+    /// Returns the fixed [`CipherEffectPosture::PureInProcessTransform`] effect posture (`CR-01`).
+    #[must_use]
+    pub fn effect_posture(&self) -> CipherEffectPosture {
+        self.member_declaration.effect_posture()
+    }
+
+    /// Returns the fixed [`CipherCrashRepetitionBehavior::DeterministicIdempotentRecomputation`]
+    /// crash-repetition posture (`CR-01`).
+    #[must_use]
+    pub fn crash_repetition(&self) -> CipherCrashRepetitionBehavior {
+        self.member_declaration.crash_repetition_behavior()
+    }
+
+    /// Returns `true` exclusively for [`CounterLayout::SixtyFourIvSixtyFour`] (`CR-01`).
+    #[must_use]
+    pub fn admits_counter_layout(&self, counter_layout: CounterLayout) -> bool {
+        self.member_declaration
+            .admits_counter_layout(counter_layout)
+    }
+
+    /// Returns `true` exclusively for the four `64/64` [`PieceGeometryForm`] variants (`CR-01`).
+    #[must_use]
+    pub fn admits_piece_geometry_form(&self, form: PieceGeometryForm) -> bool {
+        self.member_declaration.admits_piece_geometry_form(form)
+    }
+
+    /// Returns `true` exclusively for [`CipherIvFormDescriptor::SixtyFourBit`] (`CR-01`).
+    #[must_use]
+    pub fn admits_iv_form(&self, form: CipherIvFormDescriptor) -> bool {
+        self.member_declaration.admits_iv_form(form)
+    }
+
+    /// Returns `true` when `form` is admitted for `operation` under the `64/64` counter layout
+    /// (`CR-01`).
+    #[must_use]
+    pub fn admits_iv_slot_form(
+        &self,
+        operation: CipherOperation,
+        form: CipherIvSlotFormDescriptor,
+    ) -> bool {
+        self.member_declaration.admits_iv_slot_form(operation, form)
+    }
+
+    /// Returns `true` exclusively on [`CipherOperation::Encrypt`] with
+    /// [`AES_256_CTR_SINGLE_USE_IV_FORM`] (`CR-01`).
+    #[must_use]
+    pub fn admits_single_use_iv_form(
+        &self,
+        operation: CipherOperation,
+        form: SingleUseFormDescriptor,
+    ) -> bool {
+        match operation {
+            CipherOperation::Encrypt => form == AES_256_CTR_SINGLE_USE_IV_FORM,
+            CipherOperation::Decrypt => false,
+        }
+    }
+
+    /// Returns `true` exclusively for [`PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour`]
+    /// (`CR-01`).
+    #[must_use]
+    pub fn admits_piece_group_key_form(&self, form: PieceGroupKeyFormDescriptor) -> bool {
+        match form {
+            PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour => true,
+            PieceGroupKeyFormDescriptor::NinetySixIvThirtyTwo => false,
+        }
+    }
+
+    /// Returns `true` exclusively for `64/64` [`CipherKeySlotFormDescriptor`] variants (`CR-01`).
+    #[must_use]
+    pub fn admits_key_slot_form(&self, form: CipherKeySlotFormDescriptor) -> bool {
+        self.member_declaration.admits_key_slot_form(form)
+    }
+
+    /// Returns `true` exclusively for `(SecretMaterialKind::PieceGroupKey, SecretCustodyClass::MemoryOnly)`
+    /// (`CR-01`).
+    #[must_use]
+    pub fn admits_key_custody(
+        &self,
+        material_kind: SecretMaterialKind,
+        custody_class: SecretCustodyClass,
+    ) -> bool {
+        material_kind == AES_256_CTR_KEY_MATERIAL_KIND
+            && custody_class == AES_256_CTR_KEY_CUSTODY_CLASS
+    }
+
+    /// Returns `true` exclusively for `PlaintextSixtyFourIvSixtyFour` on
+    /// [`CipherOperation::Encrypt`] and `CiphertextSixtyFourIvSixtyFour` on
+    /// [`CipherOperation::Decrypt`] (`CR-01`).
+    #[must_use]
+    pub fn admits_input_slice_form(
+        &self,
+        operation: CipherOperation,
+        form: CipherSliceFormDescriptor,
+    ) -> bool {
+        self.member_declaration
+            .admits_input_slice_form(operation, form)
+    }
+}
+
+/// Constructs and validates the static `CR-01` `AES-256-CTR` `64/64` [`Aes256CtrDeclaration`] from
+/// pre-fold admitted [`Aes256CtrSettings`], delegating full declaration invariant validation to
+/// [`CipherMemberDeclaration::try_new`] (`CR-01`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-01, BRANCH-DECLARE-AES-256-CTR-VALID, BRANCH-ADMITS-COUNTER-LAYOUT-64-64, BRANCH-REFUSES-COUNTER-LAYOUT-96-32, BRANCH-ADMITS-PIECE-GEOMETRY-FORM-64-64, BRANCH-REFUSES-PIECE-GEOMETRY-FORM-96-32, BRANCH-ADMITS-IV-FORM-64-BIT, BRANCH-REFUSES-IV-FORM-96-BIT, BRANCH-ADMITS-IV-SLOT-FORM-ENCRYPT, BRANCH-ADMITS-IV-SLOT-FORM-DECRYPT, BRANCH-REFUSES-IV-SLOT-FORM, BRANCH-ADMITS-SINGLE-USE-IV-FORM-ENCRYPT, BRANCH-REFUSES-SINGLE-USE-IV-FORM, BRANCH-ADMITS-KEY-FORM-AND-CUSTODY-64-64, BRANCH-REFUSES-KEY-FORM-OR-CUSTODY, BRANCH-ADMITS-INPUT-SLICE-FORM-MATCHING-OPERATION, BRANCH-REFUSES-INPUT-SLICE-FORM-MISMATCH
+/// // Contract: declare_aes_256_ctr returns an Aes256CtrDeclaration admitting exclusively 64/64 layout, piece-geometry, IV, IV-slot, Encrypt single-use IV, MemoryOnly piece-group key, and operation-matched slice forms while failing closed on 96/32 and mismatched forms.
+/// // Arrange: admit empty JSON {} settings and call declare_aes_256_ctr.
+/// // Act: evaluate every capability admission predicate across admitted 64/64 inputs and refused 96/32 or mismatched inputs.
+/// // Assert: every admitted 64/64 form returns true and every refused 96/32, Decrypt single-use IV, persistent-custody, or swapped slice form returns false.
+/// use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretMaterialKind};
+/// use cipher_port::declaration::{
+///     CipherIvFormDescriptor, CipherIvSlotFormDescriptor, CipherKeySlotFormDescriptor,
+///     CipherOperation, CipherSliceFormDescriptor,
+/// };
+/// use concrete_cipher_aes_256_ctr::declaration::{
+///     AES_256_CTR_SINGLE_USE_IV_FORM, DeclareAes256CtrDeps, DeclareAes256CtrParams,
+///     DeclareAes256CtrPayload, declare_aes_256_ctr,
+/// };
+/// use concrete_cipher_aes_256_ctr::settings::{
+///     AdmitSettingsDeps, AdmitSettingsParams, admit_settings,
+/// };
+/// use protocol_products::capsule_and_key_forms::PieceGroupKeyFormDescriptor;
+/// use protocol_products::piece_geometry::{CounterLayout, ExtentWireWidth, PieceGeometryForm};
+///
+/// // Arrange
+/// let settings = admit_settings(
+///     &AdmitSettingsDeps {},
+///     AdmitSettingsParams {},
+///     serde_json::json!({}),
+/// )?
+/// .settings;
+/// let declaration = declare_aes_256_ctr(
+///     &DeclareAes256CtrDeps {},
+///     DeclareAes256CtrParams {},
+///     DeclareAes256CtrPayload { settings },
+/// )?
+/// .declaration;
+///
+/// // Act
+/// let layout_64_admitted = declaration.admits_counter_layout(CounterLayout::SixtyFourIvSixtyFour);
+/// let layout_96_admitted = declaration.admits_counter_layout(CounterLayout::NinetySixIvThirtyTwo);
+/// let geom_64_admitted = declaration.admits_piece_geometry_form(PieceGeometryForm::FieldFrame {
+///     counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+///     extent_width: ExtentWireWidth::SixtyFour,
+/// });
+/// let geom_96_admitted = declaration.admits_piece_geometry_form(PieceGeometryForm::FieldFrame {
+///     counter_layout: CounterLayout::NinetySixIvThirtyTwo,
+///     extent_width: ExtentWireWidth::SixtyFour,
+/// });
+/// let iv_64_admitted = declaration.admits_iv_form(CipherIvFormDescriptor::SixtyFourBit);
+/// let iv_96_admitted = declaration.admits_iv_form(CipherIvFormDescriptor::NinetySixBit);
+/// let encrypt_single_use_slot = declaration.admits_iv_slot_form(
+///     CipherOperation::Encrypt,
+///     CipherIvSlotFormDescriptor::SingleUseSixtyFourIvSixtyFour,
+/// );
+/// let decrypt_multi_use_slot = declaration.admits_iv_slot_form(
+///     CipherOperation::Decrypt,
+///     CipherIvSlotFormDescriptor::MultiUseSixtyFourIvSixtyFour,
+/// );
+/// let decrypt_single_use_slot = declaration.admits_iv_slot_form(
+///     CipherOperation::Decrypt,
+///     CipherIvSlotFormDescriptor::SingleUseSixtyFourIvSixtyFour,
+/// );
+/// let encrypt_single_use_iv = declaration.admits_single_use_iv_form(
+///     CipherOperation::Encrypt,
+///     AES_256_CTR_SINGLE_USE_IV_FORM,
+/// );
+/// let decrypt_single_use_iv = declaration.admits_single_use_iv_form(
+///     CipherOperation::Decrypt,
+///     AES_256_CTR_SINGLE_USE_IV_FORM,
+/// );
+/// let key_64_admitted =
+///     declaration.admits_piece_group_key_form(PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour);
+/// let key_96_admitted =
+///     declaration.admits_piece_group_key_form(PieceGroupKeyFormDescriptor::NinetySixIvThirtyTwo);
+/// let key_slot_64_admitted =
+///     declaration.admits_key_slot_form(CipherKeySlotFormDescriptor::MultiUseSixtyFourIvSixtyFour);
+/// let key_slot_96_admitted =
+///     declaration.admits_key_slot_form(CipherKeySlotFormDescriptor::MultiUseNinetySixIvThirtyTwo);
+/// let key_custody_memory_only = declaration.admits_key_custody(
+///     SecretMaterialKind::PieceGroupKey,
+///     SecretCustodyClass::MemoryOnly,
+/// );
+/// let key_custody_protected = declaration.admits_key_custody(
+///     SecretMaterialKind::PieceGroupKey,
+///     SecretCustodyClass::CustodyProtected,
+/// );
+/// let encrypt_plaintext_slice = declaration.admits_input_slice_form(
+///     CipherOperation::Encrypt,
+///     CipherSliceFormDescriptor::PlaintextSixtyFourIvSixtyFour,
+/// );
+/// let decrypt_ciphertext_slice = declaration.admits_input_slice_form(
+///     CipherOperation::Decrypt,
+///     CipherSliceFormDescriptor::CiphertextSixtyFourIvSixtyFour,
+/// );
+/// let encrypt_ciphertext_slice = declaration.admits_input_slice_form(
+///     CipherOperation::Encrypt,
+///     CipherSliceFormDescriptor::CiphertextSixtyFourIvSixtyFour,
+/// );
+///
+/// // Assert
+/// assert!(layout_64_admitted);
+/// assert!(!layout_96_admitted);
+/// assert!(geom_64_admitted);
+/// assert!(!geom_96_admitted);
+/// assert!(iv_64_admitted);
+/// assert!(!iv_96_admitted);
+/// assert!(encrypt_single_use_slot);
+/// assert!(decrypt_multi_use_slot);
+/// assert!(!decrypt_single_use_slot);
+/// assert!(encrypt_single_use_iv);
+/// assert!(!decrypt_single_use_iv);
+/// assert!(key_64_admitted);
+/// assert!(!key_96_admitted);
+/// assert!(key_slot_64_admitted);
+/// assert!(!key_slot_96_admitted);
+/// assert!(key_custody_memory_only);
+/// assert!(!key_custody_protected);
+/// assert!(encrypt_plaintext_slice);
+/// assert!(decrypt_ciphertext_slice);
+/// assert!(!encrypt_ciphertext_slice);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn declare_aes_256_ctr(
+    deps: &DeclareAes256CtrDeps,
+    params: DeclareAes256CtrParams,
+    payload: DeclareAes256CtrPayload,
+) -> DeclareAes256CtrReturn {
+    let DeclareAes256CtrDeps {} = *deps;
+    let DeclareAes256CtrParams {} = params;
+
+    let identifier = payload.settings.member();
+    let suite_payload_cipher = identifier.suite_payload_cipher();
+
+    let member_declaration =
+        CipherMemberDeclaration::try_new(CipherMemberDeclarationConstructorParams {
+            identifier,
+            suite_payload_cipher,
+            key_byte_length: AES_256_CTR_KEY_BYTES,
+            block_byte_length: AES_256_CTR_BLOCK_BYTES,
+            counter_layout: AES_256_CTR_COUNTER_LAYOUT,
+            max_blocks: AES_256_CTR_MAX_BLOCKS,
+            max_counter_value: AES_256_CTR_MAX_COUNTER_VALUE,
+            max_addressable_bytes: AES_256_CTR_MAX_ADDRESSABLE_BYTES,
+            max_slice_payload_bytes: AES_256_CTR_MAX_SLICE_PAYLOAD_BYTES,
+            accepted_piece_geometry_forms: BTreeSet::from([
+                PieceGeometryForm::FieldFrame {
+                    counter_layout: AES_256_CTR_COUNTER_LAYOUT,
+                    extent_width: ExtentWireWidth::SixtyFour,
+                },
+                PieceGeometryForm::FieldFrame {
+                    counter_layout: AES_256_CTR_COUNTER_LAYOUT,
+                    extent_width: ExtentWireWidth::TwoFiftySix,
+                },
+                PieceGeometryForm::EvmAbi {
+                    counter_layout: AES_256_CTR_COUNTER_LAYOUT,
+                    extent_width: ExtentWireWidth::SixtyFour,
+                },
+                PieceGeometryForm::EvmAbi {
+                    counter_layout: AES_256_CTR_COUNTER_LAYOUT,
+                    extent_width: ExtentWireWidth::TwoFiftySix,
+                },
+            ]),
+            accepted_iv_forms: BTreeSet::from([CipherIvFormDescriptor::SixtyFourBit]),
+            accepted_encrypt_iv_slot_forms: BTreeSet::from([
+                CipherIvSlotFormDescriptor::MultiUseSixtyFourIvSixtyFour,
+                CipherIvSlotFormDescriptor::SingleUseSixtyFourIvSixtyFour,
+            ]),
+            accepted_decrypt_iv_slot_forms: BTreeSet::from([
+                CipherIvSlotFormDescriptor::MultiUseSixtyFourIvSixtyFour,
+            ]),
+            accepted_key_slot_forms: BTreeSet::from([
+                CipherKeySlotFormDescriptor::MultiUseSixtyFourIvSixtyFour,
+                CipherKeySlotFormDescriptor::SingleUseSixtyFourIvSixtyFour,
+            ]),
+            accepted_encrypt_input_slice_forms: BTreeSet::from([
+                CipherSliceFormDescriptor::PlaintextSixtyFourIvSixtyFour,
+            ]),
+            accepted_decrypt_input_slice_forms: BTreeSet::from([
+                CipherSliceFormDescriptor::CiphertextSixtyFourIvSixtyFour,
+            ]),
+            required_cross_slot_relations: CipherCrossSlotRelation::ALL.into_iter().collect(),
+            output_inheritance_rules: BTreeSet::from([
+                CipherOutputInheritanceRule {
+                    output_slot: CipherOutputSlot::OutputSlice,
+                    property: CipherInheritedProperty::CounterLayout,
+                    source_input_slot: CipherInputSlot::InputSlice,
+                },
+                CipherOutputInheritanceRule {
+                    output_slot: CipherOutputSlot::OutputSlice,
+                    property: CipherInheritedProperty::DeploymentIdentity,
+                    source_input_slot: CipherInputSlot::InputSlice,
+                },
+                CipherOutputInheritanceRule {
+                    output_slot: CipherOutputSlot::OutputSlice,
+                    property: CipherInheritedProperty::GroupSliceSpan,
+                    source_input_slot: CipherInputSlot::InputSlice,
+                },
+                CipherOutputInheritanceRule {
+                    output_slot: CipherOutputSlot::CommittedInitializationVector,
+                    property: CipherInheritedProperty::CounterLayout,
+                    source_input_slot: CipherInputSlot::InitializationVector,
+                },
+                CipherOutputInheritanceRule {
+                    output_slot: CipherOutputSlot::CommittedInitializationVector,
+                    property: CipherInheritedProperty::DeploymentIdentity,
+                    source_input_slot: CipherInputSlot::InitializationVector,
+                },
+            ]),
+            inner_selection_policy: AES_256_CTR_INNER_SELECTION_POLICY,
+            effect_posture: AES_256_CTR_EFFECT_POSTURE,
+            crash_repetition_behavior: AES_256_CTR_CRASH_REPETITION,
+            can_raise_post_admission_refusal: true,
+        })?;
+
+    Ok(DeclareAes256CtrSuccessReturn {
+        declaration: Aes256CtrDeclaration {
+            settings: payload.settings,
+            member_declaration,
+        },
+    })
+}
+
+const _: DeclareAes256CtrFn = declare_aes_256_ctr;
