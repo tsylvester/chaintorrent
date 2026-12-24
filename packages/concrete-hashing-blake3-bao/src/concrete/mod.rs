@@ -104,3 +104,440 @@
 //!   Decision: initializes private `blake3::Hasher` identically to `DigestBytes64` (`Uncustomized` vs `DomainSeparated`), absorbs optional `public_prefix` and borrowed `source` bytes, squeezes exact `output_byte_length` (`1..=BLAKE3_BAO_MAX_XOF_OUTPUT_BYTES`) or `output_secret_form.declared_byte_length()` (`1..=BLAKE3_BAO_MAX_SECRET_XOF_OUTPUT_BYTES`) bytes via `finalize_xof().fill(...)` while scrubbing confidential `blake3::Hasher`, `blake3::OutputReader`, and temporary buffers via `zeroize::Zeroize`, builds `HashingXofOutputProduct::try_new` (public) or `SecretWrapper::try_new` + `HashingSecretXofOutputProduct::try_new` (secret), commits `SingleUseMaterial` via `commit_for_output_emission` solely after output construction succeeds (propagating any wrapper, encoding, or commit error as `Blake3BaoError` `ValueRefusal` with unconsumed `SingleUseWrapper` preserved by move), and emits a secret-free `tracing::info!` completion event inside `"concrete_hashing_blake3_bao.invoke"`.
 //!   Dependency: `accept_hashing_forms`, owning `decode_receipt` methods, private `blake3::Hasher`, `zeroize::Zeroize::zeroize`, `SecretWrapper::try_new`, `HashingXofOutputProduct::try_new`, `HashingSecretXofOutputProduct::try_new`, `HashingSingleUseInputProduct::commit_for_output_emission`, `Blake3BaoError::from_single_use_commit_error`, `tracing::info_span!`, `tracing::info!`.
 //!   Outcome: emits the structured `tracing::info!` completion event inside `"concrete_hashing_blake3_bao.invoke"` and returns `Ok(HashingOutput::ExpandXof { xof_output })` matching `expected_output_form`.
+
+mod acceptance_mapping;
+mod bao_engine;
+mod custody_ops;
+mod digest_ops;
+mod dispatch;
+mod interface;
+mod keyed_engine;
+mod merkle_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_acceptance_and_decode;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_custody_and_digest;
+#[cfg(test)]
+mod test_decode_and_bounds;
+#[cfg(test)]
+mod test_digest;
+#[cfg(test)]
+mod test_keyed_slices;
+#[cfg(test)]
+mod test_merkle_and_slices;
+#[cfg(test)]
+mod test_telemetry;
+
+use std::sync::Arc;
+
+use hashing_port::acceptance::{
+    HashingAcceptanceDeps, HashingAcceptanceParams, HashingAcceptancePayload, accept_hashing_forms,
+};
+use hashing_port::call::HashingCallMember;
+use hashing_port::declaration::HashingDeclarationError;
+use hashing_port::error::{
+    HashingError, HashingErrorConstructorParams, HashingErrorOrigin, HashingRecoverableDisposition,
+    HashingRecoverableRefusalDetail,
+};
+use hashing_port::port::{
+    HashingInvocationEnvelope, HashingPortParams, HashingPortPayload, HashingPortReturn,
+    IHashingPort, SharedHashingPort,
+};
+
+use crate::declaration::{
+    BLAKE3_BAO_COMMITMENT_SCHEME_ID, BLAKE3_BAO_IDENTIFIER, BLAKE3_BAO_SECURITY_TIER,
+    Blake3BaoDeclarationDeps, Blake3BaoDeclarationParams, Blake3BaoDeclarationPayload,
+    blake3_bao_declaration,
+};
+use crate::error::{Blake3BaoError, Blake3BaoErrorConstructorParams, Blake3BaoErrorKind};
+
+use self::acceptance_mapping::{AcceptanceRefusalClassification, classify_acceptance_refusal};
+use self::dispatch::dispatch_accepted_operation;
+use self::interface::Blake3BaoHashingConcrete;
+use self::telemetry::{InvokeTimer, build_invoke_span, emit_err_event, emit_ok_event};
+
+pub use self::interface::{
+    ConstructBlake3BaoHashingDeps, ConstructBlake3BaoHashingErrorReturn,
+    ConstructBlake3BaoHashingFn, ConstructBlake3BaoHashingParams, ConstructBlake3BaoHashingPayload,
+    ConstructBlake3BaoHashingReturn, ConstructBlake3BaoHashingSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ConstructBlake3BaoHashingDepsOverrides, ConstructBlake3BaoHashingParamsOverrides,
+    ConstructBlake3BaoHashingPayloadOverrides, ConstructBlake3BaoHashingSuccessReturnOverrides,
+    build_construct_blake3_bao_hashing_deps, build_construct_blake3_bao_hashing_params,
+    build_construct_blake3_bao_hashing_payload, build_construct_blake3_bao_hashing_success_return,
+    mock_construct_blake3_bao_hashing,
+};
+
+/// Post-fold standalone four-slot constructor assembling the `HashingIdentifier::Blake3Bao`
+/// [`HashingCallMember`] (`declaration` + `SharedHashingPort`) from an already-admitted
+/// [`crate::settings::Blake3BaoSettings`] token.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-02, CR-11, E93, BRANCH-CONSTRUCT-BLAKE3-BAO-HASHING, BRANCH-INVOKE-COMMIT-MERKLE-SUCCESS, BRANCH-INVOKE-EXTRACT-VERIFIED-SLICE-SUCCESS, BRANCH-INVOKE-VERIFY-SLICE-PROOF-SUCCESS, BRANCH-INVOKE-DIGEST-BYTES64-SUCCESS, BRANCH-INVOKE-EXPAND-XOF-SUCCESS
+/// // Contract: construct_blake3_bao_hashing constructs a Blake3Bao HashingCallMember executing verified-streaming Ciphertext Bao commitments, slice proofs, and BLAKE3 DigestBytes64/ExpandXof over &dyn IHashingPort.
+/// // Arrange: admitted Blake3BaoSettings from {}, StageIdempotencyKey, a 2_048-byte ciphertext payload, and empty uncustomized digest input.
+/// // Act: construct the member, commit ciphertext with outboard, extract and verify a slice proof, and compute DigestBytes64 and ExpandXof.
+/// // Assert: declaration reports Blake3Bao/Blake3Bao1k/Classical128, verified slice bytes equal the exact source slice, and ExpandXof starts with DigestBytes64.
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+///     StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use concrete_hashing_blake3_bao::concrete::{
+///     ConstructBlake3BaoHashingDeps, ConstructBlake3BaoHashingParams,
+///     ConstructBlake3BaoHashingPayload, construct_blake3_bao_hashing,
+/// };
+/// use concrete_hashing_blake3_bao::settings::{
+///     AdmitBlake3BaoSettingsDeps, AdmitBlake3BaoSettingsParams, admit_blake3_bao_settings,
+/// };
+/// use hashing_port::declaration::{
+///     DecodeHashingBytes64DigestParams, DecodeHashingVerifiedBytesParams,
+///     DecodeHashingXofOutputParams, HashingByteInputForm, HashingByteInputProduct,
+///     HashingByteInputProductConstructorParams, HashingByteInputRole, HashingByteInputView,
+///     HashingCustomizationMode, HashingDigestOutput, HashingDigestSourceInput, HashingDomainTag,
+///     HashingDomainTagConstructorParams, HashingIdentifier, HashingInput, HashingOutput,
+///     HashingSecurityTier, HashingSliceRangeForm, HashingSliceRangeProduct,
+///     HashingSliceRangeProductConstructorParams, HashingSliceRangeView, HashingStagePlanParams,
+///     HashingVerifiedBytesView, HashingXofOutputEnvelope, HashingXofOutputTarget,
+/// };
+/// use hashing_port::port::{HashingInvocationEnvelope, HashingPortParams, HashingPortPayload};
+/// use protocol_products::merkle_commitment::{
+///     CommitmentSchemeId, MerkleCodecKind, MerkleRootForm,
+/// };
+///
+/// // Arrange
+/// let settings = admit_blake3_bao_settings(
+///     &AdmitBlake3BaoSettingsDeps {},
+///     AdmitBlake3BaoSettingsParams {},
+///     serde_json::json!({}),
+/// )?
+/// .settings;
+/// let member = construct_blake3_bao_hashing(
+///     &ConstructBlake3BaoHashingDeps {},
+///     ConstructBlake3BaoHashingParams {},
+///     ConstructBlake3BaoHashingPayload { settings },
+/// )?
+/// .member;
+/// let key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let payload: Vec<u8> = (0..2_048).map(|idx| (idx % 251) as u8).collect();
+/// let ct_input = HashingByteInputProduct::try_new(HashingByteInputProductConstructorParams {
+///     form: HashingByteInputForm {
+///         input_role: HashingByteInputRole::EncryptedPayload,
+///         max_payload_bytes: 4_096,
+///     },
+///     view: HashingByteInputView {
+///         input_role: HashingByteInputRole::EncryptedPayload,
+///         payload_bytes: payload.clone(),
+///     },
+/// })?;
+/// let slice_range = HashingSliceRangeProduct::try_new(HashingSliceRangeProductConstructorParams {
+///     form: HashingSliceRangeForm {
+///         max_slice_bytes: 1_024,
+///     },
+///     view: HashingSliceRangeView {
+///         slice_start: 500,
+///         slice_byte_length: 700,
+///     },
+/// })?;
+/// let uncustomized = HashingDomainTag::try_new(HashingDomainTagConstructorParams {
+///     customization_mode: HashingCustomizationMode::Uncustomized,
+///     tag_bytes: Vec::new(),
+/// })?;
+/// let empty_msg = HashingByteInputProduct::try_new(HashingByteInputProductConstructorParams {
+///     form: HashingByteInputForm {
+///         input_role: HashingByteInputRole::DomainMessage,
+///         max_payload_bytes: 64,
+///     },
+///     view: HashingByteInputView {
+///         input_role: HashingByteInputRole::DomainMessage,
+///         payload_bytes: Vec::new(),
+///     },
+/// })?;
+///
+/// // Act
+/// let HashingOutput::CommitMerkle {
+///     root,
+///     outboard: Some(outboard),
+/// } = member.port.invoke(
+///     HashingPortParams {
+///         plan_params: HashingStagePlanParams::CommitMerkle {
+///             target_root_form: MerkleRootForm::Ciphertext {
+///                 scheme_id: CommitmentSchemeId::Blake3Bao1k,
+///                 codec_kind: MerkleCodecKind::FieldFrame,
+///             },
+///             emit_outboard: true,
+///         },
+///     },
+///     HashingPortPayload {
+///         idempotency_key: key,
+///         envelope: HashingInvocationEnvelope::Fresh(HashingInput::CommitMerkle {
+///             payload_bytes: ct_input.clone(),
+///             verification_secret: None,
+///         }),
+///     },
+/// )?
+/// else {
+///     return Err("expected CommitMerkle with outboard".into());
+/// };
+/// let HashingOutput::ExtractVerifiedSlice { verified_slice } = member.port.invoke(
+///     HashingPortParams {
+///         plan_params: HashingStagePlanParams::ExtractVerifiedSlice {
+///             max_slice_bytes: 1_024,
+///         },
+///     },
+///     HashingPortPayload {
+///         idempotency_key: key,
+///         envelope: HashingInvocationEnvelope::Fresh(HashingInput::ExtractVerifiedSlice {
+///             object_bytes: ct_input,
+///             outboard,
+///             slice_range,
+///             verification_secret: None,
+///         }),
+///     },
+/// )?
+/// else {
+///     return Err("expected ExtractVerifiedSlice".into());
+/// };
+/// let HashingOutput::VerifySliceProof { verified_bytes } = member.port.invoke(
+///     HashingPortParams {
+///         plan_params: HashingStagePlanParams::VerifySliceProof {
+///             max_slice_bytes: 1_024,
+///         },
+///     },
+///     HashingPortPayload {
+///         idempotency_key: key,
+///         envelope: HashingInvocationEnvelope::Fresh(HashingInput::VerifySliceProof {
+///             expected_root: root,
+///             candidate_slice: verified_slice,
+///             verification_secret: None,
+///         }),
+///     },
+/// )?
+/// else {
+///     return Err("expected VerifySliceProof".into());
+/// };
+/// let HashingVerifiedBytesView::Ciphertext {
+///     verified_bytes: verified_slice_bytes,
+///     ..
+/// } = verified_bytes
+///     .decode_receipt(DecodeHashingVerifiedBytesParams {
+///         accepted_form: verified_bytes.form(),
+///     })?
+///     .view
+/// else {
+///     return Err("expected Ciphertext verified bytes".into());
+/// };
+/// let HashingOutput::DigestBytes64 {
+///     digest: HashingDigestOutput::PublicDigest(digest_prod),
+/// } = member.port.invoke(
+///     HashingPortParams {
+///         plan_params: HashingStagePlanParams::DigestBytes64 {
+///             expected_security_tier: HashingSecurityTier::Classical128,
+///             domain_tag: uncustomized.clone(),
+///             secret_output_form: None,
+///         },
+///     },
+///     HashingPortPayload {
+///         idempotency_key: key,
+///         envelope: HashingInvocationEnvelope::Fresh(HashingInput::DigestBytes64 {
+///             public_prefix: None,
+///             source: HashingDigestSourceInput::PublicBytes(empty_msg.clone()),
+///         }),
+///     },
+/// )?
+/// else {
+///     return Err("expected PublicDigest".into());
+/// };
+/// let HashingOutput::ExpandXof {
+///     xof_output: HashingXofOutputEnvelope::PublicStream(xof_prod),
+/// } = member.port.invoke(
+///     HashingPortParams {
+///         plan_params: HashingStagePlanParams::ExpandXof {
+///             expected_security_tier: HashingSecurityTier::Classical128,
+///             domain_tag: uncustomized,
+///             output_target: HashingXofOutputTarget::PublicBytes {
+///                 output_byte_length: 96,
+///             },
+///         },
+///     },
+///     HashingPortPayload {
+///         idempotency_key: key,
+///         envelope: HashingInvocationEnvelope::Fresh(HashingInput::ExpandXof {
+///             public_prefix: None,
+///             source: HashingDigestSourceInput::PublicBytes(empty_msg),
+///         }),
+///     },
+/// )?
+/// else {
+///     return Err("expected PublicStream".into());
+/// };
+/// let digest_bytes = digest_prod
+///     .decode_receipt(DecodeHashingBytes64DigestParams {
+///         accepted_form: digest_prod.form(),
+///     })?
+///     .view
+///     .digest_bytes;
+/// let xof_bytes = xof_prod
+///     .decode_receipt(DecodeHashingXofOutputParams {
+///         accepted_form: xof_prod.form(),
+///     })?
+///     .view
+///     .output_bytes;
+///
+/// // Assert
+/// assert_eq!(member.declaration.identifier(), HashingIdentifier::Blake3Bao);
+/// assert_eq!(verified_slice_bytes, &payload[500..1_200]);
+/// assert_eq!(&digest_bytes[..4], &[0xAF, 0x13, 0x49, 0xB9]);
+/// assert_eq!(&xof_bytes[..64], &digest_bytes);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn construct_blake3_bao_hashing(
+    deps: &ConstructBlake3BaoHashingDeps,
+    params: ConstructBlake3BaoHashingParams,
+    payload: ConstructBlake3BaoHashingPayload,
+) -> ConstructBlake3BaoHashingReturn {
+    let ConstructBlake3BaoHashingDeps {} = *deps;
+    let ConstructBlake3BaoHashingParams {} = params;
+
+    let span = tracing::debug_span!(
+        "construct_blake3_bao_hashing",
+        member = BLAKE3_BAO_IDENTIFIER.name(),
+        commitment_scheme = BLAKE3_BAO_COMMITMENT_SCHEME_ID.name(),
+        security_tier = BLAKE3_BAO_SECURITY_TIER.name(),
+    );
+    let _entered = span.enter();
+
+    let declaration = blake3_bao_declaration(
+        &Blake3BaoDeclarationDeps {},
+        Blake3BaoDeclarationParams {},
+        Blake3BaoDeclarationPayload {
+            settings: payload.settings,
+        },
+    )?
+    .declaration;
+
+    let port: SharedHashingPort = Arc::new(Blake3BaoHashingConcrete {
+        declaration: declaration.clone(),
+    });
+    let member = HashingCallMember { declaration, port };
+
+    tracing::debug!(
+        member = BLAKE3_BAO_IDENTIFIER.name(),
+        commitment_scheme = BLAKE3_BAO_COMMITMENT_SCHEME_ID.name(),
+        security_tier = BLAKE3_BAO_SECURITY_TIER.name(),
+        outcome = "constructed",
+        "constructed BLAKE3/Bao hashing member"
+    );
+
+    Ok(ConstructBlake3BaoHashingSuccessReturn { member })
+}
+
+const _: ConstructBlake3BaoHashingFn = construct_blake3_bao_hashing;
+
+impl IHashingPort for Blake3BaoHashingConcrete {
+    fn invoke(&self, params: HashingPortParams, payload: HashingPortPayload) -> HashingPortReturn {
+        let timer = InvokeTimer::start();
+        let span = build_invoke_span(&params, &payload);
+        let _entered = span.enter();
+
+        let outcome = self.invoke_inner(params, payload);
+        let duration_micros = timer.elapsed_micros();
+        match &outcome {
+            Ok(output) => emit_ok_event(duration_micros, output),
+            Err(error) => emit_err_event(duration_micros, error),
+        }
+        outcome
+    }
+}
+
+impl Blake3BaoHashingConcrete {
+    fn invoke_inner(
+        &self,
+        params: HashingPortParams,
+        payload: HashingPortPayload,
+    ) -> HashingPortReturn {
+        let operation = params.operation_kind();
+        if !payload.kind().admits_in_process_hashing() {
+            return Err(Blake3BaoError::new(Blake3BaoErrorConstructorParams {
+                operation,
+                disposition: HashingRecoverableDisposition::ValueRefusal,
+                kind: Blake3BaoErrorKind::HashingDeclaration(
+                    HashingDeclarationError::ViewDoesNotMatchForm,
+                ),
+                unconsumed_single_use_inputs: Vec::new(),
+            })
+            .into_hashing_error());
+        }
+
+        let input = match payload.envelope {
+            HashingInvocationEnvelope::Fresh(input) => input,
+            HashingInvocationEnvelope::ResumeByKey => {
+                return Err(Blake3BaoError::new(Blake3BaoErrorConstructorParams {
+                    operation,
+                    disposition: HashingRecoverableDisposition::ValueRefusal,
+                    kind: Blake3BaoErrorKind::HashingDeclaration(
+                        HashingDeclarationError::ViewDoesNotMatchForm,
+                    ),
+                    unconsumed_single_use_inputs: Vec::new(),
+                })
+                .into_hashing_error());
+            }
+        };
+
+        let input_form = input.form();
+        let expected_output_form = match accept_hashing_forms(
+            &HashingAcceptanceDeps,
+            HashingAcceptanceParams {
+                member_declaration: self.declaration.clone(),
+                stage_params: params.plan_params.clone(),
+            },
+            HashingAcceptancePayload { input_form },
+        ) {
+            Ok(form) => form,
+            Err(refusal) => {
+                let recovered = input.into_unconsumed_single_use_wrappers();
+                return match classify_acceptance_refusal(operation, input_form, refusal) {
+                    AcceptanceRefusalClassification::MemberRefusal(kind) => {
+                        Err(Blake3BaoError::new(Blake3BaoErrorConstructorParams {
+                            operation,
+                            disposition: HashingRecoverableDisposition::ValueRefusal,
+                            kind,
+                            unconsumed_single_use_inputs: recovered,
+                        })
+                        .into_hashing_error())
+                    }
+                    AcceptanceRefusalClassification::StructuralFormRefusal(target) => {
+                        Err(HashingError::new(HashingErrorConstructorParams {
+                            origin: HashingErrorOrigin::PreEffectRefusal {
+                                disposition: HashingRecoverableDisposition::ValueRefusal,
+                                detail: HashingRecoverableRefusalDetail::ReceiptForm {
+                                    slot: target.slot,
+                                    expected_form: None,
+                                    received_form: target.received_form,
+                                },
+                                unconsumed_single_use_inputs: recovered,
+                            },
+                        }))
+                    }
+                };
+            }
+        };
+
+        dispatch_accepted_operation(params.plan_params, input, expected_output_form)
+    }
+}

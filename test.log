@@ -1,96 +1,24 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
-     Running unittests src\lib.rs (.agent\worktrees\fix-resolution-stage-port-telemetry\target\debug\deps\chain_forms_port-087fb4d840548943.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running unittests src\lib.rs (.agent\worktrees\wt-10\target\debug\deps\concrete_hashing_blake3_bao-12f1b8be89ddee41.exe)
 
-running 89 tests
-test acceptance::test::acceptance_identifiers_project_distinct_spellings_and_nonzero_wire_codes ... ok
-test acceptance::test::acceptance_identifiers_admit_known_names_and_wire_codes_and_refuse_unknown_inputs ... ok
-test acceptance::test_intents::accept_chain_forms_refuses_unsigned_intent_namespace_layout_and_principal_width_conflicts ... ok
-test acceptance::test_identity::accept_chain_forms_validates_and_refuses_derive_principal_slots ... ok
-test acceptance::test_identity::accept_chain_forms_refuses_invalid_declaration_invalid_plan_params_and_member_disagreement ... ok
-test acceptance::test_intents::accept_chain_forms_refuses_unsigned_intent_replay_allocation_and_plan_expectation_violations ... ok
-test acceptance::test_intents::accept_chain_forms_validates_and_refuses_unsigned_intent_single_use_wrappers_and_fold_outputs ... ok
-test acceptance::test_signed_intents::accept_chain_forms_validates_and_refuses_assemble_signed_intent_slots_and_wrappers ... ok
-test acceptance::test_pop_statements::accept_chain_forms_admits_valid_evm_and_pq_recipient_pop_statements ... ok
-test acceptance::test_signed_intents::accept_chain_forms_validates_and_refuses_extract_signed_intent_transcript_slots_and_wrappers ... ok
-test acceptance::test_statements::accept_chain_forms_refuses_delivery_collaborator_purpose_and_transcript_resolution_mismatches ... ok
-test acceptance::test::composition_refusal_formats_secret_free_diagnostics_and_recovers_declaration_error_sources ... ok
-test acceptance::test_statement_expectations::accept_chain_forms_admits_valid_evm_and_pq_delivery_statements ... ok
-test acceptance::test::acceptance_closed_sets_obey_canonical_derived_ord_and_wire_code_order ... ok
-test acceptance::test_pop_statements::accept_chain_forms_refuses_invalid_recipient_pop_registration_slots ... ok
-test acceptance::test_statement_expectations::accept_chain_forms_refuses_delivery_asset_root_anchor_tier_and_plan_expectation_violations ... ok
-test acceptance::test_statements::accept_chain_forms_refuses_delivery_suite_and_post_quantum_release_mismatches ... ok
-test acceptance::test_statements::accept_chain_forms_refuses_single_use_wrapper_on_statement_transcript_encoding ... ok
-test acceptance::test_statements::accept_chain_forms_refuses_delivery_word_layout_width_and_interval_transition_violations ... ok
-test acceptance::test::mock_accept_chain_forms_projects_default_output_forms_for_every_operation_and_member ... ok
-test call::test::call_chain_forms_refuses_stateless_resume_by_key_before_member_dispatch ... ok
-test call::test_consumer_contract::consumer_contract_refuses_invalid_declaration_and_zero_proptest_cases ... ok
-test call::test_acceptance_and_member_err::call_chain_forms_maps_pre_decode_acceptance_refusals_and_recovers_single_use_wrappers ... ok
-test call::test_contract_and_types::contract_checks_and_ordered_structs_satisfy_canonical_spellings_and_closed_set_order ... ok
-test call::test_contract_and_types::contract_and_receipt_decode_errors_format_secret_free_diagnostics_and_preserve_error_sources ... ok
-test call::test::call_chain_forms_refuses_unselected_member_and_recovers_single_use_inputs ... ok
-test call::test_contract_and_types::deps_debug_renders_registered_identifier_names_in_ascending_order ... ok
-test call::test_contract_runners::producer_contract_refuses_invalid_declaration_and_zero_proptest_cases ... ok
-test call::test_acceptance_and_member_err::call_chain_forms_surfaces_member_error_opaque_source_and_single_use_inputs_intact ... ok
-test call::test_dispatch_success::call_chain_forms_dispatches_derive_principal_to_selected_pq_member ... ok
-test call::test_dispatch_success::call_chain_forms_dispatches_assemble_signed_intent_and_returns_move_only_product ... ok
-test call::test_dispatch_success::call_chain_forms_dispatches_unsigned_intent_and_returns_unconsumed_single_use_attachment ... ok
-test call::test_contract_and_types::standalone_function_mocks_return_valid_member_aligned_defaults ... ok
-test call::test_telemetry::call_chain_forms_records_refused_event_on_unselected_member_refusal ... ok
-test call::test::call_chain_forms_refuses_slot_descriptor_mismatches_in_declared_order_with_recovery ... ok
-test call::test_dispatch_success::call_chain_forms_dispatches_extract_signed_intent_and_preserves_signed_intent_custody ... ok
-test declaration::test::closed_identifiers_admit_every_declared_spelling_and_wire_code ... ok
-test call::test_telemetry::call_chain_forms_records_secret_free_refused_event_on_acceptance_refusal ... ok
-test call::test_telemetry::call_chain_forms_records_span_and_succeeded_event_on_ok ... ok
-test declaration::test::closed_identifiers_project_distinct_canonical_spellings_and_nonzero_wire_codes ... ok
-test declaration::test::closed_identifiers_refuse_unknown_spellings_and_reserved_or_out_of_range_wire_codes ... ok
-test declaration::test::member_identifier_enforces_capability_statement_and_signer_authority_predicates ... ok
-test call::test_telemetry::call_chain_forms_records_member_failed_event_on_member_source_error ... ok
-test declaration::test::member_identifier_projects_bijective_suite_and_chain_forms ... ok
-test declaration::test::word_layout_projects_widths_and_enforces_positive_checked_rem_alignment ... ok
-test declaration::test_closed_set_order::all_closed_sets_and_static_declaration_tables_obey_canonical_ord_and_wire_code_order ... ok
-test declaration::test_conformance_and_errors::domain_local_declaration_and_conformance_errors_render_secret_free_messages_with_no_source ... ok
-test declaration::test_descriptors_and_plan::delivery_transcript_form_resolve_admits_supported_pairs_and_refuses_classical_on_pq ... ok
-test declaration::test_conformance_and_errors::upstream_wrapping_declaration_errors_preserve_exact_typed_error_sources ... ok
-test declaration::test_descriptors_and_plan::form_descriptors_round_trip_spellings_and_wire_codes_and_refuse_unknown_boundaries ... ok
-test declaration::test_descriptors_and_plan::form_descriptors_project_deterministic_layout_width_and_slot_properties ... ok
-test declaration::test_descriptors_and_plan::plan_params_and_member_declarations_validate_canonical_projections_and_refuse_tampering ... ok
-test call::test_dispatch_success::call_chain_forms_dispatches_encode_statement_transcript_and_returns_verified_product ... ok
-test declaration::test_descriptors_and_plan::pop_transcript_form_resolve_enforces_recipient_only_and_post_quantum_rules ... ok
-test declaration::test_intent_transcript::intent_transcript_round_trips_both_forms_projects_single_use_and_refuses_malformed_wire_frames ... ok
-test declaration::test_intent_transcript::intent_transcript_try_new_refuses_form_and_caip2_namespace_mismatches ... ok
-test declaration::test_intent_transcript::intent_transcript_try_new_refuses_invalid_fields_digests_bounds_and_unaligned_wire_bytes ... ok
-test declaration::test_statement_transcript::statement_transcript_try_new_refuses_form_source_and_purpose_mismatches ... ok
-test error::test::closed_error_identifiers_admit_every_declared_name_and_wire_code ... ok
-test error::test::closed_error_identifiers_project_canonical_spellings_wire_codes_and_display ... ok
-test error::test::closed_error_identifiers_refuse_unrecognized_names_and_invalid_wire_codes ... ok
-test declaration::test_intent_transcript::transcript_products_compute_chunk_folded_keyed_digests_and_enforce_context_and_key_bounds ... ok
-test error::test::dispositions_partition_pre_effect_single_use_recovery_eligibility ... ok
-test error::test::identifier_refusal_and_sample_member_errors_render_secret_free_diagnostics_with_no_error_source ... ok
-test error::test::member_and_stage_key_contexts_project_optional_attribution ... ok
-test error::test::closed_sets_and_context_descriptors_obey_canonical_ord_and_wire_code_order ... ok
-test declaration::test_statement_transcript::statement_transcript_try_new_refuses_invalid_fields_transitions_digests_and_unaligned_slices ... ok
-test error::test::refusal_details_classify_single_use_recovery_eligibility ... ok
-test error::test_error_and_recovery::chain_forms_error_debug_and_display_render_secret_free_context_and_descriptors ... ok
-test declaration::test_statement_transcript::statement_transcript_round_trips_all_ten_forms_and_refuses_malformed_wire_frames ... ok
-test error::test_error_and_recovery::chain_forms_error_new_without_input_recovery_exposes_context_refusal_detail_and_none_source ... ok
-test error::test_error_and_recovery::chain_forms_error_new_pre_effect_recovered_preserves_opaque_member_source_and_downcasting ... ok
-test error::test_error_and_recovery::outer_equality_matches_equivalent_structures_ignoring_opaque_payloads_and_detects_mismatches ... ok
-test error::test_single_use_and_causes::cause_constructors_preserve_member_errors_and_convert_pre_effect_causes ... ok
-test call::test_contract_runners::producer_contract_detects_refusals_descriptor_mismatches_receipt_failures_custody_loss_and_nondeterminism ... ok
-test error::test_error_and_recovery::chain_forms_error_extracts_unconsumed_single_use_inputs_and_parts_by_move ... ok
-test error::test_single_use_and_causes::single_use_input_projects_boundary_wrapper_signed_intent_and_claim_voucher_descriptors ... ok
-test error::test_single_use_and_causes::single_use_input_debug_and_display_emit_only_form_descriptors_without_payload_bytes ... ok
-test port::test_principal_and_statement::derive_principal_params_and_statement_params_total_order_ranks_evm_before_pq ... ok
-test port::test_intent_and_dispatch::signed_intent_assembly_and_extraction_preserve_single_nonce_custody_across_ok_and_refusal ... ok
-test error::test_single_use_and_causes::single_use_input_constant_time_equality_matches_identical_wrappers_and_rejects_mismatches ... ok
-test port::test::arc_dyn_chain_forms_port_dispatches_all_five_operations_synchronously ... ok
-test port::test_unified_sums::unified_chain_forms_sums_preserve_constant_time_equality_and_send_sync_bounds ... ok
-test port::test_principal_and_statement::principal_and_statement_builders_compose_receipt_decodable_evm_and_pq_boundaries ... ok
-test port::test_intent_and_dispatch::unsigned_intent_single_use_attachments_preserve_move_custody_and_descriptor_only_debug ... ok
-test call::test_consumer_contract::consumer_contract_detects_boundary_refusal_out_of_bound_admission_malformed_pass_and_recovery_violations ... ok
-test declaration::test_conformance_and_errors::conformance_runner_replays_regressions_detects_counterexamples_and_verifies_all_twelve_forms ... ok
-test call::test_consumer_contract::consumer_contract_succeeds_across_persisted_regressions_bounds_malformed_and_resume_for_evm_and_pq ... ok
-test call::test_contract_runners::producer_contract_succeeds_across_persisted_regressions_and_seeded_samples_for_evm_and_pq ... ok
+running 17 tests
+test concrete::test_digest::keyed_verification_secret_width_mismatch_is_refused ... ok
+test concrete::test::test_support_builders_and_mock_conform_to_constructor_surface ... ok
+test concrete::test::construct_blake3_bao_hashing_assembles_option_c1_member_and_traits ... ok
+test concrete::test::invoke_refuses_resume_by_key_with_typed_member_error ... ok
+test concrete::test_acceptance_and_decode::pre_decode_structural_refusals_project_to_receipt_form_and_recover_single_use ... ok
+test concrete::test_acceptance_and_decode::pre_decode_member_refusals_classify_option_c1_tier_confidentiality_secret_and_bounds ... ok
+test concrete::test_decode_and_bounds::over_ceiling_stage_slice_bound_maps_to_input_ceiling_exceeded ... ok
+test concrete::test_digest::digest_bytes64_and_expand_xof_known_answer_domain_separated_and_single_use ... ok
+test concrete::test_telemetry::construct_blake3_bao_hashing_emits_debug_span_and_outcome_event ... ok
+test concrete::test_decode_and_bounds::decode_receipt_refusals_preserve_upstream_source_and_recover_single_use ... ok
+test concrete::test_custody_and_digest::keyed_plaintext_custody_challenge_roundtrip_and_wrong_key_refusal ... ok
+test concrete::test_telemetry::invoke_emits_required_span_ok_warn_events_and_redacts_all_secrets ... ok
+test concrete::test_merkle_and_slices::commit_extract_and_verify_unkeyed_bao_known_answer_and_boundary_slices ... ok
+test concrete::test_keyed_slices::keyed_plaintext_merkle_roundtrip_and_slice_refusals ... ok
+test concrete::test_custody_and_digest::custody_challenge_answer_and_audit_success_and_per_field_refusals ... ok
+test concrete::test_contracts::concrete_passes_hashing_port_producer_contract_runner ... ok
+test concrete::test_contracts::concrete_passes_hashing_port_consumer_contract_runner ... ok
 
-test result: ok. 89 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.05s
 
