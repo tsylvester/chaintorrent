@@ -7,14 +7,17 @@
 //! Every `ServiceDeclarationRefusal`, `ChainQuorumRefusal`, and `ChainError` emitted from typed substitute state is constructed through its infallible `from_valid` constructor rather than `try_new`; boundary relational proof witnesses (`VerifiedChainDeclarationAndHead`, `VerifiedAuthorizedEvaluation`, and `ChainSubstituteSupersededReorgEntry`) validate cross-record invariants via `try_new`, and every composite state record constructed from typed state (`VerifiedSubstitutePostureBinding`, `ChainSubstituteEntitlementLifecycleRecord`, `ChainSubstituteTierTimeline`, and `ChainSubstituteInitialState`) pairs boundary `try_new` admission with a dedicated typed `from_valid` constructor.
 //!
 //! Requirements:
-//! - `XA-06`
+//! - `XA-06@v2`
 //! - `EC-08`
+//!
+//! Coupled: `crate::call`, `crate::quorum_view`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants and zero `as` conversions):
 //! - Bounds, upstream protocol limits, and direct workspace instrumentation constants:
 //!   - Upstream ledger-view, declaration, and call bounds reused without redeclaration: `MAX_AUTHORIZATION_BATCH_PAGE_ITEMS` (`256`), `MAX_GRANT_REQUEST_BATCH_PAGE_ITEMS` (`256`), `MAX_ALIAS_OPAQUE_KEY_BYTES` (`256`), `CT_PROOF_PACKET_EXCLUSIVE_CEILING_BYTES` (`4_096`, strict `< 4 KiB` exclusive proof-packet ceiling), `MAX_CT_PROOF_PACKET_BYTES` (`4_095`, inclusive `1..=4_095` proof-packet byte ceiling), `MAX_RECEIPT_EVENT_TOPICS` (`4`), and `MAX_RECEIPT_EVENT_DATA_BYTES` (`65_536`) from [`crate::ledger_views`]; `MIN_QUORUM_ENDPOINT_COUNT` (`3_u8`), `REQUIRED_QUORUM_AGREEMENT_COUNT` (`2_u8`), `EVM_BLOCK_HASH_BYTES` (`32`), `MIN_ALIAS_NAMESPACE_BYTES` (`1`), and `MAX_ALIAS_NAMESPACE_BYTES` (`128`) from [`crate::declaration`]; and `PRIMARY_CHAIN_ENDPOINT_INDEX` (`0_u8`) and `MAX_CONFIGURED_ENDPOINTS_PER_CHAIN` (`16_u8`) from [`crate::call`].
 //!   - Upstream product bounds reused without redeclaration: `BYTES64_IDENTIFIER_BYTES` (`64`), `MAX_PRODUCT_DIGEST_CONTEXT_BYTES` (`32_768`), and `ProductKeyedDigestParams` from [`protocol_products::deployment_identity`]; and `MAX_ATTEMPT_FRESHNESS_WINDOW_SECONDS` (`86_400_u32`) from [`protocol_products::compatibility_suite`].
 //!   - Owned table-capacity and instrumentation constants: `MAX_SUBSTITUTE_LEDGER_ENTRIES_PER_TABLE` (`256`, bounding each in-memory timeline, authorization, deployment, asset, alias, entitlement, grant-request, account, proof-verification, archive, and estimation table inside `ChainPortSubstitute`) and `CHAIN_PORT_SUBSTITUTE_SPAN_TARGET` (`"chaintorrent::chain_port::port_substitute"`, fixed direct workspace `tracing` target emitting secret-free identifier and form-descriptor span and outcome metadata).
+//!     - Captures and asserts spans and outcome events under `CHAIN_PORT_SUBSTITUTE_SPAN_TARGET` in `#[cfg(test)]` exclusively via `telemetry_capture::capture::arm` (`telemetry-capture` in `[dev-dependencies]`, `features = ["test-support"]`) with zero local `tracing::Subscriber` implementations, zero `set_global_default`/`set_default`/`with_default`/`rebuild_interest_cache` calls, and zero capture-serialization locks (`XA-06@v2`).
 //! - Closed domain, endpoint-health, transfer-lifecycle, scenario-slot, verification-profile, ledger-table, and narrowed tier-finality identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`):
 //!   - Wire-coded closed identifiers exposing `ALL` in strictly ascending derived `Ord` and `wire_code` order, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (`TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8` (`0_u8` reserved and refused), and boundary wire-code admission `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`) returning their named two-arm `*AdmissionReturn` alias (`Result<Self, ChainSubstituteError>`):
 //!     - `ChainSubstituteDomain` (`ChainSubstituteDomainAdmissionReturn`; `Domain` `"substitute_domain"` at `1_u8`, `EndpointHealthMode` `"endpoint_health_mode"` at `2_u8`, `TransferLifecycleStage` `"transfer_lifecycle_stage"` at `3_u8`, `ScenarioSlot` `"port_contract_scenario_slot"` at `4_u8`, `VerificationProfile` `"port_contract_verification_profile"` at `5_u8`, `LedgerTable` `"substitute_ledger_table"` at `6_u8`).
@@ -225,16 +228,16 @@
 //!   Decision: fails closed ahead of the DAG fold via `ServiceDeclarationRefusal::from_valid` (`ChainIdMismatch`, `TlsProfileRejected`, `BaseCapabilityPolicy` / `ChainPqCapabilityPolicy`, or `QuorumReadinessInsufficient` via `VerifiedQuorumReadinessDeficit::from_valid`) with zero side effects (`XA-06`).
 //!   Dependency: `SettlementReference::satisfies_minimum_tier` from [`crate::ledger_views`], `ChainMemberDeclaration` and `ChainAccessScope::contains_subscope` from [`crate::declaration`], `TlsProfileDescriptor::decode_receipt` from [`protocol_products::key_commitment`], `ReleaseCompatibilitySetProduct::decode_receipt` from [`protocol_products::compatibility_suite`], and `ServiceDeclarationRefusal::from_valid` and `VerifiedQuorumReadinessDeficit::from_valid` from [`crate::error`].
 //!   Outcome: returns `ReadServiceDeclarationFuture<'a>` resolving immediately to `Err(ServiceDeclarationRefusal)`.
-//! - `BRANCH-PORT-PRE-FOLD-DECLARATION-SUCCESS`:
+//! - `BRANCH-PORT-PRE-FOLD-DECLARATION-SUCCESS@v2`:
 //!   Condition: `IChainPort::read_service_declaration` runs under a reachable posture and all chain-ID, TLS-profile, holder-subscope, release-compatibility, and `target_minimum_tier` checks pass.
-//!   Decision: clones `(member_declaration, observed_head_reference)` synchronously (selecting the lagging or stalled head under `LaggingBehindHead` / `StalledHeadReference`, or the highest/target-satisfying canonical head from `tier_timeline`) and drops the `Mutex` guard before returning the ready future (`XA-06`).
+//!   Decision: clones `(member_declaration, observed_head_reference)` synchronously (selecting the lagging or stalled head under `LaggingBehindHead` / `StalledHeadReference`, or the highest/target-satisfying canonical head from `tier_timeline`), emits a secret-free completion event in `CHAIN_PORT_SUBSTITUTE_SPAN_TARGET`, and drops the `Mutex` guard before returning the ready future (`XA-06@v2`).
 //!   Dependency: `SettlementReference` from [`crate::ledger_views`] and `ChainMemberDeclaration` from [`crate::declaration`].
-//!   Outcome: returns `ReadServiceDeclarationFuture<'a>` resolving immediately to `Ok(ReadServiceDeclarationOutput { member_declaration, observed_head_reference })`.
-//! - `BRANCH-PORT-POST-ADMISSION-TRANSPORT-OR-QUORUM-FAULT`:
+//!   Outcome: returns `ReadServiceDeclarationFuture<'a>` resolving immediately to `Ok(ReadServiceDeclarationOutput { member_declaration, observed_head_reference })`, verified in `#[cfg(test)]` via `telemetry_capture::capture::arm` capturing the secret-free `CHAIN_PORT_SUBSTITUTE_SPAN_TARGET` span and structured completion event (`XA-06@v2`).
+//! - `BRANCH-PORT-POST-ADMISSION-TRANSPORT-OR-QUORUM-FAULT@v2`:
 //!   Condition: any of the twelve post-admission `IChainPort` methods is invoked while `active_posture` is `TransportUnavailable`, `PreFoldFault { .. }`, or `QuorumFault { disposition, refusal }`.
-//!   Decision: emits a secret-free refusal event in `CHAIN_PORT_SUBSTITUTE_SPAN_TARGET` and constructs `ChainError` synchronously via `ChainError::from_valid` (`PreEffectMember` with `ChainPreEffectDisposition::PreEffectFailure` and boxed `ChainSubstituteMemberError::RpcEndpointUnavailable` on `TransportUnavailable` / `PreFoldFault`; `QuorumRefusal` over `ChainQuorumRefusal::from_valid` aligned to the called `ChainOperation` on `QuorumFault`), leaving any borrowed `SignedIntentProduct` or `ClaimVoucherProduct` unconsumed (`XA-06`).
+//!   Decision: emits a secret-free refusal event in `CHAIN_PORT_SUBSTITUTE_SPAN_TARGET` and constructs `ChainError` synchronously via `ChainError::from_valid` (`PreEffectMember` with `ChainPreEffectDisposition::PreEffectFailure` and boxed `ChainSubstituteMemberError::RpcEndpointUnavailable` on `TransportUnavailable` / `PreFoldFault`; `QuorumRefusal` over `ChainQuorumRefusal::from_valid` aligned to the called `ChainOperation` on `QuorumFault`), leaving any borrowed `SignedIntentProduct` or `ClaimVoucherProduct` unconsumed (`XA-06@v2`).
 //!   Dependency: `ChainQuorumRefusal::from_valid` and `ChainError::from_valid` from [`crate::error`].
-//!   Outcome: returns the method's `Send` future resolving immediately to `Err(ChainError)`.
+//!   Outcome: returns the method's `Send` future resolving immediately to `Err(ChainError)`, verified in `#[cfg(test)]` via `telemetry_capture::capture::arm` capturing the secret-free `CHAIN_PORT_SUBSTITUTE_SPAN_TARGET` span and structured refusal event (`XA-06@v2`).
 //! - `BRANCH-PORT-POST-ADMISSION-SCOPE-OR-PLAN-REFUSAL`:
 //!   Condition: any post-admission `IChainPort` method runs under a reachable data-serving posture, and `plan_params.operation()` or `plan_params.expected_chain()` mismatches, `!active_scope.admits_operation(operation)` or `!active_scope.contains_subscope(plan_params.required_access_scope())`, `!active_scope.permits_archive_history_reads()` on `RecoverArchiveEnvelope`, `!active_scope.admits_contract(...)` on a contract-targeted query, or `!active_scope.admits_namespace(...)` on an `AliasKey` query.
 //!   Decision: validates boundary scope violations via `ChainVerifiedScopeRejection::try_new` and returns `ChainError::from_valid` (`ScopeViolation` on admitted-width disallowed operations/contracts/namespaces/archive flags; `ReceiptForm` on plan-parameter or wrong-width principal mismatches) without touching ledger records.
@@ -282,6 +285,11 @@
 //!   Decision: exhaustive `match` with zero wildcard arms formats secret-free diagnostics from closed identifier `name()` spellings and surfaces `Some(source)` referencing `ChainCallDepsBuildError` on `CallDepsWiringRejected` and `Some(source.as_ref())` referencing boxed `ChainCompositionRefusal` on `AcceptanceCheckFailed` (`None` on domain-local variants).
 //!   Dependency: `ChainOperation::name` from [`crate::declaration`], `ChainDisposition::name` from [`crate::error`], `ChainCompositionRefusal` from [`crate::acceptance`], `ChainCallDepsBuildError` from [`crate::call`], and `ChainPortScenarioSlot::name`.
 //!   Outcome: writes a secret-free diagnostic (`std::fmt::Result`) or returns the exact `Option<&(dyn std::error::Error + 'static)>`.
+#![cfg_attr(
+    test,
+    doc = "",
+    doc = " Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` telemetry assertions via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
+)]
 
 mod controls;
 mod controls_lifecycle;

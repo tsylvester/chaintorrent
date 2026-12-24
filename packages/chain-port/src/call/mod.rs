@@ -23,10 +23,12 @@
 //! - `FF-04`
 //! - `CD-04`
 //! - `LI-01`
-//! - `XA-06`
+//! - `XA-06@v2`
 //! - `R10`
 //! - `BS20`
 //! - `BS36`
+//!
+//! Coupled: `crate::quorum_view`, `crate::port_substitute`
 //!
 //! Architectural surface and owned types in `interface.rs` (with zero shared prefix or suffix across every closed enum's variants and zero `as` conversions):
 //! - Bounds, upstream protocol limits, and direct workspace instrumentation constants:
@@ -58,6 +60,7 @@
 //!   - Direct workspace `tracing` instrumentation under `CHAIN_CALL_SPAN_TARGET`:
 //!     - Wraps every invocation in an async-aware `tracing` span recording `chain_identifier = params.identifier.name()`, `endpoint_ordinal = params.endpoint_ordinal.index()`, `operation = params.plan_params.operation().name()`, and correlation fields from `payload.observation_context.stage_idempotency_key()` (`Option<StageIdempotencyKey>`): when `Some(stage_key)`, records `has_stage_idempotency_key = true`, `scope_kind = stage_key.scope_kind().name()`, and secret-free lowercase hexadecimal `correlation_id` (`stage_key.correlation_id()`) and `stage_identity_digest` (`stage_key.stage_identity_digest()`); when `None`, records `has_stage_idempotency_key = false`, `scope_kind = params.plan_params.observation_correlation_scope().map_or("uncorrelated", ExecutionIdempotencyScopeKind::name)`, and `tracing::field::Empty` for `correlation_id` and `stage_identity_digest`.
 //!     - Emits structured outcome events inside that span carrying monotonic telemetry `duration_micros: u64` (measured solely for write-only `tracing` telemetry without influencing any branch decision, return value, or error payload) alongside canonical `name()` spellings and closed form descriptors (`ChainDisposition::name`, `ChainRefusalKind::name`, `ChainReceiptSlot::slot_name`, `ChainSafeRecoveryAction::name`) with zero raw secret bytes, zero uninjected OS clock reads in decision or return paths, and zero lock guards across `.await`.
+//!     - Captures and asserts spans and outcome events in `#[cfg(test)]` exclusively via `telemetry_capture::capture::arm` (`telemetry-capture` in `[dev-dependencies]`, `features = ["test-support"]`) with zero local `tracing::Subscriber` implementations, zero `set_global_default`/`set_default`/`with_default`/`rebuild_interest_cache` calls, and zero capture-serialization locks (`XA-06@v2`).
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`, builders, function mocks, multi-sample seeded call-input generators, and reusable four-slot producer and consumer contract test runners in `mock.rs`:
 //!   - Handed-handle and `Option`-override builders (`#[derive(Default)]` on every `*Overrides` struct, omitting ad-hoc suffixes):
 //!     - `ChainEndpointOrdinalConstructorParamsOverrides` + `build_chain_endpoint_ordinal_constructor_params` + `build_chain_endpoint_ordinal`, `ChainRegisteredEndpointConstructorParamsOverrides` + `build_chain_registered_endpoint_constructor_params` + `build_chain_registered_endpoint` (each taking handed `port: Arc<dyn IChainPort>` ahead of `ChainRegisteredEndpointConstructorParamsOverrides` because `chain-port/port_substitute` sits downstream of `chain-port/call`), and `ChainCallDepsConstructorParamsOverrides` + `build_chain_call_deps_constructor_params` + `build_chain_call_deps` (each taking handed `endpoints: Vec<ChainRegisteredEndpoint>` ahead of `ChainCallDepsConstructorParamsOverrides`).
@@ -155,11 +158,11 @@
 //!   Outcome: writes a secret-free diagnostic (`std::fmt::Result`) or returns `None`.
 //!
 //! Branches (`call_chain` common pre-dispatch gates, pre-decode `accept_chain` enforcement, and intact adapter `ChainError` propagation):
-//! - `BRANCH-CALL-UNSELECTED-CHAIN-OR-ENDPOINT`:
+//! - `BRANCH-CALL-UNSELECTED-CHAIN-OR-ENDPOINT@v2`:
 //!   Condition: `deps` holds no registered endpoint for `(params.identifier, params.endpoint_ordinal)` (either `params.identifier` is absent from `deps` or `params.endpoint_ordinal.as_usize()` reaches or exceeds the configured endpoint count for `params.identifier`).
-//!   Decision: refuses unconfigured chain or out-of-range endpoint selection fail-closed inside the `CHAIN_CALL_SPAN_TARGET` `tracing` span without touching any adapter (`XA-06`).
+//!   Decision: refuses unconfigured chain or out-of-range endpoint selection fail-closed inside the `CHAIN_CALL_SPAN_TARGET` `tracing` span without touching any adapter (`XA-06@v2`).
 //!   Dependency: `ChainCallDeps` private endpoint lookup, `ChainEndpointOrdinal::as_usize`, `ChainStagePlanParams::operation` from [`crate::declaration`], and `ChainError::from_valid` from [`crate::error`].
-//!   Outcome: returns `Err(ChainError)` with `ChainDisposition::ValueRefusal`, `member: None`, `ChainRefusalDetail::UnselectedIdentifier { identifier: params.identifier }`, `operation: params.plan_params.operation()`, and `Some(payload.observation_context)`.
+//!   Outcome: returns `Err(ChainError)` with `ChainDisposition::ValueRefusal`, `member: None`, `ChainRefusalDetail::UnselectedIdentifier { identifier: params.identifier }`, `operation: params.plan_params.operation()`, and `Some(payload.observation_context)`, verified in `#[cfg(test)]` via `telemetry_capture::capture::arm` capturing the secret-free `CHAIN_CALL_SPAN_TARGET` span and structured refusal event (`XA-06@v2`).
 //! - `BRANCH-CALL-PRE-FOLD-SERVICE-DECLARATION-OPERATION-REFUSED`:
 //!   Condition: `(params.identifier, params.endpoint_ordinal)` resolves a registered endpoint, and `params.plan_params.operation() == ChainOperation::ReadServiceDeclaration` or `params.input_forms.operation() == ChainOperation::ReadServiceDeclaration`.
 //!   Decision: refuses pre-fold `ReadServiceDeclaration` at the post-admission family call boundary without invoking `IChainPort::read_service_declaration`, preserving strict separation between pre-fold `ServiceDeclarationRefusal` and post-admission `ChainError`.
@@ -195,11 +198,11 @@
 //!   and `UnknownIdentifierName`, `UnknownWireCode`, `OperationSlotDisagreement`, `DisallowedSagaRunExecutionScope`, `TlsTransportProfileDisagreement`, `InsufficientSettlementTier`, `UnsupportedServiceContentTermsForm`, `UnsupportedServicePaymentAssetForm`, `UnsupportedServiceVerifierForm`, `UnsupportedDeliveryStatementVersion`, `IncompatibleSuiteOrReleaseCapability`, `InadmissibleCommitmentScheme`, `InadmissibleMerkleCommitmentForm`, `InadmissibleSwarmLocatorForm`, `InadmissibleKeyOrAnchorCommitmentForm`, `InadmissibleEnvelopeOrPopForm`, `IncompatibleDeliveryStatementCollaborators`, `PlanExpectationViolated`, `UnexpectedSingleUseWrapper`, `SecretMaterialOnPublicChainSlot`, and `InadmissibleSingleUsePublicForm` map to `ChainReceiptSlot::Input(input.primary_input_slot())`.
 //!   Dependency: `accept_chain` and `ChainCompositionRefusal` from [`crate::acceptance`], `ChainCrossSlotRelation` from [`crate::declaration`], and `ChainReceiptSlot` and `ChainError::from_valid` from [`crate::error`].
 //!   Outcome: returns `Err(ChainError)` with `ChainDisposition::ValueRefusal`, `member: Some(params.identifier)`, and `ChainRefusalDetail::ReceiptFormRefusal { slot, declaration_error: None }`.
-//! - `BRANCH-CALL-ADAPTER-ERROR-SURFACED-INTACT`:
+//! - `BRANCH-CALL-ADAPTER-ERROR-SURFACED-INTACT@v2`:
 //!   Condition: pre-decode `accept_chain` and pre-dispatch receipt-decoder and least-authority checks succeed, and the selected `IChainPort` method future resolves to `Err(adapter_error)`.
-//!   Decision: surfaces `adapter_error: ChainError` intact and unaltered without wrapping, coercing, or erasing its `ChainDisposition`, opaque `MemberSource` downcasting, `ChainRefusalDetail` (including `QuorumVerification`), `ChainReadObservationContext`, or `ChainRecoveredSingleUseInput` entries (`XA-06`), emitting a secret-free structured refusal event in the active `tracing` span.
+//!   Decision: surfaces `adapter_error: ChainError` intact and unaltered without wrapping, coercing, or erasing its `ChainDisposition`, opaque `MemberSource` downcasting, `ChainRefusalDetail` (including `QuorumVerification`), `ChainReadObservationContext`, or `ChainRecoveredSingleUseInput` entries (`XA-06@v2`), emitting a secret-free structured refusal event in the active `tracing` span.
 //!   Dependency: `IChainPort` from [`crate::port`] and `ChainError` accessors from [`crate::error`].
-//!   Outcome: returns `Err(adapter_error)` unchanged.
+//!   Outcome: returns `Err(adapter_error)` unchanged, verified in `#[cfg(test)]` via `telemetry_capture::capture::arm` capturing the secret-free `CHAIN_CALL_SPAN_TARGET` span and structured refusal event (`XA-06@v2`).
 //!
 //! Branches (`call_chain` for settlement references, tier inspection, single and batch `BS36` authorization, deployment and `BS20` locators, and `R10` asset supply and parameter sets):
 //! - `BRANCH-CALL-SETTLEMENT-REFERENCE-PRE-OR-POST-REFUSAL`:
@@ -207,11 +210,11 @@
 //!   Decision: refuses under-tiered, wrong-chain, backward-clock, or contradictory settlement reference records fail-closed as `ReceiptFormRefusal`.
 //!   Dependency: `SettlementReference` (`age_seconds_at`, `satisfies_minimum_tier`, `has_reached_hard_destruction_tier`) and `ReferenceTierInspectionView` from [`crate::ledger_views`], `ChainStagePlanParams` and `ChainServiceCapabilities` from [`crate::declaration`], `SettlementTierIdentifier::validate_for_deployment_pricing` from [`protocol_products::deployment_identity`], `IChainPort::{current_settlement_reference, inspect_reference_tier}` from [`crate::port`], and `ChainError::from_valid` from [`crate::error`].
 //!   Outcome: returns `Err(ChainError)` with `ChainDisposition::ValueRefusal` and `ChainRefusalDetail::ReceiptFormRefusal`.
-//! - `BRANCH-CALL-SETTLEMENT-REFERENCE-AND-INSPECT-SUCCESS`:
-//!   Condition: `CurrentSettlementReference` or `InspectReferenceTier` passes pre-decode `accept_chain` and pre-dispatch reference and `SettlementReference::age_seconds_at` checks, and `IChainPort::current_settlement_reference` or `IChainPort::inspect_reference_tier` resolves to a chain-matched, tier- and pricing-compliant output (`LC-04`, `XA-06`).
+//! - `BRANCH-CALL-SETTLEMENT-REFERENCE-AND-INSPECT-SUCCESS@v2`:
+//!   Condition: `CurrentSettlementReference` or `InspectReferenceTier` passes pre-decode `accept_chain` and pre-dispatch reference and `SettlementReference::age_seconds_at` checks, and `IChainPort::current_settlement_reference` or `IChainPort::inspect_reference_tier` resolves to a chain-matched, tier- and pricing-compliant output (`LC-04`, `XA-06@v2`).
 //!   Decision: emits a secret-free completion event in the `CHAIN_CALL_SPAN_TARGET` span and returns the verified output.
 //!   Dependency: `IChainPort::{current_settlement_reference, inspect_reference_tier}` from [`crate::port`] and `SettlementReference` and `ReferenceTierInspectionView` accessors from [`crate::ledger_views`].
-//!   Outcome: returns `Ok(ChainCallOutput::CurrentSettlementReference(output))` or `Ok(ChainCallOutput::InspectReferenceTier(output))`.
+//!   Outcome: returns `Ok(ChainCallOutput::CurrentSettlementReference(output))` or `Ok(ChainCallOutput::InspectReferenceTier(output))`, verified in `#[cfg(test)]` via `telemetry_capture::capture::arm` capturing the secret-free `CHAIN_CALL_SPAN_TARGET` span and structured completion event (`XA-06@v2`).
 //! - `BRANCH-CALL-AUTHORIZATION-SCOPE-DECODE-OR-OUTPUT-REFUSAL`:
 //!   Condition: `input` selects `EvaluateAuthorization` or `EvaluateAuthorizationBatch` after passing pre-decode `accept_chain`, and holder `ChainAccessScope::admits_contract` rejects any `entitlement_contract`, any `AttemptContext` wrapper fails `decode_receipt` (`DeploymentId`, `PrincipalId`, `EntitlementId`, `IntervalIndex`, or `HandshakeKeyCommitment`), `reference` (or item `settlement_reference()`) fails chain/tier/pricing floors, or `batch_request.max_page_items()` / `contexts().len()` lies outside `1..=MAX_AUTHORIZATION_BATCH_PAGE_ITEMS` (`1..=256`).
 //!   This branch likewise selects when the returned `AuthorizationItemEvaluation` or `AuthorizationBatchPageView` violates complete `AttemptContext` preservation (`LC-06`), `AuthorizationEvaluationOutcome` invariants (single-asset `LC-02` binding, `active_interval == attempt_context.credential_interval()` and non-zero `recorded_envelope_digest` on `Authorized` `LC-11`, `Soft`+ priced tier on `PendingSettlement` `LC-04`, `LC-12`/`LC-13` denial fidelity), `state_proof()` chain parity, or checked `page_offset + evaluations.len() <= total_requested_items` non-cycling `next_page_offset()` pagination (`LC-06`, `BS36`).
@@ -348,6 +351,11 @@
 //!   Decision: formats secret-free diagnostics from closed identifier `name()` spellings and surfaces `Some(source)` referencing `ChainCompositionRefusal` on `AcceptanceComputationFailed` (`None` on domain-local variants).
 //!   Dependency: `ChainCompositionRefusal` from [`crate::acceptance`], `ChainIdentifier::name` from [`crate::ledger_views`], `ChainOperation::name` and `ChainOutputSlot::name` from [`crate::declaration`], and `ChainDisposition::name` and `ChainReceiptSlot::slot_name` from [`crate::error`].
 //!   Outcome: writes a secret-free diagnostic (`std::fmt::Result`) or returns the exact `Option<&(dyn std::error::Error + 'static)>`.
+#![cfg_attr(
+    test,
+    doc = "",
+    doc = " Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` telemetry assertions via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
+)]
 
 mod checks_common;
 mod checks_core;

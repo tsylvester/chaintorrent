@@ -17,7 +17,6 @@ test-support = [
     "envelope-port/test-support",
     "protocol-products/test-support",
     "dep:proptest",
-    "dep:subtle",
 ]
 
 [dependencies]
@@ -27,7 +26,6 @@ clock-port = { path = "../clock-port" }
 envelope-port = { path = "../envelope-port" }
 proptest = { workspace = true, optional = true }
 protocol-products = { path = "../protocol-products" }
-subtle = { workspace = true, optional = true }
 tracing.workspace = true
 
 [dev-dependencies]
@@ -37,4 +35,4 @@ clock-port = { path = "../clock-port", features = ["test-support"] }
 envelope-port = { path = "../envelope-port", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
-subtle.workspace = true
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }

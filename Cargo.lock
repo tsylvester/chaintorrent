@@ -932,7 +932,7 @@ dependencies = [
  "envelope-port",
  "proptest",
  "protocol-products",
- "subtle",
+ "telemetry-capture",
  "tracing",
 ]
 

@@ -1,1 +1,5 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.61s
+    Checking clock-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-9\packages\clock-port)
+    Checking envelope-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-9\packages\envelope-port)
+    Checking chain-forms-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-9\packages\chain-forms-port)
+    Checking chain-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-9\packages\chain-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.60s
