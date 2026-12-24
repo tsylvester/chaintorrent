@@ -1,24 +1,28 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.56s
-     Running unittests src\lib.rs (.agent\worktrees\wt-1\target\debug\deps\concrete_chain_forms_evm-b272d221ea7a63f0.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.70s
+     Running unittests src\lib.rs (.agent\worktrees\gen-filesystem-os-adapter\target\debug\deps\settings_catalogue-4d786cce662c0442.exe)
 
-running 17 tests
-test concrete::test::concrete_construct_and_project_invariants_hold ... ok
-test concrete::test::derive_principal_refuses_resume_by_key_fail_closed ... ok
-test concrete::test_statement::encode_statement_refuses_resume_by_key_fail_closed ... ok
-test concrete::test_intents::intent_operations_refuse_resume_by_key_fail_closed ... ok
-test concrete::test_contract_and_telemetry::concrete_emits_secret_free_direct_tracing_spans_and_events ... ok
-test concrete::test::derive_principal_evm_bytes20_succeeds_deterministically_and_binds_anchors ... ok
-test concrete::test::derive_principal_refuses_slot_mismatches_and_acceptance_conflicts ... ok
-test concrete::test::derive_principal_refuses_malformed_receipts_and_cross_chain_suite ... ok
-test concrete::test_intent_signed::assemble_and_extract_signed_intent_refuse_invalid_authority_and_recover_custody ... ok
-test concrete::test_intents::encode_unsigned_intent_refuses_pre_decode_and_invariant_violations_with_recovery ... ok
-test concrete::test_intent_signed::intent_lifecycle_roundtrips_with_x33_txid_invariance_and_rotation_authority ... ok
-test concrete::test_statement_pop::encode_statement_recipient_pop_families_succeed_and_bind_registry_and_pq_anchor ... ok
-test concrete::test_statement_pop::encode_statement_refuses_slot_mismatches_and_acceptance_conflicts ... ok
-test concrete::test_statement_pop::encode_statement_refuses_cross_product_binding_conflicts ... ok
-test concrete::test_statement::encode_statement_delivery_families_succeed_with_word_aligned_receipts ... ok
-test concrete::test_contract_and_telemetry::concrete_passes_call_chain_forms_and_producer_contract_runner ... ok
-test concrete::test_contract_and_telemetry::concrete_passes_consumer_contract_runner ... ok
+running 21 tests
+test document_codec::test_identifiers_and_values::document_timestamp_refuses_zero_and_admits_nonzero_values ... ok
+test document_codec::test_identifiers_and_values::document_byte_ceiling_enforces_min_max_bounds_and_infallible_constructors ... ok
+test document_codec::test_encode::encode_refuses_empty_snapshot_with_surface_attribution_and_telemetry ... ok
+test document_codec::test_identifiers_and_values::identifier_spellings_wire_codes_presets_and_admissions_enforce_closed_sets ... ok
+test document_codec::test_identifiers_and_values::closed_set_identifiers_and_value_objects_order_deterministically ... ok
+test document_codec::test_import::import_refuses_empty_and_over_ceiling_bytes_before_parsing ... ok
+test document_codec::test_import::import_refuses_malformed_json_and_non_object_roots_without_echoing_payload ... ok
+test document_codec::test_identifiers_and_values::admitted_document_inspection_debug_and_into_parts_preserve_single_use_nonce ... ok
+test document_codec::test_encode::encode_refuses_embedded_secrets_and_depth_or_node_budget_overflow ... ok
+test document_codec::test_encode::encode_refuses_document_exceeding_configured_ceiling ... ok
+test document_codec::test_encode::encode_succeeds_deterministically_with_ascending_keys_and_telemetry ... ok
+test document_codec::test_import_admission::import_propagates_admission_refusal_and_refuses_unexpected_single_update_outcome ... ok
+test document_codec::test_import::import_refuses_missing_non_string_and_unsupported_schema_versions ... ok
+test document_codec::test_import_admission::import_preserves_inner_value_narrowing_cause_with_setting_scope_and_nonce ... ok
+test document_codec::test_import::import_classifies_unexpected_root_envelope_keys_by_security_cause ... ok
+test document_codec::test_import_admission::encode_and_import_round_trip_losslessly_with_telemetry ... ok
+test document_codec::test_generators_and_fuzz::proptest_generators_and_persisted_regressions_replay_deterministically ... ok
+test document_codec::test_import_entries::import_refuses_forbidden_protocol_fixed_secret_unknown_oversized_and_duplicate_entry_keys ... ok
+test document_codec::test_import::import_refuses_invalid_or_mismatched_kind_and_timestamp_metadata ... ok
+test document_codec::test_import_entries::import_refuses_embedded_secrets_and_depth_or_node_overflow_in_entries ... ok
+test document_codec::test_import_entries::import_refuses_invalid_entries_array_and_entry_object_shapes ... ok
 
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.38s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.03s
 

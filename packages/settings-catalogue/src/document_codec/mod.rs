@@ -181,3 +181,36 @@
 //!   Decision: emits a secret-free `tracing` import-success event carrying `schema_version`, `document_kind`, `surface`, and `entry_count`, and wraps `metadata`, `snapshot`, `effective_store_roots`, `effective_cache_only_mode`, `requires_daemon_restart`, `requires_migration_job`, and `presence_nonce` into move-only `AdmittedSettingsDocument`.
 //!   Dependency: `deps.admit_settings_mutation` (`AdmitSettingsMutationFn`) and `AdmittedSettingsMutation::into_parts` from [`crate::admission`]; `tracing`.
 //!   Outcome: returns `Ok(AdmittedSettingsDocument)`.
+
+mod encode;
+mod identifiers;
+mod import;
+mod interface;
+mod scan;
+mod values;
+
+pub use import::import_settings_document;
+pub use interface::*;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_generators;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_encode;
+#[cfg(test)]
+mod test_generators_and_fuzz;
+#[cfg(test)]
+mod test_identifiers_and_values;
+#[cfg(test)]
+mod test_import;
+#[cfg(test)]
+mod test_import_admission;
+#[cfg(test)]
+mod test_import_entries;

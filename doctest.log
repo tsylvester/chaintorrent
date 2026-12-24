@@ -1,33 +1,12 @@
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.60s
-   Doc-tests concrete_chain_forms_evm
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s
+   Doc-tests settings_catalogue
 
-running 24 tests
-test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmDeliveryTranscriptFamily (line 120) ... ok
-test packages\concrete-chain-forms-evm\src\error\interface.rs - error::interface::EvmChainFormsErrorContext (line 26) ... ok
-test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettingsError (line 131) ... ok
-test packages\concrete-chain-forms-evm\src\error\interface_enums.rs - error::interface_enums::EvmCanonicalFramingDefect (line 73) ... ok
-test packages\concrete-chain-forms-evm\src\error\interface_enums.rs - error::interface_enums::EvmChainFormsErrorKind (line 7) ... ok
-test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::NonObjectJsonKind (line 20) ... ok
-test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettingsRefusalKind (line 56) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\resolvers.rs - declaration::resolvers::EvmChainFormsDeclaration::admit_intent_signer_scheme (line 187) ... ok
-test packages\concrete-chain-forms-evm\src\concrete\interface.rs - concrete::interface::EvmChainFormsConcrete (line 75) ... ok
-test packages\concrete-chain-forms-evm\src\error\interface_enums.rs - error::interface_enums::EvmIntentFieldDefect (line 160) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\resolvers.rs - declaration::resolvers::EvmChainFormsDeclaration::resolve_delivery_transcript_family (line 18) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\resolvers.rs - declaration::resolvers::EvmChainFormsDeclaration::resolve_pop_transcript_family (line 112) ... ok
-test packages\concrete-chain-forms-evm\src\settings\interface.rs - settings::interface::EvmChainFormsSettings (line 98) ... ok
-test packages\concrete-chain-forms-evm\src\error\interface.rs - error::interface::EvmChainFormsError (line 224) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmPopTranscriptFamily (line 161) ... ok
-test packages\concrete-chain-forms-evm\src\settings\mod.rs - settings::admit_evm_chain_forms_settings (line 301) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmChainFormsDeclarationRefusalKind (line 233) ... ok
-test packages\concrete-chain-forms-evm\src\concrete\interface.rs - concrete::interface::EvmChainFormsConcrete (line 47) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\mod.rs - declaration::resolve_evm_chain_forms_declaration (line 350) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmChainFormsDeclarationError (line 433) ... ok
-test packages\concrete-chain-forms-evm\src\error\interface_enums.rs - error::interface_enums::EvmCodecStage (line 115) ... ok
-test packages\concrete-chain-forms-evm\src\error\interface_enums.rs - error::interface_enums::EvmSingleUseRecoverySlot (line 208) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmIntentSignerAuthorityClass (line 200) ... ok
-test packages\concrete-chain-forms-evm\src\declaration\interface.rs - declaration::interface::EvmChainFormsDeclaration (line 297) ... ok
+running 4 tests
+test packages\settings-catalogue\src\document_codec\interface.rs - document_codec::interface::SettingsDocumentTimestamp (line 273) ... ok
+test packages\settings-catalogue\src\document_codec\interface.rs - document_codec::interface::SettingsDocumentByteCeiling (line 189) ... ok
+test packages\settings-catalogue\src\document_codec\interface.rs - document_codec::interface::SettingsDocumentKind (line 84) ... ok
+test packages\settings-catalogue\src\document_codec\encode.rs - document_codec::encode::EncodedSettingsDocument::try_new (line 197) ... ok
 
-test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.02s
 
-all doctests ran in 3.64s; merged doctests compilation took 3.22s
+all doctests ran in 8.29s; merged doctests compilation took 8.03s
