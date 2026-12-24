@@ -1,7 +1,7 @@
 # Migrate `first-finder-stage-port/{call,reconcile}` Tests to `telemetry-capture/capture`
 
 - **Kind:** `correction`
-- **Status:** `open`
+- **Status:** `released`
 - **Created by:** `correction`
 - **Target role:** `correction`
 - **Target selection:** `packages/first-finder-stage-port/src/call`, `packages/first-finder-stage-port/src/reconcile`
@@ -31,18 +31,22 @@
 
 1. **`packages/first-finder-stage-port/src/call/mod.rs`:**
    - Add `#![cfg_attr(test, doc = "", doc = " Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` telemetry assertions via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`).")]`.
+   - Add ``//! Coupled: `crate::reconcile` `` (removed by the coupled `revise` run once `{call, reconcile}` are revised together).
    - Under `call_first_finder_stage`, specify `#[cfg(test)]` verification of `"first_finder_stage_call"` spans and `"first_finder_stage_call_completed"` / `"first_finder_stage_call_failed"` events exclusively via `telemetry_capture::capture::arm` (target `"first_finder_stage_port::call"`, bounded `max_records`).
    - Version `Requirements:` tags `FF-01@v2`..`FF-09@v2` and `CR-05@v2`.
    - Version all 4 `call_first_finder_stage` branches to `@v2`: `BRANCH-CALL-UNSELECTED-IDENTIFIER-WITHOUT-SINGLE-USE@v2`, `BRANCH-CALL-UNSELECTED-IDENTIFIER-RECOVER-SINGLE-USE@v2`, `BRANCH-CALL-DISPATCH-FRESH-OR-RESUME-SUCCESS@v2`, `BRANCH-CALL-DISPATCH-ERROR-PROPAGATION@v2`.
 
 2. **`packages/first-finder-stage-port/src/reconcile/mod.rs`:**
    - Add `#![cfg_attr(test, doc = "", doc = " Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` telemetry assertions via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`).")]`.
+   - Add ``//! Coupled: `crate::call` `` (removed by the coupled `revise` run once `{call, reconcile}` are revised together).
    - Under `reconcile_first_finder_stage`, specify `#[cfg(test)]` verification of `"first_finder_stage_reconcile"` spans, setting-named events (`"timing_policy.lease_duration_millis"`, `"reconcile.max_records_per_pass"`), and `INFO`/`WARN` outcome events exclusively via `telemetry_capture::capture::arm` (target `"first_finder_stage_port::reconcile"`, bounded `max_records`, zero local subscriber or harness).
    - Version `XA-03` -> `XA-03@v2`.
-   - Version all 9 `reconcile_first_finder_stage` branches to `@v2`: `BRANCH-RECONCILE-UNSELECTED-STAGE-MEMBER@v2`, `BRANCH-RECONCILE-ACCEPTANCE-REFUSED@v2`, `BRANCH-RECONCILE-TARGET-KEY-SCOPE-DISALLOWED@v2`, `BRANCH-RECONCILE-SCAN-STORE-FAILURE@v2`, `BRANCH-RECONCILE-SCAN-UNEXPECTED-OUTPUT@v2`, `BRANCH-RECONCILE-SCAN-EMPTY-BATCH@v2`, `BRANCH-RECONCILE-RESUME-SKIP-LIVE-LEASE-OR-ABSENT@v2`, `BRANCH-RECONCILE-STAGE-CONCURRENT-LIVE-LEASE-OR-REPLAYED-FAILURE@v2`, `BRANCH-RECONCILE-STAGE-COMPLETED-OR-CHECKPOINTED@v2`.
+   - Version all **16** `reconcile_first_finder_stage` branches (`packages/first-finder-stage-port/src/reconcile/mod.rs:181-245`; every branch executes inside `"first_finder_stage_reconcile"` and emits the `INFO`/`WARN` outcome event, plus setting-named `"timing_policy.lease_duration_millis"` / `"reconcile.max_records_per_pass"` events where applicable) to `@v2`: `BRANCH-RECONCILE-UNSELECTED-STAGE-MEMBER@v2`, `BRANCH-RECONCILE-ACCEPTANCE-REFUSED@v2`, `BRANCH-RECONCILE-TARGET-KEY-SCOPE-DISALLOWED@v2`, `BRANCH-RECONCILE-SCAN-STORE-FAILURE@v2`, `BRANCH-RECONCILE-SCAN-UNEXPECTED-OUTPUT@v2`, `BRANCH-RECONCILE-SCAN-EMPTY-BATCH@v2`, `BRANCH-RECONCILE-SCAN-SKIP-SCOPE-MISMATCH@v2`, `BRANCH-RECONCILE-SCAN-UNEXPECTED-SAGA-KEY@v2`, `BRANCH-RECONCILE-RESUME-ALREADY-SETTLED-OUTPUTS@v2`, `BRANCH-RECONCILE-RESUME-ALREADY-SETTLED-FAILURE@v2`, `BRANCH-RECONCILE-RESUME-SKIP-LIVE-LEASE-OR-ABSENT@v2`, `BRANCH-RECONCILE-RESUME-STORE-UNRESOLVABLE@v2`, `BRANCH-RECONCILE-STAGE-CONCURRENT-LIVE-LEASE-OR-REPLAYED-FAILURE@v2`, `BRANCH-RECONCILE-STAGE-PORT-UNRESOLVABLE@v2`, `BRANCH-RECONCILE-STAGE-OUTPUT-CONFORMANCE-VIOLATION@v2`, `BRANCH-RECONCILE-STAGE-COMPLETED-OR-CHECKPOINTED@v2`.
 
-3. **Follow-on `revise` obligations (`reconcile` first to delete `set_global_default(IdleInterestSubscriber)` from the shared `first-finder-stage-port` test binary, or `reconcile` and `call` together):**
-   - Wait — because `reconcile/test.rs` installs `set_global_default(IdleInterestSubscriber)` in the shared `first-finder-stage-port` unit-test binary and `call` adds `telemetry_capture::capture::arm` tests in that same binary, `call` and `reconcile` **must declare mutual `//! Coupled:` lines** (`//! Coupled: crate::reconcile` and `//! Coupled: crate::call`, backticked) or revise `reconcile` first; declaring mutual ``//! Coupled: `` lines guarantees `reconcile`'s `set_global_default(IdleInterestSubscriber)` is removed in the exact same `revise` unit that arms `telemetry_capture::capture::arm` in `call`!
+3. **Follow-on `revise` obligations (unconditional coupled revision of `{call, reconcile}` together):**
+   - `packages/first-finder-stage-port/src/call` and `packages/first-finder-stage-port/src/reconcile` unconditionally revise together as a single coupled revision set so `reconcile/test.rs`'s `set_global_default(IdleInterestSubscriber)`, `RecordingSubscriber`, `with_default`, and `run_with_tracing_capture` are deleted atomically in the exact same `revise` unit that arms `telemetry_capture::capture::arm` in both `call` and `reconcile` inside the shared `first-finder-stage-port` unit-test binary, and the mutual ``//! Coupled: `crate::reconcile` `` / ``//! Coupled: `crate::call` `` lines are removed from `call/mod.rs` and `reconcile/mod.rs` on coupled `revise` before committing.
+   - In `call`: update `Covers:` tags to `FF-01@v2`..`FF-09@v2`, `CR-05@v2`, and all 4 `call_first_finder_stage` `@v2` branches, asserting `"first_finder_stage_call"` spans and `"first_finder_stage_call_completed"` / `"first_finder_stage_call_failed"` events exclusively via `telemetry_capture::capture::arm`.
+   - In `reconcile`: delete `IdleInterestSubscriber`, `RecordingSubscriber`, `set_global_default` / `with_default`, and `run_with_tracing_capture`, update `Covers:` tags to `XA-03@v2` and all 16 `reconcile_first_finder_stage` `@v2` branches, and assert `"first_finder_stage_reconcile"` spans, setting-named `"timing_policy.lease_duration_millis"` / `"reconcile.max_records_per_pass"` events where applicable, and `INFO`/`WARN` outcome events exclusively via `telemetry_capture::capture::arm`.
 
 ## Reach and Coupled Revision Set
 

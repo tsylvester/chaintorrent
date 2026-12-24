@@ -1,7 +1,7 @@
 # Migrate `storage-port/{call,port_substitute}` Tests to `telemetry-capture/capture`
 
 - **Kind:** `correction`
-- **Status:** `open`
+- **Status:** `released`
 - **Created by:** `correction`
 - **Target role:** `correction`
 - **Target selection:** `packages/storage-port/src/call`, `packages/storage-port/src/port_substitute`

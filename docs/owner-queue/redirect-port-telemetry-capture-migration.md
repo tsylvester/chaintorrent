@@ -1,7 +1,7 @@
 # Migrate `redirect-port/{call,reconcile,port_substitute}` Tests to `telemetry-capture/capture`
 
 - **Kind:** `correction`
-- **Status:** `open`
+- **Status:** `released`
 - **Created by:** `correction`
 - **Target role:** `correction`
 - **Target selection:** `packages/redirect-port/src/call`, `packages/redirect-port/src/reconcile`, `packages/redirect-port/src/port_substitute`

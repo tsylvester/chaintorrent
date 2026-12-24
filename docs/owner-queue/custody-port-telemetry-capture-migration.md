@@ -1,7 +1,7 @@
 # Migrate `custody-port/{call,reconcile,port_substitute}` Tests to `telemetry-capture/capture`
 
 - **Kind:** `correction`
-- **Status:** `open`
+- **Status:** `released`
 - **Created by:** `correction`
 - **Target role:** `correction`
 - **Target selection:** `packages/custody-port/src/call`, `packages/custody-port/src/reconcile`, `packages/custody-port/src/port_substitute`

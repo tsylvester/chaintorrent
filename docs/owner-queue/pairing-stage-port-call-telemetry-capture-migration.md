@@ -1,7 +1,7 @@
 # Migrate `pairing-stage-port/call` Tests to `telemetry-capture/capture`
 
 - **Kind:** `correction`
-- **Status:** `open`
+- **Status:** `released`
 - **Created by:** `correction`
 - **Target role:** `correction`
 - **Target selection:** `packages/pairing-stage-port/src/call`

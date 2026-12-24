@@ -1,7 +1,7 @@
 # Migrate `package-host-port/{acceptance,call,port_substitute}` Tests to `telemetry-capture/capture`
 
 - **Kind:** `correction`
-- **Status:** `open`
+- **Status:** `released`
 - **Created by:** `correction`
 - **Target role:** `correction`
 - **Target selection:** `packages/package-host-port/src/acceptance`, `packages/package-host-port/src/call`, `packages/package-host-port/src/port_substitute`
@@ -10,7 +10,7 @@
 
 ## Discovery Finding (Verified on Disk)
 
-- **Governing planning sources:** `docs/planning/dependency-map/cas-package-and-ingest-ports.md` (`### Import: telemetry-capture`, lines 21 and 41–43) already declares `telemetry-capture` (`test-support`) on `package-host-port/acceptance`, `package-host-port/call`, and `package-host-port/port_substitute`. All 6 folders of `packages/package-host-port` are **built** on disk (`declaration`, `error`, and `port` emit zero `tracing` and require zero edits), and `packages/package-host-port/Cargo.toml` has zero unused crate dependencies.
+- **Governing planning sources:** `docs/planning/dependency-map/cas-package-and-ingest-ports.md` (`### Import: telemetry-capture`, lines 19–21 with `Consumed by` on line 21, and source-unit rows at lines 43–45) already declares `telemetry-capture` (`test-support`) on `package-host-port/acceptance`, `package-host-port/call`, and `package-host-port/port_substitute`. All 6 folders of `packages/package-host-port` are **built** on disk (`declaration`, `error`, and `port` emit zero `tracing` and require zero edits), and `packages/package-host-port/Cargo.toml` has zero unused crate dependencies.
 - **Defects verified across `packages/package-host-port`:**
   1. `packages/package-host-port/Cargo.toml` omits `telemetry-capture` from `[dev-dependencies]`.
   2. **Shared test-binary subscriber conflict across `acceptance`, `call`, and `port_substitute`:** All three built folders (`src/acceptance/test_telemetry_harness.rs`, `src/call/test_telemetry.rs`, and `src/port_substitute/test_harness.rs`) define local `IdleInterestSubscriber` + `RecordingSubscriber` implementations, call `tracing::subscriber::set_global_default(IdleInterestSubscriber)` (discarding `Err` with `let _ = ...`) and `tracing::subscriber::with_default(...)`, wrap capture in local `capture_telemetry` harnesses, and omit `#![cfg_attr(test, ...)]` cross-references to `[`telemetry_capture::capture`]`. Because all three folders compile into the same `package-host-port` unit-test binary and each currently installs a non-`telemetry-capture` global subscriber via `set_global_default`, migrating only one folder while leaving `set_global_default(IdleInterestSubscriber)` in the others would panic `telemetry_capture::capture::arm` when a sibling test runs first in the shared test binary. Therefore, `acceptance`, `call`, and `port_substitute` **form a coupled revision set** (`//! Coupled:`) so all three local `set_global_default` subscribers are removed together in one coupled `revise` pass.
@@ -53,7 +53,7 @@
 
 - **Affected built folders:** `packages/package-host-port/src/acceptance`, `packages/package-host-port/src/call`, `packages/package-host-port/src/port_substitute`.
 - **Existing downstream folders on disk cross-referencing `package_host_port::{acceptance,call,port_substitute}` (unaffected; `[dev-dependencies]` / `#[cfg(test)]` only, zero public API or production-dependency change):**
-  - **Built:** `packages/ingest-port/src/acceptance` (cross-references `package_host_port::declaration` and `package_host_port::acceptance`), `packages/install-stage-port/src/{acceptance,call}` (cross-references `package_host_port` declaration/acceptance/call types as applicable).
-  - **Plan-only on `HEAD`:** `packages/plan-orchestrator/src/{declaration_graph,fold,saga_runner}`.
+  - **Built:** **None** — zero built downstream folders on disk cross-reference `package_host_port::{acceptance,call,port_substitute}` (`packages/ingest-port/src/{declaration,acceptance,port_substitute}`, `packages/settings-catalogue/src/{declaration,admission}`, and `packages/plan-orchestrator/src/{plan_intake,declaration_graph}` reference `package_host_port::declaration` only, `packages/settings-catalogue/src/catalogue` does not cross-reference `package-host-port`, and `packages/install-stage-port` does not depend on `package-host-port`).
+  - **Plan-only on `HEAD`:** `packages/plan-orchestrator/src/fold` (cross-references `package_host_port::acceptance`) and `packages/plan-orchestrator/src/saga_runner` (cross-references `package_host_port::acceptance` and `package_host_port::call`).
 - **Unaffected sibling folders:** `packages/package-host-port/src/{declaration,error,port}`.
 - **Coupled revision set:** **Yes** — `packages/package-host-port/src/acceptance`, `packages/package-host-port/src/call`, and `packages/package-host-port/src/port_substitute` must declare mutual backticked ``//! Coupled: `` lines (backticked so default-feature `cargo doc` does not fail resolving `#[cfg(any(test, feature = "test-support"))]` `port_substitute`) and revise together so all three `set_global_default(IdleInterestSubscriber)` installations in the shared `package-host-port` unit-test binary are removed atomically.
