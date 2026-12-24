@@ -133,6 +133,7 @@ High. The breadth is a fact of the requirements and no schedule or team exists t
 
 ## Mitigation
 Producer-first, test-first, bottom-up sequencing across the three-ring hexagonal package boundary ([feature-spec.md](feature-spec.md), [technical-approach.md](technical-approach.md), [placement.md](../agents/standards/structure/boundaries/placement.md), [tdd-ordering.md](../agents/standards/structure/tdd-ordering.md)): fixed canonical-format `canonical-codec` (`alloy-*` private, excluded from Ring 2b workflow orchestrators), upstream shared-product `boundary-wrappers` (`zeroize`/`tiny-keccak` private) and `protocol-products`,
+shared workspace test-support `telemetry-capture` (`packages/telemetry-capture`, `telemetry-capture/capture`, zero workspace dependencies, exported behind `feature = "test-support"`, declared strictly in `[dev-dependencies]` or optional `test-support` with zero production consumers, built directly on lockfile-pinned `tracing` `0.1.45` with zero local subscribers or capture harnesses for deterministic parallel Rust instrumentation assertions `RO-04`, `RO-05`, `XA-07`; [telemetry-capture.md](../agents/standards/testing/tests/telemetry-capture.md)),
 and plan-selectable algebraic-capability packages (`pairing-capability`, `pairing-protocol-capability`, `hash-to-scalar-capability`, `lattice-capability` strictly below concretes/adapters) precede cohesive family port packages, Ring 2b workflow orchestrators, and separate thin concrete/adapter packages wired solely at composition roots after 5-phase pre-run DAG fold admission ([composition-root-lifecycle.md](../agents/standards/code/dependency-injection/composition-root-lifecycle.md)).
 Plan unbuilt work directly in plan-only packages, plan-only flat node folders, and executable module documentation (`Requirements:` tags with `@vN`, folder module-path cross-references, branch contracts, and declarative rationale, retiring separate markdown workplans; [workplan-structure.md](../agents/standards/structure/workplan-structure.md), [executable-spec.md](../agents/standards/structure/workplan-structure/executable-spec.md)), decouple the `$0.00` public-plaintext `Base` launch path (anchored from Day 1 with `bytes64` `pq_key_commitment`, `PCN-PHASED-CHAIN-ROLLOUT`) from the parallel `Chain_PQ` track (`LC09`, `R11`, `R13`: zero pre-`B_freeze` offline-holder action, auto-refunding undelivered `Base` locks, zero swarm ciphertext re-encryption), and keep [private-projects.md](features/private-projects.md) ([concept.md](concept.md)), V2+ items, and Layer-2/Layer-3 backlogs (`UN-01`–`UN-05.5`, `UA-01`–`UA-08.3`) strictly deferred.
 
@@ -149,7 +150,7 @@ Plan unbuilt work directly in plan-only packages, plan-only flat node folders, a
 - **Affected components:** all.
 - **Dependencies:** drafting-gated selections (`R-09`) and `Chain_PQ` engineering (`R-26`).
 - **Sequencing:** throughout.
-- **Guardrails:** completion boundary as written; no test-only bypass.
+- **Guardrails:** completion boundary as written; no test-only bypass; zero local `tracing::Subscriber` or capture harness outside `telemetry-capture/capture` ([telemetry-capture.md](../agents/standards/testing/tests/telemetry-capture.md)).
 - **Signals:** requirement-to-proof reconciliation lagging implementation progress.
 - **Open questions:** timeline and funding.
 
@@ -277,7 +278,7 @@ Sponsorship (`ERC-4337` / relayer on `Base`; native `LC07` `Sponsorship Envelope
 ## Mitigation Plan
 - Size the grant pool from measured gas per mint and per binding after `apps/calibration` and the dogfood run.
 - Set rate-limit policy as a relayer parameter, not a contract constant, the rate-limit decisions typed.
-- Define what replaces the subsidy and when free onboarding ends, in the business case.
+- Record the owner decision on what replaces the subsidy and when free onboarding ends in the owner record and downstream revisable planning documents (leaving the preserved business-case documents unchanged per [authoring.md](../agents/standards/planning/planning-documents/authoring.md)).
 
 ## Notes
 - **Affected components:** relayer, entitlement contract, lock logic.
@@ -290,7 +291,7 @@ Sponsorship (`ERC-4337` / relayer on `Base`; native `LC07` `Sponsorship Envelope
 ---
 
 ## Risk
-**R-09. Drafting-gated and pre-work-gated selections delay folder authoring.** The license text (`LI-01`), custody recovery UX (`IW-05`), and the pre-work disposition of inherited native `Chain_PQ` `QRVM` low-address utility precompiles (`0x02` `sha256`, `0x04` `identity`, `0x05` `modexp`, distinct from disabled classical authority slots `0x01` and `0x07`; [blockchain.md, Open Problems](../research/blockchain.md#open-problems)) gate the work that depends on them.
+**R-09. Drafting-gated and pre-work-gated selections delay folder authoring.** Final drafting of the non-OSI bespoke source-available commercial license, the separate commercial patent and protocol conformance license (with registration-backed accountable distributor identity), redistribution/contribution/enforcement terms, and per-asset `contentTerms` wording (`LI-01`, [license_model.md](../research/license_model.md)), custody recovery UX (`IW-05`), and the pre-work disposition of inherited native `Chain_PQ` `QRVM` low-address utility precompiles (`0x02` `sha256`, `0x04` `identity`, `0x05` `modexp`, distinct from disabled classical authority slots `0x01` and `0x07`; [blockchain.md, Open Problems](../research/blockchain.md#open-problems)) gate the work that depends on them.
 
 ## Impact
 Medium. The license gates Transaction Flow Proof and release rather than early packages; recovery UX gates the identity/custody stage; and the `0x02`/`0x04`/`0x05` utility-precompile disposition gates freezing the `Chain_PQ` precompile table and compiling `Chain_PQ` contract libraries or adapters targeting those slots.
@@ -299,7 +300,7 @@ Medium. The license gates Transaction Flow Proof and release rather than early p
 Medium. Each selection has a clear owner and build-stage gate.
 
 ## Mitigation
-Treat the license and `LI-02` legal/export review as prerequisites for Transaction Flow Proof and release; decide custody recovery UX at the identity/custody stage; and resolve the `0x02`/`0x04`/`0x05` utility-precompile disposition before freezing the `Chain_PQ` precompile table.
+Treat drafting of the source-available and commercial patent/protocol conformance licenses plus `contentTerms` wording (`LI-01`, [license_model.md](../research/license_model.md)) and `LI-02` legal/export review as prerequisites for Transaction Flow Proof and release; decide custody recovery UX at the identity/custody stage; and resolve the `0x02`/`0x04`/`0x05` utility-precompile disposition before freezing the `Chain_PQ` precompile table.
 
 ## Seed Examples
 - Recovery UX is left to `apps/desktop` authoring, and the identity stage's custody adapter is reworked to fit it.
@@ -316,7 +317,7 @@ Treat the license and `LI-02` legal/export review as prerequisites for Transacti
 - **Sequencing:** before the build stage that depends on each.
 - **Guardrails:** no plan-only package or flat node folder's executable module documentation authored against an unrecorded decision (halting under [discovery-halt.md](../agents/process/turn/discovery-halt.md) rather than inventing values, with separate markdown workplans retired; [workplan-structure.md](../agents/standards/structure/workplan-structure.md), [executable-spec.md](../agents/standards/structure/workplan-structure/executable-spec.md)), and no consumer built before its owning shared-product, algebraic-capability, or family port package exists in permanent bottom-up dependency order ([tdd-ordering.md](../agents/standards/structure/tdd-ordering.md), [placement.md](../agents/standards/structure/boundaries/placement.md)).
 - **Signals:** an executable module-documentation cross-reference or `Requirements:` obligation blocked on an unrecorded selection, or plan intake / the 5-phase pre-run DAG fold refusing an unmapped or incompatible member selection as a typed `ConfigurationRefusal` or `CompositionRefusal` ([configuration-intake.md](../agents/standards/families/configuration-intake.md)).
-- **Open questions:** the license text (`LI-01`), the custody recovery UX (`IW-05`), and the `0x02`/`0x04`/`0x05` `QRVM` utility-precompile disposition ([blockchain.md, Open Problems](../research/blockchain.md#open-problems)).
+- **Open questions:** final wording of the non-OSI bespoke source-available commercial license, the separate commercial patent and protocol conformance license, redistribution/contribution/enforcement terms, and per-asset `contentTerms` (`LI-01`, [license_model.md](../research/license_model.md)), the custody recovery UX (`IW-05`), and the `0x02`/`0x04`/`0x05` `QRVM` utility-precompile disposition ([blockchain.md, Open Problems](../research/blockchain.md#open-problems)).
 
 ---
 
@@ -330,7 +331,8 @@ Medium for the MVP, whose corpus was distributed to the public at no charge by i
 Medium. The MVP's exposure is bounded as R-01 describes; the regulatory questions are unexamined rather than known to be adverse.
 
 ## Mitigation
-Restate the legal framings as analogies and name licensing as the actual protection. Commission legal and export/distribution review (`LI-01`, `LI-02`) scoped to the license text, the eligibility rule, the regulatory treatment of priced entitlements (confined on `Base` to already-public dogfood bytes, `LC-03`) and the paymaster, and shipping a packaged client containing `AES-256`, lattice (`ML-KEM`, `ML-DSA`, `Module-LWE`), and pairing cryptography across supported platforms, in parallel with `apps/calibration`.
+Restate the legal framings as analogies and name the settled two-license structure in [license_model.md](../research/license_model.md) — a versioned non-OSI bespoke source-available commercial license (publicly inspectable on GitHub; no-fee rights to inspect, evaluate, study, modify, and test outside production; zero commercial patent grant; reserved names and marks) paired with a separate commercial patent and protocol conformance license (required for all production-network participation regardless of revenue; royalties from the protocol-maintenance share of the transaction waterfall; preserving entitlement portability, holder control, open swarm participation, protocol maintenance, and non-discrimination; with registration-backed accountable distributor identity on the production handshake reaching commercially deployed, protocol-compatible clean-room implementations) — as the actual protection.
+Commission legal and export/distribution review (`LI-01`, `LI-02`) scoped to the source and patent/protocol license wording, redistribution/contribution/enforcement terms, patent claims and enforceability, the eligibility rule, the regulatory treatment of priced entitlements (confined on `Base` to already-public dogfood bytes, `LC-03`) and the paymaster, and shipping a packaged client containing `AES-256`, lattice (`ML-KEM`, `ML-DSA`, `Module-LWE`), and pairing cryptography across supported platforms, in parallel with `apps/calibration`.
 
 ## Seed Examples
 - A reader of the business case takes "digital first sale" as a legal basis and relies on it.
@@ -339,7 +341,7 @@ Restate the legal framings as analogies and name licensing as the actual protect
 ## Mitigation Plan
 - Keep the legal framings as analogies across the planning set.
 - Legal and cryptographic export review (`LI-01`, `LI-02`) in parallel with `apps/calibration`.
-- Record the outcome in release evidence (`LI-02`) and [MVP Scope](../research/MVP%20Scope.md)'s licensing section.
+- Record the outcome in release evidence (`LI-02`), [license_model.md](../research/license_model.md), and [MVP Scope](../research/MVP%20Scope.md)'s licensing section.
 
 ## Notes
 - **Affected components:** business case, licensing, relayer, priced dogfood path.
@@ -347,7 +349,7 @@ Restate the legal framings as analogies and name licensing as the actual protect
 - **Sequencing:** before the transaction flow proof.
 - **Guardrails:** no priced deployment before legal and export review (`LI-02`); the payment asset and sponsorship mechanism are compared as identifiers in legal-review, dogfood, lock, and deployment records, and payment, submission, chain forms, and chain composition admission completes before any priced deployment or transaction.
 - **Signals:** none technical.
-- **Open questions:** which jurisdictions; whether the reference client and protocol libraries carry different licenses.
+- **Open questions:** which jurisdictions; whether the reference client and protocol libraries carry different licenses; exact patent claims, jurisdictional strategy, and prosecution; and final license wording, redistribution/forking rules, contributor rights (assignment, irrevocable license, or CLA for a clean enforcement chain), termination, cure, notice, governing law, remedies, and enforceability analysis ([license_model.md](../research/license_model.md)).
 
 ---
 
@@ -458,7 +460,7 @@ Medium. The scaffolding is bounded by design, none is on a client's critical pat
 ## Mitigation
 Keep every service behind a repo-owned family port package with an open/closed replacement path ([further-member.md](../agents/standards/families/further-member.md), [closed-set-matches.md](../agents/standards/code/types/closed-set-matches.md)) over `XA-11` TLS 1.3 (`0x11ED`/`0x11EC`, `0-RTT` state-mutating replay rejected `Q17h`, pinned pure `ML-DSA-87` daemon/relayer channels); the seed host is a convenience no client depends on, the verifier is one implementation with a revocable key, and the relayer covers the free path only.
 Track the `AdapterRegistry` governance key's multi-party replacement path as an explicit post-MVP governance requirement ([cryptography.md, Population Strategy](../research/cryptography.md#population-strategy-breakdown); [blockchain.md, Network Governance](../research/blockchain.md#network-governance-upgrades-and-ecosystem-evolution), `BS26`, `BS35`, `BS39`, `BX14`, `BX15`),
-constitutionally restricting governance to additive `AdapterRegistry` and source-key table (`LC08`) admissions, 3D vector fee/quota parameters, `IValidatorPowerAdapter` Era-1/Era-2 transition scheduling, and coordinated open-source (`LC09`) binary upgrade heights anchoring the reproducible release `Hash-Card` (`asset_root_64B`, `BS35`), banning entitlement seizure, alias/`Hash-Card` mutation or deletion, `HARD` rollbacks, decryption gatekeepers, and token-weighted voting, and transitioning on `Chain_PQ` to Era-2 `1-PoL-human-1-vote` + $R_{org}$ caps + `VetoSignalling`.
+constitutionally restricting governance to additive `AdapterRegistry` and source-key table (`LC08`) admissions, 3D vector fee/quota parameters, `IValidatorPowerAdapter` Era-1/Era-2 transition scheduling, and coordinated publicly inspectable source-available (`LC09`) binary upgrade heights anchoring the reproducible release `Hash-Card` (`asset_root_64B`, `BS35`), banning entitlement seizure, alias/`Hash-Card` mutation or deletion, `HARD` rollbacks, decryption gatekeepers, and token-weighted voting, and transitioning on `Chain_PQ` to Era-2 `1-PoL-human-1-vote` + $R_{org}$ caps + `VetoSignalling`.
 
 ## Seed Examples
 - The governing key is compromised and rebinds every new escrow contract's adapters, or admits a source key that forges attestations, so the on-chain attestation check is only as strong as that key's custody.
@@ -467,7 +469,7 @@ constitutionally restricting governance to additive `AdapterRegistry` and source
 ## Mitigation Plan
 - Hold the governing key under issuance-grade custody discipline and design its multi-sig / stake-conditioned replacement before moving beyond scaffolding.
 - Ship default configuration with more than one discovery source and at least three state-read nodes (`XA-06`), each configured list admitted name by name through its owner.
-- Publish the replacement path for each service in the business case.
+- Publish the replacement path for each service in the owner record and downstream revisable planning documents (leaving the preserved business-case documents unchanged per [authoring.md](../agents/standards/planning/planning-documents/authoring.md)).
 
 ## Notes
 - **Affected components:** `AdapterRegistry` and escrow/registry contracts, source-key table, relayer, seed host, claim verifier, default configuration.
@@ -556,7 +558,7 @@ Erase `R_Z` at `C12-MP` setup and `dk_pair` / coin `m` immediately after `Q17g` 
 - A debug log line prints an envelope's unwrapped canonical field sequence.
 
 ## Mitigation Plan
-- Instrument lifecycle boundaries and crash artifacts in the acceptance run.
+- Instrument lifecycle boundaries and crash artifacts in the acceptance run, proving form-descriptor-only span/event redaction and zero raw secret bytes in Rust tests exclusively through the Ring 1 shared workspace test-support package `telemetry-capture/capture` (`[dev-dependencies]` / optional `test-support`, `features = ["test-support"]`, zero local subscribers; `RO-04`, `RO-05`, `XA-07`; [telemetry-capture.md](../agents/standards/testing/tests/telemetry-capture.md)).
 - Treat any sensitive field in a telemetry scan as a release-blocking security defect.
 
 ## Notes
@@ -829,7 +831,8 @@ Medium for priced content; Low for the MVP's already-public corpus. A published 
 High that the capability exists; it is a consequence of one canonical ciphertext under a symmetric cipher without trusted hardware and is recorded as not resolvable with known practical methods.
 
 ## Mitigation
-Accepted and stated (`PCN-ANALOG-HOLE`, [concept.md](concept.md)). The piece-group size bounds how much one leaked key unlocks; classical `C11a` and optional `Alternative D` (`C11a` + `C12-MP` with conjunctive `0x0A` AND `0x10`–`0x19` verification on `Chain_PQ`, `BS29`) attribute a leaked raw credential to its entitlement against classical coalitions, while pure-PQ `Alternative B` (`C12-MP`) attributes at the asset level (`S27`, `S32`, `X34`); the license makes a non-conforming client a violation; the decapsulation-to-cipher seam is preserved for a future multi-key PRF suite; and per-entitlement variance addresses plaintext attribution against unmodified clients in V2.
+Accepted and stated (`PCN-ANALOG-HOLE`, [concept.md](concept.md)). The piece-group size bounds how much one leaked key unlocks; classical `C11a` and optional `Alternative D` (`C11a` + `C12-MP` with conjunctive `0x0A` AND `0x10`–`0x19` verification on `Chain_PQ`, `BS29`) attribute a leaked raw credential to its entitlement against classical coalitions, while pure-PQ `Alternative B` (`C12-MP`) attributes at the asset level (`S27`, `S32`, `X34`).
+The non-OSI source-available and separate commercial patent/protocol conformance licenses forbid distributing or operating a client that removes or bypasses entitlement enforcement (with zero production-network patent/protocol grant regardless of revenue and registration-backed accountable distributor identity on the production handshake reaching copied source and clean-room implementations for legal/operational accountability and revocability without claiming TEE binary attestation; [license_model.md](../research/license_model.md)); the decapsulation-to-cipher seam is preserved for a future multi-key PRF suite; and per-entitlement variance addresses plaintext attribution against unmodified clients in V2.
 
 ## Seed Examples
 - A holder extracts and publishes the piece-group keys for a priced deployment; anyone holding the ciphertext decrypts it.
@@ -953,3 +956,4 @@ This summary renders the register's risk, impact, likelihood, and owner-role rat
 
 Revocable private git repositories and Dropbox/Box/OneDrive-style tracked folders ([private-projects.md](features/private-projects.md), `US-PUB-PRIVATE-REVOKE`, `CRQ-PRIVATE-REVOCABLE` — kept deferred outside this active MVP planning chain pass per [concept.md, Answers to Document Questions](concept.md#answers-to-document-questions)), and deferred V2+ items in [MVP Scope](../research/MVP%20Scope.md) (`Deferred to V2+, but Architecturally Protected` — seeder compensation, retention enforcement, Sybil resistance, per-entitlement variance, streaming, private content, and the post-claim pricing paradox), carry their own risks that the MVP does not encounter.
 Likewise, deferred Era-2 `Chain_PQ` `PoL + WindowPoSt` / macroeconomic `"Game of Life"` activation, the standalone `Cross-Chain Forex Payment Translator` (`BS28`, [blockchain.md, Open Problems](../research/blockchain.md#open-problems)), and the consolidated Layer-2 (`UN-01`–`UN-05.5`, [network-deferred-requirements.md](../research/network-deferred-requirements.md)) and Layer-3 (`UA-01`–`UA-08.3`, [application-deferred-requirements.md](../research/application-deferred-requirements.md)) preservation backlogs sit outside this register's scope and are protected behind verified non-blocking architectural seams.
+Deferred licensing, patent, distributor-governance, and entitlement-class matters in [license_model.md, Deferred matters](../research/license_model.md#deferred-matters) — exact patent claims and prosecution, exact waterfall fee percentages and allocation formulas, end-user/node-operator/federated-node identity, alternative-distributor credential issuance, delegation, and multi-distributor governance workflows past the MVP single-distributor boundary, governance transition to a foundation, and rental, lending, or other future entitlement types — likewise sit outside the active MVP risk register beyond the open legal-drafting gates tracked in `R-09` and `R-10`.
