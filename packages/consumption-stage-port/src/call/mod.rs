@@ -3,18 +3,18 @@
 //! This folder of the separated cohesive non-irreversible read-path `consumption-stage-port` family package owns the sole family call entrypoint (`call_consumption_stage`), its collaborator map (`ConsumptionStageCallDeps`), its call parameters (`ConsumptionStageCallParams`), and the `#[cfg(any(test, feature = "test-support"))]` reusable producer-contract and consumer-contract runners (`run_consumption_stage_producer_contract` and `run_consumption_stage_consumer_contract`, supported by the private borrow-only input-form helper `extract_consumption_stage_input_forms`), with zero `reconcile`, zero `port_substitute`, zero `ResumeByKey` envelope, zero OS wall-clock or process-boundary reads in domain decisions or return values, zero concrete-specific variants, and zero leaked concrete, adapter, algebraic, or vendor types.
 //!
 //! Requirements:
-//! - `EC-03`
-//! - `EC-04`
-//! - `EC-05`
-//! - `EC-06`
-//! - `EC-07`
-//! - `EC-08`
-//! - `CR-01`
-//! - `CR-04`
-//! - `CR-07`
-//! - `CR-08`
-//! - `XA-06`
-//! - `XA-10`
+//! - `EC-03@v2`
+//! - `EC-04@v2`
+//! - `EC-05@v2`
+//! - `EC-06@v2`
+//! - `EC-07@v2`
+//! - `EC-08@v2`
+//! - `CR-01@v2`
+//! - `CR-04@v2`
+//! - `CR-07@v2`
+//! - `CR-08@v2`
+//! - `XA-06@v2`
+//! - `XA-10@v2`
 //!
 //! Architectural surface and owned types (with zero shared variant prefix or suffix across every closed enum and zero production `Default` implementations):
 //! - Production family-call collaborators, parameters, and sole entrypoint:
@@ -26,6 +26,12 @@
 //!   - Direct `tracing` instrumentation and cancel safety: runs every invocation inside a `tracing::info_span!("consumption_stage_call", ...)` carrying non-secret `run_key` metadata (`execution_scope_kind`, `correlation_id`, `issued_at_unix_millis`), `stage_id` (`stage_identity_digest`, `operation`), and `member_id` (`identifier.name()`) from [`boundary_wrappers::idempotency_primitives`] and [`crate::declaration`].
 //!     Enters the span per poll without holding a span guard or lock guard across any `.await` point, and captures monotonic `duration_micros` (`u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX)` via `std::time::Instant::now()`, strictly for observability telemetry without influencing any branch decision, return value, or error payload).
 //!     Emits secret-free structured outcome events inside that span carrying `duration_micros`, outcome classification, and, on error, `disposition`, `failed_capability`, `recovery_action`, `refusal_detail_kind`, `has_member_source`, and `unconsumed_single_use_count` rendered as closed identifiers and form descriptors, plus structured bound events naming governing settings (`max_batch_size`, `MAX_DECRYPT_PIECE_RANGE_COUNT`, `pending_settlement_backoff`) whenever a bound or retry ceiling is reached (`CR-07`, `EC-08`, `XA-10`).
+//!     `#[cfg(test)]` verification covers `"consumption_stage_call"` spans, `INFO`/`WARN` outcome events, and setting-named bound events (`"MAX_DECRYPT_PIECE_RANGE_COUNT"`, `"max_batch_size"`, `"pending_settlement_backoff"`) exclusively via `telemetry_capture::capture::arm` (target `"consumption_stage_port::call"`, bounded `max_records`, zero local subscriber or harness).
+#![cfg_attr(
+    test,
+    doc = "",
+    doc = " Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` instrumentation verification via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
+)]
 //! - Reusable contract-runner surface behind `#[cfg(any(test, feature = "test-support"))]` (exercising concrete `IConsumptionStagePort` implementations exclusively through `call_consumption_stage` and `admit_consumption_stage_composition`, with zero producer-consumer stage pairs and zero `port_substitute`):
 //!   - Sample-budget constants: `MIN_CONTRACT_SAMPLES_PER_SLOT: u16 = 1` and `MAX_CONTRACT_SAMPLES_PER_SLOT: u16 = 64` bounding seeded `proptest` malformed-encoding execution inside test cost budgets while exercising every slot generator.
 //!   - Closed contract check and conformance-defect identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, each exposing `ALL` in strictly ascending derived `Ord` order and total lowercase snake-case `const fn name(self) -> &'static str`):
@@ -72,35 +78,35 @@
 //!   Outcome: writes secret-free collaborator-key diagnostic text and returns `std::fmt::Result`.
 //!
 //! Branches (`call_consumption_stage`):
-//! - `BRANCH-CALL-UNSELECTED-IDENTIFIER`: Condition: `deps.members.get(&params.identifier)` returns `None`.
+//! - `BRANCH-CALL-UNSELECTED-IDENTIFIER@v2`: Condition: `deps.members.get(&params.identifier)` returns `None`.
 //!   Decision: refuses dispatch ahead of any member invocation inside the `consumption_stage_call` span, extracts any carried single-use decrypt inputs from `payload.input` in caller slot order (retaining all entries up to `MAX_DECRYPT_PIECE_RANGE_COUNT` by move while zeroizing any overflow tail on drop and emitting a bound event naming `MAX_DECRYPT_PIECE_RANGE_COUNT`), constructs `ConsumptionStageError::try_from_refusal` (`ValueRefusal`, `params.plan_params.operation()`, `FamilyDispatch`, `AlignPlanDeclarationAndRetry`, `UnselectedIdentifier { identifier: params.identifier }`), and emits a secret-free outcome event carrying `duration_micros` (`EC-03`, `CR-07`).
 //!   Dependency: `BTreeMap::get`, `ConsumptionStageError::try_from_refusal`, and `tracing` span/event macros.
 //!   Outcome: returns `ConsumptionStageCallFuture` resolving to `Err(ConsumptionStageError)` with `UnselectedIdentifier` and moved unconsumed single-use inputs.
-//! - `BRANCH-CALL-OPERATION-INPUT-MISMATCH`: Condition: `deps.members.get(&params.identifier)` returns `Some(_)`, and `payload.input`'s operation arm disagrees with `params.plan_params.operation()`.
+//! - `BRANCH-CALL-OPERATION-INPUT-MISMATCH@v2`: Condition: `deps.members.get(&params.identifier)` returns `Some(_)`, and `payload.input`'s operation arm disagrees with `params.plan_params.operation()`.
 //!   Decision: refuses mismatched operation/input pairs fail-closed before calling `IConsumptionStagePort::invoke` (`EC-03`), extracts any carried single-use decrypt inputs by move (retaining all entries up to `MAX_DECRYPT_PIECE_RANGE_COUNT` while zeroizing any overflow tail on drop and emitting a bound event naming `MAX_DECRYPT_PIECE_RANGE_COUNT`), constructs `ConsumptionStageError::try_from_refusal` (`ValueRefusal`, `params.plan_params.operation()`, `ReceiptValidation`, `AlignPlanDeclarationAndRetry`, `ReceiptFormRefusal { expected_slot }` using `ConsumptionInputSlot::AttemptContext` on `AuthorizeAttempt`/`EvaluateIntervalZeroization` and `ConsumptionInputSlot::HashCard` on `UnwrapCredentialAndDecryptGroup`), and emits a secret-free outcome event carrying `duration_micros` (`EC-03`, `CR-07`).
 //!   Dependency: `ConsumptionStagePlanParams::operation`, `ConsumptionStageError::try_from_refusal`, and `tracing` span/event macros.
 //!   Outcome: returns `ConsumptionStageCallFuture` resolving to `Err(ConsumptionStageError)` with `ReceiptFormRefusal` and moved unconsumed single-use inputs.
-//! - `BRANCH-CALL-SINGLE-USE-BATCH-EXCEEDS-MAX`: Condition: member is registered, operation matches `payload.input`, and `payload.input` carries more than `usize::try_from(MAX_DECRYPT_PIECE_RANGE_COUNT)` (`1_024`) single-use decrypt inputs (`UnwrapCredentialAndDecryptGroup::single_use_decrypt_inputs` or `EvaluateIntervalZeroization::live_single_use_inputs`).
+//! - `BRANCH-CALL-SINGLE-USE-BATCH-EXCEEDS-MAX@v2`: Condition: member is registered, operation matches `payload.input`, and `payload.input` carries more than `usize::try_from(MAX_DECRYPT_PIECE_RANGE_COUNT)` (`1_024`) single-use decrypt inputs (`UnwrapCredentialAndDecryptGroup::single_use_decrypt_inputs` or `EvaluateIntervalZeroization::live_single_use_inputs`).
 //!   Decision: refuses oversized single-use batches ahead of member invocation, emits a structured bound event naming `MAX_DECRYPT_PIECE_RANGE_COUNT`, preserves the leading `MAX_DECRYPT_PIECE_RANGE_COUNT` single-use inputs by move while zeroizing the overflow tail in place on drop (`CR-07`, `EC-08`), constructs `ConsumptionStageError::try_from_refusal` (`ValueRefusal`, `params.plan_params.operation()`, `ReceiptValidation`, `AlignPlanDeclarationAndRetry`, `ReceiptFormRefusal { expected_slot: ConsumptionInputSlot::SingleUseDecryptInput }`), and emits a secret-free outcome event carrying `duration_micros`.
 //!   Dependency: `usize::try_from`, `ConsumptionStageError::try_from_refusal`, and `tracing` span/event macros.
 //!   Outcome: returns `ConsumptionStageCallFuture` resolving to `Err(ConsumptionStageError)` with `ReceiptFormRefusal { expected_slot: ConsumptionInputSlot::SingleUseDecryptInput }`.
-//! - `BRANCH-CALL-BATCH-OR-RANGE-OUT-OF-BOUNDS`: Condition: member is registered, operation matches `payload.input`, single-use input count is within `MAX_DECRYPT_PIECE_RANGE_COUNT`, and either `AuthorizeAttemptInput` has `attempt_contexts.is_empty()`, `attempt_contexts.len() > usize::from(params.plan_params.max_batch_size())`, `page_limit == 0`, or `page_limit > params.plan_params.max_batch_size()`, OR `UnwrapAndDecryptGroupInput` has `piece_range_count < MIN_DECRYPT_PIECE_RANGE_COUNT` or `piece_range_count > MAX_DECRYPT_PIECE_RANGE_COUNT`.
+//! - `BRANCH-CALL-BATCH-OR-RANGE-OUT-OF-BOUNDS@v2`: Condition: member is registered, operation matches `payload.input`, single-use input count is within `MAX_DECRYPT_PIECE_RANGE_COUNT`, and either `AuthorizeAttemptInput` has `attempt_contexts.is_empty()`, `attempt_contexts.len() > usize::from(params.plan_params.max_batch_size())`, `page_limit == 0`, or `page_limit > params.plan_params.max_batch_size()`, OR `UnwrapAndDecryptGroupInput` has `piece_range_count < MIN_DECRYPT_PIECE_RANGE_COUNT` or `piece_range_count > MAX_DECRYPT_PIECE_RANGE_COUNT`.
 //!   Decision: refuses out-of-bounds authorization batch slices (`EC-05`) and out-of-bounds decrypt piece-range counts (`EC-07`, `CR-01`) ahead of member invocation, emits a structured bound event naming `max_batch_size` or `MAX_DECRYPT_PIECE_RANGE_COUNT`, returns all unconsumed single-use decrypt inputs unchanged by move (`CR-07`), constructs `ConsumptionStageError::try_from_refusal` (`ValueRefusal`, `params.plan_params.operation()`, `ReceiptValidation`, `AlignPlanDeclarationAndRetry`, `ReceiptFormRefusal { expected_slot }` using `AttemptContext` on `AuthorizeAttempt` and `PieceGeometry` on `UnwrapCredentialAndDecryptGroup`), and emits a secret-free outcome event carrying `duration_micros`.
 //!   Dependency: `ConsumptionStagePlanParams::max_batch_size`, `ConsumptionStageError::try_from_refusal`, and `tracing` span/event macros.
 //!   Outcome: returns `ConsumptionStageCallFuture` resolving to `Err(ConsumptionStageError)` with `ReceiptFormRefusal` and moved unconsumed single-use inputs.
-//! - `BRANCH-CALL-MEMBER-SUCCESS`: Condition: member is registered, all pre-dispatch checks pass, `member.invoke(ConsumptionStagePortParams { plan_params: params.plan_params }, payload).await` returns `Ok(output)`, and `output`'s arm matches `params.plan_params.operation()`.
+//! - `BRANCH-CALL-MEMBER-SUCCESS@v2`: Condition: member is registered, all pre-dispatch checks pass, `member.invoke(ConsumptionStagePortParams { plan_params: params.plan_params }, payload).await` returns `Ok(output)`, and `output`'s arm matches `params.plan_params.operation()`.
 //!   Decision: polls the member future inside the `consumption_stage_call` span without holding a span guard across `.await`, verifies operation/output parity, and emits a secret-free structured outcome event recording `duration_micros`, `operation`, `member_id`, and non-secret output classification (`EC-03` to `EC-08`, `CR-01`, `CR-04`, `CR-07`, `CR-08`, `XA-06`, `XA-10`).
 //!   Dependency: `IConsumptionStagePort::invoke` and `tracing` span/event macros.
 //!   Outcome: returns `ConsumptionStageCallFuture` resolving to `Ok(output)` directly.
-//! - `BRANCH-CALL-MEMBER-OUTPUT-OPERATION-MISMATCH`: Condition: member is registered, pre-dispatch checks pass, and `member.invoke(...).await` returns `Ok(output)` whose `ConsumptionStageOutput` arm disagrees with `params.plan_params.operation()`.
+//! - `BRANCH-CALL-MEMBER-OUTPUT-OPERATION-MISMATCH@v2`: Condition: member is registered, pre-dispatch checks pass, and `member.invoke(...).await` returns `Ok(output)` whose `ConsumptionStageOutput` arm disagrees with `params.plan_params.operation()`.
 //!   Decision: refuses wrong-operation outputs fail-closed at the family boundary (`EC-03`), extracts any `retained_single_use_inputs` carried by a mismatched `IntervalZeroization` output (bounded to `MAX_DECRYPT_PIECE_RANGE_COUNT`, zeroizing any overflow tail on drop and emitting a bound event naming `MAX_DECRYPT_PIECE_RANGE_COUNT`), constructs `ConsumptionStageError::try_from_refusal` (`ValueRefusal`, `params.plan_params.operation()`, `FamilyDispatch`, `InspectMemberDiagnosticsAndEscalate`, `ReceiptFormRefusal { expected_slot }` using `ConsumptionInputSlot::AttemptContext` on `AuthorizeAttempt`/`EvaluateIntervalZeroization` and `ConsumptionInputSlot::HashCard` on `UnwrapCredentialAndDecryptGroup`), and emits a secret-free outcome event carrying `duration_micros` (`CR-07`).
 //!   Dependency: `IConsumptionStagePort::invoke`, `ConsumptionStageError::try_from_refusal`, and `tracing` span/event macros.
 //!   Outcome: returns `ConsumptionStageCallFuture` resolving to `Err(ConsumptionStageError)` with `ValueRefusal` and `ReceiptFormRefusal { expected_slot }`.
-//! - `BRANCH-CALL-MEMBER-ERROR`: Condition: member is registered, pre-dispatch checks pass, and `member.invoke(...).await` returns `Err(error)` whose `refusal_detail()` is not `Some(ConsumptionStageRefusalDetail::PendingSettlementRetryExhausted { .. })`.
+//! - `BRANCH-CALL-MEMBER-ERROR@v2`: Condition: member is registered, pre-dispatch checks pass, and `member.invoke(...).await` returns `Err(error)` whose `refusal_detail()` is not `Some(ConsumptionStageRefusalDetail::PendingSettlementRetryExhausted { .. })`.
 //!   Decision: emits a secret-free structured outcome event inside the `consumption_stage_call` span recording `duration_micros`, `disposition`, `failed_capability`, `recovery_action`, `refusal_detail_kind`, `has_member_source`, and `unconsumed_single_use_count`, and forwards `error` unchanged preserving opaque member-source downcasting and moved single-use inputs (`EC-03` to `EC-08`, `CR-07`, `XA-06`).
 //!   Dependency: `IConsumptionStagePort::invoke`, `ConsumptionStageError` accessors, and `tracing` span/event macros.
 //!   Outcome: returns `ConsumptionStageCallFuture` resolving to `Err(error)` unchanged.
-//! - `BRANCH-CALL-MEMBER-RETRY-EXHAUSTED`: Condition: member is registered, pre-dispatch checks pass, and `member.invoke(...).await` returns `Err(error)` with `error.refusal_detail()` equal to `Some(ConsumptionStageRefusalDetail::PendingSettlementRetryExhausted { ceiling_report })`.
+//! - `BRANCH-CALL-MEMBER-RETRY-EXHAUSTED@v2`: Condition: member is registered, pre-dispatch checks pass, and `member.invoke(...).await` returns `Err(error)` with `error.refusal_detail()` equal to `Some(ConsumptionStageRefusalDetail::PendingSettlementRetryExhausted { ceiling_report })`.
 //!   Decision: emits a structured bound event naming `pending_settlement_backoff` (`attempts_made`, `max_attempts`, `max_delay_millis`, `total_deadline_millis`) alongside the secret-free outcome event carrying `duration_micros` inside the `consumption_stage_call` span, and forwards `error` unchanged (`EC-05`, `XA-10`).
 //!   Dependency: `IConsumptionStagePort::invoke`, `ConsumptionStageError::refusal_detail`, `PendingSettlementCeilingReport` accessors, and `tracing` span/event macros.
 //!   Outcome: returns `ConsumptionStageCallFuture` resolving to `Err(error)` unchanged.
