@@ -26,7 +26,7 @@ use super::mock::{
 };
 use super::test::{ScriptedOutcomeClockPort, TestCohesiveClockPort, poll_future_ready};
 
-/// Covers: XA-06, BRANCH-CALL-CLOCK-UNSELECTED-IDENTIFIER
+/// Covers: XA-06@v2, BRANCH-CALL-CLOCK-UNSELECTED-IDENTIFIER@v2
 /// Contract: call_clock refuses an unwired ClockIdentifier fail-closed before inspecting payload.envelope or invoking any port handle.
 /// Arrange: CallClockDeps built with an empty ClockPortMemberTable, default OsClock CallClockParams, and a ResumeByKey CallClockPayload.
 /// Act: invoke call_clock(&deps, params, payload) and poll to completion.
@@ -58,7 +58,7 @@ fn call_clock_refuses_unwired_identifier_before_envelope_or_acceptance_checks() 
     assert!(actual_error.member_source().is_none());
 } // call_clock_refuses_unwired_identifier_before_envelope_or_acceptance_checks
 
-/// Covers: XA-06, XA-10, BRANCH-CALL-CLOCK-RESUME-BY-KEY-REFUSED
+/// Covers: XA-06@v2, XA-10@v2, BRANCH-CALL-CLOCK-RESUME-BY-KEY-REFUSED@v2
 /// Contract: call_clock refuses ClockInvocationEnvelope::ResumeByKey fail-closed on receipt before accept_clock_forms or wired_member.port.invoke.
 /// Arrange: wired WallClockReadOnly OsClock member accepting only WallClockSample with an mpsc invocation observer, MonotonicSample stage-plan CallClockParams, and a ResumeByKey CallClockPayload.
 /// Act: invoke call_clock(&deps, params, payload) and poll to completion.
@@ -126,7 +126,7 @@ fn call_clock_refuses_resume_by_key_before_form_acceptance_or_port_invocation() 
     assert_eq!(receiver.try_recv(), Err(TryRecvError::Empty));
 } // call_clock_refuses_resume_by_key_before_form_acceptance_or_port_invocation
 
-/// Covers: XA-06, XA-10, BRANCH-CALL-CLOCK-INPUT-FORM-REFUSED
+/// Covers: XA-06@v2, XA-10@v2, BRANCH-CALL-CLOCK-INPUT-FORM-REFUSED@v2
 /// Contract: call_clock maps all five ClockCompositionRefusal causes on CLOCK_REQUEST_INPUT_SLOT into ValueRefusal ReceiptFormRefusal(RequestInput) before decode and without invoking wired_member.port.invoke.
 /// Arrange: wired WallAndMonotonicReadOnly OsClock member accepting WallClockSample and MonotonicSample with an mpsc invocation observer, paired with a five-row refusal table using truncated 3-byte Fresh payloads across StageScopeDeniesOperation, InsufficientGrantedAuthority, RequestedFormNotDeclared, UnacceptedSlotDescriptor, and InputDivergesFromStagePlan.
 /// Act: invoke call_clock(&deps, params, payload) for each row and poll to completion.
@@ -287,7 +287,7 @@ fn call_clock_refuses_all_five_input_form_acceptance_violations_without_invoking
     assert_eq!(receiver.try_recv(), Err(TryRecvError::Empty));
 } // call_clock_refuses_all_five_input_form_acceptance_violations_without_invoking_port
 
-/// Covers: XA-06, XA-10, BRANCH-CALL-CLOCK-PORT-ERROR-PROPAGATED
+/// Covers: XA-06@v2, XA-10@v2, BRANCH-CALL-CLOCK-PORT-ERROR-PROPAGATED@v2
 /// Contract: call_clock surfaces Err(port_error) from wired_member.port.invoke unchanged with intact ClockDisposition, ClockRefusalDetail, and opaque MemberSource downcast fidelity.
 /// Arrange: (1) cohesive OsClock member receiving a malformed WallClockSample request [0, 0, 1, 1], (2) scripted OsClock member yielding once then returning PreEffectFailure wrapping SyntheticClockMemberError(RetryBackoffWait, 504), and (3) scripted OsClock member returning AmbiguousInFlightFailure with RefusalDetail(LiveLeaseConflict).
 /// Act: invoke call_clock(&deps, params, payload) across all three cases and poll each future to completion.
@@ -432,7 +432,7 @@ fn call_clock_propagates_port_errors_unchanged_with_opaque_member_downcast_fidel
     assert!(actual_refusal.member_source().is_none());
 } // call_clock_propagates_port_errors_unchanged_with_opaque_member_downcast_fidelity
 
-/// Covers: XA-06, XA-10, BRANCH-CALL-CLOCK-OUTPUT-FORM-REFUSED
+/// Covers: XA-06@v2, XA-10@v2, BRANCH-CALL-CLOCK-OUTPUT-FORM-REFUSED@v2
 /// Contract: call_clock refuses Ok(timestamp_product) whose form() diverges from accepted_forms.emitted_timestamp_form fail-closed on ClockProductSlot::TimestampOutput.
 /// Arrange: (1) scripted OsClock member returning Monotonic output for an admitted WallClockSample invocation, and (2) scripted OsClock member returning FreshnessEvaluated(90_000, None) output for an admitted FreshnessWindowCheck(60_000, Some(15_000)) invocation.
 /// Act: invoke call_clock(&deps, params, payload) for both output-divergence cases and poll to completion.

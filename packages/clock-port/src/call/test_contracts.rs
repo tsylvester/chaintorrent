@@ -190,7 +190,7 @@ impl IClockPort for DefectiveClockPort {
     }
 }
 
-/// Covers: XA-06, XA-10, BRANCH-CALL-CLOCK-SUCCESS, BRANCH-CALL-CLOCK-UNSELECTED-IDENTIFIER, BRANCH-CALL-CLOCK-PORT-ERROR-PROPAGATED
+/// Covers: XA-06@v2, XA-10@v2, BRANCH-CALL-CLOCK-SUCCESS@v2, BRANCH-CALL-CLOCK-UNSELECTED-IDENTIFIER@v2, BRANCH-CALL-CLOCK-PORT-ERROR-PROPAGATED@v2
 /// Contract: run_clock_producer_contract satisfies RunClockProducerContractFn, verifies every accepted form of a cohesive OsClock member deterministically across valid samples, and surfaces UnwiredTargetIdentifier, ProducerInvocationErrored, and EmittedReceiptDecodeFailed on defective setups.
 /// Arrange: (1) cohesive four-form OsClock member with max-ceiling deadline, (2) empty CallClockDeps, (3) scripted port returning PreEffectFailure, and (4) defective port emitting a 2-byte truncated timestamp product under WallClock.
 /// Act: invoke run_clock_producer_contract via RunClockProducerContractFn twice on setup 1 with identical seeds and once on setups 2, 3, and 4.
@@ -353,7 +353,7 @@ fn producer_contract_runner_verifies_all_declared_forms_and_detects_violations()
     );
 } // producer_contract_runner_verifies_all_declared_forms_and_detects_violations
 
-/// Covers: XA-06, XA-10, BRANCH-CALL-CLOCK-SUCCESS, BRANCH-CALL-CLOCK-RESUME-BY-KEY-REFUSED, BRANCH-CALL-CLOCK-INPUT-FORM-REFUSED, BRANCH-CALL-CLOCK-PORT-ERROR-PROPAGATED
+/// Covers: XA-06@v2, XA-10@v2, BRANCH-CALL-CLOCK-SUCCESS@v2, BRANCH-CALL-CLOCK-RESUME-BY-KEY-REFUSED@v2, BRANCH-CALL-CLOCK-INPUT-FORM-REFUSED@v2, BRANCH-CALL-CLOCK-PORT-ERROR-PROPAGATED@v2
 /// Contract: run_clock_consumer_contract satisfies RunClockConsumerContractFn, verifies accepted samples, unaccepted descriptors, authority widening, ResumeByKey, boundary extremes, and malformed ValueRefusal outcomes across four-form and restricted-scope members, and detects every defective port classification.
 /// Arrange: cohesive four-form and WallClockReadOnly OsClock setups alongside seven defective setups (unwired target, unaccepted descriptor permitted, authority widening permitted, ResumeByKey permitted, boundary extreme rejected, malformed payload misclassified as PreEffectFailure, and malformed payload accepted).
 /// Act: invoke run_clock_consumer_contract across both valid setups and all seven defective setups.

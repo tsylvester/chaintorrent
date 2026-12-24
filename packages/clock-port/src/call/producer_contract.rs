@@ -338,7 +338,7 @@ pub(super) fn synthesize_valid_requests_for_form(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10
+/// // Covers: XA-06@v2, XA-10@v2
 /// // Contract: run_clock_producer_contract verifies that a wired WallClockReadOnly member emits conforming WallClock timestamp receipts across generated request samples.
 /// // Arrange: a WallClockReadOnly OsClock member wired via build_wired_clock_member, build_call_clock_deps, and build_clock_producer_contract_deps alongside default producer contract params and payload.
 /// // Act: invoke run_clock_producer_contract(&deps, params, payload) and poll the returned ClockProducerContractFuture with Waker::noop().

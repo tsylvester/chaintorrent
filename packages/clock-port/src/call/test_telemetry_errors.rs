@@ -1,7 +1,8 @@
-//! Process-global thread-routing `RecordingSubscriber` unit tests proving structured `WARN` outcome events inside `CLOCK_CALL_SPAN_NAME` across every `call_clock` refusal and error branch.
+//! Unit tests using `telemetry_capture::capture::arm` to prove structured `WARN` outcome events inside `CLOCK_CALL_SPAN_NAME` across every `call_clock` refusal and error branch.
 
 use std::collections::BTreeMap;
 
+use telemetry_capture::capture::{ArmCaptureParams, arm};
 use tracing::Level;
 
 use crate::declaration::{
@@ -25,13 +26,12 @@ use super::mock::{
     build_call_clock_payload, build_wired_clock_member,
 };
 use super::test::{ScriptedOutcomeClockPort, TestCohesiveClockPort, poll_future_ready};
-use super::test_telemetry::{RecordingSubscriber, with_recording_subscriber};
 
-/// Covers: XA-06, XA-10, BRANCH-CALL-CLOCK-UNSELECTED-IDENTIFIER, BRANCH-CALL-CLOCK-RESUME-BY-KEY-REFUSED, BRANCH-CALL-CLOCK-INPUT-FORM-REFUSED, BRANCH-CALL-CLOCK-PORT-ERROR-PROPAGATED, BRANCH-CALL-CLOCK-OUTPUT-FORM-REFUSED
+/// Covers: XA-06@v2, XA-10@v2, BRANCH-CALL-CLOCK-UNSELECTED-IDENTIFIER@v2, BRANCH-CALL-CLOCK-RESUME-BY-KEY-REFUSED@v2, BRANCH-CALL-CLOCK-INPUT-FORM-REFUSED@v2, BRANCH-CALL-CLOCK-PORT-ERROR-PROPAGATED@v2, BRANCH-CALL-CLOCK-OUTPUT-FORM-REFUSED@v2
 /// Contract: call_clock emits a secret-free structured WARN event inside CLOCK_CALL_SPAN_NAME across every refusal and port-error branch carrying u64 duration_micros, canonical form descriptors, ClockDisposition::name, ClockRefusalKind::name (or "member_source"), and ClockProductSlot::name.
-/// Arrange: six failure scenarios executed under process-global thread-routing RecordingSubscriber capture covering unwired OsClock, ResumeByKey, input-form refusal, propagated MemberSource PreEffectFailure, propagated RefusalDetail LiveLeaseConflict, and divergent output-form refusal on TimestampOutput.
-/// Act: execute call_clock inside with_recording_subscriber for each scenario and capture both the returned Err(ClockError) and RecordedTelemetry snapshot.
-/// Assert: every scenario returns its exact whole-error ClockError (with opaque SyntheticClockMemberError downcast equality on the member-sourced scenario) and emits exactly one WARN event parented to "clock_port.call" carrying u64 duration_micros, canonical requested_form and output_form descriptors, and exact canonical disposition, refusal_kind, and product_slot spellings without Debug or member Display text.
+/// Arrange: six failure scenarios covering unwired OsClock, ResumeByKey, input-form refusal, propagated MemberSource PreEffectFailure, propagated RefusalDetail LiveLeaseConflict, and divergent output-form refusal on TimestampOutput, each captured with ArmCaptureParams targeting "clock_port::call" and max_records 4.
+/// Act: for each scenario, arm telemetry_capture::capture::arm directly, poll call_clock to completion, and finish the CaptureGuard.
+/// Assert: every scenario returns its exact whole-error ClockError (with opaque SyntheticClockMemberError downcast equality on the member-sourced scenario), records 1 INFO span on "clock_port::call" named "clock_port.call" (enter_count 2, exit_count 2 across poll and Instrumented drop), and emits 1 WARN event on "clock_port::call" parented to that span carrying u64-parseable duration_micros, canonical requested_form and output_form descriptors, and exact canonical disposition, refusal_kind, and product_slot spellings without Debug or member Display text.
 #[test]
 fn call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch() {
     // Arrange
@@ -95,7 +95,7 @@ fn call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch
 
     let scenarios = [
         (
-            "BRANCH-CALL-CLOCK-UNSELECTED-IDENTIFIER",
+            "BRANCH-CALL-CLOCK-UNSELECTED-IDENTIFIER@v2",
             &empty_deps,
             default_params,
             build_call_clock_payload(CallClockPayloadOverrides::default()),
@@ -110,7 +110,7 @@ fn call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch
             "clock_request",
         ),
         (
-            "BRANCH-CALL-CLOCK-RESUME-BY-KEY-REFUSED",
+            "BRANCH-CALL-CLOCK-RESUME-BY-KEY-REFUSED@v2",
             &wired_cohesive_deps,
             default_params,
             build_call_clock_payload(CallClockPayloadOverrides {
@@ -128,7 +128,7 @@ fn call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch
             "clock_request",
         ),
         (
-            "BRANCH-CALL-CLOCK-INPUT-FORM-REFUSED",
+            "BRANCH-CALL-CLOCK-INPUT-FORM-REFUSED@v2",
             &wired_cohesive_deps,
             default_params,
             build_call_clock_payload(CallClockPayloadOverrides {
@@ -151,7 +151,7 @@ fn call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch
             "clock_request",
         ),
         (
-            "BRANCH-CALL-CLOCK-PORT-ERROR-PROPAGATED (MemberSource)",
+            "BRANCH-CALL-CLOCK-PORT-ERROR-PROPAGATED@v2 (MemberSource)",
             &scripted_deps,
             default_params,
             build_call_clock_payload(CallClockPayloadOverrides::default()),
@@ -164,7 +164,7 @@ fn call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch
             "clock_request",
         ),
         (
-            "BRANCH-CALL-CLOCK-PORT-ERROR-PROPAGATED (RefusalDetail)",
+            "BRANCH-CALL-CLOCK-PORT-ERROR-PROPAGATED@v2 (RefusalDetail)",
             &scripted_deps,
             default_params,
             build_call_clock_payload(CallClockPayloadOverrides::default()),
@@ -177,7 +177,7 @@ fn call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch
             "clock_request",
         ),
         (
-            "BRANCH-CALL-CLOCK-OUTPUT-FORM-REFUSED",
+            "BRANCH-CALL-CLOCK-OUTPUT-FORM-REFUSED@v2",
             &scripted_deps,
             default_params,
             build_call_clock_payload(CallClockPayloadOverrides::default()),
@@ -218,11 +218,15 @@ fn call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch
             disposition: Some(expected_disp),
             cause: Some(expected_cause),
         });
+        let capture_params = ArmCaptureParams {
+            targets: vec!["clock_port::call".to_owned()],
+            max_records: 4_usize,
+        };
+
         // Act
-        let (outcome, snap) = with_recording_subscriber(|| {
-            let res = poll_future_ready(call_clock(deps_ref, params, payload));
-            (res, RecordingSubscriber::current_snapshot())
-        });
+        let guard = arm(capture_params);
+        let outcome = poll_future_ready(call_clock(deps_ref, params, payload));
+        let snap = guard.finish();
 
         // Assert
         let actual_error = outcome.expect_err("failure branch must return Err");
@@ -239,42 +243,51 @@ fn call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch
                 "{case_name}"
             );
         }
-        let span = snap.spans.get(&1_u64).expect("call_clock span recorded");
+        assert_eq!(snap.spans.len(), 1_usize, "{case_name}");
+        let span = &snap.spans[0];
+        assert_eq!(span.target, "clock_port::call", "{case_name}");
         assert_eq!(span.name, CLOCK_CALL_SPAN_NAME, "{case_name}");
+        assert_eq!(span.level, Level::INFO, "{case_name}");
+        assert_eq!(span.enter_count, 2_u64, "{case_name}");
+        assert_eq!(span.exit_count, 2_u64, "{case_name}");
         assert_eq!(snap.events.len(), 1_usize, "{case_name}");
         let event = &snap.events[0];
+        assert_eq!(event.target, "clock_port::call", "{case_name}");
         assert_eq!(event.level, Level::WARN, "{case_name}");
-        assert_eq!(event.parent_span_id, Some(1_u64), "{case_name}");
+        assert_eq!(event.parent_span_id, Some(span.id), "{case_name}");
         assert!(
-            event.u64_fields.contains_key("duration_micros"),
+            event
+                .field("duration_micros")
+                .and_then(|raw| raw.parse::<u64>().ok())
+                .is_some(),
             "{case_name}"
         );
         assert_eq!(
-            event.str_fields.get("requested_form").map(String::as_str),
+            event.field("requested_form"),
             Some(expected_requested_form),
             "{case_name}"
         );
         assert_eq!(
-            event.str_fields.get("output_form").map(String::as_str),
+            event.field("output_form"),
             Some(expected_output_form),
             "{case_name}"
         );
         assert_eq!(
-            event.str_fields.get("disposition").map(String::as_str),
+            event.field("disposition"),
             Some(expected_disposition),
             "{case_name}"
         );
         assert_eq!(
-            event.str_fields.get("refusal_kind").map(String::as_str),
+            event.field("refusal_kind"),
             Some(expected_refusal_kind),
             "{case_name}"
         );
         assert_eq!(
-            event.str_fields.get("product_slot").map(String::as_str),
+            event.field("product_slot"),
             Some(expected_product_slot),
             "{case_name}"
         );
-        for value in event.str_fields.values() {
+        for value in event.fields.values() {
             assert!(!value.contains("909"), "{case_name}");
             assert!(!value.contains("OsClock"), "{case_name}");
         }

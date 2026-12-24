@@ -107,7 +107,7 @@ pub fn build_call_clock_payload(overrides: CallClockPayloadOverrides) -> CallClo
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10
+/// // Covers: XA-06@v2, XA-10@v2
 /// // Contract: build_wired_clock_member, build_call_clock_deps, build_call_clock_params, and build_call_clock_payload construct matching default inputs accepted by mock_call_clock via CallClockFn.
 /// // Arrange: a unit-struct IClockPort wired through build_wired_clock_member and build_call_clock_deps alongside default CallClockParams, default CallClockPayload, and mock_call_clock assigned to CallClockFn.
 /// // Act: invoke CallClockFn(&deps, params, payload) and poll the returned CallClockFuture once with Waker::noop().

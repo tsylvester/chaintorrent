@@ -281,7 +281,7 @@ impl IClockPort for ScriptedOutcomeClockPort {
     }
 }
 
-/// Covers: XA-06, XA-10, BRANCH-CALL-CLOCK-SUCCESS
+/// Covers: XA-06@v2, XA-10@v2, BRANCH-CALL-CLOCK-SUCCESS@v2
 /// Contract: call_clock and mock_call_clock satisfy CallClockFn over Send + Sync + 'static types, and call_clock dispatches WallClockSample, MonotonicSample, XA-06 FreshnessWindowCheck, and multi-poll XA-10 RetryBackoffWait invocations emitting matching ClockTimestampForm receipts.
 /// Arrange: compile-time Send + Sync + 'static / Send assertions, a cohesive OsClock member at unix_millis 1_700_000_020_000 and monotonic_millis 50_000 accepting WallClockSample, MonotonicSample, FreshnessWindowCheck(60_000, Some(15_000)), and RetryBackoffWait(250, 10_000, 6), and CallClockFn pointers for call_clock and mock_call_clock.
 /// Act: invoke call_clock across all four forms (polling RetryBackoffWait across Pending then Ready) and invoke mock_call_clock with copied default CallClockParams.
@@ -501,7 +501,7 @@ fn call_clock_dispatches_all_four_admitted_forms_and_satisfies_function_pointer_
     );
 } // call_clock_dispatches_all_four_admitted_forms_and_satisfies_function_pointer_surface
 
-/// Covers: XA-06, BRANCH-WIRED-CLOCK-MEMBER-DEBUG
+/// Covers: XA-06@v2, BRANCH-WIRED-CLOCK-MEMBER-DEBUG
 /// Contract: WiredClockMember::fmt formats a secret-free Debug summary exposing declaration and non-exhaustive elision while omitting opaque adapter state.
 /// Arrange: WiredClockMember and enclosing CallClockDeps built via build_wired_clock_member and build_call_clock_deps over TestCohesiveClockPort carrying a private sentinel tag.
 /// Act: format WiredClockMember and CallClockDeps via std::fmt::Debug.

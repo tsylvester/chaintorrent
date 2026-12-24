@@ -154,7 +154,7 @@ fn collect_remaining_malformed_requests_for_form(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10
+/// // Covers: XA-06@v2, XA-10@v2
 /// // Contract: run_clock_consumer_contract verifies accepted samples, unaccepted descriptors, authority widening, ResumeByKey, boundary extremes, and malformed ValueRefusal outcomes on a wired WallClockReadOnly member.
 /// // Arrange: a cohesive WallClockReadOnly OsClock member wired via build_wired_clock_member, build_call_clock_deps, and build_clock_consumer_contract_deps alongside default consumer contract params and payload.
 /// // Act: invoke run_clock_consumer_contract(&deps, params, payload) and poll the returned ClockConsumerContractFuture with Waker::noop().

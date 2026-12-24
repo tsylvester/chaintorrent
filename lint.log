@@ -1,4 +1,4 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.65s
+    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\telemetry-capture)
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\boundary-wrappers)
+    Checking clock-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\clock-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.44s

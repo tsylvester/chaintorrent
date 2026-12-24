@@ -295,7 +295,7 @@ fn emit_call_clock_error_event(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-CALL-CLOCK-SUCCESS, BRANCH-CALL-CLOCK-RESUME-BY-KEY-REFUSED
+/// // Covers: XA-06@v2, XA-10@v2, BRANCH-CALL-CLOCK-SUCCESS@v2, BRANCH-CALL-CLOCK-RESUME-BY-KEY-REFUSED@v2
 /// // Contract: call_clock dispatches an admitted Fresh WallClockSample invocation through the wired OsClock member and refuses ResumeByKey fail-closed on ClockProductSlot::RequestInput before port invocation.
 /// // Arrange: a unit-struct IClockPort wired via build_wired_clock_member and build_call_clock_deps, default WallClockSample CallClockParams, a matching Fresh CallClockPayload, and a ResumeByKey CallClockPayload.
 /// // Act: invoke call_clock for both payloads and poll each CallClockFuture with Waker::noop().
