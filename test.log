@@ -1,14 +1,56 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
-     Running unittests src\lib.rs (.agent\worktrees\wt-10\target\debug\deps\concrete_proof_schnorr_bls12_381_arkworks-af72a5264a4262eb.exe)
-
-running 7 tests
-test settings::test::admit_settings_admits_empty_object_for_schnorr_bls12_381_arkworks ... ok
-test settings::test::admitted_settings_member_identifier_is_const_schnorr_bls12_381_arkworks ... ok
-test settings::test::admit_settings_refuses_every_non_object_json_kind_without_coercion ... ok
-test settings::test::admit_settings_refuses_extra_keys_with_sorted_names_and_dropped_values ... ok
-test settings::test::non_object_json_kind_spellings_and_closed_set_ordering_hold ... ok
-test settings::test::settings_error_display_is_secret_free_and_source_is_none_and_thread_safe ... ok
-test settings::test::persisted_regressions_replay_before_seeded_shrinking_malformed_samples ... ok
-
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
-
+info: experimental features enabled: wrapper-scripts
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+────────────
+ Nextest run ID 6cdd9ff5-23ce-4168-b934-fbbea4743a9b with nextest profile: measure
+    Starting 49 tests across 1 binary
+        PASS [   1.118s] ( 1/49) plan-orchestrator plan_intake::test::byte_ceiling_presets_and_bounds_enforce_pre_parse_limits
+        PASS [   1.119s] ( 2/49) plan-orchestrator error::test_config_and_service_refusals::configuration_refusal_intake_validates_invariants_and_admits_all_variants
+        PASS [   1.120s] ( 3/49) plan-orchestrator error::test::failure_disposition_recovery_predicates_match_custody_policy
+        PASS [   1.119s] ( 4/49) plan-orchestrator plan_intake::test::plan_name_validates_length_and_canonical_ascii_bytes
+        PASS [   1.174s] ( 5/49) plan-orchestrator error::test_compensation_and_recovery::recovered_single_use_input_moves_wrapper_without_exposing_secret_bytes
+        PASS [   1.177s] ( 6/49) plan-orchestrator error::test_document_ceiling_and_validated_intake::validated_intake_detail_widens_all_variants_and_constructs_refusal_infallibly
+        PASS [   1.179s] ( 7/49) plan-orchestrator error::test::closed_set_identifiers_preserve_strict_order_and_canonical_spellings
+        PASS [   1.199s] ( 8/49) plan-orchestrator error::test_config_and_service_refusals::service_declaration_refusal_accessors_downcast_equality_and_formatting
+        PASS [   1.206s] ( 9/49) plan-orchestrator error::test::validation_error_display_covers_all_variants_secret_freely
+        PASS [   1.229s] (10/49) plan-orchestrator error::test_orchestrator_error::orchestrator_error_extracts_single_use_inputs_and_formats_secret_freely
+        PASS [   1.242s] (11/49) plan-orchestrator error::test_orchestrator_error::orchestrator_error_accessors_and_recovery_actions_cover_all_dispositions
+        PASS [   1.242s] (12/49) plan-orchestrator error::test_document_ceiling_and_validated_intake::document_byte_ceiling_exceedance_validates_bounds_and_formats_secret_freely
+        PASS [   1.242s] (13/49) plan-orchestrator error::test_composition_refusal::composition_refusal_downcast_equality_and_secret_free_formatting
+        PASS [   1.245s] (14/49) plan-orchestrator error::test_document_ceiling_and_validated_intake::admitted_document_byte_length_admits_bounded_and_refuses_exceeded_lengths
+        PASS [   1.244s] (15/49) plan-orchestrator plan_intake::test::bounded_plan_text_validates_length_and_forbids_control_bytes
+        PASS [   1.245s] (16/49) plan-orchestrator error::test_composition_refusal::composition_refusal_attribution_and_recovery_action_match_contract
+        PASS [   1.255s] (17/49) plan-orchestrator plan_intake::test::stage_parameter_key_validates_canonical_snake_case_bounds
+        PASS [   1.255s] (18/49) plan-orchestrator error::test_orchestrator_error::orchestrator_error_downcasts_trigger_and_compensation_sources_by_type_and_stage
+        PASS [   1.263s] (19/49) plan-orchestrator error::test_bounded_cycles_and_validated_fold::validated_fold_detail_widens_all_variants_and_constructs_refusal_infallibly
+        PASS [   1.263s] (20/49) plan-orchestrator error::test::stage_id_admission_and_formatting_enforce_bounds_and_charset
+        PASS [   1.263s] (21/49) plan-orchestrator error::test_config_and_service_refusals::configuration_refusal_downcast_equality_and_secret_free_formatting
+        PASS [   1.269s] (22/49) plan-orchestrator plan_intake::test::closed_sets_rank_in_strictly_ascending_canonical_order
+        PASS [   1.276s] (23/49) plan-orchestrator error::test::slot_name_admission_and_formatting_enforce_bounds_and_charset
+        PASS [   1.281s] (24/49) plan-orchestrator error::test_orchestrator_error::orchestrator_error_try_new_enforces_all_construction_invariants
+        PASS [   1.286s] (25/49) plan-orchestrator error::test_compensation_and_recovery::compensation_stage_failure_validates_scope_and_preserves_opaque_source
+        PASS [   1.285s] (26/49) plan-orchestrator plan_intake::test::primitive_error_display_formats_all_variants_without_secrets
+        PASS [   1.288s] (27/49) plan-orchestrator error::test_config_and_service_refusals::configuration_refusal_attribution_and_recovery_actions_match_detail
+        PASS [   1.323s] (28/49) plan-orchestrator error::test_bounded_cycles_and_validated_fold::bounded_stage_cycle_path_validates_bounds_and_caps_cycle_prefixes
+        PASS [   1.352s] (29/49) plan-orchestrator error::test_bounded_cycles_and_validated_fold::bounded_family_cycle_path_validates_bounds_and_builds_simple_cycles
+        PASS [   1.352s] (30/49) plan-orchestrator error::test::family_identifier_try_from_name_round_trips_and_rejects_unknown_spellings
+        PASS [   1.397s] (31/49) plan-orchestrator plan_intake::test::plan_document_version_admits_v1_and_refuses_unknown_spellings
+        PASS [   1.424s] (32/49) plan-orchestrator error::test_composition_refusal::composition_refusal_fold_admission_validates_cycles_and_variants
+        PASS [   0.357s] (33/49) plan-orchestrator plan_intake::test_intake_stages::admit_plan_document_enforces_stages_entries_duplicates_family_and_member
+        PASS [   0.361s] (34/49) plan-orchestrator plan_intake::test_intake_stages::admit_plan_document_refuses_malformed_stage_parameters
+        PASS [   0.421s] (35/49) plan-orchestrator plan_intake::test_intake_stages_edges_settings::admit_plan_document_enforces_edges_section_entries_and_unique_input_targets
+        PASS [   0.471s] (36/49) plan-orchestrator plan_intake::test_intake_stages_edges_settings::admit_plan_document_narrows_full_plan_and_exposes_validated_accessors
+        PASS [   0.441s] (37/49) plan-orchestrator plan_intake::test_intake_structure::admit_plan_document_refuses_duplicate_json_keys_including_unicode_escapes
+        PASS [   0.445s] (38/49) plan-orchestrator plan_intake::test_intake_structure::admit_plan_document_refuses_invalid_compatibility_suite_bindings
+        PASS [   0.479s] (39/49) plan-orchestrator plan_intake::test_intake_stages_edges_settings::admit_plan_document_refuses_malformed_and_over_deep_member_settings
+        PASS [   0.497s] (40/49) plan-orchestrator plan_intake::test_intake_telemetry_and_properties::admit_plan_document_emits_reached_bound_and_secret_free_refusal_events
+        PASS [   0.562s] (41/49) plan-orchestrator plan_intake::test_intake_structure::admit_plan_document_enforces_missing_malformed_and_unsupported_schema_version
+        PASS [   0.500s] (42/49) plan-orchestrator plan_intake::test_intake_structure::admit_plan_document_refuses_oversized_payload_ahead_of_json_parse
+        PASS [   0.501s] (43/49) plan-orchestrator plan_intake::test_member_selection::admitted_member_selection_round_trips_every_member_across_all_46_families
+        PASS [   0.516s] (44/49) plan-orchestrator plan_intake::test_intake_structure::admit_plan_document_refuses_malformed_root_object_and_plan_name
+        PASS [   0.507s] (45/49) plan-orchestrator plan_intake::test_intake_telemetry_and_properties::admit_plan_document_emits_secret_free_span_and_admission_event
+        PASS [   0.511s] (46/49) plan-orchestrator plan_intake::test_member_selection::admitted_member_selection_refuses_unknown_spellings_across_all_46_families
+        PASS [   0.560s] (47/49) plan-orchestrator plan_intake::test_intake_structure::admit_plan_document_refuses_invalid_utf8_and_malformed_json_syntax
+        PASS [   0.536s] (48/49) plan-orchestrator plan_intake::test_intake_telemetry_and_properties::persisted_regressions_and_proptest_malformed_inputs_always_fail_closed
+        PASS [   0.539s] (49/49) plan-orchestrator plan_intake::test_member_selection::compatibility_release_binding_projects_all_five_variants_accurately
+────────────
+     Summary [   1.796s] 49 tests run: 49 passed, 0 skipped

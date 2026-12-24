@@ -56,7 +56,7 @@ fn assert_strictly_ascending_enum<T: Copy + Ord + std::fmt::Debug>(
     }
 }
 
-/// Covers: IC-05@v3, SI-10@v2, XA-04@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-FAMILY-ID-SPELLING, BRANCH-RECOVERY-ACTION-SPELLING, BRANCH-DISPOSITION-SPELLING, BRANCH-RECOVERED-ORIGIN-SPELLING, BRANCH-FINALITY-MODE-SPELLING, BRANCH-CONFIG-SECTION-SPELLING, BRANCH-SERVICE-DECL-KIND-SPELLING, BRANCH-MISSING-HANDLER-SPELLING
+/// Covers: IC-05@v3, SI-10@v2, XA-04@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-FAMILY-ID-SPELLING, BRANCH-RECOVERY-ACTION-SPELLING, BRANCH-DISPOSITION-SPELLING, BRANCH-RECOVERED-ORIGIN-SPELLING, BRANCH-FINALITY-MODE-SPELLING, BRANCH-CONFIG-SECTION-SPELLING, BRANCH-SERVICE-DECL-KIND-SPELLING, BRANCH-MISSING-HANDLER-SPELLING
 /// Contract: all eight closed-set identifier enums have strictly ascending Ord order matching ALL and BTreeSet iteration, and each maps every variant to a distinct lowercase snake-case canonical spelling.
 /// Arrange: ALL arrays for all eight closed-set identifier enums and exact expected spellings for fixed-set enums.
 /// Act: inspect pairwise Ord ordering, BTreeSet iteration order, and name() outputs across every enum.
@@ -222,7 +222,7 @@ fn family_identifier_try_from_name_round_trips_and_rejects_unknown_spellings() {
     }
 } // family_identifier_try_from_name_round_trips_and_rejects_unknown_spellings
 
-/// Covers: XA-04@v2, BRANCH-DISPOSITION-ADMITS-TRIGGER-RECOVERY, BRANCH-DISPOSITION-REFUSES-TRIGGER-RECOVERY, BRANCH-DISPOSITION-FORBIDS-ALL-RECOVERY-REPLAYED, BRANCH-DISPOSITION-ALLOWS-RECOVERY-NON-REPLAYED
+/// Covers: XA-04@v3, BRANCH-DISPOSITION-ADMITS-TRIGGER-RECOVERY, BRANCH-DISPOSITION-REFUSES-TRIGGER-RECOVERY, BRANCH-DISPOSITION-FORBIDS-ALL-RECOVERY-REPLAYED, BRANCH-DISPOSITION-ALLOWS-RECOVERY-NON-REPLAYED
 /// Contract: ValueRefusal and PreEffectFailure admit triggering-stage single-use recovery; SettledPostEffectFailure, AmbiguousInFlightFailure, and ReplayedFailure refuse it; ReplayedFailure alone forbids all single-use recovery.
 /// Arrange: all five OrchestratorFailureDisposition variants paired with expected recovery-policy booleans.
 /// Act: evaluate admits_triggering_stage_single_use_recovery and forbids_all_single_use_recovery on every disposition.
@@ -463,7 +463,7 @@ fn slot_name_admission_and_formatting_enforce_bounds_and_charset() {
     }
 } // slot_name_admission_and_formatting_enforce_bounds_and_charset
 
-/// Covers: IC-05@v3, SI-10@v2, XA-04@v2, BRANCH-VALIDATION-ERROR-DISPLAY
+/// Covers: IC-05@v3, SI-10@v2, XA-04@v3, BRANCH-VALIDATION-ERROR-DISPLAY
 /// Contract: every ErrorPrimitiveValidationError variant formats non-secret lengths, indices, bytes, scope names, and disposition names through Display and implements Send + Sync + 'static std::error::Error.
 /// Arrange: all 21 ErrorPrimitiveValidationError variants.
 /// Act: render each variant via Display and inspect source().

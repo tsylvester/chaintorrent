@@ -256,9 +256,9 @@ impl Display for ServiceDeclarationRefusal {
 impl Debug for CompositionRefusal {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("CompositionRefusal")
-            .field("detail", &self.detail)
+            .field("detail", &self.state.detail)
             .field("recovery_action", &self.recovery_action())
-            .field("acceptance_source", &self.acceptance_source)
+            .field("acceptance_source", &self.state.acceptance_source)
             .finish()
     }
 }
@@ -266,7 +266,7 @@ impl Debug for CompositionRefusal {
 impl Display for CompositionRefusal {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         let action = self.recovery_action().name();
-        match &self.detail {
+        match &self.state.detail {
             CompositionRefusalDetail::DeclarationGraphCycle { family_cycle } => write!(
                 f,
                 "composition refusal: declaration graph cycle across {} families (recovery: {action})",
@@ -419,17 +419,17 @@ impl Display for RecoveredSingleUseInput {
 impl Debug for OrchestratorError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("OrchestratorError")
-            .field("trigger_stage", &self.trigger_stage)
-            .field("run_idempotency_key", &self.run_idempotency_key)
-            .field("disposition", &self.disposition)
-            .field("observed_settlement", &self.observed_settlement)
-            .field("compensation_failures", &self.compensation_failures)
+            .field("trigger_stage", &self.state.trigger_stage)
+            .field("run_idempotency_key", &self.state.run_idempotency_key)
+            .field("disposition", &self.state.disposition)
+            .field("observed_settlement", &self.state.observed_settlement)
+            .field("compensation_failures", &self.state.compensation_failures)
             .field(
                 "recovered_single_use_inputs",
-                &self.recovered_single_use_inputs,
+                &self.state.recovered_single_use_inputs,
             )
             .field("recovery_action", &self.recovery_action())
-            .field("trigger_source", &self.trigger_source)
+            .field("trigger_source", &self.state.trigger_source)
             .finish()
     }
 }
@@ -439,11 +439,11 @@ impl Display for OrchestratorError {
         write!(
             f,
             "orchestrator error at stage {} (family {}, disposition {}, compensation_failures={}, recovered_single_use_inputs={}, recovery: {})",
-            self.trigger_stage.stage_id,
-            self.trigger_stage.family.name(),
-            self.disposition.name(),
-            self.compensation_failures.len(),
-            self.recovered_single_use_inputs.len(),
+            self.state.trigger_stage.stage_id,
+            self.state.trigger_stage.family.name(),
+            self.state.disposition.name(),
+            self.state.compensation_failures.len(),
+            self.state.recovered_single_use_inputs.len(),
             self.recovery_action().name()
         )
     }

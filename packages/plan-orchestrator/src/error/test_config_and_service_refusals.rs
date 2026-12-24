@@ -34,7 +34,7 @@ impl Error for AlternateOpaqueError {}
 
 fn assert_thread_safe_error<E: Error + Send + Sync + 'static>() {}
 
-/// Covers: IC-05@v3, XA-04@v2, BRANCH-CONFIG-INTAKE-MEMBER-SETTINGS-REJECTED, BRANCH-CONFIG-INTAKE-ZERO-MAX-CEILING, BRANCH-CONFIG-INTAKE-CEILING-NOT-EXCEEDED, BRANCH-CONFIG-INTAKE-ADMITTED
+/// Covers: IC-05@v3, XA-04@v3, BRANCH-CONFIG-INTAKE-MEMBER-SETTINGS-REJECTED, BRANCH-CONFIG-INTAKE-ZERO-MAX-CEILING, BRANCH-CONFIG-INTAKE-CEILING-NOT-EXCEEDED, BRANCH-CONFIG-INTAKE-ADMITTED
 /// Contract: ConfigurationRefusal::try_from_intake rejects MemberSettings without source, zero max byte ceiling, and actual_byte_length <= max_byte_length, while admitting all valid intake variants.
 /// Arrange: invalid intake refusal details and all eight valid intake refusal detail variants.
 /// Act: call ConfigurationRefusal::try_from_intake for each invalid and valid case.
@@ -143,7 +143,7 @@ fn configuration_refusal_intake_validates_invariants_and_admits_all_variants() {
     }
 } // configuration_refusal_intake_validates_invariants_and_admits_all_variants
 
-/// Covers: IC-05@v3, XA-04@v2, BRANCH-CONFIG-MEMBER-SETTINGS-CONSTRUCTED, BRANCH-CONFIG-DETAIL-ACCESSOR, BRANCH-CONFIG-FAILED-FAMILY-SOME, BRANCH-CONFIG-FAILED-FAMILY-NONE, BRANCH-CONFIG-FAILED-STAGE-SOME, BRANCH-CONFIG-FAILED-STAGE-NONE, BRANCH-CONFIG-RECOVERY-MEMBER-SETTINGS, BRANCH-CONFIG-RECOVERY-PLAN-DOCUMENT
+/// Covers: IC-05@v3, XA-04@v3, BRANCH-CONFIG-MEMBER-SETTINGS-CONSTRUCTED, BRANCH-CONFIG-DETAIL-ACCESSOR, BRANCH-CONFIG-FAILED-FAMILY-SOME, BRANCH-CONFIG-FAILED-FAMILY-NONE, BRANCH-CONFIG-FAILED-STAGE-SOME, BRANCH-CONFIG-FAILED-STAGE-NONE, BRANCH-CONFIG-RECOVERY-MEMBER-SETTINGS, BRANCH-CONFIG-RECOVERY-PLAN-DOCUMENT
 /// Contract: ConfigurationRefusal exposes detail, exact failed_family/failed_stage attribution across all variants, and safe recovery actions distinguishing MemberSettings from plan-document intake refusals.
 /// Arrange: member-settings refusal and intake refusals covering both Some and None family/stage attribution.
 /// Act: inspect detail(), failed_family(), failed_stage(), and recovery_action() across every refusal.
@@ -230,7 +230,7 @@ fn configuration_refusal_attribution_and_recovery_actions_match_detail() {
     );
 } // configuration_refusal_attribution_and_recovery_actions_match_detail
 
-/// Covers: IC-05@v3, XA-04@v2, BRANCH-CONFIG-DOWNCAST-MATCH, BRANCH-CONFIG-DOWNCAST-MISMATCH-OR-ABSENT, BRANCH-CONFIG-ERROR-SOURCE-SOME, BRANCH-CONFIG-ERROR-SOURCE-NONE, BRANCH-CONFIG-OUTER-EQ, BRANCH-CONFIG-DEBUG-SECRET-FREE, BRANCH-CONFIG-DISPLAY-SECRET-FREE
+/// Covers: IC-05@v3, XA-04@v3, BRANCH-CONFIG-DOWNCAST-MATCH, BRANCH-CONFIG-DOWNCAST-MISMATCH-OR-ABSENT, BRANCH-CONFIG-ERROR-SOURCE-SOME, BRANCH-CONFIG-ERROR-SOURCE-NONE, BRANCH-CONFIG-OUTER-EQ, BRANCH-CONFIG-DEBUG-SECRET-FREE, BRANCH-CONFIG-DISPLAY-SECRET-FREE
 /// Contract: ConfigurationRefusal recovers its opaque member-settings source via downcast_settings_source_ref and Error::source, ignores opaque source contents in outer PartialEq, and formats secret-free Debug and Display diagnostics.
 /// Arrange: two MemberSettings refusals with distinct opaque sources and one intake refusal without a source.
 /// Act: downcast matching and mismatched types, inspect Error::source(), compare via PartialEq, and render Debug/Display strings.
@@ -287,7 +287,7 @@ fn configuration_refusal_downcast_equality_and_secret_free_formatting() {
     assert!(intake_display.contains("fix_plan_document_and_retry"));
 } // configuration_refusal_downcast_equality_and_secret_free_formatting
 
-/// Covers: IC-05@v3, XA-04@v2, BRANCH-SERVICE-DECL-NEW, BRANCH-SERVICE-DECL-ACCESSORS, BRANCH-SERVICE-DECL-DOWNCAST-MATCH, BRANCH-SERVICE-DECL-DOWNCAST-MISMATCH-OR-ABSENT, BRANCH-SERVICE-DECL-ERROR-SOURCE-SOME, BRANCH-SERVICE-DECL-ERROR-SOURCE-NONE, BRANCH-SERVICE-DECL-OUTER-EQ, BRANCH-SERVICE-DECL-DEBUG-SECRET-FREE, BRANCH-SERVICE-DECL-DISPLAY-SECRET-FREE
+/// Covers: IC-05@v3, XA-04@v3, BRANCH-SERVICE-DECL-NEW, BRANCH-SERVICE-DECL-ACCESSORS, BRANCH-SERVICE-DECL-DOWNCAST-MATCH, BRANCH-SERVICE-DECL-DOWNCAST-MISMATCH-OR-ABSENT, BRANCH-SERVICE-DECL-ERROR-SOURCE-SOME, BRANCH-SERVICE-DECL-ERROR-SOURCE-NONE, BRANCH-SERVICE-DECL-OUTER-EQ, BRANCH-SERVICE-DECL-DEBUG-SECRET-FREE, BRANCH-SERVICE-DECL-DISPLAY-SECRET-FREE
 /// Contract: ServiceDeclarationRefusal preserves family, optional stage, kind, and optional opaque source, always recommends RestoreServiceReachabilityAndRetry, supports reference downcasting and Error::source chaining, ignores opaque source contents in outer equality while comparing source presence, and emits secret-free Debug/Display output.
 /// Arrange: two ServiceDeclarationRefusal instances with matching metadata and different opaque sources, one matching-metadata instance with source == None, and one stage-less instance with source == None.
 /// Act: inspect accessors, downcast matching/mismatched/absent sources, inspect Error::source(), compare via PartialEq, and render Debug/Display strings.

@@ -150,11 +150,11 @@ pub struct BoundedStageCyclePrefixParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05@v3, SI-10@v2, XA-04@v2, BRANCH-VALIDATED-FOLD-DETAIL-WIDEN, BRANCH-COMP-FOLD-FROM-VALIDATED
-/// // Contract: ValidatedFoldCompositionRefusalDetail widens losslessly into CompositionRefusalDetail and constructs CompositionRefusal infallibly via CompositionRefusal::from_fold_violation.
+/// // Covers: IC-05@v3, SI-10@v2, XA-04@v3, BRANCH-VALIDATED-FOLD-DETAIL-WIDEN, BRANCH-COMP-FOLD-FROM-VALIDATED@v2
+/// // Contract: ValidatedFoldCompositionRefusalDetail widens losslessly into CompositionRefusalDetail and constructs pointer-sized CompositionRefusal infallibly via CompositionRefusal::from_fold_violation.
 /// // Arrange: a BoundedFamilyCyclePath constructed via from_simple_cycle wrapped in ValidatedFoldCompositionRefusalParams.
-/// // Act: call CompositionRefusal::from_fold_violation and inspect detail(), failed_family(), and recovery_action().
-/// // Assert: detail equals CompositionRefusalDetail::DeclarationGraphCycle with matching cycle nodes, failed_family equals Some(Chain), and recovery_action equals ResolveIncompatibleCompositionAndRetry.
+/// // Act: call CompositionRefusal::from_fold_violation and inspect size_of::<CompositionRefusal>(), detail(), failed_family(), and recovery_action().
+/// // Assert: size_of::<CompositionRefusal>() equals size_of::<usize>() (< 128 bytes), detail equals CompositionRefusalDetail::DeclarationGraphCycle with matching cycle nodes, failed_family equals Some(Chain), and recovery_action equals ResolveIncompatibleCompositionAndRetry.
 /// use plan_orchestrator::error::{
 ///     BoundedFamilyCyclePath, CompositionRefusal, CompositionRefusalDetail,
 ///     OrchestratorFamilyIdentifier, OrchestratorRecoveryAction, SimpleFamilyCycleParams,
@@ -176,6 +176,11 @@ pub struct BoundedStageCyclePrefixParams {
 /// let refusal = CompositionRefusal::from_fold_violation(params);
 ///
 /// // Assert
+/// assert_eq!(
+///     std::mem::size_of::<CompositionRefusal>(),
+///     std::mem::size_of::<usize>()
+/// );
+/// assert!(std::mem::size_of::<CompositionRefusal>() < 128);
 /// assert_eq!(
 ///     refusal.detail(),
 ///     &CompositionRefusalDetail::DeclarationGraphCycle {

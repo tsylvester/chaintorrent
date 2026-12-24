@@ -1,5 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking plan-orchestrator v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-resolution-stage-port-telemetry\packages\plan-orchestrator)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.03s
+    Checking plan-orchestrator v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-4\packages\plan-orchestrator)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.84s

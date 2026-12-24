@@ -327,14 +327,19 @@ fn bounded_stage_cycle_path_validates_bounds_and_caps_cycle_prefixes() {
     assert_eq!(built_default, default_prefix);
 } // bounded_stage_cycle_path_validates_bounds_and_caps_cycle_prefixes
 
-/// Covers: IC-05@v3, SI-10@v2, XA-04@v2, BRANCH-VALIDATED-FOLD-DETAIL-WIDEN, BRANCH-COMP-FOLD-FROM-VALIDATED
-/// Contract: ValidatedFoldCompositionRefusalDetail::into_detail widens every one of its 11 closed variants losslessly into CompositionRefusalDetail and CompositionRefusal::from_fold_violation constructs CompositionRefusal infallibly with acceptance_source == None.
+/// Covers: IC-05@v3, SI-10@v2, XA-04@v3, BRANCH-VALIDATED-FOLD-DETAIL-WIDEN, BRANCH-COMP-FOLD-FROM-VALIDATED@v2
+/// Contract: ValidatedFoldCompositionRefusalDetail::into_detail widens every one of its 11 closed variants losslessly into CompositionRefusalDetail and CompositionRefusal::from_fold_violation constructs pointer-sized CompositionRefusal infallibly with acceptance_source == None.
 /// Arrange: all 11 ValidatedFoldCompositionRefusalDetail variants paired with their expected CompositionRefusalDetail values.
-/// Act: widen each variant via into_detail() and construct CompositionRefusal via CompositionRefusal::from_fold_violation().
-/// Assert: widened detail matches expected CompositionRefusalDetail exactly, from_fold_violation matches try_from_fold_violation with source() == None, downcast returns None, and recovery_action equals ResolveIncompatibleCompositionAndRetry.
+/// Act: widen each variant via into_detail() and construct CompositionRefusal via CompositionRefusal::from_fold_violation(), measuring size_of::<CompositionRefusal>().
+/// Assert: size_of::<CompositionRefusal>() equals size_of::<usize>() (< 128 bytes), widened detail matches expected CompositionRefusalDetail exactly, from_fold_violation matches try_from_fold_violation with source() == None, downcast returns None, and recovery_action equals ResolveIncompatibleCompositionAndRetry.
 #[test]
 fn validated_fold_detail_widens_all_variants_and_constructs_refusal_infallibly() {
     // Arrange
+    assert_eq!(
+        std::mem::size_of::<CompositionRefusal>(),
+        std::mem::size_of::<usize>()
+    );
+    assert!(std::mem::size_of::<CompositionRefusal>() < 128);
     let stage_a = build_stage_id(StageIdConstructorParamsOverrides {
         raw: Some("stage_fold_a".to_owned()),
     });

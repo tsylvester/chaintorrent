@@ -87,16 +87,26 @@ pub struct OrchestratorErrorConstructorParams {
 /// Two-arm constructor return type for [`OrchestratorError::try_new`].
 pub type OrchestratorErrorReturn = Result<OrchestratorError, ErrorPrimitiveValidationError>;
 
+pub(super) struct OrchestratorErrorState {
+    pub(super) trigger_stage: StageFailureContext,
+    pub(super) run_idempotency_key: Option<StageIdempotencyKey>,
+    pub(super) disposition: OrchestratorFailureDisposition,
+    pub(super) observed_settlement: Option<ObservedSettlementOutcome>,
+    pub(super) trigger_source: Box<dyn std::error::Error + Send + Sync + 'static>,
+    pub(super) compensation_failures: Vec<CompensationStageFailure>,
+    pub(super) recovered_single_use_inputs: Vec<RecoveredSingleUseInput>,
+}
+
 /// Opaque uniquely owned runtime saga error preserving triggering stage attribution, compensation failures, typed reference downcasting, and move-only single-use input recovery.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-10@v2, XA-04@v2, BRANCH-ORCH-ERROR-VALID, BRANCH-ORCH-ERROR-DOWNCAST-TRIGGER-MATCH, BRANCH-ORCH-ERROR-EXTRACT-RECOVERED-INPUTS
-/// // Contract: OrchestratorError preserves opaque triggering sources for typed reference downcasting and returns unconsumed single-use inputs by move on PreEffectFailure.
+/// // Covers: SI-10@v2, XA-04@v3, BRANCH-ORCH-ERROR-VALID@v2, BRANCH-ORCH-ERROR-DOWNCAST-TRIGGER-MATCH, BRANCH-ORCH-ERROR-EXTRACT-RECOVERED-INPUTS@v2
+/// // Contract: OrchestratorError seals its state in a uniquely owned pointer-sized box, preserves opaque triggering sources for typed reference downcasting, and returns unconsumed single-use inputs by move on PreEffectFailure.
 /// // Arrange: a StageFailureContext, a PublicUnscoped SingleUseWrapper wrapped in RecoveredSingleUseInput, and an opaque ErrorPrimitiveValidationError trigger source.
-/// // Act: construct OrchestratorError::try_new, downcast the trigger source, and extract recovered single-use inputs by value.
-/// // Assert: trigger source downcasts to EmptyStageId and extraction returns one TriggeringStage entry with the expected form descriptor.
+/// // Act: construct OrchestratorError::try_new, measure size_of::<OrchestratorError>(), downcast the trigger source, and extract recovered single-use inputs by value.
+/// // Assert: size_of::<OrchestratorError>() equals size_of::<usize>() (< 128 bytes), trigger source downcasts to EmptyStageId, and extraction returns one TriggeringStage entry with the expected form descriptor.
 /// use boundary_wrappers::single_use_wrapper::{
 ///     PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
 ///     SingleUseWrapperConstructorParams,
@@ -149,6 +159,11 @@ pub type OrchestratorErrorReturn = Result<OrchestratorError, ErrorPrimitiveValid
 /// let extracted = error.into_recovered_single_use_inputs();
 ///
 /// // Assert
+/// assert_eq!(
+///     std::mem::size_of::<OrchestratorError>(),
+///     std::mem::size_of::<usize>()
+/// );
+/// assert!(std::mem::size_of::<OrchestratorError>() < 128);
 /// assert_eq!(downcast, Some(ErrorPrimitiveValidationError::EmptyStageId));
 /// assert_eq!(extracted.len(), 1);
 /// assert_eq!(
@@ -160,11 +175,5 @@ pub type OrchestratorErrorReturn = Result<OrchestratorError, ErrorPrimitiveValid
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 pub struct OrchestratorError {
-    pub(super) trigger_stage: StageFailureContext,
-    pub(super) run_idempotency_key: Option<StageIdempotencyKey>,
-    pub(super) disposition: OrchestratorFailureDisposition,
-    pub(super) observed_settlement: Option<ObservedSettlementOutcome>,
-    pub(super) trigger_source: Box<dyn std::error::Error + Send + Sync + 'static>,
-    pub(super) compensation_failures: Vec<CompensationStageFailure>,
-    pub(super) recovered_single_use_inputs: Vec<RecoveredSingleUseInput>,
+    pub(super) state: Box<OrchestratorErrorState>,
 }

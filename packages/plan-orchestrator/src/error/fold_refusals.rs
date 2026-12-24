@@ -11,7 +11,9 @@ use super::interface_fold_refusals::{
     BoundedStageCyclePrefixParams, SimpleFamilyCycleParams, ValidatedFoldCompositionRefusalDetail,
     ValidatedFoldCompositionRefusalParams,
 };
-use super::interface_refusals::{CompositionRefusal, CompositionRefusalDetail};
+use super::interface_refusals::{
+    CompositionRefusal, CompositionRefusalDetail, CompositionRefusalState,
+};
 
 impl BoundedFamilyCyclePath {
     /// Validates and constructs a [`BoundedFamilyCyclePath`] enforcing `1..=MAX_CYCLE_PATH_LENGTH` (`64`).
@@ -200,8 +202,10 @@ impl CompositionRefusal {
     #[must_use]
     pub fn from_fold_violation(params: ValidatedFoldCompositionRefusalParams) -> Self {
         Self {
-            detail: params.detail.into_detail(),
-            acceptance_source: None,
+            state: Box::new(CompositionRefusalState {
+                detail: params.detail.into_detail(),
+                acceptance_source: None,
+            }),
         }
     }
 }

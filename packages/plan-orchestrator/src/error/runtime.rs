@@ -16,7 +16,8 @@ use super::interface::{
 use super::interface_runtime::{
     CompensationStageFailure, CompensationStageFailureParams, CompensationStageFailureReturn,
     OrchestratorError, OrchestratorErrorConstructorParams, OrchestratorErrorReturn,
-    RecoveredSingleUseInput, RecoveredSingleUseInputParams, StageFailureContext,
+    OrchestratorErrorState, RecoveredSingleUseInput, RecoveredSingleUseInputParams,
+    StageFailureContext,
 };
 
 impl CompensationStageFailure {
@@ -220,65 +221,67 @@ impl OrchestratorError {
             );
         }
         Ok(Self {
-            trigger_stage: params.trigger_stage,
-            run_idempotency_key: params.run_idempotency_key,
-            disposition: params.disposition,
-            observed_settlement: params.observed_settlement,
-            trigger_source: params.trigger_source,
-            compensation_failures: params.compensation_failures,
-            recovered_single_use_inputs: params.recovered_single_use_inputs,
+            state: Box::new(OrchestratorErrorState {
+                trigger_stage: params.trigger_stage,
+                run_idempotency_key: params.run_idempotency_key,
+                disposition: params.disposition,
+                observed_settlement: params.observed_settlement,
+                trigger_source: params.trigger_source,
+                compensation_failures: params.compensation_failures,
+                recovered_single_use_inputs: params.recovered_single_use_inputs,
+            }),
         })
     }
 
     /// Borrows the triggering [`StageFailureContext`].
     #[must_use]
     pub fn trigger_stage(&self) -> &StageFailureContext {
-        &self.trigger_stage
+        &self.state.trigger_stage
     }
 
     /// Borrows the optional run-level [`StageIdempotencyKey`].
     #[must_use]
     pub fn run_idempotency_key(&self) -> Option<&StageIdempotencyKey> {
-        self.run_idempotency_key.as_ref()
+        self.state.run_idempotency_key.as_ref()
     }
 
     /// Returns the closed [`OrchestratorFailureDisposition`].
     #[must_use]
     pub fn disposition(&self) -> OrchestratorFailureDisposition {
-        self.disposition
+        self.state.disposition
     }
 
     /// Borrows the optional recorded [`ObservedSettlementOutcome`].
     #[must_use]
     pub fn observed_settlement(&self) -> Option<&ObservedSettlementOutcome> {
-        self.observed_settlement.as_ref()
+        self.state.observed_settlement.as_ref()
     }
 
     /// Borrows the ordered reverse-topological [`CompensationStageFailure`] slice.
     #[must_use]
     pub fn compensation_failures(&self) -> &[CompensationStageFailure] {
-        &self.compensation_failures
+        &self.state.compensation_failures
     }
 
     /// Borrows the ordered move-only [`RecoveredSingleUseInput`] slice.
     #[must_use]
     pub fn recovered_single_use_inputs(&self) -> &[RecoveredSingleUseInput] {
-        &self.recovered_single_use_inputs
+        &self.state.recovered_single_use_inputs
     }
 
     /// Returns the count of carried [`RecoveredSingleUseInput`] entries.
     #[must_use]
     pub fn recovered_single_use_input_count(&self) -> usize {
-        self.recovered_single_use_inputs.len()
+        self.state.recovered_single_use_inputs.len()
     }
 
     /// Returns the safe non-bypass [`OrchestratorRecoveryAction`] prioritizing operator escalation when compensation failed.
     #[must_use]
     pub fn recovery_action(&self) -> OrchestratorRecoveryAction {
-        if !self.compensation_failures.is_empty() {
+        if !self.state.compensation_failures.is_empty() {
             return OrchestratorRecoveryAction::EscalateToOperatorForReconciliation;
         }
-        match self.disposition {
+        match self.state.disposition {
             OrchestratorFailureDisposition::ValueRefusal
             | OrchestratorFailureDisposition::PreEffectFailure => {
                 OrchestratorRecoveryAction::InspectTriggeringStageAndRetryWithRecoveredInputs
@@ -298,19 +301,20 @@ impl OrchestratorError {
     /// Borrows the preserved uniquely owned opaque triggering family error trait object.
     #[must_use]
     pub fn trigger_source(&self) -> &(dyn Error + Send + Sync + 'static) {
-        self.trigger_source.as_ref()
+        self.state.trigger_source.as_ref()
     }
 
     /// Recovers the triggering family or member error by reference when its concrete type is `E`.
     #[must_use]
     pub fn downcast_trigger_ref<E: Error + 'static>(&self) -> Option<&E> {
-        self.trigger_source.downcast_ref::<E>()
+        self.state.trigger_source.downcast_ref::<E>()
     }
 
     /// Scans recorded reverse-topological compensation failures in order and returns the first match of concrete type `E`.
     #[must_use]
     pub fn downcast_compensation_ref<E: Error + 'static>(&self) -> Option<&E> {
-        self.compensation_failures
+        self.state
+            .compensation_failures
             .iter()
             .find_map(CompensationStageFailure::downcast_ref::<E>)
     }
@@ -321,7 +325,7 @@ impl OrchestratorError {
         &self,
         stage_id: &StageId,
     ) -> Option<&E> {
-        self.compensation_failures.iter().find_map(|entry| {
+        self.state.compensation_failures.iter().find_map(|entry| {
             if entry.stage_id() == stage_id {
                 entry.downcast_ref::<E>()
             } else {
@@ -333,18 +337,18 @@ impl OrchestratorError {
     /// Consumes this [`OrchestratorError`] by value and moves out all carried [`RecoveredSingleUseInput`] entries.
     #[must_use]
     pub fn into_recovered_single_use_inputs(self) -> Vec<RecoveredSingleUseInput> {
-        self.recovered_single_use_inputs
+        self.state.recovered_single_use_inputs
     }
 }
 
 impl PartialEq for OrchestratorError {
     fn eq(&self, other: &Self) -> bool {
-        self.trigger_stage == other.trigger_stage
-            && self.run_idempotency_key == other.run_idempotency_key
-            && self.disposition == other.disposition
-            && self.observed_settlement == other.observed_settlement
-            && self.compensation_failures == other.compensation_failures
-            && self.recovered_single_use_inputs == other.recovered_single_use_inputs
+        self.state.trigger_stage == other.state.trigger_stage
+            && self.state.run_idempotency_key == other.state.run_idempotency_key
+            && self.state.disposition == other.state.disposition
+            && self.state.observed_settlement == other.state.observed_settlement
+            && self.state.compensation_failures == other.state.compensation_failures
+            && self.state.recovered_single_use_inputs == other.state.recovered_single_use_inputs
     }
 }
 
@@ -352,7 +356,7 @@ impl Eq for OrchestratorError {}
 
 impl Error for OrchestratorError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
-        let err: &(dyn Error + 'static) = self.trigger_source.as_ref();
+        let err: &(dyn Error + 'static) = self.state.trigger_source.as_ref();
         Some(err)
     }
 }

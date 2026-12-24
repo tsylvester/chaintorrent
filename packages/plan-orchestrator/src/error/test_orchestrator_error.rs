@@ -49,7 +49,7 @@ impl Error for AlternateRuntimeError {}
 
 fn assert_thread_safe_error<E: Error + Send + Sync + 'static>() {}
 
-/// Covers: SI-10@v2, XA-04@v2, BRANCH-ORCH-ERROR-INVALID-RUN-SCOPE, BRANCH-ORCH-ERROR-COMPENSATION-EXCEEDS-MAX, BRANCH-ORCH-ERROR-RECOVERED-EXCEEDS-MAX, BRANCH-ORCH-ERROR-REPLAYED-FORBIDS-RECOVERED, BRANCH-ORCH-ERROR-REPLAYED-MISSING-OUTCOME, BRANCH-ORCH-ERROR-NON-REPLAYED-UNEXPECTED-OUTCOME, BRANCH-ORCH-ERROR-TRIGGER-RECOVERY-FORBIDDEN
+/// Covers: SI-10@v2, XA-04@v3, BRANCH-ORCH-ERROR-INVALID-RUN-SCOPE, BRANCH-ORCH-ERROR-COMPENSATION-EXCEEDS-MAX, BRANCH-ORCH-ERROR-RECOVERED-EXCEEDS-MAX, BRANCH-ORCH-ERROR-REPLAYED-FORBIDS-RECOVERED, BRANCH-ORCH-ERROR-REPLAYED-MISSING-OUTCOME, BRANCH-ORCH-ERROR-NON-REPLAYED-UNEXPECTED-OUTCOME, BRANCH-ORCH-ERROR-TRIGGER-RECOVERY-FORBIDDEN
 /// Contract: OrchestratorError::try_new refuses non-SagaRun run keys, oversized compensation or recovered-input vectors, any recovered inputs or missing outcome on ReplayedFailure, observed outcomes on non-replayed dispositions, and triggering-stage recovery on post-effect or ambiguous dispositions.
 /// Arrange: invalid OrchestratorErrorConstructorParams covering all seven refusal invariants.
 /// Act: invoke OrchestratorError::try_new for each invalid parameter configuration.
@@ -196,14 +196,19 @@ fn orchestrator_error_try_new_enforces_all_construction_invariants() {
     }
 } // orchestrator_error_try_new_enforces_all_construction_invariants
 
-/// Covers: SI-10@v2, XA-04@v2, BRANCH-ORCH-ERROR-VALID, BRANCH-ORCH-ERROR-ACCESSORS, BRANCH-ORCH-ERROR-RECOVERY-COMPENSATION-FAILED, BRANCH-ORCH-ERROR-RECOVERY-RECOVERABLE-REFUSAL, BRANCH-ORCH-ERROR-RECOVERY-REPLAYED, BRANCH-ORCH-ERROR-RECOVERY-AMBIGUOUS, BRANCH-ORCH-ERROR-RECOVERY-SETTLED-POST-EFFECT
-/// Contract: OrchestratorError admits valid parameters, exposes every attribution accessor, prioritizes EscalateToOperatorForReconciliation whenever compensation failures are present, and maps each clean disposition to its exact safe non-bypass recovery action.
+/// Covers: SI-10@v2, XA-04@v3, BRANCH-ORCH-ERROR-VALID@v2, BRANCH-ORCH-ERROR-ACCESSORS@v2, BRANCH-ORCH-ERROR-RECOVERY-COMPENSATION-FAILED, BRANCH-ORCH-ERROR-RECOVERY-RECOVERABLE-REFUSAL, BRANCH-ORCH-ERROR-RECOVERY-REPLAYED, BRANCH-ORCH-ERROR-RECOVERY-AMBIGUOUS, BRANCH-ORCH-ERROR-RECOVERY-SETTLED-POST-EFFECT
+/// Contract: OrchestratorError admits valid parameters into pointer-sized boxed state, exposes every attribution accessor, prioritizes EscalateToOperatorForReconciliation whenever compensation failures are present, and maps each clean disposition to its exact safe non-bypass recovery action.
 /// Arrange: valid OrchestratorError instances spanning all five dispositions without compensation failures plus a PreEffectFailure with one compensation failure.
-/// Act: read all accessors and recovery_action() across every instance.
-/// Assert: every accessor and recovery_action() matches the exact contract expectations.
+/// Act: measure size_of::<OrchestratorError>() and read all accessors and recovery_action() across every instance.
+/// Assert: size_of::<OrchestratorError>() equals size_of::<usize>() (< 128 bytes), and every accessor and recovery_action() matches the exact contract expectations.
 #[test]
 fn orchestrator_error_accessors_and_recovery_actions_cover_all_dispositions() {
     // Arrange
+    assert_eq!(
+        std::mem::size_of::<OrchestratorError>(),
+        std::mem::size_of::<usize>()
+    );
+    assert!(std::mem::size_of::<OrchestratorError>() < 128);
     let trigger_stage = build_stage_failure_context(StageFailureContextOverrides {
         stage_id: Some(build_stage_id(StageIdConstructorParamsOverrides {
             raw: Some("stage_submit".to_owned()),
@@ -294,7 +299,7 @@ fn orchestrator_error_accessors_and_recovery_actions_cover_all_dispositions() {
     );
 } // orchestrator_error_accessors_and_recovery_actions_cover_all_dispositions
 
-/// Covers: SI-10@v2, XA-04@v2, BRANCH-ORCH-ERROR-DOWNCAST-TRIGGER-MATCH, BRANCH-ORCH-ERROR-DOWNCAST-TRIGGER-MISMATCH, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-MATCH, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-ABSENT, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-STAGE-MATCH, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-STAGE-ABSENT, BRANCH-ORCH-ERROR-STD-SOURCE
+/// Covers: SI-10@v2, XA-04@v3, BRANCH-ORCH-ERROR-DOWNCAST-TRIGGER-MATCH, BRANCH-ORCH-ERROR-DOWNCAST-TRIGGER-MISMATCH, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-MATCH, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-ABSENT, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-STAGE-MATCH, BRANCH-ORCH-ERROR-DOWNCAST-COMPENSATION-STAGE-ABSENT, BRANCH-ORCH-ERROR-STD-SOURCE
 /// Contract: OrchestratorError recovers triggering and compensation errors by reference in recorded order and by stage identifier without per-family wrappers, and chains the triggering error through std::error::Error::source.
 /// Arrange: an OrchestratorError holding a SampleOpaqueFamilyError trigger and three ordered compensation failures (AlternateRuntimeError at stage_comp_1, SampleOpaqueFamilyError code 202 at stage_comp_2, and SampleOpaqueFamilyError code 203 at stage_comp_3), plus an OrchestratorError with empty compensations.
 /// Act: invoke downcast_trigger_ref, downcast_compensation_ref, downcast_compensation_for_stage_ref, and Error::source.
@@ -382,11 +387,11 @@ fn orchestrator_error_downcasts_trigger_and_compensation_sources_by_type_and_sta
     assert_eq!(std_source_text, Some(trigger_err.to_string()));
 } // orchestrator_error_downcasts_trigger_and_compensation_sources_by_type_and_stage
 
-/// Covers: XA-04@v2, BRANCH-ORCH-ERROR-EXTRACT-RECOVERED-INPUTS, BRANCH-ORCH-ERROR-EXTRACT-REPLAYED-EMPTY, BRANCH-ORCH-ERROR-OUTER-EQ, BRANCH-ORCH-ERROR-DEBUG-SECRET-FREE, BRANCH-ORCH-ERROR-DISPLAY-SECRET-FREE
-/// Contract: OrchestratorError compares outer fields and recovered form descriptors while ignoring opaque sources, emits secret-free Debug/Display output omitting raw single-use secret bytes, moves out all recovered single-use wrappers on non-replayed failures, and yields an empty vector on ReplayedFailure.
+/// Covers: XA-04@v3, BRANCH-ORCH-ERROR-EXTRACT-RECOVERED-INPUTS@v2, BRANCH-ORCH-ERROR-EXTRACT-REPLAYED-EMPTY@v2, BRANCH-ORCH-ERROR-OUTER-EQ, BRANCH-ORCH-ERROR-DEBUG-SECRET-FREE, BRANCH-ORCH-ERROR-DISPLAY-SECRET-FREE
+/// Contract: OrchestratorError compares outer fields and recovered form descriptors while ignoring opaque sources, emits secret-free Debug/Display output omitting raw single-use secret bytes, unboxes and moves out all recovered single-use wrappers on non-replayed failures (and cleanly drops unrecovered boxed state), and yields an empty vector on ReplayedFailure.
 /// Arrange: two PreEffectFailure OrchestratorError instances with matching outer metadata, distinct opaque sources, and secret-bearing triggering + downstream recovered inputs containing a sentinel marker, plus a ReplayedFailure instance.
-/// Act: compare via PartialEq, render Debug/Display strings, and consume both non-replayed and replayed errors via into_recovered_single_use_inputs.
-/// Assert: outer equality holds across distinct opaque sources, Debug/Display omit raw secret bytes while naming attribution and recovery action, non-replayed extraction yields exact moved SingleUseWrappers in order, and replayed extraction yields an empty Vec.
+/// Act: compare via PartialEq, render Debug/Display strings, consume err_a and replayed via into_recovered_single_use_inputs, and drop unrecovered err_b cleanly.
+/// Assert: outer equality holds across distinct opaque sources, Debug/Display omit raw secret bytes while naming attribution and recovery action, non-replayed extraction yields exact moved SingleUseWrappers in order, unrecovered drop completes cleanly, and replayed extraction yields an empty Vec.
 #[test]
 fn orchestrator_error_extracts_single_use_inputs_and_formats_secret_freely() {
     // Arrange
@@ -518,6 +523,7 @@ fn orchestrator_error_extracts_single_use_inputs_and_formats_secret_freely() {
     let debug_text = format!("{err_a:?}");
     let display_text = err_a.to_string();
     let extracted = err_a.into_recovered_single_use_inputs();
+    drop(err_b);
     let replayed_extracted = replayed.into_recovered_single_use_inputs();
 
     // Assert

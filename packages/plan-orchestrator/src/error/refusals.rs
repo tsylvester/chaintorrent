@@ -9,11 +9,12 @@ use super::interface::{
 };
 use super::interface_refusals::{
     AdmittedDocumentByteLength, AdmittedDocumentByteLengthParams, AdmittedDocumentByteLengthReturn,
-    CompositionRefusal, CompositionRefusalDetail, CompositionRefusalReturn, ConfigurationRefusal,
-    ConfigurationRefusalDetail, ConfigurationRefusalReturn, DocumentByteCeilingExceedance,
-    DocumentByteCeilingExceedanceParams, DocumentByteCeilingExceedanceReturn,
-    FamilyAcceptanceRefusalParams, FoldCompositionRefusalParams, IntakeConfigurationRefusalParams,
-    MemberSettingsRefusalParams, ServiceDeclarationRefusal, ServiceDeclarationRefusalParams,
+    CompositionRefusal, CompositionRefusalDetail, CompositionRefusalReturn,
+    CompositionRefusalState, ConfigurationRefusal, ConfigurationRefusalDetail,
+    ConfigurationRefusalReturn, DocumentByteCeilingExceedance, DocumentByteCeilingExceedanceParams,
+    DocumentByteCeilingExceedanceReturn, FamilyAcceptanceRefusalParams,
+    FoldCompositionRefusalParams, IntakeConfigurationRefusalParams, MemberSettingsRefusalParams,
+    ServiceDeclarationRefusal, ServiceDeclarationRefusalParams,
     ValidatedIntakeConfigurationRefusalDetail, ValidatedIntakeConfigurationRefusalParams,
 };
 
@@ -392,8 +393,10 @@ impl CompositionRefusal {
             | CompositionRefusalDetail::UnadmittedCrashRepetition { .. }
             | CompositionRefusalDetail::FinalityOrderingViolation { .. }
             | CompositionRefusalDetail::UnwiredCompensableHandler { .. } => Ok(Self {
-                detail: params.detail,
-                acceptance_source: None,
+                state: Box::new(CompositionRefusalState {
+                    detail: params.detail,
+                    acceptance_source: None,
+                }),
             }),
         }
     }
@@ -402,24 +405,26 @@ impl CompositionRefusal {
     #[must_use]
     pub fn from_family_acceptance(params: FamilyAcceptanceRefusalParams) -> Self {
         Self {
-            detail: CompositionRefusalDetail::FamilyAcceptance {
-                stage_id: params.stage_id,
-                family: params.family,
-            },
-            acceptance_source: Some(params.acceptance_source),
+            state: Box::new(CompositionRefusalState {
+                detail: CompositionRefusalDetail::FamilyAcceptance {
+                    stage_id: params.stage_id,
+                    family: params.family,
+                },
+                acceptance_source: Some(params.acceptance_source),
+            }),
         }
     }
 
     /// Borrows the structured [`CompositionRefusalDetail`].
     #[must_use]
     pub fn detail(&self) -> &CompositionRefusalDetail {
-        &self.detail
+        &self.state.detail
     }
 
     /// Returns the attributed [`OrchestratorFamilyIdentifier`] when this refusal attributes a family.
     #[must_use]
     pub fn failed_family(&self) -> Option<OrchestratorFamilyIdentifier> {
-        match &self.detail {
+        match &self.state.detail {
             CompositionRefusalDetail::MissingMemberDeclaration { family, .. }
             | CompositionRefusalDetail::FamilyAcceptance { family, .. }
             | CompositionRefusalDetail::InnerServiceExpectationMismatch { family, .. }
@@ -442,7 +447,7 @@ impl CompositionRefusal {
     /// Borrows the attributed [`StageId`] when this refusal attributes a DAG stage.
     #[must_use]
     pub fn failed_stage(&self) -> Option<&StageId> {
-        match &self.detail {
+        match &self.state.detail {
             CompositionRefusalDetail::MissingStageDependency { stage_id, .. }
             | CompositionRefusalDetail::MissingMemberDeclaration { stage_id, .. }
             | CompositionRefusalDetail::FamilyAcceptance { stage_id, .. }
@@ -471,7 +476,8 @@ impl CompositionRefusal {
     /// Recovers the preserved opaque family acceptance refusal by reference when its concrete type is `E`.
     #[must_use]
     pub fn downcast_acceptance_source_ref<E: Error + 'static>(&self) -> Option<&E> {
-        self.acceptance_source
+        self.state
+            .acceptance_source
             .as_deref()
             .and_then(|source| source.downcast_ref::<E>())
     }
@@ -479,8 +485,8 @@ impl CompositionRefusal {
 
 impl PartialEq for CompositionRefusal {
     fn eq(&self, other: &Self) -> bool {
-        self.detail == other.detail
-            && self.acceptance_source.is_some() == other.acceptance_source.is_some()
+        self.state.detail == other.state.detail
+            && self.state.acceptance_source.is_some() == other.state.acceptance_source.is_some()
     }
 }
 
@@ -488,7 +494,7 @@ impl Eq for CompositionRefusal {}
 
 impl Error for CompositionRefusal {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match self.acceptance_source.as_deref() {
+        match self.state.acceptance_source.as_deref() {
             Some(source) => {
                 let err: &(dyn Error + 'static) = source;
                 Some(err)

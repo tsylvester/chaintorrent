@@ -174,7 +174,7 @@ pub enum OrchestratorRecoveryAction {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v2, BRANCH-DISPOSITION-SPELLING, BRANCH-DISPOSITION-ADMITS-TRIGGER-RECOVERY, BRANCH-DISPOSITION-REFUSES-TRIGGER-RECOVERY, BRANCH-DISPOSITION-FORBIDS-ALL-RECOVERY-REPLAYED, BRANCH-DISPOSITION-ALLOWS-RECOVERY-NON-REPLAYED
+/// // Covers: XA-04@v3, BRANCH-DISPOSITION-SPELLING, BRANCH-DISPOSITION-ADMITS-TRIGGER-RECOVERY, BRANCH-DISPOSITION-REFUSES-TRIGGER-RECOVERY, BRANCH-DISPOSITION-FORBIDS-ALL-RECOVERY-REPLAYED, BRANCH-DISPOSITION-ALLOWS-RECOVERY-NON-REPLAYED
 /// // Contract: OrchestratorFailureDisposition maps variants to canonical spellings, permits triggering-stage recovery only on ValueRefusal/PreEffectFailure, and forbids all recovery only on ReplayedFailure.
 /// // Arrange: PreEffectFailure, SettledPostEffectFailure, and ReplayedFailure dispositions.
 /// // Act: inspect name(), admits_triggering_stage_single_use_recovery(), and forbids_all_single_use_recovery().

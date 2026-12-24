@@ -41,7 +41,7 @@ const fn read_admitted_const(admitted: AdmittedDocumentByteLength) -> (usize, us
     )
 }
 
-/// Covers: IC-05@v3, XA-04@v2, BRANCH-CEILING-EXCEEDANCE-ZERO-MAX, BRANCH-CEILING-EXCEEDANCE-NOT-EXCEEDED, BRANCH-CEILING-EXCEEDANCE-VALID, BRANCH-CEILING-EXCEEDANCE-ACCESSORS-AND-DISPLAY
+/// Covers: IC-05@v3, XA-04@v3, BRANCH-CEILING-EXCEEDANCE-ZERO-MAX, BRANCH-CEILING-EXCEEDANCE-NOT-EXCEEDED, BRANCH-CEILING-EXCEEDANCE-VALID, BRANCH-CEILING-EXCEEDANCE-ACCESSORS-AND-DISPLAY
 /// Contract: DocumentByteCeilingExceedance::try_new rejects zero max_byte_length before length comparison, rejects actual_byte_length <= max_byte_length, admits strictly exceeding positive ceilings, and exposes const accessors and secret-free Display.
 /// Arrange: invalid zero-ceiling and non-exceeding parameters plus valid exceeding parameters across boundary values.
 /// Act: invoke DocumentByteCeilingExceedance::try_new across all cases and inspect const accessors, Error::source(), and Display formatting.
@@ -154,7 +154,7 @@ fn document_byte_ceiling_exceedance_validates_bounds_and_formats_secret_freely()
     assert!(built_default.actual_byte_length() > built_default.max_byte_length());
 } // document_byte_ceiling_exceedance_validates_bounds_and_formats_secret_freely
 
-/// Covers: IC-05@v3, XA-04@v2, BRANCH-ADMITTED-DOC-LEN-EXCEEDED, BRANCH-ADMITTED-DOC-LEN-VALID
+/// Covers: IC-05@v3, XA-04@v3, BRANCH-ADMITTED-DOC-LEN-EXCEEDED, BRANCH-ADMITTED-DOC-LEN-VALID
 /// Contract: AdmittedDocumentByteLength::try_new admits byte lengths at or below a positive NonZeroUsize ceiling exposing const accessors, and returns a validated DocumentByteCeilingExceedance witness when exceeded.
 /// Arrange: positive ceilings with exceeding byte lengths and bounded byte lengths including zero and exact-ceiling boundaries.
 /// Act: call AdmittedDocumentByteLength::try_new on every exceeded and valid case and read const accessors.
@@ -244,7 +244,7 @@ fn admitted_document_byte_length_admits_bounded_and_refuses_exceeded_lengths() {
     );
 } // admitted_document_byte_length_admits_bounded_and_refuses_exceeded_lengths
 
-/// Covers: IC-05@v3, XA-04@v2, BRANCH-VALIDATED-INTAKE-DETAIL-WIDEN, BRANCH-CONFIG-INTAKE-FROM-VALIDATED
+/// Covers: IC-05@v3, XA-04@v3, BRANCH-VALIDATED-INTAKE-DETAIL-WIDEN, BRANCH-CONFIG-INTAKE-FROM-VALIDATED
 /// Contract: ValidatedIntakeConfigurationRefusalDetail::into_detail widens every one of its 8 closed variants losslessly into ConfigurationRefusalDetail and ConfigurationRefusal::from_intake constructs ConfigurationRefusal infallibly with member_settings_source == None.
 /// Arrange: all 8 ValidatedIntakeConfigurationRefusalDetail variants (including stage-present and stage-absent cases) paired with their expected ConfigurationRefusalDetail values.
 /// Act: widen each variant via into_detail() and construct ConfigurationRefusal via ConfigurationRefusal::from_intake().
