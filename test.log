@@ -1,17 +1,22 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.42s
-     Running unittests src\lib.rs (.agent\worktrees\gen-redb-adapter\target\debug\deps\concrete_kdf_blake3_keyed-09d11516f404d86a.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+     Running unittests src\lib.rs (.agent\worktrees\wt-10\target\debug\deps\concrete_hashing_blake3_bao-c1c7ca0953d714e8.exe)
 
-running 10 tests
-test declaration::test::admits_context_kind_accepts_classical_contexts_and_refuses_non_classical_transcripts ... ok
-test declaration::test::admits_sidecar_wrap_suite_accepts_classical_blake3_and_refuses_kmac256_option_h1 ... ok
-test declaration::test::admits_capability_choice_accepts_classical_pairings_and_refuses_pq_and_hybrid ... ok
-test declaration::test::admits_domain_profile_accepts_nine_classical_profiles_and_refuses_pq_and_dual_prf ... ok
-test declaration::test::admits_operation_mode_accepts_domain_separated_and_refuses_dual_prf ... ok
-test declaration::test::admits_credential_form_accepts_classical_boneh_boyen_and_refuses_pq_and_hybrid ... ok
-test declaration::test::inner_selections_none_maps_spelling_and_zero_inner_family_count ... ok
-test declaration::test::declaration_accessors_project_bound_classical_fields_and_owned_port_declaration ... ok
-test declaration::test::declare_member_assembles_canonical_classical_blake3_declaration ... ok
-test declaration::test::closed_set_ordering_is_deterministic_across_declaration_value_objects ... ok
+running 15 tests
+test error::test::engine_failure_category_from_io_error_kind_confines_all_io_error_kinds ... ok
+test error::test::error_kind_spelling_maps_all_seventeen_variants_to_distinct_canonical_names ... ok
+test error::test::error_source_returns_none_for_all_fourteen_member_originated_variants ... ok
+test error::test::closed_classification_enums_enforce_strict_order_canonical_names_and_nonzero_wire_codes ... ok
+test error::test::error_source_surfaces_all_three_upstream_dependency_errors_unchanged ... ok
+test error::test::test_support_builders_construct_valid_defaults_and_honor_overrides ... ok
+test error::test_lifting_and_recovery::new_and_from_construct_and_inspect_member_error_metadata_without_consuming ... ok
+test error::test_diagnostics_and_equality::equality_matches_identical_member_errors_and_parts ... ok
+test error::test_lifting_and_recovery::from_single_use_commit_error_preserves_reason_and_moves_unconsumed_wrapper ... ok
+test error::test_lifting_and_recovery::from_single_use_encode_error_preserves_reason_and_moves_unconsumed_wrapper ... ok
+test error::test_diagnostics_and_equality::diagnostics_debug_and_display_emit_canonical_metadata_and_never_leak_payload_bytes ... ok
+test error::test_lifting_and_recovery::into_unconsumed_single_use_inputs_and_into_parts_move_wrappers_intact ... ok
+test error::test_lifting_and_recovery::dropping_unrecovered_member_error_and_parts_drops_single_use_inputs ... ok
+test error::test_diagnostics_and_equality::equality_detects_every_field_and_single_use_mismatch_on_errors_and_parts ... ok
+test error::test_lifting_and_recovery::lift_into_hashing_error_transfers_single_use_custody_and_preserves_detached_downcast ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
 

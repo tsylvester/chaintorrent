@@ -1,11 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
-   Doc-tests concrete_kdf_blake3_keyed
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.49s
+   Doc-tests concrete_hashing_blake3_bao
 
-running 3 tests
-test packages\concrete-kdf-blake3-keyed\src\declaration\interface.rs - declaration::interface::Blake3KeyedKdfDeclaration (line 98) ... ok
-test packages\concrete-kdf-blake3-keyed\src\declaration\interface.rs - declaration::interface::Blake3KeyedInnerSelections (line 62) ... ok
-test packages\concrete-kdf-blake3-keyed\src\declaration\mod.rs - declaration::declare_member (line 279) ... ok
+running 4 tests
+test packages\concrete-hashing-blake3-bao\src\error\interface.rs - error::interface::Blake3BaoExclusionReason (line 19) ... ok
+test packages\concrete-hashing-blake3-bao\src\error\interface.rs - error::interface::Blake3BaoError (line 325) ... ok
+test packages\concrete-hashing-blake3-bao\src\error\interface.rs - error::interface::Blake3BaoEngineFailureCategory (line 92) ... ok
+test packages\concrete-hashing-blake3-bao\src\error\interface.rs - error::interface::Blake3BaoErrorKind (line 142) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.02s
 
-all doctests ran in 1.96s; merged doctests compilation took 1.84s
+all doctests ran in 1.71s; merged doctests compilation took 1.57s

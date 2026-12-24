@@ -141,3 +141,359 @@
 //!   Decision: detects the mismatch across outer fields or single-use wrappers, using constant-time `SingleUseWrapper::eq` under test/test-support configuration and form-descriptor metadata equality in production without reading raw secret bytes.
 //!   Dependency: `Blake3BaoErrorKind::eq`, `SingleUseWrapper::eq` (under `#[cfg(any(test, feature = "test-support"))]`) or `SingleUseWrapper::form_descriptor` (under `#[cfg(not(any(test, feature = "test-support")))]`).
 //!   Outcome: returns `false`.
+
+mod diagnostics;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_diagnostics_and_equality;
+#[cfg(test)]
+mod test_lifting_and_recovery;
+
+use std::io::ErrorKind;
+
+use boundary_wrappers::single_use_wrapper::SingleUseWrapper;
+use hashing_port::declaration::{HashingIdentifier, HashingOperationKind};
+use hashing_port::error::{
+    HashingDisposition, HashingError, HashingErrorConstructorParams, HashingErrorOrigin,
+    HashingRecoverableDisposition,
+};
+
+use crate::declaration::BLAKE3_BAO_IDENTIFIER;
+
+pub use self::interface::{
+    Blake3BaoCustodyMismatchField, Blake3BaoEngineFailureCategory, Blake3BaoEngineStage,
+    Blake3BaoError, Blake3BaoErrorConstructorParams, Blake3BaoErrorKind, Blake3BaoErrorParts,
+    Blake3BaoExclusionReason, Blake3BaoSingleUseCommitErrorParams,
+    Blake3BaoSingleUseEncodeErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Blake3BaoErrorConstructorParamsOverrides, Blake3BaoErrorPartsOverrides,
+    Blake3BaoSingleUseCommitErrorParamsOverrides, Blake3BaoSingleUseEncodeErrorParamsOverrides,
+    build_blake3_bao_error, build_blake3_bao_error_constructor_params,
+    build_blake3_bao_error_parts, build_blake3_bao_single_use_commit_error_params,
+    build_blake3_bao_single_use_encode_error_params,
+};
+
+impl Blake3BaoExclusionReason {
+    /// Complete ordered list of all closed [`Blake3BaoExclusionReason`] variants in strictly
+    /// ascending `Ord` and nonzero `wire_code` order.
+    pub const ALL: [Self; 3] = [
+        Self::PublicPlaintextRoot,
+        Self::ClaimSetObjectRole,
+        Self::ClaimSetTranscriptInput,
+    ];
+
+    /// Returns the total canonical snake-case spelling for this Option C1 exclusion reason.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::PublicPlaintextRoot => "public_plaintext_root",
+            Self::ClaimSetObjectRole => "claim_set_object_role",
+            Self::ClaimSetTranscriptInput => "claim_set_transcript_input",
+        }
+    }
+
+    /// Returns the nonzero canonical `u8` wire discriminant reserving `0_u8`.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::PublicPlaintextRoot => 1_u8,
+            Self::ClaimSetObjectRole => 2_u8,
+            Self::ClaimSetTranscriptInput => 3_u8,
+        }
+    }
+}
+
+impl Blake3BaoCustodyMismatchField {
+    /// Complete ordered list of all closed [`Blake3BaoCustodyMismatchField`] variants in strictly
+    /// ascending `Ord` and nonzero `wire_code` order.
+    pub const ALL: [Self; 6] = [
+        Self::Nonce,
+        Self::TargetRoot,
+        Self::TotalByteLength,
+        Self::ChallengedLeafIndex,
+        Self::LeafByteLength,
+        Self::LeafProof,
+    ];
+
+    /// Returns the total canonical snake-case spelling for this custody-challenge mismatch field.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Nonce => "nonce",
+            Self::TargetRoot => "target_root",
+            Self::TotalByteLength => "total_byte_length",
+            Self::ChallengedLeafIndex => "challenged_leaf_index",
+            Self::LeafByteLength => "leaf_byte_length",
+            Self::LeafProof => "leaf_proof",
+        }
+    }
+
+    /// Returns the nonzero canonical `u8` wire discriminant reserving `0_u8`.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::Nonce => 1_u8,
+            Self::TargetRoot => 2_u8,
+            Self::TotalByteLength => 3_u8,
+            Self::ChallengedLeafIndex => 4_u8,
+            Self::LeafByteLength => 5_u8,
+            Self::LeafProof => 6_u8,
+        }
+    }
+}
+
+impl Blake3BaoEngineStage {
+    /// Complete ordered list of all closed [`Blake3BaoEngineStage`] variants in strictly
+    /// ascending `Ord` and nonzero `wire_code` order.
+    pub const ALL: [Self; 4] = [
+        Self::OutboardEncode,
+        Self::SliceExtract,
+        Self::SliceDecode,
+        Self::CustodyVerify,
+    ];
+
+    /// Returns the total canonical snake-case spelling for this confined `bao`/`blake3` stage.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::OutboardEncode => "outboard_encode",
+            Self::SliceExtract => "slice_extract",
+            Self::SliceDecode => "slice_decode",
+            Self::CustodyVerify => "custody_verify",
+        }
+    }
+
+    /// Returns the nonzero canonical `u8` wire discriminant reserving `0_u8`.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::OutboardEncode => 1_u8,
+            Self::SliceExtract => 2_u8,
+            Self::SliceDecode => 3_u8,
+            Self::CustodyVerify => 4_u8,
+        }
+    }
+}
+
+impl Blake3BaoEngineFailureCategory {
+    /// Complete ordered list of all closed [`Blake3BaoEngineFailureCategory`] variants in strictly
+    /// ascending `Ord` and nonzero `wire_code` order.
+    pub const ALL: [Self; 4] = [
+        Self::InvalidProofData,
+        Self::UnexpectedEndOfStream,
+        Self::InvalidInputRange,
+        Self::InternalStreamIo,
+    ];
+
+    /// Returns the total canonical snake-case spelling for this confined engine failure category.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::InvalidProofData => "invalid_proof_data",
+            Self::UnexpectedEndOfStream => "unexpected_end_of_stream",
+            Self::InvalidInputRange => "invalid_input_range",
+            Self::InternalStreamIo => "internal_stream_io",
+        }
+    }
+
+    /// Returns the nonzero canonical `u8` wire discriminant reserving `0_u8`.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::InvalidProofData => 1_u8,
+            Self::UnexpectedEndOfStream => 2_u8,
+            Self::InvalidInputRange => 3_u8,
+            Self::InternalStreamIo => 4_u8,
+        }
+    }
+
+    /// Maps a confined `bao` [`std::io::ErrorKind`] into an owned secret-free
+    /// [`Blake3BaoEngineFailureCategory`] without retaining `std::io::Error`.
+    #[must_use]
+    pub fn from_io_error_kind(kind: ErrorKind) -> Self {
+        if kind == ErrorKind::InvalidData {
+            Self::InvalidProofData
+        } else if kind == ErrorKind::UnexpectedEof {
+            Self::UnexpectedEndOfStream
+        } else if kind == ErrorKind::InvalidInput {
+            Self::InvalidInputRange
+        } else {
+            Self::InternalStreamIo
+        }
+    }
+}
+
+impl Blake3BaoErrorKind {
+    /// Returns the total canonical snake-case diagnostic identifier for this error kind.
+    #[must_use]
+    pub const fn kind_name(&self) -> &'static str {
+        match self {
+            Self::HashingDeclaration(_) => "hashing_declaration",
+            Self::SecretWrapper(_) => "secret_wrapper",
+            Self::SingleUseWrapper(_) => "single_use_wrapper",
+            Self::UnsupportedSecurityTier { .. } => "unsupported_security_tier",
+            Self::OptionC1Exclusion { .. } => "option_c1_exclusion",
+            Self::ConfidentialSourcePublicOutput => "confidential_source_public_output",
+            Self::VerificationSecretPresenceMismatch { .. } => {
+                "verification_secret_presence_mismatch"
+            }
+            Self::KeyedVerificationSecretWidthMismatch { .. } => {
+                "keyed_verification_secret_width_mismatch"
+            }
+            Self::InputCeilingExceeded { .. } => "input_ceiling_exceeded",
+            Self::OutputByteLengthOutOfRange { .. } => "output_byte_length_out_of_range",
+            Self::NonCanonicalRootPadding { .. } => "non_canonical_root_padding",
+            Self::OutboardLengthMismatch { .. } => "outboard_length_mismatch",
+            Self::SliceRangeOutOfBounds { .. } => "slice_range_out_of_bounds",
+            Self::VerifiedSliceRootMismatch => "verified_slice_root_mismatch",
+            Self::VerifiedSliceLengthMismatch { .. } => "verified_slice_length_mismatch",
+            Self::CustodyChallengeMismatch { .. } => "custody_challenge_mismatch",
+            Self::BaoEngine { .. } => "bao_engine",
+        }
+    }
+}
+
+impl Blake3BaoError {
+    /// Constructs a uniquely owned [`Blake3BaoError`] moving metadata, kind, and unconsumed
+    /// [`SingleUseWrapper`] custody directly into private fields.
+    #[must_use]
+    pub fn new(params: Blake3BaoErrorConstructorParams) -> Self {
+        Self {
+            operation: params.operation,
+            disposition: params.disposition,
+            kind: params.kind,
+            unconsumed_single_use_inputs: params.unconsumed_single_use_inputs,
+        }
+    }
+
+    /// Constructs a [`Blake3BaoError`] from a [`boundary_wrappers::single_use_wrapper::SingleUseCommitError`],
+    /// preserving `commit_error.reason` in [`Blake3BaoErrorKind::SingleUseWrapper`] and moving the
+    /// unconsumed [`SingleUseWrapper`] into `unconsumed_single_use_inputs`.
+    #[must_use]
+    pub fn from_single_use_commit_error(params: Blake3BaoSingleUseCommitErrorParams) -> Self {
+        let reason = params.commit_error.reason;
+        let unconsumed = params.commit_error.into_unconsumed();
+        Self {
+            operation: params.operation,
+            disposition: params.disposition,
+            kind: Blake3BaoErrorKind::SingleUseWrapper(reason),
+            unconsumed_single_use_inputs: vec![unconsumed],
+        }
+    }
+
+    /// Constructs a [`Blake3BaoError`] from a [`hashing_port::declaration::HashingSingleUseEncodeError`],
+    /// cloning `encode_error.reason()` into [`Blake3BaoErrorKind::HashingDeclaration`] and moving
+    /// the unconsumed [`SingleUseWrapper`] into `unconsumed_single_use_inputs`.
+    #[must_use]
+    pub fn from_single_use_encode_error(params: Blake3BaoSingleUseEncodeErrorParams) -> Self {
+        let reason = params.encode_error.reason().clone();
+        let unconsumed = params.encode_error.into_unconsumed_input();
+        Self {
+            operation: params.operation,
+            disposition: params.disposition,
+            kind: Blake3BaoErrorKind::HashingDeclaration(reason),
+            unconsumed_single_use_inputs: vec![unconsumed],
+        }
+    }
+
+    /// Returns the static member identifier [`BLAKE3_BAO_IDENTIFIER`] (`HashingIdentifier::Blake3Bao`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> HashingIdentifier {
+        BLAKE3_BAO_IDENTIFIER
+    }
+
+    /// Returns the closed `hashing-port` operation that raised this refusal.
+    #[must_use]
+    pub const fn operation(&self) -> HashingOperationKind {
+        self.operation
+    }
+
+    /// Returns this refusal's pre-effect recoverable disposition (`ValueRefusal` or `PreEffectFailure`).
+    #[must_use]
+    pub const fn disposition(&self) -> HashingRecoverableDisposition {
+        self.disposition
+    }
+
+    /// Projects this refusal's recoverable disposition into [`HashingDisposition`].
+    #[must_use]
+    pub const fn hashing_disposition(&self) -> HashingDisposition {
+        self.disposition.into_disposition()
+    }
+
+    /// Borrows this refusal's secret-free typed [`Blake3BaoErrorKind`] in place.
+    #[must_use]
+    pub const fn kind(&self) -> &Blake3BaoErrorKind {
+        &self.kind
+    }
+
+    /// Borrows the slice of unconsumed [`SingleUseWrapper`] inputs held by this error without
+    /// consuming `self` or reading secret bytes.
+    #[must_use]
+    pub fn unconsumed_single_use_inputs(&self) -> &[SingleUseWrapper] {
+        &self.unconsumed_single_use_inputs
+    }
+
+    /// Consumes this error and extracts all unconsumed [`SingleUseWrapper`] inputs by move for
+    /// caller recovery.
+    #[must_use]
+    pub fn into_unconsumed_single_use_inputs(self) -> Vec<SingleUseWrapper> {
+        self.unconsumed_single_use_inputs
+    }
+
+    /// Consumes this error into its owned [`Blake3BaoErrorParts`] decomposition.
+    #[must_use]
+    pub fn into_parts(self) -> Blake3BaoErrorParts {
+        Blake3BaoErrorParts {
+            operation: self.operation,
+            disposition: self.disposition,
+            kind: self.kind,
+            unconsumed_single_use_inputs: self.unconsumed_single_use_inputs,
+        }
+    }
+
+    /// Lifts `self` into [`HashingError`] under [`HashingErrorOrigin::PreEffectMember`], moving
+    /// `self.unconsumed_single_use_inputs` into the outer family error and boxing a detached
+    /// [`Blake3BaoError`] carrying identical `operation`, `disposition`, and `kind` with empty
+    /// single-use custody so `HashingError::downcast_member_source::<Blake3BaoError>()` succeeds.
+    #[must_use]
+    pub fn into_hashing_error(self) -> HashingError {
+        let Self {
+            operation,
+            disposition,
+            kind,
+            unconsumed_single_use_inputs,
+        } = self;
+        let detached_source = Self {
+            operation,
+            disposition,
+            kind,
+            unconsumed_single_use_inputs: Vec::new(),
+        };
+        HashingError::new(HashingErrorConstructorParams {
+            origin: HashingErrorOrigin::PreEffectMember {
+                disposition,
+                member_identifier: BLAKE3_BAO_IDENTIFIER,
+                source: Box::new(detached_source),
+                unconsumed_single_use_inputs,
+            },
+        })
+    }
+}
+
+impl From<Blake3BaoErrorConstructorParams> for Blake3BaoError {
+    fn from(params: Blake3BaoErrorConstructorParams) -> Self {
+        Self::new(params)
+    }
+}
+
+impl From<Blake3BaoError> for HashingError {
+    fn from(error: Blake3BaoError) -> Self {
+        error.into_hashing_error()
+    }
+}
