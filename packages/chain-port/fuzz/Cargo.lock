@@ -626,7 +626,6 @@ dependencies = [
  "envelope-port",
  "proptest",
  "protocol-products",
- "subtle",
  "tracing",
 ]
 
