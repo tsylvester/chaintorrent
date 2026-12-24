@@ -1,7 +1,7 @@
 # Migrate `claim-verifier-port/{call,port_substitute}` Tests to `telemetry-capture/capture`
 
 - **Kind:** `correction`
-- **Status:** `open`
+- **Status:** `released`
 - **Created by:** `correction`
 - **Target role:** `correction`
 - **Target selection:** `packages/claim-verifier-port/src/call`, `packages/claim-verifier-port/src/port_substitute`

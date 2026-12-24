@@ -1,7 +1,7 @@
 # Migrate `consumption-stage-port/call` Tests to `telemetry-capture/capture`
 
 - **Kind:** `correction`
-- **Status:** `open`
+- **Status:** `released`
 - **Created by:** `correction`
 - **Target role:** `correction`
 - **Target selection:** `packages/consumption-stage-port/src/call`

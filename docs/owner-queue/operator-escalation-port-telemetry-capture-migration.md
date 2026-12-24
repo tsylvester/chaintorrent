@@ -1,7 +1,7 @@
 # Migrate `operator-escalation-port/{reconcile,port_substitute}` Tests to `telemetry-capture/capture`
 
 - **Kind:** `correction`
-- **Status:** `open`
+- **Status:** `released`
 - **Created by:** `correction`
 - **Target role:** `correction`
 - **Target selection:** `packages/operator-escalation-port/src/reconcile`, `packages/operator-escalation-port/src/port_substitute`

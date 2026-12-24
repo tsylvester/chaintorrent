@@ -1,7 +1,7 @@
 # Align `concrete-chain-forms-evm/{settings,declaration,concrete}` Telemetry Capture Doc Edges and Dependency Map
 
 - **Kind:** `correction`
-- **Status:** `open`
+- **Status:** `released`
 - **Created by:** `correction`
 - **Target role:** `correction`
 - **Target selection:** `docs/planning/dependency-map/signature-and-chain-forms-concretes.md`, `packages/concrete-chain-forms-evm/src/settings`, `packages/concrete-chain-forms-evm/src/declaration`, `packages/concrete-chain-forms-evm/src/concrete`

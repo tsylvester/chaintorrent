@@ -1,7 +1,7 @@
 # Migrate `firewall-port/{call,reconcile,port_substitute}` Tests to `telemetry-capture/capture`
 
 - **Kind:** `correction`
-- **Status:** `open`
+- **Status:** `released`
 - **Created by:** `correction`
 - **Target role:** `correction`
 - **Target selection:** `packages/firewall-port/src/call`, `packages/firewall-port/src/reconcile`, `packages/firewall-port/src/port_substitute`

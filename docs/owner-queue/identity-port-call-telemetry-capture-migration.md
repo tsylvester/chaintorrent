@@ -1,7 +1,7 @@
 # Add `telemetry-capture/capture` Assertions to `identity-port/call` Tests
 
 - **Kind:** `correction`
-- **Status:** `open`
+- **Status:** `released`
 - **Created by:** `correction`
 - **Target role:** `correction`
 - **Target selection:** `packages/identity-port/src/call`
