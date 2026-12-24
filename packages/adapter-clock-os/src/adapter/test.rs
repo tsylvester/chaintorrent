@@ -100,10 +100,10 @@ fn try_new_refuses_declaration_scope_exceeding_settings_scope() {
 } // try_new_refuses_declaration_scope_exceeding_settings_scope
 
 /// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ADAPTER-TRY-NEW-VALID, BRANCH-OS-CLOCK-ADAPTER-INSPECT-SETTINGS, BRANCH-OS-CLOCK-ADAPTER-INSPECT-DECLARATION, BRANCH-OS-CLOCK-ADAPTER-INSPECT-CLOCK-DECLARATION, BRANCH-OS-CLOCK-ADAPTER-DEBUG
-/// Contract: OsClockAdapter::try_new constructs a Send+Sync+'static adapter both outside and inside a Tokio runtime, exposes settings/declaration/clock_declaration accessors, and formats non-exhaustive secret-free Debug output.
-/// Arrange: default constructor params constructed outside any Tokio runtime alongside narrower declaration under wider settings built inside a paused Tokio runtime.
-/// Act: assert Send+Sync+'static, construct both adapters via try_new and build_os_clock_adapter, inspect accessors, and format Debug.
-/// Assert: construction succeeds outside and inside Tokio without panicking, accessors return exact settings/declaration/clock_declaration, and Debug names OsClockAdapter/settings/declaration with ".." and elides private internals.
+/// Contract: OsClockAdapter::try_new constructs a Send+Sync+'static adapter both outside and inside a Tokio runtime, exposes settings/declaration/clock_declaration accessors, and formats non-exhaustive Debug output omitting the private clock origin and backend.
+/// Arrange: default constructor params and wider settings with a narrower declaration, all constructed outside any Tokio runtime, plus a paused Tokio runtime.
+/// Act: construct both adapters via try_new and build_os_clock_adapter, one outside any Tokio runtime and one inside the paused runtime, inspect accessors, and format Debug.
+/// Assert: OsClockAdapter is Send+Sync+'static, construction succeeds outside and inside Tokio, accessors on both adapters return exact settings/declaration/clock_declaration, and Debug contains "OsClockAdapter", "settings", "declaration", and ".." but neither "monotonic_origin" nor "backend".
 #[test]
 fn try_new_accessors_and_debug_work_outside_and_inside_tokio_runtime() {
     // Arrange
@@ -159,7 +159,7 @@ fn try_new_accessors_and_debug_work_outside_and_inside_tokio_runtime() {
 } // try_new_accessors_and_debug_work_outside_and_inside_tokio_runtime
 
 /// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-INVOKE-RESUME-BY-KEY-REFUSED
-/// Contract: <OsClockAdapter as IClockPort>::invoke refuses ClockInvocationEnvelope::ResumeByKey fail-closed on ClockProductSlot::RequestInput ahead of accept_clock_forms, decode_receipt, and any OS clock call.
+/// Contract: <OsClockAdapter as IClockPort>::invoke refuses ClockInvocationEnvelope::ResumeByKey fail-closed on ClockProductSlot::RequestInput ahead of any OS clock call.
 /// Arrange: four-form OsClockAdapter configured with OperationalDeadlineExpired backend (proving backend is never reached on ResumeByKey) and a valid WallClockSample stage plan with ResumeByKey envelope.
 /// Act: invoke &dyn IClockPort with ClockInvocationEnvelope::ResumeByKey inside a paused Tokio runtime.
 /// Assert: returns Err(ClockError) equal to ValueRefusal ReceiptFormRefusal on RequestInput with member_source() None (not PreEffectFailure from the fault backend).
@@ -214,8 +214,8 @@ fn invoke_refuses_resume_by_key_fail_closed_ahead_of_backend() {
 
 /// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-INVOKE-RECEIPT-FORM-REFUSED
 /// Contract: <OsClockAdapter as IClockPort>::invoke refuses every accept_clock_forms refusal (StageScopeDeniesOperation, InsufficientGrantedAuthority, RequestedFormNotDeclared, UnacceptedSlotDescriptor, InputDivergesFromStagePlan) fail-closed on RequestInput ahead of decode and OS calls.
-/// Arrange: WallAndMonotonicReadOnly adapter with OperationalDeadlineExpired backend plus five cases exercising every ClockCompositionRefusal variant.
-/// Act: invoke &dyn IClockPort across all five refusal cases inside a paused Tokio runtime.
+/// Arrange: WallAndMonotonicReadOnly adapter with OperationalDeadlineExpired backend, five cases exercising every ClockCompositionRefusal variant, and a sixth plan-divergent case carrying undecodable request bytes.
+/// Act: invoke &dyn IClockPort across all six refusal cases inside a paused Tokio runtime.
 /// Assert: every case returns Err(ClockError) equal to ValueRefusal ReceiptFormRefusal on RequestInput with member_source() None.
 #[test]
 fn invoke_refuses_all_accept_clock_forms_refusal_cases_before_decode_and_backend() {
@@ -307,6 +307,19 @@ fn invoke_refuses_all_accept_clock_forms_refusal_cases_before_decode_and_backend
                 ))),
             }),
         ),
+        (
+            "refusal ahead of decode (BRANCH-OS-CLOCK-INVOKE-RECEIPT-FORM-REFUSED)",
+            build_clock_port_params(ClockPortParamsOverrides::default()),
+            build_clock_port_payload(ClockPortPayloadOverrides {
+                idempotency_key: None,
+                envelope: Some(ClockInvocationEnvelope::Fresh(
+                    wrap_raw_clock_request_encoding_for_test(
+                        ClockRequestForm::MonotonicSample,
+                        vec![b'X', b'X', 1_u8, 1_u8],
+                    ),
+                )),
+            }),
+        ),
     ];
 
     runtime.block_on(async {
@@ -343,7 +356,7 @@ fn invoke_refuses_all_accept_clock_forms_refusal_cases_before_decode_and_backend
 /// Contract: <OsClockAdapter as IClockPort>::invoke wraps ClockRequestProduct::decode_receipt errors in OsClockError::from(source).into_clock_error() with ValueRefusal ahead of OS clock calls.
 /// Arrange: four-form adapter with OperationalDeadlineExpired backend and a malformed raw WallClockSample ClockRequestProduct carrying wrong magic bytes.
 /// Act: invoke &dyn IClockPort with the corrupt ClockRequestProduct inside a paused Tokio runtime.
-/// Assert: returns Err(ClockError) with ValueRefusal, refusal_detail() == None, and downcast_member_source::<OsClockError>() recovering OsClockErrorDetail::ClockDeclaration(ClockDeclarationError::InvalidDomainMagic).
+/// Assert: returns the expected whole Err(ClockError) with ValueRefusal, refusal_detail() == None, and downcast_member_source::<OsClockError>() recovering the expected OsClockError with kind OsClockFailureKind::ClockDeclaration and detail OsClockErrorDetail::ClockDeclaration(ClockDeclarationError::InvalidDomainMagic { actual_magic: *b"XX" }).
 #[test]
 fn invoke_maps_corrupt_request_decode_receipt_to_os_clock_value_refusal() {
     // Arrange

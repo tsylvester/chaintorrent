@@ -39,10 +39,10 @@ use super::mock::{
 use super::test::build_paused_runtime;
 
 /// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-INVOKE-WALL-CLOCK-SAMPLE, BRANCH-OS-CLOCK-INVOKE-MONOTONIC-SAMPLE, BRANCH-OS-CLOCK-INVOKE-FRESHNESS-WINDOW-CHECK, BRANCH-OS-CLOCK-INVOKE-RETRY-BACKOFF-WAIT
-/// Contract: genuine OsClockAdapter passes clock_port::call::run_clock_producer_contract across all four accepted forms under Tokio's paused virtual clock with zero real-time waits.
+/// Contract: genuine OsClockAdapter passes clock_port::call::run_clock_producer_contract across all four accepted forms under Tokio's paused virtual clock.
 /// Arrange: four-form live OsClockAdapter wired into CallClockDeps with MAX_CALL_DEADLINE_MILLIS inside a paused Tokio runtime.
 /// Act: execute run_clock_producer_contract for ClockIdentifier::OsClock.
-/// Assert: returns Ok(report) verifying ClockIdentifier::OsClock across all 4 accepted forms with positive verified_sample_count.
+/// Assert: returns Ok(report) verifying ClockIdentifier::OsClock across all 4 accepted forms with verified_sample_count of at least 4.
 #[test]
 fn os_clock_adapter_passes_clock_producer_contract_under_paused_clock() {
     // Arrange
@@ -152,7 +152,7 @@ fn os_clock_adapter_passes_clock_consumer_contract_under_paused_clock() {
     assert!(report.malformed_refusal_count > 0_usize);
 } // os_clock_adapter_passes_clock_consumer_contract_under_paused_clock
 
-/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-INVOKE-WALL-CLOCK-SAMPLE, BRANCH-OS-CLOCK-INVOKE-MONOTONIC-SAMPLE, BRANCH-OS-CLOCK-INVOKE-FRESHNESS-WINDOW-CHECK, BRANCH-OS-CLOCK-INVOKE-RETRY-BACKOFF-WAIT, BRANCH-OS-CLOCK-INVOKE-CALL-DEADLINE-EXCEEDED
+/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-INVOKE-WALL-CLOCK-SAMPLE, BRANCH-OS-CLOCK-INVOKE-MONOTONIC-SAMPLE, BRANCH-OS-CLOCK-INVOKE-FRESHNESS-WINDOW-CHECK, BRANCH-OS-CLOCK-INVOKE-RETRY-BACKOFF-WAIT, BRANCH-OS-CLOCK-INVOKE-CALL-DEADLINE-EXCEEDED@v2
 /// Contract: genuine OsClockAdapter passes clock_port::port_substitute::run_clock_port_contract in ClockFaultProbeMode::Mandatory under Tokio's paused virtual clock with a genuine OsClockAdapter pre-effect fault probe.
 /// Arrange: four-form live OsClockAdapter wired into CallClockDeps paired with a four-form OperationalDeadlineExpired OsClockAdapter as pre_effect_fault_port inside a paused Tokio runtime.
 /// Act: execute run_clock_port_contract with ClockFaultProbeMode::Mandatory.

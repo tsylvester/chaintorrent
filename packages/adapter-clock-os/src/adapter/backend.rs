@@ -1,6 +1,6 @@
 //! Private operating-system wall-clock, monotonic, and retry-timer sampling and `#[cfg(test)]` fault-injection backend helpers for [`super::OsClockAdapter`].
 
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant as StdInstant, SystemTime, UNIX_EPOCH};
 
 use clock_port::declaration::ClockOperationKind;
 use tokio::time::Instant as TokioInstant;
@@ -14,7 +14,6 @@ use crate::error::{
 #[cfg(test)]
 use super::interface::InternalClockBackend;
 use super::interface::OsClockAdapter;
-#[cfg(test)]
 use super::telemetry::emit_deadline_exceeded_event;
 
 struct RawMonotonicReading {
@@ -57,21 +56,6 @@ impl OsClockAdapter {
         operation: ClockOperationKind,
     ) -> Result<(), OsClockError> {
         match self.backend {
-            InternalClockBackend::OperationalDeadlineExpired => {
-                let deadline_millis = self.settings.call_deadline_millis();
-                emit_deadline_exceeded_event(operation, deadline_millis);
-                Err(OsClockError::new(OsClockErrorConstructorParams {
-                    detail: OsClockErrorDetail::CallDeadlineExceeded {
-                        operation,
-                        deadline_millis,
-                    },
-                }))
-            }
-            InternalClockBackend::OperationCancelled => {
-                Err(OsClockError::new(OsClockErrorConstructorParams {
-                    detail: OsClockErrorDetail::OperationCancelled { operation },
-                }))
-            }
             InternalClockBackend::TimerSubsystemFault { domain } => {
                 Err(OsClockError::new(OsClockErrorConstructorParams {
                     detail: OsClockErrorDetail::TimerUnavailable { domain, operation },
@@ -83,8 +67,44 @@ impl OsClockAdapter {
             | InternalClockBackend::WallClockDuration(_)
             | InternalClockBackend::MonotonicDuration(_)
             | InternalClockBackend::MonotonicRegression
+            | InternalClockBackend::OperationalDeadlineExpired
             | InternalClockBackend::RetryInstantAddOverflow
             | InternalClockBackend::RetryPostWaitMonotonicRegression { .. } => Ok(()),
+        }
+    }
+
+    pub(super) fn check_call_deadline(
+        &self,
+        operation: ClockOperationKind,
+        call_started: StdInstant,
+    ) -> Result<(), OsClockError> {
+        let deadline_millis = self.settings.call_deadline_millis();
+        if self.call_elapsed(call_started) <= Duration::from_millis(deadline_millis) {
+            return Ok(());
+        }
+        emit_deadline_exceeded_event(operation, deadline_millis);
+        Err(OsClockError::new(OsClockErrorConstructorParams {
+            detail: OsClockErrorDetail::CallDeadlineExceeded {
+                operation,
+                deadline_millis,
+            },
+        }))
+    }
+
+    #[cfg(not(test))]
+    fn call_elapsed(&self, call_started: StdInstant) -> Duration {
+        call_started.elapsed()
+    }
+
+    #[cfg(test)]
+    fn call_elapsed(&self, call_started: StdInstant) -> Duration {
+        if matches!(
+            self.backend,
+            InternalClockBackend::OperationalDeadlineExpired
+        ) {
+            Duration::MAX
+        } else {
+            call_started.elapsed()
         }
     }
 
@@ -133,7 +153,6 @@ impl OsClockAdapter {
             | InternalClockBackend::MonotonicRegression
             | InternalClockBackend::TimerSubsystemFault { .. }
             | InternalClockBackend::OperationalDeadlineExpired
-            | InternalClockBackend::OperationCancelled
             | InternalClockBackend::RetryInstantAddOverflow
             | InternalClockBackend::RetryPostWaitMonotonicRegression { .. } => {
                 SystemTime::now().duration_since(UNIX_EPOCH).map_err(|err| {
@@ -201,7 +220,6 @@ impl OsClockAdapter {
             | InternalClockBackend::WallClockDuration(_)
             | InternalClockBackend::TimerSubsystemFault { .. }
             | InternalClockBackend::OperationalDeadlineExpired
-            | InternalClockBackend::OperationCancelled
             | InternalClockBackend::RetryInstantAddOverflow => {
                 let now = TokioInstant::now();
                 let Some(elapsed) = now.checked_duration_since(self.monotonic_origin) else {

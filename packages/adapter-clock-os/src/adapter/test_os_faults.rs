@@ -34,10 +34,10 @@ use super::mock::{
 use super::test::build_paused_runtime;
 
 /// Covers: XA-06, BRANCH-OS-CLOCK-INVOKE-WALL-CLOCK-BEFORE-UNIX-EPOCH
-/// Contract: pre-epoch SystemTimeError and zero-millisecond wall-clock readings both classify as PreEffectFailure recovering WallClockBeforeUnixEpoch, confining SystemTimeError's underflow duration privately.
+/// Contract: pre-epoch SystemTimeError and zero-millisecond wall-clock readings both classify as PreEffectFailure recovering WallClockBeforeUnixEpoch, recording SystemTimeError's underflow duration as the syscall diagnostic.
 /// Arrange: WallClockSystemTimeError { underflow_millis: 42 } adapter on WallClockSample and WallClockDuration(Duration::ZERO) adapter on FreshnessWindowCheck.
 /// Act: invoke both adapters inside a paused Tokio runtime.
-/// Assert: both equal their expected PreEffectFailure ClockError and OsClockError with WallClockBeforeUnixEpoch, and the SystemTimeError path confines SystemTimeUnderflow { underflow_millis: 42 } while the zero-millisecond path has syscall_diagnostic() == None.
+/// Assert: both equal their expected PreEffectFailure ClockError and OsClockError with WallClockBeforeUnixEpoch and refusal_detail() None; the SystemTimeError path carries SystemTimeUnderflow { underflow_millis: 42 } and the zero-millisecond path has syscall_diagnostic() == None.
 #[test]
 fn invoke_confines_pre_epoch_system_time_error_and_zero_wall_clock() {
     // Arrange
@@ -161,7 +161,7 @@ fn invoke_confines_pre_epoch_system_time_error_and_zero_wall_clock() {
 /// Contract: wall-clock or monotonic readings overflowing u64::try_from or exceeding OS_CLOCK_MAX_REPRESENTABLE_MILLIS, and RetryBackoffWait checked_add or Instant::checked_add overflows, fail closed with PreEffectFailure recovering ReadingOutOfRange.
 /// Arrange: table of six out-of-range backend configurations covering Wall, Monotonic, and RetryTimer domains.
 /// Act: invoke each adapter with its corresponding request inside a paused Tokio runtime.
-/// Assert: every case resolves to PreEffectFailure recovering OsClockErrorDetail::ReadingOutOfRange with its exact OsClockDomain and ClockOperationKind.
+/// Assert: every case equals the expected whole ClockError with PreEffectFailure and refusal_detail() None, recovering OsClockErrorDetail::ReadingOutOfRange with its exact OsClockDomain and ClockOperationKind.
 #[test]
 fn invoke_refuses_out_of_range_readings_and_retry_arithmetic_overflows() {
     // Arrange
@@ -344,7 +344,7 @@ fn invoke_refuses_out_of_range_readings_and_retry_arithmetic_overflows() {
 /// Contract: monotonic clock regression (checked_duration_since returning None) and timer subsystem faults resolve to PreEffectFailure recovering TimerUnavailable.
 /// Arrange: MonotonicRegression adapter on MonotonicSample and TimerSubsystemFault { domain: RetryTimer } adapter on RetryBackoffWait.
 /// Act: invoke both adapters inside a paused Tokio runtime.
-/// Assert: both equal their expected PreEffectFailure ClockError and OsClockError with TimerUnavailable and syscall_diagnostic() == None.
+/// Assert: both equal their expected PreEffectFailure ClockError and OsClockError with TimerUnavailable carrying the exact domain and operation, refusal_detail() None, and syscall_diagnostic() == None.
 #[test]
 fn invoke_confines_monotonic_regression_and_timer_subsystem_fault_as_timer_unavailable() {
     // Arrange
@@ -483,7 +483,7 @@ fn invoke_confines_monotonic_regression_and_timer_subsystem_fault_as_timer_unava
 /// Contract: when post-wait ClockTimestampProduct::encode rejects a regressed completion timestamp with ClockDeclarationError::MonotonicCompletionRegression, invoke wraps it unchanged as ValueRefusal via OsClockError::from.
 /// Arrange: RetryPostWaitMonotonicRegression { started_monotonic_millis: 10_000 } adapter and a valid 250 ms RetryBackoffWait request.
 /// Act: invoke RetryBackoffWait inside a paused Tokio runtime.
-/// Assert: returns Err(ClockError) with ClockDisposition::ValueRefusal, refusal_detail() None, and downcast_member_source::<OsClockError>() recovering OsClockErrorDetail::ClockDeclaration(ClockDeclarationError::MonotonicCompletionRegression).
+/// Assert: returns the expected whole ClockError with ClockDisposition::ValueRefusal, refusal_detail() None, and downcast_member_source::<OsClockError>() recovering OsClockErrorDetail::ClockDeclaration(ClockDeclarationError::MonotonicCompletionRegression) with min_expected_millis 10_250 and actual_completed_millis 10_000.
 #[test]
 fn invoke_maps_post_sample_timestamp_encode_refusal_to_os_clock_value_refusal() {
     // Arrange

@@ -9,21 +9,8 @@ use clock_port::error::{ClockDisposition, ClockError, ClockRefusalDetail};
 use crate::error::{OsClockError, OsClockSyscallDiagnostic};
 use crate::settings::OsClockSettingKey;
 
-const LOWERCASE_HEX_DIGITS: [u8; 16] = *b"0123456789abcdef";
-
 pub(super) fn encode_lowercase_hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len().saturating_mul(2_usize));
-    for &byte in bytes {
-        let high = usize::from(byte.checked_div(16_u8).unwrap_or(0_u8));
-        let low = usize::from(byte.checked_rem(16_u8).unwrap_or(0_u8));
-        if let Some(&digit) = LOWERCASE_HEX_DIGITS.get(high) {
-            out.push(char::from(digit));
-        }
-        if let Some(&digit) = LOWERCASE_HEX_DIGITS.get(low) {
-            out.push(char::from(digit));
-        }
-    }
-    out
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 pub(super) fn format_run_key(idempotency_key: &StageIdempotencyKey) -> String {

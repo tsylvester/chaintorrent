@@ -3,7 +3,7 @@
 //! This process-boundary adapter folder depends exclusively on [`crate::settings`], [`crate::declaration`], [`crate::error`], [`boundary_wrappers::idempotency_primitives`], [`clock_port::declaration`], [`clock_port::error`], [`clock_port::port`], [`clock_port::acceptance`], [`clock_port::call`], private `tokio::time` non-blocking timers, and the workspace's direct `tracing` instrumentation facade (plus `clock_port::port_substitute` behind `test-support` and `test`, and `telemetry_capture::capture` behind `#[cfg(test)]`), with zero sibling concrete or adapter dependencies, zero OS or runtime types leaked onto the public surface, zero `unsafe`, zero numeric `as` conversions, zero blocking calls inside `ClockCallFuture`, zero lock guards or borrowed cells held across `.await` points, and zero `Arc` or `Rc`:
 //! - Direct instrumentation span constant:
 //!   - `OS_CLOCK_ADAPTER_SPAN_NAME` (`"adapter_clock_os.invoke"`): names the direct `tracing::info_span!` attached to every `<OsClockAdapter as IClockPort>::invoke` future via `tracing::Instrument::instrument` (holding zero span guard across `.await`) carrying secret-free `(run_key, stage_id, member_id)` derived from `StageIdempotencyKey` (`scope_kind().name()`, lowercase hex `correlation_id()`, `issued_at_unix_millis()`, and lowercase hex `stage_identity_digest()`) and `OS_CLOCK_IDENTIFIER.name()` (`"os_clock"`).
-//!   - Every outcome emits a structured `tracing` event inside that span (`tracing::info!` on `Ok`, `tracing::warn!` on `Err`) carrying monotonic telemetry `duration_micros: u64` (`u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX)`), canonical `request_form_operation` and `output_form_operation` spellings via `ClockOperationKind::name`, and on `Err` `ClockDisposition::name`, `cause_kind` (`ClockRefusalKind::name` or `"member_source"`), `failure_kind` (`OsClockFailureKind::name` or `"none"`), and `refusal_slot` (`ClockProductSlot::name` or `"none"`).
+//!   - Every outcome emits a structured `tracing` event inside that span (`tracing::info!` on `Ok`, `tracing::warn!` on `Err`) carrying monotonic telemetry `duration_micros: u64` (`u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX)`), canonical `request_form_operation` and `output_form_operation` spellings via `ClockOperationKind::name`, and on `Err` `ClockDisposition::name`, `cause_kind` (`ClockRefusalKind::name` or `"member_source"`), `failure_kind` (`OsClockFailureKind::name` or `"none"`), `syscall_diagnostic_kind` (`"system_time_underflow"` or `"none"`), `system_time_underflow_millis` (recorded only with `"system_time_underflow"`), and `refusal_slot` (`ClockProductSlot::name` or `"none"`).
 //!   - Every elapsed operational call deadline emits a structured `tracing::warn!` event inside the span naming `OsClockSettingKey::CallDeadlineMillis.name()` (`"call_deadline_millis"`), `deadline_millis`, `operation`, and `ClockDisposition::PreEffectFailure.name()`, and every completed `XA-10` `RetryBackoffWait` emits a structured `tracing::info!` event naming `OsClockSettingKey::CallDeadlineMillis.name()`, `attempt_index`, `waited_millis`, `max_ceiling_millis`, and whether `waited_millis == bounds.max_ceiling_millis()` so shipped operational defaults remain tunable from observed operation.
 //!   - Instrumentation assertions in `#[cfg(test)]` tests capture and verify all spans, outcome events, and setting-named events exclusively through `telemetry_capture::capture` (`telemetry-capture` in `[dev-dependencies]` with `features = ["test-support"]`, zero local `tracing::Subscriber`, `set_global_default`, `set_default`, `with_default`, or `rebuild_interest_cache` calls).
 //! - Public adapter constructor parameters, return alias, and `IClockPort` adapter struct (one adapter struct in this folder, omitting `Default` on every production struct and exporting zero standalone functions beside the adapter):
@@ -20,9 +20,9 @@
 //!       - Evaluates `XA-06` `FreshnessWindowCheck(bounds)` by sampling both wall-clock and monotonic readings, selecting `evaluated_unix_millis` when `require_nonzero_unix_anchor` is `true` and `evaluated_monotonic_millis` when `false`, delegating classification to `FreshnessWindowBounds::evaluate_freshness` (`FreshWithinWindow`, `StalePastWindow`, `ClockRegressionDetected`), and encoding `ClockTimestampView::FreshnessEvaluated` under `ClockEncodingVersion::V1`.
 //!       - Executes cancel-safe non-blocking `XA-10` `RetryBackoffWait(bounds)` under `self.settings.call_deadline_millis()`: refuses `computed_wait_millis > deadline_millis` fail-closed with `CallDeadlineExceeded` (`ClockDisposition::PreEffectFailure`), checks `started_monotonic_millis.checked_add(computed_wait_millis)` and `Instant::checked_add` against `OS_CLOCK_MAX_REPRESENTABLE_MILLIS`, and awaits `tokio::time::sleep_until` until `max(wait_start + computed_wait_millis, monotonic_origin + (started_monotonic_millis + computed_wait_millis))` so millisecond truncation and timer-wheel rounding never under-sleep or trigger `MonotonicCompletionRegression`, while dropping the pending `ClockCallFuture` deregisters the Tokio timer cleanly with zero leaked tasks and zero side effects.
 //!         Rationale: computing `target_instant` as the maximum of `wait_start + computed_wait_millis` and `monotonic_origin + (started_monotonic_millis + computed_wait_millis)` guarantees both full elapsed wait duration and integer `completed_monotonic_millis >= started_monotonic_millis + computed_wait_millis` across host OS timer granularities while advancing instantaneously to the exact target under Tokio's paused virtual clock in deterministic tests.
-//!       - Confines all OS clock/timer and operational deadline failures inside uniquely owned `OsClockError` from [`crate::error`] (`WallClockBeforeUnixEpoch`, `ReadingOutOfRange`, `TimerUnavailable`, `CallDeadlineExceeded`, `OperationCancelled`, all classified `ClockDisposition::PreEffectFailure`; and post-sample `ClockDeclaration` codec/validation refusals classified `ClockDisposition::ValueRefusal`) and surfaces them unchanged through `OsClockError::into_clock_error` without ever emitting `SettledPostEffectFailure` or `AmbiguousInFlightFailure`.
+//!       - Confines all OS clock/timer and operational deadline failures inside uniquely owned `OsClockError` from [`crate::error`] (`WallClockBeforeUnixEpoch`, `ReadingOutOfRange`, `TimerUnavailable`, `CallDeadlineExceeded`, all classified `ClockDisposition::PreEffectFailure`; and post-sample `ClockDeclaration` codec/validation refusals classified `ClockDisposition::ValueRefusal`) and surfaces them unchanged through `OsClockError::into_clock_error` without ever emitting `SettledPostEffectFailure` or `AmbiguousInFlightFailure`.
 //!       - Encodes every output exclusively via `ClockTimestampProduct::encode` under `accepted_forms.emitted_timestamp_form` and `ClockEncodingVersion::V1`.
-//!     - Confines deterministic fault-injection testing to a private `#[cfg(test)]`-only internal clock backend inside this module (zero public test-double variants, zero runtime overhead in non-test builds) so package checks exercise `WallClockBeforeUnixEpoch`, `ReadingOutOfRange`, `TimerUnavailable`, `CallDeadlineExceeded`, `OperationCancelled`, post-sample `ClockDeclaration` refusal, and `run_clock_port_contract`'s `ClockFaultProbeMode::Mandatory` outer-edge `PreEffectFailure` probe through genuine `OsClockAdapter` instances with zero real-time waits.
+//!     - Confines deterministic fault-injection testing to a private `#[cfg(test)]`-only internal clock backend inside this module (zero public test-double variants, zero runtime overhead in non-test builds) so package checks exercise `WallClockBeforeUnixEpoch`, `ReadingOutOfRange`, `TimerUnavailable`, `CallDeadlineExceeded`, post-sample `ClockDeclaration` refusal, and `run_clock_port_contract`'s `ClockFaultProbeMode::Mandatory` outer-edge `PreEffectFailure` probe through genuine `OsClockAdapter` instances with zero real-time waits.
 //! - `#[cfg(any(test, feature = "test-support"))]` builders and contract verification:
 //!   - `OsClockAdapterConstructorParamsOverrides` (`Default`, `Debug`, holding `pub settings: Option<OsClockSettings>` and `pub declaration: Option<OsClockDeclaration>`), `build_os_clock_adapter_constructor_params(overrides: OsClockAdapterConstructorParamsOverrides) -> OsClockAdapterConstructorParams` (composing `build_os_clock_settings(Default::default())` from [`crate::settings`] and `build_os_clock_declaration(Default::default())` from [`crate::declaration`] so default settings and declaration share an admitting `ClockAuthorityScope`), and `build_os_clock_adapter(overrides: OsClockAdapterConstructorParamsOverrides) -> OsClockAdapter` constructing a real `OsClockAdapter` via `OsClockAdapter::try_new`.
 //!   - In-folder `#[cfg(test)]` verification runs `run_clock_producer_contract` and `run_clock_consumer_contract` from [`clock_port::call`] plus deterministic `run_clock_port_contract` (`ClockFaultProbeMode::Mandatory`) from `clock_port::port_substitute` over real `OsClockAdapter` instances under Tokio's paused virtual clock (`tokio::time` `test-util`, zero real-time waits), alongside an `#[ignore]` out-of-band live host-OS `run_clock_port_contract` (`ClockFaultProbeMode::OmittedForLiveService`, `pre_effect_fault_port: None`) test against live OS wall-clock and real-time timers.
@@ -41,7 +41,7 @@
     any(test, feature = "test-support"),
     doc = "- [`clock_port::port_substitute`]"
 )]
-//! - `telemetry_capture::capture` (`#[cfg(test)]` via `telemetry-capture` `[dev-dependencies]` with `features = ["test-support"]`)
+#![cfg_attr(test, doc = "- [`telemetry_capture::capture`]")]
 //!
 //! Requirements:
 //! - `XA-06`
@@ -85,7 +85,7 @@
 //!   Outcome: emits a structured `tracing::warn!` outcome event inside the `(run_key, stage_id, member_id)` span (`OS_CLOCK_ADAPTER_SPAN_NAME`) and returns `ClockCallFuture` resolving to `Err(ClockError)` pairing `ClockDisposition::ValueRefusal` and `ClockErrorCause::RefusalDetail(ClockRefusalDetail::ReceiptFormRefusal { expected_slot: ClockProductSlot::RequestInput })`.
 //! - `BRANCH-OS-CLOCK-INVOKE-RECEIPT-FORM-REFUSED`: Condition: `payload.envelope` matches `ClockInvocationEnvelope::Fresh(request_product)` and `accept_clock_forms(&AcceptClockFormsDeps {}, AcceptClockFormsParams { declaration: self.declaration.clock_declaration().clone(), plan_params: params.plan_params }, AcceptClockFormsPayload { request_form: request_product.form() })` returns `Err(composition_refusal)` (covering `StageScopeDeniesOperation`, `InsufficientGrantedAuthority`, `RequestedFormNotDeclared`, `UnacceptedSlotDescriptor`, or `InputDivergesFromStagePlan`, whose `composition_refusal.refused_slot()` equals `CLOCK_REQUEST_INPUT_SLOT`).
 //!   Decision: refuses authority-scope denial or widening, undeclared request form or bound profile, or stage-plan versus input-product form divergence fail-closed on receipt ahead of `ClockRequestProduct::decode_receipt` and ahead of any OS clock or timer call.
-//!   Dependency: `OsClockDeclaration::clock_declaration`, `ClockRequestProduct::form`, `accept_clock_forms`, `ClockCompositionRefusal::refused_slot`, `ClockError::new`, `tracing::info_span!`, `tracing::Instrument::instrument`, and `tracing::warn!`.
+//!   Dependency: `OsClockDeclaration::clock_declaration`, `ClockRequestProduct::form`, `accept_clock_forms`, `ClockError::new`, `tracing::info_span!`, `tracing::Instrument::instrument`, and `tracing::warn!`.
 //!   Outcome: emits a structured `tracing::warn!` outcome event inside the `(run_key, stage_id, member_id)` span (`OS_CLOCK_ADAPTER_SPAN_NAME`) and returns `ClockCallFuture` resolving to `Err(ClockError)` pairing `ClockDisposition::ValueRefusal` and `ClockErrorCause::RefusalDetail(ClockRefusalDetail::ReceiptFormRefusal { expected_slot: ClockProductSlot::RequestInput })`.
 //! - `BRANCH-OS-CLOCK-INVOKE-DECODE-VALUE-REFUSAL`: Condition: `payload.envelope` matches `ClockInvocationEnvelope::Fresh(request_product)`, `accept_clock_forms` returns `Ok(accepted_forms)`, and `request_product.decode_receipt(accepted_forms.accepted_request_form)` returns `Err(source)`.
 //!   Decision: surfaces malformed or out-of-bounds canonical request bytes fail-closed via `OsClockError::from(source)` and `OsClockError::into_clock_error` without invoking OS clock or timer calls.
@@ -108,15 +108,15 @@
 //!   Decision: awaits `tokio::time::sleep_until` to `max(wait_start + computed_wait_millis, monotonic_origin + (started_monotonic_millis + computed_wait_millis))`, emits a structured `tracing::info!` retry-wait event naming `OsClockSettingKey::CallDeadlineMillis.name()`, `attempt_index`, `waited_millis`, `max_ceiling_millis`, and whether `waited_millis == bounds.max_ceiling_millis()`, and encodes `ClockTimestampProduct`.
 //!   Dependency: `OsClockSettings::call_deadline_millis`, `OsClockSettingKey::name`, `tokio::time::Instant::now`, `tokio::time::Instant::checked_duration_since`, `tokio::time::Instant::checked_add`, `tokio::time::sleep_until`, `u64::checked_add`, `ClockTimestampProduct::encode`, `tracing::info_span!`, `tracing::Instrument::instrument`, and `tracing::info!`.
 //!   Outcome: emits the retry-wait and outcome `tracing::info!` events inside the `(run_key, stage_id, member_id)` span (`OS_CLOCK_ADAPTER_SPAN_NAME`) and returns `ClockCallFuture` resolving to `Ok(ClockTimestampProduct)` carrying `ClockTimestampForm::RetryWindowCompleted(bounds)` with `waited_millis == computed_wait_millis`.
-//! - `BRANCH-OS-CLOCK-INVOKE-CALL-DEADLINE-EXCEEDED`: Condition: `accept_clock_forms` and `request_product.decode_receipt` succeed, and the admitted operational deadline `deadline_millis = self.settings.call_deadline_millis()` is exceeded (`computed_wait_millis > deadline_millis` on `RetryBackoffWait` or operational timeout expiry before clock/timer completion).
+//! - `BRANCH-OS-CLOCK-INVOKE-CALL-DEADLINE-EXCEEDED@v2`: Condition: `accept_clock_forms` and `request_product.decode_receipt` succeed, and the admitted operational deadline `deadline_millis = self.settings.call_deadline_millis()` is exceeded (`computed_wait_millis > deadline_millis` on `RetryBackoffWait`, or the elapsed duration since `invoke` began exceeds `deadline_millis` when OS clock sampling completes on `WallClockSample`, `MonotonicSample`, or `FreshnessWindowCheck`, or before the retry wait starts on `RetryBackoffWait`).
 //!   Decision: emits a structured `tracing::warn!` deadline event naming `OsClockSettingKey::CallDeadlineMillis.name()` (`"call_deadline_millis"`), `deadline_millis`, `operation`, and `ClockDisposition::PreEffectFailure.name()`, constructs `OsClockError::new` with `OsClockErrorDetail::CallDeadlineExceeded { operation, deadline_millis }`, and maps it via `OsClockError::into_clock_error` leaving zero irreversible effect and zero store custody.
-//!   Dependency: `OsClockSettings::call_deadline_millis`, `OsClockSettingKey::name`, `OsClockError::new`, `OsClockError::into_clock_error`, `tracing::info_span!`, `tracing::Instrument::instrument`, and `tracing::warn!`.
+//!   Dependency: `OsClockSettings::call_deadline_millis`, `OsClockSettingKey::name`, `std::time::Instant::elapsed`, `OsClockError::new`, `OsClockError::into_clock_error`, `tracing::info_span!`, `tracing::Instrument::instrument`, and `tracing::warn!`.
 //!   Outcome: emits the setting-named deadline and outcome `tracing::warn!` events inside the `(run_key, stage_id, member_id)` span (`OS_CLOCK_ADAPTER_SPAN_NAME`) and returns `ClockCallFuture` resolving to `Err(ClockError)` (`ClockDisposition::PreEffectFailure`, `refusal_detail().is_none()`, `downcast_member_source::<OsClockError>()` recovering `OsClockErrorDetail::CallDeadlineExceeded { operation, deadline_millis }`).
-//! - `BRANCH-OS-CLOCK-INVOKE-OPERATION-CANCELLED`: Condition: `accept_clock_forms` and `request_product.decode_receipt` succeed, and the cancel-safe invocation observes pre-completion cancellation (or the caller drops the pending `ClockCallFuture` mid-`RetryBackoffWait`, deregistering the Tokio sleep timer cleanly with zero leaked tasks, zero side effects, and zero store custody).
-//!   Decision: classifies observed pre-completion cancellation via `OsClockError::new` with `OsClockErrorDetail::OperationCancelled { operation }` and maps it via `OsClockError::into_clock_error`.
-//!   Dependency: `OsClockError::new`, `OsClockError::into_clock_error`, `tracing::info_span!`, `tracing::Instrument::instrument`, and `tracing::warn!`.
-//!   Outcome: dropping the pending `ClockCallFuture` cancels cleanly with zero side effects; an observed cancellation emits a structured `tracing::warn!` outcome event inside the `(run_key, stage_id, member_id)` span (`OS_CLOCK_ADAPTER_SPAN_NAME`) and resolves to `Err(ClockError)` (`ClockDisposition::PreEffectFailure`, `refusal_detail().is_none()`, `downcast_member_source::<OsClockError>()` recovering `OsClockErrorDetail::OperationCancelled { operation }`).
-//! - `BRANCH-OS-CLOCK-INVOKE-WALL-CLOCK-BEFORE-UNIX-EPOCH`: Condition: `accept_clock_forms` and `request_product.decode_receipt` succeed for `WallClockSample` or `FreshnessWindowCheck`, and OS wall-clock sampling returns `Err(sys_err)` from `duration_since(std::time::UNIX_EPOCH)` or yields `unix_millis < OS_CLOCK_MIN_WALL_CLOCK_UNIX_MILLIS` (`0_u64`).
+//! - `BRANCH-OS-CLOCK-INVOKE-OPERATION-CANCELLED@v2`: Condition: `accept_clock_forms` and `request_product.decode_receipt` succeed, and the caller drops the pending `ClockCallFuture` mid-`RetryBackoffWait`.
+//!   Decision: dropping the future deregisters the pending Tokio sleep timer.
+//!   Dependency: `tokio::time::sleep_until`.
+//!   Outcome: the invocation cancels cleanly with zero leaked tasks, zero side effects, and zero store custody, and returns no value.
+//! - `BRANCH-OS-CLOCK-INVOKE-WALL-CLOCK-BEFORE-UNIX-EPOCH`: Condition: `accept_clock_forms` and `request_product.decode_receipt` succeed for `WallClockSample` or `FreshnessWindowCheck`, and OS wall-clock sampling returns `Err(sys_err)` from `duration_since(std::time::UNIX_EPOCH)` or yields `unix_millis < OS_CLOCK_MIN_WALL_CLOCK_UNIX_MILLIS` (`1_u64`).
 //!   Decision: confines `std::time::SystemTimeError` via `OsClockError::from_system_time_error` (or constructs `OsClockError::new` with `OsClockErrorDetail::WallClockBeforeUnixEpoch { operation }` when `unix_millis == 0_u64`) without leaking `SystemTimeError` publicly and maps it via `OsClockError::into_clock_error`.
 //!   Dependency: `OsClockError::from_system_time_error`, `OsClockError::new`, `OsClockError::into_clock_error`, `tracing::info_span!`, `tracing::Instrument::instrument`, and `tracing::warn!`.
 //!   Outcome: emits a structured `tracing::warn!` outcome event inside the `(run_key, stage_id, member_id)` span (`OS_CLOCK_ADAPTER_SPAN_NAME`) and returns `ClockCallFuture` resolving to `Err(ClockError)` (`ClockDisposition::PreEffectFailure`, `refusal_detail().is_none()`, `downcast_member_source::<OsClockError>()` recovering `OsClockErrorDetail::WallClockBeforeUnixEpoch { operation }`).
@@ -156,10 +156,9 @@ use clock_port::acceptance::{
     AcceptClockFormsDeps, AcceptClockFormsParams, AcceptClockFormsPayload, accept_clock_forms,
 };
 use clock_port::declaration::{
-    CLOCK_TIMESTAMP_OUTPUT_SLOT, ClockDeclaration, ClockDeclarationError, ClockOperationKind,
-    ClockRequestForm, ClockRequestView, ClockTimestampForm, ClockTimestampProduct,
-    ClockTimestampView, EncodeClockTimestampParams, EvaluateFreshnessParams, FreshnessWindowBounds,
-    RetryBackoffBounds,
+    ClockDeclaration, ClockDeclarationError, ClockOperationKind, ClockRequestForm,
+    ClockRequestView, ClockTimestampForm, ClockTimestampProduct, ClockTimestampView,
+    EncodeClockTimestampParams, EvaluateFreshnessParams, FreshnessWindowBounds, RetryBackoffBounds,
 };
 use clock_port::error::{
     ClockDisposition, ClockError, ClockErrorCause, ClockErrorConstructorParams, ClockProductSlot,
@@ -197,6 +196,7 @@ struct FreshnessExecutionParams {
     output_form: ClockTimestampForm,
     anchor_millis: u64,
     require_nonzero_unix_anchor: bool,
+    call_started: StdInstant,
 }
 
 struct RetryExecutionParams {
@@ -204,6 +204,7 @@ struct RetryExecutionParams {
     output_form: ClockTimestampForm,
     attempt_index: u32,
     computed_wait_millis: u64,
+    call_started: StdInstant,
 }
 
 fn receipt_form_refusal_error(expected_slot: ClockProductSlot) -> ClockError {
@@ -266,9 +267,11 @@ impl OsClockAdapter {
     fn execute_wall_clock_sample(
         &self,
         output_form: ClockTimestampForm,
+        call_started: StdInstant,
     ) -> Result<ClockTimestampProduct, OsClockError> {
         self.check_pre_operation_fault(ClockOperationKind::WallClockSample)?;
         let unix_millis = self.sample_wall_clock(ClockOperationKind::WallClockSample)?;
+        self.check_call_deadline(ClockOperationKind::WallClockSample, call_started)?;
         ClockTimestampProduct::encode(EncodeClockTimestampParams {
             form: output_form,
             view: ClockTimestampView::WallClock { unix_millis },
@@ -279,9 +282,11 @@ impl OsClockAdapter {
     fn execute_monotonic_sample(
         &self,
         output_form: ClockTimestampForm,
+        call_started: StdInstant,
     ) -> Result<ClockTimestampProduct, OsClockError> {
         self.check_pre_operation_fault(ClockOperationKind::MonotonicSample)?;
         let reading = self.sample_monotonic(ClockOperationKind::MonotonicSample)?;
+        self.check_call_deadline(ClockOperationKind::MonotonicSample, call_started)?;
         ClockTimestampProduct::encode(EncodeClockTimestampParams {
             form: output_form,
             view: ClockTimestampView::Monotonic {
@@ -299,6 +304,10 @@ impl OsClockAdapter {
         let evaluated_unix_millis =
             self.sample_wall_clock(ClockOperationKind::FreshnessWindowCheck)?;
         let monotonic_reading = self.sample_monotonic(ClockOperationKind::FreshnessWindowCheck)?;
+        self.check_call_deadline(
+            ClockOperationKind::FreshnessWindowCheck,
+            params.call_started,
+        )?;
         let evaluated_millis = if params.require_nonzero_unix_anchor {
             evaluated_unix_millis
         } else {
@@ -330,6 +339,7 @@ impl OsClockAdapter {
         params: RetryExecutionParams,
     ) -> Result<ClockTimestampProduct, OsClockError> {
         self.check_pre_operation_fault(ClockOperationKind::RetryBackoffWait)?;
+        self.check_call_deadline(ClockOperationKind::RetryBackoffWait, params.call_started)?;
         let deadline_millis = self.settings.call_deadline_millis();
         if params.computed_wait_millis > deadline_millis {
             emit_deadline_exceeded_event(ClockOperationKind::RetryBackoffWait, deadline_millis);
@@ -427,14 +437,8 @@ impl IClockPort for OsClockAdapter {
                     },
                 ) {
                     Ok(accepted) => accepted,
-                    Err(composition_refusal) => {
-                        let expected_slot =
-                            if composition_refusal.refused_slot() == CLOCK_TIMESTAMP_OUTPUT_SLOT {
-                                ClockProductSlot::TimestampOutput
-                            } else {
-                                ClockProductSlot::RequestInput
-                            };
-                        let error = receipt_form_refusal_error(expected_slot);
+                    Err(_) => {
+                        let error = receipt_form_refusal_error(ClockProductSlot::RequestInput);
                         emit_err_outcome_event(
                             started_at,
                             planned_request_op,
@@ -458,12 +462,16 @@ impl IClockPort for OsClockAdapter {
                     };
 
                 let outcome = match (accepted_forms.accepted_request_form, request_view) {
-                    (ClockRequestForm::WallClockSample, ClockRequestView::WallClockSample) => {
-                        self.execute_wall_clock_sample(accepted_forms.emitted_timestamp_form)
-                    }
-                    (ClockRequestForm::MonotonicSample, ClockRequestView::MonotonicSample) => {
-                        self.execute_monotonic_sample(accepted_forms.emitted_timestamp_form)
-                    }
+                    (ClockRequestForm::WallClockSample, ClockRequestView::WallClockSample) => self
+                        .execute_wall_clock_sample(
+                            accepted_forms.emitted_timestamp_form,
+                            started_at,
+                        ),
+                    (ClockRequestForm::MonotonicSample, ClockRequestView::MonotonicSample) => self
+                        .execute_monotonic_sample(
+                            accepted_forms.emitted_timestamp_form,
+                            started_at,
+                        ),
                     (
                         ClockRequestForm::FreshnessWindowCheck(bounds),
                         ClockRequestView::FreshnessWindowCheck {
@@ -475,6 +483,7 @@ impl IClockPort for OsClockAdapter {
                         output_form: accepted_forms.emitted_timestamp_form,
                         anchor_millis,
                         require_nonzero_unix_anchor,
+                        call_started: started_at,
                     }),
                     (
                         ClockRequestForm::RetryBackoffWait(bounds),
@@ -489,6 +498,7 @@ impl IClockPort for OsClockAdapter {
                             output_form: accepted_forms.emitted_timestamp_form,
                             attempt_index,
                             computed_wait_millis,
+                            call_started: started_at,
                         })
                         .await
                     }

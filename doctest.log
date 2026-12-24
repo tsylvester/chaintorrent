@@ -1,24 +1,24 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
-   Doc-tests adapter_at_rest_cipher_aes_gcm
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+   Doc-tests adapter_clock_os
 
 running 16 tests
-test packages\adapter-at-rest-cipher-aes-gcm\src\declaration\interface.rs - declaration::interface::Aes256GcmAtRestDeclaration (line 261) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\adapter\interface.rs - adapter::interface::Aes256GcmAtRestCipherAdapterConstructorError (line 69) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\declaration\interface.rs - declaration::interface::Aes256GcmAtRestDeclarationError (line 402) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\settings\interface.rs - settings::interface::Aes256GcmAtRestSettingsField (line 128) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\error\interface.rs - error::interface::Aes256GcmAtRestErrorKind (line 21) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\declaration\interface.rs - declaration::interface::Aes256GcmInnerClockSelection (line 160) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\adapter\adapter.rs - adapter::cipher_adapter::Aes256GcmAtRestCipherAdapter (line 50) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\error\interface.rs - error::interface::Aes256GcmAtRestError (line 284) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\declaration\interface.rs - declaration::interface::Aes256GcmInnerEntropySelection (line 58) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\declaration\mod.rs - declaration::declare_aes_256_gcm_at_rest_cipher (line 369) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\settings\interface.rs - settings::interface::Aes256GcmAtRestSettingsJsonType (line 187) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\settings\interface.rs - settings::interface::Aes256GcmAtRestSettingsError (line 347) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\settings\mod.rs - settings::admit_aes_256_gcm_at_rest_settings (line 276) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\settings\interface.rs - settings::interface::Aes256GcmAtRestSettings (line 237) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\error\interface.rs - error::interface::Aes256GcmAtRestErrorCause (line 95) ... ok
-test packages\adapter-at-rest-cipher-aes-gcm\src\settings\interface.rs - settings::interface::Aes256GcmAtRestSettingsSchemaVersion (line 60) ... ok
+test packages\adapter-clock-os\src\adapter\interface.rs - adapter::interface::OsClockAdapter (line 70) ... ok
+test packages\adapter-clock-os\src\adapter\interface.rs - adapter::interface::OsClockAdapter (line 325) ... ok
+test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockDomain (line 13) ... ok
+test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockErrorDetail (line 106) ... ok
+test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockError (line 265) ... ok
+test packages\adapter-clock-os\src\declaration\interface.rs - declaration::interface::OsClockDeclarationError (line 165) ... ok
+test packages\adapter-clock-os\src\declaration\mod.rs - declaration::OsClockDeclaration::narrow_authority_scope (line 380) ... ok
+test packages\adapter-clock-os\src\declaration\mod.rs - declaration::declare_os_clock (line 167) ... ok
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettingKey (line 35) ... ok
+test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockFailureKind (line 48) ... ok
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettings (line 183) ... ok
+test packages\adapter-clock-os\src\error\interface.rs - error::interface::OsClockError (line 212) ... ok
+test packages\adapter-clock-os\src\declaration\interface.rs - declaration::interface::OsClockDeclaration (line 67) ... ok
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockSettingsPayload (line 77) ... ok
+test packages\adapter-clock-os\src\settings\interface.rs - settings::interface::OsClockConfigurationRefusal (line 233) ... ok
+test packages\adapter-clock-os\src\settings\mod.rs - settings::admit_os_clock_settings (line 266) ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
-all doctests ran in 2.16s; merged doctests compilation took 1.94s
+all doctests ran in 1.29s; merged doctests compilation took 1.15s

@@ -52,10 +52,8 @@ pub(super) enum InternalClockBackend {
         /// Clock domain that observed the timer subsystem fault.
         domain: OsClockDomain,
     },
-    /// Simulates operational call-deadline expiry before clock or timer completion.
+    /// Simulates an elapsed call duration past the operational call deadline.
     OperationalDeadlineExpired,
-    /// Simulates observed pre-completion cancellation of a cancel-safe clock operation.
-    OperationCancelled,
     /// Simulates `tokio::time::Instant::checked_add` overflow during `RetryBackoffWait` deadline calculation.
     RetryInstantAddOverflow,
     /// Simulates post-wait monotonic regression so `ClockTimestampProduct::encode` returns `ClockDeclarationError::MonotonicCompletionRegression`.
@@ -71,10 +69,10 @@ pub(super) enum InternalClockBackend {
 ///
 /// ```
 /// // Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ADAPTER-TRY-NEW-AUTHORITY-WIDENING-REFUSED, BRANCH-OS-CLOCK-ADAPTER-TRY-NEW-VALID, BRANCH-OS-CLOCK-ADAPTER-INSPECT-SETTINGS, BRANCH-OS-CLOCK-ADAPTER-INSPECT-DECLARATION, BRANCH-OS-CLOCK-ADAPTER-INSPECT-CLOCK-DECLARATION, BRANCH-OS-CLOCK-ADAPTER-DEBUG, BRANCH-OS-CLOCK-INVOKE-WALL-CLOCK-SAMPLE, BRANCH-OS-CLOCK-INVOKE-MONOTONIC-SAMPLE, BRANCH-OS-CLOCK-INVOKE-FRESHNESS-WINDOW-CHECK, BRANCH-OS-CLOCK-INVOKE-RESUME-BY-KEY-REFUSED, BRANCH-OS-CLOCK-INVOKE-RECEIPT-FORM-REFUSED
-/// // Contract: OsClockAdapter::try_new refuses scope widening, constructs a Send+Sync adapter exposing settings/declaration/Debug, executes WallClockSample/MonotonicSample/FreshnessWindowCheck via &dyn IClockPort, and refuses ResumeByKey and unaccepted forms fail-closed on RequestInput.
+/// // Contract: OsClockAdapter::try_new refuses scope widening, constructs an adapter exposing settings/declaration/Debug, executes WallClockSample/MonotonicSample/FreshnessWindowCheck via &dyn IClockPort, and refuses ResumeByKey and unaccepted forms fail-closed on RequestInput.
 /// // Arrange: admitted WallAndMonotonicReadOnly settings, narrower WallClockReadOnly settings, a matching three-form declaration, and WallClockSample, MonotonicSample, FreshnessWindowCheck, ResumeByKey, and undeclared RetryBackoffWait invocations.
 /// // Act: attempt mismatched try_new, construct valid OsClockAdapter, inspect accessors and Debug, and invoke &dyn IClockPort across all five envelopes inside a single-threaded Tokio runtime.
-/// // Assert: mismatched try_new returns AuthorityScopeWideningRefused; accessors and Debug match; WallClockSample/MonotonicSample/FreshnessWindowCheck decode cleanly; ResumeByKey and undeclared form equal ValueRefusal ReceiptFormRefusal on RequestInput with member_source() None.
+/// // Assert: mismatched try_new returns AuthorityScopeWideningRefused; accessors return the admitted settings, declaration, and clock declaration; Debug contains "OsClockAdapter", "settings", "declaration", and ".."; WallClockSample decodes with unix_millis >= 1, MonotonicSample decodes as Monotonic, and FreshnessWindowCheck decodes as FreshnessEvaluated with anchor_millis 1; ResumeByKey and undeclared form equal ValueRefusal ReceiptFormRefusal on RequestInput with member_source() None.
 /// use std::collections::BTreeSet;
 /// use adapter_clock_os::adapter::{OsClockAdapter, OsClockAdapterConstructorParams};
 /// use adapter_clock_os::declaration::{
@@ -325,11 +323,11 @@ pub(super) enum InternalClockBackend {
 /// ```
 ///
 /// ```
-/// // Covers: XA-10, BRANCH-OS-CLOCK-INVOKE-RETRY-BACKOFF-WAIT, BRANCH-OS-CLOCK-INVOKE-CALL-DEADLINE-EXCEEDED
-/// // Contract: OsClockAdapter executes cancel-safe non-blocking RetryBackoffWait within call_deadline_millis and refuses computed_wait_millis > call_deadline_millis fail-closed with CallDeadlineExceeded.
+/// // Covers: XA-10, BRANCH-OS-CLOCK-INVOKE-RETRY-BACKOFF-WAIT, BRANCH-OS-CLOCK-INVOKE-CALL-DEADLINE-EXCEEDED@v2
+/// // Contract: OsClockAdapter completes RetryBackoffWait within call_deadline_millis and refuses computed_wait_millis > call_deadline_millis fail-closed with CallDeadlineExceeded.
 /// // Arrange: MonotonicReadAndWait adapter with call_deadline_millis = 500 ms and RetryBackoffBounds (base 200 ms, ceiling 1_000 ms, 4 attempts) under Tokio's paused virtual clock.
 /// // Act: invoke RetryBackoffWait for 200 ms (within deadline) and 800 ms (exceeding 500 ms deadline).
-/// // Assert: 200 ms completes with waited_millis == 200 and completed_monotonic_millis >= started_monotonic_millis + 200; 800 ms equals expected PreEffectFailure ClockError and downcasts to expected OsClockError with CallDeadlineExceeded { operation: RetryBackoffWait, deadline_millis: 500 }.
+/// // Assert: 200 ms completes with waited_millis == 200 and completed_monotonic_millis >= started_monotonic_millis + 200; 800 ms equals expected PreEffectFailure ClockError with refusal_detail() None and downcasts to expected OsClockError with CallDeadlineExceeded { operation: RetryBackoffWait, deadline_millis: 500 }.
 /// use std::collections::BTreeSet;
 /// use adapter_clock_os::adapter::{OsClockAdapter, OsClockAdapterConstructorParams};
 /// use adapter_clock_os::declaration::{
