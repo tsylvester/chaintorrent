@@ -1,3 +1,6 @@
-    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\packages\telemetry-capture)
-    Checking adapter-at-rest-cipher-aes-gcm v0.1.0 (I:\Coding\ChainTorrent\packages\adapter-at-rest-cipher-aes-gcm)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.41s
+    Checking telemetry-capture v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\telemetry-capture)
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\protocol-products)
+    Checking kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-11\packages\kdf-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 22.15s
