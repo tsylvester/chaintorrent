@@ -75,3 +75,323 @@
 //!   Decision: executes the canonical three-frame `EvmAbiCodec` transcript encoding (`DomainCustomization`, `PublicTranscript`, `OutputDescriptor`), `blake3::derive_key` `Zeroizing<[u8; 32]>` subkey extraction, and `Zeroizing<blake3::Hasher::new_keyed>` `32`-byte keyed expansion; wraps derived bytes in memory-only `SecretWrapper::try_new` (`SecretFormDescriptor::PieceGroupKey { declared_byte_length: AES_256_PIECE_GROUP_KEY_BYTES }`); encodes `PieceGroupKeyProduct::try_new` or `SingleUsePieceGroupKeyProduct::try_new` over `PieceGroupKeyView` binding the decoded `DeploymentId`, decoded `GroupIndex`, and matching `CounterLayout` inherited from `input.derivation_context` (`KdfInheritedSlotProperty::PieceGroupCounterLayoutAndIdentity`); commits any single-use `primary_key` with `SingleUseCommitMode::OutputEmission`; and emits a structured secret-free success event inside `"concrete_kdf_blake3_keyed.derive"`.
 //!   Dependency: `accept_kdf` from [`kdf_port::acceptance`], `FieldFrameSchema`, `FieldFrame`, and `ICanonicalWordCodec` from [`canonical_codec::field_frame`], `EvmAbiCodec` from [`canonical_codec::evm_abi`], `DeploymentId::decode_receipt` and `ParameterSetDigest::decode_receipt` from [`protocol_products::deployment_identity`], `GroupIndexProduct::decode_receipt` from [`protocol_products::piece_geometry`], `SecretWrapper::try_new` from [`boundary_wrappers::secret_wrapper`], `SingleUseWrapper::{inspect_for_receipt, commit}` from [`boundary_wrappers::single_use_wrapper`], `{PieceGroupKeyProduct, SingleUsePieceGroupKeyProduct}::try_new`, `{EncapsulatedKeyProduct, SingleUseEncapsulatedKeyProduct}::decode_receipt`, and `SingleUseEncapsulatedKeyProduct::commit` from [`protocol_products::capsule_and_key_forms`], private `blake3` and `zeroize`, and direct `tracing` span and event macros.
 //!   Outcome: returns `Ok(KdfOutput::MultiUsePieceGroupKey(product))` or `Ok(KdfOutput::SingleUsePieceGroupKey(product))` directly passing `PieceGroupKeyProduct::decode_receipt` or `SingleUsePieceGroupKeyProduct::decode_receipt` and preserving inherited `DeploymentId`, `GroupIndex`, and `CounterLayout` provenance.
+
+mod derive_ops;
+mod framing;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal_map;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_key_refusals;
+#[cfg(test)]
+mod test_refusals_and_telemetry;
+#[cfg(test)]
+mod test_telemetry;
+#[cfg(test)]
+mod test_vectors_and_outputs;
+
+use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
+use kdf_port::acceptance::{
+    KdfAcceptanceDeps, KdfAcceptanceParams, KdfAcceptancePayload, accept_kdf,
+};
+use kdf_port::declaration::{KdfDomainProfile, KdfIdentifier, KdfMemberDeclaration};
+use kdf_port::error::{
+    KdfError, KdfPreEffectDisposition, KdfPreEffectMemberErrorParams,
+    KdfPreEffectProtocolRefusalKind, KdfPreEffectProtocolRefusalParams,
+    KdfReceiptFormRefusalErrorParams, KdfUnconsumedInputs,
+};
+use kdf_port::port::{
+    IKdfPort, KdfInput, KdfInvocationEnvelope, KdfPayload, KdfPortParams, KdfPortReturn,
+};
+
+use crate::declaration::{BLAKE3_KEYED_KDF_IDENTIFIER, Blake3KeyedKdfDeclaration};
+use crate::error::{Blake3KeyedKdfError, Blake3KeyedKdfErrorParams, Blake3KeyedKdfFailureDetail};
+use crate::settings::Blake3KeyedSettings;
+
+use derive_ops::{build_target_output, commit_primary_key_input, derive_keyed_xof_bytes};
+use framing::{
+    decode_and_frame_context, decode_and_frame_primary_key, frame_domain_customization,
+    frame_output_descriptor,
+};
+use interface::DeriveSuccessTelemetry;
+use refusal_map::map_composition_refusal;
+use telemetry::{
+    TelemetryTimer, emit_derived_event, emit_refused_event, encode_run_key_hex, encode_stage_id_hex,
+};
+
+pub use interface::{
+    BLAKE3_KEYED_DEPLOYMENT_PIECE_GROUP_FRAME_BYTES, BLAKE3_KEYED_DOMAIN_FRAME_MAX_BYTES,
+    BLAKE3_KEYED_KEY_SCHEDULE_CONTEXT, BLAKE3_KEYED_OUTPUT_DESCRIPTOR_FRAME_BYTES,
+    BLAKE3_KEYED_PUBLIC_TRANSCRIPT_FRAME_MAX_BYTES, BLAKE3_KEYED_SIDECAR_GROUP_FRAME_BYTES,
+    BLAKE3_KEYED_SUBKEY_BYTES, Blake3KeyedKdf, Blake3KeyedKdfConstructorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    Blake3KeyedKdfConstructorParamsOverrides, build_blake3_keyed_kdf,
+    build_blake3_keyed_kdf_constructor_params,
+};
+
+fn lift_member_failure(
+    detail: Blake3KeyedKdfFailureDetail,
+    domain_profile: KdfDomainProfile,
+    stage_key: StageIdempotencyKey,
+    unconsumed_inputs: KdfUnconsumedInputs,
+) -> KdfError {
+    let member_error = Blake3KeyedKdfError::new(Blake3KeyedKdfErrorParams {
+        domain_profile: Some(domain_profile),
+        detail,
+        unconsumed_inputs,
+    });
+    let split = member_error.split_unconsumed_inputs();
+    KdfError::pre_effect_member_source(KdfPreEffectMemberErrorParams {
+        disposition: KdfPreEffectDisposition::ValueRefusal,
+        member: BLAKE3_KEYED_KDF_IDENTIFIER,
+        domain_profile: Some(domain_profile),
+        stage_key: Some(stage_key),
+        source: Box::new(split.member_error),
+        unconsumed_inputs: split.unconsumed_inputs,
+    })
+}
+
+impl Blake3KeyedKdf {
+    /// Infallibly constructs a classical `BLAKE3` keyed-derivation concrete from a validated
+    /// [`Blake3KeyedKdfDeclaration`].
+    #[must_use]
+    pub fn new(params: Blake3KeyedKdfConstructorParams) -> Self {
+        Self {
+            declaration: params.declaration,
+        }
+    }
+
+    /// Returns the fixed `kdf-port` member identifier ([`KdfIdentifier::Blake3Keyed`]).
+    #[must_use]
+    pub const fn member(&self) -> KdfIdentifier {
+        self.declaration.member()
+    }
+
+    /// Returns the admitted zero-setting [`Blake3KeyedSettings`] bound at declaration time.
+    #[must_use]
+    pub const fn settings(&self) -> Blake3KeyedSettings {
+        self.declaration.settings()
+    }
+
+    /// Borrows the validated classical [`Blake3KeyedKdfDeclaration`].
+    #[must_use]
+    pub const fn declaration(&self) -> &Blake3KeyedKdfDeclaration {
+        &self.declaration
+    }
+
+    /// Borrows the canonical [`KdfMemberDeclaration`] for [`KdfIdentifier::Blake3Keyed`].
+    #[must_use]
+    pub fn port_declaration(&self) -> &KdfMemberDeclaration {
+        self.declaration.port_declaration()
+    }
+
+    fn derive_fresh(
+        &self,
+        params: &KdfPortParams,
+        stage_key: StageIdempotencyKey,
+        input: Box<KdfInput>,
+    ) -> KdfPortReturn {
+        let port_decl = self.declaration.port_declaration();
+        let slot_forms = input.slot_forms();
+        let accepted = match accept_kdf(
+            &KdfAcceptanceDeps,
+            KdfAcceptanceParams {
+                declaration: port_decl.clone(),
+                plan_params: params.plan_params.clone(),
+                suite_posture: None,
+            },
+            KdfAcceptancePayload { slot_forms },
+        ) {
+            Ok(accepted) => accepted,
+            Err(composition_refusal) => {
+                let mapped =
+                    map_composition_refusal(composition_refusal, &params.plan_params, slot_forms);
+                return Err(KdfError::receipt_form_refusal(
+                    KdfReceiptFormRefusalErrorParams {
+                        disposition: KdfPreEffectDisposition::ValueRefusal,
+                        member: Some(BLAKE3_KEYED_KDF_IDENTIFIER),
+                        domain_profile: Some(params.domain_profile()),
+                        stage_key: Some(stage_key),
+                        expected_slot: mapped.expected_slot,
+                        mismatch: mapped.mismatch,
+                        unconsumed_inputs: input.into_unconsumed_inputs(),
+                    },
+                ));
+            }
+        };
+
+        let context_kind = input.derivation_context.kind();
+        let decoded_context = match decode_and_frame_context(
+            &input.derivation_context,
+            port_decl.max_context_bytes(),
+        ) {
+            Ok(decoded) => decoded,
+            Err(detail) => {
+                return Err(lift_member_failure(
+                    detail,
+                    params.domain_profile(),
+                    stage_key,
+                    input.into_unconsumed_inputs(),
+                ));
+            }
+        };
+
+        let framed_primary_key = match decode_and_frame_primary_key(
+            &input.primary_key,
+            port_decl.min_key_bytes(),
+            port_decl.max_key_bytes(),
+        ) {
+            Ok(framed) => framed,
+            Err(detail) => {
+                return Err(lift_member_failure(
+                    detail,
+                    params.domain_profile(),
+                    stage_key,
+                    input.into_unconsumed_inputs(),
+                ));
+            }
+        };
+
+        let domain_frame = match frame_domain_customization(
+            accepted.operation_mode,
+            accepted.domain_profile,
+            params.effective_customization_bytes(),
+            port_decl.min_customization_bytes(),
+            port_decl.max_customization_bytes(),
+        ) {
+            Ok(frame) => frame,
+            Err(detail) => {
+                return Err(lift_member_failure(
+                    detail,
+                    params.domain_profile(),
+                    stage_key,
+                    input.into_unconsumed_inputs(),
+                ));
+            }
+        };
+
+        let output_descriptor_frame = match frame_output_descriptor(
+            accepted.output_width,
+            accepted.output_form.kind(),
+            port_decl.min_output_bytes(),
+            port_decl.max_output_bytes(),
+        ) {
+            Ok(frame) => frame,
+            Err(detail) => {
+                return Err(lift_member_failure(
+                    detail,
+                    params.domain_profile(),
+                    stage_key,
+                    input.into_unconsumed_inputs(),
+                ));
+            }
+        };
+
+        let derived_bytes = match derive_keyed_xof_bytes(
+            &framed_primary_key,
+            &domain_frame,
+            &decoded_context.frame,
+            &output_descriptor_frame,
+            accepted.output_width.byte_length(),
+        ) {
+            Ok(bytes) => bytes,
+            Err(detail) => {
+                return Err(lift_member_failure(
+                    detail,
+                    params.domain_profile(),
+                    stage_key,
+                    input.into_unconsumed_inputs(),
+                ));
+            }
+        };
+        drop(framed_primary_key);
+
+        let output = match build_target_output(
+            accepted.domain_profile,
+            accepted.output_form,
+            context_kind,
+            decoded_context.piece_group_binding,
+            derived_bytes,
+        ) {
+            Ok(output) => output,
+            Err(detail) => {
+                return Err(lift_member_failure(
+                    detail,
+                    params.domain_profile(),
+                    stage_key,
+                    input.into_unconsumed_inputs(),
+                ));
+            }
+        };
+
+        let KdfInput {
+            primary_key,
+            secondary_key: _,
+            derivation_context: _,
+        } = *input;
+        if let Err(commit_failure) = commit_primary_key_input(primary_key) {
+            return Err(lift_member_failure(
+                commit_failure.detail,
+                params.domain_profile(),
+                stage_key,
+                commit_failure.unconsumed_inputs,
+            ));
+        }
+
+        Ok(output)
+    }
+}
+
+impl IKdfPort for Blake3KeyedKdf {
+    fn derive(&self, params: KdfPortParams, payload: KdfPayload) -> KdfPortReturn {
+        let timer = TelemetryTimer::start();
+        let stage_key = *payload.stage_key();
+        let run_key = encode_run_key_hex(stage_key.correlation_id());
+        let stage_id = encode_stage_id_hex(stage_key.stage_identity_digest());
+        let span = tracing::info_span!(
+            "concrete_kdf_blake3_keyed.derive",
+            run_key = %run_key,
+            stage_id = %stage_id,
+            member_id = BLAKE3_KEYED_KDF_IDENTIFIER.name(),
+            scope_kind = stage_key.scope_kind().name(),
+            operation_mode = params.operation_mode().name(),
+            domain_profile = params.domain_profile().name(),
+            invocation_kind = payload.invocation_kind().name(),
+        );
+        let _entered = span.enter();
+
+        let result = match payload.envelope {
+            KdfInvocationEnvelope::ResumeByKey => Err(KdfError::pre_effect_protocol_refusal(
+                KdfPreEffectProtocolRefusalParams {
+                    disposition: KdfPreEffectDisposition::ValueRefusal,
+                    member: Some(BLAKE3_KEYED_KDF_IDENTIFIER),
+                    domain_profile: Some(params.domain_profile()),
+                    stage_key: Some(stage_key),
+                    refusal_kind: KdfPreEffectProtocolRefusalKind::KeyPayloadMismatch,
+                    unconsumed_inputs: KdfUnconsumedInputs::empty(),
+                },
+            )),
+            KdfInvocationEnvelope::Fresh(input) => self.derive_fresh(&params, stage_key, input),
+        };
+
+        let duration_nanos = timer.elapsed_nanos();
+        match &result {
+            Ok(output) => {
+                let telemetry_info = DeriveSuccessTelemetry {
+                    output_kind: output.kind(),
+                    output_form: output.to_string(),
+                    output_bytes: output.declared_output_byte_length(),
+                };
+                emit_derived_event(duration_nanos, &telemetry_info);
+            }
+            Err(error) => emit_refused_event(duration_nanos, error),
+        }
+        result
+    }
+}

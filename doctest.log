@@ -1,25 +1,21 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
-   Doc-tests adapter_operator_escalation_ipc
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+   Doc-tests concrete_kdf_blake3_keyed
 
-running 17 tests
-test packages\adapter-operator-escalation-ipc\src\settings\mod.rs - settings::admit_ipc_operator_escalation_settings (line 316) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\mod.rs - declaration::declare_ipc_operator_escalation (line 355) ... ok
-test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::IpcOperatorEscalationSettings (line 271) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcEscalationClockSelection (line 163) ... ok
-test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcEscalationClockOperation (line 112) ... ok
-test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::IpcOperatorEscalationSettingsDomain (line 67) ... ok
-test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcTransportPhase (line 75) ... ok
-test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::EscalationSinkEndpoint (line 197) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcOperatorEscalationDeclaration (line 219) ... ok
-test packages\adapter-operator-escalation-ipc\src\settings\interface.rs - settings::interface::IpcOperatorEscalationSettingsError (line 371) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcOperatorEscalationDeclarationError (line 354) ... ok
-test packages\adapter-operator-escalation-ipc\src\adapter\interface.rs - adapter::interface::IpcOperatorEscalationAdapter (line 188) ... ok
-test packages\adapter-operator-escalation-ipc\src\declaration\interface.rs - declaration::interface::IpcEscalationIdempotencyStoreSelection (line 68) ... ok
-test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcEscalationCallPhase (line 17) ... ok
-test packages\adapter-operator-escalation-ipc\src\adapter\interface.rs - adapter::interface::IpcOperatorEscalationAdapterSetupError (line 70) ... ok
-test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcOperatorEscalationError (line 386) ... ok
-test packages\adapter-operator-escalation-ipc\src\error\interface.rs - error::interface::IpcTransportFailureKind (line 150) ... ok
+running 13 tests
+test packages\concrete-kdf-blake3-keyed\src\error\interface.rs - error::interface::Blake3KeyedFramingStage (line 14) ... ok
+test packages\concrete-kdf-blake3-keyed\src\error\interface.rs - error::interface::Blake3KeyedKdfErrorSplit (line 406) ... ok
+test packages\concrete-kdf-blake3-keyed\src\concrete\interface.rs - concrete::interface::Blake3KeyedKdf (line 82) ... ok
+test packages\concrete-kdf-blake3-keyed\src\concrete\interface.rs - concrete::interface::Blake3KeyedKdf (line 250) ... ok
+test packages\concrete-kdf-blake3-keyed\src\declaration\interface.rs - declaration::interface::Blake3KeyedKdfDeclaration (line 98) ... ok
+test packages\concrete-kdf-blake3-keyed\src\error\interface.rs - error::interface::Blake3KeyedKdfFailureDetail (line 122) ... ok
+test packages\concrete-kdf-blake3-keyed\src\error\interface.rs - error::interface::Blake3KeyedKdfError (line 277) ... ok
+test packages\concrete-kdf-blake3-keyed\src\settings\interface.rs - settings::interface::Blake3KeyedSettingsError (line 120) ... ok
+test packages\concrete-kdf-blake3-keyed\src\settings\interface.rs - settings::interface::UnexpectedSettingsValueKind (line 26) ... ok
+test packages\concrete-kdf-blake3-keyed\src\declaration\mod.rs - declaration::declare_member (line 279) ... ok
+test packages\concrete-kdf-blake3-keyed\src\settings\mod.rs - settings::admit_settings (line 181) ... ok
+test packages\concrete-kdf-blake3-keyed\src\settings\interface.rs - settings::interface::Blake3KeyedSettings (line 68) ... ok
+test packages\concrete-kdf-blake3-keyed\src\declaration\interface.rs - declaration::interface::Blake3KeyedInnerSelections (line 62) ... ok
 
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
-all doctests ran in 2.44s; merged doctests compilation took 2.23s
+all doctests ran in 1.78s; merged doctests compilation took 1.60s
