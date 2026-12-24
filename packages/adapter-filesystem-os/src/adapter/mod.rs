@@ -172,3 +172,67 @@
 //!   Decision: constructs valid default and override-customized instances through `OsFilesystemAdapter::try_new`, `OsFilesystemContractSubjectFactory::try_new`, and `OsFilesystemContractFixtureController::from_adapter`, defaulting settings through `build_os_filesystem_settings` from [`crate::settings`] and declarations through `declare_os_filesystem` from [`crate::declaration`].
 //!   Dependency: `build_os_filesystem_settings` from [`crate::settings`], `declare_os_filesystem` from [`crate::declaration`], `OsFilesystemAdapter::try_new`, `OsFilesystemContractSubjectFactory::try_new`, and `OsFilesystemContractFixtureController::from_adapter`.
 //!   Outcome: returns valid owned adapter, factory, fixture-controller, and constructor-parameter instances satisfying every declared invariant.
+
+mod blocking_types;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_fixture;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_support;
+mod fs_path;
+mod fs_perms;
+mod intake;
+mod intake_receipts;
+mod integrity;
+mod interface;
+mod invoke;
+mod metadata;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod ops_dir_read;
+mod ops_lifecycle;
+mod ops_write;
+mod ops_write_resume;
+mod telemetry_and_errors;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_confinement_and_deadline;
+#[cfg(test)]
+mod test_contract_unit;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_intake_and_confinement;
+#[cfg(test)]
+mod test_intake_receipts;
+#[cfg(test)]
+mod test_ops_and_lifecycle;
+#[cfg(test)]
+mod test_ops_resume_and_lifecycle;
+#[cfg(test)]
+mod test_ops_write_fresh;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    MAX_CONTRACT_FACTORY_BASE_ROOT_BYTES, OsFilesystemContractFixtureController,
+    OsFilesystemContractFixtureControllerParams, OsFilesystemContractSubjectFactory,
+    OsFilesystemContractSubjectFactoryParams, OsFilesystemContractSubjectFactoryTryNewReturn,
+};
+pub use self::interface::{
+    OS_FILESYSTEM_ADAPTER_MEMBER_IDENTIFIER, OS_FILESYSTEM_INTEGRITY_CUSTOMIZATION,
+    OS_FILESYSTEM_INTEGRITY_FINAL_CUSTOMIZATION, OS_FILESYSTEM_METADATA_SCHEMA_VERSION,
+    OS_FILESYSTEM_METADATA_SUBDIR_NAME, OsFilesystemAdapter, OsFilesystemAdapterConstructorParams,
+    OsFilesystemAdapterTryNewReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    OsFilesystemAdapterConstructorParamsOverrides, OsFilesystemAdapterOverrides,
+    OsFilesystemContractFixtureControllerOverrides,
+    OsFilesystemContractFixtureControllerParamsOverrides,
+    OsFilesystemContractSubjectFactoryOverrides, OsFilesystemContractSubjectFactoryParamsOverrides,
+    build_os_filesystem_adapter, build_os_filesystem_adapter_constructor_params,
+    build_os_filesystem_contract_fixture_controller,
+    build_os_filesystem_contract_fixture_controller_params,
+    build_os_filesystem_contract_subject_factory,
+    build_os_filesystem_contract_subject_factory_params,
+};

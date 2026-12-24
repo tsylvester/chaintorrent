@@ -1,19 +1,25 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
-     Running unittests src\lib.rs (.agent\worktrees\gen-redb-adapter\target\debug\deps\concrete_kdf_blake3_keyed-ca9da4d741dd4fef.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.51s
+     Running unittests src\lib.rs (.agent\worktrees\wt-4\target\debug\deps\adapter_filesystem_os-aae4c6db4f5a3be2.exe)
 
-running 12 tests
-test error::test::closed_error_classifiers_expose_distinct_canonical_snake_case_spellings ... ok
-test error::test::member_error_boundary_source_projections_match_exact_custody_variants_only ... ok
-test error::test::member_error_construction_pins_blake3_keyed_and_projects_all_accessors ... ok
-test error::test::failure_detail_boundary_wrapper_variants_chain_upstream_sources_unchanged ... ok
-test error::test::closed_error_classifiers_order_strictly_ascending_matching_all_and_btreeset ... ok
-test error::test::failure_detail_confinement_bounds_framing_and_schedule_variants_map_kind_display_and_none_source ... ok
-test error::test_equality_and_builders::test_support_builders_produce_valid_defaults_and_honor_overrides ... ok
-test error::test_equality_and_builders::member_error_parts_and_split_outer_equality_detects_every_field_and_secret_difference ... ok
-test error::test_lifting_and_diagnostics::into_unconsumed_inputs_and_into_parts_recover_single_use_inputs_by_move ... ok
-test error::test_lifting_and_diagnostics::into_kdf_error_lifts_across_pre_effect_dispositions_with_downcast_and_recovery ... ok
-test error::test_lifting_and_diagnostics::split_unconsumed_inputs_separates_empty_member_error_for_opaque_boxing ... ok
-test error::test_lifting_and_diagnostics::member_error_debug_display_and_source_remain_secret_free_and_chain_boundary_errors ... ok
+running 18 tests
+test adapter::test::try_new_refuses_holder_scope_mismatch_without_os_io ... ok
+test adapter::test::constructor_and_factory_params_implement_deterministic_ord ... ok
+test adapter::test::try_new_refuses_declaration_ceilings_exceeding_settings ... ok
+test adapter::test::test_support_builders_construct_valid_defaults_and_overrides ... ok
+test adapter::test::try_new_valid_exposes_inspectors_and_omits_os_paths_in_debug ... ok
+test adapter::test_confinement_and_deadline::invoke_pre_mutation_deadline_recovers_wrappers_and_aborts_disk_mutation ... ok
+test adapter::test_contract_unit::contract_subject_factory_validates_base_root_and_prepares_subjects ... ok
+test adapter::test_intake_and_confinement::invoke_refuses_read_only_resume_and_execution_context_with_telemetry ... ok
+test adapter::test_intake_receipts::invoke_refuses_receipt_decode_bounds_and_cross_slot_disagreements ... ok
+test adapter::test_intake_and_confinement::invoke_maps_slot_acceptance_scope_and_ceiling_refusals ... ok
+test adapter::test_contract_unit::contract_fixture_controller_refuses_invalid_inputs_and_seeds_staging ... ok
+test adapter::test_ops_and_lifecycle::ensure_scoped_directory_and_absent_or_directory_reads ... ok
+test adapter::test_ops_resume_and_lifecycle::resume_provisional_lifecycle_removal_and_io_confinement ... ok
+test adapter::test_ops_write_fresh::atomic_write_fresh_idempotent_conflict_and_regular_file_integrity_reads ... ok
+test adapter::test_confinement_and_deadline::invoke_refuses_widened_permissions_and_missing_immutable_write_seal ... ok
+test adapter::test_contracts::os_adapter_satisfies_producer_and_consumer_contracts ... ok
+test adapter::test_contracts::os_adapter_passes_full_ten_check_port_contract ... ok
+test adapter::test_contracts::os_adapter_live_port_contract_and_post_restart_survival ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 45 filtered out; finished in 0.67s
 
