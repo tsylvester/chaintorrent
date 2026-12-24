@@ -4,14 +4,13 @@
 //! - Closed-set identifier types (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), each declaring `ALL` in strictly ascending derived `Ord` order, omitting `std::fmt::Display`, and routing structured instrumentation and boundary diagnostics through exhaustive `name(self) -> &'static str`:
 //!   - Operating-system clock domain `OsClockDomain` enumerating `Wall` (`"wall"`), `Monotonic` (`"monotonic"`), and `RetryTimer` (`"retry_timer"`), with `ALL: [Self; 3] = [Self::Wall, Self::Monotonic, Self::RetryTimer]` and `OsClockDomain::name(self) -> &'static str`.
 //!     Rationale: separates calendar wall-clock queries, monotonic elapsed-tick queries, and cancel-safe `XA-10` retry-backoff timer waits behind a closed repo-owned identifier without leaking platform `clockid_t` constants or runtime timer API types.
-//!   - Failure classification `OsClockFailureKind` enumerating `AuthorityScopeExceeded` (`"authority_scope_exceeded"`), `UnacceptedRequestForm` (`"unaccepted_request_form"`), `ClockDeclaration` (`"clock_declaration"`), `CallDeadlineExceeded` (`"call_deadline_exceeded"`), `OperationCancelled` (`"operation_cancelled"`), `WallClockBeforeUnixEpoch` (`"wall_clock_before_unix_epoch"`), `ReadingOutOfRange` (`"reading_out_of_range"`), and `TimerUnavailable` (`"timer_unavailable"`), with `ALL: [Self; 8]`, `OsClockFailureKind::name(self) -> &'static str`, and total disposition mapping `OsClockFailureKind::disposition(self) -> ClockDisposition` (from [`clock_port::error`]) classifying `AuthorityScopeExceeded`, `UnacceptedRequestForm`, and `ClockDeclaration` as `ClockDisposition::ValueRefusal` and `CallDeadlineExceeded`, `OperationCancelled`, `WallClockBeforeUnixEpoch`, `ReadingOutOfRange`, and `TimerUnavailable` as `ClockDisposition::PreEffectFailure`.
-//!     Rationale: `OS_CLOCK_PERFORMS_IRREVERSIBLE_EFFECT` in [`crate::declaration`] is `false`, so every post-admission `adapter-clock-os` failure classifies strictly as `ClockDisposition::ValueRefusal` (post-admission authority, request-form, or codec/validation rejection) or `ClockDisposition::PreEffectFailure` (operational deadline expiry, cancellation, or confined OS clock/timer fault), never `SettledPostEffectFailure` or `AmbiguousInFlightFailure`.
+//!   - Failure classification `OsClockFailureKind` enumerating `AuthorityScopeExceeded` (`"authority_scope_exceeded"`), `UnacceptedRequestForm` (`"unaccepted_request_form"`), `ClockDeclaration` (`"clock_declaration"`), `CallDeadlineExceeded` (`"call_deadline_exceeded"`), `WallClockBeforeUnixEpoch` (`"wall_clock_before_unix_epoch"`), `ReadingOutOfRange` (`"reading_out_of_range"`), and `TimerUnavailable` (`"timer_unavailable"`), with `ALL: [Self; 7]`, `OsClockFailureKind::name(self) -> &'static str`, and total disposition mapping `OsClockFailureKind::disposition(self) -> ClockDisposition` (from [`clock_port::error`]) classifying `AuthorityScopeExceeded`, `UnacceptedRequestForm`, and `ClockDeclaration` as `ClockDisposition::ValueRefusal` and `CallDeadlineExceeded`, `WallClockBeforeUnixEpoch`, `ReadingOutOfRange`, and `TimerUnavailable` as `ClockDisposition::PreEffectFailure`.
+//!     Rationale: `OS_CLOCK_PERFORMS_IRREVERSIBLE_EFFECT` in [`crate::declaration`] is `false`, so every post-admission `adapter-clock-os` failure classifies strictly as `ClockDisposition::ValueRefusal` (post-admission authority, request-form, or codec/validation rejection) or `ClockDisposition::PreEffectFailure` (operational deadline expiry or confined OS clock/timer fault), never `SettledPostEffectFailure` or `AmbiguousInFlightFailure`.
 //! - Closed public failure detail `OsClockErrorDetail` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, secret-free, heap-free, exposing zero OS or runtime error types), paired with `OsClockErrorDetail::kind(self) -> OsClockFailureKind`:
 //!   - `AuthorityScopeExceeded { granted_scope: ClockAuthorityScope, requested_operation: ClockOperationKind }` — adapter invocation requested an operation from [`clock_port::declaration`] not permitted by the holder's admitted `ClockAuthorityScope`;
 //!   - `UnacceptedRequestForm { rejected_form: ClockRequestForm }` — received `ClockRequestForm` from [`clock_port::declaration`] is absent from the adapter's static `OsClockDeclaration`;
 //!   - `ClockDeclaration(ClockDeclarationError)` — receipt decode, `XA-06` freshness evaluation, `XA-10` retry-backoff computation, or timestamp encoding raised `ClockDeclarationError` from [`clock_port::declaration`], carried unchanged and surfaced via `std::error::Error::source`;
 //!   - `CallDeadlineExceeded { operation: ClockOperationKind, deadline_millis: u64 }` — the adapter's admitted operational call deadline elapsed before `operation` completed;
-//!   - `OperationCancelled { operation: ClockOperationKind }` — the cancel-safe `IClockPort` invocation was cancelled before completion with zero side effects;
 //!   - `WallClockBeforeUnixEpoch { operation: ClockOperationKind }` — OS wall-clock query returned a time preceding the Unix epoch or below `OS_CLOCK_MIN_WALL_CLOCK_UNIX_MILLIS` (`1_u64` from [`crate::declaration`]);
 //!   - `ReadingOutOfRange { domain: OsClockDomain, operation: ClockOperationKind }` — OS wall-clock or monotonic reading exceeded `OS_CLOCK_MAX_REPRESENTABLE_MILLIS` (`9_223_372_036_854_775_807_u64` from [`crate::declaration`]) or overflowed checked millisecond conversion;
 //!   - `TimerUnavailable { domain: OsClockDomain, operation: ClockOperationKind }` — OS clock query or async timer subsystem failed with a confined OS or runtime error.
@@ -44,21 +43,21 @@
 //!   Outcome: returns the variant's canonical `&'static str` spelling.
 //!
 //! Branches (`OsClockFailureKind::name`):
-//! - `BRANCH-OS-CLOCK-FAILURE-KIND-SPELLING`: Condition: `self` is any closed `OsClockFailureKind` variant (`AuthorityScopeExceeded`, `UnacceptedRequestForm`, `ClockDeclaration`, `CallDeadlineExceeded`, `OperationCancelled`, `WallClockBeforeUnixEpoch`, `ReadingOutOfRange`, or `TimerUnavailable`).
-//!   Decision: exhaustive `match` maps each variant to `"authority_scope_exceeded"`, `"unaccepted_request_form"`, `"clock_declaration"`, `"call_deadline_exceeded"`, `"operation_cancelled"`, `"wall_clock_before_unix_epoch"`, `"reading_out_of_range"`, or `"timer_unavailable"`. Dependency: none.
+//! - `BRANCH-OS-CLOCK-FAILURE-KIND-SPELLING@v2`: Condition: `self` is any closed `OsClockFailureKind` variant (`AuthorityScopeExceeded`, `UnacceptedRequestForm`, `ClockDeclaration`, `CallDeadlineExceeded`, `WallClockBeforeUnixEpoch`, `ReadingOutOfRange`, or `TimerUnavailable`).
+//!   Decision: exhaustive `match` maps each variant to `"authority_scope_exceeded"`, `"unaccepted_request_form"`, `"clock_declaration"`, `"call_deadline_exceeded"`, `"wall_clock_before_unix_epoch"`, `"reading_out_of_range"`, or `"timer_unavailable"`. Dependency: none.
 //!   Outcome: returns the variant's canonical `&'static str` spelling.
 //!
 //! Branches (`OsClockFailureKind::disposition`):
 //! - `BRANCH-OS-CLOCK-FAILURE-KIND-VALUE-REFUSAL`: Condition: `self` is `AuthorityScopeExceeded`, `UnacceptedRequestForm`, or `ClockDeclaration`.
 //!   Decision: exhaustive `match` classifies post-admission authority, request-form, and product-codec/validation rejections as concrete-independent `ValueRefusal`. Dependency: none.
 //!   Outcome: returns `ClockDisposition::ValueRefusal`.
-//! - `BRANCH-OS-CLOCK-FAILURE-KIND-PRE-EFFECT`: Condition: `self` is `CallDeadlineExceeded`, `OperationCancelled`, `WallClockBeforeUnixEpoch`, `ReadingOutOfRange`, or `TimerUnavailable`.
-//!   Decision: exhaustive `match` classifies operational call-deadline expiry, cancellation, and confined OS clock/timer faults as `PreEffectFailure` with zero irreversible effect. Dependency: none.
+//! - `BRANCH-OS-CLOCK-FAILURE-KIND-PRE-EFFECT@v2`: Condition: `self` is `CallDeadlineExceeded`, `WallClockBeforeUnixEpoch`, `ReadingOutOfRange`, or `TimerUnavailable`.
+//!   Decision: exhaustive `match` classifies operational call-deadline expiry and confined OS clock/timer faults as `PreEffectFailure` with zero irreversible effect. Dependency: none.
 //!   Outcome: returns `ClockDisposition::PreEffectFailure`.
 //!
 //! Branches (`OsClockErrorDetail::kind`):
-//! - `BRANCH-OS-CLOCK-ERROR-DETAIL-KIND`: Condition: `self` is any closed `OsClockErrorDetail` variant.
-//!   Decision: exhaustive `match` maps `AuthorityScopeExceeded { .. }`, `UnacceptedRequestForm { .. }`, `ClockDeclaration(_)`, `CallDeadlineExceeded { .. }`, `OperationCancelled { .. }`, `WallClockBeforeUnixEpoch { .. }`, `ReadingOutOfRange { .. }`, and `TimerUnavailable { .. }` to their matching `OsClockFailureKind` variants. Dependency: none.
+//! - `BRANCH-OS-CLOCK-ERROR-DETAIL-KIND@v2`: Condition: `self` is any closed `OsClockErrorDetail` variant.
+//!   Decision: exhaustive `match` maps `AuthorityScopeExceeded { .. }`, `UnacceptedRequestForm { .. }`, `ClockDeclaration(_)`, `CallDeadlineExceeded { .. }`, `WallClockBeforeUnixEpoch { .. }`, `ReadingOutOfRange { .. }`, and `TimerUnavailable { .. }` to their matching `OsClockFailureKind` variants. Dependency: none.
 //!   Outcome: returns the corresponding `OsClockFailureKind`.
 //!
 //! Branches (`OsClockError::new`):
@@ -92,7 +91,7 @@
 //!   Outcome: returns `ClockDisposition::ValueRefusal` or `ClockDisposition::PreEffectFailure`.
 //!
 //! Branches (`OsClockError::operation`):
-//! - `BRANCH-OS-CLOCK-ERROR-OPERATION-SOME`: Condition: `self.detail` is `AuthorityScopeExceeded`, `UnacceptedRequestForm`, `CallDeadlineExceeded`, `OperationCancelled`, `WallClockBeforeUnixEpoch`, `ReadingOutOfRange`, or `TimerUnavailable`.
+//! - `BRANCH-OS-CLOCK-ERROR-OPERATION-SOME@v2`: Condition: `self.detail` is `AuthorityScopeExceeded`, `UnacceptedRequestForm`, `CallDeadlineExceeded`, `WallClockBeforeUnixEpoch`, `ReadingOutOfRange`, or `TimerUnavailable`.
 //!   Decision: exhaustive `match` extracts the operation directly (or via `rejected_form.operation_kind()` for `UnacceptedRequestForm`). Dependency: `ClockRequestForm::operation_kind`.
 //!   Outcome: returns `Some(ClockOperationKind)`.
 //! - `BRANCH-OS-CLOCK-ERROR-OPERATION-NONE`: Condition: `self.detail` is `OsClockErrorDetail::ClockDeclaration(_)`.

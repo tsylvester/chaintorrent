@@ -25,7 +25,7 @@ pub const OS_CLOCK_PERFORMS_IRREVERSIBLE_EFFECT: bool = false;
 /// Static leaf-member invariant (`false`): `adapter-clock-os` invokes zero inner family ports.
 pub const OS_CLOCK_HAS_INNER_FAMILY_SELECTIONS: bool = false;
 
-/// Static process-boundary failure invariant (`true`): OS clock reads and timers can fail post-admission on OS clock/timer errors, operational call-deadline expiry, cancellation, or receipt-decode value refusals.
+/// Static process-boundary failure invariant (`true`): OS clock reads and timers can fail post-admission on OS clock/timer errors, operational call-deadline expiry, or receipt-decode value refusals.
 pub const OS_CLOCK_CAN_RAISE_POST_ADMISSION_FAILURE: bool = true;
 
 const _: () = assert!(OS_CLOCK_MIN_WALL_CLOCK_UNIX_MILLIS == MIN_WALL_CLOCK_UNIX_MILLIS);

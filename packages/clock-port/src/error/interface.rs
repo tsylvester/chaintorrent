@@ -40,7 +40,7 @@ pub type BorrowedClockMemberError<'a> = &'a (dyn Error + Send + Sync + 'static);
 pub enum ClockDisposition {
     /// Post-admission form, authority-scope, invocation-envelope, or payload refusal with zero irreversible effect performed.
     ValueRefusal,
-    /// Elapsed operational deadline, pre-completion cancellation, or OS clock/timer fault before any irreversible effect.
+    /// Elapsed operational deadline or OS clock/timer fault before any irreversible effect.
     PreEffectFailure,
     /// Observed failure after an irreversible effect settled on external state.
     SettledPostEffectFailure,
