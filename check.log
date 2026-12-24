@@ -1,1 +1,5 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.49s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking plan-orchestrator v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-resolution-stage-port-telemetry\packages\plan-orchestrator)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.80s
