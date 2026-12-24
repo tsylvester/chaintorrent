@@ -23,6 +23,7 @@ use idempotency_store_port::port::{
     build_stage_lease_renewed_response,
 };
 use protocol_products::intent_and_voucher_forms::SignedIntentFormDescriptor;
+use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use super::interface::{
     ResolutionStageReconcileError, ResolutionStageReconcileOutcome,
@@ -38,9 +39,8 @@ use super::test_harness::{
     TEST_LAPSED_UNIX_MILLIS, make_deps_with_ports, make_exec_key, make_grant_batch_params,
     make_prefetch_params, make_saga_run_key, poll_ready,
 };
-use super::test_telemetry::TelemetryCapture;
 
-/// Covers: XA-03, BRANCH-RECONCILE-LIST-LAPSED-STORE-ERROR
+/// Covers: XA-03@v2, BRANCH-RECONCILE-LIST-LAPSED-STORE-ERROR
 /// Contract: when ListLapsedRecords returns Err(store_error), reconcile_resolution_stage surfaces store_error unchanged with opaque member source intact and invokes IResolutionStagePort zero times.
 /// Boundary: resolution-stage-port::reconcile -> IIdempotencyStorePort.
 /// Mocked: ScriptedStorePort returning PreEffectFailure carrying SentinelMemberError { code: 501 }; ScriptedStagePort with zero responses.
@@ -86,7 +86,7 @@ fn list_lapsed_store_error_surfaces_unchanged_without_invoking_stage_port() {
     assert_eq!(stage.call_count(), 0);
 } // list_lapsed_store_error_surfaces_unchanged_without_invoking_stage_port
 
-/// Covers: XA-03, BRANCH-RECONCILE-LIST-LAPSED-UNEXPECTED-OUTPUT-OR-TABLE
+/// Covers: XA-03@v2, BRANCH-RECONCILE-LIST-LAPSED-UNEXPECTED-OUTPUT-OR-TABLE
 /// Contract: expect_lapsed_records_listed fails closed with exact UnexpectedStoreOutput on non-ListLapsedRecords store output arms, and reconcile_resolution_stage fails closed ahead of reclaiming any stage lease when ListLapsedRecords returns a SagaRuns table_kind, a SagaRun entry, a StageLease entry carrying a SagaRun key, or an EmittedOutputForm mismatch from call_idempotency_store.
 /// Boundary: resolution-stage-port::reconcile -> IIdempotencyStorePort.
 /// Mocked: ScriptedStorePort returning malformed ListLapsedRecords responses; ScriptedStagePort with zero responses.
@@ -227,17 +227,20 @@ fn list_lapsed_rejects_unexpected_output_or_cross_table_saga_records() {
     }
 } // list_lapsed_rejects_unexpected_output_or_cross_table_saga_records
 
-/// Covers: XA-03, BRANCH-RECONCILE-LIST-LAPSED-EMPTY
+/// Covers: XA-03@v2, BRANCH-RECONCILE-LIST-LAPSED-EMPTY@v2
 /// Contract: when ListLapsedRecords returns zero entries, reconcile_resolution_stage makes zero ResumeStageByKey or port calls and emits a pass-outcome tracing event with duration_millis = observed_at.saturating_sub(reconciled_at).
 /// Boundary: resolution-stage-port::reconcile -> IIdempotencyStorePort.
 /// Mocked: ScriptedStorePort returning empty LapsedRecordsListedResponse at observed_at = TEST_LAPSED_UNIX_MILLIS + 35.
-/// Arrange: ScriptedStorePort returning empty entries with observed_at_unix_millis = TEST_LAPSED_UNIX_MILLIS + 35 and installed TelemetryCapture.
+/// Arrange: ScriptedStorePort returning empty entries with observed_at_unix_millis = TEST_LAPSED_UNIX_MILLIS + 35 and armed telemetry_capture::capture::arm.
 /// Act: invoke reconcile_resolution_stage with ScanLapsedBatch.
 /// Assert: returns Ok(report) with empty entries, observed_at_unix_millis == TEST_LAPSED_UNIX_MILLIS + 35, zero port calls, and telemetry duration_millis == 35.
 #[test]
 fn list_lapsed_empty_returns_empty_report_and_records_duration() {
     // Arrange
-    let capture = TelemetryCapture::install();
+    let capture = arm(ArmCaptureParams {
+        targets: vec!["resolution_stage_port::reconcile".to_owned()],
+        max_records: 8,
+    });
     let ns = build_idempotency_namespace(IdempotencyNamespaceOverrides {
         namespace: Some("stage.resolution.empty".to_owned()),
     });
@@ -269,7 +272,7 @@ fn list_lapsed_empty_returns_empty_report_and_records_duration() {
     // Act
     let report = poll_ready(reconcile_resolution_stage(&deps, params, payload))
         .expect("empty scan must succeed");
-    let telemetry = capture.snapshot();
+    let telemetry = capture.finish();
 
     // Assert
     assert!(report.entries.is_empty());
@@ -284,23 +287,25 @@ fn list_lapsed_empty_returns_empty_report_and_records_duration() {
         telemetry
             .events
             .last()
-            .and_then(|ev| ev.get("duration_millis"))
-            .map(String::as_str),
+            .and_then(|ev| ev.field("duration_millis")),
         Some("35")
     );
 } // list_lapsed_empty_returns_empty_report_and_records_duration
 
-/// Covers: XA-03, PR-10, PR-11, LC-12, BRANCH-RECONCILE-RECORD-SCANNED-CUSTODY-SLOT-INCOMPATIBLE
+/// Covers: XA-03@v2, PR-10, PR-11, LC-12, BRANCH-RECONCILE-RECORD-SCANNED-CUSTODY-SLOT-INCOMPATIBLE@v2
 /// Contract: in ScanLapsedBatch, a scanned record whose custodied_slot_summaries exceed MAX_SINGLE_USE_CUSTODY_SLOTS or contain a slot incompatible with accepted_input_form is flagged UnresolvableForEscalation with reclaimed_fencing_token == None without invoking ResumeStageByKey or IResolutionStagePort and without aborting other entries.
 /// Boundary: resolution-stage-port::reconcile -> IIdempotencyStorePort.
 /// Mocked: ScriptedStorePort returning two incompatible LapsedStageLeaseSummary entries (one oversized, one wrong slot form for PrefetchSetMatch).
 /// Arrange: PrefetchSetMatch params and two scanned StageLease entries: key A with 17 custody slot summaries and key B with 1 SignedIntent slot summary.
-/// Act: invoke reconcile_resolution_stage under TelemetryCapture.
+/// Act: invoke reconcile_resolution_stage under telemetry_capture::capture::arm.
 /// Assert: report has 2 UnresolvableForEscalation entries with exact CustodiedSlotCountMismatch and IncompatibleCustodiedSlot causes, reclaimed_fencing_token == None, zero ResumeStageByKey or port calls, and setting event declaration.max_single_use_custody_slots emitted.
 #[test]
 fn scanned_record_with_incompatible_or_oversized_custody_slots_escalates_without_aborting_batch() {
     // Arrange
-    let capture = TelemetryCapture::install();
+    let capture = arm(ArmCaptureParams {
+        targets: vec!["resolution_stage_port::reconcile".to_owned()],
+        max_records: 16,
+    });
     let ns = build_idempotency_namespace(IdempotencyNamespaceOverrides {
         namespace: Some("stage.resolution.scan_bad_slots".to_owned()),
     });
@@ -360,7 +365,7 @@ fn scanned_record_with_incompatible_or_oversized_custody_slots_escalates_without
     // Act
     let report = poll_ready(reconcile_resolution_stage(&deps, params, payload))
         .expect("per-record escalation must not abort pass");
-    let telemetry = capture.snapshot();
+    let telemetry = capture.finish();
 
     // Assert
     assert_eq!(report.entries.len(), 2);
@@ -392,5 +397,10 @@ fn scanned_record_with_incompatible_or_oversized_custody_slots_escalates_without
         vec![IdempotencyStoreOperationKind::ListLapsedRecords]
     );
     assert_eq!(stage.call_count(), 0);
-    assert!(telemetry.has_setting_event("declaration.max_single_use_custody_slots"));
+    assert!(
+        telemetry
+            .events
+            .iter()
+            .any(|ev| ev.field("setting") == Some("declaration.max_single_use_custody_slots"))
+    );
 } // scanned_record_with_incompatible_or_oversized_custody_slots_escalates_without_aborting_batch

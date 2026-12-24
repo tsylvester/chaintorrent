@@ -19,6 +19,7 @@ use idempotency_store_port::declaration::{
 };
 use protocol_products::deployment_identity::DeploymentIdFormDescriptor;
 use protocol_products::intent_and_voucher_forms::SignedIntentFormDescriptor;
+use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::acceptance::ResolutionStageCompositionRefusal;
 use crate::declaration::{
@@ -40,19 +41,21 @@ use super::test_harness::{
     ScriptedStagePort, ScriptedStorePort, TEST_LAPSED_UNIX_MILLIS, make_deps_with_ports,
     make_exec_key, make_grant_batch_params, make_prefetch_params, make_saga_run_key, poll_ready,
 };
-use super::test_telemetry::TelemetryCapture;
 
-/// Covers: XA-03, BRANCH-RECONCILE-UNSELECTED-MEMBER
+/// Covers: XA-03@v2, BRANCH-RECONCILE-UNSELECTED-MEMBER@v2
 /// Contract: reconcile_resolution_stage refuses dispatch when params.member_id is absent from deps.resolution_stage_members without calling store or port, emitting an error outcome tracing event inside resolution_stage_reconcile.
 /// Boundary: resolution-stage-port::reconcile -> IIdempotencyStorePort / IResolutionStagePort.
 /// Mocked: ScriptedStorePort and ScriptedStagePort with zero scripted responses.
-/// Arrange: ResolutionStageReconcileDeps with empty resolution_stage_members, valid params, and installed TelemetryCapture.
+/// Arrange: ResolutionStageReconcileDeps with empty resolution_stage_members, valid params, and armed telemetry_capture::capture::arm.
 /// Act: invoke reconcile_resolution_stage and poll to completion.
 /// Assert: returns Err(UnselectedMember { member_id: HedgedResolution }), zero store/port calls occurred, and telemetry recorded span resolution_stage_reconcile with duration_millis = 0.
 #[test]
 fn pre_dispatch_refuses_unselected_member_without_touching_store_or_port() {
     // Arrange
-    let capture = TelemetryCapture::install();
+    let capture = arm(ArmCaptureParams {
+        targets: vec!["resolution_stage_port::reconcile".to_owned()],
+        max_records: 8,
+    });
     let store = ScriptedStorePort::new(Vec::new());
     let store_deps = build_idempotency_store_call_deps(IdempotencyStoreCallDepsOverrides {
         members: Some(BTreeMap::from([(
@@ -74,7 +77,7 @@ fn pre_dispatch_refuses_unselected_member_without_touching_store_or_port() {
 
     // Act
     let result = poll_ready(reconcile_resolution_stage(&deps, params, payload));
-    let telemetry = capture.snapshot();
+    let telemetry = capture.finish();
 
     // Assert
     assert_eq!(
@@ -84,18 +87,22 @@ fn pre_dispatch_refuses_unselected_member_without_touching_store_or_port() {
         })
     );
     assert!(store.recorded_ops().is_empty());
-    assert!(telemetry.has_span("resolution_stage_reconcile"));
+    assert!(
+        telemetry
+            .spans
+            .iter()
+            .any(|span| span.name == "resolution_stage_reconcile")
+    );
     assert_eq!(
         telemetry
             .events
             .last()
-            .and_then(|ev| ev.get("duration_millis"))
-            .map(String::as_str),
+            .and_then(|ev| ev.field("duration_millis")),
         Some("0")
     );
 } // pre_dispatch_refuses_unselected_member_without_touching_store_or_port
 
-/// Covers: XA-03, BRANCH-RECONCILE-ZERO-TIMESTAMP
+/// Covers: XA-03@v2, BRANCH-RECONCILE-ZERO-TIMESTAMP
 /// Contract: reconcile_resolution_stage refuses reconciled_at_unix_millis == 0 ahead of acceptance, store, or port dispatch.
 /// Boundary: resolution-stage-port::reconcile -> IIdempotencyStorePort / IResolutionStagePort.
 /// Mocked: ScriptedStorePort and ScriptedStagePort with zero scripted responses.
@@ -128,7 +135,7 @@ fn pre_dispatch_refuses_zero_reconciliation_timestamp() {
     assert_eq!(stage.call_count(), 0);
 } // pre_dispatch_refuses_zero_reconciliation_timestamp
 
-/// Covers: XA-03, PR-10, PR-11, BRANCH-RECONCILE-OPERATION-NOT-RECONCILABLE
+/// Covers: XA-03@v2, PR-10, PR-11, BRANCH-RECONCILE-OPERATION-NOT-RECONCILABLE
 /// Contract: reconcile_resolution_stage confines reconciliation strictly to DefaultHedged EnqueueGrantRequestBatch and PrefetchSetMatch, refusing ResolvePackage, SynthesizeOutagePackument, and EvaluateIndependenceHealth in both DefaultHedged and CacheOnly modes.
 /// Boundary: resolution-stage-port::reconcile -> IIdempotencyStorePort / IResolutionStagePort.
 /// Mocked: ScriptedStorePort and ScriptedStagePort with zero scripted responses.
@@ -212,7 +219,7 @@ fn pre_dispatch_refuses_non_reconcilable_operations_and_cache_only_mode() {
     assert_eq!(stage.call_count(), 0);
 } // pre_dispatch_refuses_non_reconcilable_operations_and_cache_only_mode
 
-/// Covers: XA-03, PR-10, LC-12, BRANCH-RECONCILE-ACCEPTANCE-REFUSED
+/// Covers: XA-03@v2, PR-10, LC-12, BRANCH-RECONCILE-ACCEPTANCE-REFUSED
 /// Contract: reconcile_resolution_stage enforces admit_resolution_stage_composition ahead of store or port dispatch and carries the exact ResolutionStageCompositionRefusal unchanged.
 /// Boundary: resolution-stage-port::reconcile -> resolution-stage-port::acceptance.
 /// Mocked: ScriptedStorePort and ScriptedStagePort with zero scripted responses.
@@ -250,12 +257,12 @@ fn pre_dispatch_surfaces_acceptance_refusal_unchanged() {
     assert_eq!(stage.call_count(), 0);
 } // pre_dispatch_surfaces_acceptance_refusal_unchanged
 
-/// Covers: XA-03, BRANCH-RECONCILE-SCAN-BATCH-LIMIT-OUT-OF-BOUNDS
+/// Covers: XA-03@v2, BRANCH-RECONCILE-SCAN-BATCH-LIMIT-OUT-OF-BOUNDS@v2
 /// Contract: reconcile_resolution_stage refuses scan_batch_limit == 0 and scan_batch_limit > MAX_SCAN_BATCH_RECORDS ahead of store calls while emitting setting-named tracing event reconcile.scan_batch_limit.
 /// Boundary: resolution-stage-port::reconcile -> IIdempotencyStorePort.
 /// Mocked: ScriptedStorePort and ScriptedStagePort with zero scripted responses.
 /// Arrange: valid EnqueueGrantRequestBatch params overridden with scan_batch_limit = 0 and MAX_SCAN_BATCH_RECORDS + 1.
-/// Act: invoke reconcile_resolution_stage for each out-of-bounds limit under TelemetryCapture.
+/// Act: invoke reconcile_resolution_stage for each out-of-bounds limit under telemetry_capture::capture::arm.
 /// Assert: returns exact ScanBatchLimitOutOfBounds errors, zero store/port calls, and telemetry records setting event reconcile.scan_batch_limit.
 #[test]
 fn pre_dispatch_refuses_out_of_bounds_scan_batch_limit_and_emits_setting_event() {
@@ -264,7 +271,10 @@ fn pre_dispatch_refuses_out_of_bounds_scan_batch_limit_and_emits_setting_event()
     let stage = ScriptedStagePort::new(Vec::new());
     let deps = make_deps_with_ports(store.clone(), stage.clone());
     for bad_limit in [0_u16, MAX_SCAN_BATCH_RECORDS + 1_u16] {
-        let capture = TelemetryCapture::install();
+        let capture = arm(ArmCaptureParams {
+            targets: vec!["resolution_stage_port::reconcile".to_owned()],
+            max_records: 8,
+        });
         let mut params = make_grant_batch_params("stage.resolution.bad_limit");
         params.scan_batch_limit = bad_limit;
         let payload = build_resolution_stage_reconcile_payload(
@@ -273,7 +283,7 @@ fn pre_dispatch_refuses_out_of_bounds_scan_batch_limit_and_emits_setting_event()
 
         // Act
         let result = poll_ready(reconcile_resolution_stage(&deps, params, payload));
-        let telemetry = capture.snapshot();
+        let telemetry = capture.finish();
 
         // Assert
         assert_eq!(
@@ -284,13 +294,18 @@ fn pre_dispatch_refuses_out_of_bounds_scan_batch_limit_and_emits_setting_event()
                 max_limit: MAX_SCAN_BATCH_RECORDS,
             })
         );
-        assert!(telemetry.has_setting_event("reconcile.scan_batch_limit"));
+        assert!(
+            telemetry
+                .events
+                .iter()
+                .any(|ev| ev.field("setting") == Some("reconcile.scan_batch_limit"))
+        );
     }
     assert!(store.recorded_ops().is_empty());
     assert_eq!(stage.call_count(), 0);
 } // pre_dispatch_refuses_out_of_bounds_scan_batch_limit_and_emits_setting_event
 
-/// Covers: XA-03, BRANCH-RECONCILE-EXPECTED-OUTCOME-FORM-OR-VERSION-INVALID
+/// Covers: XA-03@v2, BRANCH-RECONCILE-EXPECTED-OUTCOME-FORM-OR-VERSION-INVALID
 /// Contract: reconcile_resolution_stage refuses non-canonical expected_outcome_form schemas (ObservedSettlement, non-zero slot_index, EncryptedMultiUse, or multi-slot OutputProducts) ahead of store calls.
 /// Boundary: resolution-stage-port::reconcile -> IIdempotencyStorePort.
 /// Mocked: ScriptedStorePort and ScriptedStagePort with zero scripted responses.
@@ -388,12 +403,12 @@ fn pre_dispatch_refuses_unsupported_expected_outcome_forms() {
     assert_eq!(stage.call_count(), 0);
 } // pre_dispatch_refuses_unsupported_expected_outcome_forms
 
-/// Covers: XA-03, PR-10, PR-11, LC-12, BRANCH-RECONCILE-SINGLE-KEY-CUSTODY-SLOTS-INVALID
+/// Covers: XA-03@v2, PR-10, PR-11, LC-12, BRANCH-RECONCILE-SINGLE-KEY-CUSTODY-SLOTS-INVALID@v2
 /// Contract: reconcile_resolution_stage refuses SingleStageKey targets whose custodied_input_slots exceed MAX_SINGLE_USE_CUSTODY_SLOTS (emitting declaration.max_single_use_custody_slots) or disagree with accepted_input_form (non-empty slot on PrefetchSetMatch, or wrong intent/slot form on EnqueueGrantRequestBatch).
 /// Boundary: resolution-stage-port::reconcile -> IIdempotencyStorePort.
 /// Mocked: ScriptedStorePort and ScriptedStagePort with zero scripted responses.
 /// Arrange: SingleStageKey payloads carrying 17 slots (exceeding 16), a wrong PQ signed-intent slot for an EVM grant batch, a DeploymentAllocation slot for an EVM grant batch, and a non-empty slot for PrefetchSetMatch.
-/// Act: invoke reconcile_resolution_stage for each case under TelemetryCapture.
+/// Act: invoke reconcile_resolution_stage for each case under telemetry_capture::capture::arm.
 /// Assert: oversize count returns CustodiedSlotCountExceedsMaximum and emits declaration.max_single_use_custody_slots; incompatible slots return exact IncompatibleCustodiedSlot errors with zero store/port calls.
 #[test]
 fn pre_dispatch_refuses_oversized_or_incompatible_single_key_custody_slots() {
@@ -404,7 +419,10 @@ fn pre_dispatch_refuses_oversized_or_incompatible_single_key_custody_slots() {
     let stage_key = make_exec_key(0x21, TEST_LAPSED_UNIX_MILLIS - 1_000);
 
     // Case 1: > MAX_SINGLE_USE_CUSTODY_SLOTS
-    let capture = TelemetryCapture::install();
+    let capture = arm(ArmCaptureParams {
+        targets: vec!["resolution_stage_port::reconcile".to_owned()],
+        max_records: 8,
+    });
     let grant_params = make_grant_batch_params("stage.resolution.slots_oversize");
     let oversize_payload =
         build_resolution_stage_reconcile_payload(ResolutionStageReconcilePayloadOverrides {
@@ -428,7 +446,7 @@ fn pre_dispatch_refuses_oversized_or_incompatible_single_key_custody_slots() {
         grant_params.clone(),
         oversize_payload,
     ));
-    let telemetry = capture.snapshot();
+    let telemetry = capture.finish();
 
     // Assert
     assert_eq!(
@@ -440,7 +458,12 @@ fn pre_dispatch_refuses_oversized_or_incompatible_single_key_custody_slots() {
             }
         )
     );
-    assert!(telemetry.has_setting_event("declaration.max_single_use_custody_slots"));
+    assert!(
+        telemetry
+            .events
+            .iter()
+            .any(|ev| ev.field("setting") == Some("declaration.max_single_use_custody_slots"))
+    );
 
     // Case 2: Wrong SignedIntent form at index 1 for EVM EnqueueGrantRequestBatch
     let wrong_intent_payload =

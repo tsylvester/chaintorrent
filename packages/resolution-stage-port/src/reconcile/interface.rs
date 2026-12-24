@@ -64,7 +64,7 @@ pub type ReconcileResolutionStageFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-RECONCILE-DEBUG-DISPLAY-SOURCE-AND-EQUALITY
+/// // Covers: XA-03@v2, BRANCH-RECONCILE-DEBUG-DISPLAY-SOURCE-AND-EQUALITY
 /// // Contract: ResolutionStageReconcileMember formats declaration metadata alone via Debug without requiring Debug on dyn IResolutionStagePort or exposing private adapter state.
 /// // Arrange: a non-Debug IResolutionStagePort implementer holding a private sentinel string and the canonical HedgedResolution member declaration.
 /// // Act: wrap both in ResolutionStageReconcileMember and format via std::fmt::Debug.
@@ -210,10 +210,3 @@ pub(super) type ExpectedStageOutcomeSettledReturn = Result<
     Box<idempotency_store_port::port::StageOutcomeSettledResponse>,
     ResolutionStageUnresolvableCause,
 >;
-
-#[cfg(test)]
-pub(super) type TestTelemetryEventMap = BTreeMap<String, String>;
-
-#[cfg(test)]
-pub(super) type SharedTestTelemetry =
-    Arc<std::sync::Mutex<super::test_telemetry::RecordedTelemetry>>;

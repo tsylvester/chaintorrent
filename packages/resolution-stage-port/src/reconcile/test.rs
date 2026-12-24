@@ -55,7 +55,7 @@ use super::mock::{
 };
 use super::test_harness::{ScriptedStagePort, SentinelMemberError, make_exec_key, poll_ready};
 
-/// Covers: XA-03, BRANCH-RECONCILE-OUTCOME-KIND-ORDER-AND-PROJECTIONS
+/// Covers: XA-03@v2, BRANCH-RECONCILE-OUTCOME-KIND-ORDER-AND-PROJECTIONS
 /// Contract: ResolutionStageReconcileOutcomeKind::ALL is strictly ascending under derived Ord and BTreeSet, maps each variant to its distinct snake-case name, flags operator escalation solely on UnresolvableForEscalation, and report/entry/outcome helpers tally exact counts and move entries out intact.
 /// Arrange: reversed ResolutionStageReconcileOutcomeKind::ALL and a ResolutionStageReconcileReport carrying one entry of each of the seven outcome variants.
 /// Act: insert reversed kinds into BTreeSet, read name() and requires_operator_escalation() across all seven variants, query every report count helper, and consume entries via into_entries().
@@ -179,7 +179,7 @@ fn outcome_kind_order_names_escalation_and_report_counts_match_contract() {
     assert_eq!(moved.len(), 7);
 } // outcome_kind_order_names_escalation_and_report_counts_match_contract
 
-/// Covers: XA-03, BRANCH-RECONCILE-DEBUG-DISPLAY-SOURCE-AND-EQUALITY
+/// Covers: XA-03@v2, BRANCH-RECONCILE-DEBUG-DISPLAY-SOURCE-AND-EQUALITY
 /// Contract: Debug and Display across reconcile member, outcomes, report, unresolvable cause, and reconcile error emit secret-free metadata/descriptors alone, Error::source delegates to carried callee errors and returns None on local variants, and PartialEq compares outer fields including constant-time custody content equality.
 /// Arrange: a non-Debug port member, a ReconciledObservedFailure carrying a secret canary inside RecoveredSingleUseInputs and an opaque SentinelMemberError, two ReconciledObservedFailure values differing only in secret bytes, all callee-wrapped and local ResolutionStageUnresolvableCause variants, and callee-wrapped and local ResolutionStageReconcileError variants.
 /// Act: format Debug/Display across all types, inspect Error::source() with downcast_ref, and evaluate PartialEq.
@@ -367,7 +367,7 @@ fn debug_display_error_source_and_outer_equality_are_secret_free_and_exact() {
     let _ = Arc::new(member);
 } // debug_display_error_source_and_outer_equality_are_secret_free_and_exact
 
-/// Covers: XA-03, BRANCH-MOCK-RECONCILE-RESOLUTION-STAGE
+/// Covers: XA-03@v2, BRANCH-MOCK-RECONCILE-RESOLUTION-STAGE
 /// Contract: mock_reconcile_resolution_stage conforms to ReconcileResolutionStageFn with zero extra parameters and zero deps invocation, returning a ready Send future resolving to an empty conformant report whose expected_output_form matches accepted_input_form and observed_at_unix_millis equals payload.reconciled_at_unix_millis.
 /// Arrange: empty ResolutionStageReconcileDeps (zero registered members), valid EnqueueGrantRequestBatch params, and payload at reconciled_at_unix_millis = 1_700_000_099_000.
 /// Act: bind mock_reconcile_resolution_stage through ReconcileResolutionStageFn and poll its returned Send future to completion.
