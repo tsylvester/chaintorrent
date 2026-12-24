@@ -1,10 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
-   Doc-tests concrete_envelope_elgamal_bls12_381_arkworks
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+   Doc-tests concrete_kdf_blake3_keyed
 
-running 2 tests
-test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\concrete\interface.rs - concrete::interface::ElgamalBls12_381ArkworksConcreteInitError (line 91) ... ok
-test packages\concrete-envelope-elgamal-bls12-381-arkworks\src\concrete\interface.rs - concrete::interface::ElgamalBls12_381ArkworksConcrete (line 194) ... ok
+running 4 tests
+test packages\concrete-kdf-blake3-keyed\src\error\interface.rs - error::interface::Blake3KeyedKdfErrorSplit (line 406) ... ok
+test packages\concrete-kdf-blake3-keyed\src\error\interface.rs - error::interface::Blake3KeyedKdfFailureDetail (line 122) ... ok
+test packages\concrete-kdf-blake3-keyed\src\error\interface.rs - error::interface::Blake3KeyedKdfError (line 277) ... ok
+test packages\concrete-kdf-blake3-keyed\src\error\interface.rs - error::interface::Blake3KeyedFramingStage (line 14) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.09s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.01s
 
-all doctests ran in 2.61s; merged doctests compilation took 2.27s
+all doctests ran in 1.65s; merged doctests compilation took 1.53s
