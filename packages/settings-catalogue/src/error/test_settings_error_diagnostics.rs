@@ -44,11 +44,11 @@ use super::mock::{
 };
 use super::test::assert_send_sync_static;
 
-/// Covers: ST-03, XA-04, BRANCH-ERROR-INSPECTION-NO-SIDE-EFFECT-AND-STORAGE-DOWNCAST
-/// Contract: SettingsCatalogueError inspection methods delegate classifications, compute preserves_no_side_effect_guarantee from StorageDisposition on Storage causes, downcast opaque StorageError member sources by reference, and report has_unconsumed_single_use_inputs across both direct and inner storage recovery slots.
+/// Covers: ST-03, XA-04@v2, BRANCH-ERROR-INSPECTION-NO-SIDE-EFFECT-AND-STORAGE-DOWNCAST@v2
+/// Contract: SettingsCatalogueError maintains pointer-sized Box<SettingsCatalogueErrorState> footprint (<= 64 bytes) while inspection methods borrow &*self.state, delegate classifications, compute preserves_no_side_effect_guarantee from StorageDisposition on Storage causes, downcast opaque StorageError member sources by reference, and report has_unconsumed_single_use_inputs across both direct and inner storage recovery slots.
 /// Arrange: one pre-effect local error, one pre-effect Storage error carrying a SyntheticStorageMemberError and inner StorageUnconsumedInputs, and one SettledPostEffectFailure Storage error.
-/// Act: inspect kind, capability, recovery_action, preserves_no_side_effect_guarantee, context, declaration_error, storage_error, storage_disposition, downcast_storage_member_source, unconsumed_single_use_input, and has_unconsumed_single_use_inputs.
-/// Assert: local error reports true with None storage_disposition; pre-effect storage error reports true, downcasts to the exact SyntheticStorageMemberError, and detects inner storage single-use inputs; post-effect storage error reports false for preserves_no_side_effect_guarantee.
+/// Act: measure size_of::<SettingsCatalogueError>() and inspect kind, capability, recovery_action, preserves_no_side_effect_guarantee, context, declaration_error, storage_error, storage_disposition, downcast_storage_member_source, unconsumed_single_use_input, and has_unconsumed_single_use_inputs.
+/// Assert: size_of::<SettingsCatalogueError>() equals size_of::<Box<()>>() and size_of::<usize>() (<= 64), local error reports true with None storage_disposition, pre-effect storage error reports true, downcasts to the exact SyntheticStorageMemberError, and detects inner storage single-use inputs, and post-effect storage error reports false for preserves_no_side_effect_guarantee.
 #[test]
 fn settings_error_inspection_delegates_no_side_effect_and_opaque_storage_member_downcast() {
     // Arrange
@@ -115,11 +115,15 @@ fn settings_error_inspection_delegates_no_side_effect_and_opaque_storage_member_
         });
 
     // Act
+    let error_size = std::mem::size_of::<SettingsCatalogueError>();
     let downcasted = pre_effect_storage_err
         .downcast_storage_member_source::<SyntheticStorageMemberError>()
         .cloned();
 
     // Assert
+    assert_eq!(error_size, std::mem::size_of::<Box<()>>());
+    assert_eq!(error_size, std::mem::size_of::<usize>());
+    assert!(error_size <= 64);
     assert_eq!(
         local_err.kind(),
         SettingsCatalogueRefusalKind::DeclarationValidation
@@ -168,7 +172,7 @@ fn settings_error_inspection_delegates_no_side_effect_and_opaque_storage_member_
     assert!(!post_effect_storage_err.has_unconsumed_single_use_inputs());
 } // settings_error_inspection_delegates_no_side_effect_and_opaque_storage_member_downcast
 
-/// Covers: ST-03, ST-08, XA-04, BRANCH-ERROR-SOURCE-CHAIN-AND-SECRET-FREE-DIAGNOSTICS
+/// Covers: ST-03, ST-08, XA-04@v2, BRANCH-ERROR-SOURCE-CHAIN-AND-SECRET-FREE-DIAGNOSTICS
 /// Contract: Error::source returns Some(StorageError) on Storage, Some(SettingsDeclarationError) on DeclarationValidation, and None on other local causes; Debug and Display render capability, recovery action, cause, context, and descriptor-only single-use summary without exposing secret bytes or suggesting insecure bypasses.
 /// Arrange: a Storage error, a DeclarationValidation error, and a ProtocolFixedOverride error carrying a PresenceConfirmationNonce with ASCII marker bytes.
 /// Act: inspect Error::source and format Debug and Display across all three errors.
@@ -234,11 +238,11 @@ fn settings_error_source_chain_and_diagnostics_preserve_inner_errors_without_sec
     assert!(storage_display.contains("inspect_storage_and_retry"));
 } // settings_error_source_chain_and_diagnostics_preserve_inner_errors_without_secrets_or_bypass
 
-/// Covers: XA-04, BRANCH-ERROR-CONSUMING-RECOVERY-AND-PARTS
-/// Contract: into_unconsumed_single_use_input, into_storage_error, and into_parts move out owned fields without cloning or losing single-use custody.
-/// Arrange: three SettingsCatalogueError instances: a local error with a PresenceConfirmationNonce, a Storage error, and a local error for into_parts decomposition.
-/// Act: consume the three errors with into_unconsumed_single_use_input, into_storage_error (on both local and storage errors), and into_parts.
-/// Assert: into_unconsumed_single_use_input recovers the exact nonce, into_storage_error returns Some(StorageError) on Storage and None on local causes, and into_parts equals build_settings_catalogue_error_parts.
+/// Covers: XA-04@v2, BRANCH-ERROR-CONSUMING-RECOVERY-AND-PARTS@v2
+/// Contract: into_unconsumed_single_use_input, into_storage_error, and into_parts unbox *self.state from Box<SettingsCatalogueErrorState> to move out owned fields without cloning or losing single-use custody, and dropping an unrecovered SettingsCatalogueError drops Box<SettingsCatalogueErrorState> so carried single-use inputs zeroize in place.
+/// Arrange: three SettingsCatalogueError instances for consuming extraction plus two unrecovered SettingsCatalogueError instances carrying PresenceConfirmationNonce and StoreRootMigrationTicket for drop-path verification.
+/// Act: consume the three errors with into_unconsumed_single_use_input, into_storage_error (on both local and storage errors), and into_parts, verify needs_drop::<SettingsCatalogueError>(), and drop the unrecovered errors at scope exit.
+/// Assert: needs_drop::<SettingsCatalogueError>() holds, into_unconsumed_single_use_input recovers the exact nonce, into_storage_error returns Some(StorageError) on Storage and None on local causes, into_parts equals build_settings_catalogue_error_parts, and unrecovered boxed errors drop cleanly.
 #[test]
 fn settings_error_consuming_extractors_recover_single_use_storage_and_parts_by_move() {
     // Arrange
@@ -269,14 +273,32 @@ fn settings_error_consuming_extractors_recover_single_use_storage_and_parts_by_m
             ))),
             ..Default::default()
         });
+    let dropped_with_nonce =
+        build_settings_catalogue_error(SettingsCatalogueErrorConstructorParamsOverrides {
+            unconsumed_single_use_input: Some(Some(build_presence_nonce_recovery_input(
+                SingleUseWrapperConstructorParamsOverrides::default(),
+            ))),
+            ..Default::default()
+        });
+    let dropped_with_ticket =
+        build_settings_catalogue_error(SettingsCatalogueErrorConstructorParamsOverrides {
+            unconsumed_single_use_input: Some(Some(build_migration_ticket_recovery_input(
+                SingleUseStorageCheckpointTicketConstructorParamsOverrides::default(),
+            ))),
+            ..Default::default()
+        });
 
     // Act
+    let needs_drop = std::mem::needs_drop::<SettingsCatalogueError>();
     let recovered_nonce = local_with_nonce.into_unconsumed_single_use_input();
     let none_storage = local_without_storage.into_storage_error();
     let recovered_storage = storage_err.into_storage_error();
     let extracted_parts = parts_err.into_parts();
+    drop(dropped_with_nonce);
+    drop(dropped_with_ticket);
 
     // Assert
+    assert!(needs_drop);
     assert_eq!(
         recovered_nonce,
         Some(build_presence_nonce_recovery_input(
@@ -288,7 +310,7 @@ fn settings_error_consuming_extractors_recover_single_use_storage_and_parts_by_m
     assert_eq!(extracted_parts, expected_parts);
 } // settings_error_consuming_extractors_recover_single_use_storage_and_parts_by_move
 
-/// Covers: ST-03, XA-04, BRANCH-CONSTRUCTION-ERROR-DIAGNOSTICS-SOURCE-AND-RECOVERY
+/// Covers: ST-03, XA-04@v2, BRANCH-CONSTRUCTION-ERROR-DIAGNOSTICS-SOURCE-AND-RECOVERY
 /// Contract: SettingsErrorConstructionReason and SettingsErrorConstructionError format secret-free diagnostics, link Error::source to reason (and None on reason itself), compare by reason and single-use input, and move out preserved recovery inputs intact.
 /// Arrange: all seven SettingsErrorConstructionReason variants and a SettingsErrorConstructionError preserving a PresenceConfirmationNonce with ASCII marker bytes.
 /// Act: inspect reason(), unconsumed_single_use_input(), Error::source(), Debug, Display, PartialEq, and into_unconsumed_single_use_input().

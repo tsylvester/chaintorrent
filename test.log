@@ -1,18 +1,32 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
-     Running unittests src\lib.rs (.agent\worktrees\wt-9\target\debug\deps\concrete_cipher_aes_256_ctr-661c480d89c75cb1.exe)
+   Compiling settings-catalogue v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-filesystem-os-adapter\packages\settings-catalogue)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.47s
+     Running unittests src\lib.rs (.agent\worktrees\gen-filesystem-os-adapter\target\debug\deps\settings_catalogue-67cd0ac4d3066f0d.exe)
 
-running 11 tests
-test declaration::test::fixed_constants_match_cr01_upstream_widths_custody_and_posture ... ok
-test declaration::test_predicates::admits_iv_slot_form_enforces_operation_custody_and_64_64_layout ... ok
-test declaration::test_predicates::admits_counter_layout_admits_64_64_and_refuses_96_32 ... ok
-test declaration::test::declaration_accessors_return_bound_settings_posture_custody_and_owned_member_declaration ... ok
-test declaration::test_predicates::admits_input_slice_form_matches_operation_payload_kind_and_64_64_layout ... ok
-test declaration::test_predicates::admits_iv_form_admits_64_bit_and_refuses_96_bit ... ok
-test declaration::test::declare_aes_256_ctr_returns_canonical_validated_64_64_member_declaration ... ok
-test declaration::test::mock_declare_aes_256_ctr_matches_production_signature_and_value_traits ... ok
-test declaration::test_predicates::admits_piece_geometry_form_admits_only_64_64_variants ... ok
-test declaration::test_predicates::admits_single_use_iv_form_admits_only_64_bit_public_unscoped_iv_on_encrypt ... ok
-test declaration::test_predicates::admits_piece_group_key_form_key_slot_form_and_key_custody_enforce_64_64_memory_only ... ok
+running 24 tests
+test error::test::refusal_kind_preserves_no_side_effect_guarantee_except_storage_failure ... ok
+test error::test::refusal_kind_maps_all_sixteen_variants_to_xa04_capability_and_non_bypass_recovery ... ok
+test error::test::closed_diagnostic_identifiers_render_distinct_canonical_names_and_display ... ok
+test error::test_coinciding_and_context::coinciding_store_roots_try_new_refuses_every_identical_root_pair ... ok
+test error::test_coinciding_and_context::coinciding_store_roots_canonicalizes_all_fifteen_distinct_pairs_and_formats_display ... ok
+test error::test_coinciding_and_context::store_root_setting_bijection_maps_all_six_roots_and_rejects_non_root_settings ... ok
+test error::test_coinciding_and_context::failure_context_try_new_refuses_setting_consent_item_mismatch ... ok
+test error::test_coinciding_and_context::failure_context_from_scope_derives_unscoped_and_setting_attributes_infallibly ... ok
+test error::test::closed_diagnostic_identifiers_and_parameterized_descriptors_order_strictly_ascending ... ok
+test error::test_coinciding_and_context::failure_context_try_new_refuses_setting_scope_mismatch ... ok
+test error::test_settings_error_diagnostics::construction_error_and_reason_render_diagnostics_link_source_and_recover_input ... ok
+test error::test_coinciding_and_context::failure_context_try_new_refuses_setting_store_root_mismatch ... ok
+test error::test_settings_error::settings_error_try_new_refuses_storage_table_id_mismatch_and_preserves_single_use_input ... ok
+test error::test_coinciding_and_context::failure_context_try_new_admits_coherent_and_empty_metadata_with_secret_free_display ... ok
+test error::test_single_use_and_causes::single_use_recovery_input_projects_kind_descriptor_and_secret_metadata ... ok
+test error::test_settings_error_diagnostics::settings_error_inspection_delegates_no_side_effect_and_opaque_storage_member_downcast ... ok
+test error::test_settings_error::settings_error_try_new_and_infallible_constructors_preserve_all_valid_variants ... ok
+test error::test_settings_error::settings_error_try_new_refuses_post_custody_storage_recovery_and_preserves_single_use_input ... ok
+test error::test_settings_error_diagnostics::settings_error_source_chain_and_diagnostics_preserve_inner_errors_without_secrets_or_bypass ... ok
+test error::test_single_use_and_causes::single_use_recovery_input_debug_and_display_emit_descriptors_without_payload_bytes ... ok
+test error::test_single_use_and_causes::single_use_recovery_input_equality_compares_bytes_in_test_and_rejects_cross_variant ... ok
+test error::test_single_use_and_causes::error_cause_projects_classification_partitions_local_vs_storage_and_renders_secret_free_display ... ok
+test error::test_settings_error::settings_error_try_new_refuses_zero_recovery_storage_refusal_and_preserves_single_use_input ... ok
+test error::test_settings_error_diagnostics::settings_error_consuming_extractors_recover_single_use_storage_and_parts_by_move ... ok
 
-test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
 

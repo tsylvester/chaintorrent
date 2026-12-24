@@ -1,10 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.45s
-   Doc-tests concrete_cipher_aes_256_ctr
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.19s
+   Doc-tests settings_catalogue
 
-running 2 tests
-test packages\concrete-cipher-aes-256-ctr\src\declaration\mod.rs - declaration::declare_aes_256_ctr (line 333) ... ok
-test packages\concrete-cipher-aes-256-ctr\src\declaration\interface.rs - declaration::interface::Aes256CtrDeclaration (line 104) ... ok
+running 4 tests
+test packages\settings-catalogue\src\error\interface_error.rs - error::interface_error::SettingsCatalogueError (line 397) ... ok
+test packages\settings-catalogue\src\error\interface_types.rs - error::interface_types::CoincidingStoreRootsPair (line 37) ... ok
+test packages\settings-catalogue\src\error\interface_types.rs - error::interface_types::SettingsCatalogueFailureContext (line 178) ... ok
+test packages\settings-catalogue\src\error\interface_identifiers.rs - error::interface_identifiers::SettingsCatalogueRefusalKind (line 54) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.02s
 
-all doctests ran in 2.03s; merged doctests compilation took 1.83s
+all doctests ran in 5.01s; merged doctests compilation took 4.84s

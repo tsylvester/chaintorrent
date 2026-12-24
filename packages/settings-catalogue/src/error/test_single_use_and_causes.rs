@@ -40,7 +40,7 @@ use super::mock::{
 };
 use super::test::assert_send_sync_static;
 
-/// Covers: XA-04, BRANCH-SINGLE-USE-RECOVERY-DESCRIPTOR-PROJECTIONS
+/// Covers: XA-04@v2, BRANCH-SINGLE-USE-RECOVERY-DESCRIPTOR-PROJECTIONS
 /// Contract: SettingsSingleUseRecoveryInput projects kind, descriptor, single_use_form_descriptor, secret_form, and custody_class without consuming self or reading raw payload bytes.
 /// Arrange: one public PresenceConfirmationNonce input, one secret-backed PresenceConfirmationNonce input, and one StoreRootMigrationTicket input.
 /// Act: inspect kind(), descriptor(), single_use_form_descriptor(), secret_form(), and custody_class() on each input.
@@ -148,7 +148,7 @@ fn single_use_recovery_input_projects_kind_descriptor_and_secret_metadata() {
     );
 } // single_use_recovery_input_projects_kind_descriptor_and_secret_metadata
 
-/// Covers: XA-04, BRANCH-SINGLE-USE-RECOVERY-DESCRIPTOR-ONLY-DEBUG-AND-DISPLAY
+/// Covers: XA-04@v2, BRANCH-SINGLE-USE-RECOVERY-DESCRIPTOR-ONLY-DEBUG-AND-DISPLAY
 /// Contract: SettingsSingleUseRecoveryInput Debug and Display delegate strictly to descriptor-only formatting without reading or emitting wrapped payload bytes.
 /// Arrange: a PresenceConfirmationNonce input carrying ASCII marker "NONCE_CANARY_BYTES" and a StoreRootMigrationTicket input carrying ASCII nonce bytes "TICKET_CANARY_BYTES_32_BYTES_001".
 /// Act: format both inputs via Debug and Display.
@@ -191,7 +191,7 @@ fn single_use_recovery_input_debug_and_display_emit_descriptors_without_payload_
     assert!(ticket_display.contains("SingleUseStorageCheckpointTicket"));
 } // single_use_recovery_input_debug_and_display_emit_descriptors_without_payload_bytes
 
-/// Covers: XA-04, BRANCH-SINGLE-USE-RECOVERY-EQUALITY
+/// Covers: XA-04@v2, BRANCH-SINGLE-USE-RECOVERY-EQUALITY
 /// Contract: SettingsSingleUseRecoveryInput PartialEq/Eq compares wrapped payloads in constant time under test/test-support and returns false across distinct variants.
 /// Arrange: two identical PresenceConfirmationNonce inputs, one nonce with different payload bytes, two identical StoreRootMigrationTicket inputs, and one ticket with different nonce bytes.
 /// Act: compare matching, byte-divergent, and cross-variant pairs with PartialEq.
@@ -247,7 +247,7 @@ fn single_use_recovery_input_equality_compares_bytes_in_test_and_rejects_cross_v
     assert!(!cross_right_eq);
 } // single_use_recovery_input_equality_compares_bytes_in_test_and_rejects_cross_variant
 
-/// Covers: ST-03, ST-08, XA-04, BRANCH-CAUSE-PROJECTIONS-CLASSIFY-AND-SECRET-FREE-DISPLAY
+/// Covers: ST-03, ST-08, XA-04@v2, BRANCH-CAUSE-PROJECTIONS-CLASSIFY-AND-SECRET-FREE-DISPLAY
 /// Contract: every one of the fifteen SettingsLocalRefusalCause variants and sixteen SettingsCatalogueErrorCause variants projects kind, capability, recovery_action, declaration_error, storage_error, partitions cleanly via classify_cause / into_cause, compares accurately, and formats secret-free Display text.
 /// Arrange: all fifteen SettingsLocalRefusalCause variants plus a Storage cause carrying boxed StorageError.
 /// Act: widen each local cause via into_cause, inspect kind/capability/recovery_action/declaration_error/storage_error/Display, narrow back via classify_cause, and verify Storage cause classification and equality.

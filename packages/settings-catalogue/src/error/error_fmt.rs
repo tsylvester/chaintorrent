@@ -10,15 +10,16 @@ use super::interface::{
 
 impl Debug for SettingsCatalogueError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let state = &*self.state;
         f.debug_struct("SettingsCatalogueError")
             .field("kind", &self.kind().name())
             .field("capability", &self.capability().name())
             .field("recovery_action", &self.recovery_action().name())
-            .field("cause", &self.cause)
-            .field("context", &self.context)
+            .field("cause", &state.cause)
+            .field("context", &state.context)
             .field(
                 "unconsumed_single_use_input",
-                &self.unconsumed_single_use_input,
+                &state.unconsumed_single_use_input,
             )
             .finish()
     }
@@ -26,18 +27,19 @@ impl Debug for SettingsCatalogueError {
 
 impl Display for SettingsCatalogueError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let state = &*self.state;
         write!(
             f,
             "settings catalogue error (kind={}, capability={}, recovery_action={}): {}",
             self.kind().name(),
             self.capability().name(),
             self.recovery_action().name(),
-            self.cause
+            state.cause
         )?;
-        if let Some(context) = &self.context {
+        if let Some(context) = &state.context {
             write!(f, " [context={context}]")?;
         }
-        if let Some(input) = &self.unconsumed_single_use_input {
+        if let Some(input) = &state.unconsumed_single_use_input {
             write!(f, " [unconsumed_single_use_input={input}]")?;
         }
         Ok(())
@@ -46,7 +48,7 @@ impl Display for SettingsCatalogueError {
 
 impl Error for SettingsCatalogueError {
     fn source(&self) -> OptionalStdErrorSource<'_> {
-        match &self.cause {
+        match &self.state.cause {
             SettingsCatalogueErrorCause::Storage { source, .. } => Some(source.as_ref()),
             SettingsCatalogueErrorCause::DeclarationValidation { source } => Some(source),
             SettingsCatalogueErrorCause::ProtocolFixedOverride { .. }
@@ -69,9 +71,11 @@ impl Error for SettingsCatalogueError {
 
 impl PartialEq for SettingsCatalogueError {
     fn eq(&self, other: &Self) -> bool {
-        self.cause == other.cause
-            && self.context == other.context
-            && self.unconsumed_single_use_input == other.unconsumed_single_use_input
+        let lhs = &*self.state;
+        let rhs = &*other.state;
+        lhs.cause == rhs.cause
+            && lhs.context == rhs.context
+            && lhs.unconsumed_single_use_input == rhs.unconsumed_single_use_input
     }
 }
 

@@ -35,7 +35,7 @@ use super::mock::{
 };
 use super::test::assert_send_sync_static;
 
-/// Covers: ST-03, XA-04, BRANCH-ERROR-TRY-NEW-STORAGE-TABLE-MISMATCH
+/// Covers: ST-03, XA-04@v2, BRANCH-ERROR-TRY-NEW-STORAGE-TABLE-MISMATCH
 /// Contract: SettingsCatalogueError::try_new refuses contradictory Storage cause table_id vs context table_id while preserving any supplied single-use input intact by move.
 /// Arrange: Storage cause attributed to StorageTableId::Settings, context attributed to StorageTableId::ConsentTrace, and a PresenceConfirmationNonce recovery input.
 /// Act: invoke SettingsCatalogueError::try_new on the mismatched parameter bundle.
@@ -78,7 +78,7 @@ fn settings_error_try_new_refuses_storage_table_id_mismatch_and_preserves_single
     assert_eq!(result, Err(expected));
 } // settings_error_try_new_refuses_storage_table_id_mismatch_and_preserves_single_use_input
 
-/// Covers: ST-03, XA-04, BRANCH-ERROR-TRY-NEW-POST-CUSTODY-STORAGE-RECOVERY-FORBIDDEN
+/// Covers: ST-03, XA-04@v2, BRANCH-ERROR-TRY-NEW-POST-CUSTODY-STORAGE-RECOVERY-FORBIDDEN
 /// Contract: SettingsCatalogueError::try_new refuses attaching an unconsumed single-use input to a SettledPostEffectFailure or AmbiguousInFlightFailure StorageError while preserving the input by move.
 /// Arrange: SettledPostEffectFailure and AmbiguousInFlightFailure StorageError causes paired with coherent context and move-only recovery inputs.
 /// Act: call SettingsCatalogueError::try_new on both parameter bundles.
@@ -148,7 +148,7 @@ fn settings_error_try_new_refuses_post_custody_storage_recovery_and_preserves_si
     assert_eq!(ambiguous_result, Err(expected_ambiguous));
 } // settings_error_try_new_refuses_post_custody_storage_recovery_and_preserves_single_use_input
 
-/// Covers: ST-03, XA-04, BRANCH-ERROR-TRY-NEW-ZERO-RECOVERY-STORAGE-REFUSAL-FORBIDDEN
+/// Covers: ST-03, XA-04@v2, BRANCH-ERROR-TRY-NEW-ZERO-RECOVERY-STORAGE-REFUSAL-FORBIDDEN
 /// Contract: SettingsCatalogueError::try_new refuses attaching a single-use input to a pre-custody StorageError whose StorageRefusalKind is ReplayedFailure or AlreadyClaimedSingleUseOutput while preserving the input intact by move.
 /// Arrange: ReplayedFailure and AlreadyClaimedSingleUseOutput StorageError values paired with ValueRefusal disposition, coherent context, and move-only recovery inputs.
 /// Act: invoke SettingsCatalogueError::try_new on both parameter bundles.
@@ -223,11 +223,11 @@ fn settings_error_try_new_refuses_zero_recovery_storage_refusal_and_preserves_si
     assert_eq!(claimed_result, Err(expected_claimed));
 } // settings_error_try_new_refuses_zero_recovery_storage_refusal_and_preserves_single_use_input
 
-/// Covers: ST-03, ST-08, XA-04, BRANCH-ERROR-TRY-NEW-VALID-AND-INFALLIBLE-CONSTRUCTORS
-/// Contract: try_new, from_local_refusal, from_storage, and from_pre_custody_storage construct uniquely owned thread-safe SettingsCatalogueError instances with exact table attribution and single-use recovery preservation.
+/// Covers: ST-03, ST-08, XA-04@v2, BRANCH-ERROR-TRY-NEW-VALID-AND-INFALLIBLE-CONSTRUCTORS@v2
+/// Contract: try_new, from_local_refusal, from_storage, and from_pre_custody_storage construct uniquely owned, pointer-sized (Box<SettingsCatalogueErrorState>, size_of == size_of::<Box<()>>() <= 64) thread-safe SettingsCatalogueError instances with exact table attribution and single-use recovery preservation.
 /// Arrange: valid parameter bundles for try_new, from_local_refusal, from_storage, and both Member and Refusal arms of from_pre_custody_storage.
-/// Act: construct SettingsCatalogueError via all four constructors and compare against expected whole errors.
-/// Assert: every constructor produces the exact expected SettingsCatalogueError, from_storage derives table_id from context with None single-use input, and from_pre_custody_storage preserves recovery inputs on both Member and Refusal arms.
+/// Act: measure size_of::<SettingsCatalogueError>() and Result<(), SettingsCatalogueError>, construct SettingsCatalogueError via all four constructors, and compare against expected whole errors.
+/// Assert: SettingsCatalogueError is pointer-sized (== size_of::<Box<()>>() == size_of::<usize>() <= 64) and Result<(), SettingsCatalogueError> is <= 64 bytes, every constructor produces the exact expected SettingsCatalogueError, from_storage derives table_id from context with None single-use input, and from_pre_custody_storage preserves recovery inputs on both Member and Refusal arms.
 #[test]
 fn settings_error_try_new_and_infallible_constructors_preserve_all_valid_variants() {
     // Arrange
@@ -330,6 +330,8 @@ fn settings_error_try_new_and_infallible_constructors_preserve_all_valid_variant
         });
 
     // Act
+    let error_size = std::mem::size_of::<SettingsCatalogueError>();
+    let result_size = std::mem::size_of::<Result<(), SettingsCatalogueError>>();
     let from_try_new =
         SettingsCatalogueError::try_new(try_new_params).expect("valid local refusal constructs");
     let from_local = SettingsCatalogueError::from_local_refusal(local_params);
@@ -360,6 +362,10 @@ fn settings_error_try_new_and_infallible_constructors_preserve_all_valid_variant
     };
 
     // Assert
+    assert_eq!(error_size, std::mem::size_of::<Box<()>>());
+    assert_eq!(error_size, std::mem::size_of::<usize>());
+    assert!(error_size <= 64);
+    assert!(result_size <= 64);
     assert_eq!(from_try_new, from_local);
     assert_eq!(from_storage_default.unconsumed_single_use_input(), None);
     assert_eq!(from_storage_explicit, expected_storage_explicit);

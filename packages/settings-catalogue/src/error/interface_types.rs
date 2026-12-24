@@ -176,7 +176,7 @@ pub struct ScopedSettingsCatalogueFailureContextParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: ST-03, XA-04, BRANCH-FAILURE-CONTEXT-INFALLIBLE-FROM-SCOPE, BRANCH-FAILURE-CONTEXT-VALID
+/// // Covers: ST-03, XA-04@v2, BRANCH-FAILURE-CONTEXT-INFALLIBLE-FROM-SCOPE, BRANCH-FAILURE-CONTEXT-VALID
 /// // Contract: SettingsCatalogueFailureContext::from_scope derives coherent setting scope, linked consent item, and store root directly and formats secret-free Display text.
 /// // Arrange: ScopedSettingsCatalogueFailureContextParams pinned to SettingIdentifier::PlaintextCasRoot on SettingsSurfaceIdentifier::Cli and StorageTableId::Settings.
 /// // Act: construct via from_scope, read accessors, and format via Display.

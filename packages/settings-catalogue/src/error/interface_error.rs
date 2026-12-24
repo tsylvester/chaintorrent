@@ -387,17 +387,19 @@ pub struct SettingsCatalogueErrorParts {
     pub unconsumed_single_use_input: Option<SettingsSingleUseRecoveryInput>,
 }
 
-/// Uniquely owned, secret-free (`!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc` or `Rc`) primary error
-/// exported by `settings-catalogue` (`ST-03`, `ST-08`, `XA-04`).
+/// Uniquely owned, pointer-sized, secret-free (`!Clone`, `!Copy`, `Send + Sync + 'static`,
+/// `std::mem::size_of::<SettingsCatalogueError>() == std::mem::size_of::<usize>()`, strictly `< 128` bytes,
+/// zero `Arc` or `Rc`) primary error exported by `settings-catalogue` behind uniquely owned
+/// `Box<SettingsCatalogueErrorState>` storage (`ST-03`, `ST-08`, `XA-04@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: ST-03, ST-08, XA-04, BRANCH-ERROR-TRY-NEW-VALID-AND-INFALLIBLE-CONSTRUCTORS, BRANCH-ERROR-INSPECTION-NO-SIDE-EFFECT-AND-STORAGE-DOWNCAST, BRANCH-ERROR-SOURCE-CHAIN-AND-SECRET-FREE-DIAGNOSTICS, BRANCH-ERROR-CONSUMING-RECOVERY-AND-PARTS
-/// // Contract: SettingsCatalogueError::from_local_refusal constructs a uniquely owned pre-effect refusal preserving single-use recovery inputs by move, rendering secret-free XA-04 diagnostics, and extracting recovery inputs via into_unconsumed_single_use_input.
+/// // Covers: ST-03, ST-08, XA-04@v2, BRANCH-ERROR-TRY-NEW-VALID-AND-INFALLIBLE-CONSTRUCTORS@v2, BRANCH-ERROR-INSPECTION-NO-SIDE-EFFECT-AND-STORAGE-DOWNCAST@v2, BRANCH-ERROR-SOURCE-CHAIN-AND-SECRET-FREE-DIAGNOSTICS, BRANCH-ERROR-CONSUMING-RECOVERY-AND-PARTS@v2
+/// // Contract: SettingsCatalogueError::from_local_refusal constructs a uniquely owned pointer-sized pre-effect refusal behind Box<SettingsCatalogueErrorState> preserving single-use recovery inputs by move, rendering secret-free XA-04 diagnostics, and extracting recovery inputs via into_unconsumed_single_use_input.
 /// // Arrange: a ForbiddenSetting local refusal cause and a 16-byte PublicUnscoped PresenceConfirmationNonce SingleUseWrapper carrying marker bytes.
-/// // Act: construct via from_local_refusal, inspect capability, recovery_action, no-side-effect flag, Display text, and extract the single-use input by move.
-/// // Assert: classifications match (SettingsAdmission, RemoveForbiddenSetting, true), Display omits raw marker bytes, and into_unconsumed_single_use_input recovers the exact PresenceConfirmationNonce input.
+/// // Act: measure size_of::<SettingsCatalogueError>(), construct via from_local_refusal, inspect capability, recovery_action, no-side-effect flag, Display text, and extract the single-use input by move.
+/// // Assert: size_of::<SettingsCatalogueError>() equals size_of::<usize>() (<= 64 bytes), classifications match (SettingsAdmission, RemoveForbiddenSetting, true), Display omits raw marker bytes, and into_unconsumed_single_use_input recovers the exact PresenceConfirmationNonce input.
 /// use boundary_wrappers::single_use_wrapper::{
 ///     PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
 ///     SingleUseWrapperConstructorParams,
@@ -428,6 +430,7 @@ pub struct SettingsCatalogueErrorParts {
 /// });
 ///
 /// // Act
+/// let error_size = std::mem::size_of::<SettingsCatalogueError>();
 /// let capability = error.capability();
 /// let action = error.recovery_action();
 /// let no_side_effect = error.preserves_no_side_effect_guarantee();
@@ -435,6 +438,8 @@ pub struct SettingsCatalogueErrorParts {
 /// let recovered = error.into_unconsumed_single_use_input();
 ///
 /// // Assert
+/// assert_eq!(error_size, std::mem::size_of::<usize>());
+/// assert!(error_size <= 64);
 /// assert_eq!(capability, SettingsCapabilityKind::SettingsAdmission);
 /// assert_eq!(action, SettingsRecoveryAction::RemoveForbiddenSetting);
 /// assert!(no_side_effect);
@@ -447,6 +452,12 @@ pub struct SettingsCatalogueErrorParts {
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 pub struct SettingsCatalogueError {
+    pub(super) state: Box<SettingsCatalogueErrorState>,
+}
+
+/// Private heap-allocated state sealed behind uniquely owned `Box<SettingsCatalogueErrorState>` so
+/// [`SettingsCatalogueError`] remains pointer-sized (`< 128` bytes).
+pub(super) struct SettingsCatalogueErrorState {
     pub(super) cause: SettingsCatalogueErrorCause,
     pub(super) context: Option<SettingsCatalogueFailureContext>,
     pub(super) unconsumed_single_use_input: Option<SettingsSingleUseRecoveryInput>,

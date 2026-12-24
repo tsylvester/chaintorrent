@@ -1,12 +1,13 @@
 //! Uniquely owned, secret-free `SettingsCatalogueError`, closed `XA-04` capability and non-bypass recovery-action classifications, validated coinciding `ST-02` store-root pairs, optional transactional failure context, pre-effect single-use recovery, and preserved inner `StorageError` chains over [`crate::declaration`], [`boundary_wrappers::idempotency_primitives`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`storage_port::declaration`], and [`storage_port::error`].
 //!
 //! This shared-intake error folder sits immediately above [`crate::declaration`] inside `settings-catalogue` with zero sibling-folder dependencies beyond [`crate::declaration`] and zero process-boundary, `canonical-codec`, algebraic-capability, concrete, or adapter dependencies.
-//! It owns the typed failure surface consumed by sibling `settings-catalogue` folders (`admission`, `document_codec`, `catalogue`) and downstream callers (`apps/installer`, `apps/daemon`, `apps/cli`, `apps/desktop`, `shells/vscode-extension`) so every invalid setting, protocol-fixed override, coinciding `ST-02` store root, specification-forbidden setting, `XA-02` control-principal or local-presence refusal, `PCN-CACHE-ONLY-MODE` conflict, reserved unavailable `account-link` edit attempt, secret-bearing or over-ceiling document intake failure, backup/migration refusal, or underlying `storage-port` refusal surfaces intact as a uniquely owned `!Clone`, `!Copy`, `Send + Sync + 'static` value (zero `Arc` or `Rc`) that identifies the failed capability and a safe non-bypass recovery action without exposing secret bytes or suggesting insecure bypasses.
+//! It owns the typed failure surface consumed by sibling `settings-catalogue` folders (`admission`, `document_codec`, `catalogue`) and downstream callers (`apps/installer`, `apps/daemon`, `apps/cli`, `apps/desktop`, `shells/vscode-extension`) so every invalid setting, protocol-fixed override, coinciding `ST-02` store root, specification-forbidden setting, `XA-02` control-principal or local-presence refusal, `PCN-CACHE-ONLY-MODE` conflict, reserved unavailable `account-link` edit attempt, secret-bearing or over-ceiling document intake failure, backup/migration refusal, or underlying `storage-port` refusal surfaces intact as a uniquely owned, pointer-sized (`std::mem::size_of::<SettingsCatalogueError>() == std::mem::size_of::<usize>()`, strictly `< 128` bytes), `!Clone`, `!Copy`, `Send + Sync + 'static` value (zero `Arc` or `Rc`).
+//! Every surfaced error identifies the failed capability and a safe non-bypass recovery action without exposing secret bytes or suggesting insecure bypasses.
 //!
 //! Requirements:
 //! - `ST-03`
 //! - `ST-08`
-//! - `XA-04`
+//! - `XA-04@v2`
 //!
 //! Architectural surface and owned types (zero production `Default` implementations; zero raw secret, key, seed, or credential bytes; zero error codes; zero wildcard match arms over closed sets):
 //! - Named signature borrow and return aliases (`interface.rs`, keeping composed generics and trait objects out of function signatures):
@@ -75,8 +76,10 @@
 //! - Construction validation error `SettingsErrorConstructionReason` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`) and move-only recovery wrapper `SettingsErrorConstructionError` (`!Clone`, `!Copy`, `Send + Sync + 'static`, `Debug`, `Display`, `std::error::Error`, `PartialEq`, `Eq`):
 //!   - `SettingsErrorConstructionReason` enumerates `IdenticalStoreRootsInCollisionPair { root: StorageRootIdentifier }`, `SettingScopeMismatch { setting: SettingIdentifier, expected_scope: SettingScopeIdentifier, provided_scope: SettingScopeIdentifier }`, `SettingConsentItemMismatch { setting: SettingIdentifier, expected_consent_item: Option<ConsentItemIdentifier>, provided_consent_item: ConsentItemIdentifier }`, `SettingStoreRootMismatch { setting: SettingIdentifier, expected_store_root: Option<StorageRootIdentifier>, provided_store_root: StorageRootIdentifier }`, `StorageTableIdMismatch { cause_table_id: StorageTableId, context_table_id: StorageTableId }`, `UnconsumedInputDisallowedForStorageDisposition { disposition: StorageDisposition }`, and `UnconsumedInputDisallowedForStorageRefusalKind { refusal_kind: StorageRefusalKind }`.
 //!   - `SettingsErrorConstructionError` holds private `reason: SettingsErrorConstructionReason` and `unconsumed_single_use_input: Option<SettingsSingleUseRecoveryInput>`, preserving any handed single-use input intact by move when `SettingsCatalogueError::try_new` rejects an inconsistent parameter bundle, exposing `reason(&self) -> &SettingsErrorConstructionReason`, `unconsumed_single_use_input(&self) -> Option<&SettingsSingleUseRecoveryInput>`, consuming `into_unconsumed_single_use_input(self) -> Option<SettingsSingleUseRecoveryInput>`, descriptor-only `Debug`/`Display`, and `Error::source` returning `Some(&self.reason)`.
-//! - Uniquely owned, secret-free primary error `SettingsCatalogueError` (`!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc` or `Rc`, `Debug`, `Display`, `std::error::Error`, `PartialEq`, `Eq`):
-//!   - Keeps private `cause: SettingsCatalogueErrorCause`, `context: Option<SettingsCatalogueFailureContext>`, and `unconsumed_single_use_input: Option<SettingsSingleUseRecoveryInput>`.
+//! - Uniquely owned, pointer-sized, secret-free primary error `SettingsCatalogueError` (`!Clone`, `!Copy`, `Send + Sync + 'static`, `std::mem::size_of::<SettingsCatalogueError>() == std::mem::size_of::<usize>()`, strictly `< 128` bytes, zero `Arc` or `Rc`, `Debug`, `Display`, `std::error::Error`, `PartialEq`, `Eq`):
+//!   - Keeps private `state: Box<SettingsCatalogueErrorState>` sealing private `SettingsCatalogueErrorState { cause: SettingsCatalogueErrorCause, context: Option<SettingsCatalogueFailureContext>, unconsumed_single_use_input: Option<SettingsSingleUseRecoveryInput> }` behind a uniquely owned `Box`.
+//!     Heap-allocating `SettingsCatalogueErrorState` inside uniquely owned `Box<SettingsCatalogueErrorState>` keeps `SettingsCatalogueError` pointer-sized (`< 128` bytes) so every direct two-arm `Result<_, SettingsCatalogueError>` return across sibling `settings-catalogue` folders (`admission`, `document_codec`, `catalogue`) and downstream callers satisfies `clippy::result_large_err` without per-function return wrappers, outer `Box<SettingsCatalogueError>` wrapping, source-level lint suppressions, or `Arc`/`Rc` reference sharing (`XA-04@v2`).
+//!     Built-in `Box` place dereferencing (`&*self.state` on shared borrows and `*self.state` on consuming moves) preserves every public type, constructor, `const fn` inspection signature, by-value single-use move recovery, and drop-time `SingleUseWrapper`/`SingleUseStorageCheckpointTicket` zeroization unchanged.
 //!   - Pairs boundary validation `SettingsCatalogueError::try_new(params: SettingsCatalogueErrorConstructorParams) -> SettingsCatalogueErrorTryNewReturn` with infallible typed-params constructors making every valid production error state reachable without `try_new`, `unwrap`, `expect`, `panic!`, or field backfilling:
 //!     - `SettingsCatalogueError::from_local_refusal(params: LocalRefusalSettingsErrorParams) -> SettingsCatalogueError` (`LocalRefusalSettingsErrorParams { pub cause: SettingsLocalRefusalCause, pub context: Option<SettingsCatalogueFailureContext>, pub unconsumed_single_use_input: Option<SettingsSingleUseRecoveryInput> }`), widening `params.cause` via `SettingsLocalRefusalCause::into_cause` and carrying any validated context and pre-effect single-use recovery input across all fifteen local refusal causes (including `DeclarationValidation`).
 //!     - `SettingsCatalogueError::from_storage(params: StorageSettingsErrorParams) -> SettingsCatalogueError` (`StorageSettingsErrorParams { pub source: StorageError, pub context: Option<SettingsCatalogueFailureContext> }`), deriving `table_id: params.context.as_ref().and_then(SettingsCatalogueFailureContext::table_id)` directly from `context` so table attribution agrees by construction, boxing `params.source` unchanged, and binding `unconsumed_single_use_input: None` as required by the zero-recovery storage invariant.
@@ -178,22 +181,23 @@
 //!   Decision: rejects attaching an unconsumed single-use input to a zero-recovery storage refusal while preserving `params.unconsumed_single_use_input` intact by move inside `SettingsErrorConstructionError`.
 //!   Dependency: `StorageError::refusal_kind` and `StorageRefusalKind::forbids_unconsumed_single_use_recovery` from [`storage_port::error`].
 //!   Outcome: returns `Err(SettingsErrorConstructionError)` with `SettingsErrorConstructionReason::UnconsumedInputDisallowedForStorageRefusalKind { refusal_kind }`.
-//! - `BRANCH-ERROR-TRY-NEW-VALID-AND-INFALLIBLE-CONSTRUCTORS`: Condition: `SettingsCatalogueError::try_new(params)` receives coherent `(cause, context, unconsumed_single_use_input)`, or infallible `from_local_refusal(params: LocalRefusalSettingsErrorParams)`, `from_storage(params: StorageSettingsErrorParams)`, or `from_pre_custody_storage(params: PreCustodyStorageSettingsErrorParams)` is called.
-//!   Decision: constructs uniquely owned `!Clone`, `!Copy`, `Send + Sync + 'static` `SettingsCatalogueError` with zero runtime panics and zero field backfilling—widening `SettingsLocalRefusalCause::into_cause` on `from_local_refusal`, deriving `table_id` from `params.context.as_ref().and_then(SettingsCatalogueFailureContext::table_id)` while boxing `StorageError` unchanged and binding `unconsumed_single_use_input: None` on `from_storage`, and building a guaranteed pre-custody recoverable `StorageError` via `StorageError::from_pre_custody_member` or `StorageError::from_pre_custody_refusal` on `from_pre_custody_storage`.
+//! - `BRANCH-ERROR-TRY-NEW-VALID-AND-INFALLIBLE-CONSTRUCTORS@v2`: Condition: `SettingsCatalogueError::try_new(params)` receives coherent `(cause, context, unconsumed_single_use_input)`, or infallible `from_local_refusal(params: LocalRefusalSettingsErrorParams)`, `from_storage(params: StorageSettingsErrorParams)`, or `from_pre_custody_storage(params: PreCustodyStorageSettingsErrorParams)` is called.
+//!   Decision: `try_new`, `from_local_refusal`, `from_storage`, and `from_pre_custody_storage` box `(cause, context, unconsumed_single_use_input)` inside uniquely owned `Box<SettingsCatalogueErrorState>` (zero `Arc` or `Rc`) so `std::mem::size_of::<SettingsCatalogueError>() == std::mem::size_of::<usize>()` (`< 128` bytes, satisfying `clippy::result_large_err` on direct `Result<_, SettingsCatalogueError>` returns) with zero runtime panics and zero field backfilling.
+//!   Widens `SettingsLocalRefusalCause::into_cause` on `from_local_refusal`, derives `table_id` from `params.context.as_ref().and_then(SettingsCatalogueFailureContext::table_id)` while boxing `StorageError` unchanged and binding `unconsumed_single_use_input: None` on `from_storage`, and builds a guaranteed pre-custody recoverable `StorageError` via `StorageError::from_pre_custody_member` or `StorageError::from_pre_custody_refusal` on `from_pre_custody_storage`.
 //!   Dependency: `SettingsLocalRefusalCause::into_cause`, `SettingsCatalogueFailureContext::table_id`, and `StorageError::{from_pre_custody_member, from_pre_custody_refusal}` from [`storage_port::error`].
-//!   Outcome: returns `Ok(SettingsCatalogueError)` or `SettingsCatalogueError`.
-//! - `BRANCH-ERROR-INSPECTION-NO-SIDE-EFFECT-AND-STORAGE-DOWNCAST`: Condition: `SettingsCatalogueError` is inspected via `kind`, `capability`, `recovery_action`, `preserves_no_side_effect_guarantee`, `cause`, `context`, `declaration_error`, `storage_error`, `storage_disposition`, `downcast_storage_member_source::<M>()`, `unconsumed_single_use_input`, or `has_unconsumed_single_use_inputs`.
-//!   Decision: delegates classification and inner references to `SettingsCatalogueErrorCause`, returns `true` for pre-effect refusal kinds and `!source.disposition().effect_may_have_occurred()` for `Storage`, delegates opaque member downcasting to `StorageError::downcast_member_source::<M>()`, and checks single-use recovery presence across both direct `unconsumed_single_use_input` and `StorageError::has_unconsumed_single_use_inputs`.
+//!   Outcome: returns pointer-sized `Ok(SettingsCatalogueError)` or `SettingsCatalogueError` (`std::mem::size_of::<SettingsCatalogueError>() == std::mem::size_of::<usize>()`).
+//! - `BRANCH-ERROR-INSPECTION-NO-SIDE-EFFECT-AND-STORAGE-DOWNCAST@v2`: Condition: `std::mem::size_of::<SettingsCatalogueError>()` is measured, or `SettingsCatalogueError` is inspected via `kind`, `capability`, `recovery_action`, `preserves_no_side_effect_guarantee`, `cause`, `context`, `declaration_error`, `storage_error`, `storage_disposition`, `downcast_storage_member_source::<M>()`, `unconsumed_single_use_input`, or `has_unconsumed_single_use_inputs`.
+//!   Decision: non-consuming inspectors borrow `&*self.state` through `Box<SettingsCatalogueErrorState>` preserving every `const fn` signature unchanged while delegating classification and inner references to `SettingsCatalogueErrorCause`, returning `true` for pre-effect refusal kinds and `!source.disposition().effect_may_have_occurred()` for `Storage`, delegating opaque member downcasting to `StorageError::downcast_member_source::<M>()`, and checking single-use recovery presence across both direct `unconsumed_single_use_input` and `StorageError::has_unconsumed_single_use_inputs`.
 //!   Dependency: `SettingsCatalogueErrorCause::{kind, capability, recovery_action, declaration_error, storage_error}`, `StorageError::{disposition, downcast_member_source, has_unconsumed_single_use_inputs}`, and `StorageDisposition::effect_may_have_occurred` from [`storage_port::error`].
-//!   Outcome: returns the requested typed classification, borrowed reference, downcast `Option<&M>`, or `bool`.
+//!   Outcome: confirms pointer-sized `SettingsCatalogueError` footprint (`std::mem::size_of::<SettingsCatalogueError>() == std::mem::size_of::<usize>()`) and returns the requested typed classification, borrowed reference, downcast `Option<&M>`, or `bool`.
 //! - `BRANCH-ERROR-SOURCE-CHAIN-AND-SECRET-FREE-DIAGNOSTICS`: Condition: `SettingsCatalogueError` is inspected via `std::error::Error::source` or formatted via `std::fmt::Debug` or `std::fmt::Display`.
 //!   Decision: `Error::source` returns `Some(source.as_ref())` on `Storage` (preserving `StorageError` unchanged), `Some(source)` on `DeclarationValidation`, and `None` on all other local refusal causes; `Debug` and `Display` format `kind`, `capability`, `recovery_action`, cause details, optional context, and descriptor-only single-use summary without reading raw secrets or suggesting insecure bypasses (`ST-03`, `ST-08`, `XA-04`).
 //!   Dependency: `SettingsCatalogueErrorCause::{kind, capability, recovery_action, fmt}`, `SettingsCatalogueFailureContext::fmt`, and `SettingsSingleUseRecoveryInput::fmt`.
 //!   Outcome: returns `OptionalStdErrorSource<'_>` or writes secret-free `XA-04` diagnostic output and returns `std::fmt::Result`.
-//! - `BRANCH-ERROR-CONSUMING-RECOVERY-AND-PARTS`: Condition: `SettingsCatalogueError` is consumed via `into_unconsumed_single_use_input(self)`, `into_storage_error(self)`, or `into_parts(self)`.
-//!   Decision: moves out `self.unconsumed_single_use_input`, unboxes owned `StorageError` (`Some(*source)` on `Storage` and `None` on all other causes), or moves all three fields into `SettingsCatalogueErrorParts` without cloning or losing single-use custody.
+//! - `BRANCH-ERROR-CONSUMING-RECOVERY-AND-PARTS@v2`: Condition: `SettingsCatalogueError` is consumed via `into_unconsumed_single_use_input(self)`, `into_storage_error(self)`, or `into_parts(self)`, or dropped unrecovered.
+//!   Decision: consuming `self` by value unboxes `*self.state` from `Box<SettingsCatalogueErrorState>` to move out `unconsumed_single_use_input`, unboxed owned `StorageError` (`Some(*source)` on `Storage` and `None` on all other causes), or all three fields into `SettingsCatalogueErrorParts` without cloning or losing single-use custody, and dropping an unrecovered `SettingsCatalogueError` drops `Box<SettingsCatalogueErrorState>` so carried `SingleUseWrapper` and `SingleUseStorageCheckpointTicket` buffers zeroize in place.
 //!   Dependency: none.
-//!   Outcome: returns `Option<SettingsSingleUseRecoveryInput>`, `Option<StorageError>`, or `SettingsCatalogueErrorParts`.
+//!   Outcome: returns `Option<SettingsSingleUseRecoveryInput>`, `Option<StorageError>`, or `SettingsCatalogueErrorParts`, or drops `Box<SettingsCatalogueErrorState>` zeroizing carried single-use buffers in place.
 //! - `BRANCH-CONSTRUCTION-ERROR-DIAGNOSTICS-SOURCE-AND-RECOVERY`: Condition: `SettingsErrorConstructionReason` or `SettingsErrorConstructionError` is inspected via `reason`, `unconsumed_single_use_input`, `std::error::Error::source`, `Debug`, `Display`, or `PartialEq`, or consumed via `into_unconsumed_single_use_input`.
 //!   Decision: formats secret-free diagnostics from canonical identifier `.name()` spellings alone, returns `Some(&self.reason)` from `SettingsErrorConstructionError::source` and `None` from `SettingsErrorConstructionReason::source`, compares `reason` and single-use input via `SettingsSingleUseRecoveryInput::eq`, and moves out any rejected `SettingsSingleUseRecoveryInput` intact.
 //!   Dependency: `SettingsSingleUseRecoveryInput::{fmt, eq}` and identifier `.name()` methods from [`crate::declaration`], [`storage_port::declaration`], and [`storage_port::error`].
@@ -228,6 +232,8 @@ use std::error::Error;
 use storage_port::error::{StorageDisposition, StorageError};
 
 use crate::declaration::SettingsDeclarationError;
+
+use self::interface_error::SettingsCatalogueErrorState;
 
 pub use self::interface::{
     CacheOnlyConflictKind, CoincidingStoreRootsPair, CoincidingStoreRootsPairConstructorParams,
@@ -313,9 +319,11 @@ impl SettingsCatalogueError {
         }
 
         Ok(Self {
-            cause: params.cause,
-            context: params.context,
-            unconsumed_single_use_input: params.unconsumed_single_use_input,
+            state: Box::new(SettingsCatalogueErrorState {
+                cause: params.cause,
+                context: params.context,
+                unconsumed_single_use_input: params.unconsumed_single_use_input,
+            }),
         })
     }
 
@@ -323,9 +331,11 @@ impl SettingsCatalogueError {
     #[must_use]
     pub fn from_local_refusal(params: LocalRefusalSettingsErrorParams) -> Self {
         Self {
-            cause: params.cause.into_cause(),
-            context: params.context,
-            unconsumed_single_use_input: params.unconsumed_single_use_input,
+            state: Box::new(SettingsCatalogueErrorState {
+                cause: params.cause.into_cause(),
+                context: params.context,
+                unconsumed_single_use_input: params.unconsumed_single_use_input,
+            }),
         }
     }
 
@@ -338,12 +348,14 @@ impl SettingsCatalogueError {
             .as_ref()
             .and_then(SettingsCatalogueFailureContext::table_id);
         Self {
-            cause: SettingsCatalogueErrorCause::Storage {
-                table_id,
-                source: Box::new(params.source),
-            },
-            context: params.context,
-            unconsumed_single_use_input: None,
+            state: Box::new(SettingsCatalogueErrorState {
+                cause: SettingsCatalogueErrorCause::Storage {
+                    table_id,
+                    source: Box::new(params.source),
+                },
+                context: params.context,
+                unconsumed_single_use_input: None,
+            }),
         }
     }
 
@@ -364,37 +376,42 @@ impl SettingsCatalogueError {
             }
         };
         Self {
-            cause: SettingsCatalogueErrorCause::Storage {
-                table_id,
-                source: Box::new(source),
-            },
-            context: params.context,
-            unconsumed_single_use_input: params.unconsumed_single_use_input,
+            state: Box::new(SettingsCatalogueErrorState {
+                cause: SettingsCatalogueErrorCause::Storage {
+                    table_id,
+                    source: Box::new(source),
+                },
+                context: params.context,
+                unconsumed_single_use_input: params.unconsumed_single_use_input,
+            }),
         }
     }
 
     /// Projects the closed top-level [`SettingsCatalogueRefusalKind`].
     #[must_use]
     pub const fn kind(&self) -> SettingsCatalogueRefusalKind {
-        self.cause.kind()
+        let state = &*self.state;
+        state.cause.kind()
     }
 
     /// Projects the failed `XA-04` [`SettingsCapabilityKind`].
     #[must_use]
     pub const fn capability(&self) -> SettingsCapabilityKind {
-        self.cause.capability()
+        let state = &*self.state;
+        state.cause.capability()
     }
 
     /// Projects the safe non-bypass `XA-04` [`SettingsRecoveryAction`].
     #[must_use]
     pub const fn recovery_action(&self) -> SettingsRecoveryAction {
-        self.cause.recovery_action()
+        let state = &*self.state;
+        state.cause.recovery_action()
     }
 
     /// Returns `true` for all fifteen pre-effect refusal kinds and `!source.disposition().effect_may_have_occurred()` on `Storage`.
     #[must_use]
     pub fn preserves_no_side_effect_guarantee(&self) -> bool {
-        match &self.cause {
+        match &self.state.cause {
             SettingsCatalogueErrorCause::Storage { source, .. } => {
                 !source.disposition().effect_may_have_occurred()
             }
@@ -419,37 +436,44 @@ impl SettingsCatalogueError {
     /// Borrows the closed sixteen-arm [`SettingsCatalogueErrorCause`].
     #[must_use]
     pub const fn cause(&self) -> &SettingsCatalogueErrorCause {
-        &self.cause
+        let state = &*self.state;
+        &state.cause
     }
 
     /// Borrows the optional validated [`SettingsCatalogueFailureContext`].
     #[must_use]
     pub const fn context(&self) -> Option<&SettingsCatalogueFailureContext> {
-        self.context.as_ref()
+        let state = &*self.state;
+        state.context.as_ref()
     }
 
     /// Borrows the leaf [`SettingsDeclarationError`] on `DeclarationValidation`, or `None` otherwise.
     #[must_use]
     pub const fn declaration_error(&self) -> Option<&SettingsDeclarationError> {
-        self.cause.declaration_error()
+        let state = &*self.state;
+        state.cause.declaration_error()
     }
 
     /// Borrows the preserved [`StorageError`] on `Storage`, or `None` on all local causes.
     #[must_use]
     pub fn storage_error(&self) -> Option<&StorageError> {
-        self.cause.storage_error()
+        let state = &*self.state;
+        state.cause.storage_error()
     }
 
     /// Reads the preserved [`StorageDisposition`] on `Storage`, or `None` on all local causes.
     #[must_use]
     pub fn storage_disposition(&self) -> Option<StorageDisposition> {
-        self.cause.storage_error().map(StorageError::disposition)
+        let state = &*self.state;
+        state.cause.storage_error().map(StorageError::disposition)
     }
 
     /// Downcasts the opaque adapter member error inside `Storage` by reference via [`StorageError::downcast_member_source`].
     #[must_use]
     pub fn downcast_storage_member_source<M: Error + 'static>(&self) -> Option<&M> {
-        self.cause
+        let state = &*self.state;
+        state
+            .cause
             .storage_error()
             .and_then(StorageError::downcast_member_source::<M>)
     }
@@ -457,15 +481,17 @@ impl SettingsCatalogueError {
     /// Borrows any direct unconsumed [`SettingsSingleUseRecoveryInput`] without consuming `self`.
     #[must_use]
     pub const fn unconsumed_single_use_input(&self) -> Option<&SettingsSingleUseRecoveryInput> {
-        self.unconsumed_single_use_input.as_ref()
+        let state = &*self.state;
+        state.unconsumed_single_use_input.as_ref()
     }
 
     /// Returns `true` when either this error directly holds a [`SettingsSingleUseRecoveryInput`] or its preserved
     /// [`StorageError`] carries unconsumed single-use inputs.
     #[must_use]
     pub fn has_unconsumed_single_use_inputs(&self) -> bool {
-        self.unconsumed_single_use_input.is_some()
-            || self
+        let state = &*self.state;
+        state.unconsumed_single_use_input.is_some()
+            || state
                 .cause
                 .storage_error()
                 .is_some_and(StorageError::has_unconsumed_single_use_inputs)
@@ -474,13 +500,15 @@ impl SettingsCatalogueError {
     /// Consumes this error and extracts its direct [`SettingsSingleUseRecoveryInput`] by move.
     #[must_use]
     pub fn into_unconsumed_single_use_input(self) -> Option<SettingsSingleUseRecoveryInput> {
-        self.unconsumed_single_use_input
+        let state = *self.state;
+        state.unconsumed_single_use_input
     }
 
     /// Consumes this error and unboxes its owned [`StorageError`] on `Storage`, returning `None` on local causes.
     #[must_use]
     pub fn into_storage_error(self) -> Option<StorageError> {
-        match self.cause {
+        let state = *self.state;
+        match state.cause {
             SettingsCatalogueErrorCause::Storage { source, .. } => Some(*source),
             SettingsCatalogueErrorCause::ProtocolFixedOverride { .. }
             | SettingsCatalogueErrorCause::DeclarationValidation { .. }
@@ -503,10 +531,15 @@ impl SettingsCatalogueError {
     /// Consumes this error and moves all three fields into [`SettingsCatalogueErrorParts`] with zero cloning.
     #[must_use]
     pub fn into_parts(self) -> SettingsCatalogueErrorParts {
+        let SettingsCatalogueErrorState {
+            cause,
+            context,
+            unconsumed_single_use_input,
+        } = *self.state;
         SettingsCatalogueErrorParts {
-            cause: self.cause,
-            context: self.context,
-            unconsumed_single_use_input: self.unconsumed_single_use_input,
+            cause,
+            context,
+            unconsumed_single_use_input,
         }
     }
 }

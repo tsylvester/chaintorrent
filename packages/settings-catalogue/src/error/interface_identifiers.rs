@@ -52,7 +52,7 @@ pub enum SettingsRecoveryAction {
 /// # Examples
 ///
 /// ```
-/// // Covers: ST-03, ST-08, XA-04, BRANCH-ERROR-IDENTIFIER-SPELLING-AND-DISPLAY, BRANCH-REFUSAL-KIND-CAPABILITY-AND-RECOVERY, BRANCH-REFUSAL-KIND-NO-SIDE-EFFECT-GUARANTEE
+/// // Covers: ST-03, ST-08, XA-04@v2, BRANCH-ERROR-IDENTIFIER-SPELLING-AND-DISPLAY, BRANCH-REFUSAL-KIND-CAPABILITY-AND-RECOVERY, BRANCH-REFUSAL-KIND-NO-SIDE-EFFECT-GUARANTEE
 /// // Contract: SettingsCatalogueRefusalKind renders canonical snake-case spellings, maps every variant to its XA-04 capability and non-bypass recovery action, and guarantees zero side effects on all pre-effect refusal kinds while deferring StorageFailure to StorageError::disposition.
 /// // Arrange: ProtocolFixedOverride, ForbiddenSetting, and StorageFailure.
 /// // Act: inspect name(), Display, capability(), recovery_action(), and preserves_no_side_effect_guarantee().

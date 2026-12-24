@@ -56,7 +56,7 @@ fn assert_distinct_snake_case_names_and_display<T: Copy + Display>(
     }
 }
 
-/// Covers: ST-03, ST-08, XA-04, BRANCH-CLOSED-SET-ORDER
+/// Covers: ST-03, ST-08, XA-04@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: every unit closed diagnostic identifier ranks strictly ascending across ALL and BTreeSet iteration, and parameterized closed descriptors and scopes order deterministically by variant then fields.
 /// Arrange: ALL slices for all ten unit closed diagnostic identifiers, parameterized SettingsSingleUseRecoveryDescriptor values, SettingsCatalogueFailureScope values, and all fifteen CoincidingStoreRootsPair values.
 /// Act: compare adjacent pairs, collect into BTreeSet, and compare parameterized closed values across variants and fields.
@@ -150,7 +150,7 @@ fn closed_diagnostic_identifiers_and_parameterized_descriptors_order_strictly_as
     assert_strictly_ascending_all(&ordered_scopes);
 } // closed_diagnostic_identifiers_and_parameterized_descriptors_order_strictly_ascending
 
-/// Covers: ST-03, ST-08, XA-04, BRANCH-ERROR-IDENTIFIER-SPELLING-AND-DISPLAY
+/// Covers: ST-03, ST-08, XA-04@v2, BRANCH-ERROR-IDENTIFIER-SPELLING-AND-DISPLAY
 /// Contract: every closed variant of all ten diagnostic identifier enums returns a distinct canonical lowercase snake-case spelling via name() and formats identically via Display.
 /// Arrange: ALL slices of all ten closed diagnostic identifier enums plus explicit spot-check mappings.
 /// Act: evaluate name() and Display::fmt across every member of every closed identifier enum.
@@ -333,7 +333,7 @@ fn closed_diagnostic_identifiers_render_distinct_canonical_names_and_display() {
     );
 } // closed_diagnostic_identifiers_render_distinct_canonical_names_and_display
 
-/// Covers: XA-04, BRANCH-REFUSAL-KIND-CAPABILITY-AND-RECOVERY
+/// Covers: XA-04@v2, BRANCH-REFUSAL-KIND-CAPABILITY-AND-RECOVERY
 /// Contract: every one of the sixteen SettingsCatalogueRefusalKind variants maps to its exact declared SettingsCapabilityKind and safe non-bypass SettingsRecoveryAction.
 /// Arrange: full sixteen-entry expected mapping table over SettingsCatalogueRefusalKind::ALL.
 /// Act: evaluate (variant.capability(), variant.recovery_action()) for every variant in SettingsCatalogueRefusalKind::ALL.

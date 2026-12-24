@@ -506,7 +506,7 @@ fn failure_context_from_scope_derives_unscoped_and_setting_attributes_infallibly
     assert_context_fields(&root_setting, &expected_root_setting);
 } // failure_context_from_scope_derives_unscoped_and_setting_attributes_infallibly
 
-/// Covers: ST-03, XA-04, BRANCH-FAILURE-CONTEXT-VALID
+/// Covers: ST-03, XA-04@v2, BRANCH-FAILURE-CONTEXT-VALID
 /// Contract: SettingsCatalogueFailureContext::try_new admits empty metadata, preserves explicit None fields without backfilling, allows table_id independent of store_root, exposes all accessors, and formats canonical names and FencingToken::fmt in Display.
 /// Arrange: an all-None parameter bundle, a setting-only bundle without backfilling, and a populated bundle pairing PlaintextCasRoot with StorageTableId::ConsentTrace, StageIdempotencyKey, and FencingToken.
 /// Act: construct all three contexts, read all nine accessors, and render Display on empty and populated contexts.
