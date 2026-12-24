@@ -26,3 +26,4 @@ tracing.workspace = true
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 proptest.workspace = true
 subtle.workspace = true
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
