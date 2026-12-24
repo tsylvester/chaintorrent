@@ -17,14 +17,11 @@ test-support = [
     "chain-port/test-support",
     "claim-verifier-port/test-support",
     "clock-port/test-support",
-    "credential-store-port/test-support",
     "custody-port/test-support",
     "discovery-port/test-support",
     "firewall-port/test-support",
-    "identity-port/test-support",
     "ingest-port/test-support",
     "ipc-port/test-support",
-    "lifecycle-port/test-support",
     "package-host-port/test-support",
     "pairing-stage-port/test-support",
     "payment-port/test-support",
@@ -34,7 +31,6 @@ test-support = [
     "redirect-port/test-support",
     "seed-host-port/test-support",
     "storage-port/test-support",
-    "submission-port/test-support",
     "transport-port/test-support",
     "wallet-port/test-support",
     "dep:proptest",
@@ -47,14 +43,11 @@ cas-port = { path = "../cas-port" }
 chain-port = { path = "../chain-port" }
 claim-verifier-port = { path = "../claim-verifier-port" }
 clock-port = { path = "../clock-port" }
-credential-store-port = { path = "../credential-store-port" }
 custody-port = { path = "../custody-port" }
 discovery-port = { path = "../discovery-port" }
 firewall-port = { path = "../firewall-port" }
-identity-port = { path = "../identity-port" }
 ingest-port = { path = "../ingest-port" }
 ipc-port = { path = "../ipc-port" }
-lifecycle-port = { path = "../lifecycle-port" }
 package-host-port = { path = "../package-host-port" }
 pairing-stage-port = { path = "../pairing-stage-port" }
 payment-port = { path = "../payment-port" }
@@ -66,7 +59,6 @@ redirect-port = { path = "../redirect-port" }
 seed-host-port = { path = "../seed-host-port" }
 serde_json.workspace = true
 storage-port = { path = "../storage-port" }
-submission-port = { path = "../submission-port" }
 tracing.workspace = true
 transport-port = { path = "../transport-port" }
 wallet-port = { path = "../wallet-port" }
@@ -78,14 +70,11 @@ cas-port = { path = "../cas-port", features = ["test-support"] }
 chain-port = { path = "../chain-port", features = ["test-support"] }
 claim-verifier-port = { path = "../claim-verifier-port", features = ["test-support"] }
 clock-port = { path = "../clock-port", features = ["test-support"] }
-credential-store-port = { path = "../credential-store-port", features = ["test-support"] }
 custody-port = { path = "../custody-port", features = ["test-support"] }
 discovery-port = { path = "../discovery-port", features = ["test-support"] }
 firewall-port = { path = "../firewall-port", features = ["test-support"] }
-identity-port = { path = "../identity-port", features = ["test-support"] }
 ingest-port = { path = "../ingest-port", features = ["test-support"] }
 ipc-port = { path = "../ipc-port", features = ["test-support"] }
-lifecycle-port = { path = "../lifecycle-port", features = ["test-support"] }
 package-host-port = { path = "../package-host-port", features = ["test-support"] }
 pairing-stage-port = { path = "../pairing-stage-port", features = ["test-support"] }
 payment-port = { path = "../payment-port", features = ["test-support"] }
@@ -96,7 +85,6 @@ publisher-proof-port = { path = "../publisher-proof-port", features = ["test-sup
 redirect-port = { path = "../redirect-port", features = ["test-support"] }
 seed-host-port = { path = "../seed-host-port", features = ["test-support"] }
 storage-port = { path = "../storage-port", features = ["test-support"] }
-submission-port = { path = "../submission-port", features = ["test-support"] }
 telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 transport-port = { path = "../transport-port", features = ["test-support"] }
 wallet-port = { path = "../wallet-port", features = ["test-support"] }
