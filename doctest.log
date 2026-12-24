@@ -1,12 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s
-   Doc-tests settings_catalogue
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.56s
+   Doc-tests concrete_kem_bb1_bls12_381_arkworks
 
 running 4 tests
-test packages\settings-catalogue\src\document_codec\interface.rs - document_codec::interface::SettingsDocumentTimestamp (line 273) ... ok
-test packages\settings-catalogue\src\document_codec\interface.rs - document_codec::interface::SettingsDocumentByteCeiling (line 189) ... ok
-test packages\settings-catalogue\src\document_codec\interface.rs - document_codec::interface::SettingsDocumentKind (line 84) ... ok
-test packages\settings-catalogue\src\document_codec\encode.rs - document_codec::encode::EncodedSettingsDocument::try_new (line 197) ... ok
+test packages\concrete-kem-bb1-bls12-381-arkworks\src\settings\mod.rs - settings::admit_bb1_bls12_381_arkworks_settings (line 189) ... ok
+test packages\concrete-kem-bb1-bls12-381-arkworks\src\settings\interface.rs - settings::interface::Bb1Bls12_381ArkworksSettings (line 52) ... ok
+test packages\concrete-kem-bb1-bls12-381-arkworks\src\settings\interface.rs - settings::interface::Bb1Bls12_381ArkworksSettingsError (line 83) ... ok
+test packages\concrete-kem-bb1-bls12-381-arkworks\src\settings\interface.rs - settings::interface::NonObjectJsonValueKind (line 11) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 8.29s; merged doctests compilation took 8.03s
+all doctests ran in 2.19s; merged doctests compilation took 2.10s

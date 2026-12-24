@@ -1,28 +1,15 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.70s
-     Running unittests src\lib.rs (.agent\worktrees\gen-filesystem-os-adapter\target\debug\deps\settings_catalogue-4d786cce662c0442.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.50s
+     Running unittests src\lib.rs (.agent\worktrees\wt-7\target\debug\deps\concrete_kem_bb1_bls12_381_arkworks-5ad511a5c09e4fd4.exe)
 
-running 21 tests
-test document_codec::test_identifiers_and_values::document_timestamp_refuses_zero_and_admits_nonzero_values ... ok
-test document_codec::test_identifiers_and_values::document_byte_ceiling_enforces_min_max_bounds_and_infallible_constructors ... ok
-test document_codec::test_encode::encode_refuses_empty_snapshot_with_surface_attribution_and_telemetry ... ok
-test document_codec::test_identifiers_and_values::identifier_spellings_wire_codes_presets_and_admissions_enforce_closed_sets ... ok
-test document_codec::test_identifiers_and_values::closed_set_identifiers_and_value_objects_order_deterministically ... ok
-test document_codec::test_import::import_refuses_empty_and_over_ceiling_bytes_before_parsing ... ok
-test document_codec::test_import::import_refuses_malformed_json_and_non_object_roots_without_echoing_payload ... ok
-test document_codec::test_identifiers_and_values::admitted_document_inspection_debug_and_into_parts_preserve_single_use_nonce ... ok
-test document_codec::test_encode::encode_refuses_embedded_secrets_and_depth_or_node_budget_overflow ... ok
-test document_codec::test_encode::encode_refuses_document_exceeding_configured_ceiling ... ok
-test document_codec::test_encode::encode_succeeds_deterministically_with_ascending_keys_and_telemetry ... ok
-test document_codec::test_import_admission::import_propagates_admission_refusal_and_refuses_unexpected_single_update_outcome ... ok
-test document_codec::test_import::import_refuses_missing_non_string_and_unsupported_schema_versions ... ok
-test document_codec::test_import_admission::import_preserves_inner_value_narrowing_cause_with_setting_scope_and_nonce ... ok
-test document_codec::test_import::import_classifies_unexpected_root_envelope_keys_by_security_cause ... ok
-test document_codec::test_import_admission::encode_and_import_round_trip_losslessly_with_telemetry ... ok
-test document_codec::test_generators_and_fuzz::proptest_generators_and_persisted_regressions_replay_deterministically ... ok
-test document_codec::test_import_entries::import_refuses_forbidden_protocol_fixed_secret_unknown_oversized_and_duplicate_entry_keys ... ok
-test document_codec::test_import::import_refuses_invalid_or_mismatched_kind_and_timestamp_metadata ... ok
-test document_codec::test_import_entries::import_refuses_embedded_secrets_and_depth_or_node_overflow_in_entries ... ok
-test document_codec::test_import_entries::import_refuses_invalid_entries_array_and_entry_object_shapes ... ok
+running 8 tests
+test settings::test_basic::admit_settings_accepts_empty_json_object_and_matches_fn_signature ... ok
+test settings::test_basic::zero_settings_new_binds_bb1_bls12_381_arkworks_infallibly ... ok
+test settings::test_basic::non_object_json_value_kind_all_order_and_names_are_canonical ... ok
+test settings::test_basic::settings_error_member_display_source_and_thread_safety_hold ... ok
+test settings::test_error::admit_settings_refuses_all_five_non_object_json_kinds_without_leaking_values ... ok
+test settings::test_error::persisted_malformed_settings_corpus_replays_all_kinds_and_object_shapes ... ok
+test settings::test_error::admit_settings_refuses_extra_keys_sorted_and_secret_free ... ok
+test settings::test_error::seeded_malformed_settings_strategy_and_shrinking_always_refuse ... ok
 
-test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.03s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 

@@ -58,3 +58,223 @@
 //!   Decision: exhaustive `match` on `payload` maps each non-object JSON variant to its closed-set `NonObjectJsonValueKind` (`Null`, `Bool`, `Number`, `String`, or `Array`) without wildcard arms and discards the raw JSON value.
 //!   Dependency: none.
 //!   Outcome: returns `Err(Bb1Bls12_381ArkworksSettingsError::NonObjectDocument { member: KemIdentifier::Bb1Bls12_381Arkworks, actual_kind })` as a distinct pre-fold configuration refusal.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test_basic;
+#[cfg(test)]
+mod test_error;
+
+use std::collections::BTreeSet;
+use std::fmt;
+
+use kem_port::declaration::KemIdentifier;
+
+pub use interface::{
+    Bb1Bls12_381ArkworksSettings, Bb1Bls12_381ArkworksSettingsAdmissionDeps,
+    Bb1Bls12_381ArkworksSettingsAdmissionFn, Bb1Bls12_381ArkworksSettingsAdmissionParams,
+    Bb1Bls12_381ArkworksSettingsAdmissionReturn, Bb1Bls12_381ArkworksSettingsError,
+    Bb1Bls12_381ArkworksZeroSettingsParams, NonObjectJsonValueKind,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    Bb1Bls12_381ArkworksSettingsAdmissionDepsOverrides,
+    Bb1Bls12_381ArkworksSettingsAdmissionParamsOverrides, Bb1Bls12_381ArkworksSettingsCorruptions,
+    Bb1Bls12_381ArkworksSettingsOverrides, Bb1Bls12_381ArkworksZeroSettingsParamsOverrides,
+    build_bb1_bls12_381_arkworks_settings, build_bb1_bls12_381_arkworks_settings_admission_deps,
+    build_bb1_bls12_381_arkworks_settings_admission_params,
+    build_bb1_bls12_381_arkworks_zero_settings_params,
+    build_valid_bb1_bls12_381_arkworks_settings_document,
+    invalidate_bb1_bls12_381_arkworks_settings, malformed_bb1_bls12_381_arkworks_settings_corpus,
+    malformed_bb1_bls12_381_arkworks_settings_strategy, mock_admit_bb1_bls12_381_arkworks_settings,
+};
+
+impl NonObjectJsonValueKind {
+    /// Complete closed member array in declared ascending `Ord` order.
+    pub const ALL: [Self; 5] = [
+        Self::Null,
+        Self::Bool,
+        Self::Number,
+        Self::String,
+        Self::Array,
+    ];
+
+    /// Projects the canonical lowercase snake-case spelling for this closed non-object JSON value kind (`BRANCH-NON-OBJECT-JSON-VALUE-KIND-NAME`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Null => "null",
+            Self::Bool => "bool",
+            Self::Number => "number",
+            Self::String => "string",
+            Self::Array => "array",
+        }
+    }
+}
+
+impl Bb1Bls12_381ArkworksSettings {
+    /// Infallibly constructs admitted zero settings bound to [`KemIdentifier::Bb1Bls12_381Arkworks`] with zero runtime checks and zero defaults (`BRANCH-ZERO-SETTINGS-CONSTRUCT`).
+    #[must_use]
+    pub const fn new(params: Bb1Bls12_381ArkworksZeroSettingsParams) -> Self {
+        let Bb1Bls12_381ArkworksZeroSettingsParams {} = params;
+        Self {
+            member_identifier: KemIdentifier::Bb1Bls12_381Arkworks,
+        }
+    }
+
+    /// Returns the fixed `kem-port` member identifier bound to this admitted settings value (`BRANCH-ZERO-SETTINGS-CONSTRUCT`).
+    #[must_use]
+    pub const fn member_identifier(self) -> KemIdentifier {
+        self.member_identifier
+    }
+}
+
+impl Bb1Bls12_381ArkworksSettingsError {
+    /// Projects the `kem-port` member identifier stored in this pre-fold configuration refusal (`BRANCH-SETTINGS-ERROR-MEMBER`).
+    #[must_use]
+    pub const fn member(&self) -> KemIdentifier {
+        match self {
+            Self::NonObjectDocument { member, .. } | Self::UnexpectedKeys { member, .. } => *member,
+        }
+    }
+}
+
+impl fmt::Display for Bb1Bls12_381ArkworksSettingsError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NonObjectDocument {
+                member,
+                actual_kind,
+            } => write!(
+                formatter,
+                "settings admission for member '{}' requires an empty JSON object, got '{}'",
+                member.name(),
+                actual_kind.name()
+            ),
+            Self::UnexpectedKeys {
+                member,
+                unexpected_keys,
+            } => {
+                write!(
+                    formatter,
+                    "settings admission for member '{}' refused unexpected configuration keys: [",
+                    member.name()
+                )?;
+                for (index, key) in unexpected_keys.iter().enumerate() {
+                    if index != 0 {
+                        formatter.write_str(", ")?;
+                    }
+                    write!(formatter, "{key:?}")?;
+                }
+                formatter.write_str("]")
+            }
+        }
+    }
+}
+
+impl std::error::Error for Bb1Bls12_381ArkworksSettingsError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        None
+    }
+}
+
+/// Admits an untrusted JSON configuration document for [`KemIdentifier::Bb1Bls12_381Arkworks`] under strict zero-setting admission (`CR-08`).
+///
+/// Admits only an empty JSON object (`{}`), refusing any non-object document with [`Bb1Bls12_381ArkworksSettingsError::NonObjectDocument`] and any non-empty JSON object with [`Bb1Bls12_381ArkworksSettingsError::UnexpectedKeys`] while discarding all associated JSON values.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-08, BRANCH-ADMIT-EMPTY-OBJECT, BRANCH-REFUSE-NON-OBJECT-DOCUMENT, BRANCH-REFUSE-EXTRA-KEYS
+/// // Contract: admit_bb1_bls12_381_arkworks_settings conforms to Bb1Bls12_381ArkworksSettingsAdmissionFn, admits an empty JSON object bound to KemIdentifier::Bb1Bls12_381Arkworks, refuses non-object JSON documents, and refuses extra keys without retaining values.
+/// // Arrange: fieldless deps and params, an empty JSON object, a JSON array, and a JSON object carrying an extra key.
+/// // Act: invoke admit_bb1_bls12_381_arkworks_settings via a Bb1Bls12_381ArkworksSettingsAdmissionFn binding on all three documents.
+/// // Assert: empty object returns Ok with member_identifier Bb1Bls12_381Arkworks, array returns NonObjectDocument(Array), and extra key returns UnexpectedKeys({"extra"}).
+/// use std::collections::BTreeSet;
+///
+/// use concrete_kem_bb1_bls12_381_arkworks::settings::{
+///     Bb1Bls12_381ArkworksSettingsAdmissionDeps, Bb1Bls12_381ArkworksSettingsAdmissionFn,
+///     Bb1Bls12_381ArkworksSettingsAdmissionParams, Bb1Bls12_381ArkworksSettingsError,
+///     NonObjectJsonValueKind, admit_bb1_bls12_381_arkworks_settings,
+/// };
+/// use kem_port::declaration::KemIdentifier;
+///
+/// // Arrange
+/// let admit: Bb1Bls12_381ArkworksSettingsAdmissionFn = admit_bb1_bls12_381_arkworks_settings;
+/// let deps = Bb1Bls12_381ArkworksSettingsAdmissionDeps {};
+/// let params = Bb1Bls12_381ArkworksSettingsAdmissionParams {};
+/// let empty_object = serde_json::Value::Object(serde_json::Map::new());
+/// let array_doc = serde_json::Value::Array(Vec::new());
+/// let mut extra_map = serde_json::Map::new();
+/// extra_map.insert(String::from("extra"), serde_json::Value::Bool(true));
+/// let extra_doc = serde_json::Value::Object(extra_map);
+///
+/// // Act
+/// let admitted = admit(&deps, params, empty_object)?;
+/// let non_object = admit(&deps, params, array_doc);
+/// let unexpected = admit(&deps, params, extra_doc);
+///
+/// // Assert
+/// assert_eq!(admitted.member_identifier(), KemIdentifier::Bb1Bls12_381Arkworks);
+/// assert_eq!(
+///     non_object,
+///     Err(Bb1Bls12_381ArkworksSettingsError::NonObjectDocument {
+///         member: KemIdentifier::Bb1Bls12_381Arkworks,
+///         actual_kind: NonObjectJsonValueKind::Array,
+///     })
+/// );
+/// assert_eq!(
+///     unexpected,
+///     Err(Bb1Bls12_381ArkworksSettingsError::UnexpectedKeys {
+///         member: KemIdentifier::Bb1Bls12_381Arkworks,
+///         unexpected_keys: BTreeSet::from([String::from("extra")]),
+///     })
+/// );
+/// # Ok::<(), Bb1Bls12_381ArkworksSettingsError>(())
+/// ```
+pub fn admit_bb1_bls12_381_arkworks_settings(
+    deps: &Bb1Bls12_381ArkworksSettingsAdmissionDeps,
+    params: Bb1Bls12_381ArkworksSettingsAdmissionParams,
+    payload: serde_json::Value,
+) -> Bb1Bls12_381ArkworksSettingsAdmissionReturn {
+    let Bb1Bls12_381ArkworksSettingsAdmissionDeps {} = *deps;
+    let Bb1Bls12_381ArkworksSettingsAdmissionParams {} = params;
+    match payload {
+        serde_json::Value::Object(entries) => {
+            if entries.is_empty() {
+                Ok(Bb1Bls12_381ArkworksSettings::new(
+                    Bb1Bls12_381ArkworksZeroSettingsParams {},
+                ))
+            } else {
+                let unexpected_keys: BTreeSet<String> =
+                    entries.into_iter().map(|(key, _value)| key).collect();
+                Err(Bb1Bls12_381ArkworksSettingsError::UnexpectedKeys {
+                    member: KemIdentifier::Bb1Bls12_381Arkworks,
+                    unexpected_keys,
+                })
+            }
+        }
+        serde_json::Value::Null => Err(Bb1Bls12_381ArkworksSettingsError::NonObjectDocument {
+            member: KemIdentifier::Bb1Bls12_381Arkworks,
+            actual_kind: NonObjectJsonValueKind::Null,
+        }),
+        serde_json::Value::Bool(_) => Err(Bb1Bls12_381ArkworksSettingsError::NonObjectDocument {
+            member: KemIdentifier::Bb1Bls12_381Arkworks,
+            actual_kind: NonObjectJsonValueKind::Bool,
+        }),
+        serde_json::Value::Number(_) => Err(Bb1Bls12_381ArkworksSettingsError::NonObjectDocument {
+            member: KemIdentifier::Bb1Bls12_381Arkworks,
+            actual_kind: NonObjectJsonValueKind::Number,
+        }),
+        serde_json::Value::String(_) => Err(Bb1Bls12_381ArkworksSettingsError::NonObjectDocument {
+            member: KemIdentifier::Bb1Bls12_381Arkworks,
+            actual_kind: NonObjectJsonValueKind::String,
+        }),
+        serde_json::Value::Array(_) => Err(Bb1Bls12_381ArkworksSettingsError::NonObjectDocument {
+            member: KemIdentifier::Bb1Bls12_381Arkworks,
+            actual_kind: NonObjectJsonValueKind::Array,
+        }),
+    }
+}
