@@ -1,0 +1,66 @@
+[package]
+name = "concrete-proof-schnorr-bls12-381-arkworks"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "boundary-wrappers/test-support",
+    "chain-forms-port/test-support",
+    "entropy-port/test-support",
+    "envelope-port/test-support",
+    "hash-to-scalar-capability/test-support",
+    "hashing-port/test-support",
+    "kem-port/test-support",
+    "pairing-capability/test-support",
+    "pairing-protocol-capability/test-support",
+    "proof-port/test-support",
+    "protocol-products/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+boundary-wrappers = { path = "../boundary-wrappers" }
+chain-forms-port = { path = "../chain-forms-port" }
+entropy-port = { path = "../entropy-port" }
+envelope-port = { path = "../envelope-port" }
+hash-to-scalar-capability = { path = "../hash-to-scalar-capability" }
+hashing-port = { path = "../hashing-port" }
+kem-port = { path = "../kem-port" }
+pairing-capability = { path = "../pairing-capability" }
+pairing-protocol-capability = { path = "../pairing-protocol-capability" }
+proof-port = { path = "../proof-port" }
+proptest = { workspace = true, optional = true }
+protocol-products = { path = "../protocol-products" }
+serde_json.workspace = true
+subtle.workspace = true
+tracing.workspace = true
+zeroize = { workspace = true, features = ["derive"] }
+
+[dev-dependencies]
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+chain-forms-port = { path = "../chain-forms-port", features = ["test-support"] }
+concrete-chain-forms-evm = { path = "../concrete-chain-forms-evm", features = ["test-support"] }
+concrete-envelope-elgamal-bls12-381-arkworks = { path = "../concrete-envelope-elgamal-bls12-381-arkworks", features = ["test-support"] }
+concrete-hashing-ct-merkle = { path = "../concrete-hashing-ct-merkle", features = ["test-support"] }
+concrete-kdf-kmac256 = { path = "../concrete-kdf-kmac256", features = ["test-support"] }
+concrete-kem-bb1-bls12-381-arkworks = { path = "../concrete-kem-bb1-bls12-381-arkworks", features = ["test-support"] }
+criterion.workspace = true
+entropy-port = { path = "../entropy-port", features = ["test-support"] }
+envelope-port = { path = "../envelope-port", features = ["test-support"] }
+hash-to-scalar-capability = { path = "../hash-to-scalar-capability", features = ["test-support"] }
+hashing-port = { path = "../hashing-port", features = ["test-support"] }
+kdf-port = { path = "../kdf-port", features = ["test-support"] }
+kem-port = { path = "../kem-port", features = ["test-support"] }
+pairing-capability = { path = "../pairing-capability", features = ["test-support"] }
+pairing-protocol-capability = { path = "../pairing-protocol-capability", features = ["test-support"] }
+proof-port = { path = "../proof-port", features = ["test-support"] }
+proptest.workspace = true
+protocol-products = { path = "../protocol-products", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
