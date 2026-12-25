@@ -1009,6 +1009,7 @@ dependencies = [
  "proptest",
  "protocol-products",
  "subtle",
+ "telemetry-capture",
  "tracing",
 ]
 

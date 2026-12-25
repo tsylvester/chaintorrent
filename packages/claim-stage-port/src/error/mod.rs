@@ -68,6 +68,7 @@
 //!     - `ClaimStageError::from_post_effect_member_source(params: ClaimStagePostEffectMemberErrorParams) -> Self` over `ClaimStagePostEffectMemberErrorParams { pub outcome: ClaimStagePostEffectMemberOutcome, pub failed_capability: ClaimStageFailedCapability, pub member_source: Box<dyn std::error::Error + Send + Sync + 'static> }` (omitting `Clone`/`Copy`, secret-safe `Debug`), mapping `SettledPostEffect { recovery_action }` (`SettledPostEffectFailure`, `recovery_action.into_recovery_action()`) and `AmbiguousInFlight` (`AmbiguousInFlightFailure`, `ReconcileInFlightClaim`) while retaining `member_source` unchanged and fixing `unconsumed_inputs: ClaimStageUnconsumedInputs::None`.
 //!   - Inspection, opaque-source downcasting, and consuming by-value single-use recovery:
 //!     - `const fn disposition(&self) -> ClaimStageDisposition`, `const fn failed_capability(&self) -> ClaimStageFailedCapability`, `const fn recovery_action(&self) -> ClaimStageRecoveryAction`, `fn refusal_detail(&self) -> Option<&ClaimStageRefusalDetail>`, and `const fn has_member_source(&self) -> bool`.
+//!     - `const fn refusal_detail_label(detail: Option<&ClaimStageRefusalDetail>) -> &'static str`, the one owner of the label `claim-stage-port/call` and `claim-stage-port/reconcile` render for an optional refusal detail: the detail's `ClaimStageRefusalDetailKind::name`, or `"<opaque_member_source>"` when no detail is carried, the member-source arm. The `Display` and `Debug` below match the cause arm themselves.
 //!     - `std::error::Error::source(&self) -> Option<&(dyn std::error::Error + 'static)>` returning `Some(source.as_ref())` on `MemberSource` and `None` on `RefusalDetail`, plus typed helper `fn downcast_member_source_ref<E: std::error::Error + 'static>(&self) -> Option<&E>` delegating directly to `std::error::Error::source` and `<dyn std::error::Error + 'static>::downcast_ref::<E>`.
 //!     - `fn unconsumed_input_form(&self) -> ClaimStageUnconsumedInputForm`, `const fn has_unconsumed_inputs(&self) -> bool`, and consuming by-value extractor `fn into_unconsumed_inputs(self) -> ClaimStageUnconsumedInputs` returning moved voucher, signed-intent, handover-secret, successor-deployment, or replacement-delivery wrappers on pre-effect refusal and `ClaimStageUnconsumedInputs::None` on `SettledPostEffectFailure`, `AmbiguousInFlightFailure`, `ReplayedFailure`, `AlreadyClaimedSingleUseOutput`, or pre-effect refusals without single-use wrappers.
 //!   - Outer equality (`PartialEq`, `Eq`): compares `disposition`, `failed_capability`, `recovery_action`, `unconsumed_input_form()`, and cause arm (`RefusalDetail(lhs) == RefusalDetail(rhs)`, `MemberSource(_) == MemberSource(_)` ignoring opaque source identity, differing cause arms unequal) with identical semantics in production and test builds (because `ClaimStageUnconsumedInputs` exposes constant-time byte equality strictly under `#[cfg(any(test, feature = "test-support"))]` after `into_unconsumed_inputs()`).
@@ -129,11 +130,15 @@
 //!   Dependency: none.
 //!   Outcome: returns the variant's `&'static str` guidance or widened `ClaimStageRecoveryAction`.
 //!
-//! Branches (`ClaimStageRefusalDetail::kind`):
+//! Branches (`ClaimStageRefusalDetail::kind` and `ClaimStageError::refusal_detail_label`):
 //! - `BRANCH-REFUSAL-DETAIL-KIND`: Condition: any closed `ClaimStageRefusalDetail` variant is inspected via `kind(&self)`.
 //!   Decision: exhaustive `match` maps each refusal-detail arm to its corresponding `ClaimStageRefusalDetailKind` variant without cloning payload data.
 //!   Dependency: none.
 //!   Outcome: returns the matching `ClaimStageRefusalDetailKind`.
+//! - `BRANCH-ERROR-REFUSAL-DETAIL-LABEL`: Condition: `ClaimStageError::refusal_detail_label(detail)` is called with `Some(&ClaimStageRefusalDetail)` or `None`.
+//!   Decision: exhaustive `match` renders a carried detail as its `kind().name()` and an absent detail as the member-source marker, reading no member source.
+//!   Dependency: `ClaimStageRefusalDetail::kind` and `ClaimStageRefusalDetailKind::name`.
+//!   Outcome: returns the `ClaimStageRefusalDetailKind` spelling, or `"<opaque_member_source>"`.
 //!
 //! Branches (`BoundedRecoveredPieceGroupKeys` and `BoundedRecoveredPieceGroupKeysOverflowError`):
 //! - `BRANCH-RECOVERED-KEYS-TRY-NEW-VALID`: Condition: `params.piece_group_keys.len() <= MAX_RECOVERED_PIECE_GROUP_KEYS` (`1_024`).
