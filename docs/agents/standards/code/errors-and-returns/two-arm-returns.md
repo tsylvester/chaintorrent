@@ -1,4 +1,4 @@
-# The return is always a two-arm union
+# Any function that can fail returns a two-arm union
 
 Part of [Errors and Returns](../errors-and-returns.md).
 

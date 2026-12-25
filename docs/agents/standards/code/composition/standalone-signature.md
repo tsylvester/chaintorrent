@@ -57,5 +57,5 @@ Rules:
 - **Deps are never placed in params.** Do not blob `params` and `payload`, and do not invent extra positional slots.
 - **Supply every slot** (`deps`, `params`, `payload`) on standalone four-slot functions, even when a slot is currently fieldless.
 - **Deps hold only what the function calls.** Every handle in `deps` is called on some branch of the function's branch contract or handed to a callee whose own `deps` hold it; a handle no branch uses is not in `deps`. A function never receives a wider collaborator to reach a narrower one through it. An adapter's constructor params hold only the collaborators its methods call.
-- **The return is always a two-arm union.** See [errors-and-returns](../errors-and-returns.md) for how arms and flavors are handled.
+- **Any function that can fail always returns a two-arm union.** See [errors-and-returns](../errors-and-returns.md) for how arms and flavors are handled.
 - **One primary function per node folder.** Tempted to add an unrelated function to a folder → stop, report, propose the planning update for its own folder, and halt (see [discovery-halt](../../../process/turn/discovery-halt.md)).
