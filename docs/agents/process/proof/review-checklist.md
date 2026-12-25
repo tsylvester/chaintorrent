@@ -31,7 +31,7 @@ Applies to every validate, implement, and revise run. This is a Process topic â€
 - Every test inside its time and memory budget, with no wait on real time, no live outside work, nothing left running when it ends, and no cost exception the settings or the test-runner configuration do not hold ([test cost](../../standards/testing/tests/test-cost.md)).
 - Multi-sample form builders/malformed-encoding generators, reusable producer/consumer/port contract runners, or named plan tests where required ([mocks](../../standards/testing/mocks.md), [integration](../../standards/testing/scopes/integration.md)); a fuzz target for every function taking untrusted input ([fuzz](../../standards/testing/scopes/fuzz.md)).
 - Instrumentation assertions captured only through the workspace's telemetry-capture package, with no subscriber, subscriber installation, or capture harness of the folder's own ([telemetry capture](../../standards/testing/tests/telemetry-capture.md)).
-- Direct instrumentation facade ([facade](../../standards/code/instrumentation/facade.md)); each file against the topics the [routing matrix](../../index.md#implementation-routing) names for its kind and its package's role; clean check, documentation, lint, and test outputs.
+- [Required instrumentation](../../standards/code/instrumentation/required-instrumentation.md) in adapters, and none elsewhere; each file against the topics the [routing matrix](../../index.md#implementation-routing) names for its kind and its package's role; clean check, documentation, lint, and test outputs.
 
 ## The builder's self-review
 

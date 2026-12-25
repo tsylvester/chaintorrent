@@ -40,7 +40,7 @@ The interface's export surface is the checklist. **Every symbol `[folder].interf
 Enumerate the export surface before writing, and prove each symbol by the form its kind takes:
 
 - **Object type** — the required-key surface record, `Record<keyof MyObject, true>`.
-- **Function type** — a surface record per parameter object from `Parameters<MyFunction>[n]`, plus the declared-return assertions in the sync or async form (for family calls, port methods, acceptance functions, and orchestrator entries, the two arms are the direct `MyOutput | MyError` union with no per-function return wrapper).
+- **Function type** — a surface record per parameter object from `Parameters<MyFunction>[n]`, plus a declared-return assertion for each arm its return has, in the sync or async form.
 - **Union type** — membership by typed assignment, one block per member, plus flavor membership where an arm has flavors.
 - **Enum or string-literal alias** — a typed literal assigned to the alias, one block covering its admitted values.
 - **Class** — the surface record for its `ConstructorParams` object type. The class itself is proven by construction elsewhere, never by a literal here.
@@ -104,7 +104,7 @@ test("MyFunction has the required params surface", () => {
 }); // MyFunction has the required params surface
 ```
 
-Prove the return type against the function's **declared** return. Pick the form that matches the signature — do not reason about it, copy the matching one (for family calls, ports, acceptance functions, and orchestrators, `MyFunctionReturn` is the direct `MyOutput | MyError` union with no per-function return wrapper):
+Prove the return type against the function's **declared** return, one block per arm it has. Pick the form that matches the signature — do not reason about it, copy the matching one:
 
 ```ts
 import type {

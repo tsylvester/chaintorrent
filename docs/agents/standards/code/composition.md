@@ -1,6 +1,6 @@
 # Composition
 
-Every exported function has a defined signature built from typed input objects and a two-arm outcome, and only data objects cross call boundaries. This topic owns the **shape** of standalone, family-call, port, acceptance, and class signatures across Rust and TypeScript.
+Every exported function has a defined signature built from typed input objects, and only data objects cross call boundaries. This topic owns the **shape** of standalone, family-call, port, acceptance, and class signatures across Rust and TypeScript.
 
 Cited by: planning view (folder module-documentation contracts) and implementation view (interface and implementation steps). Governed by all Process topics.
 

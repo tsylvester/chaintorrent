@@ -2,7 +2,7 @@
 
 Part of [Errors and Returns](../errors-and-returns.md).
 
-A family declares **one error type** for all its concretes and adapters. The family error never enumerates concrete-specific variants (because the family package does not depend on concrete or adapter packages). Instead, it pairs:
+A family with an operation that can fail declares **one error type** for all its concretes and adapters. The family error never enumerates concrete-specific variants (because the family package does not depend on concrete or adapter packages). Instead, it pairs:
 
 1. **A concrete-independent failure disposition:**
    - `ValueRefusal` — payload or service refusal with no irreversible effect performed;

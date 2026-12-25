@@ -1,6 +1,6 @@
 # Code
 
-How every source file types, signs, guards, wires, fails, and instruments its code.
+How every source file types, signs, guards, wires, and fails, and what adapters report.
 
 ## Members
 

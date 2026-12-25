@@ -32,8 +32,9 @@ Run a document pass (`docs/agents/standards/planning/planning-documents/document
 
 Keep the worktree pool as `docs/agents/process/orchestration/units-and-worktrees.md` states, each `run-git` run dispatched by `.cursor/commands/runGit.prompt.md`:
 
-- At session start, with zero runs in flight, run `node .agent/orchestrate/probe.mts` once. For each worktree beneath `worktreeRoot` it reports `head`; `landed`, true where its committed non-receipt, non-lockfile changes are on the active branch; `changes`, its uncommitted changes apart from receipts and lockfiles; and `receipts`, each receipt at its root with its time and last lines. Keep each worktree with `landed` true and `changes` empty that no path line names: it is free. Resume each other when you act on its path. Then have `git worktree prune` run.
-- Before acting on a path whose line names a worktree, check the line against the probe's record of it, or run `node .agent/orchestrate/probe.mts <worktree>` for that worktree alone.
+- At session start, with zero other runs in flight, the entry `run-git` run (`docs/agents/process/orchestration/handoff.md`, "Entering a session") returns the report of `node .agent/orchestrate/probe.mts`. For each worktree beneath `worktreeRoot` it reports `head`; `landed`, true where its committed non-receipt, non-lockfile changes are on the active branch; `changes`, its uncommitted changes apart from receipts and lockfiles; and `receipts`, each receipt at its root with its time and last lines. Keep each worktree with `landed` true and `changes` empty that no path line names: it is free. Resume each other when you act on its path. Then have `git worktree prune` run.
+- Before acting on a path whose line names a worktree, check the line against the probe's record of it, or have a `run-git` run return `node .agent/orchestrate/probe.mts <worktree>` for that worktree alone.
+- Run no terminal command yourself, not a read-only git command, the probe, or a file move or delete: dispatch each in a `run-git` run, or in the unit's `run-checks` run where a step below says so, and read its report.
 - When a unit gets a slot, give it a free worktree, preferring one that last held a unit of its package. Where that worktree is not at `HEAD`, move it first with `git -C <worktree> checkout --detach --force <active branch>`.
 - Only when none is free, create one with `git worktree add --detach <worktreeRoot>/<name> HEAD`, with `worktreeRoot` from `.agent/orchestrate/settings.json` and `<name>` the next unused of `wt-1`, `wt-2`, and so on. Never rename it.
 - Record the unit's worktree on its handoff line, and name it in the selection of every run of the unit.
@@ -50,7 +51,7 @@ Fill each free slot in the order `docs/agents/process/orchestration/the-orchestr
 
 ## Check each returned run
 
-- Run `git -C <worktree> status --porcelain --untracked-files=all`. Every path it lists, apart from lockfiles and receipts, lies in the unit's write set; any other path fails that run alone.
+- Run no `git status` yourself: the `run-checks` run you dispatch for the unit begins with `git -C <worktree> status --porcelain --untracked-files=all`, and you read its output from the report. Where the returned run takes no package checks next, dispatch a `run-checks` run holding that one command. Every path it lists, apart from lockfiles and receipts, lies in the unit's write set; any other path fails that run alone.
 - No line exceeds `docs/agents/process/turn/line-length.md` (1000 characters).
 - Route each report as it returns, without waiting on sibling runs, by its role's routes under `docs/agents/process/roles/` and the common routes of `docs/agents/process/roles.md`.
 
@@ -67,7 +68,7 @@ Hand each `run-checks` run (`.cursor/commands/runChecks.prompt.md`) the unit's p
 
 An adopted change takes none of the commands above. Its base checks and its later checks are the ones `docs/agents/process/orchestration/checks-and-live-verification.md` ("An adopted change is checked against its base") names, over its whole adopted package, the same commands each time.
 
-End the list of every `run-checks` run that checks a unit, an adopted change's included, with `git -C <worktree> status --porcelain --untracked-files=all`, which names each lockfile the commands before it rewrote.
+Begin and end the list of every `run-checks` run that checks a unit, an adopted change's included, with `git -C <worktree> status --porcelain --untracked-files=all`. The first shows what the returned run touched, before `format` rewrites anything; the last names each lockfile the commands between them rewrote.
 
 Two passes check no unit, and each runs in a free worktree at `HEAD`:
 
@@ -80,12 +81,12 @@ Commit each unit as `docs/agents/standards/structure/workplan-structure/commits.
 
 Read the `git -C <worktree> status` output that ends the unit's last `run-checks` report ("Package check commands"), and run no status of your own for it. Name every lockfile it lists as a `<path>` in commands 1, 2, 3, and 5 below, whether or not a run reported it, and never land while one is left out (`docs/agents/process/orchestration/units-and-worktrees.md`, "Lockfiles land with their unit"). Where the unit's checks did not include the `advisory` category, have it run first.
 
-Before each landing, run the landing check yourself (`docs/agents/process/orchestration/units-and-worktrees.md`, "Landing check"), over every file commands 3 and 4 below name except receipts and owner-queue items:
+Land each unit in one `run-git` run of its own, dispatched as soon as the unit is clean. Its list begins with the landing check (`docs/agents/process/orchestration/units-and-worktrees.md`, "Landing check"), two commands each marked **must print nothing**, over every file commands 3 and 4 below name except receipts and owner-queue items:
 
-- `git status --porcelain --untracked-files=all`
+- `git status --porcelain --untracked-files=all -- <path> ...`
 - `git diff --name-only worktrees/<name>/HEAD...HEAD -- <path> ...`
 
-Where either lists one of those files, do not land: take the route that section states. Otherwise land each unit in one `run-git` run of its own, dispatched as soon as the unit is clean, holding these commands in order:
+Where either prints a file, the run stops there with nothing landed: take the route that section states. Run neither yourself. After them, the list holds these commands in order:
 
 1. `git -C <worktree> add -- <path> ...`
 2. `git -C <worktree> commit -m "<message>" -- <path> ...`

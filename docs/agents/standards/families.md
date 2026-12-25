@@ -29,4 +29,20 @@ Every example in this topic uses placeholder names (`MyFamily`, `IMyFamilyPort`,
 
 ## Precedence
 
-This topic outranks the statement of work. Any plan or implementation that models an algebraic capability as a family, returns a concrete or callback from a family entry, places concretes inside the family package, reads payload values into form descriptors, constructs non-service-reading members before the fold, omits single-use pre-effect recovery or store custody, violates finality ordering, lets a further member change anything beyond its package and its place, or a further family anything beyond its package and its wiring, shapes a port after a vendor's operations, leaves a process-boundary call without a deadline or an outside-fed buffer without a bound, holds a lock guard across an await point, redefines an existing encoding version, or admits a third-party package outside its admission terms is defective — comply with this topic and report the discrepancy.
+This topic outranks the statement of work. Any plan or implementation that: {
+- models an algebraic capability as a family 
+- returns a concrete or callback from a family entry
+- places concretes inside the family package
+- reads payload values into form descriptors
+- constructs non-service-reading members before the fold
+- omits single-use pre-effect recovery or store custody
+- violates finality ordering
+- lets a further member change anything beyond its package and its place, or a further family anything beyond its package and its wiring
+- shapes a port after a vendor's operations
+- declares a failure or a wait that cannot happen
+- leaves a process-boundary call that can make its caller wait without a deadline or an outside-fed buffer without a bound
+- holds a lock guard across an await point
+- redefines an existing encoding version
+- admits a third-party package outside its admission terms
+}
+is defective — comply with this topic and report the discrepancy.

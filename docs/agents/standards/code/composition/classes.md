@@ -14,7 +14,7 @@ Anything that is neither is a function, and takes the signature above. Tempted t
 The four-slot signature maps onto an adapter without changing:
 
 - the **constructor** takes the deps slot, as one typed constructor-params object — its collaborators and configuration, supplied once at the composition root, never per call;
-- each **method** takes its own named `params` and `payload` types and returns its own `Success | Error` union, exactly as a standalone function does.
+- each **method** takes its own named `params` and `payload` types and returns what the port interface it implements declares.
 
 A method is the adapter's surface, not an independent exported function, so it does not claim a file of its own — but every method's function type is **named in the interface** (an inline function type at a property is an inline type definition; see [types](../types.md)). A value or error class declares only its constructor-params objects — the one its constructor takes, and in Rust one per infallible constructor (below); its members follow [types](../types.md) and, for errors, [errors-and-returns](../errors-and-returns.md).
 
