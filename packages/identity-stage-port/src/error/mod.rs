@@ -49,7 +49,7 @@
 //!     - `IdentityStageError::from_pre_effect_member_source(params: IdentityStagePreEffectMemberErrorParams) -> Self` over `IdentityStagePreEffectMemberErrorParams { pub disposition: IdentityStagePreEffectDisposition, pub failed_capability: IdentityStageFailedCapability, pub recovery_action: IdentityStagePreEffectRecoveryAction, pub member_source: Box<dyn std::error::Error + Send + Sync + 'static>, pub unconsumed_inputs: IdentityStageUnconsumedInputs }` (omitting `Clone`/`Copy`, secret-safe `Debug`), widening `disposition` and `recovery_action` infallibly and retaining `member_source` unchanged alongside moved `unconsumed_inputs`.
 //!     - `IdentityStageError::from_post_effect_member_source(params: IdentityStagePostEffectMemberErrorParams) -> Self` over `IdentityStagePostEffectMemberErrorParams { pub outcome: IdentityStagePostEffectMemberOutcome, pub failed_capability: IdentityStageFailedCapability, pub member_source: Box<dyn std::error::Error + Send + Sync + 'static> }` (omitting `Clone`/`Copy`, secret-safe `Debug`), mapping `SettledPostEffect { recovery_action }` (`SettledPostEffectFailure`, `recovery_action.into_recovery_action()`) and `AmbiguousInFlight` (`AmbiguousInFlightFailure`, `ReconcileInFlightStage`) while retaining `member_source` unchanged and fixing `unconsumed_inputs: IdentityStageUnconsumedInputs::None`.
 //!   - Inspection, opaque-source downcasting, and consuming by-value single-use recovery:
-//!     - `const fn disposition(&self) -> IdentityStageDisposition`, `const fn failed_capability(&self) -> IdentityStageFailedCapability`, `const fn recovery_action(&self) -> IdentityStageRecoveryAction`, `fn refusal_detail(&self) -> Option<&IdentityStageRefusalDetail>`, and `const fn has_member_source(&self) -> bool`.
+//!     - `const fn disposition(&self) -> IdentityStageDisposition`, `const fn failed_capability(&self) -> IdentityStageFailedCapability`, `const fn recovery_action(&self) -> IdentityStageRecoveryAction`, `fn refusal_detail(&self) -> Option<&IdentityStageRefusalDetail>`, `const fn has_member_source(&self) -> bool`, and `const fn refusal_detail_label(&self) -> &'static str`.
 //!     - `std::error::Error::source(&self) -> Option<&(dyn std::error::Error + 'static)>` returning `Some(source.as_ref())` on `MemberSource` and `None` on `RefusalDetail`, plus typed helper `fn downcast_member_source_ref<E: std::error::Error + 'static>(&self) -> Option<&E>` delegating directly to `std::error::Error::source` and `<dyn std::error::Error + 'static>::downcast_ref::<E>`.
 //!     - `fn unconsumed_input_form(&self) -> IdentityStageUnconsumedInputForm`, `fn has_unconsumed_inputs(&self) -> bool`, and consuming by-value extractor `fn into_unconsumed_inputs(self) -> IdentityStageUnconsumedInputs` returning moved `SignedIntent` or `PairwisePairing` wrappers on pre-effect refusal and `IdentityStageUnconsumedInputs::None` on `SettledPostEffectFailure`, `AmbiguousInFlightFailure`, `ReplayedFailure`, `AlreadyClaimedSingleUseOutput`, or pre-effect refusals without single-use wrappers.
 //!   - Outer equality (`PartialEq`, `Eq`): compares `disposition`, `failed_capability`, `recovery_action`, `unconsumed_input_form()`, and cause arm (`RefusalDetail(lhs) == RefusalDetail(rhs)`, `MemberSource(_) == MemberSource(_)` ignoring opaque source identity, differing cause arms unequal) with identical semantics in production and test builds (because `IdentityStageUnconsumedInputs` exposes constant-time byte equality only under `#[cfg(any(test, feature = "test-support"))]` after `into_unconsumed_inputs()`).
@@ -190,6 +190,16 @@
 //!   Decision: `unconsumed_input_form()` returns `IdentityStageUnconsumedInputForm::None`, `has_unconsumed_inputs()` returns `false`, and consuming `into_unconsumed_inputs(self)` returns `IdentityStageUnconsumedInputs::None`.
 //!   Dependency: `IdentityStageUnconsumedInputForm::from_unconsumed_inputs`.
 //!   Outcome: returns `IdentityStageUnconsumedInputs::None`.
+//!
+//! Branches (`IdentityStageError::refusal_detail_label`):
+//! - `BRANCH-ERROR-REFUSAL-LABEL-DETAIL`: Condition: `self` carries a `RefusalDetail`.
+//!   Decision: projects the detail through `IdentityStageRefusalDetail::kind` and `IdentityStageRefusalDetailKind::name`.
+//!   Dependency: `IdentityStageRefusalDetail::kind` and `IdentityStageRefusalDetailKind::name`.
+//!   Outcome: returns that `&'static str` spelling.
+//! - `BRANCH-ERROR-REFUSAL-LABEL-MEMBER-SOURCE`: Condition: `self` carries a `MemberSource`.
+//!   Decision: names the opaque arm without reading or formatting the source (`IW-04`).
+//!   Dependency: none.
+//!   Outcome: returns `"member_source"`.
 //!
 //! Branches (`IdentityStageError::eq` for `PartialEq` and `Eq`):
 //! - `BRANCH-ERROR-EQ-REFUSAL-DETAIL`: Condition: both `IdentityStageError` values hold `RefusalDetail` with identical `disposition`, `failed_capability`, `recovery_action`, `unconsumed_input_form()`, and equal `IdentityStageRefusalDetail`.
