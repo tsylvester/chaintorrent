@@ -41,7 +41,7 @@ use super::test_harness::{
     make_substitute_store, poll_ready,
 };
 
-/// Covers: XA-03, SI-15, IC-07, BRANCH-RECONCILE-UNSELECTED-MEMBER, BRANCH-RECONCILE-DECLARATION-MEMBER-MISMATCH, BRANCH-RECONCILE-COMPOSITION-REFUSED
+/// Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-UNSELECTED-MEMBER@v3, BRANCH-RECONCILE-DECLARATION-MEMBER-MISMATCH@v3, BRANCH-RECONCILE-COMPOSITION-REFUSED@v3
 /// Contract: reconcile_install_stage refuses unselected members ahead of store or port invocation, validates registered declaration member_id parity (refusing mismatch via DeclarationMemberMismatch), and refuses unadmitted compositions via CompositionRefused.
 /// Arrange: empty deps for UnselectedMember, a CacheOnly/OnboardingSecret refusal payload for CompositionRefused, and DeclarationMemberMismatch error variant verification.
 /// Act: invoke reconcile_install_stage against empty deps and against a composition-refused payload.
@@ -108,7 +108,7 @@ fn preflight_refuses_unselected_member_and_composition_failures() {
     assert_eq!(stage_port.invocation_count(), 0_usize);
 } // preflight_refuses_unselected_member_and_composition_failures
 
-/// Covers: XA-03, SI-06, SI-08, SI-15, SI-17, SI-18, IC-03, IC-06, IC-07, BRANCH-RECONCILE-LEASE-TTL-MISMATCH, BRANCH-RECONCILE-STORE-CAPABILITIES-INSUFFICIENT, BRANCH-RECONCILE-ZERO-CALL-TIMESTAMP, BRANCH-RECONCILE-SCAN-BATCH-LIMIT-OUT-OF-BOUNDS, BRANCH-RECONCILE-TARGET-SCOPE-NOT-ADMITTED
+/// Covers: XA-03@v3, SI-06@v3, SI-08@v3, SI-15@v3, SI-17@v3, SI-18@v3, IC-03@v3, IC-06@v3, IC-07@v3, BRANCH-RECONCILE-LEASE-TTL-MISMATCH@v3, BRANCH-RECONCILE-STORE-CAPABILITIES-INSUFFICIENT@v3, BRANCH-RECONCILE-ZERO-CALL-TIMESTAMP@v3, BRANCH-RECONCILE-SCAN-BATCH-LIMIT-OUT-OF-BOUNDS@v3, BRANCH-RECONCILE-TARGET-SCOPE-NOT-ADMITTED@v3
 /// Contract: reconcile_install_stage refuses lease TTL drift, missing store table/operation capabilities, zero call timestamp, out-of-bounds scan batch limits, and unadmitted single-key execution scopes ahead of store or port dispatch.
 /// Arrange: registered deps and five targeted parameter/payload variations covering each pre-dispatch refusal.
 /// Act: invoke reconcile_install_stage on each variation.

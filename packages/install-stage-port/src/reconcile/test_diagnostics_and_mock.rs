@@ -75,7 +75,7 @@ impl IInstallStagePort for OpaqueSentinelStagePort {
     }
 }
 
-/// Covers: XA-03, SI-15, IC-07, BRANCH-RECONCILE-ERROR-ACCESSORS-AND-SOURCE, BRANCH-ESCALATION-REASON-ERROR-ACCESSORS
+/// Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-ERROR-ACCESSORS-AND-SOURCE, BRANCH-ESCALATION-REASON-ERROR-ACCESSORS
 /// Contract: InstallStageReconcileError exposes canonical kind_name, typed composition_refusal/idempotency_store_error accessors, and Error::source() delegation preserving opaque store member downcasting; InstallStageEscalationReason exposes install_stage_error and idempotency_store_error preserving opaque downcasting.
 /// Arrange: all ten InstallStageReconcileError variants (with opaque SampleIdempotencyMemberError in LapsedBatchScanFailed) and InstallStageEscalationReason variants with opaque TestInstallStageMemberError and SampleIdempotencyMemberError.
 /// Act: inspect kind_name(), composition_refusal(), idempotency_store_error(), Error::source(), install_stage_error(), and downcast_member_source(_ref).
@@ -210,7 +210,7 @@ fn reconcile_error_and_escalation_reason_accessors_preserve_opaque_sources() {
     assert!(key_reason.idempotency_store_error().is_none());
 } // reconcile_error_and_escalation_reason_accessors_preserve_opaque_sources
 
-/// Covers: XA-03, SI-14, IC-07, BRANCH-DIAGNOSTICS-SECRET-FREE
+/// Covers: XA-03@v3, SI-14@v3, IC-07@v3, BRANCH-DIAGNOSTICS-SECRET-FREE
 /// Contract: Debug and Display across reconcile deps, registered member, outcomes, entries, escalation reasons, and reconcile errors render only declarations, closed names, and form-descriptor summaries without leaking private port state or raw secret bytes.
 /// Arrange: an OpaqueSentinelStagePort carrying a private sentinel string and a ReconciledFailureEntry carrying a RecoveredSingleUseInputs wrapper holding raw ASCII secret sentinel bytes (0x5A='Z').
 /// Act: format registered member, deps, outcome, entry, escalation reason, and reconcile error via Debug and Display.
@@ -306,7 +306,7 @@ fn diagnostics_format_metadata_and_form_descriptors_without_secret_leakage() {
     assert!(reason_disp.contains("non_public_multi_use_output_slot"));
 } // diagnostics_format_metadata_and_form_descriptors_without_secret_leakage
 
-/// Covers: XA-03, SI-15, IC-07, BRANCH-MOCK-RECONCILE-INSTALL-STAGE
+/// Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-MOCK-RECONCILE-INSTALL-STAGE
 /// Contract: mock_reconcile_install_stage implements ReconcileInstallStageFn with zero extra arguments and returns a boxed ready Send future yielding Ok(InstallStageReconcileOutcome) aligned with params and payload.
 /// Arrange: default deps, custom params selecting SignedAtomicUpdate and custom namespace, and LapsedBatch payload.
 /// Act: invoke mock_reconcile_install_stage through ReconcileInstallStageFn and poll to completion.

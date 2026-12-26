@@ -36,8 +36,6 @@
 //! - `IC-07@v3`
 //! - `IC-08@v3`
 //!
-//! Coupled: `crate::reconcile`
-//!
 //! Architectural surface and owned types (with zero production `Default` implementations, zero `Arc` or `Rc` shared ownership on move-only single-use payloads, zero concrete or vendor types, and zero shared prefix or suffix across any closed enum's variants):
 //! - Production family-call dependencies, parameters, and entrypoint:
 //!   - `InstallStageRegisteredMember<'a>` (`Clone`, `Copy`, secret-free `Debug`): `{ pub declaration: &'a InstallStageMemberDeclaration, pub port: &'a dyn IInstallStagePort }` pairing a member's static declaration from [`crate::declaration`] with its dynamically dispatchable port handle from [`crate::port`]. Because `InstallStageIdentifier` carries one declared production variant (`Coordinator`), `declaration.member_id()` agrees with the map key unconditionally without introducing an unreachable identifier-mismatch branch.
@@ -217,7 +215,6 @@ mod contract_fmt;
 #[cfg(any(test, feature = "test-support"))]
 mod contract_producer;
 mod dispatch;
-mod instrumentation;
 mod interface;
 #[cfg(any(test, feature = "test-support"))]
 mod interface_contract;

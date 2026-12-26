@@ -35,7 +35,7 @@ use super::test_support::{
     ReferenceInstallStagePort, block_on_future, custom_single_use_wrapper, unconsumed_with_fill,
 };
 
-/// Covers: SI-01, SI-02, IC-01, IC-05, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: SI-01@v3, SI-02@v3, IC-01@v3, IC-05@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// Contract: call_install_stage refuses dispatch to an unregistered InstallStageIdentifier ahead of acceptance or port invocation on both Fresh and ResumeByKey envelopes, returning all unconsumed single-use inputs intact by move.
 /// Arrange: InstallStageCallDeps with an empty member map, one Fresh payload carrying a 0xA1 onboarding secret, and one ResumeByKey payload.
 /// Act: invoke call_install_stage on both payloads.
@@ -109,7 +109,7 @@ fn call_refuses_unselected_identifier_and_recovers_single_use_inputs() {
     assert_eq!(port.invocation_count(), 0_usize);
 } // call_refuses_unselected_identifier_and_recovers_single_use_inputs
 
-/// Covers: SI-11, IC-04, IC-05, BRANCH-CALL-ONBOARDING-SECRET-WRAPPER-FORM-MISMATCH
+/// Covers: SI-11@v3, IC-04@v3, IC-05@v3, BRANCH-CALL-ONBOARDING-SECRET-WRAPPER-FORM-MISMATCH@v3
 /// Contract: call_install_stage refuses a Fresh payload whose OnboardingSecretInput SingleUseWrapper form descriptor disagrees with form.single_use_form() ahead of acceptance and port invocation, returning the wrapper intact by move.
 /// Arrange: registered Coordinator whose admit_composition would panic if reached, and a Fresh payload carrying a 32-byte 0xB2 wrapper under a 64-byte OnboardingSecretFormDescriptor.
 /// Act: invoke call_install_stage.
@@ -169,7 +169,7 @@ fn call_refuses_onboarding_secret_wrapper_form_mismatch_ahead_of_acceptance() {
     assert_eq!(port.invocation_count(), 0_usize);
 } // call_refuses_onboarding_secret_wrapper_form_mismatch_ahead_of_acceptance
 
-/// Covers: SI-01, SI-02, SI-03, SI-04, SI-05, SI-06, SI-07, SI-08, SI-09, SI-10, SI-11, SI-12, SI-13, SI-14, SI-15, SI-16, SI-17, SI-18, SI-19, SI-20, IC-01, IC-02, IC-03, IC-04, IC-05, IC-06, IC-07, IC-08, BRANCH-CALL-RECEIPT-ACCEPTANCE-REFUSED
+/// Covers: SI-01@v3, SI-02@v3, SI-03@v3, SI-04@v3, SI-05@v3, SI-06@v3, SI-07@v3, SI-08@v3, SI-09@v3, SI-10@v3, SI-11@v3, SI-12@v3, SI-13@v3, SI-14@v3, SI-15@v3, SI-16@v3, SI-17@v3, SI-18@v3, SI-19@v3, SI-20@v3, IC-01@v3, IC-02@v3, IC-03@v3, IC-04@v3, IC-05@v3, IC-06@v3, IC-07@v3, IC-08@v3, BRANCH-CALL-RECEIPT-ACCEPTANCE-REFUSED@v3
 /// Contract: call_install_stage projects Fresh inputs into InstallStageInputForms, refuses when deps.admit_composition returns Err(refusal) without invoking member.port.invoke, maps every one of the 31 InstallStageCompositionRefusal variants to its exact expected_slot, and returns unconsumed single-use inputs intact by move.
 /// Arrange: registered Coordinator, a Fresh payload failing real admit_install_stage_composition on RedirectConsentConflict with a 0xC3 onboarding secret, plus a table of all 31 InstallStageCompositionRefusal variants paired with their expected InstallStageInputSlot.
 /// Act: invoke call_install_stage on the unadmitted Fresh payload and evaluate refusal_to_expected_slot across all 31 variants.

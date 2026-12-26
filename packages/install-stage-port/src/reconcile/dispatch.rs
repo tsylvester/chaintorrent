@@ -14,7 +14,6 @@ use idempotency_store_port::error::IdempotencyStoreRefusalDetail;
 use idempotency_store_port::port::{
     IdempotencyStoreInput, IdempotencyStorePayload, ResumeStageByKeyRequest, StageResumeDecision,
 };
-use tracing::Instrument;
 
 use crate::acceptance::InstallStageOutputForms;
 use crate::port::{
@@ -22,10 +21,6 @@ use crate::port::{
 };
 
 use super::batch_scan::execute_lapsed_batch;
-use super::instrumentation::{
-    emit_error_outcome_event, emit_lease_reclaimed_setting_event, emit_success_outcome_event,
-    make_reconcile_span,
-};
 use super::interface::{
     AlreadySettledFailureEntry, AlreadySettledOutputEntry, EscalationNeededEntry,
     InstallStageEscalationReason, InstallStageReconcileDeps, InstallStageReconcileEntryOutcome,
@@ -229,14 +224,6 @@ pub(super) async fn reconcile_single_execution_key(
         ));
     }
 
-    emit_lease_reclaimed_setting_event(
-        ctx.params
-            .stage_acceptance_params
-            .stage_params
-            .checkpoint_lease_ttl_millis(),
-        resumed.previous_lapsed_token,
-        resumed.active_fencing_token,
-    );
     // Drop temporary decrypted custody wrappers before awaiting IInstallStagePort; durable at-rest custody stays intact until settlement.
     resumed.in_flight_custody_slots.clear();
 
@@ -312,30 +299,7 @@ async fn execute_reconcile(
     payload: InstallStageReconcilePayload,
 ) -> InstallStageReconcileReturn {
     let member_id = params.member_id;
-    let stage_operation = params.stage_acceptance_params.stage_params.operation();
-    let namespace_str = params
-        .store_call_params
-        .plan_params
-        .namespace()
-        .as_str()
-        .to_owned();
-    let mode = payload.target.mode();
-    let call_started_at = payload.execution_context.call_started_at_unix_millis;
-
-    let validated = match validate_preflight(deps, &params, &payload) {
-        Ok(v) => v,
-        Err(error) => {
-            emit_error_outcome_event(
-                member_id,
-                stage_operation,
-                &namespace_str,
-                mode,
-                &error,
-                0_u64,
-            );
-            return Err(error);
-        }
-    };
+    let validated = validate_preflight(deps, &params, &payload)?;
 
     let ctx = ReconcileKeyContext {
         deps,
@@ -346,30 +310,27 @@ async fn execute_reconcile(
     };
 
     let mut latest_timestamp: Option<u64> = None;
-    let outcome_result: InstallStageReconcileReturn = match &payload.target {
+    match &payload.target {
         InstallStageReconcileTarget::SingleKey {
             execution_key,
             expected_fingerprint,
         } => {
-            match reconcile_single_execution_key(
+            let entry = reconcile_single_execution_key(
                 &ctx,
                 *execution_key,
                 *expected_fingerprint,
                 &mut latest_timestamp,
             )
-            .await
-            {
-                Ok(entry) => Ok(InstallStageReconcileOutcome {
-                    member_id,
-                    operation: ctx.admitted_outputs.operation,
-                    namespace: params.store_call_params.plan_params.namespace().clone(),
-                    mode: InstallStageReconcileMode::SingleKey,
-                    entries: vec![entry],
-                    next_cursor: None,
-                    observed_at_unix_millis: latest_timestamp,
-                }),
-                Err(error) => Err(error),
-            }
+            .await?;
+            Ok(InstallStageReconcileOutcome {
+                member_id,
+                operation: ctx.admitted_outputs.operation,
+                namespace: params.store_call_params.plan_params.namespace().clone(),
+                mode: InstallStageReconcileMode::SingleKey,
+                entries: vec![entry],
+                next_cursor: None,
+                observed_at_unix_millis: latest_timestamp,
+            })
         }
         InstallStageReconcileTarget::LapsedBatch {
             batch_limit,
@@ -385,33 +346,15 @@ async fn execute_reconcile(
             )
             .await
         }
-    };
-
-    match &outcome_result {
-        Ok(outcome) => emit_success_outcome_event(outcome, call_started_at),
-        Err(error) => {
-            let duration_millis = latest_timestamp
-                .unwrap_or(0_u64)
-                .saturating_sub(call_started_at);
-            emit_error_outcome_event(
-                member_id,
-                stage_operation,
-                &namespace_str,
-                mode,
-                error,
-                duration_millis,
-            );
-        }
     }
-    outcome_result
 }
 
-/// Sole lapsed-lease reconciliation entrypoint for `install-stage-port` over `idempotency-store-port/call` and `IInstallStagePort`, returning a `Send` future instrumented with `"install_stage_reconcile"` (`XA-03`, `SI-06`, `SI-08`, `SI-14`..`SI-18`, `IC-03`, `IC-06`, `IC-07`).
+/// Sole lapsed-lease reconciliation entrypoint for `install-stage-port` over `idempotency-store-port/call` and `IInstallStagePort`, returning a `Send` future (`XA-03`, `SI-06`, `SI-08`, `SI-14`..`SI-18`, `IC-03`, `IC-06`, `IC-07`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, SI-15, IC-07, BRANCH-RECONCILE-UNSELECTED-MEMBER, BRANCH-RECONCILE-INSTRUMENTATION-AND-BOUND-EVENTS
+/// // Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-UNSELECTED-MEMBER@v3
 /// // Contract: reconcile_install_stage refuses unselected members ahead of store or port dispatch and returns a Send future.
 /// // Arrange: empty InstallStageReconcileDeps alongside valid params and a SingleKey payload.
 /// // Act: call reconcile_install_stage and poll the returned Send future to completion.
@@ -555,8 +498,7 @@ pub fn reconcile_install_stage<'a>(
     params: InstallStageReconcileParams,
     payload: InstallStageReconcilePayload,
 ) -> InstallStageReconcileFuture<'a> {
-    let span = make_reconcile_span(&params, &payload);
-    Box::pin(execute_reconcile(deps, params, payload).instrument(span))
+    Box::pin(execute_reconcile(deps, params, payload))
 }
 
 const _: ReconcileInstallStageFn = reconcile_install_stage;

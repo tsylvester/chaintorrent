@@ -1,6 +1,7 @@
 //! Public production family-call dependencies, parameters, and entrypoint signature alias for [`super`], plus `test-support` contract type re-exports.
 
 use std::collections::BTreeMap;
+use std::fmt::{self, Debug, Formatter};
 
 use crate::acceptance::{AdmitInstallStageCompositionFn, InstallStageAcceptancePlanParams};
 use crate::declaration::{InstallStageIdentifier, InstallStageMemberDeclaration};
@@ -49,3 +50,21 @@ pub type CallInstallStageFn = for<'a> fn(
     InstallStageCallParams,
     InstallStagePortPayload,
 ) -> InstallStageCallFuture<'a>;
+
+impl Debug for InstallStageRegisteredMember<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.debug_struct("InstallStageRegisteredMember")
+            .field("declaration", self.declaration)
+            .field("port", &"<dyn IInstallStagePort>")
+            .finish()
+    }
+}
+
+impl Debug for InstallStageCallDeps<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.debug_struct("InstallStageCallDeps")
+            .field("members", &self.members)
+            .field("admit_composition", &"<fn AdmitInstallStageCompositionFn>")
+            .finish()
+    }
+}

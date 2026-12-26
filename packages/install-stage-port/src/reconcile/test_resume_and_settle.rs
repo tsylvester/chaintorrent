@@ -56,7 +56,7 @@ use super::test_harness::{
     make_substitute_store, poll_ready, seed_in_flight_stage,
 };
 
-/// Covers: XA-03, SI-14, SI-15, IC-07, BRANCH-RECONCILE-RESUME-LIVE-LEASE-SKIPPED, BRANCH-RECONCILE-RESUME-RECORD-ABSENT, BRANCH-RECONCILE-RESUME-KEY-PAYLOAD-MISMATCH, BRANCH-RECONCILE-RESUME-ALREADY-SETTLED-OUTPUT, BRANCH-RECONCILE-STAGE-OK-SETTLED-OUTPUT
+/// Covers: XA-03@v3, SI-14@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-RESUME-LIVE-LEASE-SKIPPED@v3, BRANCH-RECONCILE-RESUME-RECORD-ABSENT@v3, BRANCH-RECONCILE-RESUME-KEY-PAYLOAD-MISMATCH@v3, BRANCH-RECONCILE-RESUME-ALREADY-SETTLED-OUTPUT@v3, BRANCH-RECONCILE-STAGE-OK-SETTLED-OUTPUT@v3
 /// Contract: against IdempotencyStorePortSubstitute, reconcile_install_stage reports RecordAbsent for unknown keys, LiveLeaseSkipped while a lease is live, KeyPayloadMismatch on divergent fingerprint, ReconciledOutput after virtual-clock lease lapse, and AlreadySettledOutput on subsequent replay with zero extra stage port invocations.
 /// Arrange: IdempotencyStorePortSubstitute seeded with one in-flight CleanInstall lease carrying encrypted OnboardingSecret custody, plus an absent key and a divergent fingerprint.
 /// Act: invoke reconcile_install_stage on (1) absent key, (2) live lease, (3) divergent fingerprint, (4) after virtual clock advances past checkpoint_lease_ttl_millis, and (5) replay after settlement.
@@ -304,7 +304,7 @@ fn stateful_substitute_covers_absent_live_mismatch_reclaim_settle_and_replay() {
     assert_eq!(stage_port.observed_tokens(), vec![Some(token2)]);
 } // stateful_substitute_covers_absent_live_mismatch_reclaim_settle_and_replay
 
-/// Covers: XA-03, SI-08, SI-14, SI-15, IC-07, BRANCH-RECONCILE-STAGE-SETTLED-OBSERVED-FAILURE, BRANCH-RECONCILE-RESUME-ALREADY-SETTLED-FAILURE
+/// Covers: XA-03@v3, SI-08@v3, SI-14@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-STAGE-SETTLED-OBSERVED-FAILURE@v3, BRANCH-RECONCILE-RESUME-ALREADY-SETTLED-FAILURE@v3
 /// Contract: settling an ObservedSettlementFactKind::NoEffectObserved outcome (both via Ok(output) and via Err(ReplayedFailure)) releases the custodied single-use OnboardingSecret wrapper intact once by move, and subsequent ResumeStageByKey replays AlreadySettledFailure with zero single-use wrappers and zero stage port calls.
 /// Arrange: IdempotencyStorePortSubstitute seeded with two lapsed CleanInstall leases holding distinct encrypted OnboardingSecret wrappers (0x4A and 0x4B); port returns Ok(ObservedSettlement(NoEffectObserved)) for key 1 and Err(ReplayedFailure(NoEffectObserved)) for key 2.
 /// Act: reconcile key 1, replay key 1, reconcile key 2, and also verify SettledReplay carrying ObservedSettlement directly from a scripted store.

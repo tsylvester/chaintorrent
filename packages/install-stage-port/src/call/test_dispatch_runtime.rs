@@ -29,7 +29,7 @@ use super::test_support::{
     unconsumed_with_fill,
 };
 
-/// Covers: SI-01, SI-02, SI-03, SI-04, SI-05, SI-06, SI-07, SI-08, SI-09, SI-10, SI-11, SI-12, SI-13, SI-19, IC-01, IC-02, IC-03, IC-04, IC-05, IC-06, IC-08, BRANCH-CALL-FRESH-DISPATCH-SUCCESS
+/// Covers: SI-01@v3, SI-02@v3, SI-03@v3, SI-04@v3, SI-05@v3, SI-06@v3, SI-07@v3, SI-08@v3, SI-09@v3, SI-10@v3, SI-11@v3, SI-12@v3, SI-13@v3, SI-19@v3, IC-01@v3, IC-02@v3, IC-03@v3, IC-04@v3, IC-05@v3, IC-06@v3, IC-08@v3, BRANCH-CALL-FRESH-DISPATCH-SUCCESS@v3
 /// Contract: when member is registered, wrapper parity holds, and admit_composition succeeds, call_install_stage dispatches Fresh to member.port.invoke and returns Ok(InstallStageOutput) directly.
 /// Arrange: registered ReferenceInstallStagePort and an admitted Fresh CleanInstall payload.
 /// Act: invoke call_install_stage.
@@ -63,7 +63,7 @@ fn call_dispatches_admitted_fresh_payload_and_returns_output() {
     );
 } // call_dispatches_admitted_fresh_payload_and_returns_output
 
-/// Covers: SI-11, SI-15, IC-04, IC-07, BRANCH-CALL-FRESH-DISPATCH-ERROR
+/// Covers: SI-11@v3, SI-15@v3, IC-04@v3, IC-07@v3, BRANCH-CALL-FRESH-DISPATCH-ERROR@v3
 /// Contract: when member.port.invoke returns Err(error) on an admitted Fresh payload, call_install_stage propagates Err(error) unchanged preserving opaque member source downcasting and by-move single-use recovery.
 /// Arrange: ScriptedPort returning a PreEffectFailure wrapping TestInstallStageMemberError(code=777) and returning the 0xE4 onboarding secret intact.
 /// Act: invoke call_install_stage on an admitted Fresh payload carrying 0xE4 secret bytes.
@@ -144,7 +144,7 @@ fn call_propagates_fresh_port_error_with_opaque_source_and_recovered_inputs() {
     );
 } // call_propagates_fresh_port_error_with_opaque_source_and_recovered_inputs
 
-/// Covers: SI-08, SI-14, SI-15, SI-17, IC-07, BRANCH-CALL-RESUME-DISPATCH-SUCCESS
+/// Covers: SI-08@v3, SI-14@v3, SI-15@v3, SI-17@v3, IC-07@v3, BRANCH-CALL-RESUME-DISPATCH-SUCCESS@v3
 /// Contract: on ResumeByKey envelopes, call_install_stage bypasses Fresh input-form projection and admit_composition, dispatches directly to member.port.invoke, and returns Ok(output) directly.
 /// Arrange: registered ReferenceInstallStagePort paired with an admit_composition function that panics if invoked, and a ResumeByKey payload.
 /// Act: invoke call_install_stage.
@@ -183,7 +183,7 @@ fn call_dispatches_resume_by_key_bypassing_fresh_acceptance() {
     assert_eq!(result, Ok(build_install_stage_output(Default::default())));
 } // call_dispatches_resume_by_key_bypassing_fresh_acceptance
 
-/// Covers: SI-08, SI-14, SI-15, SI-17, IC-07, BRANCH-CALL-RESUME-DISPATCH-ERROR
+/// Covers: SI-08@v3, SI-14@v3, SI-15@v3, SI-17@v3, IC-07@v3, BRANCH-CALL-RESUME-DISPATCH-ERROR@v3
 /// Contract: on ResumeByKey envelopes when member.port.invoke returns Err(error), call_install_stage propagates Err(error) unchanged preserving LiveLeaseConflict and opaque member errors.
 /// Arrange: two ScriptedPorts on ResumeByKey — one returning LiveLeaseConflict in-flight error and one returning SettledPostEffectFailure wrapping TestInstallStageMemberError(code=888).
 /// Act: invoke call_install_stage against both ports.

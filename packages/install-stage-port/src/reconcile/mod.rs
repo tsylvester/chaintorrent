@@ -21,8 +21,6 @@
 //! - `IC-06@v3`
 //! - `IC-07@v3`
 //!
-//! Coupled: `crate::call`
-//!
 //! Architectural surface and owned types (with zero shared word prefix or suffix across any closed enum's variants, zero production `Default` implementations, zero concrete or adapter types, zero `port_substitute` surface, and zero per-function return wrappers):
 //! - Named collaborator, map, direct two-arm return, `Send` future, and function-pointer aliases:
 //!   - `SharedInstallStagePort` (`Arc<dyn IInstallStagePort>` over [`crate::port`]) and `InstallStageReconcileMemberMap` (`BTreeMap<InstallStageIdentifier, InstallStageReconcileRegisteredMember>` over [`crate::declaration`], using ordered `BTreeMap` for deterministic member lookup and diagnostics).
@@ -262,7 +260,6 @@ mod batch_scan;
 mod classifiers_and_fmt;
 mod diagnostics_fmt;
 mod dispatch;
-mod instrumentation;
 mod interface;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
@@ -284,9 +281,7 @@ mod test_resume_and_settle;
 #[cfg(test)]
 mod test_resume_errors;
 #[cfg(test)]
-mod test_stage_errors_and_telemetry;
-#[cfg(test)]
-mod test_telemetry;
+mod test_stage_errors;
 mod validation;
 
 pub use self::dispatch::reconcile_install_stage;

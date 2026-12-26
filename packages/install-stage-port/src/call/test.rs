@@ -54,7 +54,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: SI-01, SI-02, IC-01, IC-05, BRANCH-CALL-STRUCT-ORDER
+/// Covers: SI-01@v3, SI-02@v3, IC-01@v3, IC-05@v3, BRANCH-CALL-STRUCT-ORDER
 /// Contract: InstallStageCallParams, InstallStageContractReport, InstallStageProducerContractParams, and InstallStageConsumerContractParams order deterministically by declared field order via Ord::cmp.
 /// Arrange: pairs differing in single fields for each ordered call and contract struct.
 /// Act: compare each pair via Ord::cmp.
@@ -132,7 +132,7 @@ fn ordered_call_and_contract_structs_rank_by_declared_field_order() {
     assert_eq!(consumer_ord, Ordering::Equal);
 } // ordered_call_and_contract_structs_rank_by_declared_field_order
 
-/// Covers: SI-11, IC-04, BRANCH-CALL-DEBUG-SECRET-FREE
+/// Covers: SI-11@v3, IC-04@v3, BRANCH-CALL-DEBUG-SECRET-FREE
 /// Contract: Debug formatting on InstallStageRegisteredMember, InstallStageCallDeps, and every contract case/payload struct renders identifiers, declaration metadata, opaque port placeholder, and form descriptors alone with zero raw secret bytes.
 /// Arrange: call deps holding Coordinator and contract case/payload structs carrying distinct 0xD9 secret bytes.
 /// Act: format each value via std::fmt::Debug.
@@ -236,7 +236,7 @@ fn debug_formatting_on_deps_and_contract_payloads_is_secret_free() {
     }
 } // debug_formatting_on_deps_and_contract_payloads_is_secret_free
 
-/// Covers: SI-11, IC-04, IC-05, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
+/// Covers: SI-11@v3, IC-04@v3, IC-05@v3, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
 /// Contract: InstallStageContractViolation formats every closed variant with secret-free .name() projections, indices, and SingleUseFormDescriptor summaries, and Error::source returns Some(refusal) solely on UnadmittedProducerCase.
 /// Arrange: all twelve InstallStageContractViolation variants.
 /// Act: format each variant via Display and inspect Error::source.
@@ -397,7 +397,7 @@ fn contract_violation_display_and_source_cover_all_variants() {
     }
 } // contract_violation_display_and_source_cover_all_variants
 
-/// Covers: SI-01, SI-02, IC-01, IC-05
+/// Covers: SI-01@v3, SI-02@v3, IC-01@v3, IC-05@v3
 /// Contract: function-pointer aliases bind both real entrypoints and exact-signature function mocks returning built defaults.
 /// Arrange: CallInstallStageFn, RunInstallStageProducerContractFn, and RunInstallStageConsumerContractFn pointers bound to real functions and mocks.
 /// Act: invoke each mock function pointer through block_on_future.

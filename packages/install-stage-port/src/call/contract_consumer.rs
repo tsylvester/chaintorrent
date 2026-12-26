@@ -14,7 +14,7 @@ use super::interface_contract::{
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, BRANCH-CONSUMER-CONTRACT-EMPTY-REFUSAL-CASES
+/// // Covers: IC-05@v3, BRANCH-CONSUMER-CONTRACT-EMPTY-REFUSAL-CASES
 /// // Contract: run_install_stage_consumer_contract fails closed with EmptyRefusalCases when refusal_cases is empty.
 /// // Arrange: default member declaration, a minimal IInstallStagePort, built call deps, and a consumer payload with empty refusal_cases.
 /// // Act: poll run_install_stage_consumer_contract.

@@ -58,7 +58,7 @@ use super::test_harness::{
     make_store_deps, poll_ready,
 };
 
-/// Covers: XA-03, SI-06, SI-08, SI-14, SI-15, SI-16, SI-17, SI-18, IC-03, IC-06, IC-07, BRANCH-RECONCILE-STAGE-OK-OUTPUT-CONFORMANCE-REJECTED
+/// Covers: XA-03@v3, SI-06@v3, SI-08@v3, SI-14@v3, SI-15@v3, SI-16@v3, SI-17@v3, SI-18@v3, IC-03@v3, IC-06@v3, IC-07@v3, BRANCH-RECONCILE-STAGE-OK-OUTPUT-CONFORMANCE-REJECTED@v3
 /// Contract: reconcile_install_stage rejects every non-conformant InstallStageOutput ahead of SettleStageOutcome with the exact InstallStageOutputConformanceFailure classification.
 /// Arrange: eleven mutated outputs covering OperationMismatch, SurfaceOrModeMismatch, FinalityOrScopeMismatch, FencingTokenMismatch, OutputSlotSetMismatch, NonPublicMultiUseOutputSlot, InvalidCheckpointLedger (duplicate/missing/excess), ServiceActionBoundExceeded, and SettlementPrecedesKeyIssue, plus direct verification of MemberIdentifierMismatch and OutcomeVersionMismatch variants.
 /// Act: run reconcile_install_stage for each mutated output against a scripted store holding only ResumeStageByKey (never SettleStageOutcome).
@@ -263,7 +263,7 @@ fn non_conformant_port_outputs_are_rejected_ahead_of_settlement() {
     );
 } // non_conformant_port_outputs_are_rejected_ahead_of_settlement
 
-/// Covers: XA-03, SI-15, IC-07, BRANCH-RECONCILE-STAGE-OK-SETTLED-OUTPUT, BRANCH-RECONCILE-SETTLE-SUPERSEDED-OR-LAPSED, BRANCH-RECONCILE-SETTLE-STORE-ERROR-OR-UNEXPECTED-VARIANT
+/// Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-STAGE-OK-SETTLED-OUTPUT@v3, BRANCH-RECONCILE-SETTLE-SUPERSEDED-OR-LAPSED@v3, BRANCH-RECONCILE-SETTLE-STORE-ERROR-OR-UNEXPECTED-VARIANT@v3
 /// Contract: SettleStageOutcome recognizes port-side settlement under the exact reclaimed token (already_settled_by_port=true), yields FencingSuperseded on SupersededFencingToken, LeaseLapsed, or RecordAlreadySettled under a different token, escalates unexpected store errors preserving opaque downcasting, and fails closed on unexpected output variants.
 /// Arrange: six scripted store sequences following a valid reclaimed ResumeStageByKey and conformant stage output.
 /// Act: invoke reconcile_install_stage across all six settlement outcomes.

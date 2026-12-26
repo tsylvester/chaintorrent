@@ -1,7 +1,6 @@
 //! Sole runtime family call entrypoint [`call_install_stage`], internal `Fresh` input-slot form projection, and exhaustive composition-refusal to input-slot mapping for [`super`].
 
 use std::collections::BTreeMap;
-use std::time::Instant;
 
 use crate::acceptance::{
     ArtifactBundleFormDescriptor, InstallStageCompositionRefusal, InstallStageInputForms,
@@ -16,7 +15,6 @@ use crate::port::{
     InstallStagePortParams, InstallStagePortPayload,
 };
 
-use super::instrumentation::{instrument_call_future, make_call_span};
 use super::interface::{InstallStageCallDeps, InstallStageCallParams};
 
 pub(super) fn project_input_forms(input: &InstallStageInput) -> InstallStageInputForms {
@@ -151,12 +149,12 @@ pub(super) const fn refusal_to_expected_slot(
     }
 }
 
-/// Sole runtime entry into `install-stage-port` supporting `Fresh` receipt-admitted invocations and `ResumeByKey` durable-custody resumptions inside a `Send` `"install_stage_call"` `tracing` span (`SI-01`..`SI-20`, `IC-01`..`IC-08`).
+/// Sole runtime entry into `install-stage-port` supporting `Fresh` receipt-admitted invocations and `ResumeByKey` durable-custody resumptions (`SI-01`..`SI-20`, `IC-01`..`IC-08`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-01, SI-02, SI-11, SI-15, IC-01, IC-04, IC-05, IC-07, BRANCH-CALL-DEBUG-SECRET-FREE, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-RESUME-DISPATCH-SUCCESS
+/// // Covers: SI-01@v3, SI-02@v3, SI-11@v3, SI-15@v3, IC-01@v3, IC-04@v3, IC-05@v3, IC-07@v3, BRANCH-CALL-DEBUG-SECRET-FREE, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3, BRANCH-CALL-RESUME-DISPATCH-SUCCESS@v3
 /// // Contract: call_install_stage refuses unregistered members with UnselectedIdentifier and dispatches ResumeByKey directly to the registered IInstallStagePort while keeping Debug output secret-free.
 /// // Arrange: a minimal production IInstallStagePort returning a ready InstallStageOutput, registered and unregistered InstallStageCallDeps, and a ResumeByKey payload.
 /// // Act: inspect Debug output on deps, call call_install_stage with an empty member map, then call call_install_stage with Coordinator registered.
@@ -394,11 +392,7 @@ pub fn call_install_stage<'a>(
     params: InstallStageCallParams,
     payload: InstallStagePortPayload,
 ) -> InstallStageCallFuture<'a> {
-    let started_at = Instant::now();
-    let span = make_call_span(&params, &payload);
-    let member_id = params.identifier.name();
     let operation = params.acceptance_plan_params.stage_params.operation();
-    let invocation_kind = payload.invocation_kind();
 
     let Some(&member) = deps.members.get(&params.identifier) else {
         let error =
@@ -408,14 +402,7 @@ pub fn call_install_stage<'a>(
                 checkpoint: None,
                 unconsumed_inputs: payload.into_unconsumed_inputs(),
             });
-        return instrument_call_future(
-            span,
-            member_id,
-            operation,
-            invocation_kind,
-            started_at,
-            Box::pin(std::future::ready(Err(error))),
-        );
+        return Box::pin(std::future::ready(Err(error)));
     };
 
     match &payload.envelope {
@@ -430,14 +417,7 @@ pub fn call_install_stage<'a>(
                         checkpoint: None,
                         unconsumed_inputs: payload.into_unconsumed_inputs(),
                     });
-                return instrument_call_future(
-                    span,
-                    member_id,
-                    operation,
-                    invocation_kind,
-                    started_at,
-                    Box::pin(std::future::ready(Err(error))),
-                );
+                return Box::pin(std::future::ready(Err(error)));
             }
             let projected_input_forms = project_input_forms(input);
             if let Err(refusal) = (deps.admit_composition)(
@@ -453,41 +433,18 @@ pub fn call_install_stage<'a>(
                         checkpoint: None,
                         unconsumed_inputs: payload.into_unconsumed_inputs(),
                     });
-                return instrument_call_future(
-                    span,
-                    member_id,
-                    operation,
-                    invocation_kind,
-                    started_at,
-                    Box::pin(std::future::ready(Err(error))),
-                );
+                return Box::pin(std::future::ready(Err(error)));
             }
             let port_params = InstallStagePortParams {
                 plan_params: params.acceptance_plan_params.stage_params,
             };
-            let inner = span.in_scope(|| member.port.invoke(port_params, payload));
-            instrument_call_future(
-                span,
-                member_id,
-                operation,
-                invocation_kind,
-                started_at,
-                inner,
-            )
+            member.port.invoke(port_params, payload)
         }
         InstallStageInvocationEnvelope::ResumeByKey => {
             let port_params = InstallStagePortParams {
                 plan_params: params.acceptance_plan_params.stage_params,
             };
-            let inner = span.in_scope(|| member.port.invoke(port_params, payload));
-            instrument_call_future(
-                span,
-                member_id,
-                operation,
-                invocation_kind,
-                started_at,
-                inner,
-            )
+            member.port.invoke(port_params, payload)
         }
     }
 }

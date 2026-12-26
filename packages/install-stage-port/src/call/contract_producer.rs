@@ -182,7 +182,7 @@ fn verify_output_conformance(
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, BRANCH-PRODUCER-CONTRACT-EMPTY-CASES
+/// // Covers: IC-05@v3, BRANCH-PRODUCER-CONTRACT-EMPTY-CASES
 /// // Contract: run_install_stage_producer_contract fails closed with EmptyAcceptedCases when given an empty case list.
 /// // Arrange: default member declaration, a minimal IInstallStagePort, built call deps, and an empty producer contract payload.
 /// // Act: poll run_install_stage_producer_contract.

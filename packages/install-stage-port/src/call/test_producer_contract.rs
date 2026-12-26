@@ -30,7 +30,7 @@ use super::test_support::{
     pre_effect_member_error,
 };
 
-/// Covers: IC-05, BRANCH-PRODUCER-CONTRACT-EMPTY-CASES
+/// Covers: IC-05@v3, BRANCH-PRODUCER-CONTRACT-EMPTY-CASES
 /// Contract: run_install_stage_producer_contract refuses vacuous empty case lists fail-closed with EmptyAcceptedCases.
 /// Arrange: valid call deps and a producer payload with an empty cases vector.
 /// Act: invoke run_install_stage_producer_contract.
@@ -63,7 +63,7 @@ fn producer_contract_refuses_empty_cases() {
     assert_eq!(port.invocation_count(), 0_usize);
 } // producer_contract_refuses_empty_cases
 
-/// Covers: IC-01, IC-05, BRANCH-PRODUCER-CONTRACT-UNREGISTERED-MEMBER
+/// Covers: IC-01@v3, IC-05@v3, BRANCH-PRODUCER-CONTRACT-UNREGISTERED-MEMBER
 /// Contract: run_install_stage_producer_contract refuses non-empty suites when params.identifier is absent from deps.members.
 /// Arrange: call deps with an empty member map and a non-empty producer payload.
 /// Act: invoke run_install_stage_producer_contract.
@@ -102,7 +102,7 @@ fn producer_contract_refuses_unregistered_member() {
     );
 } // producer_contract_refuses_unregistered_member
 
-/// Covers: IC-05, BRANCH-PRODUCER-CONTRACT-NON-FRESH-ENVELOPE
+/// Covers: IC-05@v3, BRANCH-PRODUCER-CONTRACT-NON-FRESH-ENVELOPE
 /// Contract: run_install_stage_producer_contract rejects any producer case carrying ResumeByKey with NonFreshEnvelope naming its case_index.
 /// Arrange: one valid Fresh case at index 0 followed by a ResumeByKey case at index 1.
 /// Act: invoke run_install_stage_producer_contract.
@@ -149,7 +149,7 @@ fn producer_contract_refuses_non_fresh_envelope() {
     );
 } // producer_contract_refuses_non_fresh_envelope
 
-/// Covers: IC-05, BRANCH-PRODUCER-CONTRACT-UNADMITTED-CASE
+/// Covers: IC-05@v3, BRANCH-PRODUCER-CONTRACT-UNADMITTED-CASE
 /// Contract: run_install_stage_producer_contract rejects unadmitted Fresh fixtures ahead of invocation returning UnadmittedProducerCase with the exact InstallStageCompositionRefusal.
 /// Arrange: producer case carrying default port payload whose consent omits PackageManagerRedirect under AcceptedWithBackup.
 /// Act: invoke run_install_stage_producer_contract.
@@ -193,7 +193,7 @@ fn producer_contract_refuses_unadmitted_fixture_case() {
     assert_eq!(port.invocation_count(), 0_usize);
 } // producer_contract_refuses_unadmitted_fixture_case
 
-/// Covers: IC-05, BRANCH-PRODUCER-CONTRACT-INVOCATION-FAILED
+/// Covers: IC-05@v3, BRANCH-PRODUCER-CONTRACT-INVOCATION-FAILED
 /// Contract: run_install_stage_producer_contract reports AcceptedInvocationFailed with disposition and refusal_detail when an admitted producer case fails in call_install_stage.
 /// Arrange: ScriptedPort returning PreEffectFailure on an admitted CleanInstall case.
 /// Act: invoke run_install_stage_producer_contract.
@@ -240,7 +240,7 @@ fn producer_contract_reports_failed_invocation_on_admitted_case() {
     );
 } // producer_contract_reports_failed_invocation_on_admitted_case
 
-/// Covers: IC-05, BRANCH-PRODUCER-CONTRACT-OUTPUT-SLOT-SET-MISMATCH
+/// Covers: IC-05@v3, BRANCH-PRODUCER-CONTRACT-OUTPUT-SLOT-SET-MISMATCH
 /// Contract: run_install_stage_producer_contract reports OutputSlotSetMismatch when emitted output slots differ from expected_output_forms.output_slots.
 /// Arrange: ScriptedPort that clears health_report on an admitted CleanInstall case.
 /// Act: invoke run_install_stage_producer_contract.
@@ -330,7 +330,7 @@ where
     block_on_future(run_install_stage_producer_contract(&deps, params, payload))
 }
 
-/// Covers: SI-01, SI-05, SI-06, SI-07, SI-08, SI-09, SI-10, SI-12, SI-13, SI-15, SI-17, SI-18, SI-20, IC-02, IC-03, IC-05, IC-06, IC-07, IC-08, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-BREACH
+/// Covers: SI-01@v3, SI-05@v3, SI-06@v3, SI-07@v3, SI-08@v3, SI-09@v3, SI-10@v3, SI-12@v3, SI-13@v3, SI-15@v3, SI-17@v3, SI-18@v3, SI-20@v3, IC-02@v3, IC-03@v3, IC-05@v3, IC-06@v3, IC-07@v3, IC-08@v3, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-BREACH
 /// Contract: run_install_stage_producer_contract detects conformance breaches on every one of the six output slots and reports the lowest offending InstallStageOutputSlot in canonical ascending order when multiple slots breach simultaneously.
 /// Arrange: breach mutators for InstallReceipt (too many service actions and CacheOnly identity anchor leak), StoreMigrationReceipt (IPC not isolated), RedirectBackupReceipt (backup_snapshot_required false), CompositionStatementReceipt (missing required endpoint), HealthReport (non-Ready state and probe timeout exceeded), CheckpointLedgerReceipt (duplicate checkpoint and fencing-token mismatch), plus a dual-slot breach touching both StoreMigrationReceipt and HealthReport.
 /// Act: execute run_install_stage_producer_contract for each breach mutator.
@@ -494,7 +494,7 @@ fn producer_contract_detects_conformance_breaches_across_all_six_output_slots() 
     );
 } // producer_contract_detects_conformance_breaches_across_all_six_output_slots
 
-/// Covers: SI-01, SI-02, SI-03, SI-04, SI-05, SI-06, SI-07, SI-08, SI-09, SI-10, SI-11, SI-12, SI-13, SI-14, SI-15, SI-16, SI-17, SI-18, SI-19, SI-20, IC-01, IC-02, IC-03, IC-04, IC-05, IC-06, IC-07, IC-08, BRANCH-PRODUCER-CONTRACT-PASSED
+/// Covers: SI-01@v3, SI-02@v3, SI-03@v3, SI-04@v3, SI-05@v3, SI-06@v3, SI-07@v3, SI-08@v3, SI-09@v3, SI-10@v3, SI-11@v3, SI-12@v3, SI-13@v3, SI-14@v3, SI-15@v3, SI-16@v3, SI-17@v3, SI-18@v3, SI-19@v3, SI-20@v3, IC-01@v3, IC-02@v3, IC-03@v3, IC-04@v3, IC-05@v3, IC-06@v3, IC-07@v3, IC-08@v3, BRANCH-PRODUCER-CONTRACT-PASSED
 /// Contract: run_install_stage_producer_contract succeeds across the entire canonical producer matrix covering all seven operations, both entry surfaces, all four control surfaces, and FullNetworked plus CacheOnly.
 /// Arrange: ReferenceInstallStagePort and default build_install_stage_producer_contract_payload (8 canonical cases).
 /// Act: invoke run_install_stage_producer_contract.

@@ -24,7 +24,6 @@ use crate::acceptance::InstallStageOutputForms;
 use crate::error::{InstallStageDisposition, InstallStageError, InstallStageRefusalDetail};
 use crate::port::InstallStageOutput;
 
-use super::instrumentation::emit_retryable_failure_setting_event;
 use super::interface::{
     EscalationNeededEntry, FencingSupersededEntry, InstallStageEscalationReason,
     InstallStageOutputConformanceFailure, InstallStageReconcileDeps,
@@ -415,24 +414,14 @@ pub(super) async fn handle_stage_error(
 
     match stage_error.disposition() {
         InstallStageDisposition::PreEffectFailure
-        | InstallStageDisposition::AmbiguousInFlightFailure => {
-            emit_retryable_failure_setting_event(
-                ctx.params
-                    .stage_acceptance_params
-                    .stage_params
-                    .checkpoint_lease_ttl_millis(),
-                reclaimed_token,
-                stage_error.disposition().name(),
-            );
-            Ok(InstallStageReconcileEntryOutcome::RetryableFailure(
-                Box::new(RetryableFailureEntry {
-                    stage_key: execution_key,
-                    previous_lapsed_token: resumed.previous_lapsed_token,
-                    reclaimed_fencing_token: reclaimed_token,
-                    stage_error,
-                }),
-            ))
-        }
+        | InstallStageDisposition::AmbiguousInFlightFailure => Ok(
+            InstallStageReconcileEntryOutcome::RetryableFailure(Box::new(RetryableFailureEntry {
+                stage_key: execution_key,
+                previous_lapsed_token: resumed.previous_lapsed_token,
+                reclaimed_fencing_token: reclaimed_token,
+                stage_error,
+            })),
+        ),
         InstallStageDisposition::ValueRefusal => Ok(
             InstallStageReconcileEntryOutcome::EscalationNeeded(Box::new(EscalationNeededEntry {
                 stage_key,

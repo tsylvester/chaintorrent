@@ -17,7 +17,7 @@ impl InstallStageInvocationKind {
     /// Complete closed list of invocation-envelope kinds in strictly ascending derived `Ord` order.
     pub const ALL: [Self; 2] = [Self::Fresh, Self::ResumeByKey];
 
-    /// Returns the canonical lowercase snake-case spelling for direct instrumentation and diagnostics.
+    /// Returns the canonical lowercase snake-case spelling for diagnostics.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {

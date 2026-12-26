@@ -48,7 +48,7 @@ use super::test_harness::{
     make_store_deps, make_substitute_store, poll_ready, seed_in_flight_stage,
 };
 
-pub(super) fn run_stage_error_case(
+fn run_stage_error_case(
     stage_error: InstallStageError,
 ) -> (
     super::interface::InstallStageReconcileOutcome,
@@ -98,7 +98,7 @@ pub(super) fn run_stage_error_case(
     (outcome, store.observed_operations(), key, token2)
 }
 
-/// Covers: XA-03, SI-15, IC-07, BRANCH-RECONCILE-STAGE-ERR-LIVE-LEASE, BRANCH-RECONCILE-STAGE-ERR-RETRYABLE
+/// Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-STAGE-ERR-LIVE-LEASE@v3, BRANCH-RECONCILE-STAGE-ERR-RETRYABLE@v3
 /// Contract: stage LiveLeaseConflict maps to LiveLeaseSkipped with None token/expiry, while PreEffectFailure and AmbiguousInFlightFailure leave custody unsettled and surface RetryableFailure preserving opaque member-source downcasting.
 /// Arrange: three scripted stage errors: LiveLeaseConflict, PreEffectFailure(TestInstallStageMemberError), and AmbiguousInFlightFailure(TestInstallStageMemberError).
 /// Act: run reconcile_install_stage on each stage error.
@@ -225,7 +225,7 @@ fn stage_live_lease_and_retryable_errors_skip_settlement_and_preserve_member_sou
     );
 } // stage_live_lease_and_retryable_errors_skip_settlement_and_preserve_member_source
 
-/// Covers: XA-03, SI-08, SI-14, SI-17, SI-18, IC-07, BRANCH-RECONCILE-STAGE-ERR-KEY-PAYLOAD-MISMATCH, BRANCH-RECONCILE-STAGE-ERR-VALUE-REFUSAL, BRANCH-RECONCILE-STAGE-ERR-POST-EFFECT-FAILURE
+/// Covers: XA-03@v3, SI-08@v3, SI-14@v3, SI-17@v3, SI-18@v3, IC-07@v3, BRANCH-RECONCILE-STAGE-ERR-KEY-PAYLOAD-MISMATCH@v3, BRANCH-RECONCILE-STAGE-ERR-VALUE-REFUSAL@v3, BRANCH-RECONCILE-STAGE-ERR-POST-EFFECT-FAILURE@v3
 /// Contract: stage KeyPayloadMismatch escalates KeyPayloadMismatch, ValueRefusal escalates StageValueRefusal preserving opaque member downcasting, and SettledPostEffectFailure (both MemberSource and mismatched-token ReplayedFailure) escalates StagePostEffectFailure without settling.
 /// Arrange: four stage errors covering KeyPayloadMismatch, ValueRefusal(TestInstallStageMemberError), SettledPostEffectFailure(TestInstallStageMemberError), and ReplayedFailure carrying a stale fencing token (token 1 instead of reclaimed token 2).
 /// Act: run reconcile_install_stage on all four stage errors.
@@ -415,7 +415,7 @@ fn stage_key_mismatch_value_refusal_and_post_effect_errors_escalate_intact() {
     );
 } // stage_key_mismatch_value_refusal_and_post_effect_errors_escalate_intact
 
-/// Covers: XA-03, SI-08, SI-15, SI-17, SI-18, IC-07, BRANCH-RECONCILE-INSTRUMENTATION-AND-BOUND-EVENTS
+/// Covers: XA-03@v3, SI-08@v3, SI-15@v3, SI-17@v3, SI-18@v3, IC-07@v3, BRANCH-RECONCILE-STAGE-OK-SETTLED-OUTPUT@v3
 /// Contract: reconcile_install_stage returns a Send future across .await and admits SagaCompensation keys on Compensable stages with zero custody slots.
 /// Arrange: IdempotencyStorePortSubstitute seeded with a lapsed SagaCompensation key (zero custody slots) under a Compensable CleanInstall plan.
 /// Act: assert the returned future implements Send, advance the virtual clock past checkpoint_lease_ttl_millis, and reconcile the SagaCompensation key.

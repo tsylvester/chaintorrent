@@ -12,7 +12,6 @@ use idempotency_store_port::port::{
 };
 
 use super::dispatch::reconcile_single_execution_key;
-use super::instrumentation::emit_scan_batch_bound_event;
 use super::interface::{
     EscalationNeededEntry, InstallStageEscalationReason, InstallStageReconcileEntryOutcome,
     InstallStageReconcileError, InstallStageReconcileMode, InstallStageReconcileOutcome,
@@ -63,13 +62,6 @@ pub(super) async fn execute_lapsed_batch(
     };
 
     update_latest_timestamp(latest_timestamp, listed.observed_at_unix_millis);
-    if listed.entries.len() >= usize::from(batch_limit) || listed.next_cursor.is_some() {
-        emit_scan_batch_bound_event(
-            batch_limit,
-            listed.entries.len(),
-            listed.next_cursor.is_some(),
-        );
-    }
 
     let namespace = ctx.params.store_call_params.plan_params.namespace().clone();
     if listed.entries.is_empty() {

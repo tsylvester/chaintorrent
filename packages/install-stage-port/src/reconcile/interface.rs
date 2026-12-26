@@ -65,7 +65,7 @@ pub enum InstallStageReconcileMode {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, SI-15, IC-07, BRANCH-CLOSED-SET-ORDER, BRANCH-RECONCILE-IDENTIFIER-NAMES, BRANCH-DISPOSITION-SETTLED-PREDICATE, BRANCH-DISPOSITION-ESCALATION-PREDICATE
+/// // Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-RECONCILE-IDENTIFIER-NAMES@v2, BRANCH-DISPOSITION-SETTLED-PREDICATE, BRANCH-DISPOSITION-ESCALATION-PREDICATE
 /// // Contract: InstallStageReconcileDisposition::ALL ranks variants in strictly ascending Ord order, exposes canonical snake-case names, classifies settled variants via is_settled, and flags EscalationNeeded alone via requires_operator_escalation.
 /// // Arrange: InstallStageReconcileDisposition::ReconciledOutput and InstallStageReconcileDisposition::EscalationNeeded.
 /// // Act: inspect name(), is_settled(), and requires_operator_escalation() on both variants and verify ALL length.
@@ -451,7 +451,7 @@ pub struct InstallStageReconcileOutcome {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, SI-15, IC-07, BRANCH-RECONCILE-ERROR-ACCESSORS-AND-SOURCE, BRANCH-DIAGNOSTICS-SECRET-FREE
+/// // Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-ERROR-ACCESSORS-AND-SOURCE, BRANCH-DIAGNOSTICS-SECRET-FREE
 /// // Contract: InstallStageReconcileError exposes canonical snake-case kind_name, delegates std::error::Error::source on CompositionRefused, and formats secret-free Display text.
 /// // Arrange: CompositionRefused(CacheOnlyForbidsOnboardingSecret) and ZeroCallTimestamp errors.
 /// // Act: inspect kind_name(), composition_refusal(), Error::source(), and Display formatting.

@@ -19,7 +19,7 @@ use super::test_support::{
     pre_effect_member_error, unconsumed_with_fill,
 };
 
-/// Covers: IC-05, BRANCH-CONSUMER-CONTRACT-EMPTY-ACCEPTED-CASES
+/// Covers: IC-05@v3, BRANCH-CONSUMER-CONTRACT-EMPTY-ACCEPTED-CASES
 /// Contract: run_install_stage_consumer_contract refuses empty accepted_cases fail-closed with EmptyAcceptedCases.
 /// Arrange: valid call deps and a consumer payload with empty accepted_cases and non-empty refusal_cases.
 /// Act: invoke run_install_stage_consumer_contract.
@@ -53,7 +53,7 @@ fn consumer_contract_refuses_empty_accepted_cases() {
     assert_eq!(port.invocation_count(), 0_usize);
 } // consumer_contract_refuses_empty_accepted_cases
 
-/// Covers: IC-05, BRANCH-CONSUMER-CONTRACT-EMPTY-REFUSAL-CASES
+/// Covers: IC-05@v3, BRANCH-CONSUMER-CONTRACT-EMPTY-REFUSAL-CASES
 /// Contract: run_install_stage_consumer_contract refuses empty refusal_cases fail-closed with EmptyRefusalCases.
 /// Arrange: valid call deps and a consumer payload with non-empty accepted_cases and empty refusal_cases.
 /// Act: invoke run_install_stage_consumer_contract.
@@ -87,7 +87,7 @@ fn consumer_contract_refuses_empty_refusal_cases() {
     assert_eq!(port.invocation_count(), 0_usize);
 } // consumer_contract_refuses_empty_refusal_cases
 
-/// Covers: SI-01, IC-05, BRANCH-CONSUMER-CONTRACT-ACCEPTED-FAILED
+/// Covers: SI-01@v3, IC-05@v3, BRANCH-CONSUMER-CONTRACT-ACCEPTED-FAILED
 /// Contract: run_install_stage_consumer_contract fails closed with AcceptedInvocationFailed when an accepted case fails in call_install_stage.
 /// Arrange: ScriptedPort returning PreEffectFailure on every call alongside valid consumer contract payload.
 /// Act: invoke run_install_stage_consumer_contract.
@@ -137,7 +137,7 @@ fn consumer_contract_reports_accepted_case_failure() {
     );
 } // consumer_contract_reports_accepted_case_failure
 
-/// Covers: IC-05, BRANCH-CONSUMER-CONTRACT-REFUSAL-UNEXPECTED-SUCCESS
+/// Covers: IC-05@v3, BRANCH-CONSUMER-CONTRACT-REFUSAL-UNEXPECTED-SUCCESS
 /// Contract: run_install_stage_consumer_contract fails closed with RefusalCaseSucceeded when a refusal case returns Ok(output).
 /// Arrange: ScriptedPort that blindly succeeds on out-of-bound runtime payloads (case_index 3 in the canonical refusal list).
 /// Act: invoke run_install_stage_consumer_contract over the canonical payload.
@@ -179,7 +179,7 @@ fn consumer_contract_detects_refusal_case_that_unexpectedly_succeeds() {
     );
 } // consumer_contract_detects_refusal_case_that_unexpectedly_succeeds
 
-/// Covers: SI-04, IC-02, IC-05, BRANCH-CONSUMER-CONTRACT-UNEXPECTED-DISPOSITION
+/// Covers: SI-04@v3, IC-02@v3, IC-05@v3, BRANCH-CONSUMER-CONTRACT-UNEXPECTED-DISPOSITION
 /// Contract: run_install_stage_consumer_contract fails closed with UnexpectedRefusalDisposition when a refusal case returns an error disposition other than ValueRefusal.
 /// Arrange: ScriptedPort that succeeds on valid runtime inputs but fails with PreEffectFailure instead of ValueRefusal on out-of-bound release_sequence == 0.
 /// Act: invoke run_install_stage_consumer_contract over the canonical payload.
@@ -231,7 +231,7 @@ fn consumer_contract_detects_non_value_refusal_disposition() {
     );
 } // consumer_contract_detects_non_value_refusal_disposition
 
-/// Covers: IC-05, BRANCH-CONSUMER-CONTRACT-REFUSAL-DETAIL-DIVERGENCE
+/// Covers: IC-05@v3, BRANCH-CONSUMER-CONTRACT-REFUSAL-DETAIL-DIVERGENCE
 /// Contract: run_install_stage_consumer_contract reports RefusalDetailDivergence when observed refusal_detail disagrees with expected_refusal_detail.
 /// Arrange: a refusal case that actually fails on ArtifactBundle but asserts expected_refusal_detail on StoreRootLayout.
 /// Act: invoke run_install_stage_consumer_contract.
@@ -280,7 +280,7 @@ fn consumer_contract_detects_refusal_detail_divergence() {
     );
 } // consumer_contract_detects_refusal_detail_divergence
 
-/// Covers: SI-11, IC-04, BRANCH-CONSUMER-CONTRACT-UNCONSUMED-INPUTS-DIVERGENCE
+/// Covers: SI-11@v3, IC-04@v3, BRANCH-CONSUMER-CONTRACT-UNCONSUMED-INPUTS-DIVERGENCE
 /// Contract: run_install_stage_consumer_contract detects constant-time secret-byte divergence in recovered UnconsumedInstallStageInputs even when SingleUseFormDescriptor maps match, reporting only secret-free form descriptors.
 /// Arrange: a refusal case expecting 64-byte 0xFE secret bytes while the payload carries default 64-byte secret bytes (same SingleUseFormDescriptor, distinct bytes).
 /// Act: invoke run_install_stage_consumer_contract.
@@ -328,7 +328,7 @@ fn consumer_contract_detects_secret_byte_divergence_in_recovered_inputs() {
     );
 } // consumer_contract_detects_secret_byte_divergence_in_recovered_inputs
 
-/// Covers: SI-01, SI-02, SI-04, SI-11, SI-19, SI-20, IC-01, IC-02, IC-04, IC-05, IC-08, BRANCH-CONSUMER-CONTRACT-PASSED
+/// Covers: SI-01@v3, SI-02@v3, SI-04@v3, SI-11@v3, SI-19@v3, SI-20@v3, IC-01@v3, IC-02@v3, IC-04@v3, IC-05@v3, IC-08@v3, BRANCH-CONSUMER-CONTRACT-PASSED
 /// Contract: run_install_stage_consumer_contract verifies all at-bound accepted cases and all refusal cases (unaccepted descriptor, wrapper-form mismatch, CacheOnly secret refusal, and out-of-bound runtime payload with opaque member error source and constant-time single-use recovery).
 /// Arrange: ReferenceInstallStagePort and default build_install_stage_consumer_contract_payload (2 accepted at-bound cases, 4 refusal cases).
 /// Act: invoke run_install_stage_consumer_contract.

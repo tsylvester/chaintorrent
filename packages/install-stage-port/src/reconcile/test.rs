@@ -31,7 +31,7 @@ use super::mock::{
 };
 use super::test_harness::{INITIAL_TEST_UNIX_MILLIS, make_execution_key};
 
-/// Covers: XA-03, SI-15, IC-07, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: ALL arrays on closed reconciliation enums match strictly ascending derived Ord and BTreeSet iteration, and totally ordered entry structs order deterministically by field order.
 /// Arrange: ALL arrays for all four closed enums plus pairs of LiveLeaseSkippedEntry, FencingSupersededEntry, and RecordAbsentEntry differing in single fields.
 /// Act: compare adjacent ALL pairs, collect reversed variants into BTreeSets, and compare entry struct pairs.
@@ -137,7 +137,7 @@ fn closed_set_all_arrays_and_ordered_entries_match_canonical_ord() {
     assert!(abs_low < abs_high);
 } // closed_set_all_arrays_and_ordered_entries_match_canonical_ord
 
-/// Covers: XA-03, SI-15, IC-07, BRANCH-RECONCILE-IDENTIFIER-NAMES
+/// Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-IDENTIFIER-NAMES@v2
 /// Contract: every closed variant of all four reconciliation identifier enums maps via name() to its distinct canonical lowercase snake-case &'static str.
 /// Arrange: ALL arrays for InstallStageReconcileMode, InstallStageReconcileDisposition, InstallStageOutputConformanceFailure, and InstallStageEscalationKind.
 /// Act: collect name() over every variant in each enum.
@@ -216,7 +216,7 @@ fn closed_reconcile_identifiers_expose_distinct_canonical_names() {
     );
 } // closed_reconcile_identifiers_expose_distinct_canonical_names
 
-/// Covers: XA-03, SI-15, IC-07, BRANCH-DISPOSITION-SETTLED-PREDICATE, BRANCH-DISPOSITION-ESCALATION-PREDICATE
+/// Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-DISPOSITION-SETTLED-PREDICATE, BRANCH-DISPOSITION-ESCALATION-PREDICATE
 /// Contract: InstallStageReconcileDisposition::is_settled returns true solely for the four settled variants and requires_operator_escalation returns true solely for EscalationNeeded.
 /// Arrange: every variant in InstallStageReconcileDisposition::ALL.
 /// Act: evaluate is_settled() and requires_operator_escalation() across ALL.
@@ -249,7 +249,7 @@ fn disposition_predicates_partition_settled_and_escalation_exactly() {
     );
 } // disposition_predicates_partition_settled_and_escalation_exactly
 
-/// Covers: XA-03, SI-15, IC-07, BRANCH-TARGET-AND-ENTRY-PROJECTIONS, BRANCH-OUTCOME-SUMMARY-COUNTERS
+/// Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-TARGET-AND-ENTRY-PROJECTIONS, BRANCH-OUTCOME-SUMMARY-COUNTERS
 /// Contract: Target::mode, EscalationReason::kind, EntryOutcome::disposition/stage_key, and Outcome summary counters project exact closed discriminants, keys, and counts across all nine entry variants.
 /// Arrange: both Target variants, all nine InstallStageEscalationReason variants, and an InstallStageReconcileOutcome containing one entry of each of the nine entry outcome variants.
 /// Act: evaluate mode(), kind(), disposition(), stage_key(), settled_count(), escalation_needed_count(), retryable_failure_count(), and has_escalations().
