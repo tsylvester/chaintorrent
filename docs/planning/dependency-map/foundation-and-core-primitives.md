@@ -2,7 +2,8 @@
 
 Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./README.md](./README.md)
 
-**Role & granularity.** Root shared-product wrappers (`boundary-wrappers` privately consuming `zeroize` + `tiny-keccak`), fixed canonical-format field and EVM ABI codecs (`canonical-codec` privately wrapping pure-data `alloy-primitives` + `alloy-sol-types` with zero plan-selected implementations and zero leaked vendor types, excluded from workflow orchestrators, `+ fuzz/fuzz_targets/*.rs`), the single shared workspace test-support telemetry-capture package (`telemetry-capture`, zero workspace package dependencies, exported behind `feature = "test-support"`, built directly on pinned `tracing` `0.1.45`, consumed strictly via `[dev-dependencies]` or optional `test-support`), and multi-family protocol boundary products (`protocol-products` defining closed bounded form descriptors, additive-versioned private encodings, encoders, receipt decoders, `proptest` `test-support` generators, and `fuzz/fuzz_targets/<folder>.rs`).
+**Role & granularity.** Root shared-product wrappers (`boundary-wrappers` privately consuming `zeroize` + `tiny-keccak`), fixed canonical-format field and EVM ABI codecs (`canonical-codec` privately wrapping pure-data `alloy-primitives` + `alloy-sol-types` with zero plan-selected implementations and zero leaked vendor types, excluded from workflow orchestrators, `+ fuzz/fuzz_targets/*.rs`), and multi-family protocol boundary products (`protocol-products` defining closed bounded form descriptors, additive-versioned private encodings, encoders, receipt decoders, `proptest` `test-support` generators, and `fuzz/fuzz_targets/<folder>.rs`).
+Also owns the single shared workspace test-support telemetry-capture package (`telemetry-capture`, zero workspace package dependencies, exported behind `feature = "test-support"`, built directly on pinned `tracing` `0.1.45`, consumed solely by adapter packages via `[dev-dependencies]` or optional `test-support` with zero non-adapter or production consumers, recording spans/events with collector timestamps and zero durations).
 Also owns the concrete-only plan-selectable pure-Rust algebraic-capability packages (`lattice-capability`, `pairing-capability`, `hash-to-scalar-capability` with both `cshake256_scalar` and `keccak256_scalar`, and `pairing-protocol-capability`, declaring deterministic `criterion` `bench.rs` microbenchmarks), mapped at flat `<package>/<folder>` **source-unit** resolution with zero process-boundary dependencies and zero upstream subgroup imports.
 
 ---
@@ -57,8 +58,8 @@ None (root subgroup).
 
 #### telemetry-capture/capture ownership
 
-- Sole workspace test-support package owning the recording `tracing::Subscriber`, its `OnceLock` + `set_global_default` installation (panicking with the `Err` message on failure), `register_callsite -> Interest::sometimes()`, `max_level_hint -> None`, `enabled -> is_current_thread_armed()`, thread-local arming guard disarming on drop and panic unwind with caller target filter and bounded record limit failing the test on overflow, `tracing::callsite::rebuild_interest_cache()` at every arm, consumer-agnostic recorded span/event data types, and deterministic unarmed-first-callsite regression proof ([telemetry-capture.md](../../agents/standards/testing/tests/telemetry-capture.md), [placement.md](../../agents/standards/structure/boundaries/placement.md)).
-- Zero workspace package dependencies; built directly on lockfile-pinned `tracing` (`0.1.45`, minimal `std` feature, zero new third-party capture crate under [third-party-capabilities.md](../../agents/standards/families/third-party-capabilities.md)); exports items strictly behind `feature = "test-support"`, consumed solely via `[dev-dependencies]` (or optional `test-support`) with zero production consumers.
+- Sole workspace test-support package owning the recording `tracing::Subscriber`, its `OnceLock` + `set_global_default` installation (panicking with the `Err` message on failure), `register_callsite -> Interest::sometimes()`, `max_level_hint -> None`, `enabled -> is_current_thread_armed()`, thread-local arming guard disarming on drop and panic unwind with caller target filter and bounded record limit failing the test on overflow, `tracing::callsite::rebuild_interest_cache()` at every arm, consumer-agnostic recorded span/event data types with collector timestamps (zero durations), and deterministic unarmed-first-callsite regression proof ([telemetry-capture.md](../../agents/standards/testing/tests/telemetry-capture.md), [placement.md](../../agents/standards/structure/boundaries/placement.md)).
+- Zero workspace package dependencies; built directly on lockfile-pinned `tracing` (`0.1.45`, minimal `std` feature, zero new third-party capture crate under [third-party-capabilities.md](../../agents/standards/families/third-party-capabilities.md)); exports items strictly behind `feature = "test-support"`, consumed solely by adapter packages via `[dev-dependencies]` (or optional `test-support`), with zero non-adapter or production consumers.
 
 #### protocol-products/merkle_commitment ownership
 
@@ -236,15 +237,9 @@ flowchart TB
     pp_suite --> d_wf
     bw_idem --> d_shells
     pp_suite --> d_shells
-    tc_cap -.->|test-support| d_proc
-    tc_cap -.->|test-support| d_crypto
-    tc_cap -.->|test-support| d_ledg
-    tc_cap -.->|test-support| d_hostp
     tc_cap -.->|test-support| d_cconc
     tc_cap -.->|test-support| d_swad
     tc_cap -.->|test-support| d_hcad
-    tc_cap -.->|test-support| d_wf
-    tc_cap -.->|test-support| d_shells
 ```
 
 ---
@@ -284,28 +279,12 @@ flowchart TB
   - [host-custody-and-submission-adapters.md — Import: canonical-codec](./host-custody-and-submission-adapters.md#import-canonical-codec)
 
 ### Export: telemetry-capture
-- **Producers:** `telemetry-capture/capture` (strictly behind `feature = "test-support"`, consumed solely via `[dev-dependencies]` or optional `test-support`; zero production consumers)
+- **Producers:** `telemetry-capture/capture` (strictly behind `feature = "test-support"`, consumed solely by adapter packages via `[dev-dependencies]` or optional `test-support`; zero non-adapter or production consumers; records spans/events with collector timestamps and zero durations)
 - **Downstream consumers:**
-  - [process-and-custody-ports.md — Import: telemetry-capture](./process-and-custody-ports.md#import-telemetry-capture)
-  - [cryptographic-delivery-families.md — Import: telemetry-capture](./cryptographic-delivery-families.md#import-telemetry-capture)
-  - [ledger-and-swarm-ports.md — Import: telemetry-capture](./ledger-and-swarm-ports.md#import-telemetry-capture)
-  - [host-and-stage-ports.md — Import: telemetry-capture](./host-and-stage-ports.md#import-telemetry-capture)
-  - [host-service-and-redirect-ports.md — Import: telemetry-capture](./host-service-and-redirect-ports.md#import-telemetry-capture)
-  - [cas-package-and-ingest-ports.md — Import: telemetry-capture](./cas-package-and-ingest-ports.md#import-telemetry-capture)
-  - [custody-and-identity-ports.md — Import: telemetry-capture](./custody-and-identity-ports.md#import-telemetry-capture)
-  - [settlement-and-claim-ports.md — Import: telemetry-capture](./settlement-and-claim-ports.md#import-telemetry-capture)
-  - [consumption-and-delivery-stage-ports.md — Import: telemetry-capture](./consumption-and-delivery-stage-ports.md#import-telemetry-capture)
-  - [resolution-install-and-publish-stage-ports.md — Import: telemetry-capture](./resolution-install-and-publish-stage-ports.md#import-telemetry-capture)
   - [cryptographic-and-process-concretes.md — Import: telemetry-capture](./cryptographic-and-process-concretes.md#import-telemetry-capture)
   - [process-and-custody-adapters.md — Import: telemetry-capture](./process-and-custody-adapters.md#import-telemetry-capture)
-  - [signature-and-chain-forms-concretes.md — Import: telemetry-capture](./signature-and-chain-forms-concretes.md#import-telemetry-capture)
-  - [kem-concretes.md — Import: telemetry-capture](./kem-concretes.md#import-telemetry-capture)
-  - [envelope-concretes.md — Import: telemetry-capture](./envelope-concretes.md#import-telemetry-capture)
-  - [delivery-proof-concretes.md — Import: telemetry-capture](./delivery-proof-concretes.md#import-telemetry-capture)
   - [swarm-and-storage-adapters.md — Import: telemetry-capture](./swarm-and-storage-adapters.md#import-telemetry-capture)
   - [host-custody-and-submission-adapters.md — Import: telemetry-capture](./host-custody-and-submission-adapters.md#import-telemetry-capture)
-  - [workflows-and-composition.md — Import: telemetry-capture](./workflows-and-composition.md#import-telemetry-capture)
-  - [shells-services-and-release.md — Import: telemetry-capture](./shells-services-and-release.md#import-telemetry-capture)
 
 ### Export: protocol-products
 - **Producers:** `protocol-products/deployment_identity`, `protocol-products/piece_geometry`, `protocol-products/merkle_commitment`, `protocol-products/key_commitment`, `protocol-products/swarm_locators`, `protocol-products/credential_forms`, `protocol-products/capsule_and_key_forms`, `protocol-products/envelope_and_pop_forms`, `protocol-products/delivery_statements`, `protocol-products/intent_and_voucher_forms`, `protocol-products/compatibility_suite`
