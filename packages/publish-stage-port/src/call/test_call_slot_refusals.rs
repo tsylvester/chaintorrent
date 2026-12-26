@@ -39,7 +39,7 @@ use super::{
     build_publish_stage_call_params, build_publish_stage_member_binding, call_publish_stage,
 };
 
-/// Covers: PC-01, PC-02, CR-05, FF-09, R10, BRANCH-CALL-FRESH-OPERATION-MISMATCH
+/// Covers: PC-01@v3, PC-02@v3, CR-05@v3, FF-09@v3, R10@v3, BRANCH-CALL-FRESH-OPERATION-MISMATCH@v3
 /// Contract: call_publish_stage refuses a Fresh payload whose operation disagrees with plan_params.operation() with ReceiptFormRefusal(DeploymentAllocation) without invoking the port and moves all single-use inputs intact.
 /// Arrange: PanicOnInvokePort deps, PublishDeployment call params, and a Fresh DerivePublisherKeys payload.
 /// Act: invoke call_publish_stage and poll to completion.
@@ -93,7 +93,7 @@ fn call_publish_stage_refuses_fresh_operation_mismatch_and_recovers_single_use_i
     );
 } // call_publish_stage_refuses_fresh_operation_mismatch_and_recovers_single_use_inputs
 
-/// Covers: CR-05, PC-01, BRANCH-CALL-FRESH-DERIVE-KEYS-SLOT-REFUSED
+/// Covers: CR-05@v3, PC-01@v3, BRANCH-CALL-FRESH-DERIVE-KEYS-SLOT-REFUSED@v3
 /// Contract: call_publish_stage refuses mismatched DerivePublisherKeysInput slots (seed, plaintext_root, compatibility_statement, target_group_indices) ahead of port dispatch and returns single-use wrappers unchanged.
 /// Arrange: PanicOnInvokePort deps and four DerivePublisherKeys Fresh payloads each corrupting one slot descriptor.
 /// Act: invoke call_publish_stage for each mismatched payload.
@@ -127,7 +127,7 @@ fn call_publish_stage_refuses_mismatched_derive_keys_slots_without_invoking_port
     let cases = [
         (
             "wrong_publisher_seed",
-            "BRANCH-CALL-FRESH-DERIVE-KEYS-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-DERIVE-KEYS-SLOT-REFUSED@v3",
             build_derive_publisher_keys_input(DerivePublisherKeysInputOverrides {
                 publisher_derivation_seed: Some(build_secret_wrapper(
                     SecretWrapperConstructorParamsOverrides {
@@ -156,7 +156,7 @@ fn call_publish_stage_refuses_mismatched_derive_keys_slots_without_invoking_port
         ),
         (
             "wrong_plaintext_root",
-            "BRANCH-CALL-FRESH-DERIVE-KEYS-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-DERIVE-KEYS-SLOT-REFUSED@v3",
             build_derive_publisher_keys_input(DerivePublisherKeysInputOverrides {
                 plaintext_root: Some(build_merkle_root_product(
                     MerkleRootProductConstructorParamsOverrides {
@@ -186,7 +186,7 @@ fn call_publish_stage_refuses_mismatched_derive_keys_slots_without_invoking_port
         ),
         (
             "wrong_compatibility_statement",
-            "BRANCH-CALL-FRESH-DERIVE-KEYS-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-DERIVE-KEYS-SLOT-REFUSED@v3",
             build_derive_publisher_keys_input(DerivePublisherKeysInputOverrides {
                 compatibility_statement: Some(build_compatibility_statement_product(
                     CompatibilityStatementConstructorParamsOverrides {
@@ -215,7 +215,7 @@ fn call_publish_stage_refuses_mismatched_derive_keys_slots_without_invoking_port
         ),
         (
             "wrong_target_group_index",
-            "BRANCH-CALL-FRESH-DERIVE-KEYS-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-DERIVE-KEYS-SLOT-REFUSED@v3",
             build_derive_publisher_keys_input(DerivePublisherKeysInputOverrides {
                 piece_geometry: Some(build_piece_geometry_product(
                     PieceGeometryProductOverrides {

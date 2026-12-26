@@ -1,7 +1,5 @@
 //! Sole production family call entrypoint [`call_publish_stage`] for `publish-stage-port` (`PC-01` to `PC-03`, `CR-05`, `LC-03`, `LI-01`, `FF-09`, `R10`).
 
-use tracing::Instrument;
-
 use crate::error::{
     PreEffectRefusalErrorParams, PublishStageError, PublishStageFailedCapability,
     PublishStagePreEffectDisposition, PublishStagePreEffectRefusalDetail,
@@ -14,7 +12,6 @@ use crate::port::{
 
 use super::call_refusal_map::map_composition_refusal;
 use super::call_slot_checks::check_fresh_input_slots;
-use super::call_telemetry::{PublishCallTelemetryContext, TelemetryTimer};
 use super::interface::{PublishStageCallDeps, PublishStageCallParams};
 
 fn build_value_refusal(
@@ -114,7 +111,7 @@ async fn execute_call_publish_stage(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, FF-09, LC-03, LI-01, PC-01, PC-02, PC-03, R10, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// // Covers: CR-05@v3, FF-09@v3, LC-03@v3, LI-01@v3, PC-01@v3, PC-02@v3, PC-03@v3, R10@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// // Contract: call_publish_stage refuses an unselected PublishStageIdentifier with ValueRefusal ahead of member dispatch and returns empty single-use inputs on ResumeByKey.
 /// // Arrange: an empty PublishStageCallDeps, valid PublishStageCallParams, and a ResumeByKey PublishStagePayload.
 /// // Act: poll call_publish_stage to completion.
@@ -312,16 +309,5 @@ pub fn call_publish_stage<'a>(
     params: PublishStageCallParams,
     payload: PublishStagePayload,
 ) -> PublishStageCallFuture<'a> {
-    let telemetry_ctx = PublishCallTelemetryContext::from_call(&params, &payload);
-    let span = telemetry_ctx.build_span();
-
-    Box::pin(
-        async move {
-            let timer = TelemetryTimer::start();
-            let outcome = execute_call_publish_stage(deps, params, payload).await;
-            telemetry_ctx.emit_outcome_event(timer.elapsed_micros(), &outcome);
-            outcome
-        }
-        .instrument(span),
-    )
+    Box::pin(execute_call_publish_stage(deps, params, payload))
 }

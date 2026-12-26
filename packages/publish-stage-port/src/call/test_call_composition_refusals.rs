@@ -183,7 +183,7 @@ refusing_admit_fns! {
     ),
 }
 
-/// Covers: PC-01, PC-02, PC-03, CR-05, LC-03, LI-01, FF-09, R10, BRANCH-CALL-COMPOSITION-REFUSED
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, CR-05@v3, LC-03@v3, LI-01@v3, FF-09@v3, R10@v3, BRANCH-CALL-COMPOSITION-REFUSED@v3
 /// Contract: call_publish_stage exhaustively maps every PublishStageCompositionRefusal category into its concrete-independent PublishStageRefusalDetail, capability, and recovery action without invoking the port and preserves single-use inputs by move.
 /// Arrange: PanicOnInvokePort deps with injected refusing acceptance stubs covering LC-03, LI-01, CR-05 (lineage, KDF, missing seed, unexpected seed, seed-length mismatch), PC-01 (missing/unaccepted authority proof, non-initial PQ anchor), PC-02 (escrow authority proof and claim voucher), and remaining receipt-form refusals.
 /// Act: invoke call_publish_stage across every refusal category with a Fresh payload and poll to completion.
@@ -201,7 +201,7 @@ fn call_publish_stage_maps_every_composition_refusal_category_without_invoking_p
     ); 14] = [
         (
             "chain_namespace_not_accepted",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_chain_ns,
             PublishStageFailedCapability::CatalogPolicyAdmission,
             PublishStageRecoveryAction::SelectAdmittedCatalogPolicyOrChainPq,
@@ -214,7 +214,7 @@ fn call_publish_stage_maps_every_composition_refusal_category_without_invoking_p
         ),
         (
             "non_caip19_payment_asset",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_payment_asset,
             PublishStageFailedCapability::CatalogPolicyAdmission,
             PublishStageRecoveryAction::SelectAdmittedCatalogPolicyOrChainPq,
@@ -227,7 +227,7 @@ fn call_publish_stage_maps_every_composition_refusal_category_without_invoking_p
         ),
         (
             "release_set_disallows_statement",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_release_set,
             PublishStageFailedCapability::CatalogPolicyAdmission,
             PublishStageRecoveryAction::SelectAdmittedCatalogPolicyOrChainPq,
@@ -240,7 +240,7 @@ fn call_publish_stage_maps_every_composition_refusal_category_without_invoking_p
         ),
         (
             "disclosure_mode_not_accepted",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_disclosure,
             PublishStageFailedCapability::CatalogPolicyAdmission,
             PublishStageRecoveryAction::SelectAdmittedCatalogPolicyOrChainPq,
@@ -253,7 +253,7 @@ fn call_publish_stage_maps_every_composition_refusal_category_without_invoking_p
         ),
         (
             "content_terms_not_accepted",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_content_terms,
             PublishStageFailedCapability::ContentTermsBinding,
             PublishStageRecoveryAction::AttachCompliantContentTermsAndRetry,
@@ -265,7 +265,7 @@ fn call_publish_stage_maps_every_composition_refusal_category_without_invoking_p
         ),
         (
             "key_lineage_not_accepted",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_key_lineage,
             PublishStageFailedCapability::PublisherKeyDerivation,
             PublishStageRecoveryAction::VerifyPublisherDerivationSeedAndSuite,
@@ -277,7 +277,7 @@ fn call_publish_stage_maps_every_composition_refusal_category_without_invoking_p
         ),
         (
             "kdf_suite_not_accepted",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_kdf_suite,
             PublishStageFailedCapability::PublisherKeyDerivation,
             PublishStageRecoveryAction::VerifyPublisherDerivationSeedAndSuite,
@@ -289,7 +289,7 @@ fn call_publish_stage_maps_every_composition_refusal_category_without_invoking_p
         ),
         (
             "missing_publisher_seed",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_missing_seed,
             PublishStageFailedCapability::PublisherKeyDerivation,
             PublishStageRecoveryAction::VerifyPublisherDerivationSeedAndSuite,
@@ -301,7 +301,7 @@ fn call_publish_stage_maps_every_composition_refusal_category_without_invoking_p
         ),
         (
             "unexpected_publisher_seed",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_unexpected_seed,
             PublishStageFailedCapability::PublisherKeyDerivation,
             PublishStageRecoveryAction::VerifyPublisherDerivationSeedAndSuite,
@@ -313,7 +313,7 @@ fn call_publish_stage_maps_every_composition_refusal_category_without_invoking_p
         ),
         (
             "missing_authority_proof_class",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_missing_auth,
             PublishStageFailedCapability::PublisherAuthorityVerification,
             PublishStageRecoveryAction::ObtainValidPublisherAuthorityProof,
@@ -321,7 +321,7 @@ fn call_publish_stage_maps_every_composition_refusal_category_without_invoking_p
         ),
         (
             "unaccepted_authority_proof_class",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_unaccepted_auth,
             PublishStageFailedCapability::PublisherAuthorityVerification,
             PublishStageRecoveryAction::ObtainValidPublisherAuthorityProof,
@@ -331,7 +331,7 @@ fn call_publish_stage_maps_every_composition_refusal_category_without_invoking_p
         ),
         (
             "non_initial_pq_key_commitment",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_non_initial_pq,
             PublishStageFailedCapability::MetadataAndSidecarRegistration,
             PublishStageRecoveryAction::RegisterDayOnePqKeyCommitmentAndRetry,
@@ -341,7 +341,7 @@ fn call_publish_stage_maps_every_composition_refusal_category_without_invoking_p
         ),
         (
             "escrow_authority_proof_forbidden",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_escrow_auth,
             PublishStageFailedCapability::EscrowClosureBootstrap,
             PublishStageRecoveryAction::SubmitEscrowDeploymentWithoutPublisherRights,
@@ -352,7 +352,7 @@ fn call_publish_stage_maps_every_composition_refusal_category_without_invoking_p
         ),
         (
             "escrow_claim_voucher_forbidden",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_escrow_voucher,
             PublishStageFailedCapability::EscrowClosureBootstrap,
             PublishStageRecoveryAction::SubmitEscrowDeploymentWithoutPublisherRights,
@@ -370,97 +370,97 @@ fn call_publish_stage_maps_every_composition_refusal_category_without_invoking_p
     ); 16] = [
         (
             "publisher_seed_length_mismatch",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_seed_length,
             PublishStageInputSlotRole::PublisherDerivationSecret,
         ),
         (
             "delivery_statement_disallows_mint",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_delivery_mint,
             PublishStageInputSlotRole::EnvelopeAndDelivery,
         ),
         (
             "handshake_disallowed_for_chain",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_handshake,
             PublishStageInputSlotRole::SignedIntentAndLocators,
         ),
         (
             "claim_voucher_form_not_accepted",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_voucher_form,
             PublishStageInputSlotRole::PublisherAuthorityProof,
         ),
         (
             "counter_layout_mismatch",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_counter_layout,
             PublishStageInputSlotRole::PieceGeometry,
         ),
         (
             "group_index_form_mismatch",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_group_index,
             PublishStageInputSlotRole::PieceGeometry,
         ),
         (
             "disallowed_commitment_scheme",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_commitment_scheme,
             PublishStageInputSlotRole::MerkleCommitments,
         ),
         (
             "sidecar_wrap_suite_mismatch",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_sidecar_wrap,
             PublishStageInputSlotRole::CredentialAndSidecar,
         ),
         (
             "credential_form_not_accepted",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_credential,
             PublishStageInputSlotRole::CredentialAndSidecar,
         ),
         (
             "closure_dependency_count_exceeds_capacity",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_closure_capacity,
             PublishStageInputSlotRole::DependencyClosurePlan,
         ),
         (
             "closure_mode_not_accepted",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_closure_mode,
             PublishStageInputSlotRole::DependencyClosurePlan,
         ),
         (
             "required_inner_family_missing",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_inner_family,
             PublishStageInputSlotRole::DeploymentAllocation,
         ),
         (
             "invalid_forward_execution_scope",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_forward_scope,
             PublishStageInputSlotRole::DeploymentAllocation,
         ),
         (
             "emitted_swarm_locator_not_accepted",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_emitted_locator,
             PublishStageInputSlotRole::SignedIntentAndLocators,
         ),
         (
             "signed_intent_form_not_accepted",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_signed_intent,
             PublishStageInputSlotRole::SignedIntentAndLocators,
         ),
         (
             "declaration_error_surface",
-            "BRANCH-CALL-COMPOSITION-REFUSED",
+            "BRANCH-CALL-COMPOSITION-REFUSED@v3",
             refuse_declaration_err,
             PublishStageInputSlotRole::DeploymentAllocation,
         ),

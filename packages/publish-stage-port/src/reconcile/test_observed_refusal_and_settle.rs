@@ -26,7 +26,6 @@ use super::test_harness::{
     StoreHarness, block_on_future, build_observed_refusal_outcome, build_payload_at_initial_clock,
     reclaimed_token_after_initial,
 };
-use super::test_telemetry::with_captured_telemetry;
 use super::{
     PublishStageReconcileOutcome, PublishStageReconcileParamsOverrides,
     PublishStageReconcilePayloadOverrides, PublishStageReconcileProtocolError,
@@ -47,13 +46,13 @@ fn expected_custody_post_effect_err(
     })
 }
 
-/// Covers: XA-03, BRANCH-RECONCILE-OBSERVED-REFUSAL-ENVELOPE-INVALID
+/// Covers: XA-03@v3, BRANCH-RECONCILE-OBSERVED-REFUSAL-ENVELOPE-INVALID@v3
 /// Contract: reconcile_publish_stage refuses DefinitiveRefusal observations carrying a mismatched fencing token or a settlement timestamp preceding stage_key.issued_at_unix_millis ahead of SettleStageOutcome.
 /// Boundary: reconcile_publish_stage -> IPublishStagePort::observe_settlement.
 /// Mocked: ScriptedPublishPort returning fencing-mismatched and causally-inverted DefinitiveRefusal observations.
 /// Arrange: two lapsed leases paired with (a) fencing token sequence 8 != 2 and (b) settled_at_unix_millis strictly less than stage_key.issued_at_unix_millis.
 /// Act: invoke reconcile_publish_stage on both cases.
-/// Assert: each returns the whole expected SettledPostEffectFailure/IdempotencyCustody error with downcast SettlementEnvelopeFencingMismatch and InvalidOutcomeRecord(SettlementPrecedesKeyIssue) respectively.
+/// Assert: each returns the whole expected AmbiguousInFlightFailure/IdempotencyCustody error with downcast SettlementEnvelopeFencingMismatch and InvalidOutcomeRecord(SettlementPrecedesKeyIssue) respectively.
 #[test]
 fn observed_refusal_invalid_envelope_cases_fail_closed() {
     // Arrange
@@ -139,7 +138,7 @@ fn observed_refusal_invalid_envelope_cases_fail_closed() {
     assert_eq!(
         err1,
         expected_custody_post_effect_err(
-            PublishStagePostEffectDisposition::SettledPostEffect,
+            PublishStagePostEffectDisposition::AmbiguousInFlight,
             PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
             Box::new(proto1.clone()),
         )
@@ -151,7 +150,7 @@ fn observed_refusal_invalid_envelope_cases_fail_closed() {
     assert_eq!(
         err2,
         expected_custody_post_effect_err(
-            PublishStagePostEffectDisposition::SettledPostEffect,
+            PublishStagePostEffectDisposition::AmbiguousInFlight,
             PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
             Box::new(proto2.clone()),
         )
@@ -162,12 +161,12 @@ fn observed_refusal_invalid_envelope_cases_fail_closed() {
     );
 } // observed_refusal_invalid_envelope_cases_fail_closed
 
-/// Covers: PC-01, PC-02, PC-03, FF-09, XA-03, BRANCH-RECONCILE-OBSERVED-DEFINITIVE-REFUSAL-SETTLED
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, FF-09@v3, XA-03@v3, BRANCH-RECONCILE-OBSERVED-DEFINITIVE-REFUSAL-SETTLED@v3
 /// Contract: reconcile_publish_stage persists a data-only ObservedServiceSettlement record under the reclaimed fencing token and returns released custodied single-use inputs by move on NoEffectObserved.
 /// Boundary: reconcile_publish_stage -> IPublishStagePort::observe_settlement -> call_idempotency_store(SettleStageOutcome).
 /// Mocked: IdempotencyStorePortSubstitute holding a lapsed lease with a custodied SingleUseDeploymentId and ScriptedPublishPort returning DefinitiveRefusal(NoEffectObserved).
 /// Arrange: seed a lapsed lease with a SingleUseDeploymentId in slot 0 and script observe_settlement to return DefinitiveRefusal(NoEffectObserved).
-/// Act: invoke reconcile_publish_stage inside captured telemetry.
+/// Act: invoke reconcile_publish_stage.
 /// Assert: returns ObservedDefinitiveRefusalSettled carrying the exact ObservedSettlementOutcome and extracts by value the released SingleUseDeploymentId equal to the seeded allocation.
 #[test]
 fn observed_definitive_refusal_settles_and_releases_custodied_single_use_inputs() {
@@ -212,9 +211,7 @@ fn observed_definitive_refusal_settles_and_releases_custodied_single_use_inputs(
     });
 
     // Act
-    let (result, telemetry) = with_captured_telemetry(|| {
-        block_on_future(reconcile_publish_stage(&deps, params, payload))
-    });
+    let result = block_on_future(reconcile_publish_stage(&deps, params, payload));
 
     // Assert
     let outcome = result.expect("observed definitive refusal must settle cleanly");
@@ -254,7 +251,4 @@ fn observed_definitive_refusal_settles_and_releases_custodied_single_use_inputs(
             panic!("expected ObservedDefinitiveRefusalSettled")
         }
     }
-    assert!(telemetry.events.iter().any(|e| {
-        e.get("resolution_kind").map(String::as_str) == Some("observed_definitive_refusal_settled")
-    }));
 } // observed_definitive_refusal_settles_and_releases_custodied_single_use_inputs

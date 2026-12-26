@@ -45,7 +45,7 @@ use super::{
     build_publish_stage_call_params, build_publish_stage_member_binding, call_publish_stage,
 };
 
-/// Covers: R10, LC-03, LI-01, PC-01, BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED
+/// Covers: R10@v3, LC-03@v3, LI-01@v3, PC-01@v3, BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED@v3
 /// Contract: call_publish_stage refuses mismatched SetDynamicPricingAndMintInput slots (catalog policy, content terms, recipient PQ anchor, principal form, PostGenesisPositive interval index, wrap coins envelope form, and signed intent) without invoking the port and moves issuance_secret, wrap_coins, and signed_intent intact.
 /// Arrange: PanicOnInvokePort deps, coherent SetDynamicPricingAndMint params, and mismatched Fresh payloads.
 /// Act: invoke call_publish_stage for each mismatched payload.
@@ -79,7 +79,7 @@ fn call_publish_stage_refuses_mismatched_set_pricing_and_mint_slots_without_invo
     let cases = [
         (
             "zero_price_on_priced_mint_plan",
-            "BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED@v3",
             build_set_dynamic_pricing_and_mint_input(SetDynamicPricingAndMintInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 pricing: Some(PublishPricingSpecification::ZeroPrice),
@@ -97,7 +97,7 @@ fn call_publish_stage_refuses_mismatched_set_pricing_and_mint_slots_without_invo
         ),
         (
             "wrong_content_terms_form",
-            "BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED@v3",
             build_set_dynamic_pricing_and_mint_input(SetDynamicPricingAndMintInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 content_terms: Some(build_content_terms_product(
@@ -119,7 +119,7 @@ fn call_publish_stage_refuses_mismatched_set_pricing_and_mint_slots_without_invo
         ),
         (
             "non_initial_recipient_pq_anchor",
-            "BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED@v3",
             build_set_dynamic_pricing_and_mint_input(SetDynamicPricingAndMintInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 recipient_pq_key_commitment: Some(build_pq_key_commitment(
@@ -141,7 +141,7 @@ fn call_publish_stage_refuses_mismatched_set_pricing_and_mint_slots_without_invo
         ),
         (
             "wrong_authority_principal_form",
-            "BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED@v3",
             build_set_dynamic_pricing_and_mint_input(SetDynamicPricingAndMintInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 authority_principal: Some(build_principal_id(
@@ -161,7 +161,7 @@ fn call_publish_stage_refuses_mismatched_set_pricing_and_mint_slots_without_invo
         ),
         (
             "post_genesis_interval_index",
-            "BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED@v3",
             build_set_dynamic_pricing_and_mint_input(SetDynamicPricingAndMintInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 interval_index: Some(build_interval_index(
@@ -181,7 +181,7 @@ fn call_publish_stage_refuses_mismatched_set_pricing_and_mint_slots_without_invo
         ),
         (
             "wrong_wrap_coins_envelope_form",
-            "BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED@v3",
             build_set_dynamic_pricing_and_mint_input(SetDynamicPricingAndMintInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 wrap_coins: Some(build_wrap_coins_product(
@@ -218,7 +218,7 @@ fn call_publish_stage_refuses_mismatched_set_pricing_and_mint_slots_without_invo
         ),
         (
             "wrong_signed_intent_form",
-            "BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-SET-PRICING-AND-MINT-SLOT-REFUSED@v3",
             build_set_dynamic_pricing_and_mint_input(SetDynamicPricingAndMintInputOverrides {
                 chain_id: Some(chain_pq),
                 signed_intent: Some(build_signed_intent_product(

@@ -38,7 +38,6 @@ use super::interface::{
     PublishStageReconciledOutputPayload, ReconciledDerivePublisherKeysCustody,
     SplitSettlementOutput,
 };
-use super::telemetry::emit_lease_policy_event;
 
 pub(super) struct OutputRecordValidationContext<'a> {
     pub(super) operation: PublishStageOperationKind,
@@ -201,18 +200,17 @@ pub(super) fn expect_resumed_output(
         | IdempotencyStoreOutput::SagaRunCheckpointed(_)
         | IdempotencyStoreOutput::LapsedRecordsListed(_)
         | IdempotencyStoreOutput::ExpiredRecordsPurged(_) => Err(
-            PublishStageError::from_pre_effect_member_source(PreEffectMemberErrorParams {
-                disposition: PublishStagePreEffectDisposition::PreEffectFailure,
+            PublishStageError::from_post_effect_member_source(PostEffectMemberErrorParams {
+                disposition: PublishStagePostEffectDisposition::AmbiguousInFlight,
                 operation,
                 failed_capability: PublishStageFailedCapability::IdempotencyCustody,
-                recovery_action: PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
+                recovery_action: PublishStageRecoveryAction::ReconcileInFlightPublicationLease,
                 source: Box::new(
                     PublishStageReconcileProtocolError::UnexpectedStoreOutputVariant {
                         expected_operation: IdempotencyStoreOperationKind::ResumeStageByKey,
                         actual_operation: store_output_operation_kind(&output),
                     },
                 ),
-                unconsumed_single_use_inputs: Vec::new(),
             }),
         ),
     }
@@ -230,25 +228,29 @@ pub(super) fn expect_settled_output(
         | IdempotencyStoreOutput::SingleUseOutputsClaimed(_)
         | IdempotencyStoreOutput::SagaRunCheckpointed(_)
         | IdempotencyStoreOutput::LapsedRecordsListed(_)
-        | IdempotencyStoreOutput::ExpiredRecordsPurged(_) => Err(protocol_post_effect_error(
-            operation,
-            PublishStageFailedCapability::IdempotencyCustody,
-            PublishStageReconcileProtocolError::UnexpectedStoreOutputVariant {
-                expected_operation: IdempotencyStoreOperationKind::SettleStageOutcome,
-                actual_operation: store_output_operation_kind(&output),
-            },
-        )),
+        | IdempotencyStoreOutput::ExpiredRecordsPurged(_) => Err(
+            PublishStageError::from_post_effect_member_source(PostEffectMemberErrorParams {
+                disposition: PublishStagePostEffectDisposition::AmbiguousInFlight,
+                operation,
+                failed_capability: PublishStageFailedCapability::IdempotencyCustody,
+                recovery_action: PublishStageRecoveryAction::ReconcileInFlightPublicationLease,
+                source: Box::new(
+                    PublishStageReconcileProtocolError::UnexpectedStoreOutputVariant {
+                        expected_operation: IdempotencyStoreOperationKind::SettleStageOutcome,
+                        actual_operation: store_output_operation_kind(&output),
+                    },
+                ),
+            }),
+        ),
     }
 }
 
 pub(super) fn map_resume_store_error(
     store_err: IdempotencyStoreError,
     operation: PublishStageOperationKind,
-    lease_duration_millis: u64,
 ) -> PublishStageError {
     match store_err.refusal_detail() {
         Some(IdempotencyStoreRefusalDetail::LiveLeaseConflict(_)) => {
-            emit_lease_policy_event(lease_duration_millis, "live_lease_conflict");
             PublishStageError::from_ambiguous_live_lease_conflict(
                 AmbiguousLiveLeaseConflictErrorParams {
                     operation,
@@ -316,17 +318,6 @@ pub(super) fn map_resume_store_error(
                     unconsumed_single_use_inputs: Vec::new(),
                 })
             }
-            IdempotencyStoreDisposition::PreEffectFailure => {
-                PublishStageError::from_pre_effect_member_source(PreEffectMemberErrorParams {
-                    disposition: PublishStagePreEffectDisposition::PreEffectFailure,
-                    operation,
-                    failed_capability: PublishStageFailedCapability::IdempotencyCustody,
-                    recovery_action:
-                        PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
-                    source: Box::new(store_err),
-                    unconsumed_single_use_inputs: Vec::new(),
-                })
-            }
             IdempotencyStoreDisposition::SettledPostEffectFailure => {
                 PublishStageError::from_post_effect_member_source(PostEffectMemberErrorParams {
                     disposition: PublishStagePostEffectDisposition::SettledPostEffect,
@@ -337,7 +328,8 @@ pub(super) fn map_resume_store_error(
                     source: Box::new(store_err),
                 })
             }
-            IdempotencyStoreDisposition::AmbiguousInFlightFailure => {
+            IdempotencyStoreDisposition::PreEffectFailure
+            | IdempotencyStoreDisposition::AmbiguousInFlightFailure => {
                 PublishStageError::from_post_effect_member_source(PostEffectMemberErrorParams {
                     disposition: PublishStagePostEffectDisposition::AmbiguousInFlight,
                     operation,
@@ -354,17 +346,22 @@ pub(super) fn map_settle_store_error(
     store_err: IdempotencyStoreError,
     operation: PublishStageOperationKind,
 ) -> PublishStageError {
-    let (disposition, recovery_action) = match store_err.disposition() {
-        IdempotencyStoreDisposition::AmbiguousInFlightFailure => (
-            PublishStagePostEffectDisposition::AmbiguousInFlight,
-            PublishStageRecoveryAction::ReconcileInFlightPublicationLease,
-        ),
-        IdempotencyStoreDisposition::ValueRefusal
-        | IdempotencyStoreDisposition::PreEffectFailure
-        | IdempotencyStoreDisposition::SettledPostEffectFailure => (
+    let is_settled = store_err.disposition()
+        == IdempotencyStoreDisposition::SettledPostEffectFailure
+        || matches!(
+            store_err.refusal_detail(),
+            Some(IdempotencyStoreRefusalDetail::RecordAlreadySettled(_))
+        );
+    let (disposition, recovery_action) = if is_settled {
+        (
             PublishStagePostEffectDisposition::SettledPostEffect,
             PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
-        ),
+        )
+    } else {
+        (
+            PublishStagePostEffectDisposition::AmbiguousInFlight,
+            PublishStageRecoveryAction::ReconcileInFlightPublicationLease,
+        )
     };
     PublishStageError::from_post_effect_member_source(PostEffectMemberErrorParams {
         disposition,
@@ -398,7 +395,7 @@ pub(super) fn protocol_post_effect_error(
     protocol_err: PublishStageReconcileProtocolError,
 ) -> PublishStageError {
     PublishStageError::from_post_effect_member_source(PostEffectMemberErrorParams {
-        disposition: PublishStagePostEffectDisposition::SettledPostEffect,
+        disposition: PublishStagePostEffectDisposition::AmbiguousInFlight,
         operation,
         failed_capability,
         recovery_action: PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,

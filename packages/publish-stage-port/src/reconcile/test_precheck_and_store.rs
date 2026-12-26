@@ -43,20 +43,19 @@ use crate::error::{
 use super::test_harness::{
     ScriptedPublishPort, StoreHarness, block_on_future, build_payload_at_initial_clock,
 };
-use super::test_telemetry::with_captured_telemetry;
 use super::{
     PublishStageReconcileDepsOverrides, PublishStageReconcileParamsOverrides,
     PublishStageReconcilePayloadOverrides, build_publish_stage_reconcile_deps,
     reconcile_publish_stage,
 };
 
-/// Covers: XA-03, BRANCH-RECONCILE-UNSELECTED-IDENTIFIER
-/// Contract: reconcile_publish_stage refuses an unregistered PublishStageIdentifier ahead of acceptance, store, or port calls with ValueRefusal/FamilyDispatch/UnselectedIdentifier and zero duration_millis outcome event.
+/// Covers: XA-03@v3, BRANCH-RECONCILE-UNSELECTED-IDENTIFIER@v3
+/// Contract: reconcile_publish_stage refuses an unregistered PublishStageIdentifier ahead of acceptance, store, or port calls with ValueRefusal/FamilyDispatch/UnselectedIdentifier.
 /// Boundary: in-process family reconciliation entrypoint ahead of store and port boundaries.
 /// Mocked: empty member map in PublishStageReconcileDeps.
 /// Arrange: PublishStageReconcileDeps with zero registered publish-stage members and default params/payload.
-/// Act: invoke reconcile_publish_stage inside captured tracing telemetry.
-/// Assert: returns whole-error-equal UnselectedIdentifier ValueRefusal and emits publish_stage_reconcile span with stage_id, member_identifier, run_key_scope, run_key_issued_at_unix_millis, and stage_namespace fields plus outcome event with duration_millis = 0.
+/// Act: invoke reconcile_publish_stage.
+/// Assert: returns whole-error-equal UnselectedIdentifier ValueRefusal.
 #[test]
 fn unselected_identifier_refuses_before_store_or_port_dispatch() {
     // Arrange
@@ -79,36 +78,13 @@ fn unselected_identifier_refuses_before_store_or_port_dispatch() {
     });
 
     // Act
-    let (result, telemetry) = with_captured_telemetry(|| {
-        block_on_future(reconcile_publish_stage(&deps, params, payload))
-    });
+    let result = block_on_future(reconcile_publish_stage(&deps, params, payload));
 
     // Assert
     assert_eq!(result, Err(expected_err));
-    let span = telemetry
-        .spans
-        .iter()
-        .find(|s| s.name == "publish_stage_reconcile")
-        .expect("publish_stage_reconcile span must be emitted");
-    assert_eq!(
-        span.fields.get("stage_id").map(String::as_str),
-        Some("publish_deployment")
-    );
-    assert_eq!(
-        span.fields.get("member_identifier").map(String::as_str),
-        Some("explicit_publisher")
-    );
-    assert!(span.fields.contains_key("run_key_scope"));
-    assert!(span.fields.contains_key("run_key_issued_at_unix_millis"));
-    assert!(span.fields.contains_key("stage_namespace"));
-    assert!(telemetry.events.iter().any(|e| {
-        e.get("duration_millis").map(String::as_str) == Some("0")
-            && e.get("disposition").map(String::as_str) == Some("value_refusal")
-            && e.get("refusal_detail_kind").map(String::as_str) == Some("unselected_identifier")
-    }));
 } // unselected_identifier_refuses_before_store_or_port_dispatch
 
-/// Covers: PC-01, PC-02, PC-03, FF-09, XA-03, BRANCH-RECONCILE-ACCEPTANCE-REFUSED
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, FF-09@v3, XA-03@v3, BRANCH-RECONCILE-ACCEPTANCE-REFUSED@v3
 /// Contract: reconcile_publish_stage maps every PublishStageCompositionRefusal family onto its owning PublishStageInputSlotRole under ValueRefusal/ReceiptValidation ahead of store or port calls.
 /// Boundary: pre-reconcile form acceptance ahead of idempotency-store-port and IPublishStagePort.
 /// Mocked: ScriptedPublishPort asserting zero observe_settlement or invoke calls.

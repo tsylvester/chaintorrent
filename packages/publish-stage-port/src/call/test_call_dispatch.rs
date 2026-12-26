@@ -45,7 +45,7 @@ use super::{
     call_publish_stage,
 };
 
-/// Covers: PC-01, PC-02, CR-05, R10, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: PC-01@v3, PC-02@v3, CR-05@v3, R10@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// Contract: call_publish_stage refuses an unregistered PublishStageIdentifier ahead of acceptance and port dispatch, moving all single-use inputs into PublishStageError on Fresh and returning empty single-use inputs on ResumeByKey.
 /// Arrange: empty PublishStageCallDeps, a Fresh PublishDeployment payload, and a ResumeByKey payload.
 /// Act: invoke call_publish_stage for both payloads and poll both futures.
@@ -107,7 +107,7 @@ fn call_publish_stage_refuses_unselected_identifier_and_recovers_single_use_inpu
     assert!(resume_err.into_unconsumed_single_use_inputs().is_empty());
 } // call_publish_stage_refuses_unselected_identifier_and_recovers_single_use_inputs
 
-/// Covers: PC-01, PC-02, PC-03, CR-05, LC-03, LI-01, FF-09, R10, BRANCH-CALL-DISPATCH-RESUME-BY-KEY
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, CR-05@v3, LC-03@v3, LI-01@v3, FF-09@v3, R10@v3, BRANCH-CALL-DISPATCH-RESUME-BY-KEY@v3
 /// Contract: call_publish_stage dispatches ResumeByKey payloads directly to IPublishStagePort::invoke after acceptance passes, preserving both Ok outputs and opaque member error sources unchanged.
 /// Arrange: registered deps with AlignedSuccessPort and MemberSourceErrorPort (post-effect) alongside ResumeByKey payloads.
 /// Act: invoke call_publish_stage against both ports and poll to completion.
@@ -179,7 +179,7 @@ fn call_publish_stage_dispatches_resume_by_key_and_preserves_member_outcome_and_
     assert!(err_out.into_unconsumed_single_use_inputs().is_empty());
 } // call_publish_stage_dispatches_resume_by_key_and_preserves_member_outcome_and_source
 
-/// Covers: PC-01, PC-02, PC-03, CR-05, LC-03, LI-01, FF-09, R10, BRANCH-CALL-DISPATCH-FRESH
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, CR-05@v3, LC-03@v3, LI-01@v3, FF-09@v3, R10@v3, BRANCH-CALL-DISPATCH-FRESH@v3
 /// Contract: call_publish_stage admits coherent Fresh payloads for all four operations, dispatches directly to IPublishStagePort::invoke, and preserves both Ok outputs and pre-effect member-source errors with moved single-use inputs.
 /// Arrange: coherent Fresh calls for all four PublishStageOperationKind variants against AlignedSuccessPort and a Fresh call against pre-effect MemberSourceErrorPort.
 /// Act: invoke call_publish_stage across all four operations and the error-returning member port.
@@ -352,25 +352,25 @@ fn call_publish_stage_dispatches_coherent_fresh_calls_across_all_four_operations
     let all_four = [
         (
             "derive_publisher_keys",
-            "BRANCH-CALL-DISPATCH-FRESH",
+            "BRANCH-CALL-DISPATCH-FRESH@v3",
             derive_params,
             derive_payload,
         ),
         (
             "publish_deployment",
-            "BRANCH-CALL-DISPATCH-FRESH",
+            "BRANCH-CALL-DISPATCH-FRESH@v3",
             publish_params,
             publish_payload,
         ),
         (
             "bootstrap_dependency_closure",
-            "BRANCH-CALL-DISPATCH-FRESH",
+            "BRANCH-CALL-DISPATCH-FRESH@v3",
             bootstrap_params,
             bootstrap_payload,
         ),
         (
             "set_dynamic_pricing_and_mint",
-            "BRANCH-CALL-DISPATCH-FRESH",
+            "BRANCH-CALL-DISPATCH-FRESH@v3",
             mint_params,
             mint_payload,
         ),

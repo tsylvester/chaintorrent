@@ -36,7 +36,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-03, BRANCH-RECONCILE-CLOSED-SET-ORDER-AND-SPELLING
+/// Covers: XA-03@v3, BRANCH-RECONCILE-CLOSED-SET-ORDER-AND-SPELLING
 /// Contract: PublishStageReconcileResolutionKind, PublishStageReexecutionTrigger, and PublishStageEscalationReason rank in strictly ascending ALL order under BTreeSet and project distinct canonical snake-case names.
 /// Arrange: reversed slices of ALL for all three closed enums.
 /// Act: check adjacent Ord comparisons, collect into BTreeSet, and project name() on every variant.
@@ -126,7 +126,7 @@ fn closed_set_enums_preserve_strict_ord_and_canonical_spellings() {
     );
 } // closed_set_enums_preserve_strict_ord_and_canonical_spellings
 
-/// Covers: XA-03, BRANCH-RECONCILE-OUTCOME-PROJECTIONS
+/// Covers: XA-03@v3, BRANCH-RECONCILE-OUTCOME-PROJECTIONS
 /// Contract: PublishStageReconcileOutcome::resolution_kind and stage_key project all five closed arms onto their exact resolution kind and carried ExecutionStageIdempotencyKey.
 /// Arrange: all five PublishStageReconcileOutcome variants constructed with five distinct correlation_id stage keys.
 /// Act: invoke resolution_kind() and stage_key() across all five variants.
@@ -197,7 +197,7 @@ fn outcome_projections_map_all_five_closed_arms() {
     assert_eq!(projected_keys, keys);
 } // outcome_projections_map_all_five_closed_arms
 
-/// Covers: XA-03, BRANCH-RECONCILE-DIAGNOSTICS-SECRET-FREE
+/// Covers: XA-03@v3, BRANCH-RECONCILE-DIAGNOSTICS-SECRET-FREE
 /// Contract: PublishStageReconcileMember and PublishStageReconcileDeps format metadata-only Debug without leaking dyn IPublishStagePort internals, and PublishStageReconcileProtocolError formats secret-free Display text across all seven variants with Error::source() == Some solely on InvalidOutcomeRecord.
 /// Arrange: a PublishStageReconcileMember and PublishStageReconcileDeps holding a non-Debug ScriptedPublishPort carrying a private sentinel string, plus all seven PublishStageReconcileProtocolError variants.
 /// Act: format Debug on member and deps, and format Display and inspect std::error::Error::source() on every protocol error variant.
@@ -317,7 +317,7 @@ fn diagnostics_format_secret_free_and_preserve_declaration_error_source() {
     }
 } // diagnostics_format_secret_free_and_preserve_declaration_error_source
 
-/// Covers: XA-03, BRANCH-MOCK-RECONCILE-PUBLISH-STAGE
+/// Covers: XA-03@v3, BRANCH-MOCK-RECONCILE-PUBLISH-STAGE
 /// Contract: mock_reconcile_publish_stage matches ReconcilePublishStageFn and resolves immediately to AlreadySettledReplay bound to payload.idempotency_key without touching any store or port collaborator.
 /// Arrange: empty PublishStageReconcileDeps, default params, and a PublishStageReconcilePayload carrying a distinct correlation_id key.
 /// Act: invoke mock_reconcile_publish_stage via ReconcilePublishStageFn and poll to completion.

@@ -51,7 +51,7 @@ use super::{
     build_publish_stage_call_params, build_publish_stage_member_binding, call_publish_stage,
 };
 
-/// Covers: FF-09, PC-02, CR-05, LC-03, LI-01, BRANCH-CALL-FRESH-BOOTSTRAP-CLOSURE-SLOT-REFUSED
+/// Covers: FF-09@v3, PC-02@v3, CR-05@v3, LC-03@v3, LI-01@v3, BRANCH-CALL-FRESH-BOOTSTRAP-CLOSURE-SLOT-REFUSED@v3
 /// Contract: call_publish_stage refuses mismatched BootstrapDependencyClosureInput slots (chain namespace, target count, Present non-Plaintext root, and AbsentEscrow content terms and signed intent) without invoking the port while recovering absent-escrow single-use wrappers in topological order.
 /// Arrange: PanicOnInvokePort deps, coherent BootstrapDependencyClosure params, and mismatched Fresh payloads.
 /// Act: invoke call_publish_stage for each mismatched payload.
@@ -115,7 +115,7 @@ fn call_publish_stage_refuses_mismatched_bootstrap_closure_slots_without_invokin
     let cases = [
         (
             "wrong_chain_namespace",
-            "BRANCH-CALL-FRESH-BOOTSTRAP-CLOSURE-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-BOOTSTRAP-CLOSURE-SLOT-REFUSED@v3",
             build_bootstrap_dependency_closure_input(BootstrapDependencyClosureInputOverrides {
                 chain_id: Some(build_caip2_chain_id(
                     Caip2ChainIdConstructorParamsOverrides {
@@ -142,7 +142,7 @@ fn call_publish_stage_refuses_mismatched_bootstrap_closure_slots_without_invokin
         ),
         (
             "wrong_target_count",
-            "BRANCH-CALL-FRESH-BOOTSTRAP-CLOSURE-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-BOOTSTRAP-CLOSURE-SLOT-REFUSED@v3",
             build_bootstrap_dependency_closure_input(BootstrapDependencyClosureInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 dependency_targets: Some(vec![DependencyClosureBootstrapTarget::Present(
@@ -159,7 +159,7 @@ fn call_publish_stage_refuses_mismatched_bootstrap_closure_slots_without_invokin
         ),
         (
             "present_non_plaintext_root",
-            "BRANCH-CALL-FRESH-BOOTSTRAP-CLOSURE-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-BOOTSTRAP-CLOSURE-SLOT-REFUSED@v3",
             build_bootstrap_dependency_closure_input(BootstrapDependencyClosureInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 dependency_targets: Some(vec![
@@ -202,7 +202,7 @@ fn call_publish_stage_refuses_mismatched_bootstrap_closure_slots_without_invokin
         ),
         (
             "absent_escrow_wrong_content_terms",
-            "BRANCH-CALL-FRESH-BOOTSTRAP-CLOSURE-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-BOOTSTRAP-CLOSURE-SLOT-REFUSED@v3",
             build_bootstrap_dependency_closure_input(BootstrapDependencyClosureInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 dependency_targets: Some(vec![
@@ -244,7 +244,7 @@ fn call_publish_stage_refuses_mismatched_bootstrap_closure_slots_without_invokin
         ),
         (
             "absent_escrow_wrong_signed_intent",
-            "BRANCH-CALL-FRESH-BOOTSTRAP-CLOSURE-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-BOOTSTRAP-CLOSURE-SLOT-REFUSED@v3",
             build_bootstrap_dependency_closure_input(BootstrapDependencyClosureInputOverrides {
                 chain_id: Some(chain_pq),
                 dependency_targets: Some(vec![

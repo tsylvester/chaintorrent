@@ -163,7 +163,7 @@ pub fn build_publish_stage_reconcile_payload(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-MOCK-RECONCILE-PUBLISH-STAGE
+/// // Covers: XA-03@v3, BRANCH-MOCK-RECONCILE-PUBLISH-STAGE
 /// // Contract: mock_reconcile_publish_stage matches ReconcilePublishStageFn and resolves immediately to AlreadySettledReplay bound to payload.idempotency_key without invoking collaborators.
 /// // Arrange: empty PublishStageReconcileDeps, default params, and a PublishStageReconcilePayload with a distinct correlation_id.
 /// // Act: assign mock_reconcile_publish_stage to ReconcilePublishStageFn and poll the returned Send future to completion.

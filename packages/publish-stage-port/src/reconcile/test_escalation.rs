@@ -19,19 +19,18 @@ use super::test_harness::{
     ScriptedPublishPort, SeedLeaseParams, StoreHarness, block_on_future,
     build_payload_at_initial_clock, reclaimed_token_after_initial,
 };
-use super::test_telemetry::with_captured_telemetry;
 use super::{
     PublishStageEscalationReason, PublishStageReconcileOutcome,
     PublishStageReconcileResolutionKind, reconcile_publish_stage,
 };
 
-/// Covers: PC-01, PC-02, PC-03, FF-09, XA-03, BRANCH-RECONCILE-INDETERMINATE-ESCALATION
-/// Contract: reconcile_publish_stage forbids unapproved repetition on IndeterminateUnqueryable when DeduplicatedByIdempotencyKey holds, emits timing_policy.lease_duration_millis, leaves the store lease unsettled, and returns a secret-free PublishStageEscalationReport projecting DeduplicationDescriptorSummary.
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, FF-09@v3, XA-03@v3, BRANCH-RECONCILE-INDETERMINATE-ESCALATION@v3
+/// Contract: reconcile_publish_stage forbids unapproved repetition on IndeterminateUnqueryable when DeduplicatedByIdempotencyKey holds, leaves the store lease unsettled, and returns a secret-free PublishStageEscalationReport projecting DeduplicationDescriptorSummary.
 /// Boundary: reconcile_publish_stage -> call_idempotency_store(ResumeStageByKey) -> IPublishStagePort::observe_settlement.
 /// Mocked: IdempotencyStorePortSubstitute holding a lapsed lease with a ServiceDeduplicationIdentity and ScriptedPublishPort returning IndeterminateUnqueryable.
 /// Arrange: seed a lapsed lease carrying a ServiceDeduplicationIdentity and script observe_settlement(IndeterminateUnqueryable) under DeduplicatedByIdempotencyKey.
-/// Act: invoke reconcile_publish_stage inside captured telemetry and inspect substitute snapshot.
-/// Assert: returns RequiresOperatorEscalation with UnqueryableWithoutCrashRepetitionAdmission, exact DeduplicationDescriptorSummary::from_identity projection, zero invoke calls, 1 retained unsettled stage record, and timing_policy.lease_duration_millis + requires_operator_escalation events.
+/// Act: invoke reconcile_publish_stage and inspect substitute snapshot.
+/// Assert: returns RequiresOperatorEscalation with UnqueryableWithoutCrashRepetitionAdmission, exact DeduplicationDescriptorSummary::from_identity projection, zero invoke calls, and 1 retained unsettled stage record.
 #[test]
 fn indeterminate_without_crash_repetition_admission_escalates_secret_free() {
     // Arrange
@@ -58,9 +57,7 @@ fn indeterminate_without_crash_repetition_admission_escalates_secret_free() {
     let params = store.build_params(Default::default());
 
     // Act
-    let (result, telemetry) = with_captured_telemetry(|| {
-        block_on_future(reconcile_publish_stage(&deps, params, payload))
-    });
+    let result = block_on_future(reconcile_publish_stage(&deps, params, payload));
     let snap = store.substitute.inspect_snapshot(
         build_inspect_substitute_snapshot_params(
             InspectSubstituteSnapshotParamsOverrides::default(),
@@ -109,16 +106,4 @@ fn indeterminate_without_crash_repetition_admission_escalates_secret_free() {
     }
     assert!(port_state.lock().unwrap().invoke_calls.is_empty());
     assert_eq!(snap.stage_record_count, 1);
-    assert!(telemetry.events.iter().any(|e| {
-        e.get("resolution_kind").map(String::as_str) == Some("requires_operator_escalation")
-    }));
-    let policy_events = telemetry
-        .events
-        .iter()
-        .filter(|e| {
-            e.values()
-                .any(|v| v == "timing_policy.lease_duration_millis")
-        })
-        .count();
-    assert!(policy_events >= 2);
 } // indeterminate_without_crash_repetition_admission_escalates_secret_free

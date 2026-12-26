@@ -37,7 +37,6 @@ use super::test_harness::{
     StoreHarness, block_on_future, build_encrypted_single_use_output_envelope,
     build_payload_at_initial_clock, build_public_output_envelope, reclaimed_token_after_initial,
 };
-use super::test_telemetry::with_captured_telemetry;
 use super::{
     PublishStageReconcileOutcome, PublishStageReconcileParamsOverrides,
     PublishStageReconcilePayloadOverrides, PublishStageReconcileProtocolError,
@@ -63,13 +62,13 @@ fn declaration_with_repeatable_compensable() -> PublishStageMemberDeclaration {
     })
 }
 
-/// Covers: XA-03, BRANCH-RECONCILE-REEXECUTE-ERROR
+/// Covers: XA-03@v3, BRANCH-RECONCILE-REEXECUTE-ERROR@v3
 /// Contract: reconcile_publish_stage triggers key-only invoke(ResumeByKey) under the reclaimed fencing token on NoEffectRecorded or admitted IndeterminateUnqueryable and propagates invoke Err(invoke_err) unchanged.
 /// Boundary: reconcile_publish_stage -> IPublishStagePort::observe_settlement -> IPublishStagePort::invoke(ResumeByKey).
 /// Mocked: IdempotencyStorePortSubstitute holding lapsed leases and ScriptedPublishPort returning Err from invoke.
 /// Arrange: two lapsed leases — (a) NoEffectRecorded and (b) IndeterminateUnqueryable with MayRepeatAfterCrashRequiresPlanAdmission and admit_crash_repetition == true — both scripted to fail in invoke.
-/// Act: invoke reconcile_publish_stage on both leases inside captured telemetry.
-/// Assert: both return exact invoke_err unchanged, emit timing_policy.lease_duration_millis twice (reclamation + re-execution), and pass ResumeByKey with Some(reclaimed_token) to invoke.
+/// Act: invoke reconcile_publish_stage on both leases.
+/// Assert: both return exact invoke_err unchanged and pass ResumeByKey with Some(reclaimed_token) to invoke.
 #[test]
 fn reexecute_error_propagates_for_no_effect_and_admitted_crash_repetition() {
     // Arrange
@@ -132,20 +131,9 @@ fn reexecute_error_propagates_for_no_effect_and_admitted_crash_repetition() {
             ..Default::default()
         });
 
-        let (result, telemetry) = with_captured_telemetry(|| {
-            block_on_future(reconcile_publish_stage(&deps, params, payload))
-        });
+        let result = block_on_future(reconcile_publish_stage(&deps, params, payload));
 
         assert_eq!(result, Err(make_err()));
-        let policy_events = telemetry
-            .events
-            .iter()
-            .filter(|e| {
-                e.values()
-                    .any(|v| v == "timing_policy.lease_duration_millis")
-            })
-            .count();
-        assert!(policy_events >= 2);
         let guard = port_state.lock().unwrap();
         assert_eq!(guard.invoke_calls.len(), 1);
         assert!(guard.invoke_calls[0].is_resume_by_key);
@@ -156,13 +144,13 @@ fn reexecute_error_propagates_for_no_effect_and_admitted_crash_repetition() {
     }
 } // reexecute_error_propagates_for_no_effect_and_admitted_crash_repetition
 
-/// Covers: XA-03, BRANCH-RECONCILE-REEXECUTE-OUTPUT-INVALID
+/// Covers: XA-03@v3, BRANCH-RECONCILE-REEXECUTE-OUTPUT-INVALID@v3
 /// Contract: reconcile_publish_stage refuses re-executed outputs whose operation mismatches (ReceiptValidation) or whose Some(envelope) fails fencing or IdempotencyOutcomeRecord validation (IdempotencyCustody) ahead of SettleStageOutcome.
 /// Boundary: reconcile_publish_stage -> IPublishStagePort::invoke(ResumeByKey).
 /// Mocked: ScriptedPublishPort returning NoEffectRecorded then three invalid invoke outputs.
 /// Arrange: three lapsed leases with invoke returning (a) wrong operation DerivePublisherKeys, (b) fencing token sequence 7 != 2, and (c) mismatched encrypted slot custody mode.
 /// Act: invoke reconcile_publish_stage on all three cases.
-/// Assert: each returns SettledPostEffectFailure with the expected capability and downcast PublishStageReconcileProtocolError variant.
+/// Assert: each returns AmbiguousInFlightFailure with the expected capability and downcast PublishStageReconcileProtocolError variant.
 #[test]
 fn reexecute_invalid_output_cases_fail_closed() {
     // Arrange
@@ -248,7 +236,7 @@ fn reexecute_invalid_output_cases_fail_closed() {
             .expect_err("invalid re-execution output must fail closed");
         let expected_err =
             PublishStageError::from_post_effect_member_source(PostEffectMemberErrorParams {
-                disposition: PublishStagePostEffectDisposition::SettledPostEffect,
+                disposition: PublishStagePostEffectDisposition::AmbiguousInFlight,
                 operation: PublishStageOperationKind::PublishDeployment,
                 failed_capability: expected_cap,
                 recovery_action: PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
@@ -262,13 +250,13 @@ fn reexecute_invalid_output_cases_fail_closed() {
     }
 } // reexecute_invalid_output_cases_fail_closed
 
-/// Covers: PC-01, PC-02, PC-03, FF-09, XA-03, BRANCH-RECONCILE-REEXECUTE-SETTLED-BY-PORT
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, FF-09@v3, XA-03@v3, BRANCH-RECONCILE-REEXECUTE-SETTLED-BY-PORT@v3
 /// Contract: reconcile_publish_stage accepts member-internal settlement when invoke(ResumeByKey) returns matching operation with settlement_outcome_envelope: None, returning Complete(output) and settled_response: None.
 /// Boundary: reconcile_publish_stage -> IPublishStagePort::observe_settlement -> IPublishStagePort::invoke(ResumeByKey).
 /// Mocked: IdempotencyStorePortSubstitute and ScriptedPublishPort returning DerivePublisherKeys with settlement_outcome_envelope: None.
 /// Arrange: seed a lapsed DerivePublisherKeys lease and script observe_settlement(NoEffectRecorded) followed by invoke returning DerivePublisherKeys with settlement_outcome_envelope: None.
-/// Act: invoke reconcile_publish_stage inside captured telemetry.
-/// Assert: returns ReexecutedAndSettled with trigger NoEffectRecorded, Complete(DerivePublisherKeys), settled_response == None, and resolution_kind = "reexecuted_and_settled".
+/// Act: invoke reconcile_publish_stage.
+/// Assert: returns ReexecutedAndSettled with trigger NoEffectRecorded, Complete(DerivePublisherKeys), and settled_response == None.
 #[test]
 fn reexecute_settled_by_port_returns_complete_without_duplicate_store_write() {
     // Arrange
@@ -303,9 +291,7 @@ fn reexecute_settled_by_port_returns_complete_without_duplicate_store_write() {
     });
 
     // Act
-    let (result, telemetry) = with_captured_telemetry(|| {
-        block_on_future(reconcile_publish_stage(&deps, params, payload))
-    });
+    let result = block_on_future(reconcile_publish_stage(&deps, params, payload));
 
     // Assert
     let outcome = result.expect("port-settled re-execution must succeed");
@@ -337,12 +323,9 @@ fn reexecute_settled_by_port_returns_complete_without_duplicate_store_write() {
             panic!("expected ReexecutedAndSettled")
         }
     }
-    assert!(telemetry.events.iter().any(|e| {
-        e.get("resolution_kind").map(String::as_str) == Some("reexecuted_and_settled")
-    }));
 } // reexecute_settled_by_port_returns_complete_without_duplicate_store_write
 
-/// Covers: PC-01, PC-02, PC-03, FF-09, XA-03, BRANCH-RECONCILE-REEXECUTE-SETTLED-BY-RECONCILE
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, FF-09@v3, XA-03@v3, BRANCH-RECONCILE-REEXECUTE-SETTLED-BY-RECONCILE@v3
 /// Contract: reconcile_publish_stage settles a re-executed output carrying a valid Some(envelope) via SettleStageOutcome, returning Complete on BootstrapDependencyClosure (First Finder escrow) and CustodiedDeriveKeys with slot-0 output custody on DerivePublisherKeys under AdmittedCrashRepetition.
 /// Boundary: reconcile_publish_stage -> IPublishStagePort::observe_settlement -> IPublishStagePort::invoke(ResumeByKey) -> call_idempotency_store(SettleStageOutcome).
 /// Mocked: IdempotencyStorePortSubstitute and ScriptedPublishPort for BootstrapDependencyClosure and DerivePublisherKeys.

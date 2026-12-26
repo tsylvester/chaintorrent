@@ -40,7 +40,7 @@ use super::{
     run_publish_stage_producer_contract,
 };
 
-/// Covers: PC-01, PC-02, PC-03, CR-05, LC-03, LI-01, FF-09, R10, BRANCH-CONTRACT-CASE-KIND-ORDER-AND-SPELLING
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, CR-05@v3, LC-03@v3, LI-01@v3, FF-09@v3, R10@v3, BRANCH-CONTRACT-CASE-KIND-ORDER-AND-SPELLING
 /// Contract: PublishStageConsumerContractCaseKind::ALL is strictly ascending under derived Ord, matches BTreeSet iteration order, and projects every variant onto its distinct canonical lowercase snake-case name.
 /// Arrange: the closed PublishStageConsumerContractCaseKind::ALL array.
 /// Act: compare adjacent pairs, collect into a BTreeSet, and project name() across all five variants.
@@ -79,7 +79,7 @@ fn consumer_contract_case_kind_all_order_and_canonical_spellings_match() {
     assert_eq!(unique_names.len(), all.len());
 } // consumer_contract_case_kind_all_order_and_canonical_spellings_match
 
-/// Covers: PC-01, PC-02, PC-03, CR-05, LC-03, LI-01, FF-09, R10, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, CR-05@v3, LC-03@v3, LI-01@v3, FF-09@v3, R10@v3, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: every PublishStageProducerContractErrorReturn and PublishStageConsumerContractErrorReturn variant formats secret-free Display text and exposes Error::source solely on CaseAdmissionRefused.
 /// Arrange: all 6 producer contract error variants and all 8 consumer contract error variants.
 /// Act: format Display and inspect std::error::Error::source across every variant.
@@ -207,7 +207,7 @@ fn contract_errors_format_secret_free_display_and_chain_only_admission_source() 
     );
 } // contract_errors_format_secret_free_display_and_chain_only_admission_source
 
-/// Covers: CR-05, PC-01, PC-02, PC-03, LC-03, LI-01, FF-09, R10
+/// Covers: CR-05@v3, PC-01@v3, PC-02@v3, PC-03@v3, LC-03@v3, LI-01@v3, FF-09@v3, R10@v3
 /// Contract: Debug formatting across binding, call deps, and contract case/payload types emits only metadata and form descriptors without leaking secret bytes, types satisfy Send + Sync bounds, and production-typed function mocks satisfy their aliases.
 /// Arrange: a secret-bearing DerivePublisherKeys payload with an ASCII canary, registered deps, and default builders.
 /// Act: format Debug across all metadata-only types, verify function pointer assignments, and invoke all three standalone function mocks.

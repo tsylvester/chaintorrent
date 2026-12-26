@@ -20,21 +20,20 @@ use super::test_harness::{
     ScriptedPublishPort, SeedLeaseParams, StoreHarness, block_on_future,
     build_payload_at_initial_clock,
 };
-use super::test_telemetry::with_captured_telemetry;
 use super::{
     PublishStageReconcileOutcome, PublishStageReconcilePayloadOverrides,
     PublishStageReconcileResolutionKind, reconcile_publish_stage,
 };
 
-/// Covers: XA-03, BRANCH-RECONCILE-STORE-LIVE-LEASE-CONFLICT
-/// Contract: reconcile_publish_stage translates store LiveLeaseConflict into AmbiguousInFlightFailure/IdempotencyCustody/ReconcileInFlightPublicationLease and emits the timing_policy.lease_duration_millis policy event.
+/// Covers: XA-03@v3, BRANCH-RECONCILE-STORE-LIVE-LEASE-CONFLICT@v3
+/// Contract: reconcile_publish_stage translates store LiveLeaseConflict into AmbiguousInFlightFailure/IdempotencyCustody/ReconcileInFlightPublicationLease.
 /// Boundary: reconcile_publish_stage -> call_idempotency_store(ResumeStageByKey).
 /// Mocked: IdempotencyStorePortSubstitute holding an active unexpired lease and ScriptedPublishPort asserting zero port calls.
 /// Arrange: seed an unexpired lease in IdempotencyStorePortSubstitute without advancing the virtual clock.
-/// Act: invoke reconcile_publish_stage inside captured telemetry.
-/// Assert: returns AmbiguousInFlightFailure LiveLeaseConflict, emits timing_policy.lease_duration_millis event, and performs zero port calls.
+/// Act: invoke reconcile_publish_stage.
+/// Assert: returns AmbiguousInFlightFailure LiveLeaseConflict and performs zero port calls.
 #[test]
-fn live_lease_conflict_refuses_and_emits_lease_policy_event() {
+fn live_lease_conflict_refuses_before_port_calls() {
     // Arrange
     let store = StoreHarness::new();
     let payload = build_payload_at_initial_clock(Default::default());
@@ -58,22 +57,16 @@ fn live_lease_conflict_refuses_and_emits_lease_policy_event() {
     );
 
     // Act
-    let (result, telemetry) = with_captured_telemetry(|| {
-        block_on_future(reconcile_publish_stage(&deps, params, payload))
-    });
+    let result = block_on_future(reconcile_publish_stage(&deps, params, payload));
 
     // Assert
     assert_eq!(result, Err(expected_err));
-    assert!(telemetry.events.iter().any(|e| {
-        e.values()
-            .any(|v| v == "timing_policy.lease_duration_millis")
-    }));
     let guard = port_state.lock().unwrap();
     assert!(guard.observe_calls.is_empty());
     assert!(guard.invoke_calls.is_empty());
-} // live_lease_conflict_refuses_and_emits_lease_policy_event
+} // live_lease_conflict_refuses_before_port_calls
 
-/// Covers: XA-03, BRANCH-RECONCILE-STORE-KEY-PAYLOAD-MISMATCH
+/// Covers: XA-03@v3, BRANCH-RECONCILE-STORE-KEY-PAYLOAD-MISMATCH@v3
 /// Contract: reconcile_publish_stage translates store KeyPayloadMismatch on ResumeStageByKey into ValueRefusal/IdempotencyCustody/KeyPayloadMismatch.
 /// Boundary: reconcile_publish_stage -> call_idempotency_store(ResumeStageByKey).
 /// Mocked: IdempotencyStorePortSubstitute holding a lapsed lease with a distinct recorded InputFingerprint.
@@ -123,7 +116,7 @@ fn key_payload_mismatch_translates_to_value_refusal() {
     assert!(guard.invoke_calls.is_empty());
 } // key_payload_mismatch_translates_to_value_refusal
 
-/// Covers: XA-03, BRANCH-RECONCILE-STORE-REPLAYED-FAILURE
+/// Covers: XA-03@v3, BRANCH-RECONCILE-STORE-REPLAYED-FAILURE@v3
 /// Contract: reconcile_publish_stage narrows a stored ObservedServiceSettlement ReplayedFailure onto PublishStageRefusalDetail::ReplayedFailure under SettledPostEffectFailure without reconstructing any error code.
 /// Boundary: reconcile_publish_stage -> call_idempotency_store(ResumeStageByKey).
 /// Mocked: IdempotencyStorePortSubstitute settled with a data-only ObservedServiceSettlement record.
@@ -170,13 +163,13 @@ fn replayed_failure_narrows_observed_settlement_outcome() {
     assert!(guard.invoke_calls.is_empty());
 } // replayed_failure_narrows_observed_settlement_outcome
 
-/// Covers: PC-01, PC-02, PC-03, FF-09, XA-03, BRANCH-RECONCILE-ALREADY-SETTLED-REPLAY
-/// Contract: reconcile_publish_stage returns AlreadySettledReplay directly from durable storage without calling observe_settlement or invoke, emitting resolution_kind = "already_settled_replay" and duration_millis = 0.
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, FF-09@v3, XA-03@v3, BRANCH-RECONCILE-ALREADY-SETTLED-REPLAY@v3
+/// Contract: reconcile_publish_stage returns AlreadySettledReplay directly from durable storage without calling observe_settlement or invoke.
 /// Boundary: reconcile_publish_stage -> call_idempotency_store(ResumeStageByKey).
 /// Mocked: IdempotencyStorePortSubstitute holding an already-settled OutputProducts record and ScriptedPublishPort asserting zero port calls.
 /// Arrange: seed and settle a stage record directly in IdempotencyStorePortSubstitute.
-/// Act: invoke reconcile_publish_stage inside captured telemetry.
-/// Assert: returns AlreadySettledReplay matching stage_key, emits resolution_kind = "already_settled_replay" with duration_millis = 0, and performs zero port calls.
+/// Act: invoke reconcile_publish_stage.
+/// Assert: returns AlreadySettledReplay matching stage_key and performs zero port calls.
 #[test]
 fn already_settled_replay_returns_retained_record_without_port_calls() {
     // Arrange
@@ -210,9 +203,7 @@ fn already_settled_replay_returns_retained_record_without_port_calls() {
     let params = store.build_params(Default::default());
 
     // Act
-    let (result, telemetry) = with_captured_telemetry(|| {
-        block_on_future(reconcile_publish_stage(&deps, params, payload))
-    });
+    let result = block_on_future(reconcile_publish_stage(&deps, params, payload));
 
     // Assert
     let outcome = result.expect("already settled record must replay cleanly");
@@ -235,10 +226,6 @@ fn already_settled_replay_returns_retained_record_without_port_calls() {
             panic!("expected AlreadySettledReplay")
         }
     }
-    assert!(telemetry.events.iter().any(|e| {
-        e.get("resolution_kind").map(String::as_str) == Some("already_settled_replay")
-            && e.get("duration_millis").map(String::as_str) == Some("0")
-    }));
     let guard = port_state.lock().unwrap();
     assert!(guard.observe_calls.is_empty());
     assert!(guard.invoke_calls.is_empty());

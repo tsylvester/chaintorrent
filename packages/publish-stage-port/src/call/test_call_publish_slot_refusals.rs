@@ -54,7 +54,7 @@ use super::{
     build_publish_stage_call_params, build_publish_stage_member_binding, call_publish_stage,
 };
 
-/// Covers: PC-01, PC-03, CR-05, LC-03, LI-01, FF-09, R10, BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED
+/// Covers: PC-01@v3, PC-03@v3, CR-05@v3, LC-03@v3, LI-01@v3, FF-09@v3, R10@v3, BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED@v3
 /// Contract: call_publish_stage refuses mismatched PublishDeploymentInput slots across catalog policy, authority proof, Day-1 PQ anchor, content terms, upstream attestation, locators, IV layout, and dependency closure count/root without invoking the port and preserves all single-use inputs in exact slot order.
 /// Arrange: PanicOnInvokePort deps and mismatched PublishDeployment payloads covering each refusal class.
 /// Act: invoke call_publish_stage for each mismatched payload.
@@ -87,7 +87,7 @@ fn call_publish_stage_refuses_mismatched_publish_deployment_slots_without_invoki
     let cases = [
         (
             "wrong_chain_namespace",
-            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED@v3",
             build_publish_deployment_input(PublishDeploymentInputOverrides {
                 chain_id: Some(build_caip2_chain_id(
                     Caip2ChainIdConstructorParamsOverrides {
@@ -110,7 +110,7 @@ fn call_publish_stage_refuses_mismatched_publish_deployment_slots_without_invoki
         ),
         (
             "zero_price_on_priced_plan",
-            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED@v3",
             build_publish_deployment_input(PublishDeploymentInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 piece_geometry: Some(evm_geom.clone()),
@@ -129,7 +129,7 @@ fn call_publish_stage_refuses_mismatched_publish_deployment_slots_without_invoki
         ),
         (
             "non_caip19_payment_asset",
-            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED@v3",
             build_publish_deployment_input(PublishDeploymentInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 piece_geometry: Some(evm_geom.clone()),
@@ -156,7 +156,7 @@ fn call_publish_stage_refuses_mismatched_publish_deployment_slots_without_invoki
         ),
         (
             "wrong_authority_proof_class",
-            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED@v3",
             build_publish_deployment_input(PublishDeploymentInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 piece_geometry: Some(evm_geom.clone()),
@@ -172,7 +172,7 @@ fn call_publish_stage_refuses_mismatched_publish_deployment_slots_without_invoki
         ),
         (
             "non_initial_pq_key_commitment",
-            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED@v3",
             build_publish_deployment_input(PublishDeploymentInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 piece_geometry: Some(evm_geom.clone()),
@@ -195,7 +195,7 @@ fn call_publish_stage_refuses_mismatched_publish_deployment_slots_without_invoki
         ),
         (
             "wrong_content_terms_form",
-            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED@v3",
             build_publish_deployment_input(PublishDeploymentInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 piece_geometry: Some(evm_geom.clone()),
@@ -218,7 +218,7 @@ fn call_publish_stage_refuses_mismatched_publish_deployment_slots_without_invoki
         ),
         (
             "wrong_upstream_attestation_presence",
-            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED@v3",
             build_publish_deployment_input(PublishDeploymentInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 piece_geometry: Some(evm_geom.clone()),
@@ -236,7 +236,7 @@ fn call_publish_stage_refuses_mismatched_publish_deployment_slots_without_invoki
         ),
         (
             "wrong_iv_counter_layout",
-            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED@v3",
             build_publish_deployment_input(PublishDeploymentInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 piece_geometry: Some(evm_geom.clone()),
@@ -255,7 +255,7 @@ fn call_publish_stage_refuses_mismatched_publish_deployment_slots_without_invoki
         ),
         (
             "wrong_ciphertext_locator_form",
-            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED@v3",
             build_publish_deployment_input(PublishDeploymentInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 piece_geometry: Some(evm_geom.clone()),
@@ -279,7 +279,7 @@ fn call_publish_stage_refuses_mismatched_publish_deployment_slots_without_invoki
         ),
         (
             "wrong_signed_intent_form",
-            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED@v3",
             build_publish_deployment_input(PublishDeploymentInputOverrides {
                 chain_id: Some(chain_pq.clone()),
                 piece_geometry: Some(evm_geom.clone()),
@@ -313,7 +313,7 @@ fn call_publish_stage_refuses_mismatched_publish_deployment_slots_without_invoki
         ),
         (
             "wrong_dependency_closure_count",
-            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED",
+            "BRANCH-CALL-FRESH-PUBLISH-DEPLOYMENT-SLOT-REFUSED@v3",
             build_publish_deployment_input(PublishDeploymentInputOverrides {
                 chain_id: Some(chain_pq),
                 piece_geometry: Some(evm_geom),

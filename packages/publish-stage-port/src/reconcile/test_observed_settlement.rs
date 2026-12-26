@@ -27,7 +27,6 @@ use super::test_harness::{
     StoreHarness, block_on_future, build_encrypted_single_use_output_envelope,
     build_payload_at_initial_clock, build_public_output_envelope, reclaimed_token_after_initial,
 };
-use super::test_telemetry::with_captured_telemetry;
 use super::{
     PublishStageReconcileOutcome, PublishStageReconcileParamsOverrides,
     PublishStageReconcilePayloadOverrides, PublishStageReconcileProtocolError,
@@ -35,13 +34,13 @@ use super::{
     reconcile_publish_stage,
 };
 
-/// Covers: XA-03, BRANCH-RECONCILE-OBSERVE-ERROR
-/// Contract: reconcile_publish_stage reclaims the lapsed lease, emits timing_policy.lease_duration_millis, and propagates observe_settlement Err(port_err) unchanged without mutating the store record.
+/// Covers: XA-03@v3, BRANCH-RECONCILE-OBSERVE-ERROR@v3
+/// Contract: reconcile_publish_stage reclaims the lapsed lease and propagates observe_settlement Err(port_err) unchanged without mutating the store record.
 /// Boundary: reconcile_publish_stage -> IPublishStagePort::observe_settlement.
 /// Mocked: IdempotencyStorePortSubstitute holding a lapsed lease and ScriptedPublishPort returning Err(port_err) from observe_settlement.
 /// Arrange: seed a lapsed lease in IdempotencyStorePortSubstitute and configure ScriptedPublishPort to return PreEffectFailure on observe_settlement.
-/// Act: invoke reconcile_publish_stage inside captured telemetry.
-/// Assert: returns the exact port_err unchanged, emits timing_policy.lease_duration_millis, passes the reclaimed fencing token to observe_settlement, and leaves zero invoke calls.
+/// Act: invoke reconcile_publish_stage.
+/// Assert: returns the exact port_err unchanged, passes the reclaimed fencing token to observe_settlement, and leaves zero invoke calls.
 #[test]
 fn observe_settlement_error_propagates_unchanged() {
     // Arrange
@@ -80,16 +79,10 @@ fn observe_settlement_error_propagates_unchanged() {
     let params = store.build_params(Default::default());
 
     // Act
-    let (result, telemetry) = with_captured_telemetry(|| {
-        block_on_future(reconcile_publish_stage(&deps, params, payload))
-    });
+    let result = block_on_future(reconcile_publish_stage(&deps, params, payload));
 
     // Assert
     assert_eq!(result, Err(expected_err));
-    assert!(telemetry.events.iter().any(|e| {
-        e.values()
-            .any(|v| v == "timing_policy.lease_duration_millis")
-    }));
     let guard = port_state.lock().unwrap();
     assert_eq!(guard.observe_calls.len(), 1);
     assert_eq!(
@@ -103,13 +96,13 @@ fn observe_settlement_error_propagates_unchanged() {
     assert!(guard.invoke_calls.is_empty());
 } // observe_settlement_error_propagates_unchanged
 
-/// Covers: PC-01, PC-02, PC-03, FF-09, XA-03, BRANCH-RECONCILE-OBSERVED-OUTPUT-OPERATION-MISMATCH
-/// Contract: reconcile_publish_stage refuses an observed output whose operation differs from params.plan_params.operation() under SettledPostEffectFailure/ReceiptValidation with OutputOperationMismatch.
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, FF-09@v3, XA-03@v3, BRANCH-RECONCILE-OBSERVED-OUTPUT-OPERATION-MISMATCH@v3
+/// Contract: reconcile_publish_stage refuses an observed output whose operation differs from params.plan_params.operation() under AmbiguousInFlightFailure/ReceiptValidation with OutputOperationMismatch.
 /// Boundary: reconcile_publish_stage -> IPublishStagePort::observe_settlement.
 /// Mocked: ScriptedPublishPort returning Settled(DerivePublisherKeys) for a PublishDeployment plan.
 /// Arrange: seed a lapsed PublishDeployment lease and script observe_settlement to return DerivePublisherKeys output.
 /// Act: invoke reconcile_publish_stage.
-/// Assert: returns SettledPostEffectFailure/ReceiptValidation/InspectMemberDiagnosticsAndEscalate with downcast OutputOperationMismatch { PublishDeployment, DerivePublisherKeys }.
+/// Assert: returns AmbiguousInFlightFailure/ReceiptValidation/InspectMemberDiagnosticsAndEscalate with downcast OutputOperationMismatch { PublishDeployment, DerivePublisherKeys }.
 #[test]
 fn observed_output_operation_mismatch_fails_closed() {
     // Arrange
@@ -144,7 +137,7 @@ fn observed_output_operation_mismatch_fails_closed() {
     };
     let expected_err =
         PublishStageError::from_post_effect_member_source(PostEffectMemberErrorParams {
-            disposition: PublishStagePostEffectDisposition::SettledPostEffect,
+            disposition: PublishStagePostEffectDisposition::AmbiguousInFlight,
             operation: PublishStageOperationKind::PublishDeployment,
             failed_capability: PublishStageFailedCapability::ReceiptValidation,
             recovery_action: PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
@@ -157,13 +150,13 @@ fn observed_output_operation_mismatch_fails_closed() {
     );
 } // observed_output_operation_mismatch_fails_closed
 
-/// Covers: XA-03, BRANCH-RECONCILE-OBSERVED-OUTPUT-ENVELOPE-INVALID
+/// Covers: XA-03@v3, BRANCH-RECONCILE-OBSERVED-OUTPUT-ENVELOPE-INVALID@v3
 /// Contract: reconcile_publish_stage refuses observed outputs lacking a settlement_outcome_envelope, carrying a mismatched fencing token, or failing IdempotencyOutcomeRecord::try_new ahead of SettleStageOutcome.
 /// Boundary: reconcile_publish_stage -> IPublishStagePort::observe_settlement.
 /// Mocked: ScriptedPublishPort returning three invalid Settled(PublishDeployment) observations.
 /// Arrange: three lapsed leases paired with (a) settlement_outcome_envelope: None, (b) fencing_token sequence 9 != 2, and (c) EncryptedSingleUseClaimOnce envelope slot disagreeing with PublicMultiUse declaration.
 /// Act: invoke reconcile_publish_stage on all three cases.
-/// Assert: each returns SettledPostEffectFailure/IdempotencyCustody with MissingSettlementOutcomeEnvelope, SettlementEnvelopeFencingMismatch, and InvalidOutcomeRecord(OutcomeSlotDeclarationMismatch) respectively.
+/// Assert: each returns AmbiguousInFlightFailure/IdempotencyCustody with MissingSettlementOutcomeEnvelope, SettlementEnvelopeFencingMismatch, and InvalidOutcomeRecord(OutcomeSlotDeclarationMismatch) respectively.
 #[test]
 fn observed_output_invalid_envelope_cases_fail_closed() {
     // Arrange
@@ -237,7 +230,7 @@ fn observed_output_invalid_envelope_cases_fail_closed() {
             .expect_err("invalid observed output envelope must be refused");
         let expected_err =
             PublishStageError::from_post_effect_member_source(PostEffectMemberErrorParams {
-                disposition: PublishStagePostEffectDisposition::SettledPostEffect,
+                disposition: PublishStagePostEffectDisposition::AmbiguousInFlight,
                 operation: PublishStageOperationKind::PublishDeployment,
                 failed_capability: PublishStageFailedCapability::IdempotencyCustody,
                 recovery_action: PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
@@ -251,7 +244,7 @@ fn observed_output_invalid_envelope_cases_fail_closed() {
     }
 } // observed_output_invalid_envelope_cases_fail_closed
 
-/// Covers: PC-01, PC-02, PC-03, FF-09, XA-03, BRANCH-RECONCILE-OBSERVED-OUTPUT-SETTLED
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, FF-09@v3, XA-03@v3, BRANCH-RECONCILE-OBSERVED-OUTPUT-SETTLED@v3
 /// Contract: reconcile_publish_stage persists valid observed outputs under the reclaimed fencing token, returning Complete for PublicMultiUse operations and CustodiedDeriveKeys with slot-0 encrypted single-use output custody for DerivePublisherKeys.
 /// Boundary: reconcile_publish_stage -> call_idempotency_store(ResumeStageByKey) -> IPublishStagePort::observe_settlement -> call_idempotency_store(SettleStageOutcome).
 /// Mocked: IdempotencyStorePortSubstitute and ScriptedPublishPort for both PublishDeployment and DerivePublisherKeys.
@@ -331,9 +324,7 @@ fn observed_output_settles_public_and_custodied_derive_keys() {
     });
 
     // Act
-    let (res_pub, telemetry_pub) = with_captured_telemetry(|| {
-        block_on_future(reconcile_publish_stage(&deps_pub, params_pub, payload_pub))
-    });
+    let res_pub = block_on_future(reconcile_publish_stage(&deps_pub, params_pub, payload_pub));
     let res_drv = block_on_future(reconcile_publish_stage(&deps_drv, params_drv, payload_drv));
 
     // Assert
@@ -364,9 +355,6 @@ fn observed_output_settles_public_and_custodied_derive_keys() {
             panic!("expected ObservedOutputSettled")
         }
     }
-    assert!(telemetry_pub.events.iter().any(|e| {
-        e.get("resolution_kind").map(String::as_str) == Some("observed_output_settled")
-    }));
     assert!(state_pub.lock().unwrap().invoke_calls.is_empty());
 
     let out_drv = res_drv.expect("DerivePublisherKeys observed output must settle");

@@ -34,7 +34,7 @@ use super::{
     run_publish_stage_consumer_contract,
 };
 
-/// Covers: PC-01, PC-02, PC-03, CR-05, LC-03, LI-01, FF-09, R10, BRANCH-CONSUMER-CONTRACT-EMPTY-SECTION
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, CR-05@v3, LC-03@v3, LI-01@v3, FF-09@v3, R10@v3, BRANCH-CONSUMER-CONTRACT-EMPTY-SECTION
 /// Contract: run_publish_stage_consumer_contract refuses any empty consumer-contract section in PublishStageConsumerContractCaseKind::ALL ascending order.
 /// Arrange: registered deps and five payloads each emptying one of the five mandatory sections.
 /// Act: invoke run_publish_stage_consumer_contract on each payload.
@@ -143,7 +143,7 @@ fn consumer_contract_refuses_every_empty_section_in_canonical_order() {
     }
 } // consumer_contract_refuses_every_empty_section_in_canonical_order
 
-/// Covers: PC-01, CR-05, BRANCH-CONSUMER-CONTRACT-MEMBER-NOT-REGISTERED
+/// Covers: PC-01@v3, CR-05@v3, BRANCH-CONSUMER-CONTRACT-MEMBER-NOT-REGISTERED
 /// Contract: run_publish_stage_consumer_contract refuses execution when params.identifier is not registered in deps.call_deps.members.
 /// Arrange: empty PublishStageCallDeps and a full five-section consumer contract payload.
 /// Act: invoke run_publish_stage_consumer_contract and poll to completion.
@@ -177,7 +177,7 @@ fn consumer_contract_refuses_unregistered_member() {
     );
 } // consumer_contract_refuses_unregistered_member
 
-/// Covers: PC-01, CR-05, BRANCH-CONSUMER-CONTRACT-ACCEPTED-CASE-FAILED
+/// Covers: PC-01@v3, CR-05@v3, BRANCH-CONSUMER-CONTRACT-ACCEPTED-CASE-FAILED
 /// Contract: run_publish_stage_consumer_contract returns AcceptedCaseFailed with secret-free error metadata when an accepted-form case fails.
 /// Arrange: registered deps with MemberSourceErrorPort (pre-effect) and a default five-section payload.
 /// Act: invoke run_publish_stage_consumer_contract and poll to completion.
@@ -228,7 +228,7 @@ fn consumer_contract_reports_accepted_case_failed() {
     );
 } // consumer_contract_reports_accepted_case_failed
 
-/// Covers: PC-01, CR-05, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OUTPUT-OPERATION-MISMATCH
+/// Covers: PC-01@v3, CR-05@v3, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OUTPUT-OPERATION-MISMATCH
 /// Contract: run_publish_stage_consumer_contract returns AcceptedCaseOutputOperationMismatch when an accepted case emits the wrong operation variant.
 /// Arrange: registered deps with a custom CallPublishStageFn emitting DerivePublisherKeysOutput on PublishDeployment.
 /// Act: invoke run_publish_stage_consumer_contract and poll to completion.
@@ -285,7 +285,7 @@ fn consumer_contract_reports_accepted_output_operation_mismatch() {
     );
 } // consumer_contract_reports_accepted_output_operation_mismatch
 
-/// Covers: PC-01, PC-02, PC-03, CR-05, LC-03, LI-01, FF-09, R10, BRANCH-CONSUMER-CONTRACT-EXPECTED-REFUSAL-SUCCEEDED
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, CR-05@v3, LC-03@v3, LI-01@v3, FF-09@v3, R10@v3, BRANCH-CONSUMER-CONTRACT-EXPECTED-REFUSAL-SUCCEEDED
 /// Contract: run_publish_stage_consumer_contract returns ExpectedRefusalSucceeded when an UnacceptedForm case succeeds instead of refusing.
 /// Arrange: registered deps injecting mock_call_publish_stage (which always returns Ok) and a default five-section payload.
 /// Act: invoke run_publish_stage_consumer_contract and poll to completion.
@@ -332,7 +332,7 @@ fn consumer_contract_reports_expected_refusal_succeeded() {
     );
 } // consumer_contract_reports_expected_refusal_succeeded
 
-/// Covers: PC-01, CR-05, BRANCH-CONSUMER-CONTRACT-UNEXPECTED-REFUSAL-DISPOSITION
+/// Covers: PC-01@v3, CR-05@v3, BRANCH-CONSUMER-CONTRACT-UNEXPECTED-REFUSAL-DISPOSITION
 /// Contract: run_publish_stage_consumer_contract returns UnexpectedRefusalDisposition when a refusal-section case returns PreEffectFailure instead of ValueRefusal.
 /// Arrange: registered deps with a CallPublishStageFn that succeeds on matching Fresh PublishDeployment and returns PreEffectFailure on mismatched payloads.
 /// Act: invoke run_publish_stage_consumer_contract and poll to completion.
@@ -396,7 +396,7 @@ fn consumer_contract_reports_unexpected_refusal_disposition() {
     );
 } // consumer_contract_reports_unexpected_refusal_disposition
 
-/// Covers: PC-01, PC-02, PC-03, CR-05, R10, BRANCH-CONSUMER-CONTRACT-SINGLE-USE-FORMS-MISMATCH
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, CR-05@v3, R10@v3, BRANCH-CONSUMER-CONTRACT-SINGLE-USE-FORMS-MISMATCH
 /// Contract: run_publish_stage_consumer_contract returns UnconsumedSingleUseFormsMismatch when a ValueRefusal drops caller-held single-use inputs.
 /// Arrange: registered deps with a CallPublishStageFn that drops single-use inputs on refusal.
 /// Act: invoke run_publish_stage_consumer_contract and poll to completion.
@@ -463,7 +463,7 @@ fn consumer_contract_reports_single_use_forms_mismatch_when_refusal_drops_inputs
     );
 } // consumer_contract_reports_single_use_forms_mismatch_when_refusal_drops_inputs
 
-/// Covers: PC-01, PC-02, PC-03, CR-05, BRANCH-CONSUMER-CONTRACT-SINGLE-USE-CONTENT-MISMATCH
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, CR-05@v3, BRANCH-CONSUMER-CONTRACT-SINGLE-USE-CONTENT-MISMATCH
 /// Contract: run_publish_stage_consumer_contract returns UnconsumedSingleUseContentMismatch when constant-time comparison detects altered single-use wrapper content against expected_recovered_single_use_inputs.
 /// Arrange: a refusal case with expected_recovered_single_use_inputs carrying distinct deployment-allocation bytes compared to the payload's allocation.
 /// Act: invoke run_publish_stage_consumer_contract against real call_publish_stage.
@@ -528,7 +528,7 @@ fn consumer_contract_reports_single_use_content_mismatch_by_constant_time_eq() {
     );
 } // consumer_contract_reports_single_use_content_mismatch_by_constant_time_eq
 
-/// Covers: PC-01, PC-02, PC-03, CR-05, LC-03, LI-01, FF-09, R10, BRANCH-CONSUMER-CONTRACT-ALL-SECTIONS-VERIFIED
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, CR-05@v3, LC-03@v3, LI-01@v3, FF-09@v3, R10@v3, BRANCH-CONSUMER-CONTRACT-ALL-SECTIONS-VERIFIED
 /// Contract: run_publish_stage_consumer_contract verifies all five sections including exact constant-time single-use content recovery and returns exact verified counts per section.
 /// Arrange: AlignedSuccessPort deps and a five-section payload carrying matching expected_recovered_single_use_inputs on a refusal case.
 /// Act: invoke run_publish_stage_consumer_contract and poll to completion.

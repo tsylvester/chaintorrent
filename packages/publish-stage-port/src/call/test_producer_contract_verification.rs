@@ -55,7 +55,7 @@ use super::{
     run_publish_stage_producer_contract,
 };
 
-/// Covers: PC-01, PC-02, PC-03, CR-05, LC-03, LI-01, FF-09, R10, BRANCH-PRODUCER-CONTRACT-RECEIPT-CONFORMANCE-FAILED
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, CR-05@v3, LC-03@v3, LI-01@v3, FF-09@v3, R10@v3, BRANCH-PRODUCER-CONTRACT-RECEIPT-CONFORMANCE-FAILED
 /// Contract: run_publish_stage_producer_contract returns OutputReceiptConformanceFailed naming the failing output slot when an emitted hash card, ciphertext locator, or mint interval index fails receipt conformance.
 /// Arrange: three stub ports emitting (1) mismatched hash card form, (2) mismatched ciphertext locator form, and (3) PostGenesisPositive interval index on SetDynamicPricingAndMint.
 /// Act: invoke run_publish_stage_producer_contract against each stub port.
@@ -292,7 +292,7 @@ fn producer_contract_reports_output_receipt_conformance_failures() {
     }
 } // producer_contract_reports_output_receipt_conformance_failures
 
-/// Covers: PC-01, PC-02, PC-03, CR-05, LC-03, LI-01, FF-09, R10, BRANCH-PRODUCER-CONTRACT-ALL-CASES-VERIFIED
+/// Covers: PC-01@v3, PC-02@v3, PC-03@v3, CR-05@v3, LC-03@v3, LI-01@v3, FF-09@v3, R10@v3, BRANCH-PRODUCER-CONTRACT-ALL-CASES-VERIFIED
 /// Contract: run_publish_stage_producer_contract verifies all four Fresh operations plus ResumeByKey through admission, call_publish_stage, and owning receipt decoders, returning exact verified_case_count and ordered verified_output_forms.
 /// Arrange: AlignedSuccessPort deps and five coherent cases (all four operations Fresh + one PublishDeployment ResumeByKey).
 /// Act: invoke run_publish_stage_producer_contract and poll to completion.

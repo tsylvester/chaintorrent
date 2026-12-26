@@ -2,8 +2,6 @@
 //!
 //! Cross-references [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], [`protocol_products::swarm_locators`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::envelope_and_pop_forms`], [`protocol_products::delivery_statements`], [`protocol_products::intent_and_voucher_forms`], and [`protocol_products::compatibility_suite`].
 //!
-//! Coupled: `crate::reconcile`
-//!
 //! This folder sits in the write-path irreversible in-process application plan-stage package `publish-stage-port` (carrying `reconcile` over `idempotency-store-port` and zero `port_substitute` because it is an in-process application stage rather than an OS or outside-service process boundary), owns the sole production family call entrypoint (`call_publish_stage`) over `PublishStageCallDeps` (`BTreeMap` keyed by `PublishStageIdentifier`) together with reusable `#[cfg(any(test, feature = "test-support"))]` producer-contract and consumer-contract test runners consumed by `concrete-publish-stage`, and depends solely on [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], `boundary-wrappers`, and `protocol-products` with zero dependency on `idempotency-store-port`, concrete packages, adapter packages, algebraic capabilities, or vendor types.
 //! Callers never receive a concrete implementation or callback: `call_publish_stage` resolves the selected `IPublishStagePort` member by `PublishStageIdentifier`, verifies receipt composition via `admit_composition` and non-decoding slot-form alignment on `PublishInvocationEnvelope::Fresh` inputs ahead of member dispatch, moves every unconsumed single-use input into `PublishStageError` on every pre-dispatch `ValueRefusal`, and returns `PublishStageCallFuture<'a>` directly with zero per-function return wrapper, zero `Arc` or `Rc` sharing, zero production `Default` implementations, and zero raw secret exposure in `Debug` or `Display`.
 //!
@@ -195,7 +193,6 @@
 mod call_methods;
 mod call_refusal_map;
 mod call_slot_checks;
-mod call_telemetry;
 #[cfg(any(test, feature = "test-support"))]
 mod contract_consumer;
 #[cfg(any(test, feature = "test-support"))]

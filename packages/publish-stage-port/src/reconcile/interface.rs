@@ -50,7 +50,7 @@ pub type ReconcilePublishStageFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-RECONCILE-CLOSED-SET-ORDER-AND-SPELLING
+/// // Covers: XA-03@v3, BRANCH-RECONCILE-CLOSED-SET-ORDER-AND-SPELLING
 /// // Contract: PublishStageReconcileResolutionKind, PublishStageReexecutionTrigger, and PublishStageEscalationReason rank in strictly ascending ALL order under BTreeSet and project distinct canonical snake-case names.
 /// // Arrange: all variants of all three closed reconciliation enums reversed from ALL.
 /// // Act: collect each reversed sequence into a BTreeSet and map each variant via name().
@@ -166,7 +166,7 @@ pub struct PublishStageReconcileParams {
 /// Per-call reconciliation invocation payload supplying caller-issued execution context, narrowed stage key, optional expected fingerprint, and optional target deployment identifier (`XA-03`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PublishStageReconcilePayload {
-    /// Caller `clock-port`-issued execution context supplying span attribution and start timestamp.
+    /// Caller `clock-port`-issued execution context supplying request attribution and start timestamp.
     pub execution_context: IdempotencyCallExecutionContext,
     /// Narrowed execution-stage idempotency key (`SagaRun` unrepresentable by type).
     pub idempotency_key: ExecutionStageIdempotencyKey,
@@ -287,7 +287,7 @@ pub struct PublishStageEscalationReport {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-RECONCILE-OUTCOME-PROJECTIONS
+/// // Covers: XA-03@v3, BRANCH-RECONCILE-OUTCOME-PROJECTIONS
 /// // Contract: PublishStageReconcileOutcome::resolution_kind and stage_key project each closed arm onto its matching PublishStageReconcileResolutionKind and ExecutionStageIdempotencyKey.
 /// // Arrange: an AlreadySettledReplay outcome and a RequiresOperatorEscalation outcome built via test-support builders sharing distinct stage keys.
 /// // Act: query resolution_kind() and stage_key() on both outcomes.
@@ -373,7 +373,7 @@ pub enum PublishStageReconcileOutcome {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-RECONCILE-DIAGNOSTICS-SECRET-FREE
+/// // Covers: XA-03@v3, BRANCH-RECONCILE-DIAGNOSTICS-SECRET-FREE
 /// // Contract: PublishStageReconcileProtocolError renders secret-free Display text naming closed operation/token fields and exposes std::error::Error::source solely on InvalidOutcomeRecord.
 /// // Arrange: one direct MissingSettlementOutcomeEnvelope variant and one InvalidOutcomeRecord(EmptyOutcomeOutputSlots) variant.
 /// // Act: format Display and inspect std::error::Error::source() on both variants.
@@ -444,11 +444,6 @@ pub enum PublishStageReconcileProtocolError {
         /// Planned publish-stage operation kind.
         operation: PublishStageOperationKind,
     },
-}
-
-pub(super) struct ReconcileStepOutcome {
-    pub(super) result: PublishStageReconcileReturn,
-    pub(super) exit_timestamp_unix_millis: Option<u64>,
 }
 
 pub(super) struct ExpectedOutputSlotAndForm {

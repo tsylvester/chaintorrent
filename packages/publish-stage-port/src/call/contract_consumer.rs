@@ -142,7 +142,7 @@ async fn run_refusal_section(
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-01, PC-02, PC-03, CR-05, LC-03, LI-01, FF-09, R10, BRANCH-CONSUMER-CONTRACT-EMPTY-SECTION, BRANCH-CONSUMER-CONTRACT-MEMBER-NOT-REGISTERED
+/// // Covers: PC-01@v3, PC-02@v3, PC-03@v3, CR-05@v3, LC-03@v3, LI-01@v3, FF-09@v3, R10@v3, BRANCH-CONSUMER-CONTRACT-EMPTY-SECTION, BRANCH-CONSUMER-CONTRACT-MEMBER-NOT-REGISTERED
 /// // Contract: run_publish_stage_consumer_contract refuses an empty section in PublishStageConsumerContractCaseKind::ALL order and refuses an unregistered member identifier.
 /// // Arrange: an empty PublishStageCallDeps, consumer contract deps, a payload with empty accepted_cases, and a full five-section payload.
 /// // Act: poll run_publish_stage_consumer_contract on both payloads.

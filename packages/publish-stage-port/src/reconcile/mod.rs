@@ -3,8 +3,6 @@
 //! Cross-references [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], [`protocol_products::swarm_locators`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::envelope_and_pop_forms`], [`protocol_products::delivery_statements`], [`protocol_products::intent_and_voucher_forms`], and [`protocol_products::compatibility_suite`].
 //! Also cross-references [`idempotency_store_port::declaration`], [`idempotency_store_port::error`], [`idempotency_store_port::port`], [`idempotency_store_port::acceptance`], and [`idempotency_store_port::call`].
 //!
-//! Coupled: `crate::call`
-//!
 //! This reconciliation folder sits in the write-path irreversible in-process application plan-stage package `publish-stage-port` above [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], and [`idempotency_store_port::call`] with zero concrete, adapter, algebraic, or vendor dependencies, zero `port_substitute`, and zero direct operating-system clock, entropy, or filesystem reads.
 //! It exposes `reconcile_publish_stage` as the sole lapsed-lease reconciliation entrypoint for `publish-stage-port`, reclaiming lapsed `FencingToken` leases exclusively through `idempotency_store_port::call::call_idempotency_store`, validating member selection and `admit_publish_stage_composition` (`PC-01` to `PC-03`, `FF-09`) ahead of store or port calls, querying external publication or dependency-closure settlement via `IPublishStagePort::observe_settlement`, persisting data-only `IdempotencyOutcomeRecord` settlements (`OutputProducts` or `ObservedServiceSettlement`, carrying zero stored errors or error codes), re-executing via key-only `IPublishStagePort::invoke` (`PublishInvocationEnvelope::ResumeByKey`) solely when `NoEffectRecorded` or plan-admitted crash repetition authorizes it, and surfacing unqueryable non-admitted lapsed records as explicit operator-escalation reports for `plan-orchestrator/completer` (`XA-03`).
 //!
@@ -180,7 +178,6 @@ mod mock;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_outcomes;
 mod settlement;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -203,11 +200,7 @@ mod test_settle_errors;
 mod test_store_resume;
 #[cfg(test)]
 mod test_store_resume_failures;
-#[cfg(test)]
-mod test_telemetry;
 mod validation;
-
-use tracing::Instrument;
 
 pub use interface::{
     PublishStageAlreadySettledReplay, PublishStageEscalationReason, PublishStageEscalationReport,
@@ -239,7 +232,7 @@ pub use mock::{
 /// # Examples
 ///
 /// ```
-/// // Covers: FF-09, PC-01, PC-02, PC-03, XA-03, BRANCH-RECONCILE-UNSELECTED-IDENTIFIER
+/// // Covers: FF-09@v3, PC-01@v3, PC-02@v3, PC-03@v3, XA-03@v3, BRANCH-RECONCILE-UNSELECTED-IDENTIFIER@v3
 /// // Contract: reconcile_publish_stage matches ReconcilePublishStageFn and refuses an unregistered PublishStageIdentifier with ValueRefusal/FamilyDispatch/UnselectedIdentifier ahead of store or port dispatch.
 /// // Arrange: empty PublishStageReconcileDeps, default params selecting ExplicitPublisher, and a default PublishStageReconcilePayload.
 /// // Act: assign reconcile_publish_stage to ReconcilePublishStageFn and poll the returned Send future to completion.
@@ -299,6 +292,7 @@ pub fn reconcile_publish_stage<'a>(
     params: PublishStageReconcileParams,
     payload: PublishStageReconcilePayload,
 ) -> PublishStageReconcileFuture<'a> {
-    let span = telemetry::build_reconcile_span(&params, &payload);
-    Box::pin(dispatch::reconcile_publish_stage_inner(deps, params, payload).instrument(span))
+    Box::pin(dispatch::reconcile_publish_stage_inner(
+        deps, params, payload,
+    ))
 }

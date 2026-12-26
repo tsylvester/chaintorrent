@@ -21,38 +21,22 @@ use crate::port::{
 use super::interface::{
     ExpectedOutputSlotAndForm, PublishStageAlreadySettledReplay, PublishStageReconcileDeps,
     PublishStageReconcileOutcome, PublishStageReconcileParams, PublishStageReconcilePayload,
-    PublishStageReconcileReturn, PublishStageReexecutionTrigger, ReconcileStepOutcome,
+    PublishStageReconcileReturn, PublishStageReexecutionTrigger,
 };
 use super::settlement::{
     ReclaimedMetadata, ReconcileContext, build_operator_escalation, reexecute_and_settle,
     settle_observed_definitive_refusal, settle_observed_output,
 };
-use super::telemetry::{emit_err_outcome_event, emit_lease_policy_event, emit_ok_outcome_event};
 use super::validation::{
     build_expected_output_slot_and_form, expect_resumed_output, map_composition_refusal_slot,
     map_resume_store_error,
 };
-
-fn finish_with_telemetry(
-    result: PublishStageReconcileReturn,
-    timestamp_unix_millis: Option<u64>,
-    call_started_at_unix_millis: u64,
-) -> PublishStageReconcileReturn {
-    let duration_millis =
-        timestamp_unix_millis.map_or(0_u64, |ts| ts.saturating_sub(call_started_at_unix_millis));
-    match &result {
-        Ok(outcome) => emit_ok_outcome_event(outcome, duration_millis),
-        Err(err) => emit_err_outcome_event(err, duration_millis),
-    }
-    result
-}
 
 pub(super) async fn reconcile_publish_stage_inner(
     deps: &PublishStageReconcileDeps,
     params: PublishStageReconcileParams,
     payload: PublishStageReconcilePayload,
 ) -> PublishStageReconcileReturn {
-    let call_started = payload.execution_context.call_started_at_unix_millis;
     let operation: PublishStageOperationKind = params.plan_params.operation();
 
     let Some(member) = deps
@@ -60,22 +44,18 @@ pub(super) async fn reconcile_publish_stage_inner(
         .get(&params.identifier)
         .filter(|entry| entry.declaration.member_id() == params.identifier)
     else {
-        return finish_with_telemetry(
-            Err(PublishStageError::from_pre_effect_refusal(
-                PreEffectRefusalErrorParams {
-                    disposition: PublishStagePreEffectDisposition::ValueRefusal,
-                    operation,
-                    failed_capability: PublishStageFailedCapability::FamilyDispatch,
-                    recovery_action: PublishStageRecoveryAction::AlignPlanDeclarationAndRetry,
-                    detail: PublishStagePreEffectRefusalDetail::UnselectedIdentifier {
-                        identifier: params.identifier,
-                    },
-                    unconsumed_single_use_inputs: Vec::new(),
+        return Err(PublishStageError::from_pre_effect_refusal(
+            PreEffectRefusalErrorParams {
+                disposition: PublishStagePreEffectDisposition::ValueRefusal,
+                operation,
+                failed_capability: PublishStageFailedCapability::FamilyDispatch,
+                recovery_action: PublishStageRecoveryAction::AlignPlanDeclarationAndRetry,
+                detail: PublishStagePreEffectRefusalDetail::UnselectedIdentifier {
+                    identifier: params.identifier,
                 },
-            )),
-            None,
-            call_started,
-        );
+                unconsumed_single_use_inputs: Vec::new(),
+            },
+        ));
     };
 
     let output_forms = match admit_publish_stage_composition(
@@ -86,22 +66,18 @@ pub(super) async fn reconcile_publish_stage_inner(
         Ok(forms) => forms,
         Err(refusal) => {
             let expected_slot = map_composition_refusal_slot(&refusal);
-            return finish_with_telemetry(
-                Err(PublishStageError::from_pre_effect_refusal(
-                    PreEffectRefusalErrorParams {
-                        disposition: PublishStagePreEffectDisposition::ValueRefusal,
-                        operation,
-                        failed_capability: PublishStageFailedCapability::ReceiptValidation,
-                        recovery_action: PublishStageRecoveryAction::AlignPlanDeclarationAndRetry,
-                        detail: PublishStagePreEffectRefusalDetail::ReceiptFormRefusal {
-                            expected_slot,
-                        },
-                        unconsumed_single_use_inputs: Vec::new(),
+            return Err(PublishStageError::from_pre_effect_refusal(
+                PreEffectRefusalErrorParams {
+                    disposition: PublishStagePreEffectDisposition::ValueRefusal,
+                    operation,
+                    failed_capability: PublishStageFailedCapability::ReceiptValidation,
+                    recovery_action: PublishStageRecoveryAction::AlignPlanDeclarationAndRetry,
+                    detail: PublishStagePreEffectRefusalDetail::ReceiptFormRefusal {
+                        expected_slot,
                     },
-                )),
-                None,
-                call_started,
-            );
+                    unconsumed_single_use_inputs: Vec::new(),
+                },
+            ));
         }
     };
 
@@ -128,11 +104,6 @@ pub(super) async fn reconcile_publish_stage_inner(
             })),
         },
     };
-    let lease_duration_millis = params
-        .store_params
-        .plan_params
-        .timing_policy()
-        .lease_duration_millis();
 
     let store_output = match call_idempotency_store(
         &deps.store_deps,
@@ -143,45 +114,29 @@ pub(super) async fn reconcile_publish_stage_inner(
     {
         Ok(output) => output,
         Err(store_err) => {
-            return finish_with_telemetry(
-                Err(map_resume_store_error(
-                    store_err,
-                    operation,
-                    lease_duration_millis,
-                )),
-                None,
-                call_started,
-            );
+            return Err(map_resume_store_error(store_err, operation));
         }
     };
 
-    let resumed_decision = match expect_resumed_output(store_output, operation) {
-        Ok(decision) => decision,
-        Err(err) => return finish_with_telemetry(Err(err), None, call_started),
-    };
+    let resumed_decision = expect_resumed_output(store_output, operation)?;
 
     let resumed: ResumedInFlightStage = match resumed_decision {
         StageResumeDecision::SettledReplay(settled_replay) => {
-            return finish_with_telemetry(
-                Ok(PublishStageReconcileOutcome::AlreadySettledReplay(
-                    Box::new(PublishStageAlreadySettledReplay {
-                        stage_key: payload.idempotency_key,
-                        settled_replay: *settled_replay,
-                    }),
-                )),
-                None,
-                call_started,
-            );
+            return Ok(PublishStageReconcileOutcome::AlreadySettledReplay(
+                Box::new(PublishStageAlreadySettledReplay {
+                    stage_key: payload.idempotency_key,
+                    settled_replay: *settled_replay,
+                }),
+            ));
         }
         StageResumeDecision::ReclaimedInFlight(reclaimed) => *reclaimed,
     };
 
-    emit_lease_policy_event(lease_duration_millis, "lapsed_lease_reclaimed");
     let ResumedInFlightStage {
         stage_key: reclaimed_stage_key,
         active_fencing_token,
         previous_lapsed_token,
-        granted_at_unix_millis,
+        granted_at_unix_millis: _,
         lease_expires_at_unix_millis: _,
         recorded_fingerprint,
         recorded_deduplication,
@@ -196,7 +151,7 @@ pub(super) async fn reconcile_publish_stage_inner(
         recorded_input_fingerprint: composite_fingerprint,
         target_deployment_id: payload.target_deployment_id.clone(),
     };
-    let observation = match member
+    let observation = member
         .port
         .observe_settlement(
             PublishStagePortParams {
@@ -204,17 +159,7 @@ pub(super) async fn reconcile_publish_stage_inner(
             },
             query_payload,
         )
-        .await
-    {
-        Ok(obs) => obs,
-        Err(port_err) => {
-            return finish_with_telemetry(
-                Err(port_err),
-                Some(granted_at_unix_millis),
-                call_started,
-            );
-        }
-    };
+        .await?;
 
     let ctx = ReconcileContext {
         deps,
@@ -227,16 +172,12 @@ pub(super) async fn reconcile_publish_stage_inner(
             stage_key: reclaimed_stage_key,
             active_fencing_token,
             previous_lapsed_token,
-            granted_at_unix_millis,
             recorded_fingerprint: composite_fingerprint,
             recorded_deduplication,
         },
     };
 
-    let ReconcileStepOutcome {
-        result,
-        exit_timestamp_unix_millis,
-    } = match observation {
+    match observation {
         PublishStageSettlementObservation::Settled(output) => {
             settle_observed_output(ctx, output).await
         }
@@ -264,7 +205,5 @@ pub(super) async fn reconcile_publish_stage_inner(
                 build_operator_escalation(ctx)
             }
         }
-    };
-
-    finish_with_telemetry(result, exit_timestamp_unix_millis, call_started)
+    }
 }

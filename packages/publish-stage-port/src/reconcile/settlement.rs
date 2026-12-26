@@ -28,11 +28,10 @@ use super::interface::{
     PublishStageEscalationReason, PublishStageEscalationReport, PublishStageObservedOutputSettled,
     PublishStageObservedRefusalSettled, PublishStageReconcileDeps, PublishStageReconcileMember,
     PublishStageReconcileOutcome, PublishStageReconcileParams, PublishStageReconcilePayload,
-    PublishStageReconcileProtocolError, PublishStageReconciledOutputPayload,
-    PublishStageReexecutedAndSettled, PublishStageReexecutionTrigger, ReconcileStepOutcome,
-    SplitSettlementOutput,
+    PublishStageReconcileProtocolError, PublishStageReconcileReturn,
+    PublishStageReconciledOutputPayload, PublishStageReexecutedAndSettled,
+    PublishStageReexecutionTrigger, SplitSettlementOutput,
 };
-use super::telemetry::emit_lease_policy_event;
 use super::validation::{
     OutputRecordValidationContext, expect_settled_output, extract_output_envelope,
     map_settle_store_error, protocol_post_effect_error, split_output_for_settlement,
@@ -43,7 +42,6 @@ pub(super) struct ReclaimedMetadata {
     pub(super) stage_key: StageIdempotencyKey,
     pub(super) active_fencing_token: FencingToken,
     pub(super) previous_lapsed_token: FencingToken,
-    pub(super) granted_at_unix_millis: u64,
     pub(super) recorded_fingerprint: InputFingerprint,
     pub(super) recorded_deduplication: Option<ServiceDeduplicationIdentity>,
 }
@@ -106,31 +104,24 @@ async fn commit_settled_outcome(
 pub(super) async fn settle_observed_output(
     ctx: ReconcileContext<'_>,
     output: PublishStageOutput,
-) -> ReconcileStepOutcome {
+) -> PublishStageReconcileReturn {
     let operation = ctx.params.plan_params.operation();
-    let granted_ts = Some(ctx.reclaimed.granted_at_unix_millis);
     if output.operation() != operation {
-        return ReconcileStepOutcome {
-            result: Err(protocol_post_effect_error(
-                operation,
-                PublishStageFailedCapability::ReceiptValidation,
-                PublishStageReconcileProtocolError::OutputOperationMismatch {
-                    expected_operation: operation,
-                    actual_operation: output.operation(),
-                },
-            )),
-            exit_timestamp_unix_millis: granted_ts,
-        };
+        return Err(protocol_post_effect_error(
+            operation,
+            PublishStageFailedCapability::ReceiptValidation,
+            PublishStageReconcileProtocolError::OutputOperationMismatch {
+                expected_operation: operation,
+                actual_operation: output.operation(),
+            },
+        ));
     }
     let Some(envelope) = extract_output_envelope(&output).cloned() else {
-        return ReconcileStepOutcome {
-            result: Err(protocol_post_effect_error(
-                operation,
-                PublishStageFailedCapability::IdempotencyCustody,
-                PublishStageReconcileProtocolError::MissingSettlementOutcomeEnvelope { operation },
-            )),
-            exit_timestamp_unix_millis: granted_ts,
-        };
+        return Err(protocol_post_effect_error(
+            operation,
+            PublishStageFailedCapability::IdempotencyCustody,
+            PublishStageReconcileProtocolError::MissingSettlementOutcomeEnvelope { operation },
+        ));
     };
     let validation_ctx = OutputRecordValidationContext {
         operation,
@@ -142,21 +133,12 @@ pub(super) async fn settle_observed_output(
         expected_output_slot: ctx.expected_output_slot,
         expected_output_outcome_form: &ctx.expected_output_outcome_form,
     };
-    let outcome_record = match validate_output_envelope_and_build_record(envelope, &validation_ctx)
-    {
-        Ok(record) => record,
-        Err(err) => {
-            return ReconcileStepOutcome {
-                result: Err(err),
-                exit_timestamp_unix_millis: granted_ts,
-            };
-        }
-    };
+    let outcome_record = validate_output_envelope_and_build_record(envelope, &validation_ctx)?;
     let SplitSettlementOutput {
         payload: settled_output,
         single_use_output_custody,
     } = split_output_for_settlement(output);
-    let settled_response = match commit_settled_outcome(CommitOutcomeParams {
+    let settled_response = commit_settled_outcome(CommitOutcomeParams {
         deps: ctx.deps,
         params: &ctx.params,
         execution_context: ctx.payload.execution_context,
@@ -167,51 +149,34 @@ pub(super) async fn settle_observed_output(
         observed_fact_kind: None,
         single_use_output_custody,
     })
-    .await
-    {
-        Ok(resp) => resp,
-        Err(err) => {
-            return ReconcileStepOutcome {
-                result: Err(err),
-                exit_timestamp_unix_millis: granted_ts,
-            };
-        }
-    };
-    let settled_ts = Some(settled_response.settled_at_unix_millis);
-    ReconcileStepOutcome {
-        result: Ok(PublishStageReconcileOutcome::ObservedOutputSettled(
-            Box::new(PublishStageObservedOutputSettled {
-                stage_key: ctx.payload.idempotency_key,
-                reclaimed_fencing_token: ctx.reclaimed.active_fencing_token,
-                previous_lapsed_token: ctx.reclaimed.previous_lapsed_token,
-                settled_output,
-                settled_response,
-            }),
-        )),
-        exit_timestamp_unix_millis: settled_ts,
-    }
+    .await?;
+    Ok(PublishStageReconcileOutcome::ObservedOutputSettled(
+        Box::new(PublishStageObservedOutputSettled {
+            stage_key: ctx.payload.idempotency_key,
+            reclaimed_fencing_token: ctx.reclaimed.active_fencing_token,
+            previous_lapsed_token: ctx.reclaimed.previous_lapsed_token,
+            settled_output,
+            settled_response,
+        }),
+    ))
 }
 
 pub(super) async fn settle_observed_definitive_refusal(
     ctx: ReconcileContext<'_>,
     observed_outcome: ObservedSettlementOutcome,
-) -> ReconcileStepOutcome {
+) -> PublishStageReconcileReturn {
     let operation = ctx.params.plan_params.operation();
-    let granted_ts = Some(ctx.reclaimed.granted_at_unix_millis);
     if observed_outcome.fencing_token() != ctx.reclaimed.active_fencing_token {
-        return ReconcileStepOutcome {
-            result: Err(protocol_post_effect_error(
-                operation,
-                PublishStageFailedCapability::IdempotencyCustody,
-                PublishStageReconcileProtocolError::SettlementEnvelopeFencingMismatch {
-                    expected_token: ctx.reclaimed.active_fencing_token,
-                    actual_token: observed_outcome.fencing_token(),
-                },
-            )),
-            exit_timestamp_unix_millis: granted_ts,
-        };
+        return Err(protocol_post_effect_error(
+            operation,
+            PublishStageFailedCapability::IdempotencyCustody,
+            PublishStageReconcileProtocolError::SettlementEnvelopeFencingMismatch {
+                expected_token: ctx.reclaimed.active_fencing_token,
+                actual_token: observed_outcome.fencing_token(),
+            },
+        ));
     }
-    let observed_record = match ObservedSettlementOutcomeRecord::try_new(
+    let observed_record = ObservedSettlementOutcomeRecord::try_new(
         ObservedSettlementOutcomeRecordConstructorParams {
             namespace: ctx.params.store_params.plan_params.namespace().clone(),
             stage_key: ctx.reclaimed.stage_key,
@@ -222,19 +187,14 @@ pub(super) async fn settle_observed_definitive_refusal(
             settled_at_unix_millis: observed_outcome.settled_at_unix_millis(),
             observed_settlement: observed_outcome.observation().clone(),
         },
-    ) {
-        Ok(record) => record,
-        Err(decl_err) => {
-            return ReconcileStepOutcome {
-                result: Err(protocol_post_effect_error(
-                    operation,
-                    PublishStageFailedCapability::IdempotencyCustody,
-                    PublishStageReconcileProtocolError::InvalidOutcomeRecord(decl_err),
-                )),
-                exit_timestamp_unix_millis: granted_ts,
-            };
-        }
-    };
+    )
+    .map_err(|decl_err| {
+        protocol_post_effect_error(
+            operation,
+            PublishStageFailedCapability::IdempotencyCustody,
+            PublishStageReconcileProtocolError::InvalidOutcomeRecord(decl_err),
+        )
+    })?;
     let fact_kind = observed_outcome.observation().fact_kind();
     let outcome_form = IdempotencyOutcomeRecordForm::from_observed_settlement_form(
         ObservedSettlementOutcomeFormParams {
@@ -242,7 +202,7 @@ pub(super) async fn settle_observed_definitive_refusal(
             allowed_fact_kind: Some(fact_kind),
         },
     );
-    let settled_response = match commit_settled_outcome(CommitOutcomeParams {
+    let settled_response = commit_settled_outcome(CommitOutcomeParams {
         deps: ctx.deps,
         params: &ctx.params,
         execution_context: ctx.payload.execution_context,
@@ -253,52 +213,31 @@ pub(super) async fn settle_observed_definitive_refusal(
         observed_fact_kind: Some(fact_kind),
         single_use_output_custody: Vec::new(),
     })
-    .await
-    {
-        Ok(resp) => resp,
-        Err(err) => {
-            return ReconcileStepOutcome {
-                result: Err(err),
-                exit_timestamp_unix_millis: granted_ts,
-            };
-        }
-    };
-    let settled_ts = Some(settled_response.settled_at_unix_millis);
-    ReconcileStepOutcome {
-        result: Ok(
-            PublishStageReconcileOutcome::ObservedDefinitiveRefusalSettled(Box::new(
-                PublishStageObservedRefusalSettled {
-                    stage_key: ctx.payload.idempotency_key,
-                    reclaimed_fencing_token: ctx.reclaimed.active_fencing_token,
-                    previous_lapsed_token: ctx.reclaimed.previous_lapsed_token,
-                    observed_outcome,
-                    settled_response,
-                },
-            )),
-        ),
-        exit_timestamp_unix_millis: settled_ts,
-    }
+    .await?;
+    Ok(
+        PublishStageReconcileOutcome::ObservedDefinitiveRefusalSettled(Box::new(
+            PublishStageObservedRefusalSettled {
+                stage_key: ctx.payload.idempotency_key,
+                reclaimed_fencing_token: ctx.reclaimed.active_fencing_token,
+                previous_lapsed_token: ctx.reclaimed.previous_lapsed_token,
+                observed_outcome,
+                settled_response,
+            },
+        )),
+    )
 }
 
 pub(super) async fn reexecute_and_settle(
     ctx: ReconcileContext<'_>,
     trigger: PublishStageReexecutionTrigger,
-) -> ReconcileStepOutcome {
+) -> PublishStageReconcileReturn {
     let operation = ctx.params.plan_params.operation();
-    let granted_ts = Some(ctx.reclaimed.granted_at_unix_millis);
-    let lease_duration_millis = ctx
-        .params
-        .store_params
-        .plan_params
-        .timing_policy()
-        .lease_duration_millis();
-    emit_lease_policy_event(lease_duration_millis, trigger.name());
     let invoke_payload = PublishStagePayload {
         idempotency_key: ctx.payload.idempotency_key,
         fencing_token: Some(ctx.reclaimed.active_fencing_token),
         envelope: PublishInvocationEnvelope::ResumeByKey,
     };
-    let output = match ctx
+    let output = ctx
         .member
         .port
         .invoke(
@@ -307,45 +246,28 @@ pub(super) async fn reexecute_and_settle(
             },
             invoke_payload,
         )
-        .await
-    {
-        Ok(output) => output,
-        Err(invoke_err) => {
-            return ReconcileStepOutcome {
-                result: Err(invoke_err),
-                exit_timestamp_unix_millis: granted_ts,
-            };
-        }
-    };
+        .await?;
     if output.operation() != operation {
-        return ReconcileStepOutcome {
-            result: Err(protocol_post_effect_error(
-                operation,
-                PublishStageFailedCapability::ReceiptValidation,
-                PublishStageReconcileProtocolError::OutputOperationMismatch {
-                    expected_operation: operation,
-                    actual_operation: output.operation(),
-                },
-            )),
-            exit_timestamp_unix_millis: granted_ts,
-        };
+        return Err(protocol_post_effect_error(
+            operation,
+            PublishStageFailedCapability::ReceiptValidation,
+            PublishStageReconcileProtocolError::OutputOperationMismatch {
+                expected_operation: operation,
+                actual_operation: output.operation(),
+            },
+        ));
     }
     let Some(envelope) = extract_output_envelope(&output).cloned() else {
-        return ReconcileStepOutcome {
-            result: Ok(PublishStageReconcileOutcome::ReexecutedAndSettled(
-                Box::new(PublishStageReexecutedAndSettled {
-                    stage_key: ctx.payload.idempotency_key,
-                    reclaimed_fencing_token: ctx.reclaimed.active_fencing_token,
-                    previous_lapsed_token: ctx.reclaimed.previous_lapsed_token,
-                    trigger,
-                    reexecuted_output: PublishStageReconciledOutputPayload::Complete(Box::new(
-                        output,
-                    )),
-                    settled_response: None,
-                }),
-            )),
-            exit_timestamp_unix_millis: granted_ts,
-        };
+        return Ok(PublishStageReconcileOutcome::ReexecutedAndSettled(
+            Box::new(PublishStageReexecutedAndSettled {
+                stage_key: ctx.payload.idempotency_key,
+                reclaimed_fencing_token: ctx.reclaimed.active_fencing_token,
+                previous_lapsed_token: ctx.reclaimed.previous_lapsed_token,
+                trigger,
+                reexecuted_output: PublishStageReconciledOutputPayload::Complete(Box::new(output)),
+                settled_response: None,
+            }),
+        ));
     };
     let validation_ctx = OutputRecordValidationContext {
         operation,
@@ -357,21 +279,12 @@ pub(super) async fn reexecute_and_settle(
         expected_output_slot: ctx.expected_output_slot,
         expected_output_outcome_form: &ctx.expected_output_outcome_form,
     };
-    let outcome_record = match validate_output_envelope_and_build_record(envelope, &validation_ctx)
-    {
-        Ok(record) => record,
-        Err(err) => {
-            return ReconcileStepOutcome {
-                result: Err(err),
-                exit_timestamp_unix_millis: granted_ts,
-            };
-        }
-    };
+    let outcome_record = validate_output_envelope_and_build_record(envelope, &validation_ctx)?;
     let SplitSettlementOutput {
         payload: reexecuted_output,
         single_use_output_custody,
     } = split_output_for_settlement(output);
-    let settled_response = match commit_settled_outcome(CommitOutcomeParams {
+    let settled_response = commit_settled_outcome(CommitOutcomeParams {
         deps: ctx.deps,
         params: &ctx.params,
         execution_context: ctx.payload.execution_context,
@@ -382,40 +295,20 @@ pub(super) async fn reexecute_and_settle(
         observed_fact_kind: None,
         single_use_output_custody,
     })
-    .await
-    {
-        Ok(resp) => resp,
-        Err(err) => {
-            return ReconcileStepOutcome {
-                result: Err(err),
-                exit_timestamp_unix_millis: granted_ts,
-            };
-        }
-    };
-    let settled_ts = Some(settled_response.settled_at_unix_millis);
-    ReconcileStepOutcome {
-        result: Ok(PublishStageReconcileOutcome::ReexecutedAndSettled(
-            Box::new(PublishStageReexecutedAndSettled {
-                stage_key: ctx.payload.idempotency_key,
-                reclaimed_fencing_token: ctx.reclaimed.active_fencing_token,
-                previous_lapsed_token: ctx.reclaimed.previous_lapsed_token,
-                trigger,
-                reexecuted_output,
-                settled_response: Some(settled_response),
-            }),
-        )),
-        exit_timestamp_unix_millis: settled_ts,
-    }
+    .await?;
+    Ok(PublishStageReconcileOutcome::ReexecutedAndSettled(
+        Box::new(PublishStageReexecutedAndSettled {
+            stage_key: ctx.payload.idempotency_key,
+            reclaimed_fencing_token: ctx.reclaimed.active_fencing_token,
+            previous_lapsed_token: ctx.reclaimed.previous_lapsed_token,
+            trigger,
+            reexecuted_output,
+            settled_response: Some(settled_response),
+        }),
+    ))
 }
 
-pub(super) fn build_operator_escalation(ctx: ReconcileContext<'_>) -> ReconcileStepOutcome {
-    let lease_duration_millis = ctx
-        .params
-        .store_params
-        .plan_params
-        .timing_policy()
-        .lease_duration_millis();
-    emit_lease_policy_event(lease_duration_millis, "requires_operator_escalation");
+pub(super) fn build_operator_escalation(ctx: ReconcileContext<'_>) -> PublishStageReconcileReturn {
     let recorded_deduplication_summary = ctx
         .reclaimed
         .recorded_deduplication
@@ -432,10 +325,7 @@ pub(super) fn build_operator_escalation(ctx: ReconcileContext<'_>) -> ReconcileS
         recorded_deduplication_summary,
         reason: PublishStageEscalationReason::UnqueryableWithoutCrashRepetitionAdmission,
     };
-    ReconcileStepOutcome {
-        result: Ok(PublishStageReconcileOutcome::RequiresOperatorEscalation(
-            Box::new(report),
-        )),
-        exit_timestamp_unix_millis: Some(ctx.reclaimed.granted_at_unix_millis),
-    }
+    Ok(PublishStageReconcileOutcome::RequiresOperatorEscalation(
+        Box::new(report),
+    ))
 }

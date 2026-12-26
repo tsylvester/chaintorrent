@@ -38,7 +38,7 @@ fn capture_release_set(
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-01, CR-05, LC-03, LI-01, R10, BRANCH-PRODUCER-CONTRACT-EMPTY-CASES, BRANCH-PRODUCER-CONTRACT-MEMBER-NOT-REGISTERED
+/// // Covers: PC-01@v3, CR-05@v3, LC-03@v3, LI-01@v3, R10@v3, BRANCH-PRODUCER-CONTRACT-EMPTY-CASES, BRANCH-PRODUCER-CONTRACT-MEMBER-NOT-REGISTERED
 /// // Contract: run_publish_stage_producer_contract refuses an empty case list with EmptyCaseList and an unregistered member with MemberNotRegistered.
 /// // Arrange: an empty PublishStageCallDeps, producer contract deps, and both an empty and a non-empty payload.
 /// // Act: poll run_publish_stage_producer_contract on both payloads.

@@ -3154,8 +3154,6 @@ dependencies = [
  "idempotency-store-port",
  "protocol-products",
  "subtle",
- "telemetry-capture",
- "tracing",
 ]
 
 [[package]]

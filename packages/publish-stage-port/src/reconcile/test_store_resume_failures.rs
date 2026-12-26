@@ -49,8 +49,8 @@ use super::{
     reconcile_publish_stage,
 };
 
-/// Covers: XA-03, BRANCH-RECONCILE-STORE-RESUME-FAILURE
-/// Contract: reconcile_publish_stage maps every non-special ResumeStageByKey store error 1-to-1 across all four IdempotencyStoreDisposition values and boxes IdempotencyStoreError unchanged for downcast_member_source.
+/// Covers: XA-03@v3, BRANCH-RECONCILE-STORE-RESUME-FAILURE@v3
+/// Contract: reconcile_publish_stage maps every non-special ResumeStageByKey store error across all four IdempotencyStoreDisposition values (mapping PreEffectFailure and AmbiguousInFlightFailure alike to AmbiguousInFlightFailure) and boxes IdempotencyStoreError unchanged for downcast_member_source.
 /// Boundary: reconcile_publish_stage -> call_idempotency_store(ResumeStageByKey).
 /// Mocked: IdempotencyStorePortSubstitute across Healthy(RecordNotFound), PreCustodyUnavailable, AmbiguousAfterCustodyCommit, and CorruptedRetainedRecordVersion states, plus a settled-post-effect ResumeStageByKey store stub.
 /// Arrange: five store scenarios covering ValueRefusal (RecordNotFound and CorruptedRetainedRecordVersion), PreEffectFailure (PreCustodyUnavailable), AmbiguousInFlightFailure (AmbiguousAfterCustodyCommit on lapsed lease), and SettledPostEffectFailure.
@@ -259,10 +259,10 @@ fn store_resume_failures_map_disposition_and_preserve_opaque_source() {
     );
     let sub_err2 =
         IdempotencyStoreSubstituteMemberError::StorageBackendOffline { operation_kind: op };
-    assert_pre_err(
+    assert_post_err(
         err2,
-        PublishStagePreEffectDisposition::PreEffectFailure,
-        PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
+        PublishStagePostEffectDisposition::AmbiguousInFlight,
+        PublishStageRecoveryAction::ReconcileInFlightPublicationLease,
         &|| {
             IdempotencyStoreError::from_pre_custody_member(PreCustodyMemberErrorParams {
                 disposition: IdempotencyStorePreCustodyDisposition::PreEffectFailure,
@@ -272,7 +272,7 @@ fn store_resume_failures_map_disposition_and_preserve_opaque_source() {
                 unconsumed_single_use_slots: Vec::new(),
             })
         },
-        Some(sub_err2),
+        sub_err2,
     );
     let sub_err3 =
         IdempotencyStoreSubstituteMemberError::InFlightCommitInterrupted { operation_kind: op };
@@ -326,13 +326,13 @@ fn store_resume_failures_map_disposition_and_preserve_opaque_source() {
     );
 } // store_resume_failures_map_disposition_and_preserve_opaque_source
 
-/// Covers: XA-03, BRANCH-RECONCILE-STORE-UNEXPECTED-RESUME-OUTPUT
-/// Contract: expect_resumed_output accepts StageResumedOrReplay and fails closed with PreEffectFailure and UnexpectedStoreOutputVariant across all 7 non-matching IdempotencyStoreOutput arms, while reconcile_publish_stage propagates call_idempotency_store's post-custody emitted-output refusal with zero port calls.
+/// Covers: XA-03@v3, BRANCH-RECONCILE-STORE-UNEXPECTED-RESUME-OUTPUT@v3
+/// Contract: expect_resumed_output accepts StageResumedOrReplay and fails closed with AmbiguousInFlightFailure and UnexpectedStoreOutputVariant across all 7 non-matching IdempotencyStoreOutput arms, while reconcile_publish_stage propagates call_idempotency_store's post-custody emitted-output refusal with zero port calls.
 /// Boundary: reconcile_publish_stage -> call_idempotency_store(ResumeStageByKey) and direct store-output narrowing.
 /// Mocked: all 8 IdempotencyStoreOutput variants and WrongOutputStorePort returning ExpiredRecordsPurged on call 1.
 /// Arrange: all 8 IdempotencyStoreOutput variants for expect_resumed_output and WrongOutputStorePort wired into store_deps alongside a ScriptedPublishPort.
 /// Act: invoke expect_resumed_output on every variant and invoke reconcile_publish_stage over WrongOutputStorePort.
-/// Assert: expect_resumed_output accepts ResumeStageByKey and returns the whole expected PreEffectFailure/UnexpectedStoreOutputVariant error on all 7 other variants; reconcile_publish_stage returns the whole expected AmbiguousInFlightFailure carrying the exact EmittedOutputForm IdempotencyStoreError with zero port calls.
+/// Assert: expect_resumed_output accepts ResumeStageByKey and returns the whole expected AmbiguousInFlightFailure/UnexpectedStoreOutputVariant error on all 7 other variants; reconcile_publish_stage returns the whole expected AmbiguousInFlightFailure carrying the exact EmittedOutputForm IdempotencyStoreError with zero port calls.
 #[test]
 fn unexpected_resume_output_variant_fails_closed_before_port_dispatch() {
     // Arrange
@@ -404,14 +404,12 @@ fn unexpected_resume_output_variant_fails_closed_before_port_dispatch() {
                     actual_operation: op,
                 };
             let expected_narrow_err =
-                PublishStageError::from_pre_effect_member_source(PreEffectMemberErrorParams {
-                    disposition: PublishStagePreEffectDisposition::PreEffectFailure,
+                PublishStageError::from_post_effect_member_source(PostEffectMemberErrorParams {
+                    disposition: PublishStagePostEffectDisposition::AmbiguousInFlight,
                     operation: PublishStageOperationKind::PublishDeployment,
                     failed_capability: PublishStageFailedCapability::IdempotencyCustody,
-                    recovery_action:
-                        PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
+                    recovery_action: PublishStageRecoveryAction::ReconcileInFlightPublicationLease,
                     source: Box::new(expected_protocol.clone()),
-                    unconsumed_single_use_inputs: Vec::new(),
                 });
             assert_eq!(narrow_err, expected_narrow_err);
             assert_eq!(

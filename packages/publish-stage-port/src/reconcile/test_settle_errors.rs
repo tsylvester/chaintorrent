@@ -91,8 +91,8 @@ fn deps_with_custom_store(
     })
 }
 
-/// Covers: XA-03, BRANCH-RECONCILE-SETTLE-STORE-FAILURE
-/// Contract: reconcile_publish_stage maps SettleStageOutcome Err(store_err) to AmbiguousInFlightFailure/ReconcileInFlightPublicationLease when store_err is AmbiguousInFlightFailure and SettledPostEffectFailure/InspectMemberDiagnosticsAndEscalate otherwise, boxing store_err unchanged.
+/// Covers: XA-03@v3, BRANCH-RECONCILE-SETTLE-STORE-FAILURE@v3
+/// Contract: reconcile_publish_stage maps SettleStageOutcome Err(store_err) to SettledPostEffectFailure/InspectMemberDiagnosticsAndEscalate when store_err reports the stage record settled and AmbiguousInFlightFailure/ReconcileInFlightPublicationLease otherwise, boxing store_err unchanged.
 /// Boundary: reconcile_publish_stage -> call_idempotency_store(SettleStageOutcome).
 /// Mocked: IdempotencyStorePortSubstitute transitioned to PostSettlementNotificationLost and an ambiguous-on-call-2 store wrapper.
 /// Arrange: two lapsed leases — (a) substitute flipped to PostSettlementNotificationLost during observe_settlement, and (b) store wrapper returning AmbiguousInFlightFailure on SettleStageOutcome (call 2).
@@ -295,13 +295,13 @@ fn settle_store_failure_maps_ambiguous_and_settled_dispositions() {
     );
 } // settle_store_failure_maps_ambiguous_and_settled_dispositions
 
-/// Covers: XA-03, BRANCH-RECONCILE-STORE-UNEXPECTED-SETTLE-OUTPUT
-/// Contract: expect_settled_output accepts StageOutcomeSettled and fails closed with SettledPostEffectFailure and UnexpectedStoreOutputVariant across all 7 non-matching IdempotencyStoreOutput arms, while reconcile_publish_stage propagates call_idempotency_store's post-custody emitted-output refusal.
+/// Covers: XA-03@v3, BRANCH-RECONCILE-STORE-UNEXPECTED-SETTLE-OUTPUT@v3
+/// Contract: expect_settled_output accepts StageOutcomeSettled and fails closed with AmbiguousInFlightFailure and UnexpectedStoreOutputVariant across all 7 non-matching IdempotencyStoreOutput arms, while reconcile_publish_stage propagates call_idempotency_store's post-custody emitted-output refusal.
 /// Boundary: reconcile_publish_stage -> call_idempotency_store(SettleStageOutcome) and direct store-output narrowing.
 /// Mocked: all 8 IdempotencyStoreOutput variants and WrongOutputStorePort returning ExpiredRecordsPurged on call 2.
 /// Arrange: all 8 IdempotencyStoreOutput variants for expect_settled_output, plus a lapsed lease wrapped in WrongOutputStorePort failing on call 2.
 /// Act: invoke expect_settled_output across all 8 variants and invoke reconcile_publish_stage over WrongOutputStorePort.
-/// Assert: expect_settled_output accepts SettleStageOutcome and returns the whole expected SettledPostEffectFailure/UnexpectedStoreOutputVariant error on all 7 other variants; reconcile_publish_stage returns the whole expected SettledPostEffectFailure carrying the exact EmittedOutputForm IdempotencyStoreError.
+/// Assert: expect_settled_output accepts SettleStageOutcome and returns the whole expected AmbiguousInFlightFailure/UnexpectedStoreOutputVariant error on all 7 other variants; reconcile_publish_stage returns the whole expected SettledPostEffectFailure carrying the exact EmittedOutputForm IdempotencyStoreError.
 #[test]
 fn unexpected_settle_output_variant_fails_closed() {
     // Arrange
@@ -370,8 +370,8 @@ fn unexpected_settle_output_variant_fails_closed() {
             assert_eq!(
                 narrow_err,
                 expected_custody_post_effect_err(
-                    PublishStagePostEffectDisposition::SettledPostEffect,
-                    PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
+                    PublishStagePostEffectDisposition::AmbiguousInFlight,
+                    PublishStageRecoveryAction::ReconcileInFlightPublicationLease,
                     Box::new(expected_proto.clone()),
                 )
             );
