@@ -1,8 +1,11 @@
-//! Unit tests for [`super::SeedHostPortParams`], [`super::SeedHostLeaseContext`], move-only [`super::SeedHostPortPayload`], and their `test-support` builders (`SW-03`).
+//! Unit tests for [`super::SeedHostPortParams`], [`super::SeedHostLeaseContext`], move-only [`super::SeedHostPortPayload`], and their `test-support` builders (`SW-03@v2`).
 
 use std::collections::BTreeSet;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
+use std::pin::Pin;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::task::{Context, Poll, Waker};
 
 use boundary_wrappers::idempotency_primitives::{
     FencingTokenConstructorParamsOverrides, StageIdempotencyKeyConstructorParamsOverrides,
@@ -29,12 +32,13 @@ use crate::declaration::{
 };
 
 use super::{
-    SeedHostLeaseContext, SeedHostLeaseContextOverrides, SeedHostPortParams,
-    SeedHostPortParamsOverrides, SeedHostPortPayloadOverrides, build_seed_host_lease_context,
+    ISeedHostPort, SeedHostLeaseContext, SeedHostLeaseContextOverrides, SeedHostPortFuture,
+    SeedHostPortParams, SeedHostPortParamsOverrides, SeedHostPortPayload,
+    SeedHostPortPayloadOverrides, SeedHostPortReturn, build_seed_host_lease_context,
     build_seed_host_port_params, build_seed_host_port_payload,
 };
 
-/// Covers: SW-03
+/// Covers: SW-03@v2
 /// Contract: build_seed_host_port_params defaults plan_params to PinCustody, applies explicit plan_params overrides, and preserves Copy, Eq, Ord, and Hash across SeedHostPortParams.
 /// Arrange: a default SeedHostPortParams and an overridden InspectArchive SeedHostPortParams.
 /// Act: insert both values into a BTreeSet in reverse order and compute their hashes.
@@ -75,7 +79,7 @@ fn build_seed_host_port_params_defaults_and_total_ordering() {
     assert_eq!(first_hasher.finish(), second_hasher.finish());
 } // build_seed_host_port_params_defaults_and_total_ordering
 
-/// Covers: SW-03
+/// Covers: SW-03@v2
 /// Contract: build_seed_host_lease_context pairs an active FencingToken with a non-zero 64-byte SeedHostDeduplicationIdentity, honors field overrides, and orders deterministically by (fencing_token, deduplication_identity).
 /// Arrange: a default SeedHostLeaseContext at sequence 1, a same-sequence SeedHostLeaseContext with 0xEE-filled deduplication bytes, and a higher-sequence (5) SeedHostLeaseContext with lower 0x11-filled deduplication bytes.
 /// Act: insert all three contexts into a BTreeSet in reverse order.
@@ -142,7 +146,7 @@ fn build_seed_host_lease_context_defaults_and_total_ordering() {
     );
 } // build_seed_host_lease_context_defaults_and_total_ordering
 
-/// Covers: SW-03
+/// Covers: SW-03@v2
 /// Contract: SeedHostPortPayload Debug formatting renders SingleUseFormDescriptor metadata without exposing raw single-use ticket payload bytes.
 /// Arrange: a PresenceConfirmationNonce SeedHostSingleUseTicket carrying 32 bytes of 222_u8 wrapped inside a Fresh SeedHostPortPayload via build_seed_host_port_payload.
 /// Act: format the SeedHostPortPayload through std::fmt::Debug.
@@ -185,7 +189,7 @@ fn build_seed_host_port_payload_formats_form_descriptor_without_raw_ticket_bytes
     assert!(!rendered.contains("[222, 222"));
 } // build_seed_host_port_payload_formats_form_descriptor_without_raw_ticket_bytes
 
-/// Covers: SW-03
+/// Covers: SW-03@v2
 /// Contract: test-configuration PartialEq and Eq on SeedHostPortPayload compare idempotency_key, lease_context, and constant-time SeedHostInvocationEnvelope ticket equality.
 /// Arrange: a baseline Fresh SeedHostPortPayload carrying a default CanonicalBytes64 SingleUseDeploymentId ticket alongside a five-row table of direct build_seed_host_port_payload fixtures covering an identical ticket payload, a 0x42-filled ticket payload under the same form descriptor, a ResumeByKey payload, a non-default StageIdempotencyKey counterfactual, and a Some(SeedHostLeaseContext) counterfactual.
 /// Act: evaluate PartialEq::eq (==) and PartialEq::ne (!=) between first_payload and each table row's candidate SeedHostPortPayload.
@@ -344,3 +348,75 @@ fn build_seed_host_port_payload_test_equality_compares_ticket_payload_bytes() {
         assert_eq!(is_unequal, !expected_equal, "{case_name}");
     }
 } // build_seed_host_port_payload_test_equality_compares_ticket_payload_bytes
+
+struct CancelProbePort {
+    record_custody_on_first_poll: bool,
+    in_flight_custody_recorded: AtomicBool,
+    effect_settled: AtomicBool,
+}
+
+impl ISeedHostPort for CancelProbePort {
+    fn invoke<'a>(
+        &'a self,
+        _params: SeedHostPortParams,
+        _payload: SeedHostPortPayload,
+    ) -> SeedHostPortFuture<'a> {
+        Box::pin(async move {
+            if self.record_custody_on_first_poll {
+                self.in_flight_custody_recorded
+                    .store(true, Ordering::SeqCst);
+            }
+            let outcome: SeedHostPortReturn = std::future::pending().await;
+            self.effect_settled.store(true, Ordering::SeqCst);
+            outcome
+        })
+    }
+}
+
+/// Covers: SW-03@v2
+/// Contract: dropping an unpolled or pending SeedHostPortFuture cancels without returning a value, leaving zero effect and zero custody before in-flight store custody and leaving an unsettled in-flight record intact to lapse to reconciliation.
+/// Arrange: a three-row table over CancelProbePort viewed as &dyn ISeedHostPort covering unpolled pre-custody drop, pending pre-custody drop, and pending in-flight custody drop.
+/// Act: invoke port.invoke(params, payload), optionally poll once observing Poll::Pending, and drop the SeedHostPortFuture.
+/// Assert: every polled case returns Poll::Pending (zero resolved value), pre-custody drops leave in_flight_custody_recorded false and effect_settled false, and the in-flight drop leaves in_flight_custody_recorded true with effect_settled false.
+#[test]
+fn dyn_seed_host_port_future_drop_cancellation_preserves_custody_invariants() {
+    // Arrange
+    let cases = [
+        ("unpolled_pre_custody_drop", false, false, false),
+        ("pending_pre_custody_drop", true, false, false),
+        ("pending_in_flight_drop", true, true, true),
+    ];
+
+    for (case_name, poll_once, record_custody_on_first_poll, expected_in_flight_custody) in cases {
+        let adapter = CancelProbePort {
+            record_custody_on_first_poll,
+            in_flight_custody_recorded: AtomicBool::new(false),
+            effect_settled: AtomicBool::new(false),
+        };
+        let port: &dyn ISeedHostPort = &adapter;
+        let params = build_seed_host_port_params(SeedHostPortParamsOverrides::default());
+        let payload = build_seed_host_port_payload(SeedHostPortPayloadOverrides::default());
+
+        // Act
+        let mut future = port.invoke(params, payload);
+        let polled_ready = if poll_once {
+            let mut cx = Context::from_waker(Waker::noop());
+            matches!(Pin::as_mut(&mut future).poll(&mut cx), Poll::Ready(_))
+        } else {
+            false
+        };
+        drop(future);
+
+        // Assert
+        assert!(!polled_ready, "{case_name}");
+        assert_eq!(
+            adapter.in_flight_custody_recorded.load(Ordering::SeqCst),
+            expected_in_flight_custody,
+            "{case_name}"
+        );
+        assert!(
+            !adapter.effect_settled.load(Ordering::SeqCst),
+            "{case_name}"
+        );
+    }
+} // dyn_seed_host_port_future_drop_cancellation_preserves_custody_invariants

@@ -13,7 +13,7 @@ use crate::error::SeedHostError;
 /// Direct two-arm port return pairing [`SeedHostOutput`] with [`SeedHostError`] without a per-function return wrapper.
 pub type SeedHostPortReturn = Result<SeedHostOutput, SeedHostError>;
 
-/// Heap-allocated, `'a`-lifetime-bound, `Send` boxed future returned by [`ISeedHostPort::invoke`] across multi-threaded async runtimes (`SW-03`).
+/// Heap-allocated, `'a`-lifetime-bound, `Send` boxed future returned by [`ISeedHostPort::invoke`] across multi-threaded async runtimes; dropping an unpolled or pending future cancels without returning a value, leaving zero effect or custody pre-custody and leaving an unsettled in-flight record to lapse to reconciliation (`SW-03@v2`).
 pub type SeedHostPortFuture<'a> = Pin<Box<dyn Future<Output = SeedHostPortReturn> + Send + 'a>>;
 
 /// Fixed fold-admitted call parameters for [`ISeedHostPort::invoke`] omitting member-dispatch [`crate::declaration::SeedHostIdentifier`].
@@ -192,12 +192,12 @@ pub struct SeedHostPortParams {
     pub plan_params: SeedHostPlanParams,
 }
 
-/// Active lease grant and pre-effect external deduplication identity supplied during lapsed-lease reconciliation (`SW-03`).
+/// Active lease grant and pre-effect external deduplication identity supplied during lapsed-lease reconciliation (`SW-03@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-03
+/// // Covers: SW-03@v2
 /// // Contract: SeedHostLeaseContext pairs an active FencingToken and non-zero 64-byte SeedHostDeduplicationIdentity so &dyn ISeedHostPort reconciliation calls refuse superseded lease tokens with SupersededLeaseToken and refuse mismatched deduplication identities with ResumeCustodyNotFound.
 /// // Arrange: an initial stale FencingToken, an advanced active grant FencingToken, a recorded 0x9C-filled SeedHostDeduplicationIdentity, a mismatched 0xAB-filled SeedHostDeduplicationIdentity, and a lease-fenced &dyn ISeedHostPort adapter.
 /// // Act: invoke the port under ResumeByKey first with the superseded FencingToken and recorded identity, and second with the active FencingToken and mismatched identity, polling each SeedHostPortFuture.
@@ -370,7 +370,7 @@ pub struct SeedHostLeaseContext {
     pub deduplication_identity: SeedHostDeduplicationIdentity,
 }
 
-/// Move-only per-run invocation payload consumed by [`ISeedHostPort::invoke`] (`SW-03`).
+/// Move-only per-run invocation payload consumed by [`ISeedHostPort::invoke`] (`SW-03@v2`).
 #[derive(Debug)]
 #[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
 pub struct SeedHostPortPayload {
@@ -382,12 +382,12 @@ pub struct SeedHostPortPayload {
     pub envelope: SeedHostInvocationEnvelope,
 }
 
-/// Cohesive, dynamically dispatchable (`dyn ISeedHostPort`) ciphertext seed-host port implemented whole by every family member (`SW-03`, `SW-04`, `SW-07`).
+/// Cohesive, dynamically dispatchable (`dyn ISeedHostPort`) ciphertext seed-host port implemented whole by every family member (`SW-03@v2`, `SW-04`, `SW-07`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-03, SW-07
+/// // Covers: SW-03@v2, SW-07
 /// // Contract: Arc<dyn ISeedHostPort> shares across Send + Sync boundaries and invokes InspectArchive over Fresh(SeedHostInput) returning a Send SeedHostPortFuture that derives an ArchiveSnapshot alongside SeedHostCapacitySnapshot.
 /// // Arrange: an Arc<dyn ISeedHostPort> adapter configured with an Unbounded SeedHostCapacityQuota, an InspectArchive SeedHostPortParams, and a Fresh(SeedHostInput) InspectArchive SeedHostPortPayload.
 /// // Act: verify Send + Sync bounds, invoke port.invoke(params, payload), and poll the returned SeedHostPortFuture to completion.

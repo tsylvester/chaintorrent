@@ -1,4 +1,4 @@
-//! Unit tests for `dyn`-compatible [`super::ISeedHostPort`] custody lifecycle dispatch, lease fencing, obligated holding-conflict refusals, and pre-effect opaque member-source and single-use ticket recovery (`SW-03`).
+//! Unit tests for `dyn`-compatible [`super::ISeedHostPort`] custody lifecycle dispatch, lease fencing, obligated holding-conflict refusals, deadline-expiry dispositions, future-drop cancel safety, and pre-effect opaque member-source and single-use ticket recovery (`SW-03@v2`).
 
 #![allow(clippy::expect_used)]
 
@@ -25,10 +25,11 @@ use crate::declaration::{
 };
 use crate::error::{
     SampleSeedHostMemberError, SampleSeedHostMemberErrorOverrides, SeedHostAnyDispositionRefusal,
-    SeedHostDispositionCustody, SeedHostError, SeedHostErrorParams,
+    SeedHostDisposition, SeedHostDispositionCustody, SeedHostError, SeedHostErrorParams,
     SeedHostHoldingConflictDetailOverrides, SeedHostInfallibleCause,
-    SeedHostLeaseTokenFailurePhase, SeedHostPreEffectDisposition,
-    build_sample_seed_host_member_error, build_seed_host_holding_conflict_detail,
+    SeedHostLeaseTokenFailurePhase, SeedHostPostOrInFlightDisposition,
+    SeedHostPreEffectDisposition, build_sample_seed_host_member_error,
+    build_seed_host_holding_conflict_detail,
 };
 
 use super::test_challenges_and_archive::{
@@ -49,6 +50,9 @@ pub(super) enum CustodyLifecycleDirective {
         target_root_fill: u8,
     },
     FailPreEffectMemberSource {
+        member_error: SampleSeedHostMemberError,
+    },
+    FailInFlightDeadlineMemberSource {
         member_error: SampleSeedHostMemberError,
     },
 }
@@ -145,13 +149,25 @@ pub(super) fn evaluate_custody_lifecycle(
                 ),
             }))
         }
+        CustodyLifecycleDirective::FailInFlightDeadlineMemberSource { member_error } => {
+            Err(SeedHostError::new(SeedHostErrorParams {
+                operation: Some(params.plan_params.operation()),
+                cause: SeedHostInfallibleCause::from_member_source(
+                    member_id,
+                    member_error.clone(),
+                    SeedHostDispositionCustody::PostOrInFlight {
+                        disposition: SeedHostPostOrInFlightDisposition::AmbiguousInFlight,
+                    },
+                ),
+            }))
+        }
     }
 }
 
 fn assert_send<T: Send>(_value: &T) {}
 fn assert_send_sync_static<T: Send + Sync + 'static>(_value: &T) {}
 
-/// Covers: SW-03
+/// Covers: SW-03@v2
 /// Contract: ISeedHostPort dispatches dynamically across &dyn ISeedHostPort, Box<dyn ISeedHostPort>, and Arc<dyn ISeedHostPort> while satisfying Send + Sync + 'static on shared handles and payloads, returning Send SeedHostPortFuture values, and deriving CustodyFinalized or SupersededLeaseToken outcomes from params and payload.
 /// Arrange: three TestSeedHostPort handles at active grant sequence 3 viewed as &dyn ISeedHostPort, Box<dyn ISeedHostPort>, and Arc<dyn ISeedHostPort>, a BoundedBytes(524_288) FinalizeCustody SeedHostPortParams, and unleased, active-grant (sequence 3), and superseded-grant (sequence 2) ResumeByKey payloads.
 /// Act: invoke each dyn ISeedHostPort handle, verify Send bounds on all three returned futures, and poll all three futures to completion.
@@ -274,7 +290,7 @@ fn dyn_seed_host_port_dispatches_across_arc_box_and_shared_ref_with_send_future(
     assert_eq!(shared_outcome, Err(expected_superseded_error));
 } // dyn_seed_host_port_dispatches_across_arc_box_and_shared_ref_with_send_future
 
-/// Covers: SW-03
+/// Covers: SW-03@v2
 /// Contract: invoking dyn ISeedHostPort with lease_context carrying a superseded FencingToken under ResumeByKey returns whole-error-equal SeedHostError with SupersededLeaseToken.
 /// Arrange: a dyn ISeedHostPort holding active grant sequence 4, a stage idempotency key, and a SeedHostPortPayload carrying sequence-2 SeedHostLeaseContext and ResumeByKey.
 /// Act: invoke port.invoke(params, payload) and poll the returned SeedHostPortFuture to completion.
@@ -327,7 +343,7 @@ fn dyn_seed_host_port_refuses_superseded_fencing_token_under_lease_context() {
     assert_eq!(outcome, Err(expected_error));
 } // dyn_seed_host_port_refuses_superseded_fencing_token_under_lease_context
 
-/// Covers: SW-03
+/// Covers: SW-03@v2
 /// Contract: invoking EvictVoluntary through dyn ISeedHostPort against a non-evictable Obligated holding refuses with whole-error-equal HoldingStateConflict(ObligatedHoldingNonEvictable).
 /// Arrange: an EvictVoluntary SeedHostPortParams, a ResumeByKey SeedHostPortPayload, and a dyn ISeedHostPort configured to refuse obligated eviction on a 0x77-filled CtMerkle512_4kV1 root.
 /// Act: invoke port.invoke(params, payload) and poll the returned SeedHostPortFuture to completion.
@@ -383,72 +399,130 @@ fn dyn_seed_host_port_refuses_obligated_holding_eviction_with_holding_conflict()
     assert_eq!(outcome, Err(expected_error));
 } // dyn_seed_host_port_refuses_obligated_holding_eviction_with_holding_conflict
 
-/// Covers: SW-03
-/// Contract: a PreEffectFailure MemberSource returned through dyn ISeedHostPort preserves whole-error outer equality, downcasts the opaque member error by reference, and returns the unconsumed SeedHostSingleUseTicket by move.
-/// Arrange: a SampleSeedHostMemberError attributed to Rqbit, three identical SeedHostSingleUseTicket instances (one handed inside Fresh SeedHostPortPayload, one inside expected_error, and one expected on extraction), and a dyn ISeedHostPort failing pre-effect.
-/// Act: invoke port.invoke(params, payload) and poll to Err(actual_error).
-/// Assert: actual_error equals expected_error, downcast_member_source equals Some(&expected_member_error), and into_unconsumed_single_use_ticket equals Some(expected_ticket).
+/// Covers: SW-03@v2
+/// Contract: deadline expiry through dyn ISeedHostPort returns PreEffectFailure (requiring no reconciliation and recovering the unconsumed SeedHostSingleUseTicket by move) before in-flight store custody, and AmbiguousInFlightFailure (requiring reconciliation with zero unconsumed ticket) while an irreversible effect is unsettled, preserving whole-error equality and opaque member-source downcasting in both phases.
+/// Arrange: a two-row table over Rqbit SampleSeedHostMemberError fixtures covering pre-effect deadline expiry (with expected unconsumed SeedHostSingleUseTicket) and in-flight deadline expiry (with None ticket) over Fresh PinCustody payloads.
+/// Act: invoke port.invoke(params, payload) and poll to Err(actual_error) for each row.
+/// Assert: actual_error equals expected_error, disposition and requires_reconciliation() match the phase, downcast_member_source equals Some(&expected_member_error), and into_unconsumed_single_use_ticket matches expected_recovered_ticket.
 #[test]
-fn dyn_seed_host_port_recovers_opaque_member_source_and_unconsumed_single_use_ticket() {
+fn dyn_seed_host_port_deadline_expiry_recovers_member_source_and_ticket_by_phase() {
     // Arrange
-    let expected_member_error =
+    let pre_effect_member_error =
         build_sample_seed_host_member_error(SampleSeedHostMemberErrorOverrides {
             member_id: Some(SeedHostIdentifier::Rqbit),
             operation: Some(SeedHostOperationKind::PinCustody),
             detail: Some(String::from("rqbit transport connect timeout")),
         });
-    let handed_ticket: SeedHostSingleUseTicket =
-        build_seed_host_single_use_ticket(SeedHostSingleUseTicketOverrides::default());
-    let expected_ticket: SeedHostSingleUseTicket =
-        build_seed_host_single_use_ticket(SeedHostSingleUseTicketOverrides::default());
+    let in_flight_member_error =
+        build_sample_seed_host_member_error(SampleSeedHostMemberErrorOverrides {
+            member_id: Some(SeedHostIdentifier::Rqbit),
+            operation: Some(SeedHostOperationKind::PinCustody),
+            detail: Some(String::from("rqbit in-flight deadline expired")),
+        });
     let expected_outer_ticket: SeedHostSingleUseTicket =
         build_seed_host_single_use_ticket(SeedHostSingleUseTicketOverrides::default());
-    let pin_request = build_seed_host_pin_custody_request(SeedHostPinCustodyRequestOverrides {
-        single_use_ticket: Some(Some(handed_ticket)),
-        ..Default::default()
-    });
-    let payload = build_seed_host_port_payload(SeedHostPortPayloadOverrides {
-        envelope: Some(SeedHostInvocationEnvelope::Fresh(build_seed_host_input(
-            SeedHostInputOverrides {
-                payload: Some(SeedHostOperationPayload::PinCustody(pin_request)),
-            },
-        ))),
-        ..Default::default()
-    });
-    let params = build_seed_host_port_params(SeedHostPortParamsOverrides::default());
-    let adapter = TestSeedHostPort::new(TestSeedHostPortParams {
-        member_id: SeedHostIdentifier::Rqbit,
-        directive: TestPortDirective::Lifecycle(
+    let expected_recovered_ticket: SeedHostSingleUseTicket =
+        build_seed_host_single_use_ticket(SeedHostSingleUseTicketOverrides::default());
+    let cases = [
+        (
+            "pre_effect_deadline_expiry",
+            pre_effect_member_error.clone(),
             CustodyLifecycleDirective::FailPreEffectMemberSource {
-                member_error: expected_member_error.clone(),
+                member_error: pre_effect_member_error.clone(),
             },
+            SeedHostError::new(SeedHostErrorParams {
+                operation: Some(SeedHostOperationKind::PinCustody),
+                cause: SeedHostInfallibleCause::from_member_source(
+                    SeedHostIdentifier::Rqbit,
+                    pre_effect_member_error,
+                    SeedHostDispositionCustody::PreEffect {
+                        disposition: SeedHostPreEffectDisposition::PreEffectFailure,
+                        unconsumed_single_use_ticket: Some(expected_outer_ticket),
+                    },
+                ),
+            }),
+            SeedHostDisposition::PreEffectFailure,
+            false,
+            Some(expected_recovered_ticket),
         ),
-    });
-    let port: &dyn ISeedHostPort = &adapter;
-    let expected_error = SeedHostError::new(SeedHostErrorParams {
-        operation: Some(SeedHostOperationKind::PinCustody),
-        cause: SeedHostInfallibleCause::from_member_source(
-            SeedHostIdentifier::Rqbit,
-            expected_member_error.clone(),
-            SeedHostDispositionCustody::PreEffect {
-                disposition: SeedHostPreEffectDisposition::PreEffectFailure,
-                unconsumed_single_use_ticket: Some(expected_outer_ticket),
+        (
+            "in_flight_deadline_expiry",
+            in_flight_member_error.clone(),
+            CustodyLifecycleDirective::FailInFlightDeadlineMemberSource {
+                member_error: in_flight_member_error.clone(),
             },
+            SeedHostError::new(SeedHostErrorParams {
+                operation: Some(SeedHostOperationKind::PinCustody),
+                cause: SeedHostInfallibleCause::from_member_source(
+                    SeedHostIdentifier::Rqbit,
+                    in_flight_member_error,
+                    SeedHostDispositionCustody::PostOrInFlight {
+                        disposition: SeedHostPostOrInFlightDisposition::AmbiguousInFlight,
+                    },
+                ),
+            }),
+            SeedHostDisposition::AmbiguousInFlightFailure,
+            true,
+            None,
         ),
-    });
+    ];
 
-    // Act
-    let actual_error = poll_ready(port.invoke(params, payload))
-        .expect_err("pre-effect adapter transport failure must return Err(SeedHostError)");
+    for (
+        case_name,
+        expected_member_error,
+        directive,
+        expected_error,
+        expected_disposition,
+        expected_reconciliation,
+        expected_ticket,
+    ) in cases
+    {
+        let handed_ticket =
+            build_seed_host_single_use_ticket(SeedHostSingleUseTicketOverrides::default());
+        let pin_request = build_seed_host_pin_custody_request(SeedHostPinCustodyRequestOverrides {
+            single_use_ticket: Some(Some(handed_ticket)),
+            ..Default::default()
+        });
+        let payload = build_seed_host_port_payload(SeedHostPortPayloadOverrides {
+            envelope: Some(SeedHostInvocationEnvelope::Fresh(build_seed_host_input(
+                SeedHostInputOverrides {
+                    payload: Some(SeedHostOperationPayload::PinCustody(pin_request)),
+                },
+            ))),
+            ..Default::default()
+        });
+        let params = build_seed_host_port_params(SeedHostPortParamsOverrides::default());
+        let adapter = TestSeedHostPort::new(TestSeedHostPortParams {
+            member_id: SeedHostIdentifier::Rqbit,
+            directive: TestPortDirective::Lifecycle(directive),
+        });
+        let port: &dyn ISeedHostPort = &adapter;
 
-    // Assert
-    assert_eq!(actual_error, expected_error);
-    assert_eq!(
-        actual_error.downcast_member_source::<SampleSeedHostMemberError>(),
-        Some(&expected_member_error)
-    );
-    assert_eq!(
-        actual_error.into_unconsumed_single_use_ticket(),
-        Some(expected_ticket)
-    );
-} // dyn_seed_host_port_recovers_opaque_member_source_and_unconsumed_single_use_ticket
+        // Act
+        let actual_error = poll_ready(port.invoke(params, payload))
+            .expect_err("deadline expiry must return Err(SeedHostError)");
+
+        // Assert
+        assert_eq!(actual_error, expected_error, "{case_name}");
+        assert_eq!(
+            actual_error.disposition(),
+            expected_disposition,
+            "{case_name}"
+        );
+        assert_eq!(
+            actual_error.disposition().requires_reconciliation(),
+            expected_reconciliation,
+            "{case_name}"
+        );
+        assert_eq!(
+            actual_error.downcast_member_source::<SampleSeedHostMemberError>(),
+            Some(&expected_member_error),
+            "{case_name}"
+        );
+        assert_eq!(
+            actual_error.into_unconsumed_single_use_ticket(),
+            expected_ticket,
+            "{case_name}"
+        );
+    }
+} // dyn_seed_host_port_deadline_expiry_recovers_member_source_and_ticket_by_phase
