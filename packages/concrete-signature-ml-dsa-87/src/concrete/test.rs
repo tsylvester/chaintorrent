@@ -1,4 +1,4 @@
-//! Shared test helpers, secret-free telemetry assertion utilities, and constructor / accessor / `Debug` tests for [`super`] (`CR-03@v2`).
+//! Shared test helpers and constructor / accessor / `Debug` tests for [`super`] (`CR-03@v2`).
 
 #![allow(clippy::expect_used)]
 
@@ -25,7 +25,6 @@ use entropy_port::port_substitute::{
 use signature_port::declaration::{
     DigitalSignatureFormDescriptor, SignatureVerificationFormDescriptor, VerifyingKeyFormDescriptor,
 };
-use telemetry_capture::capture::CapturedTelemetry;
 
 use crate::declaration::{
     ML_DSA_87_HEDGED_SIGNING_ENTROPY_BYTES, ML_DSA_87_INNER_ENTROPY_IDENTIFIER,
@@ -36,13 +35,11 @@ use crate::settings::{
 };
 
 use super::{
-    ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL, ML_DSA_87_SIGN_SPAN_NAME, ML_DSA_87_VERIFY_SPAN_NAME,
-    MlDsa87SignatureConcrete, MlDsa87SignatureConcreteConstructorParamsOverrides,
-    MlDsa87SignatureConcreteDepsOverrides, build_ml_dsa_87_signature_concrete,
-    build_ml_dsa_87_signature_concrete_constructor_params, build_ml_dsa_87_signature_concrete_deps,
+    ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL, MlDsa87SignatureConcrete,
+    MlDsa87SignatureConcreteConstructorParamsOverrides, MlDsa87SignatureConcreteDepsOverrides,
+    build_ml_dsa_87_signature_concrete, build_ml_dsa_87_signature_concrete_constructor_params,
+    build_ml_dsa_87_signature_concrete_deps,
 };
-
-pub(super) const CONCRETE_TELEMETRY_TARGET: &str = "concrete_signature_ml_dsa_87::concrete";
 
 pub(super) fn build_observed_concrete(
     seed: Option<u64>,
@@ -98,49 +95,6 @@ pub(super) fn encode_hex_pair(bytes: &[u8]) -> (String, String) {
         let _ = write!(upper, "{byte:02X}");
     }
     (lower, upper)
-}
-
-pub(super) fn assert_telemetry_secret_and_vendor_free(
-    captured: &CapturedTelemetry,
-    forbidden_substrings: &[&str],
-) {
-    const VENDOR_NAMES: [&str; 3] = ["fips204", "tiny-keccak", "tiny_keccak"];
-    for span in &captured.spans {
-        for forbidden in VENDOR_NAMES
-            .iter()
-            .copied()
-            .chain(forbidden_substrings.iter().copied())
-        {
-            assert!(
-                !span.name.contains(forbidden) && !span.target.contains(forbidden),
-                "span metadata leaked `{forbidden}`"
-            );
-            for (k, v) in &span.fields {
-                assert!(
-                    !k.contains(forbidden) && !v.contains(forbidden),
-                    "span field `{k}={v}` leaked `{forbidden}`"
-                );
-            }
-        }
-    }
-    for event in &captured.events {
-        for forbidden in VENDOR_NAMES
-            .iter()
-            .copied()
-            .chain(forbidden_substrings.iter().copied())
-        {
-            assert!(
-                !event.target.contains(forbidden),
-                "event target leaked `{forbidden}`"
-            );
-            for (k, v) in &event.fields {
-                assert!(
-                    !k.contains(forbidden) && !v.contains(forbidden),
-                    "event field `{k}={v}` leaked `{forbidden}`"
-                );
-            }
-        }
-    }
 }
 
 struct OpaqueNonDebugEntropyPort {
@@ -206,10 +160,10 @@ fn try_new_refuses_inner_entropy_declaration_excluding_32_bytes() {
 } // try_new_refuses_inner_entropy_declaration_excluding_32_bytes
 
 /// Covers: CR-03@v2, BRANCH-CONCRETE-TRY-NEW-VALID
-/// Contract: try_new admits an enclosing 1..=4,096 Os EntropyDeclaration, narrows scoped_entropy_declaration strictly to 32..=32 bytes, and exposes the 51-byte child-key label and canonical tracing span constants.
+/// Contract: try_new admits an enclosing 1..=4,096 Os EntropyDeclaration, narrows scoped_entropy_declaration strictly to 32..=32 bytes, and exposes the 51-byte child-key label.
 /// Arrange: built MlDsa87SignatureConcreteConstructorParams overriding inner_entropy_declaration to the full 1..=4,096 Os EntropyDeclaration.
-/// Act: evaluate MlDsa87SignatureConcrete::try_new and inspect scoped_entropy_declaration(), member_identifier(), ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL, ML_DSA_87_SIGN_SPAN_NAME, and ML_DSA_87_VERIFY_SPAN_NAME.
-/// Assert: returns Ok with scoped_entropy_declaration().draw_bounds() equal to 32..=32, member_identifier() == SignatureIdentifier::MlDsa87, ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL.len() == 51, and canonical sign and verify span names.
+/// Act: evaluate MlDsa87SignatureConcrete::try_new and inspect scoped_entropy_declaration(), member_identifier(), and ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL.
+/// Assert: returns Ok with scoped_entropy_declaration().draw_bounds() equal to 32..=32, member_identifier() == SignatureIdentifier::MlDsa87, and ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL.len() == 51.
 #[test]
 fn try_new_admits_enclosing_entropy_declaration_and_narrows_to_32_bytes() {
     // Arrange
@@ -243,14 +197,6 @@ fn try_new_admits_enclosing_entropy_declaration_and_narrows_to_32_bytes() {
         32
     );
     assert_eq!(ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL.len(), 51);
-    assert_eq!(
-        ML_DSA_87_SIGN_SPAN_NAME,
-        "concrete_signature_ml_dsa_87.sign"
-    );
-    assert_eq!(
-        ML_DSA_87_VERIFY_SPAN_NAME,
-        "concrete_signature_ml_dsa_87.verify"
-    );
 } // try_new_admits_enclosing_entropy_declaration_and_narrows_to_32_bytes
 
 /// Covers: CR-03@v2, BRANCH-CONCRETE-ACCESSORS-AND-SECRET-FREE-DEBUG

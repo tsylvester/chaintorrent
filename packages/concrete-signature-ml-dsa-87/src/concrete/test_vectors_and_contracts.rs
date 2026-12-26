@@ -73,7 +73,7 @@ use super::{
     build_ml_dsa_87_signature_concrete,
 };
 
-/// Covers: CR-03@v2, E93, BRANCH-SIGN-SEED-KEY-SUCCESS@v2, BRANCH-SIGN-EXPANDED-KEY-SUCCESS@v2, BRANCH-VERIFY-SUCCESS@v2
+/// Covers: CR-03@v2, E93, BRANCH-SIGN-SEED-KEY-SUCCESS@v3, BRANCH-SIGN-EXPANDED-KEY-SUCCESS@v3, BRANCH-VERIFY-SUCCESS@v3
 /// Contract: NIST ACVP FIPS 204 ML-DSA-87 keyGen tcId 52 (seed, pk, sk) binds to its normative NIST SP 800-185 cSHAKE256(X, L=512, N=b"", S=b"CT-KEY-COMMIT-V1") key commitment over X = b"CT-KEY-COMMIT-V1" || u16be(0x0001) || u32be(2592) || pk, and produces identical signatures from Seed and Expanded signing keys under identical injected 32-byte rnd across empty ctx, CLAIM_VOUCHER_MLDSA87_SIGNING_CONTEXT, and 255-byte max ctx, all verifying cleanly against ACVP tcId 52 pk.
 /// Arrange: NIST ACVP tcId 52 32-byte seed, 4,896-byte expanded sk, and 2,592-byte pk with its canonical CT-KEY-COMMIT-V1 cSHAKE256-512 commitment alongside two identically seeded concretes and three messages (empty DID ctx, claim voucher ctx, and 255-byte handshake ctx).
 /// Act: compute canonical commitment and independent cSHAKE256-512 cross-check, sign each message using tcId 52 Seed on concrete_a and tcId 52 Expanded on concrete_b, and verify each signature against tcId 52 pk.
@@ -303,7 +303,7 @@ fn nist_acvp_tc52_seed_and_expanded_keys_sign_identically_and_verify_across_cont
     }
 } // nist_acvp_tc52_seed_and_expanded_keys_sign_identically_and_verify_across_contexts
 
-/// Covers: CR-03@v2, BRANCH-VERIFY-SUCCESS@v2, BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED@v2
+/// Covers: CR-03@v2, BRANCH-VERIFY-SUCCESS@v3, BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED@v3
 /// Contract: C2SP Wycheproof ML-DSA-87 tcId 1 verifies Ok with empty context under its canonical CT-KEY-COMMIT-V1 commitment, while Wycheproof negative mutations (InvalidHintsEncoding non-zero trailing hint and omega>75 overflow, InfinityNormViolation out-of-range z, ModifiedSignature c_tilde flip, tampered pk carrying its own valid CT-KEY-COMMIT-V1 commitment, and tampered msg) all fail closed as CryptographicVerificationFailed.
 /// Arrange: Wycheproof Group 1 2,592-byte pk with its canonical CT-KEY-COMMIT-V1 commitment, tcId 1 "Hello world" message, and valid 4,627-byte signature alongside six Wycheproof negative mutations.
 /// Act: invoke ISignaturePort::verify on the valid Wycheproof tcId 1 vector and each negative mutation.
@@ -525,7 +525,7 @@ fn wycheproof_ml_dsa_87_positive_and_negative_edge_case_vectors() {
     }
 } // wycheproof_ml_dsa_87_positive_and_negative_edge_case_vectors
 
-/// Covers: CR-03@v2, E93, BRANCH-SIGN-SEED-KEY-SUCCESS@v2, BRANCH-SIGN-EXPANDED-KEY-SUCCESS@v2, BRANCH-VERIFY-SUCCESS@v2, BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED@v2, BRANCH-SIGN-RECEIPT-DECODE-FAILED, BRANCH-SIGN-POST-DECODE-PROVENANCE-REFUSED, BRANCH-SIGN-DOMAIN-CONTEXT-BOUNDS-REFUSED, BRANCH-VERIFY-PRE-DECODE-RECEIPT-FORM-REFUSED@v2, BRANCH-VERIFY-RECEIPT-DECODE-FAILED, BRANCH-VERIFY-POST-DECODE-PROVENANCE-REFUSED, BRANCH-VERIFY-CROSS-LAYER-OR-CONTEXT-REFUSED, BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED@v2
+/// Covers: CR-03@v2, E93, BRANCH-SIGN-SEED-KEY-SUCCESS@v3, BRANCH-SIGN-EXPANDED-KEY-SUCCESS@v3, BRANCH-VERIFY-SUCCESS@v3, BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED@v3, BRANCH-SIGN-RECEIPT-DECODE-FAILED@v2, BRANCH-SIGN-POST-DECODE-PROVENANCE-REFUSED@v2, BRANCH-SIGN-DOMAIN-CONTEXT-BOUNDS-REFUSED@v2, BRANCH-VERIFY-PRE-DECODE-RECEIPT-FORM-REFUSED@v3, BRANCH-VERIFY-RECEIPT-DECODE-FAILED@v2, BRANCH-VERIFY-POST-DECODE-PROVENANCE-REFUSED@v2, BRANCH-VERIFY-CROSS-LAYER-OR-CONTEXT-REFUSED@v2, BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED@v3
 /// Contract: MlDsa87SignatureConcrete passes both reusable signature-port producer and consumer contract runners across all four accepted ML-DSA-87 signing-key forms and all seven accepted message forms.
 /// Arrange: MlDsa87SignatureConcrete registered under SignatureIdentifier::MlDsa87 in SignatureCallDeps, build_ml_dsa_87_contract_keypair_fixtures(), and bounded deterministic SignatureContractRunnerParams.
 /// Act: invoke run_signature_producer_contract and run_signature_consumer_contract over MlDsa87SignatureConcrete.

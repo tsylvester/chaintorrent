@@ -30,7 +30,6 @@ use signature_port::error::{
 use signature_port::port::{
     SignatureSignFuture, SignatureSignInput, SignatureSignParams, SignatureSignPayload,
 };
-use tracing::Instrument;
 use zeroize::Zeroizing;
 
 use crate::declaration::{
@@ -49,9 +48,6 @@ use super::interface::{
     InternalMlDsa87ReconstructedSigningKey, InternalMlDsa87SignProductReturn,
     InternalMlDsa87SignatureBytesReturn, ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL,
     MlDsa87SignatureConcrete,
-};
-use super::telemetry::{
-    SignTelemetryContext, TelemetryTimer, build_sign_span, emit_sign_err_event, emit_sign_ok_event,
 };
 
 const fn map_sign_refusal_slot(refusal: &SignatureCompositionRefusal) -> SignatureSignInputSlot {
@@ -402,115 +398,90 @@ pub(super) fn execute_sign<'a>(
     params: SignatureSignParams,
     payload: SignatureSignPayload,
 ) -> SignatureSignFuture<'a> {
-    let span = build_sign_span(
-        &payload.idempotency_key,
-        concrete.member_identifier(),
-        params.plan_params.layer_role(),
-    );
-    Box::pin(
-        async move {
-            let timer = TelemetryTimer::start();
-            let SignatureSignPayload {
-                idempotency_key,
-                input,
-            } = payload;
-            let signing_key_form = input.signing_material.form_descriptor();
-            let message_form = input.message.form_descriptor();
-            let signing_custody_form = match &input.signing_material {
-                SigningMaterialSlot::Persistent(_) => {
-                    SignatureSigningCustodyForm::for_persistent_key(signing_key_form)
-                }
-                SigningMaterialSlot::SingleUse(_) => {
-                    SignatureSigningCustodyForm::for_single_use_key(signing_key_form)
-                }
-            };
-            let sign_input_forms = SignatureSignInputForms {
-                signing_key_form,
-                signing_custody_form,
-                message_form,
-            };
-            let telemetry_ctx = SignTelemetryContext {
-                member_identifier: concrete.member_identifier(),
-                layer_role: params.plan_params.layer_role(),
-                signing_key_form,
-                message_form,
-            };
+    Box::pin(async move {
+        let SignatureSignPayload {
+            idempotency_key,
+            input,
+        } = payload;
+        let signing_key_form = input.signing_material.form_descriptor();
+        let message_form = input.message.form_descriptor();
+        let signing_custody_form = match &input.signing_material {
+            SigningMaterialSlot::Persistent(_) => {
+                SignatureSigningCustodyForm::for_persistent_key(signing_key_form)
+            }
+            SigningMaterialSlot::SingleUse(_) => {
+                SignatureSigningCustodyForm::for_single_use_key(signing_key_form)
+            }
+        };
+        let sign_input_forms = SignatureSignInputForms {
+            signing_key_form,
+            signing_custody_form,
+            message_form,
+        };
 
-            if let Err(refusal) = accept_signature_forms(
-                &SignatureAcceptanceDeps {},
-                SignatureAcceptanceParams {
-                    declaration: concrete.declaration.family_declaration().clone(),
-                    plan_params: params.plan_params.clone(),
-                    collaborator_set: concrete.declaration.collaborator_set(),
+        if let Err(refusal) = accept_signature_forms(
+            &SignatureAcceptanceDeps {},
+            SignatureAcceptanceParams {
+                declaration: concrete.declaration.family_declaration().clone(),
+                plan_params: params.plan_params.clone(),
+                collaborator_set: concrete.declaration.collaborator_set(),
+            },
+            SignatureAcceptancePayload {
+                input_forms: SignatureInputForms::Sign(sign_input_forms),
+                protocol_binding: None,
+                provenance: None,
+            },
+        ) {
+            let expected_slot = map_sign_refusal_slot(&refusal);
+            return Err(SignatureError::new(SignatureErrorParams {
+                member_identifier: concrete.member_identifier(),
+                stage_idempotency_key: Some(idempotency_key),
+                classification: SignatureErrorClassification::SignPreEffect {
+                    disposition: SignaturePreEffectDisposition::ValueRefusal,
+                    cause: SignatureRecoverableSignCause::ReceiptFormRefusal { expected_slot },
+                    unconsumed_signing_material: input.signing_material.into_single_use(),
                 },
-                SignatureAcceptancePayload {
-                    input_forms: SignatureInputForms::Sign(sign_input_forms),
-                    protocol_binding: None,
-                    provenance: None,
-                },
-            ) {
-                let expected_slot = map_sign_refusal_slot(&refusal);
-                let sig_err = SignatureError::new(SignatureErrorParams {
-                    member_identifier: concrete.member_identifier(),
-                    stage_idempotency_key: Some(idempotency_key),
-                    classification: SignatureErrorClassification::SignPreEffect {
-                        disposition: SignaturePreEffectDisposition::ValueRefusal,
-                        cause: SignatureRecoverableSignCause::ReceiptFormRefusal { expected_slot },
+            }));
+        }
+
+        let signature_product = match sign_after_pre_decode(
+            concrete,
+            &params,
+            idempotency_key,
+            sign_input_forms,
+            &input,
+        )
+        .await
+        {
+            Ok(product) => product,
+            Err(member_err) => {
+                return Err(member_err.into_sign_signature_error(
+                    MlDsa87SignErrorConversionParams {
+                        declaration: &concrete.declaration,
+                        stage_idempotency_key: Some(idempotency_key),
                         unconsumed_signing_material: input.signing_material.into_single_use(),
                     },
-                });
-                emit_sign_err_event(&telemetry_ctx, &sig_err, timer.elapsed_micros());
-                return Err(sig_err);
+                ));
             }
+        };
 
-            let signature_product = match sign_after_pre_decode(
-                concrete,
-                &params,
-                idempotency_key,
-                sign_input_forms,
-                &input,
-            )
-            .await
-            {
-                Ok(product) => product,
-                Err(member_err) => {
-                    let sig_err =
-                        member_err.into_sign_signature_error(MlDsa87SignErrorConversionParams {
-                            declaration: &concrete.declaration,
-                            stage_idempotency_key: Some(idempotency_key),
-                            unconsumed_signing_material: input.signing_material.into_single_use(),
-                        });
-                    emit_sign_err_event(&telemetry_ctx, &sig_err, timer.elapsed_micros());
-                    return Err(sig_err);
-                }
-            };
-
-            if let Some(single_use) = input.signing_material.into_single_use()
-                && let Err(commit_err) = single_use.commit(SingleUseCommitParams {
-                    mode: ML_DSA_87_SINGLE_USE_COMMIT_MODE,
-                })
-            {
-                let reason = commit_err.reason().clone();
-                let unconsumed = commit_err.into_unconsumed();
-                let sig_err = MlDsa87Error::new(MlDsa87ErrorParams {
-                    reason: MlDsa87ErrorReason::SignatureDeclaration(reason),
-                })
-                .into_sign_signature_error(MlDsa87SignErrorConversionParams {
-                    declaration: &concrete.declaration,
-                    stage_idempotency_key: Some(idempotency_key),
-                    unconsumed_signing_material: Some(unconsumed),
-                });
-                emit_sign_err_event(&telemetry_ctx, &sig_err, timer.elapsed_micros());
-                return Err(sig_err);
-            }
-
-            emit_sign_ok_event(
-                &telemetry_ctx,
-                signature_product.form_descriptor(),
-                timer.elapsed_micros(),
-            );
-            Ok(signature_product)
+        if let Some(single_use) = input.signing_material.into_single_use()
+            && let Err(commit_err) = single_use.commit(SingleUseCommitParams {
+                mode: ML_DSA_87_SINGLE_USE_COMMIT_MODE,
+            })
+        {
+            let reason = commit_err.reason().clone();
+            let unconsumed = commit_err.into_unconsumed();
+            return Err(MlDsa87Error::new(MlDsa87ErrorParams {
+                reason: MlDsa87ErrorReason::SignatureDeclaration(reason),
+            })
+            .into_sign_signature_error(MlDsa87SignErrorConversionParams {
+                declaration: &concrete.declaration,
+                stage_idempotency_key: Some(idempotency_key),
+                unconsumed_signing_material: Some(unconsumed),
+            }));
         }
-        .instrument(span),
-    )
+
+        Ok(signature_product)
+    })
 }

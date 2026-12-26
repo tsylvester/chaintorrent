@@ -14,7 +14,7 @@ pub const ML_DSA_87_MEMBER_IDENTIFIER: SignatureIdentifier = SignatureIdentifier
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, BRANCH-JSON-KIND-SPELLING, BRANCH-JSON-KIND-ADMIT-KNOWN-NAME, BRANCH-JSON-KIND-REFUSE-UNKNOWN-NAME, BRANCH-CLOSED-SET-AND-VALUE-ORDER
+/// // Covers: CR-03@v2, BRANCH-JSON-KIND-SPELLING, BRANCH-JSON-KIND-ADMIT-KNOWN-NAME, BRANCH-JSON-KIND-REFUSE-UNKNOWN-NAME, BRANCH-CLOSED-SET-AND-VALUE-ORDER
 /// // Contract: MlDsa87SettingsUnexpectedJsonKind::ALL orders strictly ascending under Ord, maps each variant to its distinct lowercase spelling, admits known spellings round-trip, and refuses "object" with UnknownUnexpectedJsonKindNameError.
 /// // Arrange: MlDsa87SettingsUnexpectedJsonKind::ALL, known boundary name "array", and disallowed object kind name "object".
 /// // Act: inspect ALL ordering and spellings, admit "array", and refuse "object" via try_from_name.
@@ -84,7 +84,7 @@ pub struct MlDsa87SettingsParams {}
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, BRANCH-SETTINGS-VALUE-CONSTRUCT-AND-MEMBER-ID
+/// // Covers: CR-03@v2, BRANCH-SETTINGS-VALUE-CONSTRUCT-AND-MEMBER-ID
 /// // Contract: MlDsa87Settings::new constructs the sealed zero-setting configuration value infallibly and projects SignatureIdentifier::MlDsa87.
 /// // Arrange: MlDsa87SettingsParams {}.
 /// // Act: construct MlDsa87Settings::new and query member_identifier.
@@ -124,7 +124,7 @@ pub struct UnexpectedConfigurationKeysParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, BRANCH-UNEXPECTED-KEYS-CONSTRUCT-AND-PROJECT
+/// // Covers: CR-03@v2, BRANCH-UNEXPECTED-KEYS-CONSTRUCT-AND-PROJECT
 /// // Contract: UnexpectedConfigurationKeys::new merges primary_key into additional_keys infallibly in canonical lexicographic order and projects borrowed and owned non-empty BTreeSet views.
 /// // Arrange: primary_key "zeta_key" with overlapping and out-of-order additional_keys {"beta_key", "zeta_key", "alpha_key"}.
 /// // Act: construct UnexpectedConfigurationKeys::new, inspect keys(), and consume into_keys().
@@ -178,7 +178,7 @@ pub struct UnexpectedConfigurationKeys {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, BRANCH-SETTINGS-ADMIT-EMPTY-OBJECT, BRANCH-SETTINGS-REFUSE-NON-OBJECT, BRANCH-SETTINGS-REFUSE-EXTRA-KEYS
+/// // Covers: CR-03@v2, BRANCH-SETTINGS-ADMIT-EMPTY-OBJECT@v2, BRANCH-SETTINGS-REFUSE-NON-OBJECT@v2, BRANCH-SETTINGS-REFUSE-EXTRA-KEYS@v2
 /// // Contract: admit_ml_dsa_87_settings admits only an empty JSON object {}, refuses non-object JSON without healing null into {}, and refuses extra keys while discarding raw JSON field payloads.
 /// // Arrange: fieldless AdmitMlDsa87SettingsDeps and AdmitMlDsa87SettingsParams alongside {}, null, and {"api_secret": "sensitive_raw_value"}.
 /// // Act: evaluate admit_ml_dsa_87_settings over each JSON document.

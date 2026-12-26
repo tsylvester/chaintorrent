@@ -17,12 +17,6 @@ use crate::settings::MlDsa87Settings;
 pub const ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL: &[u8] =
     b"concrete-signature-ml-dsa-87.hedged-sign.entropy.v1";
 
-/// Direct `tracing` span name attached across `ISignaturePort::sign` futures (`CR-03`).
-pub const ML_DSA_87_SIGN_SPAN_NAME: &str = "concrete_signature_ml_dsa_87.sign";
-
-/// Direct `tracing` span name attached across `ISignaturePort::verify` futures (`CR-03`).
-pub const ML_DSA_87_VERIFY_SPAN_NAME: &str = "concrete_signature_ml_dsa_87.verify";
-
 /// Narrow collaborator bundle holding only the hedged `entropy-port` inner-call dependency (`CR-03`).
 ///
 /// Formats deterministically via custom secret-free `std::fmt::Debug` over sorted registered
@@ -54,7 +48,7 @@ pub type MlDsa87SignatureConcreteReturn = Result<MlDsa87SignatureConcrete, MlDsa
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03@v2, E93, BRANCH-CONCRETE-TRY-NEW-VALID, BRANCH-CONCRETE-ACCESSORS-AND-SECRET-FREE-DEBUG, BRANCH-SIGN-SEED-KEY-SUCCESS@v2
+/// // Covers: CR-03@v2, E93, BRANCH-CONCRETE-TRY-NEW-VALID, BRANCH-CONCRETE-ACCESSORS-AND-SECRET-FREE-DEBUG, BRANCH-SIGN-SEED-KEY-SUCCESS@v3
 /// // Contract: MlDsa87SignatureConcrete::try_new narrows inner entropy to 32..=32 bytes, exposes sealed metadata and secret-free Debug, and signs with a 32-byte seed key carrying its canonical CT-KEY-COMMIT-V1 cSHAKE256-512 commitment via injected entropy-port while committing SingleUseSigningMaterial once on emission.
 /// // Arrange: a 32-byte IEntropyPort wired under EntropyIdentifier::Os in MlDsa87SignatureConcreteDeps, a 1..=4,096 Os EntropyDeclaration, MlDsa87Settings, 32-byte MlDsa87IdentitySeed SingleUseSigningMaterial with its canonical CT-KEY-COMMIT-V1 commitment, and HandshakeAndContentNonEmptyContext message.
 /// // Act: construct MlDsa87SignatureConcrete::try_new, inspect accessors and Debug, and poll ISignaturePort::sign over SingleUseSigningMaterial.
@@ -279,7 +273,7 @@ pub type MlDsa87SignatureConcreteReturn = Result<MlDsa87SignatureConcrete, MlDsa
 ### Full Sign + Verify Round-Trip (`test-support`)
 
 ```
-// Covers: CR-03@v2, E93, BRANCH-SIGN-SEED-KEY-SUCCESS@v2, BRANCH-VERIFY-SUCCESS@v2
+// Covers: CR-03@v2, E93, BRANCH-SIGN-SEED-KEY-SUCCESS@v3, BRANCH-VERIFY-SUCCESS@v3
 // Contract: build_ml_dsa_87_signature_concrete and build_ml_dsa_87_contract_keypair_fixtures execute a full hedged sign and deterministic verify round-trip emitting a signature-byte-free SignatureVerificationProduct.
 // Arrange: built MlDsa87SignatureConcrete, MlDsa87IdentitySeed keypair fixture, and HandshakeAndContentNonEmptyContext message.
 // Act: poll ISignaturePort::sign and ISignaturePort::verify over &dyn ISignaturePort.

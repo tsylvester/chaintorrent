@@ -1,4 +1,4 @@
-//! Unit tests proving `CT-KEY-COMMIT-V1` `NIST SP 800-185` `cSHAKE256-512` key-commitment mismatch refusal on both `ISignaturePort::sign` and `ISignaturePort::verify` with `SingleUseSigningMaterial` move recovery and `telemetry_capture::capture::arm` assertions for [`super`] (`CR-03@v2`).
+//! Unit tests proving `CT-KEY-COMMIT-V1` `NIST SP 800-185` `cSHAKE256-512` key-commitment mismatch refusal on both `ISignaturePort::sign` and `ISignaturePort::verify` with `SingleUseSigningMaterial` move recovery for [`super`] (`CR-03@v2`).
 
 #![allow(clippy::expect_used)]
 
@@ -26,26 +26,19 @@ use signature_port::port::{
     build_signature_sign_input, build_signature_sign_params, build_signature_sign_payload,
     build_signature_verify_input, build_signature_verify_params, build_signature_verify_payload,
 };
-use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
-use tracing::Level;
 
 use crate::error::{
     MlDsa87Error, MlDsa87ErrorParamsOverrides, MlDsa87ErrorReason, build_ml_dsa_87_error,
 };
 
-use super::test::{
-    CONCRETE_TELEMETRY_TARGET, assert_telemetry_secret_and_vendor_free, build_observed_concrete,
-    encode_hex_pair, poll_immediate,
-};
-use super::{
-    ML_DSA_87_SIGN_SPAN_NAME, ML_DSA_87_VERIFY_SPAN_NAME, build_ml_dsa_87_contract_keypair_fixtures,
-};
+use super::build_ml_dsa_87_contract_keypair_fixtures;
+use super::test::{build_observed_concrete, encode_hex_pair, poll_immediate};
 
-/// Covers: CR-03@v2, BRANCH-SIGN-KEY-COMMITMENT-MISMATCH-REFUSED
-/// Contract: sign rejects both Seed and Expanded signing keys whose declared public_key_commitment disagrees with NIST SP 800-185 cSHAKE256(frame_verifying_key_commitment_preimage(&derived_pk), L=512, N=b"", S=b"CT-KEY-COMMIT-V1") ahead of entropy-port invocation as ValueRefusal carrying KeyCommitmentMismatch { operation: Sign }, recovers SingleUseSigningMaterial by move, and emits secret-free vendor-free warn events in ML_DSA_87_SIGN_SPAN_NAME.
+/// Covers: CR-03@v2, BRANCH-SIGN-KEY-COMMITMENT-MISMATCH-REFUSED@v2
+/// Contract: sign rejects both Seed and Expanded signing keys whose declared public_key_commitment disagrees with NIST SP 800-185 cSHAKE256(frame_verifying_key_commitment_preimage(&derived_pk), L=512, N=b"", S=b"CT-KEY-COMMIT-V1") ahead of entropy-port invocation as ValueRefusal carrying KeyCommitmentMismatch { operation: Sign } and recovers SingleUseSigningMaterial by move.
 /// Arrange: concrete with observed EntropyPortSubstitute and Seed + Expanded SingleUseSigningMaterial fixtures with bit-flipped public_key_commitment bytes.
-/// Act: arm telemetry_capture::capture::arm targeting CONCRETE_TELEMETRY_TARGET and invoke ISignaturePort::sign on both mismatched Seed and Expanded keys.
-/// Assert: both refusals equal the whole expected outer SignatureError (ValueRefusal, stage_idempotency_key), downcast to the whole expected MlDsa87Error carrying KeyCommitmentMismatch { operation: Sign }, recover the exact SingleUseSigningMaterial by constant-time equality, make zero entropy-port calls, omit vendor names and raw commitment hex from Display, and emit two ML_DSA_87_SIGN_SPAN_NAME spans with parent-linked secret-free warn events carrying refusal_detail == "key_commitment_mismatch".
+/// Act: invoke ISignaturePort::sign on both mismatched Seed and Expanded keys.
+/// Assert: both refusals equal the whole expected outer SignatureError (ValueRefusal, stage_idempotency_key), downcast to the whole expected MlDsa87Error carrying KeyCommitmentMismatch { operation: Sign }, recover the exact SingleUseSigningMaterial by constant-time equality, make zero entropy-port calls, and omit vendor names and raw commitment hex from Display.
 #[test]
 fn sign_refuses_key_commitment_mismatch_for_seed_and_expanded_keys_without_calling_entropy() {
     // Arrange
@@ -59,12 +52,12 @@ fn sign_refuses_key_commitment_mismatch_for_seed_and_expanded_keys_without_calli
         .expect("expanded fixture");
     let cases = [
         (
-            "BRANCH-SIGN-KEY-COMMITMENT-MISMATCH-REFUSED:seed",
+            "BRANCH-SIGN-KEY-COMMITMENT-MISMATCH-REFUSED@v2:seed",
             15_u8,
             seed_fixture,
         ),
         (
-            "BRANCH-SIGN-KEY-COMMITMENT-MISMATCH-REFUSED:expanded",
+            "BRANCH-SIGN-KEY-COMMITMENT-MISMATCH-REFUSED@v2:expanded",
             16_u8,
             expanded_fixture,
         ),
@@ -82,10 +75,6 @@ fn sign_refuses_key_commitment_mismatch_for_seed_and_expanded_keys_without_calli
     }
 
     // Act
-    let capture_guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-        targets: Some(vec![CONCRETE_TELEMETRY_TARGET.to_owned()]),
-        max_records: Some(16),
-    }));
     let outcomes: Vec<_> = prepared
         .into_iter()
         .map(|(case_name, key, wrong_params, bad_commitment)| {
@@ -108,11 +97,9 @@ fn sign_refuses_key_commitment_mismatch_for_seed_and_expanded_keys_without_calli
             (case_name, key, wrong_params, bad_commitment, err)
         })
         .collect();
-    let captured = capture_guard.finish();
 
     // Assert
     assert_eq!(substitute.snapshot().expect("snapshot").total_call_count, 0);
-    let mut forbidden_strings = Vec::new();
     for (case_name, key, wrong_params, bad_commitment, mut err) in outcomes {
         let expected_member = build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
             reason: Some(MlDsa87ErrorReason::KeyCommitmentMismatch {
@@ -155,34 +142,14 @@ fn sign_refuses_key_commitment_mismatch_for_seed_and_expanded_keys_without_calli
         assert!(!rendered.contains("tiny_keccak"), "{case_name}");
         assert!(!rendered.contains(&bad_lo), "{case_name}");
         assert!(!rendered.contains(&bad_hi), "{case_name}");
-        forbidden_strings.push(bad_lo);
-        forbidden_strings.push(bad_hi);
     }
-    assert_eq!(captured.spans.len(), 2);
-    assert_eq!(captured.events.len(), 2);
-    for (span, event) in captured.spans.iter().zip(captured.events.iter()) {
-        assert_eq!(span.name, ML_DSA_87_SIGN_SPAN_NAME);
-        assert_eq!(span.level, Level::INFO);
-        assert!(span.enter_count >= 1);
-        assert_eq!(span.enter_count, span.exit_count);
-        assert_eq!(event.level, Level::WARN);
-        assert_eq!(event.parent_span_id, Some(span.id));
-        assert_eq!(event.field("outcome"), Some("err"));
-        assert_eq!(event.field("disposition"), Some("value_refusal"));
-        assert_eq!(
-            event.field("refusal_detail"),
-            Some("key_commitment_mismatch")
-        );
-    }
-    let forbidden_refs: Vec<&str> = forbidden_strings.iter().map(String::as_str).collect();
-    assert_telemetry_secret_and_vendor_free(&captured, &forbidden_refs);
 } // sign_refuses_key_commitment_mismatch_for_seed_and_expanded_keys_without_calling_entropy
 
-/// Covers: CR-03@v2, BRANCH-VERIFY-KEY-COMMITMENT-MISMATCH-REFUSED
-/// Contract: verify fails closed ahead of fips204 verification with zero inner entropy-port calls whenever key_commitment disagrees with NIST SP 800-185 cSHAKE256(frame_verifying_key_commitment_preimage(&pk_array), L=512, N=b"", S=b"CT-KEY-COMMIT-V1") even when verifying_key.key_commitment == signature.signer_key_commitment, returning KeyCommitmentMismatch { operation: Verify } and emitting secret-free vendor-free warn events in ML_DSA_87_VERIFY_SPAN_NAME.
+/// Covers: CR-03@v2, BRANCH-VERIFY-KEY-COMMITMENT-MISMATCH-REFUSED@v2
+/// Contract: verify fails closed ahead of fips204 verification with zero inner entropy-port calls whenever key_commitment disagrees with NIST SP 800-185 cSHAKE256(frame_verifying_key_commitment_preimage(&pk_array), L=512, N=b"", S=b"CT-KEY-COMMIT-V1") even when verifying_key.key_commitment == signature.signer_key_commitment, returning KeyCommitmentMismatch { operation: Verify }.
 /// Arrange: concrete with observed EntropyPortSubstitute, valid ML-DSA-87 signature and verifying key, plus two commitment-mismatch pairs (Case 1: bit-flipped commitment set on both verifying key and signature; Case 2: mutated public_key_bytes paired with original matching commitments).
-/// Act: arm telemetry_capture::capture::arm targeting CONCRETE_TELEMETRY_TARGET and invoke ISignaturePort::verify on both commitment-mismatch pairs.
-/// Assert: both refusals equal the whole expected outer SignatureError (Verify, ValueRefusal, stage_idempotency_key, has_unconsumed_signing_material() == false), downcast to the whole expected MlDsa87Error carrying KeyCommitmentMismatch { operation: Verify }, make zero entropy calls during verify, omit vendor names and raw commitment hex from Display, and emit two ML_DSA_87_VERIFY_SPAN_NAME spans with parent-linked secret-free warn events carrying refusal_detail == "key_commitment_mismatch".
+/// Act: invoke ISignaturePort::verify on both commitment-mismatch pairs.
+/// Assert: both refusals equal the whole expected outer SignatureError (Verify, ValueRefusal, stage_idempotency_key, has_unconsumed_signing_material() == false), downcast to the whole expected MlDsa87Error carrying KeyCommitmentMismatch { operation: Verify }, make zero entropy calls during verify, and omit vendor names and raw commitment hex from Display.
 #[test]
 fn verify_refuses_key_commitment_mismatch_ahead_of_fips204_verification() {
     // Arrange
@@ -248,14 +215,14 @@ fn verify_refuses_key_commitment_mismatch_ahead_of_fips204_verification() {
 
     let cases = [
         (
-            "BRANCH-VERIFY-KEY-COMMITMENT-MISMATCH-REFUSED:flipped-commitment",
+            "BRANCH-VERIFY-KEY-COMMITMENT-MISMATCH-REFUSED@v2:flipped-commitment",
             46_u8,
             flipped_vk,
             flipped_sig,
             flipped_commitment,
         ),
         (
-            "BRANCH-VERIFY-KEY-COMMITMENT-MISMATCH-REFUSED:mutated-public-key",
+            "BRANCH-VERIFY-KEY-COMMITMENT-MISMATCH-REFUSED@v2:mutated-public-key",
             47_u8,
             mutated_pk_vk,
             sig,
@@ -264,10 +231,6 @@ fn verify_refuses_key_commitment_mismatch_ahead_of_fips204_verification() {
     ];
 
     // Act
-    let capture_guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-        targets: Some(vec![CONCRETE_TELEMETRY_TARGET.to_owned()]),
-        max_records: Some(16),
-    }));
     let outcomes: Vec<_> = cases
         .into_iter()
         .map(|(case_name, tag, verifying_key, signature, commitment)| {
@@ -292,14 +255,12 @@ fn verify_refuses_key_commitment_mismatch_ahead_of_fips204_verification() {
             (case_name, key, commitment, err)
         })
         .collect();
-    let captured = capture_guard.finish();
 
     // Assert
     assert_eq!(
         substitute.snapshot().expect("snapshot").total_call_count,
         calls_before_verify
     );
-    let mut forbidden_strings = Vec::new();
     for (case_name, key, commitment, err) in outcomes {
         let expected_member = build_ml_dsa_87_error(MlDsa87ErrorParamsOverrides {
             reason: Some(MlDsa87ErrorReason::KeyCommitmentMismatch {
@@ -332,25 +293,5 @@ fn verify_refuses_key_commitment_mismatch_ahead_of_fips204_verification() {
         assert!(!rendered.contains("tiny_keccak"), "{case_name}");
         assert!(!rendered.contains(&hex_lo), "{case_name}");
         assert!(!rendered.contains(&hex_hi), "{case_name}");
-        forbidden_strings.push(hex_lo);
-        forbidden_strings.push(hex_hi);
     }
-    assert_eq!(captured.spans.len(), 2);
-    assert_eq!(captured.events.len(), 2);
-    for (span, event) in captured.spans.iter().zip(captured.events.iter()) {
-        assert_eq!(span.name, ML_DSA_87_VERIFY_SPAN_NAME);
-        assert_eq!(span.level, Level::INFO);
-        assert!(span.enter_count >= 1);
-        assert_eq!(span.enter_count, span.exit_count);
-        assert_eq!(event.level, Level::WARN);
-        assert_eq!(event.parent_span_id, Some(span.id));
-        assert_eq!(event.field("outcome"), Some("err"));
-        assert_eq!(event.field("disposition"), Some("value_refusal"));
-        assert_eq!(
-            event.field("refusal_detail"),
-            Some("key_commitment_mismatch")
-        );
-    }
-    let forbidden_refs: Vec<&str> = forbidden_strings.iter().map(String::as_str).collect();
-    assert_telemetry_secret_and_vendor_free(&captured, &forbidden_refs);
 } // verify_refuses_key_commitment_mismatch_ahead_of_fips204_verification

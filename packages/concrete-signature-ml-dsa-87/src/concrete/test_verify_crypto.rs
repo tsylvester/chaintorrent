@@ -1,4 +1,4 @@
-//! Unit tests proving `ISignaturePort::verify` cross-layer/context-bounds refusal, cryptographic refusal, and deterministic verification success emitting signature-byte-free `SignatureVerificationProduct` with explicit-nonce replay binding and `telemetry_capture::capture::arm` assertions for [`super`] (`CR-03@v2`, `E93`).
+//! Unit tests proving `ISignaturePort::verify` cross-layer/context-bounds refusal, cryptographic refusal, and deterministic verification success emitting signature-byte-free `SignatureVerificationProduct` with explicit-nonce replay binding for [`super`] (`CR-03@v2`, `E93`).
 
 #![allow(clippy::expect_used)]
 
@@ -37,23 +37,15 @@ use signature_port::port::{
     build_signature_sign_payload, build_signature_verify_input, build_signature_verify_params,
     build_signature_verify_payload,
 };
-use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
-use tracing::Level;
 
 use crate::error::{
     MlDsa87Error, MlDsa87ErrorParamsOverrides, MlDsa87ErrorReason, build_ml_dsa_87_error,
 };
 
-use super::test::{
-    CONCRETE_TELEMETRY_TARGET, assert_telemetry_secret_and_vendor_free, build_observed_concrete,
-    poll_immediate,
-};
-use super::{
-    ML_DSA_87_VERIFY_SPAN_NAME, build_ml_dsa_87_contract_keypair_fixtures,
-    build_ml_dsa_87_signature_concrete,
-};
+use super::test::{build_observed_concrete, poll_immediate};
+use super::{build_ml_dsa_87_contract_keypair_fixtures, build_ml_dsa_87_signature_concrete};
 
-/// Covers: CR-03@v2, BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED@v2
+/// Covers: CR-03@v2, BRANCH-VERIFY-CRYPTOGRAPHIC-REFUSED@v3
 /// Contract: verify rejects bit-flipped signatures, tampered messages, altered domain contexts, and wrong verifying keys carrying their own valid CT-KEY-COMMIT-V1 commitment as ValueRefusal with CryptographicVerificationFailed and zero inner entropy-port calls.
 /// Arrange: valid ML-DSA-87 signature alongside a bit-flipped signature, a tampered message, an altered domain context, and a distinct PqAnchorSeed verifying key carrying its own valid CT-KEY-COMMIT-V1 commitment paired with a signature carrying that key's commitment.
 /// Act: invoke ISignaturePort::verify on all four negative cases.
@@ -239,11 +231,11 @@ fn verify_refuses_tampered_signature_message_and_context_cryptographically() {
     }
 } // verify_refuses_tampered_signature_message_and_context_cryptographically
 
-/// Covers: CR-03@v2, E93, BRANCH-VERIFY-SUCCESS@v2
-/// Contract: verify checks CT-KEY-COMMIT-V1 cSHAKE256-512 key-commitment binding, executes deterministically with zero inner entropy-port calls, emits a signature-byte-free SignatureVerificationProduct inheriting SchemeId, VerifiedKeyCommitment, LayerRole, ContextPolicy, and explicit-nonce ReplayBinding, and records one info event inside ML_DSA_87_VERIFY_SPAN_NAME captured solely via telemetry_capture::capture::arm.
+/// Covers: CR-03@v2, E93, BRANCH-VERIFY-SUCCESS@v3
+/// Contract: verify checks CT-KEY-COMMIT-V1 cSHAKE256-512 key-commitment binding, executes deterministically with zero inner entropy-port calls, and emits a signature-byte-free SignatureVerificationProduct inheriting SchemeId, VerifiedKeyCommitment, LayerRole, ContextPolicy, and explicit-nonce ReplayBinding.
 /// Arrange: concrete with observed EntropyPortSubstitute, ClaimVoucherAttestation message carrying CLAIM_VOUCHER_MLDSA87_SIGNING_CONTEXT and VoucherNonce replay binding, and a valid ML-DSA-87 signature.
-/// Act: arm telemetry_capture::capture::arm targeting CONCRETE_TELEMETRY_TARGET, invoke ISignaturePort::verify, finish capture, and decode the emitted SignatureVerificationProduct.
-/// Assert: zero entropy-port calls occurred during verify, emitted product carries SignatureVerificationFormDescriptor::MlDsa87 with exact SchemeId, VerifiedKeyCommitment, ClaimVoucherAttestation layer role, RequiredNonEmpty context policy, and explicit VoucherNonce replay binding, and captured telemetry holds one ML_DSA_87_VERIFY_SPAN_NAME span with one parent-linked secret-free info event.
+/// Act: invoke ISignaturePort::verify and decode the emitted SignatureVerificationProduct.
+/// Assert: zero entropy-port calls occurred during verify, and emitted product carries SignatureVerificationFormDescriptor::MlDsa87 with exact SchemeId, VerifiedKeyCommitment, ClaimVoucherAttestation layer role, RequiredNonEmpty context policy, and explicit VoucherNonce replay binding.
 #[test]
 fn verify_emits_signature_byte_free_verification_receipt_with_explicit_nonce_and_zero_entropy() {
     // Arrange
@@ -307,10 +299,6 @@ fn verify_emits_signature_byte_free_verification_receipt_with_explicit_nonce_and
     let calls_before_verify = substitute.snapshot().expect("snapshot").total_call_count;
 
     // Act
-    let capture_guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-        targets: Some(vec![CONCRETE_TELEMETRY_TARGET.to_owned()]),
-        max_records: Some(8),
-    }));
     let receipt = poll_immediate(pin!(concrete.verify(
         build_signature_verify_params(SignatureVerifyParamsOverrides {
             plan_params: Some(verify_plan),
@@ -327,7 +315,6 @@ fn verify_emits_signature_byte_free_verification_receipt_with_explicit_nonce_and
         }),
     )))
     .expect("claim voucher verify must succeed");
-    let captured = capture_guard.finish();
 
     // Assert
     assert_eq!(
@@ -354,25 +341,9 @@ fn verify_emits_signature_byte_free_verification_receipt_with_explicit_nonce_and
         view.replay_binding,
         SignatureReplayBinding::ExplicitVoucherIdentifier(voucher_nonce)
     );
-    assert_eq!(captured.spans.len(), 1);
-    assert_eq!(captured.events.len(), 1);
-    let span = &captured.spans[0];
-    let event = &captured.events[0];
-    assert_eq!(span.name, ML_DSA_87_VERIFY_SPAN_NAME);
-    assert_eq!(span.level, Level::INFO);
-    assert!(span.enter_count >= 1);
-    assert_eq!(span.enter_count, span.exit_count);
-    assert_eq!(event.level, Level::INFO);
-    assert_eq!(event.parent_span_id, Some(span.id));
-    assert_eq!(event.field("outcome"), Some("ok"));
-    assert_eq!(
-        event.field("emitted_form"),
-        Some(SignatureVerificationFormDescriptor::MlDsa87.name())
-    );
-    assert_telemetry_secret_and_vendor_free(&captured, &[]);
 } // verify_emits_signature_byte_free_verification_receipt_with_explicit_nonce_and_zero_entropy
 
-/// Covers: CR-03@v2, BRANCH-VERIFY-CROSS-LAYER-OR-CONTEXT-REFUSED
+/// Covers: CR-03@v2, BRANCH-VERIFY-CROSS-LAYER-OR-CONTEXT-REFUSED@v2
 /// Contract: verify refuses cross-layer signature substitution (ClaimVoucherAttestation and DidRfc9964Profile) and domain contexts below or above declared_context_bounds ahead of cryptographic verification.
 /// Arrange: valid ML-DSA-87 HandshakeAndContent signature alongside ClaimVoucherAttestation and DidRfc9964Profile cross-layer signatures built with build_digital_signature_view and a Verify plan narrowing declared_context_bounds to 16..=32 bytes against 5-byte and 40-byte contexts.
 /// Act: invoke ISignaturePort::verify on all four cases.

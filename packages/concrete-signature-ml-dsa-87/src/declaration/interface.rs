@@ -119,7 +119,7 @@ pub const ML_DSA_87_MAX_MESSAGE_BYTES: usize = MAX_SIGNATURE_MESSAGE_BYTES;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, BRANCH-OPERATION-ENTROPY-SIGN-HEDGED, BRANCH-OPERATION-ENTROPY-VERIFY-DETERMINISTIC, BRANCH-CLOSED-SET-AND-VALUE-ORDER
+/// // Covers: CR-03@v2, BRANCH-OPERATION-ENTROPY-SIGN-HEDGED, BRANCH-OPERATION-ENTROPY-VERIFY-DETERMINISTIC, BRANCH-CLOSED-SET-AND-VALUE-ORDER
 /// // Contract: operation_entropy_requirement selects DeterministicVerification for Verify and 32-byte EntropyIdentifier::Os HedgedRandomnessDraw for Sign, with DeterministicVerification ordered strictly before HedgedRandomnessDraw.
 /// // Arrange: MlDsa87Declaration::new over MlDsa87DeclarationParams {}.
 /// // Act: evaluate operation_entropy_requirement for SignatureOperationKind::Verify and SignatureOperationKind::Sign.
@@ -191,7 +191,7 @@ pub struct MlDsa87DeclarationFromSettingsParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, BRANCH-DECLARATION-CONSTRUCT-AND-FAMILY-PROJECTION, BRANCH-DECLARATION-STATIC-METADATA-AND-FORMS, BRANCH-HOLDER-ENTROPY-DRAW-BOUNDS, BRANCH-SCOPE-INNER-ENTROPY-ADMITTED, BRANCH-CONTEXT-BOUNDS-REQUIRED-NON-EMPTY, BRANCH-CONTEXT-BOUNDS-EMPTY-EXTERNAL-STANDARD, BRANCH-SINGLE-USE-COMMIT-MODE-OUTPUT-EMISSION, BRANCH-COMMITMENT-PREIMAGE-VALID, BRANCH-INTENT-AND-VOUCHER-FORM-MAPPING
+/// // Covers: CR-03@v2, BRANCH-DECLARATION-CONSTRUCT-AND-FAMILY-PROJECTION@v2, BRANCH-DECLARATION-STATIC-METADATA-AND-FORMS, BRANCH-HOLDER-ENTROPY-DRAW-BOUNDS, BRANCH-SCOPE-INNER-ENTROPY-ADMITTED, BRANCH-CONTEXT-BOUNDS-REQUIRED-NON-EMPTY, BRANCH-CONTEXT-BOUNDS-EMPTY-EXTERNAL-STANDARD, BRANCH-SINGLE-USE-COMMIT-MODE-OUTPUT-EMISSION, BRANCH-COMMITMENT-PREIMAGE-VALID, BRANCH-INTENT-AND-VOUCHER-FORM-MAPPING
 /// // Contract: MlDsa87Declaration::new exposes Category 5 ML-DSA-87 static metadata without address derivation or key recovery, narrows enclosing inner entropy declarations strictly to 32..=32 bytes, projects 1..=255 and 0..=0 context bounds, admits OutputEmission, frames 2,614-byte commitment preimages, and maps chain intent and voucher forms.
 /// // Arrange: MlDsa87DeclarationParams {}, a 1..=4,096 Os EntropyDeclaration, and a 2,592-byte public key.
 /// // Act: construct MlDsa87Declaration::new, scope the inner entropy declaration, query context bounds and commit-mode admission, frame the verifying-key commitment preimage, and project EvmEip712 and PqPureMlDsa87 forms.

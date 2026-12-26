@@ -261,12 +261,6 @@ impl Error for MlDsa87SettingsConfigurationRefusal {}
 fn refuse_non_object_document(
     actual_kind: MlDsa87SettingsUnexpectedJsonKind,
 ) -> AdmitMlDsa87SettingsReturn {
-    tracing::warn!(
-        member_identifier = ML_DSA_87_MEMBER_IDENTIFIER.name(),
-        actual_kind = actual_kind.name(),
-        disposition = "non_object_document",
-        "refused non-object ml_dsa_87 settings configuration sub-document"
-    );
     Err(MlDsa87SettingsConfigurationRefusal::NonObjectDocument { actual_kind })
 }
 
@@ -275,7 +269,7 @@ fn refuse_non_object_document(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, BRANCH-SETTINGS-ADMIT-EMPTY-OBJECT
+/// // Covers: CR-03@v2, BRANCH-SETTINGS-ADMIT-EMPTY-OBJECT@v2
 /// // Contract: admit_ml_dsa_87_settings admits an empty JSON object {} and returns the sealed MlDsa87Settings value bound to SignatureIdentifier::MlDsa87.
 /// // Arrange: fieldless AdmitMlDsa87SettingsDeps {} and AdmitMlDsa87SettingsParams {} with empty JSON object {}.
 /// // Act: invoke admit_ml_dsa_87_settings.
@@ -326,10 +320,6 @@ pub fn admit_ml_dsa_87_settings(
             match key_iter.next() {
                 None => {
                     let settings = MlDsa87Settings::new(MlDsa87SettingsParams {});
-                    tracing::debug!(
-                        member_identifier = ML_DSA_87_MEMBER_IDENTIFIER.name(),
-                        "admitted empty-object ml_dsa_87 settings configuration sub-document"
-                    );
                     Ok(AdmitMlDsa87SettingsSuccessReturn { settings })
                 }
                 Some(primary_key) => {
@@ -339,12 +329,6 @@ pub fn admit_ml_dsa_87_settings(
                             primary_key,
                             additional_keys,
                         });
-                    tracing::warn!(
-                        member_identifier = ML_DSA_87_MEMBER_IDENTIFIER.name(),
-                        unexpected_key_count = unexpected_keys.keys().len(),
-                        disposition = "extra_configuration_keys",
-                        "refused ml_dsa_87 settings configuration sub-document with extra keys"
-                    );
                     Err(
                         MlDsa87SettingsConfigurationRefusal::ExtraConfigurationKeys {
                             unexpected_keys,

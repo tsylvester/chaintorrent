@@ -206,12 +206,6 @@ impl MlDsa87Declaration {
                     additional_message_forms: BTreeSet::from(MlDsa87AcceptedMessageForm::ALL),
                 },
             });
-        tracing::debug!(
-            member_identifier = params.settings.member_identifier().name(),
-            inner_entropy_identifier = ML_DSA_87_INNER_ENTROPY_IDENTIFIER.name(),
-            hedged_entropy_bytes = ML_DSA_87_HEDGED_SIGNING_ENTROPY_BYTES,
-            "constructed static ml_dsa_87 member declaration"
-        );
         Self {
             settings: params.settings,
             family_declaration,
@@ -387,24 +381,10 @@ impl MlDsa87Declaration {
         inner_declaration: &EntropyDeclaration,
     ) -> EntropyDeclarationReturn {
         let holder_draw_bounds = self.holder_entropy_draw_bounds()?;
-        let handle_scope = match EntropyHandleScope::try_new(EntropyHandleScopeConstructorParams {
+        let handle_scope = EntropyHandleScope::try_new(EntropyHandleScopeConstructorParams {
             member_draw_bounds: inner_declaration.draw_bounds(),
             holder_draw_bounds,
-        }) {
-            Ok(scope) => scope,
-            Err(error) => {
-                tracing::warn!(
-                    member_identifier = self.member_identifier().name(),
-                    inner_entropy_identifier = inner_declaration.identifier().name(),
-                    allowed_min_bytes = inner_declaration.draw_bounds().min_draw_byte_length(),
-                    allowed_max_bytes = inner_declaration.draw_bounds().max_draw_byte_length(),
-                    requested_bytes = holder_draw_bounds.min_draw_byte_length(),
-                    disposition = "handle_scope_exceeds_bounds",
-                    "refused widening inner entropy declaration beyond member draw bounds"
-                );
-                return Err(error);
-            }
-        };
+        })?;
         inner_declaration.try_with_handle_scope(handle_scope)
     }
 
@@ -476,20 +456,9 @@ impl MlDsa87Declaration {
         &self,
         public_key_bytes: &[u8],
     ) -> KeyCommitmentPreimageReturn {
-        let outcome = self
-            .family_declaration
+        self.family_declaration
             .scheme_id()
-            .frame_commitment_preimage(public_key_bytes);
-        if outcome.is_err() {
-            tracing::warn!(
-                member_identifier = self.member_identifier().name(),
-                expected_bytes = ML_DSA_87_VERIFYING_KEY_BYTES,
-                actual_bytes = public_key_bytes.len(),
-                disposition = "public_key_length_out_of_bounds",
-                "refused verifying-key commitment preimage with out-of-bounds ml_dsa_87 public-key length"
-            );
-        }
-        outcome
+            .frame_commitment_preimage(public_key_bytes)
     }
 
     /// Maps `intent_form` onto its `ML-DSA-87`-admitted explicit-context [`SignatureMessageFormDescriptor`] (`CR-03`).

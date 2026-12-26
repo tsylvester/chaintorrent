@@ -38,7 +38,7 @@ use crate::declaration::{
 };
 use crate::settings::{MlDsa87SettingsParamsOverrides, build_ml_dsa_87_settings};
 
-/// Covers: CR-03, BRANCH-DECLARATION-CONSTRUCT-AND-FAMILY-PROJECTION
+/// Covers: CR-03@v2, BRANCH-DECLARATION-CONSTRUCT-AND-FAMILY-PROJECTION@v2
 /// Contract: MlDsa87Declaration::new and MlDsa87Declaration::from_settings construct identical static declarations over all four ML-DSA-87 signing-key forms and all seven ML-DSA-87 accepted message forms, and settings, family_declaration, and into_family_declaration project or move the stored values.
 /// Arrange: built MlDsa87DeclarationParams, built MlDsa87Settings, and built MlDsa87DeclarationFromSettingsParams.
 /// Act: construct declarations via new, from_settings, and build_ml_dsa_87_declaration, then inspect settings(), family_declaration(), and into_family_declaration().
@@ -107,7 +107,7 @@ fn declaration_constructors_and_family_projections_expose_complete_ml_dsa_87_for
     );
 } // declaration_constructors_and_family_projections_expose_complete_ml_dsa_87_forms
 
-/// Covers: CR-03, BRANCH-DECLARATION-STATIC-METADATA-AND-FORMS
+/// Covers: CR-03@v2, BRANCH-DECLARATION-STATIC-METADATA-AND-FORMS
 /// Contract: MlDsa87Declaration projects Category 5 FIPS 204 ML-DSA-87 scheme identity, 0x0001 wire code, RandomSource collaborator set, SingleSchemeIsolated isolation, PureInProcessTransform effect profile, PQ rotation authority, disabled address derivation and public-key recovery, emitted product forms, exact 4,627-byte signature bounds, and canonical width constants.
 /// Arrange: built MlDsa87Declaration.
 /// Act: query all static identity, capability, emitted-form, and signature-bound accessors alongside exported width constants.
@@ -188,7 +188,7 @@ fn declaration_static_metadata_emitted_forms_and_width_constants_match_fips_204_
     assert_eq!(ML_DSA_87_MAX_MESSAGE_BYTES, 2_097_152);
 } // declaration_static_metadata_emitted_forms_and_width_constants_match_fips_204_category_5
 
-/// Covers: CR-03, BRANCH-OPERATION-ENTROPY-SIGN-HEDGED, BRANCH-OPERATION-ENTROPY-VERIFY-DETERMINISTIC
+/// Covers: CR-03@v2, BRANCH-OPERATION-ENTROPY-SIGN-HEDGED, BRANCH-OPERATION-ENTROPY-VERIFY-DETERMINISTIC
 /// Contract: inner-entropy accessors project fixed EntropyIdentifier::Os and 32-byte MemoryOnly EntropyDraw forms, operation_entropy_requirement(Sign) selects HedgedRandomnessDraw over those exact 32-byte forms, and operation_entropy_requirement(Verify) selects DeterministicVerification.
 /// Arrange: built MlDsa87Declaration alongside SignatureOperationKind::Sign and SignatureOperationKind::Verify.
 /// Act: query inner_entropy_identifier, inner_entropy_plan_params, inner_entropy_input_forms, inner_entropy_output_forms, inner_entropy_secret_form, and operation_entropy_requirement for Sign and Verify.
@@ -290,7 +290,7 @@ fn operation_entropy_requirement_selects_32_byte_os_hedged_draw_for_sign_and_det
     );
 } // operation_entropy_requirement_selects_32_byte_os_hedged_draw_for_sign_and_deterministic_for_verify
 
-/// Covers: CR-03, BRANCH-HOLDER-ENTROPY-DRAW-BOUNDS, BRANCH-SCOPE-INNER-ENTROPY-ADMITTED
+/// Covers: CR-03@v2, BRANCH-HOLDER-ENTROPY-DRAW-BOUNDS, BRANCH-SCOPE-INNER-ENTROPY-ADMITTED
 /// Contract: holder_entropy_draw_bounds returns exact 32..=32 EntropyDrawBounds, and scope_inner_entropy_declaration narrows any inner EntropyDeclaration enclosing 32..=32 strictly to 32..=32 while preserving all declaration metadata.
 /// Arrange: built MlDsa87Declaration, built 32..=32 EntropyDrawBounds, and three built inner EntropyDeclaration cases spanning 1..=4_096, 16..=64, and 32..=32.
 /// Act: evaluate holder_entropy_draw_bounds and evaluate scope_inner_entropy_declaration over each enclosing inner declaration.
@@ -353,7 +353,7 @@ fn holder_entropy_draw_bounds_and_scope_inner_entropy_declaration_narrow_admitte
     }
 } // holder_entropy_draw_bounds_and_scope_inner_entropy_declaration_narrow_admitted_bounds_to_32_bytes
 
-/// Covers: CR-03, BRANCH-SCOPE-INNER-ENTROPY-EXCEEDS-BOUNDS
+/// Covers: CR-03@v2, BRANCH-SCOPE-INNER-ENTROPY-EXCEEDS-BOUNDS@v2
 /// Contract: when inner_declaration.draw_bounds() has min_draw_byte_length() > 32 or max_draw_byte_length() < 32, scope_inner_entropy_declaration refuses widening with HandleScopeExceedsBounds intact.
 /// Arrange: built MlDsa87Declaration, built 32..=32 holder bounds, and two built inner EntropyDeclaration fixtures over 33..=4_096 (min > 32) and 1..=31 (max < 32).
 /// Act: evaluate scope_inner_entropy_declaration for both non-enclosing inner declarations.

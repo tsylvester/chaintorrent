@@ -18,7 +18,7 @@ use crate::declaration::{
     MlDsa87DeclarationFromSettingsParamsOverrides, build_ml_dsa_87_declaration,
 };
 
-/// Covers: CR-03, BRANCH-CONTEXT-BOUNDS-REQUIRED-NON-EMPTY, BRANCH-CONTEXT-BOUNDS-EMPTY-EXTERNAL-STANDARD
+/// Covers: CR-03@v2, BRANCH-CONTEXT-BOUNDS-REQUIRED-NON-EMPTY, BRANCH-CONTEXT-BOUNDS-EMPTY-EXTERNAL-STANDARD
 /// Contract: context_byte_bounds projects 1..=255 for RequiredNonEmpty (admitting b"chaintorrent.claim-voucher.v1" and rejecting 0 and 256) and 0..=0 for EmptyExternalStandard (admitting 0 and rejecting 1).
 /// Arrange: built MlDsa87Declaration with SignatureContextPolicy::RequiredNonEmpty and SignatureContextPolicy::EmptyExternalStandard.
 /// Act: query context_byte_bounds for both closed SignatureContextPolicy variants.
@@ -49,7 +49,7 @@ fn context_byte_bounds_projects_non_empty_1_to_255_and_empty_0_to_0_ranges() {
     assert!(!empty_bounds.contains(1));
 } // context_byte_bounds_projects_non_empty_1_to_255_and_empty_0_to_0_ranges
 
-/// Covers: CR-03, BRANCH-LAYER-AND-MESSAGE-FORM-ADMITTED, BRANCH-LAYER-AND-MESSAGE-FORM-REFUSED
+/// Covers: CR-03@v2, BRANCH-LAYER-AND-MESSAGE-FORM-ADMITTED, BRANCH-LAYER-AND-MESSAGE-FORM-REFUSED
 /// Contract: admits_layer_role admits the seven ML-DSA-87 layer roles and refuses UpstreamIngestAttestation, while admits_message_form admits the seven MlDsa87AcceptedMessageForm descriptors and refuses BaseChainEip712DigestIntent, UpstreamIngestEmptyContext, and UpstreamIngestNonEmptyContext.
 /// Arrange: built MlDsa87Declaration alongside exhaustive 8-row SignatureLayerRole and 10-row SignatureMessageFormDescriptor expectation tables.
 /// Act: evaluate admits_layer_role and admits_message_form across every closed layer role and message form.
@@ -180,7 +180,7 @@ fn admits_layer_role_and_message_form_partition_all_closed_variants_for_ml_dsa_8
     }
 } // admits_layer_role_and_message_form_partition_all_closed_variants_for_ml_dsa_87
 
-/// Covers: CR-03, BRANCH-SIGNING-KEY-WRAPPER-DESCRIPTORS
+/// Covers: CR-03@v2, BRANCH-SIGNING-KEY-WRAPPER-DESCRIPTORS
 /// Contract: signing_key_raw_secret_form and signing_key_single_use_form project CustodyProtected IdentitySigningKey or PostQuantumAnchorKey descriptors across all four MlDsa87SigningKeyForm variants (32 or 4,896 raw bytes; 105 or 4,969 encoded product bytes under SingleUseFormDescriptor::Unscoped).
 /// Arrange: built MlDsa87Declaration and four-row table spanning MlDsa87SigningKeyForm::ALL.
 /// Act: evaluate signing_key_raw_secret_form and signing_key_single_use_form for each closed MlDsa87SigningKeyForm variant.
@@ -266,7 +266,7 @@ fn signing_key_wrapper_descriptors_project_raw_secret_and_unscoped_single_use_fo
     }
 } // signing_key_wrapper_descriptors_project_raw_secret_and_unscoped_single_use_forms
 
-/// Covers: CR-03, BRANCH-SINGLE-USE-COMMIT-MODE-OUTPUT-EMISSION, BRANCH-SINGLE-USE-COMMIT-MODE-REFUSED
+/// Covers: CR-03@v2, BRANCH-SINGLE-USE-COMMIT-MODE-OUTPUT-EMISSION, BRANCH-SINGLE-USE-COMMIT-MODE-REFUSED
 /// Contract: admits_single_use_commit_mode admits SingleUseCommitMode::OutputEmission alone and refuses DurableStoreCustody and HolderAssistedGrantEmission.
 /// Arrange: built MlDsa87Declaration and all three closed SingleUseCommitMode variants.
 /// Act: evaluate admits_single_use_commit_mode on OutputEmission, DurableStoreCustody, and HolderAssistedGrantEmission.
@@ -304,7 +304,7 @@ fn admits_single_use_commit_mode_admits_output_emission_alone_and_refuses_custod
     }
 } // admits_single_use_commit_mode_admits_output_emission_alone_and_refuses_custody_and_grant_modes
 
-/// Covers: CR-03, BRANCH-COMMITMENT-PREIMAGE-VALID, BRANCH-COMMITMENT-PREIMAGE-LENGTH-REFUSED
+/// Covers: CR-03@v2, BRANCH-COMMITMENT-PREIMAGE-VALID, BRANCH-COMMITMENT-PREIMAGE-LENGTH-REFUSED@v2
 /// Contract: frame_verifying_key_commitment_preimage frames an exact 2,592-byte ML-DSA-87 public key into the 2,614-byte b"CT-KEY-COMMIT-V1" || 0x0001 || u32be(2592) || pk preimage and refuses any other byte length with PublicKeyLengthOutOfBounds.
 /// Arrange: built MlDsa87Declaration, a 2,592-byte public-key buffer filled with 0xA5, and out-of-bounds byte slices of lengths 0, 2,591, and 2,593.
 /// Act: evaluate frame_verifying_key_commitment_preimage over the 2,592-byte buffer and over each out-of-bounds slice.
@@ -360,7 +360,7 @@ fn frame_verifying_key_commitment_preimage_frames_2592_byte_key_and_refuses_out_
     }
 } // frame_verifying_key_commitment_preimage_frames_2592_byte_key_and_refuses_out_of_bounds_lengths
 
-/// Covers: CR-03, BRANCH-INTENT-AND-VOUCHER-FORM-MAPPING
+/// Covers: CR-03@v2, BRANCH-INTENT-AND-VOUCHER-FORM-MAPPING
 /// Contract: intent_message_form maps EvmEip712 to BaseChainExplicitContextIntent and PqNativeMlDsa87 to ChainPqNativeIntentNonEmptyContext, while intent_principal_form and voucher_principal_form project EvmBytes20 vs ProtocolBytes64 target-chain principal widths without exposing address derivation.
 /// Arrange: built MlDsa87Declaration alongside SignedIntentFormDescriptor::ALL and ClaimVoucherFormDescriptor::ALL.
 /// Act: evaluate intent_message_form, intent_principal_form, and voucher_principal_form across all closed intent and voucher form variants.

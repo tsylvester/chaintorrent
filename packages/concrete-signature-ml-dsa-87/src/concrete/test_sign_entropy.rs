@@ -1,4 +1,4 @@
-//! Unit tests proving `ISignaturePort::sign` inner `entropy-port` fault/unselected/draw-form handling, `Seed` and `Expanded` signing across `Persistent` and `SingleUse` custody, deterministic `InnerFamilyCall` child-key derivation, and secret-free `tracing` captured via `telemetry_capture::capture::arm` for [`super`] (`CR-03@v2`, `E93`).
+//! Unit tests proving `ISignaturePort::sign` inner `entropy-port` fault/unselected/draw-form handling, `Seed` and `Expanded` signing across `Persistent` and `SingleUse` custody, and deterministic `InnerFamilyCall` child-key derivation for [`super`] (`CR-03@v2`, `E93`).
 
 #![allow(clippy::expect_used)]
 
@@ -49,23 +49,17 @@ use signature_port::port::{
     build_signature_sign_payload, build_signature_verify_input, build_signature_verify_params,
     build_signature_verify_payload,
 };
-use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
-use tracing::Level;
 
 use crate::declaration::{ML_DSA_87_INNER_ENTROPY_DRAW_FORM, ML_DSA_87_SIGNATURE_BYTE_LENGTH};
 use crate::error::{
     MlDsa87Error, MlDsa87ErrorParamsOverrides, MlDsa87ErrorReason, build_ml_dsa_87_error,
 };
 
-use super::test::{
-    CONCRETE_TELEMETRY_TARGET, assert_telemetry_secret_and_vendor_free, build_observed_concrete,
-    encode_hex_pair, poll_immediate,
-};
+use super::test::{build_observed_concrete, poll_immediate};
 use super::{
-    ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL, ML_DSA_87_SIGN_SPAN_NAME, ML_DSA_87_VERIFY_SPAN_NAME,
-    MlDsa87SignatureConcreteConstructorParamsOverrides, MlDsa87SignatureConcreteDepsOverrides,
-    build_ml_dsa_87_contract_keypair_fixtures, build_ml_dsa_87_signature_concrete,
-    build_ml_dsa_87_signature_concrete_deps,
+    ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL, MlDsa87SignatureConcreteConstructorParamsOverrides,
+    MlDsa87SignatureConcreteDepsOverrides, build_ml_dsa_87_contract_keypair_fixtures,
+    build_ml_dsa_87_signature_concrete, build_ml_dsa_87_signature_concrete_deps,
 };
 
 fn assert_sign_entropy_refusal(
@@ -139,7 +133,7 @@ fn call_entropy_returns_corrupt_draw<'a>(
     })))
 }
 
-/// Covers: CR-03@v2, BRANCH-SIGN-INNER-ENTROPY-CALL-FAILED@v2
+/// Covers: CR-03@v2, BRANCH-SIGN-INNER-ENTROPY-CALL-FAILED@v3
 /// Contract: sign preserves inner EntropyError failures (PreEffectFailure from AlwaysUnavailable EntropyPortSubstitute, ValueRefusal from 1..=16-scoped EntropyPortSubstitute, and UnselectedIdentifier from an empty table) unchanged inside MlDsa87ErrorReason::Entropy after passing CT-KEY-COMMIT-V1 commitment verification, maps disposition accurately, preserves nested EntropyError::downcast_member_source, and recovers SingleUseSigningMaterial by move.
 /// Arrange: three concretes wired with an AlwaysUnavailable EntropyPortSubstitute, a 1..=16-scoped EntropyPortSubstitute, and an empty EntropyMemberMap (UnselectedIdentifier), paired with a real ML-DSA-87 seed fixture carrying its canonical CT-KEY-COMMIT-V1 commitment.
 /// Act: invoke ISignaturePort::sign on each concrete with SingleUseSigningMaterial from the real seed fixture.
@@ -313,7 +307,7 @@ fn sign_preserves_inner_entropy_errors_and_unselected_identifier_with_single_use
     }
 } // sign_preserves_inner_entropy_errors_and_unselected_identifier_with_single_use_recovery
 
-/// Covers: CR-03@v2, BRANCH-SIGN-ENTROPY-DRAW-FORM-OR-RECEIPT-REFUSED@v2
+/// Covers: CR-03@v2, BRANCH-SIGN-ENTROPY-DRAW-FORM-OR-RECEIPT-REFUSED@v3
 /// Contract: sign rejects unexpected EntropyDrawFormDescriptor (16B instead of 32B) and corrupt EntropyDrawProduct receipts as PreEffectFailure with UnexpectedEntropyDrawForm / EntropyDeclaration after passing CT-KEY-COMMIT-V1 commitment verification and recovers SingleUseSigningMaterial by move.
 /// Arrange: concrete wired with WrongDrawFormEntropyPort(16) and concrete wired with call_entropy_returns_corrupt_draw, paired with a real ML-DSA-87 seed fixture carrying its canonical CT-KEY-COMMIT-V1 commitment.
 /// Act: invoke ISignaturePort::sign on both concretes with SingleUseSigningMaterial from the real seed fixture.
@@ -438,11 +432,11 @@ fn sign_refuses_unexpected_entropy_draw_form_and_corrupt_draw_receipt() {
     }
 } // sign_refuses_unexpected_entropy_draw_form_and_corrupt_draw_receipt
 
-/// Covers: CR-03@v2, E93, BRANCH-SIGN-SEED-KEY-SUCCESS@v2, BRANCH-SIGN-EXPANDED-KEY-SUCCESS@v2
-/// Contract: sign verifies CT-KEY-COMMIT-V1 cSHAKE256-512 key commitments, draws 32-byte hedged randomness strictly through injected entropy-port under the deterministic InnerFamilyCall child key, signs both 32-byte Seed and 4,896-byte Expanded keys across Persistent and SingleUse custody into verifiable 4,627-byte DigitalSignatureProduct receipts, and emits secret-free tracing::info! events inside ML_DSA_87_SIGN_SPAN_NAME captured solely via telemetry_capture::capture::arm.
+/// Covers: CR-03@v2, E93, BRANCH-SIGN-SEED-KEY-SUCCESS@v3, BRANCH-SIGN-EXPANDED-KEY-SUCCESS@v3
+/// Contract: sign verifies CT-KEY-COMMIT-V1 cSHAKE256-512 key commitments, draws 32-byte hedged randomness strictly through injected entropy-port under the deterministic InnerFamilyCall child key, and signs both 32-byte Seed and 4,896-byte Expanded keys across Persistent and SingleUse custody into verifiable 4,627-byte DigitalSignatureProduct receipts.
 /// Arrange: concrete wired with an observed seeded EntropyPortSubstitute, real ML-DSA-87 Seed and Expanded fixtures, and matching Sign/Verify plans.
-/// Act: arm telemetry_capture::capture::arm targeting CONCRETE_TELEMETRY_TARGET, sign with Seed (SingleUse + Persistent) and Expanded (SingleUse + Persistent), verify each emitted signature, and inspect the substitute's recorded calls and captured telemetry.
-/// Assert: every signature carries DigitalSignatureFormDescriptor::MlDsa87, SignatureSchemeId::MlDsa87, signer_key_commitment matching its fixture verifying key, and 4,627 signature bytes, verifies Ok, records 4 deterministic InnerFamilyCall entropy draws matching StageIdempotencyKey::derive_child, and emits 4 sign spans, 4 verify spans, 4 sign info events, and 4 verify info events linked to their spans while omitting raw secret bytes and vendor names.
+/// Act: sign with Seed (SingleUse + Persistent) and Expanded (SingleUse + Persistent), verify each emitted signature, and inspect the substitute's recorded calls.
+/// Assert: every signature carries DigitalSignatureFormDescriptor::MlDsa87, SignatureSchemeId::MlDsa87, signer_key_commitment matching its fixture verifying key, and 4,627 signature bytes, verifies Ok, and records 4 deterministic InnerFamilyCall entropy draws matching StageIdempotencyKey::derive_child.
 #[test]
 fn sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_custody() {
     // Arrange
@@ -463,10 +457,6 @@ fn sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_cus
     ];
 
     // Act
-    let capture_guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-        targets: Some(vec![CONCRETE_TELEMETRY_TARGET.to_owned()]),
-        max_records: Some(32),
-    }));
     let results: Vec<_> = cases
         .iter()
         .map(|(fixture, single_use, tag)| {
@@ -516,7 +506,6 @@ fn sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_cus
             (sig, ver, fixture.verifying_key.clone(), stage_key)
         })
         .collect();
-    let captured = capture_guard.finish();
 
     // Assert
     let snap = substitute.snapshot().expect("snapshot");
@@ -553,48 +542,4 @@ fn sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_cus
             .expect("derive expected child key");
         assert_eq!(snap.recorded_calls[idx].idempotency_key, expected_child);
     }
-    assert_eq!(captured.spans.len(), 8);
-    assert_eq!(captured.events.len(), 8);
-    let sign_spans: Vec<_> = captured
-        .spans
-        .iter()
-        .filter(|s| s.name == ML_DSA_87_SIGN_SPAN_NAME)
-        .collect();
-    let verify_spans: Vec<_> = captured
-        .spans
-        .iter()
-        .filter(|s| s.name == ML_DSA_87_VERIFY_SPAN_NAME)
-        .collect();
-    assert_eq!(sign_spans.len(), 4);
-    assert_eq!(verify_spans.len(), 4);
-    for span in &captured.spans {
-        assert_eq!(span.level, Level::INFO);
-        assert!(span.enter_count >= 1);
-        assert_eq!(span.enter_count, span.exit_count);
-    }
-    for (op_name, op_spans) in [("sign", &sign_spans), ("verify", &verify_spans)] {
-        let count = captured
-            .events
-            .iter()
-            .filter(|e| {
-                e.level == Level::INFO
-                    && e.field("member_id") == Some("ml_dsa_87")
-                    && e.field("operation") == Some(op_name)
-                    && e.field("outcome") == Some("ok")
-                    && e.parent_span_id
-                        .is_some_and(|id| op_spans.iter().any(|s| s.id == id))
-            })
-            .count();
-        assert_eq!(count, 4, "expected 4 ok INFO events for {op_name}");
-    }
-    let seed_raw_bytes = seed_fixture
-        .signing_key_params
-        .view
-        .signing_key_material
-        .expose_secret_bytes();
-    let (seed_hex_lower, seed_hex_upper) = encode_hex_pair(seed_raw_bytes);
-    assert_telemetry_secret_and_vendor_free(
-        &captured,
-        &[seed_hex_lower.as_str(), seed_hex_upper.as_str()],
-    );
 } // sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_custody

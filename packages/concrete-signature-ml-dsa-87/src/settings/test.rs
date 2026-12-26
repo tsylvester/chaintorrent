@@ -26,7 +26,7 @@ use crate::settings::{
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-03, BRANCH-SETTINGS-ADMIT-EMPTY-OBJECT
+/// Covers: CR-03@v2, BRANCH-SETTINGS-ADMIT-EMPTY-OBJECT@v2
 /// Contract: when payload is an empty JSON object ({}), admit_ml_dsa_87_settings admits the zero-setting MlDsa87Settings value bound to SignatureIdentifier::MlDsa87.
 /// Arrange: built AdmitMlDsa87SettingsDeps, built AdmitMlDsa87SettingsParams, AdmitMlDsa87SettingsFn binding, and built empty JSON object {}.
 /// Act: evaluate admit_ml_dsa_87_settings over the empty JSON object.
@@ -54,7 +54,7 @@ fn admit_ml_dsa_87_settings_admits_empty_json_object() {
     assert_eq!(expected.settings.member_identifier().name(), "ml_dsa_87");
 } // admit_ml_dsa_87_settings_admits_empty_json_object
 
-/// Covers: CR-03, BRANCH-SETTINGS-REFUSE-NON-OBJECT
+/// Covers: CR-03@v2, BRANCH-SETTINGS-REFUSE-NON-OBJECT@v2
 /// Contract: when payload is Null, Bool, Number, String, or Array, admit_ml_dsa_87_settings fails closed with NonObjectDocument carrying the exact MlDsa87SettingsUnexpectedJsonKind without healing into {} or retaining raw payload values.
 /// Arrange: five-row case table spanning Null, Bool(false), Number(87), String("SENSITIVE_STRING_PAYLOAD_7788"), and Array([{}]) with built AdmitMlDsa87SettingsDeps and AdmitMlDsa87SettingsParams.
 /// Act: evaluate admit_ml_dsa_87_settings for each non-object JSON payload.
@@ -117,7 +117,7 @@ fn admit_ml_dsa_87_settings_refuses_every_non_object_json_kind() {
     }
 } // admit_ml_dsa_87_settings_refuses_every_non_object_json_kind
 
-/// Covers: CR-03, BRANCH-SETTINGS-REFUSE-EXTRA-KEYS
+/// Covers: CR-03@v2, BRANCH-SETTINGS-REFUSE-EXTRA-KEYS@v2
 /// Contract: when payload is a non-empty JSON object, admit_ml_dsa_87_settings discards all raw JSON field values and refuses closed with ExtraConfigurationKeys holding the unexpected key names in canonical lexicographic order.
 /// Arrange: JSON object inserting "zeta_timeout", "middle_key_material", and "alpha_context" with secret-like payload text "RAW_SIGNING_SEED_DO_NOT_RETAIN".
 /// Act: evaluate admit_ml_dsa_87_settings over the non-empty JSON object.
@@ -164,7 +164,7 @@ fn admit_ml_dsa_87_settings_refuses_extra_configuration_keys_without_leaking_raw
     assert!(!debug_rendered.contains("RAW_SIGNING_SEED_DO_NOT_RETAIN"));
 } // admit_ml_dsa_87_settings_refuses_extra_configuration_keys_without_leaking_raw_values
 
-/// Covers: CR-03, BRANCH-SETTINGS-REFUSE-NON-OBJECT, BRANCH-SETTINGS-REFUSE-EXTRA-KEYS
+/// Covers: CR-03@v2, BRANCH-SETTINGS-REFUSE-NON-OBJECT@v2, BRANCH-SETTINGS-REFUSE-EXTRA-KEYS@v2
 /// Contract: persisted MlDsa87SettingsFuzzRegressionCase fixtures replay ahead of seeded arb_malformed_ml_dsa_87_settings_value samples, and every replayed or generated malformed settings JSON value is refused closed.
 /// Arrange: built MlDsa87SettingsFuzzRegressionCase fixture, deterministic ChaCha-seeded TestRunner, and arb_malformed_ml_dsa_87_settings_value strategy.
 /// Act: decode and evaluate the persisted regression fixture first, then generate and evaluate 128 seeded malformed serde_json::Value documents.
@@ -263,7 +263,7 @@ fn admit_ml_dsa_87_settings_replays_persisted_fuzz_regression_before_seeded_malf
     assert!(observed_extra_keys);
 } // admit_ml_dsa_87_settings_replays_persisted_fuzz_regression_before_seeded_malformed_proptest
 
-/// Covers: CR-03, BRANCH-SETTINGS-VALUE-CONSTRUCT-AND-MEMBER-ID
+/// Covers: CR-03@v2, BRANCH-SETTINGS-VALUE-CONSTRUCT-AND-MEMBER-ID
 /// Contract: MlDsa87Settings::new constructs the sealed settings value infallibly and member_identifier on MlDsa87Settings and both MlDsa87SettingsConfigurationRefusal variants projects SignatureIdentifier::MlDsa87.
 /// Arrange: built MlDsa87SettingsParams alongside NonObjectDocument and ExtraConfigurationKeys refusal variants.
 /// Act: construct MlDsa87Settings::new and query member_identifier on settings and both refusal variants.
@@ -300,7 +300,7 @@ fn ml_dsa_87_settings_and_refusals_project_member_identifier() {
     assert_eq!(extra_keys_member, SignatureIdentifier::MlDsa87);
 } // ml_dsa_87_settings_and_refusals_project_member_identifier
 
-/// Covers: CR-03, BRANCH-UNEXPECTED-KEYS-CONSTRUCT-AND-PROJECT
+/// Covers: CR-03@v2, BRANCH-UNEXPECTED-KEYS-CONSTRUCT-AND-PROJECT
 /// Contract: UnexpectedConfigurationKeys::new merges primary_key into additional_keys infallibly with deduplication and canonical lexicographic order, and keys() / into_keys() project the non-empty BTreeSet.
 /// Arrange: UnexpectedConfigurationKeysParams with primary_key "omega" overlapping out-of-order additional_keys {"delta", "omega", "alpha"}.
 /// Act: construct UnexpectedConfigurationKeys::new, inspect keys(), and consume into_keys().
@@ -335,7 +335,7 @@ fn unexpected_configuration_keys_deduplicates_and_orders_keys_lexicographically(
     );
 } // unexpected_configuration_keys_deduplicates_and_orders_keys_lexicographically
 
-/// Covers: CR-03, BRANCH-JSON-KIND-SPELLING, BRANCH-JSON-KIND-ADMIT-KNOWN-NAME
+/// Covers: CR-03@v2, BRANCH-JSON-KIND-SPELLING, BRANCH-JSON-KIND-ADMIT-KNOWN-NAME
 /// Contract: every closed variant of MlDsa87SettingsUnexpectedJsonKind has a distinct static lowercase spelling in ALL, and try_from_name / TryFrom<&str> admits each known spelling back to its unique variant.
 /// Arrange: five-row case table pairing Null, Bool, Number, String, and Array with their exact lowercase spellings.
 /// Act: evaluate name(), try_from_name, and TryFrom<&str> across every row and collect spellings into a BTreeSet.
@@ -398,7 +398,7 @@ fn unexpected_json_kind_spellings_and_known_name_admissions_round_trip() {
     assert_eq!(distinct_spellings.len(), 5);
 } // unexpected_json_kind_spellings_and_known_name_admissions_round_trip
 
-/// Covers: CR-03, BRANCH-JSON-KIND-REFUSE-UNKNOWN-NAME
+/// Covers: CR-03@v2, BRANCH-JSON-KIND-REFUSE-UNKNOWN-NAME
 /// Contract: boundary names absent from MlDsa87SettingsUnexpectedJsonKind::ALL — including "object", uppercase text, whitespace-padded text, and empty text — are refused with UnknownUnexpectedJsonKindNameError preserving unrecognized_name.
 /// Arrange: five-row case table spanning "object", "", "NULL", "integer", and " null ".
 /// Act: evaluate MlDsa87SettingsUnexpectedJsonKind::try_from_name, TryFrom<&str>, UnknownUnexpectedJsonKindNameError::new, and unrecognized_name() across each case.
@@ -461,7 +461,7 @@ fn unexpected_json_kind_refuses_object_and_unrecognized_names() {
     }
 } // unexpected_json_kind_refuses_object_and_unrecognized_names
 
-/// Covers: CR-03, BRANCH-CLOSED-SET-AND-VALUE-ORDER
+/// Covers: CR-03@v2, BRANCH-CLOSED-SET-AND-VALUE-ORDER
 /// Contract: derived PartialOrd and Ord order MlDsa87SettingsUnexpectedJsonKind strictly in ALL declaration order (Null < Bool < Number < String < Array) and order every ordered settings struct by its declared fields in declared order.
 /// Arrange: out-of-order MlDsa87SettingsUnexpectedJsonKind variants and single-field variations across UnknownUnexpectedJsonKindNameErrorParams, MlDsa87SettingsParams, MlDsa87Settings, UnexpectedConfigurationKeysParams, UnexpectedConfigurationKeys, AdmitMlDsa87SettingsDeps, AdmitMlDsa87SettingsParams, AdmitMlDsa87SettingsSuccessReturn, and MlDsa87SettingsFuzzRegressionCase.
 /// Act: compare pairs through PartialOrd / Ord and collect values into BTreeSet instances.

@@ -22,7 +22,6 @@ use signature_port::error::{
 use signature_port::port::{
     SignatureVerifyFuture, SignatureVerifyInput, SignatureVerifyParams, SignatureVerifyPayload,
 };
-use tracing::Instrument;
 
 use crate::declaration::{
     ML_DSA_87_SCHEME_ID, ML_DSA_87_SIGNATURE_BYTE_LENGTH, ML_DSA_87_VERIFYING_KEY_BYTES,
@@ -35,10 +34,6 @@ use crate::error::{
 use super::interface::{
     InternalMlDsa87CryptographicVerifyOk, InternalMlDsa87CryptographicVerifyReturn,
     InternalMlDsa87VerifyProductReturn, MlDsa87SignatureConcrete,
-};
-use super::telemetry::{
-    TelemetryTimer, VerifyTelemetryContext, build_verify_span, emit_verify_err_event,
-    emit_verify_ok_event,
 };
 
 const fn map_verify_refusal_slot(
@@ -302,81 +297,51 @@ pub(super) fn execute_verify<'a>(
     params: SignatureVerifyParams,
     payload: SignatureVerifyPayload,
 ) -> SignatureVerifyFuture<'a> {
-    let span = build_verify_span(
-        &payload.idempotency_key,
-        concrete.member_identifier(),
-        params.plan_params.layer_role(),
-    );
-    Box::pin(
-        async move {
-            let timer = TelemetryTimer::start();
-            let SignatureVerifyPayload {
-                idempotency_key,
-                input,
-            } = payload;
-            let verifying_key_form = input.verifying_key.form_descriptor();
-            let message_form = input.message.form_descriptor();
-            let signature_form = input.signature.form_descriptor();
-            let verify_input_forms = SignatureVerifyInputForms {
-                verifying_key_form,
-                message_form,
-                signature_form,
-            };
-            let telemetry_ctx = VerifyTelemetryContext {
+    Box::pin(async move {
+        let SignatureVerifyPayload {
+            idempotency_key,
+            input,
+        } = payload;
+        let verifying_key_form = input.verifying_key.form_descriptor();
+        let message_form = input.message.form_descriptor();
+        let signature_form = input.signature.form_descriptor();
+        let verify_input_forms = SignatureVerifyInputForms {
+            verifying_key_form,
+            message_form,
+            signature_form,
+        };
+
+        if let Err(refusal) = accept_signature_forms(
+            &SignatureAcceptanceDeps {},
+            SignatureAcceptanceParams {
+                declaration: concrete.declaration.family_declaration().clone(),
+                plan_params: params.plan_params.clone(),
+                collaborator_set: concrete.declaration.collaborator_set(),
+            },
+            SignatureAcceptancePayload {
+                input_forms: SignatureInputForms::Verify(verify_input_forms),
+                protocol_binding: None,
+                provenance: None,
+            },
+        ) {
+            let expected_slot = map_verify_refusal_slot(&refusal);
+            return Err(SignatureError::new(SignatureErrorParams {
                 member_identifier: concrete.member_identifier(),
-                layer_role: params.plan_params.layer_role(),
-                verifying_key_form,
-                message_form,
-                signature_form,
-            };
-
-            if let Err(refusal) = accept_signature_forms(
-                &SignatureAcceptanceDeps {},
-                SignatureAcceptanceParams {
-                    declaration: concrete.declaration.family_declaration().clone(),
-                    plan_params: params.plan_params.clone(),
-                    collaborator_set: concrete.declaration.collaborator_set(),
+                stage_idempotency_key: Some(idempotency_key),
+                classification: SignatureErrorClassification::Verify {
+                    disposition: SignatureDisposition::ValueRefusal,
+                    cause: SignatureVerifyCause::ReceiptFormRefusal { expected_slot },
                 },
-                SignatureAcceptancePayload {
-                    input_forms: SignatureInputForms::Verify(verify_input_forms),
-                    protocol_binding: None,
-                    provenance: None,
-                },
-            ) {
-                let expected_slot = map_verify_refusal_slot(&refusal);
-                let sig_err = SignatureError::new(SignatureErrorParams {
-                    member_identifier: concrete.member_identifier(),
-                    stage_idempotency_key: Some(idempotency_key),
-                    classification: SignatureErrorClassification::Verify {
-                        disposition: SignatureDisposition::ValueRefusal,
-                        cause: SignatureVerifyCause::ReceiptFormRefusal { expected_slot },
-                    },
-                });
-                emit_verify_err_event(&telemetry_ctx, &sig_err, timer.elapsed_micros());
-                return Err(sig_err);
-            }
-
-            match verify_after_pre_decode(concrete, &params, verify_input_forms, &input) {
-                Ok(receipt) => {
-                    emit_verify_ok_event(
-                        &telemetry_ctx,
-                        receipt.form_descriptor(),
-                        timer.elapsed_micros(),
-                    );
-                    Ok(receipt)
-                }
-                Err(member_err) => {
-                    let sig_err = member_err.into_verify_signature_error(
-                        MlDsa87VerifyErrorConversionParams {
-                            declaration: &concrete.declaration,
-                            stage_idempotency_key: Some(idempotency_key),
-                        },
-                    );
-                    emit_verify_err_event(&telemetry_ctx, &sig_err, timer.elapsed_micros());
-                    Err(sig_err)
-                }
-            }
+            }));
         }
-        .instrument(span),
-    )
+
+        verify_after_pre_decode(concrete, &params, verify_input_forms, &input).map_err(
+            |member_err| {
+                member_err.into_verify_signature_error(MlDsa87VerifyErrorConversionParams {
+                    declaration: &concrete.declaration,
+                    stage_idempotency_key: Some(idempotency_key),
+                })
+            },
+        )
+    })
 }

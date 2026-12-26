@@ -19,7 +19,7 @@ use crate::declaration::{
     build_ml_dsa_87_declaration_from_settings_params, build_ml_dsa_87_declaration_params,
 };
 
-/// Covers: CR-03, BRANCH-CLOSED-SET-AND-VALUE-ORDER
+/// Covers: CR-03@v2, BRANCH-CLOSED-SET-AND-VALUE-ORDER
 /// Contract: derived PartialOrd and Ord order MlDsa87OperationEntropyRequirement::DeterministicVerification strictly before HedgedRandomnessDraw, order HedgedRandomnessDraw single-field variations by declared field order, and order MlDsa87DeclarationParams, MlDsa87DeclarationFromSettingsParams, and MlDsa87Declaration deterministically in BTreeSet.
 /// Arrange: DeterministicVerification, baseline 32-byte HedgedRandomnessDraw, single-field HedgedRandomnessDraw variations across plan_params, expected_input_forms, expected_output_forms, and secret_form, and built MlDsa87DeclarationParams, MlDsa87DeclarationFromSettingsParams, and MlDsa87Declaration pairs.
 /// Act: compare variant and single-field pairs with cmp and partial_cmp and collect reverse/duplicate sequences into BTreeSet instances.

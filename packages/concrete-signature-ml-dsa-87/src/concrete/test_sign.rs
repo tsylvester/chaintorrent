@@ -36,8 +36,6 @@ use signature_port::port::{
     SignatureSignPayloadOverrides, build_signature_sign_input, build_signature_sign_params,
     build_signature_sign_payload,
 };
-use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
-use tracing::Level;
 
 use crate::declaration::{
     ML_DSA_87_EXPANDED_PRIVATE_KEY_BYTES, ML_DSA_87_KEY_USAGE_ISOLATION, ML_DSA_87_SCHEME_ID,
@@ -47,11 +45,8 @@ use crate::error::{
     build_ml_dsa_87_error,
 };
 
-use super::test::{
-    CONCRETE_TELEMETRY_TARGET, assert_telemetry_secret_and_vendor_free, build_observed_concrete,
-    poll_immediate,
-};
-use super::{ML_DSA_87_SIGN_SPAN_NAME, build_ml_dsa_87_contract_keypair_fixtures};
+use super::build_ml_dsa_87_contract_keypair_fixtures;
+use super::test::{build_observed_concrete, poll_immediate};
 
 fn assert_sign_member_refusal(
     mut err: SignatureError,
@@ -71,11 +66,11 @@ fn assert_sign_member_refusal(
     err
 }
 
-/// Covers: CR-03@v2, BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED@v2
-/// Contract: sign refuses disallowed operation/key/message receipt forms ahead of decode_receipt and entropy-port invocation, maps message vs signing-key slots exhaustively, recovers SingleUseSigningMaterial by move, and emits a secret-free warn event in ML_DSA_87_SIGN_SPAN_NAME captured solely via telemetry_capture::capture::arm.
+/// Covers: CR-03@v2, BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED@v3
+/// Contract: sign refuses disallowed operation/key/message receipt forms ahead of decode_receipt and entropy-port invocation, maps message vs signing-key slots exhaustively, and recovers SingleUseSigningMaterial by move.
 /// Arrange: concrete wired with an observed EntropyPortSubstitute, foreign Ed25519 single-use key, mismatched DidRfc9964EmptyContext message, and Verify-operation plan.
-/// Act: arm telemetry_capture::capture::arm targeting CONCRETE_TELEMETRY_TARGET and invoke ISignaturePort::sign across foreign signing key, mismatched message form, and Verify plan.
-/// Assert: each refusal equals the whole expected outer SignatureError (ValueRefusal, exact ReceiptFormRefusal slot, stage_idempotency_key, unconsumed SingleUseSigningMaterial), yields the exact SingleUseSigningMaterial by constant-time equality on extraction, makes zero entropy calls, and records three ML_DSA_87_SIGN_SPAN_NAME spans with three parent-linked secret-free warn events.
+/// Act: invoke ISignaturePort::sign across foreign signing key, mismatched message form, and Verify plan.
+/// Assert: each refusal equals the whole expected outer SignatureError (ValueRefusal, exact ReceiptFormRefusal slot, stage_idempotency_key, unconsumed SingleUseSigningMaterial), yields the exact SingleUseSigningMaterial by constant-time equality on extraction, and makes zero entropy calls.
 #[test]
 fn sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recovery() {
     // Arrange
@@ -98,7 +93,7 @@ fn sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recove
     let default_key_overrides = SigningKeyConstructorParamsOverrides::default();
     let cases = [
         (
-            "BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED@v2:foreign-signing-key",
+            "BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED@v3:foreign-signing-key",
             1_u8,
             None,
             foreign_key_overrides,
@@ -106,7 +101,7 @@ fn sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recove
             SignatureSignInputSlot::SigningKey,
         ),
         (
-            "BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED@v2:mismatched-message",
+            "BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED@v3:mismatched-message",
             2_u8,
             None,
             default_key_overrides.clone(),
@@ -114,7 +109,7 @@ fn sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recove
             SignatureSignInputSlot::MessageTranscript,
         ),
         (
-            "BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED@v2:verify-operation-plan",
+            "BRANCH-SIGN-PRE-DECODE-RECEIPT-FORM-REFUSED@v3:verify-operation-plan",
             3_u8,
             Some(verify_plan),
             default_key_overrides,
@@ -124,10 +119,6 @@ fn sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recove
     ];
 
     // Act
-    let capture_guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-        targets: Some(vec![CONCRETE_TELEMETRY_TARGET.to_owned()]),
-        max_records: Some(16),
-    }));
     let actual_outcomes: Vec<_> = cases
         .into_iter()
         .map(
@@ -156,7 +147,6 @@ fn sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recove
             },
         )
         .collect();
-    let captured = capture_guard.finish();
 
     // Assert
     assert_eq!(substitute.snapshot().expect("snapshot").total_call_count, 0);
@@ -181,25 +171,9 @@ fn sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recove
             "{case_name}"
         );
     }
-    assert_eq!(captured.spans.len(), 3);
-    assert_eq!(captured.events.len(), 3);
-    for (span, event) in captured.spans.iter().zip(captured.events.iter()) {
-        assert_eq!(span.name, ML_DSA_87_SIGN_SPAN_NAME);
-        assert_eq!(span.level, Level::INFO);
-        assert!(span.enter_count >= 1);
-        assert_eq!(span.enter_count, span.exit_count);
-        assert_eq!(span.field("member_id"), Some("ml_dsa_87"));
-        assert_eq!(span.field("operation"), Some("sign"));
-        assert_eq!(event.level, Level::WARN);
-        assert_eq!(event.parent_span_id, Some(span.id));
-        assert_eq!(event.field("outcome"), Some("err"));
-        assert_eq!(event.field("disposition"), Some("value_refusal"));
-        assert_eq!(event.field("refusal_detail"), Some("receipt_form_refusal"));
-    }
-    assert_telemetry_secret_and_vendor_free(&captured, &[]);
 } // sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recovery
 
-/// Covers: CR-03@v2, BRANCH-SIGN-RECEIPT-DECODE-FAILED
+/// Covers: CR-03@v2, BRANCH-SIGN-RECEIPT-DECODE-FAILED@v2
 /// Contract: sign wraps malformed message or signing-key receipt decoding errors intact inside MlDsa87ErrorReason::SignatureDeclaration without calling entropy-port and recovers SingleUseSigningMaterial by move.
 /// Arrange: concrete with observed EntropyPortSubstitute, valid ML-DSA-87 single-use seed key, and a malformed SignatureMessageProduct under accepted HandshakeAndContentNonEmptyContext descriptor.
 /// Act: invoke ISignaturePort::sign over the malformed message product.
@@ -269,7 +243,7 @@ fn sign_wraps_receipt_decode_failure_and_recovers_single_use_material() {
     assert_eq!(substitute.snapshot().expect("snapshot").total_call_count, 0);
 } // sign_wraps_receipt_decode_failure_and_recovers_single_use_material
 
-/// Covers: CR-03@v2, BRANCH-SIGN-POST-DECODE-PROVENANCE-REFUSED
+/// Covers: CR-03@v2, BRANCH-SIGN-POST-DECODE-PROVENANCE-REFUSED@v2
 /// Contract: sign enforces post-decode accept_signature_forms S40 disallowed_component_commitments exclusion ahead of entropy-port invocation and recovers SingleUseSigningMaterial by move.
 /// Arrange: concrete with observed EntropyPortSubstitute, valid ML-DSA-87 seed fixture, and Sign stage plan listing the fixture's public_key_commitment in disallowed_component_commitments.
 /// Act: invoke ISignaturePort::sign.
@@ -336,7 +310,7 @@ fn sign_refuses_s40_disallowed_component_commitment_post_decode() {
     assert_eq!(substitute.snapshot().expect("snapshot").total_call_count, 0);
 } // sign_refuses_s40_disallowed_component_commitment_post_decode
 
-/// Covers: CR-03@v2, BRANCH-SIGN-DOMAIN-CONTEXT-BOUNDS-REFUSED
+/// Covers: CR-03@v2, BRANCH-SIGN-DOMAIN-CONTEXT-BOUNDS-REFUSED@v2
 /// Contract: sign refuses messages whose domain_context length lies outside declared_context_bounds ahead of entropy-port invocation with DomainContextLengthOutOfBounds and recovers SingleUseSigningMaterial by move.
 /// Arrange: concrete with observed EntropyPortSubstitute, stage plan narrowing declared_context_bounds to 8..=16 bytes, and valid message carrying a 4-byte domain context.
 /// Act: invoke ISignaturePort::sign.
@@ -412,7 +386,7 @@ fn sign_refuses_domain_context_outside_declared_bounds() {
     assert_eq!(substitute.snapshot().expect("snapshot").total_call_count, 0);
 } // sign_refuses_domain_context_outside_declared_bounds
 
-/// Covers: CR-03@v2, BRANCH-SIGN-MALFORMED-EXPANDED-KEY-REFUSED
+/// Covers: CR-03@v2, BRANCH-SIGN-MALFORMED-EXPANDED-KEY-REFUSED@v2
 /// Contract: sign rejects a 4,896-byte expanded signing key with out-of-range s1/s2 coefficients as MalformedExpandedSigningKey with zero vendor error leakage, zero inner entropy-port calls, and intact SingleUseSigningMaterial recovery.
 /// Arrange: concrete with observed EntropyPortSubstitute and a 4,896-byte MlDsa87IdentityExpanded SingleUseSigningMaterial filled with 0xFF (setting 3-bit s1/s2 coefficients to 7 > 2*eta = 4).
 /// Act: invoke ISignaturePort::sign.

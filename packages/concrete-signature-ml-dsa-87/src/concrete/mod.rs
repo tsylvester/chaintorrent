@@ -136,7 +136,6 @@ mod interface;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
 mod sign;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -177,9 +176,9 @@ use crate::settings::{ML_DSA_87_MEMBER_IDENTIFIER, MlDsa87Settings};
 
 use self::interface::InternalMlDsa87KeyCommitmentReturn;
 pub use self::interface::{
-    ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL, ML_DSA_87_SIGN_SPAN_NAME, ML_DSA_87_VERIFY_SPAN_NAME,
-    MlDsa87SignatureConcrete, MlDsa87SignatureConcreteConstructorParams,
-    MlDsa87SignatureConcreteDeps, MlDsa87SignatureConcreteReturn,
+    ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL, MlDsa87SignatureConcrete,
+    MlDsa87SignatureConcreteConstructorParams, MlDsa87SignatureConcreteDeps,
+    MlDsa87SignatureConcreteReturn,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
