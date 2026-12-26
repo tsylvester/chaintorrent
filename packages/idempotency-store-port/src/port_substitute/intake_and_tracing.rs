@@ -1,6 +1,4 @@
-//! Pre-custody intake acceptance, outer-edge fault helpers, and direct workspace `tracing` instrumentation for [`super`].
-
-use boundary_wrappers::idempotency_primitives::{ObservedSettlementFactKind, StageIdempotencyKey};
+//! Pre-custody intake acceptance and outer-edge fault helpers for [`super`].
 
 use crate::acceptance::{
     IdempotencyStoreAcceptanceDeps, IdempotencyStoreAcceptanceParams,
@@ -20,32 +18,13 @@ use crate::error::{
     PreCustodyMemberErrorParams, PreCustodyReceiptRefusalErrorParams, PreCustodyRefusalErrorParams,
     ReceiptFormRefusalContext, ScopedReceiptFormRefusalParams,
 };
-use crate::port::{IdempotencyStoreInput, SagaCheckpointTransition};
+use crate::port::IdempotencyStoreInput;
 
 use super::interface::IdempotencyStoreSubstituteMemberError;
 
 pub(super) use super::intake_validation::{
     custody_slot_conforms_to_receipt, validate_envelope_and_receipts,
 };
-
-pub(super) fn extract_payload_run_key(
-    input: &IdempotencyStoreInput,
-) -> Option<StageIdempotencyKey> {
-    match input {
-        IdempotencyStoreInput::AcquireStageLease(req) => Some(req.stage_key),
-        IdempotencyStoreInput::ResumeStageByKey(req) => Some(req.stage_key),
-        IdempotencyStoreInput::RenewStageLease(req) => Some(req.stage_key),
-        IdempotencyStoreInput::SettleStageOutcome(req) => Some(req.outcome_record.stage_key()),
-        IdempotencyStoreInput::ClaimSingleUseOutputs(req) => Some(req.stage_key),
-        IdempotencyStoreInput::CheckpointSagaRun(req) => match &req.transition {
-            SagaCheckpointTransition::InitialGrant(record)
-            | SagaCheckpointTransition::FencedUpdate(record) => Some(record.run_key()),
-            SagaCheckpointTransition::ReclaimLapsed { run_key } => Some(*run_key),
-        },
-        IdempotencyStoreInput::ListLapsedRecords(req) => req.resume_after_key,
-        IdempotencyStoreInput::PurgeExpiredRecords(_) => None,
-    }
-}
 
 pub(super) fn extract_unconsumed_single_use_slots(
     input: IdempotencyStoreInput,
@@ -62,117 +41,6 @@ pub(super) fn extract_unconsumed_single_use_slots(
     }
 }
 
-pub(super) fn emit_error_outcome_event(error: &IdempotencyStoreError) {
-    let summary = error.instrumentation_summary();
-    tracing::warn!(
-        duration_millis = 0_u64,
-        operation = summary.operation_kind.name(),
-        member_identifier = summary
-            .member_identifier
-            .map_or("none", IdempotencyStoreIdentifier::name),
-        disposition = summary.disposition.name(),
-        cause_kind = summary.cause_kind.name(),
-        refusal_kind = summary
-            .refusal_kind
-            .map_or("none", crate::error::IdempotencyStoreRefusalKind::name),
-        rejected_slot = summary
-            .rejected_slot
-            .map_or("none", crate::error::IdempotencyStoreSlotKind::name),
-        replayed_fact_kind = summary
-            .replayed_fact_kind
-            .map_or("none", ObservedSettlementFactKind::name),
-        deduplication_conflict = ?summary.deduplication_conflict,
-        unconsumed_slot_count = summary.unconsumed_slots.len(),
-        unconsumed_slots = ?summary.unconsumed_slots,
-        has_unconsumed_single_use = error.has_unconsumed_single_use_inputs(),
-        "idempotency_store_substitute_outcome_error"
-    );
-}
-
-pub(super) fn emit_success_outcome_event(output_form: &IdempotencyStoreOutputForm) {
-    tracing::debug!(
-        duration_millis = 0_u64,
-        operation = output_form.operation_kind().name(),
-        namespace = output_form.namespace().as_str(),
-        "idempotency_store_substitute_outcome_ok"
-    );
-}
-
-pub(super) fn emit_setting_event(
-    setting: &'static str,
-    operation_kind: IdempotencyStoreOperationKind,
-) {
-    tracing::debug!(
-        setting = setting,
-        operation = operation_kind.name(),
-        "idempotency_store_substitute_setting_observed"
-    );
-}
-
-pub(super) fn emit_acceptance_setting_event(refusal: &IdempotencyStoreCompositionRefusal) {
-    match refusal {
-        IdempotencyStoreCompositionRefusal::LeaseDurationOutsideMemberBounds { .. } => {
-            tracing::warn!(
-                setting = "timing_policy.lease_duration_millis",
-                "idempotency_store_substitute_setting_bound_reached"
-            );
-        }
-        IdempotencyStoreCompositionRefusal::RetentionDurationOutsideMemberBounds { .. } => {
-            tracing::warn!(
-                setting = "timing_policy.retention_duration_millis",
-                "idempotency_store_substitute_setting_bound_reached"
-            );
-        }
-        IdempotencyStoreCompositionRefusal::ScanBatchCountOutOfBounds { .. } => {
-            tracing::warn!(
-                setting = "declaration.max_scan_batch_records",
-                "idempotency_store_substitute_setting_bound_reached"
-            );
-        }
-        IdempotencyStoreCompositionRefusal::FingerprintSlotCountOutOfBounds { .. } => {
-            tracing::warn!(
-                setting = "declaration.max_fingerprint_slots",
-                "idempotency_store_substitute_setting_bound_reached"
-            );
-        }
-        IdempotencyStoreCompositionRefusal::CustodySlotCountOutOfBounds { .. } => {
-            tracing::warn!(
-                setting = "declaration.max_single_use_custody_slots",
-                "idempotency_store_substitute_setting_bound_reached"
-            );
-        }
-        IdempotencyStoreCompositionRefusal::SagaStageCountExceedsMemberCeiling { .. } => {
-            tracing::warn!(
-                setting = "declaration.max_saga_compensable_stages",
-                "idempotency_store_substitute_setting_bound_reached"
-            );
-        }
-        IdempotencyStoreCompositionRefusal::UnsupportedTableForHolder { .. }
-        | IdempotencyStoreCompositionRefusal::UnsupportedOperationForHolder { .. }
-        | IdempotencyStoreCompositionRefusal::OperationNotAdmittedForHolder { .. }
-        | IdempotencyStoreCompositionRefusal::TableNotAdmittedForHolder { .. }
-        | IdempotencyStoreCompositionRefusal::TargetTableSlotMismatch { .. }
-        | IdempotencyStoreCompositionRefusal::ScopeKindNotAdmittedByTable { .. }
-        | IdempotencyStoreCompositionRefusal::OperationFormSlotMismatch { .. }
-        | IdempotencyStoreCompositionRefusal::InputFormSlotDescriptorMismatch { .. }
-        | IdempotencyStoreCompositionRefusal::PublicFingerprintCeilingOutOfBounds { .. }
-        | IdempotencyStoreCompositionRefusal::SecretSlotByteLengthOutOfBounds { .. }
-        | IdempotencyStoreCompositionRefusal::SingleUseSlotByteLengthOutOfBounds { .. }
-        | IdempotencyStoreCompositionRefusal::MemoryOnlySecretCustodyForbidden { .. }
-        | IdempotencyStoreCompositionRefusal::IssuanceCustodyIdentityScopeMismatch { .. }
-        | IdempotencyStoreCompositionRefusal::RawCustodySingleUseScopeMismatch { .. }
-        | IdempotencyStoreCompositionRefusal::CrossChainCustodyPrincipalMismatch { .. }
-        | IdempotencyStoreCompositionRefusal::NonAuthoritativeRotationDeduplicationScheme {
-            ..
-        }
-        | IdempotencyStoreCompositionRefusal::ArtifactCommitmentSchemeMismatch { .. }
-        | IdempotencyStoreCompositionRefusal::DeduplicationReplayKeyingModeMismatch { .. }
-        | IdempotencyStoreCompositionRefusal::DeduplicationPrincipalFormMismatch { .. }
-        | IdempotencyStoreCompositionRefusal::DeploymentSettlementTierInsufficient { .. }
-        | IdempotencyStoreCompositionRefusal::ObservedSettlementFactDisallowed { .. } => {}
-    }
-}
-
 pub(super) fn pre_custody_member_err(
     disposition: IdempotencyStorePreCustodyDisposition,
     operation_kind: IdempotencyStoreOperationKind,
@@ -180,15 +48,13 @@ pub(super) fn pre_custody_member_err(
     member_error: IdempotencyStoreSubstituteMemberError,
     unconsumed_single_use_slots: Vec<SingleUseCustodySlot>,
 ) -> IdempotencyStoreError {
-    let err = IdempotencyStoreError::from_pre_custody_member(PreCustodyMemberErrorParams {
+    IdempotencyStoreError::from_pre_custody_member(PreCustodyMemberErrorParams {
         disposition,
         operation_kind,
         member_identifier: Some(member_identifier),
         source: Box::new(member_error),
         unconsumed_single_use_slots,
-    });
-    emit_error_outcome_event(&err);
-    err
+    })
 }
 
 pub(super) fn post_custody_member_err(
@@ -197,14 +63,12 @@ pub(super) fn post_custody_member_err(
     member_identifier: IdempotencyStoreIdentifier,
     member_error: IdempotencyStoreSubstituteMemberError,
 ) -> IdempotencyStoreError {
-    let err = IdempotencyStoreError::from_post_custody_member(PostCustodyMemberErrorParams {
+    IdempotencyStoreError::from_post_custody_member(PostCustodyMemberErrorParams {
         disposition,
         operation_kind,
         member_identifier: Some(member_identifier),
         source: Box::new(member_error),
-    });
-    emit_error_outcome_event(&err);
-    err
+    })
 }
 
 pub(super) fn pre_custody_receipt_err(
@@ -213,21 +77,17 @@ pub(super) fn pre_custody_receipt_err(
     declaration_error: Option<IdempotencyStoreDeclarationError>,
     unconsumed_single_use_slots: Vec<SingleUseCustodySlot>,
 ) -> IdempotencyStoreError {
-    let err = IdempotencyStoreError::from_pre_custody_receipt_refusal(
-        PreCustodyReceiptRefusalErrorParams {
-            disposition: IdempotencyStorePreCustodyDisposition::ValueRefusal,
-            member_identifier: Some(member_identifier),
-            receipt_refusal: ReceiptFormRefusalContext::from_scoped_slot(
-                ScopedReceiptFormRefusalParams {
-                    target,
-                    declaration_error,
-                },
-            ),
-            unconsumed_single_use_slots,
-        },
-    );
-    emit_error_outcome_event(&err);
-    err
+    IdempotencyStoreError::from_pre_custody_receipt_refusal(PreCustodyReceiptRefusalErrorParams {
+        disposition: IdempotencyStorePreCustodyDisposition::ValueRefusal,
+        member_identifier: Some(member_identifier),
+        receipt_refusal: ReceiptFormRefusalContext::from_scoped_slot(
+            ScopedReceiptFormRefusalParams {
+                target,
+                declaration_error,
+            },
+        ),
+        unconsumed_single_use_slots,
+    })
 }
 
 pub(super) fn pre_custody_refusal_err(
@@ -236,15 +96,13 @@ pub(super) fn pre_custody_refusal_err(
     refusal: IdempotencyStorePreCustodyRefusal,
     unconsumed_single_use_slots: Vec<SingleUseCustodySlot>,
 ) -> IdempotencyStoreError {
-    let err = IdempotencyStoreError::from_pre_custody_refusal(PreCustodyRefusalErrorParams {
+    IdempotencyStoreError::from_pre_custody_refusal(PreCustodyRefusalErrorParams {
         disposition: IdempotencyStorePreCustodyDisposition::ValueRefusal,
         operation_kind,
         member_identifier: Some(member_identifier),
         refusal,
         unconsumed_single_use_slots,
-    });
-    emit_error_outcome_event(&err);
-    err
+    })
 }
 
 fn operation_slots_from_input_form(
@@ -368,48 +226,6 @@ const fn stage_slot_or_universal(
     }
 }
 
-fn emit_reached_bound_setting_events(
-    declaration: &IdempotencyStoreDeclaration,
-    input_form: &IdempotencyStoreInputForm,
-) {
-    let operation_kind = input_form.operation_kind();
-    match input_form {
-        IdempotencyStoreInputForm::AcquireStageLease {
-            fingerprint_slots,
-            custody_slots,
-            ..
-        } => {
-            if fingerprint_slots.len() >= declaration.max_fingerprint_slots() {
-                emit_setting_event("declaration.max_fingerprint_slots", operation_kind);
-            }
-            if custody_slots.len() >= declaration.max_single_use_custody_slots() {
-                emit_setting_event("declaration.max_single_use_custody_slots", operation_kind);
-            }
-        }
-        IdempotencyStoreInputForm::ClaimSingleUseOutputs {
-            claimed_output_slots,
-            ..
-        } => {
-            if claimed_output_slots.len() >= declaration.max_single_use_custody_slots() {
-                emit_setting_event("declaration.max_single_use_custody_slots", operation_kind);
-            }
-        }
-        IdempotencyStoreInputForm::CheckpointSagaRun {
-            compensable_stage_count,
-            ..
-        } => {
-            if *compensable_stage_count >= declaration.max_saga_compensable_stages() {
-                emit_setting_event("declaration.max_saga_compensable_stages", operation_kind);
-            }
-        }
-        IdempotencyStoreInputForm::ResumeStageByKey { .. }
-        | IdempotencyStoreInputForm::RenewStageLease { .. }
-        | IdempotencyStoreInputForm::SettleStageOutcome { .. }
-        | IdempotencyStoreInputForm::ListLapsedRecords { .. }
-        | IdempotencyStoreInputForm::PurgeExpiredRecords { .. } => {}
-    }
-}
-
 pub(super) fn accept_intake_forms(
     declaration: &IdempotencyStoreDeclaration,
     plan_params: &IdempotencyStorePlanParams,
@@ -428,12 +244,8 @@ pub(super) fn accept_intake_forms(
         },
         payload,
     ) {
-        Ok(output_form) => {
-            emit_reached_bound_setting_events(declaration, input_form);
-            Ok(output_form)
-        }
+        Ok(output_form) => Ok(output_form),
         Err(refusal) => {
-            emit_acceptance_setting_event(&refusal);
             let target = match refusal {
                 IdempotencyStoreCompositionRefusal::UnsupportedTableForHolder { .. }
                 | IdempotencyStoreCompositionRefusal::TargetTableSlotMismatch { .. }

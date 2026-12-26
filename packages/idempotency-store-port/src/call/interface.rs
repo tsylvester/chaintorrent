@@ -243,10 +243,10 @@ pub struct IdempotencyStoreCallParams {
     pub plan_params: IdempotencyStorePlanParams,
 }
 
-/// Per-call execution context supplying span attribution and caller-issued clock start timestamp without reading operating-system clocks directly.
+/// Per-call execution context carrying the enclosing run or stage key and caller-issued clock start timestamp without reading operating-system clocks directly.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct IdempotencyCallExecutionContext {
-    /// Enclosing run or stage [`StageIdempotencyKey`] supplying span `run_key` attribution across all eight operations.
+    /// Enclosing run or stage [`StageIdempotencyKey`] carried across all eight operations.
     pub run_key: StageIdempotencyKey,
     /// Caller's `clock-port`-issued start timestamp in Unix milliseconds (`>= MIN_ISSUED_AT_UNIX_MILLIS`).
     pub call_started_at_unix_millis: u64,

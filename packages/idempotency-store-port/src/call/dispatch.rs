@@ -6,26 +6,24 @@ use boundary_wrappers::idempotency_primitives::MIN_ISSUED_AT_UNIX_MILLIS;
 
 use crate::acceptance::{
     IdempotencyStoreAcceptanceDeps, IdempotencyStoreAcceptanceParams,
-    IdempotencyStoreAcceptancePayload, accept_idempotency_store_forms,
+    IdempotencyStoreAcceptancePayload, IdempotencyStoreCompositionRefusal,
+    IdempotencyStoreOperationSlotForms, accept_idempotency_store_forms,
 };
 use crate::declaration::{
     IdempotencyStoreDeclarationError, IdempotencyStoreOperationKind, IdempotencyStoreOutputForm,
+    InputFingerprintSlotForm,
 };
 use crate::error::{
     IdempotencyStoreError, IdempotencyStorePostCustodyDisposition,
     IdempotencyStorePreCustodyDisposition, IdempotencyStorePreCustodyRefusal,
-    IdempotencyStoreRefusalDetail, IdempotencyStoreUniversalSlotKind, OperationScopedReceiptSlot,
+    IdempotencyStoreStageOperationKind, IdempotencyStoreStageSlotKind,
+    IdempotencyStoreUniversalSlotKind, OperationScopedReceiptSlot,
     PostCustodyEmittedOutputRefusalParams, PreCustodyReceiptRefusalErrorParams,
     PreCustodyRefusalErrorParams, ReceiptFormRefusalContext, ScopedReceiptFormRefusalParams,
 };
 use crate::port::{IdempotencyStoreOutput, IdempotencyStorePortParams};
 
 use super::envelope_validation::{extract_unconsumed_single_use_slots, validate_request_envelope};
-use super::instrumentation::{
-    emit_acceptance_refusal_setting_event, emit_conformant_setting_events,
-    emit_error_outcome_event, emit_lapsed_lease_setting_event, emit_success_outcome_event,
-    map_composition_refusal_to_scoped_slot, output_duration_millis,
-};
 use super::interface::{
     IdempotencyStoreCallDeps, IdempotencyStoreCallParams, IdempotencyStoreCallPayload,
     IdempotencyStoreFamilyReturn, IdempotencyStoreRegisteredMember,
@@ -112,6 +110,167 @@ const fn post_custody_disposition_for_operation(
     }
 }
 
+const fn to_stage_operation_kind(
+    operation_kind: IdempotencyStoreOperationKind,
+) -> Option<IdempotencyStoreStageOperationKind> {
+    match operation_kind {
+        IdempotencyStoreOperationKind::AcquireStageLease => {
+            Some(IdempotencyStoreStageOperationKind::AcquireStageLease)
+        }
+        IdempotencyStoreOperationKind::ResumeStageByKey => {
+            Some(IdempotencyStoreStageOperationKind::ResumeStageByKey)
+        }
+        IdempotencyStoreOperationKind::RenewStageLease => {
+            Some(IdempotencyStoreStageOperationKind::RenewStageLease)
+        }
+        IdempotencyStoreOperationKind::SettleStageOutcome => {
+            Some(IdempotencyStoreStageOperationKind::SettleStageOutcome)
+        }
+        IdempotencyStoreOperationKind::ClaimSingleUseOutputs => {
+            Some(IdempotencyStoreStageOperationKind::ClaimSingleUseOutputs)
+        }
+        IdempotencyStoreOperationKind::CheckpointSagaRun
+        | IdempotencyStoreOperationKind::ListLapsedRecords
+        | IdempotencyStoreOperationKind::PurgeExpiredRecords => None,
+    }
+}
+
+const fn stage_slot_or_input_form(
+    operation_kind: IdempotencyStoreOperationKind,
+    stage_slot: IdempotencyStoreStageSlotKind,
+) -> OperationScopedReceiptSlot {
+    match to_stage_operation_kind(operation_kind) {
+        Some(stage_operation) => OperationScopedReceiptSlot::StageTable {
+            stage_operation,
+            rejected_slot: stage_slot,
+        },
+        None => OperationScopedReceiptSlot::Universal {
+            operation_kind,
+            rejected_slot: IdempotencyStoreUniversalSlotKind::OperationInputForm,
+        },
+    }
+}
+
+fn map_composition_refusal_to_scoped_slot(
+    operation_kind: IdempotencyStoreOperationKind,
+    operation_slots: &IdempotencyStoreOperationSlotForms,
+    refusal: &IdempotencyStoreCompositionRefusal,
+) -> OperationScopedReceiptSlot {
+    match refusal {
+        IdempotencyStoreCompositionRefusal::UnsupportedTableForHolder { .. }
+        | IdempotencyStoreCompositionRefusal::TargetTableSlotMismatch { .. }
+        | IdempotencyStoreCompositionRefusal::ScopeKindNotAdmittedByTable { .. } => {
+            OperationScopedReceiptSlot::Universal {
+                operation_kind,
+                rejected_slot: IdempotencyStoreUniversalSlotKind::TargetTable,
+            }
+        }
+        IdempotencyStoreCompositionRefusal::UnsupportedOperationForHolder { .. }
+        | IdempotencyStoreCompositionRefusal::OperationFormSlotMismatch { .. }
+        | IdempotencyStoreCompositionRefusal::InputFormSlotDescriptorMismatch { .. }
+        | IdempotencyStoreCompositionRefusal::ScanBatchCountOutOfBounds { .. } => {
+            OperationScopedReceiptSlot::Universal {
+                operation_kind,
+                rejected_slot: IdempotencyStoreUniversalSlotKind::OperationInputForm,
+            }
+        }
+        IdempotencyStoreCompositionRefusal::LeaseDurationOutsideMemberBounds { .. }
+        | IdempotencyStoreCompositionRefusal::RetentionDurationOutsideMemberBounds { .. } => {
+            OperationScopedReceiptSlot::Universal {
+                operation_kind,
+                rejected_slot: IdempotencyStoreUniversalSlotKind::TimingWindow,
+            }
+        }
+        IdempotencyStoreCompositionRefusal::OperationNotAdmittedForHolder { .. }
+        | IdempotencyStoreCompositionRefusal::TableNotAdmittedForHolder { .. } => {
+            OperationScopedReceiptSlot::Universal {
+                operation_kind,
+                rejected_slot: IdempotencyStoreUniversalSlotKind::HolderNamespace,
+            }
+        }
+        IdempotencyStoreCompositionRefusal::FingerprintSlotCountOutOfBounds { .. }
+        | IdempotencyStoreCompositionRefusal::PublicFingerprintCeilingOutOfBounds { .. }
+        | IdempotencyStoreCompositionRefusal::SecretSlotByteLengthOutOfBounds { .. } => {
+            stage_slot_or_input_form(
+                operation_kind,
+                IdempotencyStoreStageSlotKind::InputFingerprintRecord,
+            )
+        }
+        IdempotencyStoreCompositionRefusal::SingleUseSlotByteLengthOutOfBounds {
+            slot_index,
+            single_use_form,
+            ..
+        } => {
+            let from_fingerprint = match operation_slots {
+                IdempotencyStoreOperationSlotForms::AcquireStageLease {
+                    fingerprint_slots, ..
+                } => matches!(
+                    fingerprint_slots.get(*slot_index),
+                    Some(InputFingerprintSlotForm::SingleUseWrapperDigest {
+                        single_use_form: fp_form,
+                    }) if fp_form == single_use_form
+                ),
+                IdempotencyStoreOperationSlotForms::ResumeStageByKey { .. }
+                | IdempotencyStoreOperationSlotForms::RenewStageLease { .. }
+                | IdempotencyStoreOperationSlotForms::SettleStageOutcome { .. }
+                | IdempotencyStoreOperationSlotForms::ClaimSingleUseOutputs { .. }
+                | IdempotencyStoreOperationSlotForms::CheckpointSagaRun { .. }
+                | IdempotencyStoreOperationSlotForms::ListLapsedRecords { .. }
+                | IdempotencyStoreOperationSlotForms::PurgeExpiredRecords { .. } => false,
+            };
+            if from_fingerprint {
+                stage_slot_or_input_form(
+                    operation_kind,
+                    IdempotencyStoreStageSlotKind::InputFingerprintRecord,
+                )
+            } else {
+                stage_slot_or_input_form(
+                    operation_kind,
+                    IdempotencyStoreStageSlotKind::SingleUseCustodyBatch,
+                )
+            }
+        }
+        IdempotencyStoreCompositionRefusal::CustodySlotCountOutOfBounds { .. }
+        | IdempotencyStoreCompositionRefusal::MemoryOnlySecretCustodyForbidden { .. }
+        | IdempotencyStoreCompositionRefusal::IssuanceCustodyIdentityScopeMismatch { .. }
+        | IdempotencyStoreCompositionRefusal::RawCustodySingleUseScopeMismatch { .. }
+        | IdempotencyStoreCompositionRefusal::CrossChainCustodyPrincipalMismatch { .. } => {
+            stage_slot_or_input_form(
+                operation_kind,
+                IdempotencyStoreStageSlotKind::SingleUseCustodyBatch,
+            )
+        }
+        IdempotencyStoreCompositionRefusal::NonAuthoritativeRotationDeduplicationScheme {
+            ..
+        }
+        | IdempotencyStoreCompositionRefusal::ArtifactCommitmentSchemeMismatch { .. }
+        | IdempotencyStoreCompositionRefusal::DeduplicationReplayKeyingModeMismatch { .. }
+        | IdempotencyStoreCompositionRefusal::DeduplicationPrincipalFormMismatch { .. }
+        | IdempotencyStoreCompositionRefusal::DeploymentSettlementTierInsufficient { .. } => {
+            stage_slot_or_input_form(
+                operation_kind,
+                IdempotencyStoreStageSlotKind::ServiceDeduplicationSlot,
+            )
+        }
+        IdempotencyStoreCompositionRefusal::ObservedSettlementFactDisallowed { .. } => {
+            stage_slot_or_input_form(
+                operation_kind,
+                IdempotencyStoreStageSlotKind::OutcomeRecordEnvelope,
+            )
+        }
+        IdempotencyStoreCompositionRefusal::SagaStageCountExceedsMemberCeiling { .. } => {
+            if operation_kind == IdempotencyStoreOperationKind::CheckpointSagaRun {
+                OperationScopedReceiptSlot::SagaProgressCheckpoint
+            } else {
+                OperationScopedReceiptSlot::Universal {
+                    operation_kind,
+                    rejected_slot: IdempotencyStoreUniversalSlotKind::OperationInputForm,
+                }
+            }
+        }
+    }
+}
+
 pub(super) async fn execute_idempotency_store_call(
     deps: &IdempotencyStoreCallDeps,
     params: IdempotencyStoreCallParams,
@@ -133,7 +292,6 @@ pub(super) async fn execute_idempotency_store_call(
                     },
                     unconsumed_single_use_slots,
                 });
-            emit_error_outcome_event(&error, 0_u64);
             return Err(error);
         }
     };
@@ -160,7 +318,6 @@ pub(super) async fn execute_idempotency_store_call(
                 unconsumed_single_use_slots,
             },
         );
-        emit_error_outcome_event(&error, 0_u64);
         return Err(error);
     }
 
@@ -177,7 +334,6 @@ pub(super) async fn execute_idempotency_store_call(
     ) {
         Ok(output_form) => output_form,
         Err(composition_refusal) => {
-            emit_acceptance_refusal_setting_event(&composition_refusal);
             let target = map_composition_refusal_to_scoped_slot(
                 operation_kind,
                 &payload.operation_slots,
@@ -198,7 +354,6 @@ pub(super) async fn execute_idempotency_store_call(
                     unconsumed_single_use_slots,
                 },
             );
-            emit_error_outcome_event(&error, 0_u64);
             return Err(error);
         }
     };
@@ -221,12 +376,9 @@ pub(super) async fn execute_idempotency_store_call(
                 unconsumed_single_use_slots,
             },
         );
-        emit_error_outcome_event(&error, 0_u64);
         return Err(error);
     }
 
-    let operation_slots = payload.operation_slots;
-    let plan_params_for_events = params.plan_params.clone();
     let port_outcome = registered_member
         .port
         .invoke(
@@ -238,33 +390,8 @@ pub(super) async fn execute_idempotency_store_call(
         .await;
 
     match port_outcome {
-        Err(port_error) => {
-            let duration_millis = match port_error.refusal_detail() {
-                Some(IdempotencyStoreRefusalDetail::LeaseLapsed(lapsed)) => {
-                    emit_lapsed_lease_setting_event(&plan_params_for_events, lapsed);
-                    lapsed
-                        .observed_at_unix_millis()
-                        .saturating_sub(call_started_at_unix_millis)
-                }
-                Some(
-                    IdempotencyStoreRefusalDetail::ReceiptFormRefusal(_)
-                    | IdempotencyStoreRefusalDetail::UnselectedIdentifier { .. }
-                    | IdempotencyStoreRefusalDetail::LiveLeaseConflict(_)
-                    | IdempotencyStoreRefusalDetail::SupersededFencingToken(_)
-                    | IdempotencyStoreRefusalDetail::KeyPayloadMismatch(_)
-                    | IdempotencyStoreRefusalDetail::RecordNotFound(_)
-                    | IdempotencyStoreRefusalDetail::RecordNotSettled(_)
-                    | IdempotencyStoreRefusalDetail::RecordAlreadySettled(_)
-                    | IdempotencyStoreRefusalDetail::AlreadyClaimedSingleUseOutput(_)
-                    | IdempotencyStoreRefusalDetail::ReplayedFailure(_),
-                )
-                | None => 0_u64,
-            };
-            emit_error_outcome_event(&port_error, duration_millis);
-            Err(port_error)
-        }
+        Err(port_error) => Err(port_error),
         Ok(output) => {
-            let duration_millis = output_duration_millis(&output, call_started_at_unix_millis);
             let arm_operation = emitted_output_operation(&output);
             let actual_output_form = emitted_output_form(&output);
             if arm_operation != expected_output_form.operation_kind()
@@ -279,16 +406,8 @@ pub(super) async fn execute_idempotency_store_call(
                         declaration_error: None,
                     },
                 );
-                emit_error_outcome_event(&error, duration_millis);
                 return Err(error);
             }
-            emit_conformant_setting_events(
-                &registered_member.declaration,
-                &plan_params_for_events,
-                &operation_slots,
-                &output,
-            );
-            emit_success_outcome_event(&expected_output_form, duration_millis);
             Ok(output)
         }
     }

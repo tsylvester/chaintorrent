@@ -1,4 +1,4 @@
-//! Unit tests covering intact port-error propagation (`BRANCH-PORT-ERROR-PROPAGATED-INTACT`) and conformant dispatch with `tracing` span/duration/setting instrumentation (`BRANCH-DISPATCH-AND-OUTPUT-CONFORMANT`).
+//! Unit tests covering intact port-error propagation (`BRANCH-PORT-ERROR-PROPAGATED-INTACT`) and conformant dispatch (`BRANCH-DISPATCH-AND-OUTPUT-CONFORMANT`).
 
 #![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::error::Error;
 use std::sync::Arc;
 
-use boundary_wrappers::idempotency_primitives::{FencingToken, IdempotencyScopeKind};
+use boundary_wrappers::idempotency_primitives::FencingToken;
 use protocol_products::deployment_identity::build_single_use_deployment_id;
 
 use crate::acceptance::{
@@ -45,7 +45,6 @@ use super::mock::{
     mock_call_idempotency_store,
 };
 use super::mock_contract_types::block_on_future;
-use super::test_tracing_harness::with_captured_telemetry;
 
 enum CannedPortAction {
     MemberSourceFailure { message: &'static str },
@@ -109,12 +108,12 @@ impl IIdempotencyStorePort for CannedErrorPort {
 }
 
 /// Covers: XA-03, BRANCH-PORT-ERROR-PROPAGATED-INTACT
-/// Contract: call_idempotency_store propagates IIdempotencyStorePort::invoke errors verbatim, preserving opaque BoxedMemberError downcasting and single-use recovery while emitting timing_policy.lease_duration_millis and saturating duration_millis on LeaseLapsed.
+/// Contract: call_idempotency_store propagates IIdempotencyStorePort::invoke errors verbatim, preserving opaque BoxedMemberError downcasting, LeaseLapsed refusal detail, and single-use recovery.
 /// Arrange: one CannedErrorPort returning PreEffectFailure with SampleIdempotencyMemberError and one SingleUseCustodySlot, and one CannedErrorPort returning ValueRefusal LeaseLapsed at observed_at = 1_700_000_020_500 against call_started_at = 1_700_000_020_000.
-/// Act: invoke call_idempotency_store directly against the member-source port and under with_captured_telemetry against the LeaseLapsed port.
-/// Assert: member-source error matches the whole expected error, downcasts SampleIdempotencyMemberError by reference, and recovers the SingleUseCustodySlot; LeaseLapsed error matches verbatim and emits timing_policy.lease_duration_millis plus an error outcome event with duration_millis == "500" and refusal_kind present.
+/// Act: invoke call_idempotency_store directly against the member-source port and against the LeaseLapsed port.
+/// Assert: member-source error matches the whole expected error, downcasts SampleIdempotencyMemberError by reference, and recovers the SingleUseCustodySlot; LeaseLapsed error matches verbatim.
 #[test]
-fn port_error_propagates_intact_with_opaque_source_and_lapsed_lease_duration_telemetry() {
+fn port_error_propagates_intact_with_opaque_source_and_lapsed_lease() {
     // Arrange
     let slot = SingleUseCustodySlot::from_protocol_product(ProtocolProductCustodySlotParams {
         slot_index: 0,
@@ -226,13 +225,9 @@ fn port_error_propagates_intact_with_opaque_source_and_lapsed_lease_duration_tel
         payload_member,
     ))
     .expect_err("member failure must propagate");
-    let lapsed_capture = with_captured_telemetry(|| {
+    let actual_lapsed_err =
         block_on_future(call_idempotency_store(&deps_lapsed, params, payload_lapsed))
-    });
-    let actual_lapsed_err = lapsed_capture
-        .value
-        .expect_err("lapsed lease error must propagate");
-    let telemetry = lapsed_capture.telemetry;
+            .expect_err("lapsed lease error must propagate");
 
     // Assert
     assert_eq!(actual_member_err, expected_member_err);
@@ -251,18 +246,11 @@ fn port_error_propagates_intact_with_opaque_source_and_lapsed_lease_duration_tel
         vec![expected_slot_b]
     );
     assert_eq!(actual_lapsed_err, expected_lapsed_err);
-    assert!(telemetry.events.iter().any(|ev| {
-        ev.get("setting").map(String::as_str) == Some("timing_policy.lease_duration_millis")
-    }));
-    assert!(telemetry.events.iter().any(|ev| {
-        ev.get("duration_millis").map(String::as_str) == Some("500")
-            && ev.get("refusal_kind").is_some()
-    }));
-} // port_error_propagates_intact_with_opaque_source_and_lapsed_lease_duration_telemetry
+} // port_error_propagates_intact_with_opaque_source_and_lapsed_lease
 
-struct ConformantTelemetryPort;
+struct ConformantDispatchPort;
 
-impl IIdempotencyStorePort for ConformantTelemetryPort {
+impl IIdempotencyStorePort for ConformantDispatchPort {
     fn invoke<'a>(
         &'a self,
         params: IdempotencyStorePortParams,
@@ -370,14 +358,14 @@ impl IIdempotencyStorePort for ConformantTelemetryPort {
 }
 
 /// Covers: XA-03, BRANCH-DISPATCH-AND-OUTPUT-CONFORMANT
-/// Contract: call_idempotency_store returns conformant outputs unwrapped across all eight operations while recording the idempotency_store_call span, saturating duration_millis, and setting-named events for reclaimed/listed lapsed leases, retention evictions, and reached scan batch ceilings.
-/// Arrange: a registered ConformantTelemetryPort member and aligned call payloads across all eight IdempotencyStoreOperationKind variants at call_started_at_unix_millis = 1_700_000_005_000.
-/// Act: execute all eight operations through call_idempotency_store under RecordingSubscriber.
-/// Assert: every operation resolves to Ok(output), idempotency_store_call spans carry all six required attribution fields, duration_millis equals "250", "750", and "900" on the timed operations, and setting events fire for timing_policy.lease_duration_millis, timing_policy.retention_duration_millis, and declaration.max_scan_batch_records.
+/// Contract: call_idempotency_store returns conformant outputs unwrapped across all eight operations with matching operation kinds and holder namespace.
+/// Arrange: a registered ConformantDispatchPort member and aligned call payloads across all eight IdempotencyStoreOperationKind variants at call_started_at_unix_millis = 1_700_000_005_000.
+/// Act: execute all eight operations through call_idempotency_store.
+/// Assert: every operation resolves to Ok(output) with matching operation kind and holder namespace.
 #[test]
-fn conformant_dispatch_emits_span_duration_and_setting_events_across_all_eight_operations() {
+fn conformant_dispatch_returns_unwrapped_outputs_across_all_eight_operations() {
     // Arrange
-    let port = Arc::new(ConformantTelemetryPort);
+    let port = Arc::new(ConformantDispatchPort);
     let deps = build_idempotency_store_call_deps(IdempotencyStoreCallDepsOverrides {
         members: Some(BTreeMap::from([(
             IdempotencyStoreIdentifier::Redb,
@@ -392,80 +380,39 @@ fn conformant_dispatch_emits_span_duration_and_setting_events_across_all_eight_o
         });
 
     // Act
-    let capture = with_captured_telemetry(|| {
-        let mut results = Vec::new();
-        for op in IdempotencyStoreOperationKind::ALL {
-            let slots = build_idempotency_store_operation_slot_forms(
-                IdempotencyStoreOperationSlotFormsOverrides {
-                    operation_kind: Some(op),
-                    table_kind: Some(IdempotencyRecordTableKind::StageLeasesAndOutcomes),
-                    slot_forms: None,
-                },
-            );
-            let payload =
-                build_idempotency_store_call_payload(IdempotencyStoreCallPayloadOverrides {
-                    execution_context: Some(exec_ctx),
-                    operation_slots: Some(slots),
-                    store_payload: None,
-                });
-            let out = block_on_future(call_idempotency_store(&deps, params.clone(), payload))
-                .expect("conformant operation must succeed");
-            results.push(out);
-        }
-        results
-    });
-    let outcomes = capture.value;
-    let telemetry = capture.telemetry;
+    let mut outcomes = Vec::new();
+    for op in IdempotencyStoreOperationKind::ALL {
+        let slots = build_idempotency_store_operation_slot_forms(
+            IdempotencyStoreOperationSlotFormsOverrides {
+                operation_kind: Some(op),
+                table_kind: Some(IdempotencyRecordTableKind::StageLeasesAndOutcomes),
+                slot_forms: None,
+            },
+        );
+        let payload = build_idempotency_store_call_payload(IdempotencyStoreCallPayloadOverrides {
+            execution_context: Some(exec_ctx),
+            operation_slots: Some(slots),
+            store_payload: None,
+        });
+        let out = block_on_future(call_idempotency_store(&deps, params.clone(), payload))
+            .expect("conformant operation must succeed");
+        outcomes.push((op, out));
+    }
 
     // Assert
     assert_eq!(outcomes.len(), IdempotencyStoreOperationKind::ALL.len());
-    assert_eq!(
-        telemetry.spans.len(),
-        IdempotencyStoreOperationKind::ALL.len()
-    );
-    for span in &telemetry.spans {
-        assert_eq!(span.name, "idempotency_store_call");
-        assert_eq!(
-            span.fields.get("run_key_scope").map(String::as_str),
-            Some(IdempotencyScopeKind::SagaRun.name())
-        );
-        assert!(span.fields.contains_key("run_key_issued_at_unix_millis"));
-        assert_eq!(
-            span.fields.get("stage_namespace").map(String::as_str),
-            Some(params.plan_params.namespace().as_str())
-        );
-        assert!(span.fields.contains_key("operation_kind"));
-        assert!(span.fields.contains_key("target_table"));
-        assert_eq!(
-            span.fields.get("member_identifier").map(String::as_str),
-            Some(IdempotencyStoreIdentifier::Redb.name())
-        );
+    for (op, out) in &outcomes {
+        let output_form = match out {
+            IdempotencyStoreOutput::StageLeaseOrReplay(r) => &r.output_form,
+            IdempotencyStoreOutput::StageResumedOrReplay(r) => &r.output_form,
+            IdempotencyStoreOutput::StageLeaseRenewed(r) => &r.output_form,
+            IdempotencyStoreOutput::StageOutcomeSettled(r) => &r.output_form,
+            IdempotencyStoreOutput::SingleUseOutputsClaimed(r) => &r.output_form,
+            IdempotencyStoreOutput::SagaRunCheckpointed(r) => &r.output_form,
+            IdempotencyStoreOutput::LapsedRecordsListed(r) => &r.output_form,
+            IdempotencyStoreOutput::ExpiredRecordsPurged(r) => &r.output_form,
+        };
+        assert_eq!(output_form.operation_kind(), *op);
+        assert_eq!(output_form.namespace(), params.plan_params.namespace());
     }
-    assert!(
-        telemetry
-            .events
-            .iter()
-            .any(|ev| { ev.get("duration_millis").map(String::as_str) == Some("250") })
-    );
-    assert!(
-        telemetry
-            .events
-            .iter()
-            .any(|ev| { ev.get("duration_millis").map(String::as_str) == Some("750") })
-    );
-    assert!(
-        telemetry
-            .events
-            .iter()
-            .any(|ev| { ev.get("duration_millis").map(String::as_str) == Some("900") })
-    );
-    assert!(telemetry.events.iter().any(|ev| {
-        ev.get("setting").map(String::as_str) == Some("timing_policy.lease_duration_millis")
-    }));
-    assert!(telemetry.events.iter().any(|ev| {
-        ev.get("setting").map(String::as_str) == Some("timing_policy.retention_duration_millis")
-    }));
-    assert!(telemetry.events.iter().any(|ev| {
-        ev.get("setting").map(String::as_str) == Some("declaration.max_scan_batch_records")
-    }));
-} // conformant_dispatch_emits_span_duration_and_setting_events_across_all_eight_operations
+} // conformant_dispatch_returns_unwrapped_outputs_across_all_eight_operations

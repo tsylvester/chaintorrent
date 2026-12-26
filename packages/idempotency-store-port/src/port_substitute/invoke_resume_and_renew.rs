@@ -26,7 +26,7 @@ use crate::port::{
 
 use super::custody_codec::reconstruct_custody_slot;
 use super::intake_and_tracing::{
-    emit_setting_event, post_custody_member_err, pre_custody_member_err, pre_custody_receipt_err,
+    post_custody_member_err, pre_custody_member_err, pre_custody_receipt_err,
     pre_custody_refusal_err,
 };
 use super::interface::{
@@ -237,7 +237,6 @@ pub(super) fn handle_resume_stage_by_key(
                     }
                     let lease_expires_at_unix_millis = new_lease.lease_expires_at_unix_millis();
                     in_flight.lease = new_lease;
-                    emit_setting_event("timing_policy.lease_duration_millis", op);
 
                     if ctx.state.active_state
                         == IdempotencyStoreSubstituteState::AmbiguousAfterCustodyCommit
@@ -354,7 +353,6 @@ pub(super) fn handle_renew_stage_lease(
         observed_at_unix_millis: observed_now,
     });
     if let ClassifiedStageLease::Lapsed(lapsed) = LapsedStageLease::classify(observed) {
-        emit_setting_event("timing_policy.lease_duration_millis", op);
         let lapsed_ctx = LeaseLapsedContext::from_lapsed_lease(LeaseLapsedFromWitnessParams {
             lapsed_lease: LapsedRecordLease::Stage(lapsed),
         });

@@ -35,8 +35,8 @@ use super::custody_codec::{
     persist_custody_slots, reconstruct_custody_slot, scrub_persisted_slot, scrub_persisted_slots,
 };
 use super::intake_and_tracing::{
-    emit_error_outcome_event, post_custody_member_err, pre_custody_member_err,
-    pre_custody_receipt_err, pre_custody_refusal_err,
+    post_custody_member_err, pre_custody_member_err, pre_custody_receipt_err,
+    pre_custody_refusal_err,
 };
 use super::interface::{
     IdempotencyStoreSubstituteMemberError, IdempotencyStoreSubstituteState,
@@ -388,14 +388,14 @@ pub(super) fn handle_claim_single_use_outputs(
     if let ClassifiedOutcomeRecord::ObservedSettlement(observed) =
         ObservedSettlementOutcomeRecord::classify(settled.outcome_record.clone())
     {
-        let err = IdempotencyStoreError::from_replayed_failure(ReplayedFailureErrorParams {
-            disposition: IdempotencyStorePreCustodyDisposition::ValueRefusal,
-            operation_kind: op,
-            member_identifier: Some(member_id),
-            observed_outcome: *observed,
-        });
-        emit_error_outcome_event(&err);
-        return Err(err);
+        return Err(IdempotencyStoreError::from_replayed_failure(
+            ReplayedFailureErrorParams {
+                disposition: IdempotencyStorePreCustodyDisposition::ValueRefusal,
+                operation_kind: op,
+                member_identifier: Some(member_id),
+                observed_outcome: *observed,
+            },
+        ));
     }
 
     for requested in &req.requested_slots {

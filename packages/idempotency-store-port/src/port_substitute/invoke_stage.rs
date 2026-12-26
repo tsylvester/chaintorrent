@@ -32,8 +32,7 @@ use crate::port::{
 use super::custody_codec::persist_custody_slots;
 use super::identifiers_and_errors::lock_state;
 use super::intake_and_tracing::{
-    accept_intake_forms, emit_error_outcome_event, emit_setting_event, emit_success_outcome_event,
-    extract_payload_run_key, extract_unconsumed_single_use_slots, post_custody_member_err,
+    accept_intake_forms, extract_unconsumed_single_use_slots, post_custody_member_err,
     pre_custody_member_err, pre_custody_receipt_err, pre_custody_refusal_err,
     validate_envelope_and_receipts,
 };
@@ -58,18 +57,7 @@ impl IIdempotencyStorePort for IdempotencyStorePortSubstitute {
         params: IdempotencyStorePortParams,
         payload: IdempotencyStorePayload,
     ) -> IdempotencyStoreCallFuture<'a> {
-        let operation_kind = payload.input_form.operation_kind();
-        let run_key = extract_payload_run_key(&payload.input);
-        let span = tracing::debug_span!(
-            "idempotency_store_substitute_invoke",
-            run_key_scope = run_key.map_or("table_scan", |key| key.scope_kind().name()),
-            run_key_issued_at_unix_millis =
-                run_key.map_or(0_u64, |key| key.issued_at_unix_millis()),
-            stage_namespace = params.plan_params.namespace().as_str(),
-            operation = operation_kind.name(),
-            member_identifier = self.declaration.identifier().name(),
-        );
-        let result = span.in_scope(|| self.invoke_sync(params, payload));
+        let result = self.invoke_sync(params, payload);
         Box::pin(std::future::ready(result))
     }
 }
@@ -173,7 +161,6 @@ impl IdempotencyStorePortSubstitute {
             ));
         }
 
-        let telemetry_output_form = output_form.clone();
         let ctx = InvokeContext {
             substitute: self,
             plan_params: &params.plan_params,
@@ -181,7 +168,7 @@ impl IdempotencyStorePortSubstitute {
             state: &mut guard,
         };
 
-        let result = match (payload.input_form, payload.input) {
+        match (payload.input_form, payload.input) {
             (
                 IdempotencyStoreInputForm::AcquireStageLease { .. },
                 IdempotencyStoreInput::AcquireStageLease(req),
@@ -249,12 +236,7 @@ impl IdempotencyStorePortSubstitute {
                 None,
                 Vec::new(),
             )),
-        };
-
-        if result.is_ok() {
-            emit_success_outcome_event(&telemetry_output_form);
         }
-        result
     }
 }
 
@@ -299,16 +281,14 @@ pub(super) fn replay_settled_stage(
             retention_expires_at_unix_millis: settled.retention_expires_at_unix_millis,
             output_slot_statuses: settled.output_slot_statuses.clone(),
         }),
-        ClassifiedOutcomeRecord::ObservedSettlement(observed) => {
-            let err = IdempotencyStoreError::from_replayed_failure(ReplayedFailureErrorParams {
+        ClassifiedOutcomeRecord::ObservedSettlement(observed) => Err(
+            IdempotencyStoreError::from_replayed_failure(ReplayedFailureErrorParams {
                 disposition: IdempotencyStorePreCustodyDisposition::ValueRefusal,
                 operation_kind,
                 member_identifier: Some(member_id),
                 observed_outcome: *observed,
-            });
-            emit_error_outcome_event(&err);
-            Err(err)
-        }
+            }),
+        ),
     }
 }
 
@@ -444,7 +424,6 @@ fn handle_acquire_stage_lease(
                         if !in_flight.custody_slots.is_empty()
                             || !req.single_use_custody_inputs.is_empty()
                         {
-                            emit_setting_event("timing_policy.lease_duration_millis", op);
                             let lapsed_ctx = LeaseLapsedContext::from_lapsed_lease(
                                 LeaseLapsedFromWitnessParams {
                                     lapsed_lease: LapsedRecordLease::Stage(lapsed),
@@ -473,7 +452,6 @@ fn handle_acquire_stage_lease(
                         };
                         previous_lapsed_token = Some(prior);
                         next_token = advanced;
-                        emit_setting_event("timing_policy.lease_duration_millis", op);
                     }
                 }
             }

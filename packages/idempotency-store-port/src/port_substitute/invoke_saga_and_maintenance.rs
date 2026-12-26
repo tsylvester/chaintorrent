@@ -23,7 +23,7 @@ use crate::port::{
 };
 
 use super::intake_and_tracing::{
-    emit_setting_event, post_custody_member_err, pre_custody_member_err, pre_custody_receipt_err,
+    post_custody_member_err, pre_custody_member_err, pre_custody_receipt_err,
     pre_custody_refusal_err,
 };
 use super::interface::{IdempotencyStoreSubstituteMemberError, IdempotencyStoreSubstituteState};
@@ -97,7 +97,6 @@ pub(super) fn handle_checkpoint_saga_run(
                                 ));
                             }
                             ClassifiedSagaLease::Lapsed(lapsed) => {
-                                emit_setting_event("timing_policy.lease_duration_millis", op);
                                 let lapsed_ctx = LeaseLapsedContext::from_lapsed_lease(
                                     LeaseLapsedFromWitnessParams {
                                         lapsed_lease: LapsedRecordLease::Saga(Box::new(lapsed)),
@@ -296,7 +295,6 @@ pub(super) fn handle_checkpoint_saga_run(
                     lapsed_lease: lapsed,
                     reclaimed_fencing_token: advanced,
                 });
-            emit_setting_event("timing_policy.lease_duration_millis", op);
             let _ = timing;
             commit_saga_progress(ctx, namespace, reclaimed_record, Some(prior))
         }

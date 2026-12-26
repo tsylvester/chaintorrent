@@ -18,7 +18,7 @@ use crate::port::{
 };
 
 use super::custody_codec::scrub_persisted_slots;
-use super::intake_and_tracing::{emit_setting_event, post_custody_member_err};
+use super::intake_and_tracing::post_custody_member_err;
 use super::interface::{IdempotencyStoreSubstituteMemberError, IdempotencyStoreSubstituteState};
 use super::interface_substitute::{StoredInFlightStage, StoredSagaRecord, StoredStageRecord};
 use super::invoke_stage::InvokeContext;
@@ -240,13 +240,6 @@ pub(super) fn handle_list_lapsed_records(
         }
     }
 
-    if !entries.is_empty() {
-        emit_setting_event("timing_policy.lease_duration_millis", op);
-    }
-    if has_more || req.batch_limit == ctx.substitute.declaration.max_scan_batch_records() {
-        emit_setting_event("declaration.max_scan_batch_records", op);
-    }
-
     if ctx.state.active_state == IdempotencyStoreSubstituteState::AmbiguousAfterCustodyCommit {
         return Err(post_custody_member_err(
             IdempotencyStorePostCustodyDisposition::AmbiguousInFlight,
@@ -360,13 +353,6 @@ pub(super) fn handle_purge_expired_records(
                 }
             }
         }
-    }
-
-    if purged_record_count > 0 {
-        emit_setting_event("timing_policy.retention_duration_millis", op);
-    }
-    if has_more_expired || req.batch_limit == ctx.substitute.declaration.max_scan_batch_records() {
-        emit_setting_event("declaration.max_scan_batch_records", op);
     }
 
     if ctx.state.active_state == IdempotencyStoreSubstituteState::PostSettlementNotificationLost {

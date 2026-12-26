@@ -88,7 +88,6 @@
 
 mod dispatch;
 mod envelope_validation;
-mod instrumentation;
 mod interface;
 #[cfg(any(test, feature = "test-support"))]
 mod interface_contract;
@@ -134,8 +133,6 @@ mod test_pre_dispatch;
 mod test_reference_store;
 #[cfg(test)]
 mod test_reference_store_helpers;
-#[cfg(test)]
-mod test_tracing_harness;
 
 pub use self::interface::{
     CallIdempotencyStoreFn, IdempotencyCallExecutionContext, IdempotencyStoreCallDeps,
@@ -170,8 +167,6 @@ pub use self::mock::{
     mock_run_idempotency_store_producer_contract, run_idempotency_store_consumer_contract,
     run_idempotency_store_producer_contract,
 };
-
-use tracing::Instrument;
 
 use self::dispatch::execute_idempotency_store_call;
 
@@ -382,16 +377,7 @@ pub fn call_idempotency_store<'a>(
     params: IdempotencyStoreCallParams,
     payload: IdempotencyStoreCallPayload,
 ) -> IdempotencyStoreFamilyCallFuture<'a> {
-    let span = tracing::info_span!(
-        "idempotency_store_call",
-        run_key_scope = payload.execution_context.run_key.scope_kind().name(),
-        run_key_issued_at_unix_millis = payload.execution_context.run_key.issued_at_unix_millis(),
-        stage_namespace = params.plan_params.namespace().as_str(),
-        operation_kind = payload.store_payload.input_form.operation_kind().name(),
-        target_table = payload.store_payload.input_form.target_table_kind().name(),
-        member_identifier = params.identifier.name(),
-    );
-    Box::pin(execute_idempotency_store_call(deps, params, payload).instrument(span))
+    Box::pin(execute_idempotency_store_call(deps, params, payload))
 }
 
 const _: CallIdempotencyStoreFn = call_idempotency_store;
