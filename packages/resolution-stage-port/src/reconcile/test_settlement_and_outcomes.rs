@@ -9,7 +9,6 @@ use protocol_products::deployment_identity::{
     PrincipalIdView, ProtocolBytes64PrincipalView, build_principal_id,
 };
 use protocol_products::intent_and_voucher_forms::SignedIntentFormDescriptor;
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     EnqueuedGrantRequestBatchOutputConstructorParamsOverrides,
@@ -33,13 +32,13 @@ use super::test_harness::{
     seed_in_flight_stage,
 };
 
-/// Covers: XA-03@v2, PR-10, PR-11, LC-12, BRANCH-RECONCILE-RECORD-PORT-SETTLED-OUTPUT@v2
-/// Contract: reconciling a lapsed EnqueueGrantRequestBatch or PrefetchSetMatch lease over IdempotencyStorePortSubstitute emits timing_policy.lease_duration_millis, invokes IResolutionStagePort with ResumeByKey and advanced FencingToken, validates embedded product receipts, commits canonical versioned OutputProducts, erases single-use input custody, and subsequent SingleStageKey reconciliation replays AlreadySettledOutput without re-invoking the port.
+/// Covers: XA-03@v3, PR-10, PR-11, LC-12, BRANCH-RECONCILE-RECORD-PORT-SETTLED-OUTPUT@v3
+/// Contract: reconciling a lapsed EnqueueGrantRequestBatch or PrefetchSetMatch lease over IdempotencyStorePortSubstitute invokes IResolutionStagePort with ResumeByKey and advanced FencingToken, validates embedded product receipts, commits canonical versioned OutputProducts, erases single-use input custody, and subsequent SingleStageKey reconciliation replays AlreadySettledOutput without re-invoking the port.
 /// Boundary: resolution-stage-port::reconcile -> IdempotencyStorePortSubstitute & IResolutionStagePort.
 /// Mocked: stateful IdempotencyStorePortSubstitute (real substitute) and ScriptedStagePort.
 /// Arrange: real IdempotencyStorePortSubstitute with one lapsed EnqueueGrantRequestBatch record carrying a custodied SignedIntentProduct and one lapsed PrefetchSetMatch record.
 /// Act: run reconcile_resolution_stage on each operation, then re-run on the settled grant-batch key.
-/// Assert: both settle with SettledOutput (token 1 -> 2), port received ResumeByKey with expected_fencing_token == 2, telemetry recorded timing_policy.lease_duration_millis, settled slot-0 bytes start with version V1 and operation wire_code, and re-run yields AlreadySettledOutput with zero second port call.
+/// Assert: both settle with SettledOutput (token 1 -> 2), port received ResumeByKey with expected_fencing_token == 2, settled slot-0 bytes start with version V1 and operation wire_code, and re-run yields AlreadySettledOutput with zero second port call.
 #[test]
 fn reclaimed_grant_batch_and_prefetch_settle_output_products_and_replay_idempotently() {
     // Arrange — Grant Request Batch (PR-10, LC-12)
@@ -68,10 +67,6 @@ fn reclaimed_grant_batch_and_prefetch_settle_output_products_and_replay_idempote
     )]);
     let deps_grant = make_deps_with_ports(Arc::new(sub_grant.clone()), stage_grant.clone());
     let params_grant = make_grant_batch_params(ns_grant);
-    let capture = arm(ArmCaptureParams {
-        targets: vec!["resolution_stage_port::reconcile".to_owned()],
-        max_records: 16,
-    });
 
     // Act — First pass settles grant batch
     let report = poll_ready(reconcile_resolution_stage(
@@ -84,7 +79,6 @@ fn reclaimed_grant_batch_and_prefetch_settle_output_products_and_replay_idempote
         }),
     ))
     .expect("lapsed grant-batch reconciliation succeeds");
-    let telemetry = capture.finish();
 
     // Act — Replay pass returns AlreadySettledOutput with zero port invocation
     let replay_report = poll_ready(reconcile_resolution_stage(
@@ -131,12 +125,6 @@ fn reclaimed_grant_batch_and_prefetch_settle_output_products_and_replay_idempote
                 && resume.operation_kind == ResolutionStageOperationKind::EnqueueGrantRequestBatch
                 && resume.recorded_settlement.is_none()
     ));
-    assert!(
-        telemetry
-            .events
-            .iter()
-            .any(|ev| ev.field("setting") == Some("timing_policy.lease_duration_millis"))
-    );
     assert_eq!(replay_report.already_settled_count(), 1);
     if let ResolutionStageReconcileOutcome::AlreadySettledOutput(replayed) =
         &replay_report.entries[0].outcome
@@ -215,7 +203,7 @@ fn reclaimed_grant_batch_and_prefetch_settle_output_products_and_replay_idempote
     assert_eq!(stage_prefetch.call_count(), 1);
 } // reclaimed_grant_batch_and_prefetch_settle_output_products_and_replay_idempotently
 
-/// Covers: XA-03@v2, BRANCH-RECONCILE-RECORD-PORT-OUTPUT-CONFORMANCE-OR-SETTLE-FAILED
+/// Covers: XA-03@v3, BRANCH-RECONCILE-RECORD-PORT-OUTPUT-CONFORMANCE-OR-SETTLE-FAILED@v2
 /// Contract: when IResolutionStagePort returns a wrong output form, a mismatched PrincipalId receipt form, or when reconciled_at precedes stage_key.issued_at_unix_millis, reconcile_resolution_stage refuses persisting the output and appends UnresolvableForEscalation carrying the exact cause with reclaimed_fencing_token == Some(token).
 /// Boundary: resolution-stage-port::reconcile -> IResolutionStagePort / protocol-products::deployment_identity.
 /// Mocked: stateful IdempotencyStorePortSubstitute and ScriptedStagePort returning non-conformant outputs.

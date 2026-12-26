@@ -32,7 +32,6 @@ use super::interface::{
     ResolutionStageReconcileError, ResolutionStageReconcileMember, ResolutionStageReconcileOutcome,
     ResolutionStageReconcileParams, ResolutionStageUnresolvableCause,
 };
-use super::telemetry::{emit_entry_escalation_event, emit_entry_outcome_event};
 
 pub(super) struct ReconcileRunContext<'a> {
     pub(super) deps: &'a ResolutionStageReconcileDeps,
@@ -206,10 +205,7 @@ pub(super) fn make_unresolvable_entry(
     reclaimed_fencing_token: Option<FencingToken>,
     cause: ResolutionStageUnresolvableCause,
     observed_at_unix_millis: u64,
-    reconciled_at_unix_millis: u64,
 ) -> SingleRecordResult {
-    let duration_millis = observed_at_unix_millis.saturating_sub(reconciled_at_unix_millis);
-    emit_entry_escalation_event(stage_key, &cause, duration_millis);
     SingleRecordResult {
         entry: ResolutionStageReconcileEntry {
             stage_key,
@@ -250,7 +246,6 @@ pub(super) async fn settle_committed_output(
                 actual_form: stage_output.output_form(),
             },
             observed_base,
-            ctx.reconciled_at_unix_millis,
         );
     }
 
@@ -265,7 +260,6 @@ pub(super) async fn settle_committed_output(
                 reconciled_at_unix_millis: ctx.reconciled_at_unix_millis,
             },
             observed_base,
-            ctx.reconciled_at_unix_millis,
         );
     }
 
@@ -273,14 +267,7 @@ pub(super) async fn settle_committed_output(
     {
         Ok(slot) => slot,
         Err(cause) => {
-            return make_unresolvable_entry(
-                stage_key,
-                previous,
-                reclaimed,
-                cause,
-                observed_base,
-                ctx.reconciled_at_unix_millis,
-            );
+            return make_unresolvable_entry(stage_key, previous, reclaimed, cause, observed_base);
         }
     };
 
@@ -301,7 +288,6 @@ pub(super) async fn settle_committed_output(
                     reclaimed,
                     ResolutionStageUnresolvableCause::IdempotencyPrimitive(err),
                     observed_base,
-                    ctx.reconciled_at_unix_millis,
                 );
             }
         };
@@ -328,7 +314,6 @@ pub(super) async fn settle_committed_output(
                     reclaimed,
                     ResolutionStageUnresolvableCause::IdempotencyStoreDeclaration(err),
                     observed_base,
-                    ctx.reconciled_at_unix_millis,
                 );
             }
         };
@@ -380,24 +365,14 @@ pub(super) async fn settle_committed_output(
                         stage_output,
                     },
                 ));
-                emit_entry_outcome_event(
-                    stage_key,
-                    outcome.outcome_kind(),
-                    observed_at.saturating_sub(ctx.reconciled_at_unix_millis),
-                );
                 SingleRecordResult {
                     entry: ResolutionStageReconcileEntry { stage_key, outcome },
                     observed_at_unix_millis: observed_at,
                 }
             }
-            Err(cause) => make_unresolvable_entry(
-                stage_key,
-                previous,
-                reclaimed,
-                cause,
-                observed_base,
-                ctx.reconciled_at_unix_millis,
-            ),
+            Err(cause) => {
+                make_unresolvable_entry(stage_key, previous, reclaimed, cause, observed_base)
+            }
         },
         Err(store_error) => make_unresolvable_entry(
             stage_key,
@@ -405,7 +380,6 @@ pub(super) async fn settle_committed_output(
             reclaimed,
             ResolutionStageUnresolvableCause::IdempotencyStore(Box::new(store_error)),
             observed_base,
-            ctx.reconciled_at_unix_millis,
         ),
     }
 }
@@ -434,7 +408,6 @@ pub(super) async fn settle_observed_failure(
                 reconciled_at_unix_millis: ctx.reconciled_at_unix_millis,
             },
             observed_base,
-            ctx.reconciled_at_unix_millis,
         );
     }
 
@@ -449,7 +422,6 @@ pub(super) async fn settle_observed_failure(
                 reconciled_at_unix_millis: ctx.reconciled_at_unix_millis,
             },
             observed_base,
-            ctx.reconciled_at_unix_millis,
         );
     }
 
@@ -469,7 +441,6 @@ pub(super) async fn settle_observed_failure(
                     reclaimed,
                     ResolutionStageUnresolvableCause::IdempotencyPrimitive(err),
                     observed_base,
-                    ctx.reconciled_at_unix_millis,
                 );
             }
         };
@@ -496,7 +467,6 @@ pub(super) async fn settle_observed_failure(
                     reclaimed,
                     ResolutionStageUnresolvableCause::IdempotencyStoreDeclaration(err),
                     observed_base,
-                    ctx.reconciled_at_unix_millis,
                 );
             }
         };
@@ -556,24 +526,14 @@ pub(super) async fn settle_observed_failure(
                         released_unconsumed_inputs: settled_resp.released_unconsumed_inputs,
                     },
                 ));
-                emit_entry_outcome_event(
-                    stage_key,
-                    outcome.outcome_kind(),
-                    observed_at.saturating_sub(ctx.reconciled_at_unix_millis),
-                );
                 SingleRecordResult {
                     entry: ResolutionStageReconcileEntry { stage_key, outcome },
                     observed_at_unix_millis: observed_at,
                 }
             }
-            Err(cause) => make_unresolvable_entry(
-                stage_key,
-                previous,
-                reclaimed,
-                cause,
-                observed_base,
-                ctx.reconciled_at_unix_millis,
-            ),
+            Err(cause) => {
+                make_unresolvable_entry(stage_key, previous, reclaimed, cause, observed_base)
+            }
         },
         Err(store_error) => make_unresolvable_entry(
             stage_key,
@@ -581,7 +541,6 @@ pub(super) async fn settle_observed_failure(
             reclaimed,
             ResolutionStageUnresolvableCause::IdempotencyStore(Box::new(store_error)),
             observed_base,
-            ctx.reconciled_at_unix_millis,
         ),
     }
 }

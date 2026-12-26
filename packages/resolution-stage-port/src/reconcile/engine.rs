@@ -39,11 +39,6 @@ use super::settlement::{
     expect_lapsed_records_listed, expect_stage_resumed_or_replay, make_unresolvable_entry,
     settle_committed_output, settle_observed_failure,
 };
-use super::telemetry::{
-    emit_entry_outcome_event, emit_lease_duration_setting_event,
-    emit_max_single_use_custody_slots_setting_event, emit_pass_error_event,
-    emit_pass_outcome_event, emit_scan_batch_limit_setting_event,
-};
 use super::validation::{is_custody_slot_compatible, validate_pre_dispatch};
 
 struct SingleRecordInput {
@@ -97,7 +92,6 @@ async fn reconcile_single_record(
                         store_error: Box::new(store_error),
                     }),
                 );
-                emit_entry_outcome_event(stage_key, outcome.outcome_kind(), 0_u64);
                 return SingleRecordResult {
                     entry: ResolutionStageReconcileEntry { stage_key, outcome },
                     observed_at_unix_millis: ctx.reconciled_at_unix_millis,
@@ -109,7 +103,6 @@ async fn reconcile_single_record(
                         store_error: Box::new(store_error),
                     },
                 ));
-                emit_entry_outcome_event(stage_key, outcome.outcome_kind(), 0_u64);
                 return SingleRecordResult {
                     entry: ResolutionStageReconcileEntry { stage_key, outcome },
                     observed_at_unix_millis: ctx.reconciled_at_unix_millis,
@@ -133,7 +126,6 @@ async fn reconcile_single_record(
                     None,
                     ResolutionStageUnresolvableCause::IdempotencyStore(Box::new(store_error)),
                     ctx.reconciled_at_unix_millis,
-                    ctx.reconciled_at_unix_millis,
                 );
             }
         },
@@ -145,7 +137,6 @@ async fn reconcile_single_record(
                             settled_replay: *settled,
                         },
                     ));
-                    emit_entry_outcome_event(stage_key, outcome.outcome_kind(), 0_u64);
                     return SingleRecordResult {
                         entry: ResolutionStageReconcileEntry { stage_key, outcome },
                         observed_at_unix_millis: ctx.reconciled_at_unix_millis,
@@ -159,7 +150,6 @@ async fn reconcile_single_record(
                     input.fallback_lapsed_token,
                     None,
                     cause,
-                    ctx.reconciled_at_unix_millis,
                     ctx.reconciled_at_unix_millis,
                 );
             }
@@ -179,7 +169,6 @@ async fn reconcile_single_record(
                 actual_count: resumed.in_flight_custody_slots.len(),
             },
             observed_base,
-            ctx.reconciled_at_unix_millis,
         );
     }
     for (slot_index, (&expected_form, actual_slot)) in input
@@ -199,18 +188,9 @@ async fn reconcile_single_record(
                     actual_form: actual_slot.slot_form(),
                 },
                 observed_base,
-                ctx.reconciled_at_unix_millis,
             );
         }
     }
-
-    emit_lease_duration_setting_event(
-        ctx.params
-            .idempotency_store_params
-            .plan_params
-            .timing_policy()
-            .lease_duration_millis(),
-    );
 
     let operation_kind = ctx.params.plan_parameters.operation_kind();
     let execution_context = match ResolutionStageExecutionContext::try_new(
@@ -230,7 +210,6 @@ async fn reconcile_single_record(
                 Some(resumed.active_fencing_token),
                 ResolutionStageUnresolvableCause::StageDeclaration(decl_err),
                 observed_base,
-                ctx.reconciled_at_unix_millis,
             );
         }
     };
@@ -277,7 +256,6 @@ async fn reconcile_single_record(
                             Some(resumed.active_fencing_token),
                             ResolutionStageUnresolvableCause::IdempotencyPrimitive(prim_err),
                             observed_base,
-                            ctx.reconciled_at_unix_millis,
                         );
                     }
                 };
@@ -291,11 +269,6 @@ async fn reconcile_single_record(
                         stage_error: Box::new(stage_error),
                     }),
                 );
-                emit_entry_outcome_event(
-                    stage_key,
-                    outcome.outcome_kind(),
-                    observed_base.saturating_sub(ctx.reconciled_at_unix_millis),
-                );
                 SingleRecordResult {
                     entry: ResolutionStageReconcileEntry { stage_key, outcome },
                     observed_at_unix_millis: observed_base,
@@ -307,7 +280,6 @@ async fn reconcile_single_record(
                 Some(resumed.active_fencing_token),
                 ResolutionStageUnresolvableCause::ResolutionStage(Box::new(stage_error)),
                 observed_base,
-                ctx.reconciled_at_unix_millis,
             ),
         },
     }
@@ -347,13 +319,7 @@ pub(super) async fn execute_reconcile(
     params: ResolutionStageReconcileParams,
     payload: ResolutionStageReconcilePayload,
 ) -> ResolutionStageReconcileReturn {
-    let validated = match validate_pre_dispatch(deps, &params, &payload) {
-        Ok(v) => v,
-        Err(err) => {
-            emit_pass_error_event(&params, &err, 0_u64);
-            return Err(err);
-        }
-    };
+    let validated = validate_pre_dispatch(deps, &params, &payload)?;
 
     let ctx = ReconcileRunContext {
         deps,
@@ -402,37 +368,22 @@ pub(super) async fn execute_reconcile(
             )
             .await
             {
-                Ok(store_output) => match expect_lapsed_records_listed(store_output) {
-                    Ok(listed) => *listed,
-                    Err(err) => {
-                        emit_pass_error_event(&params, &err, 0_u64);
-                        return Err(err);
-                    }
-                },
+                Ok(store_output) => *expect_lapsed_records_listed(store_output)?,
                 Err(store_error) => {
-                    let err =
-                        ResolutionStageReconcileError::IdempotencyStore(Box::new(store_error));
-                    emit_pass_error_event(&params, &err, 0_u64);
-                    return Err(err);
+                    return Err(ResolutionStageReconcileError::IdempotencyStore(Box::new(
+                        store_error,
+                    )));
                 }
             };
 
             if listed.table_kind != IdempotencyRecordTableKind::StageLeasesAndOutcomes {
-                let err = ResolutionStageReconcileError::UnexpectedLapsedRecordTable {
+                return Err(ResolutionStageReconcileError::UnexpectedLapsedRecordTable {
                     expected_table: IdempotencyRecordTableKind::StageLeasesAndOutcomes,
                     actual_table: listed.table_kind,
-                };
-                emit_pass_error_event(&params, &err, 0_u64);
-                return Err(err);
+                });
             }
 
-            let narrowed = match narrow_scanned_entries(listed.entries) {
-                Ok(items) => items,
-                Err(err) => {
-                    emit_pass_error_event(&params, &err, 0_u64);
-                    return Err(err);
-                }
-            };
+            let narrowed = narrow_scanned_entries(listed.entries)?;
 
             let scanned_count = narrowed.len();
             if narrowed.is_empty() {
@@ -445,7 +396,6 @@ pub(super) async fn execute_reconcile(
                     next_cursor: listed.next_cursor,
                     entries: Vec::new(),
                 };
-                emit_pass_outcome_event(&report, payload.reconciled_at_unix_millis);
                 return Ok(report);
             }
 
@@ -456,9 +406,6 @@ pub(super) async fn execute_reconcile(
             } in narrowed
             {
                 if summary.custodied_slot_summaries.len() > MAX_SINGLE_USE_CUSTODY_SLOTS {
-                    emit_max_single_use_custody_slots_setting_event(
-                        summary.custodied_slot_summaries.len(),
-                    );
                     let res = make_unresolvable_entry(
                         exec_key,
                         Some(summary.lapsed_fencing_token),
@@ -468,7 +415,6 @@ pub(super) async fn execute_reconcile(
                             actual_count: summary.custodied_slot_summaries.len(),
                         },
                         listed.observed_at_unix_millis,
-                        ctx.reconciled_at_unix_millis,
                     );
                     entries.push(res.entry);
                     continue;
@@ -495,7 +441,6 @@ pub(super) async fn execute_reconcile(
                             slot_form,
                         },
                         listed.observed_at_unix_millis,
-                        ctx.reconciled_at_unix_millis,
                     );
                     entries.push(res.entry);
                     continue;
@@ -518,10 +463,6 @@ pub(super) async fn execute_reconcile(
                 entries.push(res.entry);
             }
 
-            if scanned_count >= usize::from(params.scan_batch_limit) {
-                emit_scan_batch_limit_setting_event(params.scan_batch_limit, "saturated");
-            }
-
             let report = ResolutionStageReconcileReport {
                 operating_mode: params.plan_parameters.operating_mode(),
                 operation_kind: params.plan_parameters.operation_kind(),
@@ -531,7 +472,6 @@ pub(super) async fn execute_reconcile(
                 next_cursor: listed.next_cursor,
                 entries,
             };
-            emit_pass_outcome_event(&report, payload.reconciled_at_unix_millis);
             Ok(report)
         }
         ResolutionStageReconcileTarget::SingleStageKey {
@@ -558,7 +498,6 @@ pub(super) async fn execute_reconcile(
                 next_cursor: None,
                 entries: vec![res.entry],
             };
-            emit_pass_outcome_event(&report, payload.reconciled_at_unix_millis);
             Ok(report)
         }
     }

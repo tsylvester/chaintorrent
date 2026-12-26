@@ -3393,8 +3393,6 @@ dependencies = [
  "boundary-wrappers",
  "idempotency-store-port",
  "protocol-products",
- "telemetry-capture",
- "tracing",
 ]
 
 [[package]]

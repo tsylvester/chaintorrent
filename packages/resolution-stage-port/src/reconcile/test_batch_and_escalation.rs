@@ -10,7 +10,6 @@ use boundary_wrappers::idempotency_primitives::{
 };
 use idempotency_store_port::declaration::SingleUseCustodySlotForm;
 use protocol_products::intent_and_voucher_forms::SignedIntentFormDescriptor;
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     ResolutionOperatingMode, ResolutionStageOperationKind, ResolutionStageUnconsumedSingleUseInputs,
@@ -36,7 +35,7 @@ use super::test_harness::{
     seed_in_flight_stage,
 };
 
-/// Covers: XA-03@v2, PR-10, PR-11, LC-12, BRANCH-RECONCILE-RECORD-PORT-SETTLED-OBSERVED-FAILURE, BRANCH-RECONCILE-RECORD-OBSERVED-FAILURE-SETTLE-FAILED
+/// Covers: XA-03@v3, PR-10, PR-11, LC-12, BRANCH-RECONCILE-RECORD-PORT-SETTLED-OBSERVED-FAILURE@v2, BRANCH-RECONCILE-RECORD-OBSERVED-FAILURE-SETTLE-FAILED@v2
 /// Contract: definitive no-effect ValueRefusal settles NoEffectObserved and moves custodied SignedIntentProduct out once in released_unconsumed_inputs while preserving stage_error unchanged; ReplayedFailure on SettledPostEffectFailure settles its observed fact with empty released_unconsumed_inputs; and reconciled_at preceding observation timestamp escalates with TimestampPrecedesObservation leaving custody intact.
 /// Boundary: resolution-stage-port::reconcile -> IdempotencyStorePortSubstitute & IResolutionStagePort.
 /// Mocked: stateful IdempotencyStorePortSubstitute and ScriptedStagePort returning ValueRefusal / ReplayedFailure errors.
@@ -253,13 +252,13 @@ fn observed_failure_settlement_releases_single_use_inputs_once_and_validates_tim
     ));
 } // observed_failure_settlement_releases_single_use_inputs_once_and_validates_timestamps
 
-/// Covers: XA-03@v2, PR-10, PR-11, BRANCH-RECONCILE-RECORD-PORT-DEFERRED-FOR-RETRY@v2, BRANCH-RECONCILE-RECORD-PORT-UNRESOLVABLE-FOR-ESCALATION@v2, BRANCH-RECONCILE-PASS-COMPLETE@v2
-/// Contract: PreEffectFailure and ValueRefusal(LiveLeaseConflict | AlreadyClaimedSingleUseOutput) defer for retry leaving durable custody unsettled; AmbiguousInFlightFailure and non-ReplayedFailure SettledPostEffectFailure escalate preserving stage_error unchanged; and a multi-record ScanLapsedBatch that saturates scan_batch_limit emits reconcile.scan_batch_limit, preserves ascending stage_key order, and retains earlier released_unconsumed_inputs even when a later entry is unresolvable.
+/// Covers: XA-03@v3, PR-10, PR-11, BRANCH-RECONCILE-RECORD-PORT-DEFERRED-FOR-RETRY@v3, BRANCH-RECONCILE-RECORD-PORT-UNRESOLVABLE-FOR-ESCALATION@v3, BRANCH-RECONCILE-PASS-COMPLETE@v3
+/// Contract: PreEffectFailure and ValueRefusal(LiveLeaseConflict | AlreadyClaimedSingleUseOutput) defer for retry leaving durable custody unsettled; AmbiguousInFlightFailure and non-ReplayedFailure SettledPostEffectFailure escalate preserving stage_error unchanged; and a multi-record ScanLapsedBatch that saturates scan_batch_limit preserves ascending stage_key order and retains earlier released_unconsumed_inputs even when a later entry is unresolvable.
 /// Boundary: resolution-stage-port::reconcile -> IdempotencyStorePortSubstitute & IResolutionStagePort.
 /// Mocked: stateful IdempotencyStorePortSubstitute and ScriptedStagePort scripted across four lapsed keys in one saturated batch.
 /// Arrange: four lapsed records in ascending key order (0x81..=0x84), scan_batch_limit == 4, scripted to return: (1) definitive no-effect ValueRefusal releasing SignedIntentProduct, (2) PreEffectFailure with SentinelMemberError { code: 12 }, (3) ValueRefusal(LiveLeaseConflict), and (4) AmbiguousInFlightFailure with SentinelMemberError { code: 99 }.
-/// Act: run one ScanLapsedBatch reconciliation pass under telemetry_capture::capture::arm.
-/// Assert: entries are ordered 0x81 < 0x82 < 0x83 < 0x84, entry 0 retains released SignedIntentProduct intact, entries 1 and 2 are DeferredForRetry (with SentinelMemberError { code: 12 } preserved), entry 3 is UnresolvableForEscalation (with SentinelMemberError { code: 99 } preserved), and telemetry recorded reconcile.scan_batch_limit.
+/// Act: run one ScanLapsedBatch reconciliation pass.
+/// Assert: entries are ordered 0x81 < 0x82 < 0x83 < 0x84, entry 0 retains released SignedIntentProduct intact, entries 1 and 2 are DeferredForRetry (with SentinelMemberError { code: 12 } preserved), and entry 3 is UnresolvableForEscalation (with SentinelMemberError { code: 99 } preserved).
 #[test]
 fn multi_record_batch_defers_escalates_saturates_and_preserves_earlier_released_custody() {
     // Arrange
@@ -341,10 +340,6 @@ fn multi_record_batch_defers_escalates_saturates_and_preserves_earlier_released_
     let deps = make_deps_with_ports(Arc::new(sub), stage);
     let mut params = make_grant_batch_params(ns);
     params.scan_batch_limit = 4_u16;
-    let capture = arm(ArmCaptureParams {
-        targets: vec!["resolution_stage_port::reconcile".to_owned()],
-        max_records: 32,
-    });
 
     // Act
     let report = poll_ready(reconcile_resolution_stage(
@@ -357,7 +352,6 @@ fn multi_record_batch_defers_escalates_saturates_and_preserves_earlier_released_
         }),
     ))
     .expect("multi-record batch completes without dropping earlier outcomes");
-    let telemetry = capture.finish();
 
     // Assert
     assert_eq!(report.entries.len(), 4);
@@ -365,18 +359,6 @@ fn multi_record_batch_defers_escalates_saturates_and_preserves_earlier_released_
     assert_eq!(report.deferred_count(), 2);
     assert_eq!(report.unresolvable_count(), 1);
     assert!(report.has_unresolvable_entries());
-    assert!(
-        telemetry
-            .events
-            .iter()
-            .any(|ev| ev.field("setting") == Some("reconcile.scan_batch_limit"))
-    );
-    assert!(
-        telemetry
-            .spans
-            .iter()
-            .any(|span| span.name == "resolution_stage_reconcile")
-    );
     assert_eq!(
         report
             .entries

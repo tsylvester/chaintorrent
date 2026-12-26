@@ -190,7 +190,6 @@ mod mock;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_outcomes;
 mod settlement;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -206,8 +205,6 @@ mod test_scan_and_resume;
 #[cfg(test)]
 mod test_settlement_and_outcomes;
 mod validation;
-
-use tracing::Instrument;
 
 pub use interface::{
     MIN_RECONCILE_SCAN_BATCH_LIMIT, RESOLUTION_RECONCILE_OUTCOME_ENCODING_VERSION_V1,
@@ -244,7 +241,7 @@ pub use mock::{
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v2, PR-10, PR-11, LC-12, BRANCH-RECONCILE-UNSELECTED-MEMBER@v2, BRANCH-RECONCILE-OUTCOME-KIND-ORDER-AND-PROJECTIONS
+/// // Covers: XA-03@v3, PR-10, PR-11, LC-12, BRANCH-RECONCILE-UNSELECTED-MEMBER@v3, BRANCH-RECONCILE-OUTCOME-KIND-ORDER-AND-PROJECTIONS
 /// // Contract: reconcile_resolution_stage refuses unregistered members ahead of store or port dispatch and ResolutionStageReconcileOutcomeKind orders all seven outcomes canonically with operator escalation flagged solely on UnresolvableForEscalation.
 /// // Arrange: empty ResolutionStageReconcileDeps, valid EnqueueGrantRequestBatch params, and a ScanLapsedBatch payload.
 /// // Act: poll reconcile_resolution_stage to completion and inspect ResolutionStageReconcileOutcomeKind::ALL.
@@ -434,6 +431,5 @@ pub fn reconcile_resolution_stage<'a>(
     params: ResolutionStageReconcileParams,
     payload: ResolutionStageReconcilePayload,
 ) -> ResolutionStageReconcileFuture<'a> {
-    let span = telemetry::build_reconcile_span(&params, &payload);
-    Box::pin(engine::execute_reconcile(deps, params, payload).instrument(span))
+    Box::pin(engine::execute_reconcile(deps, params, payload))
 }

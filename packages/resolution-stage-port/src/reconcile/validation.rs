@@ -16,9 +16,6 @@ use super::interface::{
     ResolutionStageReconcileError, ResolutionStageReconcileMember, ResolutionStageReconcileParams,
     ResolutionStageReconcilePayload, ResolutionStageReconcileTarget,
 };
-use super::telemetry::{
-    emit_max_single_use_custody_slots_setting_event, emit_scan_batch_limit_setting_event,
-};
 
 pub(super) struct ValidatedPreDispatch {
     pub(super) registered_member: ResolutionStageReconcileMember,
@@ -114,7 +111,6 @@ pub(super) fn validate_pre_dispatch(
     if params.scan_batch_limit < MIN_RECONCILE_SCAN_BATCH_LIMIT
         || params.scan_batch_limit > MAX_SCAN_BATCH_RECORDS
     {
-        emit_scan_batch_limit_setting_event(params.scan_batch_limit, "out_of_bounds");
         return Err(ResolutionStageReconcileError::ScanBatchLimitOutOfBounds {
             actual_limit: params.scan_batch_limit,
             min_limit: MIN_RECONCILE_SCAN_BATCH_LIMIT,
@@ -148,7 +144,6 @@ pub(super) fn validate_pre_dispatch(
             ..
         } => {
             if custodied_input_slots.len() > MAX_SINGLE_USE_CUSTODY_SLOTS {
-                emit_max_single_use_custody_slots_setting_event(custodied_input_slots.len());
                 return Err(
                     ResolutionStageReconcileError::CustodiedSlotCountExceedsMaximum {
                         actual_count: custodied_input_slots.len(),

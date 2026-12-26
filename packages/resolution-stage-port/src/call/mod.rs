@@ -440,7 +440,5 @@ pub fn call_resolution_stage<'a>(
     params: ResolutionStageCallParams,
     payload: ResolutionStagePayload,
 ) -> ResolutionStageCallFuture<'a> {
-    let span = dispatch::make_call_span(&params, &payload);
-
-    dispatch::execute_call_resolution_stage(deps, params, payload, span)
+    dispatch::execute_call_resolution_stage(deps, params, payload)
 }

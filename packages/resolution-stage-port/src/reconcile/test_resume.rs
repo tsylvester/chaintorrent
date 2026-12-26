@@ -41,7 +41,7 @@ use super::test_harness::{
     make_saga_run_key, poll_ready,
 };
 
-/// Covers: XA-03@v2, BRANCH-RECONCILE-RECORD-ALREADY-SETTLED-OUTPUT, BRANCH-RECONCILE-RECORD-ALREADY-SETTLED-OBSERVED-FAILURE, BRANCH-RECONCILE-RECORD-LIVE-LEASE-CONFLICT
+/// Covers: XA-03@v3, BRANCH-RECONCILE-RECORD-ALREADY-SETTLED-OUTPUT@v2, BRANCH-RECONCILE-RECORD-ALREADY-SETTLED-OBSERVED-FAILURE@v2, BRANCH-RECONCILE-RECORD-LIVE-LEASE-CONFLICT@v2
 /// Contract: ResumeStageByKey SettledReplay yields AlreadySettledOutput, ReplayedFailure yields AlreadySettledObservedFailure preserving store_error unchanged, and LiveLeaseConflict yields DeferredLiveLeaseConflict preserving store_error unchanged, all with zero port or SettleStageOutcome calls.
 /// Boundary: resolution-stage-port::reconcile -> IIdempotencyStorePort.
 /// Mocked: ScriptedStorePort returning SettledReplay, ReplayedFailure error, and LiveLeaseConflict error on SingleStageKey.
@@ -174,7 +174,7 @@ fn resume_stage_handles_already_settled_output_observed_failure_and_live_lease_c
     assert_eq!(stage3.call_count(), 0);
 } // resume_stage_handles_already_settled_output_observed_failure_and_live_lease_conflict
 
-/// Covers: XA-03@v2, BRANCH-RECONCILE-RECORD-RESUME-UNRESOLVABLE-STORE-ERROR-OR-DRIFT
+/// Covers: XA-03@v3, BRANCH-RECONCILE-RECORD-RESUME-UNRESOLVABLE-STORE-ERROR-OR-DRIFT@v2
 /// Contract: ResumeStageByKey returning RecordNotFound, an unexpected store output variant, or a reclaimed stage whose in_flight_custody_slots count or slot_form diverges from expected custodied_input_slots flags UnresolvableForEscalation with zero port or SettleStageOutcome calls.
 /// Boundary: resolution-stage-port::reconcile -> IIdempotencyStorePort.
 /// Mocked: ScriptedStorePort returning RecordNotFound, StageLeaseRenewed, count-mismatched ReclaimedInFlight, and form-mismatched ReclaimedInFlight.

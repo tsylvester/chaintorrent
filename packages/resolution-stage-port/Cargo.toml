@@ -20,10 +20,8 @@ test-support = [
 boundary-wrappers = { path = "../boundary-wrappers" }
 idempotency-store-port = { path = "../idempotency-store-port" }
 protocol-products = { path = "../protocol-products" }
-tracing.workspace = true
 
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 idempotency-store-port = { path = "../idempotency-store-port", features = ["test-support"] }
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
-telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }

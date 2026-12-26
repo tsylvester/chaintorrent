@@ -64,7 +64,7 @@ pub type ReconcileResolutionStageFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v2, BRANCH-RECONCILE-DEBUG-DISPLAY-SOURCE-AND-EQUALITY
+/// // Covers: XA-03@v3, BRANCH-RECONCILE-DEBUG-DISPLAY-SOURCE-AND-EQUALITY
 /// // Contract: ResolutionStageReconcileMember formats declaration metadata alone via Debug without requiring Debug on dyn IResolutionStagePort or exposing private adapter state.
 /// // Arrange: a non-Debug IResolutionStagePort implementer holding a private sentinel string and the canonical HedgedResolution member declaration.
 /// // Act: wrap both in ResolutionStageReconcileMember and format via std::fmt::Debug.
@@ -170,7 +170,7 @@ pub enum ResolutionStageReconcileTarget {
 /// Per-pass reconciliation invocation payload pairing enclosing run key, `clock-port`-issued timestamp, and closed reconciliation target (`XA-03`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResolutionStageReconcilePayload {
-    /// Enclosing run's [`StageIdempotencyKey`] supplying `IdempotencyCallExecutionContext` and `tracing` span attribution.
+    /// Enclosing run's [`StageIdempotencyKey`] supplying `IdempotencyCallExecutionContext`.
     pub run_key: StageIdempotencyKey,
     /// Caller's `clock-port`-issued Unix timestamp in milliseconds (`>= MIN_ISSUED_AT_UNIX_MILLIS`).
     pub reconciled_at_unix_millis: u64,
