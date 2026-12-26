@@ -1,9 +1,9 @@
-# Dependency Subgroup: Onboarding Shells, Service Composition Roots, Calibration & Full-Stack E2E Runners
+# Dependency Subgroup: Onboarding Shells, Service Composition Roots & Calibration
 
 Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./README.md](./README.md)
 
-**Role & granularity.** Terminal composition-root packages mapped as **composition-root clusters**: TypeScript onboarding and control shells (`shells/vscode-extension`, `shells/npm-bootstrap` holding flat `[folder].ts` `/** @module */` and `[folder].fuzz.ts` node folders under zero-advisory `npm audit`/`pnpm audit` `NF-M13`), desktop and CLI control surfaces (`apps/desktop`, `apps/cli`), off-read-path network services (`apps/relayer`, `apps/claim-verifier`, non-authoritative `apps/seed-host` `SW-08` + static `site`), and zero-read-network browser read-path demonstration (`apps/wasm-demo`).
-Also maps the unshipped developer-only empirical calibration composition root (`apps/calibration` / `apps/harness-crypto`, `publish = false`, `CD-07`, `Q15`, `AS-21`) and the isolated full-stack E2E scenario runner (`apps/harness-demo`, `publish = false`, across `Anvil`, `Base` Sepolia, and `Chain_PQ` `B_freeze`), containing zero non-code prose gates and zero outbound compile-time dependencies.
+**Role & granularity.** Terminal composition-root packages mapped as **composition-root clusters**: TypeScript onboarding and control shells (`shells/vscode-extension`, `shells/npm-bootstrap` holding flat `[folder].ts` `/** @module */` and `[folder].fuzz.ts` node folders under zero-advisory `npm audit`/`pnpm audit` `NF-M13`), desktop and CLI control surfaces (`apps/desktop`, `apps/cli` carrying per-story end-to-end test folders kept outside package checks per [e2e.md](../../agents/standards/testing/scopes/e2e.md)), off-read-path network services (`apps/relayer`, `apps/claim-verifier`, non-authoritative `apps/seed-host` `SW-08` + static `site`), and zero-read-network browser read-path demonstration (`apps/wasm-demo`, `US-DEV-BROWSER-DEMO`).
+Also maps the unshipped developer-only end-to-end compatibility-matrix and empirical calibration composition root (`apps/calibration`, `publish = false`, `US-DEV-COMPAT-CALIBRATION`, `IC-09`, `CD-07`, `Q15`, `AS-21`), containing zero non-code prose gates and zero outbound compile-time dependencies.
 
 ---
 
@@ -15,175 +15,175 @@ Also maps the unshipped developer-only empirical calibration composition root (`
 
 ### Import: protocol-products
 - **Upstream source:** [foundation-and-core-primitives.md — Export: protocol-products](./foundation-and-core-primitives.md#export-protocol-products)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: telemetry-capture
 - **Upstream source:** [foundation-and-core-primitives.md — Export: telemetry-capture](./foundation-and-core-primitives.md#export-telemetry-capture)
-- **Consumed by (`dev-dependencies` / `test-support` only):** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by (`dev-dependencies` / `test-support` only):** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: entropy-port
 - **Upstream source:** [process-and-custody-ports.md — Export: entropy-port](./process-and-custody-ports.md#export-entropy-port)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: clock-port
 - **Upstream source:** [process-and-custody-ports.md — Export: clock-port](./process-and-custody-ports.md#export-clock-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: filesystem-port
 - **Upstream source:** [process-and-custody-ports.md — Export: filesystem-port](./process-and-custody-ports.md#export-filesystem-port)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: idempotency-store-port
 - **Upstream source:** [process-and-custody-ports.md — Export: idempotency-store-port](./process-and-custody-ports.md#export-idempotency-store-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: at-rest-cipher-port
 - **Upstream source:** [process-and-custody-ports.md — Export: at-rest-cipher-port](./process-and-custody-ports.md#export-at-rest-cipher-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: operator-escalation-port
 - **Upstream source:** [process-and-custody-ports.md — Export: operator-escalation-port](./process-and-custody-ports.md#export-operator-escalation-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`
 
 ### Import: hashing-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: hashing-port](./cryptographic-delivery-families.md#export-hashing-port)
-- **Consumed by:** `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: kdf-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: kdf-port](./cryptographic-delivery-families.md#export-kdf-port)
-- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: signature-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: signature-port](./cryptographic-delivery-families.md#export-signature-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: chain-forms-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: chain-forms-port](./cryptographic-delivery-families.md#export-chain-forms-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: kem-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: kem-port](./cryptographic-delivery-families.md#export-kem-port)
-- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: envelope-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: envelope-port](./cryptographic-delivery-families.md#export-envelope-port)
-- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: proof-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: proof-port](./cryptographic-delivery-families.md#export-proof-port)
-- **Consumed by:** `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`, `apps/calibration`
 
 ### Import: chain-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: chain-port](./ledger-and-swarm-ports.md#export-chain-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: storage-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: storage-port](./ledger-and-swarm-ports.md#export-storage-port)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`
 
 ### Import: transport-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: transport-port](./ledger-and-swarm-ports.md#export-transport-port)
-- **Consumed by:** `apps/seed-host`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`
 
 ### Import: discovery-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: discovery-port](./ledger-and-swarm-ports.md#export-discovery-port)
-- **Consumed by:** `apps/seed-host`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`
 
 ### Import: seed-host-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: seed-host-port](./ledger-and-swarm-ports.md#export-seed-host-port)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/seed-host`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/seed-host`
 
 ### Import: cipher-port
 - **Upstream source:** [host-and-stage-ports.md — Export: cipher-port](./host-and-stage-ports.md#export-cipher-port)
-- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: sidecar-stage-port
 - **Upstream source:** [host-and-stage-ports.md — Export: sidecar-stage-port](./host-and-stage-ports.md#export-sidecar-stage-port)
-- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: platform-boundary-ports
 - **Upstream source:** [host-and-stage-ports.md — Export: platform-boundary-ports](./host-and-stage-ports.md#export-platform-boundary-ports)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`
 
 ### Import: host-service-and-redirect-ports
 - **Upstream source:** [host-service-and-redirect-ports.md — Export: host-service-and-redirect-ports](./host-service-and-redirect-ports.md#export-host-service-and-redirect-ports)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`
 
 ### Import: cas-package-and-ingest-ports
 - **Upstream source:** [cas-package-and-ingest-ports.md — Export: cas-package-and-ingest-ports](./cas-package-and-ingest-ports.md#export-cas-package-and-ingest-ports)
-- **Consumed by:** `apps/claim-verifier`, `apps/seed-host`, `apps/harness-demo`
+- **Consumed by:** `apps/claim-verifier`, `apps/seed-host`
 
 ### Import: custody-and-identity-ports
 - **Upstream source:** [custody-and-identity-ports.md — Export: custody-and-identity-ports](./custody-and-identity-ports.md#export-custody-and-identity-ports)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/seed-host`, `apps/calibration`
 
 ### Import: settlement-and-claim-ports
 - **Upstream source:** [settlement-and-claim-ports.md — Export: settlement-and-claim-ports](./settlement-and-claim-ports.md#export-settlement-and-claim-ports)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: consumption-and-delivery-stage-ports
 - **Upstream source:** [consumption-and-delivery-stage-ports.md — Export: consumption-and-delivery-stage-ports](./consumption-and-delivery-stage-ports.md#export-consumption-and-delivery-stage-ports)
-- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: resolution-install-and-publish-stage-ports
 - **Upstream source:** [resolution-install-and-publish-stage-ports.md — Export: resolution-install-and-publish-stage-ports](./resolution-install-and-publish-stage-ports.md#export-resolution-install-and-publish-stage-ports)
-- **Consumed by:** `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`, `apps/calibration`
 
 ### Import: primary-entropy-adapter
 - **Upstream source:** [cryptographic-and-process-concretes.md — Export: primary-entropy-adapter](./cryptographic-and-process-concretes.md#export-primary-entropy-adapter)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: primary-and-symmetric-cryptographic-concretes
 - **Upstream source:** [cryptographic-and-process-concretes.md — Export: primary-and-symmetric-cryptographic-concretes](./cryptographic-and-process-concretes.md#export-primary-and-symmetric-cryptographic-concretes)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: process-and-custody-adapters
 - **Upstream source:** [process-and-custody-adapters.md — Export: process-and-custody-adapters](./process-and-custody-adapters.md#export-process-and-custody-adapters)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: signature-and-chain-forms-concretes
 - **Upstream source:** [signature-and-chain-forms-concretes.md — Export: signature-and-chain-forms-concretes](./signature-and-chain-forms-concretes.md#export-signature-and-chain-forms-concretes)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: kem-concretes
 - **Upstream source:** [kem-concretes.md — Export: kem-concretes](./kem-concretes.md#export-kem-concretes)
-- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: envelope-concretes
 - **Upstream source:** [envelope-concretes.md — Export: envelope-concretes](./envelope-concretes.md#export-envelope-concretes)
-- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: delivery-proof-concretes
 - **Upstream source:** [delivery-proof-concretes.md — Export: delivery-proof-concretes](./delivery-proof-concretes.md#export-delivery-proof-concretes)
-- **Consumed by:** `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`, `apps/calibration`
 
 ### Import: swarm-and-storage-adapters
 - **Upstream source:** [swarm-and-storage-adapters.md — Export: swarm-and-storage-adapters](./swarm-and-storage-adapters.md#export-swarm-and-storage-adapters)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`
 
 ### Import: chain-and-settlement-adapters
 - **Upstream source:** [host-custody-and-submission-adapters.md — Export: chain-and-settlement-adapters](./host-custody-and-submission-adapters.md#export-chain-and-settlement-adapters)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: host-cas-and-custody-adapters
 - **Upstream source:** [host-custody-and-submission-adapters.md — Export: host-cas-and-custody-adapters](./host-custody-and-submission-adapters.md#export-host-cas-and-custody-adapters)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/claim-verifier`, `apps/seed-host`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/claim-verifier`, `apps/seed-host`
 
 ### Import: application-stage-concretes
 - **Upstream source:** [host-custody-and-submission-adapters.md — Export: application-stage-concretes](./host-custody-and-submission-adapters.md#export-application-stage-concretes)
-- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: plan-orchestrator
 - **Upstream source:** [workflows-and-composition.md — Export: plan-orchestrator](./workflows-and-composition.md#export-plan-orchestrator)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: settings-catalogue
 - **Upstream source:** [workflows-and-composition.md — Export: settings-catalogue](./workflows-and-composition.md#export-settings-catalogue)
-- **Consumed by:** `shells/vscode-extension`, `shells/npm-bootstrap`, `apps/desktop`, `apps/cli`, `apps/harness-demo`
+- **Consumed by:** `shells/vscode-extension`, `shells/npm-bootstrap`, `apps/desktop`, `apps/cli`
 
 ### Import: installer-and-daemon-roots
 - **Upstream source:** [workflows-and-composition.md — Export: installer-and-daemon-roots](./workflows-and-composition.md#export-installer-and-daemon-roots)
-- **Consumed by:** `shells/vscode-extension`, `shells/npm-bootstrap`, `apps/desktop`, `apps/cli`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `shells/vscode-extension`, `shells/npm-bootstrap`, `apps/desktop`, `apps/cli`, `apps/calibration`
 
 ---
 
@@ -199,8 +199,7 @@ Also maps the unshipped developer-only empirical calibration composition root (`
 | `apps/claim-verifier` | See [apps/claim-verifier ownership](#appsclaim-verifier-ownership) below | See [apps/claim-verifier ownership](#appsclaim-verifier-ownership) below | PC-03 to PC-07, XA-11, NF-R13, X33 claim-verifier service and plan tests |
 | `apps/seed-host` | See [apps/seed-host ownership](#appsseed-host-ownership) below | See [apps/seed-host ownership](#appsseed-host-ownership) below | SW-08, FF-09, LI-01, XA-11, NF-R13 non-authoritative first-seeder, grantor, and static-site composition root |
 | `apps/wasm-demo` | See [apps/wasm-demo ownership](#appswasm-demo-ownership) below | See [apps/wasm-demo ownership](#appswasm-demo-ownership) below | Zero-read-network browser WASM read-path demonstration over real concretes |
-| `apps/calibration` (`apps/harness-crypto`) | See [apps/calibration ownership](#appscalibration-ownership) below | See [apps/calibration ownership](#appscalibration-ownership) below | CD-07, Q15, AS-21 empirical multi-plan calibration and JSON release-evidence emission |
-| `apps/harness-demo` | Unshipped isolated full-stack E2E scenario composition root (`publish = false`, executed outside package checks per [e2e.md](../../agents/standards/testing/scopes/e2e.md)): multi-participant `Anvil`, `Base` Sepolia, and `Chain_PQ` (`HARD` `B_freeze` snapshot import `LC09`, `S43`, `R11`, `R13`) runner, fault injection, `AS-17` pre-fold refusals, negative `R-27` (`S40`/`X31`/`X33`) checks, Day-1 `pq_key_commitment` & `ML-DSA-87` rotation guard, `SI-20` zero-traffic `PCN-CACHE-ONLY-MODE` (`AS-30`), `RO-04`–`RO-08` & `NF-R13` teardown checks, secret scanning (`AS-20`), and clean-machine `AS-01`–`AS-30` execution (0 owned application requirements) | All upstream imports in this subgroup | XA-05, XA-07, NF-R13, LC09, S43, R11, R13 reproducible multi-participant full-stack E2E verification |
+| `apps/calibration` | See [apps/calibration ownership](#appscalibration-ownership) below | See [apps/calibration ownership](#appscalibration-ownership) below | IC-05, IC-09, CD-07, Q15, AS-17, AS-21 end-to-end adapter compatibility-matrix verification, empirical multi-plan calibration, and JSON release-evidence emission (`US-DEV-COMPAT-CALIBRATION`) |
 
 #### apps/desktop and apps/cli ownership
 
@@ -238,8 +237,8 @@ Also maps the unshipped developer-only empirical calibration composition root (`
 - Upstream product, process & cryptographic port imports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [entropy-port](#import-entropy-port), [clock-port](#import-clock-port), [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [hashing-port](#import-hashing-port), [kdf-port](#import-kdf-port), [signature-port](#import-signature-port), [chain-forms-port](#import-chain-forms-port), [kem-port](#import-kem-port), [envelope-port](#import-envelope-port), and [proof-port](#import-proof-port).
 - Upstream ledger, cipher, custody, settlement & stage port imports: [chain-port](#import-chain-port), [cipher-port](#import-cipher-port), [sidecar-stage-port](#import-sidecar-stage-port), [custody-and-identity-ports](#import-custody-and-identity-ports), [settlement-and-claim-ports](#import-settlement-and-claim-ports), [consumption-and-delivery-stage-ports](#import-consumption-and-delivery-stage-ports), and [resolution-install-and-publish-stage-ports](#import-resolution-install-and-publish-stage-ports).
 - Upstream implementation & orchestrator imports: [primary-entropy-adapter](#import-primary-entropy-adapter), [primary-and-symmetric-cryptographic-concretes](#import-primary-and-symmetric-cryptographic-concretes), [process-and-custody-adapters](#import-process-and-custody-adapters), [signature-and-chain-forms-concretes](#import-signature-and-chain-forms-concretes), [kem-concretes](#import-kem-concretes), [envelope-concretes](#import-envelope-concretes), [delivery-proof-concretes](#import-delivery-proof-concretes), [chain-and-settlement-adapters](#import-chain-and-settlement-adapters), [application-stage-concretes](#import-application-stage-concretes), [plan-orchestrator](#import-plan-orchestrator), and [installer-and-daemon-roots](#import-installer-and-daemon-roots).
-- Thin, unshipped developer-only driving composition root (`apps/calibration` / `apps/harness-crypto`, `publish = false`, excluded from end-user `cargo-dist` and Tauri installers), placed strictly downstream of every application family port, concrete, adapter, and named plan it drives, owning zero parallel transforms and zero application transform requirements ([placement.md](../../agents/standards/structure/boundaries/placement.md), [refine.md](../../agents/process/roles/planning/refine.md)).
-- Drives async multi-plan sweeps across classical (`Base` Sepolia) and post-quantum (`C12-MP` + `MlweEnvelope` + `Lnp22Ve` and `Chain_PQ` `0x03`/`0x06`/`0x08`–`0x0E`/conjunctive `0x10`–`0x19` + `CT-JMT-512` 3D vector-fee benchmarks `Q15`) selections through `plan-orchestrator`, captures workspace instrumentation timings/byte sizes and live gas/CPU, confirms piece-group defaults (`16 KiB` classical; `4 MiB` post-quantum), and writes deterministic JSON calibration release evidence (`CD-07`, `Q15`, `AS-21`).
+- Thin, unshipped developer-only driving composition root (`apps/calibration`, `publish = false`, excluded from end-user `cargo-dist` and Tauri installers, closing `US-DEV-COMPAT-CALIBRATION`), placed strictly downstream of every application family port, concrete, adapter, and named plan it drives, owning zero parallel transforms and zero application transform requirements ([placement.md](../../agents/standards/structure/boundaries/placement.md), [refine.md](../../agents/process/roles/planning/refine.md)).
+- Sweeps selectable `(chain, chain-forms, contracts, kem, envelope, proof, signature, hashing, kdf, cipher)` combinations end-to-end across classical (`Base` Sepolia) and post-quantum (`C12-MP` + `MlweEnvelope` + `Lnp22Ve` and `Chain_PQ` `0x03`/`0x06`/`0x08`–`0x0E`/conjunctive `0x10`–`0x19` + `CT-JMT-512` 3D vector-fee benchmarks `Q15`) selections through `plan-orchestrator`, predetermines the adapter compatibility matrix (`IC-09`, failing closed on incompatible combinations `IC-05`/`AS-17`), captures workspace instrumentation timings/byte sizes and live gas/CPU, confirms piece-group defaults (`16 KiB` classical; `4 MiB` post-quantum), and writes deterministic JSON calibration release evidence (`CD-07`, `Q15`, `AS-21`).
 
 ---
 
@@ -269,10 +268,9 @@ flowchart TB
         app_wasm["apps/wasm-demo (wasm-bindgen)"]
     end
 
-    subgraph dev_roots["Unshipped Calibration & Full-Stack E2E Composition Roots"]
+    subgraph dev_roots["Unshipped Compatibility & Calibration Composition Root"]
         direction TB
-        app_cal["apps/calibration (apps/harness-crypto; publish = false; CD-07, Q15, AS-21)"]
-        app_e2e["apps/harness-demo (publish = false; Anvil, Base Sepolia & Chain_PQ B_freeze E2E)"]
+        app_cal["apps/calibration (publish = false; US-DEV-COMPAT-CALIBRATION; IC-09, CD-07, Q15, AS-21)"]
     end
 
     u_orch --> user_shells
@@ -299,4 +297,4 @@ None (terminal subgroup).
 ## Threshold Splits
 
 - **Cluster split threshold:** Under `refine`, each composition-root cluster expands in place into flat `<package>/<folder>` source-unit rows (one primary function per node folder and `< 600` lines per file per [standalone-signature.md](../../agents/standards/code/composition/standalone-signature.md) and [file-length.md](../../agents/process/proof/file-length.md); any folder serving multiple concerns splits into two leaf-to-entry folders).
-- **Subgroup split threshold & cut seams ([./README.md](./README.md)):** Whenever `refine` pushes this file past `~450` lines or `~40` internal Mermaid nodes / `~100` directed edges, split along atomic composition-root seams into `onboarding-shells-and-control-surfaces.md` (`shells/{vscode-extension,npm-bootstrap}`, `apps/{desktop,cli}`), `off-read-path-services-and-wasm-demo.md` (`apps/{relayer,claim-verifier,seed-host,wasm-demo}`, `site`), and `calibration-and-e2e-runners.md` (`apps/{calibration,harness-demo}`).
+- **Subgroup split threshold & cut seams ([./README.md](./README.md)):** Whenever `refine` pushes this file past `~450` lines or `~40` internal Mermaid nodes / `~100` directed edges, split along atomic composition-root seams into `onboarding-shells-and-control-surfaces.md` (`shells/{vscode-extension,npm-bootstrap}`, `apps/{desktop,cli}`), `off-read-path-services-and-wasm-demo.md` (`apps/{relayer,claim-verifier,seed-host,wasm-demo}`, `site`), and `calibration-runner.md` (`apps/calibration`).
