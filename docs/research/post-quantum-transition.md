@@ -102,7 +102,7 @@ Normative post-quantum launch-chain requirement set (`LC01`–`LC09`, notebook `
 - **`LC06`:** Several independent RPC providers for the quorum view, and archive access for calldata/event envelope recovery.
 - **`LC07`:** Native transaction sponsorship or contract accounts, so the relayer or paymaster carries free onboarding, batched grant requests, and fulfilling grants within the free-path subsidy budget.
 - **`LC08`:** In-contract verification of upstream ingest attestations (`ECDSA P-256` for npm, `P-384` for CNSA-aligned upstreams) or a non-deniable PQ-verifiable bridge (`S30`).
-- **`LC09`:** Open-source node/VM verifier implementation, public repository, public test network, and non-deniable cross-chain entitlement migration (`Base → Chain_PQ` `B_freeze` snapshot, `S31`, `S43`).
+- **`LC09`:** Publicly inspectable source-available node/VM verifier implementation, public repository, public test network, and non-deniable cross-chain entitlement migration (`Base → Chain_PQ` `B_freeze` snapshot, `S31`, `S43`).
 
 ### Existing post-quantum chains
 
