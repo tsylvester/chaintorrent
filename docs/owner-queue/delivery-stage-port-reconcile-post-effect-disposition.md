@@ -1,7 +1,7 @@
 # `delivery-stage-port/reconcile` conflates `SettledPostEffectFailure` with `AmbiguousRerunOutcome`
 
 - **Kind:** proposed correction
-- **Status:** open (restated proposal — ready for `validate-discovery` re-review)
+- **Status:** `released` (released by `validate-discovery` `c0c424df-96bf-401f-967a-b020354a5368`)
 - **Source:** Split from `docs/owner-queue/stage-port-reconcile-failure-dispositions.md` (Discovery 3); `validate-discovery` verdict `d334c93f` (`defective`); restated by `correction` `c1f7d16d-bd21-4048-b46d-c548f26481b6`.
 - **Grounding:** `docs/agents/standards/code/errors-and-returns/family-errors.md` (unchanged), `docs/agents/standards/families/irreversible-effects/reconciliation.md`, `XA-03`.
 - **Proposed update (`packages/delivery-stage-port/src/reconcile`, built; no coupled built set; `plan-orchestrator/completer` plan-only cross-ref consumer):**

@@ -1,7 +1,7 @@
 # `install-stage-port/reconcile` conflates `AmbiguousInFlightFailure` with `RetryableFailure`
 
 - **Kind:** proposed correction
-- **Status:** open (restated proposal — ready for `validate-discovery` re-review)
+- **Status:** `released` (released by `validate-discovery` `50baf349-f74e-4cac-aba6-ee1c0a9a7abc`)
 - **Source:** Split from `docs/owner-queue/stage-port-reconcile-failure-dispositions.md` (Discovery 2); `validate-discovery` verdict `d334c93f` (`defective`); restated by `correction` `5f22637e-f171-4058-ae0f-3f866a54ae6a`.
 - **Grounding:** `docs/agents/standards/code/errors-and-returns/family-errors.md` (unchanged), `docs/agents/standards/families/irreversible-effects/reconciliation.md`, `XA-03` (`SI-15`, `IC-07`).
 - **Proposed update (`packages/install-stage-port/src/reconcile`, built; no coupled built set; `plan-orchestrator/completer` plan-only cross-ref consumer):**

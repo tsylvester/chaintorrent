@@ -1,7 +1,7 @@
 # `resolution-stage-port/reconcile` defers terminal `AlreadyClaimedSingleUseOutput` for retry
 
 - **Kind:** proposed correction
-- **Status:** open (restated proposal — ready for `validate-discovery` re-review)
+- **Status:** `released` (released by `validate-discovery` `e106ca24-a70b-4c8d-84db-df0093e274d4`)
 - **Source:** Split from `docs/owner-queue/stage-port-reconcile-failure-dispositions.md` (Discovery 5); `validate-discovery` verdict `d334c93f` (`defective`); restated by `correction` `f506cf0e-f0fe-42b5-8b30-20facbc20303`.
 - **Grounding:** `docs/agents/standards/code/errors-and-returns/family-errors.md` (unchanged), `docs/agents/standards/families/irreversible-effects/reconciliation.md`, `XA-03`.
 - **Proposed update (`packages/resolution-stage-port/src/reconcile`, built; no coupled built set; `plan-orchestrator/completer` plan-only cross-ref consumer):**
