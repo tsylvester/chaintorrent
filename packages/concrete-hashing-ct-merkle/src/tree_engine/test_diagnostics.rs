@@ -39,7 +39,7 @@ use super::mock_outputs::{
     build_ct_merkle_verified_outboard_summary, build_ct_merkle_verified_slice_summary,
 };
 
-/// Covers: CR-02, CR-11, EC-02, SW-04, BRANCH-DIAGNOSTICS-SECRET-FREE
+/// Covers: CR-02@v2, CR-11, EC-02, SW-04, BRANCH-DIAGNOSTICS-SECRET-FREE
 /// Contract: Debug formatting of all engine payload structs, ExecuteCtMerkleTreeEnginePayload, CtMerkleDigestBytes64Output, CtMerkleExpandXofOutput, and ExecuteCtMerkleTreeEngineSuccessReturn emits closed identifiers, SecretFormDescriptor summaries, roots, and counts while omitting all raw object, input, verification-secret, and SecretWrapper bytes.
 /// Arrange: canary ASCII bytes inside verification_secret, object_bytes, input_bytes, slice_bytes, leaf_bytes, and SecretWrapped digest/XOF outputs across all payload and success-return types.
 /// Act: format each payload and success-return value with format!("{:?}").

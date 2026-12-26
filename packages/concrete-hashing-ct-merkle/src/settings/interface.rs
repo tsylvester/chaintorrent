@@ -18,7 +18,7 @@ pub const MAX_REPORTED_UNEXPECTED_SETTING_KEYS: usize = 16;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, BRANCH-JSON-KIND-SPELLING-AND-ORDER, BRANCH-JSON-KIND-ADMIT-KNOWN-NAME, BRANCH-JSON-KIND-REFUSE-UNKNOWN-NAME
+/// // Covers: CR-02@v2, BRANCH-JSON-KIND-SPELLING-AND-ORDER, BRANCH-JSON-KIND-ADMIT-KNOWN-NAME, BRANCH-JSON-KIND-REFUSE-UNKNOWN-NAME
 /// // Contract: CtMerkleNonObjectJsonKind maps all five ordered non-object JSON kinds to canonical spellings, admits known names, and refuses "object".
 /// // Arrange: CtMerkleNonObjectJsonKind::ALL and expected CtMerkleJsonKindNameError for boundary text "object".
 /// // Act: project canonical spellings across ALL, admit each spelling via try_from_name, and attempt try_from_name("object").
@@ -99,7 +99,7 @@ pub type CtMerkleSettingsTryNewReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, BRANCH-SETTINGS-TRY-NEW-EMPTY-OBJECT-ADMITTED, BRANCH-SETTINGS-TRY-NEW-NON-OBJECT-REFUSAL
+/// // Covers: CR-02@v2, BRANCH-SETTINGS-TRY-NEW-EMPTY-OBJECT-ADMITTED, BRANCH-SETTINGS-TRY-NEW-NON-OBJECT-REFUSAL
 /// // Contract: CtMerkleSettings::try_new admits an empty JSON object {} and refuses null without healing.
 /// // Arrange: empty JSON object {} and JSON null constructor params.
 /// // Act: invoke CtMerkleSettings::try_new on both payloads.
@@ -142,7 +142,7 @@ pub struct CtMerkleSettings {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, BRANCH-SETTINGS-TRY-NEW-EXTRA-KEYS-REFUSAL, BRANCH-REFUSAL-DISPLAY-AND-MEMBER-IDENTIFIER
+/// // Covers: CR-02@v2, BRANCH-SETTINGS-TRY-NEW-EXTRA-KEYS-REFUSAL, BRANCH-REFUSAL-DISPLAY-AND-MEMBER-IDENTIFIER
 /// // Contract: CtMerkleSettingsConfigurationRefusal reports HashingIdentifier::CtMerkle and formats unexpected key names without property values.
 /// // Arrange: CtMerkleSettingsConstructorParams carrying an unexpected key with a secret string value and the expected UnexpectedConfigurationKeys refusal.
 /// // Act: refuse via CtMerkleSettings::try_new and format Display text.

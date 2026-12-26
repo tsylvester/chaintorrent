@@ -371,7 +371,7 @@ fn squeeze_sponge(
     }
 }
 
-/// Executes [`super::interface::CtMerkleTreeEngineOperation::DigestBytes64`].
+/// Executes `super::interface::CtMerkleTreeEngineOperation::DigestBytes64`.
 pub(super) fn execute_digest_bytes64(
     payload: CtMerkleDigestBytes64Payload<'_>,
 ) -> ExecuteCtMerkleTreeEngineReturn {
@@ -425,7 +425,7 @@ pub(super) fn execute_digest_bytes64(
     }
 }
 
-/// Executes [`super::interface::CtMerkleTreeEngineOperation::ExpandXof`].
+/// Executes `super::interface::CtMerkleTreeEngineOperation::ExpandXof`.
 pub(super) fn execute_expand_xof(
     payload: CtMerkleExpandXofPayload<'_>,
 ) -> ExecuteCtMerkleTreeEngineReturn {

@@ -2,20 +2,19 @@
 
 use std::fmt;
 
-#[cfg(test)]
-use super::interface::CtMerkleVerifyOutboardPayload;
 use super::interface::{
     CtMerkleAnswerChallengePayload, CtMerkleAuditChallengePayload, CtMerkleBuildOutboardPayload,
     CtMerkleDigestBytes64Output, CtMerkleDigestBytes64Payload, CtMerkleExpandXofOutput,
-    CtMerkleExpandXofPayload, CtMerkleExtractSlicePayload, CtMerkleTreeEngineOperation,
-    CtMerkleVerifySlicePayload, ExecuteCtMerkleTreeEnginePayload,
-    ExecuteCtMerkleTreeEngineSuccessReturn,
+    CtMerkleExpandXofPayload, CtMerkleExtractSlicePayload, CtMerkleVerifySlicePayload,
+    ExecuteCtMerkleTreeEnginePayload, ExecuteCtMerkleTreeEngineSuccessReturn,
 };
+#[cfg(test)]
+use super::interface::{CtMerkleTreeEngineOperation, CtMerkleVerifyOutboardPayload};
 
+#[cfg(test)]
 impl CtMerkleTreeEngineOperation {
     /// Complete ordered list of all closed [`CtMerkleTreeEngineOperation`] variants in strictly ascending `Ord`
     /// declaration order.
-    #[cfg(test)]
     pub(crate) const ALL: [Self; 8] = [
         Self::BuildOutboard,
         Self::VerifyOutboard,
@@ -32,7 +31,6 @@ impl CtMerkleTreeEngineOperation {
     pub(crate) const fn name(self) -> &'static str {
         match self {
             Self::BuildOutboard => "build_outboard",
-            #[cfg(test)]
             Self::VerifyOutboard => "verify_outboard",
             Self::ExtractSlice => "extract_slice",
             Self::VerifySlice => "verify_slice",
@@ -44,13 +42,13 @@ impl CtMerkleTreeEngineOperation {
     }
 }
 
+#[cfg(test)]
 impl ExecuteCtMerkleTreeEnginePayload<'_> {
     /// Returns the closed [`CtMerkleTreeEngineOperation`] identifying this typed dispatch payload arm.
     #[must_use]
     pub(crate) const fn operation(&self) -> CtMerkleTreeEngineOperation {
         match self {
             Self::BuildOutboard(_) => CtMerkleTreeEngineOperation::BuildOutboard,
-            #[cfg(test)]
             Self::VerifyOutboard(_) => CtMerkleTreeEngineOperation::VerifyOutboard,
             Self::ExtractSlice(_) => CtMerkleTreeEngineOperation::ExtractSlice,
             Self::VerifySlice(_) => CtMerkleTreeEngineOperation::VerifySlice,

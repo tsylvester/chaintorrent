@@ -212,7 +212,7 @@ fn verify_slice_subtree(
     Ok(())
 }
 
-/// Executes [`super::interface::CtMerkleTreeEngineOperation::VerifySlice`].
+/// Executes `super::interface::CtMerkleTreeEngineOperation::VerifySlice`.
 pub(super) fn execute_verify_slice(
     payload: CtMerkleVerifySlicePayload<'_>,
 ) -> ExecuteCtMerkleTreeEngineReturn {

@@ -51,7 +51,7 @@ pub(super) fn deterministic_pattern(len: usize, seed: u8) -> Vec<u8> {
         .collect()
 }
 
-/// Covers: CR-02, CR-11, EC-02, SW-04, BRANCH-CLOSED-SET-SPELLING-AND-ORDER
+/// Covers: CR-02@v2, CR-11, EC-02, SW-04, BRANCH-CLOSED-SET-SPELLING-AND-ORDER
 /// Contract: CtMerkleTreeEngineOperation exposes all 8 canonical snake-case names in strictly ascending ALL and BTreeSet order, ExecuteCtMerkleTreeEnginePayload::operation maps every arm to its owning variant, and CtMerkleDigestOutputTarget and CtMerkleXofOutputTarget order deterministically.
 /// Arrange: ALL operation variants, reversed operation/target lists, and built payloads covering all 8 ExecuteCtMerkleTreeEnginePayload arms alongside mock_execute_ct_merkle_tree_engine typed as ExecuteCtMerkleTreeEngineFn.
 /// Act: project operation names, query payload.operation(), sort into BTreeSets, and invoke mock_execute_ct_merkle_tree_engine across all 8 arms.
@@ -233,7 +233,7 @@ fn closed_operation_and_target_identifiers_expose_canonical_spellings_and_strict
     assert_eq!(mock_outcomes, vec![true; 8]);
 } // closed_operation_and_target_identifiers_expose_canonical_spellings_and_strict_order
 
-/// Covers: CR-02, EC-02, SW-04, BRANCH-TREE-COMPRESSION-ABSENT-FORBIDDEN
+/// Covers: CR-02@v2, EC-02, SW-04, BRANCH-TREE-COMPRESSION-ABSENT-FORBIDDEN
 /// Contract: every Merkle tree, outboard, verified-slice, and custody-challenge operation refuses CtMerkleTreeCompressionMode::AbsentSentinel with CtMerkleError::AbsentDisclosureForbidsTreeProof.
 /// Arrange: all 6 Merkle payloads constructed with compression_mode AbsentSentinel.
 /// Act: dispatch each payload through execute_ct_merkle_tree_engine.
@@ -352,7 +352,7 @@ fn all_merkle_operations_refuse_absent_sentinel_compression_mode() {
     }
 } // all_merkle_operations_refuse_absent_sentinel_compression_mode
 
-/// Covers: CR-02, EC-02, SW-04, BRANCH-TREE-COMPRESSION-SECRET-MISMATCH
+/// Covers: CR-02@v2, EC-02, SW-04, BRANCH-TREE-COMPRESSION-SECRET-MISMATCH
 /// Contract: Merkle operations refuse UnkeyedCshake256_512 with Some(secret), KeyedKmac256_512 with None, wrong SecretMaterialKind/SecretCustodyClass with InvalidVerificationSecretForm, and wrong VerificationSecret byte length with VerificationSecretLengthMismatch.
 /// Arrange: valid 32-byte VerificationSecret, CustodyProtected IdentitySigningKey (32B), MemoryOnly DerivedKeyMaterial (32B), and short 16-byte VerificationSecret across BuildOutboard payloads.
 /// Act: dispatch each mismatched compression-mode/secret pairing through execute_ct_merkle_tree_engine.

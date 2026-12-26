@@ -25,7 +25,7 @@ use super::{
 
 const fn assert_send_sync_static_error<T: Error + Send + Sync + 'static>() {}
 
-/// Covers: CR-02, BRANCH-ADMIT-SETTINGS-MEMBER-MISMATCH
+/// Covers: CR-02@v2, BRANCH-ADMIT-SETTINGS-MEMBER-MISMATCH@v2
 /// Contract: admit_ct_merkle_settings refuses a mismatched HashingIdentifier ahead of JSON payload inspection with MemberIdentifierMismatch while dropping payload uninspected.
 /// Arrange: built AdmitCtMerkleSettingsDeps, AdmitCtMerkleSettingsParams overridden to HashingIdentifier::Blake3Bao, and a non-empty secret-bearing payload produced via invalidate_ct_merkle_settings_constructor_params.
 /// Act: invoke admit_ct_merkle_settings(&deps, params, payload).
@@ -62,7 +62,7 @@ fn admit_settings_refuses_mismatched_member_identifier_ahead_of_payload_inspecti
     assert!(!format!("{actual_refusal:?}").contains(secret_payload_value));
 } // admit_settings_refuses_mismatched_member_identifier_ahead_of_payload_inspection
 
-/// Covers: CR-02, BRANCH-ADMIT-SETTINGS-NON-OBJECT-REFUSAL
+/// Covers: CR-02@v2, BRANCH-ADMIT-SETTINGS-NON-OBJECT-REFUSAL@v2
 /// Contract: admit_ct_merkle_settings with CT_MERKLE_MEMBER_IDENTIFIER refuses every non-object JSON payload kind with NonObjectDocument and drops raw payload content.
 /// Arrange: built AdmitCtMerkleSettingsDeps, default AdmitCtMerkleSettingsParams, and table of all five non-object JSON payloads via invalidate_ct_merkle_settings_constructor_params including a sentinel secret string.
 /// Act: invoke admit_ct_merkle_settings(&deps, params, payload) for each non-object payload.
@@ -155,7 +155,7 @@ fn admit_settings_refuses_every_non_object_payload_with_secret_free_refusal() {
     }
 } // admit_settings_refuses_every_non_object_payload_with_secret_free_refusal
 
-/// Covers: CR-02, BRANCH-ADMIT-SETTINGS-EXTRA-KEYS-REFUSAL
+/// Covers: CR-02@v2, BRANCH-ADMIT-SETTINGS-EXTRA-KEYS-REFUSAL@v2
 /// Contract: admit_ct_merkle_settings with CT_MERKLE_MEMBER_IDENTIFIER refuses non-empty JSON objects with UnexpectedConfigurationKeys carrying exact total_unexpected_key_count and bounded lexicographically smallest key names without property values.
 /// Arrange: built AdmitCtMerkleSettingsDeps, default AdmitCtMerkleSettingsParams, and a 19-key invalidated settings object carrying sentinel secret property values.
 /// Act: invoke admit_ct_merkle_settings(&deps, params, payload).
@@ -199,7 +199,7 @@ fn admit_settings_refuses_extra_configuration_keys_with_bounded_sorted_key_set()
     assert!(!format!("{actual_refusal:?}").contains(secret_prop));
 } // admit_settings_refuses_extra_configuration_keys_with_bounded_sorted_key_set
 
-/// Covers: CR-02, BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT-SUCCESS
+/// Covers: CR-02@v2, BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT-SUCCESS@v2
 /// Contract: admit_ct_merkle_settings with CT_MERKLE_MEMBER_IDENTIFIER and an empty JSON object {} returns Ok(AdmitCtMerkleSettingsSuccessReturn) sealing HashingIdentifier::CtMerkle and conforms to AdmitCtMerkleSettingsFn alongside mock_admit_ct_merkle_settings.
 /// Arrange: built AdmitCtMerkleSettingsDeps, default AdmitCtMerkleSettingsParams, empty JSON object payload {} for admit_ct_merkle_settings, JSON null payload for mock_admit_ct_merkle_settings, and AdmitCtMerkleSettingsFn function pointers for both.
 /// Act: invoke each function pointer with (&deps, params, its arranged payload).
@@ -232,7 +232,7 @@ fn admit_settings_admits_empty_object_and_matches_function_pointer_signature() {
     );
 } // admit_settings_admits_empty_object_and_matches_function_pointer_signature
 
-/// Covers: CR-02, BRANCH-REFUSAL-DISPLAY-AND-MEMBER-IDENTIFIER
+/// Covers: CR-02@v2, BRANCH-REFUSAL-DISPLAY-AND-MEMBER-IDENTIFIER
 /// Contract: CtMerkleSettingsConfigurationRefusal::member_identifier returns HashingIdentifier::CtMerkle across all three variants and Display renders canonical identifier/kind spellings or total_unexpected_key_count and comma-joined sorted unexpected_keys with zero raw JSON property values.
 /// Arrange: MemberIdentifierMismatch (CtMerkle vs Blake3Bao), NonObjectDocument (Array), and UnexpectedConfigurationKeys (count 4, keys {"gamma", "alpha"}).
 /// Act: project member_identifier(), Display::to_string(), and Error::source() across all three refusal variants.
@@ -333,7 +333,7 @@ fn assert_malformed_json_refused_identically(
     );
 }
 
-/// Covers: CR-02, BRANCH-SETTINGS-TRY-NEW-NON-OBJECT-REFUSAL, BRANCH-SETTINGS-TRY-NEW-EXTRA-KEYS-REFUSAL, BRANCH-ADMIT-SETTINGS-NON-OBJECT-REFUSAL, BRANCH-ADMIT-SETTINGS-EXTRA-KEYS-REFUSAL
+/// Covers: CR-02@v2, BRANCH-SETTINGS-TRY-NEW-NON-OBJECT-REFUSAL, BRANCH-SETTINGS-TRY-NEW-EXTRA-KEYS-REFUSAL, BRANCH-ADMIT-SETTINGS-NON-OBJECT-REFUSAL@v2, BRANCH-ADMIT-SETTINGS-EXTRA-KEYS-REFUSAL@v2
 /// Contract: persisted reduced regression fixtures and every sample from arb_malformed_ct_merkle_settings_json are refused identically by CtMerkleSettings::try_new and admit_ct_merkle_settings without healing or exceeding MAX_REPORTED_UNEXPECTED_SETTING_KEYS.
 /// Arrange: built AdmitCtMerkleSettingsDeps, default AdmitCtMerkleSettingsParams, nine named persisted reduced regression JSON fixtures (null, scalar bool/number/string, empty array, empty-string key, Unicode key, nested container, and 24-key wide object), and a seeded proptest TestRunner over arb_malformed_ct_merkle_settings_json.
 /// Act: replay every persisted regression fixture first, then run 64 seeded proptest cases from arb_malformed_ct_merkle_settings_json.

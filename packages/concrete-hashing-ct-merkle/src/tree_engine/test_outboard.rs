@@ -135,7 +135,7 @@ pub(super) fn run_build_outboard(
     built
 }
 
-/// Covers: CR-02, EC-02, BRANCH-BUILD-OUTBOARD-LENGTH-OR-CAPACITY-REFUSED
+/// Covers: CR-02@v2, EC-02, BRANCH-BUILD-OUTBOARD-LENGTH-OR-CAPACITY-REFUSED
 /// Contract: BuildOutboard refuses declared_total_bytes disagreeing with object_bytes.len() with ObjectLengthMismatch and refuses declared_total_bytes exceeding CT_MERKLE_MAX_OUTBOARD_BYTES with OutboardExceedsCapacity.
 /// Arrange: a 128-byte object paired with declared_total_bytes 256, and an empty object paired with declared_total_bytes for 16_377 leaves (requiring 2_096_136 outboard bytes > CT_MERKLE_MAX_OUTBOARD_BYTES).
 /// Act: dispatch both BuildOutboard payloads through execute_ct_merkle_tree_engine.
@@ -194,7 +194,7 @@ fn build_outboard_refuses_object_length_mismatch_and_capacity_overflow() {
     );
 } // build_outboard_refuses_object_length_mismatch_and_capacity_overflow
 
-/// Covers: CR-02, SW-04, BRANCH-BUILD-OUTBOARD-ZERO-BYTE-AND-SINGLE-LEAF
+/// Covers: CR-02@v2, SW-04, BRANCH-BUILD-OUTBOARD-ZERO-BYTE-AND-SINGLE-LEAF
 /// Contract: BuildOutboard hashes 0-byte and single-leaf (<= 4_096 B) objects as single root leaves with u64le(total_byte_length) length binding under UnkeyedCshake256_512 and KeyedKmac256_512, emitting non-zero roots and 8-byte outboards.
 /// Arrange: 0-byte, 17-byte, and 4_096-byte inputs alongside a 32-byte VerificationSecret and independent tiny-keccak reference leaf hashes.
 /// Act: dispatch BuildOutboard for each case under unkeyed and keyed modes.
@@ -298,7 +298,7 @@ fn build_outboard_commits_zero_byte_and_single_leaf_objects_matching_independent
     );
 } // build_outboard_commits_zero_byte_and_single_leaf_objects_matching_independent_reference
 
-/// Covers: CR-02, SW-04, BRANCH-BUILD-OUTBOARD-MULTI-LEAF
+/// Covers: CR-02@v2, SW-04, BRANCH-BUILD-OUTBOARD-MULTI-LEAF
 /// Contract: BuildOutboard constructs left-balanced pre-order Bao outboards across power-of-two and non-power-of-two multi-leaf objects with exact 3.125% (8 + (leaves - 1) * 128) byte layout and exact CV_leaf/CV_parent domain separation.
 /// Arrange: a 3-leaf non-power-of-two object (2 * 4096 + 333 = 8_525 B) with independently computed reference pre-order nodes and root, plus a 4-leaf (16_384 B) object under KeyedKmac256_512.
 /// Act: dispatch BuildOutboard for both objects.

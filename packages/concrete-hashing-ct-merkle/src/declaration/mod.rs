@@ -423,7 +423,7 @@ impl CtMerkleDeclaration {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, CR-11, BRANCH-DECLARE-MEMBER-SUCCESS, BRANCH-DECLARE-MEMBER-IDENTIFIER-MISMATCH
+/// // Covers: CR-02@v2, CR-11, BRANCH-DECLARE-MEMBER-SUCCESS@v2, BRANCH-DECLARE-MEMBER-IDENTIFIER-MISMATCH@v2
 /// // Contract: declare_ct_merkle_member seals canonical CT-MERKLE-512-4K-V1 declarations for HashingIdentifier::CtMerkle (with or without admitted_settings) and refuses mismatched member identifiers.
 /// // Arrange: fieldless DeclareCtMerkleMemberDeps, CtMerkle and Blake3Bao params, unbound payload, and validated CtMerkleSettings payload.
 /// // Act: invoke declare_ct_merkle_member across unbound, settings-bound, and mismatched-identifier inputs.
@@ -500,46 +500,17 @@ pub fn declare_ct_merkle_member(
     payload: DeclareCtMerkleMemberPayload,
 ) -> DeclareCtMerkleMemberReturn {
     let _deps = deps;
-    let span = tracing::info_span!(
-        "declare_ct_merkle_member",
-        member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
-    );
-    let _entered = span.enter();
 
     if params.member_identifier != CT_MERKLE_MEMBER_IDENTIFIER {
-        tracing::warn!(
-            expected_member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
-            actual_member = params.member_identifier.name(),
-            "refused CT-Merkle member declaration due to member identifier mismatch"
-        );
         return Err(CtMerkleDeclarationError::MemberIdentifierMismatch {
             expected: CT_MERKLE_MEMBER_IDENTIFIER,
             actual: params.member_identifier,
         });
     }
 
-    let settings_bound = payload.admitted_settings.is_some();
-    let declaration = match CtMerkleDeclaration::try_new(CtMerkleDeclarationConstructorParams {
+    let declaration = CtMerkleDeclaration::try_new(CtMerkleDeclarationConstructorParams {
         member_declaration_params: CtMerkleDeclaration::canonical_member_declaration_params(),
         admitted_settings: payload.admitted_settings,
-    }) {
-        Ok(declaration) => declaration,
-        Err(refusal) => {
-            tracing::warn!(
-                member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
-                refusal = %refusal,
-                "refused CT-Merkle member declaration construction"
-            );
-            return Err(refusal);
-        }
-    };
-
-    tracing::info!(
-        member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
-        scheme = CT_MERKLE_COMMITMENT_SCHEME_ID.name(),
-        security_tier = CT_MERKLE_SECURITY_TIER.name(),
-        settings_bound = settings_bound,
-        "declared static CT-MERKLE-512-4K-V1 hashing member"
-    );
+    })?;
     Ok(DeclareCtMerkleMemberSuccessReturn { declaration })
 }

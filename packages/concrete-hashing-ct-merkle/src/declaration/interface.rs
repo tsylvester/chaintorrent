@@ -122,7 +122,7 @@ pub enum CtMerkleDeclarationIdentifierCategory {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, BRANCH-CLOSED-SET-SPELLING-AND-ORDER, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// // Covers: CR-02@v2, BRANCH-CLOSED-SET-SPELLING-AND-ORDER, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// // Contract: CtMerkleTreeCompressionMode maps all three modes to canonical spellings, flags verification-secret requirement strictly on KeyedKmac256_512, admits known names, and refuses unknown names.
 /// // Arrange: CtMerkleTreeCompressionMode::ALL and unrecognized spelling "blake3_keyed".
 /// // Act: project canonical spellings and secret flags across ALL, round-trip via try_from_name, and attempt try_from_name("blake3_keyed").
@@ -250,7 +250,7 @@ pub type CtMerkleDeclarationTryNewReturn = Result<CtMerkleDeclaration, CtMerkleD
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, CR-11, BRANCH-DECLARATION-TRY-NEW-VALID-AND-ACCESSORS, BRANCH-RESOLVE-TREE-COMPRESSION-PLAINTEXT-DISCLOSURE, BRANCH-ADMIT-VERIFICATION-SECRET-FORM-VALID, BRANCH-ADMIT-SECRET-OUTPUT-FORM-VALID
+/// // Covers: CR-02@v2, CR-11, BRANCH-DECLARATION-TRY-NEW-VALID-AND-ACCESSORS, BRANCH-RESOLVE-TREE-COMPRESSION-PLAINTEXT-DISCLOSURE, BRANCH-ADMIT-VERIFICATION-SECRET-FORM-VALID, BRANCH-ADMIT-SECRET-OUTPUT-FORM-VALID
 /// // Contract: CtMerkleDeclaration::try_new seals canonical CT-MERKLE-512-4K-V1 capabilities, resolves Option C1 tree compression, and admits Category 5 secret forms.
 /// // Arrange: canonical member declaration params, Keyed plaintext compression params, 32-byte VerificationSecret descriptor, and 96-byte Category 5 ExpandXof secret output form.
 /// // Act: construct CtMerkleDeclaration, resolve Keyed plaintext compression, and admit both secret forms.
@@ -397,7 +397,7 @@ pub type CtMerkleSecretOutputFormReturn = Result<SecretFormDescriptor, CtMerkleD
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, CR-11, BRANCH-ADMIT-VERIFICATION-SECRET-FORM-REFUSED, BRANCH-ERROR-DISPLAY-AND-SOURCE-SECRET-FREE
+/// // Covers: CR-02@v2, CR-11, BRANCH-ADMIT-VERIFICATION-SECRET-FORM-REFUSED, BRANCH-ERROR-DISPLAY-AND-SOURCE-SECRET-FREE
 /// // Contract: CtMerkleDeclarationError refuses non-32-byte VerificationSecret forms and formats secret-free diagnostics with Error::source() == None on local variants.
 /// // Arrange: valid CtMerkleDeclaration and a 16-byte WrappingKey SecretFormDescriptor.
 /// // Act: refuse the mismatched descriptor via admit_verification_secret_form and inspect Display and Error::source().

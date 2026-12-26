@@ -14,7 +14,7 @@
 //!
 //! Architectural surface and owned types (`pub(crate)`):
 //! - Closed operation and sponge-output target identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, implementing zero `Default` trait in production code):
-//!   - `CtMerkleTreeEngineOperation` (`BuildOutboard`, `#[cfg(test)]` `VerifyOutboard`, `ExtractSlice`, `VerifySlice`, `AnswerChallenge`, `AuditChallenge`, `DigestBytes64`, `ExpandXof`; `#[cfg(test)]` `ALL: [Self; 8]` in strictly ascending `Ord` declaration order and total canonical spelling `name(self) -> &'static str` mapping to `"build_outboard"`, `#[cfg(test)]` `"verify_outboard"`, `"extract_slice"`, `"verify_slice"`, `"answer_challenge"`, `"audit_challenge"`, `"digest_bytes64"`, `"expand_xof"`).
+//!   - `#[cfg(test)]` `CtMerkleTreeEngineOperation` (`BuildOutboard`, `VerifyOutboard`, `ExtractSlice`, `VerifySlice`, `AnswerChallenge`, `AuditChallenge`, `DigestBytes64`, `ExpandXof`; `ALL: [Self; 8]` in strictly ascending `Ord` declaration order and total canonical spelling `name(self) -> &'static str` mapping to `"build_outboard"`, `"verify_outboard"`, `"extract_slice"`, `"verify_slice"`, `"answer_challenge"`, `"audit_challenge"`, `"digest_bytes64"`, `"expand_xof"`).
 //!   - `CtMerkleDigestOutputTarget` (`PublicFixed`, `SecretWrapped { output_secret_form: SecretFormDescriptor }` reusing `SecretFormDescriptor` from [`boundary_wrappers::secret_wrapper`]).
 //!   - `CtMerkleXofOutputTarget` (`PublicStream { output_byte_length: usize }`, `SecretWrapped { output_secret_form: SecretFormDescriptor }`).
 //! - Per-operation typed request payload structs (`Clone`, `Copy`, custom secret-free `std::fmt::Debug` rendering only closed identifiers, `SecretFormDescriptor` summaries, `CtMerkle512Root`, and non-secret byte/leaf/offset counts without ever formatting raw `object_bytes`, `input_bytes`, or `verification_secret` bytes; `PartialEq` and `Eq` gated behind `#[cfg(any(test, feature = "test-support"))]` on non-test structs holding `Option<&'a SecretWrapper>`, derived directly on `#[cfg(test)]` `CtMerkleVerifyOutboardPayload<'a>` and on sponge payloads; zero `Default` trait in production code):
@@ -36,7 +36,7 @@
 //!   - `CtMerkleExpandXofOutput` (`PublicStream(Vec<u8>)`, `SecretWrapped(SecretWrapper)`; `Clone`, secret-free `Debug`, plus `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`).
 //! - Primary four-slot trusted engine function and envelope types:
 //!   - `ExecuteCtMerkleTreeEngineDeps {}` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, fieldless collaborator struct holding zero port handles under least authority) and `ExecuteCtMerkleTreeEngineParams {}` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, fieldless control struct).
-//!   - `ExecuteCtMerkleTreeEnginePayload<'a>` (`Clone`, `Copy`, custom secret-free `std::fmt::Debug`, plus `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`, with zero shared prefix or suffix across variants) enumerating `BuildOutboard(CtMerkleBuildOutboardPayload<'a>)`, `#[cfg(test)]` `VerifyOutboard(CtMerkleVerifyOutboardPayload<'a>)`, `ExtractSlice(CtMerkleExtractSlicePayload<'a>)`, `VerifySlice(CtMerkleVerifySlicePayload<'a>)`, `AnswerChallenge(CtMerkleAnswerChallengePayload<'a>)`, `AuditChallenge(CtMerkleAuditChallengePayload<'a>)`, `DigestBytes64(CtMerkleDigestBytes64Payload<'a>)`, and `ExpandXof(CtMerkleExpandXofPayload<'a>)`, exposing `operation(&self) -> CtMerkleTreeEngineOperation`.
+//!   - `ExecuteCtMerkleTreeEnginePayload<'a>` (`Clone`, `Copy`, custom secret-free `std::fmt::Debug`, plus `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`, with zero shared prefix or suffix across variants) enumerating `BuildOutboard(CtMerkleBuildOutboardPayload<'a>)`, `#[cfg(test)]` `VerifyOutboard(CtMerkleVerifyOutboardPayload<'a>)`, `ExtractSlice(CtMerkleExtractSlicePayload<'a>)`, `VerifySlice(CtMerkleVerifySlicePayload<'a>)`, `AnswerChallenge(CtMerkleAnswerChallengePayload<'a>)`, `AuditChallenge(CtMerkleAuditChallengePayload<'a>)`, `DigestBytes64(CtMerkleDigestBytes64Payload<'a>)`, and `ExpandXof(CtMerkleExpandXofPayload<'a>)`, exposing `#[cfg(test)] operation(&self) -> CtMerkleTreeEngineOperation`.
 //!   - `ExecuteCtMerkleTreeEngineSuccessReturn` (`Clone`, secret-free `Debug`, plus `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`, with zero shared prefix or suffix across variants) enumerating `BuiltOutboard(CtMerkleBuiltOutboard)`, `#[cfg(test)]` `VerifiedOutboard(CtMerkleVerifiedOutboardSummary)`, `ExtractedSlice(CtMerkleExtractedSlice)`, `VerifiedSlice(CtMerkleVerifiedSliceSummary)`, `AnsweredChallenge(MerkleCustodyChallengeAuditPacketView)`, `AuditedChallenge(CtMerkleAuditedChallengeSummary)`, `DigestedBytes64(CtMerkleDigestBytes64Output)`, and `ExpandedXof(CtMerkleExpandXofOutput)`.
 //!   - `ExecuteCtMerkleTreeEngineReturn = Result<ExecuteCtMerkleTreeEngineSuccessReturn, CtMerkleError>` (reusing `CtMerkleError` from [`crate::error`]) and `#[cfg(test)]` `ExecuteCtMerkleTreeEngineFn = for<'a> fn(&ExecuteCtMerkleTreeEngineDeps, ExecuteCtMerkleTreeEngineParams, ExecuteCtMerkleTreeEnginePayload<'a>) -> ExecuteCtMerkleTreeEngineReturn`.
 //!   - `execute_ct_merkle_tree_engine(deps: &ExecuteCtMerkleTreeEngineDeps, params: ExecuteCtMerkleTreeEngineParams, payload: ExecuteCtMerkleTreeEnginePayload<'_>) -> ExecuteCtMerkleTreeEngineReturn`, dispatching the selected operation directly and enforcing checked integer arithmetic (`checked_add`, `checked_sub`, `checked_mul`, `checked_div`, `checked_shl`, `TryFrom`) with zero bare operators and zero `as` casts.
@@ -172,11 +172,6 @@
 //!   Dependency: `SecretWrapper::fmt`, `std::fmt::Formatter::debug_struct`.
 //!   Outcome: writes deterministic secret-free diagnostic output (`std::fmt::Result`).
 
-#[cfg(not(target_arch = "wasm32"))]
-use std::time::Instant;
-
-use crate::declaration::CT_MERKLE_COMMITMENT_SCHEME_ID;
-
 mod challenge_ops;
 mod crypto;
 mod diagnostics;
@@ -210,9 +205,8 @@ mod test_slice_verify;
 mod test_sponge;
 
 use self::interface::{
-    CtMerkleExpandXofOutput, ExecuteCtMerkleTreeEngineDeps, ExecuteCtMerkleTreeEngineParams,
+    ExecuteCtMerkleTreeEngineDeps, ExecuteCtMerkleTreeEngineParams,
     ExecuteCtMerkleTreeEnginePayload, ExecuteCtMerkleTreeEngineReturn,
-    ExecuteCtMerkleTreeEngineSuccessReturn,
 };
 
 /// Executes one pure-Rust `CT-MERKLE-512-4K-V1` tree, verified-slice, custody-challenge, or `Keccak-f[1600]`
@@ -223,17 +217,8 @@ pub(crate) fn execute_ct_merkle_tree_engine(
     payload: ExecuteCtMerkleTreeEnginePayload<'_>,
 ) -> ExecuteCtMerkleTreeEngineReturn {
     let _ = (deps, params);
-    let operation = payload.operation();
-    #[cfg(not(target_arch = "wasm32"))]
-    let started_at = Instant::now();
-    let span = tracing::info_span!(
-        "execute_ct_merkle_tree_engine",
-        scheme = CT_MERKLE_COMMITMENT_SCHEME_ID.name(),
-        operation = operation.name(),
-    );
-    let _entered = span.enter();
 
-    let result = match payload {
+    match payload {
         ExecuteCtMerkleTreeEnginePayload::BuildOutboard(inner) => {
             outboard_ops::execute_build_outboard(inner)
         }
@@ -257,63 +242,5 @@ pub(crate) fn execute_ct_merkle_tree_engine(
             crypto::execute_digest_bytes64(inner)
         }
         ExecuteCtMerkleTreeEnginePayload::ExpandXof(inner) => crypto::execute_expand_xof(inner),
-    };
-
-    #[cfg(not(target_arch = "wasm32"))]
-    let duration_us = u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX);
-    #[cfg(target_arch = "wasm32")]
-    let duration_us: u64 = 0;
-    match &result {
-        Ok(outcome) => {
-            let output_bytes = match outcome {
-                ExecuteCtMerkleTreeEngineSuccessReturn::BuiltOutboard(built) => {
-                    built.outboard_bytes.len()
-                }
-                #[cfg(test)]
-                ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(summary) => {
-                    usize::try_from(summary.verified_parent_nodes).unwrap_or(usize::MAX)
-                }
-                ExecuteCtMerkleTreeEngineSuccessReturn::ExtractedSlice(slice) => {
-                    slice.slice_bytes.len()
-                }
-                ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedSlice(summary) => {
-                    usize::try_from(summary.slice_byte_length).unwrap_or(usize::MAX)
-                }
-                ExecuteCtMerkleTreeEngineSuccessReturn::AnsweredChallenge(packet) => {
-                    packet.merkle_path_bytes.len()
-                }
-                ExecuteCtMerkleTreeEngineSuccessReturn::AuditedChallenge(summary) => {
-                    summary.verified_path_bytes
-                }
-                ExecuteCtMerkleTreeEngineSuccessReturn::DigestedBytes64(_) => {
-                    crate::declaration::CT_MERKLE_CHAINING_VALUE_BYTES
-                }
-                ExecuteCtMerkleTreeEngineSuccessReturn::ExpandedXof(
-                    CtMerkleExpandXofOutput::PublicStream(bytes),
-                ) => bytes.len(),
-                ExecuteCtMerkleTreeEngineSuccessReturn::ExpandedXof(
-                    CtMerkleExpandXofOutput::SecretWrapped(wrapper),
-                ) => wrapper.form_descriptor().declared_byte_length(),
-            };
-            tracing::info!(
-                scheme = CT_MERKLE_COMMITMENT_SCHEME_ID.name(),
-                operation = operation.name(),
-                duration_us,
-                output_bytes,
-                "completed CT-MERKLE-512-4K-V1 tree engine operation"
-            );
-        }
-        Err(refusal) => {
-            tracing::warn!(
-                scheme = CT_MERKLE_COMMITMENT_SCHEME_ID.name(),
-                operation = operation.name(),
-                duration_us,
-                failure_category = refusal.category().name(),
-                refusal = %refusal,
-                "refused CT-MERKLE-512-4K-V1 tree engine operation"
-            );
-        }
     }
-
-    result
 }

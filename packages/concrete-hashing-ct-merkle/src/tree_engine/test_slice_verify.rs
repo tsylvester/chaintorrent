@@ -33,7 +33,7 @@ use super::test::deterministic_pattern;
 use super::test_outboard::run_build_outboard;
 use super::test_slice::run_extract_slice;
 
-/// Covers: CR-02, EC-02, BRANCH-VERIFY-SLICE-SCHEME-OR-METADATA-REFUSED
+/// Covers: CR-02@v2, EC-02, BRANCH-VERIFY-SLICE-SCHEME-OR-METADATA-REFUSED
 /// Contract: VerifySlice refuses non-CtMerkle512_4kV1 scheme_id or Blake3Bao1k root with Declaration(CommitmentSchemeMismatch) and refuses slice_view.total_byte_length or u64le proof header mismatch with SliceMetadataMismatch.
 /// Arrange: slice views constructed via build_merkle_verified_slice_view targeting Blake3Bao1k scheme_id, Blake3Bao1k root, total_byte_length disagreement, and mismatched u64le proof header prefix.
 /// Act: dispatch each invalid VerifySlice payload through execute_ct_merkle_tree_engine.
@@ -137,7 +137,7 @@ fn verify_slice_refuses_scheme_root_narrowing_and_metadata_mismatches() {
     }
 } // verify_slice_refuses_scheme_root_narrowing_and_metadata_mismatches
 
-/// Covers: CR-02, EC-02, BRANCH-VERIFY-SLICE-RANGE-LENGTH-GEOMETRY-OR-WITNESS-REFUSED
+/// Covers: CR-02@v2, EC-02, BRANCH-VERIFY-SLICE-RANGE-LENGTH-GEOMETRY-OR-WITNESS-REFUSED
 /// Contract: VerifySlice refuses slice length exceeding bound, u64 range overflow, candidate slice length mismatch, empty slice on non-empty object, out-of-bounds range, leaf-geometry mismatch, boundary-witness length mismatch, and proof byte length mismatch.
 /// Arrange: valid unaligned slice view mutated across all 8 structural/geometry/witness refusal cases.
 /// Act: dispatch each invalid VerifySlice payload through execute_ct_merkle_tree_engine.
@@ -325,7 +325,7 @@ fn verify_slice_refuses_range_length_leaf_geometry_witness_and_proof_width_viola
     }
 } // verify_slice_refuses_range_length_leaf_geometry_witness_and_proof_width_violations
 
-/// Covers: CR-02, EC-02, SW-04, BRANCH-VERIFY-SLICE-AUTHENTICATION-FAILED
+/// Covers: CR-02@v2, EC-02, SW-04, BRANCH-VERIFY-SLICE-AUTHENTICATION-FAILED
 /// Contract: VerifySlice refuses wrong expected_root, wrong expected_slice_start, tampered slice_bytes, tampered leading/trailing boundary witnesses, tampered proof parent nodes, and wrong keyed verification secret with SliceAuthenticationFailed.
 /// Arrange: valid unaligned unkeyed slice view and keyed slice view with targeted single-byte tamper and credential/coordinate mismatches.
 /// Act: dispatch each tampered VerifySlice payload through execute_ct_merkle_tree_engine.

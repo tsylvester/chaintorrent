@@ -153,7 +153,7 @@ fn commit_with_outboard_ok(
     (raw_root, outboard)
 }
 
-/// Covers: SW-04, CR-02, E93, BRANCH-ANSWER-CHALLENGE-WITH-OUTBOARD-SUCCESS, BRANCH-ANSWER-CHALLENGE-DERIVED-OUTBOARD-SUCCESS, BRANCH-AUDIT-CHALLENGE-SUCCESS
+/// Covers: SW-04, CR-02@v2, E93, BRANCH-ANSWER-CHALLENGE-WITH-OUTBOARD-SUCCESS@v2, BRANCH-ANSWER-CHALLENGE-DERIVED-OUTBOARD-SUCCESS@v2, BRANCH-AUDIT-CHALLENGE-SUCCESS@v2
 /// Contract: AnswerCustodyChallenge produces identical verified 5,256-byte 9-level 4 KiB-leaf audit packets with supplied or derived outboards, supports 0-byte and keyed partial-final-leaf trees, and AuditCustodyResponse authenticates each packet root-to-leaf.
 /// Arrange: CtMerkleHashingConcrete, 2 MiB (512-leaf, 9-level) public object, 0-byte public object, and 9_000-byte keyed object.
 /// Act: commit each object, answer custody challenges via both Some(outboard) and None (derived outboard), and audit every emitted AuditPacket via AuditCustodyResponse.
@@ -298,7 +298,7 @@ fn answer_and_audit_custody_challenge_cover_5256b_9_level_zero_and_keyed_partial
     assert_eq!(decoded_keyed_outcome.view.verified_leaf_byte_length, 808);
 } // answer_and_audit_custody_challenge_cover_5256b_9_level_zero_and_keyed_partial_leaf
 
-/// Covers: SW-04, CR-02, EC-02, BRANCH-ANSWER-CHALLENGE-RECEIPT-OR-ENGINE-REFUSED, BRANCH-AUDIT-CHALLENGE-RECEIPT-OR-ENGINE-REFUSED
+/// Covers: SW-04, CR-02@v2, EC-02, BRANCH-ANSWER-CHALLENGE-RECEIPT-OR-ENGINE-REFUSED@v2, BRANCH-AUDIT-CHALLENGE-RECEIPT-OR-ENGINE-REFUSED@v2
 /// Contract: AnswerCustodyChallenge refuses malformed requests, object-length mismatches, and outboard target-root mismatches, and AuditCustodyResponse refuses relationally mismatched (request, audit_packet) pairs, tampered leaf bytes, and wrong keyed secrets with intact Error::source() chains.
 /// Arrange: CtMerkleHashingConcrete, malformed challenge request, mismatched (request, audit_packet) pair, committed keyed object, tampered leaf audit packet, and wrong verification secret.
 /// Act: invoke AnswerCustodyChallenge and AuditCustodyResponse across every refusal scenario.

@@ -24,7 +24,7 @@ use super::{
     build_resolve_ct_merkle_tree_compression_params,
 };
 
-/// Covers: CR-02, BRANCH-RESOLVE-TREE-COMPRESSION-PLAINTEXT-DISCLOSURE, BRANCH-RESOLVE-TREE-COMPRESSION-NON-PLAINTEXT-UNKEYED
+/// Covers: CR-02@v2, BRANCH-RESOLVE-TREE-COMPRESSION-PLAINTEXT-DISCLOSURE, BRANCH-RESOLVE-TREE-COMPRESSION-NON-PLAINTEXT-UNKEYED
 /// Contract: resolve_tree_compression_mode maps Option C1 Plaintext disclosures onto UnkeyedCshake256_512, KeyedKmac256_512, and AbsentSentinel, and maps non-plaintext roles with None disclosure onto UnkeyedCshake256_512.
 /// Arrange: valid CtMerkleDeclaration and table of all six valid (MerkleObjectRole, Option<PlaintextRootDisclosureMode>) combinations.
 /// Act: invoke resolve_tree_compression_mode on every row.
@@ -110,7 +110,7 @@ fn resolve_tree_compression_mode_maps_plaintext_disclosure_modes_and_non_plainte
     }
 } // resolve_tree_compression_mode_maps_plaintext_disclosure_modes_and_non_plaintext_roles
 
-/// Covers: CR-02, BRANCH-RESOLVE-TREE-COMPRESSION-ROLE-DISCLOSURE-MISMATCH
+/// Covers: CR-02@v2, BRANCH-RESOLVE-TREE-COMPRESSION-ROLE-DISCLOSURE-MISMATCH
 /// Contract: resolve_tree_compression_mode refuses Plaintext with None disclosure mode and refuses Ciphertext, Sidecar, and ClaimSet carrying any Some(PlaintextRootDisclosureMode).
 /// Arrange: valid CtMerkleDeclaration and table covering Plaintext with None plus every non-plaintext role paired with unexpected disclosure modes.
 /// Act: invoke resolve_tree_compression_mode on each invalid pairing.
@@ -186,7 +186,7 @@ fn resolve_tree_compression_mode_refuses_missing_plaintext_and_unexpected_non_pl
     }
 } // resolve_tree_compression_mode_refuses_missing_plaintext_and_unexpected_non_plaintext_disclosures
 
-/// Covers: CR-02, BRANCH-ADMIT-VERIFICATION-SECRET-FORM-VALID, BRANCH-ADMIT-VERIFICATION-SECRET-FORM-REFUSED
+/// Covers: CR-02@v2, BRANCH-ADMIT-VERIFICATION-SECRET-FORM-VALID, BRANCH-ADMIT-VERIFICATION-SECRET-FORM-REFUSED
 /// Contract: admit_verification_secret_form admits strictly VerificationSecret { declared_byte_length: 32 } and refuses wrong byte lengths or other MemoryOnly/CustodyProtected material kinds.
 /// Arrange: valid CtMerkleDeclaration, default 32-byte VerificationSecret params, and table of wrong-width and wrong-kind SecretFormDescriptor cases.
 /// Act: invoke admit_verification_secret_form on the valid fixture and every invalid row.

@@ -33,7 +33,7 @@ use super::{
 
 const fn assert_send_sync_static_error<T: Error + Send + Sync + 'static>() {}
 
-/// Covers: CR-02, CR-11, BRANCH-ADMIT-SECRET-OUTPUT-FORM-TIER-OR-OPERATION-REFUSED
+/// Covers: CR-02@v2, CR-11, BRANCH-ADMIT-SECRET-OUTPUT-FORM-TIER-OR-OPERATION-REFUSED
 /// Contract: admit_secret_output_form checks PostQuantumCategory5 ahead of operation_kind and refuses Classical128 output forms and all five Merkle tree operation kinds.
 /// Arrange: valid CtMerkleDeclaration, Classical128 output forms (under DigestBytes64 and CommitMerkle), and all five Merkle tree HashingOperationKind variants under PostQuantumCategory5.
 /// Act: invoke admit_secret_output_form across all refusal cases.
@@ -232,7 +232,7 @@ fn admit_secret_output_form_enforces_exact_64_byte_digest_and_1_to_262144_byte_x
     }
 } // admit_secret_output_form_enforces_exact_64_byte_digest_and_1_to_262144_byte_xof_bounds
 
-/// Covers: CR-02, CR-11, BRANCH-DECLARE-MEMBER-IDENTIFIER-MISMATCH
+/// Covers: CR-02@v2, CR-11, BRANCH-DECLARE-MEMBER-IDENTIFIER-MISMATCH@v2
 /// Contract: declare_ct_merkle_member refuses HashingIdentifier::Blake3Bao ahead of constructing CtMerkleDeclaration.
 /// Arrange: built DeclareCtMerkleMemberDeps, Blake3Bao params, and unbound and settings-bound payloads.
 /// Act: invoke declare_ct_merkle_member with both payloads.
@@ -265,7 +265,7 @@ fn declare_ct_merkle_member_refuses_mismatched_member_identifier() {
     assert_eq!(bound_refusal, expected);
 } // declare_ct_merkle_member_refuses_mismatched_member_identifier
 
-/// Covers: CR-02, CR-11, BRANCH-DECLARE-MEMBER-SUCCESS
+/// Covers: CR-02@v2, CR-11, BRANCH-DECLARE-MEMBER-SUCCESS@v2
 /// Contract: declare_ct_merkle_member seals canonical CT-MERKLE-512-4K-V1 declarations for HashingIdentifier::CtMerkle with None or Some(CtMerkleSettings), and mock_declare_ct_merkle_member conforms to DeclareCtMerkleMemberFn.
 /// Arrange: built DeclareCtMerkleMemberDeps, CtMerkle params, None and Some(CtMerkleSettings) payloads, and DeclareCtMerkleMemberFn function-pointer bindings.
 /// Act: invoke declare_ct_merkle_member across both payloads and invoke mock_declare_ct_merkle_member through DeclareCtMerkleMemberFn.
@@ -311,7 +311,7 @@ fn declare_ct_merkle_member_and_function_mock_seal_canonical_declaration_with_or
     assert_eq!(bound.declaration, mocked.declaration);
 } // declare_ct_merkle_member_and_function_mock_seal_canonical_declaration_with_or_without_settings
 
-/// Covers: CR-02, CR-11, BRANCH-ERROR-DISPLAY-AND-SOURCE-SECRET-FREE
+/// Covers: CR-02@v2, CR-11, BRANCH-ERROR-DISPLAY-AND-SOURCE-SECRET-FREE
 /// Contract: CtMerkleDeclarationError satisfies Send + Sync + 'static + Error, renders canonical identifier spellings and form-descriptor summaries without raw secrets across all 14 variants, and returns Some(inner) from Error::source() strictly on HashingDeclaration.
 /// Arrange: inner HashingDeclarationError and table of all 14 CtMerkleDeclarationError variants paired with expected substring tokens.
 /// Act: format Display and inspect Error::source() across all 14 variants, downcasting the HashingDeclaration source by reference.

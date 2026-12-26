@@ -29,7 +29,7 @@ use super::{
     build_ct_merkle_declaration_constructor_params,
 };
 
-/// Covers: CR-02, CR-11, BRANCH-DECLARATION-TRY-NEW-FAMILY-REFUSAL
+/// Covers: CR-02@v2, CR-11, BRANCH-DECLARATION-TRY-NEW-FAMILY-REFUSAL
 /// Contract: CtMerkleDeclaration::try_new delegates structural admission to HashingMemberDeclaration::try_new first and propagates any family-level HashingDeclarationError unchanged.
 /// Arrange: table of family-violating constructor params (Option C1 Public disclosure under Blake3Bao1k, empty capability BTreeSet, zero capacity bound, and over-ceiling capacity bound).
 /// Act: invoke CtMerkleDeclaration::try_new on each invalid params fixture.
@@ -139,7 +139,7 @@ fn ct_merkle_declaration_try_new_propagates_family_level_hashing_declaration_ref
     }
 } // ct_merkle_declaration_try_new_propagates_family_level_hashing_declaration_refusals
 
-/// Covers: CR-02, CR-11, BRANCH-DECLARATION-TRY-NEW-IDENTITY-OR-TIER-MISMATCH
+/// Covers: CR-02@v2, CR-11, BRANCH-DECLARATION-TRY-NEW-IDENTITY-OR-TIER-MISMATCH
 /// Contract: CtMerkleDeclaration::try_new refuses family-valid declarations whose member identifier, commitment scheme, or security tier differs from CT-MERKLE-512-4K-V1.
 /// Arrange: table of three family-valid constructor params overriding identifier to Blake3Bao, commitment_scheme_id to Blake3Bao1k (with CtMerkle identifier), and security_tier to Classical128.
 /// Act: invoke CtMerkleDeclaration::try_new on each params fixture.
@@ -221,7 +221,7 @@ fn ct_merkle_declaration_try_new_refuses_member_identifier_scheme_and_security_t
     }
 } // ct_merkle_declaration_try_new_refuses_member_identifier_scheme_and_security_tier_mismatches
 
-/// Covers: CR-02, CR-11, BRANCH-DECLARATION-TRY-NEW-VALID-AND-ACCESSORS
+/// Covers: CR-02@v2, CR-11, BRANCH-DECLARATION-TRY-NEW-VALID-AND-ACCESSORS
 /// Contract: CtMerkleDeclaration::canonical_member_declaration_params and try_new seal protocol-fixed CT-MERKLE-512-4K-V1 capabilities, effect profile, verification-secret descriptor, and optional CtMerkleSettings.
 /// Arrange: canonical member declaration params paired with None and with Some(CtMerkleSettings).
 /// Act: construct both CtMerkleDeclaration instances via try_new and inspect member_declaration, into_member_declaration, admitted_settings, and verification_secret_form.

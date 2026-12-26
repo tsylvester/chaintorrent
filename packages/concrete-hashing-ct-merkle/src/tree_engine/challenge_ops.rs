@@ -22,7 +22,7 @@ use super::interface::{
     ExecuteCtMerkleTreeEngineReturn, ExecuteCtMerkleTreeEngineSuccessReturn,
 };
 
-/// Executes [`super::interface::CtMerkleTreeEngineOperation::AnswerChallenge`].
+/// Executes `super::interface::CtMerkleTreeEngineOperation::AnswerChallenge`.
 pub(super) fn execute_answer_challenge(
     payload: CtMerkleAnswerChallengePayload<'_>,
 ) -> ExecuteCtMerkleTreeEngineReturn {
@@ -271,7 +271,7 @@ pub(super) fn execute_answer_challenge(
     ))
 }
 
-/// Executes [`super::interface::CtMerkleTreeEngineOperation::AuditChallenge`].
+/// Executes `super::interface::CtMerkleTreeEngineOperation::AuditChallenge`.
 pub(super) fn execute_audit_challenge(
     payload: CtMerkleAuditChallengePayload<'_>,
 ) -> ExecuteCtMerkleTreeEngineReturn {

@@ -32,7 +32,7 @@ use super::test::deterministic_pattern;
 use super::test_challenge::run_answer_challenge;
 use super::test_outboard::run_build_outboard;
 
-/// Covers: CR-02, EC-02, SW-04, BRANCH-AUDIT-CHALLENGE-FIELD-OR-GEOMETRY-REFUSED
+/// Covers: CR-02@v2, EC-02, SW-04, BRANCH-AUDIT-CHALLENGE-FIELD-OR-GEOMETRY-REFUSED
 /// Contract: AuditChallenge refuses scheme/root mismatch, all-zero nonces, relational mismatches on nonce/target_root/total_byte_length/challenged_leaf_index/path header, out-of-bounds leaf index, leaf width mismatch, and path byte length mismatch.
 /// Arrange: 4-leaf request and audit-packet views constructed directly via build_merkle_custody_challenge_request_view and build_merkle_custody_challenge_audit_packet_view across every relational field and geometry refusal condition.
 /// Act: dispatch each invalid AuditChallenge payload through execute_ct_merkle_tree_engine.
@@ -240,7 +240,7 @@ fn audit_challenge_refuses_every_relational_field_and_geometry_mismatch() {
     }
 } // audit_challenge_refuses_every_relational_field_and_geometry_mismatch
 
-/// Covers: CR-02, EC-02, SW-04, BRANCH-AUDIT-CHALLENGE-AUTHENTICATION-FAILED
+/// Covers: CR-02@v2, EC-02, SW-04, BRANCH-AUDIT-CHALLENGE-AUTHENTICATION-FAILED
 /// Contract: AuditChallenge refuses tampered leaf bytes, tampered ancestor parent nodes, swapped leaf index, and wrong keyed verification secret with ChallengeAuthenticationFailed.
 /// Arrange: valid 4-leaf unkeyed and keyed (request, audit_packet) pairs with tampered leaf, tampered parent, swapped leaf index, and wrong keyed secret.
 /// Act: dispatch each forged AuditChallenge payload through execute_ct_merkle_tree_engine.

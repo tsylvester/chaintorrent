@@ -25,7 +25,6 @@ protocol-products = { path = "../protocol-products" }
 serde_json.workspace = true
 subtle.workspace = true
 tiny-keccak = { workspace = true, features = ["cshake", "kmac", "shake"] }
-tracing.workspace = true
 zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]

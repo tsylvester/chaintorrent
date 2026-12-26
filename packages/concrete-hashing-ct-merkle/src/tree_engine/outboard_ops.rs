@@ -238,7 +238,7 @@ fn verify_subtree(
     ))
 }
 
-/// Executes [`super::interface::CtMerkleTreeEngineOperation::BuildOutboard`].
+/// Executes `super::interface::CtMerkleTreeEngineOperation::BuildOutboard`.
 pub(super) fn execute_build_outboard(
     payload: CtMerkleBuildOutboardPayload<'_>,
 ) -> ExecuteCtMerkleTreeEngineReturn {

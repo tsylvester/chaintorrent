@@ -40,7 +40,7 @@ const SP_800_185_CSHAKE256_SAMPLE_1_64: [u8; 64] = [
     0x37, 0xC5, 0x61, 0xA7, 0x4C, 0x41, 0x2B, 0xB4, 0xC7, 0x46, 0x46, 0x95, 0x27, 0x28, 0x1C, 0x8C,
 ];
 
-/// Covers: CR-11, BRANCH-DIGEST-BYTES64-PUBLIC-OR-SECRET-SUCCESS, BRANCH-EXPAND-XOF-PUBLIC-OR-SECRET-SUCCESS
+/// Covers: CR-11, BRANCH-DIGEST-BYTES64-PUBLIC-OR-SECRET-SUCCESS@v2, BRANCH-EXPAND-XOF-PUBLIC-OR-SECRET-SUCCESS@v2
 /// Contract: DigestBytes64 and ExpandXof reproduce FIPS 202 SHAKE256 and NIST SP 800-185 cSHAKE256 known-answer vectors identically across PublicBytes, SecretMaterial, and optional public_prefix concatenation with prefix consistency.
 /// Arrange: CtMerkleHashingConcrete, empty SHAKE256 input, SP 800-185 Sample #1 ("Email Signature", [0x00, 0x01] || [0x02, 0x03]) as both public_prefix + PublicBytes and public_prefix + SecretMaterial.
 /// Act: invoke DigestBytes64 and ExpandXof (96B) across all four combinations.
@@ -295,7 +295,7 @@ fn digest_and_xof_match_nist_cavp_vectors_for_public_and_secret_with_prefix() {
     );
 } // digest_and_xof_match_nist_cavp_vectors_for_public_and_secret_with_prefix
 
-/// Covers: CR-11, BRANCH-DIGEST-BYTES64-SINGLE-USE-COMMIT-SUCCESS, BRANCH-EXPAND-XOF-SINGLE-USE-COMMIT-SUCCESS
+/// Covers: CR-11, BRANCH-DIGEST-BYTES64-SINGLE-USE-COMMIT-SUCCESS@v2, BRANCH-EXPAND-XOF-SINGLE-USE-COMMIT-SUCCESS@v2
 /// Contract: DigestBytes64 and ExpandXof admit both Public and Secret SingleUseMaterial sources with optional public_prefix, emit exact NIST SP 800-185 cSHAKE256 outputs, and commit single-use custody once upon emission.
 /// Arrange: PublicUnscoped and Unscoped Secret SingleUseWrapper instances carrying [0x02, 0x03] paired with prefix [0x00, 0x01] under "Email Signature".
 /// Act: invoke DigestBytes64 and ExpandXof (80B) on both Public and Secret SingleUseMaterial sources.

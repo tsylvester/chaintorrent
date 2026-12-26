@@ -52,7 +52,7 @@ fn reference_keyed_single_leaf_root(secret_bytes: &[u8], leaf_bytes: &[u8]) -> [
     out
 }
 
-/// Covers: CR-02, EC-02, BRANCH-COMMIT-MERKLE-ABSENT-SUCCESS
+/// Covers: CR-02@v2, EC-02, BRANCH-COMMIT-MERKLE-ABSENT-SUCCESS@v2
 /// Contract: CommitMerkle targeting PlaintextAbsent omits tree hashing and outboard emission across FieldFrame and EvmAbi codecs while decoding payload_bytes.
 /// Arrange: CtMerkleHashingConcrete and AsServedPlaintext payload bytes targeting PlaintextAbsent under FieldFrame and EvmAbi.
 /// Act: invoke CommitMerkle for both codecs and decode each emitted MerkleRootProduct.
@@ -101,7 +101,7 @@ fn commit_merkle_absent_succeeds_across_codecs_without_outboard() {
     }
 } // commit_merkle_absent_succeeds_across_codecs_without_outboard
 
-/// Covers: CR-02, CR-11, EC-02, BRANCH-COMMIT-MERKLE-TREE-SUCCESS
+/// Covers: CR-02@v2, CR-11, EC-02, BRANCH-COMMIT-MERKLE-TREE-SUCCESS@v2
 /// Contract: CommitMerkle produces exact CT-MERKLE-512-4K-V1 roots and 3.125% outboards across 0-byte, single-leaf, and multi-leaf payloads, Option C1 Public and Keyed (NIST SP 800-185 KMAC256 Option H1) modes, Ciphertext/Sidecar/ClaimSet roles, and FieldFrame/EvmAbi codecs.
 /// Arrange: CtMerkleHashingConcrete, 0-byte, 3_000-byte, and 12_500-byte payloads, a 32-byte keyed verification secret, and an independent Option H1 KMAC256 reference root.
 /// Act: invoke CommitMerkle across PlaintextPublic, PlaintextKeyed, Ciphertext, Sidecar, and ClaimSet with emit_outboard false and true.
@@ -259,7 +259,7 @@ fn commit_merkle_tree_covers_zero_single_multi_leaf_roles_modes_and_kmac_vector(
     }
 } // commit_merkle_tree_covers_zero_single_multi_leaf_roles_modes_and_kmac_vector
 
-/// Covers: CR-02, EC-02, BRANCH-COMMIT-MERKLE-RECEIPT-OR-ENGINE-REFUSED
+/// Covers: CR-02@v2, EC-02, BRANCH-COMMIT-MERKLE-RECEIPT-OR-ENGINE-REFUSED@v2
 /// Contract: CommitMerkle refuses malformed payload_bytes (including under PlaintextAbsent) and malformed verification_secret receipts with ValueRefusal preserving CtMerkleError::HashingDeclaration(MerkleCommitment(_)) Error::source() chains.
 /// Arrange: deterministic minimal malformed HashingByteInputProduct and MerkleVerificationSecretProduct frames.
 /// Act: invoke CommitMerkle with each malformed receipt.

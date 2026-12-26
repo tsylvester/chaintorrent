@@ -47,7 +47,7 @@ pub(super) fn run_extract_slice(
     extracted
 }
 
-/// Covers: CR-02, EC-02, BRANCH-EXTRACT-SLICE-OUTBOARD-OR-METADATA-REFUSED
+/// Covers: CR-02@v2, EC-02, BRANCH-EXTRACT-SLICE-OUTBOARD-OR-METADATA-REFUSED
 /// Contract: ExtractSlice refuses oversized outboards, oversized total_byte_length, object length mismatch, outboard byte length mismatch, and u64le outboard header mismatch with SliceMetadataMismatch.
 /// Arrange: valid 2-leaf built outboard with mutations for each outboard/metadata refusal condition.
 /// Act: dispatch each invalid ExtractSlice payload through execute_ct_merkle_tree_engine.
@@ -175,7 +175,7 @@ fn extract_slice_refuses_outboard_capacity_length_and_header_metadata_mismatches
     }
 } // extract_slice_refuses_outboard_capacity_length_and_header_metadata_mismatches
 
-/// Covers: CR-02, EC-02, BRANCH-EXTRACT-SLICE-RANGE-OR-BOUND-REFUSED
+/// Covers: CR-02@v2, EC-02, BRANCH-EXTRACT-SLICE-RANGE-OR-BOUND-REFUSED
 /// Contract: ExtractSlice refuses slice_byte_length exceeding CT_MERKLE_MAX_VERIFIED_SLICE_BYTES, u64 range overflow, zero-length slice on non-empty object, and out-of-bounds ranges on empty and non-empty objects.
 /// Arrange: valid 2-leaf and 0-byte built outboards paired with oversized, overflowing, empty-on-non-empty, non-zero-start-on-empty, and past-EOF slice ranges.
 /// Act: dispatch each invalid ExtractSlice payload through execute_ct_merkle_tree_engine.
@@ -317,7 +317,7 @@ fn extract_slice_refuses_slice_bound_overflow_empty_and_out_of_bounds_ranges() {
     }
 } // extract_slice_refuses_slice_bound_overflow_empty_and_out_of_bounds_ranges
 
-/// Covers: CR-02, EC-02, BRANCH-EXTRACT-SLICE-OUTBOARD-AUTHENTICATION-REFUSED
+/// Covers: CR-02@v2, EC-02, BRANCH-EXTRACT-SLICE-OUTBOARD-AUTHENTICATION-REFUSED
 /// Contract: ExtractSlice refuses an outboard whose root disagrees with expected_root with OutboardRootMismatch and refuses a corrupted visited parent node or covered leaf with OutboardParentChainingMismatch.
 /// Arrange: valid 4-leaf built outboard with wrong expected_root, tampered parent node index 1, and tampered leaf 0 bytes.
 /// Act: dispatch ExtractSlice covering leaf 0 for each tampered case.

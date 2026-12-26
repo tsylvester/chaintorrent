@@ -42,7 +42,7 @@ fn make_range(
     .expect("valid slice range")
 }
 
-/// Covers: CR-02, EC-02, E93, BRANCH-EXTRACT-SLICE-SUCCESS, BRANCH-VERIFY-SLICE-SUCCESS
+/// Covers: CR-02@v2, EC-02, E93, BRANCH-EXTRACT-SLICE-SUCCESS@v2, BRANCH-VERIFY-SLICE-SUCCESS@v2
 /// Contract: ExtractVerifiedSlice and VerifySliceProof round-trip 0-byte root leaves, 16 KiB pieces inside 4 MiB objects with exact 1_416-byte pre-order Bao proofs, and non-leaf-aligned keyed slices carrying exact boundary witnesses.
 /// Arrange: CtMerkleHashingConcrete, 0-byte, 4 MiB (1_024-leaf) public object, and 10_000-byte keyed object.
 /// Act: commit each object with outboard, extract verified slices (0-byte, 16 KiB aligned at 64 KiB inside 4 MiB, and non-leaf-aligned [1_000..5_500) keyed), and verify each proof via VerifySliceProof.
@@ -304,7 +304,7 @@ fn extract_and_verify_slice_cover_zero_4mib_1416b_proof_and_keyed_non_aligned_wi
     ));
 } // extract_and_verify_slice_cover_zero_4mib_1416b_proof_and_keyed_non_aligned_witnesses
 
-/// Covers: CR-02, EC-02, BRANCH-EXTRACT-SLICE-RECEIPT-OR-ENGINE-REFUSED, BRANCH-VERIFY-SLICE-RECEIPT-BOUND-OR-ENGINE-REFUSED
+/// Covers: CR-02@v2, EC-02, BRANCH-EXTRACT-SLICE-RECEIPT-OR-ENGINE-REFUSED@v2, BRANCH-VERIFY-SLICE-RECEIPT-BOUND-OR-ENGINE-REFUSED@v2
 /// Contract: ExtractVerifiedSlice refuses malformed outboards and out-of-bounds ranges, and VerifySliceProof refuses malformed roots/slices, slices exceeding plan max_slice_bytes (SliceLengthExceedsBound), corrupted boundary witnesses, wrong keyed secrets, and mismatched expected roots.
 /// Arrange: CtMerkleHashingConcrete, committed keyed object and extracted non-leaf-aligned slice, malformed outboard/root/slice receipts, tampered boundary witness, wrong secret, and a lower max_slice_bytes bound.
 /// Act: invoke ExtractVerifiedSlice and VerifySliceProof across all refusal cases.

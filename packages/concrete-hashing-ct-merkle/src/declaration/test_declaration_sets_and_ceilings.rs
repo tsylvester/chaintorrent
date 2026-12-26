@@ -20,7 +20,7 @@ use super::{
     build_ct_merkle_declaration_constructor_params,
 };
 
-/// Covers: CR-02, CR-11, BRANCH-DECLARATION-TRY-NEW-INCOMPLETE-CAPABILITY-SET
+/// Covers: CR-02@v2, CR-11, BRANCH-DECLARATION-TRY-NEW-INCOMPLETE-CAPABILITY-SET
 /// Contract: CtMerkleDeclaration::try_new refuses narrowed non-empty capability BTreeSets across all six HashingDeclarationSetField targets.
 /// Arrange: table of six constructor params, each narrowing one capability BTreeSet to a single closed variant while keeping all other invariants valid.
 /// Act: invoke CtMerkleDeclaration::try_new on each narrowed fixture.
@@ -168,7 +168,7 @@ fn ct_merkle_declaration_try_new_refuses_incomplete_capability_sets_across_all_s
     }
 } // ct_merkle_declaration_try_new_refuses_incomplete_capability_sets_across_all_six_fields
 
-/// Covers: CR-02, CR-11, BRANCH-DECLARATION-TRY-NEW-CAPACITY-CEILING-MISMATCH
+/// Covers: CR-02@v2, CR-11, BRANCH-DECLARATION-TRY-NEW-CAPACITY-CEILING-MISMATCH
 /// Contract: CtMerkleDeclaration::try_new refuses any family-admissible byte capacity ceiling that differs from its protocol-fixed CT_MERKLE_MAX_* bound.
 /// Arrange: table of seven constructor params, each narrowing one of the seven byte capacity ceilings below its protocol-fixed CT_MERKLE_MAX_* constant.
 /// Act: invoke CtMerkleDeclaration::try_new on each narrowed-ceiling fixture.

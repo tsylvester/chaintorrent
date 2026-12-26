@@ -15,13 +15,13 @@ use crate::error::CtMerkleError;
 
 /// Closed identifier enumerating every pure-Rust `CT-MERKLE-512-4K-V1` tree and sponge operation dispatched by
 /// [`super::execute_ct_merkle_tree_engine`].
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum CtMerkleTreeEngineOperation {
     /// Build a `CT-MERKLE-512-4K-V1` root commitment and `3.125%` pre-order Bao outboard (`"build_outboard"`).
     BuildOutboard,
     /// Authenticate an entire object and its `3.125%` pre-order Bao outboard against an expected root
     /// (`"verify_outboard"`).
-    #[cfg(test)]
     VerifyOutboard,
     /// Authenticate and extract a verified slice, pre-order Bao proof, and boundary-leaf witnesses
     /// (`"extract_slice"`).
@@ -38,7 +38,7 @@ pub(crate) enum CtMerkleTreeEngineOperation {
     ExpandXof,
 }
 
-/// Closed output destination selector for [`CtMerkleTreeEngineOperation::DigestBytes64`].
+/// Closed output destination selector for `DigestBytes64`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum CtMerkleDigestOutputTarget {
     /// Emit a public fixed `[u8; 64]` digest array.
@@ -50,7 +50,7 @@ pub(crate) enum CtMerkleDigestOutputTarget {
     },
 }
 
-/// Closed output destination selector for [`CtMerkleTreeEngineOperation::ExpandXof`].
+/// Closed output destination selector for `ExpandXof`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum CtMerkleXofOutputTarget {
     /// Emit a public `Vec<u8>` extendable-output stream of `output_byte_length` bytes (`1..=262_144`).
@@ -65,7 +65,7 @@ pub(crate) enum CtMerkleXofOutputTarget {
     },
 }
 
-/// Typed request payload for [`CtMerkleTreeEngineOperation::BuildOutboard`].
+/// Typed request payload for `BuildOutboard`.
 #[derive(Clone, Copy)]
 #[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
 pub(crate) struct CtMerkleBuildOutboardPayload<'a> {
@@ -97,7 +97,7 @@ pub(crate) struct CtMerkleVerifyOutboardPayload<'a> {
     pub(crate) outboard_bytes: &'a [u8],
 }
 
-/// Typed request payload for [`CtMerkleTreeEngineOperation::ExtractSlice`].
+/// Typed request payload for `ExtractSlice`.
 #[derive(Clone, Copy)]
 #[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
 pub(crate) struct CtMerkleExtractSlicePayload<'a> {
@@ -119,7 +119,7 @@ pub(crate) struct CtMerkleExtractSlicePayload<'a> {
     pub(crate) outboard_bytes: &'a [u8],
 }
 
-/// Typed request payload for [`CtMerkleTreeEngineOperation::VerifySlice`].
+/// Typed request payload for `VerifySlice`.
 #[derive(Clone, Copy)]
 #[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
 pub(crate) struct CtMerkleVerifySlicePayload<'a> {
@@ -139,7 +139,7 @@ pub(crate) struct CtMerkleVerifySlicePayload<'a> {
     pub(crate) slice_view: &'a MerkleVerifiedSliceView,
 }
 
-/// Typed request payload for [`CtMerkleTreeEngineOperation::AnswerChallenge`].
+/// Typed request payload for `AnswerChallenge`.
 #[derive(Clone, Copy)]
 #[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
 pub(crate) struct CtMerkleAnswerChallengePayload<'a> {
@@ -155,7 +155,7 @@ pub(crate) struct CtMerkleAnswerChallengePayload<'a> {
     pub(crate) outboard_bytes: &'a [u8],
 }
 
-/// Typed request payload for [`CtMerkleTreeEngineOperation::AuditChallenge`].
+/// Typed request payload for `AuditChallenge`.
 #[derive(Clone, Copy)]
 #[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
 pub(crate) struct CtMerkleAuditChallengePayload<'a> {
@@ -169,7 +169,7 @@ pub(crate) struct CtMerkleAuditChallengePayload<'a> {
     pub(crate) audit_packet: &'a MerkleCustodyChallengeAuditPacketView,
 }
 
-/// Typed request payload for [`CtMerkleTreeEngineOperation::DigestBytes64`].
+/// Typed request payload for `DigestBytes64`.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct CtMerkleDigestBytes64Payload<'a> {
     /// Active `Keccak-f[1600]` sponge mode (`UncustomizedShake256` or `DomainSeparatedCshake256`).
@@ -182,7 +182,7 @@ pub(crate) struct CtMerkleDigestBytes64Payload<'a> {
     pub(crate) output_target: CtMerkleDigestOutputTarget,
 }
 
-/// Typed request payload for [`CtMerkleTreeEngineOperation::ExpandXof`].
+/// Typed request payload for `ExpandXof`.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct CtMerkleExpandXofPayload<'a> {
     /// Active `Keccak-f[1600]` sponge mode (`UncustomizedShake256` or `DomainSeparatedCshake256`).
@@ -195,7 +195,7 @@ pub(crate) struct CtMerkleExpandXofPayload<'a> {
     pub(crate) output_target: CtMerkleXofOutputTarget,
 }
 
-/// Typed success output of [`CtMerkleTreeEngineOperation::BuildOutboard`].
+/// Typed success output of `BuildOutboard`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct CtMerkleBuiltOutboard {
     /// Non-zero sealed `64`-byte `CT-MERKLE-512-4K-V1` Merkle root commitment.
@@ -222,7 +222,7 @@ pub(crate) struct CtMerkleVerifiedOutboardSummary {
     pub(crate) verified_parent_nodes: u64,
 }
 
-/// Typed success output of [`CtMerkleTreeEngineOperation::ExtractSlice`].
+/// Typed success output of `ExtractSlice`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct CtMerkleExtractedSlice {
     /// Authenticated `64`-byte `CT-MERKLE-512-4K-V1` Merkle root commitment.
@@ -247,7 +247,7 @@ pub(crate) struct CtMerkleExtractedSlice {
     pub(crate) trailing_leaf_suffix_bytes: Vec<u8>,
 }
 
-/// Typed success summary of [`CtMerkleTreeEngineOperation::VerifySlice`].
+/// Typed success summary of `VerifySlice`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct CtMerkleVerifiedSliceSummary {
     /// Authenticated `64`-byte `CT-MERKLE-512-4K-V1` Merkle root commitment.
@@ -266,7 +266,7 @@ pub(crate) struct CtMerkleVerifiedSliceSummary {
     pub(crate) final_leaf_byte_length: u32,
 }
 
-/// Typed success summary of [`CtMerkleTreeEngineOperation::AuditChallenge`].
+/// Typed success summary of `AuditChallenge`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct CtMerkleAuditedChallengeSummary {
     /// Authenticated target `64`-byte `CT-MERKLE-512-4K-V1` Merkle root commitment.
@@ -283,7 +283,7 @@ pub(crate) struct CtMerkleAuditedChallengeSummary {
     pub(crate) verified_path_bytes: usize,
 }
 
-/// Typed success output of [`CtMerkleTreeEngineOperation::DigestBytes64`].
+/// Typed success output of `DigestBytes64`.
 #[derive(Clone)]
 #[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
 pub(crate) enum CtMerkleDigestBytes64Output {
@@ -293,7 +293,7 @@ pub(crate) enum CtMerkleDigestBytes64Output {
     SecretWrapped(SecretWrapper),
 }
 
-/// Typed success output of [`CtMerkleTreeEngineOperation::ExpandXof`].
+/// Typed success output of `ExpandXof`.
 #[derive(Clone)]
 #[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
 pub(crate) enum CtMerkleExpandXofOutput {
@@ -312,27 +312,27 @@ pub(crate) struct ExecuteCtMerkleTreeEngineDeps {}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct ExecuteCtMerkleTreeEngineParams {}
 
-/// Closed single-argument typed dispatch payload enum binding each [`CtMerkleTreeEngineOperation`] to its exact
+/// Closed single-argument typed dispatch payload enum binding each tree-engine operation to its exact
 /// typed request struct without illegal `(operation, payload)` combinations.
 #[derive(Clone, Copy)]
 #[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
 pub(crate) enum ExecuteCtMerkleTreeEnginePayload<'a> {
-    /// Dispatch [`CtMerkleTreeEngineOperation::BuildOutboard`].
+    /// Dispatch `BuildOutboard`.
     BuildOutboard(CtMerkleBuildOutboardPayload<'a>),
-    /// Dispatch [`CtMerkleTreeEngineOperation::VerifyOutboard`].
+    /// Dispatch `VerifyOutboard`.
     #[cfg(test)]
     VerifyOutboard(CtMerkleVerifyOutboardPayload<'a>),
-    /// Dispatch [`CtMerkleTreeEngineOperation::ExtractSlice`].
+    /// Dispatch `ExtractSlice`.
     ExtractSlice(CtMerkleExtractSlicePayload<'a>),
-    /// Dispatch [`CtMerkleTreeEngineOperation::VerifySlice`].
+    /// Dispatch `VerifySlice`.
     VerifySlice(CtMerkleVerifySlicePayload<'a>),
-    /// Dispatch [`CtMerkleTreeEngineOperation::AnswerChallenge`].
+    /// Dispatch `AnswerChallenge`.
     AnswerChallenge(CtMerkleAnswerChallengePayload<'a>),
-    /// Dispatch [`CtMerkleTreeEngineOperation::AuditChallenge`].
+    /// Dispatch `AuditChallenge`.
     AuditChallenge(CtMerkleAuditChallengePayload<'a>),
-    /// Dispatch [`CtMerkleTreeEngineOperation::DigestBytes64`].
+    /// Dispatch `DigestBytes64`.
     DigestBytes64(CtMerkleDigestBytes64Payload<'a>),
-    /// Dispatch [`CtMerkleTreeEngineOperation::ExpandXof`].
+    /// Dispatch `ExpandXof`.
     ExpandXof(CtMerkleExpandXofPayload<'a>),
 }
 
@@ -340,22 +340,22 @@ pub(crate) enum ExecuteCtMerkleTreeEnginePayload<'a> {
 #[derive(Clone)]
 #[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
 pub(crate) enum ExecuteCtMerkleTreeEngineSuccessReturn {
-    /// Result of [`CtMerkleTreeEngineOperation::BuildOutboard`].
+    /// Result of `BuildOutboard`.
     BuiltOutboard(CtMerkleBuiltOutboard),
-    /// Result of [`CtMerkleTreeEngineOperation::VerifyOutboard`].
+    /// Result of `VerifyOutboard`.
     #[cfg(test)]
     VerifiedOutboard(CtMerkleVerifiedOutboardSummary),
-    /// Result of [`CtMerkleTreeEngineOperation::ExtractSlice`].
+    /// Result of `ExtractSlice`.
     ExtractedSlice(CtMerkleExtractedSlice),
-    /// Result of [`CtMerkleTreeEngineOperation::VerifySlice`].
+    /// Result of `VerifySlice`.
     VerifiedSlice(CtMerkleVerifiedSliceSummary),
-    /// Result of [`CtMerkleTreeEngineOperation::AnswerChallenge`].
+    /// Result of `AnswerChallenge`.
     AnsweredChallenge(MerkleCustodyChallengeAuditPacketView),
-    /// Result of [`CtMerkleTreeEngineOperation::AuditChallenge`].
+    /// Result of `AuditChallenge`.
     AuditedChallenge(CtMerkleAuditedChallengeSummary),
-    /// Result of [`CtMerkleTreeEngineOperation::DigestBytes64`].
+    /// Result of `DigestBytes64`.
     DigestedBytes64(CtMerkleDigestBytes64Output),
-    /// Result of [`CtMerkleTreeEngineOperation::ExpandXof`].
+    /// Result of `ExpandXof`.
     ExpandedXof(CtMerkleExpandXofOutput),
 }
 

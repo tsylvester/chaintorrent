@@ -194,7 +194,7 @@ pub(super) fn assert_member_value_refusal_with_recovery(
     err.into_unconsumed_single_use_inputs()
 }
 
-/// Covers: CR-02, BRANCH-CONCRETE-CONSTRUCT-ACCESSORS-AND-DIAGNOSTICS
+/// Covers: CR-02@v2, BRANCH-CONCRETE-CONSTRUCT-ACCESSORS-AND-DIAGNOSTICS
 /// Contract: CtMerkleHashingConcrete::new constructs a Send + Sync + 'static concrete with read-only metadata accessors, Clone, and secret-free Debug, and test-support builders construct matching params and concrete instances.
 /// Arrange: admitted CtMerkleSettings, canonical CtMerkleDeclaration, and builder overrides.
 /// Act: construct via CtMerkleHashingConcrete::new and build_ct_merkle_hashing_concrete, clone, query accessors, and format Debug.
@@ -241,7 +241,7 @@ fn construct_accessors_clone_and_secret_free_debug_match_contract() {
     assert!(debug_text.contains("declaration"));
 } // construct_accessors_clone_and_secret_free_debug_match_contract
 
-/// Covers: CR-02, EC-02, BRANCH-INVOKE-RESUME-BY-KEY-REFUSED
+/// Covers: CR-02@v2, EC-02, BRANCH-INVOKE-RESUME-BY-KEY-REFUSED@v2
 /// Contract: IHashingPort::invoke refuses ResumeByKey across every HashingOperationKind ahead of acceptance and decoding with ValueRefusal downcasting to CtMerkleError::ResumeByKeyUnsupported and empty single-use recovery.
 /// Arrange: CtMerkleHashingConcrete and all seven HashingStagePlanParams variants paired with HashingInvocationEnvelope::ResumeByKey.
 /// Act: invoke each plan_params with ResumeByKey.

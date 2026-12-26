@@ -20,7 +20,7 @@ use super::{
 
 const fn assert_send_sync_static_error<T: Error + Send + Sync + 'static>() {}
 
-/// Covers: CR-02, BRANCH-JSON-KIND-SPELLING-AND-ORDER
+/// Covers: CR-02@v2, BRANCH-JSON-KIND-SPELLING-AND-ORDER
 /// Contract: CtMerkleNonObjectJsonKind::ALL exposes all five non-object JSON kinds in strictly ascending Ord order with distinct canonical snake-case spellings and deterministic BTreeSet ordering.
 /// Arrange: CtMerkleNonObjectJsonKind::ALL and a reversed slice of all five variants.
 /// Act: project canonical spellings across ALL, compare adjacent variants via PartialOrd and Ord, and collect the reversed variants into a BTreeSet.
@@ -58,7 +58,7 @@ fn non_object_json_kind_all_has_distinct_canonical_spellings_and_strictly_ascend
     assert_eq!(set_vec, all_kinds);
 } // non_object_json_kind_all_has_distinct_canonical_spellings_and_strictly_ascending_order
 
-/// Covers: CR-02, BRANCH-JSON-KIND-ADMIT-KNOWN-NAME
+/// Covers: CR-02@v2, BRANCH-JSON-KIND-ADMIT-KNOWN-NAME
 /// Contract: CtMerkleNonObjectJsonKind::try_from_name and TryFrom<&str> admit every canonical non-object JSON kind spelling to its exact variant.
 /// Arrange: table of all five independent (spelling, expected CtMerkleNonObjectJsonKind) pairs.
 /// Act: invoke CtMerkleNonObjectJsonKind::try_from_name and CtMerkleNonObjectJsonKind::try_from on each spelling.
@@ -93,7 +93,7 @@ fn non_object_json_kind_admits_every_canonical_name_via_method_and_try_from() {
     }
 } // non_object_json_kind_admits_every_canonical_name_via_method_and_try_from
 
-/// Covers: CR-02, BRANCH-JSON-KIND-REFUSE-UNKNOWN-NAME
+/// Covers: CR-02@v2, BRANCH-JSON-KIND-REFUSE-UNKNOWN-NAME
 /// Contract: CtMerkleNonObjectJsonKind::try_from_name and TryFrom<&str> refuse "object" and any unrecognized spelling with CtMerkleJsonKindNameError carrying unrecognized_name and rendering it in Display.
 /// Arrange: table of unrecognized boundary spellings ["object", "", "NULL", "boolean", "map"] and built expected CtMerkleJsonKindNameError instances.
 /// Act: invoke try_from_name and TryFrom<&str> on each unrecognized spelling and inspect unrecognized_name(), Display, and Error::source().
@@ -183,7 +183,7 @@ fn non_object_json_kind_refuses_object_and_unknown_spellings_with_typed_name_err
     }
 } // non_object_json_kind_refuses_object_and_unknown_spellings_with_typed_name_error
 
-/// Covers: CR-02, BRANCH-SETTINGS-TRY-NEW-NON-OBJECT-REFUSAL
+/// Covers: CR-02@v2, BRANCH-SETTINGS-TRY-NEW-NON-OBJECT-REFUSAL
 /// Contract: CtMerkleSettings::try_new refuses null, boolean, number, string, and array JSON documents without healing into {} and drops raw payload values from Display and Debug.
 /// Arrange: table of all five non-object JSON payloads built via invalidate_ct_merkle_settings_constructor_params and build_ct_merkle_settings_constructor_params, embedding sentinel secret text inside String and Array payloads.
 /// Act: invoke CtMerkleSettings::try_new on each non-object constructor params value.
@@ -306,7 +306,7 @@ fn settings_try_new_refuses_every_non_object_json_kind_without_healing_or_retain
     }
 } // settings_try_new_refuses_every_non_object_json_kind_without_healing_or_retaining_payload
 
-/// Covers: CR-02, BRANCH-SETTINGS-TRY-NEW-EXTRA-KEYS-REFUSAL
+/// Covers: CR-02@v2, BRANCH-SETTINGS-TRY-NEW-EXTRA-KEYS-REFUSAL
 /// Contract: CtMerkleSettings::try_new refuses any non-empty JSON object with total_unexpected_key_count = map.len(), retains the lexicographically smallest min(count, MAX_REPORTED_UNEXPECTED_SETTING_KEYS) keys invariant to insertion order, and drops all property values uninspected.
 /// Arrange: a 2-key object via invalidate_ct_merkle_settings_constructor_params and two 20-key objects (> MAX_REPORTED_UNEXPECTED_SETTING_KEYS) populated in ascending and descending key orders carrying sentinel secret property values.
 /// Act: invoke CtMerkleSettings::try_new on the 2-key params, ascending 20-key params, and descending 20-key params.
@@ -388,7 +388,7 @@ fn settings_try_new_refuses_extra_keys_with_order_invariant_bounded_keys_and_dro
     assert!(!format!("{wide_err:?}").contains(secret_value));
 } // settings_try_new_refuses_extra_keys_with_order_invariant_bounded_keys_and_drops_secret_values
 
-/// Covers: CR-02, BRANCH-SETTINGS-TRY-NEW-EMPTY-OBJECT-ADMITTED
+/// Covers: CR-02@v2, BRANCH-SETTINGS-TRY-NEW-EMPTY-OBJECT-ADMITTED
 /// Contract: CtMerkleSettings::try_new admits an empty JSON object {} and seals CT_MERKLE_MEMBER_IDENTIFIER (HashingIdentifier::CtMerkle) with deterministic Ord comparison.
 /// Arrange: default empty-object CtMerkleSettingsConstructorParams and a built CtMerkleSettings comparison token.
 /// Act: invoke CtMerkleSettings::try_new, read member_identifier(), compare tokens via Ord, and insert both into a BTreeSet.

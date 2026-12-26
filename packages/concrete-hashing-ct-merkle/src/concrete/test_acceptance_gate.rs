@@ -31,7 +31,7 @@ use super::test::{
     test_key,
 };
 
-/// Covers: CR-02, CR-11, EC-02, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-REFUSED
+/// Covers: CR-02@v2, CR-11, EC-02, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-REFUSED@v2
 /// Contract: IHashingPort::invoke enforces accept_hashing_forms ahead of product receipt decoding, projecting slot-level refusals onto InputSlot and envelope/cross-slot refusals onto StageInputEnvelope while preserving unconsumed SingleUseWrapper custody by move.
 /// Arrange: CtMerkleHashingConcrete and unaccepted invocations covering CommitmentSchemeMismatch (InputSlot), ByteInputRoleMismatch (InputSlot), SliceRangeExceedsStageLimit (InputSlot), UnsupportedRootFormForSliceVerification (InputSlot), UnexpectedVerificationSecret (InputSlot), ExpectedRootSliceMismatch (InputSlot), InvalidCustodyChallengeSlotPhase (InputSlot), and ConfidentialSourceRequiresSecretOutput (StageInputEnvelope with SingleUseWrapper).
 /// Act: invoke each unaccepted request directly on CtMerkleHashingConcrete and commit the recovered SingleUseWrapper.

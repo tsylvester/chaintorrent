@@ -30,7 +30,7 @@ use super::test::{
     test_key,
 };
 
-/// Covers: CR-11, EC-02, BRANCH-DIGEST-BYTES64-RECEIPT-OR-ENGINE-REFUSED, BRANCH-EXPAND-XOF-RECEIPT-OR-ENGINE-REFUSED
+/// Covers: CR-11, EC-02, BRANCH-DIGEST-BYTES64-RECEIPT-OR-ENGINE-REFUSED@v2, BRANCH-EXPAND-XOF-RECEIPT-OR-ENGINE-REFUSED@v2
 /// Contract: DigestBytes64 and ExpandXof refuse malformed public_prefix, SecretMaterial, and SingleUseMaterial receipts with ValueRefusal while returning every unconsumed SingleUseWrapper intact by move for clean single commit.
 /// Arrange: deterministic minimal malformed public_prefix, malformed SecretMaterial, and malformed SingleUseMaterial products paired with intact SingleUseWrapper custody.
 /// Act: invoke DigestBytes64 and ExpandXof across malformed prefix (with valid single-use source), malformed secret source, and malformed single-use source, then commit each recovered SingleUseWrapper.

@@ -31,7 +31,7 @@ pub struct CtMerkleHashingConcreteConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, EC-02, BRANCH-CONCRETE-CONSTRUCT-ACCESSORS-AND-DIAGNOSTICS, BRANCH-INVOKE-RESUME-BY-KEY-REFUSED, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-REFUSED
+/// // Covers: CR-02@v2, EC-02, BRANCH-CONCRETE-CONSTRUCT-ACCESSORS-AND-DIAGNOSTICS, BRANCH-INVOKE-RESUME-BY-KEY-REFUSED@v2, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-REFUSED@v2
 /// // Contract: CtMerkleHashingConcrete constructs post-fold, exposes metadata accessors and secret-free Debug, refuses ResumeByKey, and refuses unaccepted slot forms ahead of receipt decoding.
 /// // Arrange: admitted CtMerkleSettings, canonical CtMerkleDeclaration, StageIdempotencyKey, a ResumeByKey payload, and an unaccepted DomainMessage-role CommitMerkle input (ByteInputRoleMismatch).
 /// // Act: construct CtMerkleHashingConcrete, clone and format Debug, and invoke both refused payloads through &dyn IHashingPort.
@@ -173,7 +173,7 @@ pub struct CtMerkleHashingConcreteConstructorParams {
 /// ```
 ///
 /// ```
-/// // Covers: CR-11, BRANCH-DIGEST-BYTES64-PUBLIC-OR-SECRET-SUCCESS, BRANCH-DIGEST-BYTES64-SINGLE-USE-COMMIT-SUCCESS, BRANCH-EXPAND-XOF-PUBLIC-OR-SECRET-SUCCESS, BRANCH-EXPAND-XOF-SINGLE-USE-COMMIT-SUCCESS
+/// // Covers: CR-11, BRANCH-DIGEST-BYTES64-PUBLIC-OR-SECRET-SUCCESS@v2, BRANCH-DIGEST-BYTES64-SINGLE-USE-COMMIT-SUCCESS@v2, BRANCH-EXPAND-XOF-PUBLIC-OR-SECRET-SUCCESS@v2, BRANCH-EXPAND-XOF-SINGLE-USE-COMMIT-SUCCESS@v2
 /// // Contract: CtMerkleHashingConcrete computes FIPS 202 SHAKE256 and NIST SP 800-185 cSHAKE256 digests and XOF streams over public and single-use sources, committing single-use custody once upon emission.
 /// // Arrange: CtMerkleHashingConcrete, FIPS 202 empty SHAKE256 input, and an Unscoped EntropyDraw SingleUseWrapper source.
 /// // Act: invoke public DigestBytes64 (SHAKE256), single-use secret DigestBytes64 (cSHAKE256), public ExpandXof (SHAKE256 96B), and single-use secret ExpandXof (cSHAKE256 48B).

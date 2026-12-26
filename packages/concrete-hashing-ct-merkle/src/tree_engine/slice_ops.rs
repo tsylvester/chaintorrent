@@ -217,7 +217,7 @@ fn extract_subtree_proof(
     Ok(())
 }
 
-/// Executes [`super::interface::CtMerkleTreeEngineOperation::ExtractSlice`].
+/// Executes `super::interface::CtMerkleTreeEngineOperation::ExtractSlice`.
 pub(super) fn execute_extract_slice(
     payload: CtMerkleExtractSlicePayload<'_>,
 ) -> ExecuteCtMerkleTreeEngineReturn {

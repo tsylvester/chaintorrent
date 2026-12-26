@@ -1170,7 +1170,6 @@ dependencies = [
  "serde_json",
  "subtle",
  "tiny-keccak",
- "tracing",
  "zeroize",
 ]
 

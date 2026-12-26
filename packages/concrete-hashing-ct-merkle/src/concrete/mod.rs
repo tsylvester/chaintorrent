@@ -140,7 +140,6 @@ mod mock;
 mod operation_dispatch;
 mod receipt_projection;
 mod sponge_dispatch;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -179,9 +178,6 @@ use crate::settings::CtMerkleSettings;
 
 use self::operation_dispatch::dispatch_accepted_operation;
 use self::receipt_projection::project_composition_refusal_target;
-use self::telemetry::{
-    build_concrete_invoke_span, emit_concrete_err_event, emit_concrete_ok_event,
-};
 
 pub use self::interface::{CtMerkleHashingConcrete, CtMerkleHashingConcreteConstructorParams};
 #[cfg(any(test, feature = "test-support"))]
@@ -197,7 +193,7 @@ impl CtMerkleHashingConcrete {
     /// # Examples
     ///
     /// ```
-    /// // Covers: CR-02, EC-02, SW-04, E93, BRANCH-COMMIT-MERKLE-ABSENT-SUCCESS, BRANCH-COMMIT-MERKLE-TREE-SUCCESS, BRANCH-EXTRACT-SLICE-SUCCESS, BRANCH-VERIFY-SLICE-SUCCESS, BRANCH-ANSWER-CHALLENGE-WITH-OUTBOARD-SUCCESS, BRANCH-ANSWER-CHALLENGE-DERIVED-OUTBOARD-SUCCESS, BRANCH-AUDIT-CHALLENGE-SUCCESS
+    /// // Covers: CR-02@v2, EC-02, SW-04, E93, BRANCH-COMMIT-MERKLE-ABSENT-SUCCESS@v2, BRANCH-COMMIT-MERKLE-TREE-SUCCESS@v2, BRANCH-EXTRACT-SLICE-SUCCESS@v2, BRANCH-VERIFY-SLICE-SUCCESS@v2, BRANCH-ANSWER-CHALLENGE-WITH-OUTBOARD-SUCCESS@v2, BRANCH-ANSWER-CHALLENGE-DERIVED-OUTBOARD-SUCCESS@v2, BRANCH-AUDIT-CHALLENGE-SUCCESS@v2
     /// // Contract: CtMerkleHashingConcrete commits PlaintextAbsent and PlaintextPublic Merkle trees, extracts and verifies non-leaf-aligned slices, answers custody challenges with supplied or derived outboards, and audits responses.
     /// // Arrange: CtMerkleHashingConcrete, an 8_200-byte payload, StageIdempotencyKey, non-leaf-aligned slice range [500..4_600), and custody challenge Request on leaf 2.
     /// // Act: invoke CommitMerkle (Absent and Public with outboard), ExtractVerifiedSlice, VerifySliceProof, AnswerCustodyChallenge (with and without outboard), and AuditCustodyResponse.
@@ -494,35 +490,27 @@ impl Debug for CtMerkleHashingConcrete {
 
 impl IHashingPort for CtMerkleHashingConcrete {
     fn invoke(&self, params: HashingPortParams, payload: HashingPortPayload) -> HashingPortReturn {
-        let span = build_concrete_invoke_span(&params, &payload);
-        let _entered = span.enter();
-
         let operation = params.operation_kind();
         let invocation_kind = payload.kind();
-        let input =
-            match payload.envelope {
-                HashingInvocationEnvelope::Fresh(input)
-                    if invocation_kind.admits_in_process_hashing() =>
-                {
-                    input
-                }
-                HashingInvocationEnvelope::Fresh(input) => {
-                    let err = CtMerkleError::ResumeByKeyUnsupported { operation }
-                        .into_hashing_error(CtMerkleHashingErrorParams {
-                            recovery: CtMerkleSingleUseRecovery::StageInput(input),
-                        });
-                    emit_concrete_err_event(&err);
-                    return Err(err);
-                }
-                HashingInvocationEnvelope::ResumeByKey => {
-                    let err = CtMerkleError::ResumeByKeyUnsupported { operation }
-                        .into_hashing_error(CtMerkleHashingErrorParams {
-                            recovery: CtMerkleSingleUseRecovery::Empty,
-                        });
-                    emit_concrete_err_event(&err);
-                    return Err(err);
-                }
-            };
+        let input = match payload.envelope {
+            HashingInvocationEnvelope::Fresh(input)
+                if invocation_kind.admits_in_process_hashing() =>
+            {
+                input
+            }
+            HashingInvocationEnvelope::Fresh(input) => {
+                return Err(CtMerkleError::ResumeByKeyUnsupported { operation }
+                    .into_hashing_error(CtMerkleHashingErrorParams {
+                        recovery: CtMerkleSingleUseRecovery::StageInput(input),
+                    }));
+            }
+            HashingInvocationEnvelope::ResumeByKey => {
+                return Err(CtMerkleError::ResumeByKeyUnsupported { operation }
+                    .into_hashing_error(CtMerkleHashingErrorParams {
+                        recovery: CtMerkleSingleUseRecovery::Empty,
+                    }));
+            }
+        };
 
         let input_form = input.form();
         let expected_output_form = match accept_hashing_forms(
@@ -538,7 +526,7 @@ impl IHashingPort for CtMerkleHashingConcrete {
                 let target =
                     project_composition_refusal_target(operation, input_form, composition_refusal);
                 let unconsumed_single_use_inputs = input.into_unconsumed_single_use_wrappers();
-                let err = HashingError::new(HashingErrorConstructorParams {
+                return Err(HashingError::new(HashingErrorConstructorParams {
                     origin: HashingErrorOrigin::PreEffectRefusal {
                         disposition: HashingRecoverableDisposition::ValueRefusal,
                         detail: HashingRecoverableRefusalDetail::ReceiptForm {
@@ -548,23 +536,15 @@ impl IHashingPort for CtMerkleHashingConcrete {
                         },
                         unconsumed_single_use_inputs,
                     },
-                });
-                emit_concrete_err_event(&err);
-                return Err(err);
+                }));
             }
         };
 
-        let outcome = dispatch_accepted_operation(
+        dispatch_accepted_operation(
             &self.declaration,
             params.plan_params,
             input,
             expected_output_form,
-        );
-
-        match &outcome {
-            Ok(output) => emit_concrete_ok_event(output),
-            Err(err) => emit_concrete_err_event(err),
-        }
-        outcome
+        )
     }
 }

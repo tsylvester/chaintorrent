@@ -30,7 +30,7 @@ use super::mock::{
 use super::test::deterministic_pattern;
 use super::test_outboard::run_build_outboard;
 
-/// Covers: CR-02, EC-02, BRANCH-VERIFY-OUTBOARD-LENGTH-OR-CAPACITY-REFUSED
+/// Covers: CR-02@v2, EC-02, BRANCH-VERIFY-OUTBOARD-LENGTH-OR-CAPACITY-REFUSED
 /// Contract: VerifyOutboard refuses outboard_bytes exceeding CT_MERKLE_MAX_OUTBOARD_BYTES, total_byte_length exceeding capacity, object length mismatch, outboard byte length mismatch, and mismatched u64le outboard header prefix.
 /// Arrange: valid 2-leaf built outboard plus mutations targeting oversized outboard, oversized total_byte_length, truncated object_bytes, truncated outboard_bytes, and mutated u64le header prefix.
 /// Act: dispatch each invalid VerifyOutboard payload through execute_ct_merkle_tree_engine.
@@ -159,7 +159,7 @@ fn verify_outboard_refuses_capacity_length_and_header_prefix_violations() {
     }
 } // verify_outboard_refuses_capacity_length_and_header_prefix_violations
 
-/// Covers: CR-02, EC-02, BRANCH-VERIFY-OUTBOARD-CHAINING-OR-ROOT-MISMATCH
+/// Covers: CR-02@v2, EC-02, BRANCH-VERIFY-OUTBOARD-CHAINING-OR-ROOT-MISMATCH
 /// Contract: VerifyOutboard refuses corrupted internal parent nodes or leaf bytes with OutboardParentChainingMismatch and refuses wrong expected_root (single-leaf and multi-leaf) or wrong keyed secret with OutboardRootMismatch.
 /// Arrange: valid 0-byte, 3-leaf unkeyed, and single-leaf keyed outboards with tampered parent node index 1, tampered leaf byte, wrong expected_root, and wrong keyed secret.
 /// Act: dispatch each tampered VerifyOutboard payload through execute_ct_merkle_tree_engine.
@@ -324,7 +324,7 @@ fn verify_outboard_refuses_parent_chaining_leaf_and_root_tampering() {
     );
 } // verify_outboard_refuses_parent_chaining_leaf_and_root_tampering
 
-/// Covers: CR-02, SW-04, BRANCH-VERIFY-OUTBOARD-SUCCESS
+/// Covers: CR-02@v2, SW-04, BRANCH-VERIFY-OUTBOARD-SUCCESS
 /// Contract: VerifyOutboard authenticates valid 0-byte, single-leaf, and multi-leaf objects and outboards under both UnkeyedCshake256_512 and KeyedKmac256_512, returning exact CtMerkleVerifiedOutboardSummary counts.
 /// Arrange: valid built outboards for 0-byte unkeyed, 5-leaf non-power-of-two unkeyed (4 * 4096 + 777 B), and 3-leaf keyed objects.
 /// Act: dispatch VerifyOutboard for each built pair.

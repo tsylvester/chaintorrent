@@ -31,7 +31,7 @@ use super::test::deterministic_pattern;
 use super::test_outboard::run_build_outboard;
 use super::test_slice::run_extract_slice;
 
-/// Covers: CR-02, SW-04, BRANCH-EXTRACT-SLICE-SUCCESS, BRANCH-VERIFY-SLICE-SUCCESS
+/// Covers: CR-02@v2, SW-04, BRANCH-EXTRACT-SLICE-SUCCESS, BRANCH-VERIFY-SLICE-SUCCESS
 /// Contract: ExtractSlice and VerifySlice round-trip 0-byte root leaves, single-leaf slices, non-leaf-aligned slices with leading/trailing boundary witnesses across single and multiple leaves, keyed slices, and a 1_416-byte 16 KiB piece proof inside a 4 MiB object.
 /// Arrange: 0-byte, 3-leaf partial (2 * 4096 + 700 B), 3-leaf keyed, and 4 MiB (1_024-leaf) committed objects and outboards.
 /// Act: extract slices at 0-byte, unaligned interior (offset 100, len 500), unaligned multi-leaf spanning EOF-adjacent tail (offset 300, len 8_200), unaligned keyed slice, and aligned 16 KiB piece inside 4 MiB, then verify each via VerifySlice.

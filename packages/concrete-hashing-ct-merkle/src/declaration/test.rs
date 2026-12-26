@@ -30,7 +30,7 @@ use super::{
     build_ct_merkle_admitted_single_use_form, build_ct_merkle_declaration,
 };
 
-/// Covers: CR-02, CR-11, BRANCH-CLOSED-SET-SPELLING-AND-ORDER
+/// Covers: CR-02@v2, CR-11, BRANCH-CLOSED-SET-SPELLING-AND-ORDER
 /// Contract: closed declaration identifiers, protocol constants, secret-requirement and sponge-mode projections, and ordered declaration records expose distinct canonical spellings and strictly ascending Ord and BTreeSet ordering.
 /// Arrange: ALL slices for CtMerkleDeclarationIdentifierCategory, CtMerkleTreeCompressionMode, and CtMerkleSpongeMode, reversed single-use form and declaration pairs, and protocol-fixed constants.
 /// Act: evaluate name, requires_verification_secret, from_customization_mode, PartialOrd/Ord comparisons, and BTreeSet collection across every closed type.
@@ -198,7 +198,7 @@ fn closed_set_identifiers_and_ordered_values_expose_canonical_spellings_projecti
     assert_eq!(CT_MERKLE_MAX_SECRET_XOF_OUTPUT_BYTES, 262_144);
 } // closed_set_identifiers_and_ordered_values_expose_canonical_spellings_projections_and_strict_order
 
-/// Covers: CR-02, CR-11, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
+/// Covers: CR-02@v2, CR-11, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
 /// Contract: CtMerkleTreeCompressionMode and CtMerkleSpongeMode admit every canonical spelling through try_from_name and TryFrom<&str>.
 /// Arrange: tables of independent (spelling, expected variant) pairs for CtMerkleTreeCompressionMode and CtMerkleSpongeMode.
 /// Act: invoke try_from_name and TryFrom<&str> on every canonical spelling.
@@ -268,7 +268,7 @@ fn closed_identifiers_admit_every_known_canonical_name_via_method_and_try_from()
     }
 } // closed_identifiers_admit_every_known_canonical_name_via_method_and_try_from
 
-/// Covers: CR-02, CR-11, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: CR-02@v2, CR-11, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: CtMerkleTreeCompressionMode and CtMerkleSpongeMode fail closed on unknown spellings with UnrecognizedIdentifierName carrying their owning CtMerkleDeclarationIdentifierCategory.
 /// Arrange: tables of unrecognized spellings (empty, uppercase, cross-category, and Classical aliases) for both closed identifiers.
 /// Act: invoke try_from_name and TryFrom<&str> on each unrecognized spelling.

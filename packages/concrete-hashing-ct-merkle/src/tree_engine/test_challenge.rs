@@ -54,7 +54,7 @@ pub(super) fn run_answer_challenge(
     packet
 }
 
-/// Covers: CR-02, EC-02, SW-04, BRANCH-ANSWER-CHALLENGE-REQUEST-OR-OUTBOARD-REFUSED
+/// Covers: CR-02@v2, EC-02, SW-04, BRANCH-ANSWER-CHALLENGE-REQUEST-OR-OUTBOARD-REFUSED
 /// Contract: AnswerChallenge refuses wrong scheme or Blake3Bao1k target_root, all-zero challenge_nonce, out-of-bounds challenged_leaf_index, expected_leaf_byte_length mismatch, outboard capacity/length/header violations, and root/parent/leaf authentication mismatches.
 /// Arrange: valid 4-leaf built object/outboard and matching request view, plus mutations covering every AnswerChallenge refusal arm.
 /// Act: dispatch each invalid AnswerChallenge payload through execute_ct_merkle_tree_engine.
@@ -327,7 +327,7 @@ fn answer_challenge_refuses_invalid_request_outboard_and_unauthenticated_path() 
     }
 } // answer_challenge_refuses_invalid_request_outboard_and_unauthenticated_path
 
-/// Covers: CR-02, SW-04, BRANCH-ANSWER-CHALLENGE-SUCCESS, BRANCH-AUDIT-CHALLENGE-SUCCESS
+/// Covers: CR-02@v2, SW-04, BRANCH-ANSWER-CHALLENGE-SUCCESS, BRANCH-AUDIT-CHALLENGE-SUCCESS
 /// Contract: AnswerChallenge and AuditChallenge round-trip 0-byte root leaves, final partial leaves, keyed custody challenges, and 9-level 4 KiB interior leaves producing exact 5,256-byte audit payloads (1_160-byte path + 4_096-byte leaf).
 /// Arrange: 0-byte, 3-leaf partial (2 * 4096 + 513 B) unkeyed and keyed, and 2 MiB (512-leaf) committed objects and outboards.
 /// Act: answer and audit challenges across leaf 0 (0-byte), leaf 2 (final partial), leaf 1 (keyed), and leaf 311 (9-level interior inside 2 MiB).

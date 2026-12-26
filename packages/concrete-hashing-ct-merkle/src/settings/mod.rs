@@ -310,7 +310,7 @@ impl std::error::Error for CtMerkleSettingsConfigurationRefusal {}
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT-SUCCESS, BRANCH-ADMIT-SETTINGS-MEMBER-MISMATCH, BRANCH-ADMIT-SETTINGS-NON-OBJECT-REFUSAL, BRANCH-ADMIT-SETTINGS-EXTRA-KEYS-REFUSAL
+/// // Covers: CR-02@v2, BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT-SUCCESS@v2, BRANCH-ADMIT-SETTINGS-MEMBER-MISMATCH@v2, BRANCH-ADMIT-SETTINGS-NON-OBJECT-REFUSAL@v2, BRANCH-ADMIT-SETTINGS-EXTRA-KEYS-REFUSAL@v2
 /// // Contract: admit_ct_merkle_settings admits {} for HashingIdentifier::CtMerkle and refuses mismatched member identifiers, non-object JSON documents, and extra configuration keys.
 /// // Arrange: fieldless AdmitCtMerkleSettingsDeps, CtMerkle and Blake3Bao params, empty object {}, string scalar, and extra-key object payloads.
 /// // Act: invoke admit_ct_merkle_settings across all four inputs.
@@ -368,19 +368,9 @@ pub fn admit_ct_merkle_settings(
     payload: serde_json::Value,
 ) -> AdmitCtMerkleSettingsReturn {
     let _deps = deps;
-    let span = tracing::info_span!(
-        "admit_ct_merkle_settings",
-        member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
-    );
-    let _entered = span.enter();
 
     if params.member_identifier != CT_MERKLE_MEMBER_IDENTIFIER {
         drop(payload);
-        tracing::warn!(
-            expected_member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
-            actual_member = params.member_identifier.name(),
-            "refused CT-Merkle settings admission due to member identifier mismatch"
-        );
         return Err(
             CtMerkleSettingsConfigurationRefusal::MemberIdentifierMismatch {
                 expected: CT_MERKLE_MEMBER_IDENTIFIER,
@@ -389,47 +379,8 @@ pub fn admit_ct_merkle_settings(
         );
     }
 
-    match CtMerkleSettings::try_new(CtMerkleSettingsConstructorParams {
+    let settings = CtMerkleSettings::try_new(CtMerkleSettingsConstructorParams {
         raw_settings: payload,
-    }) {
-        Ok(settings) => {
-            tracing::info!(
-                member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
-                "admitted zero-setting CT-Merkle configuration"
-            );
-            Ok(AdmitCtMerkleSettingsSuccessReturn { settings })
-        }
-        Err(refusal) => {
-            match &refusal {
-                CtMerkleSettingsConfigurationRefusal::NonObjectDocument { actual_kind } => {
-                    tracing::warn!(
-                        member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
-                        actual_kind = actual_kind.name(),
-                        "refused non-object CT-Merkle settings document"
-                    );
-                }
-                CtMerkleSettingsConfigurationRefusal::UnexpectedConfigurationKeys {
-                    total_unexpected_key_count,
-                    ..
-                } => {
-                    tracing::warn!(
-                        member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
-                        total_unexpected_key_count = *total_unexpected_key_count,
-                        "refused CT-Merkle settings document with unexpected configuration keys"
-                    );
-                }
-                CtMerkleSettingsConfigurationRefusal::MemberIdentifierMismatch {
-                    expected,
-                    actual,
-                } => {
-                    tracing::warn!(
-                        expected_member = expected.name(),
-                        actual_member = actual.name(),
-                        "refused CT-Merkle settings admission due to member identifier mismatch"
-                    );
-                }
-            }
-            Err(refusal)
-        }
-    }
+    })?;
+    Ok(AdmitCtMerkleSettingsSuccessReturn { settings })
 }
