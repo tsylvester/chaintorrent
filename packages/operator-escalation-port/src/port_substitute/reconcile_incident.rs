@@ -34,10 +34,6 @@ use super::port_helpers::{
     MemberErrorContext, build_observed_rejection_outcome, build_substitute_error,
     compute_lease_deadline,
 };
-use super::telemetry::{
-    emit_lease_duration_event, emit_oversized_alert_event, emit_reconcile_error_event,
-    emit_reconcile_success_event,
-};
 
 fn execute_reconcile_locked(
     sub: &OperatorEscalationPortSubstitute,
@@ -127,13 +123,6 @@ fn execute_reconcile_locked(
                     accepted_form: accepted.accepted_alert_form,
                 })
                 .map_err(|decode_err| {
-                    if let OperatorEscalationDeclarationError::ProductEncodingExceedsMaximum {
-                        actual_bytes,
-                        max_bytes,
-                    } = decode_err
-                    {
-                        emit_oversized_alert_event(actual_bytes, max_bytes);
-                    }
                     build_substitute_error(
                         sub,
                         OperatorEscalationTypedFailure::MemberSource {
@@ -331,7 +320,6 @@ fn execute_reconcile_locked(
                 alert_view,
             })),
         );
-        emit_lease_duration_event(sub.timing_policy.lease_duration_millis(), current_ts);
         return Err(build_substitute_error(
             sub,
             OperatorEscalationTypedFailure::MemberSource {
@@ -491,35 +479,6 @@ pub(super) fn reconcile_incident_sync(
     params: ReconcileIncidentParams,
     payload: ReconcileIncidentPayload,
 ) -> InternalReconcileReturn {
-    let expected_alert_form = params.plan_params.expected_alert_form();
-    let member_id = sub.declaration.identifier();
-    let key = payload.idempotency_key;
-    let span = tracing::info_span!(
-        "operator_escalation_substitute_reconcile",
-        run_key_scope = key.scope_kind().name(),
-        run_key_issued_at_unix_millis = key.issued_at_unix_millis(),
-        stage_id = expected_alert_form.name(),
-        member_id = member_id.name(),
-    );
-    let _entered = span.enter();
     let mut guard = lock_state(&sub.shared_state);
-    let duration_millis = guard
-        .current_unix_millis
-        .saturating_sub(key.issued_at_unix_millis());
-    let outcome = execute_reconcile_locked(sub, &mut guard, params, payload);
-    drop(guard);
-    match &outcome {
-        Ok(output) => {
-            emit_reconcile_success_event(
-                duration_millis,
-                expected_alert_form,
-                member_id,
-                output.recorded_receipt.is_some(),
-            );
-        }
-        Err(err) => {
-            emit_reconcile_error_event(duration_millis, expected_alert_form, member_id, err);
-        }
-    }
-    outcome
+    execute_reconcile_locked(sub, &mut guard, params, payload)
 }

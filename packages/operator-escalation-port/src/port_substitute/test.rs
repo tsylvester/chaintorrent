@@ -67,7 +67,7 @@ use super::mock::{
 };
 use super::test_harness::poll_ready_future;
 
-/// Covers: XA-04@v2, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
+/// Covers: XA-04@v4, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
 /// Contract: every closed variant of OperatorEscalationSubstituteState, OperatorEscalationPortContractFaultCoverage, and OperatorEscalationPortContractCheck maps to its distinct canonical snake-case spelling.
 /// Arrange: ALL slices for all three closed identifier enums.
 /// Act: project name() across each ALL slice and collect into BTreeSet.
@@ -120,7 +120,7 @@ fn closed_substitute_identifiers_map_to_canonical_distinct_spellings() {
     assert_eq!(BTreeSet::from(check_names).len(), checks.len());
 } // closed_substitute_identifiers_map_to_canonical_distinct_spellings
 
-/// Covers: XA-04@v2, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-04@v4, BRANCH-CLOSED-SET-ORDER
 /// Contract: closed-set ALL slices are strictly ascending under Ord and ordered parameter/report structs sort deterministically in BTreeSet.
 /// Arrange: ALL slices and reversed pairs of every ordered params and report struct.
 /// Act: collect ALL slices and struct pairs into BTreeSet instances.
@@ -233,7 +233,7 @@ fn closed_sets_and_ordered_params_maintain_deterministic_ord() {
     assert_eq!(ordered_rep, vec![rep1, rep2]);
 } // closed_sets_and_ordered_params_maintain_deterministic_ord
 
-/// Covers: XA-04@v2, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE
+/// Covers: XA-04@v4, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE
 /// Contract: Debug and Display across substitute, params, factory, prepared subject, runner deps, and error types emit metadata and form descriptors without leaking raw secret, digest_key, or transcript_context bytes.
 /// Arrange: recognizable ASCII secret/key/context sentinels inside EscalationDigestKeyMaterial wired through all substitute, factory, subject, and deps structs plus all error types.
 /// Act: format every struct with Debug and every error type with Debug and Display.
@@ -385,7 +385,7 @@ fn assert_violation_source<E: Error + PartialEq + std::fmt::Debug + 'static>(
     );
 }
 
-/// Covers: XA-04@v2, BRANCH-VIOLATION-AND-ERROR-SOURCE-DELEGATION
+/// Covers: XA-04@v4, BRANCH-VIOLATION-AND-ERROR-SOURCE-DELEGATION
 /// Contract: Error::source returns Some(inner) on all eight upstream variants of OperatorEscalationPortContractViolation and None on all local setup, control, member, and protocol-assertion variants.
 /// Arrange: all eight upstream violation variants, all six local violation variants, plus setup, control, and member errors.
 /// Act: inspect std::error::Error::source and downcast each upstream source to its exact concrete error type.
@@ -533,7 +533,7 @@ fn error_source_delegates_on_upstream_variants_and_returns_none_locally() {
     assert!(member_source.is_none());
 } // error_source_delegates_on_upstream_variants_and_returns_none_locally
 
-/// Covers: XA-04@v2
+/// Covers: XA-04@v4
 /// Contract: mock_run_operator_escalation_port_contract conforms to RunOperatorEscalationPortContractFn and returns a valid report covering all six checks.
 /// Arrange: build_operator_escalation_port_contract_runner_deps, params, and payload bound through RunOperatorEscalationPortContractFn.
 /// Act: invoke mock_run_operator_escalation_port_contract and poll the ready future.

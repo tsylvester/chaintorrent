@@ -47,7 +47,6 @@ use super::interface_outcomes::{
 use super::receipt_frame::{
     decode_and_normalize_settled_receipt_slot, encode_receipt_slot_v1_bytes,
 };
-use super::telemetry::{emit_lease_duration_setting_event, emit_repetition_policy_setting_event};
 
 fn protocol_err(err: OperatorEscalationReconcileProtocolError) -> InternalReconcileError {
     Box::new(OperatorEscalationReconcileErrorReturn::Protocol(err))
@@ -157,14 +156,6 @@ pub(super) async fn handle_reclaimed_in_flight(
     resumed_stage: ResumedInFlightStage,
     retry_alert: Option<OperatorEscalationAlertProduct>,
 ) -> InternalRecordReconcileReturn {
-    emit_lease_duration_setting_event(
-        ctx.params
-            .store_plan_params
-            .timing_policy()
-            .lease_duration_millis(),
-        1,
-    );
-
     if !resumed_stage.in_flight_custody_slots.is_empty() {
         return Err(protocol_err(
             OperatorEscalationReconcileProtocolError::UnexpectedSingleUseCustody {
@@ -175,12 +166,6 @@ pub(super) async fn handle_reclaimed_in_flight(
     }
 
     let had_retry_alert = retry_alert.is_some();
-    if had_retry_alert {
-        emit_repetition_policy_setting_event(
-            ctx.params.repetition_policy,
-            ctx.member.declaration.crash_repetition(),
-        );
-    }
 
     let expected_alert_fingerprint = resumed_stage.recorded_fingerprint.composite_fingerprint();
     let reconcile_output = ctx

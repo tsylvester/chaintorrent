@@ -45,13 +45,13 @@ use super::mock::{
     build_operator_escalation_port_substitute, build_transition_escalation_substitute_state_params,
     build_transition_escalation_substitute_state_payload,
 };
-use super::test_harness::{assert_member_error, poll_future_with_telemetry, poll_ready_future};
+use super::test_harness::{assert_member_error, poll_ready_future};
 
-/// Covers: XA-04@v2, BRANCH-ESCALATE-OUTER-PRE-EFFECT-UNAVAILABLE, BRANCH-ESCALATE-OUTER-SINK-POLICY-REJECTED
-/// Contract: escalate_incident refuses ChannelUnavailableBeforeEffect with PreEffectFailure(IpcChannelUnavailable) and SinkPolicyValueRejected with ValueRefusal(SinkIntakePolicyRejected) ahead of decoding or mutation while emitting the substitute span and outcome event.
+/// Covers: XA-04@v4, BRANCH-ESCALATE-OUTER-PRE-EFFECT-UNAVAILABLE@v3, BRANCH-ESCALATE-OUTER-SINK-POLICY-REJECTED@v3
+/// Contract: escalate_incident refuses ChannelUnavailableBeforeEffect with PreEffectFailure(IpcChannelUnavailable) and SinkPolicyValueRejected with ValueRefusal(SinkIntakePolicyRejected) ahead of decoding or mutation.
 /// Arrange: substitute transitioned to ChannelUnavailableBeforeEffect and then SinkPolicyValueRejected.
-/// Act: invoke escalate_incident in each state under telemetry capture.
-/// Assert: exact whole outer errors and downcastable member errors are returned, zero records are persisted, and span "operator_escalation_substitute_escalate" is emitted.
+/// Act: invoke escalate_incident in each state.
+/// Assert: exact whole outer errors and downcastable member errors are returned and zero records are persisted.
 #[test]
 fn escalate_incident_refuses_outer_edge_unavailable_and_policy_rejected_states() {
     // Arrange
@@ -73,7 +73,8 @@ fn escalate_incident_refuses_outer_edge_unavailable_and_policy_rejected_states()
     });
 
     // Act
-    let unavailable = poll_future_with_telemetry(|| sub.escalate_incident(params, payload.clone()));
+    let unavailable_err = poll_ready_future(sub.escalate_incident(params, payload.clone()))
+        .expect_err("unavailable fails");
     let _ = sub.transition_service_state(
         build_transition_escalation_substitute_state_params(
             TransitionEscalationSubstituteStateParamsOverrides {
@@ -84,7 +85,8 @@ fn escalate_incident_refuses_outer_edge_unavailable_and_policy_rejected_states()
             TransitionEscalationSubstituteStatePayloadOverrides,
         ),
     );
-    let rejected = poll_future_with_telemetry(|| sub.escalate_incident(params, payload));
+    let rejected_err =
+        poll_ready_future(sub.escalate_incident(params, payload)).expect_err("sink policy rejects");
     let snap = sub.inspect_snapshot(
         build_inspect_escalation_substitute_params(
             InspectEscalationSubstituteParamsOverrides::default(),
@@ -93,7 +95,6 @@ fn escalate_incident_refuses_outer_edge_unavailable_and_policy_rejected_states()
     );
 
     // Assert
-    let unavailable_err = unavailable.output.expect_err("unavailable fails");
     let expected_unavailable =
         build_operator_escalation_error(OperatorEscalationErrorConstructorParamsOverrides {
             disposition: Some(OperatorEscalationDisposition::PreEffectFailure),
@@ -109,14 +110,6 @@ fn escalate_incident_refuses_outer_edge_unavailable_and_policy_rejected_states()
         &expected_unavailable,
         &OperatorEscalationSubstituteMemberError::IpcChannelUnavailable,
     );
-    assert!(
-        unavailable
-            .telemetry
-            .span_names
-            .iter()
-            .any(|name| name == "operator_escalation_substitute_escalate")
-    );
-    let rejected_err = rejected.output.expect_err("sink policy rejects");
     let expected_rejected =
         build_operator_escalation_error(OperatorEscalationErrorConstructorParamsOverrides {
             disposition: Some(OperatorEscalationDisposition::ValueRefusal),
@@ -136,11 +129,11 @@ fn escalate_incident_refuses_outer_edge_unavailable_and_policy_rejected_states()
     assert_eq!(snap.in_flight_lease_count, 0);
 } // escalate_incident_refuses_outer_edge_unavailable_and_policy_rejected_states
 
-/// Covers: XA-04@v2, BRANCH-ESCALATE-SLOT-FORM-ACCEPTANCE-REFUSED, BRANCH-ESCALATE-FRESH-RECEIPT-DECODE-OR-DIGEST-REFUSED
-/// Contract: escalate_incident refuses plan-disagreeing slot forms via ReceiptFormRefusal and refuses oversized/malformed alert encodings via ValueRefusal MemberSource downcastable to OperatorEscalationDeclarationError while emitting max_operator_escalation_alert_encoded_bytes on oversized alerts.
+/// Covers: XA-04@v4, BRANCH-ESCALATE-SLOT-FORM-ACCEPTANCE-REFUSED@v3, BRANCH-ESCALATE-FRESH-RECEIPT-DECODE-OR-DIGEST-REFUSED@v3
+/// Contract: escalate_incident refuses plan-disagreeing slot forms via ReceiptFormRefusal and refuses oversized/malformed alert encodings via ValueRefusal MemberSource downcastable to OperatorEscalationDeclarationError.
 /// Arrange: Healthy substitute, a mismatched alert form, and an oversized raw alert encoding exceeding MAX_OPERATOR_ESCALATION_ALERT_ENCODED_BYTES.
-/// Act: invoke escalate_incident on the mismatched alert form and on the oversized raw alert encoding under telemetry capture.
-/// Assert: mismatched form returns whole ValueRefusal ReceiptFormRefusal; oversized alert returns whole ValueRefusal MemberSource(ProductEncodingExceedsMaximum) and emits setting event "max_operator_escalation_alert_encoded_bytes".
+/// Act: invoke escalate_incident on the mismatched alert form and on the oversized raw alert encoding.
+/// Assert: mismatched form returns whole ValueRefusal ReceiptFormRefusal; oversized alert returns whole ValueRefusal MemberSource(ProductEncodingExceedsMaximum).
 #[test]
 fn escalate_incident_refuses_plan_mismatch_and_oversized_alert_decode() {
     // Arrange
@@ -176,19 +169,18 @@ fn escalate_incident_refuses_plan_mismatch_and_oversized_alert_decode() {
         }),
     ))
     .expect_err("form mismatch refused");
-    let oversized = poll_future_with_telemetry(|| {
-        sub.escalate_incident(
-            params,
-            build_escalate_incident_payload(EscalateIncidentPayloadOverrides {
-                idempotency_key: Some(key),
-                envelope: Some(OperatorEscalationInvocationEnvelope::Fresh(
-                    build_operator_escalation_input(OperatorEscalationInputOverrides {
-                        incident_alert: Some(oversized_alert),
-                    }),
-                )),
-            }),
-        )
-    });
+    let oversized_err = poll_ready_future(sub.escalate_incident(
+        params,
+        build_escalate_incident_payload(EscalateIncidentPayloadOverrides {
+            idempotency_key: Some(key),
+            envelope: Some(OperatorEscalationInvocationEnvelope::Fresh(
+                build_operator_escalation_input(OperatorEscalationInputOverrides {
+                    incident_alert: Some(oversized_alert),
+                }),
+            )),
+        }),
+    ))
+    .expect_err("oversized alert refused");
 
     // Assert
     let expected_form_refusal =
@@ -205,7 +197,6 @@ fn escalate_incident_refuses_plan_mismatch_and_oversized_alert_decode() {
             ..Default::default()
         });
     assert_eq!(form_refusal, expected_form_refusal);
-    let oversized_err = oversized.output.expect_err("oversized alert refused");
     let expected_decode_err = OperatorEscalationDeclarationError::ProductEncodingExceedsMaximum {
         actual_bytes: oversized_len,
         max_bytes: MAX_OPERATOR_ESCALATION_ALERT_ENCODED_BYTES,
@@ -225,14 +216,9 @@ fn escalate_incident_refuses_plan_mismatch_and_oversized_alert_decode() {
         &expected_oversized_outer,
         &expected_decode_err,
     );
-    assert!(
-        oversized
-            .telemetry
-            .has_setting_event("max_operator_escalation_alert_encoded_bytes")
-    );
 } // escalate_incident_refuses_plan_mismatch_and_oversized_alert_decode
 
-/// Covers: XA-04@v2, BRANCH-ESCALATE-KEY-PAYLOAD-MISMATCH, BRANCH-ESCALATE-SETTLED-REPLAY-OR-REPLAYED-FAILURE
+/// Covers: XA-04@v4, BRANCH-ESCALATE-KEY-PAYLOAD-MISMATCH@v3, BRANCH-ESCALATE-SETTLED-REPLAY-OR-REPLAYED-FAILURE@v3
 /// Contract: matching Fresh or ResumeByKey retries replay DeduplicatedReplay incrementing replay_count, divergent Fresh payloads fail with KeyPayloadMismatch, disagreeing ResumeByKey plan forms fail with ReceiptFormRefusal, and settled observed failures replay ReplayedFailure.
 /// Arrange: Healthy substitute recording key_a and ObservedServiceRejectionSettled state settling key_b.
 /// Act: replay key_a with matching Fresh, matching ResumeByKey, divergent Fresh, and mismatched-plan ResumeByKey; then replay key_b with matching Fresh under Healthy state.

@@ -12,8 +12,7 @@ use crate::acceptance::{
 use crate::declaration::{
     EscalationRecordDisposition, OperatorEscalationAlertFormDescriptor,
     OperatorEscalationAlertProduct, OperatorEscalationAlertProductReceiptParams,
-    OperatorEscalationAlertView, OperatorEscalationDeclarationError,
-    OperatorEscalationFinalityMode, OperatorEscalationInputSlot,
+    OperatorEscalationAlertView, OperatorEscalationFinalityMode, OperatorEscalationInputSlot,
     OperatorEscalationReceiptFormDescriptor, OperatorEscalationReceiptProduct,
     OperatorEscalationReceiptProductConstructorParams, OperatorEscalationReceiptView,
 };
@@ -39,10 +38,6 @@ use super::port_helpers::{
     MemberErrorContext, build_observed_rejection_outcome, build_substitute_error,
     compute_alert_fingerprint, compute_lease_deadline, next_monotonic_fencing_token,
     serve_recorded_replay,
-};
-use super::telemetry::{
-    emit_escalate_error_event, emit_escalate_success_event, emit_lease_duration_event,
-    emit_oversized_alert_event,
 };
 
 enum ResolvedFreshOrResume {
@@ -100,7 +95,6 @@ fn commit_escalated_incident(
                 alert_view: commit.alert_view,
             })),
         );
-        emit_lease_duration_event(sub.timing_policy.lease_duration_millis(), current_ts);
         return Err(build_substitute_error(
             sub,
             OperatorEscalationTypedFailure::MemberSource {
@@ -363,13 +357,6 @@ fn execute_escalate_locked(
                     accepted_form: accepted.accepted_alert_form,
                 })
                 .map_err(|decode_err| {
-                    if let OperatorEscalationDeclarationError::ProductEncodingExceedsMaximum {
-                        actual_bytes,
-                        max_bytes,
-                    } = decode_err
-                    {
-                        emit_oversized_alert_event(actual_bytes, max_bytes);
-                    }
                     build_substitute_error(
                         sub,
                         OperatorEscalationTypedFailure::MemberSource {
@@ -480,10 +467,6 @@ fn execute_escalate_locked(
                         },
                     ));
                 }
-                emit_lease_duration_event(
-                    sub.timing_policy.lease_duration_millis(),
-                    state.current_unix_millis,
-                );
                 let custodied_commit = CommitAlertContext {
                     idempotency_key: payload.idempotency_key,
                     alert_form: in_flight.alert_form,
@@ -536,45 +519,6 @@ pub(super) fn escalate_incident_sync(
     params: EscalateIncidentParams,
     payload: EscalateIncidentPayload,
 ) -> InternalEscalateReturn {
-    let expected_alert_form = params.plan_params.expected_alert_form();
-    let member_id = sub.declaration.identifier();
-    let key = payload.idempotency_key;
-    let span = tracing::info_span!(
-        "operator_escalation_substitute_escalate",
-        run_key_scope = key.scope_kind().name(),
-        run_key_issued_at_unix_millis = key.issued_at_unix_millis(),
-        stage_id = expected_alert_form.name(),
-        member_id = member_id.name(),
-    );
-    let _entered = span.enter();
     let mut guard = lock_state(&sub.shared_state);
-    let duration_millis = guard
-        .current_unix_millis
-        .saturating_sub(key.issued_at_unix_millis());
-    let outcome = execute_escalate_locked(sub, &mut guard, params, payload);
-    let was_replay = match guard.entries.get(&key) {
-        Some(StoredEscalationEntry::Recorded(incident)) => incident.replay_count > 0,
-        Some(StoredEscalationEntry::InFlight(_) | StoredEscalationEntry::ObservedFailure(_))
-        | None => false,
-    };
-    drop(guard);
-    match &outcome {
-        Ok(_) => {
-            let record_disposition = if was_replay {
-                EscalationRecordDisposition::DeduplicatedReplay
-            } else {
-                EscalationRecordDisposition::NewlyRecorded
-            };
-            emit_escalate_success_event(
-                duration_millis,
-                expected_alert_form,
-                member_id,
-                record_disposition,
-            );
-        }
-        Err(err) => {
-            emit_escalate_error_event(duration_millis, expected_alert_form, member_id, err);
-        }
-    }
-    outcome
+    execute_escalate_locked(sub, &mut guard, params, payload)
 }

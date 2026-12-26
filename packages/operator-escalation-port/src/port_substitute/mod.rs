@@ -238,7 +238,6 @@ mod mock_contract;
 mod port_helpers;
 mod reconcile_incident;
 mod setup_and_control;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]

@@ -63,7 +63,7 @@ fn assert_btree_set_preserves_order<T: Copy + Ord + std::fmt::Debug>(items: &[T]
     assert_eq!(ordered.as_slice(), items);
 }
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// Contract: every closed enum in reconcile exposes strictly ascending ALL slices matching BTreeSet iteration and distinct canonical lowercase snake-case name() spellings.
 /// Arrange: ALL slices of OperatorEscalationAbsentSinkPolicy, OperatorEscalationReconcileMode, EscalationReconcileResolutionKind, EscalationDescriptorConflictField, and ReconciledReceiptViolationKind.
 /// Act: collect each ALL slice into a BTreeSet, verify strict ascending ordering, and project canonical name() spellings.
@@ -130,7 +130,7 @@ fn closed_enums_expose_ascending_order_and_canonical_spellings() {
     assert_btree_set_preserves_order(&violations);
 } // closed_enums_expose_ascending_order_and_canonical_spellings
 
-/// Covers: XA-03, XA-04@v2, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-CLOSED-SET-ORDER
 /// Contract: OperatorEscalationReconcileParams and EscalationReconcileExecutionContext derive deterministic total Ord across declared fields.
 /// Arrange: two OperatorEscalationReconcileParams differing in absent_sink_policy and two EscalationReconcileExecutionContext values differing in reconcile_started_at_unix_millis.
 /// Act: insert each pair in reverse order into a BTreeSet.
@@ -174,7 +174,7 @@ fn ordered_params_and_execution_context_sort_deterministically() {
     assert_eq!(ordered_ctx, vec![ctx_low, ctx_high]);
 } // ordered_params_and_execution_context_sort_deterministically
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-UNION-PROJECTIONS
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-UNION-PROJECTIONS
 /// Contract: OperatorEscalationReconcileRequest::mode, EscalationRecordReconcileOutcome::resolution_kind and stage_key, and OperatorEscalationReconcileSuccessReturn::mode project every closed variant accurately.
 /// Arrange: SingleKey and LapsedBatch requests, all four EscalationRecordReconcileOutcome variants with distinct keys, and both OperatorEscalationReconcileSuccessReturn variants.
 /// Act: project mode(), resolution_kind(), and stage_key() across every variant.
@@ -274,7 +274,7 @@ fn union_projections_map_all_request_outcome_and_success_arms() {
     );
 } // union_projections_map_all_request_outcome_and_success_arms
 
-/// Covers: XA-03, XA-04@v2, BRANCH-MEMBER-DEBUG-METADATA-ONLY
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-MEMBER-DEBUG-METADATA-ONLY
 /// Contract: OperatorEscalationReconcileMember (and enclosing Deps), EscalationDigestKeyMaterial, and OperatorEscalationReconcilePayload format metadata and form descriptors only via Debug without exposing opaque adapter state or raw secret/key/context bytes.
 /// Arrange: OperatorEscalationReconcileMember over ScriptedEscalationPort, EscalationDigestKeyMaterial with recognizable ASCII markers, and OperatorEscalationReconcilePayload carrying that digest witness.
 /// Act: format member, deps, digest material, and payload via Debug.
@@ -335,7 +335,7 @@ fn debug_formatting_exposes_metadata_and_form_descriptors_only() {
     assert!(!payload_dbg.contains("RAW_TRANSCRIPT_CTX_MARKER"));
 } // debug_formatting_exposes_metadata_and_form_descriptors_only
 
-/// Covers: XA-03, XA-04@v2, BRANCH-PROTOCOL-ERROR-DISPLAY-AND-SOURCE
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-PROTOCOL-ERROR-DISPLAY-AND-SOURCE
 /// Contract: every OperatorEscalationReconcileProtocolError variant renders deterministic secret-free Display text and exposes Error::source solely on the four upstream-wrapped variants.
 /// Arrange: all fifteen OperatorEscalationReconcileProtocolError variants including untrusted text inside UnknownIdentifierName to verify secret-free rendering.
 /// Act: format each variant via Display and inspect std::error::Error::source on all fifteen variants.
@@ -494,7 +494,7 @@ fn protocol_error_display_is_secret_free_and_source_matches_upstream_variants() 
     }
 } // protocol_error_display_is_secret_free_and_source_matches_upstream_variants
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-ERROR-DISPLAY-AND-SOURCE
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-ERROR-DISPLAY-AND-SOURCE
 /// Contract: OperatorEscalationReconcileErrorReturn delegates Display to the unchanged inner error and exposes every arm intact via std::error::Error::source.
 /// Arrange: all four arms of OperatorEscalationReconcileErrorReturn (IdempotencyStore, OperatorEscalation, Composition, Protocol).
 /// Act: format Display and downcast std::error::Error::source on all four arms.
@@ -545,7 +545,7 @@ fn reconcile_error_return_preserves_display_and_typed_source_across_all_four_arm
     assert_eq!(proto_src, Some(&proto_inner));
 } // reconcile_error_return_preserves_display_and_typed_source_across_all_four_arms
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-UNION-PROJECTIONS
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-UNION-PROJECTIONS
 /// Contract: mock_reconcile_operator_escalation implements ReconcileOperatorEscalationFn with zero extra parameters and builders return valid defaults.
 /// Arrange: ReconcileOperatorEscalationFn pointer bound to mock_reconcile_operator_escalation and default built deps, params, payload, request, success, and error returns.
 /// Act: invoke mock_reconcile_operator_escalation through ReconcileOperatorEscalationFn and poll the returned Send future.

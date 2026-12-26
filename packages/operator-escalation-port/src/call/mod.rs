@@ -87,7 +87,6 @@ mod mock_contract_fixtures;
 mod mock_contract_runners;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_default_port;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -137,9 +136,6 @@ pub use self::mock_consumer_contract::run_operator_escalation_consumer_contract;
 pub use self::mock_contract_runners::run_operator_escalation_producer_contract;
 
 use std::sync::Arc;
-use std::time::Instant;
-
-use tracing::Instrument;
 
 use crate::acceptance::{
     EscalationFinalityOrderContext, EscalationStageRepetitionPolicy,
@@ -157,16 +153,12 @@ use crate::port::{
     EscalateIncidentParams, EscalateIncidentPayload, OperatorEscalationInvocationEnvelope,
 };
 
-use self::telemetry::{
-    emit_call_failure_event, emit_fresh_success_event, emit_resume_success_event, encode_lower_hex,
-};
-
-/// Dispatches an `operator-escalation-port` invocation by [`crate::declaration::OperatorEscalationIdentifier`] across `Fresh` and `ResumeByKey` envelopes inside a secret-free workspace instrumentation span (`XA-04@v3`, `RO-05@v3`).
+/// Dispatches an `operator-escalation-port` invocation by [`crate::declaration::OperatorEscalationIdentifier`] across `Fresh` and `ResumeByKey` envelopes (`XA-04@v4`, `RO-05@v4`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v2, RO-05@v2, BRANCH-CALL-FRESH-SUCCESS@v2, BRANCH-CALL-FRESH-UNACCEPTED-ALERT-FORM@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
+/// // Covers: XA-04@v4, RO-05@v4, BRANCH-CALL-FRESH-SUCCESS@v3, BRANCH-CALL-FRESH-UNACCEPTED-ALERT-FORM@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// // Contract: call_operator_escalation dispatches matching Fresh alerts to the selected IOperatorEscalationPort member, refuses plan-disagreeing Fresh alert forms ahead of port dispatch with ReceiptFormRefusal, and refuses unregistered identifiers with UnselectedIdentifier.
 /// // Arrange: an in-memory IOperatorEscalationPort bound to OperatorEscalationIdentifier::Ipc, an empty OperatorEscalationCallDeps, HostOnly UnresolvableLease plan_params, a matching HostProcessUnresolvableLease alert, and a plan-disagreeing HostProcessCompensationAlert product.
 /// // Act: poll call_operator_escalation on the matching Fresh alert, on the plan-disagreeing Fresh alert, and on the empty deps map.
@@ -470,21 +462,9 @@ pub fn call_operator_escalation<'a>(
     let selected_member = deps.members.get(&params.identifier).map(Arc::clone);
 
     Box::pin(async move {
-        let run_key = encode_lower_hex(payload.idempotency_key.correlation_id());
-        let stage_digest = encode_lower_hex(payload.idempotency_key.stage_identity_digest());
-        let idempotency_scope = payload.idempotency_key.scope_kind().name();
-        let member_identifier = params.identifier.name();
-        let span = tracing::info_span!(
-            "operator_escalation_call",
-            run_key = run_key.as_str(),
-            stage_identity_digest = stage_digest.as_str(),
-            idempotency_scope = idempotency_scope,
-            member_identifier = member_identifier,
-        );
-        async move {
-            let started_at = Instant::now();
-            let Some(member_handle) = selected_member else {
-                let error = OperatorEscalationError::new(OperatorEscalationErrorParams {
+        let Some(member_handle) = selected_member else {
+            return Err(OperatorEscalationError::new(
+                OperatorEscalationErrorParams {
                     failure: OperatorEscalationTypedFailure::UnselectedIdentifier {
                         identifier: params.identifier,
                     },
@@ -492,33 +472,31 @@ pub fn call_operator_escalation<'a>(
                     recovery_action: OperatorRecoveryAction::RunGuidedRepair,
                     idempotency_key: Some(payload.idempotency_key),
                     escalated_capability: None,
-                });
-                emit_call_failure_event(&error, None, started_at);
-                return Err(error);
-            };
+                },
+            ));
+        };
 
-            match payload.envelope {
-                OperatorEscalationInvocationEnvelope::Fresh(input) => {
-                    let received_form = input.incident_alert.form_descriptor();
-                    if accept_operator_escalation(
-                        &OperatorEscalationAcceptanceDeps,
-                        OperatorEscalationAcceptanceParams {
-                            declaration: params.identifier.canonical_declaration(),
-                            plan_params: params.plan_params,
-                            stage_expected_finality: OperatorEscalationFinalityMode::Resumable,
-                            finality_order_context:
-                                EscalationFinalityOrderContext::StrictlyDownstream,
-                            repetition_policy:
-                                EscalationStageRepetitionPolicy::CrashRepetitionAdmitted,
-                        },
-                        OperatorEscalationAcceptancePayload {
-                            incident_alert_form: received_form,
-                            upstream_descriptors: None,
-                        },
-                    )
-                    .is_err()
-                    {
-                        let error = OperatorEscalationError::new(OperatorEscalationErrorParams {
+        match payload.envelope {
+            OperatorEscalationInvocationEnvelope::Fresh(input) => {
+                let received_form = input.incident_alert.form_descriptor();
+                if accept_operator_escalation(
+                    &OperatorEscalationAcceptanceDeps,
+                    OperatorEscalationAcceptanceParams {
+                        declaration: params.identifier.canonical_declaration(),
+                        plan_params: params.plan_params,
+                        stage_expected_finality: OperatorEscalationFinalityMode::Resumable,
+                        finality_order_context: EscalationFinalityOrderContext::StrictlyDownstream,
+                        repetition_policy: EscalationStageRepetitionPolicy::CrashRepetitionAdmitted,
+                    },
+                    OperatorEscalationAcceptancePayload {
+                        incident_alert_form: received_form,
+                        upstream_descriptors: None,
+                    },
+                )
+                .is_err()
+                {
+                    return Err(OperatorEscalationError::new(
+                        OperatorEscalationErrorParams {
                             failure: OperatorEscalationTypedFailure::ReceiptFormRefusal {
                                 expected_slot: OperatorEscalationInputSlot::IncidentAlert,
                                 received_form,
@@ -528,66 +506,35 @@ pub fn call_operator_escalation<'a>(
                             recovery_action: OperatorRecoveryAction::RunGuidedRepair,
                             idempotency_key: Some(payload.idempotency_key),
                             escalated_capability: None,
-                        });
-                        emit_call_failure_event(&error, Some(received_form), started_at);
-                        return Err(error);
-                    }
+                        },
+                    ));
+                }
 
-                    let outcome = member_handle
-                        .escalate_incident(
-                            EscalateIncidentParams {
-                                plan_params: params.plan_params,
-                            },
-                            EscalateIncidentPayload {
-                                idempotency_key: payload.idempotency_key,
-                                envelope: OperatorEscalationInvocationEnvelope::Fresh(input),
-                            },
-                        )
-                        .await;
-                    match outcome {
-                        Ok(output) => {
-                            emit_fresh_success_event(
-                                received_form,
-                                output.acknowledgement_receipt.form_descriptor(),
-                                started_at,
-                            );
-                            Ok(output)
-                        }
-                        Err(error) => {
-                            emit_call_failure_event(&error, Some(received_form), started_at);
-                            Err(error)
-                        }
-                    }
-                }
-                OperatorEscalationInvocationEnvelope::ResumeByKey => {
-                    let outcome = member_handle
-                        .escalate_incident(
-                            EscalateIncidentParams {
-                                plan_params: params.plan_params,
-                            },
-                            EscalateIncidentPayload {
-                                idempotency_key: payload.idempotency_key,
-                                envelope: OperatorEscalationInvocationEnvelope::ResumeByKey,
-                            },
-                        )
-                        .await;
-                    match outcome {
-                        Ok(output) => {
-                            emit_resume_success_event(
-                                output.acknowledgement_receipt.form_descriptor(),
-                                started_at,
-                            );
-                            Ok(output)
-                        }
-                        Err(error) => {
-                            emit_call_failure_event(&error, None, started_at);
-                            Err(error)
-                        }
-                    }
-                }
+                member_handle
+                    .escalate_incident(
+                        EscalateIncidentParams {
+                            plan_params: params.plan_params,
+                        },
+                        EscalateIncidentPayload {
+                            idempotency_key: payload.idempotency_key,
+                            envelope: OperatorEscalationInvocationEnvelope::Fresh(input),
+                        },
+                    )
+                    .await
+            }
+            OperatorEscalationInvocationEnvelope::ResumeByKey => {
+                member_handle
+                    .escalate_incident(
+                        EscalateIncidentParams {
+                            plan_params: params.plan_params,
+                        },
+                        EscalateIncidentPayload {
+                            idempotency_key: payload.idempotency_key,
+                            envelope: OperatorEscalationInvocationEnvelope::ResumeByKey,
+                        },
+                    )
+                    .await
             }
         }
-        .instrument(span)
-        .await
     })
 }

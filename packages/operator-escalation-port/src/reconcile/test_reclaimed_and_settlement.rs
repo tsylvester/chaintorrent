@@ -38,24 +38,24 @@ use super::interface::{
     OperatorEscalationReconcileErrorReturn, OperatorEscalationReconcileProtocolError,
     OperatorEscalationReconcileRequest, ReconciledReceiptViolationKind,
 };
-use super::interface_outcomes::{PolledWithTelemetry, SubstituteStoreAndDeps};
+use super::interface_outcomes::SubstituteStoreAndDeps;
 use super::mock::{
     OperatorEscalationReconcilePayloadOverrides, SingleEscalationReconcileRequestOverrides,
     build_escalation_reconcile_execution_context, build_operator_escalation_reconcile_params,
     build_operator_escalation_reconcile_payload, build_single_escalation_reconcile_request,
 };
 use super::reconcile_operator_escalation;
-use super::test_harness::{ScriptedEscalationPort, ScriptedStorePort, poll_future_with_telemetry};
+use super::test_harness::{ScriptedEscalationPort, ScriptedStorePort, poll_ready_future};
 use super::test_seed::{
     SeedStageLeaseParams, advance_substitute_past_lease, make_deps, make_store_call_deps_for_port,
     new_substitute_and_deps, output_products_slot0_form, seed_stage_lease,
 };
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-RECLAIMED-UNEXPECTED-CUSTODY
-/// Contract: reclaimed in-flight stages carrying single-use custody slots emit timing_policy.lease_duration_millis and fail closed with UnexpectedSingleUseCustody before calling reconcile_incident or SettleStageOutcome.
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-RECLAIMED-UNEXPECTED-CUSTODY@v3
+/// Contract: reclaimed in-flight stages carrying single-use custody slots fail closed with UnexpectedSingleUseCustody before calling reconcile_incident or SettleStageOutcome.
 /// Arrange: ScriptedStorePort returning StageResumeDecision::ReclaimedInFlight carrying one SingleUseCustodySlot despite empty custodied_input_slots.
-/// Act: invoke reconcile_operator_escalation on SingleKey with telemetry capture.
-/// Assert: returns Err(Protocol(UnexpectedSingleUseCustody { stage_key, slot_count: 1 })), emits timing_policy.lease_duration_millis, and invokes port 0 times.
+/// Act: invoke reconcile_operator_escalation on SingleKey.
+/// Assert: returns Err(Protocol(UnexpectedSingleUseCustody { stage_key, slot_count: 1 })) and invokes port 0 times.
 #[test]
 fn reclaimed_stage_with_single_use_custody_refuses_before_port_io() {
     // Arrange
@@ -93,10 +93,7 @@ fn reclaimed_stage_with_single_use_custody_refuses_before_port_io() {
         });
 
     // Act
-    let PolledWithTelemetry {
-        output: result,
-        telemetry,
-    } = poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
+    let result = poll_ready_future(reconcile_operator_escalation(&deps, params, payload));
 
     // Assert
     assert_eq!(
@@ -108,17 +105,16 @@ fn reclaimed_stage_with_single_use_custody_refuses_before_port_io() {
             }
         ))
     );
-    assert!(telemetry.has_setting_event("timing_policy.lease_duration_millis"));
     assert_eq!(port.reconcile_call_count(), 0);
 } // reclaimed_stage_with_single_use_custody_refuses_before_port_io
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-PORT-INCIDENT-ERROR-PROPAGATED
-/// Contract: port errors from reconcile_incident propagate verbatim inside OperatorEscalation without writing a store outcome, emitting timing_policy.lease_duration_millis and repetition_policy when retry_alert is Some.
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-PORT-INCIDENT-ERROR-PROPAGATED@v3
+/// Contract: port errors from reconcile_incident propagate verbatim inside OperatorEscalation without writing a store outcome.
 /// Arrange: lapsed stage lease in substitute store, valid retry_alert, and ScriptedEscalationPort returning an AmbiguousInFlightFailure MemberSource error.
-/// Act: invoke reconcile_operator_escalation with telemetry capture.
-/// Assert: returns Err(OperatorEscalation(AmbiguousInFlightFailure)) downcastable to io::Error after 1 port call, and emits both timing_policy.lease_duration_millis and repetition_policy setting events.
+/// Act: invoke reconcile_operator_escalation.
+/// Assert: returns Err(OperatorEscalation(AmbiguousInFlightFailure)) downcastable to io::Error after 1 port call.
 #[test]
-fn port_reconcile_incident_error_propagates_verbatim_with_setting_telemetry() {
+fn port_reconcile_incident_error_propagates_verbatim() {
     // Arrange
     let SubstituteStoreAndDeps {
         substitute,
@@ -200,10 +196,7 @@ fn port_reconcile_incident_error_propagates_verbatim_with_setting_telemetry() {
     });
 
     // Act
-    let PolledWithTelemetry {
-        output: result,
-        telemetry,
-    } = poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
+    let result = poll_ready_future(reconcile_operator_escalation(&deps, params, payload));
 
     // Assert
     assert_eq!(
@@ -222,12 +215,10 @@ fn port_reconcile_incident_error_propagates_verbatim_with_setting_telemetry() {
         }
         other => panic!("expected verbatim port error, got {other:?}"),
     }
-    assert!(telemetry.has_setting_event("timing_policy.lease_duration_millis"));
-    assert!(telemetry.has_setting_event("repetition_policy"));
     assert_eq!(port.reconcile_call_count(), 1);
-} // port_reconcile_incident_error_propagates_verbatim_with_setting_telemetry
+} // port_reconcile_incident_error_propagates_verbatim
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-PORT-RECEIPT-CONFORMANCE-REFUSAL
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-PORT-RECEIPT-CONFORMANCE-REFUSAL@v3
 /// Contract: non-conformant acknowledgement receipts returned by reconcile_incident fail closed ahead of SettleStageOutcome across all five ReconciledReceiptViolationKind variants and corrupt bytes (SettledReceiptDecode).
 /// Arrange: six lapsed-lease fixtures returning (1) wrong form descriptor, (2) corrupt empty bytes, (3) wrong idempotency_key, (4) wrong alert_fingerprint, (5) NewlyRecorded without retry_alert, and (6) NewlyRecorded with stale fencing_token on retry_alert.
 /// Act: invoke reconcile_operator_escalation on all six fixtures.
@@ -393,42 +384,36 @@ fn port_receipt_conformance_refuses_all_six_invalid_receipt_cases_before_settlem
         });
 
     // Act
-    let res_form = poll_future_with_telemetry(reconcile_operator_escalation(
+    let res_form = poll_ready_future(reconcile_operator_escalation(
         &make_lapsed_deps(wrong_form_receipt),
         params.clone(),
         probe_payload.clone(),
-    ))
-    .output;
-    let res_corrupt = poll_future_with_telemetry(reconcile_operator_escalation(
+    ));
+    let res_corrupt = poll_ready_future(reconcile_operator_escalation(
         &make_lapsed_deps(corrupt_receipt),
         params.clone(),
         probe_payload.clone(),
-    ))
-    .output;
-    let res_key = poll_future_with_telemetry(reconcile_operator_escalation(
+    ));
+    let res_key = poll_ready_future(reconcile_operator_escalation(
         &make_lapsed_deps(wrong_key_receipt),
         params.clone(),
         probe_payload.clone(),
-    ))
-    .output;
-    let res_fp = poll_future_with_telemetry(reconcile_operator_escalation(
+    ));
+    let res_fp = poll_ready_future(reconcile_operator_escalation(
         &make_lapsed_deps(wrong_fp_receipt),
         params.clone(),
         probe_payload.clone(),
-    ))
-    .output;
-    let res_unexpected_new = poll_future_with_telemetry(reconcile_operator_escalation(
+    ));
+    let res_unexpected_new = poll_ready_future(reconcile_operator_escalation(
         &make_lapsed_deps(unexpected_new_receipt),
         params.clone(),
         probe_payload,
-    ))
-    .output;
-    let res_stale_tok = poll_future_with_telemetry(reconcile_operator_escalation(
+    ));
+    let res_stale_tok = poll_ready_future(reconcile_operator_escalation(
         &make_lapsed_deps(stale_token_new_receipt),
         params,
         retry_payload,
-    ))
-    .output;
+    ));
 
     // Assert
     assert_eq!(

@@ -61,7 +61,7 @@ pub type ReconcileOperatorEscalationFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04@v2, BRANCH-MEMBER-DEBUG-METADATA-ONLY
+/// // Covers: XA-03@v3, XA-04@v4, BRANCH-MEMBER-DEBUG-METADATA-ONLY
 /// // Contract: OperatorEscalationReconcileMember formats declaration metadata alone via Debug without requiring Debug on dyn IOperatorEscalationPort or exposing private adapter fields.
 /// // Arrange: a non-Debug IOperatorEscalationPort implementer carrying a private sentinel string paired with Ipc canonical_declaration().
 /// // Act: wrap both in OperatorEscalationReconcileMember and format via std::fmt::Debug.
@@ -141,7 +141,7 @@ pub struct OperatorEscalationReconcileDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04@v2, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-03@v3, XA-04@v4, BRANCH-CLOSED-SET-ORDER
 /// // Contract: OperatorEscalationReconcileParams and EscalationReconcileExecutionContext maintain deterministic total ordering under Ord and BTreeSet.
 /// // Arrange: two OperatorEscalationReconcileParams differing in absent_sink_policy (AwaitRetry vs SettleNoEffect) and two EscalationReconcileExecutionContext values differing in reconcile_started_at_unix_millis.
 /// // Act: insert both pairs in reverse order into BTreeSet instances.
@@ -252,10 +252,10 @@ pub struct OperatorEscalationReconcileParams {
     pub store_plan_params: IdempotencyStorePlanParams,
 }
 
-/// Per-invocation reconciliation execution context supplying span attribution and caller clock-issued start timestamp without reading operating-system clocks directly.
+/// Per-invocation reconciliation execution context supplying run attribution and caller clock-issued start timestamp without reading operating-system clocks directly.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EscalationReconcileExecutionContext {
-    /// Enclosing run or stage [`StageIdempotencyKey`] supplying span attribution.
+    /// Enclosing run or stage [`StageIdempotencyKey`] supplying run attribution for `call_idempotency_store`.
     pub run_key: StageIdempotencyKey,
     /// Caller's `clock-port`-issued reconciliation start timestamp in Unix milliseconds (`>= MIN_ISSUED_AT_UNIX_MILLIS`).
     pub reconcile_started_at_unix_millis: u64,
@@ -266,7 +266,7 @@ pub struct EscalationReconcileExecutionContext {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04@v2, BRANCH-MEMBER-DEBUG-METADATA-ONLY
+/// // Covers: XA-03@v3, XA-04@v4, BRANCH-MEMBER-DEBUG-METADATA-ONLY
 /// // Contract: EscalationDigestKeyMaterial formats form-descriptor and byte-length metadata via Debug without exposing raw secret, digest_key, or transcript_context bytes.
 /// // Arrange: EscalationDigestKeyMaterial carrying recognizable ASCII marker bytes in secret_bytes, digest_key, and transcript_context.
 /// // Act: format via std::fmt::Debug.
@@ -341,7 +341,7 @@ pub struct LapsedEscalationBatchReconcileRequest {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-UNION-PROJECTIONS
+/// // Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-UNION-PROJECTIONS
 /// // Contract: OperatorEscalationReconcileRequest::mode projects SingleKey and LapsedBatch onto OperatorEscalationReconcileMode.
 /// // Arrange: one SingleKey request and one LapsedBatch request.
 /// // Act: inspect mode() on both requests.

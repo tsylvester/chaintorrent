@@ -67,7 +67,7 @@ use super::mock::{
 };
 use super::test_harness::{assert_member_error, poll_ready_future};
 
-/// Covers: XA-04@v2, BRANCH-SETUP-ZERO-INITIAL-TIMESTAMP, BRANCH-SETUP-ALL-ZERO-DIGEST-SECRET, BRANCH-SETUP-EMPTY-OR-OVERSIZED-DIGEST-KEY, BRANCH-SETUP-OVERSIZED-TRANSCRIPT-CONTEXT
+/// Covers: XA-04@v4, BRANCH-SETUP-ZERO-INITIAL-TIMESTAMP, BRANCH-SETUP-ALL-ZERO-DIGEST-SECRET, BRANCH-SETUP-EMPTY-OR-OVERSIZED-DIGEST-KEY, BRANCH-SETUP-OVERSIZED-TRANSCRIPT-CONTEXT
 /// Contract: try_new on both OperatorEscalationPortSubstitute and OperatorEscalationSubstituteSubjectFactory refuses zero initial timestamps, all-zero digest secrets, empty or oversized digest keys, and oversized transcript contexts with their exact OperatorEscalationSubstituteSetupError variants.
 /// Arrange: table of five invalid setup parameter pairs covering zero timestamp, all-zero key_secret, empty digest_key, oversized digest_key, and oversized transcript_context.
 /// Act: invoke OperatorEscalationPortSubstitute::try_new and OperatorEscalationSubstituteSubjectFactory::try_new across every row.
@@ -172,7 +172,7 @@ fn setup_rejects_invalid_timestamps_secrets_digest_keys_and_transcript_contexts(
     }
 } // setup_rejects_invalid_timestamps_secrets_digest_keys_and_transcript_contexts
 
-/// Covers: XA-04@v2, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY
+/// Covers: XA-04@v4, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY
 /// Contract: valid setup seals OperatorEscalationPortSubstitute and OperatorEscalationSubstituteSubjectFactory, and from_subject_factory honors declaration_override, initial_state, and NonZeroU64 timestamp infallibly.
 /// Arrange: valid factory params and a single-form declaration_override for HostProcessUnresolvableLease.
 /// Act: construct factory via try_new, inspect all factory accessors, and construct a substitute via from_subject_factory.
@@ -256,7 +256,7 @@ fn valid_setup_and_from_subject_factory_initialize_expected_state() {
     assert!(snapshot.recorded_incidents.is_empty());
 } // valid_setup_and_from_subject_factory_initialize_expected_state
 
-/// Covers: XA-04@v2, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-VIRTUAL-CLOCK-OVERFLOW
+/// Covers: XA-04@v4, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-VIRTUAL-CLOCK-OVERFLOW
 /// Contract: transition_service_state and advance_virtual_clock update state and virtual time atomically, refuse u64 overflow without mutation, and match IOperatorEscalationPortContractController behavior.
 /// Arrange: Healthy substitute initialized at 1_700_000_000_000.
 /// Act: transition state via direct method and controller trait, advance clock validly via both, then attempt u64::MAX delta overflow via both.
@@ -390,7 +390,7 @@ fn control_methods_transition_state_advance_clock_and_refuse_overflow() {
     assert_eq!(snap.current_unix_millis, 1_700_000_002_000);
 } // control_methods_transition_state_advance_clock_and_refuse_overflow
 
-/// Covers: XA-04@v2, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL
+/// Covers: XA-04@v4, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL
 /// Contract: inspect_snapshot projects filtered or complete settled RecordedEscalatedIncident entries alongside accurate in_flight_lease_count and settled_observed_failure_count.
 /// Arrange: substitute holding one HostOnly UnresolvableLease incident, one BaseEvm CompensationFailure incident, one unsettled in-flight lease, and one settled observed failure.
 /// Act: invoke inspect_snapshot unfiltered, filtered by incident_kind, filtered by protocol_profile, and filtered by both.
@@ -526,7 +526,7 @@ fn inspect_snapshot_filters_incidents_and_reports_lease_and_observed_counts() {
     }
 } // inspect_snapshot_filters_incidents_and_reports_lease_and_observed_counts
 
-/// Covers: XA-04@v2, BRANCH-FACTORY-PREPARE-ZERO-INITIAL-TIMESTAMP, BRANCH-FACTORY-PREPARE-PORT-CONTRACT-SUBJECT
+/// Covers: XA-04@v4, BRANCH-FACTORY-PREPARE-ZERO-INITIAL-TIMESTAMP, BRANCH-FACTORY-PREPARE-PORT-CONTRACT-SUBJECT
 /// Contract: prepare_port_contract_subject refuses initial_unix_millis == 0 with ValueRefusal wrapping ZeroInitialTimestamp and constructs isolated Healthy subjects sharing the substitute as both port and fault_controller on nonzero timestamps.
 /// Arrange: validated OperatorEscalationSubstituteSubjectFactory and a narrowed declaration override.
 /// Act: call prepare_port_contract_subject with timestamp 0 and with timestamp 1_700_000_050_000 and declaration override.

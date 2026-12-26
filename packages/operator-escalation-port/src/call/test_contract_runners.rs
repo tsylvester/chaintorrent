@@ -33,7 +33,7 @@ use super::{
     run_operator_escalation_producer_contract,
 };
 
-/// Covers: XA-04@v2, RO-05@v2, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-04@v4, RO-05@v4, BRANCH-CLOSED-SET-ORDER
 /// Contract: ProducerContractEnvelopeCoverage and ContractCaseKind expose strictly ascending ALL slices matching BTreeSet iteration order and canonical snake-case spellings.
 /// Arrange: ProducerContractEnvelopeCoverage::ALL and ContractCaseKind::ALL.
 /// Act: insert each ALL slice in reverse into a BTreeSet and project spellings via name().
@@ -86,7 +86,7 @@ fn contract_classifiers_order_deterministically_and_map_canonical_spellings() {
     );
 } // contract_classifiers_order_deterministically_and_map_canonical_spellings
 
-/// Covers: XA-04@v2, RO-05@v2
+/// Covers: XA-04@v4, RO-05@v4
 /// Contract: OperatorEscalationContractError renders secret-free canonical Display messages across all twelve variants, distinguishes distinct variants under PartialEq, and exposes underlying Error::source causes where carried.
 /// Arrange: twelve OperatorEscalationContractError instances covering every closed variant, plus built success-return overrides.
 /// Act: format Display and inspect Error::source().is_some() across all twelve variants.
@@ -238,7 +238,7 @@ fn contract_error_display_and_source_render_secret_free_diagnostics_across_all_v
     assert_eq!(cons_success.accepted_samples_verified, 6);
 } // contract_error_display_and_source_render_secret_free_diagnostics_across_all_variants
 
-/// Covers: XA-04@v2, RO-05@v2, BRANCH-CALL-FRESH-SUCCESS@v2, BRANCH-CALL-RESUME-BY-KEY-SUCCESS@v2
+/// Covers: XA-04@v4, RO-05@v4, BRANCH-CALL-FRESH-SUCCESS@v3, BRANCH-CALL-RESUME-BY-KEY-SUCCESS@v3
 /// Contract: run_operator_escalation_producer_contract verifies seeded Fresh and WithResumeReplay invocations across all accepted forms and rejects out-of-bounds sample counts, missing member handles, call errors, mismatched receipt forms, undecodable receipts, and non-replay dispositions.
 /// Arrange: valid built deps under SingleFreshPass and WithResumeReplay (2 samples per form), plus empty deps, out-of-bounds sample counts (0 and 257), and four faulty producer ports.
 /// Act: execute run_operator_escalation_producer_contract across each valid and faulty configuration.

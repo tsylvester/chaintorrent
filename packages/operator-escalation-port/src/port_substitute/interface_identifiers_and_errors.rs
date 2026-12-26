@@ -49,7 +49,7 @@ pub const DEFAULT_PORT_CONTRACT_SAMPLES_PER_FORM: u32 = 8_u32;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v2, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-04@v4, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: OperatorEscalationSubstituteState::ALL is strictly ascending under Ord and maps each variant to its canonical snake-case spelling.
 /// // Arrange: OperatorEscalationSubstituteState::ALL.
 /// // Act: project canonical spellings via name() and compare adjacent variants under Ord.
@@ -100,7 +100,7 @@ pub enum OperatorEscalationSubstituteState {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v2, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-04@v4, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: OperatorEscalationPortContractFaultCoverage::ALL orders FullFaultAndLeaseInjection before LiveServiceReachableOnly with canonical snake-case spellings.
 /// // Arrange: OperatorEscalationPortContractFaultCoverage::ALL.
 /// // Act: project canonical spellings via name() and compare variants under Ord.
@@ -136,7 +136,7 @@ pub enum OperatorEscalationPortContractFaultCoverage {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v2, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-04@v4, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: OperatorEscalationPortContractCheck::ALL orders all six checks strictly ascending with canonical snake-case spellings.
 /// // Arrange: OperatorEscalationPortContractCheck::ALL.
 /// // Act: project canonical spellings via name() and verify strict ascending Ord.
@@ -184,7 +184,7 @@ pub enum OperatorEscalationPortContractCheck {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v2, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-VIOLATION-AND-ERROR-SOURCE-DELEGATION
+/// // Covers: XA-04@v4, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-VIOLATION-AND-ERROR-SOURCE-DELEGATION
 /// // Contract: OperatorEscalationSubstituteSetupError formats secret-free diagnostics and returns None from Error::source.
 /// // Arrange: OperatorEscalationSubstituteSetupError::DigestKeyExceedsMaximum { actual_bytes: 2048, max_bytes: 1024 }.
 /// // Act: format via Display and inspect std::error::Error::source.
@@ -292,7 +292,7 @@ pub enum OperatorEscalationSubstituteMemberError {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v2, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-VIOLATION-AND-ERROR-SOURCE-DELEGATION
+/// // Covers: XA-04@v4, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-VIOLATION-AND-ERROR-SOURCE-DELEGATION
 /// // Contract: OperatorEscalationPortContractViolation formats canonical check/disposition spellings via Display and delegates Error::source on upstream variants while returning None on local assertions.
 /// // Arrange: local MissingFaultControllerForFullCoverage and upstream DeclarationInvariant wrapping EmptyProductEncoding.
 /// // Act: format both via Display and inspect Error::source.

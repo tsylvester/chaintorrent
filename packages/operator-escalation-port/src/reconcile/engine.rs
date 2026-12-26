@@ -14,7 +14,6 @@ use idempotency_store_port::call::{
 use idempotency_store_port::declaration::{
     IdempotencyOutcomeRecordForm, IdempotencyRecordTableKind, SingleOutputOutcomeFormParams,
 };
-use idempotency_store_port::error::IdempotencyStoreRefusalDetail;
 use idempotency_store_port::port::{
     IdempotencyStoreInput, IdempotencyStorePayload, LapsedRecordEntry, ListLapsedRecordsRequest,
     ResumeStageByKeyRequest, StageResumeDecision,
@@ -38,25 +37,19 @@ use super::intake_validation::{
     RetryAlertValidationInput, run_stage_acceptance, validate_retry_alert,
 };
 use super::interface::{
-    EscalationReconcileExecutionContext, EscalationRecordReconcileOutcome,
-    LapsedEscalationBatchReconcileReport, LapsedEscalationBatchReconcileRequest,
-    OperatorEscalationReconcileDeps, OperatorEscalationReconcileErrorReturn,
-    OperatorEscalationReconcileMember, OperatorEscalationReconcileMode,
+    EscalationReconcileExecutionContext, LapsedEscalationBatchReconcileReport,
+    LapsedEscalationBatchReconcileRequest, OperatorEscalationReconcileDeps,
+    OperatorEscalationReconcileErrorReturn, OperatorEscalationReconcileMember,
     OperatorEscalationReconcileParams, OperatorEscalationReconcilePayload,
     OperatorEscalationReconcileProtocolError, OperatorEscalationReconcileRequest,
     OperatorEscalationReconcileSuccessReturn,
 };
 use super::interface_outcomes::{
-    InternalBatchReconcileReturn, InternalExecuteReconcileReturn, InternalReconcileError,
-    InternalRecordReconcileReturn, ValidatedRetryAlertMap,
+    InternalBatchReconcileReturn, InternalExecuteReconcileReturn, InternalRecordReconcileReturn,
+    ValidatedRetryAlertMap,
 };
 use super::settlement::{
     handle_reclaimed_in_flight, handle_settled_replay, slot0_public_canonical_declaration,
-};
-use super::telemetry::{
-    emit_lease_duration_setting_event, emit_reconcile_batch_success_event,
-    emit_reconcile_error_event, emit_reconcile_single_success_event,
-    emit_scan_batch_limit_setting_event,
 };
 
 pub(super) struct ReconcileRunContext<'a> {
@@ -72,21 +65,7 @@ pub(super) async fn execute_reconcile(
     params: OperatorEscalationReconcileParams,
     payload: OperatorEscalationReconcilePayload,
 ) -> InternalExecuteReconcileReturn {
-    let reconcile_mode = payload.request.mode();
-    let expected_alert_form = params.escalation_plan_params.expected_alert_form();
     let started_at = payload.execution_context.reconcile_started_at_unix_millis;
-    let emit_err = |err: InternalReconcileError| -> InternalExecuteReconcileReturn {
-        let duration_millis = error_duration_millis(&err, started_at);
-        emit_reconcile_error_event(
-            duration_millis,
-            reconcile_mode,
-            expected_alert_form,
-            params.escalation_identifier,
-            params.store_identifier,
-            &err,
-        );
-        Err(err)
-    };
 
     let member = match deps.escalation_members.get(&params.escalation_identifier) {
         Some(found) if found.declaration.identifier() == params.escalation_identifier => {
@@ -102,14 +81,14 @@ pub(super) async fn execute_reconcile(
                 idempotency_key: Some(payload.execution_context.run_key),
                 escalated_capability: None,
             });
-            return emit_err(Box::new(
+            return Err(Box::new(
                 OperatorEscalationReconcileErrorReturn::OperatorEscalation(Box::new(error)),
             ));
         }
     };
 
     if started_at < MIN_ISSUED_AT_UNIX_MILLIS {
-        return emit_err(Box::new(OperatorEscalationReconcileErrorReturn::Protocol(
+        return Err(Box::new(OperatorEscalationReconcileErrorReturn::Protocol(
             OperatorEscalationReconcileProtocolError::ZeroStartTimestamp,
         )));
     }
@@ -119,15 +98,12 @@ pub(super) async fn execute_reconcile(
         OperatorEscalationReconcileRequest::LapsedBatch(_) => None,
     };
 
-    let accepted_forms = match run_stage_acceptance(
+    let accepted_forms = run_stage_acceptance(
         &member,
         &params,
         payload.upstream_descriptors,
         single_stage_key,
-    ) {
-        Ok(forms) => forms,
-        Err(err) => return emit_err(err),
-    };
+    )?;
 
     let run_ctx = ReconcileRunContext {
         store_deps: &deps.idempotency_store,
@@ -140,7 +116,7 @@ pub(super) async fn execute_reconcile(
     match payload.request {
         OperatorEscalationReconcileRequest::SingleKey(single_req) => {
             let validated_retry = match single_req.retry_alert {
-                Some(alert_product) => match validate_retry_alert(
+                Some(alert_product) => Some(validate_retry_alert(
                     &member,
                     &params,
                     accepted_forms,
@@ -151,10 +127,7 @@ pub(super) async fn execute_reconcile(
                         caller_upstream_descriptors: payload.upstream_descriptors,
                         digest_witness: payload.digest_witness.as_ref(),
                     },
-                ) {
-                    Ok(validated) => Some(validated),
-                    Err(err) => return emit_err(err),
-                },
+                )?),
                 None => None,
             };
             let effective_expected_fingerprint = single_req.expected_fingerprint.or_else(|| {
@@ -163,37 +136,22 @@ pub(super) async fn execute_reconcile(
                     .and_then(|v| v.computed_fingerprint)
             });
             let retry_alert = validated_retry.map(|v| v.alert_product);
-            match reconcile_single_record(
+            let outcome = reconcile_single_record(
                 &run_ctx,
                 single_req.stage_key,
                 effective_expected_fingerprint,
                 retry_alert,
             )
-            .await
-            {
-                Ok(outcome) => {
-                    let duration_millis =
-                        single_outcome_observation_millis(&outcome).saturating_sub(started_at);
-                    emit_reconcile_single_success_event(
-                        duration_millis,
-                        OperatorEscalationReconcileMode::SingleKey,
-                        outcome.resolution_kind(),
-                        expected_alert_form,
-                        params.escalation_identifier,
-                        params.store_identifier,
-                    );
-                    Ok(OperatorEscalationReconcileSuccessReturn::SingleKey(
-                        Box::new(outcome),
-                    ))
-                }
-                Err(err) => emit_err(err),
-            }
+            .await?;
+            Ok(OperatorEscalationReconcileSuccessReturn::SingleKey(
+                Box::new(outcome),
+            ))
         }
         OperatorEscalationReconcileRequest::LapsedBatch(mut batch_req) => {
             let raw_retry_alerts = std::mem::take(&mut batch_req.retry_alerts_by_key);
             let mut validated_retry_alerts = BTreeMap::new();
             for (alert_key, alert_product) in raw_retry_alerts {
-                match validate_retry_alert(
+                let validated = validate_retry_alert(
                     &member,
                     &params,
                     accepted_forms,
@@ -204,79 +162,21 @@ pub(super) async fn execute_reconcile(
                         caller_upstream_descriptors: payload.upstream_descriptors,
                         digest_witness: payload.digest_witness.as_ref(),
                     },
-                ) {
-                    Ok(validated) => {
-                        let _ = validated_retry_alerts.insert(alert_key, validated);
-                    }
-                    Err(err) => return emit_err(err),
-                }
+                )?;
+                let _ = validated_retry_alerts.insert(alert_key, validated);
             }
 
-            match reconcile_lapsed_batch(
+            let report = reconcile_lapsed_batch(
                 &run_ctx,
                 batch_req,
                 payload.upstream_descriptors,
                 validated_retry_alerts,
             )
-            .await
-            {
-                Ok(report) => {
-                    let duration_millis = report.observed_at_unix_millis.saturating_sub(started_at);
-                    emit_reconcile_batch_success_event(
-                        duration_millis,
-                        report.reconciled_records.len(),
-                        report.next_cursor.is_some(),
-                        expected_alert_form,
-                        params.escalation_identifier,
-                        params.store_identifier,
-                    );
-                    Ok(OperatorEscalationReconcileSuccessReturn::LapsedBatch(
-                        report,
-                    ))
-                }
-                Err(err) => emit_err(err),
-            }
+            .await?;
+            Ok(OperatorEscalationReconcileSuccessReturn::LapsedBatch(
+                report,
+            ))
         }
-    }
-}
-
-fn error_duration_millis(
-    error: &OperatorEscalationReconcileErrorReturn,
-    started_at_unix_millis: u64,
-) -> u64 {
-    match error {
-        OperatorEscalationReconcileErrorReturn::IdempotencyStore(store_err) => {
-            match store_err.refusal_detail() {
-                Some(IdempotencyStoreRefusalDetail::LeaseLapsed(ctx)) => ctx
-                    .observed_at_unix_millis()
-                    .saturating_sub(started_at_unix_millis),
-                Some(
-                    IdempotencyStoreRefusalDetail::ReceiptFormRefusal(_)
-                    | IdempotencyStoreRefusalDetail::UnselectedIdentifier { .. }
-                    | IdempotencyStoreRefusalDetail::LiveLeaseConflict(_)
-                    | IdempotencyStoreRefusalDetail::SupersededFencingToken(_)
-                    | IdempotencyStoreRefusalDetail::KeyPayloadMismatch(_)
-                    | IdempotencyStoreRefusalDetail::RecordNotFound(_)
-                    | IdempotencyStoreRefusalDetail::RecordNotSettled(_)
-                    | IdempotencyStoreRefusalDetail::RecordAlreadySettled(_)
-                    | IdempotencyStoreRefusalDetail::AlreadyClaimedSingleUseOutput(_)
-                    | IdempotencyStoreRefusalDetail::ReplayedFailure(_),
-                )
-                | None => 0_u64,
-            }
-        }
-        OperatorEscalationReconcileErrorReturn::OperatorEscalation(_)
-        | OperatorEscalationReconcileErrorReturn::Composition(_)
-        | OperatorEscalationReconcileErrorReturn::Protocol(_) => 0_u64,
-    }
-}
-
-const fn single_outcome_observation_millis(outcome: &EscalationRecordReconcileOutcome) -> u64 {
-    match outcome {
-        EscalationRecordReconcileOutcome::SettledReplay(rec) => rec.settled_at_unix_millis,
-        EscalationRecordReconcileOutcome::ReceiptCommitted(rec) => rec.settled_at_unix_millis,
-        EscalationRecordReconcileOutcome::NoEffectSettled(rec) => rec.settled_at_unix_millis,
-        EscalationRecordReconcileOutcome::RetryPending(rec) => rec.lease_expires_at_unix_millis,
     }
 }
 
@@ -383,20 +283,6 @@ pub(super) async fn reconcile_lapsed_batch(
     })?;
 
     let listed = expect_lapsed_records_listed(list_output)?;
-
-    if listed.entries.len() == usize::from(batch_req.batch_limit) {
-        emit_scan_batch_limit_setting_event(batch_req.batch_limit, listed.entries.len());
-    }
-
-    if !listed.entries.is_empty() {
-        emit_lease_duration_setting_event(
-            ctx.params
-                .store_plan_params
-                .timing_policy()
-                .lease_duration_millis(),
-            listed.entries.len(),
-        );
-    }
 
     let profile = ctx.accepted_forms.accepted_alert_form.protocol_profile();
     let mut reconciled_records = Vec::with_capacity(listed.entries.len());

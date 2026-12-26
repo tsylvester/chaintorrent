@@ -101,7 +101,7 @@ pub struct PendingEscalationRetryRecord {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-UNION-PROJECTIONS
+/// // Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-UNION-PROJECTIONS
 /// // Contract: EscalationRecordReconcileOutcome projects resolution_kind() and stage_key() across every closed variant.
 /// // Arrange: a PendingEscalationRetryRecord wrapped in EscalationRecordReconcileOutcome::RetryPending.
 /// // Act: inspect resolution_kind() and stage_key().
@@ -174,7 +174,7 @@ pub struct LapsedEscalationBatchReconcileReport {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-UNION-PROJECTIONS
+/// // Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-UNION-PROJECTIONS
 /// // Contract: OperatorEscalationReconcileSuccessReturn::mode projects LapsedBatch onto OperatorEscalationReconcileMode::LapsedBatch.
 /// // Arrange: an empty LapsedEscalationBatchReconcileReport wrapped in OperatorEscalationReconcileSuccessReturn::LapsedBatch.
 /// // Act: inspect mode().
@@ -212,7 +212,7 @@ pub enum OperatorEscalationReconcileSuccessReturn {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04@v2, BRANCH-PROTOCOL-ERROR-DISPLAY-AND-SOURCE
+/// // Covers: XA-03@v3, XA-04@v4, BRANCH-PROTOCOL-ERROR-DISPLAY-AND-SOURCE
 /// // Contract: OperatorEscalationReconcileProtocolError formats secret-free Display text from canonical spellings and exposes wrapped upstream errors through Error::source while returning None on local invariant variants.
 /// // Arrange: local ZeroStartTimestamp, local ConflictingUpstreamDescriptors(Caip2Namespace), and upstream AlertDigestCalculation(EmptyProductEncoding).
 /// // Act: render Display text and inspect std::error::Error::source on all three errors.
@@ -337,7 +337,7 @@ pub enum OperatorEscalationReconcileProtocolError {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-ERROR-DISPLAY-AND-SOURCE
+/// // Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-ERROR-DISPLAY-AND-SOURCE
 /// // Contract: OperatorEscalationReconcileErrorReturn delegates Display to the unchanged inner error and exposes every arm via std::error::Error::source.
 /// // Arrange: Composition(ResumableOrderingViolation) and Protocol(ZeroStartTimestamp) error returns.
 /// // Act: format both via Display and downcast Error::source on both arms.
@@ -435,22 +435,6 @@ pub(super) type InternalResumedStoreOutputReturn =
 
 pub(super) type InternalSettledStoreOutputReturn =
     Result<Box<idempotency_store_port::port::StageOutcomeSettledResponse>, InternalReconcileError>;
-
-#[cfg(test)]
-pub(super) type InternalTelemetryEventMap = BTreeMap<String, String>;
-
-#[cfg(test)]
-pub(super) type InternalTelemetryEventRef<'a> = Option<&'a InternalTelemetryEventMap>;
-
-#[cfg(test)]
-pub(super) type SharedRecordedTelemetryState =
-    std::sync::Arc<std::sync::Mutex<super::test_harness::RecordedTelemetry>>;
-
-#[cfg(test)]
-pub(super) struct PolledWithTelemetry<T> {
-    pub(super) output: T,
-    pub(super) telemetry: super::test_harness::RecordedTelemetry,
-}
 
 #[cfg(test)]
 pub(super) struct SubstituteStoreAndDeps {

@@ -43,7 +43,7 @@ use super::interface::{
     OperatorEscalationReconcileProtocolError, OperatorEscalationReconcileRequest,
     OperatorEscalationReconcileSuccessReturn,
 };
-use super::interface_outcomes::{PolledWithTelemetry, SubstituteStoreAndDeps};
+use super::interface_outcomes::SubstituteStoreAndDeps;
 use super::mock::{
     OperatorEscalationReconcileParamsOverrides, OperatorEscalationReconcilePayloadOverrides,
     SingleEscalationReconcileRequestOverrides, build_escalation_reconcile_execution_context,
@@ -51,7 +51,7 @@ use super::mock::{
     build_single_escalation_reconcile_request,
 };
 use super::reconcile_operator_escalation;
-use super::test_harness::{ScriptedEscalationPort, ScriptedStorePort, poll_future_with_telemetry};
+use super::test_harness::{ScriptedEscalationPort, ScriptedStorePort, poll_ready_future};
 use super::test_seed::{
     SeedStageLeaseParams, advance_substitute_past_lease, make_deps, make_store_call_deps_for_port,
     new_substitute_and_deps, output_products_slot0_form, seed_stage_lease,
@@ -73,7 +73,7 @@ fn single_key_payload(
     })
 }
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-RECEIPT-SETTLE-STORE-ERROR
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-RECEIPT-SETTLE-STORE-ERROR@v3
 /// Contract: SettleStageOutcome errors propagate verbatim inside IdempotencyStore and non-StageOutcomeSettled outputs fail closed with UnexpectedStoreOutput.
 /// Arrange: ScriptedStorePort returning ReclaimedInFlight followed by (1) Err(IdempotencyStoreError) and (2) mismatched StageLeaseRenewed on SettleStageOutcome, paired with a conformant DeduplicatedReplay receipt.
 /// Act: invoke reconcile_operator_escalation on both scripted stores and check expect_stage_outcome_settled on a mismatched output.
@@ -190,18 +190,16 @@ fn receipt_settlement_store_error_and_unexpected_output_propagate_fail_closed() 
         );
 
     // Act
-    let err_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    let err_res = poll_ready_future(reconcile_operator_escalation(
         &deps_err,
         params.clone(),
         payload.clone(),
-    ))
-    .output;
-    let mismatch_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    ));
+    let mismatch_res = poll_ready_future(reconcile_operator_escalation(
         &deps_mismatch,
         params,
         payload,
-    ))
-    .output;
+    ));
     let direct_mismatch = super::descriptor_projection::expect_stage_outcome_settled(
         IdempotencyStoreOutput::StageLeaseRenewed(Box::new(build_stage_lease_renewed_response(
             Default::default(),
@@ -232,11 +230,11 @@ fn receipt_settlement_store_error_and_unexpected_output_propagate_fail_closed() 
     );
 } // receipt_settlement_store_error_and_unexpected_output_propagate_fail_closed
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-RECEIPT-COMMITTED-SUCCESS
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-RECEIPT-COMMITTED-SUCCESS@v3
 /// Contract: conformant receipt returned by reconcile_incident commits a 193-byte V1 OutputProducts slot 0 via SettleStageOutcome under active_fencing_token, returning ReceiptCommitted and enabling subsequent SettledReplay without re-invoking the port.
 /// Arrange: lapsed stage lease in substitute store, retry_alert, and ScriptedEscalationPort returning a NewlyRecorded receipt carrying active_fencing_token (sequence 2).
 /// Act: invoke reconcile_operator_escalation to commit the receipt, then invoke SingleKey a second time to verify durable replay.
-/// Assert: first call returns ReceiptCommitted with token 2 > token 1 and emits timing_policy.lease_duration_millis + repetition_policy; second call returns SettledReplay with DeduplicatedReplay without invoking the port again.
+/// Assert: first call returns ReceiptCommitted with token 2 > token 1; second call returns SettledReplay with DeduplicatedReplay without invoking the port again.
 #[test]
 fn receipt_committed_success_settles_durably_and_replays_as_settled_replay() {
     // Arrange
@@ -300,20 +298,16 @@ fn receipt_committed_success_settles_durably_and_replays_as_settled_replay() {
     let deps = make_deps(store_deps, port.handle(), None);
 
     // Act
-    let PolledWithTelemetry {
-        output: commit_res,
-        telemetry: commit_tel,
-    } = poll_future_with_telemetry(reconcile_operator_escalation(
+    let commit_res = poll_ready_future(reconcile_operator_escalation(
         &deps,
         params.clone(),
         single_key_payload(stage_key, Some(retry_alert)),
     ));
-    let replay_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    let replay_res = poll_ready_future(reconcile_operator_escalation(
         &deps,
         params,
         single_key_payload(stage_key, None),
-    ))
-    .output;
+    ));
 
     // Assert
     match commit_res {
@@ -336,8 +330,6 @@ fn receipt_committed_success_settles_durably_and_replays_as_settled_replay() {
         },
         other => panic!("expected Ok(ReceiptCommitted), got {other:?}"),
     }
-    assert!(commit_tel.has_setting_event("timing_policy.lease_duration_millis"));
-    assert!(commit_tel.has_setting_event("repetition_policy"));
     assert_eq!(port.reconcile_call_count(), 1);
     assert!(matches!(
         replay_res,
@@ -352,11 +344,11 @@ fn receipt_committed_success_settles_durably_and_replays_as_settled_replay() {
     ));
 } // receipt_committed_success_settles_durably_and_replays_as_settled_replay
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-MISSING-RECEIPT-AFTER-RETRY-REFUSAL, BRANCH-RECONCILE-AWAIT-RETRY-PENDING-SUCCESS, BRANCH-RECONCILE-CRASH-REPEATING-NO-EFFECT-REFUSAL, BRANCH-RECONCILE-NO-EFFECT-SETTLED-SUCCESS
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-MISSING-RECEIPT-AFTER-RETRY-REFUSAL@v3, BRANCH-RECONCILE-AWAIT-RETRY-PENDING-SUCCESS@v3, BRANCH-RECONCILE-CRASH-REPEATING-NO-EFFECT-REFUSAL@v3, BRANCH-RECONCILE-NO-EFFECT-SETTLED-SUCCESS@v3
 /// Contract: recorded_receipt: None refuses retry_alert: Some(_) with MissingReceiptAfterRetry, returns RetryPending under AwaitRetry, refuses SettleNoEffect on MayRepeatAfterCrash with CrashRepeatingNoEffectUnprovable, and settles data-only NoEffectObserved under SettleNoEffect on KeyDeduplicated.
 /// Arrange: four lapsed stage leases paired with scripted recorded_receipt: None across (1) retry_alert=Some, (2) probe + AwaitRetry, (3) probe + SettleNoEffect + MayRepeatAfterCrash, and (4) probe + SettleNoEffect + KeyDeduplicated.
 /// Act: invoke reconcile_operator_escalation across all four fixtures.
-/// Assert: returns MissingReceiptAfterRetry, RetryPending, CrashRepeatingNoEffectUnprovable, and NoEffectSettled(ObservedSettlementFactKind::NoEffectObserved) with resolution_kind="no_effect_settled" telemetry respectively.
+/// Assert: returns MissingReceiptAfterRetry, RetryPending, CrashRepeatingNoEffectUnprovable, and NoEffectSettled(ObservedSettlementFactKind::NoEffectObserved) respectively.
 #[test]
 fn absent_sink_receipt_handles_retry_refusal_await_retry_crash_repeating_and_no_effect_settlement()
 {
@@ -489,22 +481,20 @@ fn absent_sink_receipt_handles_retry_refusal_await_retry_crash_repeating_and_no_
     let probe_payload = single_key_payload(stage_key, None);
 
     // Act
-    let missing_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    let missing_res = poll_ready_future(reconcile_operator_escalation(
         &deps_missing_after_retry,
         build_operator_escalation_reconcile_params(Default::default()),
         single_key_payload(stage_key, Some(retry_alert)),
-    ))
-    .output;
-    let await_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    ));
+    let await_res = poll_ready_future(reconcile_operator_escalation(
         &deps_await,
         build_operator_escalation_reconcile_params(OperatorEscalationReconcileParamsOverrides {
             absent_sink_policy: Some(OperatorEscalationAbsentSinkPolicy::AwaitRetry),
             ..Default::default()
         }),
         probe_payload.clone(),
-    ))
-    .output;
-    let repeating_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    ));
+    let repeating_res = poll_ready_future(reconcile_operator_escalation(
         &deps_repeating,
         build_operator_escalation_reconcile_params(OperatorEscalationReconcileParamsOverrides {
             repetition_policy: Some(EscalationStageRepetitionPolicy::CrashRepetitionAdmitted),
@@ -512,12 +502,8 @@ fn absent_sink_receipt_handles_retry_refusal_await_retry_crash_repeating_and_no_
             ..Default::default()
         }),
         probe_payload.clone(),
-    ))
-    .output;
-    let PolledWithTelemetry {
-        output: no_effect_res,
-        telemetry: no_effect_tel,
-    } = poll_future_with_telemetry(reconcile_operator_escalation(
+    ));
+    let no_effect_res = poll_ready_future(reconcile_operator_escalation(
         &deps_no_effect,
         build_operator_escalation_reconcile_params(OperatorEscalationReconcileParamsOverrides {
             absent_sink_policy: Some(OperatorEscalationAbsentSinkPolicy::SettleNoEffect),
@@ -572,11 +558,4 @@ fn absent_sink_receipt_handles_retry_refusal_await_retry_crash_repeating_and_no_
                         && r.observed_fact == ObservedSettlementFactKind::NoEffectObserved
             )
     ));
-    assert_eq!(
-        no_effect_tel
-            .last_event()
-            .and_then(|e| e.get("resolution_kind"))
-            .map(String::as_str),
-        Some("no_effect_settled")
-    );
 } // absent_sink_receipt_handles_retry_refusal_await_retry_crash_repeating_and_no_effect_settlement

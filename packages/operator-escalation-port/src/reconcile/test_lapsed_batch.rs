@@ -50,7 +50,7 @@ use super::interface::{
     OperatorEscalationReconcileErrorReturn, OperatorEscalationReconcileProtocolError,
     OperatorEscalationReconcileRequest, OperatorEscalationReconcileSuccessReturn,
 };
-use super::interface_outcomes::{PolledWithTelemetry, SubstituteStoreAndDeps};
+use super::interface_outcomes::SubstituteStoreAndDeps;
 use super::mock::{
     EscalationReconcileExecutionContextOverrides, LapsedEscalationBatchReconcileRequestOverrides,
     OperatorEscalationReconcileParamsOverrides, OperatorEscalationReconcilePayloadOverrides,
@@ -59,13 +59,13 @@ use super::mock::{
     build_operator_escalation_reconcile_payload,
 };
 use super::reconcile_operator_escalation;
-use super::test_harness::{ScriptedEscalationPort, ScriptedStorePort, poll_future_with_telemetry};
+use super::test_harness::{ScriptedEscalationPort, ScriptedStorePort, poll_ready_future};
 use super::test_seed::{
     SeedStageLeaseParams, advance_substitute_past_lease, make_deps, make_store_call_deps_for_port,
     new_substitute_and_deps, output_products_slot0_form, seed_stage_lease,
 };
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-BATCH-SCAN-STORE-ERROR-OR-MISMATCH
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-BATCH-SCAN-STORE-ERROR-OR-MISMATCH@v3
 /// Contract: LapsedBatch propagates ListLapsedRecords store errors unchanged inside IdempotencyStore and refuses non-LapsedRecordsListed outputs with UnexpectedStoreOutput.
 /// Arrange: (1) IdempotencyStorePortSubstitute transitioned to PreCustodyUnavailable, and (2) ScriptedStorePort returning StageLeaseRenewed on a ListLapsedRecords call.
 /// Act: invoke reconcile_operator_escalation on LapsedBatch against both stores and invoke expect_lapsed_records_listed on a StageLeaseRenewed output.
@@ -134,18 +134,16 @@ fn lapsed_batch_scan_propagates_store_error_and_refuses_mismatched_output() {
         );
 
     // Act
-    let err_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    let err_res = poll_ready_future(reconcile_operator_escalation(
         &deps_err,
         params.clone(),
         payload.clone(),
-    ))
-    .output;
-    let mismatch_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    ));
+    let mismatch_res = poll_ready_future(reconcile_operator_escalation(
         &deps_mismatch,
         params,
         payload,
-    ))
-    .output;
+    ));
     let direct_mismatch = super::descriptor_projection::expect_lapsed_records_listed(
         IdempotencyStoreOutput::StageLeaseRenewed(Box::new(build_stage_lease_renewed_response(
             Default::default(),
@@ -190,7 +188,7 @@ fn lapsed_batch_scan_propagates_store_error_and_refuses_mismatched_output() {
     assert_eq!(port.reconcile_call_count(), 0);
 } // lapsed_batch_scan_propagates_store_error_and_refuses_mismatched_output
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-BATCH-ENTRY-INVARIANT-REFUSAL
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-BATCH-ENTRY-INVARIANT-REFUSAL@v3
 /// Contract: LapsedBatch refuses SagaRun entries, stage summaries carrying custodied_slot_summaries, and retry_alerts_by_key digest mismatches against stage_summary.input_fingerprint ahead of ResumeStageByKey.
 /// Arrange: (1) ScriptedStorePort yielding LapsedRecordEntry::SagaRun, (2) real substitute with a lapsed stage carrying one SingleUseCustodySlot, and (3) real substitute with a lapsed stage whose recorded fingerprint differs from the retry_alerts_by_key digest witness fingerprint.
 /// Act: invoke reconcile_operator_escalation on LapsedBatch for all three invariants.
@@ -296,7 +294,7 @@ fn lapsed_batch_entry_invariants_refuse_saga_entries_custody_and_digest_mismatch
     assert_ne!(computed_fp, recorded_fp);
 
     // Act
-    let saga_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    let saga_res = poll_ready_future(reconcile_operator_escalation(
         &deps_saga,
         params.clone(),
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -305,9 +303,8 @@ fn lapsed_batch_entry_invariants_refuse_saga_entries_custody_and_digest_mismatch
             )),
             ..Default::default()
         }),
-    ))
-    .output;
-    let custody_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    ));
+    let custody_res = poll_ready_future(reconcile_operator_escalation(
         &deps_custody,
         params.clone(),
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -316,9 +313,8 @@ fn lapsed_batch_entry_invariants_refuse_saga_entries_custody_and_digest_mismatch
             )),
             ..Default::default()
         }),
-    ))
-    .output;
-    let fp_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    ));
+    let fp_res = poll_ready_future(reconcile_operator_escalation(
         &deps_fp,
         params,
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -333,8 +329,7 @@ fn lapsed_batch_entry_invariants_refuse_saga_entries_custody_and_digest_mismatch
             digest_witness: Some(Some(witness)),
             ..Default::default()
         }),
-    ))
-    .output;
+    ));
 
     // Assert
     assert_eq!(
@@ -366,7 +361,7 @@ fn lapsed_batch_entry_invariants_refuse_saga_entries_custody_and_digest_mismatch
     assert_eq!(port.reconcile_call_count(), 0);
 } // lapsed_batch_entry_invariants_refuse_saga_entries_custody_and_digest_mismatch
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-UPSTREAM-DESCRIPTOR-CONFLICT-OR-REFUSAL
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-UPSTREAM-DESCRIPTOR-CONFLICT-OR-REFUSAL@v3
 /// Contract: LapsedBatch projects caip2_namespace and principal_form from LapsedStageLeaseSummary::deduplication_summary on BaseEvm/ChainPq profiles and refuses conflicts against payload.upstream_descriptors.
 /// Arrange: BaseEvm LapsedBatch with a stage summary carrying ChainPq caip2_namespace paired with caller upstream_descriptors carrying Eip155.
 /// Act: invoke reconcile_operator_escalation.
@@ -423,8 +418,7 @@ fn lapsed_batch_projects_deduplication_summary_and_refuses_conflict() {
         });
 
     // Act
-    let result =
-        poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload)).output;
+    let result = poll_ready_future(reconcile_operator_escalation(&deps, params, payload));
 
     // Assert
     assert_eq!(
@@ -438,13 +432,13 @@ fn lapsed_batch_projects_deduplication_summary_and_refuses_conflict() {
     assert_eq!(port.reconcile_call_count(), 0);
 } // lapsed_batch_projects_deduplication_summary_and_refuses_conflict
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-LAPSED-BATCH-COMPLETION-SUCCESS
-/// Contract: LapsedBatch completes empty 0-entry batches and multi-entry batches reaching batch_limit, emitting declaration.max_scan_batch_records when entries.len() == batch_limit, preserving ascending reconciled_records and next_cursor, and computing saturating_sub duration_millis.
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-LAPSED-BATCH-COMPLETION-SUCCESS@v3
+/// Contract: LapsedBatch completes empty 0-entry batches and multi-entry batches reaching batch_limit, preserving ascending reconciled_records, observed_at_unix_millis, and next_cursor.
 /// Arrange: (1) empty substitute store, and (2) substitute store with 3 lapsed leases queried with batch_limit=2 under AwaitRetry and scripted recorded_receipt=None responses.
-/// Act: invoke reconcile_operator_escalation on both empty and bounded batches with telemetry capture.
-/// Assert: empty batch returns 0 records and next_cursor=None without max_scan_batch_records event; full batch returns 2 ascending RetryPending records with next_cursor=Some(second_key), emits declaration.max_scan_batch_records and timing_policy.lease_duration_millis, records positive duration_millis, and forwards advanced fencing token 2 to reconcile_incident.
+/// Act: invoke reconcile_operator_escalation on both empty and bounded batches.
+/// Assert: empty batch returns 0 records and next_cursor=None; full batch returns 2 ascending RetryPending records with next_cursor=Some(second_key) and forwards advanced fencing token 2 to reconcile_incident.
 #[test]
-fn lapsed_batch_completes_empty_and_full_limit_batches_with_setting_telemetry() {
+fn lapsed_batch_completes_empty_and_full_limit_batches() {
     // Arrange
     let SubstituteStoreAndDeps {
         substitute: sub_empty,
@@ -501,10 +495,7 @@ fn lapsed_batch_completes_empty_and_full_limit_batches_with_setting_telemetry() 
     let deps_full = make_deps(store_deps_full, port_full.handle(), None);
 
     // Act
-    let PolledWithTelemetry {
-        output: empty_res,
-        telemetry: empty_tel,
-    } = poll_future_with_telemetry(reconcile_operator_escalation(
+    let empty_res = poll_ready_future(reconcile_operator_escalation(
         &deps_empty,
         params.clone(),
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -519,10 +510,7 @@ fn lapsed_batch_completes_empty_and_full_limit_batches_with_setting_telemetry() 
             ..Default::default()
         }),
     ));
-    let PolledWithTelemetry {
-        output: full_res,
-        telemetry: full_tel,
-    } = poll_future_with_telemetry(reconcile_operator_escalation(
+    let full_res = poll_ready_future(reconcile_operator_escalation(
         &deps_full,
         params,
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -552,7 +540,6 @@ fn lapsed_batch_completes_empty_and_full_limit_batches_with_setting_telemetry() 
         }
         other => panic!("expected empty LapsedBatch report, got {other:?}"),
     }
-    assert!(!empty_tel.has_setting_event("declaration.max_scan_batch_records"));
 
     match full_res {
         Ok(OperatorEscalationReconcileSuccessReturn::LapsedBatch(report)) => {
@@ -578,17 +565,8 @@ fn lapsed_batch_completes_empty_and_full_limit_batches_with_setting_telemetry() 
         }
         other => panic!("expected full LapsedBatch report, got {other:?}"),
     }
-    assert!(full_tel.has_setting_event("declaration.max_scan_batch_records"));
-    assert!(full_tel.has_setting_event("timing_policy.lease_duration_millis"));
-    assert_eq!(
-        full_tel
-            .last_event()
-            .and_then(|e| e.get("duration_millis"))
-            .map(String::as_str),
-        Some("1000")
-    );
     assert_eq!(
         port_full.recorded_payloads()[0].fencing_token,
         FencingToken::initial().advance().expect("token 2")
     );
-} // lapsed_batch_completes_empty_and_full_limit_batches_with_setting_telemetry
+} // lapsed_batch_completes_empty_and_full_limit_batches

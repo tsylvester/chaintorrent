@@ -258,7 +258,7 @@ impl IOperatorEscalationPortContractSubjectFactory for MutatedSubjectFactory {
     }
 }
 
-/// Covers: XA-04@v2, BRANCH-PORT-CONTRACT-SAMPLE-COUNT-OUT-OF-BOUNDS, BRANCH-PORT-CONTRACT-ZERO-INITIAL-TIMESTAMP
+/// Covers: XA-04@v4, BRANCH-PORT-CONTRACT-SAMPLE-COUNT-OUT-OF-BOUNDS, BRANCH-PORT-CONTRACT-ZERO-INITIAL-TIMESTAMP
 /// Contract: run_operator_escalation_port_contract rejects sample_count_per_form outside 1..=256 and initial_unix_millis == 0 ahead of subject preparation.
 /// Arrange: FailingSubjectFactory proving preconditions fail before subject_factory is invoked.
 /// Act: run with sample counts 0 and 257, and with initial_unix_millis 0.
@@ -326,7 +326,7 @@ fn port_contract_rejects_out_of_bounds_samples_and_zero_timestamp() {
     }
 } // port_contract_rejects_out_of_bounds_samples_and_zero_timestamp
 
-/// Covers: XA-04@v2, BRANCH-PORT-CONTRACT-SUBJECT-PREPARATION-OR-MISSING-CONTROLLER
+/// Covers: XA-04@v4, BRANCH-PORT-CONTRACT-SUBJECT-PREPARATION-OR-MISSING-CONTROLLER
 /// Contract: run_operator_escalation_port_contract surfaces subject preparation failures in SubjectPreparation and refuses FullFaultAndLeaseInjection without a fault controller via MissingFaultControllerForFullCoverage.
 /// Arrange: FailingSubjectFactory and MutatedSubjectFactory(StripController).
 /// Act: invoke run_operator_escalation_port_contract with FullFaultAndLeaseInjection on both factories.
@@ -385,7 +385,7 @@ fn port_contract_surfaces_subject_preparation_error_and_missing_controller() {
     );
 } // port_contract_surfaces_subject_preparation_error_and_missing_controller
 
-/// Covers: XA-04@v2, BRANCH-PORT-CONTRACT-BASELINE-CALL-RUNNERS-VIOLATION, BRANCH-PORT-CONTRACT-DEDUPLICATION-MISMATCH-OR-RECONCILE-VIOLATION, BRANCH-PORT-CONTRACT-FAULT-AND-LEASE-INJECTION-VIOLATION
+/// Covers: XA-04@v4, BRANCH-PORT-CONTRACT-BASELINE-CALL-RUNNERS-VIOLATION, BRANCH-PORT-CONTRACT-DEDUPLICATION-MISMATCH-OR-RECONCILE-VIOLATION, BRANCH-PORT-CONTRACT-FAULT-AND-LEASE-INJECTION-VIOLATION
 /// Contract: baseline call runner failures propagate in BaselineCallContract, broken reconcile_incident triggers UnexpectedReconcileError, and failing fault_controller triggers FaultOrClockControl.
 /// Arrange: MutatedSubjectFactory configured with BrokenBaseline, ReconcileAlwaysNone, and FailingController.
 /// Act: invoke run_operator_escalation_port_contract across all three factories.
@@ -523,7 +523,7 @@ fn port_contract_detects_baseline_reconcile_and_fault_controller_violations() {
     assert_violation_has_ipc_unavailable_member(&ctrl_err);
 } // port_contract_detects_baseline_reconcile_and_fault_controller_violations
 
-/// Covers: XA-04@v2, BRANCH-PORT-CONTRACT-ALL-CHECKS-VERIFIED
+/// Covers: XA-04@v4, BRANCH-PORT-CONTRACT-ALL-CHECKS-VERIFIED
 /// Contract: run_operator_escalation_port_contract verifies all six checks under FullFaultAndLeaseInjection and the four externally reachable checks under LiveServiceReachableOnly against OperatorEscalationSubstituteSubjectFactory.
 /// Arrange: validated OperatorEscalationSubstituteSubjectFactory and MutatedSubjectFactory(StripController) for live-reachable-only mode.
 /// Act: invoke run_operator_escalation_port_contract under both fault coverage modes.

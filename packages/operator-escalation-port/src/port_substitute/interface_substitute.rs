@@ -198,7 +198,7 @@ pub struct InspectEscalationSubstitutePayload;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v2, BRANCH-SETUP-VALID, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL, BRANCH-ESCALATE-COMMIT-INCIDENT-AND-POST-COMMIT-OUTCOME, BRANCH-ESCALATE-SETTLED-REPLAY-OR-REPLAYED-FAILURE
+/// // Covers: XA-04@v4, BRANCH-SETUP-VALID, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL, BRANCH-ESCALATE-COMMIT-INCIDENT-AND-POST-COMMIT-OUTCOME@v3, BRANCH-ESCALATE-SETTLED-REPLAY-OR-REPLAYED-FAILURE@v3
 /// // Contract: OperatorEscalationPortSubstitute initializes via try_new, commits Fresh alerts as NewlyRecorded, deduplicates ResumeByKey replays, transitions service states, advances virtual time, and reports secret-free snapshots.
 /// // Arrange: valid OperatorEscalationPortSubstituteConstructorParams, HostOnly UnresolvableLease plan parameters, and matching Fresh and ResumeByKey escalation payloads.
 /// // Act: construct substitute via try_new, escalate Fresh, replay ResumeByKey, advance virtual clock by 500ms, transition to ChannelUnavailableBeforeEffect, and inspect snapshot.

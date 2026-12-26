@@ -21,12 +21,12 @@ use super::interface::{
     OperatorEscalationPortContractRunnerPayload, OperatorEscalationPortContractViolation,
 };
 
-/// Reusable port-contract runner verifying [`crate::port::IOperatorEscalationPort`] subjects across baseline conformance, fresh deduplication and `ResumeByKey` replay, key-payload and plan-form refusals, lapsed-lease reconciliation over `idempotency-store-port`, and optional fault-controller lease-lapse and outer-edge disposition checks (`XA-04@v2`).
+/// Reusable port-contract runner verifying [`crate::port::IOperatorEscalationPort`] subjects across baseline conformance, fresh deduplication and `ResumeByKey` replay, key-payload and plan-form refusals, lapsed-lease reconciliation over `idempotency-store-port`, and optional fault-controller lease-lapse and outer-edge disposition checks (`XA-04@v4`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v2, BRANCH-PORT-CONTRACT-ALL-CHECKS-VERIFIED
+/// // Covers: XA-04@v4, BRANCH-PORT-CONTRACT-ALL-CHECKS-VERIFIED
 /// // Contract: run_operator_escalation_port_contract verifies all six OperatorEscalationPortContractCheck checks against OperatorEscalationSubstituteSubjectFactory under FullFaultAndLeaseInjection.
 /// // Arrange: validated OperatorEscalationSubstituteSubjectFactory wired into OperatorEscalationPortContractRunnerDeps with sample_count_per_form 1.
 /// // Act: invoke run_operator_escalation_port_contract and poll the ready future.

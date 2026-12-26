@@ -5,7 +5,7 @@
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: OperatorEscalationAbsentSinkPolicy::ALL orders AwaitRetry before SettleNoEffect and maps each variant to its canonical snake-case spelling.
 /// // Arrange: OperatorEscalationAbsentSinkPolicy::ALL.
 /// // Act: inspect name() spellings and compare variants under Ord.
@@ -35,7 +35,7 @@ pub enum OperatorEscalationAbsentSinkPolicy {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: OperatorEscalationReconcileMode::ALL orders SingleKey before LapsedBatch and maps each variant to its canonical snake-case spelling.
 /// // Arrange: OperatorEscalationReconcileMode::ALL.
 /// // Act: inspect name() spellings and compare variants under Ord.
@@ -60,12 +60,12 @@ pub enum OperatorEscalationReconcileMode {
     LapsedBatch,
 }
 
-/// Closed per-record reconciliation outcome classifier for structured telemetry and typed control-surface inspection.
+/// Closed per-record reconciliation outcome classifier for typed control-surface inspection and adapter reporting.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: EscalationReconcileResolutionKind::ALL is strictly ascending under Ord and maps each variant to its canonical snake-case spelling.
 /// // Arrange: EscalationReconcileResolutionKind::ALL.
 /// // Act: inspect name() spellings and verify strict ascending Ord.
@@ -107,7 +107,7 @@ pub enum EscalationReconcileResolutionKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: EscalationDescriptorConflictField::ALL orders all twelve descriptor fields strictly ascending with canonical snake-case spellings.
 /// // Arrange: EscalationDescriptorConflictField::ALL.
 /// // Act: inspect name() spellings and verify strict ascending Ord.
@@ -159,7 +159,7 @@ pub enum EscalationDescriptorConflictField {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: ReconciledReceiptViolationKind::ALL orders all five violation kinds strictly ascending with canonical snake-case spellings.
 /// // Arrange: ReconciledReceiptViolationKind::ALL.
 /// // Act: inspect name() spellings and verify strict ascending Ord.

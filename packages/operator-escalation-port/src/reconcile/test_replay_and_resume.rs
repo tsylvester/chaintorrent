@@ -46,14 +46,14 @@ use super::interface::{
     OperatorEscalationReconcileRequest, OperatorEscalationReconcileSuccessReturn,
     ReconciledReceiptViolationKind,
 };
-use super::interface_outcomes::{PolledWithTelemetry, SubstituteStoreAndDeps};
+use super::interface_outcomes::SubstituteStoreAndDeps;
 use super::mock::{
     OperatorEscalationReconcilePayloadOverrides, SingleEscalationReconcileRequestOverrides,
     build_escalation_reconcile_execution_context, build_operator_escalation_reconcile_params,
     build_operator_escalation_reconcile_payload, build_single_escalation_reconcile_request,
 };
 use super::reconcile_operator_escalation;
-use super::test_harness::{ScriptedEscalationPort, ScriptedStorePort, poll_future_with_telemetry};
+use super::test_harness::{ScriptedEscalationPort, ScriptedStorePort, poll_ready_future};
 use super::test_seed::{
     SeedSettledObservedParams, SeedSettledOutputParams, SeedStageLeaseParams,
     encode_v1_receipt_slot_bytes, make_deps, make_store_call_deps_for_port,
@@ -100,7 +100,7 @@ fn scripted_settled_replay_deps(
     make_deps(make_store_call_deps_for_port(store), port.handle(), None)
 }
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-RESUME-STORE-ERROR-PROPAGATED
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-RESUME-STORE-ERROR-PROPAGATED@v3
 /// Contract: SingleKey propagates ResumeStageByKey store errors (such as RecordNotFound) unchanged inside IdempotencyStore and refuses mismatched store outputs with UnexpectedStoreOutput without invoking reconcile_incident.
 /// Arrange: (1) empty IdempotencyStorePortSubstitute triggering RecordNotFound, and (2) ScriptedStorePort returning StageLeaseRenewed on ResumeStageByKey.
 /// Act: invoke reconcile_operator_escalation against both stores and invoke expect_stage_resumed_or_replay on StageLeaseRenewed.
@@ -165,15 +165,12 @@ fn resume_store_error_and_unexpected_output_propagate_without_port_io() {
     );
 
     // Act
-    let missing_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    let missing_res = poll_ready_future(reconcile_operator_escalation(
         &deps_missing,
         params.clone(),
         payload.clone(),
-    ))
-    .output;
-    let wrong_res =
-        poll_future_with_telemetry(reconcile_operator_escalation(&deps_wrong, params, payload))
-            .output;
+    ));
+    let wrong_res = poll_ready_future(reconcile_operator_escalation(&deps_wrong, params, payload));
     let direct_mismatch = super::descriptor_projection::expect_stage_resumed_or_replay(
         IdempotencyStoreOutput::StageLeaseRenewed(Box::new(build_stage_lease_renewed_response(
             Default::default(),
@@ -205,7 +202,7 @@ fn resume_store_error_and_unexpected_output_propagate_without_port_io() {
     assert_eq!(port.reconcile_call_count(), 0);
 } // resume_store_error_and_unexpected_output_propagate_without_port_io
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-RESUME-STORE-ERROR-PROPAGATED, BRANCH-RECONCILE-SETTLED-REPLAY-OBSERVED-FAILURE
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-RESUME-STORE-ERROR-PROPAGATED@v3, BRANCH-RECONCILE-SETTLED-REPLAY-OBSERVED-FAILURE@v3
 /// Contract: SettledReplay carrying an ObservedSettlement outcome record narrows to ObservedSettlementOutcome and fails closed with OperatorEscalationError ValueRefusal ReplayedFailure (zero stored errors or codes) without invoking reconcile_incident, while a real substitute settled with ObservedSettlement propagates IdempotencyStoreError ValueRefusal ReplayedFailure unchanged.
 /// Arrange: ScriptedStorePort returning StageResumedOrReplay::SettledReplay over a validated ObservedSettlement NoEffectObserved outcome record, plus real substitute verification via seed_settled_observed_failure.
 /// Act: invoke reconcile_operator_escalation on the settled observed-failure stage key.
@@ -298,15 +295,12 @@ fn settled_replay_observed_failure_surfaces_data_only_replayed_failure() {
     let payload = single_key_payload(stage_key);
 
     // Act
-    let scripted_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    let scripted_res = poll_ready_future(reconcile_operator_escalation(
         &deps,
         params.clone(),
         payload.clone(),
-    ))
-    .output;
-    let real_res =
-        poll_future_with_telemetry(reconcile_operator_escalation(&real_deps, params, payload))
-            .output;
+    ));
+    let real_res = poll_ready_future(reconcile_operator_escalation(&real_deps, params, payload));
 
     // Assert
     assert_eq!(
@@ -324,7 +318,7 @@ fn settled_replay_observed_failure_surfaces_data_only_replayed_failure() {
     assert_eq!(port.reconcile_call_count(), 0);
 } // settled_replay_observed_failure_surfaces_data_only_replayed_failure
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-SETTLED-REPLAY-INVALID-SLOT-OR-RECEIPT
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-SETTLED-REPLAY-INVALID-SLOT-OR-RECEIPT@v3
 /// Contract: SettledReplay OutputProducts refuses non-slot-0/wrong-custody slots (SettledReplaySlotInvalid), truncated/corrupt 193-byte V1 frames (SettledReceiptDecode / IdempotencyPrimitive), and decoded receipt key or fingerprint mismatches (ReconciledReceiptInvariantViolation) without invoking reconcile_incident.
 /// Arrange: settled replays with (1) 2 output slots, (2) truncated 4-byte slot payload, (3) invalid IdempotencyScopeKind tag 0xFF, (4) mismatched idempotency_key inside valid 193-byte receipt, and (5) mismatched alert_fingerprint inside valid 193-byte receipt.
 /// Act: invoke reconcile_operator_escalation across all five corrupt settled replay fixtures.
@@ -483,12 +477,11 @@ fn settled_replay_invalid_slot_or_receipt_refuses_fail_closed() {
     let outcomes: Vec<_> = cases
         .into_iter()
         .map(|(deps, expected)| {
-            let actual = poll_future_with_telemetry(reconcile_operator_escalation(
+            let actual = poll_ready_future(reconcile_operator_escalation(
                 deps,
                 params.clone(),
                 payload.clone(),
-            ))
-            .output;
+            ));
             (actual, expected)
         })
         .collect();
@@ -503,11 +496,11 @@ fn settled_replay_invalid_slot_or_receipt_refuses_fail_closed() {
     assert_eq!(port.reconcile_call_count(), 0);
 } // settled_replay_invalid_slot_or_receipt_refuses_fail_closed
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-SETTLED-REPLAY-SUCCESS
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-SETTLED-REPLAY-SUCCESS@v3
 /// Contract: SettledReplay carrying a valid 193-byte V1 slot 0 decodes, normalizes record_disposition to DeduplicatedReplay, and returns SettledReplay without calling reconcile_incident.
 /// Arrange: substitute store seeded with a settled NewlyRecorded 193-byte V1 acknowledgement receipt for stage_key.
 /// Act: invoke reconcile_operator_escalation on SingleKey.
-/// Assert: returns Ok(SingleKey(SettledReplay)) with DeduplicatedReplay disposition, matching fencing token and timestamps, resolution_kind="settled_replay" telemetry, and zero port calls.
+/// Assert: returns Ok(SingleKey(SettledReplay)) with DeduplicatedReplay disposition, matching fencing token and timestamps, and zero port calls.
 #[test]
 fn settled_replay_success_normalizes_disposition_to_deduplicated_replay_without_port_io() {
     // Arrange
@@ -556,10 +549,7 @@ fn settled_replay_success_normalizes_disposition_to_deduplicated_replay_without_
     let payload = single_key_payload(stage_key);
 
     // Act
-    let PolledWithTelemetry {
-        output: result,
-        telemetry,
-    } = poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
+    let result = poll_ready_future(reconcile_operator_escalation(&deps, params, payload));
 
     // Assert
     match result {
@@ -586,11 +576,4 @@ fn settled_replay_success_normalizes_disposition_to_deduplicated_replay_without_
         other => panic!("expected Ok(SingleKey(SettledReplay)), got {other:?}"),
     }
     assert_eq!(port.reconcile_call_count(), 0);
-    assert_eq!(
-        telemetry
-            .last_event()
-            .and_then(|e| e.get("resolution_kind"))
-            .map(String::as_str),
-        Some("settled_replay")
-    );
 } // settled_replay_success_normalizes_disposition_to_deduplicated_replay_without_port_io

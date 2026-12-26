@@ -194,7 +194,6 @@ mod mock;
 mod mock_outcomes;
 mod receipt_frame;
 mod settlement;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -214,8 +213,6 @@ mod test_seed;
 #[cfg(test)]
 mod test_settlement_and_absent_sink;
 mod types_impl;
-
-use tracing::Instrument;
 
 use self::engine::execute_reconcile;
 
@@ -256,12 +253,12 @@ pub use self::mock::{
     mock_reconcile_operator_escalation,
 };
 
-/// Reconciles one targeted stage key or a bounded batch of lapsed `resumable` operator-escalation leases over [`idempotency_store_port::call::call_idempotency_store`] and [`crate::port::IOperatorEscalationPort::reconcile_incident`] (`XA-03@v2`, `XA-04@v3`).
+/// Reconciles one targeted stage key or a bounded batch of lapsed `resumable` operator-escalation leases over [`idempotency_store_port::call::call_idempotency_store`] and [`crate::port::IOperatorEscalationPort::reconcile_incident`] (`XA-03@v3`, `XA-04@v4`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-UNSELECTED-ESCALATION-MEMBER, BRANCH-RECONCILE-ZERO-START-TIMESTAMP
+/// // Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-UNSELECTED-ESCALATION-MEMBER@v3, BRANCH-RECONCILE-ZERO-START-TIMESTAMP@v3
 /// // Contract: reconcile_operator_escalation refuses unselected escalation members with PreEffectFailure UnselectedIdentifier and rejects zero caller start timestamps with Protocol(ZeroStartTimestamp) ahead of store or port I/O.
 /// // Arrange: empty escalation_members deps for unselected check, wired member deps with zero reconcile_started_at_unix_millis for timestamp check, and valid HostOnly UnresolvableLease params.
 /// // Act: invoke reconcile_operator_escalation on both fixtures and poll the returned Send futures.
@@ -471,22 +468,7 @@ pub fn reconcile_operator_escalation<'a>(
     payload: OperatorEscalationReconcilePayload,
 ) -> OperatorEscalationReconcileFuture<'a> {
     Box::pin(async move {
-        let reconcile_mode = payload.request.mode();
-        let expected_alert_form = params.escalation_plan_params.expected_alert_form();
-        let span = tracing::info_span!(
-            "operator_escalation_reconcile",
-            run_key_scope = payload.execution_context.run_key.scope_kind().name(),
-            run_key_issued_at_unix_millis =
-                payload.execution_context.run_key.issued_at_unix_millis(),
-            stage_namespace = params.store_plan_params.namespace().as_str(),
-            expected_alert_form = expected_alert_form.name(),
-            reconcile_mode = reconcile_mode.name(),
-            escalation_member = params.escalation_identifier.name(),
-            store_member = params.store_identifier.name(),
-        );
-
         execute_reconcile(deps, params, payload)
-            .instrument(span)
             .await
             .map_err(|boxed| *boxed)
     })

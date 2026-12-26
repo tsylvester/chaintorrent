@@ -48,10 +48,10 @@ use super::mock::{
     build_operator_escalation_reconcile_payload, build_single_escalation_reconcile_request,
 };
 use super::reconcile_operator_escalation;
-use super::test_harness::{ScriptedEscalationPort, poll_future_with_telemetry};
+use super::test_harness::{ScriptedEscalationPort, poll_ready_future};
 use super::test_seed::{make_deps, new_substitute_and_deps};
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-RETRY-ALERT-DECODE-REFUSAL
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-RETRY-ALERT-DECODE-REFUSAL@v3
 /// Contract: corrupt bytes on a form-matching retry_alert fail closed inside OperatorEscalationError MemberSource (ValueRefusal) downcastable to OperatorEscalationDeclarationError.
 /// Arrange: HostProcessUnresolvableLease alert product carrying empty 0-byte encoding.
 /// Act: invoke reconcile_operator_escalation and downcast the returned opaque member source.
@@ -97,8 +97,7 @@ fn retry_alert_decode_refusal_preserves_declaration_error_as_opaque_member_sourc
         });
 
     // Act
-    let result =
-        poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload)).output;
+    let result = poll_ready_future(reconcile_operator_escalation(&deps, params, payload));
 
     // Assert
     assert_eq!(
@@ -119,7 +118,7 @@ fn retry_alert_decode_refusal_preserves_declaration_error_as_opaque_member_sourc
     assert_eq!(port.reconcile_call_count(), 0);
 } // retry_alert_decode_refusal_preserves_declaration_error_as_opaque_member_source
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-UPSTREAM-DESCRIPTOR-CONFLICT-OR-REFUSAL
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-UPSTREAM-DESCRIPTOR-CONFLICT-OR-REFUSAL@v3
 /// Contract: projecting EscalationUpstreamDescriptorBindings from decoded alerts (including ContentCommitmentAnchor and ProtocolEscalationAnchor with replay witnesses) refuses conflicting caller bindings with ConflictingUpstreamDescriptors and post-projection composition refusals with Composition.
 /// Arrange: (1) BaseEvm protocol alert carrying ContentCommitmentAnchor (Ciphertext) and AccountIntent replay witness paired with conflicting ContentCommitmentRoot caller bindings, and (2) BaseEvm alert with AccountIntent paired with caller ClaimVoucher binding triggering ConflictingReplayWitnessForms.
 /// Act: invoke reconcile_operator_escalation on both conflicting configurations.
@@ -232,18 +231,16 @@ fn alert_upstream_descriptor_projection_refuses_conflicts_and_composition_violat
         });
 
     // Act
-    let conflict_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    let conflict_res = poll_ready_future(reconcile_operator_escalation(
         &deps,
         params.clone(),
         conflicting_root_payload,
-    ))
-    .output;
-    let witness_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    ));
+    let witness_res = poll_ready_future(reconcile_operator_escalation(
         &deps,
         params,
         conflicting_witness_payload,
-    ))
-    .output;
+    ));
 
     // Assert
     assert_eq!(
@@ -265,7 +262,7 @@ fn alert_upstream_descriptor_projection_refuses_conflicts_and_composition_violat
     );
 } // alert_upstream_descriptor_projection_refuses_conflicts_and_composition_violations
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-RETRY-ALERT-KEY-OR-DIGEST-MISMATCH
+/// Covers: XA-03@v3, XA-04@v4, BRANCH-RECONCILE-RETRY-ALERT-KEY-OR-DIGEST-MISMATCH@v3
 /// Contract: reconcile_operator_escalation refuses retry alerts whose diagnostic key diverges from stage_key, whose digest witness fails KMAC256 calculation, or whose computed digest diverges from expected_fingerprint.
 /// Arrange: (1) alert carrying distinct stage_key, (2) digest witness with empty digest_key, and (3) valid digest witness paired with a distinct expected_fingerprint.
 /// Act: invoke reconcile_operator_escalation across all three cases.
@@ -335,7 +332,7 @@ fn retry_alert_key_and_digest_witness_mismatches_fail_before_store_io() {
     assert_ne!(computed_fp, wrong_expected_fp);
 
     // Act
-    let key_mismatch_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    let key_mismatch_res = poll_ready_future(reconcile_operator_escalation(
         &deps,
         params.clone(),
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -350,9 +347,8 @@ fn retry_alert_key_and_digest_witness_mismatches_fail_before_store_io() {
             )),
             ..Default::default()
         }),
-    ))
-    .output;
-    let digest_calc_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    ));
+    let digest_calc_res = poll_ready_future(reconcile_operator_escalation(
         &deps,
         params.clone(),
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -373,9 +369,8 @@ fn retry_alert_key_and_digest_witness_mismatches_fail_before_store_io() {
             ))),
             ..Default::default()
         }),
-    ))
-    .output;
-    let fp_mismatch_res = poll_future_with_telemetry(reconcile_operator_escalation(
+    ));
+    let fp_mismatch_res = poll_ready_future(reconcile_operator_escalation(
         &deps,
         params,
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -391,8 +386,7 @@ fn retry_alert_key_and_digest_witness_mismatches_fail_before_store_io() {
             digest_witness: Some(Some(valid_witness)),
             ..Default::default()
         }),
-    ))
-    .output;
+    ));
 
     // Assert
     assert_eq!(

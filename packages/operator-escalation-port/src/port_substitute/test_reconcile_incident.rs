@@ -47,13 +47,13 @@ use super::mock::{
     build_transition_escalation_substitute_state_params,
     build_transition_escalation_substitute_state_payload,
 };
-use super::test_harness::{assert_member_error, poll_future_with_telemetry, poll_ready_future};
+use super::test_harness::{assert_member_error, poll_ready_future};
 
-/// Covers: XA-04@v2, BRANCH-RECONCILE-INCIDENT-OUTER-REFUSAL-OR-PLAN-FORM-REFUSED, BRANCH-RECONCILE-INCIDENT-RETRY-ALERT-DECODE-OR-SCOPE-REFUSED
+/// Covers: XA-04@v4, BRANCH-RECONCILE-INCIDENT-OUTER-REFUSAL-OR-PLAN-FORM-REFUSED@v3, BRANCH-RECONCILE-INCIDENT-RETRY-ALERT-DECODE-OR-SCOPE-REFUSED@v3
 /// Contract: reconcile_incident refuses outer-edge unavailable/policy states, rejects plan-mismatched retry alerts with ReceiptFormRefusal, and rejects oversized or incompatible-scope retry alerts with ValueRefusal MemberSource downcastable to OperatorEscalationDeclarationError.
 /// Arrange: substitute exercised across ChannelUnavailableBeforeEffect, SinkPolicyValueRejected, and Healthy with plan-mismatched, oversized, and incompatible-scope retry alerts.
-/// Act: invoke reconcile_incident across all five refusal conditions under telemetry capture.
-/// Assert: exact whole outer errors, refusal details, downcastable member/declaration errors, span "operator_escalation_substitute_reconcile", and oversized setting event are emitted.
+/// Act: invoke reconcile_incident across all five refusal conditions.
+/// Assert: exact whole outer errors, refusal details, and downcastable member/declaration errors are returned.
 #[test]
 fn reconcile_incident_refuses_outer_states_plan_mismatch_decode_and_scope_errors() {
     // Arrange
@@ -112,7 +112,7 @@ fn reconcile_incident_refuses_outer_states_plan_mismatch_decode_and_scope_errors
         };
 
     // Act
-    let [unavail, policy] = [
+    let [unavail_err, policy_err] = [
         OperatorEscalationSubstituteState::ChannelUnavailableBeforeEffect,
         OperatorEscalationSubstituteState::SinkPolicyValueRejected,
     ]
@@ -125,7 +125,8 @@ fn reconcile_incident_refuses_outer_states_plan_mismatch_decode_and_scope_errors
             ),
             state_payload,
         );
-        poll_future_with_telemetry(|| sub.reconcile_incident(params, probe_payload.clone()))
+        poll_ready_future(sub.reconcile_incident(params, probe_payload.clone()))
+            .expect_err("outer state refuses")
     });
     let _ = sub.transition_service_state(
         build_transition_escalation_substitute_state_params(Default::default()),
@@ -144,24 +145,21 @@ fn reconcile_incident_refuses_outer_states_plan_mismatch_decode_and_scope_errors
             ))
             .expect_err("retry alert or scope rejected")
         });
-    let oversized = poll_future_with_telemetry(|| {
-        sub.reconcile_incident(
-            params,
-            build_reconcile_incident_payload(ReconcileIncidentPayloadOverrides {
-                idempotency_key: Some(key),
-                expected_alert_fingerprint: Some(fp),
-                retry_alert: Some(Some(build_raw_operator_escalation_alert_product(
-                    form,
-                    vec![1_u8; oversized_len],
-                ))),
-                ..Default::default()
-            }),
-        )
-    });
+    let oversized_err = poll_ready_future(sub.reconcile_incident(
+        params,
+        build_reconcile_incident_payload(ReconcileIncidentPayloadOverrides {
+            idempotency_key: Some(key),
+            expected_alert_fingerprint: Some(fp),
+            retry_alert: Some(Some(build_raw_operator_escalation_alert_product(
+                form,
+                vec![1_u8; oversized_len],
+            ))),
+            ..Default::default()
+        }),
+    ))
+    .expect_err("oversized decode fails");
 
     // Assert
-    let unavail_err = unavail.output.expect_err("unavailable fails");
-    let policy_err = policy.output.expect_err("policy rejects");
     for (actual, disposition, expected_member) in [
         (
             &unavail_err,
@@ -188,13 +186,6 @@ fn reconcile_incident_refuses_outer_states_plan_mismatch_decode_and_scope_errors
             &expected_member,
         );
     }
-    assert!(
-        unavail
-            .telemetry
-            .span_names
-            .iter()
-            .any(|name| name == "operator_escalation_substitute_reconcile")
-    );
     assert_eq!(
         plan_err,
         build_operator_escalation_error(OperatorEscalationErrorConstructorParamsOverrides {
@@ -210,7 +201,6 @@ fn reconcile_incident_refuses_outer_states_plan_mismatch_decode_and_scope_errors
             ..Default::default()
         })
     );
-    let oversized_err = oversized.output.expect_err("oversized decode fails");
     for (actual, err_key, cap_override, expected_decl) in [
         (&oversized_err, key, Some(None), &expected_oversized_decl),
         (&scope_err, bad_scope_key, None, &expected_scope_decl),
@@ -229,14 +219,9 @@ fn reconcile_incident_refuses_outer_states_plan_mismatch_decode_and_scope_errors
             expected_decl,
         );
     }
-    assert!(
-        oversized
-            .telemetry
-            .has_setting_event("max_operator_escalation_alert_encoded_bytes")
-    );
 } // reconcile_incident_refuses_outer_states_plan_mismatch_decode_and_scope_errors
 
-/// Covers: XA-04@v2, BRANCH-RECONCILE-INCIDENT-SUPERSEDED-TOKEN-OR-FINGERPRINT-MISMATCH, BRANCH-RECONCILE-INCIDENT-EXISTING-REPLAY-OR-OBSERVED-FAILURE
+/// Covers: XA-04@v4, BRANCH-RECONCILE-INCIDENT-SUPERSEDED-TOKEN-OR-FINGERPRINT-MISMATCH@v3, BRANCH-RECONCILE-INCIDENT-EXISTING-REPLAY-OR-OBSERVED-FAILURE@v3
 /// Contract: reconcile_incident rejects superseded tokens with PreEffectFailure, rejects plan-form and fingerprint mismatches with ValueRefusal, replays existing recorded incidents as DeduplicatedReplay, and replays existing observed failures as ValueRefusal ReplayedFailure.
 /// Arrange: substitute with a recorded incident under token 2 and a settled observed failure under token 3.
 /// Act: probe the recorded incident with token 1 (superseded), mismatched plan form, mismatched fingerprint, and valid token 2; then probe the observed failure with valid token 3.
@@ -451,7 +436,7 @@ fn reconcile_incident_enforces_fencing_fingerprints_and_existing_record_replays(
     assert_eq!(decoded.alert_fingerprint, fp);
 } // reconcile_incident_enforces_fencing_fingerprints_and_existing_record_replays
 
-/// Covers: XA-04@v2, BRANCH-RECONCILE-INCIDENT-ABSENT-PROBE-OR-FENCED-RETRY-RECORD
+/// Covers: XA-04@v4, BRANCH-RECONCILE-INCIDENT-ABSENT-PROBE-OR-FENCED-RETRY-RECORD@v3
 /// Contract: absent sink probe returns recorded_receipt: None without mutating state, while fenced retry_alert: Some(_) commits NewlyRecorded under Healthy or surfaces Interrupted/Observed/ResponseLost/NotificationFailed states consistently.
 /// Arrange: Healthy substitute with absent keys exercised across read-only probe, Healthy fenced retry, InterruptedInFlightBeforeRecord, ObservedServiceRejectionSettled, ResponseLostAfterSinkCommit, and PostSettlementNotificationFailed.
 /// Act: invoke reconcile_incident for each case.

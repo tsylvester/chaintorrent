@@ -111,7 +111,7 @@ pub struct OperatorEscalationSubstituteSubjectFactoryConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v2, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY, BRANCH-FACTORY-PREPARE-PORT-CONTRACT-SUBJECT
+/// // Covers: XA-04@v4, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY, BRANCH-FACTORY-PREPARE-PORT-CONTRACT-SUBJECT
 /// // Contract: OperatorEscalationSubstituteSubjectFactory::try_new validates setup bounds, constructs substitutes infallibly via from_subject_factory, and prepares isolated subjects with Some(fault_controller).
 /// // Arrange: valid OperatorEscalationSubstituteSubjectFactoryConstructorParams.
 /// // Act: construct factory via try_new, construct a substitute via from_subject_factory, inspect its snapshot, and prepare a subject via prepare_port_contract_subject.

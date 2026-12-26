@@ -37,13 +37,13 @@ use super::mock::{
     build_transition_escalation_substitute_state_params,
     build_transition_escalation_substitute_state_payload,
 };
-use super::test_harness::{assert_member_error, poll_future_with_telemetry, poll_ready_future};
+use super::test_harness::{assert_member_error, poll_ready_future};
 
-/// Covers: XA-04@v2, BRANCH-ESCALATE-LIVE-LEASE-CONFLICT-OR-UNKNOWN-RESUME-KEY, BRANCH-ESCALATE-IN-FLIGHT-INTERRUPTED-OR-OVERFLOW
-/// Contract: InterruptedInFlightBeforeRecord persists a fenced in-flight lease and emits timing_policy.lease_duration_millis, concurrent attempts fail with LiveLeaseConflict, unknown ResumeByKey fails with UnknownResumeKey, and clock advance past lease_duration_millis permits monotonic FencingToken completion; lease-deadline arithmetic overflow returns PreEffectFailure.
+/// Covers: XA-04@v4, BRANCH-ESCALATE-LIVE-LEASE-CONFLICT-OR-UNKNOWN-RESUME-KEY@v3, BRANCH-ESCALATE-IN-FLIGHT-INTERRUPTED-OR-OVERFLOW@v3
+/// Contract: InterruptedInFlightBeforeRecord persists a fenced in-flight lease, concurrent attempts fail with LiveLeaseConflict, unknown ResumeByKey fails with UnknownResumeKey, and clock advance past lease_duration_millis permits monotonic FencingToken completion; lease-deadline arithmetic overflow returns PreEffectFailure.
 /// Arrange: substitute started in InterruptedInFlightBeforeRecord and a second substitute near u64::MAX for deadline overflow.
 /// Act: test unknown ResumeByKey, trigger InterruptedInFlightBeforeRecord, hit LiveLeaseConflict before lapse, advance clock past lease window, complete via Healthy ResumeByKey, and trigger lease deadline overflow.
-/// Assert: UnknownResumeKey returns whole ValueRefusal with downcastable UnknownResumeKey, interruption returns whole AmbiguousInFlightFailure with downcastable InFlightDeliveryInterrupted and lease setting event, concurrent attempt returns whole PreEffectFailure LiveLeaseConflict, post-lapse ResumeByKey emits lease setting event and commits NewlyRecorded under token 2, and overflow returns whole PreEffectFailure with downcastable LeaseDeadlineArithmeticOverflow.
+/// Assert: UnknownResumeKey returns whole ValueRefusal with downcastable UnknownResumeKey, interruption returns whole AmbiguousInFlightFailure with downcastable InFlightDeliveryInterrupted, concurrent attempt returns whole PreEffectFailure LiveLeaseConflict, post-lapse ResumeByKey commits NewlyRecorded under token 2, and overflow returns whole PreEffectFailure with downcastable LeaseDeadlineArithmeticOverflow.
 #[test]
 fn escalate_incident_handles_in_flight_leases_conflicts_lapsed_recovery_and_overflow() {
     // Arrange
@@ -89,8 +89,9 @@ fn escalate_incident_handles_in_flight_leases_conflicts_lapsed_recovery_and_over
         }),
     ))
     .expect_err("unknown key refused");
-    let interrupted =
-        poll_future_with_telemetry(|| sub.escalate_incident(params, fresh_lease_payload.clone()));
+    let interrupted_err =
+        poll_ready_future(sub.escalate_incident(params, fresh_lease_payload.clone()))
+            .expect_err("interrupted fails");
     let _ = sub.transition_service_state(
         build_transition_escalation_substitute_state_params(
             TransitionEscalationSubstituteStateParamsOverrides::default(),
@@ -112,8 +113,8 @@ fn escalate_incident_handles_in_flight_leases_conflicts_lapsed_recovery_and_over
             ),
         )
         .expect("advance past lease");
-    let recovered =
-        poll_future_with_telemetry(|| sub.escalate_incident(params, resume_lease_payload));
+    let recovered_out = poll_ready_future(sub.escalate_incident(params, resume_lease_payload))
+        .expect("post-lapse recovery succeeds");
     let overflow_err =
         poll_ready_future(overflow_sub.escalate_incident(params, fresh_lease_payload))
             .expect_err("deadline overflow refused");
@@ -137,7 +138,6 @@ fn escalate_incident_handles_in_flight_leases_conflicts_lapsed_recovery_and_over
         &expected_unknown_outer,
         &expected_unknown_member,
     );
-    let interrupted_err = interrupted.output.expect_err("interrupted fails");
     let expected_interrupted_outer =
         build_operator_escalation_error(OperatorEscalationErrorConstructorParamsOverrides {
             disposition: Some(OperatorEscalationDisposition::AmbiguousInFlightFailure),
@@ -152,11 +152,6 @@ fn escalate_incident_handles_in_flight_leases_conflicts_lapsed_recovery_and_over
         &expected_interrupted_outer,
         &OperatorEscalationSubstituteMemberError::InFlightDeliveryInterrupted,
     );
-    assert!(
-        interrupted
-            .telemetry
-            .has_setting_event("timing_policy.lease_duration_millis")
-    );
     let expected_live_conflict =
         build_operator_escalation_error(OperatorEscalationErrorConstructorParamsOverrides {
             disposition: Some(OperatorEscalationDisposition::PreEffectFailure),
@@ -167,12 +162,6 @@ fn escalate_incident_handles_in_flight_leases_conflicts_lapsed_recovery_and_over
             ..Default::default()
         });
     assert_eq!(live_conflict, expected_live_conflict);
-    let recovered_out = recovered.output.expect("post-lapse recovery succeeds");
-    assert!(
-        recovered
-            .telemetry
-            .has_setting_event("timing_policy.lease_duration_millis")
-    );
     let recovered_view = recovered_out
         .acknowledgement_receipt
         .decode_receipt(build_operator_escalation_receipt_product_receipt_params(
@@ -205,7 +194,7 @@ fn escalate_incident_handles_in_flight_leases_conflicts_lapsed_recovery_and_over
     );
 } // escalate_incident_handles_in_flight_leases_conflicts_lapsed_recovery_and_overflow
 
-/// Covers: XA-04@v2, BRANCH-ESCALATE-OBSERVED-SERVICE-REJECTION-SETTLED, BRANCH-ESCALATE-COMMIT-INCIDENT-AND-POST-COMMIT-OUTCOME, BRANCH-ESCALATE-SETTLED-REPLAY-OR-REPLAYED-FAILURE
+/// Covers: XA-04@v4, BRANCH-ESCALATE-OBSERVED-SERVICE-REJECTION-SETTLED@v3, BRANCH-ESCALATE-COMMIT-INCIDENT-AND-POST-COMMIT-OUTCOME@v3, BRANCH-ESCALATE-SETTLED-REPLAY-OR-REPLAYED-FAILURE@v3
 /// Contract: ObservedServiceRejectionSettled persists data-only ObservedSettlementOutcome and replays ReplayedFailure; ResponseLostAfterSinkCommit and PostSettlementNotificationFailed commit the incident durably while surfacing AmbiguousInFlightFailure and SettledPostEffectFailure.
 /// Arrange: substitute exercised across ObservedServiceRejectionSettled, ResponseLostAfterSinkCommit, and PostSettlementNotificationFailed with distinct keys.
 /// Act: invoke escalate_incident in each state, then transition to Healthy and replay each key via ResumeByKey.
