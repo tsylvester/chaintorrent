@@ -9,7 +9,7 @@
 //! - `PR-06`
 //!
 //! Architectural surface and owned types:
-//! - Bounds, transcript-framing, and deterministic telemetry constants:
+//! - Bounds, transcript-framing, and deterministic ratio-scale constants:
 //!   - `MAX_CAS_COMMIT_SLICE_COUNT` (`262_144`, `MAX_CAS_TARBALL_BYTE_LENGTH / CT_MERKLE_512_4K_LEAF_BYTES` = `1_073_741_824 / 4_096`, bounding untrusted `Vec<MerkleVerifiedSliceProduct>` intake on `CommitArtifact` and `ServeHit` ahead of decoding while accommodating single-leaf `4 KiB` slices up to the `1 GiB` `MAX_CAS_TARBALL_BYTE_LENGTH` ceiling from [`crate::declaration`], `1 MiB` `MAX_VERIFIED_SLICE_BYTES` chunks from [`protocol_products::merkle_commitment`], and single root-leaf `0`-byte empty tarballs).
 //!   - `MAX_CAS_EVICTION_WARNING_RECORDS` (`4_096`, bounding per-call `Vec<CasEvictionWarningRecord>` allocation inside `CasCachePolicyReport` so a single quota-eviction or commit pass cannot grow an unbounded warning vector in memory while accommodating multi-thousand-artifact LRU eviction batches).
 //!   - `CAS_PORT_FINGERPRINT_FRAME_VERSION_V1` (`1_u8`, nonzero leading transcript version tag reserving `0_u8` so zero-initialized buffers never alias a valid runtime payload-fingerprint frame).
