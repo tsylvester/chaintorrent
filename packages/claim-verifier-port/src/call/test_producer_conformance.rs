@@ -64,7 +64,7 @@ fn sample_malformed_voucher(
     Ok(tree.current())
 }
 
-/// Covers: PC-03, PC-04, PC-06, PC-07, X33, BRANCH-PRODUCER-OUTPUT-CONFORMANCE-FAILED
+/// Covers: PC-03, PC-04, PC-06@v2, PC-07, X33, BRANCH-PRODUCER-OUTPUT-CONFORMANCE-FAILED
 /// Contract: producer contract detects commit-receipt mismatch, malformed issued voucher decode failure, issued voucher metadata/TTL mismatch, queried-key filter mismatch, malformed verified voucher decode failure, and verified voucher metadata/key-admission mismatch.
 /// Arrange: six scripted ports injecting each distinct per-operation conformance fault across IssuedVoucher, QueriedKeys, and VerifiedVoucher.
 /// Act: invoke run_claim_verifier_producer_contract against each faulty scripted port.

@@ -1,9 +1,6 @@
-//! Keys-only `Debug` for [`ClaimVerifierCallDeps`] and the sole production family call entrypoint [`call_claim_verifier`] with secret-free `tracing` telemetry and move-only single-use recovery.
+//! Keys-only `Debug` for [`ClaimVerifierCallDeps`] and the sole production family call entrypoint [`call_claim_verifier`] with move-only single-use recovery.
 
 use std::fmt::{Debug, Formatter};
-use std::time::Instant;
-
-use tracing::Instrument;
 
 use crate::declaration::{ClaimVerifierIdentifier, ClaimVerifierPayload, ClaimVerifierPayloadBody};
 use crate::error::{
@@ -13,7 +10,6 @@ use crate::error::{
 use crate::port::{ClaimVerifierCallFuture, ClaimVerifierPortParams};
 
 use super::interface::{ClaimVerifierCallDeps, ClaimVerifierCallFn, ClaimVerifierCallParams};
-use super::telemetry::{HexBytes, RefusalDetailSummary, elapsed_micros};
 
 impl Debug for ClaimVerifierCallDeps {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
@@ -29,14 +25,13 @@ impl Debug for ClaimVerifierCallDeps {
 /// Dispatches exclusively over dynamically dispatchable [`crate::port::IClaimVerifierPort`] handles
 /// keyed by closed [`ClaimVerifierIdentifier`] in [`ClaimVerifierCallDeps`], recovers every
 /// unconsumed single-use input (`SingleUseWrapper` or `ClaimVoucherProduct`) by move on refusal,
-/// emits secret-free structured `tracing` span and outcome events without holding any span-entry
-/// guard across `.await`, and returns [`crate::declaration::ClaimVerifierOutput`] or
-/// [`ClaimVerifierError`] directly inside [`ClaimVerifierCallFuture`].
+/// and returns [`crate::declaration::ClaimVerifierOutput`] or [`ClaimVerifierError`] directly
+/// inside [`ClaimVerifierCallFuture`].
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, PC-04, PC-06, PC-07, XA-11, X33, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-MEMBER-DISPATCH-SUCCESS, BRANCH-CALL-MEMBER-DISPATCH-ERROR
+/// // Covers: PC-03, PC-04, PC-06@v2, PC-07, XA-11, X33, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2, BRANCH-CALL-MEMBER-DISPATCH-SUCCESS@v2, BRANCH-CALL-MEMBER-DISPATCH-ERROR@v2
 /// // Contract: ClaimVerifierCallDeps::fmt renders sorted keys only, unselected identifiers return ValueRefusal/UnselectedIdentifier with single-use move recovery, registered members dispatch directly returning ClaimVerifierOutput, and member errors propagate unchanged.
 /// // Arrange: an empty ClaimVerifierCallDeps alongside a populated ClaimVerifierCallDeps holding an in-memory IClaimVerifierPort returning Ok(QueriedKeys) for QueryKeys and Err(PreEffectFailure) with move recovery for RequestVoucher.
 /// // Act: inspect Debug on populated deps, invoke call_claim_verifier on empty deps for RequestVoucher, and invoke call_claim_verifier on populated deps for both QueryKeys and RequestVoucher.
@@ -383,101 +378,43 @@ pub fn call_claim_verifier<'a>(
     payload: ClaimVerifierPayload,
 ) -> ClaimVerifierCallFuture<'a> {
     let member_id = params.plan_params.member_id();
-    let operation_kind = params.plan_params.operation_kind();
-    let input_form = payload.input_form_descriptor();
-    let idempotency_key = payload.context.idempotency_key();
-    let span = tracing::info_span!(
-        "claim_verifier_port.call_claim_verifier",
-        scope_kind = idempotency_key.execution_scope_kind().name(),
-        issued_at_unix_millis = idempotency_key.issued_at_unix_millis(),
-        correlation_id = %HexBytes(idempotency_key.correlation_id()),
-        stage_identity_digest = %HexBytes(idempotency_key.stage_identity_digest()),
-        call_timestamp_unix_seconds = payload.context.call_timestamp_unix_seconds(),
-        member = member_id.name(),
-        operation = operation_kind.name(),
-        input_form = ?input_form,
-    );
     let member = deps.members.get(&member_id);
 
-    Box::pin(
-        async move {
-            let started_at = Instant::now();
-            match member {
-                None => {
-                    let unconsumed = match payload.body {
-                        ClaimVerifierPayloadBody::VoucherRequest(req) => {
-                            ClaimVerifierUnconsumedInput::VoucherRequest(Some(
-                                req.into_parts().raw_proof_material,
-                            ))
-                        }
-                        ClaimVerifierPayloadBody::KeyQuery(_) => {
-                            ClaimVerifierUnconsumedInput::KeyQuery
-                        }
-                        ClaimVerifierPayloadBody::VoucherVerification(verify) => {
-                            ClaimVerifierUnconsumedInput::VoucherVerification(Some(Box::new(
-                                verify.into_parts().voucher,
-                            )))
-                        }
-                    };
-                    let error =
-                        ClaimVerifierError::family_refusal(ClaimVerifierRefusalConstructorParams {
-                            member_id,
-                            unconsumed,
-                            detail: ClaimVerifierRefusalDetail::UnselectedIdentifier,
-                        });
-                    tracing::warn!(
-                        correlation_id = %HexBytes(idempotency_key.correlation_id()),
-                        stage_identity_digest = %HexBytes(idempotency_key.stage_identity_digest()),
-                        member = error.member_id().name(),
-                        operation = error.operation_kind().name(),
-                        input_form = ?input_form,
-                        disposition = error.disposition().name(),
-                        refusal_detail = %RefusalDetailSummary(error.refusal_detail()),
-                        recovery_action = error.recovery_action().name(),
-                        duration_micros = elapsed_micros(started_at),
-                        "claim_verifier family call refused: unselected identifier"
-                    );
-                    Err(error)
-                }
-                Some(port) => {
-                    let outcome = port
-                        .invoke(
-                            ClaimVerifierPortParams {
-                                plan_params: params.plan_params,
-                            },
-                            payload,
-                        )
-                        .await;
-                    match outcome {
-                        Ok(output) => {
-                            let output_form = output.output_form_descriptor();
-                            tracing::info!(
-                                member = member_id.name(),
-                                operation = output.operation_kind().name(),
-                                output_form = ?output_form,
-                                duration_micros = elapsed_micros(started_at),
-                                "claim_verifier family call succeeded"
-                            );
-                            Ok(output)
-                        }
-                        Err(error) => {
-                            tracing::warn!(
-                                member = error.member_id().name(),
-                                operation = error.operation_kind().name(),
-                                disposition = error.disposition().name(),
-                                recovery_action = error.recovery_action().name(),
-                                refusal_detail = %RefusalDetailSummary(error.refusal_detail()),
-                                duration_micros = elapsed_micros(started_at),
-                                "claim_verifier family call returned error"
-                            );
-                            Err(error)
-                        }
+    Box::pin(async move {
+        match member {
+            None => {
+                let unconsumed = match payload.body {
+                    ClaimVerifierPayloadBody::VoucherRequest(req) => {
+                        ClaimVerifierUnconsumedInput::VoucherRequest(Some(
+                            req.into_parts().raw_proof_material,
+                        ))
                     }
-                }
+                    ClaimVerifierPayloadBody::KeyQuery(_) => ClaimVerifierUnconsumedInput::KeyQuery,
+                    ClaimVerifierPayloadBody::VoucherVerification(verify) => {
+                        ClaimVerifierUnconsumedInput::VoucherVerification(Some(Box::new(
+                            verify.into_parts().voucher,
+                        )))
+                    }
+                };
+                Err(ClaimVerifierError::family_refusal(
+                    ClaimVerifierRefusalConstructorParams {
+                        member_id,
+                        unconsumed,
+                        detail: ClaimVerifierRefusalDetail::UnselectedIdentifier,
+                    },
+                ))
+            }
+            Some(port) => {
+                port.invoke(
+                    ClaimVerifierPortParams {
+                        plan_params: params.plan_params,
+                    },
+                    payload,
+                )
+                .await
             }
         }
-        .instrument(span),
-    )
+    })
 }
 
 const _: ClaimVerifierCallFn = call_claim_verifier;

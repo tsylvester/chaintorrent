@@ -1,7 +1,6 @@
-//! Reusable four-slot port-contract test runner [`run_claim_verifier_port_contract`] with `KMAC256` single-use move-recovery verification and direct `tracing` telemetry for [`super`].
+//! Reusable four-slot port-contract test runner [`run_claim_verifier_port_contract`] with `KMAC256` single-use move-recovery verification for [`super`].
 
 use std::collections::BTreeSet;
-use std::time::Instant;
 
 use boundary_wrappers::secret_wrapper::{KeyedDigest, KeyedDigestParams};
 use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
@@ -9,7 +8,6 @@ use protocol_products::intent_and_voucher_forms::{
     ClaimVoucherFormDescriptor, ClaimVoucherProduct, IntentVoucherKeyedDigestParams,
 };
 use protocol_products::key_commitment::SignatureSchemeId;
-use tracing::Instrument;
 
 use crate::call::{
     ClaimVerifierCallParams, ClaimVerifierConsumerContractDeps,
@@ -40,10 +38,6 @@ const PORT_RECOVERY_DIGEST_CUSTOMIZATION: &[u8] =
     b"chaintorrent.claim-verifier.port-contract.recovery.v1";
 const PORT_REQUEST_RECOVERY_CONTEXT: &[u8] = b"port_voucher_request";
 pub(super) const PORT_VERIFY_RECOVERY_CONTEXT: &[u8] = b"port_voucher_verification";
-
-fn elapsed_micros(started_at: Instant) -> u64 {
-    u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX)
-}
 
 pub(super) enum PreCallSingleUseFingerprint {
     VoucherRequest {
@@ -500,42 +494,7 @@ pub fn run_claim_verifier_port_contract<'a>(
     params: ClaimVerifierPortContractParams,
     payload: ClaimVerifierPortContractPayload,
 ) -> ClaimVerifierPortContractFuture<'a> {
-    let member_name = params.declaration.member_id().name();
-    let span = tracing::info_span!(
-        "claim_verifier_port.run_claim_verifier_port_contract",
-        member = member_name,
-    );
-    Box::pin(
-        async move {
-            let started_at = Instant::now();
-            let result = run_port_contract_inner(deps, params, payload).await;
-            let duration_micros = elapsed_micros(started_at);
-            match &result {
-                Ok(summary) => {
-                    tracing::info!(
-                        member = member_name,
-                        key_query_cases_verified = summary.key_query_cases_verified,
-                        round_trip_cases_verified = summary.round_trip_cases_verified,
-                        key_lifecycle_cases_verified = summary.key_lifecycle_cases_verified,
-                        outer_edge_refusal_cases_verified =
-                            summary.outer_edge_refusal_cases_verified,
-                        duration_micros = duration_micros,
-                        "claim_verifier port contract verified"
-                    );
-                }
-                Err(error) => {
-                    tracing::warn!(
-                        member = member_name,
-                        error = %error,
-                        duration_micros = duration_micros,
-                        "claim_verifier port contract failed"
-                    );
-                }
-            }
-            result
-        }
-        .instrument(span),
-    )
+    Box::pin(async move { run_port_contract_inner(deps, params, payload).await })
 }
 
 const _: ClaimVerifierPortContractFn = run_claim_verifier_port_contract;

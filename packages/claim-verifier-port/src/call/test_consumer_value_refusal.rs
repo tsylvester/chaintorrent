@@ -56,7 +56,7 @@ fn sample_malformed_voucher(
     Ok(tree.current())
 }
 
-/// Covers: PC-03, PC-04, PC-06, PC-07, XA-11, X33, BRANCH-CONSUMER-VALUE-REFUSAL-INVALID-OR-NOT-ADMITTED, BRANCH-CONSUMER-VALUE-REFUSAL-RUNTIME-FAILED, BRANCH-CONSUMER-ALL-SECTIONS-VERIFIED
+/// Covers: PC-03, PC-04, PC-06@v2, PC-07, XA-11, X33, BRANCH-CONSUMER-VALUE-REFUSAL-INVALID-OR-NOT-ADMITTED, BRANCH-CONSUMER-VALUE-REFUSAL-RUNTIME-FAILED, BRANCH-CONSUMER-ALL-SECTIONS-VERIFIED
 /// Contract: value-refusal section requires an accepted outer form descriptor, rejects unexpected success / wrong disposition / lost single-use voucher, and succeeds across malformed vouchers (arb_malformed_claim_voucher_product), revoked keys (PC-07), and explicit VoucherNonce replays (X33).
 /// Arrange: ConformingTestPort plus scripted fault ports for value-refusal section errors, and a full three-section suite exercising malformed vouchers, revoked keys, and nonce replay.
 /// Act: run_claim_verifier_consumer_contract on the four failure paths, the full conforming suite, and mock_run_claim_verifier_consumer_contract.

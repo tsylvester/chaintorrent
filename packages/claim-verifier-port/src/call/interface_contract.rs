@@ -148,7 +148,7 @@ pub type ClaimVerifierProducerContractFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, PC-06, PC-07, XA-11, X33, BRANCH-CONTRACT-SECTION-ORDER-AND-SPELLING
+/// // Covers: PC-03, PC-06@v2, PC-07, XA-11, X33, BRANCH-CONTRACT-SECTION-ORDER-AND-SPELLING
 /// // Contract: ClaimVerifierConsumerContractSection::ALL is strictly ascending under Ord and name() returns each variant's distinct snake-case spelling.
 /// // Arrange: ClaimVerifierConsumerContractSection::ALL inserted in reversed order into a BTreeSet.
 /// // Act: collect BTreeSet iteration order and map each variant via name().

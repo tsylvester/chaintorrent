@@ -30,7 +30,7 @@ use super::mock::{
 use super::test_conforming_port::ConformingTestPort;
 use super::test_harness::OpaqueTestMemberError;
 
-/// Covers: PC-03, PC-06, PC-07, XA-11, X33, BRANCH-CONTRACT-SECTION-ORDER-AND-SPELLING, BRANCH-CONTRACT-DEPS-DEBUG-KEYS-ONLY
+/// Covers: PC-03, PC-06@v2, PC-07, XA-11, X33, BRANCH-CONTRACT-SECTION-ORDER-AND-SPELLING, BRANCH-CONTRACT-DEPS-DEBUG-KEYS-ONLY
 /// Contract: ClaimVerifierConsumerContractSection::ALL is strictly ascending with exact snake-case spellings, and both contract deps Debug formatters render sorted member keys only.
 /// Arrange: ClaimVerifierConsumerContractSection::ALL and both contract deps structs populated with Attestor.
 /// Act: collect ALL into a BTreeSet, map name(), and format both deps structs via Debug.
@@ -78,7 +78,7 @@ fn contract_section_order_spelling_and_deps_debug_keys_only() {
     );
 } // contract_section_order_spelling_and_deps_debug_keys_only
 
-/// Covers: PC-06, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: PC-06@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: Display on both contract error enums renders secret-free diagnostics omitting opaque member error text, and Error::source returns Some strictly on wrapped variants and None on all leaf variants.
 /// Arrange: every variant of ClaimVerifierProducerContractError and ClaimVerifierConsumerContractError, embedding an OpaqueTestMemberError with a private sentinel string inside ClaimVerifier and UnexpectedErrorDisposition.
 /// Act: render Display and inspect Error::source() on every variant.

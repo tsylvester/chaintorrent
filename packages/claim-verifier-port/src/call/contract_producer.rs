@@ -419,7 +419,7 @@ fn verify_output_conformance(
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, PC-06, BRANCH-PRODUCER-EMPTY-CASES
+/// // Covers: PC-03, PC-06@v2, BRANCH-PRODUCER-EMPTY-CASES
 /// // Contract: run_claim_verifier_producer_contract refuses an empty cases vector with ClaimVerifierProducerContractError::EmptyCases.
 /// // Arrange: default ClaimVerifierProducerContractDeps and ClaimVerifierProducerContractParams paired with an empty cases Vec.
 /// // Act: invoke run_claim_verifier_producer_contract and poll the returned Send future once.

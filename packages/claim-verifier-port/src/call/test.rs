@@ -1,4 +1,4 @@
-//! Unit tests covering `ClaimVerifierCallDeps::fmt`, `call_claim_verifier` dispatch/refusal/error/telemetry/cancel-safety, and production mocks in [`super`].
+//! Unit tests covering `ClaimVerifierCallDeps::fmt`, `call_claim_verifier` dispatch/refusal/error/cancel-safety, and production mocks in [`super`].
 
 use std::collections::BTreeMap;
 use std::error::Error;
@@ -43,8 +43,7 @@ use super::test_fixtures::{
     build_verify_base_plan_and_payload,
 };
 use super::test_harness::{
-    DropTrackingPendingPort, OpaqueTestMemberError, ScriptedPort, capture_telemetry,
-    extract_unconsumed, poll_ready,
+    DropTrackingPendingPort, OpaqueTestMemberError, ScriptedPort, extract_unconsumed, poll_ready,
 };
 
 const DIGEST_KEY: &[u8] = b"claim-verifier-call-unit-test-key";
@@ -53,7 +52,7 @@ const DIGEST_CUSTOMIZATION: &[u8] = b"claim-verifier-call-unit-test.v1";
 fn assert_send_sync<T: Send + Sync>() {}
 fn assert_send_future<T: Send>(_future: &T) {}
 
-/// Covers: PC-06, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY
+/// Covers: PC-06@v2, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY
 /// Contract: ClaimVerifierCallDeps::fmt renders strictly the sorted ClaimVerifierIdentifier keys without formatting collaborator internals or requiring IClaimVerifierPort: Debug.
 /// Arrange: an empty ClaimVerifierCallDeps and a ClaimVerifierCallDeps holding an Attestor port.
 /// Act: format both ClaimVerifierCallDeps instances via std::fmt::Debug.
@@ -85,11 +84,11 @@ fn call_deps_debug_renders_keys_only() {
     );
 } // call_deps_debug_renders_keys_only
 
-/// Covers: PC-03, PC-06, X33, BRANCH-CALL-UNSELECTED-IDENTIFIER
-/// Contract: when deps.members omits params.plan_params.member_id(), call_claim_verifier refuses without invoking any port, recovers every single-use input intact across VoucherRequest, KeyQuery, and VoucherVerification, and emits secret-free telemetry.
+/// Covers: PC-03, PC-06@v2, X33, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
+/// Contract: when deps.members omits params.plan_params.member_id(), call_claim_verifier refuses without invoking any port and recovers every single-use input intact across VoucherRequest, KeyQuery, and VoucherVerification.
 /// Arrange: an empty ClaimVerifierCallDeps and three payloads (VoucherRequest carrying a sentinel secret, KeyQuery, and VoucherVerification carrying a BaseDualSigned voucher).
-/// Act: invoke call_claim_verifier inside capture_telemetry for each payload and inspect the returned error, recovered input KMAC256 digest, and recorded tracing span/event fields.
-/// Assert: every call equals the whole expected ClaimVerifierError (ValueRefusal, UnselectedIdentifier, SelectConfiguredMember, None source), recovers the exact pre-call single-use wrapper digest on VoucherRequest and VoucherVerification and KeyQuery on KeyQuery, and emits span/event metadata omitting the sentinel bytes.
+/// Act: invoke call_claim_verifier for each payload and inspect the returned error and recovered input KMAC256 digest.
+/// Assert: every call equals the whole expected ClaimVerifierError (ValueRefusal, UnselectedIdentifier, SelectConfiguredMember, None source), and recovers the exact pre-call single-use wrapper digest on VoucherRequest and VoucherVerification and KeyQuery on KeyQuery.
 #[test]
 fn call_claim_verifier_refuses_unselected_identifier_and_recovers_all_operations()
 -> Result<(), Box<dyn Error>> {
@@ -168,16 +167,14 @@ fn call_claim_verifier_refuses_unselected_identifier_and_recovers_all_operations
     };
 
     // Act
-    let req_capture = capture_telemetry(|| {
-        let fut = call_claim_verifier(&deps, req_params, req_payload);
-        assert_send_future(&fut);
-        poll_ready(fut)
-    });
+    let req_fut = call_claim_verifier(&deps, req_params, req_payload);
+    assert_send_future(&req_fut);
+    let req_result = poll_ready(req_fut)?;
     let query_result = poll_ready(call_claim_verifier(&deps, query_params, query_payload))?;
     let verify_result = poll_ready(call_claim_verifier(&deps, verify_params, verify_payload))?;
 
     // Assert
-    let Err(req_err) = req_capture.value? else {
+    let Err(req_err) = req_result else {
         return Err("unselected request must fail".into());
     };
     assert_eq!(req_err, expected_req_err);
@@ -215,39 +212,6 @@ fn call_claim_verifier_refuses_unselected_identifier_and_recovers_all_operations
             return Err("expected VoucherRequest(Some)".into());
         }
     }
-    let span = req_capture
-        .telemetry
-        .spans
-        .first()
-        .ok_or("call span recorded")?;
-    assert_eq!(
-        span.fields.get("member").map(String::as_str),
-        Some("attestor")
-    );
-    assert_eq!(
-        span.fields.get("operation").map(String::as_str),
-        Some("request_voucher")
-    );
-    let event = req_capture
-        .telemetry
-        .events
-        .first()
-        .ok_or("error event recorded")?;
-    assert_eq!(
-        event.fields.get("disposition").map(String::as_str),
-        Some("value_refusal")
-    );
-    assert_eq!(
-        event.fields.get("refusal_detail").map(String::as_str),
-        Some("unselected_identifier")
-    );
-    assert_eq!(
-        event.fields.get("recovery_action").map(String::as_str),
-        Some("select_configured_member")
-    );
-    assert!(event.fields.contains_key("duration_micros"));
-    let rendered_telemetry = format!("{:?}", req_capture.telemetry);
-    assert!(!rendered_telemetry.contains("SECRET_PROOF_SENTINEL_DO_NOT_LOG"));
 
     let Err(query_err) = query_result else {
         return Err("unselected query must fail".into());
@@ -298,11 +262,11 @@ fn call_claim_verifier_refuses_unselected_identifier_and_recovers_all_operations
     Ok(())
 } // call_claim_verifier_refuses_unselected_identifier_and_recovers_all_operations
 
-/// Covers: PC-03, PC-04, PC-06, PC-07, XA-11, X33, BRANCH-CALL-MEMBER-DISPATCH-SUCCESS
-/// Contract: call_claim_verifier forwards ClaimVerifierPortParams and payload unchanged to the registered IClaimVerifierPort, returns ClaimVerifierOutput directly, emits a secret-free success telemetry event, and is cancel-safe when dropped while pending.
+/// Covers: PC-03, PC-04, PC-06@v2, PC-07, XA-11, X33, BRANCH-CALL-MEMBER-DISPATCH-SUCCESS@v2
+/// Contract: call_claim_verifier forwards ClaimVerifierPortParams and payload unchanged to the registered IClaimVerifierPort, returns ClaimVerifierOutput directly, and is cancel-safe when dropped while pending.
 /// Arrange: a ConformingTestPort registered under Attestor with a RequestVoucher carrying a sentinel secret, and a DropTrackingPendingPort registered under Attestor for cancel-safety verification.
-/// Act: dispatch a RequestVoucher call through call_claim_verifier inside capture_telemetry, and drop a pending call future without polling to completion.
-/// Assert: the conforming call returns Ok(IssuedVoucher) with exposes_raw_proof_material == false, telemetry records member/operation/output_form/duration_micros with zero secret bytes, and dropping the pending future drops the inner port future immediately.
+/// Act: dispatch a RequestVoucher call through call_claim_verifier, and drop a pending call future without polling to completion.
+/// Assert: the conforming call returns Ok(IssuedVoucher) with exposes_raw_proof_material == false, and dropping the pending future drops the inner port future immediately.
 #[test]
 fn call_claim_verifier_dispatches_success_and_is_cancel_safe() -> Result<(), Box<dyn Error>> {
     // Arrange
@@ -361,14 +325,13 @@ fn call_claim_verifier_dispatches_success_and_is_cancel_safe() -> Result<(), Box
     };
 
     // Act
-    let capture = capture_telemetry(|| poll_ready(call_claim_verifier(&deps, params, payload)));
+    let output = poll_ready(call_claim_verifier(&deps, params, payload))??;
     let mut pending_fut = call_claim_verifier(&pending_deps, pending_params, pending_payload);
     let mut cx = Context::from_waker(Waker::noop());
     let poll_state = Future::poll(pending_fut.as_mut(), &mut cx);
     drop(pending_fut);
 
     // Assert
-    let output = capture.value??;
     assert_eq!(
         output.operation_kind(),
         ClaimVerifierOperationKind::RequestVoucher
@@ -381,35 +344,18 @@ fn call_claim_verifier_dispatches_success_and_is_cancel_safe() -> Result<(), Box
             return Err("expected IssuedVoucher".into());
         }
     }
-    let event = capture
-        .telemetry
-        .events
-        .first()
-        .ok_or("success event recorded")?;
-    assert_eq!(
-        event.fields.get("member").map(String::as_str),
-        Some("attestor")
-    );
-    assert_eq!(
-        event.fields.get("operation").map(String::as_str),
-        Some("request_voucher")
-    );
-    assert!(event.fields.contains_key("output_form"));
-    assert!(event.fields.contains_key("duration_micros"));
-    let rendered_telemetry = format!("{:?}", capture.telemetry);
-    assert!(!rendered_telemetry.contains("SECRET_PROOF_SENTINEL_DO_NOT_LOG"));
     assert!(matches!(poll_state, Poll::Pending));
     assert!(dropped_flag.load(Ordering::SeqCst));
     Ok(())
 } // call_claim_verifier_dispatches_success_and_is_cancel_safe
 
-/// Covers: PC-06, PC-07, XA-11, X33, BRANCH-CALL-MEMBER-DISPATCH-ERROR
-/// Contract: when a registered member returns Err(err), call_claim_verifier preserves err unchanged (disposition, opaque member source downcast, recovery action, and moved unconsumed input) and never logs opaque member error text in telemetry.
+/// Covers: PC-06@v2, PC-07, XA-11, X33, BRANCH-CALL-MEMBER-DISPATCH-ERROR@v2
+/// Contract: when a registered member returns Err(err), call_claim_verifier preserves err unchanged (disposition, opaque member source downcast, recovery action, and moved unconsumed input).
 /// Arrange: a ScriptedPort returning PreEffectFailure with an OpaqueTestMemberError holding a sentinel private_detail string and returning the unconsumed ClaimVoucherProduct by move.
-/// Act: invoke call_claim_verifier inside capture_telemetry, downcast member_source() and Error::source(), and inspect captured telemetry and into_unconsumed().
-/// Assert: outer error equals the expected PreEffectFailure ClaimVerifierError, disposition is PreEffectFailure, recovery_action is RestoreVerifierAndResubmit, member_source and Error::source downcast to OpaqueTestMemberError, voucher recovers intact by KMAC256 digest, and telemetry omits the opaque error's private_detail text.
+/// Act: invoke call_claim_verifier, downcast member_source() and Error::source(), and inspect into_unconsumed().
+/// Assert: outer error equals the expected PreEffectFailure ClaimVerifierError, disposition is PreEffectFailure, recovery_action is RestoreVerifierAndResubmit, member_source and Error::source downcast to OpaqueTestMemberError, and voucher recovers intact by KMAC256 digest.
 #[test]
-fn call_claim_verifier_preserves_member_error_and_hides_opaque_text_in_telemetry()
+fn call_claim_verifier_preserves_member_error_and_recovers_unconsumed_input()
 -> Result<(), Box<dyn Error>> {
     // Arrange
     let private_sentinel = "OPAQUE_MEMBER_INTERNAL_SECRET_STRING";
@@ -450,11 +396,10 @@ fn call_claim_verifier_preserves_member_error_and_hides_opaque_text_in_telemetry
     };
 
     // Act
-    let capture =
-        capture_telemetry(|| poll_ready(call_claim_verifier(&deps, params, verify_payload)));
+    let result = poll_ready(call_claim_verifier(&deps, params, verify_payload))?;
 
     // Assert
-    let Err(err) = capture.value? else {
+    let Err(err) = result else {
         return Err("scripted member must fail".into());
     };
     assert_eq!(err, expected_outer_err);
@@ -476,26 +421,6 @@ fn call_claim_verifier_preserves_member_error_and_hides_opaque_text_in_telemetry
             .and_then(|src| src.downcast_ref::<OpaqueTestMemberError>()),
         Some(&expected_source)
     );
-    let event = capture
-        .telemetry
-        .events
-        .first()
-        .ok_or("error event recorded")?;
-    assert_eq!(
-        event.fields.get("disposition").map(String::as_str),
-        Some("pre_effect_failure")
-    );
-    assert_eq!(
-        event.fields.get("recovery_action").map(String::as_str),
-        Some("restore_verifier_and_resubmit")
-    );
-    assert_eq!(
-        event.fields.get("refusal_detail").map(String::as_str),
-        Some("opaque_member_source")
-    );
-    assert!(event.fields.contains_key("duration_micros"));
-    let rendered_telemetry = format!("{:?}", capture.telemetry);
-    assert!(!rendered_telemetry.contains(private_sentinel));
     match err.into_unconsumed() {
         ClaimVerifierUnconsumedInput::VoucherVerification(Some(recovered)) => {
             let actual_digest = recovered.keyed_digest(IntentVoucherKeyedDigestParams {
@@ -511,9 +436,9 @@ fn call_claim_verifier_preserves_member_error_and_hides_opaque_text_in_telemetry
         }
     }
     Ok(())
-} // call_claim_verifier_preserves_member_error_and_hides_opaque_text_in_telemetry
+} // call_claim_verifier_preserves_member_error_and_recovers_unconsumed_input
 
-/// Covers: PC-03, PC-04, PC-06, PC-07, XA-11, X33
+/// Covers: PC-03, PC-04, PC-06@v2, PC-07, XA-11, X33
 /// Contract: mock_call_claim_verifier matches ClaimVerifierCallFn and returns a ready default IssuedVoucher output, and ClaimVerifierCallParams builds with plan_params defaults.
 /// Arrange: default built ClaimVerifierCallDeps, ClaimVerifierCallParams, and VoucherVerification payload.
 /// Act: coerce mock_call_claim_verifier to ClaimVerifierCallFn and poll its returned future.

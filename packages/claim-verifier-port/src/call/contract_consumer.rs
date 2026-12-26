@@ -183,7 +183,7 @@ impl PreCallSingleUseFingerprint {
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, PC-06, BRANCH-CONSUMER-EMPTY-SECTION
+/// // Covers: PC-03, PC-06@v2, BRANCH-CONSUMER-EMPTY-SECTION
 /// // Contract: run_claim_verifier_consumer_contract checks empty sections in ClaimVerifierConsumerContractSection::ALL order and returns EmptySection { section: Accepted } when accepted_cases is empty.
 /// // Arrange: default consumer contract deps/params and a payload whose accepted_cases is empty.
 /// // Act: invoke run_claim_verifier_consumer_contract and poll the returned Send future once.

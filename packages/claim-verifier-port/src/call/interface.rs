@@ -9,8 +9,7 @@ use crate::port::{ClaimVerifierCallFuture, IClaimVerifierPort};
 /// Collaborator-dependency container holding dynamically dispatchable [`IClaimVerifierPort`] handles keyed by closed [`ClaimVerifierIdentifier`] (`PC-03`, `PC-04`, `PC-06`, `PC-07`, `XA-11`, `X33`).
 ///
 /// Carries strictly the registered member map that [`super::call_claim_verifier`] dispatches to —
-/// zero concrete types, zero adapter or vendor types, zero logger/metrics adapters, and zero
-/// unused collaborators.
+/// zero concrete types, zero adapter or vendor types, and zero unused collaborators.
 ///
 /// Custom [`std::fmt::Debug`] renders strictly the sorted [`ClaimVerifierIdentifier`] keys present
 /// in `members` without requiring `Debug` on [`IClaimVerifierPort`] or exposing collaborator state.

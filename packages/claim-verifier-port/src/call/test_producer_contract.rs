@@ -47,7 +47,7 @@ use super::test_fixtures::{
 };
 use super::test_harness::{OpaqueTestMemberError, ScriptedPort, extract_unconsumed, poll_ready};
 
-/// Covers: PC-03, PC-06, BRANCH-PRODUCER-EMPTY-CASES
+/// Covers: PC-03, PC-06@v2, BRANCH-PRODUCER-EMPTY-CASES
 /// Contract: run_claim_verifier_producer_contract refuses an empty cases list with EmptyCases ahead of port dispatch.
 /// Arrange: default producer contract deps and params with an empty cases Vec.
 /// Act: invoke run_claim_verifier_producer_contract and poll the future.
@@ -71,7 +71,7 @@ fn producer_contract_refuses_empty_cases() -> Result<(), Box<dyn Error>> {
     Ok(())
 } // producer_contract_refuses_empty_cases
 
-/// Covers: PC-03, PC-06, BRANCH-PRODUCER-PLAN-MEMBER-MISMATCH, BRANCH-PRODUCER-ACCEPTANCE-REFUSED
+/// Covers: PC-03, PC-06@v2, BRANCH-PRODUCER-PLAN-MEMBER-MISMATCH, BRANCH-PRODUCER-ACCEPTANCE-REFUSED
 /// Contract: producer contract checks plan member agreement ahead of acceptance and returns AcceptanceRefused when admit_claim_verifier_composition rejects a case.
 /// Arrange: default declaration/params and a case whose plan_params selects VerifyVoucher while payload carries VoucherRequest, alongside a direct PlanMemberMismatch diagnostic check.
 /// Act: run_claim_verifier_producer_contract over the mismatched-operation case and inspect PlanMemberMismatch fields.
@@ -126,7 +126,7 @@ fn producer_contract_checks_member_match_and_refuses_acceptance_failure()
     Ok(())
 } // producer_contract_checks_member_match_and_refuses_acceptance_failure
 
-/// Covers: PC-06, BRANCH-PRODUCER-CALL-FAILED
+/// Covers: PC-06@v2, BRANCH-PRODUCER-CALL-FAILED
 /// Contract: when call_claim_verifier returns Err(error), producer contract preserves the exact ClaimVerifierError (including opaque source downcasting and unconsumed single-use input) inside ClaimVerifierProducerContractError::ClaimVerifier.
 /// Arrange: ScriptedPort returning PreEffectFailure with OpaqueTestMemberError(502) and intact unconsumed raw_proof_material.
 /// Act: invoke run_claim_verifier_producer_contract over an admitted RequestVoucher case.
@@ -264,7 +264,7 @@ fn producer_contract_refuses_output_form_mismatch() -> Result<(), Box<dyn Error>
     Ok(())
 } // producer_contract_refuses_output_form_mismatch
 
-/// Covers: PC-03, PC-04, PC-06, PC-07, XA-11, X33, BRANCH-PRODUCER-ALL-CASES-VERIFIED
+/// Covers: PC-03, PC-04, PC-06@v2, PC-07, XA-11, X33, BRANCH-PRODUCER-ALL-CASES-VERIFIED
 /// Contract: run_claim_verifier_producer_contract succeeds across BaseDualSigned and PqPureMlDsa87 RequestVoucher, filtered QueryKeys, and BaseDualSigned + PqPureMlDsa87 VerifyVoucher cases, and mock_run_claim_verifier_producer_contract matches ClaimVerifierProducerContractFn.
 /// Arrange: ConformingTestPort registered under Attestor and five conforming cases covering all three operations and both chain namespaces.
 /// Act: execute run_claim_verifier_producer_contract over all five cases and coerce mock_run_claim_verifier_producer_contract to ClaimVerifierProducerContractFn.

@@ -37,7 +37,7 @@ use super::test_conforming_port::ConformingTestPort;
 use super::test_fixtures::build_test_context;
 use super::test_harness::{OpaqueTestMemberError, ScriptedPort, extract_unconsumed, poll_ready};
 
-/// Covers: PC-03, PC-06, BRANCH-CONSUMER-EMPTY-SECTION, BRANCH-CONSUMER-ACCEPTED-FAILED
+/// Covers: PC-03, PC-06@v2, BRANCH-CONSUMER-EMPTY-SECTION, BRANCH-CONSUMER-ACCEPTED-FAILED
 /// Contract: run_claim_verifier_consumer_contract checks empty sections in ClaimVerifierConsumerContractSection::ALL order and propagates accepted-section failures wrapped in ProducerContractFailure.
 /// Arrange: payloads with empty Accepted, RefusedForm, or ValueRefusal sections, plus a full-section payload whose accepted case fails dispatch on empty call_deps.
 /// Act: invoke run_claim_verifier_consumer_contract for all four payloads.
@@ -170,7 +170,7 @@ fn consumer_contract_refuses_empty_sections_and_propagates_accepted_failure()
     Ok(())
 } // consumer_contract_refuses_empty_sections_and_propagates_accepted_failure
 
-/// Covers: PC-03, PC-06, PC-07, XA-11, BRANCH-CONSUMER-REFUSED-FORM-INVALID-OR-ADMITTED, BRANCH-CONSUMER-REFUSED-FORM-RUNTIME-FAILED
+/// Covers: PC-03, PC-06@v2, PC-07, XA-11, BRANCH-CONSUMER-REFUSED-FORM-INVALID-OR-ADMITTED, BRANCH-CONSUMER-REFUSED-FORM-RUNTIME-FAILED
 /// Contract: refused-form section fails on unexpectedly admitted forms, runtime payload form mismatch, unexpected runtime success, wrong error disposition, and lost single-use input.
 /// Arrange: ConformingTestPort for pre-dispatch checks plus scripted ports returning Ok, PreEffectFailure, or ValueRefusal with VoucherRequest(None) on the refused-form runtime call.
 /// Act: run_claim_verifier_consumer_contract over each of the five refused-form fault cases.

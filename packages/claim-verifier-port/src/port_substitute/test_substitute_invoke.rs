@@ -1,4 +1,4 @@
-//! Unit tests covering `IClaimVerifierPort::invoke` on [`ClaimVerifierPortSubstitute`] for receipt acceptance, outer-edge `PreEffectFailure`, `XA-11` TLS profile decode, `RequestVoucher` issuance/refusals, `QueryKeys` discovery/empty refusals, and `tracing` telemetry in [`super`].
+//! Unit tests covering `IClaimVerifierPort::invoke` on [`ClaimVerifierPortSubstitute`] for receipt acceptance, outer-edge `PreEffectFailure`, `XA-11` TLS profile decode, `RequestVoucher` issuance/refusals, and `QueryKeys` discovery/empty refusals in [`super`].
 
 use std::collections::BTreeSet;
 use std::error::Error;
@@ -37,9 +37,7 @@ use super::mock::{
     SubstituteRotateKeyParamsOverrides, build_claim_verifier_port_substitute,
     build_claim_verifier_port_substitute_constructor_params, build_substitute_rotate_key_params,
 };
-use super::test_harness::{
-    TEST_TIMESTAMP, build_proof_material, capture_telemetry, poll_ready, test_call_context,
-};
+use super::test_harness::{TEST_TIMESTAMP, build_proof_material, poll_ready, test_call_context};
 
 /// Covers: PC-06, PC-07, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-REFUSED
 /// Contract: invoke runs admit_claim_verifier_composition ahead of decode or state access and returns ValueRefusal with mapped ClaimVerifierRefusalDetail and intact moved single-use input.
@@ -110,10 +108,10 @@ fn invoke_refuses_receipt_acceptance_failure_with_move_recovery() -> Result<(), 
 } // invoke_refuses_receipt_acceptance_failure_with_move_recovery
 
 /// Covers: PC-06, XA-11, BRANCH-INVOKE-OUTER-EDGE-PRE-EFFECT-FAILURE
-/// Contract: every non-Healthy service_mode returns PreEffectFailure with RestoreVerifierAndResubmit, downcastable ClaimVerifierSubstituteError source, intact moved SingleUseWrapper, zero state mutation, and secret-free tracing telemetry.
+/// Contract: every non-Healthy service_mode returns PreEffectFailure with RestoreVerifierAndResubmit, downcastable ClaimVerifierSubstituteError source, intact moved SingleUseWrapper, and zero state mutation.
 /// Arrange: all four ClaimVerifierOuterEdgeRefusalKind modes mapped to their expected ClaimVerifierSubstituteError variants.
-/// Act: invoke IClaimVerifierPort::invoke inside capture_telemetry for each mode.
-/// Assert: each returns PreEffectFailure, RestoreVerifierAndResubmit, exact downcasted ClaimVerifierSubstituteError, intact proof bytes, issued_voucher_count == 0, and recorded span/event fields.
+/// Act: invoke IClaimVerifierPort::invoke for each mode.
+/// Assert: each returns PreEffectFailure, RestoreVerifierAndResubmit, exact downcasted ClaimVerifierSubstituteError, intact proof bytes, and issued_voucher_count == 0.
 #[test]
 fn invoke_returns_pre_effect_failure_across_all_outer_edge_modes() -> Result<(), Box<dyn Error>> {
     // Arrange
@@ -160,11 +158,7 @@ fn invoke_returns_pre_effect_failure_across_all_outer_edge_modes() -> Result<(),
             )),
         };
 
-        let captured = capture_telemetry(|| {
-            poll_ready(sub.invoke(ClaimVerifierPortParams { plan_params: plan }, payload))
-        });
-        let err = captured
-            .value?
+        let err = poll_ready(sub.invoke(ClaimVerifierPortParams { plan_params: plan }, payload))?
             .expect_err("outer-edge refusal mode must fail");
         let expected_err =
             ClaimVerifierError::pre_effect_failure(ClaimVerifierMemberErrorConstructorParams {
@@ -194,8 +188,6 @@ fn invoke_returns_pre_effect_failure_across_all_outer_edge_modes() -> Result<(),
             return Err("expected intact unconsumed proof".into());
         };
         assert_eq!(recovered, build_proof_material(vec![0x7E_u8; 32]));
-        assert!(!captured.telemetry.spans.is_empty());
-        assert!(!captured.telemetry.events.is_empty());
     }
     Ok(())
 } // invoke_returns_pre_effect_failure_across_all_outer_edge_modes

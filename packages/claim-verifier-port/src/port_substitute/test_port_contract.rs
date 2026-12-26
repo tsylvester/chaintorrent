@@ -53,8 +53,8 @@ use super::mock::{
 };
 use super::run_claim_verifier_port_contract;
 use super::test_harness::{
-    TEST_TIMESTAMP, capture_telemetry, chain_pq_id, chain_pq_registered_key,
-    chain_pq_request_plan_and_payload, clone_voucher_with_mutation, poll_ready, test_call_context,
+    TEST_TIMESTAMP, chain_pq_id, chain_pq_registered_key, chain_pq_request_plan_and_payload,
+    clone_voucher_with_mutation, poll_ready, test_call_context,
 };
 
 pub(super) fn sample_malformed_voucher(
@@ -387,10 +387,10 @@ pub(super) fn build_full_passing_suite() -> Result<
 }
 
 /// Covers: PC-03, PC-04, PC-06, PC-07, XA-11, X33, BRANCH-PORT-CONTRACT-ALL-SECTIONS-VERIFIED
-/// Contract: run_claim_verifier_port_contract executes all five sections end-to-end over ClaimVerifierPortSubstitute (covering Active/Rotated/Revoked/BoundSchemeAlternate discovery, BaseDualSigned and PqPureMlDsa87 round trips with exact and signature-malleated replays, rotated key lifecycle gating, and all four outer-edge PreEffectFailure modes) and emits tracing telemetry.
+/// Contract: run_claim_verifier_port_contract executes all five sections end-to-end over ClaimVerifierPortSubstitute (covering Active/Rotated/Revoked/BoundSchemeAlternate discovery, BaseDualSigned and PqPureMlDsa87 round trips with exact and signature-malleated replays, rotated key lifecycle gating, and all four outer-edge PreEffectFailure modes).
 /// Arrange: a Healthy ClaimVerifierPortSubstitute with active, rotated, revoked, BoundSchemeAlternate, and ChainPq keys plus all four outer-edge refusal substitutes.
-/// Act: invoke run_claim_verifier_port_contract inside capture_telemetry.
-/// Assert: returns Ok with exact section verified counts and emits span and completion event.
+/// Act: invoke run_claim_verifier_port_contract.
+/// Assert: returns Ok with exact section verified counts.
 #[test]
 fn port_contract_passes_all_five_sections_over_claim_verifier_port_substitute()
 -> Result<(), Box<dyn Error>> {
@@ -398,9 +398,7 @@ fn port_contract_passes_all_five_sections_over_claim_verifier_port_substitute()
     let (deps, params, payload) = build_full_passing_suite()?;
 
     // Act
-    let captured =
-        capture_telemetry(|| poll_ready(run_claim_verifier_port_contract(&deps, params, payload)));
-    let outcome = captured.value??;
+    let outcome = poll_ready(run_claim_verifier_port_contract(&deps, params, payload))??;
 
     // Assert
     assert_eq!(
@@ -417,8 +415,6 @@ fn port_contract_passes_all_five_sections_over_claim_verifier_port_substitute()
             outer_edge_refusal_cases_verified: 4,
         }
     );
-    assert!(!captured.telemetry.spans.is_empty());
-    assert!(!captured.telemetry.events.is_empty());
     Ok(())
 } // port_contract_passes_all_five_sections_over_claim_verifier_port_substitute
 

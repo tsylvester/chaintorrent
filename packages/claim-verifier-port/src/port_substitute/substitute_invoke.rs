@@ -1,12 +1,9 @@
-//! [`IClaimVerifierPort`] implementation, receipt-acceptance refusal mapping, outer-edge refusal handling, `RequestVoucher` issuance, `QueryKeys` discovery, and direct `tracing` telemetry for [`ClaimVerifierPortSubstitute`].
+//! [`IClaimVerifierPort`] implementation, receipt-acceptance refusal mapping, outer-edge refusal handling, `RequestVoucher` issuance, and `QueryKeys` discovery for [`ClaimVerifierPortSubstitute`].
 
-use std::fmt::{Display, Formatter};
 use std::sync::PoisonError;
-use std::time::Instant;
 
 use protocol_products::intent_and_voucher_forms::ClaimVoucherFormDescriptor;
 use protocol_products::key_commitment::TlsProfileDescriptorReceiptParams;
-use tracing::Instrument;
 
 use crate::acceptance::{
     ClaimVerifierAcceptanceDeps, ClaimVerifierAcceptanceParams, ClaimVerifierAcceptancePayload,
@@ -31,46 +28,9 @@ use crate::port::{
 
 use super::interface::{
     ClaimVerifierOuterEdgeRefusalKind, ClaimVerifierPortSubstitute, ClaimVerifierSubstituteError,
-    ClaimVerifierSubstituteServiceMode,
 };
 use super::substitute_request::handle_request_voucher;
 use super::substitute_verify::handle_verify_voucher;
-
-struct HexBytes<'a>(&'a [u8]);
-
-impl Display for HexBytes<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        for &byte in self.0 {
-            write!(f, "{byte:02x}")?;
-        }
-        Ok(())
-    }
-}
-
-struct RefusalDetailSummary<'a>(Option<&'a ClaimVerifierRefusalDetail>);
-
-impl Display for RefusalDetailSummary<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        match self.0 {
-            None => f.write_str("opaque_member_source"),
-            Some(ClaimVerifierRefusalDetail::UnselectedIdentifier) => {
-                f.write_str("unselected_identifier")
-            }
-            Some(ClaimVerifierRefusalDetail::ReceiptFormRefusal { slot }) => {
-                write!(f, "receipt_form_refusal:{}", slot.name())
-            }
-            Some(ClaimVerifierRefusalDetail::SlotRelationRefusal { relation }) => {
-                write!(f, "slot_relation_refusal:{}", relation.name())
-            }
-            Some(ClaimVerifierRefusalDetail::Declaration(_)) => f.write_str("declaration"),
-            Some(ClaimVerifierRefusalDetail::VoucherForms(_)) => f.write_str("voucher_forms"),
-        }
-    }
-}
-
-fn elapsed_micros(started_at: Instant) -> u64 {
-    u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX)
-}
 
 const fn pre_rpc_key_status_expectation(
     input_form: ClaimVerifierInputFormDescriptor,
@@ -308,7 +268,7 @@ fn execute_invoke_sync(
     sub: &ClaimVerifierPortSubstitute,
     params: ClaimVerifierPortParams,
     payload: ClaimVerifierPayload,
-) -> (ClaimVerifierSubstituteServiceMode, ClaimVerifierPortReturn) {
+) -> ClaimVerifierPortReturn {
     let input_form = payload.input_form_descriptor();
     let mode = sub.service_mode();
     let acceptance_deps = ClaimVerifierAcceptanceDeps {};
@@ -325,65 +285,33 @@ fn execute_invoke_sync(
         },
     ) {
         let detail = map_composition_refusal(&refusal);
-        return (
-            mode,
-            Err(ClaimVerifierError::family_refusal(
-                ClaimVerifierRefusalConstructorParams {
-                    member_id: params.plan_params.member_id(),
-                    unconsumed: extract_unconsumed(payload.body),
-                    detail,
-                },
-            )),
-        );
+        return Err(ClaimVerifierError::family_refusal(
+            ClaimVerifierRefusalConstructorParams {
+                member_id: params.plan_params.member_id(),
+                unconsumed: extract_unconsumed(payload.body),
+                detail,
+            },
+        ));
     }
 
     if let Some(outer_edge_kind) = mode.outer_edge_refusal() {
-        return (
-            mode,
-            Err(ClaimVerifierError::pre_effect_failure(
-                ClaimVerifierMemberErrorConstructorParams {
-                    member_id: params.plan_params.member_id(),
-                    unconsumed: extract_unconsumed(payload.body),
-                    source: Box::new(outer_edge_error(outer_edge_kind)),
-                },
-            )),
-        );
+        return Err(ClaimVerifierError::pre_effect_failure(
+            ClaimVerifierMemberErrorConstructorParams {
+                member_id: params.plan_params.member_id(),
+                unconsumed: extract_unconsumed(payload.body),
+                source: Box::new(outer_edge_error(outer_edge_kind)),
+            },
+        ));
     }
 
     let call_timestamp_unix_seconds = payload.context.call_timestamp_unix_seconds();
-    let result = match payload.body {
+    match payload.body {
         ClaimVerifierPayloadBody::VoucherRequest(req) => {
             handle_request_voucher(sub, &params, call_timestamp_unix_seconds, req)
         }
         ClaimVerifierPayloadBody::KeyQuery(query) => handle_query_keys(sub, &params, query),
         ClaimVerifierPayloadBody::VoucherVerification(verify) => {
             handle_verify_voucher(sub, &params, call_timestamp_unix_seconds, verify)
-        }
-    };
-    (mode, result)
-}
-
-fn emit_invoke_event(result: &ClaimVerifierPortReturn, duration_micros: u64) {
-    match result {
-        Ok(output) => {
-            let output_form = output.output_form_descriptor();
-            tracing::info!(
-                operation = output.operation_kind().name(),
-                output_form = ?output_form,
-                duration_micros = duration_micros,
-                "claim_verifier_port_substitute invoke succeeded"
-            );
-        }
-        Err(error) => {
-            tracing::warn!(
-                member = error.member_id().name(),
-                operation = error.operation_kind().name(),
-                disposition = error.disposition().name(),
-                recovery_action = error.recovery_action().name(),
-                refusal_detail = %RefusalDetailSummary(error.refusal_detail()),
-                duration_micros = duration_micros,
-                "claim_verifier_port_substitute invoke refused"
-            );
         }
     }
 }
@@ -394,28 +322,7 @@ impl IClaimVerifierPort for ClaimVerifierPortSubstitute {
         params: ClaimVerifierPortParams,
         payload: ClaimVerifierPayload,
     ) -> ClaimVerifierCallFuture<'a> {
-        let started_at = Instant::now();
-        let member_id = params.plan_params.member_id();
-        let operation_kind = params.plan_params.operation_kind();
-        let idempotency_key = payload.context.idempotency_key();
-        let (service_mode, result) = execute_invoke_sync(self, params, payload);
-        let duration_micros = elapsed_micros(started_at);
-        let span = tracing::info_span!(
-            "claim_verifier_port_substitute.invoke",
-            scope_kind = idempotency_key.execution_scope_kind().name(),
-            issued_at_unix_millis = idempotency_key.issued_at_unix_millis(),
-            correlation_id = %HexBytes(idempotency_key.correlation_id()),
-            stage_identity_digest = %HexBytes(idempotency_key.stage_identity_digest()),
-            member = member_id.name(),
-            operation = operation_kind.name(),
-            service_mode = service_mode.name(),
-        );
-        Box::pin(
-            async move {
-                emit_invoke_event(&result, duration_micros);
-                result
-            }
-            .instrument(span),
-        )
+        let result = execute_invoke_sync(self, params, payload);
+        Box::pin(async move { result })
     }
 }
