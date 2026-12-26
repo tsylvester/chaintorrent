@@ -56,7 +56,7 @@ use super::test_harness::{
     make_stage_key, poll_ready, wire_reconcile_deps,
 };
 
-/// Covers: XA-03@v3, BRANCH-RECONCILE-ENTRY-UNEXPECTED-SAGA-OR-INVALID-KEY@v3
+/// Covers: XA-03@v4, BRANCH-RECONCILE-ENTRY-UNEXPECTED-SAGA-OR-INVALID-KEY@v3
 /// Contract: `SagaRun` entries and `StageLease` entries with `SagaRun`-scoped keys are escalated without invoking `IIdentityStagePort::invoke`, and reconciliation continues cleanly to subsequent healthy lapsed leases.
 /// Arrange: scripted store returning (1) `LapsedRecordEntry::SagaRun`, (2) `LapsedRecordEntry::StageLease` with `SagaRun` key scope, and (3) one healthy `StageExecution` entry in strictly ascending key order.
 /// Act: invoke `reconcile_lapsed_identity_stage_leases`.
@@ -183,7 +183,7 @@ fn reconcile_escalates_unexpected_saga_run_and_invalid_key_scope_then_continues(
     );
 } // reconcile_escalates_unexpected_saga_run_and_invalid_key_scope_then_continues
 
-/// Covers: XA-03@v3, IW-04@v3, LC-13@v3, X33@v3, BRANCH-RECONCILE-ENTRY-CUSTODY-OR-DEDUP-POLICY-VIOLATION@v3
+/// Covers: XA-03@v4, IW-04@v3, LC-13@v3, X33@v3, BRANCH-RECONCILE-ENTRY-CUSTODY-OR-DEDUP-POLICY-VIOLATION@v3
 /// Contract: stage-lease summaries carrying `MemoryOnly` custodied slots or `X33`/`LC-13`/principal-violating deduplication metadata are escalated ahead of `IIdentityStagePort::invoke` with exact reason, capability, and recovery action.
 /// Arrange: (1) `BindIdentity` batch with a `MemoryOnly` slot entry and an `LC-13` mismatched-namespace deduplication entry, (2) `RotatePqKeyCommitment` batch with a non-`MlDsa87` signer (`PqRotationAuthorityViolation`) and a mismatched principal width (`DeduplicationMetadataMismatch`), and (3) `PurgeRevokedDeviceLocalState` with mismatched principal width.
 /// Act: invoke `reconcile_lapsed_identity_stage_leases` on all three batches.
@@ -461,7 +461,7 @@ fn reconcile_escalates_memory_only_custody_and_dedup_policy_violations_ahead_of_
     }
 } // reconcile_escalates_memory_only_custody_and_dedup_policy_violations_ahead_of_resume
 
-/// Covers: XA-03@v3, IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, LC-13@v3, X33@v3, BRANCH-RECONCILE-ENTRY-OUTPUT-MISMATCH-ESCALATION@v3
+/// Covers: XA-03@v4, IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, LC-13@v3, X33@v3, BRANCH-RECONCILE-ENTRY-OUTPUT-MISMATCH-ESCALATION@v3
 /// Contract: an emitted `IdentityStageOutput` disagreeing on `form_descriptor()` (`DescriptorOperation`), `output_form_bundle()` operation/form (`BundleOperation`), or `principal_form()` (`PrincipalForm`) is escalated with `OutputConformanceMismatch` and `InspectSettledOutcomeAndReplan`.
 /// Arrange: scripted store with three lapsed entries for `BindIdentity` (`EvmBytes20`), and scripted stage port returning (1) `RevokedDevice` output (`DescriptorOperation`), (2) `BoundIdentity` output carrying a `RevokeDevice` `output_form_bundle` (`BundleOperation`), and (3) `BoundIdentity` output carrying a `ProtocolBytes64` `output_form_bundle` (`PrincipalForm`).
 /// Act: invoke `reconcile_lapsed_identity_stage_leases`.

@@ -37,7 +37,7 @@ use super::test_harness::{
 };
 use super::validation::refuse_member_declaration_identifier_mismatch;
 
-/// Covers: XA-03@v3, IW-01@v3, BRANCH-RECONCILE-UNSELECTED-MEMBER@v3
+/// Covers: XA-03@v4, IW-01@v3, BRANCH-RECONCILE-UNSELECTED-MEMBER@v3
 /// Contract: `reconcile_lapsed_identity_stage_leases` refuses an unregistered `identity_stage_identifier` ahead of store scanning.
 /// Arrange: empty `identity_stage_members` map with valid params and payload.
 /// Act: invoke `reconcile_lapsed_identity_stage_leases`.
@@ -65,7 +65,7 @@ fn reconcile_refuses_unselected_identity_stage_member_ahead_of_store_scan() {
     );
 } // reconcile_refuses_unselected_identity_stage_member_ahead_of_store_scan
 
-/// Covers: XA-03@v3, BRANCH-RECONCILE-DECLARATION-IDENTIFIER-MISMATCH@v3
+/// Covers: XA-03@v4, BRANCH-RECONCILE-DECLARATION-IDENTIFIER-MISMATCH@v3
 /// Contract: a misregistered member entry whose static declaration identifier disagrees with its map key is refused ahead of composition admission and store scanning with `MemberDeclarationIdentifierMismatch`.
 /// Arrange: the sole current `IdentityStageIdentifier::AccountLifecycle` member plus direct invocation of the mismatch-refusal guard `refuse_member_declaration_identifier_mismatch`.
 /// Act: invoke `refuse_member_declaration_identifier_mismatch`.
@@ -93,7 +93,7 @@ fn reconcile_refuses_member_declaration_identifier_mismatch() {
     );
 } // reconcile_refuses_member_declaration_identifier_mismatch
 
-/// Covers: XA-03@v3, IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, LC-13@v3, X33@v3, BRANCH-RECONCILE-COMPOSITION-REFUSED@v3
+/// Covers: XA-03@v4, IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, LC-13@v3, X33@v3, BRANCH-RECONCILE-COMPOSITION-REFUSED@v3
 /// Contract: `reconcile_lapsed_identity_stage_leases` runs `admit_identity_stage_composition` ahead of store scanning, refusing non-`Compensable` `UpgradeCustodyInPlace` and unadmitted `MayRepeatAfterCrash` with the exact `IdentityStageCompositionRefusal` intact.
 /// Arrange: (1) an `UpgradeCustodyInPlace` declaration using `Terminal` finality instead of `Compensable`, and (2) a `BindIdentity` declaration using `MayRepeatAfterCrash` while `admit_crash_repetition` is `false`.
 /// Act: invoke `reconcile_lapsed_identity_stage_leases` on both configurations with empty scripted store/stage ports.
@@ -217,7 +217,7 @@ fn reconcile_refuses_stage_composition_failures_ahead_of_store_scan() {
     assert!(stage_port_2.recorded_calls().is_empty());
 } // reconcile_refuses_stage_composition_failures_ahead_of_store_scan
 
-/// Covers: XA-03@v3, IW-05@v3, BRANCH-RECONCILE-OPERATION-NOT-IRREVERSIBLE@v3
+/// Covers: XA-03@v4, IW-05@v3, BRANCH-RECONCILE-OPERATION-NOT-IRREVERSIBLE@v3
 /// Contract: `reconcile_lapsed_identity_stage_leases` refuses operations declared `NonIrreversible` (`CoordinateQ17gPairing` and `RecoverIdentity`) ahead of store scanning.
 /// Arrange: valid `CoordinateQ17gPairing` and `RecoverIdentity` plans paired with the default member declaration (which declares both `NonIrreversible`).
 /// Act: invoke `reconcile_lapsed_identity_stage_leases` for both operations.
@@ -293,7 +293,7 @@ fn reconcile_refuses_non_irreversible_operations_ahead_of_store_scan() {
     assert!(stage_port.recorded_calls().is_empty());
 } // reconcile_refuses_non_irreversible_operations_ahead_of_store_scan
 
-/// Covers: XA-03@v3, BRANCH-RECONCILE-INVALID-SCAN-BATCH-LIMIT@v3
+/// Covers: XA-03@v4, BRANCH-RECONCILE-INVALID-SCAN-BATCH-LIMIT@v3
 /// Contract: `reconcile_lapsed_identity_stage_leases` refuses `max_lapsed_records_per_pass` below `MIN_RECONCILE_BATCH_RECORDS` (`0`) or above `MAX_RECONCILE_BATCH_RECORDS` ahead of store scanning.
 /// Arrange: valid deps and params with `max_lapsed_records_per_pass` set to `0` and `MAX_RECONCILE_BATCH_RECORDS + 1`.
 /// Act: invoke `reconcile_lapsed_identity_stage_leases` for both out-of-bounds limits.
@@ -347,7 +347,7 @@ fn reconcile_refuses_zero_and_over_ceiling_scan_batch_limits() {
     assert!(stage_port.recorded_calls().is_empty());
 } // reconcile_refuses_zero_and_over_ceiling_scan_batch_limits
 
-/// Covers: XA-03@v3, BRANCH-RECONCILE-EXECUTION-TIMESTAMP-ZERO@v3, BRANCH-RECONCILE-RESUME-CURSOR-SCOPE-INVALID@v3
+/// Covers: XA-03@v4, BRANCH-RECONCILE-EXECUTION-TIMESTAMP-ZERO@v3, BRANCH-RECONCILE-RESUME-CURSOR-SCOPE-INVALID@v3
 /// Contract: `reconcile_lapsed_identity_stage_leases` refuses zero `call_started_at_unix_millis` ahead of cursor checks and refuses a `SagaRun` `resume_after_key` cursor ahead of store scanning.
 /// Arrange: (1) payload carrying `call_started_at_unix_millis = 0` and (2) payload carrying nonzero timestamp and `resume_after_key` with `IdempotencyScopeKind::SagaRun`.
 /// Act: invoke `reconcile_lapsed_identity_stage_leases` for both payloads.

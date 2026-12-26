@@ -5,12 +5,13 @@ use super::interface::{
 };
 
 impl IdentityStageReconcileEntryKind {
-    /// Complete ordered array of all five [`IdentityStageReconcileEntryKind`] variants in strictly ascending derived `Ord` order.
-    pub const ALL: [Self; 5] = [
+    /// Complete ordered array of all six [`IdentityStageReconcileEntryKind`] variants in strictly ascending derived `Ord` order.
+    pub const ALL: [Self; 6] = [
         Self::SettledOutput,
         Self::SettledObservedFailure,
         Self::SettledAlreadyClaimed,
         Self::DeferredLiveLeaseConflict,
+        Self::DeferredPreEffectRetry,
         Self::EscalationRequired,
     ];
 
@@ -22,14 +23,15 @@ impl IdentityStageReconcileEntryKind {
             Self::SettledObservedFailure => "settled_observed_failure",
             Self::SettledAlreadyClaimed => "settled_already_claimed",
             Self::DeferredLiveLeaseConflict => "deferred_live_lease_conflict",
+            Self::DeferredPreEffectRetry => "deferred_pre_effect_retry",
             Self::EscalationRequired => "escalation_required",
         }
     }
 }
 
 impl IdentityStageEscalationReason {
-    /// Complete ordered array of all ten [`IdentityStageEscalationReason`] variants in strictly ascending derived `Ord` order.
-    pub const ALL: [Self; 10] = [
+    /// Complete ordered array of all nine [`IdentityStageEscalationReason`] variants in strictly ascending derived `Ord` order.
+    pub const ALL: [Self; 9] = [
         Self::UnexpectedSagaRunRecord,
         Self::InvalidStageKeyScope,
         Self::MemoryOnlyCustodyViolation,
@@ -37,7 +39,6 @@ impl IdentityStageEscalationReason {
         Self::PqRotationAuthorityViolation,
         Self::OutputConformanceMismatch,
         Self::StageValueRefusal,
-        Self::PreEffectMemberFailure,
         Self::SettledPostEffectMemberFailure,
         Self::AmbiguousInFlightMemberFailure,
     ];
@@ -53,7 +54,6 @@ impl IdentityStageEscalationReason {
             Self::PqRotationAuthorityViolation => "pq_rotation_authority_violation",
             Self::OutputConformanceMismatch => "output_conformance_mismatch",
             Self::StageValueRefusal => "stage_value_refusal",
-            Self::PreEffectMemberFailure => "pre_effect_member_failure",
             Self::SettledPostEffectMemberFailure => "settled_post_effect_member_failure",
             Self::AmbiguousInFlightMemberFailure => "ambiguous_in_flight_member_failure",
         }

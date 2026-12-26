@@ -19,12 +19,14 @@ use protocol_products::key_commitment::{
 };
 
 use crate::declaration::{
-    BoundIdentityOutputOverrides, IdentityStageOutput, build_bound_identity_output,
+    BoundIdentityOutputOverrides, IdentityStageOutput, IdentityStageUnconsumedInputs,
+    build_bound_identity_output,
 };
 use crate::error::{
     IdentityStageError, IdentityStageFailedCapability, IdentityStagePostEffectMemberErrorParams,
-    IdentityStagePostEffectMemberOutcome, IdentityStageRecoveryAction,
-    IdentityStageSettledRecoveryAction, StubIdentityStageMemberError,
+    IdentityStagePostEffectMemberOutcome, IdentityStagePreEffectDisposition,
+    IdentityStagePreEffectMemberErrorParams, IdentityStagePreEffectRecoveryAction,
+    IdentityStageRecoveryAction, IdentityStageSettledRecoveryAction, StubIdentityStageMemberError,
     StubIdentityStageMemberErrorParamsOverrides, build_stub_identity_stage_member_error,
 };
 
@@ -56,11 +58,11 @@ impl Display for UnrelatedProjectionError {
 
 impl Error for UnrelatedProjectionError {}
 
-/// Covers: XA-03@v3, IW-04@v3, IW-05@v3, BRANCH-RECONCILE-ESCALATION-PROJECTIONS
-/// Contract: `IdentityStageReconcileEntryOutcome::kind` maps all five variants bijectively, and `IdentityStageEscalationCause`/`IdentityStageEscalationCandidate` expose `port_error`, `downcast_member_source_ref`, and secret-free `Display`.
-/// Arrange: all five `IdentityStageReconcileEntryOutcome` variants and all six `IdentityStageEscalationCause` variants including `PortError` holding a `StubIdentityStageMemberError` with sentinel text.
+/// Covers: XA-03@v4, IW-04@v3, IW-05@v3, BRANCH-RECONCILE-ESCALATION-PROJECTIONS@v2
+/// Contract: `IdentityStageReconcileEntryOutcome::kind` maps all six variants bijectively, and `IdentityStageEscalationCause`/`IdentityStageEscalationCandidate` expose `port_error`, `downcast_member_source_ref`, and secret-free `Display`.
+/// Arrange: all six `IdentityStageReconcileEntryOutcome` variants and all six `IdentityStageEscalationCause` variants including `PortError` holding a `StubIdentityStageMemberError` with sentinel text.
 /// Act: inspect `kind()`, `port_error()`, `downcast_member_source_ref::<StubIdentityStageMemberError>()`, `downcast_member_source_ref::<UnrelatedProjectionError>()`, and `Display`.
-/// Assert: all five entry kinds match `IdentityStageReconcileEntryKind::ALL`, `PortError` exposes the inner error and exact opaque member downcast while all non-`PortError` causes return `None`, and `Display` stays secret-free and omits opaque member error text.
+/// Assert: all six entry kinds match `IdentityStageReconcileEntryKind::ALL`, `PortError` exposes the inner error and exact opaque member downcast while all non-`PortError` causes return `None`, and `Display` stays secret-free and omits opaque member error text.
 #[test]
 fn escalation_projections_and_entry_outcome_kinds_preserve_downcast_and_secret_free_display() {
     // Arrange
@@ -132,6 +134,20 @@ fn escalation_projections_and_entry_outcome_kinds_preserve_downcast_and_secret_f
             recovery_action: IdentityStageRecoveryAction::UseExistingSettledOutput,
         },
         IdentityStageReconcileEntryOutcome::DeferredLiveLeaseConflict,
+        IdentityStageReconcileEntryOutcome::DeferredPreEffectRetry {
+            failed_capability: IdentityStageFailedCapability::IdentityBinding,
+            recovery_action: IdentityStageRecoveryAction::RetryAfterResolvingDependency,
+            error: Box::new(IdentityStageError::from_pre_effect_member_source(
+                IdentityStagePreEffectMemberErrorParams {
+                    disposition: IdentityStagePreEffectDisposition::PreEffectFailure,
+                    failed_capability: IdentityStageFailedCapability::IdentityBinding,
+                    recovery_action:
+                        IdentityStagePreEffectRecoveryAction::RetryAfterResolvingDependency,
+                    member_source: Box::new(stub_member_err.clone()),
+                    unconsumed_inputs: IdentityStageUnconsumedInputs::None,
+                },
+            )),
+        },
         IdentityStageReconcileEntryOutcome::EscalationRequired(Box::new(
             build_identity_stage_escalation_candidate(
                 IdentityStageEscalationCandidateOverrides::default(),
@@ -183,7 +199,7 @@ fn escalation_projections_and_entry_outcome_kinds_preserve_downcast_and_secret_f
     }
 } // escalation_projections_and_entry_outcome_kinds_preserve_downcast_and_secret_free_display
 
-/// Covers: XA-03@v3
+/// Covers: XA-03@v4
 /// Contract: `mock.rs` builders produce self-consistent owned structs and `mock_reconcile_lapsed_identity_stage_leases` implements `ReconcileLapsedIdentityStageLeasesFn` returning a report aligned with `params`.
 /// Arrange: default `IdentityStageReconcileDeps`, `IdentityStageReconcileParams`, `IdentityStageReconcilePayload`, entry record, and report builders.
 /// Act: invoke `mock_reconcile_lapsed_identity_stage_leases` through a `ReconcileLapsedIdentityStageLeasesFn` function pointer and poll to completion.
@@ -226,6 +242,8 @@ fn mock_builders_and_function_mock_align_with_reconcile_params() {
         params.identity_stage_plan_params.operation_kind()
     );
     assert_eq!(report.scanned_count, 0);
+    assert_eq!(report.deferred_pre_effect_retry_count, 0);
     assert_eq!(built_report.scanned_count, 1);
     assert_eq!(built_report.settled_output_count, 1);
+    assert_eq!(built_report.deferred_pre_effect_retry_count, 0);
 } // mock_builders_and_function_mock_align_with_reconcile_params

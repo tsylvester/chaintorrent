@@ -54,7 +54,7 @@ use super::test_harness::{
     poll_ready, wire_reconcile_deps,
 };
 
-/// Covers: XA-03@v3, LC-13@v3, X33@v3, BRANCH-RECONCILE-STORE-LIST-FAILED@v3
+/// Covers: XA-03@v4, LC-13@v3, X33@v3, BRANCH-RECONCILE-STORE-LIST-FAILED@v3
 /// Contract: `reconcile_lapsed_identity_stage_leases` assembles mandatory `X33`/`LC-13`/local effective filters and propagates `call_idempotency_store` failures inside `StoreListFailed` with intact opaque member-source downcasting without invoking any stage member.
 /// Arrange: (1) `RotatePqKeyCommitment` against a store returning an opaque `SampleIdempotencyMemberError`, (2) `BindIdentity` against a store returning `LeaseLapsed` observed 750ms after `call_started_at_unix_millis`, and (3) `PurgeRevokedDeviceLocalState` passing caller filter verbatim.
 /// Act: invoke `reconcile_lapsed_identity_stage_leases` for all three cases.
@@ -278,7 +278,7 @@ fn reconcile_propagates_store_list_errors_and_applies_mandatory_effective_filter
     assert!(stage_port.recorded_calls().is_empty());
 } // reconcile_propagates_store_list_errors_and_applies_mandatory_effective_filters
 
-/// Covers: XA-03@v3, BRANCH-RECONCILE-STORE-OUTPUT-PROTOCOL-VIOLATION@v3
+/// Covers: XA-03@v4, BRANCH-RECONCILE-STORE-OUTPUT-PROTOCOL-VIOLATION@v3
 /// Contract: `reconcile_lapsed_identity_stage_leases` refuses wrong table kinds, over-batch entry counts, non-ascending `StageIdempotencyKey` order, and wrong store output variants ahead of invoking any `IIdentityStagePort` member.
 /// Arrange: scripted store returning (1) `LapsedRecordsListed` with `table_kind = SagaRuns`, (2) 3 entries when `max_lapsed_records_per_pass = 2`, (3) entry key <= `resume_after_key`, and (4) two entries in descending key order; plus a `StageLeaseRenewed` output for direct `validate_store_list_output` verification.
 /// Act: invoke `reconcile_lapsed_identity_stage_leases` on the four `LapsedRecordsListed` protocol violations and invoke `validate_store_list_output` on `StageLeaseRenewed`.
@@ -473,7 +473,7 @@ fn reconcile_refuses_store_protocol_violations_ahead_of_stage_invocation() {
     assert!(stage_port.recorded_calls().is_empty());
 } // reconcile_refuses_store_protocol_violations_ahead_of_stage_invocation
 
-/// Covers: XA-03@v3, BRANCH-RECONCILE-EMPTY-BATCH@v3
+/// Covers: XA-03@v4, BRANCH-RECONCILE-EMPTY-BATCH@v4
 /// Contract: when `ListLapsedRecords` returns an empty entry batch, `reconcile_lapsed_identity_stage_leases` invokes zero stage members and returns an empty `IdentityStageReconcileReport` preserving `observed_at_unix_millis` and `next_cursor`.
 /// Arrange: scripted store returning two empty `LapsedRecordsListedResponse` batches (`next_cursor: None` and `next_cursor: Some(cursor)`), observed 250ms after `call_started_at_unix_millis`.
 /// Act: invoke `reconcile_lapsed_identity_stage_leases` for both responses.

@@ -50,6 +50,9 @@ impl IdentityStageReconcileEntryOutcome {
             Self::DeferredLiveLeaseConflict => {
                 IdentityStageReconcileEntryKind::DeferredLiveLeaseConflict
             }
+            Self::DeferredPreEffectRetry { .. } => {
+                IdentityStageReconcileEntryKind::DeferredPreEffectRetry
+            }
             Self::EscalationRequired(_) => IdentityStageReconcileEntryKind::EscalationRequired,
         }
     }

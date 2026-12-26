@@ -358,7 +358,8 @@ pub(super) fn expect_escalation(
         other @ (super::interface::IdentityStageReconcileEntryOutcome::SettledOutput(_)
         | super::interface::IdentityStageReconcileEntryOutcome::SettledObservedFailure { .. }
         | super::interface::IdentityStageReconcileEntryOutcome::SettledAlreadyClaimed { .. }
-        | super::interface::IdentityStageReconcileEntryOutcome::DeferredLiveLeaseConflict) => {
+        | super::interface::IdentityStageReconcileEntryOutcome::DeferredLiveLeaseConflict
+        | super::interface::IdentityStageReconcileEntryOutcome::DeferredPreEffectRetry { .. }) => {
             panic!("expected EscalationRequired outcome, got {other:?}")
         }
     }

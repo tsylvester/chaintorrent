@@ -41,6 +41,7 @@ struct ReconcilePassCounters {
     settled_observed_failure_count: usize,
     settled_already_claimed_count: usize,
     deferred_live_lease_count: usize,
+    deferred_pre_effect_retry_count: usize,
     escalated_count: usize,
 }
 
@@ -51,6 +52,7 @@ impl ReconcilePassCounters {
             settled_observed_failure_count: 0,
             settled_already_claimed_count: 0,
             deferred_live_lease_count: 0,
+            deferred_pre_effect_retry_count: 0,
             escalated_count: 0,
         }
     }
@@ -249,11 +251,24 @@ async fn reconcile_single_entry(
             )
             | None => {
                 let reason = match error.disposition() {
+                    IdentityStageDisposition::PreEffectFailure => {
+                        let failed_capability = error.failed_capability();
+                        let recovery_action = error.recovery_action();
+                        counters.deferred_pre_effect_retry_count =
+                            counters.deferred_pre_effect_retry_count.saturating_add(1);
+                        return IdentityStageReconcileEntryRecord {
+                            stage_key,
+                            lapsed_fencing_token,
+                            lease_expires_at_unix_millis,
+                            outcome: IdentityStageReconcileEntryOutcome::DeferredPreEffectRetry {
+                                failed_capability,
+                                recovery_action,
+                                error: Box::new(error),
+                            },
+                        };
+                    }
                     IdentityStageDisposition::ValueRefusal => {
                         IdentityStageEscalationReason::StageValueRefusal
-                    }
-                    IdentityStageDisposition::PreEffectFailure => {
-                        IdentityStageEscalationReason::PreEffectMemberFailure
                     }
                     IdentityStageDisposition::SettledPostEffectFailure => {
                         IdentityStageEscalationReason::SettledPostEffectMemberFailure
@@ -432,6 +447,7 @@ pub(super) async fn execute_reconcile_lapsed_identity_stage_leases(
             settled_observed_failure_count: 0,
             settled_already_claimed_count: 0,
             deferred_live_lease_count: 0,
+            deferred_pre_effect_retry_count: 0,
             escalated_count: 0,
             next_cursor,
             entries: Vec::new(),
@@ -465,6 +481,7 @@ pub(super) async fn execute_reconcile_lapsed_identity_stage_leases(
         settled_observed_failure_count: counters.settled_observed_failure_count,
         settled_already_claimed_count: counters.settled_already_claimed_count,
         deferred_live_lease_count: counters.deferred_live_lease_count,
+        deferred_pre_effect_retry_count: counters.deferred_pre_effect_retry_count,
         escalated_count: counters.escalated_count,
         next_cursor,
         entries,

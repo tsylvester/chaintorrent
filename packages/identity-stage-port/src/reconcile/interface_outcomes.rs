@@ -64,7 +64,7 @@ pub enum IdentityStageEscalationCause {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v3, IW-04@v3, IW-05@v3, BRANCH-RECONCILE-ESCALATION-PROJECTIONS
+/// // Covers: XA-03@v4, IW-04@v3, IW-05@v3, BRANCH-RECONCILE-ESCALATION-PROJECTIONS@v2
 /// // Contract: IdentityStageEscalationCandidate delegates downcast_member_source_ref to its IdentityStageEscalationCause::PortError while keeping Display secret-free.
 /// // Arrange: an IdentityStageEscalationCandidate wrapping an IdentityStageError with a local opaque member error carrying a private sentinel.
 /// // Act: read port_error(), downcast the member source via downcast_member_source_ref, and format cause via Display.
@@ -179,6 +179,15 @@ pub enum IdentityStageReconcileEntryOutcome {
     },
     /// Active holder currently owns a live lease under a newer monotonic fencing token.
     DeferredLiveLeaseConflict,
+    /// Resumed stage failed before any irreversible effect entered in-flight store custody and is deferred for retry without escalation.
+    DeferredPreEffectRetry {
+        /// Closed [`IdentityStageFailedCapability`] naming the failed responsibility.
+        failed_capability: IdentityStageFailedCapability,
+        /// Closed safe [`IdentityStageRecoveryAction`] accompanying the pre-effect deferral.
+        recovery_action: IdentityStageRecoveryAction,
+        /// Preserved [`IdentityStageError`] retaining opaque member-source downcasting.
+        error: Box<IdentityStageError>,
+    },
     /// Record could not be resolved cleanly and is surfaced for operator escalation.
     EscalationRequired(Box<IdentityStageEscalationCandidate>),
 }
@@ -221,6 +230,8 @@ pub struct IdentityStageReconcileReport {
     pub settled_already_claimed_count: usize,
     /// Count of entries classified as `DeferredLiveLeaseConflict`.
     pub deferred_live_lease_count: usize,
+    /// Count of entries classified as `DeferredPreEffectRetry`.
+    pub deferred_pre_effect_retry_count: usize,
     /// Count of entries classified as `EscalationRequired`.
     pub escalated_count: usize,
     /// Pagination cursor preserved verbatim from `LapsedRecordsListedResponse::next_cursor`.
@@ -234,7 +245,7 @@ pub struct IdentityStageReconcileReport {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v3, IW-04@v3, BRANCH-RECONCILE-ERROR-KIND-DISPLAY-AND-SOURCE
+/// // Covers: XA-03@v4, IW-04@v3, BRANCH-RECONCILE-ERROR-KIND-DISPLAY-AND-SOURCE
 /// // Contract: IdentityStageReconcileError projects kind(), delegates Error::source and downcast_store_member_source_ref on StoreListFailed, and keeps Display secret-free.
 /// // Arrange: a StoreListFailed error wrapping an IdempotencyStoreError with a local opaque store member error carrying a private sentinel.
 /// // Act: inspect kind(), Error::source(), downcast_store_member_source_ref, and Display.

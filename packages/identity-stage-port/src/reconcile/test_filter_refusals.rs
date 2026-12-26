@@ -27,7 +27,7 @@ use super::test_harness::{
     ScriptedIdentityStagePort, ScriptedStorePort, poll_ready, wire_reconcile_deps,
 };
 
-/// Covers: XA-03@v3, IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, LC-13@v3, X33@v3, BRANCH-RECONCILE-INVALID-RECORD-FILTER@v3
+/// Covers: XA-03@v4, IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, LC-13@v3, X33@v3, BRANCH-RECONCILE-INVALID-RECORD-FILTER@v3
 /// Contract: `reconcile_lapsed_identity_stage_leases` refuses every policy-conflicting caller `LapsedRecordFilter` across `MemoryOnly` custody, principal width, `X33` `RotatePqKeyCommitment` guards, and `LC-13` `ChainIntent` guards ahead of store scanning.
 /// Arrange: table of all 8 `IdentityStageReconcileFilterRefusal` cases spanning `BindIdentity` (`Evm`/`eip155`) and `RotatePqKeyCommitment` (`ChainPq`/`chainpq`).
 /// Act: invoke `reconcile_lapsed_identity_stage_leases` for each conflicting filter case.

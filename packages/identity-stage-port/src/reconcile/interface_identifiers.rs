@@ -20,7 +20,7 @@ pub const MAX_RECONCILE_BATCH_RECORDS: u16 = MAX_SCAN_BATCH_RECORDS;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v3, BRANCH-RECONCILE-CLOSED-SET-ORDER, BRANCH-RECONCILE-IDENTIFIER-SPELLING
+/// // Covers: XA-03@v4, BRANCH-RECONCILE-CLOSED-SET-ORDER@v2, BRANCH-RECONCILE-IDENTIFIER-SPELLING@v2
 /// // Contract: IdentityStageReconcileEntryKind::ALL is strictly ascending under Ord matching BTreeSet iteration and maps every variant to its canonical snake-case spelling.
 /// // Arrange: IdentityStageReconcileEntryKind::ALL in reversed order.
 /// // Act: collect into a BTreeSet and project name() on every variant.
@@ -39,6 +39,10 @@ pub const MAX_RECONCILE_BATCH_RECORDS: u16 = MAX_SCAN_BATCH_RECORDS;
 /// assert_eq!(sorted, IdentityStageReconcileEntryKind::ALL);
 /// assert_eq!(IdentityStageReconcileEntryKind::SettledOutput.name(), "settled_output");
 /// assert_eq!(
+///     IdentityStageReconcileEntryKind::DeferredPreEffectRetry.name(),
+///     "deferred_pre_effect_retry"
+/// );
+/// assert_eq!(
 ///     IdentityStageReconcileEntryKind::EscalationRequired.name(),
 ///     "escalation_required"
 /// );
@@ -53,6 +57,8 @@ pub enum IdentityStageReconcileEntryKind {
     SettledAlreadyClaimed,
     /// Concurrent holder holds a live lease under a newer monotonic fencing token (`"deferred_live_lease_conflict"`).
     DeferredLiveLeaseConflict,
+    /// Resumed stage failed before any irreversible effect entered in-flight store custody and is deferred for retry (`"deferred_pre_effect_retry"`).
+    DeferredPreEffectRetry,
     /// Entry could not be resolved cleanly and requires operator escalation (`"escalation_required"`).
     EscalationRequired,
 }
@@ -74,8 +80,6 @@ pub enum IdentityStageEscalationReason {
     OutputConformanceMismatch,
     /// Stage member returned an unresolvable `ValueRefusal` error during key-only resume (`"stage_value_refusal"`).
     StageValueRefusal,
-    /// Stage member returned a `PreEffectFailure` error during key-only resume (`"pre_effect_member_failure"`).
-    PreEffectMemberFailure,
     /// Stage member returned a `SettledPostEffectFailure` error during key-only resume (`"settled_post_effect_member_failure"`).
     SettledPostEffectMemberFailure,
     /// Stage member returned an `AmbiguousInFlightFailure` error during key-only resume (`"ambiguous_in_flight_member_failure"`).

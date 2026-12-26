@@ -325,6 +325,8 @@ pub struct IdentityStageReconcileReportOverrides {
     pub settled_already_claimed_count: Option<usize>,
     /// Optional replacement `deferred_live_lease_count`.
     pub deferred_live_lease_count: Option<usize>,
+    /// Optional replacement `deferred_pre_effect_retry_count`.
+    pub deferred_pre_effect_retry_count: Option<usize>,
     /// Optional replacement `escalated_count`.
     pub escalated_count: Option<usize>,
     /// Optional explicit `Option<StageIdempotencyKey>` `next_cursor`.
@@ -343,6 +345,7 @@ pub fn build_identity_stage_reconcile_report(
     let mut derived_settled_observed = 0_usize;
     let mut derived_settled_claimed = 0_usize;
     let mut derived_deferred = 0_usize;
+    let mut derived_deferred_pre_effect_retry = 0_usize;
     let mut derived_escalated = 0_usize;
     for entry in &entries {
         match &entry.outcome {
@@ -357,6 +360,10 @@ pub fn build_identity_stage_reconcile_report(
             }
             IdentityStageReconcileEntryOutcome::DeferredLiveLeaseConflict => {
                 derived_deferred = derived_deferred.saturating_add(1);
+            }
+            IdentityStageReconcileEntryOutcome::DeferredPreEffectRetry { .. } => {
+                derived_deferred_pre_effect_retry =
+                    derived_deferred_pre_effect_retry.saturating_add(1);
             }
             IdentityStageReconcileEntryOutcome::EscalationRequired(_) => {
                 derived_escalated = derived_escalated.saturating_add(1);
@@ -395,6 +402,9 @@ pub fn build_identity_stage_reconcile_report(
         deferred_live_lease_count: overrides
             .deferred_live_lease_count
             .unwrap_or(derived_deferred),
+        deferred_pre_effect_retry_count: overrides
+            .deferred_pre_effect_retry_count
+            .unwrap_or(derived_deferred_pre_effect_retry),
         escalated_count: overrides.escalated_count.unwrap_or(derived_escalated),
         next_cursor: overrides.next_cursor.unwrap_or(None),
         entries,

@@ -54,7 +54,7 @@ use super::test_harness::{
     seed_in_flight_stage_lease, wire_reconcile_deps,
 };
 
-/// Covers: XA-03@v3, IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, LC-13@v3, X33@v3, BRANCH-RECONCILE-ENTRY-SETTLED-OUTPUT@v3, BRANCH-RECONCILE-BATCH-COMPLETE@v3
+/// Covers: XA-03@v4, IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, LC-13@v3, X33@v3, BRANCH-RECONCILE-ENTRY-SETTLED-OUTPUT@v3, BRANCH-RECONCILE-BATCH-COMPLETE@v4
 /// Contract: `reconcile_lapsed_identity_stage_leases` reconciles lapsed leases via `IdempotencyStorePortSubstitute` and key-only `ResumeByKey` across `RegisterEnvelopeKeys`, `RotatePqKeyCommitment` (`X33`), `RevokeDevice` (`LC-13`), `PurgeRevokedDeviceLocalState` (`EC-04`, `Terminal`), `UpgradeCustodyInPlace` (`IW-02`/`IW-04`, `Compensable`), and `RotateAuthority` (`IW-06`).
 /// Arrange: stateful `IdempotencyStorePortSubstitute` with one lapsed lease per operation category advanced past lease expiry via virtual clock.
 /// Act: invoke `reconcile_lapsed_identity_stage_leases` for each operation with matching conformant outputs.
