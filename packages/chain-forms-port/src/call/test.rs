@@ -61,7 +61,7 @@ use super::mock::{
 };
 use super::test_fixture::{ReferenceTestChainFormsPort, TestPortFaultMode};
 
-/// Covers: CR-09@v2, LC-13@v2, BRANCH-CALL-UNSELECTED-MEMBER-IDENTIFIER
+/// Covers: CR-09@v4, LC-13@v4, BRANCH-CALL-UNSELECTED-MEMBER-IDENTIFIER@v3
 /// Contract: when deps.members holds only Evm and call_chain_forms targets Pq, it refuses with PreEffectFailure, Unbound member context, UnselectedIdentifier { identifier: Pq }, and recovers both unconsumed move-only single-use attachments by move.
 /// Arrange: ChainFormsCallDeps registering only Evm, Pq EncodeUnsignedIntentTranscript params, and a Fresh payload carrying both a DeploymentId SingleUseWrapper and a PqPureMlDsa87 ClaimVoucherProduct.
 /// Act: invoke call_chain_forms for ChainFormsIdentifier::Pq.
@@ -169,7 +169,7 @@ fn call_chain_forms_refuses_unselected_member_and_recovers_single_use_inputs() {
     assert_eq!(recovered.len(), 2);
 } // call_chain_forms_refuses_unselected_member_and_recovers_single_use_inputs
 
-/// Covers: CR-09@v2, LC-13@v2, BRANCH-CALL-STATELESS-RESUME-BY-KEY-REFUSED
+/// Covers: CR-09@v4, LC-13@v4, BRANCH-CALL-STATELESS-RESUME-BY-KEY-REFUSED@v3
 /// Contract: when a registered PureStatelessTransform member receives ChainFormsInvocationEnvelope::ResumeByKey, call_chain_forms refuses fail-closed with PreEffectFailure, Selected(identifier), Bound(stage_key), KeyPayloadMismatch, and zero unconsumed single-use inputs.
 /// Arrange: ChainFormsCallDeps registering a Pq member configured with TestPortFaultMode::WrongErrorDisposition (which returns SettledPostEffectFailure if reached), Pq DerivePrincipal params, and a ResumeByKey payload.
 /// Act: invoke call_chain_forms with ResumeByKey.
@@ -214,7 +214,7 @@ fn call_chain_forms_refuses_stateless_resume_by_key_before_member_dispatch() {
     assert_eq!(actual_error, expected_error);
 } // call_chain_forms_refuses_stateless_resume_by_key_before_member_dispatch
 
-/// Covers: CR-09@v2, LC-13@v2, BRANCH-CALL-OPERATION-OR-SLOT-DESCRIPTOR-MISMATCH@v2
+/// Covers: CR-09@v4, LC-13@v4, BRANCH-CALL-OPERATION-OR-SLOT-DESCRIPTOR-MISMATCH@v4
 /// Contract: when Fresh(input) disagrees with operation_params in outer variant, missing RotationGuardedMlDsa87 attachment on RotatePqKeyCommitment, mismatched SignedIntentFormDescriptor on ExtractSignedIntentTranscript, or mismatched registry_contract / registrant_pq_key_commitment on RecipientPopRegistration, call_chain_forms fails with ValueRefusal, ReceiptFormRefusal naming the leading mismatched ChainFormsInputSlot, and recovers all single-use inputs by move.
 /// Arrange: registered Evm compliant member and Pq member configured with TestPortFaultMode::WrongErrorDisposition (which returns SettledPostEffectFailure if reached), (1) Pq ExtractSignedIntentTranscript params paired with an EvmEip712 SignedIntentProduct, (2) Pq RotatePqKeyCommitment unsigned-intent params paired with an Unattached PqKeyCommitment slot and an unexpected ClaimVoucherProduct, (3) Evm RecipientPopRegistration params paired with a 64-byte ProtocolBytes64 registry_contract, and (4) Evm RecipientPopRegistration params paired with a RotationGuardedMlDsa87 registrant_pq_key_commitment.
 /// Act: invoke call_chain_forms on all four mismatched Fresh payloads.

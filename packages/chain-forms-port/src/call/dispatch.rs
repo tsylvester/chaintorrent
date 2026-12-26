@@ -1,7 +1,6 @@
 //! Pre-decode slot-descriptor inspection, exhaustive [`crate::acceptance::ChainFormsCompositionRefusal`] slot attribution, move-only single-use pre-effect recovery, [`ChainFormsCallDeps`] `Debug` formatting, and [`call_chain_forms`] dispatch for [`super`].
 
 use std::fmt::{Debug, Formatter};
-use std::time::Instant;
 
 use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 
@@ -130,47 +129,6 @@ fn build_receipt_refusal_error(
     })
 }
 
-fn record_call_outcome(started_at: Instant, result: &ChainFormsPortReturn) {
-    let duration_us = u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX);
-    match result {
-        Ok(output) => {
-            let output_form = match output {
-                ChainFormsOutput::DerivePrincipal(o) => o.identity_form.name(),
-                ChainFormsOutput::EncodeStatementTranscript(o) => o.transcript_form.name(),
-                ChainFormsOutput::EncodeUnsignedIntentTranscript(o) => {
-                    o.intent_transcript_form.name()
-                }
-                ChainFormsOutput::AssembleSignedIntent(o) => o.signed_intent_form.name(),
-                ChainFormsOutput::ExtractSignedIntentTranscript(o) => {
-                    o.intent_transcript_form.name()
-                }
-            };
-            tracing::info!(duration_us, output_form, "chain_forms_call_succeeded");
-        }
-        Err(err) => {
-            let disposition = err.disposition().name();
-            match err.refusal_detail() {
-                Some(detail) => {
-                    tracing::warn!(
-                        duration_us,
-                        disposition,
-                        refusal_detail = %detail,
-                        "chain_forms_call_refused"
-                    );
-                }
-                None => {
-                    tracing::warn!(
-                        duration_us,
-                        disposition,
-                        refusal_detail = "member_source",
-                        "chain_forms_call_member_failed"
-                    );
-                }
-            }
-        }
-    }
-}
-
 /// Primary `chain-forms-port` family call entrypoint enforcing member selection, stateless `ResumeByKey` refusal, borrow-only pre-decode slot-form verification, and pre-decode [`accept_chain_forms`] acceptance before synchronous `dyn IChainFormsPort` dispatch (`CR-09`, `LC-13`).
 pub fn call_chain_forms(
     deps: &ChainFormsCallDeps,
@@ -178,20 +136,13 @@ pub fn call_chain_forms(
     payload: ChainFormsCallPayload,
 ) -> ChainFormsPortReturn {
     let operation = operation_kind_for_params(&params.operation_params);
-    let stage_key = payload.idempotency_key;
-    let span = tracing::info_span!(
-        "call_chain_forms",
-        run_key = ?stage_key.correlation_id(),
-        stage_identifier = ?stage_key.stage_identity_digest(),
-        member_identifier = params.identifier.name(),
-        operation = operation.name(),
-    );
-    let _entered = span.enter();
-    let started_at = Instant::now();
-
-    let result = dispatch_chain_forms_inner(deps, params, stage_key, payload.envelope, operation);
-    record_call_outcome(started_at, &result);
-    result
+    dispatch_chain_forms_inner(
+        deps,
+        params,
+        payload.idempotency_key,
+        payload.envelope,
+        operation,
+    )
 }
 
 fn dispatch_chain_forms_inner(

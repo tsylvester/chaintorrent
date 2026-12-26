@@ -54,7 +54,7 @@ use super::mock::{
 use super::run_chain_forms_producer_contract;
 use super::test_fixture::{ReferenceTestChainFormsPort, TestPortFaultMode};
 
-/// Covers: CR-09@v2, LC-13@v2, BRANCH-PRODUCER-CONTRACT-INVALID-DECLARATION-OR-PARAMS
+/// Covers: CR-09@v4, LC-13@v4, BRANCH-PRODUCER-CONTRACT-INVALID-DECLARATION-OR-PARAMS
 /// Contract: run_chain_forms_producer_contract fails closed with InvalidMemberDeclaration when params.declaration.validate() fails, and fails closed with ZeroProptestCases when params.proptest_cases == 0.
 /// Arrange: compliant Evm member, one tampered Evm declaration carrying PqWords512, and one valid Evm declaration with proptest_cases == 0.
 /// Act: invoke run_chain_forms_producer_contract on both parameter sets.
@@ -119,7 +119,7 @@ fn producer_contract_refuses_invalid_declaration_and_zero_proptest_cases() {
     );
 } // producer_contract_refuses_invalid_declaration_and_zero_proptest_cases
 
-/// Covers: CR-09@v2, LC-13@v2, BRANCH-PRODUCER-CONTRACT-ACCEPTED-INPUT-REFUSED@v2, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-OR-CUSTODY-VIOLATION
+/// Covers: CR-09@v4, LC-13@v4, BRANCH-PRODUCER-CONTRACT-ACCEPTED-INPUT-REFUSED@v2, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-OR-CUSTODY-VIOLATION
 /// Contract: run_chain_forms_producer_contract detects AcceptedInputRefused when a member refuses an accepted input, and detects EmittedDescriptorMismatch, ReceiptConformanceFailed, SingleUseAttachmentLostOrMutated, and NonDeterministicOutputOrTxid across faulty member outputs.
 /// Arrange: five faulty Pq ReferenceTestChainFormsPort instances (MemberFailure, WrongOutputDescriptor, ReceiptDecodeFailure, DropSingleUseAttachment with a persisted RegisterDeployment regression fixture carrying a 65-byte DeploymentId SingleUseWrapper, and NonDeterministicOutput).
 /// Act: invoke run_chain_forms_producer_contract with proptest_cases = 1 on each faulty member.
@@ -342,7 +342,7 @@ fn producer_contract_detects_refusals_descriptor_mismatches_receipt_failures_cus
     );
 } // producer_contract_detects_refusals_descriptor_mismatches_receipt_failures_custody_loss_and_nondeterminism
 
-/// Covers: CR-09@v2, LC-13@v2, BRANCH-PRODUCER-CONTRACT-SUCCESS@v2
+/// Covers: CR-09@v4, LC-13@v4, BRANCH-PRODUCER-CONTRACT-SUCCESS@v2
 /// Contract: when declaration validates and proptest_cases >= 1, run_chain_forms_producer_contract replays persisted regression fixtures before cross-product-consistent seeded multi-sample verification across all accepted forms for both Evm and Pq and returns ChainFormsProducerContractSuccessReturn with checked cases_verified.
 /// Arrange: compliant Evm and Pq ReferenceTestChainFormsPort instances (enforcing cross-product compatibility-statement, IC-09 admitted hash-card/release-set, RecipientPop registry_contract/pq_anchor, and ClaimEscrow chain_id invariants), persisted regression fixtures (including repeated checks), and proptest_cases = 8.
 /// Act: invoke run_chain_forms_producer_contract for EVM_CHAIN_FORMS_DECLARATION and PQ_CHAIN_FORMS_DECLARATION.

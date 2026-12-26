@@ -55,7 +55,7 @@ use super::mock::{
 };
 use super::test_fixture::ReferenceTestChainFormsPort;
 
-/// Covers: CR-09@v2, BRANCH-DEPS-DEBUG-IDENTIFIER-SUMMARY
+/// Covers: CR-09@v4, BRANCH-DEPS-DEBUG-IDENTIFIER-SUMMARY
 /// Contract: formatting ChainFormsCallDeps, ChainFormsProducerContractDeps, and ChainFormsConsumerContractDeps via std::fmt::Debug renders deterministic secret-free identifier names and opaque member-handle presence without requiring Debug on dyn IChainFormsPort.
 /// Arrange: ChainFormsCallDeps registering Pq and Evm, ChainFormsProducerContractDeps, and ChainFormsConsumerContractDeps.
 /// Act: format all three Deps values with {:?}.
@@ -98,7 +98,7 @@ fn deps_debug_renders_registered_identifier_names_in_ascending_order() {
     assert!(consumer_debug.contains("ChainFormsConsumerContractDeps"));
 } // deps_debug_renders_registered_identifier_names_in_ascending_order
 
-/// Covers: LC-13@v2, BRANCH-TEST-SUPPORT-FUNCTION-MOCKS
+/// Covers: LC-13@v4, BRANCH-TEST-SUPPORT-FUNCTION-MOCKS
 /// Contract: mock_call_chain_forms, mock_run_chain_forms_producer_contract, and mock_run_chain_forms_consumer_contract satisfy CallChainFormsFn, ChainFormsProducerContractFn, and ChainFormsConsumerContractFn and return valid built defaults matching params.identifier and operation_params.
 /// Arrange: typed function pointers for all three mocks and Pq parameters across all five ChainFormsOperationParams arms.
 /// Act: invoke mock_call_chain_forms across all five operation arms and invoke both contract function mocks for PQ_CHAIN_FORMS_DECLARATION.
@@ -244,7 +244,7 @@ fn standalone_function_mocks_return_valid_member_aligned_defaults() {
     assert_eq!(cons_res.identifier, ChainFormsIdentifier::Pq);
 } // standalone_function_mocks_return_valid_member_aligned_defaults
 
-/// Covers: CR-09@v2, LC-13@v2, BRANCH-CONTRACT-CHECK-SPELLING-AND-DISPLAY, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-09@v4, LC-13@v4, BRANCH-CONTRACT-CHECK-SPELLING-AND-DISPLAY, BRANCH-CLOSED-SET-ORDER
 /// Contract: ChainFormsProducerContractCheck::ALL and ChainFormsConsumerContractCheck::ALL expose distinct snake_case name()/Display spellings in strictly ascending Ord order matching BTreeSet iteration, and ordered call/contract structs sort deterministically by field order.
 /// Arrange: ALL arrays for both check enums and pairs of ChainFormsCallParams, ChainFormsProducerContractParams, ChainFormsConsumerContractParams, ChainFormsProducerContractSuccessReturn, and ChainFormsConsumerContractSuccessReturn differing in declared fields.
 /// Act: inspect name(), Display, adjacent Ord comparisons, BTreeSet collection, and struct ordering.
@@ -359,7 +359,7 @@ fn contract_checks_and_ordered_structs_satisfy_canonical_spellings_and_closed_se
     assert!(low_cons_ret < high_cons_ret);
 } // contract_checks_and_ordered_structs_satisfy_canonical_spellings_and_closed_set_order
 
-/// Covers: CR-09@v2, LC-13@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE-NONE, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE-WRAPPED
+/// Covers: CR-09@v4, LC-13@v4, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE-NONE, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE-WRAPPED
 /// Contract: non-source variants of ChainFormsProducerContractError and ChainFormsConsumerContractError format secret-free identifier diagnostics and return None from Error::source, while ChainFormsReceiptDecodeError (all 9 arms) and source-wrapping contract error variants return Some(source) downcastable to the exact wrapped error type.
 /// Arrange: all 9 ChainFormsReceiptDecodeError variants, all non-source variants of producer/consumer contract errors, and all source-wrapping variants of producer/consumer contract errors.
 /// Act: format Display and evaluate std::error::Error::source() and downcast_ref on every variant.

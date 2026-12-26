@@ -60,7 +60,7 @@ use super::mock::{
 };
 use super::test_fixture::ReferenceTestChainFormsPort;
 
-/// Covers: CR-09@v2, LC-13@v2, BRANCH-CALL-DISPATCH-DERIVE-PRINCIPAL-SUCCESS
+/// Covers: CR-09@v4, LC-13@v4, BRANCH-CALL-DISPATCH-DERIVE-PRINCIPAL-SUCCESS@v3
 /// Contract: when pre-decode slot-form acceptance succeeds for DerivePrincipal, call_chain_forms dispatches exclusively to the selected Pq member in a multi-member table and returns ChainFormsOutput::DerivePrincipal carrying a 64-byte ProtocolBytes64 principal and 512-bit PqWords512 layout.
 /// Arrange: ChainFormsCallDeps registering both Evm and Pq compliant members, Pq DerivePrincipal params, and a Fresh PqNativePrincipal payload.
 /// Act: invoke call_chain_forms for ChainFormsIdentifier::Pq.
@@ -120,7 +120,7 @@ fn call_chain_forms_dispatches_derive_principal_to_selected_pq_member() {
     }
 } // call_chain_forms_dispatches_derive_principal_to_selected_pq_member
 
-/// Covers: CR-09@v2, LC-13@v2, BRANCH-CALL-DISPATCH-STATEMENT-TRANSCRIPT-SUCCESS@v2
+/// Covers: CR-09@v4, LC-13@v4, BRANCH-CALL-DISPATCH-STATEMENT-TRANSCRIPT-SUCCESS@v4
 /// Contract: when pre-decode slot-form acceptance succeeds for EncodeStatementTranscript (both DeliverySettlement and RecipientPopRegistration binding registry_contract and registrant_pq_key_commitment), call_chain_forms dispatches to the selected Evm member and wraps EncodeStatementTranscriptOutput carrying a receipt-valid ChainStatementTranscriptProduct and verified summary.
 /// Arrange: ChainFormsCallDeps registering Evm and Pq, (1) Evm ChainedSchnorr DeliverySettlement params and payload, and (2) Evm EvmClassicalSchnorr RecipientPopRegistration params and payload with explicit registry_contract and registrant_pq_key_commitment.
 /// Act: invoke call_chain_forms on both payloads for ChainFormsIdentifier::Evm.
@@ -272,7 +272,7 @@ fn call_chain_forms_dispatches_encode_statement_transcript_and_returns_verified_
     }
 } // call_chain_forms_dispatches_encode_statement_transcript_and_returns_verified_product
 
-/// Covers: LC-13@v2, BRANCH-CALL-DISPATCH-UNSIGNED-INTENT-SUCCESS
+/// Covers: LC-13@v4, BRANCH-CALL-DISPATCH-UNSIGNED-INTENT-SUCCESS@v3
 /// Contract: when pre-decode slot-form and borrow-only SingleUseWrapper checks succeed for EncodeUnsignedIntentTranscript, call_chain_forms dispatches to the selected Pq member and returns ChainFormsOutput::EncodeUnsignedIntentTranscript preserving the signature-free ChainIntentTranscriptProduct and unconsumed SingleUseWrapper by move.
 /// Arrange: ChainFormsCallDeps registering Pq, Pq RegisterDeployment unsigned-intent params, and a Fresh payload carrying a canonical 65-byte DeploymentId SingleUseWrapper.
 /// Act: invoke call_chain_forms for Pq RegisterDeployment.
@@ -393,7 +393,7 @@ fn call_chain_forms_dispatches_unsigned_intent_and_returns_unconsumed_single_use
     }
 } // call_chain_forms_dispatches_unsigned_intent_and_returns_unconsumed_single_use_attachment
 
-/// Covers: LC-13@v2, BRANCH-CALL-DISPATCH-ASSEMBLE-SIGNED-INTENT-SUCCESS
+/// Covers: LC-13@v4, BRANCH-CALL-DISPATCH-ASSEMBLE-SIGNED-INTENT-SUCCESS@v3
 /// Contract: when pre-decode slot-form acceptance succeeds for AssembleSignedIntent, call_chain_forms dispatches to the selected Pq member and returns ChainFormsOutput::AssembleSignedIntent carrying a receipt-valid move-only PqNativeMlDsa87 SignedIntentProduct.
 /// Arrange: ChainFormsCallDeps registering Pq, Pq MlDsa87 Lock AssembleSignedIntent params, and a Fresh payload carrying a PqMlDsa87 ChainIntentTranscriptProduct, InitialMlDsa87Anchor PqKeyCommitment, and MlDsa87 signature bytes.
 /// Act: invoke call_chain_forms for Pq AssembleSignedIntent.
@@ -479,7 +479,7 @@ fn call_chain_forms_dispatches_assemble_signed_intent_and_returns_move_only_prod
     }
 } // call_chain_forms_dispatches_assemble_signed_intent_and_returns_move_only_product
 
-/// Covers: LC-13@v2, BRANCH-CALL-DISPATCH-EXTRACT-SIGNED-INTENT-SUCCESS
+/// Covers: LC-13@v4, BRANCH-CALL-DISPATCH-EXTRACT-SIGNED-INTENT-SUCCESS@v3
 /// Contract: when pre-decode slot-form acceptance succeeds for ExtractSignedIntentTranscript, call_chain_forms dispatches to the selected Evm member and returns ChainFormsOutput::ExtractSignedIntentTranscript preserving the extracted unsigned ChainIntentTranscriptProduct and unconsumed move-only SignedIntentProduct.
 /// Arrange: ChainFormsCallDeps registering Evm, Evm ExtractSignedIntentTranscript params, and a Fresh payload carrying an EvmEip712 SignedIntentProduct.
 /// Act: invoke call_chain_forms for Evm ExtractSignedIntentTranscript.

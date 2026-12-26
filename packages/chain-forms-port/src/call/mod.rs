@@ -250,8 +250,6 @@ mod test_fixture_extract;
 mod test_fixture_intents;
 #[cfg(test)]
 mod test_fixture_statement;
-#[cfg(test)]
-mod test_telemetry;
 
 pub use self::dispatch::call_chain_forms;
 pub use self::interface::{

@@ -62,7 +62,7 @@ use super::mock::{
 };
 use super::test_fixture::{ReferenceTestChainFormsPort, TestPortFaultMode};
 
-/// Covers: CR-09@v2, LC-13@v2, BRANCH-CALL-PRE-DECODE-ACCEPTANCE-REFUSED
+/// Covers: CR-09@v4, LC-13@v4, BRANCH-CALL-PRE-DECODE-ACCEPTANCE-REFUSED@v3
 /// Contract: when slot descriptors match operation_params and accept_chain_forms rejects a secret-backed SingleUseWrapper on RegisterDeployment or rejects unauthorized Secp256k1 on RotatePqKeyCommitment, call_chain_forms maps the refusal onto ChainFormsInputSlot and recovers unconsumed single-use inputs by move.
 /// Arrange: registered Evm and Pq members, (1) Pq RegisterDeployment unsigned intent carrying a secret-backed SingleUseWrapper, and (2) Evm RotatePqKeyCommitment AssembleSignedIntent carrying Secp256k1.
 /// Act: invoke call_chain_forms on both payloads.
@@ -262,7 +262,7 @@ fn call_chain_forms_maps_pre_decode_acceptance_refusals_and_recovers_single_use_
     assert_eq!(actual_rot_assemble_err, expected_rot_assemble_err);
 } // call_chain_forms_maps_pre_decode_acceptance_refusals_and_recovers_single_use_wrappers
 
-/// Covers: CR-09@v2, LC-13@v2, BRANCH-CALL-MEMBER-ERROR-SURFACED-INTACT
+/// Covers: CR-09@v4, LC-13@v4, BRANCH-CALL-MEMBER-ERROR-SURFACED-INTACT@v3
 /// Contract: when pre-decode checks and accept_chain_forms succeed and the dispatched dyn IChainFormsPort member returns Err(member_error), call_chain_forms propagates member_error unchanged including its opaque boxed MemberSource and moved unconsumed_single_use_inputs.
 /// Arrange: ReferenceTestChainFormsPort configured with TestPortFaultMode::MemberFailure(SampleChainFormsMemberError { code: 4_919, detail: "member decode failure" }) for Pq ExtractSignedIntentTranscript carrying a PqNativeMlDsa87 SignedIntentProduct.
 /// Act: invoke call_chain_forms and downcast the returned error's opaque member_source.
