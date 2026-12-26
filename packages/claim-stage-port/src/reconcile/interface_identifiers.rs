@@ -21,7 +21,7 @@ pub enum ClaimStageReconcileDomain {
 pub type ClaimStageReconcileDomainAdmissionReturn =
     Result<ClaimStageReconcileDomain, ClaimStageReconcileIdentifierError>;
 
-/// Closed identifier classifying settled reconciliation outcomes for structured instrumentation without `Debug` formatting.
+/// Closed identifier classifying settled reconciliation outcomes without `Debug` formatting.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ClaimStageReconcileOutcomeKind {
     /// Existing settled `OutputProducts` record replayed without querying or re-executing `IClaimStagePort` (`"already_settled"`, wire code `1_u8`).
@@ -43,7 +43,7 @@ pub type ClaimStageReconcileOutcomeKindAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-IDENTIFIER-NAME-AND-WIRE-CODE, BRANCH-TRY-FROM-NAME-ADMITTED, BRANCH-TRY-FROM-WIRE-CODE-ADMITTED
+/// // Covers: XA-03@v3, BRANCH-IDENTIFIER-NAME-AND-WIRE-CODE, BRANCH-TRY-FROM-NAME-ADMITTED, BRANCH-TRY-FROM-WIRE-CODE-ADMITTED
 /// // Contract: ClaimStageReconcileFailureDisposition maps closed variants to canonical snake-case spellings and nonzero wire codes, round-trips boundary admission, and sets requires_operator_escalation() solely on OperatorEscalation.
 /// // Arrange: ClaimStageReconcileFailureDisposition::TransientRetry and OperatorEscalation.
 /// // Act: inspect name(), wire_code(), try_from_name(), try_from_wire_code(), and requires_operator_escalation().

@@ -23,7 +23,7 @@ use crate::error::ClaimStageError;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-ERROR-DISPOSITION-PRE-DISPATCH, BRANCH-ERROR-EXTRACTORS-AND-SOURCE, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE
+/// // Covers: XA-03@v3, BRANCH-ERROR-DISPOSITION-PRE-DISPATCH, BRANCH-ERROR-EXTRACTORS-AND-SOURCE, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE@v3
 /// // Contract: locally originated pre-dispatch ClaimStageReconcileError classifies as PreDispatchRefusal without escalation, returns None from source() and extractors, and formats secret-free Display/Debug text.
 /// // Arrange: ClaimStageReconcileError::ZeroStartTimestamp.
 /// // Act: inspect disposition(), requires_operator_escalation(), source(), Display/Debug output, and into_claim_stage_error().

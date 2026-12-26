@@ -2,7 +2,6 @@
 
 use std::collections::BTreeMap;
 use std::error::Error;
-use std::time::Instant;
 
 use boundary_wrappers::idempotency_primitives::{
     ExecutionIdempotencyScopeKind, ExecutionStageIdempotencyKeyConstructorParamsOverrides,
@@ -56,7 +55,7 @@ fn refuse_non_ml_dsa_87_anchor(
     })
 }
 
-/// Covers: PC-03, X33, BRANCH-CALL-DECLARATION-MEMBER-MISMATCH
+/// Covers: PC-03@v3, X33@v3, BRANCH-CALL-DECLARATION-MEMBER-MISMATCH@v3
 /// Contract: declaration-member mismatch check admits matching identifiers unchanged and refuses differing identifiers ahead of receipt acceptance and dispatch with ValueRefusal, StageDispatch, UnselectedIdentifier, and intact recovered single-use inputs.
 /// Arrange: fresh ClaimEscrow payloads paired with matching identifiers and distinct identifiers against ClaimStageIdentifier::EscrowClaim.
 /// Act: invoke verify_declaration_member_match on both matching and mismatching pairs.
@@ -74,22 +73,18 @@ fn call_refuses_declaration_member_mismatch_and_recovers_single_use_inputs() {
         },
         unconsumed_inputs: build_claim_stage_payload(Default::default()).into_unconsumed_inputs(),
     });
-    let started_at = Instant::now();
-
     // Act
     let admitted = verify_declaration_member_match(
         ClaimStageIdentifier::EscrowClaim,
         ClaimStageIdentifier::EscrowClaim,
         ClaimStageIdentifier::EscrowClaim,
         matching_payload,
-        started_at,
     );
     let refused = verify_declaration_member_match(
         1_u8,
         2_u8,
         ClaimStageIdentifier::EscrowClaim,
         mismatch_payload,
-        started_at,
     );
 
     // Assert
@@ -111,7 +106,7 @@ fn call_refuses_declaration_member_mismatch_and_recovers_single_use_inputs() {
     assert_eq!(error.into_unconsumed_inputs(), expected_unconsumed);
 } // call_refuses_declaration_member_mismatch_and_recovers_single_use_inputs
 
-/// Covers: PC-03, X33, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: PC-03@v3, X33@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// Contract: call_claim_stage refuses dispatch when params.identifier is absent from deps.members, recovering moved single-use inputs intact with zero port dispatch.
 /// Arrange: ClaimStageCallDeps with an empty members map, default ClaimEscrow params, and a fresh ClaimEscrow payload.
 /// Act: invoke call_claim_stage and poll to Ready.
@@ -141,7 +136,7 @@ fn call_refuses_unselected_identifier_and_recovers_single_use_inputs() {
     assert_eq!(error.into_unconsumed_inputs(), expected_unconsumed);
 } // call_refuses_unselected_identifier_and_recovers_single_use_inputs
 
-/// Covers: PC-03, X33, BRANCH-CALL-EXECUTION-SCOPE-MISMATCH
+/// Covers: PC-03@v3, X33@v3, BRANCH-CALL-EXECUTION-SCOPE-MISMATCH@v3
 /// Contract: call_claim_stage refuses an idempotency key whose execution scope disagrees with plan_parameters.execution_scope ahead of acceptance and dispatch, returning KeyPayloadMismatch and intact moved single-use inputs.
 /// Arrange: stub port wired under EscrowClaim, StageExecution plan params, and a fresh ClaimEscrow payload carrying an InnerFamilyCall idempotency key.
 /// Act: invoke call_claim_stage and poll to Ready.
@@ -179,7 +174,7 @@ fn call_refuses_execution_scope_mismatch_and_recovers_inputs() {
     assert_eq!(error.into_unconsumed_inputs(), expected_unconsumed);
 } // call_refuses_execution_scope_mismatch_and_recovers_inputs
 
-/// Covers: PC-03, PC-04, PC-05, PC-06, PC-07, CD-06, LC-09, BRANCH-CALL-FRESH-OPERATION-MISMATCH
+/// Covers: PC-03@v3, PC-04@v3, PC-05@v3, PC-06@v3, PC-07@v3, CD-06@v3, LC-09@v3, BRANCH-CALL-FRESH-OPERATION-MISMATCH@v3
 /// Contract: call_claim_stage refuses a fresh payload targeting a different ClaimStageOperation than plan_parameters.operation ahead of acceptance and dispatch, returning ReceiptFormRefusal on Intent and recovering moved inputs.
 /// Arrange: ClaimEscrow call params paired with a fresh AddSidecar payload.
 /// Act: invoke call_claim_stage and poll to Ready.
@@ -220,7 +215,7 @@ fn call_refuses_fresh_operation_mismatch_and_recovers_inputs() {
     assert_eq!(error.into_unconsumed_inputs(), expected_unconsumed);
 } // call_refuses_fresh_operation_mismatch_and_recovers_inputs
 
-/// Covers: PC-05, PC-06, CD-06, LC-09, BRANCH-CALL-FRESH-BATCH-OR-SIDECAR-COUNT-MISMATCH
+/// Covers: PC-05@v3, PC-06@v3, CD-06@v3, LC-09@v3, BRANCH-CALL-FRESH-BATCH-OR-SIDECAR-COUNT-MISMATCH@v3
 /// Contract: call_claim_stage enforces max_claim_set_records on ClaimEscrow and exact live_parameter_set_count on PublishSuccessor ahead of acceptance and dispatch, returning ReceiptFormRefusal on EscrowHashCard or SidecarBundle and intact recovered single-use inputs while admitting exact bounds.
 /// Arrange: ClaimEscrow with 2 hash cards vs max_claim_set_records = 1 (plus exact-bound 1), and PublishSuccessor with 2 sidecar bundles vs live_parameter_set_count = 3 (plus exact-bound 2).
 /// Act: invoke call_claim_stage across the two violating cases and two exact-bound cases.
@@ -369,7 +364,7 @@ fn call_refuses_fresh_batch_and_sidecar_count_bounds_and_recovers_inputs() {
     assert_eq!(stub.invoke_count(), 2);
 } // call_refuses_fresh_batch_and_sidecar_count_bounds_and_recovers_inputs
 
-/// Covers: PC-03, PC-04, PC-05, PC-06, PC-07, CD-06, LC-09, X33, BRANCH-CALL-FRESH-RECEIPT-ACCEPTANCE-REFUSED
+/// Covers: PC-03@v3, PC-04@v3, PC-05@v3, PC-06@v3, PC-07@v3, CD-06@v3, LC-09@v3, X33@v3, BRANCH-CALL-FRESH-RECEIPT-ACCEPTANCE-REFUSED@v3
 /// Contract: call_claim_stage maps any Err from deps.admit_composition through slot_for_composition_refusal into ReceiptFormRefusal ahead of dispatch and returns all moved single-use inputs intact.
 /// Arrange: ClaimStageCallDeps wired with an admit_composition returning NonMlDsa87ClaimantAnchor and a fresh ClaimEscrow payload.
 /// Act: invoke call_claim_stage and poll to Ready.
@@ -408,7 +403,7 @@ fn call_refuses_fresh_receipt_acceptance_failure_and_recovers_inputs() {
     assert_eq!(error.into_unconsumed_inputs(), expected_unconsumed);
 } // call_refuses_fresh_receipt_acceptance_failure_and_recovers_inputs
 
-/// Covers: PC-03, PC-04, PC-05, PC-06, PC-07, CD-06, LC-09, X33, BRANCH-CALL-FRESH-DISPATCH-SUCCESS
+/// Covers: PC-03@v3, PC-04@v3, PC-05@v3, PC-06@v3, PC-07@v3, CD-06@v3, LC-09@v3, X33@v3, BRANCH-CALL-FRESH-DISPATCH-SUCCESS@v3
 /// Contract: call_claim_stage dispatches accepted Fresh calls to the selected IClaimStagePort and returns Ok(ClaimStageOutput) directly, while mock_call_claim_stage satisfies ClaimStageCallFn across all five operations.
 /// Arrange: stub port wired under EscrowClaim with real admit_claim_stage_composition, fresh ClaimEscrow and RetireParameterSet payloads, and ClaimStageCallFn pointer bound to mock_call_claim_stage.
 /// Act: execute call_claim_stage on ClaimEscrow and RetireParameterSet and invoke mock_call_claim_stage for every ClaimStageOperation.
@@ -464,7 +459,7 @@ fn call_fresh_dispatch_succeeds_and_mock_matches_call_fn_signature() {
     assert!(!deps_debug.contains("StubClaimStagePort"));
 } // call_fresh_dispatch_succeeds_and_mock_matches_call_fn_signature
 
-/// Covers: PC-03, PC-04, PC-05, PC-06, PC-07, CD-06, LC-09, X33, BRANCH-CALL-FRESH-DISPATCH-ERROR
+/// Covers: PC-03@v3, PC-04@v3, PC-05@v3, PC-06@v3, PC-07@v3, CD-06@v3, LC-09@v3, X33@v3, BRANCH-CALL-FRESH-DISPATCH-ERROR@v3
 /// Contract: call_claim_stage propagates member errors from Fresh IClaimStagePort::invoke unchanged, preserving opaque member-source downcasting and moved unconsumed single-use inputs.
 /// Arrange: stub port configured with PreEffectMemberFailure returning StubClaimStageMemberError("member_pre_effect_failure", 401) and moved ClaimEscrow inputs.
 /// Act: invoke call_claim_stage with an accepted Fresh ClaimEscrow payload.

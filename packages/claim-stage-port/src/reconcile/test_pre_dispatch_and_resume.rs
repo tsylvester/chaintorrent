@@ -47,7 +47,7 @@ use super::test_harness::{
     block_on_ready, build_operation_fixture, build_reconcile_deps, seed_lapsed_lease,
 };
 
-/// Covers: XA-03, BRANCH-RECONCILE-ZERO-START-TIMESTAMP
+/// Covers: XA-03@v3, BRANCH-RECONCILE-ZERO-START-TIMESTAMP@v3
 /// Contract: reconcile_claim_stage refuses reconcile_started_at_unix_millis == 0 ahead of store or port dispatch with ZeroStartTimestamp.
 /// Arrange: valid ClaimEscrow fixture with reconcile_started_at_unix_millis overridden to 0 and empty scripted ports.
 /// Act: execute reconcile_claim_stage.
@@ -80,7 +80,7 @@ fn refuses_zero_start_timestamp_ahead_of_dispatch() {
     assert!(claim_port.invoked_keys().is_empty());
 } // refuses_zero_start_timestamp_ahead_of_dispatch
 
-/// Covers: XA-03, PC-03, BRANCH-RECONCILE-UNSELECTED-OR-MISMATCHED-MEMBER
+/// Covers: XA-03@v3, PC-03@v3, BRANCH-RECONCILE-UNSELECTED-OR-MISMATCHED-MEMBER@v3
 /// Contract: reconcile_claim_stage refuses an unregistered ClaimStageIdentifier ahead of acceptance, store, or port dispatch.
 /// Arrange: valid ClaimEscrow fixture with an empty deps.claim_members map.
 /// Act: execute reconcile_claim_stage.
@@ -116,7 +116,7 @@ fn refuses_unselected_claim_member_ahead_of_dispatch() {
     );
 } // refuses_unselected_claim_member_ahead_of_dispatch
 
-/// Covers: XA-03, PC-03, PC-04, PC-05, PC-06, PC-07, CD-06, LC-09, BRANCH-RECONCILE-ACCEPTANCE-REFUSED
+/// Covers: XA-03@v3, PC-03@v3, PC-04@v3, PC-05@v3, PC-06@v3, PC-07@v3, CD-06@v3, LC-09@v3, BRANCH-RECONCILE-ACCEPTANCE-REFUSED@v3
 /// Contract: reconcile_claim_stage runs admit_claim_stage_composition ahead of store or port dispatch and surfaces ClaimStageCompositionRefusal intact.
 /// Arrange: ClaimEscrow declaration paired with AddSidecar acceptance_plan_params so admit_claim_stage_composition returns OperationMismatch.
 /// Act: execute reconcile_claim_stage.
@@ -164,7 +164,7 @@ fn refuses_unaccepted_composition_ahead_of_store_and_port() {
     assert!(claim_port.invoked_keys().is_empty());
 } // refuses_unaccepted_composition_ahead_of_store_and_port
 
-/// Covers: XA-03, PC-03, PC-04, PC-07, BRANCH-RECONCILE-PAYLOAD-PLAN-MISMATCH
+/// Covers: XA-03@v3, PC-03@v3, PC-04@v3, PC-07@v3, BRANCH-RECONCILE-PAYLOAD-PLAN-MISMATCH@v3
 /// Contract: reconcile_claim_stage checks StageKeyScopeMismatch ahead of DeduplicationPlanMismatch and refuses cross-scope, cross-operation, or cross-chain payloads before touching the store.
 /// Arrange: accepted ClaimEscrow fixture mutated to (1) SagaFinalizer stage key (with also wrong dedup to prove scope precedes dedup), (2) AddSidecar deduplication operation, and (3) Eip155 deduplication chain namespace.
 /// Act: execute reconcile_claim_stage on each mutated payload.
@@ -262,7 +262,7 @@ fn refuses_payload_scope_operation_and_chain_mismatches_in_order() {
     assert_eq!(claim_port.observe_call_count(), 0);
 } // refuses_payload_scope_operation_and_chain_mismatches_in_order
 
-/// Covers: XA-03, BRANCH-RECONCILE-RESUME-STORE-ERROR-OR-UNEXPECTED-OUTPUT
+/// Covers: XA-03@v3, BRANCH-RECONCILE-RESUME-STORE-ERROR-OR-UNEXPECTED-OUTPUT@v3
 /// Contract: reconcile_claim_stage surfaces ResumeStageByKey IdempotencyStoreError unchanged (preserving LiveLeaseConflict as LiveLeaseDeferral, PreEffectFailure as TransientRetry with opaque member-source downcasting, and emitted-output refusals as OperatorEscalation) and expect_stage_resumed_or_replay fails closed with UnexpectedStoreOutput on non-ResumeStageByKey arms.
 /// Arrange: (1) live unlapsed lease in IdempotencyStorePortSubstitute triggering LiveLeaseConflict, (2) PreCustodyUnavailable substitute state triggering PreEffectFailure, and (3) StageLeaseRenewed returned on ResumeStageByKey through ScriptedStorePort and directly into expect_stage_resumed_or_replay.
 /// Act: execute reconcile_claim_stage on all three arrangements and call expect_stage_resumed_or_replay on StageLeaseRenewed.

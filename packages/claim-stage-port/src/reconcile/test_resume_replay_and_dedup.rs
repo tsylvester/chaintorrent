@@ -34,7 +34,7 @@ use super::test_harness::{
 };
 use super::test_harness_fixtures::build_matching_output_for_operation;
 
-/// Covers: XA-03, PC-05, PC-06, CD-06, LC-09, BRANCH-RECONCILE-ALREADY-SETTLED-REPLAY
+/// Covers: XA-03@v3, PC-05@v3, PC-06@v3, CD-06@v3, LC-09@v3, BRANCH-RECONCILE-ALREADY-SETTLED-REPLAY@v3
 /// Contract: when ResumeStageByKey returns StageResumeDecision::SettledReplay, reconcile_claim_stage returns Ok(AlreadySettled) without querying or re-executing IClaimStagePort.
 /// Arrange: settled OutputProducts stage record in IdempotencyStorePortSubstitute paired with empty ScriptedClaimPort.
 /// Act: execute reconcile_claim_stage.
@@ -149,7 +149,7 @@ fn replays_already_settled_output_without_invoking_claim_port() {
     assert!(claim_port.invoked_keys().is_empty());
 } // replays_already_settled_output_without_invoking_claim_port
 
-/// Covers: XA-03, PC-03, PC-04, PC-06, PC-07, BRANCH-RECONCILE-RECORDED-DEDUPLICATION-MISSING-OR-MISMATCH
+/// Covers: XA-03@v3, PC-03@v3, PC-04@v3, PC-06@v3, PC-07@v3, BRANCH-RECONCILE-RECORDED-DEDUPLICATION-MISSING-OR-MISMATCH@v3
 /// Contract: after ReclaimedInFlight, reconcile_claim_stage refuses missing or conflicting recorded_deduplication with OperatorEscalation without querying IClaimStagePort, while accepting ChainIntent parity on ClaimEscrow as well as ClaimVoucher parity.
 /// Arrange: (1) lapsed lease with recorded_deduplication == None, (2) lapsed lease with HostResource recorded_deduplication conflicting with ClaimEscrow, and (3) lapsed ClaimEscrow lease with matching ChainIntent recorded_deduplication.
 /// Act: execute reconcile_claim_stage on all three cases.

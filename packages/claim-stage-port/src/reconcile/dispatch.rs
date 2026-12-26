@@ -1,4 +1,4 @@
-//! Lapsed-lease escrow claim and sidecar-addition reconciliation entrypoint [`reconcile_claim_stage`] and direct workspace `tracing` instrumentation for [`super`].
+//! Lapsed-lease escrow claim and sidecar-addition reconciliation entrypoint [`reconcile_claim_stage`] for [`super`].
 
 use boundary_wrappers::idempotency_primitives::{
     ExecutionStageIdempotencyKey, MIN_ISSUED_AT_UNIX_MILLIS,
@@ -10,7 +10,6 @@ use idempotency_store_port::call::{
 use idempotency_store_port::port::{
     IdempotencyStoreInput, IdempotencyStorePayload, ResumeStageByKeyRequest, StageResumeDecision,
 };
-use tracing::Instrument;
 
 use crate::acceptance::admit_claim_stage_composition;
 use crate::port::{
@@ -29,10 +28,9 @@ use super::interface::{
     ClaimStageReconcileReturn,
 };
 use super::interface_error::ClaimStageReconcileError;
-use super::interface_identifiers::ClaimStageReconcileOutcomeKind;
 use super::settlement::{
-    SettleOutputContext, SettleRefusalContext, SettledOutputSource, emit_ok_outcome,
-    fail_with_event, settle_verified_output, settle_verified_refusal,
+    SettleOutputContext, SettleRefusalContext, SettledOutputSource, settle_verified_output,
+    settle_verified_refusal,
 };
 
 async fn run_reconcile_claim_stage(
@@ -41,25 +39,19 @@ async fn run_reconcile_claim_stage(
     payload: ClaimStageReconcilePayload,
 ) -> ClaimStageReconcileReturn {
     if payload.reconcile_started_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS {
-        return fail_with_event(ClaimStageReconcileError::ZeroStartTimestamp, 0_u64);
+        return Err(ClaimStageReconcileError::ZeroStartTimestamp);
     }
 
     let Some(registered) = deps.claim_members.get(&params.member_id) else {
-        return fail_with_event(
-            ClaimStageReconcileError::UnselectedMember {
-                member_id: params.member_id,
-            },
-            0_u64,
-        );
+        return Err(ClaimStageReconcileError::UnselectedMember {
+            member_id: params.member_id,
+        });
     };
     if registered.declaration.member_id() != params.member_id {
-        return fail_with_event(
-            ClaimStageReconcileError::RegisteredMemberMismatch {
-                requested_member_id: params.member_id,
-                declaration_member_id: registered.declaration.member_id(),
-            },
-            0_u64,
-        );
+        return Err(ClaimStageReconcileError::RegisteredMemberMismatch {
+            requested_member_id: params.member_id,
+            declaration_member_id: registered.declaration.member_id(),
+        });
     }
 
     let admitted_output_forms = match admit_claim_stage_composition(
@@ -69,19 +61,16 @@ async fn run_reconcile_claim_stage(
     ) {
         Ok(forms) => forms,
         Err(refusal) => {
-            return fail_with_event(ClaimStageReconcileError::Acceptance(refusal), 0_u64);
+            return Err(ClaimStageReconcileError::Acceptance(refusal));
         }
     };
 
     let actual_scope = payload.stage_key.execution_scope_kind();
     if actual_scope != admitted_output_forms.execution_scope {
-        return fail_with_event(
-            ClaimStageReconcileError::StageKeyScopeMismatch {
-                expected_scope: admitted_output_forms.execution_scope,
-                actual_scope,
-            },
-            0_u64,
-        );
+        return Err(ClaimStageReconcileError::StageKeyScopeMismatch {
+            expected_scope: admitted_output_forms.execution_scope,
+            actual_scope,
+        });
     }
 
     let actual_op = payload.deduplication_identity.operation();
@@ -89,26 +78,19 @@ async fn run_reconcile_claim_stage(
     if actual_op != admitted_output_forms.operation
         || actual_ns != admitted_output_forms.caip2_namespace
     {
-        return fail_with_event(
-            ClaimStageReconcileError::DeduplicationPlanMismatch {
-                expected_operation: admitted_output_forms.operation,
-                actual_operation: actual_op,
-                expected_namespace: admitted_output_forms.caip2_namespace,
-                actual_namespace: actual_ns,
-            },
-            0_u64,
-        );
+        return Err(ClaimStageReconcileError::DeduplicationPlanMismatch {
+            expected_operation: admitted_output_forms.operation,
+            actual_operation: actual_op,
+            expected_namespace: admitted_output_forms.caip2_namespace,
+            actual_namespace: actual_ns,
+        });
     }
 
     let stage_key: ExecutionStageIdempotencyKey = payload.stage_key;
     let stage_key_widened = stage_key.into_stage_idempotency_key();
     let custodied_input_slots =
         derive_custodied_input_slots(admitted_output_forms.execution_scope, &params.input_forms);
-    let derived_outcome_form = match derive_expected_outcome_form(stage_key, &admitted_output_forms)
-    {
-        Ok(derived) => derived,
-        Err(err) => return fail_with_event(err, 0_u64),
-    };
+    let derived_outcome_form = derive_expected_outcome_form(stage_key, &admitted_output_forms)?;
 
     let resume_slots = IdempotencyStoreOperationSlotForms::ResumeStageByKey {
         scope_kind: stage_key_widened.scope_kind(),
@@ -140,27 +122,15 @@ async fn run_reconcile_claim_stage(
     {
         Ok(out) => out,
         Err(store_error) => {
-            return fail_with_event(
-                ClaimStageReconcileError::IdempotencyStore(Box::new(store_error)),
-                0_u64,
-            );
+            return Err(ClaimStageReconcileError::IdempotencyStore(Box::new(
+                store_error,
+            )));
         }
     };
-    let resumed_or_replay = match expect_stage_resumed_or_replay(resume_output) {
-        Ok(resp) => resp,
-        Err(err) => return fail_with_event(err, 0_u64),
-    };
+    let resumed_or_replay = expect_stage_resumed_or_replay(resume_output)?;
 
     let resumed_stage = match resumed_or_replay.decision {
         StageResumeDecision::SettledReplay(settled_replay) => {
-            let duration_millis = settled_replay
-                .outcome_record
-                .settled_at_unix_millis()
-                .saturating_sub(payload.reconcile_started_at_unix_millis);
-            emit_ok_outcome(
-                ClaimStageReconcileOutcomeKind::AlreadySettled,
-                duration_millis,
-            );
             return Ok(ClaimStageReconcileOutcome::AlreadySettled(Box::new(
                 AlreadySettledClaimOutput {
                     stage_key,
@@ -172,32 +142,17 @@ async fn run_reconcile_claim_stage(
         StageResumeDecision::ReclaimedInFlight(resumed) => *resumed,
     };
 
-    tracing::info!(
-        setting = "timing_policy.lease_duration_millis",
-        lease_duration_millis = params
-            .store_params
-            .plan_params
-            .timing_policy()
-            .lease_duration_millis(),
-        active_fencing_token_sequence = resumed_stage.active_fencing_token.sequence(),
-        previous_lapsed_token_sequence = resumed_stage.previous_lapsed_token.sequence(),
-        "claim_stage_reconcile reclaimed lapsed lease"
-    );
-
     let active_fencing_token = resumed_stage.active_fencing_token;
     let recorded_fingerprint = resumed_stage.recorded_fingerprint.composite_fingerprint();
     let recorded_deduplication = match resumed_stage.recorded_deduplication {
         Some(recorded) => recorded,
         None => {
             drop(resumed_stage.in_flight_custody_slots);
-            return fail_with_event(
-                ClaimStageReconcileError::MissingRecordedDeduplication {
-                    stage_key: Box::new(stage_key),
-                    operation: admitted_output_forms.operation,
-                    active_fencing_token,
-                },
-                0_u64,
-            );
+            return Err(ClaimStageReconcileError::MissingRecordedDeduplication {
+                stage_key: Box::new(stage_key),
+                operation: admitted_output_forms.operation,
+                active_fencing_token,
+            });
         }
     };
     if !deduplication_matches_recorded(
@@ -207,14 +162,11 @@ async fn run_reconcile_claim_stage(
     ) {
         let recorded_form = recorded_deduplication.form_descriptor();
         drop(resumed_stage.in_flight_custody_slots);
-        return fail_with_event(
-            ClaimStageReconcileError::RecordedDeduplicationMismatch {
-                stage_key: Box::new(stage_key),
-                operation: admitted_output_forms.operation,
-                recorded_form,
-            },
-            0_u64,
-        );
+        return Err(ClaimStageReconcileError::RecordedDeduplicationMismatch {
+            stage_key: Box::new(stage_key),
+            operation: admitted_output_forms.operation,
+            recorded_form,
+        });
     }
     drop(resumed_stage.in_flight_custody_slots);
 
@@ -233,10 +185,7 @@ async fn run_reconcile_claim_stage(
     {
         Ok(obs) => obs,
         Err(claim_error) => {
-            return fail_with_event(
-                ClaimStageReconcileError::ClaimStage(Box::new(claim_error)),
-                0_u64,
-            );
+            return Err(ClaimStageReconcileError::ClaimStage(Box::new(claim_error)));
         }
     };
 
@@ -283,10 +232,7 @@ async fn run_reconcile_claim_stage(
                 }) {
                     Ok(claim_payload) => claim_payload,
                     Err(claim_error) => {
-                        return fail_with_event(
-                            ClaimStageReconcileError::ClaimStage(Box::new(claim_error)),
-                            0_u64,
-                        );
+                        return Err(ClaimStageReconcileError::ClaimStage(Box::new(claim_error)));
                     }
                 };
             let reexecuted_output = match registered
@@ -301,10 +247,7 @@ async fn run_reconcile_claim_stage(
             {
                 Ok(output) => output,
                 Err(claim_error) => {
-                    return fail_with_event(
-                        ClaimStageReconcileError::ClaimStage(Box::new(claim_error)),
-                        0_u64,
-                    );
+                    return Err(ClaimStageReconcileError::ClaimStage(Box::new(claim_error)));
                 }
             };
             settle_verified_output(
@@ -332,7 +275,7 @@ async fn run_reconcile_claim_stage(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-RECONCILE-ZERO-START-TIMESTAMP, BRANCH-ERROR-DISPOSITION-PRE-DISPATCH
+/// // Covers: XA-03@v3, BRANCH-RECONCILE-ZERO-START-TIMESTAMP@v3, BRANCH-ERROR-DISPOSITION-PRE-DISPATCH
 /// // Contract: reconcile_claim_stage refuses a zero reconcile_started_at_unix_millis ahead of store or port dispatch with ZeroStartTimestamp classifying as PreDispatchRefusal.
 /// // Arrange: empty ClaimStageReconcileDeps, valid ClaimStageReconcileParams, and a ClaimStageReconcilePayload with reconcile_started_at_unix_millis = 0.
 /// // Act: poll reconcile_claim_stage to Ready.
@@ -524,19 +467,5 @@ pub fn reconcile_claim_stage<'a>(
     params: ClaimStageReconcileParams,
     payload: ClaimStageReconcilePayload,
 ) -> ClaimStageReconcileFuture<'a> {
-    let span = tracing::info_span!(
-        "claim_stage_reconcile",
-        run_key_scope = payload.run_key.scope_kind().name(),
-        run_key_issued_at_unix_millis = payload.run_key.issued_at_unix_millis(),
-        stage_scope = payload.stage_key.execution_scope_kind().name(),
-        stage_namespace = params.store_params.plan_params.namespace().as_str(),
-        operation = params
-            .acceptance_plan_params
-            .plan_parameters
-            .operation()
-            .name(),
-        member_id = params.member_id.name(),
-        store_member_id = params.store_params.identifier.name(),
-    );
-    Box::pin(run_reconcile_claim_stage(deps, params, payload).instrument(span))
+    Box::pin(run_reconcile_claim_stage(deps, params, payload))
 }

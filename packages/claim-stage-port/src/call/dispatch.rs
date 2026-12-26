@@ -1,9 +1,4 @@
-//! Primary `claim-stage-port` family call entrypoint [`call_claim_stage`], pre-dispatch receipt and resume plan-parity validation, by-move single-use recovery, and direct `tracing` telemetry for [`super`].
-
-use std::fmt::Write;
-use std::time::Instant;
-
-use tracing::Instrument;
+//! Primary `claim-stage-port` family call entrypoint [`call_claim_stage`], pre-dispatch receipt and resume plan-parity validation, and by-move single-use recovery for [`super`].
 
 use crate::acceptance::ClaimStageInputForms;
 use crate::declaration::{ClaimStageIdentifier, ClaimStageInputSlot};
@@ -12,103 +7,28 @@ use crate::error::{
     ClaimStageSlot, ClaimStageUnconsumedInputs,
 };
 use crate::port::{
-    ClaimStageCallFuture, ClaimStageInput, ClaimStageInvocationEnvelope, ClaimStageOutput,
-    ClaimStagePortParams,
+    ClaimStageCallFuture, ClaimStageInput, ClaimStageInvocationEnvelope, ClaimStagePortParams,
 };
 
 use super::interface::{ClaimStageCallDeps, ClaimStageCallParams, ClaimStageCallPayload};
 use super::resume_parity::validate_resume_plan_parity;
 use super::slot_mapping::slot_for_composition_refusal;
 
-fn format_hex_bytes(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len().saturating_mul(2));
-    for byte in bytes {
-        let _ = write!(&mut out, "{byte:02x}");
-    }
-    out
-}
-
-fn elapsed_micros_clamped(started_at: Instant) -> u64 {
-    u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX)
-}
-
-const fn envelope_kind_name(envelope: &ClaimStageInvocationEnvelope) -> &'static str {
-    match envelope {
-        ClaimStageInvocationEnvelope::Fresh(_) => "fresh",
-        ClaimStageInvocationEnvelope::ResumeByKey => "resume_by_key",
-    }
-}
-
-fn refusal_detail_label(error: &ClaimStageError) -> &'static str {
-    match error.refusal_detail() {
-        Some(detail) => detail.kind().name(),
-        None => "<opaque_member_source>",
-    }
-}
-
-fn emit_call_error_event(error: &ClaimStageError, started_at: Instant) {
-    tracing::warn!(
-        elapsed_micros = elapsed_micros_clamped(started_at),
-        disposition = error.disposition().name(),
-        failed_capability = error.failed_capability().name(),
-        recovery_action = error.recovery_action().name(),
-        refusal_detail = refusal_detail_label(error),
-        unconsumed_input_form = ?error.unconsumed_input_form(),
-        "claim_stage_call_failed"
-    );
-}
-
-fn emit_bound_refusal_event(
-    error: &ClaimStageError,
-    governing_bound: &'static str,
-    actual_count: usize,
-    bound_value: usize,
-    started_at: Instant,
-) {
-    tracing::warn!(
-        elapsed_micros = elapsed_micros_clamped(started_at),
-        governing_bound,
-        actual_count,
-        bound_value,
-        disposition = error.disposition().name(),
-        failed_capability = error.failed_capability().name(),
-        recovery_action = error.recovery_action().name(),
-        refusal_detail = refusal_detail_label(error),
-        unconsumed_input_form = ?error.unconsumed_input_form(),
-        "claim_stage_call_bound_refused"
-    );
-}
-
-fn emit_call_success_event(
-    output: &ClaimStageOutput,
-    identifier: ClaimStageIdentifier,
-    started_at: Instant,
-) {
-    tracing::info!(
-        elapsed_micros = elapsed_micros_clamped(started_at),
-        operation = output.operation().name(),
-        identifier = identifier.name(),
-        output_slot_count = output.output_slot_forms().len(),
-        "claim_stage_call_succeeded"
-    );
-}
-
 pub(super) fn verify_declaration_member_match<Id: PartialEq>(
     declaration_id: Id,
     requested_id: Id,
     reported_identifier: ClaimStageIdentifier,
     payload: ClaimStageCallPayload,
-    started_at: Instant,
 ) -> Result<ClaimStageCallPayload, ClaimStageError> {
     if declaration_id != requested_id {
-        let error = ClaimStageError::pre_effect_refusal(ClaimStagePreEffectRefusalParams {
-            detail: ClaimStagePreEffectRefusalDetail::UnselectedIdentifier {
-                identifier: reported_identifier,
+        return Err(ClaimStageError::pre_effect_refusal(
+            ClaimStagePreEffectRefusalParams {
+                detail: ClaimStagePreEffectRefusalDetail::UnselectedIdentifier {
+                    identifier: reported_identifier,
+                },
+                unconsumed_inputs: payload.into_unconsumed_inputs(),
             },
-            unconsumed_inputs: payload.into_unconsumed_inputs(),
-        });
-        emit_call_error_event(&error, started_at);
-        return Err(error);
+        ));
     }
     Ok(payload)
 }
@@ -116,31 +36,21 @@ pub(super) fn verify_declaration_member_match<Id: PartialEq>(
 fn check_fresh_batch_or_sidecar_bounds(
     input: &ClaimStageInput,
     plan_parameters: &crate::declaration::ClaimStagePlanParameters,
-) -> Result<(), (ClaimStageInputSlot, &'static str, usize, usize)> {
+) -> Result<(), ClaimStageInputSlot> {
     match input {
         ClaimStageInput::ClaimEscrow(claim_input) => {
             let actual_count = claim_input.escrow_hash_cards().len();
             let max_records = plan_parameters.max_claim_set_records();
             let exceeds = u32::try_from(actual_count).map_or(true, |count| count > max_records);
             if exceeds {
-                return Err((
-                    ClaimStageInputSlot::EscrowHashCard,
-                    "max_claim_set_records",
-                    actual_count,
-                    usize::try_from(max_records).unwrap_or(usize::MAX),
-                ));
+                return Err(ClaimStageInputSlot::EscrowHashCard);
             }
         }
         ClaimStageInput::PublishSuccessor(successor_input) => {
             let actual_count = successor_input.sidecar_bundles().len();
             let expected_count = usize::from(plan_parameters.live_parameter_set_count());
             if actual_count != expected_count {
-                return Err((
-                    ClaimStageInputSlot::SidecarBundle,
-                    "live_parameter_set_count",
-                    actual_count,
-                    expected_count,
-                ));
+                return Err(ClaimStageInputSlot::SidecarBundle);
             }
         }
         ClaimStageInput::AddSidecar(_)
@@ -155,7 +65,7 @@ fn check_fresh_batch_or_sidecar_bounds(
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, PC-04, X33, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-RESUME-DISPATCH-SUCCESS
+/// // Covers: PC-03@v3, PC-04@v3, X33@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3, BRANCH-CALL-RESUME-DISPATCH-SUCCESS@v3
 /// // Contract: call_claim_stage refuses an unselected member identifier fail-closed and dispatches valid ResumeByKey calls directly to the wired IClaimStagePort inside a Send future.
 /// // Arrange: RetireParameterSet call params, a ResumeByKey payload, an empty ClaimStageCallDeps, and a ClaimStageCallDeps wired with a minimal stub IClaimStagePort.
 /// // Act: poll call_claim_stage against both empty deps and wired deps.
@@ -352,144 +262,103 @@ pub fn call_claim_stage<'a>(
     payload: ClaimStageCallPayload,
 ) -> ClaimStageCallFuture<'a> {
     let plan_parameters = params.acceptance_plan_params.plan_parameters.clone();
-    let idempotency_key = *payload.idempotency_key();
-    let span = tracing::info_span!(
-        "claim_stage_call",
-        correlation_id = %format_hex_bytes(idempotency_key.correlation_id()),
-        stage_identity_digest = %format_hex_bytes(idempotency_key.stage_identity_digest()),
-        execution_scope = idempotency_key.execution_scope_kind().name(),
-        operation = plan_parameters.operation().name(),
-        identifier = params.identifier.name(),
-        caip2_namespace = plan_parameters.caip2_namespace().name(),
-        finality_mode = plan_parameters.finality_mode().name(),
-        envelope_kind = envelope_kind_name(payload.envelope()),
-    );
 
-    Box::pin(
-        async move {
-            let started_at = Instant::now();
-            let payload = verify_declaration_member_match(
-                params.member_declaration.member_id(),
-                params.identifier,
-                params.identifier,
-                payload,
-                started_at,
-            )?;
+    Box::pin(async move {
+        let payload = verify_declaration_member_match(
+            params.member_declaration.member_id(),
+            params.identifier,
+            params.identifier,
+            payload,
+        )?;
 
-            let Some(member) = deps.members.get(&params.identifier) else {
-                let error = ClaimStageError::pre_effect_refusal(ClaimStagePreEffectRefusalParams {
+        let Some(member) = deps.members.get(&params.identifier) else {
+            return Err(ClaimStageError::pre_effect_refusal(
+                ClaimStagePreEffectRefusalParams {
                     detail: ClaimStagePreEffectRefusalDetail::UnselectedIdentifier {
                         identifier: params.identifier,
                     },
                     unconsumed_inputs: payload.into_unconsumed_inputs(),
-                });
-                emit_call_error_event(&error, started_at);
-                return Err(error);
-            };
+                },
+            ));
+        };
 
-            if payload.idempotency_key().execution_scope_kind() != plan_parameters.execution_scope()
-            {
-                let error = ClaimStageError::pre_effect_refusal(ClaimStagePreEffectRefusalParams {
+        if payload.idempotency_key().execution_scope_kind() != plan_parameters.execution_scope() {
+            return Err(ClaimStageError::pre_effect_refusal(
+                ClaimStagePreEffectRefusalParams {
                     detail: ClaimStagePreEffectRefusalDetail::KeyPayloadMismatch,
                     unconsumed_inputs: payload.into_unconsumed_inputs(),
-                });
-                emit_call_error_event(&error, started_at);
-                return Err(error);
-            }
+                },
+            ));
+        }
 
-            let plan_operation = plan_parameters.operation();
-            match payload.envelope() {
-                ClaimStageInvocationEnvelope::Fresh(input) => {
-                    if input.operation() != plan_operation {
-                        let error =
-                            ClaimStageError::pre_effect_refusal(ClaimStagePreEffectRefusalParams {
-                                detail: ClaimStagePreEffectRefusalDetail::ReceiptFormRefusal {
-                                    operation: plan_operation,
-                                    expected_slot: ClaimStageSlot::Input(
-                                        ClaimStageInputSlot::Intent,
-                                    ),
-                                },
-                                unconsumed_inputs: payload.into_unconsumed_inputs(),
-                            });
-                        emit_call_error_event(&error, started_at);
-                        return Err(error);
-                    }
-
-                    if let Err((slot, governing_bound, actual_count, bound_value)) =
-                        check_fresh_batch_or_sidecar_bounds(input, &plan_parameters)
-                    {
-                        let error =
-                            ClaimStageError::pre_effect_refusal(ClaimStagePreEffectRefusalParams {
-                                detail: ClaimStagePreEffectRefusalDetail::ReceiptFormRefusal {
-                                    operation: plan_operation,
-                                    expected_slot: ClaimStageSlot::Input(slot),
-                                },
-                                unconsumed_inputs: payload.into_unconsumed_inputs(),
-                            });
-                        emit_bound_refusal_event(
-                            &error,
-                            governing_bound,
-                            actual_count,
-                            bound_value,
-                            started_at,
-                        );
-                        return Err(error);
-                    }
-
-                    let input_forms = ClaimStageInputForms {
-                        slots: input.input_slot_forms(),
-                    };
-                    if let Err(composition_refusal) = (deps.admit_composition)(
-                        &params.member_declaration,
-                        &params.acceptance_plan_params,
-                        &input_forms,
-                    ) {
-                        let expected_slot = slot_for_composition_refusal(&composition_refusal);
-                        let error =
-                            ClaimStageError::pre_effect_refusal(ClaimStagePreEffectRefusalParams {
-                                detail: ClaimStagePreEffectRefusalDetail::ReceiptFormRefusal {
-                                    operation: plan_operation,
-                                    expected_slot,
-                                },
-                                unconsumed_inputs: payload.into_unconsumed_inputs(),
-                            });
-                        emit_call_error_event(&error, started_at);
-                        return Err(error);
-                    }
+        let plan_operation = plan_parameters.operation();
+        match payload.envelope() {
+            ClaimStageInvocationEnvelope::Fresh(input) => {
+                if input.operation() != plan_operation {
+                    return Err(ClaimStageError::pre_effect_refusal(
+                        ClaimStagePreEffectRefusalParams {
+                            detail: ClaimStagePreEffectRefusalDetail::ReceiptFormRefusal {
+                                operation: plan_operation,
+                                expected_slot: ClaimStageSlot::Input(ClaimStageInputSlot::Intent),
+                            },
+                            unconsumed_inputs: payload.into_unconsumed_inputs(),
+                        },
+                    ));
                 }
-                ClaimStageInvocationEnvelope::ResumeByKey => {
-                    if let Err(expected_slot) = validate_resume_plan_parity(
-                        &params.member_declaration,
-                        &params.acceptance_plan_params,
-                    ) {
-                        let error =
-                            ClaimStageError::pre_effect_refusal(ClaimStagePreEffectRefusalParams {
-                                detail: ClaimStagePreEffectRefusalDetail::ReceiptFormRefusal {
-                                    operation: plan_operation,
-                                    expected_slot: ClaimStageSlot::Input(expected_slot),
-                                },
-                                unconsumed_inputs: ClaimStageUnconsumedInputs::None,
-                            });
-                        emit_call_error_event(&error, started_at);
-                        return Err(error);
-                    }
+
+                if let Err(slot) = check_fresh_batch_or_sidecar_bounds(input, &plan_parameters) {
+                    return Err(ClaimStageError::pre_effect_refusal(
+                        ClaimStagePreEffectRefusalParams {
+                            detail: ClaimStagePreEffectRefusalDetail::ReceiptFormRefusal {
+                                operation: plan_operation,
+                                expected_slot: ClaimStageSlot::Input(slot),
+                            },
+                            unconsumed_inputs: payload.into_unconsumed_inputs(),
+                        },
+                    ));
+                }
+
+                let input_forms = ClaimStageInputForms {
+                    slots: input.input_slot_forms(),
+                };
+                if let Err(composition_refusal) = (deps.admit_composition)(
+                    &params.member_declaration,
+                    &params.acceptance_plan_params,
+                    &input_forms,
+                ) {
+                    let expected_slot = slot_for_composition_refusal(&composition_refusal);
+                    return Err(ClaimStageError::pre_effect_refusal(
+                        ClaimStagePreEffectRefusalParams {
+                            detail: ClaimStagePreEffectRefusalDetail::ReceiptFormRefusal {
+                                operation: plan_operation,
+                                expected_slot,
+                            },
+                            unconsumed_inputs: payload.into_unconsumed_inputs(),
+                        },
+                    ));
                 }
             }
-
-            let port_params = ClaimStagePortParams {
-                plan_params: plan_parameters,
-            };
-            match member.invoke(port_params, payload).await {
-                Ok(output) => {
-                    emit_call_success_event(&output, params.identifier, started_at);
-                    Ok(output)
-                }
-                Err(member_err) => {
-                    emit_call_error_event(&member_err, started_at);
-                    Err(member_err)
+            ClaimStageInvocationEnvelope::ResumeByKey => {
+                if let Err(expected_slot) = validate_resume_plan_parity(
+                    &params.member_declaration,
+                    &params.acceptance_plan_params,
+                ) {
+                    return Err(ClaimStageError::pre_effect_refusal(
+                        ClaimStagePreEffectRefusalParams {
+                            detail: ClaimStagePreEffectRefusalDetail::ReceiptFormRefusal {
+                                operation: plan_operation,
+                                expected_slot: ClaimStageSlot::Input(expected_slot),
+                            },
+                            unconsumed_inputs: ClaimStageUnconsumedInputs::None,
+                        },
+                    ));
                 }
             }
         }
-        .instrument(span),
-    )
+
+        let port_params = ClaimStagePortParams {
+            plan_params: plan_parameters,
+        };
+        member.invoke(port_params, payload).await
+    })
 }

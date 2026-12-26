@@ -47,7 +47,7 @@ fn resume_payload() -> crate::port::ClaimStagePayload {
     })
 }
 
-/// Covers: PC-03, X33, BRANCH-CONTRACT-SECTION-ORDER-AND-VIOLATION-DISPLAY
+/// Covers: PC-03@v3, X33@v3, BRANCH-CONTRACT-SECTION-ORDER-AND-VIOLATION-DISPLAY
 /// Contract: ClaimStageContractSection::ALL ranks variants in strictly ascending Ord and nonzero wire_code order (1_u8..=4_u8, 0_u8 reserved outside ALL), and ClaimStageContractViolation renders secret-free Display diagnostics across all twelve variants with Error::source() == None.
 /// Arrange: ClaimStageContractSection::ALL and all twelve ClaimStageContractViolation variants.
 /// Act: inspect ALL ordering, name(), wire_code(), BTreeSet iteration, Display formatting, and Error::source().
@@ -152,7 +152,7 @@ fn contract_section_order_spellings_wire_codes_and_violation_display() {
     }
 } // contract_section_order_spellings_wire_codes_and_violation_display
 
-/// Covers: PC-03, BRANCH-PRODUCER-CONTRACT-CASE-BOUNDS-REFUSED
+/// Covers: PC-03@v3, BRANCH-PRODUCER-CONTRACT-CASE-BOUNDS-REFUSED
 /// Contract: run_claim_stage_producer_contract refuses empty and oversized (> MAX_CONTRACT_CASES) case lists fail-closed with zero port execution.
 /// Arrange: empty producer case vector and oversized vector of MAX_CONTRACT_CASES + 1 cases.
 /// Act: invoke run_claim_stage_producer_contract on both inputs.
@@ -197,7 +197,7 @@ fn producer_contract_refuses_empty_and_oversized_case_lists() {
     assert_eq!(stub.invoke_count(), 0);
 } // producer_contract_refuses_empty_and_oversized_case_lists
 
-/// Covers: PC-03, PC-05, CD-06, LC-09, X33, BRANCH-PRODUCER-CONTRACT-CASE-VIOLATION
+/// Covers: PC-03@v3, PC-05@v3, CD-06@v3, LC-09@v3, X33@v3, BRANCH-PRODUCER-CONTRACT-CASE-VIOLATION
 /// Contract: run_claim_stage_producer_contract halts with exact typed violations on Fresh acceptance precheck failure, unexpected error, output operation mismatch, output slot-forms mismatch, undeclared resume output, and resume refusal returning non-empty unconsumed inputs.
 /// Arrange: six single-case producer contract suites each targeting one distinct ClaimStageContractViolation variant.
 /// Act: invoke run_claim_stage_producer_contract across all six suites.
@@ -402,7 +402,7 @@ fn producer_contract_detects_every_case_violation() {
     );
 } // producer_contract_detects_every_case_violation
 
-/// Covers: PC-03, PC-04, PC-05, PC-06, PC-07, CD-06, LC-09, X33, BRANCH-PRODUCER-CONTRACT-PASS
+/// Covers: PC-03@v3, PC-04@v3, PC-05@v3, PC-06@v3, PC-07@v3, CD-06@v3, LC-09@v3, X33@v3, BRANCH-PRODUCER-CONTRACT-PASS
 /// Contract: run_claim_stage_producer_contract returns exact aggregated ClaimStageProducerContractReport across conforming Fresh outputs, declared ResumeByKey outputs, and settled/in-flight ResumeByKey refusals with ClaimStageUnconsumedInputs::None.
 /// Arrange: suite combining Fresh ClaimEscrow and AddSidecar plus ResumeByKey RetireParameterSet against a succeeding stub, and a ResumeByKey suite against a SettledReplayedFailure stub.
 /// Act: invoke run_claim_stage_producer_contract on both suites.

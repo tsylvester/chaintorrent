@@ -324,7 +324,7 @@ fn build_plan_parity_violation_cases() -> Vec<(
     ]
 }
 
-/// Covers: PC-03, PC-05, CD-06, LC-09, X33, BRANCH-CALL-RESUME-PLAN-PARITY-REFUSED
+/// Covers: PC-03@v3, PC-05@v3, CD-06@v3, LC-09@v3, X33@v3, BRANCH-CALL-RESUME-PLAN-PARITY-REFUSED@v3
 /// Contract: call_claim_stage refuses every ResumeByKey plan-to-declaration parity violation fail-closed ahead of IClaimStagePort::invoke with exact ReceiptFormRefusal expected_slot (Intent, HandoverSecret, or SidecarBundle) and ClaimStageUnconsumedInputs::None.
 /// Arrange: fourteen ResumeByKey call parameter fixtures isolating every plan, finality, collaborator, mandatory capability, handover, release-namespace, and sidecar-count parity violation.
 /// Act: invoke call_claim_stage on each fixture with a matching-scope ResumeByKey payload.
@@ -357,7 +357,7 @@ fn call_resume_refuses_all_plan_parity_violations_with_exact_slots() {
     assert_eq!(stub.invoke_count(), 0);
 } // call_resume_refuses_all_plan_parity_violations_with_exact_slots
 
-/// Covers: PC-03, PC-04, PC-05, PC-06, PC-07, CD-06, LC-09, X33, BRANCH-CALL-RESUME-DISPATCH-SUCCESS
+/// Covers: PC-03@v3, PC-04@v3, PC-05@v3, PC-06@v3, PC-07@v3, CD-06@v3, LC-09@v3, X33@v3, BRANCH-CALL-RESUME-DISPATCH-SUCCESS@v3
 /// Contract: call_claim_stage dispatches ResumeByKey calls passing plan parity to IClaimStagePort::invoke and returns Ok(ClaimStageOutput) directly across StageExecution and SagaFinalizer scopes.
 /// Arrange: valid StageExecution ResumeByKey params for ReplaceCredential and valid SagaFinalizer ResumeByKey params for Compensable ClaimEscrow wired to a succeeding stub port.
 /// Act: invoke call_claim_stage on both ResumeByKey calls.
@@ -418,7 +418,7 @@ fn call_resume_dispatch_succeeds_for_stage_and_saga_keys() {
     assert_eq!(stub.invoke_count(), 2);
 } // call_resume_dispatch_succeeds_for_stage_and_saga_keys
 
-/// Covers: PC-03, PC-04, PC-05, PC-06, PC-07, CD-06, LC-09, X33, BRANCH-CALL-RESUME-DISPATCH-ERROR
+/// Covers: PC-03@v3, PC-04@v3, PC-05@v3, PC-06@v3, PC-07@v3, CD-06@v3, LC-09@v3, X33@v3, BRANCH-CALL-RESUME-DISPATCH-ERROR@v3
 /// Contract: call_claim_stage propagates ResumeByKey member errors (ReplayedFailure, AlreadyClaimedSingleUseOutput, LiveLeaseConflict, and opaque post-effect member source) unchanged.
 /// Arrange: four stub ports returning ReplayedFailure, AlreadyClaimedSingleUseOutput, LiveLeaseConflictInFlight, and PostEffectMemberError(StubClaimStageMemberError).
 /// Act: invoke call_claim_stage with valid ResumeByKey payloads across all four stubs.

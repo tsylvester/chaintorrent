@@ -34,7 +34,7 @@ fn resume_payload() -> crate::port::ClaimStagePayload {
     })
 }
 
-/// Covers: PC-03, BRANCH-CONSUMER-CONTRACT-CASE-BOUNDS-REFUSED
+/// Covers: PC-03@v3, BRANCH-CONSUMER-CONTRACT-CASE-BOUNDS-REFUSED
 /// Contract: run_claim_stage_consumer_contract refuses empty or oversized (> MAX_CONTRACT_CASES) lists in any of its three sections fail-closed, naming the earliest offending ClaimStageContractSection.
 /// Arrange: six consumer contract parameter fixtures with empty and 257-case sections across AcceptedConsumer, FormAndBoundRefusal, and MalformedValueRefusal.
 /// Act: invoke run_claim_stage_consumer_contract on each fixture.
@@ -156,7 +156,7 @@ fn consumer_contract_refuses_empty_and_oversized_sections() {
     assert_eq!(stub.invoke_count(), 0);
 } // consumer_contract_refuses_empty_and_oversized_sections
 
-/// Covers: PC-03, PC-05, CD-06, LC-09, X33, BRANCH-CONSUMER-CONTRACT-VIOLATION
+/// Covers: PC-03@v3, PC-05@v3, CD-06@v3, LC-09@v3, X33@v3, BRANCH-CONSUMER-CONTRACT-VIOLATION
 /// Contract: run_claim_stage_consumer_contract halts with exact typed violations on accepted-case failures and refusal-case UnexpectedSuccess, WrongRefusalDisposition, WrongRefusalDetail, and UnconsumedInputsMismatch.
 /// Arrange: consumer contract suites isolating UnexpectedSuccess, WrongRefusalDisposition, WrongRefusalDetail, UnconsumedInputsMismatch, and accepted-case OutputOperationMismatch.
 /// Act: invoke run_claim_stage_consumer_contract across each violating suite.
@@ -304,7 +304,7 @@ fn consumer_contract_detects_refusal_and_accepted_violations() {
     );
 } // consumer_contract_detects_refusal_and_accepted_violations
 
-/// Covers: PC-03, PC-04, PC-05, PC-06, PC-07, CD-06, LC-09, X33, BRANCH-CONSUMER-CONTRACT-PASS
+/// Covers: PC-03@v3, PC-04@v3, PC-05@v3, PC-06@v3, PC-07@v3, CD-06@v3, LC-09@v3, X33@v3, BRANCH-CONSUMER-CONTRACT-PASS
 /// Contract: run_claim_stage_consumer_contract passes when accepted cases emit conforming outputs and both form/bound refusal and member malformed-value refusal cases return ValueRefusal with intact single-use input recovery, aggregating exact counts and recovered wrapper totals.
 /// Arrange: consumer contract params with one accepted ClaimEscrow case, one form-refusal case recovering 1 SignedIntentProduct, and one member malformed-value refusal case recovering 2 ClaimEscrow wrappers (voucher + intent).
 /// Act: invoke run_claim_stage_consumer_contract against a stub succeeding on the first call and returning opaque-source ValueRefusal with intact moved inputs on the malformed-value call.

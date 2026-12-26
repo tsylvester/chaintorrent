@@ -57,7 +57,7 @@ use crate::error::ClaimStageSlot;
 
 use super::slot_for_composition_refusal;
 
-/// Covers: X33, BRANCH-SLOT-FOR-REFUSAL-PLAN-AND-INTENT
+/// Covers: X33@v3, BRANCH-SLOT-FOR-REFUSAL-PLAN-AND-INTENT
 /// Contract: slot_for_composition_refusal maps all twelve plan-level, finality-ordering, collaborator, release-namespace, and signed-intent composition refusals to ClaimStageSlot::Input(ClaimStageInputSlot::Intent).
 /// Arrange: all twelve plan-level and intent ClaimStageCompositionRefusal variants.
 /// Act: invoke slot_for_composition_refusal on every refusal in the table.
@@ -127,7 +127,7 @@ fn slot_for_composition_refusal_maps_all_plan_and_intent_variants() {
     }
 } // slot_for_composition_refusal_maps_all_plan_and_intent_variants
 
-/// Covers: PC-03, PC-04, PC-05, PC-06, PC-07, CD-06, LC-09, X33, BRANCH-SLOT-FOR-REFUSAL-CARRIED-SLOT
+/// Covers: PC-03@v3, PC-04@v3, PC-05@v3, PC-06@v3, PC-07@v3, CD-06@v3, LC-09@v3, X33@v3, BRANCH-SLOT-FOR-REFUSAL-CARRIED-SLOT
 /// Contract: slot_for_composition_refusal preserves the exact carried input or output slot across all nine slot-carrying ClaimStageCompositionRefusal variants.
 /// Arrange: all nine slot-carrying refusal variants populated with distinct non-Intent input and output slots.
 /// Act: invoke slot_for_composition_refusal on every refusal in the table.
@@ -222,7 +222,7 @@ fn slot_for_composition_refusal_preserves_all_carried_input_and_output_slots() {
     }
 } // slot_for_composition_refusal_preserves_all_carried_input_and_output_slots
 
-/// Covers: PC-03, PC-04, PC-05, PC-06, PC-07, CD-06, LC-09, X33, BRANCH-SLOT-FOR-REFUSAL-DOMAIN-SPECIFIC
+/// Covers: PC-03@v3, PC-04@v3, PC-05@v3, PC-06@v3, PC-07@v3, CD-06@v3, LC-09@v3, X33@v3, BRANCH-SLOT-FOR-REFUSAL-DOMAIN-SPECIFIC
 /// Contract: slot_for_composition_refusal maps every domain-specific refusal variant across EscrowHashCard, Voucher, ClaimantPqAnchor, VerifierKey, HandoverSecret, HandoverProof, SidecarBundle, SuccessorDeployment, and ReplacementDelivery to its exact owning ClaimStageInputSlot.
 /// Arrange: all forty-three domain-specific ClaimStageCompositionRefusal variants paired with their exact owning ClaimStageSlot::Input.
 /// Act: invoke slot_for_composition_refusal on every refusal in the table.

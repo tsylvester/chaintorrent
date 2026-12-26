@@ -43,7 +43,7 @@ use super::test_harness::{
 };
 use super::test_harness_fixtures::build_matching_output_for_operation;
 
-/// Covers: XA-03, PC-03, PC-04, PC-05, PC-06, PC-07, CD-06, LC-09, BRANCH-RECONCILE-UNRECORDED-REEXECUTE-ERROR, BRANCH-RECONCILE-UNRECORDED-REEXECUTE-AND-SETTLE
+/// Covers: XA-03@v3, PC-03@v3, PC-04@v3, PC-05@v3, PC-06@v3, PC-07@v3, CD-06@v3, LC-09@v3, BRANCH-RECONCILE-UNRECORDED-REEXECUTE-ERROR@v3, BRANCH-RECONCILE-UNRECORDED-REEXECUTE-AND-SETTLE@v3
 /// Contract: when observe_settlement returns Unrecorded, reconcile_claim_stage re-executes key-only IClaimStagePort::invoke(ResumeByKey), surfacing ClaimStageError unchanged with whole-error equality, opaque-source downcasting, and single-use recovery on failure and settling verified outputs as ReexecutedOutput on success (including SagaFinalizer zero-custody scopes).
 /// Arrange: (1) Unrecorded followed by invoke Err(ClaimStageError), (2) Unrecorded followed by invoke Ok(ClaimStageOutput) on StageExecution ClaimEscrow, and (3) Unrecorded followed by invoke Ok(ClaimStageOutput) on SagaFinalizer AddSidecar.
 /// Act: execute reconcile_claim_stage on all three cases.
@@ -183,7 +183,7 @@ fn reexecutes_unrecorded_stage_by_key_and_settles_or_surfaces_error() {
     );
 } // reexecutes_unrecorded_stage_by_key_and_settles_or_surfaces_error
 
-/// Covers: XA-03, BRANCH-RECONCILE-SETTLE-STORE-ERROR-OR-UNEXPECTED-OUTPUT
+/// Covers: XA-03@v3, BRANCH-RECONCILE-SETTLE-STORE-ERROR-OR-UNEXPECTED-OUTPUT@v3
 /// Contract: SettleStageOutcome errors from call_idempotency_store surface unchanged inside ClaimStageReconcileError::IdempotencyStore (preserving PostSettlementNotificationLost with opaque PostCommitResponseDropped source and emitted-output refusals as OperatorEscalation) and expect_stage_outcome_settled fails closed with UnexpectedStoreOutput on non-SettleStageOutcome arms.
 /// Arrange: (1) lapsed ClaimEscrow lease where the store transitions to PostSettlementNotificationLost during observe_settlement before SettleStageOutcome, and (2) StageLeaseRenewed returned on SettleStageOutcome through ScriptedStorePort and directly into expect_stage_outcome_settled.
 /// Act: execute reconcile_claim_stage on both cases and call expect_stage_outcome_settled on StageLeaseRenewed.

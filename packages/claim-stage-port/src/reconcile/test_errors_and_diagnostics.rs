@@ -76,7 +76,7 @@ impl IClaimStagePort for PrivateSentinelPort {
     }
 }
 
-/// Covers: XA-03, BRANCH-ERROR-DISPOSITION-PRE-DISPATCH
+/// Covers: XA-03@v3, BRANCH-ERROR-DISPOSITION-PRE-DISPATCH
 /// Contract: all six pre-dispatch ClaimStageReconcileError variants classify as PreDispatchRefusal with requires_operator_escalation() == false.
 /// Arrange: ZeroStartTimestamp, UnselectedMember, RegisteredMemberMismatch, Acceptance, StageKeyScopeMismatch, and DeduplicationPlanMismatch.
 /// Act: evaluate disposition() and requires_operator_escalation() on each variant.
@@ -119,7 +119,7 @@ fn pre_dispatch_errors_classify_as_pre_dispatch_refusal_without_escalation() {
     }
 } // pre_dispatch_errors_classify_as_pre_dispatch_refusal_without_escalation
 
-/// Covers: XA-03, BRANCH-ERROR-DISPOSITION-STORE-CLASSIFICATION
+/// Covers: XA-03@v3, BRANCH-ERROR-DISPOSITION-STORE-CLASSIFICATION
 /// Contract: ClaimStageReconcileError::IdempotencyStore maps ReplayedFailure onto SettledRefusalReplay, LiveLeaseConflict/SupersededFencingToken/RecordAlreadySettled onto LiveLeaseDeferral, PreEffectFailure onto TransientRetry, and remaining store failures onto OperatorEscalation.
 /// Arrange: IdempotencyStoreError instances across ReplayedFailure, LiveLeaseConflict, SupersededFencingToken, RecordAlreadySettled, PreEffectFailure, RecordNotFound, KeyPayloadMismatch, ValueRefusal member error, SettledPostEffectFailure, and AmbiguousInFlightFailure.
 /// Act: wrap each in ClaimStageReconcileError::IdempotencyStore and read disposition() and requires_operator_escalation().
@@ -285,7 +285,7 @@ fn store_error_classification_maps_every_refusal_and_disposition() {
     }
 } // store_error_classification_maps_every_refusal_and_disposition
 
-/// Covers: XA-03, BRANCH-ERROR-DISPOSITION-CLAIM-STAGE-CLASSIFICATION, BRANCH-ERROR-DISPOSITION-UNRESOLVABLE-CONSISTENCY
+/// Covers: XA-03@v3, BRANCH-ERROR-DISPOSITION-CLAIM-STAGE-CLASSIFICATION, BRANCH-ERROR-DISPOSITION-UNRESOLVABLE-CONSISTENCY@v3
 /// Contract: ClaimStage maps PreEffectFailure onto TransientRetry and ValueRefusal/SettledPostEffectFailure/AmbiguousInFlightFailure onto OperatorEscalation, and all seven unresolvable-consistency variants classify as OperatorEscalation.
 /// Arrange: ClaimStageError across all four dispositions plus all seven unresolvable-consistency ClaimStageReconcileError variants.
 /// Act: evaluate disposition() and requires_operator_escalation() on each error.
@@ -376,7 +376,7 @@ fn claim_stage_and_consistency_errors_classify_deterministically() {
     }
 } // claim_stage_and_consistency_errors_classify_deterministically
 
-/// Covers: XA-03, BRANCH-ERROR-EXTRACTORS-AND-SOURCE
+/// Covers: XA-03@v3, BRANCH-ERROR-EXTRACTORS-AND-SOURCE
 /// Contract: Error::source delegates to Acceptance, IdempotencyStore, and ClaimStage (preserving opaque member-source downcasting across both families) and returns None on locally originated variants; into_claim_stage_error and into_idempotency_store_error extract their inner errors by move intact and return None otherwise.
 /// Arrange: Acceptance, IdempotencyStore (carrying IdempotencyStoreSubstituteMemberError), ClaimStage (carrying StubClaimStageMemberError and unconsumed ClaimEscrow single-use inputs), and local ZeroStartTimestamp errors.
 /// Act: inspect source() chains, downcast opaque member errors, and consume each variant via into_claim_stage_error and into_idempotency_store_error.
@@ -457,7 +457,7 @@ fn error_source_downcasting_and_consuming_extractors_preserve_inner_errors() {
     assert!(wrong_store.is_none());
 } // error_source_downcasting_and_consuming_extractors_preserve_inner_errors
 
-/// Covers: XA-03, PC-06, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE
+/// Covers: XA-03@v3, PC-06@v3, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE@v3
 /// Contract: Debug and Display across ClaimStageRegisteredReconcileMember, ClaimStageReconcileDeps, ClaimStageReconcileIdentifierError, ClaimStageReconcileOutcome, and ClaimStageReconcileError emit closed identifier spellings, declaration metadata, form descriptors, FencingToken sequences, and timestamps alone while omitting private concrete state and raw secret bytes.
 /// Arrange: PrivateSentinelPort holding a private sentinel string inside ClaimStageRegisteredReconcileMember and ClaimStageReconcileDeps, identifier error variants, all four ClaimStageReconcileOutcome arms, and ClaimStageReconcileError variants.
 /// Act: format each value via Debug and Display.

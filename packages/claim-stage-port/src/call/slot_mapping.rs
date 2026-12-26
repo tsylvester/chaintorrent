@@ -9,7 +9,7 @@ use crate::error::ClaimStageSlot;
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, PC-06, X33, BRANCH-SLOT-FOR-REFUSAL-PLAN-AND-INTENT, BRANCH-SLOT-FOR-REFUSAL-CARRIED-SLOT, BRANCH-SLOT-FOR-REFUSAL-DOMAIN-SPECIFIC
+/// // Covers: PC-03@v3, PC-06@v3, X33@v3, BRANCH-SLOT-FOR-REFUSAL-PLAN-AND-INTENT, BRANCH-SLOT-FOR-REFUSAL-CARRIED-SLOT, BRANCH-SLOT-FOR-REFUSAL-DOMAIN-SPECIFIC
 /// // Contract: slot_for_composition_refusal maps plan/intent refusals to Input(Intent), preserves carried input/output slots, and maps domain-specific refusals to their owning ClaimStageInputSlot.
 /// // Arrange: three ClaimStageCompositionRefusal values spanning OperationMismatch, MissingRequiredInputSlot(SidecarBundle), and NonMlDsa87ClaimantAnchor.
 /// // Act: invoke slot_for_composition_refusal on all three refusals.

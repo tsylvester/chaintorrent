@@ -26,7 +26,7 @@ use super::mock::{
 };
 use super::test_harness::block_on_ready;
 
-/// Covers: XA-03, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: ALL on ClaimStageReconcileDomain, ClaimStageReconcileOutcomeKind, and ClaimStageReconcileFailureDisposition matches BTreeSet iteration order with strictly ascending nonzero wire codes, and ClaimStageReconcileParams and ClaimStageReconcilePayload order deterministically by field order.
 /// Arrange: reversed slices of each closed enum's ALL plus pairs of ClaimStageReconcileParams and ClaimStageReconcilePayload differing in single fields.
 /// Act: collect into BTreeSet instances and inspect adjacent wire codes and comparisons.
@@ -101,7 +101,7 @@ fn closed_identifiers_and_params_payload_follow_canonical_ord_and_wire_codes() {
     assert_eq!(ordered_params, vec![params_alpha, params_zeta]);
 } // closed_identifiers_and_params_payload_follow_canonical_ord_and_wire_codes
 
-/// Covers: XA-03, BRANCH-IDENTIFIER-NAME-AND-WIRE-CODE, BRANCH-TRY-FROM-NAME-ADMITTED, BRANCH-TRY-FROM-WIRE-CODE-ADMITTED
+/// Covers: XA-03@v3, BRANCH-IDENTIFIER-NAME-AND-WIRE-CODE, BRANCH-TRY-FROM-NAME-ADMITTED, BRANCH-TRY-FROM-WIRE-CODE-ADMITTED
 /// Contract: every closed variant of ClaimStageReconcileDomain, ClaimStageReconcileOutcomeKind, and ClaimStageReconcileFailureDisposition projects its exact snake-case spelling, nonzero wire code, escalation flag, and round-trips TryFrom<&str> and TryFrom<u8>.
 /// Arrange: complete ALL arrays for all three closed enums.
 /// Act: evaluate name(), wire_code(), try_from_name(), TryFrom<&str>, try_from_wire_code(), TryFrom<u8>, and requires_operator_escalation().
@@ -237,7 +237,7 @@ fn closed_identifiers_spellings_wire_codes_and_admissions_round_trip() {
     }
 } // closed_identifiers_spellings_wire_codes_and_admissions_round_trip
 
-/// Covers: XA-03, BRANCH-TRY-FROM-NAME-UNRECOGNIZED, BRANCH-TRY-FROM-WIRE-CODE-INVALID
+/// Covers: XA-03@v3, BRANCH-TRY-FROM-NAME-UNRECOGNIZED, BRANCH-TRY-FROM-WIRE-CODE-INVALID
 /// Contract: unrecognized spellings and zero or out-of-range wire codes fail closed with UnrecognizedName or InvalidWireCode carrying the exact owning ClaimStageReconcileDomain.
 /// Arrange: invalid text spellings and invalid wire codes (0_u8 and N+1) across all three closed identifier enums.
 /// Act: invoke try_from_name and try_from_wire_code on each closed enum.
@@ -324,7 +324,7 @@ fn closed_identifiers_refuse_unrecognized_names_and_invalid_wire_codes() {
     );
 } // closed_identifiers_refuse_unrecognized_names_and_invalid_wire_codes
 
-/// Covers: XA-03, BRANCH-OUTCOME-PROJECTIONS
+/// Covers: XA-03@v3, BRANCH-OUTCOME-PROJECTIONS
 /// Contract: ClaimStageReconcileOutcome projects kind(), stage_key(), and operation() across AlreadySettled, ObservedOutput, ObservedRefusal, and ReexecutedOutput, and mock_reconcile_claim_stage implements ReconcileClaimStageFn returning AlreadySettled aligned to payload.stage_key and plan operation.
 /// Arrange: one ClaimStageReconcileOutcome per closed arm with distinct stage keys and operations, plus mock_reconcile_claim_stage bound to ReconcileClaimStageFn.
 /// Act: evaluate kind(), stage_key(), and operation() on every arm and execute mock_reconcile_claim_stage.

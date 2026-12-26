@@ -55,7 +55,7 @@ use super::test_harness::{
 };
 use super::test_harness_fixtures::build_matching_output_for_operation;
 
-/// Covers: XA-03, PC-04, BRANCH-RECONCILE-OBSERVE-SETTLEMENT-ERROR
+/// Covers: XA-03@v3, PC-04@v3, BRANCH-RECONCILE-OBSERVE-SETTLEMENT-ERROR@v3
 /// Contract: when IClaimStagePort::observe_settlement returns Err(claim_error), reconcile_claim_stage leaves durable custody untouched and surfaces claim_error unchanged with whole-error equality, opaque-source downcasting, and intact single-use recovery.
 /// Arrange: lapsed ClaimEscrow lease and ScriptedClaimPort returning PreEffectFailure carrying StubClaimStageMemberError.
 /// Act: execute reconcile_claim_stage.
@@ -126,7 +126,7 @@ fn surfaces_observe_settlement_error_unchanged_without_mutating_custody() {
     assert!(claim_port.invoked_keys().is_empty());
 } // surfaces_observe_settlement_error_unchanged_without_mutating_custody
 
-/// Covers: XA-03, PC-03, PC-04, PC-05, PC-06, PC-07, CD-06, LC-09, BRANCH-RECONCILE-OBSERVED-OUTPUT-INVALID
+/// Covers: XA-03@v3, PC-03@v3, PC-04@v3, PC-05@v3, PC-06@v3, PC-07@v3, CD-06@v3, LC-09@v3, BRANCH-RECONCILE-OBSERVED-OUTPUT-INVALID@v3
 /// Contract: reconcile_claim_stage refuses mismatched output operation/slots, settlement timestamps before stage_key.issued_at_unix_millis(), and malformed ParameterSetDigest encodings ahead of mutating durable store custody, signaling OperatorEscalation.
 /// Arrange: three lapsed ClaimEscrow leases whose observe_settlement returns (1) AddSidecar output (wrong operation/slots), (2) ClaimEscrow output settled before stage_key.issued_at_unix_millis(), and (3) ClaimEscrow output embedding a malformed ParameterSetDigest from arb_malformed_parameter_set_digest.
 /// Act: execute reconcile_claim_stage on each case.
@@ -266,7 +266,7 @@ fn refuses_invalid_observed_outputs_ahead_of_store_settlement() {
     assert!(err3.requires_operator_escalation());
 } // refuses_invalid_observed_outputs_ahead_of_store_settlement
 
-/// Covers: XA-03, PC-03, PC-04, PC-05, PC-06, PC-07, CD-06, LC-09, BRANCH-RECONCILE-OBSERVED-OUTPUT-SETTLED
+/// Covers: XA-03@v3, PC-03@v3, PC-04@v3, PC-05@v3, PC-06@v3, PC-07@v3, CD-06@v3, LC-09@v3, BRANCH-RECONCILE-OBSERVED-OUTPUT-SETTLED@v3
 /// Contract: reconcile_claim_stage settles verified observed outputs across all five operations (including ClaimEscrow with CD-06 HandoverAcceptance persisting a 73-byte EncryptedSingleUseClaimOnce slot claimable once via ClaimSingleUseOutputs) under the reclaimed FencingToken.
 /// Arrange: lapsed leases across ClaimEscrow (with and without HandoverAcceptance), AddSidecar, PublishSuccessor, ReplaceCredential, and RetireParameterSet with matching SettledOutput observations.
 /// Act: execute reconcile_claim_stage on every operation and claim the encrypted HandoverAcceptance slot on the handover case.
@@ -389,7 +389,7 @@ fn settles_verified_observed_outputs_across_all_five_operations_and_handover() {
     }
 } // settles_verified_observed_outputs_across_all_five_operations_and_handover
 
-/// Covers: XA-03, BRANCH-RECONCILE-OBSERVED-REFUSAL-INVALID, BRANCH-RECONCILE-OBSERVED-REFUSAL-SETTLED
+/// Covers: XA-03@v3, BRANCH-RECONCILE-OBSERVED-REFUSAL-INVALID@v3, BRANCH-RECONCILE-OBSERVED-REFUSAL-SETTLED@v3
 /// Contract: reconcile_claim_stage refuses ObservedSettlementOutcome preceding stage_key.issued_at_unix_millis() with SettlementBeforeStageKey (OperatorEscalation), and settles valid RefusedOutcome data-only records under active_fencing_token while surfacing once-released single-use inputs on NoEffectObserved.
 /// Arrange: two lapsed ClaimEscrow leases with RefusedOutcome observations: (1) settled_at_unix_millis < INITIAL_UNIX_MILLIS, and (2) valid NoEffectObserved at SETTLED_AT_MILLIS.
 /// Act: execute reconcile_claim_stage on both cases.

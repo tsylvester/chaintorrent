@@ -15,7 +15,7 @@ use crate::port::{ClaimStageCallFuture, ClaimStagePayload, IClaimStagePort};
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03
+/// // Covers: PC-03@v3
 /// // Contract: ClaimStageCallDeps formats secret-free and concrete-free Debug output showing only ClaimStageIdentifier keys and "<admit_claim_stage_composition>".
 /// // Arrange: ClaimStageCallDeps with an empty members map and admit_claim_stage_composition.
 /// // Act: clone deps and format Debug output.

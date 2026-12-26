@@ -80,7 +80,7 @@ pub struct ClaimStageReconcileParams {
 /// Key-only reconciliation payload carrying enclosing run key, narrowed execution stage key, explicit-nonce signature-byte-free deduplication identity, optional expected fingerprint, and caller `clock-port`-issued start timestamp (`XA-03`, `PC-03`, `PC-04`, `PC-07`).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ClaimStageReconcilePayload {
-    /// Enclosing run or parent [`StageIdempotencyKey`] supplying span attribution and store execution context.
+    /// Enclosing run or parent [`StageIdempotencyKey`] supplying store execution context.
     pub run_key: StageIdempotencyKey,
     /// Narrowed non-`SagaRun` [`ExecutionStageIdempotencyKey`] identifying the lapsed claim stage record.
     pub stage_key: ExecutionStageIdempotencyKey,
