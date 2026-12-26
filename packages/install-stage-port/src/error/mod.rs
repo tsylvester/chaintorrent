@@ -73,7 +73,7 @@
 //! - `BRANCH-DISPOSITION-NAME`: Condition: `self` is any `InstallStageDisposition` variant.
 //!   Decision: exhaustive `match` maps `ValueRefusal`, `PreEffectFailure`, `SettledPostEffectFailure`, and `AmbiguousInFlightFailure` to their distinct lowercase snake-case `&'static str` spellings.
 //!   Dependency: none.
-//!   Outcome: returns the variant's canonical spelling for diagnostics and direct instrumentation events.
+//!   Outcome: returns the variant's canonical spelling for diagnostics.
 //! - `BRANCH-DISPOSITION-PERMITS-RECOVERY`: Condition: `self` is `InstallStageDisposition::ValueRefusal` or `InstallStageDisposition::PreEffectFailure`.
 //!   Decision: exhaustive `match` permits move-only single-use onboarding input recovery before an irreversible effect enters custody.
 //!   Dependency: none.

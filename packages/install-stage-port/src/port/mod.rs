@@ -88,7 +88,7 @@
 //!
 //! Branches (`InstallStageInvocationKind::name`):
 //! - `BRANCH-INVOCATION-KIND-NAME`: Condition: `self` is any `InstallStageInvocationKind` variant (`Fresh` or `ResumeByKey`).
-//!   Decision: exhaustive `match` maps `Fresh` to `"fresh"` and `ResumeByKey` to `"resume_by_key"` for direct instrumentation and diagnostics.
+//!   Decision: exhaustive `match` maps `Fresh` to `"fresh"` and `ResumeByKey` to `"resume_by_key"` for diagnostics.
 //!   Dependency: none.
 //!   Outcome: returns the variant's canonical lowercase snake-case `&'static str` spelling.
 //!
