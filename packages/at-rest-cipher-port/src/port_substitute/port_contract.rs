@@ -28,7 +28,7 @@ use super::port_contract_helpers::checked_increment;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, BRANCH-PORT-CONTRACT-INVALID-PARAMS-OR-UNBOUND-MEMBER
+/// // Covers: CR-07@v3, BRANCH-PORT-CONTRACT-INVALID-PARAMS-OR-UNBOUND-MEMBER
 /// // Contract: run_at_rest_cipher_port_contract refuses cases_per_form == 0 fail-closed with InvalidCaseCount.
 /// // Arrange: default AtRestPortContractDeps, params with cases_per_form == 0, and default payload.
 /// // Act: invoke run_at_rest_cipher_port_contract and poll the returned sendable future.

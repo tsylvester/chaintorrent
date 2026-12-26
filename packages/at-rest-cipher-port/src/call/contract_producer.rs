@@ -40,7 +40,7 @@ use super::interface::{
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, BRANCH-PRODUCER-CONTRACT-INVALID-PARAMS
+/// // Covers: CR-07@v3, BRANCH-PRODUCER-CONTRACT-INVALID-PARAMS
 /// // Contract: run_at_rest_cipher_producer_contract fails closed with ZeroCasesPerForm when cases_per_form == 0.
 /// // Arrange: empty call bindings wrapped in AtRestProducerContractDeps and params with cases_per_form == 0.
 /// // Act: invoke run_at_rest_cipher_producer_contract and poll the returned sendable future.

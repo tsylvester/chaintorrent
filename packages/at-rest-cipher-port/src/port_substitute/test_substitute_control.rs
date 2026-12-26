@@ -33,7 +33,7 @@ use super::mock::{
 use super::substitute::InMemoryAtRestCipherPort;
 use super::test::poll_ready;
 
-/// Covers: CR-07, BRANCH-SUBSTITUTE-TRY-NEW-ZERO-SEED
+/// Covers: CR-07@v3, BRANCH-SUBSTITUTE-TRY-NEW-ZERO-SEED
 /// Contract: InMemoryAtRestCipherPort::try_new refuses an all-zero 32-byte deterministic_seed with ZeroDeterministicSeed.
 /// Arrange: constructor params carrying deterministic_seed == [0_u8; 32].
 /// Act: invoke InMemoryAtRestCipherPort::try_new(params).
@@ -58,7 +58,7 @@ fn try_new_refuses_all_zero_deterministic_seed() {
     );
 } // try_new_refuses_all_zero_deterministic_seed
 
-/// Covers: CR-07, BRANCH-SUBSTITUTE-TRY-NEW-INVALID-CAPACITY
+/// Covers: CR-07@v3, BRANCH-SUBSTITUTE-TRY-NEW-INVALID-CAPACITY
 /// Contract: InMemoryAtRestCipherPort::try_new refuses zero capacity with EmptyCiphertextCapacity and over-ceiling capacity with CapacityExceedsCeiling.
 /// Arrange: constructor params with max_tracked_ciphertexts == 0 and MAX_SUBSTITUTE_TRACKED_CIPHERTEXTS + 1.
 /// Act: invoke InMemoryAtRestCipherPort::try_new on both parameter sets.
@@ -98,7 +98,7 @@ fn try_new_refuses_zero_and_over_ceiling_ciphertext_capacities() {
     );
 } // try_new_refuses_zero_and_over_ceiling_ciphertext_capacities
 
-/// Covers: CR-07, BRANCH-SUBSTITUTE-TRY-NEW-AND-DECLARATION-VALID
+/// Covers: CR-07@v3, BRANCH-SUBSTITUTE-TRY-NEW-AND-DECLARATION-VALID
 /// Contract: InMemoryAtRestCipherPort::try_new admits a non-zero seed and in-range capacity, initializes empty ledgers at counter 0 in initial_state, and borrows declaration.
 /// Arrange: valid constructor params at boundary capacities 1 and MAX_SUBSTITUTE_TRACKED_CIPHERTEXTS with explicit initial_state EntropyUnavailable.
 /// Act: construct both substitutes via try_new, read declaration(), and inspect initial custody ledgers.
@@ -148,7 +148,7 @@ fn try_new_valid_initializes_empty_ledger_and_borrows_declaration() {
     assert!(snapshot.key_slots.is_empty());
 } // try_new_valid_initializes_empty_ledger_and_borrows_declaration
 
-/// Covers: CR-07, BRANCH-SUBSTITUTE-STATE-UPDATE-AND-LEDGER-SNAPSHOT
+/// Covers: CR-07@v3, BRANCH-SUBSTITUTE-STATE-UPDATE-AND-LEDGER-SNAPSHOT
 /// Contract: set_service_state transitions state and returns (previous_state, current_state); inspect_custody_ledger projects updated state and non-secret ledger entries.
 /// Arrange: an Operational InMemoryAtRestCipherPort built via builders, state-update inputs transitioning to KeySlotBackendOffline, and ledger-query inputs.
 /// Act: call set_service_state and inspect_custody_ledger, and also exercise snapshot/transition builder helpers.
@@ -203,7 +203,7 @@ fn state_update_and_ledger_snapshot_reflect_transitions_and_builders() {
     );
 } // state_update_and_ledger_snapshot_reflect_transitions_and_builders
 
-/// Covers: CR-07, BRANCH-SUBSTITUTE-CONTROL-LOCK-POISONED
+/// Covers: CR-07@v3, BRANCH-SUBSTITUTE-CONTROL-LOCK-POISONED
 /// Contract: set_service_state and inspect_custody_ledger fail closed with StateLockPoisoned without panicking when the internal Mutex is poisoned.
 /// Arrange: an InMemoryAtRestCipherPort whose internal mutex is poisoned by a joined helper thread.
 /// Act: call set_service_state and inspect_custody_ledger on the poisoned substitute.
@@ -237,7 +237,7 @@ fn control_methods_return_state_lock_poisoned_without_panicking() {
     );
 } // control_methods_return_state_lock_poisoned_without_panicking
 
-/// Covers: CR-07, BRANCH-SUBSTITUTE-DEBUG-SECRET-FREE
+/// Covers: CR-07@v3, BRANCH-SUBSTITUTE-DEBUG-SECRET-FREE
 /// Contract: Debug formatting on InMemoryAtRestCipherPort emits member identifier, capacity, and non-secret ledger summaries (or a poisoned marker) without exposing seed, key-slot, or plaintext/ciphertext bytes.
 /// Arrange: a substitute constructed with sentinel seed [0xE7; 32] holding one sealed secret [0xD9; 32], plus a second substitute with a poisoned mutex.
 /// Act: format both substitutes with format!("{port:?}").

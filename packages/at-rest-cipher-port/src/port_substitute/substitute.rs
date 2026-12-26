@@ -9,7 +9,6 @@ use boundary_wrappers::idempotency_primitives::MIN_ISSUED_AT_UNIX_MILLIS;
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
 };
-use tracing::{info_span, warn};
 
 use crate::acceptance::{
     AtRestCipherAcceptanceDeps, AtRestCipherAcceptanceParams, AtRestCipherAcceptancePayload,
@@ -38,9 +37,6 @@ use super::interface::{
     AtRestSubstituteStateUpdateReturn, InMemoryAtRestCipherPortConstructorParams,
     InMemoryAtRestCipherPortTryNewReturn, MAX_SUBSTITUTE_TRACKED_CIPHERTEXTS,
 };
-use super::substitute_crypto::{
-    emit_substitute_error_event, emit_substitute_success_event, format_hex_bytes,
-};
 use super::substitute_ops::{execute_erase, execute_open};
 use super::substitute_seal::execute_seal;
 use super::substitute_slots::{
@@ -53,7 +49,7 @@ use super::substitute_slots::{
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, BRANCH-SUBSTITUTE-TRY-NEW-AND-DECLARATION-VALID, BRANCH-SUBSTITUTE-STATE-UPDATE-AND-LEDGER-SNAPSHOT
+/// // Covers: CR-07@v3, BRANCH-SUBSTITUTE-TRY-NEW-AND-DECLARATION-VALID, BRANCH-SUBSTITUTE-STATE-UPDATE-AND-LEDGER-SNAPSHOT
 /// // Contract: InMemoryAtRestCipherPort::try_new constructs a stateful substitute from valid non-zero seed and capacity, transitions service state via set_service_state, and reports a secret-free snapshot via inspect_custody_ledger.
 /// // Arrange: valid constructor params for canonical Aes256Gcm in Operational state.
 /// // Act: construct InMemoryAtRestCipherPort via try_new, transition to EntropyUnavailable, and inspect the custody ledger.
@@ -220,25 +216,12 @@ impl InMemoryAtRestCipherPort {
         params: AtRestCipherPortParams,
         payload: AtRestCipherPayload,
     ) -> AtRestCipherCallReturn {
-        let correlation_id = format_hex_bytes(payload.idempotency_key.correlation_id());
-        let stage_identity_digest =
-            format_hex_bytes(payload.idempotency_key.stage_identity_digest());
-        let scope_kind = payload.idempotency_key.scope_kind().name();
         let operation = params.plan_params.operation;
         let member_id = self.declaration.member_identifier();
-        let span = info_span!(
-            "at_rest_cipher_substitute_invoke",
-            correlation_id = %correlation_id,
-            stage_identity_digest = %stage_identity_digest,
-            scope_kind,
-            operation = operation.name(),
-            member = member_id.name(),
-        );
-        let _entered = span.enter();
 
         let call_started_at_unix_millis = payload.call_started_at_unix_millis;
         if call_started_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS {
-            let err = AtRestCipherError::new(AtRestCipherErrorNewParams {
+            return Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
                 operation,
                 failure: AtRestCipherTypedFailure::PreEffectRefusal {
                     disposition: AtRestPreEffectDisposition::ValueRefusal,
@@ -247,15 +230,13 @@ impl InMemoryAtRestCipherPort {
                     },
                     recoverable_input: payload.into_recoverable_input(),
                 },
-            });
-            emit_substitute_error_event(&err, 0_u64);
-            return Err(err);
+            }));
         }
 
         let mut guard = match self.state.lock() {
             Ok(guard) => guard,
             Err(_) => {
-                let err = AtRestCipherError::new(AtRestCipherErrorNewParams {
+                return Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
                     operation,
                     failure: AtRestCipherTypedFailure::PreEffectMember {
                         disposition: AtRestPreEffectDisposition::PreEffectFailure,
@@ -263,16 +244,15 @@ impl InMemoryAtRestCipherPort {
                         source: Box::new(AtRestSubstituteMemberError::StateLockPoisoned),
                         recoverable_input: payload.into_recoverable_input(),
                     },
-                });
-                emit_substitute_error_event(&err, 0_u64);
-                return Err(err);
+                }));
             }
         };
 
         let active_state = guard.service_state;
         match active_state {
-            AtRestSubstituteServiceState::KeySlotBackendOffline => {
-                let err = AtRestCipherError::new(AtRestCipherErrorNewParams {
+            AtRestSubstituteServiceState::KeySlotBackendOffline
+            | AtRestSubstituteServiceState::PreEffectDeadlineElapsed => {
+                return Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
                     operation,
                     failure: AtRestCipherTypedFailure::PreEffectMember {
                         disposition: AtRestPreEffectDisposition::PreEffectFailure,
@@ -282,32 +262,11 @@ impl InMemoryAtRestCipherPort {
                         }),
                         recoverable_input: payload.into_recoverable_input(),
                     },
-                });
-                emit_substitute_error_event(&err, 0_u64);
-                return Err(err);
-            }
-            AtRestSubstituteServiceState::PreEffectDeadlineElapsed => {
-                warn!(
-                    governed_setting = "call_deadline",
-                    "at-rest cipher substitute pre-effect call deadline elapsed"
-                );
-                let err = AtRestCipherError::new(AtRestCipherErrorNewParams {
-                    operation,
-                    failure: AtRestCipherTypedFailure::PreEffectMember {
-                        disposition: AtRestPreEffectDisposition::PreEffectFailure,
-                        member_identifier: member_id,
-                        source: Box::new(AtRestSubstituteMemberError::OuterEdgeState {
-                            state: active_state,
-                        }),
-                        recoverable_input: payload.into_recoverable_input(),
-                    },
-                });
-                emit_substitute_error_event(&err, 0_u64);
-                return Err(err);
+                }));
             }
             AtRestSubstituteServiceState::EntropyUnavailable => match operation {
                 AtRestCipherOperation::Seal => {
-                    let err = AtRestCipherError::new(AtRestCipherErrorNewParams {
+                    return Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
                         operation,
                         failure: AtRestCipherTypedFailure::PreEffectMember {
                             disposition: AtRestPreEffectDisposition::PreEffectFailure,
@@ -317,15 +276,13 @@ impl InMemoryAtRestCipherPort {
                             }),
                             recoverable_input: payload.into_recoverable_input(),
                         },
-                    });
-                    emit_substitute_error_event(&err, 0_u64);
-                    return Err(err);
+                    }));
                 }
                 AtRestCipherOperation::Open | AtRestCipherOperation::Erase => {}
             },
             AtRestSubstituteServiceState::AmbiguousInFlightInterruption => {
                 drop(payload);
-                let err = AtRestCipherError::new(AtRestCipherErrorNewParams {
+                return Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
                     operation,
                     failure: AtRestCipherTypedFailure::PostEffectMember {
                         disposition: AtRestPostEffectDisposition::AmbiguousInFlight,
@@ -334,9 +291,7 @@ impl InMemoryAtRestCipherPort {
                             state: active_state,
                         }),
                     },
-                });
-                emit_substitute_error_event(&err, 0_u64);
-                return Err(err);
+                }));
             }
             AtRestSubstituteServiceState::Operational
             | AtRestSubstituteServiceState::SettledPostEffectFault => {}
@@ -355,38 +310,34 @@ impl InMemoryAtRestCipherPort {
             Ok(computed) => computed,
             Err(refusal) => {
                 let expected_slot = map_acceptance_refusal_to_slot(operation, &refusal);
-                let err = AtRestCipherError::new(AtRestCipherErrorNewParams {
+                return Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
                     operation,
                     failure: AtRestCipherTypedFailure::PreEffectRefusal {
                         disposition: AtRestPreEffectDisposition::ValueRefusal,
                         detail: AtRestLiveRefusalDetail::ReceiptFormRefusal { expected_slot },
                         recoverable_input: payload.into_recoverable_input(),
                     },
-                });
-                emit_substitute_error_event(&err, 0_u64);
-                return Err(err);
+                }));
             }
         };
 
         if let Some(expected_slot) =
             check_fresh_envelope_slots(params.expected_input_slots, &payload.envelope)
         {
-            let err = AtRestCipherError::new(AtRestCipherErrorNewParams {
+            return Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
                 operation,
                 failure: AtRestCipherTypedFailure::PreEffectRefusal {
                     disposition: AtRestPreEffectDisposition::ValueRefusal,
                     detail: AtRestLiveRefusalDetail::ReceiptFormRefusal { expected_slot },
                     recoverable_input: payload.into_recoverable_input(),
                 },
-            });
-            emit_substitute_error_event(&err, 0_u64);
-            return Err(err);
+            }));
         }
 
         let input = match payload.envelope {
             AtRestCipherInvocationEnvelope::Fresh(input) => input,
             AtRestCipherInvocationEnvelope::ResumeByKey => {
-                let err = AtRestCipherError::new(AtRestCipherErrorNewParams {
+                return Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
                     operation,
                     failure: AtRestCipherTypedFailure::PreEffectMember {
                         disposition: AtRestPreEffectDisposition::ValueRefusal,
@@ -396,9 +347,7 @@ impl InMemoryAtRestCipherPort {
                         }),
                         recoverable_input: None,
                     },
-                });
-                emit_substitute_error_event(&err, 0_u64);
-                return Err(err);
+                }));
             }
         };
 
@@ -509,12 +458,9 @@ impl InMemoryAtRestCipherPort {
 
         match op_result {
             Ok(output) => {
-                let duration_millis = output
-                    .completed_at_unix_millis()
-                    .saturating_sub(call_started_at_unix_millis);
                 if active_state == AtRestSubstituteServiceState::SettledPostEffectFault {
                     drop(output);
-                    let err = AtRestCipherError::new(AtRestCipherErrorNewParams {
+                    Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
                         operation,
                         failure: AtRestCipherTypedFailure::PostEffectMember {
                             disposition: AtRestPostEffectDisposition::SettledPostEffect,
@@ -523,18 +469,12 @@ impl InMemoryAtRestCipherPort {
                                 state: AtRestSubstituteServiceState::SettledPostEffectFault,
                             }),
                         },
-                    });
-                    emit_substitute_error_event(&err, duration_millis);
-                    Err(err)
+                    }))
                 } else {
-                    emit_substitute_success_event(operation, &output, duration_millis);
                     Ok(output)
                 }
             }
-            Err(err) => {
-                emit_substitute_error_event(&err, 0_u64);
-                Err(err)
-            }
+            Err(err) => Err(err),
         }
     }
 }

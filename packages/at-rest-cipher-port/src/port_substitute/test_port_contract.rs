@@ -137,7 +137,7 @@ impl IAtRestCipherPort for DefectiveWrapperPort {
     }
 }
 
-/// Covers: CR-07, BRANCH-PORT-CONTRACT-INVALID-PARAMS-OR-UNBOUND-MEMBER
+/// Covers: CR-07@v3, BRANCH-PORT-CONTRACT-INVALID-PARAMS-OR-UNBOUND-MEMBER
 /// Contract: run_at_rest_cipher_port_contract refuses cases_per_form == 0 with InvalidCaseCount, unbound identifier with UnboundPortMember, and checked_increment overflow with CounterOverflow.
 /// Arrange: valid deps with cases_per_form == 0, empty deps with cases_per_form == 1, and a usize::MAX counter for checked_increment.
 /// Act: poll run_at_rest_cipher_port_contract on both invalid inputs and invoke checked_increment(&mut usize::MAX, 1).
@@ -184,7 +184,7 @@ fn port_contract_refuses_invalid_params_unbound_member_and_counter_overflow() {
     assert_eq!(overflow_res, Err(AtRestPortContractError::CounterOverflow));
 } // port_contract_refuses_invalid_params_unbound_member_and_counter_overflow
 
-/// Covers: CR-07, BRANCH-PORT-CONTRACT-PRODUCER-OR-CONSUMER-FAILURE
+/// Covers: CR-07@v3, BRANCH-PORT-CONTRACT-PRODUCER-OR-CONSUMER-FAILURE
 /// Contract: run_at_rest_cipher_port_contract halts at ProducerAndConsumerConformance and surfaces ProducerContract unchanged when the bound port fails producer checks.
 /// Arrange: an InMemoryAtRestCipherPort initialized in KeySlotBackendOffline bound under Aes256Gcm.
 /// Act: poll run_at_rest_cipher_port_contract against the offline substitute.
@@ -268,7 +268,7 @@ fn port_contract_surfaces_producer_contract_failure_from_offline_substitute() {
     assert_eq!(stripped, expected_stripped);
 } // port_contract_surfaces_producer_contract_failure_from_offline_substitute
 
-/// Covers: CR-07, BRANCH-PORT-CONTRACT-LIFECYCLE-OR-AUTH-VIOLATION
+/// Covers: CR-07@v3, BRANCH-PORT-CONTRACT-LIFECYCLE-OR-AUTH-VIOLATION
 /// Contract: run_at_rest_cipher_port_contract detects defective port implementations violating FreshNonceDistinctness or DirectPortGuardAndResumeRejection and halts with ViolationDetected.
 /// Arrange: two defective wrapper ports around InMemoryAtRestCipherPort: one replaying nonces during FreshNonceDistinctness and one admitting ResumeByKey.
 /// Act: poll run_at_rest_cipher_port_contract against both defective ports.
@@ -345,7 +345,7 @@ fn port_contract_detects_nonce_replay_and_resume_admission_violations() {
     );
 } // port_contract_detects_nonce_replay_and_resume_admission_violations
 
-/// Covers: CR-07, BRANCH-PORT-CONTRACT-SUCCESS
+/// Covers: CR-07@v3, BRANCH-PORT-CONTRACT-SUCCESS
 /// Contract: run_at_rest_cipher_port_contract verifies all 7 AtRestPortContractCheck suites against Operational InMemoryAtRestCipherPort over both the full canonical declaration and a persisted regression fixture, and mock_run_at_rest_cipher_port_contract conforms to AtRestPortContractFn.
 /// Arrange: default AtRestPortContractDeps binding canonical Operational InMemoryAtRestCipherPort, default canonical params with cases_per_form == 1, and payload carrying one persisted consumer regression case.
 /// Act: poll run_at_rest_cipher_port_contract and mock_run_at_rest_cipher_port_contract via AtRestPortContractFn.

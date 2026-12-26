@@ -1,7 +1,6 @@
 //! `Seal` operation handler for [`super::substitute`].
 
 use boundary_wrappers::single_use_wrapper::{SingleUseCommitMode, SingleUseCommitParams};
-use tracing::warn;
 
 use crate::declaration::{
     AES_256_GCM_TAG_BYTES, AtRestCipherDeclarationError, AtRestCipherOperation,
@@ -108,11 +107,6 @@ pub(super) fn execute_seal(
 
     if ledger.ciphertexts.len() >= ctx.max_tracked_ciphertexts {
         drop(staged);
-        warn!(
-            governed_setting = "max_tracked_ciphertexts",
-            max_tracked_ciphertexts = ctx.max_tracked_ciphertexts,
-            "at-rest cipher substitute tracked ciphertext bound reached"
-        );
         return Err(member_error(
             AtRestCipherOperation::Seal,
             AtRestPreEffectDisposition::PreEffectFailure,

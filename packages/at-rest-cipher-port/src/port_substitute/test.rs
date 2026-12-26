@@ -39,7 +39,7 @@ pub(super) fn poll_ready<F: Future>(future: F) -> F::Output {
     }
 }
 
-/// Covers: CR-07, BRANCH-CLOSED-SET-ORDER-AND-SPELLING
+/// Covers: CR-07@v3, BRANCH-CLOSED-SET-ORDER-AND-SPELLING
 /// Contract: closed substitute service-state, ciphertext-lifecycle, key-slot, and port-contract check sets order identically to ALL, expose distinct snake-case spellings, and map service-state failure dispositions exhaustively.
 /// Arrange: ALL arrays for AtRestSubstituteServiceState and AtRestPortContractCheck plus all variants of AtRestSubstituteCiphertextLifecycle and AtRestSubstituteKeySlotState.
 /// Act: insert into BTreeSet, inspect name() across every variant, and evaluate AtRestSubstituteServiceState::failure_disposition().
@@ -196,7 +196,7 @@ fn closed_sets_preserve_all_order_canonical_spellings_and_dispositions() {
     assert_eq!(snapshot_set.as_slice(), &snapshots);
 } // closed_sets_preserve_all_order_canonical_spellings_and_dispositions
 
-/// Covers: CR-07, BRANCH-ERROR-DISPLAY-AND-SOURCE-SECRET-FREE
+/// Covers: CR-07@v3, BRANCH-ERROR-DISPLAY-AND-SOURCE-SECRET-FREE
 /// Contract: AtRestSubstituteConstructionError, AtRestSubstituteMemberError, and AtRestPortContractError format secret-free canonical identifiers and bounds via Display and delegate Error::source exclusively on wrapping variants.
 /// Arrange: every variant of AtRestSubstituteConstructionError, AtRestSubstituteMemberError, and AtRestPortContractError.
 /// Act: format each variant via to_string() and query std::error::Error::source().

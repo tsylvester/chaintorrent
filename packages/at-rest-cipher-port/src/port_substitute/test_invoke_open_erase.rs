@@ -32,7 +32,7 @@ use super::interface::AtRestSubstituteMemberError;
 use super::mock::build_in_memory_at_rest_cipher_port;
 use super::test::poll_ready;
 
-/// Covers: CR-07, BRANCH-INVOKE-OPEN-AUTH-ERASURE-OR-DECODE-REFUSAL
+/// Covers: CR-07@v3, BRANCH-INVOKE-OPEN-AUTH-ERASURE-OR-DECODE-REFUSAL@v3
 /// Contract: Open refuses AAD mismatch, tampered tag/ciphertext, wrong pairwise session key, untracked custody ID, and erased ciphertext with ValueRefusal carrying the exact AtRestSubstituteMemberError and recovering pairwise_session_key.
 /// Arrange: an Operational substitute sealing a PairwiseReaderSync entry, plus mutated tag, mutated context, wrong pairwise key, untracked custody ID, and erased entry.
 /// Act: invoke Open across all five tamper/erasure conditions.
@@ -296,7 +296,7 @@ fn open_refuses_aad_mismatch_tag_tamper_wrong_key_and_erased_ciphertext() {
     );
 } // open_refuses_aad_mismatch_tag_tamper_wrong_key_and_erased_ciphertext
 
-/// Covers: CR-07, BRANCH-INVOKE-ERASE-VALIDATION-OR-AUTH-REFUSAL, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS
+/// Covers: CR-07@v3, BRANCH-INVOKE-ERASE-VALIDATION-OR-AUTH-REFUSAL@v3, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS@v3
 /// Contract: Erase refuses untracked ciphertexts and AAD mismatches without mutating active records, and idempotently zeroizes/retires target HolderKeyring entries without disturbing sibling entries sharing the same wrapping_key_slot_id.
 /// Arrange: an Operational substitute holding two HolderKeyringRootEvm entries sealed under the same context, plus an untracked ciphertext and an altered context.
 /// Act: invoke Erase on the untracked ciphertext and altered context, then invoke Erase twice on entry 1 and Open on sibling entry 2.

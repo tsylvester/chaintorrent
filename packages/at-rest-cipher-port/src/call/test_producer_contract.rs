@@ -23,7 +23,7 @@ use super::mock::{
 use super::run_at_rest_cipher_producer_contract;
 use super::test_support_port::{RoundTripTestPort, deps_for_port, poll_ready};
 
-/// Covers: CR-07, BRANCH-PRODUCER-CONTRACT-INVALID-PARAMS
+/// Covers: CR-07@v3, BRANCH-PRODUCER-CONTRACT-INVALID-PARAMS
 /// Contract: run_at_rest_cipher_producer_contract refuses cases_per_form == 0 with ZeroCasesPerForm without invoking the port.
 /// Arrange: empty call_deps and AtRestProducerContractParams with cases_per_form == 0.
 /// Act: invoke run_at_rest_cipher_producer_contract and poll the future.
@@ -49,7 +49,7 @@ fn producer_contract_refuses_zero_cases_per_form() {
     assert_eq!(err, AtRestProducerContractError::ZeroCasesPerForm);
 } // producer_contract_refuses_zero_cases_per_form
 
-/// Covers: CR-07, IW-05, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-FAILURE
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-FAILURE
 /// Contract: run_at_rest_cipher_producer_contract halts with typed AtRestProducerContractError on unbound FamilyCall failure, wrong SingleUseCommitReceipt mode, or corrupted Open round-trip bytes.
 /// Arrange: an unbound call_deps, a RoundTripTestPort emitting OutputEmission commit mode on single-use InFlightLease, and a RoundTripTestPort flipping one decrypted byte on Open.
 /// Act: invoke run_at_rest_cipher_producer_contract against each faulty port.
@@ -187,7 +187,7 @@ fn producer_contract_surfaces_family_call_commit_mode_and_round_trip_failures() 
     );
 } // producer_contract_surfaces_family_call_commit_mode_and_round_trip_failures
 
-/// Covers: CR-07, IW-05, BRANCH-PRODUCER-CONTRACT-SUCCESS
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-PRODUCER-CONTRACT-SUCCESS
 /// Contract: run_at_rest_cipher_producer_contract succeeds across all fourteen canonical context forms, verifying Seal decode_receipt, single-use DurableStoreCustody commit receipts, Open round-trip equality, and Erase zeroization receipts.
 /// Arrange: a canonical RoundTripTestPort bound under Aes256Gcm and canonical AtRestProducerContractParams with cases_per_form == 1.
 /// Act: invoke run_at_rest_cipher_producer_contract and poll the future.

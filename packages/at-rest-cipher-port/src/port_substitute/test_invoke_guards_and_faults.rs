@@ -91,7 +91,7 @@ fn assert_invoke_pre_effect_slot_refusal(
     );
 }
 
-/// Covers: CR-07, BRANCH-INVOKE-ZERO-START-TIMESTAMP-REFUSAL
+/// Covers: CR-07@v3, BRANCH-INVOKE-ZERO-START-TIMESTAMP-REFUSAL@v3
 /// Contract: invoke refuses call_started_at_unix_millis == 0 ahead of mutex acquisition on ClockTimestamp with intact single-use and pairwise key recovery.
 /// Arrange: a poisoned substitute (proving check runs ahead of mutex) and a PairwiseReaderSync Seal request with call_started_at_unix_millis == 0.
 /// Act: invoke port.invoke and poll the ready future.
@@ -150,7 +150,7 @@ fn invoke_refuses_zero_start_timestamp_ahead_of_mutex_with_recovery() {
     );
 } // invoke_refuses_zero_start_timestamp_ahead_of_mutex_with_recovery
 
-/// Covers: CR-07, BRANCH-INVOKE-LOCK-POISONED
+/// Covers: CR-07@v3, BRANCH-INVOKE-LOCK-POISONED@v3
 /// Contract: invoke returns PreEffectFailure carrying StateLockPoisoned and preserves unconsumed single-use subject by move when mutex acquisition fails.
 /// Arrange: a poisoned substitute and a valid non-zero-timestamp InFlightLease single-use Seal request.
 /// Act: invoke port.invoke and poll the ready future.
@@ -200,7 +200,7 @@ fn invoke_returns_pre_effect_state_lock_poisoned_with_single_use_recovery() {
     );
 } // invoke_returns_pre_effect_state_lock_poisoned_with_single_use_recovery
 
-/// Covers: CR-07, BRANCH-INVOKE-DECLARATION-OR-RECEIPT-SLOT-MISMATCH
+/// Covers: CR-07@v3, BRANCH-INVOKE-DECLARATION-OR-RECEIPT-SLOT-MISMATCH@v3
 /// Contract: invoke checks accept_at_rest_cipher_forms against self.declaration and checks Fresh arm and slot descriptors non-consumingly, returning ValueRefusal ReceiptFormRefusal with intact wrapper recovery.
 /// Arrange: a narrower substitute admitting only HolderKeyringRootEvm, an excluded-context Seal request, a mismatched context descriptor Seal request, and an Open-arm payload against Seal expected slots.
 /// Act: invoke port.invoke on all three mismatch scenarios.
@@ -314,7 +314,7 @@ fn invoke_refuses_declaration_exclusions_and_fresh_slot_mismatches_with_recovery
     );
 } // invoke_refuses_declaration_exclusions_and_fresh_slot_mismatches_with_recovery
 
-/// Covers: CR-07, BRANCH-INVOKE-UNSUPPORTED-RESUME-BY-KEY
+/// Covers: CR-07@v3, BRANCH-INVOKE-UNSUPPORTED-RESUME-BY-KEY@v3
 /// Contract: invoke refuses ResumeByKey after pre-decode acceptance with ValueRefusal carrying UnsupportedResumeEnvelope { operation } and zero recoverable inputs.
 /// Arrange: an Operational substitute and a valid Seal port request carrying AtRestCipherInvocationEnvelope::ResumeByKey.
 /// Act: invoke port.invoke and poll the ready future.

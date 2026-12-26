@@ -53,7 +53,7 @@ fn build_single_use_subject(fill: u8) -> AtRestCustodySubject {
     ))
 }
 
-/// Covers: CR-07, BRANCH-CALL-PORT-ERROR-PROPAGATED
+/// Covers: CR-07@v3, BRANCH-CALL-PORT-ERROR-PROPAGATED@v3
 /// Contract: call_at_rest_cipher propagates Err(error) from IAtRestCipherPort::invoke unchanged, preserving opaque MemberSource downcasting and unconsumed single-use wrappers.
 /// Arrange: a bound scripted port returning AtRestCipherError with SampleAtRestMemberError and moved unconsumed single-use subject on InFlightLease Seal.
 /// Act: invoke call_at_rest_cipher, assert whole outer error equality, split unconsumed input, and downcast the opaque member source.
@@ -144,7 +144,7 @@ fn port_error_propagated_unchanged_preserving_member_source_and_recovery() {
     );
 } // port_error_propagated_unchanged_preserving_member_source_and_recovery
 
-/// Covers: CR-07, BRANCH-CALL-EMITTED-OUTPUT-FORM-MISMATCH
+/// Covers: CR-07@v3, BRANCH-CALL-EMITTED-OUTPUT-FORM-MISMATCH@v3
 /// Contract: call_at_rest_cipher refuses outputs with completed_at_unix_millis == 0, wrong arm/descriptor, or mismatched single_use_commit_receipt presence, classifying Open as ValueRefusal and Seal/Erase as SettledPostEffectFailure with recoverable_input == None.
 /// Arrange: scripted ports emitting zero completion timestamps, wrong ciphertext form, missing single-use commit receipt, wrong Open subject form, and wrong Erase receipt arm.
 /// Act: invoke call_at_rest_cipher across all mismatch cases.
@@ -379,7 +379,7 @@ fn emitted_output_form_and_timestamp_mismatches_refused_with_operation_dispositi
     );
 } // emitted_output_form_and_timestamp_mismatches_refused_with_operation_disposition
 
-/// Covers: CR-07, IW-05, BRANCH-CALL-SUCCESS
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-CALL-SUCCESS@v3
 /// Contract: call_at_rest_cipher admits valid Seal, Open, Erase, and ResumeByKey calls whose outputs satisfy completed_at_unix_millis >= MIN_ISSUED_AT_UNIX_MILLIS and match computed output forms.
 /// Arrange: a bound RoundTripTestPort for Seal->Open->Erase round-trip and a scripted ResumeByKey port returning a valid Erase output at MIN_ISSUED_AT_UNIX_MILLIS.
 /// Act: invoke call_at_rest_cipher for Seal, Open, Erase, and ResumeByKey.

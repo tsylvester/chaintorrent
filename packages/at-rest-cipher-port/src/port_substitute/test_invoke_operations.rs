@@ -37,7 +37,7 @@ use super::mock::{
 };
 use super::test::poll_ready;
 
-/// Covers: CR-07, BRANCH-INVOKE-SEAL-VALUE-REFUSAL
+/// Covers: CR-07@v3, BRANCH-INVOKE-SEAL-VALUE-REFUSAL@v3
 /// Contract: Seal validates context decoding and pairwise session key non-consumingly before committing, refusing corrupted contexts or all-zero session keys with ValueRefusal and intact wrapper recovery.
 /// Arrange: an Operational substitute, a Seal request carrying a corrupted context frame, and a PairwiseReaderSync Seal request carrying an all-zero 32-byte session key.
 /// Act: invoke port.invoke on both invalid Seal requests.
@@ -185,7 +185,7 @@ fn seal_refuses_corrupted_context_and_zero_session_key_with_intact_recovery() {
     assert_eq!(snapshot.sealed_nonce_counter, 0);
 } // seal_refuses_corrupted_context_and_zero_session_key_with_intact_recovery
 
-/// Covers: CR-07, BRANCH-INVOKE-SEAL-CAPACITY-OR-NONCE-EXHAUSTED
+/// Covers: CR-07@v3, BRANCH-INVOKE-SEAL-CAPACITY-OR-NONCE-EXHAUSTED@v3
 /// Contract: Seal refuses before committing single-use inputs when tracked capacity is exhausted or checked nonce advance overflows u64::MAX, returning PreEffectFailure with intact recovery.
 /// Arrange: a capacity-1 substitute after one successful seal, and a second substitute whose sealed_nonce_counter is positioned at u64::MAX.
 /// Act: invoke Seal on both substitutes with move-only single-use subjects.
@@ -307,7 +307,7 @@ fn seal_refuses_exhausted_capacity_and_nonce_overflow_with_recovery() {
     );
 } // seal_refuses_exhausted_capacity_and_nonce_overflow_with_recovery
 
-/// Covers: CR-07, BRANCH-INVOKE-SEAL-SUCCESS, BRANCH-INVOKE-OPEN-SUCCESS, BRANCH-INVOKE-OPEN-ALREADY-CLAIMED-SINGLE-USE
+/// Covers: CR-07@v3, BRANCH-INVOKE-SEAL-SUCCESS@v3, BRANCH-INVOKE-OPEN-SUCCESS@v3, BRANCH-INVOKE-OPEN-ALREADY-CLAIMED-SINGLE-USE@v3
 /// Contract: Seal encrypts single-use and multi-use subjects with distinct nonces/key slots and deterministic completed_at_unix_millis; Open reconstructs matching plaintext in constant time, permits repeated multi-use Open, and transitions single-use entries to ClaimedAndScrubbed refusing a second Open with AlreadyClaimedSingleUseOutput.
 /// Arrange: an Operational substitute sealing a single-use InFlightLease subject and a PairwiseReaderSync multi-use subject.
 /// Act: open the single-use ciphertext twice, open the pairwise multi-use ciphertext twice, and inspect the custody ledger snapshot.

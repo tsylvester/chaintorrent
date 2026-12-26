@@ -32,7 +32,7 @@ use super::mock::{
 use super::run_at_rest_cipher_consumer_contract;
 use super::test_support_port::{RoundTripTestPort, deps_for_port, poll_ready};
 
-/// Covers: CR-07, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS
+/// Covers: CR-07@v3, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS
 /// Contract: run_at_rest_cipher_consumer_contract refuses cases_per_form == 0 with ZeroCasesPerForm.
 /// Arrange: empty call_deps and AtRestConsumerContractParams with cases_per_form == 0.
 /// Act: invoke run_at_rest_cipher_consumer_contract and poll the future.
@@ -58,7 +58,7 @@ fn consumer_contract_refuses_zero_cases_per_form() {
     assert_eq!(err, AtRestConsumerContractError::ZeroCasesPerForm);
 } // consumer_contract_refuses_zero_cases_per_form
 
-/// Covers: CR-07, IW-05, BRANCH-CONSUMER-CONTRACT-VIOLATION
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-CONSUMER-CONTRACT-VIOLATION
 /// Contract: run_at_rest_cipher_consumer_contract halts with typed AtRestConsumerContractError when a port admits corrupted regression context, returns wrong refusal disposition, drops single-use recovery, or admits tampered ciphertext.
 /// Arrange: four faulty RoundTripTestPort configurations (admit_corrupted_context, wrong_disposition_on_malformed, drop_recovery_on_refusal, admit_tampered_ciphertext) with a persisted regression fixture.
 /// Act: invoke run_at_rest_cipher_consumer_contract against each faulty port.
@@ -185,7 +185,7 @@ fn consumer_contract_detects_corrupted_admission_wrong_disposition_missing_recov
     );
 } // consumer_contract_detects_corrupted_admission_wrong_disposition_missing_recovery_and_tamper
 
-/// Covers: CR-07, IW-05, BRANCH-CONSUMER-CONTRACT-SUCCESS
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-CONSUMER-CONTRACT-SUCCESS
 /// Contract: run_at_rest_cipher_consumer_contract replays persisted regressions in list order and passes all four AtRestConsumerContractCheck suites against a conforming port.
 /// Arrange: canonical RoundTripTestPort bound under Aes256Gcm, canonical params with cases_per_form == 1, and two persisted regressions.
 /// Act: invoke run_at_rest_cipher_consumer_contract and poll the future.
@@ -226,7 +226,7 @@ fn consumer_contract_succeeds_with_regressions_and_all_four_suites() {
     assert_eq!(outcome.cases_verified, 54);
 } // consumer_contract_succeeds_with_regressions_and_all_four_suites
 
-/// Covers: CR-07, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: CR-07@v3, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: AtRestProducerContractError and AtRestConsumerContractError format canonical check/identifier spellings with zero raw secret bytes and delegate Error::source solely on Declaration, Composition, FamilyCall, and AcceptedCaseFailed.
 /// Arrange: every delegating and leaf variant across AtRestProducerContractError and AtRestConsumerContractError.
 /// Act: format each variant via Display and query std::error::Error::source.

@@ -190,7 +190,7 @@ use crate::port::{AtRestCipherCallFuture, AtRestCipherPayload};
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY
+/// // Covers: CR-07@v3, IW-05@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY
 /// // Contract: call_at_rest_cipher refuses an unbound member identifier with PreEffectFailure while preserving unconsumed wrappers by move, and Debug on AtRestCipherCallDeps renders registered identifiers only.
 /// // Arrange: empty AtRestCipherCallDeps, canonical Seal AtRestCipherCallParams, and a Fresh Seal AtRestCipherPayload.
 /// // Act: format deps via Debug, invoke call_at_rest_cipher, and poll the returned sendable future.

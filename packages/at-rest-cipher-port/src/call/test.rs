@@ -54,7 +54,7 @@ fn build_single_use_issuance_subject(fill: u8) -> AtRestCustodySubject {
     ))
 }
 
-/// Covers: CR-07, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: CR-07@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// Contract: call_at_rest_cipher refuses an unbound AtRestCipherIdentifier under both Fresh and ResumeByKey with PreEffectFailure and recovers unconsumed single-use and pairwise wrappers intact.
 /// Arrange: empty AtRestCipherCallDeps, a Fresh(Seal) payload carrying single-use and pairwise wrappers, and a ResumeByKey payload.
 /// Act: invoke call_at_rest_cipher for both payloads and poll the returned futures.
@@ -141,7 +141,7 @@ fn unselected_identifier_refuses_and_recovers_wrappers_across_envelopes() {
     assert!(resume_err.into_unconsumed_input().is_none());
 } // unselected_identifier_refuses_and_recovers_wrappers_across_envelopes
 
-/// Covers: CR-07, BRANCH-CALL-ZERO-START-TIMESTAMP-REFUSED
+/// Covers: CR-07@v3, BRANCH-CALL-ZERO-START-TIMESTAMP-REFUSED@v3
 /// Contract: call_at_rest_cipher refuses call_started_at_unix_millis == 0 on AtRestReceiptSlot::ClockTimestamp before slot acceptance or port dispatch and recovers unconsumed wrappers intact.
 /// Arrange: a bound port that panics if invoked, valid params, and both Fresh(Seal) and ResumeByKey payloads with call_started_at_unix_millis == 0.
 /// Act: invoke call_at_rest_cipher for both payloads and poll the returned futures.
@@ -211,7 +211,7 @@ fn zero_start_timestamp_refused_before_port_dispatch_with_recovery() {
     );
 } // zero_start_timestamp_refused_before_port_dispatch_with_recovery
 
-/// Covers: CR-07, IW-05, BRANCH-CALL-EXPECTED-SLOTS-REFUSED
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-CALL-EXPECTED-SLOTS-REFUSED@v3
 /// Contract: call_at_rest_cipher maps canonical acceptance refusals deterministically to AssociatedDataContext, PairwiseSessionKey, Ciphertext, ErasureReason, and PlaintextSubject without calling the port and preserves unconsumed wrappers.
 /// Arrange: a bound panic-on-invoke port and a table of invalid (plan_params, expected_input_slots) pairs covering each expected AtRestReceiptSlot mapping.
 /// Act: invoke call_at_rest_cipher for each table entry with a Fresh payload.

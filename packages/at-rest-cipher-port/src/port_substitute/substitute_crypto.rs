@@ -1,22 +1,14 @@
-//! Authentic `NIST SP 800-185` `KMAC256` keystream encryption, tag authentication, scrubbing buffers, and secret-free workspace instrumentation for [`super`].
-
-use std::fmt::Write;
+//! Authentic `NIST SP 800-185` `KMAC256` keystream encryption, tag authentication, and scrubbing buffers for [`super`].
 
 use boundary_wrappers::secret_wrapper::{
     KEYED_DIGEST_BYTE_LENGTH, KeyedDigestParams, SecretFormDescriptor, SecretWrapper,
     SecretWrapperConstructorParams,
 };
-use tracing::{info, warn};
 
 use crate::declaration::{
     AES_256_GCM_NONCE_BYTES, AES_256_GCM_TAG_BYTES, AT_REST_AES_256_KEY_BYTES,
-    AtRestCipherDeclarationError, AtRestCipherOperation, AtRestCiphertextFormDescriptor,
-    BYTES64_IDENTIFIER_BYTES,
+    AtRestCipherDeclarationError, AtRestCiphertextFormDescriptor, BYTES64_IDENTIFIER_BYTES,
 };
-use crate::error::{
-    AtRestCipherError, AtRestCipherRefusalDetail, AtRestRecoverableInputDescriptors,
-};
-use crate::port::AtRestCipherOutput;
 
 use super::interface::{
     AT_REST_SUBSTITUTE_AAD_CUSTOMIZATION, AT_REST_SUBSTITUTE_CUSTODY_ID_CUSTOMIZATION,
@@ -285,110 +277,4 @@ pub(super) fn compute_auth_tag(
     let mut tag = [0_u8; AES_256_GCM_TAG_BYTES];
     tag.copy_from_slice(&running[..AES_256_GCM_TAG_BYTES]);
     Ok(tag)
-}
-
-pub(super) fn format_hex_bytes<const N: usize>(bytes: &[u8; N]) -> String {
-    let mut rendered = String::with_capacity(N.saturating_mul(2));
-    for byte in bytes {
-        let _ = write!(&mut rendered, "{byte:02x}");
-    }
-    rendered
-}
-
-const fn refusal_kind_label(detail: Option<&AtRestCipherRefusalDetail>) -> &'static str {
-    match detail {
-        Some(inner) => inner.kind().name(),
-        None => "none",
-    }
-}
-
-const fn refusal_slot_label(detail: Option<&AtRestCipherRefusalDetail>) -> &'static str {
-    match detail {
-        Some(AtRestCipherRefusalDetail::ReceiptFormRefusal { expected_slot }) => {
-            expected_slot.name()
-        }
-        Some(
-            AtRestCipherRefusalDetail::UnselectedIdentifier { .. }
-            | AtRestCipherRefusalDetail::ReplayedFailure { .. }
-            | AtRestCipherRefusalDetail::LiveLeaseConflict
-            | AtRestCipherRefusalDetail::KeyPayloadMismatch
-            | AtRestCipherRefusalDetail::AlreadyClaimedSingleUseOutput,
-        )
-        | None => "none",
-    }
-}
-
-const fn recoverable_subject_label(
-    descriptors: Option<AtRestRecoverableInputDescriptors>,
-) -> &'static str {
-    match descriptors {
-        Some(
-            AtRestRecoverableInputDescriptors::CustodySubject(subject)
-            | AtRestRecoverableInputDescriptors::SubjectWithPairwise {
-                subject_form: subject,
-                ..
-            },
-        ) => subject.target_kind().name(),
-        Some(AtRestRecoverableInputDescriptors::PairwiseSessionKey(_)) | None => "none",
-    }
-}
-
-pub(super) fn emit_substitute_error_event(error: &AtRestCipherError, duration_millis: u64) {
-    let detail = error.refusal_detail();
-    let recoverable = error.recoverable_input_descriptors();
-    warn!(
-        duration_millis,
-        operation = error.operation().name(),
-        disposition = error.disposition().name(),
-        cause_kind = error.cause_kind().name(),
-        refusal_kind = refusal_kind_label(detail),
-        refusal_slot = refusal_slot_label(detail),
-        recoverable_subject = recoverable_subject_label(recoverable),
-        "at-rest cipher substitute invocation failed"
-    );
-}
-
-pub(super) fn emit_substitute_success_event(
-    operation: AtRestCipherOperation,
-    output: &AtRestCipherOutput,
-    duration_millis: u64,
-) {
-    match output {
-        AtRestCipherOutput::SealedCiphertext(sealed) => {
-            info!(
-                duration_millis,
-                operation = operation.name(),
-                output_form_kind = sealed.ciphertext.form_descriptor().form_kind().name(),
-                context_form = sealed.ciphertext.form_descriptor().context_form().name(),
-                plaintext_target = sealed
-                    .ciphertext
-                    .form_descriptor()
-                    .plaintext_form()
-                    .target_kind()
-                    .name(),
-                "at-rest cipher substitute invocation succeeded"
-            );
-        }
-        AtRestCipherOutput::OpenedPlaintext(opened) => {
-            info!(
-                duration_millis,
-                operation = operation.name(),
-                plaintext_target = opened.subject.form_descriptor().target_kind().name(),
-                "at-rest cipher substitute invocation succeeded"
-            );
-        }
-        AtRestCipherOutput::ErasureConfirmed(erased) => {
-            info!(
-                duration_millis,
-                operation = operation.name(),
-                erasure_receipt_kind = erased.erasure_receipt.form_descriptor().form_kind().name(),
-                context_form = erased
-                    .erasure_receipt
-                    .form_descriptor()
-                    .context_form()
-                    .name(),
-                "at-rest cipher substitute invocation succeeded"
-            );
-        }
-    }
 }

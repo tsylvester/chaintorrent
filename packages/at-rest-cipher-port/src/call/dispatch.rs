@@ -1,11 +1,10 @@
-//! Production `call_at_rest_cipher` dispatch, pre-dispatch and post-dispatch validation, secret-free `Debug`, and direct workspace instrumentation for [`super`].
+//! Production `call_at_rest_cipher` dispatch, pre-dispatch and post-dispatch validation, and secret-free `Debug` for [`super`].
 
-use std::fmt::{Debug, Formatter, Write};
+use std::fmt::{Debug, Formatter};
 use std::sync::Arc;
 
 use boundary_wrappers::idempotency_primitives::MIN_ISSUED_AT_UNIX_MILLIS;
 use boundary_wrappers::secret_wrapper::SecretWrapper;
-use tracing::{Instrument, info, info_span, warn};
 
 use crate::acceptance::{
     AtRestCipherAcceptanceDeps, AtRestCipherAcceptanceParams, AtRestCipherAcceptancePayload,
@@ -16,9 +15,9 @@ use crate::declaration::{
     AtRestCipherIdentifier, AtRestCipherOperation, AtRestComputedOutputForms, AtRestInputSlotForms,
 };
 use crate::error::{
-    AtRestCipherError, AtRestCipherErrorNewParams, AtRestCipherRefusalDetail,
-    AtRestCipherTypedFailure, AtRestLiveRefusalDetail, AtRestPostEffectDisposition,
-    AtRestPreEffectDisposition, AtRestReceiptSlot, AtRestRecoverableInputDescriptors,
+    AtRestCipherError, AtRestCipherErrorNewParams, AtRestCipherTypedFailure,
+    AtRestLiveRefusalDetail, AtRestPostEffectDisposition, AtRestPreEffectDisposition,
+    AtRestReceiptSlot,
 };
 use crate::port::{
     AtRestCipherCallFuture, AtRestCipherInput, AtRestCipherInvocationEnvelope, AtRestCipherOutput,
@@ -35,14 +34,6 @@ impl Debug for AtRestCipherCallDeps {
             .field("members", &registered_members)
             .finish()
     }
-}
-
-fn format_hex_bytes<const N: usize>(bytes: &[u8; N]) -> String {
-    let mut rendered = String::with_capacity(N.saturating_mul(2));
-    for byte in bytes {
-        let _ = write!(&mut rendered, "{byte:02x}");
-    }
-    rendered
 }
 
 const fn primary_slot_for_operation(operation: AtRestCipherOperation) -> AtRestReceiptSlot {
@@ -298,253 +289,110 @@ fn check_emitted_output(
     }
 }
 
-const fn refusal_detail_kind_label(detail: Option<&AtRestCipherRefusalDetail>) -> &'static str {
-    match detail {
-        Some(inner) => inner.kind().name(),
-        None => "none",
-    }
-}
-
-const fn refusal_detail_slot_label(detail: Option<&AtRestCipherRefusalDetail>) -> &'static str {
-    match detail {
-        Some(AtRestCipherRefusalDetail::ReceiptFormRefusal { expected_slot }) => {
-            expected_slot.name()
-        }
-        Some(
-            AtRestCipherRefusalDetail::UnselectedIdentifier { .. }
-            | AtRestCipherRefusalDetail::ReplayedFailure { .. }
-            | AtRestCipherRefusalDetail::LiveLeaseConflict
-            | AtRestCipherRefusalDetail::KeyPayloadMismatch
-            | AtRestCipherRefusalDetail::AlreadyClaimedSingleUseOutput,
-        )
-        | None => "none",
-    }
-}
-
-const fn recoverable_subject_label(
-    descriptors: Option<AtRestRecoverableInputDescriptors>,
-) -> &'static str {
-    match descriptors {
-        Some(
-            AtRestRecoverableInputDescriptors::CustodySubject(subject)
-            | AtRestRecoverableInputDescriptors::SubjectWithPairwise {
-                subject_form: subject,
-                ..
-            },
-        ) => subject.target_kind().name(),
-        Some(AtRestRecoverableInputDescriptors::PairwiseSessionKey(_)) | None => "none",
-    }
-}
-
-const fn recoverable_session_key_present(
-    descriptors: Option<AtRestRecoverableInputDescriptors>,
-) -> bool {
-    match descriptors {
-        Some(
-            AtRestRecoverableInputDescriptors::PairwiseSessionKey(_)
-            | AtRestRecoverableInputDescriptors::SubjectWithPairwise { .. },
-        ) => true,
-        Some(AtRestRecoverableInputDescriptors::CustodySubject(_)) | None => false,
-    }
-}
-
-fn emit_error_event(error: &AtRestCipherError, duration_millis: u64) {
-    let detail = error.refusal_detail();
-    let recoverable = error.recoverable_input_descriptors();
-    warn!(
-        duration_millis,
-        operation = error.operation().name(),
-        disposition = error.disposition().name(),
-        cause_kind = error.cause_kind().name(),
-        refusal_kind = refusal_detail_kind_label(detail),
-        refusal_slot = refusal_detail_slot_label(detail),
-        recoverable_subject = recoverable_subject_label(recoverable),
-        recoverable_pairwise_key = recoverable_session_key_present(recoverable),
-        "at-rest cipher family call failed"
-    );
-}
-
-fn emit_success_event(
-    operation: AtRestCipherOperation,
-    output: &AtRestCipherOutput,
-    duration_millis: u64,
-) {
-    match output {
-        AtRestCipherOutput::SealedCiphertext(sealed) => {
-            info!(
-                duration_millis,
-                operation = operation.name(),
-                output_form_kind = sealed.ciphertext.form_descriptor().form_kind().name(),
-                context_form = sealed.ciphertext.form_descriptor().context_form().name(),
-                plaintext_target = sealed
-                    .ciphertext
-                    .form_descriptor()
-                    .plaintext_form()
-                    .target_kind()
-                    .name(),
-                "at-rest cipher family call succeeded"
-            );
-        }
-        AtRestCipherOutput::OpenedPlaintext(opened) => {
-            info!(
-                duration_millis,
-                operation = operation.name(),
-                plaintext_target = opened.subject.form_descriptor().target_kind().name(),
-                "at-rest cipher family call succeeded"
-            );
-        }
-        AtRestCipherOutput::ErasureConfirmed(erased) => {
-            info!(
-                duration_millis,
-                operation = operation.name(),
-                erasure_receipt_kind = erased.erasure_receipt.form_descriptor().form_kind().name(),
-                context_form = erased
-                    .erasure_receipt
-                    .form_descriptor()
-                    .context_form()
-                    .name(),
-                "at-rest cipher family call succeeded"
-            );
-        }
-    }
-}
-
 pub(super) fn execute_call_at_rest_cipher<'a>(
     deps: &'a AtRestCipherCallDeps,
     params: AtRestCipherCallParams,
     payload: AtRestCipherPayload,
 ) -> AtRestCipherCallFuture<'a> {
     let member_port = deps.members.get(&params.identifier).map(Arc::clone);
-    let correlation_id = format_hex_bytes(payload.idempotency_key.correlation_id());
-    let stage_identity_digest = format_hex_bytes(payload.idempotency_key.stage_identity_digest());
-    let scope_kind = payload.idempotency_key.scope_kind().name();
     let operation = params.plan_params.operation;
-    let span = info_span!(
-        "at_rest_cipher_call",
-        correlation_id = %correlation_id,
-        stage_identity_digest = %stage_identity_digest,
-        scope_kind,
-        operation = operation.name(),
-        member = params.identifier.name(),
-    );
 
-    Box::pin(
-        async move {
-            let Some(port) = member_port else {
-                let error = AtRestCipherError::new(AtRestCipherErrorNewParams {
-                    operation,
-                    failure: AtRestCipherTypedFailure::PreEffectRefusal {
-                        disposition: AtRestPreEffectDisposition::PreEffectFailure,
-                        detail: AtRestLiveRefusalDetail::UnselectedIdentifier {
-                            identifier: params.identifier,
-                        },
-                        recoverable_input: payload.into_recoverable_input(),
+    Box::pin(async move {
+        let Some(port) = member_port else {
+            return Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
+                operation,
+                failure: AtRestCipherTypedFailure::PreEffectRefusal {
+                    disposition: AtRestPreEffectDisposition::PreEffectFailure,
+                    detail: AtRestLiveRefusalDetail::UnselectedIdentifier {
+                        identifier: params.identifier,
                     },
-                });
-                emit_error_event(&error, 0_u64);
-                return Err(error);
-            };
-
-            let call_started_at_unix_millis = payload.call_started_at_unix_millis;
-            if call_started_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS {
-                let error = AtRestCipherError::new(AtRestCipherErrorNewParams {
-                    operation,
-                    failure: AtRestCipherTypedFailure::PreEffectRefusal {
-                        disposition: AtRestPreEffectDisposition::ValueRefusal,
-                        detail: AtRestLiveRefusalDetail::ReceiptFormRefusal {
-                            expected_slot: AtRestReceiptSlot::ClockTimestamp,
-                        },
-                        recoverable_input: payload.into_recoverable_input(),
-                    },
-                });
-                emit_error_event(&error, 0_u64);
-                return Err(error);
-            }
-
-            let canonical_declaration =
-                AtRestCipherDeclaration::canonical_for_member(AtRestCanonicalDeclarationParams {
-                    identifier: params.identifier,
-                });
-            let computed = match accept_at_rest_cipher_forms(
-                &AtRestCipherAcceptanceDeps,
-                AtRestCipherAcceptanceParams {
-                    declaration: canonical_declaration,
-                    plan_params: params.plan_params,
+                    recoverable_input: payload.into_recoverable_input(),
                 },
-                AtRestCipherAcceptancePayload {
-                    input_slot_forms: params.expected_input_slots,
+            }));
+        };
+
+        let call_started_at_unix_millis = payload.call_started_at_unix_millis;
+        if call_started_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS {
+            return Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
+                operation,
+                failure: AtRestCipherTypedFailure::PreEffectRefusal {
+                    disposition: AtRestPreEffectDisposition::ValueRefusal,
+                    detail: AtRestLiveRefusalDetail::ReceiptFormRefusal {
+                        expected_slot: AtRestReceiptSlot::ClockTimestamp,
+                    },
+                    recoverable_input: payload.into_recoverable_input(),
                 },
-            ) {
-                Ok(computed) => computed,
-                Err(refusal) => {
-                    let expected_slot = map_acceptance_refusal_to_slot(operation, &refusal);
-                    let error = AtRestCipherError::new(AtRestCipherErrorNewParams {
-                        operation,
-                        failure: AtRestCipherTypedFailure::PreEffectRefusal {
-                            disposition: AtRestPreEffectDisposition::ValueRefusal,
-                            detail: AtRestLiveRefusalDetail::ReceiptFormRefusal { expected_slot },
-                            recoverable_input: payload.into_recoverable_input(),
-                        },
-                    });
-                    emit_error_event(&error, 0_u64);
-                    return Err(error);
-                }
-            };
-
-            if let Some(expected_slot) =
-                check_fresh_envelope_slots(params.expected_input_slots, &payload.envelope)
-            {
-                let error = AtRestCipherError::new(AtRestCipherErrorNewParams {
-                    operation,
-                    failure: AtRestCipherTypedFailure::PreEffectRefusal {
-                        disposition: AtRestPreEffectDisposition::ValueRefusal,
-                        detail: AtRestLiveRefusalDetail::ReceiptFormRefusal { expected_slot },
-                        recoverable_input: payload.into_recoverable_input(),
-                    },
-                });
-                emit_error_event(&error, 0_u64);
-                return Err(error);
-            }
-
-            let port_params = AtRestCipherPortParams {
-                plan_params: params.plan_params,
-                expected_input_slots: params.expected_input_slots,
-            };
-            let output = match port.invoke(port_params, payload).await {
-                Ok(output) => output,
-                Err(error) => {
-                    emit_error_event(&error, 0_u64);
-                    return Err(error);
-                }
-            };
-
-            let duration_millis = output
-                .completed_at_unix_millis()
-                .saturating_sub(call_started_at_unix_millis);
-            if let Some(expected_slot) = check_emitted_output(computed, &output) {
-                drop(output);
-                let failure = match operation {
-                    AtRestCipherOperation::Open => AtRestCipherTypedFailure::PreEffectRefusal {
-                        disposition: AtRestPreEffectDisposition::ValueRefusal,
-                        detail: AtRestLiveRefusalDetail::ReceiptFormRefusal { expected_slot },
-                        recoverable_input: None,
-                    },
-                    AtRestCipherOperation::Seal | AtRestCipherOperation::Erase => {
-                        AtRestCipherTypedFailure::PostEffectRefusal {
-                            disposition: AtRestPostEffectDisposition::SettledPostEffect,
-                            detail: AtRestLiveRefusalDetail::ReceiptFormRefusal { expected_slot },
-                        }
-                    }
-                };
-                let error =
-                    AtRestCipherError::new(AtRestCipherErrorNewParams { operation, failure });
-                emit_error_event(&error, duration_millis);
-                return Err(error);
-            }
-
-            emit_success_event(operation, &output, duration_millis);
-            Ok(output)
+            }));
         }
-        .instrument(span),
-    )
+
+        let canonical_declaration =
+            AtRestCipherDeclaration::canonical_for_member(AtRestCanonicalDeclarationParams {
+                identifier: params.identifier,
+            });
+        let computed = match accept_at_rest_cipher_forms(
+            &AtRestCipherAcceptanceDeps,
+            AtRestCipherAcceptanceParams {
+                declaration: canonical_declaration,
+                plan_params: params.plan_params,
+            },
+            AtRestCipherAcceptancePayload {
+                input_slot_forms: params.expected_input_slots,
+            },
+        ) {
+            Ok(computed) => computed,
+            Err(refusal) => {
+                let expected_slot = map_acceptance_refusal_to_slot(operation, &refusal);
+                return Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
+                    operation,
+                    failure: AtRestCipherTypedFailure::PreEffectRefusal {
+                        disposition: AtRestPreEffectDisposition::ValueRefusal,
+                        detail: AtRestLiveRefusalDetail::ReceiptFormRefusal { expected_slot },
+                        recoverable_input: payload.into_recoverable_input(),
+                    },
+                }));
+            }
+        };
+
+        if let Some(expected_slot) =
+            check_fresh_envelope_slots(params.expected_input_slots, &payload.envelope)
+        {
+            return Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
+                operation,
+                failure: AtRestCipherTypedFailure::PreEffectRefusal {
+                    disposition: AtRestPreEffectDisposition::ValueRefusal,
+                    detail: AtRestLiveRefusalDetail::ReceiptFormRefusal { expected_slot },
+                    recoverable_input: payload.into_recoverable_input(),
+                },
+            }));
+        }
+
+        let port_params = AtRestCipherPortParams {
+            plan_params: params.plan_params,
+            expected_input_slots: params.expected_input_slots,
+        };
+        let output = port.invoke(port_params, payload).await?;
+
+        if let Some(expected_slot) = check_emitted_output(computed, &output) {
+            drop(output);
+            let failure = match operation {
+                AtRestCipherOperation::Open => AtRestCipherTypedFailure::PreEffectRefusal {
+                    disposition: AtRestPreEffectDisposition::ValueRefusal,
+                    detail: AtRestLiveRefusalDetail::ReceiptFormRefusal { expected_slot },
+                    recoverable_input: None,
+                },
+                AtRestCipherOperation::Seal | AtRestCipherOperation::Erase => {
+                    AtRestCipherTypedFailure::PostEffectRefusal {
+                        disposition: AtRestPostEffectDisposition::SettledPostEffect,
+                        detail: AtRestLiveRefusalDetail::ReceiptFormRefusal { expected_slot },
+                    }
+                }
+            };
+            return Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
+                operation,
+                failure,
+            }));
+        }
+
+        Ok(output)
+    })
 }

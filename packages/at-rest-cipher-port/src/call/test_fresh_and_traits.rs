@@ -65,7 +65,7 @@ fn build_single_use_issuance_subject(fill: u8) -> AtRestCustodySubject {
     ))
 }
 
-/// Covers: CR-07, BRANCH-CALL-FRESH-RECEIPT-SLOT-MISMATCH
+/// Covers: CR-07@v3, BRANCH-CALL-FRESH-RECEIPT-SLOT-MISMATCH@v3
 /// Contract: call_at_rest_cipher checks Fresh payload descriptors in fixed slot order and refuses arm or slot mismatches on the first offending AtRestReceiptSlot while recovering unconsumed wrappers intact.
 /// Arrange: a bound panic-on-invoke port and Fresh payloads mismatching context, pairwise session key, plaintext subject, ciphertext, erasure reason, and operation arm.
 /// Act: invoke call_at_rest_cipher on each mismatched payload.
@@ -308,7 +308,7 @@ fn fresh_receipt_slot_mismatch_refuses_in_fixed_slot_order_with_recovery() {
     );
 } // fresh_receipt_slot_mismatch_refuses_in_fixed_slot_order_with_recovery
 
-/// Covers: CR-07, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY
+/// Covers: CR-07@v3, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY
 /// Contract: Debug on AtRestCipherCallDeps, AtRestProducerContractDeps, and AtRestConsumerContractDeps formats only ordered registered AtRestCipherIdentifier keys without requiring Debug on dyn IAtRestCipherPort.
 /// Arrange: a non-Debug IAtRestCipherPort bound under Aes256Gcm wrapped in AtRestCipherCallDeps, AtRestProducerContractDeps, and AtRestConsumerContractDeps.
 /// Act: format all three structs via Debug.
@@ -335,7 +335,7 @@ fn call_deps_debug_formats_registered_identifiers_only() {
     assert!(consumer_dbg.contains("Aes256Gcm"));
 } // call_deps_debug_formats_registered_identifiers_only
 
-/// Covers: CR-07, IW-05, BRANCH-CONTRACT-CHECK-ORDER-AND-SPELLING
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-CONTRACT-CHECK-ORDER-AND-SPELLING
 /// Contract: AtRestProducerContractCheck::ALL and AtRestConsumerContractCheck::ALL are strictly ascending under Ord with distinct lowercase snake-case name() spellings, AtRestCipherCallParams orders by (identifier, plan_params, expected_input_slots), and function mocks match their *Fn signatures.
 /// Arrange: reversed ALL slices, distinct AtRestCipherCallParams values, and typed function pointers for production functions and mocks.
 /// Act: collect reversed ALL into BTreeSet, inspect name() spellings, compare AtRestCipherCallParams via Ord, and poll the function mocks.

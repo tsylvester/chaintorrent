@@ -53,7 +53,7 @@ pub const AT_REST_SUBSTITUTE_TAG_CUSTOMIZATION: &[u8] = b"chaintorrent.at-rest-c
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, BRANCH-CLOSED-SET-ORDER-AND-SPELLING
+/// // Covers: CR-07@v3, BRANCH-CLOSED-SET-ORDER-AND-SPELLING
 /// // Contract: AtRestSubstituteServiceState exposes ALL in strictly ascending Ord order, total canonical snake-case names, and exact failure_disposition mappings.
 /// // Arrange: AtRestSubstituteServiceState::ALL inserted into a BTreeSet.
 /// // Act: inspect BTreeSet iteration order, name(), and failure_disposition() across Operational, EntropyUnavailable, AmbiguousInFlightInterruption, and SettledPostEffectFault.

@@ -71,7 +71,7 @@ fn assert_invoke_post_effect_fault_and_snapshot(
     .expect("snapshot succeeds")
 }
 
-/// Covers: CR-07, BRANCH-INVOKE-OUTER-EDGE-PRE-EFFECT-REFUSAL
+/// Covers: CR-07@v3, BRANCH-INVOKE-OUTER-EDGE-PRE-EFFECT-REFUSAL@v3
 /// Contract: KeySlotBackendOffline and PreEffectDeadlineElapsed refuse all operations pre-effect, while EntropyUnavailable refuses Seal pre-effect and admits Open/Erase, preserving unconsumed inputs intact.
 /// Arrange: a substitute sealing one entry while Operational, then transitioning across KeySlotBackendOffline, PreEffectDeadlineElapsed, and EntropyUnavailable.
 /// Act: invoke Seal under all three states and Open/Erase under KeySlotBackendOffline, PreEffectDeadlineElapsed, and EntropyUnavailable.
@@ -255,7 +255,7 @@ fn invoke_enforces_outer_edge_pre_effect_fault_states_and_entropy_carveout() {
     }
 } // invoke_enforces_outer_edge_pre_effect_fault_states_and_entropy_carveout
 
-/// Covers: CR-07, BRANCH-INVOKE-OUTER-EDGE-AMBIGUOUS-IN-FLIGHT
+/// Covers: CR-07@v3, BRANCH-INVOKE-OUTER-EDGE-AMBIGUOUS-IN-FLIGHT@v3
 /// Contract: AmbiguousInFlightInterruption drops moved custody inputs, leaves settled ledger records unchanged, and returns AmbiguousInFlightFailure with into_unconsumed_input() == None.
 /// Arrange: a substitute transitioned to AmbiguousInFlightInterruption and a single-use InFlightLease Seal request.
 /// Act: invoke port.invoke and inspect both the returned error and the custody ledger snapshot.
@@ -305,7 +305,7 @@ fn invoke_under_ambiguous_in_flight_interruption_drops_payload_and_preserves_led
     assert!(snapshot.ciphertexts.is_empty());
 } // invoke_under_ambiguous_in_flight_interruption_drops_payload_and_preserves_ledger
 
-/// Covers: CR-07, BRANCH-INVOKE-OUTER-EDGE-SETTLED-POST-EFFECT-FAULT
+/// Covers: CR-07@v3, BRANCH-INVOKE-OUTER-EDGE-SETTLED-POST-EFFECT-FAULT@v3
 /// Contract: SettledPostEffectFault settles the in-memory transition, drops any reconstructed output, and returns SettledPostEffectFailure carrying OuterEdgeState { state: SettledPostEffectFault } with into_unconsumed_input() == None.
 /// Arrange: a substitute in SettledPostEffectFault and a valid InFlightLease single-use Seal request.
 /// Act: invoke port.invoke and inspect the returned error and custody ledger snapshot.
