@@ -30,7 +30,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-05, BRANCH-RECOVER-UNCONSUMED-INPUTS-BY-MOVE
+/// Covers: CR-05@v2, BRANCH-RECOVER-UNCONSUMED-INPUTS-BY-MOVE
 /// Contract: into_unconsumed_inputs and into_parts recover empty or populated move-only KdfUnconsumedInputs by value with zero copies while preserving exact metadata on Blake3KeyedKdfErrorParts.
 /// Arrange: Blake3KeyedKdfError values holding empty inputs and the default populated 32-byte primary key wrapper.
 /// Act: consume via into_unconsumed_inputs and into_parts.
@@ -81,7 +81,7 @@ fn into_unconsumed_inputs_and_into_parts_recover_single_use_inputs_by_move() {
     );
 } // into_unconsumed_inputs_and_into_parts_recover_single_use_inputs_by_move
 
-/// Covers: CR-05, BRANCH-SPLIT-FOR-OPAQUE-MEMBER-SOURCE
+/// Covers: CR-05@v2, BRANCH-SPLIT-FOR-OPAQUE-MEMBER-SOURCE
 /// Contract: split_unconsumed_inputs extracts move-only unconsumed_inputs while retaining identical member, domain_profile, and detail on member_error with empty unconsumed_inputs suitable for OpaqueKdfMemberError boxing.
 /// Arrange: Blake3KeyedKdfError instances with empty and populated unconsumed inputs.
 /// Act: invoke split_unconsumed_inputs on both and manually lift the populated split via KdfError::pre_effect_member_source.
@@ -140,7 +140,7 @@ fn split_unconsumed_inputs_separates_empty_member_error_for_opaque_boxing() {
     );
 } // split_unconsumed_inputs_separates_empty_member_error_for_opaque_boxing
 
-/// Covers: CR-05, BRANCH-LIFT-INTO-KDF-ERROR-WITH-DOWNCAST-AND-RECOVERY
+/// Covers: CR-05@v2, BRANCH-LIFT-INTO-KDF-ERROR-WITH-DOWNCAST-AND-RECOVERY
 /// Contract: into_kdf_error lifts Blake3KeyedKdfError across every KdfPreEffectDisposition::ALL variant with member == Some(Blake3Keyed), stage_key == None, reference-downcastable empty-input Blake3KeyedKdfError source, and intact by-move KdfUnconsumedInputs recovery.
 /// Arrange: combinations covering every KdfPreEffectDisposition::ALL variant, Some/None domain_profile, confinement and custody details, and empty/populated unconsumed inputs.
 /// Act: lift each Blake3KeyedKdfError via into_kdf_error, inspect KdfError accessors and downcast_member_source, and recover unconsumed_inputs via KdfError::into_unconsumed_inputs.
@@ -244,7 +244,7 @@ fn into_kdf_error_lifts_across_pre_effect_dispositions_with_downcast_and_recover
     }
 } // into_kdf_error_lifts_across_pre_effect_dispositions_with_downcast_and_recovery
 
-/// Covers: CR-05, BRANCH-MEMBER-ERROR-DEBUG-DISPLAY-AND-SOURCE
+/// Covers: CR-05@v2, BRANCH-MEMBER-ERROR-DEBUG-DISPLAY-AND-SOURCE
 /// Contract: Debug and Display on Blake3KeyedKdfError (and Debug on Params, Parts, and Split) emit form-descriptor-only secret-free diagnostics omitting sentinel secret bytes, and Error::source chains boundary-wrapper errors while returning None on non-custody details.
 /// Arrange: Blake3KeyedKdfError, Params, Parts, and Split values carrying sentinel secret bytes "SENTINEL_SECRET_MATERIAL_32BYTE!" across Some/None domain_profile and non-custody, SecretBoundaryCustody, and SingleUseBoundaryCustody details.
 /// Act: format Debug and Display strings and inspect Error::source() on each Blake3KeyedKdfError.

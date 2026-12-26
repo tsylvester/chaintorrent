@@ -37,7 +37,7 @@ fn stable_hash<T: Hash>(value: &T) -> u64 {
     hasher.finish()
 }
 
-/// Covers: CR-05, BRANCH-ERROR-IDENTIFIER-SPELLING
+/// Covers: CR-05@v2, BRANCH-ERROR-IDENTIFIER-SPELLING
 /// Contract: every closed variant of Blake3KeyedFramingStage, Blake3KeyedFramingReason, and Blake3KeyedKdfErrorKind maps to its distinct canonical lowercase snake-case &'static str spelling.
 /// Arrange: ALL arrays of Blake3KeyedFramingStage, Blake3KeyedFramingReason, and Blake3KeyedKdfErrorKind alongside expected canonical spelling arrays.
 /// Act: map name() across every variant in each ALL array and collect distinct names into BTreeSet.
@@ -96,7 +96,7 @@ fn closed_error_classifiers_expose_distinct_canonical_snake_case_spellings() {
     );
 } // closed_error_classifiers_expose_distinct_canonical_snake_case_spellings
 
-/// Covers: CR-05, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-05@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: Blake3KeyedFramingStage::ALL, Blake3KeyedFramingReason::ALL, and Blake3KeyedKdfErrorKind::ALL are strictly ascending under Ord, match BTreeSet iteration order, and produce distinct hashes.
 /// Arrange: ALL slices of all three closed unit-variant classifier enums.
 /// Act: compare adjacent pairs via Ord/PartialOrd, collect each ALL slice into a BTreeSet, and hash every variant.
@@ -137,7 +137,7 @@ fn closed_error_classifiers_order_strictly_ascending_matching_all_and_btreeset()
     assert_eq!(kind_hashes.len(), kinds.len());
 } // closed_error_classifiers_order_strictly_ascending_matching_all_and_btreeset
 
-/// Covers: CR-05, BRANCH-FAILURE-DETAIL-CONFINEMENT-AND-BOUNDS
+/// Covers: CR-05@v2, BRANCH-FAILURE-DETAIL-CONFINEMENT-AND-BOUNDS
 /// Contract: all eleven confinement, byte-bound, framing, and key-schedule variants of Blake3KeyedKdfFailureDetail map to their exact Blake3KeyedKdfErrorKind, format secret-free Display text from identifier names and numeric bounds, and return None from Error::source.
 /// Arrange: a table covering all eleven non-wrapper variants of Blake3KeyedKdfFailureDetail with expected Blake3KeyedKdfErrorKind and expected substrings.
 /// Act: evaluate kind(), Display formatting, and Error::source() on each variant, and verify Send + Sync + 'static.
@@ -268,7 +268,7 @@ fn failure_detail_confinement_bounds_framing_and_schedule_variants_map_kind_disp
     assert_eq!(seen_kinds.len(), 11_usize);
 } // failure_detail_confinement_bounds_framing_and_schedule_variants_map_kind_display_and_none_source
 
-/// Covers: CR-05, BRANCH-FAILURE-DETAIL-BOUNDARY-WRAPPER-SOURCE
+/// Covers: CR-05@v2, BRANCH-FAILURE-DETAIL-BOUNDARY-WRAPPER-SOURCE
 /// Contract: SecretBoundaryCustody and SingleUseBoundaryCustody preserve upstream boundary-wrapper errors unchanged with matching Blake3KeyedKdfErrorKind, delegated secret-free Display text, exact PartialEq/Eq, and Error::source chaining.
 /// Arrange: SecretBoundaryCustody wrapping MemoryOnlySecretPersistenceRefused and SingleUseBoundaryCustody wrapping HolderAssistedGrantRefusedForScope and nested SecretWrapper(EmptyDigestKey).
 /// Act: evaluate kind(), Display output, Error::source() downcasting, and equality comparisons.
@@ -333,7 +333,7 @@ fn failure_detail_boundary_wrapper_variants_chain_upstream_sources_unchanged() {
     assert_ne!(single_use_detail, nested_single_use_detail);
 } // failure_detail_boundary_wrapper_variants_chain_upstream_sources_unchanged
 
-/// Covers: CR-05, BRANCH-MEMBER-ERROR-CONSTRUCT-AND-ACCESSORS
+/// Covers: CR-05@v2, BRANCH-MEMBER-ERROR-CONSTRUCT-AND-ACCESSORS
 /// Contract: Blake3KeyedKdfError::new pins member to Blake3Keyed, reports ValueRefusal pre-effect disposition, projects domain_profile/detail/kind/unconsumed_inputs/has_unconsumed_inputs, is Send + Sync + 'static, and satisfies size_of <= 64.
 /// Arrange: an empty-input error with domain_profile = None and a populated-input error with primary and secondary single-use wrappers and domain_profile = Some(PublisherPieceGroupKey).
 /// Act: construct both Blake3KeyedKdfError values and query every borrow accessor and std::mem::size_of.
@@ -408,7 +408,7 @@ fn member_error_construction_pins_blake3_keyed_and_projects_all_accessors() {
     assert!(populated_error.has_unconsumed_inputs());
 } // member_error_construction_pins_blake3_keyed_and_projects_all_accessors
 
-/// Covers: CR-05, BRANCH-MEMBER-ERROR-BOUNDARY-SOURCE-PROJECTION
+/// Covers: CR-05@v2, BRANCH-MEMBER-ERROR-BOUNDARY-SOURCE-PROJECTION
 /// Contract: secret_wrapper_source returns Some only on SecretBoundaryCustody and single_use_wrapper_source returns Some only on SingleUseBoundaryCustody, returning None across all other variants.
 /// Arrange: Blake3KeyedKdfError instances covering SecretBoundaryCustody, SingleUseBoundaryCustody, and all eleven non-custody Blake3KeyedKdfFailureDetail variants.
 /// Act: call secret_wrapper_source() and single_use_wrapper_source() on every instance.

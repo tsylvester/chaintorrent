@@ -72,7 +72,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-05, CR-11, BRANCH-CONCRETE-CONSTRUCT-AND-ACCESSORS
+/// Covers: CR-05@v2, CR-11, BRANCH-CONCRETE-CONSTRUCT-AND-ACCESSORS
 /// Contract: Blake3KeyedKdf::new moves validated Blake3KeyedKdfDeclaration into immutable Send + Sync + 'static state implementing dyn IKdfPort, and accessors project exact Blake3Keyed metadata and framing constants.
 /// Arrange: admitted Blake3KeyedSettings, validated Blake3KeyedKdfDeclaration, and builder-constructed Blake3KeyedKdfConstructorParams.
 /// Act: construct Blake3KeyedKdf directly and through test-support builders, coerce to Arc<dyn IKdfPort>, and inspect member(), settings(), declaration(), port_declaration(), and framing constants.
@@ -121,7 +121,7 @@ fn concrete_construct_and_accessors_project_validated_classical_declaration() {
     assert_eq!(BLAKE3_KEYED_OUTPUT_DESCRIPTOR_FRAME_BYTES, 96_usize);
 } // concrete_construct_and_accessors_project_validated_classical_declaration
 
-/// Covers: CR-05, CR-11, BRANCH-DERIVE-SECRET-OUTPUT-EMITTED, BRANCH-DERIVE-PIECE-GROUP-KEY-OUTPUT-EMITTED
+/// Covers: CR-05@v2, CR-11, BRANCH-DERIVE-SECRET-OUTPUT-EMITTED@v2, BRANCH-DERIVE-PIECE-GROUP-KEY-OUTPUT-EMITTED@v2
 /// Contract: Blake3KeyedKdf wired into KdfCallDeps passes kdf-port's reusable run_kdf_producer_contract runner across every accepted classical domain profile, receipt decoder, custody gate, deterministic replay, and domain-separation check.
 /// Arrange: Blake3KeyedKdf wired into KdfCallDeps under KdfIdentifier::Blake3Keyed, canonical port declaration, and deterministic seed.
 /// Act: execute run_kdf_producer_contract with 4 seeded proptest cases per accepted profile.
@@ -158,7 +158,7 @@ fn blake3_keyed_kdf_passes_kdf_port_producer_contract_runner() {
     assert!(outcome.samples_verified >= 36_usize);
 } // blake3_keyed_kdf_passes_kdf_port_producer_contract_runner
 
-/// Covers: CR-05, CR-11, BRANCH-DERIVE-RESUME-BY-KEY-REFUSED, BRANCH-DERIVE-PRE-DECODE-ACCEPTANCE-REFUSED, BRANCH-DERIVE-CONTEXT-OVER-CEILING-OR-MALFORMED-RECEIPT, BRANCH-DERIVE-PRIMARY-KEY-RECEIPT-OR-BOUNDS-REFUSED
+/// Covers: CR-05@v2, CR-11, BRANCH-DERIVE-RESUME-BY-KEY-REFUSED@v2, BRANCH-DERIVE-PRE-DECODE-ACCEPTANCE-REFUSED@v2, BRANCH-DERIVE-CONTEXT-OVER-CEILING-OR-MALFORMED-RECEIPT@v2, BRANCH-DERIVE-PRIMARY-KEY-RECEIPT-OR-BOUNDS-REFUSED@v2
 /// Contract: Blake3KeyedKdf wired into KdfCallDeps passes kdf-port's reusable run_kdf_consumer_contract runner across accepted tuples, unaccepted variants, exact/outside bounds, and malformed product encodings with lossless single-use recovery.
 /// Arrange: Blake3KeyedKdf wired into KdfCallDeps under KdfIdentifier::Blake3Keyed, canonical port declaration, and deterministic seed.
 /// Act: execute run_kdf_consumer_contract with 4 seeded proptest cases per consumer check.
@@ -197,7 +197,7 @@ fn blake3_keyed_kdf_passes_kdf_port_consumer_contract_runner() {
     assert!(outcome.malformed_cases_refused > 0_usize);
 } // blake3_keyed_kdf_passes_kdf_port_consumer_contract_runner
 
-/// Covers: CR-05, CR-11, E93, BRANCH-DERIVE-SECRET-OUTPUT-EMITTED, BRANCH-DERIVE-PIECE-GROUP-KEY-OUTPUT-EMITTED
+/// Covers: CR-05@v2, CR-11, E93, BRANCH-DERIVE-SECRET-OUTPUT-EMITTED@v2, BRANCH-DERIVE-PIECE-GROUP-KEY-OUTPUT-EMITTED@v2
 /// Contract: representative classical BLAKE3 benchmark workloads (PublisherPieceGroupKey 32 B, SidecarWrappingMask 32 B over 576-byte BLS12-381 encapsulated key, PublisherRoot 64 B, and PieceGroupCapsuleCoins 64 B) execute end-to-end through call_kdf and produce conformant secret and piece-group key products.
 /// Arrange: KdfCallDeps holding Blake3KeyedKdf and valid classical inputs for all four representative benchmark workloads.
 /// Act: invoke call_kdf for each representative workload and decode the piece-group key receipt.

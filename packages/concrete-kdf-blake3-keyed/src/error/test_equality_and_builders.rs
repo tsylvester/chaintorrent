@@ -23,7 +23,7 @@ use super::{
     build_into_kdf_error_params,
 };
 
-/// Covers: CR-05, BRANCH-MEMBER-ERROR-OUTER-EQUALITY
+/// Covers: CR-05@v2, BRANCH-MEMBER-ERROR-OUTER-EQUALITY
 /// Contract: PartialEq/Eq on Blake3KeyedKdfError, Blake3KeyedKdfErrorParts, and Blake3KeyedKdfErrorSplit compare member, domain_profile, detail, and unconsumed_inputs (including secret-content equality under test cfg), returning true iff all match.
 /// Arrange: pairs of identical errors/parts/splits and variants differing only in domain_profile, detail, member (on Parts), unconsumed-input occupancy, or secret bytes.
 /// Act: compare each pair via == and !=.
@@ -172,7 +172,7 @@ fn member_error_parts_and_split_outer_equality_detects_every_field_and_secret_di
     assert_eq!(split_diffs, [true; 3]);
 } // member_error_parts_and_split_outer_equality_detects_every_field_and_secret_difference
 
-/// Covers: CR-05, BRANCH-MEMBER-ERROR-CONSTRUCT-AND-ACCESSORS, BRANCH-SPLIT-FOR-OPAQUE-MEMBER-SOURCE, BRANCH-LIFT-INTO-KDF-ERROR-WITH-DOWNCAST-AND-RECOVERY
+/// Covers: CR-05@v2, BRANCH-MEMBER-ERROR-CONSTRUCT-AND-ACCESSORS, BRANCH-SPLIT-FOR-OPAQUE-MEMBER-SOURCE, BRANCH-LIFT-INTO-KDF-ERROR-WITH-DOWNCAST-AND-RECOVERY
 /// Contract: all test-support builders in mock.rs construct valid defaults and honor explicit field overrides consistently across Params, Error, Parts, Split, and IntoKdfErrorParams.
 /// Arrange: default and explicitly overridden override structs for every mock.rs builder.
 /// Act: build Params, Error, Parts, Split, and IntoKdfErrorParams with defaults and explicit overrides.

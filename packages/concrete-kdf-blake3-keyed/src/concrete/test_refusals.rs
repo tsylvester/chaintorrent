@@ -1,6 +1,6 @@
-//! Unit tests proving `ResumeByKey`, pre-decode classical confinement, oversized/malformed
-//! context receipt, malformed primary-key receipt/bounds refusals, opaque-source downcasting,
-//! lossless single-use input recovery, and zero secret leakage.
+//! Unit tests proving pre-decode classical confinement refusals, oversized/malformed context
+//! receipt refusals, opaque-source downcasting, lossless single-use input recovery, and zero
+//! secret leakage.
 
 #![allow(clippy::expect_used)]
 
@@ -70,7 +70,7 @@ fn draw_seeded<S: Strategy>(strategy: S, seed_byte: u8) -> S::Value {
         .current()
 }
 
-/// Covers: CR-05, CR-11, BRANCH-DERIVE-PRE-DECODE-ACCEPTANCE-REFUSED
+/// Covers: CR-05@v2, CR-11, BRANCH-DERIVE-PRE-DECODE-ACCEPTANCE-REFUSED@v2
 /// Contract: IKdfPort::derive refuses DualPrfCombine, SecondaryKey, post-quantum profiles, SidecarWrapSuiteIdentifier::Kmac256OptionH1, and lattice forms via accept_kdf prior to decoding while recovering single-use inputs intact by move and leaking zero secret bytes.
 /// Arrange: Blake3KeyedKdf and Fresh payloads carrying sentinel single-use keys for DualPrfCombine, KemEncapsulatedKey, unexpected SecondaryKey, and SidecarWrapSuiteIdentifier::Kmac256OptionH1.
 /// Act: invoke derive on each unaccepted payload, compare each error against its whole expected KdfError, check Display/Debug redaction, and extract unconsumed inputs.
@@ -283,7 +283,7 @@ fn derive_refuses_classical_confinement_violations_and_recovers_single_use_input
     }
 } // derive_refuses_classical_confinement_violations_and_recovers_single_use_inputs
 
-/// Covers: CR-05, BRANCH-DERIVE-CONTEXT-OVER-CEILING-OR-MALFORMED-RECEIPT
+/// Covers: CR-05@v2, BRANCH-DERIVE-CONTEXT-OVER-CEILING-OR-MALFORMED-RECEIPT@v2
 /// Contract: IKdfPort::derive refuses oversized BoundedPublicTranscript and malformed DeploymentId, ParameterSetDigest, and GroupIndexProduct receipts with opaque Blake3KeyedKdfError sources recoverable via downcast_member_source while returning single-use inputs intact by move.
 /// Arrange: Blake3KeyedKdf, oversized BoundedPublicTranscript, and seeded malformed DeploymentId, ParameterSetDigest, and GroupIndexProduct instances paired with sentinel single-use keys.
 /// Act: invoke derive on each invalid context payload, compare each error against its whole expected KdfError, downcast the opaque member source to Blake3KeyedKdfError, and extract unconsumed inputs.

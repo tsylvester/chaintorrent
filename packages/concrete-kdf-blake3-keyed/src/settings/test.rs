@@ -113,7 +113,7 @@ fn assert_malformed_document_refused(
     check_malformed_document_outcome(case_label, &document, outcome);
 }
 
-/// Covers: CR-05, BRANCH-VALUE-KIND-SPELLING
+/// Covers: CR-05@v2, BRANCH-VALUE-KIND-SPELLING
 /// Contract: UnexpectedSettingsValueKind::ALL lists all five non-object JSON kinds in strictly ascending Ord order, name() maps each variant to its distinct canonical lowercase snake-case spelling, and diagnostic bound constants equal 16 and 128.
 /// Arrange: UnexpectedSettingsValueKind::ALL and a reversed array of all five variants.
 /// Act: map name() across ALL, compare adjacent pairs under Ord and PartialOrd, and sort the reversed array through a BTreeSet.
@@ -158,7 +158,7 @@ fn value_kind_all_and_name_project_distinct_spellings_in_strict_ord_order() {
     assert_eq!(MAX_REPORTED_KEY_NAME_BYTES, 128);
 } // value_kind_all_and_name_project_distinct_spellings_in_strict_ord_order
 
-/// Covers: CR-05, BRANCH-SETTINGS-EMPTY-OBJECT-ADMITTED
+/// Covers: CR-05@v2, BRANCH-SETTINGS-EMPTY-OBJECT-ADMITTED
 /// Contract: admit_settings admits an empty JSON object {} and constructs Blake3KeyedSettings pinned to KdfIdentifier::Blake3Keyed, matching builders and mock_admit_settings.
 /// Arrange: built deps, params, empty JSON object {}, built Blake3KeyedSettings and AdmitSettingsSuccessReturn, and function pointers for admit_settings and mock_admit_settings.
 /// Act: invoke admit_settings(&deps, params, {}), read settings.member(), compare two built settings values under Ord/BTreeSet, and invoke mock_admit_settings.
@@ -196,7 +196,7 @@ fn admit_settings_accepts_empty_json_object_and_pins_blake3_keyed_member() {
     assert_eq!(mock_outcome, Ok(expected));
 } // admit_settings_accepts_empty_json_object_and_pins_blake3_keyed_member
 
-/// Covers: CR-05, BRANCH-SETTINGS-NON-OBJECT-DOCUMENT
+/// Covers: CR-05@v2, BRANCH-SETTINGS-NON-OBJECT-DOCUMENT
 /// Contract: admit_settings refuses Null, Bool, Number, String, and Array JSON roots fail-closed with NonObjectDocument carrying KdfIdentifier::Blake3Keyed and actual_kind while discarding raw payload contents.
 /// Arrange: built deps, params, and all five non-object JSON roots built via invalidate_blake3_keyed_settings including sentinel secret strings inside String and Array payloads.
 /// Act: invoke admit_settings(&deps, params, payload) on each non-object document and render Display and Debug text.
@@ -284,7 +284,7 @@ fn admit_settings_refuses_all_five_non_object_json_roots_without_retaining_value
     }
 } // admit_settings_refuses_all_five_non_object_json_roots_without_retaining_values
 
-/// Covers: CR-05, BRANCH-SETTINGS-UNEXPECTED-KEYS
+/// Covers: CR-05@v2, BRANCH-SETTINGS-UNEXPECTED-KEYS
 /// Contract: admit_settings refuses JSON objects with 1..=MAX_REPORTED_UNEXPECTED_KEYS keys within MAX_REPORTED_KEY_NAME_BYTES, returning exact unexpected_key_count and sorted reported_keys while dropping all JSON values.
 /// Arrange: built deps, params, default invalidated settings document, a 4-key object with empty/ASCII/Unicode keys and nested secret values, and an exact-boundary 16-key object containing a 128-byte key with secret values.
 /// Act: invoke admit_settings on all three objects and render Display and Debug diagnostics.
@@ -402,7 +402,7 @@ fn admit_settings_refuses_in_bounds_unexpected_keys_in_sorted_order_and_drops_va
     }
 } // admit_settings_refuses_in_bounds_unexpected_keys_in_sorted_order_and_drops_values
 
-/// Covers: CR-05, BRANCH-SETTINGS-UNEXPECTED-KEYS
+/// Covers: CR-05@v2, BRANCH-SETTINGS-UNEXPECTED-KEYS
 /// Contract: admit_settings caps reported_keys to the MAX_REPORTED_UNEXPECTED_KEYS lexicographically smallest keys independently of insertion order while preserving exact unexpected_key_count and dropping secret values.
 /// Arrange: built deps, params, and two 24-key JSON objects populated in ascending and descending key order carrying sentinel secret values.
 /// Act: invoke admit_settings on both the ascending and descending 24-key objects.
@@ -449,7 +449,7 @@ fn admit_settings_caps_wide_objects_to_lexicographically_smallest_sixteen_keys()
     assert!(!format!("{err:?}").contains(secret_value));
 } // admit_settings_caps_wide_objects_to_lexicographically_smallest_sixteen_keys
 
-/// Covers: CR-05, BRANCH-SETTINGS-UNEXPECTED-KEYS
+/// Covers: CR-05@v2, BRANCH-SETTINGS-UNEXPECTED-KEYS
 /// Contract: admit_settings truncates overlong unexpected key names on a valid UTF-8 scalar boundary to at most MAX_REPORTED_KEY_NAME_BYTES bytes across ASCII, 2-byte, 3-byte, and 4-byte UTF-8 scalars while preserving exact unexpected_key_count even when distinct overlong keys share a truncated prefix.
 /// Arrange: built deps, params, objects carrying overlong ASCII and 2/3/4-byte UTF-8 straddling keys, and a 2-key object whose keys share an identical 128-byte prefix.
 /// Act: invoke admit_settings on each object.
@@ -541,7 +541,7 @@ fn admit_settings_truncates_overlong_keys_on_utf8_scalar_boundaries() {
     );
 } // admit_settings_truncates_overlong_keys_on_utf8_scalar_boundaries
 
-/// Covers: CR-05, BRANCH-SETTINGS-NON-OBJECT-DOCUMENT, BRANCH-SETTINGS-UNEXPECTED-KEYS
+/// Covers: CR-05@v2, BRANCH-SETTINGS-NON-OBJECT-DOCUMENT, BRANCH-SETTINGS-UNEXPECTED-KEYS
 /// Contract: persisted regression fixtures from build_malformed_settings_documents (replayed deterministically ahead of seeded samples) and every shrinking sample from malformed_settings_document_strategy are refused by admit_settings with exact bounded NonObjectDocument or UnexpectedKeys errors.
 /// Arrange: built deps, params, deterministic seed 0x00B3_4DF0_5E77_0001_u64, malformed_settings_document_strategy(), and a ChaCha-seeded proptest TestRunner configured with FileFailurePersistence::SourceParallel("proptest-regressions") over 64 cases.
 /// Act: generate two seeded batches from build_malformed_settings_documents(seed) and run 64 shrinking proptest cases over malformed_settings_document_strategy().

@@ -4,9 +4,7 @@
 
 use canonical_codec::evm_abi::EVM_ABI_WORD_BYTES;
 use canonical_codec::field_frame::MAX_FIELD_FRAME_BYTES;
-use kdf_port::declaration::{
-    KdfInputSlot, KdfOutputKind, MAX_KDF_CONTEXT_BYTES, MAX_KDF_CUSTOMIZATION_BYTES,
-};
+use kdf_port::declaration::{KdfInputSlot, MAX_KDF_CONTEXT_BYTES, MAX_KDF_CUSTOMIZATION_BYTES};
 use kdf_port::error::{KdfReceiptFormMismatch, KdfUnconsumedInputs};
 use kdf_port::port::KdfOutput;
 use protocol_products::deployment_identity::DeploymentId;
@@ -80,7 +78,7 @@ pub struct Blake3KeyedKdfConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, CR-11, BRANCH-CONCRETE-CONSTRUCT-AND-ACCESSORS, BRANCH-DERIVE-SECRET-OUTPUT-EMITTED, BRANCH-DERIVE-PIECE-GROUP-KEY-OUTPUT-EMITTED
+/// // Covers: CR-05@v2, CR-11, BRANCH-CONCRETE-CONSTRUCT-AND-ACCESSORS, BRANCH-DERIVE-SECRET-OUTPUT-EMITTED@v2, BRANCH-DERIVE-PIECE-GROUP-KEY-OUTPUT-EMITTED@v2
 /// // Contract: Blake3KeyedKdf constructs from a validated Blake3KeyedKdfDeclaration, projects exact classical metadata, derives MultiUseSecret PublisherRoot output, and derives PieceGroupKeyProduct output inheriting DeploymentId, GroupIndex, and CounterLayout.
 /// // Arrange: admit empty settings {}, declare Blake3KeyedKdfDeclaration, construct Blake3KeyedKdf, and build PublisherRoot (64 B) and PublisherPieceGroupKey (32 B) payloads.
 /// // Act: inspect accessors and invoke IKdfPort::derive on both payloads.
@@ -248,7 +246,7 @@ pub struct Blake3KeyedKdfConstructorParams {
 /// ```
 ///
 /// ```
-/// // Covers: CR-05, CR-11, BRANCH-DERIVE-RESUME-BY-KEY-REFUSED, BRANCH-DERIVE-PRE-DECODE-ACCEPTANCE-REFUSED, BRANCH-DERIVE-CONTEXT-OVER-CEILING-OR-MALFORMED-RECEIPT
+/// // Covers: CR-05@v2, CR-11, BRANCH-DERIVE-RESUME-BY-KEY-REFUSED@v2, BRANCH-DERIVE-PRE-DECODE-ACCEPTANCE-REFUSED@v2, BRANCH-DERIVE-CONTEXT-OVER-CEILING-OR-MALFORMED-RECEIPT@v2
 /// // Contract: Blake3KeyedKdf refuses ResumeByKey with KeyPayloadMismatch, refuses post-quantum/dual-PRF plans with ReceiptFormRefusal recovering single-use inputs by move, and refuses oversized BoundedPublicTranscript with an opaque Blake3KeyedKdfError source recovering single-use inputs by move.
 /// // Arrange: constructed Blake3KeyedKdf, a ResumeByKey payload, a DualPrfCombine AlternativeDDualKem plan with a single-use primary key, and a PublisherRoot plan with an oversized BoundedPublicTranscript and a single-use primary key.
 /// // Act: invoke IKdfPort::derive on each invalid payload, compare each error against its whole expected KdfError, downcast the opaque member error to Blake3KeyedKdfError, and extract unconsumed single-use inputs.
@@ -521,12 +519,6 @@ pub(super) struct MappedReceiptRefusal {
 pub(super) struct PrimaryKeyCommitFailure {
     pub(super) detail: Blake3KeyedKdfFailureDetail,
     pub(super) unconsumed_inputs: KdfUnconsumedInputs,
-}
-
-pub(super) struct DeriveSuccessTelemetry {
-    pub(super) output_kind: KdfOutputKind,
-    pub(super) output_form: String,
-    pub(super) output_bytes: usize,
 }
 
 pub(super) type InternalFrameBytesReturn = Result<Vec<u8>, Blake3KeyedKdfFailureDetail>;

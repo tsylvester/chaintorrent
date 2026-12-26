@@ -24,7 +24,7 @@ const _: () = assert!(MAX_REPORTED_KEY_NAME_BYTES >= 4);
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-VALUE-KIND-SPELLING
+/// // Covers: CR-05@v2, BRANCH-VALUE-KIND-SPELLING
 /// // Contract: UnexpectedSettingsValueKind::ALL enumerates all five non-object JSON kinds in strictly ascending Ord order and name() maps each closed variant to its distinct canonical lowercase snake-case spelling.
 /// // Arrange: UnexpectedSettingsValueKind::ALL.
 /// // Act: project name() across every variant in ALL and check adjacent Ord ordering.
@@ -66,7 +66,7 @@ pub enum UnexpectedSettingsValueKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-SETTINGS-EMPTY-OBJECT-ADMITTED
+/// // Covers: CR-05@v2, BRANCH-SETTINGS-EMPTY-OBJECT-ADMITTED
 /// // Contract: admit_settings admits an empty JSON object {} and constructs a Blake3KeyedSettings whose member() returns KdfIdentifier::Blake3Keyed.
 /// // Arrange: fieldless AdmitSettingsDeps, AdmitSettingsParams, and an empty JSON object {}.
 /// // Act: call admit_settings(&deps, params, payload) and read settings.member().
@@ -118,7 +118,7 @@ pub struct AdmitSettingsSuccessReturn {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-SETTINGS-NON-OBJECT-DOCUMENT, BRANCH-SETTINGS-UNEXPECTED-KEYS
+/// // Covers: CR-05@v2, BRANCH-SETTINGS-NON-OBJECT-DOCUMENT, BRANCH-SETTINGS-UNEXPECTED-KEYS
 /// // Contract: admit_settings refuses non-object JSON roots with NonObjectDocument and non-empty JSON objects with bounded UnexpectedKeys carrying KdfIdentifier::Blake3Keyed without retaining or rendering raw JSON values.
 /// // Arrange: fieldless deps/params, a JSON array carrying a sentinel secret element, a single-key object carrying a sentinel secret value, and an overlong-key object exceeding MAX_REPORTED_KEY_NAME_BYTES.
 /// // Act: invoke admit_settings on each invalid payload and inspect member(), Error::source(), and Display text.

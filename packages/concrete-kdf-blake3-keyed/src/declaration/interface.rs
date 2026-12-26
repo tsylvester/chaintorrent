@@ -60,7 +60,7 @@ const _: () = assert!(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, CR-11, BRANCH-INNER-SELECTIONS-NONE, BRANCH-CLOSED-SET-ORDER
+/// // Covers: CR-05@v2, CR-11, BRANCH-INNER-SELECTIONS-NONE, BRANCH-CLOSED-SET-ORDER
 /// // Contract: Blake3KeyedInnerSelections::ALL holds solely None, maps None to "none" and 0 inner families, and orders deterministically in BTreeSet.
 /// // Arrange: Blake3KeyedInnerSelections::ALL.
 /// // Act: project name() and inner_family_count(), and collect ALL into a BTreeSet.
@@ -96,7 +96,7 @@ pub enum Blake3KeyedInnerSelections {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, CR-11, BRANCH-DECLARATION-ACCESSORS, BRANCH-ADMIT-OPERATION-MODE-DOMAIN-SEPARATED, BRANCH-REFUSE-OPERATION-MODE-DUAL-PRF, BRANCH-ADMIT-CLASSICAL-DOMAIN-PROFILE, BRANCH-REFUSE-POST-QUANTUM-OR-DUAL-PRF-DOMAIN-PROFILE, BRANCH-ADMIT-CLASSICAL-CAPABILITY-CHOICE, BRANCH-REFUSE-POST-QUANTUM-OR-HYBRID-CAPABILITY-CHOICE, BRANCH-ADMIT-CLASSICAL-CREDENTIAL-FORM, BRANCH-REFUSE-POST-QUANTUM-OR-HYBRID-CREDENTIAL-FORM, BRANCH-ADMIT-CLASSICAL-CONTEXT-KIND, BRANCH-REFUSE-NON-CLASSICAL-CONTEXT-KIND, BRANCH-ADMIT-SIDECAR-WRAP-SUITE-CLASSICAL, BRANCH-REFUSE-SIDECAR-WRAP-SUITE-KMAC256
+/// // Covers: CR-05@v2, CR-11, BRANCH-DECLARATION-ACCESSORS, BRANCH-ADMIT-OPERATION-MODE-DOMAIN-SEPARATED, BRANCH-REFUSE-OPERATION-MODE-DUAL-PRF, BRANCH-ADMIT-CLASSICAL-DOMAIN-PROFILE, BRANCH-REFUSE-POST-QUANTUM-OR-DUAL-PRF-DOMAIN-PROFILE, BRANCH-ADMIT-CLASSICAL-CAPABILITY-CHOICE, BRANCH-REFUSE-POST-QUANTUM-OR-HYBRID-CAPABILITY-CHOICE, BRANCH-ADMIT-CLASSICAL-CREDENTIAL-FORM, BRANCH-REFUSE-POST-QUANTUM-OR-HYBRID-CREDENTIAL-FORM, BRANCH-ADMIT-CLASSICAL-CONTEXT-KIND, BRANCH-REFUSE-NON-CLASSICAL-CONTEXT-KIND, BRANCH-ADMIT-SIDECAR-WRAP-SUITE-CLASSICAL, BRANCH-REFUSE-SIDECAR-WRAP-SUITE-KMAC256
 /// // Contract: Blake3KeyedKdfDeclaration projects classical BLAKE3 identity, suite/wrap mappings, and zero inner selections while admitting only classical single-key modes, profiles, capabilities, credentials, contexts, and sidecar wrap suite.
 /// // Arrange: admit empty settings {} and assemble a Blake3KeyedKdfDeclaration through declare_member.
 /// // Act: query all read-only accessors and classical confinement predicates across admitted and refused inputs, then move out the KdfMemberDeclaration via into_port_declaration().

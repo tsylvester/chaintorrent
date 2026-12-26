@@ -157,7 +157,7 @@ fn reference_blake3_kat_publisher_root(
     out
 }
 
-/// Covers: CR-05, CR-11, BRANCH-DERIVE-SECRET-OUTPUT-EMITTED
+/// Covers: CR-05@v2, CR-11, BRANCH-DERIVE-SECRET-OUTPUT-EMITTED@v2
 /// Contract: Blake3KeyedKdf::derive matches the independent canonical three-frame EvmAbiCodec plus blake3::derive_key and blake3::Hasher::new_keyed XOF known-answer vector bit-for-bit across repeated calls.
 /// Arrange: fixed 32-byte primary key [0x01..=0x20], fixed public transcript b"kat-publisher-root-v1", and PublisherRoot 512-bit plan.
 /// Act: derive twice via Blake3KeyedKdf::derive and compute the independent reference vector.
@@ -239,7 +239,7 @@ fn derive_publisher_root_matches_independent_canonical_blake3_known_answer_vecto
     }
 } // derive_publisher_root_matches_independent_canonical_blake3_known_answer_vector
 
-/// Covers: CR-05, CR-11, BRANCH-DERIVE-SECRET-OUTPUT-EMITTED, BRANCH-DERIVE-PIECE-GROUP-KEY-OUTPUT-EMITTED
+/// Covers: CR-05@v2, CR-11, BRANCH-DERIVE-SECRET-OUTPUT-EMITTED@v2, BRANCH-DERIVE-PIECE-GROUP-KEY-OUTPUT-EMITTED@v2
 /// Contract: classical BLAKE3 derivation separates outputs across distinct customization labels, DeploymentId values, ParameterSetDigest values, and GroupIndex values, emits identical bytes across MultiUseEncapsulatedKey and SingleUseEncapsulatedKey BN254 inputs, and commits SingleUseSecret and SingleUseEncapsulatedKey primary inputs on success.
 /// Arrange: fixed primary key material and paired classical inputs varying one domain dimension at a time across CustomDerivationLabel, DeploymentPieceGroup, and SidecarParameterSetGroup (with SingleUseSecret, SingleUseEncapsulatedKey, and MultiUseEncapsulatedKey BN254 inputs and SingleUseSecret / SingleUsePieceGroupKey / MultiUseSecret outputs).
 /// Act: invoke Blake3KeyedKdf::derive on each pair plus the MultiUseEncapsulatedKey BN254 sidecar workload and inspect/decode emitted MultiUse and SingleUse outputs.

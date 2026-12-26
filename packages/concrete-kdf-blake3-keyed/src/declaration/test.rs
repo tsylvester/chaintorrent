@@ -39,7 +39,7 @@ fn stable_hash<T: Hash>(value: &T) -> u64 {
     hasher.finish()
 }
 
-/// Covers: CR-05, CR-11, BRANCH-INNER-SELECTIONS-NONE
+/// Covers: CR-05@v2, CR-11, BRANCH-INNER-SELECTIONS-NONE
 /// Contract: Blake3KeyedInnerSelections::ALL holds solely None, name() maps None to "none", and inner_family_count() returns 0.
 /// Arrange: Blake3KeyedInnerSelections::ALL and Blake3KeyedInnerSelections::None.
 /// Act: evaluate name() and inner_family_count() on None and inspect ALL.
@@ -60,7 +60,7 @@ fn inner_selections_none_maps_spelling_and_zero_inner_family_count() {
     assert_eq!(count, 0_usize);
 } // inner_selections_none_maps_spelling_and_zero_inner_family_count
 
-/// Covers: CR-05, CR-11, BRANCH-DECLARE-MEMBER-STATIC-CLASSICAL
+/// Covers: CR-05@v2, CR-11, BRANCH-DECLARE-MEMBER-STATIC-CLASSICAL
 /// Contract: declare_member binds admitted Blake3KeyedSettings to the canonical classical KdfMemberDeclaration and Blake3KeyedInnerSelections::None while conforming to DeclareMemberFn with Send + Sync + 'static DeclareMemberErrorReturn.
 /// Arrange: built fieldless deps/params, payload carrying admitted Blake3KeyedSettings, DeclareMemberFn pointers for production and mock_declare_member, and canonical KdfIdentifier::Blake3Keyed declaration.
 /// Act: invoke declare_member and mock_declare_member through DeclareMemberFn and inspect every capability set, byte bound, finality, crash-repetition, and refusal flag on port_declaration().
@@ -160,7 +160,7 @@ fn declare_member_assembles_canonical_classical_blake3_declaration() {
     assert_eq!(sample_err, KdfDeclarationError::EmptyCustomDomainLabel);
 } // declare_member_assembles_canonical_classical_blake3_declaration
 
-/// Covers: CR-05, CR-11, BRANCH-DECLARATION-ACCESSORS
+/// Covers: CR-05@v2, CR-11, BRANCH-DECLARATION-ACCESSORS
 /// Contract: Blake3KeyedKdfDeclaration accessors project settings, Blake3Keyed member identity, classical suite_kdf and sidecar_wrap_suite, None inner_selections, borrowed port_declaration, and owned into_port_declaration consistent with static classical constants.
 /// Arrange: admitted Blake3KeyedSettings and validated Blake3KeyedKdfDeclaration built from it.
 /// Act: read settings(), member(), suite_kdf(), sidecar_wrap_suite(), inner_selections(), port_declaration(), and consume into_port_declaration().
@@ -224,7 +224,7 @@ fn declaration_accessors_project_bound_classical_fields_and_owned_port_declarati
     );
 } // declaration_accessors_project_bound_classical_fields_and_owned_port_declaration
 
-/// Covers: CR-05, CR-11, BRANCH-ADMIT-OPERATION-MODE-DOMAIN-SEPARATED, BRANCH-REFUSE-OPERATION-MODE-DUAL-PRF
+/// Covers: CR-05@v2, CR-11, BRANCH-ADMIT-OPERATION-MODE-DOMAIN-SEPARATED, BRANCH-REFUSE-OPERATION-MODE-DUAL-PRF
 /// Contract: admits_operation_mode admits DomainSeparatedDerivation and refuses DualPrfCombine across all closed KdfOperationMode variants.
 /// Arrange: a validated Blake3KeyedKdfDeclaration and KdfOperationMode::ALL.
 /// Act: evaluate admits_operation_mode for every variant in KdfOperationMode::ALL.
@@ -252,7 +252,7 @@ fn admits_operation_mode_accepts_domain_separated_and_refuses_dual_prf() {
     assert_eq!(refused, [KdfOperationMode::DualPrfCombine]);
 } // admits_operation_mode_accepts_domain_separated_and_refuses_dual_prf
 
-/// Covers: CR-05, CR-11, BRANCH-ADMIT-CLASSICAL-DOMAIN-PROFILE, BRANCH-REFUSE-POST-QUANTUM-OR-DUAL-PRF-DOMAIN-PROFILE
+/// Covers: CR-05@v2, CR-11, BRANCH-ADMIT-CLASSICAL-DOMAIN-PROFILE, BRANCH-REFUSE-POST-QUANTUM-OR-DUAL-PRF-DOMAIN-PROFILE
 /// Contract: admits_domain_profile admits the nine classical-eligible single-key profiles in BLAKE3_KEYED_ACCEPTED_DOMAIN_PROFILES and refuses all eight post-quantum or dual-PRF profiles.
 /// Arrange: a validated Blake3KeyedKdfDeclaration and KdfDomainProfile::ALL.
 /// Act: partition KdfDomainProfile::ALL via admits_domain_profile.
@@ -290,7 +290,7 @@ fn admits_domain_profile_accepts_nine_classical_profiles_and_refuses_pq_and_dual
     assert_eq!(refused.len(), 8_usize);
 } // admits_domain_profile_accepts_nine_classical_profiles_and_refuses_pq_and_dual_prf
 
-/// Covers: CR-05, CR-11, BRANCH-ADMIT-CLASSICAL-CAPABILITY-CHOICE, BRANCH-REFUSE-POST-QUANTUM-OR-HYBRID-CAPABILITY-CHOICE
+/// Covers: CR-05@v2, CR-11, BRANCH-ADMIT-CLASSICAL-CAPABILITY-CHOICE, BRANCH-REFUSE-POST-QUANTUM-OR-HYBRID-CAPABILITY-CHOICE
 /// Contract: admits_capability_choice admits Bls12_381 and Bn254 and refuses ModuleLweCat5, DualModuleLweBls12_381, and ModuleLweCat3.
 /// Arrange: a validated Blake3KeyedKdfDeclaration and AlgebraicCapabilityChoice::ALL.
 /// Act: partition AlgebraicCapabilityChoice::ALL via admits_capability_choice.
@@ -321,7 +321,7 @@ fn admits_capability_choice_accepts_classical_pairings_and_refuses_pq_and_hybrid
     assert_eq!(refused, expected_refused);
 } // admits_capability_choice_accepts_classical_pairings_and_refuses_pq_and_hybrid
 
-/// Covers: CR-05, CR-11, BRANCH-ADMIT-CLASSICAL-CREDENTIAL-FORM, BRANCH-REFUSE-POST-QUANTUM-OR-HYBRID-CREDENTIAL-FORM
+/// Covers: CR-05@v2, CR-11, BRANCH-ADMIT-CLASSICAL-CREDENTIAL-FORM, BRANCH-REFUSE-POST-QUANTUM-OR-HYBRID-CREDENTIAL-FORM
 /// Contract: admits_credential_form admits all four classical BonehBoyen forms and refuses C12MpCat5Asset, AlternativeDDualEntitlement, and C12MpCat3Asset.
 /// Arrange: a validated Blake3KeyedKdfDeclaration and CredentialForm::ALL.
 /// Act: partition CredentialForm::ALL via admits_credential_form.
@@ -352,7 +352,7 @@ fn admits_credential_form_accepts_classical_boneh_boyen_and_refuses_pq_and_hybri
     assert_eq!(refused, expected_refused);
 } // admits_credential_form_accepts_classical_boneh_boyen_and_refuses_pq_and_hybrid
 
-/// Covers: CR-05, CR-11, BRANCH-ADMIT-CLASSICAL-CONTEXT-KIND, BRANCH-REFUSE-NON-CLASSICAL-CONTEXT-KIND
+/// Covers: CR-05@v2, CR-11, BRANCH-ADMIT-CLASSICAL-CONTEXT-KIND, BRANCH-REFUSE-NON-CLASSICAL-CONTEXT-KIND
 /// Contract: admits_context_kind admits BoundedPublicTranscript, DeploymentPieceGroup, and SidecarParameterSetGroup and refuses DualKemCapsuleTranscript and PairwiseSessionTranscript.
 /// Arrange: a validated Blake3KeyedKdfDeclaration and KdfContextKind::ALL.
 /// Act: partition KdfContextKind::ALL via admits_context_kind.
@@ -382,7 +382,7 @@ fn admits_context_kind_accepts_classical_contexts_and_refuses_non_classical_tran
     assert_eq!(refused, expected_refused);
 } // admits_context_kind_accepts_classical_contexts_and_refuses_non_classical_transcripts
 
-/// Covers: CR-05, CR-11, BRANCH-ADMIT-SIDECAR-WRAP-SUITE-CLASSICAL, BRANCH-REFUSE-SIDECAR-WRAP-SUITE-KMAC256
+/// Covers: CR-05@v2, CR-11, BRANCH-ADMIT-SIDECAR-WRAP-SUITE-CLASSICAL, BRANCH-REFUSE-SIDECAR-WRAP-SUITE-KMAC256
 /// Contract: admits_sidecar_wrap_suite admits Blake3KeyedClassical and refuses Kmac256OptionH1 across SidecarWrapSuiteIdentifier::ALL.
 /// Arrange: a validated Blake3KeyedKdfDeclaration and SidecarWrapSuiteIdentifier::ALL.
 /// Act: partition SidecarWrapSuiteIdentifier::ALL via admits_sidecar_wrap_suite.
@@ -412,7 +412,7 @@ fn admits_sidecar_wrap_suite_accepts_classical_blake3_and_refuses_kmac256_option
     assert_eq!(refused, [SidecarWrapSuiteIdentifier::Kmac256OptionH1]);
 } // admits_sidecar_wrap_suite_accepts_classical_blake3_and_refuses_kmac256_option_h1
 
-/// Covers: CR-05, CR-11, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-05@v2, CR-11, BRANCH-CLOSED-SET-ORDER
 /// Contract: derived PartialOrd/Ord, Hash, and BTreeSet ordering across Blake3KeyedInnerSelections, DeclareMemberPayload, Blake3KeyedKdfDeclaration, and DeclareMemberSuccessReturn are deterministic and match Blake3KeyedInnerSelections::ALL.
 /// Arrange: built instances of Blake3KeyedInnerSelections, DeclareMemberPayload, Blake3KeyedKdfDeclaration, and DeclareMemberSuccessReturn along with clones.
 /// Act: evaluate cmp(), partial_cmp(), stable_hash(), and BTreeSet insertion/iteration across all four value types.

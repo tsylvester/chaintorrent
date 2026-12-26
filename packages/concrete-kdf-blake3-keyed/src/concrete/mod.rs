@@ -77,15 +77,12 @@ mod interface;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
 mod refusal_map;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
 mod test_key_refusals;
 #[cfg(test)]
-mod test_refusals_and_telemetry;
-#[cfg(test)]
-mod test_telemetry;
+mod test_refusals;
 #[cfg(test)]
 mod test_vectors_and_outputs;
 
@@ -112,11 +109,7 @@ use framing::{
     decode_and_frame_context, decode_and_frame_primary_key, frame_domain_customization,
     frame_output_descriptor,
 };
-use interface::DeriveSuccessTelemetry;
 use refusal_map::map_composition_refusal;
-use telemetry::{
-    TelemetryTimer, emit_derived_event, emit_refused_event, encode_run_key_hex, encode_stage_id_hex,
-};
 
 pub use interface::{
     BLAKE3_KEYED_DEPLOYMENT_PIECE_GROUP_FRAME_BYTES, BLAKE3_KEYED_DOMAIN_FRAME_MAX_BYTES,
@@ -345,23 +338,9 @@ impl Blake3KeyedKdf {
 
 impl IKdfPort for Blake3KeyedKdf {
     fn derive(&self, params: KdfPortParams, payload: KdfPayload) -> KdfPortReturn {
-        let timer = TelemetryTimer::start();
         let stage_key = *payload.stage_key();
-        let run_key = encode_run_key_hex(stage_key.correlation_id());
-        let stage_id = encode_stage_id_hex(stage_key.stage_identity_digest());
-        let span = tracing::info_span!(
-            "concrete_kdf_blake3_keyed.derive",
-            run_key = %run_key,
-            stage_id = %stage_id,
-            member_id = BLAKE3_KEYED_KDF_IDENTIFIER.name(),
-            scope_kind = stage_key.scope_kind().name(),
-            operation_mode = params.operation_mode().name(),
-            domain_profile = params.domain_profile().name(),
-            invocation_kind = payload.invocation_kind().name(),
-        );
-        let _entered = span.enter();
 
-        let result = match payload.envelope {
+        match payload.envelope {
             KdfInvocationEnvelope::ResumeByKey => Err(KdfError::pre_effect_protocol_refusal(
                 KdfPreEffectProtocolRefusalParams {
                     disposition: KdfPreEffectDisposition::ValueRefusal,
@@ -373,20 +352,6 @@ impl IKdfPort for Blake3KeyedKdf {
                 },
             )),
             KdfInvocationEnvelope::Fresh(input) => self.derive_fresh(&params, stage_key, input),
-        };
-
-        let duration_nanos = timer.elapsed_nanos();
-        match &result {
-            Ok(output) => {
-                let telemetry_info = DeriveSuccessTelemetry {
-                    output_kind: output.kind(),
-                    output_form: output.to_string(),
-                    output_bytes: output.declared_output_byte_length(),
-                };
-                emit_derived_event(duration_nanos, &telemetry_info);
-            }
-            Err(error) => emit_refused_event(duration_nanos, error),
         }
-        result
     }
 }

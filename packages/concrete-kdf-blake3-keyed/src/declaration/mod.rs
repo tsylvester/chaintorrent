@@ -277,7 +277,7 @@ impl Blake3KeyedKdfDeclaration {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, CR-11, BRANCH-DECLARE-MEMBER-STATIC-CLASSICAL
+/// // Covers: CR-05@v2, CR-11, BRANCH-DECLARE-MEMBER-STATIC-CLASSICAL
 /// // Contract: declare_member pairs admitted Blake3KeyedSettings with the canonical Blake3Keyed KdfMemberDeclaration and Blake3KeyedInnerSelections::None, excluding DualPrfCombine and leaving accepted_secondary_key_kinds empty.
 /// // Arrange: admit {} via admit_settings and prepare fieldless DeclareMemberDeps, DeclareMemberParams, and DeclareMemberPayload.
 /// // Act: invoke declare_member(&deps, params, payload).
@@ -345,25 +345,8 @@ pub fn declare_member(
     let DeclareMemberParams {} = params;
     let member = payload.settings.member();
 
-    let span = tracing::debug_span!(
-        "declare_member",
-        stage = "member_declaration",
-        member = member.name(),
-    );
-    let _entered = span.enter();
-
     let port_declaration = member.canonical_declaration()?;
     let inner_selections = Blake3KeyedInnerSelections::None;
-
-    tracing::debug!(
-        member = member.name(),
-        suite_kdf = member.to_suite_kdf_identifier().name(),
-        sidecar_wrap_suite = member.to_sidecar_wrap_suite().name(),
-        inner_selections = inner_selections.name(),
-        inner_family_count = inner_selections.inner_family_count(),
-        outcome = "declared",
-        "assembled static classical BLAKE3 keyed KDF member declaration"
-    );
 
     Ok(DeclareMemberSuccessReturn {
         declaration: Blake3KeyedKdfDeclaration {

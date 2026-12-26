@@ -160,12 +160,6 @@ fn truncate_key_utf8(key: &str, max_bytes: usize) -> String {
 }
 
 fn refuse_non_object(actual_kind: UnexpectedSettingsValueKind) -> AdmitSettingsReturn {
-    tracing::warn!(
-        member = KdfIdentifier::Blake3Keyed.name(),
-        outcome = "refused_non_object",
-        actual_kind = actual_kind.name(),
-        "refused non-object BLAKE3 keyed KDF settings document"
-    );
     Err(Blake3KeyedSettingsError::NonObjectDocument {
         member: KdfIdentifier::Blake3Keyed,
         actual_kind,
@@ -179,7 +173,7 @@ fn refuse_non_object(actual_kind: UnexpectedSettingsValueKind) -> AdmitSettingsR
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-SETTINGS-EMPTY-OBJECT-ADMITTED, BRANCH-SETTINGS-NON-OBJECT-DOCUMENT, BRANCH-SETTINGS-UNEXPECTED-KEYS
+/// // Covers: CR-05@v2, BRANCH-SETTINGS-EMPTY-OBJECT-ADMITTED, BRANCH-SETTINGS-NON-OBJECT-DOCUMENT, BRANCH-SETTINGS-UNEXPECTED-KEYS
 /// // Contract: admit_settings admits {}, refuses non-object roots with NonObjectDocument, refuses small extra-key objects with exact sorted keys, and caps wide objects to MAX_REPORTED_UNEXPECTED_KEYS lexicographically smallest keys.
 /// // Arrange: fieldless deps/params, {}, null, a 1-key object, and a 20-key object exceeding MAX_REPORTED_UNEXPECTED_KEYS.
 /// // Act: invoke admit_settings on all four JSON payloads.
@@ -242,8 +236,6 @@ pub fn admit_settings(
 ) -> AdmitSettingsReturn {
     let AdmitSettingsDeps {} = *deps;
     let AdmitSettingsParams {} = params;
-    let span = tracing::debug_span!("admit_settings", member = KdfIdentifier::Blake3Keyed.name());
-    let _entered = span.enter();
 
     match payload {
         serde_json::Value::Null => refuse_non_object(UnexpectedSettingsValueKind::Null),
@@ -259,11 +251,6 @@ pub fn admit_settings(
         }
         serde_json::Value::Object(entries) => {
             if entries.is_empty() {
-                tracing::debug!(
-                    member = KdfIdentifier::Blake3Keyed.name(),
-                    outcome = "admitted",
-                    "admitted empty BLAKE3 keyed KDF settings document"
-                );
                 return Ok(AdmitSettingsSuccessReturn {
                     settings: Blake3KeyedSettings {
                         member: KdfIdentifier::Blake3Keyed,
@@ -289,14 +276,6 @@ pub fn admit_settings(
                 .map(|key| truncate_key_utf8(key, MAX_REPORTED_KEY_NAME_BYTES))
                 .collect();
             drop(entries);
-
-            tracing::warn!(
-                member = KdfIdentifier::Blake3Keyed.name(),
-                outcome = "refused_unexpected_keys",
-                unexpected_key_count,
-                reported_key_count = reported_keys.len(),
-                "refused BLAKE3 keyed KDF settings document with unexpected keys"
-            );
 
             Err(Blake3KeyedSettingsError::UnexpectedKeys {
                 member: KdfIdentifier::Blake3Keyed,

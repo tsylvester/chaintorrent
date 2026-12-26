@@ -12,7 +12,7 @@ use kdf_port::error::{KdfPreEffectDisposition, KdfUnconsumedInputs};
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: CR-05@v2, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: Blake3KeyedFramingStage, Blake3KeyedFramingReason, and Blake3KeyedKdfErrorKind expose strictly ascending ALL slices matching BTreeSet order and distinct canonical snake-case name() spellings.
 /// // Arrange: ALL slices of Blake3KeyedFramingStage, Blake3KeyedFramingReason, and Blake3KeyedKdfErrorKind.
 /// // Act: project name() spellings and collect each ALL slice into a BTreeSet.
@@ -82,7 +82,7 @@ pub enum Blake3KeyedFramingReason {
 }
 
 /// Closed failure-kind identifier mirroring every variant of [`Blake3KeyedKdfFailureDetail`] for
-/// instrumentation and callers without parsing `Debug` or `Display` text.
+/// callers without parsing `Debug` or `Display` text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Blake3KeyedKdfErrorKind {
     /// Operation mode outside classical single-key confinement (`"operation_mode_refused"`).
@@ -120,7 +120,7 @@ pub enum Blake3KeyedKdfErrorKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-FAILURE-DETAIL-CONFINEMENT-AND-BOUNDS, BRANCH-FAILURE-DETAIL-BOUNDARY-WRAPPER-SOURCE
+/// // Covers: CR-05@v2, BRANCH-FAILURE-DETAIL-CONFINEMENT-AND-BOUNDS, BRANCH-FAILURE-DETAIL-BOUNDARY-WRAPPER-SOURCE
 /// // Contract: Blake3KeyedKdfFailureDetail maps every variant to its Blake3KeyedKdfErrorKind, formats secret-free Display text, returns None from Error::source on confinement/bound/framing/schedule variants, and chains exact upstream boundary-wrapper errors on custody variants.
 /// // Arrange: a CanonicalFramingFailed detail and a SecretBoundaryCustody detail wrapping SecretWrapperError::EmptyDigestKey.
 /// // Act: inspect kind(), Display output, and std::error::Error::source() on both details.
@@ -275,7 +275,7 @@ pub(super) struct Blake3KeyedKdfErrorState {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-MEMBER-ERROR-CONSTRUCT-AND-ACCESSORS, BRANCH-MEMBER-ERROR-BOUNDARY-SOURCE-PROJECTION, BRANCH-RECOVER-UNCONSUMED-INPUTS-BY-MOVE, BRANCH-LIFT-INTO-KDF-ERROR-WITH-DOWNCAST-AND-RECOVERY, BRANCH-MEMBER-ERROR-DEBUG-DISPLAY-AND-SOURCE, BRANCH-MEMBER-ERROR-OUTER-EQUALITY
+/// // Covers: CR-05@v2, BRANCH-MEMBER-ERROR-CONSTRUCT-AND-ACCESSORS, BRANCH-MEMBER-ERROR-BOUNDARY-SOURCE-PROJECTION, BRANCH-RECOVER-UNCONSUMED-INPUTS-BY-MOVE, BRANCH-LIFT-INTO-KDF-ERROR-WITH-DOWNCAST-AND-RECOVERY, BRANCH-MEMBER-ERROR-DEBUG-DISPLAY-AND-SOURCE, BRANCH-MEMBER-ERROR-OUTER-EQUALITY
 /// // Contract: Blake3KeyedKdfError pins member to Blake3Keyed with ValueRefusal disposition, projects boundary-wrapper sources, renders secret-free Debug/Display, compares equal by outer metadata and unconsumed inputs, recovers single-use inputs by move, and lifts into KdfError with reference downcast and input recovery.
 /// // Arrange: two 32-byte single-use wrappers carrying sentinel secret bytes and a SecretBoundaryCustody detail.
 /// // Act: construct Blake3KeyedKdfError values, inspect accessors/Debug/Display/Error::source/PartialEq, lift one into KdfError and downcast + recover inputs, and recover inputs via into_unconsumed_inputs on a second error.
@@ -404,7 +404,7 @@ pub struct Blake3KeyedKdfErrorParts {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-SPLIT-FOR-OPAQUE-MEMBER-SOURCE
+/// // Covers: CR-05@v2, BRANCH-SPLIT-FOR-OPAQUE-MEMBER-SOURCE
 /// // Contract: split_unconsumed_inputs moves unconsumed single-use inputs out while preserving member, domain_profile, and detail on member_error with empty unconsumed_inputs.
 /// // Arrange: a Blake3KeyedKdfError carrying one PrimaryKey SingleUseWrapper and SecondaryKeyForbidden detail.
 /// // Act: invoke split_unconsumed_inputs on the error.
