@@ -1,4 +1,4 @@
-//! Unit tests for `Fresh` and `ResumeByKey` completion under `AdapterManagedLease` and secret-free `tracing` telemetry in [`super::call_credential_store`].
+//! Unit tests for `Fresh` and `ResumeByKey` completion under `AdapterManagedLease` in [`super::call_credential_store`].
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -25,7 +25,6 @@ use crate::port::{
 };
 
 use super::test_support_port::{TestKeystoreFault, TestKeystorePort, block_on_future};
-use super::test_tracing::with_captured_telemetry;
 use super::{
     CredentialStoreCallDepsOverrides, CredentialStoreCallParamsOverrides,
     CredentialStoreCallPayloadOverrides, CredentialStoreMemberHandle,
@@ -33,13 +32,13 @@ use super::{
     build_credential_store_call_payload, call_credential_store,
 };
 
-/// Covers: IW-04, CR-07, BRANCH-CALL-FRESH-SUCCESS, BRANCH-CALL-RESUME-BY-KEY-SUCCESS
-/// Contract: call_credential_store binds AdapterManagedLease on Fresh and ResumeByKey invocations, returns conformant CredentialStoreOutput unwrapped, and emits secret-free tracing spans and completion events.
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-FRESH-SUCCESS@v2, BRANCH-CALL-RESUME-BY-KEY-SUCCESS@v2
+/// Contract: call_credential_store binds AdapterManagedLease on Fresh and ResumeByKey invocations and returns conformant CredentialStoreOutput unwrapped.
 /// Arrange: a conformant registered MacosKeychain port, a StoreWrappingKey stage plan with a Fresh tagged wrapping key, a ResumeByKey replay using the same idempotency key, and a subsequent Finalize + LoadWrappingKey call.
-/// Act: invoke call_credential_store for Fresh Store, ResumeByKey Store, Finalize, and Fresh Load under the tracing capture harness.
-/// Assert: all calls succeed with exact AdapterManagedLease binding, loaded secret bytes match the stored key, and captured tracing spans/events record slot state, custody mode, and key form with zero secret bytes.
+/// Act: invoke call_credential_store for Fresh Store, ResumeByKey Store, Finalize, and Fresh Load.
+/// Assert: all calls succeed with exact AdapterManagedLease binding and loaded secret bytes match the stored key.
 #[test]
-fn fresh_and_resume_by_key_calls_succeed_with_adapter_managed_lease_and_secret_free_telemetry()
+fn fresh_and_resume_by_key_calls_succeed_with_adapter_managed_lease()
 -> Result<(), Box<dyn std::error::Error>> {
     // Arrange
     let decl = build_credential_store_declaration(Default::default());
@@ -136,28 +135,24 @@ fn fresh_and_resume_by_key_calls_succeed_with_adapter_managed_lease_and_secret_f
     });
 
     // Act
-    let captured = with_captured_telemetry(|| {
-        let fresh_out = block_on_future(call_credential_store(
-            &deps,
-            store_params.clone(),
-            fresh_store_payload,
-        ));
-        let resume_out = block_on_future(call_credential_store(
-            &deps,
-            store_params,
-            resume_store_payload,
-        ));
-        let finalize_out = block_on_future(call_credential_store(
-            &deps,
-            finalize_params,
-            finalize_payload,
-        ));
-        let load_out = block_on_future(call_credential_store(&deps, load_params, load_payload));
-        (fresh_out, resume_out, finalize_out, load_out)
-    });
+    let fresh_out = block_on_future(call_credential_store(
+        &deps,
+        store_params.clone(),
+        fresh_store_payload,
+    ));
+    let resume_out = block_on_future(call_credential_store(
+        &deps,
+        store_params,
+        resume_store_payload,
+    ));
+    let finalize_out = block_on_future(call_credential_store(
+        &deps,
+        finalize_params,
+        finalize_payload,
+    ));
+    let load_out = block_on_future(call_credential_store(&deps, load_params, load_payload));
 
     // Assert
-    let (fresh_out, resume_out, finalize_out, load_out) = captured.value;
     let fresh_output = fresh_out?;
     let resume_output = resume_out?;
     let finalize_output = finalize_out?;
@@ -187,54 +182,5 @@ fn fresh_and_resume_by_key_calls_succeed_with_adapter_managed_lease_and_secret_f
             CredentialStoreLeaseAuthority::AdapterManagedLease,
         ]
     );
-    let resume_span = captured
-        .telemetry
-        .spans
-        .get(1)
-        .ok_or("expected ResumeByKey call span")?;
-    assert_eq!(
-        resume_span.fields.get("envelope_kind").map(String::as_str),
-        Some("resume_by_key")
-    );
-    let store_event = captured
-        .telemetry
-        .events
-        .first()
-        .ok_or("expected StoreWrappingKey completion event")?;
-    assert_eq!(
-        store_event.get("resulting_slot_state").map(String::as_str),
-        Some("provisional")
-    );
-    assert_eq!(
-        store_event.get("outcome_custody_mode").map(String::as_str),
-        Some("public_multi_use")
-    );
-    assert_eq!(
-        store_event
-            .get("loaded_wrapping_key_form")
-            .map(String::as_str),
-        Some("none")
-    );
-    let load_event = captured
-        .telemetry
-        .events
-        .get(3)
-        .ok_or("expected LoadWrappingKey completion event")?;
-    assert_eq!(
-        load_event.get("resulting_slot_state").map(String::as_str),
-        Some("active")
-    );
-    assert_eq!(
-        load_event.get("outcome_custody_mode").map(String::as_str),
-        Some("encrypted_multi_use")
-    );
-    assert_eq!(
-        load_event
-            .get("loaded_wrapping_key_form")
-            .map(String::as_str),
-        Some("wrapping_key:custody_protected:32B")
-    );
-    let telemetry_dump = format!("{:?}", captured.telemetry);
-    assert!(!telemetry_dump.contains("FRESH_SUCCESS_WRAPPING_KEY_00001"));
     Ok(())
-} // fresh_and_resume_by_key_calls_succeed_with_adapter_managed_lease_and_secret_free_telemetry
+} // fresh_and_resume_by_key_calls_succeed_with_adapter_managed_lease

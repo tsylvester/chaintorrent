@@ -119,7 +119,7 @@ pub(super) fn make_dummy_cred_error() -> CredentialStoreError {
     })
 }
 
-/// Covers: IW-04, CR-07, XA-03, BRANCH-CLOSED-SET-ORDER
+/// Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: CredentialStoreSubstituteState::ALL, CredentialStorePortContractCheck::ALL, and all ordered control/harness/runner structs order deterministically under Ord and BTreeSet.
 /// Arrange: reversed ALL slices and adjacent pairs of ordered control, snapshot, harness, and runner structs.
 /// Act: collect into BTreeSet and evaluate Ord comparisons across adjacent pairs.
@@ -316,7 +316,7 @@ fn closed_set_order_and_ordered_structs_follow_canonical_ord() -> SubstituteUnit
     Ok(())
 } // closed_set_order_and_ordered_structs_follow_canonical_ord
 
-/// Covers: IW-04, CR-07, XA-03, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-TAG
+/// Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-TAG
 /// Contract: Every CredentialStoreSubstituteState and CredentialStorePortContractCheck variant maps to its exact canonical snake-case spelling and distinct nonzero u8 tag.
 /// Arrange: complete ALL arrays for both closed enums.
 /// Act: project (name(), tag()) tuples for all variants.
@@ -376,7 +376,7 @@ fn closed_identifier_spellings_and_nonzero_tags_are_total_and_distinct() -> Subs
     Ok(())
 } // closed_identifier_spellings_and_nonzero_tags_are_total_and_distinct
 
-/// Covers: IW-04, CR-07, XA-03, BRANCH-SUBSTITUTE-ERROR-SIZE-UNDER-128-BYTES
+/// Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-SUBSTITUTE-ERROR-SIZE-UNDER-128-BYTES
 /// Contract: Every owned error enum in port_substitute is strictly smaller than MAX_CREDENTIAL_STORE_SUBSTITUTE_ERROR_BYTES (128).
 /// Arrange: all four owned error enum types and the 128-byte upper bound constant.
 /// Act: evaluate std::mem::size_of on each error enum.

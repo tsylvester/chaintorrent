@@ -46,7 +46,7 @@ fn make_stage_key(
     )?)
 }
 
-/// Covers: IW-04, CR-07, BRANCH-INVOKE-LOAD-WRAPPING-KEY, BRANCH-INVOKE-CALLER-FENCED-EXECUTION
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-INVOKE-LOAD-WRAPPING-KEY, BRANCH-INVOKE-CALLER-FENCED-EXECUTION
 /// Contract: CallerFencedLease executes Store, Finalize, Rotate, and Retire with monotonic fencing and sealed-key erasure, and LoadWrappingKey unseals only Active slots matching width and authenticated tag.
 /// Arrange: healthy substitute for p1 with distinct slots s1 and s2 and distinct 256-bit wrapping keys.
 /// Act: Store s1 under token 2, probe Load on Provisional, probe stale token 1 Finalize, Finalize s1 under token 2, Load s1, Rotate s1->s2 under token 2, probe premature Retire, Finalize s2, Retire s1, and inspect snapshot.

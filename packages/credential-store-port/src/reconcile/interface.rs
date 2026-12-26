@@ -183,7 +183,7 @@ pub type CredentialStoreReconcileOutcomeValidationReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, IW-04, CR-07, BRANCH-OUTCOME-NEW-INFALLIBLE
+/// // Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-OUTCOME-NEW-INFALLIBLE
 /// // Contract: CredentialStoreReconcileOutcome::new_single_slot binds settled_fencing_token from receipt_params and projects all fields without carrying loaded wrapping-key secrets.
 /// // Arrange: SingleSlotReconcileOutcomeParams for StoreWrappingKey under AlreadySettledReplay.
 /// // Act: construct CredentialStoreReconcileOutcome::new_single_slot, inspect its accessors, and extract the output via into_output().
@@ -272,12 +272,6 @@ pub(super) struct ExpectedPublicOutputSlotAndForm {
 pub(super) struct SettledObservedFactPair {
     pub(super) settled_response: Box<StageOutcomeSettledResponse>,
     pub(super) observed_outcome: ObservedSettlementOutcome,
-}
-
-/// Internal reconciliation outcome paired with its deterministic store-measured `duration_millis`.
-pub(super) struct TimedReconcileExecution {
-    pub(super) result: CredentialStoreReconcileReturn,
-    pub(super) duration_millis: u64,
 }
 
 /// Internal two-arm return alias for [`super::outcome::verify_irreversible_receipt_operation`].

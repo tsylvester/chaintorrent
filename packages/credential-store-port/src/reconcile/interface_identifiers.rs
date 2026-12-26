@@ -31,7 +31,7 @@ pub const MAX_CREDENTIAL_STORE_RECONCILE_ERROR_BYTES: usize = 128_usize;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, IW-04, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-TAG
+/// // Covers: XA-03@v2, IW-04@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-TAG
 /// // Contract: CredentialStoreReconcileResolution::ALL orders all three variants by ascending Ord and nonzero tags 1..=3 with canonical snake-case names.
 /// // Arrange: all closed CredentialStoreReconcileResolution variants from ALL.
 /// // Act: read name() and tag() on each variant.
@@ -81,7 +81,7 @@ pub enum CredentialStoreObservedConflictKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, IW-04, CR-07, BRANCH-CONFLICT-AND-VIOLATION-PROJECTIONS-AND-DISPLAY
+/// // Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-CONFLICT-AND-VIOLATION-PROJECTIONS-AND-DISPLAY
 /// // Contract: CredentialStoreObservedConflictReason projects its closed kind() and renders secret-free Display text from canonical snake-case names.
 /// // Arrange: a WrappingKeyWidthDisagreement reason comparing Bits256 against Bits512.
 /// // Act: read kind() and format via std::fmt::Display.
@@ -136,7 +136,7 @@ pub enum CredentialStoreObservedConflictReason {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-RECOVERY-CLASSIFICATION-PREDICATES
+/// // Covers: XA-03@v2, BRANCH-RECOVERY-CLASSIFICATION-PREDICATES
 /// // Contract: CredentialStoreReconcileRecoveryClassification projects exact (requires_operator_escalation, is_durably_settled_failure) booleans across all four variants.
 /// // Arrange: all four CredentialStoreReconcileRecoveryClassification variants from ALL.
 /// // Act: project (requires_operator_escalation(), is_durably_settled_failure()) on each variant.

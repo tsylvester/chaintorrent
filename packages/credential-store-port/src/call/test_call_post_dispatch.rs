@@ -41,7 +41,6 @@ use crate::port::{
 };
 
 use super::test_support_port::{TestKeystoreFault, TestKeystorePort, block_on_future};
-use super::test_tracing::with_captured_telemetry;
 use super::{
     CredentialStoreCallDepsOverrides, CredentialStoreCallOutputMismatchError,
     CredentialStoreCallParamsOverrides, CredentialStoreCallPayloadOverrides,
@@ -49,11 +48,11 @@ use super::{
     build_credential_store_call_params, build_credential_store_call_payload, call_credential_store,
 };
 
-/// Covers: IW-04, CR-07, BRANCH-CALL-MEMBER-ERROR-PROPAGATED
-/// Contract: call_credential_store propagates member.invoke errors unchanged, preserving whole-error equality, opaque member error source downcasting, and pre-effect unconsumed wrappers while emitting a secret-free tracing error event.
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-MEMBER-ERROR-PROPAGATED@v2
+/// Contract: call_credential_store propagates member.invoke errors unchanged, preserving whole-error equality, opaque member error source downcasting, and pre-effect unconsumed wrappers.
 /// Arrange: a registered MacosKeychain port configured with MemberPreEffectError("keychain_locked") and a Fresh StoreWrappingKey payload holding tagged secret bytes.
-/// Act: invoke call_credential_store under the tracing capture harness.
-/// Assert: equals the whole expected PreEffectFailure member-source error, member_source_as::<SyntheticCredentialStoreMemberError>() equals Some("keychain_locked"), unconsumed SingleUseWrapper bytes match intact, and the captured error event records pre_effect_failure with refusal_detail_kind/refusal_detail "none" and zero secret bytes.
+/// Act: invoke call_credential_store.
+/// Assert: equals the whole expected PreEffectFailure member-source error, member_source_as::<SyntheticCredentialStoreMemberError>() equals Some("keychain_locked"), and unconsumed SingleUseWrapper bytes match intact.
 #[test]
 fn member_error_propagated_unchanged_with_source_and_key_recovery()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -97,18 +96,14 @@ fn member_error_propagated_unchanged_with_source_and_key_recovery()
     });
 
     // Act
-    let captured = with_captured_telemetry(|| {
-        Box::new(block_on_future(call_credential_store(
-            &deps,
-            build_credential_store_call_params(Default::default()),
-            payload,
-        )))
-    });
+    let actual = block_on_future(call_credential_store(
+        &deps,
+        build_credential_store_call_params(Default::default()),
+        payload,
+    ));
 
     // Assert
-    let err = (*captured.value)
-        .err()
-        .ok_or("expected propagated member error")?;
+    let err = actual.err().ok_or("expected propagated member error")?;
     let expected_outer =
         build_pre_effect_member_credential_store_error(PreEffectMemberErrorParamsOverrides {
             disposition: Some(PreEffectCredentialStoreDisposition::PreEffectFailure),
@@ -141,29 +136,10 @@ fn member_error_propagated_unchanged_with_source_and_key_recovery()
             .map(SingleUseWrapper::expose_secret_bytes),
         Some(marker.as_slice())
     );
-    let first_event = captured
-        .telemetry
-        .events
-        .first()
-        .ok_or("expected error event")?;
-    assert_eq!(
-        first_event.get("disposition").map(String::as_str),
-        Some("pre_effect_failure")
-    );
-    assert_eq!(
-        first_event.get("refusal_detail_kind").map(String::as_str),
-        Some("none")
-    );
-    assert_eq!(
-        first_event.get("refusal_detail").map(String::as_str),
-        Some("none")
-    );
-    let telemetry_dump = format!("{:?}", captured.telemetry);
-    assert!(!telemetry_dump.contains("PROPAGATED_ERR_SECRET_BYTES_0001"));
     Ok(())
 } // member_error_propagated_unchanged_with_source_and_key_recovery
 
-/// Covers: IW-04, CR-07, BRANCH-CALL-OUTPUT-SLOT-FORM-MISMATCH
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-OUTPUT-SLOT-FORM-MISMATCH@v2
 /// Contract: call_credential_store scrubs and drops outputs failing verify_output_slot_forms, mapping Some(mismatch) into ValueRefusal ReceiptFormRefusal and None into ValueRefusal on LoadWrappingKey or SettledPostEffectFailure on irreversible operations.
 /// Arrange: (1) StoreWrappingKey wrong custody (Some(SlotReceiptOutput)), (2) LoadWrappingKey wrong loaded-key width (Some(LoadedWrappingKeyOutput)), (3) LoadWrappingKey wrong principal form (None -> ValueRefusal), and (4) StoreWrappingKey wrong width (None -> SettledPostEffectFailure).
 /// Act: invoke call_credential_store across all four faulty outputs.
@@ -356,7 +332,7 @@ fn output_slot_form_mismatch_maps_receipt_form_and_member_source_dispositions()
     Ok(())
 } // output_slot_form_mismatch_maps_receipt_form_and_member_source_dispositions
 
-/// Covers: IW-04, CR-07, BRANCH-CALL-OUTPUT-RECEIPT-ATTRIBUTION-MISMATCH
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-OUTPUT-RECEIPT-ATTRIBUTION-MISMATCH@v2
 /// Contract: call_credential_store verifies emitted slot_receipt stage attribution across member_identifier, operation_kind, holder_principal, primary_target_slot_id, and related_slot_id, dropping the output and wrapping CredentialStoreCallOutputMismatchError under ValueRefusal on LoadWrappingKey or SettledPostEffectFailure on irreversible operations.
 /// Arrange: faulty members triggering each of the five CredentialStoreCallOutputMismatchError variants across LoadWrappingKey, StoreWrappingKey, and RotateWrappingKey.
 /// Act: invoke call_credential_store against each faulty member.

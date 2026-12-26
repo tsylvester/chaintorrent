@@ -54,14 +54,13 @@ use super::test_harness::{
     make_corrupted_settled_replay_response, make_default_deps, make_deps,
     make_finalize_params_and_key, make_offline_substitute, make_substitute, poll_ready,
     seed_in_flight_stage, seed_settled_output_products_stage, transition_substitute_state,
-    with_trace_capture,
 };
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-RECONCILE-ZERO-CALL-START-TIMESTAMP, BRANCH-RECONCILE-CALL-START-PRECEDES-KEY-ISSUE, BRANCH-RECONCILE-NON-IRREVERSIBLE-OPERATION, BRANCH-RECONCILE-STAGE-KEY-SCOPE-MISMATCH
-/// Contract: reconcile_credential_store rejects zero start timestamps, non-causal timestamps, read-only LoadWrappingKey, and execution-scope mismatches ahead of any store or keystore call while emitting outcome tracing events with duration_millis = 0.
-/// Arrange: valid deps backed by an offline IdempotencyStorePortSubstitute paired with four invalid pre-flight inputs covering each condition, running under a local TraceCapture subscriber.
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-RECONCILE-ZERO-CALL-START-TIMESTAMP@v2, BRANCH-RECONCILE-CALL-START-PRECEDES-KEY-ISSUE, BRANCH-RECONCILE-NON-IRREVERSIBLE-OPERATION, BRANCH-RECONCILE-STAGE-KEY-SCOPE-MISMATCH
+/// Contract: reconcile_credential_store rejects zero start timestamps, non-causal timestamps, read-only LoadWrappingKey, and execution-scope mismatches ahead of any store or keystore call.
+/// Arrange: valid deps backed by an offline IdempotencyStorePortSubstitute paired with four invalid pre-flight inputs covering each condition.
 /// Act: invoke reconcile_credential_store for each invalid input and poll the ready future.
-/// Assert: each call returns the exact expected pre-flight error (not store offline), invokes zero store/keystore methods, and records a credential_store_reconcile span and duration_millis=0 error event.
+/// Assert: each call returns the exact expected pre-flight error (not store offline) and invokes zero store/keystore methods.
 #[test]
 fn preflight_timestamp_operation_and_scope_checks_fail_closed_before_store()
 -> ReconcileUnitTestReturn {
@@ -136,15 +135,13 @@ fn preflight_timestamp_operation_and_scope_checks_fail_closed_before_store()
 
     // Act
     let mut polled_results = Vec::with_capacity(cases.len());
-    let capture = with_trace_capture(|| {
-        for (_, case_params, case_payload, _) in &cases {
-            polled_results.push(poll_ready(reconcile_credential_store(
-                &deps,
-                case_params.clone(),
-                *case_payload,
-            )));
-        }
-    });
+    for (_, case_params, case_payload, _) in &cases {
+        polled_results.push(poll_ready(reconcile_credential_store(
+            &deps,
+            case_params.clone(),
+            *case_payload,
+        )));
+    }
 
     // Assert
     for (polled, (case_name, _, _, expected_err)) in polled_results.into_iter().zip(cases) {
@@ -155,17 +152,10 @@ fn preflight_timestamp_operation_and_scope_checks_fail_closed_before_store()
         inspect_substitute_snapshot(&store_port).stage_record_count,
         0
     );
-    let spans = capture.spans.lock().map_err(|e| e.to_string())?;
-    let events = capture.events.lock().map_err(|e| e.to_string())?;
-    assert!(spans.iter().any(|s| s.name == "credential_store_reconcile"));
-    assert!(events.iter().any(|e| {
-        e.fields.get("outcome").map(String::as_str) == Some("error")
-            && e.fields.get("duration_millis").map(String::as_str) == Some("0")
-    }));
     Ok(())
 } // preflight_timestamp_operation_and_scope_checks_fail_closed_before_store
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-RECONCILE-UNSELECTED-MEMBER, BRANCH-RECONCILE-MEMBER-IDENTIFIER-MISMATCH, BRANCH-RECONCILE-ACCEPTANCE-REFUSED
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-RECONCILE-UNSELECTED-MEMBER, BRANCH-RECONCILE-MEMBER-IDENTIFIER-MISMATCH, BRANCH-RECONCILE-ACCEPTANCE-REFUSED
 /// Contract: reconcile_credential_store refuses unselected members, miswired map keys, and accept_credential_store refusals ahead of store calls.
 /// Arrange: deps backed by an offline IdempotencyStorePortSubstitute missing WindowsDpapi, registering MacosKeychain declaration under WindowsDpapi key, and an unwired RotateWrappingKey stage plan triggering MissingCompensableSagaWiring.
 /// Act: invoke reconcile_credential_store for each case.
@@ -266,7 +256,7 @@ fn preflight_member_lookup_mismatch_and_acceptance_refusals_fail_closed() -> Rec
     Ok(())
 } // preflight_member_lookup_mismatch_and_acceptance_refusals_fail_closed
 
-/// Covers: XA-03, IW-04, BRANCH-RECONCILE-UNSUPPORTED-OUTCOME-RECORD-VERSION
+/// Covers: XA-03@v2, IW-04@v2, BRANCH-RECONCILE-UNSUPPORTED-OUTCOME-RECORD-VERSION
 /// Contract: verify_supported_outcome_record_version admits versions present in member.declaration.supported_outcome_record_versions() and refuses versions absent from the set with UnsupportedOutcomeRecordVersion.
 /// Arrange: default CredentialStoreDeclaration supporting V1 alongside an empty BTreeSet<SettlementOutcomeRecordVersion> omitting V1.
 /// Act: invoke verify_supported_outcome_record_version on both version sets, and format/classify the returned UnsupportedOutcomeRecordVersion error.
@@ -306,7 +296,7 @@ fn unsupported_outcome_record_version_surface_and_guard_are_verified() {
     );
 } // unsupported_outcome_record_version_surface_and_guard_are_verified
 
-/// Covers: XA-03, IW-04, BRANCH-RECONCILE-RESUME-STORE-ERROR, BRANCH-RECONCILE-RESUME-UNEXPECTED-STORE-OUTPUT
+/// Covers: XA-03@v2, IW-04@v2, BRANCH-RECONCILE-RESUME-STORE-ERROR, BRANCH-RECONCILE-RESUME-UNEXPECTED-STORE-OUTPUT
 /// Contract: ResumeStageByKey store errors (RecordNotFound, LiveLeaseConflict, and PreCustodyUnavailable member error) are preserved verbatim inside IdempotencyStore, and non-conforming IdempotencyStoreOutput arms fail closed with UnexpectedIdempotencyStoreOutput.
 /// Arrange: an empty IdempotencyStorePortSubstitute (RecordNotFound), a live-seeded substitute (LiveLeaseConflict) then transitioned to PreCustodyUnavailable, and a CorruptedIdempotencyStoreFaultProbe emitting StageLeaseRenewed on ResumeStageByKey.
 /// Act: invoke reconcile_credential_store across all four scenarios and invoke extract_resumed_or_replay on the corrupted output.
@@ -458,7 +448,7 @@ fn resume_stage_store_error_and_unexpected_output_fail_closed() -> ReconcileUnit
     Ok(())
 } // resume_stage_store_error_and_unexpected_output_fail_closed
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-RECONCILE-SETTLED-REPLAY-INCOMPATIBLE-RECORD, BRANCH-RECONCILE-ALREADY-SETTLED-OUTPUT-REPLAY
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-RECONCILE-SETTLED-REPLAY-INCOMPATIBLE-RECORD, BRANCH-RECONCILE-ALREADY-SETTLED-OUTPUT-REPLAY
 /// Contract: SettledReplay records with incompatible output slot schemas fail closed with IncompatibleSettledOutcomeRecord, while conforming SettledReplay records from stateful IdempotencyStorePortSubstitute construct deterministic AlreadySettledReplay outcomes for both single-slot and transition plans without invoking ICredentialStorePort.
 /// Arrange: one CorruptedIdempotencyStoreFaultProbe returning a PublicSingleUseClaimOnce SettledReplay, plus two real IdempotencyStorePortSubstitute instances seeded with settled OutputProducts records for RotateWrappingKey and FinalizeWrappingKey.
 /// Act: invoke reconcile_credential_store for all three cases.

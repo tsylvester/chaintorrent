@@ -21,7 +21,7 @@ use super::{
     build_credential_store_consumer_contract_payload, run_credential_store_consumer_contract,
 };
 
-/// Covers: IW-04, CR-07, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-MISSING-SEED-SLOT
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-MISSING-SEED-SLOT
 /// Contract: run_credential_store_consumer_contract refuses out-of-bounds sample counts and un-seeded read-only LoadWrappingKey fixture gaps before executing any consumer case.
 /// Arrange: sample counts 0 and 65 on a cohesive declaration, plus a read-only LoadWrappingKey declaration with an empty pre_seeded_active_slots map.
 /// Act: invoke run_credential_store_consumer_contract for all three invalid configurations.
@@ -120,7 +120,7 @@ fn consumer_contract_refuses_out_of_bounds_sample_count_and_missing_read_only_se
     assert!(port.observed_lease_authorities().is_empty());
 } // consumer_contract_refuses_out_of_bounds_sample_count_and_missing_read_only_seed_slot
 
-/// Covers: IW-04, CR-07, BRANCH-CONSUMER-CONTRACT-VIOLATION
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CONSUMER-CONTRACT-VIOLATION
 /// Contract: run_credential_store_consumer_contract halts with the exact CredentialStoreConsumerContractError when a faulty member accepts malformed principals, returns a non-ValueRefusal disposition, or fails to recover unconsumed SingleUseWrapper custody.
 /// Arrange: three faulty ports configured with AcceptUnauthorizedOrMalformedPrincipal, WrongDispositionOnPrincipalRefusal, and DropUnconsumedSingleUseOnPrincipalRefusal.
 /// Act: invoke run_credential_store_consumer_contract against each faulty port.
@@ -214,7 +214,7 @@ fn consumer_contract_detects_silent_acceptance_wrong_disposition_and_lost_single
     );
 } // consumer_contract_detects_silent_acceptance_wrong_disposition_and_lost_single_use_key
 
-/// Covers: IW-04, CR-07, BRANCH-CONSUMER-CONTRACT-SUCCESS
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CONSUMER-CONTRACT-SUCCESS
 /// Contract: run_credential_store_consumer_contract verifies accepted Fresh and ResumeByKey cases and all seven refusal probe classes for cohesive single-width/multi-width and read-only LoadWrappingKey declarations.
 /// Arrange: (1) a cohesive MacosKeychain declaration accepting Bits256 only (exercising unaccepted Bits512 and ProtocolBytes64 refusal probes), and (2) a read-only LoadWrappingKey declaration with a pre-seeded active slot.
 /// Act: invoke run_credential_store_consumer_contract on both conformant ports.

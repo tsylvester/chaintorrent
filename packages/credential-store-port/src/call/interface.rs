@@ -28,7 +28,7 @@ pub type CredentialStoreMemberMap =
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-04, CR-07, BRANCH-CALL-DEPS-DEBUG-REGISTERED-IDENTIFIERS
+/// // Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-DEPS-DEBUG-REGISTERED-IDENTIFIERS
 /// // Contract: CredentialStoreCallDeps formats registered CredentialStoreIdentifier keys in ascending BTreeMap order via CredentialStoreIdentifier::name without requiring Debug on dyn ICredentialStorePort.
 /// // Arrange: an empty CredentialStoreCallDeps and a CredentialStoreCallDeps holding LinuxSecretService and MacosKeychain handles.
 /// // Act: format both values via std::fmt::Debug.
@@ -125,7 +125,7 @@ pub struct CredentialStoreCallDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-04, CR-07, BRANCH-CALL-PARAMS-EXPECTED-FORMS-AND-SLOTS
+/// // Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-PARAMS-EXPECTED-FORMS-AND-SLOTS
 /// // Contract: CredentialStoreCallParams projects expected_output_slot_forms, expected_single_use_wrapping_key_form, and expected_related_slot_id across single-slot, rotation, and retirement plans.
 /// // Arrange: a RotateWrappingKey CredentialStoreCallParams over distinct origin and target slots at Bits512.
 /// // Act: query expected_output_slot_forms(), expected_single_use_wrapping_key_form(), and expected_related_slot_id().
@@ -205,7 +205,7 @@ pub struct CredentialStoreCallParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-04, CR-07, BRANCH-CALL-PAYLOAD-RECOVERY-AND-SECRET-SAFE-LIFECYCLE
+/// // Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-PAYLOAD-RECOVERY-AND-SECRET-SAFE-LIFECYCLE
 /// // Contract: CredentialStoreCallPayload formats secret-free Debug/Display output and moves any Fresh SingleUseWrapper intact into CredentialStoreUnconsumedInputs via into_unconsumed_inputs.
 /// // Arrange: a CredentialStoreCallPayload carrying a Fresh Bits256 wrapping-key SingleUseWrapper with marker secret bytes.
 /// // Act: format via Debug and Display, then move the key out via into_unconsumed_inputs().
@@ -293,7 +293,7 @@ pub struct CredentialStoreCallPayload {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-04, CR-07, BRANCH-CALL-OUTPUT-MISMATCH-ERROR-DISPLAY-AND-SOURCE
+/// // Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-OUTPUT-MISMATCH-ERROR-DISPLAY-AND-SOURCE
 /// // Contract: CredentialStoreCallOutputMismatchError formats secret-free Display text using canonical names and reports None from Error::source.
 /// // Arrange: a MemberIdentifier mismatch between MacosKeychain and WindowsDpapi.
 /// // Act: format via Display and inspect std::error::Error::source().

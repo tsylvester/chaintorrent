@@ -72,7 +72,7 @@ use super::mock::{
 };
 use super::test::make_principal;
 
-/// Covers: IW-04, CR-07, XA-03, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY
+/// Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY
 /// Contract: CredentialStorePortSubstitute::from_subject_factory builds an unconfined substitute with a fresh isolated backing IdempotencyStorePortSubstitute and exposes all non-secret accessors.
 /// Arrange: a validated CredentialStoreSubstituteSubjectFactory and NonZeroU64 timestamp.
 /// Act: construct two substitutes via from_subject_factory, advance one's clock, and inspect accessors on both.
@@ -156,7 +156,7 @@ fn from_subject_factory_constructs_isolated_unconfined_substitute_and_accessors(
     Ok(())
 } // from_subject_factory_constructs_isolated_unconfined_substitute_and_accessors
 
-/// Covers: IW-04, CR-07, BRANCH-SETUP-ZERO-INITIAL-TIMESTAMP, BRANCH-SETUP-INVALID-MASTER-SEAL-KEY-FORM, BRANCH-SETUP-ALL-ZERO-MASTER-SEAL-KEY
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-SETUP-ZERO-INITIAL-TIMESTAMP, BRANCH-SETUP-INVALID-MASTER-SEAL-KEY-FORM, BRANCH-SETUP-ALL-ZERO-MASTER-SEAL-KEY
 /// Contract: CredentialStorePortSubstitute::try_new and CredentialStoreSubstituteSubjectFactory::try_new reject zero timestamps, wrong seal-key forms, and all-zero seal keys with exact SetupError variants.
 /// Arrange: constructor params for zero timestamp, wrong 16-byte HolderSeed form, and all-zero 32-byte WrappingKey.
 /// Act: call try_new on both CredentialStorePortSubstitute and CredentialStoreSubstituteSubjectFactory.
@@ -264,7 +264,7 @@ fn setup_rejects_zero_timestamp_invalid_form_and_all_zero_seal_key() -> Substitu
     Ok(())
 } // setup_rejects_zero_timestamp_invalid_form_and_all_zero_seal_key
 
-/// Covers: IW-04, XA-03, BRANCH-SETUP-UNSUPPORTED-OUTCOME-RECORD-VERSION, BRANCH-SETUP-CONFINED-SCOPE-EXCEEDS-DECLARATION, BRANCH-SETUP-IDEMPOTENCY-STORE-WIRING-OR-ACCEPTANCE-REFUSED, BRANCH-SETUP-VALID
+/// Covers: IW-04@v2, XA-03@v2, BRANCH-SETUP-UNSUPPORTED-OUTCOME-RECORD-VERSION, BRANCH-SETUP-CONFINED-SCOPE-EXCEEDS-DECLARATION, BRANCH-SETUP-IDEMPOTENCY-STORE-WIRING-OR-ACCEPTANCE-REFUSED, BRANCH-SETUP-VALID
 /// Contract: Setup refuses confined holder scopes exceeding declared namespace/principals, missing required store operations, and failing store form acceptance, and succeeds when all invariants hold.
 /// Arrange: unauthorized confined scope, missing SettleStageOutcome operation, narrow store declaration rejected by accept_idempotency_store_forms, and default valid params.
 /// Act: call CredentialStorePortSubstitute::try_new and CredentialStoreSubstituteSubjectFactory::try_new across each refusal case and one valid case.
@@ -392,7 +392,7 @@ fn setup_rejects_confined_scope_exceeding_declaration_and_store_wiring_mismatche
     Ok(())
 } // setup_rejects_confined_scope_exceeding_declaration_and_store_wiring_mismatches
 
-/// Covers: IW-04, CR-07, XA-03, BRANCH-SCOPE-HOLDER-WIDENING-REFUSED, BRANCH-SCOPE-HOLDER-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-OVERFLOW, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL
+/// Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-SCOPE-HOLDER-WIDENING-REFUSED, BRANCH-SCOPE-HOLDER-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-OVERFLOW, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL
 /// Contract: scope_to_holder narrows without widening, transition_service_state updates shared state atomically, advance_virtual_clock rejects overflow without mutating either clock and advances both clocks atomically, and inspect_snapshot intersects principal_filter with active scope.
 /// Arrange: substitute with two authorized principals p1 and p2.
 /// Act: derive handle scoped to [p1], attempt widening to [p1, p2] and lateral namespace switch, transition state on scoped handle, test overflow on both local and backing clocks, advance by 2_500ms, and inspect snapshots with None, Some(p1), and Some(p2).

@@ -53,7 +53,7 @@ fn make_stage_key(
     )?)
 }
 
-/// Covers: IW-04, CR-07, BRANCH-INSPECT-SLOT-HOLDER-OR-WIDTH-REFUSED, BRANCH-INSPECT-SLOT-OUTER-STATE-REFUSED, BRANCH-INSPECT-SLOT-ABSENT-OR-OCCUPIED
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-INSPECT-SLOT-HOLDER-OR-WIDTH-REFUSED@v2, BRANCH-INSPECT-SLOT-OUTER-STATE-REFUSED, BRANCH-INSPECT-SLOT-ABSENT-OR-OCCUPIED
 /// Contract: inspect_slot refuses unaccepted principal forms, unauthorized principals, and unsupported widths with ValueRefusal, maps outer pre-custody states accurately, and projects Absent or Occupied metadata without unsealing secrets.
 /// Arrange: a Bits256-only substitute authorized for EvmBytes20 principal p1.
 /// Act: probe unaccepted ProtocolBytes64 form, unauthorized EvmBytes20 p2, unsupported Bits512 width, locked/ACL outer states, Absent slot, and Occupied Provisional slot after CallerFencedLease StoreWrappingKey.
@@ -300,7 +300,7 @@ fn inspect_slot_enforces_holder_scope_width_outer_states_and_absent_or_occupied(
     Ok(())
 } // inspect_slot_enforces_holder_scope_width_outer_states_and_absent_or_occupied
 
-/// Covers: IW-04, CR-07, BRANCH-INVOKE-SCOPE-AUTHORITY-OR-ENVELOPE-MISMATCH, BRANCH-INVOKE-ACCEPTANCE-OR-RECEIPT-DECODE-REFUSED, BRANCH-INVOKE-OUTER-PRE-CUSTODY-FAULT
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-INVOKE-SCOPE-AUTHORITY-OR-ENVELOPE-MISMATCH, BRANCH-INVOKE-ACCEPTANCE-OR-RECEIPT-DECODE-REFUSED, BRANCH-INVOKE-OUTER-PRE-CUSTODY-FAULT
 /// Contract: Scope/authority/envelope mismatches, acceptance/principal disagreements, and outer pre-custody faults all refuse ahead of mutation and return the Fresh SingleUseWrapper intact by move.
 /// Arrange: a healthy substitute for principals p1 and p2 and distinct 256-bit wrapping keys with marker bytes.
 /// Act: trigger scope mismatch, CallerFencedLease+ResumeByKey mismatch, holder principal value disagreement, and KeychainLocked pre-custody fault.

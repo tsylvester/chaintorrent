@@ -24,7 +24,7 @@ use crate::port::{
 };
 
 use super::engine::reconcile_credential_store;
-use super::framing_and_telemetry::encode_observed_slot_fact;
+use super::framing::encode_observed_slot_fact;
 use super::interface::{
     CREDENTIAL_STORE_RECONCILE_OUTCOME_SLOT_INDEX, CredentialStoreObservedConflictReason,
     CredentialStoreReconcileError, CredentialStoreReconcileResolution, FencedCredentialStoreError,
@@ -41,14 +41,13 @@ use super::test_harness::{
     FinalizeParamsAndKey, ReconcileUnitTestReturn, ScriptedCredentialStorePort,
     inspect_substitute_snapshot, invoke_resume_on_substitute, make_default_deps,
     make_finalize_params_and_key, make_substitute, poll_ready, seed_lapsed_stage,
-    with_trace_capture,
 };
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-RECONCILE-INSPECT-SLOT-KEYSTORE-ERROR, BRANCH-RECONCILE-INSPECT-SLOT-IDENTITY-MISMATCH, BRANCH-RECONCILE-OBSERVED-SLOT-FENCING-CONFLICT
-/// Contract: inspect_slot errors seal as non-releasable FencedCredentialStoreError, mismatched inspection metadata fails with SlotInspectionIdentityMismatch, and higher observed fencing tokens fail with ObservedSlotFencingConflict while emitting timing_policy.lease_duration_millis on reclamation.
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-RECONCILE-INSPECT-SLOT-KEYSTORE-ERROR@v2, BRANCH-RECONCILE-INSPECT-SLOT-IDENTITY-MISMATCH, BRANCH-RECONCILE-OBSERVED-SLOT-FENCING-CONFLICT
+/// Contract: inspect_slot errors seal as non-releasable FencedCredentialStoreError, mismatched inspection metadata fails with SlotInspectionIdentityMismatch, and higher observed fencing tokens fail with ObservedSlotFencingConflict.
 /// Arrange: three real lapsed RotateWrappingKey substitutes paired with inspect_slot returning (1) PreEffectFailure, (2) wrong member identifier, and (3) Occupied slot with higher fencing token.
-/// Act: invoke reconcile_credential_store for each scenario under a TraceCapture subscriber.
-/// Assert: exact errors are returned with has_unconsumed_inputs() == false and intact opaque member source downcasting, invoke is never called, custody remains active/unsettled in each substitute, and timing_policy.lease_duration_millis plus duration_millis events are emitted.
+/// Act: invoke reconcile_credential_store for each scenario.
+/// Assert: exact errors are returned with has_unconsumed_inputs() == false and intact opaque member source downcasting, invoke is never called, and custody remains active/unsettled in each substitute.
 #[test]
 fn inspect_slot_error_identity_mismatch_and_higher_fencing_token_fail_closed()
 -> ReconcileUnitTestReturn {
@@ -132,29 +131,9 @@ fn inspect_slot_error_identity_mismatch_and_higher_fencing_token_fail_closed()
     let deps_c = make_default_deps(cred_port.clone(), store_c.clone());
 
     // Act
-    let mut a = None;
-    let mut b = None;
-    let mut c = None;
-    let capture = with_trace_capture(|| {
-        a = Some(poll_ready(reconcile_credential_store(
-            &deps_a,
-            params.clone(),
-            payload,
-        )));
-        b = Some(poll_ready(reconcile_credential_store(
-            &deps_b,
-            params.clone(),
-            payload,
-        )));
-        c = Some(poll_ready(reconcile_credential_store(
-            &deps_c,
-            params.clone(),
-            payload,
-        )));
-    });
-    let r_err = a.ok_or("missing a")??;
-    let r_id = b.ok_or("missing b")??;
-    let r_fence = c.ok_or("missing c")??;
+    let r_err = poll_ready(reconcile_credential_store(&deps_a, params.clone(), payload))?;
+    let r_id = poll_ready(reconcile_credential_store(&deps_b, params.clone(), payload))?;
+    let r_fence = poll_ready(reconcile_credential_store(&deps_c, params.clone(), payload))?;
     let expected_member_err = build_synthetic_credential_store_member_error(Default::default());
 
     // Assert
@@ -218,20 +197,10 @@ fn inspect_slot_error_identity_mismatch_and_higher_fencing_token_fail_closed()
         inspect_substitute_snapshot(&store_c).active_encrypted_custody_slot_count,
         1
     );
-    let events = capture.events.lock().map_err(|e| e.to_string())?;
-    assert!(events.iter().any(|e| {
-        e.fields.get("governed_setting").map(String::as_str)
-            == Some("timing_policy.lease_duration_millis")
-            && e.fields.get("reclaimed_fencing_token").map(String::as_str) == Some("2")
-    }));
-    assert!(events.iter().any(|e| {
-        e.fields.get("outcome").map(String::as_str) == Some("error")
-            && e.fields.get("duration_millis").map(String::as_str) == Some("25")
-    }));
     Ok(())
 } // inspect_slot_error_identity_mismatch_and_higher_fencing_token_fail_closed
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-RECONCILE-OBSERVED-ALREADY-APPLIED-SETTLED
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-RECONCILE-OBSERVED-ALREADY-APPLIED-SETTLED
 /// Contract: When inspect_slot observes matching width and operation_kind.resulting_slot_state() with fencing_token <= active, reconciliation skips invoke, settles a 144-byte OutputProducts slot 0 witness under active_fencing_token in IdempotencyStorePortSubstitute, scrubs at-rest custody, and returns ObservedAlreadyApplied with Some(observed_slot).
 /// Arrange: real lapsed RotateWrappingKey substitute where inspect_slot returns Occupied(Provisional, Bits256, Some(lapsed)).
 /// Act: invoke reconcile_credential_store and then inspect the settled stage via ResumeStageByKey and snapshot.
@@ -348,7 +317,7 @@ fn observed_already_applied_skips_invoke_and_settles_144_byte_witness() -> Recon
     Ok(())
 } // observed_already_applied_skips_invoke_and_settles_144_byte_witness
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-RECONCILE-OBSERVED-CONFLICT-SETTLED
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-RECONCILE-OBSERVED-CONFLICT-SETTLED
 /// Contract: MissingSourceSlot (68-byte absent fact), WrappingKeyWidthDisagreement (79-byte occupied fact), and IncompatibleLifecycleState (79-byte occupied fact) settle data-only ObservedServiceSettlement records in IdempotencyStorePortSubstitute and return SettledObservedConflict.
 /// Arrange: three real lapsed substitutes — FinalizeWrappingKey observing Absent, RotateWrappingKey observing Occupied(Bits512), and RotateWrappingKey observing Occupied(Active, Bits256).
 /// Act: invoke reconcile_credential_store for all three conflict scenarios.

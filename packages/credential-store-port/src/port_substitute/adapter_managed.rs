@@ -248,18 +248,6 @@ async fn acquire_or_reclaim_active_lease(
                     Ok(AcquireOrReplayOutcome::ReplayedOutput(output))
                 }
                 StageResumeDecision::ReclaimedInFlight(resumed) => {
-                    tracing::info!(
-                        governed_setting = "timing_policy.lease_duration_millis",
-                        configured_lease_duration_millis = substitute
-                            .idempotency_store_params
-                            .plan_params
-                            .timing_policy()
-                            .lease_duration_millis(),
-                        previous_lapsed_fencing_token = resumed.previous_lapsed_token.sequence(),
-                        reclaimed_fencing_token = resumed.active_fencing_token.sequence(),
-                        operation_kind = operation_kind.name(),
-                        "reclaimed lapsed credential-store substitute stage lease"
-                    );
                     let already_applied = {
                         let guard = lock_state(&substitute.shared_state);
                         is_primary_slot_already_applied(

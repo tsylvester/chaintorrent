@@ -36,7 +36,6 @@ use crate::port::{
 };
 
 use super::test_support_port::{TestKeystoreFault, TestKeystorePort, block_on_future};
-use super::test_tracing::with_captured_telemetry;
 use super::{
     CredentialStoreCallDepsOverrides, CredentialStoreCallParamsOverrides,
     CredentialStoreCallPayloadOverrides, CredentialStoreMemberHandle, CredentialStoreMemberMap,
@@ -44,14 +43,13 @@ use super::{
     build_credential_store_call_payload, call_credential_store,
 };
 
-/// Covers: IW-04, CR-07, BRANCH-CALL-UNSELECTED-IDENTIFIER
-/// Contract: call_credential_store refuses dispatch when params.identifier is absent from deps.members, returning PreEffectFailure UnselectedIdentifier with any Fresh SingleUseWrapper moved intact and emitting a secret-free tracing error event.
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
+/// Contract: call_credential_store refuses dispatch when params.identifier is absent from deps.members, returning PreEffectFailure UnselectedIdentifier with any Fresh SingleUseWrapper moved intact.
 /// Arrange: empty deps, WindowsDpapi StoreWrappingKey params, and a Fresh payload holding a tagged 32-byte wrapping key.
-/// Act: invoke call_credential_store under the tracing capture harness.
-/// Assert: returns the exact whole PreEffectFailure UnselectedIdentifier error preserving the wrapping key intact, and captured tracing spans/events record run_key, stage_id, member, disposition, refusal_detail_kind, and refusal_detail with zero secret bytes.
+/// Act: invoke call_credential_store.
+/// Assert: returns the exact whole PreEffectFailure UnselectedIdentifier error preserving the wrapping key intact.
 #[test]
-fn unselected_identifier_refused_pre_effect_with_key_recovery_and_secret_free_telemetry()
--> Result<(), Box<dyn std::error::Error>> {
+fn unselected_identifier_refused_pre_effect_with_key_recovery() {
     // Arrange
     let marker = b"UNSELECTED_MEMBER_KEY_BYTES_0001";
     let key = build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
@@ -91,11 +89,7 @@ fn unselected_identifier_refused_pre_effect_with_key_recovery_and_secret_free_te
     });
 
     // Act
-    let captured = with_captured_telemetry(|| {
-        Box::new(block_on_future(call_credential_store(
-            &deps, params, payload,
-        )))
-    });
+    let actual = block_on_future(call_credential_store(&deps, params, payload));
 
     // Assert
     let expected_err =
@@ -114,54 +108,10 @@ fn unselected_identifier_refused_pre_effect_with_key_recovery_and_secret_free_te
                 },
             )),
         });
-    assert_eq!(*captured.value, Err(expected_err));
-    let first_span = captured
-        .telemetry
-        .spans
-        .first()
-        .ok_or("expected call span")?;
-    assert_eq!(first_span.name, "credential_store_port.call");
-    assert_eq!(
-        first_span.fields.get("member").map(String::as_str),
-        Some("windows_dpapi")
-    );
-    assert!(
-        first_span
-            .fields
-            .get("run_key")
-            .is_some_and(|v| v.starts_with("0x") && v.len() == 66)
-    );
-    assert!(
-        first_span
-            .fields
-            .get("stage_id")
-            .is_some_and(|v| v.starts_with("0x") && v.len() == 130)
-    );
-    let first_event = captured
-        .telemetry
-        .events
-        .first()
-        .ok_or("expected error event")?;
-    assert_eq!(
-        first_event.get("disposition").map(String::as_str),
-        Some("pre_effect_failure")
-    );
-    assert_eq!(
-        first_event.get("refusal_detail_kind").map(String::as_str),
-        Some("unselected_identifier")
-    );
-    assert!(
-        first_event
-            .get("refusal_detail")
-            .is_some_and(|v| v.contains("windows_dpapi"))
-    );
-    let telemetry_dump = format!("{:?}", captured.telemetry);
-    assert!(!telemetry_dump.contains("UNSELECTED_MEMBER_KEY_BYTES_0001"));
-    assert!(telemetry_dump.contains("windows_dpapi"));
-    Ok(())
-} // unselected_identifier_refused_pre_effect_with_key_recovery_and_secret_free_telemetry
+    assert_eq!(actual, Err(expected_err));
+} // unselected_identifier_refused_pre_effect_with_key_recovery
 
-/// Covers: IW-04, CR-07, BRANCH-CALL-EXECUTION-SCOPE-OR-RESUME-KEY-MISMATCH
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-EXECUTION-SCOPE-OR-RESUME-KEY-MISMATCH@v2
 /// Contract: call_credential_store refuses execution-key vs stage-plan scope disagreement, disallowed operation scopes, and ResumeByKey on non-irreversible LoadWrappingKey with ValueRefusal KeyPayloadMismatch while recovering any Fresh SingleUseWrapper.
 /// Arrange: a registered MacosKeychain member tested against (1) disagreeing key vs plan scope, (2) disallowed SagaCompensation scope on StoreWrappingKey, and (3) ResumeByKey on LoadWrappingKey.
 /// Act: invoke call_credential_store across all three refusal cases.
@@ -299,7 +249,7 @@ fn execution_scope_and_resume_key_mismatches_refused_with_key_recovery() {
     assert!(port.observed_lease_authorities().is_empty());
 } // execution_scope_and_resume_key_mismatches_refused_with_key_recovery
 
-/// Covers: IW-04, CR-07, BRANCH-CALL-FRESH-HOLDER-PRINCIPAL-FORM-MISMATCH
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-FRESH-HOLDER-PRINCIPAL-FORM-MISMATCH@v2
 /// Contract: call_credential_store refuses a Fresh envelope whose holder_principal_form disagrees with params.plan_params.holder_principal().form_descriptor() ahead of invoking the member, recovering any SingleUseWrapper by move.
 /// Arrange: a registered MacosKeychain member, an EvmBytes20 StoreWrappingKey stage plan, and a Fresh input carrying a ProtocolBytes64 PrincipalId alongside a Bits256 SingleUseWrapper.
 /// Act: invoke call_credential_store.
@@ -381,7 +331,7 @@ fn fresh_holder_principal_form_mismatch_refused_with_key_recovery() {
     assert!(port.observed_lease_authorities().is_empty());
 } // fresh_holder_principal_form_mismatch_refused_with_key_recovery
 
-/// Covers: IW-04, CR-07, BRANCH-CALL-FRESH-SINGLE-USE-WRAPPING-KEY-FORM-MISMATCH
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-FRESH-SINGLE-USE-WRAPPING-KEY-FORM-MISMATCH@v2
 /// Contract: call_credential_store refuses missing, unexpected, public, scoped, memory-only, non-wrapping, and wrong-width SingleUseWrappingKey inputs ahead of member dispatch while preserving any moved SingleUseWrapper intact.
 /// Arrange: a registered MacosKeychain member and a table of missing and malformed SingleUseWrappingKey forms on StoreWrappingKey plus an unexpected SingleUseWrapper on LoadWrappingKey.
 /// Act: invoke call_credential_store for each case.

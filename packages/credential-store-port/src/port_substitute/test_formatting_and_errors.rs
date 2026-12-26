@@ -50,7 +50,7 @@ use super::mock::{
 };
 use super::test::{make_dummy_cred_error, make_dummy_idempotency_error, make_slot_id};
 
-/// Covers: IW-04, CR-07, XA-03, BRANCH-DEBUG-DISPLAY-AND-EQ-SECRET-FREE
+/// Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-DEBUG-DISPLAY-AND-EQ-SECRET-FREE
 /// Contract: Debug, Display, and PartialEq on substitute, factory, params, harness, and error types omit raw secret bytes and compare master seal keys in constant time.
 /// Arrange: marker master seal keys (32 bytes) installed into constructor params, substitute, factory, from_factory params, prepared subject, runner deps, and errors.
 /// Act: format Debug/Display strings and compare PartialEq across matching and distinct seal keys.
@@ -166,7 +166,7 @@ fn debug_display_and_eq_never_leak_secret_bytes() -> SubstituteUnitTestReturn {
     Ok(())
 } // debug_display_and_eq_never_leak_secret_bytes
 
-/// Covers: IW-04, CR-07, XA-03, BRANCH-ERROR-SOURCE-DELEGATION
+/// Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-ERROR-SOURCE-DELEGATION
 /// Contract: std::error::Error::source returns Some on every wrapped upstream error variant across all four error enums and None on every local variant.
 /// Arrange: representative wrapped and local variants across Setup, Control, Member, and PortContract error enums.
 /// Act: inspect Error::source() presence and Display formatting across every variant.

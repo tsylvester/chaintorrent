@@ -47,7 +47,7 @@ fn make_stage_key(
     )?)
 }
 
-/// Covers: IW-04, CR-07, XA-03, BRANCH-INVOKE-ADAPTER-MANAGED-STORE-ACQUIRE-OR-RESUME-REFUSAL, BRANCH-INVOKE-ADAPTER-MANAGED-SETTLED-REPLAY, BRANCH-INVOKE-ADAPTER-MANAGED-AMBIGUOUS-BEFORE-KEYSTORE-MUTATION, BRANCH-INVOKE-ADAPTER-MANAGED-COMMIT-AND-SETTLEMENT
+/// Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-INVOKE-ADAPTER-MANAGED-STORE-ACQUIRE-OR-RESUME-REFUSAL, BRANCH-INVOKE-ADAPTER-MANAGED-SETTLED-REPLAY, BRANCH-INVOKE-ADAPTER-MANAGED-AMBIGUOUS-BEFORE-KEYSTORE-MUTATION@v2, BRANCH-INVOKE-ADAPTER-MANAGED-COMMIT-AND-SETTLEMENT@v2
 /// Contract: AmbiguousBeforeKeystoreMutation leaves custody unsettled for lapsed ResumeByKey, live retry returns LiveLeaseConflict preserving SingleUseWrapper by move, AmbiguousAfterKeystoreMutation commits slot before failing, ResumeByKey settles after lease lapse, and subsequent ResumeByKey replays deterministically.
 /// Arrange: healthy substitute for p1 and slot s1.
 /// Act: transition to AmbiguousBeforeKeystoreMutation and invoke StoreWrappingKey; while lease is live retry Fresh with same key to observe LiveLeaseConflict; advance clock past lease expiry, transition to AmbiguousAfterKeystoreMutation, invoke ResumeByKey; advance clock past lease expiry, transition to Healthy, invoke ResumeByKey to settle; invoke ResumeByKey again to verify SettledReplay.
@@ -249,7 +249,7 @@ fn adapter_managed_store_handles_ambiguous_faults_replay_and_live_lease_conflict
     Ok(())
 } // adapter_managed_store_handles_ambiguous_faults_replay_and_live_lease_conflict
 
-/// Covers: IW-04, CR-07, XA-03, BRANCH-INVOKE-ADAPTER-MANAGED-SLOT-REFUSAL-SETTLES-NO-EFFECT, BRANCH-INVOKE-ADAPTER-MANAGED-STORE-ACQUIRE-OR-RESUME-REFUSAL
+/// Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-INVOKE-ADAPTER-MANAGED-SLOT-REFUSAL-SETTLES-NO-EFFECT, BRANCH-INVOKE-ADAPTER-MANAGED-STORE-ACQUIRE-OR-RESUME-REFUSAL
 /// Contract: When AdapterManagedLease StoreWrappingKey encounters an already-occupied slot, it settles data-only NoEffectObserved, releases the SingleUseWrapper once by move, and replays ReplayedFailure with zero wrapper on retry.
 /// Arrange: healthy substitute with slot s1 already occupied in Provisional state.
 /// Act: invoke AdapterManagedLease StoreWrappingKey on s1 under a fresh stage key, extract recovered SingleUseWrapper, then retry ResumeByKey under the same stage key.

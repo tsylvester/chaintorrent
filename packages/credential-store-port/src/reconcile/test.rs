@@ -29,7 +29,7 @@ use super::mock::{
 };
 use super::test_harness::{ReconcileUnitTestReturn, ScriptedCredentialStorePort};
 
-/// Covers: XA-03, IW-04, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v2, IW-04@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: ALL across CredentialStoreReconcileResolution, CredentialStoreObservedConflictKind, and CredentialStoreReconcileRecoveryClassification matches BTreeSet iteration in strictly ascending Ord and tag order, and CredentialStoreObservedConflictReason orders deterministically.
 /// Arrange: reversed slices of all three unit closed sets plus three CredentialStoreObservedConflictReason variants in reverse declaration order.
 /// Act: insert each set into a BTreeSet and inspect adjacent Ord pairs and tag sequences.
@@ -132,7 +132,7 @@ fn closed_set_enums_order_by_ascending_all_and_tags() {
     );
 } // closed_set_enums_order_by_ascending_all_and_tags
 
-/// Covers: XA-03, IW-04, BRANCH-IDENTIFIER-SPELLING-AND-TAG
+/// Covers: XA-03@v2, IW-04@v2, BRANCH-IDENTIFIER-SPELLING-AND-TAG
 /// Contract: Every variant of CredentialStoreReconcileResolution, CredentialStoreObservedConflictKind, and CredentialStoreReconcileRecoveryClassification maps to its distinct canonical snake-case name() and nonzero tag().
 /// Arrange: ALL arrays for all three unit closed-set enums.
 /// Act: map each variant to (variant.name(), variant.tag()).
@@ -177,7 +177,7 @@ fn closed_set_identifier_spellings_and_nonzero_tags_match_contract() {
     );
 } // closed_set_identifier_spellings_and_nonzero_tags_match_contract
 
-/// Covers: XA-03, BRANCH-RECOVERY-CLASSIFICATION-PREDICATES
+/// Covers: XA-03@v2, BRANCH-RECOVERY-CLASSIFICATION-PREDICATES
 /// Contract: requires_operator_escalation() is true solely on EscalateToOperator and is_durably_settled_failure() is true solely on DurablySettledObservedFailure.
 /// Arrange: all four variants of CredentialStoreReconcileRecoveryClassification::ALL.
 /// Act: evaluate (requires_operator_escalation(), is_durably_settled_failure()) for every variant.
@@ -202,7 +202,7 @@ fn recovery_classification_predicates_return_exact_booleans() {
     );
 } // recovery_classification_predicates_return_exact_booleans
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-CONFLICT-AND-VIOLATION-PROJECTIONS-AND-DISPLAY
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-CONFLICT-AND-VIOLATION-PROJECTIONS-AND-DISPLAY
 /// Contract: ObservedConflictReason projects kind(), CustodiedSlotViolation projects wrapper_error(), EmittedOutputViolation projects port_validation_error(), and all three format secret-free Display text from canonical snake-case names and descriptors.
 /// Arrange: every variant of CredentialStoreObservedConflictReason, CredentialStoreCustodiedSlotViolation, and CredentialStoreEmittedOutputViolation.
 /// Act: evaluate kind(), wrapper_error(), port_validation_error(), and Display formatting across every variant.
@@ -357,7 +357,7 @@ fn conflict_and_violation_projections_and_display_are_secret_free() -> Reconcile
     Ok(())
 } // conflict_and_violation_projections_and_display_are_secret_free
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-RECONCILE-MEMBER-DEBUG-DECLARATION-ONLY
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-RECONCILE-MEMBER-DEBUG-DECLARATION-ONLY
 /// Contract: CredentialStoreReconcileMember and CredentialStoreReconcileDeps Debug formatting renders declaration metadata alone without requiring Debug on dyn ICredentialStorePort or exposing private adapter fields.
 /// Arrange: a non-Debug ScriptedCredentialStorePort carrying private_sentinel wrapped inside CredentialStoreReconcileMember and CredentialStoreReconcileDeps.
 /// Act: format both member and deps via std::fmt::Debug.

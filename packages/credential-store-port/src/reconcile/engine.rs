@@ -1,5 +1,6 @@
 //! Lapsed-lease wrapping-key reconciliation entrypoint [`reconcile_credential_store`] composing [`idempotency_store_port::call::call_idempotency_store`] with [`crate::port::ICredentialStorePort`].
 
+use crate::port::{CredentialStoreSlotInspectParams, CredentialStoreSlotInspectPayload};
 use idempotency_store_port::acceptance::IdempotencyStoreOperationSlotForms;
 use idempotency_store_port::call::{
     IdempotencyCallExecutionContext, IdempotencyStoreCallPayload, call_idempotency_store,
@@ -11,21 +12,18 @@ use idempotency_store_port::port::{
     IdempotencyStoreInput, IdempotencyStoreOutput, IdempotencyStorePayload,
     ResumeStageByKeyRequest, StageResumeDecision,
 };
-use tracing::{Instrument, info_span};
 
-use crate::port::{CredentialStoreSlotInspectParams, CredentialStoreSlotInspectPayload};
-
-use super::framing_and_telemetry::{
-    emit_error_outcome_event, emit_lease_reclaimed_event, emit_ok_outcome_event,
+use super::framing::{
     encode_observed_slot_fact, encode_settled_slot_receipt_witness, store_output_operation_kind,
 };
 use super::interface::{
     CredentialStoreReconcileDeps, CredentialStoreReconcileError, CredentialStoreReconcileFn,
     CredentialStoreReconcileFuture, CredentialStoreReconcileParams,
     CredentialStoreReconcilePayload, CredentialStoreReconcileResolution,
-    ExpectedPublicOutputSlotAndForm, FencedCredentialStoreError, FencedCredentialStoreErrorParams,
-    IncompatibleSettledOutcomeContext, InternalStageResumeDecisionReturn, PreflightContext,
-    SettledObservedConflictContext, SettledObservedFactPair, TimedReconcileExecution,
+    CredentialStoreReconcileReturn, ExpectedPublicOutputSlotAndForm, FencedCredentialStoreError,
+    FencedCredentialStoreErrorParams, IncompatibleSettledOutcomeContext,
+    InternalStageResumeDecisionReturn, PreflightContext, SettledObservedConflictContext,
+    SettledObservedFactPair,
 };
 use super::settlement::{
     ReexecutePreEffectContext, reexecute_pre_effect, settle_observed_fact, settle_output_products,
@@ -60,7 +58,7 @@ async fn execute_reconcile<'a>(
     params: CredentialStoreReconcileParams,
     payload: CredentialStoreReconcilePayload,
     preflight: PreflightContext<'a>,
-) -> TimedReconcileExecution {
+) -> CredentialStoreReconcileReturn {
     let operation_kind = params.stage_plan_params.operation_kind();
     let expected_width = params.stage_plan_params.expected_width();
     let stage_key = payload.stage_key.into_stage_idempotency_key();
@@ -82,7 +80,7 @@ async fn execute_reconcile<'a>(
         expected_outcome_form: expected_outcome_form.clone(),
     };
     let resume_input_form = resume_slots.to_input_form();
-    let resume_output = match call_idempotency_store(
+    let resume_output = call_idempotency_store(
         &deps.idempotency_store_deps,
         params.idempotency_store_params.clone(),
         IdempotencyStoreCallPayload {
@@ -102,27 +100,9 @@ async fn execute_reconcile<'a>(
         },
     )
     .await
-    {
-        Ok(output) => output,
-        Err(err) => {
-            return TimedReconcileExecution {
-                result: Err(CredentialStoreReconcileError::IdempotencyStore(Box::new(
-                    err,
-                ))),
-                duration_millis: 0_u64,
-            };
-        }
-    };
+    .map_err(|err| CredentialStoreReconcileError::IdempotencyStore(Box::new(err)))?;
 
-    let decision = match extract_resumed_or_replay(resume_output) {
-        Ok(decision) => decision,
-        Err(err) => {
-            return TimedReconcileExecution {
-                result: Err(err),
-                duration_millis: 0_u64,
-            };
-        }
-    };
+    let decision = extract_resumed_or_replay(resume_output)?;
 
     let mut resumed = match decision {
         StageResumeDecision::SettledReplay(settled_replay) => {
@@ -137,17 +117,14 @@ async fn execute_reconcile<'a>(
                     .outcome_record
                     .matches_form(&expected_outcome_form)
             {
-                return TimedReconcileExecution {
-                    result: Err(
-                        CredentialStoreReconcileError::IncompatibleSettledOutcomeRecord(Box::new(
-                            IncompatibleSettledOutcomeContext {
-                                record_version,
-                                settled_fencing_token,
-                            },
-                        )),
-                    ),
-                    duration_millis: 0_u64,
-                };
+                return Err(
+                    CredentialStoreReconcileError::IncompatibleSettledOutcomeRecord(Box::new(
+                        IncompatibleSettledOutcomeContext {
+                            record_version,
+                            settled_fencing_token,
+                        },
+                    )),
+                );
             }
             let outcome = build_outcome_from_plan(
                 &params,
@@ -156,26 +133,10 @@ async fn execute_reconcile<'a>(
                 settled_replay.retention_expires_at_unix_millis,
                 None,
             );
-            return TimedReconcileExecution {
-                result: Ok(outcome),
-                duration_millis: 0_u64,
-            };
+            return Ok(outcome);
         }
         StageResumeDecision::ReclaimedInFlight(resumed) => resumed,
     };
-
-    emit_lease_reclaimed_event(
-        params
-            .idempotency_store_params
-            .plan_params
-            .timing_policy()
-            .lease_duration_millis(),
-        resumed.previous_lapsed_token,
-        resumed.active_fencing_token,
-    );
-    let grant_duration = resumed
-        .granted_at_unix_millis
-        .saturating_sub(payload.call_started_at_unix_millis);
 
     let custody_slots = std::mem::take(&mut resumed.in_flight_custody_slots);
 
@@ -198,15 +159,12 @@ async fn execute_reconcile<'a>(
         Ok(inspection) => inspection,
         Err(keystore_error) => {
             drop(custody_slots);
-            return TimedReconcileExecution {
-                result: Err(CredentialStoreReconcileError::CredentialStore(Box::new(
-                    FencedCredentialStoreError::new(FencedCredentialStoreErrorParams {
-                        error: keystore_error,
-                        unconsumed_inputs_releasable: false,
-                    }),
-                ))),
-                duration_millis: grant_duration,
-            };
+            return Err(CredentialStoreReconcileError::CredentialStore(Box::new(
+                FencedCredentialStoreError::new(FencedCredentialStoreErrorParams {
+                    error: keystore_error,
+                    unconsumed_inputs_releasable: false,
+                }),
+            )));
         }
     };
 
@@ -214,10 +172,7 @@ async fn execute_reconcile<'a>(
         verify_inspection_identity_and_fence(&params, resumed.active_fencing_token, &inspection)
     {
         drop(custody_slots);
-        return TimedReconcileExecution {
-            result: Err(err),
-            duration_millis: grant_duration,
-        };
+        return Err(err);
     }
 
     match classify_slot_observation(operation_kind, expected_width, inspection.observation()) {
@@ -235,37 +190,15 @@ async fn execute_reconcile<'a>(
                 tentative_outcome.slot_receipt(),
                 resumed.active_fencing_token,
             );
-            let settled = match settle_output_products(
-                deps,
-                &params,
-                &payload,
-                &resumed,
-                witness_bytes,
-            )
-            .await
-            {
-                Ok(settled) => settled,
-                Err(err) => {
-                    return TimedReconcileExecution {
-                        result: Err(err),
-                        duration_millis: grant_duration,
-                    };
-                }
-            };
-            let settled_duration = settled
-                .settled_at_unix_millis
-                .saturating_sub(payload.call_started_at_unix_millis);
-            let outcome = build_outcome_from_plan(
+            let settled =
+                settle_output_products(deps, &params, &payload, &resumed, witness_bytes).await?;
+            Ok(build_outcome_from_plan(
                 &params,
                 CredentialStoreReconcileResolution::ObservedAlreadyApplied,
                 resumed.active_fencing_token,
                 settled.retention_expires_at_unix_millis,
                 Some(observed_slot),
-            );
-            TimedReconcileExecution {
-                result: Ok(outcome),
-                duration_millis: settled_duration,
-            }
+            ))
         }
         ObservationDisposition::Conflict(conflict_reason) => {
             drop(custody_slots);
@@ -281,7 +214,7 @@ async fn execute_reconcile<'a>(
             let SettledObservedFactPair {
                 settled_response,
                 observed_outcome,
-            } = match settle_observed_fact(
+            } = settle_observed_fact(
                 deps,
                 &params,
                 &payload,
@@ -289,35 +222,20 @@ async fn execute_reconcile<'a>(
                 inspection.settlement_fact_kind(),
                 fact_bytes,
             )
-            .await
-            {
-                Ok(pair) => pair,
-                Err(err) => {
-                    return TimedReconcileExecution {
-                        result: Err(err),
-                        duration_millis: grant_duration,
-                    };
-                }
-            };
-            let settled_duration = settled_response
-                .settled_at_unix_millis
-                .saturating_sub(payload.call_started_at_unix_millis);
+            .await?;
             let retention_expires_at_unix_millis =
                 settled_response.retention_expires_at_unix_millis;
             drop(settled_response);
-            TimedReconcileExecution {
-                result: Err(CredentialStoreReconcileError::SettledObservedConflict(
-                    Box::new(SettledObservedConflictContext {
-                        conflict_reason,
-                        target_slot_id,
-                        observation,
-                        observed_outcome,
-                        settled_fencing_token: resumed.active_fencing_token,
-                        retention_expires_at_unix_millis,
-                    }),
-                )),
-                duration_millis: settled_duration,
-            }
+            Err(CredentialStoreReconcileError::SettledObservedConflict(
+                Box::new(SettledObservedConflictContext {
+                    conflict_reason,
+                    target_slot_id,
+                    observation,
+                    observed_outcome,
+                    settled_fencing_token: resumed.active_fencing_token,
+                    retention_expires_at_unix_millis,
+                }),
+            ))
         }
         ObservationDisposition::PreEffect => {
             reexecute_pre_effect(ReexecutePreEffectContext {
@@ -328,19 +246,18 @@ async fn execute_reconcile<'a>(
                 resumed,
                 inspection,
                 custody_slots,
-                grant_duration,
             })
             .await
         }
     }
 }
 
-/// Reclaims a lapsed `FencingToken` stage lease across irreversible operating-system wrapping-key operations, inspects non-secret slot state without unwrapping secret bytes, re-executes unapplied mutations under `CallerFencedLease`, and settles data-only `OutputProducts` or `ObservedServiceSettlement` records (`XA-03`, `IW-04`, `CR-07`).
+/// Reclaims a lapsed `FencingToken` stage lease across irreversible operating-system wrapping-key operations, inspects non-secret slot state without unwrapping secret bytes, re-executes unapplied mutations under `CallerFencedLease`, and settles data-only `OutputProducts` or `ObservedServiceSettlement` records (`XA-03@v2`, `IW-04@v2`, `CR-07@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, IW-04, CR-07, BRANCH-RECONCILE-UNSELECTED-MEMBER
+/// // Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-RECONCILE-UNSELECTED-MEMBER
 /// // Contract: reconcile_credential_store refuses an unselected CredentialStoreIdentifier ahead of any store or keystore call and classifies the error as InspectCallerPreconditions.
 /// // Arrange: empty CredentialStoreReconcileDeps paired with valid RotateWrappingKey params for MacosKeychain and a causal ExecutionStageIdempotencyKey payload.
 /// // Act: invoke reconcile_credential_store and poll the returned Send future to completion.
@@ -479,42 +396,14 @@ pub fn reconcile_credential_store<'a>(
     params: CredentialStoreReconcileParams,
     payload: CredentialStoreReconcilePayload,
 ) -> CredentialStoreReconcileFuture<'a> {
-    let span = info_span!(
-        "credential_store_reconcile",
-        run_key_scope = payload.stage_key.scope_kind().name(),
-        run_key_issued_at_unix_millis = payload.stage_key.issued_at_unix_millis(),
-        stage_namespace = params
-            .idempotency_store_params
-            .plan_params
-            .namespace()
-            .as_str(),
-        operation_kind = params.stage_plan_params.operation_kind().name(),
-        member_identifier = params.credential_store_identifier.name(),
-        idempotency_store_identifier = params.idempotency_store_params.identifier.name(),
-    );
-
-    let preflight = match span.in_scope(|| validate_preflight(deps, &params, &payload)) {
+    let preflight = match validate_preflight(deps, &params, &payload) {
         Ok(preflight) => preflight,
         Err(err) => {
-            span.in_scope(|| emit_error_outcome_event(&err, 0_u64));
             return Box::pin(std::future::ready(Err(err)));
         }
     };
 
-    Box::pin(
-        async move {
-            let TimedReconcileExecution {
-                result,
-                duration_millis,
-            } = execute_reconcile(deps, params, payload, preflight).await;
-            match &result {
-                Ok(outcome) => emit_ok_outcome_event(outcome, duration_millis),
-                Err(error) => emit_error_outcome_event(error, duration_millis),
-            }
-            result
-        }
-        .instrument(span),
-    )
+    Box::pin(async move { execute_reconcile(deps, params, payload, preflight).await })
 }
 
 const _: CredentialStoreReconcileFn = reconcile_credential_store;

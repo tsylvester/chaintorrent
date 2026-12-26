@@ -34,7 +34,7 @@ pub type PreSeededActiveSlotsMap = BTreeMap<WrappingKeyWidthClass, WrappingKeySl
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-04, CR-07, BRANCH-CONTRACT-CHECK-CLOSED-SET-ORDER-SPELLING-AND-TAG
+/// // Covers: IW-04@v2, CR-07@v2, BRANCH-CONTRACT-CHECK-CLOSED-SET-ORDER-SPELLING-AND-TAG
 /// // Contract: CredentialStoreProducerContractCheck::ALL orders all six checks by ascending Ord and nonzero tags 1..=6 with canonical snake-case names.
 /// // Arrange: all variants in CredentialStoreProducerContractCheck::ALL.
 /// // Act: inspect name() and tag() across ALL.

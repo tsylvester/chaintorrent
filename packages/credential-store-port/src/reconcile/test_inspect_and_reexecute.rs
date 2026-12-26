@@ -56,7 +56,7 @@ use super::test_harness::{
     poll_ready, seed_lapsed_stage,
 };
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-RECONCILE-INVALID-CUSTODIED-INPUT-COUNT, BRANCH-RECONCILE-CUSTODIED-WRAPPER-CONFORMANCE-FAILED
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-RECONCILE-INVALID-CUSTODIED-INPUT-COUNT, BRANCH-RECONCILE-CUSTODIED-WRAPPER-CONFORMANCE-FAILED
 /// Contract: Mismatched custody cardinality fails with InvalidCustodiedInputs, and wrong slot index, non-RawWrapper variant, or wrong wrapper form fails with CustodiedWrapperConformance without invoking ICredentialStorePort::invoke.
 /// Arrange: four pre-effect Absent RotateWrappingKey runs backed by CorruptedIdempotencyStoreFaultProbe emitting (1) 0 custody slots, (2) slot index 2, (3) DeploymentAllocation protocol-product slot, and (4) Bits512 RawWrapper when Bits256 was expected.
 /// Act: invoke reconcile_credential_store for all four cases.
@@ -185,7 +185,7 @@ fn custodied_input_count_and_wrapper_conformance_violations_fail_closed() -> Rec
     Ok(())
 } // custodied_input_count_and_wrapper_conformance_violations_fail_closed
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-RECONCILE-INVOKE-VALUE-REFUSAL-SETTLES-NO-EFFECT, BRANCH-RECONCILE-INVOKE-TRANSIENT-OR-POST-CUSTODY-ERROR
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-RECONCILE-INVOKE-VALUE-REFUSAL-SETTLES-NO-EFFECT, BRANCH-RECONCILE-INVOKE-TRANSIENT-OR-POST-CUSTODY-ERROR
 /// Contract: ValueRefusal from invoke settles NoEffectObserved in IdempotencyStorePortSubstitute and releases unconsumed single-use inputs via into_unconsumed_inputs, whereas PreEffectFailure and SettledPostEffectFailure leave the substitute unsettled with has_unconsumed_inputs() == false.
 /// Arrange: three real lapsed RotateWrappingKey substitutes whose invoke returns (1) ValueRefusal with unconsumed key, (2) PreEffectFailure with unconsumed key, and (3) SettledPostEffectFailure.
 /// Act: invoke reconcile_credential_store for each case, check has_unconsumed_inputs(), consume via into_unconsumed_inputs(), and inspect substitute snapshots.
@@ -336,7 +336,7 @@ fn invoke_value_refusal_settles_no_effect_and_releases_while_transient_leaves_un
     Ok(())
 } // invoke_value_refusal_settles_no_effect_and_releases_while_transient_leaves_unsettled
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-RECONCILE-EMITTED-OUTPUT-VERIFICATION-FAILED, BRANCH-RECONCILE-SETTLE-STORE-ERROR-OR-UNEXPECTED-OUTPUT
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-RECONCILE-EMITTED-OUTPUT-VERIFICATION-FAILED, BRANCH-RECONCILE-SETTLE-STORE-ERROR-OR-UNEXPECTED-OUTPUT
 /// Contract: Emitted outputs violating slot forms or receipt attribution fail with EmittedOutputVerification without settling, and SettleStageOutcome assembly failures, real SupersededFencingToken store refusals, or unexpected outputs surface OutcomeRecordAssembly, IdempotencyStore, or UnexpectedIdempotencyStoreOutput.
 /// Arrange: four real lapsed RotateWrappingKey substitutes: (1) output with wrong width triggering SlotFormConformance, (2) output with wrong member identifier, (3) concurrent lease expiry + rival reclamation during invoke forcing real SupersededFencingToken on SettleStageOutcome, and (4) delegate substitute wrapped by CorruptedIdempotencyStoreFaultProbe returning StageLeaseRenewed on SettleStageOutcome, plus empty witness assembly check.
 /// Act: invoke reconcile_credential_store for all four runs, extract_settled_response on the corrupted output, and settle_output_products with empty witness bytes.

@@ -253,7 +253,7 @@
 mod engine;
 mod error_fmt;
 mod error_impls;
-mod framing_and_telemetry;
+mod framing;
 mod identifiers;
 mod interface;
 mod interface_errors;

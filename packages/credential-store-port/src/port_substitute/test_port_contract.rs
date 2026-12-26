@@ -145,7 +145,7 @@ impl ICredentialStorePortContractSubjectFactory for AfterBaselineBrokenPortFacto
     }
 }
 
-/// Covers: IW-04, CR-07, XA-03, BRANCH-FACTORY-PREPARE-ZERO-TIMESTAMP-OR-INVALID-SCOPE, BRANCH-FACTORY-PREPARE-SUBJECT-SUCCESS, BRANCH-CONTRACT-CLOCK-ADVANCE-OVERFLOW, BRANCH-CONTRACT-CLOCK-ADVANCE-SUCCESS
+/// Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-FACTORY-PREPARE-ZERO-TIMESTAMP-OR-INVALID-SCOPE, BRANCH-FACTORY-PREPARE-SUBJECT-SUCCESS, BRANCH-CONTRACT-CLOCK-ADVANCE-OVERFLOW, BRANCH-CONTRACT-CLOCK-ADVANCE-SUCCESS
 /// Contract: SubjectFactory rejects zero timestamp and invalid confined scope with downcastable Setup/Control member sources, prepares fresh subjects (seeding read-only LoadWrappingKey slots when applicable), and clock_driver advances or rejects overflow.
 /// Arrange: a full-capability factory and a read-only LoadWrappingKey-only factory.
 /// Act: probe zero timestamp, invalid confined scope, valid preparation on both factories, valid clock advance, and overflow clock advance.
@@ -288,7 +288,7 @@ fn subject_factory_and_clock_driver_cover_errors_readonly_seeding_and_advancemen
     Ok(())
 } // subject_factory_and_clock_driver_cover_errors_readonly_seeding_and_advancement
 
-/// Covers: IW-04, CR-07, XA-03, BRANCH-PORT-CONTRACT-INVALID-PARAMS, BRANCH-PORT-CONTRACT-SUBJECT-OR-CLOCK-FAILURE, BRANCH-PORT-CONTRACT-BASELINE-CALL-VIOLATION, BRANCH-PORT-CONTRACT-STATEFUL-CHECK-VIOLATION, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
+/// Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-PORT-CONTRACT-INVALID-PARAMS, BRANCH-PORT-CONTRACT-SUBJECT-OR-CLOCK-FAILURE, BRANCH-PORT-CONTRACT-BASELINE-CALL-VIOLATION, BRANCH-PORT-CONTRACT-STATEFUL-CHECK-VIOLATION, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
 /// Contract: run_credential_store_port_contract refuses out-of-bounds params, wraps subject/baseline/stateful check failures unchanged, verifies all eight checks cleanly against a two-principal CredentialStoreSubstituteSubjectFactory, and mock_run_credential_store_port_contract conforms to CredentialStorePortContractFn.
 /// Arrange: two-principal substitute subject factory, failing subject factory, broken-port subject factory, and after-baseline broken-port subject factory.
 /// Act: run port contract across invalid params, failing factory, broken baseline port, broken stateful check port, and valid two-principal factory; also invoke mock_run_credential_store_port_contract.

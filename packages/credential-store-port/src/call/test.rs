@@ -43,7 +43,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: IW-04, CR-07, BRANCH-CALL-DEPS-DEBUG-REGISTERED-IDENTIFIERS
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-DEPS-DEBUG-REGISTERED-IDENTIFIERS
 /// Contract: CredentialStoreCallDeps formats empty and populated CredentialStoreMemberMap keys in ascending CredentialStoreIdentifier order via CredentialStoreIdentifier::name without requiring Debug on dyn ICredentialStorePort.
 /// Arrange: an empty CredentialStoreCallDeps and one populated with LinuxSecretService, MacosKeychain, and WindowsDpapi handles.
 /// Act: format both values via std::fmt::Debug and verify Send + Sync + 'static bounds.
@@ -91,7 +91,7 @@ fn call_deps_debug_renders_registered_identifiers_in_canonical_order() {
     assert!(!populated_debug.contains("MacosKeychain"));
 } // call_deps_debug_renders_registered_identifiers_in_canonical_order
 
-/// Covers: IW-04, CR-07, BRANCH-CALL-PARAMS-EXPECTED-FORMS-AND-SLOTS
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-PARAMS-EXPECTED-FORMS-AND-SLOTS
 /// Contract: CredentialStoreCallParams projects expected_output_slot_forms, expected_single_use_wrapping_key_form, and expected_related_slot_id across SingleSlot, RotateWrappingKey, and RetireWrappingKey plans.
 /// Arrange: stage plans for StoreWrappingKey (Bits256), LoadWrappingKey (Bits512), RotateWrappingKey (Bits512), and RetireWrappingKey (Bits256) over distinct origin and target slots with independent expected output form bundles.
 /// Act: evaluate all three projection methods on each CredentialStoreCallParams value.
@@ -252,7 +252,7 @@ fn call_params_projects_expected_forms_and_related_slots_across_plan_variants() 
     }
 } // call_params_projects_expected_forms_and_related_slots_across_plan_variants
 
-/// Covers: IW-04, CR-07, BRANCH-CALL-PAYLOAD-RECOVERY-AND-SECRET-SAFE-LIFECYCLE
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-PAYLOAD-RECOVERY-AND-SECRET-SAFE-LIFECYCLE
 /// Contract: CredentialStoreCallPayload formats secret-free Debug/Display output, moves any Fresh SingleUseWrapper into CredentialStoreUnconsumedInputs via into_unconsumed_inputs, and returns empty recovery for ResumeByKey.
 /// Arrange: a Fresh CredentialStoreCallPayload carrying a tagged 32-byte secret key, a Fresh payload with None key, a ResumeByKey payload, and a fourth Fresh payload for drop scrubbing.
 /// Act: format the first three payloads via Debug and Display, consume them via into_unconsumed_inputs(), and drop the fourth Fresh payload.
@@ -329,7 +329,7 @@ fn call_payload_formats_secret_free_and_recovers_unconsumed_inputs() {
     assert!(recovered_resume.is_empty());
 } // call_payload_formats_secret_free_and_recovers_unconsumed_inputs
 
-/// Covers: IW-04, CR-07, BRANCH-CALL-PAYLOAD-TEST-EQ-MATCH, BRANCH-CALL-PAYLOAD-TEST-EQ-MISMATCH
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-PAYLOAD-TEST-EQ-MATCH, BRANCH-CALL-PAYLOAD-TEST-EQ-MISMATCH
 /// Contract: CredentialStoreCallPayload PartialEq/Eq under test-support compares idempotency_key structurally and envelope in constant time, returning true for identical payloads and false on any field or secret-byte difference.
 /// Arrange: twin default Fresh payloads, twin ResumeByKey payloads, and six isolated single-field Fresh divergences across idempotency_key, envelope arm, PrincipalId, key presence, key form descriptor, and secret byte content.
 /// Act: compare equal pairs via == and divergent pairs via !=.
@@ -459,7 +459,7 @@ fn call_payload_test_eq_matches_identical_and_rejects_every_divergence() {
     }
 } // call_payload_test_eq_matches_identical_and_rejects_every_divergence
 
-/// Covers: IW-04, CR-07, BRANCH-CALL-OUTPUT-MISMATCH-ERROR-DISPLAY-AND-SOURCE
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-OUTPUT-MISMATCH-ERROR-DISPLAY-AND-SOURCE
 /// Contract: CredentialStoreCallOutputMismatchError formats every variant via canonical names or non-secret slot hex and returns None from Error::source.
 /// Arrange: all five variants of CredentialStoreCallOutputMismatchError.
 /// Act: format each variant via Display and inspect std::error::Error::source().

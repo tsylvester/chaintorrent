@@ -179,8 +179,6 @@ mod test_producer_contract;
 mod test_support_faults;
 #[cfg(test)]
 mod test_support_port;
-#[cfg(test)]
-mod test_tracing;
 
 pub use self::dispatch::call_credential_store;
 pub use self::interface::{

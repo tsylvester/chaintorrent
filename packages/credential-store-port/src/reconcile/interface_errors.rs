@@ -123,7 +123,7 @@ pub struct FencedCredentialStoreErrorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-04, CR-07, XA-03, BRANCH-ERROR-UNCONSUMED-INPUTS-RECOVERY
+/// // Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-ERROR-UNCONSUMED-INPUTS-RECOVERY
 /// // Contract: FencedCredentialStoreError::new clamps unconsumed_inputs_releasable to false on PreEffectFailure so unsettled single-use custody cannot be duplicated in memory.
 /// // Arrange: a PreEffectFailure CredentialStoreError carrying an unconsumed single-use wrapping key and unconsumed_inputs_releasable = true.
 /// // Act: construct FencedCredentialStoreError::new, inspect unconsumed_inputs_releasable() and has_releasable_unconsumed_inputs(), and consume via into_releasable_unconsumed_inputs().
@@ -187,7 +187,7 @@ pub struct FencedCredentialStoreError {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, IW-04, CR-07, BRANCH-ERROR-SIZE-UNDER-128-BYTES, BRANCH-ERROR-RECOVERY-CLASSIFICATION-MAPPING
+/// // Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-ERROR-SIZE-UNDER-128-BYTES, BRANCH-ERROR-RECOVERY-CLASSIFICATION-MAPPING
 /// // Contract: CredentialStoreReconcileError and CredentialStoreReconcileOutcomeValidationError stay strictly below 128 bytes and map pre-flight errors to InspectCallerPreconditions.
 /// // Arrange: CredentialStoreReconcileError::ZeroCallStartTimestamp and std::mem::size_of checks for both error enums.
 /// // Act: read both byte sizes and query recovery_classification(), requires_operator_escalation(), and is_durably_settled_failure().

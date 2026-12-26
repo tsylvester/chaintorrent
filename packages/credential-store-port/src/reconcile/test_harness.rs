@@ -1,9 +1,7 @@
-//! Deterministic ready-future poller, fixture builders, and `tracing` span/event capture harness for [`super`] unit tests.
+//! Deterministic ready-future poller and fixture builders for [`super`] unit tests.
 
 use std::collections::BTreeMap;
 use std::future::Future;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
 use std::task::{Context, Poll, Waker};
 
 use boundary_wrappers::idempotency_primitives::{
@@ -37,11 +35,6 @@ use idempotency_store_port::port::{
     SettledOutputSlotStatus, SettledStageReplay, StageLeaseRenewedResponse, StageResumeDecision,
     StageResumedOrReplayResponse,
 };
-use tracing::field::{Field, Visit};
-use tracing::level_filters::LevelFilter;
-use tracing::span::{Attributes, Id, Record};
-use tracing::subscriber::Interest;
-use tracing::{Event, Metadata, Subscriber};
 
 use crate::declaration::{
     CredentialStoreDeclaration, CredentialStoreIdentifier, CredentialStoreStagePlanParams,
@@ -364,144 +357,4 @@ pub(super) fn make_corrupted_settled_replay_response(
             })),
         },
     )))
-}
-
-#[derive(Clone, Debug, Default)]
-pub(super) struct CapturedTraceRecord {
-    pub(super) name: String,
-    pub(super) fields: BTreeMap<String, String>,
-}
-
-#[derive(Clone, Default)]
-pub(super) struct TraceCapture {
-    pub(super) spans: Arc<Mutex<Vec<CapturedTraceRecord>>>,
-    pub(super) events: Arc<Mutex<Vec<CapturedTraceRecord>>>,
-    next_id: Arc<AtomicU64>,
-}
-
-struct FieldRecorder {
-    fields: BTreeMap<String, String>,
-}
-
-impl Visit for FieldRecorder {
-    fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
-        self.fields
-            .insert(field.name().to_owned(), format!("{value:?}"));
-    }
-
-    fn record_str(&mut self, field: &Field, value: &str) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_owned());
-    }
-
-    fn record_u64(&mut self, field: &Field, value: u64) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_string());
-    }
-
-    fn record_bool(&mut self, field: &Field, value: bool) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_string());
-    }
-}
-
-struct IdleInterestSubscriber;
-
-impl Subscriber for IdleInterestSubscriber {
-    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
-        Interest::sometimes()
-    }
-
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        false
-    }
-
-    fn max_level_hint(&self) -> Option<LevelFilter> {
-        Some(LevelFilter::TRACE)
-    }
-
-    fn new_span(&self, _span: &Attributes<'_>) -> Id {
-        Id::from_u64(1)
-    }
-
-    fn record(&self, _span: &Id, _values: &Record<'_>) {}
-
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-
-    fn event(&self, _event: &Event<'_>) {}
-
-    fn enter(&self, _span: &Id) {}
-
-    fn exit(&self, _span: &Id) {}
-}
-
-fn ensure_idle_interest_subscriber() {
-    static IDLE_SUBSCRIBER: OnceLock<()> = OnceLock::new();
-    IDLE_SUBSCRIBER.get_or_init(|| {
-        let _ = tracing::subscriber::set_global_default(IdleInterestSubscriber);
-        tracing::callsite::rebuild_interest_cache();
-    });
-}
-
-pub(super) fn with_trace_capture(run: impl FnOnce()) -> TraceCapture {
-    ensure_idle_interest_subscriber();
-    let capture = TraceCapture::default();
-    tracing::subscriber::with_default(capture.clone(), || {
-        tracing::callsite::rebuild_interest_cache();
-        run();
-    });
-    capture
-}
-
-impl Subscriber for TraceCapture {
-    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
-        Interest::always()
-    }
-
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        true
-    }
-
-    fn max_level_hint(&self) -> Option<LevelFilter> {
-        Some(LevelFilter::TRACE)
-    }
-
-    fn new_span(&self, span: &Attributes<'_>) -> Id {
-        let mut recorder = FieldRecorder {
-            fields: BTreeMap::new(),
-        };
-        span.record(&mut recorder);
-        if let Ok(mut spans) = self.spans.lock() {
-            spans.push(CapturedTraceRecord {
-                name: span.metadata().name().to_owned(),
-                fields: recorder.fields,
-            });
-        }
-        let raw = self
-            .next_id
-            .fetch_add(1, Ordering::Relaxed)
-            .saturating_add(1);
-        Id::from_u64(raw)
-    }
-
-    fn record(&self, _span: &Id, _values: &Record<'_>) {}
-
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-
-    fn event(&self, event: &Event<'_>) {
-        let mut recorder = FieldRecorder {
-            fields: BTreeMap::new(),
-        };
-        event.record(&mut recorder);
-        if let Ok(mut events) = self.events.lock() {
-            events.push(CapturedTraceRecord {
-                name: event.metadata().name().to_owned(),
-                fields: recorder.fields,
-            });
-        }
-    }
-
-    fn enter(&self, _span: &Id) {}
-
-    fn exit(&self, _span: &Id) {}
 }

@@ -72,7 +72,7 @@ pub const MAX_CREDENTIAL_STORE_SUBSTITUTE_ERROR_BYTES: usize = 128_usize;
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-04, CR-07, BRANCH-CLOSED-SET-ORDER, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-TAG
+/// // Covers: IW-04@v2, CR-07@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-TAG
 /// // Contract: CredentialStoreSubstituteState::ALL orders all seven variants in strictly ascending Ord and tag 1..=7 with canonical snake-case spellings.
 /// // Arrange: all variants in CredentialStoreSubstituteState::ALL.
 /// // Act: inspect name() and tag() across ALL and verify BTreeSet iteration order.
@@ -127,7 +127,7 @@ pub enum CredentialStoreSubstituteState {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-04, CR-07, XA-03, BRANCH-CLOSED-SET-ORDER, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-TAG
+/// // Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-TAG
 /// // Contract: CredentialStorePortContractCheck::ALL orders all eight checks in strictly ascending Ord and tag 1..=8 with canonical snake-case spellings.
 /// // Arrange: all variants in CredentialStorePortContractCheck::ALL.
 /// // Act: inspect name() and tag() across ALL and verify BTreeSet iteration order.
@@ -179,7 +179,7 @@ pub enum CredentialStorePortContractCheck {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-04, CR-07, XA-03, BRANCH-SUBSTITUTE-ERROR-SIZE-UNDER-128-BYTES, BRANCH-ERROR-SOURCE-DELEGATION
+/// // Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-SUBSTITUTE-ERROR-SIZE-UNDER-128-BYTES, BRANCH-ERROR-SOURCE-DELEGATION
 /// // Contract: All four port_substitute error enums remain strictly below 128 bytes and delegate Error::source only on wrapped upstream variants.
 /// // Arrange: std::mem::size_of across all four error enums and CredentialStoreSubstituteSetupError::ZeroInitialTimestamp.
 /// // Act: inspect byte sizes and query std::error::Error::source() on ZeroInitialTimestamp.

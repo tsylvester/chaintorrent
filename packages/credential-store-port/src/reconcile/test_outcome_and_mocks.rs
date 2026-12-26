@@ -37,7 +37,7 @@ use super::mock::{
 };
 use super::test_harness::{ReconcileUnitTestReturn, poll_ready};
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-OUTCOME-NEW-INFALLIBLE
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-OUTCOME-NEW-INFALLIBLE
 /// Contract: CredentialStoreReconcileOutcome::new_single_slot and new_slot_transition seal settled_fencing_token from receipt_params, emit zero loaded secret key, and project or move all fields intact.
 /// Arrange: SingleSlotReconcileOutcomeParams (StoreWrappingKey) and SlotTransitionReconcileOutcomeParams (RotateWrappingKey with observed slot).
 /// Act: construct both outcomes, read all accessors, and consume both via into_output().
@@ -109,7 +109,7 @@ fn reconcile_outcome_infallible_constructors_project_and_move_fields() -> Reconc
     Ok(())
 } // reconcile_outcome_infallible_constructors_project_and_move_fields
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-OUTCOME-TRY-FROM-UNEXPECTED-LOADED-KEY, BRANCH-OUTCOME-TRY-FROM-NON-IRREVERSIBLE-OPERATION, BRANCH-OUTCOME-TRY-FROM-FENCING-TOKEN-MISMATCH, BRANCH-OUTCOME-TRY-FROM-VALID
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-OUTCOME-TRY-FROM-UNEXPECTED-LOADED-KEY, BRANCH-OUTCOME-TRY-FROM-NON-IRREVERSIBLE-OPERATION, BRANCH-OUTCOME-TRY-FROM-FENCING-TOKEN-MISMATCH, BRANCH-OUTCOME-TRY-FROM-VALID
 /// Contract: try_from_verified_output rejects loaded wrapping keys (zeroizing them), rejects non-irreversible receipts, rejects mismatched fencing tokens, and admits conforming irreversible outputs.
 /// Arrange: a LoadWrappingKey output carrying a SecretWrapper, a StoreWrappingKey output with mismatched fencing token, and a conforming StoreWrappingKey output.
 /// Act: invoke CredentialStoreReconcileOutcome::try_from_verified_output on each candidate.
@@ -212,7 +212,7 @@ fn reconcile_outcome_try_from_verified_output_enforces_all_invariants() -> Recon
     Ok(())
 } // reconcile_outcome_try_from_verified_output_enforces_all_invariants
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-OUTCOME-DEBUG-DISPLAY-AND-DROP-SECRET-SAFE, BRANCH-OUTCOME-TEST-EQ-MATCH, BRANCH-OUTCOME-TEST-EQ-MISMATCH
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-OUTCOME-DEBUG-DISPLAY-AND-DROP-SECRET-SAFE, BRANCH-OUTCOME-TEST-EQ-MATCH, BRANCH-OUTCOME-TEST-EQ-MISMATCH
 /// Contract: CredentialStoreReconcileOutcome and VerifiedOutputReconcileOutcomeParams render secret-free Debug/Display summaries and compare equal iff all fields and constant-time output match.
 /// Arrange: matching and differing pairs of CredentialStoreReconcileOutcome and VerifiedOutputReconcileOutcomeParams, plus a VerifiedOutputReconcileOutcomeParams carrying a SecretWrapper sentinel for Debug redaction check.
 /// Act: format Debug/Display and evaluate PartialEq::eq across matching and single-field-differing pairs.
@@ -332,7 +332,7 @@ fn reconcile_outcome_formatting_and_test_equality_match_and_mismatch() -> Reconc
     Ok(())
 } // reconcile_outcome_formatting_and_test_equality_match_and_mismatch
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-OUTCOME-NEW-INFALLIBLE, BRANCH-OUTCOME-TEST-EQ-MATCH
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-OUTCOME-NEW-INFALLIBLE, BRANCH-OUTCOME-TEST-EQ-MATCH
 /// Contract: All test-support builders produce valid default values and mock_reconcile_credential_store matches CredentialStoreReconcileFn returning the default valid outcome.
 /// Arrange: default invocations of every reconcile test-support builder and a function pointer typed as CredentialStoreReconcileFn.
 /// Act: invoke all builders and poll mock_reconcile_credential_store to completion.

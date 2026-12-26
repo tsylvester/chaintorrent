@@ -135,7 +135,7 @@ async fn execute_port_contract(
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-04, CR-07, XA-03, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
+/// // Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
 /// // Contract: run_credential_store_port_contract verifies all eight CredentialStorePortContractCheck suites against CredentialStoreSubstituteSubjectFactory and returns verified_check_count == 8.
 /// // Arrange: validated CredentialStoreSubstituteSubjectFactory wrapped in CredentialStorePortContractRunnerDeps with deterministic sample_count_per_form == 1.
 /// // Act: invoke run_credential_store_port_contract and poll the returned Send future to completion.

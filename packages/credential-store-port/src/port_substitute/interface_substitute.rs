@@ -86,7 +86,7 @@ pub struct CredentialStoreSubstituteFromFactoryParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-04, CR-07, XA-03, BRANCH-SETUP-VALID, BRANCH-SCOPE-HOLDER-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL
+/// // Covers: IW-04@v2, CR-07@v2, XA-03@v2, BRANCH-SETUP-VALID, BRANCH-SCOPE-HOLDER-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL
 /// // Contract: CredentialStorePortSubstitute initializes via try_new, derives a holder-scoped handle, transitions service state, advances both virtual clocks atomically, and reports a secret-free snapshot.
 /// // Arrange: valid CredentialStorePortSubstituteConstructorParams with a default holder scope.
 /// // Act: construct the substitute, derive a scoped handle, transition to KeychainLocked, advance virtual clock by 500ms, and inspect its snapshot.

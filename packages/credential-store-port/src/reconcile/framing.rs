@@ -1,4 +1,4 @@
-//! Non-secret data-only outcome-witness framing, observed-slot fact framing, store-output operation projection, and direct `tracing` telemetry helpers for [`super`].
+//! Non-secret data-only outcome-witness framing, observed-slot fact framing, and store-output operation projection helpers for [`super`].
 
 use boundary_wrappers::idempotency_primitives::{FencingToken, SettlementOutcomeRecordVersion};
 use idempotency_store_port::declaration::IdempotencyStoreOperationKind;
@@ -13,7 +13,6 @@ use crate::port::{
 };
 
 use super::interface::{
-    CredentialStoreReconcileError, CredentialStoreReconcileOutcome,
     OBSERVED_ABSENT_SLOT_FACT_BYTE_LENGTH, OBSERVED_OCCUPIED_SLOT_FACT_BYTE_LENGTH,
     SETTLED_SLOT_RECEIPT_WITNESS_BYTE_LENGTH,
 };
@@ -118,51 +117,4 @@ pub(super) fn encode_observed_slot_fact(
             bytes
         }
     }
-}
-
-pub(super) fn emit_lease_reclaimed_event(
-    configured_lease_duration_millis: u64,
-    previous_lapsed_fencing_token: FencingToken,
-    reclaimed_fencing_token: FencingToken,
-) {
-    tracing::info!(
-        governed_setting = "timing_policy.lease_duration_millis",
-        configured_lease_duration_millis,
-        previous_lapsed_fencing_token = previous_lapsed_fencing_token.sequence(),
-        reclaimed_fencing_token = reclaimed_fencing_token.sequence(),
-        "reclaimed lapsed credential-store stage lease"
-    );
-}
-
-pub(super) fn emit_ok_outcome_event(
-    outcome: &CredentialStoreReconcileOutcome,
-    duration_millis: u64,
-) {
-    let receipt = outcome.slot_receipt();
-    tracing::info!(
-        outcome = "ok",
-        duration_millis,
-        resolution = outcome.resolution().name(),
-        member_identifier = receipt.member_identifier().name(),
-        operation_kind = receipt.operation_kind().name(),
-        wrapping_key_width = receipt.wrapping_key_width().name(),
-        resulting_slot_state = receipt.resulting_slot_state().name(),
-        settled_fencing_token = outcome.settled_fencing_token().sequence(),
-        "credential-store reconciliation succeeded"
-    );
-}
-
-pub(super) fn emit_error_outcome_event(
-    error: &CredentialStoreReconcileError,
-    duration_millis: u64,
-) {
-    let recovery = error.recovery_classification();
-    tracing::warn!(
-        outcome = "error",
-        duration_millis,
-        recovery_classification = recovery.name(),
-        requires_operator_escalation = recovery.requires_operator_escalation(),
-        is_durably_settled_failure = recovery.is_durably_settled_failure(),
-        "credential-store reconciliation failed"
-    );
 }

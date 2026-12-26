@@ -1,8 +1,7 @@
-//! [`ICredentialStorePort`] implementation on [`CredentialStorePortSubstitute`] delegating intake, `LoadWrappingKey`, `CallerFencedLease`, and `AdapterManagedLease` with direct `tracing` spans.
+//! [`ICredentialStorePort`] implementation on [`CredentialStorePortSubstitute`] delegating intake, `LoadWrappingKey`, `CallerFencedLease`, and `AdapterManagedLease`.
 
 use boundary_wrappers::single_use_wrapper::ReceiptInspectionParams;
 use protocol_products::deployment_identity::PrincipalIdReceiptParams;
-use tracing::{Instrument, info_span};
 
 use crate::acceptance::{
     CredentialStoreAcceptanceDeps, CredentialStoreAcceptanceParams,
@@ -25,8 +24,7 @@ use super::interface::{CredentialStorePortSubstitute, CredentialStoreSubstituteM
 use super::interface_contract::InternalPortInvokeReturn;
 use super::port_intake::{
     check_outer_pre_custody_state, execute_caller_fenced, execute_inspect_slot_sync,
-    execute_load_wrapping_key, inspect_operation_kind_for_scope,
-    map_acceptance_refusal_to_port_error,
+    execute_load_wrapping_key, map_acceptance_refusal_to_port_error,
 };
 
 async fn execute_invoke(
@@ -250,91 +248,17 @@ async fn execute_invoke(
     }
 }
 
-fn refusal_detail_label(err: &CredentialStoreError) -> &'static str {
-    match err.refusal_detail() {
-        Some(detail) => match detail {
-            crate::error::CredentialStoreRefusalDetail::ReceiptFormRefusal { .. } => {
-                "receipt_form_refusal"
-            }
-            crate::error::CredentialStoreRefusalDetail::UnselectedIdentifier { .. } => {
-                "unselected_identifier"
-            }
-            crate::error::CredentialStoreRefusalDetail::LiveLeaseConflict => "live_lease_conflict",
-            crate::error::CredentialStoreRefusalDetail::KeyPayloadMismatch => {
-                "key_payload_mismatch"
-            }
-            crate::error::CredentialStoreRefusalDetail::AlreadyClaimedSingleUseOutput => {
-                "already_claimed_single_use_output"
-            }
-            crate::error::CredentialStoreRefusalDetail::ReplayedFailure { .. } => {
-                "replayed_failure"
-            }
-        },
-        None => "member_source",
-    }
-}
-
 impl ICredentialStorePort for CredentialStorePortSubstitute {
     fn invoke<'a>(
         &'a self,
         params: CredentialStorePortParams,
         payload: CredentialStorePortPayload,
     ) -> CredentialStoreCallFuture<'a> {
-        let member_identifier = self.declaration.identifier();
-        let operation_kind = params.stage_plan_params.operation_kind();
-        let expected_width = params.stage_plan_params.expected_width();
-        let run_key_scope = payload.idempotency_key.execution_scope_kind().name();
-        let run_key_issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis();
-        let started_unix_millis = lock_state(&self.shared_state).current_unix_millis;
-        let span = info_span!(
-            "credential_store_substitute_invoke",
-            run_key_scope,
-            run_key_issued_at_unix_millis,
-            stage_id = operation_kind.name(),
-            member_identifier = member_identifier.name(),
-            operation_kind = operation_kind.name(),
-            wrapping_key_width = expected_width.name(),
-        );
-        Box::pin(
-            async move {
-                let res = execute_invoke(self, params, payload)
-                    .await
-                    .map_err(|err| *err);
-                let finished_unix_millis = lock_state(&self.shared_state).current_unix_millis;
-                let duration_millis = finished_unix_millis.saturating_sub(started_unix_millis);
-                match &res {
-                    Ok(output) => {
-                        tracing::info!(
-                            outcome = "ok",
-                            duration_millis,
-                            member_identifier = member_identifier.name(),
-                            operation_kind = operation_kind.name(),
-                            wrapping_key_width = expected_width.name(),
-                            resulting_slot_state =
-                                output.slot_receipt().resulting_slot_state().name(),
-                            settled_fencing_token = output
-                                .slot_receipt()
-                                .settled_fencing_token()
-                                .map_or(0_u64, |token| token.sequence()),
-                            "credential-store substitute invoke completed"
-                        );
-                    }
-                    Err(err) => {
-                        tracing::warn!(
-                            outcome = "error",
-                            duration_millis,
-                            member_identifier = member_identifier.name(),
-                            operation_kind = operation_kind.name(),
-                            disposition = err.disposition().name(),
-                            refusal_detail = refusal_detail_label(err),
-                            "credential-store substitute invoke failed"
-                        );
-                    }
-                }
-                res
-            }
-            .instrument(span),
-        )
+        Box::pin(async move {
+            execute_invoke(self, params, payload)
+                .await
+                .map_err(|err| *err)
+        })
     }
 
     fn inspect_slot<'a>(
@@ -342,36 +266,7 @@ impl ICredentialStorePort for CredentialStorePortSubstitute {
         params: CredentialStoreSlotInspectParams,
         payload: CredentialStoreSlotInspectPayload,
     ) -> CredentialStoreSlotInspectFuture<'a> {
-        let member_identifier = self.declaration.identifier();
-        let operation_kind =
-            inspect_operation_kind_for_scope(payload.idempotency_key.execution_scope_kind());
-        let run_key_scope = payload.idempotency_key.execution_scope_kind().name();
-        let run_key_issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis();
-        let span = info_span!(
-            "credential_store_substitute_inspect_slot",
-            run_key_scope,
-            run_key_issued_at_unix_millis,
-            stage_id = operation_kind.name(),
-            member_identifier = member_identifier.name(),
-            operation_kind = operation_kind.name(),
-            expected_width = params.expected_width.name(),
-        );
-        let result = {
-            let _entered = span.enter();
-            let res = execute_inspect_slot_sync(self, params, payload).map_err(|err| *err);
-            if let Err(ref err) = res {
-                tracing::warn!(
-                    outcome = "error",
-                    duration_millis = 0_u64,
-                    member_identifier = member_identifier.name(),
-                    operation_kind = operation_kind.name(),
-                    disposition = err.disposition().name(),
-                    refusal_detail = refusal_detail_label(err),
-                    "credential-store substitute inspect_slot failed"
-                );
-            }
-            res
-        };
+        let result = execute_inspect_slot_sync(self, params, payload).map_err(|err| *err);
         Box::pin(std::future::ready(result))
     }
 }

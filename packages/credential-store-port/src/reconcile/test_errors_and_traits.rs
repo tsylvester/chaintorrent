@@ -49,7 +49,7 @@ use super::mock::{
 };
 use super::test_harness::{ReconcileUnitTestReturn, make_wrapping_key_single_use};
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-ERROR-SIZE-UNDER-128-BYTES
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-ERROR-SIZE-UNDER-128-BYTES
 /// Contract: std::mem::size_of::<CredentialStoreReconcileError>() and std::mem::size_of::<CredentialStoreReconcileOutcomeValidationError>() are strictly less than MAX_CREDENTIAL_STORE_RECONCILE_ERROR_BYTES (128).
 /// Arrange: both error enum types and MAX_CREDENTIAL_STORE_RECONCILE_ERROR_BYTES.
 /// Act: evaluate std::mem::size_of for both types.
@@ -69,7 +69,7 @@ fn reconcile_error_and_outcome_validation_error_stay_strictly_under_128_bytes() 
     assert!(validation_size < ceiling);
 } // reconcile_error_and_outcome_validation_error_stay_strictly_under_128_bytes
 
-/// Covers: XA-03, IW-04, BRANCH-ERROR-RECOVERY-CLASSIFICATION-MAPPING
+/// Covers: XA-03@v2, IW-04@v2, BRANCH-ERROR-RECOVERY-CLASSIFICATION-MAPPING
 /// Contract: recovery_classification(), requires_operator_escalation(), and is_durably_settled_failure() map every CredentialStoreReconcileError variant and inner IdempotencyStore/CredentialStore disposition and refusal kind deterministically.
 /// Arrange: representative errors spanning all four recovery classifications across pre-flight, acceptance, store refusals/member errors, keystore errors, conflicts, and integrity/custody/output failures.
 /// Act: evaluate recovery_classification(), requires_operator_escalation(), and is_durably_settled_failure() on each error.
@@ -352,7 +352,7 @@ fn error_recovery_classification_maps_every_variant_and_inner_disposition() {
     }
 } // error_recovery_classification_maps_every_variant_and_inner_disposition
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-ERROR-UPSTREAM-BORROWS-AND-OPAQUE-DOWNCAST
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-ERROR-UPSTREAM-BORROWS-AND-OPAQUE-DOWNCAST
 /// Contract: CredentialStoreReconcileError exposes borrowed upstream errors, downcasts opaque store and keystore member sources, and surfaces exact std::error::Error::source arms.
 /// Arrange: Acceptance, IdempotencyStore(MemberSource), CredentialStore(MemberSource), OutcomeRecordAssembly, CustodiedWrapperConformance(ReceiptInspection vs UnexpectedSlotIndex), EmittedOutputVerification(SlotFormConformance vs MemberIdentifierDisagreement), and ZeroCallStartTimestamp.
 /// Act: query acceptance_refusal, idempotency_store_error, credential_store_error, downcast_idempotency_member_source, downcast_credential_store_member_source, and Error::source.
@@ -463,7 +463,7 @@ fn error_upstream_borrows_opaque_downcast_and_source_chain_match_contract() {
     assert!(err_local.credential_store_error().is_none());
 } // error_upstream_borrows_opaque_downcast_and_source_chain_match_contract
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-ERROR-UNCONSUMED-INPUTS-RECOVERY, BRANCH-ERROR-DEBUG-DISPLAY-AND-DROP-SECRET-FREE, BRANCH-ERROR-TEST-OUTER-EQ-MATCH-AND-MISMATCH
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-ERROR-UNCONSUMED-INPUTS-RECOVERY, BRANCH-ERROR-DEBUG-DISPLAY-AND-DROP-SECRET-FREE, BRANCH-ERROR-TEST-OUTER-EQ-MATCH-AND-MISMATCH
 /// Contract: Unconsumed inputs move out solely on releasable ValueRefusal CredentialStore errors, Debug/Display omit secret bytes and include recovery classification, and outer PartialEq compares variants, contexts, releasability, and unconsumed wrappers while ignoring opaque member source internals.
 /// Arrange: releasable ValueRefusal CredentialStore errors (matching and differing wrapper bytes/releasability), unsettled PreEffectFailure error carrying a secret sentinel, and non-CredentialStore error variants.
 /// Act: format Debug/Display, compare pairs via PartialEq, query FencedCredentialStoreError::source, and extract via into_unconsumed_inputs().

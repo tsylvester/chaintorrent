@@ -1,18 +1,15 @@
-//! Sole production `credential-store-port` family call entrypoint enforcing member selection, execution-scope and envelope compatibility, `Fresh` slot-form checks, `AdapterManagedLease` binding, post-invoke slot-form and receipt-attribution conformance, pre-effect single-use move recovery, and secret-free `tracing` instrumentation (`IW-04`, `CR-07`).
+//! Sole production `credential-store-port` family call entrypoint enforcing member selection, execution-scope and envelope compatibility, `Fresh` slot-form checks, `AdapterManagedLease` binding, post-invoke slot-form and receipt-attribution conformance, and pre-effect single-use move recovery (`IW-04@v2`, `CR-07@v2`).
 
-use std::fmt::{Display, Formatter};
-
-use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
 use protocol_products::deployment_identity::PrincipalId;
 
 use crate::declaration::{
     CredentialStoreIdentifier, CredentialStoreOperationKind, WrappingKeySlotId,
 };
 use crate::error::{
-    CredentialStoreError, CredentialStoreReceiptFormMismatch, CredentialStoreRefusalDetail,
-    CredentialStoreUnconsumedInputs, PostCustodyCredentialStoreDisposition,
-    PostCustodyMemberErrorParams, PreEffectCredentialStoreDisposition,
-    PreEffectCredentialStoreRefusalDetail, PreEffectMemberErrorParams, PreEffectRefusalErrorParams,
+    CredentialStoreError, CredentialStoreReceiptFormMismatch, CredentialStoreUnconsumedInputs,
+    PostCustodyCredentialStoreDisposition, PostCustodyMemberErrorParams,
+    PreEffectCredentialStoreDisposition, PreEffectCredentialStoreRefusalDetail,
+    PreEffectMemberErrorParams, PreEffectRefusalErrorParams,
 };
 use crate::port::{
     CredentialStoreCallFuture, CredentialStoreInvocationEnvelope,
@@ -24,40 +21,6 @@ use super::interface::{
     CredentialStoreCallDeps, CredentialStoreCallOutputMismatchError, CredentialStoreCallParams,
     CredentialStoreCallPayload,
 };
-
-struct LowerHexBytes<'a>(&'a [u8]);
-
-impl Display for LowerHexBytes<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        f.write_str("0x")?;
-        for byte in self.0 {
-            write!(f, "{byte:02x}")?;
-        }
-        Ok(())
-    }
-}
-
-struct OptionalRefusalDetailDisplay<'a>(Option<&'a CredentialStoreRefusalDetail>);
-
-impl Display for OptionalRefusalDetailDisplay<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        match self.0 {
-            Some(detail) => Display::fmt(detail, f),
-            None => f.write_str("none"),
-        }
-    }
-}
-
-struct OptionalSecretFormDisplay(Option<SecretFormDescriptor>);
-
-impl Display for OptionalSecretFormDisplay {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        match self.0 {
-            Some(form) => Display::fmt(&form, f),
-            None => f.write_str("none"),
-        }
-    }
-}
 
 struct ExpectedReceiptAttribution {
     identifier: CredentialStoreIdentifier,
@@ -105,42 +68,6 @@ fn check_receipt_attribution(
     None
 }
 
-fn emit_error_event(span: &tracing::Span, error: &CredentialStoreError, stage: &'static str) {
-    let disposition = error.disposition().name();
-    let refusal_detail_kind = error
-        .refusal_detail()
-        .map_or("none", CredentialStoreRefusalDetail::kind_name);
-    let refusal_detail = OptionalRefusalDetailDisplay(error.refusal_detail());
-    let recovery_action = error.recovery_action().name();
-    let has_unconsumed_inputs = error.has_unconsumed_inputs();
-    span.in_scope(|| {
-        tracing::error!(
-            stage,
-            disposition,
-            refusal_detail_kind,
-            refusal_detail = %refusal_detail,
-            recovery_action,
-            has_unconsumed_inputs,
-            "credential_store_port family call failed"
-        );
-    });
-}
-
-fn emit_success_event(span: &tracing::Span, output: &CredentialStoreOutput) {
-    let receipt = output.slot_receipt();
-    let resulting_slot_state = receipt.resulting_slot_state().name();
-    let outcome_custody_mode = receipt.outcome_custody_mode().name();
-    let loaded_wrapping_key_form = OptionalSecretFormDisplay(output.loaded_wrapping_key_form());
-    span.in_scope(|| {
-        tracing::info!(
-            resulting_slot_state,
-            outcome_custody_mode,
-            loaded_wrapping_key_form = %loaded_wrapping_key_form,
-            "credential_store_port family call completed"
-        );
-    });
-}
-
 fn wrap_post_invoke_member_source<E>(
     performs_irreversible_effect: bool,
     operation_kind: CredentialStoreOperationKind,
@@ -169,7 +96,6 @@ where
 }
 
 fn post_verify_output(
-    span: &tracing::Span,
     output: CredentialStoreOutput,
     expected_forms: crate::declaration::CredentialStoreOutputSlotForms,
     expected_attribution: &ExpectedReceiptAttribution,
@@ -195,7 +121,6 @@ fn post_verify_output(
                 validation_error,
             ),
         };
-        emit_error_event(span, &error, "output_slot_forms");
         return Err(Box::new(error));
     }
 
@@ -207,20 +132,18 @@ fn post_verify_output(
             expected_attribution.identifier,
             attribution_error,
         );
-        emit_error_event(span, &error, "output_receipt_attribution");
         return Err(Box::new(error));
     }
 
-    emit_success_event(span, &output);
     Ok(output)
 }
 
-/// Sole production family call entrypoint into `credential-store-port` supporting `Fresh` and `ResumeByKey` envelopes (`IW-04`, `CR-07`).
+/// Sole production family call entrypoint into `credential-store-port` supporting `Fresh` and `ResumeByKey` envelopes (`IW-04@v2`, `CR-07@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-04, CR-07, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-FRESH-SUCCESS
+/// // Covers: IW-04@v2, CR-07@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2, BRANCH-CALL-FRESH-SUCCESS@v2
 /// // Contract: call_credential_store refuses unregistered members with PreEffectFailure UnselectedIdentifier preserving SingleUseWrapper custody, and dispatches registered members under AdapterManagedLease returning verified CredentialStoreOutput unwrapped.
 /// // Arrange: an empty CredentialStoreCallDeps, a registered minimal MacosKeychain ICredentialStorePort, a StoreWrappingKey call params bundle, and two Fresh payloads carrying 256-bit wrapping keys.
 /// // Act: poll call_credential_store against empty deps and against registered deps.
@@ -437,32 +360,18 @@ pub fn call_credential_store<'a>(
         let operation_kind = params.plan_params.operation_kind();
         let plan_execution_scope = params.plan_params.execution_scope();
         let envelope_kind = payload.envelope.kind();
-        let expected_width = params.plan_params.expected_width();
-
-        let run_key = LowerHexBytes(payload.idempotency_key.correlation_id());
-        let stage_id = LowerHexBytes(payload.idempotency_key.stage_identity_digest());
-        let span = tracing::info_span!(
-            "credential_store_port.call",
-            run_key = %run_key,
-            stage_id = %stage_id,
-            member = expected_identifier.name(),
-            operation = operation_kind.name(),
-            execution_scope = plan_execution_scope.name(),
-            envelope_kind = envelope_kind.name(),
-            expected_width = expected_width.name(),
-        );
 
         let Some(member) = deps.members.get(&expected_identifier) else {
-            let error = CredentialStoreError::new_pre_effect_refusal(PreEffectRefusalErrorParams {
-                disposition: PreEffectCredentialStoreDisposition::PreEffectFailure,
-                operation_kind,
-                detail: PreEffectCredentialStoreRefusalDetail::UnselectedIdentifier {
-                    identifier: expected_identifier,
+            return Err(CredentialStoreError::new_pre_effect_refusal(
+                PreEffectRefusalErrorParams {
+                    disposition: PreEffectCredentialStoreDisposition::PreEffectFailure,
+                    operation_kind,
+                    detail: PreEffectCredentialStoreRefusalDetail::UnselectedIdentifier {
+                        identifier: expected_identifier,
+                    },
+                    unconsumed_inputs: payload.into_unconsumed_inputs(),
                 },
-                unconsumed_inputs: payload.into_unconsumed_inputs(),
-            });
-            emit_error_event(&span, &error, "member_selection");
-            return Err(error);
+            ));
         };
 
         let key_scope = payload.idempotency_key.execution_scope_kind();
@@ -472,14 +381,14 @@ pub fn call_credential_store<'a>(
             || (!performs_irreversible_effect
                 && envelope_kind == CredentialStoreInvocationEnvelopeKind::ResumeByKey);
         if scope_or_resume_invalid {
-            let error = CredentialStoreError::new_pre_effect_refusal(PreEffectRefusalErrorParams {
-                disposition: PreEffectCredentialStoreDisposition::ValueRefusal,
-                operation_kind,
-                detail: PreEffectCredentialStoreRefusalDetail::KeyPayloadMismatch,
-                unconsumed_inputs: payload.into_unconsumed_inputs(),
-            });
-            emit_error_event(&span, &error, "execution_scope_and_envelope");
-            return Err(error);
+            return Err(CredentialStoreError::new_pre_effect_refusal(
+                PreEffectRefusalErrorParams {
+                    disposition: PreEffectCredentialStoreDisposition::ValueRefusal,
+                    operation_kind,
+                    detail: PreEffectCredentialStoreRefusalDetail::KeyPayloadMismatch,
+                    unconsumed_inputs: payload.into_unconsumed_inputs(),
+                },
+            ));
         }
 
         let expected_principal_form = params.plan_params.holder_principal().form_descriptor();
@@ -488,8 +397,8 @@ pub fn call_credential_store<'a>(
         if let CredentialStoreInvocationEnvelope::Fresh(ref input) = payload.envelope {
             let received_principal_form = input.holder_principal_form();
             if received_principal_form != expected_principal_form {
-                let error =
-                    CredentialStoreError::new_pre_effect_refusal(PreEffectRefusalErrorParams {
+                return Err(CredentialStoreError::new_pre_effect_refusal(
+                    PreEffectRefusalErrorParams {
                         disposition: PreEffectCredentialStoreDisposition::ValueRefusal,
                         operation_kind,
                         detail: PreEffectCredentialStoreRefusalDetail::ReceiptFormRefusal {
@@ -498,15 +407,14 @@ pub fn call_credential_store<'a>(
                             },
                         },
                         unconsumed_inputs: payload.into_unconsumed_inputs(),
-                    });
-                emit_error_event(&span, &error, "fresh_holder_principal_form");
-                return Err(error);
+                    },
+                ));
             }
 
             let received_single_use_form = input.single_use_wrapping_key_form();
             if received_single_use_form != expected_single_use_form {
-                let error =
-                    CredentialStoreError::new_pre_effect_refusal(PreEffectRefusalErrorParams {
+                return Err(CredentialStoreError::new_pre_effect_refusal(
+                    PreEffectRefusalErrorParams {
                         disposition: PreEffectCredentialStoreDisposition::ValueRefusal,
                         operation_kind,
                         detail: PreEffectCredentialStoreRefusalDetail::ReceiptFormRefusal {
@@ -517,9 +425,8 @@ pub fn call_credential_store<'a>(
                                 },
                         },
                         unconsumed_inputs: payload.into_unconsumed_inputs(),
-                    });
-                emit_error_event(&span, &error, "fresh_single_use_wrapping_key_form");
-                return Err(error);
+                    },
+                ));
             }
         }
 
@@ -532,7 +439,7 @@ pub fn call_credential_store<'a>(
             related_slot_id: params.expected_related_slot_id(),
         };
 
-        let invoke_result = member
+        let output = member
             .invoke(
                 CredentialStorePortParams {
                     stage_plan_params: params.plan_params,
@@ -543,18 +450,9 @@ pub fn call_credential_store<'a>(
                     envelope: payload.envelope,
                 },
             )
-            .await;
-
-        let output = match invoke_result {
-            Ok(output) => output,
-            Err(error) => {
-                emit_error_event(&span, &error, "member_invoke");
-                return Err(error);
-            }
-        };
+            .await?;
 
         post_verify_output(
-            &span,
             output,
             expected_forms,
             &expected_attribution,

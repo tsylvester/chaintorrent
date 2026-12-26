@@ -37,7 +37,7 @@ use super::{
     build_credential_store_producer_contract_payload, run_credential_store_producer_contract,
 };
 
-/// Covers: IW-04, CR-07, BRANCH-PRODUCER-CONTRACT-INVALID-PARAMS-OR-MISSING-SEED-SLOT
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-PRODUCER-CONTRACT-INVALID-PARAMS-OR-MISSING-SEED-SLOT
 /// Contract: run_credential_store_producer_contract refuses sample counts outside 1..=64 with SampleCountOutOfBounds and refuses read-only LoadWrappingKey declarations lacking a pre-seeded active slot for any accepted width with MissingPreSeededActiveSlotForReadOnlyLoad.
 /// Arrange: sample counts 0 and 65 on a cohesive declaration, plus a read-only LoadWrappingKey declaration over Bits256 and Bits512 given an empty pre_seeded_active_slots map.
 /// Act: invoke run_credential_store_producer_contract for all three invalid configurations.
@@ -136,7 +136,7 @@ fn producer_contract_refuses_out_of_bounds_sample_count_and_missing_read_only_se
     assert!(port.observed_lease_authorities().is_empty());
 } // producer_contract_refuses_out_of_bounds_sample_count_and_missing_read_only_seed_slot
 
-/// Covers: IW-04, CR-07, BRANCH-PRODUCER-CONTRACT-VIOLATION
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-PRODUCER-CONTRACT-VIOLATION
 /// Contract: run_credential_store_producer_contract detects call failures and corrupted loaded wrapping-key round-trips, returning the exact whole CredentialStoreProducerContractError.
 /// Arrange: (1) empty deps missing the declared member, and (2) a registered member configured with CorruptLoadedWrappingKeyBytes.
 /// Act: invoke run_credential_store_producer_contract against both faulty setups.
@@ -224,7 +224,7 @@ fn producer_contract_reports_call_failure_and_corrupted_load_round_trip() {
     );
 } // producer_contract_reports_call_failure_and_corrupted_load_round_trip
 
-/// Covers: IW-04, CR-07, BRANCH-PRODUCER-CONTRACT-SUCCESS
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-PRODUCER-CONTRACT-SUCCESS
 /// Contract: run_credential_store_producer_contract verifies complete Store/Finalize/Load, Store/Compensate, Rotate/Compensate, and Rotate/Finalize/Retire lifecycles across multi-principal cohesive declarations and read-only pre-seeded LoadWrappingKey declarations.
 /// Arrange: (1) a cohesive MacosKeychain declaration covering both EvmBytes20 and ProtocolBytes64 principals and both Bits256 and Bits512 widths, and (2) a narrow read-only LoadWrappingKey WindowsDpapi declaration with pre-seeded active slots.
 /// Act: run run_credential_store_producer_contract against conformant stateful ports for both declarations.

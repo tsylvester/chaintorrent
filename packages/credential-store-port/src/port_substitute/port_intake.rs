@@ -34,7 +34,7 @@ use super::slot_mutations::{
     apply_irreversible_slot_mutation, build_irreversible_output, observe_slot_under_state,
 };
 
-pub(super) const fn inspect_operation_kind_for_scope(
+const fn inspect_operation_kind_for_scope(
     scope: ExecutionIdempotencyScopeKind,
 ) -> CredentialStoreOperationKind {
     match scope {
@@ -258,7 +258,7 @@ pub(super) fn execute_inspect_slot_sync(
         ));
     }
 
-    let (active_state, observation) = {
+    let observation = {
         let guard = lock_state(&substitute.shared_state);
         if let Some((disposition, source)) =
             check_outer_pre_custody_state(guard.active_state, operation_kind)
@@ -271,20 +271,9 @@ pub(super) fn execute_inspect_slot_sync(
                 CredentialStoreUnconsumedInputs::empty(),
             ));
         }
-        (
-            guard.active_state,
-            observe_slot_under_state(&guard, &params.holder_principal, params.target_slot_id),
-        )
+        observe_slot_under_state(&guard, &params.holder_principal, params.target_slot_id)
     };
 
-    tracing::info!(
-        outcome = "ok",
-        duration_millis = 0_u64,
-        member_identifier = member_identifier.name(),
-        operation_kind = operation_kind.name(),
-        active_state = active_state.name(),
-        "credential-store substitute inspect_slot completed"
-    );
     Ok(CredentialStoreSlotInspection::new(
         CredentialStoreSlotInspectionParams {
             member_identifier,

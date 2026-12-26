@@ -28,7 +28,7 @@ use crate::port::{
     CredentialStorePortValidationError, CredentialStoreSlotInspection,
 };
 
-use super::framing_and_telemetry::{
+use super::framing::{
     encode_observed_slot_fact, encode_settled_slot_receipt_witness, store_output_operation_kind,
 };
 use super::interface::{
@@ -36,10 +36,10 @@ use super::interface::{
     CredentialStoreReconcileDeps, CredentialStoreReconcileError, CredentialStoreReconcileOutcome,
     CredentialStoreReconcileOutcomeValidationError, CredentialStoreReconcileParams,
     CredentialStoreReconcilePayload, CredentialStoreReconcileResolution,
-    EmittedOutputVerificationContext, ExpectedPublicOutputSlotAndForm, FencedCredentialStoreError,
-    FencedCredentialStoreErrorParams, InternalSettledObservedFactReturn,
-    InternalSettledStageResponseReturn, PreflightContext, SettledObservedFactPair,
-    TimedReconcileExecution, VerifiedOutputReconcileOutcomeParams,
+    CredentialStoreReconcileReturn, EmittedOutputVerificationContext,
+    ExpectedPublicOutputSlotAndForm, FencedCredentialStoreError, FencedCredentialStoreErrorParams,
+    InternalSettledObservedFactReturn, InternalSettledStageResponseReturn, PreflightContext,
+    SettledObservedFactPair, VerifiedOutputReconcileOutcomeParams,
 };
 use super::validation_and_settlement::{
     expected_public_output_slot_and_form, extract_validated_custodied_key, verify_emitted_output,
@@ -265,12 +265,11 @@ pub(super) struct ReexecutePreEffectContext<'a> {
     pub(super) resumed: Box<ResumedInFlightStage>,
     pub(super) inspection: CredentialStoreSlotInspection,
     pub(super) custody_slots: Vec<SingleUseCustodySlot>,
-    pub(super) grant_duration: u64,
 }
 
 pub(super) async fn reexecute_pre_effect(
     ctx: ReexecutePreEffectContext<'_>,
-) -> TimedReconcileExecution {
+) -> CredentialStoreReconcileReturn {
     let ReexecutePreEffectContext {
         deps,
         params,
@@ -279,21 +278,12 @@ pub(super) async fn reexecute_pre_effect(
         resumed,
         inspection,
         custody_slots,
-        grant_duration,
     } = ctx;
     let operation_kind = params.stage_plan_params.operation_kind();
     let expected_width = params.stage_plan_params.expected_width();
 
     let single_use_wrapping_key =
-        match extract_validated_custodied_key(operation_kind, expected_width, custody_slots) {
-            Ok(key) => key,
-            Err(err) => {
-                return TimedReconcileExecution {
-                    result: Err(err),
-                    duration_millis: grant_duration,
-                };
-            }
-        };
+        extract_validated_custodied_key(operation_kind, expected_width, custody_slots)?;
     let invoke_result = preflight
         .member
         .port
@@ -340,38 +330,26 @@ pub(super) async fn reexecute_pre_effect(
                     Ok(SettledObservedFactPair {
                         settled_response, ..
                     }) => {
-                        let settled_duration = settled_response
-                            .settled_at_unix_millis
-                            .saturating_sub(payload.call_started_at_unix_millis);
                         drop(settled_response);
-                        return TimedReconcileExecution {
-                            result: Err(CredentialStoreReconcileError::CredentialStore(Box::new(
-                                FencedCredentialStoreError::new(FencedCredentialStoreErrorParams {
-                                    error: port_error,
-                                    unconsumed_inputs_releasable: true,
-                                }),
-                            ))),
-                            duration_millis: settled_duration,
-                        };
+                        return Err(CredentialStoreReconcileError::CredentialStore(Box::new(
+                            FencedCredentialStoreError::new(FencedCredentialStoreErrorParams {
+                                error: port_error,
+                                unconsumed_inputs_releasable: true,
+                            }),
+                        )));
                     }
                     Err(settle_err) => {
                         drop(port_error);
-                        return TimedReconcileExecution {
-                            result: Err(settle_err),
-                            duration_millis: grant_duration,
-                        };
+                        return Err(settle_err);
                     }
                 }
             }
-            return TimedReconcileExecution {
-                result: Err(CredentialStoreReconcileError::CredentialStore(Box::new(
-                    FencedCredentialStoreError::new(FencedCredentialStoreErrorParams {
-                        error: port_error,
-                        unconsumed_inputs_releasable: false,
-                    }),
-                ))),
-                duration_millis: grant_duration,
-            };
+            return Err(CredentialStoreReconcileError::CredentialStore(Box::new(
+                FencedCredentialStoreError::new(FencedCredentialStoreErrorParams {
+                    error: port_error,
+                    unconsumed_inputs_releasable: false,
+                }),
+            )));
         }
     };
 
@@ -382,10 +360,7 @@ pub(super) async fn reexecute_pre_effect(
         &output,
     ) {
         drop(output);
-        return TimedReconcileExecution {
-            result: Err(err),
-            duration_millis: grant_duration,
-        };
+        return Err(err);
     }
 
     let witness_bytes = encode_settled_slot_receipt_witness(
@@ -398,16 +373,10 @@ pub(super) async fn reexecute_pre_effect(
             Ok(settled) => settled,
             Err(err) => {
                 drop(output);
-                return TimedReconcileExecution {
-                    result: Err(err),
-                    duration_millis: grant_duration,
-                };
+                return Err(err);
             }
         };
-    let settled_duration = settled
-        .settled_at_unix_millis
-        .saturating_sub(payload.call_started_at_unix_millis);
-    let outcome = match CredentialStoreReconcileOutcome::try_from_verified_output(
+    CredentialStoreReconcileOutcome::try_from_verified_output(
         VerifiedOutputReconcileOutcomeParams {
             resolution: CredentialStoreReconcileResolution::ReexecutedOnKeystore,
             output,
@@ -415,46 +384,37 @@ pub(super) async fn reexecute_pre_effect(
             retention_expires_at_unix_millis: settled.retention_expires_at_unix_millis,
             observed_slot: inspection.observation().observed_slot().copied(),
         },
-    ) {
-        Ok(outcome) => outcome,
-        Err(validation_err) => {
-            let violation = match validation_err {
-                CredentialStoreReconcileOutcomeValidationError::UnexpectedLoadedWrappingKey {
-                    received_form,
-                } => CredentialStoreEmittedOutputViolation::SlotFormConformance(
-                    CredentialStorePortValidationError::LoadedWrappingKeyFormMismatch {
-                        expected_form: None,
-                        received_form: Some(received_form),
-                    },
-                ),
-                CredentialStoreReconcileOutcomeValidationError::NonIrreversibleReceiptOperation {
-                    operation_kind: actual_operation,
-                } => CredentialStoreEmittedOutputViolation::OperationKindDisagreement {
-                    expected_operation: operation_kind,
-                    actual_operation,
+    )
+    .map_err(|validation_err| {
+        let violation = match validation_err {
+            CredentialStoreReconcileOutcomeValidationError::UnexpectedLoadedWrappingKey {
+                received_form,
+            } => CredentialStoreEmittedOutputViolation::SlotFormConformance(
+                CredentialStorePortValidationError::LoadedWrappingKeyFormMismatch {
+                    expected_form: None,
+                    received_form: Some(received_form),
                 },
-                CredentialStoreReconcileOutcomeValidationError::SettledFencingTokenMismatch {
-                    expected_fencing_token,
-                    receipt_fencing_token,
-                } => CredentialStoreEmittedOutputViolation::SettledFencingTokenDisagreement {
-                    expected_fencing_token,
-                    actual_fencing_token: receipt_fencing_token,
-                },
-            };
-            return TimedReconcileExecution {
-                result: Err(CredentialStoreReconcileError::EmittedOutputVerification(
-                    Box::new(EmittedOutputVerificationContext {
-                        operation_kind,
-                        active_fencing_token: resumed.active_fencing_token,
-                        violation,
-                    }),
-                )),
-                duration_millis: settled_duration,
-            };
-        }
-    };
-    TimedReconcileExecution {
-        result: Ok(outcome),
-        duration_millis: settled_duration,
-    }
+            ),
+            CredentialStoreReconcileOutcomeValidationError::NonIrreversibleReceiptOperation {
+                operation_kind: actual_operation,
+            } => CredentialStoreEmittedOutputViolation::OperationKindDisagreement {
+                expected_operation: operation_kind,
+                actual_operation,
+            },
+            CredentialStoreReconcileOutcomeValidationError::SettledFencingTokenMismatch {
+                expected_fencing_token,
+                receipt_fencing_token,
+            } => CredentialStoreEmittedOutputViolation::SettledFencingTokenDisagreement {
+                expected_fencing_token,
+                actual_fencing_token: receipt_fencing_token,
+            },
+        };
+        CredentialStoreReconcileError::EmittedOutputVerification(Box::new(
+            EmittedOutputVerificationContext {
+                operation_kind,
+                active_fencing_token: resumed.active_fencing_token,
+                violation,
+            },
+        ))
+    })
 }

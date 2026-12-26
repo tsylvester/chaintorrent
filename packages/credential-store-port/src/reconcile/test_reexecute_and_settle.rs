@@ -24,14 +24,13 @@ use super::mock::{
 use super::test_harness::{
     ReconcileUnitTestReturn, ScriptedCredentialStorePort, inspect_substitute_snapshot,
     invoke_resume_on_substitute, make_default_deps, make_substitute, poll_ready, seed_lapsed_stage,
-    with_trace_capture,
 };
 
-/// Covers: XA-03, IW-04, CR-07, BRANCH-RECONCILE-REEXECUTED-AND-SETTLED-SUCCESS
-/// Contract: Valid pre-effect slot states re-execute on ICredentialStorePort::invoke under CallerFencedLease, verify emitted output, settle OutputProducts slot 0 in IdempotencyStorePortSubstitute, emit the success outcome tracing event, and return ReexecutedOnKeystore across key-consuming and zero-custody operations.
-/// Arrange: real lapsed RotateWrappingKey (Absent pre-effect with 1 raw wrapping key) and RetireWrappingKey (Occupied(Active) pre-effect with 0 custody slots) substitutes under a TraceCapture subscriber.
+/// Covers: XA-03@v2, IW-04@v2, CR-07@v2, BRANCH-RECONCILE-REEXECUTED-AND-SETTLED-SUCCESS@v2
+/// Contract: Valid pre-effect slot states re-execute on ICredentialStorePort::invoke under CallerFencedLease, verify emitted output, settle OutputProducts slot 0 in IdempotencyStorePortSubstitute, and return ReexecutedOnKeystore across key-consuming and zero-custody operations.
+/// Arrange: real lapsed RotateWrappingKey (Absent pre-effect with 1 raw wrapping key) and RetireWrappingKey (Occupied(Active) pre-effect with 0 custody slots) substitutes.
 /// Act: invoke reconcile_credential_store for both operations and verify settled replay on each substitute.
-/// Assert: both resolve to Ok(ReexecutedOnKeystore) with matching settled_fencing_token, expected observed_slot (None on Absent, Some(active_slot) on Retire), CallerFencedLease passed to invoke, at-rest custody erased on settlement, settled replay stored, and ok tracing event with deterministic duration_millis.
+/// Assert: both resolve to Ok(ReexecutedOnKeystore) with matching settled_fencing_token, expected observed_slot (None on Absent, Some(active_slot) on Retire), CallerFencedLease passed to invoke, at-rest custody erased on settlement, and settled replay stored.
 #[test]
 fn reexecuted_and_settled_success_covers_key_consuming_and_zero_custody_operations()
 -> ReconcileUnitTestReturn {
@@ -126,22 +125,16 @@ fn reexecuted_and_settled_success_covers_key_consuming_and_zero_custody_operatio
     let deps_retire = make_default_deps(cred_port.clone(), retire_store.clone());
 
     // Act
-    let mut a = None;
-    let mut b = None;
-    let capture = with_trace_capture(|| {
-        a = Some(poll_ready(reconcile_credential_store(
-            &deps_rotate,
-            rotate_params.clone(),
-            rotate_payload,
-        )));
-        b = Some(poll_ready(reconcile_credential_store(
-            &deps_retire,
-            retire_params.clone(),
-            rotate_payload,
-        )));
-    });
-    let res_rotate = a.ok_or("missing a")???;
-    let res_retire = b.ok_or("missing b")???;
+    let res_rotate = poll_ready(reconcile_credential_store(
+        &deps_rotate,
+        rotate_params.clone(),
+        rotate_payload,
+    ))??;
+    let res_retire = poll_ready(reconcile_credential_store(
+        &deps_retire,
+        retire_params.clone(),
+        rotate_payload,
+    ))??;
     let rotate_replay = invoke_resume_on_substitute(&rotate_store, &rotate_params, stage_key)??;
     let retire_replay = invoke_resume_on_substitute(&retire_store, &retire_params, stage_key)??;
 
@@ -197,11 +190,5 @@ fn reexecuted_and_settled_success_covers_key_consuming_and_zero_custody_operatio
         IdempotencyStoreOutput::StageResumedOrReplay(resp)
             if matches!(resp.decision, StageResumeDecision::SettledReplay(_))
     ));
-    let events = capture.events.lock().map_err(|e| e.to_string())?;
-    assert!(events.iter().any(|e| {
-        e.fields.get("outcome").map(String::as_str) == Some("ok")
-            && e.fields.get("duration_millis").map(String::as_str) == Some("75")
-            && e.fields.get("resolution").map(String::as_str) == Some("reexecuted_on_keystore")
-    }));
     Ok(())
 } // reexecuted_and_settled_success_covers_key_consuming_and_zero_custody_operations

@@ -40,7 +40,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: IW-04, CR-07, BRANCH-CONTRACT-CHECK-CLOSED-SET-ORDER-SPELLING-AND-TAG
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CONTRACT-CHECK-CLOSED-SET-ORDER-SPELLING-AND-TAG
 /// Contract: CredentialStoreProducerContractCheck::ALL and CredentialStoreConsumerContractCheck::ALL order every variant in strictly ascending Ord and nonzero tag order with distinct canonical snake-case names.
 /// Arrange: ALL arrays for both contract-check enums.
 /// Act: compare adjacent pairs, collect into BTreeSet, and read name() and tag().
@@ -105,7 +105,7 @@ fn contract_check_closed_sets_preserve_canonical_order_names_and_tags() {
     assert_eq!(cons_tags, vec![1_u8, 2_u8, 3_u8, 4_u8, 5_u8, 6_u8, 7_u8]);
 } // contract_check_closed_sets_preserve_canonical_order_names_and_tags
 
-/// Covers: IW-04, CR-07, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: IW-04@v2, CR-07@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: CredentialStoreProducerContractError and CredentialStoreConsumerContractError format secret-free Display text for every variant and return Some(source) on callee-error variants and None on local variants.
 /// Arrange: representative values of every variant of both contract error enums.
 /// Act: format each via Display and inspect std::error::Error::source() with typed downcasts.
@@ -392,7 +392,7 @@ fn contract_errors_format_secret_free_and_expose_exact_error_sources() {
     }
 } // contract_errors_format_secret_free_and_expose_exact_error_sources
 
-/// Covers: IW-04, CR-07
+/// Covers: IW-04@v2, CR-07@v2
 /// Contract: Production entrypoints and standalone function mocks conform identically to CredentialStoreCallFn, CredentialStoreProducerContractFn, and CredentialStoreConsumerContractFn, and builders produce valid defaults.
 /// Arrange: assign production and mock functions to their function pointer aliases and construct default deps/params/payloads.
 /// Act: invoke mock_call_credential_store, mock_run_credential_store_producer_contract, and mock_run_credential_store_consumer_contract.
