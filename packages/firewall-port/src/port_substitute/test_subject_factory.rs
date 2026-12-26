@@ -24,7 +24,7 @@ use super::super::{
 };
 use super::test_harness::block_on_ready;
 
-/// Covers: SI-19, ST-06, XA-03, BRANCH-FACTORY-PREPARE-ZERO-INITIAL-TIMESTAMP, BRANCH-FACTORY-PREPARE-SUBJECT-VALID, BRANCH-FACTORY-CLOCK-ADVANCE-OVERFLOW, BRANCH-FACTORY-CLOCK-ADVANCE-SUCCESS
+/// Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-FACTORY-PREPARE-ZERO-INITIAL-TIMESTAMP, BRANCH-FACTORY-PREPARE-SUBJECT-VALID, BRANCH-FACTORY-CLOCK-ADVANCE-OVERFLOW, BRANCH-FACTORY-CLOCK-ADVANCE-SUCCESS
 /// Contract: FirewallSubstituteSubjectFactory refuses zero timestamps with ValueRefusal/ReceiptFormRefusal(StagePlanParameters), prepares isolated subjects with lockstep clocks, advances both clocks atomically, and refuses clock overflow without partial advance.
 /// Arrange: a validated FirewallSubstituteSubjectFactory.
 /// Act: call prepare_firewall_contract_subject with 0 and valid timestamps, then advance the returned clock_driver normally and with u64::MAX.

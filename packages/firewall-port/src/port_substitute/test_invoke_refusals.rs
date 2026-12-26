@@ -32,7 +32,7 @@ use super::super::{
 };
 use super::test_harness::{block_on_ready, build_rich_member_declaration};
 
-/// Covers: SI-19, ST-06, XA-03, BRANCH-INVOKE-DEFINITIVE-PRIVILEGE-CONSENT-OR-STATE-REFUSAL
+/// Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-INVOKE-DEFINITIVE-PRIVILEGE-CONSENT-OR-STATE-REFUSAL
 /// Contract: PrivilegeRefused, InteractiveConsentDeclined on ApplyRule/FinalizeRule, MissingProvisionalRuleForFinalize, ConflictingActiveRuleForLabel, and NoAvailablePortInRequestedRange settle NoEffectObserved and recover FirewallPresenceNonce under StandardExecution, and omit settlement under ReclaimedLease.
 /// Arrange: a rich FirewallPortSubstitute supporting Random and ExplicitPort modes, plus derived PrivilegeRefused and InteractiveConsentDeclined handles.
 /// Act: trigger each definitive refusal under StandardExecution and trigger PrivilegeRefused under ReclaimedLease.

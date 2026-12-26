@@ -71,7 +71,7 @@ pub type FirewallReconcileDomainAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// // Covers: XA-03@v2, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// // Contract: FirewallOutcomeEncodingVersion::V1 maps to "v1" and wire code 1_u8, round-trips name and wire-code admission, and rejects reserved 0_u8 with UnsupportedEncodingVersion.
 /// // Arrange: FirewallOutcomeEncodingVersion::V1 and reserved wire code 0_u8.
 /// // Act: read name() and wire_code(), admit both back, and attempt admission of 0_u8.
@@ -194,7 +194,7 @@ pub type FirewallObservedFactEncodeReturn = Result<Vec<u8>, FirewallOutcomeCodec
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, SI-19, ST-06, BRANCH-OUTCOME-ENCODE-VALID-AND-INSPECT, BRANCH-OUTCOME-DECODE-VALID
+/// // Covers: XA-03@v2, SI-19@v2, ST-06@v2, BRANCH-OUTCOME-ENCODE-VALID-AND-INSPECT, BRANCH-OUTCOME-DECODE-VALID
 /// // Contract: FirewallSettledOutcomeSlot::try_new encodes a mutating FirewallOutput into a V1 SettledOutputSlot and decode_slot round-trips it identically.
 /// // Arrange: a valid ProvisionalRuleApplied FirewallOutput carrying a FencingToken and EvmBytes20 PrincipalId.
 /// // Act: encode via FirewallSettledOutcomeSlot::try_new, inspect encoding_version(), and decode via decode_slot.
@@ -339,7 +339,7 @@ pub struct ReconcileFirewallDepsConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-RECONCILE-DEPS-EMPTY-FIREWALL-REFUSED, BRANCH-CODEC-AND-CONSTRUCTION-ERROR-DISPLAY-AND-SOURCE
+/// // Covers: XA-03@v2, BRANCH-RECONCILE-DEPS-EMPTY-FIREWALL-REFUSED, BRANCH-CODEC-AND-CONSTRUCTION-ERROR-DISPLAY-AND-SOURCE
 /// // Contract: ReconcileFirewallDeps::try_new refuses an empty firewall member map with EmptyFirewallMembers carrying non-empty Display and None source().
 /// // Arrange: an empty FirewallReconcileMemberMap paired with empty IdempotencyStoreCallDeps.
 /// // Act: invoke ReconcileFirewallDeps::try_new and inspect Display and std::error::Error::source.
@@ -415,7 +415,7 @@ pub struct ReconcileFirewallParams {
 #[derive(Clone)]
 #[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
 pub struct ReconcileFirewallPayload {
-    /// Enclosing run [`StageIdempotencyKey`] supplying span and store attribution.
+    /// Enclosing run [`StageIdempotencyKey`] supplying store attribution.
     pub run_key: StageIdempotencyKey,
     /// Stage [`StageIdempotencyKey`] targeting the lapsed `StageLeasesAndOutcomes` record.
     pub stage_key: StageIdempotencyKey,

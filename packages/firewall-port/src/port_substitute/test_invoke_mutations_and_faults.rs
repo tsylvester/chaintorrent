@@ -29,7 +29,7 @@ use super::super::{
 };
 use super::test_harness::block_on_ready;
 
-/// Covers: SI-19, ST-06, XA-03, BRANCH-INVOKE-PRE-MUTATION-CRASH-IN-FLIGHT, BRANCH-INVOKE-POST-MUTATION-CRASH-OR-ROLLBACK-FAILURE
+/// Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-INVOKE-PRE-MUTATION-CRASH-IN-FLIGHT, BRANCH-INVOKE-POST-MUTATION-CRASH-OR-ROLLBACK-FAILURE
 /// Contract: CrashAfterLeaseBeforeHostMutation leaves host rule Absent and lease unsettled; CrashAfterHostMutationBeforeSettlement mutates host rule without settling; PostEffectRollbackFailed reverts to CompensatedRemoved and settles RevertedOnServiceState under StandardExecution.
 /// Arrange: a FirewallPortSubstitute with derived handles for all three crash/rollback failure states.
 /// Act: invoke ApplyRule across CrashAfterLeaseBeforeHostMutation, CrashAfterHostMutationBeforeSettlement, and PostEffectRollbackFailed (plus ReclaimedLease PostEffectRollbackFailed).

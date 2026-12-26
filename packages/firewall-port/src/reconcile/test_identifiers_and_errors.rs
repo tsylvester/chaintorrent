@@ -43,7 +43,7 @@ use super::super::{
     build_firewall_settled_record_decode_params, build_reconcile_firewall_params,
 };
 
-/// Covers: XA-03, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: XA-03@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: all four closed unit identifiers order identically to ALL with strictly ascending nonzero wire codes, round-trip name and wire-code admission, refuse unknown spellings and wire codes (including 0_u8), and ReconcileFirewallParams orders deterministically in BTreeSet.
 /// Arrange: all four closed identifier ALL slices plus two ReconcileFirewallParams values differing in firewall_identifier.
 /// Act: collect into BTreeSet, round-trip try_from_name/TryFrom<&str> and try_from_wire_code/TryFrom<u8>, and probe unknown names and wire codes.
@@ -226,7 +226,7 @@ fn closed_set_identifiers_preserve_strict_ord_all_spellings_and_wire_codes() {
     assert_eq!(ordered_params, vec![win, linux]);
 } // closed_set_identifiers_preserve_strict_ord_all_spellings_and_wire_codes
 
-/// Covers: XA-03, BRANCH-CODEC-AND-CONSTRUCTION-ERROR-DISPLAY-AND-SOURCE
+/// Covers: XA-03@v2, BRANCH-CODEC-AND-CONSTRUCTION-ERROR-DISPLAY-AND-SOURCE
 /// Contract: FirewallOutcomeCodecError and FirewallReconcileConstructionError stay < 128 bytes, format canonical Display strings without raw secrets, and delegate Error::source exclusively on the five upstream codec variants.
 /// Arrange: representative variants across all 17 FirewallOutcomeCodecError arms and all 4 FirewallReconcileConstructionError arms.
 /// Act: check size_of, format Display, and inspect std::error::Error::source on every variant.
@@ -326,7 +326,7 @@ fn codec_and_construction_errors_render_secret_free_display_source_and_stay_comp
     }
 } // codec_and_construction_errors_render_secret_free_display_source_and_stay_compact
 
-/// Covers: XA-03, BRANCH-OUTCOME-RECORD-OBSERVED-SETTLEMENT-OR-SLOT-COUNT-REFUSED, BRANCH-OUTCOME-RECORD-DECODE-VALID, BRANCH-OBSERVED-FACT-ENCODE-READ-ONLY-REFUSED, BRANCH-OBSERVED-FACT-ENCODE-VALID
+/// Covers: XA-03@v2, BRANCH-OUTCOME-RECORD-OBSERVED-SETTLEMENT-OR-SLOT-COUNT-REFUSED, BRANCH-OUTCOME-RECORD-DECODE-VALID, BRANCH-OBSERVED-FACT-ENCODE-READ-ONLY-REFUSED, BRANCH-OBSERVED-FACT-ENCODE-VALID
 /// Contract: decode_outcome_record rejects ObservedSettlement and multi-slot OutputProducts records while decoding single-slot OutputProducts validly; encode_observed_fact refuses QueryRule and emits 11..=138 byte V1 frames for mutating operations.
 /// Arrange: an ObservedSettlement outcome record, a 2-slot OutputProducts record, a valid 1-slot OutputProducts record, a read-only QueryRule fact request, and min/max mutating fact requests.
 /// Act: call decode_outcome_record and encode_observed_fact across all inputs.

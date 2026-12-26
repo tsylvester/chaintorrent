@@ -1,10 +1,7 @@
-//! Sole `firewall-port` family call entrypoint [`invoke_firewall`] enforcing member lookup, payload admission, `ReceiptCheck` composition acceptance, single-use recovery, and `tracing` instrumentation.
-
-use std::time::Instant;
+//! Sole `firewall-port` family call entrypoint [`invoke_firewall`] enforcing member lookup, payload admission, `ReceiptCheck` composition acceptance, and single-use recovery.
 
 use boundary_wrappers::idempotency_primitives::ExecutionIdempotencyScopeKind;
 use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
-use tracing::Instrument;
 
 use crate::acceptance::{
     FirewallAcceptanceDeps, FirewallAcceptanceMode, FirewallAcceptanceParams,
@@ -24,9 +21,6 @@ use crate::port::{
 
 use super::interface::{
     FirewallCallDeps, FirewallCallFuture, FirewallCallParams, FirewallCallPayload,
-};
-use super::telemetry::{
-    CallSpanInput, build_call_span, emit_call_error_event, emit_call_success_event,
 };
 
 const fn map_composition_refusal_to_slot(
@@ -148,12 +142,12 @@ fn check_resume_acceptance(
     Some(slot)
 }
 
-/// Sole `firewall-port` family call entrypoint enforcing member selection, `StandardExecution` payload admission, `ReceiptCheck` composition acceptance, single-use nonce recovery on pre-effect refusal, and `tracing` instrumentation (`SI-19`, `ST-06`).
+/// Sole `firewall-port` family call entrypoint enforcing member selection, `StandardExecution` payload admission, `ReceiptCheck` composition acceptance, and single-use nonce recovery on pre-effect refusal (`SI-19`, `ST-06`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-19, ST-06, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// // Covers: SI-19@v2, ST-06@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
 /// // Contract: invoke_firewall refuses an unregistered FirewallIdentifier ahead of port dispatch with PreEffectFailure and UnselectedIdentifier while recovering any unconsumed FirewallPresenceNonce.
 /// // Arrange: a Linux-only FirewallCallDeps registry and a Macos FirewallCallParams carrying a Fresh payload.
 /// // Act: invoke invoke_firewall and poll the returned sendable future to completion.
@@ -346,125 +340,94 @@ pub fn invoke_firewall<'a>(
     params: FirewallCallParams,
     payload: FirewallCallPayload,
 ) -> FirewallCallFuture<'a> {
-    let span = build_call_span(CallSpanInput {
-        member_identifier: params.identifier,
-        stage_operation: params.plan_params.operation_kind(),
-        idempotency_key: payload.idempotency_key,
-        envelope_kind: payload.envelope_kind(),
-    });
     let registered = deps.member(params.identifier).cloned();
 
-    Box::pin(
-        async move {
-            let started = Instant::now();
-            let Some(registered) = registered else {
-                let err = FirewallError::from_pre_effect_refusal(FirewallPreEffectRefusalParams {
+    Box::pin(async move {
+        let Some(registered) = registered else {
+            return Err(FirewallError::from_pre_effect_refusal(
+                FirewallPreEffectRefusalParams {
                     disposition: FirewallPreEffectDisposition::PreEffectFailure,
                     detail: FirewallPreEffectRefusalDetail::UnselectedIdentifier {
                         identifier: params.identifier,
                     },
                     unconsumed_presence_nonce: payload.into_unconsumed_presence_nonce(),
-                });
-                emit_call_error_event(&err, started.elapsed());
-                return Err(err);
-            };
+                },
+            ));
+        };
 
-            let port_params =
-                FirewallPortParams::from_standard_execution(FirewallStandardPortParams {
-                    plan_params: params.plan_params,
-                });
-            let admitted = match payload.into_port_payload().admit_for_params(port_params) {
-                Ok(admitted) => admitted,
-                Err(admission_error) => {
-                    emit_call_error_event(&admission_error, started.elapsed());
-                    return Err(admission_error);
-                }
-            };
+        let port_params = FirewallPortParams::from_standard_execution(FirewallStandardPortParams {
+            plan_params: params.plan_params,
+        });
+        let admitted = payload.into_port_payload().admit_for_params(port_params)?;
 
-            match &admitted.envelope {
-                FirewallInvocationEnvelope::Fresh(input) => {
-                    let required_reachability = match input.rule_spec().interface_target().kind() {
-                        FirewallInterfaceTargetKind::SpecificIpv4(endpoint) => {
-                            Some(endpoint.reachability())
-                        }
-                        FirewallInterfaceTargetKind::SpecificIpv6(endpoint) => {
-                            Some(endpoint.reachability())
-                        }
-                        FirewallInterfaceTargetKind::AllInterfaces
-                        | FirewallInterfaceTargetKind::LoopbackOnly
-                        | FirewallInterfaceTargetKind::LocalNetworkOnly
-                        | FirewallInterfaceTargetKind::GlobalUnicastOnly => None,
-                    };
-                    let acceptance = admit_firewall_composition(
-                        &FirewallAcceptanceDeps,
-                        FirewallAcceptanceParams {
-                            declaration: registered.declaration().clone(),
-                            plan_params: params.plan_params,
-                            check_mode: FirewallAcceptanceMode::ReceiptCheck,
-                            required_reachability,
-                        },
-                        FirewallAcceptancePayload {
-                            input_forms: input.input_forms(),
-                            expected_principal_form: Some(
-                                input.rule_spec().authorizing_principal().form_descriptor(),
-                            ),
-                            presence_single_use_form: input.presence_single_use_form_descriptor(),
-                            execution_scope: Some(admitted.execution_key.execution_scope_kind()),
-                        },
-                    );
-                    if let Err(composition_refusal) = acceptance {
-                        let slot = map_composition_refusal_to_slot(&composition_refusal);
-                        let err = FirewallError::from_pre_effect_refusal(
-                            FirewallPreEffectRefusalParams {
-                                disposition: FirewallPreEffectDisposition::ValueRefusal,
-                                detail: FirewallPreEffectRefusalDetail::ReceiptFormRefusal { slot },
-                                unconsumed_presence_nonce: admitted
-                                    .envelope
-                                    .into_unconsumed_presence_nonce(),
-                            },
-                        );
-                        emit_call_error_event(&err, started.elapsed());
-                        return Err(err);
+        match &admitted.envelope {
+            FirewallInvocationEnvelope::Fresh(input) => {
+                let required_reachability = match input.rule_spec().interface_target().kind() {
+                    FirewallInterfaceTargetKind::SpecificIpv4(endpoint) => {
+                        Some(endpoint.reachability())
                     }
-                }
-                FirewallInvocationEnvelope::ResumeByKey => {
-                    if let Some(slot) = check_resume_acceptance(
-                        registered.declaration(),
-                        params.plan_params,
-                        admitted.execution_key.execution_scope_kind(),
-                    ) {
-                        let err = FirewallError::from_pre_effect_refusal(
-                            FirewallPreEffectRefusalParams {
-                                disposition: FirewallPreEffectDisposition::ValueRefusal,
-                                detail: FirewallPreEffectRefusalDetail::ReceiptFormRefusal { slot },
-                                unconsumed_presence_nonce: None,
-                            },
-                        );
-                        emit_call_error_event(&err, started.elapsed());
-                        return Err(err);
+                    FirewallInterfaceTargetKind::SpecificIpv6(endpoint) => {
+                        Some(endpoint.reachability())
                     }
+                    FirewallInterfaceTargetKind::AllInterfaces
+                    | FirewallInterfaceTargetKind::LoopbackOnly
+                    | FirewallInterfaceTargetKind::LocalNetworkOnly
+                    | FirewallInterfaceTargetKind::GlobalUnicastOnly => None,
+                };
+                let acceptance = admit_firewall_composition(
+                    &FirewallAcceptanceDeps,
+                    FirewallAcceptanceParams {
+                        declaration: registered.declaration().clone(),
+                        plan_params: params.plan_params,
+                        check_mode: FirewallAcceptanceMode::ReceiptCheck,
+                        required_reachability,
+                    },
+                    FirewallAcceptancePayload {
+                        input_forms: input.input_forms(),
+                        expected_principal_form: Some(
+                            input.rule_spec().authorizing_principal().form_descriptor(),
+                        ),
+                        presence_single_use_form: input.presence_single_use_form_descriptor(),
+                        execution_scope: Some(admitted.execution_key.execution_scope_kind()),
+                    },
+                );
+                if let Err(composition_refusal) = acceptance {
+                    let slot = map_composition_refusal_to_slot(&composition_refusal);
+                    return Err(FirewallError::from_pre_effect_refusal(
+                        FirewallPreEffectRefusalParams {
+                            disposition: FirewallPreEffectDisposition::ValueRefusal,
+                            detail: FirewallPreEffectRefusalDetail::ReceiptFormRefusal { slot },
+                            unconsumed_presence_nonce: admitted
+                                .envelope
+                                .into_unconsumed_presence_nonce(),
+                        },
+                    ));
                 }
             }
-
-            let port_payload = FirewallPortPayload {
-                idempotency_key: admitted.execution_key.into_stage_idempotency_key(),
-                envelope: admitted.envelope,
-            };
-            match registered
-                .port_ref()
-                .invoke(admitted.params, port_payload)
-                .await
-            {
-                Ok(output) => {
-                    emit_call_success_event(&output, started.elapsed());
-                    Ok(output)
-                }
-                Err(port_error) => {
-                    emit_call_error_event(&port_error, started.elapsed());
-                    Err(port_error)
+            FirewallInvocationEnvelope::ResumeByKey => {
+                if let Some(slot) = check_resume_acceptance(
+                    registered.declaration(),
+                    params.plan_params,
+                    admitted.execution_key.execution_scope_kind(),
+                ) {
+                    return Err(FirewallError::from_pre_effect_refusal(
+                        FirewallPreEffectRefusalParams {
+                            disposition: FirewallPreEffectDisposition::ValueRefusal,
+                            detail: FirewallPreEffectRefusalDetail::ReceiptFormRefusal { slot },
+                            unconsumed_presence_nonce: None,
+                        },
+                    ));
                 }
             }
         }
-        .instrument(span),
-    )
+
+        let port_payload = FirewallPortPayload {
+            idempotency_key: admitted.execution_key.into_stage_idempotency_key(),
+            envelope: admitted.envelope,
+        };
+        registered
+            .port_ref()
+            .invoke(admitted.params, port_payload)
+            .await
+    })
 }

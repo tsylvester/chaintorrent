@@ -46,7 +46,7 @@ pub type FirewallContractDomainAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-19, ST-06, BRANCH-CONTRACT-IDENTIFIER-SPELLING, BRANCH-CONTRACT-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-CONTRACT-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// // Covers: SI-19@v2, ST-06@v2, BRANCH-CONTRACT-IDENTIFIER-SPELLING, BRANCH-CONTRACT-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-CONTRACT-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// // Contract: FirewallProducerContractCheck round-trips canonical spellings via try_from_name and refuses unknown names with FirewallContractDomain::ProducerCheck.
 /// // Arrange: FirewallProducerContractCheck::AcceptedFreshConformity and unknown name "unknown_check".
 /// // Act: read name(), admit via try_from_name, and attempt admission of "unknown_check".

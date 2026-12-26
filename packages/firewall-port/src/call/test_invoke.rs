@@ -30,16 +30,13 @@ use super::mock::{
     build_firewall_call_deps, build_firewall_call_params, build_firewall_call_payload,
     build_firewall_registered_member,
 };
-use super::test_harness::{
-    CapturingTracingSubscriber, LocalTestFirewallPort, TestPortFaultMode, block_on_ready,
-    with_captured_telemetry,
-};
+use super::test_harness::{LocalTestFirewallPort, TestPortFaultMode, block_on_ready};
 
-/// Covers: SI-19, BRANCH-CALL-UNSELECTED-IDENTIFIER
-/// Contract: invoke_firewall refuses an unregistered FirewallIdentifier ahead of port dispatch with PreEffectFailure/UnselectedIdentifier, recovers any unconsumed FirewallPresenceNonce intact, and emits a secret-free tracing event.
-/// Arrange: Linux-only FirewallCallDeps, a Macos FirewallCallParams, a Fresh payload with a 0xD3 presence nonce, and a CapturingTracingSubscriber.
-/// Act: invoke invoke_firewall inside tracing::subscriber::with_default and inspect the returned error, recovered nonce, port invoke count, and captured telemetry.
-/// Assert: returns exact PreEffectFailure/UnselectedIdentifier(Macos) whole error with CheckConfiguredAdapterSelection, recovers the exact 0xD3 nonce bytes, port was never invoked, and tracing recorded firewall_port.call without raw nonce bytes.
+/// Covers: SI-19@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
+/// Contract: invoke_firewall refuses an unregistered FirewallIdentifier ahead of port dispatch with PreEffectFailure/UnselectedIdentifier and recovers any unconsumed FirewallPresenceNonce intact.
+/// Arrange: Linux-only FirewallCallDeps, a Macos FirewallCallParams, and a Fresh payload with a 0xD3 presence nonce.
+/// Act: invoke invoke_firewall and inspect the returned error, recovered nonce, and port invoke count.
+/// Assert: returns exact PreEffectFailure/UnselectedIdentifier(Macos) whole error with CheckConfiguredAdapterSelection, recovers the exact 0xD3 nonce bytes, and port was never invoked.
 #[test]
 fn invoke_firewall_refuses_unselected_identifier_and_recovers_presence_nonce() {
     // Arrange
@@ -89,14 +86,11 @@ fn invoke_firewall_refuses_unselected_identifier_and_recovers_presence_nonce() {
         ))),
         ..Default::default()
     });
-    let subscriber = CapturingTracingSubscriber::default();
     let call_fn: InvokeFirewallFn = invoke_firewall;
 
     // Act
-    let err = with_captured_telemetry(&subscriber, || {
-        block_on_ready(call_fn(&deps, params, payload))
-    })
-    .expect_err("unselected identifier must be refused");
+    let err = block_on_ready(call_fn(&deps, params, payload))
+        .expect_err("unselected identifier must be refused");
 
     // Assert
     assert_eq!(port_impl.invoke_count(), 0);
@@ -109,19 +103,6 @@ fn invoke_firewall_refuses_unselected_identifier_and_recovers_presence_nonce() {
         .into_unconsumed_presence_nonce()
         .expect("unselected refusal must preserve unconsumed presence nonce");
     assert_eq!(recovered, expected_nonce);
-
-    let spans = subscriber.spans.lock().expect("spans lock");
-    assert!(spans.iter().any(|s| {
-        s.name == "firewall_port.call"
-            && s.fields.get("member_identifier").map(String::as_str) == Some("macos")
-    }));
-    let events = subscriber.events.lock().expect("events lock");
-    assert!(events.iter().any(|e| {
-        e.fields.get("disposition").map(String::as_str) == Some("pre_effect_failure")
-            && e.fields.get("refusal_kind").map(String::as_str) == Some("unselected_identifier")
-    }));
-    let serialized = format!("{spans:?}{events:?}").to_lowercase();
-    assert!(!serialized.contains("d3d3d3d3"));
 } // invoke_firewall_refuses_unselected_identifier_and_recovers_presence_nonce
 
 struct InvokeRefusalCase {
@@ -132,7 +113,7 @@ struct InvokeRefusalCase {
     expected_recovered: Option<FirewallPresenceNonce>,
 }
 
-/// Covers: SI-19, ST-06, BRANCH-CALL-PAYLOAD-ADMISSION-REFUSED
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-CALL-PAYLOAD-ADMISSION-REFUSED@v2
 /// Contract: invoke_firewall short-circuits on FirewallPortPayload::admit_for_params failures (SagaRun key, disallowed execution scope, ResumeByKey on ReadOnlyInspection, cross-slot violation) and surfaces admission_error unchanged with intact nonce recovery.
 /// Arrange: Linux FirewallCallDeps and four invalid payloads covering SagaRun key, SagaFinalizer on ApplyRule, ResumeByKey on QueryRule, and ApplyRule without presence nonce.
 /// Act: call invoke_firewall on each invalid payload row.

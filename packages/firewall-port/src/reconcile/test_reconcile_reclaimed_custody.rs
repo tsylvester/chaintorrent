@@ -27,16 +27,15 @@ use super::super::{
     build_reconcile_firewall_payload, reconcile_firewall,
 };
 use super::test_harness::{
-    CapturingTracingSubscriber, LocalReconcileFirewallPort, QueryBehavior, ReexecBehavior,
-    block_on_ready, with_captured_telemetry,
+    LocalReconcileFirewallPort, QueryBehavior, ReexecBehavior, block_on_ready,
 };
 use super::test_store_harness::{AnomalyStorePort, StoreAnomaly, seed_stage_lease};
 
-/// Covers: XA-03, SI-19, BRANCH-RECONCILE-RECLAIMED-CUSTODY-OR-FINGERPRINT-INVALID, BRANCH-RECONCILE-MEMBER-MISSING-QUERY-FORM
-/// Contract: reconcile_firewall refuses non-monotonic tokens, mismatched deduplication labels, missing/misindexed/misformed custody slots, mismatched recomputed fingerprints, and declarations omitting companion QueryRuleState forms, emitting timing_policy.lease_duration_millis on reclamation.
+/// Covers: XA-03@v2, SI-19@v2, BRANCH-RECONCILE-RECLAIMED-CUSTODY-OR-FINGERPRINT-INVALID@v2, BRANCH-RECONCILE-MEMBER-MISSING-QUERY-FORM
+/// Contract: reconcile_firewall refuses non-monotonic tokens, mismatched deduplication labels, missing/misindexed/misformed custody slots, mismatched recomputed fingerprints, and declarations omitting companion QueryRuleState forms.
 /// Arrange: lapsed seeded stages wrapped with each AnomalyStorePort fault, a mismatched dedup label, a mismatched fingerprint context, and a declaration lacking QueryRuleState.
 /// Act: invoke reconcile_firewall across all seven failure cases.
-/// Assert: each returns its exact whole FirewallReconcileError value with zero port mutations and emits the lease_duration_millis reclamation event.
+/// Assert: each returns its exact whole FirewallReconcileError value with zero port mutations.
 #[test]
 fn reconcile_rejects_invalid_reclaimed_token_dedup_custody_fingerprint_and_missing_query_form() {
     // Arrange
@@ -53,7 +52,6 @@ fn reconcile_rejects_invalid_reclaimed_token_dedup_custody_fingerprint_and_missi
         QueryBehavior::Status(FirewallRuleAppliedStatus::Absent),
         ReexecBehavior::SucceedMatchingSpec,
     );
-    let sub = CapturingTracingSubscriber::default();
     let seeded_mono = seed_stage_lease(
         stage_key,
         &spec,
@@ -247,20 +245,18 @@ fn reconcile_rejects_invalid_reclaimed_token_dedup_custody_fingerprint_and_missi
     );
 
     // Act
-    let mono_err = with_captured_telemetry(&sub, || {
-        block_on_ready(reconcile_firewall(
-            &mono_deps,
-            build_reconcile_firewall_params(ReconcileFirewallParamsOverrides {
-                store_plan_params: Some(seeded_mono.store_plan_params.clone()),
-                ..Default::default()
-            }),
-            build_reconcile_firewall_payload(ReconcileFirewallPayloadOverrides {
-                stage_key: Some(stage_key),
-                rule_spec: Some(spec.clone()),
-                ..Default::default()
-            }),
-        ))
-    })
+    let mono_err = block_on_ready(reconcile_firewall(
+        &mono_deps,
+        build_reconcile_firewall_params(ReconcileFirewallParamsOverrides {
+            store_plan_params: Some(seeded_mono.store_plan_params.clone()),
+            ..Default::default()
+        }),
+        build_reconcile_firewall_payload(ReconcileFirewallPayloadOverrides {
+            stage_key: Some(stage_key),
+            rule_spec: Some(spec.clone()),
+            ..Default::default()
+        }),
+    ))
     .expect_err("non-monotonic reclaimed token must fail");
     let dedup_res = block_on_ready(reconcile_firewall(
         &dedup_deps,
@@ -344,12 +340,6 @@ fn reconcile_rejects_invalid_reclaimed_token_dedup_custody_fingerprint_and_missi
             active_fencing_token: FencingToken::initial(),
         }
     );
-    let events = sub.events.lock().expect("events lock");
-    assert!(events.iter().any(|e| {
-        e.fields.get("governed_setting").map(String::as_str)
-            == Some("timing_policy.lease_duration_millis")
-    }));
-    drop(events);
     assert_eq!(
         dedup_res,
         Err(FirewallReconcileError::RecordedDeduplicationMismatch {

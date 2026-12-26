@@ -24,5 +24,3 @@ mod test_reconcile_reexecute_settlement;
 mod test_reconcile_store_and_query;
 #[path = "test_store_harness.rs"]
 mod test_store_harness;
-#[path = "test_telemetry_harness.rs"]
-mod test_telemetry_harness;

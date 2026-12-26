@@ -43,15 +43,14 @@ use super::super::{
     build_firewall_substitute_subject_factory,
 };
 use super::test_harness::{
-    CapturingTracingSubscriber, block_on_ready, build_rich_member_declaration,
-    build_wired_store_substitute, with_captured_telemetry,
+    block_on_ready, build_rich_member_declaration, build_wired_store_substitute,
 };
 
-/// Covers: SI-19, ST-06, BRANCH-INVOKE-PAYLOAD-OR-COMPOSITION-REFUSED, BRANCH-INVOKE-RECEIPT-DECODE-REFUSED, BRANCH-INVOKE-OUTER-DAEMON-UNAVAILABLE
-/// Contract: IFirewallPort::invoke refuses out-of-envelope/excessive-span plans (emitting setting-named tracing events), malformed PrincipalId receipts, and FirewallDaemonUnavailable while preserving single-use FirewallPresenceNonce by move.
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-INVOKE-PAYLOAD-OR-COMPOSITION-REFUSED@v2, BRANCH-INVOKE-RECEIPT-DECODE-REFUSED, BRANCH-INVOKE-OUTER-DAEMON-UNAVAILABLE
+/// Contract: IFirewallPort::invoke refuses out-of-envelope/excessive-span plans, malformed PrincipalId receipts, and FirewallDaemonUnavailable while preserving single-use FirewallPresenceNonce by move.
 /// Arrange: a FirewallPortSubstitute with bounded envelope 2000..=3000 and max explicit span 4, plus malformed PrincipalId and FirewallDaemonUnavailable handle override.
-/// Act: invoke out-of-envelope ApplyRule, over-span ExplicitRange ApplyRule, malformed PrincipalId ApplyRule, and FirewallDaemonUnavailable ApplyRule under CapturingTracingSubscriber.
-/// Assert: each returns exact FirewallDisposition, refusal detail or downcast FirewallSubstituteMemberError, constant-time equal recovered FirewallPresenceNonce, and expected tracing span/setting events.
+/// Act: invoke out-of-envelope ApplyRule, over-span ExplicitRange ApplyRule, malformed PrincipalId ApplyRule, and FirewallDaemonUnavailable ApplyRule.
+/// Assert: each returns exact FirewallDisposition, refusal detail or downcast FirewallSubstituteMemberError, and constant-time equal recovered FirewallPresenceNonce.
 #[test]
 fn invoke_refuses_composition_bounds_corrupt_receipts_and_daemon_unavailable_with_nonce_recovery() {
     // Arrange
@@ -159,53 +158,48 @@ fn invoke_refuses_composition_bounds_corrupt_receipts_and_daemon_unavailable_wit
         },
         OverrideSubstituteHandleStatePayload,
     );
-    let subscriber = CapturingTracingSubscriber::default();
 
     // Act
-    let env_err = with_captured_telemetry(&subscriber, || {
-        block_on_ready(sub.invoke(
-            FirewallPortParams::from_standard_execution(FirewallStandardPortParams {
-                plan_params: outside_plan,
-            }),
-            FirewallPortPayload {
-                idempotency_key: build_stage_idempotency_key(Default::default()),
-                envelope: FirewallInvocationEnvelope::Fresh(FirewallInput::from_parts(
-                    FirewallInputParts {
-                        rule_spec: outside_spec,
-                        presence_authorization: Some(build_firewall_presence_nonce(
-                            FirewallPresenceNonceConstructorParamsOverrides {
-                                nonce_bytes: Some(vec![0xA1_u8; 32]),
-                                ..Default::default()
-                            },
-                        )),
-                    },
-                )),
-            },
-        ))
-    })
+    let env_err = block_on_ready(sub.invoke(
+        FirewallPortParams::from_standard_execution(FirewallStandardPortParams {
+            plan_params: outside_plan,
+        }),
+        FirewallPortPayload {
+            idempotency_key: build_stage_idempotency_key(Default::default()),
+            envelope: FirewallInvocationEnvelope::Fresh(FirewallInput::from_parts(
+                FirewallInputParts {
+                    rule_spec: outside_spec,
+                    presence_authorization: Some(build_firewall_presence_nonce(
+                        FirewallPresenceNonceConstructorParamsOverrides {
+                            nonce_bytes: Some(vec![0xA1_u8; 32]),
+                            ..Default::default()
+                        },
+                    )),
+                },
+            )),
+        },
+    ))
     .expect_err("outside envelope refused");
 
-    let span_err = with_captured_telemetry(&subscriber, || {
-        block_on_ready(sub.invoke(
-            FirewallPortParams::from_standard_execution(FirewallStandardPortParams {
-                plan_params: over_span_plan,
-            }),
-            FirewallPortPayload {
-                idempotency_key: build_stage_idempotency_key(Default::default()),
-                envelope: FirewallInvocationEnvelope::Fresh(FirewallInput::from_parts(
-                    FirewallInputParts {
-                        rule_spec: over_span_spec,
-                        presence_authorization: Some(build_firewall_presence_nonce(
-                            FirewallPresenceNonceConstructorParamsOverrides {
-                                nonce_bytes: Some(vec![0xA1_u8; 32]),
-                                ..Default::default()
-                            },
-                        )),
-                    },
-                )),
-            },
-        ))
-    })
+    let span_err = block_on_ready(sub.invoke(
+        FirewallPortParams::from_standard_execution(FirewallStandardPortParams {
+            plan_params: over_span_plan,
+        }),
+        FirewallPortPayload {
+            idempotency_key: build_stage_idempotency_key(Default::default()),
+            envelope: FirewallInvocationEnvelope::Fresh(FirewallInput::from_parts(
+                FirewallInputParts {
+                    rule_spec: over_span_spec,
+                    presence_authorization: Some(build_firewall_presence_nonce(
+                        FirewallPresenceNonceConstructorParamsOverrides {
+                            nonce_bytes: Some(vec![0xA1_u8; 32]),
+                            ..Default::default()
+                        },
+                    )),
+                },
+            )),
+        },
+    ))
     .expect_err("over-span explicit range refused");
 
     let resume_comp_err = block_on_ready(sub.invoke(
@@ -348,39 +342,9 @@ fn invoke_refuses_composition_bounds_corrupt_receipts_and_daemon_unavailable_wit
         daemon_err.into_unconsumed_presence_nonce(),
         Some(expected_nonce_copy())
     );
-
-    let spans = subscriber.spans.lock().expect("spans lock");
-    let events = subscriber.events.lock().expect("events lock");
-    assert!(spans.iter().any(|s| {
-        s.name == "firewall_port.port_substitute.invoke"
-            && s.level == tracing::Level::INFO
-            && s.fields.get("firewall_member").map(String::as_str) == Some("linux")
-            && s.fields.get("idempotency_scope").map(String::as_str) == Some("stage_execution")
-            && s.fields.contains_key("issued_at_unix_millis")
-            && s.fields.contains_key("correlation_id")
-            && s.fields.contains_key("stage_identity_digest")
-    }));
-    assert!(events.iter().any(|e| {
-        e.level == tracing::Level::WARN
-            && e.fields.get("outcome").map(String::as_str) == Some("err")
-            && e.fields.get("disposition").map(String::as_str) == Some("value_refusal")
-            && e.fields.get("refusal_kind").map(String::as_str) == Some("receipt_form_refusal")
-            && e.fields.contains_key("refusal_detail")
-            && e.fields.contains_key("duration_millis")
-    }));
-    assert!(events.iter().any(|e| {
-        e.level == tracing::Level::WARN
-            && e.fields.get("governed_setting").map(String::as_str)
-                == Some("declaration.admitted_port_envelope")
-    }));
-    assert!(events.iter().any(|e| {
-        e.level == tracing::Level::WARN
-            && e.fields.get("governed_setting").map(String::as_str)
-                == Some("declaration.max_explicit_range_ports")
-    }));
 } // invoke_refuses_composition_bounds_corrupt_receipts_and_daemon_unavailable_with_nonce_recovery
 
-/// Covers: SI-19, ST-06, BRANCH-INVOKE-READ-ONLY-QUERY
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-INVOKE-READ-ONLY-QUERY
 /// Contract: Read-only QueryRule inspects stored rules synchronously with zero idempotency-store calls, returning Absent for unseen rules and conformant port-mapping status across On/Off and PortMappingGatewayUnavailable.
 /// Arrange: a FirewallPortSubstitute backed by a PreCustodyUnavailable store substitute (proving zero store access), plus a seeded Provisional rule and a PortMappingGatewayUnavailable override handle.
 /// Act: query an unseen rule, query the seeded rule under Healthy and PortMappingGatewayUnavailable, and query an Off-mapping rule.

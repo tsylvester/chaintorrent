@@ -2,15 +2,23 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use boundary_wrappers::idempotency_primitives::ExecutionIdempotencyScopeKind;
+use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
 use protocol_products::swarm_locators::{Ipv4PeerEndpoint, Ipv6PeerEndpoint};
 
+use crate::acceptance::{
+    FirewallAcceptanceDeps, FirewallAcceptanceMode, FirewallAcceptanceParams,
+    FirewallAcceptancePayload, FirewallCompositionRefusal, admit_firewall_composition,
+};
 use crate::declaration::{
-    FirewallActiveConsentPolicy, FirewallFinalityMode, FirewallInterfaceTarget,
-    FirewallInterfaceTargetKind, FirewallOperationKind, FirewallOutputFormDescriptor,
+    FirewallActiveConsentPolicy, FirewallActivePresenceForm, FirewallFinalityMode,
+    FirewallInputForms, FirewallInterfaceTarget, FirewallInterfaceTargetKind,
+    FirewallMemberDeclaration, FirewallOperationKind, FirewallOutputFormDescriptor,
     FirewallPortMappingPolicy, FirewallPortRange, FirewallPortRangeConstructorParams,
     FirewallPortSelectionMode, FirewallRuleAppliedStatus, FirewallRuleLabel, FirewallRuleSpec,
-    FirewallStageEffectMode,
+    FirewallStageEffectMode, FirewallStagePlanParams,
 };
+use crate::error::FirewallReceiptSlot;
 use crate::port::{FirewallConsentTraceDisposition, FirewallPortMappingStatus};
 
 use super::interface::{FirewallSubstituteMemberError, FirewallSubstituteState};
@@ -254,4 +262,123 @@ pub(super) fn stored_rule_conflicts_with_spec(
         || stored.rule_spec.port_range() != requested.port_range()
         || stored.rule_spec.interface_target() != requested.interface_target()
         || stored.rule_spec.authorizing_principal() != requested.authorizing_principal()
+}
+
+pub(super) const fn map_composition_refusal_to_slot(
+    refusal: &FirewallCompositionRefusal,
+) -> FirewallReceiptSlot {
+    match refusal {
+        FirewallCompositionRefusal::PlatformMismatch { .. }
+        | FirewallCompositionRefusal::PrincipalFormMismatch { .. }
+        | FirewallCompositionRefusal::OperationKindMismatch { .. }
+        | FirewallCompositionRefusal::ConsentPolicyMismatch { .. }
+        | FirewallCompositionRefusal::PrivilegeScopeMismatch { .. }
+        | FirewallCompositionRefusal::TransportProtocolMismatch { .. }
+        | FirewallCompositionRefusal::PortSelectionModeMismatch { .. }
+        | FirewallCompositionRefusal::InterfaceScopeMismatch { .. }
+        | FirewallCompositionRefusal::PortMappingPolicyMismatch { .. }
+        | FirewallCompositionRefusal::DisallowedInterfaceReachability { .. }
+        | FirewallCompositionRefusal::UnacceptedRuleForm { .. } => FirewallReceiptSlot::RuleSpec,
+        FirewallCompositionRefusal::CrossSlotRelationViolation { .. } => {
+            FirewallReceiptSlot::CrossSlotRelation
+        }
+        FirewallCompositionRefusal::UnacceptedPresenceForm { .. }
+        | FirewallCompositionRefusal::SecretMaterialForbiddenOnPresenceSlot { .. }
+        | FirewallCompositionRefusal::PresenceSingleUseFormMismatch { .. } => {
+            FirewallReceiptSlot::PresenceAuthorization
+        }
+        FirewallCompositionRefusal::IncompatibleOperationAndEffectMode { .. }
+        | FirewallCompositionRefusal::IncompatibleExecutionScope { .. }
+        | FirewallCompositionRefusal::PrivilegedPortRequiresElevatedScope { .. }
+        | FirewallCompositionRefusal::PortRangeOutsideMemberEnvelope { .. }
+        | FirewallCompositionRefusal::ExplicitPortSpanExceedsMemberMaximum { .. }
+        | FirewallCompositionRefusal::UnsupportedFinalityMode { .. }
+        | FirewallCompositionRefusal::MissingCompensableCompanionForms { .. }
+        | FirewallCompositionRefusal::MissingCompensableSagaWiring { .. }
+        | FirewallCompositionRefusal::ExtraneousSagaWiringOnNonProvisionalStage { .. }
+        | FirewallCompositionRefusal::ResumableStageNotDownstreamOfRefusalStages { .. } => {
+            FirewallReceiptSlot::StagePlanParameters
+        }
+    }
+}
+
+const fn refusal_progress_rank(refusal: &FirewallCompositionRefusal) -> u8 {
+    match refusal {
+        FirewallCompositionRefusal::PlatformMismatch { .. }
+        | FirewallCompositionRefusal::PrincipalFormMismatch { .. }
+        | FirewallCompositionRefusal::IncompatibleOperationAndEffectMode { .. }
+        | FirewallCompositionRefusal::OperationKindMismatch { .. }
+        | FirewallCompositionRefusal::ConsentPolicyMismatch { .. }
+        | FirewallCompositionRefusal::PrivilegeScopeMismatch { .. }
+        | FirewallCompositionRefusal::TransportProtocolMismatch { .. }
+        | FirewallCompositionRefusal::PortSelectionModeMismatch { .. }
+        | FirewallCompositionRefusal::InterfaceScopeMismatch { .. }
+        | FirewallCompositionRefusal::PortMappingPolicyMismatch { .. }
+        | FirewallCompositionRefusal::DisallowedInterfaceReachability { .. }
+        | FirewallCompositionRefusal::IncompatibleExecutionScope { .. } => 1_u8,
+        FirewallCompositionRefusal::UnacceptedRuleForm { .. } => 2_u8,
+        FirewallCompositionRefusal::CrossSlotRelationViolation { .. } => 3_u8,
+        FirewallCompositionRefusal::UnacceptedPresenceForm { .. }
+        | FirewallCompositionRefusal::SecretMaterialForbiddenOnPresenceSlot { .. }
+        | FirewallCompositionRefusal::PresenceSingleUseFormMismatch { .. } => 4_u8,
+        FirewallCompositionRefusal::PrivilegedPortRequiresElevatedScope { .. }
+        | FirewallCompositionRefusal::PortRangeOutsideMemberEnvelope { .. }
+        | FirewallCompositionRefusal::ExplicitPortSpanExceedsMemberMaximum { .. }
+        | FirewallCompositionRefusal::UnsupportedFinalityMode { .. }
+        | FirewallCompositionRefusal::MissingCompensableCompanionForms { .. }
+        | FirewallCompositionRefusal::MissingCompensableSagaWiring { .. }
+        | FirewallCompositionRefusal::ExtraneousSagaWiringOnNonProvisionalStage { .. }
+        | FirewallCompositionRefusal::ResumableStageNotDownstreamOfRefusalStages { .. } => 5_u8,
+    }
+}
+
+pub(super) fn check_resume_acceptance(
+    declaration: &FirewallMemberDeclaration,
+    plan_params: FirewallStagePlanParams,
+    execution_scope: ExecutionIdempotencyScopeKind,
+) -> Option<FirewallReceiptSlot> {
+    let mut best_refusal: Option<FirewallCompositionRefusal> = None;
+    let identifier = declaration.identifier();
+    for principal_form in PrincipalIdFormDescriptor::ALL {
+        let rule_spec = plan_params.expected_rule_form(identifier, principal_form);
+        for active_presence in FirewallActivePresenceForm::ALL {
+            let presence_authorization = active_presence.into_slot_form();
+            let check = admit_firewall_composition(
+                &FirewallAcceptanceDeps,
+                FirewallAcceptanceParams {
+                    declaration: declaration.clone(),
+                    plan_params,
+                    check_mode: FirewallAcceptanceMode::ReceiptCheck,
+                    required_reachability: None,
+                },
+                FirewallAcceptancePayload {
+                    input_forms: FirewallInputForms {
+                        rule_spec,
+                        presence_authorization,
+                    },
+                    expected_principal_form: Some(principal_form),
+                    presence_single_use_form: Some(active_presence.single_use_form_descriptor()),
+                    execution_scope: Some(execution_scope),
+                },
+            );
+            match check {
+                Ok(_) => return None,
+                Err(refusal) => {
+                    let replace = match &best_refusal {
+                        None => true,
+                        Some(current) => {
+                            refusal_progress_rank(&refusal) > refusal_progress_rank(current)
+                        }
+                    };
+                    if replace {
+                        best_refusal = Some(refusal);
+                    }
+                }
+            }
+        }
+    }
+    let slot = best_refusal.map_or(FirewallReceiptSlot::StagePlanParameters, |refusal| {
+        map_composition_refusal_to_slot(&refusal)
+    });
+    Some(slot)
 }

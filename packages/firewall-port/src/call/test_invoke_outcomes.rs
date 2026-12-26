@@ -1,4 +1,4 @@
-//! Unit tests for [`super::invoke_firewall`] `ResumeByKey` acceptance refusals, opaque port-error propagation with downcasting and single-use recovery, and successful Fresh/ResumeByKey dispatch with secret-free `tracing` telemetry.
+//! Unit tests for [`super::invoke_firewall`] `ResumeByKey` acceptance refusals, opaque port-error propagation with downcasting and single-use recovery, and successful Fresh/ResumeByKey dispatch.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -31,12 +31,9 @@ use super::mock::{
     build_firewall_call_deps, build_firewall_call_params, build_firewall_call_payload,
     build_firewall_registered_member,
 };
-use super::test_harness::{
-    CapturingTracingSubscriber, LocalTestFirewallPort, TestPortFaultMode, block_on_ready,
-    with_captured_telemetry,
-};
+use super::test_harness::{LocalTestFirewallPort, TestPortFaultMode, block_on_ready};
 
-/// Covers: SI-19, ST-06, BRANCH-CALL-RESUME-ACCEPTANCE-REFUSED
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-CALL-RESUME-ACCEPTANCE-REFUSED@v2
 /// Contract: invoke_firewall refuses ResumeByKey when no (PrincipalIdFormDescriptor, FirewallActivePresenceForm) candidate passes ReceiptCheck admit_firewall_composition, mapping the furthest refusal to its exact FirewallReceiptSlot with zero unconsumed nonce.
 /// Arrange: Linux member accepting ports 6881..=6900 and strictly Compensable finality, plus ResumeByKey payloads requesting out-of-envelope port 7000 and unsupported Resumable finality.
 /// Act: invoke invoke_firewall on both ResumeByKey calls.
@@ -140,11 +137,11 @@ fn invoke_firewall_refuses_resume_by_key_when_plan_violates_member_declaration()
     assert_eq!(port_impl.invoke_count(), 0);
 } // invoke_firewall_refuses_resume_by_key_when_plan_violates_member_declaration
 
-/// Covers: SI-19, ST-06, BRANCH-CALL-PORT-ERROR
-/// Contract: invoke_firewall propagates port Err(port_error) unchanged without re-wrapping, preserving opaque member error downcasting, unconsumed presence recovery, and secret-free tracing events.
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-CALL-PORT-ERROR@v2
+/// Contract: invoke_firewall propagates port Err(port_error) unchanged without re-wrapping, preserving opaque member error downcasting and unconsumed presence recovery.
 /// Arrange: Linux FirewallCallDeps backed by ports returning pre-effect and post-custody SampleFirewallMemberError instances.
-/// Act: call invoke_firewall against both ports under CapturingTracingSubscriber.
-/// Assert: both outer errors equal expected FirewallError values, pre-effect error downcasts to whole expected SampleFirewallMemberError(503, "os_prompt_cancelled") and recovers exact presence nonce, post-custody error downcasts to whole expected SampleFirewallMemberError(504, "kernel_rule_commit_failed") with None recovery, and tracing records secret-free events.
+/// Act: call invoke_firewall against both ports.
+/// Assert: both outer errors equal expected FirewallError values, pre-effect error downcasts to whole expected SampleFirewallMemberError(503, "os_prompt_cancelled") and recovers exact presence nonce, and post-custody error downcasts to whole expected SampleFirewallMemberError(504, "kernel_rule_commit_failed") with None recovery.
 #[test]
 fn invoke_firewall_propagates_port_error_unchanged_preserving_downcast_and_recovery() {
     // Arrange
@@ -224,33 +221,27 @@ fn invoke_firewall_propagates_port_error_unchanged_preserving_downcast_and_recov
                 detail_label: Some("kernel_rule_commit_failed".to_owned()),
             }),
         });
-    let subscriber = CapturingTracingSubscriber::default();
-
     // Act
-    let pre_err = with_captured_telemetry(&subscriber, || {
-        block_on_ready(invoke_firewall(
-            &pre_deps,
-            build_firewall_call_params(FirewallCallParamsOverrides::default()),
-            build_firewall_call_payload(FirewallCallPayloadOverrides {
-                envelope: Some(FirewallInvocationEnvelope::Fresh(build_firewall_input(
-                    FirewallInputPartsOverrides {
-                        presence_authorization: Some(Some(payload_nonce)),
-                        ..Default::default()
-                    },
-                ))),
-                ..Default::default()
-            }),
-        ))
-    })
+    let pre_err = block_on_ready(invoke_firewall(
+        &pre_deps,
+        build_firewall_call_params(FirewallCallParamsOverrides::default()),
+        build_firewall_call_payload(FirewallCallPayloadOverrides {
+            envelope: Some(FirewallInvocationEnvelope::Fresh(build_firewall_input(
+                FirewallInputPartsOverrides {
+                    presence_authorization: Some(Some(payload_nonce)),
+                    ..Default::default()
+                },
+            ))),
+            ..Default::default()
+        }),
+    ))
     .expect_err("pre-effect port error must propagate");
 
-    let post_err = with_captured_telemetry(&subscriber, || {
-        block_on_ready(invoke_firewall(
-            &post_deps,
-            build_firewall_call_params(FirewallCallParamsOverrides::default()),
-            build_firewall_call_payload(FirewallCallPayloadOverrides::default()),
-        ))
-    })
+    let post_err = block_on_ready(invoke_firewall(
+        &post_deps,
+        build_firewall_call_params(FirewallCallParamsOverrides::default()),
+        build_firewall_call_payload(FirewallCallPayloadOverrides::default()),
+    ))
     .expect_err("post-custody port error must propagate");
 
     // Assert
@@ -270,19 +261,15 @@ fn invoke_firewall_propagates_port_error_unchanged_preserving_downcast_and_recov
         .expect("post-custody opaque error must downcast");
     assert_eq!(post_downcast, &expected_post_member);
     assert!(post_err.into_unconsumed_presence_nonce().is_none());
-
-    let events = subscriber.events.lock().expect("events lock");
-    assert_eq!(events.len(), 2);
-    assert!(!format!("{events:?}").to_lowercase().contains("77777777"));
 } // invoke_firewall_propagates_port_error_unchanged_preserving_downcast_and_recovery
 
-/// Covers: SI-19, ST-06, BRANCH-CALL-PORT-SUCCESS
-/// Contract: invoke_firewall dispatches admitted Fresh and settled ResumeByKey calls to the selected member port, returns FirewallOutput directly, and records secret-free firewall_port.call span and outcome events.
-/// Arrange: healthy Linux FirewallCallDeps, a shared StageExecution idempotency key, a Fresh ApplyRule payload, and a CapturingTracingSubscriber.
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-CALL-PORT-SUCCESS@v2
+/// Contract: invoke_firewall dispatches admitted Fresh and settled ResumeByKey calls to the selected member port and returns FirewallOutput directly.
+/// Arrange: healthy Linux FirewallCallDeps, a shared StageExecution idempotency key, and a Fresh ApplyRule payload.
 /// Act: invoke invoke_firewall with Fresh, then invoke invoke_firewall with ResumeByKey under the same key.
-/// Assert: both return identical FirewallOutput carrying Provisional status and initial fencing token, and tracing captured two firewall_port.call spans and two completion events with zero raw nonce hex.
+/// Assert: both return identical FirewallOutput carrying Provisional status and initial fencing token.
 #[test]
-fn invoke_firewall_succeeds_for_fresh_and_resume_by_key_and_records_telemetry() {
+fn invoke_firewall_succeeds_for_fresh_and_resume_by_key() {
     // Arrange
     let port_impl =
         LocalTestFirewallPort::new(FirewallIdentifier::Linux, TestPortFaultMode::Healthy);
@@ -301,36 +288,31 @@ fn invoke_firewall_succeeds_for_fresh_and_resume_by_key_and_records_telemetry() 
         nonce_bytes: Some(vec![0x9E_u8; FIREWALL_PRESENCE_NONCE_BYTES]),
         ..Default::default()
     });
-    let subscriber = CapturingTracingSubscriber::default();
 
     // Act
-    let fresh_out = with_captured_telemetry(&subscriber, || {
-        block_on_ready(invoke_firewall(
-            &deps,
-            params,
-            build_firewall_call_payload(FirewallCallPayloadOverrides {
-                idempotency_key: Some(key),
-                envelope: Some(FirewallInvocationEnvelope::Fresh(build_firewall_input(
-                    FirewallInputPartsOverrides {
-                        presence_authorization: Some(Some(nonce)),
-                        ..Default::default()
-                    },
-                ))),
-            }),
-        ))
-    })
+    let fresh_out = block_on_ready(invoke_firewall(
+        &deps,
+        params,
+        build_firewall_call_payload(FirewallCallPayloadOverrides {
+            idempotency_key: Some(key),
+            envelope: Some(FirewallInvocationEnvelope::Fresh(build_firewall_input(
+                FirewallInputPartsOverrides {
+                    presence_authorization: Some(Some(nonce)),
+                    ..Default::default()
+                },
+            ))),
+        }),
+    ))
     .expect("fresh invoke_firewall succeeds");
 
-    let resume_out = with_captured_telemetry(&subscriber, || {
-        block_on_ready(invoke_firewall(
-            &deps,
-            params,
-            build_firewall_call_payload(FirewallCallPayloadOverrides {
-                idempotency_key: Some(key),
-                envelope: Some(FirewallInvocationEnvelope::ResumeByKey),
-            }),
-        ))
-    })
+    let resume_out = block_on_ready(invoke_firewall(
+        &deps,
+        params,
+        build_firewall_call_payload(FirewallCallPayloadOverrides {
+            idempotency_key: Some(key),
+            envelope: Some(FirewallInvocationEnvelope::ResumeByKey),
+        }),
+    ))
     .expect("settled ResumeByKey invoke_firewall succeeds");
 
     // Assert
@@ -344,23 +326,4 @@ fn invoke_firewall_succeeds_for_fresh_and_resume_by_key_and_records_telemetry() 
         fresh_out.settled_fencing_token(),
         Some(FencingToken::initial())
     );
-
-    let spans = subscriber.spans.lock().expect("spans lock");
-    let events = subscriber.events.lock().expect("events lock");
-    assert_eq!(
-        spans
-            .iter()
-            .filter(|s| {
-                s.name == "firewall_port.call"
-                    && s.fields.get("member_identifier").map(String::as_str) == Some("linux")
-            })
-            .count(),
-        2
-    );
-    assert_eq!(events.len(), 2);
-    assert!(events.iter().all(|e| {
-        e.fields.get("output_form").map(String::as_str) == Some("provisional_rule_applied")
-    }));
-    let telemetry_dump = format!("{spans:?}{events:?}").to_lowercase();
-    assert!(!telemetry_dump.contains("9e9e9e9e"));
-} // invoke_firewall_succeeds_for_fresh_and_resume_by_key_and_records_telemetry
+} // invoke_firewall_succeeds_for_fresh_and_resume_by_key

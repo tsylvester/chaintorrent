@@ -1,7 +1,9 @@
 //! Local [`IFirewallPort`] test harness and collaborator dependency helpers for [`super`] unit tests.
 
-use std::future::ready;
+use std::future::{Future, ready};
+use std::pin::Pin;
 use std::sync::{Arc, Mutex, PoisonError};
+use std::task::{Context, Poll, Waker};
 
 use boundary_wrappers::idempotency_primitives::FencingToken;
 use protocol_products::deployment_identity::PrincipalId;
@@ -24,9 +26,16 @@ use crate::port::{
     FirewallPortPayload, IFirewallPort,
 };
 
-pub(super) use super::test_telemetry_harness::{
-    CapturingTracingSubscriber, block_on_ready, with_captured_telemetry,
-};
+/// Polls an immediately ready [`Future`] to completion on the synchronous test harness.
+pub(super) fn block_on_ready<F: Future>(future: F) -> F::Output {
+    let mut pinned = Box::pin(future);
+    let waker = Waker::noop();
+    let mut context = Context::from_waker(waker);
+    match Pin::as_mut(&mut pinned).poll(&mut context) {
+        Poll::Ready(output) => output,
+        Poll::Pending => panic!("reconcile test future returned Pending on synchronous harness"),
+    }
+}
 
 /// Configurable behavior for [`LocalReconcileFirewallPort`] on read-only queries and reclaimed re-executions.
 #[derive(Clone, Debug)]

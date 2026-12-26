@@ -38,7 +38,6 @@ use super::invoke_store::{
     unexpected_store_output_err,
 };
 use super::invoke_support::{expected_store_outcome_form, wrap_store_error_to_firewall};
-use super::invoke_telemetry::emit_lease_duration_event;
 
 fn decode_replay_for_resume(
     sub: &FirewallPortSubstitute,
@@ -165,13 +164,6 @@ pub(super) async fn coordinate_standard_resume(
                     return Ok(StoreCoordinationOutcome::ReplayedOutput(Box::new(output)));
                 }
                 StageResumeDecision::ReclaimedInFlight(resumed) => {
-                    emit_lease_duration_event(
-                        req.sub
-                            .store_plan_params()
-                            .timing_policy()
-                            .lease_duration_millis(),
-                        resumed.active_fencing_token,
-                    );
                     let staged_spec = {
                         let guard = lock_state(&req.sub.shared_state);
                         guard.staged_specs.get(&ns_key).cloned()
@@ -291,13 +283,6 @@ pub(super) async fn coordinate_reclaimed_lease(
         | IdempotencyStoreOutput::LapsedRecordsListed(_)
         | IdempotencyStoreOutput::ExpiredRecordsPurged(_) => req.call_started_at_unix_millis,
     };
-    emit_lease_duration_event(
-        req.sub
-            .store_plan_params()
-            .timing_policy()
-            .lease_duration_millis(),
-        req.fencing_token,
-    );
     let ns_key = NamespacedStageKey::from_execution_key(NamespacedExecutionStageKeyParams {
         namespace: req.sub.store_plan_params().namespace().clone(),
         execution_key: req.execution_key,

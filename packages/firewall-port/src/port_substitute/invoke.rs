@@ -1,7 +1,6 @@
 //! [`IFirewallPort`] implementation on [`super::FirewallPortSubstitute`] coordinating receipt acceptance, read-only queries, and dispatch to store coordination and mutation helpers with zero lock guard held across `.await`.
 
 use protocol_products::deployment_identity::PrincipalIdReceiptParams;
-use tracing::Instrument;
 
 use crate::acceptance::{
     FirewallAcceptanceDeps, FirewallAcceptanceMode, FirewallAcceptanceParams,
@@ -31,13 +30,11 @@ use super::invoke_resume::{
     ReclaimedLeaseInput, StandardResumeInput, coordinate_reclaimed_lease,
     coordinate_standard_resume,
 };
-use super::invoke_rules::compute_port_mapping_status;
+use super::invoke_rules::{
+    check_resume_acceptance, compute_port_mapping_status, map_composition_refusal_to_slot,
+};
 use super::invoke_store::{
     StandardFreshInput, StoreCoordinationOutcome, coordinate_standard_fresh,
-};
-use super::invoke_telemetry::{
-    InvokeSpanInput, build_invoke_span, check_resume_acceptance, emit_invoke_outcome_event,
-    emit_setting_refusal_event, map_composition_refusal_to_slot,
 };
 
 fn read_state_and_clock(sub: &FirewallPortSubstitute) -> (FirewallSubstituteState, u64) {
@@ -46,10 +43,6 @@ fn read_state_and_clock(sub: &FirewallPortSubstitute) -> (FirewallSubstituteStat
         .handle_state_override
         .unwrap_or(guard.shared_active_state);
     (effective, guard.current_unix_millis)
-}
-
-fn read_clock_only(sub: &FirewallPortSubstitute) -> u64 {
-    lock_state(&sub.shared_state).current_unix_millis
 }
 
 fn execute_read_only_query(
@@ -192,7 +185,6 @@ async fn run_invoke_inner(
                 },
             );
             if let Err(refusal) = acceptance {
-                emit_setting_refusal_event(&refusal);
                 let slot = map_composition_refusal_to_slot(&refusal);
                 return Err(FirewallError::from_pre_effect_refusal(
                     FirewallPreEffectRefusalParams {
@@ -383,24 +375,6 @@ impl IFirewallPort for FirewallPortSubstitute {
         params: FirewallPortParams,
         payload: FirewallPortPayload,
     ) -> FirewallPortFuture<'a> {
-        let (effective_state, started_unix_millis) = read_state_and_clock(self);
-        let span = build_invoke_span(InvokeSpanInput {
-            identifier: self.declaration.identifier(),
-            operation: params.operation_kind(),
-            lease_mode: params.lease_context().mode(),
-            envelope_kind: payload.envelope.kind(),
-            effective_state,
-            idempotency_key: payload.idempotency_key,
-        });
-        Box::pin(
-            async move {
-                let result = run_invoke_inner(self, params, payload).await;
-                let finished_unix_millis = read_clock_only(self);
-                let duration_millis = finished_unix_millis.saturating_sub(started_unix_millis);
-                emit_invoke_outcome_event(&result, duration_millis);
-                result
-            }
-            .instrument(span),
-        )
+        Box::pin(async move { run_invoke_inner(self, params, payload).await })
     }
 }

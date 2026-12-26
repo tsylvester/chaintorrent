@@ -46,7 +46,7 @@ use super::super::{
 };
 use super::test_harness::build_wired_store_substitute;
 
-/// Covers: SI-19, ST-06, XA-03, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE
+/// Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE
 /// Contract: Debug and Display across all substitute, factory, harness, and error types render metadata and descriptors alone while never emitting raw secret wrapping-key or digest-key bytes.
 /// Arrange: sentinel secret bytes 0xD7 repeated in SecretWrapper wrapping key and fingerprint context digest key across all substitute, factory, harness, and error types.
 /// Act: format each value via Debug and Display.
@@ -170,7 +170,7 @@ fn debug_and_display_emit_metadata_only_and_omit_raw_secret_bytes() {
     }
 } // debug_and_display_emit_metadata_only_and_omit_raw_secret_bytes
 
-/// Covers: SI-19, ST-06, XA-03, BRANCH-ERROR-SOURCE-DELEGATION
+/// Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-ERROR-SOURCE-DELEGATION
 /// Contract: Error::source() delegates to Some(inner) on every wrapped callee/inner-family variant and returns None on every local variant across all five error enums, all Send + Sync + 'static and < 128 bytes.
 /// Arrange: representative variants for all five error enums (delegating and local).
 /// Act: inspect std::error::Error::source() and stack sizes across every enum.

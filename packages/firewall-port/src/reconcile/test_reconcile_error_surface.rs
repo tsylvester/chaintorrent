@@ -35,7 +35,7 @@ use super::super::{
     build_firewall_settled_port_failure, build_firewall_unsettled_port_failure,
 };
 
-/// Covers: XA-03, SI-19, BRANCH-RECONCILE-ERROR-ESCALATION-AND-INSPECTORS, BRANCH-RECONCILE-ERROR-SINGLE-USE-RECOVERY, BRANCH-RECONCILE-ERROR-DISPLAY-AND-SOURCE
+/// Covers: XA-03@v2, SI-19@v2, BRANCH-RECONCILE-ERROR-ESCALATION-AND-INSPECTORS, BRANCH-RECONCILE-ERROR-SINGLE-USE-RECOVERY, BRANCH-RECONCILE-ERROR-DISPLAY-AND-SOURCE
 /// Contract: FirewallReconcileError stays < 128 bytes and Send + Sync + 'static, formats secret-free Display across all 29 variants, delegates Error::source on all 13 wrapped variants and returns None on all 16 local variants, and classifies escalation_disposition, firewall_error, idempotency_store_error, replayed_failure_outcome, and into_unconsumed_presence_nonce accurately.
 /// Arrange: one constructed instance for each of the 13 source-delegating and 16 local FirewallReconcileError variants paired with expected escalation and inspector flags.
 /// Act: verify size_of, Send + Sync + 'static bounds, Display, Error::source, escalation_disposition, firewall_error, idempotency_store_error, replayed_failure_outcome, and into_unconsumed_presence_nonce across every variant.

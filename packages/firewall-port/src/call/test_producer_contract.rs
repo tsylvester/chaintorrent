@@ -37,7 +37,7 @@ use super::mock::{
 use super::run_firewall_producer_contract;
 use super::test_harness::{LocalTestFirewallPort, TestPortFaultMode, block_on_ready};
 
-/// Covers: SI-19, ST-06, BRANCH-PRODUCER-CONTRACT-SAMPLE-COUNT-OUT-OF-BOUNDS, BRANCH-PRODUCER-CONTRACT-UNREGISTERED-IDENTIFIER
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-PRODUCER-CONTRACT-SAMPLE-COUNT-OUT-OF-BOUNDS, BRANCH-PRODUCER-CONTRACT-UNREGISTERED-IDENTIFIER
 /// Contract: run_firewall_producer_contract refuses samples_per_form outside 1..=64 ahead of member lookup and refuses unregistered target identifiers.
 /// Arrange: Linux-only FirewallProducerContractDeps and params with samples_per_form 0, 65, and unregistered Windows identifier.
 /// Act: execute run_firewall_producer_contract for each invalid configuration.
@@ -121,7 +121,7 @@ fn producer_contract_refuses_out_of_bounds_sample_counts_and_unregistered_identi
     );
 } // producer_contract_refuses_out_of_bounds_sample_counts_and_unregistered_identifiers
 
-/// Covers: SI-19, BRANCH-PRODUCER-CONTRACT-SAMPLE-GENERATION-REFUSED
+/// Covers: SI-19@v2, BRANCH-PRODUCER-CONTRACT-SAMPLE-GENERATION-REFUSED
 /// Contract: run_firewall_producer_contract returns SampleGenerationFailed when a supplied regression case fails FirewallPresenceNonceSample::rebuild_nonce.
 /// Arrange: healthy Linux producer deps and a regression case carrying an all-zero 32-byte nonce sample.
 /// Act: run run_firewall_producer_contract.
@@ -175,7 +175,7 @@ fn producer_contract_refuses_invalid_regression_nonce_fixture_generation() {
     assert_eq!(err, expected_err);
 } // producer_contract_refuses_invalid_regression_nonce_fixture_generation
 
-/// Covers: SI-19, ST-06, BRANCH-PRODUCER-CONTRACT-CHECK-FAILED
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-PRODUCER-CONTRACT-CHECK-FAILED
 /// Contract: run_firewall_producer_contract detects output label conformity violations, corrupt output PrincipalId receipt encodings, and corrupted settled ResumeByKey replays, returning boxed CheckFailed details with minimized seeded cases and exact diagnostics.
 /// Arrange: three faulty Linux ports (CorruptOutputLabel on seeded cases, CorruptOutputPrincipal on a persisted regression case, and CorruptResumeByKeyOutput on a persisted regression case).
 /// Act: run run_firewall_producer_contract against each faulty port.
@@ -341,7 +341,7 @@ fn producer_contract_detects_conformity_receipt_decode_and_resume_replay_faults(
     assert_eq!(resume_err, expected_resume_err);
 } // producer_contract_detects_conformity_receipt_decode_and_resume_replay_faults
 
-/// Covers: SI-19, ST-06, BRANCH-PRODUCER-CONTRACT-ALL-CHECKS-PASS
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-PRODUCER-CONTRACT-ALL-CHECKS-PASS
 /// Contract: run_firewall_producer_contract passes across persisted regression replay and rich multi-form declarations covering ExplicitPort, ExplicitRange, Random, SpecificEndpoint, Compensable provisional seeding, Resumable, and both resume-verification settings.
 /// Arrange: healthy Linux ports with a multi-form declaration across ExplicitPort/All/EvmBytes20, ExplicitRange/LocalNetwork/ProtocolBytes64, and Random/SpecificEndpoint/EvmBytes20, plus one persisted regression case.
 /// Act: execute run_firewall_producer_contract with verify_settled_resume_by_key = true and then with verify_settled_resume_by_key = false.

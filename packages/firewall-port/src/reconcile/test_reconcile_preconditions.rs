@@ -1,4 +1,4 @@
-//! Unit tests covering pre-store preconditions, validation guards, composition acceptance, and `tracing` span/error telemetry for [`super::reconcile_firewall`].
+//! Unit tests covering pre-store preconditions, validation guards, and composition acceptance for [`super::reconcile_firewall`].
 
 use std::collections::BTreeMap;
 
@@ -27,16 +27,15 @@ use super::super::{
     build_reconcile_firewall_params, build_reconcile_firewall_payload, reconcile_firewall,
 };
 use super::test_harness::{
-    CapturingTracingSubscriber, LocalReconcileFirewallPort, QueryBehavior, ReexecBehavior,
-    block_on_ready, with_captured_telemetry,
+    LocalReconcileFirewallPort, QueryBehavior, ReexecBehavior, block_on_ready,
 };
 use super::test_store_harness::seed_stage_lease;
 
-/// Covers: XA-03, SI-19, BRANCH-RECONCILE-UNREGISTERED-FIREWALL-MEMBER, BRANCH-RECONCILE-READ-ONLY-STAGE-REFUSED, BRANCH-RECONCILE-ZERO-TIMESTAMP-REFUSED, BRANCH-RECONCILE-SAGA-RUN-KEY-REFUSED, BRANCH-RECONCILE-EXECUTION-SCOPE-REFUSED
-/// Contract: reconcile_firewall refuses unregistered members, read-only QueryRule stages, zero timestamps, SagaRun stage keys, and incompatible execution scopes before touching store or port, emitting structured tracing telemetry on every exit.
+/// Covers: XA-03@v2, SI-19@v2, BRANCH-RECONCILE-UNREGISTERED-FIREWALL-MEMBER@v2, BRANCH-RECONCILE-READ-ONLY-STAGE-REFUSED, BRANCH-RECONCILE-ZERO-TIMESTAMP-REFUSED, BRANCH-RECONCILE-SAGA-RUN-KEY-REFUSED, BRANCH-RECONCILE-EXECUTION-SCOPE-REFUSED
+/// Contract: reconcile_firewall refuses unregistered members, read-only QueryRule stages, zero timestamps, SagaRun stage keys, and incompatible execution scopes before touching store or port.
 /// Arrange: Linux-only ReconcileFirewallDeps and payloads targeting each precondition refusal.
-/// Act: invoke reconcile_firewall under CapturingTracingSubscriber for unregistered Macos, then QueryRule, zero timestamp, SagaRun key, and SagaCompensation key on ApplyRule.
-/// Assert: each returns its exact whole FirewallReconcileError with Clear disposition, zero firewall port invocations, and firewall_port.reconcile span + warn event carrying closed disposition/refusal identifiers.
+/// Act: invoke reconcile_firewall for unregistered Macos, then QueryRule, zero timestamp, SagaRun key, and SagaCompensation key on ApplyRule.
+/// Assert: each returns its exact whole FirewallReconcileError with Clear disposition and zero firewall port invocations.
 #[test]
 fn reconcile_refuses_unregistered_member_read_only_stage_zero_timestamp_and_invalid_keys() {
     // Arrange
@@ -82,24 +81,20 @@ fn reconcile_refuses_unregistered_member_read_only_stage_zero_timestamp_and_inva
         scope_kind: Some(IdempotencyScopeKind::SagaCompensation),
         ..Default::default()
     });
-    let sub = CapturingTracingSubscriber::default();
-
     // Act
-    let unregistered_err = with_captured_telemetry(&sub, || {
-        block_on_ready(reconcile_firewall(
-            &deps,
-            build_reconcile_firewall_params(ReconcileFirewallParamsOverrides {
-                firewall_identifier: Some(FirewallIdentifier::Macos),
-                store_plan_params: Some(seeded.store_plan_params.clone()),
-                ..Default::default()
-            }),
-            build_reconcile_firewall_payload(ReconcileFirewallPayloadOverrides {
-                stage_key: Some(stage_key),
-                rule_spec: Some(spec.clone()),
-                ..Default::default()
-            }),
-        ))
-    })
+    let unregistered_err = block_on_ready(reconcile_firewall(
+        &deps,
+        build_reconcile_firewall_params(ReconcileFirewallParamsOverrides {
+            firewall_identifier: Some(FirewallIdentifier::Macos),
+            store_plan_params: Some(seeded.store_plan_params.clone()),
+            ..Default::default()
+        }),
+        build_reconcile_firewall_payload(ReconcileFirewallPayloadOverrides {
+            stage_key: Some(stage_key),
+            rule_spec: Some(spec.clone()),
+            ..Default::default()
+        }),
+    ))
     .expect_err("unregistered member must fail");
     let ro_err = block_on_ready(reconcile_firewall(
         &deps,
@@ -167,23 +162,6 @@ fn reconcile_refuses_unregistered_member_read_only_stage_zero_timestamp_and_inva
         unregistered_err.escalation_disposition(),
         FirewallEscalationDisposition::Clear
     );
-    let spans = sub.spans.lock().expect("spans lock");
-    assert!(spans.iter().any(|s| s.name == "firewall_port.reconcile"
-        && s.fields.get("firewall_member").map(String::as_str) == Some("macos")
-        && s.fields.get("store_member").map(String::as_str) == Some("redb")));
-    drop(spans);
-    let events = sub.events.lock().expect("events lock");
-    assert!(events.iter().any(|e| {
-        e.level == tracing::Level::WARN
-            && e.fields.get("outcome").map(String::as_str) == Some("err")
-            && e.fields.get("duration_millis").map(String::as_str) == Some("0")
-            && e.fields.get("escalation_disposition").map(String::as_str) == Some("clear")
-            && e.fields.get("firewall_disposition").map(String::as_str) == Some("none")
-            && e.fields.get("firewall_refusal_kind").map(String::as_str) == Some("none")
-            && e.fields.get("store_disposition").map(String::as_str) == Some("none")
-            && e.fields.get("store_refusal_kind").map(String::as_str) == Some("none")
-    }));
-    drop(events);
     assert_eq!(
         ro_err,
         FirewallReconcileError::ReadOnlyStageCannotReconcile {
@@ -224,7 +202,7 @@ fn reconcile_refuses_unregistered_member_read_only_stage_zero_timestamp_and_inva
     assert_eq!(port.reexec_calls(), 0);
 } // reconcile_refuses_unregistered_member_read_only_stage_zero_timestamp_and_invalid_keys
 
-/// Covers: XA-03, SI-19, ST-06, BRANCH-RECONCILE-RULE-SPEC-PLAN-MISMATCH, BRANCH-RECONCILE-PRINCIPAL-RECEIPT-REFUSED, BRANCH-RECONCILE-COMPOSITION-REFUSED
+/// Covers: XA-03@v2, SI-19@v2, ST-06@v2, BRANCH-RECONCILE-RULE-SPEC-PLAN-MISMATCH, BRANCH-RECONCILE-PRINCIPAL-RECEIPT-REFUSED, BRANCH-RECONCILE-COMPOSITION-REFUSED
 /// Contract: reconcile_firewall validates rule_spec form/port parity against firewall_plan_params, runs PrincipalId::decode_receipt, and runs admit_firewall_composition before calling idempotency-store-port.
 /// Arrange: Linux deps with a mismatched port range, a Random-mode out-of-range spec, a malformed PrincipalId, and an unaccepted SingleUsePresenceNonce64 presence form.
 /// Act: invoke reconcile_firewall on each invalid input.

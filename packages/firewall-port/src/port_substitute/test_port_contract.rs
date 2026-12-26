@@ -179,7 +179,7 @@ impl IFirewallPortContractSubjectFactory for HealthyInsteadOfPrivilegeFactory {
     }
 }
 
-/// Covers: SI-19, ST-06, XA-03, BRANCH-PORT-CONTRACT-INVALID-CONFIG, BRANCH-PORT-CONTRACT-BASELINE-FAILURE, BRANCH-PORT-CONTRACT-SUBJECT-OR-CLOCK-FAILURE, BRANCH-PORT-CONTRACT-STATEFUL-CHECK-FAILED
+/// Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-PORT-CONTRACT-INVALID-CONFIG, BRANCH-PORT-CONTRACT-BASELINE-FAILURE, BRANCH-PORT-CONTRACT-SUBJECT-OR-CLOCK-FAILURE, BRANCH-PORT-CONTRACT-STATEFUL-CHECK-FAILED
 /// Contract: run_firewall_port_contract rejects out-of-bounds sample counts and zero timestamps, preserves baseline producer/consumer errors, surfaces subject/clock failures, and halts with CheckFailed on stateful invariant violations.
 /// Arrange: valid factory plus failing subject, failing clock, always-refuse producer, and healthy-over-privilege factories.
 /// Act: invoke run_firewall_port_contract across each error configuration and faulty factory.
@@ -336,7 +336,7 @@ fn port_contract_runner_reports_config_baseline_subject_clock_and_stateful_failu
     ));
 } // port_contract_runner_reports_config_baseline_subject_clock_and_stateful_failures
 
-/// Covers: SI-19, ST-06, XA-03, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
+/// Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
 /// Contract: run_firewall_port_contract passes all six FirewallPortContractCheck suites against FirewallSubstituteSubjectFactory across Windows, Macos, and Linux declarations, and mock_run_firewall_port_contract matches RunFirewallPortContractFn.
 /// Arrange: FirewallSubstituteSubjectFactory instances for Linux, Windows, and Macos declarations plus default contract runner params.
 /// Act: execute run_firewall_port_contract for all three FirewallIdentifier members and verify mock_run_firewall_port_contract.

@@ -33,7 +33,7 @@ use super::super::{
 };
 use super::test_harness::{block_on_ready, build_rich_member_declaration};
 
-/// Covers: SI-19, ST-06, XA-03, BRANCH-INVOKE-MUTATION-COMMIT-AND-SETTLE-SUCCESS
+/// Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-INVOKE-MUTATION-COMMIT-AND-SETTLE-SUCCESS@v2
 /// Contract: ApplyRule (Compensable & Resumable, Random & ExplicitPort, Healthy & PortMappingGatewayUnavailable), FinalizeRule (PreConsentedApplied under Prompt), CompensateRule (including under InteractiveConsentDeclined), and ReclaimedLease execution commit host rules and settle accurately.
 /// Arrange: a rich FirewallPortSubstitute plus derived PortMappingGatewayUnavailable and InteractiveConsentDeclined handles.
 /// Act: execute Compensable Apply -> Finalize -> Compensate (under InteractiveConsentDeclined), Resumable Random Apply under PortMappingGatewayUnavailable, and ReclaimedLease Apply.

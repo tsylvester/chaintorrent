@@ -45,7 +45,7 @@ use super::test_harness::{
     LocalReconcileFirewallPort, QueryBehavior, ReexecBehavior, block_on_ready,
 };
 
-/// Covers: XA-03, SI-19, BRANCH-RECONCILE-MEMBER-NEW-AND-INSPECT, BRANCH-RECONCILE-DEPS-EMPTY-FIREWALL-REFUSED, BRANCH-RECONCILE-DEPS-FIREWALL-KEY-MISMATCH-REFUSED, BRANCH-RECONCILE-DEPS-EMPTY-STORE-REFUSED, BRANCH-RECONCILE-DEPS-TRY-NEW-VALID-AND-LOOKUP
+/// Covers: XA-03@v2, SI-19@v2, BRANCH-RECONCILE-MEMBER-NEW-AND-INSPECT, BRANCH-RECONCILE-DEPS-EMPTY-FIREWALL-REFUSED, BRANCH-RECONCILE-DEPS-FIREWALL-KEY-MISMATCH-REFUSED, BRANCH-RECONCILE-DEPS-EMPTY-STORE-REFUSED, BRANCH-RECONCILE-DEPS-TRY-NEW-VALID-AND-LOOKUP
 /// Contract: FirewallReconcileMember seals declaration and port with secret-free Debug, and ReconcileFirewallDeps::try_new refuses empty firewall maps, refuses multi-entry miskeyed firewall maps at the earliest ascending key, refuses empty store maps, and exposes deterministic lookups on valid registries.
 /// Arrange: valid Linux FirewallReconcileMember, empty firewall map, two-entry miskeyed firewall map (Windows -> Linux, Macos -> Linux), empty store map, and valid combined collaborator maps.
 /// Act: inspect FirewallReconcileMember getters and Debug, invoke ReconcileFirewallDeps::try_new on each invalid and valid map, and query lookup methods.
@@ -169,7 +169,7 @@ fn reconcile_member_and_deps_enforce_non_empty_key_parity_and_secret_free_debug(
     ));
 } // reconcile_member_and_deps_enforce_non_empty_key_parity_and_secret_free_debug
 
-/// Covers: XA-03, BRANCH-FINGERPRINT-CONTEXT-KEY-BOUNDS-REFUSED, BRANCH-FINGERPRINT-CONTEXT-CUSTOMIZATION-BOUNDS-REFUSED, BRANCH-FINGERPRINT-CONTEXT-VALID-AND-DESCRIPTOR-FORMAT
+/// Covers: XA-03@v2, BRANCH-FINGERPRINT-CONTEXT-KEY-BOUNDS-REFUSED, BRANCH-FINGERPRINT-CONTEXT-CUSTOMIZATION-BOUNDS-REFUSED, BRANCH-FINGERPRINT-CONTEXT-VALID-AND-DESCRIPTOR-FORMAT
 /// Contract: FirewallReconcileFingerprintContext::try_new refuses empty or oversized digest_key and customization via FirewallDeclarationError::SecretWrapper, renders descriptor-only Debug omitting raw secret and key bytes, and compares deterministically under test configuration.
 /// Arrange: SecretWrapper carrying ASCII marker bytes, empty/oversized digest_key and customization vectors, and two valid fingerprint contexts differing in digest_key embedded in ReconcileFirewallPayload.
 /// Act: call FirewallReconcileFingerprintContext::try_new on boundary violations and valid inputs, compare contexts for equality/inequality, and format both context and payload via Debug.
@@ -288,7 +288,7 @@ fn fingerprint_context_and_payload_enforce_key_customization_bounds_and_descript
     assert!(!payload_dbg.contains("KEY_MARKER_7744"));
 } // fingerprint_context_and_payload_enforce_key_customization_bounds_and_descriptor_only_debug
 
-/// Covers: XA-03, BRANCH-RESOLUTION-PROJECTIONS-AND-EXTRACT
+/// Covers: XA-03@v2, BRANCH-RESOLUTION-PROJECTIONS-AND-EXTRACT
 /// Contract: all three FirewallReconciliationResolution arms project kind, output, authoritative_fencing_token, retention_expires_at_unix_millis, and into_output accurately, and mock_reconcile_firewall conforms to ReconcileFirewallFn and propagates params.firewall_identifier.
 /// Arrange: SettledReplay, ObservedOnHost, and ReexecutedUnderLease resolution instances plus deps, Macos params, and payload for mock_reconcile_firewall.
 /// Act: call every projection method on each arm and execute mock_reconcile_firewall through a ReconcileFirewallFn pointer.

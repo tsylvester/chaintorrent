@@ -1,4 +1,4 @@
-//! Unit tests covering reclaimed-lease re-execution output conformity, settlement store errors, and completion telemetry for [`super::reconcile_firewall`].
+//! Unit tests covering reclaimed-lease re-execution output conformity, settlement store errors, and successful settlement for [`super::reconcile_firewall`].
 
 use std::collections::BTreeMap;
 
@@ -39,18 +39,17 @@ use super::super::{
     build_reconcile_firewall_payload, reconcile_firewall,
 };
 use super::test_harness::{
-    CapturingTracingSubscriber, LocalReconcileFirewallPort, QueryBehavior, ReexecBehavior,
-    block_on_ready, with_captured_telemetry,
+    LocalReconcileFirewallPort, QueryBehavior, ReexecBehavior, block_on_ready,
 };
 use super::test_store_harness::{AnomalyStorePort, StoreAnomaly, seed_stage_lease};
 
-/// Covers: XA-03, SI-19, ST-06, BRANCH-RECONCILE-REEXECUTE-NONCONFORMANT-OR-SETTLE-STORE-ERROR, BRANCH-RECONCILE-REEXECUTE-AND-SETTLE-SUCCESS
-/// Contract: reconcile_firewall rejects mismatched settled_fencing_token, corrupt re-executed principals, non-conformant re-executed output labels, and settle store failures, and settles conformant re-executed outcomes under the reclaimed FencingToken with ReexecutedUnderLease and full tracing telemetry.
-/// Arrange: lapsed stages paired with wrong-token port, corrupt-principal port, wrong-label port, wrong-output-on-settle store wrapper, and healthy port under CapturingTracingSubscriber.
+/// Covers: XA-03@v2, SI-19@v2, ST-06@v2, BRANCH-RECONCILE-REEXECUTE-NONCONFORMANT-OR-SETTLE-STORE-ERROR, BRANCH-RECONCILE-REEXECUTE-AND-SETTLE-SUCCESS@v2
+/// Contract: reconcile_firewall rejects mismatched settled_fencing_token, corrupt re-executed principals, non-conformant re-executed output labels, and settle store failures, and settles conformant re-executed outcomes under the reclaimed FencingToken with ReexecutedUnderLease.
+/// Arrange: lapsed stages paired with wrong-token port, corrupt-principal port, wrong-label port, wrong-output-on-settle store wrapper, and healthy port.
 /// Act: invoke reconcile_firewall on all five cases and expect_stage_outcome_settled on a mismatched store output variant.
-/// Assert: failure cases match exact whole FirewallReconcileError values; healthy path returns ReexecutedUnderLease with reclaimed token 2, exact output_digest, and recorded firewall_port.reconcile span + lease_duration_millis + ok completion events.
+/// Assert: failure cases match exact whole FirewallReconcileError values; healthy path returns ReexecutedUnderLease with reclaimed token 2 and exact output_digest.
 #[test]
-fn reconcile_reexecutes_nonconformant_checks_settle_errors_and_succeeds_with_telemetry() {
+fn reconcile_reexecutes_nonconformant_checks_settle_errors_and_succeeds() {
     // Arrange
     let spec = build_firewall_rule_spec(FirewallRuleSpecConstructorParamsOverrides::default());
     let stage_key = build_stage_idempotency_key(Default::default());
@@ -208,8 +207,6 @@ fn reconcile_reexecutes_nonconformant_checks_settle_errors_and_succeeds_with_tel
         )]),
         ReconcileFirewallDepsConstructorParamsOverrides,
     );
-    let sub = CapturingTracingSubscriber::default();
-
     // Act
     let tok_res = block_on_ready(reconcile_firewall(
         &tok_deps,
@@ -272,22 +269,20 @@ fn reconcile_reexecutes_nonconformant_checks_settle_errors_and_succeeds_with_tel
             lease_expires_at_unix_millis: stage_key.issued_at_unix_millis().saturating_add(5_010),
         })),
     );
-    let success = with_captured_telemetry(&sub, || {
-        block_on_ready(reconcile_firewall(
-            &ok_deps,
-            build_reconcile_firewall_params(ReconcileFirewallParamsOverrides {
-                store_plan_params: Some(seeded_ok.store_plan_params.clone()),
-                ..Default::default()
-            }),
-            build_reconcile_firewall_payload(ReconcileFirewallPayloadOverrides {
-                stage_key: Some(stage_key),
-                rule_spec: Some(spec.clone()),
-                expected_fingerprint: Some(Some(seeded_ok.composite_fingerprint)),
-                fingerprint_context: Some(Some(fp_ctx.clone())),
-                ..Default::default()
-            }),
-        ))
-    })
+    let success = block_on_ready(reconcile_firewall(
+        &ok_deps,
+        build_reconcile_firewall_params(ReconcileFirewallParamsOverrides {
+            store_plan_params: Some(seeded_ok.store_plan_params.clone()),
+            ..Default::default()
+        }),
+        build_reconcile_firewall_payload(ReconcileFirewallPayloadOverrides {
+            stage_key: Some(stage_key),
+            rule_spec: Some(spec.clone()),
+            expected_fingerprint: Some(Some(seeded_ok.composite_fingerprint)),
+            fingerprint_context: Some(Some(fp_ctx.clone())),
+            ..Default::default()
+        }),
+    ))
     .expect("reclaimed re-execution and settlement succeed");
 
     // Assert
@@ -387,16 +382,4 @@ fn reconcile_reexecutes_nonconformant_checks_settle_errors_and_succeeds_with_tel
         ok_port.last_reclaimed_token().map(FencingToken::sequence),
         Some(2)
     );
-    let spans = sub.spans.lock().expect("spans lock");
-    assert!(spans.iter().any(|s| s.name == "firewall_port.reconcile"));
-    drop(spans);
-    let events = sub.events.lock().expect("events lock");
-    assert!(events.iter().any(|e| {
-        e.fields.get("governed_setting").map(String::as_str)
-            == Some("timing_policy.lease_duration_millis")
-    }));
-    assert!(events.iter().any(|e| {
-        e.fields.get("outcome").map(String::as_str) == Some("ok")
-            && e.fields.get("resolution_kind").map(String::as_str) == Some("reexecuted_under_lease")
-    }));
-} // reconcile_reexecutes_nonconformant_checks_settle_errors_and_succeeds_with_telemetry
+} // reconcile_reexecutes_nonconformant_checks_settle_errors_and_succeeds

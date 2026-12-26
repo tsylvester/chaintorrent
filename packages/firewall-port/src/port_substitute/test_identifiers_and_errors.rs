@@ -34,7 +34,7 @@ use super::super::{
     build_transition_firewall_substitute_state_payload,
 };
 
-/// Covers: SI-19, ST-06, XA-03, BRANCH-CLOSED-SET-ORDER
+/// Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: ALL arrays on FirewallSubstituteDomain, FirewallSubstituteState, and FirewallPortContractCheck plus all 17 ordered structs sort deterministically in strictly ascending Ord/BTreeSet order.
 /// Arrange: reversed slices of all three unit closed sets and distinct pairs of every ordered parameter, payload, transition, snapshot, and report struct.
 /// Act: collect each closed set into a BTreeSet and compare ordered struct pairs via Ord and BTreeSet.
@@ -242,7 +242,7 @@ fn closed_sets_and_ordered_structs_maintain_strict_ascending_ord() {
     assert!(rep_low < rep_high);
 } // closed_sets_and_ordered_structs_maintain_strict_ascending_ord
 
-/// Covers: SI-19, ST-06, XA-03, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-SUBSTITUTE-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-SUBSTITUTE-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: name(), try_from_name(), and TryFrom<&str> round-trip every distinct canonical spelling across FirewallSubstituteDomain, FirewallSubstituteState, and FirewallPortContractCheck and refuse unknown names with typed domains.
 /// Arrange: ALL variants of all three unit closed sets plus unrecognized names for each domain.
 /// Act: collect spellings, admit every known spelling via try_from_name and TryFrom<&str>, and attempt admission of unknown names.

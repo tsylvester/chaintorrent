@@ -41,7 +41,7 @@ struct FreshAcceptanceRefusalCase {
     expected_recovered: Option<FirewallPresenceNonce>,
 }
 
-/// Covers: SI-19, ST-06, BRANCH-CALL-FRESH-ACCEPTANCE-REFUSED
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-CALL-FRESH-ACCEPTANCE-REFUSED@v2
 /// Contract: invoke_firewall enforces ReceiptCheck admit_firewall_composition on Fresh envelopes, projecting SpecificIpv4 reachability, mapping refusals exhaustively to RuleSpec, PresenceAuthorization, or StagePlanParameters, and recovering unconsumed FirewallPresenceNonce.
 /// Arrange: restricted Linux member declaration (accepting only Nonce32, Compensable finality, ports 6881..=6900, All/ExplicitPort), plus payloads violating PresenceAuthorization (Nonce64), StagePlanParameters (privileged port < 1024 and outside-envelope port 7000), and RuleSpec (SpecificEndpoint).
 /// Act: call invoke_firewall for each violation row.

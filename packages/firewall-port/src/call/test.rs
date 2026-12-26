@@ -29,7 +29,7 @@ use super::mock::{
 };
 use super::test_harness::{LocalTestFirewallPort, TestPortFaultMode};
 
-/// Covers: SI-19, BRANCH-REGISTERED-MEMBER-NEW-AND-INSPECT
+/// Covers: SI-19@v2, BRANCH-REGISTERED-MEMBER-NEW-AND-INSPECT
 /// Contract: FirewallRegisteredMember::new seals declaration and port, projects exact declaration, identifier, port handle, port_ref, and secret-free Debug without requiring IFirewallPort: Debug.
 /// Arrange: a Macos FirewallMemberDeclaration and a LocalTestFirewallPort handle.
 /// Act: construct FirewallRegisteredMember::new and inspect declaration, identifier, port, port_ref, and Debug formatting on params and member.
@@ -70,7 +70,7 @@ fn registered_member_new_and_accessors_preserve_declaration_port_and_debug() {
     assert!(rendered.contains("FirewallRegisteredMember"));
 } // registered_member_new_and_accessors_preserve_declaration_port_and_debug
 
-/// Covers: SI-19, BRANCH-CALL-DEPS-EMPTY-REFUSED, BRANCH-CALL-DEPS-KEY-IDENTIFIER-MISMATCH-REFUSED, BRANCH-CALL-DEPS-TRY-NEW-VALID-AND-LOOKUP, BRANCH-CALL-CONSTRUCTION-ERROR-DISPLAY-AND-SOURCE
+/// Covers: SI-19@v2, BRANCH-CALL-DEPS-EMPTY-REFUSED, BRANCH-CALL-DEPS-KEY-IDENTIFIER-MISMATCH-REFUSED, BRANCH-CALL-DEPS-TRY-NEW-VALID-AND-LOOKUP, BRANCH-CALL-CONSTRUCTION-ERROR-DISPLAY-AND-SOURCE
 /// Contract: FirewallCallDeps::try_new refuses empty maps and key/identifier mismatches at the earliest offending key, admits valid maps, exposes deterministic lookup and projection accessors, and formats FirewallCallConstructionError secret-free with None source.
 /// Arrange: empty map, mismatched map (Windows -> Macos member, Macos -> Linux member), and valid two-member map (Windows + Linux).
 /// Act: invoke FirewallCallDeps::try_new on all three maps and inspect errors, accessors, and Debug output.
@@ -185,7 +185,7 @@ fn call_deps_try_new_refuses_empty_and_mismatched_keys_and_admits_valid_registry
     assert!(debug_text.contains("member_count"));
 } // call_deps_try_new_refuses_empty_and_mismatched_keys_and_admits_valid_registry
 
-/// Covers: SI-19, ST-06, BRANCH-CALL-PARAMS-ORDER
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-CALL-PARAMS-ORDER
 /// Contract: FirewallCallParams sorts strictly by FirewallIdentifier declaration order then FirewallStagePlanParams field order in BTreeSet.
 /// Arrange: FirewallCallParams across Windows, Macos, and Linux plus two Linux plans differing in operation kind.
 /// Act: insert unsorted FirewallCallParams into BTreeSet and collect into Vec.
@@ -228,7 +228,7 @@ fn call_params_order_is_deterministic_across_identifiers_and_plan_params() {
     assert_eq!(ordered, vec![win, mac, lin_apply, lin_query]);
 } // call_params_order_is_deterministic_across_identifiers_and_plan_params
 
-/// Covers: SI-19, ST-06, BRANCH-CALL-PAYLOAD-FRESH-PROJECTIONS-AND-RECOVERY, BRANCH-CALL-PAYLOAD-RESUME-BY-KEY-PROJECTIONS-AND-RECOVERY, BRANCH-CALL-PAYLOAD-DESCRIPTOR-ONLY-FORMAT-AND-TEST-EQ
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-CALL-PAYLOAD-FRESH-PROJECTIONS-AND-RECOVERY, BRANCH-CALL-PAYLOAD-RESUME-BY-KEY-PROJECTIONS-AND-RECOVERY, BRANCH-CALL-PAYLOAD-DESCRIPTOR-ONLY-FORMAT-AND-TEST-EQ
 /// Contract: FirewallCallPayload exposes exact envelope_kind, fresh_input, input_forms, into_port_payload, and into_unconsumed_presence_nonce across Fresh and ResumeByKey, formats descriptor-only without leaking raw nonce bytes, and implements constant-time test equality.
 /// Arrange: two identical Fresh payloads with distinctive 0xAB nonce bytes, a distinct-nonce Fresh payload, and two ResumeByKey payloads.
 /// Act: inspect projections, Debug/Display, PartialEq, into_port_payload, and into_unconsumed_presence_nonce.

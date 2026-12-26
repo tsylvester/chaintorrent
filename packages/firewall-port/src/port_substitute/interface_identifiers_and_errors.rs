@@ -48,7 +48,7 @@ pub type FirewallSubstituteDomainAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-19, ST-06, XA-03, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-SUBSTITUTE-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// // Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-SUBSTITUTE-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// // Contract: FirewallSubstituteState round-trips canonical snake-case spellings via try_from_name and refuses unrecognized state names with FirewallSubstituteDomain::ServiceState.
 /// // Arrange: FirewallSubstituteState::PrivilegeRefused and unknown state spelling "vendor_mock".
 /// // Act: inspect name(), admit via try_from_name, and attempt admission of "vendor_mock".

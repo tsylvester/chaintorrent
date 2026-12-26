@@ -12,7 +12,6 @@ use idempotency_store_port::declaration::{
 use idempotency_store_port::port::{
     IdempotencyStoreInput, IdempotencyStorePayload, ResumeStageByKeyRequest, StageResumeDecision,
 };
-use tracing::Instrument;
 
 use crate::port::{FirewallOutput, FirewallOutputConstructorParams, FirewallOutputVerifyParams};
 
@@ -33,16 +32,11 @@ use super::settlement::{
     outcome_slot_declaration, reexecute_under_reclaimed_lease, settle_observed_fact_record,
     settle_output_products_record,
 };
-use super::telemetry::{
-    ReconcileSpanInput, build_reconcile_span, emit_lease_reclaimed_event,
-    emit_reconcile_error_event, emit_reconcile_success_event,
-};
 
 async fn run_reconcile_inner(
     deps: &ReconcileFirewallDeps,
     params: &ReconcileFirewallParams,
     payload: &ReconcileFirewallPayload,
-    latest_timestamp: &mut Option<u64>,
 ) -> ReconcileFirewallReturn {
     let AdmittedReconcilePreconditions {
         registered,
@@ -125,16 +119,6 @@ async fn run_reconcile_inner(
         StageResumeDecision::ReclaimedInFlight(resumed) => *resumed,
     };
 
-    emit_lease_reclaimed_event(
-        params
-            .store_plan_params
-            .timing_policy()
-            .lease_duration_millis(),
-        resumed_stage.previous_lapsed_token,
-        resumed_stage.active_fencing_token,
-    );
-    *latest_timestamp = Some(resumed_stage.granted_at_unix_millis);
-
     let reclaimed_token = resumed_stage.active_fencing_token;
     let recorded_fingerprint = resumed_stage.recorded_fingerprint.composite_fingerprint();
     let recorded_deduplication = resumed_stage.recorded_deduplication.clone();
@@ -173,7 +157,6 @@ async fn run_reconcile_inner(
                 fact_kind,
             })
             .await?;
-            *latest_timestamp = Some(settled.settled_at_unix_millis);
             Err(FirewallReconcileError::ContradictoryObservedRuleState(
                 Box::new(FirewallContradictoryStateDetail {
                     planned_operation: operation,
@@ -218,7 +201,6 @@ async fn run_reconcile_inner(
                 output: output.clone(),
             })
             .await?;
-            *latest_timestamp = Some(settled.settled_at_unix_millis);
             let output_digest =
                 compute_optional_output_digest(&output, payload.fingerprint_context.as_ref())?;
             Ok(ReconcileFirewallSuccessReturn {
@@ -250,19 +232,18 @@ async fn run_reconcile_inner(
                 expected_outcome_form,
                 observed_status: observed_output.applied_status(),
                 observed_port_range: observed_output.effective_port_range(),
-                latest_timestamp,
             })
             .await
         }
     }
 }
 
-/// Reconciles a lapsed host firewall stage lease via `idempotency-store-port` (`ResumeStageByKey` / `SettleStageOutcome`) and read-only or reclaimed `IFirewallPort::invoke`, instrumenting every call via `tracing` (`XA-03`, `SI-19`, `ST-06`).
+/// Reconciles a lapsed host firewall stage lease via `idempotency-store-port` (`ResumeStageByKey` / `SettleStageOutcome`) and read-only or reclaimed `IFirewallPort::invoke` (`XA-03`, `SI-19`, `ST-06`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, SI-19, BRANCH-RECONCILE-UNREGISTERED-FIREWALL-MEMBER
+/// // Covers: XA-03@v2, SI-19@v2, BRANCH-RECONCILE-UNREGISTERED-FIREWALL-MEMBER@v2
 /// // Contract: reconcile_firewall refuses an unregistered FirewallIdentifier ahead of store or host port calls with UnregisteredFirewallMember and Clear escalation disposition.
 /// // Arrange: a Linux-only ReconcileFirewallDeps registry and ReconcileFirewallParams targeting Macos.
 /// // Act: invoke reconcile_firewall and poll the returned Send future to completion.
@@ -553,32 +534,5 @@ pub fn reconcile_firewall<'a>(
     params: ReconcileFirewallParams,
     payload: ReconcileFirewallPayload,
 ) -> ReconcileFirewallFuture<'a> {
-    let span = build_reconcile_span(ReconcileSpanInput {
-        run_key: payload.run_key,
-        stage_namespace: params.store_plan_params.namespace().as_str(),
-        stage_operation: params.firewall_plan_params.operation_kind(),
-        stage_key: payload.stage_key,
-        firewall_member: params.firewall_identifier,
-        store_member: params.store_identifier,
-    });
-    Box::pin(
-        async move {
-            let mut latest_timestamp: Option<u64> = None;
-            let result = run_reconcile_inner(deps, &params, &payload, &mut latest_timestamp).await;
-            let duration_millis = latest_timestamp.map_or(0_u64, |ts| {
-                ts.saturating_sub(payload.call_started_at_unix_millis)
-            });
-            match &result {
-                Ok(success) => emit_reconcile_success_event(success, duration_millis),
-                Err(error) => emit_reconcile_error_event(
-                    params.firewall_identifier,
-                    params.store_identifier,
-                    error,
-                    duration_millis,
-                ),
-            }
-            result
-        }
-        .instrument(span),
-    )
+    Box::pin(async move { run_reconcile_inner(deps, &params, &payload).await })
 }

@@ -45,7 +45,7 @@ use super::super::{
 };
 use super::test_harness::{block_on_ready, build_wired_store_substitute};
 
-/// Covers: SI-19, ST-06, XA-03, BRANCH-INVOKE-STANDARD-STORE-PRE-EFFECT-OR-REPLAY, BRANCH-INVOKE-RECLAIMED-LEASE-FENCE-OR-MISSING-STAGED-SPEC
+/// Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-INVOKE-STANDARD-STORE-PRE-EFFECT-OR-REPLAY, BRANCH-INVOKE-RECLAIMED-LEASE-FENCE-OR-MISSING-STAGED-SPEC
 /// Contract: StandardExecution handles SettledReplay (via Fresh duplicate and ResumeByKey), ReplayedFailure, LiveLeaseConflict, KeyPayloadMismatch, and store member failures with single-use recovery; ReclaimedLease enforces RenewStageLease fencing and rejects missing staged specs.
 /// Arrange: a FirewallPortSubstitute backed by a wired IdempotencyStorePortSubstitute and derived crash/privilege/healthy handles.
 /// Act: execute settled replay (Fresh & ResumeByKey), ReplayedFailure after PrivilegeRefused, LiveLeaseConflict & KeyPayloadMismatch on in-flight crash, store unavailable failure, superseded ReclaimedLease token, and MissingStagedRuleSpecForResume.

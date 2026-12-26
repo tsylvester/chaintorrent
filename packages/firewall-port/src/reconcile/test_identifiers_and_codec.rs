@@ -40,7 +40,7 @@ use super::super::{
     build_firewall_settled_slot_decode_params,
 };
 
-/// Covers: XA-03, SI-19, ST-06, BRANCH-OUTCOME-ENCODE-READ-ONLY-REFUSED, BRANCH-OUTCOME-ENCODE-PRINCIPAL-RECEIPT-REFUSED, BRANCH-OUTCOME-ENCODE-VALID-AND-INSPECT, BRANCH-OUTCOME-DECODE-VALID
+/// Covers: XA-03@v2, SI-19@v2, ST-06@v2, BRANCH-OUTCOME-ENCODE-READ-ONLY-REFUSED, BRANCH-OUTCOME-ENCODE-PRINCIPAL-RECEIPT-REFUSED, BRANCH-OUTCOME-ENCODE-VALID-AND-INSPECT, BRANCH-OUTCOME-DECODE-VALID
 /// Contract: FirewallSettledOutcomeSlot::try_new refuses ObservedRuleStatus outputs and malformed PrincipalIds, and canonically encodes/decodes minimum 49-byte and maximum 238-byte V1 frames across all interface targets.
 /// Arrange: a read-only ObservedRuleStatus output, a mutating output with a malformed PrincipalId, a minimum 49-byte EvmBytes20/AllInterfaces/1-byte-label output, a maximum 238-byte ProtocolBytes64/SpecificIpv6/128-byte-label output, and an IPv4 CompensatedRuleRemoved output.
 /// Act: encode each candidate via FirewallSettledOutcomeSlot::try_new and decode valid outputs via decode_slot.
@@ -255,7 +255,7 @@ fn outcome_slot_encode_refuses_read_only_and_malformed_principal_and_round_trips
     assert_eq!(ipv4_decoded, Ok(ipv4_output));
 } // outcome_slot_encode_refuses_read_only_and_malformed_principal_and_round_trips_min_max_frames
 
-/// Covers: XA-03, BRANCH-OUTCOME-DECODE-SLOT-METADATA-MISMATCH, BRANCH-OUTCOME-DECODE-FRAME-LENGTH-OR-VERSION-REFUSED, BRANCH-OUTCOME-DECODE-MALFORMED-FIELDS-OR-TRAILING-BYTES
+/// Covers: XA-03@v2, BRANCH-OUTCOME-DECODE-SLOT-METADATA-MISMATCH, BRANCH-OUTCOME-DECODE-FRAME-LENGTH-OR-VERSION-REFUSED, BRANCH-OUTCOME-DECODE-MALFORMED-FIELDS-OR-TRAILING-BYTES
 /// Contract: decode_slot rejects wrong slot index, wrong custody mode, out-of-bounds lengths, 0_u8 and unsupported versions, unknown inner tags, invalid UTF-8 labels, zero FencingToken, trailing bytes, and expected_output_form mismatches.
 /// Arrange: one valid encoded V1 FirewallSettledOutcomeSlot plus mutated slot fixtures targeting each validation guard.
 /// Act: invoke FirewallSettledOutcomeSlot::decode_slot across every malformed case.

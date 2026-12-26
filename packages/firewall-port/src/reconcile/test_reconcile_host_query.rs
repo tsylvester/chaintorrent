@@ -42,7 +42,7 @@ use super::test_harness::{
 };
 use super::test_store_harness::seed_stage_lease;
 
-/// Covers: XA-03, SI-19, ST-06, BRANCH-RECONCILE-HOST-QUERY-ERROR-OR-NONCONFORMANT, BRANCH-RECONCILE-CONTRADICTORY-HOST-STATE-SETTLED, BRANCH-RECONCILE-OBSERVED-ON-HOST-SETTLED
+/// Covers: XA-03@v2, SI-19@v2, ST-06@v2, BRANCH-RECONCILE-HOST-QUERY-ERROR-OR-NONCONFORMANT, BRANCH-RECONCILE-CONTRADICTORY-HOST-STATE-SETTLED, BRANCH-RECONCILE-OBSERVED-ON-HOST-SETTLED@v2
 /// Contract: reconcile_firewall surfaces host QueryRule failures and non-conformant query outputs without settling, settles contradictory host state (CommittedActive on Compensable ApplyRule; Absent on FinalizeRule) as ObservedServiceSettlement for operator escalation, and settles already-satisfied host state (Provisional on Compensable ApplyRule) as ObservedOnHost without re-mutating OS rules.
 /// Arrange: lapsed stages paired with QueryBehavior::PreEffectError, NonConformantLabel, CorruptPrincipal, Status(CommittedActive) on Compensable ApplyRule, Status(Absent) on FinalizeRule, and Status(Provisional) on Compensable ApplyRule.
 /// Act: invoke reconcile_firewall for every scenario.

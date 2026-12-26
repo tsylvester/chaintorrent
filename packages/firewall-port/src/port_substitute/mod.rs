@@ -210,7 +210,6 @@ mod invoke_resume;
 mod invoke_rules;
 mod invoke_store;
 mod invoke_support;
-mod invoke_telemetry;
 mod mock;
 mod mock_contract;
 mod mock_control;

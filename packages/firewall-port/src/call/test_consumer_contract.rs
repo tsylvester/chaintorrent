@@ -34,7 +34,7 @@ use super::mock::{
 use super::run_firewall_consumer_contract;
 use super::test_harness::{LocalTestFirewallPort, TestPortFaultMode, block_on_ready};
 
-/// Covers: SI-19, ST-06, BRANCH-CONSUMER-CONTRACT-SAMPLE-COUNT-OUT-OF-BOUNDS, BRANCH-CONSUMER-CONTRACT-UNREGISTERED-IDENTIFIER
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-CONSUMER-CONTRACT-SAMPLE-COUNT-OUT-OF-BOUNDS, BRANCH-CONSUMER-CONTRACT-UNREGISTERED-IDENTIFIER
 /// Contract: run_firewall_consumer_contract refuses samples_per_form outside 1..=64 ahead of member lookup and refuses unregistered target identifiers.
 /// Arrange: Linux-only FirewallConsumerContractDeps and invalid sample counts 0 and 65 plus unregistered Macos identifier.
 /// Act: invoke run_firewall_consumer_contract for each invalid configuration.
@@ -119,7 +119,7 @@ fn consumer_contract_refuses_out_of_bounds_sample_counts_and_unregistered_identi
     );
 } // consumer_contract_refuses_out_of_bounds_sample_counts_and_unregistered_identifiers
 
-/// Covers: SI-19, BRANCH-CONSUMER-CONTRACT-SAMPLE-GENERATION-REFUSED
+/// Covers: SI-19@v2, BRANCH-CONSUMER-CONTRACT-SAMPLE-GENERATION-REFUSED
 /// Contract: run_firewall_consumer_contract returns SampleGenerationFailed when a supplied regression fixture fails FirewallPresenceNonceSample::rebuild_nonce.
 /// Arrange: healthy Linux consumer deps and a regression case with a short 8-byte Nonce32 sample.
 /// Act: run run_firewall_consumer_contract.
@@ -182,7 +182,7 @@ fn consumer_contract_refuses_invalid_regression_nonce_fixture_generation() {
     assert_eq!(err, expected_err);
 } // consumer_contract_refuses_invalid_regression_nonce_fixture_generation
 
-/// Covers: SI-19, ST-06, BRANCH-CONSUMER-CONTRACT-CHECK-FAILED
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-CONSUMER-CONTRACT-CHECK-FAILED
 /// Contract: run_firewall_consumer_contract fails closed with CheckFailed(MalformedPrincipalValueRefused) when a member accepts corrupt PrincipalId wire bytes or drops unconsumed FirewallPresenceNonce on ValueRefusal, and detects failing persisted regression cases first.
 /// Arrange: Linux ports configured with AcceptMalformedPrincipal and DropPresenceNonceOnMalformedRefusal, plus a healthy port given a regression case expecting PreEffectFailure on an accepted fresh call.
 /// Act: execute run_firewall_consumer_contract against each configuration.
@@ -345,7 +345,7 @@ fn consumer_contract_detects_accepted_malformed_principal_and_dropped_nonce_reco
     assert_eq!(reg_err, expected_reg_err);
 } // consumer_contract_detects_accepted_malformed_principal_and_dropped_nonce_recovery
 
-/// Covers: SI-19, ST-06, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-PASS
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-PASS
 /// Contract: run_firewall_consumer_contract passes across persisted regression replay, all accepted combinations, unselected identifiers, unaccepted rule/presence/finality descriptors, cross-slot violations, all declared boundary probes (including envelope start/end, below/above envelope, MIN_UNPRIVILEGED_FIREWALL_PORT, below 1024, ExplicitRange min 2 / max / max+1, and RuleLabel min 1 / max 128), malformed PrincipalId encodings, and invalid key/envelope payloads with intact single-use nonce recovery.
 /// Arrange: healthy Linux port with multi-form declaration having envelope 1024..=20000 and max_explicit_range_ports = 8, plus two persisted regression cases (AcceptedFresh + ExpectedRefusalFresh for unselected Windows).
 /// Act: run run_firewall_consumer_contract.

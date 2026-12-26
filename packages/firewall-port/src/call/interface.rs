@@ -82,7 +82,7 @@ pub struct FirewallCallDepsConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-19, BRANCH-CALL-DEPS-EMPTY-REFUSED, BRANCH-CALL-CONSTRUCTION-ERROR-DISPLAY-AND-SOURCE
+/// // Covers: SI-19@v2, BRANCH-CALL-DEPS-EMPTY-REFUSED, BRANCH-CALL-CONSTRUCTION-ERROR-DISPLAY-AND-SOURCE
 /// // Contract: FirewallCallDeps::try_new refuses an empty registered member map with EmptyRegisteredMembers carrying secret-free Display and None error source.
 /// // Arrange: an empty FirewallRegisteredMemberMap inside FirewallCallDepsConstructorParams.
 /// // Act: invoke FirewallCallDeps::try_new and inspect the returned error Display and std::error::Error::source.
@@ -130,7 +130,7 @@ pub struct FirewallCallParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-19, ST-06, BRANCH-CALL-PAYLOAD-RESUME-BY-KEY-PROJECTIONS-AND-RECOVERY, BRANCH-CALL-PAYLOAD-DESCRIPTOR-ONLY-FORMAT-AND-TEST-EQ
+/// // Covers: SI-19@v2, ST-06@v2, BRANCH-CALL-PAYLOAD-RESUME-BY-KEY-PROJECTIONS-AND-RECOVERY, BRANCH-CALL-PAYLOAD-DESCRIPTOR-ONLY-FORMAT-AND-TEST-EQ
 /// // Contract: FirewallCallPayload wrapping ResumeByKey reports ResumeByKey envelope kind, None fresh projections, secret-free Display, and None on single-use extraction.
 /// // Arrange: a StageExecution StageIdempotencyKey paired with FirewallInvocationEnvelope::ResumeByKey.
 /// // Act: inspect envelope_kind, fresh_input, input_forms, Display output, and into_unconsumed_presence_nonce.

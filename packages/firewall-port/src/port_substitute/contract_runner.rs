@@ -30,7 +30,7 @@ use super::interface::{
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-19, ST-06, XA-03, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
+/// // Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
 /// // Contract: run_firewall_port_contract verifies all six FirewallPortContractCheck checks against FirewallSubstituteSubjectFactory and reports verified_check_count == 6.
 /// // Arrange: a validated FirewallSubstituteSubjectFactory wrapped in FirewallPortContractDeps and deterministic runner params.
 /// // Act: invoke run_firewall_port_contract and poll the returned Send future to completion.

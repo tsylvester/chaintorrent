@@ -38,7 +38,6 @@ use super::interface::{FirewallPortSubstitute, FirewallSubstituteMemberError};
 use super::invoke_support::{
     build_store_acquisition_inputs, expected_store_outcome_form, wrap_store_error_to_firewall,
 };
-use super::invoke_telemetry::emit_lease_duration_event;
 
 pub(super) struct ActiveLeaseGrant {
     pub(super) active_fencing_token: FencingToken,
@@ -277,13 +276,6 @@ pub(super) async fn coordinate_standard_fresh(
                         mode: SingleUseCommitMode::DurableStoreCustody,
                     });
                 }
-                emit_lease_duration_event(
-                    req.sub
-                        .store_plan_params()
-                        .timing_policy()
-                        .lease_duration_millis(),
-                    grant.active_fencing_token,
-                );
                 let ns_key =
                     NamespacedStageKey::from_execution_key(NamespacedExecutionStageKeyParams {
                         namespace: req.sub.store_plan_params().namespace().clone(),

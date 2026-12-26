@@ -201,7 +201,6 @@ mod interface_contract;
 mod mock;
 #[cfg(any(test, feature = "test-support"))]
 mod producer_contract;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]

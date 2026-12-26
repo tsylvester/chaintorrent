@@ -45,7 +45,35 @@ use super::interface::{
     OptionalOutputDigestReturn, ReconcileFirewallDeps, ReconcileFirewallParams,
     ReconcileFirewallPayload,
 };
-use super::telemetry::store_output_operation;
+
+const fn store_output_operation(output: &IdempotencyStoreOutput) -> IdempotencyStoreOperationKind {
+    match output {
+        IdempotencyStoreOutput::StageLeaseOrReplay(_) => {
+            IdempotencyStoreOperationKind::AcquireStageLease
+        }
+        IdempotencyStoreOutput::StageResumedOrReplay(_) => {
+            IdempotencyStoreOperationKind::ResumeStageByKey
+        }
+        IdempotencyStoreOutput::StageLeaseRenewed(_) => {
+            IdempotencyStoreOperationKind::RenewStageLease
+        }
+        IdempotencyStoreOutput::StageOutcomeSettled(_) => {
+            IdempotencyStoreOperationKind::SettleStageOutcome
+        }
+        IdempotencyStoreOutput::SingleUseOutputsClaimed(_) => {
+            IdempotencyStoreOperationKind::ClaimSingleUseOutputs
+        }
+        IdempotencyStoreOutput::SagaRunCheckpointed(_) => {
+            IdempotencyStoreOperationKind::CheckpointSagaRun
+        }
+        IdempotencyStoreOutput::LapsedRecordsListed(_) => {
+            IdempotencyStoreOperationKind::ListLapsedRecords
+        }
+        IdempotencyStoreOutput::ExpiredRecordsPurged(_) => {
+            IdempotencyStoreOperationKind::PurgeExpiredRecords
+        }
+    }
+}
 
 pub(super) fn outcome_slot_declaration() -> OutcomeOutputSlotDeclaration {
     OutcomeOutputSlotDeclaration::from_valid_slot(ValidOutcomeOutputSlotParams {
@@ -389,7 +417,6 @@ pub(super) struct ReexecuteLeaseInput<'a> {
     pub(super) expected_outcome_form: IdempotencyOutcomeRecordForm,
     pub(super) observed_status: FirewallRuleAppliedStatus,
     pub(super) observed_port_range: FirewallPortRange,
-    pub(super) latest_timestamp: &'a mut Option<u64>,
 }
 
 pub(super) async fn reexecute_under_reclaimed_lease(
@@ -432,7 +459,6 @@ pub(super) async fn reexecute_under_reclaimed_lease(
                     fact_kind: ObservedSettlementFactKind::NoEffectObserved,
                 })
                 .await?;
-                *input.latest_timestamp = Some(settled.settled_at_unix_millis);
                 let recovered_nonce = super::reclaim_validation::rehydrate_released_presence_nonce(
                     settled.released_unconsumed_inputs,
                     input.payload.custodied_presence_form,
@@ -465,7 +491,6 @@ pub(super) async fn reexecute_under_reclaimed_lease(
                     fact_kind: ObservedSettlementFactKind::RevertedOnServiceState,
                 })
                 .await?;
-                *input.latest_timestamp = Some(settled.settled_at_unix_millis);
                 Err(FirewallReconcileError::PostEffectFailureSettled(Box::new(
                     super::interface::FirewallSettledPortFailure {
                         port_error,
@@ -528,7 +553,6 @@ pub(super) async fn reexecute_under_reclaimed_lease(
                 output: reexecuted_output.clone(),
             })
             .await?;
-            *input.latest_timestamp = Some(settled.settled_at_unix_millis);
             let output_digest = compute_optional_output_digest(
                 &reexecuted_output,
                 input.payload.fingerprint_context.as_ref(),

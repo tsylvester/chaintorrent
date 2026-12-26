@@ -34,7 +34,7 @@ use super::test_harness::{
 };
 use super::test_store_harness::seed_stage_lease;
 
-/// Covers: XA-03, SI-19, ST-06, BRANCH-RECONCILE-REEXECUTE-DEFINITIVE-REFUSAL-SETTLED, BRANCH-RECONCILE-REEXECUTE-POST-EFFECT-FAILURE-SETTLED, BRANCH-RECONCILE-REEXECUTE-UNSETTLED-PORT-FAILURE, BRANCH-RECONCILE-ERROR-SINGLE-USE-RECOVERY
+/// Covers: XA-03@v2, SI-19@v2, ST-06@v2, BRANCH-RECONCILE-REEXECUTE-DEFINITIVE-REFUSAL-SETTLED, BRANCH-RECONCILE-REEXECUTE-POST-EFFECT-FAILURE-SETTLED, BRANCH-RECONCILE-REEXECUTE-UNSETTLED-PORT-FAILURE, BRANCH-RECONCILE-ERROR-SINGLE-USE-RECOVERY
 /// Contract: reclaimed re-execution returning ValueRefusal settles NoEffectObserved and recovers the exact custodied FirewallPresenceNonce by move while preserving opaque member downcasting; SettledPostEffectFailure settles RevertedOnServiceState with zero recovery; PreEffectFailure and AmbiguousInFlightFailure remain unsettled with RetryAfterLapse and EscalateToOperator respectively.
 /// Arrange: five lapsed stages paired with definitive member refusal, definitive family refusal, post-effect failure, pre-effect failure, and ambiguous in-flight failure.
 /// Act: invoke reconcile_firewall on each case, inspect whole outer equality, escalation_disposition, downcast_member_source, and into_unconsumed_presence_nonce.

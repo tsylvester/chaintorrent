@@ -254,7 +254,6 @@ mod outcome_codec;
 mod outcome_codec_tags;
 mod reclaim_validation;
 mod settlement;
-mod telemetry;
 #[cfg(test)]
 mod test;
 

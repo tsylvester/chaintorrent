@@ -44,7 +44,7 @@ use super::super::{
 };
 use super::test_harness::build_wired_store_substitute;
 
-/// Covers: SI-19, ST-06, XA-03, BRANCH-SETUP-ZERO-INITIAL-TIMESTAMP, BRANCH-SETUP-INVALID-STORE-REGISTRY-OR-PERMISSIONS, BRANCH-SETUP-INVALID-OR-ZERO-STORE-WRAPPING-KEY, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY
+/// Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-SETUP-ZERO-INITIAL-TIMESTAMP, BRANCH-SETUP-INVALID-STORE-REGISTRY-OR-PERMISSIONS, BRANCH-SETUP-INVALID-OR-ZERO-STORE-WRAPPING-KEY, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY
 /// Contract: try_new refuses zero timestamps, empty/unregistered store registries, missing store tables/operations, invalid wrapping-key forms, and all-zero wrapping keys, while valid inputs and from_subject_factory succeed cleanly.
 /// Arrange: valid wired store substitute plus invalid variations for timestamp, registry, table/operation permissions, and wrapping keys.
 /// Act: invoke FirewallPortSubstitute::try_new, FirewallSubstituteSubjectFactory::try_new, and FirewallPortSubstitute::from_subject_factory across invalid and valid cases.
@@ -288,7 +288,7 @@ fn setup_and_factory_constructors_enforce_all_invariants() {
     assert_eq!(from_factory_snap.staged_spec_count, 0);
 } // setup_and_factory_constructors_enforce_all_invariants
 
-/// Covers: SI-19, ST-06, XA-03, BRANCH-HANDLE-STATE-OVERRIDE-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-OVERFLOW, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-SEED-OR-STAGE-RULE-INVALID, BRANCH-SEED-OR-STAGE-RULE-VALID-AND-SNAPSHOT
+/// Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-HANDLE-STATE-OVERRIDE-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-OVERFLOW, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-SEED-OR-STAGE-RULE-INVALID, BRANCH-SEED-OR-STAGE-RULE-VALID-AND-SNAPSHOT
 /// Contract: handle overrides share backing state without mutating global state, transitions update shared state, virtual clock checks u64 overflow, seeding/staging refuse invalid specs and project secret-free snapshots.
 /// Arrange: a FirewallPortSubstitute from factory, valid/cross-platform/malformed-principal rule specs, and invalid projection params.
 /// Act: derive an override handle, transition state, advance clock normally and to overflow, attempt invalid seed/stage calls, then seed, stage, inspect filtered/unfiltered snapshots, and clear via Absent.

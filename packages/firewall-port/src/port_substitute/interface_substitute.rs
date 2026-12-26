@@ -74,7 +74,7 @@ pub struct FirewallSubstituteFromFactoryParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-19, ST-06, XA-03, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY, BRANCH-HANDLE-STATE-OVERRIDE-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-SEED-OR-STAGE-RULE-VALID-AND-SNAPSHOT
+/// // Covers: SI-19@v2, ST-06@v2, XA-03@v2, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY, BRANCH-HANDLE-STATE-OVERRIDE-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-SEED-OR-STAGE-RULE-VALID-AND-SNAPSHOT
 /// // Contract: FirewallPortSubstitute builds infallibly from FirewallSubstituteSubjectFactory, derives handle overrides over shared backing state, transitions service state, advances virtual time, and projects secret-free snapshots.
 /// // Arrange: a validated FirewallSubstituteSubjectFactory and initial timestamp 1_700_000_000_000.
 /// // Act: construct the substitute via from_subject_factory, derive a fault-pinned handle override, transition shared state to PortMappingGatewayUnavailable, advance virtual clock by 500ms, and inspect snapshot.

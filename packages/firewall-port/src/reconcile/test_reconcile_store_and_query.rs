@@ -49,7 +49,7 @@ use super::test_store_harness::{
     settle_output_on_substitute,
 };
 
-/// Covers: XA-03, SI-19, BRANCH-RECONCILE-RESUME-STORE-ERROR, BRANCH-RECONCILE-RESUME-UNEXPECTED-STORE-OUTPUT, BRANCH-RECONCILE-SETTLED-REPLAY-NONCONFORMANT, BRANCH-RECONCILE-SETTLED-REPLAY-SUCCESS
+/// Covers: XA-03@v2, SI-19@v2, BRANCH-RECONCILE-RESUME-STORE-ERROR, BRANCH-RECONCILE-RESUME-UNEXPECTED-STORE-OUTPUT, BRANCH-RECONCILE-SETTLED-REPLAY-NONCONFORMANT, BRANCH-RECONCILE-SETTLED-REPLAY-SUCCESS
 /// Contract: reconcile_firewall surfaces store errors (LiveLeaseConflict, ReplayedFailure) unchanged, rejects unexpected store output variants, refuses corrupt and non-conformant settled slots, and short-circuits valid settled replays with optional output_digest and zero IFirewallPort calls.
 /// Arrange: live lease, replayed-failure settled stage, unexpected store output wrapper, corrupt settled slot, label-mismatched settled slot, and valid settled OutputProducts stage.
 /// Act: invoke reconcile_firewall across all six scenarios and expect_resumed_or_replay on a mismatched store output variant.

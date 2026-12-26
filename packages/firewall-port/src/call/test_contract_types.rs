@@ -43,7 +43,7 @@ use super::mock::{
 };
 use super::test_harness::{LocalTestFirewallPort, TestPortFaultMode, block_on_ready};
 
-/// Covers: SI-19, ST-06, BRANCH-CONTRACT-CLOSED-SET-ORDER, BRANCH-CONTRACT-IDENTIFIER-SPELLING, BRANCH-CONTRACT-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-CONTRACT-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-CONTRACT-CLOSED-SET-ORDER, BRANCH-CONTRACT-IDENTIFIER-SPELLING, BRANCH-CONTRACT-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-CONTRACT-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: all four contract identifier closed sets preserve strictly ascending Ord order in ALL, expose distinct canonical snake-case spellings, round-trip via try_from_name/TryFrom, refuse unknown names with domain-attributed FirewallContractIdentifierError, and order contract params/success records deterministically.
 /// Arrange: ALL slices of FirewallContractDomain, FirewallProducerContractCheck, FirewallConsumerContractCheck, and FirewallBoundaryProbeKind, plus sample contract params/success records varying across identifier and secondary count fields.
 /// Act: verify strict ascending Ord, spelling uniqueness, try_from_name/TryFrom round-trips, unknown-name refusals, Display/source on FirewallContractIdentifierError, and BTreeSet ordering of params/success records.
@@ -227,7 +227,7 @@ fn contract_identifiers_all_ordering_spellings_admission_and_error_diagnostics()
     );
 } // contract_identifiers_all_ordering_spellings_admission_and_error_diagnostics
 
-/// Covers: SI-19, BRANCH-PRESENCE-SAMPLE-REBUILD-VALID, BRANCH-PRESENCE-SAMPLE-REBUILD-REFUSED
+/// Covers: SI-19@v2, BRANCH-PRESENCE-SAMPLE-REBUILD-VALID, BRANCH-PRESENCE-SAMPLE-REBUILD-REFUSED
 /// Contract: FirewallPresenceNonceSample::rebuild_nonce reconstructs fresh move-only 32-byte and 64-byte FirewallPresenceNonce instances and surfaces FirewallDeclarationError on all-zero or mismatched-length buffers.
 /// Arrange: valid 32-byte and 64-byte samples, an all-zero 32-byte sample, and a wrong-length 64-byte sample.
 /// Act: call rebuild_nonce() on each sample and format Debug on valid sample.
@@ -300,7 +300,7 @@ fn presence_nonce_sample_rebuilds_valid_nonces_and_refuses_invalid_bytes() {
     );
 } // presence_nonce_sample_rebuilds_valid_nonces_and_refuses_invalid_bytes
 
-/// Covers: SI-19, ST-06, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: FirewallProducerContractError and FirewallConsumerContractError stay strictly under 128 bytes, render secret-free Display text across all variants, and return None from std::error::Error::source.
 /// Arrange: all four variants of FirewallProducerContractError and FirewallConsumerContractError (including both Some and None boundary_probe on CheckFailed).
 /// Act: measure size_of, format Display, and query Error::source on every variant.
@@ -395,7 +395,7 @@ fn contract_errors_stay_under_128_bytes_format_secret_free_and_return_none_sourc
     assert!(!consumer_rendered[4].contains("probe '"));
 } // contract_errors_stay_under_128_bytes_format_secret_free_and_return_none_source
 
-/// Covers: SI-19, ST-06, BRANCH-CALL-PORT-SUCCESS
+/// Covers: SI-19@v2, ST-06@v2, BRANCH-CALL-PORT-SUCCESS@v2
 /// Contract: mock_invoke_firewall, mock_run_firewall_producer_contract, and mock_run_firewall_consumer_contract coerce directly to their production Fn aliases and return ready Ok outcomes.
 /// Arrange: a valid FirewallCallDeps and function pointers assigned from the three mock functions.
 /// Act: invoke each function pointer via block_on_ready.
