@@ -10,8 +10,6 @@
 //! - `XA-06@v3`
 //! - `EC-08`
 //!
-//! Coupled: `crate::call`, `crate::quorum_view`
-//!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants and zero `as` conversions):
 //! - Bounds and upstream protocol limits:
 //!   - Upstream ledger-view, declaration, and call bounds reused without redeclaration: `MAX_AUTHORIZATION_BATCH_PAGE_ITEMS` (`256`), `MAX_GRANT_REQUEST_BATCH_PAGE_ITEMS` (`256`), `MAX_ALIAS_OPAQUE_KEY_BYTES` (`256`), `CT_PROOF_PACKET_EXCLUSIVE_CEILING_BYTES` (`4_096`, strict `< 4 KiB` exclusive proof-packet ceiling), `MAX_CT_PROOF_PACKET_BYTES` (`4_095`, inclusive `1..=4_095` proof-packet byte ceiling), `MAX_RECEIPT_EVENT_TOPICS` (`4`), and `MAX_RECEIPT_EVENT_DATA_BYTES` (`65_536`) from [`crate::ledger_views`]; `MIN_QUORUM_ENDPOINT_COUNT` (`3_u8`), `REQUIRED_QUORUM_AGREEMENT_COUNT` (`2_u8`), `EVM_BLOCK_HASH_BYTES` (`32`), `MIN_ALIAS_NAMESPACE_BYTES` (`1`), and `MAX_ALIAS_NAMESPACE_BYTES` (`128`) from [`crate::declaration`]; and `PRIMARY_CHAIN_ENDPOINT_INDEX` (`0_u8`) and `MAX_CONFIGURED_ENDPOINTS_PER_CHAIN` (`16_u8`) from [`crate::call`].
@@ -327,10 +325,9 @@ mod test_port_reads_data;
 mod test_state;
 
 pub use self::interface::{
-    CHAIN_PORT_SUBSTITUTE_SPAN_TARGET, ChainPortScenarioSlot, ChainPortScenarioSlotAdmissionReturn,
-    ChainPortVerificationProfile, ChainPortVerificationProfileAdmissionReturn,
-    ChainSubstituteChainAgnosticPosture, ChainSubstituteDomain,
-    ChainSubstituteDomainAdmissionReturn, ChainSubstituteEndpointHealth,
+    ChainPortScenarioSlot, ChainPortScenarioSlotAdmissionReturn, ChainPortVerificationProfile,
+    ChainPortVerificationProfileAdmissionReturn, ChainSubstituteChainAgnosticPosture,
+    ChainSubstituteDomain, ChainSubstituteDomainAdmissionReturn, ChainSubstituteEndpointHealth,
     ChainSubstituteEndpointHealthAdmissionReturn, ChainSubstituteError, ChainSubstituteMemberError,
     ChainSubstituteTable, ChainSubstituteTableAdmissionReturn, ChainSubstituteTransferStage,
     ChainSubstituteTransferStageAdmissionReturn, HardOrSettledTier,

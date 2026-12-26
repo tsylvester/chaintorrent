@@ -33,7 +33,7 @@ pub(super) fn poll_ready<T>(mut future: Pin<Box<dyn Future<Output = T> + Send + 
     }
 }
 
-/// Covers: XA-06, EC-08, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-06@v3, EC-08, BRANCH-CLOSED-SET-ORDER
 /// Contract: every closed-set ALL slice is strictly ascending under derived Ord and wire_code, BTreeSet iteration reproduces ALL, and parameterized Ord types order strictly by variant then declared fields.
 /// Arrange: ALL slices for all nine unit closed-set enums plus ordered values of SettlementTierFinalitySplit, ChainSubstituteMemberError, ChainSubstituteAliasKey, ChainPortContractParams, and ChainPortContractSummary.
 /// Act: collect each ALL slice into a BTreeSet, check consecutive Ord/wire_code ordering, and compare parameterized values.
@@ -245,7 +245,7 @@ fn assert_wire_coded_refusals<T>(
     }
 }
 
-/// Covers: XA-06, EC-08, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
+/// Covers: XA-06@v3, EC-08, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
 /// Contract: every closed identifier variant maps to a unique lowercase snake-case name and distinct nonzero u8 wire code and round-trips through try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8>.
 /// Arrange: ALL slices for all six wire-coded identifier enums plus PreHardSettlementTier, HardOrSettledTier, and ChainSubstituteChainAgnosticPosture.
 /// Act: inspect name() and wire_code() and round-trip every variant via both inherent and TryFrom admissions.
@@ -316,7 +316,7 @@ fn wire_coded_identifiers_expose_canonical_spellings_and_round_trip() {
     }
 } // wire_coded_identifiers_expose_canonical_spellings_and_round_trip
 
-/// Covers: XA-06, EC-08, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: XA-06@v3, EC-08, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: unknown, uppercase, whitespace-padded, or empty text names return UnknownIdentifierName for the owning domain, and reserved 0_u8 or out-of-range wire codes return UnrecognizedWireCode.
 /// Arrange: invalid name strings ("", "DOMAIN", " healthy_canonical ", "unknown") and invalid wire codes (0_u8, 255_u8) across all six wire-coded identifier domains.
 /// Act: invoke try_from_name and try_from_wire_code on each closed identifier.
@@ -372,7 +372,7 @@ fn wire_coded_identifiers_refuse_unknown_names_and_wire_codes() {
     );
 } // wire_coded_identifiers_refuse_unknown_names_and_wire_codes
 
-/// Covers: XA-06, EC-08, BRANCH-TIER-FINALITY-NARROWING-AND-POSTURE-PROJECTIONS
+/// Covers: XA-06@v3, EC-08, BRANCH-TIER-FINALITY-NARROWING-AND-POSTURE-PROJECTIONS
 /// Contract: SettlementTierFinalitySplit partitions Included/Soft into PreHard and Hard/Settled into Finalized, narrowed subsets project back losslessly, and all seven ChainSubstituteActivePosture arms project bijectively onto ChainSubstituteEndpointHealth.
 /// Arrange: all four SettlementTierIdentifier variants, both ChainSubstituteChainAgnosticPosture variants, and all seven ChainSubstituteActivePosture arms.
 /// Act: project via from_settlement_tier, into_tier, into_active_posture, and health_mode.

@@ -21,7 +21,7 @@ use super::test_core_ops::{
 };
 use super::test_port_fixture::{TestPortMode, build_single_endpoint_deps};
 
-/// Covers: LC-01, LC-02, LC-05, LC-10, LC-11, LC-13, XA-06, BRANCH-CALL-TRANSITIONS-AND-LOCKS-SUCCESS, BRANCH-CALL-TRANSITIONS-AND-LOCKS-SCOPE-DECODE-OR-OUTPUT-REFUSAL
+/// Covers: LC-01, LC-02, LC-05, LC-10, LC-11, LC-13, XA-06@v3, BRANCH-CALL-TRANSITIONS-AND-LOCKS-SUCCESS, BRANCH-CALL-TRANSITIONS-AND-LOCKS-SCOPE-DECODE-OR-OUTPUT-REFUSAL
 /// Contract: ReadEntitlementTransitionsAndLocks succeeds on in-scope single-asset entitlement queries, refuses out-of-scope contracts with AccessScopeViolation, and refuses discrepant outputs with ReceiptFormRefusal.
 /// Arrange: compliant Base[0] deps, DiscrepantReference Base[0] deps, valid transition sample, and an out-of-scope contract PrincipalId.
 /// Act: invoke call_chain on valid query, out-of-scope contract query, and faulted adapter output.
@@ -111,7 +111,7 @@ fn transitions_and_locks_success_scope_and_output_refusals() {
     );
 } // transitions_and_locks_success_scope_and_output_refusals
 
-/// Covers: LC-06, LC-12, XA-06, BRANCH-CALL-GRANT-REQUESTS-BATCH-SUCCESS, BRANCH-CALL-GRANT-REQUESTS-BOUNDS-DECODE-OR-AUTHORITY-REFUSAL
+/// Covers: LC-06, LC-12, XA-06@v3, BRANCH-CALL-GRANT-REQUESTS-BATCH-SUCCESS, BRANCH-CALL-GRANT-REQUESTS-BOUNDS-DECODE-OR-AUTHORITY-REFUSAL
 /// Contract: ReadGrantRequestsBatch succeeds for 1..=256 max_page_items returning zero-authority GrantRequestRecordView pages, and refuses max_page_items 0 or 257 with ReceiptFormRefusal.
 /// Arrange: compliant Base[0] deps, valid grant-request sample, and out-of-bounds max_page_items 0 and 257.
 /// Act: invoke call_chain on valid sample and both out-of-bounds page ceilings.
@@ -196,7 +196,7 @@ fn grant_requests_batch_success_and_bounds_refusals() {
     assert_eq!(over_err, expected_bounds_err);
 } // grant_requests_batch_success_and_bounds_refusals
 
-/// Covers: LC-01, LC-08, LC-13, XA-06, BRANCH-CALL-ACCOUNT-AND-ENVELOPE-KEYS-SUCCESS, BRANCH-CALL-ACCOUNT-AND-ENVELOPE-KEYS-DECODE-OR-POP-REFUSAL
+/// Covers: LC-01, LC-08, LC-13, XA-06@v3, BRANCH-CALL-ACCOUNT-AND-ENVELOPE-KEYS-SUCCESS, BRANCH-CALL-ACCOUNT-AND-ENVELOPE-KEYS-DECODE-OR-POP-REFUSAL
 /// Contract: ReadAccountAndEnvelopeKeys succeeds on valid account and PoP-verified envelope-key views, and refuses wrong-reference or wrong-chain outputs with ReceiptFormRefusal.
 /// Arrange: compliant ChainPq[0] deps and DiscrepantReference ChainPq[0] deps with a valid account sample.
 /// Act: invoke call_chain on both deps.

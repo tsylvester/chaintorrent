@@ -42,7 +42,7 @@ use super::test_core_ops::{
 };
 use super::test_port_fixture::{TestPortMode, build_single_endpoint_deps, poll_ready};
 
-/// Covers: LC-06, LC-12, XA-06, BS36, BRANCH-CALL-VERIFY-STATE-AND-EVENT-PROOFS-SUCCESS, BRANCH-CALL-PROOFS-SCOPE-BOUNDS-OR-CHAIN-REFUSAL
+/// Covers: LC-06, LC-12, XA-06@v3, BS36, BRANCH-CALL-VERIFY-STATE-AND-EVENT-PROOFS-SUCCESS, BRANCH-CALL-PROOFS-SCOPE-BOUNDS-OR-CHAIN-REFUSAL
 /// Contract: VerifyStateAndEventProofs returns BaseReceiptEvents on Base and ChainPqBundle on ChainPq, refuses state_slot_queries on Base and empty queries with ReceiptFormRefusal, and refuses out-of-scope emitting contracts with AccessScopeViolation.
 /// Arrange: compliant Base[0] and ChainPq[0] deps, valid samples on both chains, a Base call supplying state_slot_queries, an empty-query Base call, and a Base call with an out-of-scope emitting_contract.
 /// Act: invoke call_chain on all five fixtures.
@@ -185,7 +185,7 @@ fn verify_state_and_event_proofs_success_and_scope_or_bounds_refusals() {
     );
 } // verify_state_and_event_proofs_success_and_scope_or_bounds_refusals
 
-/// Covers: CD-04, LC-05, LC-06, LC-11, XA-06, BRANCH-CALL-RECOVER-ARCHIVE-ENVELOPE-SUCCESS, BRANCH-CALL-ARCHIVE-RECOVERY-SCOPE-DECODE-OR-SOURCE-REFUSAL
+/// Covers: CD-04, LC-05, LC-06, LC-11, XA-06@v3, BRANCH-CALL-RECOVER-ARCHIVE-ENVELOPE-SUCCESS, BRANCH-CALL-ARCHIVE-RECOVERY-SCOPE-DECODE-OR-SOURCE-REFUSAL
 /// Contract: RecoverArchiveEnvelope succeeds on Base and ChainPq with verified recipient-delivery envelopes, refuses out-of-scope entitlement contracts with AccessScopeViolation, and refuses mismatched source/chain outputs with ReceiptFormRefusal.
 /// Arrange: compliant ChainPq[0] and Base[0] deps, ReturnWrongChainOutput Base[0] deps, valid samples, and an out-of-scope lookup key contract.
 /// Act: invoke call_chain on valid ChainPq sample, out-of-scope Base lookup key, and wrong-chain Base adapter output.
@@ -278,7 +278,7 @@ fn recover_archive_envelope_success_and_scope_or_source_refusals() {
     );
 } // recover_archive_envelope_success_and_scope_or_source_refusals
 
-/// Covers: LC-05, LC-07, LC-10, LC-13, XA-06, BRANCH-CALL-ESTIMATE-FEE-AND-RESOURCES-SUCCESS, BRANCH-CALL-ESTIMATE-RESOURCES-SCOPE-DECODE-OR-SPONSORSHIP-REFUSAL
+/// Covers: LC-05, LC-07, LC-10, LC-13, XA-06@v3, BRANCH-CALL-ESTIMATE-FEE-AND-RESOURCES-SUCCESS, BRANCH-CALL-ESTIMATE-RESOURCES-SCOPE-DECODE-OR-SPONSORSHIP-REFUSAL
 /// Contract: EstimateFeeAndResources succeeds across UnsignedIntentCall, DeliveryStatementBundle, SignedIntentBorrow, and ClaimVoucherBorrow leaving borrowed single-use wrappers unconsumed, and refuses priced sponsorship attempts, empty calldata, or malformed borrowed intents while preserving borrowed custody.
 /// Arrange: compliant Base[0] and ChainPq[0] deps, generated samples covering all four target variants (including SignedIntentOwned and ClaimVoucherOwned), an empty-calldata fixture, a malformed borrowed SignedIntentProduct fixture, and a priced-with-sponsorship refusal fixture.
 /// Act: invoke call_chain on all valid targets, empty-calldata target, malformed borrowed SignedIntentProduct, and priced sponsorship target.

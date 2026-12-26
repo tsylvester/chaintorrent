@@ -9,9 +9,6 @@ use crate::ledger_views::{AuthorizationDecision, AuthorizationDenialReason, Chai
 /// Per-table capacity ceiling bounding every in-memory ledger table inside [`super::ChainPortSubstitute`] (`256`).
 pub const MAX_SUBSTITUTE_LEDGER_ENTRIES_PER_TABLE: usize = 256;
 
-/// Fixed direct workspace `tracing` target emitting secret-free identifier and form-descriptor span and outcome telemetry (`XA-06`).
-pub const CHAIN_PORT_SUBSTITUTE_SPAN_TARGET: &str = "chaintorrent::chain_port::port_substitute";
-
 pub(super) type InternalSubstituteAdmissionReturn<T> = Result<T, ChainSubstituteError>;
 pub(super) type InternalSubstituteUnitReturn = Result<(), ChainSubstituteError>;
 pub(super) type InternalPortResult<T> = Result<T, Box<ChainError>>;
@@ -22,7 +19,7 @@ pub(super) type InternalPreFoldResult<T> = Result<T, Box<ServiceDeclarationRefus
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
+/// // Covers: XA-06@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
 /// // Contract: ChainSubstituteDomain maps all six variants to distinct lowercase snake-case spellings and ascending nonzero u8 wire codes and round-trips through boundary admissions.
 /// // Arrange: ChainSubstituteDomain::ALL.
 /// // Act: check wire_code() and name() and round-trip via try_from_name and try_from_wire_code.
@@ -220,7 +217,7 @@ pub enum HardOrSettledTier {
 /// # Examples
 ///
 /// ```
-/// // Covers: EC-08, XA-06, BRANCH-TIER-FINALITY-NARROWING-AND-POSTURE-PROJECTIONS
+/// // Covers: EC-08, XA-06@v3, BRANCH-TIER-FINALITY-NARROWING-AND-POSTURE-PROJECTIONS
 /// // Contract: SettlementTierFinalitySplit partitions Included/Soft into PreHard and Hard/Settled into Finalized with lossless round-trip via into_tier().
 /// // Arrange: all four SettlementTierIdentifier variants.
 /// // Act: call SettlementTierFinalitySplit::from_settlement_tier on each variant and project back via into_tier().

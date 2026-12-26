@@ -42,15 +42,12 @@ pub(super) use super::interface_error::{
 /// Fixed Unix second-to-millisecond scaling factor (`1_000_u64`) used exclusively with checked arithmetic so sub-second staleness overruns round upward to whole ceiling seconds (`XA-06`).
 pub const MILLIS_PER_SECOND: u64 = 1_000_u64;
 
-/// Fixed direct workspace `tracing` target emitting secret-free identifier and form-descriptor span and outcome telemetry (`XA-06`, `BS36`).
-pub const CHAIN_QUORUM_VIEW_SPAN_TARGET: &str = "chaintorrent::chain_port::quorum_view";
-
 /// Closed identifier naming every wire-coded closed-set domain in [`super`] for typed boundary refusals (`1_u8..=4_u8`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
+/// // Covers: XA-06@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
 /// // Contract: QuorumViewDomain maps all four variants to distinct lowercase snake-case spellings and ascending 1..=4 u8 wire codes and round-trips through boundary admissions.
 /// // Arrange: QuorumViewDomain::ALL across Domain, ReferenceMode, QueryKind, and EndpointDisposition.
 /// // Act: round-trip each variant through try_from_name and try_from_wire_code and collect wire_code() values.
@@ -107,7 +104,7 @@ pub type QuorumReferenceModeAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BS36, BRANCH-QUERY-AND-REFERENCE-PROJECTIONS
+/// // Covers: XA-06@v3, BS36, BRANCH-QUERY-AND-REFERENCE-PROJECTIONS
 /// // Contract: QuorumQueryKind projects bijectively onto the eleven reference-pinned ChainOperation variants, refuses pre-fold ReadServiceDeclaration and EstimateFeeAndResources, and flags Chain_PQ proof companions strictly on state/authorization/archive views.
 /// // Arrange: QuorumQueryKind::SingleAuthorization, QuorumQueryKind::SettlementHead, and ChainOperation::EstimateFeeAndResources.
 /// // Act: convert SingleAuthorization to/from ChainOperation, attempt from_chain_operation on EstimateFeeAndResources, and inspect requires_chain_pq_proof_companion across Base and ChainPq.

@@ -27,9 +27,7 @@ use crate::port::{
 
 use super::interface::{ChainSubstituteMemberError, InternalPortResult};
 use super::interface_state::{ChainPortSubstituteMutableState, ChainSubstituteActivePosture};
-use super::port_impl::{
-    check_post_admission_gates, emit_substitute_event, member_error_chain, receipt_form_chain_err,
-};
+use super::port_impl::{check_post_admission_gates, member_error_chain, receipt_form_chain_err};
 use super::port_impl_extended::{check_contract_scope, check_reference_for_stage};
 
 fn is_all_zero(bytes: &[u8]) -> bool {
@@ -193,7 +191,6 @@ pub(super) fn exec_verify_state_and_event_proofs(
         .iter()
         .find(|p| p.settlement_reference() == payload.reference)
     {
-        emit_substitute_event(chain, op, "ok");
         Ok(VerifyStateAndEventProofsOutput {
             verification: outcome.clone(),
         })
@@ -276,7 +273,6 @@ pub(super) fn exec_recover_archive_envelope(
                 .is_none_or(|min| env.settlement_reference().block_height() >= min.block_height())
     });
     if let Some(env) = found {
-        emit_substitute_event(chain, op, "ok");
         Ok(RecoverArchiveEnvelopeOutput {
             recovered_envelope: env.clone(),
         })
@@ -418,7 +414,6 @@ pub(super) fn exec_estimate_fee_and_resources(
         .iter()
         .find(|e| e.settlement_reference() == &payload.reference)
     {
-        emit_substitute_event(chain, op, "ok");
         Ok(EstimateFeeAndResourcesOutput {
             resource_estimate: est.clone(),
         })

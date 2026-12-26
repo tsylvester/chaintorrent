@@ -1,6 +1,4 @@
-//! Unit tests for `call_chain` common pre-dispatch gates (unselected chain/endpoint, pre-fold refusal, read-only resume refusal, operation/correlation/descriptor mismatches, borrowed single-use inspection refusal) and direct workspace `tracing` telemetry under `CHAIN_CALL_SPAN_TARGET`.
-
-use std::sync::PoisonError;
+//! Unit tests for `call_chain` common pre-dispatch gates (unselected chain/endpoint, pre-fold refusal, read-only resume refusal, operation/correlation/descriptor mismatches, and borrowed single-use inspection refusal).
 
 use boundary_wrappers::idempotency_primitives::{
     ExecutionIdempotencyScopeKind, IdempotencyScopeKind,
@@ -38,27 +36,21 @@ use crate::ledger_views::{
 use crate::port::ResourceEstimationTarget;
 
 use super::call_chain;
-use super::interface::{
-    CHAIN_CALL_SPAN_TARGET, ChainCallInput, ChainInvocationEnvelope, PRIMARY_CHAIN_ENDPOINT_INDEX,
-};
+use super::interface::{ChainCallInput, ChainInvocationEnvelope, PRIMARY_CHAIN_ENDPOINT_INDEX};
 use super::mock::{
     ChainCallParamsOverrides, ChainCallPayloadOverrides,
     ChainEndpointOrdinalConstructorParamsOverrides, build_chain_call_params,
     build_chain_call_payload, build_chain_endpoint_ordinal,
 };
 use super::test_port_fixture::{TestPortMode, build_single_endpoint_deps, poll_ready};
-use super::test_telemetry_harness::{CaptureSubscriber, TELEMETRY_LOCK};
 
-/// Covers: XA-06, BRANCH-CALL-UNSELECTED-CHAIN-OR-ENDPOINT
-/// Contract: call_chain refuses an unconfigured ChainIdentifier or out-of-range ChainEndpointOrdinal with UnselectedIdentifier inside the CHAIN_CALL_SPAN_TARGET tracing span without touching any adapter.
+/// Covers: XA-06@v3, BRANCH-CALL-UNSELECTED-CHAIN-OR-ENDPOINT@v3
+/// Contract: call_chain refuses an unconfigured ChainIdentifier or out-of-range ChainEndpointOrdinal with UnselectedIdentifier without touching any adapter or reporting telemetry.
 /// Arrange: ChainCallDeps configuring only Base[0], a call targeting ChainPq[0], and a call targeting Base[1].
-/// Act: invoke call_chain on both unselected targets under CaptureSubscriber.
-/// Assert: both return exact ValueRefusal UnselectedIdentifier ChainError preserving operation and observation_context, and tracing records spans under CHAIN_CALL_SPAN_TARGET.
+/// Act: invoke call_chain on both unselected targets.
+/// Assert: both return exact ValueRefusal UnselectedIdentifier ChainError preserving operation and observation_context.
 #[test]
-fn call_chain_refuses_unselected_chain_or_endpoint_and_emits_telemetry() {
-    let _guard = TELEMETRY_LOCK
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
+fn call_chain_refuses_unselected_chain_or_endpoint() {
     // Arrange
     let deps = build_single_endpoint_deps(ChainIdentifier::Base, TestPortMode::Compliant);
     let ord0 = build_chain_endpoint_ordinal(ChainEndpointOrdinalConstructorParamsOverrides {
@@ -105,43 +97,33 @@ fn call_chain_refuses_unselected_chain_or_endpoint_and_emits_telemetry() {
         ..ChainCallParamsOverrides::default()
     });
 
-    let subscriber = CaptureSubscriber::new();
-
     // Act
-    let (pq_err, ord1_err) = tracing::subscriber::with_default(subscriber.clone(), || {
-        tracing::callsite::rebuild_interest_cache();
-        let e1 = poll_ready(call_chain(
-            &deps,
-            pq_params,
-            build_chain_call_payload(
-                ChainInvocationEnvelope::Fresh(Box::new(
-                    ChainCallInput::CurrentSettlementReference {
-                        target_tier: SettlementTierIdentifier::Soft,
-                    },
-                )),
-                ChainCallPayloadOverrides {
-                    observation_context: Some(pq_obs),
-                },
-            ),
-        ))
-        .expect_err("unconfigured ChainPq must be refused");
-        let e2 = poll_ready(call_chain(
-            &deps,
-            base_params_ord1,
-            build_chain_call_payload(
-                ChainInvocationEnvelope::Fresh(Box::new(
-                    ChainCallInput::CurrentSettlementReference {
-                        target_tier: SettlementTierIdentifier::Soft,
-                    },
-                )),
-                ChainCallPayloadOverrides {
-                    observation_context: Some(base_obs),
-                },
-            ),
-        ))
-        .expect_err("out-of-range Base[1] must be refused");
-        (e1, e2)
-    });
+    let pq_err = poll_ready(call_chain(
+        &deps,
+        pq_params,
+        build_chain_call_payload(
+            ChainInvocationEnvelope::Fresh(Box::new(ChainCallInput::CurrentSettlementReference {
+                target_tier: SettlementTierIdentifier::Soft,
+            })),
+            ChainCallPayloadOverrides {
+                observation_context: Some(pq_obs),
+            },
+        ),
+    ))
+    .expect_err("unconfigured ChainPq must be refused");
+    let ord1_err = poll_ready(call_chain(
+        &deps,
+        base_params_ord1,
+        build_chain_call_payload(
+            ChainInvocationEnvelope::Fresh(Box::new(ChainCallInput::CurrentSettlementReference {
+                target_tier: SettlementTierIdentifier::Soft,
+            })),
+            ChainCallPayloadOverrides {
+                observation_context: Some(base_obs),
+            },
+        ),
+    ))
+    .expect_err("out-of-range Base[1] must be refused");
 
     // Assert
     assert_eq!(
@@ -168,30 +150,9 @@ fn call_chain_refuses_unselected_chain_or_endpoint_and_emits_telemetry() {
             observation_context: Some(base_obs),
         })
     );
-    let spans = subscriber
-        .spans
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    let events = subscriber
-        .events
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    assert!(spans.iter().any(|s| {
-        s.target == CHAIN_CALL_SPAN_TARGET
-            && s.fields.strings.get("chain_identifier").map(String::as_str)
-                == Some(ChainIdentifier::ChainPq.name())
-            && s.fields.u64s.get("endpoint_ordinal") == Some(&0_u64)
-            && s.fields.bools.contains_key("has_stage_idempotency_key")
-    }));
-    assert!(events.iter().any(|e| {
-        e.target == CHAIN_CALL_SPAN_TARGET
-            && e.level == tracing::Level::WARN
-            && e.fields.strings.get("outcome").map(String::as_str) == Some("err")
-            && e.fields.u64s.contains_key("duration_micros")
-    }));
-} // call_chain_refuses_unselected_chain_or_endpoint_and_emits_telemetry
+} // call_chain_refuses_unselected_chain_or_endpoint
 
-/// Covers: XA-06, BRANCH-CALL-PRE-FOLD-SERVICE-DECLARATION-OPERATION-REFUSED
+/// Covers: XA-06@v3, BRANCH-CALL-PRE-FOLD-SERVICE-DECLARATION-OPERATION-REFUSED
 /// Contract: call_chain refuses ChainOperation::ReadServiceDeclaration at the post-admission boundary without invoking IChainPort::read_service_declaration.
 /// Arrange: Base[0] deps and ChainCallParams selecting ChainOperation::ReadServiceDeclaration.
 /// Act: invoke call_chain.
@@ -247,7 +208,7 @@ fn call_chain_refuses_pre_fold_read_service_declaration() {
     );
 } // call_chain_refuses_pre_fold_read_service_declaration
 
-/// Covers: XA-06, BRANCH-CALL-RESUME-BY-KEY-REFUSED-ON-READ-ONLY-PORT
+/// Covers: XA-06@v3, BRANCH-CALL-RESUME-BY-KEY-REFUSED-ON-READ-ONLY-PORT
 /// Contract: call_chain refuses ChainInvocationEnvelope::ResumeByKey on read-only chain-port without invoking IChainPort.
 /// Arrange: Base[0] deps and CurrentSettlementReference params paired with ChainInvocationEnvelope::ResumeByKey.
 /// Act: invoke call_chain.
@@ -298,7 +259,7 @@ fn call_chain_refuses_resume_by_key_on_read_only_port() {
     );
 } // call_chain_refuses_resume_by_key_on_read_only_port
 
-/// Covers: XA-06, BRANCH-CALL-OPERATION-OR-RECEIVED-FORM-DESCRIPTOR-MISMATCH
+/// Covers: XA-06@v3, BRANCH-CALL-OPERATION-OR-RECEIVED-FORM-DESCRIPTOR-MISMATCH
 /// Contract: call_chain refuses mismatched input operation, mismatched correlation scope, mismatched observation chain, and unaligned received product form descriptors ahead of accept_chain and decoding.
 /// Arrange: Base[0] deps with (1) input operation disagreeing with plan_params, (2) missing stage_idempotency_key when observation_correlation_scope is Some(StageExecution), and (3) EvaluateAuthorization input_forms disagreeing with received principal width.
 /// Act: invoke call_chain on all three mismatched fixtures.
@@ -446,7 +407,7 @@ fn call_chain_refuses_operation_correlation_and_received_descriptor_mismatches()
     );
 } // call_chain_refuses_operation_correlation_and_received_descriptor_mismatches
 
-/// Covers: LC-07, LC-10, LC-13, XA-06, BRANCH-CALL-BORROWED-SINGLE-USE-INSPECTION-REFUSED
+/// Covers: LC-07, LC-10, LC-13, XA-06@v3, BRANCH-CALL-BORROWED-SINGLE-USE-INSPECTION-REFUSED
 /// Contract: call_chain refuses a SecretCustodyClass::MemoryOnly SignedIntentProduct on public EstimateFeeAndResources ahead of accept_chain without consuming custody.
 /// Arrange: Base[0] deps and a SignedIntentProduct backed by a SecretCustodyClass::MemoryOnly SecretWrapper.
 /// Act: invoke call_chain with ResourceEstimationTarget::SignedIntentBorrow.

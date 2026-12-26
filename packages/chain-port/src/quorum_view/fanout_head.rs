@@ -13,6 +13,7 @@ use crate::ledger_views::SettlementReference;
 use crate::port::{CurrentSettlementReferenceOutput, InspectReferenceTierOutput};
 
 use super::fanout::AgreedQuorumView;
+use super::fanout_helpers::JoinAll;
 use super::fanout_helpers::{
     EndpointTracker, build_divergent_state_error, build_insufficient_agreement_error,
     build_reorg_error, count_reachable, derive_endpoint_obs, extract_reorg_from_chain_error,
@@ -24,7 +25,6 @@ use super::interface::{
     QuorumViewValidationError, ReadQuorumViewDeps, ReadQuorumViewParams, ReadQuorumViewPayload,
 };
 use super::pre_fanout::{ValidatedPreFanout, validation_error};
-use super::telemetry::JoinAll;
 
 pub(super) enum HeadAndInspectOutcome {
     ResolvedDirectly(Box<AgreedQuorumView>),

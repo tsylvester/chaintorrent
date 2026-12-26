@@ -42,7 +42,7 @@ use super::mock::{
 };
 use super::test_fixture_helpers::build_ref_at;
 
-/// Covers: XA-06, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-06@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: derived Ord orders every ALL slice in strictly ascending Ord and nonzero wire_code order and orders QuorumReferenceSelection, QuorumEndpointObservation, and QuorumFreshnessEvidence deterministically.
 /// Arrange: ALL slices of QuorumViewDomain, QuorumReferenceMode, QuorumQueryKind, and QuorumEndpointDisposition plus paired QuorumReferenceSelection, QuorumEndpointObservation, and QuorumFreshnessEvidence values.
 /// Act: check pairwise derived Ord and wire_code ascent and round-trip each ALL slice through BTreeSet.
@@ -133,7 +133,7 @@ fn closed_sets_and_value_records_preserve_strict_ascending_order() {
     assert!(fresh_a < fresh_b);
 } // closed_sets_and_value_records_preserve_strict_ascending_order
 
-/// Covers: XA-06, BS36, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: XA-06@v3, BS36, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: all four wire-coded closed identifiers map to distinct snake-case spellings and 1..=N wire codes, round-trip through try_from_name/try_from_wire_code and TryFrom, and fail closed on unknown names and reserved zero or out-of-range wire codes.
 /// Arrange: all variants across QuorumViewDomain, QuorumReferenceMode, QuorumQueryKind, and QuorumEndpointDisposition plus invalid names and wire codes (0 and out-of-range).
 /// Act: exercise name(), wire_code(), try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> across valid and invalid inputs.
@@ -287,7 +287,7 @@ fn closed_identifiers_admit_canonical_spellings_and_wire_codes_and_refuse_unknow
     }
 } // closed_identifiers_admit_canonical_spellings_and_wire_codes_and_refuse_unknowns
 
-/// Covers: XA-06, BS36, BRANCH-QUERY-AND-REFERENCE-PROJECTIONS
+/// Covers: XA-06@v3, BS36, BRANCH-QUERY-AND-REFERENCE-PROJECTIONS
 /// Contract: QuorumQueryKind, QuorumReferenceSelection, QuorumReadQuery, and QuorumVerifiedOutput project bijectively across all eleven quorum operations, refuse non-quorum operations, and flag Chain_PQ proof companions accurately.
 /// Arrange: all eleven QuorumQueryKind, QuorumReadQuery, and QuorumVerifiedOutput variants plus both QuorumReferenceSelection modes and both non-quorum ChainOperation values.
 /// Act: invoke into_chain_operation, from_chain_operation, requires_chain_pq_proof_companion, mode, target_tier, pinned_reference, query_kind, operation, and output_slot.

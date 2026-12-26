@@ -935,8 +935,6 @@ dependencies = [
  "envelope-port",
  "proptest",
  "protocol-products",
- "telemetry-capture",
- "tracing",
 ]
 
 [[package]]

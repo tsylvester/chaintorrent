@@ -28,8 +28,6 @@
 //! - `BS20`
 //! - `BS36`
 //!
-//! Coupled: `crate::quorum_view`, `crate::port_substitute`
-//!
 //! Architectural surface and owned types in `interface.rs` (with zero shared prefix or suffix across every closed enum's variants and zero `as` conversions):
 //! - Bounds and upstream protocol limits:
 //!   - Upstream ledger-view and declaration bounds reused without redeclaration: `MAX_AUTHORIZATION_BATCH_PAGE_ITEMS` (`256`), `MAX_GRANT_REQUEST_BATCH_PAGE_ITEMS` (`256`), `MAX_ALIAS_OPAQUE_KEY_BYTES` (`256`), `CT_PROOF_PACKET_EXCLUSIVE_CEILING_BYTES` (`4_096`, strict `< 4 KiB` exclusive proof-packet ceiling), `MAX_CT_PROOF_PACKET_BYTES` (`4_095`, inclusive `1..=4_095` proof-packet byte ceiling), `MAX_RECEIPT_EVENT_TOPICS` (`4`), and `MAX_RECEIPT_EVENT_DATA_BYTES` (`65_536`) from [`crate::ledger_views`]; and `MIN_QUORUM_ENDPOINT_COUNT` (`3_u8`), `REQUIRED_QUORUM_AGREEMENT_COUNT` (`2_u8`), `MIN_ALIAS_NAMESPACE_BYTES` (`1`), and `MAX_ALIAS_NAMESPACE_BYTES` (`128`) from [`crate::declaration`].
@@ -378,7 +376,6 @@ mod mock_samples;
 mod mock_samples_extended;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_samples_malformed;
-mod telemetry;
 
 #[cfg(test)]
 mod test;
@@ -398,16 +395,13 @@ mod test_extended_ops;
 mod test_port_fixture;
 #[cfg(test)]
 mod test_proofs_archive_estimate;
-#[cfg(test)]
-mod test_telemetry_harness;
 
 pub use self::interface::{
-    CHAIN_CALL_SPAN_TARGET, CallChainFn, ChainCallDeps, ChainCallDepsBuildError,
-    ChainCallDepsConstructorParams, ChainCallDepsTryNewReturn, ChainCallDomain,
-    ChainCallDomainAdmissionReturn, ChainCallFuture, ChainCallInput, ChainCallOutput,
-    ChainCallParams, ChainCallPayload, ChainCallReturn, ChainEndpointOrdinal,
-    ChainEndpointOrdinalConstructorParams, ChainEndpointOrdinalReturn, ChainInvocationEnvelope,
-    ChainRegisteredEndpoint, ChainRegisteredEndpointConstructorParams,
+    CallChainFn, ChainCallDeps, ChainCallDepsBuildError, ChainCallDepsConstructorParams,
+    ChainCallDepsTryNewReturn, ChainCallDomain, ChainCallDomainAdmissionReturn, ChainCallFuture,
+    ChainCallInput, ChainCallOutput, ChainCallParams, ChainCallPayload, ChainCallReturn,
+    ChainEndpointOrdinal, ChainEndpointOrdinalConstructorParams, ChainEndpointOrdinalReturn,
+    ChainInvocationEnvelope, ChainRegisteredEndpoint, ChainRegisteredEndpointConstructorParams,
     ChainRegisteredEndpointTryNewReturn, MAX_CONFIGURED_ENDPOINTS_PER_CHAIN,
     PRIMARY_CHAIN_ENDPOINT_INDEX,
 };
@@ -452,7 +446,7 @@ pub use self::mock::{
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-CALL-DEPS-EMPTY-OR-LIMIT-REFUSAL
+/// // Covers: XA-06@v3, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-CALL-DEPS-EMPTY-OR-LIMIT-REFUSAL
 /// // Contract: ChainCallDomain round-trips canonical spellings and wire codes, and ChainCallDeps::try_new refuses an empty endpoint table fail-closed.
 /// // Arrange: ChainCallDomain::ALL and an empty ChainCallDepsConstructorParams.
 /// // Act: round-trip ChainCallDomain admissions and invoke ChainCallDeps::try_new on empty endpoints.

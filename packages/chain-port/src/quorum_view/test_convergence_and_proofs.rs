@@ -58,7 +58,7 @@ fn build_quorum_refusal_chain_error(
     })
 }
 
-/// Covers: XA-06, BRANCH-QUORUM-DISCOVER-HEAD-SAME-HEIGHT-FORK-OR-INSUFFICIENT-REACHABLE
+/// Covers: XA-06@v3, BRANCH-QUORUM-DISCOVER-HEAD-SAME-HEIGHT-FORK-OR-INSUFFICIENT-REACHABLE
 /// Contract: read_quorum_view fails closed on same-height header equivocation with DivergentStateAtReference, fails closed when fewer than 2 reachable endpoints satisfy target_tier with InsufficientReachableAgreement, and surfaces IdempotencyPrimitiveError on child-key derivation failure.
 /// Arrange: 3-endpoint Base pools with (a) conflicting header roots at identical height 200, (b) 2 unreachable endpoints leaving 1 reachable head, (c) 2 lagging endpoints leaving 1 reachable head, and (d) observation timestamp preceding parent StageIdempotencyKey issue timestamp.
 /// Act: invoke read_quorum_view across all four cases under DiscoverCommonHead.
@@ -235,7 +235,7 @@ fn discover_head_refuses_same_height_fork_insufficient_reachable_and_child_key_r
     );
 } // discover_head_refuses_same_height_fork_insufficient_reachable_and_child_key_regression
 
-/// Covers: XA-06, BRANCH-QUORUM-REFERENCE-SUPERSEDED-BY-REORG
+/// Covers: XA-06@v3, BRANCH-QUORUM-REFERENCE-SUPERSEDED-BY-REORG
 /// Contract: read_quorum_view fails closed with ReferenceSupersededByReorg carrying Replaced when any reachable endpoint returns InspectReferenceTierOutput with Some(replacement_reference), and Unreplaced when an endpoint surfaces ReferenceSupersededByReorg without replacement.
 /// Arrange: 3-endpoint Base pools where endpoint 2 returns (a) InspectReferenceTierOutput with Some(replacement) and (b) QuorumVerification(ReferenceSupersededByReorg) without replacement.
 /// Act: invoke read_quorum_view on both pools against PinnedCheckpoint { reference }.
@@ -344,7 +344,7 @@ fn reference_superseded_by_reorg_fails_closed_with_replaced_and_unreplaced_evide
     );
 } // reference_superseded_by_reorg_fails_closed_with_replaced_and_unreplaced_evidence
 
-/// Covers: XA-06, BRANCH-QUORUM-CHAIN-PQ-PROOF-INVALID-AGAINST-HEADER
+/// Covers: XA-06@v3, BRANCH-QUORUM-CHAIN-PQ-PROOF-INVALID-AGAINST-HEADER
 /// Contract: on Chain_PQ, read_quorum_view fails closed with InvalidProofAgainstHeader and EscalateDivergentOrUnprovedQuorum when any reachable non-lagging endpoint returns a proof ValueRefusal or omits requested proof packets on StateAndEventProofs or companion proofs.
 /// Arrange: 3-endpoint Chain_PQ pools where endpoint 2 (a) returns CorruptChainPqProofValueRefusal on a companion proof for SingleAuthorization and (b) omits the requested state slot query on StateAndEventProofs.
 /// Act: invoke read_quorum_view on both Chain_PQ pools.
@@ -485,7 +485,7 @@ fn chain_pq_invalid_or_incomplete_proof_against_header_fails_closed() {
     );
 } // chain_pq_invalid_or_incomplete_proof_against_header_fails_closed
 
-/// Covers: XA-06, BRANCH-QUORUM-DIVERGENT-STATE-AT-COMMON-REFERENCE
+/// Covers: XA-06@v3, BRANCH-QUORUM-DIVERGENT-STATE-AT-COMMON-REFERENCE
 /// Contract: read_quorum_view fails closed with DivergentStateAtReference even when two other nodes agree whenever a third reachable endpoint returns a differing output or a conflicting ValueRefusal at the identical SettlementReference.
 /// Arrange: 3-endpoint Base pools at identical reference 200 where endpoint 2 returns (a) a differing ReadDeploymentAndLocatorsOutput (divergence_tag = 7) and (b) ValueRefusalOnPrimaryQuery while endpoints 0 and 1 agree.
 /// Act: invoke read_quorum_view on both pools.

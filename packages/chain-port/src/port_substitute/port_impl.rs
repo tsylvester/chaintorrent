@@ -4,10 +4,10 @@ use std::future::ready;
 
 use crate::declaration::{ChainInputSlot, ChainOperation, ChainStagePlanParams};
 use crate::error::{
-    ChainAccessScopeTarget, ChainDisposition, ChainError, ChainPreEffectDisposition,
-    ChainQuorumRefusal, ChainReceiptSlot, ChainRefusalKind, ChainValidErrorParams,
-    ChainValidFailureEnvelope, ChainVerifiedScopeRejection,
-    ChainVerifiedScopeRejectionConstructorParams, ValidChainQuorumRefusalParams,
+    ChainAccessScopeTarget, ChainError, ChainPreEffectDisposition, ChainQuorumRefusal,
+    ChainReceiptSlot, ChainValidErrorParams, ChainValidFailureEnvelope,
+    ChainVerifiedScopeRejection, ChainVerifiedScopeRejectionConstructorParams,
+    ValidChainQuorumRefusalParams,
 };
 use crate::ledger_views::{ChainIdentifier, ChainReadObservationContext};
 use crate::port::{
@@ -31,9 +31,7 @@ use crate::port::{
 };
 
 use super::controls::lock_state;
-use super::interface::{
-    CHAIN_PORT_SUBSTITUTE_SPAN_TARGET, ChainSubstituteMemberError, InternalPortResult,
-};
+use super::interface::{ChainSubstituteMemberError, InternalPortResult};
 use super::interface_state::{
     ChainPortSubstitute, ChainPortSubstituteMutableState, ChainSubstituteActivePosture,
 };
@@ -53,56 +51,6 @@ use super::port_impl_proofs_archive_estimate::{
     exec_verify_state_and_event_proofs,
 };
 
-pub(super) fn enter_substitute_span(
-    chain: ChainIdentifier,
-    operation: ChainOperation,
-    observation_context: Option<&ChainReadObservationContext>,
-) -> tracing::span::EnteredSpan {
-    let (has_run_key, run_scope) =
-        match observation_context.and_then(ChainReadObservationContext::stage_idempotency_key) {
-            Some(stage_key) => (true, stage_key.scope_kind().name()),
-            None => (false, "uncorrelated"),
-        };
-    tracing::debug_span!(
-        target: CHAIN_PORT_SUBSTITUTE_SPAN_TARGET,
-        "chain_port_substitute",
-        member_id = chain.name(),
-        stage_id = operation.name(),
-        has_run_key = has_run_key,
-        run_scope = run_scope,
-    )
-    .entered()
-}
-
-pub(super) fn emit_substitute_event(
-    chain: ChainIdentifier,
-    operation: ChainOperation,
-    outcome: &'static str,
-) {
-    tracing::debug!(
-        target: CHAIN_PORT_SUBSTITUTE_SPAN_TARGET,
-        chain_identifier = chain.name(),
-        operation = operation.name(),
-        outcome = outcome,
-    );
-}
-
-pub(super) fn emit_substitute_error_event(
-    chain: ChainIdentifier,
-    operation: ChainOperation,
-    disposition: &'static str,
-    refusal_detail: &'static str,
-) {
-    tracing::debug!(
-        target: CHAIN_PORT_SUBSTITUTE_SPAN_TARGET,
-        chain_identifier = chain.name(),
-        operation = operation.name(),
-        disposition = disposition,
-        refusal_detail = refusal_detail,
-        outcome = "err",
-    );
-}
-
 pub(super) fn member_error_chain(
     disposition: ChainPreEffectDisposition,
     chain: ChainIdentifier,
@@ -110,7 +58,6 @@ pub(super) fn member_error_chain(
     source: ChainSubstituteMemberError,
     observation_context: ChainReadObservationContext,
 ) -> Box<ChainError> {
-    emit_substitute_error_event(chain, operation, disposition.name(), "member_source");
     Box::new(ChainError::from_valid(ChainValidErrorParams {
         envelope: ChainValidFailureEnvelope::PreEffectMember {
             disposition,
@@ -129,12 +76,6 @@ pub(super) fn receipt_form_chain_err(
     slot: ChainInputSlot,
     observation_context: ChainReadObservationContext,
 ) -> Box<ChainError> {
-    emit_substitute_error_event(
-        chain,
-        operation,
-        ChainDisposition::ValueRefusal.name(),
-        slot.name(),
-    );
     Box::new(ChainError::from_valid(ChainValidErrorParams {
         envelope: ChainValidFailureEnvelope::ReceiptForm {
             member: Some(chain),
@@ -159,22 +100,14 @@ pub(super) fn scope_violation_chain_err(
         active_scope: guard.member_declaration.access_scope().clone(),
         target,
     }) {
-        Ok(rejection) => {
-            emit_substitute_error_event(
-                chain,
+        Ok(rejection) => Box::new(ChainError::from_valid(ChainValidErrorParams {
+            envelope: ChainValidFailureEnvelope::ScopeViolation {
                 operation,
-                ChainDisposition::ValueRefusal.name(),
-                ChainRefusalKind::AccessScopeViolation.name(),
-            );
-            Box::new(ChainError::from_valid(ChainValidErrorParams {
-                envelope: ChainValidFailureEnvelope::ScopeViolation {
-                    operation,
-                    rejection,
-                    recovered_input: None,
-                },
-                observation_context: Some(observation_context),
-            }))
-        }
+                rejection,
+                recovered_input: None,
+            },
+            observation_context: Some(observation_context),
+        })),
         Err(_) => receipt_form_chain_err(chain, operation, fallback_slot, observation_context),
     }
 }
@@ -205,12 +138,6 @@ pub(super) fn check_post_admission_gates(
             let aligned = align_quorum_refusal_operation(refusal, operation);
             let quorum =
                 ChainQuorumRefusal::from_valid(ValidChainQuorumRefusalParams { refusal: aligned });
-            emit_substitute_error_event(
-                chain,
-                operation,
-                disposition.name(),
-                quorum.failure_kind().name(),
-            );
             return Err(Box::new(ChainError::from_valid(ChainValidErrorParams {
                 envelope: ChainValidFailureEnvelope::QuorumRefusal {
                     disposition: *disposition,
@@ -303,13 +230,10 @@ pub(super) fn check_post_admission_gates(
 
 fn run_sync_post_admission<P, L, O>(
     sub: &ChainPortSubstitute,
-    operation: ChainOperation,
     params: P,
     payload: L,
-    obs: ChainReadObservationContext,
     exec: impl FnOnce(&ChainPortSubstituteMutableState, P, L) -> InternalPortResult<O>,
 ) -> InternalPortResult<O> {
-    let _span = enter_substitute_span(sub.chain_identifier, operation, Some(&obs));
     let guard = lock_state(sub);
     exec(&guard, params, payload)
 }
@@ -320,14 +244,7 @@ impl IChainPort for ChainPortSubstitute {
         params: ReadServiceDeclarationParams,
         payload: ReadServiceDeclarationPayload,
     ) -> ReadServiceDeclarationFuture<'a> {
-        let outcome = {
-            let _span = enter_substitute_span(
-                self.chain_identifier,
-                ChainOperation::ReadServiceDeclaration,
-                None,
-            );
-            exec_read_service_declaration(self, params, payload).map_err(|b| *b)
-        };
+        let outcome = exec_read_service_declaration(self, params, payload).map_err(|b| *b);
         Box::pin(ready(outcome))
     }
 
@@ -336,17 +253,9 @@ impl IChainPort for ChainPortSubstitute {
         params: CurrentSettlementReferenceParams,
         payload: CurrentSettlementReferencePayload,
     ) -> CurrentSettlementReferenceFuture<'a> {
-        let obs = payload.observation_context;
         Box::pin(ready(
-            run_sync_post_admission(
-                self,
-                ChainOperation::CurrentSettlementReference,
-                params,
-                payload,
-                obs,
-                exec_current_settlement_reference,
-            )
-            .map_err(|b| *b),
+            run_sync_post_admission(self, params, payload, exec_current_settlement_reference)
+                .map_err(|b| *b),
         ))
     }
 
@@ -355,17 +264,9 @@ impl IChainPort for ChainPortSubstitute {
         params: InspectReferenceTierParams,
         payload: InspectReferenceTierPayload,
     ) -> InspectReferenceTierFuture<'a> {
-        let obs = payload.observation_context;
         Box::pin(ready(
-            run_sync_post_admission(
-                self,
-                ChainOperation::InspectReferenceTier,
-                params,
-                payload,
-                obs,
-                exec_inspect_reference_tier,
-            )
-            .map_err(|b| *b),
+            run_sync_post_admission(self, params, payload, exec_inspect_reference_tier)
+                .map_err(|b| *b),
         ))
     }
 
@@ -374,17 +275,9 @@ impl IChainPort for ChainPortSubstitute {
         params: EvaluateAuthorizationParams,
         payload: EvaluateAuthorizationPayload,
     ) -> EvaluateAuthorizationFuture<'a> {
-        let obs = payload.observation_context;
         Box::pin(ready(
-            run_sync_post_admission(
-                self,
-                ChainOperation::EvaluateAuthorization,
-                params,
-                payload,
-                obs,
-                exec_evaluate_authorization,
-            )
-            .map_err(|b| *b),
+            run_sync_post_admission(self, params, payload, exec_evaluate_authorization)
+                .map_err(|b| *b),
         ))
     }
 
@@ -393,17 +286,9 @@ impl IChainPort for ChainPortSubstitute {
         params: EvaluateAuthorizationBatchParams,
         payload: EvaluateAuthorizationBatchPayload,
     ) -> EvaluateAuthorizationBatchFuture<'a> {
-        let obs = payload.observation_context;
         Box::pin(ready(
-            run_sync_post_admission(
-                self,
-                ChainOperation::EvaluateAuthorizationBatch,
-                params,
-                payload,
-                obs,
-                exec_evaluate_authorization_batch,
-            )
-            .map_err(|b| *b),
+            run_sync_post_admission(self, params, payload, exec_evaluate_authorization_batch)
+                .map_err(|b| *b),
         ))
     }
 
@@ -412,17 +297,9 @@ impl IChainPort for ChainPortSubstitute {
         params: ReadDeploymentAndLocatorsParams,
         payload: ReadDeploymentAndLocatorsPayload,
     ) -> ReadDeploymentAndLocatorsFuture<'a> {
-        let obs = payload.observation_context;
         Box::pin(ready(
-            run_sync_post_admission(
-                self,
-                ChainOperation::ReadDeploymentAndLocators,
-                params,
-                payload,
-                obs,
-                exec_read_deployment_and_locators,
-            )
-            .map_err(|b| *b),
+            run_sync_post_admission(self, params, payload, exec_read_deployment_and_locators)
+                .map_err(|b| *b),
         ))
     }
 
@@ -431,14 +308,11 @@ impl IChainPort for ChainPortSubstitute {
         params: ReadAssetSupplyAndParameterSetsParams,
         payload: ReadAssetSupplyAndParameterSetsPayload,
     ) -> ReadAssetSupplyAndParameterSetsFuture<'a> {
-        let obs = payload.observation_context;
         Box::pin(ready(
             run_sync_post_admission(
                 self,
-                ChainOperation::ReadAssetSupplyAndParameterSets,
                 params,
                 payload,
-                obs,
                 exec_read_asset_supply_and_parameter_sets,
             )
             .map_err(|b| *b),
@@ -450,14 +324,11 @@ impl IChainPort for ChainPortSubstitute {
         params: ReadEntitlementTransitionsAndLocksParams,
         payload: ReadEntitlementTransitionsAndLocksPayload,
     ) -> ReadEntitlementTransitionsAndLocksFuture<'a> {
-        let obs = payload.observation_context;
         Box::pin(ready(
             run_sync_post_admission(
                 self,
-                ChainOperation::ReadEntitlementTransitionsAndLocks,
                 params,
                 payload,
-                obs,
                 exec_read_entitlement_transitions_and_locks,
             )
             .map_err(|b| *b),
@@ -469,17 +340,9 @@ impl IChainPort for ChainPortSubstitute {
         params: ReadGrantRequestsBatchParams,
         payload: ReadGrantRequestsBatchPayload,
     ) -> ReadGrantRequestsBatchFuture<'a> {
-        let obs = payload.observation_context;
         Box::pin(ready(
-            run_sync_post_admission(
-                self,
-                ChainOperation::ReadGrantRequestsBatch,
-                params,
-                payload,
-                obs,
-                exec_read_grant_requests_batch,
-            )
-            .map_err(|b| *b),
+            run_sync_post_admission(self, params, payload, exec_read_grant_requests_batch)
+                .map_err(|b| *b),
         ))
     }
 
@@ -488,17 +351,9 @@ impl IChainPort for ChainPortSubstitute {
         params: ReadAccountAndEnvelopeKeysParams,
         payload: ReadAccountAndEnvelopeKeysPayload,
     ) -> ReadAccountAndEnvelopeKeysFuture<'a> {
-        let obs = payload.observation_context;
         Box::pin(ready(
-            run_sync_post_admission(
-                self,
-                ChainOperation::ReadAccountAndEnvelopeKeys,
-                params,
-                payload,
-                obs,
-                exec_read_account_and_envelope_keys,
-            )
-            .map_err(|b| *b),
+            run_sync_post_admission(self, params, payload, exec_read_account_and_envelope_keys)
+                .map_err(|b| *b),
         ))
     }
 
@@ -507,17 +362,9 @@ impl IChainPort for ChainPortSubstitute {
         params: VerifyStateAndEventProofsParams,
         payload: VerifyStateAndEventProofsPayload,
     ) -> VerifyStateAndEventProofsFuture<'a> {
-        let obs = payload.observation_context;
         Box::pin(ready(
-            run_sync_post_admission(
-                self,
-                ChainOperation::VerifyStateAndEventProofs,
-                params,
-                payload,
-                obs,
-                exec_verify_state_and_event_proofs,
-            )
-            .map_err(|b| *b),
+            run_sync_post_admission(self, params, payload, exec_verify_state_and_event_proofs)
+                .map_err(|b| *b),
         ))
     }
 
@@ -526,17 +373,9 @@ impl IChainPort for ChainPortSubstitute {
         params: RecoverArchiveEnvelopeParams,
         payload: RecoverArchiveEnvelopePayload,
     ) -> RecoverArchiveEnvelopeFuture<'a> {
-        let obs = payload.observation_context;
         Box::pin(ready(
-            run_sync_post_admission(
-                self,
-                ChainOperation::RecoverArchiveEnvelope,
-                params,
-                payload,
-                obs,
-                exec_recover_archive_envelope,
-            )
-            .map_err(|b| *b),
+            run_sync_post_admission(self, params, payload, exec_recover_archive_envelope)
+                .map_err(|b| *b),
         ))
     }
 
@@ -545,17 +384,9 @@ impl IChainPort for ChainPortSubstitute {
         params: EstimateFeeAndResourcesParams,
         payload: EstimateFeeAndResourcesPayload<'a>,
     ) -> EstimateFeeAndResourcesFuture<'a> {
-        let obs = payload.observation_context;
         Box::pin(ready(
-            run_sync_post_admission(
-                self,
-                ChainOperation::EstimateFeeAndResources,
-                params,
-                payload,
-                obs,
-                exec_estimate_fee_and_resources,
-            )
-            .map_err(|b| *b),
+            run_sync_post_admission(self, params, payload, exec_estimate_fee_and_resources)
+                .map_err(|b| *b),
         ))
     }
 }

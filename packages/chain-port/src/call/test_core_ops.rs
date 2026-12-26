@@ -167,7 +167,7 @@ pub(super) fn expected_contract_scope_error(
     })
 }
 
-/// Covers: LC-04, XA-06, BRANCH-CALL-SETTLEMENT-REFERENCE-AND-INSPECT-SUCCESS, BRANCH-CALL-SETTLEMENT-REFERENCE-PRE-OR-POST-REFUSAL
+/// Covers: LC-04, XA-06@v3, BRANCH-CALL-SETTLEMENT-REFERENCE-AND-INSPECT-SUCCESS@v3, BRANCH-CALL-SETTLEMENT-REFERENCE-PRE-OR-POST-REFUSAL
 /// Contract: CurrentSettlementReference and InspectReferenceTier succeed on valid chain-matched inputs and compliant adapter outputs, and fail closed with ValueRefusal ReceiptFormRefusal on backward clocks or under-tiered/wrong-chain outputs.
 /// Arrange: Base[0] and ChainPq[0] compliant deps plus ReturnDiscrepantReferenceOutput and ReturnWrongChainOutput fault deps.
 /// Act: invoke call_chain for CurrentSettlementReference and InspectReferenceTier on valid inputs, backward-clock input, and faulted adapters.
@@ -238,7 +238,7 @@ fn settlement_reference_and_inspect_tier_success_and_refusals() {
     );
 } // settlement_reference_and_inspect_tier_success_and_refusals
 
-/// Covers: LC-02, LC-04, LC-06, LC-11, LC-12, LC-13, XA-06, BS36, BRANCH-CALL-AUTHORIZATION-SINGLE-AND-BATCH-SUCCESS, BRANCH-CALL-AUTHORIZATION-SCOPE-DECODE-OR-OUTPUT-REFUSAL
+/// Covers: LC-02, LC-04, LC-06, LC-11, LC-12, LC-13, XA-06@v3, BS36, BRANCH-CALL-AUTHORIZATION-SINGLE-AND-BATCH-SUCCESS, BRANCH-CALL-AUTHORIZATION-SCOPE-DECODE-OR-OUTPUT-REFUSAL
 /// Contract: EvaluateAuthorization and EvaluateAuthorizationBatch succeed on valid in-scope attempts, refuse out-of-scope entitlement contracts with AccessScopeViolation ahead of dispatch, and refuse mismatched-context outputs with ReceiptFormRefusal.
 /// Arrange: compliant Base[0] and ChainPq[0] deps, a DiscrepantReference fault deps, valid single and batch samples, and an out-of-scope contract PrincipalId.
 /// Act: invoke call_chain on valid single & batch samples, out-of-scope contract attempt, and faulted adapter output.
@@ -376,7 +376,7 @@ fn authorization_single_and_batch_success_scope_and_output_refusals() {
     );
 } // authorization_single_and_batch_success_scope_and_output_refusals
 
-/// Covers: LC-01, LC-03, LC-04, LC-09, FF-04, LI-01, XA-06, BS20, BRANCH-CALL-DEPLOYMENT-AND-LOCATORS-SUCCESS, BRANCH-CALL-DEPLOYMENT-AND-LOCATORS-DECODE-OR-POLICY-REFUSAL
+/// Covers: LC-01, LC-03, LC-04, LC-09, FF-04, LI-01, XA-06@v3, BS20, BRANCH-CALL-DEPLOYMENT-AND-LOCATORS-SUCCESS, BRANCH-CALL-DEPLOYMENT-AND-LOCATORS-DECODE-OR-POLICY-REFUSAL
 /// Contract: ReadDeploymentAndLocators succeeds on valid DeploymentId and conforming DeploymentLedgerRecordView, refuses malformed DeploymentId encodings, and refuses wrong-reference adapter outputs.
 /// Arrange: compliant ChainPq[0] deps, faulted Base[0] deps, a valid deployment sample, and a malformed DeploymentId from arb_malformed_deployment_id.
 /// Act: invoke call_chain on valid sample, malformed DeploymentId, and discrepant adapter output.
@@ -449,7 +449,7 @@ fn deployment_and_locators_success_and_decode_or_output_refusals() {
     );
 } // deployment_and_locators_success_and_decode_or_output_refusals
 
-/// Covers: LC-01, LC-03, LC-07, LC-08, LC-09, FF-04, LI-01, XA-06, R10, BRANCH-CALL-ASSET-SUPPLY-AND-PARAMETER-SETS-SUCCESS, BRANCH-CALL-ASSET-SUPPLY-SCOPE-DECODE-OR-INVARIANT-REFUSAL
+/// Covers: LC-01, LC-03, LC-07, LC-08, LC-09, FF-04, LI-01, XA-06@v3, R10, BRANCH-CALL-ASSET-SUPPLY-AND-PARAMETER-SETS-SUCCESS, BRANCH-CALL-ASSET-SUPPLY-SCOPE-DECODE-OR-INVARIANT-REFUSAL
 /// Contract: ReadAssetSupplyAndParameterSets succeeds on valid AssetRoot and allowlisted AliasKey queries confirming unbounded supply (!has_protocol_supply_cap), refuses unallowlisted alias namespaces with AccessScopeViolation, and refuses invalid alias spellings or empty opaque keys with ReceiptFormRefusal.
 /// Arrange: compliant Base[0] deps, valid AssetRoot sample, disallowed namespace "unlisted.ns", and empty opaque_version_key under allowlisted "crates.io".
 /// Act: invoke call_chain on all three cases.

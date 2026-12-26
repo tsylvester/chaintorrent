@@ -31,7 +31,7 @@ use super::{
     build_chain_substitute_alias_key, build_upsert_ledger_records_payload,
 };
 
-/// Covers: XA-06, BRANCH-CONFIGURE-POSTURE-REFUSAL, BRANCH-CONFIGURE-POSTURE-SUCCESS
+/// Covers: XA-06@v3, BRANCH-CONFIGURE-POSTURE-REFUSAL, BRANCH-CONFIGURE-POSTURE-SUCCESS
 /// Contract: configure_endpoint_posture refuses cross-chain targets or postures without mutating state and updates active_posture atomically on valid inputs.
 /// Arrange: seeded Base ChainPortSubstitute, cross-chain expected_chain / PreFoldFault inputs, and valid TransportUnavailable posture.
 /// Act: invoke configure_endpoint_posture with invalid then valid inputs.
@@ -107,7 +107,7 @@ fn configure_endpoint_posture_refuses_mismatches_and_updates_atomically() {
     );
 } // configure_endpoint_posture_refuses_mismatches_and_updates_atomically
 
-/// Covers: XA-06, EC-08, BRANCH-ADVANCE-TIER-OR-REORG-BACKWARD-OR-FINALIZED-REFUSAL, BRANCH-ADVANCE-TIER-MONOTONIC-PROGRESSION, BRANCH-ADVANCE-PRE-HARD-REORG-AND-TRANSFER-ROLLBACK
+/// Covers: XA-06@v3, EC-08, BRANCH-ADVANCE-TIER-OR-REORG-BACKWARD-OR-FINALIZED-REFUSAL, BRANCH-ADVANCE-TIER-MONOTONIC-PROGRESSION, BRANCH-ADVANCE-PRE-HARD-REORG-AND-TRANSFER-ROLLBACK
 /// Contract: advance_tier_or_reorg refuses backward progression and Hard/Settled reorgs, advances canonical heads monotonically, and supersedes pre-Hard references while rolling back ObservedPreHardStop transfers to RolledBackByPreHardReorg.
 /// Arrange: seeded Base ChainPortSubstitute with an ObservedPreHardStop transfer pinned to the Soft head (height 1,024), a backward Soft head (1,020), a finalized Hard reorg attempt (1,014), a valid monotonic Soft advance (1,025), and a valid pre-Hard reorg superseding Soft (1,024) onto (1,026).
 /// Act: call apply_entitlement_or_device_lifecycle (ObservePreHardOutboundTransfer) then advance_tier_or_reorg across refusal, monotonic advance, and pre-Hard reorg rollback cases.
@@ -460,7 +460,7 @@ fn lifecycle_transitions_enforce_ec08_irreversibility_and_device_revocation() {
     assert!(rev_out.updated_record_count >= 1);
 } // lifecycle_transitions_enforce_ec08_irreversibility_and_device_revocation
 
-/// Covers: XA-06, BRANCH-UPSERT-LEDGER-RECORDS-REFUSAL, BRANCH-UPSERT-LEDGER-RECORDS-SUCCESS
+/// Covers: XA-06@v3, BRANCH-UPSERT-LEDGER-RECORDS-REFUSAL, BRANCH-UPSERT-LEDGER-RECORDS-SUCCESS
 /// Contract: upsert_ledger_records refuses cross-chain records and dangling aliases without mutating state, and replaces or inserts chain-matched entries cleanly within capacity bounds.
 /// Arrange: seeded Base ChainPortSubstitute, an unseeded-root alias payload, a cross-chain expected_chain call, and a valid replacement alias targeting the seeded asset root.
 /// Act: invoke upsert_ledger_records on invalid then valid payloads.

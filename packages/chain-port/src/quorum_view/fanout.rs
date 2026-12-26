@@ -12,6 +12,7 @@ use crate::error::{ChainDisposition, ChainError};
 use crate::ledger_views::{ChainIdentifier, SettlementReference, VerifiedChainProofBundle};
 
 use super::fanout_head::{HeadAndInspectOutcome, discover_and_inspect_reference};
+use super::fanout_helpers::JoinAll;
 use super::fanout_helpers::{
     build_divergent_state_error, build_insufficient_agreement_error, build_invalid_pq_proof_error,
     build_primary_call_input, build_reorg_error, count_reachable, derive_endpoint_obs,
@@ -24,7 +25,6 @@ use super::interface::{
     QuorumViewError, ReadQuorumViewDeps, ReadQuorumViewParams, ReadQuorumViewPayload,
 };
 use super::pre_fanout::ValidatedPreFanout;
-use super::telemetry::JoinAll;
 
 pub(super) struct AgreedQuorumView {
     pub(super) agreed_reference: SettlementReference,

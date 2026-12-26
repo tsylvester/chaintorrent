@@ -35,7 +35,7 @@ use super::test_fixture_helpers::{
     build_params_and_payload, build_quorum_deps_with_clock, build_ref_at,
 };
 
-/// Covers: XA-06, BS36, BRANCH-QUORUM-CALLER-INPUT-OR-INSUFFICIENT-VIEW-AGREEMENT-REFUSAL
+/// Covers: XA-06@v3, BS36, BRANCH-QUORUM-CALLER-INPUT-OR-INSUFFICIENT-VIEW-AGREEMENT-REFUSAL
 /// Contract: read_quorum_view surfaces ChainLedgerViewError when AuthorizationEvaluationBatchRequest::try_new rejects empty/invalid batch inputs, surfaces caller AccessScopeViolation unchanged when all endpoints refuse the caller contract, and returns InsufficientReachableAgreement when transport failures during primary fan-out leave fewer than 2 agreeing peers.
 /// Arrange: 3-endpoint Base pools tested with (a) max_page_items = 0 AuthorizationBatch, (b) disallowed entitlement contract principal under RegistryBoundDefaultsOnly, and (c) 2 endpoints failing with TransportFailureOnPrimaryQuery.
 /// Act: invoke read_quorum_view across all three cases.

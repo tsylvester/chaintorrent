@@ -8,7 +8,7 @@ use boundary_wrappers::idempotency_primitives::{
 use clock_port::acceptance::{
     AcceptClockFormsDeps, AcceptClockFormsParams, AcceptClockFormsPayload, accept_clock_forms,
 };
-use clock_port::call::{CallClockParams, CallClockPayload, call_clock};
+use clock_port::call::{CallClockParams, CallClockPayload, read_clock};
 use clock_port::declaration::{ClockRequestForm, FreshnessWindowBounds};
 use clock_port::port::ClockInvocationEnvelope;
 use protocol_products::compatibility_suite::MAX_ATTEMPT_FRESHNESS_WINDOW_SECONDS;
@@ -104,7 +104,7 @@ fn validate_query_chain_identity(
     Ok(())
 }
 
-pub(super) async fn validate_pre_fanout(
+pub(super) fn validate_pre_fanout(
     deps: &ReadQuorumViewDeps,
     params: &ReadQuorumViewParams,
     payload: &ReadQuorumViewPayload,
@@ -225,7 +225,7 @@ pub(super) async fn validate_pre_fanout(
 
     // Clock wiring and pre-fanout acceptance
     let Some(wired_clock) = deps.clock_deps.members.get(&params.clock_identifier) else {
-        let unwired_outcome = call_clock(
+        let unwired_outcome = read_clock(
             &deps.clock_deps,
             CallClockParams {
                 identifier: params.clock_identifier,
@@ -235,8 +235,7 @@ pub(super) async fn validate_pre_fanout(
                 idempotency_key: parent_key,
                 envelope: ClockInvocationEnvelope::ResumeByKey,
             },
-        )
-        .await;
+        );
         return match unwired_outcome {
             Err(clock_err) => Err(QuorumViewError::Clock(Box::new(clock_err))),
             Ok(_) => Err(validation_error(

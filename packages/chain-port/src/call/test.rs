@@ -52,7 +52,7 @@ use super::mock::{
 };
 use super::test_port_fixture::TestPortMode;
 
-/// Covers: XA-06, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-06@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: derived Ord orders ChainCallDomain::ALL, ChainContractRunnerSuite::ALL, ChainContractVerificationCategory::ALL, TestPortMode::ALL, ChainEndpointOrdinal values, and ChainCallParams in strictly ascending order matching wire codes and BTreeSet iteration.
 /// Arrange: ALL slices for all four closed enums, all 16 valid ChainEndpointOrdinal values, and two ChainCallParams differing by endpoint_ordinal.
 /// Act: check pairwise Ord and wire_code strict monotonicity and collect into BTreeSet.
@@ -136,7 +136,7 @@ fn closed_set_enums_ordinals_and_call_params_order_strictly_ascending() {
     assert!(p0 < p1);
 } // closed_set_enums_ordinals_and_call_params_order_strictly_ascending
 
-/// Covers: XA-06, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: XA-06@v3, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: ChainCallDomain, ChainContractRunnerSuite, and ChainContractVerificationCategory map every variant to distinct snake-case spellings and nonzero wire codes, round-trip known inputs, and fail closed on unknown spellings, 0_u8, and out-of-range wire codes.
 /// Arrange: all variants across the three closed identifier sets plus invalid spellings and wire codes (0 and 99).
 /// Act: call name, wire_code, try_from_name/TryFrom<&str>, and try_from_wire_code/TryFrom<u8> across valid and invalid inputs.
@@ -270,7 +270,7 @@ fn closed_identifier_admissions_round_trip_and_refuse_unknowns() {
     }
 } // closed_identifier_admissions_round_trip_and_refuse_unknowns
 
-/// Covers: LC-01, LC-04, LC-06, LC-12, XA-06, BRANCH-INPUT-ENVELOPE-AND-OUTPUT-PROJECTIONS
+/// Covers: LC-01, LC-04, LC-06, LC-12, XA-06@v3, BRANCH-INPUT-ENVELOPE-AND-OUTPUT-PROJECTIONS
 /// Contract: all twelve ChainCallInput variants (including AssetRoot vs AliasKey), ChainInvocationEnvelope arms, and all twelve ChainCallOutput variants project exact ChainOperation, ChainInputSlot, resume bool, and ChainOutputSlot values.
 /// Arrange: thirteen ChainCallInput fixtures (including both AssetLedgerQueryTarget arms), Fresh and ResumeByKey envelopes, and all twelve ChainCallOutput variants.
 /// Act: invoke operation(), primary_input_slot(), is_resume_by_key(), and output_slot().

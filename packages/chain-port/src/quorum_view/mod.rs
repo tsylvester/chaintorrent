@@ -9,8 +9,6 @@
 //! - `XA-06@v3`
 //! - `BS36`
 //!
-//! Coupled: `crate::call`, `crate::port_substitute`
-//!
 //! Architectural surface and owned types in `interface.rs` (with zero shared prefix or suffix across every closed enum's variants, zero production `Default` implementations, zero bare integer operators, zero `as` conversions, and `std::mem::size_of::<Self>() < 128` bytes on every error type):
 //! - Quorum, proof-packet, pagination, freshness, and scaling constants:
 //!   - Upstream ledger-view, declaration, and call bounds reused without redeclaration: `CT_PROOF_PACKET_EXCLUSIVE_CEILING_BYTES` (`4_096`, strict `< 4 KiB` exclusive proof-packet ceiling), `MAX_CT_PROOF_PACKET_BYTES` (`4_095`, inclusive `1..=4_095` per-packet proof byte ceiling), `MAX_RECEIPT_EVENT_TOPICS` (`4`), `MAX_AUTHORIZATION_BATCH_PAGE_ITEMS` (`256`), and `MAX_GRANT_REQUEST_BATCH_PAGE_ITEMS` (`256`) from [`crate::ledger_views`]; `MIN_QUORUM_ENDPOINT_COUNT` (`3_u8`) and `REQUIRED_QUORUM_AGREEMENT_COUNT` (`2_u8`) from [`crate::declaration`]; and `PRIMARY_CHAIN_ENDPOINT_INDEX` (`0_u8`) and `MAX_CONFIGURED_ENDPOINTS_PER_CHAIN` (`16_u8`) from [`crate::call`].
@@ -204,7 +202,6 @@ mod mock;
 mod mock_fn;
 mod pre_fanout;
 mod pre_fanout_plans;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -227,19 +224,15 @@ mod test_pre_fanout;
 mod test_pre_fanout_invariants;
 #[cfg(test)]
 mod test_success;
-#[cfg(test)]
-mod test_telemetry_harness;
-
-use tracing::Instrument;
 
 pub use interface::{
-    CHAIN_QUORUM_VIEW_SPAN_TARGET, ChainPqProofCompanion, MILLIS_PER_SECOND,
-    QuorumEndpointDisposition, QuorumEndpointDispositionAdmissionReturn, QuorumEndpointObservation,
-    QuorumFreshnessEvidence, QuorumQueryKind, QuorumQueryKindAdmissionReturn, QuorumReadQuery,
-    QuorumReferenceMode, QuorumReferenceModeAdmissionReturn, QuorumReferenceSelection,
-    QuorumVerifiedOutput, QuorumViewDomain, QuorumViewDomainAdmissionReturn, ReadQuorumViewDeps,
-    ReadQuorumViewFn, ReadQuorumViewFuture, ReadQuorumViewParams, ReadQuorumViewPayload,
-    ReadQuorumViewReturn, ReadQuorumViewSuccessReturn,
+    ChainPqProofCompanion, MILLIS_PER_SECOND, QuorumEndpointDisposition,
+    QuorumEndpointDispositionAdmissionReturn, QuorumEndpointObservation, QuorumFreshnessEvidence,
+    QuorumQueryKind, QuorumQueryKindAdmissionReturn, QuorumReadQuery, QuorumReferenceMode,
+    QuorumReferenceModeAdmissionReturn, QuorumReferenceSelection, QuorumVerifiedOutput,
+    QuorumViewDomain, QuorumViewDomainAdmissionReturn, ReadQuorumViewDeps, ReadQuorumViewFn,
+    ReadQuorumViewFuture, ReadQuorumViewParams, ReadQuorumViewPayload, ReadQuorumViewReturn,
+    ReadQuorumViewSuccessReturn,
 };
 pub use interface_error::{
     BackwardClockRegressionDetail, LicenseWindowClampedExpiredDetail, QuorumViewError,
@@ -262,7 +255,7 @@ pub use mock::{
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BS36, BRANCH-QUORUM-REQUEST-INVARIANT-OR-CLOCK-PLAN-REFUSAL
+/// // Covers: XA-06@v3, BS36, BRANCH-QUORUM-REQUEST-INVARIANT-OR-CLOCK-PLAN-REFUSAL@v3
 /// // Contract: read_quorum_view refuses a missing StageIdempotencyKey on observation_context fail-closed before dispatching any chain or clock call.
 /// // Arrange: a minimal 1-endpoint ChainCallDeps and empty CallClockDeps paired with a ReadQuorumViewPayload whose observation_context carries stage_idempotency_key: None.
 /// // Act: poll read_quorum_view once with Waker::noop().
@@ -385,20 +378,9 @@ pub fn read_quorum_view<'a>(
     params: ReadQuorumViewParams,
     payload: ReadQuorumViewPayload,
 ) -> ReadQuorumViewFuture<'a> {
-    let timer = telemetry::TelemetryTimer::start();
-    let span = telemetry::build_quorum_view_span(&params, &payload);
-    Box::pin(
-        async move {
-            let outcome = async {
-                let pre = pre_fanout::validate_pre_fanout(deps, &params, &payload).await?;
-                let agreed = fanout::execute_quorum_fanout(deps, &params, &payload, &pre).await?;
-                freshness::verify_freshness_and_finalize(deps, &params, &payload, &pre, agreed)
-                    .await
-            }
-            .await;
-            telemetry::emit_quorum_view_outcome_event(timer.elapsed_micros(), &outcome);
-            outcome
-        }
-        .instrument(span),
-    )
+    Box::pin(async move {
+        let pre = pre_fanout::validate_pre_fanout(deps, &params, &payload)?;
+        let agreed = fanout::execute_quorum_fanout(deps, &params, &payload, &pre).await?;
+        freshness::verify_freshness_and_finalize(deps, &params, &payload, &pre, agreed)
+    })
 }

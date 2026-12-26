@@ -35,9 +35,6 @@ pub const PRIMARY_CHAIN_ENDPOINT_INDEX: u8 = 0_u8;
 /// Inclusive per-chain RPC endpoint table ceiling inside [`ChainCallDeps`] bounding `2`-of-`3` multi-operator quorum fan-out (`16_u8`, `XA-06`).
 pub const MAX_CONFIGURED_ENDPOINTS_PER_CHAIN: u8 = 16_u8;
 
-/// Fixed direct workspace `tracing` target emitting secret-free identifier and form-descriptor span and outcome telemetry (`XA-06`).
-pub const CHAIN_CALL_SPAN_TARGET: &str = "chaintorrent::chain_port::call";
-
 /// Closed identifier naming every wire-coded closed-set domain in [`super`] for typed boundary refusals (`1_u8..=3_u8`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ChainCallDomain {
@@ -64,7 +61,7 @@ pub struct ChainEndpointOrdinalConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BRANCH-ENDPOINT-ORDINAL-VALID-AND-PRIMARY, BRANCH-ENDPOINT-ORDINAL-OUT-OF-BOUNDS
+/// // Covers: XA-06@v3, BRANCH-ENDPOINT-ORDINAL-VALID-AND-PRIMARY, BRANCH-ENDPOINT-ORDINAL-OUT-OF-BOUNDS
 /// // Contract: ChainEndpointOrdinal::try_new admits ordinals strictly below MAX_CONFIGURED_ENDPOINTS_PER_CHAIN and refuses out-of-range ordinals with OrdinalExceedsCeiling.
 /// // Arrange: PRIMARY_CHAIN_ENDPOINT_INDEX (0) and MAX_CONFIGURED_ENDPOINTS_PER_CHAIN (16).
 /// // Act: construct both via ChainEndpointOrdinal::try_new and project index() and as_usize() on the primary ordinal.

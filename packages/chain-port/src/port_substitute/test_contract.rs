@@ -28,7 +28,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-06, EC-08, BRANCH-PORT-CONTRACT-PASS-AND-MOCK
+/// Covers: XA-06@v3, EC-08, BRANCH-PORT-CONTRACT-PASS-AND-MOCK
 /// Contract: run_chain_port_contract passes DeterministicFullMatrix across both Base and Chain_PQ substitutes, passes LiveServiceSubset with a narrowed scenario set, and mock_run_chain_port_contract matches RunChainPortContractFn.
 /// Arrange: Base and Chain_PQ ChainPortSubstitute handles behind Arc<dyn IChainPort>, full-matrix deps/params/payloads, plus LiveServiceSubset params.
 /// Act: invoke run_chain_port_contract (Base full, Chain_PQ full, Base live subset) and mock_run_chain_port_contract through RunChainPortContractFn, and format ChainPortContractDeps via Debug.
@@ -157,7 +157,7 @@ fn port_contract_runner_passes_base_chain_pq_live_subset_and_mock() {
     assert!(!deps_debug.contains("ChainPortSubstitute"));
 } // port_contract_runner_passes_base_chain_pq_live_subset_and_mock
 
-/// Covers: XA-06, EC-08, BRANCH-PORT-CONTRACT-SCENARIO-OR-PRE-FOLD-FAILURE, BRANCH-PORT-CONTRACT-POST-ADMISSION-REPLAY-OR-SCENARIO-FAILURE
+/// Covers: XA-06@v3, EC-08, BRANCH-PORT-CONTRACT-SCENARIO-OR-PRE-FOLD-FAILURE, BRANCH-PORT-CONTRACT-POST-ADMISSION-REPLAY-OR-SCENARIO-FAILURE
 /// Contract: run_chain_port_contract fails closed with MissingScenarioPort when a required slot is absent, PreFoldDeclarationUnexpectedOutcome when active_port rejects pre-fold discovery, and ScenarioExpectationViolated when a scenario port returns the wrong outcome.
 /// Arrange: deps missing PreFoldUnreachable, deps with TransportUnavailable active_port, and deps assigning a healthy substitute into PostAdmissionTransportFault.
 /// Act: invoke run_chain_port_contract on each broken configuration.
@@ -245,7 +245,7 @@ fn port_contract_runner_fails_closed_on_missing_slot_pre_fold_or_scenario_violat
     );
 } // port_contract_runner_fails_closed_on_missing_slot_pre_fold_or_scenario_violation
 
-/// Covers: XA-06, EC-08, BRANCH-PORT-CONTRACT-FAILURE-DISPLAY-AND-SOURCE
+/// Covers: XA-06@v3, EC-08, BRANCH-PORT-CONTRACT-FAILURE-DISPLAY-AND-SOURCE
 /// Contract: every ChainPortContractFailure variant stays strictly below 128 bytes, renders secret-free Display text from canonical names, and surfaces Error::source() solely on CallDepsWiringRejected and AcceptanceCheckFailed.
 /// Arrange: all nine ChainPortContractFailure variants.
 /// Act: inspect size_of, Display output, and Error::source() across all nine variants.
@@ -332,7 +332,7 @@ fn port_contract_failure_formats_secret_free_and_surfaces_exact_sources() {
     }
 } // port_contract_failure_formats_secret_free_and_surfaces_exact_sources
 
-/// Covers: XA-06, EC-08, BRANCH-MEMBER-AND-SUBSTITUTE-ERROR-DISPLAY-AND-SOURCE
+/// Covers: XA-06@v3, EC-08, BRANCH-MEMBER-AND-SUBSTITUTE-ERROR-DISPLAY-AND-SOURCE
 /// Contract: every variant of ChainSubstituteMemberError and ChainSubstituteError is Send + Sync + 'static, < 128 bytes, formats secret-free Display diagnostics from canonical names, and returns None from Error::source.
 /// Arrange: all five ChainSubstituteMemberError variants and all sixteen ChainSubstituteError variants.
 /// Act: check trait bounds, byte sizes, Display output, and Error::source() on each variant.

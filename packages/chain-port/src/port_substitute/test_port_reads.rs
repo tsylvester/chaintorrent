@@ -41,7 +41,7 @@ use super::{
     build_chain_substitute_tier_timeline,
 };
 
-/// Covers: XA-06, BRANCH-PORT-PRE-FOLD-INJECTED-OR-TRANSPORT-REFUSAL, BRANCH-PORT-PRE-FOLD-PARAM-POLICY-OR-TIER-REFUSAL, BRANCH-PORT-PRE-FOLD-DECLARATION-SUCCESS
+/// Covers: XA-06@v3, BRANCH-PORT-PRE-FOLD-INJECTED-OR-TRANSPORT-REFUSAL, BRANCH-PORT-PRE-FOLD-PARAM-POLICY-OR-TIER-REFUSAL, BRANCH-PORT-PRE-FOLD-DECLARATION-SUCCESS@v3
 /// Contract: read_service_declaration returns ServiceDeclarationRefusal with downcastable ChainSubstituteMemberError on injected/transport faults, refuses wrong chain or policy parameters, and returns member_declaration and observed_head_reference when healthy.
 /// Arrange: Base ChainPortSubstitute in HealthyCanonical, PreFoldFault, and TransportUnavailable postures plus coherent pre-fold params/payload and wrong-chain params.
 /// Act: invoke IChainPort::read_service_declaration across healthy, wrong-chain, TransportUnavailable, and PreFoldFault cases.
@@ -156,7 +156,7 @@ fn pre_fold_read_service_declaration_covers_success_policy_and_transport_refusal
     );
 } // pre_fold_read_service_declaration_covers_success_policy_and_transport_refusals
 
-/// Covers: XA-06, BRANCH-PORT-POST-ADMISSION-TRANSPORT-OR-QUORUM-FAULT, BRANCH-PORT-POST-ADMISSION-SCOPE-OR-PLAN-REFUSAL
+/// Covers: XA-06@v3, BRANCH-PORT-POST-ADMISSION-TRANSPORT-OR-QUORUM-FAULT@v3, BRANCH-PORT-POST-ADMISSION-SCOPE-OR-PLAN-REFUSAL
 /// Contract: post-admission reads return PreEffectFailure with downcastable RpcEndpointUnavailable on TransportUnavailable, QuorumVerification on QuorumFault, and AccessScopeViolation on narrowed scope breaches.
 /// Arrange: Base ChainPortSubstitute switched across TransportUnavailable, QuorumFault, and a narrowed-scope substitute disallowing archive reads and foreign contracts.
 /// Act: invoke current_settlement_reference under fault postures and recover_archive_envelope / evaluate_authorization under narrowed scope.
@@ -391,7 +391,7 @@ fn post_admission_enforces_transport_quorum_faults_and_least_authority_scope() {
     );
 } // post_admission_enforces_transport_quorum_faults_and_least_authority_scope
 
-/// Covers: XA-06, EC-08, BRANCH-PORT-SETTLEMENT-REFERENCE-AND-INSPECT-TIER
+/// Covers: XA-06@v3, EC-08, BRANCH-PORT-SETTLEMENT-REFERENCE-AND-INSPECT-TIER
 /// Contract: current_settlement_reference serves canonical or lagging heads and refuses unreached tiers with TargetTierNotYetReached; inspect_reference_tier serves canonical inspections, replaced reorgs, and unreplaced ReferenceSupersededByReorg.
 /// Arrange: Base substitute with canonical Soft head, unreplaced pre-Hard reorg checkpoint, and replaced pre-Hard reorg checkpoint.
 /// Act: call current_settlement_reference (Soft and unreached Settled on Soft-only timeline) and inspect_reference_tier (canonical, replaced reorg, unreplaced reorg).

@@ -36,7 +36,7 @@ use super::{
     build_chain_port_substitute,
 };
 
-/// Covers: XA-06, EC-08, BRANCH-PORT-AUTHORIZATION-SINGLE-AND-BATCH-LIFECYCLE, BRANCH-PORT-DEPLOYMENT-ASSET-TRANSITION-GRANT-AND-ACCOUNT-READS, BRANCH-PORT-PROOFS-ARCHIVE-ENVELOPE-AND-NON-CONSUMING-ESTIMATE
+/// Covers: XA-06@v3, EC-08, BRANCH-PORT-AUTHORIZATION-SINGLE-AND-BATCH-LIFECYCLE, BRANCH-PORT-DEPLOYMENT-ASSET-TRANSITION-GRANT-AND-ACCOUNT-READS, BRANCH-PORT-PROOFS-ARCHIVE-ENVELOPE-AND-NON-CONSUMING-ESTIMATE
 /// Contract: all post-admission data, proof, archive, and non-consuming single-use estimation reads execute read-only across Chain_PQ, respect DivergentOverlay conflicting evaluation and proof corruption, and leave borrowed SignedIntentProduct and ClaimVoucherProduct unconsumed.
 /// Arrange: seeded Chain_PQ ChainPortSubstitute and coherent ChainPortContractPayload carrying borrowed SignedIntentProduct and ClaimVoucherProduct plus a Denied DivergentOverlay evaluation.
 /// Act: invoke evaluate_authorization, evaluate_authorization_batch, read_deployment_and_locators, read_asset_supply_and_parameter_sets (alias), read_entitlement_transitions_and_locks, read_grant_requests_batch, read_account_and_envelope_keys, verify_state_and_event_proofs, recover_archive_envelope, estimate_fee_and_resources (both borrows), then enable DivergentOverlay conflicting evaluation and proof corruption and re-run evaluate_authorization and verify_state_and_event_proofs.

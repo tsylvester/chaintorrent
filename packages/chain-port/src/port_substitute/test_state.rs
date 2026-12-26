@@ -38,7 +38,7 @@ use super::{
     build_verified_chain_declaration_and_head_constructor_params,
 };
 
-/// Covers: XA-06, BRANCH-DECLARATION-AND-HEAD-WITNESS-REFUSAL, BRANCH-DECLARATION-AND-HEAD-WITNESS-VALID
+/// Covers: XA-06@v3, BRANCH-DECLARATION-AND-HEAD-WITNESS-REFUSAL, BRANCH-DECLARATION-AND-HEAD-WITNESS-VALID
 /// Contract: VerifiedChainDeclarationAndHead::try_new admits chain-, chain_id_number-, and read_reference()-aligned inputs and refuses any mismatch with exact typed errors.
 /// Arrange: valid Base declaration-and-head params plus variants with mismatched chain, mismatched chain_id_number, and mismatched inspection height.
 /// Act: invoke VerifiedChainDeclarationAndHead::try_new on all four inputs.
@@ -113,7 +113,7 @@ fn declaration_and_head_witness_validates_alignment_and_refuses_mismatches() {
     );
 } // declaration_and_head_witness_validates_alignment_and_refuses_mismatches
 
-/// Covers: XA-06, BRANCH-POSTURE-BINDING-REFUSAL, BRANCH-POSTURE-BINDING-TRY-NEW-AND-FROM-VALID
+/// Covers: XA-06@v3, BRANCH-POSTURE-BINDING-REFUSAL, BRANCH-POSTURE-BINDING-TRY-NEW-AND-FROM-VALID
 /// Contract: VerifiedSubstitutePostureBinding::try_new refuses cross-chain postures, lagging inspection mismatches, and corrupt_proof_verification on Base, while from_valid maps chain-agnostic postures infallibly.
 /// Arrange: Base VerifiedChainDeclarationAndHead, ChainPq PreFoldFault, Base DivergentOverlay with corrupt_proof_verification = true, mismatched LaggingBehindHead, and valid HealthyCanonical / TransportUnavailable postures.
 /// Act: call VerifiedSubstitutePostureBinding::try_new and VerifiedSubstitutePostureBinding::from_valid.
@@ -351,7 +351,7 @@ fn lifecycle_record_enforces_ec08_tier_invariants_and_infallible_from_valid() {
     assert_eq!(ok_from_valid.hard_destruction_reference(), None);
 } // lifecycle_record_enforces_ec08_tier_invariants_and_infallible_from_valid
 
-/// Covers: XA-06, EC-08, BRANCH-TIER-TIMELINE-AND-REORG-ENTRY-REFUSAL, BRANCH-TIER-TIMELINE-AND-REORG-ENTRY-VALID-AND-FROM-VALID
+/// Covers: XA-06@v3, EC-08, BRANCH-TIER-TIMELINE-AND-REORG-ENTRY-REFUSAL, BRANCH-TIER-TIMELINE-AND-REORG-ENTRY-VALID-AND-FROM-VALID
 /// Contract: ChainSubstituteSupersededReorgEntry refuses Hard/Settled references and identical replacements; ChainSubstituteTierTimeline refuses empty, non-monotonic, or overlapping canonical/superseded state while from_valid seeds infallibly.
 /// Arrange: Hard reference reorg attempt, identical replacement reorg attempt, non-monotonic Soft < Hard timeline, overlapping canonical/superseded timeline, and valid VerifiedChainDeclarationAndHead.
 /// Act: invoke try_new on invalid and valid inputs plus ChainSubstituteTierTimeline::from_valid.
@@ -458,7 +458,7 @@ fn tier_timeline_and_reorg_entry_enforce_finality_disjointness_and_monotonicity(
     assert_eq!(ok_from_valid.tier_heads().len(), 1);
 } // tier_timeline_and_reorg_entry_enforce_finality_disjointness_and_monotonicity
 
-/// Covers: XA-06, EC-08, BRANCH-INITIAL-STATE-TABLE-OR-CHAIN-REFUSAL, BRANCH-INITIAL-STATE-VALID-FROM-VALID-AND-SUBSTITUTE-NEW
+/// Covers: XA-06@v3, EC-08, BRANCH-INITIAL-STATE-TABLE-OR-CHAIN-REFUSAL, BRANCH-INITIAL-STATE-VALID-FROM-VALID-AND-SUBSTITUTE-NEW
 /// Contract: ChainSubstituteInitialState::try_new refuses unseeded alias targets, duplicate keys, and cross-chain mismatches, while from_valid and ChainPortSubstitute::new construct a live substitute with metadata-only Debug.
 /// Arrange: valid initial state params, a dangling alias root variant, a duplicate deployment variant, and a ValidChainSubstituteInitialStateParams binding.
 /// Act: call ChainSubstituteInitialState::try_new, ChainSubstituteInitialState::from_valid, and ChainPortSubstitute::new, inspecting chain_identifier(), endpoint_health(), and Debug.

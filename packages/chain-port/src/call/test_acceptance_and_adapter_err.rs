@@ -43,7 +43,7 @@ use super::test_port_fixture::{
     TestChainPort, TestPortMode, build_single_endpoint_deps, poll_ready,
 };
 
-/// Covers: LC-01, CD-04, XA-06, BRANCH-CALL-PRE-DECODE-ACCEPTANCE-SCOPE-VIOLATION, BRANCH-CALL-PRE-DECODE-ACCEPTANCE-FORM-REFUSAL
+/// Covers: LC-01, CD-04, XA-06@v3, BRANCH-CALL-PRE-DECODE-ACCEPTANCE-SCOPE-VIOLATION, BRANCH-CALL-PRE-DECODE-ACCEPTANCE-FORM-REFUSAL
 /// Contract: call_chain maps holder least-authority accept_chain refusals (ArchiveReadPermissionDenied, disallowed operation, disallowed alias namespace) to AccessScopeViolation and maps plan/form accept_chain refusals to deterministic ReceiptFormRefusal slots.
 /// Arrange: a restricted Base endpoint disallowing archive reads, EvaluateAuthorization, and alias reads, plus a valid Base endpoint called with mismatched word layout.
 /// Act: invoke call_chain for RecoverArchiveEnvelope (archive disabled), EvaluateAuthorization (disallowed operation), ReadAssetSupplyAndParameterSets AliasKey (namespace denied), and CurrentSettlementReference with Pq512 word layout.
@@ -317,7 +317,7 @@ fn call_chain_maps_pre_decode_acceptance_scope_and_form_refusals() {
     );
 } // call_chain_maps_pre_decode_acceptance_scope_and_form_refusals
 
-/// Covers: XA-06, BRANCH-CALL-ADAPTER-ERROR-SURFACED-INTACT
+/// Covers: XA-06@v3, BRANCH-CALL-ADAPTER-ERROR-SURFACED-INTACT@v3
 /// Contract: when IChainPort resolves to Err(adapter_error), call_chain surfaces adapter_error intact preserving disposition, opaque member source downcasting, and operation identity.
 /// Arrange: Base[0] deps wired with TestChainPort in ReturnMemberError mode.
 /// Act: invoke call_chain for CurrentSettlementReference.

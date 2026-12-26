@@ -1,7 +1,7 @@
 //! `clock_port` `τ_soft` freshness evaluation, backward wall-clock regression detection, stricter effective-`τ_soft` ceiling clamping, `BS36` `P15`-clamped license expiry verification, and `ReadQuorumViewSuccessReturn` finalization for [`super::read_quorum_view`].
 
 use boundary_wrappers::idempotency_primitives::{ChildIdempotencyKeyParams, IdempotencyScopeKind};
-use clock_port::call::{CallClockParams, CallClockPayload, call_clock};
+use clock_port::call::{CallClockParams, CallClockPayload, read_clock};
 use clock_port::declaration::{
     ClockDeclarationError, ClockFreshnessVerdict, ClockOperationKind, ClockRequestProduct,
     ClockRequestView, ClockTimestampForm, ClockTimestampView, EncodeClockRequestParams,
@@ -78,7 +78,7 @@ fn authorization_evaluations(output: &QuorumVerifiedOutput) -> &[AuthorizationIt
     }
 }
 
-pub(super) async fn verify_freshness_and_finalize(
+pub(super) fn verify_freshness_and_finalize(
     deps: &ReadQuorumViewDeps,
     params: &ReadQuorumViewParams,
     payload: &ReadQuorumViewPayload,
@@ -111,7 +111,7 @@ pub(super) async fn verify_freshness_and_finalize(
     })
     .map_err(|err| QuorumViewError::ClockDeclaration(Box::new(err)))?;
 
-    let clock_product = call_clock(
+    let clock_product = read_clock(
         &deps.clock_deps,
         CallClockParams {
             identifier: params.clock_identifier,
@@ -122,7 +122,6 @@ pub(super) async fn verify_freshness_and_finalize(
             envelope: ClockInvocationEnvelope::Fresh(clock_request),
         },
     )
-    .await
     .map_err(|err| QuorumViewError::Clock(Box::new(err)))?;
 
     let expected_ts_form = ClockTimestampForm::FreshnessEvaluated(pre.clock_bounds);

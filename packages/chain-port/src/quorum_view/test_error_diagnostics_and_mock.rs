@@ -50,7 +50,7 @@ use super::test_fixture_helpers::{build_quorum_deps_with_clock, build_ref_at};
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-06, BS36, BRANCH-VALIDATION-AND-QUORUM-ERROR-DIAGNOSTICS
+/// Covers: XA-06@v3, BS36, BRANCH-VALIDATION-AND-QUORUM-ERROR-DIAGNOSTICS
 /// Contract: QuorumViewError and QuorumViewValidationError satisfy size_of < 128 bytes and Send + Sync + 'static, map every error arm to its exact ChainSafeRecoveryAction, render secret-free Display text, and expose Error::source with intact downcast fidelity.
 /// Arrange: QuorumViewError instances across every variant (Validation, Chain, LedgerViews, ChainInvariant, Clock ValueRefusal vs PreEffectFailure, ClockDeclaration, IdempotencyPrimitives, BackwardClockRegression, LicenseWindowClampedExpired) plus boxed Validation source variants.
 /// Act: check size_of, Send + Sync + 'static, recovery_action(), Display text, and Error::source downcasts.
@@ -209,7 +209,7 @@ fn quorum_and_validation_errors_expose_recovery_actions_display_and_sources() {
     assert!(lic_msg.contains("license"));
 } // quorum_and_validation_errors_expose_recovery_actions_display_and_sources
 
-/// Covers: XA-06, BS36, BRANCH-TEST-SUPPORT-MOCK-READ-QUORUM-VIEW
+/// Covers: XA-06@v3, BS36, BRANCH-TEST-SUPPORT-MOCK-READ-QUORUM-VIEW
 /// Contract: mock_read_quorum_view satisfies ReadQuorumViewFn and returns chain- and query-matched 3-of-3 ReadQuorumViewSuccessReturn values across all eleven QuorumReadQuery variants on Base and Chain_PQ.
 /// Arrange: ReadQuorumViewDeps and all eleven QuorumReadQuery variants across both Base and Chain_PQ.
 /// Act: invoke mock_read_quorum_view through ReadQuorumViewFn across all eleven variants on Base and Chain_PQ.

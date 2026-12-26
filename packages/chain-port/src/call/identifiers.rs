@@ -83,7 +83,7 @@ impl ChainCallInput<'_> {
     /// # Examples
     ///
     /// ```
-    /// // Covers: LC-01, LC-02, LC-03, LC-04, LC-05, LC-06, LC-07, LC-08, LC-09, LC-10, LC-11, LC-12, LC-13, FF-04, CD-04, LI-01, XA-06, R10, BS20, BS36, BRANCH-INPUT-ENVELOPE-AND-OUTPUT-PROJECTIONS
+    /// // Covers: LC-01, LC-02, LC-03, LC-04, LC-05, LC-06, LC-07, LC-08, LC-09, LC-10, LC-11, LC-12, LC-13, FF-04, CD-04, LI-01, XA-06@v3, R10, BS20, BS36, BRANCH-INPUT-ENVELOPE-AND-OUTPUT-PROJECTIONS
     /// // Contract: ChainCallInput and ChainInvocationEnvelope project bijective post-admission ChainOperation, ChainInputSlot (distinguishing AssetRootQuery vs AliasLookupQuery), and resume-by-key flags across all twelve post-admission operations.
     /// // Arrange: validated Base SettlementReference, identities, MerkleRoot, AttemptContext, batch request, archive lookup key, and UnsignedIntentCall target covering all thirteen ChainCallInput arms.
     /// // Act: project (operation(), primary_input_slot()) and Fresh/ResumeByKey is_resume_by_key() across every post-admission input variant.

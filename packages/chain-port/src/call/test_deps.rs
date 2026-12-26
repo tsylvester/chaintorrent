@@ -27,7 +27,7 @@ use super::mock::{
 };
 use super::test_port_fixture::TestChainPort;
 
-/// Covers: XA-06, BRANCH-ENDPOINT-ORDINAL-OUT-OF-BOUNDS, BRANCH-ENDPOINT-ORDINAL-VALID-AND-PRIMARY
+/// Covers: XA-06@v3, BRANCH-ENDPOINT-ORDINAL-OUT-OF-BOUNDS, BRANCH-ENDPOINT-ORDINAL-VALID-AND-PRIMARY
 /// Contract: ChainEndpointOrdinal::try_new admits 0..16 with exact index() and as_usize() projections and refuses >= 16 with OrdinalExceedsCeiling.
 /// Arrange: valid ordinals 0 and 15 plus invalid ordinals 16 and 255.
 /// Act: invoke ChainEndpointOrdinal::try_new on each candidate.
@@ -85,7 +85,7 @@ fn endpoint_ordinal_bounds_enforced_strictly() {
     );
 } // endpoint_ordinal_bounds_enforced_strictly
 
-/// Covers: XA-06, BRANCH-REGISTERED-ENDPOINT-PRE-FOLD-ONLY-SCOPE-REFUSAL, BRANCH-REGISTERED-ENDPOINT-TRY-NEW-AND-METADATA-DEBUG
+/// Covers: XA-06@v3, BRANCH-REGISTERED-ENDPOINT-PRE-FOLD-ONLY-SCOPE-REFUSAL, BRANCH-REGISTERED-ENDPOINT-TRY-NEW-AND-METADATA-DEBUG
 /// Contract: ChainRegisteredEndpoint::try_new refuses pre-fold-only ReadServiceDeclaration declarations and accepts post-admission declarations with adapter-free metadata-only Debug formatting.
 /// Arrange: one Base declaration admitting solely ReadServiceDeclaration and one default Base declaration admitting post-admission operations.
 /// Act: construct both via ChainRegisteredEndpoint::try_new and inspect accessors and Debug formatting on the valid endpoint.
@@ -145,7 +145,7 @@ fn registered_endpoint_refuses_pre_fold_only_and_hides_port_in_debug() {
     assert!(!debug_text.contains("TestChainPort"));
 } // registered_endpoint_refuses_pre_fold_only_and_hides_port_in_debug
 
-/// Covers: XA-06, BRANCH-CALL-DEPS-EMPTY-OR-LIMIT-REFUSAL, BRANCH-CALL-DEPS-ORDINAL-SEQUENCE-OR-CHAIN-BINDING-REFUSAL, BRANCH-CALL-DEPS-TRY-NEW-AND-PROJECTIONS, BRANCH-DEPS-BUILD-ERROR-DISPLAY-AND-SOURCE
+/// Covers: XA-06@v3, BRANCH-CALL-DEPS-EMPTY-OR-LIMIT-REFUSAL, BRANCH-CALL-DEPS-ORDINAL-SEQUENCE-OR-CHAIN-BINDING-REFUSAL, BRANCH-CALL-DEPS-TRY-NEW-AND-PROJECTIONS, BRANCH-DEPS-BUILD-ERROR-DISPLAY-AND-SOURCE
 /// Contract: ChainCallDeps::try_new refuses empty tables, >16 per-chain endpoints, gapped or duplicate ordinals, and divergent chain/contract bindings; accepts contiguous uniform pools with adapter-free Debug and exact projections; and every ChainCallDepsBuildError formats secret-free Display with Error::source() == None.
 /// Arrange: empty table, 17-endpoint overflow list, gapped [0, 2] list, duplicate [0, 0] list, divergent-contract [0, 1] list, and valid 3-endpoint Base pool.
 /// Act: invoke ChainCallDeps::try_new on each fixture, query projections/Debug on the valid pool, and check Display/source on every ChainCallDepsBuildError variant.

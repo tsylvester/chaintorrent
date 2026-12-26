@@ -149,7 +149,7 @@ pub enum QuorumViewValidationError {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BS36, BRANCH-VALIDATION-AND-QUORUM-ERROR-DIAGNOSTICS
+/// // Covers: XA-06@v3, BS36, BRANCH-VALIDATION-AND-QUORUM-ERROR-DIAGNOSTICS
 /// // Contract: QuorumViewError maps validation, chain, clock, regression, and license-expiry errors to actionable ChainSafeRecoveryAction guidance, formats secret-free diagnostics, and preserves std::error::Error::source.
 /// // Arrange: a Validation(MissingStageIdempotencyKey) QuorumViewError.
 /// // Act: inspect recovery_action(), Display text, and std::error::Error::source.

@@ -1,7 +1,6 @@
-//! Unit tests proving `2`-of-`3` verified quorum success across differing honest heights, fault tolerance, `P15`-clamped view expiry, `Chain_PQ` companion proofs, direct `tracing` telemetry, and all remaining `Base` query variants for [`super::read_quorum_view`].
+//! Unit tests proving `2`-of-`3` verified quorum success across differing honest heights, fault tolerance, `P15`-clamped view expiry, `Chain_PQ` companion proofs, and all remaining `Base` query variants for [`super::read_quorum_view`].
 
 use std::collections::BTreeSet;
-use std::sync::PoisonError;
 
 use protocol_products::deployment_identity::{
     BYTES64_IDENTIFIER_BYTES, DeploymentIdConstructorParamsOverrides,
@@ -24,8 +23,8 @@ use crate::port::{
 };
 
 use super::interface::{
-    BuiltQuorumCallPair, BuiltQuorumTestDeps, CHAIN_QUORUM_VIEW_SPAN_TARGET,
-    QuorumEndpointDisposition, QuorumReadQuery, QuorumReferenceSelection, QuorumVerifiedOutput,
+    BuiltQuorumCallPair, BuiltQuorumTestDeps, QuorumEndpointDisposition, QuorumReadQuery,
+    QuorumReferenceSelection, QuorumVerifiedOutput,
 };
 use super::read_quorum_view;
 use super::test_fixture::{QuorumPortBehavior, QuorumTestChainPort, poll_to_ready};
@@ -34,22 +33,14 @@ use super::test_fixture_helpers::{
     build_params_and_payload, build_pq_companion_for_registry, build_quorum_deps_with_clock,
     build_ref_at,
 };
-use super::test_telemetry_harness::{CaptureSubscriber, TELEMETRY_LOCK};
 
-/// Covers: XA-06, BS36, BRANCH-QUORUM-AGREEMENT-AND-FRESHNESS-VERIFIED-SUCCESS
-/// Contract: read_quorum_view converges differing honest head heights (105, 100, 95) onto the highest common ancestor height 100, tolerates one lagging or one unreachable peer, clamps view_expires_at_unix_millis against P15 valid_until_unix_seconds, verifies Chain_PQ proof companions, and emits secret-free tracing spans and events under CHAIN_QUORUM_VIEW_SPAN_TARGET.
+/// Covers: XA-06@v3, BS36, BRANCH-QUORUM-AGREEMENT-AND-FRESHNESS-VERIFIED-SUCCESS@v3
+/// Contract: read_quorum_view converges differing honest head heights (105, 100, 95) onto the highest common ancestor height 100, tolerates one lagging or one unreachable peer, clamps view_expires_at_unix_millis against P15 valid_until_unix_seconds, and verifies Chain_PQ proof companions with zero telemetry reporting.
 /// Arrange: (a) Base 3-endpoint pool at heights [105, 100, 95] with pending_polls > 0, (b) Base 3-endpoint pool with 1 unreachable peer and valid_until_unix_seconds clamping view expiry, and (c) Chain_PQ 3-endpoint pool exercising DeploymentAndLocators with companion proof and StateAndEventProofs.
-/// Act: invoke read_quorum_view inside CaptureSubscriber across all configurations.
-/// Assert: differing heights converge to height 100 with endpoint 2 LaggingBehindReference and ordinals {0, 1} agreeing; 1 unreachable peer succeeds with TransportUnreachable and P15-clamped view_expires_at_unix_millis; Chain_PQ returns Some(VerifiedChainProofBundle); and tracing captures CHAIN_QUORUM_VIEW_SPAN_TARGET spans and ok events.
+/// Act: invoke read_quorum_view across all configurations.
+/// Assert: differing heights converge to height 100 with endpoint 2 LaggingBehindReference and ordinals {0, 1} agreeing; 1 unreachable peer succeeds with TransportUnreachable and P15-clamped view_expires_at_unix_millis; and Chain_PQ returns Some(VerifiedChainProofBundle).
 #[test]
-fn verified_two_of_three_quorum_converges_heights_tolerates_faults_clamps_expiry_and_emits_telemetry()
- {
-    let _guard = TELEMETRY_LOCK
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    let subscriber = CaptureSubscriber::new();
-    let dispatch = tracing::Dispatch::from(subscriber.clone());
-
+fn verified_two_of_three_quorum_converges_heights_tolerates_faults_and_clamps_expiry() {
     // Arrange: (a) differing honest heights [105, 100, 95] with multi-poll lock-free concurrency
     let ref_105 = build_ref_at(
         ChainIdentifier::Base,
@@ -240,19 +231,14 @@ fn verified_two_of_three_quorum_converges_heights_tolerates_faults_clamps_expiry
     });
 
     // Act
-    let (height_res, unreach_ok_res, pq_dep_res, pq_proofs_res) =
-        tracing::dispatcher::with_default(&dispatch, || {
-            (
-                poll_to_ready(read_quorum_view(&height_deps, p_head, pl_head)),
-                poll_to_ready(read_quorum_view(
-                    &unreach_ok_deps,
-                    p_auth_base,
-                    pl_auth_base,
-                )),
-                poll_to_ready(read_quorum_view(&pq_deps, p_pq_dep, pl_pq_dep)),
-                poll_to_ready(read_quorum_view(&pq_deps, p_pq_proofs, pl_pq_proofs)),
-            )
-        });
+    let height_res = poll_to_ready(read_quorum_view(&height_deps, p_head, pl_head));
+    let unreach_ok_res = poll_to_ready(read_quorum_view(
+        &unreach_ok_deps,
+        p_auth_base,
+        pl_auth_base,
+    ));
+    let pq_dep_res = poll_to_ready(read_quorum_view(&pq_deps, p_pq_dep, pl_pq_dep));
+    let pq_proofs_res = poll_to_ready(read_quorum_view(&pq_deps, p_pq_proofs, pl_pq_proofs));
 
     // Assert
     let ord_0 = build_chain_endpoint_ordinal(ChainEndpointOrdinalConstructorParamsOverrides {
@@ -336,29 +322,9 @@ fn verified_two_of_three_quorum_converges_heights_tolerates_faults_clamps_expiry
         QuorumVerifiedOutput::StateAndEventProofs(ref o)
             if matches!(o.verification, ChainProofVerificationOutcome::ChainPqBundle(_))
     ));
+} // verified_two_of_three_quorum_converges_heights_tolerates_faults_and_clamps_expiry
 
-    let spans = subscriber
-        .spans
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    let events = subscriber
-        .events
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    assert!(spans.iter().any(|s| {
-        s.target == CHAIN_QUORUM_VIEW_SPAN_TARGET
-            && s.fields.strings.get("member_id").map(String::as_str) == Some("base")
-            && s.fields.strings.contains_key("run_key")
-            && s.fields.strings.contains_key("stage_id")
-    }));
-    assert!(events.iter().any(|e| {
-        e.target == CHAIN_QUORUM_VIEW_SPAN_TARGET
-            && e.level == tracing::Level::INFO
-            && e.fields.strings.get("outcome").map(String::as_str) == Some("ok")
-    }));
-} // verified_two_of_three_quorum_converges_heights_tolerates_faults_clamps_expiry_and_emits_telemetry
-
-/// Covers: XA-06, BS36, BRANCH-QUORUM-AGREEMENT-AND-FRESHNESS-VERIFIED-SUCCESS
+/// Covers: XA-06@v3, BS36, BRANCH-QUORUM-AGREEMENT-AND-FRESHNESS-VERIFIED-SUCCESS@v3
 /// Contract: read_quorum_view executes every remaining Base QuorumReadQuery variant (ReferenceTierInspection, AuthorizationBatch, AssetSupplyAndParameterSets, EntitlementTransitionsAndLocks, GrantRequestsBatch, AccountAndEnvelopeKeys, StateAndEventProofs, ArchiveEnvelopeRecovery) across a 3-endpoint pool returning identical verified outputs.
 /// Arrange: healthy 3-endpoint Base pool at reference height 200 and all eight remaining Base QuorumReadQuery variants aligned with registry contracts.
 /// Act: invoke read_quorum_view for each of the eight query variants.

@@ -33,7 +33,7 @@ use super::test_fixture_helpers::{
     build_full_declaration, build_params_and_payload, build_quorum_deps_with_clock, build_ref_at,
 };
 
-/// Covers: XA-06, BRANCH-QUORUM-CLOCK-PORT-ERROR-OR-RECEIPT-DECODE-FAILURE
+/// Covers: XA-06@v3, BRANCH-QUORUM-CLOCK-PORT-ERROR-OR-RECEIPT-DECODE-FAILURE@v2
 /// Contract: read_quorum_view refuses overflowing reference timestamp scaling with TimestampConversionOverflow and surfaces clock_port operational errors intact with opaque ClockSubstituteError downcast fidelity.
 /// Arrange: 3-endpoint Base pool with (a) ClockSubstituteFault::SourceUnavailable queued on the clock substitute and (b) block_timestamp_unix_seconds = u64::MAX overflowing checked_mul(1_000).
 /// Act: invoke read_quorum_view across both cases.
@@ -163,7 +163,7 @@ fn clock_port_fault_and_timestamp_scaling_overflow_fail_closed_intact() {
     );
 } // clock_port_fault_and_timestamp_scaling_overflow_fail_closed_intact
 
-/// Covers: XA-06, BRANCH-QUORUM-BACKWARD-CLOCK-REGRESSION-REFUSAL
+/// Covers: XA-06@v3, BRANCH-QUORUM-BACKWARD-CLOCK-REGRESSION-REFUSAL@v2
 /// Contract: read_quorum_view fails closed with BackwardClockRegression when clock_port reports wall-clock time strictly behind agreed_reference.block_timestamp_unix_seconds().
 /// Arrange: 3-endpoint Base pool at timestamp 1_700_000_000 s paired with ClockPortSubstitute at wall-clock 1_699_999_998_000 ms (2_000 ms regression).
 /// Act: invoke read_quorum_view.
@@ -224,7 +224,7 @@ fn backward_wall_clock_regression_fails_closed_with_exact_skew() {
     );
 } // backward_wall_clock_regression_fails_closed_with_exact_skew
 
-/// Covers: XA-06, BS36, BRANCH-QUORUM-STALE-BEYOND-TAU-SOFT-REFUSAL
+/// Covers: XA-06@v3, BS36, BRANCH-QUORUM-STALE-BEYOND-TAU-SOFT-REFUSAL
 /// Contract: read_quorum_view fails closed with StaleBeyondTauSoft on sub-second millisecond overrun past tau_soft (rounding observed_age_seconds upward) and when view-declared tau_soft_seconds clamps effective tau_soft strictly lower than params.tau_soft_seconds.
 /// Arrange: (a) 3-endpoint Base pool at 1_700_000_000 s evaluated at 1_700_000_030_001 ms against 30s tau_soft (+1 ms overrun -> 31s ceiling), and (b) 3-endpoint Base pool whose DeploymentLedgerRecordView declares tau_soft_seconds = 10s evaluated at +12_500 ms against 30s params.
 /// Act: invoke read_quorum_view across both cases.
@@ -374,7 +374,7 @@ fn stale_beyond_tau_soft_rounds_subsecond_overrun_upward_and_clamps_view_tau_sof
     );
 } // stale_beyond_tau_soft_rounds_subsecond_overrun_upward_and_clamps_view_tau_soft
 
-/// Covers: XA-06, BS36, BRANCH-QUORUM-BS36-P15-LICENSE-WINDOW-EXPIRED-REFUSAL
+/// Covers: XA-06@v3, BS36, BRANCH-QUORUM-BS36-P15-LICENSE-WINDOW-EXPIRED-REFUSAL
 /// Contract: read_quorum_view refuses an Authorized BS36 evaluation with LicenseWindowClampedExpired when evaluated_unix_millis exceeds P15-clamped valid_until_unix_seconds * 1_000 even while the settlement reference remains fresh within tau_soft.
 /// Arrange: 3-endpoint Base pool at timestamp 1_700_000_000 s returning an Authorized SingleAuthorization with valid_until_unix_seconds = Some(1_700_000_005), evaluated at wall-clock 1_700_000_006_000 ms within 30s tau_soft.
 /// Act: invoke read_quorum_view for SingleAuthorization.

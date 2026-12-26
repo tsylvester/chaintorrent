@@ -22,7 +22,7 @@ use crate::port::{
 use super::interface::{ChainSubstituteMemberError, InternalPortResult};
 use super::interface_state::{ChainPortSubstituteMutableState, ChainSubstituteActivePosture};
 use super::port_impl::{
-    check_post_admission_gates, emit_substitute_event, member_error_chain, receipt_form_chain_err,
+    check_post_admission_gates, member_error_chain, receipt_form_chain_err,
     scope_violation_chain_err,
 };
 
@@ -176,7 +176,6 @@ pub(super) fn exec_read_entitlement_transitions_and_locks(
         && conflict_iv.entitlement_contract() == &payload.entitlement_contract
         && conflict_iv.entitlement_id() == &payload.entitlement_id
     {
-        emit_substitute_event(chain, op, "ok_divergent_overlay");
         return Ok(ReadEntitlementTransitionsAndLocksOutput {
             interval_state: conflict_iv.clone(),
             active_or_latest_lock: None,
@@ -194,7 +193,6 @@ pub(super) fn exec_read_entitlement_transitions_and_locks(
                 .is_none_or(|iv| entry.interval_state.active_interval() == iv)
     });
     if let Some(entry) = found {
-        emit_substitute_event(chain, op, "ok");
         Ok(ReadEntitlementTransitionsAndLocksOutput {
             interval_state: entry.interval_state.clone(),
             active_or_latest_lock: entry.active_or_latest_lock.clone(),
@@ -257,7 +255,6 @@ pub(super) fn exec_read_grant_requests_batch(
             && entry.max_page_items == payload.max_page_items
     });
     if let Some(entry) = found {
-        emit_substitute_event(chain, op, "ok");
         Ok(ReadGrantRequestsBatchOutput {
             page: entry.page_view.clone(),
         })
@@ -313,7 +310,6 @@ pub(super) fn exec_read_account_and_envelope_keys(
     }
 
     if let Some(acct) = guard.accounts_by_principal.get(&payload.account_principal) {
-        emit_substitute_event(chain, op, "ok");
         Ok(ReadAccountAndEnvelopeKeysOutput {
             account_state: acct.clone(),
         })

@@ -118,7 +118,7 @@ impl ChainCallDeps {
     /// # Examples
     ///
     /// ```
-    /// // Covers: LC-04, XA-06, BRANCH-REGISTERED-ENDPOINT-TRY-NEW-AND-METADATA-DEBUG, BRANCH-CALL-DEPS-TRY-NEW-AND-PROJECTIONS, BRANCH-CALL-RESUME-BY-KEY-REFUSED-ON-READ-ONLY-PORT, BRANCH-CALL-SETTLEMENT-REFERENCE-AND-INSPECT-SUCCESS
+    /// // Covers: LC-04, XA-06@v3, BRANCH-REGISTERED-ENDPOINT-TRY-NEW-AND-METADATA-DEBUG, BRANCH-CALL-DEPS-TRY-NEW-AND-PROJECTIONS, BRANCH-CALL-RESUME-BY-KEY-REFUSED-ON-READ-ONLY-PORT, BRANCH-CALL-SETTLEMENT-REFERENCE-AND-INSPECT-SUCCESS@v3
     /// // Contract: ChainCallDeps::try_new registers a private IChainPort handle, call_chain refuses ResumeByKey on read-only chain-port, and dispatches CurrentSettlementReference returning the verified Soft-tier reference.
     /// // Arrange: a minimal Send + Sync IChainPort implementer registered at Base[0] inside ChainCallDeps, a Soft-tier Base CurrentSettlementReference plan, and a ChainReadObservationContext.
     /// // Act: poll call_chain with ResumeByKey and then with Fresh(CurrentSettlementReference { target_tier: Soft }).

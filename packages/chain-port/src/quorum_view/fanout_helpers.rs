@@ -1,6 +1,9 @@
 //! Error constructors, per-endpoint observation key derivation, `Chain_PQ` `< 4 KiB` proof bundle validation, and primary call input/output mapping helpers for [`super::fanout`].
 
+use std::future::Future;
 use std::num::NonZeroU8;
+use std::pin::Pin;
+use std::task::{Context, Poll};
 
 use boundary_wrappers::idempotency_primitives::{
     ChildIdempotencyKeyParams, ExecutionIdempotencyScopeKind, IdempotencyScopeKind,
@@ -28,9 +31,10 @@ use crate::ledger_views::{
 use crate::port::{ReceiptEventFilterQuery, StateProofSlotQuery, VerifyStateAndEventProofsOutput};
 
 use super::interface::{
-    ExtractedReorgReplacement, InternalQuorumResult, InvalidPqProofTargetSummary,
-    QuorumEndpointDisposition, QuorumReadQuery, QuorumReferenceSelection, QuorumVerifiedOutput,
-    QuorumViewError, ValidateChainPqProofOutputReturn,
+    BoxedSendFuture, BoxedSendFutureVec, ExtractedReorgReplacement, InternalQuorumResult,
+    InvalidPqProofTargetSummary, QuorumEndpointDisposition, QuorumReadQuery,
+    QuorumReferenceSelection, QuorumVerifiedOutput, QuorumViewError,
+    ValidateChainPqProofOutputReturn,
 };
 
 #[derive(Clone, Copy)]
@@ -559,4 +563,50 @@ pub(super) fn extract_reorg_from_chain_error(
         });
     }
     None
+}
+
+/// Lock-free pure-`std` concurrent future joiner polling all bounded per-endpoint futures without holding any lock guard across `.await`.
+pub(super) struct JoinAll<'a, T> {
+    pending: Vec<Option<BoxedSendFuture<'a, T>>>,
+    results: Vec<Option<T>>,
+}
+
+impl<'a, T> JoinAll<'a, T> {
+    pub(super) fn new(futures: BoxedSendFutureVec<'a, T>) -> Self {
+        let len = futures.len();
+        let mut results = Vec::with_capacity(len);
+        for _ in 0..len {
+            results.push(None);
+        }
+        let pending = futures.into_iter().map(Some).collect();
+        Self { pending, results }
+    }
+}
+
+impl<T: Unpin> Future for JoinAll<'_, T> {
+    type Output = Vec<T>;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        let this = self.get_mut();
+        let mut all_ready = true;
+        for (slot, out) in this.pending.iter_mut().zip(this.results.iter_mut()) {
+            if let Some(fut) = slot.as_mut() {
+                match fut.as_mut().poll(cx) {
+                    Poll::Ready(value) => {
+                        *out = Some(value);
+                        *slot = None;
+                    }
+                    Poll::Pending => {
+                        all_ready = false;
+                    }
+                }
+            }
+        }
+        if all_ready {
+            let collected = this.results.drain(..).flatten().collect();
+            Poll::Ready(collected)
+        } else {
+            Poll::Pending
+        }
+    }
 }

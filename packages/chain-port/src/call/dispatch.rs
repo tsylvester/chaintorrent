@@ -1,7 +1,6 @@
-//! Async family-call dispatch orchestrating direct `tracing` instrumentation, endpoint lookup, pre-fold/resume gates, pre-decode `accept_chain`, per-operation receipt validation, and intact adapter `ChainError` surfacing for [`super::call_chain`].
+//! Async family-call dispatch orchestrating endpoint lookup, pre-fold/resume gates, pre-decode `accept_chain`, per-operation receipt validation, and intact adapter `ChainError` surfacing with zero telemetry reporting for [`super::call_chain`].
 
 use boundary_wrappers::idempotency_primitives::{IdempotencyScopeKind, OutputSlotCustodyMode};
-use tracing::Instrument;
 
 use crate::acceptance::{
     ChainAcceptanceDeps, ChainAcceptanceParams, ChainAcceptancePayload, ChainCompositionRefusal,
@@ -38,7 +37,6 @@ use super::interface::{
     ChainCallDeps, ChainCallFuture, ChainCallInput, ChainCallOutput, ChainCallParams,
     ChainCallPayload, ChainInvocationEnvelope, ChainRegisteredEndpoint, InternalCheckResult,
 };
-use super::telemetry::{TelemetryTimer, build_chain_call_span, emit_chain_call_outcome_event};
 
 async fn dispatch_operation<'a>(
     ctx: CallErrorContext,
@@ -561,16 +559,9 @@ pub(super) fn dispatch_call_chain<'a>(
     params: ChainCallParams,
     payload: ChainCallPayload<'a>,
 ) -> ChainCallFuture<'a> {
-    let span = build_chain_call_span(&params, &payload);
-    let timer = TelemetryTimer::start();
-    Box::pin(
-        async move {
-            let outcome = run_call_chain_inner(deps, params, payload)
-                .await
-                .map_err(|boxed| *boxed);
-            emit_chain_call_outcome_event(timer.elapsed_micros(), &outcome);
-            outcome
-        }
-        .instrument(span),
-    )
+    Box::pin(async move {
+        run_call_chain_inner(deps, params, payload)
+            .await
+            .map_err(|boxed| *boxed)
+    })
 }

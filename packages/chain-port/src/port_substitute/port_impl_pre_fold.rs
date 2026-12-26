@@ -10,12 +10,11 @@ use protocol_products::key_commitment::TlsProfileDescriptorReceiptParams;
 
 use crate::declaration::{ChainInputSlot, ChainOperation, MIN_QUORUM_ENDPOINT_COUNT};
 use crate::error::{
-    BaseAdmittedReleaseForm, ChainError, ChainPreEffectDisposition, ChainQuorumFailureKind,
-    ChainQuorumRefusal, ChainValidErrorParams, ChainValidFailureEnvelope, OpaqueChainMemberSource,
-    ServiceDeclarationFailureKind, ServiceDeclarationRefusal, ValidChainQuorumRefusal,
-    ValidChainQuorumRefusalParams, ValidQuorumReorg, ValidServiceDeclarationFailure,
-    ValidServiceDeclarationRefusalParams, ValidUnreachableEndpointsParams,
-    VerifiedQuorumReadinessDeficit, VerifiedUnreachableEndpoints,
+    BaseAdmittedReleaseForm, ChainError, ChainPreEffectDisposition, ChainQuorumRefusal,
+    ChainValidErrorParams, ChainValidFailureEnvelope, OpaqueChainMemberSource,
+    ServiceDeclarationRefusal, ValidChainQuorumRefusal, ValidChainQuorumRefusalParams,
+    ValidQuorumReorg, ValidServiceDeclarationFailure, ValidServiceDeclarationRefusalParams,
+    ValidUnreachableEndpointsParams, VerifiedQuorumReadinessDeficit, VerifiedUnreachableEndpoints,
     ZeroAgreeingQuorumReadinessParams,
 };
 use crate::ledger_views::{
@@ -34,10 +33,7 @@ use super::interface::{ChainSubstituteMemberError, InternalPortResult, InternalP
 use super::interface_state::{
     ChainPortSubstitute, ChainPortSubstituteMutableState, ChainSubstituteActivePosture,
 };
-use super::port_impl::{
-    check_post_admission_gates, emit_substitute_error_event, emit_substitute_event,
-    member_error_chain, receipt_form_chain_err,
-};
+use super::port_impl::{check_post_admission_gates, member_error_chain, receipt_form_chain_err};
 use super::port_impl_extended::check_reference_for_stage;
 
 fn select_head_satisfying_tier(
@@ -104,21 +100,9 @@ pub(super) fn exec_read_service_declaration(
                     failure: failure.clone(),
                     member_source,
                 });
-            emit_substitute_error_event(
-                chain,
-                ChainOperation::ReadServiceDeclaration,
-                "service_declaration_refusal",
-                refusal.failure_kind().name(),
-            );
             return Err(Box::new(refusal));
         }
         ChainSubstituteActivePosture::TransportUnavailable => {
-            emit_substitute_error_event(
-                chain,
-                ChainOperation::ReadServiceDeclaration,
-                "service_declaration_refusal",
-                ServiceDeclarationFailureKind::EndpointUnreachable.name(),
-            );
             let counts =
                 VerifiedUnreachableEndpoints::from_valid(ValidUnreachableEndpointsParams {
                     configured_endpoint_count: NonZeroU8::MIN.saturating_add(2_u8),
@@ -144,12 +128,6 @@ pub(super) fn exec_read_service_declaration(
 
     let caps = guard.member_declaration.service_capabilities();
     if params.expected_chain != chain || payload.expected_caip2_chain_id != *caps.caip2_chain_id() {
-        emit_substitute_error_event(
-            chain,
-            ChainOperation::ReadServiceDeclaration,
-            "service_declaration_refusal",
-            ServiceDeclarationFailureKind::ChainIdMismatch.name(),
-        );
         return Err(Box::new(ServiceDeclarationRefusal::from_valid(
             ValidServiceDeclarationRefusalParams {
                 failure: ValidServiceDeclarationFailure::ChainIdMismatch {
@@ -168,12 +146,6 @@ pub(super) fn exec_read_service_declaration(
             .is_err()
         })
     {
-        emit_substitute_error_event(
-            chain,
-            ChainOperation::ReadServiceDeclaration,
-            "service_declaration_refusal",
-            ServiceDeclarationFailureKind::TlsProfileRejected.name(),
-        );
         return Err(Box::new(ServiceDeclarationRefusal::from_valid(
             ValidServiceDeclarationRefusalParams {
                 failure: ValidServiceDeclarationFailure::TlsProfileRejected {
@@ -206,12 +178,6 @@ pub(super) fn exec_read_service_declaration(
         || !release_policy_ok
         || !release_decode_ok
     {
-        emit_substitute_error_event(
-            chain,
-            ChainOperation::ReadServiceDeclaration,
-            "service_declaration_refusal",
-            ServiceDeclarationFailureKind::CapabilityPolicyViolation.name(),
-        );
         let failure = match chain {
             ChainIdentifier::Base => ValidServiceDeclarationFailure::BaseCapabilityPolicy {
                 release_form: Some(BaseAdmittedReleaseForm::DualStage),
@@ -235,12 +201,6 @@ pub(super) fn exec_read_service_declaration(
     let Some(observed_head_reference) =
         select_head_satisfying_tier(&guard, params.target_minimum_tier)
     else {
-        emit_substitute_error_event(
-            chain,
-            ChainOperation::ReadServiceDeclaration,
-            "service_declaration_refusal",
-            ServiceDeclarationFailureKind::QuorumReadinessInsufficient.name(),
-        );
         let deficit =
             VerifiedQuorumReadinessDeficit::from_valid(ZeroAgreeingQuorumReadinessParams {
                 configured_endpoint_count: MIN_QUORUM_ENDPOINT_COUNT,
@@ -256,7 +216,6 @@ pub(super) fn exec_read_service_declaration(
         )));
     };
 
-    emit_substitute_event(chain, ChainOperation::ReadServiceDeclaration, "ok");
     Ok(ReadServiceDeclarationOutput {
         member_declaration: guard.member_declaration.clone(),
         observed_head_reference,
@@ -295,7 +254,6 @@ pub(super) fn exec_current_settlement_reference(
         ));
     }
     if let Some(reference) = select_head_satisfying_tier(guard, params.target_tier) {
-        emit_substitute_event(chain, op, "ok");
         Ok(CurrentSettlementReferenceOutput { reference })
     } else {
         let highest = guard
@@ -364,7 +322,6 @@ pub(super) fn exec_inspect_reference_tier(
                 },
             )
             .map_err(|_| receipt_form_chain_err(chain, op, slot, payload.observation_context))?;
-            emit_substitute_event(chain, op, "ok_reorg_replaced");
             return Ok(InspectReferenceTierOutput {
                 inspection: updated,
                 replacement_reference: Some(replacement),
@@ -378,12 +335,6 @@ pub(super) fn exec_inspect_reference_tier(
                 },
             },
         });
-        emit_substitute_error_event(
-            chain,
-            op,
-            ChainPreEffectDisposition::ValueRefusal.name(),
-            ChainQuorumFailureKind::ReferenceSupersededByReorg.name(),
-        );
         return Err(Box::new(ChainError::from_valid(ChainValidErrorParams {
             envelope: ChainValidFailureEnvelope::QuorumRefusal {
                 disposition: ChainPreEffectDisposition::ValueRefusal,
@@ -446,7 +397,6 @@ pub(super) fn exec_inspect_reference_tier(
             observed_at_unix_seconds: payload.observed_now_unix_seconds,
         })
         .map_err(|_| receipt_form_chain_err(chain, op, slot, payload.observation_context))?;
-    emit_substitute_event(chain, op, "ok");
     Ok(InspectReferenceTierOutput {
         inspection,
         replacement_reference: None,

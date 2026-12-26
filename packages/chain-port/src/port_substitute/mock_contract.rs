@@ -238,7 +238,7 @@ async fn execute_contract(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, EC-08, BRANCH-PORT-CONTRACT-PASS-AND-MOCK
+/// // Covers: XA-06@v3, EC-08, BRANCH-PORT-CONTRACT-PASS-AND-MOCK
 /// // Contract: run_chain_port_contract verifies Base pre-fold declaration, all twelve post-admission operations, idempotent replays, and all sixteen scenario slots over Arc<dyn IChainPort>.
 /// // Arrange: Base ChainPortSubstitute behind Arc<dyn IChainPort> plus default full-matrix contract deps, params, and payload.
 /// // Act: poll run_chain_port_contract(&deps, params, payload).

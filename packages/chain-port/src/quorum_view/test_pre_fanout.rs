@@ -53,8 +53,8 @@ use super::test_fixture_helpers::{
     build_quorum_deps_with_clock, build_ref_at,
 };
 
-/// Covers: XA-06, BRANCH-QUORUM-UNWIRED-OR-UNACCEPTED-CLOCK-REFUSAL
-/// Contract: read_quorum_view delegates an unwired ClockIdentifier through call_clock returning Clock(UnselectedIdentifier) and surfaces boxed ClockCompositionRefusal when accept_clock_forms rejects the wired clock plan.
+/// Covers: XA-06@v3, BRANCH-QUORUM-UNWIRED-OR-UNACCEPTED-CLOCK-REFUSAL@v2
+/// Contract: read_quorum_view delegates an unwired ClockIdentifier through read_clock returning Clock(UnselectedIdentifier) and surfaces boxed ClockCompositionRefusal when accept_clock_forms rejects the wired clock plan.
 /// Arrange: ReadQuorumViewDeps with empty CallClockDeps, and ReadQuorumViewDeps with a wired OsClock whose declaration rejects a 15s freshness window profile.
 /// Act: invoke read_quorum_view on both fixtures.
 /// Assert: empty clock table yields ClockError(ValueRefusal, UnselectedIdentifier) and undeclared clock form yields Validation(ClockAcceptance(RequestedFormNotDeclared)).
@@ -160,7 +160,7 @@ fn unwired_or_unaccepted_clock_is_refused_before_rpc_fanout() {
     );
 } // unwired_or_unaccepted_clock_is_refused_before_rpc_fanout
 
-/// Covers: XA-06, BRANCH-QUORUM-UNSELECTED-CHAIN-OR-INSUFFICIENT-CONFIGURED-ENDPOINTS
+/// Covers: XA-06@v3, BRANCH-QUORUM-UNSELECTED-CHAIN-OR-INSUFFICIENT-CONFIGURED-ENDPOINTS
 /// Contract: read_quorum_view refuses an unconfigured ChainIdentifier with UnselectedMember and fewer than 3 configured endpoints with InsufficientReachableAgreement without issuing under-quorum RPC calls.
 /// Arrange: ReadQuorumViewDeps configured only with 2 Base endpoints queried for Chain_PQ (unselected) and for Base (2 < 3 configured endpoints).
 /// Act: invoke read_quorum_view for Chain_PQ and for Base.
@@ -276,7 +276,7 @@ fn unselected_chain_or_under_three_configured_endpoints_fails_closed() {
     );
 } // unselected_chain_or_under_three_configured_endpoints_fails_closed
 
-/// Covers: XA-06, BS36, BRANCH-QUORUM-PRE-FANOUT-CHAIN-ACCEPTANCE-OR-TIER-FLOOR-REFUSAL
+/// Covers: XA-06@v3, BS36, BRANCH-QUORUM-PRE-FANOUT-CHAIN-ACCEPTANCE-OR-TIER-FLOOR-REFUSAL
 /// Contract: read_quorum_view refuses cross-endpoint TLS profile disagreement, holder access-scope widening, DiscoverCommonHead tier-floor violations via ChainAcceptance, and under-tiered PinnedCheckpoint via ChainQuorumRefusal::InsufficientSettlementTier.
 /// Arrange: 3-endpoint Base pool with mismatched TLS profile on endpoint 2, 3-endpoint pool with narrowed endpoint scope, and 3-endpoint healthy pool queried with Hard floor against a Soft pinned checkpoint and Included discovery tier.
 /// Act: invoke read_quorum_view across all four refusal configurations.

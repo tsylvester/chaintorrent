@@ -408,7 +408,7 @@ pub(super) struct ChainPortSubstituteMutableState {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BRANCH-INITIAL-STATE-VALID-FROM-VALID-AND-SUBSTITUTE-NEW, BRANCH-CONFIGURE-POSTURE-SUCCESS
+/// // Covers: XA-06@v3, BRANCH-INITIAL-STATE-VALID-FROM-VALID-AND-SUBSTITUTE-NEW, BRANCH-CONFIGURE-POSTURE-SUCCESS
 /// // Contract: ChainPortSubstitute::new constructs a stateful IChainPort handle from ValidChainSubstituteInitialStateParams and transitions active posture atomically via configure_endpoint_posture.
 /// // Arrange: Base VerifiedChainDeclarationAndHead, ValidChainAgnosticPostureBindingParams (HealthyCanonical), and ConfigureEndpointPosturePayload (TransportUnavailable).
 /// // Act: construct ChainPortSubstitute::new, inspect chain_identifier(), endpoint_health(), and Debug, then call configure_endpoint_posture.

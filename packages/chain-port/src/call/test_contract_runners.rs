@@ -38,7 +38,7 @@ use super::mock::{
 };
 use super::test_port_fixture::{TestPortMode, build_single_endpoint_deps, poll_ready};
 
-/// Covers: XA-06, BRANCH-TEST-SUPPORT-MOCK-CALL-CHAIN
+/// Covers: XA-06@v3, BRANCH-TEST-SUPPORT-MOCK-CALL-CHAIN
 /// Contract: mock_call_chain matches CallChainFn, emits matching ChainCallOutput for all twelve post-admission operations, and refuses ReadServiceDeclaration with ValueRefusal ReceiptFormRefusal on TargetSettlementTier.
 /// Arrange: CallChainFn pointer bound to mock_call_chain, Base[0] deps, and params for all thirteen ChainOperation variants.
 /// Act: invoke mock_call_chain across ChainOperation::ALL.
@@ -95,7 +95,7 @@ fn mock_call_chain_handles_all_thirteen_operations() {
     }
 } // mock_call_chain_handles_all_thirteen_operations
 
-/// Covers: XA-06, BRANCH-TEST-SUPPORT-SAMPLE-GENERATORS-AND-REGRESSION-REPLAY
+/// Covers: XA-06@v3, BRANCH-TEST-SUPPORT-SAMPLE-GENERATORS-AND-REGRESSION-REPLAY
 /// Contract: persisted_chain_call_regression_fixtures returns minimal fixtures across Base and ChainPq, and arb_valid_chain_call_sample and arb_malformed_chain_call_sample generate valid and malformed OwnedChainCallSample instances across both chains and all twelve post-admission operations.
 /// Arrange: deterministic ChaCha TestRunner and all post-admission ChainOperation variants across Base and ChainPq.
 /// Act: inspect persisted_chain_call_regression_fixtures and draw one valid and one malformed sample per (chain, operation).
@@ -150,7 +150,7 @@ fn sample_generators_and_persisted_regression_fixtures_cover_all_operations() {
     }
 } // sample_generators_and_persisted_regression_fixtures_cover_all_operations
 
-/// Covers: XA-06, BRANCH-TEST-SUPPORT-PRODUCER-CONTRACT-PRECONDITION-OR-EMISSION-FAILURE, BRANCH-TEST-SUPPORT-PRODUCER-CONTRACT-PASS-AND-MOCK
+/// Covers: XA-06@v3, BRANCH-TEST-SUPPORT-PRODUCER-CONTRACT-PRECONDITION-OR-EMISSION-FAILURE, BRANCH-TEST-SUPPORT-PRODUCER-CONTRACT-PASS-AND-MOCK
 /// Contract: run_chain_producer_contract enforces empty-coverage, pre-fold, zero-case, and unconfigured-endpoint preconditions, fails on rejected/non-conforming adapter emissions, passes on compliant Base and ChainPq ports, and matches RunChainProducerContractFn alongside mock_run_chain_producer_contract.
 /// Arrange: compliant Base[0] and ChainPq[0] deps, faulted ReturnMemberError deps, and RunChainProducerContractFn pointers.
 /// Act: invoke run_chain_producer_contract on all four precondition failures, faulted adapter failure, compliant Base & ChainPq full 12-op sweeps, and mock_run_chain_producer_contract.
@@ -288,7 +288,7 @@ fn producer_contract_runner_preconditions_failures_pass_and_mock() {
     assert_eq!(mock_pass.emitted_outputs_verified, 24);
 } // producer_contract_runner_preconditions_failures_pass_and_mock
 
-/// Covers: XA-06, BRANCH-TEST-SUPPORT-CONSUMER-CONTRACT-PRECONDITION-OR-BOUNDARY-FAILURE, BRANCH-TEST-SUPPORT-CONSUMER-CONTRACT-PASS-AND-MOCK
+/// Covers: XA-06@v3, BRANCH-TEST-SUPPORT-CONSUMER-CONTRACT-PRECONDITION-OR-BOUNDARY-FAILURE, BRANCH-TEST-SUPPORT-CONSUMER-CONTRACT-PASS-AND-MOCK
 /// Contract: run_chain_consumer_contract enforces all preconditions, detects rejected accepted samples, passes across all twelve operations on compliant Base and ChainPq ports (verifying accepted, descriptor-refusal, boundary-pair, and malformed-encoding checks), and matches RunChainConsumerContractFn alongside mock_run_chain_consumer_contract.
 /// Arrange: compliant Base[0] and ChainPq[0] deps, faulted ReturnMemberError deps, and RunChainConsumerContractFn pointers.
 /// Act: invoke run_chain_consumer_contract on precondition failures, faulted adapter, compliant Base & ChainPq sweeps, and mock_run_chain_consumer_contract.
@@ -429,7 +429,7 @@ fn consumer_contract_runner_preconditions_failures_pass_and_mock() {
     assert_eq!(mock_pass.accepted_cases_verified, 24);
 } // consumer_contract_runner_preconditions_failures_pass_and_mock
 
-/// Covers: XA-06, BRANCH-TEST-SUPPORT-CONTRACT-FAILURE-DISPLAY-AND-SOURCE
+/// Covers: XA-06@v3, BRANCH-TEST-SUPPORT-CONTRACT-FAILURE-DISPLAY-AND-SOURCE
 /// Contract: every ChainContractFailure variant formats secret-free Display diagnostics and Error::source returns Some(&refusal) solely on AcceptanceComputationFailed and None on all other variants.
 /// Arrange: all ten ChainContractFailure variants (including both Some and None arms of MalformedSampleMisclassified).
 /// Act: format Display and inspect Error::source() across every variant.

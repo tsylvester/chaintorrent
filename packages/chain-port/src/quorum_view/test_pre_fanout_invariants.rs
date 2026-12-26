@@ -33,7 +33,7 @@ use super::test_fixture_helpers::{
     build_quorum_deps_with_clock, build_ref_at,
 };
 
-/// Covers: XA-06, BS36, BRANCH-QUORUM-REQUEST-INVARIANT-OR-CLOCK-PLAN-REFUSAL
+/// Covers: XA-06@v3, BS36, BRANCH-QUORUM-REQUEST-INVARIANT-OR-CLOCK-PLAN-REFUSAL@v3
 /// Contract: read_quorum_view refuses non-quorum operations, operation/chain mismatches, missing or SagaRun idempotency keys, out-of-bounds tau_soft, non-freshness or incompatible clock windows, and missing/unexpected/invalid Chain_PQ proof companions before any RPC fan-out.
 /// Arrange: valid 3-endpoint Base and Chain_PQ fixtures mutated individually across every request-invariant refusal case.
 /// Act: invoke read_quorum_view for each invalid case.

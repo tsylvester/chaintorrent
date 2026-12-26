@@ -38,7 +38,7 @@ use super::interface_state::{
 };
 use super::mock::DEFAULT_TAU_SOFT_SECONDS;
 use super::port_impl::{
-    check_post_admission_gates, emit_substitute_event, member_error_chain, receipt_form_chain_err,
+    check_post_admission_gates, member_error_chain, receipt_form_chain_err,
     scope_violation_chain_err,
 };
 use super::port_impl_extended::{check_contract_scope, check_reference_for_stage};
@@ -206,10 +206,7 @@ pub(super) fn exec_evaluate_authorization(
         ));
     }
     match resolve_authorization_item(guard, payload.reference, &payload.attempt_context) {
-        Some(evaluation) => {
-            emit_substitute_event(chain, op, "ok");
-            Ok(EvaluateAuthorizationOutput { evaluation })
-        }
+        Some(evaluation) => Ok(EvaluateAuthorizationOutput { evaluation }),
         None => Err(member_error_chain(
             ChainPreEffectDisposition::ValueRefusal,
             chain,
@@ -273,7 +270,6 @@ pub(super) fn exec_evaluate_authorization_batch(
         && &overlay.target_reference == req.settlement_reference()
         && let Some(conflict_page) = &overlay.conflicting_batch_page
     {
-        emit_substitute_event(chain, op, "ok_divergent_overlay");
         return Ok(EvaluateAuthorizationBatchOutput {
             page: conflict_page.clone(),
         });
@@ -283,7 +279,6 @@ pub(super) fn exec_evaluate_authorization_batch(
         .iter()
         .find(|e| &e.batch_request == req)
     {
-        emit_substitute_event(chain, op, "ok");
         Ok(EvaluateAuthorizationBatchOutput {
             page: entry.page_view.clone(),
         })
@@ -335,7 +330,6 @@ pub(super) fn exec_read_deployment_and_locators(
         d.settlement_reference() == &payload.reference
             && d.deployment_id() == &payload.deployment_id
     }) {
-        emit_substitute_event(chain, op, "ok");
         Ok(ReadDeploymentAndLocatorsOutput {
             deployment: dep.clone(),
         })
@@ -469,7 +463,6 @@ pub(super) fn exec_read_asset_supply_and_parameter_sets(
         }
     };
     if let Some(entry) = guard.assets_by_root.get(&root) {
-        emit_substitute_event(chain, op, "ok");
         Ok(ReadAssetSupplyAndParameterSetsOutput {
             asset_state: entry.asset_state.clone(),
             registered_deployments: entry.registered_deployments.clone(),
