@@ -5,6 +5,7 @@ members = [
     "packages/adapter-clock-os",
     "packages/adapter-discovery-dht",
     "packages/adapter-discovery-local",
+    "packages/adapter-discovery-pex",
     "packages/adapter-entropy-os",
     "packages/adapter-filesystem-os",
     "packages/adapter-idempotency-store-redb",
