@@ -1,10 +1,10 @@
-//! Static `ClockDeclaration` (`ClockIdentifier::OsClock`) and monotonic authority-scope narrowing over [`crate::settings`], [`boundary_wrappers::idempotency_primitives`], and [`clock_port::declaration`].
+//! Static `ClockDeclaration` (`ClockIdentifier::OsClock`) and monotonic authority-scope narrowing for direct no-deadline OS time reads and separate deadlined retry waits over [`crate::settings`], [`boundary_wrappers::idempotency_primitives`], and [`clock_port::declaration`].
 //!
 //! This adapter folder depends exclusively on [`crate::settings`], [`boundary_wrappers::idempotency_primitives`], and [`clock_port::declaration`] with zero process-boundary I/O, runtime-timer, vendor, or sibling-adapter dependencies, binding admitted [`crate::settings`] handles and holder-declared `ClockRequestForm` sets into static `ClockIdentifier::OsClock` member declarations with monotonic least-authority scope narrowing:
 //! - Named adapter identity, timestamp-bound, and static capability constants (each carrying its declarative rationale):
 //!   - Member identifier `OS_CLOCK_IDENTIFIER` (`ClockIdentifier::OsClock` from [`clock_port::declaration`]). Rationale: fixes `adapter-clock-os` permanently to its sole production `ClockIdentifier` member so declarations for another member identifier are unrepresentable in this package.
 //!   - Wall-clock timestamp floor `OS_CLOCK_MIN_WALL_CLOCK_UNIX_MILLIS` (`MIN_ISSUED_AT_UNIX_MILLIS = 1_u64` from [`boundary_wrappers::idempotency_primitives`], matching `MIN_WALL_CLOCK_UNIX_MILLIS` from [`clock_port::declaration`]) and upper timestamp ceiling `OS_CLOCK_MAX_REPRESENTABLE_MILLIS` (`MAX_REPRESENTABLE_CLOCK_MILLIS = 9_223_372_036_854_775_807_u64` from [`clock_port::declaration`]). Rationale: anchoring the wall-clock floor directly to `MIN_ISSUED_AT_UNIX_MILLIS` guarantees every wall-clock timestamp emitted by `ClockIdentifier::OsClock` is admissible by `StageIdempotencyKey`, `ObservedServiceSettlement`, and `SettlementOutcomeEnvelope`, while `OS_CLOCK_MAX_REPRESENTABLE_MILLIS` confines wall-clock and monotonic readings to non-negative signed-64-bit millisecond boundaries.
-//!   - Static behavioral invariants `OS_CLOCK_PERFORMS_IRREVERSIBLE_EFFECT` (`false`), `OS_CLOCK_HAS_INNER_FAMILY_SELECTIONS` (`false`), and `OS_CLOCK_CAN_RAISE_POST_ADMISSION_FAILURE` (`true`). Rationale: OS clock sampling, `XA-06` freshness evaluation, and cancel-safe `XA-10` retry-backoff waits perform zero irreversible side effects (safe crash repetition with zero idempotency-store custody), invoke zero inner family ports, and can fail post-admission on OS clock/timer failures, operational call-deadline expiry, or receipt-decode value refusals.
+//!   - Static behavioral invariants `OS_CLOCK_PERFORMS_IRREVERSIBLE_EFFECT` (`false`), `OS_CLOCK_HAS_INNER_FAMILY_SELECTIONS` (`false`), and `OS_CLOCK_CAN_RAISE_POST_ADMISSION_FAILURE` (`true`). Rationale: direct synchronous no-deadline OS time reads (`WallClockSample`, `MonotonicSample`, and `XA-06` `FreshnessWindowCheck`) and separate future-returning deadlined cancel-safe `XA-10` retry-backoff waits (`RetryBackoffWait`) perform zero irreversible side effects (safe crash repetition with zero idempotency-store custody), invoke zero inner family ports, and can fail post-admission on pre-epoch or out-of-range OS clock readings (reads and waits), retry-wait call-deadline expiry (`wait_retry` only), or receipt-decode value refusals.
 //! - Standalone trusted four-slot declaration function, validated adapter declaration wrapper, and monotonic narrowing types:
 //!   - Fieldless collaborator slot `DeclareOsClockDeps` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, holding zero collaborators because constructing the static `ClockDeclaration` is pure pre-fold admission with zero inner family selections).
 //!   - Trusted caller parameters `DeclareOsClockParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`) holding `pub settings: OsClockSettings` (from [`crate::settings`], supplying the holder's admitted `ClockAuthorityScope` ceiling) and `pub narrowed_authority_scope: Option<ClockAuthorityScope>` (optional stricter scope that must satisfy `settings.authority_scope().permits_scope(narrowed)`).
@@ -24,8 +24,10 @@
 //! - [`clock_port::declaration`]
 //!
 //! Requirements:
-//! - `XA-06`
-//! - `XA-10`
+//! - `XA-06@v3`
+//! - `XA-10@v3`
+//!
+//! Coupled: adapter-clock-os/{settings,declaration,error,adapter}
 //!
 //! Branches (`declare_os_clock`):
 //! - `BRANCH-DECLARE-AUTHORITY-WIDENING-REFUSED`: Condition: `params.narrowed_authority_scope` is `Some(requested_scope)` and `!params.settings.authority_scope().permits_scope(requested_scope)`.

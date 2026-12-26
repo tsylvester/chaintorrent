@@ -1,9 +1,9 @@
-//! Holder-scoped `ClockAuthorityScope` and operational call-deadline configuration admission narrowing untrusted JSON documents for `ClockIdentifier::OsClock` over [`clock_port::declaration`].
+//! Holder-scoped `ClockAuthorityScope` and retry-wait call-deadline configuration admission narrowing untrusted JSON documents for `ClockIdentifier::OsClock` over [`clock_port::declaration`].
 //!
 //! This adapter leaf folder depends exclusively on [`clock_port::declaration`] with zero process-boundary, runtime-timer, or sibling-adapter dependencies, owning the pre-fold configuration intake for `adapter-clock-os`:
 //! - Named operational bounds, shipped defaults, and pre-scan intake limits (each carrying its declarative rationale):
-//!   - Operational call-deadline bounds `MIN_CALL_DEADLINE_MILLIS` (`MIN_RETRY_DELAY_MILLIS = 1_u64` from [`clock_port::declaration`]) and `MAX_CALL_DEADLINE_MILLIS` (`MAX_RETRY_CEILING_MILLIS = 3_600_000_u64` from [`clock_port::declaration`], strictly `<= MAX_REPRESENTABLE_CLOCK_MILLIS`). Rationale: anchoring the floor to `1` ms forbids zero-millisecond deadlines that fail every clock read or wait immediately, and anchoring the ceiling to `MAX_RETRY_CEILING_MILLIS` (`3_600_000` ms, one hour) bounds every OS clock or timer call to the maximum single `XA-10` retry-backoff wait ceiling so no adapter call can outlive drain and cancellation bounds.
-//!   - Shipped operational call-deadline default `DEFAULT_CALL_DEADLINE_MILLIS` (`5_000_u64`, five seconds, lying within `MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS`). Rationale: applied exclusively by `admit_os_clock_settings` when `"call_deadline_millis"` is omitted from the JSON object so read-only sampling and short waits remain bounded out of the box and tunable from setting-named instrumentation events with zero hidden production defaults elsewhere.
+//!   - Retry-wait call-deadline bounds `MIN_CALL_DEADLINE_MILLIS` (`MIN_RETRY_DELAY_MILLIS = 1_u64` from [`clock_port::declaration`]) and `MAX_CALL_DEADLINE_MILLIS` (`MAX_RETRY_CEILING_MILLIS = 3_600_000_u64` from [`clock_port::declaration`], strictly `<= MAX_REPRESENTABLE_CLOCK_MILLIS`). Rationale: `call_deadline_millis` governs ONLY `IClockPort::wait_retry` (`ClockOperationKind::RetryBackoffWait`), while direct synchronous OS time reads (`WallClockSample`, `MonotonicSample`, and `FreshnessWindowCheck`) carry no call deadline; anchoring the floor to `1` ms forbids zero-millisecond deadlines that fail every retry wait immediately, and anchoring the ceiling to `MAX_RETRY_CEILING_MILLIS` (`3_600_000` ms, one hour) bounds every `XA-10` retry-backoff wait to the maximum single retry-backoff wait ceiling so no retry wait can outlive drain and cancellation bounds.
+//!   - Shipped retry-wait call-deadline default `DEFAULT_CALL_DEADLINE_MILLIS` (`5_000_u64`, five seconds, lying within `MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS`). Rationale: applied exclusively by `admit_os_clock_settings` when `"call_deadline_millis"` is omitted from the JSON object so `XA-10` retry-backoff waits (`ClockOperationKind::RetryBackoffWait`) remain bounded out of the box and tunable from setting-named instrumentation events with zero hidden production defaults elsewhere, while direct OS time reads carry no call deadline.
 //!   - Pre-scan intake limits `MAX_SETTINGS_OBJECT_KEYS` (`2_usize`, matching `OsClockSettingKey::ALL.len()`) and `MAX_AUTHORITY_SCOPE_SPELLING_BYTE_LENGTH` (`64_usize`). Rationale: refusing objects with more than two keys bounds object inspection to constant time ahead of key iteration, and capping `"authority_scope"` text at `64` bytes bounds untrusted string inspection before identifier lookup while leaving fixed headroom above the `32`-byte `"wall_and_monotonic_read_and_wait"` spelling for additive future scopes.
 //! - Closed-set setting-key identifier `OsClockSettingKey` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), omitting `std::fmt::Display` so boundary rendering routes exclusively through exhaustive `name(self) -> &'static str` while `Debug` (and `OsClockConfigurationRefusal`'s `Display`) remain strictly diagnostics-only and are never admitted, compared, keyed, or persisted at boundaries:
 //!   - Variants `AuthorityScope` (`"authority_scope"`) and `CallDeadlineMillis` (`"call_deadline_millis"`), declaring `OsClockSettingKey::ALL` in declaration order, canonical spelling `OsClockSettingKey::name(self) -> &'static str`, and boundary key admission `OsClockSettingKey::from_name(spelling: &str) -> OsClockSettingKeyReturn`.
@@ -24,8 +24,10 @@
 //! - [`clock_port::declaration`]
 //!
 //! Requirements:
-//! - `XA-06`
-//! - `XA-10`
+//! - `XA-06@v3`
+//! - `XA-10@v3`
+//!
+//! Coupled: adapter-clock-os/{settings,declaration,error,adapter}
 //!
 //! Branches (`OsClockSettingKey::name`):
 //! - `BRANCH-SETTING-KEY-SPELLING`: Condition: `self` is any closed `OsClockSettingKey` variant (`AuthorityScope` or `CallDeadlineMillis`).
