@@ -5,7 +5,7 @@
 //! Error diagnostics cap recorded key names (`MAX_REPORTED_EXTRA_KEYS` and `MAX_REPORTED_EXTRA_KEY_BYTES`) and discard all JSON field values without descending into nested values so untrusted configuration documents cannot cause unbounded allocation or leak arbitrary payload bytes into logs or errors while preserving deterministic sorted key reporting even if `serde_json` `preserve_order` feature unification is active.
 //!
 //! Requirements:
-//! - `CR-03`
+//! - `CR-03@v2`
 //! - `X33`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
@@ -62,11 +62,11 @@
 //!   Outcome: returns `SignatureIdentifier::Secp256k1` from `member_identifier` and `SignatureCollaboratorSet::None` from `collaborator_set`.
 //!
 //! Branches (`admit_secp256k1_settings`):
-//! - `BRANCH-ADMIT-SECP256K1-SETTINGS-SUCCESS`: Condition: untrusted `payload: serde_json::Value` narrows cleanly through `Secp256k1SettingsDocument::try_from` as an empty JSON object `{}`.
+//! - `BRANCH-ADMIT-SECP256K1-SETTINGS-SUCCESS@v2`: Condition: untrusted `payload: serde_json::Value` narrows cleanly through `Secp256k1SettingsDocument::try_from` as an empty JSON object `{}`.
 //!   Decision: constructs `Secp256k1Settings` bound to `SignatureIdentifier::Secp256k1` and `SignatureCollaboratorSet::None` with zero production defaults and zero injected ports (`CR-03`, `X33`).
 //!   Dependency: `Secp256k1SettingsDocument::try_from`.
 //!   Outcome: returns `Ok(AdmitSecp256k1SettingsSuccessReturn { settings })`.
-//! - `BRANCH-ADMIT-SECP256K1-SETTINGS-CONFIGURATION-REFUSAL`: Condition: `Secp256k1SettingsDocument::try_from(payload)` refuses a non-object JSON value or a JSON object carrying one or more extra keys.
+//! - `BRANCH-ADMIT-SECP256K1-SETTINGS-CONFIGURATION-REFUSAL@v2`: Condition: `Secp256k1SettingsDocument::try_from(payload)` refuses a non-object JSON value or a JSON object carrying one or more extra keys.
 //!   Decision: surfaces the distinct pre-fold configuration refusal unchanged without converting it into a family error or runtime value refusal (`CR-03`, `X33`).
 //!   Dependency: `Secp256k1SettingsDocument::try_from`.
 //!   Outcome: returns `Err(error)` carrying the intact `Secp256k1SettingsError` (`NonObjectDocument` or `UnexpectedKeys`).
