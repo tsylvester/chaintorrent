@@ -4,7 +4,7 @@
 //! Classical `BLAKE3` keyed derivation is a pure in-process cryptographic concrete whose behavior is determined solely by `KdfMemberDeclaration` and plan parameters in [`kdf_port::declaration`]; it exposes zero operational knobs, so only an empty JSON object `{}` is admitted and every non-object value or non-empty object fails closed with a distinct pre-fold configuration refusal separate from `kdf-port` family errors, composition refusals, service-declaration refusals, and runtime value refusals.
 //!
 //! Requirements:
-//! - `CR-05`
+//! - `CR-05@v2`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Diagnostic capture bounds (declarative rationale: bounding rejected key capture keeps configuration-refusal payloads small and deterministic under hostile or fuzz-generated JSON objects while preserving the exact rejected key count):

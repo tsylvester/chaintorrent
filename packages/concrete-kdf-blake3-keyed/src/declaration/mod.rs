@@ -5,7 +5,7 @@
 //! Accepted input-key, derivation-context, and output-product slot forms bind secret and move-only single-use custody descriptors from [`boundary_wrappers::secret_wrapper`] (`SecretFormDescriptor`, `SecretMaterialKind`, `SecretCustodyClass`) and [`boundary_wrappers::single_use_wrapper`] (`SingleUseFormDescriptor`, `SingleUsePayloadKind`, `SingleUseScope`) alongside classical deployment, geometric, credential, sidecar, and suite forms from [`protocol_products::deployment_identity`] (`DeploymentIdFormDescriptor`, `ParameterSetDigestFormDescriptor`), [`protocol_products::piece_geometry`] (`GroupIndexForm`, `CounterLayout`), [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`] (`EncapsulatedKeyFormDescriptor`, `PieceGroupKeyFormDescriptor`), and [`protocol_products::compatibility_suite`]; full stage-level acceptance remains solely in `kdf-port`'s acceptance function.
 //!
 //! Requirements:
-//! - `CR-05`
+//! - `CR-05@v2`
 //! - `CR-11`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
