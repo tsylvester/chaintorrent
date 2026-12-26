@@ -48,7 +48,7 @@ use crate::error::{
     build_secp256k1_error,
 };
 
-/// Covers: CR-03, IW-07, LC-13, X33, BRANCH-SIGN-SUCCESS-PERSISTENT-AND-SINGLE-USE, BRANCH-VERIFY-SUCCESS
+/// Covers: CR-03@v2, IW-07, LC-13, X33, BRANCH-SIGN-SUCCESS-PERSISTENT-AND-SINGLE-USE@v2, BRANCH-VERIFY-SUCCESS@v2
 /// Contract: Secp256k1Concrete wired into SignatureCallDeps satisfies the full reusable signature-port producer contract across all three accepted secp256k1 message forms and both persistent and single-use custody.
 /// Arrange: SignatureCallDeps registering Secp256k1Concrete under SignatureIdentifier::Secp256k1, authentic k256 + CT-KEY-COMMIT-V1 keypair fixture, and SignatureContractRunnerParams.
 /// Act: execute run_signature_producer_contract.
@@ -124,7 +124,7 @@ fn secp256k1_passes_signature_port_producer_contract_runner() {
     assert!(summary.verified_verification_receipts > 0);
 } // secp256k1_passes_signature_port_producer_contract_runner
 
-/// Covers: CR-03, IW-07, LC-13, X33, BRANCH-SIGN-RECEIPT-FORM-REFUSED, BRANCH-SIGN-KEY-OR-MESSAGE-RECEIPT-DECODE-FAILED, BRANCH-SIGN-CONTEXT-OUTSIDE-BOUNDS-OR-DISALLOWED-COMMITMENT, BRANCH-VERIFY-RECEIPT-FORM-REFUSED, BRANCH-VERIFY-RECEIPT-DECODE-FAILED, BRANCH-VERIFY-CONTEXT-BOUNDS-EXCLUSION-OR-CROSS-SLOT-MISMATCH, BRANCH-VERIFY-INVALID-KEY-OR-COMMITMENT-MISMATCH, BRANCH-VERIFY-INVALID-SIGNATURE-HIGH-S-OR-CRYPTO-REJECTED
+/// Covers: CR-03@v2, IW-07, LC-13, X33, BRANCH-SIGN-RECEIPT-FORM-REFUSED@v2, BRANCH-SIGN-KEY-OR-MESSAGE-RECEIPT-DECODE-FAILED@v2, BRANCH-SIGN-CONTEXT-OUTSIDE-BOUNDS-OR-DISALLOWED-COMMITMENT@v2, BRANCH-VERIFY-RECEIPT-FORM-REFUSED@v2, BRANCH-VERIFY-RECEIPT-DECODE-FAILED@v2, BRANCH-VERIFY-CONTEXT-BOUNDS-EXCLUSION-OR-CROSS-SLOT-MISMATCH@v2, BRANCH-VERIFY-INVALID-KEY-OR-COMMITMENT-MISMATCH@v2, BRANCH-VERIFY-INVALID-SIGNATURE-HIGH-S-OR-CRYPTO-REJECTED@v2
 /// Contract: Secp256k1Concrete wired into SignatureCallDeps satisfies the full reusable signature-port consumer contract covering accepted forms, closed unaccepted descriptors, exact/outside declared context bounds, S40 exclusions, malformed encodings, and single-use move recovery.
 /// Arrange: SignatureCallDeps registering Secp256k1Concrete under SignatureIdentifier::Secp256k1, authentic k256 + CT-KEY-COMMIT-V1 keypair fixture, and SignatureContractRunnerParams.
 /// Act: execute run_signature_consumer_contract.
@@ -202,7 +202,7 @@ fn secp256k1_passes_signature_port_consumer_contract_runner() {
     assert!(summary.verified_malformed_and_invalid_refusals > 0);
 } // secp256k1_passes_signature_port_consumer_contract_runner
 
-/// Covers: CR-03, IW-07, LC-13, X33, BRANCH-SIGN-SUCCESS-PERSISTENT-AND-SINGLE-USE, BRANCH-VERIFY-SUCCESS, BRANCH-VERIFY-INVALID-SIGNATURE-HIGH-S-OR-CRYPTO-REJECTED
+/// Covers: CR-03@v2, IW-07, LC-13, X33, BRANCH-SIGN-SUCCESS-PERSISTENT-AND-SINGLE-USE@v2, BRANCH-VERIFY-SUCCESS@v2, BRANCH-VERIFY-INVALID-SIGNATURE-HIGH-S-OR-CRYPTO-REJECTED@v2
 /// Contract: Wycheproof ecdsa_secp256k1_sha256 vectors (canonical low-s acceptance, malleable high-s refusal as NonCanonicalHighSSignature, zero/order-n scalar rejection as InvalidSignatureEncoding, and bit-flip rejection as VerificationRejected) and deterministic RFC 6979 EIP-712 parity hold exactly with zero entropy-port dependency.
 /// Arrange: Wycheproof secp256k1 SHA-256 known-answer vector (secp256k1 generator G and SHA-256("123400") + deterministic RFC 6979 reference signature), high-s malleable counterpart (r || (n - s)), order-n s, and invalid 65B trailer.
 /// Act: sign the 32-byte digest twice via Secp256k1Concrete (EIP-712 mode), verify the canonical signature, and verify each Wycheproof negative vector.

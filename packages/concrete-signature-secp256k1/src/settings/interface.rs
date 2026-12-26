@@ -18,7 +18,7 @@ pub const MAX_REPORTED_EXTRA_KEY_BYTES: usize = 128;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, X33, BRANCH-NON-OBJECT-KIND-SPELLING
+/// // Covers: CR-03@v2, X33, BRANCH-NON-OBJECT-KIND-SPELLING
 /// // Contract: Secp256k1SettingsNonObjectKind::ALL is ordered strictly ascending under Ord and name(self) maps each closed variant to its distinct lowercase snake-case spelling.
 /// // Arrange: Secp256k1SettingsNonObjectKind::ALL covering Null, Bool, Number, String, and Array.
 /// // Act: collect name(self) across Secp256k1SettingsNonObjectKind::ALL and check adjacent Ord comparisons.
@@ -57,7 +57,7 @@ pub enum Secp256k1SettingsNonObjectKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, X33, BRANCH-DOCUMENT-ADMIT-EMPTY-OBJECT, BRANCH-DOCUMENT-REFUSE-NON-OBJECT, BRANCH-DOCUMENT-REFUSE-EXTRA-KEYS
+/// // Covers: CR-03@v2, X33, BRANCH-DOCUMENT-ADMIT-EMPTY-OBJECT, BRANCH-DOCUMENT-REFUSE-NON-OBJECT, BRANCH-DOCUMENT-REFUSE-EXTRA-KEYS
 /// // Contract: Secp256k1SettingsDocument::try_from admits only an empty JSON object {}, refuses non-object JSON values with NonObjectDocument, and refuses non-empty JSON objects with UnexpectedKeys carrying NonZeroUsize count and sorted bounded keys without field values.
 /// // Arrange: empty JSON object {}, non-object JSON value null, and non-empty object {"entropy": "secret_value"}.
 /// // Act: narrow each JSON value through Secp256k1SettingsDocument::try_from.
@@ -110,7 +110,7 @@ pub struct Secp256k1SettingsDocument {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, X33, BRANCH-SETTINGS-IDENTITY-AND-COLLABORATOR-PROJECTION, BRANCH-ADMIT-SECP256K1-SETTINGS-SUCCESS
+/// // Covers: CR-03@v2, X33, BRANCH-SETTINGS-IDENTITY-AND-COLLABORATOR-PROJECTION, BRANCH-ADMIT-SECP256K1-SETTINGS-SUCCESS@v2
 /// // Contract: admitted Secp256k1Settings projects SignatureIdentifier::Secp256k1 from member_identifier(self) and SignatureCollaboratorSet::None from collaborator_set(self).
 /// // Arrange: fieldless AdmitSecp256k1SettingsDeps {} and AdmitSecp256k1SettingsParams {} with empty JSON object {}.
 /// // Act: admit settings via admit_secp256k1_settings and query member_identifier() and collaborator_set().

@@ -39,7 +39,7 @@ use crate::error::{
     build_secp256k1_error,
 };
 
-/// Covers: CR-03, BRANCH-VERIFY-CONTEXT-BOUNDS-EXCLUSION-OR-CROSS-SLOT-MISMATCH
+/// Covers: CR-03@v2, BRANCH-VERIFY-CONTEXT-BOUNDS-EXCLUSION-OR-CROSS-SLOT-MISMATCH@v2
 /// Contract: verify refuses out-of-bounds domain_context, excluded verifying-key/signer commitments, signer-commitment disagreement between VerifyingKey and DigitalSignature, and layer_role/context_policy disagreement between message and signature ahead of cryptographic verification.
 /// Arrange: Secp256k1Concrete, two distinct keypairs, a narrow context-bounds plan, an exclusion plan, and a signature signed for ClaimVoucherAttestation verified against BaseChainExplicitContextIntent.
 /// Act: invoke ISignaturePort::verify for each of the four refusal conditions.
@@ -302,7 +302,7 @@ fn verify_refuses_context_bounds_exclusion_and_cross_slot_mismatches() {
     }
 } // verify_refuses_context_bounds_exclusion_and_cross_slot_mismatches
 
-/// Covers: CR-03, LC-13, BRANCH-VERIFY-INVALID-KEY-OR-COMMITMENT-MISMATCH
+/// Covers: CR-03@v2, LC-13, BRANCH-VERIFY-INVALID-KEY-OR-COMMITMENT-MISMATCH@v2
 /// Contract: verify refuses off-curve/invalid-prefix SEC1 verifying keys across 33, 64, and 65 byte widths with InvalidVerifyingKeyEncoding and refuses valid SEC1 verifying keys whose key_commitment disagrees with CT-KEY-COMMIT-V1 with VerifyingKeyCommitmentMismatch.
 /// Arrange: invalid-prefix 33B key (prefix 0x05), off-curve 64B raw key, hybrid-prefix 65B key (prefix 0x06), and a valid 33B compressed key carrying a forged commitment (matching the signature's signer_key_commitment so cross-slot check passes).
 /// Act: invoke ISignaturePort::verify for each verifying-key case.

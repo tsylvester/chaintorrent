@@ -1,4 +1,4 @@
-//! Unit tests covering pre-cryptographic `<Secp256k1Concrete as ISignaturePort>::sign` receipt-form refusals and receipt decode failures, single-use move recovery, and secret-free `WARN` telemetry (`CR-03`, `IW-07`, `LC-13`, `X33`).
+//! Unit tests covering pre-cryptographic `<Secp256k1Concrete as ISignaturePort>::sign` receipt-form refusals, receipt decode failures, and single-use move recovery (`CR-03`, `IW-07`, `LC-13`, `X33`).
 
 use std::error::Error;
 
@@ -23,23 +23,20 @@ use signature_port::port::{
     SignatureSignPayloadOverrides, build_signature_sign_input, build_signature_sign_params,
     build_signature_sign_payload,
 };
-use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
 
 use crate::concrete::test::{Secp256k1TestKeypair, draw_seeded, poll_ready};
-use crate::concrete::{
-    SECP256K1_TRACING_TARGET, Secp256k1ConcreteOverrides, build_secp256k1_concrete,
-};
+use crate::concrete::{Secp256k1ConcreteOverrides, build_secp256k1_concrete};
 use crate::declaration::{SECP256K1_MEMBER_IDENTIFIER, SECP256K1_SCHEME_ID};
 use crate::error::{
     Secp256k1Error, Secp256k1ErrorClassification, Secp256k1ErrorOverrides, Secp256k1SignReason,
     build_secp256k1_error,
 };
 
-/// Covers: CR-03, IW-07, LC-13, X33, BRANCH-SIGN-RECEIPT-FORM-REFUSED
-/// Contract: pre-decode accept_signature_forms refusal on Sign rejects unaccepted signing-key forms (Ed25519IdentitySeed) and forbidden PqAnchorRotationAndMigration plans ahead of decoding, returns whole SignatureError ValueRefusal ReceiptFormRefusal with member_source None, preserves SingleUseSigningMaterial by move, and emits a WARN outcome event inside concrete_signature_secp256k1.
-/// Arrange: Secp256k1Concrete, an Ed25519 SingleUseSigningMaterial for a BaseChainExplicitContextIntent Sign plan, and a Secp256k1 SingleUseSigningMaterial paired with a PqAnchorRotationNonEmptyContext plan, with telemetry capture armed.
-/// Act: call ISignaturePort::sign for both unaccepted inputs and finish telemetry capture.
-/// Assert: both errors equal exact expected outer SignatureError values (ValueRefusal, Sign, ReceiptFormRefusal SigningKey then MessageTranscript, member_source None, default stage_idempotency_key), move-recover SingleUseSigningMaterial intact, and emit two WARN events with required refusal fields linked to concrete_signature_secp256k1 spans.
+/// Covers: CR-03@v2, IW-07, LC-13, X33, BRANCH-SIGN-RECEIPT-FORM-REFUSED@v2
+/// Contract: pre-decode accept_signature_forms refusal on Sign rejects unaccepted signing-key forms (Ed25519IdentitySeed) and forbidden PqAnchorRotationAndMigration plans ahead of decoding, returns whole SignatureError ValueRefusal ReceiptFormRefusal with member_source None, and preserves SingleUseSigningMaterial by move.
+/// Arrange: Secp256k1Concrete, an Ed25519 SingleUseSigningMaterial for a BaseChainExplicitContextIntent Sign plan, and a Secp256k1 SingleUseSigningMaterial paired with a PqAnchorRotationNonEmptyContext plan.
+/// Act: call ISignaturePort::sign for both unaccepted inputs.
+/// Assert: both errors equal exact expected outer SignatureError values (ValueRefusal, Sign, ReceiptFormRefusal SigningKey then MessageTranscript, member_source None, default stage_idempotency_key), and move-recover SingleUseSigningMaterial intact.
 #[test]
 fn sign_refuses_unaccepted_receipt_forms_and_recovers_single_use_material() {
     // Arrange
@@ -127,11 +124,6 @@ fn sign_refuses_unaccepted_receipt_forms_and_recovers_single_use_material() {
             ..SignatureErrorParamsOverrides::default()
         },
     ));
-    let guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-        targets: Some(vec![SECP256K1_TRACING_TARGET.to_owned()]),
-        ..ArmCaptureParamsOverrides::default()
-    }));
-
     // Act
     let bad_key_err = poll_ready(concrete.sign(
         build_signature_sign_params(SignatureSignParamsOverrides {
@@ -183,7 +175,6 @@ fn sign_refuses_unaccepted_receipt_forms_and_recovers_single_use_material() {
         }),
     ))
     .expect_err("PqAnchorRotationAndMigration must be refused on secp256k1");
-    let captured = guard.finish();
 
     // Assert
     assert_eq!(bad_key_err, expected_bad_key_outer);
@@ -199,28 +190,9 @@ fn sign_refuses_unaccepted_receipt_forms_and_recovers_single_use_material() {
         rotation_err.into_unconsumed_signing_material(),
         Some(secp_expected)
     );
-
-    assert_eq!(captured.spans.len(), 2);
-    assert_eq!(captured.events.len(), 2);
-    for (idx, expected_slot) in ["signing_key", "message_transcript"]
-        .into_iter()
-        .enumerate()
-    {
-        let ev = &captured.events[idx];
-        assert_eq!(ev.level, tracing::Level::WARN);
-        assert_eq!(ev.parent_span_id, Some(captured.spans[idx].id));
-        assert_eq!(ev.field("outcome"), Some("err"));
-        assert_eq!(ev.field("disposition"), Some("value_refusal"));
-        assert_eq!(ev.field("cause_kind"), Some("refusal_detail"));
-        assert_eq!(ev.field("refusal_kind"), Some("receipt_form_refusal"));
-        assert_eq!(ev.field("expected_slot"), Some(expected_slot));
-        assert!(ev.field("duration_micros").is_some());
-        assert!(ev.field("safe_recovery_action").is_some());
-        assert!(ev.field("unconsumed_signing_key_form").is_some());
-    }
 } // sign_refuses_unaccepted_receipt_forms_and_recovers_single_use_material
 
-/// Covers: CR-03, X33, BRANCH-SIGN-KEY-OR-MESSAGE-RECEIPT-DECODE-FAILED
+/// Covers: CR-03@v2, X33, BRANCH-SIGN-KEY-OR-MESSAGE-RECEIPT-DECODE-FAILED@v2
 /// Contract: post-acceptance decode_receipt failures on SigningMaterialSlot or SignatureMessageProduct wrap SignatureDeclarationError into Secp256k1SignReason::{SigningKeyReceipt, MessageReceipt} with Error::source preserved, return whole SignatureError ValueRefusal, and recover SingleUseSigningMaterial by move.
 /// Arrange: malformed Secp256k1IdentityScalar SingleUseSigningMaterial and malformed BaseChainEip712DigestIntent SignatureMessageProduct constructed via signature-port invalidators.
 /// Act: invoke ISignaturePort::sign for the malformed signing key and then for the malformed message with a valid SingleUseSigningMaterial.

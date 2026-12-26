@@ -54,7 +54,7 @@ use crate::error::{
     build_secp256k1_error,
 };
 
-/// Covers: CR-03, X33, BRANCH-VERIFY-INVALID-SIGNATURE-HIGH-S-OR-CRYPTO-REJECTED
+/// Covers: CR-03@v2, X33, BRANCH-VERIFY-INVALID-SIGNATURE-HIGH-S-OR-CRYPTO-REJECTED@v2
 /// Contract: verify refuses zero/out-of-range r/s and non-admitted 65-byte trailers with InvalidSignatureEncoding, refuses malleable high-s (s > n / 2) signatures with NonCanonicalHighSSignature, and refuses cryptographically invalid bit-flipped signatures with VerificationRejected.
 /// Arrange: valid signed BaseChainEip712DigestIntent fixture, plus mutated signature bytes for zero r, invalid 65B trailer byte 29, exact malleable high-s (r || (n - s)), and bit-flipped r.
 /// Act: invoke ISignaturePort::verify on each mutated signature.
@@ -225,7 +225,7 @@ fn verify_refuses_invalid_signature_encoding_high_s_and_crypto_rejection() {
     }
 } // verify_refuses_invalid_signature_encoding_high_s_and_crypto_rejection
 
-/// Covers: CR-03, BRANCH-VERIFY-VERIFICATION-PRODUCT-FAILURE
+/// Covers: CR-03@v2, BRANCH-VERIFY-VERIFICATION-PRODUCT-FAILURE@v2
 /// Contract: SignatureVerificationProduct::try_new failure after verification maps to PreEffectFailure Verify error carrying Secp256k1VerifyReason::VerificationProduct with Error::source preserving SignatureDeclarationError.
 /// Arrange: invalid SignatureVerificationConstructorParams carrying all-zero verified_key_commitment.
 /// Act: invoke Secp256k1Concrete::finalize_verify_receipt.
@@ -273,7 +273,7 @@ fn verify_wraps_verification_product_construction_failure_as_pre_effect_failure(
     ));
 
     // Act
-    let err = Secp256k1Concrete::finalize_verify_receipt(invalid_params, stage_key, 9)
+    let err = Secp256k1Concrete::finalize_verify_receipt(invalid_params, stage_key)
         .expect_err("all-zero verified_key_commitment must fail receipt construction");
 
     // Assert
@@ -286,7 +286,7 @@ fn verify_wraps_verification_product_construction_failure_as_pre_effect_failure(
     assert!(member.source().is_some());
 } // verify_wraps_verification_product_construction_failure_as_pre_effect_failure
 
-/// Covers: CR-03, IW-07, LC-13, X33, BRANCH-VERIFY-SUCCESS
+/// Covers: CR-03@v2, IW-07, LC-13, X33, BRANCH-VERIFY-SUCCESS@v2
 /// Contract: verify succeeds across 33B compressed, 64B raw x||y, and 65B uncompressed verifying keys, all three admitted message forms, and both 64B compact and 65B canonical-trailer (v in [0, 1, 27, 28]) signatures, emitting signature-byte-free SignatureVerificationProduct receipts carrying verified_key_commitment and explicit-nonce replay_binding.
 /// Arrange: Secp256k1Concrete, real k256 keypair in 33B/64B/65B encodings, and signed messages across ClaimVoucherNonEmptyContext, BaseChainExplicitContextIntent, and BaseChainEip712DigestIntent (plus 65B signatures with each admitted trailer byte).
 /// Act: invoke ISignaturePort::verify for each combination and decode each emitted SignatureVerificationProduct.

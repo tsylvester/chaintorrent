@@ -1,4 +1,4 @@
-//! Public domain-separation, signature-trailer, and instrumentation-target constants, typed constructor parameters, and stateless deterministic `RFC 6979` `secp256k1` concrete handle for [`super`] (`CR-03`, `IW-07`, `LC-13`, `X33`).
+//! Public domain-separation and signature-trailer constants, typed constructor parameters, and stateless deterministic `RFC 6979` `secp256k1` concrete handle for [`super`] (`CR-03`, `IW-07`, `LC-13`, `X33`).
 
 use signature_port::declaration::{DigitalSignatureProduct, SignatureVerificationProduct};
 use signature_port::error::SignatureError;
@@ -15,15 +15,12 @@ pub const SECP256K1_CONTEXT_DIGEST_DOMAIN_TAG: &[u8] = b"CT-SECP256K1-CTX-V1";
 /// Canonical `65`-byte `r || s || v` recovery-ID trailer bytes (`[0, 1, 27, 28]`) admitted on `verify` without enabling public-key recovery (`CR-03`, `IW-07`, `X33`).
 pub const SECP256K1_ADMITTED_SIGNATURE_TRAILER_BYTES: [u8; 4] = [0_u8, 1_u8, 27_u8, 28_u8];
 
-/// Stable `tracing` target filter (`"concrete_signature_secp256k1::concrete"`) for direct spans and secret-free outcome events (`CR-03`, `X33`).
-pub const SECP256K1_TRACING_TARGET: &str = "concrete_signature_secp256k1::concrete";
-
 /// Typed constructor parameters for [`Secp256k1Concrete::new`], carrying the admitted static [`Secp256k1Declaration`] with zero `entropy-port` or other collaborator handles (`CR-03`, `IW-07`, `LC-13`, `X33`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, IW-07, LC-13, X33, BRANCH-NEW-SECP256K1-CONCRETE, BRANCH-CONCRETE-DECLARATION-AND-SETTINGS-ACCESS, BRANCH-CONCRETE-PARAMS-TOTAL-ORDER
+/// // Covers: CR-03@v2, IW-07, LC-13, X33, BRANCH-NEW-SECP256K1-CONCRETE, BRANCH-CONCRETE-DECLARATION-AND-SETTINGS-ACCESS, BRANCH-CONCRETE-PARAMS-TOTAL-ORDER
 /// // Contract: Secp256k1ConcreteParams carries an admitted Secp256k1Declaration into Secp256k1Concrete::new and orders deterministically under Ord consistent with Eq and BTreeSet membership.
 /// // Arrange: admitted Secp256k1Declaration built from empty JSON object {} wrapped into two equal Secp256k1ConcreteParams values.
 /// // Act: compare both params under Ord/Eq, collect them into a BTreeSet, construct Secp256k1Concrete::new, and query settings(), declaration(), and member_declaration().
@@ -88,7 +85,7 @@ pub struct Secp256k1ConcreteParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, IW-07, LC-13, X33, BRANCH-NEW-SECP256K1-CONCRETE, BRANCH-SIGN-RECEIPT-FORM-REFUSED, BRANCH-VERIFY-RECEIPT-FORM-REFUSED
+/// // Covers: CR-03@v2, IW-07, LC-13, X33, BRANCH-NEW-SECP256K1-CONCRETE, BRANCH-SIGN-RECEIPT-FORM-REFUSED@v2, BRANCH-VERIFY-RECEIPT-FORM-REFUSED@v2
 /// // Contract: Secp256k1Concrete implements dyn-compatible ISignaturePort, refuses X33 PqAnchorRotationAndMigration pre-decode on both sign and verify with ReceiptFormRefusal and member_source None, and recovers unconsumed SingleUseSigningMaterial by move on sign.
 /// // Arrange: Secp256k1Concrete behind &dyn ISignaturePort, a Secp256k1IdentityScalar SingleUseSigningMaterial, a VerifyingKeyProduct, a DigitalSignatureProduct, and PqAnchorRotationNonEmptyContext Sign and Verify plans.
 /// // Act: dispatch sign and verify through &dyn ISignaturePort and poll both returned futures.

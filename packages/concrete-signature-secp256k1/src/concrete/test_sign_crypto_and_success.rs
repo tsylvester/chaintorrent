@@ -33,7 +33,7 @@ use crate::error::{
     build_secp256k1_error,
 };
 
-/// Covers: CR-03, LC-13, BRANCH-SIGN-INVALID-SCALAR-OR-KEY-COMMITMENT-MISMATCH
+/// Covers: CR-03@v2, LC-13, BRANCH-SIGN-INVALID-SCALAR-OR-KEY-COMMITMENT-MISMATCH@v2
 /// Contract: sign confines secp256k1 scalars at or above curve order n to InvalidSigningKeyScalar { actual_bytes: 32 } and refuses signing keys whose public_key_commitment matches none of the three canonical encodings (33/64/65B) with SigningKeyCommitmentMismatch, recovering SingleUseSigningMaterial by move.
 /// Arrange: curve-order scalar n (0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141) wrapped in SingleUseSigningMaterial and a valid scalar paired with a forged non-zero commitment.
 /// Act: call ISignaturePort::sign for both signing materials.
@@ -251,7 +251,7 @@ fn sign_refuses_invalid_scalar_and_key_commitment_mismatch() {
     );
 } // sign_refuses_invalid_scalar_and_key_commitment_mismatch
 
-/// Covers: CR-03, IW-07, LC-13, X33, BRANCH-SIGN-SUCCESS-PERSISTENT-AND-SINGLE-USE
+/// Covers: CR-03@v2, IW-07, LC-13, X33, BRANCH-SIGN-SUCCESS-PERSISTENT-AND-SINGLE-USE@v2
 /// Contract: sign succeeds across both Persistent and SingleUse custody, all three accepted secp256k1 message forms (ClaimVoucherNonEmptyContext, BaseChainExplicitContextIntent, BaseChainEip712DigestIntent), and all three canonical public-key commitment widths (33B compressed, 64B raw x||y, 65B uncompressed), emitting deterministic low-s 64-byte compact DigitalSignatureProduct.
 /// Arrange: Secp256k1Concrete, real k256 keypair with all three canonical CT-KEY-COMMIT-V1 commitments, and valid messages for ClaimVoucherNonEmptyContext, BaseChainExplicitContextIntent, and BaseChainEip712DigestIntent.
 /// Act: sign each message with both Persistent and SingleUse custody across the three canonical commitment widths.

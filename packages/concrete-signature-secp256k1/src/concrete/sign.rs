@@ -29,21 +29,18 @@ use super::crypto::{
     verify_signing_key_commitment_three_widths,
 };
 use super::interface::{InternalSignBoxedReturn, Secp256k1Concrete};
-use super::telemetry::{ConcreteElapsedTimer, emit_error_event, emit_sign_success_event};
 
 pub(super) struct FinalizeSignParams {
     pub(super) product_params: DigitalSignatureConstructorParams,
     pub(super) signing_material: SigningMaterialSlot,
     pub(super) commit_mode: SingleUseCommitMode,
     pub(super) stage_idempotency_key: StageIdempotencyKey,
-    pub(super) duration_micros: u128,
 }
 
 fn lift_sign_error(
     reason: Secp256k1SignReason,
     signing_material: SigningMaterialSlot,
     stage_idempotency_key: StageIdempotencyKey,
-    duration_micros: u128,
 ) -> Box<SignatureError> {
     let err = Secp256k1Error::new(Secp256k1ErrorParams {
         classification: Secp256k1ErrorClassification::Sign {
@@ -54,7 +51,6 @@ fn lift_sign_error(
     .into_signature_error(Secp256k1FamilyErrorParams {
         stage_idempotency_key: Some(stage_idempotency_key),
     });
-    emit_error_event(&err, duration_micros);
     Box::new(err)
 }
 
@@ -92,8 +88,6 @@ impl Secp256k1Concrete {
     pub(super) fn finalize_sign_output_and_commit(
         params: FinalizeSignParams,
     ) -> InternalSignBoxedReturn {
-        let layer_role = params.product_params.view.layer_role;
-        let context_policy = params.product_params.view.context_policy;
         let digital_signature = match DigitalSignatureProduct::try_new(params.product_params) {
             Ok(product) => product,
             Err(err) => {
@@ -101,7 +95,6 @@ impl Secp256k1Concrete {
                     Secp256k1SignReason::SignatureProduct(err),
                     params.signing_material,
                     params.stage_idempotency_key,
-                    params.duration_micros,
                 ));
             }
         };
@@ -122,16 +115,9 @@ impl Secp256k1Concrete {
             .into_signature_error(Secp256k1FamilyErrorParams {
                 stage_idempotency_key: Some(params.stage_idempotency_key),
             });
-            emit_error_event(&err, params.duration_micros);
             return Err(Box::new(err));
         }
 
-        emit_sign_success_event(
-            digital_signature.form_descriptor(),
-            layer_role,
-            context_policy,
-            params.duration_micros,
-        );
         Ok(digital_signature)
     }
 
@@ -140,7 +126,6 @@ impl Secp256k1Concrete {
         params: SignatureSignParams,
         payload: SignatureSignPayload,
     ) -> InternalSignBoxedReturn {
-        let timer = ConcreteElapsedTimer::start();
         let stage_key = payload.idempotency_key;
         let signing_material = payload.input.signing_material;
         let message = payload.input.message;
@@ -171,7 +156,6 @@ impl Secp256k1Concrete {
                         unconsumed_signing_material: signing_material.into_single_use(),
                     },
                 });
-            emit_error_event(&err, timer.elapsed_micros());
             return Err(Box::new(err));
         }
 
@@ -184,7 +168,6 @@ impl Secp256k1Concrete {
                     Secp256k1SignReason::SigningKeyReceipt(err),
                     signing_material,
                     stage_key,
-                    timer.elapsed_micros(),
                 ));
             }
         };
@@ -197,7 +180,6 @@ impl Secp256k1Concrete {
                     Secp256k1SignReason::MessageReceipt(err),
                     signing_material,
                     stage_key,
-                    timer.elapsed_micros(),
                 ));
             }
         };
@@ -205,12 +187,7 @@ impl Secp256k1Concrete {
         if let Err(reason) =
             self.check_sign_layer_and_context(message_view.layer_role, message_view.context_policy)
         {
-            return Err(lift_sign_error(
-                reason,
-                signing_material,
-                stage_key,
-                timer.elapsed_micros(),
-            ));
+            return Err(lift_sign_error(reason, signing_material, stage_key));
         }
 
         let declared_bounds = params.plan_params.declared_context_bounds();
@@ -223,7 +200,6 @@ impl Secp256k1Concrete {
                 },
                 signing_material,
                 stage_key,
-                timer.elapsed_micros(),
             ));
         }
         if params
@@ -234,7 +210,6 @@ impl Secp256k1Concrete {
                 Secp256k1SignReason::DisallowedSignerKeyCommitment,
                 signing_material,
                 stage_key,
-                timer.elapsed_micros(),
             ));
         }
 
@@ -243,24 +218,14 @@ impl Secp256k1Concrete {
         ) {
             Ok(key) => key,
             Err(reason) => {
-                return Err(lift_sign_error(
-                    reason,
-                    signing_material,
-                    stage_key,
-                    timer.elapsed_micros(),
-                ));
+                return Err(lift_sign_error(reason, signing_material, stage_key));
             }
         };
         if let Err(reason) = verify_signing_key_commitment_three_widths(
             &signing_key,
             &signing_key_view.public_key_commitment,
         ) {
-            return Err(lift_sign_error(
-                reason,
-                signing_material,
-                stage_key,
-                timer.elapsed_micros(),
-            ));
+            return Err(lift_sign_error(reason, signing_material, stage_key));
         }
 
         let Some(prehash) = derive_message_prehash(&message_view) else {
@@ -268,18 +233,12 @@ impl Secp256k1Concrete {
                 Secp256k1SignReason::DeterministicSigningRefused,
                 signing_material,
                 stage_key,
-                timer.elapsed_micros(),
             ));
         };
         let signature_bytes = match sign_prehash_slice_canonical_low_s(&signing_key, &prehash) {
             Ok(bytes) => bytes,
             Err(reason) => {
-                return Err(lift_sign_error(
-                    reason,
-                    signing_material,
-                    stage_key,
-                    timer.elapsed_micros(),
-                ));
+                return Err(lift_sign_error(reason, signing_material, stage_key));
             }
         };
         drop(signing_key);
@@ -300,7 +259,6 @@ impl Secp256k1Concrete {
             signing_material,
             commit_mode: SingleUseCommitMode::OutputEmission,
             stage_idempotency_key: stage_key,
-            duration_micros: timer.elapsed_micros(),
         })
     }
 }

@@ -34,7 +34,7 @@ use crate::error::{
     build_secp256k1_error,
 };
 
-/// Covers: CR-03, BRANCH-SIGN-PRE-EFFECT-SIGNING-PRODUCT-OR-CUSTODY-FAILURE
+/// Covers: CR-03@v2, BRANCH-SIGN-PRE-EFFECT-SIGNING-PRODUCT-OR-CUSTODY-FAILURE@v2
 /// Contract: pre-effect deterministic signing failure, DigitalSignatureProduct::try_new failure, and SingleUseSigningMaterial::commit failure map to PreEffectFailure with DeterministicSigningRefused, SignatureProduct (source preserved), and SingleUseCustody (source preserved) while recovering SingleUseSigningMaterial by move.
 /// Arrange: valid k256 SigningKey paired with a 31-byte prehash slice, an invalid DigitalSignatureConstructorParams (all-zero signature bytes), and a valid DigitalSignatureConstructorParams paired with refused SingleUseCommitMode::HolderAssistedGrantEmission.
 /// Act: invoke sign_prehash_slice_canonical_low_s with 31 bytes and finalize_sign_output_and_commit for product failure and custody commit failure.
@@ -182,7 +182,6 @@ fn sign_pre_effect_signing_product_and_custody_failures_recover_single_use() {
         )),
         commit_mode: SingleUseCommitMode::OutputEmission,
         stage_idempotency_key: stage_key,
-        duration_micros: 12,
     })
     .expect_err("all-zero signature bytes must fail product construction");
     let custody_err = Secp256k1Concrete::finalize_sign_output_and_commit(FinalizeSignParams {
@@ -205,7 +204,6 @@ fn sign_pre_effect_signing_product_and_custody_failures_recover_single_use() {
         )),
         commit_mode: SingleUseCommitMode::HolderAssistedGrantEmission,
         stage_idempotency_key: stage_key,
-        duration_micros: 14,
     })
     .expect_err("unscoped signing material must refuse HolderAssistedGrantEmission commit");
 

@@ -250,7 +250,7 @@ impl Error for Secp256k1SettingsError {}
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, X33, BRANCH-ADMIT-SECP256K1-SETTINGS-SUCCESS, BRANCH-ADMIT-SECP256K1-SETTINGS-CONFIGURATION-REFUSAL
+/// // Covers: CR-03@v2, X33, BRANCH-ADMIT-SECP256K1-SETTINGS-SUCCESS@v2, BRANCH-ADMIT-SECP256K1-SETTINGS-CONFIGURATION-REFUSAL@v2
 /// // Contract: admit_secp256k1_settings admits {} into Secp256k1Settings bound to SignatureIdentifier::Secp256k1 and SignatureCollaboratorSet::None, and surfaces Secp256k1SettingsError intact for non-object or extra-key JSON documents.
 /// // Arrange: fieldless AdmitSecp256k1SettingsDeps {} and AdmitSecp256k1SettingsParams {} alongside {}, false, and {"allow_recovery": true}.
 /// // Act: invoke admit_secp256k1_settings over each JSON document.
@@ -308,41 +308,8 @@ pub fn admit_secp256k1_settings(
                 member_identifier: SignatureIdentifier::Secp256k1,
                 collaborator_set: SignatureCollaboratorSet::None,
             };
-            tracing::debug!(
-                member_identifier = settings.member_identifier().name(),
-                collaborator_set = settings.collaborator_set().name(),
-                "admitted empty-object secp256k1 settings document"
-            );
             Ok(AdmitSecp256k1SettingsSuccessReturn { settings })
         }
-        Err(error) => {
-            match &error {
-                Secp256k1SettingsError::NonObjectDocument {
-                    member_identifier,
-                    actual_kind,
-                } => {
-                    tracing::warn!(
-                        member_identifier = member_identifier.name(),
-                        actual_kind = actual_kind.name(),
-                        disposition = "non_object_document",
-                        "refused non-object secp256k1 settings document"
-                    );
-                }
-                Secp256k1SettingsError::UnexpectedKeys {
-                    member_identifier,
-                    extra_key_count,
-                    reported_keys,
-                } => {
-                    tracing::warn!(
-                        member_identifier = member_identifier.name(),
-                        extra_key_count = extra_key_count.get(),
-                        reported_key_count = reported_keys.len(),
-                        disposition = "unexpected_keys",
-                        "refused secp256k1 settings document carrying extra keys"
-                    );
-                }
-            }
-            Err(error)
-        }
+        Err(error) => Err(error),
     }
 }

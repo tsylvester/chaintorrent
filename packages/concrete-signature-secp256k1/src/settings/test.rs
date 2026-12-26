@@ -25,7 +25,7 @@ use crate::settings::{
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-03, X33, BRANCH-NON-OBJECT-KIND-SPELLING
+/// Covers: CR-03@v2, X33, BRANCH-NON-OBJECT-KIND-SPELLING
 /// Contract: Secp256k1SettingsNonObjectKind::ALL enumerates Null, Bool, Number, String, and Array in strictly ascending Ord order and name(self) returns each variant's distinct lowercase snake-case spelling without representing Object.
 /// Arrange: Secp256k1SettingsNonObjectKind::ALL.
 /// Act: compare adjacent elements under Ord, collect into BTreeSet, and map name(self) across all variants.
@@ -62,7 +62,7 @@ fn non_object_kind_all_order_and_distinct_snake_case_spellings() {
     assert!(!unique_spellings.contains("object"));
 } // non_object_kind_all_order_and_distinct_snake_case_spellings
 
-/// Covers: CR-03, X33, BRANCH-DOCUMENT-ADMIT-EMPTY-OBJECT
+/// Covers: CR-03@v2, X33, BRANCH-DOCUMENT-ADMIT-EMPTY-OBJECT
 /// Contract: Secp256k1SettingsDocument::try_from admits an empty JSON object {} and yields the narrowed Secp256k1SettingsDocument.
 /// Arrange: empty JSON object {} produced directly and from the default invalidator baseline.
 /// Act: narrow both empty objects through Secp256k1SettingsDocument::try_from.
@@ -84,7 +84,7 @@ fn document_try_from_admits_only_empty_json_object() {
     assert_eq!(baseline_outcome, Ok(expected));
 } // document_try_from_admits_only_empty_json_object
 
-/// Covers: CR-03, X33, BRANCH-DOCUMENT-REFUSE-NON-OBJECT
+/// Covers: CR-03@v2, X33, BRANCH-DOCUMENT-REFUSE-NON-OBJECT
 /// Contract: Secp256k1SettingsDocument::try_from refuses Null, Bool, Number, String, and Array with NonObjectDocument naming SignatureIdentifier::Secp256k1 and the exact Secp256k1SettingsNonObjectKind without retaining raw JSON payload bytes.
 /// Arrange: five non-object JSON values constructed through invalidate_secp256k1_settings_document, including a secret sentinel string payload.
 /// Act: narrow each non-object JSON value via Secp256k1SettingsDocument::try_from.
@@ -164,7 +164,7 @@ fn document_try_from_refuses_every_non_object_json_kind_without_retaining_values
     }
 } // document_try_from_refuses_every_non_object_json_kind_without_retaining_values
 
-/// Covers: CR-03, X33, BRANCH-DOCUMENT-REFUSE-EXTRA-KEYS
+/// Covers: CR-03@v2, X33, BRANCH-DOCUMENT-REFUSE-EXTRA-KEYS
 /// Contract: Secp256k1SettingsDocument::try_from refuses non-empty JSON objects carrying forbidden capability keys with UnexpectedKeys holding NonZeroUsize count and ascending key names while discarding all JSON field values without descending into nested values.
 /// Arrange: JSON object carrying five forbidden keys (entropy, pubkey recovery, pq_key_commitment rotation, Chain_PQ migration, and signature-byte replay nullifier) with nested secret values.
 /// Act: narrow the non-empty object via Secp256k1SettingsDocument::try_from.
@@ -229,7 +229,7 @@ fn document_try_from_refuses_forbidden_extra_keys_and_discards_nested_values() {
     assert!(!debug_rendered.contains("SECRET_SIGNING_SCALAR_NEVER_LEAK"));
 } // document_try_from_refuses_forbidden_extra_keys_and_discards_nested_values
 
-/// Covers: CR-03, X33, BRANCH-DOCUMENT-REFUSE-EXTRA-KEYS
+/// Covers: CR-03@v2, X33, BRANCH-DOCUMENT-REFUSE-EXTRA-KEYS
 /// Contract: when a JSON object carries more than MAX_REPORTED_EXTRA_KEYS keys and keys whose multi-byte UTF-8 encodings straddle MAX_REPORTED_EXTRA_KEY_BYTES, Secp256k1SettingsDocument::try_from preserves exact extra_key_count, truncates each key at the largest valid UTF-8 character boundary not exceeding MAX_REPORTED_EXTRA_KEY_BYTES, and keeps only the MAX_REPORTED_EXTRA_KEYS lexicographically smallest bounded keys.
 /// Arrange: JSON object with 24 keys including 2-byte, 3-byte, and 4-byte UTF-8 keys straddling byte 128 inserted in descending order.
 /// Act: narrow the wide JSON object via Secp256k1SettingsDocument::try_from.
@@ -313,7 +313,7 @@ fn document_try_from_caps_reported_keys_and_truncates_multibyte_utf8_boundaries(
     }
 } // document_try_from_caps_reported_keys_and_truncates_multibyte_utf8_boundaries
 
-/// Covers: CR-03, X33, BRANCH-DOCUMENT-REFUSE-EXTRA-KEYS
+/// Covers: CR-03@v2, X33, BRANCH-DOCUMENT-REFUSE-EXTRA-KEYS
 /// Contract: when distinct top-level keys share an identical MAX_REPORTED_EXTRA_KEY_BYTES prefix, extra_key_count preserves the exact uncollapsed top-level key count while reported_keys deduplicates the bounded truncated prefix.
 /// Arrange: JSON object with two distinct keys sharing the same 128-byte ASCII prefix and distinct suffixes.
 /// Act: narrow the JSON object via Secp256k1SettingsDocument::try_from.
@@ -344,7 +344,7 @@ fn document_try_from_preserves_exact_key_count_when_truncated_prefixes_collide()
     );
 } // document_try_from_preserves_exact_key_count_when_truncated_prefixes_collide
 
-/// Covers: CR-03, X33, BRANCH-SETTINGS-IDENTITY-AND-COLLABORATOR-PROJECTION
+/// Covers: CR-03@v2, X33, BRANCH-SETTINGS-IDENTITY-AND-COLLABORATOR-PROJECTION
 /// Contract: Secp256k1Settings::member_identifier returns SignatureIdentifier::Secp256k1 and collaborator_set returns SignatureCollaboratorSet::None without runtime re-checking.
 /// Arrange: Secp256k1Settings produced by build_secp256k1_settings(Default::default()).
 /// Act: invoke member_identifier() and collaborator_set() on the settings value.
@@ -367,7 +367,7 @@ fn settings_projects_fixed_secp256k1_identifier_and_no_collaborators() {
     assert_ne!(collaborator_set, SignatureCollaboratorSet::RandomSource);
 } // settings_projects_fixed_secp256k1_identifier_and_no_collaborators
 
-/// Covers: CR-03, X33, BRANCH-ADMIT-SECP256K1-SETTINGS-SUCCESS, BRANCH-SETTINGS-IDENTITY-AND-COLLABORATOR-PROJECTION
+/// Covers: CR-03@v2, X33, BRANCH-ADMIT-SECP256K1-SETTINGS-SUCCESS@v2, BRANCH-SETTINGS-IDENTITY-AND-COLLABORATOR-PROJECTION
 /// Contract: admit_secp256k1_settings admits an empty JSON object {}, conforms to AdmitSecp256k1SettingsFn, and returns AdmitSecp256k1SettingsSuccessReturn holding Secp256k1Settings bound to SignatureIdentifier::Secp256k1 and SignatureCollaboratorSet::None.
 /// Arrange: built deps, built params, AdmitSecp256k1SettingsFn pointers for production and mock functions, and empty JSON object {}.
 /// Act: invoke admit_secp256k1_settings and mock_admit_secp256k1_settings over {}.
@@ -402,7 +402,7 @@ fn admit_secp256k1_settings_admits_empty_json_object_and_matches_fn_signature() 
     );
 } // admit_secp256k1_settings_admits_empty_json_object_and_matches_fn_signature
 
-/// Covers: CR-03, X33, BRANCH-ADMIT-SECP256K1-SETTINGS-CONFIGURATION-REFUSAL
+/// Covers: CR-03@v2, X33, BRANCH-ADMIT-SECP256K1-SETTINGS-CONFIGURATION-REFUSAL@v2
 /// Contract: when Secp256k1SettingsDocument::try_from refuses a non-object or non-empty JSON object, admit_secp256k1_settings surfaces the intact Secp256k1SettingsError unchanged.
 /// Arrange: built deps and params alongside a non-object JSON array and a forbidden-key JSON object.
 /// Act: invoke admit_secp256k1_settings and Secp256k1SettingsDocument::try_from on each invalid document.
@@ -454,7 +454,7 @@ fn admit_secp256k1_settings_surfaces_configuration_refusal_unchanged() {
     }
 } // admit_secp256k1_settings_surfaces_configuration_refusal_unchanged
 
-/// Covers: CR-03, X33, BRANCH-DOCUMENT-REFUSE-NON-OBJECT, BRANCH-DOCUMENT-REFUSE-EXTRA-KEYS, BRANCH-ADMIT-SECP256K1-SETTINGS-CONFIGURATION-REFUSAL
+/// Covers: CR-03@v2, X33, BRANCH-DOCUMENT-REFUSE-NON-OBJECT, BRANCH-DOCUMENT-REFUSE-EXTRA-KEYS, BRANCH-ADMIT-SECP256K1-SETTINGS-CONFIGURATION-REFUSAL@v2
 /// Contract: persisted Secp256k1SettingsFuzzRegressionCase fixtures replayed ahead of deterministic seeded arb_malformed_secp256k1_settings samples are all refused identically by admit_secp256k1_settings and Secp256k1SettingsDocument::try_from within diagnostic bounds.
 /// Arrange: persisted fuzz regression fixtures and a ChaCha-seeded TestRunner drawing 128 samples from arb_malformed_secp256k1_settings().
 /// Act: replay persisted regression fixtures first, then evaluate both admit_secp256k1_settings and Secp256k1SettingsDocument::try_from over all 128 seeded malformed documents.

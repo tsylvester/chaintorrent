@@ -39,7 +39,7 @@ use crate::error::{
     build_secp256k1_error,
 };
 
-/// Covers: CR-03, IW-07, LC-13, X33, BRANCH-VERIFY-INVALID-SIGNATURE-HIGH-S-OR-CRYPTO-REJECTED, BRANCH-VERIFY-RECEIPT-FORM-REFUSED
+/// Covers: CR-03@v2, IW-07, LC-13, X33, BRANCH-VERIFY-INVALID-SIGNATURE-HIGH-S-OR-CRYPTO-REJECTED@v2, BRANCH-VERIFY-RECEIPT-FORM-REFUSED@v2
 /// Contract: cross-domain, truncated-context, replay-nonce (IntentNonce and VoucherNonce), cross-layer, and X33 PqAnchorRotationAndMigration substitutions are rejected fail-closed.
 /// Arrange: valid signed BaseChainExplicitContextIntent (context "chaintorrent.base.v1", counter 10) and ClaimVoucherNonEmptyContext (context "chaintorrent.voucher.v1", nonce 5), plus substituted messages changing domain_context, truncating context, bumping IntentNonce/VoucherNonce, swapping layer role, and a PqAnchorRotationAndMigration verify call.
 /// Act: verify each substituted message against the original signature and attempt PqAnchorRotationAndMigration verification.

@@ -32,7 +32,7 @@ use crate::error::{
     build_secp256k1_error,
 };
 
-/// Covers: CR-03, X33, BRANCH-SIGN-PQ-ROTATION-OR-DISALLOWED-LAYER-CONTEXT
+/// Covers: CR-03@v2, X33, BRANCH-SIGN-PQ-ROTATION-OR-DISALLOWED-LAYER-CONTEXT@v2
 /// Contract: runtime defense-in-depth refuses PqAnchorRotationAndMigration with PqRotationAndMigrationAuthorityDenied and any other disallowed (layer_role, context_policy) pair with DisallowedLayerOrContextPolicy.
 /// Arrange: Secp256k1Concrete and layer/context pairs for PqAnchorRotationAndMigration, ChainPqNativeIntent, and ClaimVoucherAttestation with EmptyExternalStandard.
 /// Act: evaluate check_sign_layer_and_context on each disallowed pair and on admitted Base/voucher pairs.
@@ -89,7 +89,7 @@ fn sign_runtime_defense_in_depth_refuses_pq_rotation_and_disallowed_layer_contex
     assert_eq!(voucher_ok, Ok(()));
 } // sign_runtime_defense_in_depth_refuses_pq_rotation_and_disallowed_layer_context
 
-/// Covers: CR-03, BRANCH-SIGN-CONTEXT-OUTSIDE-BOUNDS-OR-DISALLOWED-COMMITMENT
+/// Covers: CR-03@v2, BRANCH-SIGN-CONTEXT-OUTSIDE-BOUNDS-OR-DISALLOWED-COMMITMENT@v2
 /// Contract: sign refuses domain_context outside declared_context_bounds with DomainContextOutsideDeclaredBounds and refuses signing keys whose commitment lies in disallowed_component_commitments with DisallowedSignerKeyCommitment, preserving SingleUseSigningMaterial by move.
 /// Arrange: Secp256k1Concrete, keypair, narrow 8..=16 declared_context_bounds plan with 4-byte domain_context, and a second plan excluding the keypair's compressed commitment.
 /// Act: invoke ISignaturePort::sign for both plans with SingleUseSigningMaterial.

@@ -26,12 +26,10 @@ use super::crypto::{
     verify_signature_canonical_low_s,
 };
 use super::interface::{InternalVerifyBoxedReturn, Secp256k1Concrete};
-use super::telemetry::{ConcreteElapsedTimer, emit_error_event, emit_verify_success_event};
 
 fn lift_verify_error(
     reason: Secp256k1VerifyReason,
     stage_idempotency_key: StageIdempotencyKey,
-    duration_micros: u128,
 ) -> Box<SignatureError> {
     let err = Secp256k1Error::new(Secp256k1ErrorParams {
         classification: Secp256k1ErrorClassification::Verify { reason },
@@ -39,7 +37,6 @@ fn lift_verify_error(
     .into_signature_error(Secp256k1FamilyErrorParams {
         stage_idempotency_key: Some(stage_idempotency_key),
     });
-    emit_error_event(&err, duration_micros);
     Box::new(err)
 }
 
@@ -86,29 +83,14 @@ impl Secp256k1Concrete {
     pub(super) fn finalize_verify_receipt(
         product_params: SignatureVerificationConstructorParams,
         stage_idempotency_key: StageIdempotencyKey,
-        duration_micros: u128,
     ) -> InternalVerifyBoxedReturn {
-        let layer_role = product_params.view.layer_role;
-        let context_policy = product_params.view.context_policy;
-        let replay_binding_kind = product_params.view.replay_binding.kind();
-        let receipt = match SignatureVerificationProduct::try_new(product_params) {
-            Ok(product) => product,
-            Err(err) => {
-                return Err(lift_verify_error(
-                    Secp256k1VerifyReason::VerificationProduct(err),
-                    stage_idempotency_key,
-                    duration_micros,
-                ));
-            }
-        };
-        emit_verify_success_event(
-            receipt.form_descriptor(),
-            layer_role,
-            context_policy,
-            replay_binding_kind,
-            duration_micros,
-        );
-        Ok(receipt)
+        match SignatureVerificationProduct::try_new(product_params) {
+            Ok(product) => Ok(product),
+            Err(err) => Err(lift_verify_error(
+                Secp256k1VerifyReason::VerificationProduct(err),
+                stage_idempotency_key,
+            )),
+        }
     }
 
     pub(super) fn execute_verify(
@@ -116,7 +98,6 @@ impl Secp256k1Concrete {
         params: SignatureVerifyParams,
         payload: SignatureVerifyPayload,
     ) -> InternalVerifyBoxedReturn {
-        let timer = ConcreteElapsedTimer::start();
         let stage_key = payload.idempotency_key;
         let verifying_key_product = payload.input.verifying_key;
         let message = payload.input.message;
@@ -146,7 +127,6 @@ impl Secp256k1Concrete {
                     stage_idempotency_key: Some(stage_key),
                     operation: Secp256k1ReceiptRefusalOperation::Verify,
                 });
-            emit_error_event(&err, timer.elapsed_micros());
             return Err(Box::new(err));
         }
 
@@ -159,7 +139,6 @@ impl Secp256k1Concrete {
                     return Err(lift_verify_error(
                         Secp256k1VerifyReason::VerifyingKeyReceipt(err),
                         stage_key,
-                        timer.elapsed_micros(),
                     ));
                 }
             };
@@ -171,7 +150,6 @@ impl Secp256k1Concrete {
                 return Err(lift_verify_error(
                     Secp256k1VerifyReason::MessageReceipt(err),
                     stage_key,
-                    timer.elapsed_micros(),
                 ));
             }
         };
@@ -183,13 +161,12 @@ impl Secp256k1Concrete {
                 return Err(lift_verify_error(
                     Secp256k1VerifyReason::DigitalSignatureReceipt(err),
                     stage_key,
-                    timer.elapsed_micros(),
                 ));
             }
         };
 
         if let Err(reason) = self.check_verify_layer_and_context(&message_view, &signature_view) {
-            return Err(lift_verify_error(reason, stage_key, timer.elapsed_micros()));
+            return Err(lift_verify_error(reason, stage_key));
         }
 
         let declared_bounds = params.plan_params.declared_context_bounds();
@@ -201,7 +178,6 @@ impl Secp256k1Concrete {
                     actual_bytes: actual_context_bytes,
                 },
                 stage_key,
-                timer.elapsed_micros(),
             ));
         }
         if params
@@ -214,7 +190,6 @@ impl Secp256k1Concrete {
             return Err(lift_verify_error(
                 Secp256k1VerifyReason::DisallowedSignerKeyCommitment,
                 stage_key,
-                timer.elapsed_micros(),
             ));
         }
         if !ct_eq_bytes64(
@@ -224,7 +199,6 @@ impl Secp256k1Concrete {
             return Err(lift_verify_error(
                 Secp256k1VerifyReason::SignerKeyCommitmentMismatch,
                 stage_key,
-                timer.elapsed_micros(),
             ));
         }
         if signature_view.layer_role != message_view.layer_role
@@ -238,7 +212,6 @@ impl Secp256k1Concrete {
                     signature_context_policy: signature_view.context_policy,
                 },
                 stage_key,
-                timer.elapsed_micros(),
             ));
         }
 
@@ -246,7 +219,7 @@ impl Secp256k1Concrete {
             match decode_secp256k1_verifying_key(&verifying_key_view.public_key_bytes) {
                 Ok(key) => key,
                 Err(reason) => {
-                    return Err(lift_verify_error(reason, stage_key, timer.elapsed_micros()));
+                    return Err(lift_verify_error(reason, stage_key));
                 }
             };
         let Some(computed_commitment) =
@@ -257,14 +230,12 @@ impl Secp256k1Concrete {
                     actual_bytes: verifying_key_view.public_key_bytes.len(),
                 },
                 stage_key,
-                timer.elapsed_micros(),
             ));
         };
         if !ct_eq_bytes64(&verifying_key_view.key_commitment, &computed_commitment) {
             return Err(lift_verify_error(
                 Secp256k1VerifyReason::VerifyingKeyCommitmentMismatch,
                 stage_key,
-                timer.elapsed_micros(),
             ));
         }
 
@@ -272,7 +243,6 @@ impl Secp256k1Concrete {
             return Err(lift_verify_error(
                 Secp256k1VerifyReason::VerificationRejected,
                 stage_key,
-                timer.elapsed_micros(),
             ));
         };
         if let Err(reason) = verify_signature_canonical_low_s(
@@ -280,7 +250,7 @@ impl Secp256k1Concrete {
             &prehash,
             &signature_view.signature_bytes,
         ) {
-            return Err(lift_verify_error(reason, stage_key, timer.elapsed_micros()));
+            return Err(lift_verify_error(reason, stage_key));
         }
 
         let product_params = SignatureVerificationConstructorParams {
@@ -293,6 +263,6 @@ impl Secp256k1Concrete {
                 replay_binding: message_view.replay_binding,
             },
         };
-        Self::finalize_verify_receipt(product_params, stage_key, timer.elapsed_micros())
+        Self::finalize_verify_receipt(product_params, stage_key)
     }
 }

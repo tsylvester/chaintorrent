@@ -39,7 +39,7 @@ use crate::error::{
     build_secp256k1_error,
 };
 
-/// Covers: CR-03, IW-07, LC-13, X33, BRANCH-VERIFY-RECEIPT-FORM-REFUSED
+/// Covers: CR-03@v2, IW-07, LC-13, X33, BRANCH-VERIFY-RECEIPT-FORM-REFUSED@v2
 /// Contract: pre-decode accept_signature_forms refusal on Verify rejects unaccepted verifying-key or digital-signature forms ahead of decoding, returning whole SignatureError ValueRefusal ReceiptFormRefusal with member_source None and has_unconsumed_signing_material false.
 /// Arrange: Secp256k1Concrete, BaseChainExplicitContextIntent Verify plan, an Ed25519 VerifyingKeyProduct, and an Ed25519 DigitalSignatureProduct paired with a valid Secp256k1 VerifyingKeyProduct.
 /// Act: invoke ISignaturePort::verify for both unaccepted slot combinations.
@@ -165,7 +165,7 @@ fn verify_refuses_unaccepted_receipt_forms_ahead_of_decode() {
     }
 } // verify_refuses_unaccepted_receipt_forms_ahead_of_decode
 
-/// Covers: CR-03, X33, BRANCH-VERIFY-RECEIPT-DECODE-FAILED
+/// Covers: CR-03@v2, X33, BRANCH-VERIFY-RECEIPT-DECODE-FAILED@v2
 /// Contract: post-acceptance decode_receipt failures on VerifyingKeyProduct, SignatureMessageProduct, or DigitalSignatureProduct wrap SignatureDeclarationError into Secp256k1VerifyReason::{VerifyingKeyReceipt, MessageReceipt, DigitalSignatureReceipt} with Error::source preserved.
 /// Arrange: malformed Secp256k1 verifying key, message, and digital signature products constructed via signature-port invalidators alongside valid counterparts.
 /// Act: invoke ISignaturePort::verify with each single malformed product in turn.
@@ -353,7 +353,7 @@ fn verify_wraps_verifying_key_message_and_signature_receipt_decode_failures() {
     }
 } // verify_wraps_verifying_key_message_and_signature_receipt_decode_failures
 
-/// Covers: CR-03, X33, BRANCH-VERIFY-PQ-ROTATION-OR-DISALLOWED-LAYER-CONTEXT
+/// Covers: CR-03@v2, X33, BRANCH-VERIFY-PQ-ROTATION-OR-DISALLOWED-LAYER-CONTEXT@v2
 /// Contract: runtime defense-in-depth on verify refuses PqAnchorRotationAndMigration on either message_view or signature_view with PqRotationAndMigrationAuthorityDenied and any other disallowed layer/context with DisallowedLayerOrContextPolicy.
 /// Arrange: Secp256k1Concrete and decoded message/signature views carrying PqAnchorRotationAndMigration, HandshakeAndContent, and disallowed EmptyExternalStandard on ClaimVoucherAttestation.
 /// Act: call check_verify_layer_and_context on each disallowed combination.

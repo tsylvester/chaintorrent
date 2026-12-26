@@ -128,7 +128,6 @@ mod interface;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
 mod sign;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -151,21 +150,18 @@ mod test_verify_crypto_and_success;
 mod test_verify_validation_refusals;
 mod verify;
 
-use signature_port::declaration::{SignatureMemberDeclaration, SignatureOperationKind};
+use signature_port::declaration::SignatureMemberDeclaration;
 use signature_port::port::{
     ISignaturePort, SignatureSignFuture, SignatureSignParams, SignatureSignPayload,
     SignatureVerifyFuture, SignatureVerifyParams, SignatureVerifyPayload,
 };
-use tracing::Instrument;
 
-use crate::declaration::{SECP256K1_MEMBER_IDENTIFIER, Secp256k1Declaration};
+use crate::declaration::Secp256k1Declaration;
 use crate::settings::Secp256k1Settings;
-
-use self::telemetry::encode_lower_hex;
 
 pub use self::interface::{
     SECP256K1_ADMITTED_SIGNATURE_TRAILER_BYTES, SECP256K1_CONTEXT_DIGEST_DOMAIN_TAG,
-    SECP256K1_TRACING_TARGET, Secp256k1Concrete, Secp256k1ConcreteParams,
+    Secp256k1Concrete, Secp256k1ConcreteParams,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
@@ -207,20 +203,7 @@ impl ISignaturePort for Secp256k1Concrete {
         params: SignatureSignParams,
         payload: SignatureSignPayload,
     ) -> SignatureSignFuture<'a> {
-        let run_key_hex = encode_lower_hex(payload.idempotency_key.correlation_id());
-        let stage_id_hex = encode_lower_hex(payload.idempotency_key.stage_identity_digest());
-        let span = tracing::info_span!(
-            target: SECP256K1_TRACING_TARGET,
-            "concrete_signature_secp256k1",
-            run_key = run_key_hex.as_str(),
-            stage_id = stage_id_hex.as_str(),
-            member_identifier = SECP256K1_MEMBER_IDENTIFIER.name(),
-            operation = SignatureOperationKind::Sign.name(),
-        );
-        Box::pin(
-            async move { self.execute_sign(params, payload).map_err(|boxed| *boxed) }
-                .instrument(span),
-        )
+        Box::pin(async move { self.execute_sign(params, payload).map_err(|boxed| *boxed) })
     }
 
     fn verify<'a>(
@@ -228,19 +211,6 @@ impl ISignaturePort for Secp256k1Concrete {
         params: SignatureVerifyParams,
         payload: SignatureVerifyPayload,
     ) -> SignatureVerifyFuture<'a> {
-        let run_key_hex = encode_lower_hex(payload.idempotency_key.correlation_id());
-        let stage_id_hex = encode_lower_hex(payload.idempotency_key.stage_identity_digest());
-        let span = tracing::info_span!(
-            target: SECP256K1_TRACING_TARGET,
-            "concrete_signature_secp256k1",
-            run_key = run_key_hex.as_str(),
-            stage_id = stage_id_hex.as_str(),
-            member_identifier = SECP256K1_MEMBER_IDENTIFIER.name(),
-            operation = SignatureOperationKind::Verify.name(),
-        );
-        Box::pin(
-            async move { self.execute_verify(params, payload).map_err(|boxed| *boxed) }
-                .instrument(span),
-        )
+        Box::pin(async move { self.execute_verify(params, payload).map_err(|boxed| *boxed) })
     }
 }
