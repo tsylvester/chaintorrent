@@ -34,6 +34,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-discovery-local"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "clock-port",
+ "discovery-port",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "telemetry-capture",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "adapter-entropy-os"
 version = "0.1.0"
 dependencies = [

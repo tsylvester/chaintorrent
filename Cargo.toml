@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "packages/adapter-at-rest-cipher-aes-gcm",
     "packages/adapter-clock-os",
+    "packages/adapter-discovery-local",
     "packages/adapter-entropy-os",
     "packages/adapter-filesystem-os",
     "packages/adapter-idempotency-store-redb",
