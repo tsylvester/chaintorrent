@@ -6,8 +6,8 @@
 //! It preserves inner family errors (`EntropyError` from [`entropy_port::error`] and `ClockError` from [`clock_port::error`]) and upstream validation/custody errors unchanged via `std::error::Error::source` and typed borrow inspectors, carries unconsumed secret and move-only single-use custody wrappers inside `AtRestRecoverableInput` from [`at_rest_cipher_port::declaration`] on pre-effect `ValueRefusal` and `PreEffectFailure` dispositions so raw secret bytes never enter diagnostics or data-only outcome records (`CR-07`, [`boundary_wrappers::idempotency_primitives`]), scrubs unextracted wrappers in place on drop via [`boundary_wrappers::secret_wrapper`] and [`boundary_wrappers::single_use_wrapper`], and converts infallibly into `AtRestCipherError` from [`at_rest_cipher_port::error`] while preserving both by-move wrapper recovery and reference-downcast member-error recovery.
 //!
 //! Requirements:
-//! - `CR-07`
-//! - `IW-05`
+//! - `CR-07@v3`
+//! - `IW-05@v3`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across any closed enum's variants, zero numeric error codes, and zero production `Default` impls):
 //! - Closed failure-kind identifier `Aes256GcmAtRestErrorKind` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), exposing `ALL: [Self; 19]` in strictly ascending declaration and `Ord` order and total lowercase snake-case `const fn name(self) -> &'static str` across:

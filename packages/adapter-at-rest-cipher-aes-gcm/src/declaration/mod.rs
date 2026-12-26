@@ -5,8 +5,8 @@
 //! This adapter declaration folder binds an admitted holder-scoped `Aes256GcmAtRestSettings` from [`crate::settings`] to its family port's `AtRestCipherDeclaration` (`AtRestCipherIdentifier::Aes256Gcm`, `AtRestCipherSuiteIdentifier::Aes256Gcm96Nonce128Tag`), enforces unconditional refusal of `SecretCustodyClass::MemoryOnly` secrets (`CR-07`) and `DeviceCustodyRole::Reader` / `PairwiseReaderSync` role confinement (`IW-05`), and declares the adapter's fixed least-authority inner `entropy-port` (`EntropyIdentifier::Os`) and `clock-port` (`ClockIdentifier::OsClock`) selections for pre-run DAG fold validation without leaking any vendor or runtime types (`aes-gcm`, `tokio`, `zeroize`).
 //!
 //! Requirements:
-//! - `CR-07`
-//! - `IW-05`
+//! - `CR-07@v3`
+//! - `IW-05@v3`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across any closed enum's variants and zero production `Default` impls):
 //! - Declared inner-selection and least-authority bound constants:
