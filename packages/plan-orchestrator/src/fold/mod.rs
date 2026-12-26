@@ -122,13 +122,12 @@
 //!   - `MAX_FOLD_STAGES: usize = MAX_PLAN_STAGES` (`128`, matching [`crate::plan_intake`] so every admitted plan fits within the topological fold).
 //!   - `MAX_FOLD_EDGES: usize = MAX_PLAN_EDGES` (`512`, matching [`crate::plan_intake`] so every admitted product-flow edge fits within DAG traversal and reachability closure).
 //!   - `MAX_CUSTODY_SLOTS_PER_STAGE: usize = 64` (bounds per-stage single-use and secret slot-form declarations in `StageSlotCustodyBindings` in parity with `MAX_STAGE_PARAMETER_ENTRIES` from [`crate::plan_intake`]).
-//!   - `MAX_INNER_CHAIN_EXPECTATION_ITEMS: usize = 32` (bounds each capability-expectation `BTreeSet` in `StageInnerChainExpectation` while exceeding the cardinality of `VerifierForm`, `ContentTermsFormDescriptor`, and `PaymentAssetIdFormDescriptor`).
 //! - Closed-set identifiers (each deriving `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, omitting `Default`, declaring `ALL` in strictly ascending `Ord` order, and declaring total lowercase snake-case `const fn name(self) -> &'static str`):
 //!   - `StageCrashRepetitionRequirement` (`ALL: [Self; 2] = [Self::IdempotentOrDeduplicated, Self::RequiresExplicitPlanAdmission]`; spellings `"idempotent_or_deduplicated"`, `"requires_explicit_plan_admission"`): classifies whether a stage's upstream member declaration and operation execute idempotently/deduplicated or require explicit plan-level crash-repetition admission.
 //!   - `StageRefusalPosture` (`ALL: [Self; 3] = [Self::NeverAfterAdmission, Self::PreEffectOnly, Self::MayFollowOwnEffect]`; spellings `"never_after_admission"`, `"pre_effect_only"`, `"may_follow_own_effect"`): encodes post-admission refusal capability and own-effect timing so the contradictory `refusal_can_follow_own_effect && !can_raise_post_admission_refusal` state is unrepresentable in infallible `StageEffectProfile::irreversible` construction, exposing `const fn can_raise_post_admission_refusal(self) -> bool` and `const fn refusal_can_follow_own_effect(self) -> bool`.
 //!   - `FoldCheckPhase` (`ALL: [Self; 7]`: `DagStructure`, `DeclarationCoverage`, `InnerServiceExpectation`, `FamilyAcceptance`, `CompatibilitySuite`, `CustodyAndRepetition`, `FinalityOrdering`; canonical lowercase snake-case spellings): closed fold-phase identifier classifying each pre-construction verification step without formatting `Debug` text.
 //! - Secret-free uniquely owned primitive validation error `FoldPrimitiveError` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error` with `source` returning `None`, `Send + Sync + 'static`, zero `Arc`/`Rc`, omitting `Default`):
-//!   - `CustodySlotsExceedMaximum { actual_count: usize, max_count: usize }`, `InnerChainExpectationItemsExceedMaximum { actual_count: usize, max_count: usize }`, `InvalidQuorumEndpointFloor { requested_endpoints: u8, min_required: u8 }`, `InvalidIrreversibleFinalityProfile`, and `InvalidRefusalFollowsOwnEffectProfile`.
+//!   - `CustodySlotsExceedMaximum { actual_count: usize, max_count: usize }`, `InvalidQuorumEndpointFloor { requested_endpoints: u8, min_required: u8 }`, `InvalidIrreversibleFinalityProfile`, and `InvalidRefusalFollowsOwnEffectProfile`.
 //! - Named collection aliases (eliminating nested generics in public signatures):
 //!   - `SingleUseSlotFormMap = BTreeMap<SlotName, SingleUseFormDescriptor>`, `SecretSlotFormMap = BTreeMap<SlotName, SecretFormDescriptor>`, `StageFoldSpecMap = BTreeMap<StageId, StageFoldSpec>`, `FoldedStageMap = BTreeMap<StageId, FoldedStage>`, `SingleUseConsumerMap = BTreeMap<SingleUseSlotOrigin, SingleUseConsumerBinding>`, and `StageDownstreamMap = BTreeMap<StageId, BTreeSet<StageId>>`.
 //! - Saga wiring, authoritative effect profile, inner chain expectation, and slot custody value objects (omitting `Default` in production):
@@ -138,7 +137,7 @@
 //!     - Exposes `const fn performs_irreversible_effect(self) -> bool`, `const fn finality_mode(self) -> Option<StageFinalityMode>`, `const fn can_raise_post_admission_refusal(self) -> bool`, `const fn refusal_can_follow_own_effect(self) -> bool`, and `const fn crash_repetition(self) -> StageCrashRepetitionRequirement`.
 //!     - Rationale: `fold_plan` derives every stage's `StageEffectProfile` authoritatively from `DeclarationCollectionEnvelope`, `StageAcceptanceInput`, and `FoldedStageOutputForms` rather than trusting caller-supplied effect flags, ensuring no plan document can downgrade an irreversible stage's finality or crash-repetition obligations.
 //!   - `ExpectedHashCardChainPolicy` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `{ pub hash_card_form: DeploymentHashCardFormDescriptor, pub is_priced: bool }`) and `StageInnerChainExpectation` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; private validated `target_chain: ChainIdentifier`, `expected_verifier_forms: BTreeSet<VerifierForm>`, `expected_content_terms_forms: BTreeSet<ContentTermsFormDescriptor>`, `expected_payment_asset_forms: BTreeSet<PaymentAssetIdFormDescriptor>`, `expected_hash_card_policy: Option<ExpectedHashCardChainPolicy>`, `expected_tls_profile_form: Option<TlsProfileDescriptorFormDescriptor>`, `minimum_quorum_endpoints: Option<u8>`, `expected_deployment_id_form: Option<DeploymentIdFormDescriptor>`):
-//!     - Constructed via `StageInnerChainExpectation::try_new(params: StageInnerChainExpectationParams) -> StageInnerChainExpectationReturn` (`Result<StageInnerChainExpectation, FoldPrimitiveError>`) enforcing every `BTreeSet` cardinality `<= MAX_INNER_CHAIN_EXPECTATION_ITEMS` (`32`) and `minimum_quorum_endpoints >= MIN_QUORUM_ENDPOINT_COUNT` (`3` from [`chain_port::declaration`]) when `Some`, exposing read-only accessors for every field.
+//!     - Constructed via `StageInnerChainExpectation::try_new(params: StageInnerChainExpectationParams) -> StageInnerChainExpectationReturn` (`Result<StageInnerChainExpectation, FoldPrimitiveError>`) enforcing `minimum_quorum_endpoints >= MIN_QUORUM_ENDPOINT_COUNT` (`3` from [`chain_port::declaration`]) when `Some` (each capability `BTreeSet` is bounded by the closed-enum cardinality of `VerifierForm`, `ContentTermsFormDescriptor`, or `PaymentAssetIdFormDescriptor`), exposing read-only accessors for every field.
 //!   - `StageSlotCustodyBindings` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; private validated `produced_single_use_slots: SingleUseSlotFormMap`, `expected_single_use_input_slots: SingleUseSlotFormMap`, `produced_secret_slots: SecretSlotFormMap`, `expected_secret_input_slots: SecretSlotFormMap`):
 //!     - Constructed via `StageSlotCustodyBindings::try_new(params: StageSlotCustodyBindingsParams) -> StageSlotCustodyBindingsReturn` (`Result<StageSlotCustodyBindings, FoldPrimitiveError>`) enforcing each map's `.len() <= MAX_CUSTODY_SLOTS_PER_STAGE` (`64`), or infallibly via `StageSlotCustodyBindings::empty(params: EmptyStageSlotCustodyBindingsParams) -> Self` (`EmptyStageSlotCustodyBindingsParams {}`, zero runtime checks).
 //!     - Exposes `produced_single_use_slots`, `expected_single_use_input_slots`, `produced_secret_slots`, and `expected_secret_input_slots`.
@@ -235,15 +234,11 @@
 //!   Outcome: returns `Ok(StageEffectProfile)`, `StageEffectProfile`, or the stored boolean, `Option<StageFinalityMode>`, and `StageCrashRepetitionRequirement` fields.
 //!
 //! Branches (`StageInnerChainExpectation::try_new` and accessors):
-//! - `BRANCH-INNER-CHAIN-EXP-SET-EXCEEDS-MAX`: Condition: `params.expected_verifier_forms.len()`, `params.expected_content_terms_forms.len()`, or `params.expected_payment_asset_forms.len()` (checked in declared field order) exceeds `MAX_INNER_CHAIN_EXPECTATION_ITEMS` (`32`).
-//!   Decision: refuses oversized capability-expectation `BTreeSet` fail-closed ahead of fold evaluation.
-//!   Dependency: none.
-//!   Outcome: returns `Err(FoldPrimitiveError::InnerChainExpectationItemsExceedMaximum { actual_count, max_count: MAX_INNER_CHAIN_EXPECTATION_ITEMS })`.
-//! - `BRANCH-INNER-CHAIN-EXP-QUORUM-BELOW-MIN`: Condition: capability sets are within bounds and `params.minimum_quorum_endpoints` is `Some(requested)` with `requested < MIN_QUORUM_ENDPOINT_COUNT` (`3` from [`chain_port::declaration`]).
+//! - `BRANCH-INNER-CHAIN-EXP-QUORUM-BELOW-MIN`: Condition: `params.minimum_quorum_endpoints` is `Some(requested)` with `requested < MIN_QUORUM_ENDPOINT_COUNT` (`3` from [`chain_port::declaration`]).
 //!   Decision: refuses sub-quorum endpoint floors that weaken `2`-of-`3` read-censorship tolerance.
 //!   Dependency: none.
 //!   Outcome: returns `Err(FoldPrimitiveError::InvalidQuorumEndpointFloor { requested_endpoints: requested, min_required: MIN_QUORUM_ENDPOINT_COUNT })`.
-//! - `BRANCH-INNER-CHAIN-EXP-VALID-AND-ACCESSORS`: Condition: all sets lie within `0..=MAX_INNER_CHAIN_EXPECTATION_ITEMS` and `minimum_quorum_endpoints` is `None` or `>= MIN_QUORUM_ENDPOINT_COUNT`, or an admitted `StageInnerChainExpectation` is inspected via its getters.
+//! - `BRANCH-INNER-CHAIN-EXP-VALID-AND-ACCESSORS`: Condition: `params.minimum_quorum_endpoints` is `None` or `Some(requested)` with `requested >= MIN_QUORUM_ENDPOINT_COUNT`, or an admitted `StageInnerChainExpectation` is inspected via its getters.
 //!   Decision: stores validated expectation fields privately and returns copy or shared-reference getters.
 //!   Dependency: none.
 //!   Outcome: returns `Ok(StageInnerChainExpectation)` or each stored expectation field.
@@ -346,3 +341,219 @@
 //!   Decision: seals `topological_stage_order`, `compensable_stage_order`, `reverse_compensable_stage_order`, `deepest_first_construction_order` (from `params.declaration_envelope`), `stages`, `edges`, `single_use_consumers`, and checked `FoldedFinalitySummary` counts inside `FoldedPlan` with zero telemetry reporting.
 //!   Dependency: `DeclarationCollectionEnvelope::deepest_first_construction_order`, `AdmittedPlanDocument::{plan_name, schema_version, compatibility_suite, edges}`, and `usize::checked_add`.
 //!   Outcome: returns `Ok(FoldedPlan)` ready for post-fold bottom-up member construction and flat topological execution in `plan-orchestrator/saga_runner`.
+
+mod compatibility_suite;
+mod dag_check;
+mod effect_profile;
+mod effect_profile_tail;
+mod family_acceptance;
+mod family_acceptance_a_e;
+mod family_acceptance_f_o;
+mod family_acceptance_p_w;
+mod fold_engine;
+mod folded_accessors;
+mod inner_service;
+mod interface;
+mod interface_stage_input;
+mod interface_stage_output;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixtures_input_a_k;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixtures_input_l_w;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_plan;
+mod primitives;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_fold_dag_and_acceptance;
+#[cfg(test)]
+mod test_fold_finality_and_admitted;
+#[cfg(test)]
+mod test_fold_suite_and_custody;
+#[cfg(test)]
+mod test_primitives_and_accessors;
+
+pub use self::interface::{
+    EmptyStageSlotCustodyBindingsParams, ExpectedHashCardChainPolicy, FoldCheckPhase, FoldPlanDeps,
+    FoldPlanFn, FoldPlanParams, FoldPlanPayload, FoldPlanReturn, FoldPrimitiveError,
+    FoldedFinalitySummary, FoldedPlan, FoldedStage, FoldedStageMap, IrreversibleStageEffectParams,
+    MAX_CUSTODY_SLOTS_PER_STAGE, MAX_FOLD_EDGES, MAX_FOLD_STAGES, NonIrreversibleStageEffectParams,
+    SecretSlotFormMap, SingleUseConsumerBinding, SingleUseConsumerMap, SingleUseEdgeBinding,
+    SingleUseSlotFormMap, SingleUseSlotOrigin, StageCrashRepetitionRequirement, StageDownstreamMap,
+    StageEffectProfile, StageEffectProfileParams, StageEffectProfileReturn, StageFoldSpec,
+    StageFoldSpecMap, StageInnerChainExpectation, StageInnerChainExpectationParams,
+    StageInnerChainExpectationReturn, StageRefusalPosture, StageSagaHandlerWiring,
+    StageSlotCustodyBindings, StageSlotCustodyBindingsParams, StageSlotCustodyBindingsReturn,
+};
+pub use self::interface_stage_input::StageAcceptanceInput;
+pub use self::interface_stage_output::FoldedStageOutputForms;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EmptyStageSlotCustodyBindingsParamsOverrides, ExpectedHashCardChainPolicyOverrides,
+    IrreversibleStageEffectParamsOverrides, NonIrreversibleStageEffectParamsOverrides,
+    SingleUseConsumerBindingOverrides, SingleUseEdgeBindingOverrides, SingleUseSlotOriginOverrides,
+    StageEffectProfileOverrides, StageEffectProfileParamsOverrides,
+    StageInnerChainExpectationOverrides, StageInnerChainExpectationParamsOverrides,
+    StageSagaHandlerWiringOverrides, StageSlotCustodyBindingsOverrides,
+    StageSlotCustodyBindingsParamsOverrides, build_empty_stage_slot_custody_bindings_params,
+    build_expected_hash_card_chain_policy, build_irreversible_stage_effect_params,
+    build_non_irreversible_stage_effect_params, build_single_use_consumer_binding,
+    build_single_use_edge_binding, build_single_use_slot_origin, build_stage_effect_profile,
+    build_stage_effect_profile_params, build_stage_inner_chain_expectation,
+    build_stage_inner_chain_expectation_params, build_stage_saga_handler_wiring,
+    build_stage_slot_custody_bindings, build_stage_slot_custody_bindings_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_fixtures::{
+    build_folded_stage_output_forms_for_selection, build_stage_acceptance_input_for_selection,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_plan::{
+    FoldPlanDepsOverrides, FoldPlanParamsOverrides, FoldPlanPayloadOverrides,
+    FoldedFinalitySummaryOverrides, FoldedPlanOverrides, FoldedStageOverrides,
+    StageFoldSpecOverrides, build_fold_plan_deps, build_fold_plan_params, build_fold_plan_payload,
+    build_folded_finality_summary, build_folded_plan, build_folded_stage, build_stage_fold_spec,
+    mock_fold_plan,
+};
+
+/// Executes the pre-construction topological DAG fold over an admitted plan document, sealed declaration envelope, and per-stage typed fold specifications (`IC-05`, `IC-09`, `SI-10`).
+///
+/// Enforces DAG structure and cycle-freedom, declaration and specification coverage, pre-fold inner service-adapter form expectations,
+/// per-stage `46`-family acceptance, immutable `protocol-products::compatibility_suite` alignment, secret form parity, single-use
+/// single-consumer uniqueness, stage crash-repetition admission, compensable saga handler wiring, and irreversible finality ordering
+/// ahead of non-service-reading member construction or any runtime side effect.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, IC-09, SI-10, BRANCH-FOLD-ADMITTED
+/// // Contract: fold_plan admits a valid single-stage Clock plan, seals topological_stage_order and deepest_first_construction_order, and summarizes non-irreversible refusal-capable finality counts.
+/// // Arrange: an admitted v1 plan with one Clock(OsClock) stage, its sealed DeclarationCollectionEnvelope, and matching StageFoldSpec.
+/// // Act: invoke fold_plan and inspect topological_stage_order(), deepest_first_construction_order(), has_compensable_stages(), and finality_summary().
+/// // Assert: returns Ok(FoldedPlan) with topological order [stage_clock], one non-irreversible refusal-capable stage, and zero compensable stages.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use clock_port::acceptance::AcceptClockFormsPayload;
+/// use clock_port::declaration::{
+///     ClockAuthorityScope, ClockDeclaration, ClockDeclarationConstructorParams, ClockIdentifier,
+///     ClockRequestForm, ClockStagePlanParams,
+/// };
+/// use plan_orchestrator::declaration_graph::{
+///     CheckDeclarationGraphCyclesDeps, CheckDeclarationGraphCyclesParams,
+///     CheckDeclarationGraphCyclesPayload, CollectedChainServiceDeclarations,
+///     DeclarationCollectionEnvelope, DeclarationCollectionEnvelopeConstructorParams,
+///     DeclaredInnerSelections, EmptyCollectedChainServiceDeclarationsParams,
+///     EmptyDeclaredInnerSelectionsParams, StaticMemberDeclaration, StaticMemberDeclarationSet,
+///     StaticMemberDeclarationSetConstructorParams, check_declaration_graph_cycles,
+/// };
+/// use plan_orchestrator::error::{StageId, StageIdConstructorParams};
+/// use plan_orchestrator::fold::{
+///     EmptyStageSlotCustodyBindingsParams, FoldPlanDeps, FoldPlanParams, FoldPlanPayload,
+///     StageAcceptanceInput, StageFoldSpec, StageSagaHandlerWiring, StageSlotCustodyBindings,
+///     fold_plan,
+/// };
+/// use plan_orchestrator::plan_intake::{
+///     AdmitPlanDocumentDeps, AdmitPlanDocumentParams, AdmitPlanDocumentPayload,
+///     PlanDocumentByteCeiling, PlanDocumentByteCeilingPreset, PlanDocumentByteCeilingPresetParams,
+///     PlanDocumentVersion, admit_plan_document,
+/// };
+///
+/// // Arrange
+/// let raw = br#"{"schema_version":"v1","plan_name":"clock_fold","stages":[{"stage_id":"stage_clock","family":"clock","member":"os_clock","parameters":{}}],"edges":[]}"#;
+/// let plan = admit_plan_document(
+///     &AdmitPlanDocumentDeps {},
+///     AdmitPlanDocumentParams {
+///         byte_ceiling: PlanDocumentByteCeiling::from_preset(PlanDocumentByteCeilingPresetParams {
+///             preset: PlanDocumentByteCeilingPreset::Standard,
+///         }),
+///         admitted_versions: BTreeSet::from([PlanDocumentVersion::V1]),
+///     },
+///     AdmitPlanDocumentPayload {
+///         raw_document_bytes: raw,
+///     },
+/// )?;
+/// let graph = check_declaration_graph_cycles(
+///     &CheckDeclarationGraphCyclesDeps {},
+///     CheckDeclarationGraphCyclesParams {
+///         inner_selections: DeclaredInnerSelections::empty(EmptyDeclaredInnerSelectionsParams {}),
+///     },
+///     CheckDeclarationGraphCyclesPayload {
+///         admitted_plan: &plan,
+///     },
+/// )?;
+/// let clock_decl = ClockDeclaration::try_new(ClockDeclarationConstructorParams {
+///     identifier: ClockIdentifier::OsClock,
+///     granted_authority_scope: ClockAuthorityScope::WallAndMonotonicReadOnly,
+///     accepted_request_forms: BTreeSet::from([ClockRequestForm::MonotonicSample]),
+///     can_raise_post_admission_refusal_or_failure: true,
+/// })?;
+/// let static_set = StaticMemberDeclarationSet::try_new(
+///     StaticMemberDeclarationSetConstructorParams {
+///         declarations: vec![StaticMemberDeclaration::Clock(Box::new(clock_decl))],
+///     },
+/// )?;
+/// let envelope = DeclarationCollectionEnvelope::try_new(
+///     DeclarationCollectionEnvelopeConstructorParams {
+///         acyclic_graph: graph,
+///         static_declarations: static_set,
+///         chain_service_declarations: CollectedChainServiceDeclarations::empty(
+///             EmptyCollectedChainServiceDeclarationsParams {},
+///         ),
+///     },
+/// )?;
+/// let stage_id = StageId::try_new(StageIdConstructorParams {
+///     raw: "stage_clock".to_owned(),
+/// })?;
+/// let stage_spec = StageFoldSpec {
+///     acceptance_input: StageAcceptanceInput::Clock {
+///         plan_params: Box::new(ClockStagePlanParams {
+///             required_authority_scope: ClockAuthorityScope::WallAndMonotonicReadOnly,
+///             requested_form: ClockRequestForm::MonotonicSample,
+///         }),
+///         payload: Box::new(AcceptClockFormsPayload {
+///             request_form: ClockRequestForm::MonotonicSample,
+///         }),
+///     },
+///     saga_wiring: StageSagaHandlerWiring {
+///         compensation_wired: false,
+///         finalizer_wired: false,
+///     },
+///     admits_crash_repetition: false,
+///     inner_chain_expectation: None,
+///     custody_bindings: StageSlotCustodyBindings::empty(EmptyStageSlotCustodyBindingsParams {}),
+/// };
+///
+/// // Act
+/// let folded = fold_plan(
+///     &FoldPlanDeps {},
+///     FoldPlanParams {
+///         declaration_envelope: &envelope,
+///     },
+///     FoldPlanPayload {
+///         admitted_plan: &plan,
+///         stage_specs: BTreeMap::from([(stage_id.clone(), stage_spec)]),
+///     },
+/// )?;
+///
+/// // Assert
+/// assert_eq!(folded.topological_stage_order(), &[stage_id]);
+/// assert_eq!(
+///     folded.deepest_first_construction_order(),
+///     envelope.deepest_first_construction_order()
+/// );
+/// assert!(!folded.has_compensable_stages());
+/// assert_eq!(folded.finality_summary().non_irreversible_count, 1);
+/// assert_eq!(folded.finality_summary().refusal_capable_count, 1);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn fold_plan(
+    _deps: &FoldPlanDeps,
+    params: FoldPlanParams<'_>,
+    payload: FoldPlanPayload<'_>,
+) -> FoldPlanReturn {
+    fold_engine::execute_fold_plan(params, payload)
+}
