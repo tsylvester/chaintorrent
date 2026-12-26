@@ -99,6 +99,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-storage-redb"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "canonical-codec",
+ "filesystem-port",
+ "proptest",
+ "protocol-products",
+ "redb",
+ "serde_json",
+ "storage-port",
+ "telemetry-capture",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "aead"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

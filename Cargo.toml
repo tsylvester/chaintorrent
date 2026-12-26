@@ -7,6 +7,7 @@ members = [
     "packages/adapter-filesystem-os",
     "packages/adapter-idempotency-store-redb",
     "packages/adapter-operator-escalation-ipc",
+    "packages/adapter-storage-redb",
     "packages/artifact-verifier-port",
     "packages/at-rest-cipher-port",
     "packages/boundary-wrappers",
