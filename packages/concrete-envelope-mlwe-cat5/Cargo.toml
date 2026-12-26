@@ -32,7 +32,6 @@ proptest = { workspace = true, optional = true }
 protocol-products = { path = "../protocol-products" }
 serde_json.workspace = true
 subtle.workspace = true
-tracing.workspace = true
 zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
@@ -47,4 +46,3 @@ kdf-port = { path = "../kdf-port", features = ["test-support"] }
 lattice-capability = { path = "../lattice-capability", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
-telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
