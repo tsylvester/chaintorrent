@@ -17,7 +17,7 @@ use super::{
     MAX_SUBSTITUTE_SEEDED_PEERS_PER_OBJECT, build_discovery_port_contract_error,
 };
 
-/// Covers: SW-02, BRANCH-MEMBER-ERROR-PROJECTIONS-AND-SOURCE, BRANCH-ERROR-DISPLAY-DIAGNOSTICS
+/// Covers: SW-02@v2, BRANCH-MEMBER-ERROR-PROJECTIONS-AND-SOURCE, BRANCH-ERROR-DISPLAY-DIAGNOSTICS
 /// Contract: DiscoverySubstituteMemberError projects member(), outer_edge_fault(), and Error::source() accurately across all seven variants; Display on DiscoveryPortSubstituteError, DiscoverySubstituteMemberError, and DiscoveryPortContractError writes canonical secret-free diagnostics; and Error::source returns None on DiscoveryPortSubstituteError and DiscoveryPortContractError.
 /// Arrange: all nine DiscoveryPortSubstituteError variants, all seven DiscoverySubstituteMemberError variants, and a DiscoveryPortContractError.
 /// Act: query member(), outer_edge_fault(), Error::source(), and to_string() across every variant.

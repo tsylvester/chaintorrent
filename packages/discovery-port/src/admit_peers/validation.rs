@@ -121,15 +121,6 @@ pub(super) fn validate_existing_peer_set(
     let actual_count = existing_set.candidates().len();
     let max_count = stage_plan.max_aggregated_candidates();
     if actual_count > max_count {
-        tracing::warn!(
-            setting = "max_aggregated_candidates",
-            actual_count,
-            max_count,
-            admitted_peer_policy = stage_plan.admitted_peer_policy().name(),
-            scheme_id = stage_output_form.scheme_id().name(),
-            output_codec_kind = stage_output_form.codec_kind().name(),
-            "existing candidate peer set exceeds max_aggregated_candidates"
-        );
         return Err(value_refusal_error(
             None,
             DiscoveryRefusalDetail::Declaration(
@@ -228,15 +219,6 @@ pub(super) fn validate_batch_header(
     let actual_count = batch.candidates().len();
     let max_count = params.stage_plan.max_candidates_per_source();
     if actual_count > max_count {
-        tracing::warn!(
-            setting = "max_candidates_per_source",
-            source = source.name(),
-            actual_count,
-            max_count,
-            scheme_id = expected_scheme_id.name(),
-            output_codec_kind = received_form.codec_kind().name(),
-            "member candidate batch exceeds max_candidates_per_source"
-        );
         return Err(value_refusal_error(
             Some(source),
             DiscoveryRefusalDetail::Declaration(

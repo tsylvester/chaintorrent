@@ -40,7 +40,7 @@ use super::{
     build_admit_peers_deps, build_admit_peers_params, build_admit_peers_payload,
 };
 
-/// Covers: SW-02, BRANCH-QUERY-LOCATOR-DECODE-REFUSAL
+/// Covers: SW-02@v3, BRANCH-QUERY-LOCATOR-DECODE-REFUSAL
 /// Contract: when either the primary SwarmLocatorProduct or a multi-homed secondary SwarmLocatorProduct in payload.query fails decode_receipt, admit_peers halts ahead of candidate inspection with ValueRefusal (member: None) and SwarmLocators(error) unchanged.
 /// Arrange: one query carrying a malformed primary BitTorrentV1RootOnly locator, and a second multi-homed query carrying a valid primary BitTorrentV1RootOnly locator followed by a mismatched-MerkleRoot secondary locator ahead of a malformed MerkleStreamRootOnly secondary locator.
 /// Act: invoke admit_peers on both malformed-query payloads.
@@ -157,7 +157,7 @@ fn admit_peers_refuses_malformed_primary_and_secondary_query_locators() {
     assert!(secondary_err.source().is_some());
 } // admit_peers_refuses_malformed_primary_and_secondary_query_locators
 
-/// Covers: SW-02, BRANCH-QUERY-MULTI-HOMED-ROOT-MISMATCH
+/// Covers: SW-02@v3, BRANCH-QUERY-MULTI-HOMED-ROOT-MISMATCH
 /// Contract: when all multi-homed query locators decode cleanly and a secondary locator binds a different 64-byte MerkleRoot than the primary locator, admit_peers returns ValueRefusal (member: None) with QueryObjectRootMismatch { expected_root, actual_root }.
 /// Arrange: primary BitTorrentV1RootOnly locator for root [0x21; 64], first secondary MerkleStreamRootOnly locator matching [0x21; 64], and second secondary MerkleStreamRootOnly locator targeting conflicting root [0x42; 64].
 /// Act: invoke admit_peers with the three-locator multi-homed query.
@@ -248,7 +248,7 @@ fn admit_peers_refuses_multi_homed_query_locators_with_distinct_object_roots() {
     assert_eq!(result, Err(expected_error));
 } // admit_peers_refuses_multi_homed_query_locators_with_distinct_object_roots
 
-/// Covers: SW-02, BRANCH-EXISTING-SET-FORM-SOURCE-OR-BOUND-REFUSAL
+/// Covers: SW-02@v3, BRANCH-EXISTING-SET-FORM-SOURCE-OR-BOUND-REFUSAL@v2
 /// Contract: admit_peers checks existing_peer_set output_form, contributing_sources, and candidates().len() in exact order ahead of candidate decoding, returning StageCandidatePeerSet ReceiptFormRefusal, UnselectedIdentifier, or AggregatedCandidateCountExceedsMaximum.
 /// Arrange: stage plan for {Dht} under GlobalUnicast/FieldFrame with max_aggregated_candidates = 1, paired against (1) an existing set with LocalNetwork form and unselected Pex source, (2) an existing set with matching GlobalUnicast form, contributing_sources {Dht, Pex}, and 2 candidates, and (3) an existing set with matching form, contributing_sources {Dht}, and 2 candidates.
 /// Act: invoke admit_peers across all three existing-peer-set refusal cases.
@@ -381,7 +381,7 @@ fn admit_peers_refuses_existing_peer_set_with_mismatched_form_unselected_source_
     }
 } // admit_peers_refuses_existing_peer_set_with_mismatched_form_unselected_source_or_count_over_ceiling
 
-/// Covers: SW-02, BRANCH-EXISTING-SET-CANDIDATE-REFUSAL
+/// Covers: SW-02@v3, BRANCH-EXISTING-SET-CANDIDATE-REFUSAL
 /// Contract: when existing_peer_set passes set-level form, source, and count checks, admit_peers receipt-decodes each existing candidate and refuses malformed wire bytes (member: None), unconfigured decoded source_id (member: Some(source)), or mismatched object_root (member: Some(source)).
 /// Arrange: stage plan for {Dht} under GlobalUnicast/FieldFrame, query with default CtMerkle512_4kV1 root [0x5A; 64], one valid Dht existing candidate followed in three cases by (1) a malformed CandidatePeerProduct, (2) a valid candidate tagged DiscoverySourceId::Tracker, and (3) a valid Dht candidate targeting root [0x73; 64].
 /// Act: invoke admit_peers on all three existing-candidate refusal cases.

@@ -37,7 +37,7 @@ use crate::error::{
 };
 use crate::port::{DiscoveryPortParamsOverrides, IDiscoveryPort, build_discovery_port_params};
 
-use super::test_helpers::{TelemetryCaptureGuard, poison_substitute_lock, poll_port_future};
+use super::test_helpers::{poison_substitute_lock, poll_port_future};
 use super::{
     ApplyDiscoveryPortContractScenarioParamsOverrides,
     ApplyDiscoveryPortContractScenarioPayloadOverrides,
@@ -50,13 +50,13 @@ use super::{
     build_discovery_substitute_object_entry, build_single_endpoint_batch_params,
 };
 
-/// Covers: SW-02, BRANCH-INVOKE-AVAILABLE-BOUNDED-BATCH-SUCCESS
-/// Contract: Available invocations return an empty batch for unannounced roots, truncate seeded observations to effective_limit while emitting a tracing bound-reached event naming max_candidates_per_query or max_candidates_per_source, and tag every CandidatePeerProduct with (self.identifier().source_id(), expected_object_root).
-/// Arrange: a Dht substitute with max_candidates_per_query: 2, seeded with 3 valid global unicast IPv4 endpoints for root_a, under a TelemetryCaptureGuard.
+/// Covers: SW-02@v2, BRANCH-INVOKE-AVAILABLE-BOUNDED-BATCH-SUCCESS@v2
+/// Contract: Available invocations return an empty batch for unannounced roots, truncate seeded observations to effective_limit, and tag every CandidatePeerProduct with (self.identifier().source_id(), expected_object_root).
+/// Arrange: a Dht substitute with max_candidates_per_query: 2, seeded with 3 valid global unicast IPv4 endpoints for root_a.
 /// Act: invoke once on unannounced root_b, once on root_a with stage limit 4 (hitting max_candidates_per_query), and once on root_a with stage limit 1 (hitting max_candidates_per_source).
-/// Assert: unannounced returns 0 candidates, limit 4 truncates to 2 with max_candidates_per_query telemetry, limit 1 truncates to 1 with max_candidates_per_source telemetry, and all decoded candidates match (Dht, root_a).
+/// Assert: unannounced returns 0 candidates, limit 4 truncates to 2, limit 1 truncates to 1, and all decoded candidates match (Dht, root_a).
 #[test]
-fn invoke_available_truncates_at_effective_limit_and_emits_bound_telemetry() {
+fn invoke_available_truncates_at_effective_limit() {
     // Arrange
     let decl = build_discovery_declaration(DiscoveryDeclarationOverrides {
         identifier: Some(DiscoveryIdentifier::Dht),
@@ -121,7 +121,6 @@ fn invoke_available_truncates_at_effective_limit_and_emits_bound_telemetry() {
         max_candidates_per_source: Some(1),
         ..DiscoveryStagePlanParamsOverrides::default()
     });
-    let telemetry = TelemetryCaptureGuard::install();
 
     // Act
     let empty_batch = poll_port_future(sub.invoke(
@@ -154,7 +153,6 @@ fn invoke_available_truncates_at_effective_limit_and_emits_bound_telemetry() {
         }),
     ))
     .expect("root_a truncated by stage ceiling");
-    let captured = telemetry.snapshot();
 
     // Assert
     assert!(empty_batch.candidates().is_empty());
@@ -169,19 +167,9 @@ fn invoke_available_truncates_at_effective_limit_and_emits_bound_telemetry() {
         assert_eq!(decoded.view.source_id, DiscoverySourceId::Dht);
         assert_eq!(decoded.view.object_root, root_a);
     }
-    assert!(captured.events.iter().any(|ev| {
-        ev.fields
-            .values()
-            .any(|v| v.contains("max_candidates_per_query"))
-    }));
-    assert!(captured.events.iter().any(|ev| {
-        ev.fields
-            .values()
-            .any(|v| v.contains("max_candidates_per_source"))
-    }));
-} // invoke_available_truncates_at_effective_limit_and_emits_bound_telemetry
+} // invoke_available_truncates_at_effective_limit
 
-/// Covers: SW-02, BRANCH-FIXTURE-SEED-QUERY-NONE, BRANCH-FIXTURE-SEED-QUERY-POPULATED, BRANCH-HARNESS-APPLY-SCENARIO
+/// Covers: SW-02@v2, BRANCH-FIXTURE-SEED-QUERY-NONE, BRANCH-FIXTURE-SEED-QUERY-POPULATED, BRANCH-HARNESS-APPLY-SCENARIO
 /// Contract: IDiscoveryContractFixture::seed_query resets Available with seeded: false on None and seeds policy-valid endpoints (OverlayRelay + chain locators on SeederMap, global IPv4/IPv6 otherwise) with seeded: true on Some; IDiscoveryPortContractHarness::apply_scenario transitions ResetAvailable, EmptySwarm, AnnouncedSwarm, and OuterEdgeFault; and both surface PreEffectFailure StateLockPoisoned when poisoned.
 /// Arrange: Dht and SeederMap substitutes plus a poisoned Dht substitute, valid queries, and scenario payloads.
 /// Act: invoke seed_query(None), seed_query(Some) on Dht and SeederMap, apply_scenario across all four DiscoveryPortContractScenario variants, and both traits on the poisoned substitute.

@@ -141,7 +141,7 @@ use self::validation::{
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02, BRANCH-CANDIDATE-BOGON-OR-DISALLOWED-REACHABILITY-REFUSAL, BRANCH-ADMIT-PEERS-UNIQUE-SUCCESS
+/// // Covers: SW-02@v3, BRANCH-CANDIDATE-BOGON-OR-DISALLOWED-REACHABILITY-REFUSAL, BRANCH-ADMIT-PEERS-UNIQUE-SUCCESS
 /// // Contract: admit_peers admits valid BS16 OverlayRelay candidates transcoded to the stage output form while refusing IANA bogon IPv4 observations under GlobalUnicast.
 /// // Arrange: GlobalUnicast + EvmAbi stage plan for SeederMap and Dht, MerkleStreamRootOnly Blake3Bao1k query, one valid 64-byte BS16 SeederMap OverlayRelay batch, and one ObservedUnfiltered Dht batch carrying bogon 0.0.0.0:6881.
 /// // Act: invoke admit_peers on the valid SeederMap batch and then on the bogon Dht batch.
@@ -353,17 +353,6 @@ pub fn admit_peers(
 
             if admitted_candidates.len() >= max_aggregated {
                 capacity_dropped_count = capacity_dropped_count.saturating_add(1);
-                tracing::warn!(
-                    setting = "max_aggregated_candidates",
-                    source = source.name(),
-                    admitted_count = admitted_candidates.len(),
-                    max_count = max_aggregated,
-                    capacity_dropped_count,
-                    admitted_peer_policy = params.stage_plan.admitted_peer_policy().name(),
-                    scheme_id = expected_scheme_id.name(),
-                    output_codec_kind = stage_output_form.codec_kind().name(),
-                    "admitted candidate peer set reached max_aggregated_candidates; omitting unique candidate"
-                );
                 continue;
             }
 

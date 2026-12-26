@@ -337,21 +337,6 @@ pub(super) fn validate_resolved_member_batch(
             ),
         },
     ) {
-        if let DiscoveryCompositionRefusal::MemberBatchExceedsEffectiveLimit {
-            actual_count,
-            effective_limit: member_effective_limit,
-            ..
-        } = batch_refusal
-        {
-            tracing::warn!(
-                setting = "max_candidates_per_source",
-                member = invoked_member.name(),
-                actual_count,
-                effective_limit = member_effective_limit,
-                stage_max_candidates_per_source = ctx.params.stage_plan.max_candidates_per_source(),
-                "discovery member candidate batch exceeded effective max_candidates_per_source ceiling"
-            );
-        }
         return Err(map_composition_refusal_to_error(
             batch_refusal,
             ctx.query.query_form(),
@@ -387,14 +372,6 @@ pub(super) fn validate_resolved_member_batch(
         ));
     }
     if batch.candidates().len() > effective_limit {
-        tracing::warn!(
-            setting = "max_candidates_per_source",
-            member = invoked_member.name(),
-            actual_count = batch.candidates().len(),
-            effective_limit,
-            stage_max_candidates_per_source = ctx.params.stage_plan.max_candidates_per_source(),
-            "discovery member candidate batch exceeded effective max_candidates_per_source ceiling"
-        );
         return Err(DiscoveryError::from_refusal_detail(
             DiscoveryRefusalDetailErrorParams {
                 disposition: DiscoveryDisposition::ValueRefusal,

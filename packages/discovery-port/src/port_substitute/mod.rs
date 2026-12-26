@@ -283,7 +283,6 @@ mod invoke_helpers;
 mod invoke_traits;
 mod mock;
 mod mock_harness;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]

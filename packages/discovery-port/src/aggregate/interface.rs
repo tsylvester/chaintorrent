@@ -60,12 +60,10 @@ pub(super) enum ResolvedMemberOutcome {
     },
 }
 
-/// Private arrival-ordered poll completion payload pairing resolved member outcomes with total `poll_fn` pass count.
+/// Private arrival-ordered poll completion payload carrying resolved member outcomes.
 pub(super) struct ConcurrentPollCompletion {
     /// Member outcomes in arrival order with same-poll ties broken in ascending [`DiscoveryIdentifier`] order.
     pub(super) resolved_outcomes: Vec<ResolvedMemberOutcome>,
-    /// Total `std::future::poll_fn` passes executed before all configured futures resolved.
-    pub(super) poll_pass_count: usize,
 }
 
 /// Private two-arm return alias for concurrent `std::future::poll_fn` polling inside [`super::aggregate_discovery`].
@@ -105,7 +103,7 @@ pub(super) struct MemberBatchValidationContext<'a> {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02
+/// // Covers: SW-02@v3
 /// // Contract: AggregateDiscoveryDeps formats sorted DiscoveryIdentifier::name keys via Debug without requiring a Debug supertrait on dyn IDiscoveryPort.
 /// // Arrange: two dyn-compatible IDiscoveryPort implementations inserted under SeederMap and Local inside DiscoveryMemberPortMap.
 /// // Act: construct AggregateDiscoveryDeps, clone it, and format it with Debug.

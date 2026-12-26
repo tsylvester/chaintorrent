@@ -40,7 +40,7 @@ use super::{
     build_aggregate_discovery_payload,
 };
 
-/// Covers: SW-02, BRANCH-UNSUPPORTED-RESUME-ENVELOPE
+/// Covers: SW-02@v3, BRANCH-UNSUPPORTED-RESUME-ENVELOPE@v2
 /// Contract: aggregate_discovery refuses DiscoveryInvocationEnvelope::ResumeByKey ahead of declaration acceptance or port dispatch with stage-level ValueRefusal and UnsupportedResumeEnvelope carrying the caller StageIdempotencyKey and ReadOnlyNonIrreversible posture.
 /// Arrange: an intentionally empty declaration map and a recorded Dht port in deps, paired with a ResumeByKey DiscoveryInvocationPayload carrying a specific StageIdempotencyKey.
 /// Act: invoke aggregate_discovery and poll its future to completion.
@@ -103,7 +103,7 @@ fn aggregate_discovery_refuses_resume_by_key_ahead_of_acceptance_and_port_dispat
     );
 } // aggregate_discovery_refuses_resume_by_key_ahead_of_acceptance_and_port_dispatch
 
-/// Covers: SW-02, BRANCH-STAGE-ACCEPTANCE-OR-QUERY-RECEIPT-REFUSAL
+/// Covers: SW-02@v3, BRANCH-STAGE-ACCEPTANCE-OR-QUERY-RECEIPT-REFUSAL@v2
 /// Contract: aggregate_discovery maps stage declaration-bijection, SeederMap chain-service, member query/codec, and query-receipt idempotency-scope refusals from pre-decode accept_discovery exhaustively into ValueRefusal DiscoveryError ahead of port dispatch.
 /// Arrange: recorded Dht and SeederMap ports and seven invalid stage/receipt cases (missing configured declaration, unconfigured declaration, key-identifier mismatch, unexpected chain-service without SeederMap, RootOnly locator in chain-service forms, RootOnly query on SeederMap, and SagaRun idempotency scope).
 /// Act: invoke aggregate_discovery across all seven cases and poll each future to completion.

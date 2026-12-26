@@ -151,7 +151,7 @@ fn assert_closed_identifier_audit<T: Copy + Ord + std::fmt::Debug>(
     assert_eq!(audit.high_wire_try, high_err);
 }
 
-/// Covers: SW-02, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-DISPLAY, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: SW-02@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-DISPLAY, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: all five closed unit-variant identifier enums order strictly ascending in ALL and BTreeSet, emit canonical lowercase snake-case spellings in name() and Display, admit known names and 1..=N wire codes via try_from_name/TryFrom<&str> and try_from_wire_code/TryFrom<u8>, and refuse unknown names, 0_u8, and >N_u8 with typed DiscoveryPortSubstituteDomain errors.
 /// Arrange: the five identifier ALL slices and canonical expected spelling tables.
 /// Act: exercise ordering, BTreeSet reconstruction, name(), Display, wire_code(), try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> across valid and invalid inputs for all five domains.
@@ -244,7 +244,7 @@ fn closed_identifier_enums_round_trip_order_spellings_and_wire_codes() {
     assert_closed_identifier_audit(&check_audit);
 } // closed_identifier_enums_round_trip_order_spellings_and_wire_codes
 
-/// Covers: SW-02, BRANCH-CLOSED-SET-ORDER
+/// Covers: SW-02@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: parameterized closed enums DiscoveryMaliciousBehavior, DiscoverySubstituteServiceState, DiscoverySubstituteScriptedStep, and DiscoveryPortContractScenario order strictly by declared variant order and then lexicographically by declared fields.
 /// Arrange: ordered sequences covering every variant of each parameterized enum built from standard builders.
 /// Act: insert each reversed sequence into a BTreeSet and collect back into a Vec.
@@ -355,7 +355,7 @@ fn parameterized_closed_enums_order_by_variant_then_fields() {
     assert_eq!(sorted_scenarios, scenarios);
 } // parameterized_closed_enums_order_by_variant_then_fields
 
-/// Covers: SW-02, BRANCH-OUTER-EDGE-FAULT-DISPOSITION-PRE-EFFECT, BRANCH-OUTER-EDGE-FAULT-DISPOSITION-VALUE-REFUSAL
+/// Covers: SW-02@v2, BRANCH-OUTER-EDGE-FAULT-DISPOSITION-PRE-EFFECT, BRANCH-OUTER-EDGE-FAULT-DISPOSITION-VALUE-REFUSAL
 /// Contract: DiscoveryOuterEdgeFault::disposition maps TransportUnavailable and RequestDeadlineElapsed to DiscoveryDisposition::PreEffectFailure and maps RemoteTargetRefusal and RemoteProtocolCorruption to DiscoveryDisposition::ValueRefusal.
 /// Arrange: all four variants of DiscoveryOuterEdgeFault::ALL paired with their expected DiscoveryDisposition.
 /// Act: invoke disposition() on each variant.
@@ -391,7 +391,7 @@ fn outer_edge_fault_disposition_classifies_pre_effect_and_value_refusal() {
     }
 } // outer_edge_fault_disposition_classifies_pre_effect_and_value_refusal
 
-/// Covers: SW-02, BRANCH-STATE-AND-MALICIOUS-KIND-PROJECTION
+/// Covers: SW-02@v2, BRANCH-STATE-AND-MALICIOUS-KIND-PROJECTION
 /// Contract: DiscoveryMaliciousBehavior::kind projects every variant to its paired DiscoveryMaliciousBehaviorKind, and DiscoverySubstituteServiceState::mode projects Available, OuterEdgeFault, and Malicious to DiscoverySubstituteServiceMode.
 /// Arrange: all six DiscoveryMaliciousBehavior variants and all three DiscoverySubstituteServiceState variants.
 /// Act: invoke kind() on every DiscoveryMaliciousBehavior and mode() on every DiscoverySubstituteServiceState.

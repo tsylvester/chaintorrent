@@ -58,7 +58,7 @@ fn numbered_root(index: usize) -> MerkleRoot {
     })
 }
 
-/// Covers: SW-02, BRANCH-ENDPOINT-BATCH-TRY-NEW-EMPTY, BRANCH-ENDPOINT-BATCH-TRY-NEW-EXCEEDS-MAX, BRANCH-ENDPOINT-BATCH-VALID-AND-INFALLIBLE
+/// Covers: SW-02@v2, BRANCH-ENDPOINT-BATCH-TRY-NEW-EMPTY, BRANCH-ENDPOINT-BATCH-TRY-NEW-EXCEEDS-MAX, BRANCH-ENDPOINT-BATCH-VALID-AND-INFALLIBLE
 /// Contract: DiscoveryBoundedEndpointBatch::try_new rejects empty and >256 vectors, admits 1..=256 endpoints preserving duplicates and order, and from_single/from_pair construct batches infallibly with is_empty() == false.
 /// Arrange: empty, 257-element, repeated-endpoint valid, single-endpoint, and pair-endpoint inputs.
 /// Act: invoke try_new, from_single, from_pair, endpoints(), len(), and is_empty().
@@ -133,7 +133,7 @@ fn bounded_endpoint_batch_enforces_bounds_and_infallible_constructors() {
     assert_eq!(pair.endpoints(), &[ep_v4, ep_v6]);
 } // bounded_endpoint_batch_enforces_bounds_and_infallible_constructors
 
-/// Covers: SW-02, BRANCH-OBJECT-ENTRY-TRY-NEW-TOO-MANY-ENDPOINTS, BRANCH-OBJECT-ENTRY-TRY-NEW-TOO-MANY-CHAIN-LOCATORS, BRANCH-OBJECT-ENTRY-TRY-NEW-ROOT-ONLY-CHAIN-LOCATOR, BRANCH-OBJECT-ENTRY-VALID-AND-INFALLIBLE
+/// Covers: SW-02@v2, BRANCH-OBJECT-ENTRY-TRY-NEW-TOO-MANY-ENDPOINTS, BRANCH-OBJECT-ENTRY-TRY-NEW-TOO-MANY-CHAIN-LOCATORS, BRANCH-OBJECT-ENTRY-TRY-NEW-ROOT-ONLY-CHAIN-LOCATOR, BRANCH-OBJECT-ENTRY-VALID-AND-INFALLIBLE
 /// Contract: DiscoverySubstituteObjectEntry::try_new rejects >256 endpoints, >16 chain deployment locators, and any RootOnly chain locator, while admitting bounded deployment-scoped entries and providing infallible empty() and from_single_peer() constructors.
 /// Arrange: 257-endpoint, 17-locator, RootOnly-locator, valid deployment-scoped, empty, and single-peer inputs.
 /// Act: invoke try_new, empty, from_single_peer, endpoints(), and chain_deployment_locators().
@@ -245,7 +245,7 @@ fn substitute_object_entry_enforces_bounds_and_deployment_scoped_locators() {
     assert!(single_entry.chain_deployment_locators().is_empty());
 } // substitute_object_entry_enforces_bounds_and_deployment_scoped_locators
 
-/// Covers: SW-02, BRANCH-SUBSTITUTE-NEW-IN-STATE, BRANCH-SUBSTITUTE-TRY-NEW-TOO-MANY-OBJECTS, BRANCH-SUBSTITUTE-TRY-NEW-TOO-MANY-STEPS, BRANCH-SUBSTITUTE-TRY-NEW-VALID
+/// Covers: SW-02@v2, BRANCH-SUBSTITUTE-NEW-IN-STATE, BRANCH-SUBSTITUTE-TRY-NEW-TOO-MANY-OBJECTS, BRANCH-SUBSTITUTE-TRY-NEW-TOO-MANY-STEPS, BRANCH-SUBSTITUTE-TRY-NEW-VALID
 /// Contract: DiscoveryPortSubstitute::new_in_state initializes empty collections with immutable declaration/identifier accessors, and try_new rejects >64 initial objects or >64 scripted steps while admitting bounded tables.
 /// Arrange: valid state params, 65-object map, 65-step vector, and bounded 2-object/2-step params.
 /// Act: call new_in_state and try_new across all four cases and inspect declaration(), identifier(), and snapshot().
@@ -334,7 +334,7 @@ fn substitute_constructors_enforce_bounds_and_initialize_state() {
     assert_eq!(bounded_snap.pending_scripted_steps, 2);
 } // substitute_constructors_enforce_bounds_and_initialize_state
 
-/// Covers: SW-02, BRANCH-SUBSTITUTE-MUTATE-AND-SNAPSHOT, BRANCH-SUBSTITUTE-ENQUEUE-STEPS-OVERFLOW, BRANCH-SUBSTITUTE-UPSERT-EVICTS-OLDEST-AT-CAPACITY
+/// Covers: SW-02@v2, BRANCH-SUBSTITUTE-MUTATE-AND-SNAPSHOT, BRANCH-SUBSTITUTE-ENQUEUE-STEPS-OVERFLOW, BRANCH-SUBSTITUTE-UPSERT-EVICTS-OLDEST-AT-CAPACITY
 /// Contract: synchronous mutations update state, append bounded scripted steps, reject step overflow without mutating pending steps, evict the oldest tracked MerkleRoot FIFO when upserting at capacity 64, update existing roots in place without eviction, and reset cleanly on clear_recorded_state.
 /// Arrange: an Available Dht DiscoveryPortSubstitute built via build_discovery_port_substitute.
 /// Act: call set_service_state, enqueue_scripted_steps (valid then overflow), upsert_object_entry up to 64 + update existing + 65th fresh root, snapshot, and clear_recorded_state.
@@ -467,7 +467,7 @@ fn substitute_mutations_handle_overflow_fifo_eviction_and_clear() {
     assert_eq!(cleared_snap.total_invocation_count, 0);
 } // substitute_mutations_handle_overflow_fifo_eviction_and_clear
 
-/// Covers: SW-02, BRANCH-SUBSTITUTE-LOCK-POISONED-REFUSAL
+/// Covers: SW-02@v2, BRANCH-SUBSTITUTE-LOCK-POISONED-REFUSAL
 /// Contract: snapshot, set_service_state, enqueue_scripted_steps, upsert_object_entry, and clear_recorded_state fail closed with DiscoveryPortSubstituteError::StateLockPoisoned { member } when the internal Mutex is poisoned.
 /// Arrange: an Arc<DiscoveryPortSubstitute> for DiscoveryIdentifier::Local whose internal Mutex is poisoned on a panicking helper thread.
 /// Act: invoke all five synchronous control/inspection methods on the poisoned substitute.

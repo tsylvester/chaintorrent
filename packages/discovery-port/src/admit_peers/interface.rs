@@ -76,7 +76,7 @@ pub struct AdmitPeersPayload {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02, BRANCH-FIRST-ARRIVAL-DUPLICATE-SUPPRESSED, BRANCH-ADMIT-PEERS-UNIQUE-SUCCESS
+/// // Covers: SW-02@v3, BRANCH-FIRST-ARRIVAL-DUPLICATE-SUPPRESSED, BRANCH-ADMIT-PEERS-UNIQUE-SUCCESS
 /// // Contract: admit_peers validates multi-source candidate batches against the query MerkleRoot and stage reachability policy while deduplicating repeated endpoints in first-arrival order.
 /// // Arrange: GlobalUnicast stage plan for Dht and Pex, single BitTorrentV1RootOnly query, and Dht + Pex batches sharing 1.1.1.1:6881 plus a distinct Pex peer 8.8.8.8:6881.
 /// // Act: invoke admit_peers with AdmitPeersDeps, AdmitPeersParams, and AdmitPeersPayload.

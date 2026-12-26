@@ -73,7 +73,7 @@ pub struct AggregateDiscoveryParamsOverrides {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02
+/// // Covers: SW-02@v3
 /// // Contract: build_aggregate_discovery_params constructs declaration maps in exact bijection with stage_plan.configured_sources(), pairing SeederMap with SeederMapChainLocators and non-SeederMap sources with DiscoveryInnerServiceExpectation::None.
 /// // Arrange: default AggregateDiscoveryParamsOverrides and a custom Local-plus-Pex DiscoveryStagePlanParams override.
 /// // Act: call build_aggregate_discovery_params with Default::default() and with the custom stage_plan override.

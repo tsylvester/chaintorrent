@@ -27,17 +27,12 @@ use crate::port::{DiscoveryPortCallFuture, DiscoveryPortParams, IDiscoveryPort};
 use super::interface::{
     DiscoveryPortSubstitute, DiscoverySubstituteInvocationRecord, DiscoverySubstituteMemberError,
     DiscoverySubstituteObjectEntry, DiscoverySubstituteScriptedStep,
-    DiscoverySubstituteServiceMode, DiscoverySubstituteServiceState, InternalInvokeOutcomeReturn,
+    DiscoverySubstituteServiceState, InternalInvokeOutcomeReturn,
     InternalSeederMapValidationReturn, MAX_SUBSTITUTE_RECORDED_INVOCATIONS,
 };
 use super::invoke_helpers::{
     EncodeEndpointBatchParams, MaliciousInjectionContext, build_malicious_batch,
     encode_endpoint_batch, map_composition_refusal_for_member,
-};
-use super::telemetry::{
-    SubstituteCompletionTelemetryParams, build_substitute_port_span,
-    emit_substitute_completion_event, emit_substitute_outer_edge_fault_event,
-    emit_substitute_refusal_event,
 };
 
 fn target_deployment_id(target: &SwarmLocatorTargetView) -> Option<&DeploymentId> {
@@ -154,13 +149,15 @@ impl DiscoveryPortSubstitute {
 
         let invocation_sequence = {
             let Ok(mut guard) = self.state.lock() else {
-                let err = DiscoveryError::from_member_source(DiscoveryMemberSourceErrorParams {
-                    disposition: DiscoveryDisposition::PreEffectFailure,
-                    member,
-                    source: Box::new(DiscoverySubstituteMemberError::StateLockPoisoned { member }),
-                });
-                emit_substitute_refusal_event(member, "lock_poisoned", &err);
-                return Err(err);
+                return Err(DiscoveryError::from_member_source(
+                    DiscoveryMemberSourceErrorParams {
+                        disposition: DiscoveryDisposition::PreEffectFailure,
+                        member,
+                        source: Box::new(DiscoverySubstituteMemberError::StateLockPoisoned {
+                            member,
+                        }),
+                    },
+                ));
             };
             let next_seq = guard.total_invocation_count.saturating_add(1_u64);
             guard.total_invocation_count = next_seq;
@@ -181,28 +178,28 @@ impl DiscoveryPortSubstitute {
 
         let query = match payload.envelope {
             DiscoveryInvocationEnvelope::ResumeByKey => {
-                let err = DiscoveryError::from_refusal_detail(DiscoveryRefusalDetailErrorParams {
-                    disposition: DiscoveryDisposition::ValueRefusal,
-                    member: Some(member),
-                    detail: DiscoveryRefusalDetail::UnsupportedResumeEnvelope {
-                        idempotency_key: payload.idempotency_key,
-                        effect_posture: DiscoveryEffectPosture::ReadOnlyNonIrreversible,
+                return Err(DiscoveryError::from_refusal_detail(
+                    DiscoveryRefusalDetailErrorParams {
+                        disposition: DiscoveryDisposition::ValueRefusal,
+                        member: Some(member),
+                        detail: DiscoveryRefusalDetail::UnsupportedResumeEnvelope {
+                            idempotency_key: payload.idempotency_key,
+                            effect_posture: DiscoveryEffectPosture::ReadOnlyNonIrreversible,
+                        },
                     },
-                });
-                emit_substitute_refusal_event(member, "unsupported_resume_envelope", &err);
-                return Err(err);
+                ));
             }
             DiscoveryInvocationEnvelope::Fresh(q) => q,
         };
 
         if !params.plan_params.includes_source(member) {
-            let err = DiscoveryError::from_refusal_detail(DiscoveryRefusalDetailErrorParams {
-                disposition: DiscoveryDisposition::ValueRefusal,
-                member: Some(member),
-                detail: DiscoveryRefusalDetail::UnselectedIdentifier { identifier: member },
-            });
-            emit_substitute_refusal_event(member, "unselected_member", &err);
-            return Err(err);
+            return Err(DiscoveryError::from_refusal_detail(
+                DiscoveryRefusalDetailErrorParams {
+                    disposition: DiscoveryDisposition::ValueRefusal,
+                    member: Some(member),
+                    detail: DiscoveryRefusalDetail::UnselectedIdentifier { identifier: member },
+                },
+            ));
         }
 
         let received_locator_forms: Vec<SwarmLocatorForm> = query
@@ -231,14 +228,12 @@ impl DiscoveryPortSubstitute {
             },
         )
         .map_err(|refusal| {
-            let err = map_composition_refusal_for_member(
+            map_composition_refusal_for_member(
                 member,
                 refusal,
                 query.query_form(),
                 payload.idempotency_key,
-            );
-            emit_substitute_refusal_event(member, "pre_decode_query_receipt_refusal", &err);
-            err
+            )
         })?;
 
         let primary_locator = &query.locators()[0];
@@ -247,13 +242,11 @@ impl DiscoveryPortSubstitute {
                 accepted_form: query.query_form().swarm_locator_form(),
             })
             .map_err(|locator_err| {
-                let err = DiscoveryError::from_refusal_detail(DiscoveryRefusalDetailErrorParams {
+                DiscoveryError::from_refusal_detail(DiscoveryRefusalDetailErrorParams {
                     disposition: DiscoveryDisposition::ValueRefusal,
                     member: Some(member),
                     detail: DiscoveryRefusalDetail::SwarmLocators(locator_err),
-                });
-                emit_substitute_refusal_event(member, "malformed_locator_value_refusal", &err);
-                err
+                })
             })?;
         let expected_object_root = *primary_decoded.view.target.object_root();
         let expected_deployment_id = target_deployment_id(&primary_decoded.view.target);
@@ -263,38 +256,35 @@ impl DiscoveryPortSubstitute {
                     accepted_form: secondary.form(),
                 })
                 .map_err(|locator_err| {
-                    let err =
-                        DiscoveryError::from_refusal_detail(DiscoveryRefusalDetailErrorParams {
-                            disposition: DiscoveryDisposition::ValueRefusal,
-                            member: Some(member),
-                            detail: DiscoveryRefusalDetail::SwarmLocators(locator_err),
-                        });
-                    emit_substitute_refusal_event(member, "malformed_locator_value_refusal", &err);
-                    err
+                    DiscoveryError::from_refusal_detail(DiscoveryRefusalDetailErrorParams {
+                        disposition: DiscoveryDisposition::ValueRefusal,
+                        member: Some(member),
+                        detail: DiscoveryRefusalDetail::SwarmLocators(locator_err),
+                    })
                 })?;
             let actual_root = *decoded.view.target.object_root();
             if actual_root != expected_object_root {
-                let err = DiscoveryError::from_refusal_detail(DiscoveryRefusalDetailErrorParams {
-                    disposition: DiscoveryDisposition::ValueRefusal,
-                    member: Some(member),
-                    detail: DiscoveryRefusalDetail::QueryObjectRootMismatch {
-                        expected_root: expected_object_root,
-                        actual_root,
+                return Err(DiscoveryError::from_refusal_detail(
+                    DiscoveryRefusalDetailErrorParams {
+                        disposition: DiscoveryDisposition::ValueRefusal,
+                        member: Some(member),
+                        detail: DiscoveryRefusalDetail::QueryObjectRootMismatch {
+                            expected_root: expected_object_root,
+                            actual_root,
+                        },
                     },
-                });
-                emit_substitute_refusal_event(member, "divergent_multi_homed_root_refusal", &err);
-                return Err(err);
+                ));
             }
         }
 
         let Some(&expected_output_form) = accepted_forms.member_output_forms.get(&member) else {
-            let err = DiscoveryError::from_refusal_detail(DiscoveryRefusalDetailErrorParams {
-                disposition: DiscoveryDisposition::ValueRefusal,
-                member: Some(member),
-                detail: DiscoveryRefusalDetail::UnselectedIdentifier { identifier: member },
-            });
-            emit_substitute_refusal_event(member, "missing_member_output_form", &err);
-            return Err(err);
+            return Err(DiscoveryError::from_refusal_detail(
+                DiscoveryRefusalDetailErrorParams {
+                    disposition: DiscoveryDisposition::ValueRefusal,
+                    member: Some(member),
+                    detail: DiscoveryRefusalDetail::UnselectedIdentifier { identifier: member },
+                },
+            ));
         };
         let effective_limit = accepted_forms
             .effective_member_candidate_limits
@@ -304,13 +294,15 @@ impl DiscoveryPortSubstitute {
 
         let (effective_state, tracked_entry) = {
             let Ok(mut guard) = self.state.lock() else {
-                let err = DiscoveryError::from_member_source(DiscoveryMemberSourceErrorParams {
-                    disposition: DiscoveryDisposition::PreEffectFailure,
-                    member,
-                    source: Box::new(DiscoverySubstituteMemberError::StateLockPoisoned { member }),
-                });
-                emit_substitute_refusal_event(member, "lock_poisoned", &err);
-                return Err(err);
+                return Err(DiscoveryError::from_member_source(
+                    DiscoveryMemberSourceErrorParams {
+                        disposition: DiscoveryDisposition::PreEffectFailure,
+                        member,
+                        source: Box::new(DiscoverySubstituteMemberError::StateLockPoisoned {
+                            member,
+                        }),
+                    },
+                ));
             };
             let state = match guard.scripted_steps.pop_front() {
                 Some(DiscoverySubstituteScriptedStep::OneShot { state }) => state,
@@ -325,75 +317,42 @@ impl DiscoveryPortSubstitute {
         };
 
         match effective_state {
-            DiscoverySubstituteServiceState::OuterEdgeFault(fault) => {
-                emit_substitute_outer_edge_fault_event(member, fault, invocation_sequence);
-                Err(DiscoveryError::from_member_source(
-                    DiscoveryMemberSourceErrorParams {
-                        disposition: fault.disposition(),
+            DiscoverySubstituteServiceState::OuterEdgeFault(fault) => Err(
+                DiscoveryError::from_member_source(DiscoveryMemberSourceErrorParams {
+                    disposition: fault.disposition(),
+                    member,
+                    source: Box::new(DiscoverySubstituteMemberError::OuterEdgeFault {
                         member,
-                        source: Box::new(DiscoverySubstituteMemberError::OuterEdgeFault {
-                            member,
-                            fault,
-                            invocation_sequence,
-                        }),
-                    },
-                ))
-            }
-            DiscoverySubstituteServiceState::Malicious(behavior) => {
-                let outcome = build_malicious_batch(
-                    MaliciousInjectionContext {
-                        member,
+                        fault,
                         invocation_sequence,
-                        expected_object_root,
-                        expected_output_form,
-                        effective_limit,
-                    },
-                    behavior,
-                );
-                match &outcome {
-                    Ok(batch) => {
-                        emit_substitute_completion_event(SubstituteCompletionTelemetryParams {
-                            member,
-                            service_mode: DiscoverySubstituteServiceMode::MaliciousBehavior,
-                            invocation_sequence,
-                            seeded_count: batch.candidates().len(),
-                            emitted_count: batch.candidates().len(),
-                            effective_limit,
-                            member_limit: self.declaration.max_candidates_per_query(),
-                            stage_limit: params.plan_params.max_candidates_per_source(),
-                        })
-                    }
-                    Err(err) => {
-                        emit_substitute_refusal_event(member, "malicious_batch_refusal", err);
-                    }
-                }
-                outcome
-            }
+                    }),
+                }),
+            ),
+            DiscoverySubstituteServiceState::Malicious(behavior) => build_malicious_batch(
+                MaliciousInjectionContext {
+                    member,
+                    invocation_sequence,
+                    expected_object_root,
+                    expected_output_form,
+                    effective_limit,
+                },
+                behavior,
+            ),
             DiscoverySubstituteServiceState::Available => {
                 let Some(entry) = tracked_entry else {
-                    let batch = DiscoveryMemberCandidateBatch::empty(
+                    return Ok(DiscoveryMemberCandidateBatch::empty(
                         EmptyDiscoveryMemberCandidateBatchParams {
                             output_form: expected_output_form,
                         },
-                    );
-                    emit_substitute_completion_event(SubstituteCompletionTelemetryParams {
-                        member,
-                        service_mode: DiscoverySubstituteServiceMode::Available,
-                        invocation_sequence,
-                        seeded_count: 0_usize,
-                        emitted_count: 0_usize,
-                        effective_limit,
-                        member_limit: self.declaration.max_candidates_per_query(),
-                        stage_limit: params.plan_params.max_candidates_per_source(),
-                    });
-                    return Ok(batch);
+                    ));
                 };
                 let seeded_count = entry.endpoints().len();
                 let retain_len = seeded_count.min(effective_limit);
                 let retained = &entry.endpoints()[..retain_len];
                 if let DiscoveryInnerServiceExpectation::SeederMapChainLocators(expectation) =
                     self.declaration.inner_service_expectation()
-                    && let Err(err) = validate_seeder_map_entry(
+                {
+                    validate_seeder_map_entry(
                         expectation,
                         SeederMapEntryValidationContext {
                             member,
@@ -404,32 +363,15 @@ impl DiscoveryPortSubstitute {
                             entry: &entry,
                             retained_endpoints: retained,
                         },
-                    )
-                {
-                    emit_substitute_refusal_event(member, "seeder_map_entry_validation", &err);
-                    return Err(err);
+                    )?;
                 }
-                let batch = encode_endpoint_batch(EncodeEndpointBatchParams {
+                encode_endpoint_batch(EncodeEndpointBatchParams {
                     member,
                     source_id: member.source_id(),
                     object_root: expected_object_root,
                     output_form: expected_output_form,
                     endpoints: retained,
                 })
-                .inspect_err(|err| {
-                    emit_substitute_refusal_event(member, "available_endpoint_policy_refusal", err);
-                })?;
-                emit_substitute_completion_event(SubstituteCompletionTelemetryParams {
-                    member,
-                    service_mode: DiscoverySubstituteServiceMode::Available,
-                    invocation_sequence,
-                    seeded_count,
-                    emitted_count: batch.candidates().len(),
-                    effective_limit,
-                    member_limit: self.declaration.max_candidates_per_query(),
-                    stage_limit: params.plan_params.max_candidates_per_source(),
-                });
-                Ok(batch)
             }
         }
     }
@@ -441,8 +383,7 @@ impl IDiscoveryPort for DiscoveryPortSubstitute {
         params: DiscoveryPortParams,
         payload: DiscoveryInvocationPayload,
     ) -> DiscoveryPortCallFuture<'a> {
-        let span = build_substitute_port_span(self.identifier(), &payload.idempotency_key);
-        let outcome = span.in_scope(|| self.execute_invoke_sync(params, payload));
+        let outcome = self.execute_invoke_sync(params, payload);
         Box::pin(std::future::ready(outcome))
     }
 }

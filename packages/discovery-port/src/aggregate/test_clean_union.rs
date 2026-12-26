@@ -35,7 +35,7 @@ use super::{
     build_aggregate_discovery_payload,
 };
 
-/// Covers: SW-02, BRANCH-ALL-CONFIGURED-SOURCES-CLEAN-UNION
+/// Covers: SW-02@v3, BRANCH-ALL-CONFIGURED-SOURCES-CLEAN-UNION@v2
 /// Contract: when every configured IDiscoveryPort::invoke future succeeds and passes MemberBatchReceipt and per-source admit_peers, aggregate_discovery unions batches in first-arrival poll completion order, breaks same-poll ties in ascending DiscoveryIdentifier order, includes 0-candidate sources in succeeded_sources, and sets isolated_source_failures to None.
 /// Arrange: all five configured sources over a DeploymentCiphertext query: Local (0 candidates, 0 pending polls), Tracker (1.1.1.1:6881, 0 pending polls), Pex (overlay_endpoint + 8.8.8.8:6882, 1 pending poll), SeederMap (overlay_endpoint, 1 pending poll), and Dht (1.1.1.1:6881 + 9.9.9.9:6883, 2 pending polls).
 /// Act: invoke aggregate_discovery and poll its future to completion.
@@ -340,7 +340,7 @@ fn aggregate_discovery_unions_clean_sources_in_arrival_order_and_breaks_same_pol
     );
 } // aggregate_discovery_unions_clean_sources_in_arrival_order_and_breaks_same_poll_ties_deterministically
 
-/// Covers: SW-02, BRANCH-ALL-CONFIGURED-SOURCES-CLEAN-UNION
+/// Covers: SW-02@v3, BRANCH-ALL-CONFIGURED-SOURCES-CLEAN-UNION@v2
 /// Contract: aggregate_discovery preserves prior existing_peer_set first-arrival attribution and contributing_sources across incremental discovery waves, enforces max_aggregated_candidates while conserving newly_admitted_count + duplicate_count + capacity_dropped_count, and ignores unconfigured adapters present in deps.members.
 /// Arrange: configured {Dht, Pex, Tracker} with max_aggregated_candidates == 2 plus an unconfigured Local port in deps.members, an existing_peer_set from Dht holding 1.1.1.1:6881, Pex emitting duplicate 1.1.1.1:6881 + unique 8.8.8.8:6882, and Tracker emitting unique 9.9.9.9:6883 (exceeding aggregated capacity 2) while configured Dht emits 0 new candidates.
 /// Act: invoke aggregate_discovery and poll its future to completion.

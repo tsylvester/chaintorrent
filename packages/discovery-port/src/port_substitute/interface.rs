@@ -52,7 +52,7 @@ pub type DiscoveryPortSubstituteDomainAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-DISPLAY, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-OUTER-EDGE-FAULT-DISPOSITION-PRE-EFFECT, BRANCH-OUTER-EDGE-FAULT-DISPOSITION-VALUE-REFUSAL
+/// // Covers: SW-02@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-DISPLAY, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-OUTER-EDGE-FAULT-DISPOSITION-PRE-EFFECT, BRANCH-OUTER-EDGE-FAULT-DISPOSITION-VALUE-REFUSAL
 /// // Contract: DiscoveryOuterEdgeFault round-trips canonical spellings and nonzero wire codes and classifies pre-effect vs value-refusal dispositions.
 /// // Arrange: TransportUnavailable and RemoteProtocolCorruption outer-edge faults.
 /// // Act: inspect name(), wire_code(), disposition(), and admit via try_from_name and try_from_wire_code.
@@ -100,7 +100,7 @@ pub enum DiscoveryOuterEdgeFault {
 pub type DiscoveryOuterEdgeFaultAdmissionReturn =
     Result<DiscoveryOuterEdgeFault, DiscoveryPortSubstituteError>;
 
-/// Closed active service-mode classifier for [`DiscoveryPortSubstitute`] diagnostics and `tracing` events (`SW-02`).
+/// Closed active service-mode classifier for [`DiscoveryPortSubstitute`] diagnostics (`SW-02`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DiscoverySubstituteServiceMode {
     /// Healthy available service posture (`"available"`, wire code `1`).

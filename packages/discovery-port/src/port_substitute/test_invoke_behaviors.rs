@@ -121,7 +121,7 @@ fn invoke_with_malicious_behavior(
     .expect("malicious behavior emits candidate batch")
 }
 
-/// Covers: SW-02, BRANCH-INVOKE-MALICIOUS-BATCH-INJECTION
+/// Covers: SW-02@v2, BRANCH-INVOKE-MALICIOUS-BATCH-INJECTION
 /// Contract: every DiscoveryMaliciousBehavior variant injects its exact adversarial candidate batch (MaliciousWireEndpoints, ConflictingObjectRoot, SpoofedSourceAttribution, MismatchedBatchOutputForm, OversizedCandidateBatch, MalformedCandidateEncoding), while OversizedCandidateBatch at MAX_CANDIDATES_PER_SOURCE_LIMIT surfaces OversizedInjectionAtHardCeiling and stricter emission_policy refuses bogons via ValueRefusal.
 /// Arrange: an ObservedUnfiltered Dht substitute (plus a GlobalUnicastAdmitted Dht substitute for strict policy refusal) and valid Fresh invocation queries.
 /// Act: invoke across all six malicious behaviors, at hard ceiling 256 for OversizedCandidateBatch, and with MaliciousWireEndpoints under GlobalUnicastAdmitted.
@@ -318,7 +318,7 @@ fn invoke_malicious_behaviors_emit_adversarial_batches_and_enforce_hard_ceiling(
     );
 } // invoke_malicious_behaviors_emit_adversarial_batches_and_enforce_hard_ceiling
 
-/// Covers: SW-02, BRANCH-INVOKE-SEEDER-MAP-CHAIN-LOCATOR-FAILURE, BRANCH-INVOKE-AVAILABLE-SEEDED-ENDPOINT-POLICY-REFUSAL
+/// Covers: SW-02@v2, BRANCH-INVOKE-SEEDER-MAP-CHAIN-LOCATOR-FAILURE@v2, BRANCH-INVOKE-AVAILABLE-SEEDED-ENDPOINT-POLICY-REFUSAL@v2
 /// Contract: on SeederMap Available queries, invalid/malformed/target-mismatched seeded chain_deployment_locators fail with ValueRefusal OpaqueMemberSource carrying InvalidSeededChainLocator, MalformedSeededChainLocator (with Error::source), or SeededChainLocatorTargetMismatch (for root or DeploymentId mismatch), and unsupported endpoint kinds or disallowed endpoints fail with DisallowedCandidatePeerEndpoint or SwarmLocators ValueRefusal.
 /// Arrange: a SeederMap substitute expecting BitTorrentV1DeploymentCiphertext and OverlayRelay endpoints, plus a deployment-scoped query and six seeded failure entries.
 /// Act: invoke IDiscoveryPort::invoke against each of the six misconfigured seeded entries.

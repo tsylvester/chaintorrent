@@ -46,7 +46,7 @@ pub(super) type InternalPreparedCallDispatchReturn = Result<PreparedCallDispatch
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02, BRANCH-CALL-SELECTION-PROJECTIONS, BRANCH-CLOSED-SET-ORDER
+/// // Covers: SW-02@v2, BRANCH-CALL-SELECTION-PROJECTIONS, BRANCH-CLOSED-SET-ORDER
 /// // Contract: DiscoveryCallSelection projects canonical mode_name and selected_member values and orders ConfiguredStageSources strictly ahead of SingleMember across DiscoveryIdentifier::ALL.
 /// // Arrange: ConfiguredStageSources and SingleMember(DiscoveryIdentifier::SeederMap).
 /// // Act: inspect mode_name(), selected_member(), and Ord comparison.
@@ -82,7 +82,7 @@ pub enum DiscoveryCallSelection {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02
+/// // Covers: SW-02@v2
 /// // Contract: DiscoveryCallDeps formats sorted DiscoveryIdentifier::name keys via Debug without requiring a Debug supertrait on dyn IDiscoveryPort.
 /// // Arrange: two dyn-compatible IDiscoveryPort collaborators inserted under SeederMap and Local inside DiscoveryMemberPortMap.
 /// // Act: construct DiscoveryCallDeps, clone it, and format it via Debug.
@@ -192,7 +192,7 @@ pub struct DiscoveryCallPayload {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02, BRANCH-OUTPUT-ISOLATED-SOURCE-DOWNCAST-HIT, BRANCH-OUTPUT-ISOLATED-SOURCE-DOWNCAST-MISS
+/// // Covers: SW-02@v2, BRANCH-OUTPUT-ISOLATED-SOURCE-DOWNCAST-HIT, BRANCH-OUTPUT-ISOLATED-SOURCE-DOWNCAST-MISS
 /// // Contract: DiscoveryOutput::downcast_isolated_member_source recovers Some(&E) for a matching isolated opaque member error and returns None for absent members or clean runs.
 /// // Arrange: a DiscoveryOutput carrying an isolated DiscoveryDeclarationError::EmptyQueryLocators under DiscoveryIdentifier::Tracker with Dht succeeding.
 /// // Act: query downcast_isolated_member_source for Tracker with matching type and for Dht with absent entry.

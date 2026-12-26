@@ -1,4 +1,4 @@
-//! Unit tests for [`super::call_discovery`] `ConfiguredStageSources` and `SingleMember` execution, error propagation, opaque member-source downcasting, and thread-routed `tracing` telemetry (`SW-02`).
+//! Unit tests for [`super::call_discovery`] `ConfiguredStageSources` and `SingleMember` execution, error propagation, and opaque member-source downcasting (`SW-02`).
 
 #![allow(clippy::expect_used)]
 
@@ -36,25 +36,21 @@ use crate::error::{
     build_sample_opaque_discovery_member_error,
 };
 
-use super::test_telemetry_harness::{
-    ScriptedDiscoveryPort, ScriptedDiscoveryPortParams, ThreadRoutedTelemetryGuard,
-    poll_call_future,
-};
+use super::test::{ScriptedDiscoveryPort, ScriptedDiscoveryPortParams, poll_call_future};
 use super::{
     DiscoveryCallDepsOverrides, DiscoveryCallParamsOverrides, DiscoveryCallPayloadOverrides,
     DiscoveryCallSelection, build_discovery_call_deps, build_discovery_call_params,
     build_discovery_call_payload, call_discovery,
 };
 
-/// Covers: SW-02, BRANCH-CALL-CONFIGURED-STAGE-PROPAGATE-ERROR
-/// Contract: when params.selection is ConfiguredStageSources and aggregate_discovery fails (on concurrent AbortStageImmediately or ExhaustedNonAuthoritativeSources), call_discovery polls lock-free across Poll::Pending, cancels remaining sibling futures on immediate abort, emits an in-span error event, and propagates DiscoveryError with opaque member-source downcasting intact.
-/// Arrange: a ThreadRoutedTelemetryGuard, a {Dht, Tracker} stage plan where Dht resolves SettledPostEffectFailure after 1 pending poll (sequence 61) while Tracker waits on 4 pending polls, plus a second ExhaustedNonAuthoritativeSources run where Dht fails with ValueRefusal (sequence 11) and Tracker fails with PreEffectFailure (sequence 22).
+/// Covers: SW-02@v2, BRANCH-CALL-CONFIGURED-STAGE-PROPAGATE-ERROR@v2
+/// Contract: when params.selection is ConfiguredStageSources and aggregate_discovery fails (on concurrent AbortStageImmediately or ExhaustedNonAuthoritativeSources), call_discovery polls lock-free across Poll::Pending, cancels remaining sibling futures on immediate abort, and propagates DiscoveryError with opaque member-source downcasting intact.
+/// Arrange: a {Dht, Tracker} stage plan where Dht resolves SettledPostEffectFailure after 1 pending poll (sequence 61) while Tracker waits on 4 pending polls, plus a second ExhaustedNonAuthoritativeSources run where Dht fails with ValueRefusal (sequence 11) and Tracker fails with PreEffectFailure (sequence 22).
 /// Act: invoke call_discovery for both error scenarios and poll each future to completion.
-/// Assert: the abort run cancels Tracker before completion, equals the whole expected SettledPostEffectFailure DiscoveryError across 2 poll passes, and preserves downcast_member_source (sequence 61); the exhausted run equals the whole expected ExhaustedNonAuthoritativeSources DiscoveryError and preserves downcast_source_member_error for both Dht (11) and Tracker (22); and both discovery_port.call spans balance enter and exit counts and record in-span "configured_stage_propagate_error" error events.
+/// Assert: the abort run cancels Tracker before completion, equals the whole expected SettledPostEffectFailure DiscoveryError across 2 poll passes, and preserves downcast_member_source (sequence 61); the exhausted run equals the whole expected ExhaustedNonAuthoritativeSources DiscoveryError and preserves downcast_source_member_error for both Dht (11) and Tracker (22).
 #[test]
 fn call_discovery_configured_stage_propagates_abort_and_exhausted_errors_with_opaque_sources() {
     // Arrange
-    let telemetry = ThreadRoutedTelemetryGuard::install();
     let stage_plan = build_discovery_stage_plan_params(DiscoveryStagePlanParamsOverrides {
         configured_sources: Some(BTreeSet::from([
             DiscoveryIdentifier::Dht,
@@ -142,7 +138,6 @@ fn call_discovery_configured_stage_propagates_abort_and_exhausted_errors_with_op
     let abort_completion =
         poll_call_future(call_discovery(&abort_deps, params.clone(), payload.clone()));
     let exhausted_completion = poll_call_future(call_discovery(&exhausted_deps, params, payload));
-    let snapshot = telemetry.snapshot();
 
     // Assert
     assert_eq!(abort_completion.poll_passes, 2);
@@ -210,39 +205,16 @@ fn call_discovery_configured_stage_propagates_abort_and_exhausted_errors_with_op
             sequence: 22,
         })
     );
-    let call_spans: Vec<_> = snapshot
-        .spans
-        .iter()
-        .filter(|s| s.name == "discovery_port.call")
-        .collect();
-    assert_eq!(call_spans.len(), 2);
-    for span in call_spans {
-        assert!(span.enter_count >= 1);
-        assert_eq!(span.enter_count, span.exit_count);
-        let err_event = snapshot
-            .events
-            .iter()
-            .find(|ev| {
-                ev.active_span_id == Some(span.id)
-                    && ev.fields.get("outcome").map(String::as_str) == Some("err")
-            })
-            .expect("error event recorded inside discovery_port.call span");
-        assert_eq!(
-            err_event.fields.get("branch").map(String::as_str),
-            Some("configured_stage_propagate_error")
-        );
-    }
 } // call_discovery_configured_stage_propagates_abort_and_exhausted_errors_with_opaque_sources
 
-/// Covers: SW-02, BRANCH-CALL-CONFIGURED-STAGE-SUCCESS
-/// Contract: when params.selection is ConfiguredStageSources and at least one configured source succeeds, call_discovery delivers DiscoveryOutput with the deduplicated stage-admitted DiscoveryCandidatePeerSet, preserves isolated non-authoritative opaque errors via downcast_isolated_member_source, and records "max_aggregated_candidates" in completion telemetry when capacity_dropped_count > 0 or ceiling is reached.
-/// Arrange: a ThreadRoutedTelemetryGuard and a {Dht, Tracker, SeederMap} DeploymentCiphertext stage plan with max_aggregated_candidates = 1 where Dht (ObservedUnfiltered) emits 2 valid public peers, SeederMap emits 1 duplicate peer after 1 pending poll, and Tracker fails with PreEffectFailure (sequence 93).
+/// Covers: SW-02@v2, BRANCH-CALL-CONFIGURED-STAGE-SUCCESS@v2
+/// Contract: when params.selection is ConfiguredStageSources and at least one configured source succeeds, call_discovery delivers DiscoveryOutput with the deduplicated stage-admitted DiscoveryCandidatePeerSet and preserves isolated non-authoritative opaque errors via downcast_isolated_member_source.
+/// Arrange: a {Dht, Tracker, SeederMap} DeploymentCiphertext stage plan with max_aggregated_candidates = 1 where Dht (ObservedUnfiltered) emits 2 valid public peers, SeederMap emits 1 duplicate peer after 1 pending poll, and Tracker fails with PreEffectFailure (sequence 93).
 /// Act: invoke call_discovery and poll its future to completion.
-/// Assert: resolves Ok(output) matching expected_object_root, GlobalUnicast candidate_peer_set of length 1, succeeded_sources == {Dht, SeederMap}, newly_admitted_count == 1, duplicate_count == 1, capacity_dropped_count == 1, and downcast_isolated_member_source recovering Tracker sequence 93, plus a balanced discovery_port.call span with an in-span completion event naming "max_aggregated_candidates".
+/// Assert: resolves Ok(output) matching expected_object_root, GlobalUnicast candidate_peer_set of length 1, succeeded_sources == {Dht, SeederMap}, newly_admitted_count == 1, duplicate_count == 1, capacity_dropped_count == 1, and downcast_isolated_member_source recovering Tracker sequence 93.
 #[test]
-fn call_discovery_configured_stage_delivers_admitted_union_isolates_failures_and_logs_ceiling() {
+fn call_discovery_configured_stage_delivers_admitted_union_and_isolates_failures() {
     // Arrange
-    let telemetry = ThreadRoutedTelemetryGuard::install();
     let query_form = DiscoveryLocatorQueryForm::DeploymentCiphertext {
         locator_kind: SwarmLocatorKind::BitTorrentV1,
         scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
@@ -408,7 +380,6 @@ fn call_discovery_configured_stage_delivers_admitted_union_isolates_failures_and
 
     // Act
     let completion = poll_call_future(call_discovery(&deps, params, payload));
-    let snapshot = telemetry.snapshot();
 
     // Assert
     let output = completion.outcome.expect("partial union succeeds");
@@ -437,25 +408,4 @@ fn call_discovery_configured_stage_delivers_admitted_union_isolates_failures_and
             sequence: 93,
         })
     );
-    let call_span = snapshot
-        .spans
-        .iter()
-        .find(|s| s.name == "discovery_port.call")
-        .expect("discovery_port.call span recorded");
-    assert_eq!(call_span.enter_count, call_span.exit_count);
-    let ok_event = snapshot
-        .events
-        .iter()
-        .find(|ev| {
-            ev.active_span_id == Some(call_span.id)
-                && ev.fields.get("outcome").map(String::as_str) == Some("ok")
-        })
-        .expect("completion event recorded inside discovery_port.call span");
-    assert_eq!(
-        ok_event
-            .fields
-            .get("reached_bound_setting")
-            .map(String::as_str),
-        Some("max_aggregated_candidates")
-    );
-} // call_discovery_configured_stage_delivers_admitted_union_isolates_failures_and_logs_ceiling
+} // call_discovery_configured_stage_delivers_admitted_union_and_isolates_failures

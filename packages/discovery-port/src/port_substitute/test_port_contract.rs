@@ -45,7 +45,7 @@ fn deps_from_substitute(sub: Arc<DiscoveryPortSubstitute>) -> super::DiscoveryPo
     build_discovery_port_contract_deps(port, fixture, harness, DiscoveryPortContractDepsOverrides)
 }
 
-/// Covers: SW-02, BRANCH-PORT-CONTRACT-SUCCESS
+/// Covers: SW-02@v2, BRANCH-PORT-CONTRACT-SUCCESS
 /// Contract: run_discovery_port_contract executes all five DiscoveryPortContractCheck stages against compliant Dht and SeederMap DiscoveryPortSubstitute instances, restores ResetAvailable, conserves total_cases_verified via checked addition, and matches DiscoveryPortContractFn alongside mock_run_discovery_port_contract.
 /// Arrange: a compliant Dht DiscoveryPortSubstitute (RootOnly BitTorrentV1, FieldFrame) and a compliant SeederMap DiscoveryPortSubstitute (DeploymentCiphertext BitTorrentV1, FieldFrame, SeederMapChainServiceForms), plus function-pointer assignments to DiscoveryPortContractFn.
 /// Act: invoke run_discovery_port_contract on both substitutes and invoke mock_run_discovery_port_contract.
@@ -152,7 +152,7 @@ fn run_discovery_port_contract_succeeds_for_dht_and_seeder_map_substitutes() {
     assert_eq!(mock_ok.total_cases_verified, 3);
 } // run_discovery_port_contract_succeeds_for_dht_and_seeder_map_substitutes
 
-/// Covers: SW-02, BRANCH-PORT-CONTRACT-PRODUCER-FAILURE
+/// Covers: SW-02@v2, BRANCH-PORT-CONTRACT-PRODUCER-FAILURE
 /// Contract: when run_discovery_producer_contract fails, run_discovery_port_contract maps the violation to DiscoveryPortContractError under DiscoveryPortContractCheck::ProducerConformance carrying params.declaration.identifier().
 /// Arrange: a SeederMap substitute invoked with seeder_map_chain_service: None so producer PreRunAcceptance fails.
 /// Act: invoke run_discovery_port_contract and poll to completion.
@@ -204,7 +204,7 @@ fn run_discovery_port_contract_reports_producer_conformance_failure() {
     assert!(!err.diagnostic.is_empty());
 } // run_discovery_port_contract_reports_producer_conformance_failure
 
-/// Covers: SW-02, BRANCH-PORT-CONTRACT-CONSUMER-FAILURE
+/// Covers: SW-02@v2, BRANCH-PORT-CONTRACT-CONSUMER-FAILURE
 /// Contract: when producer conformance succeeds and run_discovery_consumer_contract fails, run_discovery_port_contract maps the violation to DiscoveryPortContractError under DiscoveryPortContractCheck::ConsumerAndBoundaryRefusals.
 /// Arrange: an AlwaysAcceptingConsumerBrokenPort wrapping a compliant Dht DiscoveryPortSubstitute so producer checks pass while consumer UnselectedMemberAndResumeGuard fails.
 /// Act: invoke run_discovery_port_contract and poll to completion.
@@ -253,7 +253,7 @@ fn run_discovery_port_contract_reports_consumer_refusal_failure() {
     assert!(!err.diagnostic.is_empty());
 } // run_discovery_port_contract_reports_consumer_refusal_failure
 
-/// Covers: SW-02, BRANCH-PORT-CONTRACT-STATEFUL-SWARM-FAILURE, BRANCH-PORT-CONTRACT-OUTER-EDGE-FAULT-FAILURE, BRANCH-PORT-CONTRACT-SIBLING-RESILIENCE-FAILURE
+/// Covers: SW-02@v2, BRANCH-PORT-CONTRACT-STATEFUL-SWARM-FAILURE, BRANCH-PORT-CONTRACT-OUTER-EDGE-FAULT-FAILURE, BRANCH-PORT-CONTRACT-SIBLING-RESILIENCE-FAILURE
 /// Contract: failures in stateful swarm announcement, outer-edge fault attribution, or non-authoritative sibling resilience (including final ResetAvailable failure) halt at the exact corresponding DiscoveryPortContractCheck variant with canonical secret-free diagnostics.
 /// Arrange: three FaultyContractHarness wrappers around compliant Dht substitutes using RefuseAnnouncedSwarm, IgnoreOuterEdgeFault, and FailFinalResetAfterAllFaults.
 /// Act: invoke run_discovery_port_contract on all three faulty harnesses and poll each to completion.

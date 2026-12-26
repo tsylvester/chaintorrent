@@ -29,7 +29,7 @@ use super::{
     build_admit_peers_deps, build_admit_peers_params, build_admit_peers_payload,
 };
 
-/// Covers: SW-02, BRANCH-FIRST-ARRIVAL-DUPLICATE-SUPPRESSED
+/// Covers: SW-02@v3, BRANCH-FIRST-ARRIVAL-DUPLICATE-SUPPRESSED
 /// Contract: admit_peers suppresses repeated (object_root, endpoint) observations across existing_peer_set, earlier batches, and earlier entries in the same batch in first-arrival order, retaining the first-arriving CandidatePeerProduct and source_id while recording every non-empty validated batch's DiscoveryIdentifier in contributing_sources.
 /// Arrange: stage plan for {Local, Dht, Pex, Tracker} under GlobalUnicast/FieldFrame; existing_peer_set from Local holding [1.1.1.1:6881, 1.1.1.1:6881]; Dht batch holding [1.1.1.1:6881, 8.8.8.8:6881, 8.8.8.8:6881]; Pex batch holding [8.8.8.8:6881, 9.9.9.9:6881]; and Tracker batch holding only [1.1.1.1:6881].
 /// Act: invoke admit_peers with the existing set and three batches.
@@ -217,7 +217,7 @@ fn admit_peers_suppresses_duplicates_in_first_arrival_order_across_existing_set_
     );
 } // admit_peers_suppresses_duplicates_in_first_arrival_order_across_existing_set_and_batches
 
-/// Covers: SW-02, BRANCH-AGGREGATED-CAPACITY-BOUNDED-RETENTION
+/// Covers: SW-02@v3, BRANCH-AGGREGATED-CAPACITY-BOUNDED-RETENTION@v2
 /// Contract: when validated non-duplicate candidates arrive at admitted_candidates.len() == max_aggregated_candidates, admit_peers inserts their deduplication keys into seen_keys, increments capacity_dropped_count once per distinct overflowed endpoint, counts subsequent sightings of an overflowed endpoint in duplicate_count, and records non-empty overflowed sources in contributing_sources.
 /// Arrange: stage plan for {Local, Dht, Pex} with max_aggregated_candidates = 2; existing_peer_set from Local holding [1.1.1.1:6881]; Dht batch holding [8.8.8.8:6881, 9.9.9.9:6881]; and Pex batch holding [9.9.9.9:6881, 1.0.0.1:6881].
 /// Act: invoke admit_peers across the existing set and two batches (4 total batch candidates).
@@ -404,7 +404,7 @@ fn admit_peers_bounds_retained_candidates_at_max_aggregated_capacity_without_dou
     );
 } // admit_peers_bounds_retained_candidates_at_max_aggregated_capacity_without_double_counting_duplicates
 
-/// Covers: SW-02, BRANCH-AGGREGATED-CAPACITY-BOUNDED-RETENTION, BRANCH-CANDIDATE-BOGON-OR-DISALLOWED-REACHABILITY-REFUSAL
+/// Covers: SW-02@v3, BRANCH-AGGREGATED-CAPACITY-BOUNDED-RETENTION@v2, BRANCH-CANDIDATE-BOGON-OR-DISALLOWED-REACHABILITY-REFUSAL
 /// Contract: after reaching max_aggregated_candidates and omitting overflowed valid candidates, admit_peers continues validating all trailing candidates in payload.batches so a trailing bogon still fails closed.
 /// Arrange: stage plan for {Dht} under GlobalUnicast with max_aggregated_candidates = 1, and an ObservedUnfiltered Dht batch holding [1.1.1.1:6881 (fills slot 1), 8.8.8.8:6881 (overflowed valid), 0.0.0.0:6881 (trailing bogon)].
 /// Act: invoke admit_peers with the 3-candidate Dht batch.

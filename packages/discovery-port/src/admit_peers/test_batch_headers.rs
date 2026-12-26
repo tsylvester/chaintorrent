@@ -28,7 +28,7 @@ use super::{
     build_admit_peers_deps, build_admit_peers_params, build_admit_peers_payload,
 };
 
-/// Covers: SW-02, BRANCH-BATCH-UNSELECTED-SOURCE-REFUSAL
+/// Covers: SW-02@v3, BRANCH-BATCH-UNSELECTED-SOURCE-REFUSAL
 /// Contract: when a candidate batch originates from a DiscoveryIdentifier absent from params.stage_plan.configured_sources(), admit_peers refuses ahead of form or candidate decoding with ValueRefusal (member: Some(source)) and UnselectedIdentifier.
 /// Arrange: stage plan configuring {Dht, SeederMap}, one valid leading Dht batch, and a second batch emitted by unconfigured DiscoveryIdentifier::Local carrying a malformed candidate wire frame.
 /// Act: invoke admit_peers with [dht_batch, local_unselected_batch].
@@ -87,7 +87,7 @@ fn admit_peers_refuses_batch_from_unselected_discovery_source() {
     assert_eq!(result, Err(expected_err));
 } // admit_peers_refuses_batch_from_unselected_discovery_source
 
-/// Covers: SW-02, BRANCH-BATCH-EXPECTED-FORM-MISMATCH-REFUSAL
+/// Covers: SW-02@v3, BRANCH-BATCH-EXPECTED-FORM-MISMATCH-REFUSAL
 /// Contract: when params.expected_member_forms maps a configured DiscoveryIdentifier to an expected DiscoveryMemberOutputForm and a batch from that source carries a different output_form, admit_peers refuses ahead of candidate decoding with MemberCandidateBatch ReceiptFormRefusal.
 /// Arrange: default stage plan configuring {Dht, Tracker, SeederMap}, expected_member_forms mapping Tracker to ObservedUnfiltered (CtMerkle512_4kV1, FieldFrame), and a Tracker batch carrying GlobalUnicast (CtMerkle512_4kV1, EvmAbi) with a malformed candidate frame.
 /// Act: invoke admit_peers with the mismatched Tracker batch.
@@ -149,7 +149,7 @@ fn admit_peers_refuses_batch_disagreeing_with_expected_member_output_form() {
     assert_eq!(result, Err(expected_err));
 } // admit_peers_refuses_batch_disagreeing_with_expected_member_output_form
 
-/// Covers: SW-02, BRANCH-BATCH-COMMITMENT-SCHEME-MISMATCH-REFUSAL
+/// Covers: SW-02@v3, BRANCH-BATCH-COMMITMENT-SCHEME-MISMATCH-REFUSAL
 /// Contract: when a configured source's batch output_form carries a CommitmentSchemeId unequal to payload.query.query_form().scheme_id(), admit_peers refuses before candidate decoding with CandidateCommitmentSchemeMismatch.
 /// Arrange: CtMerkle512_4kV1 query, default stage plan configuring {Dht, Tracker, SeederMap}, and a Dht batch carrying ObservedUnfiltered { source: Dht, scheme_id: Blake3Bao1k, codec_kind: FieldFrame } with a Blake3Bao1k candidate.
 /// Act: invoke admit_peers on the cross-scheme batch.
@@ -200,7 +200,7 @@ fn admit_peers_refuses_batch_with_commitment_scheme_mismatch_against_query() {
     assert_eq!(result, Err(expected_err));
 } // admit_peers_refuses_batch_with_commitment_scheme_mismatch_against_query
 
-/// Covers: SW-02, BRANCH-BATCH-SOURCE-CANDIDATE-LIMIT-EXCEEDED
+/// Covers: SW-02@v3, BRANCH-BATCH-SOURCE-CANDIDATE-LIMIT-EXCEEDED@v2
 /// Contract: when a configured batch's candidate count exceeds params.stage_plan.max_candidates_per_source(), admit_peers refuses ahead of candidate byte decoding with ValueRefusal (member: Some(source)) and Declaration(MemberBatchExceedsSourceLimit).
 /// Arrange: stage plan configuring default {Dht, Tracker, SeederMap} with max_candidates_per_source = 2, and a Dht batch holding 3 malformed candidate peer wrappers.
 /// Act: invoke admit_peers on the 3-candidate batch.

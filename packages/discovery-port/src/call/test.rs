@@ -4,12 +4,16 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::task::{Context, Poll, Waker};
 
 use crate::aggregate::DiscoveryMemberPortMap;
 use crate::declaration::{
-    DiscoveryDeclarationError, DiscoveryIdentifier, DiscoveryStagePlanParamsOverrides,
-    build_discovery_stage_plan_params,
+    DiscoveryDeclarationError, DiscoveryIdentifier, DiscoveryInvocationPayload,
+    DiscoveryStagePlanParamsOverrides, build_discovery_stage_plan_params,
 };
 use crate::error::{
     DiscoveryDisposition, DiscoveryErrorOverrides, DiscoveryRefusalDetail,
@@ -18,26 +22,26 @@ use crate::error::{
     build_discovery_error, build_non_empty_discovery_source_failures,
     build_refusal_discovery_error, build_sample_opaque_discovery_member_error,
 };
-use crate::port::IDiscoveryPort;
-
-use super::test_telemetry_harness::{
-    ScriptedDiscoveryPort, ScriptedDiscoveryPortParams, poll_call_future,
-    poll_consumer_contract_future, poll_producer_contract_future,
+use crate::port::{
+    DiscoveryPortCallFuture, DiscoveryPortParams, DiscoveryPortReturn, IDiscoveryPort,
 };
+
 use super::{
     CallDiscoveryFn, DiscoveryCallDepsOverrides, DiscoveryCallFuture, DiscoveryCallParamsOverrides,
-    DiscoveryCallPayloadOverrides, DiscoveryCallSelection, DiscoveryConsumerContractCheck,
-    DiscoveryConsumerContractDepsOverrides, DiscoveryConsumerContractErrorOverrides,
-    DiscoveryConsumerContractFn, DiscoveryConsumerContractFuture,
-    DiscoveryConsumerContractParamsOverrides, DiscoveryConsumerContractPayloadOverrides,
+    DiscoveryCallPayloadOverrides, DiscoveryCallReturn, DiscoveryCallSelection,
+    DiscoveryConsumerContractCheck, DiscoveryConsumerContractDepsOverrides,
+    DiscoveryConsumerContractErrorOverrides, DiscoveryConsumerContractFn,
+    DiscoveryConsumerContractFuture, DiscoveryConsumerContractParamsOverrides,
+    DiscoveryConsumerContractPayloadOverrides, DiscoveryConsumerContractReturn,
     DiscoveryConsumerContractSuccessReturnOverrides, DiscoveryOutput, DiscoveryOutputOverrides,
     DiscoveryProducerContractCheck, DiscoveryProducerContractDepsOverrides,
     DiscoveryProducerContractErrorOverrides, DiscoveryProducerContractFn,
     DiscoveryProducerContractFuture, DiscoveryProducerContractParamsOverrides,
-    DiscoveryProducerContractPayloadOverrides, DiscoveryProducerContractSuccessReturnOverrides,
-    IDiscoveryContractFixture, NoopDiscoveryContractFixtureOverrides,
-    SeedDiscoveryContractQueryParamsOverrides, SeedDiscoveryContractQueryPayloadOverrides,
-    build_discovery_call_deps, build_discovery_call_params, build_discovery_call_payload,
+    DiscoveryProducerContractPayloadOverrides, DiscoveryProducerContractReturn,
+    DiscoveryProducerContractSuccessReturnOverrides, IDiscoveryContractFixture,
+    NoopDiscoveryContractFixtureOverrides, SeedDiscoveryContractQueryParamsOverrides,
+    SeedDiscoveryContractQueryPayloadOverrides, build_discovery_call_deps,
+    build_discovery_call_params, build_discovery_call_payload,
     build_discovery_consumer_contract_deps, build_discovery_consumer_contract_error,
     build_discovery_consumer_contract_params, build_discovery_consumer_contract_payload,
     build_discovery_consumer_contract_success_return, build_discovery_output,
@@ -50,7 +54,140 @@ use super::{
     run_discovery_producer_contract,
 };
 
-/// Covers: SW-02
+struct ScriptedPortCallFuture {
+    remaining_pending_polls: usize,
+    completed: bool,
+    dropped_before_completion: Arc<AtomicBool>,
+    outcome: Option<DiscoveryPortReturn>,
+}
+
+impl Future for ScriptedPortCallFuture {
+    type Output = DiscoveryPortReturn;
+
+    fn poll(mut self: Pin<&mut Self>, _cx: &mut Context<'_>) -> Poll<Self::Output> {
+        if self.remaining_pending_polls > 0 {
+            self.remaining_pending_polls = self.remaining_pending_polls.saturating_sub(1);
+            return Poll::Pending;
+        }
+        self.completed = true;
+        Poll::Ready(
+            self.outcome
+                .take()
+                .expect("ScriptedPortCallFuture resolves Poll::Ready at most once"),
+        )
+    }
+}
+
+impl Drop for ScriptedPortCallFuture {
+    fn drop(&mut self) {
+        if !self.completed {
+            self.dropped_before_completion.store(true, Ordering::SeqCst);
+        }
+    }
+}
+
+pub(super) struct ScriptedDiscoveryPortParams {
+    pub(super) pending_polls: usize,
+    pub(super) outcome_factory: Box<dyn Fn() -> DiscoveryPortReturn + Send + Sync>,
+}
+
+pub(super) struct ScriptedDiscoveryPort {
+    pending_polls: usize,
+    invocation_count: Arc<AtomicUsize>,
+    dropped_before_completion: Arc<AtomicBool>,
+    outcome_factory: Box<dyn Fn() -> DiscoveryPortReturn + Send + Sync>,
+}
+
+impl ScriptedDiscoveryPort {
+    pub(super) fn new(params: ScriptedDiscoveryPortParams) -> Self {
+        Self {
+            pending_polls: params.pending_polls,
+            invocation_count: Arc::new(AtomicUsize::new(0)),
+            dropped_before_completion: Arc::new(AtomicBool::new(false)),
+            outcome_factory: params.outcome_factory,
+        }
+    }
+
+    pub(super) fn invocation_count(&self) -> usize {
+        self.invocation_count.load(Ordering::SeqCst)
+    }
+
+    pub(super) fn was_dropped_before_completion(&self) -> bool {
+        self.dropped_before_completion.load(Ordering::SeqCst)
+    }
+
+    pub(super) fn as_dyn_port(self: &Arc<Self>) -> Arc<dyn IDiscoveryPort> {
+        let cloned: Arc<Self> = Arc::clone(self);
+        cloned
+    }
+}
+
+impl IDiscoveryPort for ScriptedDiscoveryPort {
+    fn invoke<'a>(
+        &'a self,
+        _params: DiscoveryPortParams,
+        _payload: DiscoveryInvocationPayload,
+    ) -> DiscoveryPortCallFuture<'a> {
+        self.invocation_count.fetch_add(1, Ordering::SeqCst);
+        let outcome = (self.outcome_factory)();
+        Box::pin(ScriptedPortCallFuture {
+            remaining_pending_polls: self.pending_polls,
+            completed: false,
+            dropped_before_completion: Arc::clone(&self.dropped_before_completion),
+            outcome: Some(outcome),
+        })
+    }
+}
+
+pub(super) struct PolledCallCompletion {
+    pub(super) outcome: DiscoveryCallReturn,
+    pub(super) poll_passes: usize,
+}
+
+pub(super) fn poll_call_future(mut fut: DiscoveryCallFuture<'_>) -> PolledCallCompletion {
+    let mut cx = Context::from_waker(Waker::noop());
+    let mut resolved = None;
+    for pass in 1..=64_usize {
+        if let Poll::Ready(outcome) = fut.as_mut().poll(&mut cx) {
+            resolved = Some(PolledCallCompletion {
+                outcome,
+                poll_passes: pass,
+            });
+            break;
+        }
+    }
+    resolved.expect("DiscoveryCallFuture resolves within 64 synchronous poll passes")
+}
+
+pub(super) fn poll_producer_contract_future(
+    mut fut: DiscoveryProducerContractFuture<'_>,
+) -> DiscoveryProducerContractReturn {
+    let mut cx = Context::from_waker(Waker::noop());
+    let mut resolved = None;
+    for _ in 1..=256_usize {
+        if let Poll::Ready(outcome) = fut.as_mut().poll(&mut cx) {
+            resolved = Some(outcome);
+            break;
+        }
+    }
+    resolved.expect("DiscoveryProducerContractFuture resolves within 256 poll passes")
+}
+
+pub(super) fn poll_consumer_contract_future(
+    mut fut: DiscoveryConsumerContractFuture<'_>,
+) -> DiscoveryConsumerContractReturn {
+    let mut cx = Context::from_waker(Waker::noop());
+    let mut resolved = None;
+    for _ in 1..=256_usize {
+        if let Poll::Ready(outcome) = fut.as_mut().poll(&mut cx) {
+            resolved = Some(outcome);
+            break;
+        }
+    }
+    resolved.expect("DiscoveryConsumerContractFuture resolves within 256 poll passes")
+}
+
+/// Covers: SW-02@v2
 /// Contract: DiscoveryCallDeps formats sorted DiscoveryIdentifier::name keys via Debug without requiring Debug on dyn IDiscoveryPort, DiscoveryCallFuture and DiscoveryOutput satisfy Send + Sync bounds, and mock_call_discovery resolves built defaults matching CallDiscoveryFn.
 /// Arrange: a DiscoveryMemberPortMap containing SeederMap and Local ports, a custom {Local, SeederMap} configured_sources stage_plan override on DiscoveryCallParamsOverrides, default DiscoveryCallPayloadOverrides, and function-pointer bindings typed as CallDiscoveryFn.
 /// Act: format DiscoveryCallDeps via Debug, build overridden params and default payload, and poll mock_call_discovery to completion.
@@ -134,7 +271,7 @@ fn discovery_call_deps_debug_and_mock_builders_preserve_send_sync_and_overrides(
     );
 } // discovery_call_deps_debug_and_mock_builders_preserve_send_sync_and_overrides
 
-/// Covers: SW-02, BRANCH-CALL-SELECTION-PROJECTIONS
+/// Covers: SW-02@v2, BRANCH-CALL-SELECTION-PROJECTIONS
 /// Contract: DiscoveryCallSelection::mode_name and DiscoveryCallSelection::selected_member map ConfiguredStageSources to ("configured_stage_sources", None) and every SingleMember(member) across DiscoveryIdentifier::ALL to ("single_member", Some(member)).
 /// Arrange: ConfiguredStageSources and SingleMember(member) for every member in DiscoveryIdentifier::ALL.
 /// Act: evaluate mode_name() and selected_member() on ConfiguredStageSources and on each SingleMember variant.
@@ -169,7 +306,7 @@ fn discovery_call_selection_projects_mode_name_and_selected_member() {
     }
 } // discovery_call_selection_projects_mode_name_and_selected_member
 
-/// Covers: SW-02, BRANCH-CLOSED-SET-ORDER
+/// Covers: SW-02@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: DiscoveryCallSelection orders ConfiguredStageSources strictly before SingleMember across DiscoveryIdentifier::ALL, and DiscoveryProducerContractCheck::ALL and DiscoveryConsumerContractCheck::ALL are strictly ascending under Ord and reproduced by collecting their reversals into BTreeSet.
 /// Arrange: canonical sequence [ConfiguredStageSources, SingleMember(Local..=SeederMap)], DiscoveryProducerContractCheck::ALL, and DiscoveryConsumerContractCheck::ALL alongside reversed vectors of each.
 /// Act: compare adjacent pairs under Ord and collect each reversed vector into a BTreeSet.
@@ -235,7 +372,7 @@ fn closed_set_ordering_holds_across_selection_and_contract_check_enums() {
     );
 } // closed_set_ordering_holds_across_selection_and_contract_check_enums
 
-/// Covers: SW-02, BRANCH-OUTPUT-ISOLATED-SOURCE-DOWNCAST-HIT
+/// Covers: SW-02@v2, BRANCH-OUTPUT-ISOLATED-SOURCE-DOWNCAST-HIT
 /// Contract: DiscoveryOutput::downcast_isolated_member_source returns Some(&E) when isolated_source_failures is Some and holds an OpaqueMemberSource of concrete runtime type E under member.
 /// Arrange: a DiscoveryOutput carrying isolated_source_failures with SampleOpaqueDiscoveryMemberError under Dht (sequence 19) and Tracker (sequence 84) while SeederMap succeeded.
 /// Act: invoke downcast_isolated_member_source::<SampleOpaqueDiscoveryMemberError>(DiscoveryIdentifier::Tracker).
@@ -295,7 +432,7 @@ fn discovery_output_downcast_isolated_member_source_recovers_typed_reference_on_
     );
 } // discovery_output_downcast_isolated_member_source_recovers_typed_reference_on_hit
 
-/// Covers: SW-02, BRANCH-OUTPUT-ISOLATED-SOURCE-DOWNCAST-MISS
+/// Covers: SW-02@v2, BRANCH-OUTPUT-ISOLATED-SOURCE-DOWNCAST-MISS
 /// Contract: DiscoveryOutput::downcast_isolated_member_source returns None when isolated_source_failures is None, when member is absent, when member holds a FamilyRefusalDetail, or when the boxed opaque error is not of runtime type E.
 /// Arrange: one clean DiscoveryOutput (isolated_source_failures: None) and one DiscoveryOutput holding a FamilyRefusalDetail under Dht and a SampleOpaqueDiscoveryMemberError under Tracker.
 /// Act: query downcast_isolated_member_source across None isolated_source_failures, absent Local member, FamilyRefusalDetail Dht member, and wrong concrete type DiscoveryDeclarationError on Tracker.
@@ -361,7 +498,7 @@ fn discovery_output_downcast_isolated_member_source_returns_none_on_miss_arms() 
     assert_eq!(miss_when_wrong_type, None);
 } // discovery_output_downcast_isolated_member_source_returns_none_on_miss_arms
 
-/// Covers: SW-02, BRANCH-CONTRACT-CHECK-SPELLING-AND-ERROR-DIAGNOSTIC
+/// Covers: SW-02@v2, BRANCH-CONTRACT-CHECK-SPELLING-AND-ERROR-DIAGNOSTIC
 /// Contract: DiscoveryProducerContractCheck::name and DiscoveryConsumerContractCheck::name return distinct canonical lowercase snake-case spellings, DiscoveryProducerContractError and DiscoveryConsumerContractError format secret-free Display text with failed_check.name(), member.name(), and diagnostic while returning None from Error::source, and NoopDiscoveryContractFixture plus contract mocks conform to their dyn-compatible and four-slot signatures.
 /// Arrange: all 6 DiscoveryProducerContractCheck variants, all 6 DiscoveryConsumerContractCheck variants, built producer and consumer contract errors, NoopDiscoveryContractFixture behind Arc<dyn IDiscoveryContractFixture>, and producer/consumer contract deps, params, payloads, and function mocks.
 /// Act: evaluate name() across both check enums, format both contract errors with Display and query Error::source(), invoke seed_query with Some and None payloads, and poll both contract function mocks.

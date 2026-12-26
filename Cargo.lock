@@ -1770,7 +1770,6 @@ dependencies = [
  "boundary-wrappers",
  "proptest",
  "protocol-products",
- "tracing",
 ]
 
 [[package]]

@@ -1,4 +1,4 @@
-//! Unit tests for [`super::call_discovery`] pre-dispatch `ResumeByKey`, unselected `SingleMember`, and configured-stage `accept_discovery` (`QueryReceipt`) refusals with thread-routed `tracing` telemetry verification (`SW-02`).
+//! Unit tests for [`super::call_discovery`] pre-dispatch `ResumeByKey`, unselected `SingleMember`, and configured-stage `accept_discovery` (`QueryReceipt`) refusals (`SW-02`).
 
 #![allow(clippy::expect_used)]
 
@@ -30,25 +30,21 @@ use crate::error::{
     DiscoveryRefusalDetailErrorParamsOverrides, build_refusal_discovery_error,
 };
 
-use super::test_telemetry_harness::{
-    ScriptedDiscoveryPort, ScriptedDiscoveryPortParams, ThreadRoutedTelemetryGuard,
-    poll_call_future,
-};
+use super::test::{ScriptedDiscoveryPort, ScriptedDiscoveryPortParams, poll_call_future};
 use super::{
     DiscoveryCallDepsOverrides, DiscoveryCallParamsOverrides, DiscoveryCallPayloadOverrides,
     DiscoveryCallSelection, build_discovery_call_deps, build_discovery_call_params,
     build_discovery_call_payload, call_discovery,
 };
 
-/// Covers: SW-02, BRANCH-CALL-UNSUPPORTED-RESUME-ENVELOPE
-/// Contract: when payload.invocation.envelope is DiscoveryInvocationEnvelope::ResumeByKey, call_discovery refuses ahead of member selection, declaration acceptance, or port dispatch with ValueRefusal, member: None, and UnsupportedResumeEnvelope inside the family-call tracing span.
-/// Arrange: a ThreadRoutedTelemetryGuard, a Dht scripted port, SingleMember(Local) over a {Dht} stage plan (proving ResumeByKey runs ahead of unselected single-member checks), and a ResumeByKey invocation payload.
+/// Covers: SW-02@v2, BRANCH-CALL-UNSUPPORTED-RESUME-ENVELOPE@v2
+/// Contract: when payload.invocation.envelope is DiscoveryInvocationEnvelope::ResumeByKey, call_discovery refuses ahead of member selection, declaration acceptance, or port dispatch with ValueRefusal, member: None, and UnsupportedResumeEnvelope.
+/// Arrange: a Dht scripted port, SingleMember(Local) over a {Dht} stage plan (proving ResumeByKey runs ahead of unselected single-member checks), and a ResumeByKey invocation payload.
 /// Act: invoke call_discovery and poll its future to completion.
-/// Assert: returns Err(DiscoveryError) with ValueRefusal, member: None, and UnsupportedResumeEnvelope, records 0 port invocations, and captures a balanced "discovery_port.call" span plus an in-span refusal event carrying canonical disposition and refusal_kind spellings.
+/// Assert: returns Err(DiscoveryError) with ValueRefusal, member: None, and UnsupportedResumeEnvelope, and records 0 port invocations.
 #[test]
-fn call_discovery_refuses_resume_by_key_ahead_of_selection_and_emits_structured_telemetry() {
+fn call_discovery_refuses_resume_by_key_ahead_of_selection() {
     // Arrange
-    let telemetry = ThreadRoutedTelemetryGuard::install();
     let dht_port = Arc::new(ScriptedDiscoveryPort::new(ScriptedDiscoveryPortParams {
         pending_polls: 0,
         outcome_factory: Box::new(|| {
@@ -91,7 +87,6 @@ fn call_discovery_refuses_resume_by_key_ahead_of_selection_and_emits_structured_
 
     // Act
     let completion = poll_call_future(call_discovery(&deps, params, payload));
-    let snapshot = telemetry.snapshot();
 
     // Assert
     assert_eq!(dht_port.invocation_count(), 0);
@@ -108,66 +103,16 @@ fn call_discovery_refuses_resume_by_key_ahead_of_selection_and_emits_structured_
             }
         ))
     );
-    let call_span = snapshot
-        .spans
-        .iter()
-        .find(|span| span.name == "discovery_port.call")
-        .expect("discovery_port.call span recorded on current thread");
-    assert!(call_span.enter_count >= 1);
-    assert_eq!(call_span.enter_count, call_span.exit_count);
-    assert_eq!(
-        call_span
-            .fields
-            .get("run_correlation_id")
-            .map(String::as_str),
-        Some("abababababababababababababababababababababababababababababababab")
-    );
-    assert_eq!(
-        call_span.fields.get("selection_mode").map(String::as_str),
-        Some("single_member")
-    );
-    assert_eq!(
-        call_span.fields.get("selected_member").map(String::as_str),
-        Some("local")
-    );
-    assert_eq!(
-        call_span
-            .fields
-            .get("configured_sources")
-            .map(String::as_str),
-        Some("dht")
-    );
-    assert_eq!(
-        call_span
-            .fields
-            .get("configured_source_count")
-            .map(String::as_str),
-        Some("1")
-    );
-    let err_event = snapshot
-        .events
-        .iter()
-        .find(|ev| ev.active_span_id == Some(call_span.id))
-        .expect("refusal event recorded inside discovery_port.call span");
-    assert_eq!(
-        err_event.fields.get("disposition").map(String::as_str),
-        Some("value_refusal")
-    );
-    assert_eq!(
-        err_event.fields.get("refusal_kind").map(String::as_str),
-        Some("unsupported_resume_envelope")
-    );
-} // call_discovery_refuses_resume_by_key_ahead_of_selection_and_emits_structured_telemetry
+} // call_discovery_refuses_resume_by_key_ahead_of_selection
 
-/// Covers: SW-02, BRANCH-CALL-UNSELECTED-SINGLE-MEMBER
+/// Covers: SW-02@v2, BRANCH-CALL-UNSELECTED-SINGLE-MEMBER@v2
 /// Contract: when payload.invocation.envelope is Fresh and params.selection is SingleMember(selected_member) outside params.stage_plan.configured_sources(), call_discovery refuses ahead of declaration evaluation or port dispatch with ValueRefusal, member: Some(selected_member), and UnselectedIdentifier.
-/// Arrange: a ThreadRoutedTelemetryGuard, scripted Dht and Local ports, a stage plan configuring {Dht, Tracker} with intentionally empty declarations (proving SingleMember membership runs before accept_discovery), and selection SingleMember(Local).
+/// Arrange: scripted Dht and Local ports, a stage plan configuring {Dht, Tracker} with intentionally empty declarations (proving SingleMember membership runs before accept_discovery), and selection SingleMember(Local).
 /// Act: invoke call_discovery and poll its future to completion.
-/// Assert: returns Err(DiscoveryError) with ValueRefusal, member: Some(Local), and UnselectedIdentifier { identifier: Local }, invokes neither port, and records an in-span refusal event attributing member "local".
+/// Assert: returns Err(DiscoveryError) with ValueRefusal, member: Some(Local), and UnselectedIdentifier { identifier: Local }, and invokes neither port.
 #[test]
 fn call_discovery_refuses_unselected_single_member_before_declaration_evaluation() {
     // Arrange
-    let telemetry = ThreadRoutedTelemetryGuard::install();
     let dht_port = Arc::new(ScriptedDiscoveryPort::new(ScriptedDiscoveryPortParams {
         pending_polls: 0,
         outcome_factory: Box::new(|| {
@@ -210,7 +155,6 @@ fn call_discovery_refuses_unselected_single_member_before_declaration_evaluation
 
     // Act
     let completion = poll_call_future(call_discovery(&deps, params, payload));
-    let snapshot = telemetry.snapshot();
 
     // Assert
     assert_eq!(dht_port.invocation_count(), 0);
@@ -227,35 +171,16 @@ fn call_discovery_refuses_unselected_single_member_before_declaration_evaluation
             }
         ))
     );
-    let call_span = snapshot
-        .spans
-        .iter()
-        .find(|span| span.name == "discovery_port.call")
-        .expect("discovery_port.call span recorded");
-    let err_event = snapshot
-        .events
-        .iter()
-        .find(|ev| ev.active_span_id == Some(call_span.id))
-        .expect("unselected single-member refusal event recorded");
-    assert_eq!(
-        err_event.fields.get("member").map(String::as_str),
-        Some("local")
-    );
-    assert_eq!(
-        err_event.fields.get("refusal_kind").map(String::as_str),
-        Some("unselected_identifier")
-    );
 } // call_discovery_refuses_unselected_single_member_before_declaration_evaluation
 
-/// Covers: SW-02, BRANCH-CALL-STAGE-ACCEPTANCE-OR-QUERY-RECEIPT-REFUSAL
+/// Covers: SW-02@v2, BRANCH-CALL-STAGE-ACCEPTANCE-OR-QUERY-RECEIPT-REFUSAL@v2
 /// Contract: when pre-decode ConfiguredStage QueryReceipt accept_discovery fails across declaration-membership mismatches, SeederMap chain-service or RootOnly violations, unaccepted query forms, unsupported output codecs, or disallowed idempotency scopes, call_discovery maps each refusal exhaustively into a ValueRefusal DiscoveryError ahead of port dispatch.
 /// Arrange: scripted Dht and SeederMap ports and seven table-driven (params, payload, expected_error) cases spanning missing declaration, extra declaration, key-identifier mismatch, unexpected chain service without SeederMap, RootOnly chain-service locator form, unsupported member output codec, and SagaRun idempotency scope.
 /// Act: invoke call_discovery for each table row and poll each future to completion.
-/// Assert: every row returns its exact expected ValueRefusal DiscoveryError, both ports record 0 invocations across all rows, and structured refusal events are recorded inside "discovery_port.call" spans.
+/// Assert: every row returns its exact expected ValueRefusal DiscoveryError, and both ports record 0 invocations across all rows.
 #[test]
 fn call_discovery_maps_stage_acceptance_and_query_receipt_refusals_without_port_dispatch() {
     // Arrange
-    let telemetry = ThreadRoutedTelemetryGuard::install();
     let dht_port = Arc::new(ScriptedDiscoveryPort::new(ScriptedDiscoveryPortParams {
         pending_polls: 0,
         outcome_factory: Box::new(|| {
@@ -511,7 +436,6 @@ fn call_discovery_maps_stage_acceptance_and_query_receipt_refusals_without_port_
             (label, completion.outcome, expected_err)
         })
         .collect();
-    let snapshot = telemetry.snapshot();
 
     // Assert
     for (label, actual_outcome, expected_err) in results {
@@ -519,31 +443,4 @@ fn call_discovery_maps_stage_acceptance_and_query_receipt_refusals_without_port_
     }
     assert_eq!(dht_port.invocation_count(), 0);
     assert_eq!(seeder_port.invocation_count(), 0);
-    let call_spans: Vec<_> = snapshot
-        .spans
-        .iter()
-        .filter(|s| s.name == "discovery_port.call")
-        .collect();
-    assert_eq!(call_spans.len(), 7);
-    for call_span in call_spans {
-        assert!(call_span.enter_count >= 1);
-        assert_eq!(call_span.enter_count, call_span.exit_count);
-        let refusal_event = snapshot
-            .events
-            .iter()
-            .find(|ev| ev.active_span_id == Some(call_span.id))
-            .expect("stage acceptance refusal event recorded inside discovery_port.call span");
-        assert_eq!(
-            refusal_event.fields.get("outcome").map(String::as_str),
-            Some("err")
-        );
-        assert_eq!(
-            refusal_event.fields.get("branch").map(String::as_str),
-            Some("stage_acceptance_or_query_receipt_refusal")
-        );
-        assert_eq!(
-            refusal_event.fields.get("disposition").map(String::as_str),
-            Some("value_refusal")
-        );
-    }
 } // call_discovery_maps_stage_acceptance_and_query_receipt_refusals_without_port_dispatch

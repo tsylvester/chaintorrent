@@ -1,8 +1,6 @@
-//! Pre-dispatch envelope, selection, and configured-stage `QueryReceipt` acceptance checks alongside lock-free `std::future::poll_fn` execution for [`super::call_discovery`].
+//! Pre-dispatch envelope, selection, and configured-stage `QueryReceipt` acceptance checks alongside lock-free-across-`.await` execution for [`super::call_discovery`].
 
 use std::collections::BTreeMap;
-use std::future::poll_fn;
-use std::task::Poll;
 
 use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 use protocol_products::swarm_locators::{SwarmLocatorForm, SwarmLocatorProduct};
@@ -32,7 +30,6 @@ use super::interface::{
     DiscoveryCallSelection, DiscoveryOutput, InternalPreparedCallDispatchReturn,
     PreparedCallDispatch,
 };
-use super::telemetry::{emit_call_completion_event, emit_call_error_event};
 
 /// Maps all twenty-six closed [`DiscoveryCompositionRefusal`] variants exhaustively into a [`DiscoveryDisposition::ValueRefusal`] [`DiscoveryError`].
 pub(super) fn map_call_composition_refusal(
@@ -255,16 +252,16 @@ pub(super) fn prepare_call_dispatch(
     let idempotency_key = payload.invocation.idempotency_key;
     let query = match &payload.invocation.envelope {
         DiscoveryInvocationEnvelope::ResumeByKey => {
-            let err = DiscoveryError::from_refusal_detail(DiscoveryRefusalDetailErrorParams {
-                disposition: DiscoveryDisposition::ValueRefusal,
-                member: None,
-                detail: DiscoveryRefusalDetail::UnsupportedResumeEnvelope {
-                    idempotency_key,
-                    effect_posture: DiscoveryEffectPosture::ReadOnlyNonIrreversible,
+            return Err(DiscoveryError::from_refusal_detail(
+                DiscoveryRefusalDetailErrorParams {
+                    disposition: DiscoveryDisposition::ValueRefusal,
+                    member: None,
+                    detail: DiscoveryRefusalDetail::UnsupportedResumeEnvelope {
+                        idempotency_key,
+                        effect_posture: DiscoveryEffectPosture::ReadOnlyNonIrreversible,
+                    },
                 },
-            });
-            emit_call_error_event(&err, "unsupported_resume_envelope", 0_usize);
-            return Err(err);
+            ));
         }
         DiscoveryInvocationEnvelope::Fresh(fresh_query) => fresh_query.clone(),
     };
@@ -273,15 +270,15 @@ pub(super) fn prepare_call_dispatch(
         DiscoveryCallSelection::ConfiguredStageSources => {}
         DiscoveryCallSelection::SingleMember(selected_member) => {
             if !params.stage_plan.includes_source(selected_member) {
-                let err = DiscoveryError::from_refusal_detail(DiscoveryRefusalDetailErrorParams {
-                    disposition: DiscoveryDisposition::ValueRefusal,
-                    member: Some(selected_member),
-                    detail: DiscoveryRefusalDetail::UnselectedIdentifier {
-                        identifier: selected_member,
+                return Err(DiscoveryError::from_refusal_detail(
+                    DiscoveryRefusalDetailErrorParams {
+                        disposition: DiscoveryDisposition::ValueRefusal,
+                        member: Some(selected_member),
+                        detail: DiscoveryRefusalDetail::UnselectedIdentifier {
+                            identifier: selected_member,
+                        },
                     },
-                });
-                emit_call_error_event(&err, "unselected_single_member", 0_usize);
-                return Err(err);
+                ));
             }
         }
     }
@@ -311,10 +308,11 @@ pub(super) fn prepare_call_dispatch(
             }),
         },
     ) {
-        let err =
-            map_call_composition_refusal(composition_refusal, query.query_form(), idempotency_key);
-        emit_call_error_event(&err, "stage_acceptance_or_query_receipt_refusal", 0_usize);
-        return Err(err);
+        return Err(map_call_composition_refusal(
+            composition_refusal,
+            query.query_form(),
+            idempotency_key,
+        ));
     }
 
     let aggregate_params = match params.selection {
@@ -326,15 +324,15 @@ pub(super) fn prepare_call_dispatch(
         DiscoveryCallSelection::SingleMember(selected_member) => {
             let Some(selected_declaration) = params.declarations.get(&selected_member).cloned()
             else {
-                let err = DiscoveryError::from_refusal_detail(DiscoveryRefusalDetailErrorParams {
-                    disposition: DiscoveryDisposition::ValueRefusal,
-                    member: Some(selected_member),
-                    detail: DiscoveryRefusalDetail::UnselectedIdentifier {
-                        identifier: selected_member,
+                return Err(DiscoveryError::from_refusal_detail(
+                    DiscoveryRefusalDetailErrorParams {
+                        disposition: DiscoveryDisposition::ValueRefusal,
+                        member: Some(selected_member),
+                        detail: DiscoveryRefusalDetail::UnselectedIdentifier {
+                            identifier: selected_member,
+                        },
                     },
-                });
-                emit_call_error_event(&err, "missing_selected_member_declaration", 0_usize);
-                return Err(err);
+                ));
             };
             let narrowed_chain_service = match selected_declaration.inner_service_expectation() {
                 DiscoveryInnerServiceExpectation::None => None,
@@ -362,16 +360,13 @@ pub(super) fn prepare_call_dispatch(
     })
 }
 
-/// Executes [`super::call_discovery`] inside `span` by running synchronous pre-dispatch checks and polling `aggregate_discovery` lock-free inside `std::future::poll_fn`.
+/// Executes [`super::call_discovery`] by running synchronous pre-dispatch checks and awaiting `aggregate_discovery` lock-free across `.await`.
 pub(super) async fn execute_call_discovery(
     deps: &DiscoveryCallDeps,
     params: DiscoveryCallParams,
     payload: DiscoveryCallPayload,
-    span: tracing::Span,
 ) -> DiscoveryCallReturn {
-    let selection = params.selection;
-    let max_aggregated_candidates = params.stage_plan.max_aggregated_candidates();
-    let prepared = span.in_scope(|| prepare_call_dispatch(params, &payload))?;
+    let prepared = prepare_call_dispatch(params, &payload)?;
     let aggregate_deps = AggregateDiscoveryDeps {
         members: deps.members.clone(),
     };
@@ -382,49 +377,21 @@ pub(super) async fn execute_call_discovery(
         },
         existing_peer_set: payload.existing_peer_set,
     };
-    let mut aggregate_future = span.in_scope(|| {
-        aggregate_discovery(
-            &aggregate_deps,
-            prepared.aggregate_params,
-            aggregate_payload,
-        )
-    });
-    let mut poll_pass_count = 0_usize;
-    let aggregate_result = poll_fn(|cx| {
-        span.in_scope(|| {
-            poll_pass_count = poll_pass_count.saturating_add(1_usize);
-            match aggregate_future.as_mut().poll(cx) {
-                Poll::Pending => Poll::Pending,
-                Poll::Ready(outcome) => Poll::Ready(outcome),
-            }
-        })
-    })
-    .await;
+    let agg_out = aggregate_discovery(
+        &aggregate_deps,
+        prepared.aggregate_params,
+        aggregate_payload,
+    )
+    .await?;
 
-    span.in_scope(|| match aggregate_result {
-        Ok(agg_out) => {
-            let output = DiscoveryOutput {
-                candidate_peer_set: agg_out.candidate_peer_set,
-                accepted_forms: agg_out.accepted_forms,
-                expected_object_root: agg_out.expected_object_root,
-                succeeded_sources: agg_out.succeeded_sources,
-                isolated_source_failures: agg_out.isolated_source_failures,
-                newly_admitted_count: agg_out.newly_admitted_count,
-                duplicate_count: agg_out.duplicate_count,
-                capacity_dropped_count: agg_out.capacity_dropped_count,
-            };
-            emit_call_completion_event(&output, max_aggregated_candidates, poll_pass_count);
-            Ok(output)
-        }
-        Err(agg_err) => {
-            let branch = match selection {
-                DiscoveryCallSelection::ConfiguredStageSources => {
-                    "configured_stage_propagate_error"
-                }
-                DiscoveryCallSelection::SingleMember(_) => "single_member_propagate_error",
-            };
-            emit_call_error_event(&agg_err, branch, poll_pass_count);
-            Err(agg_err)
-        }
+    Ok(DiscoveryOutput {
+        candidate_peer_set: agg_out.candidate_peer_set,
+        accepted_forms: agg_out.accepted_forms,
+        expected_object_root: agg_out.expected_object_root,
+        succeeded_sources: agg_out.succeeded_sources,
+        isolated_source_failures: agg_out.isolated_source_failures,
+        newly_admitted_count: agg_out.newly_admitted_count,
+        duplicate_count: agg_out.duplicate_count,
+        capacity_dropped_count: agg_out.capacity_dropped_count,
     })
 }

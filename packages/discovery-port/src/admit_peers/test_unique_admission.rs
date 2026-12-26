@@ -30,7 +30,7 @@ use super::{
     mock_admit_peers,
 };
 
-/// Covers: SW-02, BRANCH-ADMIT-PEERS-UNIQUE-SUCCESS
+/// Covers: SW-02@v3, BRANCH-ADMIT-PEERS-UNIQUE-SUCCESS
 /// Contract: admit_peers transcodes unique multi-source Ipv4, Ipv6, and 64-byte BS16 OverlayRelay candidates into stage_output_form with duplicate_count == 0 and capacity_dropped_count == 0, omits empty validated batches from contributing_sources, and exports mock_admit_peers conforming to AdmitPeersFn.
 /// Arrange: LocalNetwork + EvmAbi stage plan configuring {Local, Dht, Tracker, SeederMap} with expected_member_forms mapped for all four; empty Tracker batch; Local private-LAN Ipv4 192.168.10.5:6881 batch; Dht global-unicast Ipv6 batch; and SeederMap 64-byte BS16 OverlayRelay batch.
 /// Act: invoke admit_peers with the four batches and invoke mock_admit_peers via an AdmitPeersFn binding.

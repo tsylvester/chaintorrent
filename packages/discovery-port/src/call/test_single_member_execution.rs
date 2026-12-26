@@ -1,4 +1,4 @@
-//! Unit tests for [`super::call_discovery`] `SingleMember` execution, narrowed `SeederMap` chain-service filtering, error propagation, opaque member-source downcasting, and thread-routed `tracing` telemetry (`SW-02`).
+//! Unit tests for [`super::call_discovery`] `SingleMember` execution, narrowed `SeederMap` chain-service filtering, error propagation, and opaque member-source downcasting (`SW-02`).
 
 #![allow(clippy::expect_used)]
 
@@ -32,25 +32,21 @@ use crate::error::{
     build_sample_opaque_discovery_member_error,
 };
 
-use super::test_telemetry_harness::{
-    ScriptedDiscoveryPort, ScriptedDiscoveryPortParams, ThreadRoutedTelemetryGuard,
-    poll_call_future,
-};
+use super::test::{ScriptedDiscoveryPort, ScriptedDiscoveryPortParams, poll_call_future};
 use super::{
     DiscoveryCallDepsOverrides, DiscoveryCallParamsOverrides, DiscoveryCallPayloadOverrides,
     DiscoveryCallSelection, build_discovery_call_deps, build_discovery_call_params,
     build_discovery_call_payload, call_discovery,
 };
 
-/// Covers: SW-02, BRANCH-CALL-SINGLE-MEMBER-PROPAGATE-ERROR
-/// Contract: when params.selection is SingleMember(selected_member) inside configured_sources, ConfiguredStage acceptance succeeds, and narrowed single-member execution fails, call_discovery drops non-SeederMap chain-service forms on narrowing, invokes only selected_member, emits an in-span error event, and preserves opaque member-source downcasting via downcast_source_member_error and downcast_member_source.
+/// Covers: SW-02@v2, BRANCH-CALL-SINGLE-MEMBER-PROPAGATE-ERROR@v2
+/// Contract: when params.selection is SingleMember(selected_member) inside configured_sources, ConfiguredStage acceptance succeeds, and narrowed single-member execution fails, call_discovery drops non-SeederMap chain-service forms on narrowing, invokes only selected_member, and preserves opaque member-source downcasting via downcast_source_member_error and downcast_member_source.
 /// Arrange: a {Dht, SeederMap} stage plan with SeederMapChainServiceForms and SingleMember(Dht) selection across two runs: one where Dht fails with PreEffectFailure (sequence 37) and one where Dht fails with AmbiguousInFlightFailure (sequence 48), while SeederMap holds a scripted port.
 /// Act: invoke call_discovery on both SingleMember(Dht) failure runs and poll each future to completion.
-/// Assert: SeederMap records 0 invocations while each selected Dht port records 1 invocation, the PreEffectFailure run equals the whole expected ExhaustedNonAuthoritativeSources DiscoveryError and recovers SampleOpaqueDiscoveryMemberError (37) via downcast_source_member_error(Dht), the AmbiguousInFlightFailure run equals the whole expected AmbiguousInFlightFailure DiscoveryError and recovers SampleOpaqueDiscoveryMemberError (48) via downcast_member_source(), and both discovery_port.call spans balance enter and exit counts and record in-span "single_member_propagate_error" error events.
+/// Assert: SeederMap records 0 invocations while each selected Dht port records 1 invocation, the PreEffectFailure run equals the whole expected ExhaustedNonAuthoritativeSources DiscoveryError and recovers SampleOpaqueDiscoveryMemberError (37) via downcast_source_member_error(Dht), and the AmbiguousInFlightFailure run equals the whole expected AmbiguousInFlightFailure DiscoveryError and recovers SampleOpaqueDiscoveryMemberError (48) via downcast_member_source().
 #[test]
 fn call_discovery_single_member_propagates_isolated_and_abort_errors_without_invoking_siblings() {
     // Arrange
-    let telemetry = ThreadRoutedTelemetryGuard::install();
     let default_params = build_discovery_call_params(DiscoveryCallParamsOverrides {
         selection: Some(DiscoveryCallSelection::SingleMember(
             DiscoveryIdentifier::Dht,
@@ -141,7 +137,6 @@ fn call_discovery_single_member_propagates_isolated_and_abort_errors_without_inv
         payload.clone(),
     ));
     let abort_out = poll_call_future(call_discovery(&abort_deps, default_params, payload));
-    let snapshot = telemetry.snapshot();
 
     // Assert
     assert_eq!(seeder_port.invocation_count(), 0);
@@ -190,39 +185,16 @@ fn call_discovery_single_member_propagates_isolated_and_abort_errors_without_inv
             sequence: 48,
         })
     );
-    let call_spans: Vec<_> = snapshot
-        .spans
-        .iter()
-        .filter(|s| s.name == "discovery_port.call")
-        .collect();
-    assert_eq!(call_spans.len(), 2);
-    for span in call_spans {
-        assert!(span.enter_count >= 1);
-        assert_eq!(span.enter_count, span.exit_count);
-        let err_event = snapshot
-            .events
-            .iter()
-            .find(|ev| {
-                ev.active_span_id == Some(span.id)
-                    && ev.fields.get("outcome").map(String::as_str) == Some("err")
-            })
-            .expect("error event recorded inside discovery_port.call span");
-        assert_eq!(
-            err_event.fields.get("branch").map(String::as_str),
-            Some("single_member_propagate_error")
-        );
-    }
 } // call_discovery_single_member_propagates_isolated_and_abort_errors_without_invoking_siblings
 
-/// Covers: SW-02, BRANCH-CALL-SINGLE-MEMBER-SUCCESS
+/// Covers: SW-02@v2, BRANCH-CALL-SINGLE-MEMBER-SUCCESS@v2
 /// Contract: when params.selection is SingleMember(selected_member) inside configured_sources and narrowed single-member execution succeeds, call_discovery invokes only selected_member, filters ObservedUnfiltered observations into the stage DiscoveryCandidatePeerSetForm, and returns Ok(DiscoveryOutput) with succeeded_sources == {selected_member} and isolated_source_failures: None.
 /// Arrange: a {Dht, Tracker, SeederMap} stage plan with SeederMapChainServiceForms, Dht configured as ObservedUnfiltered emitting 1 public unicast peer, and SingleMember(Dht) selection.
 /// Act: invoke call_discovery and poll its future to completion.
-/// Assert: resolves Ok(output) with 1 invocation on Dht, 0 invocations on Tracker and SeederMap, succeeded_sources == {Dht}, isolated_source_failures == None, GlobalUnicast stage candidate_peer_set of length 1, and newly_admitted_count == 1, plus a balanced discovery_port.call span carrying selection_mode "single_member" and selected_member "dht" with an in-span completion event.
+/// Assert: resolves Ok(output) with 1 invocation on Dht, 0 invocations on Tracker and SeederMap, succeeded_sources == {Dht}, isolated_source_failures == None, GlobalUnicast stage candidate_peer_set of length 1, and newly_admitted_count == 1.
 #[test]
 fn call_discovery_single_member_succeeds_and_promotes_observed_unfiltered_into_stage_output_form() {
     // Arrange
-    let telemetry = ThreadRoutedTelemetryGuard::install();
     let query_form = DiscoveryLocatorQueryForm::DeploymentCiphertext {
         locator_kind: SwarmLocatorKind::BitTorrentV1,
         scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
@@ -326,7 +298,6 @@ fn call_discovery_single_member_succeeds_and_promotes_observed_unfiltered_into_s
 
     // Act
     let completion = poll_call_future(call_discovery(&deps, base_params, payload));
-    let snapshot = telemetry.snapshot();
 
     // Assert
     let output = completion.outcome.expect("SingleMember(Dht) succeeds");
@@ -347,30 +318,4 @@ fn call_discovery_single_member_succeeds_and_promotes_observed_unfiltered_into_s
     );
     assert_eq!(output.candidate_peer_set.candidates().len(), 1);
     assert_eq!(output.newly_admitted_count, 1);
-    let call_span = snapshot
-        .spans
-        .iter()
-        .find(|s| s.name == "discovery_port.call")
-        .expect("discovery_port.call span recorded");
-    assert_eq!(call_span.enter_count, call_span.exit_count);
-    assert_eq!(
-        call_span.fields.get("selection_mode").map(String::as_str),
-        Some("single_member")
-    );
-    assert_eq!(
-        call_span.fields.get("selected_member").map(String::as_str),
-        Some("dht")
-    );
-    let ok_event = snapshot
-        .events
-        .iter()
-        .find(|ev| {
-            ev.active_span_id == Some(call_span.id)
-                && ev.fields.get("outcome").map(String::as_str) == Some("ok")
-        })
-        .expect("completion event recorded inside discovery_port.call span");
-    assert_eq!(
-        ok_event.fields.get("scheme_id").map(String::as_str),
-        Some("ct_merkle_512_4k_v1")
-    );
 } // call_discovery_single_member_succeeds_and_promotes_observed_unfiltered_into_stage_output_form

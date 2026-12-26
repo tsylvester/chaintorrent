@@ -44,7 +44,7 @@ use super::{
     build_aggregate_discovery_payload,
 };
 
-/// Covers: SW-02, BRANCH-MISSING-CONFIGURED-MEMBER-PORT
+/// Covers: SW-02@v3, BRANCH-MISSING-CONFIGURED-MEMBER-PORT@v2
 /// Contract: when accept_discovery succeeds and a configured member lacks an Arc<dyn IDiscoveryPort> entry in deps.members, aggregate_discovery fails in ascending DiscoveryIdentifier order with PreEffectFailure, Some(member), and UnselectedIdentifier before invoking any sibling port.
 /// Arrange: a stage plan configuring {Dht, Pex, Tracker} and a deps.members map providing only Tracker plus an unconfigured Local adapter (omitting both Dht and Pex).
 /// Act: invoke aggregate_discovery and poll its future to completion.
@@ -109,7 +109,7 @@ fn aggregate_discovery_refuses_earliest_missing_configured_member_port_without_p
     );
 } // aggregate_discovery_refuses_earliest_missing_configured_member_port_without_partial_dispatch
 
-/// Covers: SW-02, BRANCH-PRE-DISPATCH-QUERY-OR-EXISTING-SET-REFUSAL
+/// Covers: SW-02@v3, BRANCH-PRE-DISPATCH-QUERY-OR-EXISTING-SET-REFUSAL@v2
 /// Contract: when accept_discovery and configured port completeness succeed, upfront admit_peers validation refuses malformed query locators, divergent multi-homed query object roots, and mismatched existing_peer_set forms ahead of invoking any configured port.
 /// Arrange: configured Dht and Tracker ports, paired with three preflight-invalid payloads (malformed primary locator, divergent multi-homed secondary MerkleRoot, and LocalNetwork existing_peer_set against a GlobalUnicast stage plan).
 /// Act: invoke aggregate_discovery on all three payloads and poll each future to completion.
@@ -311,7 +311,7 @@ fn aggregate_discovery_refuses_preflight_query_and_existing_peer_set_violations_
     );
 } // aggregate_discovery_refuses_preflight_query_and_existing_peer_set_violations_before_dispatch
 
-/// Covers: SW-02, BRANCH-CONCURRENT-MEMBER-IMMEDIATE-STAGE-ABORT
+/// Covers: SW-02@v3, BRANCH-CONCURRENT-MEMBER-IMMEDIATE-STAGE-ABORT@v2
 /// Contract: when a polled member future resolves Err with AbortStageImmediately (SettledPostEffectFailure or AmbiguousInFlightFailure) or the caller drops AggregateDiscoveryFuture mid-flight, aggregate_discovery immediately drops all remaining in-flight member futures, preserves opaque member-source downcasting, and attributes unattributed FamilyRefusalDetail errors to Some(invoked_member).
 /// Arrange: a post-effect abort case with Dht resolving SettledPostEffectFailure OpaqueMemberSource (sequence 91) after 1 pending poll alongside Tracker pending for 4 polls, an ambiguous abort case with Pex resolving unattributed AmbiguousInFlightFailure LiveLeaseConflict immediately alongside Tracker pending for 3 polls, and a caller-cancellation case with two 5-poll pending ports cancelled after 1 poll pass.
 /// Act: poll both abort cases to completion and poll the cancellation case once before dropping AggregateDiscoveryFuture.

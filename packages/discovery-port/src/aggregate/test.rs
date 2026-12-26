@@ -135,7 +135,7 @@ pub(super) fn poll_future_to_completion(
     panic!("AggregateDiscoveryFuture remained Poll::Pending after 32 synchronous poll passes");
 }
 
-/// Covers: SW-02
+/// Covers: SW-02@v3
 /// Contract: AggregateDiscoveryDeps formats sorted DiscoveryIdentifier::name keys via Debug without requiring Debug on dyn IDiscoveryPort, AggregateDiscoveryFuture and AggregateDiscoverySuccessReturn satisfy Send + Sync bounds, and mock_aggregate_discovery resolves built defaults matching AggregateDiscoveryFn.
 /// Arrange: a DiscoveryMemberPortMap containing SeederMap and Local ports, a custom {Local, SeederMap} configured_sources stage_plan override on AggregateDiscoveryParamsOverrides, default AggregateDiscoveryPayloadOverrides, and function-pointer bindings typed as AggregateDiscoveryFn.
 /// Act: format AggregateDiscoveryDeps with Debug, build overridden params and default payload, and poll mock_aggregate_discovery to completion.
@@ -217,7 +217,7 @@ fn aggregate_discovery_deps_debug_and_mock_builders_preserve_send_sync_and_overr
     );
 } // aggregate_discovery_deps_debug_and_mock_builders_preserve_send_sync_and_overrides
 
-/// Covers: SW-02, BRANCH-ISOLATED-SOURCE-DOWNCAST-HIT
+/// Covers: SW-02@v3, BRANCH-ISOLATED-SOURCE-DOWNCAST-HIT
 /// Contract: AggregateDiscoverySuccessReturn::downcast_isolated_member_source returns Some(&E) when isolated_source_failures is Some and holds an OpaqueMemberSource of concrete runtime type E under member.
 /// Arrange: an AggregateDiscoverySuccessReturn carrying isolated_source_failures with an OpaqueMemberSource SampleOpaqueDiscoveryMemberError (Tracker, sequence 77) under DiscoveryIdentifier::Tracker alongside a Dht opaque error (sequence 12).
 /// Act: invoke downcast_isolated_member_source::<SampleOpaqueDiscoveryMemberError>(DiscoveryIdentifier::Tracker).
@@ -279,7 +279,7 @@ fn downcast_isolated_member_source_recovers_typed_reference_on_matching_opaque_s
     );
 } // downcast_isolated_member_source_recovers_typed_reference_on_matching_opaque_source
 
-/// Covers: SW-02, BRANCH-ISOLATED-SOURCE-DOWNCAST-MISS
+/// Covers: SW-02@v3, BRANCH-ISOLATED-SOURCE-DOWNCAST-MISS
 /// Contract: AggregateDiscoverySuccessReturn::downcast_isolated_member_source returns None when isolated_source_failures is None, when member is absent, when member holds a FamilyRefusalDetail, or when the boxed opaque error is not of runtime type E.
 /// Arrange: one clean AggregateDiscoverySuccessReturn (isolated_source_failures: None) and one AggregateDiscoverySuccessReturn holding a FamilyRefusalDetail under Dht and a SampleOpaqueDiscoveryMemberError under Tracker.
 /// Act: query downcast_isolated_member_source across None isolated_source_failures, absent Local member, FamilyRefusalDetail Dht member, and wrong concrete type DiscoveryDeclarationError on Tracker.

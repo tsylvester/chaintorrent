@@ -44,7 +44,7 @@ use super::{
     build_aggregate_discovery_payload,
 };
 
-/// Covers: SW-02, BRANCH-PARTIAL-SOURCE-ISOLATION-WITH-SIBLING-SUCCESS
+/// Covers: SW-02@v3, BRANCH-PARTIAL-SOURCE-ISOLATION-WITH-SIBLING-SUCCESS@v2
 /// Contract: when all concurrent member calls finish with zero AbortStageImmediately failure and 1..MAX_CONFIGURED_DISCOVERY_SOURCES sources fail in invoke, MemberBatchReceipt, or per-source admit_peers while at least one sibling source succeeds, aggregate_discovery isolates every failed source into isolated_source_failures and returns the deduplicated stage-admitted peers of honest siblings.
 /// Arrange: all five configured sources (Local failing invoke with PreEffectFailure SampleOpaqueDiscoveryMemberError sequence 44, Dht exceeding effective limit 1 with 2 candidates, Pex returning a spoofed Tracker batch header, Tracker emitting ObservedUnfiltered bogon 0.0.0.0:6881 under GlobalUnicast, and SeederMap succeeding with 1 OverlayRelay candidate alongside Some(SeederMapChainServiceForms)).
 /// Act: invoke aggregate_discovery and poll its future to completion.

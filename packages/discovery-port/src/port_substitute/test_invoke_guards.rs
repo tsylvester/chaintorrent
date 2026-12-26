@@ -36,7 +36,7 @@ use crate::error::{
 };
 use crate::port::{DiscoveryPortParamsOverrides, IDiscoveryPort, build_discovery_port_params};
 
-use super::test_helpers::{TelemetryCaptureGuard, poison_substitute_lock, poll_port_future};
+use super::test_helpers::{poison_substitute_lock, poll_port_future};
 use super::{
     DiscoveryOuterEdgeFault, DiscoveryPortSubstituteOverrides, DiscoverySubstituteMemberError,
     DiscoverySubstituteScriptedStep, DiscoverySubstituteServiceState,
@@ -45,7 +45,7 @@ use super::{
     build_enqueue_discovery_substitute_steps_params, build_set_discovery_substitute_state_params,
 };
 
-/// Covers: SW-02, BRANCH-INVOKE-LOCK-POISONED
+/// Covers: SW-02@v2, BRANCH-INVOKE-LOCK-POISONED@v2
 /// Contract: IDiscoveryPort::invoke fails closed with PreEffectFailure, OpaqueMemberSource, member == Some(id), and downcastable DiscoverySubstituteMemberError::StateLockPoisoned when the internal Mutex is poisoned.
 /// Arrange: an Arc<DiscoveryPortSubstitute> for Dht whose internal Mutex is poisoned, plus a valid Fresh invocation payload and stage plan.
 /// Act: invoke IDiscoveryPort::invoke and poll the future to completion.
@@ -96,7 +96,7 @@ fn invoke_surfaces_opaque_pre_effect_error_when_mutex_is_poisoned() {
     );
 } // invoke_surfaces_opaque_pre_effect_error_when_mutex_is_poisoned
 
-/// Covers: SW-02, BRANCH-INVOKE-UNSUPPORTED-RESUME-ENVELOPE
+/// Covers: SW-02@v2, BRANCH-INVOKE-UNSUPPORTED-RESUME-ENVELOPE@v2
 /// Contract: ResumeByKey records the invocation with received_query_form: None and received_locator_count: 0, enforces FIFO eviction at 256 recorded entries while incrementing total_invocation_count, leaves pending scripted_steps unconsumed, and returns ValueRefusal with UnsupportedResumeEnvelope.
 /// Arrange: a Dht substitute with one pending scripted step and a ResumeByKey payload carrying a StageIdempotencyKey.
 /// Act: invoke ResumeByKey 258 times and inspect the last error and substitute snapshot.
@@ -153,7 +153,7 @@ fn invoke_refuses_resume_by_key_without_consuming_steps_and_bounds_audit_ring() 
     assert_eq!(snap.pending_scripted_steps, 1_usize);
 } // invoke_refuses_resume_by_key_without_consuming_steps_and_bounds_audit_ring
 
-/// Covers: SW-02, BRANCH-INVOKE-UNSELECTED-MEMBER
+/// Covers: SW-02@v2, BRANCH-INVOKE-UNSELECTED-MEMBER@v2
 /// Contract: when params.plan_params excludes self.identifier(), invoke records the Fresh invocation without consuming scripted_steps and returns ValueRefusal with UnselectedIdentifier.
 /// Arrange: a Dht substitute with one pending scripted step and a stage plan configured only for DiscoveryIdentifier::Local.
 /// Act: invoke IDiscoveryPort::invoke with a Fresh payload.
@@ -200,7 +200,7 @@ fn invoke_refuses_unselected_member_before_receipt_or_scripted_steps() {
     assert_eq!(snap.pending_scripted_steps, 1);
 } // invoke_refuses_unselected_member_before_receipt_or_scripted_steps
 
-/// Covers: SW-02, BRANCH-INVOKE-PRE-DECODE-QUERY-RECEIPT-REFUSAL
+/// Covers: SW-02@v2, BRANCH-INVOKE-PRE-DECODE-QUERY-RECEIPT-REFUSAL@v2
 /// Contract: when accept_discovery(SingleMember, QueryReceipt) fails on an unaccepted query form or disallowed IdempotencyScopeKind, invoke maps the refusal to ValueRefusal attributed to Some(self.identifier()) without consuming scripted_steps.
 /// Arrange: a Dht substitute accepting only BitTorrentV1 RootOnly FieldFrame, a valid MerkleStreamNative RootOnly query, and a SagaRun-scoped idempotency key.
 /// Act: invoke with the unaccepted query form and with the disallowed idempotency scope.
@@ -284,7 +284,7 @@ fn invoke_maps_pre_decode_query_receipt_refusals_without_consuming_steps() {
     assert_eq!(snap.pending_scripted_steps, 1);
 } // invoke_maps_pre_decode_query_receipt_refusals_without_consuming_steps
 
-/// Covers: SW-02, BRANCH-INVOKE-MALFORMED-LOCATOR-VALUE-REFUSAL
+/// Covers: SW-02@v2, BRANCH-INVOKE-MALFORMED-LOCATOR-VALUE-REFUSAL@v2
 /// Contract: when QueryReceipt acceptance passes but SwarmLocatorProduct::decode_receipt fails on a malformed locator, invoke fails closed with ValueRefusal carrying DiscoveryRefusalDetail::SwarmLocators without consuming scripted_steps.
 /// Arrange: a Dht substitute with one pending step and a Fresh query wrapping a malformed SwarmLocatorProduct generated under its accepted form.
 /// Act: invoke IDiscoveryPort::invoke with the malformed locator query.
@@ -347,7 +347,7 @@ fn invoke_refuses_malformed_locator_payload_with_value_refusal() {
     assert_eq!(snap.pending_scripted_steps, 1);
 } // invoke_refuses_malformed_locator_payload_with_value_refusal
 
-/// Covers: SW-02, BRANCH-INVOKE-DIVERGENT-MULTI-HOMED-ROOT-REFUSAL
+/// Covers: SW-02@v2, BRANCH-INVOKE-DIVERGENT-MULTI-HOMED-ROOT-REFUSAL@v2
 /// Contract: when multi-homed query locators decode cleanly but a secondary locator commits to a different MerkleRoot than the primary locator, invoke returns ValueRefusal with QueryObjectRootMismatch without consuming scripted_steps.
 /// Arrange: a Dht substitute with one pending step and a two-locator query pairing root_a (primary) and root_b (secondary).
 /// Act: invoke IDiscoveryPort::invoke with the divergent multi-homed query.
@@ -431,13 +431,13 @@ fn invoke_refuses_divergent_multi_homed_object_roots() {
     assert_eq!(snap.pending_scripted_steps, 1);
 } // invoke_refuses_divergent_multi_homed_object_roots
 
-/// Covers: SW-02, BRANCH-INVOKE-OUTER-EDGE-FAULT-MEMBER-SOURCE
-/// Contract: when the effective service state (popped from OneShot or PersistTransition scripted_steps, or read from active_state) is OuterEdgeFault(fault), invoke surfaces DiscoveryError::from_member_source with fault.disposition(), downcastable DiscoverySubstituteMemberError::OuterEdgeFault, and emits request_deadline in tracing on RequestDeadlineElapsed.
-/// Arrange: a Pex substitute starting Available with scripted OneShot(RequestDeadlineElapsed), PersistTransition(RemoteTargetRefusal), and a third unscripted call inheriting RemoteTargetRefusal, under a TelemetryCaptureGuard.
+/// Covers: SW-02@v2, BRANCH-INVOKE-OUTER-EDGE-FAULT-MEMBER-SOURCE@v2
+/// Contract: when the effective service state (popped from OneShot or PersistTransition scripted_steps, or read from active_state) is OuterEdgeFault(fault), invoke surfaces DiscoveryError::from_member_source with fault.disposition() and downcastable DiscoverySubstituteMemberError::OuterEdgeFault.
+/// Arrange: a Pex substitute starting Available with scripted OneShot(RequestDeadlineElapsed), PersistTransition(RemoteTargetRefusal), and a third unscripted call inheriting RemoteTargetRefusal.
 /// Act: invoke IDiscoveryPort::invoke three consecutive times and also verify TransportUnavailable and RemoteProtocolCorruption.
-/// Assert: call 1 returns PreEffectFailure + RequestDeadlineElapsed (seq 1) with request_deadline telemetry, call 2 returns ValueRefusal + RemoteTargetRefusal (seq 2) persisting active_state, call 3 inherits RemoteTargetRefusal (seq 3), and all four faults match fault.disposition().
+/// Assert: call 1 returns PreEffectFailure + RequestDeadlineElapsed (seq 1), call 2 returns ValueRefusal + RemoteTargetRefusal (seq 2) persisting active_state, call 3 inherits RemoteTargetRefusal (seq 3), and all four faults match fault.disposition().
 #[test]
-fn invoke_surfaces_scripted_and_active_outer_edge_faults_with_downcast_and_telemetry() {
+fn invoke_surfaces_scripted_and_active_outer_edge_faults_with_downcast() {
     // Arrange
     let decl = build_discovery_declaration(DiscoveryDeclarationOverrides {
         identifier: Some(DiscoveryIdentifier::Pex),
@@ -465,7 +465,6 @@ fn invoke_surfaces_scripted_and_active_outer_edge_faults_with_downcast_and_telem
     });
     let payload =
         build_discovery_invocation_payload(DiscoveryInvocationPayloadOverrides::default());
-    let telemetry = TelemetryCaptureGuard::install();
 
     // Act
     let err1 = poll_port_future(sub.invoke(
@@ -522,7 +521,6 @@ fn invoke_surfaces_scripted_and_active_outer_edge_faults_with_downcast_and_telem
         payload,
     ))
     .expect_err("call 5 fails with RemoteProtocolCorruption");
-    let captured = telemetry.snapshot();
 
     // Assert
     let expected_faults = [
@@ -561,10 +559,4 @@ fn invoke_surfaces_scripted_and_active_outer_edge_faults_with_downcast_and_telem
             DiscoveryOuterEdgeFault::RemoteTargetRefusal
         )
     );
-    assert!(
-        captured
-            .events
-            .iter()
-            .any(|ev| { ev.fields.values().any(|v| v.contains("request_deadline")) })
-    );
-} // invoke_surfaces_scripted_and_active_outer_edge_faults_with_downcast_and_telemetry
+} // invoke_surfaces_scripted_and_active_outer_edge_faults_with_downcast

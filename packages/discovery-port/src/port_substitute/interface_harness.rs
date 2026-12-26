@@ -89,7 +89,7 @@ pub trait IDiscoveryPortContractHarness: Send + Sync {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02, BRANCH-SUBSTITUTE-NEW-IN-STATE, BRANCH-PORT-CONTRACT-SUCCESS
+/// // Covers: SW-02@v2, BRANCH-SUBSTITUTE-NEW-IN-STATE, BRANCH-PORT-CONTRACT-SUCCESS
 /// // Contract: DiscoveryPortSubstitute implements IDiscoveryPort, IDiscoveryContractFixture, and IDiscoveryPortContractHarness and passes run_discovery_port_contract end to end.
 /// // Arrange: a Dht DiscoveryPortSubstitute initialized in Available state wrapped in DiscoveryPortContractDeps with DiscoveryPortContractParams and DiscoveryPortContractPayload.
 /// // Act: invoke run_discovery_port_contract and poll the sendable future to completion.

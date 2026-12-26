@@ -98,7 +98,6 @@ mod execution;
 mod interface;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -143,10 +142,6 @@ pub use self::mock::{
     build_aggregate_discovery_payload, build_aggregate_discovery_success_return,
     mock_aggregate_discovery,
 };
-use self::telemetry::{
-    build_stage_span, emit_isolated_source_event, emit_stage_completion_event,
-    emit_stage_error_event,
-};
 use self::validation::validate_resolved_member_batch;
 
 impl AggregateDiscoverySuccessReturn {
@@ -162,12 +157,12 @@ impl AggregateDiscoverySuccessReturn {
     }
 }
 
-/// Polls every configured [`crate::port::IDiscoveryPort::invoke`] future concurrently without holding any lock guard, borrowed cell, or `!Send` span guard across `.await`, isolating failing non-authoritative sources while unioning honest sibling candidates in arrival order (`SW-02`).
+/// Polls every configured [`crate::port::IDiscoveryPort::invoke`] future concurrently without holding any lock guard or borrowed cell across `.await`, isolating failing non-authoritative sources while unioning honest sibling candidates in arrival order (`SW-02`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02, BRANCH-PARTIAL-SOURCE-ISOLATION-WITH-SIBLING-SUCCESS, BRANCH-ISOLATED-SOURCE-DOWNCAST-HIT, BRANCH-ISOLATED-SOURCE-DOWNCAST-MISS
+/// // Covers: SW-02@v3, BRANCH-PARTIAL-SOURCE-ISOLATION-WITH-SIBLING-SUCCESS@v2, BRANCH-ISOLATED-SOURCE-DOWNCAST-HIT, BRANCH-ISOLATED-SOURCE-DOWNCAST-MISS
 /// // Contract: aggregate_discovery polls configured discovery ports concurrently lock-free across .await, isolates a failing PreEffectFailure sibling with opaque member-source downcasting preserved, and admits the honest sibling's candidate peers.
 /// // Arrange: a GlobalUnicast stage plan configuring Dht and Tracker over a BitTorrentV1RootOnly query where Dht fails with a PreEffectFailure DiscoveryDeclarationError::EmptyQueryLocators opaque member source and Tracker emits 1.1.1.1:6881.
 /// // Act: invoke aggregate_discovery and poll the returned Send AggregateDiscoveryFuture to completion.
@@ -381,145 +376,121 @@ pub fn aggregate_discovery<'a>(
     params: AggregateDiscoveryParams,
     payload: AggregateDiscoveryPayload,
 ) -> AggregateDiscoveryFuture<'a> {
-    let span = build_stage_span(&params.stage_plan, &payload.invocation.idempotency_key);
     Box::pin(async move {
         let idempotency_key = payload.invocation.idempotency_key;
-        let prepared = span.in_scope(|| prepare_concurrent_dispatch(deps, &params, &payload))?;
+        let prepared = prepare_concurrent_dispatch(deps, &params, &payload)?;
         let PreparedConcurrentDispatch {
             query,
             accepted_forms,
             in_flight,
         } = prepared;
 
-        let completion = poll_configured_member_futures(in_flight, &span).await?;
-        let ConcurrentPollCompletion {
-            resolved_outcomes,
-            poll_pass_count,
-        } = completion;
+        let completion = poll_configured_member_futures(in_flight).await?;
+        let ConcurrentPollCompletion { resolved_outcomes } = completion;
 
-        span.in_scope(|| {
-            let validation_ctx = MemberBatchValidationContext {
-                params: &params,
-                accepted_forms: &accepted_forms,
-                query: &query,
-                idempotency_key,
-            };
-            let mut succeeded_sources = BTreeSet::new();
-            let mut arrival_ordered_valid_batches: Vec<DiscoveryMemberCandidateBatch> =
-                Vec::with_capacity(resolved_outcomes.len());
-            let mut candidate_failures: DiscoveryCandidateSourceFailureMap = BTreeMap::new();
+        let validation_ctx = MemberBatchValidationContext {
+            params: &params,
+            accepted_forms: &accepted_forms,
+            query: &query,
+            idempotency_key,
+        };
+        let mut succeeded_sources = BTreeSet::new();
+        let mut arrival_ordered_valid_batches: Vec<DiscoveryMemberCandidateBatch> =
+            Vec::with_capacity(resolved_outcomes.len());
+        let mut candidate_failures: DiscoveryCandidateSourceFailureMap = BTreeMap::new();
 
-            for resolved in resolved_outcomes {
-                match resolved {
-                    ResolvedMemberOutcome::PortFailure {
-                        invoked_member,
-                        error,
-                    } => {
-                        emit_isolated_source_event(invoked_member, &error, poll_pass_count);
-                        candidate_failures.insert(invoked_member, error);
-                    }
-                    ResolvedMemberOutcome::Batch {
-                        invoked_member,
-                        batch,
-                    } => match validate_resolved_member_batch(
-                        &validation_ctx,
-                        invoked_member,
-                        &batch,
-                    ) {
+        for resolved in resolved_outcomes {
+            match resolved {
+                ResolvedMemberOutcome::PortFailure {
+                    invoked_member,
+                    error,
+                } => {
+                    candidate_failures.insert(invoked_member, error);
+                }
+                ResolvedMemberOutcome::Batch {
+                    invoked_member,
+                    batch,
+                } => {
+                    match validate_resolved_member_batch(&validation_ctx, invoked_member, &batch) {
                         Ok(()) => {
                             succeeded_sources.insert(invoked_member);
                             arrival_ordered_valid_batches.push(batch);
                         }
                         Err(batch_err) => {
-                            emit_isolated_source_event(invoked_member, &batch_err, poll_pass_count);
                             candidate_failures.insert(invoked_member, batch_err);
                         }
-                    },
+                    }
                 }
             }
+        }
 
-            let isolated_source_failures = if candidate_failures.is_empty() {
-                None
-            } else {
-                let synthesized_disposition = candidate_failures
-                    .values()
-                    .map(DiscoveryError::disposition)
-                    .max()
-                    .unwrap_or(DiscoveryDisposition::ValueRefusal);
-                match NonEmptyDiscoverySourceFailures::try_new(
-                    NonEmptyDiscoverySourceFailuresConstructorParams {
-                        failures: candidate_failures,
-                    },
-                ) {
-                    Ok(validated_failures) => {
-                        if succeeded_sources.is_empty() {
-                            let exhausted_err = DiscoveryError::from_exhausted_sources(
-                                DiscoveryExhaustedSourcesErrorParams {
-                                    exhausted: validated_failures,
-                                },
-                            );
-                            emit_stage_error_event(
-                                &exhausted_err,
-                                "all_configured_sources_exhausted",
-                                poll_pass_count,
-                            );
-                            return Err(exhausted_err);
-                        }
-                        Some(validated_failures)
-                    }
-                    Err(aggregation_err) => {
-                        let offending_member = match aggregation_err {
-                            DiscoverySourceAggregationError::EmptySourceFailures => None,
-                            DiscoverySourceAggregationError::NestedExhaustedSources { member } => {
-                                Some(member)
-                            }
-                            DiscoverySourceAggregationError::MemberKeyMismatch {
-                                expected_member,
-                                ..
-                            } => Some(expected_member),
-                        };
-                        let err = DiscoveryError::from_refusal_detail(
-                            DiscoveryRefusalDetailErrorParams {
-                                disposition: synthesized_disposition,
-                                member: offending_member,
-                                detail: DiscoveryRefusalDetail::SourceAggregation(aggregation_err),
+        let isolated_source_failures = if candidate_failures.is_empty() {
+            None
+        } else {
+            let synthesized_disposition = candidate_failures
+                .values()
+                .map(DiscoveryError::disposition)
+                .max()
+                .unwrap_or(DiscoveryDisposition::ValueRefusal);
+            match NonEmptyDiscoverySourceFailures::try_new(
+                NonEmptyDiscoverySourceFailuresConstructorParams {
+                    failures: candidate_failures,
+                },
+            ) {
+                Ok(validated_failures) => {
+                    if succeeded_sources.is_empty() {
+                        return Err(DiscoveryError::from_exhausted_sources(
+                            DiscoveryExhaustedSourcesErrorParams {
+                                exhausted: validated_failures,
                             },
-                        );
-                        emit_stage_error_event(
-                            &err,
-                            "source_failure_attribution_conflict",
-                            poll_pass_count,
-                        );
-                        return Err(err);
+                        ));
                     }
+                    Some(validated_failures)
                 }
-            };
+                Err(aggregation_err) => {
+                    let offending_member = match aggregation_err {
+                        DiscoverySourceAggregationError::EmptySourceFailures => None,
+                        DiscoverySourceAggregationError::NestedExhaustedSources { member } => {
+                            Some(member)
+                        }
+                        DiscoverySourceAggregationError::MemberKeyMismatch {
+                            expected_member,
+                            ..
+                        } => Some(expected_member),
+                    };
+                    return Err(DiscoveryError::from_refusal_detail(
+                        DiscoveryRefusalDetailErrorParams {
+                            disposition: synthesized_disposition,
+                            member: offending_member,
+                            detail: DiscoveryRefusalDetail::SourceAggregation(aggregation_err),
+                        },
+                    ));
+                }
+            }
+        };
 
-            let union_outcome = admit_peers(
-                &AdmitPeersDeps,
-                AdmitPeersParams {
-                    stage_plan: params.stage_plan.clone(),
-                    expected_member_forms: accepted_forms.member_output_forms.clone(),
-                },
-                AdmitPeersPayload {
-                    query,
-                    existing_peer_set: payload.existing_peer_set,
-                    batches: arrival_ordered_valid_batches,
-                },
-            )?;
+        let union_outcome = admit_peers(
+            &AdmitPeersDeps,
+            AdmitPeersParams {
+                stage_plan: params.stage_plan.clone(),
+                expected_member_forms: accepted_forms.member_output_forms.clone(),
+            },
+            AdmitPeersPayload {
+                query,
+                existing_peer_set: payload.existing_peer_set,
+                batches: arrival_ordered_valid_batches,
+            },
+        )?;
 
-            let success_return = AggregateDiscoverySuccessReturn {
-                accepted_forms,
-                candidate_peer_set: union_outcome.candidate_peer_set,
-                expected_object_root: union_outcome.expected_object_root,
-                succeeded_sources,
-                isolated_source_failures,
-                newly_admitted_count: union_outcome.newly_admitted_count,
-                duplicate_count: union_outcome.duplicate_count,
-                capacity_dropped_count: union_outcome.capacity_dropped_count,
-            };
-            emit_stage_completion_event(&success_return, poll_pass_count);
-            Ok(success_return)
+        Ok(AggregateDiscoverySuccessReturn {
+            accepted_forms,
+            candidate_peer_set: union_outcome.candidate_peer_set,
+            expected_object_root: union_outcome.expected_object_root,
+            succeeded_sources,
+            isolated_source_failures,
+            newly_admitted_count: union_outcome.newly_admitted_count,
+            duplicate_count: union_outcome.duplicate_count,
+            capacity_dropped_count: union_outcome.capacity_dropped_count,
         })
     })
 }

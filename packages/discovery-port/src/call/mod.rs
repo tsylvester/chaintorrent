@@ -161,7 +161,6 @@ mod mock_contract_builders;
 mod mock_producer_runner;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_proptest_shrink;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -174,15 +173,12 @@ mod test_contract_runners;
 mod test_reference_port;
 #[cfg(test)]
 mod test_single_member_execution;
-#[cfg(test)]
-mod test_telemetry_harness;
 
 use std::error::Error;
 
 use crate::declaration::DiscoveryIdentifier;
 
 use self::execution::execute_call_discovery;
-use self::telemetry::build_call_span;
 
 pub use self::interface::{
     CallDiscoveryFn, DiscoveryCallDeps, DiscoveryCallFuture, DiscoveryCallParams,
@@ -274,7 +270,7 @@ impl DiscoveryOutput {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02, BRANCH-CALL-UNSUPPORTED-RESUME-ENVELOPE
+/// // Covers: SW-02@v2, BRANCH-CALL-UNSUPPORTED-RESUME-ENVELOPE@v2
 /// // Contract: call_discovery refuses DiscoveryInvocationEnvelope::ResumeByKey with ValueRefusal and UnsupportedResumeEnvelope ahead of port dispatch.
 /// // Arrange: empty DiscoveryCallDeps, default DiscoveryCallParams for {Dht}, and a ResumeByKey DiscoveryCallPayload.
 /// // Act: invoke call_discovery and poll the returned sendable DiscoveryCallFuture once.
@@ -362,10 +358,5 @@ pub fn call_discovery<'a>(
     params: DiscoveryCallParams,
     payload: DiscoveryCallPayload,
 ) -> DiscoveryCallFuture<'a> {
-    let span = build_call_span(
-        params.selection,
-        &params.stage_plan,
-        &payload.invocation.idempotency_key,
-    );
-    Box::pin(execute_call_discovery(deps, params, payload, span))
+    Box::pin(execute_call_discovery(deps, params, payload))
 }

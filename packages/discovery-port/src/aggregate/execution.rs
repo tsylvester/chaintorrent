@@ -26,69 +26,55 @@ use super::interface::{
     ConcurrentPollCompletion, InFlightDiscoveryFutureMap, InternalConcurrentPollReturn,
     InternalPreDispatchReturn, PreparedConcurrentDispatch, ResolvedMemberOutcome,
 };
-use super::telemetry::emit_stage_error_event;
 use super::validation::{attribute_abort_error, map_composition_refusal_to_error};
 
-/// Polls every configured member future concurrently inside `std::future::poll_fn` in ascending [`DiscoveryIdentifier`] order per poll pass without holding any `!Send` guard across `.await`.
+/// Polls every configured member future concurrently inside `std::future::poll_fn` in ascending [`DiscoveryIdentifier`] order per poll pass without holding any lock guard or borrowed cell across `.await`.
 pub(super) async fn poll_configured_member_futures(
     mut in_flight: InFlightDiscoveryFutureMap<'_>,
-    span: &tracing::Span,
 ) -> InternalConcurrentPollReturn {
     let mut resolved_outcomes = Vec::with_capacity(in_flight.len());
-    let mut poll_pass_count = 0_usize;
     poll_fn(|cx| {
-        span.in_scope(|| {
-            poll_pass_count = poll_pass_count.saturating_add(1_usize);
-            let active_members: Vec<DiscoveryIdentifier> = in_flight.keys().copied().collect();
-            for invoked_member in active_members {
-                let poll_outcome = match in_flight.get_mut(&invoked_member) {
-                    Some(fut) => fut.as_mut().poll(cx),
-                    None => continue,
-                };
-                match poll_outcome {
-                    Poll::Pending => {}
-                    Poll::Ready(outcome) => {
-                        in_flight.remove(&invoked_member);
-                        match outcome {
-                            Ok(batch) => {
-                                resolved_outcomes.push(ResolvedMemberOutcome::Batch {
+        let active_members: Vec<DiscoveryIdentifier> = in_flight.keys().copied().collect();
+        for invoked_member in active_members {
+            let poll_outcome = match in_flight.get_mut(&invoked_member) {
+                Some(fut) => fut.as_mut().poll(cx),
+                None => continue,
+            };
+            match poll_outcome {
+                Poll::Pending => {}
+                Poll::Ready(outcome) => {
+                    in_flight.remove(&invoked_member);
+                    match outcome {
+                        Ok(batch) => {
+                            resolved_outcomes.push(ResolvedMemberOutcome::Batch {
+                                invoked_member,
+                                batch,
+                            });
+                        }
+                        Err(member_err) => match member_err.disposition().aggregation_policy() {
+                            DiscoveryAggregationFailurePolicy::AbortStageImmediately => {
+                                in_flight.clear();
+                                let abort_err = attribute_abort_error(invoked_member, member_err);
+                                return Poll::Ready(Err(abort_err));
+                            }
+                            DiscoveryAggregationFailurePolicy::IsolateNonAuthoritativeSource => {
+                                resolved_outcomes.push(ResolvedMemberOutcome::PortFailure {
                                     invoked_member,
-                                    batch,
+                                    error: member_err,
                                 });
                             }
-                            Err(member_err) => match member_err.disposition().aggregation_policy()
-                            {
-                                DiscoveryAggregationFailurePolicy::AbortStageImmediately => {
-                                    in_flight.clear();
-                                    let abort_err =
-                                        attribute_abort_error(invoked_member, member_err);
-                                    emit_stage_error_event(
-                                        &abort_err,
-                                        "concurrent_member_immediate_stage_abort",
-                                        poll_pass_count,
-                                    );
-                                    return Poll::Ready(Err(abort_err));
-                                }
-                                DiscoveryAggregationFailurePolicy::IsolateNonAuthoritativeSource => {
-                                    resolved_outcomes.push(ResolvedMemberOutcome::PortFailure {
-                                        invoked_member,
-                                        error: member_err,
-                                    });
-                                }
-                            },
-                        }
+                        },
                     }
                 }
             }
-            if in_flight.is_empty() {
-                Poll::Ready(Ok(ConcurrentPollCompletion {
-                    resolved_outcomes: std::mem::take(&mut resolved_outcomes),
-                    poll_pass_count,
-                }))
-            } else {
-                Poll::Pending
-            }
-        })
+        }
+        if in_flight.is_empty() {
+            Poll::Ready(Ok(ConcurrentPollCompletion {
+                resolved_outcomes: std::mem::take(&mut resolved_outcomes),
+            }))
+        } else {
+            Poll::Pending
+        }
     })
     .await
 }
@@ -102,16 +88,16 @@ pub(super) fn prepare_concurrent_dispatch<'a>(
     let idempotency_key = payload.invocation.idempotency_key;
     let query = match &payload.invocation.envelope {
         DiscoveryInvocationEnvelope::ResumeByKey => {
-            let err = DiscoveryError::from_refusal_detail(DiscoveryRefusalDetailErrorParams {
-                disposition: DiscoveryDisposition::ValueRefusal,
-                member: None,
-                detail: DiscoveryRefusalDetail::UnsupportedResumeEnvelope {
-                    idempotency_key,
-                    effect_posture: DiscoveryEffectPosture::ReadOnlyNonIrreversible,
+            return Err(DiscoveryError::from_refusal_detail(
+                DiscoveryRefusalDetailErrorParams {
+                    disposition: DiscoveryDisposition::ValueRefusal,
+                    member: None,
+                    detail: DiscoveryRefusalDetail::UnsupportedResumeEnvelope {
+                        idempotency_key,
+                        effect_posture: DiscoveryEffectPosture::ReadOnlyNonIrreversible,
+                    },
                 },
-            });
-            emit_stage_error_event(&err, "unsupported_resume_envelope", 0_usize);
-            return Err(err);
+            ));
         }
         DiscoveryInvocationEnvelope::Fresh(fresh_query) => fresh_query.clone(),
     };
@@ -143,32 +129,30 @@ pub(super) fn prepare_concurrent_dispatch<'a>(
     ) {
         Ok(accepted) => accepted,
         Err(composition_refusal) => {
-            let err = map_composition_refusal_to_error(
+            return Err(map_composition_refusal_to_error(
                 composition_refusal,
                 query.query_form(),
                 idempotency_key,
                 None,
-            );
-            emit_stage_error_event(&err, "stage_acceptance_or_query_receipt_refusal", 0_usize);
-            return Err(err);
+            ));
         }
     };
 
     let mut configured_ports = Vec::with_capacity(params.stage_plan.configured_sources().len());
     for &member in params.stage_plan.configured_sources() {
         let Some(port) = deps.members.get(&member) else {
-            let err = DiscoveryError::from_refusal_detail(DiscoveryRefusalDetailErrorParams {
-                disposition: DiscoveryDisposition::PreEffectFailure,
-                member: Some(member),
-                detail: DiscoveryRefusalDetail::UnselectedIdentifier { identifier: member },
-            });
-            emit_stage_error_event(&err, "missing_configured_member_port", 0_usize);
-            return Err(err);
+            return Err(DiscoveryError::from_refusal_detail(
+                DiscoveryRefusalDetailErrorParams {
+                    disposition: DiscoveryDisposition::PreEffectFailure,
+                    member: Some(member),
+                    detail: DiscoveryRefusalDetail::UnselectedIdentifier { identifier: member },
+                },
+            ));
         };
         configured_ports.push((member, port));
     }
 
-    if let Err(preflight_err) = admit_peers(
+    admit_peers(
         &AdmitPeersDeps,
         AdmitPeersParams {
             stage_plan: params.stage_plan.clone(),
@@ -179,14 +163,7 @@ pub(super) fn prepare_concurrent_dispatch<'a>(
             existing_peer_set: payload.existing_peer_set.clone(),
             batches: Vec::new(),
         },
-    ) {
-        emit_stage_error_event(
-            &preflight_err,
-            "pre_dispatch_query_or_existing_set_refusal",
-            0_usize,
-        );
-        return Err(preflight_err);
-    }
+    )?;
 
     let mut in_flight = InFlightDiscoveryFutureMap::new();
     for (member, port) in configured_ports {

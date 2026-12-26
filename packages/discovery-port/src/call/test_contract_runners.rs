@@ -31,10 +31,10 @@ use crate::declaration::{
 };
 use crate::port::IDiscoveryPort;
 
+use super::test::{poll_consumer_contract_future, poll_producer_contract_future};
 use super::test_reference_port::{
     RecordingContractFixture, ReferenceCompliantDiscoveryPort, ReferenceContractFault,
 };
-use super::test_telemetry_harness::{poll_consumer_contract_future, poll_producer_contract_future};
 use super::{
     DiscoveryConsumerContractCheck, DiscoveryConsumerContractDepsOverrides,
     DiscoveryConsumerContractParamsOverrides, DiscoveryConsumerContractPayloadOverrides,
@@ -49,7 +49,7 @@ use super::{
     run_discovery_consumer_contract, run_discovery_producer_contract,
 };
 
-/// Covers: SW-02, BRANCH-PRODUCER-CONTRACT-SUCCESS
+/// Covers: SW-02@v2, BRANCH-PRODUCER-CONTRACT-SUCCESS
 /// Contract: when every replayed DiscoveryProducerRegressionCase, boundary sample, multi-homed locator tuple, and seeded proptest sample passes accept_discovery, fixture seeding, IDiscoveryPort::invoke, MemberBatchReceipt, CandidatePeerProduct::decode_receipt, attribution, and call_discovery conformance, run_discovery_producer_contract returns Ok(DiscoveryProducerContractSuccessReturn) with checked case counts.
 /// Arrange: a compliant Dht ReferenceCompliantDiscoveryPort accepting RootOnly BitTorrentV1 and MerkleStreamNative forms across FieldFrame and EvmAbi with a persisted regression case, plus a compliant SeederMap port with SeederMapChainServiceForms and RecordingContractFixture.
 /// Act: invoke run_discovery_producer_contract on both Dht and SeederMap configurations and poll both sendable futures to completion.
@@ -165,7 +165,7 @@ fn run_discovery_producer_contract_succeeds_for_compliant_dht_and_seeder_map_por
     assert!(seeder_fixture.recorded_count() > 0);
 } // run_discovery_producer_contract_succeeds_for_compliant_dht_and_seeder_map_ports
 
-/// Covers: SW-02, BRANCH-PRODUCER-CONTRACT-VIOLATION
+/// Covers: SW-02@v2, BRANCH-PRODUCER-CONTRACT-VIOLATION
 /// Contract: when a producer-contract evaluation fails PreRunAcceptance, PortInvokeSucceeded, BatchReceiptAccepted, CandidateReceiptDecoded, SourceAndRootAttribution, or FamilyCallOutputConformance, run_discovery_producer_contract halts at the violated DiscoveryProducerContractCheck and returns DiscoveryProducerContractError naming params.declaration.identifier() and minimal regression_case.
 /// Arrange: six faulty producer setups covering all six DiscoveryProducerContractCheck variants: SeederMap missing chain-service forms, AlwaysPortFailure, SpoofedBatchOutputSource, MalformedCandidateEncoding, WrongCandidateObjectRoot, and ObservedUnfiltered emitting bogon 0.0.0.1:6881.
 /// Act: invoke run_discovery_producer_contract on all six faulty setups and poll each future to completion.
@@ -313,7 +313,7 @@ fn run_discovery_producer_contract_reports_exact_violated_check_and_regression_c
     }
 } // run_discovery_producer_contract_reports_exact_violated_check_and_regression_case
 
-/// Covers: SW-02, BRANCH-CONSUMER-CONTRACT-SUCCESS
+/// Covers: SW-02@v2, BRANCH-CONSUMER-CONTRACT-SUCCESS
 /// Contract: when every replayed DiscoveryConsumerRegressionCase, accepted single- and multi-homed query, unaccepted DiscoveryLocatorQueryForm and SwarmCodecKind refusal, unselected member / ResumeByKey / disallowed IdempotencyScopeKind refusal, declared boundary extreme, shrinking malformed SwarmLocatorProduct refusal, and divergent multi-homed MerkleRoot refusal passes, run_discovery_consumer_contract returns Ok(DiscoveryConsumerContractSuccessReturn).
 /// Arrange: a compliant Dht port (BitTorrentV1 + MerkleStreamNative RootOnly forms, FieldFrame output codec only) with 3 persisted regression cases (AcceptedQuery, MalformedLocator, DivergentRootTuple), plus a compliant SeederMap port requiring Hard minimum settlement tier.
 /// Act: invoke run_discovery_consumer_contract on both Dht and SeederMap setups and poll both sendable futures to completion.
@@ -485,7 +485,7 @@ fn run_discovery_consumer_contract_succeeds_for_compliant_dht_and_seeder_map_por
     assert!(seeder_fixture.saw_some_and_none());
 } // run_discovery_consumer_contract_succeeds_for_compliant_dht_and_seeder_map_ports
 
-/// Covers: SW-02, BRANCH-CONSUMER-CONTRACT-VIOLATION
+/// Covers: SW-02@v2, BRANCH-CONSUMER-CONTRACT-VIOLATION
 /// Contract: when a consumer-contract evaluation encounters a failure in AcceptedFormsSucceed, UnacceptedDescriptorRefusal, UnselectedMemberAndResumeGuard, DeclaredBoundaryExtremes, MalformedLocatorValueRefusal, or DivergentMultiHomedRootRejected, run_discovery_consumer_contract shrinks generated samples and halts with DiscoveryConsumerContractError naming the violated check and minimal regression_case.
 /// Arrange: six faulty Dht consumer setups covering all six DiscoveryConsumerContractCheck variants: AlwaysPortFailure, AcceptUnacceptedDescriptors, AcceptUnselectedAndResumeAndScope, RejectAtMaxMultiHomedLocators, AcceptMalformedLocators, and AcceptDivergentMultiHomedRoots.
 /// Act: invoke run_discovery_consumer_contract on all six faulty setups and poll each future to completion.

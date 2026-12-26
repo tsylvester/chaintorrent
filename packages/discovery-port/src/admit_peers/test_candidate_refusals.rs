@@ -37,7 +37,7 @@ use super::{
     build_admit_peers_deps, build_admit_peers_params, build_admit_peers_payload,
 };
 
-/// Covers: SW-02, BRANCH-CANDIDATE-RECEIPT-DECODE-REFUSAL
+/// Covers: SW-02@v3, BRANCH-CANDIDATE-RECEIPT-DECODE-REFUSAL
 /// Contract: when a batch passes batch-level checks and a candidate fails CandidatePeerProduct::decode_receipt, admit_peers fails closed with ValueRefusal (member: Some(source)) and SwarmLocators(error) unchanged.
 /// Arrange: valid Dht batch under ObservedUnfiltered holding one valid candidate followed by one malformed CandidatePeerProduct drawn from arb_malformed_candidate_peer_product_for_form.
 /// Act: invoke admit_peers with the Dht batch.
@@ -93,7 +93,7 @@ fn admit_peers_refuses_batch_candidate_failing_receipt_decode() {
     assert!(err.source().is_some());
 } // admit_peers_refuses_batch_candidate_failing_receipt_decode
 
-/// Covers: SW-02, BRANCH-CANDIDATE-SOURCE-ATTRIBUTION-MISMATCH
+/// Covers: SW-02@v3, BRANCH-CANDIDATE-SOURCE-ATTRIBUTION-MISMATCH
 /// Contract: when a decoded candidate peer carries a DiscoverySourceId unequal to batch.source().source_id(), admit_peers refuses with ValueRefusal (member: Some(source)) and CandidateSourceAttributionMismatch.
 /// Arrange: configured Tracker batch holding one valid Tracker-attributed candidate followed by a candidate encoded with DiscoverySourceId::Pex.
 /// Act: invoke admit_peers with the spoofed-source Tracker batch.
@@ -157,7 +157,7 @@ fn admit_peers_refuses_batch_candidate_with_spoofed_source_attribution() {
     assert_eq!(result, Err(expected_err));
 } // admit_peers_refuses_batch_candidate_with_spoofed_source_attribution
 
-/// Covers: SW-02, BRANCH-CANDIDATE-OBJECT-ROOT-MISMATCH
+/// Covers: SW-02@v3, BRANCH-CANDIDATE-OBJECT-ROOT-MISMATCH
 /// Contract: when a decoded candidate peer announces a 64-byte MerkleRoot unequal to the query's authenticated expected_root, admit_peers refuses cross-swarm poisoning with CandidateObjectRootMismatch.
 /// Arrange: query targeting default CtMerkle512_4kV1 root [0x5A; 64], and a configured Dht batch carrying one matching-root candidate followed by a candidate announcing root [0xA7; 64].
 /// Act: invoke admit_peers with the cross-swarm Dht batch.
@@ -231,7 +231,7 @@ fn admit_peers_refuses_batch_candidate_with_mismatched_object_root() {
     assert_eq!(result, Err(expected_err));
 } // admit_peers_refuses_batch_candidate_with_mismatched_object_root
 
-/// Covers: SW-02, BRANCH-CANDIDATE-BOGON-OR-DISALLOWED-REACHABILITY-REFUSAL
+/// Covers: SW-02@v3, BRANCH-CANDIDATE-BOGON-OR-DISALLOWED-REACHABILITY-REFUSAL
 /// Contract: admit_peers rejects IANA bogon IPv4/IPv6 sockets under LocalNetwork and GlobalUnicast policies, and rejects Loopback/PrivateOrLan sockets and syntactically valid local/LAN OverlayRelay authorities under GlobalUnicast, returning DisallowedCandidatePeerEndpoint.
 /// Arrange: ObservedUnfiltered SeederMap batches paired across a table of IANA bogons (0.0.0.0, 100.64.0.1, 224.0.0.1, 255.255.255.255, ::, ::ffff:192.0.2.1, 2001:db8::1, ff02::1), disallowed PrivateOrLan/Loopback sockets (192.168.1.10, 127.0.0.1, ::1), and local OverlayRelay URI https://localhost:443, each preceded by a valid global-unicast peer.
 /// Act: invoke admit_peers under the target stage policy for each row.
@@ -453,7 +453,7 @@ fn admit_peers_refuses_bogon_and_stage_disallowed_reachability_endpoints() {
     }
 } // admit_peers_refuses_bogon_and_stage_disallowed_reachability_endpoints
 
-/// Covers: SW-02, BRANCH-CANDIDATE-MALFORMED-ENDPOINT-REFUSAL
+/// Covers: SW-02@v3, BRANCH-CANDIDATE-MALFORMED-ENDPOINT-REFUSAL
 /// Contract: when a decoded candidate peer fails endpoint policy validation due to port 0, all-zero 64-byte OverlayRelay endpoint_id, or syntactically malformed / bogon-host OverlayRelay URI (also rejected by LocalNetworkAdmitted), admit_peers surfaces SwarmLocators(error) intact without rewriting it into DisallowedCandidatePeerEndpoint.
 /// Arrange: ObservedUnfiltered SeederMap batches under GlobalUnicast across (1) IPv4 port 0, (2) IPv6 port 0, (3) all-zero 64-byte OverlayRelay endpoint_id, (4) http:// scheme OverlayRelay URI, and (5) bogon IPv4 literal https://0.0.0.0:443 OverlayRelay URI.
 /// Act: invoke admit_peers on each malformed-endpoint batch.

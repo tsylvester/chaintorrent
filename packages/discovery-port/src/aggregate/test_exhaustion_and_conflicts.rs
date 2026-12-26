@@ -24,7 +24,7 @@ use super::{
     build_aggregate_discovery_payload,
 };
 
-/// Covers: SW-02, BRANCH-SOURCE-FAILURE-ATTRIBUTION-CONFLICT
+/// Covers: SW-02@v3, BRANCH-SOURCE-FAILURE-ATTRIBUTION-CONFLICT@v2
 /// Contract: when a protocol-violating IDiscoveryPort returns an IsolateNonAuthoritativeSource DiscoveryError carrying NestedExhaustedSources or MemberKeyMismatch, aggregate_discovery fails closed with synthesized Ord::max DiscoveryDisposition, offending member attribution, and DiscoveryRefusalDetail::SourceAggregation.
 /// Arrange: a nested-exhausted case with Dht returning an ExhaustedNonAuthoritativeSources ValueRefusal alongside Tracker returning a PreEffectFailure, and a key-mismatch case with Dht returning a ValueRefusal misattributed to Some(Pex) alongside Tracker returning a ValueRefusal.
 /// Act: invoke aggregate_discovery on both attribution-conflict arrangements and poll to completion.
@@ -166,7 +166,7 @@ fn aggregate_discovery_refuses_nested_exhausted_and_misattributed_member_source_
     );
 } // aggregate_discovery_refuses_nested_exhausted_and_misattributed_member_source_failures_fail_closed
 
-/// Covers: SW-02, BRANCH-ALL-CONFIGURED-SOURCES-EXHAUSTED
+/// Covers: SW-02@v3, BRANCH-ALL-CONFIGURED-SOURCES-EXHAUSTED@v2
 /// Contract: when every configured non-authoritative source fails with zero AbortStageImmediately failure, aggregate_discovery wraps NonEmptyDiscoverySourceFailures via DiscoveryError::from_exhausted_sources, synthesizing Ord::max disposition while preserving per-member opaque reference downcasting.
 /// Arrange: a mixed opaque-source case where Dht raises ValueRefusal (sequence 10) and Tracker raises PreEffectFailure (sequence 20), and a refusal-only case where both Dht and Tracker raise UnselectedIdentifier ValueRefusal errors.
 /// Act: invoke aggregate_discovery on both exhausted arrangements and poll to completion.
