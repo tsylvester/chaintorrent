@@ -29,9 +29,8 @@ use super::interface_products::{
 use super::mock::{build_locator_for_target, build_root_leaf_slice_for_target};
 use super::mock_proptest::{
     arb_swarm_object_target_for_form, build_locator_set_for_target,
-    build_payload_for_piece_indices, build_verified_piece_with_slices,
-    locator_target_view_for_target, rebind_locator_to_target, select_ascending_window,
-    slice_fill_from_sample,
+    build_payload_for_piece_indices, locator_target_view_for_target, rebind_locator_to_target,
+    select_ascending_window, slice_fill_from_sample,
 };
 
 pub use super::mock_proptest_samples::build_transport_family_output_form_samples;
@@ -322,21 +321,19 @@ pub fn arb_transport_family_output_for_envelope(
                                 0_u64,
                             ),
                             PieceAcquisitionSelection::MissingPieces { piece_indices } => {
-                                let pieces: Vec<_> = piece_indices
-                                    .iter()
-                                    .enumerate()
-                                    .map(|(i, idx)| {
-                                        build_verified_piece_with_slices(
-                                            &target,
-                                            idx.index(),
-                                            slice_count,
-                                            fill.wrapping_add(u8::try_from(i % 251).unwrap_or(0)),
-                                        )
-                                    })
-                                    .collect();
+                                let raw_indices: Vec<u64> =
+                                    piece_indices.iter().map(|idx| idx.index()).collect();
                                 let delivered =
-                                    u64::try_from(pieces.len()).expect("piece batch fits u64");
-                                (VerifiedPieceBatchPayload::Pieces { pieces }, delivered)
+                                    u64::try_from(raw_indices.len()).expect("piece batch fits u64");
+                                (
+                                    build_payload_for_piece_indices(
+                                        &target,
+                                        &raw_indices,
+                                        slice_count,
+                                        fill,
+                                    ),
+                                    delivered,
+                                )
                             }
                         };
                         let max_rem = target.piece_count().saturating_sub(delivered_count);

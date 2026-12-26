@@ -10,15 +10,17 @@ use protocol_products::swarm_locators::{
     SwarmLocatorView,
 };
 
-use super::interface::{MAX_TRANSPORT_PIECE_BATCH_COUNT, TransportLocatorTranslationForm};
+use super::interface::{
+    MAX_TRANSPORT_PIECE_BATCH_COUNT, TransportLocatorTranslationForm, TransportObjectTargetForm,
+};
 use super::interface_declaration::{InternalUnitReturn, TransportDeclarationError};
 use super::interface_products::{
     SwarmObjectTarget, SwarmObjectTargetView, TransportLocatorTranslationConstructorParams,
     TransportLocatorTranslationProduct, TransportLocatorTranslationTryNewReturn,
     TransportLocatorTranslationView, ValidateSwarmObjectTargetParams,
     ValidateTransportLocatorTranslationParams, ValidateTransportLocatorTranslationReturn,
-    ValidateVerifiedPieceBatchParams, ValidateVerifiedPieceBatchReturn,
-    ValidateVerifiedTransportPieceParams, VerifiedPieceBatchPayload, VerifiedPieceBatchPayloadView,
+    ValidateVerifiedPieceBatchParams, ValidateVerifiedPieceBatchReturn, VerifiedPieceBatchPayload,
+    VerifiedPieceBatchPayloadView,
 };
 
 pub(super) fn validate_locator_matches_target(
@@ -99,24 +101,20 @@ pub(super) fn validate_locator_matches_target(
 }
 
 impl VerifiedPieceBatchPayload {
-    /// Validates `EmptyObjectRootLeaf` (`0`-byte target) or `Pieces` (`1..=MAX_TRANSPORT_PIECE_BATCH_COUNT` strictly ascending pieces on non-empty target) and projects [`VerifiedPieceBatchPayloadView`].
-    pub fn validate_for_target(
+    pub(super) fn validate_with_decoded_target(
         &self,
-        params: ValidateVerifiedPieceBatchParams<'_>,
+        target_view: &SwarmObjectTargetView,
+        expected_target_form: TransportObjectTargetForm,
     ) -> ValidateVerifiedPieceBatchReturn {
-        let target_view = params
-            .target
-            .validate_receipt(ValidateSwarmObjectTargetParams {
-                accepted_form: params.expected_target_form,
-            })?;
+        let target_piece_count = target_view.geometry.piece_count();
         match self {
             Self::EmptyObjectRootLeaf { root_leaf_slice } => {
-                if params.target.piece_count() > 0 {
+                if target_piece_count > 0 {
                     return Err(TransportDeclarationError::NonEmptyObjectRequiresPieceBatch);
                 }
                 let decoded = root_leaf_slice
                     .decode_receipt(DecodeMerkleVerifiedSliceParams {
-                        accepted_form: params.expected_target_form.merkle_verified_slice_form(),
+                        accepted_form: expected_target_form.merkle_verified_slice_form(),
                     })
                     .map_err(TransportDeclarationError::MerkleCommitment)?;
                 if decoded.view.root != target_view.object_root {
@@ -147,7 +145,7 @@ impl VerifiedPieceBatchPayload {
                 })
             }
             Self::Pieces { pieces } => {
-                if params.target.piece_count() == 0 {
+                if target_piece_count == 0 {
                     let actual_piece_count = u64::try_from(pieces.len())
                         .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
                     return Err(
@@ -169,10 +167,7 @@ impl VerifiedPieceBatchPayload {
                 let mut piece_views = Vec::with_capacity(pieces.len());
                 for piece in pieces {
                     let piece_view =
-                        piece.validate_receipt(ValidateVerifiedTransportPieceParams {
-                            target: params.target,
-                            expected_target_form: params.expected_target_form,
-                        })?;
+                        piece.validate_with_decoded_target(target_view, expected_target_form)?;
                     let current_idx = piece.piece_index().index();
                     if let Some(prev) = previous_index
                         && prev >= current_idx
@@ -190,6 +185,19 @@ impl VerifiedPieceBatchPayload {
                 })
             }
         }
+    }
+
+    /// Validates `EmptyObjectRootLeaf` (`0`-byte target) or `Pieces` (`1..=MAX_TRANSPORT_PIECE_BATCH_COUNT` strictly ascending pieces on non-empty target) and projects [`VerifiedPieceBatchPayloadView`].
+    pub fn validate_for_target(
+        &self,
+        params: ValidateVerifiedPieceBatchParams<'_>,
+    ) -> ValidateVerifiedPieceBatchReturn {
+        let target_view = params
+            .target
+            .validate_receipt(ValidateSwarmObjectTargetParams {
+                accepted_form: params.expected_target_form,
+            })?;
+        self.validate_with_decoded_target(&target_view, params.expected_target_form)
     }
 }
 

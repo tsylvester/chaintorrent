@@ -20,7 +20,7 @@ use super::interface_envelopes::{
 };
 use super::interface_products::{
     SwarmObjectTarget, ValidateSwarmObjectTargetParams, ValidateTransportLocatorTranslationParams,
-    ValidateVerifiedPieceBatchParams, VerifiedPieceBatchPayload, VerifiedPieceBatchPayloadView,
+    VerifiedPieceBatchPayload, VerifiedPieceBatchPayloadView,
 };
 
 fn validate_acquisition_output_parts(
@@ -58,10 +58,7 @@ fn validate_acquisition_output_parts(
         .map_err(TransportDeclarationError::SwarmLocators)?;
     validate_locator_matches_target(&target_view, &locator_decoded.view)?;
 
-    let payload_view = verified_payload.validate_for_target(ValidateVerifiedPieceBatchParams {
-        target,
-        expected_target_form: target_form,
-    })?;
+    let payload_view = verified_payload.validate_with_decoded_target(&target_view, target_form)?;
     let delivered_count = match &payload_view {
         VerifiedPieceBatchPayloadView::EmptyObjectRootLeaf { .. } => 0_u64,
         VerifiedPieceBatchPayloadView::Pieces { pieces } => u64::try_from(pieces.len())

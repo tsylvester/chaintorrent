@@ -16,8 +16,7 @@ use super::interface_envelopes::{
     ValidateObjectSeedingEnvelopeReturn,
 };
 use super::interface_products::{
-    SwarmObjectTarget, ValidateSwarmObjectTargetParams, ValidateVerifiedPieceBatchParams,
-    VerifiedPieceBatchPayload,
+    SwarmObjectTarget, ValidateSwarmObjectTargetParams, VerifiedPieceBatchPayload,
 };
 
 fn validate_seeding_envelope_parts(
@@ -56,10 +55,7 @@ fn validate_seeding_envelope_parts(
         target_form.expected_swarm_locator_form(locator_kind, swarm_codec_kind);
     let locator_views = validate_locator_set(locators, expected_locator_form, &target_view)?;
     let outboard_view = validate_outboard_for_target(outboard, &target_view)?;
-    let payload_view = verified_payload.validate_for_target(ValidateVerifiedPieceBatchParams {
-        target,
-        expected_target_form: target_form,
-    })?;
+    let payload_view = verified_payload.validate_with_decoded_target(&target_view, target_form)?;
     let peer_form = match candidate_peer_policy {
         CandidatePeerPolicy::LocalNetworkAdmitted => CandidatePeerForm::LocalNetworkAdmitted {
             scheme_id: target_form.commitment_scheme_id,

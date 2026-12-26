@@ -86,13 +86,13 @@ fn push_chunk_reduced_bytes(
         buf.extend_from_slice(&0_u32.to_le_bytes());
         return Ok(());
     }
-    let chunks: Vec<&[u8]> = bytes
-        .chunks(MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH)
-        .collect();
-    let chunk_count_u32 = u32::try_from(chunks.len())
+    let chunk_count = bytes
+        .len()
+        .div_ceil(MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH);
+    let chunk_count_u32 = u32::try_from(chunk_count)
         .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
     buf.extend_from_slice(&chunk_count_u32.to_le_bytes());
-    for chunk in chunks {
+    for chunk in bytes.chunks(MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH) {
         let chunk_fp = InputFingerprint::from_components(CompositeInputFingerprintParams {
             digest_key,
             customization: TRANSPORT_DECLARATION_FINGERPRINT_CUSTOMIZATION,

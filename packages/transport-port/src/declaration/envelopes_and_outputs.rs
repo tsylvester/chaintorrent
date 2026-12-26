@@ -30,7 +30,7 @@ use super::interface_envelopes::{
 };
 use super::interface_products::{
     SwarmObjectIdentity, SwarmObjectTarget, SwarmObjectTargetView, ValidateSwarmObjectTargetParams,
-    ValidateVerifiedPieceBatchParams, VerifiedPieceBatchPayload, VerifiedPieceBatchPayloadView,
+    VerifiedPieceBatchPayload, VerifiedPieceBatchPayloadView,
 };
 
 pub(super) fn validate_locator_set(
@@ -190,10 +190,7 @@ fn validate_translation_envelope_parts(
         }
     }
 
-    let payload_view = verified_payload.validate_for_target(ValidateVerifiedPieceBatchParams {
-        target,
-        expected_target_form: target_form,
-    })?;
+    let payload_view = verified_payload.validate_with_decoded_target(&target_view, target_form)?;
     if let VerifiedPieceBatchPayloadView::Pieces { ref pieces } = payload_view {
         let expected_piece_count = target.piece_count();
         let Ok(expected_usize) = usize::try_from(expected_piece_count) else {

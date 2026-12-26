@@ -304,55 +304,51 @@ fn decode_and_verify_piece_slices(
 }
 
 impl VerifiedTransportPiece {
-    /// Validates `target`, `piece_index` range, and contiguous `MerkleVerifiedSliceProduct` coverage and constructs [`VerifiedTransportPiece`].
-    pub fn try_new(
-        params: VerifiedTransportPieceConstructorParams,
+    pub(super) fn try_new_with_decoded_target(
+        target_view: &SwarmObjectTargetView,
+        expected_target_form: TransportObjectTargetForm,
+        piece_index: PieceIndex,
+        verified_slices: Vec<MerkleVerifiedSliceProduct>,
     ) -> VerifiedTransportPieceTryNewReturn {
-        let target_view = params
-            .target
-            .validate_receipt(ValidateSwarmObjectTargetParams {
-                accepted_form: params.expected_target_form,
-            })?;
+        if target_view.form != expected_target_form {
+            return Err(TransportDeclarationError::TargetFormMismatch {
+                expected_form: expected_target_form,
+                actual_form: target_view.form,
+            });
+        }
         let piece_span = target_view
             .geometry
-            .resolve_piece(ResolvePieceSpanParams {
-                piece_index: params.piece_index,
-            })
+            .resolve_piece(ResolvePieceSpanParams { piece_index })
             .map_err(TransportDeclarationError::PieceGeometry)?;
         let piece_byte_offset = u64::try_from(piece_span.byte_offset)
             .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
         let _ = decode_and_verify_piece_slices(
-            params.expected_target_form,
+            expected_target_form,
             target_view.object_root,
             target_view.total_byte_length,
             piece_byte_offset,
             piece_span.byte_length,
-            &params.verified_slices,
+            &verified_slices,
         )?;
         Ok(Self {
-            target_form: params.expected_target_form,
+            target_form: expected_target_form,
             object_root: target_view.object_root,
             total_byte_length: target_view.total_byte_length,
-            piece_index: params.piece_index,
+            piece_index,
             piece_byte_offset,
             piece_byte_length: piece_span.byte_length,
-            verified_slices: params.verified_slices,
+            verified_slices,
         })
     }
 
-    /// Validates this piece against `params.target` and `params.expected_target_form` and projects [`VerifiedTransportPieceView`].
-    pub fn validate_receipt(
+    pub(super) fn validate_with_decoded_target(
         &self,
-        params: ValidateVerifiedTransportPieceParams<'_>,
+        target_view: &SwarmObjectTargetView,
+        expected_target_form: TransportObjectTargetForm,
     ) -> ValidateVerifiedTransportPieceReturn {
-        let target_view = params
-            .target
-            .validate_receipt(ValidateSwarmObjectTargetParams {
-                accepted_form: params.expected_target_form,
-            })?;
-        if self.target_form != params.expected_target_form {
+        if self.target_form != expected_target_form {
             return Err(TransportDeclarationError::TargetFormMismatch {
-                expected_form: params.expected_target_form,
+                expected_form: expected_target_form,
                 actual_form: self.target_form,
             });
         }
@@ -365,7 +361,7 @@ impl VerifiedTransportPiece {
         let piece_byte_offset = u64::try_from(piece_span.byte_offset)
             .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
         let decoded_slices = decode_and_verify_piece_slices(
-            params.expected_target_form,
+            expected_target_form,
             target_view.object_root,
             target_view.total_byte_length,
             piece_byte_offset,
@@ -380,6 +376,36 @@ impl VerifiedTransportPiece {
             piece_byte_length: piece_span.byte_length,
             decoded_slices,
         })
+    }
+
+    /// Validates `target`, `piece_index` range, and contiguous `MerkleVerifiedSliceProduct` coverage and constructs [`VerifiedTransportPiece`].
+    pub fn try_new(
+        params: VerifiedTransportPieceConstructorParams,
+    ) -> VerifiedTransportPieceTryNewReturn {
+        let target_view = params
+            .target
+            .validate_receipt(ValidateSwarmObjectTargetParams {
+                accepted_form: params.expected_target_form,
+            })?;
+        Self::try_new_with_decoded_target(
+            &target_view,
+            params.expected_target_form,
+            params.piece_index,
+            params.verified_slices,
+        )
+    }
+
+    /// Validates this piece against `params.target` and `params.expected_target_form` and projects [`VerifiedTransportPieceView`].
+    pub fn validate_receipt(
+        &self,
+        params: ValidateVerifiedTransportPieceParams<'_>,
+    ) -> ValidateVerifiedTransportPieceReturn {
+        let target_view = params
+            .target
+            .validate_receipt(ValidateSwarmObjectTargetParams {
+                accepted_form: params.expected_target_form,
+            })?;
+        self.validate_with_decoded_target(&target_view, params.expected_target_form)
     }
 
     /// Re-decodes all verified slices and concatenates their authenticated `slice_bytes` in order into an exact `piece_byte_length`-byte buffer.

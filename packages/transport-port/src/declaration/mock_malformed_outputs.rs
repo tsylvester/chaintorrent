@@ -17,7 +17,7 @@ use super::interface_envelopes::{
     VerifiedPieceAcquisitionOutput, VerifiedPieceAcquisitionOutputConstructorParams,
     VerifiedSeedStagingOutput, VerifiedSeedStagingOutputConstructorParams,
 };
-use super::interface_products::VerifiedPieceBatchPayload;
+use super::interface_products::{ValidateSwarmObjectTargetParams, VerifiedPieceBatchPayload};
 use super::mock::{
     SwarmObjectTargetOverrides, build_locator_for_target, build_slice_for_target_window,
     build_swarm_object_target,
@@ -369,6 +369,11 @@ pub fn arb_mismatched_transport_output_for_envelope(
                 swarm_codec_kind,
                 req.locators(),
             );
+            let target_view = target
+                .validate_receipt(ValidateSwarmObjectTargetParams {
+                    accepted_form: target.form(),
+                })
+                .expect("validated SwarmObjectTarget decodes cleanly");
             let valid_for_req_payload = match req.selection() {
                 PieceAcquisitionSelection::EmptyObjectRootLeaf => {
                     VerifiedPieceBatchPayload::EmptyObjectRootLeaf {
@@ -378,7 +383,15 @@ pub fn arb_mismatched_transport_output_for_envelope(
                 PieceAcquisitionSelection::MissingPieces { piece_indices } => {
                     let pieces = piece_indices
                         .iter()
-                        .map(|idx| build_verified_piece_with_slices(&target, idx.index(), 1, 0x51))
+                        .map(|idx| {
+                            build_verified_piece_with_slices(
+                                &target,
+                                &target_view,
+                                idx.index(),
+                                1,
+                                0x51,
+                            )
+                        })
                         .collect();
                     VerifiedPieceBatchPayload::Pieces { pieces }
                 }
@@ -399,10 +412,21 @@ pub fn arb_mismatched_transport_output_for_envelope(
                     }
                 }
                 PieceAcquisitionSelection::MissingPieces { piece_indices } => {
+                    let alt_target_view = alt_target
+                        .validate_receipt(ValidateSwarmObjectTargetParams {
+                            accepted_form: alt_target.form(),
+                        })
+                        .expect("validated alternate SwarmObjectTarget decodes cleanly");
                     let pieces = piece_indices
                         .iter()
                         .map(|idx| {
-                            build_verified_piece_with_slices(&alt_target, idx.index(), 1, 0x52)
+                            build_verified_piece_with_slices(
+                                &alt_target,
+                                &alt_target_view,
+                                idx.index(),
+                                1,
+                                0x52,
+                            )
                         })
                         .collect();
                     VerifiedPieceBatchPayload::Pieces { pieces }
@@ -433,6 +457,7 @@ pub fn arb_mismatched_transport_output_for_envelope(
                 if piece_indices.len() >= 2 {
                     let subset_piece = build_verified_piece_with_slices(
                         &target,
+                        &target_view,
                         piece_indices[0].index(),
                         1,
                         0x53,
@@ -452,7 +477,8 @@ pub fn arb_mismatched_transport_output_for_envelope(
                 } else if target.piece_count() >= 2 {
                     let req_idx = piece_indices[0].index();
                     let other_idx = if req_idx == 0 { 1 } else { 0 };
-                    let wrong_piece = build_verified_piece_with_slices(&target, other_idx, 1, 0x54);
+                    let wrong_piece =
+                        build_verified_piece_with_slices(&target, &target_view, other_idx, 1, 0x54);
                     arms.push(
                         Just(try_acq_out(
                             out_form,
