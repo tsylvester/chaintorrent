@@ -33,7 +33,7 @@ use super::{
     build_substitute_member_adapter_error,
 };
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: PackageHostPortContractCheck::ALL ascends strictly by derived Ord matching BTreeSet iteration order, and snapshot, contract params, and contract report order deterministically by declared fields.
 /// Arrange: PackageHostPortContractCheck::ALL and paired single-field variations of PackageHostSubstituteSnapshot, PackageHostPortContractParams, and PackageHostPortContractReport.
 /// Act: compare adjacent ALL pairs, collect into BTreeSet, and compare record pairs via Ord::cmp.
@@ -86,7 +86,7 @@ fn closed_set_and_records_order_deterministically() {
     assert!(report_a < report_b);
 } // closed_set_and_records_order_deterministically
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-PORT-CONTRACT-CHECK-SPELLING-AND-DEBUG
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-PORT-CONTRACT-CHECK-SPELLING-AND-DEBUG
 /// Contract: PackageHostPortContractCheck::name returns distinct snake-case spellings and manual Debug on InMemoryPackageHostPortSubstitute and PackageHostPortContractDeps renders secret-free metadata.
 /// Arrange: PackageHostPortContractCheck::ALL, a built InMemoryPackageHostPortSubstitute, and PackageHostPortContractDeps wrapping it.
 /// Act: map name() across ALL and format both structs via std::fmt::Debug.
@@ -125,7 +125,7 @@ fn check_spellings_and_secret_free_debug_format_cleanly() {
     assert!(deps_debug.contains("PackageHostCallDeps"));
 } // check_spellings_and_secret_free_debug_format_cleanly
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-SUBSTITUTE-AND-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-SUBSTITUTE-AND-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: Display and Error::source format canonical secret-free diagnostics and preserve wrapped inner sources on SubstituteMemberAdapterError, PackageHostSubstituteError, and PackageHostPortContractViolation.
 /// Arrange: SubstituteMemberAdapterError, all 12 PackageHostSubstituteError variants, and all 12 PackageHostPortContractViolation variants.
 /// Act: format Display and inspect Error::source() on each error value.

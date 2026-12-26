@@ -36,13 +36,13 @@ use super::mock::{
     SinglePackageHostMemberDepsParamsOverrides, build_package_host_call_params,
     build_package_host_call_payload, build_single_package_host_member_deps_params,
 };
-use super::test_harness::{InMemoryTestPort, TestPortFaultMode, capture_telemetry, poll_ready};
+use super::test_harness::{InMemoryTestPort, TestPortFaultMode, poll_ready};
 
-/// Covers: XA-01, PR-01, BRANCH-CALL-UNSELECTED-IDENTIFIER
-/// Contract: call_package_host refuses unregistered identifiers ahead of timestamp, acceptance, or port work, recovers all moved SingleUseWrappers intact, and emits secret-free tracing span and refusal event.
+/// Covers: XA-01@v3, PR-01@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
+/// Contract: call_package_host refuses unregistered identifiers ahead of timestamp, acceptance, or port work and recovers all moved SingleUseWrappers intact.
 /// Arrange: empty PackageHostCallDeps and a payload carrying a secret-backed SingleUseWrapper sentinel plus observed_at_unix_millis == 0.
-/// Act: invoke call_package_host inside capture_telemetry and extract unconsumed single-use inputs.
-/// Assert: error equals UnselectedIdentifier with ValueRefusal, single-use wrapper recovers intact, tracing span carries run_key/stage_id/member_id/operation_kind/issued_at_unix_millis, refusal event records duration_millis = 0, and telemetry hides sentinel bytes.
+/// Act: invoke call_package_host and extract unconsumed single-use inputs.
+/// Assert: error equals UnselectedIdentifier with ValueRefusal and single-use wrapper recovers intact.
 #[test]
 fn call_refuses_unselected_identifier_and_recovers_single_use_intact() -> Result<(), Box<dyn Error>>
 {
@@ -73,8 +73,7 @@ fn call_refuses_unselected_identifier_and_recovers_single_use_intact() -> Result
     });
 
     // Act
-    let captured = capture_telemetry(|| poll_ready(call_package_host(&deps, params, payload)));
-    let result = captured.value?;
+    let result = poll_ready(call_package_host(&deps, params, payload))?;
 
     // Assert
     let expected = PackageHostError::from_pre_effect_refusal(PreEffectRefusalErrorParams {
@@ -115,44 +114,14 @@ fn call_refuses_unselected_identifier_and_recovers_single_use_intact() -> Result
             }
         ))
     );
-    let span = captured
-        .telemetry
-        .spans
-        .iter()
-        .find(|s| s.name == "package_host_port.call_package_host")
-        .ok_or("missing call_package_host span")?;
-    assert_eq!(
-        span.fields.get("member_id").map(String::as_str),
-        Some("npm")
-    );
-    assert_eq!(
-        span.fields.get("operation_kind").map(String::as_str),
-        Some("serve_loopback_request")
-    );
-    assert!(span.fields.contains_key("run_key"));
-    assert!(span.fields.contains_key("stage_id"));
-    assert!(span.fields.contains_key("issued_at_unix_millis"));
-    let event = captured
-        .telemetry
-        .events
-        .iter()
-        .find(|e| {
-            e.fields.get("refusal_detail").map(String::as_str) == Some("unselected_identifier")
-        })
-        .ok_or("missing unselected_identifier refusal event")?;
-    assert_eq!(
-        event.fields.get("duration_millis").map(String::as_str),
-        Some("0")
-    );
-    assert!(!format!("{:?}", captured.telemetry).contains("UNSELECTED-SECRET-SENTINEL-00001"));
     Ok(())
 } // call_refuses_unselected_identifier_and_recovers_single_use_intact
 
-/// Covers: XA-01, BRANCH-CALL-ZERO-OBSERVED-TIMESTAMP-REFUSAL
-/// Contract: call_package_host refuses observed_at_unix_millis == 0 with Declaration(IdempotencyPrimitive(ZeroObservationTimestamp)), recovers moved single-use inputs, and logs duration_millis = 0.
+/// Covers: XA-01@v3, BRANCH-CALL-ZERO-OBSERVED-TIMESTAMP-REFUSAL@v3
+/// Contract: call_package_host refuses observed_at_unix_millis == 0 with Declaration(IdempotencyPrimitive(ZeroObservationTimestamp)) and recovers moved single-use inputs.
 /// Arrange: registered Npm member and payload with observed_at_unix_millis == 0 and a public SingleUseWrapper.
-/// Act: invoke call_package_host inside capture_telemetry.
-/// Assert: whole error equals ZeroObservationTimestamp refusal, single-use input recovers intact, and refusal event records duration_millis = 0.
+/// Act: invoke call_package_host.
+/// Assert: whole error equals ZeroObservationTimestamp refusal and single-use input recovers intact.
 #[test]
 fn call_refuses_zero_observed_timestamp_and_recovers_single_use() -> Result<(), Box<dyn Error>> {
     // Arrange
@@ -172,8 +141,7 @@ fn call_refuses_zero_observed_timestamp_and_recovers_single_use() -> Result<(), 
     });
 
     // Act
-    let captured = capture_telemetry(|| poll_ready(call_package_host(&deps, params, payload)));
-    let result = captured.value?;
+    let result = poll_ready(call_package_host(&deps, params, payload))?;
 
     // Assert
     let expected = PackageHostError::from_pre_effect_refusal(PreEffectRefusalErrorParams {
@@ -196,20 +164,10 @@ fn call_refuses_zero_observed_timestamp_and_recovers_single_use() -> Result<(), 
         recovered.get(&PackageHostInputSlot::AliasLookupQuery),
         Some(&build_public_single_use_wrapper(Default::default()))
     );
-    let event = captured
-        .telemetry
-        .events
-        .iter()
-        .find(|e| e.fields.get("refusal_detail").map(String::as_str) == Some("declaration"))
-        .ok_or("missing declaration refusal event")?;
-    assert_eq!(
-        event.fields.get("duration_millis").map(String::as_str),
-        Some("0")
-    );
     Ok(())
 } // call_refuses_zero_observed_timestamp_and_recovers_single_use
 
-/// Covers: XA-01, PR-01, BRANCH-CALL-LEAST-AUTHORITY-SINGLE-USE-OR-SCOPE-REFUSAL
+/// Covers: XA-01@v3, PR-01@v3, BRANCH-CALL-LEAST-AUTHORITY-SINGLE-USE-OR-SCOPE-REFUSAL@v3
 /// Contract: call_package_host refuses non-empty single_use_inputs and non-execution idempotency scopes (SagaRun, SagaCompensation, SagaFinalizer) as LeastAuthorityViolation while returning single-use wrappers intact.
 /// Arrange: registered Npm member, one payload with a secret-backed SingleUseWrapper, and three payloads with SagaRun, SagaCompensation, and SagaFinalizer keys.
 /// Act: invoke call_package_host on all four payloads.
@@ -292,14 +250,13 @@ fn call_refuses_single_use_inputs_and_disallowed_idempotency_scopes() -> Result<
     Ok(())
 } // call_refuses_single_use_inputs_and_disallowed_idempotency_scopes
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-CALL-MEMBER-ERROR-PROPAGATED-INTACT
-/// Contract: call_package_host surfaces member errors completely unchanged (preserving disposition, opaque MemberSource downcasting, and PreParseRequestSizeBounds detail) while emitting refusal telemetry and setting-named bound events.
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CALL-MEMBER-ERROR-PROPAGATED-INTACT@v3
+/// Contract: call_package_host surfaces member errors completely unchanged (preserving disposition, opaque MemberSource downcasting, and PreParseRequestSizeBounds detail).
 /// Arrange: three deps tables backed by OpaquePreEffectMemberError, OpaquePostCustodyMemberError, and PreParseSizeBoundsRefusal test ports.
-/// Act: invoke call_package_host against each table inside capture_telemetry.
-/// Assert: all three outcomes match whole expected outer PackageHostError values via assert_eq!, opaque member errors downcast to exact SamplePackageHostMemberError labels, the pre-effect error logs refusal_detail == "member_source" with disposition == "pre_effect_failure", and PreParseSizeBoundsRefusal emits setting = "package_host.pre_parse_request_ceiling_bytes".
+/// Act: invoke call_package_host against each table.
+/// Assert: all three outcomes match whole expected outer PackageHostError values via assert_eq! and opaque member errors downcast to exact SamplePackageHostMemberError labels.
 #[test]
-fn call_propagates_member_errors_intact_with_downcast_and_bound_telemetry()
--> Result<(), Box<dyn Error>> {
+fn call_propagates_member_errors_intact_with_downcast() -> Result<(), Box<dyn Error>> {
     // Arrange
     let params = build_package_host_call_params(PackageHostCallParamsOverrides::default());
     let pre_deps =
@@ -319,28 +276,23 @@ fn call_propagates_member_errors_intact_with_downcast_and_bound_telemetry()
         ));
 
     // Act
-    let pre_cap = capture_telemetry(|| {
-        poll_ready(call_package_host(
-            &pre_deps,
-            params,
-            build_package_host_call_payload(PackageHostCallPayloadOverrides::default()),
-        ))
-    });
+    let pre_res = poll_ready(call_package_host(
+        &pre_deps,
+        params,
+        build_package_host_call_payload(PackageHostCallPayloadOverrides::default()),
+    ))?;
     let post_res = poll_ready(call_package_host(
         &post_deps,
         params,
         build_package_host_call_payload(PackageHostCallPayloadOverrides::default()),
     ))?;
-    let bound_cap = capture_telemetry(|| {
-        poll_ready(call_package_host(
-            &bound_deps,
-            params,
-            build_package_host_call_payload(PackageHostCallPayloadOverrides::default()),
-        ))
-    });
+    let bound_res = poll_ready(call_package_host(
+        &bound_deps,
+        params,
+        build_package_host_call_payload(PackageHostCallPayloadOverrides::default()),
+    ))?;
 
     // Assert
-    let pre_res = pre_cap.value?;
     let expected_pre_err = PackageHostError::from_pre_effect_member(PreEffectMemberErrorParams {
         member: PackageHostIdentifier::Npm,
         disposition: PreEffectPackageHostDisposition::PreEffectFailure,
@@ -359,10 +311,6 @@ fn call_propagates_member_errors_intact_with_downcast_and_bound_telemetry()
             label: "opaque_pre_effect_test_error".to_owned(),
         })
     );
-    assert!(pre_cap.telemetry.events.iter().any(|e| {
-        e.fields.get("refusal_detail").map(String::as_str) == Some("member_source")
-            && e.fields.get("disposition").map(String::as_str) == Some("pre_effect_failure")
-    }));
 
     let expected_post_err =
         PackageHostError::from_post_custody_member(PostCustodyMemberErrorParams {
@@ -383,7 +331,6 @@ fn call_propagates_member_errors_intact_with_downcast_and_bound_telemetry()
         })
     );
 
-    let bound_res = bound_cap.value?;
     let expected_bound_err =
         PackageHostError::from_pre_effect_refusal(PreEffectRefusalErrorParams {
             detail: PreEffectPackageHostRefusalDetail::PreParseRequestSizeBounds {
@@ -393,14 +340,10 @@ fn call_propagates_member_errors_intact_with_downcast_and_bound_telemetry()
             unconsumed_single_use_inputs: BTreeMap::new(),
         });
     assert_eq!(bound_res, Err(expected_bound_err));
-    assert!(bound_cap.telemetry.events.iter().any(|e| {
-        e.fields.get("setting").map(String::as_str)
-            == Some("package_host.pre_parse_request_ceiling_bytes")
-    }));
     Ok(())
-} // call_propagates_member_errors_intact_with_downcast_and_bound_telemetry
+} // call_propagates_member_errors_intact_with_downcast
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-CALL-OUTPUT-CONFORMANCE-REFUSAL
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CALL-OUTPUT-CONFORMANCE-REFUSAL@v3
 /// Contract: call_package_host fails closed when the member returns a wrong-slot output or an output carrying a mismatched form descriptor, returning ReceiptFormRefusal on the expected output slot.
 /// Arrange: deps tables backed by WrongOutputSlot and WrongOutputFormDescriptor test ports.
 /// Act: invoke call_package_host against both tables.
@@ -448,11 +391,11 @@ fn call_refuses_nonconforming_member_outputs_at_exit_boundary() -> Result<(), Bo
     Ok(())
 } // call_refuses_nonconforming_member_outputs_at_exit_boundary
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-CALL-DISPATCH-AND-OUTPUT-VERIFIED-SUCCESS
-/// Contract: call_package_host admits valid invocations across ServeLoopbackRequest, ResolveClientEvidenceAlias, and SynthesizePortablePackument, verifies outputs via decode_verified_output, emits completion telemetry with deterministic duration_millis and active slot names, and returns Ok(output) directly.
-/// Arrange: compliant registered Npm member and valid call params + payloads for all three operations with observed_at_unix_millis = issued + 1_000.
-/// Act: invoke call_package_host across all three operations inside capture_telemetry and decode each output.
-/// Assert: all three calls return Ok with verified views, and the loopback call's telemetry records duration_millis == 1000 alongside exact active_input_slot and active_output_slot names.
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CALL-DISPATCH-AND-OUTPUT-VERIFIED-SUCCESS@v3
+/// Contract: call_package_host admits valid invocations across ServeLoopbackRequest, ResolveClientEvidenceAlias, and SynthesizePortablePackument, verifies outputs via decode_verified_output, and returns Ok(output) directly.
+/// Arrange: compliant registered Npm member and valid call params + payloads for all three operations.
+/// Act: invoke call_package_host across all three operations and decode each output.
+/// Assert: all three calls return Ok with verified views.
 #[test]
 fn call_dispatches_and_verifies_outputs_across_all_three_operations() -> Result<(), Box<dyn Error>>
 {
@@ -506,14 +449,11 @@ fn call_dispatches_and_verifies_outputs_across_all_three_operations() -> Result<
     });
 
     // Act
-    let lb_cap = capture_telemetry(|| {
-        poll_ready(call_package_host(
-            &deps,
-            loopback_params,
-            build_package_host_call_payload(PackageHostCallPayloadOverrides::default()),
-        ))
-    });
-    let lb_out = lb_cap.value??;
+    let lb_out = poll_ready(call_package_host(
+        &deps,
+        loopback_params,
+        build_package_host_call_payload(PackageHostCallPayloadOverrides::default()),
+    ))??;
     let alias_out = poll_ready(call_package_host(&deps, alias_params, alias_payload))??;
     let pack_out = poll_ready(call_package_host(
         &deps,
@@ -537,28 +477,5 @@ fn call_dispatches_and_verifies_outputs_across_all_three_operations() -> Result<
         pack_view,
         VerifiedPackageHostOutputView::AssembledPackument(_)
     ));
-    let ok_event = lb_cap
-        .telemetry
-        .events
-        .iter()
-        .find(|e| {
-            e.fields.get("message").map(String::as_str) == Some("package_host_call_completed")
-        })
-        .ok_or("missing completion telemetry event")?;
-    assert_eq!(
-        ok_event
-            .fields
-            .get("active_output_slot")
-            .map(String::as_str),
-        Some("loopback_outbound_response")
-    );
-    assert_eq!(
-        ok_event.fields.get("active_input_slot").map(String::as_str),
-        Some("loopback_inbound_request")
-    );
-    assert_eq!(
-        ok_event.fields.get("duration_millis").map(String::as_str),
-        Some("1000")
-    );
     Ok(())
 } // call_dispatches_and_verifies_outputs_across_all_three_operations

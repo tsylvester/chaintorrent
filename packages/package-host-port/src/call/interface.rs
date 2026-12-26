@@ -85,7 +85,7 @@ pub struct PackageHostCallDepsErrorConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, BRANCH-CALL-DEPS-TRY-NEW-KEY-MISMATCH-REFUSED
+/// // Covers: XA-01@v3, BRANCH-CALL-DEPS-TRY-NEW-KEY-MISMATCH-REFUSED
 /// // Contract: PackageHostCallDepsError exposes map_key and declared_identifier, renders canonical identifier names on Display, and returns None from Error::source.
 /// // Arrange: PackageHostCallDepsErrorConstructorParams pairing PackageHostIdentifier::Npm on both fields.
 /// // Act: construct PackageHostCallDepsError::new, read accessors, format Display, and inspect Error::source.
@@ -142,7 +142,7 @@ pub struct PackageHostCallDepsConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, PR-01, BRANCH-CALL-DEPS-INFALLIBLE-WIRING-AND-INSPECT, BRANCH-CALL-DEPS-TRY-NEW-VALID
+/// // Covers: XA-01@v3, PR-01@v3, BRANCH-CALL-DEPS-INFALLIBLE-WIRING-AND-INSPECT, BRANCH-CALL-DEPS-TRY-NEW-VALID
 /// // Contract: PackageHostCallDeps::from_empty and PackageHostCallDeps::try_new on an empty map produce an empty table exposing zero members and secret-free Debug output.
 /// // Arrange: EmptyPackageHostCallDepsParams and an empty PackageHostCallDepsConstructorParams.
 /// // Act: construct via from_empty and try_new, then inspect len, is_empty, registered_identifiers, and Debug output.
@@ -185,7 +185,7 @@ pub struct PackageHostCallDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-CALL-PARAMS-AND-PAYLOAD-CONVERSION
+/// // Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CALL-PARAMS-AND-PAYLOAD-CONVERSION
 /// // Contract: PackageHostCallParams::port_params projects plan_params across loopback serving (PR-01), client-evidence alias resolution (PR-02), and zero-metadata-store packument synthesis (PR-09) onto their active input and output slots.
 /// // Arrange: three PackageHostCallParams targeting ServeLoopbackRequest, ResolveClientEvidenceAlias, and SynthesizePortablePackument under Npm.
 /// // Act: project each into PackageHostPortParams via port_params() and inspect expected_input_slot() and expected_output_slot().
@@ -281,7 +281,7 @@ pub struct PackageHostCallParams {
 pub struct PackageHostCallPayload {
     /// Stage idempotency key narrowed to an execution scope before dispatch.
     pub idempotency_key: StageIdempotencyKey,
-    /// Caller-supplied observation timestamp in Unix milliseconds (`>= MIN_ISSUED_AT_UNIX_MILLIS`) used for clock-free `duration_millis` telemetry.
+    /// Caller-supplied observation timestamp in Unix milliseconds (`>= MIN_ISSUED_AT_UNIX_MILLIS`).
     pub observed_at_unix_millis: u64,
     /// Fresh read-only package-host boundary input sum.
     pub input: PackageHostInput,

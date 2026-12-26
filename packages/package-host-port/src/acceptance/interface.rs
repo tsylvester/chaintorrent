@@ -24,7 +24,7 @@ use crate::declaration::{
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, BRANCH-CLOSED-SET-ORDER, BRANCH-REFUSAL-REASON-SPELLING-AND-TAG, BRANCH-REFUSAL-REASON-ADMIT-KNOWN-NAME, BRANCH-REFUSAL-REASON-REFUSE-UNKNOWN-NAME, BRANCH-UNKNOWN-REASON-ERROR-DISPLAY-AND-SOURCE
+/// // Covers: IC-05@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-REFUSAL-REASON-SPELLING-AND-TAG, BRANCH-REFUSAL-REASON-ADMIT-KNOWN-NAME, BRANCH-REFUSAL-REASON-REFUSE-UNKNOWN-NAME, BRANCH-UNKNOWN-REASON-ERROR-DISPLAY-AND-SOURCE
 /// // Contract: PackageHostCompositionRefusalReason::ALL ascends strictly by Ord and nonzero tag 1..=12, round-trips every canonical spelling via try_from_name and TryFrom<&str>, and refuses unknown names with PackageHostUnknownRefusalReasonError whose Error::source is None.
 /// // Arrange: PackageHostCompositionRefusalReason::ALL and an unrecognized spelling "unknown_reason".
 /// // Act: inspect name(), tag(), try_from_name(), TryFrom<&str>, BTreeSet ordering, and unknown-name error Display and source().
@@ -112,7 +112,7 @@ pub type PackageHostRefusalReasonAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, XA-01, PR-01, BRANCH-REJECTED-INPUT-FORM-PROJECTIONS
+/// // Covers: IC-05@v3, XA-01@v3, PR-01@v3, BRANCH-REJECTED-INPUT-FORM-PROJECTIONS
 /// // Contract: PackageHostRejectedInputForm projects each variant onto its owning PackageHostInputSlot and delegates wire_code() to the inner descriptor.
 /// // Arrange: an OutboundResponse loopback form descriptor wrapped in PackageHostRejectedInputForm::Loopback.
 /// // Act: read input_slot() and wire_code().
@@ -154,7 +154,7 @@ pub enum PackageHostRejectedInputForm {
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, XA-01, BRANCH-COMPOSITION-REFUSAL-REASON-MAPPING, BRANCH-COMPOSITION-REFUSAL-DISPLAY-SECRET-FREE, BRANCH-COMPOSITION-REFUSAL-ERROR-SOURCE-NONE
+/// // Covers: IC-05@v3, XA-01@v3, BRANCH-COMPOSITION-REFUSAL-REASON-MAPPING, BRANCH-COMPOSITION-REFUSAL-DISPLAY-SECRET-FREE, BRANCH-COMPOSITION-REFUSAL-ERROR-SOURCE-NONE
 /// // Contract: PackageHostCompositionRefusal maps each variant to its PackageHostCompositionRefusalReason, formats secret-free Display text, and returns None from Error::source.
 /// // Arrange: a DisallowedIdempotencyKeyScope refusal carrying IdempotencyScopeKind::SagaRun.
 /// // Act: read reason(), format Display, and query Error::source().

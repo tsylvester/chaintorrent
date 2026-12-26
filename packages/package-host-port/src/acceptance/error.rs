@@ -33,7 +33,7 @@ impl PackageHostCompositionRefusalReason {
         Self::PackumentAvailabilityMismatch,
     ];
 
-    /// Total canonical lowercase snake-case spelling for this refusal reason so structured `tracing` events avoid `Debug` formatting.
+    /// Total canonical lowercase snake-case spelling for this refusal reason so diagnostics render canonical identifiers rather than `Debug` text.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {

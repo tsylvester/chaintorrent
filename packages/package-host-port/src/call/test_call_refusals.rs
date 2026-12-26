@@ -38,13 +38,13 @@ use super::mock::{
     SinglePackageHostMemberDepsParamsOverrides, build_package_host_call_params,
     build_package_host_call_payload, build_single_package_host_member_deps_params,
 };
-use super::test_harness::{InMemoryTestPort, capture_telemetry, poll_ready};
+use super::test_harness::{InMemoryTestPort, poll_ready};
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-CALL-PRE-DECODE-POLICY-OR-CEILING-REFUSAL
-/// Contract: call_package_host refuses out-of-range pre-parse ceilings (emitting the setting-named bound event), non-CtMerkle512 commitment schemes, and unadmitted alias evidence policies ahead of decoding or port dispatch.
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CALL-PRE-DECODE-POLICY-OR-CEILING-REFUSAL@v3
+/// Contract: call_package_host refuses out-of-range pre-parse ceilings, non-CtMerkle512 commitment schemes, and unadmitted alias evidence policies ahead of decoding or port dispatch.
 /// Arrange: registered Npm member declaring ceiling [1024, 4096] and SignedStatementOnly policy, plus three plan_params violating ceiling range, commitment scheme (Blake3Bao1k), and evidence policy.
-/// Act: invoke call_package_host on all three invalid plans inside capture_telemetry.
-/// Assert: ceiling refusal maps to PreParseCeilingOutOfBounds and emits setting = "package_host.pre_parse_request_ceiling_bytes"; Blake3Bao1k maps to UnsupportedCommitmentOrDeploymentForm; unadmitted policy maps to ReceiptFormRefusal on the active input slot.
+/// Act: invoke call_package_host on all three invalid plans.
+/// Assert: ceiling refusal maps to PreParseCeilingOutOfBounds; Blake3Bao1k maps to UnsupportedCommitmentOrDeploymentForm; unadmitted policy maps to ReceiptFormRefusal on the active input slot.
 #[test]
 fn call_refuses_ceiling_commitment_and_policy_violations_pre_decode() -> Result<(), Box<dyn Error>>
 {
@@ -110,14 +110,11 @@ fn call_refuses_ceiling_commitment_and_policy_violations_pre_decode() -> Result<
     });
 
     // Act
-    let ceiling_cap = capture_telemetry(|| {
-        poll_ready(call_package_host(
-            &deps,
-            ceiling_params,
-            build_package_host_call_payload(PackageHostCallPayloadOverrides::default()),
-        ))
-    });
-    let ceiling_res = ceiling_cap.value?;
+    let ceiling_res = poll_ready(call_package_host(
+        &deps,
+        ceiling_params,
+        build_package_host_call_payload(PackageHostCallPayloadOverrides::default()),
+    ))?;
     let scheme_res = poll_ready(call_package_host(
         &deps,
         scheme_params,
@@ -150,10 +147,6 @@ fn call_refuses_ceiling_commitment_and_policy_violations_pre_decode() -> Result<
             },
         ))
     );
-    assert!(ceiling_cap.telemetry.events.iter().any(|e| {
-        e.fields.get("setting").map(String::as_str)
-            == Some("package_host.pre_parse_request_ceiling_bytes")
-    }));
     assert_eq!(
         scheme_res,
         Err(PackageHostError::from_pre_effect_refusal(
@@ -181,7 +174,7 @@ fn call_refuses_ceiling_commitment_and_policy_violations_pre_decode() -> Result<
     Ok(())
 } // call_refuses_ceiling_commitment_and_policy_violations_pre_decode
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-CALL-INPUT-RECEIPT-FORM-REFUSAL
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CALL-INPUT-RECEIPT-FORM-REFUSAL@v3
 /// Contract: call_package_host refuses cross-wired operation inputs, output-direction descriptors on input slots, mismatched loopback ceilings, mismatched alias evidence policies, and mismatched packument availabilities with ReceiptFormRefusal naming the expected input slot.
 /// Arrange: registered Npm member and five payloads covering cross-wired slot, OutboundResponse on LoopbackInboundRequest, mismatched loopback ceiling, mismatched alias evidence policy, and mismatched packument availability.
 /// Act: invoke call_package_host on all five payloads.

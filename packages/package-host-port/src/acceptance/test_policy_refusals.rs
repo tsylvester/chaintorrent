@@ -19,19 +19,18 @@ use crate::declaration::{
     build_pre_parse_request_ceiling,
 };
 
-use super::test_telemetry_harness::capture_telemetry;
 use super::{
     PackageHostAcceptanceDepsOverrides, PackageHostAcceptanceParamsOverrides,
-    PackageHostAcceptancePayloadOverrides, PackageHostCompositionRefusal,
-    PackageHostCompositionRefusalReason, accept_package_host, build_package_host_acceptance_deps,
-    build_package_host_acceptance_params, build_package_host_acceptance_payload,
+    PackageHostAcceptancePayloadOverrides, PackageHostCompositionRefusal, accept_package_host,
+    build_package_host_acceptance_deps, build_package_host_acceptance_params,
+    build_package_host_acceptance_payload,
 };
 
-/// Covers: IC-05, PR-01, PR-02, BRANCH-REFUSE-NAMESPACE-BINDING-MISMATCH
-/// Contract: accept_package_host refuses all-zero and mismatched bytes32 expected_namespace_id ahead of slot-form evaluation and emits a structured tracing refusal event.
+/// Covers: IC-05@v3, PR-01@v3, PR-02@v3, BRANCH-REFUSE-NAMESPACE-BINDING-MISMATCH@v3
+/// Contract: accept_package_host refuses all-zero and mismatched bytes32 expected_namespace_id ahead of slot-form evaluation.
 /// Arrange: valid declaration and payload paired with all-zero expected_namespace_id and non-zero mismatched expected_namespace_id.
-/// Act: invoke accept_package_host under capture_telemetry for both invalid namespace tags.
-/// Assert: both return NamespaceBindingMismatch carrying exact declared and expected tags and emit tracing span + accepted=false refusal event naming namespace_binding_mismatch.
+/// Act: invoke accept_package_host for both invalid namespace tags.
+/// Assert: both return NamespaceBindingMismatch carrying exact declared and expected tags.
 #[test]
 fn accept_package_host_refuses_all_zero_and_mismatched_namespace_binding() {
     // Arrange
@@ -60,59 +59,29 @@ fn accept_package_host_refuses_all_zero_and_mismatched_namespace_binding() {
             );
             (
                 expected_namespace_id,
-                capture_telemetry(|| accept_package_host(&deps, params, payload)),
+                accept_package_host(&deps, params, payload),
             )
         })
         .collect();
 
     // Assert
-    for (expected_namespace_id, captured) in results {
+    for (expected_namespace_id, actual) in results {
         assert_eq!(
-            captured.value,
+            actual,
             Err(PackageHostCompositionRefusal::NamespaceBindingMismatch {
                 declared_namespace: PackageNamespaceIdentifier::Npm,
                 declared_namespace_id,
                 expected_namespace_id,
             })
         );
-        assert_eq!(captured.telemetry.spans.len(), 1);
-        assert_eq!(
-            captured.telemetry.spans[0]
-                .fields
-                .get("member")
-                .map(String::as_str),
-            Some("npm")
-        );
-        assert_eq!(
-            captured.telemetry.spans[0]
-                .fields
-                .get("execution_scope")
-                .map(String::as_str),
-            Some("pre_fold")
-        );
-        assert_eq!(captured.telemetry.events.len(), 1);
-        assert_eq!(
-            captured.telemetry.events[0]
-                .fields
-                .get("accepted")
-                .map(String::as_str),
-            Some("false")
-        );
-        assert_eq!(
-            captured.telemetry.events[0]
-                .fields
-                .get("refusal_reason")
-                .map(String::as_str),
-            Some(PackageHostCompositionRefusalReason::NamespaceBindingMismatch.name())
-        );
     }
 } // accept_package_host_refuses_all_zero_and_mismatched_namespace_binding
 
-/// Covers: IC-05, BRANCH-REFUSE-INNER-COLLABORATOR-SET-MISMATCH
-/// Contract: accept_package_host refuses any expected_inner_selections set that differs from declaration.fixed_inner_selections() and records inner_collaborator_set_mismatch in tracing telemetry.
+/// Covers: IC-05@v3, BRANCH-REFUSE-INNER-COLLABORATOR-SET-MISMATCH@v3
+/// Contract: accept_package_host refuses any expected_inner_selections set that differs from declaration.fixed_inner_selections().
 /// Arrange: declaration with {Hashing, Storage, Cas} paired with expected_inner_selections omitting Cas.
-/// Act: invoke accept_package_host under capture_telemetry.
-/// Assert: returns InnerCollaboratorSetMismatch carrying both declared and expected sets and emits accepted=false with inner_collaborator_set_mismatch.
+/// Act: invoke accept_package_host.
+/// Assert: returns InnerCollaboratorSetMismatch carrying both declared and expected sets.
 #[test]
 fn accept_package_host_refuses_inner_collaborator_set_mismatch() {
     // Arrange
@@ -134,11 +103,11 @@ fn accept_package_host_refuses_inner_collaborator_set_mismatch() {
     );
 
     // Act
-    let captured = capture_telemetry(|| accept_package_host(&deps, params, payload));
+    let actual = accept_package_host(&deps, params, payload);
 
     // Assert
     assert_eq!(
-        captured.value,
+        actual,
         Err(
             PackageHostCompositionRefusal::InnerCollaboratorSetMismatch {
                 declared_inner_selections: declaration.fixed_inner_selections().clone(),
@@ -146,28 +115,13 @@ fn accept_package_host_refuses_inner_collaborator_set_mismatch() {
             }
         )
     );
-    assert_eq!(captured.telemetry.events.len(), 1);
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("accepted")
-            .map(String::as_str),
-        Some("false")
-    );
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("refusal_reason")
-            .map(String::as_str),
-        Some(PackageHostCompositionRefusalReason::InnerCollaboratorSetMismatch.name())
-    );
 } // accept_package_host_refuses_inner_collaborator_set_mismatch
 
-/// Covers: IC-05, XA-01, BRANCH-REFUSE-SINGLE-USE-OR-SECRET-SLOT-BINDING
+/// Covers: IC-05@v3, XA-01@v3, BRANCH-REFUSE-SINGLE-USE-OR-SECRET-SLOT-BINDING@v3
 /// Contract: accept_package_host refuses secret-backed CustodyProtected, secret-backed MemoryOnly, and public single-use slot bindings in deterministic ascending PackageHostInputSlot BTreeMap order without reading payload bytes.
 /// Arrange: three single-use form cases (CustodyProtected secret on LoopbackInboundRequest, MemoryOnly secret on AliasLookupQuery, and public DeploymentId single-use form on PackumentSynthesisInput) plus a multi-slot map verifying lowest-slot precedence.
-/// Act: invoke accept_package_host for each case under capture_telemetry.
-/// Assert: each returns DisallowedSingleUseSlotBinding with exact slot, offered_form, payload_kind, and secret_custody_class, and emits disallowed_single_use_slot_binding.
+/// Act: invoke accept_package_host for each case.
+/// Assert: each returns DisallowedSingleUseSlotBinding with exact slot, offered_form, payload_kind, and secret_custody_class.
 #[test]
 fn accept_package_host_refuses_secret_and_public_single_use_slot_bindings_in_ascending_order() {
     // Arrange
@@ -251,16 +205,16 @@ fn accept_package_host_refuses_secret_and_public_single_use_slot_bindings_in_asc
                     expected_form,
                     expected_kind,
                     expected_custody,
-                    capture_telemetry(|| accept_package_host(&deps, params, payload)),
+                    accept_package_host(&deps, params, payload),
                 )
             },
         )
         .collect();
 
     // Assert
-    for (expected_slot, expected_form, expected_kind, expected_custody, captured) in results {
+    for (expected_slot, expected_form, expected_kind, expected_custody, actual) in results {
         assert_eq!(
-            captured.value,
+            actual,
             Err(
                 PackageHostCompositionRefusal::DisallowedSingleUseSlotBinding {
                     slot: expected_slot,
@@ -270,21 +224,14 @@ fn accept_package_host_refuses_secret_and_public_single_use_slot_bindings_in_asc
                 }
             )
         );
-        assert_eq!(
-            captured.telemetry.events[0]
-                .fields
-                .get("refusal_reason")
-                .map(String::as_str),
-            Some(PackageHostCompositionRefusalReason::DisallowedSingleUseSlotBinding.name())
-        );
     }
 } // accept_package_host_refuses_secret_and_public_single_use_slot_bindings_in_ascending_order
 
-/// Covers: IC-05, XA-01, BRANCH-REFUSE-DISALLOWED-IDEMPOTENCY-KEY-SCOPE
-/// Contract: accept_package_host refuses SagaRun, SagaCompensation, and SagaFinalizer StageIdempotencyKey scopes and records execution_scope and disallowed_idempotency_key_scope in tracing telemetry.
+/// Covers: IC-05@v3, XA-01@v3, BRANCH-REFUSE-DISALLOWED-IDEMPOTENCY-KEY-SCOPE@v3
+/// Contract: accept_package_host refuses SagaRun, SagaCompensation, and SagaFinalizer StageIdempotencyKey scopes.
 /// Arrange: valid declaration and params paired with StageIdempotencyKey instances across SagaRun, SagaCompensation, and SagaFinalizer.
-/// Act: invoke accept_package_host under capture_telemetry for each disallowed scope.
-/// Assert: each returns DisallowedIdempotencyKeyScope with exact actual_scope, span execution_scope equals actual_scope.name(), and event records disallowed_idempotency_key_scope.
+/// Act: invoke accept_package_host for each disallowed scope.
+/// Assert: each returns DisallowedIdempotencyKeyScope with exact actual_scope.
 #[test]
 fn accept_package_host_refuses_saga_run_compensation_and_finalizer_key_scopes() {
     // Arrange
@@ -316,45 +263,28 @@ fn accept_package_host_refuses_saga_run_compensation_and_finalizer_key_scopes() 
                     ..PackageHostAcceptancePayloadOverrides::default()
                 },
             );
-            (
-                scope,
-                capture_telemetry(|| accept_package_host(&deps, params, payload)),
-            )
+            (scope, accept_package_host(&deps, params, payload))
         })
         .collect();
 
     // Assert
-    for (scope, captured) in results {
+    for (scope, actual) in results {
         assert_eq!(
-            captured.value,
+            actual,
             Err(
                 PackageHostCompositionRefusal::DisallowedIdempotencyKeyScope {
                     actual_scope: scope,
                 }
             )
         );
-        assert_eq!(
-            captured.telemetry.spans[0]
-                .fields
-                .get("execution_scope")
-                .map(String::as_str),
-            Some(scope.name())
-        );
-        assert_eq!(
-            captured.telemetry.events[0]
-                .fields
-                .get("refusal_reason")
-                .map(String::as_str),
-            Some(PackageHostCompositionRefusalReason::DisallowedIdempotencyKeyScope.name())
-        );
     }
 } // accept_package_host_refuses_saga_run_compensation_and_finalizer_key_scopes
 
-/// Covers: IC-05, XA-01, PR-01, BRANCH-REFUSE-PRE-PARSE-CEILING-OUTSIDE-DECLARATION-RANGE
+/// Covers: IC-05@v3, XA-01@v3, PR-01@v3, BRANCH-REFUSE-PRE-PARSE-CEILING-OUTSIDE-DECLARATION-RANGE@v3
 /// Contract: accept_package_host refuses plan_params.pre_parse_ceiling below min_pre_parse_ceiling or above max_pre_parse_ceiling.
 /// Arrange: declaration bounded to [1024, 4096] bytes paired with requested ceilings of 512 bytes (below min) and 8192 bytes (above max).
-/// Act: invoke accept_package_host for both out-of-range ceilings under capture_telemetry.
-/// Assert: both return PreParseCeilingOutsideDeclarationRange carrying exact requested, min, and max ceilings and emit pre_parse_ceiling_outside_declaration_range.
+/// Act: invoke accept_package_host for both out-of-range ceilings.
+/// Assert: both return PreParseCeilingOutsideDeclarationRange carrying exact requested, min, and max ceilings.
 #[test]
 fn accept_package_host_refuses_pre_parse_ceiling_below_min_and_above_max() {
     // Arrange
@@ -403,15 +333,15 @@ fn accept_package_host_refuses_pre_parse_ceiling_below_min_and_above_max() {
             );
             (
                 requested_ceiling,
-                capture_telemetry(|| accept_package_host(&deps, params, payload)),
+                accept_package_host(&deps, params, payload),
             )
         })
         .collect();
 
     // Assert
-    for (requested_ceiling, captured) in results {
+    for (requested_ceiling, actual) in results {
         assert_eq!(
-            captured.value,
+            actual,
             Err(
                 PackageHostCompositionRefusal::PreParseCeilingOutsideDeclarationRange {
                     requested_ceiling,
@@ -420,23 +350,14 @@ fn accept_package_host_refuses_pre_parse_ceiling_below_min_and_above_max() {
                 }
             )
         );
-        assert_eq!(
-            captured.telemetry.events[0]
-                .fields
-                .get("refusal_reason")
-                .map(String::as_str),
-            Some(
-                PackageHostCompositionRefusalReason::PreParseCeilingOutsideDeclarationRange.name()
-            )
-        );
     }
 } // accept_package_host_refuses_pre_parse_ceiling_below_min_and_above_max
 
-/// Covers: IC-05, PR-02, PR-09, BRANCH-REFUSE-PLAINTEXT-COMMITMENT-POLICY-VIOLATION
+/// Covers: IC-05@v3, PR-02@v3, PR-09@v3, BRANCH-REFUSE-PLAINTEXT-COMMITMENT-POLICY-VIOLATION@v3
 /// Contract: accept_package_host refuses non-Public PlaintextRootDisclosureMode (Keyed and Absent) and non-CtMerkle512_4kV1 CommitmentSchemeId (Blake3Bao1k).
 /// Arrange: valid declaration paired with (Keyed, CtMerkle512_4kV1), (Absent, CtMerkle512_4kV1), and (Public, Blake3Bao1k).
-/// Act: invoke accept_package_host for each violating policy pair under capture_telemetry.
-/// Assert: each returns PlaintextCommitmentPolicyViolation carrying exact disclosure_mode and commitment_scheme and emits plaintext_commitment_policy_violation.
+/// Act: invoke accept_package_host for each violating policy pair.
+/// Assert: each returns PlaintextCommitmentPolicyViolation carrying exact disclosure_mode and commitment_scheme.
 #[test]
 fn accept_package_host_refuses_non_public_disclosure_or_non_ct_merkle_512_scheme() {
     // Arrange
@@ -481,15 +402,15 @@ fn accept_package_host_refuses_non_public_disclosure_or_non_ct_merkle_512_scheme
             (
                 disclosure_mode,
                 commitment_scheme,
-                capture_telemetry(|| accept_package_host(&deps, params, payload)),
+                accept_package_host(&deps, params, payload),
             )
         })
         .collect();
 
     // Assert
-    for (disclosure_mode, commitment_scheme, captured) in results {
+    for (disclosure_mode, commitment_scheme, actual) in results {
         assert_eq!(
-            captured.value,
+            actual,
             Err(
                 PackageHostCompositionRefusal::PlaintextCommitmentPolicyViolation {
                     disclosure_mode,
@@ -497,21 +418,14 @@ fn accept_package_host_refuses_non_public_disclosure_or_non_ct_merkle_512_scheme
                 }
             )
         );
-        assert_eq!(
-            captured.telemetry.events[0]
-                .fields
-                .get("refusal_reason")
-                .map(String::as_str),
-            Some(PackageHostCompositionRefusalReason::PlaintextCommitmentPolicyViolation.name())
-        );
     }
 } // accept_package_host_refuses_non_public_disclosure_or_non_ct_merkle_512_scheme
 
-/// Covers: IC-05, PR-02, BRANCH-REFUSE-UNADMITTED-EVIDENCE-POLICY
+/// Covers: IC-05@v3, PR-02@v3, BRANCH-REFUSE-UNADMITTED-EVIDENCE-POLICY@v3
 /// Contract: accept_package_host refuses plan_params.evidence_policy absent from declaration.admitted_evidence_policies().
 /// Arrange: declaration admitting only SignedStatementOnly paired with plan requesting SignedStatementOrDecryptedIntegrity.
-/// Act: invoke accept_package_host under capture_telemetry.
-/// Assert: returns UnadmittedAliasEvidencePolicy carrying requested policy and admitted_policies set and emits unadmitted_alias_evidence_policy.
+/// Act: invoke accept_package_host.
+/// Assert: returns UnadmittedAliasEvidencePolicy carrying requested policy and admitted_policies set.
 #[test]
 fn accept_package_host_refuses_unadmitted_alias_evidence_policy() {
     // Arrange
@@ -538,23 +452,16 @@ fn accept_package_host_refuses_unadmitted_alias_evidence_policy() {
     );
 
     // Act
-    let captured = capture_telemetry(|| accept_package_host(&deps, params, payload));
+    let actual = accept_package_host(&deps, params, payload);
 
     // Assert
     assert_eq!(
-        captured.value,
+        actual,
         Err(
             PackageHostCompositionRefusal::UnadmittedAliasEvidencePolicy {
                 requested_policy: AliasEvidencePolicy::SignedStatementOrDecryptedIntegrity,
                 admitted_policies,
             }
         )
-    );
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("refusal_reason")
-            .map(String::as_str),
-        Some(PackageHostCompositionRefusalReason::UnadmittedAliasEvidencePolicy.name())
     );
 } // accept_package_host_refuses_unadmitted_alias_evidence_policy

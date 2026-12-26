@@ -1,7 +1,10 @@
 //! Private in-memory `IPackageHostPort` test doubles for [`super`] unit tests.
 
 use std::collections::BTreeMap;
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
+use std::task::{Context, Poll, Waker};
 
 use protocol_products::deployment_identity::{
     DeploymentIdConstructorParamsOverrides, build_deployment_id,
@@ -33,7 +36,15 @@ use crate::port::{
     PackageHostPortParams, PackageHostPortPayload,
 };
 
-pub(super) use super::test_telemetry::{capture_telemetry, poll_ready};
+pub(super) fn poll_ready<T>(
+    mut future: Pin<Box<dyn Future<Output = T> + Send + '_>>,
+) -> Result<T, &'static str> {
+    let mut cx = Context::from_waker(Waker::noop());
+    match Pin::as_mut(&mut future).poll(&mut cx) {
+        Poll::Ready(value) => Ok(value),
+        Poll::Pending => Err("ready future unexpectedly returned Poll::Pending"),
+    }
+}
 
 fn pre_effect_decl_err(err: PackageHostDeclarationError) -> PackageHostError {
     PackageHostError::from_pre_effect_refusal(PreEffectRefusalErrorParams {

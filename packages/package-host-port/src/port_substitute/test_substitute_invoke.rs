@@ -1,4 +1,4 @@
-//! Unit tests for `IPackageHostPort::invoke` on `InMemoryPackageHostPortSubstitute` across outer-edge refusals, admission refusals, and `tracing` telemetry.
+//! Unit tests for `IPackageHostPort::invoke` on `InMemoryPackageHostPortSubstitute` across outer-edge refusals and admission refusals.
 
 use std::collections::BTreeMap;
 
@@ -32,7 +32,7 @@ use crate::port::{
     IPackageHostPort, PackageHostInput, PackageHostPortParams, PackageHostPortPayload,
 };
 
-use super::test_harness::{capture_telemetry, poll_ready};
+use super::test_harness::poll_ready;
 use super::{
     InMemoryPackageHostPortSubstituteOverrides, PackageHostSubstituteOuterEdgeRefusal,
     SubstituteMemberAdapterError, build_in_memory_package_host_port_substitute,
@@ -76,13 +76,13 @@ fn build_secret_single_use() -> (SingleUseFormDescriptor, SingleUseWrapper) {
     (form, wrapper)
 }
 
-/// Covers: XA-01, BRANCH-SUBSTITUTE-INVOKE-OUTER-EDGE-REFUSAL
-/// Contract: active outer_edge_refusal short-circuits invoke ahead of payload decoding for PreEffectMember, PostCustodyMember, PreEffectRefusal, and ReplayedOutcome while preserving opaque sources, single-use recovery, counters, and tracing telemetry.
+/// Covers: XA-01@v3, BRANCH-SUBSTITUTE-INVOKE-OUTER-EDGE-REFUSAL@v3
+/// Contract: active outer_edge_refusal short-circuits invoke ahead of payload decoding for PreEffectMember, PostCustodyMember, PreEffectRefusal, and ReplayedOutcome while preserving opaque sources, single-use recovery, and counters.
 /// Arrange: InMemoryPackageHostPortSubstitute stepped through all four PackageHostSubstituteOuterEdgeRefusal arms with a valid ping payload carrying a secret-backed SingleUseWrapper on pre-effect cases.
-/// Act: invoke IPackageHostPort::invoke under capture_telemetry for each outer-edge refusal arm.
-/// Assert: each arm equals the whole expected PackageHostError, recovers opaque SubstituteMemberAdapterError by downcast where present, recovers identical SingleUseWrapper via constant-time ct_eq on pre-effect arms (and holds zero single-use inputs on post-custody/replayed arms), updates counters, and emits secret-free tracing span and refusal event.
+/// Act: invoke IPackageHostPort::invoke for each outer-edge refusal arm.
+/// Assert: each arm equals the whole expected PackageHostError, recovers opaque SubstituteMemberAdapterError by downcast where present, recovers identical SingleUseWrapper via constant-time ct_eq on pre-effect arms (and holds zero single-use inputs on post-custody/replayed arms), and updates counters.
 #[test]
-fn invoke_honors_all_outer_edge_refusal_arms_and_telemetry() {
+fn invoke_honors_all_outer_edge_refusal_arms() {
     // Arrange
     let substitute = build_in_memory_package_host_port_substitute(
         InMemoryPackageHostPortSubstituteOverrides::default(),
@@ -110,9 +110,7 @@ fn invoke_honors_all_outer_edge_refusal_arms_and_telemetry() {
     payload
         .single_use_inputs
         .insert(PackageHostInputSlot::LoopbackInboundRequest, su_wrapper);
-    let capture = capture_telemetry(|| poll_ready(substitute.invoke(params, payload)));
-    let err = capture
-        .value
+    let err = poll_ready(substitute.invoke(params, payload))
         .expect("future ready")
         .expect_err("outer-edge pre-effect member must fail");
     let expected_pre_member =
@@ -141,20 +139,6 @@ fn invoke_honors_all_outer_edge_refusal_arms_and_telemetry() {
         .expect("recovered single-use wrapper present");
     assert_eq!(recovered_su.form_descriptor(), su_form);
     assert!(bool::from(recovered_su.ct_eq(&expected_su_for_ct)));
-    assert!(
-        capture
-            .telemetry
-            .spans
-            .iter()
-            .any(|s| s.fields.get("namespace").map(String::as_str) == Some("npm"))
-    );
-    assert!(
-        capture
-            .telemetry
-            .events
-            .iter()
-            .any(|e| e.fields.get("refusal_detail").map(String::as_str) == Some("member_source"))
-    );
 
     // Act & Assert — PostCustodyMember
     substitute
@@ -242,9 +226,9 @@ fn invoke_honors_all_outer_edge_refusal_arms_and_telemetry() {
     assert_eq!(snap.invocation_count, 4);
     assert_eq!(snap.refused_count, 4);
     assert_eq!(snap.observed_operations.len(), 4);
-} // invoke_honors_all_outer_edge_refusal_arms_and_telemetry
+} // invoke_honors_all_outer_edge_refusal_arms
 
-/// Covers: XA-01, BRANCH-SUBSTITUTE-INVOKE-ADMISSION-REFUSAL
+/// Covers: XA-01@v3, BRANCH-SUBSTITUTE-INVOKE-ADMISSION-REFUSAL@v3
 /// Contract: invoke delegates admission to payload.admit_for_invocation, refusing non-empty single_use_inputs, SagaRun keys, and Blake3Bao1k commitment scheme while returning moved single-use wrappers intact.
 /// Arrange: InMemoryPackageHostPortSubstitute with outer_edge_refusal cleared and payloads violating single-use exclusion, idempotency scope, and commitment scheme.
 /// Act: invoke IPackageHostPort::invoke for each invalid invocation.

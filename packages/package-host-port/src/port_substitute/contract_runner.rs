@@ -1,9 +1,8 @@
-//! Reusable four-slot port-contract runner [`run_package_host_port_contract`] with direct `tracing::Instrument` telemetry for [`super`].
+//! Reusable four-slot port-contract runner [`run_package_host_port_contract`] for [`super`].
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use protocol_products::merkle_commitment::PlaintextRootDisclosureMode;
-use tracing::Instrument;
 
 use crate::acceptance::{
     PackageHostAcceptanceDeps, PackageHostAcceptanceParams, PackageHostAcceptancePayload,
@@ -31,31 +30,12 @@ use super::interface::{
     PackageHostPortContractReturn, PackageHostPortContractViolation,
 };
 
-fn emit_contract_telemetry(result: &PackageHostPortContractReturn) {
-    match result {
-        Ok(report) => {
-            tracing::info!(
-                member = report.identifier.name(),
-                port_cases_verified = report.port_cases_verified,
-                checks_verified = report.verified_checks.len(),
-                "package_host_port_contract_verified"
-            );
-        }
-        Err(violation) => {
-            tracing::warn!(
-                violation = %violation,
-                "package_host_port_contract_violated"
-            );
-        }
-    }
-}
-
 /// Reusable adapter-agnostic four-slot port-contract runner verifying producer/consumer contracts, loopback readiness & serving, order-independent `PR-02` alias evidence & competing-root refusal, `PR-09` online/offline packument portability, direct `IPackageHostPort` least-authority & single-use move recovery, and unregistered alias refusal (`XA-01`, `PR-01`, `PR-02`, `PR-09`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-PORT-CONTRACT-ALL-CHECKS-VERIFIED
+/// // Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-PORT-CONTRACT-ALL-CHECKS-VERIFIED@v3
 /// // Contract: run_package_host_port_contract executes all six PackageHostPortContractCheck categories over InMemoryPackageHostPortSubstitute and returns a complete PackageHostPortContractReport.
 /// // Arrange: default InMemoryPackageHostPortSubstitute wired into PackageHostPortContractDeps, params with cases_per_form = 1, and default PackageHostPortContractPayload.
 /// // Act: invoke run_package_host_port_contract and poll the returned future to completion.
@@ -112,19 +92,7 @@ pub fn run_package_host_port_contract<'a>(
     params: PackageHostPortContractParams,
     payload: PackageHostPortContractPayload,
 ) -> PackageHostPortContractFuture<'a> {
-    let span = tracing::info_span!(
-        "package_host_port_contract",
-        member = params.identifier.name(),
-        cases_per_form = params.cases_per_form,
-    );
-    Box::pin(
-        async move {
-            let result = run_port_contract_inner(deps, params, payload).await;
-            emit_contract_telemetry(&result);
-            result
-        }
-        .instrument(span),
-    )
+    Box::pin(async move { run_port_contract_inner(deps, params, payload).await })
 }
 
 async fn run_port_contract_inner(

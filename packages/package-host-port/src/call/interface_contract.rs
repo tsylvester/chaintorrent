@@ -42,7 +42,7 @@ pub type PackageHostPackumentCorpusMap =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-CLOSED-SET-ORDER, BRANCH-CONTRACT-CHECK-SPELLING-AND-DEBUG
+/// // Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-CONTRACT-CHECK-SPELLING-AND-DEBUG
 /// // Contract: PackageHostProducerContractCheck::ALL ascends strictly by Ord, matches BTreeSet iteration order, and maps every variant to its canonical snake-case name.
 /// // Arrange: PackageHostProducerContractCheck::ALL.
 /// // Act: collect into a BTreeSet and project name() across all four variants.
@@ -88,7 +88,7 @@ pub enum PackageHostProducerContractCheck {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-CLOSED-SET-ORDER, BRANCH-CONTRACT-CHECK-SPELLING-AND-DEBUG
+/// // Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-CONTRACT-CHECK-SPELLING-AND-DEBUG
 /// // Contract: PackageHostConsumerContractCheck::ALL ascends strictly by Ord, matches BTreeSet iteration order, and maps every variant to its canonical snake-case name.
 /// // Arrange: PackageHostConsumerContractCheck::ALL.
 /// // Act: collect into a BTreeSet and project name() across all six variants.
@@ -236,7 +236,7 @@ pub struct PackageHostConsumerContractReport {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
+/// // Covers: XA-01@v3, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
 /// // Contract: PackageHostContractViolation formats secret-free canonical diagnostics on Display and returns None from Error::source on local assertion variants.
 /// // Arrange: PackageHostContractViolation::CasesPerFormOutOfBounds at cases_per_form = 0.
 /// // Act: format Display and inspect Error::source.

@@ -1,10 +1,9 @@
-//! [`IPackageHostPort`] implementation, outer-edge refusal builder, operation handlers, and direct `tracing::Instrument` telemetry for [`InMemoryPackageHostPortSubstitute`].
+//! [`IPackageHostPort`] implementation, outer-edge refusal builder, and operation handlers for [`InMemoryPackageHostPortSubstitute`].
 
 use std::collections::BTreeMap;
 use std::sync::PoisonError;
 
 use boundary_wrappers::single_use_wrapper::SingleUseWrapper;
-use tracing::Instrument;
 
 use crate::declaration::{
     ClientEvidenceAliasProduct, ClientEvidenceAliasProductConstructorParams,
@@ -12,14 +11,14 @@ use crate::declaration::{
     DecodePortablePackumentParams, EvaluateAliasCandidatesParams, LoopbackOutboundResponseView,
     LoopbackRegistryProduct, LoopbackRegistryProductConstructorParams, LoopbackRegistryRoute,
     LoopbackRegistryView, MAX_ALIAS_CANDIDATE_ENTRIES, PackageHostDeclarationError,
-    PackageHostInputSlot, PackageHostOperationKind, PackageNamespaceIdentifier,
-    PackumentSynthesisInputView, PackumentVersionInput, PortablePackumentProduct,
-    PortablePackumentView, SynthesizePortablePackumentParams, UpstreamRegistryAvailability,
+    PackageHostInputSlot, PackageHostOperationKind, PackumentSynthesisInputView,
+    PackumentVersionInput, PortablePackumentProduct, PortablePackumentView,
+    SynthesizePortablePackumentParams, UpstreamRegistryAvailability,
 };
 use crate::error::{
-    PackageHostError, PackageHostRefusalDetail, PackumentSynthesisFailureReason,
-    PostCustodyMemberErrorParams, PreEffectMemberErrorParams, PreEffectPackageHostRefusalDetail,
-    PreEffectRefusalErrorParams, ReplayedFailureErrorParams,
+    PackageHostError, PackumentSynthesisFailureReason, PostCustodyMemberErrorParams,
+    PreEffectMemberErrorParams, PreEffectPackageHostRefusalDetail, PreEffectRefusalErrorParams,
+    ReplayedFailureErrorParams,
 };
 use crate::port::{
     AdmittedPackageHostInvocation, IPackageHostPort, PackageHostCallFuture, PackageHostInput,
@@ -89,55 +88,27 @@ fn build_outer_edge_error(
     }
 }
 
-fn emit_invoke_telemetry(result: &PackageHostPortReturn) {
-    match result {
-        Ok(output) => {
-            tracing::info!(
-                output_slot = output.output_slot().name(),
-                "package_host_substitute_invoke_completed"
-            );
-        }
-        Err(error) => {
-            let disposition = error.disposition().name();
-            let refusal_detail = error
-                .refusal_detail()
-                .map_or("member_source", PackageHostRefusalDetail::detail_name);
-            tracing::warn!(
-                disposition = disposition,
-                refusal_detail = refusal_detail,
-                "package_host_substitute_invoke_refused"
-            );
-        }
-    }
-}
-
 impl InMemoryPackageHostPortSubstitute {
     fn execute_invoke_locked(
         &self,
         params: PackageHostPortParams,
         payload: PackageHostPortPayload,
-    ) -> (
-        PackageNamespaceIdentifier,
-        UpstreamRegistryAvailability,
-        PackageHostPortReturn,
-    ) {
+    ) -> PackageHostPortReturn {
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         let op = params.plan_params.operation_kind;
-        let namespace = state.namespace;
-        let upstream_availability = state.upstream_availability;
         record_operation(&mut state, op);
 
         if let Some(refusal) = state.outer_edge_refusal.as_ref() {
             let err = build_outer_edge_error(refusal, payload.single_use_inputs);
             state.refused_count = state.refused_count.saturating_add(1);
-            return (namespace, upstream_availability, Err(err));
+            return Err(err);
         }
 
         let admitted = match payload.admit_for_invocation(params) {
             Ok(admitted) => admitted,
             Err(err) => {
                 state.refused_count = state.refused_count.saturating_add(1);
-                return (namespace, upstream_availability, Err(err));
+                return Err(err);
             }
         };
 
@@ -168,7 +139,7 @@ impl InMemoryPackageHostPortSubstitute {
                 state.refused_count = state.refused_count.saturating_add(1);
             }
         }
-        (namespace, upstream_availability, result)
+        result
     }
 }
 
@@ -426,20 +397,7 @@ impl IPackageHostPort for InMemoryPackageHostPortSubstitute {
         params: PackageHostPortParams,
         payload: PackageHostPortPayload,
     ) -> PackageHostCallFuture<'a> {
-        let (namespace, upstream_availability, result) =
-            self.execute_invoke_locked(params, payload);
-        let span = tracing::info_span!(
-            "package_host_port_substitute_invoke",
-            namespace = namespace.name(),
-            operation_kind = params.plan_params.operation_kind.name(),
-            upstream_availability = upstream_availability.name(),
-        );
-        Box::pin(
-            async move {
-                emit_invoke_telemetry(&result);
-                result
-            }
-            .instrument(span),
-        )
+        let result = self.execute_invoke_locked(params, payload);
+        Box::pin(std::future::ready(result))
     }
 }

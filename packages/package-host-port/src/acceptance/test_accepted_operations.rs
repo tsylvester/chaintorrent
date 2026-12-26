@@ -1,4 +1,4 @@
-//! Unit tests covering accepted output forms, execution-key narrowing, and telemetry across all three operations in [`super::accept_package_host`].
+//! Unit tests covering accepted output forms and execution-key narrowing across all three operations in [`super::accept_package_host`].
 
 use boundary_wrappers::idempotency_primitives::{
     ExecutionIdempotencyScopeKind, ExecutionStageIdempotencyKeyConstructorParamsOverrides,
@@ -19,7 +19,6 @@ use crate::declaration::{
     build_package_host_output_form_bundle, build_package_host_stage_plan_params,
 };
 
-use super::test_telemetry_harness::capture_telemetry;
 use super::{
     PackageHostAcceptanceDepsOverrides, PackageHostAcceptanceParamsOverrides,
     PackageHostAcceptancePayloadOverrides, PackageHostAcceptedFormsOverrides, accept_package_host,
@@ -27,11 +26,11 @@ use super::{
     build_package_host_acceptance_payload, build_package_host_accepted_forms,
 };
 
-/// Covers: IC-05, XA-01, PR-01, BRANCH-ACCEPT-SERVE-LOOPBACK-REQUEST
-/// Contract: accept_package_host admits ServeLoopbackRequest with pre-fold None key into PackageHostAcceptedForms targeting LoopbackInboundRequest -> LoopbackOutboundResponse and emits structured tracing telemetry.
+/// Covers: IC-05@v3, XA-01@v3, PR-01@v3, BRANCH-ACCEPT-SERVE-LOOPBACK-REQUEST@v3
+/// Contract: accept_package_host admits ServeLoopbackRequest with pre-fold None key into PackageHostAcceptedForms targeting LoopbackInboundRequest -> LoopbackOutboundResponse.
 /// Arrange: default valid declaration, ServeLoopbackRequest params, and matching input_forms with stage_idempotency_key = None.
-/// Act: invoke accept_package_host under capture_telemetry.
-/// Assert: returns Ok matching build_package_host_accepted_forms defaults, span carries member="npm", operation_kind="serve_loopback_request", execution_scope="pre_fold", and event carries accepted=true with active slot names.
+/// Act: invoke accept_package_host.
+/// Assert: returns Ok matching build_package_host_accepted_forms defaults.
 #[test]
 fn accept_package_host_admits_serve_loopback_request_pre_fold() {
     // Arrange
@@ -48,61 +47,17 @@ fn accept_package_host_admits_serve_loopback_request_pre_fold() {
     let expected = build_package_host_accepted_forms(PackageHostAcceptedFormsOverrides::default());
 
     // Act
-    let captured = capture_telemetry(|| accept_package_host(&deps, params, payload));
+    let actual = accept_package_host(&deps, params, payload);
 
     // Assert
-    assert_eq!(captured.value, Ok(expected));
-    assert_eq!(captured.telemetry.spans.len(), 1);
-    assert_eq!(
-        captured.telemetry.spans[0]
-            .fields
-            .get("member")
-            .map(String::as_str),
-        Some("npm")
-    );
-    assert_eq!(
-        captured.telemetry.spans[0]
-            .fields
-            .get("operation_kind")
-            .map(String::as_str),
-        Some("serve_loopback_request")
-    );
-    assert_eq!(
-        captured.telemetry.spans[0]
-            .fields
-            .get("execution_scope")
-            .map(String::as_str),
-        Some("pre_fold")
-    );
-    assert_eq!(captured.telemetry.events.len(), 1);
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("accepted")
-            .map(String::as_str),
-        Some("true")
-    );
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("active_input_slot")
-            .map(String::as_str),
-        Some("loopback_inbound_request")
-    );
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("active_output_slot")
-            .map(String::as_str),
-        Some("loopback_outbound_response")
-    );
+    assert_eq!(actual, Ok(expected));
 } // accept_package_host_admits_serve_loopback_request_pre_fold
 
-/// Covers: IC-05, XA-01, PR-02, BRANCH-ACCEPT-RESOLVE-CLIENT-EVIDENCE-ALIAS
-/// Contract: accept_package_host admits ResolveClientEvidenceAlias with a StageExecution key and SignedStatementOnly policy, inherits SignedStatementOnly into ResolutionRecord, narrows the execution key, and emits structured tracing telemetry.
+/// Covers: IC-05@v3, XA-01@v3, PR-02@v3, BRANCH-ACCEPT-RESOLVE-CLIENT-EVIDENCE-ALIAS@v3
+/// Contract: accept_package_host admits ResolveClientEvidenceAlias with a StageExecution key and SignedStatementOnly policy, inherits SignedStatementOnly into ResolutionRecord, and narrows the execution key.
 /// Arrange: valid declaration, ResolveClientEvidenceAlias params with SignedStatementOnly policy, matching LookupQuery input form, and StageExecution StageIdempotencyKey.
-/// Act: invoke accept_package_host under capture_telemetry.
-/// Assert: returns Ok(PackageHostAcceptedForms) targeting AliasLookupQuery -> AliasResolutionRecord with narrowed StageExecution key and SignedStatementOnly output form, and records span + accepted=true telemetry.
+/// Act: invoke accept_package_host.
+/// Assert: returns Ok(PackageHostAcceptedForms) targeting AliasLookupQuery -> AliasResolutionRecord with narrowed StageExecution key and SignedStatementOnly output form.
 #[test]
 fn accept_package_host_admits_resolve_client_evidence_alias_with_stage_execution_key() {
     // Arrange
@@ -167,52 +122,17 @@ fn accept_package_host_admits_resolve_client_evidence_alias_with_stage_execution
     });
 
     // Act
-    let captured = capture_telemetry(|| accept_package_host(&deps, params, payload));
+    let actual = accept_package_host(&deps, params, payload);
 
     // Assert
-    assert_eq!(captured.value, Ok(expected));
-    assert_eq!(
-        captured.telemetry.spans[0]
-            .fields
-            .get("operation_kind")
-            .map(String::as_str),
-        Some("resolve_client_evidence_alias")
-    );
-    assert_eq!(
-        captured.telemetry.spans[0]
-            .fields
-            .get("execution_scope")
-            .map(String::as_str),
-        Some("stage_execution")
-    );
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("accepted")
-            .map(String::as_str),
-        Some("true")
-    );
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("active_input_slot")
-            .map(String::as_str),
-        Some("alias_lookup_query")
-    );
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("active_output_slot")
-            .map(String::as_str),
-        Some("alias_resolution_record")
-    );
+    assert_eq!(actual, Ok(expected));
 } // accept_package_host_admits_resolve_client_evidence_alias_with_stage_execution_key
 
-/// Covers: IC-05, XA-01, PR-09, BRANCH-ACCEPT-SYNTHESIZE-PORTABLE-PACKUMENT
+/// Covers: IC-05@v3, XA-01@v3, PR-09@v3, BRANCH-ACCEPT-SYNTHESIZE-PORTABLE-PACKUMENT@v3
 /// Contract: accept_package_host admits SynthesizePortablePackument across both Available and Outage upstream availabilities with an InnerFamilyCall key, preserving ZeroLocalMetadataStore, BestEffortMutableSourceState, and upstream_availability into AssembledPackument.
 /// Arrange: valid declaration, InnerFamilyCall StageIdempotencyKey, and SynthesizePortablePackument plans paired with matching SynthesisInput descriptors for Available and Outage.
-/// Act: invoke accept_package_host under capture_telemetry for Available and Outage.
-/// Assert: both return exact PackageHostAcceptedForms targeting PackumentSynthesisInput -> AssembledPortablePackument with narrowed InnerFamilyCall key and matching availability, and emit structured tracing telemetry.
+/// Act: invoke accept_package_host for Available and Outage.
+/// Assert: both return exact PackageHostAcceptedForms targeting PackumentSynthesisInput -> AssembledPortablePackument with narrowed InnerFamilyCall key and matching availability.
 #[test]
 fn accept_package_host_admits_synthesize_portable_packument_available_and_outage() {
     // Arrange
@@ -268,15 +188,12 @@ fn accept_package_host_admits_synthesize_portable_packument_available_and_outage
                     ..PackageHostAcceptancePayloadOverrides::default()
                 },
             );
-            (
-                availability,
-                capture_telemetry(|| accept_package_host(&deps, params, payload)),
-            )
+            (availability, accept_package_host(&deps, params, payload))
         })
         .collect();
 
     // Assert
-    for (availability, captured) in results {
+    for (availability, actual) in results {
         let expected = build_package_host_accepted_forms(PackageHostAcceptedFormsOverrides {
             operation_kind: Some(PackageHostOperationKind::SynthesizePortablePackument),
             active_input_slot: Some(PackageHostInputSlot::PackumentSynthesisInput),
@@ -299,41 +216,6 @@ fn accept_package_host_admits_synthesize_portable_packument_available_and_outage
             admitted_execution_key: Some(Some(expected_exec_key)),
             ..PackageHostAcceptedFormsOverrides::default()
         });
-        assert_eq!(captured.value, Ok(expected));
-        assert_eq!(
-            captured.telemetry.spans[0]
-                .fields
-                .get("operation_kind")
-                .map(String::as_str),
-            Some("synthesize_portable_packument")
-        );
-        assert_eq!(
-            captured.telemetry.spans[0]
-                .fields
-                .get("execution_scope")
-                .map(String::as_str),
-            Some("inner_family_call")
-        );
-        assert_eq!(
-            captured.telemetry.events[0]
-                .fields
-                .get("accepted")
-                .map(String::as_str),
-            Some("true")
-        );
-        assert_eq!(
-            captured.telemetry.events[0]
-                .fields
-                .get("active_input_slot")
-                .map(String::as_str),
-            Some("packument_synthesis_input")
-        );
-        assert_eq!(
-            captured.telemetry.events[0]
-                .fields
-                .get("active_output_slot")
-                .map(String::as_str),
-            Some("assembled_portable_packument")
-        );
+        assert_eq!(actual, Ok(expected));
     }
 } // accept_package_host_admits_synthesize_portable_packument_available_and_outage

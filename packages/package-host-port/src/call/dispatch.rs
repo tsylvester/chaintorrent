@@ -1,4 +1,4 @@
-//! Single `package-host-port` family call entrypoint [`call_package_host`] with direct `tracing::Instrument` telemetry, pre-decode receipt gating, single-use move recovery, and post-dispatch output verification.
+//! Single `package-host-port` family call entrypoint [`call_package_host`] with pre-decode receipt gating, single-use move recovery, and post-dispatch output verification.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -7,7 +7,6 @@ use boundary_wrappers::idempotency_primitives::{
     IdempotencyPrimitiveError, MIN_ISSUED_AT_UNIX_MILLIS,
 };
 use protocol_products::merkle_commitment::PlaintextRootDisclosureMode;
-use tracing::Instrument;
 
 use crate::acceptance::{
     PackageHostAcceptanceDeps, PackageHostAcceptanceParams, PackageHostAcceptancePayload,
@@ -17,7 +16,7 @@ use crate::declaration::{
     PackageHostDeclarationError, PackageHostInputFormBundle, PackageHostInputSlot,
 };
 use crate::error::{
-    PackageHostAuthorityViolation, PackageHostError, PackageHostRefusalDetail, PackageHostSlot,
+    PackageHostAuthorityViolation, PackageHostError, PackageHostSlot,
     PreEffectPackageHostRefusalDetail, PreEffectRefusalErrorParams,
 };
 use crate::port::{
@@ -28,117 +27,6 @@ use super::interface::{
     PackageHostCallDeps, PackageHostCallParams, PackageHostCallPayload,
     PackageHostSingleUseFormMap, PackageHostSingleUseInputMap,
 };
-
-const LOWER_HEX_DIGITS: [u8; 16] = *b"0123456789abcdef";
-const PRE_PARSE_CEILING_SETTING_NAME: &str = "package_host.pre_parse_request_ceiling_bytes";
-
-fn encode_lower_hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len().saturating_mul(2));
-    for &byte in bytes {
-        let hi = usize::from(byte >> 4);
-        let lo = usize::from(byte & 0x0F);
-        out.push(char::from(LOWER_HEX_DIGITS[hi]));
-        out.push(char::from(LOWER_HEX_DIGITS[lo]));
-    }
-    out
-}
-
-const fn is_pre_parse_ceiling_declaration_error(err: &PackageHostDeclarationError) -> bool {
-    match err {
-        PackageHostDeclarationError::PreParseCeilingOutOfBounds { .. }
-        | PackageHostDeclarationError::RawRequestExceedsPreParseCeiling { .. } => true,
-        PackageHostDeclarationError::SecretWrapper(_)
-        | PackageHostDeclarationError::IdempotencyPrimitive(_)
-        | PackageHostDeclarationError::DeploymentIdentity(_)
-        | PackageHostDeclarationError::MerkleCommitment(_)
-        | PackageHostDeclarationError::EmptyProductEncoding
-        | PackageHostDeclarationError::UnsupportedEncodingVersion { .. }
-        | PackageHostDeclarationError::ProductEncodingExceedsMaximum { .. }
-        | PackageHostDeclarationError::MalformedCanonicalFrame
-        | PackageHostDeclarationError::NonCanonicalReencoding
-        | PackageHostDeclarationError::UnknownIdentifierName { .. }
-        | PackageHostDeclarationError::UnknownWireCode { .. }
-        | PackageHostDeclarationError::FingerprintContextExceedsMaximum { .. }
-        | PackageHostDeclarationError::FingerprintTranscriptOverflow
-        | PackageHostDeclarationError::EmptyRawRequest
-        | PackageHostDeclarationError::MalformedHttpRequestLine
-        | PackageHostDeclarationError::InvalidPackageName { .. }
-        | PackageHostDeclarationError::InvalidPackageVersion { .. }
-        | PackageHostDeclarationError::InvalidPackageAliasSpecifier { .. }
-        | PackageHostDeclarationError::InvalidDistTagName { .. }
-        | PackageHostDeclarationError::AllZeroIntegrityDigest
-        | PackageHostDeclarationError::InvalidSriIntegrity { .. }
-        | PackageHostDeclarationError::InvalidCanonicalRegistryHost { .. }
-        | PackageHostDeclarationError::InvalidCanonicalTarballUrl { .. }
-        | PackageHostDeclarationError::InvalidLoopbackRegistryRoute { .. }
-        | PackageHostDeclarationError::InvalidTarballPayloadLength { .. }
-        | PackageHostDeclarationError::AllZeroSourceKeyId
-        | PackageHostDeclarationError::InvalidAliasSignatureLength { .. }
-        | PackageHostDeclarationError::EmptyCompetingRoots
-        | PackageHostDeclarationError::TooManyAliasCandidates { .. }
-        | PackageHostDeclarationError::TooManyTrustedSourceKeys { .. }
-        | PackageHostDeclarationError::AliasStatementKeyMismatch { .. }
-        | PackageHostDeclarationError::AliasEvidenceViolatesPolicy { .. }
-        | PackageHostDeclarationError::CompetingOrUnverifiedAliasRoots { .. }
-        | PackageHostDeclarationError::FormDescriptorMismatch
-        | PackageHostDeclarationError::ViewDoesNotMatchForm
-        | PackageHostDeclarationError::PublicPlaintextRequiresCtMerkle512 { .. }
-        | PackageHostDeclarationError::EmptyPackumentVersions
-        | PackageHostDeclarationError::TooManyPackumentVersions { .. }
-        | PackageHostDeclarationError::TooManyPackumentDistTags { .. }
-        | PackageHostDeclarationError::InvalidTarballPackageJson { .. }
-        | PackageHostDeclarationError::TarballUrlMismatch
-        | PackageHostDeclarationError::AliasStatementIntegrityMismatch
-        | PackageHostDeclarationError::DistTagReferencesMissingVersion { .. }
-        | PackageHostDeclarationError::InvertedDeclarationCeilingRange { .. }
-        | PackageHostDeclarationError::LeastAuthorityForbidsSingleUseSlot { .. }
-        | PackageHostDeclarationError::IncompleteMemberDeclaration => false,
-    }
-}
-
-const fn is_pre_parse_ceiling_refusal_detail(detail: &PackageHostRefusalDetail) -> bool {
-    match detail {
-        PackageHostRefusalDetail::PreParseRequestSizeBounds { .. } => true,
-        PackageHostRefusalDetail::Declaration(decl) => is_pre_parse_ceiling_declaration_error(decl),
-        PackageHostRefusalDetail::ReceiptFormRefusal { .. }
-        | PackageHostRefusalDetail::UnselectedIdentifier { .. }
-        | PackageHostRefusalDetail::ReplayedFailure { .. }
-        | PackageHostRefusalDetail::LiveLeaseConflict
-        | PackageHostRefusalDetail::KeyPayloadMismatch
-        | PackageHostRefusalDetail::AlreadyClaimedSingleUseOutput
-        | PackageHostRefusalDetail::LeastAuthorityViolation { .. }
-        | PackageHostRefusalDetail::UnsupportedCommitmentOrDeploymentForm { .. }
-        | PackageHostRefusalDetail::CompetingAliasRoots { .. }
-        | PackageHostRefusalDetail::UnregisteredPackageAlias { .. }
-        | PackageHostRefusalDetail::VerifiedTarballRootMismatch { .. }
-        | PackageHostRefusalDetail::PackumentSynthesis { .. } => false,
-    }
-}
-
-fn emit_refusal_telemetry(duration_millis: u64, error: &PackageHostError) {
-    let disposition = error.disposition().name();
-    let refusal_detail = error
-        .refusal_detail()
-        .map_or("member_source", PackageHostRefusalDetail::detail_name);
-    let single_use_forms = format!("{:?}", error.unconsumed_single_use_forms());
-    tracing::warn!(
-        duration_millis = duration_millis,
-        disposition = disposition,
-        refusal_detail = refusal_detail,
-        unconsumed_single_use_forms = %single_use_forms,
-        "package_host_call_refused"
-    );
-    if let Some(detail) = error.refusal_detail()
-        && is_pre_parse_ceiling_refusal_detail(detail)
-    {
-        tracing::warn!(
-            setting = PRE_PARSE_CEILING_SETTING_NAME,
-            duration_millis = duration_millis,
-            refusal_detail = refusal_detail,
-            "package_host_pre_parse_ceiling_bound_refused"
-        );
-    }
-}
 
 fn overlay_active_input_form(
     port_params: PackageHostPortParams,
@@ -254,12 +142,12 @@ fn map_acceptance_refusal(
     })
 }
 
-/// Sole runtime `package-host-port` family call entrypoint dispatching by [`crate::declaration::PackageHostIdentifier`] over [`PackageHostCallDeps`] with pre-decode receipt gating, move-only single-use recovery, direct `tracing` telemetry, and post-dispatch output verification (`XA-01`, `PR-01`, `PR-02`, `PR-09`).
+/// Sole runtime `package-host-port` family call entrypoint dispatching by [`crate::declaration::PackageHostIdentifier`] over [`PackageHostCallDeps`] with pre-decode receipt gating, move-only single-use recovery, and post-dispatch output verification (`XA-01`, `PR-01`, `PR-02`, `PR-09`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, PR-01, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// // Covers: XA-01@v3, PR-01@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// // Contract: call_package_host refuses an unregistered PackageHostIdentifier ahead of timestamp, acceptance, or port dispatch and returns ValueRefusal with UnselectedIdentifier.
 /// // Arrange: empty PackageHostCallDeps, ServeLoopbackRequest call params, and a valid GET /-/ping payload.
 /// // Act: invoke call_package_host and poll the returned Send future.
@@ -353,171 +241,117 @@ pub fn call_package_host<'a>(
     params: PackageHostCallParams,
     payload: PackageHostCallPayload,
 ) -> PackageHostCallFuture<'a> {
-    let run_key = encode_lower_hex(payload.idempotency_key.correlation_id());
-    let digest_hex = encode_lower_hex(payload.idempotency_key.stage_identity_digest());
-    let stage_id = format!(
-        "{}:{digest_hex}",
-        payload.idempotency_key.scope_kind().name()
-    );
-    let issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis();
-    let duration_millis = if payload.observed_at_unix_millis >= MIN_ISSUED_AT_UNIX_MILLIS {
-        payload
-            .observed_at_unix_millis
-            .saturating_sub(issued_at_unix_millis)
-    } else {
-        0_u64
-    };
-    let span = tracing::info_span!(
-        "package_host_port.call_package_host",
-        run_key = %run_key,
-        stage_id = %stage_id,
-        member_id = params.identifier.name(),
-        operation_kind = params.plan_params.operation_kind.name(),
-        issued_at_unix_millis = issued_at_unix_millis,
-    );
-
-    Box::pin(
-        async move {
-            let Some(registered) = deps.get_member(params.identifier) else {
-                let err = PackageHostError::from_pre_effect_refusal(PreEffectRefusalErrorParams {
+    Box::pin(async move {
+        let Some(registered) = deps.get_member(params.identifier) else {
+            return Err(PackageHostError::from_pre_effect_refusal(
+                PreEffectRefusalErrorParams {
                     detail: PreEffectPackageHostRefusalDetail::UnselectedIdentifier {
                         identifier: params.identifier,
                     },
                     unconsumed_single_use_inputs: payload.single_use_inputs,
-                });
-                emit_refusal_telemetry(duration_millis, &err);
-                return Err(err);
-            };
+                },
+            ));
+        };
 
-            if payload.observed_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS {
-                let err = PackageHostError::from_pre_effect_refusal(PreEffectRefusalErrorParams {
+        if payload.observed_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS {
+            return Err(PackageHostError::from_pre_effect_refusal(
+                PreEffectRefusalErrorParams {
                     detail: PreEffectPackageHostRefusalDetail::Declaration(
                         PackageHostDeclarationError::IdempotencyPrimitive(
                             IdempotencyPrimitiveError::ZeroObservationTimestamp,
                         ),
                     ),
                     unconsumed_single_use_inputs: payload.single_use_inputs,
-                });
-                emit_refusal_telemetry(0_u64, &err);
-                return Err(err);
+                },
+            ));
+        }
+
+        let port_params = params.port_params();
+        let offered_single_use_forms: PackageHostSingleUseFormMap = payload
+            .single_use_inputs
+            .iter()
+            .map(|(&slot, wrapper)| (slot, wrapper.form_descriptor()))
+            .collect();
+        let overlaid_input_forms = overlay_active_input_form(port_params, &payload.input);
+
+        let accepted_forms = match accept_package_host(
+            &PackageHostAcceptanceDeps,
+            PackageHostAcceptanceParams {
+                plan_params: params.plan_params,
+                expected_namespace_id: params.plan_params.namespace.namespace_id_bytes32(),
+                plaintext_disclosure_mode: PlaintextRootDisclosureMode::Public,
+                expected_inner_selections: registered
+                    .declaration()
+                    .fixed_inner_selections()
+                    .clone(),
+            },
+            PackageHostAcceptancePayload {
+                declaration: registered.declaration(),
+                input_forms: overlaid_input_forms,
+                offered_single_use_forms,
+                stage_idempotency_key: Some(payload.idempotency_key),
+            },
+        ) {
+            Ok(accepted) => accepted,
+            Err(refusal) => {
+                return Err(map_acceptance_refusal(
+                    params,
+                    port_params,
+                    refusal,
+                    payload.single_use_inputs,
+                ));
             }
+        };
 
-            let port_params = params.port_params();
-            let offered_single_use_forms: PackageHostSingleUseFormMap = payload
-                .single_use_inputs
-                .iter()
-                .map(|(&slot, wrapper)| (slot, wrapper.form_descriptor()))
-                .collect();
-            let overlaid_input_forms = overlay_active_input_form(port_params, &payload.input);
-
-            let accepted_forms = match accept_package_host(
-                &PackageHostAcceptanceDeps,
-                PackageHostAcceptanceParams {
-                    plan_params: params.plan_params,
-                    expected_namespace_id: params.plan_params.namespace.namespace_id_bytes32(),
-                    plaintext_disclosure_mode: PlaintextRootDisclosureMode::Public,
-                    expected_inner_selections: registered
-                        .declaration()
-                        .fixed_inner_selections()
-                        .clone(),
-                },
-                PackageHostAcceptancePayload {
-                    declaration: registered.declaration(),
-                    input_forms: overlaid_input_forms,
-                    offered_single_use_forms,
-                    stage_idempotency_key: Some(payload.idempotency_key),
-                },
-            ) {
-                Ok(accepted) => accepted,
-                Err(refusal) => {
-                    let err = map_acceptance_refusal(
-                        params,
-                        port_params,
-                        refusal,
-                        payload.single_use_inputs,
-                    );
-                    emit_refusal_telemetry(duration_millis, &err);
-                    return Err(err);
-                }
-            };
-
-            if payload.input.input_slot() != port_params.expected_input_slot() {
-                let err = PackageHostError::from_pre_effect_refusal(PreEffectRefusalErrorParams {
+        if payload.input.input_slot() != port_params.expected_input_slot() {
+            return Err(PackageHostError::from_pre_effect_refusal(
+                PreEffectRefusalErrorParams {
                     detail: PreEffectPackageHostRefusalDetail::ReceiptFormRefusal {
                         expected_slot: PackageHostSlot::Input(port_params.expected_input_slot()),
                     },
                     unconsumed_single_use_inputs: payload.single_use_inputs,
-                });
-                emit_refusal_telemetry(duration_millis, &err);
-                return Err(err);
-            }
+                },
+            ));
+        }
 
-            if let Err(err) = port_params.validate_commitment_and_deployment_posture() {
-                emit_refusal_telemetry(duration_millis, &err);
-                return Err(err);
-            }
+        port_params.validate_commitment_and_deployment_posture()?;
 
-            let admitted = match payload
-                .into_port_payload()
-                .admit_for_invocation(port_params)
-            {
-                Ok(admitted) => admitted,
-                Err(err) => {
-                    emit_refusal_telemetry(duration_millis, &err);
-                    return Err(err);
-                }
-            };
+        let admitted = payload
+            .into_port_payload()
+            .admit_for_invocation(port_params)?;
 
-            if admitted.input_forms != port_params.expected_input_forms() {
-                let err = PackageHostError::from_pre_effect_refusal(PreEffectRefusalErrorParams {
+        if admitted.input_forms != port_params.expected_input_forms() {
+            return Err(PackageHostError::from_pre_effect_refusal(
+                PreEffectRefusalErrorParams {
                     detail: PreEffectPackageHostRefusalDetail::ReceiptFormRefusal {
                         expected_slot: PackageHostSlot::Input(port_params.expected_input_slot()),
                     },
                     unconsumed_single_use_inputs: BTreeMap::new(),
-                });
-                emit_refusal_telemetry(duration_millis, &err);
-                return Err(err);
-            }
+                },
+            ));
+        }
 
-            let port = Arc::clone(registered.port_arc());
-            let verified_port_payload = PackageHostPortPayload {
-                idempotency_key: admitted.execution_key.into_stage_idempotency_key(),
-                input: admitted.input,
-                single_use_inputs: BTreeMap::new(),
-            };
+        let port = Arc::clone(registered.port_arc());
+        let verified_port_payload = PackageHostPortPayload {
+            idempotency_key: admitted.execution_key.into_stage_idempotency_key(),
+            input: admitted.input,
+            single_use_inputs: BTreeMap::new(),
+        };
 
-            let output = match port.invoke(port_params, verified_port_payload).await {
-                Ok(output) => output,
-                Err(member_error) => {
-                    emit_refusal_telemetry(duration_millis, &member_error);
-                    return Err(member_error);
-                }
-            };
+        let output = port.invoke(port_params, verified_port_payload).await?;
 
-            if output.output_slot() != accepted_forms.active_output_slot {
-                let err = PackageHostError::from_pre_effect_refusal(PreEffectRefusalErrorParams {
+        if output.output_slot() != accepted_forms.active_output_slot {
+            return Err(PackageHostError::from_pre_effect_refusal(
+                PreEffectRefusalErrorParams {
                     detail: PreEffectPackageHostRefusalDetail::ReceiptFormRefusal {
                         expected_slot: PackageHostSlot::Output(port_params.expected_output_slot()),
                     },
                     unconsumed_single_use_inputs: BTreeMap::new(),
-                });
-                emit_refusal_telemetry(duration_millis, &err);
-                return Err(err);
-            }
-
-            if let Err(decode_err) = output.decode_verified_output(port_params) {
-                emit_refusal_telemetry(duration_millis, &decode_err);
-                return Err(decode_err);
-            }
-
-            tracing::info!(
-                duration_millis = duration_millis,
-                active_input_slot = accepted_forms.active_input_slot.name(),
-                active_output_slot = output.output_slot().name(),
-                "package_host_call_completed"
-            );
-            Ok(output)
+                },
+            ));
         }
-        .instrument(span),
-    )
+
+        output.decode_verified_output(port_params)?;
+        Ok(output)
+    })
 }

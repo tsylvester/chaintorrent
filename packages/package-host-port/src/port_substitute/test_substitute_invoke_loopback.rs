@@ -35,7 +35,7 @@ use super::{
     build_upsert_seeded_dist_tags_params, build_upsert_seeded_tarball_params,
 };
 
-/// Covers: XA-01, PR-01, PR-09, BRANCH-SUBSTITUTE-INVOKE-LOOPBACK-READINESS-PACKUMENT-OR-TARBALL, BRANCH-SUBSTITUTE-INVOKE-LOOPBACK-REFUSAL
+/// Covers: XA-01@v3, PR-01@v3, PR-09@v3, BRANCH-SUBSTITUTE-INVOKE-LOOPBACK-READINESS-PACKUMENT-OR-TARBALL@v3, BRANCH-SUBSTITUTE-INVOKE-LOOPBACK-REFUSAL@v3
 /// Contract: loopback invoke serves ReadinessPing, online/outage Packument (pruning dangling dist-tags during Outage), and Tarball, and refuses malformed frames, missing packuments, online dangling dist-tags, unregistered tarballs, and simulated root mismatches.
 /// Arrange: InMemoryPackageHostPortSubstitute with seeded tarball, dangling dist-tag, and root-mismatch variant.
 /// Act: invoke GET/HEAD ping, online/outage packument, tarball, missing packument, unregistered tarball, root-mismatch tarball, and malformed loopback product.

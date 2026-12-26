@@ -45,7 +45,7 @@ fn build_numbered_alias(index: usize) -> crate::declaration::PackageAliasKey {
     })
 }
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-SUBSTITUTE-CONSTRUCT-BOUND-OR-INVARIANT-REFUSAL
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-SUBSTITUTE-CONSTRUCT-BOUND-OR-INVARIANT-REFUSAL@v3
 /// Contract: InMemoryPackageHostPortSubstitute::try_new refuses every collection ceiling breach, tarball/package.json bound breach, statement mismatch, and blank outer-edge member message.
 /// Arrange: table of invalid PackageHostSubstituteConstructorParams covering tarball limit, package limit, alias limit, dist-tags limit, candidate limit, empty/oversized tarball, invalid package.json, statement mismatch, and blank member failure messages.
 /// Act: call InMemoryPackageHostPortSubstitute::try_new on each invalid parameter set.
@@ -298,7 +298,7 @@ fn try_new_refuses_bounds_and_invariant_violations() {
     }
 } // try_new_refuses_bounds_and_invariant_violations
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-SUBSTITUTE-CONSTRUCT-AND-WIRE-VALID
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-SUBSTITUTE-CONSTRUCT-AND-WIRE-VALID
 /// Contract: try_new seals valid initial state with zeroed counters and into_shared_port / into_call_deps wire under PackageHostIdentifier::Npm.
 /// Arrange: valid default PackageHostSubstituteConstructorParams and a validated PackageHostMemberDeclaration.
 /// Act: construct via try_new, inspect snapshot, wire into_call_deps and into_shared_port.
@@ -339,7 +339,7 @@ fn try_new_and_wiring_helpers_register_under_npm() {
     assert!(std::sync::Arc::strong_count(&shared_port) == 1);
 } // try_new_and_wiring_helpers_register_under_npm
 
-/// Covers: XA-01, PR-02, PR-09, BRANCH-SUBSTITUTE-STATE-MUTATION-REFUSAL, BRANCH-SUBSTITUTE-STATE-MUTATION-AND-SNAPSHOT
+/// Covers: XA-01@v3, PR-02@v3, PR-09@v3, BRANCH-SUBSTITUTE-STATE-MUTATION-REFUSAL@v3, BRANCH-SUBSTITUTE-STATE-MUTATION-AND-SNAPSHOT
 /// Contract: state mutators refuse invalid updates leaving prior state unchanged, and apply valid updates reflected by snapshot().
 /// Arrange: built InMemoryPackageHostPortSubstitute alongside valid and invalid mutation payloads.
 /// Act: invoke set_outer_edge_refusal, upsert_seeded_tarball, upsert_seeded_alias_candidates, upsert_seeded_dist_tags, and set_upstream_availability.

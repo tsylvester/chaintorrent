@@ -1,7 +1,5 @@
 //! Package-host namespace, pre-parse request size-ceiling, and client-evidence policy acceptance function over [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], and [`protocol_products::merkle_commitment`].
 //!
-//! Coupled: `crate::call`, `crate::port_substitute`
-//!
 //! This pure deterministic family-acceptance folder sits immediately above [`crate::declaration`] with zero process-boundary, family-error, or concrete/adapter dependencies (`IC-05`).
 //! It owns the single `package-host-port` pre-run DAG-fold and pre-decode receipt form-acceptance entrypoint (`accept_package_host`), verifying on-chain `bytes32` namespace binding (`PR-01`, `PR-02`), declared inner collaborator-set agreement (`IC-05`), least-authority single-use and secret-custody slot exclusion (`XA-01`), optional execution stage-idempotency key scope narrowing, pre-parse loopback request byte-ceiling bounds (`XA-01`, `PR-01`), universal Option C1 `CtMerkle512_4kV1` `Public` plaintext commitment policy (`PR-02`, `PR-09`), fail-closed client-evidence alias policy admission (`PR-02`), zero-metadata-store portable packument availability agreement (`PR-09`), and input-slot form direction before returning the computed `PackageHostAcceptedForms` or a typed `PackageHostCompositionRefusal` directly with no per-function return wrapper.
 //!
@@ -187,8 +185,6 @@ mod test_identifiers_and_refusals;
 mod test_policy_refusals;
 #[cfg(test)]
 mod test_slots_and_acceptance;
-#[cfg(test)]
-mod test_telemetry_harness;
 
 pub use evaluate::accept_package_host;
 pub use interface::{

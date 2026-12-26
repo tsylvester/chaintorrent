@@ -1,7 +1,5 @@
 //! Single `package-host-port` family call entrypoint (`call_package_host`) alongside `test-support` reusable producer and consumer contract runners over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], and [`protocol_products::merkle_commitment`].
 //!
-//! Coupled: `crate::acceptance`, `crate::port_substitute`
-//!
 //! This family-entry folder sits above [`crate::declaration`], [`crate::error`], [`crate::port`], and [`crate::acceptance`] with zero concrete, adapter, vendor, or ambient OS process-boundary dependencies and owns the sole runtime entrypoint into `package-host-port` so composition roots, resolution stages, and loopback daemon surfaces dispatch exclusively by `PackageHostIdentifier` (`npm`) over an injected `BTreeMap`-backed `PackageHostCallDeps` table without ever receiving or naming `adapter-package-host-npm`.
 //! Rationale (declaration-paired `Arc` registration): pairing `PackageHostMemberDeclaration` beside `Arc<dyn IPackageHostPort>` inside `PackageHostRegisteredMember` keeps `IPackageHostPort` a single-method `dyn`-compatible port trait while supplying the member's static declaration for pre-decode `accept_package_host` receipt gating and letting `call_package_host` clone the `Arc` handle before `.await` so zero map borrow, lock guard, or borrowed cell spans a suspension point.
 //! Rationale (fresh-only read-only payload and fail-closed single-use move recovery): because `package-host-port` declares `PackageHostEffectPosture::ReadOnlyNonIrreversible` (`performs_irreversible_effect() == false`) with zero durable idempotency-store custody and zero `reconcile` surface, `PackageHostCallPayload` carries a fresh `PackageHostInput` with no key-only resume arm (making illegal resume states unrepresentable) and retains `BTreeMap<PackageHostInputSlot, SingleUseWrapper>` solely so any misrouted single-use wrapper is refused fail-closed before dispatch and returned intact by move inside `PackageHostError`.
@@ -203,8 +201,6 @@ mod test_contract_types;
 mod test_deps_and_order;
 #[cfg(test)]
 mod test_harness;
-#[cfg(test)]
-mod test_telemetry;
 
 #[cfg(any(test, feature = "test-support"))]
 pub use contract_consumer::run_package_host_consumer_contract;

@@ -34,7 +34,7 @@ use super::mock::{
 use super::test_harness::{InMemoryTestPort, TestPortFaultMode, poll_ready};
 use super::{run_package_host_consumer_contract, run_package_host_producer_contract};
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-PRODUCER-CONTRACT-ALL-FORMS-AND-BOUNDS-VERIFIED
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-PRODUCER-CONTRACT-ALL-FORMS-AND-BOUNDS-VERIFIED
 /// Contract: run_package_host_producer_contract verifies pre-run admission, accepted calls across all three operations and declared ceiling boundaries, output receipt conformance, fingerprinting, order-independent PR-02 alias resolution, and PR-09 canonical portability.
 /// Arrange: compliant InMemoryTestPort registered under PackageHostIdentifier::Npm, valid default PackageHostContractSeedCorpus, and cases_per_form = 2.
 /// Act: execute run_package_host_producer_contract and poll the returned Send future.
@@ -72,7 +72,7 @@ fn producer_contract_verifies_all_forms_and_bounds_on_compliant_port() -> Result
     Ok(())
 } // producer_contract_verifies_all_forms_and_bounds_on_compliant_port
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-PRODUCER-CONTRACT-CORPUS-OR-MEMBER-VIOLATION
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-PRODUCER-CONTRACT-CORPUS-OR-MEMBER-VIOLATION
 /// Contract: run_package_host_producer_contract fails closed on out-of-bounds cases_per_form, zero observation timestamp, empty fingerprint key, unregistered member, empty corpus, sample encoding error, refused accepted case, non-conforming output, wrong loopback route, and order-dependent alias mismatch.
 /// Arrange: parameter/corpus violations plus fault-injecting test ports covering OpaquePreEffectMemberError, WrongOutputSlot, WrongLoopbackRoute, and OrderDependentAliasMismatch.
 /// Act: execute run_package_host_producer_contract across each faulty configuration.
@@ -310,7 +310,7 @@ fn producer_contract_reports_exact_violations_on_corpus_and_member_faults()
     Ok(())
 } // producer_contract_reports_exact_violations_on_corpus_and_member_faults
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-VERIFIED
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-VERIFIED
 /// Contract: run_package_host_consumer_contract replays persisted regressions ahead of seeded proptest malformed samples, verifies accepted forms, unaccepted descriptor refusals (including unadmitted AliasEvidencePolicy variants), outside-bound refusals, competing PR-02 alias roots, dangling online PR-09 packuments, and secret+public single-use pre-effect move recovery.
 /// Arrange: compliant InMemoryTestPort registered under Npm with default dual-policy declaration and a strict SignedStatementOnly declaration, default PackageHostConsumerContractPayload, and cases_per_form = 2.
 /// Act: execute run_package_host_consumer_contract against both declarations and poll the returned Send futures.
@@ -380,7 +380,7 @@ fn consumer_contract_verifies_all_six_checks_on_compliant_port() -> Result<(), B
     Ok(())
 } // consumer_contract_verifies_all_six_checks_on_compliant_port
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-CONSUMER-CONTRACT-VIOLATION
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CONSUMER-CONTRACT-VIOLATION
 /// Contract: run_package_host_consumer_contract fails closed on invalid bounds, missing competing-alias or dangling-packument corpus coverage, unexpectedly admitted malformed samples, wrong refusal disposition on malformed samples, and competing-alias refusals omitting CompetingAssetRoots detail.
 /// Arrange: corpus violations plus fault-injecting test ports covering AdmitMalformedLoopbackAsOk, PreEffectDispositionOnMalformed, and CompetingRootsWithoutDetail.
 /// Act: execute run_package_host_consumer_contract across each faulty configuration.

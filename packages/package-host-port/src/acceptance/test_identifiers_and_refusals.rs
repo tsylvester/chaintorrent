@@ -119,7 +119,7 @@ fn sample_all_refusals() -> [PackageHostCompositionRefusal; 12] {
     ]
 }
 
-/// Covers: IC-05, XA-01, PR-01, PR-02, PR-09, BRANCH-CLOSED-SET-ORDER
+/// Covers: IC-05@v3, XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: PackageHostCompositionRefusalReason::ALL ascends strictly by Ord and nonzero tag 1..=12, and PackageHostRejectedInputForm, PackageHostAcceptanceDeps, PackageHostAcceptanceParams, and PackageHostAcceptedForms order deterministically via derived Ord.
 /// Arrange: PackageHostCompositionRefusalReason::ALL, all three PackageHostRejectedInputForm variants plus a single-field ClientEvidenceAlias variation, duplicate PackageHostAcceptanceDeps, and single-field variations of PackageHostAcceptanceParams and PackageHostAcceptedForms.
 /// Act: compare adjacent pairs, insert into BTreeSet collections, and collect ordered elements.
@@ -221,7 +221,7 @@ fn closed_set_and_bundle_derived_ord_are_deterministic_and_ascending() {
     );
 } // closed_set_and_bundle_derived_ord_are_deterministic_and_ascending
 
-/// Covers: IC-05, BRANCH-REFUSAL-REASON-SPELLING-AND-TAG, BRANCH-REFUSAL-REASON-ADMIT-KNOWN-NAME
+/// Covers: IC-05@v3, BRANCH-REFUSAL-REASON-SPELLING-AND-TAG, BRANCH-REFUSAL-REASON-ADMIT-KNOWN-NAME
 /// Contract: every PackageHostCompositionRefusalReason variant maps to its exact canonical snake-case spelling and distinct nonzero u8 tag 1..=12 and round-trips through try_from_name and TryFrom<&str>.
 /// Arrange: expected table of all 12 (variant, spelling, tag) triples.
 /// Act: evaluate name(), tag(), try_from_name(name), and TryFrom<&str> on every entry.
@@ -313,7 +313,7 @@ fn refusal_reason_spellings_tags_and_known_name_admission_match_exact_table() {
     }
 } // refusal_reason_spellings_tags_and_known_name_admission_match_exact_table
 
-/// Covers: IC-05, BRANCH-REFUSAL-REASON-REFUSE-UNKNOWN-NAME, BRANCH-UNKNOWN-REASON-ERROR-DISPLAY-AND-SOURCE
+/// Covers: IC-05@v3, BRANCH-REFUSAL-REASON-REFUSE-UNKNOWN-NAME, BRANCH-UNKNOWN-REASON-ERROR-DISPLAY-AND-SOURCE
 /// Contract: unknown refusal-reason spellings fail closed with PackageHostUnknownRefusalReasonError carrying unrecognized_name, secret-free Display text, None Error::source, and Send + Sync + 'static bounds.
 /// Arrange: bounded list of invalid spellings ("", "NamespaceBindingMismatch", "namespace_binding_mismatch ", "unknown_reason").
 /// Act: invoke try_from_name and TryFrom<&str> on each invalid spelling and inspect Display and Error::source().
@@ -358,7 +358,7 @@ fn refusal_reason_refuses_unknown_names_with_secret_free_error_and_none_source()
     }
 } // refusal_reason_refuses_unknown_names_with_secret_free_error_and_none_source
 
-/// Covers: IC-05, XA-01, PR-01, PR-02, PR-09, BRANCH-REJECTED-INPUT-FORM-PROJECTIONS
+/// Covers: IC-05@v3, XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-REJECTED-INPUT-FORM-PROJECTIONS
 /// Contract: PackageHostRejectedInputForm projects Loopback, ClientEvidenceAlias, and PortablePackument onto their corresponding PackageHostInputSlot and delegates wire_code() to the wrapped form descriptor.
 /// Arrange: all three PackageHostRejectedInputForm variants wrapping both input-direction (wire_code 1) and output-direction (wire_code 2) form descriptors.
 /// Act: read input_slot() and wire_code() across all six wrapped form descriptors.
@@ -465,7 +465,7 @@ fn rejected_input_form_projects_input_slot_and_delegates_wire_code() {
     }
 } // rejected_input_form_projects_input_slot_and_delegates_wire_code
 
-/// Covers: IC-05, XA-01, PR-01, PR-02, PR-09, BRANCH-COMPOSITION-REFUSAL-REASON-MAPPING, BRANCH-COMPOSITION-REFUSAL-DISPLAY-SECRET-FREE, BRANCH-COMPOSITION-REFUSAL-ERROR-SOURCE-NONE
+/// Covers: IC-05@v3, XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-COMPOSITION-REFUSAL-REASON-MAPPING, BRANCH-COMPOSITION-REFUSAL-DISPLAY-SECRET-FREE, BRANCH-COMPOSITION-REFUSAL-ERROR-SOURCE-NONE
 /// Contract: every PackageHostCompositionRefusal variant maps to its matching PackageHostCompositionRefusalReason, formats deterministic secret-free Display text with canonical names, hex namespace tags, ascending BTreeSet spellings, wire codes, and optional custody class, and returns None from Error::source.
 /// Arrange: all 12 PackageHostCompositionRefusal variants plus a public single-use DisallowedSingleUseSlotBinding refusal with secret_custody_class = None.
 /// Act: evaluate reason(), to_string(), and source() on every refusal variant.
@@ -529,7 +529,7 @@ fn composition_refusal_maps_reason_renders_secret_free_display_and_reports_none_
     assert!(rendered[11].contains("outage"));
 } // composition_refusal_maps_reason_renders_secret_free_display_and_reports_none_source
 
-/// Covers: IC-05, XA-01, PR-01, PR-02, PR-09
+/// Covers: IC-05@v3, XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3
 /// Contract: mock_accept_package_host conforms to AcceptPackageHostFn with zero extra parameters and returns build_package_host_accepted_forms defaults.
 /// Arrange: function pointer typed as AcceptPackageHostFn bound to mock_accept_package_host and default built deps, params, declaration, and payload.
 /// Act: invoke the function pointer over built defaults.

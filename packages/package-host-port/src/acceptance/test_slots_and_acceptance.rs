@@ -14,20 +14,18 @@ use crate::declaration::{
     build_package_host_stage_plan_params, build_pre_parse_request_ceiling,
 };
 
-use super::test_telemetry_harness::capture_telemetry;
 use super::{
     PackageHostAcceptanceDepsOverrides, PackageHostAcceptanceParamsOverrides,
     PackageHostAcceptancePayloadOverrides, PackageHostCompositionRefusal,
-    PackageHostCompositionRefusalReason, PackageHostRejectedInputForm, accept_package_host,
-    build_package_host_acceptance_deps, build_package_host_acceptance_params,
-    build_package_host_acceptance_payload,
+    PackageHostRejectedInputForm, accept_package_host, build_package_host_acceptance_deps,
+    build_package_host_acceptance_params, build_package_host_acceptance_payload,
 };
 
-/// Covers: IC-05, XA-01, PR-01, PR-02, PR-09, BRANCH-REFUSE-INVALID-INPUT-SLOT-DIRECTION
+/// Covers: IC-05@v3, XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-REFUSE-INVALID-INPUT-SLOT-DIRECTION@v3
 /// Contract: accept_package_host refuses output-direction form descriptors in LoopbackInboundRequest, AliasLookupQuery, or PackumentSynthesisInput in ascending slot order and returns InvalidInputSlotFormDirection preserving the intact descriptor.
 /// Arrange: four input-form bundles placing OutboundResponse, ResolutionRecord, AssembledPackument, and simultaneous ResolutionRecord + AssembledPackument into input slots.
-/// Act: invoke accept_package_host for each invalid bundle under capture_telemetry.
-/// Assert: each returns InvalidInputSlotFormDirection with exact slot and PackageHostRejectedInputForm and emits invalid_input_slot_form_direction.
+/// Act: invoke accept_package_host for each invalid bundle.
+/// Assert: each returns InvalidInputSlotFormDirection with exact slot and PackageHostRejectedInputForm.
 #[test]
 fn accept_package_host_refuses_output_direction_form_descriptors_in_input_slots() {
     // Arrange
@@ -107,15 +105,15 @@ fn accept_package_host_refuses_output_direction_form_descriptors_in_input_slots(
             (
                 expected_slot,
                 expected_rejected,
-                capture_telemetry(|| accept_package_host(&deps, params, payload)),
+                accept_package_host(&deps, params, payload),
             )
         })
         .collect();
 
     // Assert
-    for (expected_slot, expected_rejected, captured) in results {
+    for (expected_slot, expected_rejected, actual) in results {
         assert_eq!(
-            captured.value,
+            actual,
             Err(
                 PackageHostCompositionRefusal::InvalidInputSlotFormDirection {
                     slot: expected_slot,
@@ -123,21 +121,14 @@ fn accept_package_host_refuses_output_direction_form_descriptors_in_input_slots(
                 }
             )
         );
-        assert_eq!(
-            captured.telemetry.events[0]
-                .fields
-                .get("refusal_reason")
-                .map(String::as_str),
-            Some(PackageHostCompositionRefusalReason::InvalidInputSlotFormDirection.name())
-        );
     }
 } // accept_package_host_refuses_output_direction_form_descriptors_in_input_slots
 
-/// Covers: XA-01, PR-01, BRANCH-REFUSE-LOOPBACK-CEILING-MISMATCH
+/// Covers: XA-01@v3, PR-01@v3, BRANCH-REFUSE-LOOPBACK-CEILING-MISMATCH@v3
 /// Contract: accept_package_host refuses disagreement between InboundRequest.pre_parse_ceiling and plan_params.pre_parse_ceiling.
 /// Arrange: plan pre_parse_ceiling of 4096 bytes paired with InboundRequest descriptor ceiling of 2048 bytes (both inside declaration bounds).
-/// Act: invoke accept_package_host under capture_telemetry.
-/// Assert: returns LoopbackCeilingMismatch carrying both ceilings and emits loopback_ceiling_mismatch.
+/// Act: invoke accept_package_host.
+/// Assert: returns LoopbackCeilingMismatch carrying both ceilings.
 #[test]
 fn accept_package_host_refuses_loopback_ceiling_mismatch() {
     // Arrange
@@ -179,30 +170,23 @@ fn accept_package_host_refuses_loopback_ceiling_mismatch() {
     );
 
     // Act
-    let captured = capture_telemetry(|| accept_package_host(&deps, params, payload));
+    let actual = accept_package_host(&deps, params, payload);
 
     // Assert
     assert_eq!(
-        captured.value,
+        actual,
         Err(PackageHostCompositionRefusal::LoopbackCeilingMismatch {
             plan_ceiling,
             descriptor_ceiling,
         })
     );
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("refusal_reason")
-            .map(String::as_str),
-        Some(PackageHostCompositionRefusalReason::LoopbackCeilingMismatch.name())
-    );
 } // accept_package_host_refuses_loopback_ceiling_mismatch
 
-/// Covers: IC-05, PR-02, PR-09, BRANCH-REFUSE-SLOT-COMMITMENT-SCHEME-MISMATCH
+/// Covers: IC-05@v3, PR-02@v3, PR-09@v3, BRANCH-REFUSE-SLOT-COMMITMENT-SCHEME-MISMATCH@v3
 /// Contract: accept_package_host refuses Blake3Bao1k commitment schemes on AliasLookupQuery (checked first) or PackumentSynthesisInput with SlotCommitmentSchemeMismatch citing PlaintextCtMerkle512CommitmentAgreement.
 /// Arrange: three input bundles placing Blake3Bao1k on AliasLookupQuery, on PackumentSynthesisInput, and on both slots simultaneously.
-/// Act: invoke accept_package_host for each bundle under capture_telemetry.
-/// Assert: returns SlotCommitmentSchemeMismatch on the expected slot (AliasLookupQuery first when both disagree) and emits slot_commitment_scheme_mismatch.
+/// Act: invoke accept_package_host for each bundle.
+/// Assert: returns SlotCommitmentSchemeMismatch on the expected slot (AliasLookupQuery first when both disagree).
 #[test]
 fn accept_package_host_refuses_slot_commitment_scheme_mismatch_alias_before_packument() {
     // Arrange
@@ -263,17 +247,14 @@ fn accept_package_host_refuses_slot_commitment_scheme_mismatch_alias_before_pack
                     ..PackageHostAcceptancePayloadOverrides::default()
                 },
             );
-            (
-                expected_slot,
-                capture_telemetry(|| accept_package_host(&deps, params, payload)),
-            )
+            (expected_slot, accept_package_host(&deps, params, payload))
         })
         .collect();
 
     // Assert
-    for (expected_slot, captured) in results {
+    for (expected_slot, actual) in results {
         assert_eq!(
-            captured.value,
+            actual,
             Err(
                 PackageHostCompositionRefusal::SlotCommitmentSchemeMismatch {
                     slot: expected_slot,
@@ -284,21 +265,14 @@ fn accept_package_host_refuses_slot_commitment_scheme_mismatch_alias_before_pack
                 }
             )
         );
-        assert_eq!(
-            captured.telemetry.events[0]
-                .fields
-                .get("refusal_reason")
-                .map(String::as_str),
-            Some(PackageHostCompositionRefusalReason::SlotCommitmentSchemeMismatch.name())
-        );
     }
 } // accept_package_host_refuses_slot_commitment_scheme_mismatch_alias_before_packument
 
-/// Covers: IC-05, PR-02, BRANCH-REFUSE-SLOT-EVIDENCE-POLICY-MISMATCH
+/// Covers: IC-05@v3, PR-02@v3, BRANCH-REFUSE-SLOT-EVIDENCE-POLICY-MISMATCH@v3
 /// Contract: accept_package_host refuses LookupQuery.evidence_policy disagreeing with plan_params.evidence_policy citing EvidencePolicyAgreement.
 /// Arrange: plan requesting SignedStatementOnly paired with LookupQuery carrying SignedStatementOrDecryptedIntegrity.
-/// Act: invoke accept_package_host under capture_telemetry.
-/// Assert: returns SlotEvidencePolicyMismatch carrying EvidencePolicyAgreement and both policies and emits slot_evidence_policy_mismatch.
+/// Act: invoke accept_package_host.
+/// Assert: returns SlotEvidencePolicyMismatch carrying EvidencePolicyAgreement and both policies.
 #[test]
 fn accept_package_host_refuses_slot_evidence_policy_mismatch() {
     // Arrange
@@ -321,31 +295,24 @@ fn accept_package_host_refuses_slot_evidence_policy_mismatch() {
     );
 
     // Act
-    let captured = capture_telemetry(|| accept_package_host(&deps, params, payload));
+    let actual = accept_package_host(&deps, params, payload);
 
     // Assert
     assert_eq!(
-        captured.value,
+        actual,
         Err(PackageHostCompositionRefusal::SlotEvidencePolicyMismatch {
             violated_relation: PackageHostCrossSlotRelation::EvidencePolicyAgreement,
             plan_policy: AliasEvidencePolicy::SignedStatementOnly,
             descriptor_policy: AliasEvidencePolicy::SignedStatementOrDecryptedIntegrity,
         })
     );
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("refusal_reason")
-            .map(String::as_str),
-        Some(PackageHostCompositionRefusalReason::SlotEvidencePolicyMismatch.name())
-    );
 } // accept_package_host_refuses_slot_evidence_policy_mismatch
 
-/// Covers: IC-05, PR-09, BRANCH-REFUSE-PACKUMENT-AVAILABILITY-MISMATCH
+/// Covers: IC-05@v3, PR-09@v3, BRANCH-REFUSE-PACKUMENT-AVAILABILITY-MISMATCH@v3
 /// Contract: accept_package_host refuses SynthesisInput.upstream_availability disagreeing with plan_params.upstream_availability citing ZeroMetadataStorePortabilityAgreement.
 /// Arrange: plan requesting Outage paired with SynthesisInput carrying Available.
-/// Act: invoke accept_package_host under capture_telemetry.
-/// Assert: returns PackumentAvailabilityMismatch carrying ZeroMetadataStorePortabilityAgreement and both availabilities and emits packument_availability_mismatch.
+/// Act: invoke accept_package_host.
+/// Assert: returns PackumentAvailabilityMismatch carrying ZeroMetadataStorePortabilityAgreement and both availabilities.
 #[test]
 fn accept_package_host_refuses_packument_availability_mismatch() {
     // Arrange
@@ -368,11 +335,11 @@ fn accept_package_host_refuses_packument_availability_mismatch() {
     );
 
     // Act
-    let captured = capture_telemetry(|| accept_package_host(&deps, params, payload));
+    let actual = accept_package_host(&deps, params, payload);
 
     // Assert
     assert_eq!(
-        captured.value,
+        actual,
         Err(
             PackageHostCompositionRefusal::PackumentAvailabilityMismatch {
                 violated_relation:
@@ -381,12 +348,5 @@ fn accept_package_host_refuses_packument_availability_mismatch() {
                 descriptor_availability: UpstreamRegistryAvailability::Available,
             }
         )
-    );
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("refusal_reason")
-            .map(String::as_str),
-        Some(PackageHostCompositionRefusalReason::PackumentAvailabilityMismatch.name())
     );
 } // accept_package_host_refuses_packument_availability_mismatch

@@ -77,7 +77,7 @@ pub type RunPackageHostPortContractFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, BRANCH-SUBSTITUTE-AND-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// // Covers: XA-01@v3, BRANCH-SUBSTITUTE-AND-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// // Contract: SubstituteMemberAdapterError renders its secret-free message on Display and returns None from Error::source.
 /// // Arrange: SubstituteMemberAdapterError with a diagnostic message.
 /// // Act: format via Display and inspect Error::source.
@@ -315,7 +315,7 @@ pub(super) struct PackageHostSubstituteState {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-SUBSTITUTE-CONSTRUCT-AND-WIRE-VALID, BRANCH-SUBSTITUTE-STATE-MUTATION-AND-SNAPSHOT, BRANCH-SUBSTITUTE-INVOKE-LOOPBACK-READINESS-PACKUMENT-OR-TARBALL
+/// // Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-SUBSTITUTE-CONSTRUCT-AND-WIRE-VALID, BRANCH-SUBSTITUTE-STATE-MUTATION-AND-SNAPSHOT, BRANCH-SUBSTITUTE-INVOKE-LOOPBACK-READINESS-PACKUMENT-OR-TARBALL@v3
 /// // Contract: InMemoryPackageHostPortSubstitute::try_new seals bounded state, serves GET /-/ping via IPackageHostPort::invoke, and records counts in snapshot().
 /// // Arrange: default PackageHostSubstituteConstructorParams and a GET /-/ping PackageHostPortPayload.
 /// // Act: construct substitute via try_new, invoke GET /-/ping through IPackageHostPort, decode the output, and inspect snapshot().
@@ -398,7 +398,7 @@ pub struct InMemoryPackageHostPortSubstitute {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-CLOSED-SET-ORDER, BRANCH-PORT-CONTRACT-CHECK-SPELLING-AND-DEBUG
+/// // Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-PORT-CONTRACT-CHECK-SPELLING-AND-DEBUG
 /// // Contract: PackageHostPortContractCheck::ALL ascends strictly by Ord, matches BTreeSet order, and maps every variant to its canonical snake-case name.
 /// // Arrange: PackageHostPortContractCheck::ALL.
 /// // Act: collect into a BTreeSet and project name() across all six variants.

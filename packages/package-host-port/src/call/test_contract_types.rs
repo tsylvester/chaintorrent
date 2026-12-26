@@ -42,7 +42,7 @@ use super::test_harness::{InMemoryTestPort, poll_ready};
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-CONTRACT-CHECK-SPELLING-AND-DEBUG
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CONTRACT-CHECK-SPELLING-AND-DEBUG
 /// Contract: PackageHostProducerContractCheck::name and PackageHostConsumerContractCheck::name return distinct snake-case spellings, and Debug on PackageHostContractRunnerDeps and PackageHostContractSeedCorpus renders member/form metadata without raw secret bytes.
 /// Arrange: ALL variants of both check enums, PackageHostContractRunnerDeps, and PackageHostContractSeedCorpus carrying a sentinel SecretWrapper and digest key.
 /// Act: collect name() spellings and render Debug on runner deps and seed corpus.
@@ -108,7 +108,7 @@ fn contract_check_names_and_secret_free_debug_match_contract() {
     assert!(!corpus_debug.contains("DIGEST-KEY-SENTINEL-BYTES-002"));
 } // contract_check_names_and_secret_free_debug_match_contract
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
 /// Contract: every PackageHostContractViolation variant formats secret-free canonical diagnostics on Display and returns Some(&inner) on the seven wrapping variants and None on the nine local assertion variants from Error::source.
 /// Arrange: all 16 PackageHostContractViolation variants covering both source-wrapping and local variants.
 /// Act: format each variant via Display and inspect Error::source.
@@ -264,7 +264,7 @@ fn contract_violation_display_and_error_source_cover_all_variants() {
     }
 } // contract_violation_display_and_error_source_cover_all_variants
 
-/// Covers: XA-01, PR-01, PR-02, PR-09
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3
 /// Contract: standalone function mocks mock_call_package_host, mock_run_package_host_producer_contract, and mock_run_package_host_consumer_contract conform to their exact Fn aliases and resolve to valid outputs/reports.
 /// Arrange: function pointers bound to CallPackageHostFn, RunPackageHostProducerContractFn, and RunPackageHostConsumerContractFn alongside built deps, params, and payloads.
 /// Act: invoke all three mocks across all three PackageHostOperationKind variants and poll their ready futures.

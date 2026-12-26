@@ -46,7 +46,7 @@ use super::{
     build_in_memory_package_host_port_substitute, build_upsert_seeded_alias_candidates_params,
 };
 
-/// Covers: XA-01, PR-02, BRANCH-SUBSTITUTE-INVOKE-ALIAS-RESOLVED-OR-ABSENT, BRANCH-SUBSTITUTE-INVOKE-ALIAS-COMPETING-OR-DECODE-REFUSAL
+/// Covers: XA-01@v3, PR-02@v3, BRANCH-SUBSTITUTE-INVOKE-ALIAS-RESOLVED-OR-ABSENT@v3, BRANCH-SUBSTITUTE-INVOKE-ALIAS-COMPETING-OR-DECODE-REFUSAL@v3
 /// Contract: ResolveClientEvidenceAlias merges seeded and query candidates without order bias, returns AbsentFromLedger or SelectedByClientEvidence, and fails closed with CompetingAliasRoots or Declaration on competing roots or corrupt frames.
 /// Arrange: InMemoryPackageHostPortSubstitute with absent query, seeded+query merged query, competing seeded candidate injection, and corrupt alias product.
 /// Act: invoke ResolveClientEvidenceAlias across each scenario.
@@ -239,7 +239,7 @@ fn invoke_resolves_merges_and_refuses_client_evidence_aliases() {
     assert_eq!(snap.refused_count, 2);
 } // invoke_resolves_merges_and_refuses_client_evidence_aliases
 
-/// Covers: XA-01, PR-09, BRANCH-SUBSTITUTE-INVOKE-PACKUMENT-SYNTHESIZED, BRANCH-SUBSTITUTE-INVOKE-PACKUMENT-REFUSAL
+/// Covers: XA-01@v3, PR-09@v3, BRANCH-SUBSTITUTE-INVOKE-PACKUMENT-SYNTHESIZED@v3, BRANCH-SUBSTITUTE-INVOKE-PACKUMENT-REFUSAL@v3
 /// Contract: SynthesizePortablePackument synthesizes online and outage packuments, maps pre-decode errors to Declaration, and maps post-decode online dangling dist-tag errors to PackumentSynthesis.
 /// Arrange: InMemoryPackageHostPortSubstitute with clean online input, dangling-tag input under Available vs Outage, and corrupt packument product.
 /// Act: invoke SynthesizePortablePackument across each scenario.

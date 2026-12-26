@@ -30,7 +30,7 @@ use crate::port::{
     PackageHostPortParams, PackageHostPortPayload,
 };
 
-use super::test_harness::{capture_telemetry, poll_ready};
+use super::test_harness::poll_ready;
 use super::{
     InMemoryPackageHostPortSubstitute, InMemoryPackageHostPortSubstituteOverrides,
     PackageHostPortContractCheck, PackageHostPortContractDeps,
@@ -226,11 +226,11 @@ fn deps_for_fault(mode: FaultMode) -> PackageHostPortContractDeps {
     build_package_host_port_contract_deps(port, PackageHostPortContractDepsOverrides::default())
 }
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-PORT-CONTRACT-ALL-CHECKS-VERIFIED
-/// Contract: run_package_host_port_contract verifies all six PackageHostPortContractCheck categories on InMemoryPackageHostPortSubstitute, emits structured tracing span and completion event, and matches RunPackageHostPortContractFn alongside mock_run_package_host_port_contract.
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-PORT-CONTRACT-ALL-CHECKS-VERIFIED@v3
+/// Contract: run_package_host_port_contract verifies all six PackageHostPortContractCheck categories on InMemoryPackageHostPortSubstitute and matches RunPackageHostPortContractFn alongside mock_run_package_host_port_contract.
 /// Arrange: InMemoryPackageHostPortSubstitute wired via into_call_deps, params with cases_per_form = 2, and default PackageHostPortContractPayload.
-/// Act: execute run_package_host_port_contract under capture_telemetry and invoke mock_run_package_host_port_contract through RunPackageHostPortContractFn.
-/// Assert: report contains all six verified checks, positive port_cases_verified, tracing span carries member = "npm", and mock_run_package_host_port_contract returns Ok.
+/// Act: execute run_package_host_port_contract and invoke mock_run_package_host_port_contract through RunPackageHostPortContractFn.
+/// Assert: report contains all six verified checks, positive port_cases_verified, and mock_run_package_host_port_contract returns Ok.
 #[test]
 fn port_contract_passes_all_checks_on_in_memory_substitute() {
     // Arrange
@@ -254,9 +254,7 @@ fn port_contract_passes_all_checks_on_in_memory_substitute() {
     let mock_fn: RunPackageHostPortContractFn = mock_run_package_host_port_contract;
 
     // Act
-    let capture = capture_telemetry(|| poll_ready(real_fn(&deps, params, payload.clone())));
-    let report = capture
-        .value
+    let report = poll_ready(real_fn(&deps, params, payload.clone()))
         .expect("future ready")
         .expect("port contract passes on InMemoryPackageHostPortSubstitute");
     let mock_report = poll_ready(mock_fn(&deps, params, payload))
@@ -270,16 +268,9 @@ fn port_contract_passes_all_checks_on_in_memory_substitute() {
         PackageHostPortContractCheck::ALL.into_iter().collect();
     assert_eq!(report.verified_checks, expected_checks);
     assert_eq!(mock_report.verified_checks, expected_checks);
-    assert!(
-        capture
-            .telemetry
-            .spans
-            .iter()
-            .any(|s| s.fields.get("member").map(String::as_str) == Some("npm"))
-    );
 } // port_contract_passes_all_checks_on_in_memory_substitute
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-PORT-CONTRACT-UNREGISTERED-OR-CALL-CONTRACT-VIOLATION
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-PORT-CONTRACT-UNREGISTERED-OR-CALL-CONTRACT-VIOLATION@v3
 /// Contract: run_package_host_port_contract returns UnregisteredTargetMember on an empty call_deps table and wraps producer/consumer runner failures in CallContract.
 /// Arrange: empty PackageHostPortContractDeps and a valid substitute paired with out-of-bounds cases_per_form = 0.
 /// Act: invoke run_package_host_port_contract on both setups.
@@ -345,7 +336,7 @@ fn port_contract_reports_unregistered_member_and_call_contract_violations() {
     );
 } // port_contract_reports_unregistered_member_and_call_contract_violations
 
-/// Covers: XA-01, PR-01, BRANCH-PORT-CONTRACT-LOOPBACK-OR-UNREGISTERED-VIOLATION
+/// Covers: XA-01@v3, PR-01@v3, BRANCH-PORT-CONTRACT-LOOPBACK-OR-UNREGISTERED-VIOLATION@v3
 /// Contract: run_package_host_port_contract fails closed when HEAD /-/ping refuses, when corpus omits loopback packument/tarball routes, or when unregistered_tarball_alias is admitted.
 /// Arrange: faulty wrappers for FailHeadPing and AdmitUnregisteredTarball, plus a payload lacking tarball loopback coverage.
 /// Act: invoke run_package_host_port_contract against each faulty setup.
@@ -420,7 +411,7 @@ fn port_contract_detects_loopback_and_unregistered_violations() {
     );
 } // port_contract_detects_loopback_and_unregistered_violations
 
-/// Covers: XA-01, PR-02, BRANCH-PORT-CONTRACT-ALIAS-ORDER-OR-COMPETING-ROOTS-VIOLATION
+/// Covers: XA-01@v3, PR-02@v3, BRANCH-PORT-CONTRACT-ALIAS-ORDER-OR-COMPETING-ROOTS-VIOLATION@v3
 /// Contract: run_package_host_port_contract detects registration-order-dependent competing-root refusals and missing CompetingAliasRoots detail on unsigned SignedStatementOnly refusals after producer/consumer contracts pass.
 /// Arrange: faulty wrappers for OrderDependentAlias (passing producer/consumer contracts while varying competing_roots with candidate order) and StripCompetingRootsOnUnsigned.
 /// Act: invoke run_package_host_port_contract on each wrapper.
@@ -479,7 +470,7 @@ fn port_contract_detects_alias_order_and_competing_roots_violations() {
     );
 } // port_contract_detects_alias_order_and_competing_roots_violations
 
-/// Covers: XA-01, PR-09, BRANCH-PORT-CONTRACT-PACKUMENT-PORTABILITY-VIOLATION
+/// Covers: XA-01@v3, PR-09@v3, BRANCH-PORT-CONTRACT-PACKUMENT-PORTABILITY-VIOLATION@v3
 /// Contract: run_package_host_port_contract detects when an online Available packument synthesis unexpectedly admits a dangling dist-tag after producer/consumer contracts pass.
 /// Arrange: faulty wrapper AdmitDanglingOnlinePackument triggered solely by a distinct port-only dangling dist-tag placed on payload.offline_packument_input so producer and consumer contracts pass first.
 /// Act: invoke run_package_host_port_contract.
@@ -519,7 +510,7 @@ fn port_contract_detects_packument_portability_violation() {
     );
 } // port_contract_detects_packument_portability_violation
 
-/// Covers: XA-01, BRANCH-PORT-CONTRACT-DIRECT-PORT-AUTHORITY-OR-RECOVERY-VIOLATION
+/// Covers: XA-01@v3, BRANCH-PORT-CONTRACT-DIRECT-PORT-AUTHORITY-OR-RECOVERY-VIOLATION@v3
 /// Contract: DirectPortLeastAuthorityAndRecovery invokes registered.port().invoke directly and catches a port that drops moved SingleUseWrapper inputs on pre-effect refusal.
 /// Arrange: faulty wrapper DropDirectSingleUseInputs (passing call_package_host consumer checks because call_package_host gates single_use_inputs first, then failing direct port.invoke).
 /// Act: invoke run_package_host_port_contract.

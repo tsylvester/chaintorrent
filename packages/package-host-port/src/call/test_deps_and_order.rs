@@ -42,7 +42,7 @@ use super::test_harness::InMemoryTestPort;
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-01, PR-01, PR-02, PR-09, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: derived Ord ranks PackageHostProducerContractCheck::ALL and PackageHostConsumerContractCheck::ALL in strictly ascending declaration order matching BTreeSet iteration and orders record structs deterministically by declared fields.
 /// Arrange: ALL arrays for both contract check enums plus single-field variations of PackageHostCallParams, PackageHostContractRunnerParams, PackageHostProducerContractReport, and PackageHostConsumerContractReport.
 /// Act: compare adjacent ALL pairs, collect into BTreeSet, and compare record variations with Ord.
@@ -132,7 +132,7 @@ fn closed_set_enums_and_records_order_canonically() {
     assert!(cons_rep_a < cons_rep_b);
 } // closed_set_enums_and_records_order_canonically
 
-/// Covers: XA-01, PR-01, BRANCH-REGISTERED-MEMBER-CONSTRUCT-AND-INSPECT
+/// Covers: XA-01@v3, PR-01@v3, BRANCH-REGISTERED-MEMBER-CONSTRUCT-AND-INSPECT
 /// Contract: PackageHostRegisteredMember::from_validated seals (declaration, port), delegates identifier() to declaration.identifier(), borrows declaration/port/port_arc, and renders secret-free Debug output on both params and member without requiring IPackageHostPort: Debug.
 /// Arrange: ValidatedPackageHostRegisteredMemberParams pairing a validated Npm declaration with an Arc<InMemoryTestPort>.
 /// Act: format params via Debug, construct PackageHostRegisteredMember::from_validated, inspect identifier/declaration/port/port_arc, and format member via Debug.
@@ -168,7 +168,7 @@ fn registered_member_constructs_inspects_and_formats_debug() {
     assert!(member_debug.contains("npm"));
 } // registered_member_constructs_inspects_and_formats_debug
 
-/// Covers: XA-01, PR-01, BRANCH-CALL-DEPS-INFALLIBLE-WIRING-AND-INSPECT, BRANCH-CALL-DEPS-TRY-NEW-VALID, BRANCH-CALL-DEPS-TRY-NEW-KEY-MISMATCH-REFUSED
+/// Covers: XA-01@v3, PR-01@v3, BRANCH-CALL-DEPS-INFALLIBLE-WIRING-AND-INSPECT, BRANCH-CALL-DEPS-TRY-NEW-VALID, BRANCH-CALL-DEPS-TRY-NEW-KEY-MISMATCH-REFUSED
 /// Contract: PackageHostCallDeps supports infallible from_empty, from_single_member, with_registered_member, validated try_new, accessors, and secret-free Debug, while PackageHostCallDepsError exposes map_key, declared_identifier, canonical Display, and Error::source == None.
 /// Arrange: an Npm PackageHostRegisteredMember, empty and populated PackageHostCallDepsConstructorParams, and PackageHostCallDepsErrorConstructorParams.
 /// Act: construct deps via from_empty, from_single_member, with_registered_member, try_new (empty and populated), format Debug, and inspect PackageHostCallDepsError.
@@ -243,7 +243,7 @@ fn call_deps_wiring_validation_and_error_surface_match_contract() -> Result<(), 
     Ok(())
 } // call_deps_wiring_validation_and_error_surface_match_contract
 
-/// Covers: XA-01, PR-01, BRANCH-CALL-PARAMS-AND-PAYLOAD-CONVERSION
+/// Covers: XA-01@v3, PR-01@v3, BRANCH-CALL-PARAMS-AND-PAYLOAD-CONVERSION
 /// Contract: PackageHostCallParams::port_params projects plan_params; PackageHostCallPayload::into_port_payload preserves idempotency_key, input, and move-only single_use_inputs; Debug hides secret bytes; and test PartialEq compares single-use content.
 /// Arrange: PackageHostCallParams and two equal PackageHostCallPayloads carrying a secret-backed SingleUseWrapper sentinel.
 /// Act: project port_params, compare payloads for equality, render Debug, and convert via into_port_payload.

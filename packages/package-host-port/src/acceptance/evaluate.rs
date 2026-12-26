@@ -1,4 +1,4 @@
-//! Instrumented pure deterministic pre-run DAG-fold and pre-decode receipt form-acceptance entrypoint [`accept_package_host`].
+//! Pure deterministic pre-run DAG-fold and pre-decode receipt form-acceptance entrypoint [`accept_package_host`].
 
 use super::checks::evaluate_package_host;
 use super::interface::{
@@ -11,7 +11,7 @@ use super::interface::{
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, XA-01, PR-01, PR-02, PR-09, BRANCH-ACCEPT-SERVE-LOOPBACK-REQUEST, BRANCH-ACCEPT-RESOLVE-CLIENT-EVIDENCE-ALIAS, BRANCH-ACCEPT-SYNTHESIZE-PORTABLE-PACKUMENT, BRANCH-REFUSE-NAMESPACE-BINDING-MISMATCH, BRANCH-REFUSE-SINGLE-USE-OR-SECRET-SLOT-BINDING, BRANCH-REFUSE-DISALLOWED-IDEMPOTENCY-KEY-SCOPE
+/// // Covers: IC-05@v3, XA-01@v3, PR-01@v3, PR-02@v3, PR-09@v3, BRANCH-ACCEPT-SERVE-LOOPBACK-REQUEST@v3, BRANCH-ACCEPT-RESOLVE-CLIENT-EVIDENCE-ALIAS@v3, BRANCH-ACCEPT-SYNTHESIZE-PORTABLE-PACKUMENT@v3, BRANCH-REFUSE-NAMESPACE-BINDING-MISMATCH@v3, BRANCH-REFUSE-SINGLE-USE-OR-SECRET-SLOT-BINDING@v3, BRANCH-REFUSE-DISALLOWED-IDEMPOTENCY-KEY-SCOPE@v3
 /// // Contract: accept_package_host admits valid ServeLoopbackRequest, ResolveClientEvidenceAlias, and SynthesizePortablePackument plans while refusing all-zero namespace tags, offered single-use slot bindings, and SagaRun idempotency keys fail-closed.
 /// // Arrange: a valid PackageHostMemberDeclaration, matching stage plan and input form bundles across all three operations, plus an all-zero namespace tag, a public DeploymentId single-use offer, and a SagaRun StageIdempotencyKey.
 /// // Act: invoke accept_package_host across the three valid operations and the three refusal inputs.
@@ -294,34 +294,5 @@ pub fn accept_package_host(
     params: PackageHostAcceptanceParams,
     payload: PackageHostAcceptancePayload<'_>,
 ) -> PackageHostAcceptanceReturn {
-    let execution_scope = match payload.stage_idempotency_key.as_ref() {
-        Some(key) => key.scope_kind().name(),
-        None => "pre_fold",
-    };
-    let span = tracing::info_span!(
-        "package_host_port.accept_package_host",
-        member = payload.declaration.identifier().name(),
-        operation_kind = params.plan_params.operation_kind.name(),
-        execution_scope = execution_scope,
-    );
-    let _entered = span.enter();
-    match evaluate_package_host(params, payload) {
-        Ok(accepted) => {
-            tracing::info!(
-                accepted = true,
-                active_input_slot = accepted.active_input_slot.name(),
-                active_output_slot = accepted.active_output_slot.name(),
-                "package_host_forms_accepted"
-            );
-            Ok(accepted)
-        }
-        Err(refusal) => {
-            tracing::warn!(
-                accepted = false,
-                refusal_reason = refusal.reason().name(),
-                "package_host_forms_refused"
-            );
-            Err(refusal)
-        }
-    }
+    evaluate_package_host(params, payload)
 }
