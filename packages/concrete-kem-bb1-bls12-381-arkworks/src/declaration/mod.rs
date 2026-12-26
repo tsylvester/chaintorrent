@@ -170,3 +170,512 @@
 //!   Decision: derived `Ord` ranks `Bb1Bls12_381ArkworksVerificationPosture::ALL` in strictly ascending declaration order and orders declaration value structs deterministically by declared fields.
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering` matching canonical ascending order.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test_declaration;
+#[cfg(test)]
+mod test_inner_and_error;
+#[cfg(test)]
+mod test_stage_and_scope;
+
+use std::collections::BTreeSet;
+use std::fmt;
+
+use boundary_wrappers::secret_wrapper::SecretCustodyClass;
+use boundary_wrappers::single_use_wrapper::SingleUseCommitMode;
+use entropy_port::declaration::{
+    EntropyDeclaration, EntropyDrawBounds, EntropyDrawBoundsConstructorParams, EntropyHandleScope,
+    EntropyHandleScopeConstructorParams, EntropyIdentifier,
+};
+use hashing_port::declaration::{
+    HashingCustomizationMode, HashingIdentifier, HashingMemberDeclaration, HashingOperationKind,
+    HashingSecurityTier,
+};
+use kdf_port::declaration::{
+    KdfDomainProfile, KdfIdentifier, KdfMemberDeclaration, KdfOperationMode,
+};
+use kem_port::declaration::{
+    KemIdentifier, KemIdentityBindingForm, KemMemberDeclaration, KemOutputSlot, KemStagePlanParams,
+};
+use protocol_products::capsule_and_key_forms::{
+    BLS12_381_CAPSULE_ENCODED_BYTES, BLS12_381_GT_ENCAPSULATED_KEY_BYTES,
+};
+use protocol_products::delivery_statements::DeliveryPurpose;
+
+use crate::settings::Bb1Bls12_381ArkworksSettings;
+
+pub use interface::{
+    BB1_BLS12_381_ARKWORKS_INNER_KDF_PROFILES, BB1_BLS12_381_ARKWORKS_MAX_ENTROPY_DRAW_BYTES,
+    BB1_BLS12_381_ARKWORKS_MIN_ENTROPY_DRAW_BYTES, Bb1Bls12_381ArkworksDeclaration,
+    Bb1Bls12_381ArkworksDeclarationDeps, Bb1Bls12_381ArkworksDeclarationError,
+    Bb1Bls12_381ArkworksDeclarationFn, Bb1Bls12_381ArkworksDeclarationParams,
+    Bb1Bls12_381ArkworksDeclarationReturn, Bb1Bls12_381ArkworksEntropyScopeReturn,
+    Bb1Bls12_381ArkworksHashingCheckReturn, Bb1Bls12_381ArkworksInnerSelections,
+    Bb1Bls12_381ArkworksKdfCheckReturn, Bb1Bls12_381ArkworksStageOutputFormsReturn,
+    Bb1Bls12_381ArkworksVerificationPosture,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    Bb1Bls12_381ArkworksDeclarationParamsOverrides, build_bb1_bls12_381_arkworks_declaration,
+    build_bb1_bls12_381_arkworks_declaration_deps, build_bb1_bls12_381_arkworks_declaration_params,
+    build_bb1_bls12_381_arkworks_inner_selections, mock_declare_bb1_bls12_381_arkworks_member,
+};
+
+impl Bb1Bls12_381ArkworksVerificationPosture {
+    /// Complete closed member array in declared ascending `Ord` order.
+    pub const ALL: [Self; 1] = [Self::PublicPairingCredentialAndCapsuleCheck];
+
+    /// Projects the canonical lowercase snake-case spelling for this closed verification posture (`BRANCH-VERIFICATION-POSTURE-NAME`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::PublicPairingCredentialAndCapsuleCheck => {
+                "public_pairing_credential_and_capsule_check"
+            }
+        }
+    }
+}
+
+impl Bb1Bls12_381ArkworksInnerSelections {
+    /// Returns the fixed inner `entropy-port` member identifier (`BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn entropy_member(&self) -> EntropyIdentifier {
+        self.entropy_member
+    }
+
+    /// Returns the least-authority holder-scoped `entropy-port` draw bounds (`[32, 64]`, `BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn entropy_handle_scope(&self) -> EntropyHandleScope {
+        self.entropy_handle_scope
+    }
+
+    /// Returns the fixed inner `hashing-port` member identifier (`BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn hashing_member(&self) -> HashingIdentifier {
+        self.hashing_member
+    }
+
+    /// Returns the required inner `hashing-port` security tier (`BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn hashing_security_tier(&self) -> HashingSecurityTier {
+        self.hashing_security_tier
+    }
+
+    /// Returns the required inner `hashing-port` operation kind (`BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn hashing_operation_kind(&self) -> HashingOperationKind {
+        self.hashing_operation_kind
+    }
+
+    /// Returns the required inner `hashing-port` customization mode (`BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn hashing_customization_mode(&self) -> HashingCustomizationMode {
+        self.hashing_customization_mode
+    }
+
+    /// Returns the fixed inner `kdf-port` member identifier (`BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn kdf_member(&self) -> KdfIdentifier {
+        self.kdf_member
+    }
+
+    /// Returns the required inner `kdf-port` operation mode (`BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn kdf_operation_mode(&self) -> KdfOperationMode {
+        self.kdf_operation_mode
+    }
+
+    /// Returns the fixed required inner `kdf-port` domain-separation profile set (`BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn kdf_domain_profiles(&self) -> &BTreeSet<KdfDomainProfile> {
+        &self.kdf_domain_profiles
+    }
+}
+
+impl Bb1Bls12_381ArkworksDeclaration {
+    /// Returns the canonical `kem-port` static member declaration bound to `KemIdentifier::Bb1Bls12_381Arkworks` (`BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn member_declaration(&self) -> &KemMemberDeclaration {
+        &self.member_declaration
+    }
+
+    /// Returns the admitted zero-setting configuration value bound to this declaration (`BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn settings(&self) -> Bb1Bls12_381ArkworksSettings {
+        self.settings
+    }
+
+    /// Returns the fixed least-authority inner `entropy-port`, `hashing-port`, and `kdf-port` selections (`BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn inner_selections(&self) -> &Bb1Bls12_381ArkworksInnerSelections {
+        &self.inner_selections
+    }
+
+    /// Returns the closed verification posture declaring `EC-06` public pairing credential and capsule checks (`BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn verification_posture(&self) -> Bb1Bls12_381ArkworksVerificationPosture {
+        self.verification_posture
+    }
+
+    /// Returns the holder-scoped least-authority `entropy-port` draw bounds (`[32, 64]`, `BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn entropy_handle_scope(&self) -> EntropyHandleScope {
+        self.inner_selections.entropy_handle_scope()
+    }
+
+    /// Returns the exact `BLS12-381` `GT` encapsulated-key byte width (`576`, `EC-06`, `BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn expected_encapsulated_key_bytes(&self) -> usize {
+        let _ = self;
+        BLS12_381_GT_ENCAPSULATED_KEY_BYTES
+    }
+
+    /// Returns the exact `O(1)` versioned `BLS12-381` capsule encoded byte width (`833`, `R01`, `BRANCH-DECLARATION-READ-ONLY-ACCESSORS`).
+    #[must_use]
+    pub const fn expected_capsule_encoded_bytes(&self) -> usize {
+        let _ = self;
+        BLS12_381_CAPSULE_ENCODED_BYTES
+    }
+
+    /// Reports whether `binding` is admitted by `AlgebraicCapabilityChoice::Bls12_381` (`BRANCH-DECLARATION-SCOPE-AND-IDENTITY-ADMITTED`, `BRANCH-DECLARATION-SCOPE-AND-IDENTITY-REFUSED`).
+    #[must_use]
+    pub const fn admits_identity_binding(&self, binding: KemIdentityBindingForm) -> bool {
+        binding.admits_capability_choice(self.member_declaration.capability_choice())
+    }
+
+    /// Reports whether `stage_params` satisfies member scope, operation-purpose pairing, and `CD-08` entitlement holder-grant exclusion (`BRANCH-DECLARATION-SCOPE-AND-IDENTITY-ADMITTED`, `BRANCH-DECLARATION-SCOPE-AND-IDENTITY-REFUSED`).
+    #[must_use]
+    pub const fn admits_stage_plan_params(&self, stage_params: KemStagePlanParams) -> bool {
+        self.member_declaration
+            .admits_identity_scope(stage_params.identity_scope)
+            && stage_params.admits_operation_purpose()
+            && !stage_params.is_holder_assisted_grant_under_entitlement_scope()
+    }
+
+    /// Projects the required [`SingleUseCommitMode`] for an admitted `stage_params`, returning `None` on non-consuming operations, invalid operation-purpose pairs, or `DeliveryPurpose::Grant` under `IdentityScope::Entitlement` (`CD-08`, `BRANCH-DECLARATION-SCOPE-AND-IDENTITY-ADMITTED`, `BRANCH-DECLARATION-SCOPE-AND-IDENTITY-REFUSED`).
+    #[must_use]
+    pub const fn admits_single_use_commit_mode(
+        &self,
+        stage_params: KemStagePlanParams,
+    ) -> Option<SingleUseCommitMode> {
+        if !self.admits_stage_plan_params(stage_params) {
+            return None;
+        }
+        stage_params.expected_single_use_commit_mode()
+    }
+
+    /// Projects the secret custody class of `output_slot`, returning `None` for public slots (`BRANCH-DECLARATION-OUTPUT-SLOT-CUSTODY`).
+    #[must_use]
+    pub const fn output_slot_custody_class(
+        &self,
+        output_slot: KemOutputSlot,
+    ) -> Option<SecretCustodyClass> {
+        let _ = self;
+        output_slot.secret_custody_class()
+    }
+
+    /// Resolves canonical `kem-port` output slot form descriptors for `stage_params` after enforcing operation-purpose pairing and `CD-08` entitlement holder-grant exclusion (`CR-08`, `CD-08`, `EC-06`, `R01`, `R09`).
+    pub fn resolve_stage_output_forms(
+        &self,
+        stage_params: KemStagePlanParams,
+    ) -> Bb1Bls12_381ArkworksStageOutputFormsReturn {
+        if !stage_params.admits_operation_purpose() {
+            return Err(
+                Bb1Bls12_381ArkworksDeclarationError::InvalidOperationPurpose {
+                    operation: stage_params.operation,
+                    delivery_purpose: stage_params.delivery_purpose,
+                },
+            );
+        }
+        if stage_params.is_holder_assisted_grant_under_entitlement_scope() {
+            return Err(
+                Bb1Bls12_381ArkworksDeclarationError::HolderGrantRefusedUnderEntitlementScope {
+                    operation: stage_params.operation,
+                    identity_scope: stage_params.identity_scope,
+                },
+            );
+        }
+        self.member_declaration
+            .compute_output_slot_forms(stage_params.operation, stage_params.identity_scope)
+            .map_err(Bb1Bls12_381ArkworksDeclarationError::KemDeclaration)
+    }
+
+    /// Narrows a pre-fold inner [`EntropyDeclaration`] strictly to this holder's `[32, 64]` least-authority draw scope (`CR-08`).
+    pub fn narrow_entropy_declaration(
+        &self,
+        entropy_declaration: &EntropyDeclaration,
+    ) -> Bb1Bls12_381ArkworksEntropyScopeReturn {
+        match entropy_declaration.identifier() {
+            EntropyIdentifier::Os => {}
+        }
+        entropy_declaration
+            .try_with_handle_scope(self.inner_selections.entropy_handle_scope())
+            .map_err(Bb1Bls12_381ArkworksDeclarationError::EntropyScope)
+    }
+
+    /// Verifies that a pre-fold inner [`HashingMemberDeclaration`] binds `HashingIdentifier::CtMerkle`, `HashingSecurityTier::PostQuantumCategory5`, and `HashingCustomizationMode::DomainSeparated` (`CR-08`).
+    pub fn verify_inner_hashing_declaration(
+        &self,
+        hashing_declaration: &HashingMemberDeclaration,
+    ) -> Bb1Bls12_381ArkworksHashingCheckReturn {
+        let expected_member = self.inner_selections.hashing_member();
+        if hashing_declaration.identifier() != expected_member {
+            return Err(
+                Bb1Bls12_381ArkworksDeclarationError::UnexpectedInnerHashingMember {
+                    expected: expected_member,
+                    actual: hashing_declaration.identifier(),
+                },
+            );
+        }
+        let expected_tier = self.inner_selections.hashing_security_tier();
+        if hashing_declaration.security_tier() != expected_tier {
+            return Err(
+                Bb1Bls12_381ArkworksDeclarationError::InsufficientInnerHashingSecurityTier {
+                    expected: expected_tier,
+                    actual: hashing_declaration.security_tier(),
+                },
+            );
+        }
+        if !hashing_declaration
+            .accepted_customization_modes()
+            .contains(&self.inner_selections.hashing_customization_mode())
+        {
+            return Err(
+                Bb1Bls12_381ArkworksDeclarationError::MissingDomainSeparatedHashingMode {
+                    member: expected_member,
+                },
+            );
+        }
+        Ok(expected_member)
+    }
+
+    /// Verifies that a pre-fold inner [`KdfMemberDeclaration`] binds `KdfIdentifier::Kmac256` and encloses all required profiles in [`BB1_BLS12_381_ARKWORKS_INNER_KDF_PROFILES`] (`CR-08`).
+    pub fn verify_inner_kdf_declaration(
+        &self,
+        kdf_declaration: &KdfMemberDeclaration,
+    ) -> Bb1Bls12_381ArkworksKdfCheckReturn {
+        let expected_member = self.inner_selections.kdf_member();
+        if kdf_declaration.member() != expected_member {
+            return Err(
+                Bb1Bls12_381ArkworksDeclarationError::UnexpectedInnerKdfMember {
+                    expected: expected_member,
+                    actual: kdf_declaration.member(),
+                },
+            );
+        }
+        for required_profile in BB1_BLS12_381_ARKWORKS_INNER_KDF_PROFILES {
+            if !kdf_declaration
+                .accepted_domain_profiles()
+                .contains(&required_profile)
+            {
+                return Err(
+                    Bb1Bls12_381ArkworksDeclarationError::MissingInnerKdfDomainProfile {
+                        member: expected_member,
+                        missing_profile: required_profile,
+                    },
+                );
+            }
+        }
+        Ok(expected_member)
+    }
+}
+
+impl fmt::Display for Bb1Bls12_381ArkworksDeclarationError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::EntropyScope(inner) => write!(
+                formatter,
+                "bb1_bls12_381_arkworks declaration entropy scope refused: {inner}"
+            ),
+            Self::KemDeclaration(inner) => write!(
+                formatter,
+                "bb1_bls12_381_arkworks kem-port declaration refused: {inner}"
+            ),
+            Self::InvalidOperationPurpose {
+                operation,
+                delivery_purpose,
+            } => write!(
+                formatter,
+                "bb1_bls12_381_arkworks declaration refused invalid operation-purpose pair ('{}', '{}')",
+                operation.name(),
+                delivery_purpose.map_or("none", DeliveryPurpose::name)
+            ),
+            Self::HolderGrantRefusedUnderEntitlementScope {
+                operation,
+                identity_scope,
+            } => write!(
+                formatter,
+                "bb1_bls12_381_arkworks declaration refused holder-assisted grant for operation '{}' under '{}'",
+                operation.name(),
+                identity_scope.name()
+            ),
+            Self::UnexpectedInnerHashingMember { expected, actual } => write!(
+                formatter,
+                "bb1_bls12_381_arkworks declaration expected inner hashing member '{}', got '{}'",
+                expected.name(),
+                actual.name()
+            ),
+            Self::InsufficientInnerHashingSecurityTier { expected, actual } => write!(
+                formatter,
+                "bb1_bls12_381_arkworks declaration expected inner hashing security tier '{}', got '{}'",
+                expected.name(),
+                actual.name()
+            ),
+            Self::MissingDomainSeparatedHashingMode { member } => write!(
+                formatter,
+                "bb1_bls12_381_arkworks declaration requires '{}' customization mode on inner hashing member '{}'",
+                HashingCustomizationMode::DomainSeparated.name(),
+                member.name()
+            ),
+            Self::UnexpectedInnerKdfMember { expected, actual } => write!(
+                formatter,
+                "bb1_bls12_381_arkworks declaration expected inner KDF member '{}', got '{}'",
+                expected.name(),
+                actual.name()
+            ),
+            Self::MissingInnerKdfDomainProfile {
+                member,
+                missing_profile,
+            } => write!(
+                formatter,
+                "bb1_bls12_381_arkworks declaration requires domain profile '{}' on inner KDF member '{}'",
+                missing_profile.name(),
+                member.name()
+            ),
+        }
+    }
+}
+
+impl std::error::Error for Bb1Bls12_381ArkworksDeclarationError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::EntropyScope(inner) => Some(inner),
+            Self::KemDeclaration(inner) => Some(inner),
+            Self::InvalidOperationPurpose { .. }
+            | Self::HolderGrantRefusedUnderEntitlementScope { .. }
+            | Self::UnexpectedInnerHashingMember { .. }
+            | Self::InsufficientInnerHashingSecurityTier { .. }
+            | Self::MissingDomainSeparatedHashingMode { .. }
+            | Self::UnexpectedInnerKdfMember { .. }
+            | Self::MissingInnerKdfDomainProfile { .. } => None,
+        }
+    }
+}
+
+/// Assembles the static `BLS12-381` `arkworks` Boneh–Boyen concrete member declaration from admitted zero settings and enclosing `entropy-port` member draw bounds (`CR-08`, `CD-08`, `EC-06`, `R01`, `R09`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-08, BRANCH-DECLARE-ENTROPY-SCOPE-REFUSED, BRANCH-DECLARE-MEMBER-VALID
+/// // Contract: declare_bb1_bls12_381_arkworks_member conforms to Bb1Bls12_381ArkworksDeclarationFn, admits enclosing [1, 4096] entropy bounds, and refuses narrow [1, 32] bounds that exclude 64-byte draws.
+/// // Arrange: fieldless deps, admitted zero settings, wide [1, 4096] entropy bounds, and narrow [1, 32] entropy bounds.
+/// // Act: invoke declare_bb1_bls12_381_arkworks_member through Bb1Bls12_381ArkworksDeclarationFn on both parameter sets.
+/// // Assert: wide bounds return Ok with [32, 64] holder scope and narrow bounds return Err(EntropyScope(HandleScopeExceedsBounds { .. })).
+/// use concrete_kem_bb1_bls12_381_arkworks::declaration::{
+///     BB1_BLS12_381_ARKWORKS_MAX_ENTROPY_DRAW_BYTES, BB1_BLS12_381_ARKWORKS_MIN_ENTROPY_DRAW_BYTES,
+///     Bb1Bls12_381ArkworksDeclarationDeps, Bb1Bls12_381ArkworksDeclarationError,
+///     Bb1Bls12_381ArkworksDeclarationFn, Bb1Bls12_381ArkworksDeclarationParams,
+///     declare_bb1_bls12_381_arkworks_member,
+/// };
+/// use concrete_kem_bb1_bls12_381_arkworks::settings::{
+///     Bb1Bls12_381ArkworksSettings, Bb1Bls12_381ArkworksZeroSettingsParams,
+/// };
+/// use entropy_port::declaration::{
+///     EntropyDeclarationError, EntropyDrawBounds, EntropyDrawBoundsConstructorParams,
+///     MAX_ENTROPY_DRAW_BYTE_LENGTH, MIN_ENTROPY_DRAW_BYTE_LENGTH,
+/// };
+///
+/// // Arrange
+/// let declare: Bb1Bls12_381ArkworksDeclarationFn = declare_bb1_bls12_381_arkworks_member;
+/// let deps = Bb1Bls12_381ArkworksDeclarationDeps {};
+/// let settings = Bb1Bls12_381ArkworksSettings::new(Bb1Bls12_381ArkworksZeroSettingsParams {});
+/// let wide_bounds = EntropyDrawBounds::try_new(EntropyDrawBoundsConstructorParams {
+///     min_draw_byte_length: MIN_ENTROPY_DRAW_BYTE_LENGTH,
+///     max_draw_byte_length: MAX_ENTROPY_DRAW_BYTE_LENGTH,
+/// })
+/// .map_err(Bb1Bls12_381ArkworksDeclarationError::EntropyScope)?;
+/// let narrow_bounds = EntropyDrawBounds::try_new(EntropyDrawBoundsConstructorParams {
+///     min_draw_byte_length: MIN_ENTROPY_DRAW_BYTE_LENGTH,
+///     max_draw_byte_length: BB1_BLS12_381_ARKWORKS_MIN_ENTROPY_DRAW_BYTES,
+/// })
+/// .map_err(Bb1Bls12_381ArkworksDeclarationError::EntropyScope)?;
+/// let expected_holder = EntropyDrawBounds::try_new(EntropyDrawBoundsConstructorParams {
+///     min_draw_byte_length: BB1_BLS12_381_ARKWORKS_MIN_ENTROPY_DRAW_BYTES,
+///     max_draw_byte_length: BB1_BLS12_381_ARKWORKS_MAX_ENTROPY_DRAW_BYTES,
+/// })
+/// .map_err(Bb1Bls12_381ArkworksDeclarationError::EntropyScope)?;
+///
+/// // Act
+/// let admitted = declare(
+///     &deps,
+///     Bb1Bls12_381ArkworksDeclarationParams {
+///         entropy_member_draw_bounds: wide_bounds,
+///     },
+///     settings,
+/// )?;
+/// let refused = declare(
+///     &deps,
+///     Bb1Bls12_381ArkworksDeclarationParams {
+///         entropy_member_draw_bounds: narrow_bounds,
+///     },
+///     settings,
+/// );
+///
+/// // Assert
+/// assert_eq!(
+///     admitted.entropy_handle_scope().allowed_draw_bounds(),
+///     expected_holder
+/// );
+/// assert_eq!(
+///     refused,
+///     Err(Bb1Bls12_381ArkworksDeclarationError::EntropyScope(
+///         EntropyDeclarationError::HandleScopeExceedsBounds {
+///             allowed_bounds: narrow_bounds,
+///             requested_bounds: expected_holder,
+///         }
+///     ))
+/// );
+/// # Ok::<(), Bb1Bls12_381ArkworksDeclarationError>(())
+/// ```
+pub fn declare_bb1_bls12_381_arkworks_member(
+    deps: &Bb1Bls12_381ArkworksDeclarationDeps,
+    params: Bb1Bls12_381ArkworksDeclarationParams,
+    payload: Bb1Bls12_381ArkworksSettings,
+) -> Bb1Bls12_381ArkworksDeclarationReturn {
+    let Bb1Bls12_381ArkworksDeclarationDeps {} = *deps;
+    let holder_draw_bounds = EntropyDrawBounds::try_new(EntropyDrawBoundsConstructorParams {
+        min_draw_byte_length: BB1_BLS12_381_ARKWORKS_MIN_ENTROPY_DRAW_BYTES,
+        max_draw_byte_length: BB1_BLS12_381_ARKWORKS_MAX_ENTROPY_DRAW_BYTES,
+    })
+    .map_err(Bb1Bls12_381ArkworksDeclarationError::EntropyScope)?;
+    let entropy_handle_scope = EntropyHandleScope::try_new(EntropyHandleScopeConstructorParams {
+        member_draw_bounds: params.entropy_member_draw_bounds,
+        holder_draw_bounds,
+    })
+    .map_err(Bb1Bls12_381ArkworksDeclarationError::EntropyScope)?;
+    let member_declaration = KemIdentifier::Bb1Bls12_381Arkworks
+        .canonical_declaration()
+        .map_err(Bb1Bls12_381ArkworksDeclarationError::KemDeclaration)?;
+    let inner_selections = Bb1Bls12_381ArkworksInnerSelections {
+        entropy_member: EntropyIdentifier::Os,
+        entropy_handle_scope,
+        hashing_member: HashingIdentifier::CtMerkle,
+        hashing_security_tier: HashingSecurityTier::PostQuantumCategory5,
+        hashing_operation_kind: HashingOperationKind::DigestBytes64,
+        hashing_customization_mode: HashingCustomizationMode::DomainSeparated,
+        kdf_member: KdfIdentifier::Kmac256,
+        kdf_operation_mode: KdfOperationMode::DomainSeparatedDerivation,
+        kdf_domain_profiles: BTreeSet::from(BB1_BLS12_381_ARKWORKS_INNER_KDF_PROFILES),
+    };
+    Ok(Bb1Bls12_381ArkworksDeclaration {
+        member_declaration,
+        settings: payload,
+        inner_selections,
+        verification_posture:
+            Bb1Bls12_381ArkworksVerificationPosture::PublicPairingCredentialAndCapsuleCheck,
+    })
+}
