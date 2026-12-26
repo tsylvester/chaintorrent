@@ -333,12 +333,12 @@ async fn verify_malformed_phase(
     Ok(refused_malformed)
 }
 
-/// Executes the reusable `platform-paths-port` consumer-contract runner across accepted combinations, unaccepted closed descriptors, cross-slot mismatches, unselected members, out-of-bounds path-byte limits, and malformed encodings (`SI-03`, `SI-05`, `ST-02`).
+/// Executes the reusable `platform-paths-port` consumer-contract runner across accepted combinations, unaccepted closed descriptors, cross-slot mismatches, unselected members, out-of-bounds path-byte limits, and malformed encodings (`SI-03@v2`, `SI-05@v2`, `ST-02@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-03, SI-05, ST-02, BRANCH-CONSUMER-CONTRACT-INVALID-RUNNER-INPUTS
+/// // Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-CONSUMER-CONTRACT-INVALID-RUNNER-INPUTS
 /// // Contract: run_platform_paths_consumer_contract refuses empty digest_key fail-closed before invoking the registered port.
 /// // Arrange: a unit-struct IPlatformPathsPort wired into PlatformPathsContractRunnerDeps and a payload with empty digest_key.
 /// // Act: invoke run_platform_paths_consumer_contract and poll the future once with Waker::noop().

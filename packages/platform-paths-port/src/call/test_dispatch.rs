@@ -63,7 +63,7 @@ fn make_synthetic_port_error() -> PlatformPathsError {
     )
 }
 
-/// Covers: SI-03, SI-05, ST-02, BRANCH-CALL-PORT-ERROR-PROPAGATED
+/// Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-CALL-PORT-ERROR-PROPAGATED@v2
 /// Contract: call_platform_paths propagates a port error from IPlatformPathsPort::discover unchanged with its exact disposition, opaque member source, and single-use custody intact.
 /// Arrange: a registered Linux port returning make_synthetic_port_error carrying PreEffectFailure, SyntheticAdapterFault, and one single-use wrapper.
 /// Act: invoke call_platform_paths with valid matching params and payload.
@@ -110,7 +110,7 @@ fn call_propagates_port_error_unchanged() -> Result<(), &'static str> {
     Ok(())
 } // call_propagates_port_error_unchanged
 
-/// Covers: SI-03, SI-05, ST-02, BRANCH-CALL-OUTPUT-RECEIPT-CONFORMANCE-REFUSAL
+/// Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-CALL-OUTPUT-RECEIPT-CONFORMANCE-REFUSAL@v2
 /// Contract: call_platform_paths refuses non-conformant member output failing DiscoveredPlatformPaths::decode_receipt by converting PlatformPathsPortProductError into a ValueRefusal PlatformPathsError.
 /// Arrange: a registered Linux port emitting DiscoveredPlatformPaths with mismatched PlatformPathsOutputForms.
 /// Act: invoke call_platform_paths with valid matching params and payload.
@@ -170,7 +170,7 @@ fn call_refuses_non_conformant_port_output_receipt() -> Result<(), &'static str>
     Ok(())
 } // call_refuses_non_conformant_port_output_receipt
 
-/// Covers: SI-03, SI-05, ST-02, BRANCH-CALL-DISCOVER-SIX-STORE-ROOTS-SUCCESS
+/// Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-CALL-DISCOVER-SIX-STORE-ROOTS-SUCCESS@v2
 /// Contract: call_platform_paths dispatches through an async Send future across Linux, macOS, and Windows members and returns conformant six-root DiscoveredPlatformPaths.
 /// Arrange: PlatformPathsCallDeps wired with yielding compliant Linux and Windows members.
 /// Act: invoke call_platform_paths for both Linux (PosixAbsolute) and Windows (WindowsAbsolute) and decode each returned DiscoveredPlatformPaths.

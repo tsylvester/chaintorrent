@@ -27,7 +27,7 @@ use super::{
     run_platform_paths_consumer_contract,
 };
 
-/// Covers: SI-03, SI-05, ST-02, BRANCH-CONSUMER-CONTRACT-INVALID-RUNNER-INPUTS
+/// Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-CONSUMER-CONTRACT-INVALID-RUNNER-INPUTS
 /// Contract: run_platform_paths_consumer_contract refuses zero or oversized cases_per_combination and empty digest_key before invoking the port.
 /// Arrange: a call-counting compliant port and three invalid runner inputs (cases=0, cases=MAX+1, empty digest_key).
 /// Act: invoke run_platform_paths_consumer_contract on each invalid input.
@@ -101,7 +101,7 @@ fn consumer_contract_refuses_invalid_runner_inputs() -> Result<(), &'static str>
     Ok(())
 } // consumer_contract_refuses_invalid_runner_inputs
 
-/// Covers: SI-03, SI-05, ST-02, BRANCH-CONSUMER-CONTRACT-DETECTS-NON-COMPLIANT-CONSUMER
+/// Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-CONSUMER-CONTRACT-DETECTS-NON-COMPLIANT-CONSUMER
 /// Contract: run_platform_paths_consumer_contract detects refused accepted calls, mismatched emitted output_forms, unaccepted descriptors accepted by port, malformed encodings accepted by port, wrong failure dispositions, omitted ReceiptFormRefusal details, and non-empty single-use recovery wrappers.
 /// Arrange: narrowed Linux member declarations paired with 7 distinct faulty TestPortBehavior variants.
 /// Act: invoke run_platform_paths_consumer_contract against each faulty port.
@@ -256,7 +256,7 @@ fn consumer_contract_detects_non_compliant_consumers() -> Result<(), &'static st
     Ok(())
 } // consumer_contract_detects_non_compliant_consumers
 
-/// Covers: SI-03, SI-05, ST-02, BRANCH-CONSUMER-CONTRACT-VERIFIES-BOUNDS-DESCRIPTORS-AND-MALFORMED-REFUSALS
+/// Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-CONSUMER-CONTRACT-VERIFIES-BOUNDS-DESCRIPTORS-AND-MALFORMED-REFUSALS
 /// Contract: run_platform_paths_consumer_contract verifies accepted combinations, unaccepted closed descriptor variants, cross-slot mismatches, unselected members, out-of-bounds path-byte ceilings, and malformed encodings across compliant members.
 /// Arrange: one narrowed Linux declaration (exercising all 5 unaccepted closed sets plus member-max+1) and one full macOS declaration (exercising cross-slot architecture and permission-scope mismatches).
 /// Act: invoke run_platform_paths_consumer_contract on both compliant members.

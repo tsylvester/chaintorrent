@@ -41,7 +41,7 @@ use super::{
     build_platform_paths_registered_member, call_platform_paths,
 };
 
-/// Covers: SI-03, SI-05, ST-02, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
 /// Contract: call_platform_paths refuses an unregistered PlatformPathsIdentifier with ValueRefusal UnselectedIdentifier, exact AdapterSelectionAndHostDetection context, and zero single-use recovery.
 /// Arrange: empty PlatformPathsCallDeps, a Windows call request, and a valid Fresh discovery payload.
 /// Act: invoke call_platform_paths and poll the returned PlatformPathsCallFuture.
@@ -87,7 +87,7 @@ fn call_refuses_unselected_identifier_before_port_dispatch() -> Result<(), &'sta
     Ok(())
 } // call_refuses_unselected_identifier_before_port_dispatch
 
-/// Covers: SI-03, SI-05, BRANCH-CALL-RECEIPT-INPUT-SLOT-FORM-REFUSAL
+/// Covers: SI-03@v2, SI-05@v2, BRANCH-CALL-RECEIPT-INPUT-SLOT-FORM-REFUSAL@v2
 /// Contract: call_platform_paths refuses every input-slot acceptance mismatch (HolderPrincipal or HostTarget) with ValueRefusal ReceiptFormRefusal and exact capability/recovery classification without invoking IPlatformPathsPort::discover.
 /// Arrange: a narrowed Linux declaration (EvmBytes20, PosixAbsolute, X86_64, HolderUserExclusive) paired with a call-counting port, plus a multi-arch/multi-scope Linux declaration for cross-slot mismatches, covering all 6 failed_slot()==Some(..) refusal variants.
 /// Act: invoke call_platform_paths for each of the 6 input-slot mismatch cases.
@@ -258,7 +258,7 @@ fn call_refuses_all_input_slot_form_mismatches_without_invoking_port() -> Result
     Ok(())
 } // call_refuses_all_input_slot_form_mismatches_without_invoking_port
 
-/// Covers: SI-03, SI-05, ST-02, BRANCH-CALL-STAGE-ACCEPTANCE-REFUSAL
+/// Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-CALL-STAGE-ACCEPTANCE-REFUSAL@v2
 /// Contract: call_platform_paths refuses every non-slot stage/plan acceptance refusal by boxing PlatformPathsCompositionRefusal intact as an opaque member source under ValueRefusal without invoking the port.
 /// Arrange: a narrowed Linux declaration (StageExecution only, PosixAbsolute, X86_64, HolderUserExclusive, 256-byte max) wired with a call-counting port and all 5 non-slot stage refusal cases.
 /// Act: invoke call_platform_paths for each of the 5 cases and downcast the opaque member source.

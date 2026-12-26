@@ -58,12 +58,12 @@ pub struct PlatformPathsCallDepsConstructorParams {
     pub members: PlatformPathsRegisteredMemberMap,
 }
 
-/// Family call collaborator container holding registered [`PlatformPathsRegisteredMember`] entries keyed strictly by [`PlatformPathsIdentifier`] (`SI-03`).
+/// Family call collaborator container holding registered [`PlatformPathsRegisteredMember`] entries keyed strictly by [`PlatformPathsIdentifier`] (`SI-03@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-03, BRANCH-REGISTERED-MEMBER-CONSTRUCT-AND-INSPECT, BRANCH-CALL-DEPS-INFALLIBLE-WIRING, BRANCH-CALL-DEPS-TRY-NEW-VALID, BRANCH-CALL-DEPS-TRY-NEW-KEY-MISMATCH
+/// // Covers: SI-03@v2, BRANCH-REGISTERED-MEMBER-CONSTRUCT-AND-INSPECT, BRANCH-CALL-DEPS-INFALLIBLE-WIRING, BRANCH-CALL-DEPS-TRY-NEW-VALID, BRANCH-CALL-DEPS-TRY-NEW-KEY-MISMATCH
 /// // Contract: PlatformPathsCallDeps registers members keyed by their declared PlatformPathsIdentifier and try_new refuses misaligned map keys fail-closed.
 /// // Arrange: a Linux member declaration paired with a unit-struct IPlatformPathsPort.
 /// // Act: wire via from_single_member, inspect accessors, and call try_new with a misaligned Windows key.

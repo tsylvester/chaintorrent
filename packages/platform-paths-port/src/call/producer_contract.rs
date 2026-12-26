@@ -31,12 +31,12 @@ use super::interface_contract::{
     PlatformPathsProducerContractReport,
 };
 
-/// Executes the reusable `platform-paths-port` producer-contract runner across persisted regressions and every accepted `(execution_scope, holder_principal, architecture, permission_scope, path_byte_limit)` combination (`SI-03`, `SI-05`, `ST-02`).
+/// Executes the reusable `platform-paths-port` producer-contract runner across persisted regressions and every accepted `(execution_scope, holder_principal, architecture, permission_scope, path_byte_limit)` combination (`SI-03@v2`, `SI-05@v2`, `ST-02@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-03, SI-05, ST-02, BRANCH-PRODUCER-CONTRACT-VERIFIES-ALL-ACCEPTED-COMBINATIONS, BRANCH-PRODUCER-CONTRACT-INVALID-RUNNER-INPUTS
+/// // Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-PRODUCER-CONTRACT-VERIFIES-ALL-ACCEPTED-COMBINATIONS, BRANCH-PRODUCER-CONTRACT-INVALID-RUNNER-INPUTS
 /// // Contract: run_platform_paths_producer_contract verifies all accepted combinations on a compliant member and refuses zero cases_per_combination fail-closed.
 /// // Arrange: a minimal compliant Linux IPlatformPathsPort wired into PlatformPathsContractRunnerDeps, valid 1-case params, and invalid 0-case params.
 /// // Act: poll run_platform_paths_producer_contract for both valid and invalid params.

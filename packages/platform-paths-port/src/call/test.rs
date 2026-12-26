@@ -49,7 +49,7 @@ use super::{
     run_platform_paths_producer_contract,
 };
 
-/// Covers: SI-03, SI-05, ST-02, BRANCH-CALL-TYPES-ORDER
+/// Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-CALL-TYPES-ORDER
 /// Contract: EmptyPlatformPathsCallDepsParams, PlatformPathsCallParams, PlatformPathsCallPayload, and PlatformPathsCallDepsError implement deterministic total Ord in declaration field order.
 /// Arrange: equal and single-field-differing instances of EmptyPlatformPathsCallDepsParams, PlatformPathsCallParams, PlatformPathsCallPayload, and PlatformPathsCallDepsError.
 /// Act: compare pairs with Ord::cmp and insert into BTreeSet.
@@ -166,7 +166,7 @@ fn call_types_follow_canonical_declaration_order() {
     assert_send_sync_static::<PlatformPathsCallDepsError>();
 } // call_types_follow_canonical_declaration_order
 
-/// Covers: SI-03, BRANCH-REGISTERED-MEMBER-CONSTRUCT-AND-INSPECT
+/// Covers: SI-03@v2, BRANCH-REGISTERED-MEMBER-CONSTRUCT-AND-INSPECT
 /// Contract: PlatformPathsRegisteredMember::from_validated stores declaration and Arc<dyn IPlatformPathsPort>, projects member/declaration/port/port_arc, and renders metadata-only Debug.
 /// Arrange: a macOS member declaration and an Arc<dyn IPlatformPathsPort> test port without Debug.
 /// Act: construct PlatformPathsRegisteredMember via from_validated and inspect accessors and Debug output.
@@ -210,7 +210,7 @@ fn registered_member_constructs_and_renders_metadata_only_debug() {
     assert!(debug_text.contains("Macos"));
 } // registered_member_constructs_and_renders_metadata_only_debug
 
-/// Covers: SI-03, BRANCH-CALL-DEPS-INFALLIBLE-WIRING, BRANCH-CALL-DEPS-TRY-NEW-VALID
+/// Covers: SI-03@v2, BRANCH-CALL-DEPS-INFALLIBLE-WIRING, BRANCH-CALL-DEPS-TRY-NEW-VALID
 /// Contract: PlatformPathsCallDeps supports infallible from_empty/from_single_member/with_registered_member and fallible try_new over valid aligned maps with ordered accessors and metadata-only Debug.
 /// Arrange: Linux and Windows PlatformPathsRegisteredMember values and an aligned BTreeMap.
 /// Act: construct PlatformPathsCallDeps via from_empty, from_single_member, with_registered_member, and try_new, and inspect accessors and Debug output.
@@ -313,7 +313,7 @@ fn call_deps_infallible_wiring_and_try_new_valid_preserve_alignment()
     Ok(())
 } // call_deps_infallible_wiring_and_try_new_valid_preserve_alignment
 
-/// Covers: SI-03, BRANCH-CALL-DEPS-TRY-NEW-KEY-MISMATCH
+/// Covers: SI-03@v2, BRANCH-CALL-DEPS-TRY-NEW-KEY-MISMATCH
 /// Contract: PlatformPathsCallDeps::try_new refuses misaligned map keys in ascending BTreeMap key order, formatting canonical identifier names in Display with None Error::source.
 /// Arrange: a BTreeMap with two misaligned entries keyed at Linux (declaring Windows) and Macos (declaring Linux).
 /// Act: invoke PlatformPathsCallDeps::try_new and inspect Display and Error::source on the returned error.
@@ -381,7 +381,7 @@ fn call_deps_try_new_refuses_lowest_ordered_key_mismatch() {
     assert!(err.source().is_none());
 } // call_deps_try_new_refuses_lowest_ordered_key_mismatch
 
-/// Covers: SI-03, SI-05, ST-02, BRANCH-CALL-PARAMS-AND-PAYLOAD-PROJECTION
+/// Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-CALL-PARAMS-AND-PAYLOAD-PROJECTION
 /// Contract: PlatformPathsCallParams::to_port_params and PlatformPathsCallPayload helpers project exact port params, execution scope, discovery input, input forms, and owned port payload.
 /// Arrange: a PlatformPathsCallParams and PlatformPathsCallPayload carrying SagaFinalizer execution scope and Fresh discovery input.
 /// Act: invoke to_port_params, execution_scope_kind, input, input_forms, and into_port_payload.
@@ -422,7 +422,7 @@ fn call_params_and_payload_project_port_inputs() {
     assert_eq!(port_payload.input(), &discovery_input);
 } // call_params_and_payload_project_port_inputs
 
-/// Covers: SI-03, SI-05, ST-02
+/// Covers: SI-03@v2, SI-05@v2, ST-02@v2
 /// Contract: production function aliases bind both production entrypoints and test-support function mocks with matching signatures, and builders produce valid instances.
 /// Arrange: function pointers typed as PlatformPathsCallFn, PlatformPathsProducerContractFn, and PlatformPathsConsumerContractFn plus default builders.
 /// Act: poll mock_call_platform_paths, mock_run_platform_paths_producer_contract, and mock_run_platform_paths_consumer_contract.

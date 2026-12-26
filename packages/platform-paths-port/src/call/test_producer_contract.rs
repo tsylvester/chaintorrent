@@ -35,7 +35,7 @@ use super::{
     run_platform_paths_producer_contract,
 };
 
-/// Covers: SI-03, SI-05, ST-02, BRANCH-CONTRACT-STAGE-ORDER-SPELLING-AND-VIOLATION-DISPLAY
+/// Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-CONTRACT-STAGE-ORDER-SPELLING-AND-VIOLATION-DISPLAY
 /// Contract: PlatformPathsContractCheckStage ranks in strictly ascending ALL order with distinct snake-case spellings and fail-closed try_from_name/TryFrom<&str>, ordered contract records compare canonically, and PlatformPathsContractViolation formats secret-free Display with exact Error::source chaining.
 /// Arrange: all 7 stages, ordered contract params and reports, and all 15 PlatformPathsContractViolation variants.
 /// Act: inspect ALL order, BTreeSet order, name(), try_from_name, TryFrom<&str>, Ord on contract records, and Display + Error::source on every violation variant.
@@ -238,7 +238,7 @@ fn contract_stage_ordering_spelling_and_violation_display_source() {
     assert_send_sync_static::<PlatformPathsContractViolation>();
 } // contract_stage_ordering_spelling_and_violation_display_source
 
-/// Covers: SI-03, SI-05, ST-02, BRANCH-PRODUCER-CONTRACT-INVALID-RUNNER-INPUTS
+/// Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-PRODUCER-CONTRACT-INVALID-RUNNER-INPUTS
 /// Contract: run_platform_paths_producer_contract refuses zero or oversized cases_per_combination and empty digest_key before invoking the port.
 /// Arrange: a call-counting compliant port and three invalid runner inputs (cases=0, cases=MAX+1, empty digest_key).
 /// Act: run run_platform_paths_producer_contract on each invalid input.
@@ -312,7 +312,7 @@ fn producer_contract_refuses_invalid_runner_inputs() -> Result<(), &'static str>
     Ok(())
 } // producer_contract_refuses_invalid_runner_inputs
 
-/// Covers: SI-03, SI-05, ST-02, BRANCH-PRODUCER-CONTRACT-DETECTS-NON-COMPLIANT-PRODUCER
+/// Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-PRODUCER-CONTRACT-DETECTS-NON-COMPLIANT-PRODUCER
 /// Contract: run_platform_paths_producer_contract detects refused accepted calls, mismatched emitted output_forms directly from IPlatformPathsPort::discover, and digest/fingerprint failures.
 /// Arrange: faulty ports refusing accepted calls, emitting mismatched output_forms, plus a compliant port given an oversized KMAC256 digest key.
 /// Act: invoke run_platform_paths_producer_contract against each defective setup.
@@ -427,7 +427,7 @@ fn producer_contract_detects_non_compliant_producers() -> Result<(), &'static st
     Ok(())
 } // producer_contract_detects_non_compliant_producers
 
-/// Covers: SI-03, SI-05, ST-02, BRANCH-PRODUCER-CONTRACT-VERIFIES-ALL-ACCEPTED-COMBINATIONS
+/// Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-PRODUCER-CONTRACT-VERIFIES-ALL-ACCEPTED-COMBINATIONS
 /// Contract: run_platform_paths_producer_contract replays persisted regressions and verifies every accepted combination across lower, interior, and upper path-byte limits.
 /// Arrange: a compliant Windows member declaration supporting both principal forms, both architectures, both permission scopes, and two execution scopes with max_supported_path_bytes = 512.
 /// Act: invoke run_platform_paths_producer_contract with cases_per_combination = 2.

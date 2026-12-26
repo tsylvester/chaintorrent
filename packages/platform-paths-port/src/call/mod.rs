@@ -166,7 +166,6 @@ mod interface_contract;
 mod mock;
 #[cfg(any(test, feature = "test-support"))]
 mod producer_contract;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -180,13 +179,9 @@ mod test_harness;
 #[cfg(test)]
 mod test_producer_contract;
 
-use std::time::Instant;
-
-use tracing::Instrument;
-
 use crate::acceptance::{
     PlatformPathsAcceptanceDeps, PlatformPathsAcceptanceParams, PlatformPathsAcceptancePayload,
-    accept_platform_paths,
+    PlatformPathsCompositionRefusal, accept_platform_paths,
 };
 use crate::error::{
     NonReplayPlatformPathsRefusalDetail, PlatformPathsError, PlatformPathsFailedCapability,
@@ -239,16 +234,42 @@ pub use self::mock::{
 #[cfg(any(test, feature = "test-support"))]
 pub use self::producer_contract::run_platform_paths_producer_contract;
 
-use self::telemetry::{
-    build_call_span, classify_composition_refusal, emit_call_error_event, emit_call_ok_event,
-};
+const fn classify_composition_refusal(
+    refusal: PlatformPathsCompositionRefusal,
+) -> (PlatformPathsFailedCapability, PlatformPathsRecoveryAction) {
+    match refusal {
+        PlatformPathsCompositionRefusal::UnadmittedExecutionScope { .. } => (
+            PlatformPathsFailedCapability::ExecutionIdempotencyGuard,
+            PlatformPathsRecoveryAction::InspectExecutionStateWithFreshKey,
+        ),
+        PlatformPathsCompositionRefusal::UnsupportedHolderPrincipalForm { .. }
+        | PlatformPathsCompositionRefusal::UnsupportedPlanPermissionScope { .. }
+        | PlatformPathsCompositionRefusal::UnsupportedHostTargetPermissionScope { .. }
+        | PlatformPathsCompositionRefusal::HostTargetPermissionScopeMismatch { .. } => (
+            PlatformPathsFailedCapability::HolderPrincipalScope,
+            PlatformPathsRecoveryAction::VerifyHolderPrincipalPermissions,
+        ),
+        PlatformPathsCompositionRefusal::PlanPathSyntaxMismatch { .. }
+        | PlatformPathsCompositionRefusal::HostTargetPathSyntaxMismatch { .. }
+        | PlatformPathsCompositionRefusal::UnsupportedPlanArchitecture { .. }
+        | PlatformPathsCompositionRefusal::UnsupportedHostTargetArchitecture { .. }
+        | PlatformPathsCompositionRefusal::HostTargetArchitectureMismatch { .. } => (
+            PlatformPathsFailedCapability::AdapterSelectionAndHostDetection,
+            PlatformPathsRecoveryAction::SelectSupportedPlatformMember,
+        ),
+        PlatformPathsCompositionRefusal::PathByteLimitExceedsMemberMaximum { .. } => (
+            PlatformPathsFailedCapability::StoreRootDirectoryLayout,
+            PlatformPathsRecoveryAction::ConfigureDistinctBoundedStoreRoots,
+        ),
+    }
+}
 
-/// Sole production entrypoint into `platform-paths-port` performing pre-decode descriptor acceptance, dynamic [`crate::port::IPlatformPathsPort::discover`] dispatch, and post-call six-root receipt verification inside a direct `tracing` span (`SI-03`, `SI-05`, `ST-02`).
+/// Sole production entrypoint into `platform-paths-port` performing pre-decode descriptor acceptance, dynamic [`crate::port::IPlatformPathsPort::discover`] dispatch, and post-call six-root receipt verification (`SI-03@v2`, `SI-05@v2`, `ST-02@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-03, SI-05, ST-02, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-DISCOVER-SIX-STORE-ROOTS-SUCCESS
+/// // Covers: SI-03@v2, SI-05@v2, ST-02@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2, BRANCH-CALL-DISCOVER-SIX-STORE-ROOTS-SUCCESS@v2
 /// // Contract: call_platform_paths refuses unselected identifiers fail-closed and returns conformant six-root DiscoveredPlatformPaths for registered members.
 /// // Arrange: an empty PlatformPathsCallDeps and a Linux-wired PlatformPathsCallDeps with a unit-struct IPlatformPathsPort.
 /// // Act: poll call_platform_paths on both deps with matching POSIX X86_64 EvmBytes20 inputs.
@@ -445,122 +466,103 @@ pub fn call_platform_paths<'a>(
     params: PlatformPathsCallParams,
     payload: PlatformPathsCallPayload,
 ) -> PlatformPathsCallFuture<'a> {
-    let span = build_call_span(&payload.execution_key, params.identifier);
-    Box::pin(
-        async move {
-            let started_at = Instant::now();
-            let execution_key = payload.execution_key;
-            let input_forms = payload.input_forms();
-            let holder_principal_form = input_forms.holder_principal;
+    Box::pin(async move {
+        let execution_key = payload.execution_key;
+        let input_forms = payload.input_forms();
+        let holder_principal_form = input_forms.holder_principal;
 
-            let Some(registered) = deps.get_member(params.identifier) else {
-                let err = PlatformPathsError::from_pre_effect_refusal_with_recovery(
-                    PreEffectRefusalRecoveryParams {
-                        disposition: PreEffectPlatformPathsDisposition::ValueRefusal,
-                        context: PlatformPathsFailureContext {
-                            execution_key: Some(execution_key),
-                            member: Some(params.identifier),
-                            principal_form: Some(holder_principal_form),
-                            store_root: None,
-                            failed_capability:
-                                PlatformPathsFailedCapability::AdapterSelectionAndHostDetection,
-                            recovery_action:
-                                PlatformPathsRecoveryAction::SelectSupportedPlatformMember,
-                        },
-                        detail: NonReplayPlatformPathsRefusalDetail::UnselectedIdentifier {
-                            identifier: params.identifier,
-                        },
-                        unconsumed_single_use_inputs:
-                            PlatformPathsDiscoveryInput::empty_single_use_recovery(),
-                    },
-                );
-                emit_call_error_event(started_at, &err);
-                return Err(err);
-            };
-
-            let expected_output_forms = match accept_platform_paths(
-                &PlatformPathsAcceptanceDeps {},
-                PlatformPathsAcceptanceParams {
-                    declaration: registered.declaration().clone(),
-                    plan_parameters: params.plan_parameters,
-                },
-                PlatformPathsAcceptancePayload {
-                    execution_scope: payload.execution_scope_kind(),
-                    input_forms,
-                },
-            ) {
-                Ok(forms) => forms,
-                Err(composition_refusal) => {
-                    let (failed_capability, recovery_action) =
-                        classify_composition_refusal(composition_refusal);
-                    let context = PlatformPathsFailureContext {
+        let Some(registered) = deps.get_member(params.identifier) else {
+            return Err(PlatformPathsError::from_pre_effect_refusal_with_recovery(
+                PreEffectRefusalRecoveryParams {
+                    disposition: PreEffectPlatformPathsDisposition::ValueRefusal,
+                    context: PlatformPathsFailureContext {
                         execution_key: Some(execution_key),
                         member: Some(params.identifier),
                         principal_form: Some(holder_principal_form),
                         store_root: None,
-                        failed_capability,
-                        recovery_action,
-                    };
-                    let err = match composition_refusal.failed_slot() {
-                        Some(expected_slot) => {
-                            PlatformPathsError::from_pre_effect_refusal_with_recovery(
-                                PreEffectRefusalRecoveryParams {
-                                    disposition: PreEffectPlatformPathsDisposition::ValueRefusal,
-                                    context,
-                                    detail:
-                                        NonReplayPlatformPathsRefusalDetail::ReceiptFormRefusal {
-                                            expected_slot,
-                                        },
-                                    unconsumed_single_use_inputs:
-                                        PlatformPathsDiscoveryInput::empty_single_use_recovery(),
-                                },
-                            )
-                        }
-                        None => PlatformPathsError::from_pre_effect_member_source_with_recovery(
-                            PreEffectMemberSourceRecoveryParams {
+                        failed_capability:
+                            PlatformPathsFailedCapability::AdapterSelectionAndHostDetection,
+                        recovery_action: PlatformPathsRecoveryAction::SelectSupportedPlatformMember,
+                    },
+                    detail: NonReplayPlatformPathsRefusalDetail::UnselectedIdentifier {
+                        identifier: params.identifier,
+                    },
+                    unconsumed_single_use_inputs:
+                        PlatformPathsDiscoveryInput::empty_single_use_recovery(),
+                },
+            ));
+        };
+
+        let expected_output_forms = match accept_platform_paths(
+            &PlatformPathsAcceptanceDeps {},
+            PlatformPathsAcceptanceParams {
+                declaration: registered.declaration().clone(),
+                plan_parameters: params.plan_parameters,
+            },
+            PlatformPathsAcceptancePayload {
+                execution_scope: payload.execution_scope_kind(),
+                input_forms,
+            },
+        ) {
+            Ok(forms) => forms,
+            Err(composition_refusal) => {
+                let (failed_capability, recovery_action) =
+                    classify_composition_refusal(composition_refusal);
+                let context = PlatformPathsFailureContext {
+                    execution_key: Some(execution_key),
+                    member: Some(params.identifier),
+                    principal_form: Some(holder_principal_form),
+                    store_root: None,
+                    failed_capability,
+                    recovery_action,
+                };
+                let err = match composition_refusal.failed_slot() {
+                    Some(expected_slot) => {
+                        PlatformPathsError::from_pre_effect_refusal_with_recovery(
+                            PreEffectRefusalRecoveryParams {
                                 disposition: PreEffectPlatformPathsDisposition::ValueRefusal,
                                 context,
-                                source: Box::new(composition_refusal),
+                                detail: NonReplayPlatformPathsRefusalDetail::ReceiptFormRefusal {
+                                    expected_slot,
+                                },
                                 unconsumed_single_use_inputs:
                                     PlatformPathsDiscoveryInput::empty_single_use_recovery(),
                             },
-                        ),
-                    };
-                    emit_call_error_event(started_at, &err);
-                    return Err(err);
-                }
-            };
-
-            let discovered_paths = match registered
-                .port()
-                .discover(params.to_port_params(), payload.into_port_payload())
-                .await
-            {
-                Ok(paths) => paths,
-                Err(port_error) => {
-                    emit_call_error_event(started_at, &port_error);
-                    return Err(port_error);
-                }
-            };
-
-            if let Err(product_error) =
-                discovered_paths.decode_receipt(DiscoveredPlatformPathsReceiptParams {
-                    expected_output_forms: expected_output_forms.clone(),
-                })
-            {
-                let err =
-                    product_error.into_platform_paths_error(ProductErrorToFamilyErrorParams {
-                        execution_key: Some(execution_key),
-                        member: Some(params.identifier),
-                        principal_form: Some(holder_principal_form),
-                    });
-                emit_call_error_event(started_at, &err);
+                        )
+                    }
+                    None => PlatformPathsError::from_pre_effect_member_source_with_recovery(
+                        PreEffectMemberSourceRecoveryParams {
+                            disposition: PreEffectPlatformPathsDisposition::ValueRefusal,
+                            context,
+                            source: Box::new(composition_refusal),
+                            unconsumed_single_use_inputs:
+                                PlatformPathsDiscoveryInput::empty_single_use_recovery(),
+                        },
+                    ),
+                };
                 return Err(err);
             }
+        };
 
-            emit_call_ok_event(started_at, &expected_output_forms);
-            Ok(discovered_paths)
+        let discovered_paths = registered
+            .port()
+            .discover(params.to_port_params(), payload.into_port_payload())
+            .await?;
+
+        if let Err(product_error) =
+            discovered_paths.decode_receipt(DiscoveredPlatformPathsReceiptParams {
+                expected_output_forms,
+            })
+        {
+            return Err(
+                product_error.into_platform_paths_error(ProductErrorToFamilyErrorParams {
+                    execution_key: Some(execution_key),
+                    member: Some(params.identifier),
+                    principal_form: Some(holder_principal_form),
+                }),
+            );
         }
-        .instrument(span),
-    )
+
+        Ok(discovered_paths)
+    })
 }
