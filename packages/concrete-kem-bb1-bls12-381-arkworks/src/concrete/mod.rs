@@ -7,7 +7,3 @@
     any(test, feature = "test-support"),
     doc = "Test-support inner port substitute integration: [`entropy_port::port_substitute`]."
 )]
-#![cfg_attr(
-    test,
-    doc = "Test-only instrumentation capture integration: [`telemetry_capture::capture`]."
-)]
