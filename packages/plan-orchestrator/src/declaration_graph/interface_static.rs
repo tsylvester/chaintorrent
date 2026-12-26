@@ -159,7 +159,7 @@ pub struct EmptyStaticMemberDeclarationSetParams {}
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, BRANCH-STATIC-SET-VALID-AND-ACCESSORS
+/// // Covers: IC-05@v2, BRANCH-STATIC-SET-VALID-AND-ACCESSORS
 /// // Contract: StaticMemberDeclarationSet::empty constructs an empty validated static declaration map infallibly and exposes declarations() and get().
 /// // Arrange: EmptyStaticMemberDeclarationSetParams and a Clock member selection.
 /// // Act: construct an empty StaticMemberDeclarationSet and query declarations() and get().

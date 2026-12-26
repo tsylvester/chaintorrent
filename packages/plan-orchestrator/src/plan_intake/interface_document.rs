@@ -21,7 +21,7 @@ use super::interface_selection::AdmittedMemberSelection;
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-09, BRANCH-COMPAT-RELEASE-BINDING-PROJECTIONS
+/// // Covers: IC-09@v2, BRANCH-COMPAT-RELEASE-BINDING-PROJECTIONS
 /// // Contract: PlanCompatibilityReleaseBinding projects exact release_set_form, statement_form, and optional pairing collaborators across pure PQ and pairing-backed variants.
 /// // Arrange: DualStagePurePostQuantumLattice and PostQuantumOnlyHybridDualCombiner bindings.
 /// // Act: inspect release_set_form(), statement_form(), hash_to_scalar(), and target_group_encoding() on both variants.

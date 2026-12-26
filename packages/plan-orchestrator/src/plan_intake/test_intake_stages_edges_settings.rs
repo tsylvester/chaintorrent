@@ -43,7 +43,7 @@ use super::mock::{
 };
 use super::mock_render::render_admitted_plan_document_json_for_test;
 
-/// Covers: XA-01, IC-05, BRANCH-INTAKE-EDGES-SECTION-MALFORMED-OR-DUPLICATE-TARGET, BRANCH-INTAKE-EDGE-ENTRY-MALFORMED
+/// Covers: XA-01@v2, IC-05@v2, BRANCH-INTAKE-EDGES-SECTION-MALFORMED-OR-DUPLICATE-TARGET@v2, BRANCH-INTAKE-EDGE-ENTRY-MALFORMED@v2
 /// Contract: edges section must be a <=512 array of valid 4-key edge objects with unique (to_stage, to_input_slot) targets, refusing malformed collections/duplicates with Edges and malformed entries with EdgeEntry.
 /// Arrange: missing/non-array/over-ceiling/duplicate-target edges and malformed edge entries (non-object, unknown key, invalid StageId, invalid SlotName).
 /// Act: invoke admit_plan_document on every case.
@@ -176,7 +176,7 @@ fn admit_plan_document_enforces_edges_section_entries_and_unique_input_targets()
     }
 } // admit_plan_document_enforces_edges_section_entries_and_unique_input_targets
 
-/// Covers: XA-01, BRANCH-INTAKE-MEMBER-SETTINGS-MALFORMED
+/// Covers: XA-01@v2, BRANCH-INTAKE-MEMBER-SETTINGS-MALFORMED@v2
 /// Contract: optional member_settings enforces object shape, <=128 sections, valid StageId keys, <=64 entries per object, nesting depth <=4, valid StageParameterKey keys, and narrowed scalars/lists only.
 /// Arrange: invalid member_settings documents covering non-object root, >128 sections, invalid StageId key, non-object stage settings, >64 keys, depth 5, invalid key, float, null, nested array, and control-byte text.
 /// Act: invoke admit_plan_document on every document.
@@ -285,7 +285,7 @@ fn admit_plan_document_refuses_malformed_and_over_deep_member_settings() {
     }
 } // admit_plan_document_refuses_malformed_and_over_deep_member_settings
 
-/// Covers: XA-01, IC-05, IC-09, BRANCH-INTAKE-ADMITTED, BRANCH-ADMITTED-PLAN-ACCESSORS
+/// Covers: XA-01@v2, IC-05@v2, IC-09@v2, BRANCH-INTAKE-ADMITTED@v2, BRANCH-ADMITTED-PLAN-ACCESSORS
 /// Contract: admit_plan_document narrows a full v1 plan document (with hybrid compatibility_suite, all scalar variants including negative ints, scalar lists, multi-stage edges, and depth-4 member_settings) into AdmittedPlanDocument whose accessors expose every field accurately.
 /// Arrange: an AdmittedPlanDocument built with hybrid compatibility_suite, two stages with Bool/UnsignedInt/SignedInt/Text/ScalarList parameters, one edge, and depth-4 member_settings, rendered to canonical JSON.
 /// Act: invoke admit_plan_document via AdmitPlanDocumentFn, invoke mock_admit_plan_document via AdmitPlanDocumentFn, and query every accessor on the admitted document.

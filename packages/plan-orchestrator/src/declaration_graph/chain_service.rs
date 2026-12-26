@@ -124,14 +124,6 @@ impl CollectedChainServiceDeclarations {
         params: CollectedChainServiceDeclarationsConstructorParams<'_>,
     ) -> CollectedChainServiceDeclarationsReturn {
         let required_chains = params.acyclic_graph.required_chain_service_members();
-        let span = tracing::info_span!(
-            target: "plan_orchestrator::declaration_graph",
-            "collect_chain_service_declarations",
-            required_chain_count = required_chains.len(),
-            supplied_chain_count = params.declarations.len(),
-        );
-        let _entered = span.enter();
-
         let mut declarations = BTreeMap::new();
         for decl in params.declarations {
             let chain_id = decl.chain_identifier();
@@ -140,21 +132,14 @@ impl CollectedChainServiceDeclarations {
                     .acyclic_graph
                     .attributing_stage_for_member(AdmittedMemberSelection::Chain(chain_id))
                     .cloned();
-                let refusal = ServiceDeclarationRefusal::new(ServiceDeclarationRefusalParams {
-                    family: OrchestratorFamilyIdentifier::Chain,
-                    stage_id,
-                    kind: ServiceDeclarationRefusalKind::DeclarationUnavailable,
-                    source: None,
-                });
-                tracing::warn!(
-                    target: "plan_orchestrator::declaration_graph",
-                    family = refusal.family().name(),
-                    kind = refusal.kind().name(),
-                    recovery_action = refusal.recovery_action().name(),
-                    reason = "duplicate_or_unexpected_chain_declaration",
-                    "chain service declaration collection refused"
-                );
-                return Err(refusal);
+                return Err(ServiceDeclarationRefusal::new(
+                    ServiceDeclarationRefusalParams {
+                        family: OrchestratorFamilyIdentifier::Chain,
+                        stage_id,
+                        kind: ServiceDeclarationRefusalKind::DeclarationUnavailable,
+                        source: None,
+                    },
+                ));
             }
             declarations.insert(chain_id, decl);
         }
@@ -165,30 +150,17 @@ impl CollectedChainServiceDeclarations {
                     .acyclic_graph
                     .attributing_stage_for_member(AdmittedMemberSelection::Chain(*required_chain))
                     .cloned();
-                let refusal = ServiceDeclarationRefusal::new(ServiceDeclarationRefusalParams {
-                    family: OrchestratorFamilyIdentifier::Chain,
-                    stage_id,
-                    kind: ServiceDeclarationRefusalKind::MissingServiceDeclaration,
-                    source: None,
-                });
-                tracing::warn!(
-                    target: "plan_orchestrator::declaration_graph",
-                    family = refusal.family().name(),
-                    kind = refusal.kind().name(),
-                    recovery_action = refusal.recovery_action().name(),
-                    reason = "missing_required_chain_declaration",
-                    "chain service declaration collection refused"
-                );
-                return Err(refusal);
+                return Err(ServiceDeclarationRefusal::new(
+                    ServiceDeclarationRefusalParams {
+                        family: OrchestratorFamilyIdentifier::Chain,
+                        stage_id,
+                        kind: ServiceDeclarationRefusalKind::MissingServiceDeclaration,
+                        source: None,
+                    },
+                ));
             }
         }
 
-        tracing::info!(
-            target: "plan_orchestrator::declaration_graph",
-            collected_chain_count = declarations.len(),
-            required_chain_count = required_chains.len(),
-            "chain service declarations collected"
-        );
         Ok(Self { declarations })
     }
 

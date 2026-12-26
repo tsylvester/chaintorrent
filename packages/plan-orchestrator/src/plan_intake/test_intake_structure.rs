@@ -19,7 +19,7 @@ use super::mock::{
     build_admit_plan_document_payload, build_plan_document_byte_ceiling,
 };
 
-/// Covers: XA-01, BRANCH-INTAKE-BYTE-CEILING-EXCEEDED
+/// Covers: XA-01@v2, BRANCH-INTAKE-BYTE-CEILING-EXCEEDED@v2
 /// Contract: raw document slices exceeding params.byte_ceiling fail pre-parse ahead of JSON parsing with DocumentByteCeilingExceeded carrying exact actual and max byte lengths.
 /// Arrange: Minimum byte ceiling (64 B) and a 65-byte invalid-JSON buffer that would fail syntax if parsed.
 /// Act: invoke admit_plan_document.
@@ -60,7 +60,7 @@ fn admit_plan_document_refuses_oversized_payload_ahead_of_json_parse() {
     );
 } // admit_plan_document_refuses_oversized_payload_ahead_of_json_parse
 
-/// Covers: XA-01, BRANCH-INTAKE-JSON-SYNTAX-INVALID
+/// Covers: XA-01@v2, BRANCH-INTAKE-JSON-SYNTAX-INVALID@v2
 /// Contract: bounded invalid UTF-8 or malformed JSON syntax fails with JsonSyntax carrying one-based line and column numbers.
 /// Arrange: one invalid UTF-8 slice and one multi-line truncated JSON slice.
 /// Act: invoke admit_plan_document on both slices.
@@ -117,7 +117,7 @@ fn admit_plan_document_refuses_invalid_utf8_and_malformed_json_syntax() {
     }
 } // admit_plan_document_refuses_invalid_utf8_and_malformed_json_syntax
 
-/// Covers: XA-01, BRANCH-INTAKE-DUPLICATE-JSON-KEY
+/// Covers: XA-01@v2, BRANCH-INTAKE-DUPLICATE-JSON-KEY@v2
 /// Contract: duplicate JSON object keys (including Unicode-escaped equivalent keys) in any object fail closed with MalformedStructure attributed to the offending ConfigurationSectionKind and stage_id: None.
 /// Arrange: valid-syntax JSON documents containing duplicate keys at root, stage entry, stage parameters, edge entry, and member settings (including \uXXXX escapes).
 /// Act: invoke admit_plan_document on every duplicate-key case.
@@ -184,7 +184,7 @@ fn admit_plan_document_refuses_duplicate_json_keys_including_unicode_escapes() {
     }
 } // admit_plan_document_refuses_duplicate_json_keys_including_unicode_escapes
 
-/// Covers: XA-01, IC-05, BRANCH-INTAKE-ROOT-OBJECT-OR-PLAN-NAME-MALFORMED
+/// Covers: XA-01@v2, IC-05@v2, BRANCH-INTAKE-ROOT-OBJECT-OR-PLAN-NAME-MALFORMED@v2
 /// Contract: non-object roots, unknown top-level keys, missing plan_name, non-string plan_name, and invalid PlanName spellings fail with MalformedStructure { section: RootObject, stage_id: None }.
 /// Arrange: five JSON documents each violating one root-object or plan_name rule.
 /// Act: invoke admit_plan_document on all five documents.
@@ -229,7 +229,7 @@ fn admit_plan_document_refuses_malformed_root_object_and_plan_name() {
     }
 } // admit_plan_document_refuses_malformed_root_object_and_plan_name
 
-/// Covers: XA-01, IC-05, BRANCH-INTAKE-MISSING-SCHEMA-VERSION, BRANCH-INTAKE-MALFORMED-SCHEMA-VERSION, BRANCH-INTAKE-UNSUPPORTED-SCHEMA-VERSION
+/// Covers: XA-01@v2, IC-05@v2, BRANCH-INTAKE-MISSING-SCHEMA-VERSION@v2, BRANCH-INTAKE-MALFORMED-SCHEMA-VERSION@v2, BRANCH-INTAKE-UNSUPPORTED-SCHEMA-VERSION@v2
 /// Contract: missing schema_version returns MissingSchemaVersion, non-string schema_version returns MalformedStructure { SchemaVersion, None }, and unknown or caller-unadmitted schema_version returns UnsupportedSchemaVersion { declared_version_byte_length }.
 /// Arrange: documents omitting schema_version, supplying integer schema_version, supplying "v999", and supplying "v1" when admitted_versions is empty.
 /// Act: invoke admit_plan_document on all four cases.
@@ -319,7 +319,7 @@ fn admit_plan_document_enforces_missing_malformed_and_unsupported_schema_version
     );
 } // admit_plan_document_enforces_missing_malformed_and_unsupported_schema_version
 
-/// Covers: IC-09, BRANCH-INTAKE-COMPATIBILITY-SUITE-INVALID
+/// Covers: IC-09@v2, BRANCH-INTAKE-COMPATIBILITY-SUITE-INVALID@v2
 /// Contract: malformed compatibility_suite sections (non-object, unknown key, missing required identifier, bad identifier spelling, pairing collaborators on PurePostQuantumLattice, omitted collaborators on HybridDualCombiner/ClassicalPairingLaunch, or PostQuantumOnly paired with ClassicalPairingLaunch) fail closed with MalformedStructure { section: RootObject, stage_id: None }.
 /// Arrange: seven JSON documents each violating one compatibility_suite invariant.
 /// Act: invoke admit_plan_document on every document.

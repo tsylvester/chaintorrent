@@ -54,7 +54,7 @@ use crate::error::{ConfigurationRefusal, OrchestratorFamilyIdentifier, StageId};
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, BRANCH-MEMBER-SELECTION-FAMILY-AND-NAME, BRANCH-MEMBER-SPELLING-ADMITTED, BRANCH-MEMBER-SPELLING-UNKNOWN
+/// // Covers: IC-05@v2, BRANCH-MEMBER-SELECTION-FAMILY-AND-NAME, BRANCH-MEMBER-SPELLING-ADMITTED, BRANCH-MEMBER-SPELLING-UNKNOWN
 /// // Contract: AdmittedMemberSelection admits canonical upstream member spellings per family, projects family() and member_name(), and refuses unrecognized spellings via ConfigurationRefusal carrying spelling_byte_length.
 /// // Arrange: a StageId ("stage_chain"), OrchestratorFamilyIdentifier::Chain, canonical member "base", and unknown member "missing".
 /// // Act: call try_from_family_and_name for both spellings and inspect family() and member_name() on the admitted selection.

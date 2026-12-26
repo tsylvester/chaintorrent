@@ -33,7 +33,7 @@ use super::mock::{
     build_stage_parameter_key_constructor_params,
 };
 
-/// Covers: XA-01, IC-05, IC-09, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-01@v2, IC-05@v2, IC-09@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: derived Ord ranks PlanDocumentVersion::ALL, PlanDocumentByteCeilingPreset::ALL, AdmittedMemberSelection across all 46 families in OrchestratorFamilyIdentifier::ALL order, and PlanCompatibilityReleaseBinding variants in strictly ascending canonical order matching BTreeSet iteration.
 /// Arrange: PlanDocumentVersion::ALL, PlanDocumentByteCeilingPreset::ALL, all_46_family_member_selections(), and ordered PlanCompatibilityReleaseBinding variants.
 /// Act: compare adjacent pairs and insert every closed set into BTreeSet collections.
@@ -112,7 +112,7 @@ fn closed_sets_rank_in_strictly_ascending_canonical_order() {
     );
 } // closed_sets_rank_in_strictly_ascending_canonical_order
 
-/// Covers: XA-01, IC-05, BRANCH-DOC-VERSION-SPELLING, BRANCH-DOC-VERSION-ADMITTED, BRANCH-DOC-VERSION-UNSUPPORTED
+/// Covers: XA-01@v2, IC-05@v2, BRANCH-DOC-VERSION-SPELLING, BRANCH-DOC-VERSION-ADMITTED, BRANCH-DOC-VERSION-UNSUPPORTED
 /// Contract: PlanDocumentVersion::name maps V1 to "v1", try_from_name admits "v1", and unrecognized spellings return ConfigurationRefusal carrying UnsupportedSchemaVersion with declared_version_byte_length without echoing untrusted text.
 /// Arrange: PlanDocumentVersion::V1 and unrecognized candidate spellings ("", "V1", " v1", "v2_future").
 /// Act: evaluate name() and try_from_name() across all cases.
@@ -154,7 +154,7 @@ fn plan_document_version_admits_v1_and_refuses_unknown_spellings() {
     }
 } // plan_document_version_admits_v1_and_refuses_unknown_spellings
 
-/// Covers: XA-01, BRANCH-BYTE-CEILING-PRESET-PROJECTIONS, BRANCH-BYTE-CEILING-BELOW-MIN, BRANCH-BYTE-CEILING-EXCEEDS-MAX, BRANCH-BYTE-CEILING-VALID, BRANCH-BYTE-CEILING-PRESET-AND-ACCESSORS
+/// Covers: XA-01@v2, BRANCH-BYTE-CEILING-PRESET-PROJECTIONS, BRANCH-BYTE-CEILING-BELOW-MIN, BRANCH-BYTE-CEILING-EXCEEDS-MAX, BRANCH-BYTE-CEILING-VALID, BRANCH-BYTE-CEILING-PRESET-AND-ACCESSORS
 /// Contract: PlanDocumentByteCeilingPreset maps presets to exact names and bounds, PlanDocumentByteCeiling::try_new rejects values below 64 or above 1_048_576 and admits 64..=1_048_576, and from_preset plus accessors yield exact compile-time ceilings.
 /// Arrange: all three presets, below-min (0, 63), above-max (1_048_577), and in-range (64, 262_144, 1_048_576) byte ceilings.
 /// Act: call name(), byte_ceiling(), from_preset(), try_new(), as_non_zero(), and as_usize().
@@ -261,7 +261,7 @@ fn byte_ceiling_presets_and_bounds_enforce_pre_parse_limits() {
     assert_eq!(min_from_preset.as_usize(), MIN_PLAN_DOCUMENT_BYTE_CEILING);
 } // byte_ceiling_presets_and_bounds_enforce_pre_parse_limits
 
-/// Covers: XA-01, IC-05, BRANCH-PLAN-NAME-EMPTY, BRANCH-PLAN-NAME-EXCEEDS-MAX, BRANCH-PLAN-NAME-INVALID-LEADING-BYTE, BRANCH-PLAN-NAME-INVALID-SUBSEQUENT-BYTE, BRANCH-PLAN-NAME-VALID-AND-ACCESSORS
+/// Covers: XA-01@v2, IC-05@v2, BRANCH-PLAN-NAME-EMPTY, BRANCH-PLAN-NAME-EXCEEDS-MAX, BRANCH-PLAN-NAME-INVALID-LEADING-BYTE, BRANCH-PLAN-NAME-INVALID-SUBSEQUENT-BYTE, BRANCH-PLAN-NAME-VALID-AND-ACCESSORS
 /// Contract: PlanName::try_new rejects empty strings, >128-byte strings, non-lowercase-ASCII leading bytes, and invalid subsequent bytes at lowest offending index, while admitting valid bounded lowercase identifiers with matching as_str and Display.
 /// Arrange: valid 128-byte and hyphenated plan names alongside empty, 129-byte, digit-leading, and uppercase-subsequent candidates.
 /// Act: invoke PlanName::try_new on each candidate and inspect as_str() and Display on admitted values.
@@ -334,7 +334,7 @@ fn plan_name_validates_length_and_canonical_ascii_bytes() {
     );
 } // plan_name_validates_length_and_canonical_ascii_bytes
 
-/// Covers: XA-01, IC-05, BRANCH-PARAM-KEY-EMPTY, BRANCH-PARAM-KEY-EXCEEDS-MAX, BRANCH-PARAM-KEY-INVALID-LEADING-BYTE, BRANCH-PARAM-KEY-INVALID-SUBSEQUENT-BYTE, BRANCH-PARAM-KEY-VALID-AND-ACCESSORS
+/// Covers: XA-01@v2, IC-05@v2, BRANCH-PARAM-KEY-EMPTY, BRANCH-PARAM-KEY-EXCEEDS-MAX, BRANCH-PARAM-KEY-INVALID-LEADING-BYTE, BRANCH-PARAM-KEY-INVALID-SUBSEQUENT-BYTE, BRANCH-PARAM-KEY-VALID-AND-ACCESSORS
 /// Contract: StageParameterKey::try_new enforces non-empty <=128-byte snake-case ASCII ([a-z][a-z0-9_]*) rejecting hyphens and uppercase at lowest offending index, while admitted keys expose matching as_str and Display.
 /// Arrange: valid 128-byte and snake-case keys alongside empty, 129-byte, underscore-leading, and hyphen-containing candidates.
 /// Act: invoke StageParameterKey::try_new on each candidate and inspect as_str() and Display.
@@ -408,7 +408,7 @@ fn stage_parameter_key_validates_canonical_snake_case_bounds() {
     );
 } // stage_parameter_key_validates_canonical_snake_case_bounds
 
-/// Covers: XA-01, BRANCH-PLAN-TEXT-EXCEEDS-MAX, BRANCH-PLAN-TEXT-CONTROL-BYTE, BRANCH-PLAN-TEXT-VALID-AND-ACCESSORS
+/// Covers: XA-01@v2, BRANCH-PLAN-TEXT-EXCEEDS-MAX, BRANCH-PLAN-TEXT-CONTROL-BYTE, BRANCH-PLAN-TEXT-VALID-AND-ACCESSORS
 /// Contract: BoundedPlanText::try_new admits empty and <=256-byte control-byte-free UTF-8 text with matching as_str and Display, and refuses >256-byte text or ASCII control bytes (< 0x20 or 0x7F) at lowest offending index.
 /// Arrange: empty string, 256-byte printable UTF-8 text, 257-byte text, newline-containing text, and DEL (0x7F)-containing text.
 /// Act: invoke BoundedPlanText::try_new across all candidates and read as_str() and Display.
@@ -476,7 +476,7 @@ fn bounded_plan_text_validates_length_and_forbids_control_bytes() {
     );
 } // bounded_plan_text_validates_length_and_forbids_control_bytes
 
-/// Covers: XA-01, BRANCH-PRIMITIVE-ERROR-DISPLAY
+/// Covers: XA-01@v2, BRANCH-PRIMITIVE-ERROR-DISPLAY
 /// Contract: every PlanIntakePrimitiveError variant implements Display and std::error::Error with secret-free diagnostics citing numeric lengths, ceilings, indices, or byte values.
 /// Arrange: one instance of all 10 closed PlanIntakePrimitiveError variants.
 /// Act: format each variant via Display and inspect source().

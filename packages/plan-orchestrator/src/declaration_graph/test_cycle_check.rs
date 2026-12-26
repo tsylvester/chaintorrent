@@ -1,4 +1,4 @@
-//! Unit tests proving `check_declaration_graph_cycles`, `AcyclicDeclarationGraph`, and `tracing` instrumentation via `telemetry_capture::capture` for [`super`].
+//! Unit tests proving `check_declaration_graph_cycles` and `AcyclicDeclarationGraph` contracts for [`super`].
 
 #![allow(clippy::expect_used)]
 
@@ -10,14 +10,12 @@ use entropy_port::declaration::EntropyIdentifier;
 use hashing_port::declaration::HashingIdentifier;
 use ingest_port::declaration::IngestIdentifier;
 use signature_port::declaration::SignatureIdentifier;
-use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
 use wallet_port::declaration::WalletIdentifier;
 
 use crate::error::{
     BoundedFamilyCyclePath, CompositionRefusal, OrchestratorFamilyIdentifier,
-    OrchestratorRecoveryAction, SimpleFamilyCycleParams, StageId,
-    StageIdConstructorParamsOverrides, ValidatedFoldCompositionRefusalDetail,
-    ValidatedFoldCompositionRefusalParams, build_stage_id,
+    SimpleFamilyCycleParams, StageId, StageIdConstructorParamsOverrides,
+    ValidatedFoldCompositionRefusalDetail, ValidatedFoldCompositionRefusalParams, build_stage_id,
 };
 use crate::plan_intake::{
     AdmittedMemberSelection, AdmittedPlanDocument, AdmittedPlanDocumentOverrides,
@@ -33,8 +31,6 @@ use super::mock::{
     build_check_declaration_graph_cycles_payload, build_declared_inner_selections,
     mock_check_declaration_graph_cycles,
 };
-
-const DECLARATION_GRAPH_TELEMETRY_TARGET: &str = "plan_orchestrator::declaration_graph";
 
 fn plan_with_stages(entries: Vec<(&str, AdmittedMemberSelection)>) -> AdmittedPlanDocument {
     let mut stages = BTreeMap::new();
@@ -61,11 +57,11 @@ fn stage_id(raw: &str) -> StageId {
     })
 }
 
-/// Covers: IC-05, SI-10, BRANCH-CYCLE-CHECK-SELF-LOOP
-/// Contract: check_declaration_graph_cycles refuses both direct self-loops (M -> M) and distinct same-family loops (M1 -> M2) with CompositionRefusal carrying [F, F] and emits a secret-free WARN event.
-/// Arrange: two admitted plans (one with Hashing -> Hashing self-loop and one with Signature(MlDsa87) -> Signature(Ed25519) same-family loop) and armed telemetry_capture::capture.
-/// Act: invoke check_declaration_graph_cycles on both plans while capture is armed.
-/// Assert: both return Err(CompositionRefusal) matching [Hashing, Hashing] and [Signature, Signature], and capture records INFO spans and WARN refusal events with recovery_action.
+/// Covers: IC-05@v2, SI-10@v2, BRANCH-CYCLE-CHECK-SELF-LOOP@v2
+/// Contract: check_declaration_graph_cycles refuses both direct self-loops (M -> M) and distinct same-family loops (M1 -> M2) with CompositionRefusal carrying [F, F].
+/// Arrange: two admitted plans (one with Hashing -> Hashing self-loop and one with Signature(MlDsa87) -> Signature(Ed25519) same-family loop).
+/// Act: invoke check_declaration_graph_cycles on both plans.
+/// Assert: both return Err(CompositionRefusal) matching [Hashing, Hashing] and [Signature, Signature].
 #[test]
 fn check_declaration_graph_cycles_refuses_direct_and_same_family_self_loops() {
     // Arrange
@@ -118,11 +114,6 @@ fn check_declaration_graph_cycles_refuses_direct_and_same_family_self_loops() {
             },
         });
 
-    let guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-        targets: Some(vec![DECLARATION_GRAPH_TELEMETRY_TARGET.to_owned()]),
-        max_records: Some(16),
-    }));
-
     // Act
     let direct_res = check_declaration_graph_cycles(
         &deps,
@@ -140,24 +131,13 @@ fn check_declaration_graph_cycles_refuses_direct_and_same_family_self_loops() {
             CheckDeclarationGraphCyclesPayloadOverrides::default(),
         ),
     );
-    let captured = guard.finish();
 
     // Assert
     assert_eq!(direct_res, Err(expected_direct));
     assert_eq!(same_family_res, Err(expected_same_family));
-    assert_eq!(captured.spans.len(), 2);
-    assert_eq!(captured.events.len(), 2);
-    for event in &captured.events {
-        assert_eq!(event.level, tracing::Level::WARN);
-        assert_eq!(event.field("cycle_length"), Some("2"));
-        assert_eq!(
-            event.field("recovery_action"),
-            Some(OrchestratorRecoveryAction::ResolveIncompatibleCompositionAndRetry.name())
-        );
-    }
 } // check_declaration_graph_cycles_refuses_direct_and_same_family_self_loops
 
-/// Covers: IC-05, SI-10, BRANCH-CYCLE-CHECK-MULTI-HOP-OR-CROSS-MEMBER-FAMILY-CYCLE
+/// Covers: IC-05@v2, SI-10@v2, BRANCH-CYCLE-CHECK-MULTI-HOP-OR-CROSS-MEMBER-FAMILY-CYCLE@v2
 /// Contract: check_declaration_graph_cycles refuses both direct multi-hop cycles (A -> B -> C -> A) and cross-member same-family cycles traversing an already-completed member (F(m1) -> V -> F(m2)).
 /// Arrange: one 3-hop cycle plan (Wallet -> Signature -> Entropy -> Wallet) and one two-stage plan where stage_a completes V(Wallet) -> Signature(Ed25519) before stage_b visits Signature(MlDsa87) -> V(Wallet).
 /// Act: call check_declaration_graph_cycles on both plans.
@@ -248,13 +228,13 @@ fn check_declaration_graph_cycles_refuses_multi_hop_and_cross_member_family_cycl
     assert_eq!(cross_res, Err(expected_cross));
 } // check_declaration_graph_cycles_refuses_multi_hop_and_cross_member_family_cycles
 
-/// Covers: IC-05, SI-10, BRANCH-CYCLE-CHECK-ACYCLIC-ADMITTED, BRANCH-ACYCLIC-GRAPH-ACCESSORS
-/// Contract: check_declaration_graph_cycles admits acyclic multi-stage DAGs (including two distinct members of one acyclic inner family), drops unreachable edges, attributes each reachable member to the lowest ascending StageId, outputs post-order deepest_first_construction_order, partitions static vs chain members, and emits an INFO admission event.
-/// Arrange: a two-stage plan (stage_a -> Ingest, stage_b -> Chain(Base)) where Ingest selects Hashing + two distinct Signature schemes, Signature(MlDsa87) selects Entropy, an unreachable Clock self-loop sits outside the plan, and telemetry capture is armed.
-/// Act: invoke check_declaration_graph_cycles (also verified against CheckDeclarationGraphCyclesFn and mock_check_declaration_graph_cycles) and inspect all AcyclicDeclarationGraph accessors and captured telemetry.
-/// Assert: returns Ok, unreachable Clock is excluded, deepest_first_construction_order places every callee ahead of its caller without duplicates, attributing_stage_for_member matches lowest StageId, required_static_members and required_chain_service_members partition reachable_members cleanly, and one INFO span + INFO event record exact counts.
+/// Covers: IC-05@v2, SI-10@v2, BRANCH-CYCLE-CHECK-ACYCLIC-ADMITTED@v2, BRANCH-ACYCLIC-GRAPH-ACCESSORS
+/// Contract: check_declaration_graph_cycles admits acyclic multi-stage DAGs (including two distinct members of one acyclic inner family), drops unreachable edges, attributes each reachable member to the lowest ascending StageId, outputs post-order deepest_first_construction_order, and partitions static vs chain members.
+/// Arrange: a two-stage plan (stage_a -> Ingest, stage_b -> Chain(Base)) where Ingest selects Hashing + two distinct Signature schemes, Signature(MlDsa87) selects Entropy, and an unreachable Clock self-loop sits outside the plan.
+/// Act: invoke check_declaration_graph_cycles (also verified against CheckDeclarationGraphCyclesFn and mock_check_declaration_graph_cycles) and inspect all AcyclicDeclarationGraph accessors.
+/// Assert: returns Ok, unreachable Clock is excluded, deepest_first_construction_order places every callee ahead of its caller without duplicates, attributing_stage_for_member matches lowest StageId, and required_static_members and required_chain_service_members partition reachable_members cleanly.
 #[test]
-fn check_declaration_graph_cycles_admits_acyclic_dag_and_emits_telemetry() {
+fn check_declaration_graph_cycles_admits_acyclic_dag() {
     // Arrange
     let fn_ptr: CheckDeclarationGraphCyclesFn = check_declaration_graph_cycles;
     let mock_ptr: CheckDeclarationGraphCyclesFn = mock_check_declaration_graph_cycles;
@@ -286,10 +266,6 @@ fn check_declaration_graph_cycles_admits_acyclic_dag_and_emits_telemetry() {
                 DeclaredInnerSelectionsOverrides { edges: Some(edges) },
             )),
         });
-    let guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-        targets: Some(vec![DECLARATION_GRAPH_TELEMETRY_TARGET.to_owned()]),
-        max_records: Some(16),
-    }));
 
     // Act
     let graph = fn_ptr(
@@ -301,7 +277,6 @@ fn check_declaration_graph_cycles_admits_acyclic_dag_and_emits_telemetry() {
         ),
     )
     .expect("acyclic multi-member graph must admit");
-    let captured = guard.finish();
     let mock_graph = mock_ptr(
         &deps,
         params,
@@ -358,15 +333,4 @@ fn check_declaration_graph_cycles_admits_acyclic_dag_and_emits_telemetry() {
     assert!(pos(sig_ml) < pos(ingest));
     assert!(pos(sig_ed) < pos(ingest));
     assert!(pos(hashing) < pos(ingest));
-
-    assert_eq!(captured.spans.len(), 1);
-    assert_eq!(captured.spans[0].name, "check_declaration_graph_cycles");
-    assert_eq!(captured.spans[0].level, tracing::Level::INFO);
-    assert_eq!(captured.events.len(), 1);
-    assert_eq!(captured.events[0].level, tracing::Level::INFO);
-    assert_eq!(captured.events[0].field("stage_count"), Some("3"));
-    assert_eq!(
-        captured.events[0].field("reachable_member_count"),
-        Some("6")
-    );
-} // check_declaration_graph_cycles_admits_acyclic_dag_and_emits_telemetry
+} // check_declaration_graph_cycles_admits_acyclic_dag

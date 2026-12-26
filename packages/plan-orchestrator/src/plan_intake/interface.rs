@@ -113,7 +113,7 @@ pub enum PlanIntakePrimitiveError {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, IC-05, BRANCH-DOC-VERSION-SPELLING, BRANCH-DOC-VERSION-ADMITTED, BRANCH-DOC-VERSION-UNSUPPORTED
+/// // Covers: XA-01@v2, IC-05@v2, BRANCH-DOC-VERSION-SPELLING, BRANCH-DOC-VERSION-ADMITTED, BRANCH-DOC-VERSION-UNSUPPORTED
 /// // Contract: PlanDocumentVersion maps V1 to "v1", admits "v1" via try_from_name, and refuses unknown versions via ConfigurationRefusal carrying declared_version_byte_length.
 /// // Arrange: PlanDocumentVersion::V1 and an unrecognized schema version spelling "v99".
 /// // Act: inspect name(), call try_from_name("v1"), and call try_from_name("v99").
@@ -183,7 +183,7 @@ pub struct PlanDocumentByteCeilingPresetParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, BRANCH-BYTE-CEILING-VALID, BRANCH-BYTE-CEILING-PRESET-AND-ACCESSORS, BRANCH-BYTE-CEILING-PRESET-PROJECTIONS
+/// // Covers: XA-01@v2, BRANCH-BYTE-CEILING-VALID, BRANCH-BYTE-CEILING-PRESET-AND-ACCESSORS, BRANCH-BYTE-CEILING-PRESET-PROJECTIONS
 /// // Contract: PlanDocumentByteCeiling admits in-range byte ceilings, maps presets infallibly, and exposes exact NonZeroUsize and usize accessors.
 /// // Arrange: Standard preset params and explicit 1024-byte ceiling params.
 /// // Act: construct via from_preset and try_new and inspect as_usize() and as_non_zero().
@@ -229,7 +229,7 @@ pub struct PlanNameConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, IC-05, BRANCH-PLAN-NAME-VALID-AND-ACCESSORS
+/// // Covers: XA-01@v2, IC-05@v2, BRANCH-PLAN-NAME-VALID-AND-ACCESSORS
 /// // Contract: PlanName::try_new admits valid bounded lowercase plan identifiers and exposes identical as_str and Display output.
 /// // Arrange: PlanNameConstructorParams with "self_host-plan-01".
 /// // Act: construct PlanName via try_new and read as_str() and to_string().

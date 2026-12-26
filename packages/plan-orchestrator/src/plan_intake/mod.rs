@@ -277,7 +277,7 @@ pub use self::mock_render::render_admitted_plan_document_json_for_test;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, IC-05, BRANCH-INTAKE-ADMITTED, BRANCH-ADMITTED-PLAN-ACCESSORS
+/// // Covers: XA-01@v2, IC-05@v2, BRANCH-INTAKE-ADMITTED@v2, BRANCH-ADMITTED-PLAN-ACCESSORS
 /// // Contract: admit_plan_document narrows a canonical v1 JSON plan document into AdmittedPlanDocument exposing validated accessors.
 /// // Arrange: AdmitPlanDocumentDeps, Standard byte ceiling with {V1}, and a minimal valid v1 JSON plan selecting chain::base.
 /// // Act: invoke admit_plan_document and inspect admitted_byte_length(), schema_version(), plan_name(), stages(), and edges().
@@ -323,33 +323,5 @@ pub fn admit_plan_document(
     params: AdmitPlanDocumentParams,
     payload: AdmitPlanDocumentPayload<'_>,
 ) -> AdmitPlanDocumentReturn {
-    let span = tracing::info_span!(
-        target: "plan_orchestrator::plan_intake",
-        "admit_plan_document",
-        byte_ceiling = params.byte_ceiling.as_usize(),
-        raw_byte_length = payload.raw_document_bytes.len(),
-        admitted_version_count = params.admitted_versions.len(),
-    );
-    let _entered = span.enter();
-
-    match intake::admit_plan_document_inner(params, payload) {
-        Ok(document) => {
-            tracing::info!(
-                target: "plan_orchestrator::plan_intake",
-                admitted_byte_length = document.admitted_byte_length().actual_byte_length(),
-                byte_ceiling = document.admitted_byte_length().max_byte_length(),
-                schema_version = document.schema_version().name(),
-                stage_count = document.stages().len(),
-                edge_count = document.edges().len(),
-                member_settings_count = document.member_settings().len(),
-                has_compatibility_suite = document.compatibility_suite().is_some(),
-                "plan document admitted"
-            );
-            Ok(document)
-        }
-        Err(refusal) => {
-            intake::emit_intake_refusal_event(&refusal);
-            Err(refusal)
-        }
-    }
+    intake::admit_plan_document_inner(params, payload)
 }

@@ -46,7 +46,7 @@ use super::mock::{
 };
 use super::mock_fixtures::build_static_member_declaration_for_selection;
 
-/// Covers: IC-05, BRANCH-CLOSED-SET-ORDER, BRANCH-DECLARATION-ORIGIN-SPELLING
+/// Covers: IC-05@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-DECLARATION-ORIGIN-SPELLING
 /// Contract: DeclarationOriginKind::ALL ranks StaticPackage ahead of PreFoldServiceRead in strictly ascending Ord order matching BTreeSet iteration and canonical lowercase snake-case spellings.
 /// Arrange: DeclarationOriginKind::ALL and a BTreeSet populated in reverse order.
 /// Act: compare adjacent ALL pairs, collect into a BTreeSet, and read name() for each variant.
@@ -79,7 +79,7 @@ fn declaration_origin_kind_ordering_and_spellings_match_all() {
     assert_eq!(MAX_COLLECTED_CHAIN_DECLARATIONS, 2);
 } // declaration_origin_kind_ordering_and_spellings_match_all
 
-/// Covers: IC-05, BRANCH-DECLARATION-ORIGIN-FOR-CHAIN, BRANCH-DECLARATION-ORIGIN-FOR-STATIC
+/// Covers: IC-05@v2, BRANCH-DECLARATION-ORIGIN-FOR-CHAIN, BRANCH-DECLARATION-ORIGIN-FOR-STATIC
 /// Contract: DeclarationOriginKind::for_family maps OrchestratorFamilyIdentifier::Chain to PreFoldServiceRead and all 45 other OrchestratorFamilyIdentifier variants to StaticPackage.
 /// Arrange: all 46 variants in OrchestratorFamilyIdentifier::ALL.
 /// Act: invoke DeclarationOriginKind::for_family across every OrchestratorFamilyIdentifier variant.
@@ -111,7 +111,7 @@ fn declaration_origin_kind_for_family_classifies_all_46_families() {
     assert_eq!(static_count, 45);
 } // declaration_origin_kind_for_family_classifies_all_46_families
 
-/// Covers: IC-05, BRANCH-PRIMITIVE-ERROR-DISPLAY, BRANCH-PRIMITIVE-ERROR-SOURCE-DELEGATE, BRANCH-PRIMITIVE-ERROR-SOURCE-LOCAL
+/// Covers: IC-05@v2, BRANCH-PRIMITIVE-ERROR-DISPLAY, BRANCH-PRIMITIVE-ERROR-SOURCE-DELEGATE, BRANCH-PRIMITIVE-ERROR-SOURCE-LOCAL
 /// Contract: DeclarationGraphPrimitiveError formats secret-free Display text across all four variants, delegates Error::source on ChainFormsDeclaration and PaymentDeclaration, and returns None on local bounds and duplicate variants.
 /// Arrange: one instance of each of the four DeclarationGraphPrimitiveError variants built using real upstream ChainFormsDeclaration::validate and PaymentMemberDeclaration::validate errors.
 /// Act: format each variant via Display and query std::error::Error::source on each variant.
@@ -176,7 +176,7 @@ fn primitive_error_display_and_source_cover_all_four_variants() {
     );
 } // primitive_error_display_and_source_cover_all_four_variants
 
-/// Covers: IC-05, BRANCH-INNER-SELECTIONS-EXCEEDS-MAX
+/// Covers: IC-05@v2, BRANCH-INNER-SELECTIONS-EXCEEDS-MAX
 /// Contract: DeclaredInnerSelections::try_new refuses any outer member whose inner-selection target set cardinality exceeds MAX_INNER_SELECTIONS_PER_MEMBER (64) in ascending BTreeMap order.
 /// Arrange: an outer member selection paired with 65 distinct AdmittedMemberSelection targets drawn from all_46_family_member_selections().
 /// Act: invoke DeclaredInnerSelections::try_new on the oversized map.
@@ -215,7 +215,7 @@ fn declared_inner_selections_refuses_fan_out_above_maximum() {
     );
 } // declared_inner_selections_refuses_fan_out_above_maximum
 
-/// Covers: IC-05, BRANCH-INNER-SELECTIONS-VALID-AND-ACCESSORS
+/// Covers: IC-05@v2, BRANCH-INNER-SELECTIONS-VALID-AND-ACCESSORS
 /// Contract: DeclaredInnerSelections::try_new admits target sets up to MAX_INNER_SELECTIONS_PER_MEMBER (64), empty constructs an empty map infallibly, and edges/inner_selections_for return shared references.
 /// Arrange: an exact-ceiling 64-target inner-selection map and an EmptyDeclaredInnerSelectionsParams value.
 /// Act: call DeclaredInnerSelections::try_new, DeclaredInnerSelections::empty, edges(), and inner_selections_for().
@@ -430,7 +430,7 @@ fn expected_default_inners(
     Some(slice.iter().copied().collect())
 }
 
-/// Covers: IC-05, BRANCH-STATIC-DECL-FAMILY-AND-SELECTION, BRANCH-STATIC-DECL-INTRINSIC-INNER-FAMILIES
+/// Covers: IC-05@v2, BRANCH-STATIC-DECL-FAMILY-AND-SELECTION, BRANCH-STATIC-DECL-INTRINSIC-INNER-FAMILIES
 /// Contract: StaticMemberDeclaration projects exact family() and selection() across all 45 static families and every member in all_46_family_member_selections(), and intrinsic_inner_families() maps all 19 inner-selecting static families (including conditional Discovery, Signature, and Storage modes plus full ClaimStage and SeedHost inner sets) and returns empty sets on all 26 leaf families.
 /// Arrange: every selection from all_46_family_member_selections(), plus explicit Discovery (Dht vs SeederMap), Signature (None vs RandomSource), Storage (None vs ScopedFilesystem), full ClaimStage, and full SeedHost declarations.
 /// Act: build StaticMemberDeclaration instances and read family(), selection(), and intrinsic_inner_families() across all selections and explicit variants.

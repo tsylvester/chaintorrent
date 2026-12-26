@@ -1,4 +1,4 @@
-//! Unit tests proving `MemberDeclarationRef` and `DeclarationCollectionEnvelope` assembly, intrinsic-inner coverage, cycle refusal, and `tracing` instrumentation for [`super`].
+//! Unit tests proving `MemberDeclarationRef` and `DeclarationCollectionEnvelope` assembly, intrinsic-inner coverage, and cycle refusal for [`super`].
 
 #![allow(clippy::expect_used)]
 
@@ -13,14 +13,12 @@ use signature_port::declaration::{
     SignatureCollaboratorSet, SignatureIdentifier, SignatureMemberDeclarationParamsOverrides,
     build_signature_member_declaration,
 };
-use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
 use wallet_port::declaration::WalletIdentifier;
 
 use crate::error::{
     BoundedFamilyCyclePath, CompositionRefusal, OrchestratorFamilyIdentifier,
-    OrchestratorRecoveryAction, SimpleFamilyCycleParams, StageId,
-    StageIdConstructorParamsOverrides, ValidatedFoldCompositionRefusalDetail,
-    ValidatedFoldCompositionRefusalParams, build_stage_id,
+    SimpleFamilyCycleParams, StageId, StageIdConstructorParamsOverrides,
+    ValidatedFoldCompositionRefusalDetail, ValidatedFoldCompositionRefusalParams, build_stage_id,
 };
 use crate::plan_intake::{
     AdmittedMemberSelection, AdmittedPlanDocument, AdmittedPlanDocumentOverrides,
@@ -51,8 +49,6 @@ use super::mock_fixtures::{
     build_static_member_declaration_for_selection,
 };
 
-const DECLARATION_GRAPH_TELEMETRY_TARGET: &str = "plan_orchestrator::declaration_graph";
-
 fn stage_id(raw: &str) -> StageId {
     build_stage_id(StageIdConstructorParamsOverrides {
         raw: Some(raw.to_owned()),
@@ -76,7 +72,7 @@ fn plan_with_stages(entries: Vec<(&str, AdmittedMemberSelection)>) -> AdmittedPl
     })
 }
 
-/// Covers: IC-05, BRANCH-MEMBER-DECL-REF-PROJECTIONS
+/// Covers: IC-05@v2, BRANCH-MEMBER-DECL-REF-PROJECTIONS
 /// Contract: MemberDeclarationRef projects selection, family, intrinsic_inner_families, as_static, and as_chain_service across both Static and ChainServiceRead arms.
 /// Arrange: one StaticMemberDeclaration (Wallet) and one CollectedChainServiceDeclaration (Base).
 /// Act: wrap each in MemberDeclarationRef and invoke selection(), family(), intrinsic_inner_families(), as_static(), and as_chain_service().
@@ -115,11 +111,11 @@ fn member_declaration_ref_projects_static_and_chain_service_variants() {
     assert_eq!(chain_ref.as_chain_service(), Some(&chain_decl));
 } // member_declaration_ref_projects_static_and_chain_service_variants
 
-/// Covers: IC-05, SI-10, BRANCH-ENVELOPE-MISSING-STATIC-OR-CHAIN-DECLARATION
-/// Contract: DeclarationCollectionEnvelope::try_new refuses missing required static declarations or missing required chain service declarations with CompositionRefusal::from_fold_violation(MissingMemberDeclaration) attributed to the lowest ascending StageId and emits secret-free WARN refusal events.
-/// Arrange: an AcyclicDeclarationGraph requiring both Clock (static) and Base (chain), first missing Clock from static_declarations and second missing Base from chain_service_declarations, under armed telemetry_capture::capture.
+/// Covers: IC-05@v2, SI-10@v2, BRANCH-ENVELOPE-MISSING-STATIC-OR-CHAIN-DECLARATION@v2
+/// Contract: DeclarationCollectionEnvelope::try_new refuses missing required static declarations or missing required chain service declarations with CompositionRefusal::from_fold_violation(MissingMemberDeclaration) attributed to the lowest ascending StageId.
+/// Arrange: an AcyclicDeclarationGraph requiring both Clock (static) and Base (chain), first missing Clock from static_declarations and second missing Base from chain_service_declarations.
 /// Act: invoke DeclarationCollectionEnvelope::try_new on both incomplete inputs.
-/// Assert: first returns Err(MissingMemberDeclaration { stage_id: stage_clock, family: Clock }), second returns Err(MissingMemberDeclaration { stage_id: stage_chain, family: Chain }), and capture records two INFO spans plus two WARN refusal events carrying family, stage_id, reason, and recovery_action.
+/// Assert: first returns Err(MissingMemberDeclaration { stage_id: stage_clock, family: Clock }), second returns Err(MissingMemberDeclaration { stage_id: stage_chain, family: Chain }).
 #[test]
 fn declaration_collection_envelope_refuses_missing_static_or_chain_declarations() {
     // Arrange
@@ -178,11 +174,6 @@ fn declaration_collection_envelope_refuses_missing_static_or_chain_declarations(
             },
         });
 
-    let guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-        targets: Some(vec![DECLARATION_GRAPH_TELEMETRY_TARGET.to_owned()]),
-        max_records: Some(16),
-    }));
-
     // Act
     let missing_static_res = DeclarationCollectionEnvelope::try_new(
         build_declaration_collection_envelope_constructor_params(
@@ -202,48 +193,17 @@ fn declaration_collection_envelope_refuses_missing_static_or_chain_declarations(
             },
         ),
     );
-    let captured = guard.finish();
 
     // Assert
     assert_eq!(missing_static_res, Err(expected_missing_static));
     assert_eq!(missing_chain_res, Err(expected_missing_chain));
-    assert_eq!(captured.spans.len(), 2);
-    assert_eq!(captured.events.len(), 2);
-    assert_eq!(captured.events[0].level, tracing::Level::WARN);
-    assert_eq!(
-        captured.events[0].field("family"),
-        Some(OrchestratorFamilyIdentifier::Clock.name())
-    );
-    assert_eq!(captured.events[0].field("stage_id"), Some("stage_clock"));
-    assert_eq!(
-        captured.events[0].field("reason"),
-        Some("missing_static_member_declaration")
-    );
-    assert_eq!(
-        captured.events[0].field("recovery_action"),
-        Some(OrchestratorRecoveryAction::ResolveIncompatibleCompositionAndRetry.name())
-    );
-    assert_eq!(captured.events[1].level, tracing::Level::WARN);
-    assert_eq!(
-        captured.events[1].field("family"),
-        Some(OrchestratorFamilyIdentifier::Chain.name())
-    );
-    assert_eq!(captured.events[1].field("stage_id"), Some("stage_chain"));
-    assert_eq!(
-        captured.events[1].field("reason"),
-        Some("missing_chain_service_declaration")
-    );
-    assert_eq!(
-        captured.events[1].field("recovery_action"),
-        Some(OrchestratorRecoveryAction::ResolveIncompatibleCompositionAndRetry.name())
-    );
 } // declaration_collection_envelope_refuses_missing_static_or_chain_declarations
 
-/// Covers: IC-05, SI-10, BRANCH-ENVELOPE-UNCOVERED-INTRINSIC-INNER-FAMILY-CYCLE, BRANCH-ENVELOPE-UNCOVERED-INTRINSIC-INNER-FAMILY-MISSING
-/// Contract: DeclarationCollectionEnvelope::try_new refuses uncovered intrinsic inner families with DeclarationGraphCycle when adding member.family() -> inner_family closes a cycle over the reachable family graph, and with MissingMemberDeclaration otherwise, emitting secret-free WARN refusal events.
-/// Arrange: (1) an acyclic graph Signature(Ed25519) -> Wallet where Wallet's intrinsic inner family Signature is uncovered (closing Signature -> Wallet -> Signature), and (2) a standalone Wallet stage where intrinsic inner family Signature is uncovered without closing a cycle, under armed telemetry_capture::capture.
+/// Covers: IC-05@v2, SI-10@v2, BRANCH-ENVELOPE-UNCOVERED-INTRINSIC-INNER-FAMILY-CYCLE@v2, BRANCH-ENVELOPE-UNCOVERED-INTRINSIC-INNER-FAMILY-MISSING@v2
+/// Contract: DeclarationCollectionEnvelope::try_new refuses uncovered intrinsic inner families with DeclarationGraphCycle when adding member.family() -> inner_family closes a cycle over the reachable family graph, and with MissingMemberDeclaration otherwise.
+/// Arrange: (1) an acyclic graph Signature(Ed25519) -> Wallet where Wallet's intrinsic inner family Signature is uncovered (closing Signature -> Wallet -> Signature), and (2) a standalone Wallet stage where intrinsic inner family Signature is uncovered without closing a cycle.
 /// Act: call DeclarationCollectionEnvelope::try_new on both scenarios.
-/// Assert: scenario (1) returns Err(DeclarationGraphCycle([Signature, Wallet, Signature])), scenario (2) returns Err(MissingMemberDeclaration { stage_id: stage_wallet, family: Signature }), and capture records two INFO spans plus two WARN refusal events carrying reason, family, cycle_length/stage_id, and recovery_action.
+/// Assert: scenario (1) returns Err(DeclarationGraphCycle([Signature, Wallet, Signature])), and scenario (2) returns Err(MissingMemberDeclaration { stage_id: stage_wallet, family: Signature }).
 #[test]
 fn declaration_collection_envelope_refuses_uncovered_intrinsic_cycle_and_missing() {
     // Arrange
@@ -336,62 +296,22 @@ fn declaration_collection_envelope_refuses_uncovered_intrinsic_cycle_and_missing
         },
     );
 
-    let guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-        targets: Some(vec![DECLARATION_GRAPH_TELEMETRY_TARGET.to_owned()]),
-        max_records: Some(16),
-    }));
-
     // Act
     let cycle_res = DeclarationCollectionEnvelope::try_new(cycle_params);
     let missing_res = DeclarationCollectionEnvelope::try_new(missing_params);
-    let captured = guard.finish();
 
     // Assert
     assert_eq!(cycle_res, Err(expected_cycle));
     assert_eq!(missing_res, Err(expected_missing));
-    assert_eq!(captured.spans.len(), 2);
-    assert_eq!(captured.events.len(), 2);
-    assert_eq!(captured.events[0].level, tracing::Level::WARN);
-    assert_eq!(
-        captured.events[0].field("reason"),
-        Some("uncovered_intrinsic_inner_family_cycle")
-    );
-    assert_eq!(
-        captured.events[0].field("family"),
-        Some(OrchestratorFamilyIdentifier::Wallet.name())
-    );
-    assert_eq!(
-        captured.events[0].field("inner_family"),
-        Some(OrchestratorFamilyIdentifier::Signature.name())
-    );
-    assert_eq!(captured.events[0].field("cycle_length"), Some("3"));
-    assert_eq!(
-        captured.events[0].field("recovery_action"),
-        Some(OrchestratorRecoveryAction::ResolveIncompatibleCompositionAndRetry.name())
-    );
-    assert_eq!(captured.events[1].level, tracing::Level::WARN);
-    assert_eq!(
-        captured.events[1].field("reason"),
-        Some("uncovered_intrinsic_inner_family_missing")
-    );
-    assert_eq!(
-        captured.events[1].field("family"),
-        Some(OrchestratorFamilyIdentifier::Signature.name())
-    );
-    assert_eq!(captured.events[1].field("stage_id"), Some("stage_wallet"));
-    assert_eq!(
-        captured.events[1].field("recovery_action"),
-        Some(OrchestratorRecoveryAction::ResolveIncompatibleCompositionAndRetry.name())
-    );
 } // declaration_collection_envelope_refuses_uncovered_intrinsic_cycle_and_missing
 
-/// Covers: IC-05, SI-10, BRANCH-ENVELOPE-VALID-AND-ACCESSORS
-/// Contract: DeclarationCollectionEnvelope::try_new admits complete covered graphs spanning both static and chain declarations, prunes unrequested static declarations, exposes all seven accessors deterministically, and emits an INFO envelope-sealed summary event.
-/// Arrange: a plan selecting Discovery(SeederMap) -> Chain(Base) and Wallet -> Signature(MlDsa87) -> Entropy, supplied with all required static declarations plus one extraneous Clock declaration and matching Base chain declaration, under armed telemetry_capture::capture.
-/// Act: assemble DeclarationCollectionEnvelope::try_new and query every accessor plus captured telemetry.
-/// Assert: returns Ok, extraneous Clock is pruned from static_declarations(), chain_service_declarations() retains Base, declaration_for_member and declaration_for_stage resolve static and chain views, deepest_first_construction_order matches acyclic_graph, and INFO span + INFO event record exact counts.
+/// Covers: IC-05@v2, SI-10@v2, BRANCH-ENVELOPE-VALID-AND-ACCESSORS@v2
+/// Contract: DeclarationCollectionEnvelope::try_new admits complete covered graphs spanning both static and chain declarations, prunes unrequested static declarations, and exposes all seven accessors deterministically.
+/// Arrange: a plan selecting Discovery(SeederMap) -> Chain(Base) and Wallet -> Signature(MlDsa87) -> Entropy, supplied with all required static declarations plus one extraneous Clock declaration and matching Base chain declaration.
+/// Act: assemble DeclarationCollectionEnvelope::try_new and query every accessor.
+/// Assert: returns Ok, extraneous Clock is pruned from static_declarations(), chain_service_declarations() retains Base, declaration_for_member and declaration_for_stage resolve static and chain views, and deepest_first_construction_order matches acyclic_graph.
 #[test]
-fn declaration_collection_envelope_seals_required_declarations_and_emits_telemetry() {
+fn declaration_collection_envelope_seals_required_declarations() {
     // Arrange
     let deps = build_check_declaration_graph_cycles_deps(
         CheckDeclarationGraphCyclesDepsOverrides::default(),
@@ -440,11 +360,6 @@ fn declaration_collection_envelope_seals_required_declarations_and_emits_telemet
     )
     .expect("Base chain declaration must admit");
 
-    let guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-        targets: Some(vec![DECLARATION_GRAPH_TELEMETRY_TARGET.to_owned()]),
-        max_records: Some(16),
-    }));
-
     // Act
     let envelope = DeclarationCollectionEnvelope::try_new(
         build_declaration_collection_envelope_constructor_params(
@@ -456,7 +371,6 @@ fn declaration_collection_envelope_seals_required_declarations_and_emits_telemet
         ),
     )
     .expect("complete covered envelope must seal");
-    let captured = guard.finish();
 
     // Assert
     assert_eq!(envelope.acyclic_graph(), &graph);
@@ -494,15 +408,4 @@ fn declaration_collection_envelope_seals_required_declarations_and_emits_telemet
         envelope.deepest_first_construction_order(),
         graph.deepest_first_construction_order()
     );
-    assert_eq!(captured.spans.len(), 1);
-    assert_eq!(captured.events.len(), 1);
-    assert_eq!(captured.events[0].level, tracing::Level::INFO);
-    assert_eq!(
-        captured.events[0].field("static_declaration_count"),
-        Some("4")
-    );
-    assert_eq!(
-        captured.events[0].field("chain_service_declaration_count"),
-        Some("1")
-    );
-} // declaration_collection_envelope_seals_required_declarations_and_emits_telemetry
+} // declaration_collection_envelope_seals_required_declarations

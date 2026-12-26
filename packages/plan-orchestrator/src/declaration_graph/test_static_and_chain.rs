@@ -28,7 +28,6 @@ use payment_port::declaration::{
 };
 use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
 use protocol_products::key_commitment::TlsProfileDescriptorFormDescriptor;
-use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
 
 use crate::error::{
     OrchestratorFamilyIdentifier, OrchestratorRecoveryAction, ServiceDeclarationRefusal,
@@ -61,8 +60,6 @@ use super::mock_fixtures::{
     build_static_member_declaration_for_selection,
 };
 
-const DECLARATION_GRAPH_TELEMETRY_TARGET: &str = "plan_orchestrator::declaration_graph";
-
 fn stage_id(raw: &str) -> StageId {
     build_stage_id(StageIdConstructorParamsOverrides {
         raw: Some(raw.to_owned()),
@@ -86,7 +83,7 @@ fn expected_chain_refusal(
     })
 }
 
-/// Covers: IC-05, BRANCH-STATIC-SET-INVALID-UPSTREAM-DECLARATION, BRANCH-STATIC-SET-DUPLICATE-MEMBER, BRANCH-STATIC-SET-VALID-AND-ACCESSORS
+/// Covers: IC-05@v2, BRANCH-STATIC-SET-INVALID-UPSTREAM-DECLARATION, BRANCH-STATIC-SET-DUPLICATE-MEMBER, BRANCH-STATIC-SET-VALID-AND-ACCESSORS
 /// Contract: StaticMemberDeclarationSet::try_new refuses invalid ChainFormsDeclaration and PaymentMemberDeclaration entries preserving exact upstream errors, refuses duplicate member selections, and indexes valid distinct declarations cleanly alongside infallible empty().
 /// Arrange: an invalid ChainFormsDeclaration, an invalid PaymentMemberDeclaration, two duplicate Clock declarations, and two valid distinct declarations plus EmptyStaticMemberDeclarationSetParams.
 /// Act: invoke StaticMemberDeclarationSet::try_new on each case, empty(), declarations(), and get().
@@ -156,7 +153,7 @@ fn static_member_declaration_set_validates_upstream_deduplicates_and_exposes_acc
     assert_eq!(empty_set.get(clock_sel), None);
 } // static_member_declaration_set_validates_upstream_deduplicates_and_exposes_accessors
 
-/// Covers: IC-05, BRANCH-CHAIN-DECL-IDENTITY-MISMATCH, BRANCH-CHAIN-DECL-VALID-AND-ACCESSORS, BRANCH-CHAIN-DECL-FROM-READ-RESULT-OK
+/// Covers: IC-05@v2, BRANCH-CHAIN-DECL-IDENTITY-MISMATCH, BRANCH-CHAIN-DECL-VALID-AND-ACCESSORS, BRANCH-CHAIN-DECL-FROM-READ-RESULT-OK
 /// Contract: CollectedChainServiceDeclaration::try_new and from_read_result(Ok(_)) refuse mismatched member_declaration or observed_head_reference ChainIdentifier with CapabilityReadFailed and admit matching Base and ChainPq declarations exposing all five const accessors.
 /// Arrange: mismatched declaration/head ReadServiceDeclarationOutput pairs and matching Base and ChainPq read results.
 /// Act: invoke try_new and from_read_result on mismatching and matching outputs and inspect all five accessors.
@@ -245,7 +242,7 @@ fn collected_chain_service_declaration_enforces_identity_and_exposes_accessors()
     );
 } // collected_chain_service_declaration_enforces_identity_and_exposes_accessors
 
-/// Covers: IC-05, BRANCH-CHAIN-DECL-LIFT-REFUSAL
+/// Covers: IC-05@v2, BRANCH-CHAIN-DECL-LIFT-REFUSAL
 /// Contract: CollectedChainServiceDeclaration::lift_chain_refusal and from_read_result(Err(_)) exhaustively map all seven ServiceDeclarationFailureKind variants to the declared ServiceDeclarationRefusalKind and preserve the upstream chain_port::error::ServiceDeclarationRefusal intact for typed reference downcasting.
 /// Arrange: all seven ServiceDeclarationFailureKind cases built through chain_port::error::build_service_declaration_refusal plus one Err ReadServiceDeclarationReturn.
 /// Act: lift each refusal via lift_chain_refusal and lift the read error via from_read_result(Err(_)).
@@ -380,13 +377,13 @@ fn lift_chain_refusal_maps_all_seven_failure_kinds_and_preserves_opaque_source()
     );
 } // lift_chain_refusal_maps_all_seven_failure_kinds_and_preserves_opaque_source
 
-/// Covers: IC-05, BRANCH-CHAIN-SET-DUPLICATE-OR-UNEXPECTED, BRANCH-CHAIN-SET-MISSING-REQUIRED-CHAIN, BRANCH-CHAIN-SET-VALID-AND-ACCESSORS
-/// Contract: CollectedChainServiceDeclarations::try_new enforces exact bijection with acyclic_graph.required_chain_service_members(), refusing duplicates/unrequested chains with DeclarationUnavailable and missing required chains with MissingServiceDeclaration, admitting bijective collections with INFO telemetry alongside infallible empty().
-/// Arrange: an AcyclicDeclarationGraph requiring Base alone, declarations for Base (single, duplicate, empty, and extra ChainPq), and armed telemetry_capture::capture.
+/// Covers: IC-05@v2, BRANCH-CHAIN-SET-DUPLICATE-OR-UNEXPECTED@v2, BRANCH-CHAIN-SET-MISSING-REQUIRED-CHAIN@v2, BRANCH-CHAIN-SET-VALID-AND-ACCESSORS@v2
+/// Contract: CollectedChainServiceDeclarations::try_new enforces exact bijection with acyclic_graph.required_chain_service_members(), refusing duplicates/unrequested chains with DeclarationUnavailable and missing required chains with MissingServiceDeclaration, and admitting bijective collections alongside infallible empty().
+/// Arrange: an AcyclicDeclarationGraph requiring Base alone and declarations for Base (single, duplicate, empty, and extra ChainPq).
 /// Act: call CollectedChainServiceDeclarations::try_new across duplicate, unexpected, missing, and valid cases plus empty(), declarations(), and get().
-/// Assert: duplicate, unexpected, and missing refusals equal their whole expected ServiceDeclarationRefusal values, valid admits Base with exact accessors, empty() is empty, and capture records three WARN refusal events and one INFO admission summary.
+/// Assert: duplicate, unexpected, and missing refusals equal their whole expected ServiceDeclarationRefusal values, valid admits Base with exact accessors, and empty() is empty.
 #[test]
-fn collected_chain_service_declarations_enforces_bijection_and_telemetry() {
+fn collected_chain_service_declarations_enforces_bijection() {
     // Arrange
     let stage_base = stage_id("stage_base");
     let base_sel = AdmittedMemberSelection::Chain(ChainIdentifier::Base);
@@ -399,11 +396,6 @@ fn collected_chain_service_declarations_enforces_bijection_and_telemetry() {
     });
     let base_decl = build_collected_chain_service_declaration_for_chain(ChainIdentifier::Base);
     let pq_decl = build_collected_chain_service_declaration_for_chain(ChainIdentifier::ChainPq);
-
-    let guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-        targets: Some(vec![DECLARATION_GRAPH_TELEMETRY_TARGET.to_owned()]),
-        max_records: Some(32),
-    }));
 
     // Act
     let collect = |decls| {
@@ -422,7 +414,6 @@ fn collected_chain_service_declarations_enforces_bijection_and_telemetry() {
         collect(vec![base_decl.clone(), pq_decl]).expect_err("unrequested ChainPq must fail");
     let missing_err = collect(vec![]).expect_err("missing Base must fail");
     let valid = collect(vec![base_decl.clone()]).expect("exact Base bijection must admit");
-    let captured = guard.finish();
     let empty = CollectedChainServiceDeclarations::empty(
         build_empty_collected_chain_service_declarations_params(
             EmptyCollectedChainServiceDeclarationsParamsOverrides::default(),
@@ -458,10 +449,4 @@ fn collected_chain_service_declarations_enforces_bijection_and_telemetry() {
     assert_eq!(valid.get(ChainIdentifier::Base), Some(&base_decl));
     assert_eq!(valid.get(ChainIdentifier::ChainPq), None);
     assert!(empty.declarations().is_empty());
-    assert_eq!(captured.events.len(), 4);
-    assert_eq!(captured.events[0].level, tracing::Level::WARN);
-    assert_eq!(captured.events[1].level, tracing::Level::WARN);
-    assert_eq!(captured.events[2].level, tracing::Level::WARN);
-    assert_eq!(captured.events[3].level, tracing::Level::INFO);
-    assert_eq!(captured.events[3].field("collected_chain_count"), Some("1"));
-} // collected_chain_service_declarations_enforces_bijection_and_telemetry
+} // collected_chain_service_declarations_enforces_bijection

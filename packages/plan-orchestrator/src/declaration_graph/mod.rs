@@ -301,7 +301,7 @@ pub use self::mock_fixtures::{
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, SI-10, BRANCH-CYCLE-CHECK-ACYCLIC-ADMITTED, BRANCH-ACYCLIC-GRAPH-ACCESSORS
+/// // Covers: IC-05@v2, SI-10@v2, BRANCH-CYCLE-CHECK-ACYCLIC-ADMITTED@v2, BRANCH-ACYCLIC-GRAPH-ACCESSORS
 /// // Contract: check_declaration_graph_cycles admits an acyclic plan graph, records deepest_first_construction_order placing callees ahead of callers, and partitions required static and chain service members.
 /// // Arrange: an admitted v1 plan with one Wallet stage and DeclaredInnerSelections wiring Wallet -> Signature(MlDsa87).
 /// // Act: call check_declaration_graph_cycles and inspect reachable_members(), deepest_first_construction_order(), required_static_members(), and required_chain_service_members().
@@ -363,57 +363,5 @@ pub fn check_declaration_graph_cycles(
     params: CheckDeclarationGraphCyclesParams,
     payload: CheckDeclarationGraphCyclesPayload<'_>,
 ) -> CheckDeclarationGraphCyclesReturn {
-    let plan_name = payload.admitted_plan.plan_name().as_str();
-    let stage_count = payload.admitted_plan.stages().len();
-    let span = tracing::info_span!(
-        target: "plan_orchestrator::declaration_graph",
-        "check_declaration_graph_cycles",
-        plan_name,
-        stage_count,
-        declared_outer_member_count = params.inner_selections.edges().len(),
-    );
-    let _entered = span.enter();
-
-    match cycle_check::check_declaration_graph_cycles_inner(params, payload) {
-        Ok(graph) => {
-            tracing::info!(
-                target: "plan_orchestrator::declaration_graph",
-                plan_name,
-                stage_count,
-                reachable_member_count = graph.reachable_members().len(),
-                required_chain_count = graph.required_chain_service_members().len(),
-                "declaration graph admitted cycle-free"
-            );
-            Ok(graph)
-        }
-        Err(refusal) => {
-            let cycle_length = match refusal.detail() {
-                crate::error::CompositionRefusalDetail::DeclarationGraphCycle { family_cycle } => {
-                    family_cycle.len()
-                }
-                crate::error::CompositionRefusalDetail::PlanDagCycle { .. }
-                | crate::error::CompositionRefusalDetail::MissingStageDependency { .. }
-                | crate::error::CompositionRefusalDetail::MissingMemberDeclaration { .. }
-                | crate::error::CompositionRefusalDetail::FamilyAcceptance { .. }
-                | crate::error::CompositionRefusalDetail::InnerServiceExpectationMismatch {
-                    ..
-                }
-                | crate::error::CompositionRefusalDetail::CompatibilitySuiteMismatch { .. }
-                | crate::error::CompositionRefusalDetail::SingleUseMultipleConsumers { .. }
-                | crate::error::CompositionRefusalDetail::SecretFormMismatch { .. }
-                | crate::error::CompositionRefusalDetail::UnadmittedCrashRepetition { .. }
-                | crate::error::CompositionRefusalDetail::FinalityOrderingViolation { .. }
-                | crate::error::CompositionRefusalDetail::UnwiredCompensableHandler { .. } => 0,
-            };
-            tracing::warn!(
-                target: "plan_orchestrator::declaration_graph",
-                plan_name,
-                stage_count,
-                cycle_length,
-                recovery_action = refusal.recovery_action().name(),
-                "declaration graph cycle refused"
-            );
-            Err(*refusal)
-        }
-    }
+    cycle_check::check_declaration_graph_cycles_inner(params, payload).map_err(|refusal| *refusal)
 }

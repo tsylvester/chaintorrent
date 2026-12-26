@@ -26,7 +26,7 @@ pub const MAX_COLLECTED_CHAIN_DECLARATIONS: usize = 2;
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, BRANCH-CLOSED-SET-ORDER, BRANCH-DECLARATION-ORIGIN-SPELLING, BRANCH-DECLARATION-ORIGIN-FOR-CHAIN, BRANCH-DECLARATION-ORIGIN-FOR-STATIC
+/// // Covers: IC-05@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-DECLARATION-ORIGIN-SPELLING, BRANCH-DECLARATION-ORIGIN-FOR-CHAIN, BRANCH-DECLARATION-ORIGIN-FOR-STATIC
 /// // Contract: DeclarationOriginKind ranks StaticPackage ahead of PreFoldServiceRead, maps canonical spellings, and classifies Chain as PreFoldServiceRead and non-Chain families as StaticPackage.
 /// // Arrange: DeclarationOriginKind::ALL alongside OrchestratorFamilyIdentifier::Chain and Clock.
 /// // Act: inspect ALL ordering, name(), and for_family().
@@ -113,7 +113,7 @@ pub struct EmptyDeclaredInnerSelectionsParams {}
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, BRANCH-INNER-SELECTIONS-VALID-AND-ACCESSORS
+/// // Covers: IC-05@v2, BRANCH-INNER-SELECTIONS-VALID-AND-ACCESSORS
 /// // Contract: DeclaredInnerSelections::try_new admits bounded inner-selection maps, empty constructs an empty table infallibly, and edges/inner_selections_for borrow stored targets.
 /// // Arrange: a single-edge map linking Wallet::Eip1193 to Signature::MlDsa87 and EmptyDeclaredInnerSelectionsParams.
 /// // Act: construct via try_new and empty and query edges() and inner_selections_for().

@@ -1,11 +1,11 @@
-//! `AdmittedPlanDocument` accessors, secret-free `tracing` refusal event emission, and core `admit_plan_document` validation pipeline for [`super`].
+//! `AdmittedPlanDocument` accessors and core `admit_plan_document` validation pipeline for [`super`].
 
 use serde_json::Value;
 
 use crate::error::{
     AdmittedDocumentByteLength, AdmittedDocumentByteLengthParams, ConfigurationRefusal,
-    ConfigurationRefusalDetail, ConfigurationSectionKind, StageId,
-    ValidatedIntakeConfigurationRefusalDetail, ValidatedIntakeConfigurationRefusalParams,
+    ConfigurationSectionKind, StageId, ValidatedIntakeConfigurationRefusalDetail,
+    ValidatedIntakeConfigurationRefusalParams,
 };
 
 use super::interface::{PlanDocumentVersion, PlanName, PlanNameConstructorParams};
@@ -69,113 +69,6 @@ impl AdmittedPlanDocument {
     #[must_use]
     pub fn member_settings_for_stage(&self, stage_id: &StageId) -> Option<&StageSettingsMap> {
         self.member_settings.get(stage_id)
-    }
-}
-
-pub(super) fn emit_intake_refusal_event(refusal: &ConfigurationRefusal) {
-    let recovery_action = refusal.recovery_action().name();
-    match refusal.detail() {
-        ConfigurationRefusalDetail::DocumentByteCeilingExceeded {
-            actual_byte_length,
-            max_byte_length,
-        } => {
-            tracing::warn!(
-                target: "plan_orchestrator::plan_intake",
-                refusal_kind = "document_byte_ceiling_exceeded",
-                setting = "byte_ceiling",
-                actual_byte_length = *actual_byte_length,
-                max_byte_length = *max_byte_length,
-                recovery_action = recovery_action,
-                "plan document byte ceiling reached"
-            );
-        }
-        ConfigurationRefusalDetail::JsonSyntax { line, column } => {
-            tracing::warn!(
-                target: "plan_orchestrator::plan_intake",
-                refusal_kind = "json_syntax",
-                line = *line,
-                column = *column,
-                recovery_action = recovery_action,
-                "plan document json syntax refused"
-            );
-        }
-        ConfigurationRefusalDetail::MissingSchemaVersion => {
-            tracing::warn!(
-                target: "plan_orchestrator::plan_intake",
-                refusal_kind = "missing_schema_version",
-                section = ConfigurationSectionKind::SchemaVersion.name(),
-                recovery_action = recovery_action,
-                "plan document schema_version missing"
-            );
-        }
-        ConfigurationRefusalDetail::UnsupportedSchemaVersion {
-            declared_version_byte_length,
-        } => {
-            tracing::warn!(
-                target: "plan_orchestrator::plan_intake",
-                refusal_kind = "unsupported_schema_version",
-                section = ConfigurationSectionKind::SchemaVersion.name(),
-                declared_version_byte_length = *declared_version_byte_length,
-                recovery_action = recovery_action,
-                "plan document schema_version unsupported"
-            );
-        }
-        ConfigurationRefusalDetail::MalformedStructure { section, .. } => {
-            tracing::warn!(
-                target: "plan_orchestrator::plan_intake",
-                refusal_kind = "malformed_structure",
-                section = section.name(),
-                recovery_action = recovery_action,
-                "plan document structure refused"
-            );
-        }
-        ConfigurationRefusalDetail::DuplicateStage { .. } => {
-            tracing::warn!(
-                target: "plan_orchestrator::plan_intake",
-                refusal_kind = "duplicate_stage",
-                section = ConfigurationSectionKind::StageEntry.name(),
-                recovery_action = recovery_action,
-                "plan document duplicate stage refused"
-            );
-        }
-        ConfigurationRefusalDetail::UnknownFamily {
-            spelling_byte_length,
-            ..
-        } => {
-            tracing::warn!(
-                target: "plan_orchestrator::plan_intake",
-                refusal_kind = "unknown_family",
-                section = ConfigurationSectionKind::StageEntry.name(),
-                spelling_byte_length = *spelling_byte_length,
-                recovery_action = recovery_action,
-                "plan document unknown family refused"
-            );
-        }
-        ConfigurationRefusalDetail::UnknownMember {
-            family,
-            spelling_byte_length,
-            ..
-        } => {
-            tracing::warn!(
-                target: "plan_orchestrator::plan_intake",
-                refusal_kind = "unknown_member",
-                section = ConfigurationSectionKind::StageEntry.name(),
-                family = family.name(),
-                spelling_byte_length = *spelling_byte_length,
-                recovery_action = recovery_action,
-                "plan document unknown member refused"
-            );
-        }
-        ConfigurationRefusalDetail::MemberSettings { family, .. } => {
-            tracing::warn!(
-                target: "plan_orchestrator::plan_intake",
-                refusal_kind = "member_settings",
-                section = ConfigurationSectionKind::MemberSettings.name(),
-                family = family.name(),
-                recovery_action = recovery_action,
-                "plan document member settings refused"
-            );
-        }
     }
 }
 

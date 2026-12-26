@@ -126,14 +126,6 @@ impl DeclarationCollectionEnvelope {
     pub fn try_new(
         params: DeclarationCollectionEnvelopeConstructorParams,
     ) -> DeclarationCollectionEnvelopeReturn {
-        let span = tracing::info_span!(
-            target: "plan_orchestrator::declaration_graph",
-            "assemble_declaration_collection_envelope",
-            reachable_member_count = params.acyclic_graph.reachable_members().len(),
-            stage_count = params.acyclic_graph.selected_stage_members().len(),
-        );
-        let _entered = span.enter();
-
         let mut retained_static = StaticMemberDeclarationMap::new();
         for (&member, stage_id) in &params.acyclic_graph.attributing_stages {
             if DeclarationOriginKind::for_family(member.family())
@@ -144,23 +136,14 @@ impl DeclarationCollectionEnvelope {
             if let Some(static_decl) = params.static_declarations.get(member) {
                 retained_static.insert(member, static_decl.clone());
             } else {
-                let refusal = CompositionRefusal::from_fold_violation(
+                return Err(CompositionRefusal::from_fold_violation(
                     ValidatedFoldCompositionRefusalParams {
                         detail: ValidatedFoldCompositionRefusalDetail::MissingMemberDeclaration {
                             stage_id: stage_id.clone(),
                             family: member.family(),
                         },
                     },
-                );
-                tracing::warn!(
-                    target: "plan_orchestrator::declaration_graph",
-                    family = member.family().name(),
-                    stage_id = stage_id.as_str(),
-                    recovery_action = refusal.recovery_action().name(),
-                    reason = "missing_static_member_declaration",
-                    "declaration collection envelope assembly refused"
-                );
-                return Err(refusal);
+                ));
             }
         }
 
@@ -170,7 +153,7 @@ impl DeclarationCollectionEnvelope {
                 if let Some(chain_decl) = params.chain_service_declarations.get(chain_id) {
                     retained_chain.insert(chain_id, chain_decl.clone());
                 } else {
-                    let refusal = CompositionRefusal::from_fold_violation(
+                    return Err(CompositionRefusal::from_fold_violation(
                         ValidatedFoldCompositionRefusalParams {
                             detail:
                                 ValidatedFoldCompositionRefusalDetail::MissingMemberDeclaration {
@@ -178,16 +161,7 @@ impl DeclarationCollectionEnvelope {
                                     family: OrchestratorFamilyIdentifier::Chain,
                                 },
                         },
-                    );
-                    tracing::warn!(
-                        target: "plan_orchestrator::declaration_graph",
-                        family = OrchestratorFamilyIdentifier::Chain.name(),
-                        stage_id = stage_id.as_str(),
-                        recovery_action = refusal.recovery_action().name(),
-                        reason = "missing_chain_service_declaration",
-                        "declaration collection envelope assembly refused"
-                    );
-                    return Err(refusal);
+                    ));
                 }
             }
         }
@@ -216,27 +190,16 @@ impl DeclarationCollectionEnvelope {
                             member.family(),
                             inner_family,
                         ) {
-                            let cycle_length = family_cycle.as_slice().len();
-                            let refusal = CompositionRefusal::from_fold_violation(
+                            return Err(CompositionRefusal::from_fold_violation(
                                 ValidatedFoldCompositionRefusalParams {
                                     detail:
                                         ValidatedFoldCompositionRefusalDetail::DeclarationGraphCycle {
                                             family_cycle,
                                         },
                                 },
-                            );
-                            tracing::warn!(
-                                target: "plan_orchestrator::declaration_graph",
-                                family = member.family().name(),
-                                inner_family = inner_family.name(),
-                                cycle_length,
-                                recovery_action = refusal.recovery_action().name(),
-                                reason = "uncovered_intrinsic_inner_family_cycle",
-                                "declaration collection envelope assembly refused"
-                            );
-                            return Err(refusal);
+                            ));
                         }
-                        let refusal = CompositionRefusal::from_fold_violation(
+                        return Err(CompositionRefusal::from_fold_violation(
                             ValidatedFoldCompositionRefusalParams {
                                 detail:
                                     ValidatedFoldCompositionRefusalDetail::MissingMemberDeclaration {
@@ -244,28 +207,12 @@ impl DeclarationCollectionEnvelope {
                                         family: inner_family,
                                     },
                             },
-                        );
-                        tracing::warn!(
-                            target: "plan_orchestrator::declaration_graph",
-                            family = inner_family.name(),
-                            stage_id = stage_id.as_str(),
-                            recovery_action = refusal.recovery_action().name(),
-                            reason = "uncovered_intrinsic_inner_family_missing",
-                            "declaration collection envelope assembly refused"
-                        );
-                        return Err(refusal);
+                        ));
                     }
                 }
             }
         }
 
-        tracing::info!(
-            target: "plan_orchestrator::declaration_graph",
-            reachable_member_count = params.acyclic_graph.reachable_members().len(),
-            static_declaration_count = retained_static.len(),
-            chain_service_declaration_count = retained_chain.len(),
-            "declaration collection envelope sealed"
-        );
         Ok(Self {
             acyclic_graph: params.acyclic_graph,
             static_declarations: retained_static,

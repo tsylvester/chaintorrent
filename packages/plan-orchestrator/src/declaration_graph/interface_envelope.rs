@@ -72,7 +72,7 @@ pub struct EmptyCollectedChainServiceDeclarationsParams {}
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, BRANCH-CHAIN-SET-VALID-AND-ACCESSORS
+/// // Covers: IC-05@v2, BRANCH-CHAIN-SET-VALID-AND-ACCESSORS@v2
 /// // Contract: CollectedChainServiceDeclarations::empty constructs an empty validated collection infallibly and exposes declarations() and get().
 /// // Arrange: EmptyCollectedChainServiceDeclarationsParams and ChainIdentifier::Base.
 /// // Act: construct an empty CollectedChainServiceDeclarations and inspect declarations() and get().

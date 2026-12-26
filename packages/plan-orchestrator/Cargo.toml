@@ -111,7 +111,6 @@ sidecar-stage-port = { path = "../sidecar-stage-port" }
 signature-port = { path = "../signature-port" }
 storage-port = { path = "../storage-port" }
 submission-port = { path = "../submission-port" }
-tracing.workspace = true
 transport-port = { path = "../transport-port" }
 wallet-port = { path = "../wallet-port" }
 
@@ -163,6 +162,5 @@ sidecar-stage-port = { path = "../sidecar-stage-port", features = ["test-support
 signature-port = { path = "../signature-port", features = ["test-support"] }
 storage-port = { path = "../storage-port", features = ["test-support"] }
 submission-port = { path = "../submission-port", features = ["test-support"] }
-telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 transport-port = { path = "../transport-port", features = ["test-support"] }
 wallet-port = { path = "../wallet-port", features = ["test-support"] }

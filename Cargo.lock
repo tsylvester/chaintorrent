@@ -2996,8 +2996,6 @@ dependencies = [
  "signature-port",
  "storage-port",
  "submission-port",
- "telemetry-capture",
- "tracing",
  "transport-port",
  "wallet-port",
 ]

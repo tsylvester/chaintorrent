@@ -18,7 +18,7 @@ use super::mock::{
     build_admit_plan_document_params, build_admit_plan_document_payload,
 };
 
-/// Covers: XA-01, IC-05, BRANCH-INTAKE-STAGES-SECTION-MALFORMED, BRANCH-INTAKE-STAGE-ENTRY-MALFORMED, BRANCH-INTAKE-DUPLICATE-STAGE-ID, BRANCH-INTAKE-UNKNOWN-FAMILY, BRANCH-INTAKE-UNKNOWN-MEMBER
+/// Covers: XA-01@v2, IC-05@v2, BRANCH-INTAKE-STAGES-SECTION-MALFORMED@v2, BRANCH-INTAKE-STAGE-ENTRY-MALFORMED@v2, BRANCH-INTAKE-DUPLICATE-STAGE-ID@v2, BRANCH-INTAKE-UNKNOWN-FAMILY@v2, BRANCH-INTAKE-UNKNOWN-MEMBER@v2
 /// Contract: stages section enforces non-empty <=128 array, valid stage object keys and stage_id attribution, unique stage_ids, known family spellings, and known member spellings.
 /// Arrange: invalid stages sections, malformed stage entries (before and after stage_id admission), duplicate stage_id, unknown family, and unknown member documents.
 /// Act: invoke admit_plan_document across all cases.
@@ -204,7 +204,7 @@ fn admit_plan_document_enforces_stages_entries_duplicates_family_and_member() {
     );
 } // admit_plan_document_enforces_stages_entries_duplicates_family_and_member
 
-/// Covers: XA-01, IC-05, BRANCH-INTAKE-STAGE-PARAMETERS-MALFORMED
+/// Covers: XA-01@v2, IC-05@v2, BRANCH-INTAKE-STAGE-PARAMETERS-MALFORMED@v2
 /// Contract: stage parameters must be a JSON object of <=64 valid snake-case keys holding only narrowed scalars or <=64-item scalar lists (refusing missing, non-object, floats, null, nested objects, nested arrays, control-byte strings, or over-length lists) with StageParameters attribution.
 /// Arrange: ten documents violating every parameter-narrowing invariant on stage_a.
 /// Act: invoke admit_plan_document on every case.

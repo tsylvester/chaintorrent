@@ -23,7 +23,7 @@ use super::mock::{
     build_member_spelling_admission_params,
 };
 
-/// Covers: IC-05, BRANCH-MEMBER-SELECTION-FAMILY-AND-NAME, BRANCH-MEMBER-SPELLING-ADMITTED
+/// Covers: IC-05@v2, BRANCH-MEMBER-SELECTION-FAMILY-AND-NAME, BRANCH-MEMBER-SPELLING-ADMITTED
 /// Contract: every member across all 46 upstream family ports projects its exact OrchestratorFamilyIdentifier and non-empty canonical member_name(), and round-trips AdmittedMemberSelection::try_from_family_and_name identically.
 /// Arrange: all_46_family_member_selections() enumerating every upstream family member variant and a validated StageId.
 /// Act: project family() and member_name() and invoke AdmittedMemberSelection::try_from_family_and_name for every single member across all 46 families.
@@ -71,7 +71,7 @@ fn admitted_member_selection_round_trips_every_member_across_all_46_families() {
     );
 } // admitted_member_selection_round_trips_every_member_across_all_46_families
 
-/// Covers: IC-05, BRANCH-MEMBER-SPELLING-UNKNOWN
+/// Covers: IC-05@v2, BRANCH-MEMBER-SPELLING-UNKNOWN
 /// Contract: AdmittedMemberSelection::try_from_family_and_name refuses unknown, empty, uppercase, whitespace-padded, and wrong-family spellings across all 46 families via ConfigurationRefusal::from_intake carrying UnknownMember { stage_id, family, spelling_byte_length } without echoing untrusted text.
 /// Arrange: every OrchestratorFamilyIdentifier in OrchestratorFamilyIdentifier::ALL paired with empty, sentinel-unknown, and cross-family member spellings.
 /// Act: call AdmittedMemberSelection::try_from_family_and_name on each invalid pair.
@@ -129,7 +129,7 @@ fn admitted_member_selection_refuses_unknown_spellings_across_all_46_families() 
     }
 } // admitted_member_selection_refuses_unknown_spellings_across_all_46_families
 
-/// Covers: IC-09, BRANCH-COMPAT-RELEASE-BINDING-PROJECTIONS
+/// Covers: IC-09@v2, BRANCH-COMPAT-RELEASE-BINDING-PROJECTIONS
 /// Contract: every one of the 5 closed PlanCompatibilityReleaseBinding variants projects its exact ReleaseCompatibilitySetFormDescriptor, CompatibilityStatementFormDescriptor, and optional pairing collaborators.
 /// Arrange: all 5 closed PlanCompatibilityReleaseBinding variants with distinct pairing collaborators on pairing-backed variants.
 /// Act: evaluate release_set_form(), statement_form(), hash_to_scalar(), and target_group_encoding() on every variant.
