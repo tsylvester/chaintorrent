@@ -37,7 +37,7 @@ use super::{
     call_envelope,
 };
 
-/// Covers: CR-04, IW-05, BRANCH-CALL-DISPATCH-WRAP, BRANCH-CALL-DISPATCH-UNWRAP
+/// Covers: CR-04@v3, IW-05@v3, BRANCH-CALL-DISPATCH-WRAP@v3, BRANCH-CALL-DISPATCH-UNWRAP@v3
 /// Contract: call_envelope dispatches Wrap (moving uncloned WrapCoinsProduct) and Unwrap across RecipientDelivery and PairwiseDevicePairing for Fresh and ResumeByKey invocations, wrapping Ok outputs in EnvelopeCallOutput::{Wrap, Unwrap} and surfacing Err(EnvelopeError) with intact opaque member sources and unconsumed WrapCoinsProduct move recovery.
 /// Arrange: compliant and failing MlweCat5 and MlKem1024 member maps paired with Fresh RecipientDelivery, Fresh PairwiseDevicePairing, and ResumeByKey payloads for Wrap and Unwrap.
 /// Act: poll call_envelope across recipient and pairwise Fresh calls, ResumeByKey calls, and member-error calls for Wrap and Unwrap.

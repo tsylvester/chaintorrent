@@ -19,7 +19,7 @@ use super::{
     run_envelope_consumer_contract,
 };
 
-/// Covers: CR-04, IW-05, BRANCH-CONSUMER-CONTRACT-PRECONDITION-OR-COVERAGE-REFUSAL
+/// Covers: CR-04@v3, IW-05@v3, BRANCH-CONSUMER-CONTRACT-PRECONDITION-OR-COVERAGE-REFUSAL
 /// Contract: run_envelope_consumer_contract validates member registration, generated_cases_per_slot in 1..=MAX_GENERATED_CONTRACT_CASES_PER_CHECK, accept_envelope admission on accepted fixtures and MalformedInput regressions, complete accepted stage-plan coverage, and exact declared byte-length bounds (32/64 B seeds and 16/262_128 B pairwise secrets) ahead of negative and malformed checks.
 /// Arrange: unregistered deps, 0 and MAX+1 case counts, unaccepted positive fixture, missing required plan payload, missing 64 B seed payload, and pairwise MlKem1024 payload missing the 262_128 B pairwise secret bound.
 /// Act: invoke run_envelope_consumer_contract across each invalid precondition or incomplete fixture payload.

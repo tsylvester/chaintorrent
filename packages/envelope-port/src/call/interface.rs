@@ -39,7 +39,7 @@ pub type CallEnvelopeFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, IW-05, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY, BRANCH-CLOSED-SET-ORDER
+/// // Covers: CR-04@v3, IW-05@v3, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY, BRANCH-CLOSED-SET-ORDER
 /// // Contract: EnvelopeCallDeps formats only canonical EnvelopeIdentifier::name() spellings in ascending BTreeMap order without requiring IEnvelopePort: Debug or exposing concrete type names, and EnvelopeCallParams orders deterministically by identifier then plan_params.
 /// // Arrange: a private non-Debug IEnvelopePort struct SecretBearingConcretePort registered under MlKem1024 and MlweCat5, plus reversed EnvelopeCallParams values.
 /// // Act: format EnvelopeCallDeps via Debug and collect reversed EnvelopeCallParams into BTreeSet.
@@ -181,7 +181,7 @@ pub struct EnvelopeCallParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, IW-05, BRANCH-CALL-INPUT-AND-OUTPUT-PROJECTIONS, BRANCH-CALL-EXTRACT-UNCONSUMED-WRAP-COINS
+/// // Covers: CR-04@v3, IW-05@v3, BRANCH-CALL-INPUT-AND-OUTPUT-PROJECTIONS, BRANCH-CALL-EXTRACT-UNCONSUMED-WRAP-COINS
 /// // Contract: EnvelopeCallInput projects operation, channel_role, and EnvelopeInputForms by shared reference without consuming single-use WrapCoinsProduct, and into_unconsumed_single_use_inputs recovers WrapCoinsProduct by move on Wrap while returning empty on non-Wrap invocations.
 /// // Arrange: a Q17g pairwise Wrap EnvelopeCallInput carrying MlKem1024PairwiseSecretSync WrapCoinsProduct and a ResumeByKey EnvelopeCallInvocation.
 /// // Act: inspect operation, channel_role, and input_forms on the borrowed Wrap input, then extract unconsumed single-use inputs by move from both invocations.

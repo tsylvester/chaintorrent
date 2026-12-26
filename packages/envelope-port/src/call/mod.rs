@@ -194,7 +194,6 @@ mod mock_proptest_unaccepted;
 mod mock_proptest_unaccepted_bounds;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_runner_common;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -219,14 +218,6 @@ mod test_support_port;
 mod test_support_port_verify_pop;
 #[cfg(test)]
 mod test_support_port_wrap_unwrap;
-#[cfg(test)]
-mod test_telemetry;
-#[cfg(test)]
-mod test_telemetry_errors;
-#[cfg(test)]
-mod test_telemetry_harness;
-#[cfg(test)]
-mod test_telemetry_outcomes;
 
 pub use self::interface::{
     CallEnvelopeFn, EnvelopeCallDeps, EnvelopeCallFuture, EnvelopeCallInput,
@@ -275,10 +266,9 @@ pub use self::mock::{
     run_envelope_consumer_contract, run_envelope_producer_contract,
 };
 
-use tracing::Instrument;
+use std::future::ready;
 
 use self::call_impl::dispatch_envelope_member;
-use self::telemetry::{TelemetryTimer, build_envelope_call_span, emit_envelope_call_outcome_event};
 use crate::error::{EnvelopeError, EnvelopeInfallibleErrorCause, EnvelopeInfallibleErrorParams};
 
 /// Dispatches a stage envelope invocation through the constructed [`crate::port::IEnvelopePort`] member keyed by `params.identifier` in `deps.members`, refusing unselected identifiers and cross-operation `(params.plan_params, payload.invocation)` pairs infallibly via [`EnvelopeError::new`] while preserving unconsumed move-only `WrapCoinsProduct` inputs (`CR-04`, `IW-05`).
@@ -286,7 +276,7 @@ use crate::error::{EnvelopeError, EnvelopeInfallibleErrorCause, EnvelopeInfallib
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, IW-05, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER, BRANCH-CALL-REFUSE-OPERATION-MISMATCH, BRANCH-CALL-DISPATCH-WRAP
+/// // Covers: CR-04@v3, IW-05@v3, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER@v3, BRANCH-CALL-REFUSE-OPERATION-MISMATCH@v3, BRANCH-CALL-DISPATCH-WRAP@v3
 /// // Contract: call_envelope refuses unselected identifiers and cross-operation payloads infallibly via EnvelopeError::new while preserving move-only WrapCoinsProduct for reuse, and dispatches matched Wrap payloads to the selected IEnvelopePort member.
 /// // Arrange: an EnvelopeCallDeps registering a Q17g MlKem1024 IEnvelopePort member, a single move-only MlKem1024PairwiseSecretSync WrapCoinsProduct, an unselected MlKem1024P384 Wrap call, a mismatched PairwiseGenerateKeys plan call, and an admitted MlKem1024 PairwiseWrap call.
 /// // Act: poll call_envelope on the unselected member, recover WrapCoinsProduct by move, poll call_envelope on the mismatched operation, recover WrapCoinsProduct again by move, and poll call_envelope on the admitted MlKem1024 PairwiseWrap call.
@@ -569,29 +559,19 @@ pub fn call_envelope<'a>(
     params: EnvelopeCallParams,
     payload: EnvelopeCallPayload,
 ) -> EnvelopeCallFuture<'a> {
-    let span = build_envelope_call_span(&params, &payload);
-    let selected_member = deps.members.get(&params.identifier);
-    Box::pin(
-        async move {
-            let timer = TelemetryTimer::start();
-            let outcome = match selected_member {
-                None => {
-                    let unconsumed_single_use_inputs =
-                        payload.invocation.into_unconsumed_single_use_inputs();
-                    Err(EnvelopeError::new(
-                        EnvelopeInfallibleErrorParams::ValueRefusal {
-                            cause: EnvelopeInfallibleErrorCause::UnselectedIdentifier {
-                                identifier: params.identifier,
-                            },
-                            unconsumed_single_use_inputs,
-                        },
-                    ))
-                }
-                Some(member) => dispatch_envelope_member(member, params.plan_params, payload).await,
-            };
-            emit_envelope_call_outcome_event(timer.elapsed_micros(), &outcome);
-            outcome
+    match deps.members.get(&params.identifier) {
+        None => {
+            let unconsumed_single_use_inputs =
+                payload.invocation.into_unconsumed_single_use_inputs();
+            Box::pin(ready(Err(EnvelopeError::new(
+                EnvelopeInfallibleErrorParams::ValueRefusal {
+                    cause: EnvelopeInfallibleErrorCause::UnselectedIdentifier {
+                        identifier: params.identifier,
+                    },
+                    unconsumed_single_use_inputs,
+                },
+            ))))
         }
-        .instrument(span),
-    )
+        Some(member) => dispatch_envelope_member(member, params.plan_params, payload),
+    }
 }

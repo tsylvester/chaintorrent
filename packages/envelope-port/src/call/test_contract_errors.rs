@@ -38,7 +38,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-04, IW-05, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: CR-04@v3, IW-05@v3, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: EnvelopeOutputConformanceFailure, EnvelopeProducerContractError, and EnvelopeConsumerContractError satisfy Send + Sync + 'static, render canonical identifier and descriptor spellings via Display with zero raw secret bytes, and surface Some(inner) from Error::source on callee-carrying variants while returning None on direct variants.
 /// Arrange: all callee-error and direct variants across EnvelopeOutputConformanceFailure, EnvelopeProducerContractError, and EnvelopeConsumerContractError.
 /// Act: check Send + Sync + 'static bounds, format every variant via Display, and query Error::source() with downcast_ref recovery.

@@ -44,7 +44,7 @@ use super::{
     build_envelope_call_payload, call_envelope,
 };
 
-/// Covers: CR-04, IW-05, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER
+/// Covers: CR-04@v3, IW-05@v3, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER@v3
 /// Contract: call_envelope refuses invocation of an EnvelopeIdentifier absent from deps.members ahead of port dispatch via EnvelopeError::new, returning ValueRefusal with UnselectedIdentifier and preserving any unconsumed single-use WrapCoinsProduct by move with secret-free Debug/Display output.
 /// Arrange: an EnvelopeCallDeps registering only MlweCat5, an unselected MlKem1024 PairwiseWrap call carrying move-only WrapCoinsProduct with ASCII secret marker "UNSELECTED_PAIRWISE_COIN_32BYTE!", and an unselected DualMlweElgamalBls12_381 GenerateKeys call.
 /// Act: poll call_envelope on both unselected identifier calls and extract unconsumed WrapCoinsProduct by move from the PairwiseWrap refusal.
@@ -150,7 +150,7 @@ fn call_envelope_refuses_unselected_identifier_and_recovers_single_use_wrap_coin
     assert_eq!(actual_keygen_err.into_unconsumed_wrap_coins(), None);
 } // call_envelope_refuses_unselected_identifier_and_recovers_single_use_wrap_coins
 
-/// Covers: CR-04, IW-05, BRANCH-CALL-REFUSE-OPERATION-MISMATCH
+/// Covers: CR-04@v3, IW-05@v3, BRANCH-CALL-REFUSE-OPERATION-MISMATCH@v3
 /// Contract: when deps.members contains params.identifier and payload.invocation is Fresh(input) with input.operation() != params.plan_params.operation(), call_envelope refuses ahead of port dispatch with ValueRefusal OperationMismatch and recovers any unconsumed WrapCoinsProduct by move.
 /// Arrange: a NeverResolve registered MlweCat5 port (proving pre-dispatch refusal without polling the member), a RecipientGenerateKeys plan paired with a RecipientWrap input carrying WrapCoinsProduct, and a RecipientWrap plan paired with a RecipientUnwrap input.
 /// Act: poll call_envelope on both mismatched operation pairs.
@@ -241,7 +241,7 @@ fn call_envelope_refuses_operation_mismatch_ahead_of_member_dispatch_and_recover
     assert_eq!(err_two.into_unconsumed_wrap_coins(), None);
 } // call_envelope_refuses_operation_mismatch_ahead_of_member_dispatch_and_recovers_wrap_coins
 
-/// Covers: CR-04, IW-05, BRANCH-CALL-DISPATCH-GENERATE-KEYS, BRANCH-CALL-DISPATCH-VERIFY-POP
+/// Covers: CR-04@v3, IW-05@v3, BRANCH-CALL-DISPATCH-GENERATE-KEYS@v3, BRANCH-CALL-DISPATCH-VERIFY-POP@v3
 /// Contract: call_envelope dispatches GenerateKeys and VerifyPop across RecipientDelivery and PairwiseDevicePairing for Fresh and ResumeByKey invocations, wrapping Ok outputs in EnvelopeCallOutput::{GenerateKeys, VerifyPop} and propagating member Err(EnvelopeError) values intact with reference-recoverable opaque sources.
 /// Arrange: compliant and failing MlweCat5 and MlKem1024 member maps paired with Fresh RecipientDelivery, Fresh PairwiseDevicePairing, and ResumeByKey payloads for GenerateKeys and VerifyPop.
 /// Act: poll call_envelope across recipient and pairwise Fresh calls, ResumeByKey calls, and member-error calls for GenerateKeys and VerifyPop.

@@ -97,7 +97,7 @@ impl IEnvelopePort for DelayedCorruptKeygenPort {
     }
 }
 
-/// Covers: CR-04, IW-05, BRANCH-PRODUCER-CONTRACT-SUCCESS, BRANCH-PRODUCER-CONTRACT-VIOLATION
+/// Covers: CR-04@v3, IW-05@v3, BRANCH-PRODUCER-CONTRACT-SUCCESS, BRANCH-PRODUCER-CONTRACT-VIOLATION
 /// Contract: run_envelope_producer_contract satisfies EnvelopeProducerContractFn, verifies all 6 check phases across recipient MlweCat5 and Q17g pairwise MlKem1024 members (including persisted_regressions), and fails closed on unready futures, accepted call errors, output role mismatches, and receipt-decode/custody/witness/commit-receipt conformance violations (recording Some minimized_regression on shrunk proptest failures and None on consumed fixtures).
 /// Arrange: compliant MlweCat5 and MlKem1024 ports, plus fault-injected ports for NeverResolve, FailAcceptedCall, WrongGenerateKeysRole, CorruptGeneratedPublicKeyForm, WrongVerifiedPopDescriptor, WrongWrapCommitMode, and PairwiseUnwrapHolderSeedCustodyViolation.
 /// Act: run run_envelope_producer_contract and mock_run_envelope_producer_contract across compliant and defective ports, plus a proptest-shrunk GenerateKeys violation where fixtures pass and seeded proptest catches CorruptGeneratedPublicKeyForm.

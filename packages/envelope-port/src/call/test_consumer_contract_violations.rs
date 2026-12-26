@@ -95,7 +95,7 @@ impl IEnvelopePort for DelayedAcceptMalformedPort {
     }
 }
 
-/// Covers: CR-04, IW-05, BRANCH-CONSUMER-CONTRACT-SUCCESS, BRANCH-CONSUMER-CONTRACT-VIOLATION
+/// Covers: CR-04@v3, IW-05@v3, BRANCH-CONSUMER-CONTRACT-SUCCESS, BRANCH-CONSUMER-CONTRACT-VIOLATION
 /// Contract: run_envelope_consumer_contract satisfies EnvelopeConsumerContractFn, verifies all 8 check phases across recipient MlweCat5 and Q17g pairwise MlKem1024 members (replaying all 6 EnvelopeConsumerRegressionSample arms), and fails closed on unready futures, refused accepted inputs, accepted negative cases (with Some shrunk proptest regression and None deterministic regression), wrong dispositions/refusal kinds, and dropped or corrupted single-use WrapCoinsProduct recovery.
 /// Arrange: compliant MlweCat5 and MlKem1024 ports with persisted regressions covering all 6 EnvelopeConsumerRegressionSample variants, plus fault-injected ports for NeverResolve, FailAcceptedCall, AcceptAllNegativeCalls, PreEffectFailureOnNegativeCalls, DropRecoveredWrapCoins, CorruptRecoveredWrapCoins, and DelayedAcceptMalformedPort.
 /// Act: run run_envelope_consumer_contract and mock_run_envelope_consumer_contract across compliant and defective ports.

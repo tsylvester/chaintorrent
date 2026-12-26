@@ -19,7 +19,7 @@ use super::{
     run_envelope_producer_contract,
 };
 
-/// Covers: CR-04, IW-05, BRANCH-PRODUCER-CONTRACT-PRECONDITION-OR-COVERAGE-REFUSAL
+/// Covers: CR-04@v3, IW-05@v3, BRANCH-PRODUCER-CONTRACT-PRECONDITION-OR-COVERAGE-REFUSAL
 /// Contract: run_envelope_producer_contract validates member registration, generated_cases_per_plan in 1..=MAX_GENERATED_CONTRACT_CASES_PER_CHECK, accept_envelope admission on persisted regressions and fixtures, complete accepted stage-plan coverage, and exact declared byte-length bounds (32/64 B seeds and 16/262_128 B pairwise secrets) ahead of seeded proptest execution.
 /// Arrange: unregistered member deps, 0 and MAX+1 case counts, unaccepted fixture payload, truncated plan-coverage payload, missing 64 B EntropyDraw seed payload, and pairwise MlKem1024 payload omitting the 262_128 B pairwise secret bound.
 /// Act: invoke run_envelope_producer_contract on each invalid precondition or incomplete fixture payload.

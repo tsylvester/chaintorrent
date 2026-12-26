@@ -45,7 +45,7 @@ fn make_runner(cases: u32) -> TestRunner {
     )
 }
 
-/// Covers: CR-04, IW-05, BRANCH-PROPTEST-ACCEPTED-CALL-GENERATORS
+/// Covers: CR-04@v3, IW-05@v3, BRANCH-PROPTEST-ACCEPTED-CALL-GENERATORS
 /// Contract: arb_key_generation_seed_secret_for_material, arb_key_generation_seed_secret, arb_pairwise_secrets_payload_secret, arb_accepted_envelope_stage_plan_params, arb_accepted_generate_keys_stage_fixture, and arb_accepted_envelope_call_input_for_plan emit stage plans and inputs within declared bounds that all pass accept_envelope across recipient and Q17g pairwise declarations.
 /// Arrange: validated MlweCat5, ElgamalBls12_381Arkworks, and MlKem1024 declarations and deterministic TestRunner instances.
 /// Act: run seeded proptest trials over seed/pairwise-secret strategies and accepted stage-plan/fixture/input strategies across all three declarations.
@@ -154,7 +154,7 @@ fn arb_accepted_call_generators_emit_stage_plans_and_inputs_admitted_by_accept_e
     assert_eq!(pairwise_secret_res, Ok(()));
 } // arb_accepted_call_generators_emit_stage_plans_and_inputs_admitted_by_accept_envelope
 
-/// Covers: CR-04, IW-05, BRANCH-PROPTEST-UNACCEPTED-AND-OUT-OF-BOUNDS-GENERATORS, BRANCH-PROPTEST-MALFORMED-CALL-GENERATORS
+/// Covers: CR-04@v3, IW-05@v3, BRANCH-PROPTEST-UNACCEPTED-AND-OUT-OF-BOUNDS-GENERATORS, BRANCH-PROPTEST-MALFORMED-CALL-GENERATORS
 /// Contract: arb_out_of_bounds_key_generation_seed_secret, arb_out_of_bounds_pairwise_secrets_payload_secret, and arb_unaccepted_envelope_call_case emit cases all refused by accept_envelope with expected_composition_refusal, while arb_malformed_envelope_call_case emits cases admitted by accept_envelope on outer descriptors and refused with MemberSource ValueRefusal on decode_receipt.
 /// Arrange: validated MlweCat5, ElgamalBn254Arkworks, and MlKem1024 declarations, compliant MlweCat5 and MlKem1024 test ports, and built unaccepted/malformed default cases.
 /// Act: run seeded proptest trials over out-of-bounds, unaccepted, and malformed strategies across declarations and evaluate malformed cases through call_envelope.

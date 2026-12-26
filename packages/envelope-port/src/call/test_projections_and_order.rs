@@ -52,7 +52,7 @@ use super::{
     build_envelope_call_payload, mock_call_envelope,
 };
 
-/// Covers: CR-04, IW-05, BRANCH-CALL-INPUT-AND-OUTPUT-PROJECTIONS, BRANCH-CALL-EXTRACT-UNCONSUMED-WRAP-COINS
+/// Covers: CR-04@v3, IW-05@v3, BRANCH-CALL-INPUT-AND-OUTPUT-PROJECTIONS, BRANCH-CALL-EXTRACT-UNCONSUMED-WRAP-COINS
 /// Contract: EnvelopeCallInput and EnvelopeCallOutput project exact (EnvelopeOperation, EnvelopeChannelRole) across all 8 (role, operation) pairs, EnvelopeCallInput::input_forms borrows every slot's form_descriptor() without consuming WrapCoinsProduct, and into_unconsumed_single_use_inputs extracts WrapCoinsProduct on Wrap while returning empty on GenerateKeys, VerifyPop, Unwrap, and ResumeByKey.
 /// Arrange: all 8 (role, operation) EnvelopeCallInput and EnvelopeCallOutput values built via crate::port builders, plus Fresh and ResumeByKey EnvelopeCallInvocation values.
 /// Act: query operation(), channel_role(), and input_forms() across all 8 inputs and outputs, then invoke into_unconsumed_single_use_inputs() across all inputs and invocations.
@@ -332,7 +332,7 @@ fn call_input_invocation_and_output_project_operations_roles_forms_and_recover_w
     );
 } // call_input_invocation_and_output_project_operations_roles_forms_and_recover_wrap_coins
 
-/// Covers: CR-04, IW-05, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY, BRANCH-CONTRACT-CHECK-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-04@v3, IW-05@v3, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY, BRANCH-CONTRACT-CHECK-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// Contract: EnvelopeCallDeps and EnvelopeCallDepsOverrides render only canonical EnvelopeIdentifier::name() spellings in ascending BTreeMap order without concrete type names, mock_call_envelope satisfies CallEnvelopeFn, contract-check enums expose distinct canonical snake-case spellings, and EnvelopeCallParams and contract-check ALL slices order strictly ascending under Ord and BTreeSet.
 /// Arrange: out-of-order BTreeMap inserts (ElgamalBn254Halo2curves, MlKem1024, MlweCat5), EnvelopeCallDepsOverrides (None and Some), mock_call_envelope, reversed EnvelopeCallParams tuples, and EnvelopeProducerContractCheck::ALL and EnvelopeConsumerContractCheck::ALL.
 /// Act: format Debug on EnvelopeCallDeps and EnvelopeCallDepsOverrides, invoke mock_call_envelope via CallEnvelopeFn, collect contract check spellings, and sort reversed EnvelopeCallParams and contract-check slices via BTreeSet.
