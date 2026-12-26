@@ -4,7 +4,7 @@
 //! Rationale: [`hashing_port::declaration`] keeps concrete `Keccak-f[1600]` sponge primitives, leaf/parent framing tags, and Option H1 customization strings off the family port surface while the package-internal tree engine (`pub(crate)`) consumes this declaration alongside `boundary-wrappers` and `protocol-products` without importing `hashing-port`, so concentrating `CT-MERKLE-512-4K-V1`'s fixed constants, closed tree-compression and sponge-mode descriptors, boundary-wrapper slot-form admissions, and validated `HashingMemberDeclaration` assembly here gives pre-fold declaration-graph walks, `hashing-port` fold and receipt acceptance, sibling `concrete-hashing-ct-merkle` folders, `settings-catalogue`, and composition roots a single source of truth with zero vendor type leakage.
 //!
 //! Requirements:
-//! - `CR-02`
+//! - `CR-02@v2`
 //! - `CR-11`
 //!
 //! Architectural surface and owned types:
@@ -35,7 +35,7 @@
 //!   - Tree-compression and boundary-wrapper slot-form refusals: `PlaintextRoleMissingDisclosureMode`, `NonPlaintextRoleCarriesDisclosureMode { object_role: MerkleObjectRole, unexpected_disclosure_mode: PlaintextRootDisclosureMode }`, `InvalidVerificationSecretForm { expected: SecretFormDescriptor, actual: SecretFormDescriptor }`, `SecretInputBytesOutOfRange { min_bytes: usize, max_bytes: usize, actual_bytes: usize }`, `SingleUseInputBytesOutOfRange { min_bytes: usize, max_bytes: usize, actual_bytes: usize }`, `UnsupportedSecretOutputOperation { operation_kind: HashingOperationKind }`, and `SecretOutputBytesOutOfRange { operation_kind: HashingOperationKind, min_bytes: usize, max_bytes: usize, actual_bytes: usize }`.
 //! - Primary four-slot trusted declaration function:
 //!   - `DeclareCtMerkleMemberDeps {}` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, fieldless collaborator struct holding zero port handles under least authority), `DeclareCtMerkleMemberParams { pub member_identifier: HashingIdentifier }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`), `DeclareCtMerkleMemberPayload { pub admitted_settings: Option<CtMerkleSettings> }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`), `DeclareCtMerkleMemberSuccessReturn { pub declaration: CtMerkleDeclaration }` (`Clone`, `Debug`, `PartialEq`, `Eq`), `DeclareCtMerkleMemberReturn = Result<DeclareCtMerkleMemberSuccessReturn, CtMerkleDeclarationError>`, and `DeclareCtMerkleMemberFn = fn(&DeclareCtMerkleMemberDeps, DeclareCtMerkleMemberParams, DeclareCtMerkleMemberPayload) -> DeclareCtMerkleMemberReturn`.
-//!   - `declare_ct_merkle_member(deps: &DeclareCtMerkleMemberDeps, params: DeclareCtMerkleMemberParams, payload: DeclareCtMerkleMemberPayload) -> DeclareCtMerkleMemberReturn`, executing inside a structured `tracing` span carrying `member = CT_MERKLE_MEMBER_IDENTIFIER.name()`, enforcing `params.member_identifier == CT_MERKLE_MEMBER_IDENTIFIER`, assembling canonical `CT-MERKLE-512-4K-V1` declaration parameters via `CtMerkleDeclaration::canonical_member_declaration_params`, sealing `CtMerkleDeclaration` via `CtMerkleDeclaration::try_new`, and emitting secret-free structured `tracing` events carrying closed identifier spellings (`member`, `scheme`, `security_tier`, and `settings_bound`).
+//!   - `declare_ct_merkle_member(deps: &DeclareCtMerkleMemberDeps, params: DeclareCtMerkleMemberParams, payload: DeclareCtMerkleMemberPayload) -> DeclareCtMerkleMemberReturn`, enforcing `params.member_identifier == CT_MERKLE_MEMBER_IDENTIFIER`, assembling canonical `CT-MERKLE-512-4K-V1` declaration parameters via `CtMerkleDeclaration::canonical_member_declaration_params`, and sealing `CtMerkleDeclaration` via `CtMerkleDeclaration::try_new`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Builders (`#[derive(Default)]` strictly on `*Overrides` structs):
 //!     - `CtMerkleDeclarationConstructorParamsOverrides` (`pub member_declaration_params: Option<HashingMemberDeclarationConstructorParams>`, `pub admitted_settings: Option<Option<CtMerkleSettings>>`) + `build_ct_merkle_declaration_constructor_params` (defaulting `member_declaration_params` to `CtMerkleDeclaration::canonical_member_declaration_params()` and `admitted_settings` to `Some(build_ct_merkle_settings(Default::default()))` from [`crate::settings`]) + `build_ct_merkle_declaration` (constructing a real `CtMerkleDeclaration` via `CtMerkleDeclaration::try_new`).
@@ -134,13 +134,13 @@
 //!   Outcome: returns `Ok(params.output_form.output_secret_form)`.
 //!
 //! Branches (`declare_ct_merkle_member`):
-//! - `BRANCH-DECLARE-MEMBER-IDENTIFIER-MISMATCH`: Condition: `params.member_identifier != CT_MERKLE_MEMBER_IDENTIFIER` (such as `HashingIdentifier::Blake3Bao`).
-//!   Decision: enters the `declare_ct_merkle_member` `tracing` span carrying `member = CT_MERKLE_MEMBER_IDENTIFIER.name()`, refuses the mismatched member identifier ahead of constructing `CtMerkleDeclaration`, and emits a secret-free structured refusal event carrying expected and actual canonical `HashingIdentifier::name` spellings.
-//!   Dependency: `HashingIdentifier::name`.
+//! - `BRANCH-DECLARE-MEMBER-IDENTIFIER-MISMATCH@v2`: Condition: `params.member_identifier != CT_MERKLE_MEMBER_IDENTIFIER` (such as `HashingIdentifier::Blake3Bao`).
+//!   Decision: refuses the mismatched member identifier ahead of constructing `CtMerkleDeclaration`.
+//!   Dependency: none.
 //!   Outcome: returns `Err(CtMerkleDeclarationError::MemberIdentifierMismatch { expected: CT_MERKLE_MEMBER_IDENTIFIER, actual: params.member_identifier })`.
-//! - `BRANCH-DECLARE-MEMBER-SUCCESS`: Condition: `params.member_identifier == CT_MERKLE_MEMBER_IDENTIFIER` with `payload.admitted_settings` either `None` (pre-settings declaration-graph inspection) or `Some(settings)` (binding the validated zero-setting `CtMerkleSettings` token from [`crate::settings`]).
-//!   Decision: enters the `declare_ct_merkle_member` `tracing` span carrying `member = CT_MERKLE_MEMBER_IDENTIFIER.name()`, assembles canonical `CT-MERKLE-512-4K-V1` declaration parameters via `CtMerkleDeclaration::canonical_member_declaration_params`, validates and seals `CtMerkleDeclaration` via `CtMerkleDeclaration::try_new`, emits a secret-free structured event carrying `member`, `scheme = CT_MERKLE_COMMITMENT_SCHEME_ID.name()`, `security_tier = CT_MERKLE_SECURITY_TIER.name()`, and `settings_bound = payload.admitted_settings.is_some()`, and wraps the declaration in `DeclareCtMerkleMemberSuccessReturn`.
-//!   Dependency: `HashingIdentifier::name`, `CommitmentSchemeId::name`, `HashingSecurityTier::name`, `CtMerkleDeclaration::canonical_member_declaration_params`, `CtMerkleDeclaration::try_new`.
+//! - `BRANCH-DECLARE-MEMBER-SUCCESS@v2`: Condition: `params.member_identifier == CT_MERKLE_MEMBER_IDENTIFIER` with `payload.admitted_settings` either `None` (pre-settings declaration-graph inspection) or `Some(settings)` (binding the validated zero-setting `CtMerkleSettings` token from [`crate::settings`]).
+//!   Decision: assembles canonical `CT-MERKLE-512-4K-V1` declaration parameters via `CtMerkleDeclaration::canonical_member_declaration_params`, validates and seals `CtMerkleDeclaration` via `CtMerkleDeclaration::try_new`, and wraps the declaration in `DeclareCtMerkleMemberSuccessReturn`.
+//!   Dependency: `CtMerkleDeclaration::canonical_member_declaration_params`, `CtMerkleDeclaration::try_new`.
 //!   Outcome: returns `Ok(DeclareCtMerkleMemberSuccessReturn { declaration })`.
 //!
 //! Branches (`CtMerkleDeclarationError` `std::fmt::Display` and `std::error::Error::source`):

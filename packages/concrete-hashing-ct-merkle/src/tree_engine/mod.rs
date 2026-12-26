@@ -7,7 +7,7 @@
 //! - Rationale: isolating the pure-Rust `tiny-keccak` tree, streaming slice boundary-witness, custody-challenge, and raw sponge engine inside one `pub(crate)` four-slot dispatch folder keeps vendor sponge types off every exported crate boundary, prevents illegal `(operation, payload)` mismatches by carrying each operation's exact typed parameters and borrows on one closed payload enum (`ExecuteCtMerkleTreeEnginePayload`), verifies non-leaf-aligned slices by streaming `leading_leaf_prefix_bytes`, `slice_bytes`, and `trailing_leaf_suffix_bytes` directly into per-leaf `Hasher::update` calls with zero full-slice reassembly buffer, and compares all chaining values in constant time via `subtle::ConstantTimeEq` while scrubbing derived `KMAC256` keys and temporary secret buffers in place via `zeroize::Zeroize::zeroize`.
 //!
 //! Requirements:
-//! - `CR-02`
+//! - `CR-02@v2`
 //! - `CR-11`
 //! - `EC-02`
 //! - `SW-04`
@@ -39,7 +39,7 @@
 //!   - `ExecuteCtMerkleTreeEnginePayload<'a>` (`Clone`, `Copy`, custom secret-free `std::fmt::Debug`, plus `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`, with zero shared prefix or suffix across variants) enumerating `BuildOutboard(CtMerkleBuildOutboardPayload<'a>)`, `#[cfg(test)]` `VerifyOutboard(CtMerkleVerifyOutboardPayload<'a>)`, `ExtractSlice(CtMerkleExtractSlicePayload<'a>)`, `VerifySlice(CtMerkleVerifySlicePayload<'a>)`, `AnswerChallenge(CtMerkleAnswerChallengePayload<'a>)`, `AuditChallenge(CtMerkleAuditChallengePayload<'a>)`, `DigestBytes64(CtMerkleDigestBytes64Payload<'a>)`, and `ExpandXof(CtMerkleExpandXofPayload<'a>)`, exposing `operation(&self) -> CtMerkleTreeEngineOperation`.
 //!   - `ExecuteCtMerkleTreeEngineSuccessReturn` (`Clone`, secret-free `Debug`, plus `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`, with zero shared prefix or suffix across variants) enumerating `BuiltOutboard(CtMerkleBuiltOutboard)`, `#[cfg(test)]` `VerifiedOutboard(CtMerkleVerifiedOutboardSummary)`, `ExtractedSlice(CtMerkleExtractedSlice)`, `VerifiedSlice(CtMerkleVerifiedSliceSummary)`, `AnsweredChallenge(MerkleCustodyChallengeAuditPacketView)`, `AuditedChallenge(CtMerkleAuditedChallengeSummary)`, `DigestedBytes64(CtMerkleDigestBytes64Output)`, and `ExpandedXof(CtMerkleExpandXofOutput)`.
 //!   - `ExecuteCtMerkleTreeEngineReturn = Result<ExecuteCtMerkleTreeEngineSuccessReturn, CtMerkleError>` (reusing `CtMerkleError` from [`crate::error`]) and `#[cfg(test)]` `ExecuteCtMerkleTreeEngineFn = for<'a> fn(&ExecuteCtMerkleTreeEngineDeps, ExecuteCtMerkleTreeEngineParams, ExecuteCtMerkleTreeEnginePayload<'a>) -> ExecuteCtMerkleTreeEngineReturn`.
-//!   - `execute_ct_merkle_tree_engine(deps: &ExecuteCtMerkleTreeEngineDeps, params: ExecuteCtMerkleTreeEngineParams, payload: ExecuteCtMerkleTreeEnginePayload<'_>) -> ExecuteCtMerkleTreeEngineReturn`, executing inside a structured `tracing` span carrying `scheme = CT_MERKLE_COMMITMENT_SCHEME_ID.name()` and `operation = payload.operation().name()`, emitting secret-free outcome events carrying closed identifier spellings (`CtMerkleFailureCategory::name` on refusal) and non-secret sizes/counts, and enforcing checked integer arithmetic (`checked_add`, `checked_sub`, `checked_mul`, `checked_div`, `checked_shl`, `TryFrom`) with zero bare operators and zero `as` casts.
+//!   - `execute_ct_merkle_tree_engine(deps: &ExecuteCtMerkleTreeEngineDeps, params: ExecuteCtMerkleTreeEngineParams, payload: ExecuteCtMerkleTreeEnginePayload<'_>) -> ExecuteCtMerkleTreeEngineReturn`, dispatching the selected operation directly and enforcing checked integer arithmetic (`checked_add`, `checked_sub`, `checked_mul`, `checked_div`, `checked_shl`, `TryFrom`) with zero bare operators and zero `as` casts.
 //! - Behind `#[cfg(test)]` (`pub(crate) mod mock` for request/control builders and `pub(crate) mod mock_outputs` for output builders and the standalone function mock; gated together with `VerifyOutboard`, `VerifiedOutboard`, `CtMerkleVerifyOutboardPayload`, `CtMerkleVerifiedOutboardSummary`, `CtMerkleTreeEngineOperation::ALL`, and `ExecuteCtMerkleTreeEngineFn` because production callers inside the crate dispatch only the non-test engine operations and construct no internal mock builders or function-pointer aliases):
 //!   - Builders (`#[derive(Default)]` strictly on `*Overrides` structs; every borrowed field handed as a leading parameter ahead of `overrides` in field order):
 //!     - `mock`: `ExecuteCtMerkleTreeEngineDepsOverrides` + `build_execute_ct_merkle_tree_engine_deps`, `ExecuteCtMerkleTreeEngineParamsOverrides` + `build_execute_ct_merkle_tree_engine_params`.
@@ -170,7 +170,7 @@
 //! - `BRANCH-DIAGNOSTICS-SECRET-FREE`: Condition: `std::fmt::Debug::fmt` is invoked on `ExecuteCtMerkleTreeEnginePayload<'_>` (or any per-operation payload struct) or `ExecuteCtMerkleTreeEngineSuccessReturn` (or `CtMerkleDigestBytes64Output`, `CtMerkleExpandXofOutput`).
 //!   Decision: formats only closed identifier variants, `SecretFormDescriptor` summaries (delegating to `SecretWrapper::fmt`), `CtMerkle512Root`, and non-secret byte, leaf, or offset counts, never reading or emitting raw `object_bytes`, `input_bytes`, `verification_secret` bytes, or `SecretWrapper` bytes.
 //!   Dependency: `SecretWrapper::fmt`, `std::fmt::Formatter::debug_struct`.
-//!   Outcome: writes deterministic secret-free diagnostic output (`std::fmt::Result`) safe for direct workspace instrumentation.
+//!   Outcome: writes deterministic secret-free diagnostic output (`std::fmt::Result`).
 
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
@@ -216,7 +216,7 @@ use self::interface::{
 };
 
 /// Executes one pure-Rust `CT-MERKLE-512-4K-V1` tree, verified-slice, custody-challenge, or `Keccak-f[1600]`
-/// sponge operation inside a structured `tracing` span with secret-free outcome instrumentation.
+/// sponge operation.
 pub(crate) fn execute_ct_merkle_tree_engine(
     deps: &ExecuteCtMerkleTreeEngineDeps,
     params: ExecuteCtMerkleTreeEngineParams,

@@ -4,7 +4,7 @@
 //! Rationale: every cryptographic and structural parameter of `CT-MERKLE-512-4K-V1` — `4 KiB` leaf granularity, `64`-byte `cSHAKE256-512` chaining and root width, `3.125%` outboard geometry, `u64le(i)` leaf-index binding, `u64le(total_len)` root-node length binding, `0`-byte root-leaf verification, Option C1 `Public`, `Keyed`, and `Absent` plaintext-root disclosure modes, and `SHAKE256` extendable-output derivation — is protocol-fixed by the deployment specification and hashing form descriptors rather than operational configuration, so the member declares zero configurable settings, never heals `null` or scalar inputs into `{}`, and refuses any non-object JSON document or any extra configuration key as a distinct pre-run configuration refusal ahead of declaration folding and post-fold concrete construction.
 //!
 //! Requirements:
-//! - `CR-02`
+//! - `CR-02@v2`
 //!
 //! Architectural surface and owned types:
 //! - Constants:
@@ -24,7 +24,7 @@
 //!     - Exposes `member_identifier(&self) -> HashingIdentifier` returning `CT_MERKLE_MEMBER_IDENTIFIER`.
 //! - Primary four-slot validating admission function:
 //!   - `AdmitCtMerkleSettingsDeps {}` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, fieldless collaborator struct holding zero port handles under least authority), `AdmitCtMerkleSettingsParams { pub member_identifier: HashingIdentifier }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`), `AdmitCtMerkleSettingsSuccessReturn { pub settings: CtMerkleSettings }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`), `AdmitCtMerkleSettingsReturn = Result<AdmitCtMerkleSettingsSuccessReturn, CtMerkleSettingsConfigurationRefusal>`, and `AdmitCtMerkleSettingsFn = fn(&AdmitCtMerkleSettingsDeps, AdmitCtMerkleSettingsParams, serde_json::Value) -> AdmitCtMerkleSettingsReturn`.
-//!   - `admit_ct_merkle_settings(deps: &AdmitCtMerkleSettingsDeps, params: AdmitCtMerkleSettingsParams, payload: serde_json::Value) -> AdmitCtMerkleSettingsReturn`, executing inside a structured `tracing` span carrying `member = CT_MERKLE_MEMBER_IDENTIFIER.name()`, enforcing `params.member_identifier == CT_MERKLE_MEMBER_IDENTIFIER`, narrowing `payload` via `CtMerkleSettings::try_new`, and emitting secret-free structured `tracing` events carrying only closed identifier spellings or unexpected-key counts.
+//!   - `admit_ct_merkle_settings(deps: &AdmitCtMerkleSettingsDeps, params: AdmitCtMerkleSettingsParams, payload: serde_json::Value) -> AdmitCtMerkleSettingsReturn`, enforcing `params.member_identifier == CT_MERKLE_MEMBER_IDENTIFIER` and narrowing `payload` via `CtMerkleSettings::try_new`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Builders (`#[derive(Default)]` strictly on `*Overrides` structs): `AdmitCtMerkleSettingsDepsOverrides` + `build_admit_ct_merkle_settings_deps`, `AdmitCtMerkleSettingsParamsOverrides` (`pub member_identifier: Option<HashingIdentifier>`) + `build_admit_ct_merkle_settings_params` (defaulting to `CT_MERKLE_MEMBER_IDENTIFIER`), `CtMerkleSettingsConstructorParamsOverrides` (`pub raw_settings: Option<serde_json::Value>`) + `build_ct_merkle_settings_constructor_params` (defaulting to `{}`) + `build_ct_merkle_settings` (constructing a real `CtMerkleSettings` via `CtMerkleSettings::try_new`), `AdmitCtMerkleSettingsSuccessReturnOverrides` (`pub settings: Option<CtMerkleSettings>`) + `build_admit_ct_merkle_settings_success_return`, and `CtMerkleJsonKindNameErrorConstructorParamsOverrides` (`pub unrecognized_name: Option<String>`) + `build_ct_merkle_json_kind_name_error_constructor_params` + `build_ct_merkle_json_kind_name_error`.
 //!   - Untrusted settings-document invalidator: `CtMerkleSettingsConstructorParamsCorruptions` (`#[derive(Default)]`, `pub non_object_value: Option<serde_json::Value>`, `pub extra_keys: Option<BTreeMap<String, serde_json::Value>>`) and `invalidate_ct_merkle_settings_constructor_params(corruptions: CtMerkleSettingsConstructorParamsCorruptions) -> serde_json::Value` (returning `non_object_value` when supplied or serializing `{}` and inserting every `(key, value)` entry from `extra_keys`).
@@ -62,21 +62,21 @@
 //!   Outcome: returns `Ok(CtMerkleSettings)` whose `member_identifier()` returns `HashingIdentifier::CtMerkle`.
 //!
 //! Branches (`admit_ct_merkle_settings`):
-//! - `BRANCH-ADMIT-SETTINGS-MEMBER-MISMATCH`: Condition: `params.member_identifier != CT_MERKLE_MEMBER_IDENTIFIER` (such as `HashingIdentifier::Blake3Bao`).
-//!   Decision: enters the `admit_ct_merkle_settings` `tracing` span carrying `member = CT_MERKLE_MEMBER_IDENTIFIER.name()`, refuses the mismatched member identifier ahead of JSON inspection while dropping `payload` uninspected, and emits a secret-free structured refusal event carrying expected and actual canonical `HashingIdentifier::name` spellings.
-//!   Dependency: `HashingIdentifier::name`.
+//! - `BRANCH-ADMIT-SETTINGS-MEMBER-MISMATCH@v2`: Condition: `params.member_identifier != CT_MERKLE_MEMBER_IDENTIFIER` (such as `HashingIdentifier::Blake3Bao`).
+//!   Decision: refuses the mismatched member identifier ahead of JSON inspection while dropping `payload` uninspected.
+//!   Dependency: none.
 //!   Outcome: returns `Err(CtMerkleSettingsConfigurationRefusal::MemberIdentifierMismatch { expected: CT_MERKLE_MEMBER_IDENTIFIER, actual: params.member_identifier })`.
-//! - `BRANCH-ADMIT-SETTINGS-NON-OBJECT-REFUSAL`: Condition: `params.member_identifier == CT_MERKLE_MEMBER_IDENTIFIER` and `payload` is a non-object `serde_json::Value` (`Null`, `Bool`, `Number`, `String`, or `Array`).
-//!   Decision: enters the `admit_ct_merkle_settings` `tracing` span carrying `member = CT_MERKLE_MEMBER_IDENTIFIER.name()`, delegates `payload` validation to `CtMerkleSettings::try_new`, emits a secret-free structured refusal event carrying `actual_kind.name()`, and surfaces the distinct pre-run configuration refusal unchanged.
-//!   Dependency: `CtMerkleSettings::try_new`, `HashingIdentifier::name`, `CtMerkleNonObjectJsonKind::name`.
+//! - `BRANCH-ADMIT-SETTINGS-NON-OBJECT-REFUSAL@v2`: Condition: `params.member_identifier == CT_MERKLE_MEMBER_IDENTIFIER` and `payload` is a non-object `serde_json::Value` (`Null`, `Bool`, `Number`, `String`, or `Array`).
+//!   Decision: delegates `payload` validation to `CtMerkleSettings::try_new` and surfaces the distinct pre-run configuration refusal unchanged.
+//!   Dependency: `CtMerkleSettings::try_new`.
 //!   Outcome: returns `Err(CtMerkleSettingsConfigurationRefusal::NonObjectDocument { actual_kind })`.
-//! - `BRANCH-ADMIT-SETTINGS-EXTRA-KEYS-REFUSAL`: Condition: `params.member_identifier == CT_MERKLE_MEMBER_IDENTIFIER` and `payload` is a non-empty `serde_json::Value::Object`.
-//!   Decision: enters the `admit_ct_merkle_settings` `tracing` span carrying `member = CT_MERKLE_MEMBER_IDENTIFIER.name()`, delegates `payload` validation to `CtMerkleSettings::try_new`, emits a secret-free structured refusal event carrying `total_unexpected_key_count` without raw property values, and surfaces the distinct pre-run configuration refusal unchanged.
-//!   Dependency: `CtMerkleSettings::try_new`, `HashingIdentifier::name`.
+//! - `BRANCH-ADMIT-SETTINGS-EXTRA-KEYS-REFUSAL@v2`: Condition: `params.member_identifier == CT_MERKLE_MEMBER_IDENTIFIER` and `payload` is a non-empty `serde_json::Value::Object`.
+//!   Decision: delegates `payload` validation to `CtMerkleSettings::try_new` and surfaces the distinct pre-run configuration refusal unchanged.
+//!   Dependency: `CtMerkleSettings::try_new`.
 //!   Outcome: returns `Err(CtMerkleSettingsConfigurationRefusal::UnexpectedConfigurationKeys { total_unexpected_key_count, unexpected_keys })`.
-//! - `BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT-SUCCESS`: Condition: `params.member_identifier == CT_MERKLE_MEMBER_IDENTIFIER` and `payload` is an empty `serde_json::Value::Object` (`{}`).
-//!   Decision: enters the `admit_ct_merkle_settings` `tracing` span carrying `member = CT_MERKLE_MEMBER_IDENTIFIER.name()`, delegates `payload` validation to `CtMerkleSettings::try_new`, emits a structured admission event for `CT_MERKLE_MEMBER_IDENTIFIER.name()`, and wraps the validated `CtMerkleSettings` in `AdmitCtMerkleSettingsSuccessReturn`.
-//!   Dependency: `CtMerkleSettings::try_new`, `HashingIdentifier::name`.
+//! - `BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT-SUCCESS@v2`: Condition: `params.member_identifier == CT_MERKLE_MEMBER_IDENTIFIER` and `payload` is an empty `serde_json::Value::Object` (`{}`).
+//!   Decision: delegates `payload` validation to `CtMerkleSettings::try_new` and wraps the validated `CtMerkleSettings` in `AdmitCtMerkleSettingsSuccessReturn`.
+//!   Dependency: `CtMerkleSettings::try_new`.
 //!   Outcome: returns `Ok(AdmitCtMerkleSettingsSuccessReturn { settings })` with `settings.member_identifier() == HashingIdentifier::CtMerkle`.
 //!
 //! Branches (`CtMerkleSettingsConfigurationRefusal::member_identifier` and `std::fmt::Display`):
