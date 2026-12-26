@@ -23,9 +23,9 @@ Part of [Package, Node Folder, and Executable-Spec Structure](../workplan-struct
 - **Stories.** The walk reads each story's state from the [story book](../../planning/planning-documents/chain.md), the milestones, the folder graph, and the owner records, for each story in the Closing Order:
   - It is *built* when all of these hold:
     - a milestone marks it `closes` under **Stories**;
-    - every milestone that names it under **Stories** is refined and every folder of their Scopes is done, or, for one whose Scope is `none`, every folder its Entry names is done;
-    - no addition those milestones made is held;
-    - every adopted change those milestones state is done;
+    - every milestone that names it under **Stories** and covers a package it lists under **Packages**, marks it `closes`, or has Scope `none` or `adopted changes` is refined, and every folder of those packages in their Scopes (plus, for its closing milestone, its story test folder, and for one whose Scope is `none`, every folder of those packages its Entry names) is done — leaving unrelated packages that share a milestone and new folders added to a shared package by another story's milestone out of the check;
+    - no addition those milestones made to a package it lists under **Packages** is held;
+    - every adopted change those milestones state for the story is done;
     - no built folder of a package it lists under **Packages** is amended or has an unmet or undeclared tag, whichever milestone planned that folder.
   - It is *accepted* when its **Accepted** entry in its owner record holds a date and commit, and its **Run** and **Owner sees** have not changed in the story book since that commit, or since the story book first held the story where that is later.
   - A built story that is not accepted, with no open owner-queue item naming it, is reported for its run ([end-to-end test](../../testing/scopes/e2e.md)).
