@@ -6,14 +6,14 @@
 //!
 //! Requirements:
 //! - `CR-01`
-//! - `CR-07`
+//! - `CR-07@v3`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Stack-size ceiling constant:
 //!   - `AES_256_CTR_ERROR_MAX_STACK_BYTES: usize = 64`: explicit upper bound on `std::mem::size_of::<Aes256CtrError>()` satisfied by pointer-sized uniquely owned `Box<Aes256CtrErrorInner>` storage (`std::mem::size_of::<Aes256CtrError>() == std::mem::size_of::<usize>()`), preventing `clippy::result_large_err` across every `Result<T, Aes256CtrError>` signature while holding large counter-window, declaration-error, and move-only single-use recovery payloads off the stack without `Arc` or `Rc` sharing.
 //! - Closed-set member error classifier `Aes256CtrErrorKind` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Display`):
 //!   - Variants in strictly ascending derived `Ord` order: `CounterOverflow`, `AlignmentRefusal`, `ReceiptRefusal`, `CipherDeclaration`, `SecretWrapper`, `SingleUseWrapper`, `KeyLengthMismatch`, `IvLengthMismatch`, and `KeystreamExhausted`.
-//!   - Exposes `Aes256CtrErrorKind::ALL` (`[Self; 9]`), total lowercase snake-case `const fn name(self) -> &'static str` (`"counter_overflow"`, `"alignment_refusal"`, `"receipt_refusal"`, `"cipher_declaration"`, `"secret_wrapper"`, `"single_use_wrapper"`, `"key_length_mismatch"`, `"iv_length_mismatch"`, `"keystream_exhausted"`), and `std::fmt::Display` writing `self.name()`, declaring zero numeric error codes so direct workspace instrumentation renders typed identifiers without text parsing or `Debug` formatting.
+//!   - Exposes `Aes256CtrErrorKind::ALL` (`[Self; 9]`), total lowercase snake-case `const fn name(self) -> &'static str` (`"counter_overflow"`, `"alignment_refusal"`, `"receipt_refusal"`, `"cipher_declaration"`, `"secret_wrapper"`, `"single_use_wrapper"`, `"key_length_mismatch"`, `"iv_length_mismatch"`, `"keystream_exhausted"`), and `std::fmt::Display` writing `self.name()`, declaring zero numeric error codes so callers and adapters render typed identifiers without text parsing or `Debug` formatting.
 //! - Secret-free, vendor-free member error reason enum `Aes256CtrErrorReason` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `Send + Sync + 'static`, holding zero `Arc`/`Rc`, zero vendor error handles, and zero raw secret or payload bytes):
 //!   - `CounterOverflow(CipherCounterOverflowReason)`: checked `64`-bit block-counter wraparound, `2^68` addressable-byte extent overflow, out-of-window block offset, or checked arithmetic overflow (`CR-01`), carrying `CipherCounterOverflowReason` from [`cipher_port::error`] unchanged.
 //!   - `AlignmentRefusal(CipherAlignmentRefusalReason)`: `16`-byte block-alignment violation, single-key piece-group boundary overrun, `CounterLayout::NinetySixIvThirtyTwo` refusal, empty or `> 4 MiB` slice refusal, or counter-window disagreement (`CR-01`), carrying `CipherAlignmentRefusalReason` from [`cipher_port::error`] unchanged.
