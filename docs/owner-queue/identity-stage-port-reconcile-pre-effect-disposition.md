@@ -1,8 +1,8 @@
 # `identity-stage-port/reconcile` escalates `PreEffectFailure` instead of deferring for retry
 
-- **Kind:** proposed correction
-- **Status:** open (restated r2 by `correction` `4f46ff54-c883-4bc5-ad0a-4e21f56b87a0` — ready for `validate-discovery` re-review)
-- **Source:** Split from `docs/owner-queue/stage-port-reconcile-failure-dispositions.md` (Discovery 4); `validate-discovery` verdict `d334c93f` (`defective`); restated by `correction` `6f1bc6cd-6850-45b1-9700-ceda78ca8457`; `validate-discovery` r2 verdict `20a67ff5` (`defective`: omitted `test_harness.rs`, `test_substitute_batches.rs`, `test.rs`, `test_pre_scan.rs`, `test_filter_refusals.rs`, `test_store_scan.rs`, `test_substitute_operations.rs`, and exact branch tag names/`@vN` versions); restated r2 by `correction` `4f46ff54-c883-4bc5-ad0a-4e21f56b87a0`.
+- **Kind:** loopBound exhausted (proposed correction — 3 defective `validate-discovery` verdicts: `d334c93f`, `20a67ff5`, `15744b40`)
+- **Status:** open (awaiting owner release or direction; `loopBound` 3 reached)
+- **Source:** Split from `docs/owner-queue/stage-port-reconcile-failure-dispositions.md` (Discovery 4); `validate-discovery` verdict `d334c93f` (`defective`); restated by `correction` `6f1bc6cd-6850-45b1-9700-ceda78ca8457`; `validate-discovery` r2 verdict `20a67ff5` (`defective`: omitted `test_harness.rs`, `test_substitute_batches.rs`, `test.rs`, `test_pre_scan.rs`, `test_filter_refusals.rs`, `test_store_scan.rs`, `test_substitute_operations.rs`, and exact branch tag names/`@vN` versions); restated r2 by `correction` `4f46ff54-c883-4bc5-ad0a-4e21f56b87a0`; `validate-discovery` r3 verdict `15744b40` (`defective` — finding `engine.rs:238-252`, grounding, module-doc surface, `@vN` tag plan, and folder-level reach all verified cleanly; only minor file-level doctest `Covers:` omissions and line/description inaccuracies remained, listed verbatim in items 2–4, 9–13 below).
 - **Grounding:** `docs/agents/standards/code/errors-and-returns/family-errors.md` (unchanged), `docs/agents/standards/families/irreversible-effects/reconciliation.md`, `XA-03`.
 - **Proposed update (`packages/identity-stage-port/src/reconcile`, built; no coupled built set; no `Coupled:` line; `docs/planning` and `docs/research` unchanged; `Cargo.toml` and `src/lib.rs` unchanged; `plan-orchestrator/completer` plan-only cross-ref consumer):**
   - **Module documentation (`packages/identity-stage-port/src/reconcile/mod.rs`):**
@@ -22,21 +22,21 @@
       - `BRANCH-RECONCILE-BATCH-COMPLETE@v3` → `BRANCH-RECONCILE-BATCH-COMPLETE@v4` (all six per-kind counts including `deferred_pre_effect_retry_count` summing to `scanned_count == entries.len()`).
   - **All 17 affected files in `packages/identity-stage-port/src/reconcile/`:**
     1. `mod.rs` — module doc surface, `XA-03@v4`, bumped/added branch tags above, doc-example `Covers:` header.
-    2. `interface.rs` — re-exports / public interface wiring as applicable.
-    3. `interface_identifiers.rs` — `IdentityStageReconcileEntryKind::DeferredPreEffectRetry` (`ALL: [Self; 6]`); remove `IdentityStageEscalationReason::PreEffectMemberFailure` (`ALL: [Self; 9]`).
-    4. `interface_outcomes.rs` — `IdentityStageReconcileEntryOutcome::DeferredPreEffectRetry { failed_capability, recovery_action, error: Box<IdentityStageError> }`; `IdentityStageReconcileReport::deferred_pre_effect_retry_count: usize`.
-    5. `identifiers.rs` — `name(self)` updates for `IdentityStageReconcileEntryKind` and `IdentityStageEscalationReason`.
+    2. `interface.rs` — update doctest `Covers:` at line 62 (`XA-03@v3` → `XA-03@v4`); no re-export changes needed (all 4 types already re-exported).
+    3. `interface_identifiers.rs` — `IdentityStageReconcileEntryKind::DeferredPreEffectRetry`; remove `IdentityStageEscalationReason::PreEffectMemberFailure`; update doctest `Covers:` at line 23 (`XA-03@v3` → `XA-03@v4`, `BRANCH-RECONCILE-CLOSED-SET-ORDER@v2`, `BRANCH-RECONCILE-IDENTIFIER-SPELLING@v2`).
+    4. `interface_outcomes.rs` — `IdentityStageReconcileEntryOutcome::DeferredPreEffectRetry { failed_capability, recovery_action, error: Box<IdentityStageError> }`; `IdentityStageReconcileReport::deferred_pre_effect_retry_count: usize`; update doctest `Covers:` at lines 63 (`XA-03@v4`, `BRANCH-RECONCILE-ESCALATION-PROJECTIONS@v2`) and 213 (`XA-03@v4`).
+    5. `identifiers.rs` — update `ALL` constants (lines 9, 32: `[Self; 6]` and `[Self; 9]`) and `name(self)` for `IdentityStageReconcileEntryKind` and `IdentityStageEscalationReason`.
     6. `diagnostics.rs` — `IdentityStageReconcileEntryOutcome::kind` arm for `DeferredPreEffectRetry` and secret-free formatting updates.
     7. `engine.rs` — route `IdentityStageDisposition::PreEffectFailure` to `DeferredPreEffectRetry` + `deferred_pre_effect_retry_count.saturating_add(1)`; exclude `PreEffectFailure` from escalation; initialize `deferred_pre_effect_retry_count: 0`.
     8. `mock.rs` — add `deferred_pre_effect_retry_count: Option<usize>` to `IdentityStageReconcileReportOverrides` and populate it in `build_identity_stage_reconcile_report` and `mock_reconcile_lapsed_identity_stage_leases`.
-    9. `test_entries_and_substitute.rs` — update `PreEffectFailure` assertions to `DeferredPreEffectRetry` (`BRANCH-RECONCILE-ENTRY-DEFERRED-PRE-EFFECT-RETRY`), `BRANCH-RECONCILE-ENTRY-PORT-ERROR-ESCALATION@v4`, `BRANCH-RECONCILE-BATCH-COMPLETE@v4`, `XA-03@v4`, and `deferred_pre_effect_retry_count`.
-    10. `test_projections_and_mocks.rs` — update closed-set/identifier/projection/mock tests for `BRANCH-RECONCILE-CLOSED-SET-ORDER@v2`, `BRANCH-RECONCILE-IDENTIFIER-SPELLING@v2`, `BRANCH-RECONCILE-ESCALATION-PROJECTIONS@v2`, `XA-03@v4`, `ALL` sizes (`6` and `9`), and `deferred_pre_effect_retry_count`.
-    11. `test_harness.rs` — update `expect_escalation` (lines 352–365) and shared report/outcome helpers referencing `PreEffectMemberFailure` or `deferred_pre_effect_retry_count`.
-    12. `test_substitute_batches.rs` — update lines 51, 150–161, 235, 270–274 (`Covers:` tags, batch count assertions including `deferred_pre_effect_retry_count`, and `PreEffectFailure` disposition expectations).
-    13. `test.rs` — update lines 51, 178, 206–231, 260, 297 (`Covers:` tags, `deferred_pre_effect_retry_count`, empty-batch/batch-complete/escalation assertions).
+    9. `test_entries_and_substitute.rs` — update `XA-03@v3` → `XA-03@v4` `Covers:` tags on lines 55, 175, and 446 (tests `UNEXPECTED-SAGA-OR-INVALID-KEY@v3`, `CUSTODY-OR-DEDUP-POLICY-VIOLATION@v3`, `OUTPUT-MISMATCH-ESCALATION@v3`).
+    10. `test_projections_and_mocks.rs` — line 55 (`BRANCH-RECONCILE-ESCALATION-PROJECTIONS@v2`: add 6th `DeferredPreEffectRetry` arm to `outcomes` matching `IdentityStageReconcileEntryKind::ALL` of size `6`); line 184 (`XA-03@v4` and `deferred_pre_effect_retry_count`).
+    11. `test_harness.rs` — update `expect_escalation` (lines 352–365) to add `DeferredPreEffectRetry { .. }` arm.
+    12. `test_substitute_batches.rs` — update line 51 (`Covers:`), `PreEffectFailure` stub at lines 173–185 → `DeferredPreEffectRetry` (`BRANCH-RECONCILE-ENTRY-DEFERRED-PRE-EFFECT-RETRY`), pass-1 counts at lines 234–239 (including `deferred_pre_effect_retry_count`), and `PreEffectMemberFailure` in `expected_port_escalations` at lines 273–277 (within 267–288) for `BRANCH-RECONCILE-ENTRY-PORT-ERROR-ESCALATION@v4` and `BRANCH-RECONCILE-BATCH-COMPLETE@v4`.
+    13. `test.rs` — update `BRANCH-RECONCILE-CLOSED-SET-ORDER@v2` (line 51), `BRANCH-RECONCILE-IDENTIFIER-SPELLING@v2` (line 178; `entry_names` and `reason_names` arrays at lines 206–231), `BRANCH-RECONCILE-DEPS-DEBUG-SECRET-FREE` (line 260, `XA-03@v4`), and `BRANCH-RECONCILE-ERROR-KIND-DISPLAY-AND-SOURCE` (line 297, `XA-03@v4`).
     14. `test_pre_scan.rs` — update `XA-03@v3` → `XA-03@v4` `Covers:` tags.
     15. `test_filter_refusals.rs` — update `XA-03@v3` → `XA-03@v4` `Covers:` tags.
     16. `test_store_scan.rs` — update `XA-03@v3` → `XA-03@v4`, `BRANCH-RECONCILE-EMPTY-BATCH@v4`, and `deferred_pre_effect_retry_count` assertions.
     17. `test_substitute_operations.rs` — update `XA-03@v3` → `XA-03@v4`, `BRANCH-RECONCILE-BATCH-COMPLETE@v4`, and `deferred_pre_effect_retry_count` assertions.
 - **Blocks:** `packages/identity-stage-port/src/reconcile`.
-- **Resolution:** (pending `validate-discovery` re-review)
+- **Resolution:** (awaiting owner release or direction — `loopBound` 3 reached; verified verbatim findings from `15744b40` folded into items 2–4 and 9–13 above)

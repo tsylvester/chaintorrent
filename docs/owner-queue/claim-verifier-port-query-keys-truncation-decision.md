@@ -1,7 +1,7 @@
 # `claim-verifier-port` `QueryKeys` silent truncation at `max_keys_returned`
 
 - **Kind:** decision
-- **Status:** answered, awaiting planning update
+- **Status:** open (proposed update drafted by `correction` `8241704a-07fe-490b-8ed2-d93122f5634f` — ready for `validate-discovery` review)
 - **Source:** Split from `docs/owner-queue/claim-verifier-port-recovery-and-substitute-defects.md` (Discovery 3; origin: `.agent/handoffs/archive/orchestrate@132e3d33.md`), `validate-discovery` verdict (`27e8f11a-2ceb-4434-942d-73b8db5d3ac1`): **`owner decision`**.
   - `packages/claim-verifier-port/src/port_substitute/substitute_invoke.rs:212-226` silently caps matched records with `.take(max_keys)` without signaling truncation, matching `port_substitute/mod.rs:195`, while `VerifierKeyQueryOutput` (`declaration/mod.rs:64`) carries no truncation field. Conflicts with `PC-07` and `bounded-calls.md` (refuse work past declared bounds).
 - **Question:** When `QueryKeys` matches more `VerifierKeyRecord` entries than `input_form.max_keys_returned`, should `IClaimVerifierPort` refuse fail-closed with a `ValueRefusal` or return a truncated `VerifierKeyQueryOutput` carrying explicit truncation metadata?
@@ -9,4 +9,28 @@
   - **Option B — Add explicit truncation metadata (`truncated: bool` or `total_matching_keys: usize`) to `VerifierKeyQueryOutput`:** Coupled revision across built folders `packages/claim-verifier-port/src/{declaration,port,call,port_substitute}` (plus check `plan-orchestrator`/`settings-catalogue` tests).
 - **Blocks:** `packages/claim-verifier-port/src/port_substitute`, `packages/claim-verifier-port/src/port` (and `declaration`/`call` if Option B).
 - **Resolution:** Owner ruled "3. Option A." — fail-closed `ValueRefusal` (`CorrectRequest`) when `QueryKeys` matches more `VerifierKeyRecord` entries than `input_form.max_keys_returned`, replacing silent `.take(max_keys)` truncation with `MatchedVerifierKeysLimitExceeded { available_keys, max_keys }` in `packages/claim-verifier-port/src/port_substitute` and updating `port/mod.rs:39` prose and `port_substitute` doc/tests per `bounded-calls.md`.
+- **Proposed update (`correction` `8241704a-07fe-490b-8ed2-d93122f5634f`):**
+  - **Planning/research/manifest/`lib.rs` changes:** None (`docs/planning/`, `docs/research/`, `packages/claim-verifier-port/Cargo.toml`, `packages/claim-verifier-port/src/lib.rs` unchanged).
+  - **Coupled revision set:** **No** (zero `Coupled:` lines added; zero public type, trait, or signature changes in `port`). Cross-reference checks run after `port/mod.rs` lands on `claim-verifier-port/{call,port_substitute}` (and `plan-orchestrator/saga_runner` if built).
+  - **`packages/claim-verifier-port/src/port` (built; non-coupled):**
+    - `mod.rs`: bump `PC-07` → `PC-07@v2` (line 11); update `QueryKeys` bullet (lines 36–37; cited as `:39` in item) to state `QueryKeys` returns all matching `VerifierKeyRecord` entries in bounded `VerifierKeySet` (`1..=input_form.max_keys_returned`) and fails closed with `ClaimVerifierError` (`ValueRefusal`, `CorrectRequest`) when more registered records match than `input_form.max_keys_returned`, never silently truncating (`bounded-calls.md`, `PC-07@v2`).
+    - `interface.rs`: update doc-example `// Covers:` at lines 21 (`PC-03, PC-07@v2, XA-11`) and 120 (`PC-03, PC-04, PC-06, PC-07@v2, XA-11, X33`). Zero Rust type/signature changes.
+    - `test.rs`: update unit-test `/// Covers:` at lines 172, 268, 321 (`PC-07` → `PC-07@v2`).
+  - **`packages/claim-verifier-port/src/port_substitute` (built; non-coupled):**
+    - `mod.rs`: bump `PC-07` → `PC-07@v2` (line 11); add `MatchedVerifierKeysLimitExceeded { available_keys: usize, max_keys: usize }` to `ClaimVerifierSubstituteError` surface bullet (line 38); add `BRANCH-INVOKE-QUERY-KEYS-LIMIT-EXCEEDED` (matches > `usize::from(input_form.max_keys_returned)` → `Err(ClaimVerifierError)` with `ValueRefusal`, `CorrectRequest`, `ClaimVerifierUnconsumedInput::KeyQuery`, opaque `MatchedVerifierKeysLimitExceeded { available_keys, max_keys }`); bump `BRANCH-INVOKE-QUERY-KEYS-RETURNED` → `BRANCH-INVOKE-QUERY-KEYS-RETURNED@v2` (lines 161–164, collects all matched `1..=max_keys`, zero `.take(max_keys)`); bump `BRANCH-PORT-SUBSTITUTE-ERRORS-DISPLAY-AND-SOURCE` → `BRANCH-PORT-SUBSTITUTE-ERRORS-DISPLAY-AND-SOURCE@v2` (lines 225–228, includes `MatchedVerifierKeysLimitExceeded` secret-free `Display` and `Error::source` `None`).
+    - `interface.rs`: add `ClaimVerifierSubstituteError::MatchedVerifierKeysLimitExceeded { available_keys: usize, max_keys: usize }` after `NoMatchingVerifierKeys` (line 334); update doc-example `// Covers:` at line 435 (`PC-07` → `PC-07@v2`).
+    - `substitute_errors.rs`: add secret-free `Display` arm and `Error::source` (`None`) leaf arm for `MatchedVerifierKeysLimitExceeded`.
+    - `substitute_invoke.rs`: in `handle_query_keys` (lines 210–238), remove `.take(max_keys)` and fail closed with `ClaimVerifierError::value_refusal` carrying `ClaimVerifierUnconsumedInput::KeyQuery` and `ClaimVerifierSubstituteError::MatchedVerifierKeysLimitExceeded { available_keys: matched.len(), max_keys }` when `matched.len() > max_keys`.
+    - `contract_runner.rs`: update doc-example `// Covers:` at line 447 (`PC-07` → `PC-07@v2`).
+    - Test files (all 9):
+      - `test_substitute_invoke.rs`: update `/// Covers:` at line 42 (`PC-07` → `PC-07@v2`) and line 315 (`PC-07@v2`, `BRANCH-INVOKE-QUERY-KEYS-RETURNED@v2`, removing "capped by max_keys_returned" prose); add test for `PC-07@v2` + `BRANCH-INVOKE-QUERY-KEYS-LIMIT-EXCEEDED`.
+      - `test_errors.rs`: update `/// Covers:` at line 32 (`BRANCH-PORT-SUBSTITUTE-ERRORS-DISPLAY-AND-SOURCE@v2`) and add `(ClaimVerifierSubstituteError::MatchedVerifierKeysLimitExceeded { available_keys: 4, max_keys: 2 }, false)` to `sub_cases`.
+      - `test.rs`: lines 28, 139, 207 (`PC-07` → `PC-07@v2`).
+      - `test_substitute_config.rs`: lines 34, 90 (`PC-07` → `PC-07@v2`).
+      - `test_substitute_keys.rs`: lines 28, 106 (`PC-07` → `PC-07@v2`).
+      - `test_substitute_request.rs`: lines 240, 356 (`PC-07` → `PC-07@v2`).
+      - `test_substitute_verify.rs`: lines 235, 307, 411 (`PC-07` → `PC-07@v2`).
+      - `test_port_contract.rs`: lines 389, 421 (`PC-07` → `PC-07@v2`).
+      - `test_port_contract_failures.rs`: lines 60, 121, 359 (`PC-07` → `PC-07@v2`).
+  - **Coordination:** Disjoint tags from `claim-verifier-port-substitute-eager-invoke.md` (`released`). Coordinates with `claim-verifier-port-recovery-action-decision.md` (Option C): `MatchedVerifierKeysLimitExceeded` maps to `RequestRefused` (`CorrectRequest`), bumping `PC-07` target version if Option C lands first.
 - **Owner Request for Information:** Why are records being capped against `.take(max_keys)`? Is there a written obligation to do so, or was that an agent's decision that wasn't grounded from planning, the consequences of which are now imposed on at least three owner-queue items? 
