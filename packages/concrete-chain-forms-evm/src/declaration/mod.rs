@@ -1,16 +1,11 @@
 //! Static `EvmChainFormsDeclaration` (`ChainFormsIdentifier::Evm`, `256`-bit `EvmWords256`, `bytes20` principal addressing, and `CAIP-2` `eip155:<chain_id>` explicit-`IntentNonce` scoping with zero signature-concrete dependency) over [`crate::settings`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], [`protocol_products::envelope_and_pop_forms`], [`protocol_products::delivery_statements`], [`protocol_products::intent_and_voucher_forms`], [`protocol_products::compatibility_suite`], and [`chain_forms_port::declaration`].
-#![cfg_attr(
-    test,
-    doc = "",
-    doc = " Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` telemetry assertions via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
-)]
 //!
 //! This concrete declaration folder binds the admitted zero-setting `EvmChainFormsSettings` from [`crate::settings`] to the canonical Stage-1 `Base` EVM member declaration (`EVM_CHAIN_FORMS_DECLARATION`) from [`chain_forms_port::declaration`] for pre-fold declaration-graph cycle verification, DAG fold admission, and receipt-conformance checks, carrying zero inner family selections (`ChainFormsInnerSelections::None`), zero signature-concrete or `entropy-port` dependency, zero operational settings, and zero vendor types.
 //! It declares Stage-1 `Base` EVM addressing (`20`-byte `EvmBytes20` principals and `32`-byte `EvmUint256` entitlements from [`protocol_products::deployment_identity`]), `32`-byte big-endian `EvmWords256` canonical word alignment (`BS33`), `CT-MERKLE-512-4K-V1` and `BLAKE3`/`Bao` `64`-byte commitment-scheme admission from [`protocol_products::merkle_commitment`], and mandatory Day-1 `InitialMlDsa87Anchor` post-quantum anchors with `SignatureSchemeId::MlDsa87`-only `RotatePqKeyCommitment` rotation authority (`0` `Secp256k1` rotation or `Chain_PQ` migration authority, `X33`) alongside `8`-scheme `ERC-1271`/`EIP-712` device-registry signing (`LC-13`) from [`protocol_products::key_commitment`].
 //! It further declares all `5` `AlgebraicCapabilityChoice` suites from [`protocol_products::credential_forms`], recipient-only `PopStatementFormDescriptor` admission refusing off-chain `Q17g` pairwise PoPs from [`protocol_products::envelope_and_pop_forms`], `ChainedSchnorr`, `UnchainedLnp22`, and `AlternativeDConjunctive` (carrying `64`-byte `shared_t3_context_digest`, `S32`) delivery transcripts from [`protocol_products::delivery_statements`], `CAIP-2` `eip155:<chain_id>` explicit-`IntentNonce` `EvmEip712` intents and `BaseDualSigned` vouchers from [`protocol_products::intent_and_voucher_forms`], `SuiteChainFormsIdentifier::Evm` compatibility suites from [`protocol_products::compatibility_suite`], secret-free `SecretWrapper::keyed_digest` transcript fingerprinting from [`boundary_wrappers::secret_wrapper`], and move-only `PublicUnscoped` `SingleUseWrapper` expectations (`DeploymentId`, `SignedIntent`, `ClaimVoucher`) from [`boundary_wrappers::single_use_wrapper`].
 //!
 //! Requirements:
-//! - `CR-09`
+//! - `CR-09@v2`
 //! - `LC-13`
 //! - `BS33`
 //! - `S32`
@@ -27,7 +22,7 @@
 //!   - `EvmDeliveryTranscriptFamily`: `ChainedSchnorr`, `UnchainedLnp22`, `AlternativeDConjunctive` (`ALL` of length `3`; spellings `"chained_schnorr"`, `"unchained_lnp22"`, `"alternative_d_conjunctive"`), narrowing `ChainDeliveryTranscriptFormDescriptor` strictly to Stage-1 `Base` EVM delivery transcripts (making `Pq*` variants unrepresentable) with total projections `const fn to_port_descriptor(self) -> ChainDeliveryTranscriptFormDescriptor` and `const fn carries_shared_t3_context_digest(self) -> bool` (`true` solely for `AlternativeDConjunctive`, `S32`).
 //!   - `EvmPopTranscriptFamily`: `ClassicalSchnorr`, `MlweT1ShortKey`, `AlternativeDDual` (`ALL` of length `3`; spellings `"classical_schnorr"`, `"mlwe_t1_short_key"`, `"alternative_d_dual"`), narrowing `ChainPopTranscriptFormDescriptor` strictly to Stage-1 `Base` EVM recipient PoPs (making `Pq*` and off-chain `Q17g` pairwise PoPs unrepresentable) with total projection `const fn to_port_descriptor(self) -> ChainPopTranscriptFormDescriptor`.
 //!   - `EvmIntentSignerAuthorityClass`: `DeviceRegistryAccount`, `PostQuantumRotationAnchor` (`ALL` of length `2`; spellings `"device_registry_account"`, `"post_quantum_rotation_anchor"`), distinguishing `8`-scheme Stage-1 `Base` `ERC-1271`/`EIP-712` device-registry signing (`LC-13`) from `SignatureSchemeId::MlDsa87`-only `RotatePqKeyCommitment` authority (`X33`).
-//!   - `EvmChainFormsDeclarationRefusalKind`: `MemberMismatch`, `PlanParamsMemberMismatch`, `DisallowedDeliveryPurpose`, `PairwisePopRefusal`, `SignerAuthorityRefusal`, `PortDeclarationFailure` (`ALL` of length `6`; spellings `"member_mismatch"`, `"plan_params_member_mismatch"`, `"disallowed_delivery_purpose"`, `"pairwise_pop_refusal"`, `"signer_authority_refusal"`, `"port_declaration_failure"`), classifying pre-fold declaration refusals for structured `tracing` events without relying on `Debug` or `Display` text.
+//!   - `EvmChainFormsDeclarationRefusalKind`: `MemberMismatch`, `PlanParamsMemberMismatch`, `DisallowedDeliveryPurpose`, `PairwisePopRefusal`, `SignerAuthorityRefusal`, `PortDeclarationFailure` (`ALL` of length `6`; spellings `"member_mismatch"`, `"plan_params_member_mismatch"`, `"disallowed_delivery_purpose"`, `"pairwise_pop_refusal"`, `"signer_authority_refusal"`, `"port_declaration_failure"`), classifying pre-fold declaration refusals for callers without relying on `Debug` or `Display` text.
 //!   - Closed pre-fold plan-check sum `EvmStagePlanCheck` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`): `GraphDiscoveryOnly`, `StagePlan(ChainFormsPlanParams)` — replacing `Option<ChainFormsPlanParams>` with a closed sum so declaration-graph cycle discovery and stage plan validation are explicit variants.
 //! - Owned admitted static member declaration `EvmChainFormsDeclaration` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) with private `settings: EvmChainFormsSettings` from [`crate::settings`] and private `port_declaration: ChainFormsDeclaration` (`EVM_CHAIN_FORMS_DECLARATION`) from [`chain_forms_port::declaration`], holding zero operational knobs, zero hidden defaults, zero inner family or signature-concrete handles, and zero vendor types:
 //!   - Infallible constructor `EvmChainFormsDeclaration::new(params: EvmChainFormsDeclarationConstructorParams) -> Self` taking `EvmChainFormsDeclarationConstructorParams { pub settings: EvmChainFormsSettings }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), constructing the Stage-1 `Base` EVM declaration with zero runtime checks, `unwrap`, `expect`, or `panic!` because `EvmChainFormsSettings` fixes `ChainFormsIdentifier::Evm` and `ChainWordLayout::EvmWords256` by construction.
@@ -48,7 +43,7 @@
 //!   - `EvmChainFormsDeclarationParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) carrying `expected_member: ChainFormsIdentifier` and `stage_plan_check: EvmStagePlanCheck`.
 //!   - `EvmChainFormsDeclarationPayload` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) carrying admitted `settings: EvmChainFormsSettings` from [`crate::settings`].
 //!   - Named two-arm return alias `EvmChainFormsDeclarationReturn = Result<EvmChainFormsDeclaration, EvmChainFormsDeclarationError>` and named function type `ResolveEvmChainFormsDeclarationFn = fn(&EvmChainFormsDeclarationDeps, EvmChainFormsDeclarationParams, EvmChainFormsDeclarationPayload) -> EvmChainFormsDeclarationReturn`.
-//!   - Standalone function `resolve_evm_chain_forms_declaration(deps: &EvmChainFormsDeclarationDeps, params: EvmChainFormsDeclarationParams, payload: EvmChainFormsDeclarationPayload) -> EvmChainFormsDeclarationReturn`, emitting secret-free direct `tracing` span and outcome events naming `ChainFormsIdentifier::name`, `ChainWordLayout::name`, `Caip2ChainNamespace::name`, and `EvmChainFormsDeclarationRefusalKind::name`.
+//!   - Standalone function `resolve_evm_chain_forms_declaration(deps: &EvmChainFormsDeclarationDeps, params: EvmChainFormsDeclarationParams, payload: EvmChainFormsDeclarationPayload) -> EvmChainFormsDeclarationReturn`.
 //! - Test-support surface behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - `Option`-override builders for every owned struct (`EvmChainFormsDeclarationConstructorParamsOverrides` / `build_evm_chain_forms_declaration_constructor_params`, `build_evm_chain_forms_declaration`, `EvmDeliveryTranscriptResolveParamsOverrides` / `build_evm_delivery_transcript_resolve_params`, `EvmPopTranscriptResolveParamsOverrides` / `build_evm_pop_transcript_resolve_params`, `EvmIntentSignerCheckParamsOverrides` / `build_evm_intent_signer_check_params`, `EvmStagePlanParamsOverrides` / `build_evm_stage_plan_params`, `EvmChainFormsDeclarationDepsOverrides` / `build_evm_chain_forms_declaration_deps`, `EvmChainFormsDeclarationParamsOverrides` / `build_evm_chain_forms_declaration_params`, `EvmChainFormsDeclarationPayloadOverrides` / `build_evm_chain_forms_declaration_payload`) and function mock `mock_resolve_evm_chain_forms_declaration` matching `ResolveEvmChainFormsDeclarationFn`.
 //!
@@ -182,30 +177,30 @@
 //!   Outcome: returns `Some(error)`.
 //!
 //! Branches (`resolve_evm_chain_forms_declaration`):
-//! - `BRANCH-RESOLVE-DECLARATION-REFUSE-NON-EVM-MEMBER`:
+//! - `BRANCH-RESOLVE-DECLARATION-REFUSE-NON-EVM-MEMBER@v2`:
 //!   Condition: `params.expected_member` is not `ChainFormsIdentifier::Evm` (`ChainFormsIdentifier::Pq`, matched exhaustively over `ChainFormsIdentifier`).
-//!   Decision: refuses mismatched member routing ahead of inspecting `stage_plan_check` or constructing `EvmChainFormsDeclaration`, emits a secret-free direct `tracing` outcome event naming `ChainFormsIdentifier::Evm.name()`, `params.expected_member.name()`, and `EvmChainFormsDeclarationRefusalKind::MemberMismatch.name()`, and fails closed (`CR-09`, `LC-13`).
-//!   Dependency: `ChainFormsIdentifier` from [`chain_forms_port::declaration`] and direct `tracing` span/event emission.
+//!   Decision: refuses mismatched member routing ahead of inspecting `stage_plan_check` or constructing `EvmChainFormsDeclaration` and fails closed (`CR-09@v2`, `LC-13`).
+//!   Dependency: `ChainFormsIdentifier` from [`chain_forms_port::declaration`].
 //!   Outcome: returns `Err(EvmChainFormsDeclarationError::NonEvmMemberRequested { actual: params.expected_member })`.
-//! - `BRANCH-RESOLVE-DECLARATION-REFUSE-NON-EVM-PLAN-PARAMS`:
+//! - `BRANCH-RESOLVE-DECLARATION-REFUSE-NON-EVM-PLAN-PARAMS@v2`:
 //!   Condition: `params.expected_member == ChainFormsIdentifier::Evm` and `params.stage_plan_check` is `EvmStagePlanCheck::StagePlan(plan_params)` where `plan_params.expected_chain_forms` is not `ChainFormsIdentifier::Evm` (`ChainFormsIdentifier::Pq`, matched exhaustively over `ChainFormsIdentifier`).
-//!   Decision: refuses cross-chain `Pq` stage plan parameters routed to Stage-1 `Base` EVM chain forms, emits a secret-free direct `tracing` outcome event naming `ChainFormsIdentifier::Evm.name()`, `plan_params.expected_chain_forms.name()`, and `EvmChainFormsDeclarationRefusalKind::PlanParamsMemberMismatch.name()`, and fails closed (`CR-09`, `LC-13`, `BS33`).
-//!   Dependency: `ChainFormsIdentifier` and `ChainFormsPlanParams` from [`chain_forms_port::declaration`] and direct `tracing` span/event emission.
+//!   Decision: refuses cross-chain `Pq` stage plan parameters routed to Stage-1 `Base` EVM chain forms and fails closed (`CR-09@v2`, `LC-13`, `BS33`).
+//!   Dependency: `ChainFormsIdentifier` and `ChainFormsPlanParams` from [`chain_forms_port::declaration`].
 //!   Outcome: returns `Err(EvmChainFormsDeclarationError::NonEvmPlanParams { actual: plan_params.expected_chain_forms })`.
-//! - `BRANCH-RESOLVE-DECLARATION-REFUSE-INCONSISTENT-PLAN-PARAMS`:
+//! - `BRANCH-RESOLVE-DECLARATION-REFUSE-INCONSISTENT-PLAN-PARAMS@v2`:
 //!   Condition: `params.expected_member == ChainFormsIdentifier::Evm`, `params.stage_plan_check` is `EvmStagePlanCheck::StagePlan(plan_params)` with `plan_params.expected_chain_forms == ChainFormsIdentifier::Evm`, and `plan_params.validate()` returns `Err(error)`.
-//!   Decision: delegates internal stage plan-parameter consistency verification to `ChainFormsPlanParams::validate`, preserves `ChainFormsDeclarationError` unchanged inside `EvmChainFormsDeclarationError::PortDeclaration(error)`, emits a secret-free direct `tracing` outcome event naming `ChainFormsIdentifier::Evm.name()` and `EvmChainFormsDeclarationRefusalKind::PortDeclarationFailure.name()`, and fails closed (`CR-09`, `LC-13`, `BS33`).
-//!   Dependency: `ChainFormsPlanParams::validate` from [`chain_forms_port::declaration`] and direct `tracing` span/event emission.
+//!   Decision: delegates internal stage plan-parameter consistency verification to `ChainFormsPlanParams::validate`, preserves `ChainFormsDeclarationError` unchanged inside `EvmChainFormsDeclarationError::PortDeclaration(error)`, and fails closed (`CR-09@v2`, `LC-13`, `BS33`).
+//!   Dependency: `ChainFormsPlanParams::validate` from [`chain_forms_port::declaration`].
 //!   Outcome: returns `Err(EvmChainFormsDeclarationError::PortDeclaration(error))`.
-//! - `BRANCH-RESOLVE-DECLARATION-ACCEPT-GRAPH-DISCOVERY`:
+//! - `BRANCH-RESOLVE-DECLARATION-ACCEPT-GRAPH-DISCOVERY@v2`:
 //!   Condition: `params.expected_member == ChainFormsIdentifier::Evm` and `params.stage_plan_check` is `EvmStagePlanCheck::GraphDiscoveryOnly`.
-//!   Decision: constructs `EvmChainFormsDeclaration::new(EvmChainFormsDeclarationConstructorParams { settings: payload.settings })` exposing `EVM_CHAIN_FORMS_DECLARATION` (`ChainFormsInnerSelections::None`, zero signature-concrete or `entropy-port` dependency, `PureStatelessTransform`, `PureDeterministicIdempotent`, `can_raise_post_admission_refusal: true`) for declaration-graph cycle checking and emits a secret-free direct `tracing` admission event naming `ChainFormsIdentifier::Evm.name()`, `ChainWordLayout::EvmWords256.name()`, and `Caip2ChainNamespace::Eip155.name()` (`CR-09`, `LC-13`, `BS33`, `S32`, `X33`).
-//!   Dependency: `EvmChainFormsDeclaration::new`, `EvmChainFormsSettings` from [`crate::settings`], `EVM_CHAIN_FORMS_DECLARATION` from [`chain_forms_port::declaration`], `Caip2ChainNamespace::Eip155` from [`protocol_products::intent_and_voucher_forms`], and direct `tracing` span/event emission.
+//!   Decision: constructs `EvmChainFormsDeclaration::new(EvmChainFormsDeclarationConstructorParams { settings: payload.settings })` exposing `EVM_CHAIN_FORMS_DECLARATION` (`ChainFormsInnerSelections::None`, zero signature-concrete or `entropy-port` dependency, `PureStatelessTransform`, `PureDeterministicIdempotent`, `can_raise_post_admission_refusal: true`) for declaration-graph cycle checking (`CR-09@v2`, `LC-13`, `BS33`, `S32`, `X33`).
+//!   Dependency: `EvmChainFormsDeclaration::new`, `EvmChainFormsSettings` from [`crate::settings`], and `EVM_CHAIN_FORMS_DECLARATION` from [`chain_forms_port::declaration`].
 //!   Outcome: returns `Ok(EvmChainFormsDeclaration)`.
-//! - `BRANCH-RESOLVE-DECLARATION-ACCEPT-STAGE-PLAN`:
+//! - `BRANCH-RESOLVE-DECLARATION-ACCEPT-STAGE-PLAN@v2`:
 //!   Condition: `params.expected_member == ChainFormsIdentifier::Evm`, `params.stage_plan_check` is `EvmStagePlanCheck::StagePlan(plan_params)` with `plan_params.expected_chain_forms == ChainFormsIdentifier::Evm`, and `plan_params.validate()` succeeds.
-//!   Decision: confirms stage plan-parameter consistency with `ChainFormsIdentifier::Evm` (`EvmWords256`, `EvmBytes20`, `EvmUint256`, `eip155`, `BaseDualSigned`), constructs `EvmChainFormsDeclaration::new(EvmChainFormsDeclarationConstructorParams { settings: payload.settings })`, and emits a secret-free direct `tracing` admission event naming `ChainFormsIdentifier::Evm.name()`, `ChainWordLayout::EvmWords256.name()`, and `Caip2ChainNamespace::Eip155.name()` (`CR-09`, `LC-13`, `BS33`, `S32`, `X33`).
-//!   Dependency: `ChainFormsPlanParams::validate` from [`chain_forms_port::declaration`], `EvmChainFormsDeclaration::new`, `EvmChainFormsSettings` from [`crate::settings`], `Caip2ChainNamespace::Eip155` from [`protocol_products::intent_and_voucher_forms`], and direct `tracing` span/event emission.
+//!   Decision: confirms stage plan-parameter consistency with `ChainFormsIdentifier::Evm` (`EvmWords256`, `EvmBytes20`, `EvmUint256`, `eip155`, `BaseDualSigned`) and constructs `EvmChainFormsDeclaration::new(EvmChainFormsDeclarationConstructorParams { settings: payload.settings })` (`CR-09@v2`, `LC-13`, `BS33`, `S32`, `X33`).
+//!   Dependency: `ChainFormsPlanParams::validate` from [`chain_forms_port::declaration`], `EvmChainFormsDeclaration::new`, and `EvmChainFormsSettings` from [`crate::settings`].
 //!   Outcome: returns `Ok(EvmChainFormsDeclaration)`.
 
 mod closed_enums;
@@ -348,7 +343,7 @@ impl Error for EvmChainFormsDeclarationError {
     }
 }
 
-/// Trusted standalone four-slot pre-fold declaration entrypoint resolving [`EvmChainFormsDeclaration`] for declaration-graph discovery or validated Stage-1 `Base` EVM stage plans, emitting secret-free direct `tracing` spans and outcome events (`CR-09`, `LC-13`, `BS33`, `S32`, `X33`).
+/// Trusted standalone four-slot pre-fold declaration entrypoint resolving [`EvmChainFormsDeclaration`] for declaration-graph discovery or validated Stage-1 `Base` EVM stage plans (`CR-09@v2`, `LC-13`, `BS33`, `S32`, `X33`).
 ///
 /// # Examples
 ///
