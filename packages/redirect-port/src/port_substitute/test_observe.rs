@@ -64,7 +64,7 @@ pub(super) fn build_user_observe(
     )
 }
 
-/// Covers: SI-07, IC-06, XA-03, BRANCH-OBSERVE-PAYLOAD-VALIDATION-REFUSED, BRANCH-OBSERVE-PRE-CUSTODY-HOST-FAULT, BRANCH-OBSERVE-COMMITTED-OUTPUT, BRANCH-OBSERVE-SERVICE-STATE, BRANCH-OBSERVE-UNAPPLIED-ON-HOST
+/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-OBSERVE-PAYLOAD-VALIDATION-REFUSED@v3, BRANCH-OBSERVE-PRE-CUSTODY-HOST-FAULT@v3, BRANCH-OBSERVE-COMMITTED-OUTPUT@v3, BRANCH-OBSERVE-SERVICE-STATE@v3, BRANCH-OBSERVE-UNAPPLIED-ON-HOST@v3
 /// Contract: observe_settlement refuses invalid observe payloads and pre-custody host faults, returns CommittedOutput, ObservedServiceState (CounterpartyStateOccupied) for a recorded observation, an active ExternalDriftDuringInFlight state, or external drift over an execution recorded in flight, and returns UnappliedOnHost (caching a reclaimed context), all without mutating host configs; reconcile_redirect re-executes an execution interrupted before host mutation.
 /// Arrange: substitutes in healthy, PreCustodyHostUnavailable, PreCustodyPermissionDenied, CrashAfterHostMutation, ExternalDriftDuringInFlight, and CrashBeforeHostMutation states.
 /// Act: call observe_settlement for an invalid payload, pre-custody faults, a committed crash-after-mutation key, a recorded drift key, unrecorded keys on healthy and drift-active substitutes, and an in-flight key over a drifted host; run reconcile_redirect over CrashBeforeHostMutation.

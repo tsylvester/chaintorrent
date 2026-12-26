@@ -148,7 +148,7 @@ pub(super) fn make_prior_present_baseline(
     (root, baseline)
 }
 
-/// Covers: SI-07, IC-06, XA-03, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-TAG, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-TAG, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-TAG
+/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-TAG, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-TAG, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-TAG
 /// Contract: All closed unit identifiers maintain strictly ascending ALL and nonzero u8 tag order, round-trip names and tags via from_name/TryFrom<&str> and from_tag/TryFrom<u8>, refuse unknown names and zero/out-of-range tags, and runner params/reports order deterministically.
 /// Arrange: RedirectSubstituteDomain::ALL, RedirectSubstituteState::ALL, RedirectPortContractCheck::ALL, invalid names/tags, and distinct runner param and report structs.
 /// Act: verify BTreeSet ordering, TryFrom<&str>, TryFrom<u8>, from_name, from_tag, and lexicographical Ord on RedirectPortContractRunnerParams and RedirectPortContractReport.

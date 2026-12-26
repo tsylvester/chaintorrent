@@ -13,7 +13,7 @@ use super::interface::RedirectPortHandle;
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-07, IC-06, BRANCH-CONTRACT-CHECK-ORDER-AND-DIAGNOSTICS
+/// // Covers: SI-07@v3, IC-06@v3, BRANCH-CONTRACT-CHECK-ORDER-AND-DIAGNOSTICS
 /// // Contract: RedirectContractCheck::ALL orders all 11 checks in ascending Ord and nonzero u8 tag order with distinct snake-case names, and RedirectContractViolation formats Display with None Error::source.
 /// // Arrange: RedirectContractCheck::ALL and a RedirectContractViolation for RedirectIdentifier::Npm.
 /// // Act: inspect ALL ordering, names, tags, and format the violation via Display and query Error::source.

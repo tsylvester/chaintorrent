@@ -31,7 +31,7 @@ pub type RedirectReconcileDomainReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, SI-07, IC-06, BRANCH-IDENTIFIER-SPELLING-AND-TAG, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-TAG, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-TAG, BRANCH-SETTLED-OUTPUT-FROM-VALIDATED
+/// // Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-IDENTIFIER-SPELLING-AND-TAG, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-TAG, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-TAG, BRANCH-SETTLED-OUTPUT-FROM-VALIDATED
 /// // Contract: RedirectOutcomeSlotVersion round-trips canonical spelling "v1" and tag 1_u8, refuses unknown spellings and tag 0_u8, and derives a single-slot PublicMultiUse IdempotencyOutcomeRecordForm at slot 0.
 /// // Arrange: RedirectOutcomeSlotVersion::V1 alongside unrecognized spelling "v9" and reserved tag 0_u8.
 /// // Act: inspect name(), tag(), from_name(), from_tag(), and expected_outcome_record_form().
@@ -98,7 +98,7 @@ pub enum RedirectOutcomeSlotVersion {
 pub type RedirectOutcomeSlotVersionReturn =
     Result<RedirectOutcomeSlotVersion, RedirectReconcileAdmissionError>;
 
-/// Closed identifier classifying settled reconciliation outcomes for direct workspace `tracing` events and completer diagnostics (`XA-03`, `SI-07`, `IC-06`).
+/// Closed identifier classifying settled reconciliation outcomes for completer and adapter diagnostics (`XA-03`, `SI-07`, `IC-06`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum RedirectReconcileOutcomeKind {
     /// Existing settled `OutputProducts` outcome replayed from the durable idempotency store (`"replayed_output"`, tag `1`).
@@ -115,7 +115,7 @@ pub enum RedirectReconcileOutcomeKind {
 pub type RedirectReconcileOutcomeKindReturn =
     Result<RedirectReconcileOutcomeKind, RedirectReconcileAdmissionError>;
 
-/// Closed identifier classifying reconciliation failures for direct workspace `tracing` outcome events (`XA-03`, `SI-07`, `IC-06`).
+/// Closed identifier classifying reconciliation failures for completer and adapter diagnostics (`XA-03`, `SI-07`, `IC-06`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum RedirectReconcileErrorKind {
     /// Target redirect member was missing or miskeyed in `RedirectReconcileDeps::redirect_members` (`"unselected_member"`, tag `1`).

@@ -36,8 +36,7 @@ use super::interface::{
 use super::interface_substitute::{
     InternalInvokeReturn, RecordedExecutionInputs, RecordedExecutionOutcome, RecordedHostExecution,
 };
-use super::invoke_store_helpers::settle_output_to_store;
-use super::telemetry::store_output_operation_kind;
+use super::invoke_store_helpers::{settle_output_to_store, store_output_operation_kind};
 
 pub(super) struct PostCustodyFreshArgs {
     pub(super) params: RedirectPortParams,

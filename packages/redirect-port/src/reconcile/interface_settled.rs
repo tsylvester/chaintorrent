@@ -116,7 +116,7 @@ pub struct RedirectSettledOutcomeRecordParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, SI-07, IC-06, BRANCH-SETTLED-OUTPUT-FROM-VALIDATED, BRANCH-SETTLED-OUTPUT-TRY-NEW-AND-RECORD-ROUND-TRIP
+/// // Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-SETTLED-OUTPUT-FROM-VALIDATED, BRANCH-SETTLED-OUTPUT-TRY-NEW-AND-RECORD-ROUND-TRIP
 /// // Contract: RedirectSettledOutput::from_validated_output encodes deterministic V1 slot bytes within 203..=380 bytes and round-trips through to_outcome_record and try_new(OutcomeRecord).
 /// // Arrange: a receipt-validated user-scoped BackupAndApply RedirectOutput, matching expected_forms, and durable outcome-record metadata.
 /// // Act: construct RedirectSettledOutput via from_validated_output, assemble IdempotencyOutcomeRecord via to_outcome_record, and decode back via RedirectSettledOutput::try_new.

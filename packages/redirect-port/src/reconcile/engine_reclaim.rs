@@ -31,13 +31,13 @@ use super::settled_codec::validated_settled_params_from_view;
 pub(super) async fn handle_reclaimed_stage(
     ctx: ReclaimedStageContext<'_>,
     payload: RedirectReconcilePayload,
-) -> (u64, RedirectReconcileReturn) {
+) -> RedirectReconcileReturn {
     let started_at = payload.reconcile_started_at_unix_millis;
     let base_settled_at = started_at
         .max(ctx.resumed.granted_at_unix_millis)
         .max(ctx.stage_key.issued_at_unix_millis());
 
-    let observation = match ctx
+    let observation = ctx
         .registered_member
         .port
         .observe_settlement(
@@ -58,17 +58,7 @@ pub(super) async fn handle_reclaimed_stage(
             },
         )
         .await
-    {
-        Ok(obs) => obs,
-        Err(redirect_error) => {
-            return (
-                base_settled_at,
-                Err(RedirectReconcileError::RedirectPort(Box::new(
-                    redirect_error,
-                ))),
-            );
-        }
-    };
+        .map_err(|redirect_error| RedirectReconcileError::RedirectPort(Box::new(redirect_error)))?;
 
     match observation {
         RedirectSettlementObservation::CommittedOutput(output) => {
@@ -79,81 +69,55 @@ pub(super) async fn handle_reclaimed_stage(
                     RedirectValidatedObservationView::UnappliedOnHost
                     | RedirectValidatedObservationView::ObservedServiceState(_),
                 ) => {
-                    return (
-                        base_settled_at,
-                        Err(RedirectReconcileError::ObservationReceipt(
-                            RedirectPortValidationError::DeclarationReceipt {
-                                expected_slot: RedirectReceiptSlot::OutputBackupSnapshot,
-                                source: Box::new(
-                                    RedirectDeclarationError::OutputOperationMismatch {
-                                        expected_operation: ctx.expected_output_forms.operation,
-                                        actual_operation: ctx.expected_output_forms.operation,
-                                    },
-                                ),
-                            },
-                        )),
-                    );
+                    return Err(RedirectReconcileError::ObservationReceipt(
+                        RedirectPortValidationError::DeclarationReceipt {
+                            expected_slot: RedirectReceiptSlot::OutputBackupSnapshot,
+                            source: Box::new(RedirectDeclarationError::OutputOperationMismatch {
+                                expected_operation: ctx.expected_output_forms.operation,
+                                actual_operation: ctx.expected_output_forms.operation,
+                            }),
+                        },
+                    ));
                 }
                 Err(validation_err) => {
-                    return (
-                        base_settled_at,
-                        Err(RedirectReconcileError::ObservationReceipt(validation_err)),
-                    );
+                    return Err(RedirectReconcileError::ObservationReceipt(validation_err));
                 }
             };
             let output_owned: RedirectOutput = match obs_for_verify {
                 RedirectSettlementObservation::CommittedOutput(boxed) => *boxed,
                 RedirectSettlementObservation::UnappliedOnHost
                 | RedirectSettlementObservation::ObservedServiceState(_) => {
-                    return (
-                        base_settled_at,
-                        Err(RedirectReconcileError::ObservationReceipt(
-                            RedirectPortValidationError::DeclarationReceipt {
-                                expected_slot: RedirectReceiptSlot::OutputBackupSnapshot,
-                                source: Box::new(
-                                    RedirectDeclarationError::OutputOperationMismatch {
-                                        expected_operation: ctx.expected_output_forms.operation,
-                                        actual_operation: ctx.expected_output_forms.operation,
-                                    },
-                                ),
-                            },
-                        )),
-                    );
+                    return Err(RedirectReconcileError::ObservationReceipt(
+                        RedirectPortValidationError::DeclarationReceipt {
+                            expected_slot: RedirectReceiptSlot::OutputBackupSnapshot,
+                            source: Box::new(RedirectDeclarationError::OutputOperationMismatch {
+                                expected_operation: ctx.expected_output_forms.operation,
+                                actual_operation: ctx.expected_output_forms.operation,
+                            }),
+                        },
+                    ));
                 }
             };
-            let settled_params = match validated_settled_params_from_view(
-                output_owned,
-                &validated_view.backup_snapshot,
-            ) {
-                Ok(p) => p,
-                Err(decl_err) => {
-                    return (
-                        base_settled_at,
-                        Err(RedirectReconcileError::ObservationReceipt(
-                            RedirectPortValidationError::DeclarationReceipt {
-                                expected_slot: RedirectReceiptSlot::OutputBackupSnapshot,
-                                source: Box::new(decl_err),
-                            },
-                        )),
-                    );
-                }
-            };
-            match settle_validated_output_product(
+            let settled_params =
+                validated_settled_params_from_view(output_owned, &validated_view.backup_snapshot)
+                    .map_err(|decl_err| {
+                    RedirectReconcileError::ObservationReceipt(
+                        RedirectPortValidationError::DeclarationReceipt {
+                            expected_slot: RedirectReceiptSlot::OutputBackupSnapshot,
+                            source: Box::new(decl_err),
+                        },
+                    )
+                })?;
+            let reconciled = settle_validated_output_product(
                 &ctx,
                 payload.run_key,
                 base_settled_at,
                 settled_params,
             )
-            .await
-            {
-                Ok((end_ts, reconciled)) => (
-                    end_ts,
-                    Ok(RedirectReconcileOutcome::CommittedHostOutput(Box::new(
-                        reconciled,
-                    ))),
-                ),
-                Err(err) => (base_settled_at, Err(err)),
-            }
+            .await?;
+            Ok(RedirectReconcileOutcome::CommittedHostOutput(Box::new(
+                reconciled,
+            )))
         }
         RedirectSettlementObservation::ObservedServiceState(observed_settlement) => {
             let observed = *observed_settlement;
@@ -180,67 +144,45 @@ pub(super) async fn handle_reclaimed_stage(
                 {
                     Ok(pair) => pair,
                     Err(RedirectRefusalSettlementError::IdempotencyStore(err)) => {
-                        return (
-                            settled_at,
-                            Err(RedirectReconcileError::IdempotencyStore(err)),
-                        );
+                        return Err(RedirectReconcileError::IdempotencyStore(err));
                     }
                     Err(RedirectRefusalSettlementError::OutcomeRecordAssembly(err)) => {
-                        return (
-                            settled_at,
-                            Err(RedirectReconcileError::OutcomeRecordAssembly(err)),
-                        );
+                        return Err(RedirectReconcileError::OutcomeRecordAssembly(err));
                     }
                     Err(RedirectRefusalSettlementError::UnexpectedStoreOutput {
                         actual_operation,
                     }) => {
-                        return (
-                            settled_at,
-                            Err(RedirectReconcileError::UnexpectedStoreOutput {
-                                expected_operation:
-                                    IdempotencyStoreOperationKind::SettleStageOutcome,
-                                actual_operation,
-                            }),
-                        );
+                        return Err(RedirectReconcileError::UnexpectedStoreOutput {
+                            expected_operation: IdempotencyStoreOperationKind::SettleStageOutcome,
+                            actual_operation,
+                        });
                     }
                     Err(RedirectRefusalSettlementError::ReleasedCustodyMismatch {
                         expected_slots,
                         actual_slots,
                     }) => {
-                        return (
-                            settled_at,
-                            Err(RedirectReconcileError::CustodySlotMismatch {
-                                expected_slots,
-                                actual_slots,
-                            }),
-                        );
+                        return Err(RedirectReconcileError::CustodySlotMismatch {
+                            expected_slots,
+                            actual_slots,
+                        });
                     }
                 };
-            let released_single_use =
-                match extract_released_single_use(&mut settled, expected_release) {
-                    Ok(su) => su,
-                    Err((expected_slots, actual_slots)) => {
-                        return (
-                            settled_at.max(settled.settled_at_unix_millis),
-                            Err(RedirectReconcileError::CustodySlotMismatch {
-                                expected_slots,
-                                actual_slots,
-                            }),
-                        );
-                    }
-                };
-            (
-                settled_at.max(settled.settled_at_unix_millis),
-                Ok(RedirectReconcileOutcome::ObservedServiceSettlement(
-                    Box::new(RedirectSettledObservedState {
-                        settled_outcome,
-                        reclaimed_fencing_token: settled.settled_fencing_token,
-                        previous_lapsed_token: ctx.resumed.previous_lapsed_token,
-                        retention_expires_at_unix_millis: settled.retention_expires_at_unix_millis,
-                        released_single_use,
-                    }),
-                )),
-            )
+            let released_single_use = extract_released_single_use(&mut settled, expected_release)
+                .map_err(|(expected_slots, actual_slots)| {
+                RedirectReconcileError::CustodySlotMismatch {
+                    expected_slots,
+                    actual_slots,
+                }
+            })?;
+            Ok(RedirectReconcileOutcome::ObservedServiceSettlement(
+                Box::new(RedirectSettledObservedState {
+                    settled_outcome,
+                    reclaimed_fencing_token: settled.settled_fencing_token,
+                    previous_lapsed_token: ctx.resumed.previous_lapsed_token,
+                    retention_expires_at_unix_millis: settled.retention_expires_at_unix_millis,
+                    released_single_use,
+                }),
+            ))
         }
         RedirectSettlementObservation::UnappliedOnHost => {
             handle_unapplied_reexecution(
@@ -259,7 +201,7 @@ async fn handle_unapplied_reexecution(
     run_key: StageIdempotencyKey,
     idempotency_key: ExecutionStageIdempotencyKey,
     base_settled_at: u64,
-) -> (u64, RedirectReconcileReturn) {
+) -> RedirectReconcileReturn {
     let invoke_result = ctx
         .registered_member
         .port
@@ -287,22 +229,17 @@ async fn handle_unapplied_reexecution(
                 ) {
                     Ok(obs) => obs,
                     Err(prim_err) => {
-                        return (
-                            base_settled_at,
-                            Err(RedirectReconcileError::RefusalSettlement(Box::new(
-                                RedirectRefusalSettlementFailure {
-                                    redirect_error,
-                                    settlement_error:
-                                        RedirectRefusalSettlementError::OutcomeRecordAssembly(
-                                            Box::new(
-                                                IdempotencyStoreDeclarationError::IdempotencyPrimitive(
-                                                    prim_err,
-                                                ),
-                                            ),
+                        return Err(RedirectReconcileError::RefusalSettlement(Box::new(
+                            RedirectRefusalSettlementFailure {
+                                redirect_error,
+                                settlement_error:
+                                    RedirectRefusalSettlementError::OutcomeRecordAssembly(Box::new(
+                                        IdempotencyStoreDeclarationError::IdempotencyPrimitive(
+                                            prim_err,
                                         ),
-                                },
-                            ))),
-                        );
+                                    )),
+                            },
+                        )));
                     }
                 };
                 let (_settled_outcome, mut settled) =
@@ -320,24 +257,19 @@ async fn handle_unapplied_reexecution(
                     {
                         Ok(pair) => pair,
                         Err(settlement_error) => {
-                            return (
-                                base_settled_at,
-                                Err(RedirectReconcileError::RefusalSettlement(Box::new(
-                                    RedirectRefusalSettlementFailure {
-                                        redirect_error,
-                                        settlement_error,
-                                    },
-                                ))),
-                            );
+                            return Err(RedirectReconcileError::RefusalSettlement(Box::new(
+                                RedirectRefusalSettlementFailure {
+                                    redirect_error,
+                                    settlement_error,
+                                },
+                            )));
                         }
                     };
                 let released_single_use =
                     match extract_released_single_use(&mut settled, ctx.expected_custody_count) {
                         Ok(su) => su,
                         Err((expected_slots, actual_slots)) => {
-                            return (
-                            base_settled_at.max(settled.settled_at_unix_millis),
-                            Err(RedirectReconcileError::RefusalSettlement(Box::new(
+                            return Err(RedirectReconcileError::RefusalSettlement(Box::new(
                                 RedirectRefusalSettlementFailure {
                                     redirect_error,
                                     settlement_error:
@@ -346,63 +278,39 @@ async fn handle_unapplied_reexecution(
                                             actual_slots,
                                         },
                                 },
-                            ))),
-                        );
+                            )));
                         }
                     };
                 let recovered = attach_released_single_use_to_value_refusal(
                     redirect_error,
                     released_single_use,
                 );
-                (
-                    base_settled_at.max(settled.settled_at_unix_millis),
-                    Err(RedirectReconcileError::RedirectPort(Box::new(recovered))),
-                )
+                Err(RedirectReconcileError::RedirectPort(Box::new(recovered)))
             }
             RedirectDisposition::PreEffectFailure
             | RedirectDisposition::SettledPostEffectFailure
-            | RedirectDisposition::AmbiguousInFlightFailure => (
-                base_settled_at,
-                Err(RedirectReconcileError::RedirectPort(Box::new(
-                    redirect_error,
-                ))),
+            | RedirectDisposition::AmbiguousInFlightFailure => Err(
+                RedirectReconcileError::RedirectPort(Box::new(redirect_error)),
             ),
         },
         Ok(output) => {
-            let validated_view = match output.verify_receipt(&ctx.expected_output_forms) {
-                Ok(view) => view,
-                Err(decl_err) => {
-                    return (
-                        base_settled_at,
-                        Err(RedirectReconcileError::EmittedOutputReceipt(Box::new(
-                            decl_err,
-                        ))),
-                    );
-                }
-            };
+            let validated_view =
+                output
+                    .verify_receipt(&ctx.expected_output_forms)
+                    .map_err(|decl_err| {
+                        RedirectReconcileError::EmittedOutputReceipt(Box::new(decl_err))
+                    })?;
             let settled_params =
-                match validated_settled_params_from_view(output, &validated_view.backup_snapshot) {
-                    Ok(p) => p,
-                    Err(decl_err) => {
-                        return (
-                            base_settled_at,
-                            Err(RedirectReconcileError::EmittedOutputReceipt(Box::new(
-                                decl_err,
-                            ))),
-                        );
-                    }
-                };
-            match settle_validated_output_product(&ctx, run_key, base_settled_at, settled_params)
-                .await
-            {
-                Ok((end_ts, reconciled)) => (
-                    end_ts,
-                    Ok(RedirectReconcileOutcome::ReExecutedHostOutput(Box::new(
-                        reconciled,
-                    ))),
-                ),
-                Err(err) => (base_settled_at, Err(err)),
-            }
+                validated_settled_params_from_view(output, &validated_view.backup_snapshot)
+                    .map_err(|decl_err| {
+                        RedirectReconcileError::EmittedOutputReceipt(Box::new(decl_err))
+                    })?;
+            let reconciled =
+                settle_validated_output_product(&ctx, run_key, base_settled_at, settled_params)
+                    .await?;
+            Ok(RedirectReconcileOutcome::ReExecutedHostOutput(Box::new(
+                reconciled,
+            )))
         }
     }
 }

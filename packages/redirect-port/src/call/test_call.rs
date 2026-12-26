@@ -34,7 +34,7 @@ use super::mock::{
 };
 use super::test_harness::{TestPortBehavior, TestRedirectPort, poll_ready};
 
-/// Covers: SI-07, IC-06, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: SI-07@v3, IC-06@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// Contract: call_redirect fails closed ahead of port invocation with PreEffectFailure and UnselectedIdentifier across Fresh and ResumeByKey envelopes, returning any unconsumed SingleUseWrapper intact by move.
 /// Arrange: an empty RedirectCallDeps member map, default Npm RedirectCallParams, a Fresh payload carrying a 32-byte PresenceConfirmationNonce SingleUseWrapper, a ResumeByKey payload, and whole expected RedirectError values.
 /// Act: invoke call_redirect for both Fresh and ResumeByKey payloads.
@@ -122,7 +122,7 @@ fn call_redirect_refuses_unselected_identifier_and_recovers_single_use() -> Resu
     Ok(())
 } // call_redirect_refuses_unselected_identifier_and_recovers_single_use
 
-/// Covers: SI-07, IC-06, BRANCH-CALL-DISALLOWED-EXECUTION-SCOPE
+/// Covers: SI-07@v3, IC-06@v3, BRANCH-CALL-DISALLOWED-EXECUTION-SCOPE@v3
 /// Contract: call_redirect rejects incompatible execution-key scopes ahead of IRedirectPort::invoke with ValueRefusal, ExecutionIdempotencyScope ReceiptFormRefusal carrying ExecutionScopeDisallowedForOperation, and intact SingleUseWrapper recovery.
 /// Arrange: a registered conformant port and a five-case table covering every disallowed (RedirectOperationKind, ExecutionIdempotencyScopeKind) pair with a Fresh PresenceConfirmed payload and whole expected RedirectError.
 /// Act: invoke call_redirect for each disallowed pair.
@@ -250,7 +250,7 @@ fn call_redirect_refuses_disallowed_execution_scopes_ahead_of_port() -> Result<(
     Ok(())
 } // call_redirect_refuses_disallowed_execution_scopes_ahead_of_port
 
-/// Covers: SI-07, IC-06, BRANCH-CALL-PORT-ERROR-PROPAGATED
+/// Covers: SI-07@v3, IC-06@v3, BRANCH-CALL-PORT-ERROR-PROPAGATED@v3
 /// Contract: call_redirect propagates port errors unchanged without altering disposition, opaque MemberSource downcasting, family refusal details, or unconsumed SingleUseWrapper ownership.
 /// Arrange: four test ports returning PreEffectFailure MemberSource with SingleUseWrapper, SettledPostEffectFailure MemberSource, SettledPostEffectFailure ReplayedFailure, and PreEffectFailure LiveLeaseConflict, alongside whole expected outer and member errors.
 /// Act: invoke call_redirect against each port across Fresh and ResumeByKey envelopes.

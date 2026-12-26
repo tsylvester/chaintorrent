@@ -38,7 +38,7 @@ use super::test::{
 };
 use super::*;
 
-/// Covers: SI-07, IC-06, XA-03, BRANCH-INVOKE-PORT-PARAMS-OR-ACCEPTANCE-REFUSED
+/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-INVOKE-PORT-PARAMS-OR-ACCEPTANCE-REFUSED@v3
 /// Contract: IRedirectPort::invoke rejects reclaimed-lease Fresh envelopes, disallowed execution scopes, and slot-form, acceptance, and input-receipt failures ahead of touching store or host state while returning any SingleUseWrapper intact by move.
 /// Arrange: healthy RedirectPortSubstitute over a wired idempotency store, and one Fresh request per row: reclaimed lease token, SagaCompensation key on BackupAndApply, 8-byte presence nonce, unwired compensation, and loopback-port mismatch.
 /// Act: invoke IRedirectPort::invoke for each row, then inspect the substitute and store snapshots.
@@ -207,7 +207,7 @@ fn invoke_fresh_refuses_port_params_and_acceptance_failures_with_single_use_reco
     assert_eq!(store_snap.saga_record_count, 0);
 } // invoke_fresh_refuses_port_params_and_acceptance_failures_with_single_use_recovery
 
-/// Covers: SI-07, IC-06, XA-03, BRANCH-INVOKE-FRESH-PRE-CUSTODY-FAULT-OR-DRIFT-REFUSED
+/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-INVOKE-FRESH-PRE-CUSTODY-FAULT-OR-DRIFT-REFUSED@v3
 /// Contract: Fresh invocations refuse PreCustodyHostUnavailable (PreEffectFailure), PreCustodyPermissionDenied (ValueRefusal), and ConfigDriftDetected under FailClosedOnConfigDrift (ValueRefusal) ahead of store custody while returning any SingleUseWrapper intact.
 /// Arrange: healthy RedirectPortSubstitute transitioned across PreCustodyHostUnavailable, PreCustodyPermissionDenied, and ConfigDriftDetected.
 /// Act: invoke BackupAndApply with a PresenceConfirmed nonce in each fault state.
@@ -306,7 +306,7 @@ fn invoke_fresh_refuses_pre_custody_faults_and_drift_without_consuming_single_us
     assert_eq!(snap.recorded_execution_count, 0);
 } // invoke_fresh_refuses_pre_custody_faults_and_drift_without_consuming_single_use
 
-/// Covers: SI-07, IC-06, XA-03, BRANCH-INVOKE-FRESH-HEALTHY-APPLY-RESTORE-FINALIZE-AND-SETTLE
+/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-INVOKE-FRESH-HEALTHY-APPLY-RESTORE-FINALIZE-AND-SETTLE@v3
 /// Contract: Healthy Fresh BackupAndApply -> FinalizeRedirect -> CompensateRestore transitions capture PriorPresent baselines, preserve passthrough counts, support ForceRestoreFromSnapshotOnDrift over external drift, and emit receipt-conformant RedirectOutputs.
 /// Arrange: healthy RedirectPortSubstitute seeded with a User PriorPresent baseline carrying 5 passthrough rules.
 /// Act: invoke BackupAndApply, FinalizeRedirect, simulate_config_drift, verify FailClosedOnConfigDrift CompensateRestore refuses with single-use recovery, then invoke CompensateRestore under ForceRestoreFromSnapshotOnDrift.

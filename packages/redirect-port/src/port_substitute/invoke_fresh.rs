@@ -41,8 +41,8 @@ use super::invoke_post_custody::{PostCustodyFreshArgs, execute_post_custody_fres
 use super::invoke_store_helpers::{
     map_store_error_to_redirect_error, pre_effect_receipt_refusal,
     receipt_slot_for_acceptance_refusal, receipt_slot_for_declaration_error,
+    store_output_operation_kind,
 };
-use super::telemetry::store_output_operation_kind;
 
 const SUBSTITUTE_INPUT_FINGERPRINT_CONTEXT: &[u8] =
     b"chaintorrent.redirect-substitute.input-fingerprint.v1";

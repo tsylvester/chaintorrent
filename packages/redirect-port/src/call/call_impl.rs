@@ -2,8 +2,6 @@
 
 use std::fmt::{Debug, Formatter};
 
-use tracing::Instrument;
-
 use crate::declaration::{
     RedirectExecutionPayload, RedirectInvocationEnvelope, RedirectOutputSlotForms,
     RedirectOutputSlotFormsParams,
@@ -19,7 +17,6 @@ use crate::port::{
 };
 
 use super::interface::{RedirectCallDeps, RedirectCallFuture, RedirectCallParams};
-use super::telemetry::{RedirectCallTelemetryContext, TelemetryTimer};
 
 impl Debug for RedirectCallDeps {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
@@ -138,12 +135,12 @@ async fn dispatch_redirect_call(
     }
 }
 
-/// Dispatches `BackupAndApply`, `CompensateRestore`, and `FinalizeRedirect` across `Fresh` and `ResumeByKey` envelopes with pre-effect single-use recovery, post-invocation output receipt verification, and direct `tracing` telemetry (`SI-07`, `IC-06`).
+/// Dispatches `BackupAndApply`, `CompensateRestore`, and `FinalizeRedirect` across `Fresh` and `ResumeByKey` envelopes with pre-effect single-use recovery and post-invocation output receipt verification (`SI-07`, `IC-06`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-07, IC-06, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// // Covers: SI-07@v3, IC-06@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// // Contract: call_redirect fails closed ahead of port invocation when params.identifier is absent from deps.members, returning PreEffectFailure with UnselectedIdentifier and preserving any unconsumed SingleUseWrapper.
 /// // Arrange: an empty RedirectCallDeps member map, BackupAndApply params for Npm, and a Fresh payload carrying a 16-byte PresenceConfirmationNonce SingleUseWrapper.
 /// // Act: poll call_redirect(&deps, params, payload) to completion.
@@ -260,17 +257,9 @@ pub fn call_redirect<'a>(
     params: RedirectCallParams,
     payload: RedirectExecutionPayload,
 ) -> RedirectCallFuture<'a> {
-    let telemetry = RedirectCallTelemetryContext::from_call(&params, &payload);
-    let span = telemetry.build_span();
-    Box::pin(
-        async move {
-            let timer = TelemetryTimer::start();
-            let outcome = dispatch_redirect_call(deps, params, payload)
-                .await
-                .map_err(|boxed| *boxed);
-            telemetry.emit_outcome_event(timer.elapsed_micros(), &outcome);
-            outcome
-        }
-        .instrument(span),
-    )
+    Box::pin(async move {
+        dispatch_redirect_call(deps, params, payload)
+            .await
+            .map_err(|boxed| *boxed)
+    })
 }

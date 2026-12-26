@@ -266,7 +266,6 @@ mod mock_control;
 mod observe;
 mod setup_and_control;
 mod subject_factory;
-mod telemetry;
 
 #[cfg(test)]
 mod test;

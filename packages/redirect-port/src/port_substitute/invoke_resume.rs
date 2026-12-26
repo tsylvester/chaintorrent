@@ -37,8 +37,9 @@ use super::interface_substitute::{
 };
 use super::invoke_post_custody::settle_observed_state_to_store;
 use super::invoke_reclaimed::execute_resume_reclaimed_fenced;
-use super::invoke_store_helpers::{map_store_error_to_redirect_error, settle_output_to_store};
-use super::telemetry::store_output_operation_kind;
+use super::invoke_store_helpers::{
+    map_store_error_to_redirect_error, settle_output_to_store, store_output_operation_kind,
+};
 
 pub(super) fn output_forms_align_with_plan(
     forms: &RedirectOutputSlotForms,

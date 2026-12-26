@@ -28,7 +28,7 @@ use super::mock::{
 };
 use super::test_settled_codec_roundtrip::build_output_for_frame;
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-SETTLED-OUTPUT-TRY-NEW-VERSION-OR-FRAME-REFUSED
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-SETTLED-OUTPUT-TRY-NEW-VERSION-OR-FRAME-REFUSED
 /// Contract: RedirectSettledOutput::try_new fails closed on empty slot payloads, unknown version tags, invalid closed-set tags/wire codes, illegal present-root or scoped-binding pairings, and truncated or trailing bytes.
 /// Arrange: a valid User EvmBytes20 PriorAbsent 203-byte frame mutated across empty payload, bad version tag, bad operation tag, illegal (User, DirectoryRootCommitted) pairing, bad principal wire code, illegal (Public, Blake3Bao1k) present-root triple, Absent disclosure mode on present root, and truncated/trailing lengths.
 /// Act: pass each mutated byte vector to RedirectSettledOutput::try_new.
@@ -187,7 +187,7 @@ fn settled_output_try_new_refuses_version_header_and_length_violations() -> Resu
     Ok(())
 } // settled_output_try_new_refuses_version_header_and_length_violations
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-SETTLED-OUTPUT-TRY-NEW-PRODUCT-OR-RECEIPT-REFUSED
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-SETTLED-OUTPUT-TRY-NEW-PRODUCT-OR-RECEIPT-REFUSED
 /// Contract: RedirectSettledOutput::try_new validates every reconstructed boundary product and verifies RedirectOutput::verify_receipt against expected_forms, surfacing SagaRunOriginatingKey, IdempotencyPrimitive, DeploymentIdentity, MerkleCommitment, and Declaration errors intact.
 /// Arrange: a valid 203-byte User frame mutated to carry a SagaRun originating key, all-zero correlation_id, all-zero EvmBytes20 principal, privileged loopback port 80, all-zero applied MerkleRoot, and mismatched expected_forms operation.
 /// Act: invoke RedirectSettledOutput::try_new across all six cases plus to_outcome_record with a zero settled_at timestamp.

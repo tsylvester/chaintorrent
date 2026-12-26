@@ -120,7 +120,7 @@ pub struct RedirectSubstituteFromFactoryParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-07, IC-06, XA-03, BRANCH-SUBSTITUTE-TRY-NEW-AND-FROM-FACTORY-VALID, BRANCH-SUBSTITUTE-TRANSITION-STATE, BRANCH-SUBSTITUTE-ADVANCE-CLOCK-VALID, BRANCH-SUBSTITUTE-INSPECT-SNAPSHOT
+/// // Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-SUBSTITUTE-TRY-NEW-AND-FROM-FACTORY-VALID, BRANCH-SUBSTITUTE-TRANSITION-STATE, BRANCH-SUBSTITUTE-ADVANCE-CLOCK-VALID, BRANCH-SUBSTITUTE-INSPECT-SNAPSHOT
 /// // Contract: RedirectPortSubstitute constructs cleanly via try_new, transitions states, advances virtual time without wall-clock sleeps, and renders secret-free Debug and snapshots.
 /// // Arrange: valid RedirectPortSubstituteConstructorParams initialized at 1_700_000_000_000ms.
 /// // Act: construct via try_new, transition to ConfigDriftDetected, advance virtual clock by 500ms, inspect snapshot, and format Debug.

@@ -39,7 +39,7 @@ use crate::port::RedirectPortValidationError;
 use super::interface::{
     REDIRECT_OUTCOME_OUTPUT_SLOT_INDEX, RedirectOutcomeSlotVersion,
     RedirectPriorSnapshotFormMismatch, RedirectReconcileError, RedirectReconcileErrorKind,
-    RedirectReconcileOutcome, RedirectReconcileOutcomeKind, RedirectSettledSlotDecodeError,
+    RedirectReconcileOutcome, RedirectSettledSlotDecodeError,
 };
 use super::mock::{
     RedirectReconcileParamsOverrides, RedirectReconcilePayloadOverrides,
@@ -51,13 +51,12 @@ use super::test_harness::{
     TEST_STORE_MEMBER_MESSAGE, make_deps_with_ports, make_in_flight_lapsed_store,
     make_presence_nonce, make_valid_key_aligned_output, poll_ready, settle_output_in_store,
 };
-use super::test_telemetry_capture::capture_reconcile;
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-UNSELECTED-REDIRECT-MEMBER
-/// Contract: reconcile_redirect refuses unregistered redirect members ahead of acceptance, store calls, or port calls and emits a duration_millis == 0 error event inside "redirect_reconcile".
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-UNSELECTED-REDIRECT-MEMBER@v3
+/// Contract: reconcile_redirect refuses unregistered redirect members ahead of acceptance, store calls, or port calls.
 /// Arrange: RedirectReconcileDeps with empty redirect_members and a ScriptedStorePort verifying zero store calls.
-/// Act: execute reconcile_redirect under capture_reconcile.
-/// Assert: returns Err(UnselectedMember { identifier: Npm }), zero store calls occur, span "redirect_reconcile" is recorded, and error event reports error_kind == "unselected_member" and duration_millis == 0.
+/// Act: execute reconcile_redirect.
+/// Assert: returns Err(UnselectedMember { identifier: Npm }) and zero store calls occur.
 #[test]
 fn reconcile_refuses_unselected_redirect_member_before_store() -> Result<(), String> {
     // Arrange
@@ -71,31 +70,20 @@ fn reconcile_refuses_unselected_redirect_member_before_store() -> Result<(), Str
     let payload = build_redirect_reconcile_payload(RedirectReconcilePayloadOverrides::default());
 
     // Act
-    let captured = capture_reconcile(|| reconcile_redirect(&deps, params, payload))?;
+    let outcome = poll_ready(reconcile_redirect(&deps, params, payload))?;
 
     // Assert
     assert_eq!(
-        captured.outcome,
+        outcome,
         Err(RedirectReconcileError::UnselectedMember {
             identifier: RedirectIdentifier::Npm,
         })
     );
     assert_eq!(store_port.call_count(), 0);
-    assert_eq!(captured.spans.len(), 1);
-    assert_eq!(captured.spans[0].name, "redirect_reconcile");
-    let err_event = captured
-        .events
-        .last()
-        .ok_or_else(|| "missing outcome event".to_owned())?;
-    assert_eq!(
-        err_event.fields.str_field("error_kind"),
-        Some(RedirectReconcileErrorKind::UnselectedMember.name())
-    );
-    assert_eq!(err_event.fields.u64_field("duration_millis"), Some(0_u64));
     Ok(())
 } // reconcile_refuses_unselected_redirect_member_before_store
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-ZERO-START-TIMESTAMP
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-ZERO-START-TIMESTAMP@v3
 /// Contract: reconcile_redirect refuses zero reconcile_started_at_unix_millis ahead of acceptance, store lease reclamation, or host observation.
 /// Arrange: valid deps and params paired with reconcile_started_at_unix_millis == 0_u64.
 /// Act: execute reconcile_redirect.
@@ -123,7 +111,7 @@ fn reconcile_refuses_zero_start_timestamp_before_store() -> Result<(), String> {
     Ok(())
 } // reconcile_refuses_zero_start_timestamp_before_store
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-PRE-DISPATCH-ACCEPTANCE-REFUSAL
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-PRE-DISPATCH-ACCEPTANCE-REFUSAL@v3
 /// Contract: reconcile_redirect runs accept_redirect prior to call_idempotency_store and surfaces RedirectCompositionRefusal intact without advancing FencingToken.
 /// Arrange: RedirectReconcileParams with compensation_wired == false violating compensable finality wiring.
 /// Act: execute reconcile_redirect.
@@ -163,7 +151,7 @@ fn reconcile_surfaces_pre_dispatch_acceptance_refusal_before_store() -> Result<(
     Ok(())
 } // reconcile_surfaces_pre_dispatch_acceptance_refusal_before_store
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-PRIOR-SNAPSHOT-FORM-MISMATCH
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-PRIOR-SNAPSHOT-FORM-MISMATCH@v3
 /// Contract: reconcile_redirect refuses disagreement between input_slot_forms.prior_snapshot and payload.prior_snapshot ahead of receipt validation and call_idempotency_store.
 /// Arrange: valid BackupAndApply params/input_slot_forms (prior_snapshot: None) paired with payload.prior_snapshot: Some(snapshot).
 /// Act: execute reconcile_redirect.
@@ -201,7 +189,7 @@ fn reconcile_refuses_prior_snapshot_form_mismatch_before_store() -> Result<(), S
     Ok(())
 } // reconcile_refuses_prior_snapshot_form_mismatch_before_store
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-PRE-DISPATCH-OBSERVE-PAYLOAD-REFUSAL
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-PRE-DISPATCH-OBSERVE-PAYLOAD-REFUSAL@v3
 /// Contract: reconcile_redirect validates authorizing_principal, scoped_binding, and prior_snapshot receipts by shared reference ahead of call_idempotency_store without synthesizing placeholder tokens or fingerprints.
 /// Arrange: two payloads passing accept_redirect and prior_snapshot form alignment: one carrying a ProtocolBytes64 PrincipalId against an EvmBytes20 scope_target form, and one carrying a User scoped_binding against a Project scope_target form.
 /// Act: execute reconcile_redirect on both payloads.
@@ -278,7 +266,7 @@ fn reconcile_refuses_invalid_observe_payload_receipts_before_store() -> Result<(
     Ok(())
 } // reconcile_refuses_invalid_observe_payload_receipts_before_store
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-RESUME-STORE-ERROR-PROPAGATED
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-RESUME-STORE-ERROR-PROPAGATED@v3
 /// Contract: reconcile_redirect propagates ResumeStageByKey IdempotencyStoreError (preserving opaque member sources intact) without invoking IRedirectPort.
 /// Arrange: ScriptedStorePort returning an opaque SyntheticStoreMemberError on ResumeStageByKey.
 /// Act: execute reconcile_redirect.
@@ -334,7 +322,7 @@ fn reconcile_propagates_resume_store_error_with_opaque_source() -> Result<(), St
     Ok(())
 } // reconcile_propagates_resume_store_error_with_opaque_source
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-SETTLED-REPLAY-SLOT-DECODE-ERROR
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-SETTLED-REPLAY-SLOT-DECODE-ERROR@v3
 /// Contract: reconcile_redirect fails closed with SettledSlotDecode when ResumeStageByKey replays an OutputProducts record carrying corrupted or unsupported-version slot bytes without invoking IRedirectPort.
 /// Arrange: ScriptedStorePort returning StageResumeDecision::SettledReplay with a 1-slot PublicMultiUse record carrying unsupported version tag 9_u8.
 /// Act: execute reconcile_redirect.
@@ -427,11 +415,11 @@ fn reconcile_refuses_corrupt_settled_replay_slot_bytes() -> Result<(), String> {
     Ok(())
 } // reconcile_refuses_corrupt_settled_replay_slot_bytes
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-SETTLED-REPLAY-OUTPUT-VALID
-/// Contract: reconcile_redirect replays a valid settled OutputProducts record from IdempotencyStorePortSubstitute without invoking IRedirectPort and emits a ReplayedOutput outcome event.
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-SETTLED-REPLAY-OUTPUT-VALID@v3
+/// Contract: reconcile_redirect replays a valid settled OutputProducts record from IdempotencyStorePortSubstitute without invoking IRedirectPort.
 /// Arrange: real IdempotencyStorePortSubstitute pre-seeded with a settled canonical V1 RedirectOutput for the stage key and a ScriptedRedirectPort verifying zero host calls.
-/// Act: execute reconcile_redirect under capture_reconcile.
-/// Assert: resolves to Ok(ReplayedOutput) matching the settled RedirectOutput with previous_lapsed_token == None, zero redirect-port calls, and outcome event carrying outcome_kind == "replayed_output".
+/// Act: execute reconcile_redirect.
+/// Assert: resolves to Ok(ReplayedOutput) matching the settled RedirectOutput with previous_lapsed_token == None and zero redirect-port calls.
 #[test]
 fn reconcile_replays_valid_settled_output_without_host_calls() -> Result<(), String> {
     // Arrange
@@ -451,10 +439,10 @@ fn reconcile_replays_valid_settled_output_without_host_calls() -> Result<(), Str
     let deps = make_deps_with_ports(redirect_port.clone(), store);
 
     // Act
-    let captured = capture_reconcile(|| reconcile_redirect(&deps, params, payload))?;
+    let outcome = poll_ready(reconcile_redirect(&deps, params, payload))?;
 
     // Assert
-    match captured.outcome {
+    match outcome {
         Ok(RedirectReconcileOutcome::ReplayedOutput(replayed)) => {
             assert_eq!(replayed.output, expected_output);
             assert_eq!(replayed.active_fencing_token, FencingToken::initial());
@@ -464,24 +452,16 @@ fn reconcile_replays_valid_settled_output_without_host_calls() -> Result<(), Str
     }
     assert_eq!(redirect_port.observe_call_count(), 0);
     assert_eq!(redirect_port.invoke_call_count(), 0);
-    let ok_event = captured
-        .events
-        .last()
-        .ok_or_else(|| "missing outcome event".to_owned())?;
-    assert_eq!(
-        ok_event.fields.str_field("outcome_kind"),
-        Some(RedirectReconcileOutcomeKind::ReplayedOutput.name())
-    );
     Ok(())
 } // reconcile_replays_valid_settled_output_without_host_calls
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-RECLAIMED-CUSTODY-SLOT-MISMATCH
-/// Contract: reconcile_redirect emits "timing_policy.lease_duration_millis" on ReclaimedInFlight and fails closed with CustodySlotMismatch when in_flight_custody_slots disagrees in length or slot form with expected_custodied_slots without calling IRedirectPort.
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-RECLAIMED-CUSTODY-SLOT-MISMATCH@v3
+/// Contract: reconcile_redirect fails closed with CustodySlotMismatch when in_flight_custody_slots disagrees in length or slot form with expected_custodied_slots without calling IRedirectPort.
 /// Arrange: PresenceConfirmed payload expecting 1 custody slot paired with a ScriptedStorePort returning ReclaimedInFlight with 0 in_flight_custody_slots.
-/// Act: execute reconcile_redirect under capture_reconcile.
-/// Assert: resolves to Err(CustodySlotMismatch { expected_slots: 1, actual_slots: 0 }), zero redirect-port calls occur, and captured events include governed_setting == "timing_policy.lease_duration_millis".
+/// Act: execute reconcile_redirect.
+/// Assert: resolves to Err(CustodySlotMismatch { expected_slots: 1, actual_slots: 0 }) and zero redirect-port calls occur.
 #[test]
-fn reconcile_refuses_reclaimed_custody_slot_mismatch_and_emits_lease_event() -> Result<(), String> {
+fn reconcile_refuses_reclaimed_custody_slot_mismatch() -> Result<(), String> {
     // Arrange
     let redirect_port = ScriptedRedirectPort::new(Vec::new(), Vec::new());
     let params = build_redirect_reconcile_params(RedirectReconcileParamsOverrides::default());
@@ -540,11 +520,11 @@ fn reconcile_refuses_reclaimed_custody_slot_mismatch_and_emits_lease_event() -> 
     let deps = make_deps_with_ports(redirect_port.clone(), store_port);
 
     // Act
-    let captured = capture_reconcile(|| reconcile_redirect(&deps, params, payload))?;
+    let outcome = poll_ready(reconcile_redirect(&deps, params, payload))?;
 
     // Assert
     assert_eq!(
-        captured.outcome,
+        outcome,
         Err(RedirectReconcileError::CustodySlotMismatch {
             expected_slots: 1,
             actual_slots: 0,
@@ -552,8 +532,5 @@ fn reconcile_refuses_reclaimed_custody_slot_mismatch_and_emits_lease_event() -> 
     );
     assert_eq!(redirect_port.observe_call_count(), 0);
     assert_eq!(redirect_port.invoke_call_count(), 0);
-    assert!(captured.events.iter().any(|ev| {
-        ev.fields.str_field("governed_setting") == Some("timing_policy.lease_duration_millis")
-    }));
     Ok(())
-} // reconcile_refuses_reclaimed_custody_slot_mismatch_and_emits_lease_event
+} // reconcile_refuses_reclaimed_custody_slot_mismatch

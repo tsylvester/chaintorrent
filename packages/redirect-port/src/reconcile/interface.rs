@@ -79,7 +79,7 @@ pub struct RedirectReconcileParams {
 /// Per-reconciliation invocation payload carrying enclosing run attribution, caller clock start timestamp, execution key, input slot forms, and secret-free host-observation inputs (`XA-03`, `SI-07`, `IC-06`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RedirectReconcilePayload {
-    /// Enclosing run or stage [`StageIdempotencyKey`] supplying span `run_key` attribution.
+    /// Enclosing run or stage [`StageIdempotencyKey`] forwarded to `IdempotencyCallExecutionContext` for durable store execution attribution.
     pub run_key: StageIdempotencyKey,
     /// Caller's `clock-port`-issued reconciliation start timestamp in Unix milliseconds (`>= MIN_ISSUED_AT_UNIX_MILLIS`).
     pub reconcile_started_at_unix_millis: u64,

@@ -9,7 +9,6 @@ use idempotency_store_port::declaration::IdempotencyStoreInputForm;
 use idempotency_store_port::port::{
     IdempotencyStoreInput, IdempotencyStorePayload, ResumeStageByKeyRequest, StageResumeDecision,
 };
-use tracing::Instrument;
 
 use super::engine_helpers::{
     ReclaimedStageContext, custody_slots_conform, expect_resumed_output, validate_pre_store,
@@ -21,22 +20,18 @@ use super::interface::{
     RedirectReconcilePayload, RedirectReconcileReturn, RedirectReconciledOutput,
     RedirectSettledOutput, RedirectSettledOutputCandidate, RedirectSettledOutputConstructorParams,
 };
-use super::telemetry::{build_reconcile_span, emit_lease_reclaimed_event, emit_outcome_event};
 
 async fn execute_reconcile(
     deps: &RedirectReconcileDeps,
     params: RedirectReconcileParams,
     payload: RedirectReconcilePayload,
-) -> (u64, RedirectReconcileReturn) {
+) -> RedirectReconcileReturn {
     let started_at = payload.reconcile_started_at_unix_millis;
-    let validated = match validate_pre_store(deps, &params, &payload) {
-        Ok(v) => v,
-        Err(err) => return (started_at, Err(err)),
-    };
+    let validated = validate_pre_store(deps, &params, &payload)?;
 
     let stage_key = payload.idempotency_key.into_stage_idempotency_key();
     let expected_outcome_form = RedirectOutcomeSlotVersion::V1.expected_outcome_record_form();
-    let resume_output = match call_idempotency_store(
+    let resume_output = call_idempotency_store(
         &deps.idempotency_store,
         IdempotencyStoreCallParams {
             identifier: params.store_member,
@@ -67,22 +62,9 @@ async fn execute_reconcile(
         },
     )
     .await
-    {
-        Ok(out) => out,
-        Err(store_error) => {
-            return (
-                started_at,
-                Err(RedirectReconcileError::IdempotencyStore(Box::new(
-                    store_error,
-                ))),
-            );
-        }
-    };
+    .map_err(|store_error| RedirectReconcileError::IdempotencyStore(Box::new(store_error)))?;
 
-    let response = match expect_resumed_output(resume_output) {
-        Ok(resp) => resp,
-        Err(err) => return (started_at, Err(err)),
-    };
+    let response = expect_resumed_output(resume_output)?;
 
     match response.decision {
         StageResumeDecision::SettledReplay(settled_replay) => {
@@ -93,56 +75,34 @@ async fn execute_reconcile(
                 .settled_at_unix_millis();
             let retention_expires_at_unix_millis = settled_replay.retention_expires_at_unix_millis;
             let settled_output =
-                match RedirectSettledOutput::try_new(RedirectSettledOutputConstructorParams {
+                RedirectSettledOutput::try_new(RedirectSettledOutputConstructorParams {
                     expected_forms: validated.expected_output_forms,
                     candidate: RedirectSettledOutputCandidate::OutcomeRecord(Box::new(
                         settled_replay.outcome_record,
                     )),
-                }) {
-                    Ok(out) => out,
-                    Err(decode_err) => {
-                        return (
-                            started_at,
-                            Err(RedirectReconcileError::SettledSlotDecode(Box::new(
-                                decode_err,
-                            ))),
-                        );
-                    }
-                };
-            (
-                started_at.max(settled_at_unix_millis),
-                Ok(RedirectReconcileOutcome::ReplayedOutput(Box::new(
-                    RedirectReconciledOutput {
-                        output: settled_output.into_output(),
-                        active_fencing_token,
-                        previous_lapsed_token: None,
-                        settled_at_unix_millis,
-                        retention_expires_at_unix_millis,
-                    },
-                ))),
-            )
+                })
+                .map_err(|decode_err| {
+                    RedirectReconcileError::SettledSlotDecode(Box::new(decode_err))
+                })?;
+            Ok(RedirectReconcileOutcome::ReplayedOutput(Box::new(
+                RedirectReconciledOutput {
+                    output: settled_output.into_output(),
+                    active_fencing_token,
+                    previous_lapsed_token: None,
+                    settled_at_unix_millis,
+                    retention_expires_at_unix_millis,
+                },
+            )))
         }
         StageResumeDecision::ReclaimedInFlight(resumed) => {
             let mut resumed = resumed;
-            let latest_ts = started_at.max(resumed.granted_at_unix_millis);
-            emit_lease_reclaimed_event(
-                params
-                    .store_plan_params
-                    .timing_policy()
-                    .lease_duration_millis(),
-                resumed.previous_lapsed_token,
-                resumed.active_fencing_token,
-            );
             if !custody_slots_conform(&validated.expected_custodied_slots, &resumed) {
                 let actual_slots = resumed.in_flight_custody_slots.len();
                 resumed.in_flight_custody_slots.clear();
-                return (
-                    latest_ts,
-                    Err(RedirectReconcileError::CustodySlotMismatch {
-                        expected_slots: validated.expected_custodied_slots.len(),
-                        actual_slots,
-                    }),
-                );
+                return Err(RedirectReconcileError::CustodySlotMismatch {
+                    expected_slots: validated.expected_custodied_slots.len(),
+                    actual_slots,
+                });
             }
             resumed.in_flight_custody_slots.clear();
 
@@ -168,7 +128,7 @@ async fn execute_reconcile(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-UNSELECTED-REDIRECT-MEMBER
+/// // Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-UNSELECTED-REDIRECT-MEMBER@v3
 /// // Contract: reconcile_redirect conforms to ReconcileRedirectFn and refuses an unregistered RedirectIdentifier ahead of idempotency-store calls.
 /// // Arrange: empty RedirectReconcileDeps, default RedirectReconcileParams targeting RedirectIdentifier::Npm, and a valid RedirectReconcilePayload.
 /// // Act: invoke reconcile_redirect through ReconcileRedirectFn and poll the returned Send future to completion.
@@ -310,14 +270,5 @@ pub fn reconcile_redirect<'a>(
     params: RedirectReconcileParams,
     payload: RedirectReconcilePayload,
 ) -> RedirectReconcileFuture<'a> {
-    let span = build_reconcile_span(&params, &payload);
-    let started_at = payload.reconcile_started_at_unix_millis;
-    Box::pin(
-        async move {
-            let (observed_end_unix_millis, result) = execute_reconcile(deps, params, payload).await;
-            emit_outcome_event(started_at, observed_end_unix_millis, &result);
-            result
-        }
-        .instrument(span),
-    )
+    Box::pin(async move { execute_reconcile(deps, params, payload).await })
 }

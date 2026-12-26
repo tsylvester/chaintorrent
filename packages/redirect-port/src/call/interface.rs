@@ -22,7 +22,7 @@ pub type RedirectMemberMap = BTreeMap<RedirectIdentifier, RedirectPortHandle>;
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-07, IC-06, BRANCH-CALL-DEPS-DEBUG-AND-PARAMS-ORDER
+/// // Covers: SI-07@v3, IC-06@v3, BRANCH-CALL-DEPS-DEBUG-AND-PARAMS-ORDER
 /// // Contract: RedirectCallDeps formats secret-free Debug output from registered RedirectIdentifier::name spellings and RedirectCallParams orders deterministically by (identifier, plan_params).
 /// // Arrange: a RedirectCallDeps with one registered Npm port handle and two distinct RedirectCallParams values.
 /// // Act: format RedirectCallDeps via Debug and insert both RedirectCallParams into a BTreeSet.

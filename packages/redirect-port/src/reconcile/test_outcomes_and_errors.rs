@@ -83,7 +83,7 @@ fn make_observed_state(
     ))
 }
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-OUTCOME-INSPECT-REPLAY-PROJECTION-AND-RECOVERY
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-OUTCOME-INSPECT-REPLAY-PROJECTION-AND-RECOVERY
 /// Contract: RedirectReconcileOutcome and RedirectSettledObservedState map all arms to exact kinds, borrows, replay dispositions, ReplayedFailure RedirectErrors, and moved SingleUseWrapper recovery.
 /// Arrange: all four RedirectReconcileOutcome variants and RedirectSettledObservedState across all four ObservedSettlementFactKind variants with a PresenceConfirmationNonce SingleUseWrapper.
 /// Act: inspect kind(), reconciled_output(), observed_settlement(), replay_disposition(), to_replayed_redirect_error(), has_released_single_use(), released_single_use_form(), released_secret_form(), and into_released_single_use().
@@ -198,7 +198,7 @@ fn outcome_and_observed_state_inspect_project_and_recover() -> Result<(), String
     Ok(())
 } // outcome_and_observed_state_inspect_project_and_recover
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-ERROR-INSPECT-SOURCE-AND-RECOVERY
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-ERROR-INSPECT-SOURCE-AND-RECOVERY
 /// Contract: RedirectReconcileError stays under 128 bytes, maps every variant to its exact RedirectReconcileErrorKind, exposes redirect_error/idempotency_store_error/replayed_outcome_record, downcasts both host and store opaque member sources through find_source_in_chain (including both branches of RefusalSettlement), and extracts unconsumed SingleUseWrapper via into_unconsumed_single_use and take_unconsumed_single_use.
 /// Arrange: RedirectReconcileError values covering RedirectPort (with opaque host error + SingleUseWrapper), IdempotencyStore (ReplayedFailure + opaque store error), RefusalSettlement (carrying BOTH host opaque error + SingleUseWrapper AND store opaque error), and non-single-use variants.
 /// Act: inspect size_of, kind(), redirect_error(), idempotency_store_error(), replayed_outcome_record(), Error::source(), find_source_in_chain(), single-use form accessors, and take_unconsumed_single_use().
@@ -385,7 +385,7 @@ fn reconcile_error_inspect_source_chain_and_single_use_recovery() -> Result<(), 
     Ok(())
 } // reconcile_error_inspect_source_chain_and_single_use_recovery
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-DEBUG-DISPLAY-SECRET-FREE-AND-EQUALITY
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-DEBUG-DISPLAY-SECRET-FREE-AND-EQUALITY
 /// Contract: Debug and Display formatting across RedirectReconcileMember, outcomes, and errors omits raw secret/single-use bytes and opaque adapter state, PartialEq compares move-only values deterministically, and mock_reconcile_redirect matches ReconcileRedirectFn.
 /// Arrange: a RedirectReconcileMember, two identical RedirectSettledObservedState values carrying TEST_SENTINEL_SECRET, a RedirectReconcileError::RedirectPort carrying TEST_SENTINEL_SECRET, builder fixtures, and mock_reconcile_redirect.
 /// Act: format Debug/Display across each type, evaluate PartialEq on move-only values, and invoke mock_reconcile_redirect through ReconcileRedirectFn.

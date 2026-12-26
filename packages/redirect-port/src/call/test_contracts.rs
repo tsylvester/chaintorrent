@@ -30,7 +30,7 @@ fn factory_for(
     Arc::new(move || TestRedirectPort::new_handle(declaration.clone(), behavior.clone()))
 }
 
-/// Covers: SI-07, IC-06, BRANCH-PRODUCER-CONTRACT-SUCCESS
+/// Covers: SI-07@v3, IC-06@v3, BRANCH-PRODUCER-CONTRACT-SUCCESS
 /// Contract: run_redirect_producer_contract passes across replayed regression cases, every accepted form combination, exact bounds, lifecycle transitions, and ResumeByKey replay against a conformant port.
 /// Arrange: a full conformant TestRedirectPort factory, a persisted regression case, and deterministic seed/sample_count.
 /// Act: run run_redirect_producer_contract twice with identical seed and payload.
@@ -77,7 +77,7 @@ fn producer_contract_succeeds_deterministically_against_conformant_port() -> Res
     Ok(())
 } // producer_contract_succeeds_deterministically_against_conformant_port
 
-/// Covers: SI-07, IC-06, BRANCH-PRODUCER-CONTRACT-VIOLATION
+/// Covers: SI-07@v3, IC-06@v3, BRANCH-PRODUCER-CONTRACT-VIOLATION
 /// Contract: run_redirect_producer_contract halts with RedirectContractViolation naming the exact failing RedirectContractCheck and member when forward apply, provisional compensate, finalizer/revert, or ResumeByKey replay violates the contract.
 /// Arrange: four faulty TestRedirectPort behaviors targeting ForwardApplyEmission, ProvisionalCompensateEmission, FinalizerAndRevertEmission, and ResumeByKeyReplay paired with whole expected RedirectContractViolation errors.
 /// Act: execute run_redirect_producer_contract against each faulty factory.
@@ -180,7 +180,7 @@ fn producer_contract_detects_each_lifecycle_and_replay_violation() -> Result<(),
     Ok(())
 } // producer_contract_detects_each_lifecycle_and_replay_violation
 
-/// Covers: SI-07, IC-06, BRANCH-CONSUMER-CONTRACT-SUCCESS
+/// Covers: SI-07@v3, IC-06@v3, BRANCH-CONSUMER-CONTRACT-SUCCESS
 /// Contract: run_redirect_consumer_contract passes across replayed regression cases, exact bounds, unaccepted closed descriptor variants, out-of-bounds nonces, cross-slot/scope refusals, shrinking malformed PrincipalId and MerkleRootProduct encodings, and single-use pre-effect recovery against a conformant port.
 /// Arrange: a narrowed declaration exercising both accepted and unaccepted variants of every closed descriptor plus tightened presence-nonce bounds (24..=48) and a persisted regression case.
 /// Act: run run_redirect_consumer_contract twice with identical seed and payload.
@@ -251,7 +251,7 @@ fn consumer_contract_succeeds_deterministically_against_conformant_port() -> Res
     Ok(())
 } // consumer_contract_succeeds_deterministically_against_conformant_port
 
-/// Covers: SI-07, IC-06, BRANCH-CONSUMER-CONTRACT-VIOLATION
+/// Covers: SI-07@v3, IC-06@v3, BRANCH-CONSUMER-CONTRACT-VIOLATION
 /// Contract: run_redirect_consumer_contract halts with RedirectContractViolation naming the exact failing RedirectContractCheck and member when exact nonce bounds fail, unaccepted descriptors/out-of-bounds nonces/cross-slot mismatches/malformed products fail to refuse, or pre-effect refusals drop SingleUseWrapper recovery.
 /// Arrange: six faulty TestRedirectPort behaviors targeting PresenceNonceExactBounds, UnacceptedDescriptorRefusal, PresenceNonceOutOfBoundsRefusal, CrossSlotAndScopeRefusal, MalformedProductValueRefusal, and SingleUsePreEffectRecovery paired with whole expected RedirectContractViolation errors.
 /// Act: execute run_redirect_consumer_contract against each faulty factory.

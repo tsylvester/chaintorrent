@@ -251,7 +251,7 @@ pub(super) fn build_output_for_frame(
     Ok((output, expected_forms, validated_params))
 }
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-SETTLED-OUTPUT-FROM-VALIDATED, BRANCH-SETTLED-OUTPUT-TRY-NEW-AND-RECORD-ROUND-TRIP
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-SETTLED-OUTPUT-FROM-VALIDATED, BRANCH-SETTLED-OUTPUT-TRY-NEW-AND-RECORD-ROUND-TRIP
 /// Contract: RedirectOutcomeSlotVersion::expected_outcome_record_form builds a 1-slot PublicMultiUse V1 form at slot 0, and RedirectSettledOutput::from_validated_output produces exact 203-byte minimum and 380-byte maximum V1 frames that round-trip across SlotBytes, to_settled_output_slot, to_outcome_record, and try_new across all 7 scoped binding variants.
 /// Arrange: minimum frame (User + EvmBytes20 + PriorAbsent), maximum frame (CustomRegistryDirectory + ProtocolBytes64 + PriorPresent + PlaintextKeyed Blake3Bao1k), all remaining 5 scoped binding variants, and a default builder fixture.
 /// Act: encode each via from_validated_output, serialize to SettledOutputSlot and IdempotencyOutcomeRecord, and decode via try_new(SlotBytes) and try_new(OutcomeRecord).

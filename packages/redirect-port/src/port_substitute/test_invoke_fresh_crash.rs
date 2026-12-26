@@ -15,7 +15,7 @@ use super::test::{
 };
 use super::*;
 
-/// Covers: SI-07, IC-06, XA-03, BRANCH-INVOKE-FRESH-POST-CUSTODY-CRASH-OR-NOTIFICATION-LOST
+/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-INVOKE-FRESH-POST-CUSTODY-CRASH-OR-NOTIFICATION-LOST@v3
 /// Contract: CrashBeforeHostMutation, CrashAfterHostMutation, ExternalDriftDuringInFlight, and PostSettlementNotificationLost return AmbiguousInFlightFailure / SettledPostEffectFailure with None single-use and leave exact host and store states for reconciliation or ResumeByKey recovery.
 /// Arrange: four isolated RedirectPortSubstitutes configured in each post-custody fault state.
 /// Act: invoke Fresh BackupAndApply in each state and inspect disposition, opaque member source, single-use absence, and substitute snapshot.

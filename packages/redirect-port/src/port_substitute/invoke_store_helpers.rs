@@ -40,7 +40,37 @@ use crate::reconcile::{
 use super::host_transitions::binding_parts_from_form_and_root;
 use super::interface::{RedirectPortSubstitute, RedirectSubstituteMemberError};
 use super::interface_substitute::InternalInvokeReturn;
-use super::telemetry::store_output_operation_kind;
+
+pub(super) const fn store_output_operation_kind(
+    output: &IdempotencyStoreOutput,
+) -> IdempotencyStoreOperationKind {
+    match output {
+        IdempotencyStoreOutput::StageLeaseOrReplay(_) => {
+            IdempotencyStoreOperationKind::AcquireStageLease
+        }
+        IdempotencyStoreOutput::StageResumedOrReplay(_) => {
+            IdempotencyStoreOperationKind::ResumeStageByKey
+        }
+        IdempotencyStoreOutput::StageLeaseRenewed(_) => {
+            IdempotencyStoreOperationKind::RenewStageLease
+        }
+        IdempotencyStoreOutput::StageOutcomeSettled(_) => {
+            IdempotencyStoreOperationKind::SettleStageOutcome
+        }
+        IdempotencyStoreOutput::SingleUseOutputsClaimed(_) => {
+            IdempotencyStoreOperationKind::ClaimSingleUseOutputs
+        }
+        IdempotencyStoreOutput::SagaRunCheckpointed(_) => {
+            IdempotencyStoreOperationKind::CheckpointSagaRun
+        }
+        IdempotencyStoreOutput::LapsedRecordsListed(_) => {
+            IdempotencyStoreOperationKind::ListLapsedRecords
+        }
+        IdempotencyStoreOutput::ExpiredRecordsPurged(_) => {
+            IdempotencyStoreOperationKind::PurgeExpiredRecords
+        }
+    }
+}
 
 pub(super) const fn receipt_slot_for_acceptance_refusal(
     refusal: &RedirectCompositionRefusal,

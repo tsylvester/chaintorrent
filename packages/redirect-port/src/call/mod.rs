@@ -7,8 +7,6 @@
 //! - `SI-07@v3`
 //! - `IC-06@v3`
 //!
-//! Coupled: `crate::reconcile`
-//!
 //! Architectural surface and owned types:
 //! - Family call dependency map, parameter struct, and named signature aliases:
 //!   - `RedirectPortHandle` (`Arc<dyn IRedirectPort>` over `IRedirectPort` from [`crate::port`]) and `RedirectMemberMap` (`BTreeMap<RedirectIdentifier, RedirectPortHandle>` keyed in canonical `Ord` order by `RedirectIdentifier` from [`crate::declaration`]), sharing each post-fold constructed port member across concurrent `Send` futures while keeping errors, secret wrappers, and single-use wrappers uniquely owned outside `Arc` or `Rc`.
@@ -99,7 +97,6 @@ mod interface;
 mod interface_contract;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -112,10 +109,6 @@ mod test_contracts;
 mod test_harness;
 #[cfg(test)]
 mod test_harness_build;
-#[cfg(test)]
-mod test_telemetry;
-#[cfg(test)]
-mod test_telemetry_harness;
 
 pub use self::call_impl::call_redirect;
 #[cfg(any(test, feature = "test-support"))]

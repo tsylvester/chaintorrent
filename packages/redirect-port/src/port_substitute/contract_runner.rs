@@ -115,7 +115,7 @@ async fn run_baseline_pair(
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-07, IC-06, XA-03, BRANCH-PORT-CONTRACT-BASELINE-CALL-CONTRACTS, BRANCH-PORT-CONTRACT-LIFECYCLE-AND-PASSTHROUGH, BRANCH-PORT-CONTRACT-DRIFT-FAIL-CLOSED-AND-FORCE-RESTORE, BRANCH-PORT-CONTRACT-REPLAY-MISMATCH-RECONCILE-AND-ISOLATION
+/// // Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-PORT-CONTRACT-BASELINE-CALL-CONTRACTS, BRANCH-PORT-CONTRACT-LIFECYCLE-AND-PASSTHROUGH, BRANCH-PORT-CONTRACT-DRIFT-FAIL-CLOSED-AND-FORCE-RESTORE, BRANCH-PORT-CONTRACT-REPLAY-MISMATCH-RECONCILE-AND-ISOLATION
 /// // Contract: run_redirect_port_contract verifies all ten RedirectPortContractCheck suites against RedirectPortSubstituteSubjectFactory and returns verified_check_count == 10.
 /// // Arrange: validated RedirectPortSubstituteSubjectFactory wrapped in RedirectPortContractRunnerDeps with sample_count == 1.
 /// // Act: invoke run_redirect_port_contract and poll the returned Send future to completion.

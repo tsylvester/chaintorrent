@@ -27,7 +27,7 @@ use super::mock::{
 };
 use super::test_harness::{TestPortBehavior, TestRedirectPort, poll_ready};
 
-/// Covers: SI-07, IC-06, BRANCH-CALL-OUTPUT-RECEIPT-REFUSED
+/// Covers: SI-07@v3, IC-06@v3, BRANCH-CALL-OUTPUT-RECEIPT-REFUSED@v3
 /// Contract: call_redirect refuses every non-conforming RedirectOutput with post-custody SettledPostEffectFailure, unconsumed_single_use == None, and exact RedirectReceiptSlot plus declaration_error classification.
 /// Arrange: five faulty ports emitting mismatched plan scope, mismatched plan backup policy, mismatched Fresh input.scope_form, mismatched output operation, and mismatched output backup snapshot alongside whole expected post-custody RedirectError values.
 /// Act: invoke call_redirect against each faulty port.
@@ -161,7 +161,7 @@ fn call_redirect_refuses_non_conforming_port_outputs_as_post_custody_failure() -
     Ok(())
 } // call_redirect_refuses_non_conforming_port_outputs_as_post_custody_failure
 
-/// Covers: SI-07, IC-06, BRANCH-CALL-FRESH-AND-RESUME-SUCCESS
+/// Covers: SI-07@v3, IC-06@v3, BRANCH-CALL-FRESH-AND-RESUME-SUCCESS@v3
 /// Contract: call_redirect matches RedirectCallFn, dispatches with reclaimed_lease_token == None across Fresh and ResumeByKey envelopes, and returns verified RedirectOutput across BackupAndApply, ResumeByKey replay, FinalizeRedirect, and CompensateRestore.
 /// Arrange: a conformant TestRedirectPort registered under Npm and payloads for BackupAndApply (Fresh + ResumeByKey), FinalizeRedirect (Fresh), and CompensateRestore (Fresh).
 /// Act: execute the full four-call lifecycle sequence through call_redirect via a RedirectCallFn pointer.

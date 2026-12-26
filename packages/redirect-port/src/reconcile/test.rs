@@ -5,7 +5,7 @@ use super::interface::{
 };
 use super::reconcile_redirect;
 
-/// Covers: XA-03, SI-07, IC-06
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3
 /// Contract: reconcile_redirect conforms to ReconcileRedirectFn and RedirectReconcileDeps, RedirectReconcileParams, and RedirectReconcilePayload satisfy Send + Sync + 'static.
 /// Arrange: the reconcile_redirect function item and type-level Send + Sync + 'static assertions.
 /// Act: coerce reconcile_redirect to ReconcileRedirectFn and evaluate Send + Sync + 'static bounds.

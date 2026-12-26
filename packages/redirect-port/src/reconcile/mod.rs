@@ -14,8 +14,6 @@
 //! - `SI-07@v3`
 //! - `IC-06@v3`
 //!
-//! Coupled: `crate::call`
-//!
 //! Architectural surface and owned types:
 //! - Durable outcome-slot index and fixed framing width constants:
 //!   - `REDIRECT_OUTCOME_OUTPUT_SLOT_INDEX` (`0_u16`): canonical single-slot index inside `SettlementOutcomePayload::OutputProducts` from [`boundary_wrappers::idempotency_primitives`] shared across `reconcile_redirect`, `port_substitute`, and `adapter-redirect-npm` so `AcquireStageLease`, `ResumeStageByKey`, and `SettleStageOutcome` agree on one `IdempotencyOutcomeRecordForm` from [`idempotency_store_port::declaration`].
@@ -228,7 +226,6 @@ mod mock;
 mod outcomes_and_errors;
 mod settled_codec;
 mod settled_codec_decode;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -247,8 +244,6 @@ mod test_settled_codec_errors;
 mod test_settled_codec_roundtrip;
 #[cfg(test)]
 mod test_store_output_narrowing;
-#[cfg(test)]
-mod test_telemetry_capture;
 #[cfg(test)]
 mod test_unapplied_reexecution;
 

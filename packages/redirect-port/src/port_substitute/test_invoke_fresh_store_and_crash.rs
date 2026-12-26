@@ -97,7 +97,7 @@ impl IIdempotencyStorePort for UnexpectedArmStorePort {
     }
 }
 
-/// Covers: SI-07, IC-06, XA-03, BRANCH-INVOKE-FRESH-STORE-ACQUIRE-REFUSED-OR-REPLAYED
+/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-INVOKE-FRESH-STORE-ACQUIRE-REFUSED-OR-REPLAYED@v3
 /// Contract: AcquireStageLease handles SettledReplay, KeyPayloadMismatch (with single-use recovery), LiveLeaseConflict (with single-use recovery), ReplayedFailure, pre-custody/post-custody store errors, and unexpected store output arms accurately.
 /// Arrange: substitutes wired to healthy, live-leased, offline, and unexpected-arm store ports, plus a pre-settled ReplayedFailure record.
 /// Act: invoke Fresh requests triggering settled replay, mismatch, live-lease conflict, store pre-custody error, replayed failure, and unexpected arm.

@@ -82,7 +82,7 @@ fn all_store_outputs() -> [(IdempotencyStoreOperationKind, IdempotencyStoreOutpu
     ]
 }
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-RESUME-UNEXPECTED-STORE-OUTPUT, BRANCH-RECONCILE-OBSERVED-COMMITTED-SETTLE-ERROR, BRANCH-RECONCILE-OBSERVED-STATE-SETTLE-ERROR, BRANCH-RECONCILE-UNAPPLIED-INVOKE-VALUE-REFUSAL-SETTLE-FAILED, BRANCH-RECONCILE-UNAPPLIED-INVOKE-SETTLE-ERROR
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-RESUME-UNEXPECTED-STORE-OUTPUT@v3, BRANCH-RECONCILE-OBSERVED-COMMITTED-SETTLE-ERROR@v3, BRANCH-RECONCILE-OBSERVED-STATE-SETTLE-ERROR@v3, BRANCH-RECONCILE-UNAPPLIED-INVOKE-VALUE-REFUSAL-SETTLE-FAILED@v3, BRANCH-RECONCILE-UNAPPLIED-INVOKE-SETTLE-ERROR@v3
 /// Contract: expect_resumed_output, expect_settled_output, and expect_refusal_settled_output accept their matching IdempotencyStoreOutput arm and fail closed with exact UnexpectedStoreOutput across all 7 non-matching IdempotencyStoreOutput arms.
 /// Arrange: all 8 canonical IdempotencyStoreOutput variants produced by idempotency_store_port::port builders for each of the three narrowing helpers.
 /// Act: invoke expect_resumed_output, expect_settled_output, and expect_refusal_settled_output across every IdempotencyStoreOutput variant.
@@ -152,7 +152,7 @@ fn store_output_narrowing_helpers_fail_closed_with_exact_unexpected_store_output
     }
 } // store_output_narrowing_helpers_fail_closed_with_exact_unexpected_store_output
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-RESUME-STORE-ERROR-PROPAGATED
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-RESUME-STORE-ERROR-PROPAGATED@v3
 /// Contract: reconcile_redirect fails closed when a ResumeStageByKey store substitute returns a mismatched StageLeaseRenewed arm rejected by call_idempotency_store's output receipt check, never invoking IRedirectPort.
 /// Arrange: ScriptedStorePort returning IdempotencyStoreOutput::StageLeaseRenewed in response to ResumeStageByKey.
 /// Act: execute reconcile_redirect.

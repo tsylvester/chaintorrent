@@ -63,7 +63,7 @@ fn assemble_outcome_record(
     .map_err(|err| format!("{err}"))
 }
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: ALL arrays on RedirectReconcileDomain, RedirectOutcomeSlotVersion, RedirectReconcileOutcomeKind, and RedirectReconcileErrorKind match derived Ord and BTreeSet iteration in strictly ascending nonzero tag order, ValidatedRedirectBindingParts orders all 7 declared variants in declared order and orders same-variant values by directory_root, ValidatedRedirectBaselineParts orders PriorAbsent before PriorPresent and orders PriorPresent values by prior_root then preserved_passthrough_count, and RedirectReconcileParams orders lexicographically.
 /// Arrange: reversed unit identifier arrays, all 7 ValidatedRedirectBindingParts variants plus two Project values differing solely in directory_root, ValidatedRedirectBaselineParts values covering declared order plus PriorPresent pairs differing solely in prior_root and solely in preserved_passthrough_count, and two RedirectReconcileParams differing in RedirectScope.
 /// Act: collect into BTreeSet instances and evaluate strict adjacent ordering across variants and single-field pairs.
@@ -236,7 +236,7 @@ fn closed_set_order_and_tags_are_strictly_ascending() -> Result<(), String> {
     Ok(())
 } // closed_set_order_and_tags_are_strictly_ascending
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-IDENTIFIER-SPELLING-AND-TAG, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-TAG, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-TAG
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-IDENTIFIER-SPELLING-AND-TAG, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-TAG, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-TAG
 /// Contract: every closed identifier maps each variant to distinct canonical spellings and nonzero tags, round-trips via from_name/TryFrom<&str> and from_tag/TryFrom<u8>, and refuses unknown spellings, tag 0, and out-of-range tags with typed RedirectReconcileAdmissionError.
 /// Arrange: ALL arrays across RedirectReconcileDomain, RedirectOutcomeSlotVersion, RedirectReconcileOutcomeKind, and RedirectReconcileErrorKind plus unknown names and tags 0_u8 and 99_u8.
 /// Act: invoke name(), tag(), from_name(), TryFrom<&str>, from_tag(), and TryFrom<u8> across valid and invalid inputs.
@@ -408,7 +408,7 @@ fn identifiers_round_trip_and_refuse_invalid_names_and_tags() -> Result<(), Stri
     Ok(())
 } // identifiers_round_trip_and_refuse_invalid_names_and_tags
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-SETTLED-OUTPUT-TRY-NEW-OUTCOME-ENVELOPE-REFUSED
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-SETTLED-OUTPUT-TRY-NEW-OUTCOME-ENVELOPE-REFUSED
 /// Contract: RedirectSettledOutput::try_new rejects OutcomeRecord candidates with ObservedSettlement, slot count != 1, slot_index != 0, or custody_mode != PublicMultiUse ahead of byte parsing.
 /// Arrange: four malformed IdempotencyOutcomeRecord values covering ObservedSettlement, 2 output slots, slot_index 1, and EncryptedMultiUse custody mode.
 /// Act: invoke RedirectSettledOutput::try_new on each OutcomeRecord candidate.

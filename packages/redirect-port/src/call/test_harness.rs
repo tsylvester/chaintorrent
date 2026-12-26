@@ -56,7 +56,6 @@ where
 #[derive(Clone, Debug)]
 pub(super) enum TestPortBehavior {
     Conformant,
-    YieldOnceConformant,
     ReturnPreEffectMemberError,
     ReturnPostCustodyMemberError,
     ReturnReplayedFailure,
@@ -187,7 +186,6 @@ impl TestRedirectPort {
                 )));
             }
             TestPortBehavior::Conformant
-            | TestPortBehavior::YieldOnceConformant
             | TestPortBehavior::EmitMismatchedPlanScope
             | TestPortBehavior::EmitMismatchedPlanBackupPolicy
             | TestPortBehavior::EmitMismatchedFreshInputScopeForm
@@ -403,37 +401,13 @@ impl TestRedirectPort {
     }
 }
 
-struct YieldOnce {
-    yielded: bool,
-}
-
-impl Future for YieldOnce {
-    type Output = ();
-
-    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
-        if self.yielded {
-            Poll::Ready(())
-        } else {
-            self.yielded = true;
-            cx.waker().wake_by_ref();
-            Poll::Pending
-        }
-    }
-}
-
 impl IRedirectPort for TestRedirectPort {
     fn invoke<'a>(
         &'a self,
         params: RedirectPortParams,
         payload: RedirectExecutionPayload,
     ) -> RedirectPortCallFuture<'a> {
-        let should_yield = matches!(self.behavior, TestPortBehavior::YieldOnceConformant);
-        Box::pin(async move {
-            if should_yield {
-                YieldOnce { yielded: false }.await;
-            }
-            self.execute_sync(params, payload).map_err(|boxed| *boxed)
-        })
+        Box::pin(async move { self.execute_sync(params, payload).map_err(|boxed| *boxed) })
     }
 
     fn observe_settlement<'a>(

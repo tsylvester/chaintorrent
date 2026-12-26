@@ -137,7 +137,6 @@ pub(super) fn build_output_for_input(
             }
         }
         TestPortBehavior::Conformant
-        | TestPortBehavior::YieldOnceConformant
         | TestPortBehavior::ReturnPreEffectMemberError
         | TestPortBehavior::ReturnPostCustodyMemberError
         | TestPortBehavior::ReturnReplayedFailure

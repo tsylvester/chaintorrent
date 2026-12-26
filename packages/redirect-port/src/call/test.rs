@@ -31,7 +31,7 @@ use super::test_harness::{TestPortBehavior, TestRedirectPort, poll_ready};
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: SI-07, IC-06, BRANCH-CALL-DEPS-DEBUG-AND-PARAMS-ORDER
+/// Covers: SI-07@v3, IC-06@v3, BRANCH-CALL-DEPS-DEBUG-AND-PARAMS-ORDER
 /// Contract: RedirectCallDeps satisfies Send + Sync + 'static and formats secret-free Debug output from registered RedirectIdentifier::name spellings for both populated and empty maps, and RedirectCallParams orders lexicographically by (identifier, plan_params).
 /// Arrange: populated and empty RedirectCallDeps alongside three distinct RedirectCallParams spanning operations and scopes.
 /// Act: format both RedirectCallDeps via Debug and collect the RedirectCallParams into a BTreeSet.
@@ -96,7 +96,7 @@ fn redirect_call_deps_debug_and_params_ordering_are_deterministic() {
     assert_eq!(ordered, vec![apply_user, apply_project, finalize_user]);
 } // redirect_call_deps_debug_and_params_ordering_are_deterministic
 
-/// Covers: SI-07, IC-06, BRANCH-CONTRACT-CHECK-ORDER-AND-DIAGNOSTICS
+/// Covers: SI-07@v3, IC-06@v3, BRANCH-CONTRACT-CHECK-ORDER-AND-DIAGNOSTICS
 /// Contract: RedirectContractCheck::ALL orders all 11 checks in ascending Ord and nonzero u8 tag order with distinct snake-case spellings, RedirectContractRunnerDeps formats a constant secret-free Debug summary, and RedirectContractViolation satisfies Send + Sync + 'static and formats Display with None Error::source.
 /// Arrange: RedirectContractCheck::ALL, a RedirectContractRunnerDeps built with a member factory, and a RedirectContractViolation.
 /// Act: inspect ALL order, tags, names, BTreeSet iteration, RedirectContractRunnerDeps Debug, and RedirectContractViolation Display/Error::source.
@@ -168,7 +168,7 @@ fn contract_check_order_runner_deps_debug_and_violation_diagnostics_hold() {
     assert!(violation_source_is_none);
 } // contract_check_order_runner_deps_debug_and_violation_diagnostics_hold
 
-/// Covers: SI-07, IC-06, BRANCH-CALL-FRESH-AND-RESUME-SUCCESS
+/// Covers: SI-07@v3, IC-06@v3, BRANCH-CALL-FRESH-AND-RESUME-SUCCESS@v3
 /// Contract: mock_call_redirect matches RedirectCallFn with zero extra parameters and returns operation-aligned RedirectOutput values across Fresh and ResumeByKey envelopes alongside contract-runner builders.
 /// Arrange: default RedirectCallDeps, RedirectCallParams overridden to CustomRegistry and ForceRestoreFromSnapshotOnDrift, matching Fresh and ResumeByKey payloads, and contract-runner builder overrides.
 /// Act: invoke mock_call_redirect through a RedirectCallFn function pointer across both envelopes and construct contract-runner params/payload/success values.

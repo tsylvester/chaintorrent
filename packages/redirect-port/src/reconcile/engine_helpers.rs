@@ -42,7 +42,37 @@ use super::interface::{
     RedirectSettledOutcomeRecordParams, RedirectSettledOutput,
     ValidatedRedirectSettledOutputParams,
 };
-use super::telemetry::store_output_operation_kind;
+
+const fn store_output_operation_kind(
+    output: &IdempotencyStoreOutput,
+) -> IdempotencyStoreOperationKind {
+    match output {
+        IdempotencyStoreOutput::StageLeaseOrReplay(_) => {
+            IdempotencyStoreOperationKind::AcquireStageLease
+        }
+        IdempotencyStoreOutput::StageResumedOrReplay(_) => {
+            IdempotencyStoreOperationKind::ResumeStageByKey
+        }
+        IdempotencyStoreOutput::StageLeaseRenewed(_) => {
+            IdempotencyStoreOperationKind::RenewStageLease
+        }
+        IdempotencyStoreOutput::StageOutcomeSettled(_) => {
+            IdempotencyStoreOperationKind::SettleStageOutcome
+        }
+        IdempotencyStoreOutput::SingleUseOutputsClaimed(_) => {
+            IdempotencyStoreOperationKind::ClaimSingleUseOutputs
+        }
+        IdempotencyStoreOutput::SagaRunCheckpointed(_) => {
+            IdempotencyStoreOperationKind::CheckpointSagaRun
+        }
+        IdempotencyStoreOutput::LapsedRecordsListed(_) => {
+            IdempotencyStoreOperationKind::ListLapsedRecords
+        }
+        IdempotencyStoreOutput::ExpiredRecordsPurged(_) => {
+            IdempotencyStoreOperationKind::PurgeExpiredRecords
+        }
+    }
+}
 
 pub(super) struct PreStoreValidated<'a> {
     pub(super) registered_member: &'a RedirectReconcileMember,
@@ -304,7 +334,7 @@ pub(super) async fn settle_validated_output_product(
     run_key: StageIdempotencyKey,
     base_settled_at: u64,
     settled_params: ValidatedRedirectSettledOutputParams,
-) -> Result<(u64, RedirectReconciledOutput), RedirectReconcileError> {
+) -> Result<RedirectReconciledOutput, RedirectReconcileError> {
     let settled_output = RedirectSettledOutput::from_validated_output(settled_params);
     let outcome_record = settled_output
         .to_outcome_record(RedirectSettledOutcomeRecordParams {
@@ -326,16 +356,13 @@ pub(super) async fn settle_validated_output_product(
         outcome_record,
     })
     .await?;
-    Ok((
-        base_settled_at.max(settled.settled_at_unix_millis),
-        RedirectReconciledOutput {
-            output: settled_output.into_output(),
-            active_fencing_token: settled.settled_fencing_token,
-            previous_lapsed_token: Some(ctx.resumed.previous_lapsed_token),
-            settled_at_unix_millis: settled.settled_at_unix_millis,
-            retention_expires_at_unix_millis: settled.retention_expires_at_unix_millis,
-        },
-    ))
+    Ok(RedirectReconciledOutput {
+        output: settled_output.into_output(),
+        active_fencing_token: settled.settled_fencing_token,
+        previous_lapsed_token: Some(ctx.resumed.previous_lapsed_token),
+        settled_at_unix_millis: settled.settled_at_unix_millis,
+        retention_expires_at_unix_millis: settled.retention_expires_at_unix_millis,
+    })
 }
 
 pub(super) async fn settle_observed_fact_record(

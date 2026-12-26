@@ -1,4 +1,4 @@
-//! Unit tests for post-reclamation host settlement observation, observed-output commitment, observed-service-state settlement, single-use release, and telemetry in [`super::reconcile_redirect`].
+//! Unit tests for post-reclamation host settlement observation, observed-output commitment, observed-service-state settlement, and single-use release in [`super::reconcile_redirect`].
 
 use boundary_wrappers::idempotency_primitives::{
     FencingToken, ObservedServiceSettlement, ObservedServiceSettlementConstructorParams,
@@ -10,8 +10,8 @@ use idempotency_store_port::declaration::{
     ObservedSettlementOutcomeRecord, ObservedSettlementOutcomeRecordConstructorParams,
 };
 use idempotency_store_port::error::{
-    IdempotencyStoreError, IdempotencyStorePreCustodyDisposition, IdempotencyStoreRefusalKind,
-    PreCustodyMemberErrorParams, RecoveredSingleUseInputs, ReplayedFailureErrorParams,
+    IdempotencyStoreError, IdempotencyStorePreCustodyDisposition, PreCustodyMemberErrorParams,
+    RecoveredSingleUseInputs, ReplayedFailureErrorParams,
 };
 use idempotency_store_port::port::{
     IdempotencyStoreOutput, StageOutcomeSettledResponseOverrides,
@@ -29,7 +29,6 @@ use crate::port::{RedirectPortValidationError, RedirectSettlementObservation};
 
 use super::interface::{
     RedirectReconcileError, RedirectReconcileErrorKind, RedirectReconcileOutcome,
-    RedirectReconcileOutcomeKind,
 };
 use super::mock::{
     RedirectReconcileParamsOverrides, RedirectReconcilePayloadOverrides,
@@ -42,9 +41,8 @@ use super::test_harness::{
     make_deps_with_ports, make_in_flight_lapsed_store, make_presence_nonce,
     make_reclaimed_response_presence, make_valid_key_aligned_output, poll_ready,
 };
-use super::test_telemetry_capture::capture_reconcile;
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-OBSERVE-PORT-ERROR-PROPAGATED
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-OBSERVE-PORT-ERROR-PROPAGATED@v3
 /// Contract: reconcile_redirect leaves the reclaimed store lease unsettled and propagates observe_settlement RedirectError with whole-error equality and opaque member source intact.
 /// Arrange: lapsed in-flight lease in real IdempotencyStorePortSubstitute and ScriptedRedirectPort returning a pre-effect SyntheticHostMemberError on observe_settlement.
 /// Act: execute reconcile_redirect.
@@ -98,7 +96,7 @@ fn reconcile_propagates_observe_port_error_leaving_lease_unsettled() -> Result<(
     Ok(())
 } // reconcile_propagates_observe_port_error_leaving_lease_unsettled
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-OBSERVE-RECEIPT-REFUSAL
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-OBSERVE-RECEIPT-REFUSAL@v3
 /// Contract: reconcile_redirect refuses persisting a non-conformant CommittedOutput from observe_settlement and returns exact ObservationReceipt error.
 /// Arrange: lapsed in-flight lease in real IdempotencyStorePortSubstitute and ScriptedRedirectPort returning CommittedOutput with wrong operation FinalizeRedirect for a BackupAndApply plan.
 /// Act: execute reconcile_redirect.
@@ -144,11 +142,11 @@ fn reconcile_refuses_non_conformant_observed_committed_output() -> Result<(), St
     Ok(())
 } // reconcile_refuses_non_conformant_observed_committed_output
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-OBSERVED-COMMITTED-OUTPUT-SETTLED, BRANCH-RECONCILE-OBSERVED-COMMITTED-SETTLE-ERROR
-/// Contract: reconcile_redirect settles a conformant observed CommittedOutput under the reclaimed FencingToken and emits CommittedHostOutput, and surfaces store failure intact with whole-error equality and opaque source downcasting if SettleStageOutcome fails.
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-OBSERVED-COMMITTED-OUTPUT-SETTLED@v3, BRANCH-RECONCILE-OBSERVED-COMMITTED-SETTLE-ERROR@v3
+/// Contract: reconcile_redirect settles a conformant observed CommittedOutput under the reclaimed FencingToken returning CommittedHostOutput, and surfaces store failure intact with whole-error equality and opaque source downcasting if SettleStageOutcome fails.
 /// Arrange: (1) real IdempotencyStorePortSubstitute with lapsed PresenceConfirmed lease and conformant CommittedOutput; (2) scripted store returning ReclaimedInFlight then SyntheticStoreMemberError on SettleStageOutcome.
-/// Act: execute reconcile_redirect for happy settlement (under capture_reconcile), follow-up replay, and the store-error settlement path.
-/// Assert: happy path returns Ok(CommittedHostOutput) with active_fencing_token == 2, previous_lapsed_token == Some(1), lease event emitted, and subsequent replay returns Ok(ReplayedOutput); error path returns exact Err(IdempotencyStore(_)) preserving SyntheticStoreMemberError.
+/// Act: execute reconcile_redirect for happy settlement, follow-up replay, and the store-error settlement path.
+/// Assert: happy path returns Ok(CommittedHostOutput) with active_fencing_token == 2, previous_lapsed_token == Some(1), and subsequent replay returns Ok(ReplayedOutput); error path returns exact Err(IdempotencyStore(_)) preserving SyntheticStoreMemberError.
 #[test]
 fn reconcile_settles_observed_committed_output_and_surfaces_settle_errors() -> Result<(), String> {
     // Arrange — happy path
@@ -166,12 +164,11 @@ fn reconcile_settles_observed_committed_output_and_surfaces_settle_errors() -> R
     let deps = make_deps_with_ports(redirect_port.clone(), store.clone());
 
     // Act — happy path + follow-up replay
-    let captured =
-        capture_reconcile(|| reconcile_redirect(&deps, params.clone(), payload.clone()))?;
+    let outcome = poll_ready(reconcile_redirect(&deps, params.clone(), payload.clone()))?;
     let replay_after = poll_ready(reconcile_redirect(&deps, params.clone(), payload.clone()))?;
 
     // Assert — happy path
-    match captured.outcome {
+    match outcome {
         Ok(RedirectReconcileOutcome::CommittedHostOutput(rec)) => {
             assert_eq!(rec.output, committed_output);
             assert_eq!(rec.active_fencing_token.sequence(), 2_u64);
@@ -185,23 +182,6 @@ fn reconcile_settles_observed_committed_output_and_surfaces_settle_errors() -> R
     }
     assert_eq!(redirect_port.observe_call_count(), 1);
     assert_eq!(redirect_port.invoke_call_count(), 0);
-    assert!(captured.events.iter().any(|ev| {
-        ev.fields.str_field("governed_setting") == Some("timing_policy.lease_duration_millis")
-    }));
-    let ok_event = captured
-        .events
-        .last()
-        .ok_or_else(|| "missing outcome event".to_owned())?;
-    assert_eq!(
-        ok_event.fields.str_field("outcome_kind"),
-        Some(RedirectReconcileOutcomeKind::CommittedHostOutput.name())
-    );
-    assert!(
-        !captured
-            .events
-            .iter()
-            .any(|ev| ev.fields.contains_substring(TEST_SENTINEL_SECRET))
-    );
     match replay_after {
         Ok(RedirectReconcileOutcome::ReplayedOutput(rec)) => {
             assert_eq!(rec.output, committed_output);
@@ -266,11 +246,11 @@ fn reconcile_settles_observed_committed_output_and_surfaces_settle_errors() -> R
     Ok(())
 } // reconcile_settles_observed_committed_output_and_surfaces_settle_errors
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-OBSERVED-STATE-SETTLED, BRANCH-RECONCILE-OBSERVED-STATE-SETTLE-ERROR
-/// Contract: reconcile_redirect commits ObservedServiceState facts to the store, releases any NoEffectObserved SingleUseWrapper by move without leaking sentinel bytes, records store_refusal_kind on replayed-failure error events, surfaces SettleStageOutcome IdempotencyStore errors intact with opaque member source, and fails closed with CustodySlotMismatch when StageOutcomeSettled returns empty released_unconsumed_inputs on NoEffectObserved.
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-OBSERVED-STATE-SETTLED@v3, BRANCH-RECONCILE-OBSERVED-STATE-SETTLE-ERROR@v3
+/// Contract: reconcile_redirect commits ObservedServiceState facts to the store, releases any NoEffectObserved SingleUseWrapper by move, surfaces SettleStageOutcome IdempotencyStore errors intact with opaque member source, and fails closed with CustodySlotMismatch when StageOutcomeSettled returns empty released_unconsumed_inputs on NoEffectObserved.
 /// Arrange: (1) real IdempotencyStorePortSubstitute with lapsed PresenceConfirmed lease and observe_settlement returning ObservedServiceState(NoEffectObserved); (2) scripted store returning ReclaimedInFlight then SyntheticStoreMemberError on SettleStageOutcome; (3) scripted store returning ReclaimedInFlight then StageOutcomeSettled with empty released_unconsumed_inputs when 1 wrapper is expected.
-/// Act: execute reconcile_redirect on happy path and follow-up retry (both under capture_reconcile), then on the store-error path and the empty-release custody mismatch path.
-/// Assert: happy path resolves to Ok(ObservedServiceSettlement) carrying the exact released SingleUseWrapper and follow-up retry returns exact Err(IdempotencyStore(ReplayedFailure)) with matching replayed_outcome_record and store_refusal_kind == "replayed_failure"; store-error path returns exact Err(IdempotencyStore(_)) downcasting SyntheticStoreMemberError; empty-release path returns Err(CustodySlotMismatch { expected_slots: 1, actual_slots: 0 }).
+/// Act: execute reconcile_redirect on happy path and follow-up retry, then on the store-error path and the empty-release custody mismatch path.
+/// Assert: happy path resolves to Ok(ObservedServiceSettlement) carrying the exact released SingleUseWrapper and follow-up retry returns exact Err(IdempotencyStore(ReplayedFailure)) with matching replayed_outcome_record; store-error path returns exact Err(IdempotencyStore(_)) downcasting SyntheticStoreMemberError; empty-release path returns Err(CustodySlotMismatch { expected_slots: 1, actual_slots: 0 }).
 #[test]
 fn reconcile_settles_observed_service_state_with_single_use_release_and_handles_settle_errors()
 -> Result<(), String> {
@@ -335,13 +315,11 @@ fn reconcile_settles_observed_service_state_with_single_use_release_and_handles_
     let deps = make_deps_with_ports(redirect_port, store);
 
     // Act — happy path + follow-up retry
-    let captured =
-        capture_reconcile(|| reconcile_redirect(&deps, params.clone(), payload.clone()))?;
-    let retry_captured =
-        capture_reconcile(|| reconcile_redirect(&deps, params.clone(), payload.clone()))?;
+    let outcome = poll_ready(reconcile_redirect(&deps, params.clone(), payload.clone()))?;
+    let retry_outcome = poll_ready(reconcile_redirect(&deps, params.clone(), payload.clone()))?;
 
     // Assert — happy path + follow-up retry
-    match captured.outcome {
+    match outcome {
         Ok(RedirectReconcileOutcome::ObservedServiceSettlement(state)) => {
             assert_eq!(state.reclaimed_fencing_token.sequence(), 2_u64);
             assert_eq!(state.previous_lapsed_token, FencingToken::initial());
@@ -360,13 +338,7 @@ fn reconcile_settles_observed_service_state_with_single_use_release_and_handles_
             ));
         }
     }
-    assert!(
-        !captured
-            .events
-            .iter()
-            .any(|ev| ev.fields.contains_substring(TEST_SENTINEL_SECRET))
-    );
-    let retry_err = match retry_captured.outcome {
+    let retry_err = match retry_outcome {
         Err(e) => e,
         Ok(ok) => return Err(format!("expected ReplayedFailure error, observed {ok:?}")),
     };
@@ -380,18 +352,6 @@ fn reconcile_settles_observed_service_state_with_single_use_release_and_handles_
         Some(&expected_replayed_record)
     );
     assert!(!retry_err.has_unconsumed_single_use());
-    let retry_event = retry_captured
-        .events
-        .last()
-        .ok_or_else(|| "missing retry outcome event".to_owned())?;
-    assert_eq!(
-        retry_event.fields.str_field("error_kind"),
-        Some(RedirectReconcileErrorKind::IdempotencyStore.name())
-    );
-    assert_eq!(
-        retry_event.fields.str_field("store_refusal_kind"),
-        Some(IdempotencyStoreRefusalKind::ReplayedFailure.name())
-    );
 
     // Arrange — IdempotencyStore settle error path
     let payload_err =

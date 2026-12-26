@@ -1,10 +1,9 @@
-//! [`IRedirectPort`] trait implementation for [`RedirectPortSubstitute`] wiring `"redirect_substitute.invoke"` and `"redirect_substitute.observe_settlement"` tracing spans and non-mutating settlement observation.
+//! [`IRedirectPort`] trait implementation and non-mutating settlement observation for [`RedirectPortSubstitute`].
 
 use boundary_wrappers::idempotency_primitives::{
     ObservedServiceSettlement, ObservedServiceSettlementConstructorParams,
     ObservedSettlementFactKind,
 };
-use tracing::Instrument;
 
 use crate::declaration::{
     RedirectBackupPolicy, RedirectDeclarationError, RedirectExecutionPayload,
@@ -30,9 +29,6 @@ use super::interface_substitute::{
 };
 use super::invoke_fresh::execute_fresh_invoke;
 use super::invoke_resume::execute_resume_invoke;
-use super::telemetry::{
-    build_invoke_span, build_observe_span, emit_invoke_outcome_event, emit_observe_outcome_event,
-};
 
 fn execute_observe_settlement(
     sub: &RedirectPortSubstitute,
@@ -201,34 +197,17 @@ impl IRedirectPort for RedirectPortSubstitute {
         params: RedirectPortParams,
         payload: RedirectExecutionPayload,
     ) -> RedirectPortCallFuture<'a> {
-        let (active_state, started_at_unix_millis) = {
-            let guard = lock_state(&self.shared_state);
-            (guard.active_state, guard.current_unix_millis)
-        };
-        let span = build_invoke_span(
-            self.declaration.identifier(),
-            &params,
-            payload.idempotency_key,
-            active_state,
-        );
-        Box::pin(
-            async move {
-                let result = match payload.envelope {
-                    RedirectInvocationEnvelope::Fresh(_) => {
-                        execute_fresh_invoke(self, params, payload).await
-                    }
-                    RedirectInvocationEnvelope::ResumeByKey => {
-                        execute_resume_invoke(self, params, payload).await
-                    }
+        Box::pin(async move {
+            match payload.envelope {
+                RedirectInvocationEnvelope::Fresh(_) => {
+                    execute_fresh_invoke(self, params, payload).await
                 }
-                .map_err(|boxed| *boxed);
-                let ended_at_unix_millis = lock_state(&self.shared_state).current_unix_millis;
-                let duration_millis = ended_at_unix_millis.saturating_sub(started_at_unix_millis);
-                emit_invoke_outcome_event(duration_millis, &result);
-                result
+                RedirectInvocationEnvelope::ResumeByKey => {
+                    execute_resume_invoke(self, params, payload).await
+                }
             }
-            .instrument(span),
-        )
+            .map_err(|boxed| *boxed)
+        })
     }
 
     fn observe_settlement<'a>(
@@ -236,26 +215,8 @@ impl IRedirectPort for RedirectPortSubstitute {
         params: RedirectObserveParams,
         payload: RedirectObservePayload,
     ) -> RedirectPortObserveFuture<'a> {
-        let (active_state, started_at_unix_millis) = {
-            let guard = lock_state(&self.shared_state);
-            (guard.active_state, guard.current_unix_millis)
-        };
-        let span = build_observe_span(
-            self.declaration.identifier(),
-            &params,
-            &payload,
-            active_state,
-        );
-        Box::pin(
-            async move {
-                let result =
-                    execute_observe_settlement(self, params, payload).map_err(|boxed| *boxed);
-                let ended_at_unix_millis = lock_state(&self.shared_state).current_unix_millis;
-                let duration_millis = ended_at_unix_millis.saturating_sub(started_at_unix_millis);
-                emit_observe_outcome_event(duration_millis, &result);
-                result
-            }
-            .instrument(span),
-        )
+        Box::pin(async move {
+            execute_observe_settlement(self, params, payload).map_err(|boxed| *boxed)
+        })
     }
 }

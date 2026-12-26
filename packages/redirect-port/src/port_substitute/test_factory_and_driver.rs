@@ -14,7 +14,7 @@ use crate::error::{
 
 use super::*;
 
-/// Covers: SI-07, IC-06, XA-03, BRANCH-FACTORY-TRY-NEW-REFUSED, BRANCH-FACTORY-TRY-NEW-AND-PREPARE-SUBJECT, BRANCH-CONTRACT-DRIVER-CLOCK-AND-DRIFT
+/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-FACTORY-TRY-NEW-REFUSED, BRANCH-FACTORY-TRY-NEW-AND-PREPARE-SUBJECT, BRANCH-CONTRACT-DRIVER-CLOCK-AND-DRIFT
 /// Contract: RedirectPortSubstituteSubjectFactory::try_new validates timestamp, digest key, and inner store wrapping key; prepare_port_contract_subject refuses zero timestamp or invalid initial host configs and otherwise wires paired substitute + store + driver; driver advances clock and injects drift while mapping control errors cleanly.
 /// Arrange: invalid factory params (zero timestamp, wrong digest key, all-zero digest key, all-zero store wrapping key) and a valid factory.
 /// Act: invoke try_new across invalid/valid params, prepare_port_contract_subject with zero timestamp, invalid host config, and valid host config, then invoke driver clock advance and drift injection.

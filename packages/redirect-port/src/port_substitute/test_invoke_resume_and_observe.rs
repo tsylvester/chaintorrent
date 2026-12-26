@@ -73,7 +73,7 @@ impl IIdempotencyStorePort for FailSettleStorePort {
     }
 }
 
-/// Covers: SI-07, IC-06, XA-03, BRANCH-INVOKE-RESUME-UNFENCED-STORE-MEDIATED
+/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-INVOKE-RESUME-UNFENCED-STORE-MEDIATED@v3
 /// Contract: Unfenced ResumeByKey refuses unrecorded keys with UnrecordedResumeKey, replays settled outputs after PostSettlementNotificationLost, reclaims/settles lapsed in-flight CrashBeforeHostMutation and ExternalDriftDuringInFlight executions, and propagates SettleStageOutcome store failures as AmbiguousInFlightFailure.
 /// Arrange: substitutes with unrecorded key, PostSettlementNotificationLost settled key, lapsed CrashBeforeHostMutation key, and lapsed ExternalDriftDuringInFlight keys (healthy and fail-settle stores).
 /// Act: invoke ResumeByKey (reclaimed_lease_token: None) in Healthy state after advancing virtual time past lease_duration_millis where lapsed.
@@ -400,7 +400,7 @@ fn invoke_resume_unfenced_store_mediated_handles_unrecorded_replay_and_reclaim()
     assert!(!obs_settle_err.has_unconsumed_single_use());
 } // invoke_resume_unfenced_store_mediated_handles_unrecorded_replay_and_reclaim
 
-/// Covers: SI-07, IC-06, XA-03, BRANCH-INVOKE-RESUME-RECLAIMED-LEASE-CONTEXT-OR-TOKEN-REFUSED, BRANCH-INVOKE-RESUME-RECLAIMED-LEASE-FENCED-EXECUTION
+/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-INVOKE-RESUME-RECLAIMED-LEASE-CONTEXT-OR-TOKEN-REFUSED@v3, BRANCH-INVOKE-RESUME-RECLAIMED-LEASE-FENCED-EXECUTION@v3
 /// Contract: Fenced ResumeByKey refuses missing execution contexts and superseded fencing tokens with PreEffectFailure without mutating host configs, and executes cached UnappliedOnHost reclaimed contexts strictly under the reclaimed token without calling idempotency-store-port.
 /// Arrange: healthy RedirectPortSubstitute over an idempotency store in PreCustodyUnavailable, queried via observe_settlement (caching an UnappliedOnHost context under token 3), plus an uncached key and a stale token 2.
 /// Act: invoke fenced ResumeByKey on missing context, valid token 3, and superseded token 2.

@@ -22,13 +22,13 @@ use crate::error::{
     RedirectDisposition, RedirectError, RedirectLiveRefusalDetail, RedirectPostCustodyDisposition,
     RedirectPostCustodyMemberErrorParams, RedirectPreEffectDisposition,
     RedirectPreEffectMemberErrorParams, RedirectPreEffectRefusalDetailParams,
-    RedirectRefusalDetail, RedirectRefusalKind,
+    RedirectRefusalDetail,
 };
 use crate::port::RedirectSettlementObservation;
 
 use super::interface::{
     RedirectReconcileError, RedirectReconcileErrorKind, RedirectReconcileOutcome,
-    RedirectReconcileOutcomeKind, RedirectRefusalSettlementError, RedirectRefusalSettlementFailure,
+    RedirectRefusalSettlementError, RedirectRefusalSettlementFailure,
 };
 use super::mock::{
     RedirectReconcileParamsOverrides, RedirectReconcilePayloadOverrides,
@@ -41,13 +41,12 @@ use super::test_harness::{
     make_deps_with_ports, make_in_flight_lapsed_store, make_presence_nonce,
     make_reclaimed_response_presence, make_valid_key_aligned_output, poll_ready,
 };
-use super::test_telemetry_capture::capture_reconcile;
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-UNAPPLIED-INVOKE-VALUE-REFUSAL-SETTLED
-/// Contract: when observe_settlement returns UnappliedOnHost and invoke returns ValueRefusal, reconcile_redirect settles data-only NoEffectObserved, attaches any store-released SingleUseWrapper by move onto RedirectError preserving its opaque MemberSource or LiveRefusalDetail, emits redirect_refusal_kind and store_refusal_kind on captured error events, and subsequent retries observe ReplayedFailure with zero single-use remaining.
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-UNAPPLIED-INVOKE-VALUE-REFUSAL-SETTLED@v3
+/// Contract: when observe_settlement returns UnappliedOnHost and invoke returns ValueRefusal, reconcile_redirect settles data-only NoEffectObserved, attaches any store-released SingleUseWrapper by move onto RedirectError preserving its opaque MemberSource or LiveRefusalDetail, and subsequent retries observe ReplayedFailure with zero single-use remaining.
 /// Arrange: two real IdempotencyStorePortSubstitute instances with lapsed PresenceConfirmed leases: one where invoke returns ValueRefusal with SyntheticHostMemberError and one with LiveRefusalDetail::KeyPayloadMismatch.
-/// Act: execute reconcile_redirect on both (capturing tracing telemetry on retry and LiveRefusalDetail) and re-run reconcile_redirect on the first store to verify idempotent replay.
-/// Assert: both return exact Err(RedirectPort(_)) carrying the exact SingleUseWrapper with intact opaque member source / refusal detail, follow-up retry returns exact Err(IdempotencyStore(ReplayedFailure)) with matching replayed_outcome_record and has_unconsumed_single_use() == false, and captured error events report store_refusal_kind == "replayed_failure" and redirect_refusal_kind == "key_payload_mismatch".
+/// Act: execute reconcile_redirect on both and re-run reconcile_redirect on the first store to verify idempotent replay.
+/// Assert: both return exact Err(RedirectPort(_)) carrying the exact SingleUseWrapper with intact opaque member source / refusal detail, and follow-up retry returns exact Err(IdempotencyStore(ReplayedFailure)) with matching replayed_outcome_record and has_unconsumed_single_use() == false.
 #[test]
 fn reconcile_settles_unapplied_value_refusal_and_attaches_released_single_use() -> Result<(), String>
 {
@@ -126,8 +125,7 @@ fn reconcile_settles_unapplied_value_refusal_and_attaches_released_single_use() 
 
     // Act — MemberSource ValueRefusal + follow-up retry
     let first = poll_ready(reconcile_redirect(&deps1, params.clone(), payload.clone()))?;
-    let retry_captured =
-        capture_reconcile(|| reconcile_redirect(&deps1, params.clone(), payload.clone()))?;
+    let retry_outcome = poll_ready(reconcile_redirect(&deps1, params.clone(), payload.clone()))?;
 
     // Assert — MemberSource ValueRefusal
     let err1 = match first {
@@ -154,7 +152,7 @@ fn reconcile_settles_unapplied_value_refusal_and_attaches_released_single_use() 
     assert_eq!(split1.error, expected_err1_outer);
     assert_eq!(split1.unconsumed_single_use, Some(expected_nonce1));
 
-    let retry_err = match retry_captured.outcome {
+    let retry_err = match retry_outcome {
         Err(e) => e,
         Ok(ok) => {
             return Err(format!(
@@ -177,14 +175,6 @@ fn reconcile_settles_unapplied_value_refusal_and_attaches_released_single_use() 
             .idempotency_store_error()
             .and_then(|e| e.instrumentation_summary().refusal_kind),
         Some(IdempotencyStoreRefusalKind::ReplayedFailure)
-    );
-    let retry_event = retry_captured
-        .events
-        .last()
-        .ok_or_else(|| "missing retry error event".to_owned())?;
-    assert_eq!(
-        retry_event.fields.str_field("store_refusal_kind"),
-        Some(IdempotencyStoreRefusalKind::ReplayedFailure.name())
     );
 
     // Arrange — LiveRefusalDetail ValueRefusal
@@ -211,10 +201,10 @@ fn reconcile_settles_unapplied_value_refusal_and_attaches_released_single_use() 
     let deps2 = make_deps_with_ports(redirect_port2, store2);
 
     // Act — LiveRefusalDetail ValueRefusal
-    let second_captured = capture_reconcile(|| reconcile_redirect(&deps2, params, payload))?;
+    let second_outcome = poll_ready(reconcile_redirect(&deps2, params, payload))?;
 
     // Assert — LiveRefusalDetail ValueRefusal
-    let err2 = match second_captured.outcome {
+    let err2 = match second_outcome {
         Err(e) => e,
         Ok(ok) => return Err(format!("expected RedirectPort error, observed {ok:?}")),
     };
@@ -227,26 +217,10 @@ fn reconcile_settles_unapplied_value_refusal_and_attaches_released_single_use() 
     let split2 = err2.take_unconsumed_single_use();
     assert_eq!(split2.error, expected_err2_outer);
     assert_eq!(split2.unconsumed_single_use, Some(expected_nonce2));
-    let err2_event = second_captured
-        .events
-        .last()
-        .ok_or_else(|| "missing live refusal error event".to_owned())?;
-    assert_eq!(
-        err2_event.fields.str_field("error_kind"),
-        Some(RedirectReconcileErrorKind::RedirectPort.name())
-    );
-    assert_eq!(
-        err2_event.fields.str_field("redirect_disposition"),
-        Some(RedirectDisposition::ValueRefusal.name())
-    );
-    assert_eq!(
-        err2_event.fields.str_field("redirect_refusal_kind"),
-        Some(RedirectRefusalKind::KeyPayloadMismatch.name())
-    );
     Ok(())
 } // reconcile_settles_unapplied_value_refusal_and_attaches_released_single_use
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-UNAPPLIED-INVOKE-VALUE-REFUSAL-SETTLE-FAILED
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-UNAPPLIED-INVOKE-VALUE-REFUSAL-SETTLE-FAILED@v3
 /// Contract: when invoke returns ValueRefusal and subsequent NoEffectObserved SettleStageOutcome fails, reconcile_redirect returns exact RefusalSettlement preserving BOTH the adapter ValueRefusal (and its opaque source) AND the secondary store error (and its opaque source).
 /// Arrange: ScriptedStorePort returning ReclaimedInFlight followed by SyntheticStoreMemberError on SettleStageOutcome, paired with ScriptedRedirectPort returning UnappliedOnHost then ValueRefusal(SyntheticHostMemberError).
 /// Act: execute reconcile_redirect.
@@ -329,7 +303,7 @@ fn reconcile_preserves_both_errors_when_refusal_settlement_fails() -> Result<(),
     Ok(())
 } // reconcile_preserves_both_errors_when_refusal_settlement_fails
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-UNAPPLIED-INVOKE-NON-VALUE-ERROR-PROPAGATED
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-UNAPPLIED-INVOKE-NON-VALUE-ERROR-PROPAGATED@v3
 /// Contract: when observe_settlement returns UnappliedOnHost and invoke returns PreEffectFailure, SettledPostEffectFailure, or AmbiguousInFlightFailure, reconcile_redirect writes zero outcome record to the store and propagates RedirectError unchanged.
 /// Arrange: three ScriptedStorePort instances returning ReclaimedInFlight (verifying call_count == 1 so SettleStageOutcome is never called) paired with invoke returning PreEffectFailure, SettledPostEffectFailure, and AmbiguousInFlightFailure.
 /// Act: execute reconcile_redirect on all three dispositions.
@@ -435,7 +409,7 @@ fn reconcile_propagates_non_value_invoke_errors_without_settling_store() -> Resu
     Ok(())
 } // reconcile_propagates_non_value_invoke_errors_without_settling_store
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-UNAPPLIED-INVOKE-OUTPUT-RECEIPT-REFUSAL
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-UNAPPLIED-INVOKE-OUTPUT-RECEIPT-REFUSAL@v3
 /// Contract: when invoke returns a non-conformant RedirectOutput after UnappliedOnHost, reconcile_redirect refuses settling the store and returns exact EmittedOutputReceipt.
 /// Arrange: ScriptedStorePort returning ReclaimedInFlight paired with ScriptedRedirectPort returning UnappliedOnHost then an output with mismatched operation FinalizeRedirect.
 /// Act: execute reconcile_redirect.
@@ -477,11 +451,11 @@ fn reconcile_refuses_non_conformant_reexecuted_output_without_settling_store() -
     Ok(())
 } // reconcile_refuses_non_conformant_reexecuted_output_without_settling_store
 
-/// Covers: XA-03, SI-07, IC-06, BRANCH-RECONCILE-UNAPPLIED-INVOKE-OUTPUT-SETTLED, BRANCH-RECONCILE-UNAPPLIED-INVOKE-SETTLE-ERROR
+/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-UNAPPLIED-INVOKE-OUTPUT-SETTLED@v3, BRANCH-RECONCILE-UNAPPLIED-INVOKE-SETTLE-ERROR@v3
 /// Contract: when observe_settlement returns UnappliedOnHost and invoke returns a conformant RedirectOutput, reconcile_redirect commits V1 OutputProducts to the store under the reclaimed FencingToken and returns Ok(ReExecutedHostOutput), and surfaces SettleStageOutcome IdempotencyStore errors intact.
 /// Arrange: (1) real IdempotencyStorePortSubstitute with lapsed PresenceConfirmed lease, UnappliedOnHost observation, and conformant invoke output; (2) scripted store returning ReclaimedInFlight then mismatched StageLeaseRenewed on SettleStageOutcome rejected by call_idempotency_store.
-/// Act: execute reconcile_redirect on both setups (capturing tracing telemetry on the happy path) and re-run reconcile_redirect on the real store to confirm settled replay.
-/// Assert: happy path returns Ok(ReExecutedHostOutput) with active_fencing_token == 2, previous_lapsed_token == Some(1), span/lease/outcome events emitted cleanly, follow-up replay returns Ok(ReplayedOutput), and error path returns exact Err(IdempotencyStore(emitted_output_refusal)).
+/// Act: execute reconcile_redirect on both setups and re-run reconcile_redirect on the real store to confirm settled replay.
+/// Assert: happy path returns Ok(ReExecutedHostOutput) with active_fencing_token == 2, previous_lapsed_token == Some(1), follow-up replay returns Ok(ReplayedOutput), and error path returns exact Err(IdempotencyStore(emitted_output_refusal)).
 #[test]
 fn reconcile_reexecutes_unapplied_host_and_settles_or_surfaces_settle_error() -> Result<(), String>
 {
@@ -498,12 +472,11 @@ fn reconcile_reexecutes_unapplied_host_and_settles_or_surfaces_settle_error() ->
     let deps = make_deps_with_ports(redirect_port.clone(), store);
 
     // Act — happy path + follow-up replay
-    let captured =
-        capture_reconcile(|| reconcile_redirect(&deps, params.clone(), payload.clone()))?;
+    let outcome = poll_ready(reconcile_redirect(&deps, params.clone(), payload.clone()))?;
     let replay = poll_ready(reconcile_redirect(&deps, params.clone(), payload.clone()))?;
 
     // Assert — happy path
-    match captured.outcome {
+    match outcome {
         Ok(RedirectReconcileOutcome::ReExecutedHostOutput(rec)) => {
             assert_eq!(rec.output, expected_output);
             assert_eq!(rec.active_fencing_token.sequence(), 2_u64);
@@ -517,29 +490,6 @@ fn reconcile_reexecutes_unapplied_host_and_settles_or_surfaces_settle_error() ->
     }
     assert_eq!(redirect_port.observe_call_count(), 1);
     assert_eq!(redirect_port.invoke_call_count(), 1);
-    assert!(
-        captured
-            .spans
-            .iter()
-            .any(|s| s.name == "redirect_reconcile")
-    );
-    assert!(captured.events.iter().any(|ev| {
-        ev.fields.str_field("governed_setting") == Some("timing_policy.lease_duration_millis")
-    }));
-    let ok_event = captured
-        .events
-        .last()
-        .ok_or_else(|| "missing outcome event".to_owned())?;
-    assert_eq!(
-        ok_event.fields.str_field("outcome_kind"),
-        Some(RedirectReconcileOutcomeKind::ReExecutedHostOutput.name())
-    );
-    assert!(
-        !captured
-            .events
-            .iter()
-            .any(|ev| ev.fields.contains_substring(TEST_SENTINEL_SECRET))
-    );
     match replay {
         Ok(RedirectReconcileOutcome::ReplayedOutput(rec)) => {
             assert_eq!(rec.output, expected_output);
