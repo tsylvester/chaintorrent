@@ -50,7 +50,7 @@ use super::{
     C12MpCat5KemConstructorParamsOverrides, C12MpCat5ParameterProfile, build_c12_mp_cat5_kem,
 };
 
-/// Covers: CD-08, CR-08, E93, BRANCH-SETUP-SUCCESS, BRANCH-ISSUE-PRE-DECODE-RECEIPT-REFUSAL, BRANCH-ISSUE-RECEIPT-BINDING-OR-TRAPDOOR-REFUSAL, BRANCH-ISSUE-INNER-COLLABORATOR-OR-PRE-COMMIT-FAILURE, BRANCH-ISSUE-SUCCESS-COMMITTED
+/// Covers: CD-08, CR-08@v3, E93, BRANCH-SETUP-SUCCESS@v3, BRANCH-ISSUE-PRE-DECODE-RECEIPT-REFUSAL@v2, BRANCH-ISSUE-RECEIPT-BINDING-OR-TRAPDOOR-REFUSAL, BRANCH-ISSUE-INNER-COLLABORATOR-OR-PRE-COMMIT-FAILURE, BRANCH-ISSUE-SUCCESS-COMMITTED@v2
 /// Contract: setup emits receipt-conforming C12MpCat5Asset products (deterministically for identical PublisherDerived seeds), issue enforces pre-decode refusal, cross-slot digest binding, parameter-set geometry, trapdoor geometry, and inner collaborator failure while returning IssuanceSecretProduct unconsumed by move, and valid Mint/Replacement issue commits incoming IssuanceSecretProduct once under OutputEmission while emitting retained_issuance_secret, memory-only issued_credential, and MintIssuance witness.
 /// Arrange: real SubgaussianFo C12MpCat5Kem, a publisher-derived setup seed, an EntitlementToken binding, unavailable-entropy concrete, and Mint + Replacement issue parameters.
 /// Act: execute setup twice with identical PublisherDerived seed, exercise every issue refusal branch recovering IssuanceSecretProduct by move, and execute valid Mint and Replacement issuances.

@@ -20,20 +20,17 @@ use protocol_products::credential_forms::{
     ParameterSetFormDescriptor, ParameterSetProduct, ParameterSetProductConstructorParams,
     ParameterSetView,
 };
-use tracing::Instrument;
 use zeroize::Zeroize;
 
 use crate::error::{C12MpCat5AlgebraicReason, C12MpCat5Error, C12MpCat5RefusalDetail};
 
 use super::collaborators::decode_digest_bytes;
+use super::hashing_helpers::classify_composition_refusal_slot;
 use super::interface::{
     C12_MP_CAT5_CHILD_ENTROPY_SETUP_LABEL, C12_MP_CAT5_CHILD_HASHING_SETUP_XOF_LABEL,
     C12_MP_CAT5_SETUP_SAMPLER_DOMAIN_TAG, C12_MP_CAT5_SETUP_SEED_BYTES,
     C12_MP_CAT5_SETUP_XOF_DOMAIN_TAG, C12MpCat5Kem, ComputeParamsetDigestParams,
     DrawEntropyCoinParams, ExpandPublisherXofCoinParams, InternalSetupReturn,
-};
-use super::telemetry::{
-    TelemetryTimer, build_op_span, classify_composition_refusal_slot, emit_err_event, emit_ok_event,
 };
 
 impl C12MpCat5Kem {
@@ -42,37 +39,11 @@ impl C12MpCat5Kem {
         params: KemSetupParams,
         payload: KemSetupPayload,
     ) -> KemSetupCallFuture<'a> {
-        let span = build_op_span(
-            &payload.idempotency_key,
-            self.member_identifier(),
-            self.parameter_profile,
-            KemOperation::Setup,
-            params.plan_params,
-        );
-        Box::pin(
-            async move {
-                let timer = TelemetryTimer::start();
-                let outcome = self.execute_setup_inner(params, payload).await;
-                match &outcome {
-                    Ok(_) => emit_ok_event(
-                        self.member_identifier(),
-                        self.parameter_profile,
-                        KemOperation::Setup,
-                        ParameterSetFormDescriptor::C12MpCat5Asset.name(),
-                        timer.elapsed_micros(),
-                    ),
-                    Err(err) => emit_err_event(
-                        self.member_identifier(),
-                        self.parameter_profile,
-                        KemOperation::Setup,
-                        err,
-                        timer.elapsed_micros(),
-                    ),
-                }
-                outcome.map_err(|boxed| *boxed)
-            }
-            .instrument(span),
-        )
+        Box::pin(async move {
+            self.execute_setup_inner(params, payload)
+                .await
+                .map_err(|boxed| *boxed)
+        })
     }
 
     async fn execute_setup_inner(

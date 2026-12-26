@@ -141,7 +141,7 @@ fn run_profile_lifecycle(inputs: ProfileLifecycleInputs<'_>) -> ProfileLifecycle
     }
 }
 
-/// Covers: CD-08, CR-08, E93, R01, R09, BRANCH-SETUP-SUCCESS, BRANCH-ISSUE-SUCCESS-COMMITTED, BRANCH-REISSUE-SUCCESS-COMMITTED, BRANCH-ENCAPSULATE-SUCCESS, BRANCH-DECAPSULATE-SUCCESS
+/// Covers: CD-08, CR-08@v3, E93, R01, R09, BRANCH-SETUP-SUCCESS@v3, BRANCH-ISSUE-SUCCESS-COMMITTED@v2, BRANCH-REISSUE-SUCCESS-COMMITTED@v2, BRANCH-ENCAPSULATE-SUCCESS@v2, BRANCH-DECAPSULATE-SUCCESS@v2
 /// Contract: Category 5 CauchySchwarz (E93 zero-error) profile completes the full setup -> issue -> reissue -> encapsulate -> decapsulate lifecycle with exact 64-byte shared-key agreement across issued and reissued credentials.
 /// Arrange: real C12MpCat5Kem configured with C12MpCat5ParameterProfile::CauchySchwarz alongside built stage key, DeploymentId, AssetDeployment binding, and per-operation stage parameters.
 /// Act: run setup, Mint issue, Resale reissue, FreshEntropy encapsulate, and decapsulate for issued and reissued credentials.
@@ -208,7 +208,7 @@ fn cauchy_schwarz_cat5_profile_completes_full_lifecycle() {
     }
 } // cauchy_schwarz_cat5_profile_completes_full_lifecycle
 
-/// Covers: CD-08, CR-08, E94, R01, R09, BRANCH-SETUP-SUCCESS, BRANCH-ISSUE-SUCCESS-COMMITTED, BRANCH-REISSUE-SUCCESS-COMMITTED, BRANCH-ENCAPSULATE-SUCCESS, BRANCH-DECAPSULATE-SUCCESS
+/// Covers: CD-08, CR-08@v3, E94, R01, R09, BRANCH-SETUP-SUCCESS@v3, BRANCH-ISSUE-SUCCESS-COMMITTED@v2, BRANCH-REISSUE-SUCCESS-COMMITTED@v2, BRANCH-ENCAPSULATE-SUCCESS@v2, BRANCH-DECAPSULATE-SUCCESS@v2
 /// Contract: Category 5 PlantedBezoutNtt (E94 NTT-native CBD_2 + DLP14) profile completes the full setup -> issue -> reissue -> encapsulate -> decapsulate lifecycle with exact 64-byte shared-key agreement across issued and reissued credentials.
 /// Arrange: real C12MpCat5Kem configured with C12MpCat5ParameterProfile::PlantedBezoutNtt alongside built stage key, DeploymentId, AssetDeployment binding, and per-operation stage parameters.
 /// Act: run setup, Mint issue, Resale reissue, FreshEntropy encapsulate, and decapsulate for issued and reissued credentials.

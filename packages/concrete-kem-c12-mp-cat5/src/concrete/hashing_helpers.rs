@@ -1,4 +1,4 @@
-//! Inner `hashing-port` (`ExpandXof` and `DigestBytes64`) collaborator helpers and canonical public-parameter digest/geometry verification for [`super::C12MpCat5Kem`].
+//! Inner `hashing-port` (`ExpandXof` and `DigestBytes64`) collaborator helpers, pre-decode refusal slot classification, and canonical public-parameter digest/geometry verification for [`super::C12MpCat5Kem`].
 
 use std::sync::Arc;
 
@@ -19,6 +19,7 @@ use hashing_port::declaration::{
     HashingSecurityTier, HashingStagePlanParams, HashingXofOutputEnvelope, HashingXofOutputTarget,
 };
 use hashing_port::port::{HashingInvocationEnvelope, HashingPortPayload};
+use kem_port::acceptance::KemCompositionRefusal;
 use kem_port::declaration::{KemInputSlot, KemOutputSlot};
 use lattice_capability::c12_mp_kem::{
     IC12MpKemCapability, UnpackPublicParametersParams, UnpackPublicParametersPayload,
@@ -41,6 +42,38 @@ use super::interface::{
     InternalDigestReturn, InternalVerifiedPublicParamsReturn, MAX_VERIFIED_PP_CACHE_ENTRIES,
     SharedPublicParameters, VerifiedPublicParameters, VerifiedPublicParametersInput,
 };
+
+pub(super) const fn classify_composition_refusal_slot(
+    refusal: &KemCompositionRefusal,
+) -> Option<KemInputSlot> {
+    match refusal {
+        KemCompositionRefusal::InvalidOperationDeliveryPurpose { .. }
+        | KemCompositionRefusal::OperationInputSlotsDisagreement { .. }
+        | KemCompositionRefusal::Declaration(_)
+        | KemCompositionRefusal::HolderAssistedGrantUnderEntitlementScope { .. }
+        | KemCompositionRefusal::SuiteKemConstructionMismatch { .. }
+        | KemCompositionRefusal::CompatibilityStatementFormMismatch { .. }
+        | KemCompositionRefusal::CollaboratorSetMismatch { .. }
+        | KemCompositionRefusal::CollaboratorProfileMismatch { .. }
+        | KemCompositionRefusal::UnsupportedSuiteKdf { .. }
+        | KemCompositionRefusal::UnsupportedSidecarWrapSuite { .. }
+        | KemCompositionRefusal::UnsupportedChainForms { .. }
+        | KemCompositionRefusal::UnsupportedVerifierForm { .. }
+        | KemCompositionRefusal::UnexpectedSingleUseInputForOperation { .. } => None,
+        KemCompositionRefusal::ParameterSetSlotFormMismatch { slot, .. }
+        | KemCompositionRefusal::IssuanceSecretSlotFormMismatch { slot, .. }
+        | KemCompositionRefusal::CredentialSlotFormMismatch { slot, .. }
+        | KemCompositionRefusal::CapsuleSlotFormMismatch { slot, .. }
+        | KemCompositionRefusal::SourceSingleUseScopeMismatch { slot, .. }
+        | KemCompositionRefusal::IdentityBindingScopeMismatch { slot, .. }
+        | KemCompositionRefusal::IdentityBindingCapabilityMismatch { slot, .. }
+        | KemCompositionRefusal::EntitlementIdChainFormsMismatch { slot, .. }
+        | KemCompositionRefusal::SingleUseInputPayloadKindMismatch { slot, .. }
+        | KemCompositionRefusal::SingleUseInputScopeMismatch { slot, .. }
+        | KemCompositionRefusal::SingleUseInputSecretMaterialMismatch { slot, .. }
+        | KemCompositionRefusal::SingleUseInputByteLengthOutOfBounds { slot, .. } => Some(*slot),
+    }
+}
 
 impl C12MpCat5Kem {
     pub(super) fn expand_publisher_xof_coin(

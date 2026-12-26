@@ -26,7 +26,6 @@ use protocol_products::capsule_and_key_forms::{
 use protocol_products::deployment_identity::{
     DeploymentIdFormDescriptor, DeploymentIdReceiptParams,
 };
-use tracing::Instrument;
 
 use crate::error::{C12MpCat5AlgebraicReason, C12MpCat5Error, C12MpCat5RefusalDetail};
 
@@ -35,15 +34,13 @@ use super::collaborators::{
     decode_c12_mp_cat5_capsule, decode_c12_mp_cat5_credential, decode_c12_mp_cat5_parameter_set,
     decode_digest_bytes, digests_ct_eq, project_identity_binding_form,
 };
+use super::hashing_helpers::classify_composition_refusal_slot;
 use super::interface::{
     BoxedKemError, C12_MP_CAT5_CAPSULE_XOF_DOMAIN_TAG, C12_MP_CAT5_CHILD_ENTROPY_ENCAPS_LABEL,
     C12_MP_CAT5_CHILD_HASHING_ENCAPS_XOF_LABEL, C12_MP_CAT5_CHILD_KDF_DECAPS_LABEL,
     C12_MP_CAT5_CHILD_KDF_ENCAPS_LABEL, C12_MP_CAT5_ENCAPSULATE_SAMPLER_DOMAIN_TAG, C12MpCat5Kem,
     DrawEntropyCoinParams, ExpandPublisherXofCoinParams, InternalDecapsulateReturn,
     InternalEncapsulateReturn, VerifiedPublicParametersInput,
-};
-use super::telemetry::{
-    TelemetryTimer, build_op_span, classify_composition_refusal_slot, emit_err_event, emit_ok_event,
 };
 
 fn box_plain_err(err: C12MpCat5Error) -> BoxedKemError {
@@ -56,37 +53,11 @@ impl C12MpCat5Kem {
         params: KemEncapsulateParams,
         payload: KemEncapsulatePayload,
     ) -> KemEncapsulateCallFuture<'a> {
-        let span = build_op_span(
-            &payload.idempotency_key,
-            self.member_identifier(),
-            self.parameter_profile,
-            KemOperation::Encapsulate,
-            params.plan_params,
-        );
-        Box::pin(
-            async move {
-                let timer = TelemetryTimer::start();
-                let outcome = self.execute_encapsulate_inner(params, payload).await;
-                match &outcome {
-                    Ok(_) => emit_ok_event(
-                        self.member_identifier(),
-                        self.parameter_profile,
-                        KemOperation::Encapsulate,
-                        CapsuleFormDescriptor::C12MpCat5Asset.name(),
-                        timer.elapsed_micros(),
-                    ),
-                    Err(err) => emit_err_event(
-                        self.member_identifier(),
-                        self.parameter_profile,
-                        KemOperation::Encapsulate,
-                        err,
-                        timer.elapsed_micros(),
-                    ),
-                }
-                outcome.map_err(|boxed| *boxed)
-            }
-            .instrument(span),
-        )
+        Box::pin(async move {
+            self.execute_encapsulate_inner(params, payload)
+                .await
+                .map_err(|boxed| *boxed)
+        })
     }
 
     async fn execute_encapsulate_inner(
@@ -280,37 +251,10 @@ impl C12MpCat5Kem {
         params: KemDecapsulateParams,
         payload: KemDecapsulatePayload,
     ) -> KemDecapsulateCallFuture<'a> {
-        let span = build_op_span(
-            &payload.idempotency_key,
-            self.member_identifier(),
-            self.parameter_profile,
-            KemOperation::Decapsulate,
-            params.plan_params,
-        );
-        Box::pin(
-            async move {
-                let timer = TelemetryTimer::start();
-                let outcome = self.execute_decapsulate_inner(params, payload);
-                match &outcome {
-                    Ok(_) => emit_ok_event(
-                        self.member_identifier(),
-                        self.parameter_profile,
-                        KemOperation::Decapsulate,
-                        EncapsulatedKeyFormDescriptor::C12MpCat5Asset.name(),
-                        timer.elapsed_micros(),
-                    ),
-                    Err(err) => emit_err_event(
-                        self.member_identifier(),
-                        self.parameter_profile,
-                        KemOperation::Decapsulate,
-                        err,
-                        timer.elapsed_micros(),
-                    ),
-                }
-                outcome.map_err(|boxed| *boxed)
-            }
-            .instrument(span),
-        )
+        Box::pin(async move {
+            self.execute_decapsulate_inner(params, payload)
+                .map_err(|boxed| *boxed)
+        })
     }
 
     fn execute_decapsulate_inner(

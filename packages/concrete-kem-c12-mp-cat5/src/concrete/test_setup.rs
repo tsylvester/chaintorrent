@@ -36,7 +36,7 @@ use super::test::{
 };
 use super::{C12MpCat5KemConstructorParamsOverrides, build_c12_mp_cat5_kem};
 
-/// Covers: CD-08, CR-08, BRANCH-SETUP-PRE-DECODE-RECEIPT-REFUSAL, BRANCH-SETUP-PUBLISHER-SEED-MATERIAL-REFUSAL
+/// Covers: CD-08, CR-08@v3, BRANCH-SETUP-PRE-DECODE-RECEIPT-REFUSAL@v3, BRANCH-SETUP-PUBLISHER-SEED-MATERIAL-REFUSAL
 /// Contract: IKemPort::setup refuses wrong operations, non-None delivery_purpose, and IdentityScope::Entitlement pre-decode with ReceiptFormRefusal, and refuses non-PublisherDerivationSeed SecretWrapper material with ValueRefusal carrying C12MpCat5RefusalDetail::InputProductReceipt.
 /// Arrange: real C12MpCat5Kem, three invalid KemStagePlanParams (Issue op, Some(Mint) purpose, Entitlement scope), and a PublisherDerived setup payload carrying a DerivedKeyMaterial SecretWrapper instead of PublisherDerivationSeed.
 /// Act: poll IKemPort::setup across the invalid plan parameters and wrong seed material.
@@ -138,7 +138,7 @@ fn setup_refuses_pre_decode_stage_params_and_wrong_publisher_seed_kind() {
     );
 } // setup_refuses_pre_decode_stage_params_and_wrong_publisher_seed_kind
 
-/// Covers: CR-08, BRANCH-SETUP-INNER-COLLABORATOR-OR-TRAPDOOR-FAILURE
+/// Covers: CR-08@v3, BRANCH-SETUP-INNER-COLLABORATOR-OR-TRAPDOOR-FAILURE@v2
 /// Contract: IKemPort::setup preserves inner EntropyError on FreshEntropy failure and preserves inner HashingError on PublisherDerived ExpandXof failure intact inside opaque C12MpCat5Error member sources.
 /// Arrange: one C12MpCat5Kem wired with AlwaysUnavailable EntropyPortSubstitute and one C12MpCat5Kem wired with FailingHashingPort.
 /// Act: invoke FreshEntropy setup on the unavailable-entropy concrete and PublisherDerived setup on the failing-hashing concrete.

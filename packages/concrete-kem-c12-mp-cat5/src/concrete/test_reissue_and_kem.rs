@@ -46,7 +46,7 @@ use super::{
     C12MpCat5KemConstructorParamsOverrides, C12MpCat5ParameterProfile, build_c12_mp_cat5_kem,
 };
 
-/// Covers: CD-08, CR-08, E93, R09, BRANCH-REISSUE-PRE-DECODE-SCOPE-GRANT-OR-SLOT-REFUSAL, BRANCH-REISSUE-RECEIPT-BINDING-OR-CREDENTIAL-INVARIANT-REFUSAL, BRANCH-REISSUE-INNER-COLLABORATOR-OR-PRE-COMMIT-FAILURE, BRANCH-REISSUE-SUCCESS-COMMITTED
+/// Covers: CD-08, CR-08@v3, E93, R09, BRANCH-REISSUE-PRE-DECODE-SCOPE-GRANT-OR-SLOT-REFUSAL@v2, BRANCH-REISSUE-RECEIPT-BINDING-OR-CREDENTIAL-INVARIANT-REFUSAL, BRANCH-REISSUE-INNER-COLLABORATOR-OR-PRE-COMMIT-FAILURE, BRANCH-REISSUE-SUCCESS-COMMITTED@v2
 /// Contract: IKemPort::reissue enforces CD-08 Entitlement Grant refusal, cross-slot ParameterSetDigest binding, credential head/invariant checks, and inner collaborator failure recovery while returning SingleUseCredentialProduct unconsumed by move, and succeeds across multi-hop Resale and Asset Grant reissuance with constant compact e_rest size.
 /// Arrange: SubgaussianFo C12MpCat5Kem with setup + issued credential, plus Entitlement Grant, mismatched digest, corrupt e_rest, unavailable-entropy concrete, and multi-hop Resale -> Asset Grant inputs.
 /// Act: execute every reissue refusal recovering SingleUseCredentialProduct by move, then execute Resale hop and Asset Grant hop.

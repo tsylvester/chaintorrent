@@ -52,7 +52,7 @@ use super::{
     C12_MP_CAT5_CHILD_HASHING_ENCAPS_XOF_LABEL, C12_MP_CAT5_CHILD_HASHING_PARAM_DIGEST_LABEL,
     C12_MP_CAT5_CHILD_HASHING_SETUP_XOF_LABEL, C12_MP_CAT5_CHILD_KDF_DECAPS_LABEL,
     C12_MP_CAT5_CHILD_KDF_ENCAPS_LABEL, C12_MP_CAT5_ENCAPSULATE_SAMPLER_DOMAIN_TAG,
-    C12_MP_CAT5_ISSUE_SAMPLER_DOMAIN_TAG, C12_MP_CAT5_ISSUE_SEED_BYTES, C12_MP_CAT5_OP_SPAN_NAME,
+    C12_MP_CAT5_ISSUE_SAMPLER_DOMAIN_TAG, C12_MP_CAT5_ISSUE_SEED_BYTES,
     C12_MP_CAT5_PARAMSET_DIGEST_DOMAIN_TAG, C12_MP_CAT5_REISSUE_SAMPLER_DOMAIN_TAG,
     C12_MP_CAT5_REISSUE_SEED_BYTES, C12_MP_CAT5_SETUP_SAMPLER_DOMAIN_TAG,
     C12_MP_CAT5_SETUP_SEED_BYTES, C12_MP_CAT5_SETUP_XOF_DOMAIN_TAG, C12MpCat5ParameterProfile,
@@ -202,11 +202,11 @@ pub(super) fn distinct_digest(digest: &ParameterSetDigest) -> ParameterSetDigest
     })
 }
 
-/// Covers: CR-08, E93, E94, BRANCH-CLOSED-SET-ORDER
-/// Contract: All exported Category 5 draw-width, domain-tag, child-label, and span constants lie within declared family bounds and arb_c12_mp_cat5_parameter_profile samples every closed Category 5 profile variant.
+/// Covers: CR-08@v3, E93, E94, BRANCH-CLOSED-SET-ORDER
+/// Contract: All exported Category 5 draw-width, domain-tag, and child-label constants lie within declared family bounds and arb_c12_mp_cat5_parameter_profile samples every closed Category 5 profile variant.
 /// Arrange: all exported concrete constants alongside a deterministic ChaCha TestRunner over arb_c12_mp_cat5_parameter_profile().
 /// Act: check constant intervals/lengths and draw 32 samples from arb_c12_mp_cat5_parameter_profile().
-/// Assert: draw widths lie in 32..=512, domain tags and child labels are non-empty and within 256 bytes, span name equals "concrete_kem_c12_mp_cat5.op", and all three C12MpCat5ParameterProfile variants appear across sampled outputs.
+/// Assert: draw widths lie in 32..=512, domain tags and child labels are non-empty and within 256 bytes, and all three C12MpCat5ParameterProfile variants appear across sampled outputs.
 #[test]
 fn exported_constants_and_profile_strategy_satisfy_bounds() {
     // Arrange
@@ -256,7 +256,6 @@ fn exported_constants_and_profile_strategy_satisfy_bounds() {
         C12_MP_CAT5_CANONICAL_PROFILE,
         C12MpCat5ParameterProfile::SubgaussianFo
     );
-    assert_eq!(C12_MP_CAT5_OP_SPAN_NAME, "concrete_kem_c12_mp_cat5.op");
     for width in draw_widths {
         assert!(
             (C12_MP_CAT5_MIN_ENTROPY_DRAW_BYTES..=C12_MP_CAT5_MAX_ENTROPY_DRAW_BYTES)

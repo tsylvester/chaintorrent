@@ -83,15 +83,12 @@ pub const C12_MP_CAT5_CHILD_KDF_ENCAPS_LABEL: &[u8] = b"c12_mp_cat5.encapsulate.
 /// Child `StageIdempotencyKey` label for inner `kdf-port` `KMAC256` derivation during `decapsulate`.
 pub const C12_MP_CAT5_CHILD_KDF_DECAPS_LABEL: &[u8] = b"c12_mp_cat5.decapsulate.kdf";
 
-/// Direct workspace `tracing` operation span name attached across every `IKemPort` invocation on [`C12MpCat5Kem`].
-pub const C12_MP_CAT5_OP_SPAN_NAME: &str = "concrete_kem_c12_mp_cat5.op";
-
 /// Closed Core-SVP BKZ verified Category 5 `[MP12]` `Module-LWE` `C12-MP` parameter-profile identifier (`E93`, `E94`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-08, E93, E94, BRANCH-PROFILE-METADATA-AND-DISPLAY, BRANCH-PROFILE-ADMIT-KNOWN-NAME, BRANCH-PROFILE-REFUSE-UNKNOWN-NAME, BRANCH-PROFILE-ADMIT-KNOWN-TAG, BRANCH-PROFILE-REFUSE-UNKNOWN-TAG, BRANCH-CLOSED-SET-ORDER
+/// // Covers: CR-08@v3, E93, E94, BRANCH-PROFILE-METADATA-AND-DISPLAY, BRANCH-PROFILE-ADMIT-KNOWN-NAME, BRANCH-PROFILE-REFUSE-UNKNOWN-NAME, BRANCH-PROFILE-ADMIT-KNOWN-TAG, BRANCH-PROFILE-REFUSE-UNKNOWN-TAG, BRANCH-CLOSED-SET-ORDER
 /// // Contract: C12MpCat5ParameterProfile enumerates exclusively the three Core-SVP BKZ verified Category 5 profiles in ascending Ord and nonzero tag order, formats canonical names via Display, admits known names/tags, and refuses unknown names or tag 0 closed.
 /// // Arrange: C12MpCat5ParameterProfile::ALL alongside unrecognized name "cat3_subgaussian_fo" and reserved zero tag 0_u8.
 /// // Act: inspect metadata, Display text, try_from_name, try_from_tag, and BTreeSet ordering.
@@ -167,7 +164,7 @@ impl C12MpCat5ParameterProfile {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-08, BRANCH-PROFILE-ADMISSION-ERROR-DISPLAY-AND-SOURCE
+/// // Covers: CR-08@v3, BRANCH-PROFILE-ADMISSION-ERROR-DISPLAY-AND-SOURCE
 /// // Contract: C12MpCat5ProfileAdmissionError formats secret-free diagnostics for unrecognized names and tags and returns None from std::error::Error::source.
 /// // Arrange: Name and Tag variants of C12MpCat5ProfileAdmissionError.
 /// // Act: format both variants via Display and query std::error::Error::source.
@@ -342,7 +339,7 @@ pub(super) type InternalDecapsulateReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CD-08, CR-08, E93, R01, R09, BRANCH-TRY-NEW-ADMIT-VALID-AND-PROJECT-METADATA, BRANCH-SETUP-PRE-DECODE-RECEIPT-REFUSAL, BRANCH-SETUP-SUCCESS, BRANCH-ISSUE-SUCCESS-COMMITTED, BRANCH-REISSUE-SUCCESS-COMMITTED, BRANCH-ENCAPSULATE-SUCCESS, BRANCH-DECAPSULATE-SUCCESS
+/// // Covers: CD-08, CR-08@v3, E93, R01, R09, BRANCH-TRY-NEW-ADMIT-VALID-AND-PROJECT-METADATA, BRANCH-SETUP-PRE-DECODE-RECEIPT-REFUSAL@v3, BRANCH-SETUP-SUCCESS@v3, BRANCH-ISSUE-SUCCESS-COMMITTED@v2, BRANCH-REISSUE-SUCCESS-COMMITTED@v2, BRANCH-ENCAPSULATE-SUCCESS@v2, BRANCH-DECAPSULATE-SUCCESS@v2
 /// // Contract: C12MpCat5Kem::try_new validates narrow inner collaborator declarations and wiring, exposes canonical Category 5 asset-scope O(1)-capsule and unbounded-reissue metadata projections and secret-free Debug, refuses Entitlement-scope setup calls pre-decode with whole-error ReceiptFormRefusal, and completes setup -> issue -> 1D coset reissue -> O(1) encapsulate -> 0-byte FO decapsulate with exact 64-byte key agreement.
 /// // Arrange: valid C12MpCat5Kem constructed with real CtMerkle hashing, Kmac256 KDF, and EntropyPortSubstitute collaborators, an Entitlement-scope KemSetupParams request, and Asset-scope setup/issue/reissue/encapsulate/decapsulate parameters.
 /// // Act: inspect metadata projections and Debug output, poll IKemPort::setup on Entitlement scope, and execute Asset-scope setup, Mint issue, Resale reissue, O(1) encapsulate, and decapsulate with the reissued credential.

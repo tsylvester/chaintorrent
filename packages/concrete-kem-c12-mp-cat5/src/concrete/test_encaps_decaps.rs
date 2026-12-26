@@ -66,7 +66,7 @@ use super::{
     C12MpCat5ParameterProfile, build_c12_mp_cat5_kem,
 };
 
-/// Covers: CD-08, CR-08, E93, R01, R09, BRANCH-ENCAPSULATE-PRE-DECODE-RECEIPT-REFUSAL, BRANCH-ENCAPSULATE-RECEIPT-SEED-OR-GEOMETRY-REFUSAL, BRANCH-ENCAPSULATE-INNER-COLLABORATOR-OR-ENCODING-FAILURE, BRANCH-ENCAPSULATE-SUCCESS, BRANCH-DECAPSULATE-PRE-DECODE-RECEIPT-REFUSAL, BRANCH-DECAPSULATE-RECEIPT-BINDING-CREDENTIAL-OR-FO-CAPSULE-REFUSAL, BRANCH-DECAPSULATE-INNER-COLLABORATOR-OR-ENCODING-FAILURE, BRANCH-DECAPSULATE-SUCCESS
+/// Covers: CD-08, CR-08@v3, E93, R01, R09, BRANCH-ENCAPSULATE-PRE-DECODE-RECEIPT-REFUSAL@v2, BRANCH-ENCAPSULATE-RECEIPT-SEED-OR-GEOMETRY-REFUSAL, BRANCH-ENCAPSULATE-INNER-COLLABORATOR-OR-ENCODING-FAILURE, BRANCH-ENCAPSULATE-SUCCESS@v2, BRANCH-DECAPSULATE-PRE-DECODE-RECEIPT-REFUSAL@v2, BRANCH-DECAPSULATE-RECEIPT-BINDING-CREDENTIAL-OR-FO-CAPSULE-REFUSAL, BRANCH-DECAPSULATE-INNER-COLLABORATOR-OR-ENCODING-FAILURE, BRANCH-DECAPSULATE-SUCCESS@v2
 /// Contract: encapsulate and decapsulate enforce pre-decode scope refusals, publisher seed material classification, 0-byte FO capsule tampering checks, and inner collaborator failure propagation while achieving exact 64-byte shared-key agreement across issued and multi-hop reissued credentials.
 /// Arrange: SubgaussianFo setup + issued + reissued credentials alongside invalid Entitlement plans, wrong seed wrapper, failing KDF/hashing concretes, and a 1-bit flipped capsule.
 /// Act: execute encapsulate and decapsulate across every refusal path, deterministic publisher-derived encapsulation, and multi-holder decapsulation.

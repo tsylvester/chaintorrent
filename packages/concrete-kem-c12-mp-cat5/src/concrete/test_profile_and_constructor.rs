@@ -53,7 +53,7 @@ use super::{
     C12MpCat5ProfileAdmissionError, build_c12_mp_cat5_kem_constructor_params,
 };
 
-/// Covers: CR-08, E93, E94, BRANCH-PROFILE-METADATA-AND-DISPLAY, BRANCH-PROFILE-ADMIT-KNOWN-NAME, BRANCH-PROFILE-REFUSE-UNKNOWN-NAME, BRANCH-PROFILE-ADMIT-KNOWN-TAG, BRANCH-PROFILE-REFUSE-UNKNOWN-TAG, BRANCH-PROFILE-ADMISSION-ERROR-DISPLAY-AND-SOURCE, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-08@v3, E93, E94, BRANCH-PROFILE-METADATA-AND-DISPLAY, BRANCH-PROFILE-ADMIT-KNOWN-NAME, BRANCH-PROFILE-REFUSE-UNKNOWN-NAME, BRANCH-PROFILE-ADMIT-KNOWN-TAG, BRANCH-PROFILE-REFUSE-UNKNOWN-TAG, BRANCH-PROFILE-ADMISSION-ERROR-DISPLAY-AND-SOURCE, BRANCH-CLOSED-SET-ORDER
 /// Contract: C12MpCat5ParameterProfile exposes canonical metadata, strictly ascending Ord and tag order, Display equal to name(), TryFrom<&str>/TryFrom<u8> round-trips, closed refusal on unknown names or reserved/out-of-range tags, and secret-free Display with source() == None on C12MpCat5ProfileAdmissionError.
 /// Arrange: C12MpCat5ParameterProfile::ALL alongside unrecognized boundary names ("", "CAT5_SUBGAUSSIAN_FO", "cat3_subgaussian_fo") and unrecognized tags (0_u8, 4_u8, 255_u8).
 /// Act: inspect metadata, Display, try_from_name/TryFrom<&str>, try_from_tag/TryFrom<u8>, BTreeSet ordering, and error Display/source.
@@ -165,7 +165,7 @@ fn parameter_profile_metadata_admission_ordering_and_error_formatting() {
     );
 } // parameter_profile_metadata_admission_ordering_and_error_formatting
 
-/// Covers: CR-08, BRANCH-TRY-NEW-REFUSE-INNER-ENTROPY-DECLARATION-OR-WIRING
+/// Covers: CR-08@v3, BRANCH-TRY-NEW-REFUSE-INNER-ENTROPY-DECLARATION-OR-WIRING
 /// Contract: C12MpCat5Kem::try_new refuses inner EntropyDeclaration values whose draw_bounds cannot narrow to 32..=512 bytes (surfacing C12MpCat5DeclarationError intact) and refuses EntropyCallDeps omitting EntropyIdentifier::Os (surfacing EntropyError UnselectedIdentifier intact).
 /// Arrange: valid hashing/KDF collaborators paired first with a narrow 64..=128 EntropyDeclaration and second with empty EntropyCallDeps.
 /// Act: invoke C12MpCat5Kem::try_new on both invalid parameter bundles.
@@ -245,7 +245,7 @@ fn try_new_refuses_inner_entropy_declaration_or_missing_wiring() {
     assert_eq!(unwired_err, C12MpCat5Error::from(expected_entropy_err));
 } // try_new_refuses_inner_entropy_declaration_or_missing_wiring
 
-/// Covers: CR-08, BRANCH-TRY-NEW-REFUSE-INNER-HASHING-DECLARATION-OR-WIRING
+/// Covers: CR-08@v3, BRANCH-TRY-NEW-REFUSE-INNER-HASHING-DECLARATION-OR-WIRING
 /// Contract: C12MpCat5Kem::try_new refuses non-CtMerkle or sub-Category-5 HashingMemberDeclaration, missing CtMerkle member in HashingCallDeps, or wired HashingCallMember declaration disagreeing with params.hashing_declaration.
 /// Arrange: four parameter sets covering Blake3Bao declaration, empty HashingCallDeps, wired CtMerkle member with < 131_072 XOF ceiling, and wired CtMerkle member whose valid declaration differs in max_xof_output_bytes from params.hashing_declaration.
 /// Act: invoke C12MpCat5Kem::try_new on all four configurations.
@@ -389,7 +389,7 @@ fn try_new_refuses_inner_hashing_declaration_or_wiring_mismatch() {
     assert_eq!(differing_err, C12MpCat5Error::from(expected_mismatch));
 } // try_new_refuses_inner_hashing_declaration_or_wiring_mismatch
 
-/// Covers: CR-08, BRANCH-TRY-NEW-REFUSE-INNER-KDF-DECLARATION-OR-WIRING
+/// Covers: CR-08@v3, BRANCH-TRY-NEW-REFUSE-INNER-KDF-DECLARATION-OR-WIRING
 /// Contract: C12MpCat5Kem::try_new refuses classical Blake3Keyed KdfMemberDeclaration (surfacing UnexpectedKdfMember) and refuses KdfCallDeps omitting KdfIdentifier::Kmac256 (surfacing KdfError UnselectedIdentifier intact).
 /// Arrange: valid entropy/hashing collaborators paired first with Blake3Keyed KdfMemberDeclaration and second with empty KdfCallDeps.
 /// Act: invoke C12MpCat5Kem::try_new on both invalid configurations.
@@ -455,7 +455,7 @@ fn try_new_refuses_inner_kdf_declaration_or_missing_wiring() {
     assert_eq!(unwired_err, C12MpCat5Error::from(expected_kdf_err));
 } // try_new_refuses_inner_kdf_declaration_or_missing_wiring
 
-/// Covers: CD-08, CR-08, E93, E94, BRANCH-TRY-NEW-ADMIT-VALID-AND-PROJECT-METADATA
+/// Covers: CD-08, CR-08@v3, E93, E94, BRANCH-TRY-NEW-ADMIT-VALID-AND-PROJECT-METADATA
 /// Contract: C12MpCat5Kem::try_new constructs validly across all three Category 5 profiles, exposes all fourteen read-only metadata projections, narrows EntropyDeclaration to 32..=512 bytes, and formats secret-free metadata-only Debug.
 /// Arrange: valid constructor parameters for SubgaussianFo, CauchySchwarz, and PlantedBezoutNtt.
 /// Act: call C12MpCat5Kem::try_new, inspect all fourteen projections, clone the adapter, and format Debug.
