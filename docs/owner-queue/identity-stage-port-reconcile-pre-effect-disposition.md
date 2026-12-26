@@ -1,7 +1,7 @@
 # `identity-stage-port/reconcile` escalates `PreEffectFailure` instead of deferring for retry
 
 - **Kind:** loopBound exhausted (proposed correction — 3 defective `validate-discovery` verdicts: `d334c93f`, `20a67ff5`, `15744b40`)
-- **Status:** open (awaiting owner release or direction; `loopBound` 3 reached)
+- **Status:** `released` (released directly by owner after `loopBound` 3 with verified `15744b40` file/line corrections; Story 1)
 - **Source:** Split from `docs/owner-queue/stage-port-reconcile-failure-dispositions.md` (Discovery 4); `validate-discovery` verdict `d334c93f` (`defective`); restated by `correction` `6f1bc6cd-6850-45b1-9700-ceda78ca8457`; `validate-discovery` r2 verdict `20a67ff5` (`defective`: omitted `test_harness.rs`, `test_substitute_batches.rs`, `test.rs`, `test_pre_scan.rs`, `test_filter_refusals.rs`, `test_store_scan.rs`, `test_substitute_operations.rs`, and exact branch tag names/`@vN` versions); restated r2 by `correction` `4f46ff54-c883-4bc5-ad0a-4e21f56b87a0`; `validate-discovery` r3 verdict `15744b40` (`defective` — finding `engine.rs:238-252`, grounding, module-doc surface, `@vN` tag plan, and folder-level reach all verified cleanly; only minor file-level doctest `Covers:` omissions and line/description inaccuracies remained, listed verbatim in items 2–4, 9–13 below).
 - **Grounding:** `docs/agents/standards/code/errors-and-returns/family-errors.md` (unchanged), `docs/agents/standards/families/irreversible-effects/reconciliation.md`, `XA-03`.
 - **Proposed update (`packages/identity-stage-port/src/reconcile`, built; no coupled built set; no `Coupled:` line; `docs/planning` and `docs/research` unchanged; `Cargo.toml` and `src/lib.rs` unchanged; `plan-orchestrator/completer` plan-only cross-ref consumer):**
@@ -39,4 +39,4 @@
     16. `test_store_scan.rs` — update `XA-03@v3` → `XA-03@v4`, `BRANCH-RECONCILE-EMPTY-BATCH@v4`, and `deferred_pre_effect_retry_count` assertions.
     17. `test_substitute_operations.rs` — update `XA-03@v3` → `XA-03@v4`, `BRANCH-RECONCILE-BATCH-COMPLETE@v4`, and `deferred_pre_effect_retry_count` assertions.
 - **Blocks:** `packages/identity-stage-port/src/reconcile`.
-- **Resolution:** (awaiting owner release or direction — `loopBound` 3 reached; verified verbatim findings from `15744b40` folded into items 2–4 and 9–13 above)
+- **Resolution:** Owner approved and released directly ("approved, released"); ready for `correction` apply on `packages/identity-stage-port/src/reconcile`.

@@ -1,7 +1,7 @@
 # `claim-verifier-port` `QueryKeys` silent truncation at `max_keys_returned`
 
 - **Kind:** decision
-- **Status:** open (proposed update drafted by `correction` `8241704a-07fe-490b-8ed2-d93122f5634f` — ready for `validate-discovery` review)
+- **Status:** `released` (released by `validate-discovery` `3fd8c486-3fcf-4b11-964d-d0c6b1f296d1`; Story #8 — deferred behind Story 1)
 - **Source:** Split from `docs/owner-queue/claim-verifier-port-recovery-and-substitute-defects.md` (Discovery 3; origin: `.agent/handoffs/archive/orchestrate@132e3d33.md`), `validate-discovery` verdict (`27e8f11a-2ceb-4434-942d-73b8db5d3ac1`): **`owner decision`**.
   - `packages/claim-verifier-port/src/port_substitute/substitute_invoke.rs:212-226` silently caps matched records with `.take(max_keys)` without signaling truncation, matching `port_substitute/mod.rs:195`, while `VerifierKeyQueryOutput` (`declaration/mod.rs:64`) carries no truncation field. Conflicts with `PC-07` and `bounded-calls.md` (refuse work past declared bounds).
 - **Question:** When `QueryKeys` matches more `VerifierKeyRecord` entries than `input_form.max_keys_returned`, should `IClaimVerifierPort` refuse fail-closed with a `ValueRefusal` or return a truncated `VerifierKeyQueryOutput` carrying explicit truncation metadata?

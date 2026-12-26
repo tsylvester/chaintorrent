@@ -1,7 +1,7 @@
 # `redirect-port` substitute vs `reconcile` replay disposition mismatch
 
 - **Kind:** decision
-- **Status:** open (proposed update drafted by `correction` `dedfd36e-4359-4366-a5ff-c5f12b1b41c6` — ready for `validate-discovery` review)
+- **Status:** `released` (released by `validate-discovery` `f70ca360-80cd-4eda-8bf2-548bc7ced5fa`; Story 1 — coupled revision set `{reconcile, port_substitute}`)
 - **Source:** Preserved finding from `.agent/handoffs/archive/orchestrate@132e3d33.md`, verified on `HEAD` `96da3d2a`:
   > Wrong failure dispositions in stage-port `reconcile` folders; `redirect-port` substitute replay dispositions disagree with `reconcile` for `CounterpartyStateOccupied` and `DeadlineElapsedUnfulfilled`. Leave the 4 shared failure dispositions and shared refusal list in `family-errors.md` unchanged.
   - **`validate-discovery` verdict (`da0dabb5-1098-4b0c-8761-f61509f38d0c`):** `owner decision` — `packages/redirect-port/src/reconcile` and `packages/redirect-port/src/port_substitute` conflict, and neither `family-errors.md` nor the planning documents specify which `RedirectReplayDisposition` maps to `CounterpartyStateOccupied` and `DeadlineElapsedUnfulfilled` (`NoEffectObserved` → `ValueRefusal`, `RevertedOnServiceState` → `SettledPostEffectFailure`, `family-errors.md` unchanged).
