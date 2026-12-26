@@ -198,7 +198,7 @@ fn expected_did_record_forms(
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-02, S42, BRANCH-PRODUCER-CONTRACT-EMPTY-CASES
+/// // Covers: PC-02@v3, S42@v3, BRANCH-PRODUCER-CONTRACT-EMPTY-CASES
 /// // Contract: run_identity_producer_contract refuses an empty case list ahead of invocation with IdentityContractError::EmptyCaseList.
 /// // Arrange: a default escrow IdentityMemberDeclaration, empty IdentityCallDeps, and empty cases list.
 /// // Act: invoke run_identity_producer_contract and poll the returned Send future to completion.

@@ -35,7 +35,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: IW-01, IW-03, PC-01, PC-02, S42, BRANCH-CONTRACT-CLOSED-SET-ORDER-AND-SPELLING
+/// Covers: IW-01@v3, IW-03@v3, PC-01@v3, PC-02@v3, S42@v3, BRANCH-CONTRACT-CLOSED-SET-ORDER-AND-SPELLING
 /// Contract: IdentityContractCheck::ALL and IdentityConsumerExpectedRefusalKind::ALL are strictly ascending in derived Ord order matching BTreeSet iteration with distinct canonical snake-case names, and IdentityUnacceptedFormVariant orders by variant then carried descriptor while delegating name() to the carried descriptor.
 /// Arrange: ALL arrays of IdentityContractCheck and IdentityConsumerExpectedRefusalKind plus an ordered list spanning all ten IdentityUnacceptedFormVariant arms.
 /// Act: check strict ascending pairwise ordering, BTreeSet iteration order, and name() output across every variant.
@@ -131,7 +131,7 @@ fn contract_closed_sets_preserve_strict_ord_order_and_canonical_spellings() {
     );
 } // contract_closed_sets_preserve_strict_ord_order_and_canonical_spellings
 
-/// Covers: IW-01, IW-03, PC-01, PC-02, S42, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: IW-01@v3, IW-03@v3, PC-01@v3, PC-02@v3, S42@v3, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: Every IdentityContractError variant formats secret-free Display text with canonical name() spellings and returns the exact chained Error::source() on wrapped variants and None on self-contained variants.
 /// Arrange: all 24 IdentityContractError variants including secret-backed IdentityError values in boxed error variants.
 /// Act: render Display and inspect Error::source() across all 24 variants.

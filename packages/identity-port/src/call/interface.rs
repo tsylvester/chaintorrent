@@ -9,7 +9,7 @@ use crate::port::{IIdentityPort, IdentityPortCallFuture, IdentityPortCallReturn}
 /// Collaborator-dependency container holding dynamically dispatchable [`IIdentityPort`] handles keyed by closed [`IdentityIdentifier`].
 ///
 /// Carries strictly the registered member map that [`super::call_identity`] dispatches into — zero
-/// declarations, zero logger or metrics adapters, zero concrete types, and zero unused collaborators.
+/// declarations, zero concrete types, and zero unused collaborators.
 #[derive(Clone)]
 pub struct IdentityCallDeps {
     /// Deterministic sorted map from closed [`IdentityIdentifier`] to dynamically dispatchable [`IIdentityPort`] handles.

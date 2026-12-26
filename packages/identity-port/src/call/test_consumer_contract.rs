@@ -35,7 +35,7 @@ use super::{
     run_identity_consumer_contract,
 };
 
-/// Covers: PC-01, PC-02, BRANCH-CONSUMER-CONTRACT-EMPTY-REQUIRED-CASES
+/// Covers: PC-01@v3, PC-02@v3, BRANCH-CONSUMER-CONTRACT-EMPTY-REQUIRED-CASES
 /// Contract: run_identity_consumer_contract refuses empty accepted_cases, bound_admitted_cases, outside_bound_cases, or malformed_encoding_cases ahead of invocation.
 /// Arrange: valid publisher declaration and four payloads each clearing one required bucket.
 /// Act: invoke run_identity_consumer_contract on each payload.
@@ -95,7 +95,7 @@ fn consumer_contract_rejects_empty_required_case_buckets() {
     );
 } // consumer_contract_rejects_empty_required_case_buckets
 
-/// Covers: IW-01, IW-03, PC-01, PC-02, S42, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OR-BOUND-FAILURE
+/// Covers: IW-01@v3, IW-03@v3, PC-01@v3, PC-02@v3, S42@v3, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OR-BOUND-FAILURE
 /// Contract: run_identity_consumer_contract delegates accepted_cases failures through run_identity_producer_contract and fails closed when any bound_admitted_cases entry is rejected by admission or fails call_identity.
 /// Arrange: publisher consumer payload with an unadmitted case placed in bound_admitted_cases and a second payload with incomplete accepted_cases.
 /// Act: invoke run_identity_consumer_contract on both payloads.
@@ -161,7 +161,7 @@ fn consumer_contract_surfaces_accepted_and_bound_admitted_failures() {
     );
 } // consumer_contract_surfaces_accepted_and_bound_admitted_failures
 
-/// Covers: IW-01, IW-03, PC-01, PC-02, S42, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-FORM-VIOLATION-OR-GAP
+/// Covers: IW-01@v3, IW-03@v3, PC-01@v3, PC-02@v3, S42@v3, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-FORM-VIOLATION-OR-GAP
 /// Contract: run_identity_consumer_contract rejects unaccepted_form_cases that are admitted, succeed, return wrong disposition, return non-ReceiptForm/SlotRelation refusal detail or opaque source, retain single-use inputs, or omit any unaccepted closed operation, chain form, posture, or slot-form variant.
 /// Arrange: a narrowed publisher declaration tested against normal and faulty ports plus payloads omitting one unaccepted variant at a time.
 /// Act: invoke run_identity_consumer_contract across each violation and coverage gap.
@@ -330,7 +330,7 @@ fn consumer_contract_enforces_unaccepted_form_refusal_and_complete_variant_cover
     );
 } // consumer_contract_enforces_unaccepted_form_refusal_and_complete_variant_coverage
 
-/// Covers: IW-01, IW-03, PC-01, PC-02, S42, BRANCH-CONSUMER-CONTRACT-OUTSIDE-BOUND-OR-MALFORMED-VIOLATION
+/// Covers: IW-01@v3, IW-03@v3, PC-01@v3, PC-02@v3, S42@v3, BRANCH-CONSUMER-CONTRACT-OUTSIDE-BOUND-OR-MALFORMED-VIOLATION
 /// Contract: run_identity_consumer_contract requires every outside_bound_cases and malformed_encoding_cases entry to pass outer-form admission and fail call_identity with ValueRefusal and zero retained single-use inputs.
 /// Arrange: publisher consumer payload tested with an unadmitted malformed case, an OutsideOrMalformedSucceeds port, an OutsideOrMalformedWrongDisposition port, and an OutsideOrMalformedRetainsSingleUse port.
 /// Act: invoke run_identity_consumer_contract against each fault condition.
@@ -434,7 +434,7 @@ fn consumer_contract_enforces_outside_bound_and_malformed_encoding_value_refusal
     );
 } // consumer_contract_enforces_outside_bound_and_malformed_encoding_value_refusals
 
-/// Covers: IW-01, IW-03, PC-01, PC-02, S42, BRANCH-CONSUMER-CONTRACT-PASSED
+/// Covers: IW-01@v3, IW-03@v3, PC-01@v3, PC-02@v3, S42@v3, BRANCH-CONSUMER-CONTRACT-PASSED
 /// Contract: When accepted, bound-admitted, unaccepted-form, outside-bound, and malformed-encoding buckets satisfy every contract invariant, run_identity_consumer_contract returns Ok(IdentityConsumerContractReport) with all eight IdentityContractCheck milestones passed.
 /// Arrange: full ExplicitPublisher and narrowed FirstFinderEscrow declarations with complete five-bucket payloads.
 /// Act: invoke run_identity_consumer_contract (via IdentityConsumerContractFn) for both declarations.

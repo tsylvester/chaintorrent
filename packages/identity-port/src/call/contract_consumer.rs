@@ -330,7 +330,7 @@ async fn verify_admitted_refusal_cases(
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-01, S42, BRANCH-CONSUMER-CONTRACT-EMPTY-REQUIRED-CASES
+/// // Covers: PC-01@v3, S42@v3, BRANCH-CONSUMER-CONTRACT-EMPTY-REQUIRED-CASES
 /// // Contract: run_identity_consumer_contract refuses payloads with empty malformed_encoding_cases ahead of invocation with IdentityContractError::EmptyMalformedEncodingCases.
 /// // Arrange: a default publisher declaration, empty IdentityCallDeps, and a consumer payload with empty malformed_encoding_cases.
 /// // Act: invoke run_identity_consumer_contract and poll the returned Send future to completion.

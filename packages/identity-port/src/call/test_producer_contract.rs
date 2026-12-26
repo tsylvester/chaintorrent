@@ -36,7 +36,7 @@ use super::{
     run_identity_producer_contract,
 };
 
-/// Covers: PC-01, PC-02, BRANCH-PRODUCER-CONTRACT-EMPTY-CASES
+/// Covers: PC-01@v3, PC-02@v3, BRANCH-PRODUCER-CONTRACT-EMPTY-CASES
 /// Contract: run_identity_producer_contract refuses an empty case list ahead of invocation with IdentityContractError::EmptyCaseList.
 /// Arrange: valid publisher declaration, registered port with invocation counter, and empty cases Vec.
 /// Act: invoke run_identity_producer_contract.
@@ -63,7 +63,7 @@ fn producer_contract_rejects_empty_cases() {
     assert_eq!(count.load(Ordering::SeqCst), 0);
 } // producer_contract_rejects_empty_cases
 
-/// Covers: IW-01, IW-03, PC-01, BRANCH-PRODUCER-CONTRACT-CASE-NOT-ADMITTED
+/// Covers: IW-01@v3, IW-03@v3, PC-01@v3, BRANCH-PRODUCER-CONTRACT-CASE-NOT-ADMITTED
 /// Contract: run_identity_producer_contract runs admit_identity_composition ahead of call_identity and fails closed with ProducerCaseNotAdmitted without invoking the port.
 /// Arrange: publisher declaration supporting ExplicitPublisher and a case requesting unsupported CommitZeroMaintainerEscrow.
 /// Act: invoke run_identity_producer_contract.
@@ -115,7 +115,7 @@ fn producer_contract_rejects_unadmitted_case_before_invocation() {
     assert_eq!(count.load(Ordering::SeqCst), 0);
 } // producer_contract_rejects_unadmitted_case_before_invocation
 
-/// Covers: IW-01, IW-03, PC-01, PC-02, S42, BRANCH-PRODUCER-CONTRACT-CALL-OR-OUTPUT-FAILURE
+/// Covers: IW-01@v3, IW-03@v3, PC-01@v3, PC-02@v3, S42@v3, BRANCH-PRODUCER-CONTRACT-CALL-OR-OUTPUT-FAILURE
 /// Contract: For an admitted producer case, run_identity_producer_contract surfaces call_identity failures as ProducerCallFailed, mismatched output operations as ProducerOutputOperationMismatch, and failed decode_receipt checks as ProducerOutputReceiptDecodeFailed.
 /// Arrange: single-case publisher declaration wired separately to AlwaysMemberSourcePreEffect, WrongOutputOperation, and WrongOutputFormDescriptor ports.
 /// Act: run run_identity_producer_contract against each faulty port.
@@ -223,7 +223,7 @@ fn producer_contract_surfaces_call_failure_operation_mismatch_and_receipt_decode
     );
 } // producer_contract_surfaces_call_failure_operation_mismatch_and_receipt_decode_failure
 
-/// Covers: IW-01, IW-03, PC-01, PC-02, S42, BRANCH-PRODUCER-CONTRACT-INCOMPLETE-COVERAGE
+/// Covers: IW-01@v3, IW-03@v3, PC-01@v3, PC-02@v3, S42@v3, BRANCH-PRODUCER-CONTRACT-INCOMPLETE-COVERAGE
 /// Contract: run_identity_producer_contract fails closed whenever any declared supported operation, accepted chain form, publisher binding form, escrow form, or DID record form is left uncovered.
 /// Arrange: publisher and escrow declarations paired with case sets each omitting exactly one declared obligation.
 /// Act: invoke run_identity_producer_contract on each incomplete case set.
@@ -416,7 +416,7 @@ fn producer_contract_detects_missing_declared_coverage_across_all_sets() {
     );
 } // producer_contract_detects_missing_declared_coverage_across_all_sets
 
-/// Covers: IW-01, IW-03, PC-01, PC-02, S42, BRANCH-PRODUCER-CONTRACT-PASSED
+/// Covers: IW-01@v3, IW-03@v3, PC-01@v3, PC-02@v3, S42@v3, BRANCH-PRODUCER-CONTRACT-PASSED
 /// Contract: When all submitted cases pass admission, call_identity, and decode_receipt and cover every declared operation, chain form, and output form descriptor, run_identity_producer_contract returns Ok(IdentityProducerContractReport).
 /// Arrange: full ExplicitPublisher and FirstFinderEscrow declarations with complete case sets.
 /// Act: invoke run_identity_producer_contract (via IdentityProducerContractFn) for both declarations.

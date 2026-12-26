@@ -47,7 +47,7 @@ use super::{
     mock_run_identity_producer_contract,
 };
 
-/// Covers: IW-01, IW-03, PC-01, PC-02, S42, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: IW-01@v3, IW-03@v3, PC-01@v3, PC-02@v3, S42@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// Contract: When deps.members does not contain params.identifier, call_identity returns Err(IdentityError) with ValueRefusal, PrincipalAccount, SelectAdmittedIdentityMember, UnselectedIdentifier, and zero unconsumed single-use inputs.
 /// Arrange: empty IdentityCallDeps and call params targeting PublisherAuthority and Escrow.
 /// Act: invoke call_identity for each absent identifier and poll the returned future.
@@ -122,7 +122,7 @@ fn call_identity_unselected_identifier_returns_value_refusal() {
     assert!(escrow_err.into_unconsumed_single_use_inputs().is_empty());
 } // call_identity_unselected_identifier_returns_value_refusal
 
-/// Covers: IW-01, IW-03, PC-01, PC-02, S42, BRANCH-CALL-MEMBER-SUCCESS
+/// Covers: IW-01@v3, IW-03@v3, PC-01@v3, PC-02@v3, S42@v3, BRANCH-CALL-MEMBER-SUCCESS@v3
 /// Contract: When deps.members contains params.identifier and IIdentityPort::invoke succeeds, call_identity returns Ok(output) directly unchanged across all four operations without branching on IdentityIdentifier.
 /// Arrange: IdentityCallDeps registering both PublisherAuthority and Escrow ports and valid payloads for BindPublisher, CommitEscrow, ConstructDid, and VerifyDid.
 /// Act: invoke call_identity (assigned through IdentityCallFn) for each operation and decode each emitted boundary product.
@@ -287,7 +287,7 @@ fn call_identity_dispatches_to_registered_member_and_returns_output_unchanged() 
     }
 } // call_identity_dispatches_to_registered_member_and_returns_output_unchanged
 
-/// Covers: IW-01, IW-03, PC-01, PC-02, S42, BRANCH-CALL-MEMBER-ERROR
+/// Covers: IW-01@v3, IW-03@v3, PC-01@v3, PC-02@v3, S42@v3, BRANCH-CALL-MEMBER-ERROR@v3
 /// Contract: When IIdentityPort::invoke returns Err(error), call_identity returns Err(error) unchanged preserving disposition, opaque member source for downcasting, closed refusal detail, and moved unconsumed SingleUseWrapper inputs without formatting raw secret bytes.
 /// Arrange: one port returning an opaque StubIdentityMemberError with a secret-backed SingleUseWrapper and one port returning a closed ValueRefusal ReceiptFormRefusal.
 /// Act: invoke call_identity against each port, inspect whole-error equality, downcast member source, inspect Display/Debug, and extract unconsumed single-use inputs.
@@ -381,7 +381,7 @@ fn call_identity_propagates_member_error_opaque_source_and_single_use_inputs_unc
     assert!(refusal_err.into_unconsumed_single_use_inputs().is_empty());
 } // call_identity_propagates_member_error_opaque_source_and_single_use_inputs_unchanged
 
-/// Covers: IW-01, PC-01, PC-02, BRANCH-CALL-DEPS-DEBUG
+/// Covers: IW-01@v3, PC-01@v3, PC-02@v3, BRANCH-CALL-DEPS-DEBUG
 /// Contract: IdentityCallDeps::fmt writes struct diagnostic output containing strictly the sorted registered IdentityIdentifier keys without inspecting concrete port internals or secret state.
 /// Arrange: IdentityCallDeps registering Escrow and PublisherAuthority ports whose private state holds a secret sentinel string.
 /// Act: format IdentityCallDeps with Debug.
@@ -427,7 +427,7 @@ fn identity_call_deps_debug_renders_sorted_member_keys_without_secrets() {
     assert!(!rendered.contains(TEST_SECRET_SENTINEL));
 } // identity_call_deps_debug_renders_sorted_member_keys_without_secrets
 
-/// Covers: IW-01, IW-03, PC-01, PC-02, S42, BRANCH-CALL-MEMBER-SUCCESS
+/// Covers: IW-01@v3, IW-03@v3, PC-01@v3, PC-02@v3, S42@v3, BRANCH-CALL-MEMBER-SUCCESS@v3
 /// Contract: test-support builders and exact-signature function mocks produce valid defaults matching IdentityCallFn, IdentityProducerContractFn, and IdentityConsumerContractFn.
 /// Arrange: default IdentityCallDeps, producer/consumer contract deps, params, and payloads built via call::mock builders.
 /// Act: invoke mock_call_identity, mock_run_identity_producer_contract, and mock_run_identity_consumer_contract.

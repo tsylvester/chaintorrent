@@ -150,7 +150,6 @@ mod interface;
 mod interface_contract;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -165,9 +164,6 @@ mod test_fixtures;
 mod test_producer_contract;
 
 use std::fmt::{Debug, Formatter};
-use std::time::Instant;
-
-use tracing::Instrument as _;
 
 use crate::declaration::{
     IdentityCallParams, IdentityCallPayload, IdentityCapabilityLayer, IdentityIdentifier,
@@ -210,9 +206,6 @@ pub use self::mock::{
     build_identity_producer_contract_payload, build_identity_producer_contract_report,
     mock_call_identity, mock_run_identity_consumer_contract, mock_run_identity_producer_contract,
 };
-use self::telemetry::{
-    HexBytes, RefusalDetailSummary, SingleUseFormSummary, elapsed_micros, output_form_name,
-};
 
 impl Debug for IdentityCallDeps {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
@@ -232,7 +225,7 @@ impl Debug for IdentityCallDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-01, IW-03, PC-01, PC-02, S42, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-MEMBER-SUCCESS, BRANCH-CALL-MEMBER-ERROR, BRANCH-CALL-DEPS-DEBUG
+/// // Covers: IW-01@v3, IW-03@v3, PC-01@v3, PC-02@v3, S42@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3, BRANCH-CALL-MEMBER-SUCCESS@v3, BRANCH-CALL-MEMBER-ERROR@v3, BRANCH-CALL-DEPS-DEBUG
 /// // Contract: call_identity refuses unselected identifiers with ValueRefusal/UnselectedIdentifier, dispatches registered members returning IdentityPortOutput directly, propagates IdentityError unchanged, and IdentityCallDeps::fmt renders strictly sorted keys.
 /// // Arrange: an in-memory Escrow IIdentityPort registered in IdentityCallDeps alongside an empty IdentityCallDeps and valid CommitEscrow call payload.
 /// // Act: inspect Debug on IdentityCallDeps, invoke call_identity against an unselected identifier, invoke call_identity on the registered Escrow member for both a valid CommitEscrow request and an invalid zero-asset-root request, and poll each future.
@@ -464,90 +457,33 @@ pub fn call_identity<'a>(
     params: IdentityCallParams,
     payload: IdentityCallPayload,
 ) -> IdentityCallFuture<'a> {
-    let span = tracing::info_span!(
-        "identity_port.call_identity",
-        idempotency_scope = payload.idempotency_key.scope_kind().name(),
-        issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis(),
-        correlation_id = %HexBytes(payload.idempotency_key.correlation_id()),
-        stage_identity_digest = %HexBytes(payload.idempotency_key.stage_identity_digest()),
-        operation = params.plan_params.operation.name(),
-        authority_posture = params.plan_params.authority_posture.name(),
-        chain_forms = params.plan_params.chain_forms.name(),
-        member = params.identifier.name(),
-    );
     let member = deps.members.get(&params.identifier);
 
-    Box::pin(
-        async move {
-            let started_at = Instant::now();
-            match member {
-                None => {
-                    let error = IdentityError::from_recoverable_refusal(
-                        IdentityRecoverableRefusalErrorParams {
-                            disposition: IdentityRecoverableDisposition::ValueRefusal,
-                            operation: params.plan_params.operation,
-                            capability_layer: IdentityCapabilityLayer::PrincipalAccount,
-                            recovery_action: IdentityRecoveryAction::SelectAdmittedIdentityMember,
-                            detail: IdentityRecoverableRefusalDetail::UnselectedIdentifier {
-                                identifier: params.identifier,
-                            },
-                            unconsumed_single_use_inputs: Vec::new(),
-                        },
-                    );
-                    tracing::warn!(
-                        elapsed_micros = elapsed_micros(started_at),
-                        disposition = error.disposition().name(),
-                        operation = error.operation().name(),
-                        capability_layer = error.capability_layer().name(),
-                        recovery_action = error.recovery_action().name(),
-                        has_member_source = error.has_member_source(),
-                        unselected_identifier = params.identifier.name(),
-                        refusal_detail = %RefusalDetailSummary(error.refusal_detail()),
-                        "identity family call refused: unselected identifier"
-                    );
-                    Err(error)
-                }
-                Some(port) => {
-                    let outcome = port
-                        .invoke(
-                            IdentityPortParams {
-                                plan_params: params.plan_params,
-                            },
-                            payload,
-                        )
-                        .await;
-                    match outcome {
-                        Ok(output) => {
-                            tracing::info!(
-                                elapsed_micros = elapsed_micros(started_at),
-                                output_operation = output.operation().name(),
-                                output_form = output_form_name(&output),
-                                "identity family call succeeded"
-                            );
-                            Ok(output)
-                        }
-                        Err(error) => {
-                            let single_use_forms = error.unconsumed_single_use_forms();
-                            tracing::warn!(
-                                elapsed_micros = elapsed_micros(started_at),
-                                disposition = error.disposition().name(),
-                                operation = error.operation().name(),
-                                capability_layer = error.capability_layer().name(),
-                                recovery_action = error.recovery_action().name(),
-                                has_member_source = error.has_member_source(),
-                                refusal_detail = %RefusalDetailSummary(error.refusal_detail()),
-                                unconsumed_single_use_count = error.unconsumed_single_use_input_count(),
-                                unconsumed_single_use_forms = %SingleUseFormSummary(&single_use_forms),
-                                "identity family call returned member error"
-                            );
-                            Err(error)
-                        }
-                    }
-                }
+    Box::pin(async move {
+        match member {
+            None => Err(IdentityError::from_recoverable_refusal(
+                IdentityRecoverableRefusalErrorParams {
+                    disposition: IdentityRecoverableDisposition::ValueRefusal,
+                    operation: params.plan_params.operation,
+                    capability_layer: IdentityCapabilityLayer::PrincipalAccount,
+                    recovery_action: IdentityRecoveryAction::SelectAdmittedIdentityMember,
+                    detail: IdentityRecoverableRefusalDetail::UnselectedIdentifier {
+                        identifier: params.identifier,
+                    },
+                    unconsumed_single_use_inputs: Vec::new(),
+                },
+            )),
+            Some(port) => {
+                port.invoke(
+                    IdentityPortParams {
+                        plan_params: params.plan_params,
+                    },
+                    payload,
+                )
+                .await
             }
         }
-        .instrument(span),
-    )
+    })
 }
 
 const _: IdentityCallFn = call_identity;
