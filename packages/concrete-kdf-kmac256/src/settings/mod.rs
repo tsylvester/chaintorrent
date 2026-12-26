@@ -4,7 +4,7 @@
 //! Rationale: `NIST SP 800-185` `KMAC256` is a pure deterministic in-memory sponge transform whose operation mode, domain profile, customization policy, context form, output width, and target output form are fixed exclusively by fold-admitted `KdfPlanParams` and `KdfMemberDeclaration` in [`kdf_port::declaration`]; declaring zero operational settings and refusing every configuration key prevents hidden cryptographic defaults, unvalidated domain-label overrides, and raw secret material in member configuration documents, surfacing violations as a distinct pre-run configuration refusal separate from composition refusals, service-declaration refusals, and runtime family errors.
 //!
 //! Requirements:
-//! - `CR-05`
+//! - `CR-05@v2`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Member identity and zero-setting constants:
@@ -58,21 +58,21 @@
 //!   Outcome: returns `Ok(AdmitKmac256SettingsPayload)` from `AdmitKmac256SettingsPayload::try_new`, `Ok(Kmac256Settings)` from `Kmac256Settings::try_new`, and deterministic `member() == KdfIdentifier::Kmac256` and `declared_setting_count() == 0` projections.
 //!
 //! Branches (`admit_kmac256_settings`):
-//! - `BRANCH-ADMIT-SETTINGS-NON-OBJECT`: Condition: untrusted `payload` is a non-object `serde_json::Value` (`Null`, `Bool`, `Number`, `String`, or `Array`).
-//!   Decision: entry boundary narrowing via `AdmitKmac256SettingsPayload::try_new` refuses the non-object JSON payload before downstream typed member handling, emitting a secret-free `tracing` refusal event carrying `params.member.name()` and `actual_kind.name()`.
-//!   Dependency: `AdmitKmac256SettingsPayload::try_new`, `KdfIdentifier::name` from [`kdf_port::declaration`], and `Kmac256SettingsJsonKind::name`.
+//! - `BRANCH-ADMIT-SETTINGS-NON-OBJECT@v2`: Condition: untrusted `payload` is a non-object `serde_json::Value` (`Null`, `Bool`, `Number`, `String`, or `Array`).
+//!   Decision: entry boundary narrowing via `AdmitKmac256SettingsPayload::try_new` refuses the non-object JSON payload before downstream typed member handling.
+//!   Dependency: `AdmitKmac256SettingsPayload::try_new`.
 //!   Outcome: returns `Err(Kmac256SettingsConfigurationRefusal::NonObjectDocument { member: KdfIdentifier::Kmac256, actual_kind })`.
-//! - `BRANCH-ADMIT-SETTINGS-EXTRA-KEYS`: Condition: untrusted `payload` is `serde_json::Value::Object(map)` containing at least one configuration key (`!map.is_empty()`).
-//!   Decision: entry boundary narrowing via `AdmitKmac256SettingsPayload::try_new` refuses all extra configuration keys on the zero-setting `KMAC256` member, emitting a secret-free `tracing` refusal event carrying `params.member.name()` and `unexpected_keys.len()` without logging raw JSON values.
-//!   Dependency: `AdmitKmac256SettingsPayload::try_new` and `KdfIdentifier::name` from [`kdf_port::declaration`].
+//! - `BRANCH-ADMIT-SETTINGS-EXTRA-KEYS@v2`: Condition: untrusted `payload` is `serde_json::Value::Object(map)` containing at least one configuration key (`!map.is_empty()`).
+//!   Decision: entry boundary narrowing via `AdmitKmac256SettingsPayload::try_new` refuses all extra configuration keys on the zero-setting `KMAC256` member without copying or retaining raw JSON values.
+//!   Dependency: `AdmitKmac256SettingsPayload::try_new`.
 //!   Outcome: returns `Err(Kmac256SettingsConfigurationRefusal::UnexpectedKeys { member: KdfIdentifier::Kmac256, unexpected_keys })`.
-//! - `BRANCH-ADMIT-SETTINGS-MEMBER-MISMATCH`: Condition: untrusted `payload` narrows to `AdmitKmac256SettingsPayload` (`{}`) and `params.member` is `KdfIdentifier::Blake3Keyed` (`params.member != KdfIdentifier::Kmac256`).
-//!   Decision: exhaustive `match` over `KdfIdentifier` refuses admitting `concrete-kdf-kmac256` settings for a non-`Kmac256` family member selection, emitting a secret-free `tracing` refusal event carrying `expected_member.name()` and `actual_member.name()`.
-//!   Dependency: `AdmitKmac256SettingsPayload::try_new` and `KdfIdentifier::name` from [`kdf_port::declaration`].
+//! - `BRANCH-ADMIT-SETTINGS-MEMBER-MISMATCH@v2`: Condition: untrusted `payload` narrows to `AdmitKmac256SettingsPayload` (`{}`) and `params.member` is `KdfIdentifier::Blake3Keyed` (`params.member != KdfIdentifier::Kmac256`).
+//!   Decision: exhaustive `match` over `KdfIdentifier` refuses admitting `concrete-kdf-kmac256` settings for a non-`Kmac256` family member selection.
+//!   Dependency: `AdmitKmac256SettingsPayload::try_new`.
 //!   Outcome: returns `Err(Kmac256SettingsConfigurationRefusal::MemberMismatch { expected_member: KdfIdentifier::Kmac256, actual_member: KdfIdentifier::Blake3Keyed })`.
-//! - `BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT`: Condition: untrusted `payload` narrows to `AdmitKmac256SettingsPayload` (`{}`) and `params.member` is `KdfIdentifier::Kmac256`.
-//!   Decision: exhaustive `match` over `KdfIdentifier` confirms `KdfIdentifier::Kmac256`, constructs `Kmac256Settings` infallibly from `AdmitKmac256SettingsPayload`, and emits a secret-free `tracing` admission event carrying `KdfIdentifier::Kmac256.name()` and `declared_setting_count = 0`.
-//!   Dependency: `AdmitKmac256SettingsPayload::try_new`, `Kmac256Settings::from_admitted_payload`, and `KdfIdentifier::name` from [`kdf_port::declaration`].
+//! - `BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT@v2`: Condition: untrusted `payload` narrows to `AdmitKmac256SettingsPayload` (`{}`) and `params.member` is `KdfIdentifier::Kmac256`.
+//!   Decision: exhaustive `match` over `KdfIdentifier` confirms `KdfIdentifier::Kmac256` and constructs `Kmac256Settings` infallibly from `AdmitKmac256SettingsPayload`.
+//!   Dependency: `AdmitKmac256SettingsPayload::try_new` and `Kmac256Settings::from_admitted_payload`.
 //!   Outcome: returns `Ok(AdmitKmac256SettingsSuccessReturn { settings })`.
 //!
 //! Branches (`Kmac256SettingsConfigurationRefusal::fmt` for `std::fmt::Display` and `std::error::Error::source`):

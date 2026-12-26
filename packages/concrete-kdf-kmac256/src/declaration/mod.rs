@@ -4,7 +4,7 @@
 //! Rationale: `NIST SP 800-185` `KMAC256` is an in-process deterministic sponge transform with zero operational settings and zero inner family selections; exposing its static `KdfMemberDeclaration` from [`kdf_port::declaration`] alongside optional pre-admitted `Kmac256Settings` from [`crate::settings`] and closed Option H1 capability projections lets composition roots verify declaration-graph acyclicity, publisher key-hierarchy forms, sidecar piece-group key-wrapping forms, and `Alternative D` or `Q17g` dual-PRF combiner forms ahead of the DAG fold without constructing the runtime concrete or touching secret payloads, while giving sibling `error` and `concrete` folders one authoritative source of `KMAC256` bounds.
 //!
 //! Requirements:
-//! - `CR-05`
+//! - `CR-05@v2`
 //! - `CR-11`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
@@ -107,17 +107,17 @@
 //!   Outcome: returns `Ok(Kmac256ValidatedInvocationForms)` exposing `plan_params`, `slot_forms`, `inherited_provenance`, and `compatible_statement_forms`.
 //!
 //! Branches (`kmac256_declaration`):
-//! - `BRANCH-DECLARATION-MEMBER-MISMATCH`: Condition: `params.member` is `KdfIdentifier::Blake3Keyed` (`params.member != KdfIdentifier::Kmac256`).
-//!   Decision: exhaustive `match` over `KdfIdentifier` refuses collecting the `concrete-kdf-kmac256` static declaration for a non-`Kmac256` family member selection, emitting a secret-free `tracing` refusal event carrying `expected_member.name()` and `actual_member.name()`.
-//!   Dependency: `KdfIdentifier::name` from [`kdf_port::declaration`].
+//! - `BRANCH-DECLARATION-MEMBER-MISMATCH@v2`: Condition: `params.member` is `KdfIdentifier::Blake3Keyed` (`params.member != KdfIdentifier::Kmac256`).
+//!   Decision: exhaustive `match` over `KdfIdentifier` refuses collecting the `concrete-kdf-kmac256` static declaration for a non-`Kmac256` family member selection.
+//!   Dependency: none.
 //!   Outcome: returns `Err(Kmac256DeclarationError::MemberMismatch { expected_member: KdfIdentifier::Kmac256, actual_member: KdfIdentifier::Blake3Keyed })`.
-//! - `BRANCH-DECLARATION-COLLECT-PRE-SETTINGS`: Condition: `params.member` is `KdfIdentifier::Kmac256` and `payload.admitted_settings` is `None`.
-//!   Decision: exhaustive `match` over `KdfIdentifier` confirms `KdfIdentifier::Kmac256`, collects the canonical `KdfMemberDeclaration` via `KdfIdentifier::Kmac256.canonical_declaration()`, constructs `Kmac256StaticDeclaration` infallibly via `Kmac256StaticDeclaration::from_admitted_settings` with `admitted_settings: None`, and emits a secret-free `tracing` declaration event carrying `KdfIdentifier::Kmac256.name()`, `has_admitted_settings = false`, and `declared_inner_family_count = 0`.
-//!   Dependency: `KdfIdentifier::canonical_declaration` and `KdfIdentifier::name` from [`kdf_port::declaration`], plus `Kmac256StaticDeclaration::from_admitted_settings`.
+//! - `BRANCH-DECLARATION-COLLECT-PRE-SETTINGS@v2`: Condition: `params.member` is `KdfIdentifier::Kmac256` and `payload.admitted_settings` is `None`.
+//!   Decision: exhaustive `match` over `KdfIdentifier` confirms `KdfIdentifier::Kmac256`, collects the canonical `KdfMemberDeclaration` via `KdfIdentifier::Kmac256.canonical_declaration()`, and constructs `Kmac256StaticDeclaration` infallibly via `Kmac256StaticDeclaration::from_admitted_settings` with `admitted_settings: None`.
+//!   Dependency: `KdfIdentifier::canonical_declaration` from [`kdf_port::declaration`] and `Kmac256StaticDeclaration::from_admitted_settings`.
 //!   Outcome: returns `Ok(Kmac256DeclarationSuccessReturn { member_declaration, static_declaration })` with `static_declaration.admitted_settings() == None` and `member_declaration.member() == KdfIdentifier::Kmac256`.
-//! - `BRANCH-DECLARATION-COLLECT-WITH-ADMITTED-SETTINGS`: Condition: `params.member` is `KdfIdentifier::Kmac256` and `payload.admitted_settings` is `Some(settings)`.
-//!   Decision: exhaustive `match` over `KdfIdentifier` confirms `KdfIdentifier::Kmac256`, collects the canonical `KdfMemberDeclaration` via `KdfIdentifier::Kmac256.canonical_declaration()`, constructs `Kmac256StaticDeclaration` infallibly via `Kmac256StaticDeclaration::from_admitted_settings` binding `Some(settings)`, and emits a secret-free `tracing` declaration event carrying `KdfIdentifier::Kmac256.name()`, `has_admitted_settings = true`, `declared_setting_count = settings.declared_setting_count()`, and `declared_inner_family_count = 0`.
-//!   Dependency: `KdfIdentifier::canonical_declaration` and `KdfIdentifier::name` from [`kdf_port::declaration`], `Kmac256Settings::declared_setting_count` from [`crate::settings`], and `Kmac256StaticDeclaration::from_admitted_settings`.
+//! - `BRANCH-DECLARATION-COLLECT-WITH-ADMITTED-SETTINGS@v2`: Condition: `params.member` is `KdfIdentifier::Kmac256` and `payload.admitted_settings` is `Some(settings)`.
+//!   Decision: exhaustive `match` over `KdfIdentifier` confirms `KdfIdentifier::Kmac256`, collects the canonical `KdfMemberDeclaration` via `KdfIdentifier::Kmac256.canonical_declaration()`, and constructs `Kmac256StaticDeclaration` infallibly via `Kmac256StaticDeclaration::from_admitted_settings` binding `Some(settings)`.
+//!   Dependency: `KdfIdentifier::canonical_declaration` from [`kdf_port::declaration`] and `Kmac256StaticDeclaration::from_admitted_settings`.
 //!   Outcome: returns `Ok(Kmac256DeclarationSuccessReturn { member_declaration, static_declaration })` with `static_declaration.admitted_settings() == Some(settings)` and `member_declaration.member() == KdfIdentifier::Kmac256`.
 //!
 //! Branches (`Kmac256DeclarationError::fmt` for `std::fmt::Display` and `std::error::Error::source`):
