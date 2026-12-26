@@ -199,7 +199,7 @@ async fn verify_producer_sample(
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-01, PC-02, PC-03, BRANCH-PRODUCER-CONTRACT-INVALID-SAMPLE-COUNT
+/// // Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-PRODUCER-CONTRACT-INVALID-SAMPLE-COUNT
 /// // Contract: run_publisher_proof_producer_contract fails closed on zero samples_per_form ahead of invoking any port.
 /// // Arrange: default empty contract deps, producer params with samples_per_form == 0, and default contract payload.
 /// // Act: invoke run_publisher_proof_producer_contract and poll the returned Send future to Ready.

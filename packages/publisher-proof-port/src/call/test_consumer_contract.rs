@@ -41,7 +41,7 @@ fn make_malformed_evidence(
     ))
 }
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-CONSUMER-CONTRACT-INVALID-SAMPLE-COUNT
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CONSUMER-CONTRACT-INVALID-SAMPLE-COUNT
 /// Contract: run_publisher_proof_consumer_contract fails closed when samples_per_form == 0 or malformed_samples_per_form == 0.
 /// Arrange: conformant Provenance member with zero valid sample count and zero malformed sample count.
 /// Act: invoke run_publisher_proof_consumer_contract for each invalid configuration and poll to Ready.
@@ -100,7 +100,7 @@ fn consumer_contract_refuses_zero_valid_or_malformed_sample_counts() -> Result<(
     Ok(())
 } // consumer_contract_refuses_zero_valid_or_malformed_sample_counts
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-CONSUMER-CONTRACT-MEMBER-NOT-REGISTERED
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CONSUMER-CONTRACT-MEMBER-NOT-REGISTERED
 /// Contract: run_publisher_proof_consumer_contract fails closed with MemberNotRegistered when the target identifier is absent or miskeyed.
 /// Arrange: empty call_deps and miskeyed call_deps (Provenance key carrying MaintainerOauth declaration).
 /// Act: invoke run_publisher_proof_consumer_contract on both deps and poll to Ready.
@@ -155,7 +155,7 @@ fn consumer_contract_refuses_missing_or_miskeyed_member() -> Result<(), &'static
     Ok(())
 } // consumer_contract_refuses_missing_or_miskeyed_member
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OR-BOUND-REJECTED
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OR-BOUND-REJECTED
 /// Contract: run_publisher_proof_consumer_contract halts with AcceptedFormRejected or VerdictDecodeFailed when an accepted-form sample fails call_publisher_proof or verdict decode_receipt.
 /// Arrange: one Provenance member returning PreEffectFailure and another returning CorruptVerdictBytes.
 /// Act: invoke run_publisher_proof_consumer_contract on both and poll to Ready.
@@ -230,7 +230,7 @@ fn consumer_contract_halts_when_accepted_sample_is_rejected_or_corrupt() -> Resu
     Ok(())
 } // consumer_contract_halts_when_accepted_sample_is_rejected_or_corrupt
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-OR-OUT-OF-BOUND-ADMITTED
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-OR-OUT-OF-BOUND-ADMITTED
 /// Contract: run_publisher_proof_consumer_contract halts with UnacceptedFormAdmitted when direct IPublisherProofPort::verify_proof fails open on an unaccepted evidence form.
 /// Arrange: Provenance member with FailOpenOnAllInputs mode (passes valid calls, fails open on direct port unaccepted calls).
 /// Act: invoke run_publisher_proof_consumer_contract and poll to Ready.
@@ -275,7 +275,7 @@ fn consumer_contract_halts_when_direct_port_admits_unaccepted_form() -> Result<(
     Ok(())
 } // consumer_contract_halts_when_direct_port_admits_unaccepted_form
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-CONSUMER-CONTRACT-MALFORMED-ADMITTED
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CONSUMER-CONTRACT-MALFORMED-ADMITTED
 /// Contract: run_publisher_proof_consumer_contract halts with MalformedEvidenceAdmitted when a persisted or generated malformed evidence sample under an accepted form returns Ok from call_publisher_proof.
 /// Arrange: a local port that enforces acceptance on unaccepted/out-of-bound calls yet skips evidence decode_receipt and returns Ok on malformed evidence.
 /// Act: invoke run_publisher_proof_consumer_contract with a persisted malformed regression and poll to Ready.
@@ -382,7 +382,7 @@ fn consumer_contract_halts_when_malformed_evidence_is_admitted() -> Result<(), &
     Ok(())
 } // consumer_contract_halts_when_malformed_evidence_is_admitted
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-CONSUMER-CONTRACT-UNEXPECTED-DISPOSITION
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CONSUMER-CONTRACT-UNEXPECTED-DISPOSITION
 /// Contract: run_publisher_proof_consumer_contract halts with UnexpectedRefusalDisposition when a refusal returns a disposition other than ValueRefusal.
 /// Arrange: Provenance member returning PreEffectFailure instead of ValueRefusal on refused inputs.
 /// Act: invoke run_publisher_proof_consumer_contract and poll to Ready.
@@ -429,7 +429,7 @@ fn consumer_contract_halts_on_non_value_refusal_disposition() -> Result<(), &'st
     Ok(())
 } // consumer_contract_halts_on_non_value_refusal_disposition
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-CONSUMER-CONTRACT-PASS
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CONSUMER-CONTRACT-PASS
 /// Contract: run_publisher_proof_consumer_contract passes across all accepted forms, declared bounds, out-of-bound refusals, unaccepted-form/strength/posture/principal refusals, and persisted + generated malformed evidence for both Provenance and MaintainerOauth members.
 /// Arrange: conformant Provenance and MaintainerOauth members with persisted malformed regressions and 2 valid + 2 malformed samples per form.
 /// Act: invoke run_publisher_proof_consumer_contract for both members and poll to Ready.

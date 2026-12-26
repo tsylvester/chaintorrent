@@ -40,7 +40,7 @@ pub type RunPublisherProofConsumerContractFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-01, PC-02, PC-03, BRANCH-CONTRACT-CHECK-ORDER-SPELLING-AND-CODE
+/// // Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CONTRACT-CHECK-ORDER-SPELLING-AND-CODE
 /// // Contract: PublisherProofContractCheck exposes all seven variants in strictly ascending Ord and nonzero wire_code order with canonical snake-case spellings.
 /// // Arrange: take PublisherProofContractCheck::ALL and insert its elements in reversed order into a BTreeSet.
 /// // Act: collect the BTreeSet back into a Vec and inspect adjacent Ord/wire_code pairs and boundary spellings.
@@ -155,7 +155,7 @@ pub struct PublisherProofContractSuccessReturn {
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-01, PC-02, PC-03, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// // Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// // Contract: PublisherProofContractError renders canonical secret-free Display text and exposes Error::source solely on VerdictDecodeFailed.
 /// // Arrange: construct VerdictDecodeFailed wrapping EmptyProductEncoding alongside MemberNotRegistered for Provenance.
 /// // Act: format both via Display and inspect std::error::Error::source.

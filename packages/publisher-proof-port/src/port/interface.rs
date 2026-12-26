@@ -207,7 +207,7 @@ pub struct PublisherProofPortParams {
 #[derive(Clone, Debug)]
 #[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
 pub struct PublisherProofPortPayload {
-    /// Narrowed execution-scoped idempotency key carrying non-secret per-run tracing and request correlation context.
+    /// Narrowed execution-scoped idempotency key carrying non-secret per-run request correlation context.
     pub idempotency_key: ExecutionStageIdempotencyKey,
     /// Fresh secret-wrapped evidence boundary product for the sole `PublisherProofInputSlot::Evidence` slot.
     pub evidence: PublisherProofEvidenceProduct,

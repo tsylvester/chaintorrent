@@ -7,7 +7,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::task::{Context, Poll};
+use std::task::{Context, Poll, Waker};
 
 use protocol_products::intent_and_voucher_forms::ClaimProofClassIdentifier;
 use protocol_products::merkle_commitment::{
@@ -39,7 +39,16 @@ use crate::port::{
 use super::interface::{
     PublisherProofCallDeps, PublisherProofPortHandle, PublisherProofRegisteredMember,
 };
-pub(super) use super::test_telemetry::{capture_telemetry, poll_ready};
+
+pub(super) fn poll_ready<T>(
+    mut future: Pin<Box<dyn Future<Output = T> + Send + '_>>,
+) -> Result<T, &'static str> {
+    let mut cx = Context::from_waker(Waker::noop());
+    match Pin::as_mut(&mut future).poll(&mut cx) {
+        Poll::Ready(value) => Ok(value),
+        Poll::Pending => Err("ready future unexpectedly returned Poll::Pending"),
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct StubOpaqueMemberFailure(pub(super) u16);

@@ -28,7 +28,7 @@ use super::interface_contract::{
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-01, PC-02, PC-03, BRANCH-CONSUMER-CONTRACT-INVALID-SAMPLE-COUNT
+/// // Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CONSUMER-CONTRACT-INVALID-SAMPLE-COUNT
 /// // Contract: run_publisher_proof_consumer_contract fails closed on zero malformed_samples_per_form ahead of invoking any port.
 /// // Arrange: default empty contract deps, consumer params with malformed_samples_per_form == 0, and default contract payload.
 /// // Act: invoke run_publisher_proof_consumer_contract and poll the returned Send future to Ready.

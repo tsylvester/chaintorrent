@@ -14,7 +14,7 @@ use crate::port::{IPublisherProofPort, PublisherProofPortFuture, PublisherProofP
 /// Direct two-arm family call return pairing [`crate::declaration::PublisherProofVerdictProduct`] with [`crate::error::PublisherProofError`] without a per-function return wrapper (`PC-01`, `PC-02`, `PC-03`).
 pub type PublisherProofCallReturn = PublisherProofPortReturn;
 
-/// Heap-allocated, `'a`-lifetime-bound, `Send` boxed future returned by [`super::call_publisher_proof`] without holding any `!Send` lock or span guard across `.await` (`PC-01`, `PC-02`, `PC-03`).
+/// Heap-allocated, `'a`-lifetime-bound, `Send` boxed future returned by [`super::call_publisher_proof`] without holding any `!Send` lock across `.await` (`PC-01`, `PC-02`, `PC-03`).
 pub type PublisherProofCallFuture<'a> = PublisherProofPortFuture<'a>;
 
 /// Thread-safe dynamically dispatchable port handle constructed once per member at a composition root and wired into [`PublisherProofCallDeps`] without exposing concrete or adapter types (`PC-01`, `PC-02`, `PC-03`).

@@ -73,7 +73,7 @@ pub enum PublisherProofDisposition {
     AmbiguousInFlightFailure,
 }
 
-/// Typed non-bypass safe recovery identifier carried through control surfaces and rendered at output and instrumentation boundaries (`XA-04`).
+/// Typed non-bypass safe recovery identifier carried through control surfaces and rendered at output boundaries (`XA-04`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PublisherProofRecoveryAction {
     /// Re-authenticate or re-encode and resubmit valid proof evidence (`"reauthenticate_and_resubmit_proof"`, `1`).

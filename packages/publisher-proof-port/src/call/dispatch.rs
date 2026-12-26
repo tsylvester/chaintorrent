@@ -23,7 +23,6 @@ use super::interface::{
     PublisherProofCallParams, PublisherProofCallPayload, PublisherProofPortHandle,
     PublisherProofRegisteredMember,
 };
-use super::telemetry::{HexBytes, emit_error_or_refusal_event, emit_success_event};
 
 impl Debug for PublisherProofRegisteredMember {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
@@ -161,27 +160,27 @@ fn prepare_dispatch(
     payload: &PublisherProofCallPayload,
 ) -> Result<(PublisherProofPortHandle, PublisherProofAcceptedForms), PublisherProofError> {
     let Some(registered) = deps.members.get(&params.identifier) else {
-        let error = PublisherProofError::from_refusal_detail(PublisherProofRefusalErrorParams {
-            disposition: PublisherProofDisposition::ValueRefusal,
-            member_identifier: None,
-            detail: PublisherProofRefusalDetail::UnselectedIdentifier {
-                identifier: params.identifier,
+        return Err(PublisherProofError::from_refusal_detail(
+            PublisherProofRefusalErrorParams {
+                disposition: PublisherProofDisposition::ValueRefusal,
+                member_identifier: None,
+                detail: PublisherProofRefusalDetail::UnselectedIdentifier {
+                    identifier: params.identifier,
+                },
             },
-        });
-        emit_error_or_refusal_event(&error);
-        return Err(error);
+        ));
     };
 
     if registered.declaration.identifier() != params.identifier {
-        let error = PublisherProofError::from_refusal_detail(PublisherProofRefusalErrorParams {
-            disposition: PublisherProofDisposition::ValueRefusal,
-            member_identifier: Some(params.identifier),
-            detail: PublisherProofRefusalDetail::UnselectedIdentifier {
-                identifier: params.identifier,
+        return Err(PublisherProofError::from_refusal_detail(
+            PublisherProofRefusalErrorParams {
+                disposition: PublisherProofDisposition::ValueRefusal,
+                member_identifier: Some(params.identifier),
+                detail: PublisherProofRefusalDetail::UnselectedIdentifier {
+                    identifier: params.identifier,
+                },
             },
-        });
-        emit_error_or_refusal_event(&error);
-        return Err(error);
+        ));
     }
 
     let accepted = admit_publisher_proof_composition(
@@ -194,21 +193,17 @@ fn prepare_dispatch(
             evidence_form: payload.evidence.form_descriptor(),
         },
     )
-    .map_err(|refusal| {
-        let error = map_acceptance_refusal(params, &registered.declaration, refusal);
-        emit_error_or_refusal_event(&error);
-        error
-    })?;
+    .map_err(|refusal| map_acceptance_refusal(params, &registered.declaration, refusal))?;
 
     Ok((Arc::clone(&registered.port), accepted))
 }
 
-/// Sole production family call entrypoint into `publisher-proof-port` over [`PublisherProofCallDeps`], enforcing pre-dispatch acceptance via [`admit_publisher_proof_composition`], verifying the emitted verdict form descriptor, propagating member errors with opaque sources intact, and emitting secret-free `tracing` telemetry (`PC-01`, `PC-02`, `PC-03`).
+/// Sole production family call entrypoint into `publisher-proof-port` over [`PublisherProofCallDeps`], enforcing pre-dispatch acceptance via [`admit_publisher_proof_composition`], verifying the emitted verdict form descriptor, and propagating member errors with opaque sources intact (`PC-01`, `PC-02`, `PC-03`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-01, PC-02, PC-03, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-VERIFIED-VERDICT-RETURNED, BRANCH-CALL-DEBUG-SECRET-FREE
+/// // Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2, BRANCH-CALL-VERIFIED-VERDICT-RETURNED@v2, BRANCH-CALL-DEBUG-SECRET-FREE
 /// // Contract: call_publisher_proof refuses unselected identifiers fail-closed, dispatches accepted Provenance evidence through the registered port returning PublisherProofVerdictProduct directly, and renders secret-free Debug output.
 /// // Arrange: an ExampleProvenancePort registered in PublisherProofCallDeps alongside an empty PublisherProofCallDeps, ExplicitPublishing plan parameters, and SigstoreProvenance evidence carrying a sentinel OAuth token.
 /// // Act: inspect secret-free Debug on PublisherProofRegisteredMember and PublisherProofCallPayload, invoke call_publisher_proof on the empty deps and on the registered deps, and poll both Send futures.
@@ -465,21 +460,9 @@ pub fn call_publisher_proof<'a>(
     payload: PublisherProofCallPayload,
 ) -> PublisherProofCallFuture<'a> {
     Box::pin(async move {
-        let span = tracing::info_span!(
-            "publisher_proof.call",
-            correlation_id = %HexBytes(payload.idempotency_key.correlation_id()),
-            stage_identity_digest = %HexBytes(payload.idempotency_key.stage_identity_digest()),
-            scope_kind = payload.idempotency_key.execution_scope_kind().name(),
-            issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis(),
-            member_identifier = params.identifier.name(),
-            evidence_form = payload.evidence.form_descriptor().variant_name(),
-            proof_purpose = params.plan_params.proof_purpose().name(),
-            authority_posture = params.plan_params.authority_posture().name(),
-        );
+        let (port, accepted) = prepare_dispatch(deps, params, &payload)?;
 
-        let (port, accepted) = span.in_scope(|| prepare_dispatch(deps, params, &payload))?;
-
-        let port_outcome = port
+        let verdict = port
             .verify_proof(
                 PublisherProofPortParams {
                     plan_params: params.plan_params,
@@ -489,33 +472,22 @@ pub fn call_publisher_proof<'a>(
                     evidence: payload.evidence,
                 },
             )
-            .await;
+            .await?;
 
-        span.in_scope(|| match port_outcome {
-            Err(error) => {
-                emit_error_or_refusal_event(&error);
-                Err(error)
-            }
-            Ok(verdict) => {
-                let actual_form = verdict.form_descriptor();
-                if actual_form != accepted.verdict_form {
-                    let error = PublisherProofError::from_refusal_detail(
-                        PublisherProofRefusalErrorParams {
-                            disposition: PublisherProofDisposition::ValueRefusal,
-                            member_identifier: Some(params.identifier),
-                            detail: PublisherProofRefusalDetail::EmittedVerdictFormMismatch {
-                                expected_form: accepted.verdict_form,
-                                actual_form,
-                            },
-                        },
-                    );
-                    emit_error_or_refusal_event(&error);
-                    return Err(error);
-                }
-                emit_success_event(params.identifier, accepted.evidence_form, actual_form);
-                Ok(verdict)
-            }
-        })
+        let actual_form = verdict.form_descriptor();
+        if actual_form != accepted.verdict_form {
+            return Err(PublisherProofError::from_refusal_detail(
+                PublisherProofRefusalErrorParams {
+                    disposition: PublisherProofDisposition::ValueRefusal,
+                    member_identifier: Some(params.identifier),
+                    detail: PublisherProofRefusalDetail::EmittedVerdictFormMismatch {
+                        expected_form: accepted.verdict_form,
+                        actual_form,
+                    },
+                },
+            ));
+        }
+        Ok(verdict)
     })
 }
 

@@ -28,7 +28,7 @@ use super::mock::{
 };
 use super::test_harness::{StubPortMode, StubPublisherProofPort, poll_ready};
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-CONTRACT-CHECK-ORDER-SPELLING-AND-CODE
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CONTRACT-CHECK-ORDER-SPELLING-AND-CODE
 /// Contract: PublisherProofContractCheck::ALL ranks all seven closed variants in strictly ascending derived Ord and nonzero wire_code order (1..=7) with distinct lowercase snake-case names.
 /// Arrange: PublisherProofContractCheck::ALL and expected (variant, name, wire_code) table.
 /// Act: insert ALL reversed into a BTreeSet and inspect name() and wire_code() for every variant.
@@ -96,7 +96,7 @@ fn contract_check_order_spellings_and_wire_codes_match_specification() {
     }
 } // contract_check_order_spellings_and_wire_codes_match_specification
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: PublisherProofContractError formats every variant with canonical snake-case names and exposes Error::source solely on VerdictDecodeFailed.
 /// Arrange: construct all nine PublisherProofContractError variants.
 /// Act: format each variant via Display and query std::error::Error::source.
@@ -227,7 +227,7 @@ fn contract_error_display_and_source_cover_every_variant() {
     }
 } // contract_error_display_and_source_cover_every_variant
 
-/// Covers: PC-01, PC-02, PC-03
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2
 /// Contract: all test-support builders construct valid defaults and accept overrides, and all three production-typed function mocks resolve to Ok.
 /// Arrange: construct every owned struct via its default builder and invoke each function mock.
 /// Act: poll mock_call_publisher_proof, mock_run_publisher_proof_producer_contract, and mock_run_publisher_proof_consumer_contract to Ready.

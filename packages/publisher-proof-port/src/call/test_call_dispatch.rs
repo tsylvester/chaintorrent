@@ -1,4 +1,4 @@
-//! Unit tests covering post-dispatch [`super::call_publisher_proof`] outcomes, secret-free telemetry, cancel-safe drops, and secret-free `Debug`.
+//! Unit tests covering post-dispatch [`super::call_publisher_proof`] outcomes, cancel-safe drops, and secret-free `Debug`.
 
 use std::sync::atomic::Ordering;
 use std::task::{Context, Poll, Waker};
@@ -25,15 +25,14 @@ use super::call_publisher_proof;
 use super::interface::{PublisherProofCallParams, PublisherProofRegisteredMember};
 use super::mock::{PublisherProofCallPayloadOverrides, build_publisher_proof_call_payload};
 use super::test_harness::{
-    StubOpaqueMemberFailure, StubPortMode, StubPublisherProofPort, capture_telemetry,
-    deps_with_member, poll_ready,
+    StubOpaqueMemberFailure, StubPortMode, StubPublisherProofPort, deps_with_member, poll_ready,
 };
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-CALL-PORT-ERROR-PROPAGATED
-/// Contract: call_publisher_proof propagates port member errors unchanged so opaque member sources remain downcastable by reference and emits a secret-free error event.
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CALL-PORT-ERROR-PROPAGATED@v2
+/// Contract: call_publisher_proof propagates port member errors unchanged so opaque member sources remain downcastable by reference.
 /// Arrange: Provenance member returning an opaque StubOpaqueMemberFailure(42) with PreEffectFailure, plus evidence carrying an ASCII sentinel OAuth token.
-/// Act: invoke call_publisher_proof inside capture_telemetry and poll to Ready.
-/// Assert: returns whole outer PublisherProofError matching PreEffectFailure on Provenance with MemberSource, downcast_member_source_ref == Some(&StubOpaqueMemberFailure(42)), and telemetry emits a secret-free error event omitting the sentinel token.
+/// Act: invoke call_publisher_proof and poll to Ready.
+/// Assert: returns whole outer PublisherProofError matching PreEffectFailure on Provenance with MemberSource, downcast_member_source_ref == Some(&StubOpaqueMemberFailure(42)), and rendered error omits the sentinel token.
 #[test]
 fn call_propagates_port_error_with_opaque_source_downcast_intact() -> Result<(), &'static str> {
     // Arrange
@@ -68,20 +67,17 @@ fn call_propagates_port_error_with_opaque_source_downcast_intact() -> Result<(),
         });
 
     // Act
-    let captured = capture_telemetry(|| {
-        poll_ready(call_publisher_proof(
-            &deps,
-            PublisherProofCallParams {
-                identifier: PublisherProofIdentifier::Provenance,
-                plan_params: plan,
-            },
-            build_publisher_proof_call_payload(PublisherProofCallPayloadOverrides {
-                evidence: Some(evidence),
-                ..Default::default()
-            }),
-        ))
-    });
-    let outcome = captured.value?;
+    let outcome = poll_ready(call_publisher_proof(
+        &deps,
+        PublisherProofCallParams {
+            identifier: PublisherProofIdentifier::Provenance,
+            plan_params: plan,
+        },
+        build_publisher_proof_call_payload(PublisherProofCallPayloadOverrides {
+            evidence: Some(evidence),
+            ..Default::default()
+        }),
+    ))?;
 
     // Assert
     assert_eq!(invocations.load(Ordering::Relaxed), 1);
@@ -98,27 +94,11 @@ fn call_propagates_port_error_with_opaque_source_downcast_intact() -> Result<(),
         err.downcast_member_source_ref::<StubOpaqueMemberFailure>(),
         Some(&StubOpaqueMemberFailure(42))
     );
-    assert_eq!(captured.telemetry.events.len(), 1);
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("disposition")
-            .map(String::as_str),
-        Some("pre_effect_failure")
-    );
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("cause_kind")
-            .map(String::as_str),
-        Some("member_source")
-    );
-    let rendered = format!("{:?}", captured.telemetry);
-    assert!(!rendered.contains(sentinel));
+    assert!(!err.to_string().contains(sentinel));
     Ok(())
 } // call_propagates_port_error_with_opaque_source_downcast_intact
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-CALL-EMITTED-VERDICT-FORM-MISMATCH
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CALL-EMITTED-VERDICT-FORM-MISMATCH@v2
 /// Contract: call_publisher_proof fails closed with EmittedVerdictFormMismatch when the port returns a verdict whose form descriptor disagrees with accepted.verdict_form.
 /// Arrange: Provenance member returning a MaintainerOauth verdict form instead of the accepted Provenance verdict form.
 /// Act: invoke call_publisher_proof and poll to Ready.
@@ -172,14 +152,13 @@ fn call_refuses_emitted_verdict_form_mismatch() -> Result<(), &'static str> {
     Ok(())
 } // call_refuses_emitted_verdict_form_mismatch
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-CALL-VERIFIED-VERDICT-RETURNED
-/// Contract: call_publisher_proof dispatches accepted evidence, emits secret-free span and success event fields, returns the verified PublisherProofVerdictProduct directly, and drops pending futures cancel-safely.
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CALL-VERIFIED-VERDICT-RETURNED@v2
+/// Contract: call_publisher_proof dispatches accepted evidence, returns the verified PublisherProofVerdictProduct directly, and drops pending futures cancel-safely.
 /// Arrange: conformant Provenance member with sentinel OAuth token evidence and an AlwaysPending member for cancel-safety check.
-/// Act: call call_publisher_proof on the conformant member under capture_telemetry, and create+poll+drop a pending future.
-/// Assert: returns Ok(verdict) matching expected Provenance form, telemetry span carries canonical non-secret fields without sentinel token, and dropping the pending future performs zero side effect.
+/// Act: call call_publisher_proof on the conformant member, and create+poll+drop a pending future.
+/// Assert: returns Ok(verdict) matching expected Provenance form without exposing the sentinel token, and dropping the pending future performs zero side effect.
 #[test]
-fn call_returns_verified_verdict_with_secret_free_telemetry_and_cancel_safety()
--> Result<(), &'static str> {
+fn call_returns_verified_verdict_and_drops_pending_cancel_safely() -> Result<(), &'static str> {
     // Arrange
     let sentinel = "SECRET_GH_TOKEN_SUCCESS_882";
     let decl = build_publisher_proof_member_declaration(Default::default());
@@ -214,17 +193,14 @@ fn call_returns_verified_verdict_with_secret_free_telemetry_and_cancel_safety()
     });
 
     // Act
-    let captured = capture_telemetry(|| {
-        poll_ready(call_publisher_proof(
-            &deps,
-            PublisherProofCallParams {
-                identifier: PublisherProofIdentifier::Provenance,
-                plan_params: plan,
-            },
-            payload.clone(),
-        ))
-    });
-    let outcome = captured.value?;
+    let outcome = poll_ready(call_publisher_proof(
+        &deps,
+        PublisherProofCallParams {
+            identifier: PublisherProofIdentifier::Provenance,
+            plan_params: plan,
+        },
+        payload.clone(),
+    ))?;
 
     let (pending_port, pending_invocations) =
         StubPublisherProofPort::handle_with_counter(decl.clone(), StubPortMode::AlwaysPending);
@@ -252,52 +228,13 @@ fn call_returns_verified_verdict_with_secret_free_telemetry_and_cancel_safety()
         return Err("expected Ok(PublisherProofVerdictProduct) from conformant port");
     };
     assert_eq!(verdict.form_descriptor(), expected_verdict_form);
-    assert_eq!(captured.telemetry.spans.len(), 1);
-    let span = &captured.telemetry.spans[0];
-    assert_eq!(span.name, "publisher_proof.call");
-    assert_eq!(
-        span.fields.get("member_identifier").map(String::as_str),
-        Some("provenance")
-    );
-    assert_eq!(
-        span.fields.get("evidence_form").map(String::as_str),
-        Some("sigstore_provenance")
-    );
-    assert_eq!(
-        span.fields.get("proof_purpose").map(String::as_str),
-        Some("explicit_publishing")
-    );
-    assert_eq!(
-        span.fields.get("authority_posture").map(String::as_str),
-        Some("explicit_publisher")
-    );
-    assert!(span.fields.contains_key("correlation_id"));
-    assert!(span.fields.contains_key("stage_identity_digest"));
-    assert!(span.fields.contains_key("scope_kind"));
-    assert!(span.fields.contains_key("issued_at_unix_millis"));
-    assert_eq!(captured.telemetry.events.len(), 1);
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("verdict_form")
-            .map(String::as_str),
-        Some("verified_provenance")
-    );
-    assert_eq!(
-        captured.telemetry.events[0]
-            .fields
-            .get("proof_class")
-            .map(String::as_str),
-        Some("provenance")
-    );
-    let rendered = format!("{:?}", captured.telemetry);
-    assert!(!rendered.contains(sentinel));
+    assert!(!format!("{verdict:?}").contains(sentinel));
     assert!(matches!(first_poll, Poll::Pending));
     assert_eq!(pending_invocations.load(Ordering::Relaxed), 0);
     Ok(())
-} // call_returns_verified_verdict_with_secret_free_telemetry_and_cancel_safety
+} // call_returns_verified_verdict_and_drops_pending_cancel_safely
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-CALL-DEBUG-SECRET-FREE
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-CALL-DEBUG-SECRET-FREE
 /// Contract: PublisherProofRegisteredMember::fmt renders declaration and opaque "<dyn IPublisherProofPort>", and PublisherProofCallPayload::fmt renders metadata and form descriptor alone without raw OAuth token bytes.
 /// Arrange: PublisherProofRegisteredMember and PublisherProofCallPayload containing a sentinel ASCII OAuth token.
 /// Act: format both values with std::fmt::Debug.

@@ -27,7 +27,7 @@ use super::mock::{
 use super::run_publisher_proof_producer_contract;
 use super::test_harness::{StubPortMode, StubPublisherProofPort, deps_with_member, poll_ready};
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-PRODUCER-CONTRACT-INVALID-SAMPLE-COUNT
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-PRODUCER-CONTRACT-INVALID-SAMPLE-COUNT
 /// Contract: run_publisher_proof_producer_contract fails closed when samples_per_form == 0 so an empty run never reports a vacuous pass.
 /// Arrange: conformant Provenance member and producer contract params with samples_per_form == 0.
 /// Act: invoke run_publisher_proof_producer_contract and poll to Ready.
@@ -66,7 +66,7 @@ fn producer_contract_refuses_zero_sample_count() -> Result<(), &'static str> {
     Ok(())
 } // producer_contract_refuses_zero_sample_count
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-PRODUCER-CONTRACT-MEMBER-NOT-REGISTERED
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-PRODUCER-CONTRACT-MEMBER-NOT-REGISTERED
 /// Contract: run_publisher_proof_producer_contract fails closed with MemberNotRegistered when the target identifier is absent or miskeyed in call_deps.members.
 /// Arrange: empty call_deps and miskeyed call_deps (Provenance key holding MaintainerOauth declaration).
 /// Act: invoke run_publisher_proof_producer_contract on both deps and poll to Ready.
@@ -120,7 +120,7 @@ fn producer_contract_refuses_missing_or_miskeyed_member() -> Result<(), &'static
     Ok(())
 } // producer_contract_refuses_missing_or_miskeyed_member
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-PRODUCER-CONTRACT-ACCEPTED-FORM-REJECTED
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-PRODUCER-CONTRACT-ACCEPTED-FORM-REJECTED
 /// Contract: run_publisher_proof_producer_contract halts with AcceptedFormRejected when a persisted valid regression (replayed first) or seeded accepted sample fails call_publisher_proof.
 /// Arrange: Provenance member rejecting a specific persisted valid regression sample with PreEffectFailure.
 /// Act: invoke run_publisher_proof_producer_contract with that persisted valid regression and poll to Ready.
@@ -173,7 +173,7 @@ fn producer_contract_halts_when_accepted_regression_is_rejected() -> Result<(), 
     Ok(())
 } // producer_contract_halts_when_accepted_regression_is_rejected
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-PRODUCER-CONTRACT-VERDICT-DECODE-FAILED
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-PRODUCER-CONTRACT-VERDICT-DECODE-FAILED
 /// Contract: run_publisher_proof_producer_contract halts with VerdictDecodeFailed propagating PublisherProofDeclarationError when emitted verdict bytes fail decode_receipt.
 /// Arrange: Provenance member returning CorruptVerdictBytes with matching verdict form descriptor.
 /// Act: invoke run_publisher_proof_producer_contract and poll to Ready.
@@ -220,7 +220,7 @@ fn producer_contract_halts_when_emitted_verdict_fails_decode() -> Result<(), &'s
     Ok(())
 } // producer_contract_halts_when_emitted_verdict_fails_decode
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-PRODUCER-CONTRACT-VERDICT-INVARIANT-VIOLATION
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-PRODUCER-CONTRACT-VERDICT-INVARIANT-VIOLATION
 /// Contract: run_publisher_proof_producer_contract halts with VerdictInvariantViolation when decoded verdict disagrees on inherited fields or exceeds effective_max_proof_validity_window_seconds.
 /// Arrange: two Provenance members — one tampering package_name and one emitting expires_at exceeding max_supported_validity_window_seconds.
 /// Act: invoke run_publisher_proof_producer_contract on both and poll to Ready.
@@ -283,7 +283,7 @@ fn producer_contract_halts_on_verdict_invariant_and_window_violations() -> Resul
     Ok(())
 } // producer_contract_halts_on_verdict_invariant_and_window_violations
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-PRODUCER-CONTRACT-NON-DETERMINISTIC-REENCODE
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-PRODUCER-CONTRACT-NON-DETERMINISTIC-REENCODE
 /// Contract: verify_verdict_reencode halts with NonDeterministicVerdictReencode when re-encoding the decoded verdict view differs from the emitted product.
 /// Arrange: two distinct valid Provenance verdict products under the same form descriptor, decoding one and checking re-encode against the other.
 /// Act: invoke verify_verdict_reencode with decoded view_a and mismatched emitted product_b.
@@ -342,7 +342,7 @@ fn producer_contract_reencode_check_detects_non_deterministic_product() -> Resul
     Ok(())
 } // producer_contract_reencode_check_detects_non_deterministic_product
 
-/// Covers: PC-01, PC-02, PC-03, BRANCH-PRODUCER-CONTRACT-PASS
+/// Covers: PC-01@v2, PC-02@v2, PC-03@v2, BRANCH-PRODUCER-CONTRACT-PASS
 /// Contract: run_publisher_proof_producer_contract verifies persisted valid regressions ahead of seeded samples across all accepted forms for both Provenance and MaintainerOauth members.
 /// Arrange: conformant Provenance and MaintainerOauth members, 2 samples_per_form, and 1 persisted valid regression per member.
 /// Act: invoke run_publisher_proof_producer_contract for both members and poll to Ready.
