@@ -29,7 +29,7 @@ use super::test_support::{
     build_plan_for_operation, distinct_idempotency_key, poll_ready,
 };
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-CALL-MEMBER-SUCCESS
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-CALL-MEMBER-SUCCESS@v3
 /// Contract: call_identity_stage dispatches every valid Fresh operation across all 11 IdentityStageOperationKind arms as well as key-only ResumeByKey, verifying operation and principal-form parity and remaining cancel-safe when dropped before polling.
 /// Arrange: wired compliant IdentityStageCallDeps, all 11 Fresh operations with distinct keys, one ResumeByKey invocation for a settled BindIdentity key, and one unpolled future.
 /// Act: invoke call_identity_stage across all 11 Fresh operations and ResumeByKey, and construct then drop one future without polling.
@@ -112,7 +112,7 @@ fn call_identity_stage_succeeds_across_all_operations_resume_and_cancel_drop() {
     );
 } // call_identity_stage_succeeds_across_all_operations_resume_and_cancel_drop
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-CALL-MEMBER-OUTPUT-MISMATCH
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-CALL-MEMBER-OUTPUT-MISMATCH@v3
 /// Contract: call_identity_stage fails closed on DescriptorOperation, BundleOperation, and PrincipalForm output mismatches after member settlement, wrapping the exact IdentityStageCallOutputMismatchError as a SettledPostEffectFailure member source with InspectSettledOutcomeAndReplan and IdentityStageUnconsumedInputs::None.
 /// Arrange: three wired IdentityStageCallDeps configured with WrongOutputDescriptorOperation, WrongOutputBundleOperation, and WrongOutputPrincipalForm faults.
 /// Act: invoke call_identity_stage on each faulted member.
@@ -196,7 +196,7 @@ fn call_identity_stage_refuses_settled_output_mismatches_with_typed_source() {
     }
 } // call_identity_stage_refuses_settled_output_mismatches_with_typed_source
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-CALL-MEMBER-ERROR
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-CALL-MEMBER-ERROR@v3
 /// Contract: call_identity_stage forwards non-lease-conflict member errors unchanged, preserving opaque member-source downcasting, moved single-use inputs, and secret-free Display/Debug.
 /// Arrange: wired IdentityStageCallDeps configured with ReturnMemberPreEffectError, a Fresh BindIdentity payload, expected whole IdentityStageError, and control SignedIntentProduct.
 /// Act: invoke call_identity_stage and inspect the returned error, its Display/Debug, its downcast_member_source_ref, and its unconsumed inputs.
@@ -254,7 +254,7 @@ fn call_identity_stage_forwards_member_error_preserving_opaque_source_and_single
     }
 } // call_identity_stage_forwards_member_error_preserving_opaque_source_and_single_use_inputs
 
-/// Covers: IW-02, IW-03, IW-05, LC-13, X33, BRANCH-CALL-MEMBER-LIVE-LEASE-CONFLICT
+/// Covers: IW-02@v3, IW-03@v3, IW-05@v3, LC-13@v3, X33@v3, BRANCH-CALL-MEMBER-ERROR@v3
 /// Contract: call_identity_stage forwards LiveLeaseConflict errors unchanged on both Fresh PreEffectFailure (with intact single-use move recovery) and ResumeByKey AmbiguousInFlightFailure (with IdentityStageUnconsumedInputs::None).
 /// Arrange: wired IdentityStageCallDeps configured for ReturnLiveLeaseConflictBeforeCustody and ReturnLiveLeaseConflictInFlight alongside matching Fresh and ResumeByKey payloads.
 /// Act: invoke call_identity_stage on both lease-conflict scenarios.

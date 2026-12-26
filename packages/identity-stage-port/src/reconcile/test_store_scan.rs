@@ -50,15 +50,15 @@ use super::mock::{
 };
 use super::reconcile_lapsed_identity_stage_leases;
 use super::test_harness::{
-    INITIAL_VIRTUAL_CLOCK_MILLIS, ScriptedIdentityStagePort, ScriptedStorePort, capture_tracing,
-    make_stage_key, poll_ready, wire_reconcile_deps,
+    INITIAL_VIRTUAL_CLOCK_MILLIS, ScriptedIdentityStagePort, ScriptedStorePort, make_stage_key,
+    poll_ready, wire_reconcile_deps,
 };
 
-/// Covers: XA-03, LC-13, X33, BRANCH-RECONCILE-STORE-LIST-FAILED
-/// Contract: `reconcile_lapsed_identity_stage_leases` assembles mandatory `X33`/`LC-13`/local effective filters, propagates `call_idempotency_store` failures inside `StoreListFailed` with intact opaque member-source downcasting, and emits secret-free outcome events carrying deterministic `duration_millis`, `store_disposition`, `store_refusal_kind`, and `refusal_detail` without invoking any stage member.
+/// Covers: XA-03@v3, LC-13@v3, X33@v3, BRANCH-RECONCILE-STORE-LIST-FAILED@v3
+/// Contract: `reconcile_lapsed_identity_stage_leases` assembles mandatory `X33`/`LC-13`/local effective filters and propagates `call_idempotency_store` failures inside `StoreListFailed` with intact opaque member-source downcasting without invoking any stage member.
 /// Arrange: (1) `RotatePqKeyCommitment` against a store returning an opaque `SampleIdempotencyMemberError`, (2) `BindIdentity` against a store returning `LeaseLapsed` observed 750ms after `call_started_at_unix_millis`, and (3) `PurgeRevokedDeviceLocalState` passing caller filter verbatim.
-/// Act: invoke `reconcile_lapsed_identity_stage_leases` for all three cases under `capture_tracing`.
-/// Assert: all three resolve to whole-error `Err(StoreListFailed(...))`; opaque member error downcasts identically; `events_1` logs `store_disposition = "pre_effect_failure"`, `refusal_detail`, and `duration_millis = 0` while omitting the opaque member error secret; `events_2` logs `store_refusal_kind = "lease_lapsed"` and `duration_millis = 750`; captured `ListLapsedRecords` filters enforce `X33`, `LC-13`, and local-purge passthrough; and zero stage calls occur.
+/// Act: invoke `reconcile_lapsed_identity_stage_leases` for all three cases.
+/// Assert: all three resolve to whole-error `Err(StoreListFailed(...))`; opaque member error downcasts identically; captured `ListLapsedRecords` filters enforce `X33`, `LC-13`, and local-purge passthrough; and zero stage calls occur.
 #[test]
 fn reconcile_propagates_store_list_errors_and_applies_mandatory_effective_filters() {
     // Arrange — case 1: RotatePqKeyCommitment with opaque member store error
@@ -194,20 +194,16 @@ fn reconcile_propagates_store_list_errors_and_applies_mandatory_effective_filter
         });
 
     // Act
-    let (res_1, _s1, events_1) = capture_tracing(|| {
-        poll_ready(reconcile_lapsed_identity_stage_leases(
-            &deps,
-            rotate_params,
-            payload_base,
-        ))
-    });
-    let (res_2, _s2, events_2) = capture_tracing(|| {
-        poll_ready(reconcile_lapsed_identity_stage_leases(
-            &deps,
-            bind_params,
-            payload_base,
-        ))
-    });
+    let res_1 = poll_ready(reconcile_lapsed_identity_stage_leases(
+        &deps,
+        rotate_params,
+        payload_base,
+    ));
+    let res_2 = poll_ready(reconcile_lapsed_identity_stage_leases(
+        &deps,
+        bind_params,
+        payload_base,
+    ));
     let res_3 = poll_ready(reconcile_lapsed_identity_stage_leases(
         &deps,
         purge_params,
@@ -222,32 +218,9 @@ fn reconcile_propagates_store_list_errors_and_applies_mandatory_effective_filter
         Some(&sample_err)
     );
     assert!(err_1.source().is_some());
-    assert!(events_1.iter().any(|e| {
-        e.fields.get("error_kind").map(String::as_str) == Some("store_list_failed")
-            && e.fields.get("store_disposition").map(String::as_str) == Some("pre_effect_failure")
-            && e.fields.get("store_refusal_kind").map(String::as_str) == Some("none")
-            && e.fields
-                .get("refusal_detail")
-                .is_some_and(|detail| detail.contains("store_list_failed"))
-            && e.fields.get("duration_millis").map(String::as_str) == Some("0")
-    }));
-    assert!(!events_1.iter().any(|e| {
-        e.fields
-            .values()
-            .any(|v| v.contains("STORE_BACKEND_SECRET_99E1"))
-    }));
 
     let err_2 = res_2.expect_err("store list failed with LeaseLapsed");
     assert_eq!(err_2, expected_err_2);
-    assert!(events_2.iter().any(|e| {
-        e.fields.get("error_kind").map(String::as_str) == Some("store_list_failed")
-            && e.fields.get("store_disposition").map(String::as_str) == Some("pre_effect_failure")
-            && e.fields.get("store_refusal_kind").map(String::as_str) == Some("lease_lapsed")
-            && e.fields
-                .get("refusal_detail")
-                .is_some_and(|detail| detail.contains("store_list_failed"))
-            && e.fields.get("duration_millis").map(String::as_str) == Some("750")
-    }));
 
     let err_3 = res_3.expect_err("store list failed on local purge");
     assert_eq!(err_3, expected_err_3);
@@ -305,7 +278,7 @@ fn reconcile_propagates_store_list_errors_and_applies_mandatory_effective_filter
     assert!(stage_port.recorded_calls().is_empty());
 } // reconcile_propagates_store_list_errors_and_applies_mandatory_effective_filters
 
-/// Covers: XA-03, BRANCH-RECONCILE-STORE-OUTPUT-PROTOCOL-VIOLATION
+/// Covers: XA-03@v3, BRANCH-RECONCILE-STORE-OUTPUT-PROTOCOL-VIOLATION@v3
 /// Contract: `reconcile_lapsed_identity_stage_leases` refuses wrong table kinds, over-batch entry counts, non-ascending `StageIdempotencyKey` order, and wrong store output variants ahead of invoking any `IIdentityStagePort` member.
 /// Arrange: scripted store returning (1) `LapsedRecordsListed` with `table_kind = SagaRuns`, (2) 3 entries when `max_lapsed_records_per_pass = 2`, (3) entry key <= `resume_after_key`, and (4) two entries in descending key order; plus a `StageLeaseRenewed` output for direct `validate_store_list_output` verification.
 /// Act: invoke `reconcile_lapsed_identity_stage_leases` on the four `LapsedRecordsListed` protocol violations and invoke `validate_store_list_output` on `StageLeaseRenewed`.
@@ -461,12 +434,7 @@ fn reconcile_refuses_store_protocol_violations_ahead_of_stage_invocation() {
         params,
         base_payload,
     ));
-    let res_variant = super::validation::validate_store_list_output(
-        wrong_variant_output,
-        2,
-        None,
-        INITIAL_VIRTUAL_CLOCK_MILLIS,
-    );
+    let res_variant = super::validation::validate_store_list_output(wrong_variant_output, 2, None);
 
     // Assert
     assert_eq!(
@@ -505,11 +473,11 @@ fn reconcile_refuses_store_protocol_violations_ahead_of_stage_invocation() {
     assert!(stage_port.recorded_calls().is_empty());
 } // reconcile_refuses_store_protocol_violations_ahead_of_stage_invocation
 
-/// Covers: XA-03, BRANCH-RECONCILE-EMPTY-BATCH
-/// Contract: when `ListLapsedRecords` returns an empty entry batch, `reconcile_lapsed_identity_stage_leases` invokes zero stage members, emits `"declaration.max_scan_batch_records"` iff `next_cursor.is_some()`, emits a secret-free outcome event with deterministic `duration_millis`, and returns an empty `IdentityStageReconcileReport`.
+/// Covers: XA-03@v3, BRANCH-RECONCILE-EMPTY-BATCH@v3
+/// Contract: when `ListLapsedRecords` returns an empty entry batch, `reconcile_lapsed_identity_stage_leases` invokes zero stage members and returns an empty `IdentityStageReconcileReport` preserving `observed_at_unix_millis` and `next_cursor`.
 /// Arrange: scripted store returning two empty `LapsedRecordsListedResponse` batches (`next_cursor: None` and `next_cursor: Some(cursor)`), observed 250ms after `call_started_at_unix_millis`.
-/// Act: invoke `reconcile_lapsed_identity_stage_leases` under `capture_tracing` for both responses.
-/// Assert: both resolve to exact empty reports with `observed_at_unix_millis` and `next_cursor` preserved, `duration_millis = 250`, `"declaration.max_scan_batch_records"` emitted exclusively when `next_cursor.is_some()`, and zero stage invocations.
+/// Act: invoke `reconcile_lapsed_identity_stage_leases` for both responses.
+/// Assert: both resolve to exact empty reports with `observed_at_unix_millis` and `next_cursor` preserved, and zero stage invocations.
 #[test]
 fn reconcile_returns_empty_report_and_signals_cursor_bound_when_present() {
     // Arrange
@@ -557,18 +525,14 @@ fn reconcile_returns_empty_report_and_signals_cursor_bound_when_present() {
     });
 
     // Act
-    let (res_none, _s1, events_none) = capture_tracing(|| {
-        poll_ready(reconcile_lapsed_identity_stage_leases(
-            &deps,
-            params.clone(),
-            payload,
-        ))
-    });
-    let (res_some, _s2, events_some) = capture_tracing(|| {
-        poll_ready(reconcile_lapsed_identity_stage_leases(
-            &deps, params, payload,
-        ))
-    });
+    let res_none = poll_ready(reconcile_lapsed_identity_stage_leases(
+        &deps,
+        params.clone(),
+        payload,
+    ));
+    let res_some = poll_ready(reconcile_lapsed_identity_stage_leases(
+        &deps, params, payload,
+    ));
 
     // Assert
     let expected_none =
@@ -584,15 +548,5 @@ fn reconcile_returns_empty_report_and_signals_cursor_bound_when_present() {
         });
     assert_eq!(res_none, Ok(expected_none));
     assert_eq!(res_some, Ok(expected_some));
-    assert!(!events_none.iter().any(|e| {
-        e.fields.get("setting").map(String::as_str) == Some("declaration.max_scan_batch_records")
-    }));
-    assert!(events_some.iter().any(|e| {
-        e.fields.get("setting").map(String::as_str) == Some("declaration.max_scan_batch_records")
-    }));
-    assert!(events_none.iter().any(|e| {
-        e.fields.get("duration_millis").map(String::as_str) == Some("250")
-            && e.fields.get("scanned_count").map(String::as_str) == Some("0")
-    }));
     assert!(stage_port.recorded_calls().is_empty());
 } // reconcile_returns_empty_report_and_signals_cursor_bound_when_present

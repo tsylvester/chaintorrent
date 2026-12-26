@@ -64,7 +64,7 @@ pub enum IdentityStageEscalationCause {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, IW-04, IW-05, BRANCH-RECONCILE-ESCALATION-PROJECTIONS
+/// // Covers: XA-03@v3, IW-04@v3, IW-05@v3, BRANCH-RECONCILE-ESCALATION-PROJECTIONS
 /// // Contract: IdentityStageEscalationCandidate delegates downcast_member_source_ref to its IdentityStageEscalationCause::PortError while keeping Display secret-free.
 /// // Arrange: an IdentityStageEscalationCandidate wrapping an IdentityStageError with a local opaque member error carrying a private sentinel.
 /// // Act: read port_error(), downcast the member source via downcast_member_source_ref, and format cause via Display.
@@ -234,7 +234,7 @@ pub struct IdentityStageReconcileReport {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, IW-04, BRANCH-RECONCILE-ERROR-KIND-DISPLAY-AND-SOURCE
+/// // Covers: XA-03@v3, IW-04@v3, BRANCH-RECONCILE-ERROR-KIND-DISPLAY-AND-SOURCE
 /// // Contract: IdentityStageReconcileError projects kind(), delegates Error::source and downcast_store_member_source_ref on StoreListFailed, and keeps Display secret-free.
 /// // Arrange: a StoreListFailed error wrapping an IdempotencyStoreError with a local opaque store member error carrying a private sentinel.
 /// // Act: inspect kind(), Error::source(), downcast_store_member_source_ref, and Display.

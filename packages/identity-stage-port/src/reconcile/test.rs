@@ -52,7 +52,7 @@ impl Display for UnrelatedError {
 
 impl Error for UnrelatedError {}
 
-/// Covers: XA-03, IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, LC-13, X33, BRANCH-RECONCILE-CLOSED-SET-ORDER
+/// Covers: XA-03@v3, IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, LC-13@v3, X33@v3, BRANCH-RECONCILE-CLOSED-SET-ORDER
 /// Contract: `ALL` on every closed parameterless reconciliation enum is strictly ascending under `Ord` matching `BTreeSet` iteration, and parameterized closed enums compare deterministically by declared variant then field order.
 /// Arrange: reversed slices of `IdentityStageReconcileEntryKind::ALL`, `IdentityStageEscalationReason::ALL`, and `IdentityStageReconcileErrorKind::ALL`, one value of every variant in declared order plus single-field variation pairs for `IdentityStageReconcileFilterRefusal` and `IdentityStageReconcileOutputMismatch`.
 /// Act: check adjacent `Ord` pairs on `ALL`, collect reversed slices into `BTreeSet`s, and compare all parameterized enum variants and single-field pairs under `Ord`.
@@ -190,7 +190,7 @@ fn closed_reconcile_enums_preserve_strictly_ascending_all_and_deterministic_ord(
     assert!(mismatch_same_variant_field_mid < mismatch_same_variant_field_high);
 } // closed_reconcile_enums_preserve_strictly_ascending_all_and_deterministic_ord
 
-/// Covers: XA-03, BRANCH-RECONCILE-IDENTIFIER-SPELLING
+/// Covers: XA-03@v3, BRANCH-RECONCILE-IDENTIFIER-SPELLING
 /// Contract: `name(self)` on `IdentityStageReconcileEntryKind`, `IdentityStageEscalationReason`, and `IdentityStageReconcileErrorKind` maps every variant to a distinct canonical lowercase snake-case `&'static str`.
 /// Arrange: `ALL` arrays of all three parameterless closed reconciliation enums.
 /// Act: map each variant via `name(self)` and collect into `BTreeSet`s.
@@ -279,7 +279,7 @@ fn closed_reconcile_enums_expose_distinct_canonical_snake_case_names() {
     );
 } // closed_reconcile_enums_expose_distinct_canonical_snake_case_names
 
-/// Covers: XA-03, IW-04, IW-05, BRANCH-RECONCILE-DEPS-DEBUG-SECRET-FREE
+/// Covers: XA-03@v3, IW-04@v3, IW-05@v3, BRANCH-RECONCILE-DEPS-DEBUG-SECRET-FREE
 /// Contract: `Debug` on `IdentityStageReconcileMember` and `IdentityStageReconcileDeps` formats declaration metadata, `idempotency_store` metadata, and sorted `IdentityStageIdentifier::name()` keys without inspecting port internals or leaking secret bytes.
 /// Arrange: a non-`Debug` `SentinelIdentityStagePort` holding a private sentinel string wired into `IdentityStageReconcileMember` and `IdentityStageReconcileDeps`.
 /// Act: format both `member` and `deps` via `std::fmt::Debug`.
@@ -317,7 +317,7 @@ fn reconcile_member_and_deps_debug_render_metadata_without_port_internals() {
     assert!(!deps_debug.contains(sentinel));
 } // reconcile_member_and_deps_debug_render_metadata_without_port_internals
 
-/// Covers: XA-03, IW-04, BRANCH-RECONCILE-ERROR-KIND-DISPLAY-AND-SOURCE
+/// Covers: XA-03@v3, IW-04@v3, BRANCH-RECONCILE-ERROR-KIND-DISPLAY-AND-SOURCE
 /// Contract: every `IdentityStageReconcileError` variant maps bijectively via `kind()`, formats secret-free `Display`, returns `Some` from `Error::source` only on `StageCompositionRefused` and `StoreListFailed`, and recovers opaque store member sources via `downcast_store_member_source_ref`.
 /// Arrange: all 13 `IdentityStageReconcileError` variants including `StoreListFailed` wrapping a `SampleIdempotencyMemberError` carrying a sentinel message.
 /// Act: inspect `kind()`, `Display`, `Debug`, `Error::source()`, and `downcast_store_member_source_ref` on every variant.

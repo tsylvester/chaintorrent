@@ -1,8 +1,6 @@
-//! Internal production dispatch, pre-dispatch bound validation, post-invoke output-parity checking, and direct `tracing` instrumentation for [`super::call_identity_stage`].
+//! Internal production dispatch, pre-dispatch bound validation, and post-invoke output-parity checking for [`super::call_identity_stage`].
 
-use std::fmt::Write as _;
 use std::sync::Arc;
-use std::time::Instant;
 
 use crate::declaration::{
     IdentityStageCallParams, IdentityStageFreshInput, IdentityStageInputSlot,
@@ -12,76 +10,13 @@ use crate::declaration::{
 use crate::error::{
     IdentityStageError, IdentityStageFailedCapability, IdentityStagePostEffectMemberErrorParams,
     IdentityStagePostEffectMemberOutcome, IdentityStagePreEffectRefusalDetail,
-    IdentityStagePreEffectRefusalParams, IdentityStageRefusalDetail,
-    IdentityStageSettledRecoveryAction, IdentityStageUnconsumedInputForm,
+    IdentityStagePreEffectRefusalParams, IdentityStageSettledRecoveryAction,
 };
 use crate::port::{IIdentityStagePort, IdentityStageCallFuture, IdentityStageCallReturn};
 
 use super::interface::{IdentityStageCallDeps, IdentityStageCallOutputMismatchError};
 
-fn encode_lower_hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len().saturating_mul(2));
-    for &byte in bytes {
-        let _ = write!(&mut out, "{byte:02x}");
-    }
-    out
-}
-
-fn elapsed_micros_u64(started_at: Instant) -> u64 {
-    u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX)
-}
-
-fn unconsumed_input_form_label(form: IdentityStageUnconsumedInputForm) -> &'static str {
-    match form {
-        IdentityStageUnconsumedInputForm::None => "none",
-        IdentityStageUnconsumedInputForm::SignedIntent(_) => "signed_intent",
-        IdentityStageUnconsumedInputForm::PairwisePairing { .. } => "pairwise_pairing",
-    }
-}
-
-fn emit_error_outcome(span: &tracing::Span, started_at: Instant, err: &IdentityStageError) {
-    let duration_micros = elapsed_micros_u64(started_at);
-    let refusal_detail_kind = err
-        .refusal_detail()
-        .map_or("none", |detail| detail.kind().name());
-    let unconsumed_input_form = unconsumed_input_form_label(err.unconsumed_input_form());
-    span.in_scope(|| {
-        tracing::warn!(
-            duration_micros,
-            disposition = err.disposition().name(),
-            failed_capability = err.failed_capability().name(),
-            recovery_action = err.recovery_action().name(),
-            refusal_detail_kind,
-            has_member_source = err.has_member_source(),
-            unconsumed_input_form,
-            "identity_stage_call_error"
-        );
-    });
-}
-
-fn emit_success_outcome(
-    span: &tracing::Span,
-    started_at: Instant,
-    member_id: &'static str,
-    output: &IdentityStageOutput,
-) {
-    let duration_micros = elapsed_micros_u64(started_at);
-    let output_form = output.form_descriptor();
-    let bundle = output.output_form_bundle();
-    span.in_scope(|| {
-        tracing::info!(
-            duration_micros,
-            operation = bundle.operation_kind().name(),
-            output_form = output_form.name(),
-            principal_form = bundle.principal_form().name(),
-            member_id,
-            "identity_stage_call_success"
-        );
-    });
-}
-
 fn check_fresh_plan_bounds(
-    span: &tracing::Span,
     params: &IdentityStageCallParams,
     input: &IdentityStageFreshInput,
 ) -> Option<IdentityStageInputSlot> {
@@ -91,14 +26,6 @@ fn check_fresh_plan_bounds(
             IdentityStageFreshInput::PurgeRevokedDeviceLocalState(purge_input),
         ) => {
             if purge_input.revocation_view_age_seconds() > purge_params.max_view_age_seconds {
-                span.in_scope(|| {
-                    tracing::warn!(
-                        setting = "max_view_age_seconds",
-                        actual_seconds = purge_input.revocation_view_age_seconds(),
-                        max_seconds = purge_params.max_view_age_seconds,
-                        "identity_stage_call_bound_refusal"
-                    );
-                });
                 return Some(IdentityStageInputSlot::RevocationStateView);
             }
             None
@@ -108,14 +35,6 @@ fn check_fresh_plan_bounds(
             IdentityStageFreshInput::UpgradeCustodyInPlace(upgrade_input),
         ) => {
             if upgrade_input.previous_adapter_version() >= upgrade_params.target_adapter_version {
-                span.in_scope(|| {
-                    tracing::warn!(
-                        setting = "target_adapter_version",
-                        previous_adapter_version = upgrade_input.previous_adapter_version(),
-                        target_adapter_version = upgrade_params.target_adapter_version,
-                        "identity_stage_call_bound_refusal"
-                    );
-                });
                 return Some(IdentityStageInputSlot::CustodySecret);
             }
             None
@@ -173,26 +92,6 @@ pub(super) fn execute_call_identity_stage<'a>(
     params: IdentityStageCallParams,
     payload: IdentityStagePayload,
 ) -> IdentityStageCallFuture<'a> {
-    let started_at = Instant::now();
-    let envelope_kind = match &payload.envelope {
-        IdentityStageInvocationEnvelope::Fresh(_) => "fresh",
-        IdentityStageInvocationEnvelope::ResumeByKey => "resume_by_key",
-    };
-    let correlation_id = encode_lower_hex(payload.idempotency_key.correlation_id());
-    let stage_identity_digest = encode_lower_hex(payload.idempotency_key.stage_identity_digest());
-    let member_id = params.identifier.name();
-    let span = tracing::info_span!(
-        "identity_stage_call",
-        execution_scope_kind = payload.idempotency_key.execution_scope_kind().name(),
-        correlation_id = %correlation_id,
-        issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis(),
-        stage_identity_digest = %stage_identity_digest,
-        operation = params.plan_params.operation_kind().name(),
-        chain_forms = params.plan_params.chain_forms().name(),
-        envelope_kind,
-        member_id,
-    );
-
     let Some(member_arc): Option<Arc<dyn IIdentityStagePort>> =
         deps.members.get(&params.identifier).cloned()
     else {
@@ -208,7 +107,6 @@ pub(super) fn execute_call_identity_stage<'a>(
             },
             unconsumed_inputs,
         });
-        emit_error_outcome(&span, started_at, &err);
         return Box::pin(async move { Err(err) });
     };
 
@@ -228,10 +126,9 @@ pub(super) fn execute_call_identity_stage<'a>(
                 },
                 unconsumed_inputs,
             });
-            emit_error_outcome(&span, started_at, &err);
             return Box::pin(async move { Err(err) });
         }
-        if let Some(expected_slot) = check_fresh_plan_bounds(&span, &params, input) {
+        if let Some(expected_slot) = check_fresh_plan_bounds(&params, input) {
             drop(payload);
             let err = IdentityStageError::pre_effect_refusal(IdentityStagePreEffectRefusalParams {
                 detail: IdentityStagePreEffectRefusalDetail::ReceiptFormRefusal {
@@ -240,7 +137,6 @@ pub(super) fn execute_call_identity_stage<'a>(
                 },
                 unconsumed_inputs: IdentityStageUnconsumedInputs::None,
             });
-            emit_error_outcome(&span, started_at, &err);
             return Box::pin(async move { Err(err) });
         }
     }
@@ -252,10 +148,7 @@ pub(super) fn execute_call_identity_stage<'a>(
         let outcome: IdentityStageCallReturn = member_arc.invoke(port_params, payload).await;
         match outcome {
             Ok(output) => match verify_post_invoke_output_parity(&params, &output) {
-                Ok(()) => {
-                    emit_success_outcome(&span, started_at, member_id, &output);
-                    Ok(output)
-                }
+                Ok(()) => Ok(output),
                 Err(mismatch_error) => {
                     let err = IdentityStageError::from_post_effect_member_source(
                         IdentityStagePostEffectMemberErrorParams {
@@ -269,23 +162,10 @@ pub(super) fn execute_call_identity_stage<'a>(
                             member_source: Box::new(mismatch_error),
                         },
                     );
-                    emit_error_outcome(&span, started_at, &err);
                     Err(err)
                 }
             },
-            Err(err) => {
-                if err.refusal_detail() == Some(&IdentityStageRefusalDetail::LiveLeaseConflict) {
-                    span.in_scope(|| {
-                        tracing::warn!(
-                            member_id,
-                            disposition = err.disposition().name(),
-                            "identity_stage_call_live_lease_conflict"
-                        );
-                    });
-                }
-                emit_error_outcome(&span, started_at, &err);
-                Err(err)
-            }
+            Err(err) => Err(err),
         }
     })
 }

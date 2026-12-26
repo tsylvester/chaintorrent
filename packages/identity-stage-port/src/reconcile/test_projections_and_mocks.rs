@@ -56,7 +56,7 @@ impl Display for UnrelatedProjectionError {
 
 impl Error for UnrelatedProjectionError {}
 
-/// Covers: XA-03, IW-04, IW-05, BRANCH-RECONCILE-ESCALATION-PROJECTIONS
+/// Covers: XA-03@v3, IW-04@v3, IW-05@v3, BRANCH-RECONCILE-ESCALATION-PROJECTIONS
 /// Contract: `IdentityStageReconcileEntryOutcome::kind` maps all five variants bijectively, and `IdentityStageEscalationCause`/`IdentityStageEscalationCandidate` expose `port_error`, `downcast_member_source_ref`, and secret-free `Display`.
 /// Arrange: all five `IdentityStageReconcileEntryOutcome` variants and all six `IdentityStageEscalationCause` variants including `PortError` holding a `StubIdentityStageMemberError` with sentinel text.
 /// Act: inspect `kind()`, `port_error()`, `downcast_member_source_ref::<StubIdentityStageMemberError>()`, `downcast_member_source_ref::<UnrelatedProjectionError>()`, and `Display`.
@@ -183,7 +183,7 @@ fn escalation_projections_and_entry_outcome_kinds_preserve_downcast_and_secret_f
     }
 } // escalation_projections_and_entry_outcome_kinds_preserve_downcast_and_secret_free_display
 
-/// Covers: XA-03
+/// Covers: XA-03@v3
 /// Contract: `mock.rs` builders produce self-consistent owned structs and `mock_reconcile_lapsed_identity_stage_leases` implements `ReconcileLapsedIdentityStageLeasesFn` returning a report aligned with `params`.
 /// Arrange: default `IdentityStageReconcileDeps`, `IdentityStageReconcileParams`, `IdentityStageReconcilePayload`, entry record, and report builders.
 /// Act: invoke `mock_reconcile_lapsed_identity_stage_leases` through a `ReconcileLapsedIdentityStageLeasesFn` function pointer and poll to completion.

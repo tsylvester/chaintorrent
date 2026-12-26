@@ -47,15 +47,15 @@ use super::mock::{
 use super::reconcile_lapsed_identity_stage_leases;
 use super::test_harness::{
     INITIAL_VIRTUAL_CLOCK_MILLIS, LEASE_EXPIRY_ADVANCE_MILLIS, ScriptedIdentityStagePort,
-    advance_substitute_clock, build_healthy_store_substitute, capture_tracing, expect_escalation,
-    make_stage_key, poll_ready, seed_in_flight_stage_lease, wire_reconcile_deps,
+    advance_substitute_clock, build_healthy_store_substitute, expect_escalation, make_stage_key,
+    poll_ready, seed_in_flight_stage_lease, wire_reconcile_deps,
 };
 
-/// Covers: XA-03, IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, LC-13, X33, BRANCH-RECONCILE-ENTRY-SETTLED-OBSERVED-FAILURE, BRANCH-RECONCILE-ENTRY-SETTLED-ALREADY-CLAIMED, BRANCH-RECONCILE-ENTRY-DEFERRED-LIVE-LEASE-CONFLICT, BRANCH-RECONCILE-ENTRY-PORT-ERROR-ESCALATION, BRANCH-RECONCILE-BATCH-COMPLETE
-/// Contract: a mixed batch over stateful `IdempotencyStorePortSubstitute` with virtual-clock expiry classifies all five entry kinds and all four port-error dispositions accurately, preserves opaque member-source downcasting, respects `next_cursor`, and emits setting-named lease and batch events.
+/// Covers: XA-03@v3, IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, LC-13@v3, X33@v3, BRANCH-RECONCILE-ENTRY-SETTLED-OBSERVED-FAILURE@v3, BRANCH-RECONCILE-ENTRY-SETTLED-ALREADY-CLAIMED@v3, BRANCH-RECONCILE-ENTRY-DEFERRED-LIVE-LEASE-CONFLICT@v3, BRANCH-RECONCILE-ENTRY-PORT-ERROR-ESCALATION@v3, BRANCH-RECONCILE-BATCH-COMPLETE@v3
+/// Contract: a mixed batch over stateful `IdempotencyStorePortSubstitute` with virtual-clock expiry classifies all five entry kinds and all four port-error dispositions accurately, preserves opaque member-source downcasting, and respects `next_cursor`.
 /// Arrange: stateful `IdempotencyStorePortSubstitute` seeded with 9 lapsed `BindIdentity` stage leases advanced past `lease_duration_millis` via virtual clock, `max_lapsed_records_per_pass = 8` (yielding `next_cursor = Some(key_8)`), and a scripted stage port returning all five entry outcomes and all four port-error dispositions.
-/// Act: drop an unpolled future, invoke `reconcile_lapsed_identity_stage_leases` under `capture_tracing` for pass 1, then run paginated pass 2 using `report.next_cursor`.
-/// Assert: dropping unpolled future performs zero calls; pass 1 returns 8 entries in ascending key order with counts `(1, 1, 1, 1, 4)`, `next_cursor = Some(key_8)`, opaque member errors downcast intact, setting-named events fire without leaking secrets; pass 2 settles entry 9 with `next_cursor = None`.
+/// Act: drop an unpolled future, invoke `reconcile_lapsed_identity_stage_leases` for pass 1, then run paginated pass 2 using `report.next_cursor`.
+/// Assert: dropping unpolled future performs zero calls; pass 1 returns 8 entries in ascending key order with counts `(1, 1, 1, 1, 4)`, `next_cursor = Some(key_8)`, and opaque member errors downcast intact; pass 2 settles entry 9 with `next_cursor = None`.
 #[test]
 fn reconcile_classifies_mixed_batch_over_stateful_substitute_with_virtual_clock_and_pagination() {
     // Arrange
@@ -202,14 +202,12 @@ fn reconcile_classifies_mixed_batch_over_stateful_substitute_with_virtual_clock_
     drop(dropped_future);
     assert!(stage_port.recorded_calls().is_empty());
 
-    let (pass_1, spans_1, events_1) = capture_tracing(|| {
-        poll_ready(reconcile_lapsed_identity_stage_leases(
-            &deps,
-            params.clone(),
-            pass_1_payload,
-        ))
-    });
-    let report_1 = pass_1.expect("pass 1 completes cleanly");
+    let report_1 = poll_ready(reconcile_lapsed_identity_stage_leases(
+        &deps,
+        params.clone(),
+        pass_1_payload,
+    ))
+    .expect("pass 1 completes cleanly");
     let pass_2_payload =
         build_identity_stage_reconcile_payload(IdentityStageReconcilePayloadOverrides {
             execution_context: Some(pass_1_payload.execution_context),
@@ -293,23 +291,6 @@ fn reconcile_classifies_mixed_batch_over_stateful_substitute_with_virtual_clock_
             expected_stub.as_ref()
         );
     }
-    assert!(spans_1.iter().any(|s| s.name == "identity_stage_reconcile"));
-    assert!(events_1.iter().any(|e| {
-        e.fields.get("setting").map(String::as_str) == Some("timing_policy.lease_duration_millis")
-    }));
-    assert!(events_1.iter().any(|e| {
-        e.fields.get("setting").map(String::as_str) == Some("declaration.max_scan_batch_records")
-    }));
-    assert!(events_1.iter().any(|e| {
-        e.fields.get("duration_millis").map(String::as_str) == Some("500")
-            && e.fields.get("scanned_count").map(String::as_str) == Some("8")
-    }));
-    assert!(
-        !events_1
-            .iter()
-            .any(|e| e.fields.values().any(|v| v.contains("stub_secret")))
-    );
-
     // Assert — pass 2
     assert_eq!(report_2.scanned_count, 1);
     assert_eq!(report_2.settled_output_count, 1);

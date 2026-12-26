@@ -34,7 +34,7 @@ use super::test_support::{
     build_single_op_declaration, poll_ready,
 };
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-PRODUCER-CONTRACT-EMPTY-OR-INCOMPLETE-COVERAGE
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-PRODUCER-CONTRACT-EMPTY-OR-INCOMPLETE-COVERAGE
 /// Contract: run_identity_stage_producer_contract refuses empty fresh_cases, ResumeByKey in fresh_cases, Fresh in resume_cases, and partial coverage reporting the lowest uncovered IdentityStageOperationKind in ascending Ord order.
 /// Arrange: full 11-operation declaration, wired compliant deps, and four invalid payloads (empty fresh_cases, ResumeByKey inside fresh_cases, Fresh inside resume_cases, and fresh_cases omitting RegisterEnvelopeKeys and RotateAuthority).
 /// Act: invoke run_identity_stage_producer_contract on each invalid payload.
@@ -144,7 +144,7 @@ fn producer_contract_refuses_empty_misplaced_or_incomplete_cases() {
     );
 } // producer_contract_refuses_empty_misplaced_or_incomplete_cases
 
-/// Covers: IW-01, BRANCH-PRODUCER-CONTRACT-UNSELECTED-IDENTIFIER
+/// Covers: IW-01@v3, BRANCH-PRODUCER-CONTRACT-UNSELECTED-IDENTIFIER
 /// Contract: run_identity_stage_producer_contract refuses an unregistered identifier in call_deps.members with UnselectedContractIdentifier.
 /// Arrange: single-operation BindIdentity declaration, empty IdentityStageCallDeps, and a matching BindIdentity fresh case.
 /// Act: invoke run_identity_stage_producer_contract.
@@ -185,7 +185,7 @@ fn producer_contract_refuses_unregistered_member_identifier() {
     );
 } // producer_contract_refuses_unregistered_member_identifier
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-PRODUCER-CONTRACT-INPUT-REJECTED-BY-ACCEPTANCE
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-PRODUCER-CONTRACT-INPUT-REJECTED-BY-ACCEPTANCE
 /// Contract: run_identity_stage_producer_contract refuses producer cases whose input forms fail admit_identity_stage_composition, surfacing the upstream IdentityStageCompositionRefusal as Error::source().
 /// Arrange: BindIdentity declaration, wired compliant deps, and a BindIdentity fresh case carrying AnySchemeSigner handshake commitment which mismatches the planned PostQuantumOrHybridHandshake form.
 /// Act: invoke run_identity_stage_producer_contract.
@@ -264,7 +264,7 @@ fn producer_contract_refuses_case_rejected_by_acceptance_with_source() {
     );
 } // producer_contract_refuses_case_rejected_by_acceptance_with_source
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-PRODUCER-CONTRACT-CALL-FAILED
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-PRODUCER-CONTRACT-CALL-FAILED
 /// Contract: run_identity_stage_producer_contract maps non-output-mismatch Fresh call failures to ProducerCallFailed and ResumeByKey call failures to ResumeCallFailed carrying secret-free disposition and member-source metadata.
 /// Arrange: BindIdentity declaration with ReturnMemberPreEffectError fault for Fresh and FailResumeCall fault for ResumeByKey.
 /// Act: invoke run_identity_stage_producer_contract on both faulted members.
@@ -350,7 +350,7 @@ fn producer_contract_reports_fresh_and_resume_call_failures() {
     );
 } // producer_contract_reports_fresh_and_resume_call_failures
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-VIOLATION
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-VIOLATION
 /// Contract: run_identity_stage_producer_contract catches output operation mismatches, output form-bundle mismatches, every product receipt decode failure, device-mutation ControlBranch-on-Reader violations, and custody-upgrade version invariant violations.
 /// Arrange: table of 12 faulted single-operation declarations and ports spanning DescriptorOperation, PrincipalForm, inheritance bundle mismatch, all 7 product receipt-decoder defects, GrantControlBranchToReader, and CustodyUpgradeDidNotMatchTarget.
 /// Act: invoke run_identity_stage_producer_contract for each fault scenario.
@@ -473,7 +473,7 @@ fn producer_contract_detects_every_output_conformance_and_receipt_decode_defect(
     }
 } // producer_contract_detects_every_output_conformance_and_receipt_decode_defect
 
-/// Covers: IW-04, IW-05, BRANCH-PRODUCER-CONTRACT-SECRET-LEAK-IN-DIAGNOSTICS
+/// Covers: IW-04@v3, IW-05@v3, BRANCH-PRODUCER-CONTRACT-SECRET-LEAK-IN-DIAGNOSTICS
 /// Contract: run_identity_stage_producer_contract fails closed with ProducerSecretFreeDiagnostics / DiagnosticSecretLeak when output Debug rendering leaks raw bytes of a carried secret input.
 /// Arrange: CoordinateQ17gPairing declaration and faulted port leaking raw presence_confirmation bytes into pairwise_envelope ciphertext.
 /// Act: invoke run_identity_stage_producer_contract.
@@ -522,7 +522,7 @@ fn producer_contract_detects_raw_secret_leak_in_output_diagnostics() {
     );
 } // producer_contract_detects_raw_secret_leak_in_output_diagnostics
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-PRODUCER-CONTRACT-SUCCESS
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-PRODUCER-CONTRACT-SUCCESS
 /// Contract: run_identity_stage_producer_contract succeeds across all 11 operations plus ResumeByKey cases when every output passes form-bundle, receipt-decoder, invariant, and secret-free checks.
 /// Arrange: full 11-operation declaration, compliant port, all 11 Fresh cases, and 2 ResumeByKey cases.
 /// Act: invoke run_identity_stage_producer_contract.

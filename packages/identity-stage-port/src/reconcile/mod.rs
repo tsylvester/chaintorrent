@@ -7,8 +7,6 @@
 //! It exposes `reconcile_lapsed_identity_stage_leases` as the sole lapsed-lease reconciliation entrypoint for `identity-stage-port` so background completers (`plan-orchestrator/completer`) discover bounded lapsed `StageLeasesAndOutcomes` records through [`idempotency_store_port::call`] (`ListLapsedRecords`) and verify stage plan admission (`admit_identity_stage_composition`), irreversible finality (`Compensable`, `Terminal`, or `Resumable`), explicit crash-repetition admission (`MayRepeatAfterCrash`), `X33` `ML-DSA-87` rotation authority, `LC-13` explicit-nonce deduplication coherence, and custody-class policy (`SecretCustodyClass::MemoryOnly` forbidden).
 //! For each eligible lapsed record, it resumes strictly via key-only `IdentityStageInvocationEnvelope::ResumeByKey` over dynamically dispatchable `IIdentityStagePort` handles without re-supplying moved single-use wrappers, classifies per-record outcomes deterministically (continuing past individual escalations so one unresolvable record never starves healthy lapsed leases), and surfaces unresolvable records with intact opaque member-source downcasting for operator escalation (`XA-03`).
 //!
-//! Coupled: `crate::call`
-//!
 //! Requirements:
 //! - `XA-03@v3`
 //! - `IW-01@v3`
@@ -202,7 +200,6 @@ mod interface_identifiers;
 mod interface_outcomes;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -252,7 +249,7 @@ pub use self::mock::{
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, IW-01, BRANCH-RECONCILE-EMPTY-BATCH
+/// // Covers: XA-03@v3, IW-01@v3, BRANCH-RECONCILE-EMPTY-BATCH@v3
 /// // Contract: reconcile_lapsed_identity_stage_leases validates composition, irreversibility, bounds, and filters, queries ListLapsedRecords via idempotency-store-port, and resolves an empty batch cleanly with zero stage invocations.
 /// // Arrange: a healthy IdempotencyStorePortSubstitute wired into IdempotencyStoreCallDeps, an AccountLifecycle IdentityStageReconcileMember, and valid BindIdentity reconcile params and payload.
 /// // Act: call reconcile_lapsed_identity_stage_leases and poll the returned Send future to completion with Waker::noop().
@@ -469,13 +466,9 @@ pub fn reconcile_lapsed_identity_stage_leases<'a>(
     params: IdentityStageReconcileParams,
     payload: IdentityStageReconcilePayload,
 ) -> IdentityStageReconcileFuture<'a> {
-    use tracing::Instrument;
-
-    let span = telemetry::create_reconcile_span(&params, &payload);
-    Box::pin(
-        engine::execute_reconcile_lapsed_identity_stage_leases(deps, params, payload)
-            .instrument(span),
-    )
+    Box::pin(engine::execute_reconcile_lapsed_identity_stage_leases(
+        deps, params, payload,
+    ))
 }
 
 const _: ReconcileLapsedIdentityStageLeasesFn = reconcile_lapsed_identity_stage_leases;

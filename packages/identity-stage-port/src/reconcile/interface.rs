@@ -63,7 +63,7 @@ pub struct IdentityStageReconcileMember {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, IW-04, IW-05, BRANCH-RECONCILE-DEPS-DEBUG-SECRET-FREE
+/// // Covers: XA-03@v3, IW-04@v3, IW-05@v3, BRANCH-RECONCILE-DEPS-DEBUG-SECRET-FREE
 /// // Contract: IdentityStageReconcileDeps formats idempotency_store metadata and sorted IdentityStageIdentifier::name() keys without exposing port internals.
 /// // Arrange: a non-Debug IIdentityStagePort holding a private sentinel registered inside IdentityStageReconcileDeps.
 /// // Act: format IdentityStageReconcileDeps via std::fmt::Debug.

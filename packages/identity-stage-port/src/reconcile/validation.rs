@@ -26,13 +26,12 @@ use super::interface::{
     IdentityStageEscalationCause, IdentityStageEscalationReason, IdentityStageReconcileError,
     IdentityStageReconcileFilterRefusal, IdentityStageReconcileOutputMismatch,
 };
-use super::telemetry::emit_error_outcome_event;
 
 pub(super) type EffectiveFilterReturn =
     Result<Option<LapsedRecordFilter>, IdentityStageReconcileFilterRefusal>;
 
 pub(super) type ValidatedStoreListReturn =
-    Result<(Box<LapsedRecordsListedResponse>, u64), IdentityStageReconcileError>;
+    Result<Box<LapsedRecordsListedResponse>, IdentityStageReconcileError>;
 
 pub(super) struct EntryPolicyViolation {
     pub(super) reason: IdentityStageEscalationReason,
@@ -40,16 +39,14 @@ pub(super) struct EntryPolicyViolation {
     pub(super) cause: IdentityStageEscalationCause,
 }
 
-pub(super) fn refuse_member_declaration_identifier_mismatch(
+pub(super) const fn refuse_member_declaration_identifier_mismatch(
     expected_identifier: IdentityStageIdentifier,
     declaration_identifier: IdentityStageIdentifier,
 ) -> IdentityStageReconcileError {
-    let error = IdentityStageReconcileError::MemberDeclarationIdentifierMismatch {
+    IdentityStageReconcileError::MemberDeclarationIdentifierMismatch {
         expected_identifier,
         declaration_identifier,
-    };
-    emit_error_outcome_event(&error, 0_u64);
-    error
+    }
 }
 
 const fn empty_lapsed_record_filter() -> LapsedRecordFilter {
@@ -268,7 +265,6 @@ pub(super) fn validate_store_list_output(
     store_output: IdempotencyStoreOutput,
     max_records: u16,
     resume_after_key: Option<StageIdempotencyKey>,
-    call_started_at_unix_millis: u64,
 ) -> ValidatedStoreListReturn {
     let listed = match store_output {
         IdempotencyStoreOutput::LapsedRecordsListed(listed) => listed,
@@ -279,33 +275,23 @@ pub(super) fn validate_store_list_output(
         | IdempotencyStoreOutput::SingleUseOutputsClaimed(_)
         | IdempotencyStoreOutput::SagaRunCheckpointed(_)
         | IdempotencyStoreOutput::ExpiredRecordsPurged(_)) => {
-            let error = IdentityStageReconcileError::UnexpectedStoreOutputVariant {
+            return Err(IdentityStageReconcileError::UnexpectedStoreOutputVariant {
                 actual_operation: store_output_operation_kind(&other),
-            };
-            emit_error_outcome_event(&error, 0_u64);
-            return Err(error);
+            });
         }
     };
 
-    let duration_millis = listed
-        .observed_at_unix_millis
-        .saturating_sub(call_started_at_unix_millis);
-
     if listed.table_kind != IdempotencyRecordTableKind::StageLeasesAndOutcomes {
-        let error = IdentityStageReconcileError::StoreOutputTableMismatch {
+        return Err(IdentityStageReconcileError::StoreOutputTableMismatch {
             actual_table: listed.table_kind,
-        };
-        emit_error_outcome_event(&error, duration_millis);
-        return Err(error);
+        });
     }
 
     if listed.entries.len() > usize::from(max_records) {
-        let error = IdentityStageReconcileError::StoreBatchLimitExceeded {
+        return Err(IdentityStageReconcileError::StoreBatchLimitExceeded {
             actual_count: listed.entries.len(),
             max_records,
-        };
-        emit_error_outcome_event(&error, duration_millis);
-        return Err(error);
+        });
     }
 
     let mut previous_key = resume_after_key;
@@ -314,17 +300,15 @@ pub(super) fn validate_store_list_output(
         if let Some(prev) = previous_key
             && current_key.cmp(&prev) != Ordering::Greater
         {
-            let error = IdentityStageReconcileError::NonAscendingLapsedRecordOrder {
+            return Err(IdentityStageReconcileError::NonAscendingLapsedRecordOrder {
                 previous_key: Box::new(prev),
                 offending_key: Box::new(current_key),
-            };
-            emit_error_outcome_event(&error, duration_millis);
-            return Err(error);
+            });
         }
         previous_key = Some(current_key);
     }
 
-    Ok((listed, duration_millis))
+    Ok(listed)
 }
 
 pub(super) fn check_stage_lease_policy(

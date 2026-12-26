@@ -107,7 +107,7 @@ pub struct IdentityStageContractCase {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-01, IW-03, BRANCH-PRODUCER-CONTRACT-EMPTY-OR-INCOMPLETE-COVERAGE
+/// // Covers: IW-01@v3, IW-03@v3, BRANCH-PRODUCER-CONTRACT-EMPTY-OR-INCOMPLETE-COVERAGE
 /// // Contract: run_identity_stage_producer_contract fails closed with EmptyFreshCases when fresh_cases is empty.
 /// // Arrange: default declaration, empty IdentityStageCallDeps, IdentityStageContractDeps, and empty fresh_cases.
 /// // Act: invoke run_identity_stage_producer_contract and poll the returned Send future to completion.
@@ -283,7 +283,7 @@ pub struct IdentityStageConsumerBaselines {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-COVERAGE
+/// // Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-COVERAGE
 /// // Contract: run_identity_stage_consumer_contract refuses malformed_samples_per_slot == 0 with InvalidSampleCount.
 /// // Arrange: default declaration, empty IdentityStageCallDeps, and params with malformed_samples_per_slot = 0.
 /// // Act: invoke run_identity_stage_consumer_contract and poll the returned Send future to completion.

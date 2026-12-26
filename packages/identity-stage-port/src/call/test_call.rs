@@ -1,4 +1,4 @@
-//! Unit tests covering all seven branches of [`super::call_identity_stage`], single-use move recovery, opaque member-source downcasting, and cancel safety.
+//! Unit tests covering all six branches of [`super::call_identity_stage`], single-use move recovery, opaque member-source downcasting, and cancel safety.
 
 use std::error::Error;
 
@@ -40,7 +40,7 @@ use super::test_support::{
     ConfigurableIdentityStagePort, TestPortFault, build_plan_for_operation, poll_ready,
 };
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// Contract: call_identity_stage refuses unregistered identifiers ahead of dispatch with ValueRefusal UnselectedIdentifier, zero member source, and intact moved single-use inputs across Fresh SignedIntent, Fresh PairwisePairing, and ResumeByKey envelopes.
 /// Arrange: empty IdentityStageCallDeps, a Fresh BindIdentity payload, a Fresh CoordinateQ17gPairing payload, and a ResumeByKey payload, alongside independently constructed expected errors and control single-use wrappers.
 /// Act: invoke call_identity_stage on all three envelopes and poll each returned future to completion.
@@ -172,7 +172,7 @@ fn call_identity_stage_refuses_unselected_identifier_and_recovers_single_use_inp
     assert!(resume_err.into_unconsumed_inputs().is_empty());
 } // call_identity_stage_refuses_unselected_identifier_and_recovers_single_use_inputs
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-CALL-FRESH-OPERATION-INPUT-MISMATCH
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-CALL-FRESH-OPERATION-INPUT-MISMATCH@v3
 /// Contract: call_identity_stage refuses mismatched (plan_params.operation_kind(), fresh.operation_kind()) pairs ahead of member invocation with ValueRefusal ReceiptFormRefusal (Principal slot) and intact moved single-use inputs.
 /// Arrange: wired IdentityStageCallDeps, RegisterEnvelopeKeys plan parameters paired with a Fresh BindIdentity input carrying a SignedIntentProduct, and expected whole IdentityStageError plus control SignedIntentProduct.
 /// Act: invoke call_identity_stage and poll to completion.
@@ -232,7 +232,7 @@ fn call_identity_stage_refuses_mismatched_fresh_operation_and_recovers_intent() 
     }
 } // call_identity_stage_refuses_mismatched_fresh_operation_and_recovers_intent
 
-/// Covers: IW-02, IW-04, EC-04, BRANCH-CALL-FRESH-PLAN-BOUND-VIOLATION
+/// Covers: IW-02@v3, IW-04@v3, EC-04@v3, BRANCH-CALL-FRESH-PLAN-BOUND-VIOLATION@v3
 /// Contract: call_identity_stage refuses PurgeRevokedDeviceLocalState when revocation_view_age_seconds > max_view_age_seconds (RevocationStateView slot) and UpgradeCustodyInPlace when previous_adapter_version >= target_adapter_version (CustodySecret slot) ahead of dispatch with ValueRefusal and IdentityStageUnconsumedInputs::None.
 /// Arrange: wired IdentityStageCallDeps, a stale PurgeRevokedDeviceLocalState Fresh input (age 301 > max 300), and a non-advancing UpgradeCustodyInPlace Fresh input (previous 2 >= target 2).
 /// Act: invoke call_identity_stage on both bound violations.

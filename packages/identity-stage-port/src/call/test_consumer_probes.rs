@@ -42,7 +42,7 @@ use super::test_support::{
     distinct_idempotency_key, poll_ready,
 };
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-CONSUMER-CONTRACT-MALFORMED-ENCODING-VIOLATION, BRANCH-CONSUMER-CONTRACT-SINGLE-USE-RECOVERY-VIOLATION, BRANCH-CONSUMER-CONTRACT-DIAGNOSTIC-SECRET-LEAK
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-CONSUMER-CONTRACT-MALFORMED-ENCODING-VIOLATION, BRANCH-CONSUMER-CONTRACT-SINGLE-USE-RECOVERY-VIOLATION, BRANCH-CONSUMER-CONTRACT-DIAGNOSTIC-SECRET-LEAK
 /// Contract: run_identity_stage_consumer_contract detects malformed-encoding acceptance, non-ValueRefusal dispositions, dropped single-use inputs, and member-error diagnostic secret leaks during malformed-encoding probes.
 /// Arrange: BindIdentity declaration wired to AcceptMalformedEncoding, WrongDispositionOnMalformedEncoding, DropSingleUseOnMalformedEncoding, and LeakSecretBytesIntoMemberError ports.
 /// Act: invoke run_identity_stage_consumer_contract on each faulted port with 1 sample per slot.
@@ -157,7 +157,7 @@ fn consumer_contract_detects_malformed_encoding_single_use_and_secret_leak_viola
     );
 } // consumer_contract_detects_malformed_encoding_single_use_and_secret_leak_violations
 
-/// Covers: IW-01, IW-03, IW-05, IW-06, EC-04, LC-13, X33, BRANCH-CONSUMER-CONTRACT-OPERATION-MISMATCH-VIOLATION
+/// Covers: IW-01@v3, IW-03@v3, IW-05@v3, IW-06@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-CONSUMER-CONTRACT-OPERATION-MISMATCH-VIOLATION
 /// Contract: Operation-mismatch probe outcome verification fails closed with OperationMismatchAccepted whenever a mismatched (plan_params, fresh) probe succeeds or returns a non-ValueRefusal disposition.
 /// Arrange: an Ok(output) outcome and an Err(PreEffectFailure) outcome for expected BindIdentity operation.
 /// Act: evaluate super::consumer_probes::verify_operation_mismatch_probe_outcome on both violating outcomes.
@@ -202,7 +202,7 @@ fn consumer_contract_operation_mismatch_verifier_rejects_ok_and_non_value_refusa
     );
 } // consumer_contract_operation_mismatch_verifier_rejects_ok_and_non_value_refusal
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-CONSUMER-CONTRACT-SUCCESS
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-CONSUMER-CONTRACT-SUCCESS
 /// Contract: run_identity_stage_consumer_contract succeeds against a compliant port across all 11 accepted operations, resume cases, all unaccepted closed descriptor refusals, all bound checks, all 13 seeded protocol-products malformed-encoding generators, single-use move recoveries, operation-mismatch probes, and secret-free diagnostics.
 /// Arrange: full 11-operation declaration, compliant port, all 11 accepted fresh cases, 2 resume cases, all 4 baselines, and malformed_samples_per_slot = 2.
 /// Act: invoke run_identity_stage_consumer_contract.
@@ -255,7 +255,7 @@ fn consumer_contract_succeeds_across_all_operations_bounds_and_thirteen_malforme
     assert!(summary.single_use_recoveries_verified >= 27);
 } // consumer_contract_succeeds_across_all_operations_bounds_and_thirteen_malformed_generators
 
-/// Covers: IW-02, IW-04, EC-04, LC-13, BRANCH-CONSUMER-CONTRACT-SUCCESS
+/// Covers: IW-02@v3, IW-04@v3, EC-04@v3, LC-13@v3, BRANCH-CONSUMER-CONTRACT-SUCCESS
 /// Contract: run_identity_stage_consumer_contract enforces declared bounds on PurgeRevokedDeviceLocalState and UpgradeCustodyInPlace for ChainPq-only member declarations using ProtocolBytes64 principals.
 /// Arrange: ChainPq-only declaration accepting PurgeRevokedDeviceLocalState and UpgradeCustodyInPlace, wired compliant port, and matching ChainPq accepted fresh cases.
 /// Act: invoke run_identity_stage_consumer_contract.

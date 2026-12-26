@@ -27,7 +27,7 @@ use super::mock::{
 };
 use super::test_support::{ConfigurableIdentityStagePort, TestPortFault};
 
-/// Covers: IW-04, IW-05, BRANCH-CALL-DEPS-DEBUG-SECRET-FREE
+/// Covers: IW-04@v3, IW-05@v3, BRANCH-CALL-DEPS-DEBUG-SECRET-FREE
 /// Contract: IdentityStageCallDeps::fmt renders only ordered IdentityStageIdentifier::name() spellings without inspecting member internals or secret bytes, and IdentityStageContractDeps / IdentityStagePairingBaseline Debug remain secret-free.
 /// Arrange: an empty IdentityStageCallDeps, a wired IdentityStageCallDeps holding AccountLifecycle, an IdentityStageContractDeps, and an IdentityStagePairingBaseline carrying a recipient_envelope_secret.
 /// Act: format each value via std::fmt::Debug.
@@ -75,7 +75,7 @@ fn call_deps_and_contract_debug_format_metadata_only_without_secrets() {
     assert!(!pairing_debug.contains(&secret_decimal_fragment));
 } // call_deps_and_contract_debug_format_metadata_only_without_secrets
 
-/// Covers: IW-04, IW-05, BRANCH-CALL-OUTPUT-MISMATCH-ERROR-DISPLAY-AND-SOURCE
+/// Covers: IW-04@v3, IW-05@v3, BRANCH-CALL-OUTPUT-MISMATCH-ERROR-DISPLAY-AND-SOURCE
 /// Contract: IdentityStageCallOutputMismatchError formats every variant via Display using closed .name() spellings without secrets and returns None from Error::source().
 /// Arrange: all three IdentityStageCallOutputMismatchError variants (DescriptorOperation, BundleOperation, PrincipalForm).
 /// Act: format each variant via to_string() and inspect Error::source().
@@ -134,7 +134,7 @@ fn output_mismatch_error_display_and_source_cover_all_three_variants() {
     }
 } // output_mismatch_error_display_and_source_cover_all_three_variants
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-CONTRACT-CLOSED-SET-ORDER, BRANCH-CONTRACT-IDENTIFIER-SPELLING
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-CONTRACT-CLOSED-SET-ORDER, BRANCH-CONTRACT-IDENTIFIER-SPELLING
 /// Contract: IdentityStageContractCheck::ALL (9) and IdentityStageConformanceDefect::ALL (12) are in strictly ascending Ord order matching BTreeSet iteration, and every variant maps to a distinct lowercase snake-case name().
 /// Arrange: IdentityStageContractCheck::ALL and IdentityStageConformanceDefect::ALL.
 /// Act: verify adjacent Ord comparisons, collect into BTreeSet, and collect all name() spellings into BTreeSet<&'static str>.
@@ -179,7 +179,7 @@ fn contract_closed_enums_preserve_strict_ord_and_distinct_snake_case_spellings()
     }
 } // contract_closed_enums_preserve_strict_ord_and_distinct_snake_case_spellings
 
-/// Covers: IW-04, IW-05, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: IW-04@v3, IW-05@v3, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: Every IdentityStageContractError variant formats secret-free Display text from closed identifiers and counts, delegating Error::source() to Some(refusal) solely on ProducerInputRejectedByAcceptance and ConsumerBaselineRejectedByAcceptance and returning None on all other variants.
 /// Arrange: all 20 IdentityStageContractError variants constructed with closed descriptors and an IdentityStageCompositionRefusal.
 /// Act: call to_string() and Error::source() on each variant.

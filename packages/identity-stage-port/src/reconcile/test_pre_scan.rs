@@ -33,15 +33,15 @@ use super::mock::{
 };
 use super::reconcile_lapsed_identity_stage_leases;
 use super::test_harness::{
-    ScriptedIdentityStagePort, ScriptedStorePort, capture_tracing, poll_ready, wire_reconcile_deps,
+    ScriptedIdentityStagePort, ScriptedStorePort, poll_ready, wire_reconcile_deps,
 };
 use super::validation::refuse_member_declaration_identifier_mismatch;
 
-/// Covers: XA-03, IW-01, BRANCH-RECONCILE-UNSELECTED-MEMBER
-/// Contract: `reconcile_lapsed_identity_stage_leases` refuses an unregistered `identity_stage_identifier` ahead of store scanning inside `identity_stage_reconcile` with `duration_millis = 0`.
+/// Covers: XA-03@v3, IW-01@v3, BRANCH-RECONCILE-UNSELECTED-MEMBER@v3
+/// Contract: `reconcile_lapsed_identity_stage_leases` refuses an unregistered `identity_stage_identifier` ahead of store scanning.
 /// Arrange: empty `identity_stage_members` map with valid params and payload.
-/// Act: invoke `reconcile_lapsed_identity_stage_leases` under `capture_tracing`.
-/// Assert: resolves to `Err(UnselectedIdentityStageMember { identifier: AccountLifecycle })`, creates the `identity_stage_reconcile` span, and logs `duration_millis = 0` with `unselected_identity_stage_member`.
+/// Act: invoke `reconcile_lapsed_identity_stage_leases`.
+/// Assert: resolves to `Err(UnselectedIdentityStageMember { identifier: AccountLifecycle })`.
 #[test]
 fn reconcile_refuses_unselected_identity_stage_member_ahead_of_store_scan() {
     // Arrange
@@ -52,11 +52,9 @@ fn reconcile_refuses_unselected_identity_stage_member_ahead_of_store_scan() {
         build_identity_stage_reconcile_payload(IdentityStageReconcilePayloadOverrides::default());
 
     // Act
-    let (result, spans, events) = capture_tracing(|| {
-        poll_ready(reconcile_lapsed_identity_stage_leases(
-            &deps, params, payload,
-        ))
-    });
+    let result = poll_ready(reconcile_lapsed_identity_stage_leases(
+        &deps, params, payload,
+    ));
 
     // Assert
     assert_eq!(
@@ -65,18 +63,13 @@ fn reconcile_refuses_unselected_identity_stage_member_ahead_of_store_scan() {
             identifier: IdentityStageIdentifier::AccountLifecycle,
         })
     );
-    assert!(spans.iter().any(|s| s.name == "identity_stage_reconcile"));
-    assert!(events.iter().any(|e| {
-        e.fields.get("error_kind").map(String::as_str) == Some("unselected_identity_stage_member")
-            && e.fields.get("duration_millis").map(String::as_str) == Some("0")
-    }));
 } // reconcile_refuses_unselected_identity_stage_member_ahead_of_store_scan
 
-/// Covers: XA-03, BRANCH-RECONCILE-DECLARATION-IDENTIFIER-MISMATCH
-/// Contract: a misregistered member entry whose static declaration identifier disagrees with its map key is refused ahead of composition admission and store scanning with `duration_millis = 0` and `MemberDeclarationIdentifierMismatch`.
+/// Covers: XA-03@v3, BRANCH-RECONCILE-DECLARATION-IDENTIFIER-MISMATCH@v3
+/// Contract: a misregistered member entry whose static declaration identifier disagrees with its map key is refused ahead of composition admission and store scanning with `MemberDeclarationIdentifierMismatch`.
 /// Arrange: the sole current `IdentityStageIdentifier::AccountLifecycle` member plus direct invocation of the mismatch-refusal guard `refuse_member_declaration_identifier_mismatch`.
-/// Act: invoke `refuse_member_declaration_identifier_mismatch` under `capture_tracing`.
-/// Assert: returns `MemberDeclarationIdentifierMismatch { expected_identifier, declaration_identifier }` with kind `MemberDeclarationIdentifierMismatch` and emits a secret-free outcome event with `duration_millis = 0` and `member_declaration_identifier_mismatch`.
+/// Act: invoke `refuse_member_declaration_identifier_mismatch`.
+/// Assert: returns `MemberDeclarationIdentifierMismatch { expected_identifier, declaration_identifier }` with kind `MemberDeclarationIdentifierMismatch`.
 #[test]
 fn reconcile_refuses_member_declaration_identifier_mismatch() {
     // Arrange
@@ -84,8 +77,7 @@ fn reconcile_refuses_member_declaration_identifier_mismatch() {
     let declaration = IdentityStageIdentifier::AccountLifecycle;
 
     // Act
-    let (err, _spans, events) =
-        capture_tracing(|| refuse_member_declaration_identifier_mismatch(expected, declaration));
+    let err = refuse_member_declaration_identifier_mismatch(expected, declaration);
 
     // Assert
     assert_eq!(
@@ -99,14 +91,9 @@ fn reconcile_refuses_member_declaration_identifier_mismatch() {
         err.kind(),
         IdentityStageReconcileErrorKind::MemberDeclarationIdentifierMismatch
     );
-    assert!(events.iter().any(|e| {
-        e.fields.get("error_kind").map(String::as_str)
-            == Some("member_declaration_identifier_mismatch")
-            && e.fields.get("duration_millis").map(String::as_str) == Some("0")
-    }));
 } // reconcile_refuses_member_declaration_identifier_mismatch
 
-/// Covers: XA-03, IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, LC-13, X33, BRANCH-RECONCILE-COMPOSITION-REFUSED
+/// Covers: XA-03@v3, IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, LC-13@v3, X33@v3, BRANCH-RECONCILE-COMPOSITION-REFUSED@v3
 /// Contract: `reconcile_lapsed_identity_stage_leases` runs `admit_identity_stage_composition` ahead of store scanning, refusing non-`Compensable` `UpgradeCustodyInPlace` and unadmitted `MayRepeatAfterCrash` with the exact `IdentityStageCompositionRefusal` intact.
 /// Arrange: (1) an `UpgradeCustodyInPlace` declaration using `Terminal` finality instead of `Compensable`, and (2) a `BindIdentity` declaration using `MayRepeatAfterCrash` while `admit_crash_repetition` is `false`.
 /// Act: invoke `reconcile_lapsed_identity_stage_leases` on both configurations with empty scripted store/stage ports.
@@ -230,7 +217,7 @@ fn reconcile_refuses_stage_composition_failures_ahead_of_store_scan() {
     assert!(stage_port_2.recorded_calls().is_empty());
 } // reconcile_refuses_stage_composition_failures_ahead_of_store_scan
 
-/// Covers: XA-03, IW-05, BRANCH-RECONCILE-OPERATION-NOT-IRREVERSIBLE
+/// Covers: XA-03@v3, IW-05@v3, BRANCH-RECONCILE-OPERATION-NOT-IRREVERSIBLE@v3
 /// Contract: `reconcile_lapsed_identity_stage_leases` refuses operations declared `NonIrreversible` (`CoordinateQ17gPairing` and `RecoverIdentity`) ahead of store scanning.
 /// Arrange: valid `CoordinateQ17gPairing` and `RecoverIdentity` plans paired with the default member declaration (which declares both `NonIrreversible`).
 /// Act: invoke `reconcile_lapsed_identity_stage_leases` for both operations.
@@ -306,11 +293,11 @@ fn reconcile_refuses_non_irreversible_operations_ahead_of_store_scan() {
     assert!(stage_port.recorded_calls().is_empty());
 } // reconcile_refuses_non_irreversible_operations_ahead_of_store_scan
 
-/// Covers: XA-03, BRANCH-RECONCILE-INVALID-SCAN-BATCH-LIMIT
-/// Contract: `reconcile_lapsed_identity_stage_leases` refuses `max_lapsed_records_per_pass` below `MIN_RECONCILE_BATCH_RECORDS` (`0`) or above `MAX_RECONCILE_BATCH_RECORDS`, emitting a structured bound event naming `"max_lapsed_records_per_pass"`.
+/// Covers: XA-03@v3, BRANCH-RECONCILE-INVALID-SCAN-BATCH-LIMIT@v3
+/// Contract: `reconcile_lapsed_identity_stage_leases` refuses `max_lapsed_records_per_pass` below `MIN_RECONCILE_BATCH_RECORDS` (`0`) or above `MAX_RECONCILE_BATCH_RECORDS` ahead of store scanning.
 /// Arrange: valid deps and params with `max_lapsed_records_per_pass` set to `0` and `MAX_RECONCILE_BATCH_RECORDS + 1`.
-/// Act: invoke `reconcile_lapsed_identity_stage_leases` under `capture_tracing` for both out-of-bounds limits.
-/// Assert: both return `Err(InvalidScanBatchLimit { requested_records, min_records, max_records })`, emit `"max_lapsed_records_per_pass"`, and invoke zero store/stage ports.
+/// Act: invoke `reconcile_lapsed_identity_stage_leases` for both out-of-bounds limits.
+/// Assert: both return `Err(InvalidScanBatchLimit { requested_records, min_records, max_records })` and invoke zero store/stage ports.
 #[test]
 fn reconcile_refuses_zero_and_over_ceiling_scan_batch_limits() {
     // Arrange
@@ -322,26 +309,22 @@ fn reconcile_refuses_zero_and_over_ceiling_scan_batch_limits() {
     let over_ceiling = MAX_RECONCILE_BATCH_RECORDS.saturating_add(1);
 
     // Act
-    let (res_zero, _spans_z, events_z) = capture_tracing(|| {
-        poll_ready(reconcile_lapsed_identity_stage_leases(
-            &deps,
-            build_identity_stage_reconcile_params(IdentityStageReconcileParamsOverrides {
-                max_lapsed_records_per_pass: Some(0),
-                ..Default::default()
-            }),
-            payload,
-        ))
-    });
-    let (res_over, _spans_o, events_o) = capture_tracing(|| {
-        poll_ready(reconcile_lapsed_identity_stage_leases(
-            &deps,
-            build_identity_stage_reconcile_params(IdentityStageReconcileParamsOverrides {
-                max_lapsed_records_per_pass: Some(over_ceiling),
-                ..Default::default()
-            }),
-            payload,
-        ))
-    });
+    let res_zero = poll_ready(reconcile_lapsed_identity_stage_leases(
+        &deps,
+        build_identity_stage_reconcile_params(IdentityStageReconcileParamsOverrides {
+            max_lapsed_records_per_pass: Some(0),
+            ..Default::default()
+        }),
+        payload,
+    ));
+    let res_over = poll_ready(reconcile_lapsed_identity_stage_leases(
+        &deps,
+        build_identity_stage_reconcile_params(IdentityStageReconcileParamsOverrides {
+            max_lapsed_records_per_pass: Some(over_ceiling),
+            ..Default::default()
+        }),
+        payload,
+    ));
 
     // Assert
     assert_eq!(
@@ -360,17 +343,11 @@ fn reconcile_refuses_zero_and_over_ceiling_scan_batch_limits() {
             max_records: MAX_RECONCILE_BATCH_RECORDS,
         })
     );
-    assert!(events_z.iter().any(|e| {
-        e.fields.get("setting").map(String::as_str) == Some("max_lapsed_records_per_pass")
-    }));
-    assert!(events_o.iter().any(|e| {
-        e.fields.get("setting").map(String::as_str) == Some("max_lapsed_records_per_pass")
-    }));
     assert!(store_port.captured_requests().is_empty());
     assert!(stage_port.recorded_calls().is_empty());
 } // reconcile_refuses_zero_and_over_ceiling_scan_batch_limits
 
-/// Covers: XA-03, BRANCH-RECONCILE-EXECUTION-TIMESTAMP-ZERO, BRANCH-RECONCILE-RESUME-CURSOR-SCOPE-INVALID
+/// Covers: XA-03@v3, BRANCH-RECONCILE-EXECUTION-TIMESTAMP-ZERO@v3, BRANCH-RECONCILE-RESUME-CURSOR-SCOPE-INVALID@v3
 /// Contract: `reconcile_lapsed_identity_stage_leases` refuses zero `call_started_at_unix_millis` ahead of cursor checks and refuses a `SagaRun` `resume_after_key` cursor ahead of store scanning.
 /// Arrange: (1) payload carrying `call_started_at_unix_millis = 0` and (2) payload carrying nonzero timestamp and `resume_after_key` with `IdempotencyScopeKind::SagaRun`.
 /// Act: invoke `reconcile_lapsed_identity_stage_leases` for both payloads.

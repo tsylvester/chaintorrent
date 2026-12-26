@@ -3,8 +3,6 @@
 //! This family-call folder owns the sole production entrypoint (`call_identity_stage`) and collaborator map (`IdentityStageCallDeps`) into the write-path irreversible in-process `identity-stage-port` application stage family alongside reusable `#[cfg(any(test, feature = "test-support"))]` producer-contract and consumer-contract test runners (`run_identity_stage_producer_contract` and `run_identity_stage_consumer_contract`), with zero concrete, adapter, vendor, or OS/outside-service process-boundary dependencies and zero `port_substitute`.
 //! Callers never receive a concrete implementation, adapter, or callback: every stage invocation enters `call_identity_stage` over dynamically dispatchable `IIdentityStagePort` handles from [`crate::port`] keyed by closed `IdentityStageIdentifier` in `IdentityStageCallDeps`, accepts `IdentityStageCallParams` and move-only `IdentityStagePayload` (`Fresh` or key-only `ResumeByKey`) from [`crate::declaration`], returns `IdentityStageCallFuture<'a>` resolving directly to `IdentityStageOutput` or concrete-independent `IdentityStageError` from [`crate::error`] with zero per-function return wrapper, and returns all unconsumed single-use `SignedIntent` or `Q17g` `PairwisePairing` wrappers intact by move on pre-effect refusal without formatting raw secret bytes or reading wall-clock time.
 //!
-//! Coupled: `crate::reconcile`
-//!
 //! Requirements:
 //! - `IW-01@v3`
 //! - `IW-02@v3`
@@ -298,7 +296,7 @@ pub use self::mock::{
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-01, IW-04, IW-05, LC-13, X33, BRANCH-CALL-DEPS-DEBUG-SECRET-FREE, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-MEMBER-SUCCESS
+/// // Covers: IW-01@v3, IW-04@v3, IW-05@v3, LC-13@v3, X33@v3, BRANCH-CALL-DEPS-DEBUG-SECRET-FREE, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3, BRANCH-CALL-MEMBER-SUCCESS@v3
 /// // Contract: call_identity_stage refuses unselected identifiers with intact SignedIntent move recovery and dispatches registered members over Fresh and ResumeByKey envelopes with secret-free IdentityStageCallDeps Debug.
 /// // Arrange: an empty IdentityStageCallDeps and a wired IdentityStageCallDeps holding a local IIdentityStagePort implementer, plus a Fresh BindIdentity payload and a ResumeByKey payload.
 /// // Act: inspect Debug on wired deps, call call_identity_stage on empty deps (Fresh) and wired deps (Fresh and ResumeByKey), polling each returned Send future to completion.

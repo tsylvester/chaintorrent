@@ -34,7 +34,7 @@ use super::test_support::{
     poll_ready,
 };
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-COVERAGE
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-COVERAGE
 /// Contract: run_identity_stage_consumer_contract refuses out-of-range sample counts (0 and 65), empty accepted_cases, misplaced envelopes, incomplete operation coverage, missing required baselines, and baselines failing acceptance (exposing refusal via Error::source()).
 /// Arrange: full 11-operation declaration with wired compliant deps, plus invalid params/payload combinations.
 /// Act: invoke run_identity_stage_consumer_contract on each invalid input.
@@ -273,7 +273,7 @@ fn consumer_contract_refuses_invalid_params_coverage_and_baselines() {
     );
 } // consumer_contract_refuses_invalid_params_coverage_and_baselines
 
-/// Covers: IW-01, BRANCH-CONSUMER-CONTRACT-UNSELECTED-IDENTIFIER
+/// Covers: IW-01@v3, BRANCH-CONSUMER-CONTRACT-UNSELECTED-IDENTIFIER
 /// Contract: run_identity_stage_consumer_contract refuses an unregistered identifier in call_deps.members with UnselectedContractIdentifier.
 /// Arrange: BindIdentity declaration, empty IdentityStageCallDeps, valid BindIdentity case and baseline.
 /// Act: invoke run_identity_stage_consumer_contract.
@@ -316,7 +316,7 @@ fn consumer_contract_refuses_unregistered_member_identifier() {
     );
 } // consumer_contract_refuses_unregistered_member_identifier
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-CONSUMER-CONTRACT-ACCEPTED-CASE-FAILED
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-CONSUMER-CONTRACT-ACCEPTED-CASE-FAILED
 /// Contract: run_identity_stage_consumer_contract returns ConsumerAcceptedCaseFailed on Fresh case failure and ResumeCallFailed on ResumeByKey failure.
 /// Arrange: BindIdentity declaration wired to ReturnMemberPreEffectError and FailResumeCall ports.
 /// Act: invoke run_identity_stage_consumer_contract on both faulted ports.
@@ -404,7 +404,7 @@ fn consumer_contract_reports_accepted_fresh_and_resume_case_failures() {
     );
 } // consumer_contract_reports_accepted_fresh_and_resume_case_failures
 
-/// Covers: IW-01, IW-02, IW-03, IW-04, IW-05, IW-06, IW-07, EC-04, LC-13, X33, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-VARIANT-VIOLATION
+/// Covers: IW-01@v3, IW-02@v3, IW-03@v3, IW-04@v3, IW-05@v3, IW-06@v3, IW-07@v3, EC-04@v3, LC-13@v3, X33@v3, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-VARIANT-VIOLATION
 /// Contract: run_identity_stage_consumer_contract fails closed with UnacceptedVariantAdmitted when a member admits a closed descriptor variant outside declaration's accepted sets (e.g., AnySchemeSigner on BindIdentity).
 /// Arrange: BindIdentity declaration (accepting only PostQuantumOrHybridHandshake and LaunchStageHandshake) wired to AdmitUnacceptedHandshakeForm port.
 /// Act: invoke run_identity_stage_consumer_contract.
@@ -451,7 +451,7 @@ fn consumer_contract_detects_admitted_unaccepted_descriptor_variant() {
     );
 } // consumer_contract_detects_admitted_unaccepted_descriptor_variant
 
-/// Covers: IW-02, IW-04, IW-05, EC-04, BRANCH-CONSUMER-CONTRACT-BOUND-ENFORCEMENT-VIOLATION
+/// Covers: IW-02@v3, IW-04@v3, IW-05@v3, EC-04@v3, BRANCH-CONSUMER-CONTRACT-BOUND-ENFORCEMENT-VIOLATION
 /// Contract: run_identity_stage_consumer_contract fails closed with DeclaredBoundAdmittanceViolation when a member refuses an at-bound PurgeRevokedDeviceLocalState call and with DeclaredBoundRefusalViolation when a member admits an out-of-bound shallower SettlementTierIdentifier.
 /// Arrange: PurgeRevokedDeviceLocalState declaration wired to RefuseAtBoundPurge and AdmitShallowRevocationTier faulted ports.
 /// Act: invoke run_identity_stage_consumer_contract on both faulted ports.

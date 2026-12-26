@@ -20,7 +20,7 @@ pub const MAX_RECONCILE_BATCH_RECORDS: u16 = MAX_SCAN_BATCH_RECORDS;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-RECONCILE-CLOSED-SET-ORDER, BRANCH-RECONCILE-IDENTIFIER-SPELLING
+/// // Covers: XA-03@v3, BRANCH-RECONCILE-CLOSED-SET-ORDER, BRANCH-RECONCILE-IDENTIFIER-SPELLING
 /// // Contract: IdentityStageReconcileEntryKind::ALL is strictly ascending under Ord matching BTreeSet iteration and maps every variant to its canonical snake-case spelling.
 /// // Arrange: IdentityStageReconcileEntryKind::ALL in reversed order.
 /// // Act: collect into a BTreeSet and project name() on every variant.
