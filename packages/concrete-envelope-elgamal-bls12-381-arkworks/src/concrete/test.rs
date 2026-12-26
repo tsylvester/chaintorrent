@@ -28,10 +28,10 @@ use crate::declaration::{
 
 use super::test_harness::{wire_healthy_entropy_deps, wire_real_hashing_deps};
 use super::{
-    ELGAMAL_BLS12_381_CONCRETE_SPAN_NAME, ELGAMAL_BLS12_381_KEYGEN_SCALAR_X_DOMAIN_TAG,
-    ELGAMAL_BLS12_381_KEYGEN_SCALAR_Y_DOMAIN_TAG, ELGAMAL_BLS12_381_PUBLIC_KEY_DIGEST_DOMAIN_TAG,
-    ELGAMAL_BLS12_381_PUBLIC_KEY_PREIMAGE_BYTES, ELGAMAL_BLS12_381_WIDE_SCALAR_BYTES,
-    ElgamalBls12_381ArkworksConcrete, ElgamalBls12_381ArkworksConcreteConstructorParams,
+    ELGAMAL_BLS12_381_KEYGEN_SCALAR_X_DOMAIN_TAG, ELGAMAL_BLS12_381_KEYGEN_SCALAR_Y_DOMAIN_TAG,
+    ELGAMAL_BLS12_381_PUBLIC_KEY_DIGEST_DOMAIN_TAG, ELGAMAL_BLS12_381_PUBLIC_KEY_PREIMAGE_BYTES,
+    ELGAMAL_BLS12_381_WIDE_SCALAR_BYTES, ElgamalBls12_381ArkworksConcrete,
+    ElgamalBls12_381ArkworksConcreteConstructorParams,
     ElgamalBls12_381ArkworksConcreteConstructorParamsOverrides,
     ElgamalBls12_381ArkworksConcreteInitError, build_elgamal_bls12_381_arkworks_concrete,
     build_elgamal_bls12_381_arkworks_concrete_constructor_params,
@@ -39,7 +39,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-// Covers: CR-04, CR-07, BRANCH-CONCRETE-INIT-VALID, BRANCH-CONCRETE-ACCESSORS-AND-DEBUG-SECRET-FREE
+// Covers: CR-04@v2, CR-07@v2, BRANCH-CONCRETE-INIT-VALID, BRANCH-CONCRETE-ACCESSORS-AND-DEBUG-SECRET-FREE
 // Contract: ElgamalBls12_381ArkworksConcrete constructs cleanly over EntropyIdentifier::Os and compatible HashingIdentifier::CtMerkle, satisfies Send + Sync + 'static, exposes declaration/member_declaration/settings/identifier accessors, and formats secret-free Debug without private capability names.
 // Arrange: healthy EntropyCallDeps and real CtMerkle HashingCallDeps alongside built ElgamalBls12_381ArkworksDeclaration.
 // Act: construct ElgamalBls12_381ArkworksConcrete via build_elgamal_bls12_381_arkworks_concrete, query accessors, and format Debug.
@@ -67,10 +67,6 @@ fn concrete_try_new_valid_accessors_and_secret_free_debug() {
     let debug_text = format!("{concrete:?}");
 
     // Assert
-    assert_eq!(
-        ELGAMAL_BLS12_381_CONCRETE_SPAN_NAME,
-        "concrete_envelope_elgamal_bls12_381_arkworks.envelope"
-    );
     assert_eq!(ELGAMAL_BLS12_381_KEYGEN_SCALAR_X_DOMAIN_TAG.len(), 49);
     assert_eq!(ELGAMAL_BLS12_381_KEYGEN_SCALAR_Y_DOMAIN_TAG.len(), 49);
     assert_eq!(ELGAMAL_BLS12_381_PUBLIC_KEY_DIGEST_DOMAIN_TAG.len(), 51);
@@ -96,7 +92,7 @@ fn concrete_try_new_valid_accessors_and_secret_free_debug() {
     assert!(!debug_text.contains("Keccak256ScalarHasher"));
 } // concrete_try_new_valid_accessors_and_secret_free_debug
 
-// Covers: CR-04, CR-07, BRANCH-CONCRETE-INIT-MISSING-ENTROPY, BRANCH-CONCRETE-INIT-ABSENT-HASHING, BRANCH-CONCRETE-INIT-BACKEND-CAPABILITY-FAILURE, BRANCH-INIT-ERROR-DISPLAY-AND-SOURCE
+// Covers: CR-04@v2, CR-07@v2, BRANCH-CONCRETE-INIT-MISSING-ENTROPY, BRANCH-CONCRETE-INIT-ABSENT-HASHING, BRANCH-CONCRETE-INIT-BACKEND-CAPABILITY-FAILURE, BRANCH-INIT-ERROR-DISPLAY-AND-SOURCE
 // Contract: try_new refuses missing EntropyIdentifier::Os, absent HashingIdentifier::CtMerkle, and backend capability init failures, formatting canonical secret-free Display text with Error::source() == None across all InitError variants.
 // Arrange: empty EntropyCallDeps, empty HashingCallDeps, and mismatched expected curve/hash-algorithm parameters for private try_init_with_expected_suite.
 // Act: invoke try_new on missing-entropy and absent-hashing params, invoke try_init_with_expected_suite with BN254 curve, and format Display and source() across all four InitError variants.
@@ -174,7 +170,7 @@ fn concrete_try_new_refuses_missing_deps_and_backend_init_failure() {
     }
 } // concrete_try_new_refuses_missing_deps_and_backend_init_failure
 
-// Covers: CR-04, BRANCH-CONCRETE-INIT-INCOMPATIBLE-HASHING-DECLARATION
+// Covers: CR-04@v2, BRANCH-CONCRETE-INIT-INCOMPATIBLE-HASHING-DECLARATION
 // Contract: try_new refuses every incompatible or under-bounded HashingMemberDeclaration registered under HashingIdentifier::CtMerkle across identifier, security tier, customization mode, byte-input role, and all four capacity ceilings.
 // Arrange: eight HashingMemberDeclaration overrides each violating exactly one compatibility or capacity requirement.
 // Act: invoke ElgamalBls12_381ArkworksConcrete::try_new for each incompatible hashing registration.

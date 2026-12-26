@@ -51,7 +51,7 @@ use super::{
     build_elgamal_bls12_381_arkworks_concrete,
 };
 
-// Covers: CR-04, CR-07, LC-08, E93, BRANCH-GENERATE-KEYS-SUCCESS
+// Covers: CR-04@v2, CR-07@v2, LC-08@v2, E93@v2, BRANCH-GENERATE-KEYS-SUCCESS@v2
 // Contract: generate_keys deterministically derives identical BLS12-381 keypairs from identical (suite, seed) across 32-byte and 64-byte DerivedKeyMaterial and EntropyDraw seeds while drawing fresh 64-byte Schnorr PoP nonces per registration and emitting CustodyProtected recipient secret keys.
 // Arrange: healthy concrete over seeded EntropyPortSubstitute and real CtMerkleHashingConcrete, plus 32-byte DerivedKeyMaterial and 64-byte EntropyDraw seeds.
 // Act: invoke generate_keys twice on the identical 32-byte seed and once on a 64-byte EntropyDraw seed.
@@ -184,7 +184,7 @@ fn generate_keys_succeeds_deterministically_with_fresh_pop_nonces() {
     assert_eq!(snapshot.emitted_draw_count, 6);
 } // generate_keys_succeeds_deterministically_with_fresh_pop_nonces
 
-// Covers: CR-04, LC-08, BRANCH-GENERATE-KEYS-REFUSE-RESUME-BY-KEY, BRANCH-GENERATE-KEYS-REFUSE-UNACCEPTED-FORM
+// Covers: CR-04@v2, LC-08@v2, BRANCH-GENERATE-KEYS-REFUSE-RESUME-BY-KEY@v2, BRANCH-GENERATE-KEYS-REFUSE-UNACCEPTED-FORM@v2
 // Contract: generate_keys refuses ResumeByKey, PairwiseDevicePairing role mismatch, ChainPq chain forms, and HolderSeed material with exact whole outer EnvelopeError ReceiptFormRefusal equality and zero inner entropy draws.
 // Arrange: healthy concrete plus ResumeByKey, PairwiseDevicePairing, ChainPq, and HolderSeed payloads.
 // Act: invoke generate_keys on all four refused payloads.
@@ -382,7 +382,7 @@ fn generate_keys_refuses_resume_by_key_and_unaccepted_forms() {
     );
 } // generate_keys_refuses_resume_by_key_and_unaccepted_forms
 
-// Covers: CR-04, CR-07, BRANCH-GENERATE-KEYS-REFUSE-INPUT-RECEIPT-OR-SEED-BOUNDS
+// Covers: CR-04@v2, CR-07@v2, BRANCH-GENERATE-KEYS-REFUSE-INPUT-RECEIPT-OR-SEED-BOUNDS@v2
 // Contract: generate_keys refuses malformed compatibility_suite, recipient_principal, and signer_key_commitment receipts with InputReceiptDecode { slot } and refuses out-of-bounds seed widths with SeedWidthOutOfBounds via downcast ElgamalBls12_381ArkworksError equality.
 // Arrange: healthy concrete plus malformed CompatibilitySuiteId, PrincipalId(EvmBytes20), HandshakeKeyCommitment(LaunchStageHandshake), and private validate_keygen_seed_bounds helper on width 16.
 // Act: invoke generate_keys on each malformed input receipt and validate_keygen_seed_bounds on length 16.

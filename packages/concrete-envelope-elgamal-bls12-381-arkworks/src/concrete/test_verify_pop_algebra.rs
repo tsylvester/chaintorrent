@@ -55,7 +55,7 @@ use super::{
     build_elgamal_bls12_381_arkworks_concrete,
 };
 
-// Covers: CR-04, LC-08, BRANCH-VERIFY-POP-REFUSE-REGISTRATION-BINDING-MISMATCH, BRANCH-VERIFY-POP-INNER-HASHING-FAILURE, BRANCH-VERIFY-POP-REFUSE-GROUP-ELEMENT-OR-IDENTITY, BRANCH-VERIFY-POP-REFUSE-INVALID-SCHNORR-OR-HASH-TO-SCALAR
+// Covers: CR-04@v2, LC-08@v2, BRANCH-VERIFY-POP-REFUSE-REGISTRATION-BINDING-MISMATCH@v2, BRANCH-VERIFY-POP-INNER-HASHING-FAILURE@v2, BRANCH-VERIFY-POP-REFUSE-GROUP-ELEMENT-OR-IDENTITY@v2, BRANCH-VERIFY-POP-REFUSE-INVALID-SCHNORR-OR-HASH-TO-SCALAR@v2
 // Contract: verify_pop refuses swapped suite/principal/signer bindings with InvalidSchnorrPop, propagates inner HashingError unchanged, refuses off-curve public-key and PoP points with MalformedGroupElement { slot }, refuses mutated Schnorr responses and digest mismatches with InvalidSchnorrPop, and maps IdentityGroupElement and ScalarHash cleanly.
 // Arrange: healthy concrete with valid verify_pop bundle, swapped suite/principal/signer values, failing-hashing concrete, off-curve public key and PoP commitment, mutated s1 and public_key_digest, and direct error-mapper calls.
 // Act: invoke verify_pop across each refusal case and invoke private verify_pop error mappers on identity and ScalarHash errors.

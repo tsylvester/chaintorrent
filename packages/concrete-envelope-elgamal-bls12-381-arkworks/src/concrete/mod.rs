@@ -273,11 +273,10 @@ mod op_keygen_and_pop;
 mod op_unwrap;
 mod op_verify_pop;
 mod op_wrap_and_unwrap;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
-mod test_contracts_and_telemetry;
+mod test_contracts;
 #[cfg(test)]
 mod test_harness;
 #[cfg(test)]
@@ -300,9 +299,7 @@ mod test_wrap_faults;
 use std::error::Error;
 use std::fmt;
 
-use envelope_port::declaration::{
-    EnvelopeIdentifier, EnvelopeMemberDeclaration, EnvelopeOperation,
-};
+use envelope_port::declaration::{EnvelopeIdentifier, EnvelopeMemberDeclaration};
 use envelope_port::port::{
     EnvelopeGenerateKeysCallFuture, EnvelopeGenerateKeysParams, EnvelopeGenerateKeysPayload,
     EnvelopeUnwrapCallFuture, EnvelopeUnwrapParams, EnvelopeUnwrapPayload,
@@ -320,22 +317,17 @@ use pairing_capability::pairing_trait::PairingCurveIdentifier;
 use pairing_protocol_capability::elgamal_envelope::{
     ElGamalEnvelopeCapability, ElGamalEnvelopeCapabilityConstructorParams,
 };
-use tracing::Instrument;
 
 use crate::declaration::ElgamalBls12_381ArkworksDeclaration;
 use crate::settings::ElgamalBls12_381ArkworksSettings;
 
 use self::acceptance_map::is_hashing_member_compatible;
-use self::telemetry::{
-    TelemetryTimer, build_concrete_span, emit_generate_keys_outcome, emit_unwrap_outcome,
-    emit_verify_pop_outcome, emit_wrap_outcome,
-};
 
 pub use self::interface::{
-    ELGAMAL_BLS12_381_CONCRETE_SPAN_NAME, ELGAMAL_BLS12_381_KEYGEN_SCALAR_X_CHILD_LABEL,
-    ELGAMAL_BLS12_381_KEYGEN_SCALAR_X_DOMAIN_TAG, ELGAMAL_BLS12_381_KEYGEN_SCALAR_Y_CHILD_LABEL,
-    ELGAMAL_BLS12_381_KEYGEN_SCALAR_Y_DOMAIN_TAG, ELGAMAL_BLS12_381_POP_NONCE_K1_CHILD_LABEL,
-    ELGAMAL_BLS12_381_POP_NONCE_K2_CHILD_LABEL, ELGAMAL_BLS12_381_PUBLIC_KEY_DIGEST_CHILD_LABEL,
+    ELGAMAL_BLS12_381_KEYGEN_SCALAR_X_CHILD_LABEL, ELGAMAL_BLS12_381_KEYGEN_SCALAR_X_DOMAIN_TAG,
+    ELGAMAL_BLS12_381_KEYGEN_SCALAR_Y_CHILD_LABEL, ELGAMAL_BLS12_381_KEYGEN_SCALAR_Y_DOMAIN_TAG,
+    ELGAMAL_BLS12_381_POP_NONCE_K1_CHILD_LABEL, ELGAMAL_BLS12_381_POP_NONCE_K2_CHILD_LABEL,
+    ELGAMAL_BLS12_381_PUBLIC_KEY_DIGEST_CHILD_LABEL,
     ELGAMAL_BLS12_381_PUBLIC_KEY_DIGEST_DOMAIN_TAG, ELGAMAL_BLS12_381_PUBLIC_KEY_PREIMAGE_BYTES,
     ELGAMAL_BLS12_381_WIDE_SCALAR_BYTES, ElgamalBls12_381ArkworksConcrete,
     ElgamalBls12_381ArkworksConcreteConstructorParams, ElgamalBls12_381ArkworksConcreteInitError,
@@ -482,19 +474,11 @@ impl IEnvelopePort for ElgamalBls12_381ArkworksConcrete {
         params: EnvelopeGenerateKeysParams,
         payload: EnvelopeGenerateKeysPayload,
     ) -> EnvelopeGenerateKeysCallFuture<'a> {
-        let span = build_concrete_span(payload.idempotency_key, EnvelopeOperation::GenerateKeys);
-        Box::pin(
-            async move {
-                let timer = TelemetryTimer::start();
-                let outcome = self
-                    .execute_generate_keys(params, payload)
-                    .await
-                    .map_err(|boxed| *boxed);
-                emit_generate_keys_outcome(timer.elapsed_micros(), &outcome);
-                outcome
-            }
-            .instrument(span),
-        )
+        Box::pin(async move {
+            self.execute_generate_keys(params, payload)
+                .await
+                .map_err(|boxed| *boxed)
+        })
     }
 
     fn verify_pop<'a>(
@@ -502,19 +486,11 @@ impl IEnvelopePort for ElgamalBls12_381ArkworksConcrete {
         params: EnvelopeVerifyPopParams,
         payload: EnvelopeVerifyPopPayload,
     ) -> EnvelopeVerifyPopCallFuture<'a> {
-        let span = build_concrete_span(payload.idempotency_key, EnvelopeOperation::VerifyPop);
-        Box::pin(
-            async move {
-                let timer = TelemetryTimer::start();
-                let outcome = self
-                    .execute_verify_pop(params, payload)
-                    .await
-                    .map_err(|boxed| *boxed);
-                emit_verify_pop_outcome(timer.elapsed_micros(), &outcome);
-                outcome
-            }
-            .instrument(span),
-        )
+        Box::pin(async move {
+            self.execute_verify_pop(params, payload)
+                .await
+                .map_err(|boxed| *boxed)
+        })
     }
 
     fn wrap<'a>(
@@ -522,19 +498,11 @@ impl IEnvelopePort for ElgamalBls12_381ArkworksConcrete {
         params: EnvelopeWrapParams,
         payload: EnvelopeWrapPayload,
     ) -> EnvelopeWrapCallFuture<'a> {
-        let span = build_concrete_span(payload.idempotency_key, EnvelopeOperation::Wrap);
-        Box::pin(
-            async move {
-                let timer = TelemetryTimer::start();
-                let outcome = self
-                    .execute_wrap(params, payload)
-                    .await
-                    .map_err(|boxed| *boxed);
-                emit_wrap_outcome(timer.elapsed_micros(), &outcome);
-                outcome
-            }
-            .instrument(span),
-        )
+        Box::pin(async move {
+            self.execute_wrap(params, payload)
+                .await
+                .map_err(|boxed| *boxed)
+        })
     }
 
     fn unwrap<'a>(
@@ -542,18 +510,10 @@ impl IEnvelopePort for ElgamalBls12_381ArkworksConcrete {
         params: EnvelopeUnwrapParams,
         payload: EnvelopeUnwrapPayload,
     ) -> EnvelopeUnwrapCallFuture<'a> {
-        let span = build_concrete_span(payload.idempotency_key, EnvelopeOperation::Unwrap);
-        Box::pin(
-            async move {
-                let timer = TelemetryTimer::start();
-                let outcome = self
-                    .execute_unwrap(params, payload)
-                    .await
-                    .map_err(|boxed| *boxed);
-                emit_unwrap_outcome(timer.elapsed_micros(), &outcome);
-                outcome
-            }
-            .instrument(span),
-        )
+        Box::pin(async move {
+            self.execute_unwrap(params, payload)
+                .await
+                .map_err(|boxed| *boxed)
+        })
     }
 }

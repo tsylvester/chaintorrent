@@ -86,7 +86,7 @@ fn wrap_for_test(
     out.wrapped_envelope
 }
 
-// Covers: CR-04, CR-07, E93, BRANCH-UNWRAP-SUCCESS, BRANCH-UNWRAP-REFUSE-RESUME-BY-KEY, BRANCH-UNWRAP-REFUSE-UNACCEPTED-FORM
+// Covers: CR-04@v2, CR-07@v2, E93@v2, BRANCH-UNWRAP-SUCCESS@v2, BRANCH-UNWRAP-REFUSE-RESUME-BY-KEY@v2, BRANCH-UNWRAP-REFUSE-UNACCEPTED-FORM@v2
 // Contract: unwrap round-trips wrapped Asset and Entitlement credentials into exact MemoryOnly CredentialProduct outputs refusing expose_for_custody without calling entropy-port, refuses ResumeByKey, and refuses unaccepted credential-form plans.
 // Arrange: healthy concrete with generated keypair, wrapped Asset and Entitlement envelopes, ResumeByKey, and disallowed C12MpCat5Asset plan.
 // Act: invoke unwrap on valid Asset and Entitlement envelopes, ResumeByKey, and C12MpCat5Asset plan.
@@ -251,7 +251,7 @@ fn unwrap_round_trips_memory_only_credentials_and_refuses_resume_and_unaccepted_
     );
 } // unwrap_round_trips_memory_only_credentials_and_refuses_resume_and_unaccepted_forms
 
-// Covers: CR-04, CR-07, BRANCH-UNWRAP-REFUSE-INPUT-RECEIPT
+// Covers: CR-04@v2, CR-07@v2, BRANCH-UNWRAP-REFUSE-INPUT-RECEIPT@v2
 // Contract: unwrap refuses malformed parameter_set_digest, recipient_public_key, and recipient_secret_key receipts with whole outer EnvelopeError and downcast ElgamalBls12_381ArkworksError InputReceiptDecode { slot } equality.
 // Arrange: healthy concrete with wrapped Asset envelope and seeded malformed receipts for each slot.
 // Act: invoke unwrap on each malformed input slot.

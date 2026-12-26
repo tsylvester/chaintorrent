@@ -46,7 +46,7 @@ use super::{
     build_elgamal_bls12_381_arkworks_concrete,
 };
 
-// Covers: CR-04, LC-08, E93, BRANCH-VERIFY-POP-SUCCESS, BRANCH-VERIFY-POP-REFUSE-RESUME-BY-KEY, BRANCH-VERIFY-POP-REFUSE-UNACCEPTED-FORM
+// Covers: CR-04@v2, LC-08@v2, E93@v2, BRANCH-VERIFY-POP-SUCCESS@v2, BRANCH-VERIFY-POP-REFUSE-RESUME-BY-KEY@v2, BRANCH-VERIFY-POP-REFUSE-UNACCEPTED-FORM@v2
 // Contract: verify_pop accepts a freshly generated Schnorr PoP without calling entropy-port, refuses ResumeByKey, and refuses unaccepted PoP statement descriptors ahead of receipt decoding.
 // Arrange: healthy concrete with generated RecipientVerifyPopInput, a ResumeByKey payload, and an unaccepted SchnorrBn254Pop statement form.
 // Act: invoke verify_pop on valid input, ResumeByKey, and wrong-algebra PoP form.
@@ -176,7 +176,7 @@ fn verify_pop_succeeds_and_refuses_resume_and_unaccepted_forms() {
     );
 } // verify_pop_succeeds_and_refuses_resume_and_unaccepted_forms
 
-// Covers: CR-04, LC-08, BRANCH-VERIFY-POP-REFUSE-INPUT-RECEIPT
+// Covers: CR-04@v2, LC-08@v2, BRANCH-VERIFY-POP-REFUSE-INPUT-RECEIPT@v2
 // Contract: verify_pop refuses malformed input receipts across compatibility_suite, recipient_principal, signer_key_commitment, and recipient_public_key with whole outer EnvelopeError and downcast ElgamalBls12_381ArkworksError InputReceiptDecode { slot } equality.
 // Arrange: healthy concrete with valid verify_pop input and seeded malformed receipts for each slot.
 // Act: invoke verify_pop on each malformed input slot.

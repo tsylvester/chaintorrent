@@ -1,4 +1,4 @@
-//! Contract-runner integration tests (`run_envelope_producer_contract` and `run_envelope_consumer_contract`) and direct `tracing` telemetry-capture tests via `telemetry_capture::capture::arm` for [`super::ElgamalBls12_381ArkworksConcrete`].
+//! Contract-runner integration tests (`run_envelope_producer_contract` and `run_envelope_consumer_contract`) for [`super::ElgamalBls12_381ArkworksConcrete`].
 
 #![allow(clippy::expect_used)]
 
@@ -21,17 +21,17 @@ use envelope_port::call::{
     run_envelope_producer_contract,
 };
 use envelope_port::declaration::{
-    EnvelopeIdentifier, EnvelopeOperation, EnvelopeStagePlanParams, MAX_KEY_GENERATION_SEED_BYTES,
+    EnvelopeIdentifier, EnvelopeStagePlanParams, MAX_KEY_GENERATION_SEED_BYTES,
     MIN_KEY_GENERATION_SEED_BYTES, RecipientGenerateKeysPlanParams, RecipientUnwrapPlanParams,
     RecipientVerifyPopPlanParams, RecipientWrapPlanParams,
 };
 use envelope_port::port::{
     EnvelopeGenerateKeysInput, EnvelopeGenerateKeysInvocation, EnvelopeGenerateKeysOutput,
     EnvelopeGenerateKeysParams, EnvelopeGenerateKeysPayload, EnvelopeGenerateKeysPlanParams,
-    EnvelopeUnwrapInput, EnvelopeUnwrapParams, EnvelopeUnwrapPayload, EnvelopeUnwrapPlanParams,
-    EnvelopeVerifyPopInput, EnvelopeWrapInput, EnvelopeWrapInvocation, EnvelopeWrapOutput,
-    EnvelopeWrapParams, EnvelopeWrapPayload, EnvelopeWrapPlanParams, IEnvelopePort,
-    RecipientGenerateKeysInput, RecipientUnwrapInput, RecipientVerifyPopInput, RecipientWrapInput,
+    EnvelopeUnwrapInput, EnvelopeVerifyPopInput, EnvelopeWrapInput, EnvelopeWrapInvocation,
+    EnvelopeWrapOutput, EnvelopeWrapParams, EnvelopeWrapPayload, EnvelopeWrapPlanParams,
+    IEnvelopePort, RecipientGenerateKeysInput, RecipientUnwrapInput, RecipientVerifyPopInput,
+    RecipientWrapInput,
 };
 use protocol_products::compatibility_suite::SuiteChainFormsIdentifier;
 use protocol_products::credential_forms::{CredentialForm, PAIRING_SCALAR_BYTES};
@@ -41,23 +41,20 @@ use protocol_products::deployment_identity::{
     build_parameter_set_digest, build_principal_id,
 };
 use protocol_products::envelope_and_pop_forms::{
-    ElGamalWrapCoinsView, EnvelopePublicKeyFormDescriptor, EnvelopeSecretKeyFormDescriptor,
-    PopStatementFormDescriptor, WrapCoinsFormDescriptor,
-    WrapCoinsProductConstructorParamsOverrides, WrapCoinsView, build_wrap_coins_product,
+    ElGamalWrapCoinsView, WrapCoinsFormDescriptor, WrapCoinsProductConstructorParamsOverrides,
+    WrapCoinsView, build_wrap_coins_product,
 };
 use protocol_products::key_commitment::{
     HandshakeKeyCommitmentConstructorParamsOverrides, HandshakeKeyCommitmentFormDescriptor,
     build_handshake_key_commitment,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use super::test_harness::{
     make_valid_bls12_381_credential, poll_future_bounded, wire_healthy_entropy_deps,
     wire_real_hashing_deps,
 };
 use super::{
-    ELGAMAL_BLS12_381_CONCRETE_SPAN_NAME, ElgamalBls12_381ArkworksConcrete,
-    ElgamalBls12_381ArkworksConcreteConstructorParamsOverrides,
+    ElgamalBls12_381ArkworksConcrete, ElgamalBls12_381ArkworksConcreteConstructorParamsOverrides,
     build_elgamal_bls12_381_arkworks_concrete,
 };
 
@@ -344,7 +341,7 @@ fn build_all_accepted_stage_fixtures(
     fixtures
 }
 
-// Covers: CR-04, CR-07, LC-08, E93
+// Covers: CR-04@v2, CR-07@v2, LC-08@v2, E93@v2
 // Contract: ElgamalBls12_381ArkworksConcrete passes both run_envelope_producer_contract and run_envelope_consumer_contract from envelope_port::call over all accepted stage plans, exact seed bounds, unaccepted descriptors, malformed wire encodings, and WrapCoinsProduct move recovery.
 // Arrange: concrete registered under EnvelopeIdentifier::ElgamalBls12_381Arkworks in EnvelopeCallDeps plus complete accepted stage fixtures covering every accepted plan and exact 32/64-byte DerivedKeyMaterial and EntropyDraw seed bounds.
 // Act: invoke run_envelope_producer_contract and run_envelope_consumer_contract with bounded generated cases per plan/slot.
@@ -411,156 +408,3 @@ fn concrete_passes_envelope_port_producer_and_consumer_contracts() {
     assert_eq!(consumer_outcome.verified_checks_count, 8);
     assert!(consumer_outcome.verified_cases_count >= 20);
 } // concrete_passes_envelope_port_producer_and_consumer_contracts
-
-// Covers: CR-04, CR-07, LC-08
-// Contract: every IEnvelopePort operation emits a secret-free ELGAMAL_BLS12_381_CONCRETE_SPAN_NAME tracing span carrying run_key, stage_id, member_id, and operation plus structured INFO (Ok) and WARN (Err) outcome events carrying duration_micros, canonical classification fields, and zero secret marker bytes.
-// Arrange: armed telemetry_capture::capture guard targeting concrete_envelope_elgamal_bls12_381_arkworks::concrete, healthy concrete, ASCII sentinel seed bytes "BLS12_381_TELEMETRY_SECRET_SEED!", and one Ok generate_keys plus one Err ResumeByKey unwrap.
-// Act: poll generate_keys (Ok) and unwrap ResumeByKey (Err) while capture is armed, then finish capture.
-// Assert: captured telemetry holds two ELGAMAL_BLS12_381_CONCRETE_SPAN_NAME spans with run_key/stage_id/member_id/operation, one INFO Ok event carrying duration_micros and output form descriptors, one WARN Err event carrying duration_micros/disposition/cause_kind/refusal_kind/unconsumed_single_use_count, and zero occurrences of the secret sentinel across all span and event fields.
-#[test]
-fn concrete_emits_secret_free_tracing_spans_and_outcome_events() {
-    // Arrange
-    let (entropy_deps, _sub) = wire_healthy_entropy_deps(502);
-    let concrete = build_elgamal_bls12_381_arkworks_concrete(
-        entropy_deps,
-        wire_real_hashing_deps(),
-        ElgamalBls12_381ArkworksConcreteConstructorParamsOverrides::default(),
-    );
-    let key = build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides::default());
-    let sentinel = "BLS12_381_TELEMETRY_SECRET_SEED!";
-    let guard = arm(ArmCaptureParams {
-        targets: vec![String::from(
-            "concrete_envelope_elgamal_bls12_381_arkworks::concrete",
-        )],
-        max_records: 64,
-    });
-
-    // Act
-    let ok_res = poll_future_bounded(concrete.generate_keys(
-        EnvelopeGenerateKeysParams {
-            plan_params: EnvelopeGenerateKeysPlanParams::RecipientDelivery(
-                RecipientGenerateKeysPlanParams {
-                    chain_forms: SuiteChainFormsIdentifier::Evm,
-                    signer_commitment_form:
-                        HandshakeKeyCommitmentFormDescriptor::LaunchStageHandshake,
-                },
-            ),
-        },
-        EnvelopeGenerateKeysPayload {
-            idempotency_key: key,
-            invocation: EnvelopeGenerateKeysInvocation::Fresh(
-                EnvelopeGenerateKeysInput::RecipientDelivery(RecipientGenerateKeysInput {
-                    key_generation_seed: build_secret_wrapper(
-                        SecretWrapperConstructorParamsOverrides {
-                            form_descriptor: Some(SecretFormDescriptor::DerivedKeyMaterial {
-                                declared_byte_length: MIN_KEY_GENERATION_SEED_BYTES,
-                            }),
-                            secret_bytes: Some(sentinel.as_bytes().to_vec()),
-                        },
-                    ),
-                    compatibility_suite: build_compatibility_suite_id(
-                        CompatibilitySuiteIdConstructorParamsOverrides::default(),
-                    ),
-                    recipient_principal: build_principal_id(
-                        PrincipalIdConstructorParamsOverrides {
-                            form_descriptor: Some(PrincipalIdFormDescriptor::EvmBytes20),
-                            ..PrincipalIdConstructorParamsOverrides::default()
-                        },
-                    ),
-                    signer_key_commitment: build_handshake_key_commitment(
-                        HandshakeKeyCommitmentConstructorParamsOverrides {
-                            form_descriptor: Some(
-                                HandshakeKeyCommitmentFormDescriptor::LaunchStageHandshake,
-                            ),
-                            ..HandshakeKeyCommitmentConstructorParamsOverrides::default()
-                        },
-                    ),
-                }),
-            ),
-        },
-    ));
-    let err_res = poll_future_bounded(concrete.unwrap(
-        EnvelopeUnwrapParams {
-            plan_params: EnvelopeUnwrapPlanParams::RecipientDelivery(RecipientUnwrapPlanParams {
-                credential_form: CredentialForm::BonehBoyenBls12_381Asset,
-            }),
-        },
-        EnvelopeUnwrapPayload {
-            idempotency_key: key,
-            invocation: envelope_port::port::EnvelopeUnwrapInvocation::ResumeByKey,
-        },
-    ));
-    let captured = guard.finish();
-
-    // Assert
-    assert!(ok_res.is_ok());
-    assert!(err_res.is_err());
-    assert_eq!(captured.spans.len(), 2);
-    assert_eq!(captured.spans[0].name, ELGAMAL_BLS12_381_CONCRETE_SPAN_NAME);
-    assert_eq!(
-        captured.spans[0].field("member_id"),
-        Some(EnvelopeIdentifier::ElgamalBls12_381Arkworks.name())
-    );
-    assert_eq!(
-        captured.spans[0].field("operation"),
-        Some(EnvelopeOperation::GenerateKeys.name())
-    );
-    assert!(captured.spans[0].field("run_key").is_some());
-    assert!(captured.spans[0].field("stage_id").is_some());
-    assert_eq!(captured.spans[1].name, ELGAMAL_BLS12_381_CONCRETE_SPAN_NAME);
-    assert_eq!(
-        captured.spans[1].field("member_id"),
-        Some(EnvelopeIdentifier::ElgamalBls12_381Arkworks.name())
-    );
-    assert_eq!(
-        captured.spans[1].field("operation"),
-        Some(EnvelopeOperation::Unwrap.name())
-    );
-    assert!(captured.spans[1].field("run_key").is_some());
-    assert!(captured.spans[1].field("stage_id").is_some());
-    assert_eq!(captured.events.len(), 2);
-    assert_eq!(captured.events[0].level, tracing::Level::INFO);
-    assert_eq!(captured.events[0].field("outcome"), Some("ok"));
-    assert!(captured.events[0].field("duration_micros").is_some());
-    assert_eq!(
-        captured.events[0].field("generated_public_key_form"),
-        Some(EnvelopePublicKeyFormDescriptor::ElGamalBls12_381Recipient.name())
-    );
-    assert_eq!(
-        captured.events[0].field("generated_secret_key_form"),
-        Some(EnvelopeSecretKeyFormDescriptor::ElGamalBls12_381Recipient.name())
-    );
-    assert_eq!(
-        captured.events[0].field("registration_pop_form"),
-        Some(PopStatementFormDescriptor::SchnorrBls12_381Pop.name())
-    );
-    assert_eq!(
-        captured.events[0].parent_span_id,
-        Some(captured.spans[0].id)
-    );
-    assert_eq!(captured.events[1].level, tracing::Level::WARN);
-    assert_eq!(captured.events[1].field("outcome"), Some("err"));
-    assert!(captured.events[1].field("duration_micros").is_some());
-    assert_eq!(
-        captured.events[1].field("disposition"),
-        Some("value_refusal")
-    );
-    assert_eq!(
-        captured.events[1].field("cause_kind"),
-        Some("family_refusal")
-    );
-    assert_eq!(
-        captured.events[1].field("refusal_kind"),
-        Some("receipt_form_refusal")
-    );
-    assert_eq!(
-        captured.events[1].field("unconsumed_single_use_count"),
-        Some("0")
-    );
-    assert_eq!(
-        captured.events[1].parent_span_id,
-        Some(captured.spans[1].id)
-    );
-    let telemetry_debug = format!("{captured:?}");
-    assert!(!telemetry_debug.contains(sentinel));
-} // concrete_emits_secret_free_tracing_spans_and_outcome_events

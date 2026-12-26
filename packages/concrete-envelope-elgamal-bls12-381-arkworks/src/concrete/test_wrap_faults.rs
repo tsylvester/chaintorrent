@@ -66,7 +66,7 @@ use super::{
     build_elgamal_bls12_381_arkworks_concrete,
 };
 
-// Covers: CR-04, CR-07, LC-08, BRANCH-WRAP-REFUSE-GROUP-OR-COIN-ALGEBRA-RECOVER-COINS, BRANCH-WRAP-REFUSE-TRIVIAL-TARGET-RECOVER-COINS, BRANCH-WRAP-INNER-HASHING-FAILURE-RECOVER-COINS, BRANCH-WRAP-OUTPUT-ENCODE-OR-COMMIT-FAILURE-RECOVER-COINS
+// Covers: CR-04@v2, CR-07@v2, LC-08@v2, BRANCH-WRAP-REFUSE-GROUP-OR-COIN-ALGEBRA-RECOVER-COINS@v2, BRANCH-WRAP-REFUSE-TRIVIAL-TARGET-RECOVER-COINS@v2, BRANCH-WRAP-INNER-HASHING-FAILURE-RECOVER-COINS@v2, BRANCH-WRAP-OUTPUT-ENCODE-OR-COMMIT-FAILURE-RECOVER-COINS@v2
 // Contract: wrap returns unconsumed WrapCoinsProduct intact with whole outer EnvelopeError and downcast ElgamalBls12_381ArkworksError equality across off-curve group elements, trivial target C2 == O, inner hashing failures, all-zero recipient_public_key_digest, and output-encode/commit failures.
 // Arrange: healthy concrete with generated keypair, off-curve public key, credential A = -pk1^rho canceling C2 to O, failing/zero hashing concretes, and direct output-encode/commit failure calls.
 // Act: invoke wrap across each fault path and recover WrapCoinsProduct by move from each EnvelopeError.

@@ -28,10 +28,6 @@ use crate::declaration::{
 };
 use crate::error::{ElgamalBls12_381ArkworksError, ElgamalBls12_381ArkworksErrorCause};
 
-/// Direct workspace `tracing` span name attached across every `IEnvelopePort` call future (`CR-04`, `CR-07`).
-pub const ELGAMAL_BLS12_381_CONCRETE_SPAN_NAME: &str =
-    "concrete_envelope_elgamal_bls12_381_arkworks.envelope";
-
 /// Domain-separated inner `hashing-port` tag deriving the `64`-byte wide `G1` recipient scalar `x` seed (`49` bytes, `CR-04`).
 pub const ELGAMAL_BLS12_381_KEYGEN_SCALAR_X_DOMAIN_TAG: &[u8] =
     b"chaintorrent.elgamal-bls12-381.keygen.scalar-x.v1";
@@ -89,7 +85,7 @@ pub struct ElgamalBls12_381ArkworksConcreteConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, CR-07, BRANCH-CONCRETE-INIT-MISSING-ENTROPY, BRANCH-INIT-ERROR-DISPLAY-AND-SOURCE
+/// // Covers: CR-04@v2, CR-07@v2, BRANCH-CONCRETE-INIT-MISSING-ENTROPY, BRANCH-INIT-ERROR-DISPLAY-AND-SOURCE
 /// // Contract: ElgamalBls12_381ArkworksConcrete::try_new refuses missing EntropyIdentifier::Os with MissingEntropy, formatting canonical member and entropy names with Error::source() == None.
 /// // Arrange: admitted ElgamalBls12_381ArkworksDeclaration alongside empty EntropyCallDeps and empty HashingCallDeps.
 /// // Act: call ElgamalBls12_381ArkworksConcrete::try_new, format Display output, and inspect Error::source().
@@ -192,7 +188,7 @@ pub type ElgamalBls12_381ArkworksConcreteTryNewReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, CR-07, LC-08, BRANCH-CONCRETE-INIT-VALID, BRANCH-CONCRETE-ACCESSORS-AND-DEBUG-SECRET-FREE, BRANCH-GENERATE-KEYS-SUCCESS, BRANCH-VERIFY-POP-SUCCESS
+/// // Covers: CR-04@v2, CR-07@v2, LC-08@v2, BRANCH-CONCRETE-INIT-VALID, BRANCH-CONCRETE-ACCESSORS-AND-DEBUG-SECRET-FREE, BRANCH-GENERATE-KEYS-SUCCESS@v2, BRANCH-VERIFY-POP-SUCCESS@v2
 /// // Contract: ElgamalBls12_381ArkworksConcrete initializes over EntropyIdentifier::Os and HashingIdentifier::CtMerkle, exposes read-only accessors and secret-free Debug, generates a BLS12-381 keypair + Schnorr PoP, and verifies the PoP cleanly.
 /// // Arrange: admitted ElgamalBls12_381ArkworksDeclaration, EntropyPortSubstitute scoped to [32, 64] B, real CtMerkleHashingConcrete, and valid Evm recipient generate_keys inputs.
 /// // Act: construct ElgamalBls12_381ArkworksConcrete::try_new, inspect accessors and Debug, poll IEnvelopePort::generate_keys, and poll IEnvelopePort::verify_pop on the emitted outputs.

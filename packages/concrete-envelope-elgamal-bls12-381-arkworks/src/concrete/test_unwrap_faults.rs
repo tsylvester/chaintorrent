@@ -65,7 +65,7 @@ use super::{
     build_elgamal_bls12_381_arkworks_concrete,
 };
 
-// Covers: CR-04, CR-07, LC-08, BRANCH-UNWRAP-REFUSE-KEYPAIR-OR-CIPHERTEXT-BINDING, BRANCH-UNWRAP-INNER-HASHING-FAILURE, BRANCH-UNWRAP-REFUSE-GROUP-ELEMENT-OR-KEY-ALGEBRA, BRANCH-UNWRAP-REFUSE-TRIVIAL-CREDENTIAL-OR-CIPHERTEXT, BRANCH-UNWRAP-OUTPUT-ENCODE-FAILURE
+// Covers: CR-04@v2, CR-07@v2, LC-08@v2, BRANCH-UNWRAP-REFUSE-KEYPAIR-OR-CIPHERTEXT-BINDING@v2, BRANCH-UNWRAP-INNER-HASHING-FAILURE@v2, BRANCH-UNWRAP-REFUSE-GROUP-ELEMENT-OR-KEY-ALGEBRA@v2, BRANCH-UNWRAP-REFUSE-TRIVIAL-CREDENTIAL-OR-CIPHERTEXT@v2, BRANCH-UNWRAP-OUTPUT-ENCODE-FAILURE@v2
 // Contract: unwrap refuses suite/recipient-digest/keypair mismatches with KeyPairMismatch, mismatched parameter_set_digest with MalformedCiphertext, propagates inner HashingError unchanged, refuses trivial recovered credential A == O with TrivialTargetElement, refuses non-canonical secret scalars with DegenerateKeyMaterial, and maps output-encode and identity-ciphertext failures cleanly.
 // Arrange: healthy concrete with two distinct keypairs, wrapped envelope, swapped secret key / suite / digest, trivial ciphertext C2 == pk1^rho, non-canonical secret key, failing hashing concrete, and direct output-encode and error-mapper checks.
 // Act: invoke unwrap across every fault path and invoke private unwrap helpers.

@@ -62,7 +62,7 @@ use super::{
     build_elgamal_bls12_381_arkworks_concrete,
 };
 
-// Covers: CR-04, CR-07, LC-08, BRANCH-GENERATE-KEYS-INNER-HASHING-FAILURE, BRANCH-GENERATE-KEYS-DEGENERATE-KEY-MATERIAL, BRANCH-GENERATE-KEYS-INNER-ENTROPY-FAILURE, BRANCH-GENERATE-KEYS-POP-PROVE-OR-HASH-TO-SCALAR-FAILURE, BRANCH-GENERATE-KEYS-OUTPUT-ENCODE-FAILURE
+// Covers: CR-04@v2, CR-07@v2, LC-08@v2, BRANCH-GENERATE-KEYS-INNER-HASHING-FAILURE@v2, BRANCH-GENERATE-KEYS-DEGENERATE-KEY-MATERIAL@v2, BRANCH-GENERATE-KEYS-INNER-ENTROPY-FAILURE@v2, BRANCH-GENERATE-KEYS-POP-PROVE-OR-HASH-TO-SCALAR-FAILURE@v2, BRANCH-GENERATE-KEYS-OUTPUT-ENCODE-FAILURE@v2
 // Contract: generate_keys preserves inner HashingError and EntropyError unchanged inside MemberSource with whole outer EnvelopeError equality, refuses degenerate key material and duplicate PoP nonces with DegenerateKeyMaterial, maps ScalarHash to HashToScalarFailed, and maps output product encoding failures to OutputProductEncode { slot }.
 // Arrange: concretes wired with failing hashing stub, colliding/zero hashing stubs, AlwaysUnavailable entropy substitute, fixed identical nonce entropy port, plus direct output-encode and prove-error mapper calls.
 // Act: invoke generate_keys across each faulted concrete and invoke private prove-error and output-encode helpers on failing inputs.

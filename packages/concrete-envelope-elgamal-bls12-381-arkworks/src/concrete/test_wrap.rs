@@ -39,7 +39,7 @@ use super::{
     build_elgamal_bls12_381_arkworks_concrete,
 };
 
-// Covers: CR-04, CR-07, E93, BRANCH-WRAP-SUCCESS-COMMIT-COINS, BRANCH-WRAP-REFUSE-RESUME-BY-KEY, BRANCH-WRAP-REFUSE-UNACCEPTED-FORM-RECOVER-COINS
+// Covers: CR-04@v2, CR-07@v2, E93@v2, BRANCH-WRAP-SUCCESS-COMMIT-COINS@v2, BRANCH-WRAP-REFUSE-RESUME-BY-KEY@v2, BRANCH-WRAP-REFUSE-UNACCEPTED-FORM-RECOVER-COINS@v2
 // Contract: wrap emits BLS12-381 Asset and Entitlement envelopes and commits single-use wrap coins under OutputEmission and Asset HolderAssistedGrantEmission without calling entropy-port, refuses ResumeByKey, and refuses disallowed commit modes (Entitlement HolderAssistedGrantEmission) while returning unconsumed WrapCoinsProduct by move.
 // Arrange: healthy concrete with generated recipient public key, valid Asset and Entitlement credentials, single-use wrap coins, ResumeByKey, and disallowed Entitlement HolderAssistedGrantEmission plan.
 // Act: invoke wrap across Asset(OutputEmission), Asset(HolderAssistedGrantEmission), Entitlement(OutputEmission), ResumeByKey, and Entitlement(HolderAssistedGrantEmission).
@@ -266,7 +266,7 @@ fn wrap_succeeds_commits_coins_and_refuses_resume_and_unaccepted_forms_recoverin
     );
 } // wrap_succeeds_commits_coins_and_refuses_resume_and_unaccepted_forms_recovering_coins
 
-// Covers: CR-04, CR-07, BRANCH-WRAP-REFUSE-INPUT-RECEIPT-RECOVER-COINS
+// Covers: CR-04@v2, CR-07@v2, BRANCH-WRAP-REFUSE-INPUT-RECEIPT-RECOVER-COINS@v2
 // Contract: wrap refuses malformed parameter_set_digest and mismatched credential/wrap-coins parameter_set_digest with whole outer EnvelopeError, downcast InputReceiptDecode { slot }, and intact single-use WrapCoinsProduct recovery.
 // Arrange: healthy concrete with generated keypair, malformed parameter_set_digest, mismatched credential digest, and mismatched wrap-coins digest.
 // Act: invoke wrap on each malformed/mismatched input case and recover WrapCoinsProduct by move.
