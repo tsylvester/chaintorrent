@@ -245,15 +245,18 @@ fn invoke_refuses_widened_permissions_and_missing_immutable_write_seal() {
             .join("entries")
             .join("acl")
             .join("ro.toml");
-        let meta = std::fs::metadata(&ro_disk).expect("ro file exists");
-        let mut perms = meta.permissions();
         #[cfg(not(unix))]
-        super::fs_perms::set_non_unix_readonly_flag(&mut perms, false);
+        let perms = {
+            let meta = std::fs::metadata(&ro_disk).expect("ro file exists");
+            let mut perms = meta.permissions();
+            super::fs_perms::set_non_unix_readonly_flag(&mut perms, false);
+            perms
+        };
         #[cfg(unix)]
-        {
+        let perms = {
             use std::os::unix::fs::PermissionsExt;
-            perms = std::fs::Permissions::from_mode(0o600);
-        }
+            std::fs::Permissions::from_mode(0o600)
+        };
         std::fs::set_permissions(&ro_disk, perms).expect("strip write seal succeeds");
 
         let make_read_payload =
@@ -368,62 +371,47 @@ fn invoke_refuses_widened_permissions_and_missing_immutable_write_seal() {
     });
 
     // Assert
-    assert_whole_os_pre_custody_error(
+    let assert_perm_refusal = |err, permission_form, violation, target, tag| {
+        assert_whole_os_pre_custody_error(
+            err,
+            ExpectedOsErrorParams {
+                holder_scope: FilesystemHolderScope::ConfigurationStore,
+                operation_kind: FilesystemOperationKind::ReadCommittedEntry,
+                disposition: FilesystemPreCustodyDisposition::ValueRefusal,
+                detail: OsFilesystemFailureDetail::PermissionPosture {
+                    permission_form,
+                    violation,
+                },
+                optional_target_path: Some(target),
+                optional_idempotency_key: Some(make_stage_key(
+                    IdempotencyScopeKind::StageExecution,
+                    tag,
+                )),
+                optional_fencing_token: None,
+                optional_recovered_inputs: None,
+            },
+        );
+    };
+    assert_perm_refusal(
         &widened_err,
-        ExpectedOsErrorParams {
-            holder_scope: FilesystemHolderScope::ConfigurationStore,
-            operation_kind: FilesystemOperationKind::ReadCommittedEntry,
-            disposition: FilesystemPreCustodyDisposition::ValueRefusal,
-            detail: OsFilesystemFailureDetail::PermissionPosture {
-                permission_form: PrincipalPermissionFormDescriptor::FileReadWrite,
-                violation: OsPermissionViolationKind::OverPermissiveAccessMode,
-            },
-            optional_target_path: Some(&rw_target),
-            optional_idempotency_key: Some(make_stage_key(
-                IdempotencyScopeKind::StageExecution,
-                32,
-            )),
-            optional_fencing_token: None,
-            optional_recovered_inputs: None,
-        },
+        PrincipalPermissionFormDescriptor::FileReadWrite,
+        OsPermissionViolationKind::OverPermissiveAccessMode,
+        &rw_target,
+        32,
     );
-    assert_whole_os_pre_custody_error(
+    assert_perm_refusal(
         &unsealed_err,
-        ExpectedOsErrorParams {
-            holder_scope: FilesystemHolderScope::ConfigurationStore,
-            operation_kind: FilesystemOperationKind::ReadCommittedEntry,
-            disposition: FilesystemPreCustodyDisposition::ValueRefusal,
-            detail: OsFilesystemFailureDetail::PermissionPosture {
-                permission_form: PrincipalPermissionFormDescriptor::ImmutableReadOnlyFile,
-                violation: OsPermissionViolationKind::ImmutableWriteSealMissing,
-            },
-            optional_target_path: Some(&ro_target),
-            optional_idempotency_key: Some(make_stage_key(
-                IdempotencyScopeKind::StageExecution,
-                33,
-            )),
-            optional_fencing_token: None,
-            optional_recovered_inputs: None,
-        },
+        PrincipalPermissionFormDescriptor::ImmutableReadOnlyFile,
+        OsPermissionViolationKind::ImmutableWriteSealMissing,
+        &ro_target,
+        33,
     );
-    assert_whole_os_pre_custody_error(
+    assert_perm_refusal(
         &ancestor_err,
-        ExpectedOsErrorParams {
-            holder_scope: FilesystemHolderScope::ConfigurationStore,
-            operation_kind: FilesystemOperationKind::ReadCommittedEntry,
-            disposition: FilesystemPreCustodyDisposition::ValueRefusal,
-            detail: OsFilesystemFailureDetail::PermissionPosture {
-                permission_form: PrincipalPermissionFormDescriptor::DirectoryExclusive,
-                violation: OsPermissionViolationKind::OverPermissiveAccessMode,
-            },
-            optional_target_path: Some(&wide_child),
-            optional_idempotency_key: Some(make_stage_key(
-                IdempotencyScopeKind::StageExecution,
-                35,
-            )),
-            optional_fencing_token: None,
-            optional_recovered_inputs: None,
-        },
+        PrincipalPermissionFormDescriptor::DirectoryExclusive,
+        OsPermissionViolationKind::OverPermissiveAccessMode,
+        &wide_child,
+        35,
     );
 } // invoke_refuses_widened_permissions_and_missing_immutable_write_seal
 

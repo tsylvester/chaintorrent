@@ -100,14 +100,17 @@ fn clear_readonly_and_remove_all(path: &Path) {
         }
         let _ = std::fs::remove_dir(path);
     } else {
-        let mut perms = meta.permissions();
         #[cfg(not(unix))]
-        super::fs_perms::set_non_unix_readonly_flag(&mut perms, false);
+        let perms = {
+            let mut perms = meta.permissions();
+            super::fs_perms::set_non_unix_readonly_flag(&mut perms, false);
+            perms
+        };
         #[cfg(unix)]
-        {
+        let perms = {
             use std::os::unix::fs::PermissionsExt;
-            perms = std::fs::Permissions::from_mode(0o600);
-        }
+            std::fs::Permissions::from_mode(0o600)
+        };
         let _ = std::fs::set_permissions(path, perms);
         let _ = std::fs::remove_file(path);
     }
