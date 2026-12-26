@@ -10,7 +10,6 @@ use idempotency_store_port::port::{
     IdempotencyStoreInput, IdempotencyStoreOutput, IdempotencyStorePayload,
     ResumeStageByKeyRequest, StageResumeDecision,
 };
-use tracing::Instrument;
 
 use crate::declaration::{
     AtomicTargetReplacementPolicy, StagingTempKeyDescriptor, StagingTempKeyParams,
@@ -21,43 +20,34 @@ use crate::port::{
     FilesystemResumeInput, FilesystemResumeInputParams,
 };
 
+use super::framing::store_output_operation;
 use super::interface::{
     FilesystemNoEffectSettlementPolicy, FilesystemReconcileContextError,
     FilesystemReconcileDirective, FilesystemReconcileError, FilesystemSettledReplayOutcome,
     FilesystemTargetProbeState, ReconcileFilesystemStageDeps, ReconcileFilesystemStageFuture,
     ReconcileFilesystemStageParams, ReconcileFilesystemStagePayload,
     ReconcileFilesystemStageReturn, ReconcileFilesystemStageSuccessReturn, ReconcileSettleContext,
-    ReconcileTimedOutcome, TargetProbeOutcome, TimedReconcileFailure, TimedReconcileSuccess,
+    TargetProbeOutcome,
 };
 use super::probe_and_cleanup::{effective_prior_staging_key, run_optional_target_probe};
-use super::settlement::{settle_converged_outcome, settle_no_effect_observed, timed_err};
-use super::telemetry_and_framing::{
-    emit_deadline_setting_event, emit_err_outcome_event, emit_lease_reclaimed_event,
-    emit_ok_outcome_event, store_output_operation,
-};
+use super::settlement::{settle_converged_outcome, settle_no_effect_observed};
 use super::validation_and_framing::validate_reconcile_inputs;
 
 async fn execute_reconcile(
     deps: &ReconcileFilesystemStageDeps,
     params: ReconcileFilesystemStageParams,
     payload: ReconcileFilesystemStagePayload,
-) -> ReconcileTimedOutcome {
+) -> ReconcileFilesystemStageReturn {
     let registered = match deps.filesystem_members.get(&params.filesystem_identifier) {
         Some(member) if member.declaration.identifier() == params.filesystem_identifier => member,
         Some(_) | None => {
-            return Err(timed_err(
-                FilesystemReconcileError::UnselectedFilesystemIdentifier {
-                    identifier: params.filesystem_identifier,
-                },
-                0_u64,
-            ));
+            return Err(FilesystemReconcileError::UnselectedFilesystemIdentifier {
+                identifier: params.filesystem_identifier,
+            });
         }
     };
 
-    let validated = match validate_reconcile_inputs(&registered.declaration, &params, &payload) {
-        Ok(v) => v,
-        Err(err) => return Err(timed_err(err, 0_u64)),
-    };
+    let validated = validate_reconcile_inputs(&registered.declaration, &params, &payload)?;
 
     let resume_slots = IdempotencyStoreOperationSlotForms::ResumeStageByKey {
         scope_kind: payload.stage_key.scope_kind(),
@@ -72,7 +62,7 @@ async fn execute_reconcile(
             expected_outcome_form: Some(payload.expected_outcome_form.clone()),
         })),
     };
-    let store_output = match call_idempotency_store(
+    let store_output = call_idempotency_store(
         &deps.idempotency_store,
         IdempotencyStoreCallParams {
             identifier: params.store_identifier,
@@ -88,24 +78,12 @@ async fn execute_reconcile(
         },
     )
     .await
-    {
-        Ok(out) => out,
-        Err(store_err) => {
-            return Err(timed_err(
-                FilesystemReconcileError::IdempotencyStore(Box::new(store_err)),
-                0_u64,
-            ));
-        }
-    };
+    .map_err(|store_err| FilesystemReconcileError::IdempotencyStore(Box::new(store_err)))?;
 
     let resumed_stage = match store_output {
         IdempotencyStoreOutput::StageResumedOrReplay(resp) => match resp.decision {
             StageResumeDecision::SettledReplay(settled_replay) => {
-                let duration_millis = settled_replay
-                    .outcome_record
-                    .settled_at_unix_millis()
-                    .saturating_sub(payload.reconcile_started_at_unix_millis);
-                let outcome = ReconcileFilesystemStageSuccessReturn::AlreadySettledReplay(
+                return Ok(ReconcileFilesystemStageSuccessReturn::AlreadySettledReplay(
                     Box::new(FilesystemSettledReplayOutcome {
                         stage_key: payload.stage_key,
                         output_form: validated.computed_output_form,
@@ -114,37 +92,19 @@ async fn execute_reconcile(
                             .retention_expires_at_unix_millis,
                         output_slot_statuses: settled_replay.output_slot_statuses,
                     }),
-                );
-                return Ok(TimedReconcileSuccess {
-                    outcome,
-                    duration_millis,
-                });
+                ));
             }
             StageResumeDecision::ReclaimedInFlight(resumed_stage) => {
-                emit_lease_reclaimed_event(
-                    params
-                        .store_plan_params
-                        .timing_policy()
-                        .lease_duration_millis(),
-                    resumed_stage.previous_lapsed_token,
-                    resumed_stage.active_fencing_token,
-                );
                 if let Some(expected_token) = payload.optional_expected_lapsed_token
                     && expected_token != resumed_stage.previous_lapsed_token
                 {
-                    let grant_duration = resumed_stage
-                        .granted_at_unix_millis
-                        .saturating_sub(payload.reconcile_started_at_unix_millis);
                     let actual_lapsed_token = resumed_stage.previous_lapsed_token;
                     drop(resumed_stage);
-                    return Err(timed_err(
-                        FilesystemReconcileError::ExecutionContext(
-                            FilesystemReconcileContextError::ExpectedLapsedTokenMismatch {
-                                expected_token,
-                                actual_lapsed_token,
-                            },
-                        ),
-                        grant_duration,
+                    return Err(FilesystemReconcileError::ExecutionContext(
+                        FilesystemReconcileContextError::ExpectedLapsedTokenMismatch {
+                            expected_token,
+                            actual_lapsed_token,
+                        },
                     ));
                 }
                 *resumed_stage
@@ -157,50 +117,33 @@ async fn execute_reconcile(
         | IdempotencyStoreOutput::SagaRunCheckpointed(_)
         | IdempotencyStoreOutput::LapsedRecordsListed(_)
         | IdempotencyStoreOutput::ExpiredRecordsPurged(_)) => {
-            return Err(timed_err(
-                FilesystemReconcileError::UnexpectedStoreOutput {
-                    expected_operation: IdempotencyStoreOperationKind::ResumeStageByKey,
-                    actual_operation: store_output_operation(&other),
-                },
-                0_u64,
-            ));
+            return Err(FilesystemReconcileError::UnexpectedStoreOutput {
+                expected_operation: IdempotencyStoreOperationKind::ResumeStageByKey,
+                actual_operation: store_output_operation(&other),
+            });
         }
     };
 
-    let grant_duration = resumed_stage
-        .granted_at_unix_millis
-        .saturating_sub(payload.reconcile_started_at_unix_millis);
     let derived_prior_staging_key =
-        match StagingTempKeyDescriptor::from_lease_grant(StagingTempKeyParams {
+        StagingTempKeyDescriptor::from_lease_grant(StagingTempKeyParams {
             idempotency_key: &payload.stage_key,
             fencing_token: resumed_stage.previous_lapsed_token,
-        }) {
-            Ok(key) => key,
-            Err(err) => {
-                return Err(timed_err(
-                    FilesystemReconcileError::Declaration(err),
-                    grant_duration,
-                ));
-            }
-        };
+        })
+        .map_err(FilesystemReconcileError::Declaration)?;
     let prior_staging_key =
         effective_prior_staging_key(&payload.directive, &derived_prior_staging_key);
 
     let TargetProbeOutcome {
         summary: target_probe,
         short_circuit_output,
-    } = match run_optional_target_probe(
+    } = run_optional_target_probe(
         registered,
         &params,
         &payload,
         &validated,
         &prior_staging_key,
     )
-    .await
-    {
-        Ok(res) => res,
-        Err(err) => return Err(timed_err(err, grant_duration)),
-    };
+    .await?;
 
     if let Some(converged_output) = short_circuit_output {
         let settle_ctx = ReconcileSettleContext {
@@ -215,7 +158,7 @@ async fn execute_reconcile(
         return settle_converged_outcome(settle_ctx, resumed_stage, converged_output).await;
     }
 
-    let resume_input = match FilesystemResumeInput::try_new(FilesystemResumeInputParams {
+    let resume_input = FilesystemResumeInput::try_new(FilesystemResumeInputParams {
         directive: payload
             .directive
             .clone()
@@ -223,15 +166,8 @@ async fn execute_reconcile(
         target_path: payload.target_path.clone(),
         principal_permission: payload.principal_permission,
         optional_merkle_root: payload.optional_merkle_root.clone(),
-    }) {
-        Ok(input) => input,
-        Err(err) => {
-            return Err(timed_err(
-                FilesystemReconcileError::FilesystemPortConstruction(err),
-                grant_duration,
-            ));
-        }
-    };
+    })
+    .map_err(FilesystemReconcileError::FilesystemPortConstruction)?;
 
     let port_result = registered
         .port
@@ -253,13 +189,10 @@ async fn execute_reconcile(
     match port_result {
         Ok(filesystem_output) => {
             if filesystem_output.output_form() != validated.computed_output_form {
-                return Err(timed_err(
-                    FilesystemReconcileError::EmittedFilesystemOutputMismatch {
-                        expected_form: Box::new(validated.computed_output_form),
-                        actual_form: Box::new(filesystem_output.output_form()),
-                    },
-                    grant_duration,
-                ));
+                return Err(FilesystemReconcileError::EmittedFilesystemOutputMismatch {
+                    expected_form: Box::new(validated.computed_output_form),
+                    actual_form: Box::new(filesystem_output.output_form()),
+                });
             }
             let settle_ctx = ReconcileSettleContext {
                 deps,
@@ -304,14 +237,10 @@ async fn execute_reconcile(
                 };
                 settle_no_effect_observed(settle_ctx, resumed_stage).await
             } else {
-                if port_error.disposition() == FilesystemDisposition::AmbiguousInFlightFailure {
-                    emit_deadline_setting_event(params.stage_plan_params.call_deadline_millis());
-                }
                 drop(resumed_stage.in_flight_custody_slots);
-                Err(timed_err(
-                    FilesystemReconcileError::FilesystemPort(Box::new(port_error)),
-                    grant_duration,
-                ))
+                Err(FilesystemReconcileError::FilesystemPort(Box::new(
+                    port_error,
+                )))
             }
         }
     }
@@ -322,7 +251,7 @@ async fn execute_reconcile(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v2, BRANCH-RECONCILE-UNSELECTED-FILESYSTEM-MEMBER@v2
+/// // Covers: XA-03@v3, BRANCH-RECONCILE-UNSELECTED-FILESYSTEM-MEMBER@v3
 /// // Contract: reconcile_filesystem_stage refuses an unselected FilesystemIdentifier ahead of store reclamation or filesystem I/O with PreReclamationRefusal.
 /// // Arrange: empty ReconcileFilesystemStageDeps plus default ConfigurationStore reconcile params and payload.
 /// // Act: invoke reconcile_filesystem_stage and poll the returned sendable future to completion.
@@ -488,37 +417,5 @@ pub fn reconcile_filesystem_stage<'a>(
     params: ReconcileFilesystemStageParams,
     payload: ReconcileFilesystemStagePayload,
 ) -> ReconcileFilesystemStageFuture<'a> {
-    let span = tracing::info_span!(
-        "filesystem_stage_reconcile",
-        run_key_scope = payload.stage_key.scope_kind().name(),
-        run_key_issued_at_unix_millis = payload.stage_key.issued_at_unix_millis(),
-        stage_namespace = params.store_plan_params.namespace().as_str(),
-        holder_scope = params.stage_plan_params.holder_scope().name(),
-        operation_kind = params.stage_plan_params.operation_kind().name(),
-        filesystem_member = params.filesystem_identifier.name(),
-        store_member = params.store_identifier.name(),
-    );
-    Box::pin(
-        async move {
-            let outcome: ReconcileFilesystemStageReturn =
-                match execute_reconcile(deps, params, payload).await {
-                    Ok(TimedReconcileSuccess {
-                        outcome,
-                        duration_millis,
-                    }) => {
-                        emit_ok_outcome_event(&outcome, duration_millis);
-                        Ok(outcome)
-                    }
-                    Err(TimedReconcileFailure {
-                        error,
-                        duration_millis,
-                    }) => {
-                        emit_err_outcome_event(&error, duration_millis);
-                        Err(error)
-                    }
-                };
-            outcome
-        }
-        .instrument(span),
-    )
+    Box::pin(execute_reconcile(deps, params, payload))
 }

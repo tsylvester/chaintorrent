@@ -313,7 +313,7 @@ fn build_non_write_fixture(read_only: bool) -> (FilesystemDeclaration, Filesyste
     (decl, plan)
 }
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-CONFORMANT@v2
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-CONFORMANT@v2
 /// Contract: at call_deadline_millis == MIN_FILESYSTEM_CALL_DEADLINE_MILLIS (1 ms), run_filesystem_consumer_contract admits post-admission operational MemberSource deadline expiries returning PreEffectFailure with exact pre-custody FilesystemRecoveredInputs move recovery (on both SingleUseWrapper mutating plans and zero-wrapper read-only plans, including when max_supported_deadline_millis == 1 ms) or AmbiguousInFlightFailure on irreversible mutating operations.
 /// Arrange: DeadlineProbePort instances emitting PreEffectMemberWithRecovery (on a SingleUseWrapper write plan, a zero-wrapper ReadCommittedEntry plan, and a 1 ms max_supported_deadline_millis declaration) and AmbiguousInFlightMember (on an irreversible AtomicTempThenRenameWrite plan) at call_deadline_millis == 1 ms.
 /// Act: execute run_filesystem_consumer_contract across all four conformant 1 ms operational deadline-expiry configurations.
@@ -401,7 +401,7 @@ fn consumer_contract_admits_operational_member_deadline_expiry_at_min_deadline()
     }
 } // consumer_contract_admits_operational_member_deadline_expiry_at_min_deadline
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OR-AT-BOUND-REJECTED@v2
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OR-AT-BOUND-REJECTED@v2
 /// Contract: at call_deadline_millis == MIN_FILESYSTEM_CALL_DEADLINE_MILLIS (1 ms), run_filesystem_consumer_contract fails closed on ValueRefusal, RefusalDetail, SettledPostEffectFailure, read-only AmbiguousInFlightFailure, dropped pre-custody recovery (on both call_filesystem and direct IFilesystemPort::invoke), and operational PreEffectFailure on upper deadlines strictly greater than 1 ms.
 /// Arrange: DeadlineProbePort instances triggering ValueRefusalMember, RefusalDetailLiveLeaseConflict, SettledPostEffectMember, read-only AmbiguousInFlightMember, DropPreEffectRecovery (on call_filesystem and on direct IFilesystemPort::invoke via skip_hits == 1), and PreEffectMemberWithRecovery at upper deadline 10_000 ms.
 /// Act: execute run_filesystem_consumer_contract across all seven fail-closed deadline probe cases.

@@ -28,7 +28,7 @@ use super::interface::{
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05@v2, PR-04@v2, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
+/// // Covers: SI-05@v3, PR-04@v3, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
 /// // Contract: run_filesystem_port_contract executes all ten FilesystemPortContractCheck checks against FilesystemSubstituteSubjectFactory and returns verified_check_count == 10.
 /// // Arrange: FilesystemSubstituteSubjectFactory wrapped in FilesystemPortContractRunnerDeps with sample_case_count == 1.
 /// // Act: invoke run_filesystem_port_contract and poll the returned sendable future.

@@ -10,7 +10,6 @@ use protocol_products::merkle_commitment::{
     MerkleCodecKind, MerkleObjectRole, MerkleRootForm, MerkleRootProductConstructorParamsOverrides,
     MerkleRootView, build_ct_merkle_512_root, build_merkle_root_product,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     AtomicTargetReplacementPolicy, AtomicWriteFormDescriptorOverrides, ContentShardingLayout,
@@ -49,11 +48,11 @@ use super::{
     build_seed_substitute_entry_anomaly_params, build_seed_substitute_entry_anomaly_payload,
 };
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-EXECUTION-CONTEXT-OR-ACCEPTANCE-REFUSAL@v2, BRANCH-INVOKE-RECEIPT-DECODE-BOUND-OR-CROSS-SLOT-REFUSAL@v2, BRANCH-INVOKE-ANOMALY-OR-ANCESTOR-KIND-REFUSAL@v2
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-INVOKE-EXECUTION-CONTEXT-OR-ACCEPTANCE-REFUSAL@v3, BRANCH-INVOKE-RECEIPT-DECODE-BOUND-OR-CROSS-SLOT-REFUSAL@v3, BRANCH-INVOKE-ANOMALY-OR-ANCESTOR-KIND-REFUSAL@v2
 /// Contract: IFilesystemPort::invoke refuses ResumeByKey on ReadOnly stages, cross-scope/acceptance mismatches, stage-ceiling and Merkle root disagreements, seeded anomalies, and file-as-directory ancestor conflicts with ValueRefusal and intact input recovery.
 /// Arrange: ConfigurationStore and PlaintextCasStore substitutes with valid and violating payloads, seeded SymbolicLinkOrReparsePoint anomaly, and a regular file blocking a child path.
 /// Act: invoke IFilesystemPort::invoke across each violation class.
-/// Assert: slot violations yield ReceiptFormRefusal, ceiling violations emit write_form.max_payload_bytes, Merkle disagreements yield ContentAddressedMerkleRootDisagreement, anomalies yield their exact member errors, and ancestor file conflicts yield EntryKindConflict.
+/// Assert: slot violations yield ReceiptFormRefusal, ceiling violations yield WritePayloadExceedsStageCeiling, Merkle disagreements yield ContentAddressedMerkleRootDisagreement, anomalies yield their exact member errors, and ancestor file conflicts yield EntryKindConflict.
 #[test]
 fn invoke_refuses_context_acceptance_receipt_bounds_anomalies_and_ancestor_conflicts() {
     // Arrange
@@ -169,10 +168,6 @@ fn invoke_refuses_context_acceptance_receipt_bounds_anomalies_and_ancestor_confl
             40
         ])),
     });
-    let ceiling_guard = arm(ArmCaptureParams {
-        targets: vec!["filesystem_port::port_substitute".to_owned()],
-        max_records: 16,
-    });
     let err_ceiling = poll_ready(sub.invoke(
         write_call_params,
         build_filesystem_port_call_payload(FilesystemPortCallPayloadOverrides {
@@ -189,7 +184,6 @@ fn invoke_refuses_context_acceptance_receipt_bounds_anomalies_and_ancestor_confl
         }),
     ))
     .expect_err("payload > write_form.max_payload_bytes refused");
-    let ceiling_telemetry = ceiling_guard.finish();
 
     let ct_root_a = build_ct_merkle_512_root(CtMerkle512RootConstructorParamsOverrides {
         bytes: Some([0x11_u8; MERKLE_ROOT_BYTE_LENGTH]),
@@ -428,12 +422,6 @@ fn invoke_refuses_context_acceptance_receipt_bounds_anomalies_and_ancestor_confl
         },
         None,
         None,
-    );
-    assert!(
-        ceiling_telemetry
-            .events
-            .iter()
-            .any(|e| e.field("setting") == Some("write_form.max_payload_bytes"))
     );
     assert_pre_custody_member_error(
         err_merkle,

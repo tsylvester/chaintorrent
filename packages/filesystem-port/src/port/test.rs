@@ -84,7 +84,7 @@ fn assert_identifier_round_trips<T>(
     }
 }
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-CLOSED-SET-ORDER
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: all eight parameterless port identifier enums order strictly by ALL and ascending wire_code starting at 1_u8, and FilesystemReceivedSlotDescriptors orders deterministically by its declared closed-set descriptor fields.
 /// Arrange: ALL slices of all eight port identifier enums and single-field variations of FilesystemReceivedSlotDescriptors across all five descriptor fields.
 /// Act: verify adjacent Ord and wire_code inequalities, reverse-inserted BTreeSet iteration order, and single-field comparisons on FilesystemReceivedSlotDescriptors.
@@ -205,7 +205,7 @@ fn closed_port_identifiers_and_received_slot_descriptors_order_canonically() {
     assert_eq!(ordered_slots, vec![base_slots, higher_merkle, higher_path]);
 } // closed_port_identifiers_and_received_slot_descriptors_order_canonically
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-PORT-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-PORT-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-PORT-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-PORT-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-PORT-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-PORT-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
 /// Contract: every closed variant of the eight port identifier enums maps to its declared snake-case name and nonzero wire code and round-trips through try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8>.
 /// Arrange: explicit variant-to-(spelling, wire_code) tables across all eight port identifier enums.
 /// Act: evaluate name, wire_code, try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> for every row.
@@ -395,7 +395,7 @@ fn closed_port_identifiers_round_trip_canonical_names_and_wire_codes() {
     );
 } // closed_port_identifiers_round_trip_canonical_names_and_wire_codes
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-PORT-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-PORT-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-PORT-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-PORT-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: unrecognized boundary names and zero or out-of-range wire codes across all eight port identifier enums fail closed with UnknownIdentifierName or UnknownWireCode carrying the exact FilesystemPortDomain.
 /// Arrange: unrecognized string "Bogus" and invalid wire codes (0_u8 and max+1) for each of the eight port identifier enums.
 /// Act: evaluate try_from_name and try_from_wire_code across all eight identifier sets.

@@ -45,7 +45,7 @@ use super::{
     build_mock_filesystem_port, run_filesystem_consumer_contract,
 };
 
-/// Covers: SI-05@v2, BRANCH-CONSUMER-CONTRACT-PRECONDITION-OR-ADMISSION-REFUSAL
+/// Covers: SI-05@v3, BRANCH-CONSUMER-CONTRACT-PRECONDITION-OR-ADMISSION-REFUSAL
 /// Contract: run_filesystem_consumer_contract rejects unregistered members, out-of-bounds sample counts, empty or oversized stage-plan sequences, and declaration-unadmitted stage plans ahead of consumer execution.
 /// Arrange: empty deps map, zero and 257 sample counts, empty and 65-item plan sequences, and an out-of-scope CustodyKeyringStore plan against a ConfigurationStore declaration.
 /// Act: invoke run_filesystem_consumer_contract across all six precondition and admission refusal cases.
@@ -170,7 +170,7 @@ fn consumer_contract_refuses_invalid_preconditions_and_unadmitted_plans() {
     );
 } // consumer_contract_refuses_invalid_preconditions_and_unadmitted_plans
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OR-AT-BOUND-REJECTED@v2, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-DESCRIPTOR-OR-OUTSIDE-BOUND-VIOLATION
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OR-AT-BOUND-REJECTED@v2, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-DESCRIPTOR-OR-OUTSIDE-BOUND-VIOLATION
 /// Contract: run_filesystem_consumer_contract surfaces AcceptedInputRejected when an accepted or at-bound input fails, UnacceptedDescriptorAdmitted when direct IFilesystemPort::invoke admits an unaccepted closed descriptor, WrongFailureDisposition when a refusal returns non-ValueRefusal, and MissingSingleUseRecovery when unconsumed wrappers are dropped.
 /// Arrange: MockFilesystemPort instances configured in PropagateSyntheticMemberFailure, AdmitUnacceptedOrOutsideBound, and DropRecoveryOrWrongDisposition (both without and with a SingleUseWrapper stage plan).
 /// Act: execute run_filesystem_consumer_contract against all four defective port configurations.
@@ -367,7 +367,7 @@ fn consumer_contract_catches_rejected_accepted_inputs_unaccepted_admissions_and_
     );
 } // consumer_contract_catches_rejected_accepted_inputs_unaccepted_admissions_and_recovery_defects
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-CONSUMER-CONTRACT-MALFORMED-PRODUCT-OR-VALUE-RECOVERY-VIOLATION, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-CONFORMANT@v2
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-CONSUMER-CONTRACT-MALFORMED-PRODUCT-OR-VALUE-RECOVERY-VIOLATION, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-CONFORMANT@v2
 /// Contract: run_filesystem_consumer_contract surfaces MalformedEncodingAdmitted when direct IFilesystemPort::invoke skips receipt-decoder or cross-slot value checks, and returns Ok(FilesystemConsumerContractSuccessReturn) when all accepted combinations, unaccepted descriptors, boundary probes, and malformed/mismatched product value refusals pass across call_filesystem and IFilesystemPort::invoke.
 /// Arrange: IdentityPartitioned + SingleUseDeploymentId ConfigurationStore stage plan and PlaintextCasStore ContentAddressedMerkle stage plan, tested against AdmitMalformedOrMismatchedValue and ConformantEcho MockFilesystemPort instances.
 /// Act: execute run_filesystem_consumer_contract against the malformed-admitting port and against conformant identity-partitioned and CAS ports.

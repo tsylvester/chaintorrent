@@ -32,7 +32,7 @@ pub struct ScopedRelativePathParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05@v2, BRANCH-RELATIVE-PATH-VALID-AND-INSPECTORS, BRANCH-RELATIVE-PATH-RESERVED-STAGING-ROOT-REFUSED
+/// // Covers: SI-05@v3, BRANCH-RELATIVE-PATH-VALID-AND-INSPECTORS, BRANCH-RELATIVE-PATH-RESERVED-STAGING-ROOT-REFUSED
 /// // Contract: ScopedRelativePath::try_new admits canonical '/'-separated relative segments and refuses leading "tmp" staging segments.
 /// // Arrange: one canonical relative path "configs/daemon.toml" and one reserved staging collision "TMP/staged.bin".
 /// // Act: validate both paths through ScopedRelativePath::try_new.
@@ -144,7 +144,7 @@ pub struct FilesystemTargetPathParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: PR-04@v2, BRANCH-TARGET-PATH-VALID-AND-PROJECTIONS
+/// // Covers: PR-04@v3, BRANCH-TARGET-PATH-VALID-AND-PROJECTIONS
 /// // Contract: FilesystemTargetPath::try_new validates PlaintextCasStore ContentAddressedMerkle paths and derives their two-level hex shard path.
 /// // Arrange: CtMerkle512_4kV1 MerkleRoot starting with [0xAB, 0xCD, ...] and PlaintextCasStore TwoPrefixLevels ContentAddressedMerkle spec.
 /// // Act: construct FilesystemTargetPath via try_new and call derive_merkle_shard_path.
@@ -326,7 +326,7 @@ pub struct FilesystemFreshInputParts {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05@v2, BRANCH-FRESH-INPUT-READ-MEMORY-ONLY-SECRET-FORM-REFUSED@v2
+/// // Covers: SI-05@v3, BRANCH-FRESH-INPUT-READ-MEMORY-ONLY-SECRET-FORM-REFUSED@v2
 /// // Contract: FilesystemFreshInput::try_new refuses ReadEntry requesting a MemoryOnly secret form while preserving passed single-use tokens unconsumed inside FilesystemFreshInputError.
 /// // Arrange: ConfigurationStore target path, PublicUnscoped SingleUseWrapper token, and ReadEntry directive requesting MemoryOnly DecryptedCredential.
 /// // Act: call FilesystemFreshInput::try_new and extract optional_recovered_inputs from the returned FilesystemFreshInputError.

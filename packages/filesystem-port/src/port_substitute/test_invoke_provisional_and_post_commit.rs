@@ -44,7 +44,7 @@ use super::{
     build_transition_filesystem_substitute_state_payload,
 };
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-FINALIZE-COMPENSATE-AND-REMOVE, BRANCH-INVOKE-OUTER-POST-COMMIT-AMBIGUOUS-OR-SETTLED-FAILURE
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-INVOKE-FINALIZE-COMPENSATE-AND-REMOVE, BRANCH-INVOKE-OUTER-POST-COMMIT-AMBIGUOUS-OR-SETTLED-FAILURE@v2
 /// Contract: ProvisionalBackupSwap writes create .bak snapshots retired by FinalizeProvisionalWrite or restored by CompensateProvisionalWrite; RemoveScopedEntry removes files and refuses non-empty directories; post-commit AmbiguousCrashAfterRenameBeforeConfirmation and SettledPostCommitSyncFailure persist state before returning their exact post-custody errors.
 /// Arrange: ConfigurationStore substitute with ProvisionalBackupSwap write, finalize, compensate, remove, and read plans.
 /// Act: write v1, overwrite with v2 (creating .bak), compensate to restore v1, overwrite with v3 and finalize .bak, test non-empty directory removal refusal, and execute writes under AmbiguousCrashAfterRenameBeforeConfirmation and SettledPostCommitSyncFailure.

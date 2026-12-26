@@ -188,7 +188,7 @@ impl IFilesystemPortContractSubjectFactory for MismatchedOrEchoSubjectFactory {
     }
 }
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-PORT-CONTRACT-INVALID-RUNNER-BOUNDS
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-PORT-CONTRACT-INVALID-RUNNER-BOUNDS
 /// Contract: run_filesystem_port_contract rejects sample_case_count outside 1..=256 and initial_unix_millis == 0 ahead of subject preparation.
 /// Arrange: FailingSubjectFactory paired with sample_case_count 0, sample_case_count 257, and initial_unix_millis 0.
 /// Act: invoke run_filesystem_port_contract for each invalid configuration.
@@ -262,7 +262,7 @@ fn port_contract_rejects_out_of_bounds_sample_count_and_zero_timestamp() {
     );
 } // port_contract_rejects_out_of_bounds_sample_count_and_zero_timestamp
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-PORT-CONTRACT-BASELINE-CALL-VIOLATION, BRANCH-PORT-CONTRACT-SUBJECT-FIXTURE-OR-COLLABORATOR-FAILURE, BRANCH-PORT-CONTRACT-PROTOCOL-CHECK-VIOLATION
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-PORT-CONTRACT-BASELINE-CALL-VIOLATION, BRANCH-PORT-CONTRACT-SUBJECT-FIXTURE-OR-COLLABORATOR-FAILURE, BRANCH-PORT-CONTRACT-PROTOCOL-CHECK-VIOLATION
 /// Contract: run_filesystem_port_contract surfaces baseline producer/consumer contract violations intact, propagates subject preparation and fixture control failures naming the active check, and detects stateful protocol/invariant violations.
 /// Arrange: defective subject factories injecting EmitMismatchedOutputForm, AdmitUnacceptedOrOutsideBound, FailingSubjectFactory, FailingFixtureAfterBaselineFactory, and stateless MismatchedOrEchoSubjectFactory.
 /// Act: execute run_filesystem_port_contract against each defective factory with sample_case_count == 1.
@@ -490,7 +490,7 @@ fn port_contract_surfaces_baseline_collaborator_and_protocol_violations() {
     );
 } // port_contract_surfaces_baseline_collaborator_and_protocol_violations
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
 /// Contract: run_filesystem_port_contract verifies all ten FilesystemPortContractCheck checks end-to-end against FilesystemSubstituteSubjectFactory without wall-clock sleeps.
 /// Arrange: valid FilesystemSubstituteSubjectFactory wrapped in FilesystemPortContractRunnerDeps with sample_case_count == 2 and initial_unix_millis == 1_700_000_000_000.
 /// Act: invoke run_filesystem_port_contract and poll the returned boxed Send future to completion.

@@ -43,7 +43,7 @@ use super::{
     build_scoped_relative_path, build_scoped_relative_path_params,
 };
 
-/// Covers: SI-05@v2, BRANCH-METADATA-ONLY-FORMAT-AND-CONFIGURATION-EQUALITY
+/// Covers: SI-05@v3, BRANCH-METADATA-ONLY-FORMAT-AND-CONFIGURATION-EQUALITY
 /// Contract: Debug and Display across FilesystemWriteContent, FilesystemWritePayload, FilesystemFreshInput, FilesystemInvocationEnvelope, FilesystemPortCallPayload, FilesystemReadContent, and FilesystemOutput emit metadata only without raw payload or secret bytes, and test-support PartialEq compares byte slices directly and secret/single-use wrappers in constant time.
 /// Arrange: public buffers containing "RAW_PUBLIC_MARKER_ALPHA" and CustodyProtectedSecret/SingleUseWrapper instances containing "RAW_SECRET_MARKER_OMEGA" across write payloads, fresh envelopes, call payloads, read contents, and outputs.
 /// Act: render Debug and Display strings on all seven types and compare matching and differing instances via PartialEq.
@@ -189,7 +189,7 @@ fn boundary_payloads_envelopes_and_outputs_format_metadata_only_and_compare_clea
     assert_eq!(output_with_secret, output_with_secret.clone());
 } // boundary_payloads_envelopes_and_outputs_format_metadata_only_and_compare_cleanly
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-PORT-ERROR-AND-FRESH-INPUT-ERROR-DIAGNOSTICS-AND-RECOVERY
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-PORT-ERROR-AND-FRESH-INPUT-ERROR-DIAGNOSTICS-AND-RECOVERY
 /// Contract: FilesystemPortError and FilesystemFreshInputError format secret-free Display diagnostics, chain Error::source accurately, attribute slot-specific errors in offending_slot, and recover unconsumed wrappers on into_recovered_inputs.
 /// Arrange: representative variants of FilesystemPortError (including Declaration and local slot/non-slot variants) and a FilesystemFreshInputError carrying recovered single-use inputs with secret marker bytes.
 /// Act: format Display, inspect Error::source and offending_slot across the error variants, and extract recovered inputs from FilesystemFreshInputError.
@@ -372,7 +372,7 @@ fn port_error_and_fresh_input_error_surface_sources_slot_attributions_and_recove
     );
 } // port_error_and_fresh_input_error_surface_sources_slot_attributions_and_recovered_inputs
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-TEST-SUPPORT-PORT-BUILDERS-AND-PROPTEST-STRATEGIES
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-TEST-SUPPORT-PORT-BUILDERS-AND-PROPTEST-STRATEGIES
 /// Contract: every build_* builder and arb_* proptest strategy in filesystem-port/port constructs valid boundary values satisfying all path, payload, fresh-input, resume-input, execution-context, and output-form invariants.
 /// Arrange: default invocations across all 21 build_* builders and deterministic seeded TestRunner sampling across all 6 arb_* proptest strategies.
 /// Act: invoke all 21 builders and sample 24 deterministic cases from arb_scoped_relative_path, arb_filesystem_target_path, arb_filesystem_write_payload, and plan-aligned fresh/resume/output strategies.

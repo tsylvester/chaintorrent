@@ -54,7 +54,7 @@ impl std::fmt::Debug for FilesystemMemberBinding<'_> {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05@v2, PR-04@v2, BRANCH-CALL-DISPATCH-AND-COMMIT-SUCCESS, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// // Covers: SI-05@v3, PR-04@v3, BRANCH-CALL-DISPATCH-AND-COMMIT-SUCCESS@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER
 /// // Contract: call_filesystem dispatches an admitted EnsureScopedDirectory stage to its bound IFilesystemPort and refuses dispatch with UnselectedIdentifier and recovered single-use wrappers when deps.members omits the requested identifier.
 /// // Arrange: an in-memory IFilesystemPort stub, PlaintextCasStore EnsureScopedDirectory FilesystemDeclaration and stage plan admitting a SingleUseWrapper, populated and empty CallFilesystemDeps maps, and Fresh payloads carrying a SingleUseWrapper.
 /// // Act: invoke call_filesystem against populated deps and against empty deps.

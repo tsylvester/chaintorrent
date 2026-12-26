@@ -25,7 +25,6 @@ use idempotency_store_port::declaration::{
     build_idempotency_store_declaration, build_outcome_output_slot_declaration,
     build_single_use_custody_slot,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     AtomicTargetReplacementPolicy, AtomicWriteFormDescriptorOverrides,
@@ -56,11 +55,11 @@ use super::{
     build_reconcile_filesystem_stage_payload, reconcile_filesystem_stage,
 };
 
-/// Covers: XA-03@v2, BRANCH-RECONCILE-RESUME-PORT-CONVERGED-AND-SETTLED@v2
-/// Contract: reconcile_filesystem_stage invokes ResumeByKey under the reclaimed fencing token, refuses mismatched emitted output forms without settling, transfers claim-once single-use custody slots into single_use_output_custody, and settles a 24-byte OutputProducts summary emitting telemetry.
+/// Covers: XA-03@v3, BRANCH-RECONCILE-RESUME-PORT-CONVERGED-AND-SETTLED@v2
+/// Contract: reconcile_filesystem_stage invokes ResumeByKey under the reclaimed fencing token, refuses mismatched emitted output forms without settling, transfers claim-once single-use custody slots into single_use_output_custody, and settles a 24-byte OutputProducts summary.
 /// Arrange: lapsed stage carrying 1 PublicSingleUseClaimOnce single-use wrapper on real IdempotencyStorePortSubstitute, plus scripted filesystem port returning PromotedStagedTempOnResume (and a second test returning a mismatched output form).
-/// Act: invoke reconcile_filesystem_stage for both the conformant and mismatched-output scenarios while telemetry capture is armed via telemetry_capture::capture::arm.
-/// Assert: conformant run returns ReconciledCommitted with 24-byte summary, 1 output_custody_confirmation, and span/outcome/lease_duration_millis events; mismatched output returns EmittedFilesystemOutputMismatch without settling.
+/// Act: invoke reconcile_filesystem_stage for both the conformant and mismatched-output scenarios.
+/// Assert: conformant run returns ReconciledCommitted with 24-byte summary and 1 output_custody_confirmation; mismatched output returns EmittedFilesystemOutputMismatch without settling.
 #[test]
 fn resume_port_converged_transfers_claim_once_custody_and_rejects_mismatched_output() {
     // Arrange
@@ -155,12 +154,7 @@ fn resume_port_converged_transfers_claim_once_custody_and_rejects_mismatched_out
         });
 
     // Act
-    let guard = arm(ArmCaptureParams {
-        targets: vec!["filesystem_port::reconcile".to_owned()],
-        max_records: 16,
-    });
     let res = poll_ready(reconcile_filesystem_stage(&deps, params, payload));
-    let tel = guard.finish();
 
     // Assert
     let ok = res.expect("ResumeByKey reconciliation succeeds");
@@ -188,17 +182,6 @@ fn resume_port_converged_transfers_claim_once_custody_and_rejects_mismatched_out
     );
     assert_eq!(fs_port.recorded_calls().len(), 1);
     assert!(fs_port.recorded_calls()[0].is_resume);
-    assert!(
-        tel.spans
-            .iter()
-            .any(|s| s.name == "filesystem_stage_reconcile")
-    );
-    assert!(tel.events.iter().any(|e| {
-        e.field("governed_setting") == Some("store_plan_params.timing_policy.lease_duration_millis")
-    }));
-    assert!(tel.events.iter().any(|e| {
-        e.field("outcome") == Some("ok") && e.field("outcome_kind") == Some("reconciled_committed")
-    }));
 
     // Mismatched emitted output form refuses without settling
     let default_form = build_idempotency_outcome_record_form(Default::default());
@@ -254,7 +237,7 @@ fn resume_port_converged_transfers_claim_once_custody_and_rejects_mismatched_out
     );
 } // resume_port_converged_transfers_claim_once_custody_and_rejects_mismatched_output
 
-/// Covers: XA-03@v2, BRANCH-RECONCILE-NO-EFFECT-OBSERVED-SETTLED
+/// Covers: XA-03@v3, BRANCH-RECONCILE-NO-EFFECT-OBSERVED-SETTLED
 /// Contract: When ResumeByKey returns ValueRefusal confirming zero committed mutation under SettleObservedNoEffectOnValueRefusal, reconcile_filesystem_stage cleans up partial staging .tmp, encodes a 16-byte data-only NoEffectObserved fact buffer, and returns SettledNoEffect carrying released_unconsumed_inputs by move.
 /// Arrange: lapsed stage holding 1 secret single-use input wrapped in NoEffectStoreWrapper, optional staging cleanup plan, and scripted filesystem port returning ValueRefusal on ResumeByKey followed by ScopedEntryRemoved { existed_prior_to_removal: true }.
 /// Act: invoke reconcile_filesystem_stage with SettleObservedNoEffectOnValueRefusal.
@@ -469,11 +452,11 @@ fn no_effect_observed_cleans_staging_encodes_16_byte_fact_and_releases_single_us
     );
 } // no_effect_observed_cleans_staging_encodes_16_byte_fact_and_releases_single_use_inputs
 
-/// Covers: XA-03@v2, BRANCH-RECONCILE-PORT-FAILURE-RETAINED-OR-ESCALATED@v2
-/// Contract: ResumeByKey port failures outside NoEffectObserved leave durable custody persisted, emit stage_plan_params.call_deadline_millis on deadline expiry, and return FilesystemPort preserving the underlying FilesystemError and its escalation classification.
+/// Covers: XA-03@v3, BRANCH-RECONCILE-PORT-FAILURE-RETAINED-OR-ESCALATED@v3
+/// Contract: ResumeByKey port failures outside NoEffectObserved leave durable custody persisted and return FilesystemPort preserving the underlying FilesystemError and its escalation classification.
 /// Arrange: lapsed stages on real IdempotencyStorePortSubstitute paired with scripted filesystem ports returning PreEffectFailure, AmbiguousInFlightFailure, and ValueRefusal under RetainInFlightForRetryOrEscalation.
-/// Act: invoke reconcile_filesystem_stage for all three dispositions while telemetry capture is armed via telemetry_capture::capture::arm.
-/// Assert: PreEffectFailure classifies as RetryableTransient, AmbiguousInFlightFailure emits call_deadline_millis and classifies as UnresolvableEscalationRequired, and ValueRefusal under RetainInFlightForRetryOrEscalation classifies as UnresolvableEscalationRequired.
+/// Act: invoke reconcile_filesystem_stage for all three dispositions.
+/// Assert: PreEffectFailure classifies as RetryableTransient, AmbiguousInFlightFailure classifies as UnresolvableEscalationRequired, and ValueRefusal under RetainInFlightForRetryOrEscalation classifies as UnresolvableEscalationRequired.
 #[test]
 fn resume_port_failures_retain_store_custody_and_classify_retry_vs_escalation() {
     // Arrange
@@ -483,22 +466,19 @@ fn resume_port_failures_retain_store_custody_and_classify_retry_vs_escalation() 
         (
             FilesystemDisposition::PreEffectFailure,
             FilesystemReconcileDisposition::RetryableTransient,
-            false,
         ),
         (
             FilesystemDisposition::AmbiguousInFlightFailure,
             FilesystemReconcileDisposition::UnresolvableEscalationRequired,
-            true,
         ),
         (
             FilesystemDisposition::ValueRefusal,
             FilesystemReconcileDisposition::UnresolvableEscalationRequired,
-            false,
         ),
     ];
 
     // Act & Assert
-    for (fs_disp, expected_reconcile_disp, expect_deadline_event) in cases {
+    for (fs_disp, expected_reconcile_disp) in cases {
         let fixture = seed_lapsed_stage_on_substitute(key, outcome_form.clone(), Vec::new(), true);
         let fs_err = build_filesystem_error(FilesystemErrorOverrides {
             disposition: Some(fs_disp),
@@ -530,16 +510,11 @@ fn resume_port_failures_retain_store_custody_and_classify_retry_vs_escalation() 
                 ..Default::default()
             });
 
-        let guard = arm(ArmCaptureParams {
-            targets: vec!["filesystem_port::reconcile".to_owned()],
-            max_records: 16,
-        });
         let res = poll_ready(reconcile_filesystem_stage(
             &deps,
             params.clone(),
             payload.clone(),
         ));
-        let tel = guard.finish();
 
         let err = res.expect_err("port failure must propagate as Err");
         assert_eq!(err, expected_err);
@@ -548,11 +523,6 @@ fn resume_port_failures_retain_store_custody_and_classify_retry_vs_escalation() 
             err.requires_operator_escalation(),
             expected_reconcile_disp.requires_operator_escalation()
         );
-        let saw_deadline_event = tel
-            .events
-            .iter()
-            .any(|e| e.field("governed_setting") == Some("stage_plan_params.call_deadline_millis"));
-        assert_eq!(saw_deadline_event, expect_deadline_event);
         let follow_up_err = poll_ready(reconcile_filesystem_stage(&deps, params, payload))
             .expect_err("durable custody must remain unsettled and live-leased after port failure");
         assert_eq!(

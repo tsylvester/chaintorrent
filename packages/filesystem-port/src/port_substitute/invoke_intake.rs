@@ -1,4 +1,4 @@
-//! [`IFilesystemPort::invoke`] entrypoint orchestrating direct `tracing` span instrumentation, outer-edge states, intake validation, and virtual-tree operation dispatch for [`super::FilesystemPortSubstitute`].
+//! [`IFilesystemPort::invoke`] entrypoint orchestrating outer-edge states, intake validation, and virtual-tree operation dispatch for [`super::FilesystemPortSubstitute`].
 
 use crate::acceptance::{
     AcceptFilesystemStageDeps, AcceptFilesystemStageParams, accept_filesystem_stage,
@@ -19,15 +19,13 @@ use super::invoke_ops::{
     execute_compensate_provisional, execute_finalize_provisional, execute_remove_scoped_entry,
 };
 use super::invoke_validation::{
-    apply_post_commit_state, emit_refusal_setting_events, make_post_custody_member_err,
-    make_pre_custody_member_err, make_slot_refusal_err, project_acceptance_payload,
-    touches_staging_info, validate_receipts_and_bounds,
+    apply_post_commit_state, make_post_custody_member_err, make_pre_custody_member_err,
+    make_slot_refusal_err, project_acceptance_payload, touches_staging_info,
+    validate_receipts_and_bounds,
 };
 use super::invoke_write_and_resume::execute_resume_atomic_write;
 use super::invoke_write_fresh::execute_fresh_atomic_write;
-use super::virtual_tree::{
-    build_stage_error_context_infallible, check_anomalies_and_ancestors, emit_setting_event,
-};
+use super::virtual_tree::{build_stage_error_context_infallible, check_anomalies_and_ancestors};
 
 impl IFilesystemPort for FilesystemPortSubstitute {
     fn invoke<'a>(
@@ -48,25 +46,12 @@ impl FilesystemPortSubstitute {
     ) -> InternalInvokeReturn {
         let holder_scope = self.declaration.holder_scope();
         let operation_kind = params.plan_params.operation_kind();
-        let run_key_scope = payload.idempotency_key.scope_kind().name();
-        let run_key_issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis();
 
         let mut guard = self
             .shared_host
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let active_state = guard.active_state;
-
-        let span = tracing::info_span!(
-            "filesystem_substitute_invoke",
-            run_key_scope = run_key_scope,
-            run_key_issued_at_unix_millis = run_key_issued_at_unix_millis,
-            holder_scope = holder_scope.name(),
-            operation_kind = operation_kind.name(),
-            member_identifier = self.declaration.identifier().name(),
-            substitute_state = active_state.name(),
-        );
-        let _entered = span.enter();
 
         let stage_context = build_stage_error_context_infallible(
             holder_scope,
@@ -118,11 +103,6 @@ impl FilesystemPortSubstitute {
             }
             FilesystemSubstituteState::DeadlineElapsedBeforeEffect => {
                 let deadline_millis = params.plan_params.call_deadline_millis();
-                emit_setting_event(
-                    "plan_params.call_deadline_millis",
-                    deadline_millis,
-                    deadline_millis,
-                );
                 drop(guard);
                 return Err(make_pre_custody_member_err(
                     stage_context,
@@ -224,7 +204,6 @@ impl FilesystemPortSubstitute {
         ) {
             Ok(form) => form,
             Err(refusal) => {
-                emit_refusal_setting_events(&refusal);
                 drop(guard);
                 return match refusal.offending_slot() {
                     Some(expected_slot) => Err(make_slot_refusal_err(

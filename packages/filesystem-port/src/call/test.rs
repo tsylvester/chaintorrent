@@ -56,7 +56,7 @@ pub(super) fn poll_ready<T>(mut future: Pin<Box<dyn Future<Output = T> + Send + 
     ready_value.expect("in-memory filesystem call future is ready")
 }
 
-/// Covers: SI-05@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: SI-05@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER
 /// Contract: when deps.members omits the requested FilesystemIdentifier, call_filesystem refuses dispatch before receipt decode or port invocation with PreEffectFailure, UnselectedIdentifier, optional_member_identifier None, and unconsumed single-use and custody-secret wrappers recovered by move.
 /// Arrange: CustodyKeyringStore stage plan carrying CustodyProtectedSecret and SingleUseWrapper, empty CallFilesystemDeps map, and Fresh call payload.
 /// Act: invoke call_filesystem against the empty CallFilesystemDeps map.
@@ -202,7 +202,7 @@ fn call_filesystem_refuses_unselected_identifier_and_recovers_wrappers() {
     );
 } // call_filesystem_refuses_unselected_identifier_and_recovers_wrappers
 
-/// Covers: SI-05@v2, BRANCH-CALL-READ-ONLY-RESUME-BY-KEY-REFUSED
+/// Covers: SI-05@v3, BRANCH-CALL-READ-ONLY-RESUME-BY-KEY-REFUSED
 /// Contract: when a read-only stage plan receives a ResumeByKey envelope, call_filesystem refuses ahead of execution-context checks with ValueRefusal, MemberSource(ReadOnlyStageDisallowsKeyResume), and None recovered inputs.
 /// Arrange: ReadCommittedEntry stage plan (ReadOnly effect), registered MockFilesystemPort, and ResumeByKey invocation payload.
 /// Act: invoke call_filesystem with the read-only stage plan and ResumeByKey payload.
@@ -268,7 +268,7 @@ fn call_filesystem_refuses_resume_by_key_on_read_only_stage() {
     assert!(actual_error.into_recovered_inputs().is_none());
 } // call_filesystem_refuses_resume_by_key_on_read_only_stage
 
-/// Covers: SI-05@v2, BRANCH-CALL-EXECUTION-CONTEXT-INVALID
+/// Covers: SI-05@v3, BRANCH-CALL-EXECUTION-CONTEXT-INVALID
 /// Contract: when payload.validate_execution_context rejects a SagaRun idempotency key or missing fencing token, call_filesystem returns ValueRefusal preserving FilesystemPortError unchanged and recovering unconsumed single-use inputs.
 /// Arrange: default ConfigurationStore write stage plan, registered MockFilesystemPort, SagaRun StageIdempotencyKey, and Fresh payload carrying a SingleUseWrapper.
 /// Act: invoke call_filesystem with the SagaRun payload.

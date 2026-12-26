@@ -51,7 +51,7 @@ use super::{
     build_transition_filesystem_substitute_state_payload,
 };
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-SETUP-INVALID-INTEGRITY-KEY-FORM, BRANCH-SETUP-ALL-ZERO-INTEGRITY-KEY, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-SETUP-INVALID-INTEGRITY-KEY-FORM, BRANCH-SETUP-ALL-ZERO-INTEGRITY-KEY, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY
 /// Contract: FilesystemPortSubstitute::try_new and FilesystemSubstituteSubjectFactory::try_new reject non-WrappingKey or wrong-width or all-zero integrity keys and admit valid 32-byte non-zero keys, while from_subject_factory constructs an isolated substitute infallibly.
 /// Arrange: wrong-form (HolderSeed 32B), wrong-width (WrappingKey 16B), all-zero (WrappingKey 32B), and valid non-zero (WrappingKey 32B) keys.
 /// Act: call try_new on both FilesystemPortSubstitute and FilesystemSubstituteSubjectFactory plus FilesystemPortSubstitute::from_subject_factory.
@@ -194,7 +194,7 @@ fn setup_and_from_subject_factory_enforce_integrity_key_invariants() {
     );
 } // setup_and_from_subject_factory_enforce_integrity_key_invariants
 
-/// Covers: SI-05@v2, BRANCH-DERIVE-SAME-SCOPE-HANDLE-SCOPE-CHANGE-REFUSED, BRANCH-DERIVE-SAME-SCOPE-HANDLE-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-ANOMALY-SEED-OR-CLEAR-SCOPE-MISMATCH-REFUSED, BRANCH-ANOMALY-SEED-AND-CLEAR-SUCCESS, BRANCH-INSPECT-SNAPSHOT
+/// Covers: SI-05@v3, BRANCH-DERIVE-SAME-SCOPE-HANDLE-SCOPE-CHANGE-REFUSED, BRANCH-DERIVE-SAME-SCOPE-HANDLE-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-ANOMALY-SEED-OR-CLEAR-SCOPE-MISMATCH-REFUSED, BRANCH-ANOMALY-SEED-AND-CLEAR-SUCCESS, BRANCH-INSPECT-SNAPSHOT
 /// Contract: derive_same_scope_handle shares the virtual backing store for same-scope declarations while refusing cross-scope changes, transition_service_state updates active_state across shared handles, seed/clear anomalies enforce scope confinement, and inspect_snapshot projects counts accurately.
 /// Arrange: ConfigurationStore substitute, a same-scope narrowed declaration, a cross-scope CustodyKeyringStore declaration, and target paths in both scopes.
 /// Act: test cross-scope and same-scope handle derivation, state transition, cross-scope and same-scope anomaly seeding/clearing, and snapshot inspection.
@@ -381,7 +381,7 @@ fn control_methods_enforce_same_scope_confinement_and_share_virtual_store() {
     assert_eq!(snap_after_clear.seeded_anomaly_count, 0);
 } // control_methods_enforce_same_scope_confinement_and_share_virtual_store
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-FACTORY-PREPARE-CONTRACT-SUBJECT, BRANCH-FACTORY-INSPECT-HOST-ENVIRONMENT
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-FACTORY-PREPARE-CONTRACT-SUBJECT, BRANCH-FACTORY-INSPECT-HOST-ENVIRONMENT
 /// Contract: FilesystemSubstituteSubjectFactory partitions virtual host stores by host_environment_id and inspect_host_environment reports existence and initialized holder-scope counts.
 /// Arrange: valid FilesystemSubstituteSubjectFactory plus ConfigurationStore and PlaintextCasStore declarations.
 /// Act: inspect host 42 before preparation, prepare two scopes in host 42 and one in host 99, then inspect hosts 42, 99, and 777.

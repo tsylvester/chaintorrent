@@ -41,7 +41,7 @@ use super::{
     build_transition_filesystem_substitute_state_payload,
 };
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-ATOMIC-WRITE-FRESH-CRASH-DURING-OR-AFTER-STAGING, BRANCH-INVOKE-ATOMIC-WRITE-RESUME-BY-KEY
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-INVOKE-ATOMIC-WRITE-FRESH-CRASH-DURING-OR-AFTER-STAGING, BRANCH-INVOKE-ATOMIC-WRITE-RESUME-BY-KEY
 /// Contract: CrashAfterStagingBeforeRename writes complete promotable .tmp promoted on ResumeByKey; CrashAfterPartialStagingWrite writes partial corrupted .tmp refused on ResumeByKey; missing .tmp converges when committed target matches or refuses when both are absent.
 /// Arrange: ConfigurationStore substitute transitioning across CrashAfterStagingBeforeRename, CrashAfterPartialStagingWrite, and Healthy.
 /// Act: execute Fresh writes under both crash states, then ResumeByKey for complete .tmp, partial .tmp, already-committed target, and absent target.

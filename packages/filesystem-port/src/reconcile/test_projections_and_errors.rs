@@ -57,7 +57,7 @@ impl IFilesystemPort for OpaqueSecretSentinelPort {
     }
 }
 
-/// Covers: XA-03@v2, BRANCH-DIRECTIVE-OPERATION-AND-RESUME-PROJECTION
+/// Covers: XA-03@v3, BRANCH-DIRECTIVE-OPERATION-AND-RESUME-PROJECTION
 /// Contract: FilesystemReconcileDirective projects all five mutating variants onto exact FilesystemOperationKind and FilesystemResumeOperationDirective values, selecting optional_override_staging_key when Some and derived_prior_staging_key when None.
 /// Arrange: all five FilesystemReconcileDirective variants (including AtomicWrite with None and Some override staging key) plus distinct derived and override StagingTempKeyDescriptors.
 /// Act: invoke operation_kind() and into_resume_directive() on every variant.
@@ -154,7 +154,7 @@ fn directive_projects_all_five_operations_and_staging_key_selection() {
     }
 } // directive_projects_all_five_operations_and_staging_key_selection
 
-/// Covers: XA-03@v2, BRANCH-SUCCESS-RETURN-OUTCOME-AND-PROBE-PROJECTIONS, BRANCH-REGISTERED-MEMBER-AND-OUTCOME-METADATA-ONLY-DEBUG
+/// Covers: XA-03@v3, BRANCH-SUCCESS-RETURN-OUTCOME-AND-PROBE-PROJECTIONS, BRANCH-REGISTERED-MEMBER-AND-OUTCOME-METADATA-ONLY-DEBUG
 /// Contract: ReconcileFilesystemStageSuccessReturn projects outcome_kind, stage_key, and target_probe_state across all three arms, and Debug/Display on registered members and outcome types emit metadata and form descriptors only without leaking private adapter sentinels or raw secret bytes.
 /// Arrange: an OpaqueSecretSentinelPort registered member plus AlreadySettledReplay, ReconciledCommitted (ObservedPresent), and SettledNoEffect (ObservedAbsent carrying a raw secret sentinel inside released_unconsumed_inputs) outcomes.
 /// Act: project outcome_kind, stage_key, and target_probe_state and format Debug and Display across all four types.
@@ -270,7 +270,7 @@ fn success_projections_and_metadata_only_formatting_never_leak_secrets() {
     }
 } // success_projections_and_metadata_only_formatting_never_leak_secrets
 
-/// Covers: XA-03@v2, BRANCH-TEST-SUPPORT-RECONCILE-BUILDERS-AND-FUNCTION-MOCK
+/// Covers: XA-03@v3, BRANCH-TEST-SUPPORT-RECONCILE-BUILDERS-AND-FUNCTION-MOCK
 /// Contract: All eight test-support struct builders construct valid default and overridden values, and mock_reconcile_filesystem_stage matches ReconcileFilesystemStageFn returning AlreadySettledReplay aligned with params and payload.
 /// Arrange: default and overridden builder inputs plus ReconcileFilesystemStageFn pointer to mock_reconcile_filesystem_stage.
 /// Act: invoke every build_* builder and poll mock_reconcile_filesystem_stage.

@@ -1,4 +1,4 @@
-//! Virtual filesystem path projection, ancestor and anomaly validation, `KMAC256` content-integrity digests, zeroization scrubbing, infallible stage-context construction, and direct `tracing` telemetry helpers for [`super`].
+//! Virtual filesystem path projection, ancestor and anomaly validation, `KMAC256` content-integrity digests, zeroization scrubbing, and infallible stage-context construction for [`super`].
 
 use std::collections::BTreeMap;
 
@@ -19,9 +19,9 @@ use crate::declaration::{
     PrincipalPermissionFormDescriptor,
 };
 use crate::error::{
-    FilesystemError, FilesystemIdentityHolderScope, FilesystemMutatingOperationKind,
-    FilesystemStageErrorContext, FilesystemStageErrorContextNewParams,
-    FilesystemStageOperationContext, FilesystemStageScopeContext, FilesystemUnindexedHolderScope,
+    FilesystemIdentityHolderScope, FilesystemMutatingOperationKind, FilesystemStageErrorContext,
+    FilesystemStageErrorContextNewParams, FilesystemStageOperationContext,
+    FilesystemStageScopeContext, FilesystemUnindexedHolderScope,
 };
 use crate::port::{
     FilesystemEntryKind, FilesystemTargetPath, FilesystemTargetPathSpec, StagingArtifactRole,
@@ -454,39 +454,4 @@ pub(super) fn build_stage_error_context_infallible(
         operation,
         optional_member_identifier,
     })
-}
-
-pub(super) fn emit_setting_event(setting: &'static str, actual_value: u64, declared_limit: u64) {
-    tracing::warn!(
-        setting = setting,
-        actual_value = actual_value,
-        declared_limit = declared_limit,
-        "filesystem substitute setting threshold reached"
-    );
-}
-
-pub(super) fn emit_error_outcome_event(error: &FilesystemError) {
-    let refusal_kind_name = error.refusal_kind().map_or("none", |k| k.name());
-    tracing::warn!(
-        outcome = "err",
-        duration_millis = 0_u64,
-        disposition = error.disposition().name(),
-        cause_kind = error.cause_kind().name(),
-        refusal_kind = refusal_kind_name,
-        has_recovered_inputs = error.has_recovered_inputs(),
-        "filesystem substitute invocation failed"
-    );
-}
-
-pub(super) fn emit_ok_outcome_event(
-    operation_kind: FilesystemOperationKind,
-    applied_permission: PrincipalPermissionFormDescriptor,
-) {
-    tracing::info!(
-        outcome = "ok",
-        duration_millis = 0_u64,
-        operation_kind = operation_kind.name(),
-        applied_permission = applied_permission.name(),
-        "filesystem substitute invocation succeeded"
-    );
 }

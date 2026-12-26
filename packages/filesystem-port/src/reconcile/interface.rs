@@ -67,7 +67,7 @@ pub type ReconcileFilesystemStageFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v2, BRANCH-REGISTERED-MEMBER-AND-OUTCOME-METADATA-ONLY-DEBUG
+/// // Covers: XA-03@v3, BRANCH-REGISTERED-MEMBER-AND-OUTCOME-METADATA-ONLY-DEBUG
 /// // Contract: FilesystemReconcileRegisteredMember formats declaration metadata alone via Debug without requiring Debug on dyn IFilesystemPort or leaking private adapter state.
 /// // Arrange: a non-Debug IFilesystemPort implementer holding a private sentinel string paired with a FilesystemDeclaration.
 /// // Act: wrap both in FilesystemReconcileRegisteredMember and format via std::fmt::Debug.
@@ -186,7 +186,7 @@ pub struct ReconcileFilesystemStageParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v2, BRANCH-DIRECTIVE-OPERATION-AND-RESUME-PROJECTION
+/// // Covers: XA-03@v3, BRANCH-DIRECTIVE-OPERATION-AND-RESUME-PROJECTION
 /// // Contract: FilesystemReconcileDirective maps each mutating variant to its FilesystemOperationKind and projects AtomicWrite onto either optional_override_staging_key or derived_prior_staging_key.
 /// // Arrange: one AtomicWrite directive without override key and one with an explicit override key, plus two distinct StagingTempKeyDescriptors.
 /// // Act: query operation_kind() and convert both directives via into_resume_directive.
@@ -416,21 +416,6 @@ pub(super) type ProbeOutcomeReturn = Result<TargetProbeOutcome, FilesystemReconc
 
 /// Internal two-arm return alias for optional superseded `.tmp` staging cleanup.
 pub(super) type CleanupOutcomeReturn = Result<bool, FilesystemReconcileError>;
-
-/// Timed success outcome produced by internal reconciliation helpers ahead of telemetry emission.
-pub(super) struct TimedReconcileSuccess {
-    pub(super) outcome: ReconcileFilesystemStageSuccessReturn,
-    pub(super) duration_millis: u64,
-}
-
-/// Timed failure outcome produced by internal reconciliation helpers ahead of telemetry emission.
-pub(super) struct TimedReconcileFailure {
-    pub(super) error: FilesystemReconcileError,
-    pub(super) duration_millis: u64,
-}
-
-/// Internal two-arm timed reconciliation outcome alias.
-pub(super) type ReconcileTimedOutcome = Result<TimedReconcileSuccess, TimedReconcileFailure>;
 
 /// Validated pre-reclamation stage finality, output forms, and expected single output slot.
 pub(super) struct ValidatedReconcilePlan {

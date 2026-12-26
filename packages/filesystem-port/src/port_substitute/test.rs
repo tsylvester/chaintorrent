@@ -114,7 +114,7 @@ fn assert_source_equals<E: Error + Debug + PartialEq + 'static>(err: &dyn Error,
     );
 }
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-SUBSTITUTE-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-SUBSTITUTE-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-STAGING-OBSERVATION-KIND-PROJECTION
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-SUBSTITUTE-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-SUBSTITUTE-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-STAGING-OBSERVATION-KIND-PROJECTION
 /// Contract: all six closed identifier enums round-trip canonical snake-case names and nonzero wire codes, refuse unknown names and zero/out-of-range wire codes with typed domain attribution, and ContractStagingArtifactObservation::kind projects Absent vs Present.
 /// Arrange: ALL slices for all six closed identifiers, unknown names, zero and out-of-range wire codes, and both ContractStagingArtifactObservation variants.
 /// Act: evaluate name(), wire_code(), try_from_name, try_from_wire_code, TryFrom<&str>, TryFrom<u8>, and ContractStagingArtifactObservation::kind.
@@ -222,7 +222,7 @@ fn closed_identifiers_round_trip_refuse_unknowns_and_project_observation_kind() 
     assert_eq!(obs_present.kind(), ContractStagingPresenceKind::Present);
 } // closed_identifiers_round_trip_refuse_unknowns_and_project_observation_kind
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-CLOSED-SET-ORDER
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: all six closed identifier enums, ContractStagingArtifactObservation, and all declared ordered parameter, payload, transition, and report structs order deterministically under Ord and BTreeSet.
 /// Arrange: reversed ALL slices, both ContractStagingArtifactObservation variants, and pairs of ordered structs.
 /// Act: sort closed sets via BTreeSet and compare ordered struct pairs with Ord::cmp.
@@ -420,7 +420,7 @@ fn closed_sets_and_ordered_records_preserve_canonical_ord() {
     assert_strict_pair::<FilesystemPortContractReport>(report_a, report_b);
 } // closed_sets_and_ordered_records_preserve_canonical_ord
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-SUBSTITUTE-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-VIOLATION-AND-ERROR-SOURCE-DELEGATION
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-SUBSTITUTE-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-VIOLATION-AND-ERROR-SOURCE-DELEGATION
 /// Contract: Debug and Display on substitute, factory, subject, runner deps, and error types omit raw secret bytes while Error::source delegates intact on collaborator violations and returns None on local errors.
 /// Arrange: substitute and factory carrying a 32-byte ASCII secret sentinel, prepared subject, runner deps, and all local and collaborator error variants.
 /// Act: format Debug and Display across every type and query std::error::Error::source() on each error enum.

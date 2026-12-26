@@ -29,7 +29,7 @@ pub(super) type InternalReconcileIdentifierAdmissionReturn<T> =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v2, BRANCH-RECONCILE-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-03@v3, BRANCH-RECONCILE-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-CLOSED-SET-ORDER
 /// // Contract: FilesystemReconcileDomain::ALL ascends strictly in Ord and wire_code order and every variant round-trips canonical name and wire code.
 /// // Arrange: FilesystemReconcileDomain::ALL slice.
 /// // Act: collect variants into a BTreeSet and round-trip each variant through try_from_name and try_from_wire_code.
@@ -105,7 +105,7 @@ pub type FilesystemReconcileOutcomeKindReconcileAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v2, BRANCH-RECONCILE-DISPOSITION-ESCALATION-FLAG
+/// // Covers: XA-03@v3, BRANCH-RECONCILE-DISPOSITION-ESCALATION-FLAG
 /// // Contract: FilesystemReconcileDisposition::requires_operator_escalation returns true solely for UnresolvableEscalationRequired and false for all other variants.
 /// // Arrange: all four closed FilesystemReconcileDisposition variants.
 /// // Act: evaluate requires_operator_escalation on each variant.

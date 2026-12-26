@@ -54,7 +54,7 @@ fn sample_consumer_fresh_batch(
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05@v2, PR-04@v2, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-CONFORMANT@v2
+/// // Covers: SI-05@v3, PR-04@v3, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-CONFORMANT@v2
 /// // Contract: run_filesystem_consumer_contract verifies accepted inputs, unaccepted closed descriptor refusals, boundary probes (including MIN_FILESYSTEM_CALL_DEADLINE_MILLIS admission), and single-use recovery across call_filesystem and direct IFilesystemPort::invoke.
 /// // Arrange: default ConfigurationStore FilesystemDeclaration, ConformantEcho MockFilesystemPort, and EnsureScopedDirectory stage plan at sample_case_count == 2.
 /// // Act: invoke run_filesystem_consumer_contract and poll the returned sendable future.

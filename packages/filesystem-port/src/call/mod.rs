@@ -264,5 +264,3 @@ mod test_receipts_and_post_invoke;
 mod test_single_use_and_merkle;
 #[cfg(test)]
 mod test_support_builders;
-#[cfg(test)]
-mod test_telemetry;

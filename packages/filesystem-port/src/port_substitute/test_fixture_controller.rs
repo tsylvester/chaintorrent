@@ -49,7 +49,7 @@ use super::{
     build_seed_contract_staging_artifact_payload,
 };
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-FIXTURE-SEED-STAGING-INVALID-POSTURE-OR-BYTES, BRANCH-FIXTURE-SEED-AND-INSPECT-STAGING-ARTIFACT, BRANCH-FIXTURE-CORRUPT-TARGET-SCOPE-OR-MISSING-REFUSAL, BRANCH-FIXTURE-CORRUPT-TARGET-APPLIED
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-FIXTURE-SEED-STAGING-INVALID-POSTURE-OR-BYTES, BRANCH-FIXTURE-SEED-AND-INSPECT-STAGING-ARTIFACT, BRANCH-FIXTURE-CORRUPT-TARGET-SCOPE-OR-MISSING-REFUSAL, BRANCH-FIXTURE-CORRUPT-TARGET-APPLIED
 /// Contract: IFilesystemPortContractFixtureController refuses invalid staging permissions, disallowed custody secrets, MemoryOnly secrets (preserving unconsumed SecretWrapper recovery), and cross-scope/missing/staging/directory corruptions while applying valid staging seeds, inspections, byte truncations, and permission widenings.
 /// Arrange: ConfigurationStore substitute with one committed regular file and one committed directory plus a CustodyKeyringStore substitute for custody secret checks.
 /// Act: exercise invalid and valid seed_staging_artifact, inspect_staging_artifact, and corrupt_target_or_permission calls.

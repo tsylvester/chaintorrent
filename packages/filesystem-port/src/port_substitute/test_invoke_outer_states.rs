@@ -1,4 +1,4 @@
-//! Unit tests for outer-edge pre-effect service states, single-use move recovery, and setting-named telemetry on [`super::FilesystemPortSubstitute`].
+//! Unit tests for outer-edge pre-effect service states and single-use move recovery on [`super::FilesystemPortSubstitute`].
 
 use std::collections::BTreeSet;
 
@@ -9,7 +9,6 @@ use boundary_wrappers::single_use_wrapper::{
     PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial,
     SingleUseWrapperConstructorParamsOverrides, build_single_use_wrapper,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     AtomicTargetReplacementPolicy, AtomicWriteFormDescriptorOverrides,
@@ -44,13 +43,13 @@ use super::{
     build_transition_filesystem_substitute_state_payload,
 };
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-OUTER-PRE-EFFECT-IO-UNAVAILABLE@v2, BRANCH-INVOKE-OUTER-PRE-EFFECT-PRINCIPAL-DENIED@v2, BRANCH-INVOKE-OUTER-DEADLINE-ELAPSED-BEFORE-EFFECT@v2
-/// Contract: outer-edge pre-effect states (PreEffectIoUnavailable, PreEffectPrincipalAccessDenied, DeadlineElapsedBeforeEffect) refuse invocation without mutating state, recover all single-use and custody-secret wrappers by move, and emit span and setting-named telemetry.
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-INVOKE-OUTER-PRE-EFFECT-IO-UNAVAILABLE@v3, BRANCH-INVOKE-OUTER-PRE-EFFECT-PRINCIPAL-DENIED@v3, BRANCH-INVOKE-OUTER-DEADLINE-ELAPSED-BEFORE-EFFECT@v3
+/// Contract: outer-edge pre-effect states (PreEffectIoUnavailable, PreEffectPrincipalAccessDenied, DeadlineElapsedBeforeEffect) refuse invocation without mutating state and recover all single-use and custody-secret wrappers by move.
 /// Arrange: ConfigurationStore substitute with a single-use AtomicWrite plan transitioned through PreEffectIoUnavailable, PreEffectPrincipalAccessDenied, and DeadlineElapsedBeforeEffect.
-/// Act: invoke IFilesystemPort::invoke in each outer-edge state, arming telemetry capture via telemetry_capture::capture::arm on DeadlineElapsedBeforeEffect.
-/// Assert: each state returns its exact disposition and downcastable member error with intact recovered SingleUseWrapper, and DeadlineElapsedBeforeEffect emits span "filesystem_substitute_invoke" plus "plan_params.call_deadline_millis".
+/// Act: invoke IFilesystemPort::invoke in each outer-edge state.
+/// Assert: each state returns its exact disposition and downcastable member error with intact recovered SingleUseWrapper.
 #[test]
-fn outer_pre_effect_states_refuse_recover_inputs_and_emit_telemetry() {
+fn outer_pre_effect_states_refuse_and_recover_inputs() {
     // Arrange
     let su_form = SingleUseFormDescriptor::PublicUnscoped {
         material_kind: PublicSingleUseMaterialKind::SignedIntent,
@@ -198,10 +197,6 @@ fn outer_pre_effect_states_refuse_recover_inputs_and_emit_telemetry() {
             TransitionFilesystemSubstituteStatePayloadOverrides,
         ),
     );
-    let guard = arm(ArmCaptureParams {
-        targets: vec!["filesystem_port::port_substitute".to_owned()],
-        max_records: 16,
-    });
     let err_deadline = poll_ready(sub.invoke(
         call_params,
         build_filesystem_port_call_payload(FilesystemPortCallPayloadOverrides {
@@ -219,7 +214,6 @@ fn outer_pre_effect_states_refuse_recover_inputs_and_emit_telemetry() {
         }),
     ))
     .expect_err("DeadlineElapsedBeforeEffect refuses call");
-    let telemetry = guard.finish();
 
     // Assert
     let expected_ctx = FilesystemStageErrorContext::new(FilesystemStageErrorContextNewParams {
@@ -308,14 +302,4 @@ fn outer_pre_effect_states_refuse_recover_inputs_and_emit_telemetry() {
             },
         )),
     );
-    assert!(telemetry.spans.iter().any(|s| {
-        s.name == "filesystem_substitute_invoke"
-            && s.field("substitute_state") == Some("deadline_elapsed_before_effect")
-    }));
-    assert!(
-        telemetry
-            .events
-            .iter()
-            .any(|e| e.field("setting") == Some("plan_params.call_deadline_millis"))
-    );
-} // outer_pre_effect_states_refuse_recover_inputs_and_emit_telemetry
+} // outer_pre_effect_states_refuse_and_recover_inputs

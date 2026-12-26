@@ -28,7 +28,7 @@ use super::{
     mock_run_filesystem_producer_contract,
 };
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-TEST-SUPPORT-MOCK-PORT-BUILDERS-AND-FUNCTION-MOCKS
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-TEST-SUPPORT-MOCK-PORT-BUILDERS-AND-FUNCTION-MOCKS
 /// Contract: all build_* builders construct valid default and override-customized call and contract fixtures, MockFilesystemPort exposes its accessors and executes across all six MockFilesystemPortMode variants without touching OS state, and mock_call_filesystem, mock_run_filesystem_producer_contract, and mock_run_filesystem_consumer_contract satisfy CallFilesystemFn, RunFilesystemProducerContractFn, and RunFilesystemConsumerContractFn with zero extra parameters.
 /// Arrange: default and override invocations across all 10 builders, MockFilesystemPort instances across MockFilesystemPortMode::ALL, and function-pointer assignments for all 3 function mocks.
 /// Act: inspect built values, format FilesystemMemberBinding Debug output, invoke MockFilesystemPort, and poll all three function mocks.

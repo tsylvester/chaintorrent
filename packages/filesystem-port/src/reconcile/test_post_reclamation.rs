@@ -13,7 +13,6 @@ use protocol_products::merkle_commitment::{
     MerkleRootProductConstructorParamsOverrides, MerkleRootView, build_merkle_root,
     build_merkle_root_product,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     AtomicTargetReplacementPolicy, AtomicWriteFormDescriptorOverrides, ContentShardingLayout,
@@ -68,11 +67,11 @@ pub(super) fn build_staging_cleanup_plan(
     })
 }
 
-/// Covers: XA-03@v2, BRANCH-RECONCILE-TARGET-PROBE-ERROR-OR-CONFLICT@v2
-/// Contract: Pre-resume ReadCommittedEntry probe errors propagate as TargetProbePort (emitting call_deadline_millis on AmbiguousInFlightFailure) and irreconcilable committed target states fail closed with TargetStateConflict without settling store custody.
+/// Covers: XA-03@v3, BRANCH-RECONCILE-TARGET-PROBE-ERROR-OR-CONFLICT@v3
+/// Contract: Pre-resume ReadCommittedEntry probe errors propagate as TargetProbePort and irreconcilable committed target states fail closed with TargetStateConflict without settling store custody.
 /// Arrange: lapsed stages on real IdempotencyStorePortSubstitute with probe plans configured to return PreEffectFailure, AmbiguousInFlightFailure, and a conflicting committed RegularFile byte length.
 /// Act: invoke reconcile_filesystem_stage across all three scenarios.
-/// Assert: PreEffectFailure classifies as RetryableTransient, AmbiguousInFlightFailure classifies as UnresolvableEscalationRequired and emits stage_plan_params.call_deadline_millis, and conflicting committed file returns TargetStateConflict without settling the store.
+/// Assert: PreEffectFailure classifies as RetryableTransient, AmbiguousInFlightFailure classifies as UnresolvableEscalationRequired, and conflicting committed file returns TargetStateConflict without settling the store.
 #[test]
 fn target_probe_errors_and_conflicts_fail_closed_preserving_custody() {
     // Arrange
@@ -193,16 +192,11 @@ fn target_probe_errors_and_conflicts_fail_closed_preserving_custody() {
         params0,
         payload1.clone(),
     ));
-    let guard1 = arm(ArmCaptureParams {
-        targets: vec!["filesystem_port::reconcile".to_owned()],
-        max_records: 16,
-    });
     let res1 = poll_ready(reconcile_filesystem_stage(
         &deps1,
         params1,
         payload1.clone(),
     ));
-    let tel1 = guard1.finish();
     let res2 = poll_ready(reconcile_filesystem_stage(
         &deps2,
         params2.clone(),
@@ -224,11 +218,6 @@ fn target_probe_errors_and_conflicts_fail_closed_preserving_custody() {
         err1.reconcile_disposition(),
         FilesystemReconcileDisposition::UnresolvableEscalationRequired
     );
-    assert!(
-        tel1.events
-            .iter()
-            .any(|e| e.field("governed_setting") == Some("stage_plan_params.call_deadline_millis"))
-    );
     assert_eq!(
         res2,
         Err(FilesystemReconcileError::TargetStateConflict {
@@ -247,7 +236,7 @@ fn target_probe_errors_and_conflicts_fail_closed_preserving_custody() {
     assert_eq!(port2.recorded_calls().len(), 1);
 } // target_probe_errors_and_conflicts_fail_closed_preserving_custody
 
-/// Covers: XA-03@v2, BRANCH-RECONCILE-TARGET-PROBE-CONVERGED-SHORT-CIRCUIT
+/// Covers: XA-03@v3, BRANCH-RECONCILE-TARGET-PROBE-CONVERGED-SHORT-CIRCUIT
 /// Contract: When pre-resume ReadCommittedEntry proves CreateOrIdempotentMatch AtomicWrite (Merkle-verified PlaintextCasStore) already converged on disk, reconcile_filesystem_stage short-circuits without ResumeByKey, cleans up superseded staging .tmp, and settles an 88-byte Merkle-framed OutputProducts record.
 /// Arrange: PlaintextCasStore CtMerkle512_4kV1 lapsed stage on real IdempotencyStorePortSubstitute with probe returning matching RegularFile + MerkleRootProduct and cleanup returning ScopedEntryRemoved { existed_prior_to_removal: true }.
 /// Act: invoke reconcile_filesystem_stage.

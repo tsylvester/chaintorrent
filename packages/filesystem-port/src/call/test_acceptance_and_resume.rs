@@ -43,7 +43,7 @@ use super::{
     call_filesystem,
 };
 
-/// Covers: PR-04@v2, BRANCH-CALL-RESUME-ATOMIC-WRITE-DESCRIPTOR-MISMATCH
+/// Covers: PR-04@v3, BRANCH-CALL-RESUME-ATOMIC-WRITE-DESCRIPTOR-MISMATCH
 /// Contract: when ResumeByKey carries AtomicWrite disagreeing in replacement_policy or settled_output_custody with expected_input_forms.atomic_write_form(), call_filesystem returns ValueRefusal with ReceiptFormRefusal { expected_slot: AtomicWritePayload }.
 /// Arrange: ProvisionalBackupSwap write stage plan, registered AdmitUnacceptedOrOutsideBound MockFilesystemPort, and ResumeByKey payload declaring CreateOrIdempotentMatch.
 /// Act: invoke call_filesystem with the disagreeing ResumeByKey AtomicWrite directive.
@@ -106,7 +106,7 @@ fn call_filesystem_refuses_resume_atomic_write_descriptor_mismatch() {
     assert!(actual_error.into_recovered_inputs().is_none());
 } // call_filesystem_refuses_resume_atomic_write_descriptor_mismatch
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-CALL-ACCEPTANCE-SLOT-FORM-REFUSAL
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-CALL-ACCEPTANCE-SLOT-FORM-REFUSAL
 /// Contract: when accept_filesystem_stage rejects a slot-attributable descriptor mismatch, call_filesystem returns ValueRefusal with ReceiptFormRefusal naming composition_refusal.offending_slot() and recovers all unconsumed wrappers.
 /// Arrange: ConfigurationStore write stage plan expecting FileReadWrite, registered AdmitUnacceptedOrOutsideBound MockFilesystemPort, and Fresh payload presenting ImmutableReadOnlyFile alongside a SingleUseWrapper.
 /// Act: invoke call_filesystem with the mismatched PrincipalPermissionFormDescriptor payload.
@@ -224,7 +224,7 @@ fn call_filesystem_projects_slot_attributable_acceptance_refusal_and_recovers_wr
     );
 } // call_filesystem_projects_slot_attributable_acceptance_refusal_and_recovers_wrappers
 
-/// Covers: SI-05@v2, BRANCH-CALL-ACCEPTANCE-STAGE-WIDE-REFUSAL
+/// Covers: SI-05@v3, BRANCH-CALL-ACCEPTANCE-STAGE-WIDE-REFUSAL
 /// Contract: when accept_filesystem_stage returns a stage-wide FilesystemCompositionRefusal with offending_slot() None, call_filesystem returns ValueRefusal boxing FilesystemCompositionRefusal unchanged and recovering unconsumed wrappers.
 /// Arrange: CustodyKeyringStore member declaration, AdmitUnacceptedOrOutsideBound MockFilesystemPort, ConfigurationStore stage plan, and Fresh payload carrying a SingleUseWrapper.
 /// Act: invoke call_filesystem across the out-of-scope stage plan.

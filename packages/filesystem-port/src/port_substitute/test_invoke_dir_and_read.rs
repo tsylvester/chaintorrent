@@ -45,7 +45,7 @@ use super::{
     build_filesystem_port_substitute,
 };
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-ENSURE-SCOPED-DIRECTORY, BRANCH-INVOKE-READ-COMMITTED-ENTRY
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-INVOKE-ENSURE-SCOPED-DIRECTORY, BRANCH-INVOKE-READ-COMMITTED-ENTRY@v2
 /// Contract: EnsureScopedDirectory creates and idempotently confirms directories (plus {holder_root}/tmp/ on RootDirectory) while refusing regular-file collisions; ReadCommittedEntry enforces absent policy, directory vs regular-file reads, KMAC256 corruption detection, and CustodyProtectedSecret isolation.
 /// Arrange: CustodyKeyringStore substitute supporting RootDirectory, NamedRelativeEntry directories, and CustodyProtectedSecret files.
 /// Act: ensure root+staging directory twice, probe absent under ReportAbsent and RefuseWhenMissing, write and read CustodyProtectedSecret file under None/wrong/matching secret forms, and corrupt file bytes to trigger KMAC256 refusal.

@@ -31,7 +31,7 @@ use super::{
     build_filesystem_write_payload_params, build_scoped_relative_path,
 };
 
-/// Covers: SI-05@v2, BRANCH-FRESH-INPUT-READ-MEMORY-ONLY-SECRET-FORM-REFUSED@v2, BRANCH-FRESH-INPUT-VALID-AND-RECOVERY-EXTRACTION@v2
+/// Covers: SI-05@v3, BRANCH-FRESH-INPUT-READ-MEMORY-ONLY-SECRET-FORM-REFUSED@v2, BRANCH-FRESH-INPUT-VALID-AND-RECOVERY-EXTRACTION@v2
 /// Contract: FilesystemFreshInput::try_new refuses ReadEntry requesting MemoryOnly secret forms while preserving unconsumed tokens and secrets via FilesystemRecoveredInputs::from_stage_inputs (or None when absent), and admits valid inputs supporting slot projection, into_parts, and into_recovered_inputs across every recovery combination.
 /// Arrange: one MemoryOnly ReadEntry carrying both a SingleUseDeploymentId and a CustodyProtectedSecret write payload, one wrapper-free MemoryOnly ReadEntry, one wrapper-free valid fresh input, one SingleUseWrapper-plus-secret valid fresh input, and one CustodySecret-only valid fresh input.
 /// Act: evaluate try_new on both refused ReadEntry cases and inspect accessors, into_parts, and into_recovered_inputs on the valid fresh inputs.
@@ -200,7 +200,7 @@ fn fresh_input_refuses_memory_only_read_and_recovers_wrappers_across_error_and_v
     );
 } // fresh_input_refuses_memory_only_read_and_recovers_wrappers_across_error_and_valid_paths
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-FRESH-INPUT-VALIDATE-RECEIVED-SLOTS-MISMATCH, BRANCH-FRESH-INPUT-VALIDATE-RECEIVED-SLOTS-ADMITTED
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-FRESH-INPUT-VALIDATE-RECEIVED-SLOTS-MISMATCH, BRANCH-FRESH-INPUT-VALIDATE-RECEIVED-SLOTS-ADMITTED
 /// Contract: FilesystemFreshInput::validate_received_slot_forms rejects persistence-form mismatches and cross-slot declaration violations with slot attribution, and admits cross-slot-consistent fresh inputs.
 /// Arrange: one fresh input with a PublicOrAtRestCiphertext write_form carrying CustodyProtectedSecret content, one fresh input with RootDirectory paired with FileReadWrite permission, and one valid ConfigurationStore AtomicWrite fresh input.
 /// Act: evaluate validate_received_slot_forms on all three fresh inputs.
@@ -284,7 +284,7 @@ fn fresh_input_validates_received_slot_forms_and_attributes_offending_slots() {
     );
 } // fresh_input_validates_received_slot_forms_and_attributes_offending_slots
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-RESUME-INPUT-EXPECTED-BYTES-EXCEED-MAXIMUM, BRANCH-RESUME-INPUT-CONTENT-ADDRESSED-MISSING-MERKLE-ROOT, BRANCH-RESUME-INPUT-VALID-AND-ENVELOPE-PROJECTIONS
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-RESUME-INPUT-EXPECTED-BYTES-EXCEED-MAXIMUM, BRANCH-RESUME-INPUT-CONTENT-ADDRESSED-MISSING-MERKLE-ROOT, BRANCH-RESUME-INPUT-VALID-AND-ENVELOPE-PROJECTIONS
 /// Contract: FilesystemResumeInput::try_new refuses expected byte lengths above MAX_ATOMIC_WRITE_PAYLOAD_BYTES and content-addressed AtomicWrite resumptions missing MerkleRootProduct, while FilesystemInvocationEnvelope projects Fresh and ResumeByKey metadata and single-use recovery.
 /// Arrange: an AtomicWrite resume exceeding MAX_ATOMIC_WRITE_PAYLOAD_BYTES, PlaintextCasStore and CiphertextStore AtomicWrite resumes with optional_merkle_root = None, a valid CAS AtomicWrite resume with MerkleRootProduct, and a Fresh envelope carrying a SingleUseWrapper.
 /// Act: evaluate FilesystemResumeInput::try_new on the invalid and valid cases and inspect FilesystemInvocationEnvelope projections and into_recovered_inputs.

@@ -29,7 +29,7 @@ pub const MAX_FILESYSTEM_CONTRACT_STAGE_PLANS: usize = 64;
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05@v2, BRANCH-CLOSED-SET-ORDER-AND-IDENTIFIERS
+/// // Covers: SI-05@v3, BRANCH-CLOSED-SET-ORDER-AND-IDENTIFIERS
 /// // Contract: FilesystemContractCheckKind and MockFilesystemPortMode order strictly in ascending ALL and nonzero wire_code order with distinct snake-case names.
 /// // Arrange: FilesystemContractCheckKind::ALL and MockFilesystemPortMode::ALL slices.
 /// // Act: collect both slices into BTreeSet and inspect adjacent Ord, wire_code(), and name() projections.

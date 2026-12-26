@@ -9,7 +9,7 @@ use protocol_products::merkle_commitment::{
     DecodeMerkleRootParams, MerkleRoot, MerkleRootNarrowing, MerkleRootProduct, MerkleRootView,
 };
 
-use crate::acceptance::{AcceptFilesystemStagePayload, FilesystemCompositionRefusal};
+use crate::acceptance::AcceptFilesystemStagePayload;
 use crate::declaration::{
     FilesystemHolderScope, FilesystemOperationKind, FilesystemOutputFormDescriptor,
     FilesystemStagePlanParams, PayloadPersistenceClass,
@@ -27,24 +27,6 @@ use crate::port::{
 };
 
 use super::interface::{FilesystemCallValidationError, StageContextInputs};
-
-const HEX_LOWER: [u8; 16] = *b"0123456789abcdef";
-
-pub(super) fn encode_hex_slice(bytes: &[u8]) -> String {
-    let cap = bytes.len().saturating_mul(2);
-    let mut out = String::with_capacity(cap);
-    for &byte in bytes {
-        let hi = usize::from(byte >> 4_u8);
-        let lo = usize::from(byte & 0x0F_u8);
-        if let Some(&hi_ch) = HEX_LOWER.get(hi) {
-            out.push(char::from(hi_ch));
-        }
-        if let Some(&lo_ch) = HEX_LOWER.get(lo) {
-            out.push(char::from(lo_ch));
-        }
-    }
-    out
-}
 
 const fn try_narrow_mutating_operation(
     op: FilesystemOperationKind,
@@ -319,64 +301,7 @@ pub(super) fn audit_emitted_output(
     None
 }
 
-pub(super) fn record_composition_ceiling_warning(
-    span: &tracing::Span,
-    composition_refusal: &FilesystemCompositionRefusal,
-) {
-    match composition_refusal {
-        FilesystemCompositionRefusal::IoBytesExceedMemberCeiling {
-            requested_max_io_bytes,
-            member_max_supported_io_bytes,
-        } => {
-            span.in_scope(|| {
-                tracing::warn!(
-                    governed_setting = "max_supported_io_bytes",
-                    requested_max_io_bytes,
-                    member_max_supported_io_bytes,
-                );
-            });
-        }
-        FilesystemCompositionRefusal::DeadlineExceedsMemberCeiling {
-            requested_deadline_millis,
-            member_max_supported_deadline_millis,
-        } => {
-            span.in_scope(|| {
-                tracing::warn!(
-                    governed_setting = "max_supported_deadline_millis",
-                    requested_deadline_millis,
-                    member_max_supported_deadline_millis,
-                );
-            });
-        }
-        FilesystemCompositionRefusal::HolderScopeMismatch { .. }
-        | FilesystemCompositionRefusal::OperationNotAdmitted { .. }
-        | FilesystemCompositionRefusal::IncompatiblePathFormForOperation { .. }
-        | FilesystemCompositionRefusal::DirectoryOperationRequiresDirectoryPermission { .. }
-        | FilesystemCompositionRefusal::PathFormNotAdmitted { .. }
-        | FilesystemCompositionRefusal::PermissionFormNotAdmitted { .. }
-        | FilesystemCompositionRefusal::AtomicWriteFormNotAdmitted { .. }
-        | FilesystemCompositionRefusal::SingleUseFormNotAdmitted { .. }
-        | FilesystemCompositionRefusal::FinalityNotAdmitted { .. }
-        | FilesystemCompositionRefusal::NestedCompensableFinalityOnSagaLeg { .. }
-        | FilesystemCompositionRefusal::CrashRepetitionNotAdmitted { .. }
-        | FilesystemCompositionRefusal::Declaration(_)
-        | FilesystemCompositionRefusal::TargetPathFormMismatch { .. }
-        | FilesystemCompositionRefusal::PrincipalIdFormMismatch { .. }
-        | FilesystemCompositionRefusal::DeploymentIdFormMismatch { .. }
-        | FilesystemCompositionRefusal::PrincipalPermissionFormMismatch { .. }
-        | FilesystemCompositionRefusal::MemoryOnlySecretPersistence { .. }
-        | FilesystemCompositionRefusal::AtomicWriteFormMismatch { .. }
-        | FilesystemCompositionRefusal::SecretPayloadFormMismatch { .. }
-        | FilesystemCompositionRefusal::SingleUseFormMismatch { .. }
-        | FilesystemCompositionRefusal::SingleUseDeploymentFormDisagreement { .. }
-        | FilesystemCompositionRefusal::MerkleRootFormMismatch { .. }
-        | FilesystemCompositionRefusal::InvalidExecutionScopeForOperation { .. }
-        | FilesystemCompositionRefusal::StagingTempScopeMismatch { .. } => {}
-    }
-}
-
 pub(super) fn validate_pre_dispatch_receipts(
-    span: &tracing::Span,
     plan_params: &FilesystemStagePlanParams,
     payload: &FilesystemPortCallPayload,
 ) -> Option<BoxedFilesystemMemberError> {
@@ -419,19 +344,6 @@ pub(super) fn validate_pre_dispatch_receipts(
                 if !write_payload.is_within_declared_max_bytes()
                     || actual_bytes > stage_max_io_bytes
                 {
-                    let governed_setting = if !write_payload.is_within_declared_max_bytes() {
-                        "max_payload_bytes"
-                    } else {
-                        "max_io_bytes"
-                    };
-                    span.in_scope(|| {
-                        tracing::warn!(
-                            governed_setting,
-                            actual_bytes,
-                            declared_write_max_bytes,
-                            stage_max_io_bytes,
-                        );
-                    });
                     return Some(Box::new(
                         FilesystemCallValidationError::WritePayloadBytesExceedStageCeiling {
                             actual_bytes,
@@ -454,19 +366,6 @@ pub(super) fn validate_pre_dispatch_receipts(
                 let stage_max_io_bytes = plan_params.max_io_bytes();
                 if expected_bytes > declared_write_max_bytes || expected_bytes > stage_max_io_bytes
                 {
-                    let governed_setting = if expected_bytes > declared_write_max_bytes {
-                        "max_payload_bytes"
-                    } else {
-                        "max_io_bytes"
-                    };
-                    span.in_scope(|| {
-                        tracing::warn!(
-                            governed_setting,
-                            expected_bytes,
-                            declared_write_max_bytes,
-                            stage_max_io_bytes,
-                        );
-                    });
                     return Some(Box::new(
                         FilesystemCallValidationError::ResumeExpectedBytesExceedStageCeiling {
                             expected_bytes,

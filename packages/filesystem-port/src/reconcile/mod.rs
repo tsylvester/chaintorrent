@@ -176,13 +176,13 @@
 mod diagnostics_and_errors;
 mod dispatch;
 mod error_impls;
+mod framing;
 mod identifiers;
 mod interface;
 mod interface_error;
 mod interface_identifiers;
 mod probe_and_cleanup;
 mod settlement;
-mod telemetry_and_framing;
 mod validation_and_framing;
 
 #[cfg(any(test, feature = "test-support"))]

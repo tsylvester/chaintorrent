@@ -8,7 +8,6 @@ use crate::declaration::{
     AtomicTargetReplacementPolicy, FilesystemOutputFormDescriptor, FilesystemStagePlanParams,
     PayloadPersistenceClass, StagingTempKeyDescriptor,
 };
-use crate::error::FilesystemDisposition;
 use crate::port::{
     FilesystemAtomicWriteOutcome, FilesystemAtomicWriteOutcomeParams,
     FilesystemAtomicWriteSettlement, FilesystemEntryKind, FilesystemFreshInput,
@@ -19,14 +18,12 @@ use crate::port::{
     FilesystemTargetPathSpec, ProvisionalBackupOutcome, StagingArtifactRole,
 };
 
+use super::framing::extract_merkle_root;
 use super::interface::{
     CleanupOutcomeReturn, FilesystemReconcileDirective, FilesystemReconcileError,
     FilesystemReconcileRegisteredMember, FilesystemTargetProbeState, FilesystemTargetProbeSummary,
     ProbeOutcomeReturn, ReconcileFilesystemStageParams, ReconcileFilesystemStagePayload,
     TargetProbeOutcome, ValidatedReconcilePlan,
-};
-use super::telemetry_and_framing::{
-    emit_deadline_setting_event, emit_max_io_bytes_setting_event, extract_merkle_root,
 };
 
 pub(super) fn effective_prior_staging_key(
@@ -119,12 +116,7 @@ pub(super) async fn run_optional_target_probe(
             },
         )
         .await
-        .map_err(|probe_err| {
-            if probe_err.disposition() == FilesystemDisposition::AmbiguousInFlightFailure {
-                emit_deadline_setting_event(probe_plan.call_deadline_millis());
-            }
-            FilesystemReconcileError::TargetProbePort(Box::new(probe_err))
-        })?;
+        .map_err(|probe_err| FilesystemReconcileError::TargetProbePort(Box::new(probe_err)))?;
 
     if probe_output.output_form() != probe_output_form {
         return Err(FilesystemReconcileError::EmittedFilesystemOutputMismatch {
@@ -211,10 +203,6 @@ pub(super) async fn run_optional_target_probe(
                     ..
                 } => {
                     if entry.byte_length() > params.stage_plan_params.max_io_bytes() {
-                        emit_max_io_bytes_setting_event(
-                            entry.byte_length(),
-                            params.stage_plan_params.max_io_bytes(),
-                        );
                         return Err(FilesystemReconcileError::TargetStateConflict {
                             holder_scope: params.stage_plan_params.holder_scope(),
                             operation_kind: params.stage_plan_params.operation_kind(),
@@ -357,9 +345,6 @@ pub(super) async fn run_optional_staging_cleanup(
         )
         .await
         .map_err(|cleanup_err| {
-            if cleanup_err.disposition() == FilesystemDisposition::AmbiguousInFlightFailure {
-                emit_deadline_setting_event(cleanup_plan.call_deadline_millis());
-            }
             FilesystemReconcileError::SupersededStagingCleanupPort(Box::new(cleanup_err))
         })?;
 

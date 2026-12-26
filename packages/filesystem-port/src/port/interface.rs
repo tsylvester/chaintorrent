@@ -245,7 +245,7 @@ pub type SharedFilesystemPortRef<'a> = &'a dyn IFilesystemPort;
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05@v2, PR-04@v2, BRANCH-PAYLOAD-CONTEXT-VALID-READ-OR-MUTATION-STAGING-KEY, BRANCH-FILESYSTEM-OUTPUT-VALID
+/// // Covers: SI-05@v3, PR-04@v3, BRANCH-PAYLOAD-CONTEXT-VALID-READ-OR-MUTATION-STAGING-KEY, BRANCH-FILESYSTEM-OUTPUT-VALID
 /// // Contract: IFilesystemPort dispatches dynamically over SharedFilesystemPortRef and BoxedFilesystemPort with lease-fenced execution-context validation and output-form agreement.
 /// // Arrange: an in-memory dyn-compatible IFilesystemPort implementation returning DirectoryEnsured for EnsureScopedDirectory.
 /// // Act: validate execution context on the mutating payload and invoke the port through SharedFilesystemPortRef.

@@ -22,8 +22,8 @@ use super::interface_substitute::{
 };
 use super::invoke_validation::make_pre_custody_member_err;
 use super::virtual_tree::{
-    canonical_committed_segments, compute_content_integrity_digest, emit_setting_event,
-    ensure_ancestor_directories, stored_payload_byte_len, wrap_bytes_as_secret,
+    canonical_committed_segments, compute_content_integrity_digest, ensure_ancestor_directories,
+    stored_payload_byte_len, wrap_bytes_as_secret,
 };
 
 pub(super) fn commit_optional_single_use_token(
@@ -300,7 +300,6 @@ pub(super) fn execute_read_committed_entry(
             let byte_length = stored_payload_byte_len(&file.payload);
             let max_io = plan_params.max_io_bytes();
             if byte_length > max_io {
-                emit_setting_event("plan_params.max_io_bytes", byte_length, max_io);
                 return Err(make_pre_custody_member_err(
                     stage_context,
                     FilesystemPreCustodyDisposition::ValueRefusal,

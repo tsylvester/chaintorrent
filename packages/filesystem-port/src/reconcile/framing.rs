@@ -1,4 +1,4 @@
-//! Data-only outcome framing, single-use custody partitioning/commitment, and structured `tracing` telemetry helpers for [`super`].
+//! Data-only outcome framing and single-use custody partitioning/commitment helpers for [`super`].
 
 use boundary_wrappers::idempotency_primitives::FencingToken;
 use boundary_wrappers::single_use_wrapper::{SingleUseCommitMode, SingleUseCommitParams};
@@ -6,13 +6,10 @@ use idempotency_store_port::declaration::{
     IdempotencyStoreOperationKind, OutcomeOutputSlotDeclaration, SingleUseCustodySlot,
     SingleUseCustodySlotConstructorParams, SingleUseCustodyValue,
 };
-use idempotency_store_port::error::IdempotencyStoreRefusalKind;
 use idempotency_store_port::port::IdempotencyStoreOutput;
 use protocol_products::merkle_commitment::{DecodeMerkleRootParams, MerkleRoot, MerkleRootView};
 
-use crate::acceptance::FilesystemCompositionRefusal;
 use crate::declaration::{FilesystemHolderScope, FilesystemOperationKind};
-use crate::error::FilesystemRefusalKind;
 use crate::port::{FilesystemOperationOutput, FilesystemOutput};
 
 use super::interface::{
@@ -20,7 +17,7 @@ use super::interface::{
     FILESYSTEM_NO_EFFECT_OBSERVED_FACT_BYTES, FILESYSTEM_OUTCOME_FACT_FRAME_VERSION,
     FILESYSTEM_PUBLIC_OUTCOME_SUMMARY_BYTES, FILESYSTEM_SETTLED_OUTPUT_SLOT_INDEX,
     FilesystemReconcileContextError, FilesystemReconcileError, FilesystemTargetProbeState,
-    ReconcileFilesystemStageSuccessReturn, SingleUseCustodyPartitionReturn,
+    SingleUseCustodyPartitionReturn,
 };
 
 pub(super) const fn store_output_operation(
@@ -62,159 +59,6 @@ pub(super) const fn extract_merkle_root(view: &MerkleRootView) -> Option<MerkleR
         | MerkleRootView::Sidecar { root, .. }
         | MerkleRootView::ClaimSet { root } => Some(*root),
         MerkleRootView::PlaintextAbsent => None,
-    }
-}
-
-pub(super) fn emit_ceiling_setting_event(refusal: &FilesystemCompositionRefusal) {
-    match refusal {
-        FilesystemCompositionRefusal::IoBytesExceedMemberCeiling {
-            requested_max_io_bytes,
-            member_max_supported_io_bytes,
-        } => {
-            tracing::warn!(
-                governed_setting = "declaration.max_supported_io_bytes",
-                requested_max_io_bytes,
-                member_max_supported_io_bytes,
-                "filesystem stage max_io_bytes reached member ceiling",
-            );
-        }
-        FilesystemCompositionRefusal::DeadlineExceedsMemberCeiling {
-            requested_deadline_millis,
-            member_max_supported_deadline_millis,
-        } => {
-            tracing::warn!(
-                governed_setting = "declaration.max_supported_deadline_millis",
-                requested_deadline_millis,
-                member_max_supported_deadline_millis,
-                "filesystem stage call_deadline_millis reached member ceiling",
-            );
-        }
-        FilesystemCompositionRefusal::HolderScopeMismatch { .. }
-        | FilesystemCompositionRefusal::OperationNotAdmitted { .. }
-        | FilesystemCompositionRefusal::IncompatiblePathFormForOperation { .. }
-        | FilesystemCompositionRefusal::DirectoryOperationRequiresDirectoryPermission { .. }
-        | FilesystemCompositionRefusal::PathFormNotAdmitted { .. }
-        | FilesystemCompositionRefusal::PermissionFormNotAdmitted { .. }
-        | FilesystemCompositionRefusal::AtomicWriteFormNotAdmitted { .. }
-        | FilesystemCompositionRefusal::SingleUseFormNotAdmitted { .. }
-        | FilesystemCompositionRefusal::FinalityNotAdmitted { .. }
-        | FilesystemCompositionRefusal::NestedCompensableFinalityOnSagaLeg { .. }
-        | FilesystemCompositionRefusal::CrashRepetitionNotAdmitted { .. }
-        | FilesystemCompositionRefusal::Declaration(_)
-        | FilesystemCompositionRefusal::TargetPathFormMismatch { .. }
-        | FilesystemCompositionRefusal::PrincipalIdFormMismatch { .. }
-        | FilesystemCompositionRefusal::DeploymentIdFormMismatch { .. }
-        | FilesystemCompositionRefusal::PrincipalPermissionFormMismatch { .. }
-        | FilesystemCompositionRefusal::MemoryOnlySecretPersistence { .. }
-        | FilesystemCompositionRefusal::AtomicWriteFormMismatch { .. }
-        | FilesystemCompositionRefusal::SecretPayloadFormMismatch { .. }
-        | FilesystemCompositionRefusal::SingleUseFormMismatch { .. }
-        | FilesystemCompositionRefusal::SingleUseDeploymentFormDisagreement { .. }
-        | FilesystemCompositionRefusal::MerkleRootFormMismatch { .. }
-        | FilesystemCompositionRefusal::InvalidExecutionScopeForOperation { .. }
-        | FilesystemCompositionRefusal::StagingTempScopeMismatch { .. } => {}
-    }
-}
-
-pub(super) fn emit_lease_reclaimed_event(
-    lease_duration_millis: u64,
-    previous_lapsed_token: FencingToken,
-    reclaimed_fencing_token: FencingToken,
-) {
-    tracing::info!(
-        governed_setting = "store_plan_params.timing_policy.lease_duration_millis",
-        lease_duration_millis,
-        previous_lapsed_token = previous_lapsed_token.sequence(),
-        reclaimed_fencing_token = reclaimed_fencing_token.sequence(),
-        "reclaimed lapsed filesystem stage lease",
-    );
-}
-
-pub(super) fn emit_deadline_setting_event(call_deadline_millis: u64) {
-    tracing::warn!(
-        governed_setting = "stage_plan_params.call_deadline_millis",
-        call_deadline_millis,
-        "process-boundary filesystem call deadline elapsed or became ambiguous",
-    );
-}
-
-pub(super) fn emit_max_io_bytes_setting_event(observed_bytes: u64, max_io_bytes: u64) {
-    tracing::warn!(
-        governed_setting = "stage_plan_params.max_io_bytes",
-        observed_bytes,
-        max_io_bytes,
-        "filesystem reconcile byte expectation exceeded declared stage max_io_bytes",
-    );
-}
-
-pub(super) fn emit_ok_outcome_event(
-    success: &ReconcileFilesystemStageSuccessReturn,
-    duration_millis: u64,
-) {
-    tracing::info!(
-        outcome = "ok",
-        duration_millis,
-        outcome_kind = success.outcome_kind().name(),
-        target_probe_state = success.target_probe_state().name(),
-    );
-}
-
-pub(super) fn emit_err_outcome_event(error: &FilesystemReconcileError, duration_millis: u64) {
-    let reconcile_disposition = error.reconcile_disposition().name();
-    let requires_operator_escalation = error.requires_operator_escalation();
-    match error {
-        FilesystemReconcileError::TargetProbePort(fs_err)
-        | FilesystemReconcileError::FilesystemPort(fs_err)
-        | FilesystemReconcileError::SupersededStagingCleanupPort(fs_err) => {
-            tracing::warn!(
-                outcome = "err",
-                duration_millis,
-                reconcile_disposition,
-                requires_operator_escalation,
-                filesystem_disposition = fs_err.disposition().name(),
-                filesystem_refusal_kind = fs_err
-                    .refusal_kind()
-                    .map_or("member_source", FilesystemRefusalKind::name),
-            );
-        }
-        FilesystemReconcileError::IdempotencyStore(store_err) => {
-            let view = store_err.instrumentation_summary();
-            tracing::warn!(
-                outcome = "err",
-                duration_millis,
-                reconcile_disposition,
-                requires_operator_escalation,
-                store_disposition = view.disposition.name(),
-                store_operation_kind = view.operation_kind.name(),
-                store_cause_kind = view.cause_kind.name(),
-                store_refusal_kind = view
-                    .refusal_kind
-                    .map_or("member_source", IdempotencyStoreRefusalKind::name),
-            );
-        }
-        FilesystemReconcileError::UnselectedFilesystemIdentifier { .. }
-        | FilesystemReconcileError::ExecutionContext(_)
-        | FilesystemReconcileError::Declaration(_)
-        | FilesystemReconcileError::FilesystemPortConstruction(_)
-        | FilesystemReconcileError::DeploymentIdentityReceipt(_)
-        | FilesystemReconcileError::MerkleCommitmentReceipt(_)
-        | FilesystemReconcileError::IdempotencyPrimitive(_)
-        | FilesystemReconcileError::IdempotencyDeclaration(_)
-        | FilesystemReconcileError::StageAcceptance(_)
-        | FilesystemReconcileError::TargetProbeAcceptance(_)
-        | FilesystemReconcileError::StagingCleanupAcceptance(_)
-        | FilesystemReconcileError::SingleUseWrapperCommit(_)
-        | FilesystemReconcileError::SingleUseDeploymentCommit(_)
-        | FilesystemReconcileError::UnexpectedStoreOutput { .. }
-        | FilesystemReconcileError::TargetStateConflict { .. }
-        | FilesystemReconcileError::EmittedFilesystemOutputMismatch { .. } => {
-            tracing::warn!(
-                outcome = "err",
-                duration_millis,
-                reconcile_disposition,
-                requires_operator_escalation,
-            );
-        }
     }
 }
 

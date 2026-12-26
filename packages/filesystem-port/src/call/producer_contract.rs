@@ -260,7 +260,7 @@ fn verify_emitted_output_conformance(
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05@v2, PR-04@v2, BRANCH-PRODUCER-CONTRACT-ALL-PLANS-CONFORMANT
+/// // Covers: SI-05@v3, PR-04@v3, BRANCH-PRODUCER-CONTRACT-ALL-PLANS-CONFORMANT
 /// // Contract: run_filesystem_producer_contract executes seeded Fresh and eligible ResumeByKey envelopes for admitted stage plans and returns verified case tallies.
 /// // Arrange: default ConfigurationStore FilesystemDeclaration, ConformantEcho MockFilesystemPort, and EnsureScopedDirectory stage plan at sample_case_count == 2.
 /// // Act: invoke run_filesystem_producer_contract and poll the returned sendable future.

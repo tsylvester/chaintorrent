@@ -23,14 +23,12 @@ use crate::declaration::{
 };
 use crate::port::{FilesystemResumeInput, FilesystemResumeInputParams, FilesystemTargetPathSpec};
 
+use super::framing::extract_merkle_root;
 use super::interface::{
     FILESYSTEM_SETTLED_OUTPUT_SLOT_INDEX, FilesystemNoEffectSettlementPolicy,
     FilesystemReconcileContextError, FilesystemReconcileDirective, FilesystemReconcileError,
     ReconcileFilesystemStageParams, ReconcileFilesystemStagePayload, ValidatedReconcilePlan,
     ValidatedReconcilePlanReturn, ValidationUnitReturn,
-};
-use super::telemetry_and_framing::{
-    emit_ceiling_setting_event, emit_max_io_bytes_setting_event, extract_merkle_root,
 };
 
 fn validate_filesystem_custody_slot_form(
@@ -182,20 +180,15 @@ pub(super) fn validate_reconcile_inputs(
         deployment_id_form,
         execution_scope_kind: Some(payload.stage_key.scope_kind()),
     };
-    let computed_output_form = match accept_filesystem_stage(
+    let computed_output_form = accept_filesystem_stage(
         &AcceptFilesystemStageDeps,
         AcceptFilesystemStageParams {
             declaration,
             plan_params: params.stage_plan_params,
         },
         primary_acceptance_payload,
-    ) {
-        Ok(form) => form,
-        Err(refusal) => {
-            emit_ceiling_setting_event(&refusal);
-            return Err(FilesystemReconcileError::StageAcceptance(Box::new(refusal)));
-        }
-    };
+    )
+    .map_err(|refusal| FilesystemReconcileError::StageAcceptance(Box::new(refusal)))?;
 
     match payload.target_path.spec() {
         FilesystemTargetPathSpec::IdentityPartitioned {
@@ -258,7 +251,6 @@ pub(super) fn validate_reconcile_inputs(
                 if let Some(expected_bytes) = *optional_expected_byte_length
                     && expected_bytes > max_allowed
                 {
-                    emit_max_io_bytes_setting_event(expected_bytes, max_allowed);
                     return Err(FilesystemReconcileError::ExecutionContext(
                         FilesystemReconcileContextError::AtomicWriteDirectivePlanMismatch {
                             plan_write_form: write_form,
@@ -411,22 +403,19 @@ pub(super) fn validate_reconcile_inputs(
                 deployment_id_form,
                 execution_scope_kind: Some(payload.stage_key.scope_kind()),
             };
-            match accept_filesystem_stage(
-                &AcceptFilesystemStageDeps,
-                AcceptFilesystemStageParams {
-                    declaration,
-                    plan_params: probe_plan,
-                },
-                probe_accept,
-            ) {
-                Ok(form) => Some(form),
-                Err(refusal) => {
-                    emit_ceiling_setting_event(&refusal);
-                    return Err(FilesystemReconcileError::TargetProbeAcceptance(Box::new(
-                        refusal,
-                    )));
-                }
-            }
+            Some(
+                accept_filesystem_stage(
+                    &AcceptFilesystemStageDeps,
+                    AcceptFilesystemStageParams {
+                        declaration,
+                        plan_params: probe_plan,
+                    },
+                    probe_accept,
+                )
+                .map_err(|refusal| {
+                    FilesystemReconcileError::TargetProbeAcceptance(Box::new(refusal))
+                })?,
+            )
         } else {
             None
         };
@@ -468,7 +457,6 @@ pub(super) fn validate_reconcile_inputs(
             },
             cleanup_accept,
         ) {
-            emit_ceiling_setting_event(&refusal);
             return Err(FilesystemReconcileError::StagingCleanupAcceptance(
                 Box::new(refusal),
             ));

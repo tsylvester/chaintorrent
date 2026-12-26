@@ -47,7 +47,7 @@ use super::{
     build_mock_filesystem_port, call_filesystem,
 };
 
-/// Covers: SI-05@v2, BRANCH-CALL-IDENTITY-PARTITION-RECEIPT-DECODE-REFUSAL
+/// Covers: SI-05@v3, BRANCH-CALL-IDENTITY-PARTITION-RECEIPT-DECODE-REFUSAL
 /// Contract: when accept_filesystem_stage admits an IdentityPartitioned path whose PrincipalId or DeploymentId fails decode_receipt, call_filesystem returns ValueRefusal preserving DeploymentIdentityError unchanged and recovering unconsumed wrappers.
 /// Arrange: CustodyKeyringStore IdentityPartitioned stage plan, AdmitMalformedOrMismatchedValue MockFilesystemPort, malformed EvmBytes20 PrincipalId from arb_malformed_principal_id, and SingleUseWrapper token.
 /// Act: invoke call_filesystem with the malformed IdentityPartitioned target path.
@@ -199,7 +199,7 @@ fn call_filesystem_refuses_malformed_identity_partition_product_and_recovers_wra
     );
 } // call_filesystem_refuses_malformed_identity_partition_product_and_recovers_wrappers
 
-/// Covers: PR-04@v2, BRANCH-CALL-WRITE-OR-RESUME-PAYLOAD-CEILING-OR-SECRET-CUSTODY-REFUSAL
+/// Covers: PR-04@v3, BRANCH-CALL-WRITE-OR-RESUME-PAYLOAD-CEILING-OR-SECRET-CUSTODY-REFUSAL@v2
 /// Contract: when a Fresh write payload or ResumeByKey expected byte length exceeds AtomicWriteFormDescriptor::max_payload_bytes or FilesystemStagePlanParams::max_io_bytes, call_filesystem returns ValueRefusal carrying WritePayloadBytesExceedStageCeiling or ResumeExpectedBytesExceedStageCeiling and recovers any unconsumed wrappers.
 /// Arrange: ConfigurationStore write stage plan capped at 32 bytes, Fresh payload carrying 33 bytes with a SingleUseWrapper, and ResumeByKey payload expecting 33 bytes.
 /// Act: invoke call_filesystem on the oversized Fresh payload and oversized ResumeByKey payload.

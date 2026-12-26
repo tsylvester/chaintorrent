@@ -52,7 +52,7 @@ use super::{
     build_mock_filesystem_port, call_filesystem,
 };
 
-/// Covers: SI-05@v2, BRANCH-CALL-PORT-INVOKE-ERROR-PROPAGATED
+/// Covers: SI-05@v3, BRANCH-CALL-PORT-INVOKE-ERROR-PROPAGATED@v2
 /// Contract: when all pre-dispatch checks succeed and IFilesystemPort::invoke resolves to Err(port_error), call_filesystem propagates port_error unchanged with its disposition, stage context, and opaque MemberSource intact.
 /// Arrange: MockFilesystemPort in PropagateSyntheticMemberFailure mode under AmbiguousInFlightFailure disposition, matching declaration, and valid Fresh write payload.
 /// Act: invoke call_filesystem against the failing MockFilesystemPort.
@@ -94,7 +94,7 @@ fn call_filesystem_propagates_port_invoke_error_unchanged() {
     assert!(actual_error.into_recovered_inputs().is_none());
 } // call_filesystem_propagates_port_invoke_error_unchanged
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-CALL-POST-INVOKE-OUTPUT-CONFORMANCE-FAILURE
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-CALL-POST-INVOKE-OUTPUT-CONFORMANCE-FAILURE
 /// Contract: when IFilesystemPort::invoke returns Ok(output) whose output_form disagrees with expected_output_form or whose emitted MerkleRootProduct fails decode_receipt or disagrees with a ContentAddressedMerkle target root, call_filesystem fails closed with ValueRefusal on ReadCommittedEntry and SettledPostEffectFailure on mutating operations.
 /// Arrange: (1) mutating MockFilesystemPort in EmitMismatchedOutputForm mode, and (2) PlaintextCasStore ReadCommittedEntry MockFilesystemPort returning an emitted malformed MerkleRootProduct via output_override.
 /// Act: invoke call_filesystem on the mutating mismatched-output port and on the read-only malformed-Merkle-output port.
@@ -299,7 +299,7 @@ fn call_filesystem_audits_post_invoke_output_conformance_with_operation_disposit
     assert!(read_err.into_recovered_inputs().is_none());
 } // call_filesystem_audits_post_invoke_output_conformance_with_operation_disposition
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-CALL-DISPATCH-AND-COMMIT-SUCCESS
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-CALL-DISPATCH-AND-COMMIT-SUCCESS@v2
 /// Contract: when member selection, execution context, accept_filesystem_stage, pre-effect receipt decoders, cross-slot root checks, port invocation, and post-call output conformance succeed across Fresh and ResumeByKey envelopes, call_filesystem returns Ok(FilesystemOutput) directly.
 /// Arrange: PlaintextCasStore CtMerkle512_4kV1 ContentAddressedMerkle CreateOrIdempotentMatch write stage plan, conformant MockFilesystemPort, and aligned Fresh and ResumeByKey payloads.
 /// Act: invoke call_filesystem on the Fresh payload and on the ResumeByKey payload across the same local CallFilesystemDeps borrow.
@@ -445,7 +445,7 @@ fn call_filesystem_dispatches_fresh_and_resume_by_key_envelopes_to_conformant_su
     ));
 } // call_filesystem_dispatches_fresh_and_resume_by_key_envelopes_to_conformant_success
 
-/// Covers: SI-05@v2, PR-04@v2, BRANCH-CALL-VALIDATION-ERROR-DISPLAY-SECRET-FREE, BRANCH-CALL-VALIDATION-ERROR-SOURCE-DELEGATE, BRANCH-CALL-VALIDATION-ERROR-SOURCE-NONE
+/// Covers: SI-05@v3, PR-04@v3, BRANCH-CALL-VALIDATION-ERROR-DISPLAY-SECRET-FREE, BRANCH-CALL-VALIDATION-ERROR-SOURCE-DELEGATE, BRANCH-CALL-VALIDATION-ERROR-SOURCE-NONE
 /// Contract: FilesystemCallValidationError formats secret-free Display diagnostics across all eight variants, surfaces carried MerkleCommitmentError and SecretWrapperError references via Error::source, and returns None on all six local variants.
 /// Arrange: table of all eight FilesystemCallValidationError variants including MerkleCommitment(EmptyCanonicalEncoding) and SecretWrapper(MemoryOnlySecretPersistenceRefused).
 /// Act: format each variant via Display and query Error::source on each variant.

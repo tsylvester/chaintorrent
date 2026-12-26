@@ -25,7 +25,6 @@ use idempotency_store_port::port::{
     IdempotencyStorePortParams, SettleStageOutcomeRequestOverrides,
     build_idempotency_store_payload, build_settle_stage_outcome_request,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::build_filesystem_declaration;
 
@@ -39,7 +38,7 @@ use super::{
     build_reconcile_filesystem_stage_payload, reconcile_filesystem_stage,
 };
 
-/// Covers: XA-03@v2, BRANCH-RECONCILE-STORE-RESUME-ERROR
+/// Covers: XA-03@v3, BRANCH-RECONCILE-STORE-RESUME-ERROR@v2
 /// Contract: reconcile_filesystem_stage surfaces LiveLeaseConflict, RecordNotFound, and KeyPayloadMismatch errors from call_idempotency_store(ResumeStageByKey) verbatim without calling IFilesystemPort.
 /// Arrange: real IdempotencyStorePortSubstitute holding an active live lease, an absent key, and a lapsed lease queried with a divergent expected_fingerprint.
 /// Act: invoke reconcile_filesystem_stage against all three store states.
@@ -195,11 +194,11 @@ fn store_resume_errors_surface_verbatim_without_touching_filesystem_port() {
     assert!(fs_port.recorded_calls().is_empty());
 } // store_resume_errors_surface_verbatim_without_touching_filesystem_port
 
-/// Covers: XA-03@v2, BRANCH-RECONCILE-STORE-ALREADY-SETTLED-OR-PIN-MISMATCH@v2
-/// Contract: reconcile_filesystem_stage short-circuits already-settled OutputProducts records as AlreadySettledReplay with zero filesystem I/O, and rejects stale optional_expected_lapsed_token pins while emitting the lease_duration_millis reclamation event.
+/// Covers: XA-03@v3, BRANCH-RECONCILE-STORE-ALREADY-SETTLED-OR-PIN-MISMATCH@v3
+/// Contract: reconcile_filesystem_stage short-circuits already-settled OutputProducts records as AlreadySettledReplay with zero filesystem I/O, and rejects stale optional_expected_lapsed_token pins.
 /// Arrange: one already-settled stage record and one lapsed in-flight stage record on real IdempotencyStorePortSubstitute.
-/// Act: reconcile the settled record, and reconcile the lapsed record with a mismatched expected_lapsed_token pin while telemetry capture is armed via telemetry_capture::capture::arm.
-/// Assert: settled record returns AlreadySettledReplay with zero filesystem calls, and mismatched pin returns ExpectedLapsedTokenMismatch after emitting store_plan_params.timing_policy.lease_duration_millis.
+/// Act: reconcile the settled record, and reconcile the lapsed record with a mismatched expected_lapsed_token pin.
+/// Assert: settled record returns AlreadySettledReplay with zero filesystem calls, and mismatched pin returns ExpectedLapsedTokenMismatch.
 #[test]
 fn settled_replay_short_circuits_and_stale_lapsed_token_pin_fails_closed() {
     // Arrange
@@ -279,10 +278,6 @@ fn settled_replay_short_circuits_and_stale_lapsed_token_pin_fails_closed() {
             ..Default::default()
         }),
     ));
-    let pin_guard = arm(ArmCaptureParams {
-        targets: vec!["filesystem_port::reconcile".to_owned()],
-        max_records: 16,
-    });
     let pin_res = poll_ready(reconcile_filesystem_stage(
         &pin_deps,
         pin_params,
@@ -292,7 +287,6 @@ fn settled_replay_short_circuits_and_stale_lapsed_token_pin_fails_closed() {
             ..Default::default()
         }),
     ));
-    let pin_tel = pin_guard.finish();
 
     // Assert
     let replay_ok = replay_res.expect("settled record replays as Ok");
@@ -323,8 +317,5 @@ fn settled_replay_short_circuits_and_stale_lapsed_token_pin_fails_closed() {
             }
         ))
     );
-    assert!(pin_tel.events.iter().any(|e| {
-        e.field("governed_setting") == Some("store_plan_params.timing_policy.lease_duration_millis")
-    }));
     assert!(fs_port.recorded_calls().is_empty());
 } // settled_replay_short_circuits_and_stale_lapsed_token_pin_fails_closed

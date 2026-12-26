@@ -6,7 +6,7 @@ use protocol_products::deployment_identity::{
 };
 use protocol_products::merkle_commitment::DecodeMerkleRootParams;
 
-use crate::acceptance::{AcceptFilesystemStagePayload, FilesystemCompositionRefusal};
+use crate::acceptance::AcceptFilesystemStagePayload;
 use crate::declaration::{
     FilesystemInputSlot, FilesystemOperationKind, FilesystemStagePlanParams,
     PayloadPersistenceClass,
@@ -24,10 +24,7 @@ use crate::port::{
 
 use super::interface::{FilesystemSubstituteState, SubstituteFilesystemMemberError};
 use super::interface_substitute::{InternalInvokeReturn, StagingTouchProjection};
-use super::virtual_tree::{
-    emit_error_outcome_event, emit_ok_outcome_event, emit_setting_event,
-    extract_merkle_root_from_view,
-};
+use super::virtual_tree::extract_merkle_root_from_view;
 
 pub(super) fn make_pre_custody_member_err(
     stage_context: FilesystemStageErrorContext,
@@ -35,16 +32,14 @@ pub(super) fn make_pre_custody_member_err(
     source: BoxedFilesystemMemberError,
     optional_recovered_inputs: Option<FilesystemRecoveredInputs>,
 ) -> Box<FilesystemError> {
-    let err = FilesystemError::new(FilesystemErrorNewParams {
+    Box::new(FilesystemError::new(FilesystemErrorNewParams {
         stage_context,
         failure: FilesystemTypedFailure::PreCustodyMember {
             disposition,
             source,
             optional_recovered_inputs,
         },
-    });
-    emit_error_outcome_event(&err);
-    Box::new(err)
+    }))
 }
 
 pub(super) fn make_slot_refusal_err(
@@ -52,15 +47,13 @@ pub(super) fn make_slot_refusal_err(
     expected_slot: FilesystemInputSlot,
     optional_recovered_inputs: Option<FilesystemRecoveredInputs>,
 ) -> Box<FilesystemError> {
-    let err = FilesystemError::new(FilesystemErrorNewParams {
+    Box::new(FilesystemError::new(FilesystemErrorNewParams {
         stage_context,
         failure: FilesystemTypedFailure::ReceiptFormRefusal {
             expected_slot,
             optional_recovered_inputs,
         },
-    });
-    emit_error_outcome_event(&err);
-    Box::new(err)
+    }))
 }
 
 pub(super) fn make_post_custody_member_err(
@@ -68,15 +61,13 @@ pub(super) fn make_post_custody_member_err(
     disposition: FilesystemPostCustodyDisposition,
     source: BoxedFilesystemMemberError,
 ) -> Box<FilesystemError> {
-    let err = FilesystemError::new(FilesystemErrorNewParams {
+    Box::new(FilesystemError::new(FilesystemErrorNewParams {
         stage_context,
         failure: FilesystemTypedFailure::PostCustodyMember {
             disposition,
             source,
         },
-    });
-    emit_error_outcome_event(&err);
-    Box::new(err)
+    }))
 }
 
 pub(super) fn project_acceptance_payload(
@@ -153,55 +144,6 @@ pub(super) fn project_acceptance_payload(
     }
 }
 
-pub(super) fn emit_refusal_setting_events(refusal: &FilesystemCompositionRefusal) {
-    match refusal {
-        FilesystemCompositionRefusal::IoBytesExceedMemberCeiling {
-            requested_max_io_bytes,
-            member_max_supported_io_bytes,
-        } => {
-            emit_setting_event(
-                "declaration.max_supported_io_bytes",
-                *requested_max_io_bytes,
-                *member_max_supported_io_bytes,
-            );
-        }
-        FilesystemCompositionRefusal::DeadlineExceedsMemberCeiling {
-            requested_deadline_millis,
-            member_max_supported_deadline_millis,
-        } => {
-            emit_setting_event(
-                "declaration.max_supported_deadline_millis",
-                *requested_deadline_millis,
-                *member_max_supported_deadline_millis,
-            );
-        }
-        FilesystemCompositionRefusal::HolderScopeMismatch { .. }
-        | FilesystemCompositionRefusal::OperationNotAdmitted { .. }
-        | FilesystemCompositionRefusal::IncompatiblePathFormForOperation { .. }
-        | FilesystemCompositionRefusal::DirectoryOperationRequiresDirectoryPermission { .. }
-        | FilesystemCompositionRefusal::PathFormNotAdmitted { .. }
-        | FilesystemCompositionRefusal::PermissionFormNotAdmitted { .. }
-        | FilesystemCompositionRefusal::AtomicWriteFormNotAdmitted { .. }
-        | FilesystemCompositionRefusal::SingleUseFormNotAdmitted { .. }
-        | FilesystemCompositionRefusal::FinalityNotAdmitted { .. }
-        | FilesystemCompositionRefusal::NestedCompensableFinalityOnSagaLeg { .. }
-        | FilesystemCompositionRefusal::CrashRepetitionNotAdmitted { .. }
-        | FilesystemCompositionRefusal::Declaration(_)
-        | FilesystemCompositionRefusal::TargetPathFormMismatch { .. }
-        | FilesystemCompositionRefusal::PrincipalIdFormMismatch { .. }
-        | FilesystemCompositionRefusal::DeploymentIdFormMismatch { .. }
-        | FilesystemCompositionRefusal::PrincipalPermissionFormMismatch { .. }
-        | FilesystemCompositionRefusal::AtomicWriteFormMismatch { .. }
-        | FilesystemCompositionRefusal::SecretPayloadFormMismatch { .. }
-        | FilesystemCompositionRefusal::MemoryOnlySecretPersistence { .. }
-        | FilesystemCompositionRefusal::SingleUseFormMismatch { .. }
-        | FilesystemCompositionRefusal::SingleUseDeploymentFormDisagreement { .. }
-        | FilesystemCompositionRefusal::MerkleRootFormMismatch { .. }
-        | FilesystemCompositionRefusal::InvalidExecutionScopeForOperation { .. }
-        | FilesystemCompositionRefusal::StagingTempScopeMismatch { .. } => {}
-    }
-}
-
 pub(super) fn validate_receipts_and_bounds(
     plan_params: &FilesystemStagePlanParams,
     payload: &FilesystemPortCallPayload,
@@ -242,18 +184,7 @@ pub(super) fn validate_receipts_and_bounds(
                 let actual_bytes = write_payload.payload_byte_length();
                 let write_max = write_payload.write_form().max_payload_bytes();
                 let stage_max = plan_params.max_io_bytes();
-                if !write_payload.is_within_declared_max_bytes() {
-                    emit_setting_event("write_form.max_payload_bytes", actual_bytes, write_max);
-                    return Some(Box::new(
-                        SubstituteFilesystemMemberError::WritePayloadExceedsStageCeiling {
-                            actual_bytes,
-                            declared_write_max_bytes: write_max,
-                            stage_max_io_bytes: stage_max,
-                        },
-                    ));
-                }
-                if actual_bytes > stage_max {
-                    emit_setting_event("plan_params.max_io_bytes", actual_bytes, stage_max);
+                if !write_payload.is_within_declared_max_bytes() || actual_bytes > stage_max {
                     return Some(Box::new(
                         SubstituteFilesystemMemberError::WritePayloadExceedsStageCeiling {
                             actual_bytes,
@@ -303,18 +234,7 @@ pub(super) fn validate_receipts_and_bounds(
             {
                 let write_max = write_form.max_payload_bytes();
                 let stage_max = plan_params.max_io_bytes();
-                if *expected_bytes > write_max {
-                    emit_setting_event("write_form.max_payload_bytes", *expected_bytes, write_max);
-                    return Some(Box::new(
-                        SubstituteFilesystemMemberError::ResumeExpectedBytesExceedStageCeiling {
-                            expected_bytes: *expected_bytes,
-                            declared_write_max_bytes: write_max,
-                            stage_max_io_bytes: stage_max,
-                        },
-                    ));
-                }
-                if *expected_bytes > stage_max {
-                    emit_setting_event("plan_params.max_io_bytes", *expected_bytes, stage_max);
+                if *expected_bytes > write_max || *expected_bytes > stage_max {
                     return Some(Box::new(
                         SubstituteFilesystemMemberError::ResumeExpectedBytesExceedStageCeiling {
                             expected_bytes: *expected_bytes,
@@ -439,7 +359,6 @@ pub(super) fn apply_post_commit_state(
     output: FilesystemOutput,
 ) -> InternalInvokeReturn {
     if !operation_kind.is_irreversible_mutation() {
-        emit_ok_outcome_event(operation_kind, output.applied_permission());
         return Ok(output);
     }
     match active_state {
@@ -468,9 +387,6 @@ pub(super) fn apply_post_commit_state(
         | FilesystemSubstituteState::PreEffectPrincipalAccessDenied
         | FilesystemSubstituteState::DeadlineElapsedBeforeEffect
         | FilesystemSubstituteState::CrashAfterStagingBeforeRename
-        | FilesystemSubstituteState::CrashAfterPartialStagingWrite => {
-            emit_ok_outcome_event(operation_kind, output.applied_permission());
-            Ok(output)
-        }
+        | FilesystemSubstituteState::CrashAfterPartialStagingWrite => Ok(output),
     }
 }
