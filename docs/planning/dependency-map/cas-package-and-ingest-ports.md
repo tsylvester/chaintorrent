@@ -95,6 +95,7 @@ flowchart TB
 ### Export: cas-package-and-ingest-ports
 - **Producers:** `cas-port/{declaration,error,port,acceptance,call,reconcile,port_substitute}`, `package-host-port/{declaration,error,port,acceptance,call,port_substitute}`, `ingest-port/{declaration,error,port,acceptance,call,port_substitute}`
 - **Downstream consumers:**
+  - [cas-package-ingest-and-redirect-adapters.md — Import: cas-package-and-ingest-ports](./cas-package-ingest-and-redirect-adapters.md#import-cas-package-and-ingest-ports)
   - [host-custody-and-submission-adapters.md — Import: cas-package-and-ingest-ports](./host-custody-and-submission-adapters.md#import-cas-package-and-ingest-ports)
   - [workflows-and-composition.md — Import: cas-package-and-ingest-ports](./workflows-and-composition.md#import-cas-package-and-ingest-ports)
   - [shells-services-and-release.md — Import: cas-package-and-ingest-ports](./shells-services-and-release.md#import-cas-package-and-ingest-ports)

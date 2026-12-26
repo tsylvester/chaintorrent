@@ -166,6 +166,7 @@ flowchart TB
   - [envelope-concretes.md — Import: hashing-port](./envelope-concretes.md#import-hashing-port)
   - [delivery-proof-concretes.md — Import: hashing-port](./delivery-proof-concretes.md#import-hashing-port)
   - [swarm-and-storage-adapters.md — Import: hashing-port](./swarm-and-storage-adapters.md#import-hashing-port)
+  - [cas-package-ingest-and-redirect-adapters.md — Import: hashing-port](./cas-package-ingest-and-redirect-adapters.md#import-hashing-port)
   - [host-custody-and-submission-adapters.md — Import: hashing-port](./host-custody-and-submission-adapters.md#import-hashing-port)
   - [workflows-and-composition.md — Import: hashing-port](./workflows-and-composition.md#import-hashing-port)
   - [shells-services-and-release.md — Import: hashing-port](./shells-services-and-release.md#import-hashing-port)
@@ -185,6 +186,7 @@ flowchart TB
 - **Downstream consumers:**
   - [cryptographic-and-process-concretes.md — Import: signature-port](./cryptographic-and-process-concretes.md#import-signature-port)
   - [signature-and-chain-forms-concretes.md — Import: signature-port](./signature-and-chain-forms-concretes.md#import-signature-port)
+  - [cas-package-ingest-and-redirect-adapters.md — Import: signature-port](./cas-package-ingest-and-redirect-adapters.md#import-signature-port)
   - [host-custody-and-submission-adapters.md — Import: signature-port](./host-custody-and-submission-adapters.md#import-signature-port)
   - [workflows-and-composition.md — Import: signature-port](./workflows-and-composition.md#import-signature-port)
   - [shells-services-and-release.md — Import: signature-port](./shells-services-and-release.md#import-signature-port)

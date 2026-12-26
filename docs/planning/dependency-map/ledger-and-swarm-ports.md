@@ -190,6 +190,7 @@ flowchart TB
 - **Producers:** `storage-port/declaration`, `storage-port/error`, `storage-port/port`, `storage-port/acceptance`, `storage-port/call`, `storage-port/port_substitute`
 - **Downstream consumers:**
   - [swarm-and-storage-adapters.md — Import: storage-port](./swarm-and-storage-adapters.md#import-storage-port)
+  - [cas-package-ingest-and-redirect-adapters.md — Import: storage-port](./cas-package-ingest-and-redirect-adapters.md#import-storage-port)
   - [host-custody-and-submission-adapters.md — Import: storage-port](./host-custody-and-submission-adapters.md#import-storage-port)
   - [workflows-and-composition.md — Import: storage-port](./workflows-and-composition.md#import-storage-port)
   - [shells-services-and-release.md — Import: storage-port](./shells-services-and-release.md#import-storage-port)

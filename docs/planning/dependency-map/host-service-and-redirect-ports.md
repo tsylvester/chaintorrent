@@ -98,11 +98,15 @@ flowchart TB
     u_ids --> rd_r
 
     subgraph downstream["Downstream Peer Consumers"]
+        d_hlkfa["host-lifecycle-keystore-and-firewall-adapters.md"]
+        d_cpira["cas-package-ingest-and-redirect-adapters.md"]
         d_hcad["host-custody-and-submission-adapters.md"]
         d_wf["workflows-and-composition.md"]
         d_shells["shells-services-and-release.md"]
     end
 
+    host_mut_ports --> d_hlkfa
+    host_mut_ports --> d_cpira
     host_mut_ports --> d_hcad
     host_mut_ports --> d_wf
     host_mut_ports --> d_shells
@@ -115,6 +119,8 @@ flowchart TB
 ### Export: host-service-and-redirect-ports
 - **Producers:** `lifecycle-port/{declaration,error,port,acceptance,call,reconcile,port_substitute}`, `credential-store-port/{declaration,error,port,acceptance,call,reconcile,port_substitute}`, `firewall-port/{declaration,error,port,acceptance,call,reconcile,port_substitute}`, `redirect-port/{declaration,error,port,acceptance,call,reconcile,port_substitute}`
 - **Downstream consumers:**
+  - [host-lifecycle-keystore-and-firewall-adapters.md — Import: host-service-and-redirect-ports](./host-lifecycle-keystore-and-firewall-adapters.md#import-host-service-and-redirect-ports)
+  - [cas-package-ingest-and-redirect-adapters.md — Import: host-service-and-redirect-ports](./cas-package-ingest-and-redirect-adapters.md#import-host-service-and-redirect-ports)
   - [host-custody-and-submission-adapters.md — Import: host-service-and-redirect-ports](./host-custody-and-submission-adapters.md#import-host-service-and-redirect-ports)
   - [workflows-and-composition.md — Import: host-service-and-redirect-ports](./workflows-and-composition.md#import-host-service-and-redirect-ports)
   - [shells-services-and-release.md — Import: host-service-and-redirect-ports](./shells-services-and-release.md#import-host-service-and-redirect-ports)

@@ -136,6 +136,7 @@ flowchart TB
 ### Export: platform-boundary-ports
 - **Producers:** `platform-paths-port/{declaration,error,port,acceptance,call,port_substitute}`, `ipc-port/{declaration,error,port,acceptance,call,port_substitute}`, `artifact-verifier-port/{declaration,error,port,acceptance,call,port_substitute}`
 - **Downstream consumers:**
+  - [platform-boundary-adapters.md — Import: platform-boundary-ports](./platform-boundary-adapters.md#import-platform-boundary-ports)
   - [host-custody-and-submission-adapters.md — Import: platform-boundary-ports](./host-custody-and-submission-adapters.md#import-platform-boundary-ports)
   - [workflows-and-composition.md — Import: platform-boundary-ports](./workflows-and-composition.md#import-platform-boundary-ports)
   - [shells-services-and-release.md — Import: platform-boundary-ports](./shells-services-and-release.md#import-platform-boundary-ports)
