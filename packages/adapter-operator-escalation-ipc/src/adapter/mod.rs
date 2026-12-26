@@ -18,8 +18,6 @@
 //! - `RO-05@v3`
 //! - `XA-10@v3`
 //!
-//! Coupled: `crate::error`
-//!
 //! Architectural surface and owned types (strictly one adapter class `IpcOperatorEscalationAdapter` with zero sibling standalone exported functions, zero production `Default` derives, zero shared leading prefix word or trailing suffix word across every closed enum's variants, and zero leaked `tokio`, `std::io`, or OS socket/pipe types):
 //! - Framing, child-key derivation, bounded in-process cache, and instrumentation span constants:
 //!   - Local IPC protocol version and fixed control-frame widths: `IPC_ESCALATION_WIRE_VERSION_V1` (`1_u8`), `IPC_REQUEST_HEADER_PAYLOAD_BYTES` (`189`, exact sum of `1`-byte wire version, `1`-byte operation tag, `1`-byte `OperatorEscalationAlertFormDescriptor` wire code, `105`-byte `StageIdempotencyKey`, `8`-byte `FencingToken` sequence, `64`-byte `InputFingerprint`, `8`-byte `dispatched_at_unix_millis`, and `1`-byte alert-frame presence flag), `IPC_RESPONSE_STATUS_PAYLOAD_BYTES` (`11`, exact sum of `1`-byte wire version, `1`-byte status tag, `1`-byte detail code, and `8`-byte auxiliary timestamp or fencing sequence), and `ESCALATION_IPC_FRAME_PREFIX_BYTES` (`4` from [`crate::settings`]).
@@ -234,6 +232,8 @@ mod setup;
 mod telemetry;
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod test_cancel_safety;
 #[cfg(test)]
 mod test_contracts;
 #[cfg(test)]

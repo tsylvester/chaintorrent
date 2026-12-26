@@ -20,7 +20,7 @@ use super::test_harness::{
     host_unresolvable_plan, make_host_unresolvable_alert, make_stage_key, make_token, run_async,
 };
 
-/// Covers: XA-04@v4, RO-05@v2, BRANCH-RECONCILE-RECEIPT-FRAME-TOO-LARGE-OR-CODEC-MISMATCH
+/// Covers: XA-04@v5, RO-05@v3, BRANCH-RECONCILE-RECEIPT-FRAME-TOO-LARGE-OR-CODEC-MISMATCH
 /// Contract: reconcile_incident rejects oversized inbound receipt prefixes (emitting "max_receipt_frame_bytes"), AbsentOnProbe when retry_alert is Some, invalid SupersededReconcileToken (active <= presented), NewlyRecorded on retry_alert: None, and mismatched receipt fields as AmbiguousInFlightFailure.
 /// Arrange: wired fixture with MIN_ESCALATION_RECEIPT_FRAME_BYTES ceiling and scripted sink faults.
 /// Act: arm telemetry capture and invoke reconcile_incident across each adversarial sink response.

@@ -209,13 +209,12 @@ impl IpcSettledOutcomeFaultKind {
 
 impl IpcOperatorEscalationErrorKind {
     /// All closed [`IpcOperatorEscalationErrorKind`] variants in canonical ascending `Ord` order.
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 13] = [
         Self::IdempotencyStore,
         Self::Clock,
         Self::ProductCodec,
         Self::Transport,
         Self::CallDeadlineElapsed,
-        Self::CallCancelled,
         Self::AlertFrameTooLarge,
         Self::ReceiptFrameTooLarge,
         Self::ReceiptIdentityMismatch,
@@ -235,7 +234,6 @@ impl IpcOperatorEscalationErrorKind {
             Self::ProductCodec => "product_codec",
             Self::Transport => "transport",
             Self::CallDeadlineElapsed => "call_deadline_elapsed",
-            Self::CallCancelled => "call_cancelled",
             Self::AlertFrameTooLarge => "alert_frame_too_large",
             Self::ReceiptFrameTooLarge => "receipt_frame_too_large",
             Self::ReceiptIdentityMismatch => "receipt_identity_mismatch",
@@ -339,7 +337,6 @@ impl IpcOperatorEscalationErrorCause {
             Self::ProductCodec { .. } => IpcOperatorEscalationErrorKind::ProductCodec,
             Self::Transport { .. } => IpcOperatorEscalationErrorKind::Transport,
             Self::CallDeadlineElapsed { .. } => IpcOperatorEscalationErrorKind::CallDeadlineElapsed,
-            Self::CallCancelled { .. } => IpcOperatorEscalationErrorKind::CallCancelled,
             Self::AlertFrameTooLarge { .. } => IpcOperatorEscalationErrorKind::AlertFrameTooLarge,
             Self::ReceiptFrameTooLarge { .. } => {
                 IpcOperatorEscalationErrorKind::ReceiptFrameTooLarge
@@ -370,8 +367,7 @@ impl IpcOperatorEscalationErrorCause {
             Self::IdempotencyStore { phase, .. }
             | Self::Clock { phase, .. }
             | Self::ProductCodec { phase, .. }
-            | Self::CallDeadlineElapsed { phase, .. }
-            | Self::CallCancelled { phase } => *phase,
+            | Self::CallDeadlineElapsed { phase, .. } => *phase,
             Self::Transport { phase, .. } => phase.to_call_phase(),
             Self::AlertFrameTooLarge { .. }
             | Self::SupersededReconcileToken { .. }
@@ -408,9 +404,7 @@ impl IpcOperatorEscalationErrorCause {
                 }
             },
             Self::Transport { phase, .. } => phase.to_call_phase().default_disposition(),
-            Self::CallDeadlineElapsed { phase, .. } | Self::CallCancelled { phase } => {
-                phase.default_disposition()
-            }
+            Self::CallDeadlineElapsed { phase, .. } => phase.default_disposition(),
             Self::AlertFrameTooLarge { .. } | Self::SinkPolicyRejected => {
                 OperatorEscalationDisposition::ValueRefusal
             }
@@ -445,7 +439,6 @@ impl IpcOperatorEscalationErrorCause {
             },
             Self::Transport { .. }
             | Self::CallDeadlineElapsed { .. }
-            | Self::CallCancelled { .. }
             | Self::AlertFrameTooLarge { .. }
             | Self::ReceiptFrameTooLarge { .. }
             | Self::ReceiptIdentityMismatch { .. }
@@ -473,7 +466,6 @@ impl IpcOperatorEscalationErrorCause {
             | Self::Clock { .. }
             | Self::Transport { .. }
             | Self::CallDeadlineElapsed { .. }
-            | Self::CallCancelled { .. }
             | Self::AlertFrameTooLarge { .. }
             | Self::ReceiptFrameTooLarge { .. }
             | Self::ReceiptIdentityMismatch { .. }
@@ -520,7 +512,6 @@ impl IpcOperatorEscalationErrorCause {
             Self::Clock { .. }
             | Self::Transport { .. }
             | Self::CallDeadlineElapsed { .. }
-            | Self::CallCancelled { .. }
             | Self::AlertFrameTooLarge { .. }
             | Self::ReceiptFrameTooLarge { .. }
             | Self::ReceiptIdentityMismatch { .. }

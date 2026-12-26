@@ -15,7 +15,7 @@ use operator_escalation_port::error::OperatorEscalationDisposition;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v4, RO-05@v2, BRANCH-CLOSED-ENUM-NAME-SPELLING, BRANCH-CALL-PHASE-PRE-DISPATCH, BRANCH-CALL-PHASE-IN-FLIGHT-OR-SETTLEMENT, BRANCH-CALL-PHASE-POST-SETTLEMENT, BRANCH-CALL-PHASE-REPLAY-VERIFICATION
+/// // Covers: XA-04@v5, RO-05@v3, BRANCH-CLOSED-ENUM-NAME-SPELLING@v2, BRANCH-CALL-PHASE-PRE-DISPATCH, BRANCH-CALL-PHASE-IN-FLIGHT-OR-SETTLEMENT, BRANCH-CALL-PHASE-POST-SETTLEMENT, BRANCH-CALL-PHASE-REPLAY-VERIFICATION
 /// // Contract: IpcEscalationCallPhase classifies PreDispatch as pre-effect, InFlightDispatch and OutcomeSettlement as ambiguous in-flight, and PostSettlement and ReplayVerification as settled post-effect failures.
 /// // Arrange: all five IpcEscalationCallPhase variants from IpcEscalationCallPhase::ALL.
 /// // Act: inspect name(), is_pre_effect(), and default_disposition() across ALL.
@@ -73,7 +73,7 @@ pub enum IpcEscalationCallPhase {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v4, BRANCH-CLOSED-ENUM-NAME-SPELLING, BRANCH-TRANSPORT-PHASE-CONNECT-BEFORE-TRANSMIT, BRANCH-TRANSPORT-PHASE-ACTIVE-FRAME-EXCHANGE
+/// // Covers: XA-04@v5, BRANCH-CLOSED-ENUM-NAME-SPELLING@v2, BRANCH-TRANSPORT-PHASE-CONNECT-BEFORE-TRANSMIT, BRANCH-TRANSPORT-PHASE-ACTIVE-FRAME-EXCHANGE
 /// // Contract: IpcTransportPhase projects ConnectBeforeTransmit onto PreDispatch and ActiveFrameExchange onto InFlightDispatch.
 /// // Arrange: both IpcTransportPhase::ALL variants.
 /// // Act: inspect name() and to_call_phase().
@@ -110,7 +110,7 @@ pub enum IpcTransportPhase {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v4, BRANCH-CLOSED-ENUM-NAME-SPELLING, BRANCH-CLOCK-OPERATION-WALL-CLOCK, BRANCH-CLOCK-OPERATION-MONOTONIC
+/// // Covers: XA-04@v5, BRANCH-CLOSED-ENUM-NAME-SPELLING@v2, BRANCH-CLOCK-OPERATION-WALL-CLOCK, BRANCH-CLOCK-OPERATION-MONOTONIC
 /// // Contract: IpcEscalationClockOperation maps WallClock and Monotonic onto ClockOperationKind::WallClockSample and ClockOperationKind::MonotonicSample.
 /// // Arrange: both IpcEscalationClockOperation::ALL variants.
 /// // Act: inspect name() and to_clock_operation().
@@ -148,7 +148,7 @@ pub enum IpcEscalationClockOperation {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v4, RO-05@v2, BRANCH-IO-KIND-ENDPOINT-MISSING, BRANCH-IO-KIND-CONNECTION-REFUSED, BRANCH-IO-KIND-PEER-DISCONNECTED, BRANCH-IO-KIND-PLATFORM-IO-FAULT
+/// // Covers: XA-04@v5, RO-05@v3, BRANCH-IO-KIND-ENDPOINT-MISSING, BRANCH-IO-KIND-CONNECTION-REFUSED, BRANCH-IO-KIND-PEER-DISCONNECTED, BRANCH-IO-KIND-PLATFORM-IO-FAULT
 /// // Contract: IpcTransportFailureKind::from_io_error_kind confines std::io::ErrorKind values into closed secret-free failure identifiers.
 /// // Arrange: NotFound, ConnectionRefused, BrokenPipe, and Other std::io::ErrorKind values.
 /// // Act: classify each via IpcTransportFailureKind::from_io_error_kind.
@@ -236,8 +236,6 @@ pub enum IpcOperatorEscalationErrorKind {
     Transport,
     /// Admitted local IPC operational call deadline elapsed (`"call_deadline_elapsed"`).
     CallDeadlineElapsed,
-    /// Local IPC escalation call was cancelled before completion (`"call_cancelled"`).
-    CallCancelled,
     /// Outbound canonical alert frame exceeded admitted `max_alert_frame_bytes` (`"alert_frame_too_large"`).
     AlertFrameTooLarge,
     /// Inbound length-prefixed receipt frame exceeded admitted `max_receipt_frame_bytes` (`"receipt_frame_too_large"`).
@@ -295,11 +293,6 @@ pub enum IpcOperatorEscalationErrorCause {
         phase: IpcEscalationCallPhase,
         /// Admitted operational call deadline in milliseconds.
         deadline_millis: u64,
-    },
-    /// Local IPC escalation future or cancellation boundary was cancelled before completion.
-    CallCancelled {
-        /// Call phase during which cancellation was observed.
-        phase: IpcEscalationCallPhase,
     },
     /// Outbound canonical alert frame exceeded admitted `max_alert_frame_bytes` ahead of transmission.
     AlertFrameTooLarge {
@@ -384,7 +377,7 @@ pub struct IpcOperatorEscalationErrorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v4, RO-05@v2, BRANCH-ERROR-NEW, BRANCH-ERROR-INSPECT-AND-DIAGNOSTICS, BRANCH-ERROR-INNER-CLOCK, BRANCH-ERROR-INTO-TYPED-FAILURE, BRANCH-ERROR-INTO-FAMILY-ERROR, BRANCH-ERROR-DISPLAY-SECRET-FREE
+/// // Covers: XA-04@v5, RO-05@v3, BRANCH-ERROR-NEW, BRANCH-ERROR-INSPECT-AND-DIAGNOSTICS, BRANCH-ERROR-INNER-CLOCK, BRANCH-ERROR-INTO-TYPED-FAILURE, BRANCH-ERROR-INTO-FAMILY-ERROR, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2
 /// // Contract: IpcOperatorEscalationError::new preserves an inner ClockError unchanged, projects deterministic RO-05 diagnostics and secret-free Display text, and converts into OperatorEscalationError with intact member and nested source recovery.
 /// // Arrange: PreDispatch monotonic ClockError wrapped in IpcOperatorEscalationErrorParams with EscalatedCapabilityKind::IdempotencyCustody and EscalatedDurableJobState::LapsedInFlightUnresolvable.
 /// // Act: construct IpcOperatorEscalationError::new, inspect diagnostics, Display, and Error::source, then convert via into_family_error and downcast back.

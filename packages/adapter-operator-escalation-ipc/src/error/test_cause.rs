@@ -22,13 +22,13 @@ use super::{
     IpcTransportFailureKind, IpcTransportPhase,
 };
 
-/// Covers: XA-04@v4, RO-05@v2, BRANCH-CAUSE-KIND-AND-PHASE
-/// Contract: IpcOperatorEscalationErrorCause::kind and call_phase map all 14 variants to their matching IpcOperatorEscalationErrorKind and resolved IpcEscalationCallPhase.
-/// Arrange: labeled table of representative causes covering all 14 IpcOperatorEscalationErrorCause variants (plus both IpcTransportPhase values).
+/// Covers: XA-04@v5, RO-05@v3, BRANCH-CAUSE-KIND-AND-PHASE@v2
+/// Contract: IpcOperatorEscalationErrorCause::kind and call_phase map all 13 variants to their matching IpcOperatorEscalationErrorKind and resolved IpcEscalationCallPhase.
+/// Arrange: labeled table of representative causes covering all 13 IpcOperatorEscalationErrorCause variants (plus both IpcTransportPhase values).
 /// Act: evaluate kind() and call_phase() on every cause.
-/// Assert: every labeled row yields its exact declared IpcOperatorEscalationErrorKind and IpcEscalationCallPhase, covering all 14 IpcOperatorEscalationErrorKind::ALL entries.
+/// Assert: every labeled row yields its exact declared IpcOperatorEscalationErrorKind and IpcEscalationCallPhase, covering all 13 IpcOperatorEscalationErrorKind::ALL entries.
 #[test]
-fn cause_projects_kind_and_call_phase_across_all_fourteen_variants() {
+fn cause_projects_kind_and_call_phase_across_all_thirteen_variants() {
     // Arrange
     let presented =
         build_fencing_token(FencingTokenConstructorParamsOverrides { sequence: Some(2) });
@@ -95,14 +95,6 @@ fn cause_projects_kind_and_call_phase_across_all_fourteen_variants() {
             },
             IpcOperatorEscalationErrorKind::CallDeadlineElapsed,
             IpcEscalationCallPhase::InFlightDispatch,
-        ),
-        (
-            "BRANCH-CAUSE-KIND-AND-PHASE call_cancelled",
-            IpcOperatorEscalationErrorCause::CallCancelled {
-                phase: IpcEscalationCallPhase::PostSettlement,
-            },
-            IpcOperatorEscalationErrorKind::CallCancelled,
-            IpcEscalationCallPhase::PostSettlement,
         ),
         (
             "BRANCH-CAUSE-KIND-AND-PHASE alert_frame_too_large",
@@ -187,11 +179,11 @@ fn cause_projects_kind_and_call_phase_across_all_fourteen_variants() {
         seen_kinds,
         BTreeSet::from(IpcOperatorEscalationErrorKind::ALL)
     );
-} // cause_projects_kind_and_call_phase_across_all_fourteen_variants
+} // cause_projects_kind_and_call_phase_across_all_thirteen_variants
 
-/// Covers: XA-04@v4, RO-05@v2, BRANCH-CAUSE-DIAGNOSTICS-IDEMPOTENCY-STORE, BRANCH-CAUSE-DIAGNOSTICS-CLOCK, BRANCH-CAUSE-DIAGNOSTICS-PRODUCT-CODEC-UNSUPPORTED-VERSION, BRANCH-CAUSE-DIAGNOSTICS-PRODUCT-CODEC-OTHER, BRANCH-CAUSE-DIAGNOSTICS-LOCAL-IPC-CHANNEL, BRANCH-CAUSE-DIAGNOSTICS-SETTLED-OUTCOME-CORRUPT
+/// Covers: XA-04@v5, RO-05@v3, BRANCH-CAUSE-DIAGNOSTICS-IDEMPOTENCY-STORE, BRANCH-CAUSE-DIAGNOSTICS-CLOCK, BRANCH-CAUSE-DIAGNOSTICS-PRODUCT-CODEC-UNSUPPORTED-VERSION, BRANCH-CAUSE-DIAGNOSTICS-PRODUCT-CODEC-OTHER, BRANCH-CAUSE-DIAGNOSTICS-LOCAL-IPC-CHANNEL@v2, BRANCH-CAUSE-DIAGNOSTICS-SETTLED-OUTCOME-CORRUPT
 /// Contract: every IpcOperatorEscalationErrorCause variant binds its exact RO-05 DegradedDependencyKind, EscalationCompatibilityStatus, and safe non-bypass OperatorRecoveryAction.
-/// Arrange: labeled table of MemberSource and RefusalDetail IdempotencyStore causes, Clock cause, UnsupportedEncodingVersion and non-version ProductCodec causes across all five phases, all ten local-IPC-channel causes, and all three SettledOutcomeCorrupt fault kinds with independent literal expectations.
+/// Arrange: labeled table of MemberSource and RefusalDetail IdempotencyStore causes, Clock cause, UnsupportedEncodingVersion and non-version ProductCodec causes across all five phases, all nine local-IPC-channel causes, and all three SettledOutcomeCorrupt fault kinds with independent literal expectations.
 /// Act: evaluate (degraded_dependency(), compatibility_status(), recovery_action()) on each cause.
 /// Assert: every labeled row yields its exact declared diagnostic triple.
 #[test]
@@ -429,17 +421,6 @@ fn cause_projects_ro05_degraded_dependency_compatibility_and_recovery_action() {
             IpcOperatorEscalationErrorCause::CallDeadlineElapsed {
                 phase: IpcEscalationCallPhase::InFlightDispatch,
                 deadline_millis: 2_500,
-            },
-            (
-                DegradedDependencyKind::LocalIpcChannel,
-                EscalationCompatibilityStatus::SuiteAdmitted,
-                OperatorRecoveryAction::RunGuidedRepair,
-            ),
-        ),
-        (
-            "BRANCH-CAUSE-DIAGNOSTICS-LOCAL-IPC-CHANNEL call_cancelled",
-            IpcOperatorEscalationErrorCause::CallCancelled {
-                phase: IpcEscalationCallPhase::PreDispatch,
             },
             (
                 DegradedDependencyKind::LocalIpcChannel,

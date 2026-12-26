@@ -67,7 +67,7 @@ fn invoke_reconcile(
     .map_err(Box::new)
 }
 
-/// Covers: XA-04@v4, RO-05@v2, BRANCH-RECONCILE-SLOT-FORM-REFUSED@v2, BRANCH-RECONCILE-RETRY-ALERT-DECODE-SCOPE-OR-FRAME-REFUSED
+/// Covers: XA-04@v5, RO-05@v3, BRANCH-RECONCILE-SLOT-FORM-REFUSED@v2, BRANCH-RECONCILE-RETRY-ALERT-DECODE-SCOPE-OR-FRAME-REFUSED
 /// Contract: reconcile_incident refuses plan-disagreeing retry alerts ahead of clock/IPC I/O, refuses oversized/corrupt retry alerts (emitting "max_operator_escalation_alert_encoded_bytes"), and refuses incompatible idempotency scopes for the incident kind.
 /// Arrange: wired fixture, mismatched compensation alert, oversized raw alert, and SagaCompensation key paired with HostProcessUnresolvableLease retry alert.
 /// Act: arm telemetry capture and invoke reconcile_incident across all three invalid intake cases.
@@ -186,7 +186,7 @@ fn reconcile_refuses_slot_form_oversized_alert_and_incompatible_scope() {
     }));
 } // reconcile_refuses_slot_form_oversized_alert_and_incompatible_scope
 
-/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, XA-10@v3, BRANCH-RECONCILE-CLOCK-ERROR@v2, BRANCH-RECONCILE-CONNECT-OR-PRE-DISPATCH-DEADLINE-FAILED, BRANCH-RECONCILE-IN-FLIGHT-TRANSPORT-DEADLINE-OR-CANCEL
+/// Covers: XA-03@v3, XA-04@v5, RO-05@v3, XA-10@v3, BRANCH-RECONCILE-CLOCK-ERROR@v2, BRANCH-RECONCILE-CONNECT-OR-PRE-DISPATCH-DEADLINE-FAILED@v2, BRANCH-RECONCILE-IN-FLIGHT-TRANSPORT-DEADLINE-OR-CANCEL@v2
 /// Contract: reconcile_incident preserves pre-dispatch clock errors, confines connect failures as PreEffectFailure, and maps in-flight disconnects and call deadlines as AmbiguousInFlightFailure emitting "call_deadline_millis".
 /// Arrange: wired fixtures with faulted clock, paused sink, mid-exchange drop, and paused-clock timeout.
 /// Act: invoke reconcile_incident across all four failure conditions while capturing telemetry.
@@ -333,7 +333,7 @@ fn reconcile_handles_clock_connect_in_flight_transport_and_deadline_errors() {
     }));
 } // reconcile_handles_clock_connect_in_flight_transport_and_deadline_errors
 
-/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-RECONCILE-ABSENT-PROBE-NONE@v2, BRANCH-RECONCILE-RECEIPT-RETURNED-OR-POST-SETTLEMENT-NOTIFICATION-FAILED@v2, BRANCH-RECONCILE-SUPERSEDED-TOKEN-POLICY-OR-KEY-PAYLOAD-MISMATCH, BRANCH-RECONCILE-OBSERVED-OR-REPLAYED-REJECTION
+/// Covers: XA-03@v3, XA-04@v5, RO-05@v3, BRANCH-RECONCILE-ABSENT-PROBE-NONE@v2, BRANCH-RECONCILE-RECEIPT-RETURNED-OR-POST-SETTLEMENT-NOTIFICATION-FAILED@v2, BRANCH-RECONCILE-SUPERSEDED-TOKEN-POLICY-OR-KEY-PAYLOAD-MISMATCH, BRANCH-RECONCILE-OBSERVED-OR-REPLAYED-REJECTION
 /// Contract: reconcile_incident returns None on absent probe, NewlyRecorded on fenced retry delivery, DeduplicatedReplay on subsequent probe, NotificationDeliveryFailed on post-settlement notification failure, SupersededReconcileToken on stale token, SinkPolicyRejected / KeyPayloadMismatch on policy or fingerprint conflicts, and ObservedRejectionSettled / ReplayedFailure on counterparty rejections.
 /// Arrange: wired fixture with healthy, PostSettlementNotificationFailed, SinkPolicyValueRejected, and ObservedServiceRejectionSettled sink states.
 /// Act: execute probe -> fenced retry -> probe replay -> stale token -> fingerprint mismatch -> policy rejection -> notification failure -> observed and replayed rejections.

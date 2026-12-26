@@ -1,4 +1,4 @@
-//! Unit tests covering secret-free `IpcOperatorEscalationError::fmt` (`Display`) across all 14 causes and canonical closed-set `Ord` ordering (`XA-04`, `RO-05`).
+//! Unit tests covering secret-free `IpcOperatorEscalationError::fmt` (`Display`) across all 13 causes and canonical closed-set `Ord` ordering (`XA-04`, `RO-05`).
 
 use std::collections::BTreeSet;
 
@@ -33,13 +33,13 @@ fn assert_strictly_ascending_ord<T: Copy + Ord + std::fmt::Debug>(slice: &[T]) {
     assert_eq!(collected.as_slice(), slice);
 }
 
-/// Covers: XA-04@v4, RO-05@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE
-/// Contract: IpcOperatorEscalationError::fmt renders canonical capability, member, kind, phase, disposition, RO-05 diagnostics, optional capability/job state (omitting those fields when None), and cause-specific canonical identifiers or numeric bounds across all 14 variants without echoing raw endpoints, untrusted boundary strings, or secrets.
-/// Arrange: labeled table of all 14 IpcOperatorEscalationErrorCause variants (including ProductCodec carrying UnknownIdentifierName with an untrusted sentinel string) plus one None-context case.
+/// Covers: XA-04@v5, RO-05@v3, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2
+/// Contract: IpcOperatorEscalationError::fmt renders canonical capability, member, kind, phase, disposition, RO-05 diagnostics, optional capability/job state (omitting those fields when None), and cause-specific canonical identifiers or numeric bounds across all 13 variants without echoing raw endpoints, untrusted boundary strings, or secrets.
+/// Arrange: labeled table of all 13 IpcOperatorEscalationErrorCause variants (including ProductCodec carrying UnknownIdentifierName with an untrusted sentinel string) plus one None-context case.
 /// Act: format every error via std::fmt::Display (to_string()).
 /// Assert: every labeled row's rendered string contains canonical capability/member/kind/phase/disposition/RO-05 tokens, optional context presence or absence, and exact cause-specific key=value tokens while omitting untrusted raw text.
 #[test]
-fn error_display_renders_secret_free_canonical_summary_across_all_fourteen_variants() {
+fn error_display_renders_secret_free_canonical_summary_across_all_thirteen_variants() {
     // Arrange
     let untrusted_sentinel = "UNTRUSTED_RAW_ENDPOINT_OR_SECRET_TOKEN";
     let presented =
@@ -135,17 +135,6 @@ fn error_display_renders_secret_free_canonical_summary_across_all_fourteen_varia
             ],
         ),
         (
-            "BRANCH-ERROR-DISPLAY-SECRET-FREE call_cancelled_none_context",
-            build_ipc_operator_escalation_error(IpcOperatorEscalationErrorOverrides {
-                cause: Some(IpcOperatorEscalationErrorCause::CallCancelled {
-                    phase: IpcEscalationCallPhase::PreDispatch,
-                }),
-                escalated_capability: Some(None),
-                durable_job_state: Some(None),
-            }),
-            vec!["kind=call_cancelled", "phase=pre_dispatch"],
-        ),
-        (
             "BRANCH-ERROR-DISPLAY-SECRET-FREE alert_frame_too_large",
             build_ipc_operator_escalation_error(IpcOperatorEscalationErrorOverrides {
                 cause: Some(IpcOperatorEscalationErrorCause::AlertFrameTooLarge {
@@ -221,10 +210,11 @@ fn error_display_renders_secret_free_canonical_summary_across_all_fourteen_varia
             ],
         ),
         (
-            "BRANCH-ERROR-DISPLAY-SECRET-FREE sink_policy_rejected",
+            "BRANCH-ERROR-DISPLAY-SECRET-FREE sink_policy_rejected_none_context",
             build_ipc_operator_escalation_error(IpcOperatorEscalationErrorOverrides {
                 cause: Some(IpcOperatorEscalationErrorCause::SinkPolicyRejected),
-                ..Default::default()
+                escalated_capability: Some(None),
+                durable_job_state: Some(None),
             }),
             vec!["kind=sink_policy_rejected", "disposition=value_refusal"],
         ),
@@ -328,9 +318,9 @@ fn error_display_renders_secret_free_canonical_summary_across_all_fourteen_varia
             "{label}: leaked untrusted text in `{rendered}`",
         );
     }
-} // error_display_renders_secret_free_canonical_summary_across_all_fourteen_variants
+} // error_display_renders_secret_free_canonical_summary_across_all_thirteen_variants
 
-/// Covers: XA-04@v4, RO-05@v2, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-04@v5, RO-05@v3, BRANCH-CLOSED-SET-ORDER@v2
 /// Contract: every closed error enum's ALL slice is strictly ascending under derived Ord and BTreeSet round-trips reversed ALL slices identically, and IpcOperatorEscalationDiagnostics orders lexicographically across its fields.
 /// Arrange: ALL slices for all seven closed error enums and three distinct IpcOperatorEscalationDiagnostics values in ascending order.
 /// Act: collect each reversed slice into a BTreeSet and inspect pairwise Ord relations.

@@ -55,7 +55,7 @@ use super::test_harness::{
     run_async,
 };
 
-/// Covers: XA-04@v4, RO-05@v2, BRANCH-ESCALATE-SLOT-FORM-REFUSED@v2
+/// Covers: XA-04@v5, RO-05@v3, BRANCH-ESCALATE-SLOT-FORM-REFUSED@v2
 /// Contract: escalate_incident refuses plan-disagreeing alert forms ahead of decoding, clock reads, store custody, or IPC I/O and emits a warn outcome event inside IPC_ESCALATE_SPAN_NAME with zero duration fields.
 /// Arrange: wired fixture, UnresolvableLease HostOnly plan, and a HostProcessCompensationAlert product.
 /// Act: arm telemetry capture and invoke escalate_incident with Fresh mismatched alert.
@@ -113,7 +113,7 @@ fn escalate_refuses_mismatched_slot_form_ahead_of_clock_and_io() {
     }));
 } // escalate_refuses_mismatched_slot_form_ahead_of_clock_and_io
 
-/// Covers: XA-04@v4, RO-05@v2, BRANCH-ESCALATE-FRESH-DECODE-OR-DIGEST-REFUSED
+/// Covers: XA-04@v5, RO-05@v3, BRANCH-ESCALATE-FRESH-DECODE-OR-DIGEST-REFUSED
 /// Contract: escalate_incident rejects oversized raw alert encodings via decode_receipt, emits the setting-named event "max_operator_escalation_alert_encoded_bytes", and wraps OperatorEscalationDeclarationError unchanged inside IpcOperatorEscalationErrorCause::ProductCodec.
 /// Arrange: wired fixture and raw HostProcessUnresolvableLease alert product exceeding MAX_OPERATOR_ESCALATION_ALERT_ENCODED_BYTES by 1 byte.
 /// Act: arm telemetry capture and invoke escalate_incident.
@@ -169,7 +169,7 @@ fn escalate_refuses_oversized_raw_alert_and_emits_setting_event() {
     }));
 } // escalate_refuses_oversized_raw_alert_and_emits_setting_event
 
-/// Covers: XA-04@v4, RO-05@v2, BRANCH-ESCALATE-ALERT-FRAME-TOO-LARGE
+/// Covers: XA-04@v5, RO-05@v3, BRANCH-ESCALATE-ALERT-FRAME-TOO-LARGE
 /// Contract: outbound alert frame budget enforcement refuses payloads whose ESCALATION_IPC_FRAME_PREFIX_BYTES + wire_alert_bytes.len() overflows or exceeds max_alert_frame_bytes and emits "max_alert_frame_bytes".
 /// Arrange: valid HostProcessUnresolvableLease alert diagnostic, ceiling MIN_ESCALATION_ALERT_FRAME_BYTES, oversized wire byte count 8_193, and overflowing usize::MAX.
 /// Act: arm telemetry capture and invoke check_outbound_alert_frame_budget on both cases.
@@ -229,7 +229,7 @@ fn escalate_alert_frame_budget_refuses_oversized_and_overflowing_frames() {
     assert_eq!(setting_events, 2_usize);
 } // escalate_alert_frame_budget_refuses_oversized_and_overflowing_frames
 
-/// Covers: RO-05@v2, XA-10@v3, BRANCH-ESCALATE-PRE-DISPATCH-CLOCK-ERROR@v2
+/// Covers: RO-05@v3, XA-10@v3, BRANCH-ESCALATE-PRE-DISPATCH-CLOCK-ERROR@v2
 /// Contract: pre-dispatch injected clock failure preserves ClockError unchanged under IpcEscalationCallPhase::PreDispatch and DegradedDependencyKind::OsServiceManager ahead of store or IPC mutation.
 /// Arrange: wired fixture with ClockPortSubstitute latched to ClockSubstituteFault::SourceUnavailable.
 /// Act: invoke escalate_incident with a valid Fresh alert.
@@ -289,7 +289,7 @@ fn escalate_preserves_pre_dispatch_clock_error() {
     );
 } // escalate_preserves_pre_dispatch_clock_error
 
-/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-ESCALATE-CONNECT-OR-PRE-DISPATCH-DEADLINE-FAILED
+/// Covers: XA-03@v3, XA-04@v5, RO-05@v3, BRANCH-ESCALATE-CONNECT-OR-PRE-DISPATCH-DEADLINE-FAILED@v2
 /// Contract: local IPC connect failure (missing endpoint or cross-platform transport mismatch) confines OS errors under ConnectBeforeTransmit (PreEffectFailure) with zero raw endpoint leakage.
 /// Arrange: adapter configured with a cross-platform transport mismatch endpoint and a wired fixture paused in ChannelUnavailableBeforeEffect.
 /// Act: invoke escalate_incident on both adapters.
@@ -376,7 +376,7 @@ fn escalate_confines_connect_failure_and_transport_mismatch_without_endpoint_lea
     }
 } // escalate_confines_connect_failure_and_transport_mismatch_without_endpoint_leak
 
-/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, XA-10@v3, BRANCH-ESCALATE-COMMIT-SUCCESS-OR-POST-SETTLEMENT-NOTIFICATION-FAILED@v2, BRANCH-ESCALATE-SETTLED-REPLAY-SUCCESS@v2, BRANCH-ESCALATE-STORE-REFUSAL-OR-ERROR
+/// Covers: XA-03@v3, XA-04@v5, RO-05@v3, XA-10@v3, BRANCH-ESCALATE-COMMIT-SUCCESS-OR-POST-SETTLEMENT-NOTIFICATION-FAILED@v2, BRANCH-ESCALATE-SETTLED-REPLAY-SUCCESS@v2, BRANCH-ESCALATE-STORE-REFUSAL-OR-ERROR
 /// Contract: Fresh escalation over both StageExecution and SagaRun keys commits durably, returns NewlyRecorded, replays as DeduplicatedReplay on repeat Fresh and ResumeByKey, maps KeyPayloadMismatch and unknown ResumeByKey accurately, and handles PostSettlementNotificationFailed with subsequent DeduplicatedReplay.
 /// Arrange: wired fixture with auto_step_millis 2, StageExecution key, SagaRun key, and PostSettlementNotificationFailed key.
 /// Act: arm telemetry capture and execute Fresh, repeat Fresh, ResumeByKey, KeyPayloadMismatch, unknown ResumeByKey, and PostSettlementNotificationFailed -> ResumeByKey.

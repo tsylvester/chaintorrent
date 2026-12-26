@@ -18,7 +18,7 @@ use super::mock::{
 };
 use super::test_harness::TEST_INITIAL_UNIX_MILLIS;
 
-/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-TRY-NEW-VALID
+/// Covers: XA-03@v3, XA-04@v5, RO-05@v3, BRANCH-TRY-NEW-VALID
 /// Contract: framing constants match exact V1 wire widths and the bounded in-process pending-alert cache never exceeds MAX_IN_FLIGHT_ALERT_CACHE_ENTRIES (256), evicting the oldest entry first.
 /// Arrange: validated IpcOperatorEscalationAdapter and MAX_IN_FLIGHT_ALERT_CACHE_ENTRIES + 2 distinct StageIdempotencyKey entries.
 /// Act: insert all entries into the adapter's pending-alert cache and probe the oldest and newest keys.
@@ -119,7 +119,7 @@ impl clock_port::port::IClockPort for FailOnNthClockPort {
     }
 }
 
-/// Covers: XA-03@v2, XA-04@v4, XA-10@v3, BRANCH-ESCALATE-OUTCOME-SETTLEMENT-ERROR@v2
+/// Covers: XA-03@v3, XA-04@v5, XA-10@v3, BRANCH-ESCALATE-OUTCOME-SETTLEMENT-ERROR@v2
 /// Contract: a clock failure occurring after the sink acknowledges a receipt preserves ClockError unchanged under IpcEscalationCallPhase::OutcomeSettlement (AmbiguousInFlightFailure).
 /// Arrange: adapter built with build_ipc_operator_escalation_adapter overriding declaration and clock with FailOnNthClockPort failing on call #2 (the post-ack WallClockSample right before SettleStageOutcome).
 /// Act: invoke escalate_incident with a valid Fresh alert against a healthy local IPC sink.
@@ -129,6 +129,21 @@ fn escalate_preserves_outcome_settlement_clock_error_after_sink_ack() {
     use std::collections::{BTreeMap, BTreeSet};
     use std::sync::atomic::AtomicUsize;
 
+    use super::mock_sink::LocalIpcEscalationSinkFixture;
+    use super::test_harness::{
+        assert_member_escalation_error, host_unresolvable_plan, make_host_unresolvable_alert,
+        make_stage_key, run_async,
+    };
+    use crate::declaration::{
+        IpcOperatorEscalationDeclarationOverrides, build_ipc_operator_escalation_declaration,
+    };
+    use crate::error::{
+        IpcEscalationCallPhase, IpcEscalationClockOperation, IpcOperatorEscalationError,
+        IpcOperatorEscalationErrorCause, IpcOperatorEscalationErrorParams,
+    };
+    use crate::settings::{
+        IpcOperatorEscalationSettingsOverrides, build_ipc_operator_escalation_settings,
+    };
     use clock_port::call::{
         CallClockDepsOverrides, WiredClockMemberOverrides, build_call_clock_deps,
         build_wired_clock_member,
@@ -150,23 +165,6 @@ fn escalate_preserves_outcome_settlement_clock_error_after_sink_ack() {
     use operator_escalation_port::port::{
         EscalateIncidentParams, EscalateIncidentPayload, IOperatorEscalationPort,
         OperatorEscalationInput, OperatorEscalationInvocationEnvelope,
-    };
-
-    use crate::declaration::{
-        IpcOperatorEscalationDeclarationOverrides, build_ipc_operator_escalation_declaration,
-    };
-    use crate::error::{
-        IpcEscalationCallPhase, IpcEscalationClockOperation, IpcOperatorEscalationError,
-        IpcOperatorEscalationErrorCause, IpcOperatorEscalationErrorParams,
-    };
-    use crate::settings::{
-        IpcOperatorEscalationSettingsOverrides, build_ipc_operator_escalation_settings,
-    };
-
-    use super::mock_sink::LocalIpcEscalationSinkFixture;
-    use super::test_harness::{
-        assert_member_escalation_error, host_unresolvable_plan, make_host_unresolvable_alert,
-        make_stage_key, run_async,
     };
 
     // Arrange
@@ -262,7 +260,7 @@ fn escalate_preserves_outcome_settlement_clock_error_after_sink_ack() {
     );
 } // escalate_preserves_outcome_settlement_clock_error_after_sink_ack
 
-/// Covers: XA-03@v2, XA-04@v4, XA-10@v3, BRANCH-ESCALATE-IN-FLIGHT-TRANSPORT-DEADLINE-OR-CANCEL@v2, BRANCH-ESCALATE-OBSERVED-REJECTION-SETTLED@v2
+/// Covers: XA-03@v3, XA-04@v5, XA-10@v3, BRANCH-ESCALATE-IN-FLIGHT-TRANSPORT-DEADLINE-OR-CANCEL@v3, BRANCH-ESCALATE-OBSERVED-REJECTION-SETTLED@v2
 /// Contract: in-flight deadline emits "call_deadline_millis" (AmbiguousInFlightFailure), post-reclaim connect faults stay ActiveFrameExchange (AmbiguousInFlightFailure), ObservedRejectionSettled settles a data-only outcome so subsequent ResumeByKey returns ReplayedFailure, and lapsed in-flight leases recover from the bounded in-process cache.
 /// Arrange: paused-clock fixture with 100 ms call deadline holding connections open, a missing endpoint probed under ActiveFrameExchange, a fixture transitioning to ObservedServiceRejectionSettled, and a fixture interrupted in flight then lapsed.
 /// Act: trigger in-flight timeout, post-reclaim ActiveFrameExchange connect fault, observed rejection -> ResumeByKey replay, and interrupted -> lapse -> ResumeByKey recovery while capturing telemetry.
@@ -290,12 +288,6 @@ fn escalate_handles_in_flight_deadline_observed_rejection_and_lapsed_cache_recov
     };
     use operator_escalation_port::port_substitute::OperatorEscalationSubstituteState;
 
-    use crate::error::{
-        IpcEscalationCallPhase, IpcOperatorEscalationError, IpcOperatorEscalationErrorCause,
-        IpcOperatorEscalationErrorParams, IpcTransportFailureKind, IpcTransportPhase,
-    };
-    use crate::settings::MIN_ESCALATION_CALL_DEADLINE_MILLIS;
-
     use super::mock_sink::ScriptedSinkFault;
     use super::test_harness::{
         arm_adapter_telemetry, assert_member_escalation_error, assert_refusal_escalation_error,
@@ -303,6 +295,11 @@ fn escalate_handles_in_flight_deadline_observed_rejection_and_lapsed_cache_recov
         run_async, run_async_paused,
     };
     use super::transport::connect_local_ipc;
+    use crate::error::{
+        IpcEscalationCallPhase, IpcOperatorEscalationError, IpcOperatorEscalationErrorCause,
+        IpcOperatorEscalationErrorParams, IpcTransportFailureKind, IpcTransportPhase,
+    };
+    use crate::settings::MIN_ESCALATION_CALL_DEADLINE_MILLIS;
 
     // Arrange
     let timeout_fixture =
@@ -473,13 +470,17 @@ fn escalate_handles_in_flight_deadline_observed_rejection_and_lapsed_cache_recov
     );
 } // escalate_handles_in_flight_deadline_observed_rejection_and_lapsed_cache_recovery
 
-/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-ESCALATE-SETTLED-REPLAY-SUCCESS@v2, BRANCH-ESCALATE-STORE-REFUSAL-OR-ERROR, BRANCH-ESCALATE-COMMIT-SUCCESS-OR-POST-SETTLEMENT-NOTIFICATION-FAILED@v2
+/// Covers: XA-03@v3, XA-04@v5, RO-05@v3, BRANCH-ESCALATE-SETTLED-REPLAY-SUCCESS@v2, BRANCH-ESCALATE-STORE-REFUSAL-OR-ERROR, BRANCH-ESCALATE-COMMIT-SUCCESS-OR-POST-SETTLEMENT-NOTIFICATION-FAILED@v2
 /// Contract: rapid back-to-back SettledReplay, ResumeByKey, and KeyPayloadMismatch calls that drop unused local IPC connections leave the local IPC sink listener active for immediate follow-up Fresh and ResumeByKey calls.
 /// Arrange: wired fixture with a settled seed key (seed_alert, mismatch_alert) and a follow-up StageExecution key (follow_alert).
 /// Act: run a burst of 12 consecutive SettledReplay Fresh, ResumeByKey, and KeyPayloadMismatch calls, then immediately invoke Fresh and ResumeByKey on the follow-up key.
 /// Assert: every burst SettledReplay returns DeduplicatedReplay, every KeyPayloadMismatch matches whole outer ValueRefusal KeyPayloadMismatch, and the follow-up Fresh and ResumeByKey return NewlyRecorded and DeduplicatedReplay.
 #[test]
 fn escalate_survives_burst_of_unused_connection_drops_before_fresh_and_resume() {
+    use super::test_harness::{
+        assert_refusal_escalation_error, build_wired_fixture, host_unresolvable_plan,
+        make_host_unresolvable_alert, make_stage_key, run_async,
+    };
     use operator_escalation_port::declaration::{
         DegradedDependencyKind, EscalatedCapabilityKind, EscalationRecordDisposition,
         OperatorEscalationIdentifier, OperatorEscalationReceiptFormDescriptor,
@@ -489,11 +490,6 @@ fn escalate_survives_burst_of_unused_connection_drops_before_fresh_and_resume() 
     use operator_escalation_port::port::{
         EscalateIncidentParams, EscalateIncidentPayload, IOperatorEscalationPort,
         OperatorEscalationInput, OperatorEscalationInvocationEnvelope,
-    };
-
-    use super::test_harness::{
-        assert_refusal_escalation_error, build_wired_fixture, host_unresolvable_plan,
-        make_host_unresolvable_alert, make_stage_key, run_async,
     };
 
     // Arrange

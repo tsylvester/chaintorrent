@@ -8,8 +8,6 @@
 //! - `XA-04@v5`
 //! - `RO-05@v3`
 //!
-//! Coupled: `crate::adapter`
-//!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants and zero production `Default` on any production type):
 //! - Closed call-phase, transport-phase, clock-operation, transport-failure, receipt-mismatch, settled-outcome-fault, and error-kind identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), each declaring `ALL` in strictly ascending derived `Ord` order, exposing total lowercase snake-case `pub const fn name(self) -> &'static str`, and omitting `std::fmt::Display` so instrumentation and diagnostic rendering route exclusively through `name()` while `Debug` remains diagnostics-only:
 //!   - `IpcEscalationCallPhase` (`ALL: [Self; 5]`; `PreDispatch` `"pre_dispatch"`, `InFlightDispatch` `"in_flight_dispatch"`, `OutcomeSettlement` `"outcome_settlement"`, `PostSettlement` `"post_settlement"`, `ReplayVerification` `"replay_verification"`), exposing `pub const fn name(self) -> &'static str`, `pub const fn is_pre_effect(self) -> bool` (`true` solely on `PreDispatch`), and `pub const fn default_disposition(self) -> OperatorEscalationDisposition` (`PreDispatch` -> `PreEffectFailure`, `InFlightDispatch` | `OutcomeSettlement` -> `AmbiguousInFlightFailure`, `PostSettlement` | `ReplayVerification` -> `SettledPostEffectFailure`).
@@ -272,7 +270,6 @@ impl IpcOperatorEscalationError {
             | IpcOperatorEscalationErrorCause::ProductCodec { .. }
             | IpcOperatorEscalationErrorCause::Transport { .. }
             | IpcOperatorEscalationErrorCause::CallDeadlineElapsed { .. }
-            | IpcOperatorEscalationErrorCause::CallCancelled { .. }
             | IpcOperatorEscalationErrorCause::AlertFrameTooLarge { .. }
             | IpcOperatorEscalationErrorCause::ReceiptFrameTooLarge { .. }
             | IpcOperatorEscalationErrorCause::ReceiptIdentityMismatch { .. }
@@ -293,7 +290,6 @@ impl IpcOperatorEscalationError {
             | IpcOperatorEscalationErrorCause::ProductCodec { .. }
             | IpcOperatorEscalationErrorCause::Transport { .. }
             | IpcOperatorEscalationErrorCause::CallDeadlineElapsed { .. }
-            | IpcOperatorEscalationErrorCause::CallCancelled { .. }
             | IpcOperatorEscalationErrorCause::AlertFrameTooLarge { .. }
             | IpcOperatorEscalationErrorCause::ReceiptFrameTooLarge { .. }
             | IpcOperatorEscalationErrorCause::ReceiptIdentityMismatch { .. }
@@ -314,7 +310,6 @@ impl IpcOperatorEscalationError {
             | IpcOperatorEscalationErrorCause::Clock { .. }
             | IpcOperatorEscalationErrorCause::Transport { .. }
             | IpcOperatorEscalationErrorCause::CallDeadlineElapsed { .. }
-            | IpcOperatorEscalationErrorCause::CallCancelled { .. }
             | IpcOperatorEscalationErrorCause::AlertFrameTooLarge { .. }
             | IpcOperatorEscalationErrorCause::ReceiptFrameTooLarge { .. }
             | IpcOperatorEscalationErrorCause::ReceiptIdentityMismatch { .. }
@@ -390,7 +385,6 @@ impl fmt::Display for IpcOperatorEscalationError {
                 source.disposition().name(),
             ),
             IpcOperatorEscalationErrorCause::ProductCodec { .. }
-            | IpcOperatorEscalationErrorCause::CallCancelled { .. }
             | IpcOperatorEscalationErrorCause::SinkPolicyRejected
             | IpcOperatorEscalationErrorCause::NotificationDeliveryFailed => Ok(()),
             IpcOperatorEscalationErrorCause::Transport { failure_kind, .. } => {
@@ -452,7 +446,6 @@ impl Error for IpcOperatorEscalationError {
             IpcOperatorEscalationErrorCause::ProductCodec { source, .. } => Some(&**source),
             IpcOperatorEscalationErrorCause::Transport { .. }
             | IpcOperatorEscalationErrorCause::CallDeadlineElapsed { .. }
-            | IpcOperatorEscalationErrorCause::CallCancelled { .. }
             | IpcOperatorEscalationErrorCause::AlertFrameTooLarge { .. }
             | IpcOperatorEscalationErrorCause::ReceiptFrameTooLarge { .. }
             | IpcOperatorEscalationErrorCause::ReceiptIdentityMismatch { .. }

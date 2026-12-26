@@ -19,7 +19,7 @@ use super::{
     IpcReceiptMismatchKind, IpcSettledOutcomeFaultKind, IpcTransportFailureKind, IpcTransportPhase,
 };
 
-/// Covers: XA-04@v4, RO-05@v2, BRANCH-CAUSE-DISPOSITION-IDEMPOTENCY-STORE, BRANCH-CAUSE-DISPOSITION-CLOCK
+/// Covers: XA-04@v5, RO-05@v3, BRANCH-CAUSE-DISPOSITION-IDEMPOTENCY-STORE, BRANCH-CAUSE-DISPOSITION-CLOCK
 /// Contract: IdempotencyStore and Clock causes preserve inner disposition on PreDispatch, elevate every disposition to AmbiguousInFlightFailure on InFlightDispatch and OutcomeSettlement, and map PreEffectFailure and SettledPostEffectFailure to SettledPostEffectFailure while preserving ValueRefusal and AmbiguousInFlightFailure on PostSettlement and ReplayVerification.
 /// Arrange: labeled tables listing all 20 (phase, IdempotencyStoreDisposition) pairs and all 20 (phase, ClockDisposition) pairs with independent literal expectations.
 /// Act: evaluate disposition() on each constructed IdempotencyStore and Clock cause.
@@ -305,7 +305,7 @@ fn cause_disposition_projects_inner_store_and_clock_dispositions_by_phase() {
     }
 } // cause_disposition_projects_inner_store_and_clock_dispositions_by_phase
 
-/// Covers: XA-04@v4, RO-05@v2, BRANCH-CAUSE-DISPOSITION-PRODUCT-CODEC, BRANCH-CAUSE-DISPOSITION-ADAPTER-LOCAL
+/// Covers: XA-04@v5, RO-05@v3, BRANCH-CAUSE-DISPOSITION-PRODUCT-CODEC, BRANCH-CAUSE-DISPOSITION-ADAPTER-LOCAL@v2
 /// Contract: ProductCodec maps PreDispatch -> ValueRefusal, InFlightDispatch | OutcomeSettlement -> AmbiguousInFlightFailure, and PostSettlement | ReplayVerification -> SettledPostEffectFailure; every adapter-local cause maps to its declared fixed or phase-derived OperatorEscalationDisposition.
 /// Arrange: labeled table of ProductCodec across all five phases plus every adapter-local cause variant across its admitted phases.
 /// Act: evaluate disposition() on each cause.
@@ -398,27 +398,6 @@ fn cause_disposition_projects_product_codec_and_adapter_local_variants() {
             IpcOperatorEscalationErrorCause::CallDeadlineElapsed {
                 phase: IpcEscalationCallPhase::PostSettlement,
                 deadline_millis: 1_000,
-            },
-            OperatorEscalationDisposition::SettledPostEffectFailure,
-        ),
-        (
-            "BRANCH-CAUSE-DISPOSITION-ADAPTER-LOCAL call_cancelled pre_dispatch",
-            IpcOperatorEscalationErrorCause::CallCancelled {
-                phase: IpcEscalationCallPhase::PreDispatch,
-            },
-            OperatorEscalationDisposition::PreEffectFailure,
-        ),
-        (
-            "BRANCH-CAUSE-DISPOSITION-ADAPTER-LOCAL call_cancelled in_flight_dispatch",
-            IpcOperatorEscalationErrorCause::CallCancelled {
-                phase: IpcEscalationCallPhase::InFlightDispatch,
-            },
-            OperatorEscalationDisposition::AmbiguousInFlightFailure,
-        ),
-        (
-            "BRANCH-CAUSE-DISPOSITION-ADAPTER-LOCAL call_cancelled replay_verification",
-            IpcOperatorEscalationErrorCause::CallCancelled {
-                phase: IpcEscalationCallPhase::ReplayVerification,
             },
             OperatorEscalationDisposition::SettledPostEffectFailure,
         ),

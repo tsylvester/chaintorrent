@@ -43,7 +43,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-04@v4, RO-05@v2, BRANCH-ERROR-NEW, BRANCH-ERROR-INSPECT-AND-DIAGNOSTICS
+/// Covers: XA-04@v5, RO-05@v3, BRANCH-ERROR-NEW, BRANCH-ERROR-INSPECT-AND-DIAGNOSTICS
 /// Contract: IpcOperatorEscalationError::new moves cause, escalated_capability, and durable_job_state into private fields, exposes exact non-consuming inspectors and expected_receipt_outcome_slot_index(), and builds matching copyable IpcOperatorEscalationDiagnostics.
 /// Arrange: default and overridden IpcOperatorEscalationErrorParams built via test-support builders.
 /// Act: construct IpcOperatorEscalationError::new, query every accessor, and compare diagnostics() with build_ipc_operator_escalation_diagnostics.
@@ -145,11 +145,11 @@ fn error_new_inspectors_diagnostics_and_builders_satisfy_contract() {
     );
 } // error_new_inspectors_diagnostics_and_builders_satisfy_contract
 
-/// Covers: XA-04@v4, RO-05@v2, BRANCH-ERROR-INNER-IDEMPOTENCY-STORE, BRANCH-ERROR-INNER-CLOCK, BRANCH-ERROR-INNER-DECLARATION-CODEC, BRANCH-ERROR-INNER-NONE
-/// Contract: typed inner-error accessors and std::error::Error::source expose IdempotencyStoreError, ClockError, and OperatorEscalationDeclarationError unchanged on their respective variants and return None across all 11 adapter-local variants.
-/// Arrange: errors wrapping IdempotencyStoreError (carrying SampleIdempotencyMemberError), ClockError (carrying SyntheticClockMemberError), OperatorEscalationDeclarationError, plus all 11 adapter-local causes.
+/// Covers: XA-04@v5, RO-05@v3, BRANCH-ERROR-INNER-IDEMPOTENCY-STORE, BRANCH-ERROR-INNER-CLOCK, BRANCH-ERROR-INNER-DECLARATION-CODEC, BRANCH-ERROR-INNER-NONE@v2
+/// Contract: typed inner-error accessors and std::error::Error::source expose IdempotencyStoreError, ClockError, and OperatorEscalationDeclarationError unchanged on their respective variants and return None across all 10 adapter-local variants.
+/// Arrange: errors wrapping IdempotencyStoreError (carrying SampleIdempotencyMemberError), ClockError (carrying SyntheticClockMemberError), OperatorEscalationDeclarationError, plus all 10 adapter-local causes.
 /// Act: query idempotency_store_error(), clock_error(), declaration_error(), and Error::source() on each error.
-/// Assert: each wrapped cause matches whole-error equality and downcasts via Error::source() (including nested member errors), non-matching typed accessors return None, and all 11 adapter-local causes return None everywhere.
+/// Assert: each wrapped cause matches whole-error equality and downcasts via Error::source() (including nested member errors), non-matching typed accessors return None, and all 10 adapter-local causes return None everywhere.
 #[test]
 fn error_inner_accessors_and_std_source_preserve_callee_errors_unchanged() {
     // Arrange
@@ -237,15 +237,6 @@ fn error_inner_accessors_and_std_source_preserve_callee_errors_unchanged() {
                 cause: Some(IpcOperatorEscalationErrorCause::CallDeadlineElapsed {
                     phase: IpcEscalationCallPhase::PreDispatch,
                     deadline_millis: 500,
-                }),
-                ..Default::default()
-            }),
-        ),
-        (
-            "BRANCH-ERROR-INNER-NONE call_cancelled",
-            build_ipc_operator_escalation_error(IpcOperatorEscalationErrorOverrides {
-                cause: Some(IpcOperatorEscalationErrorCause::CallCancelled {
-                    phase: IpcEscalationCallPhase::InFlightDispatch,
                 }),
                 ..Default::default()
             }),
@@ -384,7 +375,7 @@ fn error_inner_accessors_and_std_source_preserve_callee_errors_unchanged() {
     }
 } // error_inner_accessors_and_std_source_preserve_callee_errors_unchanged
 
-/// Covers: XA-04@v4, RO-05@v2, BRANCH-ERROR-INTO-TYPED-FAILURE, BRANCH-ERROR-INTO-FAMILY-ERROR
+/// Covers: XA-04@v5, RO-05@v3, BRANCH-ERROR-INTO-TYPED-FAILURE, BRANCH-ERROR-INTO-FAMILY-ERROR
 /// Contract: into_typed_failure boxes IpcOperatorEscalationError unchanged under OperatorEscalationTypedFailure::MemberSource with Some(Ipc) and derived disposition, and into_family_error constructs an OperatorEscalationError whose downcast_member_source_ref recovers the unchanged IpcOperatorEscalationError and nested inner callee errors.
 /// Arrange: IdempotencyStore-backed IpcOperatorEscalationError instances (carrying SampleIdempotencyMemberError) and expected outer OperatorEscalationTypedFailure and OperatorEscalationError fixtures built directly from owning builders.
 /// Act: convert one instance via into_typed_failure() and another via into_family_error(), then downcast opaque member sources on both and reach nested store and leaf member errors.
