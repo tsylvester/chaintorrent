@@ -1260,8 +1260,6 @@ dependencies = [
  "protocol-products",
  "serde_json",
  "subtle",
- "telemetry-capture",
- "tracing",
  "zeroize",
 ]
 
