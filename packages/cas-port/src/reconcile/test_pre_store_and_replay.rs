@@ -55,7 +55,7 @@ use super::mock::{
 };
 use super::test_harness::{ScriptedCasPort, TEST_BASE_UNIX_MILLIS, poll_ready};
 
-/// Covers: XA-03, PR-04, PR-05, BRANCH-RECONCILE-UNSELECTED-CAS-MEMBER, BRANCH-RECONCILE-UNSELECTED-STORE-MEMBER, BRANCH-RECONCILE-ZERO-OBSERVATION-TIMESTAMP, BRANCH-RECONCILE-REFUSE-SAGA-RUN-SCOPE, BRANCH-RECONCILE-REFUSE-READ-ONLY-OPERATION, BRANCH-RECONCILE-CAS-ACCEPTANCE-REFUSAL
+/// Covers: XA-03@v3, PR-04@v3, PR-05@v3, BRANCH-RECONCILE-UNSELECTED-CAS-MEMBER@v3, BRANCH-RECONCILE-UNSELECTED-STORE-MEMBER@v3, BRANCH-RECONCILE-ZERO-OBSERVATION-TIMESTAMP@v3, BRANCH-RECONCILE-REFUSE-SAGA-RUN-SCOPE@v3, BRANCH-RECONCILE-REFUSE-READ-ONLY-OPERATION@v3, BRANCH-RECONCILE-CAS-ACCEPTANCE-REFUSAL@v3
 /// Contract: reconcile_cas refuses unselected CAS or store members, zero observation timestamp, SagaRun keys, read-only operations, and accept_cas_forms refusals ahead of any store or CAS call.
 /// Arrange: valid deps/params/payload mutated for each pre-store guard condition.
 /// Act: invoke reconcile_cas for each invalid condition and poll synchronously.
@@ -191,7 +191,7 @@ fn reconcile_pre_store_member_clock_scope_read_only_and_acceptance_guards_hold()
     assert!(cas_port.calls().is_empty());
 } // reconcile_pre_store_member_clock_scope_read_only_and_acceptance_guards_hold
 
-/// Covers: XA-03, PR-04, PR-05, BRANCH-RECONCILE-STORE-PERMISSION-OR-VERSION-MISSING, BRANCH-RECONCILE-RETRY-INPUT-PRE-CHECK-REFUSAL
+/// Covers: XA-03@v3, PR-04@v3, PR-05@v3, BRANCH-RECONCILE-STORE-PERMISSION-OR-VERSION-MISSING@v3, BRANCH-RECONCILE-RETRY-INPUT-PRE-CHECK-REFUSAL@v3
 /// Contract: reconcile_cas refuses missing ResumeStageByKey/SettleStageOutcome permissions, unexpected root on EnforceQuotaEviction, and malformed or mismatched RerunOnUnknownKey inputs ahead of store calls.
 /// Arrange: params missing ResumeStageByKey or SettleStageOutcome, EnforceQuotaEviction payload with expected_target_root, and RerunOnUnknownKey payloads with mismatched operation, slot forms, and target root.
 /// Act: invoke reconcile_cas across each configuration.

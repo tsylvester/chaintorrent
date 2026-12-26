@@ -21,11 +21,11 @@ use super::interface::{
 };
 use super::mock::{CasPortSubstituteConstructorParamsOverrides, build_cas_port_substitute};
 use super::test::{
-    TEST_BASE_TS, corpus_fixtures, invoke_with_telemetry, make_commit_input, make_plan,
-    make_public_ticket, make_stage_key, poll_ready,
+    TEST_BASE_TS, corpus_fixtures, make_commit_input, make_plan, make_public_ticket,
+    make_stage_key, poll_ready,
 };
 
-/// Covers: PR-04, XA-03, BRANCH-INVOKE-MUTATING-STAGE-KEY-FENCING-CONFLICT-OR-REPLAY, BRANCH-INVOKE-POST-CUSTODY-AMBIGUOUS-OR-SETTLED-FAULT
+/// Covers: PR-04@v3, XA-03@v3, BRANCH-INVOKE-MUTATING-STAGE-KEY-FENCING-CONFLICT-OR-REPLAY@v3, BRANCH-INVOKE-POST-CUSTODY-AMBIGUOUS-OR-SETTLED-FAULT@v3
 /// Contract: Mutating keys enforce UnknownResumeKey, LiveLeaseConflict, SupersededRecoveryFencingToken, KeyPayloadMismatch, settled replay, AmbiguousAfterCustodyCommit lease expiry reclamation, PostCommitResponseDropped settlement, and SettledPostEffectFault data-only ReplayedFailure.
 /// Arrange: Healthy substitute transitioning across AmbiguousAfterCustodyCommit, Healthy, PostCommitResponseDropped, and SettledPostEffectFault.
 /// Act: probe unknown key, interrupt commit in flight, verify live lease conflict, advance clock past lease and reclaim via ResumeByKey, replay with superseding token, reject stale token and payload mismatch, and execute PostCommitResponseDropped & SettledPostEffectFault.
@@ -121,8 +121,7 @@ fn stage_key_fencing_live_lease_reclamation_and_post_custody_faults_hold() {
             AdvanceCasSubstituteClockPayload,
         )
         .expect("advance clock to lease expiry");
-    let reclaim_cap = invoke_with_telemetry(
-        &sub,
+    let reclaimed_out = poll_ready(sub.invoke(
         CasPortParams {
             plan_params: commit_plan,
         },
@@ -131,10 +130,8 @@ fn stage_key_fencing_live_lease_reclamation_and_post_custody_faults_hold() {
             recovery_fencing_token: None,
             envelope: CasInvocationEnvelope::ResumeByKey,
         },
-    );
-    let reclaimed_out = reclaim_cap
-        .value
-        .expect("lapsed lease reclaims via ResumeByKey");
+    ))
+    .expect("lapsed lease reclaims via ResumeByKey");
     let settled_tok = reclaimed_out
         .settled_fencing_token()
         .expect("mutating token");
@@ -291,9 +288,6 @@ fn stage_key_fencing_live_lease_reclamation_and_post_custody_faults_hold() {
         live_conflict.refusal_detail(),
         Some(&CasRefusalDetail::LiveLeaseConflict)
     );
-    assert!(reclaim_cap.telemetry.events.iter().any(|ev| {
-        ev.fields.get("setting").map(String::as_str) == Some("lease_duration_millis")
-    }));
     assert_eq!(stale_err.disposition(), CasDisposition::ValueRefusal);
     assert_eq!(
         stale_err.downcast_member_source::<CasSubstituteMemberError>(),

@@ -1,4 +1,4 @@
-//! Boundary output records, cache-policy telemetry report, per-operation output structs, and closed eight-arm `CasOutput` union for [`super`].
+//! Boundary output records, cache-policy report, per-operation output structs, and closed eight-arm `CasOutput` union for [`super`].
 
 use std::collections::BTreeSet;
 
@@ -249,7 +249,7 @@ pub struct CasEnforceQuotaEvictionOutput {
 /// Per-operation boundary output for `InspectCachePolicy` (strictly fencing-token-free read-only outcome, `PR-05`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CasInspectCachePolicyOutput {
-    /// Current plaintext CAS policy and telemetry report.
+    /// Current plaintext CAS policy and cache report.
     pub cache_policy_report: CasCachePolicyReport,
 }
 

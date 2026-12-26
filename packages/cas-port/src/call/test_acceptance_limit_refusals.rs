@@ -42,7 +42,7 @@ struct LimitRefusalOutcome {
     expected_ticket: Option<SingleUseWrapper>,
 }
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-CALL-ACCEPTANCE-REFUSED
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CALL-ACCEPTANCE-REFUSED@v3
 /// Contract: call_cas maps tarball ceiling overflows above protocol or member limits onto TarballByteLengthExceedsLimit and bounded-quota-below-ceiling plans onto QuotaExceeded with zero port dispatch.
 /// Arrange: constrained (64 MiB tarball limit) and full registered Filesystem members paired with two ceiling-overflow plans and one bounded-quota-below-ceiling plan built directly from builders.
 /// Act: invoke call_cas for each ceiling-overflow and bounded-quota refusal plan.

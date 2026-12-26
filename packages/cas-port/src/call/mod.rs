@@ -8,8 +8,6 @@
 //! - `PR-05@v3`
 //! - `PR-06@v3`
 //!
-//! Coupled: `crate::reconcile`, `crate::port_substitute`
-//!
 //! Architectural surface and owned types:
 //! - Production family-call collaborators, parameters, and entrypoint (`interface.rs` and `mod.rs`):
 //!   - `CasRegisteredMember` (`!Clone`, `!Copy`, `Send + Sync`, holding zero `Arc` or `Rc` handles; `{ pub declaration: CasMemberDeclaration, pub port: Box<dyn ICasPort> }` over [`crate::declaration`] and [`crate::port`]), implementing custom secret-free `std::fmt::Debug` formatting `identifier: self.declaration.identifier()` and `declaration: &self.declaration` without requiring `Debug` on `dyn ICasPort`:
@@ -125,7 +123,6 @@
 #[cfg(any(test, feature = "test-support"))]
 mod contract_types;
 mod dispatch;
-mod instrumentation;
 mod interface;
 #[cfg(any(test, feature = "test-support"))]
 mod interface_contract;
@@ -170,8 +167,6 @@ mod test_harness;
 mod test_harness_ops;
 #[cfg(test)]
 mod test_refusals;
-#[cfg(test)]
-mod test_telemetry;
 
 pub use self::dispatch::call_cas;
 pub use self::interface::{CasCallDeps, CasCallFn, CasCallParams, CasRegisteredMember};

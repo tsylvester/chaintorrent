@@ -1,4 +1,4 @@
-//! Unit tests for `call_cas` pre-effect refusal branches (`UnselectedIdentifier`, execution-context, read-only `ResumeByKey`, and pre-decode receipt checks) with single-use move recovery and secret-free `tracing::warn!` verification.
+//! Unit tests for `call_cas` pre-effect refusal branches (`UnselectedIdentifier`, execution-context, read-only `ResumeByKey`, and pre-decode receipt checks) with single-use move recovery.
 
 use std::collections::BTreeMap;
 
@@ -37,13 +37,12 @@ use super::mock::{
 };
 use super::mock_fixtures::block_on_future;
 use super::test_harness::{InMemoryTestPort, PortFaultMode, SharedTestPort};
-use super::test_telemetry::capture_call_telemetry;
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-CALL-UNSELECTED-MEMBER
-/// Contract: call_cas refuses unselected CasIdentifier across Fresh (with SingleUseWrapper) and ResumeByKey ahead of port work, recovering any ticket intact and emitting a secret-free tracing::warn! inside cas_port.call.
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CALL-UNSELECTED-MEMBER@v3
+/// Contract: call_cas refuses unselected CasIdentifier across Fresh (with SingleUseWrapper) and ResumeByKey ahead of port work, recovering any ticket intact by move.
 /// Arrange: empty CasCallDeps paired with a Fresh CommitArtifact payload carrying a PublicUnscoped SingleUseWrapper containing marker bytes, and a ResumeByKey payload.
-/// Act: invoke call_cas inside capture_call_telemetry for both envelopes.
-/// Assert: both resolve to exact expected UnselectedIdentifier ValueRefusal CasError, Fresh recovers the exact ticket under constant-time eq, and tracing captures cas_port.call span and secret-free warn event.
+/// Act: invoke call_cas for both envelopes.
+/// Assert: both resolve to exact expected UnselectedIdentifier ValueRefusal CasError, and Fresh recovers the exact ticket under constant-time eq.
 #[test]
 fn call_cas_refuses_unselected_member_and_recovers_single_use_ticket() {
     // Arrange
@@ -87,11 +86,11 @@ fn call_cas_refuses_unselected_member_and_recovers_single_use_ticket() {
     });
 
     // Act
-    let fresh_cap = capture_call_telemetry(&empty_deps, params, fresh_payload);
-    let resume_cap = capture_call_telemetry(&empty_deps, params, resume_payload);
+    let fresh_res = block_on_future(call_cas(&empty_deps, params, fresh_payload));
+    let resume_res = block_on_future(call_cas(&empty_deps, params, resume_payload));
 
     // Assert
-    let fresh_err = fresh_cap.value.expect_err("unselected Fresh must refuse");
+    let fresh_err = fresh_res.expect_err("unselected Fresh must refuse");
     assert_eq!(fresh_err, expected_fresh_err);
     assert_eq!(
         fresh_err.into_unconsumed_single_use_ticket(),
@@ -102,27 +101,12 @@ fn call_cas_refuses_unselected_member_and_recovers_single_use_ticket() {
             }
         ))
     );
-    let resume_err = resume_cap
-        .value
-        .expect_err("unselected ResumeByKey must refuse");
+    let resume_err = resume_res.expect_err("unselected ResumeByKey must refuse");
     assert_eq!(resume_err, expected_resume_err);
     assert!(resume_err.into_unconsumed_single_use_ticket().is_none());
-    assert_eq!(fresh_cap.telemetry.spans.len(), 1);
-    assert_eq!(fresh_cap.telemetry.spans[0].name, "cas_port.call");
-    assert_eq!(fresh_cap.telemetry.events.len(), 1);
-    assert_eq!(fresh_cap.telemetry.events[0].level, tracing::Level::WARN);
-    let event_dump = format!("{:?}", fresh_cap.telemetry.events[0].fields);
-    assert!(!event_dump.contains("UNSELECTED_TICKET_MARKER"));
-    assert_eq!(
-        fresh_cap.telemetry.events[0]
-            .fields
-            .get("disposition")
-            .map(String::as_str),
-        Some("value_refusal")
-    );
 } // call_cas_refuses_unselected_member_and_recovers_single_use_ticket
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-CALL-INVALID-EXECUTION-CONTEXT, BRANCH-CALL-READ-ONLY-RESUME-REFUSED
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CALL-INVALID-EXECUTION-CONTEXT@v3, BRANCH-CALL-READ-ONLY-RESUME-REFUSED@v3
 /// Contract: call_cas refuses SagaRun scope, unadmitted execution scope, read-only fencing token, and read-only ResumeByKey ahead of port work while recovering any unconsumed SingleUseWrapper by move.
 /// Arrange: registered cohesive Filesystem member paired with SagaRun CommitArtifact carrying a ticket, SagaFinalizer CommitArtifact carrying a ticket, read-only ServeHit with Some(FencingToken) carrying a ticket, and read-only ServeHit/InspectCachePolicy ResumeByKey payloads.
 /// Act: invoke call_cas for each invalid execution-context payload.
@@ -355,11 +339,11 @@ fn call_cas_refuses_invalid_execution_context_and_read_only_resume() {
     );
 } // call_cas_refuses_invalid_execution_context_and_read_only_resume
 
-/// Covers: PR-04, PR-05, BRANCH-CALL-FRESH-PRE-DECODE-REFUSED
-/// Contract: call_cas refuses mismatched operation input, secret-backed SingleUseWrapper, empty commit slices, and invalid CasProjectPinSlot ahead of accept_cas_forms and port invocation, returning any unconsumed ticket intact without leaking secret bytes in tracing.
+/// Covers: PR-04@v3, PR-05@v3, BRANCH-CALL-FRESH-PRE-DECODE-REFUSED@v3
+/// Contract: call_cas refuses mismatched operation input, secret-backed SingleUseWrapper, empty commit slices, and invalid CasProjectPinSlot ahead of accept_cas_forms and port invocation, returning any unconsumed ticket intact without leaking secret bytes in diagnostics.
 /// Arrange: registered cohesive Filesystem member and four Fresh payloads triggering each pre-decode refusal category.
-/// Act: invoke call_cas over the secret-ticket payload inside capture_call_telemetry and over the remaining three payloads via call_cas.
-/// Assert: port receives zero invocations, each error equals the expected ValueRefusal with exact moved ticket recovery, and tracing output omits raw secret marker bytes.
+/// Act: invoke call_cas over all four payloads.
+/// Assert: port receives zero invocations, each error equals the expected ValueRefusal with exact moved ticket recovery, and formatted diagnostics omit raw secret marker bytes.
 #[test]
 fn call_cas_refuses_pre_decode_violations_and_keeps_secret_tickets_redacted() {
     // Arrange
@@ -468,14 +452,16 @@ fn call_cas_refuses_pre_decode_violations_and_keeps_secret_tickets_redacted() {
     });
 
     // Act
-    let secret_cap = capture_call_telemetry(&deps, commit_params, secret_payload);
+    let secret_res = block_on_future(call_cas(&deps, commit_params, secret_payload));
     let mismatch_res = block_on_future(call_cas(&deps, commit_params, mismatched_op_payload));
     let empty_res = block_on_future(call_cas(&deps, commit_params, empty_slices_payload));
     let bad_pin_res = block_on_future(call_cas(&deps, commit_params, bad_pin_payload));
 
     // Assert
     assert_eq!(spy.invocation_count(), 0);
-    let secret_err = secret_cap.value.expect_err("secret ticket must refuse");
+    let secret_err = secret_res.expect_err("secret ticket must refuse");
+    let err_diag = format!("{secret_err} {secret_err:?}");
+    assert!(!err_diag.contains("TOP_SECRET_PIECE_KEY_999"));
     assert_eq!(
         secret_err,
         CasError::from_pre_effect_refusal(CasPreEffectRefusalErrorParams {
@@ -492,8 +478,6 @@ fn call_cas_refuses_pre_decode_violations_and_keeps_secret_tickets_redacted() {
         secret_err.into_unconsumed_single_use_ticket(),
         Some(recovered_secret_ticket)
     );
-    let telemetry_text = format!("{:?}", secret_cap.telemetry);
-    assert!(!telemetry_text.contains("TOP_SECRET_PIECE_KEY_999"));
     let mismatch_err = mismatch_res.expect_err("mismatched operation input must refuse");
     assert_eq!(
         mismatch_err,

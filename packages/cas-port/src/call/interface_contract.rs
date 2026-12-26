@@ -103,7 +103,7 @@ pub enum CasContractTicketSample {
 /// # Examples
 ///
 /// ```
-/// // Covers: PR-04, PR-05, PR-06, BRANCH-CONTRACT-CLOSED-SET-ORDER-AND-SPELLING
+/// // Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CONTRACT-CLOSED-SET-ORDER-AND-SPELLING
 /// // Contract: CasProducerContractCheck::ALL is strictly ascending under Ord and maps each variant to its distinct snake-case spelling.
 /// // Arrange: CasProducerContractCheck::ALL.
 /// // Act: collect reversed ALL into a BTreeSet and inspect name() on every variant.
@@ -239,7 +239,7 @@ pub type CasProducerContractFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: PR-04, PR-05, PR-06, BRANCH-CONTRACT-CLOSED-SET-ORDER-AND-SPELLING
+/// // Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CONTRACT-CLOSED-SET-ORDER-AND-SPELLING
 /// // Contract: CasConsumerContractCheck::ALL and CasConsumerRegressionExpectation::ALL are strictly ascending under Ord with distinct canonical spellings.
 /// // Arrange: CasConsumerContractCheck::ALL and CasConsumerRegressionExpectation::ALL.
 /// // Act: sort reversed slices via BTreeSet and inspect name() on every variant.

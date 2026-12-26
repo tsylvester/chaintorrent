@@ -36,7 +36,7 @@ struct EvaluatedMalformedObservedFactCase {
     expected_error: CasReconcileOutcomeCodecError,
 }
 
-/// Covers: XA-03, PR-04, PR-05, BRANCH-OBSERVED-FACT-FROM-VALID-AND-ENCODE, BRANCH-OBSERVED-FACT-TRY-NEW
+/// Covers: XA-03@v3, PR-04@v3, PR-05@v3, BRANCH-OBSERVED-FACT-FROM-VALID-AND-ENCODE, BRANCH-OBSERVED-FACT-TRY-NEW
 /// Contract: CasObservedFactFrame::from_valid encodes 3-byte rootless and 67-byte root-bearing V1 frames, and try_new decodes valid frames while failing closed on every malformed encoding.
 /// Arrange: rootless and root-bearing CasValidObservedFactParams plus malformed byte slices covering empty, > 67, unknown version, read-only op, unknown op, truncated, invalid bool, root on EnforceQuotaEviction, all-zero root, and trailing bytes.
 /// Act: encode and decode valid frames and invoke CasObservedFactFrame::try_new across all malformed slices.

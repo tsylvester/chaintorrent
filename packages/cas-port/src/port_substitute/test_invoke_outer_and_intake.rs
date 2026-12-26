@@ -1,4 +1,4 @@
-//! Unit tests for `ICasPort::invoke` outer refusal states, execution-context/pre-decode/acceptance gating, product receipt decoding, and `"cas_substitute_invoke"` `tracing` telemetry.
+//! Unit tests for `ICasPort::invoke` outer refusal states, execution-context/pre-decode/acceptance gating, and product receipt decoding.
 
 use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
 use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
@@ -38,17 +38,17 @@ use super::interface::{
 };
 use super::mock::{CasPortSubstituteConstructorParamsOverrides, build_cas_port_substitute};
 use super::test::{
-    corpus_fixtures, invoke_with_telemetry, make_commit_input, make_fresh_payload, make_plan,
-    make_public_ticket, make_stage_key, poll_ready,
+    corpus_fixtures, make_commit_input, make_fresh_payload, make_plan, make_public_ticket,
+    make_stage_key, poll_ready,
 };
 
-/// Covers: PR-04, XA-03, BRANCH-INVOKE-OUTER-PRE-CUSTODY-BACKEND-OFFLINE, BRANCH-INVOKE-OUTER-PRE-CUSTODY-POLICY-DENIED
-/// Contract: PreCustodyBackendOffline returns PreEffectFailure with StorageBackendOffline and PreCustodyPolicyDenied returns ValueRefusal with AdapterPolicyRejected; both recover SingleUseWrapper by move with zero state mutation and emit "cas_substitute_invoke" telemetry.
+/// Covers: PR-04@v3, XA-03@v3, BRANCH-INVOKE-OUTER-PRE-CUSTODY-BACKEND-OFFLINE@v3, BRANCH-INVOKE-OUTER-PRE-CUSTODY-POLICY-DENIED@v3
+/// Contract: PreCustodyBackendOffline returns PreEffectFailure with StorageBackendOffline and PreCustodyPolicyDenied returns ValueRefusal with AdapterPolicyRejected; both recover SingleUseWrapper by move with zero state mutation.
 /// Arrange: substitute in PreCustodyBackendOffline then transitioned to PreCustodyPolicyDenied, plus a valid CommitArtifact payload carrying a PublicUnscoped SingleUseWrapper.
-/// Act: invoke through &dyn ICasPort under invoke_with_telemetry in both outer states.
-/// Assert: exact disposition, downcast CasSubstituteMemberError, constant-time equal recovered ticket, zero retained artifacts, and "cas_substitute_invoke" span attributes present.
+/// Act: invoke through &dyn ICasPort in both outer states.
+/// Assert: exact disposition, downcast CasSubstituteMemberError, constant-time equal recovered ticket, and zero retained artifacts.
 #[test]
-fn invoke_outer_pre_custody_backend_offline_and_policy_denied_recover_ticket_and_emit_span() {
+fn invoke_outer_pre_custody_backend_offline_and_policy_denied_recover_ticket() {
     // Arrange
     let fixture = corpus_fixtures()
         .into_iter()
@@ -67,8 +67,7 @@ fn invoke_outer_pre_custody_backend_offline_and_policy_denied_recover_ticket_and
     let expected_ticket = make_public_ticket(b"outer-offline-ticket");
 
     // Act
-    let captured_offline = invoke_with_telemetry(
-        &sub,
+    let offline_err = poll_ready(sub.invoke(
         CasPortParams { plan_params: plan },
         make_fresh_payload(
             IdempotencyScopeKind::StageExecution,
@@ -83,7 +82,8 @@ fn invoke_outer_pre_custody_backend_offline_and_policy_denied_recover_ticket_and
             ),
             Some(make_public_ticket(b"outer-offline-ticket")),
         ),
-    );
+    ))
+    .expect_err("offline must fail");
     let _ = sub.transition_service_state(
         TransitionCasSubstituteStateParams {
             target_state: CasSubstituteState::PreCustodyPolicyDenied,
@@ -91,8 +91,7 @@ fn invoke_outer_pre_custody_backend_offline_and_policy_denied_recover_ticket_and
         TransitionCasSubstituteStatePayload,
     );
     let expected_policy_ticket = make_public_ticket(b"outer-policy-ticket");
-    let captured_policy = invoke_with_telemetry(
-        &sub,
+    let policy_err = poll_ready(sub.invoke(
         CasPortParams { plan_params: plan },
         make_fresh_payload(
             IdempotencyScopeKind::StageExecution,
@@ -107,7 +106,8 @@ fn invoke_outer_pre_custody_backend_offline_and_policy_denied_recover_ticket_and
             ),
             Some(make_public_ticket(b"outer-policy-ticket")),
         ),
-    );
+    ))
+    .expect_err("policy denied must fail");
     let snap = sub.inspect_snapshot(
         InspectCasSubstituteSnapshotParams {
             target_root_filter: None,
@@ -116,7 +116,6 @@ fn invoke_outer_pre_custody_backend_offline_and_policy_denied_recover_ticket_and
     );
 
     // Assert
-    let offline_err = captured_offline.value.expect_err("offline must fail");
     assert_eq!(offline_err.disposition(), CasDisposition::PreEffectFailure);
     assert_eq!(
         offline_err.downcast_member_source::<CasSubstituteMemberError>(),
@@ -129,18 +128,7 @@ fn invoke_outer_pre_custody_backend_offline_and_policy_denied_recover_ticket_and
         split_offline.unconsumed_single_use_ticket,
         Some(expected_ticket)
     );
-    assert!(
-        captured_offline
-            .telemetry
-            .spans
-            .iter()
-            .any(|s| s.name == "cas_substitute_invoke"
-                && s.fields.get("substitute_state").map(String::as_str)
-                    == Some("pre_custody_backend_offline"))
-    );
-    assert!(!captured_offline.telemetry.events.is_empty());
 
-    let policy_err = captured_policy.value.expect_err("policy denied must fail");
     assert_eq!(policy_err.disposition(), CasDisposition::ValueRefusal);
     assert_eq!(
         policy_err.downcast_member_source::<CasSubstituteMemberError>(),
@@ -157,13 +145,13 @@ fn invoke_outer_pre_custody_backend_offline_and_policy_denied_recover_ticket_and
     assert_eq!(snap.finalized_artifact_count, 0);
     assert_eq!(snap.provisional_artifact_count, 0);
     assert_eq!(snap.settled_stage_key_count, 0);
-} // invoke_outer_pre_custody_backend_offline_and_policy_denied_recover_ticket_and_emit_span
+} // invoke_outer_pre_custody_backend_offline_and_policy_denied_recover_ticket
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-INVOKE-CONTEXT-PRE-DECODE-OR-ACCEPTANCE-REFUSAL
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-INVOKE-CONTEXT-PRE-DECODE-OR-ACCEPTANCE-REFUSAL@v3
 /// Contract: SagaRun keys, read-only ResumeByKey, secret-backed single-use tickets, empty commit slices, and policy violations are refused pre-effect as ValueRefusal with exact ticket move recovery.
 /// Arrange: Healthy substitute and payloads triggering SagaRun scope, ServeHit ResumeByKey, secret single-use ticket, empty tarball_slices, and SymlinksPermitted policy violation.
 /// Act: invoke each case through ICasPort::invoke.
-/// Assert: each call matches the whole expected ValueRefusal CasError (operation, Filesystem member, and exact CasRefusalDetail), emits MAX_CAS_COMMIT_SLICE_COUNT on empty slices, and recovers the supplied SingleUseWrapper intact via into_recovery_split.
+/// Assert: each call matches the whole expected ValueRefusal CasError (operation, Filesystem member, and exact CasRefusalDetail), and recovers the supplied SingleUseWrapper intact via into_recovery_split.
 #[test]
 fn invoke_refuses_invalid_context_pre_decode_and_acceptance_with_ticket_recovery() {
     // Arrange
@@ -252,8 +240,7 @@ fn invoke_refuses_invalid_context_pre_decode_and_acceptance_with_ticket_recovery
         ),
     ))
     .expect_err("secret single-use ticket refused");
-    let empty_slices_cap = invoke_with_telemetry(
-        &sub,
+    let empty_slices_err = poll_ready(sub.invoke(
         CasPortParams {
             plan_params: commit_plan,
         },
@@ -272,7 +259,8 @@ fn invoke_refuses_invalid_context_pre_decode_and_acceptance_with_ticket_recovery
             }),
             Some(make_public_ticket(b"empty-slices-ticket")),
         ),
-    );
+    ))
+    .expect_err("empty tarball slices refused");
     let policy_err = poll_ready(sub.invoke(
         CasPortParams {
             plan_params: bad_policy_plan,
@@ -332,9 +320,6 @@ fn invoke_refuses_invalid_context_pre_decode_and_acceptance_with_ticket_recovery
             unconsumed_single_use_ticket: Some(expected_secret_ticket),
         }
     );
-    let empty_slices_err = empty_slices_cap
-        .value
-        .expect_err("empty tarball slices refused");
     assert_eq!(
         empty_slices_err.into_recovery_split(),
         CasErrorRecoverySplit {
@@ -350,9 +335,6 @@ fn invoke_refuses_invalid_context_pre_decode_and_acceptance_with_ticket_recovery
             unconsumed_single_use_ticket: Some(empty_slices_ticket),
         }
     );
-    assert!(empty_slices_cap.telemetry.events.iter().any(|ev| {
-        ev.fields.get("setting").map(String::as_str) == Some("MAX_CAS_COMMIT_SLICE_COUNT")
-    }));
     assert_eq!(
         policy_err.into_recovery_split(),
         CasErrorRecoverySplit {
@@ -373,7 +355,7 @@ fn invoke_refuses_invalid_context_pre_decode_and_acceptance_with_ticket_recovery
     );
 } // invoke_refuses_invalid_context_pre_decode_and_acceptance_with_ticket_recovery
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-INVOKE-PRODUCT-RECEIPT-DECODE-OR-FINGERPRINT-REFUSAL
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-INVOKE-PRODUCT-RECEIPT-DECODE-OR-FINGERPRINT-REFUSAL@v3
 /// Contract: Malformed MerkleRootProduct, MerkleOutboardProduct, MerkleVerifiedSliceProduct, and DeploymentId encodings fail pre-effect as ValueRefusal with ReceiptFormRefusal or DeploymentProvenanceRefusal and move-recover the ticket intact.
 /// Arrange: Healthy substitute and corrupted product encodings for target_root, tarball_outboard, tarball_slices, and AuthorizedCiphertextDecryption DeploymentId.
 /// Act: invoke each malformed input carrying a PublicUnscoped SingleUseWrapper.

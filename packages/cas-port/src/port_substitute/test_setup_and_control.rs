@@ -31,7 +31,7 @@ use super::mock::{
 };
 use super::test::TEST_BASE_TS;
 
-/// Covers: PR-04, XA-03, BRANCH-SETUP-ZERO-INITIAL-TIMESTAMP, BRANCH-SETUP-LEASE-DURATION-OUT-OF-BOUNDS, BRANCH-SETUP-INVALID-FINGERPRINT-KEY-FORM, BRANCH-SETUP-ALL-ZERO-FINGERPRINT-KEY, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY
+/// Covers: PR-04@v3, XA-03@v3, BRANCH-SETUP-ZERO-INITIAL-TIMESTAMP, BRANCH-SETUP-LEASE-DURATION-OUT-OF-BOUNDS, BRANCH-SETUP-INVALID-FINGERPRINT-KEY-FORM, BRANCH-SETUP-ALL-ZERO-FINGERPRINT-KEY, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY
 /// Contract: try_new on CasPortSubstitute and CasSubstituteSubjectFactory rejects zero timestamps, out-of-bounds lease windows, wrong key forms, and all-zero keys, and succeeds on valid inputs; from_subject_factory initializes infallibly.
 /// Arrange: constructor parameter sets covering every setup error arm and valid inputs.
 /// Act: call CasPortSubstitute::try_new, CasSubstituteSubjectFactory::try_new, and CasPortSubstitute::from_subject_factory.
@@ -168,7 +168,7 @@ fn setup_validation_covers_zero_timestamp_lease_bounds_key_form_all_zero_and_val
     );
 } // setup_validation_covers_zero_timestamp_lease_bounds_key_form_all_zero_and_valid
 
-/// Covers: PR-04, PR-05, XA-03, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-OVERFLOW, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-CONFIGURE-LEASE-OUTSIDE-BOUNDS, BRANCH-CONFIGURE-LEASE-SUCCESS, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL, BRANCH-FACTORY-PREPARE-INVALID-TIMING, BRANCH-FACTORY-PREPARE-PORT-CONTRACT-SUBJECT, BRANCH-CONTRACT-CLOCK-ADVANCE-OVERFLOW, BRANCH-CONTRACT-CLOCK-ADVANCE-SUCCESS
+/// Covers: PR-04@v3, PR-05@v3, XA-03@v3, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-OVERFLOW, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-CONFIGURE-LEASE-OUTSIDE-BOUNDS, BRANCH-CONFIGURE-LEASE-SUCCESS, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL, BRANCH-FACTORY-PREPARE-INVALID-TIMING, BRANCH-FACTORY-PREPARE-PORT-CONTRACT-SUBJECT, BRANCH-CONTRACT-CLOCK-ADVANCE-OVERFLOW, BRANCH-CONTRACT-CLOCK-ADVANCE-SUCCESS
 /// Contract: transition_service_state, advance_virtual_clock, configure_lease_duration, inspect_snapshot, prepare_port_contract_subject, and advance_subject_clock enforce overflow/bounds without mutating state on error.
 /// Arrange: fresh CasPortSubstitute and CasSubstituteSubjectFactory.
 /// Act: exercise valid transitions/clock/lease updates, overflow/out-of-bounds refusals, snapshot inspection, and factory/clock trait methods across both scenarios.

@@ -77,7 +77,7 @@ use super::mock::{
 use super::test_harness::{ScriptedCasPort, ScriptedStorePort, TEST_BASE_UNIX_MILLIS, poll_ready};
 use super::test_seed::seed_settled_record_live;
 
-/// Covers: XA-03, PR-04, PR-05, BRANCH-RECONCILE-STORE-RESUME-ERROR-PROPAGATED, BRANCH-RECONCILE-SETTLED-REPLAY-SUCCESS, BRANCH-RECONCILE-SETTLED-REPLAY-VIOLATION
+/// Covers: XA-03@v3, PR-04@v3, PR-05@v3, BRANCH-RECONCILE-STORE-RESUME-ERROR-PROPAGATED@v3, BRANCH-RECONCILE-SETTLED-REPLAY-SUCCESS@v3, BRANCH-RECONCILE-SETTLED-REPLAY-VIOLATION@v3
 /// Contract: reconcile_cas propagates store errors (including RecordNotFound, ReplayedFailure with is_settled_in_store == true, and ReceiptFormRefusal on non-conformant store output arms), replays valid settled OutputProducts with zero ICasPort call, and rejects corrupted settled replays fail-closed.
 /// Arrange: IdempotencyStorePortSubstitute for missing record, settled ObservedSettlement, and settled OutputProducts, plus ScriptedStorePort for wrong store output arm and corrupted replay records.
 /// Act: invoke reconcile_cas across each scenario.

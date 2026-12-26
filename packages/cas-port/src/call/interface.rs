@@ -1,6 +1,7 @@
 //! Public family-call collaborator registry, parameter types, function-pointer alias, and `test-support` contract-runner type re-exports for [`super`].
 
 use std::collections::BTreeMap;
+use std::fmt::{Debug, Formatter};
 
 use crate::declaration::{CasIdentifier, CasMemberDeclaration, CasStagePlanParams};
 use crate::port::{CasCallFuture, CasCallPayload, ICasPort};
@@ -32,7 +33,7 @@ pub(super) use super::interface_contract::{
 /// # Examples
 ///
 /// ```
-/// // Covers: PR-04, PR-05, PR-06, BRANCH-CALL-TYPES-DEBUG-AND-ORDER
+/// // Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CALL-TYPES-DEBUG-AND-ORDER
 /// // Contract: CasRegisteredMember formats secret-free Debug output with identifier and declaration without requiring Debug on dyn ICasPort, and CasCallParams orders deterministically by identifier then plan_params.
 /// // Arrange: a minimal Send + Sync ICasPort stub paired with a cohesive Filesystem declaration inside CasCallDeps, plus two distinct CasCallParams values.
 /// // Act: format CasRegisteredMember and CasCallDeps via Debug and collect both CasCallParams values into a BTreeSet.
@@ -197,6 +198,15 @@ pub struct CasRegisteredMember {
     pub declaration: CasMemberDeclaration,
     /// Uniquely owned dynamically dispatched [`ICasPort`] member handle.
     pub port: Box<dyn ICasPort>,
+}
+
+impl Debug for CasRegisteredMember {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CasRegisteredMember")
+            .field("identifier", &self.declaration.identifier())
+            .field("declaration", &self.declaration)
+            .finish()
+    }
 }
 
 /// Family-call collaborator registry injected into [`super::call_cas`] (`!Clone`, `!Copy`, `Send + Sync`, `Debug`, zero `Arc`/`Rc`, omitting production `Default`).

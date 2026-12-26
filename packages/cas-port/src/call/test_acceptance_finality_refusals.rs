@@ -51,7 +51,7 @@ struct PolicyRefusalOutcome {
     expected_ticket: Option<SingleUseWrapper>,
 }
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-CALL-ACCEPTANCE-REFUSED
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CALL-ACCEPTANCE-REFUSED@v3
 /// Contract: call_cas maps terminal-finality, missing-irreversible-finality, missing-saga-wiring, and unadmitted crash-repetition accept_cas_forms refusals onto CasTicketEligibleRefusalDetail::PolicyViolation while recovering single-use tickets intact.
 /// Arrange: constrained and crash-repeating registered Filesystem members paired with four finality, saga-wiring, and crash-repetition PolicyViolation plans built directly from builders.
 /// Act: invoke call_cas for every plan carrying a PublicUnscoped ticket.

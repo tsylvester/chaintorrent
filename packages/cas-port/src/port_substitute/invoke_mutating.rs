@@ -21,7 +21,6 @@ use super::interface_substitute::{
     CasStageKeyRecord, CasSubstituteInnerState, InFlightCasStageRecord, SettledCasOutcome,
     SettledCasStageRecord,
 };
-use super::invoke_intake::emit_setting_event;
 use super::invoke_operations::execute_mutating_settlement;
 use super::invoke_precheck::{
     PreCheckDecision, allocate_fencing_token, commit_ticket_to_durable_custody,
@@ -166,9 +165,6 @@ pub(super) fn execute_mutating(
                                 .into_unconsumed_single_use_ticket(),
                         },
                     )));
-                }
-                if lease_lapsed {
-                    emit_setting_event("lease_duration_millis", "lapsed_in_flight_reclaimed");
                 }
             }
         }

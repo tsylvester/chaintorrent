@@ -56,7 +56,7 @@ struct SlotRefusalOutcome {
     expected_ticket: Option<SingleUseWrapper>,
 }
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-CALL-ACCEPTANCE-REFUSED
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CALL-ACCEPTANCE-REFUSED@v3
 /// Contract: call_cas maps non-PlaintextPublic root, unaccepted root/outboard/slice codecs, unaccepted provenance, disallowed public ticket, and Fresh/ResumeByKey unaccepted pin forms onto exact CasRefusalDetail variants with zero port dispatch.
 /// Arrange: constrained Filesystem member (FieldFrame-only, UpstreamOnly, Unpinned-only, admits_public_single_use_input = false) and offending Fresh and ResumeByKey payloads built directly from builders.
 /// Act: invoke call_cas over each offending slot-form payload.

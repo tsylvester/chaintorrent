@@ -13,8 +13,6 @@
 //! - `PR-04@v3`
 //! - `PR-05@v3`
 //!
-//! Coupled: `crate::call`, `crate::port_substitute`
-//!
 //! Architectural surface and owned types (with zero shared word prefix or suffix across every closed enum's variants and `std::mem::size_of::<Error>() < 128` bytes on every owned error enum):
 //! - Bounds and additive-versioned data-only outcome-framing constants:
 //!   - `CAS_RECONCILE_OUTCOME_SLOT_INDEX` (`0_u16`, single canonical `OutputSlotCustodyMode::PublicMultiUse` slot index in `IdempotencyOutcomeRecord` so all six mutating `CasOutput` arms — including `CompensateCommit`, whose `CasOutputSlotForms` carries four `None` product slots while `SettlementOutcomePayload::OutputProducts` requires `1..=MAX_SETTLED_OUTPUT_SLOTS` non-empty slots — persist and replay uniformly without stored errors).
@@ -265,7 +263,6 @@ mod outcome_codec;
 mod outcome_codec_policy;
 mod projections;
 mod settlement;
-mod telemetry;
 mod validation;
 
 #[cfg(any(test, feature = "test-support"))]

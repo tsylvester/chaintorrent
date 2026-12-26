@@ -51,7 +51,7 @@ use super::test_harness::{
     ScriptedCasPort, ScriptedStorePort, TEST_LEASE_LAPSED_UNIX_MILLIS, poll_ready,
 };
 
-/// Covers: XA-03, PR-04, BRANCH-RECONCILE-RECLAIMED-RECORD-INVARIANT-VIOLATION
+/// Covers: XA-03@v3, PR-04@v3, BRANCH-RECONCILE-RECLAIMED-RECORD-INVARIANT-VIOLATION@v3
 /// Contract: reconcile_cas refuses non-monotonic fencing grants, non-CT-MERKLE-512 deduplication identities, custody slot count mismatches, and secret-bearing custody wrappers ahead of ICasPort::invoke.
 /// Arrange: ScriptedStorePort returning corrupted ReclaimedInFlight responses built via owning builders for each invariant violation.
 /// Act: invoke reconcile_cas against each corrupted store response.

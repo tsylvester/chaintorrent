@@ -32,7 +32,7 @@ use super::mock::{
 use super::mock_fixtures::block_on_future;
 use super::test_harness::{InMemoryTestPort, PortFaultMode};
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-CALL-TYPES-DEBUG-AND-ORDER
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CALL-TYPES-DEBUG-AND-ORDER
 /// Contract: CasRegisteredMember and CasCallDeps format secret-free Debug output without requiring Debug on dyn ICasPort, and CasCallParams orders deterministically by identifier then plan_params.
 /// Arrange: a Send + Sync InMemoryTestPort (which omits Debug) registered inside CasCallDeps alongside CommitArtifact and ServeHit CasCallParams.
 /// Act: format CasRegisteredMember and CasCallDeps via Debug and collect both CasCallParams into a BTreeSet.
@@ -81,7 +81,7 @@ fn call_types_format_secret_free_debug_and_order_params_canonically() {
     assert_eq!(ordered, vec![commit_params, serve_params]);
 } // call_types_format_secret_free_debug_and_order_params_canonically
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-CONTRACT-CLOSED-SET-ORDER-AND-SPELLING
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CONTRACT-CLOSED-SET-ORDER-AND-SPELLING
 /// Contract: CasProducerContractCheck, CasConsumerContractCheck, CasConsumerRegressionExpectation, and ordered contract params/success structs have strictly ascending ALL slices, matching BTreeSet order, and distinct snake-case spellings.
 /// Arrange: ALL slices for all three closed enums plus pairs of ordered params and success structs.
 /// Act: check adjacent Ord comparisons, BTreeSet round-trips, and name() uniqueness.
@@ -269,7 +269,7 @@ struct MockCallOutcomeRecord {
     outcome: CasCallReturn,
 }
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: every CasProducerContractError and CasConsumerContractError variant formats secret-free Display using canonical names and returns None from Error::source.
 /// Arrange: all six variants of CasProducerContractError and all six variants of CasConsumerContractError.
 /// Act: render each variant via Display and inspect std::error::Error::source().
@@ -379,7 +379,7 @@ fn contract_errors_format_secret_free_display_and_return_none_source() {
     }
 } // contract_errors_format_secret_free_display_and_return_none_source
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-CALL-TYPES-DEBUG-AND-ORDER
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CALL-TYPES-DEBUG-AND-ORDER
 /// Contract: build_cas_verified_tarball_fixture_corpus covers both MerkleCodecKind variants across 0, 1, 4_096, and 4_097 bytes with valid receipts, and standalone function mocks conform to their four-slot function-pointer signatures across all eight operations.
 /// Arrange: corpus fixtures, empty CasCallDeps, and function-pointer bindings for mock_call_cas, mock_run_cas_producer_contract, and mock_run_cas_consumer_contract.
 /// Act: validate every corpus fixture via CasServedTarball::validate_receipt and invoke all three standalone function mocks.

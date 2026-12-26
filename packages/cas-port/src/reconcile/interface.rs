@@ -84,7 +84,7 @@ pub enum CasReconcileRetryMode {
 /// Runtime execution payload for [`super::reconcile_cas`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CasReconcilePayload {
-    /// Enclosing run or stage key supplying structured `tracing` span attribution.
+    /// Enclosing run or stage key forwarded in the idempotency-store execution context.
     pub run_key: StageIdempotencyKey,
     /// Target execution stage key (`IdempotencyScopeKind::SagaRun` is refused) being reconciled.
     pub stage_key: StageIdempotencyKey,
@@ -181,7 +181,7 @@ pub type CasOutcomeSlotFrameTryNewReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, PR-04, BRANCH-OUTCOME-ENCODE-VALID, BRANCH-OUTCOME-DECODE-VALID
+/// // Covers: XA-03@v3, PR-04@v3, BRANCH-OUTCOME-ENCODE-VALID, BRANCH-OUTCOME-DECODE-VALID
 /// // Contract: CasOutcomeSlotFrame encodes a validated mutating CasOutput into canonical V1 bytes and decodes those bytes back identically.
 /// // Arrange: valid CompensateCommit CasOutput carrying a non-zero CtMerkle512Root and initial FencingToken.
 /// // Act: encode via CasOutcomeSlotFrame::try_new(MutatingOutput), then decode via CasOutcomeSlotFrame::try_new(EncodedSlot).
@@ -256,7 +256,7 @@ pub type CasEncodedObservedFactBytes = Vec<u8>;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, PR-04, BRANCH-OBSERVED-FACT-FROM-VALID-AND-ENCODE, BRANCH-OBSERVED-FACT-TRY-NEW
+/// // Covers: XA-03@v3, PR-04@v3, BRANCH-OBSERVED-FACT-FROM-VALID-AND-ENCODE, BRANCH-OBSERVED-FACT-TRY-NEW
 /// // Contract: CasObservedFactFrame::from_valid encodes objective target identity into 67 bytes and try_new decodes it back identically.
 /// // Arrange: CommitArtifact CasValidObservedFactParams carrying a non-zero CtMerkle512Root.
 /// // Act: build via from_valid, encode via encode_fact_bytes, and decode via try_new.
@@ -302,12 +302,6 @@ pub type CasReconcileReturn = Result<CasReconcileSuccessReturn, CasReconcileErro
 
 /// Internal pre-store retry-input validation outcome naming the composed optional target root arm.
 pub(super) type RetryInputsValidationReturn = Result<Option<CtMerkle512Root>, CasReconcileError>;
-
-/// Internal settlement outcome paired with its computed store-relative duration in milliseconds.
-pub(super) struct TimedCasReconcileOutcome {
-    pub(super) outcome: CasReconcileReturn,
-    pub(super) duration_millis: u64,
-}
 
 #[cfg(test)]
 pub(super) struct SeededStageLease {

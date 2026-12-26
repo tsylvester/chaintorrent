@@ -3,7 +3,7 @@
 use crate::acceptance::{
     CasAcceptanceDeps, CasAcceptanceParams, CasAcceptancePayload, accept_cas_forms,
 };
-use crate::declaration::{CasEvictionFormDescriptor, CasInputSlotName, CasQuotaFormDescriptor};
+use crate::declaration::{CasEvictionFormDescriptor, CasQuotaFormDescriptor};
 use crate::error::{
     CasError, CasPreEffectDisposition, CasPreEffectMemberErrorParams,
     CasPreEffectRefusalErrorParams, CasReadOnlyResumeRefusalErrorParams,
@@ -20,8 +20,7 @@ use super::identifiers_and_errors::lock_state;
 use super::interface::{CasPortSubstitute, CasSubstituteMemberError, CasSubstituteState};
 use super::interface_substitute::CasSubstituteInnerState;
 use super::invoke_intake::{
-    decode_target_root_receipt, emit_setting_event, emit_substitute_outcome_event,
-    make_substitute_invoke_span, map_composition_refusal, synthesize_resume_baseline_input_forms,
+    decode_target_root_receipt, map_composition_refusal, synthesize_resume_baseline_input_forms,
     validate_fresh_input_receipts_and_fingerprint,
 };
 use super::invoke_mutating::execute_mutating;
@@ -37,17 +36,10 @@ impl CasPortSubstitute {
         payload: CasCallPayload,
     ) -> Result<CasOutput, Box<CasError>> {
         let mut guard = lock_state(&self.shared_state);
-        let active_state = guard.active_state;
-        let member = self.declaration.identifier();
-        let span = make_substitute_invoke_span(member, params, &payload, active_state);
-        let _entered = span.enter();
-
-        let outcome = self.invoke_under_span(&mut guard, params, payload);
-        emit_substitute_outcome_event(outcome.as_ref().map_err(Box::as_ref));
-        outcome
+        self.invoke_with_state(&mut guard, params, payload)
     }
 
-    fn invoke_under_span(
+    fn invoke_with_state(
         &self,
         state: &mut CasSubstituteInnerState,
         params: CasPortParams,
@@ -131,17 +123,6 @@ impl CasPortSubstitute {
                 }) {
                     Ok(forms) => forms,
                     Err(detail) => {
-                        if matches!(
-                            *detail,
-                            CasTicketEligibleRefusalDetail::ReceiptFormRefusal {
-                                expected_slot: CasInputSlotName::TarballVerifiedSlice
-                            }
-                        ) {
-                            emit_setting_event(
-                                "MAX_CAS_COMMIT_SLICE_COUNT",
-                                "pre_decode_slice_bounds",
-                            );
-                        }
                         return Err(Box::new(CasError::from_pre_effect_refusal(
                             CasPreEffectRefusalErrorParams {
                                 disposition: CasPreEffectDisposition::ValueRefusal,
@@ -327,7 +308,6 @@ impl CasPortSubstitute {
                         }
                     };
                     if totals.retained_plaintext_bytes > max_retained_bytes.get() {
-                        emit_setting_event("plan_params.quota_form", "inspect_quota_exceeded");
                         return Err(Box::new(CasError::from_pre_effect_refusal(
                             CasPreEffectRefusalErrorParams {
                                 disposition: CasPreEffectDisposition::ValueRefusal,

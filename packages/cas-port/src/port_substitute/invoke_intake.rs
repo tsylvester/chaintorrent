@@ -1,4 +1,4 @@
-//! Direct `"cas_substitute_invoke"` `tracing` instrumentation, exhaustive `CasCompositionRefusal` mapping, and borrow-only product receipt decoding and payload fingerprinting for [`super::CasPortSubstitute`].
+//! Exhaustive `CasCompositionRefusal` mapping and borrow-only product receipt decoding and payload fingerprinting for [`super::CasPortSubstitute`].
 
 use boundary_wrappers::idempotency_primitives::InputFingerprint;
 use boundary_wrappers::secret_wrapper::SecretWrapper;
@@ -12,94 +12,17 @@ use protocol_products::merkle_commitment::{
 
 use crate::acceptance::CasCompositionRefusal;
 use crate::declaration::{
-    CasCommitProvenanceForm, CasCommitProvenanceKind, CasIdentifier, CasInputSlotForms,
-    CasInputSlotName, CasMemberDeclaration, CasOperationKind, CasPinFormDescriptor,
-    CasRootFormDescriptor, CasStagePlanParams, CasTarballByteLimit, CasTarballLimitPreset,
-    CasTarballLimitPresetParams,
+    CasCommitProvenanceForm, CasCommitProvenanceKind, CasInputSlotForms, CasInputSlotName,
+    CasMemberDeclaration, CasOperationKind, CasPinFormDescriptor, CasRootFormDescriptor,
+    CasStagePlanParams, CasTarballByteLimit, CasTarballLimitPreset, CasTarballLimitPresetParams,
 };
-use crate::error::{CasErrorCauseRef, CasTicketEligibleRefusalDetail};
+use crate::error::CasTicketEligibleRefusalDetail;
 use crate::port::{
-    CasCallPayload, CasCommitArtifactInput, CasCommitProvenanceInput, CasInput,
-    CasInputFingerprintParams, CasOperationInput, CasPortParams, MAX_CAS_COMMIT_SLICE_COUNT,
+    CasCommitArtifactInput, CasCommitProvenanceInput, CasInput, CasInputFingerprintParams,
+    CasOperationInput, MAX_CAS_COMMIT_SLICE_COUNT,
 };
 
-use super::interface::{CAS_SUBSTITUTE_FINGERPRINT_CONTEXT, CasSubstituteState};
-
-const LOWER_HEX_DIGITS: [u8; 16] = *b"0123456789abcdef";
-
-pub(super) fn encode_lower_hex(bytes: &[u8]) -> String {
-    let mut encoded = String::with_capacity(bytes.len().saturating_mul(2));
-    for &byte in bytes {
-        let high = usize::from(byte >> 4);
-        let low = usize::from(byte & 0x0F);
-        encoded.push(char::from(LOWER_HEX_DIGITS[high]));
-        encoded.push(char::from(LOWER_HEX_DIGITS[low]));
-    }
-    encoded
-}
-
-pub(super) fn make_substitute_invoke_span(
-    member: CasIdentifier,
-    params: CasPortParams,
-    payload: &CasCallPayload,
-    active_state: CasSubstituteState,
-) -> tracing::Span {
-    let run_key_hex = encode_lower_hex(payload.idempotency_key.correlation_id());
-    let stage_id_hex = encode_lower_hex(payload.idempotency_key.stage_identity_digest());
-    tracing::info_span!(
-        "cas_substitute_invoke",
-        run_key = %run_key_hex,
-        stage_id = %stage_id_hex,
-        run_key_scope = payload.idempotency_key.scope_kind().name(),
-        run_key_issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis(),
-        operation = params.plan_params.operation.name(),
-        member = member.name(),
-        envelope = payload.envelope.kind().name(),
-        substitute_state = active_state.name(),
-    )
-}
-
-pub(super) fn emit_substitute_outcome_event(
-    outcome: Result<&crate::port::CasOutput, &crate::error::CasError>,
-) {
-    match outcome {
-        Ok(output) => {
-            tracing::info!(
-                outcome = "ok",
-                duration_millis = 0_u64,
-                operation = output.operation_kind().name(),
-                has_fencing_token = output.settled_fencing_token().is_some(),
-                "cas_substitute_invoke completed"
-            );
-        }
-        Err(error) => {
-            let cause_summary = match error.cause() {
-                CasErrorCauseRef::Refusal { detail, .. } => detail.to_string(),
-                CasErrorCauseRef::Member { identifier, .. } => {
-                    format!("opaque_member_source({})", identifier.name())
-                }
-            };
-            let ticket_summary = match error.unconsumed_single_use_ticket_form() {
-                Some(form) => format!("{form:?}"),
-                None => "none".to_owned(),
-            };
-            tracing::warn!(
-                outcome = "err",
-                duration_millis = 0_u64,
-                operation = error.operation().name(),
-                disposition = error.disposition().name(),
-                recovery_action = error.recovery_action().name(),
-                cause = %cause_summary,
-                single_use_ticket_form = %ticket_summary,
-                "cas_substitute_invoke failed"
-            );
-        }
-    }
-}
-
-pub(super) fn emit_setting_event(setting: &'static str, detail: &'static str) {
-    tracing::info!(setting = setting, detail = detail, "cas_substitute setting");
-}
+use super::interface::CAS_SUBSTITUTE_FINGERPRINT_CONTEXT;
 
 pub(super) fn synthesize_resume_baseline_input_forms(
     declaration: &CasMemberDeclaration,
@@ -215,18 +138,6 @@ pub(super) fn map_composition_refusal(
         | CasCompositionRefusal::CompensableStageMissingSagaWiring { .. }
         | CasCompositionRefusal::ResumableStageWiresCompensableHandlers { .. }
         | CasCompositionRefusal::UnadmittedCrashRepetition { .. } => {
-            if matches!(
-                refusal,
-                CasCompositionRefusal::ZeroDeclaredTarballByteCeiling
-            ) {
-                emit_setting_event(
-                    "plan_params.declared_tarball_byte_ceiling",
-                    "zero_declared_tarball_ceiling",
-                );
-            }
-            if matches!(refusal, CasCompositionRefusal::UnacceptedQuotaMode { .. }) {
-                emit_setting_event("plan_params.quota_form", "unaccepted_quota_mode");
-            }
             CasTicketEligibleRefusalDetail::PolicyViolation {
                 symlink_policy: plan_params.symlink_policy,
                 ciphertext_isolation: plan_params.ciphertext_isolation,
@@ -236,43 +147,28 @@ pub(super) fn map_composition_refusal(
         CasCompositionRefusal::DeclaredTarballCeilingExceedsProtocolMaximum {
             declared_bytes,
             protocol_max_bytes: _,
-        } => {
-            emit_setting_event(
-                "plan_params.declared_tarball_byte_ceiling",
-                "exceeds_protocol_maximum",
-            );
-            CasTicketEligibleRefusalDetail::TarballByteLengthExceedsLimit {
-                actual_bytes: declared_bytes,
-                max_tarball_bytes: CasTarballByteLimit::from_preset(CasTarballLimitPresetParams {
-                    preset: CasTarballLimitPreset::Maximum1GiB,
-                }),
-            }
-        }
+        } => CasTicketEligibleRefusalDetail::TarballByteLengthExceedsLimit {
+            actual_bytes: declared_bytes,
+            max_tarball_bytes: CasTarballByteLimit::from_preset(CasTarballLimitPresetParams {
+                preset: CasTarballLimitPreset::Maximum1GiB,
+            }),
+        },
         CasCompositionRefusal::DeclaredTarballCeilingExceedsMemberLimit {
             declared_limit,
             member_limit,
-        } => {
-            emit_setting_event(
-                "plan_params.declared_tarball_byte_ceiling",
-                "exceeds_member_limit",
-            );
-            CasTicketEligibleRefusalDetail::TarballByteLengthExceedsLimit {
-                actual_bytes: declared_limit.get(),
-                max_tarball_bytes: member_limit,
-            }
-        }
+        } => CasTicketEligibleRefusalDetail::TarballByteLengthExceedsLimit {
+            actual_bytes: declared_limit.get(),
+            max_tarball_bytes: member_limit,
+        },
         CasCompositionRefusal::BoundedQuotaBelowTarballCeiling {
             quota_bytes,
             tarball_ceiling,
-        } => {
-            emit_setting_event("plan_params.quota_form", "quota_below_tarball_ceiling");
-            CasTicketEligibleRefusalDetail::QuotaExceeded {
-                quota_ceiling: quota_bytes,
-                pinned_bytes: 0,
-                required_bytes: tarball_ceiling.get(),
-                available_evictable_bytes: 0,
-            }
-        }
+        } => CasTicketEligibleRefusalDetail::QuotaExceeded {
+            quota_ceiling: quota_bytes,
+            pinned_bytes: 0,
+            required_bytes: tarball_ceiling.get(),
+            available_evictable_bytes: 0,
+        },
         CasCompositionRefusal::UnacceptedExecutionScope {
             operation: _,
             requested_scope,
@@ -392,7 +288,6 @@ pub(super) fn decode_commit_artifact_receipts(
 ) -> Result<DecodedCommitReceipts, Box<CasTicketEligibleRefusalDetail>> {
     if commit.tarball_slices.is_empty() || commit.tarball_slices.len() > MAX_CAS_COMMIT_SLICE_COUNT
     {
-        emit_setting_event("MAX_CAS_COMMIT_SLICE_COUNT", "slice_count_out_of_bounds");
         return Err(Box::new(
             CasTicketEligibleRefusalDetail::ReceiptFormRefusal {
                 expected_slot: CasInputSlotName::TarballVerifiedSlice,

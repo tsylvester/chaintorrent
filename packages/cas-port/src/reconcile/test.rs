@@ -61,7 +61,7 @@ fn assert_strictly_ascending_wire_codes<T: Copy + Ord + std::fmt::Debug>(
     }
 }
 
-/// Covers: XA-03, PR-04, PR-05, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v3, PR-04@v3, PR-05@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: every unit closed set's ALL slice is strictly ascending under Ord and wire_code, and parameterized/struct ordered types compare deterministically in BTreeSet.
 /// Arrange: ALL slices of all seven closed-set enums plus single-field and cross-variant CasValidObservedFactParams, CasObservedFactFrame, and CasReconcileParams pairs.
 /// Act: insert reversed sequences into BTreeSet and compare adjacent elements, wire codes, and single-field variations.
@@ -159,7 +159,7 @@ fn closed_sets_and_ordered_records_preserve_strict_total_order() {
     assert_eq!(ordered_params, vec![params_a, params_b]);
 } // closed_sets_and_ordered_records_preserve_strict_total_order
 
-/// Covers: XA-03, PR-04, PR-05, BRANCH-CLOSED-IDENTIFIER-SPELLING, BRANCH-CLOSED-IDENTIFIER-WIRE-CODE, BRANCH-CLOSED-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-CLOSED-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-CLOSED-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-CLOSED-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: XA-03@v3, PR-04@v3, PR-05@v3, BRANCH-CLOSED-IDENTIFIER-SPELLING, BRANCH-CLOSED-IDENTIFIER-WIRE-CODE, BRANCH-CLOSED-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-CLOSED-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-CLOSED-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-CLOSED-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: every closed-set identifier maps to distinct lowercase snake-case spellings and 1..=N wire codes, round-trips try_from_name/TryFrom<&str> and try_from_wire_code/TryFrom<u8>, and refuses unknown spellings and 0/out-of-range wire codes with typed CasReconcileAdmissionError.
 /// Arrange: all six boundary-admitted closed sets plus CasRootTargetedOperationKind and invalid text/wire inputs.
 /// Act: evaluate name, wire_code, TryFrom<&str>, TryFrom<u8>, and widening methods across all valid and invalid inputs.
@@ -425,7 +425,7 @@ fn closed_identifiers_round_trip_and_refuse_unknown_boundaries() {
     assert!(wire_err.source().is_none());
 } // closed_identifiers_round_trip_and_refuse_unknown_boundaries
 
-/// Covers: XA-03, PR-04, BRANCH-REGISTERED-MEMBER-DEBUG-METADATA-ONLY
+/// Covers: XA-03@v3, PR-04@v3, BRANCH-REGISTERED-MEMBER-DEBUG-METADATA-ONLY
 /// Contract: CasReconcileRegisteredMember formats declaration metadata alone via Debug without exposing private adapter state.
 /// Arrange: ScriptedCasPort holding a private sentinel wrapped in CasReconcileRegisteredMember.
 /// Act: format the registered member with std::fmt::Debug.
@@ -445,7 +445,7 @@ fn registered_member_debug_formats_declaration_metadata_only() {
     assert!(!debug_text.contains("CAS_ADAPTER_PRIVATE_SENTINEL_9D2A"));
 } // registered_member_debug_formats_declaration_metadata_only
 
-/// Covers: XA-03, BRANCH-RETRY-MODE-PROJECTIONS, BRANCH-SUCCESS-RETURN-PROJECTIONS
+/// Covers: XA-03@v3, BRANCH-RETRY-MODE-PROJECTIONS, BRANCH-SUCCESS-RETURN-PROJECTIONS
 /// Contract: CasReconcileRetryMode and CasReconcileSuccessReturn project every arm accurately and obey boxed size bounds.
 /// Arrange: KeyOnly and RerunOnUnknownKey retry modes, plus ReconciledCommitted and SettledOutputReplay success returns.
 /// Act: call kind/as_rerun_input on retry modes, all projection methods and into_cas_output on success returns, and invoke mock_reconcile_cas via CasReconcileFn.

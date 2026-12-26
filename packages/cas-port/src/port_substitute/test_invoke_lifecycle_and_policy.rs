@@ -22,7 +22,7 @@ use super::test::{
     corpus_fixtures, make_commit_input, make_fresh_payload, make_pin_id, make_plan, poll_ready,
 };
 
-/// Covers: PR-04, PR-05, PR-06, XA-03, BRANCH-INVOKE-COMMIT-FINALIZE-AND-COMPENSATE-SETTLEMENT, BRANCH-INVOKE-SERVE-HIT-AND-INSPECT-CACHE-POLICY
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, XA-03@v3, BRANCH-INVOKE-COMMIT-FINALIZE-AND-COMPENSATE-SETTLEMENT@v3, BRANCH-INVOKE-SERVE-HIT-AND-INSPECT-CACHE-POLICY@v3
 /// Contract: Compensable commits remain provisional until FinalizeCommit or roll back via CompensateCommit; finalized entries serve across FieldFrame and EvmAbi codecs with valid receipts and exact hit/miss accounting; FinalizeCommit on absent root refuses ArtifactNotFound.
 /// Arrange: Healthy substitute with two FieldFrame fixtures (4_096 bytes and 4_097 bytes).
 /// Act: commit provisional -> verify ServeHit miss & PinProject conflict -> CompensateCommit (removed then idempotent replay) -> commit provisional again -> FinalizeCommit -> ServeHit in EvmAbi -> InspectCachePolicy -> FinalizeCommit absent root.

@@ -44,7 +44,7 @@ use super::mock::{
 };
 use super::test::TEST_BASE_TS;
 
-/// Covers: PR-04, PR-05, PR-06, XA-03, BRANCH-CLOSED-SET-ORDER, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, XA-03@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
 /// Contract: Every closed enum's ALL slice is strictly ascending under Ord with distinct canonical snake-case name() spellings, and ordered parameter/response structs sort deterministically.
 /// Arrange: all four closed enum ALL slices and pairs of ordered parameter/response structs.
 /// Act: collect reversed ALL slices into BTreeSets, inspect name() on every variant, and compare ordered struct pairs.
@@ -160,7 +160,7 @@ fn closed_sets_and_ordered_structs_follow_strictly_ascending_ord_and_canonical_s
     );
 } // closed_sets_and_ordered_structs_follow_strictly_ascending_ord_and_canonical_spellings
 
-/// Covers: PR-04, XA-03, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-VIOLATION-AND-ERROR-SOURCE-DELEGATION
+/// Covers: PR-04@v3, XA-03@v3, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-VIOLATION-AND-ERROR-SOURCE-DELEGATION
 /// Contract: Debug/Display across substitute, factory, harness, and error types omit raw secret bytes while delegating Error::source across all 11 CasPortContractHarnessError and 7 nested CasPortContractViolation variants.
 /// Arrange: fingerprint key carrying an identifiable sentinel byte pattern, substitute/factory/deps/prepared subject, and every error variant.
 /// Act: format Debug and Display outputs and inspect Error::source() on local and nested error variants.

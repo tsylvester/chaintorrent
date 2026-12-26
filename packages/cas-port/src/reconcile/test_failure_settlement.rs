@@ -66,7 +66,7 @@ use super::test_harness::{
 };
 use super::test_seed::seed_lapsed_stage_lease;
 
-/// Covers: XA-03, PR-04, PR-05, BRANCH-RECONCILE-UNRESOLVED-CAS-PRE-EFFECT-OR-AMBIGUOUS-FAILURE, BRANCH-RECONCILE-SETTLE-DEFINITIVE-CAS-REFUSAL-OR-POST-EFFECT-FAILURE, BRANCH-RECONCILE-POST-INVOKE-OUTPUT-OR-SETTLEMENT-FAILURE
+/// Covers: XA-03@v3, PR-04@v3, PR-05@v3, BRANCH-RECONCILE-UNRESOLVED-CAS-PRE-EFFECT-OR-AMBIGUOUS-FAILURE@v3, BRANCH-RECONCILE-SETTLE-DEFINITIVE-CAS-REFUSAL-OR-POST-EFFECT-FAILURE@v3, BRANCH-RECONCILE-POST-INVOKE-OUTPUT-OR-SETTLEMENT-FAILURE@v3
 /// Contract: pre-effect/ambiguous CAS failures stay UnresolvedInFlight preserving opaque member sources; definitive ValueRefusal settles as NoEffectObserved releasing the single-use ticket once by move while SettledPostEffectFailure settles as RevertedOnServiceState with None ticket; non-conformant Resumable provisional or mismatched-operation output stays UnresolvedInFlight.
 /// Arrange: five IdempotencyStorePortSubstitute instances seeded with lapsed leases paired with scripted CAS errors/outputs.
 /// Act: invoke reconcile_cas for pre-effect member error, ValueRefusal with custodied ticket, SettledPostEffectFailure member error, provisional Resumable CommitArtifact output, and mismatched-operation output.

@@ -1,4 +1,4 @@
-//! Unit tests for `call_cas` `Fresh` dispatch across all eight operations, opaque member-source error preservation, single-use ticket recovery, and poll-scoped `tracing` instrumentation.
+//! Unit tests for `call_cas` `Fresh` dispatch across all eight operations, opaque member-source error preservation, and single-use ticket recovery.
 
 use std::collections::BTreeMap;
 
@@ -26,15 +26,16 @@ use crate::port::{
     build_cas_serve_hit_input, build_cas_unpin_project_input,
 };
 
+use super::call_cas;
 use super::interface::CasCallParams;
 use super::mock::{
     CasCallDepsOverrides, CasCallParamsOverrides, build_cas_call_deps, build_cas_call_params,
     build_cas_registered_member, build_cas_verified_tarball_fixture,
 };
+use super::mock_fixtures::block_on_future;
 use super::test_harness::{
     InMemoryTestPort, PortFaultMode, SharedTestPort, TestAdapterMemberError,
 };
-use super::test_telemetry::{TelemetryCapture, capture_call_telemetry};
 
 struct FreshDispatchStep {
     expected_operation: CasOperationKind,
@@ -42,16 +43,16 @@ struct FreshDispatchStep {
     payload: CasCallPayload,
 }
 
-struct CapturedDispatchStep {
+struct RecordedDispatchStep {
     expected_operation: CasOperationKind,
-    capture: TelemetryCapture<CasCallReturn>,
+    result: CasCallReturn,
 }
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-CALL-FRESH-DISPATCH
-/// Contract: call_cas dispatches valid Fresh invocations across all eight CasOperationKind variants inside a poll-entered cas_port.call span, emits tracing::info! on Ok(CasOutput), and surfaces opaque member Err(CasError) unchanged with downcasting and moved ticket recovery.
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CALL-FRESH-DISPATCH@v3
+/// Contract: call_cas dispatches valid Fresh invocations across all eight CasOperationKind variants and surfaces opaque member Err(CasError) unchanged with downcasting and moved ticket recovery.
 /// Arrange: stateful InMemoryTestPort registered under Filesystem plus a failing pre-effect member port emitting TestAdapterMemberError { code: 42 }.
-/// Act: run CommitArtifact (Compensable) -> FinalizeCommit -> ServeHit -> PinProject -> UnpinProject -> EnforceQuotaEviction -> InspectCachePolicy -> CompensateCommit on the healthy port, and CommitArtifact with a ticket on the failing port, inside capture_call_telemetry.
-/// Assert: all eight operations succeed with valid receipts and cas_port.call info telemetry, and the failing member surfaces TestAdapterMemberError { code: 42 } via downcast_member_source alongside exact ticket recovery and warn telemetry.
+/// Act: run CommitArtifact (Compensable) -> FinalizeCommit -> ServeHit -> PinProject -> UnpinProject -> EnforceQuotaEviction -> InspectCachePolicy -> CompensateCommit on the healthy port, and CommitArtifact with a ticket on the failing port.
+/// Assert: all eight operations succeed with valid receipts, and the failing member surfaces TestAdapterMemberError { code: 42 } via downcast_member_source alongside exact ticket recovery.
 #[test]
 fn call_cas_dispatches_all_eight_fresh_operations_and_preserves_member_errors() {
     // Arrange
@@ -347,64 +348,27 @@ fn call_cas_dispatches_all_eight_fresh_operations_and_preserves_member_errors() 
     });
 
     // Act
-    let mut step_captures = Vec::with_capacity(steps.len());
+    let mut step_results = Vec::with_capacity(steps.len());
     for step in steps {
-        let capture = capture_call_telemetry(&deps, step.params, step.payload);
-        step_captures.push(CapturedDispatchStep {
+        let result = block_on_future(call_cas(&deps, step.params, step.payload));
+        step_results.push(RecordedDispatchStep {
             expected_operation: step.expected_operation,
-            capture,
+            result,
         });
     }
-    let fail_cap = capture_call_telemetry(&fail_deps, fail_params, fail_payload);
+    let fail_res = block_on_future(call_cas(&fail_deps, fail_params, fail_payload));
 
     // Assert
-    let mut first_span_fields = None;
-    for recorded in step_captures {
+    for recorded in step_results {
         let output = recorded
-            .capture
-            .value
+            .result
             .expect("healthy Fresh dispatch must succeed");
         assert_eq!(output.operation_kind(), recorded.expected_operation);
         assert_eq!(output.validate_receipt(), Ok(()));
-        assert_eq!(recorded.capture.telemetry.spans.len(), 1);
-        assert_eq!(recorded.capture.telemetry.spans[0].name, "cas_port.call");
-        assert_eq!(recorded.capture.telemetry.events.len(), 1);
-        assert_eq!(
-            recorded.capture.telemetry.events[0].level,
-            tracing::Level::INFO
-        );
-        if first_span_fields.is_none() {
-            first_span_fields = Some(recorded.capture.telemetry.spans[0].fields.clone());
-        }
     }
     assert_eq!(spy.invocation_count(), 8);
-    let span_fields = first_span_fields.expect("first span captured");
-    assert_eq!(
-        span_fields.get("run_key").map(String::as_str),
-        Some("abababababababababababababababababababababababababababababababab")
-    );
-    assert_eq!(
-        span_fields.get("member_id").map(String::as_str),
-        Some("filesystem")
-    );
-    assert_eq!(
-        span_fields.get("scope").map(String::as_str),
-        Some("stage_execution")
-    );
-    assert_eq!(
-        span_fields.get("issued_at_unix_millis").map(String::as_str),
-        Some("1700000001234")
-    );
-    assert_eq!(
-        span_fields.get("operation").map(String::as_str),
-        Some("commit_artifact")
-    );
-    assert_eq!(
-        span_fields.get("envelope").map(String::as_str),
-        Some("fresh")
-    );
 
-    let fail_err = fail_cap.value.expect_err("failing member must return Err");
+    let fail_err = fail_res.expect_err("failing member must return Err");
     assert_eq!(fail_err, expected_fail_err);
     assert_eq!(
         fail_err.downcast_member_source::<TestAdapterMemberError>(),
@@ -426,6 +390,4 @@ fn call_cas_dispatches_all_eight_fresh_operations_and_preserves_member_errors() 
             .downcast_member_source::<TestAdapterMemberError>(),
         Some(&TestAdapterMemberError { code: 42 })
     );
-    assert_eq!(fail_cap.telemetry.events.len(), 1);
-    assert_eq!(fail_cap.telemetry.events[0].level, tracing::Level::WARN);
 } // call_cas_dispatches_all_eight_fresh_operations_and_preserves_member_errors

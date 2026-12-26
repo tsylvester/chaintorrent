@@ -38,7 +38,7 @@ use super::interface::{
 };
 use super::mock::build_cas_outcome_slot_frame_constructor_params;
 
-/// Covers: XA-03, PR-05, BRANCH-OUTCOME-ENCODE-REFUSE-READ-ONLY
+/// Covers: XA-03@v3, PR-05@v3, BRANCH-OUTCOME-ENCODE-REFUSE-READ-ONLY
 /// Contract: CasOutcomeSlotFrame::try_new refuses persisting read-only ServeHit and InspectCachePolicy CasOutput arms.
 /// Arrange: valid ServeHit and InspectCachePolicy CasOutput instances.
 /// Act: invoke CasOutcomeSlotFrame::try_new with MutatingOutput on both read-only outputs.
@@ -80,7 +80,7 @@ fn outcome_frame_encode_refuses_read_only_outputs() {
     );
 } // outcome_frame_encode_refuses_read_only_outputs
 
-/// Covers: XA-03, PR-04, PR-05, BRANCH-OUTCOME-ENCODE-REJECT-INVALID-RECEIPT
+/// Covers: XA-03@v3, PR-04@v3, PR-05@v3, BRANCH-OUTCOME-ENCODE-REJECT-INVALID-RECEIPT
 /// Contract: CasOutcomeSlotFrame::try_new refuses receipt-invalid mutating outputs and pin sets exceeding MAX_CAS_RECONCILE_PINNED_PROJECTS.
 /// Arrange: one FinalizeCommit output still marked ProvisionalAwaitingFinalizer and one PinProject output carrying 4_097 distinct CasProjectPinId entries.
 /// Act: invoke CasOutcomeSlotFrame::try_new(MutatingOutput) on both outputs.
@@ -150,7 +150,7 @@ fn outcome_frame_encode_rejects_invalid_receipt_and_excessive_pins() {
     );
 } // outcome_frame_encode_rejects_invalid_receipt_and_excessive_pins
 
-/// Covers: XA-03, PR-04, PR-05, BRANCH-OUTCOME-ENCODE-VALID, BRANCH-OUTCOME-DECODE-VALID
+/// Covers: XA-03@v3, PR-04@v3, PR-05@v3, BRANCH-OUTCOME-ENCODE-VALID, BRANCH-OUTCOME-DECODE-VALID
 /// Contract: CasOutcomeSlotFrame round-trips all six mutating CasOutput arms (including bounded quota + eviction warnings, EvmAbi codec, provisional/finalized commits, and multi-project pin/unpin sets) and converts to slot-0 PublicMultiUse SettledOutputSlot.
 /// Arrange: six valid mutating CasOutput fixtures covering CommitArtifact, FinalizeCommit, CompensateCommit, PinProject, UnpinProject, and EnforceQuotaEviction.
 /// Act: encode each via MutatingOutput, decode back via EncodedSlot, and convert to SettledOutputSlot.

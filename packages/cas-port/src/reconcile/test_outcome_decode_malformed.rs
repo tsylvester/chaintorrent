@@ -42,7 +42,7 @@ struct EvaluatedMalformedOutcomeDecodeCase {
     expected_error: CasReconcileOutcomeCodecError,
 }
 
-/// Covers: XA-03, PR-04, PR-05, BRANCH-OUTCOME-DECODE-EMPTY-OR-OVERSIZED, BRANCH-OUTCOME-DECODE-UNSUPPORTED-VERSION, BRANCH-OUTCOME-DECODE-OPERATION-INVALID-OR-MISMATCHED, BRANCH-OUTCOME-DECODE-MALFORMED-FRAME-OR-RECEIPT
+/// Covers: XA-03@v3, PR-04@v3, PR-05@v3, BRANCH-OUTCOME-DECODE-EMPTY-OR-OVERSIZED, BRANCH-OUTCOME-DECODE-UNSUPPORTED-VERSION, BRANCH-OUTCOME-DECODE-OPERATION-INVALID-OR-MISMATCHED, BRANCH-OUTCOME-DECODE-MALFORMED-FRAME-OR-RECEIPT
 /// Contract: CasOutcomeSlotFrame::try_new(EncodedSlot) fails closed on empty/oversized slices, unknown versions, read-only/truncated/unknown/mismatched ops, trailing bytes, invalid booleans, zero fencing tokens, excessive or non-canonical pins, excessive eviction warnings, and invalid receipts.
 /// Arrange: valid encoded PinProject, CompensateCommit, EnforceQuotaEviction, and FinalizeCommit frames mutated into each malformed class.
 /// Act: invoke CasOutcomeSlotFrame::try_new(EncodedSlot) across all malformed byte slices.

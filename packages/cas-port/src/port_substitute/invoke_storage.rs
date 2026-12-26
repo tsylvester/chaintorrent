@@ -20,7 +20,6 @@ use crate::port::{
 
 use super::interface::CasSubstituteMemberError;
 use super::interface_substitute::{CasSubstituteInnerState, RetainedCasArtifact};
-use super::invoke_intake::emit_setting_event;
 
 pub(super) enum QuotaPlanFailure {
     Refusal(Box<CasTicketEligibleRefusalDetail>),
@@ -148,7 +147,6 @@ pub(super) fn plan_eviction_prefix(
     if projected_bytes <= max_retained_bytes.get() {
         return Ok(Vec::new());
     }
-    emit_setting_event("plan_params.quota_form", "bounded_quota_pressure");
     let shortfall = projected_bytes
         .checked_sub(max_retained_bytes.get())
         .ok_or(QuotaPlanFailure::Overflow(
@@ -263,10 +261,6 @@ pub(super) fn apply_eviction_prefix(
                     evicted_bytes: removed.tarball_byte_length,
                     warning_kind: CasEvictionWarningKind::NonReauthorizablePlaintextEvicted,
                 });
-                emit_setting_event(
-                    "MAX_CAS_EVICTION_WARNING_RECORDS",
-                    "recorded_non_reauthorizable_eviction_warning",
-                );
             }
         }
     }

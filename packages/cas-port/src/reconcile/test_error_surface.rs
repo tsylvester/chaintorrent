@@ -57,7 +57,7 @@ struct ExpectedVariantSurface {
     has_source: bool,
 }
 
-/// Covers: XA-03, PR-04, PR-05, BRANCH-RECONCILE-ERROR-INSPECT-ESCALATION-AND-DOWNCAST
+/// Covers: XA-03@v3, PR-04@v3, PR-05@v3, BRANCH-RECONCILE-ERROR-INSPECT-ESCALATION-AND-DOWNCAST
 /// Contract: CasReconcileError projects kind, is_settled_in_store, requires_operator_escalation, recovery_action, borrowed cas_error/store_error, typed opaque member-source downcasts, borrowed single-use ticket metadata, and Error::source across all 14 variants.
 /// Arrange: representative values spanning all 14 CasReconcileError variants including opaque CAS and store member sources, a released single-use ticket on SettledCasFailure, and a SupersededFencingToken settlement conflict.
 /// Act: query kind, is_settled_in_store, requires_operator_escalation, recovery_action, cas_error, store_error, downcast_cas_member_source, downcast_store_member_source, unconsumed_single_use_ticket, unconsumed_single_use_ticket_form, and Error::source.
@@ -391,7 +391,7 @@ fn reconcile_error_inspection_escalation_and_member_downcasting_cover_all_varian
     );
 } // reconcile_error_inspection_escalation_and_member_downcasting_cover_all_variants
 
-/// Covers: XA-03, PR-04, BRANCH-RECONCILE-ERROR-EXTRACT-AND-SPLIT-SINGLE-USE, BRANCH-RECONCILE-ERROR-DIAGNOSTICS-SECRET-FREE, BRANCH-TEST-RECONCILE-ERROR-OUTER-EQ
+/// Covers: XA-03@v3, PR-04@v3, BRANCH-RECONCILE-ERROR-EXTRACT-AND-SPLIT-SINGLE-USE, BRANCH-RECONCILE-ERROR-DIAGNOSTICS-SECRET-FREE, BRANCH-TEST-RECONCILE-ERROR-OUTER-EQ
 /// Contract: single-use extraction moves released_single_use_ticket out of SettledCasFailure preserving opaque member sources while returning None on non-SettledCasFailure; Debug, Display, and Error::source across outer and sub-errors emit secret-free diagnostics; test-support PartialEq/Eq compares outer fields and single-use payload bytes in constant time.
 /// Arrange: SettledCasFailure instances carrying marker-filled SingleUseWrapper values (including an opaque CasSampleMemberError instance), UnselectedCasMember, UnresolvedInFlight, retry/codec/record sub-errors, and CasReconcileErrorRecoverySplit values.
 /// Act: format Debug and Display and query Error::source across error types, compare equal and unequal CasReconcileError and CasReconcileErrorRecoverySplit values via PartialEq, and consume SettledCasFailure and UnselectedCasMember via into_recovery_split and into_unconsumed_single_use_ticket.

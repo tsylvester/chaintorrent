@@ -34,11 +34,9 @@ use super::interface::{
     CAS_RECONCILE_OUTCOME_SLOT_INDEX, CasObservedFactFrame, CasOutcomeSlotFrame,
     CasOutcomeSlotFrameConstructorParams, CasOutcomeSlotSource, CasReconcileCommittedReport,
     CasReconcileDeps, CasReconcileError, CasReconcileExecutionPath, CasReconcileParams,
-    CasReconcilePayload, CasReconcileSettledFailure, CasReconcileSuccessReturn,
+    CasReconcilePayload, CasReconcileReturn, CasReconcileSettledFailure, CasReconcileSuccessReturn,
     CasReconcileUnresolvedCause, CasReconcileUnresolvedFailure, CasValidObservedFactParams,
-    TimedCasReconcileOutcome,
 };
-use super::telemetry::emit_cas_refusal_setting_events;
 use super::validation::{
     ValidatedPreStoreContext, ValidatedReclaimedLease, output_verified_root,
     store_output_operation_kind,
@@ -131,7 +129,7 @@ pub(super) struct SettlementContext<'a> {
 pub(super) async fn settle_committed_output(
     sc: SettlementContext<'_>,
     cas_output: CasOutput,
-) -> TimedCasReconcileOutcome {
+) -> CasReconcileReturn {
     let SettlementContext {
         deps,
         params,
@@ -151,51 +149,35 @@ pub(super) async fn settle_committed_output(
         expected_root,
         &cas_output,
     ) {
-        let duration_millis = reclaimed
-            .granted_at_unix_millis
-            .saturating_sub(payload.observed_at_unix_millis);
-        return TimedCasReconcileOutcome {
-            outcome: Err(build_unresolved_error(
-                ctx.exec_stage_key,
-                reclaimed,
-                execution_path,
-                cause,
-            )),
-            duration_millis,
-        };
+        return Err(build_unresolved_error(
+            ctx.exec_stage_key,
+            reclaimed,
+            execution_path,
+            cause,
+        ));
     }
     let frame = match CasOutcomeSlotFrame::try_new(CasOutcomeSlotFrameConstructorParams {
         source: CasOutcomeSlotSource::MutatingOutput(&cas_output),
     }) {
         Ok(frame) => frame,
         Err(err) => {
-            return TimedCasReconcileOutcome {
-                outcome: Err(build_unresolved_error(
-                    ctx.exec_stage_key,
-                    reclaimed,
-                    execution_path,
-                    CasReconcileUnresolvedCause::OutcomeEncoding(Box::new(err)),
-                )),
-                duration_millis: reclaimed
-                    .granted_at_unix_millis
-                    .saturating_sub(payload.observed_at_unix_millis),
-            };
+            return Err(build_unresolved_error(
+                ctx.exec_stage_key,
+                reclaimed,
+                execution_path,
+                CasReconcileUnresolvedCause::OutcomeEncoding(Box::new(err)),
+            ));
         }
     };
     let settled_slot = match frame.into_settled_output_slot() {
         Ok(slot) => slot,
         Err(err) => {
-            return TimedCasReconcileOutcome {
-                outcome: Err(build_unresolved_error(
-                    ctx.exec_stage_key,
-                    reclaimed,
-                    execution_path,
-                    CasReconcileUnresolvedCause::OutcomeEnvelopeBuild(Box::new(err)),
-                )),
-                duration_millis: reclaimed
-                    .granted_at_unix_millis
-                    .saturating_sub(payload.observed_at_unix_millis),
-            };
+            return Err(build_unresolved_error(
+                ctx.exec_stage_key,
+                reclaimed,
+                execution_path,
+                CasReconcileUnresolvedCause::OutcomeEnvelopeBuild(Box::new(err)),
+            ));
         }
     };
     let record_version = ctx.cas_member.declaration.outcome_record_version();
@@ -223,17 +205,12 @@ pub(super) async fn settle_committed_output(
         }) {
             Ok(env) => env,
             Err(err) => {
-                return TimedCasReconcileOutcome {
-                    outcome: Err(build_unresolved_error(
-                        ctx.exec_stage_key,
-                        reclaimed,
-                        execution_path,
-                        CasReconcileUnresolvedCause::OutcomeEnvelopeBuild(Box::new(err)),
-                    )),
-                    duration_millis: reclaimed
-                        .granted_at_unix_millis
-                        .saturating_sub(payload.observed_at_unix_millis),
-                };
+                return Err(build_unresolved_error(
+                    ctx.exec_stage_key,
+                    reclaimed,
+                    execution_path,
+                    CasReconcileUnresolvedCause::OutcomeEnvelopeBuild(Box::new(err)),
+                ));
             }
         };
     let outcome_record =
@@ -247,17 +224,12 @@ pub(super) async fn settle_committed_output(
         }) {
             Ok(rec) => rec,
             Err(err) => {
-                return TimedCasReconcileOutcome {
-                    outcome: Err(build_unresolved_error(
-                        ctx.exec_stage_key,
-                        reclaimed,
-                        execution_path,
-                        CasReconcileUnresolvedCause::OutcomeRecordBuild(Box::new(err)),
-                    )),
-                    duration_millis: reclaimed
-                        .granted_at_unix_millis
-                        .saturating_sub(payload.observed_at_unix_millis),
-                };
+                return Err(build_unresolved_error(
+                    ctx.exec_stage_key,
+                    reclaimed,
+                    execution_path,
+                    CasReconcileUnresolvedCause::OutcomeRecordBuild(Box::new(err)),
+                ));
             }
         };
     let op_slots = IdempotencyStoreOperationSlotForms::SettleStageOutcome {
@@ -292,51 +264,33 @@ pub(super) async fn settle_committed_output(
     )
     .await;
     match store_res {
-        Ok(IdempotencyStoreOutput::StageOutcomeSettled(settled)) => {
-            let duration_millis = settled
-                .settled_at_unix_millis
-                .saturating_sub(payload.observed_at_unix_millis);
-            TimedCasReconcileOutcome {
-                outcome: Ok(CasReconcileSuccessReturn::ReconciledCommitted(Box::new(
-                    CasReconcileCommittedReport {
-                        stage_key: ctx.exec_stage_key,
-                        cas_identifier: params.cas_identifier,
-                        store_identifier: params.store_identifier,
-                        execution_path,
-                        previous_lapsed_token: reclaimed.previous_lapsed_token,
-                        settled_fencing_token: reclaimed.active_fencing_token,
-                        settled_at_unix_millis: settled.settled_at_unix_millis,
-                        retention_expires_at_unix_millis: settled.retention_expires_at_unix_millis,
-                        cas_output,
-                    },
-                ))),
-                duration_millis,
-            }
-        }
-        Ok(other) => TimedCasReconcileOutcome {
-            outcome: Err(build_unresolved_error(
-                ctx.exec_stage_key,
-                reclaimed,
+        Ok(IdempotencyStoreOutput::StageOutcomeSettled(settled)) => Ok(
+            CasReconcileSuccessReturn::ReconciledCommitted(Box::new(CasReconcileCommittedReport {
+                stage_key: ctx.exec_stage_key,
+                cas_identifier: params.cas_identifier,
+                store_identifier: params.store_identifier,
                 execution_path,
-                CasReconcileUnresolvedCause::SettlementUnexpectedStoreArm {
-                    actual_operation: store_output_operation_kind(&other),
-                },
-            )),
-            duration_millis: reclaimed
-                .granted_at_unix_millis
-                .saturating_sub(payload.observed_at_unix_millis),
-        },
-        Err(store_error) => TimedCasReconcileOutcome {
-            outcome: Err(build_unresolved_error(
-                ctx.exec_stage_key,
-                reclaimed,
-                execution_path,
-                CasReconcileUnresolvedCause::SettlementStoreCall(Box::new(store_error)),
-            )),
-            duration_millis: reclaimed
-                .granted_at_unix_millis
-                .saturating_sub(payload.observed_at_unix_millis),
-        },
+                previous_lapsed_token: reclaimed.previous_lapsed_token,
+                settled_fencing_token: reclaimed.active_fencing_token,
+                settled_at_unix_millis: settled.settled_at_unix_millis,
+                retention_expires_at_unix_millis: settled.retention_expires_at_unix_millis,
+                cas_output,
+            })),
+        ),
+        Ok(other) => Err(build_unresolved_error(
+            ctx.exec_stage_key,
+            reclaimed,
+            execution_path,
+            CasReconcileUnresolvedCause::SettlementUnexpectedStoreArm {
+                actual_operation: store_output_operation_kind(&other),
+            },
+        )),
+        Err(store_error) => Err(build_unresolved_error(
+            ctx.exec_stage_key,
+            reclaimed,
+            execution_path,
+            CasReconcileUnresolvedCause::SettlementStoreCall(Box::new(store_error)),
+        )),
     }
 }
 
@@ -344,7 +298,7 @@ pub(super) async fn settle_definitive_cas_failure(
     sc: SettlementContext<'_>,
     fact_kind: ObservedSettlementFactKind,
     cas_error: CasError,
-) -> TimedCasReconcileOutcome {
+) -> CasReconcileReturn {
     let SettlementContext {
         deps,
         params,
@@ -353,7 +307,6 @@ pub(super) async fn settle_definitive_cas_failure(
         reclaimed,
         execution_path,
     } = sc;
-    emit_cas_refusal_setting_events(params, &cas_error);
     let split = cas_error.into_recovery_split();
     commit_reconstructed_ticket_to_durable_custody(split.unconsumed_single_use_ticket);
 
@@ -381,17 +334,12 @@ pub(super) async fn settle_definitive_cas_failure(
         }) {
             Ok(obs) => obs,
             Err(err) => {
-                return TimedCasReconcileOutcome {
-                    outcome: Err(build_unresolved_error(
-                        ctx.exec_stage_key,
-                        reclaimed,
-                        execution_path,
-                        CasReconcileUnresolvedCause::OutcomeEnvelopeBuild(Box::new(err)),
-                    )),
-                    duration_millis: reclaimed
-                        .granted_at_unix_millis
-                        .saturating_sub(payload.observed_at_unix_millis),
-                };
+                return Err(build_unresolved_error(
+                    ctx.exec_stage_key,
+                    reclaimed,
+                    execution_path,
+                    CasReconcileUnresolvedCause::OutcomeEnvelopeBuild(Box::new(err)),
+                ));
             }
         };
     let record_version = ctx.cas_member.declaration.outcome_record_version();
@@ -404,17 +352,12 @@ pub(super) async fn settle_definitive_cas_failure(
         }) {
             Ok(env) => env,
             Err(err) => {
-                return TimedCasReconcileOutcome {
-                    outcome: Err(build_unresolved_error(
-                        ctx.exec_stage_key,
-                        reclaimed,
-                        execution_path,
-                        CasReconcileUnresolvedCause::OutcomeEnvelopeBuild(Box::new(err)),
-                    )),
-                    duration_millis: reclaimed
-                        .granted_at_unix_millis
-                        .saturating_sub(payload.observed_at_unix_millis),
-                };
+                return Err(build_unresolved_error(
+                    ctx.exec_stage_key,
+                    reclaimed,
+                    execution_path,
+                    CasReconcileUnresolvedCause::OutcomeEnvelopeBuild(Box::new(err)),
+                ));
             }
         };
     let outcome_record =
@@ -428,17 +371,12 @@ pub(super) async fn settle_definitive_cas_failure(
         }) {
             Ok(rec) => rec,
             Err(err) => {
-                return TimedCasReconcileOutcome {
-                    outcome: Err(build_unresolved_error(
-                        ctx.exec_stage_key,
-                        reclaimed,
-                        execution_path,
-                        CasReconcileUnresolvedCause::OutcomeRecordBuild(Box::new(err)),
-                    )),
-                    duration_millis: reclaimed
-                        .granted_at_unix_millis
-                        .saturating_sub(payload.observed_at_unix_millis),
-                };
+                return Err(build_unresolved_error(
+                    ctx.exec_stage_key,
+                    reclaimed,
+                    execution_path,
+                    CasReconcileUnresolvedCause::OutcomeRecordBuild(Box::new(err)),
+                ));
             }
         };
     let outcome_form = IdempotencyOutcomeRecordForm::from_observed_settlement_form(
@@ -491,47 +429,31 @@ pub(super) async fn settle_definitive_cas_failure(
                 | ObservedSettlementFactKind::DeadlineElapsedUnfulfilled
                 | ObservedSettlementFactKind::RevertedOnServiceState => None,
             };
-            let duration_millis = settled
-                .settled_at_unix_millis
-                .saturating_sub(payload.observed_at_unix_millis);
-            TimedCasReconcileOutcome {
-                outcome: Err(CasReconcileError::SettledCasFailure(Box::new(
-                    CasReconcileSettledFailure {
-                        stage_key: ctx.exec_stage_key,
-                        active_fencing_token: reclaimed.active_fencing_token,
-                        observed_fact_kind: fact_kind,
-                        settled_at_unix_millis: settled.settled_at_unix_millis,
-                        retention_expires_at_unix_millis: settled.retention_expires_at_unix_millis,
-                        cas_error: split.error,
-                        released_single_use_ticket,
-                    },
-                ))),
-                duration_millis,
-            }
-        }
-        Ok(other) => TimedCasReconcileOutcome {
-            outcome: Err(build_unresolved_error(
-                ctx.exec_stage_key,
-                reclaimed,
-                execution_path,
-                CasReconcileUnresolvedCause::SettlementUnexpectedStoreArm {
-                    actual_operation: store_output_operation_kind(&other),
+            Err(CasReconcileError::SettledCasFailure(Box::new(
+                CasReconcileSettledFailure {
+                    stage_key: ctx.exec_stage_key,
+                    active_fencing_token: reclaimed.active_fencing_token,
+                    observed_fact_kind: fact_kind,
+                    settled_at_unix_millis: settled.settled_at_unix_millis,
+                    retention_expires_at_unix_millis: settled.retention_expires_at_unix_millis,
+                    cas_error: split.error,
+                    released_single_use_ticket,
                 },
-            )),
-            duration_millis: reclaimed
-                .granted_at_unix_millis
-                .saturating_sub(payload.observed_at_unix_millis),
-        },
-        Err(store_error) => TimedCasReconcileOutcome {
-            outcome: Err(build_unresolved_error(
-                ctx.exec_stage_key,
-                reclaimed,
-                execution_path,
-                CasReconcileUnresolvedCause::SettlementStoreCall(Box::new(store_error)),
-            )),
-            duration_millis: reclaimed
-                .granted_at_unix_millis
-                .saturating_sub(payload.observed_at_unix_millis),
-        },
+            )))
+        }
+        Ok(other) => Err(build_unresolved_error(
+            ctx.exec_stage_key,
+            reclaimed,
+            execution_path,
+            CasReconcileUnresolvedCause::SettlementUnexpectedStoreArm {
+                actual_operation: store_output_operation_kind(&other),
+            },
+        )),
+        Err(store_error) => Err(build_unresolved_error(
+            ctx.exec_stage_key,
+            reclaimed,
+            execution_path,
+            CasReconcileUnresolvedCause::SettlementStoreCall(Box::new(store_error)),
+        )),
     }
 }

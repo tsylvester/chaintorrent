@@ -20,9 +20,7 @@ use crate::reconcile::{
 
 use super::interface::{CasSubstituteMemberError, CasSubstituteState};
 use super::interface_substitute::CasSubstituteInnerState;
-use super::invoke_intake::{
-    decode_commit_artifact_receipts, decode_target_root_receipt, emit_setting_event,
-};
+use super::invoke_intake::{decode_commit_artifact_receipts, decode_target_root_receipt};
 use super::invoke_storage::{QuotaPlanFailure, plan_eviction_prefix};
 
 pub(super) enum PreCheckDecision {
@@ -95,10 +93,6 @@ fn verify_commit_stream_and_integrity(
     let expected_root = decoded.target.verified_root;
     let total_bytes = decoded.outboard_view.total_byte_length;
     if total_bytes > effective_limit.get() {
-        emit_setting_event(
-            "plan_params.declared_tarball_byte_ceiling",
-            "tarball_length_exceeds_ceiling",
-        );
         return Err(Box::new(
             CasTicketEligibleRefusalDetail::TarballByteLengthExceedsLimit {
                 actual_bytes: total_bytes,
@@ -108,10 +102,6 @@ fn verify_commit_stream_and_integrity(
     }
     for slice_view in &decoded.slice_views {
         if slice_view.total_byte_length > effective_limit.get() {
-            emit_setting_event(
-                "plan_params.declared_tarball_byte_ceiling",
-                "slice_declared_length_exceeds_ceiling",
-            );
             return Err(Box::new(
                 CasTicketEligibleRefusalDetail::TarballByteLengthExceedsLimit {
                     actual_bytes: slice_view.total_byte_length,

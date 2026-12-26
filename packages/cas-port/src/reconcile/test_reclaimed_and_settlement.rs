@@ -58,7 +58,7 @@ use super::test_harness::{
 };
 use super::test_seed::seed_lapsed_stage_lease;
 
-/// Covers: XA-03, PR-04, PR-05, BRANCH-RECONCILE-COMMITTED-SUCCESS, BRANCH-RECONCILE-RERUN-AFTER-UNKNOWN-RESUME-KEY
+/// Covers: XA-03@v3, PR-04@v3, PR-05@v3, BRANCH-RECONCILE-COMMITTED-SUCCESS@v3, BRANCH-RECONCILE-RERUN-AFTER-UNKNOWN-RESUME-KEY@v3
 /// Contract: reconcile_cas reclaims a lapsed lease from IdempotencyStorePortSubstitute, resolves both DirectResume and ReranAfterUnknownKey (with single-use custody ticket re-attached on Fresh re-run), commits OutputProducts to the store, and replays identically on a subsequent reconcile_cas call with zero further CAS invocations.
 /// Arrange: stateful IdempotencyStorePortSubstitute seeded with lapsed CommitArtifact leases (one key-only DirectResume, one RerunOnUnknownKey with a public single-use ticket).
 /// Act: invoke reconcile_cas for both leases, then invoke reconcile_cas a second time on the first lease.

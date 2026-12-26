@@ -20,11 +20,11 @@ use super::interface::{
 };
 use super::mock::build_cas_port_substitute;
 use super::test::{
-    corpus_fixtures, invoke_with_telemetry, make_commit_input, make_fresh_payload, make_pin_id,
-    make_plan, make_public_ticket, poll_ready,
+    corpus_fixtures, make_commit_input, make_fresh_payload, make_pin_id, make_plan,
+    make_public_ticket, poll_ready,
 };
 
-/// Covers: PR-05, BRANCH-INVOKE-QUOTA-PRESSURE-REFUSAL-OR-NON-REAUTHORIZABLE-GUARD, BRANCH-INVOKE-PIN-UNPIN-AND-QUOTA-EVICTION-SETTLEMENT
+/// Covers: PR-05@v3, BRANCH-INVOKE-QUOTA-PRESSURE-REFUSAL-OR-NON-REAUTHORIZABLE-GUARD@v3, BRANCH-INVOKE-PIN-UNPIN-AND-QUOTA-EVICTION-SETTLEMENT@v3
 /// Contract: Bounded-byte quota refuses RefuseOnQuotaExceeded and EvictReauthorizableUnpinnedOnly blockers with zero partial evictions, protects live-project pinned entries, tracks cross-project reuse, and evicts unpinned entries in LRU order emitting NonReauthorizablePlaintextEvicted warnings.
 /// Arrange: Healthy substitute with two 4_096-byte and one 4_097-byte fixtures under an 8_192-byte bounded quota.
 /// Act: commit fixture A (non-re-authorizable, unpinned) and fixture B (pinned by project 1 then shared by project 2), refuse fixture C under RefuseOnQuotaExceeded and EvictReauthorizableUnpinnedOnly, refuse InspectCachePolicy under tighter quota, test LiveProjectPinLocked, then evict fixture A via EvictUnpinnedLeastRecentlyUsedWithWarning and unpin fixture B.
@@ -220,8 +220,7 @@ fn quota_pressure_pin_protection_lru_eviction_and_non_reauthorizable_warnings_ho
         ),
     ))
     .expect_err("non-reauthorizable blocker refused");
-    let evict_cap = invoke_with_telemetry(
-        &sub,
+    let evict_out = poll_ready(sub.invoke(
         CasPortParams {
             plan_params: make_plan(
                 CasOperationKind::EnforceQuotaEviction,
@@ -238,7 +237,8 @@ fn quota_pressure_pin_protection_lru_eviction_and_non_reauthorizable_warnings_ho
             }),
             None,
         ),
-    );
+    ))
+    .expect("LRU eviction with warning succeeds");
     let unpin_out = poll_ready(sub.invoke(
         CasPortParams {
             plan_params: make_plan(
@@ -296,7 +296,6 @@ fn quota_pressure_pin_protection_lru_eviction_and_non_reauthorizable_warnings_ho
             warning_kind: CasEvictionWarningKind::NonReauthorizablePlaintextEvicted,
         })
     );
-    let evict_out = evict_cap.value.expect("LRU eviction with warning succeeds");
     evict_out
         .validate_receipt()
         .expect("valid eviction receipt");
@@ -324,9 +323,6 @@ fn quota_pressure_pin_protection_lru_eviction_and_non_reauthorizable_warnings_ho
         | CasOutput::UnpinProject(_)
         | CasOutput::InspectCachePolicy(_) => panic!("expected EnforceQuotaEviction"),
     }
-    assert!(evict_cap.telemetry.events.iter().any(|ev| {
-        ev.fields.get("setting").map(String::as_str) == Some("MAX_CAS_EVICTION_WARNING_RECORDS")
-    }));
     unpin_out.validate_receipt().expect("valid unpin receipt");
     assert_eq!(
         snap.filtered_root_visibility,

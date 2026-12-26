@@ -34,7 +34,7 @@ struct ProducerViolationOutcome {
     expected_error: CasProducerContractError,
 }
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-PRODUCER-CONTRACT-PRECONDITION-REFUSAL
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-PRODUCER-CONTRACT-PRECONDITION-REFUSAL
 /// Contract: run_cas_producer_contract refuses unregistered target members, zero seeded_cases, empty verified_tarball_fixtures, and missing accepted codec fixtures.
 /// Arrange: empty CasCallDeps plus dual-codec CasCallDeps paired with zero seeded_cases, empty fixtures, and FieldFrame-only fixtures.
 /// Act: invoke run_cas_producer_contract for each precondition violation.
@@ -112,7 +112,7 @@ fn producer_contract_refuses_all_four_precondition_violations() {
     );
 } // producer_contract_refuses_all_four_precondition_violations
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-PRODUCER-CONTRACT-CHECK-VIOLATION
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-PRODUCER-CONTRACT-CHECK-VIOLATION
 /// Contract: run_cas_producer_contract detects and reports every CasProducerContractCheck violation (AcceptedInvocation, OperationAlignment, SlotFormsMatch, FencingTokenPresence, ReceiptConformance, ServedHitIntegrity, PinSetMembership).
 /// Arrange: fault-injected InMemoryTestPort instances built directly inside CasCallDeps targeting each of the seven producer checks.
 /// Act: invoke run_cas_producer_contract against each fault-injected member.
@@ -269,7 +269,7 @@ fn producer_contract_reports_all_seven_check_violations() {
     }
 } // producer_contract_reports_all_seven_check_violations
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-PRODUCER-CONTRACT-SUCCESS
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-PRODUCER-CONTRACT-SUCCESS
 /// Contract: run_cas_producer_contract replays regression cases, verifies boundary multi-operation workflows across accepted codecs, and runs seeded proptest samples returning Ok(CasProducerContractSuccessReturn { cases_verified }).
 /// Arrange: healthy dual-codec InMemoryTestPort with one persisted CasProducerRegressionCase carrying a PublicUnscoped ticket sample and 4 seeded proptest cases.
 /// Act: invoke run_cas_producer_contract.

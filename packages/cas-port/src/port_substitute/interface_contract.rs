@@ -99,7 +99,7 @@ pub struct CasSubstituteSubjectFactoryConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: PR-04, PR-05, PR-06, XA-03, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY, BRANCH-FACTORY-PREPARE-PORT-CONTRACT-SUBJECT, BRANCH-CONTRACT-CLOCK-ADVANCE-SUCCESS
+/// // Covers: PR-04@v3, PR-05@v3, PR-06@v3, XA-03@v3, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY, BRANCH-FACTORY-PREPARE-PORT-CONTRACT-SUBJECT, BRANCH-CONTRACT-CLOCK-ADVANCE-SUCCESS
 /// // Contract: CasSubstituteSubjectFactory validates setup, prepares an isolated Healthy subject with shared clock driver, and advances virtual time through ICasPortContractClock.
 /// // Arrange: valid CasSubstituteSubjectFactoryConstructorParams.
 /// // Act: construct factory via try_new, prepare a Healthy subject at timestamp 1_700_000_000_000, and advance subject clock by 1_500ms.

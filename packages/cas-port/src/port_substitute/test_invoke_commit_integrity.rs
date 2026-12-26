@@ -26,15 +26,15 @@ use super::interface::{
 };
 use super::mock::build_cas_port_substitute;
 use super::test::{
-    corpus_fixtures, invoke_with_telemetry, make_commit_input, make_fresh_payload, make_plan,
-    make_public_ticket, poll_ready,
+    corpus_fixtures, make_commit_input, make_fresh_payload, make_plan, make_public_ticket,
+    poll_ready,
 };
 
-/// Covers: PR-04, BRANCH-INVOKE-COMMIT-ARTIFACT-INTEGRITY-CEILING-OR-SYMLINK-REFUSAL
+/// Covers: PR-04@v3, BRANCH-INVOKE-COMMIT-ARTIFACT-INTEGRITY-CEILING-OR-SYMLINK-REFUSAL@v3
 /// Contract: CommitArtifact refuses oversized tarballs, SymlinkEntryDetected, root mismatches (mismatched outboard or CorruptStagedTarballRoot), and truncated/gapped streams fail-closed with zero staged entries and intact ticket recovery.
 /// Arrange: Healthy substitute with 4_096-byte and 4_097-byte fixtures.
 /// Act: invoke ceiling overflow (ceiling 1_024), SymlinkEntryDetected, CorruptStagedTarballRoot, mismatched outboard root, and truncated/gapped streams.
-/// Assert: each returns the exact CasRefusalDetail, emits ceiling telemetry on overflow, recovers tickets intact, and leaves zero artifacts staged.
+/// Assert: each returns the exact CasRefusalDetail, recovers tickets intact, and leaves zero artifacts staged.
 #[test]
 fn invoke_commit_refuses_ceiling_symlink_root_mismatch_and_incomplete_stream_fail_closed() {
     // Arrange
@@ -88,8 +88,7 @@ fn invoke_commit_refuses_ceiling_symlink_root_mismatch_and_incomplete_stream_fai
         });
 
     // Act
-    let ceiling_cap = invoke_with_telemetry(
-        &sub,
+    let ceiling_err = poll_ready(sub.invoke(
         CasPortParams {
             plan_params: ceiling_plan,
         },
@@ -106,7 +105,8 @@ fn invoke_commit_refuses_ceiling_symlink_root_mismatch_and_incomplete_stream_fai
             ),
             Some(make_public_ticket(b"ceiling-ticket")),
         ),
-    );
+    ))
+    .expect_err("exceeding ceiling refused");
     let _ = sub.transition_service_state(
         TransitionCasSubstituteStateParams {
             target_state: CasSubstituteState::SymlinkEntryDetected,
@@ -234,7 +234,6 @@ fn invoke_commit_refuses_ceiling_symlink_root_mismatch_and_incomplete_stream_fai
     );
 
     // Assert
-    let ceiling_err = ceiling_cap.value.expect_err("exceeding ceiling refused");
     assert!(matches!(
         ceiling_err.refusal_detail(),
         Some(CasRefusalDetail::TarballByteLengthExceedsLimit {
@@ -248,10 +247,6 @@ fn invoke_commit_refuses_ceiling_symlink_root_mismatch_and_incomplete_stream_fai
             .unconsumed_single_use_ticket,
         Some(make_public_ticket(b"ceiling-ticket"))
     );
-    assert!(ceiling_cap.telemetry.events.iter().any(|ev| {
-        ev.fields.get("setting").map(String::as_str)
-            == Some("plan_params.declared_tarball_byte_ceiling")
-    }));
     assert_eq!(
         sym_err.refusal_detail(),
         Some(&CasRefusalDetail::SymlinkEntryRejected)

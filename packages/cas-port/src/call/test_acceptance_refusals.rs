@@ -47,7 +47,7 @@ struct PolicyRefusalOutcome {
     expected_ticket: Option<SingleUseWrapper>,
 }
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-CALL-ACCEPTANCE-REFUSED
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CALL-ACCEPTANCE-REFUSED@v3
 /// Contract: call_cas maps symlink, ciphertext-isolation, hit-access-boundary, quota-mode, eviction-form, and zero-ceiling accept_cas_forms refusals onto exact CasTicketEligibleRefusalDetail::PolicyViolation variants while recovering single-use tickets intact.
 /// Arrange: constrained registered Filesystem member paired with six stage-plan PolicyViolation plans built directly from builders.
 /// Act: invoke call_cas for every plan carrying a PublicUnscoped ticket.

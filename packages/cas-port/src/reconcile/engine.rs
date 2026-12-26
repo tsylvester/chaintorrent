@@ -1,4 +1,4 @@
-//! Primary four-slot lapsed-lease CAS reconciliation entrypoint [`reconcile_cas`] and direct `"cas_reconcile"` `tracing` instrumentation for [`super`].
+//! Primary four-slot lapsed-lease CAS reconciliation entrypoint [`reconcile_cas`] for [`super`].
 
 use boundary_wrappers::idempotency_primitives::ObservedSettlementFactKind;
 use idempotency_store_port::acceptance::IdempotencyStoreOperationSlotForms;
@@ -15,9 +15,7 @@ use idempotency_store_port::port::{
     IdempotencyStoreInput, IdempotencyStoreOutput, IdempotencyStorePayload,
     ResumeStageByKeyRequest, StageResumeDecision,
 };
-use tracing::{Instrument, info_span};
 
-use crate::declaration::CasCrashRepetitionBehavior;
 use crate::error::{
     CasDisposition, CasDispositionNarrowing, CasPostCustodyDisposition, CasPreEffectDisposition,
     CasRefusalDetail,
@@ -27,14 +25,12 @@ use crate::port::{CasCallPayload, CasInput, CasInvocationEnvelope, CasPortParams
 use super::interface::{
     CAS_RECONCILE_OUTCOME_SLOT_INDEX, CasReconcileDeps, CasReconcileError,
     CasReconcileExecutionPath, CasReconcileFuture, CasReconcileParams, CasReconcilePayload,
-    CasReconcileRetryMode, CasReconcileReturn, CasReconcileSuccessKind,
-    CasReconcileUnresolvedCause, TimedCasReconcileOutcome,
+    CasReconcileRetryMode, CasReconcileReturn, CasReconcileUnresolvedCause,
 };
 use super::settlement::{
     SettlementContext, build_unresolved_error, commit_reconstructed_ticket_to_durable_custody,
     settle_committed_output, settle_definitive_cas_failure,
 };
-use super::telemetry::{emit_error_event, emit_success_event};
 use super::validation::{
     store_output_operation_kind, validate_pre_store, validate_reclaimed_in_flight,
     validate_settled_replay,
@@ -45,13 +41,7 @@ async fn reconcile_cas_inner(
     params: CasReconcileParams,
     payload: CasReconcilePayload,
 ) -> CasReconcileReturn {
-    let ctx = match validate_pre_store(deps, &params, &payload) {
-        Ok(ctx) => ctx,
-        Err(error) => {
-            emit_error_event(&error, 0, &params);
-            return Err(error);
-        }
-    };
+    let ctx = validate_pre_store(deps, &params, &payload)?;
 
     let record_version = ctx.cas_member.declaration.outcome_record_version();
     let slot_decl = OutcomeOutputSlotDeclaration::from_valid_slot(ValidOutcomeOutputSlotParams {
@@ -101,23 +91,19 @@ async fn reconcile_cas_inner(
     let decision = match resume_res {
         Ok(IdempotencyStoreOutput::StageResumedOrReplay(resp)) => resp.decision,
         Ok(other) => {
-            let error = CasReconcileError::UnexpectedStoreOutputArm {
+            return Err(CasReconcileError::UnexpectedStoreOutputArm {
                 expected_operation: IdempotencyStoreOperationKind::ResumeStageByKey,
                 actual_operation: store_output_operation_kind(&other),
-            };
-            emit_error_event(&error, 0, &params);
-            return Err(error);
+            });
         }
         Err(store_error) => {
-            let error = CasReconcileError::IdempotencyStore(Box::new(store_error));
-            emit_error_event(&error, 0, &params);
-            return Err(error);
+            return Err(CasReconcileError::IdempotencyStore(Box::new(store_error)));
         }
     };
 
     let resumed = match decision {
         StageResumeDecision::SettledReplay(replay) => {
-            let outcome = validate_settled_replay(
+            return validate_settled_replay(
                 &params,
                 &payload,
                 &ctx.cas_member.declaration,
@@ -125,38 +111,11 @@ async fn reconcile_cas_inner(
                 &ctx.expected_cas_output_forms,
                 *replay,
             );
-            match &outcome {
-                Ok(_) => emit_success_event(
-                    CasReconcileSuccessKind::SettledOutputReplay,
-                    0,
-                    &params,
-                    None,
-                ),
-                Err(error) => emit_error_event(error, 0, &params),
-            }
-            return outcome;
         }
         StageResumeDecision::ReclaimedInFlight(resumed) => *resumed,
     };
 
-    tracing::info!(
-        setting = "timing_policy.lease_duration_millis",
-        lease_duration_millis = params
-            .store_plan_params
-            .timing_policy()
-            .lease_duration_millis(),
-        previous_lapsed_token = resumed.previous_lapsed_token.sequence(),
-        active_fencing_token = resumed.active_fencing_token.sequence(),
-        "timing_policy.lease_duration_millis"
-    );
-
-    let mut reclaimed = match validate_reclaimed_in_flight(&params, &payload, resumed) {
-        Ok(valid) => valid,
-        Err(error) => {
-            emit_error_event(&error, 0, &params);
-            return Err(error);
-        }
-    };
+    let mut reclaimed = validate_reclaimed_in_flight(&params, &payload, resumed)?;
 
     let probe_res = ctx
         .cas_member
@@ -183,19 +142,6 @@ async fn reconcile_cas_inner(
         {
             match &payload.retry_mode {
                 CasReconcileRetryMode::RerunOnUnknownKey(operation_input) => {
-                    let op_decl = ctx
-                        .cas_member
-                        .declaration
-                        .operation_declaration(params.cas_plan_params.operation);
-                    if op_decl.crash_repetition() == CasCrashRepetitionBehavior::MayRepeatAfterCrash
-                    {
-                        tracing::info!(
-                            setting = "plan_params.admit_crash_repetition",
-                            admit_crash_repetition = params.cas_plan_params.admit_crash_repetition,
-                            cas_operation = params.cas_plan_params.operation.name(),
-                            "plan_params.admit_crash_repetition"
-                        );
-                    }
                     let cas_input = CasInput {
                         operation_input: (**operation_input).clone(),
                         single_use_ticket: reclaimed.reconstructed_ticket.take(),
@@ -224,7 +170,7 @@ async fn reconcile_cas_inner(
         other => (CasReconcileExecutionPath::DirectResume, other),
     };
 
-    let timed = match cas_call_result {
+    match cas_call_result {
         Ok(cas_output) => {
             commit_reconstructed_ticket_to_durable_custody(reclaimed.reconstructed_ticket.take());
             settle_committed_output(
@@ -261,18 +207,12 @@ async fn reconcile_cas_inner(
                     commit_reconstructed_ticket_to_durable_custody(
                         split.unconsumed_single_use_ticket,
                     );
-                    let duration_millis = reclaimed
-                        .granted_at_unix_millis
-                        .saturating_sub(payload.observed_at_unix_millis);
-                    TimedCasReconcileOutcome {
-                        outcome: Err(build_unresolved_error(
-                            ctx.exec_stage_key,
-                            &reclaimed,
-                            execution_path,
-                            CasReconcileUnresolvedCause::CasExecution(Box::new(split.error)),
-                        )),
-                        duration_millis,
-                    }
+                    Err(build_unresolved_error(
+                        ctx.exec_stage_key,
+                        &reclaimed,
+                        execution_path,
+                        CasReconcileUnresolvedCause::CasExecution(Box::new(split.error)),
+                    ))
                 }
                 (
                     false,
@@ -320,30 +260,15 @@ async fn reconcile_cas_inner(
                 }
             }
         }
-    };
-
-    match &timed.outcome {
-        Ok(success) => {
-            emit_success_event(
-                success.kind(),
-                timed.duration_millis,
-                &params,
-                Some(execution_path),
-            );
-        }
-        Err(error) => {
-            emit_error_event(error, timed.duration_millis, &params);
-        }
     }
-    timed.outcome
 }
 
-/// Reclaims a lapsed mutating plaintext CAS stage lease (or replays an already-settled `OutputProducts` record without invoking `ICasPort`), probes or re-runs `ICasPort::invoke` under the reclaimed `FencingToken`, and settles a data-only `IdempotencyOutcomeRecord` (`XA-03`, `PR-04`, `PR-05`).
+/// Reclaims a lapsed mutating plaintext CAS stage lease (or replays an already-settled `OutputProducts` record without invoking `ICasPort`), probes or re-runs `ICasPort::invoke` under the reclaimed `FencingToken`, and settles a data-only `IdempotencyOutcomeRecord` (`XA-03@v3`, `PR-04@v3`, `PR-05@v3`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, PR-04, BRANCH-RECONCILE-UNSELECTED-CAS-MEMBER
+/// // Covers: XA-03@v3, PR-04@v3, BRANCH-RECONCILE-UNSELECTED-CAS-MEMBER@v3
 /// // Contract: reconcile_cas refuses an unregistered CasIdentifier ahead of store or CAS port calls with UnselectedCasMember.
 /// // Arrange: empty CasReconcileDeps paired with valid CommitArtifact CasReconcileParams and CasReconcilePayload.
 /// // Act: call reconcile_cas and poll the returned Send CasReconcileFuture synchronously.
@@ -483,15 +408,5 @@ pub fn reconcile_cas<'a>(
     params: CasReconcileParams,
     payload: CasReconcilePayload,
 ) -> CasReconcileFuture<'a> {
-    let span = info_span!(
-        "cas_reconcile",
-        run_key_scope = payload.run_key.scope_kind().name(),
-        run_key_issued_at_unix_millis = payload.run_key.issued_at_unix_millis(),
-        stage_namespace = params.store_plan_params.namespace().as_str(),
-        stage_key_scope = payload.stage_key.scope_kind().name(),
-        cas_operation = params.cas_plan_params.operation.name(),
-        cas_member = params.cas_identifier.name(),
-        store_member = params.store_identifier.name(),
-    );
-    Box::pin(reconcile_cas_inner(deps, params, payload).instrument(span))
+    Box::pin(reconcile_cas_inner(deps, params, payload))
 }

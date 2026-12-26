@@ -1,4 +1,4 @@
-//! Unit tests for `call_cas` `ResumeByKey` dispatch across all six mutating operations, post-custody opaque member-source error preservation, and poll-scoped `tracing` instrumentation.
+//! Unit tests for `call_cas` `ResumeByKey` dispatch across all six mutating operations and post-custody opaque member-source error preservation.
 
 use std::collections::BTreeMap;
 
@@ -20,15 +20,16 @@ use crate::port::{
     build_cas_call_payload,
 };
 
+use super::call_cas;
 use super::interface::CasCallParams;
 use super::mock::{
     CasCallDepsOverrides, CasCallParamsOverrides, build_cas_call_deps, build_cas_call_params,
     build_cas_registered_member,
 };
+use super::mock_fixtures::block_on_future;
 use super::test_harness::{
     InMemoryTestPort, PortFaultMode, SharedTestPort, TestAdapterMemberError,
 };
-use super::test_telemetry::{TelemetryCapture, capture_call_telemetry};
 
 struct ResumeDispatchStep {
     expected_operation: CasOperationKind,
@@ -36,16 +37,16 @@ struct ResumeDispatchStep {
     payload: CasCallPayload,
 }
 
-struct CapturedDispatchStep {
+struct RecordedDispatchStep {
     expected_operation: CasOperationKind,
-    capture: TelemetryCapture<CasCallReturn>,
+    result: CasCallReturn,
 }
 
-/// Covers: PR-04, PR-05, BRANCH-CALL-RESUME-BY-KEY-DISPATCH
-/// Contract: call_cas dispatches valid ResumeByKey invocations across all six mutating CasOperationKind variants forwarding recovery_fencing_token intact, emitting info/warn telemetry, and surfacing settled replay and post-custody member failures with zero residual SingleUseWrapper.
+/// Covers: PR-04@v3, PR-05@v3, BRANCH-CALL-RESUME-BY-KEY-DISPATCH@v3
+/// Contract: call_cas dispatches valid ResumeByKey invocations across all six mutating CasOperationKind variants forwarding recovery_fencing_token intact and surfacing settled replay and post-custody member failures with zero residual SingleUseWrapper.
 /// Arrange: healthy InMemoryTestPort and post-custody failing port registered under Filesystem, plus ResumeByKey payloads for all six mutating operations with a recovery FencingToken.
-/// Act: invoke call_cas for all six mutating operations on the healthy port and one on the post-custody failing port inside capture_call_telemetry.
-/// Assert: all six mutating ResumeByKey calls reach the port with recovery_fencing_token preserved and envelope = "resume_by_key", and post-custody failure preserves TestAdapterMemberError { code: 99 } with None unconsumed ticket.
+/// Act: invoke call_cas for all six mutating operations on the healthy port and one on the post-custody failing port.
+/// Assert: all six mutating ResumeByKey calls reach the port with recovery_fencing_token preserved, and post-custody failure preserves TestAdapterMemberError { code: 99 } with None unconsumed ticket.
 #[test]
 fn call_cas_dispatches_resume_by_key_across_six_mutating_operations() {
     // Arrange
@@ -220,50 +221,35 @@ fn call_cas_dispatches_resume_by_key_across_six_mutating_operations() {
     });
 
     // Act
-    let mut resume_captures = Vec::with_capacity(resume_steps.len());
+    let mut resume_results = Vec::with_capacity(resume_steps.len());
     for step in resume_steps {
-        let capture = capture_call_telemetry(&deps, step.params, step.payload);
-        resume_captures.push(CapturedDispatchStep {
+        let result = block_on_future(call_cas(&deps, step.params, step.payload));
+        resume_results.push(RecordedDispatchStep {
             expected_operation: step.expected_operation,
-            capture,
+            result,
         });
     }
-    let post_fail_cap =
-        capture_call_telemetry(&post_fail_deps, post_fail_params, post_fail_payload);
+    let post_fail_res = block_on_future(call_cas(
+        &post_fail_deps,
+        post_fail_params,
+        post_fail_payload,
+    ));
 
     // Assert
-    for recorded in resume_captures {
+    for recorded in resume_results {
         let output = recorded
-            .capture
-            .value
+            .result
             .expect("ResumeByKey mutating dispatch must succeed");
         assert_eq!(output.operation_kind(), recorded.expected_operation);
         assert!(output.settled_fencing_token().is_some());
-        assert_eq!(
-            recorded.capture.telemetry.spans[0]
-                .fields
-                .get("envelope")
-                .map(String::as_str),
-            Some("resume_by_key")
-        );
-        assert_eq!(
-            recorded.capture.telemetry.events[0].level,
-            tracing::Level::INFO
-        );
     }
     assert_eq!(spy.resume_invocation_count(), 6);
     assert_eq!(spy.last_fencing_token_seen(), Some(token));
-    let post_err = post_fail_cap
-        .value
-        .expect_err("post-custody member failure must surface");
+    let post_err = post_fail_res.expect_err("post-custody member failure must surface");
     assert_eq!(post_err, expected_post_err);
     assert_eq!(
         post_err.downcast_member_source::<TestAdapterMemberError>(),
         Some(&TestAdapterMemberError { code: 99 })
     );
     assert!(post_err.into_unconsumed_single_use_ticket().is_none());
-    assert_eq!(
-        post_fail_cap.telemetry.events[0].level,
-        tracing::Level::WARN
-    );
 } // call_cas_dispatches_resume_by_key_across_six_mutating_operations

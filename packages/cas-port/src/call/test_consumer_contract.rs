@@ -37,7 +37,7 @@ struct ConsumerViolationOutcome {
     expected_error: CasConsumerContractError,
 }
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-CONSUMER-CONTRACT-PRECONDITION-REFUSAL
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CONSUMER-CONTRACT-PRECONDITION-REFUSAL
 /// Contract: run_cas_consumer_contract refuses unregistered target members, zero seeded_cases, empty verified_tarball_fixtures, and missing accepted codec fixtures.
 /// Arrange: empty CasCallDeps plus dual-codec CasCallDeps paired with zero seeded_cases, empty fixtures, and FieldFrame-only fixtures.
 /// Act: invoke run_cas_consumer_contract for each precondition violation.
@@ -115,7 +115,7 @@ fn consumer_contract_refuses_all_four_precondition_violations() {
     );
 } // consumer_contract_refuses_all_four_precondition_violations
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-CONSUMER-CONTRACT-CHECK-VIOLATION
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CONSUMER-CONTRACT-CHECK-VIOLATION
 /// Contract: run_cas_consumer_contract detects and reports violations across AcceptedFormSucceeds, UnacceptedDescriptorRefused, OutsideDeclaredBoundFails, MalformedEncodingValueRefusal, MismatchedStreamNotServed, and SingleUseTicketRecoveredOnPreEffectError.
 /// Arrange: fault-injected InMemoryTestPort instances built directly inside CasCallDeps and a failing PreEffectValueRefusal regression case expecting refusal on an accepted input.
 /// Act: invoke run_cas_consumer_contract against each violating configuration.
@@ -280,7 +280,7 @@ fn consumer_contract_reports_check_violations() {
     );
 } // consumer_contract_reports_check_violations
 
-/// Covers: PR-04, PR-05, PR-06, BRANCH-CONSUMER-CONTRACT-SUCCESS
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CONSUMER-CONTRACT-SUCCESS
 /// Contract: run_cas_consumer_contract verifies persisted AcceptedSuccess and PreEffectValueRefusal regressions, accepted forms, unaccepted descriptors, exact and just-outside bounds, mismatched stream non-serveability, shrinking malformed encodings, and constant-time single-use ticket recovery.
 /// Arrange: healthy dual-codec InMemoryTestPort, two regression cases (one AcceptedSuccess, one PreEffectValueRefusal carrying a PublicUnscoped ticket), and 4 seeded proptest cases.
 /// Act: invoke run_cas_consumer_contract.

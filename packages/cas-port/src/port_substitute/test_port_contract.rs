@@ -183,7 +183,7 @@ impl ICasPortContractSubjectFactory for BrokenProducerFactory {
     }
 }
 
-/// Covers: PR-04, PR-05, PR-06, XA-03, BRANCH-PORT-CONTRACT-PRECONDITION-REFUSAL
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, XA-03@v3, BRANCH-PORT-CONTRACT-PRECONDITION-REFUSAL
 /// Contract: run_cas_port_contract rejects zero seeded_cases, zero initial_unix_millis, out-of-bounds lease_duration_millis, empty fixtures, and missing accepted codec fixtures.
 /// Arrange: valid CasSubstituteSubjectFactory deps and invalid runner params/payload combinations.
 /// Act: invoke run_cas_port_contract for each invalid precondition.
@@ -286,7 +286,7 @@ fn port_contract_runner_refuses_invalid_preconditions() {
     );
 } // port_contract_runner_refuses_invalid_preconditions
 
-/// Covers: PR-04, PR-05, PR-06, XA-03, BRANCH-PORT-CONTRACT-BASELINE-CALL-VIOLATION, BRANCH-PORT-CONTRACT-SUBJECT-CLOCK-OR-STORE-SETUP-FAILURE, BRANCH-PORT-CONTRACT-PROTOCOL-CHECK-VIOLATION
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, XA-03@v3, BRANCH-PORT-CONTRACT-BASELINE-CALL-VIOLATION, BRANCH-PORT-CONTRACT-SUBJECT-CLOCK-OR-STORE-SETUP-FAILURE, BRANCH-PORT-CONTRACT-PROTOCOL-CHECK-VIOLATION
 /// Contract: run_cas_port_contract surfaces SubjectPreparation, ProducerBaseline, ClockAdvancement, and ExpectedRefusalMissing violations preserving exact check attribution and underlying sources.
 /// Arrange: faulty subject factories (AlwaysFailSubjectFactory, BrokenProducerFactory, FailingClockFactory, HealthyEvenForSymlinkScenarioFactory).
 /// Act: run run_cas_port_contract against each faulty factory.
@@ -372,7 +372,7 @@ fn port_contract_runner_surfaces_baseline_subject_clock_and_protocol_violations(
     assert!(clock_err.source().is_some());
 } // port_contract_runner_surfaces_baseline_subject_clock_and_protocol_violations
 
-/// Covers: PR-04, PR-05, PR-06, XA-03, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
+/// Covers: PR-04@v3, PR-05@v3, PR-06@v3, XA-03@v3, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
 /// Contract: run_cas_port_contract passes all seven CasPortContractCheck suites against CasSubstituteSubjectFactory and mock_run_cas_port_contract matches RunCasPortContractFn.
 /// Arrange: validated CasSubstituteSubjectFactory wrapped in CasPortContractRunnerDeps, deterministic runner params (seeded_cases = 2), and full fixture corpus.
 /// Act: run run_cas_port_contract and verify mock_run_cas_port_contract signature.

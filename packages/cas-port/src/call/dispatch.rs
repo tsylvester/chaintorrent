@@ -1,4 +1,4 @@
-//! Sole `cas-port` family call entrypoint ([`call_cas`]) enforcing pre-effect member lookup, execution-context validation, pre-decode receipt checking, `accept_cas_forms` admission, and poll-scoped `tracing` instrumentation.
+//! Sole `cas-port` family call entrypoint ([`call_cas`]) enforcing pre-effect member lookup, execution-context validation, pre-decode receipt checking, and `accept_cas_forms` admission.
 
 use crate::acceptance::{
     CasAcceptanceDeps, CasAcceptanceParams, CasAcceptancePayload, accept_cas_forms,
@@ -12,16 +12,15 @@ use crate::port::{
     CasPreEffectContextRefusal, CasValidateExecutionContextParams, CasVerifyPreDecodeReceiptParams,
 };
 
-use super::instrumentation::{instrument_call_future, make_call_span, ready_error_future};
 use super::interface::{CasCallDeps, CasCallFn, CasCallParams};
 use super::refusal_map::{map_composition_refusal, synthesize_resume_baseline_input_forms};
 
-/// Sole `cas-port` family call entrypoint validating member registration, execution scope, read-only resume rules, pre-decode receipt invariants, and `accept_cas_forms` admission ahead of `ICasPort::invoke` inside a poll-scoped `cas_port.call` `tracing` span (`PR-04`, `PR-05`, `PR-06`).
+/// Sole `cas-port` family call entrypoint validating member registration, execution scope, read-only resume rules, pre-decode receipt invariants, and `accept_cas_forms` admission ahead of `ICasPort::invoke` (`PR-04@v3`, `PR-05@v3`, `PR-06@v3`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: PR-04, PR-05, PR-06, BRANCH-CALL-UNSELECTED-MEMBER
+/// // Covers: PR-04@v3, PR-05@v3, PR-06@v3, BRANCH-CALL-UNSELECTED-MEMBER@v3
 /// // Contract: call_cas refuses unselected CasIdentifier registrations ahead of port work and recovers any carried SingleUseWrapper intact by move.
 /// // Arrange: empty CasCallDeps paired with a Fresh InspectCachePolicy CasCallPayload carrying a PublicUnscoped SingleUseWrapper.
 /// // Act: invoke call_cas and poll the returned CasCallFuture once with Waker::noop().
@@ -112,7 +111,7 @@ use super::refusal_map::{map_composition_refusal, synthesize_resume_baseline_inp
 /// ```
 ///
 /// ```
-/// // Covers: PR-05, PR-06, BRANCH-CALL-FRESH-DISPATCH
+/// // Covers: PR-05@v3, PR-06@v3, BRANCH-CALL-FRESH-DISPATCH@v3
 /// // Contract: call_cas admits a valid Fresh InspectCachePolicy invocation on a registered member and returns Ok(CasOutput::InspectCachePolicy(_)).
 /// // Arrange: registered cohesive Filesystem member whose ICasPort stub returns a valid InspectCachePolicy output.
 /// // Act: invoke call_cas and poll the returned CasCallFuture once with Waker::noop().
@@ -300,7 +299,6 @@ pub fn call_cas<'a>(
     params: CasCallParams,
     payload: CasCallPayload,
 ) -> CasCallFuture<'a> {
-    let span = make_call_span(params, &payload);
     let operation = params.plan_params.operation;
 
     let Some(registered_member) = deps.members.get(&params.identifier) else {
@@ -310,7 +308,7 @@ pub fn call_cas<'a>(
             identifier: params.identifier,
             unconsumed_single_use_ticket: payload.into_unconsumed_single_use_ticket(),
         });
-        return ready_error_future(span, error);
+        return Box::pin(std::future::ready(Err(error)));
     };
 
     let operation_declaration = registered_member
@@ -343,7 +341,7 @@ pub fn call_cas<'a>(
                         },
                     ),
                 };
-                return ready_error_future(span, error);
+                return Box::pin(std::future::ready(Err(error)));
             }
         };
 
@@ -361,7 +359,7 @@ pub fn call_cas<'a>(
                         detail: *boxed_detail,
                         unconsumed_single_use_ticket: payload.into_unconsumed_single_use_ticket(),
                     });
-                    return ready_error_future(span, error);
+                    return Box::pin(std::future::ready(Err(error)));
                 }
             }
         }
@@ -390,18 +388,15 @@ pub fn call_cas<'a>(
             detail,
             unconsumed_single_use_ticket: payload.into_unconsumed_single_use_ticket(),
         });
-        return ready_error_future(span, error);
+        return Box::pin(std::future::ready(Err(error)));
     }
 
-    let inner = span.in_scope(|| {
-        registered_member.port.invoke(
-            CasPortParams {
-                plan_params: params.plan_params,
-            },
-            payload,
-        )
-    });
-    instrument_call_future(span, inner)
+    registered_member.port.invoke(
+        CasPortParams {
+            plan_params: params.plan_params,
+        },
+        payload,
+    )
 }
 
 const _: CasCallFn = call_cas;

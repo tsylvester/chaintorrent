@@ -9,8 +9,6 @@
 //! - `PR-06@v3`
 //! - `XA-03@v3`
 //!
-//! Coupled: `crate::call`, `crate::reconcile`
-//!
 //! Architectural surface and owned types in `interface.rs`, `mod.rs`, and `mock.rs` (with zero shared word prefix or suffix across every closed enum's variants, zero per-function return wrapper on port or runner entrypoints, and `std::mem::size_of::<E>() < 128` bytes on every owned error enum):
 //! - Timing, fingerprint-key, domain-separation, and harness-namespace constants:
 //!   - `CAS_SUBSTITUTE_DEFAULT_LEASE_DURATION_MILLIS` (`30_000_u64`, `30`-second default in-flight CAS lease window within `[MIN_LEASE_DURATION_MILLIS, MAX_LEASE_DURATION_MILLIS]` (`100..=3_600_000`) from [`idempotency_store_port::declaration`], governing unsettled in-flight CAS lease expiry under `CasSubstituteState::AmbiguousAfterCustodyCommit` without wall-clock sleeps).

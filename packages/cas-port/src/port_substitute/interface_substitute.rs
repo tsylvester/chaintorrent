@@ -104,7 +104,7 @@ pub struct CasSubstituteFromFactoryParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: PR-04, PR-05, PR-06, XA-03, BRANCH-SETUP-VALID, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-CONFIGURE-LEASE-SUCCESS, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL
+/// // Covers: PR-04@v3, PR-05@v3, PR-06@v3, XA-03@v3, BRANCH-SETUP-VALID, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-CONFIGURE-LEASE-SUCCESS, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL
 /// // Contract: CasPortSubstitute initializes via try_new, transitions states, advances virtual time, reconfigures lease duration, and projects a secret-free snapshot.
 /// // Arrange: valid CasPortSubstituteConstructorParams at timestamp 1_700_000_000_000 with default 30_000ms lease duration.
 /// // Act: construct the substitute, transition to SymlinkEntryDetected, advance clock by 250ms, configure lease duration to 45_000ms, and inspect its snapshot.

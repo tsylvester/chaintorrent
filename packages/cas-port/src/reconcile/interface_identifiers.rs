@@ -45,7 +45,7 @@ pub type CasReconcileDomainAdmissionReturn = Result<CasReconcileDomain, CasRecon
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-CLOSED-IDENTIFIER-SPELLING, BRANCH-CLOSED-IDENTIFIER-WIRE-CODE, BRANCH-CLOSED-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-CLOSED-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
+/// // Covers: XA-03@v3, BRANCH-CLOSED-IDENTIFIER-SPELLING, BRANCH-CLOSED-IDENTIFIER-WIRE-CODE, BRANCH-CLOSED-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-CLOSED-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
 /// // Contract: CasReconcileOutcomeEncodingVersion::V1 maps to "v1" and wire code 1_u8 and round-trips boundary admission.
 /// // Arrange: CasReconcileOutcomeEncodingVersion::V1.
 /// // Act: project name() and wire_code(), then re-admit via try_from_name and try_from_wire_code.
@@ -107,7 +107,7 @@ pub enum CasReconcileExecutionPath {
 pub type CasReconcileExecutionPathAdmissionReturn =
     Result<CasReconcileExecutionPath, CasReconcileAdmissionError>;
 
-/// Closed identifier classifying [`super::CasReconcileSuccessReturn`] for structured `tracing` events.
+/// Closed identifier classifying [`super::CasReconcileSuccessReturn`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CasReconcileSuccessKind {
     /// Reclaimed in-flight lease executed against `ICasPort` and settled in the idempotency store (`"reconciled_committed"`, wire code `1_u8`).
@@ -120,7 +120,7 @@ pub enum CasReconcileSuccessKind {
 pub type CasReconcileSuccessKindAdmissionReturn =
     Result<CasReconcileSuccessKind, CasReconcileAdmissionError>;
 
-/// Closed identifier classifying every arm of [`super::CasReconcileError`] for structured `tracing` events without string matching.
+/// Closed identifier classifying every arm of [`super::CasReconcileError`] without string matching.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CasReconcileFailureKind {
     /// Requested `CasIdentifier` was unregistered or miskeyed (`"unselected_cas_member"`, wire code `1_u8`).

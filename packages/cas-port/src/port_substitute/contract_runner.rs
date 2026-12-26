@@ -33,7 +33,7 @@ use super::interface::{
 /// # Examples
 ///
 /// ```
-/// // Covers: PR-04, PR-05, PR-06, XA-03, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
+/// // Covers: PR-04@v3, PR-05@v3, PR-06@v3, XA-03@v3, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
 /// // Contract: run_cas_port_contract verifies all seven CasPortContractCheck suites against CasSubstituteSubjectFactory and returns verified_check_count == 7.
 /// // Arrange: validated CasSubstituteSubjectFactory wrapped in CasPortContractRunnerDeps, deterministic runner params with seeded_cases == 1, and full verified tarball corpus.
 /// // Act: call run_cas_port_contract(&deps, params, payload).

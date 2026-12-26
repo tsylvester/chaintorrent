@@ -44,7 +44,7 @@ const _: () = assert!(CAS_SUBSTITUTE_FINGERPRINT_CONTEXT.len() == 48);
 /// # Examples
 ///
 /// ```
-/// // Covers: PR-04, PR-05, PR-06, XA-03, BRANCH-CLOSED-SET-ORDER, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
+/// // Covers: PR-04@v3, PR-05@v3, PR-06@v3, XA-03@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
 /// // Contract: CasSubstituteState::ALL and CasPortContractCheck::ALL are strictly ascending under Ord and map each variant to its distinct canonical snake-case spelling.
 /// // Arrange: CasSubstituteState::ALL and CasPortContractCheck::ALL.
 /// // Act: sort reversed slices via BTreeSet and inspect name() on every variant.
