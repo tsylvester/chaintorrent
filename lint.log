@@ -1,7 +1,6 @@
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\canonical-codec)
-    Checking entropy-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\entropy-port)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\protocol-products)
-    Checking signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\signature-port)
-    Checking concrete-signature-ml-dsa-65 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\concrete-signature-ml-dsa-65)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 17.29s
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-6\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-6\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-6\packages\protocol-products)
+    Checking chain-forms-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-6\packages\chain-forms-port)
+    Checking concrete-chain-forms-pq v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-6\packages\concrete-chain-forms-pq)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 27.62s
