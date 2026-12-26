@@ -9,17 +9,17 @@
 //! All timestamps that reconciliation decides on or returns derive exclusively from caller-supplied `IdempotencyCallExecutionContext` and store responses so reconciliation remains deterministic, and all unresolvable records surface structured typed escalation reasons without coupling `install-stage-port` to `operator-escalation-port`.
 //!
 //! Requirements:
-//! - `XA-03@v3`
+//! - `XA-03@v4`
 //! - `SI-06@v3`
 //! - `SI-08@v3`
 //! - `SI-14@v3`
-//! - `SI-15@v3`
+//! - `SI-15@v4`
 //! - `SI-16@v3`
 //! - `SI-17@v3`
 //! - `SI-18@v3`
 //! - `IC-03@v3`
 //! - `IC-06@v3`
-//! - `IC-07@v3`
+//! - `IC-07@v4`
 //!
 //! Architectural surface and owned types (with zero shared word prefix or suffix across any closed enum's variants, zero production `Default` implementations, zero concrete or adapter types, zero `port_substitute` surface, and zero per-function return wrappers):
 //! - Named collaborator, map, direct two-arm return, `Send` future, and function-pointer aliases:
@@ -29,7 +29,7 @@
 //!   - `InstallStageReconcileMode` (`SingleKey`, `LapsedBatch`; spellings `"single_key"`, `"lapsed_batch"`).
 //!   - `InstallStageReconcileDisposition` (`AlreadySettledOutput`, `AlreadySettledFailure`, `ReconciledOutput`, `ReconciledFailure`, `LiveLeaseSkipped`, `FencingSuperseded`, `RecordAbsent`, `RetryableFailure`, `EscalationNeeded`; spellings `"already_settled_output"` through `"escalation_needed"`), exposing `const fn is_settled(self) -> bool` (returning `true` solely for `AlreadySettledOutput`, `AlreadySettledFailure`, `ReconciledOutput`, and `ReconciledFailure`) and `const fn requires_operator_escalation(self) -> bool` (returning `true` solely for `EscalationNeeded`).
 //!   - `InstallStageOutputConformanceFailure` (`MemberIdentifierMismatch`, `OperationMismatch`, `SurfaceOrModeMismatch`, `FinalityOrScopeMismatch`, `FencingTokenMismatch`, `OutcomeVersionMismatch`, `OutputSlotSetMismatch`, `NonPublicMultiUseOutputSlot`, `InvalidCheckpointLedger`, `ServiceActionBoundExceeded`, `SettlementPrecedesKeyIssue`; spellings `"member_identifier_mismatch"` through `"settlement_precedes_key_issue"`).
-//!   - `InstallStageEscalationKind` (`KeyPayloadMismatch`, `UnexpectedSagaRunRecord`, `ExecutionScopeDisallowed`, `CustodyFormMismatch`, `NonMonotonicFencingToken`, `OutputConformanceRejected`, `StageValueRefusal`, `StagePostEffectFailure`, `StoreProtocolError`; spellings `"key_payload_mismatch"` through `"store_protocol_error"`).
+//!   - `InstallStageEscalationKind` (`KeyPayloadMismatch`, `UnexpectedSagaRunRecord`, `ExecutionScopeDisallowed`, `CustodyFormMismatch`, `NonMonotonicFencingToken`, `OutputConformanceRejected`, `StageValueRefusal`, `StagePostEffectFailure`, `StageAmbiguousInFlightFailure`, `StoreProtocolError`; spellings `"key_payload_mismatch"` through `"store_protocol_error"`, with `StageAmbiguousInFlightFailure` at `ALL` index 8 spelled `"stage_ambiguous_in_flight_failure"`).
 //! - Four-slot reconciliation input types (`deps`, `params`, `payload`):
 //!   - `InstallStageReconcileRegisteredMember` (`Clone`, `Send + Sync + 'static`, custom metadata-only `std::fmt::Debug` rendering `declaration` alone without requiring `Debug` on `dyn IInstallStagePort` or exposing private concrete state): `{ pub declaration: InstallStageMemberDeclaration, pub port: SharedInstallStagePort }`.
 //!   - `InstallStageReconcileDeps` (`Clone`, `Debug`, `Send + Sync + 'static`): `{ pub idempotency_store: IdempotencyStoreCallDeps, pub install_stage_members: InstallStageReconcileMemberMap }` holding solely the `idempotency-store-port/call` collaborator map and registered `IInstallStagePort` members that `reconcile_install_stage` invokes.
@@ -49,7 +49,7 @@
 //!   - `RecordAbsentEntry` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`): `{ pub stage_key: ExecutionStageIdempotencyKey }`.
 //!   - `RetryableFailureEntry` (move-only `!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc`/`Rc`, secret-free `Debug`, `PartialEq`, `Eq`): `{ pub stage_key: ExecutionStageIdempotencyKey, pub previous_lapsed_token: FencingToken, pub reclaimed_fencing_token: FencingToken, pub stage_error: InstallStageError }` carrying `InstallStageError` unchanged so callers recover opaque member errors via `InstallStageError::downcast_member_source_ref`.
 //!   - `InstallStageEscalationReason` (move-only `!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc`/`Rc`, secret-free `Debug` and `Display`, `PartialEq`, `Eq`):
-//!     - Enumerates `KeyPayloadMismatch { stage_key: StageIdempotencyKey }`, `UnexpectedSagaRunRecord { record_key: StageIdempotencyKey }`, `ExecutionScopeDisallowed { key_scope: ExecutionIdempotencyScopeKind, plan_scope: ExecutionIdempotencyScopeKind, finality_mode: InstallStageFinalityMode }`, `CustodyFormMismatch { expected_slot_count: usize, actual_slot_count: usize, operating_mode: InstallOperatingMode }`, `NonMonotonicFencingToken { previous_lapsed_token: FencingToken, returned_token: FencingToken }`, `OutputConformanceRejected { check: InstallStageOutputConformanceFailure }`, `StageValueRefusal { source: Box<InstallStageError> }`, `StagePostEffectFailure { source: Box<InstallStageError> }`, and `StoreProtocolError { operation: IdempotencyStoreOperationKind, source: Box<IdempotencyStoreError> }`.
+//!     - Enumerates `KeyPayloadMismatch { stage_key: StageIdempotencyKey }`, `UnexpectedSagaRunRecord { record_key: StageIdempotencyKey }`, `ExecutionScopeDisallowed { key_scope: ExecutionIdempotencyScopeKind, plan_scope: ExecutionIdempotencyScopeKind, finality_mode: InstallStageFinalityMode }`, `CustodyFormMismatch { expected_slot_count: usize, actual_slot_count: usize, operating_mode: InstallOperatingMode }`, `NonMonotonicFencingToken { previous_lapsed_token: FencingToken, returned_token: FencingToken }`, `OutputConformanceRejected { check: InstallStageOutputConformanceFailure }`, `StageValueRefusal { source: Box<InstallStageError> }`, `StagePostEffectFailure { source: Box<InstallStageError> }`, `StageAmbiguousInFlightFailure { source: Box<InstallStageError> }`, and `StoreProtocolError { operation: IdempotencyStoreOperationKind, source: Box<IdempotencyStoreError> }`.
 //!     - Exposes `pub const fn kind(&self) -> InstallStageEscalationKind`, `pub fn install_stage_error(&self) -> Option<&InstallStageError>`, and `pub fn idempotency_store_error(&self) -> Option<&IdempotencyStoreError>`.
 //!   - `EscalationNeededEntry` (move-only `!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc`/`Rc`, secret-free `Debug`, `PartialEq`, `Eq`): `{ pub stage_key: StageIdempotencyKey, pub reclaimed_fencing_token: Option<FencingToken>, pub reason: InstallStageEscalationReason }` — carrying `StageIdempotencyKey` rather than `ExecutionStageIdempotencyKey` so a corrupted `StageLeasesAndOutcomes` scan yielding a `SagaRun` record still surfaces its exact key for operator escalation.
 //!   - Closed per-record outcome sum `InstallStageReconcileEntryOutcome` (move-only `!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc`/`Rc`, secret-free `Debug`, `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`, boxing multi-field variants to avoid `clippy::large_enum_variant` stack inflation):
@@ -71,7 +71,7 @@
 //!   Outcome: `ALL` and `BTreeSet` iteration orders match identically and single-field struct comparisons order deterministically.
 //!
 //! Branches (closed-set `name`, classifier predicates, target/reason/entry projections, and outcome summary counters):
-//! - `BRANCH-RECONCILE-IDENTIFIER-NAMES@v2`: Condition: any closed variant of `InstallStageReconcileMode`, `InstallStageReconcileDisposition`, `InstallStageOutputConformanceFailure`, or `InstallStageEscalationKind` is queried via `name(self)`.
+//! - `BRANCH-RECONCILE-IDENTIFIER-NAMES@v3`: Condition: any closed variant of `InstallStageReconcileMode`, `InstallStageReconcileDisposition`, `InstallStageOutputConformanceFailure`, or `InstallStageEscalationKind` is queried via `name(self)`.
 //!   Decision: exhaustive `match` maps every variant to its distinct canonical lowercase snake-case `&'static str` spelling for diagnostics.
 //!   Dependency: none.
 //!   Outcome: returns the variant's canonical `&'static str` spelling.
@@ -97,8 +97,8 @@
 //!   Decision: exhaustive `match` maps every variant to its distinct lowercase snake-case `kind_name`, exposes `Some(refusal)` from `composition_refusal` and `source()` on `CompositionRefused`, exposes `Some(store_err)` from `idempotency_store_error` and `source()` on `LapsedBatchScanFailed` (preserving opaque store member error downcasting), and returns `None` on all other variants.
 //!   Dependency: none.
 //!   Outcome: returns the canonical kind spelling or typed/trait inner error reference.
-//! - `BRANCH-ESCALATION-REASON-ERROR-ACCESSORS`: Condition: `install_stage_error` or `idempotency_store_error` is called on `InstallStageEscalationReason`.
-//!   Decision: exhaustive `match` returns `Some(source)` from `install_stage_error` on `StageValueRefusal` and `StagePostEffectFailure` (preserving `InstallStageError::downcast_member_source_ref`), returns `Some(source)` from `idempotency_store_error` on `StoreProtocolError` (preserving `IdempotencyStoreError::downcast_member_source`), and returns `None` on all other variants.
+//! - `BRANCH-ESCALATION-REASON-ERROR-ACCESSORS@v2`: Condition: `install_stage_error` or `idempotency_store_error` is called on `InstallStageEscalationReason`.
+//!   Decision: exhaustive `match` returns `Some(source)` from `install_stage_error` on `StageValueRefusal`, `StagePostEffectFailure`, and `StageAmbiguousInFlightFailure` (preserving `InstallStageError::downcast_member_source_ref`), returns `Some(source)` from `idempotency_store_error` on `StoreProtocolError` (preserving `IdempotencyStoreError::downcast_member_source`), and returns `None` on all other variants.
 //!   Dependency: none.
 //!   Outcome: exposes inner family errors intact by reference without dropping opaque sources.
 //! - `BRANCH-DIAGNOSTICS-SECRET-FREE`: Condition: `InstallStageReconcileRegisteredMember`, `InstallStageReconcileDeps`, `InstallStageReconcileOutcome`, `InstallStageReconcileEntryOutcome`, `ReconciledFailureEntry`, `RetryableFailureEntry`, `EscalationNeededEntry`, `InstallStageEscalationReason`, or `InstallStageReconcileError` is formatted via `std::fmt::Debug` or `std::fmt::Display`.
@@ -228,8 +228,8 @@
 //!   Decision: respects the live lease reported by the stage without settling or escalating (`XA-03`, `SI-15`).
 //!   Dependency: `IInstallStagePort::invoke` and `InstallStageError::refusal_detail`.
 //!   Outcome: emits `InstallStageReconcileEntryOutcome::LiveLeaseSkipped` with `active_fencing_token: None` and `lease_expires_at_unix_millis: None`.
-//! - `BRANCH-RECONCILE-STAGE-ERR-RETRYABLE@v3`: Condition: `registered.port.invoke` returns `Err(stage_err)` with `InstallStageDisposition::PreEffectFailure` or `InstallStageDisposition::AmbiguousInFlightFailure` (other than `LiveLeaseConflict`).
-//!   Decision: leaves the record unsettled in durable custody rather than fabricating a premature `NoEffectObserved` settlement so a crashed prior holder's partial host mutation can still be reconciled after lease lapse, and preserves `stage_err` intact for opaque member-source downcasting (`XA-03`, `SI-15`, `IC-07`).
+//! - `BRANCH-RECONCILE-STAGE-ERR-RETRYABLE@v4`: Condition: `registered.port.invoke` returns `Err(stage_err)` with `InstallStageDisposition::PreEffectFailure` (other than `LiveLeaseConflict`).
+//!   Decision: leaves the record unsettled in durable custody because the stage failed before performing an irreversible effect, avoiding a premature `NoEffectObserved` settlement, and preserves `stage_err` intact for opaque member-source downcasting (`XA-03`, `SI-15`, `IC-07`).
 //!   Dependency: `IInstallStagePort::invoke` and `InstallStageError::disposition`.
 //!   Outcome: emits `InstallStageReconcileEntryOutcome::RetryableFailure` carrying `previous_lapsed_token`, `reclaimed_fencing_token`, and `stage_error`.
 //! - `BRANCH-RECONCILE-STAGE-ERR-KEY-PAYLOAD-MISMATCH@v3`: Condition: `registered.port.invoke` returns `Err(stage_err)` with `InstallStageRefusalDetail::KeyPayloadMismatch`.
@@ -244,6 +244,10 @@
 //!   Decision: escalates the unresolvable post-effect failure intact (preserving opaque member-source downcasting) so `plan-orchestrator/completer` raises it through `operator-escalation-port` (`XA-03`, `SI-08`, `SI-17`, `SI-18`, `IC-07`).
 //!   Dependency: `IInstallStagePort::invoke`, `InstallStageError::disposition`, and `InstallStageError::refusal_detail`.
 //!   Outcome: emits `InstallStageReconcileEntryOutcome::EscalationNeeded` carrying `InstallStageEscalationReason::StagePostEffectFailure { source }`.
+//! - `BRANCH-RECONCILE-STAGE-ERR-AMBIGUOUS-IN-FLIGHT`: Condition: `registered.port.invoke` returns `Err(stage_err)` with `InstallStageDisposition::AmbiguousInFlightFailure` (other than `LiveLeaseConflict`).
+//!   Decision: leaves the record unsettled in durable custody without fabricating a `NoEffectObserved` settlement and escalates the ambiguous in-flight failure intact (preserving opaque member-source downcasting) so `plan-orchestrator/completer` raises the unresolvable in-flight state through `operator-escalation-port` (`XA-03`, `SI-15`, `IC-07`).
+//!   Dependency: `IInstallStagePort::invoke` and `InstallStageError::disposition`.
+//!   Outcome: emits `InstallStageReconcileEntryOutcome::EscalationNeeded` carrying `InstallStageEscalationReason::StageAmbiguousInFlightFailure { source }`.
 //!
 //! Branches (`mock_reconcile_install_stage` behind `#[cfg(any(test, feature = "test-support"))]`):
 //! - `BRANCH-MOCK-RECONCILE-INSTALL-STAGE`: Condition: `mock_reconcile_install_stage(deps, params, payload)` is invoked via `ReconcileInstallStageFn`.
