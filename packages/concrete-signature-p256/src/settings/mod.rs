@@ -5,7 +5,7 @@
 //! Failing closed on `null`, non-object payloads, and unknown keys prevents silent misconfiguration and cross-member setting leakage before the composition fold executes.
 //!
 //! Requirements:
-//! - `CR-03`
+//! - `CR-03@v2`
 //! - `LC08`
 //!
 //! Architectural surface and owned types:
@@ -22,8 +22,8 @@
 //! - Closed non-object JSON value-kind classification and distinct pre-fold configuration refusal:
 //!   - `P256NonObjectJsonKind` (closed enum deriving `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; variants `Null`, `Bool`, `Number`, `String`, `Array`, omitting `Object` so an invalid `ExpectedEmptyObject` error is unrepresentable by construction), exposing `pub const ALL: [Self; 5]` in strictly ascending `Ord` order and total `pub const fn name(self) -> &'static str` mapping to `"null"`, `"bool"`, `"number"`, `"string"`, and `"array"`.
 //!   - `P256SettingsError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, uniquely owned with zero `Arc`/`Rc` handles, secret-free, and returning `None` from `std::error::Error::source`), exposing `pub const fn member_identifier(&self) -> SignatureIdentifier` returning `SignatureIdentifier::P256`:
-//!     - `ExpectedEmptyObject { actual_kind: P256NonObjectJsonKind }` — raised on any non-object JSON value, discarding the raw JSON value immediately so untrusted or accidentally supplied secret strings, numbers, or arrays never enter errors, `Debug`, `Display`, or telemetry.
-//!     - `UnexpectedConfigurationKeys { unexpected_keys: BTreeSet<String> }` — raised on any non-empty JSON object, moving unrecognized boundary key names into a deterministic ascending `BTreeSet<String>` (immune to workspace-level `serde_json` `preserve_order` feature unification) and discarding every associated JSON value immediately so accidentally supplied secret values never enter errors, `Debug`, `Display`, or telemetry.
+//!     - `ExpectedEmptyObject { actual_kind: P256NonObjectJsonKind }` — raised on any non-object JSON value, discarding the raw JSON value immediately so untrusted or accidentally supplied secret strings, numbers, or arrays never enter errors, `Debug`, or `Display`.
+//!     - `UnexpectedConfigurationKeys { unexpected_keys: BTreeSet<String> }` — raised on any non-empty JSON object, moving unrecognized boundary key names into a deterministic ascending `BTreeSet<String>` (immune to workspace-level `serde_json` `preserve_order` feature unification) and discarding every associated JSON value immediately so accidentally supplied secret values never enter errors, `Debug`, or `Display`.
 //!     - `Display` renders `SignatureIdentifier::P256.name()` together with `actual_kind.name()` or the ascending `unexpected_keys` names and never renders JSON values.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Owned-object overrides and valid-object builders (omitting invalidators because the owned structs are fieldless): `AdmitP256SettingsDepsOverrides` / `build_admit_p256_settings_deps`, `AdmitP256SettingsParamsOverrides` / `build_admit_p256_settings_params`, `AdmitP256SettingsPayloadOverrides` / `build_admit_p256_settings_payload`, `P256SettingsOverrides` / `build_p256_settings` (producing admitted `P256Settings` through `admit_p256_settings` over `{}`), and `P256SettingsFuzzRegressionCaseOverrides` / `build_p256_settings_fuzz_regression_case`.
