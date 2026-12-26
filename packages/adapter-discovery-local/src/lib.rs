@@ -2,3 +2,8 @@
 //!
 //! Owns LAN discovery interface scope, max candidates per query, and call-deadline/backoff-ceiling configuration admission narrowing untrusted JSON documents for `DiscoveryIdentifier::Local` (`settings`), the static `DiscoveryDeclaration` (`DiscoveryIdentifier::Local`, `ReadOnlyNonIrreversible`, `DiscoveryInnerServiceExpectation::None`) (`declaration`), and the uniquely owned thread-safe `LocalDiscoveryError` preserving inner `ClockError` causes unchanged while confining socket and runtime handles locally (`error`).
 //! Exposes the `Send`-future `IDiscoveryPort` adapter implementation (`adapter`) over `SwarmLocatorProduct` inputs emitting source-tagged `CandidatePeerProduct` batches using split `clock-port/call` direct no-deadline time reads and separate deadlined retry waits (`XA-10@v3`), with secret-free direct `tracing` spans and structured events and zero measured durations (`RO-04`, `RO-05@v2`), verified against `discovery-port` `test-support` producer, consumer, and deterministic port-contract runners using `telemetry-capture/capture` in `#[cfg(test)]`.
+
+pub mod adapter;
+pub mod declaration;
+pub mod error;
+pub mod settings;

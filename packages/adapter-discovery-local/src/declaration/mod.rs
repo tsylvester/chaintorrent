@@ -1,0 +1,3 @@
+//! Plan-only static `DiscoveryDeclaration` (`DiscoveryIdentifier::Local`, `ReadOnlyNonIrreversible`, `DiscoveryInnerServiceExpectation::None`) over [`crate::settings`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], [`protocol_products::swarm_locators`], and [`discovery_port::declaration`].
+//!
+//! Depends on [`crate::settings`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], [`protocol_products::swarm_locators`], and [`discovery_port::declaration`] to expose the static local LAN discovery member declaration for pre-fold declaration-graph collection and runtime receipt acceptance (`SW-02@v2`).
