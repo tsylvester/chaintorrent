@@ -4,19 +4,14 @@
 //! Rationale: pairing each registered `ICustodyPort` handle with its static `CustodyMemberDeclaration` inside `CustodyCallDeps` allows `call_custody` to enforce member selection, execution idempotency-key scope parity, pre-decode `CustodyFamilyInput::project_input_form`, `accept_custody` receipt form admission, and post-invoke `CustodyFamilyOutput::project_output_form` verification uniformly across `Fresh` and `ResumeByKey` envelopes while recovering every unconsumed secret and single-use wrapper by move on pre-custody refusals.
 //! Rationale: `run_custody_producer_contract` and `run_custody_consumer_contract` thread active provisioned custody state across per-role lifecycle steps, execute full `PurgeRevokedDeviceCustody` (`entitlement_scope_filter: None`) ahead of fresh-profile `RecoverRootFromHolderSeed` and between seeded passes (where supported), and assign a distinct `StageIdempotencyKey` to every generated invocation because every compliant stateful `ICustodyPort` (`port_substitute` and `adapter-custody-keyring`) refuses reads of unprovisioned records, upgrades carrying unprovisioned commitments, public keys, or headers, finalization of unstaged headers, conflicting `PreserveBindings` root recovery, and conflicting idempotency-key reuse (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //! Every boundary gate enforces `SecretCustodyClass::CustodyProtected` from [`boundary_wrappers::secret_wrapper`], confining `holder_seed`, root authority keys, publisher derivation seeds, and `R_Z`-erased single-use `IssuanceSecretProduct` material strictly to `DeviceRole::Root` while refusing `SecretCustodyClass::MemoryOnly` secrets (`DecryptedCredential`, `PieceGroupKey`, un-erased `C12-MP` `TrapdoorSetupIntermediate` setup `R_Z`, and `Q17g` pairwise `EphemeralPairingSecret` `dk_pair` and coin `m`), OS keystore `WrappingKey` material, and `Q17g` pairwise sync envelopes fail-closed.
-#![cfg_attr(
-    test,
-    doc = "",
-    doc = " Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` telemetry assertions via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
-)]
 //!
 //! Coupled: `crate::reconcile`
 //!
 //! Requirements:
-//! - `IW-02@v3`
-//! - `IW-04@v3`
-//! - `IW-05@v3`
-//! - `CR-07@v3`
+//! - `IW-02@v4`
+//! - `IW-04@v4`
+//! - `IW-05@v4`
+//! - `CR-07@v4`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Production family-call wiring, parameter, payload, and signature types (returning `CustodyFamilyOutput` or `CustodyError` directly inside `CustodyCallFuture<'a>` with zero per-function return wrapper):
@@ -26,13 +21,6 @@
 //!   - `CustodyCallPayload` (move-only `!Clone`, `!Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug`, `#[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]`, `{ pub idempotency_key: StageIdempotencyKey, pub envelope: CustodyInvocationEnvelope }` over [`boundary_wrappers::idempotency_primitives`] and [`crate::port`]), exposing `const fn is_resume_by_key(&self) -> bool`, `operation_kind(&self) -> Option<CustodyOperationKind>`, consuming `into_port_payload(self) -> CustodyPortPayload`, and consuming `into_unconsumed_inputs(self) -> CustodyUnconsumedInputs` over [`crate::error`].
 //!   - `CustodyCallReturn` (`pub type CustodyCallReturn = CustodyPortReturn;`, direct two-arm `Result<CustodyFamilyOutput, CustodyError>` alias over [`crate::port`] and [`crate::error`]) and `CustodyCallFn` (`pub type CustodyCallFn = for<'a> fn(&'a CustodyCallDeps, CustodyCallParams, CustodyCallPayload) -> CustodyCallFuture<'a>;`).
 //!   - `pub fn call_custody<'a>(deps: &'a CustodyCallDeps, params: CustodyCallParams, payload: CustodyCallPayload) -> CustodyCallFuture<'a>`.
-//! - Direct observability on `call_custody`:
-//!   - Every family call, including its `ICustodyPort::invoke` port call and any irreversible effect behind it, runs inside a `"custody_port.call_custody"` `tracing` span attached across `.await` via `tracing::Instrument::instrument` with zero span guard held across `.await`.
-//!   - The span carries `run_key` (lowercase hex of `payload.idempotency_key.correlation_id()`), `stage_identifier` (lowercase hex of `payload.idempotency_key.stage_identity_digest()`), `member_identifier` and `identifier` (`params.identifier.name()`), `operation_kind`, `device_role`, and `is_resume_by_key`.
-//!   - Every exit branch emits one structured outcome event inside that span carrying `duration_micros`, the elapsed time of the call measured with `std::time::Instant` off `wasm32` and `0_u64` on `wasm32`. The success event also carries `operation_kind` and `device_role`.
-//!   - Every error event also carries `disposition`, `refusal_detail_kind`, `refusal_detail` (the `CustodyRefusalDetail` rendered as identifiers and form descriptors), `failed_capability`, and `recovery_action`. For a member-source error `refusal_detail_kind` is `"member_source"` and `refusal_detail` is `"opaque_member_source"`, and the source's own text is never emitted.
-//!   - A refusal on a reached bound also emits a structured event naming the governing bound in its `setting` field: `MAX_CUSTODY_OPERATION_BLOB_HEADERS`, `MAX_CUSTODY_UPGRADE_HELD_ENVELOPES`, or `MAX_CUSTODY_RECOVERY_ENVELOPES` for a collection, `MIN_SECRET_BYTE_LENGTH` or `MAX_SECRET_BYTE_LENGTH` for a secret byte length, and `MIN_SINGLE_USE_BYTE_LENGTH` or `MAX_SINGLE_USE_BYTE_LENGTH` for a single-use byte length.
-//!   - `#[cfg(test)]` verification of the span, every outcome event, and every `setting` event is exclusively via `telemetry_capture::capture::arm`, with zero local subscriber, warm-up loop, or harness.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Contract-runner sample-budget constants: `DEFAULT_CUSTODY_CONTRACT_SAMPLE_COUNT` (`8_u32`), `MIN_CUSTODY_CONTRACT_SAMPLE_COUNT` (`1_u32`), and `MAX_CUSTODY_CONTRACT_SAMPLE_COUNT` (`64_u32`, bounding per-run seeded generation so oversized counts fail closed with a typed contract error).
 //!   - Unit closed-set contract-check and case-expectation identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), each exposing `ALL` in strictly ascending `Ord` order and total lowercase snake-case `const fn name(self) -> &'static str` via exhaustive `match`:
@@ -75,48 +63,47 @@
 //!   Outcome: writes secret-free diagnostic text and evaluates deterministic test equality.
 //!
 //! Branches (`call_custody`):
-//! Every branch below emits its outcome event, and any `setting` event, inside `"custody_port.call_custody"` as the direct observability contract states, verified in `#[cfg(test)]` exclusively via `telemetry_capture::capture::arm`.
-//! - `BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER@v2`:
+//! - `BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER@v3`:
 //!   Condition: `deps.members.get(&params.identifier)` returns `None`, or the registered `CustodyCallMember`'s `declaration.identifier()` differs from `params.identifier`.
 //!   Decision: refuses dispatching to an unselected or miskeyed `CustodyIdentifier` ahead of any port call and recovers all unconsumed secret and single-use wrappers from `payload` by move (`IW-02`, `CR-07`).
 //!   Dependency: `BTreeMap::get`, `CustodyMemberDeclaration::identifier` from [`crate::declaration`], `CustodyCallPayload::into_unconsumed_inputs`, and `CustodyError::new` from [`crate::error`].
 //!   Outcome: returns `CustodyCallFuture` resolving to `Err(CustodyError)` (`CustodyDisposition::ValueRefusal`, `CustodyRefusalDetail::UnselectedIdentifier { identifier: params.identifier }`, moved `CustodyUnconsumedInputs`).
-//! - `BRANCH-CALL-REFUSE-INVALID-EXECUTION-IDEMPOTENCY-KEY@v2`:
+//! - `BRANCH-CALL-REFUSE-INVALID-EXECUTION-IDEMPOTENCY-KEY@v3`:
 //!   Condition: `params.identifier` resolves to a matching `CustodyCallMember`, and either `params.plan_params`'s `execution_scope` is `Some(expected_scope)` with `payload.idempotency_key.scope_kind() != expected_scope.into_scope_kind()` or `execution_scope` is `None` (`ReadCustodiedMaterial`) with `payload.idempotency_key.scope_kind()` equal to `IdempotencyScopeKind::SagaRun`, `IdempotencyScopeKind::SagaCompensation`, or `IdempotencyScopeKind::SagaFinalizer`.
 //!   Decision: refuses run-level `SagaRun` keys and scope-mismatched execution keys ahead of receipt projection or port execution, preserving all unconsumed secret and single-use wrappers by move (`IW-02`, `CR-07`).
 //!   Dependency: [`crate::declaration`] plan-parameter accessors, `StageIdempotencyKey::scope_kind` and `ExecutionIdempotencyScopeKind::into_scope_kind` from [`boundary_wrappers::idempotency_primitives`], `CustodyCallPayload::into_unconsumed_inputs`, and `CustodyError::new` from [`crate::error`].
 //!   Outcome: returns `CustodyCallFuture` resolving to `Err(CustodyError)` (`CustodyDisposition::ValueRefusal`, `CustodyRefusalDetail::InvalidExecutionIdempotencyKey { key: payload.idempotency_key }`, moved `CustodyUnconsumedInputs`).
-//! - `BRANCH-CALL-REFUSE-READ-ONLY-RESUME-BY-KEY@v2`:
+//! - `BRANCH-CALL-REFUSE-READ-ONLY-RESUME-BY-KEY@v3`:
 //!   Condition: member lookup and key scope hold, `payload.envelope` is `CustodyInvocationEnvelope::ResumeByKey`, and `params.plan_params`'s `CustodyOperationKind` has `effect_profile() == CustodyOperationEffectProfile::ReadOnlyNoIrreversibleEffect` (`ReadCustodiedMaterial`).
 //!   Decision: refuses key-only in-flight custody resume on non-irreversible read-only calls that never enter durable idempotency store custody (`IW-02`, `CR-07`).
 //!   Dependency: `CustodyOperationKind::effect_profile` from [`crate::declaration`] and `CustodyError::new` from [`crate::error`].
 //!   Outcome: returns `CustodyCallFuture` resolving to `Err(CustodyError)` (`CustodyDisposition::ValueRefusal`, `CustodyRefusalDetail::MissingInFlightResumeRecord { key: payload.idempotency_key }`, empty `CustodyUnconsumedInputs`).
-//! - `BRANCH-CALL-REFUSE-RESUME-PLAN-UNACCEPTED-BY-DECLARATION@v2`:
+//! - `BRANCH-CALL-REFUSE-RESUME-PLAN-UNACCEPTED-BY-DECLARATION@v3`:
 //!   Condition: member lookup and key scope hold, `payload.envelope` is `CustodyInvocationEnvelope::ResumeByKey` on an irreversible operation, and `member.declaration` does not admit `params.plan_params`'s operation, `DeviceRole`, `WrappingKeyProtectionKind`, `CustodyKdfProfile`, `CustodyUserPresenceMode`, or `CustodyCrashRepetitionBehavior` posture.
 //!   Decision: enforces member-declaration plan admission on `ResumeByKey` envelopes before reaching the port, attributing the leading input slot of `operation_kind.accepted_input_slots()` (or `CustodyInputSlot::BlobHeader` when empty) (`IW-02`, `IW-05`).
 //!   Dependency: [`crate::declaration`] declaration, crash-repetition, and operation-slot accessors, plus `CustodyError::new` from [`crate::error`].
 //!   Outcome: returns `CustodyCallFuture` resolving to `Err(CustodyError)` (`CustodyDisposition::ValueRefusal`, `CustodyRefusalDetail::ReceiptFormRefusal { refused_slot: CustodyRefusedSlot::Input(input_slot), operation_kind }`, empty `CustodyUnconsumedInputs`).
-//! - `BRANCH-CALL-REFUSE-FRESH-INPUT-FORM-PROJECTION@v2`:
+//! - `BRANCH-CALL-REFUSE-FRESH-INPUT-FORM-PROJECTION@v3`:
 //!   Condition: member lookup and key scope hold, `payload.envelope` is `CustodyInvocationEnvelope::Fresh(ref input)`, and `input.project_input_form(CustodyInputFormProjectionParams { plan_params: params.plan_params })` returns `Err(boxed_detail)`.
 //!   Decision: refuses mismatched operation kinds, `DeviceRole` confinement violations, `SecretCustodyClass::MemoryOnly` wrappers (`DecryptedCredential`, `PieceGroupKey`, un-erased `C12-MP` setup `R_Z`, `Q17g` `dk_pair` and coin `m`), `Q17g` pairwise pairing keys or sync envelopes, `WrappingKey` blob persistence, collection-bound violations, and intra-form slot-relation refusals before decoding private encodings while preserving the projected `PreCustodyRefusalDetail` and recovering all unconsumed wrappers by move (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //!   Dependency: `CustodyFamilyInput::project_input_form` from [`crate::port`], `CustodyRefusalDetail::into_narrowing` and `CustodyError::new` from [`crate::error`], and `CustodyCallPayload::into_unconsumed_inputs`.
 //!   Outcome: returns `CustodyCallFuture` resolving to `Err(CustodyError)` (`CustodyDisposition::ValueRefusal`, intact projected `CustodyRefusalDetail`, moved `CustodyUnconsumedInputs`).
-//! - `BRANCH-CALL-REFUSE-FRESH-ACCEPTANCE@v2`:
+//! - `BRANCH-CALL-REFUSE-FRESH-ACCEPTANCE@v3`:
 //!   Condition: `payload.envelope` is `CustodyInvocationEnvelope::Fresh(ref input)`, `input.project_input_form(...)` returns `Ok(input_form)`, and `accept_custody(&CustodyAcceptanceDeps, CustodyAcceptanceParams { declaration: member.declaration.clone(), plan_params: params.plan_params }, acceptance_payload)` over `input_form`, `observed_key_scope` (`Some(scope)` when `execution_scope` is `Some`, `None` on `ReadCustodiedMaterial`), and inspected `SecretWrapper` and `EnvelopeSecretKeyProduct` descriptors returns `Err(composition_refusal)`.
 //!   Decision: enforces pre-decode family acceptance against `member.declaration` on receipt, exhaustively mapping `CustodyCompositionRefusal::Declaration(err)` to `CustodyRefusalDetail::Declaration(err)`, `CustodyCompositionRefusal::IdempotencyScopeMismatch { .. }` to `CustodyRefusalDetail::InvalidExecutionIdempotencyKey { key: payload.idempotency_key }`, and every unsupported-capability, parameter-mismatch, crash-repetition, or descriptor-bound variant to `CustodyRefusalDetail::ReceiptFormRefusal { refused_slot: CustodyRefusedSlot::Input(attributed_slot), operation_kind }` while recovering all unconsumed wrappers by move (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //!   Dependency: `accept_custody` from [`crate::acceptance`], `SecretWrapper::form_descriptor` from [`boundary_wrappers::secret_wrapper`], `EnvelopeSecretKeyProduct::form_descriptor` from [`protocol_products::envelope_and_pop_forms`], `CustodyCallPayload::into_unconsumed_inputs`, and `CustodyError::new` from [`crate::error`].
 //!   Outcome: returns `CustodyCallFuture` resolving to `Err(CustodyError)` (`CustodyDisposition::ValueRefusal`, mapped `CustodyRefusalDetail`, moved `CustodyUnconsumedInputs`).
-//! - `BRANCH-CALL-PROPAGATE-PORT-ERROR-INTACT@v2`:
+//! - `BRANCH-CALL-PROPAGATE-PORT-ERROR-INTACT@v3`:
 //!   Condition: pre-invoke member selection, key-scope, and (`Fresh` or `ResumeByKey`) acceptance gates pass, and `member.port.invoke(CustodyPortParams { plan_params: params.plan_params }, payload.into_port_payload()).await` returns `Err(port_error)`.
 //!   Decision: surfaces the member's `CustodyError` unchanged, preserving its `CustodyDisposition`, any opaque member error source for `downcast_member_source::<E>()`, any `CustodyRefusalDetail`, and any unconsumed secret and single-use wrappers (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //!   Dependency: `ICustodyPort::invoke` from [`crate::port`].
 //!   Outcome: returns `Err(port_error)` unchanged.
-//! - `BRANCH-CALL-REFUSE-MALFORMED-OR-MISMATCHED-EMITTED-OUTPUT@v2`:
+//! - `BRANCH-CALL-REFUSE-MALFORMED-OR-MISMATCHED-EMITTED-OUTPUT@v3`:
 //!   Condition: `member.port.invoke(...).await` returns `Ok(output)`, and either `output.project_output_form(CustodyOutputFormProjectionParams { plan_params: params.plan_params })` returns `Err(boxed_detail)` or `Ok(actual_output_form)` disagrees with the `CustodyOutputFormDescriptor` computed by `accept_custody` on `Fresh` (or disagrees with `operation_kind` or `emitted_blob_version` on `ResumeByKey`).
 //!   Decision: refuses non-conforming or contract-drifted member outputs fail-closed, pairing the projected or `ReceiptFormRefusal` output detail with `PreCustodyDisposition::ValueRefusal` on non-irreversible `ReadCustodiedMaterial` and with `PostCustodyDisposition::SettledPostEffect` (`CustodyDisposition::SettledPostEffectFailure`) on irreversible operations whose port call already settled (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //!   Dependency: `CustodyFamilyOutput::project_output_form` from [`crate::port`], `CustodyOperationKind::effect_profile` and `CustodyOperationKind::emitted_output_slots` from [`crate::declaration`], and `CustodyError::new` from [`crate::error`].
 //!   Outcome: returns `Err(CustodyError)` with `ValueRefusal` (on `ReadCustodiedMaterial`) or `SettledPostEffectFailure` (on irreversible operations) and empty `CustodyUnconsumedInputs`.
-//! - `BRANCH-CALL-FRESH-AND-RESUME-SUCCESS@v2`:
+//! - `BRANCH-CALL-FRESH-AND-RESUME-SUCCESS@v3`:
 //!   Condition: pre-invoke validation succeeds (on `Fresh` or `ResumeByKey`), `member.port.invoke(...).await` returns `Ok(output)`, and `output.project_output_form(...)` returns `Ok(actual_output_form)` matching the `CustodyOutputFormDescriptor` expected for the stage plan and member declaration.
 //!   Decision: admits the verified `CustodyFamilyOutput` across the family boundary without unwrapping or copying secret wrappers (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //!   Dependency: `ICustodyPort::invoke` and `CustodyFamilyOutput::project_output_form` from [`crate::port`].
