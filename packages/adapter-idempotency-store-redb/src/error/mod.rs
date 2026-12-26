@@ -6,8 +6,8 @@
 //! Every adapter failure confines vendor `redb` database, table, transaction, storage, framing, deadline, and custody-invariant faults into closed owned thread-safe facts, carries inner family errors from [`clock_port::error`], [`filesystem_port::error`], and [`at_rest_cipher_port::error`] and upstream validation errors unchanged, preserves unconsumed move-only `SingleUseCustodySlot` inputs by move on pre-custody `ValueRefusal` and `PreEffectFailure` outcomes, and lifts cleanly into `IdempotencyStoreError` from [`idempotency_store_port::error`] while preserving reference downcasting and move-only single-use recovery.
 //!
 //! Requirements:
-//! - `XA-03`
-//! - `CR-07`
+//! - `XA-03@v2`
+//! - `CR-07@v3`
 //!
 //! Architectural surface and owned types (satisfying `clippy::enum_variant_names` with zero shared word prefix or suffix across any closed enum's variants, zero production `Default` implementations, zero vendor `redb` types on the public surface, and zero numeric wire codes because errors are never persisted in outcome records or wire frames):
 //! - Named source-borrowing and return aliases in `interface.rs` (eliminating inline `dyn` and composed `Result<...>` signatures):
