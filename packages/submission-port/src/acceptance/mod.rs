@@ -1,4 +1,4 @@
-//! Submission explicit `IntentNonce` policy (`X33`), nonzero-paid `self_funded` guard (`RO-02`), `XA-11` TLS 1.3 profile, and finality acceptance function (`IC-05`, `LC-13`, `LC07`, `RO-01`) over [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], and [`protocol_products::intent_and_voucher_forms`].
+//! Submission explicit `IntentNonce` policy (`X33`), nonzero-paid `self_funded` guard (`RO-02`), `XA-11` TLS 1.3 profile, and finality acceptance function (`IC-05`, `LC-13@v2`, `LC07`, `RO-01`) over [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], and [`protocol_products::intent_and_voucher_forms`].
 //!
 //! This pure family-acceptance folder of `submission-port` holds zero process-boundary dependencies, zero runtime payload decoding, and zero concrete, adapter, or vendor runtime dependencies, owning the single `submission-port` acceptance function (`admit_submission_composition`), its input form descriptor bundle (`SubmissionInputFormDescriptors`), its computed output form descriptor bundle (`SubmissionAcceptedOutputForms`), and its distinct pre-run composition refusal error (`SubmissionCompositionRefusal`).
 //! The DAG fold invokes `admit_submission_composition` ahead of member construction using member declarations, stage plan parameters, and declared upstream slot forms alone, and submission adapters invoke `admit_submission_composition` on receipt before decoding incoming boundary products; every emitted output property is computable solely from the member declaration, plan parameters, and input form descriptors without inspecting runtime payload bytes.
@@ -6,7 +6,7 @@
 //!
 //! Requirements:
 //! - `IC-05`
-//! - `LC-13`
+//! - `LC-13@v2`
 //! - `LC07`
 //! - `RO-01`
 //! - `RO-02`
@@ -120,7 +120,7 @@ use checks::{
     validate_transport_and_replay,
 };
 
-/// Pure `submission-port` composition acceptance function evaluating member capabilities, plan parameters, and input slot descriptors ahead of construction or receipt decode (`IC-05`, `LC-13`, `LC07`, `RO-01`, `RO-02`, `XA-11`, `X33`).
+/// Pure `submission-port` composition acceptance function evaluating member capabilities, plan parameters, and input slot descriptors ahead of construction or receipt decode (`IC-05`, `LC-13@v2`, `LC07`, `RO-01`, `RO-02`, `XA-11`, `X33`).
 ///
 /// # Examples
 ///
