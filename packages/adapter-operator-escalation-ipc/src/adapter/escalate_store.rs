@@ -444,8 +444,7 @@ pub(super) async fn settle_receipt_outcome(
             escalated_capability: params.diag.escalated_capability,
             durable_job_state: params.diag.durable_job_state,
         },
-    )
-    .await?;
+    )?;
 
     let encoded_bytes = encode_receipt_slot_v1_bytes(params.receipt_form, params.receipt_view);
     let slot0 = SettledOutputSlot::try_new(SettledOutputSlotConstructorParams {
@@ -508,8 +507,7 @@ pub(super) async fn settle_observed_rejection(
             escalated_capability: params.diag.escalated_capability,
             durable_job_state: params.diag.durable_job_state,
         },
-    )
-    .await?;
+    )?;
 
     let observed_ts = settle_wall_millis
         .max(params.observed_at_unix_millis)

@@ -32,7 +32,7 @@ use super::{
     declare_ipc_operator_escalation, mock_declare_ipc_operator_escalation,
 };
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-CANONICAL-MEMBER-DECLARATION
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-CANONICAL-MEMBER-DECLARATION
 /// Contract: IpcOperatorEscalationDeclaration::canonical_member_declaration delegates directly to OperatorEscalationIdentifier::Ipc.canonical_declaration() with all six alert forms, both inner dependencies, Resumable finality, KeyDeduplicated repetition, and refusal_can_follow_own_effect == false.
 /// Arrange: OperatorEscalationIdentifier::Ipc.canonical_declaration() reference value.
 /// Act: invoke IpcOperatorEscalationDeclaration::canonical_member_declaration().
@@ -70,7 +70,7 @@ fn canonical_member_declaration_delegates_to_ipc_resumable_declaration() {
     assert!(!declaration.refusal_can_follow_own_effect());
 } // canonical_member_declaration_delegates_to_ipc_resumable_declaration
 
-/// Covers: XA-03, BRANCH-DECLARATION-TRY-NEW-NAMESPACE-OUTSIDE-SCOPE
+/// Covers: XA-03@v2, BRANCH-DECLARATION-TRY-NEW-NAMESPACE-OUTSIDE-SCOPE
 /// Contract: IpcOperatorEscalationDeclaration::try_new enforces holder-namespace confinement ahead of lease-vs-deadline validation and returns NamespaceOutsideAdapterScope.
 /// Arrange: built IpcOperatorEscalationDeclarationParams with 5_000 ms call deadline, an out-of-scope sibling namespace, and a simultaneously short 100 ms lease policy.
 /// Act: invoke IpcOperatorEscalationDeclaration::try_new.
@@ -110,7 +110,7 @@ fn declaration_try_new_rejects_out_of_scope_namespace_ahead_of_short_lease() {
     );
 } // declaration_try_new_rejects_out_of_scope_namespace_ahead_of_short_lease
 
-/// Covers: XA-03, BRANCH-DECLARATION-TRY-NEW-LEASE-SHORTER-THAN-DEADLINE
+/// Covers: XA-03@v2, BRANCH-DECLARATION-TRY-NEW-LEASE-SHORTER-THAN-DEADLINE
 /// Contract: IpcOperatorEscalationDeclaration::try_new refuses any timing policy whose lease_duration_millis is strictly less than settings.call_deadline_millis() with LeaseShorterThanCallDeadline carrying both millisecond values.
 /// Arrange: built IpcOperatorEscalationDeclarationParams with 5_000 ms call deadline and a 4_999 ms lease duration (exact off-by-one boundary below deadline).
 /// Act: invoke IpcOperatorEscalationDeclaration::try_new.
@@ -151,7 +151,7 @@ fn declaration_try_new_rejects_lease_shorter_than_call_deadline() {
     );
 } // declaration_try_new_rejects_lease_shorter_than_call_deadline
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-DECLARATION-TRY-NEW-VALID, BRANCH-DECLARATION-INSPECT-PROPERTIES
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-DECLARATION-TRY-NEW-VALID, BRANCH-DECLARATION-INSPECT-PROPERTIES
 /// Contract: IpcOperatorEscalationDeclaration::try_new admits timing policies with lease_duration_millis equal to or exceeding settings.call_deadline_millis() and exposes identifier, settings, canonical member_declaration, idempotency_store_selection, and clock_selection without mutation.
 /// Arrange: built IpcOperatorEscalationDeclarationParams with 5_000 ms call deadline paired with an exact-boundary 5_000 ms lease policy and a 10_000 ms headroom lease policy.
 /// Act: construct both declarations through IpcOperatorEscalationDeclaration::try_new and inspect all accessors.
@@ -219,7 +219,7 @@ fn declaration_try_new_admits_equal_and_longer_leases_and_exposes_properties() {
     }
 } // declaration_try_new_admits_equal_and_longer_leases_and_exposes_properties
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-DECLARE-ADAPTER-REFUSED, BRANCH-DECLARE-ADAPTER-VALID
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-DECLARE-ADAPTER-REFUSED, BRANCH-DECLARE-ADAPTER-VALID
 /// Contract: declare_ipc_operator_escalation satisfies DeclareIpcOperatorEscalationFn, propagates NamespaceOutsideAdapterScope and LeaseShorterThanCallDeadline unchanged, and wraps admitted declarations in DeclareIpcOperatorEscalationSuccessReturn.
 /// Arrange: fieldless deps, admitted settings (5_000 ms deadline), and built params covering out-of-scope namespace, short lease (200 ms), and valid default headroom lease (10_000 ms), plus production-typed function pointers for real and mock functions.
 /// Act: invoke declare_ipc_operator_escalation through DeclareIpcOperatorEscalationFn across all three cases and invoke mock_declare_ipc_operator_escalation.
@@ -299,7 +299,7 @@ fn declare_ipc_operator_escalation_propagates_refusals_and_wraps_valid_declarati
     );
 } // declare_ipc_operator_escalation_propagates_refusals_and_wraps_valid_declaration
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-STORE-SELECTION-SCOPED-CHILD-NAMESPACE, BRANCH-DECLARATION-TRY-NEW-VALID
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-STORE-SELECTION-SCOPED-CHILD-NAMESPACE, BRANCH-DECLARATION-TRY-NEW-VALID
 /// Contract: test-support builders default idempotency_namespace to DEFAULT_OPERATOR_ESCALATION_IPC_NAMESPACE and timing_policy to call_deadline_millis * ESCALATION_LEASE_DEADLINE_MULTIPLIER with DEFAULT_ESCALATION_OUTCOME_RETENTION_MILLIS.
 /// Arrange: default overrides for every builder plus a custom 30_000 ms call deadline override on declaration params and declaration builders.
 /// Act: invoke all owned-object builders with default overrides and with the 30_000 ms settings override.

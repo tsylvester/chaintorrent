@@ -68,7 +68,7 @@ const _: () = {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05, BRANCH-SETUP-ERROR-DISPLAY-AND-SOURCE
+/// // Covers: XA-04@v4, RO-05@v2, BRANCH-SETUP-ERROR-DISPLAY-AND-SOURCE
 /// // Contract: IpcOperatorEscalationAdapterSetupError formats canonical secret-free identifier names and numeric bounds via Display and returns None from Error::source on local setup refusals.
 /// // Arrange: MissingClockMember for ClockIdentifier::OsClock and DigestKeyExceedsMaximum { actual_bytes: 2048, max_bytes: 1024 }.
 /// // Act: render Display text and inspect std::error::Error::source on both errors.
@@ -186,7 +186,7 @@ pub(super) struct PendingAlertCache {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04, RO-05, BRANCH-TRY-NEW-VALID, BRANCH-ADAPTER-INSPECT, BRANCH-ADAPTER-DEBUG-SECRET-FREE
+/// // Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-TRY-NEW-VALID, BRANCH-ADAPTER-INSPECT, BRANCH-ADAPTER-DEBUG-SECRET-FREE
 /// // Contract: IpcOperatorEscalationAdapter::try_new constructs a validated adapter over injected store and clock ports, exposes declaration and effective_member_declaration, and formats secret-free metadata via Debug omitting raw sink endpoint strings.
 /// // Arrange: valid IpcOperatorEscalationAdapterConstructorParams built from validated declaration, non-zero digest witness, Redb store substitute, and OsClock substitute.
 /// // Act: construct IpcOperatorEscalationAdapter::try_new, inspect declaration() and effective_member_declaration(), and render Debug output.

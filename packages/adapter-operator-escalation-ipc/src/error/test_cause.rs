@@ -22,7 +22,7 @@ use super::{
     IpcTransportFailureKind, IpcTransportPhase,
 };
 
-/// Covers: XA-04, RO-05, BRANCH-CAUSE-KIND-AND-PHASE
+/// Covers: XA-04@v4, RO-05@v2, BRANCH-CAUSE-KIND-AND-PHASE
 /// Contract: IpcOperatorEscalationErrorCause::kind and call_phase map all 14 variants to their matching IpcOperatorEscalationErrorKind and resolved IpcEscalationCallPhase.
 /// Arrange: labeled table of representative causes covering all 14 IpcOperatorEscalationErrorCause variants (plus both IpcTransportPhase values).
 /// Act: evaluate kind() and call_phase() on every cause.
@@ -189,7 +189,7 @@ fn cause_projects_kind_and_call_phase_across_all_fourteen_variants() {
     );
 } // cause_projects_kind_and_call_phase_across_all_fourteen_variants
 
-/// Covers: XA-04, RO-05, BRANCH-CAUSE-DIAGNOSTICS-IDEMPOTENCY-STORE, BRANCH-CAUSE-DIAGNOSTICS-CLOCK, BRANCH-CAUSE-DIAGNOSTICS-PRODUCT-CODEC-UNSUPPORTED-VERSION, BRANCH-CAUSE-DIAGNOSTICS-PRODUCT-CODEC-OTHER, BRANCH-CAUSE-DIAGNOSTICS-LOCAL-IPC-CHANNEL, BRANCH-CAUSE-DIAGNOSTICS-SETTLED-OUTCOME-CORRUPT
+/// Covers: XA-04@v4, RO-05@v2, BRANCH-CAUSE-DIAGNOSTICS-IDEMPOTENCY-STORE, BRANCH-CAUSE-DIAGNOSTICS-CLOCK, BRANCH-CAUSE-DIAGNOSTICS-PRODUCT-CODEC-UNSUPPORTED-VERSION, BRANCH-CAUSE-DIAGNOSTICS-PRODUCT-CODEC-OTHER, BRANCH-CAUSE-DIAGNOSTICS-LOCAL-IPC-CHANNEL, BRANCH-CAUSE-DIAGNOSTICS-SETTLED-OUTCOME-CORRUPT
 /// Contract: every IpcOperatorEscalationErrorCause variant binds its exact RO-05 DegradedDependencyKind, EscalationCompatibilityStatus, and safe non-bypass OperatorRecoveryAction.
 /// Arrange: labeled table of MemberSource and RefusalDetail IdempotencyStore causes, Clock cause, UnsupportedEncodingVersion and non-version ProductCodec causes across all five phases, all ten local-IPC-channel causes, and all three SettledOutcomeCorrupt fault kinds with independent literal expectations.
 /// Act: evaluate (degraded_dependency(), compatibility_status(), recovery_action()) on each cause.

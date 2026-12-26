@@ -11,7 +11,7 @@ use super::{
     IpcReceiptMismatchKind, IpcSettledOutcomeFaultKind, IpcTransportFailureKind, IpcTransportPhase,
 };
 
-/// Covers: XA-04, RO-05, BRANCH-CLOSED-ENUM-NAME-SPELLING
+/// Covers: XA-04@v4, RO-05@v2, BRANCH-CLOSED-ENUM-NAME-SPELLING
 /// Contract: every closed error enum maps every variant in ALL to its exact distinct lowercase snake-case boundary spelling.
 /// Arrange: ALL slices for all seven closed error-classification enums.
 /// Act: map each enum's ALL slice through name() and collect distinct spellings into sets.
@@ -120,7 +120,7 @@ fn closed_error_enums_render_distinct_canonical_snake_case_spellings() {
     assert_eq!(error_kind_unique.len(), error_kinds.len());
 } // closed_error_enums_render_distinct_canonical_snake_case_spellings
 
-/// Covers: XA-04, RO-05, BRANCH-CALL-PHASE-PRE-DISPATCH, BRANCH-CALL-PHASE-IN-FLIGHT-OR-SETTLEMENT, BRANCH-CALL-PHASE-POST-SETTLEMENT, BRANCH-CALL-PHASE-REPLAY-VERIFICATION
+/// Covers: XA-04@v4, RO-05@v2, BRANCH-CALL-PHASE-PRE-DISPATCH, BRANCH-CALL-PHASE-IN-FLIGHT-OR-SETTLEMENT, BRANCH-CALL-PHASE-POST-SETTLEMENT, BRANCH-CALL-PHASE-REPLAY-VERIFICATION
 /// Contract: IpcEscalationCallPhase classifies PreDispatch as pre-effect (PreEffectFailure), InFlightDispatch and OutcomeSettlement as AmbiguousInFlightFailure, and PostSettlement and ReplayVerification as SettledPostEffectFailure.
 /// Arrange: table of all five IpcEscalationCallPhase variants with expected is_pre_effect and default_disposition outcomes.
 /// Act: evaluate is_pre_effect() and default_disposition() for every phase.
@@ -176,7 +176,7 @@ fn call_phase_projects_pre_effect_flag_and_default_disposition() {
     }
 } // call_phase_projects_pre_effect_flag_and_default_disposition
 
-/// Covers: XA-04, BRANCH-TRANSPORT-PHASE-CONNECT-BEFORE-TRANSMIT, BRANCH-TRANSPORT-PHASE-ACTIVE-FRAME-EXCHANGE, BRANCH-CLOCK-OPERATION-WALL-CLOCK, BRANCH-CLOCK-OPERATION-MONOTONIC
+/// Covers: XA-04@v4, BRANCH-TRANSPORT-PHASE-CONNECT-BEFORE-TRANSMIT, BRANCH-TRANSPORT-PHASE-ACTIVE-FRAME-EXCHANGE, BRANCH-CLOCK-OPERATION-WALL-CLOCK, BRANCH-CLOCK-OPERATION-MONOTONIC
 /// Contract: IpcTransportPhase projects ConnectBeforeTransmit -> PreDispatch and ActiveFrameExchange -> InFlightDispatch, and IpcEscalationClockOperation projects WallClock -> WallClockSample and Monotonic -> MonotonicSample.
 /// Arrange: both IpcTransportPhase variants and both IpcEscalationClockOperation variants.
 /// Act: project via to_call_phase() and to_clock_operation().
@@ -202,7 +202,7 @@ fn transport_phase_and_clock_operation_project_narrowed_identifiers() {
     assert_eq!(monotonic_op, ClockOperationKind::MonotonicSample);
 } // transport_phase_and_clock_operation_project_narrowed_identifiers
 
-/// Covers: XA-04, RO-05, BRANCH-IO-KIND-ENDPOINT-MISSING, BRANCH-IO-KIND-ACCESS-DENIED, BRANCH-IO-KIND-CONNECTION-REFUSED, BRANCH-IO-KIND-PEER-DISCONNECTED, BRANCH-IO-KIND-TRUNCATED-STREAM, BRANCH-IO-KIND-CHANNEL-TIMEOUT, BRANCH-IO-KIND-INTERRUPTED-IO, BRANCH-IO-KIND-PLATFORM-IO-FAULT
+/// Covers: XA-04@v4, RO-05@v2, BRANCH-IO-KIND-ENDPOINT-MISSING, BRANCH-IO-KIND-ACCESS-DENIED, BRANCH-IO-KIND-CONNECTION-REFUSED, BRANCH-IO-KIND-PEER-DISCONNECTED, BRANCH-IO-KIND-TRUNCATED-STREAM, BRANCH-IO-KIND-CHANNEL-TIMEOUT, BRANCH-IO-KIND-INTERRUPTED-IO, BRANCH-IO-KIND-PLATFORM-IO-FAULT
 /// Contract: IpcTransportFailureKind::from_io_error_kind confines every mapped std::io::ErrorKind to its closed variant and confines unmapped ErrorKind values to PlatformIoFault.
 /// Arrange: table covering every explicit std::io::ErrorKind equality case plus unmapped platform kinds (AddrInUse, InvalidData, Other).
 /// Act: invoke IpcTransportFailureKind::from_io_error_kind across the table.

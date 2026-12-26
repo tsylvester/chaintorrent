@@ -67,7 +67,7 @@ fn invoke_reconcile(
     .map_err(Box::new)
 }
 
-/// Covers: XA-04, RO-05, BRANCH-RECONCILE-SLOT-FORM-REFUSED, BRANCH-RECONCILE-RETRY-ALERT-DECODE-SCOPE-OR-FRAME-REFUSED
+/// Covers: XA-04@v4, RO-05@v2, BRANCH-RECONCILE-SLOT-FORM-REFUSED@v2, BRANCH-RECONCILE-RETRY-ALERT-DECODE-SCOPE-OR-FRAME-REFUSED
 /// Contract: reconcile_incident refuses plan-disagreeing retry alerts ahead of clock/IPC I/O, refuses oversized/corrupt retry alerts (emitting "max_operator_escalation_alert_encoded_bytes"), and refuses incompatible idempotency scopes for the incident kind.
 /// Arrange: wired fixture, mismatched compensation alert, oversized raw alert, and SagaCompensation key paired with HostProcessUnresolvableLease retry alert.
 /// Act: arm telemetry capture and invoke reconcile_incident across all three invalid intake cases.
@@ -177,11 +177,16 @@ fn reconcile_refuses_slot_form_oversized_alert_and_incompatible_scope() {
     );
     assert!(captured.events.iter().any(|e| {
         e.level == tracing::Level::WARN
+            && e.field("outcome") == Some("error")
+            && e.field("duration_millis").is_none()
+    }));
+    assert!(captured.events.iter().any(|e| {
+        e.level == tracing::Level::WARN
             && e.field("setting") == Some("max_operator_escalation_alert_encoded_bytes")
     }));
 } // reconcile_refuses_slot_form_oversized_alert_and_incompatible_scope
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-RECONCILE-CLOCK-ERROR, BRANCH-RECONCILE-CONNECT-OR-PRE-DISPATCH-DEADLINE-FAILED, BRANCH-RECONCILE-IN-FLIGHT-TRANSPORT-DEADLINE-OR-CANCEL
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, XA-10@v3, BRANCH-RECONCILE-CLOCK-ERROR@v2, BRANCH-RECONCILE-CONNECT-OR-PRE-DISPATCH-DEADLINE-FAILED, BRANCH-RECONCILE-IN-FLIGHT-TRANSPORT-DEADLINE-OR-CANCEL
 /// Contract: reconcile_incident preserves pre-dispatch clock errors, confines connect failures as PreEffectFailure, and maps in-flight disconnects and call deadlines as AmbiguousInFlightFailure emitting "call_deadline_millis".
 /// Arrange: wired fixtures with faulted clock, paused sink, mid-exchange drop, and paused-clock timeout.
 /// Act: invoke reconcile_incident across all four failure conditions while capturing telemetry.
@@ -219,14 +224,14 @@ fn reconcile_handles_clock_connect_in_flight_transport_and_deadline_errors() {
     .expect_err("clock failure must fail");
     let expected_clock_cause = ClockSubstituteError::InjectedFaultTriggered {
         fault: ClockSubstituteFault::SourceUnavailable,
-        operation: ClockOperationKind::MonotonicSample,
+        operation: ClockOperationKind::WallClockSample,
     };
     assert_member_cause_error(
         &clock_err,
         Some(key),
         IpcOperatorEscalationErrorCause::Clock {
             phase: IpcEscalationCallPhase::PreDispatch,
-            operation: IpcEscalationClockOperation::Monotonic,
+            operation: IpcEscalationClockOperation::WallClock,
             source: Box::new(ClockError::new(ClockErrorConstructorParams {
                 disposition: ClockDisposition::PreEffectFailure,
                 cause: ClockErrorCause::from_member_error(expected_clock_cause),
@@ -328,7 +333,7 @@ fn reconcile_handles_clock_connect_in_flight_transport_and_deadline_errors() {
     }));
 } // reconcile_handles_clock_connect_in_flight_transport_and_deadline_errors
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-RECONCILE-ABSENT-PROBE-NONE, BRANCH-RECONCILE-RECEIPT-RETURNED-OR-POST-SETTLEMENT-NOTIFICATION-FAILED, BRANCH-RECONCILE-SUPERSEDED-TOKEN-POLICY-OR-KEY-PAYLOAD-MISMATCH, BRANCH-RECONCILE-OBSERVED-OR-REPLAYED-REJECTION
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-RECONCILE-ABSENT-PROBE-NONE@v2, BRANCH-RECONCILE-RECEIPT-RETURNED-OR-POST-SETTLEMENT-NOTIFICATION-FAILED@v2, BRANCH-RECONCILE-SUPERSEDED-TOKEN-POLICY-OR-KEY-PAYLOAD-MISMATCH, BRANCH-RECONCILE-OBSERVED-OR-REPLAYED-REJECTION
 /// Contract: reconcile_incident returns None on absent probe, NewlyRecorded on fenced retry delivery, DeduplicatedReplay on subsequent probe, NotificationDeliveryFailed on post-settlement notification failure, SupersededReconcileToken on stale token, SinkPolicyRejected / KeyPayloadMismatch on policy or fingerprint conflicts, and ObservedRejectionSettled / ReplayedFailure on counterparty rejections.
 /// Arrange: wired fixture with healthy, PostSettlementNotificationFailed, SinkPolicyValueRejected, and ObservedServiceRejectionSettled sink states.
 /// Act: execute probe -> fenced retry -> probe replay -> stale token -> fingerprint mismatch -> policy rejection -> notification failure -> observed and replayed rejections.
@@ -513,7 +518,7 @@ fn reconcile_covers_probe_retry_superseded_policy_notification_and_observed_reje
     let expected_obs =
         ObservedServiceSettlement::try_new(ObservedServiceSettlementConstructorParams {
             fact_kind: ObservedSettlementFactKind::CounterpartyStateOccupied,
-            observed_at_unix_millis: TEST_INITIAL_UNIX_MILLIS + 22_u64,
+            observed_at_unix_millis: TEST_INITIAL_UNIX_MILLIS + 7_u64,
             observed_fact_bytes: Vec::new(),
         })
         .expect("observed settlement valid");
@@ -521,7 +526,7 @@ fn reconcile_covers_probe_retry_superseded_policy_notification_and_observed_reje
         ObservedSettlementOutcome::try_new(ObservedSettlementOutcomeConstructorParams {
             record_version: SettlementOutcomeRecordVersion::V1,
             fencing_token: make_token(3_u64),
-            settled_at_unix_millis: TEST_INITIAL_UNIX_MILLIS + 22_u64,
+            settled_at_unix_millis: TEST_INITIAL_UNIX_MILLIS + 7_u64,
             observation: expected_obs,
         })
         .expect("observed outcome valid");

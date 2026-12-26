@@ -32,9 +32,8 @@ use super::interface::{
     ESCALATION_IPC_FRAME_PREFIX_BYTES, InternalEscalationReturn, IpcOperatorEscalationAdapter,
 };
 use super::telemetry::{
-    ClockSampleContext, OutcomeEventContext, elapsed_monotonic_millis, emit_error_outcome_event,
-    emit_setting_event, emit_success_outcome_event, sample_monotonic_millis,
-    sample_wall_clock_millis, wrap_adapter_error,
+    ClockSampleContext, OutcomeEventContext, emit_error_outcome_event, emit_setting_event,
+    emit_success_outcome_event, sample_wall_clock_millis, wrap_adapter_error,
 };
 use super::transport::connect_local_ipc;
 use super::wire::{derive_store_stage_key, encode_wire_alert_bytes};
@@ -123,7 +122,6 @@ pub(super) async fn execute_escalate_incident(
             ));
             emit_error_outcome_event(
                 OutcomeEventContext {
-                    duration_millis: 0_u64,
                     alert_form: received_form,
                     receipt_form: expected_receipt_form,
                 },
@@ -163,7 +161,6 @@ pub(super) async fn execute_escalate_incident(
                     );
                     emit_error_outcome_event(
                         OutcomeEventContext {
-                            duration_millis: 0_u64,
                             alert_form: received_form,
                             receipt_form: accepted.emitted_receipt_form,
                         },
@@ -191,7 +188,6 @@ pub(super) async fn execute_escalate_incident(
                     );
                     emit_error_outcome_event(
                         OutcomeEventContext {
-                            duration_millis: 0_u64,
                             alert_form: received_form,
                             receipt_form: accepted.emitted_receipt_form,
                         },
@@ -221,7 +217,6 @@ pub(super) async fn execute_escalate_incident(
                         );
                         emit_error_outcome_event(
                             OutcomeEventContext {
-                                duration_millis: 0_u64,
                                 alert_form: received_form,
                                 receipt_form: accepted.emitted_receipt_form,
                             },
@@ -240,7 +235,6 @@ pub(super) async fn execute_escalate_incident(
             ) {
                 emit_error_outcome_event(
                     OutcomeEventContext {
-                        duration_millis: 0_u64,
                         alert_form: received_form,
                         receipt_form: accepted.emitted_receipt_form,
                     },
@@ -282,33 +276,11 @@ pub(super) async fn execute_escalate_incident(
         escalated_capability: cap_opt,
         durable_job_state: job_opt,
     };
-    let started_monotonic_millis = match sample_monotonic_millis(&adapter.clock, &clock_ctx).await {
-        Ok(m) => m,
-        Err(err) => {
-            emit_error_outcome_event(
-                OutcomeEventContext {
-                    duration_millis: 0_u64,
-                    alert_form: received_form,
-                    receipt_form: accepted.emitted_receipt_form,
-                },
-                &err,
-            );
-            return Err(err);
-        }
-    };
-    let started_wall_unix_millis = match sample_wall_clock_millis(&adapter.clock, &clock_ctx).await
-    {
+    let started_wall_unix_millis = match sample_wall_clock_millis(&adapter.clock, &clock_ctx) {
         Ok(w) => w,
         Err(err) => {
-            let duration_millis = elapsed_monotonic_millis(
-                &adapter.clock,
-                payload.idempotency_key,
-                started_monotonic_millis,
-            )
-            .await;
             emit_error_outcome_event(
                 OutcomeEventContext {
-                    duration_millis,
                     alert_form: received_form,
                     receipt_form: accepted.emitted_receipt_form,
                 },
@@ -330,15 +302,8 @@ pub(super) async fn execute_escalate_incident(
         Ok(s) => s,
         Err(cause) => {
             let err = wrap_adapter_error(cause, payload.idempotency_key, cap_opt, job_opt);
-            let duration_millis = elapsed_monotonic_millis(
-                &adapter.clock,
-                payload.idempotency_key,
-                started_monotonic_millis,
-            )
-            .await;
             emit_error_outcome_event(
                 OutcomeEventContext {
-                    duration_millis,
                     alert_form: received_form,
                     receipt_form: accepted.emitted_receipt_form,
                 },
@@ -352,15 +317,8 @@ pub(super) async fn execute_escalate_incident(
         Ok(k) => k,
         Err(cause) => {
             let err = wrap_adapter_error(cause, payload.idempotency_key, cap_opt, job_opt);
-            let duration_millis = elapsed_monotonic_millis(
-                &adapter.clock,
-                payload.idempotency_key,
-                started_monotonic_millis,
-            )
-            .await;
             emit_error_outcome_event(
                 OutcomeEventContext {
-                    duration_millis,
                     alert_form: received_form,
                     receipt_form: accepted.emitted_receipt_form,
                 },
@@ -384,17 +342,10 @@ pub(super) async fn execute_escalate_incident(
     )
     .await;
 
-    let duration_millis = elapsed_monotonic_millis(
-        &adapter.clock,
-        payload.idempotency_key,
-        started_monotonic_millis,
-    )
-    .await;
     match outcome {
         Ok((output, disposition)) => {
             emit_success_outcome_event(
                 OutcomeEventContext {
-                    duration_millis,
                     alert_form: received_form,
                     receipt_form: accepted.emitted_receipt_form,
                 },
@@ -405,7 +356,6 @@ pub(super) async fn execute_escalate_incident(
         Err(err) => {
             emit_error_outcome_event(
                 OutcomeEventContext {
-                    duration_millis,
                     alert_form: received_form,
                     receipt_form: accepted.emitted_receipt_form,
                 },

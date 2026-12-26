@@ -63,7 +63,7 @@ use super::mock::{
 };
 use super::mock_sink::{ListenerCommand, ScriptedSinkFault};
 
-/// Covers: XA-04, RO-05, BRANCH-SETUP-ERROR-DISPLAY-AND-SOURCE
+/// Covers: XA-04@v4, RO-05@v2, BRANCH-SETUP-ERROR-DISPLAY-AND-SOURCE
 /// Contract: every closed variant of IpcOperatorEscalationAdapterSetupError formats canonical identifier spellings and numeric bounds without secrets and exposes Error::source only on IncompatibleIdempotencyStoreDeclaration.
 /// Arrange: all eleven variants of IpcOperatorEscalationAdapterSetupError including an IncompatibleIdempotencyStoreDeclaration wrapping a real IdempotencyStoreCompositionRefusal.
 /// Act: render each variant via Display and inspect std::error::Error::source.
@@ -168,7 +168,7 @@ fn setup_error_display_and_source_cover_all_variants() {
     }
 } // setup_error_display_and_source_cover_all_variants
 
-/// Covers: XA-04, BRANCH-ADAPTER-DEBUG-SECRET-FREE
+/// Covers: XA-04@v4, BRANCH-ADAPTER-DEBUG-SECRET-FREE
 /// Contract: Debug on IpcOperatorEscalationAdapterConstructorParams and IpcOperatorEscalationAdapter omits raw sink endpoint strings and raw digest_witness bytes while surfacing safe metadata.
 /// Arrange: constructor params carrying a recognizable raw Unix socket path and secret digest key sentinel bytes.
 /// Act: format both params and constructed adapter via std::fmt::Debug.
@@ -219,7 +219,7 @@ fn adapter_and_params_debug_omit_raw_endpoint_and_digest_secrets() {
     assert!(!adapter_debug.contains(sentinel_key));
 } // adapter_and_params_debug_omit_raw_endpoint_and_digest_secrets
 
-/// Covers: XA-03, XA-04, BRANCH-TRY-NEW-OVERRIDE-INVALID
+/// Covers: XA-03@v2, XA-04@v4, BRANCH-TRY-NEW-OVERRIDE-INVALID
 /// Contract: try_new refuses member_declaration_override values that alter declared_inner_dependencies ahead of digest-witness and collaborator validation.
 /// Arrange: constructor params with member_declaration_override omitting ProcessClock from declared_inner_dependencies.
 /// Act: invoke IpcOperatorEscalationAdapter::try_new.
@@ -254,7 +254,7 @@ fn try_new_refuses_override_with_mismatched_inner_dependencies() {
     );
 } // try_new_refuses_override_with_mismatched_inner_dependencies
 
-/// Covers: XA-04, BRANCH-TRY-NEW-DIGEST-WITNESS-INVALID
+/// Covers: XA-04@v4, BRANCH-TRY-NEW-DIGEST-WITNESS-INVALID
 /// Contract: try_new refuses all-zero key_secret, empty digest_key, oversized digest_key, and oversized transcript_context ahead of collaborator checks.
 /// Arrange: four constructor parameter sets isolating each invalid EscalationDigestKeyMaterial bound.
 /// Act: invoke IpcOperatorEscalationAdapter::try_new on each parameter set.
@@ -322,7 +322,7 @@ fn try_new_refuses_invalid_digest_witness_cases() {
     }
 } // try_new_refuses_invalid_digest_witness_cases
 
-/// Covers: XA-03, BRANCH-TRY-NEW-IDEMPOTENCY-STORE-MISSING-OR-INCOMPATIBLE
+/// Covers: XA-03@v2, BRANCH-TRY-NEW-IDEMPOTENCY-STORE-MISSING-OR-INCOMPATIBLE
 /// Contract: try_new refuses missing Redb idempotency-store registrations and declarations that fail accept_idempotency_store_forms against the adapter's plan params.
 /// Arrange: one IdempotencyStoreCallDeps with an empty map and one whose Redb declaration omits SettleStageOutcome.
 /// Act: invoke IpcOperatorEscalationAdapter::try_new on both.
@@ -402,7 +402,7 @@ fn try_new_refuses_missing_or_incompatible_idempotency_store() {
     );
 } // try_new_refuses_missing_or_incompatible_idempotency_store
 
-/// Covers: XA-03, RO-05, BRANCH-TRY-NEW-CLOCK-MISSING-OR-INCOMPATIBLE
+/// Covers: XA-03@v2, RO-05@v2, BRANCH-TRY-NEW-CLOCK-MISSING-OR-INCOMPATIBLE
 /// Contract: try_new refuses missing OsClock registrations and clock declarations lacking WallAndMonotonicReadOnly scope or required sample forms.
 /// Arrange: one CallClockDeps with an empty map and one whose OsClock declaration grants MonotonicReadOnly only.
 /// Act: invoke IpcOperatorEscalationAdapter::try_new on both.
@@ -469,7 +469,7 @@ fn try_new_refuses_missing_or_incompatible_clock() {
     );
 } // try_new_refuses_missing_or_incompatible_clock
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-TRY-NEW-VALID, BRANCH-ADAPTER-INSPECT
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-TRY-NEW-VALID, BRANCH-ADAPTER-INSPECT
 /// Contract: try_new admits a valid monotonic narrowing override and exposes both declaration() and narrowed effective_member_declaration() without mutation.
 /// Arrange: valid constructor params with member_declaration_override narrowed to HostProcessUnresolvableLease alone.
 /// Act: build adapter via build_ipc_operator_escalation_adapter and inspect declaration() and effective_member_declaration().
@@ -510,7 +510,7 @@ fn try_new_admits_monotonic_narrowing_and_exposes_inspectors() {
     assert_eq!(adapter.effective_member_declaration(), &narrowed);
 } // try_new_admits_monotonic_narrowing_and_exposes_inspectors
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-TRY-NEW-VALID
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-TRY-NEW-VALID
 /// Contract: internal closed-set enums (IpcWireOperation, IpcWireResponseStatus, ListenerCommand, ScriptedSinkFault) derive total Ord matching their declared ALL / wire-code / variant-then-field order.
 /// Arrange: ALL arrays for IpcWireOperation, IpcWireResponseStatus, and ListenerCommand, plus one value of each ScriptedSinkFault variant in declared order and single-field pairs for each parameterized variant.
 /// Act: compare adjacent members under derived Ord and inspect IpcWireOperation::wire_code and IpcWireResponseStatus::from_wire_code.

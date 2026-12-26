@@ -66,7 +66,7 @@ pub struct IpcEscalationIdempotencyStoreSelectionParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04, RO-05, BRANCH-STORE-SELECTION-EXACT-ADAPTER-NAMESPACE, BRANCH-STORE-SELECTION-SCOPED-CHILD-NAMESPACE, BRANCH-STORE-SELECTION-NAMESPACE-OUTSIDE-SCOPE, BRANCH-STORE-SELECTION-INSPECT
+/// // Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-STORE-SELECTION-EXACT-ADAPTER-NAMESPACE, BRANCH-STORE-SELECTION-SCOPED-CHILD-NAMESPACE, BRANCH-STORE-SELECTION-NAMESPACE-OUTSIDE-SCOPE, BRANCH-STORE-SELECTION-INSPECT
 /// // Contract: IpcEscalationIdempotencyStoreSelection::try_new admits the exact adapter namespace and dot-delimited children, rejects out-of-scope namespaces, and exposes Redb, StageLeasesAndOutcomes, public fingerprint/receipt forms, and zero secret/single-use custody.
 /// // Arrange: validated timing policy plus exact adapter, child, and out-of-scope namespaces.
 /// // Act: construct selections via IpcEscalationIdempotencyStoreSelection::try_new and inspect accessors.
@@ -161,7 +161,7 @@ pub type IpcEscalationIdempotencyStoreSelectionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-CLOCK-SELECTION-CANONICAL, BRANCH-CLOCK-SELECTION-INSPECT
+/// // Covers: XA-03@v2, BRANCH-CLOCK-SELECTION-CANONICAL, BRANCH-CLOCK-SELECTION-INSPECT
 /// // Contract: IpcEscalationClockSelection::canonical seals OsClock with WallAndMonotonicReadOnly scope, wall/monotonic request and timestamp forms, and paired ClockStagePlanParams.
 /// // Arrange: zero runtime parameters.
 /// // Act: construct via IpcEscalationClockSelection::canonical() and inspect every accessor.
@@ -217,7 +217,7 @@ pub struct IpcOperatorEscalationDeclarationParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04, RO-05, BRANCH-CANONICAL-MEMBER-DECLARATION, BRANCH-DECLARATION-TRY-NEW-NAMESPACE-OUTSIDE-SCOPE, BRANCH-DECLARATION-TRY-NEW-VALID, BRANCH-DECLARATION-TRY-NEW-LEASE-SHORTER-THAN-DEADLINE, BRANCH-DECLARATION-INSPECT-PROPERTIES
+/// // Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-CANONICAL-MEMBER-DECLARATION, BRANCH-DECLARATION-TRY-NEW-NAMESPACE-OUTSIDE-SCOPE, BRANCH-DECLARATION-TRY-NEW-VALID, BRANCH-DECLARATION-TRY-NEW-LEASE-SHORTER-THAN-DEADLINE, BRANCH-DECLARATION-INSPECT-PROPERTIES
 /// // Contract: IpcOperatorEscalationDeclaration::canonical_member_declaration returns OperatorEscalationIdentifier::Ipc's Resumable declaration, try_new binds valid settings and inner selections, refuses out-of-scope namespaces first, and rejects leases shorter than call_deadline_millis.
 /// // Arrange: validated local IPC settings (5_000 ms deadline), default adapter namespace, an out-of-scope namespace, a 10_000 ms lease policy, and a 4_000 ms short-lease policy.
 /// // Act: invoke canonical_member_declaration and try_new across valid, out-of-scope, and short-lease inputs.
@@ -352,7 +352,7 @@ pub type DeclareIpcOperatorEscalationFn = fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-NONE, BRANCH-ORDERED-DECLARATION-RECORDS
+/// // Covers: XA-04@v4, RO-05@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-NONE, BRANCH-ORDERED-DECLARATION-RECORDS
 /// // Contract: IpcOperatorEscalationDeclarationError formats secret-free diagnostics naming operator_escalation_ipc and required prefixes/milliseconds, returns None from Error::source(), and orders deterministically in variant declaration order.
 /// // Arrange: NamespaceOutsideAdapterScope and LeaseShorterThanCallDeadline { 400, 5_000 }.
 /// // Act: format both through Display, query std::error::Error::source(), and compare via Ord.

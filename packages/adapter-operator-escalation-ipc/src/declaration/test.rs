@@ -37,7 +37,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-03, BRANCH-STORE-SELECTION-NAMESPACE-OUTSIDE-SCOPE
+/// Covers: XA-03@v2, BRANCH-STORE-SELECTION-NAMESPACE-OUTSIDE-SCOPE
 /// Contract: IpcEscalationIdempotencyStoreSelection::try_new refuses every namespace neither equal to OPERATOR_ESCALATION_IPC_NAMESPACE_PREFIX nor starting with OPERATOR_ESCALATION_IPC_NAMESPACE_DOT_PREFIX (including sibling prefixes lacking a dot delimiter).
 /// Arrange: table of built IpcEscalationIdempotencyStoreSelectionParams with unrelated, parent, and sibling-prefix-collision namespaces.
 /// Act: invoke IpcEscalationIdempotencyStoreSelection::try_new on each out-of-scope case.
@@ -136,7 +136,7 @@ fn store_selection_rejects_namespaces_outside_adapter_scope() {
     }
 } // store_selection_rejects_namespaces_outside_adapter_scope
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-STORE-SELECTION-EXACT-ADAPTER-NAMESPACE, BRANCH-STORE-SELECTION-INSPECT
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-STORE-SELECTION-EXACT-ADAPTER-NAMESPACE, BRANCH-STORE-SELECTION-INSPECT
 /// Contract: IpcEscalationIdempotencyStoreSelection::try_new admits the exact OPERATOR_ESCALATION_IPC_NAMESPACE_PREFIX, seals IdempotencyStoreIdentifier::Redb with solely StageLeasesAndOutcomes and the four least-authority operations, binds the public alert fingerprint ceiling and V1 single-slot PublicCanonical receipt outcome form, and reports zero single-use or secret custody.
 /// Arrange: built IpcEscalationIdempotencyStoreSelectionParams with exact namespace "adapter.operator_escalation_ipc" and a distinct 12_000 ms lease timing policy.
 /// Act: construct IpcEscalationIdempotencyStoreSelection::try_new and inspect all accessors.
@@ -230,7 +230,7 @@ fn store_selection_admits_exact_adapter_namespace_with_least_authority_surface()
     assert!(!selection.requires_secret_custody());
 } // store_selection_admits_exact_adapter_namespace_with_least_authority_surface
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-STORE-SELECTION-SCOPED-CHILD-NAMESPACE, BRANCH-STORE-SELECTION-INSPECT
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-STORE-SELECTION-SCOPED-CHILD-NAMESPACE, BRANCH-STORE-SELECTION-INSPECT
 /// Contract: IpcEscalationIdempotencyStoreSelection::try_new admits dot-delimited child namespaces beneath OPERATOR_ESCALATION_IPC_NAMESPACE_DOT_PREFIX and seals the same least-authority Redb stage selection.
 /// Arrange: built IpcEscalationIdempotencyStoreSelectionParams for the default child namespace and a nested dot-delimited child namespace.
 /// Act: invoke IpcEscalationIdempotencyStoreSelection::try_new for both child namespaces.
@@ -278,7 +278,7 @@ fn store_selection_admits_dot_delimited_child_namespaces() {
     assert!(!second.requires_secret_custody());
 } // store_selection_admits_dot_delimited_child_namespaces
 
-/// Covers: XA-03, BRANCH-CLOCK-SELECTION-CANONICAL, BRANCH-CLOCK-SELECTION-INSPECT
+/// Covers: XA-03@v2, BRANCH-CLOCK-SELECTION-CANONICAL, BRANCH-CLOCK-SELECTION-INSPECT
 /// Contract: IpcEscalationClockSelection::canonical seals OsClock with WallAndMonotonicReadOnly authority, WallClockSample and MonotonicSample request forms, their expected timestamp forms, and both paired ClockStagePlanParams without wait or freshness authority expansion.
 /// Arrange: zero runtime inputs.
 /// Act: construct IpcEscalationClockSelection::canonical() and build_ipc_escalation_clock_selection(Default::default()).
@@ -325,7 +325,7 @@ fn clock_selection_canonical_seals_read_only_wall_and_monotonic_surface() {
     assert_eq!(canonical.stage_plan_params(), &expected_stage_params);
 } // clock_selection_canonical_seals_read_only_wall_and_monotonic_surface
 
-/// Covers: XA-04, RO-05, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-NONE
+/// Covers: XA-04@v4, RO-05@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-NONE
 /// Contract: IpcOperatorEscalationDeclarationError is Send + Sync + 'static, writes secret-free diagnostics naming operator_escalation_ipc and required prefixes or millisecond bounds without endpoints, raw namespaces, secrets, or bypass hints, and returns None from std::error::Error::source().
 /// Arrange: NamespaceOutsideAdapterScope and LeaseShorterThanCallDeadline { 400, 5_000 }.
 /// Act: format both through Display, query std::error::Error::source(), and verify Send + Sync + 'static.
@@ -363,7 +363,7 @@ fn declaration_error_display_is_secret_free_and_source_is_none() {
     assert!(lease_err.source().is_none());
 } // declaration_error_display_is_secret_free_and_source_is_none
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-ORDERED-DECLARATION-RECORDS
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-ORDERED-DECLARATION-RECORDS
 /// Contract: IpcEscalationIdempotencyStoreSelection, IpcEscalationClockSelection, IpcOperatorEscalationDeclaration, and IpcOperatorEscalationDeclarationError implement deterministic canonical Ord and collect cleanly into BTreeSet.
 /// Arrange: ordered pairs of store selections, canonical clock selections, adapter declarations, and error variants.
 /// Act: compare values with cmp and insert them in reverse order into BTreeSet instances.

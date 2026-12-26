@@ -35,7 +35,7 @@ use super::mock::IpcOperatorEscalationAdapterSubjectFactory;
 use super::mock_contract::SubjectPreparationLocalError;
 use super::test_harness::{TEST_INITIAL_UNIX_MILLIS, run_async};
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-SUBJECT-FACTORY-PREPARE-INVALID-TIMESTAMP-OR-OVERRIDE
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-SUBJECT-FACTORY-PREPARE-INVALID-TIMESTAMP-OR-OVERRIDE
 /// Contract: IpcOperatorEscalationAdapterSubjectFactory::prepare_port_contract_subject refuses zero initial_unix_millis, timestamps above MAX_REPRESENTABLE_CLOCK_MILLIS, and invalid declaration overrides with ValueRefusal ahead of spawning a local IPC sink.
 /// Arrange: IpcOperatorEscalationAdapterSubjectFactory, timestamp 0, timestamp MAX_REPRESENTABLE_CLOCK_MILLIS + 1, and a declaration override omitting ProcessClock.
 /// Act: invoke prepare_port_contract_subject on all three invalid inputs.
@@ -125,7 +125,7 @@ fn subject_factory_refuses_invalid_timestamp_and_invalid_override() {
     }
 } // subject_factory_refuses_invalid_timestamp_and_invalid_override
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-SUBJECT-FACTORY-PREPARE-VALID, BRANCH-FAULT-CONTROLLER-TRANSITION-STATE, BRANCH-FAULT-CONTROLLER-ADVANCE-CLOCK
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-SUBJECT-FACTORY-PREPARE-VALID, BRANCH-FAULT-CONTROLLER-TRANSITION-STATE, BRANCH-FAULT-CONTROLLER-ADVANCE-CLOCK
 /// Contract: prepare_port_contract_subject binds a real local IPC adapter and fault controller that transitions across all seven OperatorEscalationSubstituteState variants, advances all three virtual clocks in lockstep, and refuses overflowing clock steps with PreEffectFailure without partial mutation.
 /// Arrange: IpcOperatorEscalationAdapterSubjectFactory prepared at TEST_INITIAL_UNIX_MILLIS.
 /// Act: cycle controller through all seven states, advance clock by 5_000 ms, and attempt an overflowing u64::MAX advance.
@@ -221,7 +221,7 @@ fn subject_factory_and_fault_controller_transition_all_states_and_advance_clock(
     assert_eq!(post_overflow, TEST_INITIAL_UNIX_MILLIS + 5_000_u64);
 } // subject_factory_and_fault_controller_transition_all_states_and_advance_clock
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-ESCALATE-COMMIT-SUCCESS-OR-POST-SETTLEMENT-NOTIFICATION-FAILED, BRANCH-ESCALATE-SETTLED-REPLAY-SUCCESS, BRANCH-ESCALATE-SLOT-FORM-REFUSED, BRANCH-ESCALATE-FRESH-DECODE-OR-DIGEST-REFUSED
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, XA-10@v3, BRANCH-ESCALATE-COMMIT-SUCCESS-OR-POST-SETTLEMENT-NOTIFICATION-FAILED@v2, BRANCH-ESCALATE-SETTLED-REPLAY-SUCCESS@v2, BRANCH-ESCALATE-SLOT-FORM-REFUSED@v2, BRANCH-ESCALATE-FRESH-DECODE-OR-DIGEST-REFUSED
 /// Contract: IpcOperatorEscalationAdapter satisfies operator-escalation-port's reusable producer (WithResumeReplay) and consumer contracts across all six alert forms.
 /// Arrange: fresh subjects prepared via IpcOperatorEscalationAdapterSubjectFactory wired into OperatorEscalationCallDeps.
 /// Act: invoke run_operator_escalation_producer_contract and run_operator_escalation_consumer_contract with sample_count_per_form = 2.
@@ -294,7 +294,7 @@ fn adapter_passes_operator_escalation_producer_and_consumer_contracts() {
     assert!(cons_report.malformed_cases_verified > 0_u32);
 } // adapter_passes_operator_escalation_producer_and_consumer_contracts
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-SUBJECT-FACTORY-PREPARE-VALID, BRANCH-FAULT-CONTROLLER-TRANSITION-STATE, BRANCH-FAULT-CONTROLLER-ADVANCE-CLOCK
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-SUBJECT-FACTORY-PREPARE-VALID, BRANCH-FAULT-CONTROLLER-TRANSITION-STATE, BRANCH-FAULT-CONTROLLER-ADVANCE-CLOCK
 /// Contract: IpcOperatorEscalationAdapter satisfies all six checks of operator-escalation-port's reusable run_operator_escalation_port_contract under FullFaultAndLeaseInjection.
 /// Arrange: IpcOperatorEscalationAdapterSubjectFactory wired into OperatorEscalationPortContractRunnerDeps with FullFaultAndLeaseInjection.
 /// Act: invoke run_operator_escalation_port_contract.
@@ -328,7 +328,7 @@ fn adapter_passes_full_operator_escalation_port_contract() {
     assert!(report.verified_case_count > 0_u32);
 } // adapter_passes_full_operator_escalation_port_contract
 
-/// Covers: XA-03, XA-04, RO-05
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2
 /// Contract: out-of-band live port verification runs the four externally reachable checks under LiveServiceReachableOnly.
 /// Arrange: IpcOperatorEscalationAdapterSubjectFactory wired into OperatorEscalationPortContractRunnerDeps with LiveServiceReachableOnly.
 /// Act: invoke run_operator_escalation_port_contract under LiveServiceReachableOnly.

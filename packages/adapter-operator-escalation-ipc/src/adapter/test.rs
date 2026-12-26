@@ -18,7 +18,7 @@ use super::mock::{
 };
 use super::test_harness::TEST_INITIAL_UNIX_MILLIS;
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-TRY-NEW-VALID
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-TRY-NEW-VALID
 /// Contract: framing constants match exact V1 wire widths and the bounded in-process pending-alert cache never exceeds MAX_IN_FLIGHT_ALERT_CACHE_ENTRIES (256), evicting the oldest entry first.
 /// Arrange: validated IpcOperatorEscalationAdapter and MAX_IN_FLIGHT_ALERT_CACHE_ENTRIES + 2 distinct StageIdempotencyKey entries.
 /// Act: insert all entries into the adapter's pending-alert cache and probe the oldest and newest keys.
@@ -91,11 +91,11 @@ struct FailOnNthClockPort {
 }
 
 impl clock_port::port::IClockPort for FailOnNthClockPort {
-    fn invoke<'a>(
-        &'a self,
+    fn read(
+        &self,
         params: clock_port::port::ClockPortParams,
         payload: clock_port::port::ClockPortPayload,
-    ) -> clock_port::port::ClockCallFuture<'a> {
+    ) -> clock_port::port::ClockPortReturn {
         let call_index = self
             .calls
             .fetch_add(1_usize, std::sync::atomic::Ordering::SeqCst)
@@ -107,13 +107,21 @@ impl clock_port::port::IClockPort for FailOnNthClockPort {
                 },
             );
         }
-        self.inner.invoke(params, payload)
+        self.inner.read(params, payload)
+    }
+
+    fn wait_retry<'a>(
+        &'a self,
+        params: clock_port::port::ClockPortParams,
+        payload: clock_port::port::ClockPortPayload,
+    ) -> clock_port::port::ClockCallFuture<'a> {
+        self.inner.wait_retry(params, payload)
     }
 }
 
-/// Covers: XA-03, XA-04, BRANCH-ESCALATE-OUTCOME-SETTLEMENT-ERROR
+/// Covers: XA-03@v2, XA-04@v4, XA-10@v3, BRANCH-ESCALATE-OUTCOME-SETTLEMENT-ERROR@v2
 /// Contract: a clock failure occurring after the sink acknowledges a receipt preserves ClockError unchanged under IpcEscalationCallPhase::OutcomeSettlement (AmbiguousInFlightFailure).
-/// Arrange: adapter built with build_ipc_operator_escalation_adapter overriding declaration and clock with FailOnNthClockPort failing on call #3 (the post-ack WallClockSample right before SettleStageOutcome).
+/// Arrange: adapter built with build_ipc_operator_escalation_adapter overriding declaration and clock with FailOnNthClockPort failing on call #2 (the post-ack WallClockSample right before SettleStageOutcome).
 /// Act: invoke escalate_incident with a valid Fresh alert against a healthy local IPC sink.
 /// Assert: matches the whole expected outer OperatorEscalationError (AmbiguousInFlightFailure), whole downcast IpcOperatorEscalationError (OutcomeSettlement WallClock ClockError), and nested ClockSubstituteError::InjectedFaultTriggered.
 #[test]
@@ -193,7 +201,7 @@ fn escalate_preserves_outcome_settlement_clock_error_after_sink_ack() {
             build_wired_clock_member(
                 Box::new(FailOnNthClockPort {
                     inner: inner_clock,
-                    fail_on_call: 3_usize,
+                    fail_on_call: 2_usize,
                     calls: AtomicUsize::new(0_usize),
                 }),
                 WiredClockMemberOverrides {
@@ -254,7 +262,7 @@ fn escalate_preserves_outcome_settlement_clock_error_after_sink_ack() {
     );
 } // escalate_preserves_outcome_settlement_clock_error_after_sink_ack
 
-/// Covers: XA-03, XA-04, BRANCH-ESCALATE-IN-FLIGHT-TRANSPORT-DEADLINE-OR-CANCEL, BRANCH-ESCALATE-OBSERVED-REJECTION-SETTLED
+/// Covers: XA-03@v2, XA-04@v4, XA-10@v3, BRANCH-ESCALATE-IN-FLIGHT-TRANSPORT-DEADLINE-OR-CANCEL@v2, BRANCH-ESCALATE-OBSERVED-REJECTION-SETTLED@v2
 /// Contract: in-flight deadline emits "call_deadline_millis" (AmbiguousInFlightFailure), post-reclaim connect faults stay ActiveFrameExchange (AmbiguousInFlightFailure), ObservedRejectionSettled settles a data-only outcome so subsequent ResumeByKey returns ReplayedFailure, and lapsed in-flight leases recover from the bounded in-process cache.
 /// Arrange: paused-clock fixture with 100 ms call deadline holding connections open, a missing endpoint probed under ActiveFrameExchange, a fixture transitioning to ObservedServiceRejectionSettled, and a fixture interrupted in flight then lapsed.
 /// Act: trigger in-flight timeout, post-reclaim ActiveFrameExchange connect fault, observed rejection -> ResumeByKey replay, and interrupted -> lapse -> ResumeByKey recovery while capturing telemetry.
@@ -465,7 +473,7 @@ fn escalate_handles_in_flight_deadline_observed_rejection_and_lapsed_cache_recov
     );
 } // escalate_handles_in_flight_deadline_observed_rejection_and_lapsed_cache_recovery
 
-/// Covers: XA-03, XA-04, RO-05, BRANCH-ESCALATE-SETTLED-REPLAY-SUCCESS, BRANCH-ESCALATE-STORE-REFUSAL-OR-ERROR, BRANCH-ESCALATE-COMMIT-SUCCESS-OR-POST-SETTLEMENT-NOTIFICATION-FAILED
+/// Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-ESCALATE-SETTLED-REPLAY-SUCCESS@v2, BRANCH-ESCALATE-STORE-REFUSAL-OR-ERROR, BRANCH-ESCALATE-COMMIT-SUCCESS-OR-POST-SETTLEMENT-NOTIFICATION-FAILED@v2
 /// Contract: rapid back-to-back SettledReplay, ResumeByKey, and KeyPayloadMismatch calls that drop unused local IPC connections leave the local IPC sink listener active for immediate follow-up Fresh and ResumeByKey calls.
 /// Arrange: wired fixture with a settled seed key (seed_alert, mismatch_alert) and a follow-up StageExecution key (follow_alert).
 /// Act: run a burst of 12 consecutive SettledReplay Fresh, ResumeByKey, and KeyPayloadMismatch calls, then immediately invoke Fresh and ResumeByKey on the follow-up key.

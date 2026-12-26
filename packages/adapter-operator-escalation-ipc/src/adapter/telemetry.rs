@@ -1,7 +1,7 @@
 //! Direct workspace `tracing` instrumentation helpers and injected `clock-port/call` sampling helpers for [`super`] (`XA-03`, `XA-04`, `RO-05`).
 
 use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
-use clock_port::call::{CallClockDeps, CallClockParams, CallClockPayload, call_clock};
+use clock_port::call::{CallClockDeps, CallClockParams, CallClockPayload, read_clock};
 use clock_port::declaration::{
     ClockAuthorityScope, ClockIdentifier, ClockRequestForm, ClockRequestProduct, ClockRequestView,
     ClockStagePlanParams, ClockTimestampForm, ClockTimestampView, EncodeClockRequestParams,
@@ -31,7 +31,6 @@ pub(super) struct ClockSampleContext {
 }
 
 pub(super) struct OutcomeEventContext {
-    pub(super) duration_millis: u64,
     pub(super) alert_form: OperatorEscalationAlertFormDescriptor,
     pub(super) receipt_form: OperatorEscalationReceiptFormDescriptor,
 }
@@ -51,7 +50,6 @@ pub(super) fn emit_success_outcome_event(
     let disposition_name = record_disposition.map_or("absent", EscalationRecordDisposition::name);
     tracing::info!(
         outcome = "ok",
-        duration_millis = ctx.duration_millis,
         alert_form = ctx.alert_form.name(),
         receipt_form = ctx.receipt_form.name(),
         record_disposition = disposition_name,
@@ -65,7 +63,6 @@ pub(super) fn emit_error_outcome_event(ctx: OutcomeEventContext, err: &OperatorE
         .map_or("none", OperatorEscalationRefusalKind::name);
     tracing::warn!(
         outcome = "error",
-        duration_millis = ctx.duration_millis,
         disposition = err.disposition().name(),
         refusal_kind = refusal_kind_name,
         degraded_dependency = err.degraded_dependency().name(),
@@ -121,71 +118,7 @@ fn wrap_clock_error(
     )
 }
 
-pub(super) async fn sample_monotonic_millis(
-    clock: &CallClockDeps,
-    ctx: &ClockSampleContext,
-) -> InternalClockSampleReturn {
-    let request = ClockRequestProduct::encode(EncodeClockRequestParams {
-        form: ClockRequestForm::MonotonicSample,
-        view: ClockRequestView::MonotonicSample,
-    })
-    .map_err(|err| {
-        wrap_clock_error(
-            ctx,
-            IpcEscalationClockOperation::Monotonic,
-            ClockError::new(ClockErrorConstructorParams {
-                disposition: ClockDisposition::ValueRefusal,
-                cause: ClockErrorCause::from_member_error(err),
-            }),
-        )
-    })?;
-    let timestamp = call_clock(
-        clock,
-        CallClockParams {
-            identifier: ClockIdentifier::OsClock,
-            plan_params: ClockStagePlanParams {
-                required_authority_scope: ClockAuthorityScope::WallAndMonotonicReadOnly,
-                requested_form: ClockRequestForm::MonotonicSample,
-            },
-        },
-        CallClockPayload {
-            idempotency_key: ctx.idempotency_key,
-            envelope: ClockInvocationEnvelope::Fresh(request),
-        },
-    )
-    .await
-    .map_err(|err| wrap_clock_error(ctx, IpcEscalationClockOperation::Monotonic, err))?;
-
-    let decoded = timestamp
-        .decode_receipt(ClockTimestampForm::Monotonic)
-        .map_err(|err| {
-            wrap_clock_error(
-                ctx,
-                IpcEscalationClockOperation::Monotonic,
-                ClockError::new(ClockErrorConstructorParams {
-                    disposition: ClockDisposition::ValueRefusal,
-                    cause: ClockErrorCause::from_member_error(err),
-                }),
-            )
-        })?;
-    match decoded {
-        ClockTimestampView::Monotonic { monotonic_millis } => Ok(monotonic_millis),
-        ClockTimestampView::WallClock { .. }
-        | ClockTimestampView::FreshnessEvaluated { .. }
-        | ClockTimestampView::RetryWindowCompleted { .. } => Err(wrap_clock_error(
-            ctx,
-            IpcEscalationClockOperation::Monotonic,
-            ClockError::new(ClockErrorConstructorParams {
-                disposition: ClockDisposition::ValueRefusal,
-                cause: ClockErrorCause::from_member_error(
-                    clock_port::declaration::ClockDeclarationError::EncodedFormBoundsMismatch,
-                ),
-            }),
-        )),
-    }
-}
-
-pub(super) async fn sample_wall_clock_millis(
+pub(super) fn sample_wall_clock_millis(
     clock: &CallClockDeps,
     ctx: &ClockSampleContext,
 ) -> InternalClockSampleReturn {
@@ -203,7 +136,7 @@ pub(super) async fn sample_wall_clock_millis(
             }),
         )
     })?;
-    let timestamp = call_clock(
+    let timestamp = read_clock(
         clock,
         CallClockParams {
             identifier: ClockIdentifier::OsClock,
@@ -217,7 +150,6 @@ pub(super) async fn sample_wall_clock_millis(
             envelope: ClockInvocationEnvelope::Fresh(request),
         },
     )
-    .await
     .map_err(|err| wrap_clock_error(ctx, IpcEscalationClockOperation::WallClock, err))?;
 
     let decoded = timestamp
@@ -324,21 +256,4 @@ pub(super) fn build_replayed_observed_failure(
             escalated_capability,
         },
     ))
-}
-
-pub(super) async fn elapsed_monotonic_millis(
-    clock: &CallClockDeps,
-    idempotency_key: StageIdempotencyKey,
-    started_monotonic_millis: u64,
-) -> u64 {
-    let ctx = ClockSampleContext {
-        idempotency_key,
-        phase: IpcEscalationCallPhase::PostSettlement,
-        escalated_capability: None,
-        durable_job_state: None,
-    };
-    match sample_monotonic_millis(clock, &ctx).await {
-        Ok(end_millis) => end_millis.saturating_sub(started_monotonic_millis),
-        Err(_) => 0_u64,
-    }
 }

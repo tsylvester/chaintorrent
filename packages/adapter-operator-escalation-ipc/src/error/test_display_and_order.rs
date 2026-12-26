@@ -33,7 +33,7 @@ fn assert_strictly_ascending_ord<T: Copy + Ord + std::fmt::Debug>(slice: &[T]) {
     assert_eq!(collected.as_slice(), slice);
 }
 
-/// Covers: XA-04, RO-05, BRANCH-ERROR-DISPLAY-SECRET-FREE
+/// Covers: XA-04@v4, RO-05@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE
 /// Contract: IpcOperatorEscalationError::fmt renders canonical capability, member, kind, phase, disposition, RO-05 diagnostics, optional capability/job state (omitting those fields when None), and cause-specific canonical identifiers or numeric bounds across all 14 variants without echoing raw endpoints, untrusted boundary strings, or secrets.
 /// Arrange: labeled table of all 14 IpcOperatorEscalationErrorCause variants (including ProductCodec carrying UnknownIdentifierName with an untrusted sentinel string) plus one None-context case.
 /// Act: format every error via std::fmt::Display (to_string()).
@@ -330,7 +330,7 @@ fn error_display_renders_secret_free_canonical_summary_across_all_fourteen_varia
     }
 } // error_display_renders_secret_free_canonical_summary_across_all_fourteen_variants
 
-/// Covers: XA-04, RO-05, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-04@v4, RO-05@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: every closed error enum's ALL slice is strictly ascending under derived Ord and BTreeSet round-trips reversed ALL slices identically, and IpcOperatorEscalationDiagnostics orders lexicographically across its fields.
 /// Arrange: ALL slices for all seven closed error enums and three distinct IpcOperatorEscalationDiagnostics values in ascending order.
 /// Act: collect each reversed slice into a BTreeSet and inspect pairwise Ord relations.

@@ -353,7 +353,7 @@ impl IpcOperatorEscalationDeclaration {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, XA-04, RO-05, BRANCH-DECLARE-ADAPTER-VALID, BRANCH-DECLARE-ADAPTER-REFUSED
+/// // Covers: XA-03@v2, XA-04@v4, RO-05@v2, BRANCH-DECLARE-ADAPTER-VALID, BRANCH-DECLARE-ADAPTER-REFUSED
 /// // Contract: declare_ipc_operator_escalation admits confined namespaces with leases covering call_deadline_millis and propagates NamespaceOutsideAdapterScope or LeaseShorterThanCallDeadline unchanged.
 /// // Arrange: fieldless deps, admitted local IPC settings (5_000 ms deadline), a valid params pair, and an out-of-scope params pair.
 /// // Act: invoke declare_ipc_operator_escalation on both valid and out-of-scope params.

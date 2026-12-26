@@ -60,7 +60,7 @@ use super::test_harness::{
     host_unresolvable_plan, make_host_unresolvable_alert, make_stage_key, run_async,
 };
 
-/// Covers: XA-04, RO-05, BRANCH-ESCALATE-RECEIPT-FRAME-TOO-LARGE-OR-CODEC-MISMATCH
+/// Covers: XA-04@v4, RO-05@v2, BRANCH-ESCALATE-RECEIPT-FRAME-TOO-LARGE-OR-CODEC-MISMATCH
 /// Contract: escalate_incident rejects oversized inbound receipt prefixes ahead of allocation (emitting "max_receipt_frame_bytes"), unsupported wire/status codes, truncated receipt bodies, and all four receipt identity mismatches as AmbiguousInFlightFailure.
 /// Arrange: wired fixture with MIN_ESCALATION_RECEIPT_FRAME_BYTES ceiling and scripted sink faults covering oversized prefix, bad wire version, bad status tag, truncated receipt, and form/key/fencing/fingerprint mismatches.
 /// Act: arm telemetry capture and invoke escalate_incident across each scripted fault.
@@ -301,7 +301,7 @@ fn seed_stage_lease_in_store(
     (store_deps, fp, fencing_token)
 }
 
-/// Covers: XA-03, XA-04, BRANCH-ESCALATE-RESUME-ABSENT-SINK-WITHOUT-CACHED-ALERT, BRANCH-ESCALATE-SINK-POLICY-OR-KEY-PAYLOAD-MISMATCH
+/// Covers: XA-03@v2, XA-04@v4, BRANCH-ESCALATE-RESUME-ABSENT-SINK-WITHOUT-CACHED-ALERT@v2, BRANCH-ESCALATE-SINK-POLICY-OR-KEY-PAYLOAD-MISMATCH
 /// Contract: ResumeByKey reclaiming a lapsed lease when the sink returns AbsentOnProbe and the in-process cache has no entry returns ProductCodec(EmptyProductEncoding) (AmbiguousInFlightFailure), and sink SinkPolicyRejected maps to ValueRefusal while sink ReplayedObservedRejection maps to ReplayedFailure.
 /// Arrange: wired fixture with a pre-seeded lapsed lease in the store (simulating a process restart with an empty adapter cache), plus SinkPolicyValueRejected and ReplayedObservedRejection scripted sink states.
 /// Act: invoke escalate_incident(ResumeByKey) on the seeded lapsed key, Fresh on SinkPolicyValueRejected, and Fresh on ReplayedObservedRejection.
@@ -423,7 +423,7 @@ fn escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection() 
     );
 } // escalate_resume_without_cached_alert_and_sink_policy_or_replayed_rejection
 
-/// Covers: XA-04, RO-05, BRANCH-ESCALATE-SETTLED-REPLAY-CORRUPT-OR-FORM-MISMATCH
+/// Covers: XA-04@v4, RO-05@v2, BRANCH-ESCALATE-SETTLED-REPLAY-CORRUPT-OR-FORM-MISMATCH
 /// Contract: escalate_incident rejects corrupt settled store receipt bytes as SettledPostEffectFailure (ProductCodec under ReplayVerification) and maps plan-form disagreement on ResumeByKey to ValueRefusal ReceiptFormRefusal.
 /// Arrange: wired fixture with one settled store record carrying truncated receipt bytes and one validly settled HostProcessUnresolvableLease record resumed under EvmProtocolUnresolvableLease plan.
 /// Act: invoke escalate_incident(ResumeByKey) on both records.
