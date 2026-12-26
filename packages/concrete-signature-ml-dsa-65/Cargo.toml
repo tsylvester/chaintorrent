@@ -36,3 +36,9 @@ entropy-port = { path = "../entropy-port", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 signature-port = { path = "../signature-port", features = ["test-support"] }
+
+[[bench]]
+name = "concrete"
+path = "src/concrete/bench.rs"
+harness = false
+required-features = ["test-support"]

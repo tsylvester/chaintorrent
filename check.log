@@ -1,12 +1,2 @@
-   Compiling tiny-keccak v2.0.2
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\boundary-wrappers)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\protocol-products)
-    Checking entropy-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\entropy-port)
-    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\hashing-port)
-    Checking kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\kdf-port)
-    Checking kem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\kem-port)
-    Checking lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\lattice-capability)
-    Checking concrete-kdf-kmac256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\concrete-kdf-kmac256)
-    Checking concrete-hashing-ct-merkle v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\concrete-hashing-ct-merkle)
-    Checking concrete-kem-c12-mp-cat3 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\concrete-kem-c12-mp-cat3)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 28.70s
+    Checking concrete-signature-ml-dsa-65 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-10\packages\concrete-signature-ml-dsa-65)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.59s
