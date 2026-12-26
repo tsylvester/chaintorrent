@@ -348,7 +348,7 @@ impl Error for EvmChainFormsDeclarationError {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-RESOLVE-DECLARATION-REFUSE-NON-EVM-MEMBER, BRANCH-RESOLVE-DECLARATION-REFUSE-NON-EVM-PLAN-PARAMS, BRANCH-RESOLVE-DECLARATION-REFUSE-INCONSISTENT-PLAN-PARAMS, BRANCH-RESOLVE-DECLARATION-ACCEPT-GRAPH-DISCOVERY, BRANCH-RESOLVE-DECLARATION-ACCEPT-STAGE-PLAN
+/// // Covers: CR-09@v2, LC-13, BS33, S32, X33, BRANCH-RESOLVE-DECLARATION-REFUSE-NON-EVM-MEMBER@v2, BRANCH-RESOLVE-DECLARATION-REFUSE-NON-EVM-PLAN-PARAMS@v2, BRANCH-RESOLVE-DECLARATION-REFUSE-INCONSISTENT-PLAN-PARAMS@v2, BRANCH-RESOLVE-DECLARATION-ACCEPT-GRAPH-DISCOVERY@v2, BRANCH-RESOLVE-DECLARATION-ACCEPT-STAGE-PLAN@v2
 /// // Contract: resolve_evm_chain_forms_declaration refuses Pq member routing, refuses Pq stage plans, surfaces ChainFormsDeclarationError on inconsistent Evm stage plans, and admits GraphDiscoveryOnly and validated Evm StagePlan requests.
 /// // Arrange: fieldless deps, admitted EvmChainFormsSettings payload, one Pq plan, one inconsistent Evm plan, and one valid Evm plan.
 /// // Act: call resolve_evm_chain_forms_declaration across all five resolution branches.
@@ -465,22 +465,10 @@ pub fn resolve_evm_chain_forms_declaration(
     payload: EvmChainFormsDeclarationPayload,
 ) -> EvmChainFormsDeclarationReturn {
     let EvmChainFormsDeclarationDeps {} = *deps;
-    let span = tracing::debug_span!(
-        "resolve_evm_chain_forms_declaration",
-        expected_member = ChainFormsIdentifier::Evm.name(),
-        routed_member = params.expected_member.name(),
-    );
-    let _entered = span.enter();
 
     match params.expected_member {
         ChainFormsIdentifier::Evm => {}
         ChainFormsIdentifier::Pq => {
-            tracing::warn!(
-                expected_member = ChainFormsIdentifier::Evm.name(),
-                actual_member = ChainFormsIdentifier::Pq.name(),
-                refusal_kind = EvmChainFormsDeclarationRefusalKind::MemberMismatch.name(),
-                "refused non-evm chain-forms member routed to Stage-1 Base EVM declaration resolution",
-            );
             return Err(EvmChainFormsDeclarationError::NonEvmMemberRequested {
                 actual: ChainFormsIdentifier::Pq,
             });
@@ -488,30 +476,15 @@ pub fn resolve_evm_chain_forms_declaration(
     }
 
     match params.stage_plan_check {
-        EvmStagePlanCheck::GraphDiscoveryOnly => {
-            let declaration =
-                EvmChainFormsDeclaration::new(EvmChainFormsDeclarationConstructorParams {
-                    settings: payload.settings,
-                });
-            tracing::debug!(
-                member = declaration.member_identifier().name(),
-                word_layout = declaration.word_layout().name(),
-                caip2_namespace = declaration.caip2_namespace().name(),
-                "resolved Stage-1 Base EVM chain-forms static member declaration for graph discovery",
-            );
-            Ok(declaration)
-        }
+        EvmStagePlanCheck::GraphDiscoveryOnly => Ok(EvmChainFormsDeclaration::new(
+            EvmChainFormsDeclarationConstructorParams {
+                settings: payload.settings,
+            },
+        )),
         EvmStagePlanCheck::StagePlan(plan_params) => {
             match plan_params.expected_chain_forms {
                 ChainFormsIdentifier::Evm => {}
                 ChainFormsIdentifier::Pq => {
-                    tracing::warn!(
-                        expected_member = ChainFormsIdentifier::Evm.name(),
-                        actual_member = ChainFormsIdentifier::Pq.name(),
-                        refusal_kind =
-                            EvmChainFormsDeclarationRefusalKind::PlanParamsMemberMismatch.name(),
-                        "refused non-evm stage plan parameters routed to Stage-1 Base EVM declaration resolution",
-                    );
                     return Err(EvmChainFormsDeclarationError::NonEvmPlanParams {
                         actual: ChainFormsIdentifier::Pq,
                     });
@@ -519,26 +492,14 @@ pub fn resolve_evm_chain_forms_declaration(
             }
 
             if let Err(error) = plan_params.validate() {
-                tracing::warn!(
-                    expected_member = ChainFormsIdentifier::Evm.name(),
-                    refusal_kind =
-                        EvmChainFormsDeclarationRefusalKind::PortDeclarationFailure.name(),
-                    "refused inconsistent Stage-1 Base EVM stage plan parameters",
-                );
                 return Err(EvmChainFormsDeclarationError::PortDeclaration(error));
             }
 
-            let declaration =
-                EvmChainFormsDeclaration::new(EvmChainFormsDeclarationConstructorParams {
+            Ok(EvmChainFormsDeclaration::new(
+                EvmChainFormsDeclarationConstructorParams {
                     settings: payload.settings,
-                });
-            tracing::debug!(
-                member = declaration.member_identifier().name(),
-                word_layout = declaration.word_layout().name(),
-                caip2_namespace = declaration.caip2_namespace().name(),
-                "resolved Stage-1 Base EVM chain-forms static member declaration for validated stage plan",
-            );
-            Ok(declaration)
+                },
+            ))
         }
     }
 }

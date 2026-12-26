@@ -29,7 +29,7 @@ use crate::declaration::{
     build_evm_chain_forms_declaration, build_evm_stage_plan_params,
 };
 
-/// Covers: CR-09, BS33, S32, BRANCH-EVM-DECLARATION-CAPABILITY-AND-COMMITMENT-ADMISSION
+/// Covers: CR-09@v2, BS33, S32, BRANCH-EVM-DECLARATION-CAPABILITY-AND-COMMITMENT-ADMISSION
 /// Contract: capability, compatibility-statement, commitment-scheme, DID-anchor, and handshake-key-commitment predicates agree exactly with EVM_CHAIN_FORMS_DECLARATION across every closed upstream variant.
 /// Arrange: admitted EvmChainFormsDeclaration and all closed upstream ALL arrays.
 /// Act: evaluate all five closed-set predicates across every variant of their input enums.
@@ -120,7 +120,7 @@ fn evm_declaration_capability_commitment_did_and_handshake_predicates() {
     }
 } // evm_declaration_capability_commitment_did_and_handshake_predicates
 
-/// Covers: CR-09, LC-13, X33, BRANCH-EVM-DECLARATION-SINGLE-USE-FORM-ADMITTED, BRANCH-EVM-DECLARATION-SINGLE-USE-FORM-REFUSED
+/// Covers: CR-09@v2, LC-13, X33, BRANCH-EVM-DECLARATION-SINGLE-USE-FORM-ADMITTED, BRANCH-EVM-DECLARATION-SINGLE-USE-FORM-REFUSED
 /// Contract: admits_single_use_form admits non-zero-length PublicUnscoped DeploymentId, SignedIntent, and ClaimVoucher forms and refuses secret-backed forms, PayloadCipherIv, PresenceConfirmationNonce, and zero-length forms.
 /// Arrange: admitted EvmChainFormsDeclaration, all five PublicSingleUseMaterialKind variants at byte lengths 0, 1, and 64, and all three secret-backed SingleUseFormDescriptor variants.
 /// Act: evaluate admits_single_use_form across every public and secret-backed descriptor.
@@ -184,7 +184,7 @@ fn evm_declaration_single_use_form_admission_and_refusal() {
     assert!(secret_results.into_iter().all(|admitted| !admitted));
 } // evm_declaration_single_use_form_admission_and_refusal
 
-/// Covers: CR-09, LC-13, BS33, BRANCH-EVM-DECLARATION-PLAN-PARAMS-FOR-STAGE
+/// Covers: CR-09@v2, LC-13, BS33, BRANCH-EVM-DECLARATION-PLAN-PARAMS-FOR-STAGE
 /// Contract: plan_params_for_stage delegates to ChainFormsPlanParams::for_identifier with fixed ChainFormsIdentifier::Evm, preserving explicit stage expectations and passing ChainFormsPlanParams::validate().
 /// Arrange: admitted EvmChainFormsDeclaration and two explicit EvmStagePlanParams fixtures (unconstrained DualStage/Soft and fully constrained PostQuantumOnly/Settled).
 /// Act: invoke plan_params_for_stage on each fixture.

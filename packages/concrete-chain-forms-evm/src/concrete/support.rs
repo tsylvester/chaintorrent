@@ -1,9 +1,7 @@
-//! Shared telemetry, error-mapping, boundary receipt-decoding, `EvmAbiCodec` framing, and `keccak256` helpers for [`super`] (`CR-09`, `LC-13`, `BS33`, `S32`, `X33`).
-
-use std::time::Instant;
+//! Shared error-mapping, boundary receipt-decoding, `EvmAbiCodec` framing, and `keccak256` helpers for [`super`] (`CR-09@v2`, `LC-13`, `BS33`, `S32`, `X33`).
 
 use alloy_primitives::{Keccak256, keccak256};
-use boundary_wrappers::idempotency_primitives::{CORRELATION_ID_BYTE_LENGTH, StageIdempotencyKey};
+use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 use canonical_codec::evm_abi::EvmAbiCodec;
 use canonical_codec::field_frame::{
     ByteLengthBounds, CanonicalCodecError, EncodeFrameParams, EncodeFramePayload, FieldDescriptor,
@@ -41,76 +39,17 @@ use crate::error::{
 };
 
 use super::interface::{
-    CONCRETE_TELEMETRY_TARGET, EVM_MEMBER_ID, EVM_UNSIGNED_TXID_DOMAIN_TAG,
-    EvmUnsignedTranscriptFrameInput, EvmUnsignedTranscriptFrameOutput, InternalBytes20Return,
-    InternalBytes32Return, InternalBytes64Return, InternalConcreteReturn,
+    EVM_UNSIGNED_TXID_DOMAIN_TAG, EvmUnsignedTranscriptFrameInput,
+    EvmUnsignedTranscriptFrameOutput, InternalBytes20Return, InternalBytes32Return,
+    InternalBytes64Return, InternalConcreteReturn,
 };
 
-const HEX_DIGITS: [u8; 16] = *b"0123456789abcdef";
 const EIP712_PREFIX_BYTES: [u8; 2] = [0x19_u8, 0x01_u8];
 
-pub(super) fn format_correlation_id_hex(
-    correlation_id: [u8; CORRELATION_ID_BYTE_LENGTH],
-) -> String {
-    let mut out = String::with_capacity(CORRELATION_ID_BYTE_LENGTH.saturating_mul(2));
-    for byte in correlation_id {
-        let high = usize::from(byte >> 4);
-        let low = usize::from(byte & 0x0F);
-        out.push(char::from(HEX_DIGITS[high]));
-        out.push(char::from(HEX_DIGITS[low]));
-    }
-    out
-}
-
-pub(super) fn enter_operation_span(
-    operation: ChainFormsOperationKind,
-    stage_key: StageIdempotencyKey,
-) -> tracing::Span {
-    let run_key = format_correlation_id_hex(*stage_key.correlation_id());
-    tracing::info_span!(
-        target: CONCRETE_TELEMETRY_TARGET,
-        "evm_chain_forms_operation",
-        run_key = %run_key,
-        stage = operation.name(),
-        member = EVM_MEMBER_ID.name(),
-    )
-}
-
-pub(super) fn elapsed_duration_ns(started_at: Instant) -> u64 {
-    u64::try_from(started_at.elapsed().as_nanos()).unwrap_or(u64::MAX)
-}
-
-pub(super) fn emit_success_event(
-    started_at: Instant,
-    operation: ChainFormsOperationKind,
-    output_form: &'static str,
-) {
-    let duration_ns = elapsed_duration_ns(started_at);
-    tracing::debug!(
-        target: CONCRETE_TELEMETRY_TARGET,
-        stage = operation.name(),
-        member = EVM_MEMBER_ID.name(),
-        duration_ns,
-        output_form,
-        "evm_chain_forms_operation_succeeded",
-    );
-}
-
 pub(super) fn build_resume_by_key_error(
-    started_at: Instant,
     operation: ChainFormsOperationKind,
     stage_key: StageIdempotencyKey,
 ) -> ChainFormsError {
-    let duration_ns = elapsed_duration_ns(started_at);
-    tracing::warn!(
-        target: CONCRETE_TELEMETRY_TARGET,
-        stage = operation.name(),
-        member = EVM_MEMBER_ID.name(),
-        duration_ns,
-        disposition = ChainFormsDisposition::PreEffectFailure.name(),
-        refusal_detail = "key_payload_mismatch",
-        "evm_chain_forms_resume_by_key_refused",
-    );
     let context = EvmChainFormsErrorContext {
         operation,
         stage_key: ChainFormsStageKeyContext::Bound(stage_key),
@@ -126,23 +65,11 @@ pub(super) fn build_resume_by_key_error(
 }
 
 pub(super) fn build_member_value_refusal_error(
-    started_at: Instant,
     operation: ChainFormsOperationKind,
     stage_key: StageIdempotencyKey,
     detail: EvmChainFormsErrorDetail,
     unconsumed_inputs: Vec<ChainFormsSingleUseInput>,
 ) -> ChainFormsError {
-    let duration_ns = elapsed_duration_ns(started_at);
-    let error_kind = detail.kind().name();
-    tracing::warn!(
-        target: CONCRETE_TELEMETRY_TARGET,
-        stage = operation.name(),
-        member = EVM_MEMBER_ID.name(),
-        duration_ns,
-        disposition = ChainFormsDisposition::ValueRefusal.name(),
-        error_kind,
-        "evm_chain_forms_operation_refused",
-    );
     let classification = if unconsumed_inputs.is_empty() {
         EvmChainFormsFailureClassification::WithoutInputRecovery {
             disposition: ChainFormsDisposition::ValueRefusal,

@@ -24,7 +24,7 @@ pub use super::interface_enums::{
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BRANCH-CONTEXT-TO-PORT-CONTEXT
+/// // Covers: CR-09@v2, LC-13, BRANCH-CONTEXT-TO-PORT-CONTEXT
 /// // Contract: EvmChainFormsErrorContext::to_port_context fixes ChainFormsMemberContext::Selected(ChainFormsIdentifier::Evm) while preserving operation and stage_key.
 /// // Arrange: EvmChainFormsErrorContext for DerivePrincipal with ChainFormsStageKeyContext::Absent.
 /// // Act: project to ChainFormsErrorContext via to_port_context().
@@ -222,7 +222,7 @@ pub(super) struct EvmChainFormsErrorInner {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BS33, X33, BRANCH-ERROR-NEW-PRE-EFFECT-RECOVERED, BRANCH-ERROR-INSPECT-CONTEXT-DETAIL-AND-INPUTS, BRANCH-ERROR-INTO-FAMILY-PRE-EFFECT-RECOVERED, BRANCH-ERROR-SECRET-FREE-DEBUG-AND-DISPLAY, BRANCH-ERROR-TRAIT-SOURCE-NONE
+/// // Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-ERROR-NEW-PRE-EFFECT-RECOVERED, BRANCH-ERROR-INSPECT-CONTEXT-DETAIL-AND-INPUTS, BRANCH-ERROR-INTO-FAMILY-PRE-EFFECT-RECOVERED, BRANCH-ERROR-SECRET-FREE-DEBUG-AND-DISPLAY, BRANCH-ERROR-TRAIT-SOURCE-NONE
 /// // Contract: EvmChainFormsError::new stays pointer-sized (< 128 bytes), preserves move-only single-use inputs across into_family_error(), retains intact downcast_member_source::<EvmChainFormsError>(), and emits secret-free Debug/Display text.
 /// // Arrange: an Eip712Intent refusal with a PublicUnscoped SignedIntent SingleUseWrapper carrying ASCII marker "INTENT_BYTES_RAW".
 /// // Act: construct EvmChainFormsError under PreEffectRecovered, inspect metadata and Debug/Display, convert via into_family_error(), downcast the member source, and extract unconsumed inputs by move.

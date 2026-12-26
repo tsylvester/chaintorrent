@@ -1,6 +1,4 @@
-//! `IChainFormsPort::assemble_signed_intent` and `IChainFormsPort::extract_signed_intent_transcript` implementations for [`EvmChainFormsConcrete`] (`CR-09`, `LC-13`, `BS33`, `X33`).
-
-use std::time::Instant;
+//! `IChainFormsPort::assemble_signed_intent` and `IChainFormsPort::extract_signed_intent_transcript` implementations for [`EvmChainFormsConcrete`] (`CR-09@v2`, `LC-13`, `BS33`, `X33`).
 
 use chain_forms_port::acceptance::{
     ChainFormsAcceptanceDeps, ChainFormsAcceptanceParams, ChainFormsAcceptancePayload,
@@ -45,8 +43,8 @@ use super::interface::{
 };
 use super::support::{
     acceptance_slot_for_refusal, build_member_value_refusal_error, build_resume_by_key_error,
-    compute_eip712_signing_digest, decode_evm_principal_bytes, emit_success_event,
-    encode_unsigned_intent_transcript_frame, enter_operation_span, is_all_zero,
+    compute_eip712_signing_digest, decode_evm_principal_bytes,
+    encode_unsigned_intent_transcript_frame, is_all_zero,
 };
 
 struct ExtractedTranscriptParts {
@@ -62,27 +60,15 @@ impl EvmChainFormsConcrete {
     ) -> AssembleSignedIntentReturn {
         let operation = ChainFormsOperationKind::AssembleSignedIntent;
         let stage_key = payload.idempotency_key;
-        let span = enter_operation_span(operation, stage_key);
-        let _entered = span.enter();
-        let started_at = Instant::now();
 
         let AssembleSignedIntentInvocationEnvelope::Fresh(input) = payload.envelope else {
-            return Err(build_resume_by_key_error(started_at, operation, stage_key));
+            return Err(build_resume_by_key_error(operation, stage_key));
         };
 
-        match self.assemble_signed_intent_fresh(params, input) {
-            Ok(output) => {
-                emit_success_event(started_at, operation, output.signed_intent_form.name());
-                Ok(output)
-            }
-            Err(detail) => Err(build_member_value_refusal_error(
-                started_at,
-                operation,
-                stage_key,
-                detail,
-                Vec::new(),
-            )),
-        }
+        self.assemble_signed_intent_fresh(params, input)
+            .map_err(|detail| {
+                build_member_value_refusal_error(operation, stage_key, detail, Vec::new())
+            })
     }
 
     fn assemble_signed_intent_fresh(
@@ -331,31 +317,20 @@ impl EvmChainFormsConcrete {
     ) -> ExtractSignedIntentTranscriptReturn {
         let operation = ChainFormsOperationKind::ExtractSignedIntentTranscript;
         let stage_key = payload.idempotency_key;
-        let span = enter_operation_span(operation, stage_key);
-        let _entered = span.enter();
-        let started_at = Instant::now();
 
         let ExtractSignedIntentTranscriptInvocationEnvelope::Fresh(input) = payload.envelope else {
-            return Err(build_resume_by_key_error(started_at, operation, stage_key));
+            return Err(build_resume_by_key_error(operation, stage_key));
         };
 
         match self.extract_signed_intent_borrow(params, &input) {
-            Ok(parts) => {
-                emit_success_event(
-                    started_at,
-                    operation,
-                    ChainIntentTranscriptFormDescriptor::EvmEip712.name(),
-                );
-                Ok(ExtractSignedIntentTranscriptOutput {
-                    intent_transcript_form: ChainIntentTranscriptFormDescriptor::EvmEip712,
-                    word_layout: ChainWordLayout::EvmWords256,
-                    intent_transcript: parts.intent_transcript,
-                    signer_summary: parts.signer_summary,
-                    signed_intent: input.signed_intent,
-                })
-            }
+            Ok(parts) => Ok(ExtractSignedIntentTranscriptOutput {
+                intent_transcript_form: ChainIntentTranscriptFormDescriptor::EvmEip712,
+                word_layout: ChainWordLayout::EvmWords256,
+                intent_transcript: parts.intent_transcript,
+                signer_summary: parts.signer_summary,
+                signed_intent: input.signed_intent,
+            }),
             Err(detail) => Err(build_member_value_refusal_error(
-                started_at,
                 operation,
                 stage_key,
                 detail,

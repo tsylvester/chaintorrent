@@ -1,6 +1,6 @@
 //! Coverage-guided `libfuzzer-sys` fuzz target for `concrete_chain_forms_evm::settings` exercising `admit_evm_chain_forms_settings` and `run_evm_chain_forms_settings_conformance` over untrusted JSON bytes through the public and `test-support` surface alone, seeded from `malformed_evm_chain_forms_settings_strategy` (`CR-09`, `LC-13`).
 //!
-//! Configuration: `-max_len=4096 -max_total_time=60 -runs=100000` (bounded per-input length of `4_096` bytes and explicit run/duration ceiling; any reduced failing input is persisted as an `EvmChainFormsSettingsRegressionCase` fixture replayed by `src/settings/test.rs`).
+//! Configuration: `-max_len=4096 -max_total_time=60 -runs=100000` (bounded per-input length of `4_096` bytes and explicit run/time ceiling; any reduced failing input is persisted as an `EvmChainFormsSettingsRegressionCase` fixture replayed by `src/settings/test.rs`).
 
 #![no_main]
 

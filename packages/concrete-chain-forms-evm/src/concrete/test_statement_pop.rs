@@ -54,7 +54,7 @@ use super::test_statement::{
 };
 use super::{EvmChainFormsConcreteConstructorParamsOverrides, build_evm_chain_forms_concrete};
 
-/// Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-ENCODE-STATEMENT-SLOT-OR-ACCEPTANCE-REFUSED
+/// Covers: CR-09@v2, LC-13, BS33, S32, X33, BRANCH-ENCODE-STATEMENT-SLOT-OR-ACCEPTANCE-REFUSED@v2
 /// Contract: IChainFormsPort::encode_statement_transcript refuses cross-namespace ChainPq, mismatched input arms, non-EvmBytes20 registry_contract or non-InitialMlDsa87Anchor registrant_pq_key_commitment on RecipientPopRegistration, off-chain Q17g pairwise PoPs, Grant on Entitlement, and Pq transcript expectations before decoding.
 /// Arrange: seven pre-decode refusal cases covering each declared refusal trigger.
 /// Act: invoke encode_statement_transcript across all seven cases.
@@ -240,7 +240,7 @@ fn encode_statement_refuses_slot_mismatches_and_acceptance_conflicts()
     Ok(())
 } // encode_statement_refuses_slot_mismatches_and_acceptance_conflicts
 
-/// Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-ENCODE-STATEMENT-DECODE-OR-BINDING-REFUSED
+/// Covers: CR-09@v2, LC-13, BS33, S32, X33, BRANCH-ENCODE-STATEMENT-DECODE-OR-BINDING-REFUSED@v2
 /// Contract: IChainFormsPort::encode_statement_transcript refuses chain_id disagreement, Option C1 PlaintextKeyed commitment-scheme mismatch, PoP suite_id disagreement, non-EvmBytes20 delivery principals, and malformed PoP registry_contract receipt with DeliveryTranscript or PopTranscript ValueRefusal and downcastable EvmChainFormsError.
 /// Arrange: five post-acceptance decode/binding refusal cases covering mismatched CAIP-2 chain_id, PlaintextKeyed Blake3Bao1k vs compat CtMerkle512_4kV1, mismatched PoP compatibility suite_id, ProtocolBytes64 principals inside DeliveryStatement, and malformed EvmBytes20 registry_contract on RecipientPopRegistration.
 /// Act: invoke encode_statement_transcript on each case.
@@ -423,7 +423,7 @@ fn encode_statement_refuses_cross_product_binding_conflicts()
     Ok(())
 } // encode_statement_refuses_cross_product_binding_conflicts
 
-/// Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-ENCODE-STATEMENT-RECIPIENT-POP-SUCCESS
+/// Covers: CR-09@v2, LC-13, BS33, S32, X33, BRANCH-ENCODE-STATEMENT-RECIPIENT-POP-SUCCESS@v2
 /// Contract: IChainFormsPort::encode_statement_transcript encodes 32-byte-word-aligned EVM ABI recipient PoP transcripts across ClassicalSchnorr, MlweT1ShortKey, and AlternativeDDual binding registry_contract and registrant_pq_key_commitment into EvmRecipientPopTranscriptView and RecipientPopTranscriptSummary.
 /// Arrange: aligned RecipientPopRegistration inputs across SchnorrBls12_381Pop, MlweCat5T1ShortKeyPop, and AlternativeDDualPop.
 /// Act: invoke encode_statement_transcript and decode_receipt on each emitted transcript.

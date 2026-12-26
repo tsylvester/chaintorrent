@@ -128,7 +128,7 @@ pub(super) fn valid_allocation_wrapper(
     )?)
 }
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-ENCODE-UNSIGNED-INTENT-RESUME-BY-KEY-REFUSED, BRANCH-ASSEMBLE-SIGNED-INTENT-RESUME-BY-KEY-REFUSED, BRANCH-EXTRACT-SIGNED-INTENT-RESUME-BY-KEY-REFUSED
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-ENCODE-UNSIGNED-INTENT-RESUME-BY-KEY-REFUSED@v2, BRANCH-ASSEMBLE-SIGNED-INTENT-RESUME-BY-KEY-REFUSED@v2, BRANCH-EXTRACT-SIGNED-INTENT-RESUME-BY-KEY-REFUSED@v2
 /// Contract: all three intent operations on EvmChainFormsConcrete refuse ResumeByKey fail-closed with PreEffectFailure, Selected(Evm), Bound(stage_key), KeyPayloadMismatch, and zero unconsumed inputs.
 /// Arrange: EvmChainFormsConcrete and ResumeByKey payloads for encode_unsigned_intent_transcript, assemble_signed_intent, and extract_signed_intent_transcript.
 /// Act: invoke each of the three methods with ResumeByKey.
@@ -201,7 +201,7 @@ fn intent_operations_refuse_resume_by_key_fail_closed() {
     }
 } // intent_operations_refuse_resume_by_key_fail_closed
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-ENCODE-UNSIGNED-INTENT-SLOT-OR-ACCEPTANCE-REFUSED, BRANCH-ENCODE-UNSIGNED-INTENT-DECODE-OR-INVARIANT-REFUSED
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-ENCODE-UNSIGNED-INTENT-SLOT-OR-ACCEPTANCE-REFUSED@v2, BRANCH-ENCODE-UNSIGNED-INTENT-DECODE-OR-INVARIANT-REFUSED@v2
 /// Contract: encode_unsigned_intent_transcript refuses secret-backed single-use wrappers, missing RotatePqKeyCommitment attachments, zero expiry, malformed single-use allocation bytes, and oversized call payloads while recovering every moved single-use wrapper unchanged by value and preserving EvmChainFormsError member source.
 /// Arrange: five refusal cases covering secret-backed RegisterDeployment wrapper (slot/acceptance refusal with 1 recovered BoundaryWrapper), missing RotatePqKeyCommitment attachment (slot refusal with 0 recovered inputs), zero expiry on ClaimEscrow (decode/invariant refusal with 1 recovered ClaimVoucher), malformed zeroed 65-byte allocation wrapper (1 recovered BoundaryWrapper), and oversized call_payload (0 recovered inputs).
 /// Act: invoke encode_unsigned_intent_transcript across each case and inspect outer ChainFormsError equality, downcast EvmChainFormsError equality, and constant-time equality of recovered single-use inputs.

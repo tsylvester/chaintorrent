@@ -1,6 +1,4 @@
-//! `IChainFormsPort::encode_statement_transcript` implementation for [`EvmChainFormsConcrete`] (`CR-09`, `LC-13`, `BS33`, `S32`, `X33`).
-
-use std::time::Instant;
+//! `IChainFormsPort::encode_statement_transcript` implementation for [`EvmChainFormsConcrete`] (`CR-09@v2`, `LC-13`, `BS33`, `S32`, `X33`).
 
 use canonical_codec::field_frame::{ByteLengthBounds, FieldDescriptor, FieldValue};
 use chain_forms_port::acceptance::{
@@ -48,7 +46,7 @@ use super::interface::{EvmChainFormsConcrete, InternalConcreteReturn};
 use super::support::{
     acceptance_slot_for_refusal, build_member_value_refusal_error, build_resume_by_key_error,
     decode_evm_entitlement_bytes, decode_evm_principal_bytes, decode_initial_pq_anchor_bytes,
-    emit_success_event, encode_evm_abi_frame, enter_operation_span, is_all_zero, keccak256_bytes32,
+    encode_evm_abi_frame, is_all_zero, keccak256_bytes32,
 };
 
 const DELIVERY_TRANSCRIPT_MAX_ABI_BYTES: usize = 2_048;
@@ -116,27 +114,15 @@ impl EvmChainFormsConcrete {
     ) -> EncodeStatementTranscriptReturn {
         let operation = ChainFormsOperationKind::EncodeStatementTranscript;
         let stage_key = payload.idempotency_key;
-        let span = enter_operation_span(operation, stage_key);
-        let _entered = span.enter();
-        let started_at = Instant::now();
 
         let EncodeStatementTranscriptInvocationEnvelope::Fresh(input) = payload.envelope else {
-            return Err(build_resume_by_key_error(started_at, operation, stage_key));
+            return Err(build_resume_by_key_error(operation, stage_key));
         };
 
-        match self.encode_statement_fresh(params, input) {
-            Ok(output) => {
-                emit_success_event(started_at, operation, output.transcript_form.name());
-                Ok(output)
-            }
-            Err(detail) => Err(build_member_value_refusal_error(
-                started_at,
-                operation,
-                stage_key,
-                detail,
-                Vec::new(),
-            )),
-        }
+        self.encode_statement_fresh(params, input)
+            .map_err(|detail| {
+                build_member_value_refusal_error(operation, stage_key, detail, Vec::new())
+            })
     }
 
     fn encode_statement_fresh(

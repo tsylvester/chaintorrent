@@ -185,7 +185,7 @@ mod support;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
-mod test_contract_and_telemetry;
+mod test_contract;
 #[cfg(test)]
 mod test_intent_signed;
 #[cfg(test)]

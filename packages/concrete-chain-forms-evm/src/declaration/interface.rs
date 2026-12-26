@@ -118,7 +118,7 @@ pub const EVM_PQ_ROTATION_AUTHORITY_SCHEMES: [SignatureSchemeId; 1] = [Signature
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, BS33, S32, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-ENUM-NAME-AND-PROJECTION, BRANCH-DELIVERY-FAMILY-SHARED-T3-CONJUNCTIVE, BRANCH-DELIVERY-FAMILY-SHARED-T3-STANDARD
+/// // Covers: CR-09@v2, BS33, S32, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-ENUM-NAME-AND-PROJECTION, BRANCH-DELIVERY-FAMILY-SHARED-T3-CONJUNCTIVE, BRANCH-DELIVERY-FAMILY-SHARED-T3-STANDARD
 /// // Contract: EvmDeliveryTranscriptFamily::ALL strictly ascends under Ord, projects onto EVM ChainDeliveryTranscriptFormDescriptor variants, and marks only AlternativeDConjunctive as carrying shared_t3_context_digest.
 /// // Arrange: EvmDeliveryTranscriptFamily::ALL.
 /// // Act: inspect adjacent Ord ordering, name(), to_port_descriptor(), and carries_shared_t3_context_digest() across ALL.
@@ -159,7 +159,7 @@ pub enum EvmDeliveryTranscriptFamily {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, BS33, S32, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-ENUM-NAME-AND-PROJECTION
+/// // Covers: CR-09@v2, BS33, S32, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-ENUM-NAME-AND-PROJECTION
 /// // Contract: EvmPopTranscriptFamily::ALL strictly ascends under Ord, maps to canonical lowercase snake-case spellings, and projects bijectively onto EVM_ADMITTED_POP_TRANSCRIPT_FORMS.
 /// // Arrange: EvmPopTranscriptFamily::ALL.
 /// // Act: inspect Ord order, name(), and to_port_descriptor() across ALL.
@@ -226,12 +226,12 @@ pub enum EvmIntentSignerAuthorityClass {
     PostQuantumRotationAnchor,
 }
 
-/// Closed classifier for pre-fold Stage-1 `Base` EVM chain-forms declaration refusals used in structured `tracing` events without relying on `Debug` or `Display` text (`CR-09`, `LC-13`, `BS33`, `S32`, `X33`).
+/// Closed classifier for pre-fold Stage-1 `Base` EVM chain-forms declaration refusals without relying on `Debug` or `Display` text (`CR-09@v2`, `LC-13`, `BS33`, `S32`, `X33`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-ENUM-NAME-AND-PROJECTION
+/// // Covers: CR-09@v2, LC-13, BS33, S32, X33, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-ENUM-NAME-AND-PROJECTION
 /// // Contract: EvmChainFormsDeclarationRefusalKind::ALL strictly ascends under Ord and maps every variant to its distinct canonical lowercase snake-case spelling.
 /// // Arrange: EvmChainFormsDeclarationRefusalKind::ALL.
 /// // Act: inspect Ord order and name() across ALL.
@@ -295,7 +295,7 @@ pub struct EvmChainFormsDeclarationConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-EVM-DECLARATION-CONSTRUCT-AND-PROJECT, BRANCH-EVM-DECLARATION-CAPABILITY-AND-COMMITMENT-ADMISSION, BRANCH-EVM-DECLARATION-SINGLE-USE-FORM-ADMITTED, BRANCH-EVM-DECLARATION-SINGLE-USE-FORM-REFUSED, BRANCH-EVM-DECLARATION-PLAN-PARAMS-FOR-STAGE
+/// // Covers: CR-09@v2, LC-13, BS33, S32, X33, BRANCH-EVM-DECLARATION-CONSTRUCT-AND-PROJECT, BRANCH-EVM-DECLARATION-CAPABILITY-AND-COMMITMENT-ADMISSION, BRANCH-EVM-DECLARATION-SINGLE-USE-FORM-ADMITTED, BRANCH-EVM-DECLARATION-SINGLE-USE-FORM-REFUSED, BRANCH-EVM-DECLARATION-PLAN-PARAMS-FOR-STAGE
 /// // Contract: EvmChainFormsDeclaration::new projects fixed Stage-1 Base EVM invariants, evaluates capability/commitment/single-use predicates, and builds validated ChainFormsPlanParams for Evm.
 /// // Arrange: admitted EvmChainFormsSettings, EvmStagePlanParams under DualStage, one admitted PublicUnscoped SignedIntent form, and one secret-backed Unscoped form.
 /// // Act: construct EvmChainFormsDeclaration::new, query projections, evaluate admission predicates, and call plan_params_for_stage().
@@ -431,7 +431,7 @@ pub type EvmIntentSignerAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-EVM-DECLARATION-ERROR-CLASSIFY-AND-RENDER, BRANCH-EVM-DECLARATION-ERROR-SOURCE-NONE, BRANCH-EVM-DECLARATION-ERROR-SOURCE-PORT
+/// // Covers: CR-09@v2, LC-13, BS33, S32, X33, BRANCH-EVM-DECLARATION-ERROR-CLASSIFY-AND-RENDER, BRANCH-EVM-DECLARATION-ERROR-SOURCE-NONE, BRANCH-EVM-DECLARATION-ERROR-SOURCE-PORT
 /// // Contract: EvmChainFormsDeclarationError::kind classifies each variant, expected_member always returns Evm, Display renders secret-free typed spellings, and Error::source returns Some only for PortDeclaration.
 /// // Arrange: one NonEvmMemberRequested refusal and one PortDeclaration(InconsistentPlanParams) refusal.
 /// // Act: query kind(), expected_member(), source(), and to_string() on both errors.

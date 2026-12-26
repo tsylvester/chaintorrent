@@ -294,12 +294,12 @@ fn collect_bounded_unexpected_keys(
     (reported_keys, truncated_key_names)
 }
 
-/// Validates and admits an untrusted pre-fold `serde_json::Value` configuration document for Stage-1 `Base` EVM chain forms (`ChainFormsIdentifier::Evm`), accepting solely `{}` and failing closed on non-`Evm` routing, non-object documents, or any unexpected configuration keys (`CR-09`, `LC-13`).
+/// Validates and admits an untrusted pre-fold `serde_json::Value` configuration document for Stage-1 `Base` EVM chain forms (`ChainFormsIdentifier::Evm`), accepting solely `{}` and failing closed on non-`Evm` routing, non-object documents, or any unexpected configuration keys (`CR-09@v2`, `LC-13`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BRANCH-ADMIT-SETTINGS-REFUSE-NON-EVM-MEMBER, BRANCH-ADMIT-SETTINGS-REFUSE-NON-OBJECT-DOCUMENT, BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS, BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED, BRANCH-ADMIT-SETTINGS-ACCEPT-EMPTY-OBJECT
+/// // Covers: CR-09@v2, LC-13, BRANCH-ADMIT-SETTINGS-REFUSE-NON-EVM-MEMBER@v2, BRANCH-ADMIT-SETTINGS-REFUSE-NON-OBJECT-DOCUMENT@v2, BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS@v2, BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED@v2, BRANCH-ADMIT-SETTINGS-ACCEPT-EMPTY-OBJECT@v2
 /// // Contract: admit_evm_chain_forms_settings accepts {} for Evm, refuses Pq with MemberMismatch, refuses non-object JSON values with NonObjectDocument, refuses small extra-key objects with exact keys and truncated_key_names == false, and bounds wide or overlong-key objects to MAX_REPORTED_UNEXPECTED_KEYS keys and MAX_REPORTED_KEY_BYTES bytes.
 /// // Arrange: fieldless deps, Evm and Pq params, {}, null, {"rpc_url": "secret"}, and an overlong 200-byte key object.
 /// // Act: invoke admit_evm_chain_forms_settings over each case.
@@ -379,22 +379,10 @@ pub fn admit_evm_chain_forms_settings(
     payload: serde_json::Value,
 ) -> EvmChainFormsSettingsReturn {
     let EvmChainFormsSettingsDeps {} = *deps;
-    let span = tracing::debug_span!(
-        "admit_evm_chain_forms_settings",
-        expected_member = ChainFormsIdentifier::Evm.name(),
-        routed_member = params.expected_member.name(),
-    );
-    let _entered = span.enter();
 
     match params.expected_member {
         ChainFormsIdentifier::Evm => {}
         ChainFormsIdentifier::Pq => {
-            tracing::warn!(
-                expected_member = ChainFormsIdentifier::Evm.name(),
-                actual_member = ChainFormsIdentifier::Pq.name(),
-                refusal_kind = EvmChainFormsSettingsRefusalKind::MemberMismatch.name(),
-                "refused non-evm chain-forms member routed to Stage-1 Base EVM settings admission",
-            );
             return Err(EvmChainFormsSettingsError::MemberMismatch {
                 actual: ChainFormsIdentifier::Pq,
             });
@@ -408,26 +396,11 @@ pub fn admit_evm_chain_forms_settings(
         serde_json::Value::String(_) => refuse_non_object(NonObjectJsonKind::String),
         serde_json::Value::Array(_) => refuse_non_object(NonObjectJsonKind::Array),
         serde_json::Value::Object(map) => match NonZeroUsize::new(map.len()) {
-            None => {
-                let settings =
-                    EvmChainFormsSettings::new(EvmChainFormsSettingsConstructorParams {});
-                tracing::debug!(
-                    member = settings.member_identifier().name(),
-                    word_layout = settings.word_layout().name(),
-                    "admitted empty-object Stage-1 Base EVM chain-forms settings document",
-                );
-                Ok(settings)
-            }
+            None => Ok(EvmChainFormsSettings::new(
+                EvmChainFormsSettingsConstructorParams {},
+            )),
             Some(total_key_count) => {
                 let (reported_keys, truncated_key_names) = collect_bounded_unexpected_keys(map);
-                tracing::warn!(
-                    expected_member = ChainFormsIdentifier::Evm.name(),
-                    refusal_kind = EvmChainFormsSettingsRefusalKind::UnexpectedKeys.name(),
-                    total_key_count = total_key_count.get(),
-                    reported_key_count = reported_keys.len(),
-                    truncated_key_names,
-                    "refused non-empty JSON settings object for Stage-1 Base EVM chain-forms",
-                );
                 Err(EvmChainFormsSettingsError::UnexpectedKeys {
                     reported_keys,
                     total_key_count,
@@ -439,12 +412,6 @@ pub fn admit_evm_chain_forms_settings(
 }
 
 fn refuse_non_object(actual_kind: NonObjectJsonKind) -> EvmChainFormsSettingsReturn {
-    tracing::warn!(
-        expected_member = ChainFormsIdentifier::Evm.name(),
-        refusal_kind = EvmChainFormsSettingsRefusalKind::NonObjectDocument.name(),
-        actual_kind = actual_kind.name(),
-        "refused non-object JSON settings document for Stage-1 Base EVM chain-forms",
-    );
     Err(EvmChainFormsSettingsError::NonObjectDocument { actual_kind })
 }
 

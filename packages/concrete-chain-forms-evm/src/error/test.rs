@@ -49,7 +49,7 @@ fn assert_strictly_ascending_and_btreeset_roundtrip<T: Copy + Ord + std::fmt::De
     );
 }
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-CLOSED-SET-ORDER
 /// Contract: every closed error enum ALL slice and EvmChainFormsErrorContext values strictly ascend under Ord with zero duplicates and reproduce identically when collected reversed into BTreeSet.
 /// Arrange: ALL arrays for all five closed error enums and an ordered sequence of EvmChainFormsErrorContext values spanning operations and Absent/Bound stage keys.
 /// Act: compare adjacent Ord rankings and collect reversed sequences into BTreeSet.
@@ -107,7 +107,7 @@ fn closed_enums_and_error_context_strictly_ascend_and_roundtrip_in_btreeset() {
     assert_strictly_ascending_and_btreeset_roundtrip("EvmChainFormsErrorContext", &contexts);
 } // closed_enums_and_error_context_strictly_ascend_and_roundtrip_in_btreeset
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-CLOSED-ENUM-NAME-AND-SLOT-PROJECTION
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-CLOSED-ENUM-NAME-AND-SLOT-PROJECTION
 /// Contract: every closed error enum maps each variant to its distinct canonical lowercase snake-case spelling, and EvmSingleUseRecoverySlot bijectively maps to PublicSingleUseMaterialKind and ChainFormsInputSlot.
 /// Arrange: ALL slices of all five closed enums.
 /// Act: evaluate name() on all five enums and public_material_kind() and input_slot() on EvmSingleUseRecoverySlot.
@@ -204,7 +204,7 @@ fn closed_enums_project_distinct_canonical_names_and_recovery_slot_mappings() {
     );
 } // closed_enums_project_distinct_canonical_names_and_recovery_slot_mappings
 
-/// Covers: CR-09, LC-13, X33, BRANCH-RECOVERY-SLOT-ADMIT-BOUNDARY-PUBLIC-WRAPPER
+/// Covers: CR-09@v2, LC-13, X33, BRANCH-RECOVERY-SLOT-ADMIT-BOUNDARY-PUBLIC-WRAPPER
 /// Contract: EvmSingleUseRecoverySlot::from_single_use_input admits BoundaryWrapper inputs carrying PublicUnscoped DeploymentId, SignedIntent, and ClaimVoucher descriptors without consuming them.
 /// Arrange: three PublicUnscoped BoundaryWrapper single-use inputs for DeploymentId, SignedIntent, and ClaimVoucher.
 /// Act: classify each input by shared reference via EvmSingleUseRecoverySlot::from_single_use_input.
@@ -290,7 +290,7 @@ fn recovery_slot_admits_signed_intent_and_claim_voucher_products() {
     assert_eq!(voucher_slot, Some(EvmSingleUseRecoverySlot::ClaimVoucher));
 } // recovery_slot_admits_signed_intent_and_claim_voucher_products
 
-/// Covers: CR-09, LC-13, BRANCH-RECOVERY-SLOT-REJECT-SECRET-OR-UNRELATED-WRAPPER
+/// Covers: CR-09@v2, LC-13, BRANCH-RECOVERY-SLOT-REJECT-SECRET-OR-UNRELATED-WRAPPER
 /// Contract: EvmSingleUseRecoverySlot::from_single_use_input rejects secret-backed (Unscoped, AssetScoped, EntitlementScoped) and unrelated public (PayloadCipherIv, PresenceConfirmationNonce) BoundaryWrapper inputs.
 /// Arrange: five BoundaryWrapper inputs spanning all three secret-backed single-use scopes and both unrelated public material kinds.
 /// Act: classify every input via EvmSingleUseRecoverySlot::from_single_use_input.
@@ -350,7 +350,7 @@ fn recovery_slot_rejects_secret_backed_and_unrelated_public_wrappers() {
     assert_eq!(results, vec![None; 5]);
 } // recovery_slot_rejects_secret_backed_and_unrelated_public_wrappers
 
-/// Covers: CR-09, LC-13, BRANCH-CONTEXT-TO-PORT-CONTEXT
+/// Covers: CR-09@v2, LC-13, BRANCH-CONTEXT-TO-PORT-CONTEXT
 /// Contract: EvmChainFormsErrorContext::to_port_context fixes ChainFormsMemberContext::Selected(ChainFormsIdentifier::Evm) while preserving every ChainFormsOperationKind and both Absent and Bound stage keys.
 /// Arrange: contexts for every ChainFormsOperationKind paired with Absent and Bound(StageIdempotencyKey).
 /// Act: project each context via to_port_context().

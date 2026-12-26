@@ -16,7 +16,7 @@ impl EvmChainFormsDeclaration {
     /// # Examples
     ///
     /// ```
-    /// // Covers: CR-09, BS33, S32, BRANCH-DELIVERY-TRANSCRIPT-PURPOSE-REFUSED, BRANCH-DELIVERY-TRANSCRIPT-CHAINED-SCHNORR, BRANCH-DELIVERY-TRANSCRIPT-UNCHAINED-LNP22, BRANCH-DELIVERY-TRANSCRIPT-ALTERNATIVE-D-CONJUNCTIVE
+    /// // Covers: CR-09@v2, BS33, S32, BRANCH-DELIVERY-TRANSCRIPT-PURPOSE-REFUSED, BRANCH-DELIVERY-TRANSCRIPT-CHAINED-SCHNORR, BRANCH-DELIVERY-TRANSCRIPT-UNCHAINED-LNP22, BRANCH-DELIVERY-TRANSCRIPT-ALTERNATIVE-D-CONJUNCTIVE
     /// // Contract: resolve_delivery_transcript_family refuses Grant on AlternativeD forms and maps admitted pairs to ChainedSchnorr, UnchainedLnp22, or AlternativeDConjunctive.
     /// // Arrange: EvmChainFormsDeclaration and four (statement_form, purpose) inputs covering refusal and all three admitted families.
     /// // Act: call resolve_delivery_transcript_family on each input.
@@ -110,7 +110,7 @@ impl EvmChainFormsDeclaration {
     /// # Examples
     ///
     /// ```
-    /// // Covers: CR-09, BS33, S32, BRANCH-POP-TRANSCRIPT-PAIRWISE-REFUSED, BRANCH-POP-TRANSCRIPT-CLASSICAL-SCHNORR, BRANCH-POP-TRANSCRIPT-MLWE-T1-SHORT-KEY, BRANCH-POP-TRANSCRIPT-ALTERNATIVE-D-DUAL
+    /// // Covers: CR-09@v2, BS33, S32, BRANCH-POP-TRANSCRIPT-PAIRWISE-REFUSED, BRANCH-POP-TRANSCRIPT-CLASSICAL-SCHNORR, BRANCH-POP-TRANSCRIPT-MLWE-T1-SHORT-KEY, BRANCH-POP-TRANSCRIPT-ALTERNATIVE-D-DUAL
     /// // Contract: resolve_pop_transcript_family refuses off-chain Q17g pairwise PoPs and maps Schnorr, Module-LWE T1, and Alternative D PoPs to ClassicalSchnorr, MlweT1ShortKey, and AlternativeDDual.
     /// // Arrange: EvmChainFormsDeclaration and one PopStatementFormDescriptor per branch.
     /// // Act: invoke resolve_pop_transcript_family on each descriptor.

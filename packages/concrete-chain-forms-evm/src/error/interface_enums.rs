@@ -1,11 +1,11 @@
 //! Closed Stage-1 `Base` EVM error-classification, framing-defect, private-codec-stage, `EIP-712` intent-defect, and single-use recovery-slot enums for [`super`] (`CR-09`, `LC-13`, `BS33`, `X33`).
 
-/// Closed Stage-1 `Base` EVM chain-forms error-kind classifier exposing canonical lowercase snake-case spellings for structured `tracing` events and programmatic checks (`CR-09`, `LC-13`, `BS33`, `X33`).
+/// Closed Stage-1 `Base` EVM chain-forms error-kind classifier exposing canonical lowercase snake-case spellings for programmatic checks (`CR-09@v2`, `LC-13`, `BS33`, `X33`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BS33, X33, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-ENUM-NAME-AND-SLOT-PROJECTION
+/// // Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-ENUM-NAME-AND-SLOT-PROJECTION
 /// // Contract: EvmChainFormsErrorKind::ALL strictly ascends under Ord and maps every variant to its distinct canonical lowercase snake-case spelling.
 /// // Arrange: EvmChainFormsErrorKind::ALL.
 /// // Act: inspect adjacent Ord order and name() across all twelve variants.
@@ -113,7 +113,7 @@ pub enum EvmCanonicalFramingDefect {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BS33, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-ENUM-NAME-AND-SLOT-PROJECTION
+/// // Covers: CR-09@v2, LC-13, BS33, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-ENUM-NAME-AND-SLOT-PROJECTION
 /// // Contract: EvmCodecStage::ALL strictly ascends under Ord and maps each variant to its canonical lowercase snake-case spelling.
 /// // Arrange: EvmCodecStage::ALL.
 /// // Act: inspect adjacent Ord order and name() across all five variants.
@@ -206,7 +206,7 @@ pub enum EvmIntentFieldDefect {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, X33, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-ENUM-NAME-AND-SLOT-PROJECTION, BRANCH-RECOVERY-SLOT-ADMIT-BOUNDARY-PUBLIC-WRAPPER, BRANCH-RECOVERY-SLOT-REJECT-SECRET-OR-UNRELATED-WRAPPER
+/// // Covers: CR-09@v2, LC-13, X33, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-ENUM-NAME-AND-SLOT-PROJECTION, BRANCH-RECOVERY-SLOT-ADMIT-BOUNDARY-PUBLIC-WRAPPER, BRANCH-RECOVERY-SLOT-REJECT-SECRET-OR-UNRELATED-WRAPPER
 /// // Contract: EvmSingleUseRecoverySlot bijectively projects public material kinds and input slots, admits PublicUnscoped DeploymentId/SignedIntent/ClaimVoucher wrappers, and rejects secret-backed wrappers.
 /// // Arrange: a PublicUnscoped DeploymentId SingleUseWrapper and a secret-backed Unscoped SingleUseWrapper wrapped in ChainFormsSingleUseInput.
 /// // Act: project ALL spellings/kinds/slots and classify both single-use inputs via from_single_use_input().

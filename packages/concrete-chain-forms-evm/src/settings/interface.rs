@@ -18,7 +18,7 @@ pub const MAX_REPORTED_KEY_BYTES: usize = 128;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BRANCH-SETTINGS-CLOSED-KIND-NAME
+/// // Covers: CR-09@v2, LC-13, BRANCH-SETTINGS-CLOSED-KIND-NAME
 /// // Contract: NonObjectJsonKind::ALL enumerates Null, Bool, Number, String, and Array in strictly ascending Ord order and name(self) maps each variant to its distinct canonical lowercase snake-case spelling.
 /// // Arrange: NonObjectJsonKind::ALL.
 /// // Act: check adjacent Ord comparisons and collect name(self) across NonObjectJsonKind::ALL.
@@ -49,12 +49,12 @@ pub enum NonObjectJsonKind {
     Array,
 }
 
-/// Closed classifier for pre-fold Stage-1 `Base` EVM chain-forms configuration refusals used in structured `tracing` events without depending on `Debug` or `Display` text (`CR-09`, `LC-13`).
+/// Closed classifier for pre-fold Stage-1 `Base` EVM chain-forms configuration refusals without depending on `Debug` or `Display` text (`CR-09@v2`, `LC-13`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BRANCH-SETTINGS-CLOSED-KIND-NAME
+/// // Covers: CR-09@v2, LC-13, BRANCH-SETTINGS-CLOSED-KIND-NAME
 /// // Contract: EvmChainFormsSettingsRefusalKind::ALL enumerates MemberMismatch, NonObjectDocument, and UnexpectedKeys in strictly ascending Ord order and name(self) maps each variant to its distinct canonical lowercase snake-case spelling.
 /// // Arrange: EvmChainFormsSettingsRefusalKind::ALL.
 /// // Act: check adjacent Ord comparisons and collect name(self) across EvmChainFormsSettingsRefusalKind::ALL.
@@ -96,7 +96,7 @@ pub struct EvmChainFormsSettingsConstructorParams {}
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BRANCH-EVM-SETTINGS-CONSTRUCT-AND-PROJECT
+/// // Covers: CR-09@v2, LC-13, BRANCH-EVM-SETTINGS-CONSTRUCT-AND-PROJECT
 /// // Contract: EvmChainFormsSettings::new constructs the unique Stage-1 Base EVM zero-setting inhabitant projecting ChainFormsIdentifier::Evm and ChainWordLayout::EvmWords256.
 /// // Arrange: fieldless EvmChainFormsSettingsConstructorParams {}.
 /// // Act: construct EvmChainFormsSettings::new and query member_identifier() and word_layout().
@@ -129,7 +129,7 @@ pub struct EvmChainFormsSettings {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BRANCH-EVM-SETTINGS-ERROR-CLASSIFY-AND-RENDER
+/// // Covers: CR-09@v2, LC-13, BRANCH-EVM-SETTINGS-ERROR-CLASSIFY-AND-RENDER
 /// // Contract: EvmChainFormsSettingsError::kind maps each variant to its EvmChainFormsSettingsRefusalKind, expected_member returns ChainFormsIdentifier::Evm, and Display renders secret-free typed spellings, total_key_count, and bounded reported_keys.
 /// // Arrange: one MemberMismatch, one NonObjectDocument, and one UnexpectedKeys refusal.
 /// // Act: call kind(), expected_member(), and to_string() on each variant.

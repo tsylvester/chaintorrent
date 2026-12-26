@@ -1,7 +1,6 @@
-//! Public Stage-1 `Base` EVM domain-separation and `EIP-712` framing constants, constructor parameter struct, and [`EvmChainFormsConcrete`] surface for [`super`] (`CR-09`, `LC-13`, `BS33`, `S32`, `X33`).
+//! Public Stage-1 `Base` EVM domain-separation and `EIP-712` framing constants, constructor parameter struct, and [`EvmChainFormsConcrete`] surface for [`super`] (`CR-09@v2`, `LC-13`, `BS33`, `S32`, `X33`).
 
 use canonical_codec::evm_abi::EvmAbiCodec;
-use chain_forms_port::declaration::ChainFormsIdentifier;
 use protocol_products::deployment_identity::{
     BYTES64_IDENTIFIER_BYTES, EVM_PRINCIPAL_ID_BYTES, EVM_UINT256_ENTITLEMENT_ID_BYTES,
 };
@@ -45,7 +44,7 @@ pub struct EvmChainFormsConcreteConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-CONCRETE-CONSTRUCT-AND-PROJECT
+/// // Covers: CR-09@v2, LC-13, BS33, S32, X33, BRANCH-CONCRETE-CONSTRUCT-AND-PROJECT
 /// // Contract: EvmChainFormsConcrete::new constructs a Send + Sync + 'static Stage-1 Base EVM concrete member projecting its admitted settings, static declaration, EVM_CHAIN_FORMS_MEMBER_DECLARATION, and ChainFormsIdentifier::Evm.
 /// // Arrange: admitted EvmChainFormsSettings inside EvmChainFormsConcreteConstructorParams.
 /// // Act: construct EvmChainFormsConcrete::new and query settings(), declaration(), port_declaration(), and member_identifier().
@@ -73,7 +72,7 @@ pub struct EvmChainFormsConcreteConstructorParams {
 /// ```
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BS33, X33, BRANCH-DERIVE-PRINCIPAL-EVM-BYTES20-SUCCESS, BRANCH-DERIVE-PRINCIPAL-RESUME-BY-KEY-REFUSED
+/// // Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-DERIVE-PRINCIPAL-EVM-BYTES20-SUCCESS@v2, BRANCH-DERIVE-PRINCIPAL-RESUME-BY-KEY-REFUSED@v2
 /// // Contract: EvmChainFormsConcrete implements IChainFormsPort::derive_principal deterministically over EvmBytes20/EvmWords256 and refuses ResumeByKey fail-closed with PreEffectFailure and KeyPayloadMismatch.
 /// // Arrange: EvmChainFormsConcrete behind Arc<dyn IChainFormsPort>, Stage-1 Base EVM DerivePrincipalParams, one Fresh(EvmAccount) payload, and one ResumeByKey payload.
 /// // Act: invoke derive_principal for both payloads through &dyn IChainFormsPort.
@@ -178,6 +177,3 @@ pub(super) struct EvmUnsignedTranscriptFrameOutput {
     pub(super) canonical_unsigned_transcript_bytes: Vec<u8>,
     pub(super) unsigned_txid: [u8; EIP712_HASH_BYTES],
 }
-
-pub(super) const CONCRETE_TELEMETRY_TARGET: &str = "concrete_chain_forms_evm::concrete";
-pub(super) const EVM_MEMBER_ID: ChainFormsIdentifier = ChainFormsIdentifier::Evm;

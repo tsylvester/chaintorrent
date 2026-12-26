@@ -66,7 +66,7 @@ fn assert_strictly_ascending_and_btreeset_roundtrip<T: Copy + Ord + std::fmt::De
     );
 }
 
-/// Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-09@v2, LC-13, BS33, S32, X33, BRANCH-CLOSED-SET-ORDER
 /// Contract: every closed enum ALL slice, EvmStagePlanCheck Ord ordering, and every EVM_ADMITTED_* and EVM_PQ_ROTATION_AUTHORITY_SCHEMES const table strictly ascends under Ord with zero duplicates and reproduces identically under reversed BTreeSet collection.
 /// Arrange: all four closed enum ALL arrays, three ordered EvmStagePlanCheck values (GraphDiscoveryOnly, Evm StagePlan, Pq StagePlan), and all ten static const tables.
 /// Act: check adjacent Ord comparisons and BTreeSet round-trips across every enum ALL array, EvmStagePlanCheck sequence, and const table, and compare upstream-complete tables against upstream ALL arrays.
@@ -217,7 +217,7 @@ fn closed_set_tables_and_enums_strictly_ascend_and_reproduce_in_btreeset() {
     );
 } // closed_set_tables_and_enums_strictly_ascend_and_reproduce_in_btreeset
 
-/// Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-CLOSED-ENUM-NAME-AND-PROJECTION, BRANCH-DELIVERY-FAMILY-SHARED-T3-CONJUNCTIVE, BRANCH-DELIVERY-FAMILY-SHARED-T3-STANDARD
+/// Covers: CR-09@v2, LC-13, BS33, S32, X33, BRANCH-CLOSED-ENUM-NAME-AND-PROJECTION, BRANCH-DELIVERY-FAMILY-SHARED-T3-CONJUNCTIVE, BRANCH-DELIVERY-FAMILY-SHARED-T3-STANDARD
 /// Contract: closed enums map exhaustively to distinct lowercase snake-case spellings, delivery and PoP families project bijectively onto Stage-1 Base EVM port descriptors, and carries_shared_t3_context_digest returns true solely for AlternativeDConjunctive.
 /// Arrange: ALL arrays of EvmDeliveryTranscriptFamily, EvmPopTranscriptFamily, EvmIntentSignerAuthorityClass, and EvmChainFormsDeclarationRefusalKind.
 /// Act: evaluate name(), to_port_descriptor(), and carries_shared_t3_context_digest() across every closed variant.
@@ -286,7 +286,7 @@ fn closed_enums_name_projections_and_shared_t3_digest_flags() {
     );
 } // closed_enums_name_projections_and_shared_t3_digest_flags
 
-/// Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-EVM-DECLARATION-CONSTRUCT-AND-PROJECT
+/// Covers: CR-09@v2, LC-13, BS33, S32, X33, BRANCH-EVM-DECLARATION-CONSTRUCT-AND-PROJECT
 /// Contract: EvmChainFormsDeclaration::new constructs the Stage-1 Base EVM member declaration from admitted EvmChainFormsSettings and projects every identity, addressing, intent, voucher, anchor, posture, and admitted-slice invariant; mock_resolve_evm_chain_forms_declaration conforms to ResolveEvmChainFormsDeclarationFn.
 /// Arrange: builder-produced EvmChainFormsSettings, EvmChainFormsDeclarationConstructorParams, and four-slot mock inputs.
 /// Act: construct EvmChainFormsDeclaration::new, invoke every static projection and slice accessor, validate port_declaration(), and invoke mock_resolve_evm_chain_forms_declaration via ResolveEvmChainFormsDeclarationFn.

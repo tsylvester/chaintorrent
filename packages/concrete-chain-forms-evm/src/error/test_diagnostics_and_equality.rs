@@ -39,7 +39,7 @@ use super::{
     build_evm_chain_forms_error_params, build_evm_chain_forms_error_parts,
 };
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-ERROR-SECRET-FREE-DEBUG-AND-DISPLAY
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-ERROR-SECRET-FREE-DEBUG-AND-DISPLAY
 /// Contract: Debug and Display on EvmChainFormsError emit canonical member, disposition, operation, stage_key, kind, detail, and form-descriptor-only single-use summaries while never exposing private secret or single-use payload bytes.
 /// Arrange: one PreEffectRecovered error carrying a secret-backed BoundaryWrapper ("TOP_SECRET_EVM_KEY") and a SignedIntent ("RAW_INTENT_PAYLOAD_MARKER") under a Bound stage key, plus one WithoutInputRecovery error under Absent stage key.
 /// Act: format both errors via Debug and Display.
@@ -114,7 +114,7 @@ fn error_debug_and_display_emit_canonical_metadata_without_raw_payload_bytes() {
     assert!(display_without.contains("word_alignment_violation"));
 } // error_debug_and_display_emit_canonical_metadata_without_raw_payload_bytes
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-ERROR-TRAIT-SOURCE-UPSTREAM
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-ERROR-TRAIT-SOURCE-UPSTREAM
 /// Contract: std::error::Error::source on EvmChainFormsError surfaces all five upstream error variants intact for downcasting.
 /// Arrange: five EvmChainFormsError instances wrapping Declaration, PortDeclaration, ReceiptAcceptance, SingleUseCustody, and SecretDigest errors.
 /// Act: call Error::source() and downcast_ref::<T>() on each error.
@@ -208,7 +208,7 @@ fn error_trait_source_surfaces_all_five_upstream_errors_intact() {
     assert_eq!(recovered_secret, Some(&expected_secret));
 } // error_trait_source_surfaces_all_five_upstream_errors_intact
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-ERROR-TRAIT-SOURCE-NONE
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-ERROR-TRAIT-SOURCE-NONE
 /// Contract: std::error::Error::source on EvmChainFormsError returns None for all eight member-local refusal variants.
 /// Arrange: eight EvmChainFormsError instances spanning every member-local EvmChainFormsErrorDetail variant.
 /// Act: evaluate Error::source().is_none() on all eight errors.
@@ -279,7 +279,7 @@ fn error_trait_source_is_none_for_all_eight_member_local_variants() {
     assert_eq!(sources_are_none, vec![true; 8]);
 } // error_trait_source_is_none_for_all_eight_member_local_variants
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-ERROR-TEST-EQ-MATCH
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-ERROR-TEST-EQ-MATCH
 /// Contract: test-configuration PartialEq and Eq return true for matching EvmChainFormsFailureClassification, EvmChainFormsErrorParams, EvmChainFormsErrorParts, and EvmChainFormsError across WithoutInputRecovery and PreEffectRecovered with constant-time equal single-use wrappers.
 /// Arrange: pairs of identical WithoutInputRecovery and PreEffectRecovered classifications, params, parts, and errors built through mock builders.
 /// Act: compare each matching pair with ==.
@@ -348,7 +348,7 @@ fn test_support_equality_matches_for_identical_classifications_params_parts_and_
     assert!(pre_errors_match);
 } // test_support_equality_matches_for_identical_classifications_params_parts_and_errors
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-ERROR-TEST-EQ-MISMATCH
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-ERROR-TEST-EQ-MISMATCH
 /// Contract: test-configuration PartialEq returns false when classification arm, disposition, context, detail, unconsumed_inputs length, or unconsumed_inputs payload bytes differ.
 /// Arrange: baseline WithoutInputRecovery and PreEffectRecovered values paired with single-field mutations across arm, disposition, context, detail, input length, and input byte content.
 /// Act: evaluate != across every mismatched pair on classification, params, parts, and EvmChainFormsError.

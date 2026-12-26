@@ -121,7 +121,7 @@ fn classification_pre_effect_recovered_projects_pre_effect_disposition_and_input
     }
 } // classification_pre_effect_recovered_projects_pre_effect_disposition_and_inputs
 
-/// Covers: CR-09, LC-13, BS33, BRANCH-ERROR-NEW-WITHOUT-INPUT-RECOVERY
+/// Covers: CR-09@v2, LC-13, BS33, BRANCH-ERROR-NEW-WITHOUT-INPUT-RECOVERY
 /// Contract: EvmChainFormsError::new under WithoutInputRecovery produces a pointer-sized (< 128 bytes), Send + Sync + 'static error holding context, disposition, detail, and zero unconsumed inputs.
 /// Arrange: EvmChainFormsErrorParams with Bound stage key and WithoutInputRecovery(SettledPostEffectFailure, PrincipalDerivation).
 /// Act: construct EvmChainFormsError::new and inspect size, thread safety, member_identifier, context, disposition, detail, and unconsumed inputs.
@@ -168,7 +168,7 @@ fn error_new_without_input_recovery_is_pointer_sized_thread_safe_and_empty_input
     assert!(error.unconsumed_single_use_inputs().is_empty());
 } // error_new_without_input_recovery_is_pointer_sized_thread_safe_and_empty_inputs
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-ERROR-NEW-PRE-EFFECT-RECOVERED
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-ERROR-NEW-PRE-EFFECT-RECOVERED
 /// Contract: EvmChainFormsError::new under PreEffectRecovered stays pointer-sized and owns all moved deployment-allocation, signed-intent, and claim-voucher single-use wrappers intact.
 /// Arrange: EvmChainFormsErrorParams with PreEffectRecovered(PreEffectFailure) carrying deployment-allocation, signed-intent, and claim-voucher inputs.
 /// Act: construct EvmChainFormsError::new and inspect size, disposition, context, detail, and borrowed unconsumed inputs.
@@ -241,7 +241,7 @@ fn error_new_pre_effect_recovered_preserves_all_three_single_use_wrappers() {
     );
 } // error_new_pre_effect_recovered_preserves_all_three_single_use_wrappers
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-ERROR-INSPECT-CONTEXT-DETAIL-AND-INPUTS
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-ERROR-INSPECT-CONTEXT-DETAIL-AND-INPUTS
 /// Contract: non-consuming inspection accessors on EvmChainFormsError project fixed Evm member identifier, kind, disposition, context, operation, stage_key, detail, input_slot, acceptance_slot, and unconsumed_single_use_inputs without consuming the error.
 /// Arrange: one ReceiptAcceptance error (acceptance_slot present, input_slot absent) with Bound stage key and one PrivateCodec PreEffectRecovered error (input_slot present, acceptance_slot absent) with one unconsumed wrapper.
 /// Act: call all ten non-consuming accessors on both errors.
@@ -369,7 +369,7 @@ fn error_non_consuming_accessors_project_context_slots_detail_and_inputs() {
     assert_eq!(codec_inputs, std::slice::from_ref(&expected_wrapper));
 } // error_non_consuming_accessors_project_context_slots_detail_and_inputs
 
-/// Covers: CR-09, BRANCH-ERROR-EXTRACT-UNCONSUMED-INPUTS-EMPTY
+/// Covers: CR-09@v2, BRANCH-ERROR-EXTRACT-UNCONSUMED-INPUTS-EMPTY
 /// Contract: EvmChainFormsError::into_unconsumed_single_use_inputs returns an empty Vec when classification is WithoutInputRecovery.
 /// Arrange: a default WithoutInputRecovery EvmChainFormsError.
 /// Act: consume the error via into_unconsumed_single_use_inputs().

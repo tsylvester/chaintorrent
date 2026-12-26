@@ -1,4 +1,4 @@
-//! Unit, property-based, and conformance tests for extra-key bounds, UTF-8 truncation, order independence, persisted regression replay, and seeded `proptest` coverage in [`super`] (`CR-09`, `LC-13`).
+//! Unit, property-based, and conformance tests for extra-key bounds, UTF-8 truncation, order independence, persisted regression replay, and seeded `proptest` coverage in [`super`] (`CR-09@v2`, `LC-13`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
@@ -8,11 +8,7 @@ use chain_forms_port::declaration::ChainFormsIdentifier;
 use proptest::test_runner::{
     Config, FileFailurePersistence, RngAlgorithm, TestCaseError, TestRng, TestRunner,
 };
-use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
 
-use super::test::{
-    SETTINGS_TELEMETRY_TARGET, assert_admit_span_captured, assert_no_telemetry_secret_leak,
-};
 use crate::settings::{
     EvmChainFormsSettingsConformanceCheck, EvmChainFormsSettingsConformanceDepsOverrides,
     EvmChainFormsSettingsConformanceError, EvmChainFormsSettingsConformanceParamsOverrides,
@@ -43,11 +39,11 @@ fn assert_no_secret_leak(case_label: &str, error: &EvmChainFormsSettingsError, s
     );
 }
 
-/// Covers: CR-09, LC-13, BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS
-/// Contract: admit_evm_chain_forms_settings refuses JSON objects with 1..=MAX_REPORTED_UNEXPECTED_KEYS keys each at most MAX_REPORTED_KEY_BYTES bytes, returning UnexpectedKeys with exact BTreeSet keys, exact NonZeroUsize count, truncated_key_names == false, emitting a DEBUG admit_evm_chain_forms_settings span and WARN UnexpectedKeys outcome event linked to that span, and retaining zero property values.
-/// Arrange: deps, params (Evm), table covering single key, empty key "", exact 128-byte key, and exact 16 keys carrying nested secret sentinel values, and bounded telemetry capture targeting "concrete_chain_forms_evm::settings".
-/// Act: arm telemetry capture and invoke admit_evm_chain_forms_settings on each object.
-/// Assert: each row returns Err(UnexpectedKeys { reported_keys, total_key_count, truncated_key_names: false }), kind == UnexpectedKeys, source is None, Display/Debug omit the secret sentinel, captured telemetry holds one DEBUG span admit_evm_chain_forms_settings (expected_member == "evm", routed_member == "evm", parent_span_id == None, enter_count == 1, exit_count == 1) and one WARN event on "concrete_chain_forms_evm::settings" (expected_member == "evm", refusal_kind == "unexpected_keys", total_key_count == total_key_count.get(), reported_key_count == reported_keys.len(), truncated_key_names == "false") linked to that span, and all captured span and event fields omit the secret sentinel.
+/// Covers: CR-09@v2, LC-13, BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS@v2
+/// Contract: admit_evm_chain_forms_settings refuses JSON objects with 1..=MAX_REPORTED_UNEXPECTED_KEYS keys each at most MAX_REPORTED_KEY_BYTES bytes, returning UnexpectedKeys with exact BTreeSet keys, exact NonZeroUsize count, truncated_key_names == false, and retaining zero property values.
+/// Arrange: deps, params (Evm), and table covering single key, empty key "", exact 128-byte key, and exact 16 keys carrying nested secret sentinel values.
+/// Act: invoke admit_evm_chain_forms_settings on each object.
+/// Assert: each row returns Err(UnexpectedKeys { reported_keys, total_key_count, truncated_key_names: false }), kind == UnexpectedKeys, source is None, and Display/Debug omit the secret sentinel.
 #[test]
 fn admit_settings_refuses_unbounded_extra_keys_without_truncation_or_value_leaks() {
     // Arrange
@@ -68,7 +64,7 @@ fn admit_settings_refuses_unbounded_extra_keys_without_truncation_or_value_leaks
 
     let cases = [
         (
-            "single_key_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS",
+            "single_key_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS@v2",
             BTreeMap::from([(
                 "rpc_url".to_owned(),
                 serde_json::Value::String(secret.to_owned()),
@@ -76,12 +72,12 @@ fn admit_settings_refuses_unbounded_extra_keys_without_truncation_or_value_leaks
             BTreeSet::from(["rpc_url".to_owned()]),
         ),
         (
-            "empty_key_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS",
+            "empty_key_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS@v2",
             BTreeMap::from([(String::new(), serde_json::json!({"k": secret}))]),
             BTreeSet::from([String::new()]),
         ),
         (
-            "exact_128_byte_key_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS",
+            "exact_128_byte_key_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS@v2",
             BTreeMap::from([(
                 exact_128_key.clone(),
                 serde_json::Value::String(secret.to_owned()),
@@ -89,7 +85,7 @@ fn admit_settings_refuses_unbounded_extra_keys_without_truncation_or_value_leaks
             BTreeSet::from([exact_128_key]),
         ),
         (
-            "exact_16_keys_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS",
+            "exact_16_keys_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS@v2",
             exact_16_keys,
             exact_16_expected,
         ),
@@ -98,20 +94,13 @@ fn admit_settings_refuses_unbounded_extra_keys_without_truncation_or_value_leaks
     // Act & Assert
     for (label, entries, expected_keys) in cases {
         let total_key_count = NonZeroUsize::new(entries.len()).unwrap();
-        let expected_reported_count = expected_keys.len().to_string();
-        let expected_total_count = total_key_count.get().to_string();
         let payload = invalidate_evm_chain_forms_settings_document(
             EvmChainFormsSettingsDocumentCorruptions {
                 replacement_value: None,
                 extra_entries: Some(entries),
             },
         );
-        let guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-            targets: Some(vec![SETTINGS_TELEMETRY_TARGET.to_owned()]),
-            max_records: Some(4),
-        }));
         let outcome = admit_evm_chain_forms_settings(&deps, params, payload);
-        let captured = guard.finish();
 
         assert_eq!(
             outcome,
@@ -130,63 +119,14 @@ fn admit_settings_refuses_unbounded_extra_keys_without_truncation_or_value_leaks
         );
         assert!(err.source().is_none(), "case `{label}`");
         assert_no_secret_leak(label, &err, secret);
-
-        let span_id =
-            assert_admit_span_captured(label, &captured, ChainFormsIdentifier::Evm.name());
-        assert_eq!(
-            captured.events.len(),
-            1,
-            "case `{label}` expected one outcome event"
-        );
-        let event = &captured.events[0];
-        assert_eq!(
-            event.target, SETTINGS_TELEMETRY_TARGET,
-            "case `{label}` event target"
-        );
-        assert_eq!(
-            event.level,
-            tracing::Level::WARN,
-            "case `{label}` event level"
-        );
-        assert_eq!(
-            event.parent_span_id,
-            Some(span_id),
-            "case `{label}` event parent_span_id"
-        );
-        assert_eq!(
-            event.field("expected_member"),
-            Some(ChainFormsIdentifier::Evm.name()),
-            "case `{label}` event expected_member"
-        );
-        assert_eq!(
-            event.field("refusal_kind"),
-            Some(EvmChainFormsSettingsRefusalKind::UnexpectedKeys.name()),
-            "case `{label}` event refusal_kind"
-        );
-        assert_eq!(
-            event.field("total_key_count"),
-            Some(expected_total_count.as_str()),
-            "case `{label}` event total_key_count"
-        );
-        assert_eq!(
-            event.field("reported_key_count"),
-            Some(expected_reported_count.as_str()),
-            "case `{label}` event reported_key_count"
-        );
-        assert_eq!(
-            event.field("truncated_key_names"),
-            Some("false"),
-            "case `{label}` event truncated_key_names"
-        );
-        assert_no_telemetry_secret_leak(label, &captured, secret);
     }
 } // admit_settings_refuses_unbounded_extra_keys_without_truncation_or_value_leaks
 
-/// Covers: CR-09, LC-13, BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED
-/// Contract: admit_evm_chain_forms_settings bounds reported_keys to at most MAX_REPORTED_UNEXPECTED_KEYS lexicographically smallest keys truncated on valid UTF-8 boundaries at MAX_REPORTED_KEY_BYTES, sets truncated_key_names iff any reported key was truncated, stays deterministic across insertion order, emits a DEBUG admit_evm_chain_forms_settings span and WARN UnexpectedKeys outcome event linked to that span, and never retains property values.
-/// Arrange: deps, params (Evm), table covering >16 short keys (forward and reverse insertion), overlong 2/3/4-byte UTF-8 keys straddling byte 128, >16 keys with an evicted overlong key (truncated_key_names == false), >16 keys with a retained overlong key (truncated_key_names == true), and exact-plus-overlong prefix collision in both insertion orders, and bounded telemetry capture targeting "concrete_chain_forms_evm::settings".
-/// Act: arm telemetry capture and invoke admit_evm_chain_forms_settings on each object.
-/// Assert: each row matches exact expected reported_keys, total_key_count, truncated_key_names, reported_keys.len() <= MAX_REPORTED_UNEXPECTED_KEYS, every reported key length <= MAX_REPORTED_KEY_BYTES, Display/Debug omit the secret sentinel, captured telemetry holds one DEBUG span admit_evm_chain_forms_settings (expected_member == "evm", routed_member == "evm", parent_span_id == None, enter_count == 1, exit_count == 1) and one WARN event on "concrete_chain_forms_evm::settings" (expected_member == "evm", refusal_kind == "unexpected_keys", total_key_count == expected_total, reported_key_count == expected_keys.len(), truncated_key_names == expected_truncated) linked to that span, and all captured span and event fields omit the secret sentinel.
+/// Covers: CR-09@v2, LC-13, BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED@v2
+/// Contract: admit_evm_chain_forms_settings bounds reported_keys to at most MAX_REPORTED_UNEXPECTED_KEYS lexicographically smallest keys truncated on valid UTF-8 boundaries at MAX_REPORTED_KEY_BYTES, sets truncated_key_names iff any reported key was truncated, stays deterministic across insertion order, and never retains property values.
+/// Arrange: deps, params (Evm), and table covering >16 short keys (forward and reverse insertion), overlong 2/3/4-byte UTF-8 keys straddling byte 128, >16 keys with an evicted overlong key (truncated_key_names == false), >16 keys with a retained overlong key (truncated_key_names == true), and exact-plus-overlong prefix collision in both insertion orders.
+/// Act: invoke admit_evm_chain_forms_settings on each object.
+/// Assert: each row matches exact expected reported_keys, total_key_count, truncated_key_names, reported_keys.len() <= MAX_REPORTED_UNEXPECTED_KEYS, every reported key length <= MAX_REPORTED_KEY_BYTES, and Display/Debug omit the secret sentinel.
 #[test]
 fn admit_settings_bounds_wide_objects_and_multibyte_keys_deterministically() {
     // Arrange
@@ -264,7 +204,7 @@ fn admit_settings_bounds_wide_objects_and_multibyte_keys_deterministically() {
     let max_plus_one = MAX_REPORTED_UNEXPECTED_KEYS.saturating_add(1);
     let cases = [
         (
-            "wide_forward_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED",
+            "wide_forward_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED@v2",
             invalidate_evm_chain_forms_settings_document(
                 EvmChainFormsSettingsDocumentCorruptions {
                     replacement_value: Some(serde_json::Value::Object(wide_forward)),
@@ -276,7 +216,7 @@ fn admit_settings_bounds_wide_objects_and_multibyte_keys_deterministically() {
             false,
         ),
         (
-            "wide_reverse_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED",
+            "wide_reverse_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED@v2",
             invalidate_evm_chain_forms_settings_document(
                 EvmChainFormsSettingsDocumentCorruptions {
                     replacement_value: Some(serde_json::Value::Object(wide_reverse)),
@@ -288,7 +228,7 @@ fn admit_settings_bounds_wide_objects_and_multibyte_keys_deterministically() {
             false,
         ),
         (
-            "evicted_overlong_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED",
+            "evicted_overlong_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED@v2",
             invalidate_evm_chain_forms_settings_document(
                 EvmChainFormsSettingsDocumentCorruptions {
                     replacement_value: None,
@@ -300,7 +240,7 @@ fn admit_settings_bounds_wide_objects_and_multibyte_keys_deterministically() {
             false,
         ),
         (
-            "retained_overlong_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED",
+            "retained_overlong_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED@v2",
             invalidate_evm_chain_forms_settings_document(
                 EvmChainFormsSettingsDocumentCorruptions {
                     replacement_value: None,
@@ -312,7 +252,7 @@ fn admit_settings_bounds_wide_objects_and_multibyte_keys_deterministically() {
             true,
         ),
         (
-            "multibyte_utf8_boundaries_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED",
+            "multibyte_utf8_boundaries_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED@v2",
             invalidate_evm_chain_forms_settings_document(
                 EvmChainFormsSettingsDocumentCorruptions {
                     replacement_value: None,
@@ -324,7 +264,7 @@ fn admit_settings_bounds_wide_objects_and_multibyte_keys_deterministically() {
             true,
         ),
         (
-            "prefix_collision_exact_first_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED",
+            "prefix_collision_exact_first_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED@v2",
             invalidate_evm_chain_forms_settings_document(
                 EvmChainFormsSettingsDocumentCorruptions {
                     replacement_value: Some(serde_json::Value::Object(collision_a)),
@@ -336,7 +276,7 @@ fn admit_settings_bounds_wide_objects_and_multibyte_keys_deterministically() {
             true,
         ),
         (
-            "prefix_collision_overlong_first_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED",
+            "prefix_collision_overlong_first_BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED@v2",
             invalidate_evm_chain_forms_settings_document(
                 EvmChainFormsSettingsDocumentCorruptions {
                     replacement_value: Some(serde_json::Value::Object(collision_b)),
@@ -352,16 +292,7 @@ fn admit_settings_bounds_wide_objects_and_multibyte_keys_deterministically() {
     // Act & Assert
     for (label, payload, expected_keys, expected_total, expected_truncated) in cases {
         let total_key_count = NonZeroUsize::new(expected_total).unwrap();
-        let expected_reported_count = expected_keys.len().to_string();
-        let expected_total_count = expected_total.to_string();
-        let expected_truncated_text = if expected_truncated { "true" } else { "false" };
-
-        let guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-            targets: Some(vec![SETTINGS_TELEMETRY_TARGET.to_owned()]),
-            max_records: Some(4),
-        }));
         let outcome = admit_evm_chain_forms_settings(&deps, params, payload);
-        let captured = guard.finish();
 
         assert_eq!(
             outcome,
@@ -382,59 +313,10 @@ fn admit_settings_bounds_wide_objects_and_multibyte_keys_deterministically() {
             );
         }
         assert_no_secret_leak(label, &err, secret);
-
-        let span_id =
-            assert_admit_span_captured(label, &captured, ChainFormsIdentifier::Evm.name());
-        assert_eq!(
-            captured.events.len(),
-            1,
-            "case `{label}` expected one outcome event"
-        );
-        let event = &captured.events[0];
-        assert_eq!(
-            event.target, SETTINGS_TELEMETRY_TARGET,
-            "case `{label}` event target"
-        );
-        assert_eq!(
-            event.level,
-            tracing::Level::WARN,
-            "case `{label}` event level"
-        );
-        assert_eq!(
-            event.parent_span_id,
-            Some(span_id),
-            "case `{label}` event parent_span_id"
-        );
-        assert_eq!(
-            event.field("expected_member"),
-            Some(ChainFormsIdentifier::Evm.name()),
-            "case `{label}` event expected_member"
-        );
-        assert_eq!(
-            event.field("refusal_kind"),
-            Some(EvmChainFormsSettingsRefusalKind::UnexpectedKeys.name()),
-            "case `{label}` event refusal_kind"
-        );
-        assert_eq!(
-            event.field("total_key_count"),
-            Some(expected_total_count.as_str()),
-            "case `{label}` event total_key_count"
-        );
-        assert_eq!(
-            event.field("reported_key_count"),
-            Some(expected_reported_count.as_str()),
-            "case `{label}` event reported_key_count"
-        );
-        assert_eq!(
-            event.field("truncated_key_names"),
-            Some(expected_truncated_text),
-            "case `{label}` event truncated_key_names"
-        );
-        assert_no_telemetry_secret_leak(label, &captured, secret);
     }
 } // admit_settings_bounds_wide_objects_and_multibyte_keys_deterministically
 
-/// Covers: CR-09, LC-13, BRANCH-ADMIT-SETTINGS-REFUSE-NON-EVM-MEMBER, BRANCH-ADMIT-SETTINGS-REFUSE-NON-OBJECT-DOCUMENT, BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS, BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED, BRANCH-ADMIT-SETTINGS-ACCEPT-EMPTY-OBJECT
+/// Covers: CR-09@v2, LC-13, BRANCH-ADMIT-SETTINGS-REFUSE-NON-EVM-MEMBER@v2, BRANCH-ADMIT-SETTINGS-REFUSE-NON-OBJECT-DOCUMENT@v2, BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS@v2, BRANCH-ADMIT-SETTINGS-REFUSE-EXTRA-KEYS-BOUNDED@v2, BRANCH-ADMIT-SETTINGS-ACCEPT-EMPTY-OBJECT@v2
 /// Contract: run_evm_chain_forms_settings_conformance replays persisted regressions ahead of deterministic seeded proptest samples across malformed_evm_chain_forms_settings_strategy, passes against admit_evm_chain_forms_settings, and refuses broken admission or invalid regression JSON.
 /// Arrange: conformance deps for real admit_evm_chain_forms_settings and mock_admit_evm_chain_forms_settings, default deterministic params and persisted regression payload, plus an invalid-JSON regression payload.
 /// Act: invoke run_evm_chain_forms_settings_conformance via RunEvmChainFormsSettingsConformanceFn and run shrinking proptest over malformed_evm_chain_forms_settings_strategy.

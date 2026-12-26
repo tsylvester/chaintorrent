@@ -101,7 +101,7 @@ fn intent_signer_authority_class_and_admission_across_all_actions_and_schemes() 
     assert_eq!(device_registry_admitted_count, 200);
 } // intent_signer_authority_class_and_admission_across_all_actions_and_schemes
 
-/// Covers: CR-09, BS33, S32, BRANCH-DELIVERY-TRANSCRIPT-PURPOSE-REFUSED, BRANCH-DELIVERY-TRANSCRIPT-CHAINED-SCHNORR, BRANCH-DELIVERY-TRANSCRIPT-UNCHAINED-LNP22, BRANCH-DELIVERY-TRANSCRIPT-ALTERNATIVE-D-CONJUNCTIVE
+/// Covers: CR-09@v2, BS33, S32, BRANCH-DELIVERY-TRANSCRIPT-PURPOSE-REFUSED, BRANCH-DELIVERY-TRANSCRIPT-CHAINED-SCHNORR, BRANCH-DELIVERY-TRANSCRIPT-UNCHAINED-LNP22, BRANCH-DELIVERY-TRANSCRIPT-ALTERNATIVE-D-CONJUNCTIVE
 /// Contract: resolve_delivery_transcript_family refuses disallowed (statement_form, purpose) combinations including Grant on Entitlement/AlternativeD forms and maps every admitted pair to ChainedSchnorr, UnchainedLnp22, or AlternativeDConjunctive.
 /// Arrange: admitted EvmChainFormsDeclaration and exhaustive Cartesian product of DeliveryStatementFormDescriptor::ALL (16) by DeliveryPurpose::ALL (4).
 /// Act: invoke resolve_delivery_transcript_family over all 64 pairs via build_evm_delivery_transcript_resolve_params.
@@ -199,7 +199,7 @@ fn resolve_delivery_transcript_family_across_all_statement_forms_and_purposes() 
     );
 } // resolve_delivery_transcript_family_across_all_statement_forms_and_purposes
 
-/// Covers: CR-09, BS33, S32, BRANCH-POP-TRANSCRIPT-PAIRWISE-REFUSED, BRANCH-POP-TRANSCRIPT-CLASSICAL-SCHNORR, BRANCH-POP-TRANSCRIPT-MLWE-T1-SHORT-KEY, BRANCH-POP-TRANSCRIPT-ALTERNATIVE-D-DUAL
+/// Covers: CR-09@v2, BS33, S32, BRANCH-POP-TRANSCRIPT-PAIRWISE-REFUSED, BRANCH-POP-TRANSCRIPT-CLASSICAL-SCHNORR, BRANCH-POP-TRANSCRIPT-MLWE-T1-SHORT-KEY, BRANCH-POP-TRANSCRIPT-ALTERNATIVE-D-DUAL
 /// Contract: resolve_pop_transcript_family refuses both off-chain Q17g pairwise PoP forms with PairwisePopDisallowedOnChain and maps Schnorr*, Mlwe*T1ShortKeyPop, and AlternativeDDualPop to ClassicalSchnorr, MlweT1ShortKey, and AlternativeDDual.
 /// Arrange: admitted EvmChainFormsDeclaration and all 7 PopStatementFormDescriptor::ALL variants.
 /// Act: invoke resolve_pop_transcript_family across every PopStatementFormDescriptor via build_evm_pop_transcript_resolve_params.
@@ -245,7 +245,7 @@ fn resolve_pop_transcript_family_across_all_pop_forms() {
     }
 } // resolve_pop_transcript_family_across_all_pop_forms
 
-/// Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-EVM-DECLARATION-ERROR-CLASSIFY-AND-RENDER, BRANCH-EVM-DECLARATION-ERROR-SOURCE-NONE, BRANCH-EVM-DECLARATION-ERROR-SOURCE-PORT
+/// Covers: CR-09@v2, LC-13, BS33, S32, X33, BRANCH-EVM-DECLARATION-ERROR-CLASSIFY-AND-RENDER, BRANCH-EVM-DECLARATION-ERROR-SOURCE-NONE, BRANCH-EVM-DECLARATION-ERROR-SOURCE-PORT
 /// Contract: EvmChainFormsDeclarationError is Send + Sync + 'static, maps every variant to its matching EvmChainFormsDeclarationRefusalKind, always reports Evm as expected_member, formats secret-free canonical name() spellings via Display, returns None from Error::source on all 5 local variants, and returns Some(&ChainFormsDeclarationError) on PortDeclaration.
 /// Arrange: all 6 variants of EvmChainFormsDeclarationError alongside their expected refusal kinds and diagnostic fragments.
 /// Act: evaluate kind(), expected_member(), source(), and to_string() on each variant.

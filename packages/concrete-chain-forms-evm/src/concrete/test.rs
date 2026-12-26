@@ -81,7 +81,7 @@ fn sample_strategy_value<S: proptest::strategy::Strategy>(
         .map_err(|reason| format!("proptest strategy failed: {reason}").into())
 }
 
-/// Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-CONCRETE-CONSTRUCT-AND-PROJECT
+/// Covers: CR-09@v2, LC-13, BS33, S32, X33, BRANCH-CONCRETE-CONSTRUCT-AND-PROJECT
 /// Contract: EvmChainFormsConcrete::new constructs a Send + Sync + 'static member projecting admitted settings, static Stage-1 Base EVM declaration, EVM_CHAIN_FORMS_MEMBER_DECLARATION, and ChainFormsIdentifier::Evm, while pinning all domain-separation and EIP-712 constants.
 /// Arrange: admitted EvmChainFormsSettings and EvmChainFormsConcreteConstructorParams via test-support builders.
 /// Act: construct EvmChainFormsConcrete::new and build_evm_chain_forms_concrete, query all projections, and verify Send + Sync + 'static.
@@ -131,7 +131,7 @@ fn concrete_construct_and_project_invariants_hold() {
     );
 } // concrete_construct_and_project_invariants_hold
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-DERIVE-PRINCIPAL-RESUME-BY-KEY-REFUSED
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-DERIVE-PRINCIPAL-RESUME-BY-KEY-REFUSED@v2
 /// Contract: IChainFormsPort::derive_principal refuses ResumeByKey fail-closed with PreEffectFailure, Selected(Evm), Bound(stage_key), KeyPayloadMismatch, and zero unconsumed inputs.
 /// Arrange: EvmChainFormsConcrete behind Arc<dyn IChainFormsPort>, Stage-1 Base EVM DerivePrincipalParams, and a ResumeByKey payload carrying a bound StageIdempotencyKey.
 /// Act: invoke derive_principal on the dynamic trait object.
@@ -168,7 +168,7 @@ fn derive_principal_refuses_resume_by_key_fail_closed() {
     assert_eq!(outcome, Err(expected_err));
 } // derive_principal_refuses_resume_by_key_fail_closed
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-DERIVE-PRINCIPAL-SLOT-OR-ACCEPTANCE-REFUSED
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-DERIVE-PRINCIPAL-SLOT-OR-ACCEPTANCE-REFUSED@v2
 /// Contract: IChainFormsPort::derive_principal refuses PqNativePrincipal inputs, non-EvmBytes20 expectations, mismatched pre-decode descriptors, and accept_chain_forms refusals with ValueRefusal and recoverable EvmChainFormsError member source.
 /// Arrange: six pre-decode refusal cases spanning PqNativePrincipal arm, PqBytes64Native expected_identity_form, mismatched handshake descriptor, non-on-chain DID anchor, Pq plan_params acceptance refusal, and PqBytes64Native input_forms.
 /// Act: invoke derive_principal for each case.
@@ -340,7 +340,7 @@ fn derive_principal_refuses_slot_mismatches_and_acceptance_conflicts() {
     }
 } // derive_principal_refuses_slot_mismatches_and_acceptance_conflicts
 
-/// Covers: CR-09, LC-13, X33, BRANCH-DERIVE-PRINCIPAL-DECODE-OR-SUITE-REFUSED
+/// Covers: CR-09@v2, LC-13, X33, BRANCH-DERIVE-PRINCIPAL-DECODE-OR-SUITE-REFUSED@v2
 /// Contract: IChainFormsPort::derive_principal refuses malformed compatibility, handshake, PQ-anchor, or DID-anchor receipts and non-Evm suite chain_forms with ValueRefusal and downcastable EvmChainFormsError.
 /// Arrange: five post-acceptance refusal cases covering ChainPq suite chain_forms and one malformed receipt for each of the four boundary products.
 /// Act: invoke derive_principal on each case.
@@ -477,7 +477,7 @@ fn derive_principal_refuses_malformed_receipts_and_cross_chain_suite()
     Ok(())
 } // derive_principal_refuses_malformed_receipts_and_cross_chain_suite
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-DERIVE-PRINCIPAL-EVM-BYTES20-SUCCESS
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-DERIVE-PRINCIPAL-EVM-BYTES20-SUCCESS@v2
 /// Contract: IChainFormsPort::derive_principal deterministically derives a non-zero 20-byte EvmBytes20 PrincipalId from the canonical EVM ABI preimage under EVM_PRINCIPAL_DERIVATION_DOMAIN_TAG and changes output when any bound anchor mutates.
 /// Arrange: baseline EvmPrincipalBindingInput and a mutated binding with a distinct InitialMlDsa87Anchor commitment.
 /// Act: derive twice on the baseline binding and once on the mutated binding.

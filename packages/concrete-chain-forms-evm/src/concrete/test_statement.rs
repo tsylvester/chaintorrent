@@ -443,7 +443,7 @@ pub(super) fn build_aligned_pop_case(
     Ok((params, input))
 }
 
-/// Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-ENCODE-STATEMENT-RESUME-BY-KEY-REFUSED
+/// Covers: CR-09@v2, LC-13, BS33, S32, X33, BRANCH-ENCODE-STATEMENT-RESUME-BY-KEY-REFUSED@v2
 /// Contract: IChainFormsPort::encode_statement_transcript refuses ResumeByKey fail-closed with PreEffectFailure, Selected(Evm), Bound(stage_key), and KeyPayloadMismatch.
 /// Arrange: EvmChainFormsConcrete, default EncodeStatementTranscriptParams, and a ResumeByKey payload.
 /// Act: invoke encode_statement_transcript.
@@ -483,7 +483,7 @@ fn encode_statement_refuses_resume_by_key_fail_closed() {
     assert_eq!(outcome, Err(expected_err));
 } // encode_statement_refuses_resume_by_key_fail_closed
 
-/// Covers: CR-09, LC-13, BS33, S32, X33, BRANCH-ENCODE-STATEMENT-DELIVERY-CHAINED-SCHNORR-SUCCESS, BRANCH-ENCODE-STATEMENT-DELIVERY-UNCHAINED-LNP22-SUCCESS, BRANCH-ENCODE-STATEMENT-DELIVERY-ALTERNATIVE-D-CONJUNCTIVE-SUCCESS
+/// Covers: CR-09@v2, LC-13, BS33, S32, X33, BRANCH-ENCODE-STATEMENT-DELIVERY-CHAINED-SCHNORR-SUCCESS@v2, BRANCH-ENCODE-STATEMENT-DELIVERY-UNCHAINED-LNP22-SUCCESS@v2, BRANCH-ENCODE-STATEMENT-DELIVERY-ALTERNATIVE-D-CONJUNCTIVE-SUCCESS@v2
 /// Contract: IChainFormsPort::encode_statement_transcript encodes 32-byte-word-aligned EVM ABI transcripts across ChainedSchnorr (including PlaintextPublic decoupling over Blake3Bao1k compat suites), UnchainedLnp22 (Cat5 and Cat3), and AlternativeDConjunctive (preserving shared_t3_context_digest per S32) with verified decode_receipt round-trips.
 /// Arrange: aligned delivery cases for ChainedSchnorrBls12_381AssetTransfer, UnchainedLnp22Cat5RegimeBAsset, UnchainedLnp22Cat3RegimeAAsset, and AlternativeDConjunctiveRegimeBTransfer.
 /// Act: invoke encode_statement_transcript and decode_receipt on each emitted ChainStatementTranscriptProduct.

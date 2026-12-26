@@ -18,7 +18,7 @@ use super::{
     EvmIntentFieldDefect,
 };
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-DETAIL-KIND-AND-SLOT-PROJECTION
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-DETAIL-KIND-AND-SLOT-PROJECTION
 /// Contract: all thirteen EvmChainFormsErrorDetail variants project exact EvmChainFormsErrorKind (mapping both DeliveryTranscript and PopTranscript to StatementTranscriptViolation), Option<ChainFormsInputSlot>, and Option<ChainFormsAcceptanceSlot>.
 /// Arrange: all thirteen canonical EvmChainFormsErrorDetail variants.
 /// Act: query kind(), input_slot(), and acceptance_slot() on every variant.
@@ -174,7 +174,7 @@ fn error_detail_projects_kind_input_slot_and_acceptance_slot_across_all_variants
     );
 } // error_detail_projects_kind_input_slot_and_acceptance_slot_across_all_variants
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-DETAIL-UPSTREAM-SOURCE-PRESENT
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-DETAIL-UPSTREAM-SOURCE-PRESENT
 /// Contract: EvmChainFormsErrorDetail::upstream_source surfaces all five upstream error types intact for exact reference downcasting.
 /// Arrange: all five upstream-wrapping EvmChainFormsErrorDetail variants with distinct expected upstream errors.
 /// Act: call upstream_source() and downcast_ref::<T>() on each of the five variants.
@@ -238,7 +238,7 @@ fn error_detail_upstream_source_surfaces_all_five_upstream_errors_intact() {
     assert_eq!(recovered_secret, Some(&expected_secret));
 } // error_detail_upstream_source_surfaces_all_five_upstream_errors_intact
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-DETAIL-UPSTREAM-SOURCE-NONE
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-DETAIL-UPSTREAM-SOURCE-NONE
 /// Contract: EvmChainFormsErrorDetail::upstream_source returns None on all eight member-local EVM refusal variants.
 /// Arrange: all eight member-local EvmChainFormsErrorDetail variants.
 /// Act: evaluate upstream_source().is_none() across all eight variants.
@@ -300,7 +300,7 @@ fn error_detail_upstream_source_is_none_for_all_eight_member_local_variants() {
     assert_eq!(sources_are_none, vec![true; 8]);
 } // error_detail_upstream_source_is_none_for_all_eight_member_local_variants
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-DETAIL-SECRET-FREE-DISPLAY
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-DETAIL-SECRET-FREE-DISPLAY
 /// Contract: Display across all thirteen EvmChainFormsErrorDetail variants renders secret-free diagnostic text carrying canonical closed enum name() spellings, scalar bounds, and upstream Display text.
 /// Arrange: all thirteen EvmChainFormsErrorDetail variants.
 /// Act: format every variant via Display::fmt (to_string).

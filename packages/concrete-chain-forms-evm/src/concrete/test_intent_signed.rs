@@ -55,7 +55,7 @@ use crate::error::{EvmChainFormsErrorDetail, EvmIntentFieldDefect};
 use super::test_intents::{assert_evm_value_refusal, evm_principal, valid_allocation_wrapper};
 use super::{EvmChainFormsConcreteConstructorParamsOverrides, build_evm_chain_forms_concrete};
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-ENCODE-UNSIGNED-INTENT-EIP712-SUCCESS, BRANCH-ASSEMBLE-SIGNED-INTENT-EVM-EIP712-SUCCESS, BRANCH-EXTRACT-SIGNED-INTENT-EVM-EIP712-SUCCESS
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-ENCODE-UNSIGNED-INTENT-EIP712-SUCCESS@v2, BRANCH-ASSEMBLE-SIGNED-INTENT-EVM-EIP712-SUCCESS@v2, BRANCH-EXTRACT-SIGNED-INTENT-EVM-EIP712-SUCCESS@v2
 /// Contract: encode_unsigned_intent_transcript, assemble_signed_intent, and extract_signed_intent_transcript round-trip bit-for-bit identical ChainIntentTranscriptProduct, canonical_unsigned_transcript_bytes (480..=1_573_312 B, 32-byte aligned), and signature-byte-independent unsigned_txid across re-signing with distinct signature bytes and return all single-use inputs unconsumed.
 /// Arrange: valid RegisterDeployment unsigned intent with a 65-byte single-use allocation wrapper, two distinct Secp256k1 signatures, and a RotatePqKeyCommitment intent signed by a RotationGuardedMlDsa87 anchor.
 /// Act: encode unsigned intent, assemble two signed intents with distinct signatures, extract unsigned transcripts from both signed intents, and assemble a RotationGuardedMlDsa87 rotation intent.
@@ -356,7 +356,7 @@ fn intent_lifecycle_roundtrips_with_x33_txid_invariance_and_rotation_authority()
     Ok(())
 } // intent_lifecycle_roundtrips_with_x33_txid_invariance_and_rotation_authority
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-ASSEMBLE-SIGNED-INTENT-SLOT-OR-ACCEPTANCE-REFUSED, BRANCH-ASSEMBLE-SIGNED-INTENT-DECODE-AUTHORITY-OR-SIGNATURE-REFUSED, BRANCH-EXTRACT-SIGNED-INTENT-SLOT-OR-ACCEPTANCE-REFUSED, BRANCH-EXTRACT-SIGNED-INTENT-DECODE-OR-AUTHORITY-REFUSED
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-ASSEMBLE-SIGNED-INTENT-SLOT-OR-ACCEPTANCE-REFUSED@v2, BRANCH-ASSEMBLE-SIGNED-INTENT-DECODE-AUTHORITY-OR-SIGNATURE-REFUSED@v2, BRANCH-EXTRACT-SIGNED-INTENT-SLOT-OR-ACCEPTANCE-REFUSED@v2, BRANCH-EXTRACT-SIGNED-INTENT-DECODE-OR-AUTHORITY-REFUSED@v2
 /// Contract: assemble_signed_intent refuses non-MlDsa87 RotatePqKeyCommitment, all-zero signatures, and out-of-bounds signature lengths; extract_signed_intent_transcript refuses wrong descriptors and unauthorized Secp256k1 RotatePqKeyCommitment while recovering SignedIntentProduct intact by move.
 /// Arrange: refusal fixtures for assemble_signed_intent (Secp256k1 rotation, all-zero signature, out-of-bounds signature length) and extract_signed_intent_transcript (PqNativeMlDsa87 descriptor mismatch, Secp256k1-signed RotatePqKeyCommitment EvmEip712 intent).
 /// Act: invoke assemble_signed_intent and extract_signed_intent_transcript across every refusal case.

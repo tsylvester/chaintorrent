@@ -1,6 +1,4 @@
-//! `IChainFormsPort::derive_principal` implementation for [`EvmChainFormsConcrete`] (`CR-09`, `LC-13`, `BS33`, `X33`).
-
-use std::time::Instant;
+//! `IChainFormsPort::derive_principal` implementation for [`EvmChainFormsConcrete`] (`CR-09@v2`, `LC-13`, `BS33`, `X33`).
 
 use canonical_codec::field_frame::{ByteLengthBounds, FieldDescriptor, FieldValue};
 use chain_forms_port::acceptance::{
@@ -36,7 +34,7 @@ use super::interface::{
 };
 use super::support::{
     acceptance_slot_for_refusal, build_member_value_refusal_error, build_resume_by_key_error,
-    emit_success_event, encode_evm_abi_frame, enter_operation_span, keccak256_bytes32,
+    encode_evm_abi_frame, keccak256_bytes32,
 };
 
 const PRINCIPAL_PREIMAGE_MAX_ABI_BYTES: usize = 512;
@@ -60,27 +58,15 @@ impl EvmChainFormsConcrete {
     ) -> DerivePrincipalReturn {
         let operation = ChainFormsOperationKind::DerivePrincipal;
         let stage_key = payload.idempotency_key;
-        let span = enter_operation_span(operation, stage_key);
-        let _entered = span.enter();
-        let started_at = Instant::now();
 
         let DerivePrincipalInvocationEnvelope::Fresh(input) = payload.envelope else {
-            return Err(build_resume_by_key_error(started_at, operation, stage_key));
+            return Err(build_resume_by_key_error(operation, stage_key));
         };
 
-        match self.derive_principal_fresh(params, input) {
-            Ok(output) => {
-                emit_success_event(started_at, operation, output.identity_form.name());
-                Ok(output)
-            }
-            Err(detail) => Err(build_member_value_refusal_error(
-                started_at,
-                operation,
-                stage_key,
-                detail,
-                Vec::new(),
-            )),
-        }
+        self.derive_principal_fresh(params, input)
+            .map_err(|detail| {
+                build_member_value_refusal_error(operation, stage_key, detail, Vec::new())
+            })
     }
 
     fn derive_principal_fresh(

@@ -21,7 +21,7 @@ use super::{
     build_evm_chain_forms_error_context,
 };
 
-/// Covers: CR-09, LC-13, BS33, BRANCH-ERROR-INTO-FAMILY-WITHOUT-INPUT-RECOVERY
+/// Covers: CR-09@v2, LC-13, BS33, BRANCH-ERROR-INTO-FAMILY-WITHOUT-INPUT-RECOVERY
 /// Contract: EvmChainFormsError::into_family_error and ChainFormsError::from convert WithoutInputRecovery into ChainFormsError with Selected(Evm), zero unconsumed inputs, and intact downcast_member_source::<EvmChainFormsError>() recovery.
 /// Arrange: two identical WithoutInputRecovery(AmbiguousInFlightFailure) EvmChainFormsError instances with a Bound stage key and the expected outer ChainFormsError and expected member error.
 /// Act: convert one via into_family_error() and the second via ChainFormsError::from(), downcast_member_source::<EvmChainFormsError>(), and extract unconsumed inputs.
@@ -99,7 +99,7 @@ fn error_into_family_without_input_recovery_preserves_context_and_member_downcas
     assert!(via_from.into_unconsumed_single_use_inputs().is_empty());
 } // error_into_family_without_input_recovery_preserves_context_and_member_downcast
 
-/// Covers: CR-09, LC-13, BS33, X33, BRANCH-ERROR-INTO-FAMILY-PRE-EFFECT-RECOVERED
+/// Covers: CR-09@v2, LC-13, BS33, X33, BRANCH-ERROR-INTO-FAMILY-PRE-EFFECT-RECOVERED
 /// Contract: EvmChainFormsError::into_family_error and ChainFormsError::from move unconsumed single-use inputs onto ChainFormsError while retaining intact downcast_member_source::<EvmChainFormsError>() holding WithoutInputRecovery over disposition, context, and detail.
 /// Arrange: two identical PreEffectRecovered(ValueRefusal) EvmChainFormsError instances carrying public boundary and signed-intent inputs, plus expected outer ChainFormsError and expected inner member error without duplicated wrappers.
 /// Act: convert via into_family_error() and ChainFormsError::from(), downcast_member_source::<EvmChainFormsError>(), and extract unconsumed inputs by move.

@@ -1,6 +1,4 @@
-//! `IChainFormsPort::encode_unsigned_intent_transcript` implementation for [`EvmChainFormsConcrete`] (`CR-09`, `LC-13`, `BS33`, `X33`).
-
-use std::time::Instant;
+//! `IChainFormsPort::encode_unsigned_intent_transcript` implementation for [`EvmChainFormsConcrete`] (`CR-09@v2`, `LC-13`, `BS33`, `X33`).
 
 use chain_forms_port::acceptance::{
     ChainFormsAcceptanceDeps, ChainFormsAcceptanceParams, ChainFormsAcceptancePayload,
@@ -42,8 +40,8 @@ use super::interface::{
 };
 use super::support::{
     acceptance_slot_for_refusal, build_member_value_refusal_error, build_resume_by_key_error,
-    compute_eip712_signing_digest, decode_evm_principal_bytes, emit_success_event,
-    encode_unsigned_intent_transcript_frame, enter_operation_span, extract_intent_single_use,
+    compute_eip712_signing_digest, decode_evm_principal_bytes,
+    encode_unsigned_intent_transcript_frame, extract_intent_single_use,
 };
 
 impl EvmChainFormsConcrete {
@@ -54,33 +52,22 @@ impl EvmChainFormsConcrete {
     ) -> EncodeUnsignedIntentTranscriptReturn {
         let operation = ChainFormsOperationKind::EncodeUnsignedIntentTranscript;
         let stage_key = payload.idempotency_key;
-        let span = enter_operation_span(operation, stage_key);
-        let _entered = span.enter();
-        let started_at = Instant::now();
 
         let EncodeUnsignedIntentTranscriptInvocationEnvelope::Fresh(boxed_input) = payload.envelope
         else {
-            return Err(build_resume_by_key_error(started_at, operation, stage_key));
+            return Err(build_resume_by_key_error(operation, stage_key));
         };
         let input = *boxed_input;
 
         match self.encode_unsigned_intent_borrow_and_build(params, &input) {
-            Ok(intent_transcript) => {
-                emit_success_event(
-                    started_at,
-                    operation,
-                    ChainIntentTranscriptFormDescriptor::EvmEip712.name(),
-                );
-                Ok(EncodeUnsignedIntentTranscriptOutput {
-                    intent_transcript_form: ChainIntentTranscriptFormDescriptor::EvmEip712,
-                    word_layout: ChainWordLayout::EvmWords256,
-                    caip2_namespace: Caip2ChainNamespace::Eip155,
-                    intent_transcript,
-                    returned_single_use_attachments: input.single_use_attachments,
-                })
-            }
+            Ok(intent_transcript) => Ok(EncodeUnsignedIntentTranscriptOutput {
+                intent_transcript_form: ChainIntentTranscriptFormDescriptor::EvmEip712,
+                word_layout: ChainWordLayout::EvmWords256,
+                caip2_namespace: Caip2ChainNamespace::Eip155,
+                intent_transcript,
+                returned_single_use_attachments: input.single_use_attachments,
+            }),
             Err(detail) => Err(build_member_value_refusal_error(
-                started_at,
                 operation,
                 stage_key,
                 detail,
