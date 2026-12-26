@@ -31,7 +31,7 @@ use super::{
     build_aes_256_gcm_at_rest_error_split,
 };
 
-/// Covers: CR-07, IW-05, BRANCH-ERROR-RECOVER-PRESENT
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-RECOVER-PRESENT
 /// Contract: when recoverable_input is present, into_unconsumed_input extracts Some(recoverable) by move, and split_unconsumed_input extracts Some(recoverable) while returning the stripped error with operation, disposition, and cause (including inner ClockError) intact.
 /// Arrange: two pre-effect errors carrying distinct secret payloads, one with an inner ClockError for split_unconsumed_input and one for into_unconsumed_input.
 /// Act: call split_unconsumed_input on the ClockError error and into_unconsumed_input on the second error.
@@ -146,7 +146,7 @@ fn into_unconsumed_input_and_split_unconsumed_input_extract_present_wrappers_int
     assert_eq!(actual_into, Some(expected_into));
 } // into_unconsumed_input_and_split_unconsumed_input_extract_present_wrappers_intact
 
-/// Covers: CR-07, IW-05, BRANCH-ERROR-RECOVER-ABSENT
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-RECOVER-ABSENT
 /// Contract: when recoverable_input is absent (pre-effect None or post-effect), into_unconsumed_input returns None and split_unconsumed_input returns unconsumed_input: None while preserving the error unchanged.
 /// Arrange: pre-effect None errors and SettledPostEffect errors.
 /// Act: invoke into_unconsumed_input and split_unconsumed_input on both pre-effect None and post-effect errors.
@@ -215,7 +215,7 @@ fn into_unconsumed_input_and_split_unconsumed_input_preserve_error_when_absent()
     assert_eq!(post_split, expected_post_split);
 } // into_unconsumed_input_and_split_unconsumed_input_preserve_error_when_absent
 
-/// Covers: CR-07, IW-05, BRANCH-ERROR-INTO-FAMILY-PRE-EFFECT
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-INTO-FAMILY-PRE-EFFECT
 /// Contract: into_family_error on a pre-effect Aes256GcmAtRestError moves any held AtRestRecoverableInput onto AtRestCipherError and boxes the stripped Aes256GcmAtRestError under AtRestCipherIdentifier::Aes256Gcm so callers recover both wrappers by move and the downcast adapter error + nested EntropyError member source by reference.
 /// Arrange: one pre-effect error with Some(single-use recoverable_input) and inner EntropyError (carrying SyntheticEntropyMemberFault), and one pre-effect ValueRefusal error with recoverable_input: None.
 /// Act: convert both via into_family_error(), split the first family error, and downcast both family errors to Aes256GcmAtRestError.
@@ -340,7 +340,7 @@ fn into_family_error_pre_effect_moves_recoverable_input_and_preserves_nested_dow
     );
 } // into_family_error_pre_effect_moves_recoverable_input_and_preserves_nested_downcast_chain
 
-/// Covers: CR-07, IW-05, BRANCH-ERROR-INTO-FAMILY-POST-EFFECT
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-INTO-FAMILY-POST-EFFECT
 /// Contract: into_family_error on a post-effect or ambiguous Aes256GcmAtRestError boxes self unchanged under AtRestCipherIdentifier::Aes256Gcm with zero recoverable input and intact downcast recovery.
 /// Arrange: one SettledPostEffect error and one AmbiguousInFlight error carrying an inner ClockError.
 /// Act: convert both errors via into_family_error() and downcast both family errors to Aes256GcmAtRestError.

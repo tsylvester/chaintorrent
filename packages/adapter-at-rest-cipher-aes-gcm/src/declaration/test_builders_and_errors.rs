@@ -34,7 +34,7 @@ use super::{
 
 fn assert_error_is_send_sync_static<E: Error + Send + Sync + 'static>() {}
 
-/// Covers: CR-07, IW-05, BRANCH-DECLARATION-ACCESSOR-PROJECTIONS
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-DECLARATION-ACCESSOR-PROJECTIONS
 /// Contract: all test-support builders produce valid defaults and apply explicit overrides, and mock_declare_aes_256_gcm_at_rest_cipher satisfies DeclareAes256GcmAtRestCipherFn.
 /// Arrange: default and overridden inputs for every owned builder plus DeclareAes256GcmAtRestCipherFn function pointer bound to mock_declare_aes_256_gcm_at_rest_cipher.
 /// Act: invoke every builder with defaults and explicit overrides and call the function mock through the fn pointer.
@@ -140,7 +140,7 @@ fn builders_and_function_mock_produce_valid_defaults_and_honor_overrides() {
     );
 } // builders_and_function_mock_produce_valid_defaults_and_honor_overrides
 
-/// Covers: CR-07, IW-05, BRANCH-DECLARATION-ERROR-DISPLAY-AND-SOURCE
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-DECLARATION-ERROR-DISPLAY-AND-SOURCE
 /// Contract: Aes256GcmAtRestDeclarationError is Send + Sync + 'static, renders secret-free closed identifier spellings and numeric bounds across all 10 variants via Display, returns Some(source) on PortDeclaration/InnerEntropyDeclaration/InnerClockDeclaration, and returns None on all 7 local variants.
 /// Arrange: all 10 variants of Aes256GcmAtRestDeclarationError carrying concrete upstream causes and closed identifier/bound values.
 /// Act: verify Send+Sync+'static, format each variant via Display, and inspect std::error::Error::source on every variant.

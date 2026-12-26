@@ -367,7 +367,7 @@ pub(super) fn derive_accepted_plaintext_target_kinds(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-DECLARE-HOLDER-MANAGED-SLOT-SCOPE
+/// // Covers: CR-07@v3, IW-05@v3, BRANCH-DECLARE-HOLDER-MANAGED-SLOT-SCOPE
 /// // Contract: declare_aes_256_gcm_at_rest_cipher binds HolderKeyring Root settings to a non-MemoryOnly AtRestCipherDeclaration with {12, 32, 64} Os entropy and MonotonicReadOnly OsClock selections.
 /// // Arrange: admitted HolderKeyring Root settings with max_plaintext_bytes = 2_048.
 /// // Act: call declare_aes_256_gcm_at_rest_cipher with fieldless deps, params, and payload.

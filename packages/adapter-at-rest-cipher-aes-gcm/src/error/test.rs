@@ -192,7 +192,7 @@ pub(super) fn build_all_nineteen_causes()
     ]
 }
 
-/// Covers: CR-07, IW-05, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: Aes256GcmAtRestErrorKind::ALL lists all 19 variants in strictly ascending Ord order and collecting reversed ALL into a BTreeSet reproduces ALL.
 /// Arrange: Aes256GcmAtRestErrorKind::ALL in declared order and reversed order.
 /// Act: compare every adjacent pair under PartialOrd/Ord and collect reversed ALL into a BTreeSet.
@@ -217,7 +217,7 @@ fn error_kind_all_is_strictly_ascending_and_reconstructible_via_btree_set() {
     assert_eq!(reconstructed, all.to_vec());
 } // error_kind_all_is_strictly_ascending_and_reconstructible_via_btree_set
 
-/// Covers: CR-07, IW-05, BRANCH-ERROR-KIND-SPELLING
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-KIND-SPELLING
 /// Contract: Aes256GcmAtRestErrorKind::name maps each of the 19 closed variants to its exact distinct lowercase snake-case spelling.
 /// Arrange: expected canonical table pairing all 19 Aes256GcmAtRestErrorKind variants with their documented spellings.
 /// Act: map Aes256GcmAtRestErrorKind::ALL through name() and collect spellings into a BTreeSet.
@@ -307,7 +307,7 @@ fn error_kind_name_maps_all_nineteen_variants_to_distinct_snake_case_spellings()
     assert_eq!(unique_spellings.len(), 19);
 } // error_kind_name_maps_all_nineteen_variants_to_distinct_snake_case_spellings
 
-/// Covers: CR-07, IW-05, BRANCH-CAUSE-KIND-PROJECTION
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-CAUSE-KIND-PROJECTION
 /// Contract: Aes256GcmAtRestErrorCause::kind projects all 19 variants onto their matching Aes256GcmAtRestErrorKind, all owned error types satisfy Send + Sync + 'static, and test-support builders construct valid defaults and honor overrides.
 /// Arrange: all 19 cause variants, thread-safety static checks across owned error types, and default + overridden test-support builder inputs.
 /// Act: evaluate kind() over all 19 causes and construct default and overridden instances via test-support builders.
@@ -365,7 +365,7 @@ fn error_cause_kind_projects_all_nineteen_variants_and_builders_honor_overrides(
     assert!(empty_split.unconsumed_input.is_none());
 } // error_cause_kind_projects_all_nineteen_variants_and_builders_honor_overrides
 
-/// Covers: CR-07, IW-05, BRANCH-CAUSE-INNER-ENTROPY-SOME
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-CAUSE-INNER-ENTROPY-SOME
 /// Contract: Aes256GcmAtRestErrorCause::Entropy borrows the preserved inner EntropyError unchanged (including nested opaque member-source downcasting) and returns None for inner_clock_error.
 /// Arrange: Aes256GcmAtRestErrorCause::Entropy wrapping an EntropyError carrying SyntheticEntropyMemberFault.
 /// Act: query inner_entropy_error() and inner_clock_error() and downcast the inner EntropyError member source.
@@ -399,7 +399,7 @@ fn error_cause_borrows_inner_entropy_error_unchanged() {
     assert_eq!(inner_clock, None);
 } // error_cause_borrows_inner_entropy_error_unchanged
 
-/// Covers: CR-07, IW-05, BRANCH-CAUSE-INNER-CLOCK-SOME
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-CAUSE-INNER-CLOCK-SOME
 /// Contract: Aes256GcmAtRestErrorCause::Clock borrows the preserved inner ClockError unchanged (including nested opaque member-source downcasting) and returns None for inner_entropy_error.
 /// Arrange: Aes256GcmAtRestErrorCause::Clock wrapping a ClockError carrying SyntheticClockMemberError.
 /// Act: query inner_clock_error() and inner_entropy_error() and downcast the inner ClockError member source.
@@ -434,7 +434,7 @@ fn error_cause_borrows_inner_clock_error_unchanged() {
     assert_eq!(inner_entropy, None);
 } // error_cause_borrows_inner_clock_error_unchanged
 
-/// Covers: CR-07, IW-05, BRANCH-CAUSE-INNER-FAMILY-NONE
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-CAUSE-INNER-FAMILY-NONE
 /// Contract: all 17 Aes256GcmAtRestErrorCause variants other than Entropy and Clock return None for both inner_entropy_error and inner_clock_error.
 /// Arrange: all 17 non-Entropy, non-Clock variants built from build_all_nineteen_causes.
 /// Act: evaluate inner_entropy_error() and inner_clock_error() across all 17 causes.

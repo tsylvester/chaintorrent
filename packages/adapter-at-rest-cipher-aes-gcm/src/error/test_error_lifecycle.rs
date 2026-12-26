@@ -32,7 +32,7 @@ use super::{
     build_aes_256_gcm_at_rest_error, build_aes_256_gcm_at_rest_error_new_params,
 };
 
-/// Covers: CR-07, IW-05, BRANCH-ERROR-NEW-PRE-EFFECT
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-NEW-PRE-EFFECT
 /// Contract: Aes256GcmAtRestError::new under Aes256GcmAtRestFailure::PreEffect moves operation, disposition (ValueRefusal or PreEffectFailure), cause, and optional AtRestRecoverableInput directly into uniquely owned state.
 /// Arrange: one ValueRefusal with Some(recoverable_input) and one PreEffectFailure with None built via build_aes_256_gcm_at_rest_error_new_params.
 /// Act: construct both errors via Aes256GcmAtRestError::new.
@@ -106,7 +106,7 @@ fn error_new_pre_effect_preserves_disposition_cause_and_recoverable_input() {
     assert_eq!(pre_effect.recoverable_input_descriptors(), None);
 } // error_new_pre_effect_preserves_disposition_cause_and_recoverable_input
 
-/// Covers: CR-07, IW-05, BRANCH-ERROR-NEW-POST-EFFECT
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-NEW-POST-EFFECT
 /// Contract: Aes256GcmAtRestError::new under Aes256GcmAtRestFailure::SettledOrAmbiguous constructs post-effect and ambiguous in-flight errors carrying zero recoverable input.
 /// Arrange: one SettledPostEffect error and one AmbiguousInFlight error on Erase built via build_aes_256_gcm_at_rest_error_new_params.
 /// Act: construct both errors via Aes256GcmAtRestError::new.
@@ -164,7 +164,7 @@ fn error_new_post_effect_preserves_disposition_and_cause_with_no_recoverable_inp
     assert!(!ambiguous.has_recoverable_input());
 } // error_new_post_effect_preserves_disposition_and_cause_with_no_recoverable_input
 
-/// Covers: CR-07, IW-05, BRANCH-ERROR-INSPECT-METADATA-AND-INNER-CAUSES
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-INSPECT-METADATA-AND-INNER-CAUSES
 /// Contract: non-consuming inspectors project operation, widened disposition, cause reference, cause_kind, and inner EntropyError / ClockError borrows accurately across pre-effect and post-effect errors.
 /// Arrange: a pre-effect error wrapping EntropyError and a post-effect error wrapping ClockError.
 /// Act: invoke operation(), disposition(), cause(), cause_kind(), inner_entropy_error(), and inner_clock_error() on both errors.
@@ -259,7 +259,7 @@ fn error_inspectors_project_metadata_and_inner_family_causes_across_states() {
     assert_eq!(clock_err.inner_entropy_error(), None);
 } // error_inspectors_project_metadata_and_inner_family_causes_across_states
 
-/// Covers: CR-07, IW-05, BRANCH-ERROR-INSPECT-RECOVERABLE-PRESENT
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-INSPECT-RECOVERABLE-PRESENT
 /// Contract: when a pre-effect error carries Some(recoverable_input), non-consuming inspectors report true for has_recoverable_input, accurately classify single-use vs multi-use subjects, and project closed 3-arm AtRestRecoverableInputDescriptors.
 /// Arrange: one error carrying a single-use EncapsulatedKey paired with a 32-byte pairwise session key, and one error carrying a multi-use EnvelopeSecretKey alone.
 /// Act: query has_recoverable_input(), has_single_use_recoverable_subject(), and recoverable_input_descriptors() on both errors.
@@ -351,7 +351,7 @@ fn error_recoverable_inspectors_project_descriptors_and_single_use_flag_when_pre
     );
 } // error_recoverable_inspectors_project_descriptors_and_single_use_flag_when_present
 
-/// Covers: CR-07, IW-05, BRANCH-ERROR-INSPECT-RECOVERABLE-ABSENT
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-INSPECT-RECOVERABLE-ABSENT
 /// Contract: pre-effect errors holding None and post-effect errors both return false, false, and None from recoverable-input inspectors.
 /// Arrange: one pre-effect error with recoverable_input: None and one SettledPostEffect error.
 /// Act: evaluate has_recoverable_input(), has_single_use_recoverable_subject(), and recoverable_input_descriptors() on both errors.

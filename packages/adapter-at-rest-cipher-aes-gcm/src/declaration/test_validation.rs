@@ -32,7 +32,7 @@ use super::{
     build_declare_aes_256_gcm_at_rest_cipher_payload, declare_aes_256_gcm_at_rest_cipher,
 };
 
-/// Covers: CR-07, BRANCH-INNER-ENTROPY-ADMIT-NARROWED, BRANCH-INNER-ENTROPY-REFUSE-INSUFFICIENT-BOUNDS
+/// Covers: CR-07@v3, BRANCH-INNER-ENTROPY-ADMIT-NARROWED, BRANCH-INNER-ENTROPY-REFUSE-INSUFFICIENT-BOUNDS
 /// Contract: validate_inner_entropy_declaration and validate_entropy_declaration narrow enclosing Os entropy declarations to [12, 64] bytes and surface HandleScopeExceedsBounds intact when member bounds do not enclose [12, 64].
 /// Arrange: an Aes256GcmAtRestDeclaration alongside wide [1, 4096], exact [12, 64], high-min [16, 64], and low-max [1, 32] EntropyDeclarations.
 /// Act: invoke validate_inner_entropy_declaration and validate_entropy_declaration across all four entropy declarations.
@@ -124,7 +124,7 @@ fn validate_inner_entropy_declaration_narrows_enclosing_and_refuses_insufficient
     );
 } // validate_inner_entropy_declaration_narrows_enclosing_and_refuses_insufficient_bounds
 
-/// Covers: CR-07, BRANCH-INNER-CLOCK-ADMIT-NARROWED, BRANCH-INNER-CLOCK-REFUSE-INSUFFICIENT-SCOPE, BRANCH-INNER-CLOCK-REFUSE-MISSING-FORM
+/// Covers: CR-07@v3, BRANCH-INNER-CLOCK-ADMIT-NARROWED, BRANCH-INNER-CLOCK-REFUSE-INSUFFICIENT-SCOPE, BRANCH-INNER-CLOCK-REFUSE-MISSING-FORM
 /// Contract: validate_inner_clock_declaration and validate_clock_declaration narrow monotonic-capable ClockDeclarations to MonotonicReadOnly and {MonotonicSample}, refuse insufficient authority scope ahead of form checks, and refuse missing MonotonicSample form.
 /// Arrange: an Aes256GcmAtRestDeclaration alongside a full WallAndMonotonicReadAndWait ClockDeclaration, a WallClockReadOnly ClockDeclaration, and a WallAndMonotonicReadOnly ClockDeclaration accepting only WallClockSample.
 /// Act: invoke validate_inner_clock_declaration and validate_clock_declaration across all three clock declarations.
@@ -206,7 +206,7 @@ fn validate_inner_clock_declaration_narrows_and_refuses_scope_or_missing_form() 
     );
 } // validate_inner_clock_declaration_narrows_and_refuses_scope_or_missing_form
 
-/// Covers: CR-07, IW-05, BRANCH-PLAN-PARAMS-REFUSE-PORT-INVARIANT, BRANCH-PLAN-PARAMS-REFUSE-HOLDER-SCOPE, BRANCH-PLAN-PARAMS-ADMITTED
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-PLAN-PARAMS-REFUSE-PORT-INVARIANT, BRANCH-PLAN-PARAMS-REFUSE-HOLDER-SCOPE, BRANCH-PLAN-PARAMS-ADMITTED
 /// Contract: validate_stage_plan_params validates port invariants ahead of holder scope, refuses excluded operation/purpose/device_role with exact local errors, and admits coherent plans matching the holder scope.
 /// Arrange: a Reader-only HolderKeyring declaration narrowed to {Seal, Open} operations alongside invalid port plan params, excluded operation/purpose/role plans, and an admitted Reader Seal plan.
 /// Act: invoke validate_stage_plan_params across all five stage plan candidates.
@@ -324,7 +324,7 @@ fn validate_stage_plan_params_checks_port_invariants_then_holder_scope() {
     assert_eq!(ok_plan, Ok(admitted_plan));
 } // validate_stage_plan_params_checks_port_invariants_then_holder_scope
 
-/// Covers: CR-07, IW-05, BRANCH-PLAINTEXT-REFUSE-UNADMITTED-CONTEXT, BRANCH-PLAINTEXT-REFUSE-MEMORY-ONLY-OR-POLICY, BRANCH-PLAINTEXT-REFUSE-EXCEEDS-HOLDER-MAX-BYTES, BRANCH-PLAINTEXT-ADMITTED
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-PLAINTEXT-REFUSE-UNADMITTED-CONTEXT, BRANCH-PLAINTEXT-REFUSE-MEMORY-ONLY-OR-POLICY, BRANCH-PLAINTEXT-REFUSE-EXCEEDS-HOLDER-MAX-BYTES, BRANCH-PLAINTEXT-ADMITTED
 /// Contract: validate_plaintext_for_context refuses unadmitted context forms first, delegates MemoryOnly and role/purpose policy enforcement to AtRestPlaintextFormDescriptor::validate_for_context_form, enforces the holder's narrowed max_plaintext_bytes ceiling, and admits conforming pairs.
 /// Arrange: a Reader-only HolderKeyring declaration with max_plaintext_bytes = 512 and a PairwiseReaderSync declaration alongside unadmitted-context, MemoryOnly, pairwise-dk_pair, Root-confined-on-Reader, over-max-bytes, and exact-boundary valid plaintext admission inputs.
 /// Act: invoke validate_plaintext_for_context across all seven cases.

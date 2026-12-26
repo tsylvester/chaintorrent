@@ -32,7 +32,7 @@ use super::{
     build_declare_aes_256_gcm_at_rest_cipher_payload, declare_aes_256_gcm_at_rest_cipher,
 };
 
-/// Covers: CR-07, IW-05, BRANCH-DECLARE-HOLDER-MANAGED-SLOT-SCOPE
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-DECLARE-HOLDER-MANAGED-SLOT-SCOPE
 /// Contract: declare_aes_256_gcm_at_rest_cipher for HolderManagedSlot scopes derives the exact non-MemoryOnly accepted_plaintext_target_kinds per (purpose, device_role), preserves full cohesive port operations on member_declaration while narrowing context forms and max_plaintext_bytes, and builds [12, 64] {12, 32, 64} Os entropy and MonotonicReadOnly OsClock inner selections.
 /// Arrange: four holder-managed settings scopes: HolderKeyring+Root with narrowed max_plaintext_bytes, HolderKeyring+Reader only, InFlightLease only, and SettledOutcomeSlot only.
 /// Act: invoke declare_aes_256_gcm_at_rest_cipher on all four settings scopes.
@@ -269,7 +269,7 @@ fn declare_holder_managed_slot_scope_derives_plaintext_targets_and_inner_selecti
     );
 } // declare_holder_managed_slot_scope_derives_plaintext_targets_and_inner_selections
 
-/// Covers: CR-07, IW-05, BRANCH-DECLARE-PAIRWISE-ONLY-SCOPE
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-DECLARE-PAIRWISE-ONLY-SCOPE
 /// Contract: declare_aes_256_gcm_at_rest_cipher for PairwiseReaderSync-only settings restricts accepted_plaintext_target_kinds to {SecretBuffer, EnvelopeSecretKey}, limits context forms to PairwiseReaderSync Reader forms, omits 32-byte key-slot entropy forms, and declares OsClock MonotonicReadOnly.
 /// Arrange: PairwiseReaderSync-only settings scoped to Reader with max_managed_key_slots = 0.
 /// Act: invoke declare_aes_256_gcm_at_rest_cipher on the pairwise-only payload.
@@ -372,7 +372,7 @@ fn declare_pairwise_only_scope_omits_key_slot_entropy_and_limits_targets_and_con
     );
 } // declare_pairwise_only_scope_omits_key_slot_entropy_and_limits_targets_and_contexts
 
-/// Covers: CR-07, IW-05, BRANCH-DECLARATION-ACCESSOR-PROJECTIONS
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-DECLARATION-ACCESSOR-PROJECTIONS
 /// Contract: every accessor on Aes256GcmAtRestDeclaration, Aes256GcmInnerEntropySelection, and Aes256GcmInnerClockSelection projects its exact constant, field reference, or delegated membership predicate (with admits_operation honoring narrowed settings.allowed_operations).
 /// Arrange: HolderKeyring Root settings narrowed to {Seal, Open} operations (excluding Erase).
 /// Act: declare Aes256GcmAtRestDeclaration and query every declared constant, declaration projection accessor, and inner-selection identifier accessor.

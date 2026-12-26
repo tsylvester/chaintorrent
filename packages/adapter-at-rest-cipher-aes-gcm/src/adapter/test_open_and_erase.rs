@@ -32,7 +32,7 @@ use super::{
     build_aes_256_gcm_at_rest_cipher_adapter,
 };
 
-/// Covers: CR-07, BRANCH-INVOKE-OPEN-ALREADY-CLAIMED-SINGLE-USE, BRANCH-INVOKE-OPEN-SUCCESS
+/// Covers: CR-07@v3, XA-10@v3, BRANCH-INVOKE-OPEN-ALREADY-CLAIMED-SINGLE-USE@v2, BRANCH-INVOKE-OPEN-SUCCESS@v2
 /// Contract: concurrent and sequential Open calls against a single-use sealed ciphertext admit exactly one claim reconstructing the original secret bytes and reject every subsequent or racing claim with ValueRefusal and AlreadyClaimedSingleUseOutput.
 /// Arrange: an Arc-wrapped adapter with a sealed single-use InFlightLease secret carrying sentinel bytes [0x5C; 32].
 /// Act: spawn two concurrent Open tasks on a Tokio runtime, await both, and then invoke a third sequential Open.
@@ -132,7 +132,7 @@ fn open_enforces_single_use_claim_once_sequentially_and_concurrently() {
     }
 } // open_enforces_single_use_claim_once_sequentially_and_concurrently
 
-/// Covers: CR-07, IW-05, BRANCH-INVOKE-OPEN-SUCCESS
+/// Covers: CR-07@v3, IW-05@v3, XA-10@v3, BRANCH-INVOKE-OPEN-SUCCESS@v2
 /// Contract: Open supports repeated multi-use HolderKeyring decryption and cross-device Root-to-Reader PairwiseReaderSync decryption on an independent Reader adapter instance that never executed Seal.
 /// Arrange: a Root/full-scope sealing adapter and an independent Reader-only PairwiseReaderSync adapter with max_managed_key_slots == 0.
 /// Act: seal a RecipientEnvelopeSecret on the sealing adapter under a shared pairwise session key, then open the ciphertext twice on the separate Reader adapter instance.
@@ -233,7 +233,7 @@ fn open_supports_cross_device_root_to_reader_pairwise_decryption() {
     }
 } // open_supports_cross_device_root_to_reader_pairwise_decryption
 
-/// Covers: CR-07, IW-05, BRANCH-INVOKE-OPEN-VALIDATION-KEY-SLOT-OR-AUTH-REFUSAL
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-INVOKE-OPEN-VALIDATION-KEY-SLOT-OR-AUTH-REFUSAL
 /// Contract: Open fails closed with ValueRefusal on AAD commitment mismatch (KeySlotBindingMismatch), tampered AEAD tag/ciphertext (AeadAuthenticationFailed), wrong pairwise session key (AeadAuthenticationFailed with pairwise key recovery), and absent/untracked managed key slot (ManagedKeySlotUnavailable).
 /// Arrange: two adapters and a sealed HolderKeyringRootEvm ciphertext plus a sealed PairwiseReaderSync ciphertext.
 /// Act: invoke Open with (1) different AAD context, (2) flipped AEAD tag byte, (3) flipped nonce byte, (4) wrong pairwise session key, and (5) an independent adapter lacking the managed key slot.

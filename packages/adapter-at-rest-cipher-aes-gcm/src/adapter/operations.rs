@@ -30,7 +30,7 @@ use super::crypto_and_ports::{
     check_monotonic_elapsed, compute_aad_commitment_digest, draw_entropy_array,
     draw_managed_key_secret, emit_capacity_exhausted_event, emit_deadline_exceeded_event,
     emit_error_outcome_event, emit_success_outcome_event, encrypt_aes_256_gcm_blocking,
-    extract_aes_256_key_array, sample_monotonic_millis, timed_error_duration_millis,
+    extract_aes_256_key_array, sample_monotonic_millis,
 };
 use super::interface::{InternalTimedOutcome, MAX_AES_256_GCM_TRACKED_CUSTODY_RECORDS};
 use super::ledger::{
@@ -71,10 +71,9 @@ pub(super) fn fail_and_emit(
     disposition: AtRestPreEffectDisposition,
     cause: Aes256GcmAtRestErrorCause,
     recoverable_input: Option<AtRestRecoverableInput>,
-    duration_millis: u64,
 ) -> AtRestCipherCallReturn {
     let err = wrap_adapter_error(operation, disposition, cause, recoverable_input);
-    emit_error_outcome_event(ctx.declaration.member_identifier(), &err, duration_millis);
+    emit_error_outcome_event(ctx.declaration.member_identifier(), &err);
     Err(err)
 }
 
@@ -136,7 +135,6 @@ pub(super) async fn execute_seal(
                 AtRestPreEffectDisposition::ValueRefusal,
                 Aes256GcmAtRestErrorCause::PortDeclaration(err),
                 Some(input.into_recoverable_input()),
-                0_u64,
             );
         }
     };
@@ -149,7 +147,6 @@ pub(super) async fn execute_seal(
                 AtRestPreEffectDisposition::ValueRefusal,
                 Aes256GcmAtRestErrorCause::PortDeclaration(err),
                 Some(input.into_recoverable_input()),
-                0_u64,
             );
         }
     };
@@ -162,7 +159,6 @@ pub(super) async fn execute_seal(
                 AtRestPreEffectDisposition::ValueRefusal,
                 cause,
                 Some(input.into_recoverable_input()),
-                0_u64,
             );
         }
     };
@@ -177,7 +173,6 @@ pub(super) async fn execute_seal(
             AtRestPreEffectDisposition::ValueRefusal,
             Aes256GcmAtRestErrorCause::PortDeclaration(err),
             Some(input.into_recoverable_input()),
-            0_u64,
         );
     }
     let staged = match input
@@ -194,7 +189,6 @@ pub(super) async fn execute_seal(
                 AtRestPreEffectDisposition::ValueRefusal,
                 Aes256GcmAtRestErrorCause::PortDeclaration(err),
                 Some(input.into_recoverable_input()),
-                0_u64,
             );
         }
     };
@@ -213,7 +207,6 @@ pub(super) async fn execute_seal(
                 },
             ),
             Some(input.into_recoverable_input()),
-            0_u64,
         );
     }
     let plaintext_copy = Zeroizing::new(staged.expose_secret_bytes().to_vec());
@@ -235,7 +228,6 @@ pub(super) async fn execute_seal(
             AtRestPreEffectDisposition::PreEffectFailure,
             cause,
             Some(input.into_recoverable_input()),
-            0_u64,
         );
     }
 
@@ -252,7 +244,6 @@ pub(super) async fn execute_seal(
                         AtRestCipherDeclarationError::MissingPairwiseSessionKeyForm,
                     ),
                     Some(input.into_recoverable_input()),
-                    0_u64,
                 );
             };
             match extract_aes_256_key_array(key_ref) {
@@ -265,7 +256,6 @@ pub(super) async fn execute_seal(
                         AtRestPreEffectDisposition::ValueRefusal,
                         cause,
                         Some(input.into_recoverable_input()),
-                        0_u64,
                     );
                 }
             }
@@ -275,7 +265,7 @@ pub(super) async fn execute_seal(
     let timed_result: InternalTimedOutcome<SealedTimedArtifacts> =
         match tokio::time::timeout(call_deadline, async {
             let started_monotonic_millis =
-                sample_monotonic_millis(ctx.clock_call_deps, ctx.idempotency_key).await?;
+                sample_monotonic_millis(ctx.clock_call_deps, ctx.idempotency_key)?;
             let nonce = draw_entropy_array::<AES_256_GCM_NONCE_BYTES>(
                 ctx.entropy_call_deps,
                 ctx.idempotency_key,
@@ -331,7 +321,7 @@ pub(super) async fn execute_seal(
             .map_err(Aes256GcmAtRestErrorCause::PortDeclaration)?;
 
             let completed_monotonic_millis =
-                sample_monotonic_millis(ctx.clock_call_deps, ctx.idempotency_key).await?;
+                sample_monotonic_millis(ctx.clock_call_deps, ctx.idempotency_key)?;
             let elapsed_millis = check_monotonic_elapsed(
                 started_monotonic_millis,
                 completed_monotonic_millis,
@@ -362,14 +352,12 @@ pub(super) async fn execute_seal(
     let artifacts = match timed_result {
         Ok(artifacts) => artifacts,
         Err(cause) => {
-            let duration_millis = timed_error_duration_millis(&cause);
             return fail_and_emit(
                 ctx,
                 AtRestCipherOperation::Seal,
                 AtRestPreEffectDisposition::PreEffectFailure,
                 cause,
                 Some(input.into_recoverable_input()),
-                duration_millis,
             );
         }
     };
@@ -388,7 +376,6 @@ pub(super) async fn execute_seal(
             AtRestPreEffectDisposition::PreEffectFailure,
             cause,
             Some(input.into_recoverable_input()),
-            artifacts.elapsed_millis,
         );
     }
 
@@ -397,11 +384,7 @@ pub(super) async fn execute_seal(
         Err(err) => {
             drop(guard);
             drop(artifacts.managed_key_secret);
-            emit_error_outcome_event(
-                ctx.declaration.member_identifier(),
-                &err,
-                artifacts.elapsed_millis,
-            );
+            emit_error_outcome_event(ctx.declaration.member_identifier(), &err);
             return Err(err);
         }
     };
@@ -438,7 +421,6 @@ pub(super) async fn execute_seal(
     emit_success_outcome_event(
         ctx.declaration.member_identifier(),
         AtRestCipherOperation::Seal,
-        artifacts.elapsed_millis,
     );
     Ok(AtRestCipherOutput::SealedCiphertext(AtRestSealOutput {
         ciphertext: artifacts.ciphertext,

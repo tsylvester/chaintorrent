@@ -50,7 +50,7 @@ fn build_contract_adapter_and_deps() -> (
     (port_decl, AtRestCipherCallDeps { members })
 }
 
-/// Covers: CR-07, IW-05, BRANCH-INVOKE-SEAL-SUCCESS, BRANCH-INVOKE-OPEN-SUCCESS, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS
+/// Covers: CR-07@v3, IW-05@v3, XA-10@v3, BRANCH-INVOKE-SEAL-SUCCESS@v2, BRANCH-INVOKE-OPEN-SUCCESS@v2, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS@v2
 /// Contract: real Aes256GcmAtRestCipherAdapter wired over EntropyPortSubstitute and ClockPortSubstitute passes the reusable upstream run_at_rest_cipher_producer_contract suite across all admitted context forms.
 /// Arrange: full-scope Aes256GcmAtRestCipherAdapter bound under AtRestCipherIdentifier::Aes256Gcm in AtRestCipherCallDeps and deterministic seed [0x31; 32].
 /// Act: execute run_at_rest_cipher_producer_contract on a current-thread Tokio runtime.
@@ -78,7 +78,7 @@ fn producer_contract_passes_against_real_aes_256_gcm_adapter() {
     assert!(report.cases_verified > 0);
 } // producer_contract_passes_against_real_aes_256_gcm_adapter
 
-/// Covers: CR-07, IW-05, BRANCH-INVOKE-ACCEPTANCE-OR-RECEIPT-SLOT-REFUSAL, BRANCH-INVOKE-SEAL-INPUT-VALIDATION-REFUSAL, BRANCH-INVOKE-OPEN-VALIDATION-KEY-SLOT-OR-AUTH-REFUSAL
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-INVOKE-ACCEPTANCE-OR-RECEIPT-SLOT-REFUSAL@v2, BRANCH-INVOKE-SEAL-INPUT-VALIDATION-REFUSAL@v2, BRANCH-INVOKE-OPEN-VALIDATION-KEY-SLOT-OR-AUTH-REFUSAL
 /// Contract: real Aes256GcmAtRestCipherAdapter wired over EntropyPortSubstitute and ClockPortSubstitute passes the reusable upstream run_at_rest_cipher_consumer_contract suite including unaccepted variant refusals, boundary extremes, and malformed encoding recovery.
 /// Arrange: full-scope Aes256GcmAtRestCipherAdapter bound under AtRestCipherIdentifier::Aes256Gcm in AtRestCipherCallDeps and deterministic seed [0x42; 32].
 /// Act: execute run_at_rest_cipher_consumer_contract on a current-thread Tokio runtime.
@@ -107,7 +107,7 @@ fn consumer_contract_passes_against_real_aes_256_gcm_adapter() {
     assert!(report.cases_verified > 0);
 } // consumer_contract_passes_against_real_aes_256_gcm_adapter
 
-/// Covers: CR-07, IW-05, BRANCH-INVOKE-ZERO-START-TIMESTAMP-REFUSAL, BRANCH-INVOKE-RESUME-BY-KEY-REFUSAL, BRANCH-INVOKE-SEAL-SUCCESS, BRANCH-INVOKE-OPEN-ALREADY-CLAIMED-SINGLE-USE, BRANCH-INVOKE-OPEN-SUCCESS, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS
+/// Covers: CR-07@v3, IW-05@v3, XA-10@v3, BRANCH-INVOKE-ZERO-START-TIMESTAMP-REFUSAL@v2, BRANCH-INVOKE-RESUME-BY-KEY-REFUSAL@v2, BRANCH-INVOKE-SEAL-SUCCESS@v2, BRANCH-INVOKE-OPEN-ALREADY-CLAIMED-SINGLE-USE@v2, BRANCH-INVOKE-OPEN-SUCCESS@v2, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS@v2
 /// Contract: real Aes256GcmAtRestCipherAdapter wired over deterministic EntropyPortSubstitute and ClockPortSubstitute passes all 7 checks of run_at_rest_cipher_port_contract.
 /// Arrange: full-scope Aes256GcmAtRestCipherAdapter bound under AtRestCipherIdentifier::Aes256Gcm and deterministic seed [0x53; 32].
 /// Act: execute run_at_rest_cipher_port_contract on a current-thread Tokio runtime.
@@ -136,7 +136,7 @@ fn deterministic_port_contract_passes_against_real_aes_256_gcm_adapter() {
     assert!(report.cases_verified > 0);
 } // deterministic_port_contract_passes_against_real_aes_256_gcm_adapter
 
-/// Covers: CR-07, IW-05, BRANCH-INVOKE-SEAL-SUCCESS, BRANCH-INVOKE-OPEN-SUCCESS, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS
+/// Covers: CR-07@v3, IW-05@v3, XA-10@v3, BRANCH-INVOKE-SEAL-SUCCESS@v2, BRANCH-INVOKE-OPEN-SUCCESS@v2, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS@v2
 /// Contract: out-of-band live port-contract verification executes run_at_rest_cipher_port_contract over real Aes256GcmAtRestCipherAdapter under unpaused tokio scheduling, spawn_blocking, and live tokio::time::timeout deadlines wired over EntropyPortSubstitute and ClockPortSubstitute with zero sibling adapter dependency.
 /// Arrange: unpaused Tokio runtime with live time driver and full-scope Aes256GcmAtRestCipherAdapter wired over EntropyPortSubstitute and ClockPortSubstitute.
 /// Act: execute run_at_rest_cipher_port_contract under unpaused live scheduling and live tokio::time::timeout deadlines.

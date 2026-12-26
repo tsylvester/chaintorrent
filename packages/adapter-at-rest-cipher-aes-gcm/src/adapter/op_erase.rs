@@ -15,7 +15,7 @@ use crate::error::Aes256GcmAtRestErrorCause;
 
 use super::crypto_and_ports::{
     check_monotonic_elapsed, compute_aad_commitment_digest, emit_deadline_exceeded_event,
-    emit_success_outcome_event, sample_monotonic_millis, timed_error_duration_millis,
+    emit_success_outcome_event, sample_monotonic_millis,
 };
 use super::interface::InternalTimedOutcome;
 use super::ledger::{CustodyLifecycleState, ManagedKeySlotEntry, lock_ledger};
@@ -42,7 +42,6 @@ pub(super) async fn execute_erase(
                 AtRestPreEffectDisposition::ValueRefusal,
                 Aes256GcmAtRestErrorCause::PortDeclaration(err),
                 None,
-                0_u64,
             );
         }
     };
@@ -55,7 +54,6 @@ pub(super) async fn execute_erase(
                 AtRestPreEffectDisposition::ValueRefusal,
                 Aes256GcmAtRestErrorCause::PortDeclaration(err),
                 None,
-                0_u64,
             );
         }
     };
@@ -72,7 +70,6 @@ pub(super) async fn execute_erase(
                 AtRestPreEffectDisposition::ValueRefusal,
                 Aes256GcmAtRestErrorCause::PortDeclaration(err),
                 None,
-                0_u64,
             );
         }
     };
@@ -91,7 +88,6 @@ pub(super) async fn execute_erase(
                 },
             ),
             None,
-            0_u64,
         );
     }
     let expected_aad = match compute_aad_commitment_digest(&aad_transcript) {
@@ -103,7 +99,6 @@ pub(super) async fn execute_erase(
                 AtRestPreEffectDisposition::ValueRefusal,
                 cause,
                 None,
-                0_u64,
             );
         }
     };
@@ -117,7 +112,6 @@ pub(super) async fn execute_erase(
                 actual_context_form: ct_view.form_descriptor.context_form(),
             },
             None,
-            0_u64,
         );
     }
 
@@ -148,16 +142,15 @@ pub(super) async fn execute_erase(
             AtRestPreEffectDisposition::ValueRefusal,
             cause,
             None,
-            0_u64,
         );
     }
 
     let timed_elapsed: InternalTimedOutcome<u64> =
         match tokio::time::timeout(call_deadline, async {
             let started_monotonic_millis =
-                sample_monotonic_millis(ctx.clock_call_deps, ctx.idempotency_key).await?;
+                sample_monotonic_millis(ctx.clock_call_deps, ctx.idempotency_key)?;
             let completed_monotonic_millis =
-                sample_monotonic_millis(ctx.clock_call_deps, ctx.idempotency_key).await?;
+                sample_monotonic_millis(ctx.clock_call_deps, ctx.idempotency_key)?;
             check_monotonic_elapsed(
                 started_monotonic_millis,
                 completed_monotonic_millis,
@@ -179,14 +172,12 @@ pub(super) async fn execute_erase(
     let elapsed_millis = match timed_elapsed {
         Ok(elapsed) => elapsed,
         Err(cause) => {
-            let duration_millis = timed_error_duration_millis(&cause);
             return fail_and_emit(
                 ctx,
                 AtRestCipherOperation::Erase,
                 AtRestPreEffectDisposition::PreEffectFailure,
                 cause,
                 None,
-                duration_millis,
             );
         }
     };
@@ -211,7 +202,6 @@ pub(super) async fn execute_erase(
                     AtRestPreEffectDisposition::ValueRefusal,
                     Aes256GcmAtRestErrorCause::PortDeclaration(err),
                     None,
-                    elapsed_millis,
                 );
             }
         };
@@ -240,7 +230,6 @@ pub(super) async fn execute_erase(
     emit_success_outcome_event(
         ctx.declaration.member_identifier(),
         AtRestCipherOperation::Erase,
-        elapsed_millis,
     );
     Ok(AtRestCipherOutput::ErasureConfirmed(AtRestEraseOutput {
         erasure_receipt,

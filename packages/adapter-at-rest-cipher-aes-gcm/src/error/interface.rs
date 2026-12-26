@@ -19,7 +19,7 @@ use crate::declaration::Aes256GcmAtRestDeclarationError;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-CLOSED-SET-ORDER, BRANCH-ERROR-KIND-SPELLING
+/// // Covers: CR-07@v3, IW-05@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-ERROR-KIND-SPELLING
 /// // Contract: Aes256GcmAtRestErrorKind::ALL is strictly ascending under Ord and name() returns distinct lowercase snake-case spellings across all 19 variants.
 /// // Arrange: Aes256GcmAtRestErrorKind::ALL in declared order and reversed order.
 /// // Act: collect reversed ALL into a BTreeSet and inspect name() on representative upstream and local variants.
@@ -93,7 +93,7 @@ pub enum Aes256GcmAtRestErrorKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-CAUSE-KIND-PROJECTION, BRANCH-CAUSE-INNER-ENTROPY-SOME, BRANCH-CAUSE-INNER-CLOCK-SOME, BRANCH-CAUSE-INNER-FAMILY-NONE
+/// // Covers: CR-07@v3, IW-05@v3, BRANCH-CAUSE-KIND-PROJECTION, BRANCH-CAUSE-INNER-ENTROPY-SOME, BRANCH-CAUSE-INNER-CLOCK-SOME, BRANCH-CAUSE-INNER-FAMILY-NONE
 /// // Contract: Aes256GcmAtRestErrorCause projects its closed Aes256GcmAtRestErrorKind and borrows inner EntropyError or ClockError unchanged while returning None on other variants.
 /// // Arrange: Entropy, Clock, and BlockingCryptoTaskAborted cause variants.
 /// // Act: inspect kind(), inner_entropy_error(), and inner_clock_error() across all three causes.
@@ -282,7 +282,7 @@ pub(super) enum Aes256GcmAtRestErrorState {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-ERROR-NEW-PRE-EFFECT, BRANCH-ERROR-INSPECT-METADATA-AND-INNER-CAUSES, BRANCH-ERROR-INSPECT-RECOVERABLE-PRESENT, BRANCH-ERROR-INTO-FAMILY-PRE-EFFECT, BRANCH-ERROR-STD-SOURCE-UPSTREAM
+/// // Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-NEW-PRE-EFFECT, BRANCH-ERROR-INSPECT-METADATA-AND-INNER-CAUSES, BRANCH-ERROR-INSPECT-RECOVERABLE-PRESENT, BRANCH-ERROR-INTO-FAMILY-PRE-EFFECT, BRANCH-ERROR-STD-SOURCE-UPSTREAM
 /// // Contract: Aes256GcmAtRestError::new preserves an inner EntropyError and unconsumed single-use AtRestRecoverableInput, and into_family_error moves the wrapper onto AtRestCipherError while keeping Aes256GcmAtRestError and its EntropyError source downcastable.
 /// // Arrange: an EntropyError cause and a SingleUseWrapper inside AtRestRecoverableInput::CustodySubject under PreEffectFailure on Seal.
 /// // Act: construct Aes256GcmAtRestError::new, inspect recoverable-input and inner_entropy_error flags, convert via into_family_error, split the family error, and downcast to Aes256GcmAtRestError.

@@ -67,7 +67,7 @@ pub type Aes256GcmAtRestCipherAdapterTryNewReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-CONSTRUCTOR-ERROR-DISPLAY-AND-SOURCE
+/// // Covers: CR-07@v3, IW-05@v3, BRANCH-CONSTRUCTOR-ERROR-DISPLAY-AND-SOURCE
 /// // Contract: Aes256GcmAtRestCipherAdapterConstructorError formats canonical identifier spellings or delegates to Aes256GcmAtRestDeclarationError in Display and exposes Error::source solely on DeclarationRefusal.
 /// // Arrange: DeclarationRefusal, UnwiredEntropyMember, and AbsentClockBinding variants.
 /// // Act: format all three via Display and inspect std::error::Error::source on each.

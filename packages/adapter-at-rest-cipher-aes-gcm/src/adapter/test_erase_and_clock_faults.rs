@@ -40,7 +40,7 @@ use super::{
     build_aes_256_gcm_at_rest_cipher_adapter,
 };
 
-/// Covers: CR-07, BRANCH-INVOKE-OPEN-CLOCK-TASK-OR-DEADLINE-FAILURE, BRANCH-INVOKE-ERASE-CLOCK-OR-DEADLINE-FAILURE
+/// Covers: CR-07@v3, XA-10@v3, BRANCH-INVOKE-OPEN-CLOCK-TASK-OR-DEADLINE-FAILURE@v2, BRANCH-INVOKE-ERASE-CLOCK-OR-DEADLINE-FAILURE@v2
 /// Contract: Open and Erase preserve inner ClockError causes under PreEffectFailure without consuming custody state or erasing key slots when the clock faults, and recover pairwise_session_key on Open.
 /// Arrange: an adapter wired with a controllable ClockPortSubstitute and a sealed PairwiseReaderSync ciphertext plus a sealed HolderKeyring ciphertext.
 /// Act: latch ClockSubstituteFault::SourceUnavailable, invoke Open (pairwise) and Erase (keyring), then restore Operational and verify the keyring ciphertext still Opens cleanly.
@@ -225,7 +225,7 @@ fn open_and_erase_preserve_clock_faults_without_mutating_custody_state() {
     ));
 } // open_and_erase_preserve_clock_faults_without_mutating_custody_state
 
-/// Covers: CR-07, IW-05, BRANCH-INVOKE-ERASE-VALIDATION-OR-BINDING-REFUSAL, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS
+/// Covers: CR-07@v3, IW-05@v3, XA-10@v3, BRANCH-INVOKE-ERASE-VALIDATION-OR-BINDING-REFUSAL@v2, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS@v2
 /// Contract: Erase fails closed on binding mismatch or untracked ciphertext without disturbing active slots, and on valid tracked ciphertexts idempotently zeroizes the target key slot while keeping sibling keyring entries openable.
 /// Arrange: an adapter holding two sealed HolderKeyringRootEvm ciphertexts (A and B) plus a second untracked adapter.
 /// Act: invoke Erase on A with wrong AAD context (binding refusal), Erase on A on the untracked adapter (untracked refusal), then Erase A twice on the owning adapter and invoke Open on A and B.

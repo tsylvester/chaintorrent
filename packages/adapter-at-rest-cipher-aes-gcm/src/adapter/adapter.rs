@@ -48,7 +48,7 @@ use super::operations::{AdapterExecContext, execute_seal};
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-ADAPTER-TRY-NEW-AND-DECLARATION-VALID, BRANCH-ADAPTER-DEBUG-SECRET-FREE, BRANCH-INVOKE-SEAL-SUCCESS, BRANCH-INVOKE-OPEN-SUCCESS, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS
+/// // Covers: CR-07@v3, IW-05@v3, XA-10@v3, BRANCH-ADAPTER-TRY-NEW-AND-DECLARATION-VALID, BRANCH-ADAPTER-DEBUG-SECRET-FREE, BRANCH-INVOKE-SEAL-SUCCESS@v2, BRANCH-INVOKE-OPEN-SUCCESS@v2, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS@v2
 /// // Contract: Aes256GcmAtRestCipherAdapter constructs via try_new over validated inner entropy and clock declarations, seals and opens a HolderSeed secret in constant time, idempotently erases its managed key slot, and omits secret material from Debug.
 /// // Arrange: an Aes256GcmAtRestCipherAdapter built with operational EntropyPortSubstitute and ClockPortSubstitute handles, a HolderKeyringRootEvm context, and a 32-byte HolderSeed secret.
 /// // Act: seal the secret, open the sealed ciphertext, erase the ciphertext twice, and inspect Debug output.
@@ -393,7 +393,7 @@ fn receipt_refusal_and_emit(
             recoverable_input,
         },
     });
-    emit_error_outcome_event(member_id, &err, 0_u64);
+    emit_error_outcome_event(member_id, &err);
     Err(err)
 }
 
@@ -471,7 +471,7 @@ impl IAtRestCipherPort for Aes256GcmAtRestCipherAdapter {
                     },
                 })
                 .into_family_error();
-                emit_error_outcome_event(member_id, &err, 0_u64);
+                emit_error_outcome_event(member_id, &err);
                 return Err(err);
             }
 

@@ -11,7 +11,7 @@ use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 use boundary_wrappers::secret_wrapper::{
     KeyedDigestParams, SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
 };
-use clock_port::call::{CallClockDeps, CallClockParams, CallClockPayload, call_clock};
+use clock_port::call::{CallClockDeps, CallClockParams, CallClockPayload, read_clock};
 use clock_port::declaration::{
     ClockAuthorityScope, ClockDeclarationError, ClockIdentifier, ClockRequestForm,
     ClockRequestProduct, ClockRequestView, ClockStagePlanParams, ClockTimestampForm,
@@ -93,7 +93,7 @@ pub(super) fn extract_aes_256_key_array(
     Ok(Zeroizing::new(arr))
 }
 
-pub(super) async fn sample_monotonic_millis(
+pub(super) fn sample_monotonic_millis(
     clock_call_deps: &CallClockDeps,
     idempotency_key: StageIdempotencyKey,
 ) -> InternalMonotonicSampleReturn {
@@ -102,7 +102,7 @@ pub(super) async fn sample_monotonic_millis(
         view: ClockRequestView::MonotonicSample,
     })
     .map_err(Aes256GcmAtRestErrorCause::ClockDeclaration)?;
-    let timestamp = call_clock(
+    let timestamp = read_clock(
         clock_call_deps,
         CallClockParams {
             identifier: ClockIdentifier::OsClock,
@@ -116,7 +116,6 @@ pub(super) async fn sample_monotonic_millis(
             envelope: ClockInvocationEnvelope::Fresh(request),
         },
     )
-    .await
     .map_err(Aes256GcmAtRestErrorCause::Clock)?;
     let decoded = timestamp
         .decode_receipt(ClockTimestampForm::Monotonic)
@@ -281,30 +280,6 @@ pub(super) async fn decrypt_aes_256_gcm_blocking(
     }
 }
 
-pub(super) const fn timed_error_duration_millis(cause: &Aes256GcmAtRestErrorCause) -> u64 {
-    match cause {
-        Aes256GcmAtRestErrorCause::CallDeadlineExceeded { elapsed_millis, .. } => *elapsed_millis,
-        Aes256GcmAtRestErrorCause::Entropy(_)
-        | Aes256GcmAtRestErrorCause::Clock(_)
-        | Aes256GcmAtRestErrorCause::EntropyDeclaration(_)
-        | Aes256GcmAtRestErrorCause::ClockDeclaration(_)
-        | Aes256GcmAtRestErrorCause::AdapterDeclaration(_)
-        | Aes256GcmAtRestErrorCause::PortDeclaration(_)
-        | Aes256GcmAtRestErrorCause::SecretCustody(_)
-        | Aes256GcmAtRestErrorCause::SingleUseCustody(_)
-        | Aes256GcmAtRestErrorCause::AeadEncryptionRejected { .. }
-        | Aes256GcmAtRestErrorCause::AeadAuthenticationFailed { .. }
-        | Aes256GcmAtRestErrorCause::ManagedKeySlotCapacityExhausted { .. }
-        | Aes256GcmAtRestErrorCause::ManagedKeySlotUnavailable { .. }
-        | Aes256GcmAtRestErrorCause::KeySlotBindingMismatch { .. }
-        | Aes256GcmAtRestErrorCause::CiphertextPayloadSizeMismatch { .. }
-        | Aes256GcmAtRestErrorCause::BlockingCryptoTaskAborted
-        | Aes256GcmAtRestErrorCause::UnexpectedEntropyDrawLength { .. }
-        | Aes256GcmAtRestErrorCause::AllZeroEntropyOutput { .. }
-        | Aes256GcmAtRestErrorCause::NonMonotonicClockSample { .. } => 0_u64,
-    }
-}
-
 pub(super) fn check_monotonic_elapsed(
     started_monotonic_millis: u64,
     completed_monotonic_millis: u64,
@@ -355,13 +330,11 @@ pub(super) fn emit_capacity_exhausted_event(
 pub(super) fn emit_success_outcome_event(
     member_id: AtRestCipherIdentifier,
     operation: AtRestCipherOperation,
-    duration_millis: u64,
 ) {
     info!(
         member_id = member_id.name(),
         operation = operation.name(),
         outcome = "ok",
-        duration_millis,
         "at-rest aes-256-gcm operation completed"
     );
 }
@@ -389,11 +362,7 @@ fn format_error_refusal_detail(err: &AtRestCipherError) -> String {
     "member_source".to_owned()
 }
 
-pub(super) fn emit_error_outcome_event(
-    member_id: AtRestCipherIdentifier,
-    err: &AtRestCipherError,
-    duration_millis: u64,
-) {
+pub(super) fn emit_error_outcome_event(member_id: AtRestCipherIdentifier, err: &AtRestCipherError) {
     let refusal_detail = format_error_refusal_detail(err);
     warn!(
         member_id = member_id.name(),
@@ -401,7 +370,6 @@ pub(super) fn emit_error_outcome_event(
         outcome = "error",
         disposition = err.disposition().name(),
         refusal_detail = %refusal_detail,
-        duration_millis,
         "at-rest aes-256-gcm operation failed"
     );
 }

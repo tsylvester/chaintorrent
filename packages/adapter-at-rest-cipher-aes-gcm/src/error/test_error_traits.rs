@@ -37,7 +37,7 @@ use super::{
     build_aes_256_gcm_at_rest_error_new_params, build_aes_256_gcm_at_rest_error_split,
 };
 
-/// Covers: CR-07, IW-05, BRANCH-ERROR-STD-SOURCE-UPSTREAM
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-STD-SOURCE-UPSTREAM
 /// Contract: std::error::Error::source returns Some(cause) on all 8 upstream-error-preserving variants, preserving nested EntropyError and ClockError source chains unchanged.
 /// Arrange: 8 Aes256GcmAtRestError instances covering Entropy, Clock, EntropyDeclaration, ClockDeclaration, AdapterDeclaration, PortDeclaration, SecretCustody, and SingleUseCustody.
 /// Act: invoke std::error::Error::source() on each error and downcast each borrowed source to its exact upstream error type (and nested member source for Entropy and Clock).
@@ -197,7 +197,7 @@ fn std_error_source_exposes_all_eight_upstream_causes_unchanged() {
     assert_eq!(src_single_use, Some(&expected_single_use));
 } // std_error_source_exposes_all_eight_upstream_causes_unchanged
 
-/// Covers: CR-07, IW-05, BRANCH-ERROR-STD-SOURCE-LOCAL-NONE
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-STD-SOURCE-LOCAL-NONE
 /// Contract: std::error::Error::source returns None on all 11 confined local adapter failure variants so private aes-gcm and tokio error types never leak.
 /// Arrange: all 11 confined local Aes256GcmAtRestErrorCause variants wrapped in Aes256GcmAtRestError.
 /// Act: evaluate std::error::Error::source() on every one of the 11 errors.
@@ -244,7 +244,7 @@ fn std_error_source_returns_none_on_all_eleven_local_causes() {
     assert_eq!(source_absent_count, 11);
 } // std_error_source_returns_none_on_all_eleven_local_causes
 
-/// Covers: CR-07, IW-05, BRANCH-ERROR-DEBUG-DISPLAY-SECRET-FREE-AND-DROP-ZEROIZE
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-DEBUG-DISPLAY-SECRET-FREE-AND-DROP-ZEROIZE
 /// Contract: Debug and Display across Aes256GcmAtRestError, Aes256GcmAtRestErrorCause, Aes256GcmAtRestFailure, Aes256GcmAtRestErrorNewParams, and Aes256GcmAtRestErrorSplit render closed identifier spellings, non-secret numeric bounds, and AtRestRecoverableInputDescriptors with zero raw secret bytes, and unextracted wrappers drop cleanly.
 /// Arrange: all 19 cause variants plus pre-effect and post-effect errors, params, and splits holding 32-byte ASCII canary secret payloads inside SingleUseWrapper and SecretWrapper.
 /// Act: format all 19 causes and every error/params/failure/split value via Debug and Display, then drop unextracted instances.

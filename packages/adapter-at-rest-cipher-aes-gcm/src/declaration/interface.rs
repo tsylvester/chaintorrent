@@ -56,7 +56,7 @@ const _: () = assert!(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, BRANCH-INNER-ENTROPY-ADMIT-NARROWED, BRANCH-INNER-ENTROPY-REFUSE-INSUFFICIENT-BOUNDS
+/// // Covers: CR-07@v3, BRANCH-INNER-ENTROPY-ADMIT-NARROWED, BRANCH-INNER-ENTROPY-REFUSE-INSUFFICIENT-BOUNDS
 /// // Contract: Aes256GcmInnerEntropySelection narrows an enclosing Os entropy declaration to [12, 64] bytes and refuses narrower bounds.
 /// // Arrange: an Aes256GcmAtRestDeclaration from settings, a wide [1, 4096] EntropyDeclaration, and a narrow [16, 64] EntropyDeclaration.
 /// // Act: call validate_entropy_declaration on both declarations.
@@ -158,7 +158,7 @@ pub struct Aes256GcmInnerEntropySelection {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, BRANCH-INNER-CLOCK-ADMIT-NARROWED, BRANCH-INNER-CLOCK-REFUSE-INSUFFICIENT-SCOPE
+/// // Covers: CR-07@v3, BRANCH-INNER-CLOCK-ADMIT-NARROWED, BRANCH-INNER-CLOCK-REFUSE-INSUFFICIENT-SCOPE
 /// // Contract: Aes256GcmInnerClockSelection narrows a monotonic-capable ClockDeclaration to MonotonicReadOnly and refuses WallClockReadOnly.
 /// // Arrange: an Aes256GcmAtRestDeclaration, a WallAndMonotonicReadOnly ClockDeclaration accepting MonotonicSample, and a WallClockReadOnly ClockDeclaration.
 /// // Act: invoke validate_clock_declaration on both clock declarations.
@@ -259,7 +259,7 @@ pub struct Aes256GcmPlaintextAdmissionParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-DECLARE-PAIRWISE-ONLY-SCOPE, BRANCH-DECLARATION-ACCESSOR-PROJECTIONS, BRANCH-PLAN-PARAMS-ADMITTED, BRANCH-PLAINTEXT-ADMITTED
+/// // Covers: CR-07@v3, IW-05@v3, BRANCH-DECLARE-PAIRWISE-ONLY-SCOPE, BRANCH-DECLARATION-ACCESSOR-PROJECTIONS, BRANCH-PLAN-PARAMS-ADMITTED, BRANCH-PLAINTEXT-ADMITTED
 /// // Contract: Aes256GcmAtRestDeclaration scoped to PairwiseReaderSync admits Reader pairwise plans and RecipientEnvelopeSecret plaintext while omitting 32-byte key-slot entropy.
 /// // Arrange: PairwiseReaderSync-only settings admitted for Reader with a RecipientEnvelopeSecret plaintext form and PairwiseMlKem1024ReaderEvm context form.
 /// // Act: build Aes256GcmAtRestDeclaration, validate stage plan params, and validate plaintext for context.
@@ -400,7 +400,7 @@ pub type Aes256GcmPlaintextAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-DECLARATION-ERROR-DISPLAY-AND-SOURCE, BRANCH-PLAINTEXT-REFUSE-MEMORY-ONLY-OR-POLICY
+/// // Covers: CR-07@v3, IW-05@v3, BRANCH-DECLARATION-ERROR-DISPLAY-AND-SOURCE, BRANCH-PLAINTEXT-REFUSE-MEMORY-ONLY-OR-POLICY
 /// // Contract: Aes256GcmAtRestDeclarationError formats secret-free diagnostics and exposes upstream PortDeclaration causes via Error::source while local variants return None.
 /// // Arrange: a HolderKeyring Root declaration, a MemoryOnly EntropyDraw plaintext form, and an excluded PairwiseMlKem1024ReaderEvm context form.
 /// // Act: validate both requests via validate_plaintext_for_context and inspect Display and Error::source on both refusals.

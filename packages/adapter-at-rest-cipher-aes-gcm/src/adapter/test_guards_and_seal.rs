@@ -36,7 +36,7 @@ use super::{
     build_aes_256_gcm_at_rest_cipher_adapter,
 };
 
-/// Covers: CR-07, BRANCH-INVOKE-ZERO-START-TIMESTAMP-REFUSAL
+/// Covers: CR-07@v3, BRANCH-INVOKE-ZERO-START-TIMESTAMP-REFUSAL@v2
 /// Contract: invoke refuses call_started_at_unix_millis == 0 ahead of mutex/inner-port access with ValueRefusal, ReceiptFormRefusal(ClockTimestamp), and intact by-move single-use recovery.
 /// Arrange: valid adapter, InFlightLease single-use subject, and payload with call_started_at_unix_millis == 0.
 /// Act: invoke Seal and split the returned AtRestCipherError.
@@ -72,7 +72,7 @@ fn invoke_refuses_zero_start_timestamp_and_recovers_single_use_subject() {
     );
 } // invoke_refuses_zero_start_timestamp_and_recovers_single_use_subject
 
-/// Covers: CR-07, IW-05, BRANCH-INVOKE-ACCEPTANCE-OR-RECEIPT-SLOT-REFUSAL
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-INVOKE-ACCEPTANCE-OR-RECEIPT-SLOT-REFUSAL@v2
 /// Contract: invoke enforces accept_at_rest_cipher_forms (refusing MemoryOnly secrets and Reader-forbidden Root material) and checks Fresh envelope slot descriptors in fixed order with intact recovery.
 /// Arrange: full-scope adapter with (a) MemoryOnly DecryptedCredential secret, (b) Reader HolderKeyring with HolderSeed subject, and (c) Fresh envelope context descriptor mismatching expected_input_slots.
 /// Act: invoke Seal on all three invalid requests.
@@ -194,7 +194,7 @@ fn invoke_refuses_memory_only_reader_confinement_and_envelope_slot_mismatch() {
     );
 } // invoke_refuses_memory_only_reader_confinement_and_envelope_slot_mismatch
 
-/// Covers: CR-07, IW-05, BRANCH-INVOKE-HOLDER-OPERATION-REFUSAL
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-INVOKE-HOLDER-OPERATION-REFUSAL@v2
 /// Contract: invoke enforces narrowed Aes256GcmAtRestSettings::allowed_operations ahead of payload decoding, wrapping OperationNotAdmittedByHolderScope inside Aes256GcmAtRestError with ValueRefusal and intact recovery.
 /// Arrange: Open-only holder-scoped adapter and a valid Seal request carrying a HolderSeed subject.
 /// Act: invoke Seal on the Open-only adapter and downcast the opaque member source.
@@ -245,7 +245,7 @@ fn invoke_refuses_operation_outside_holder_scope_with_intact_recovery() {
     );
 } // invoke_refuses_operation_outside_holder_scope_with_intact_recovery
 
-/// Covers: CR-07, BRANCH-INVOKE-RESUME-BY-KEY-REFUSAL
+/// Covers: CR-07@v3, BRANCH-INVOKE-RESUME-BY-KEY-REFUSAL@v2
 /// Contract: invoke refuses ResumeByKey fail-closed with ValueRefusal, ReceiptFormRefusal (PlaintextSubject on Seal), and recoverable_input == None.
 /// Arrange: valid adapter, valid Seal params, and AtRestCipherInvocationEnvelope::ResumeByKey.
 /// Act: invoke Seal with ResumeByKey.
@@ -285,7 +285,7 @@ fn invoke_refuses_resume_by_key_fail_closed() {
     );
 } // invoke_refuses_resume_by_key_fail_closed
 
-/// Covers: CR-07, IW-05, BRANCH-INVOKE-SEAL-INPUT-VALIDATION-REFUSAL
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-INVOKE-SEAL-INPUT-VALIDATION-REFUSAL@v2
 /// Contract: Seal refuses malformed associated-data context bytes and all-zero pairwise session keys non-consumingly with ValueRefusal, downcast Aes256GcmAtRestError carrying PortDeclaration, and intact wrapper recovery.
 /// Arrange: full-scope adapter with (a) corrupted context bytes under HolderKeyringRootEvm and (b) all-zero 32-byte pairwise session key under PairwiseReaderSync.
 /// Act: invoke Seal on both malformed inputs.
@@ -375,7 +375,7 @@ fn seal_refuses_malformed_context_and_zero_pairwise_key_with_recovery() {
     );
 } // seal_refuses_malformed_context_and_zero_pairwise_key_with_recovery
 
-/// Covers: CR-07, BRANCH-INVOKE-SEAL-CAPACITY-EXHAUSTED
+/// Covers: CR-07@v3, BRANCH-INVOKE-SEAL-CAPACITY-EXHAUSTED
 /// Contract: Seal returns PreEffectFailure carrying ManagedKeySlotCapacityExhausted and intact recoverable input once active managed key slots reach max_managed_key_slots.
 /// Arrange: adapter configured with max_managed_key_slots == 1, after sealing one HolderManagedSlot keyring secret.
 /// Act: invoke a second HolderManagedSlot Seal carrying a single-use subject.

@@ -24,7 +24,7 @@ use super::{
     build_aes_256_gcm_at_rest_error_new_params, build_aes_256_gcm_at_rest_error_split,
 };
 
-/// Covers: CR-07, IW-05, BRANCH-ERROR-EQ-MATCH
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-EQ-MATCH
 /// Contract: PartialEq::eq returns true for equal Aes256GcmAtRestErrorCause, Aes256GcmAtRestFailure, Aes256GcmAtRestErrorNewParams, Aes256GcmAtRestError, and Aes256GcmAtRestErrorSplit values across inner family outer equality and matching test-configuration secret wrapper bytes.
 /// Arrange: matching pairs across causes (including EntropyError and ClockError with distinct opaque inner member labels), pre-effect and post-effect failures, new params, errors, and splits carrying equal secret wrapper payloads.
 /// Act: evaluate PartialEq::eq across every pair.
@@ -209,7 +209,7 @@ fn partial_eq_matches_equal_causes_failures_params_errors_and_splits() {
     assert!(splits_eq);
 } // partial_eq_matches_equal_causes_failures_params_errors_and_splits
 
-/// Covers: CR-07, IW-05, BRANCH-ERROR-EQ-MISMATCH
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ERROR-EQ-MISMATCH
 /// Contract: PartialEq::eq returns false whenever operation, disposition, failure arm, cause variant/payload (including inner EntropyError or ClockError outer disposition), recoverable-input presence, or test-configuration secret wrapper bytes differ.
 /// Arrange: base values paired with counterparts differing in each individual dimension across causes, failures, params, errors, and splits.
 /// Act: evaluate PartialEq::eq across every mismatched pair.

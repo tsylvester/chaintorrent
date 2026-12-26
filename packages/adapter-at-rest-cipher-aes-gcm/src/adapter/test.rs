@@ -42,7 +42,7 @@ use super::{
 fn assert_adapter_is_send_sync_static<T: Send + Sync + 'static>() {}
 fn assert_error_is_send_sync_static<E: Error + Send + Sync + 'static>() {}
 
-/// Covers: CR-07, IW-05, BRANCH-ADAPTER-TRY-NEW-UNWIRED-ENTROPY
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ADAPTER-TRY-NEW-UNWIRED-ENTROPY
 /// Contract: try_new refuses adapter construction with UnwiredEntropyMember when EntropyIdentifier::Os is absent from entropy_call_deps.members.
 /// Arrange: valid constructor params whose entropy_call_deps holds an empty EntropyMemberMap.
 /// Act: invoke Aes256GcmAtRestCipherAdapter::try_new.
@@ -73,7 +73,7 @@ fn try_new_refuses_unwired_entropy_member() {
     );
 } // try_new_refuses_unwired_entropy_member
 
-/// Covers: CR-07, IW-05, BRANCH-ADAPTER-TRY-NEW-ABSENT-CLOCK
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ADAPTER-TRY-NEW-ABSENT-CLOCK
 /// Contract: try_new refuses adapter construction with AbsentClockBinding when EntropyIdentifier::Os is wired and ClockIdentifier::OsClock is absent from clock_call_deps.members.
 /// Arrange: valid constructor params whose clock_call_deps holds an empty ClockPortMemberTable.
 /// Act: invoke Aes256GcmAtRestCipherAdapter::try_new.
@@ -102,7 +102,7 @@ fn try_new_refuses_absent_clock_binding() {
     );
 } // try_new_refuses_absent_clock_binding
 
-/// Covers: CR-07, IW-05, BRANCH-ADAPTER-TRY-NEW-INNER-DECLARATION-REFUSED
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ADAPTER-TRY-NEW-INNER-DECLARATION-REFUSED
 /// Contract: try_new refuses adapter construction with DeclarationRefusal when either inner entropy bounds fail to enclose [12, 64] or the wired clock declaration lacks MonotonicReadOnly authority.
 /// Arrange: constructor params with narrowed [16, 64] entropy declaration and separately with WallClockReadOnly clock declaration.
 /// Act: invoke Aes256GcmAtRestCipherAdapter::try_new on both invalid inner declarations.
@@ -176,7 +176,7 @@ fn try_new_refuses_invalid_inner_entropy_and_clock_declarations() {
     );
 } // try_new_refuses_invalid_inner_entropy_and_clock_declarations
 
-/// Covers: CR-07, IW-05, BRANCH-ADAPTER-TRY-NEW-AND-DECLARATION-VALID, BRANCH-ADAPTER-DEBUG-SECRET-FREE
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-ADAPTER-TRY-NEW-AND-DECLARATION-VALID, BRANCH-ADAPTER-DEBUG-SECRET-FREE
 /// Contract: try_new constructs Aes256GcmAtRestCipherAdapter from valid inner entropy and clock declarations, declaration() borrows the exact admitted declaration, and Debug renders secret-free metadata and ledger counts after sealing sentinel secret bytes.
 /// Arrange: default builder params with a valid adapter and a 32-byte HolderSeed containing ASCII sentinel bytes "SENTINEL_ROOT_SECRET_BYTES_12345".
 /// Act: construct adapter via build_aes_256_gcm_at_rest_cipher_adapter, inspect declaration(), seal the sentinel secret, and format the adapter via Debug.
@@ -235,7 +235,7 @@ fn try_new_constructs_valid_adapter_and_debug_omits_secret_material() {
     assert!(!post_seal_debug.contains("83, 69, 78"));
 } // try_new_constructs_valid_adapter_and_debug_omits_secret_material
 
-/// Covers: CR-07, IW-05, BRANCH-CONSTRUCTOR-ERROR-DISPLAY-AND-SOURCE
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-CONSTRUCTOR-ERROR-DISPLAY-AND-SOURCE
 /// Contract: Aes256GcmAtRestCipherAdapterConstructorError renders canonical identifier spellings or delegates to Aes256GcmAtRestDeclarationError in Display and returns Some(decl_err) from Error::source only on DeclarationRefusal.
 /// Arrange: all three closed variants of Aes256GcmAtRestCipherAdapterConstructorError.
 /// Act: format each variant via Display and query std::error::Error::source on each.

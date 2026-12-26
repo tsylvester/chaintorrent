@@ -39,11 +39,11 @@ use super::{
 
 const ADAPTER_TELEMETRY_TARGET: &str = "adapter_at_rest_cipher_aes_gcm::adapter";
 
-/// Covers: CR-07, IW-05, BRANCH-INVOKE-SEAL-SUCCESS, BRANCH-INVOKE-OPEN-SUCCESS, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS
-/// Contract: Seal, Open, and Erase execute inside AES_256_GCM_ADAPTER_SPAN_NAME carrying secret-free (run_key, stage_id, member_id, operation) fields and emit secret-free INFO completion events carrying duration_millis while omitting all raw secret sentinel bytes.
+/// Covers: CR-07@v3, IW-05@v3, XA-10@v3, BRANCH-INVOKE-SEAL-SUCCESS@v2, BRANCH-INVOKE-OPEN-SUCCESS@v2, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS@v2
+/// Contract: Seal, Open, and Erase execute inside AES_256_GCM_ADAPTER_SPAN_NAME carrying secret-free (run_key, stage_id, member_id, operation) fields and emit secret-free INFO completion events omitting duration_millis while omitting all raw secret sentinel bytes.
 /// Arrange: a valid adapter with a 2ms-stepping ClockPortSubstitute, sentinel secret bytes "TELEMETRY_SECRET_SENTINEL_987654", and telemetry_capture::capture::arm targeting adapter_at_rest_cipher_aes_gcm::adapter.
 /// Act: arm capture on the calling thread, execute Seal, Open, and Erase on a current-thread Tokio runtime, and finish capture.
-/// Assert: three AES_256_GCM_ADAPTER_SPAN_NAME spans ("seal", "open", "erase") with run_key/stage_id/member_id == "aes_256_gcm" and balanced enter/exit counts, three INFO completion events carrying duration_millis == "2" linked to their parent spans, and zero sentinel bytes in any recorded field.
+/// Assert: three AES_256_GCM_ADAPTER_SPAN_NAME spans ("seal", "open", "erase") with run_key/stage_id/member_id == "aes_256_gcm" and balanced enter/exit counts, three INFO completion events linked to their parent spans with outcome == "ok" and no duration_millis field, and zero sentinel bytes in any recorded field.
 #[test]
 fn telemetry_captures_secret_free_spans_and_completion_events_for_seal_open_and_erase() {
     // Arrange
@@ -199,7 +199,7 @@ fn telemetry_captures_secret_free_spans_and_completion_events_for_seal_open_and_
     for (ev, span) in info_events.iter().zip(invoke_spans.iter()) {
         assert_eq!(ev.parent_span_id, Some(span.id));
         assert_eq!(ev.field("outcome"), Some("ok"));
-        assert_eq!(ev.field("duration_millis"), Some("2"));
+        assert!(ev.field("duration_millis").is_none());
     }
 
     for span in &captured.spans {
@@ -214,11 +214,11 @@ fn telemetry_captures_secret_free_spans_and_completion_events_for_seal_open_and_
     }
 } // telemetry_captures_secret_free_spans_and_completion_events_for_seal_open_and_erase
 
-/// Covers: CR-07, BRANCH-INVOKE-ZERO-START-TIMESTAMP-REFUSAL, BRANCH-INVOKE-SEAL-CAPACITY-EXHAUSTED, BRANCH-INVOKE-SEAL-INNER-PORT-CRYPTO-OR-DEADLINE-FAILURE
-/// Contract: error outcomes emit WARN events carrying disposition, refusal_detail, and duration_millis, capacity exhaustion emits a setting-named "max_managed_key_slots" WARN event, and deadline expiry emits a setting-named "call_deadline_millis" WARN event.
+/// Covers: CR-07@v3, XA-10@v3, BRANCH-INVOKE-ZERO-START-TIMESTAMP-REFUSAL@v2, BRANCH-INVOKE-SEAL-CAPACITY-EXHAUSTED, BRANCH-INVOKE-SEAL-INNER-PORT-CRYPTO-OR-DEADLINE-FAILURE@v2
+/// Contract: error outcomes emit WARN events carrying disposition and refusal_detail while omitting duration_millis, capacity exhaustion emits a setting-named "max_managed_key_slots" WARN event, and deadline expiry emits a setting-named "call_deadline_millis" WARN event.
 /// Arrange: (1) a 1-slot adapter pre-filled with one sealed keyring secret, and (2) a 10ms-deadline adapter wired to a 25ms auto-stepping ClockPortSubstitute.
 /// Act: arm telemetry_capture::capture::arm, trigger zero-timestamp refusal, managed key-slot capacity exhaustion, and call_deadline_millis expiry on a current-thread runtime, and finish capture.
-/// Assert: WARN events record setting == "max_managed_key_slots", setting == "call_deadline_millis", and outcome error events carrying disposition ("value_refusal" / "pre_effect_failure"), duration_millis ("0" / "25"), and refusal_detail linked to their parent invoke spans.
+/// Assert: WARN events record setting == "max_managed_key_slots", setting == "call_deadline_millis", and outcome error events carrying disposition ("value_refusal" / "pre_effect_failure"), refusal_detail, and no duration_millis field linked to their parent invoke spans.
 #[test]
 fn telemetry_captures_error_dispositions_and_setting_named_capacity_and_deadline_events() {
     // Arrange
@@ -340,7 +340,7 @@ fn telemetry_captures_error_dispositions_and_setting_named_capacity_and_deadline
         ev.level == tracing::Level::WARN
             && ev.field("outcome") == Some("error")
             && ev.field("disposition") == Some("value_refusal")
-            && ev.field("duration_millis") == Some("0")
+            && ev.field("duration_millis").is_none()
             && ev.parent_span_id.is_some()
             && ev
                 .field("refusal_detail")
@@ -350,7 +350,7 @@ fn telemetry_captures_error_dispositions_and_setting_named_capacity_and_deadline
         ev.level == tracing::Level::WARN
             && ev.field("outcome") == Some("error")
             && ev.field("disposition") == Some("pre_effect_failure")
-            && ev.field("duration_millis") == Some("0")
+            && ev.field("duration_millis").is_none()
             && ev.parent_span_id.is_some()
             && ev
                 .field("refusal_detail")
@@ -360,7 +360,7 @@ fn telemetry_captures_error_dispositions_and_setting_named_capacity_and_deadline
         ev.level == tracing::Level::WARN
             && ev.field("outcome") == Some("error")
             && ev.field("disposition") == Some("pre_effect_failure")
-            && ev.field("duration_millis") == Some("25")
+            && ev.field("duration_millis").is_none()
             && ev.parent_span_id.is_some()
             && ev
                 .field("refusal_detail")

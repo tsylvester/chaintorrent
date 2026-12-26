@@ -24,7 +24,7 @@ use crate::error::Aes256GcmAtRestErrorCause;
 use super::crypto_and_ports::{
     check_monotonic_elapsed, compute_aad_commitment_digest, decrypt_aes_256_gcm_blocking,
     emit_deadline_exceeded_event, emit_error_outcome_event, emit_success_outcome_event,
-    extract_aes_256_key_array, sample_monotonic_millis, timed_error_duration_millis,
+    extract_aes_256_key_array, sample_monotonic_millis,
 };
 use super::interface::InternalTimedOutcome;
 use super::ledger::{AdapterLedgerState, CustodyLifecycleState, ManagedKeySlotEntry, lock_ledger};
@@ -190,7 +190,6 @@ pub(super) async fn execute_open(
                 AtRestPreEffectDisposition::ValueRefusal,
                 Aes256GcmAtRestErrorCause::PortDeclaration(err),
                 input.into_recoverable_input(),
-                0_u64,
             );
         }
     };
@@ -203,7 +202,6 @@ pub(super) async fn execute_open(
                 AtRestPreEffectDisposition::ValueRefusal,
                 Aes256GcmAtRestErrorCause::PortDeclaration(err),
                 input.into_recoverable_input(),
-                0_u64,
             );
         }
     };
@@ -220,7 +218,6 @@ pub(super) async fn execute_open(
                 AtRestPreEffectDisposition::ValueRefusal,
                 Aes256GcmAtRestErrorCause::PortDeclaration(err),
                 input.into_recoverable_input(),
-                0_u64,
             );
         }
     };
@@ -235,7 +232,6 @@ pub(super) async fn execute_open(
             AtRestPreEffectDisposition::ValueRefusal,
             Aes256GcmAtRestErrorCause::PortDeclaration(err),
             input.into_recoverable_input(),
-            0_u64,
         );
     }
     let expected_aad = match compute_aad_commitment_digest(&aad_transcript) {
@@ -247,7 +243,6 @@ pub(super) async fn execute_open(
                 AtRestPreEffectDisposition::ValueRefusal,
                 cause,
                 input.into_recoverable_input(),
-                0_u64,
             );
         }
     };
@@ -261,7 +256,6 @@ pub(super) async fn execute_open(
                 actual_context_form: ct_view.form_descriptor.context_form(),
             },
             input.into_recoverable_input(),
-            0_u64,
         );
     }
 
@@ -274,7 +268,6 @@ pub(super) async fn execute_open(
                 AtRestPreEffectDisposition::ValueRefusal,
                 Aes256GcmAtRestErrorCause::PortDeclaration(err),
                 input.into_recoverable_input(),
-                0_u64,
             );
         }
     };
@@ -287,7 +280,6 @@ pub(super) async fn execute_open(
                 AtRestPreEffectDisposition::ValueRefusal,
                 Aes256GcmAtRestErrorCause::PortDeclaration(err),
                 input.into_recoverable_input(),
-                0_u64,
             );
         }
     };
@@ -314,7 +306,7 @@ pub(super) async fn execute_open(
                     recoverable_input: input.into_recoverable_input(),
                 },
             });
-            emit_error_outcome_event(ctx.declaration.member_identifier(), &err, 0_u64);
+            emit_error_outcome_event(ctx.declaration.member_identifier(), &err);
             return Err(err);
         }
         OpenPreDecryptOutcome::Refusal(cause) => {
@@ -324,7 +316,6 @@ pub(super) async fn execute_open(
                 AtRestPreEffectDisposition::ValueRefusal,
                 cause,
                 input.into_recoverable_input(),
-                0_u64,
             );
         }
     };
@@ -337,7 +328,7 @@ pub(super) async fn execute_open(
     let timed_open: InternalTimedOutcome<(Zeroizing<Vec<u8>>, u64)> =
         match tokio::time::timeout(call_deadline, async {
             let started_monotonic_millis =
-                sample_monotonic_millis(ctx.clock_call_deps, ctx.idempotency_key).await?;
+                sample_monotonic_millis(ctx.clock_call_deps, ctx.idempotency_key)?;
             let decrypted = decrypt_aes_256_gcm_blocking(
                 key_bytes,
                 nonce,
@@ -347,7 +338,7 @@ pub(super) async fn execute_open(
             )
             .await?;
             let completed_monotonic_millis =
-                sample_monotonic_millis(ctx.clock_call_deps, ctx.idempotency_key).await?;
+                sample_monotonic_millis(ctx.clock_call_deps, ctx.idempotency_key)?;
             let elapsed_millis = check_monotonic_elapsed(
                 started_monotonic_millis,
                 completed_monotonic_millis,
@@ -371,14 +362,12 @@ pub(super) async fn execute_open(
         Ok(pair) => pair,
         Err(cause) => {
             let disposition = open_timed_error_disposition(&cause);
-            let duration_millis = timed_error_duration_millis(&cause);
             return fail_and_emit(
                 ctx,
                 AtRestCipherOperation::Open,
                 disposition,
                 cause,
                 input.into_recoverable_input(),
-                duration_millis,
             );
         }
     };
@@ -401,7 +390,6 @@ pub(super) async fn execute_open(
                 decrypted_plaintext_bytes: decrypted_len,
             },
             input.into_recoverable_input(),
-            elapsed_millis,
         );
     }
 
@@ -423,7 +411,6 @@ pub(super) async fn execute_open(
                 AtRestPreEffectDisposition::ValueRefusal,
                 Aes256GcmAtRestErrorCause::SecretCustody(err),
                 input.into_recoverable_input(),
-                elapsed_millis,
             );
         }
     };
@@ -442,7 +429,6 @@ pub(super) async fn execute_open(
                     AtRestPreEffectDisposition::ValueRefusal,
                     Aes256GcmAtRestErrorCause::PortDeclaration(err),
                     input.into_recoverable_input(),
-                    elapsed_millis,
                 );
             }
         };
@@ -458,7 +444,6 @@ pub(super) async fn execute_open(
                 AtRestPreEffectDisposition::ValueRefusal,
                 Aes256GcmAtRestErrorCause::ManagedKeySlotUnavailable { context_form },
                 input.into_recoverable_input(),
-                elapsed_millis,
             );
         };
         match record.lifecycle {
@@ -473,7 +458,7 @@ pub(super) async fn execute_open(
                         recoverable_input: input.into_recoverable_input(),
                     },
                 });
-                emit_error_outcome_event(ctx.declaration.member_identifier(), &err, 0_u64);
+                emit_error_outcome_event(ctx.declaration.member_identifier(), &err);
                 return Err(err);
             }
             CustodyLifecycleState::Erased { erasure_reason } => {
@@ -490,7 +475,6 @@ pub(super) async fn execute_open(
                     AtRestPreEffectDisposition::ValueRefusal,
                     Aes256GcmAtRestErrorCause::ManagedKeySlotUnavailable { context_form },
                     input.into_recoverable_input(),
-                    elapsed_millis,
                 );
             }
             CustodyLifecycleState::PendingSingleClaim | CustodyLifecycleState::LiveMultiUse => {
@@ -511,7 +495,6 @@ pub(super) async fn execute_open(
     emit_success_outcome_event(
         ctx.declaration.member_identifier(),
         AtRestCipherOperation::Open,
-        elapsed_millis,
     );
     Ok(AtRestCipherOutput::OpenedPlaintext(AtRestOpenOutput {
         subject,
