@@ -49,7 +49,7 @@ use super::harness::{
     build_store_substitute_and_deps,
 };
 
-/// Covers: XA-03, LC-13, BRANCH-RECONCILE-PRECHECK-OPERATION-OR-TIMING-REFUSED
+/// Covers: XA-03@v2, LC-13@v2, BRANCH-RECONCILE-PRECHECK-OPERATION-OR-TIMING-REFUSED@v2
 /// Contract: reconcile_submission_lapsed_lease refuses QueryReceipt, zero call_started_at_unix_millis, and store holders missing StageLeasesAndOutcomes, ResumeStageByKey, or SettleStageOutcome ahead of invoking idempotency-store-port.
 /// Arrange: valid deps with a scripted submission port, plus params/payload variants violating operation irreversibility, call_started_at_unix_millis, and store holder authority.
 /// Act: invoke reconcile_submission_lapsed_lease on each invalid input.
@@ -176,7 +176,7 @@ fn precheck_refuses_query_receipt_zero_timestamp_and_insufficient_store_authorit
     assert!(port.recorded_calls().is_empty());
 } // precheck_refuses_query_receipt_zero_timestamp_and_insufficient_store_authority
 
-/// Covers: XA-03, LC-13, BRANCH-RECONCILE-MEMBER-OR-VERSION-REFUSED
+/// Covers: XA-03@v2, LC-13@v2, BRANCH-RECONCILE-MEMBER-OR-VERSION-REFUSED@v2
 /// Contract: reconcile_submission_lapsed_lease refuses unselected members and map-key-to-declaration identifier mismatches without invoking downstream ports (V1 is the sole SettlementOutcomeRecordVersion admitted on non-empty emitted sets).
 /// Arrange: empty deps for UnselectedSubmissionMember and a Paymaster-keyed SelfFunded declaration for MemberDeclarationIdentifierMismatch.
 /// Act: invoke reconcile_submission_lapsed_lease on unselected member and mismatched declaration identifier.
@@ -240,7 +240,7 @@ fn member_and_declaration_identity_checks_refuse_mismatches() {
     assert!(port.recorded_calls().is_empty());
 } // member_and_declaration_identity_checks_refuse_mismatches
 
-/// Covers: XA-03, LC-13, LC07, X33, BRANCH-RECONCILE-TLS-DEDUP-OR-SPONSOR-INPUT-REFUSED
+/// Covers: XA-03@v2, LC-13@v2, LC07@v2, X33@v2, BRANCH-RECONCILE-TLS-DEDUP-OR-SPONSOR-INPUT-REFUSED@v2
 /// Contract: reconcile_submission_lapsed_lease refuses unaccepted TLS profiles, CAIP-2 chain mismatches, unexpected sponsorship/quota slots on SelfFunded plans, missing rerun sponsorship/quota slots on Sponsored plans, misaligned sponsorship/quota forms and deduplication bindings, and disallowed quota actions ahead of touching idempotency-store-port.
 /// Arrange: SelfFunded and Sponsored Paymaster members with Base plans and targeted invalid TLS, chain, sponsorship, and quota payloads.
 /// Act: invoke reconcile_submission_lapsed_lease for each violation.
@@ -494,7 +494,7 @@ fn tls_dedup_and_sponsorship_input_validation_refuses_violations() {
     assert!(port.recorded_calls().is_empty());
 } // tls_dedup_and_sponsorship_input_validation_refuses_violations
 
-/// Covers: XA-03, LC-13, BRANCH-RECONCILE-ACCEPTANCE-REFUSED
+/// Covers: XA-03@v2, LC-13@v2, BRANCH-RECONCILE-ACCEPTANCE-REFUSED@v2
 /// Contract: reconcile_submission_lapsed_lease runs admit_submission_composition for both derived Resumable QueryReceipt and original submission plans ahead of touching idempotency-store-port.
 /// Arrange: a SelfFunded member whose supported_operations omits QueryReceipt, and a second SelfFunded member whose max_call_payload_bytes is smaller than submission_plan_params.max_call_payload_bytes().
 /// Act: invoke reconcile_submission_lapsed_lease against both declarations.

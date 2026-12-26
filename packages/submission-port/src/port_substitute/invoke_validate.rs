@@ -4,26 +4,31 @@ use protocol_products::deployment_identity::PrincipalId;
 use protocol_products::intent_and_voucher_forms::{
     Caip2ChainId, SignedIntentProduct, SignedIntentReceiptParams, SignedIntentView,
 };
-use protocol_products::key_commitment::{ReplayKeyingModeIdentifier, TlsProfileDescriptorView};
+use protocol_products::key_commitment::{
+    ReplayKeyingModeIdentifier, TlsProfileDescriptorFormDescriptor, TlsProfileDescriptorView,
+};
 
-use crate::acceptance::{SubmissionInputFormDescriptors, admit_submission_composition};
+use crate::acceptance::{
+    SubmissionCompositionRefusal, SubmissionInputFormDescriptors, admit_submission_composition,
+};
 use crate::declaration::{
     QuotaAllowance, QuotaAllowanceReceiptParams, QuotaAllowanceView, SponsorshipEnvelope,
     SponsorshipEnvelopeReceiptParams, SponsorshipEnvelopeView, SubmissionDeduplicationKey,
-    SubmissionIdentifier, SubmissionOperationKind, SubmissionSlotIdentifier,
-    signed_intent_single_use_form_descriptor,
+    SubmissionIdentifier, SubmissionOperationKind, SubmissionPaymentClassForm,
+    SubmissionSlotIdentifier, signed_intent_single_use_form_descriptor,
 };
 use crate::error::{
-    PreEffectRecoveryAction, PreEffectSubmissionDisposition, PreEffectSubmissionRefusalDetail,
-    SubmissionError, SubmissionMemberErrorOutcome, TypedSubmissionMemberErrorParams,
-    TypedSubmissionRefusal, TypedSubmissionRefusalErrorParams, ValueRefusalRecoveryAction,
+    NonIntentCounterReplayMode, NonzeroPaidPaymentClassForm, PreEffectRecoveryAction,
+    PreEffectSubmissionDisposition, PreEffectSubmissionRefusalDetail,
+    SponsoredSubmissionFundingMode, SubmissionError, SubmissionMemberErrorOutcome,
+    TypedSubmissionMemberErrorParams, TypedSubmissionRefusal, TypedSubmissionRefusalErrorParams,
+    UnsponsorableIntentAction, ValueRefusalRecoveryAction,
 };
 use crate::port::{SubmissionInvocationEnvelope, SubmissionPortParams, SubmissionPortPayload};
 
 use super::interface::{
     SubmissionPortSubstitute, SubmissionSubstituteMemberError, SubmissionSubstituteState,
 };
-use super::invoke_telemetry::{emit_setting_event, map_composition_refusal_to_detail};
 
 pub(super) struct ValidatedInvokeContext {
     pub(super) deduplication_key: SubmissionDeduplicationKey,
@@ -52,6 +57,92 @@ fn extract_quota_chain_and_grantee(view: &QuotaAllowanceView) -> (&Caip2ChainId,
         QuotaAllowanceView::PeriodicWindow(v) => (&v.chain_id, &v.grantee_principal),
         QuotaAllowanceView::AllowedActions(v) => (&v.chain_id, &v.grantee_principal),
         QuotaAllowanceView::PeriodicAllowedActions(v) => (&v.chain_id, &v.grantee_principal),
+    }
+}
+
+fn narrow_nonzero_paid(payment_class: SubmissionPaymentClassForm) -> NonzeroPaidPaymentClassForm {
+    match payment_class {
+        SubmissionPaymentClassForm::NonzeroPaidNative
+        | SubmissionPaymentClassForm::ZeroPricedFreePath => NonzeroPaidPaymentClassForm::Native,
+        SubmissionPaymentClassForm::NonzeroPaidContractAsset => {
+            NonzeroPaidPaymentClassForm::ContractAsset
+        }
+        SubmissionPaymentClassForm::NonzeroPaidDigest => NonzeroPaidPaymentClassForm::Digest,
+    }
+}
+
+fn narrow_non_intent_counter(mode: ReplayKeyingModeIdentifier) -> NonIntentCounterReplayMode {
+    match mode {
+        ReplayKeyingModeIdentifier::VoucherIdentifier
+        | ReplayKeyingModeIdentifier::IntentCounter => {
+            NonIntentCounterReplayMode::VoucherIdentifier
+        }
+        ReplayKeyingModeIdentifier::RotationCounter => NonIntentCounterReplayMode::RotationCounter,
+    }
+}
+
+fn map_composition_refusal_to_detail(
+    refusal: SubmissionCompositionRefusal,
+    tls_profile_form: TlsProfileDescriptorFormDescriptor,
+) -> PreEffectSubmissionRefusalDetail {
+    match refusal {
+        SubmissionCompositionRefusal::NonzeroPaidRequiresSelfFunded { payment_class, .. } => {
+            PreEffectSubmissionRefusalDetail::NonzeroPaidSponsorshipRefused {
+                funding_mode: SponsoredSubmissionFundingMode::Sponsored,
+                payment_class: narrow_nonzero_paid(payment_class),
+            }
+        }
+        SubmissionCompositionRefusal::UnsponsorableActionRefused { .. } => {
+            PreEffectSubmissionRefusalDetail::UnsponsorableActionRefused {
+                action_kind: UnsponsorableIntentAction::Lock,
+            }
+        }
+        SubmissionCompositionRefusal::InvalidReplayKeyingMode { actual_mode } => {
+            PreEffectSubmissionRefusalDetail::ReplayPolicyRefused {
+                replay_mode: narrow_non_intent_counter(actual_mode),
+            }
+        }
+        SubmissionCompositionRefusal::TlsZeroRttMustBeDisabled
+        | SubmissionCompositionRefusal::TlsProfileFormPlanMismatch { .. }
+        | SubmissionCompositionRefusal::TlsProfileFormNotAccepted { .. } => {
+            PreEffectSubmissionRefusalDetail::TlsProfileRefused {
+                form_descriptor: tls_profile_form,
+            }
+        }
+        SubmissionCompositionRefusal::SelfFundedForbidsSponsorship
+        | SubmissionCompositionRefusal::SponsorUnitsExceedDeclaration { .. }
+        | SubmissionCompositionRefusal::SponsorshipEnvelopeFormNotAccepted { .. }
+        | SubmissionCompositionRefusal::SponsorshipEnvelopeSlotPlanMismatch { .. } => {
+            PreEffectSubmissionRefusalDetail::ReceiptFormRefusal {
+                slot: SubmissionSlotIdentifier::SponsorshipEnvelope,
+            }
+        }
+        SubmissionCompositionRefusal::QuotaAllowanceFormNotAccepted { .. }
+        | SubmissionCompositionRefusal::QuotaAllowanceSlotPlanMismatch { .. } => {
+            PreEffectSubmissionRefusalDetail::ReceiptFormRefusal {
+                slot: SubmissionSlotIdentifier::QuotaAllowance,
+            }
+        }
+        SubmissionCompositionRefusal::UnexpectedSponsorshipSlotForOperation { slot, .. } => {
+            PreEffectSubmissionRefusalDetail::ReceiptFormRefusal { slot }
+        }
+        SubmissionCompositionRefusal::CallPayloadBoundExceedsDeclaration { .. }
+        | SubmissionCompositionRefusal::FundingModeMismatch { .. }
+        | SubmissionCompositionRefusal::PaymentClassNotAccepted { .. }
+        | SubmissionCompositionRefusal::IntentActionNotAccepted { .. }
+        | SubmissionCompositionRefusal::ChainNamespaceNotAccepted { .. }
+        | SubmissionCompositionRefusal::SignedIntentFormPlanMismatch { .. }
+        | SubmissionCompositionRefusal::SignedIntentFormNotAccepted { .. }
+        | SubmissionCompositionRefusal::MissingSingleUseSignedIntentSlot
+        | SubmissionCompositionRefusal::SignedIntentSingleUseFormMismatch { .. }
+        | SubmissionCompositionRefusal::UnexpectedSingleUseSignedIntentSlot { .. }
+        | SubmissionCompositionRefusal::ConfirmationTierNotSupported { .. }
+        | SubmissionCompositionRefusal::OperationNotSupported { .. }
+        | SubmissionCompositionRefusal::MemberFinalityMismatch { .. } => {
+            PreEffectSubmissionRefusalDetail::ReceiptFormRefusal {
+                slot: SubmissionSlotIdentifier::SignedIntent,
+            }
+        }
     }
 }
 
@@ -120,7 +211,6 @@ impl SubmissionPortSubstitute {
                 ))
             }
             SubmissionSubstituteState::DeadlineElapsedBeforeEffect => {
-                emit_setting_event("submission_plan_params.deadline_millis", identifier);
                 let unconsumed = match payload.envelope {
                     SubmissionInvocationEnvelope::Fresh(fresh) => Some(fresh.signed_intent),
                     SubmissionInvocationEnvelope::ResumeByKey(_) => None,
@@ -212,7 +302,6 @@ impl SubmissionPortSubstitute {
                         ),
                     };
                 if call_payload_len > plan.max_call_payload_bytes() {
-                    emit_setting_event("submission_plan_params.max_call_payload_bytes", identifier);
                     return Err(make_pre_effect_refusal(
                         identifier,
                         PreEffectSubmissionDisposition::ValueRefusal,
@@ -253,7 +342,7 @@ impl SubmissionPortSubstitute {
                 if let Err(refusal) =
                     admit_submission_composition(&self.declaration, plan, input_forms)
                 {
-                    let detail = map_composition_refusal_to_detail(refusal, tls_form, identifier);
+                    let detail = map_composition_refusal_to_detail(refusal, tls_form);
                     return Err(make_pre_effect_refusal(
                         identifier,
                         PreEffectSubmissionDisposition::ValueRefusal,
@@ -416,7 +505,7 @@ impl SubmissionPortSubstitute {
                 if let Err(refusal) =
                     admit_submission_composition(&self.declaration, plan, input_forms)
                 {
-                    let detail = map_composition_refusal_to_detail(refusal, tls_form, identifier);
+                    let detail = map_composition_refusal_to_detail(refusal, tls_form);
                     return Err(make_pre_effect_refusal(
                         identifier,
                         PreEffectSubmissionDisposition::ValueRefusal,

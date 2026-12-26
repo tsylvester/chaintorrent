@@ -206,7 +206,7 @@ impl ISubmissionPortContractSubjectFactory for FaultAfterCallIndexFactory {
     }
 }
 
-/// Covers: LC-13, RO-02, X33, BRANCH-PORT-CONTRACT-INVALID-CONFIG
+/// Covers: LC-13@v2, RO-02@v2, X33@v2, BRANCH-PORT-CONTRACT-INVALID-CONFIG
 /// Contract: run_submission_port_contract refuses out-of-range proptest_cases, zero initial_unix_millis, missing accepted namespace in target_chain_ids, and mismatched Caip2ChainId namespace ahead of contract execution.
 /// Arrange: a valid SubmissionSubstituteSubjectFactory and four invalid runner configurations.
 /// Act: invoke run_submission_port_contract for each invalid configuration.
@@ -314,7 +314,7 @@ fn port_contract_refuses_invalid_config_and_chain_map() {
     );
 } // port_contract_refuses_invalid_config_and_chain_map
 
-/// Covers: LC-13, RO-02, X33, BRANCH-PORT-CONTRACT-BASELINE-FAILED
+/// Covers: LC-13@v2, RO-02@v2, X33@v2, BRANCH-PORT-CONTRACT-BASELINE-FAILED
 /// Contract: run_submission_port_contract surfaces baseline producer/consumer contract failures unchanged inside BaselineCallContract.
 /// Arrange: an AlwaysUnavailableFactory spawning PreEffectUnavailable subjects so ProducerAndConsumerBaseline fails immediately.
 /// Act: invoke run_submission_port_contract.
@@ -348,7 +348,7 @@ fn port_contract_surfaces_baseline_call_contract_failure() {
     );
 } // port_contract_surfaces_baseline_call_contract_failure
 
-/// Covers: LC-13, LC07, RO-01, RO-02, XA-11, X33, BRANCH-PORT-CONTRACT-NONCE-PAID-SPONSOR-OR-TLS-FAILED, BRANCH-PORT-CONTRACT-CONFIRMATION-PROVISIONAL-OR-RECONCILE-FAILED
+/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02@v2, XA-11@v2, X33@v2, BRANCH-PORT-CONTRACT-NONCE-PAID-SPONSOR-OR-TLS-FAILED, BRANCH-PORT-CONTRACT-CONFIRMATION-PROVISIONAL-OR-RECONCILE-FAILED
 /// Contract: run_submission_port_contract detects a subject that accepts replayed IntentNonces during ExplicitNonceReplayAndSignatureInvariance and detects a failing confirmation driver during StagedChainConfirmationAndReceiptQuery.
 /// Arrange: two FaultAfterCallIndexFactory wrappers injecting a ReplayAcceptingPort on the nonce-check subject and a FailingDriver on the confirmation-staging subject.
 /// Act: run run_submission_port_contract against both faulty factories.
@@ -408,7 +408,7 @@ fn port_contract_detects_policy_and_lifecycle_violations() {
     );
 } // port_contract_detects_policy_and_lifecycle_violations
 
-/// Covers: LC-13, LC07, RO-01, RO-02, XA-03, XA-11, X33, BRANCH-PORT-CONTRACT-PASSED
+/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02@v2, XA-03@v2, XA-11@v2, X33@v2, BRANCH-PORT-CONTRACT-PASSED
 /// Contract: run_submission_port_contract verifies all eight SubmissionPortContractCheck checks end-to-end across SelfFunded Terminal, Sponsored Paymaster Terminal, and Sponsored Relayer Compensable declarations without branching on SubmissionIdentifier variants.
 /// Arrange: three SubmissionSubstituteSubjectFactory instances covering SelfFunded Terminal, Sponsored Paymaster Terminal, and Sponsored Relayer Compensable.
 /// Act: invoke run_submission_port_contract through RunSubmissionPortContractFn on each factory.
@@ -477,7 +477,7 @@ fn port_contract_passes_end_to_end_for_self_funded_paymaster_and_relayer() -> Re
     Ok(())
 } // port_contract_passes_end_to_end_for_self_funded_paymaster_and_relayer
 
-/// Covers: LC-13, LC07, RO-01, RO-02, XA-03, XA-11, X33, BRANCH-PORT-CONTRACT-PASSED
+/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02@v2, XA-03@v2, XA-11@v2, X33@v2, BRANCH-PORT-CONTRACT-PASSED
 /// Contract: all seven stateful policy, confirmation, provisional, and lapsed-lease store reconciliation checks pass end-to-end across SelfFunded Terminal, Sponsored Paymaster Terminal, and Sponsored Relayer Compensable declarations without branching on SubmissionIdentifier.
 /// Arrange: three SubmissionSubstituteSubjectFactory instances covering SelfFunded Terminal, Sponsored Paymaster Terminal, and Sponsored Relayer Compensable.
 /// Act: execute checks 2..8 directly over each subject factory.

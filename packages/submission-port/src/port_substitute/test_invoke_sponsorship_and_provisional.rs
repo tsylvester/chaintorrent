@@ -22,14 +22,13 @@ use super::fixtures::{
     block_on_test, build_aligned_quota_for_dedup, build_aligned_sponsorship_for_dedup,
     build_base_chain_id, build_base_intent_and_dedup, build_fresh_payload,
     build_sponsored_declaration, build_sponsored_submit_plan, build_valid_tls_profile,
-    with_captured_telemetry,
 };
 
-/// Covers: LC07, RO-01, X33, BRANCH-INVOKE-SPONSORSHIP-BUDGET-OR-QUOTA-EXHAUSTED
-/// Contract: Sponsored SubmitIntent refuses SponsorPoolDepleted, per-submission cost exceeding plan.max_sponsor_units, pool exhaustion, expired/under-cap SponsorshipEnvelope, QuotaAllowance::checked_debit failure, and cumulative grantee-spend exhaustion with PreEffectFailure, SponsorshipBudgetOrQuotaRefused, QueueUntilSponsorshipReturns, intact SignedIntentProduct recovery, zero nonce/budget mutation, and budget setting events.
+/// Covers: LC07@v2, RO-01@v2, X33@v2, BRANCH-INVOKE-SPONSORSHIP-BUDGET-OR-QUOTA-EXHAUSTED@v2
+/// Contract: Sponsored SubmitIntent refuses SponsorPoolDepleted, per-submission cost exceeding plan.max_sponsor_units, pool exhaustion, expired/under-cap SponsorshipEnvelope, QuotaAllowance::checked_debit failure, and cumulative grantee-spend exhaustion with PreEffectFailure, SponsorshipBudgetOrQuotaRefused, QueueUntilSponsorshipReturns, intact SignedIntentProduct recovery, and zero nonce/budget mutation.
 /// Arrange: Sponsored Paymaster substitutes with bounded budgets and quotas across each exhaustion trigger.
-/// Act: invoke SubmitIntent for each exhaustion trigger under with_captured_telemetry.
-/// Assert: every trigger returns exact PreEffectFailure SponsorshipBudgetOrQuotaRefused with QueueUntilSponsorshipReturns and intact SignedIntentProduct recovery without consuming nonces or budget, and emits declaration.max_sponsor_units and submission_plan_params.max_sponsor_units setting events.
+/// Act: invoke SubmitIntent for each exhaustion trigger.
+/// Assert: every trigger returns exact PreEffectFailure SponsorshipBudgetOrQuotaRefused with QueueUntilSponsorshipReturns and intact SignedIntentProduct recovery without consuming nonces or budget.
 #[test]
 fn invoke_refuses_sponsorship_budget_and_quota_exhaustion_without_mutation() -> Result<(), String> {
     // Arrange
@@ -75,18 +74,15 @@ fn invoke_refuses_sponsorship_budget_and_quota_exhaustion_without_mutation() -> 
 
     // Act 1 — plan.max_sponsor_units < units_per_sponsored_submission
     let sp_50 = build_aligned_sponsorship_for_dedup(&dedup_1, 50, 1_900_000_600);
-    let (cap_res, telemetry) = with_captured_telemetry(|| {
-        block_on_test(sub.invoke(
-            SubmissionPortParams {
-                plan_params: plan_cap_50,
-            },
-            build_fresh_payload(intent_1, tls.clone(), Some(sp_50), None),
-        ))
-    });
-    let cap_split = cap_res
-        .err()
-        .ok_or_else(|| "expected plan max_sponsor_units refusal".to_owned())?
-        .into_recovery_split();
+    let cap_split = block_on_test(sub.invoke(
+        SubmissionPortParams {
+            plan_params: plan_cap_50,
+        },
+        build_fresh_payload(intent_1, tls.clone(), Some(sp_50), None),
+    ))
+    .err()
+    .ok_or_else(|| "expected plan max_sponsor_units refusal".to_owned())?
+    .into_recovery_split();
     assert_eq!(cap_split.error_without_input, expected_err);
     assert_eq!(
         cap_split.error_without_input.recovery_action(),
@@ -95,12 +91,6 @@ fn invoke_refuses_sponsorship_budget_and_quota_exhaustion_without_mutation() -> 
     let intent_1 = cap_split
         .unconsumed_signed_intent
         .ok_or_else(|| "expected intact intent on plan cap refusal".to_owned())?;
-    assert!(telemetry.events.iter().any(|ev| {
-        ev.get("setting").map(String::as_str) == Some("submission_plan_params.max_sponsor_units")
-    }));
-    assert!(telemetry.events.iter().any(|ev| {
-        ev.get("setting").map(String::as_str) == Some("declaration.max_sponsor_units")
-    }));
 
     // Act 2 — expired SponsorshipEnvelope
     let expired_sp = build_aligned_sponsorship_for_dedup(&dedup_1, 500, 1_600_000_000);

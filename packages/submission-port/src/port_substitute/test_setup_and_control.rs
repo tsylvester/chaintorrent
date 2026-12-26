@@ -36,7 +36,7 @@ use super::fixtures::{
     build_sponsored_declaration, build_valid_tls_profile,
 };
 
-/// Covers: LC-13, RO-01, RO-02, LC07, BRANCH-SETUP-ZERO-INITIAL-TIMESTAMP, BRANCH-SETUP-SELF-FUNDED-BUDGET-OR-COST-NONZERO, BRANCH-SETUP-SPONSORED-BUDGET-OR-COST-OUT-OF-BOUNDS, BRANCH-SETUP-VALID
+/// Covers: LC-13@v2, RO-01@v2, RO-02@v2, LC07@v2, BRANCH-SETUP-ZERO-INITIAL-TIMESTAMP, BRANCH-SETUP-SELF-FUNDED-BUDGET-OR-COST-NONZERO, BRANCH-SETUP-SPONSORED-BUDGET-OR-COST-OUT-OF-BOUNDS, BRANCH-SETUP-VALID
 /// Contract: SubmissionPortSubstitute::try_new and SubmissionSubstituteSubjectFactory::try_new refuse zero initial timestamps, nonzero SelfFunded budgets/costs, and out-of-bounds Sponsored budgets/costs, and construct valid instances with expected accessors and initial snapshots.
 /// Arrange: invalid and valid constructor params for both SelfFunded and Sponsored declarations.
 /// Act: invoke try_new on SubmissionPortSubstitute and SubmissionSubstituteSubjectFactory for each case.
@@ -197,7 +197,7 @@ fn setup_validates_timestamp_and_funding_mode_invariants() -> Result<(), String>
     Ok(())
 } // setup_validates_timestamp_and_funding_mode_invariants
 
-/// Covers: LC-13, RO-01, RO-02, LC07, BRANCH-CONTROL-TRANSITION-STATE, BRANCH-CONTROL-CLOCK-OVERFLOW, BRANCH-CONTROL-CLOCK-ADVANCE, BRANCH-CONTROL-SPONSOR-BUDGET-REFUSED, BRANCH-CONTROL-SPONSOR-BUDGET-UPDATED, BRANCH-CONTROL-INSPECT-SNAPSHOT
+/// Covers: LC-13@v2, RO-01@v2, RO-02@v2, LC07@v2, BRANCH-CONTROL-TRANSITION-STATE, BRANCH-CONTROL-CLOCK-OVERFLOW, BRANCH-CONTROL-CLOCK-ADVANCE, BRANCH-CONTROL-SPONSOR-BUDGET-REFUSED, BRANCH-CONTROL-SPONSOR-BUDGET-UPDATED, BRANCH-CONTROL-INSPECT-SNAPSHOT
 /// Contract: transition_service_state, advance_virtual_clock, set_remaining_sponsor_budget, and inspect_snapshot enforce checked overflow and funding-mode budget bounds and project accurate metadata counts.
 /// Arrange: a SelfFunded substitute and a Sponsored substitute at TEST_INITIAL_UNIX_MILLIS.
 /// Act: transition state, attempt overflowing and valid virtual-clock advances, attempt invalid and valid sponsor budget updates, and inspect snapshots.
@@ -330,7 +330,7 @@ fn control_state_clock_budget_and_snapshot_methods() -> Result<(), String> {
     Ok(())
 } // control_state_clock_budget_and_snapshot_methods
 
-/// Covers: LC-13, XA-03, X33, BRANCH-CONTROL-CONFIRMATION-TIER-REFUSED, BRANCH-CONTROL-CONFIRMATION-TIER-ADVANCED, BRANCH-CONTROL-RECORD-OBSERVED-REFUSAL-REFUSED, BRANCH-CONTROL-RECORD-OBSERVED-REFUSAL-STORED
+/// Covers: LC-13@v2, XA-03@v2, X33@v2, BRANCH-CONTROL-CONFIRMATION-TIER-REFUSED, BRANCH-CONTROL-CONFIRMATION-TIER-ADVANCED, BRANCH-CONTROL-RECORD-OBSERVED-REFUSAL-REFUSED, BRANCH-CONTROL-RECORD-OBSERVED-REFUSAL-STORED
 /// Contract: advance_confirmation_tier enforces supported tiers, submission presence, immutability of observed refusals, and monotonic tier progression; record_observed_refusal stores refusals on absent or pending keys while refusing positive receipts, duplicate refusals, and backwards timestamps.
 /// Arrange: a PendingUntilAdvanced substitute supporting Included/Soft/Hard (not Settled), one submitted pending intent, and one unsubmitted deduplication key.
 /// Act: exercise unsupported tier, unknown key, valid monotonic tier advances, tier regression, positive-receipt refusal overwrite, backwards observation timestamp, valid refusal recording, duplicate refusal recording, and advancing confirmation on an observed refusal.

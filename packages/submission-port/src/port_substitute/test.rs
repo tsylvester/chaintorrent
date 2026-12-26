@@ -47,7 +47,7 @@ use super::{
     build_submission_port_substitute, build_submission_substitute_subject_factory,
 };
 
-/// Covers: LC-13, LC07, RO-01, RO-02, XA-03, XA-11, X33, BRANCH-CLOSED-SET-ORDER
+/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02@v2, XA-03@v2, XA-11@v2, X33@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: ALL on SubmissionSubstituteDomain, SubmissionSubstituteState, SubmissionConfirmationMode, and SubmissionPortContractCheck matches derived Ord and BTreeSet iteration in strictly ascending order.
 /// Arrange: reversed slices of all four closed identifier sets.
 /// Act: check adjacent Ord comparisons and insert each reversed set into a BTreeSet.
@@ -141,7 +141,7 @@ fn closed_set_identifiers_order_matches_all_and_btreeset() {
     );
 } // closed_set_identifiers_order_matches_all_and_btreeset
 
-/// Covers: LC-13, LC07, RO-01, RO-02, XA-03, XA-11, X33, BRANCH-IDENTIFIER-SPELLING-AND-DISPLAY, BRANCH-IDENTIFIER-FROM-NAME-VALID, BRANCH-IDENTIFIER-FROM-NAME-UNKNOWN
+/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02@v2, XA-03@v2, XA-11@v2, X33@v2, BRANCH-IDENTIFIER-SPELLING-AND-DISPLAY, BRANCH-IDENTIFIER-FROM-NAME-VALID, BRANCH-IDENTIFIER-FROM-NAME-UNKNOWN
 /// Contract: every closed identifier exposes distinct lowercase snake-case name() and Display spellings, admits exact spellings via try_from_name and TryFrom<&str>, and refuses unknown/uppercase/padded/empty text under its matching SubmissionSubstituteDomain.
 /// Arrange: all variants across the four closed identifier enums plus invalid inputs ("", "HEALTHY", " healthy ", "unknown_value").
 /// Act: compare name() and Display::fmt, round-trip every variant through try_from_name and TryFrom<&str>, and test invalid inputs on every domain.
@@ -278,7 +278,7 @@ fn closed_set_identifiers_spelling_display_and_boundary_admission() {
     }
 } // closed_set_identifiers_spelling_display_and_boundary_admission
 
-/// Covers: LC-13, RO-01, RO-02, XA-03, X33, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-DELEGATION
+/// Covers: LC-13@v2, RO-01@v2, RO-02@v2, XA-03@v2, X33@v2, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-DELEGATION
 /// Contract: substitute, harness, and error types render secret-free metadata-only Debug/Display text without raw secret or signature bytes, and Error::source returns Some solely on the seven callee-delegation variants of SubmissionPortContractViolation.
 /// Arrange: SubmissionPortSubstitute, PreparedSubmissionPortContractSubject, SubmissionPortContractRunnerDeps, and representative variants of SetupError, ControlError, MemberError, and ContractViolation (both local and callee-delegation).
 /// Act: format each value via Debug/Display and query std::error::Error::source across every error variant.

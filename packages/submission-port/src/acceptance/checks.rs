@@ -163,13 +163,6 @@ pub(super) fn validate_sponsorship_and_quota(
         }
         SubmissionFundingMode::Sponsored => {
             if plan_params.max_sponsor_units() > declaration.max_sponsor_units() {
-                tracing::warn!(
-                    setting = "max_sponsor_units",
-                    member = declaration.identifier().name(),
-                    plan_units = plan_params.max_sponsor_units(),
-                    declaration_max_units = declaration.max_sponsor_units(),
-                    "submission plan sponsor units exceed member declaration bound"
-                );
                 return Err(
                     SubmissionCompositionRefusal::SponsorUnitsExceedDeclaration {
                         plan_units: plan_params.max_sponsor_units(),
@@ -250,13 +243,6 @@ pub(super) fn validate_bounds_operation_and_finality(
     plan_params: &SubmissionPlanParameters,
 ) -> Result<(), SubmissionCompositionRefusal> {
     if plan_params.max_call_payload_bytes() > declaration.max_call_payload_bytes() {
-        tracing::warn!(
-            setting = "max_call_payload_bytes",
-            member = declaration.identifier().name(),
-            plan_max_bytes = plan_params.max_call_payload_bytes(),
-            declaration_max_bytes = declaration.max_call_payload_bytes(),
-            "submission plan call payload bound exceeds member declaration bound"
-        );
         return Err(
             SubmissionCompositionRefusal::CallPayloadBoundExceedsDeclaration {
                 plan_max_bytes: plan_params.max_call_payload_bytes(),

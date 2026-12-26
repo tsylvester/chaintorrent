@@ -15,7 +15,6 @@ use crate::port::{
 };
 
 use super::interface::{SubmissionCallDeps, SubmissionCallParams};
-use super::telemetry::{TelemetryTimer, build_call_span, instrument_future};
 
 impl Debug for SubmissionCallDeps<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
@@ -31,12 +30,12 @@ fn ready_refusal_inner<'a>(refusal: TypedSubmissionRefusal) -> SubmissionPortFut
     Box::pin(async move { Err(error) })
 }
 
-/// Sole `submission-port` family call entrypoint validating member selection, envelope-vs-operation separation, and O(1) slot form-descriptor and chain alignment before dispatching directly to the bound [`crate::port::ISubmissionPort`] (`LC-13@v2`, `LC07@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
+/// Sole `submission-port` family call entrypoint validating member selection, envelope-vs-operation separation, and O(1) slot form-descriptor and chain alignment before dispatching directly to the bound [`crate::port::ISubmissionPort`] (`LC-13@v3`, `LC07@v3`, `RO-01@v3`, `RO-02@v2`, `XA-11@v2`, `X33@v3`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13@v2, RO-02, XA-11, X33@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-DISPATCH-FRESH, BRANCH-CALL-DISPATCH-RESUME-BY-KEY
+/// // Covers: LC-13@v3, RO-02@v2, XA-11@v2, X33@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-DISPATCH-FRESH@v2, BRANCH-CALL-DISPATCH-RESUME-BY-KEY@v2
 /// // Contract: call_submission refuses an unselected SubmissionIdentifier with ValueRefusal and intact move-only SignedIntentProduct recovery, and dispatches aligned Fresh and ResumeByKey payloads directly to the bound ISubmissionPort.
 /// // Arrange: an empty SubmissionCallDeps and a SubmissionCallDeps binding SelfFunded to an in-memory echo adapter, SelfFunded Base SubmitIntent and QueryReceipt plans, and aligned Fresh and ResumeByKey payloads.
 /// // Act: invoke call_submission on empty deps (Fresh), on populated deps (Fresh), and on populated deps (ResumeByKey), polling each returned Send future to completion.
@@ -367,12 +366,9 @@ pub fn call_submission<'a>(
     params: SubmissionCallParams,
     payload: SubmissionPortPayload,
 ) -> SubmissionPortFuture<'a> {
-    let timer = TelemetryTimer::start();
     let identifier = params.identifier;
     let operation_kind = params.plan_params.operation_kind();
-    let span = build_call_span(identifier, &params.plan_params, &payload);
-    let inner = span.in_scope(|| dispatch_inner(deps, params, payload, identifier, operation_kind));
-    instrument_future(span, timer, inner)
+    dispatch_inner(deps, params, payload, identifier, operation_kind)
 }
 
 fn dispatch_inner<'a>(
@@ -461,16 +457,6 @@ fn dispatch_inner<'a>(
                 });
             }
 
-            tracing::info!(
-                member = identifier.name(),
-                operation_kind = operation_kind.name(),
-                funding_mode = params.plan_params.funding_mode().name(),
-                finality_mode = params.plan_params.finality_mode().name(),
-                envelope_kind = "fresh",
-                signed_intent_form = params.plan_params.signed_intent_form().name(),
-                tls_profile_form = params.plan_params.tls_profile_form().name(),
-                "submission_port.call_submission dispatching Fresh envelope"
-            );
             member.invoke(
                 SubmissionPortParams {
                     plan_params: params.plan_params,
@@ -505,16 +491,6 @@ fn dispatch_inner<'a>(
                 });
             }
 
-            tracing::info!(
-                member = identifier.name(),
-                operation_kind = operation_kind.name(),
-                funding_mode = params.plan_params.funding_mode().name(),
-                finality_mode = params.plan_params.finality_mode().name(),
-                envelope_kind = "resume_by_key",
-                signed_intent_form = params.plan_params.signed_intent_form().name(),
-                tls_profile_form = params.plan_params.tls_profile_form().name(),
-                "submission_port.call_submission dispatching ResumeByKey envelope"
-            );
             member.invoke(
                 SubmissionPortParams {
                     plan_params: params.plan_params,

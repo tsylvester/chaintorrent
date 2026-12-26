@@ -60,7 +60,7 @@ fn assert_admission_results(
     }
 }
 
-/// Covers: IC-05, LC-13, LC07, RO-01, RO-02, XA-11, X33, BRANCH-ACCEPT-SUBMIT-COMPENSABLE
+/// Covers: IC-05, LC-13@v2, LC07, RO-01, RO-02, XA-11, X33, BRANCH-ACCEPT-SUBMIT-COMPENSABLE
 /// Contract: valid Compensable SubmitIntent across SelfFunded and Sponsored routes returns ProvisionalReservation output forms with consumed single-use slot and declaration refusal ordering.
 /// Arrange: three Compensable SubmitIntent cases covering SelfFunded Base, Sponsored Base ERC-4337, and Sponsored Chain_PQ native ML-DSA-87 with WebPKI TLS and refusal_can_follow_own_effect false.
 /// Act: invoke admit_submission_composition on each case.
@@ -236,7 +236,7 @@ fn submit_intent_compensable_admits_self_funded_and_sponsored_routes() {
     assert_admission_results(cases, results);
 } // submit_intent_compensable_admits_self_funded_and_sponsored_routes
 
-/// Covers: IC-05, LC-13, LC07, RO-01, RO-02, XA-11, X33, BRANCH-ACCEPT-SUBMIT-TERMINAL
+/// Covers: IC-05, LC-13@v2, LC07, RO-01, RO-02, XA-11, X33, BRANCH-ACCEPT-SUBMIT-TERMINAL
 /// Contract: valid Terminal SubmitIntent across SelfFunded paid and Sponsored free-path routes returns OnChainCommit output forms with requires_compensation_and_finalizer false and refusal_can_follow_own_effect false.
 /// Arrange: three Terminal SubmitIntent cases covering default SelfFunded Base NonzeroPaidNative, SelfFunded Chain_PQ NonzeroPaidDigest, and Sponsored Base ZeroPricedFreePath.
 /// Act: invoke admit_submission_composition on each case.

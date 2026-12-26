@@ -239,7 +239,7 @@ async fn run_port_contract_inner(
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13, LC07, RO-01, RO-02, XA-03, XA-11, X33, BRANCH-PORT-CONTRACT-PASSED
+/// // Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02@v2, XA-03@v2, XA-11@v2, X33@v2, BRANCH-PORT-CONTRACT-PASSED
 /// // Contract: run_submission_port_contract executes all eight SubmissionPortContractCheck checks against SubmissionSubstituteSubjectFactory and returns a verified SubmissionPortContractReport.
 /// // Arrange: a default SelfFunded SubmissionSubstituteSubjectFactory, runner deps, 1-case runner params, and default Base+Chain_PQ target chain payload.
 /// // Act: invoke run_submission_port_contract and poll the returned Send future to completion.

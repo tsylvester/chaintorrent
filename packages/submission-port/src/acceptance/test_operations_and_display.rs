@@ -66,7 +66,7 @@ fn assert_operation_results(
     }
 }
 
-/// Covers: IC-05, LC-13, LC07, RO-01, XA-11, X33, BRANCH-ACCEPT-PROVISIONAL-HOOK
+/// Covers: IC-05, LC-13@v2, LC07, RO-01, XA-11, X33, BRANCH-ACCEPT-PROVISIONAL-HOOK
 /// Contract: CompensateProvisional and FinalizeProvisional on Compensable members with None single-use, sponsorship, and quota slots return ProvisionalReservation output forms with None consumed/sponsorship/quota slots.
 /// Arrange: CompensateProvisional on a Sponsored Compensable member (refusal_can_follow_own_effect true) and FinalizeProvisional on a SelfFunded Compensable member (refusal_can_follow_own_effect false).
 /// Act: invoke admit_submission_composition on each case.
@@ -172,7 +172,7 @@ fn provisional_hooks_admit_compensate_and_finalize_without_single_use_or_sponsor
     assert_operation_results(cases, results);
 } // provisional_hooks_admit_compensate_and_finalize_without_single_use_or_sponsorship_slots
 
-/// Covers: IC-05, LC-13, RO-01, RO-02, XA-11, X33, BRANCH-ACCEPT-QUERY-RECEIPT
+/// Covers: IC-05, LC-13@v2, RO-01, RO-02, XA-11, X33, BRANCH-ACCEPT-QUERY-RECEIPT
 /// Contract: read-only Resumable QueryReceipt with None single-use, sponsorship, and quota slots is admitted on Compensable, Terminal, and Resumable members declaring QueryReceipt with ConfirmedSettlement, DirectIdempotentRetry, performs_irreversible_effect false, and refusal_can_follow_own_effect false.
 /// Arrange: QueryReceipt plans targeting Compensable (with refusal_can_follow_own_effect true), Terminal, and Resumable member declarations.
 /// Act: invoke admit_submission_composition on each case.
@@ -315,7 +315,7 @@ struct RefusalDisplayCase {
     required_substrings: &'static [&'static str],
 }
 
-/// Covers: IC-05, LC-13, LC07, RO-01, RO-02, XA-11, X33, BRANCH-REFUSAL-DISPLAY-AND-SOURCE
+/// Covers: IC-05, LC-13@v2, LC07, RO-01, RO-02, XA-11, X33, BRANCH-REFUSAL-DISPLAY-AND-SOURCE
 /// Contract: every SubmissionCompositionRefusal variant formats secret-free diagnostic text from canonical names, form descriptors, and numeric bounds without Debug syntax, returns None from Error::source, and satisfies Send + Sync + 'static.
 /// Arrange: table covering all 26 SubmissionCompositionRefusal variants with expected canonical substrings.
 /// Act: format each variant via Display and query std::error::Error::source.

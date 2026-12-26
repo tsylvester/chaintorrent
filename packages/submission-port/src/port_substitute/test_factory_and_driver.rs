@@ -27,7 +27,7 @@ use super::fixtures::{
     build_sponsored_declaration, build_valid_tls_profile,
 };
 
-/// Covers: LC-13, RO-01, RO-02, XA-03, BRANCH-FACTORY-PREPARE-REFUSED, BRANCH-FACTORY-PREPARE-VALID, BRANCH-DRIVER-ADVANCE-CONFIRMATION, BRANCH-DRIVER-ADVANCE-CLOCK
+/// Covers: LC-13@v2, RO-01@v2, RO-02@v2, XA-03@v2, BRANCH-FACTORY-PREPARE-REFUSED, BRANCH-FACTORY-PREPARE-VALID, BRANCH-DRIVER-ADVANCE-CONFIRMATION, BRANCH-DRIVER-ADVANCE-CLOCK
 /// Contract: SubmissionSubstituteSubjectFactory::prepare_port_contract_subject refuses zero timestamps and illegal budget overrides via ValueRefusal ReceiptFormRefusal, spawns isolated Healthy subjects on valid input, and ISubmissionPortContractDriver maps confirmation/clock successes and failures onto typed SubmissionError sources.
 /// Arrange: SelfFunded and Sponsored SubmissionSubstituteSubjectFactory instances.
 /// Act: call prepare_port_contract_subject with zero timestamp, illegal budget overrides, and valid params; invoke driver advance_confirmation and advance_subject_clock on valid and failing inputs.

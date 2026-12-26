@@ -76,7 +76,7 @@ pub struct SubmissionPortSubstituteConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13, RO-02, XA-11, X33, BRANCH-SETUP-VALID, BRANCH-CONTROL-TRANSITION-STATE, BRANCH-CONTROL-CLOCK-ADVANCE, BRANCH-CONTROL-INSPECT-SNAPSHOT
+/// // Covers: LC-13@v2, RO-02@v2, XA-11@v2, X33@v2, BRANCH-SETUP-VALID, BRANCH-CONTROL-TRANSITION-STATE, BRANCH-CONTROL-CLOCK-ADVANCE, BRANCH-CONTROL-INSPECT-SNAPSHOT
 /// // Contract: SubmissionPortSubstitute initializes via try_new, transitions states, advances its virtual clock deterministically, and projects a secret-free snapshot.
 /// // Arrange: valid SelfFunded SubmissionPortSubstituteConstructorParams at timestamp 1_700_000_000_000.
 /// // Act: construct the substitute, transition to PreEffectUnavailable, advance the clock by 500ms, and inspect its snapshot.

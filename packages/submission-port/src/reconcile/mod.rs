@@ -174,7 +174,6 @@ mod interface_error;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
 mod settlement;
-mod telemetry;
 #[cfg(test)]
 mod test;
 mod validation;
@@ -205,17 +204,14 @@ pub use self::mock::{
     mock_reconcile_submission_lapsed_lease,
 };
 
-use tracing::Instrument;
-
 use self::dispatch::execute_reconcile_submission_lapsed_lease;
-use self::telemetry::build_reconcile_span;
 
 /// Sole lapsed-lease intent-submission chain-state reconciliation entrypoint coordinating `idempotency-store-port/call`, `submission-port/acceptance`, and `ISubmissionPort::invoke` (`XA-03@v2`, `LC-13@v2`, `LC07@v2`, `X33@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, LC-13, LC07, X33, BRANCH-RECONCILE-PRECHECK-OPERATION-OR-TIMING-REFUSED, BRANCH-RECONCILE-MEMBER-OR-VERSION-REFUSED
+/// // Covers: XA-03@v2, LC-13@v2, LC07@v2, X33@v2, BRANCH-RECONCILE-PRECHECK-OPERATION-OR-TIMING-REFUSED@v2, BRANCH-RECONCILE-MEMBER-OR-VERSION-REFUSED@v2
 /// // Contract: reconcile_submission_lapsed_lease enforces pre-dispatch operation irreversibility and bound member selection ahead of touching idempotency-store-port.
 /// // Arrange: empty SubmissionReconcileDeps, one QueryReceipt SubmissionReconcileParams, one SubmitIntent SubmissionReconcileParams, and a valid Base SubmissionReconcilePayload.
 /// // Act: poll reconcile_submission_lapsed_lease for both plans.
@@ -446,6 +442,7 @@ pub fn reconcile_submission_lapsed_lease<'a>(
     params: SubmissionReconcileParams,
     payload: SubmissionReconcilePayload,
 ) -> SubmissionReconcileFuture<'a> {
-    let span = build_reconcile_span(&params, &payload);
-    Box::pin(execute_reconcile_submission_lapsed_lease(deps, params, payload).instrument(span))
+    Box::pin(execute_reconcile_submission_lapsed_lease(
+        deps, params, payload,
+    ))
 }

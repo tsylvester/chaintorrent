@@ -1,4 +1,4 @@
-//! Unit tests covering reclaimed custody/deduplication validation and query port error propagation with opaque-source recovery and error telemetry.
+//! Unit tests covering reclaimed custody/deduplication validation and query port error propagation with opaque-source recovery.
 
 #![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
@@ -48,9 +48,8 @@ use super::harness::{
     build_store_substitute_and_deps, chain_intent_dedup_identity,
     expected_single_output_outcome_form, seed_in_flight_stage,
 };
-use super::tracing_harness::with_captured_telemetry;
 
-/// Covers: XA-03, LC-13, X33, BRANCH-RECONCILE-RECLAIMED-CUSTODY-OR-DEDUP-INVALID
+/// Covers: XA-03@v2, LC-13@v2, X33@v2, BRANCH-RECONCILE-RECLAIMED-CUSTODY-OR-DEDUP-INVALID@v2
 /// Contract: reconcile_submission_lapsed_lease refuses reclaimed leases with missing/mismatched recorded_deduplication, wrong custody slot counts, wrong SignedIntent form, or custodied SignedIntent deriving a different deduplication key before invoking ISubmissionPort.
 /// Arrange: lapsed IdempotencyStorePortSubstitute stages with missing deduplication, mismatched custodied intent nonce, and HostResource deduplication, plus scripted stores returning non-empty custody for CompensateProvisional and PqNativeMlDsa87 custody for an EvmEip712 SubmitIntent plan.
 /// Act: invoke reconcile_submission_lapsed_lease across each corrupted reclamation state.
@@ -270,11 +269,11 @@ fn reclaimed_custody_and_dedup_validation_fails_closed_before_port_call() {
     assert!(port.recorded_calls().is_empty());
 } // reclaimed_custody_and_dedup_validation_fails_closed_before_port_call
 
-/// Covers: XA-03, LC-13, X33, BRANCH-RECONCILE-QUERY-PORT-ERROR
-/// Contract: reconcile_submission_lapsed_lease propagates QueryReceipt SubmissionError unchanged (preserving whole outer equality, opaque member-error downcasting, and structured disposition/refusal_detail error telemetry) while leaving durable custody intact in idempotency-store-port.
+/// Covers: XA-03@v2, LC-13@v2, X33@v2, BRANCH-RECONCILE-QUERY-PORT-ERROR@v2
+/// Contract: reconcile_submission_lapsed_lease propagates QueryReceipt SubmissionError unchanged (preserving whole outer equality and opaque member-error downcasting) while leaving durable custody intact in idempotency-store-port.
 /// Arrange: lapsed IdempotencyStorePortSubstitute stage and ScriptedSubmissionPort returning AmbiguousInFlightFailure with SampleSubmissionMemberError on QueryReceipt.
-/// Act: invoke reconcile_submission_lapsed_lease under with_captured_telemetry and inspect the returned error, telemetry event, and store snapshot.
-/// Assert: returns exact SubmissionReconcileError::Submission with matching opaque SampleSubmissionMemberError downcast, Some(source), error telemetry carrying disposition/refusal_detail, and intact in-flight store stage record.
+/// Act: invoke reconcile_submission_lapsed_lease and inspect the returned error and store snapshot.
+/// Assert: returns exact SubmissionReconcileError::Submission with matching opaque SampleSubmissionMemberError downcast, Some(source), and intact in-flight store stage record.
 #[test]
 fn query_port_error_propagates_intact_and_preserves_opaque_member_source() {
     // Arrange
@@ -314,10 +313,8 @@ fn query_port_error_propagates_intact_and_preserves_opaque_member_source() {
     let deps = build_default_reconcile_deps(port.clone(), decl, store_deps);
 
     // Act
-    let (result, telemetry) = with_captured_telemetry(|| {
-        block_on_future(reconcile_submission_lapsed_lease(&deps, params, payload))
-    });
-    let err = result.expect_err("query port error surfaces");
+    let err = block_on_future(reconcile_submission_lapsed_lease(&deps, params, payload))
+        .expect_err("query port error surfaces");
     let snap = sub.inspect_snapshot(
         build_inspect_substitute_snapshot_params(
             InspectSubstituteSnapshotParamsOverrides::default(),
@@ -340,11 +337,6 @@ fn query_port_error_propagates_intact_and_preserves_opaque_member_source() {
     assert!(err.source().is_some());
     assert_eq!(snap.stage_record_count, 1);
     assert_eq!(snap.erased_encrypted_custody_slot_count, 0);
-    assert!(telemetry.events.iter().any(|ev| {
-        ev.get("outcome").map(String::as_str) == Some("err")
-            && ev.get("disposition").map(String::as_str) == Some("ambiguous_in_flight_failure")
-            && ev.get("refusal_detail").map(String::as_str) == Some("member_source")
-    }));
     let calls = port.recorded_calls();
     assert_eq!(calls.len(), 1);
     assert_eq!(

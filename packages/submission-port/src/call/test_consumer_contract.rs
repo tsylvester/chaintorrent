@@ -1,4 +1,4 @@
-//! Unit tests covering all four branches of [`run_submission_consumer_contract`] (`LC-13@v2`, `LC07@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
+//! Unit tests covering all four branches of [`run_submission_consumer_contract`] (`LC-13@v3`, `LC07@v3`, `RO-01@v3`, `RO-02@v2`, `XA-11@v2`, `X33@v3`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -30,7 +30,7 @@ use super::{
     build_submission_consumer_regression_case, run_submission_consumer_contract,
 };
 
-/// Covers: LC-13@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-CONSUMER-INVALID-CONFIG
+/// Covers: LC-13@v3, RO-01@v3, RO-02@v2, XA-11@v2, X33@v3, BRANCH-CONSUMER-INVALID-CONFIG
 /// Contract: run_submission_consumer_contract refuses invalid case counts, missing bound member, missing target chain namespace, and mismatched target chain namespace ahead of dispatch.
 /// Arrange: valid declaration/adapter plus invalid runner configurations (cases 0 and 65, empty call_deps, missing ChainPq, and mismatched namespace entry).
 /// Act: invoke run_submission_consumer_contract on each invalid configuration.
@@ -151,7 +151,7 @@ fn consumer_contract_refuses_invalid_config_before_dispatch() {
     );
 } // consumer_contract_refuses_invalid_config_before_dispatch
 
-/// Covers: LC-13@v2, RO-02, XA-11, X33@v2, BRANCH-CONSUMER-ACCEPTED-OR-BOUNDARY-FAILED@v2
+/// Covers: LC-13@v3, RO-02@v2, XA-11@v2, X33@v3, BRANCH-CONSUMER-ACCEPTED-OR-BOUNDARY-FAILED@v2
 /// Contract: run_submission_consumer_contract fails closed when a valid regression case is refused by acceptance, an invalid UnacceptedFormVariant or BoundaryOutsideLimit regression case is unexpectedly admitted, or an accepted combination fails invocation or emits non-conforming output.
 /// Arrange: compact Base SelfFunded declaration tested against (1) an unaccepted Grant regression marked AcceptedCombination, (2) a valid Lock regression marked UnacceptedFormVariant, (3) an in-bounds Lock regression marked BoundaryOutsideLimit, (4) an AlwaysMemberError adapter, and (5) a ReturnPendingOnSubmit adapter.
 /// Act: invoke run_submission_consumer_contract for each scenario.
@@ -280,7 +280,7 @@ fn consumer_contract_fails_closed_on_accepted_or_boundary_faults() {
     );
 } // consumer_contract_fails_closed_on_accepted_or_boundary_faults
 
-/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-CONSUMER-MALFORMED-REFUSAL-OR-RECOVERY-FAILED@v2
+/// Covers: LC-13@v3, LC07@v3, RO-01@v3, RO-02@v2, XA-11@v2, X33@v3, BRANCH-CONSUMER-MALFORMED-REFUSAL-OR-RECOVERY-FAILED@v2
 /// Contract: run_submission_consumer_contract fails closed when a malformed accepted-form encoding is unexpectedly accepted, refused with a disposition other than ValueRefusal, drops the unconsumed SignedIntentProduct, or returns a corrupted SignedIntentProduct.
 /// Arrange: compact Base SelfFunded declaration tested against AcceptMalformedInputs, WrongDispositionOnMalformed, DropSingleUseOnMalformed, and CorruptSingleUseOnMalformed adapters.
 /// Act: invoke run_submission_consumer_contract for all four faulty adapters.
@@ -366,7 +366,7 @@ fn consumer_contract_detects_malformed_acceptance_wrong_disposition_and_broken_r
     );
 } // consumer_contract_detects_malformed_acceptance_wrong_disposition_and_broken_recovery
 
-/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-CONSUMER-CONTRACT-PASSED@v2
+/// Covers: LC-13@v3, LC07@v3, RO-01@v3, RO-02@v2, XA-11@v2, X33@v3, BRANCH-CONSUMER-CONTRACT-PASSED@v2
 /// Contract: run_submission_consumer_contract replays persisted regressions (including malformed_raw_bytes, ReplayPolicyRefusal, and BoundaryOutsideLimit) first and passes across SelfFunded, Sponsored (covering SponsorshipEnvelope and all three QuotaAllowance forms including PeriodicWindow), and Resumable QueryReceipt-only conforming adapters with positive tallies.
 /// Arrange: conforming SelfFunded, Sponsored Paymaster, and Resumable QueryReceipt-only adapters with persisted regression cases covering malformed_raw_bytes, ReplayPolicyRefusal, and out-of-bounds BoundaryOutsideLimit.
 /// Act: execute run_submission_consumer_contract via SubmissionConsumerContractFn across all three adapters.

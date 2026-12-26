@@ -1,4 +1,4 @@
-//! Unit tests covering `QueryReceipt` settlement, canonicalization, pending, observed refusal, `Absent` `SettleNoEffectObserved`, `Absent` `RerunUnderDeduplicationKey` (receipt, pending, refusal, stripped single-use error, unexpected `Absent`), and `tracing` span/event instrumentation.
+//! Unit tests covering `QueryReceipt` settlement, canonicalization, pending, observed refusal, `Absent` `SettleNoEffectObserved`, and `Absent` `RerunUnderDeduplicationKey` (receipt, pending, refusal, stripped single-use error, unexpected `Absent`).
 
 #![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
@@ -39,15 +39,14 @@ use super::harness::{
     build_reconcile_fixture_params_and_payload, build_store_substitute_and_deps,
     chain_intent_dedup_identity, seed_in_flight_stage,
 };
-use super::tracing_harness::with_captured_telemetry;
 
-/// Covers: XA-03, LC-13, X33, BRANCH-RECONCILE-QUERY-RECEIPT-SETTLED
-/// Contract: reconcile_submission_lapsed_lease canonicalizes ConfirmedSettlement receipts onto OnChainCommit on Terminal plans, persists OutputProducts via SettleStageOutcome under the advanced FencingToken, emits lease/retention setting events and submission_reconcile span fields, and refuses non-conforming receipts.
+/// Covers: XA-03@v2, LC-13@v2, X33@v2, BRANCH-RECONCILE-QUERY-RECEIPT-SETTLED@v2
+/// Contract: reconcile_submission_lapsed_lease canonicalizes ConfirmedSettlement receipts onto OnChainCommit on Terminal plans, persists OutputProducts via SettleStageOutcome under the advanced FencingToken, and refuses non-conforming receipts.
 /// Arrange: lapsed IdempotencyStorePortSubstitute stage and ScriptedSubmissionPort returning ConfirmedSettlement on QueryReceipt; plus a second case returning a tier below minimum_confirmation_tier.
-/// Act: invoke reconcile_submission_lapsed_lease under with_captured_telemetry for the valid case and directly for the low-tier refusal.
-/// Assert: valid case yields SettledFromQueryReceipt with canonical OnChainCommit ConfirmedAtTier receipt, advanced FencingToken, submission_reconcile span with required attributes, and lease/retention setting events; low-tier case returns PortReceiptTierBelowMinimum.
+/// Act: invoke reconcile_submission_lapsed_lease for the valid case and for the low-tier refusal.
+/// Assert: valid case yields SettledFromQueryReceipt with canonical OnChainCommit ConfirmedAtTier receipt and advanced FencingToken; low-tier case returns PortReceiptTierBelowMinimum.
 #[test]
-fn query_receipt_canonicalizes_confirmed_settlement_settles_store_and_emits_telemetry() {
+fn query_receipt_canonicalizes_confirmed_settlement_and_settles_store() {
     // Arrange
     let (signed_intent, dedup) =
         build_aligned_base_signed_intent_and_dedup(IntentActionKind::Grant, 51);
@@ -90,14 +89,12 @@ fn query_receipt_canonicalizes_confirmed_settlement_settles_store_and_emits_tele
     let deps = build_default_reconcile_deps(port.clone(), decl.clone(), store_deps);
 
     // Act
-    let (result, telemetry) = with_captured_telemetry(|| {
-        block_on_future(reconcile_submission_lapsed_lease(
-            &deps,
-            params.clone(),
-            payload.clone(),
-        ))
-    });
-    let outcome = result.expect("QueryReceipt ConfirmedSettlement settles cleanly");
+    let outcome = block_on_future(reconcile_submission_lapsed_lease(
+        &deps,
+        params.clone(),
+        payload.clone(),
+    ))
+    .expect("QueryReceipt ConfirmedSettlement settles cleanly");
 
     // Assert
     assert_eq!(
@@ -120,44 +117,6 @@ fn query_receipt_canonicalizes_confirmed_settlement_settles_store_and_emits_tele
     assert_eq!(decoded.settlement_tier, SettlementTierIdentifier::Settled);
     assert!(settled.active_fencing_token > settled.previous_lapsed_token);
     assert_eq!(port.recorded_calls().len(), 1);
-
-    let span = telemetry
-        .spans
-        .iter()
-        .find(|s| s.name == "submission_reconcile")
-        .expect("submission_reconcile span recorded");
-    assert_eq!(
-        span.fields.get("run_key_scope").map(String::as_str),
-        Some("saga_run")
-    );
-    assert_eq!(
-        span.fields.get("stage_key_scope").map(String::as_str),
-        Some("stage_execution")
-    );
-    assert_eq!(
-        span.fields.get("member_identifier").map(String::as_str),
-        Some("self_funded")
-    );
-    assert_eq!(
-        span.fields.get("operation_kind").map(String::as_str),
-        Some("submit_intent")
-    );
-    assert_eq!(
-        span.fields.get("intent_nonce_counter").map(String::as_str),
-        Some("51")
-    );
-    assert!(telemetry.events.iter().any(|ev| {
-        ev.get("setting").map(String::as_str)
-            == Some("store_plan_params.timing_policy.lease_duration_millis")
-    }));
-    assert!(telemetry.events.iter().any(|ev| {
-        ev.get("setting").map(String::as_str)
-            == Some("store_plan_params.timing_policy.retention_duration_millis")
-    }));
-    assert!(telemetry.events.iter().any(|ev| {
-        ev.get("outcome_kind").map(String::as_str) == Some("settled_from_query_receipt")
-            && ev.get("duration_millis").map(String::as_str) == Some("400")
-    }));
 
     // Low confirmation tier refusal
     let (intent_low, _) = build_aligned_base_signed_intent_and_dedup(IntentActionKind::Grant, 51);
@@ -197,15 +156,15 @@ fn query_receipt_canonicalizes_confirmed_settlement_settles_store_and_emits_tele
             actual_tier: SettlementTierIdentifier::Included,
         }
     );
-} // query_receipt_canonicalizes_confirmed_settlement_settles_store_and_emits_telemetry
+} // query_receipt_canonicalizes_confirmed_settlement_and_settles_store
 
-/// Covers: XA-03, LC-13, X33, BRANCH-RECONCILE-QUERY-PENDING
-/// Contract: reconcile_submission_lapsed_lease returns StillPendingOnChain leaving the reclaimed lease open and emitting submission_plan_params.deadline_millis when QueryReceipt returns Pending, and refuses identity/deduplication mismatches.
+/// Covers: XA-03@v2, LC-13@v2, X33@v2, BRANCH-RECONCILE-QUERY-PENDING@v2
+/// Contract: reconcile_submission_lapsed_lease returns StillPendingOnChain leaving the reclaimed lease open when QueryReceipt returns Pending, and refuses identity/deduplication mismatches.
 /// Arrange: lapsed IdempotencyStorePortSubstitute stage and ScriptedSubmissionPort returning aligned SubmissionPendingStatus, plus a mismatched-identifier Pending case.
-/// Act: invoke reconcile_submission_lapsed_lease under with_captured_telemetry for the valid case and directly for the mismatch case.
-/// Assert: valid case returns StillPendingOnChain with deadline_millis setting event; mismatch case returns PortResponseIdentityMismatch.
+/// Act: invoke reconcile_submission_lapsed_lease for the valid case and for the mismatch case.
+/// Assert: valid case returns StillPendingOnChain; mismatch case returns PortResponseIdentityMismatch.
 #[test]
-fn query_pending_keeps_lease_open_and_emits_deadline_setting_event() {
+fn query_pending_keeps_lease_open_and_refuses_mismatches() {
     // Arrange
     let (signed_intent, dedup) =
         build_aligned_base_signed_intent_and_dedup(IntentActionKind::Grant, 60);
@@ -236,14 +195,12 @@ fn query_pending_keeps_lease_open_and_emits_deadline_setting_event() {
     let deps = build_default_reconcile_deps(port, decl.clone(), store_deps);
 
     // Act
-    let (result, telemetry) = with_captured_telemetry(|| {
-        block_on_future(reconcile_submission_lapsed_lease(
-            &deps,
-            params.clone(),
-            payload.clone(),
-        ))
-    });
-    let outcome = result.expect("pending observation returns StillPendingOnChain");
+    let outcome = block_on_future(reconcile_submission_lapsed_lease(
+        &deps,
+        params.clone(),
+        payload.clone(),
+    ))
+    .expect("pending observation returns StillPendingOnChain");
 
     // Assert
     assert_eq!(
@@ -254,9 +211,6 @@ fn query_pending_keeps_lease_open_and_emits_deadline_setting_event() {
         panic!("expected StillPendingOnChain");
     };
     assert_eq!(pending.pending_status, pending_status);
-    assert!(telemetry.events.iter().any(|ev| {
-        ev.get("setting").map(String::as_str) == Some("submission_plan_params.deadline_millis")
-    }));
 
     // Mismatched identifier refusal
     let (intent_bad, _) = build_aligned_base_signed_intent_and_dedup(IntentActionKind::Grant, 60);
@@ -291,9 +245,9 @@ fn query_pending_keeps_lease_open_and_emits_deadline_setting_event() {
             actual_identifier: SubmissionIdentifier::Paymaster,
         }
     );
-} // query_pending_keeps_lease_open_and_emits_deadline_setting_event
+} // query_pending_keeps_lease_open_and_refuses_mismatches
 
-/// Covers: XA-03, LC-13, X33, BRANCH-RECONCILE-QUERY-OBSERVED-REFUSAL-SETTLED, BRANCH-RECONCILE-ABSENT-SETTLE-NO-EFFECT
+/// Covers: XA-03@v2, LC-13@v2, X33@v2, BRANCH-RECONCILE-QUERY-OBSERVED-REFUSAL-SETTLED@v2, BRANCH-RECONCILE-ABSENT-SETTLE-NO-EFFECT@v2
 /// Contract: reconcile_submission_lapsed_lease persists ObservedServiceSettlement on QueryReceipt ObservedRefusal or Absent + SettleNoEffectObserved, releasing the unconsumed SignedIntentProduct once by move solely on SubmitIntent + NoEffectObserved and releasing None on non-NoEffectObserved facts or non-SubmitIntent operations.
 /// Arrange: three lapsed IdempotencyStorePortSubstitute stages: (1) SubmitIntent receiving QueryReceipt ObservedRefusal(DeadlineElapsedUnfulfilled), (2) SubmitIntent receiving QueryReceipt Absent under SettleNoEffectObserved, and (3) CompensateProvisional receiving QueryReceipt Absent under SettleNoEffectObserved.
 /// Act: invoke reconcile_submission_lapsed_lease on all three stages.
@@ -431,7 +385,7 @@ fn query_observed_refusal_and_absent_settle_no_effect_control_single_use_release
     assert!(out_3.into_released_signed_intent().is_none());
 } // query_observed_refusal_and_absent_settle_no_effect_control_single_use_release
 
-/// Covers: XA-03, LC-13, X33, BRANCH-RECONCILE-ABSENT-RERUN-SETTLED-OR-PENDING, BRANCH-RECONCILE-ABSENT-RERUN-ERROR-OR-UNEXPECTED-ABSENT
+/// Covers: XA-03@v2, LC-13@v2, X33@v2, BRANCH-RECONCILE-ABSENT-RERUN-SETTLED-OR-PENDING@v2, BRANCH-RECONCILE-ABSENT-RERUN-ERROR-OR-UNEXPECTED-ABSENT@v2
 /// Contract: When QueryReceipt returns Absent under RerunUnderDeduplicationKey, reconcile_submission_lapsed_lease re-executes the original irreversible operation under active_fencing_token and recorded input_fingerprint, settles Receipt as SettledAfterRerun, strips any reconstructed SignedIntentProduct from rerun SubmissionError while durable custody persists, and refuses Absent on rerun with RerunReturnedAbsent.
 /// Arrange: three lapsed IdempotencyStorePortSubstitute stages with QueryReceipt returning Absent followed by: (1) SubmitIntent Receipt, (2) SubmitIntent PreEffect SubmissionError carrying an unconsumed SignedIntentProduct, and (3) SubmitIntent returning Absent.
 /// Act: invoke reconcile_submission_lapsed_lease on all three cases.

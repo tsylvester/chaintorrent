@@ -151,7 +151,6 @@ mod interface;
 mod interface_contract;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -168,8 +167,6 @@ mod test_producer_contract;
 mod test_stateful_contracts;
 #[cfg(test)]
 mod test_stateful_harness;
-#[cfg(test)]
-mod test_telemetry;
 
 #[cfg(any(test, feature = "test-support"))]
 pub use self::contract_consumer::run_submission_consumer_contract;

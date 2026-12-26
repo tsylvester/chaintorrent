@@ -23,12 +23,12 @@ pub const MIN_CONTRACT_RUNNER_CASES: u32 = 1;
 /// Inclusive maximum seeded `proptest` case count per contract-runner combination (`64`).
 pub const MAX_CONTRACT_RUNNER_CASES: u32 = 64;
 
-/// Closed contract-check identifier classifying producer- and consumer-contract verification cases (`LC-13@v2`, `LC07@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
+/// Closed contract-check identifier classifying producer- and consumer-contract verification cases (`LC-13@v3`, `LC07@v3`, `RO-01@v3`, `RO-02@v2`, `XA-11@v2`, `X33@v3`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13@v2, RO-02, X33@v2, BRANCH-CONTRACT-CHECK-KIND-ORDER-AND-SPELLING
+/// // Covers: LC-13@v3, RO-02@v2, X33@v3, BRANCH-CONTRACT-CHECK-KIND-ORDER-AND-SPELLING
 /// // Contract: SubmissionContractCheckKind::ALL is strictly ascending under Ord, every variant maps to a distinct snake-case spelling via name and Display, and try_from_name admits exact spellings while refusing unknown text fail-closed.
 /// // Arrange: all 14 variants in SubmissionContractCheckKind::ALL plus an unrecognized string "unknown_check".
 /// // Act: verify adjacent Ord order, round-trip every variant through name, Display, and try_from_name, and reject "unknown_check".
@@ -97,7 +97,7 @@ pub enum SubmissionContractCheckKind {
 pub type SubmissionContractCheckKindAdmissionReturn =
     Result<SubmissionContractCheckKind, SubmissionContractError>;
 
-/// Secret-free, uniquely owned contract-runner error classifying configuration, admission, invocation, receipt-conformance, and recovery violations (`LC-13@v2`, `LC07@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
+/// Secret-free, uniquely owned contract-runner error classifying configuration, admission, invocation, receipt-conformance, and recovery violations (`LC-13@v3`, `LC07@v3`, `RO-01@v3`, `RO-02@v2`, `XA-11@v2`, `X33@v3`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SubmissionContractError {
     /// Unrecognized boundary text passed to [`SubmissionContractCheckKind::try_from_name`].

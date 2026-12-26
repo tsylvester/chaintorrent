@@ -33,7 +33,7 @@ use super::fixtures::{
     build_valid_tls_profile,
 };
 
-/// Covers: LC-13, RO-01, LC07, XA-03, X33, BRANCH-INVOKE-PROVISIONAL-HOOK
+/// Covers: LC-13@v2, RO-01@v2, LC07@v2, XA-03@v2, X33@v2, BRANCH-INVOKE-PROVISIONAL-HOOK@v2
 /// Contract: Compensable SubmitIntent creates ProvisionalReserved, FinalizeProvisional and CompensateProvisional are idempotent (CompensateProvisional refunds reserved sponsor units once bounded to MAX_SPONSOR_UNITS), conflicting transitions fail with ValueRefusal ProvisionalTransitionConflict, observed refusals surface ReplayedFailure, and absent keys initialize directly.
 /// Arrange: a Compensable Sponsored Relayer substitute with 500 budget and 100 cost per submission.
 /// Act: submit intent 1 and finalize twice then attempt compensate; submit intent 2 and compensate twice then attempt finalize; finalize an absent key (intent 3); compensate an observed-refusal key (intent 4).
@@ -294,7 +294,7 @@ fn invoke_provisional_hooks_support_idempotency_refunds_and_conflict_refusals() 
     Ok(())
 } // invoke_provisional_hooks_support_idempotency_refunds_and_conflict_refusals
 
-/// Covers: LC-13, XA-03, X33, BRANCH-INVOKE-QUERY-RECEIPT
+/// Covers: LC-13@v2, XA-03@v2, X33@v2, BRANCH-INVOKE-QUERY-RECEIPT@v2
 /// Contract: QueryReceipt returns Absent when missing, ObservedRefusal when recorded as ObservedServiceSettlement, Pending when observed_tier is None or below minimum_confirmation_tier, ConfirmedSettlement Receipt for confirmed Terminal records, and ProvisionalReservation Receipt for confirmed Compensable records without mutating state.
 /// Arrange: a PendingUntilAdvanced Terminal SelfFunded substitute and a Compensable Sponsored substitute.
 /// Act: query an absent key, submit and query Pending (None), advance to Included and query Pending (< Hard), advance to Hard and query ConfirmedSettlement Receipt, record an observed refusal and query ObservedRefusal, and query a confirmed Compensable submission.

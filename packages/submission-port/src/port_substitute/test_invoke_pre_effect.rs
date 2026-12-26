@@ -31,17 +31,15 @@ use super::fixtures::{
     build_base_intent_and_dedup, build_fresh_payload, build_keyed_payload,
     build_pq_intent_and_dedup, build_query_plan, build_sponsored_declaration,
     build_sponsored_submit_plan, build_valid_tls_profile, build_zero_rtt_tls_profile,
-    with_captured_telemetry,
 };
 
-/// Covers: LC-13, RO-02, XA-03, X33, BRANCH-INVOKE-OUTER-PRE-EFFECT-STATE
-/// Contract: PreEffectUnavailable, PreEffectPolicyRejected, and DeadlineElapsedBeforeEffect refuse execution ahead of state mutation, return intact move-only SignedIntentProduct on Fresh and None on ResumeByKey, emit submission_plan_params.deadline_millis on deadline elapsed, and box the exact SubmissionSubstituteMemberError.
+/// Covers: LC-13@v2, RO-02@v2, XA-03@v2, X33@v2, BRANCH-INVOKE-OUTER-PRE-EFFECT-STATE@v2
+/// Contract: PreEffectUnavailable, PreEffectPolicyRejected, and DeadlineElapsedBeforeEffect refuse execution ahead of state mutation, return intact move-only SignedIntentProduct on Fresh and None on ResumeByKey, and box the exact SubmissionSubstituteMemberError.
 /// Arrange: a SelfFunded substitute transitioned across the three outer pre-effect states with Fresh and ResumeByKey payloads.
-/// Act: invoke ISubmissionPort::invoke in each state under with_captured_telemetry.
-/// Assert: each error matches disposition, recovery action, downcast SubmissionSubstituteMemberError, intact SignedIntentProduct recovery, zero state mutation, and deadline setting event.
+/// Act: invoke ISubmissionPort::invoke in each state.
+/// Assert: each error matches disposition, recovery action, downcast SubmissionSubstituteMemberError, intact SignedIntentProduct recovery, and zero state mutation.
 #[test]
-fn invoke_outer_pre_effect_states_preserve_single_use_and_emit_deadline_setting()
--> Result<(), String> {
+fn invoke_outer_pre_effect_states_preserve_single_use() -> Result<(), String> {
     // Arrange
     let sub = build_submission_port_substitute(Default::default());
     let plan =
@@ -107,17 +105,14 @@ fn invoke_outer_pre_effect_states_preserve_single_use_and_emit_deadline_setting(
         },
         TransitionSubmissionStatePayload,
     );
-    let (deadline_res, telemetry) = with_captured_telemetry(|| {
-        block_on_test(sub.invoke(
-            SubmissionPortParams {
-                plan_params: plan.clone(),
-            },
-            build_fresh_payload(recovered_2, tls.clone(), None, None),
-        ))
-    });
-    let err_deadline = deadline_res
-        .err()
-        .ok_or_else(|| "expected DeadlineElapsedBeforeEffect error".to_owned())?;
+    let err_deadline = block_on_test(sub.invoke(
+        SubmissionPortParams {
+            plan_params: plan.clone(),
+        },
+        build_fresh_payload(recovered_2, tls.clone(), None, None),
+    ))
+    .err()
+    .ok_or_else(|| "expected DeadlineElapsedBeforeEffect error".to_owned())?;
     let deadline_member = err_deadline
         .downcast_member_source::<SubmissionSubstituteMemberError>()
         .copied();
@@ -219,9 +214,6 @@ fn invoke_outer_pre_effect_states_preserve_single_use_and_emit_deadline_setting(
     );
     assert_eq!(recovered_3, expected_intent);
     assert_eq!(decoded_dedup, dedup);
-    assert!(telemetry.events.iter().any(|ev| {
-        ev.get("setting").map(String::as_str) == Some("submission_plan_params.deadline_millis")
-    }));
     assert_eq!(
         err_resume,
         SubmissionError::from_typed_member_source(TypedSubmissionMemberErrorParams {
@@ -250,9 +242,9 @@ fn invoke_outer_pre_effect_states_preserve_single_use_and_emit_deadline_setting(
     assert_eq!(snap.submission_count, 0);
     assert_eq!(snap.consumed_nonce_count, 0);
     Ok(())
-} // invoke_outer_pre_effect_states_preserve_single_use_and_emit_deadline_setting
+} // invoke_outer_pre_effect_states_preserve_single_use
 
-/// Covers: X33, BRANCH-INVOKE-FRESH-DISALLOWED-FOR-OPERATION
+/// Covers: X33@v2, BRANCH-INVOKE-FRESH-DISALLOWED-FOR-OPERATION@v2
 /// Contract: presenting a Fresh SignedIntentProduct envelope to QueryReceipt, CompensateProvisional, or FinalizeProvisional fails closed with ValueRefusal ReceiptFormRefusal(SignedIntent) and returns the SignedIntentProduct intact by move.
 /// Arrange: a Compensable substitute and Fresh payloads paired with QueryReceipt, CompensateProvisional, and FinalizeProvisional plans.
 /// Act: invoke ISubmissionPort::invoke for each non-submission operation using the recovered SignedIntentProduct.
@@ -336,11 +328,11 @@ fn invoke_refuses_fresh_envelope_for_non_submit_operations() -> Result<(), Strin
     Ok(())
 } // invoke_refuses_fresh_envelope_for_non_submit_operations
 
-/// Covers: LC-13, LC07, RO-01, RO-02, XA-11, X33, BRANCH-INVOKE-RECEIPT-TLS-OR-COMPOSITION-REFUSED
-/// Contract: receipt-time TLS 0-RTT, payload ceiling, target chain mismatch, unsponsorable action, nonzero-paid-on-sponsored, and sponsorship-envelope misalignment fail closed ahead of state mutation with intact move-only SignedIntentProduct recovery and setting events.
+/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02@v2, XA-11@v2, X33@v2, BRANCH-INVOKE-RECEIPT-TLS-OR-COMPOSITION-REFUSED@v2
+/// Contract: receipt-time TLS 0-RTT, payload ceiling, target chain mismatch, unsponsorable action, nonzero-paid-on-sponsored, and sponsorship-envelope misalignment fail closed ahead of state mutation with intact move-only SignedIntentProduct recovery.
 /// Arrange: SelfFunded and Sponsored substitutes with 0-RTT TLS, oversized payload, chain mismatch, Lock on Sponsored, and mismatched SponsorshipEnvelope fixtures.
-/// Act: invoke ISubmissionPort::invoke for each invalid case under with_captured_telemetry.
-/// Assert: every case returns ValueRefusal with exact refusal detail, returns the intact SignedIntentProduct by move, emits submission_plan_params.max_call_payload_bytes on oversized payload, and mutates zero substitute state.
+/// Act: invoke ISubmissionPort::invoke for each invalid case.
+/// Assert: every case returns ValueRefusal with exact refusal detail, returns the intact SignedIntentProduct by move, and mutates zero substitute state.
 #[test]
 fn invoke_refuses_tls_zero_rtt_payload_ceiling_chain_and_composition_violations()
 -> Result<(), String> {
@@ -393,17 +385,14 @@ fn invoke_refuses_tls_zero_rtt_payload_ceiling_chain_and_composition_violations(
     ))
     .err()
     .ok_or_else(|| "expected 0-RTT TLS refusal".to_owned())?;
-    let (oversized_res, telemetry) = with_captured_telemetry(|| {
-        block_on_test(sf_sub.invoke(
-            SubmissionPortParams {
-                plan_params: sf_plan.clone(),
-            },
-            build_fresh_payload(intent_oversized, valid_tls.clone(), None, None),
-        ))
-    });
-    let err_oversized = oversized_res
-        .err()
-        .ok_or_else(|| "expected oversized payload refusal".to_owned())?;
+    let err_oversized = block_on_test(sf_sub.invoke(
+        SubmissionPortParams {
+            plan_params: sf_plan.clone(),
+        },
+        build_fresh_payload(intent_oversized, valid_tls.clone(), None, None),
+    ))
+    .err()
+    .ok_or_else(|| "expected oversized payload refusal".to_owned())?;
     let (_, pq_dedup) = build_pq_intent_and_dedup(IntentActionKind::Grant, 5, 0x38)?;
     let err_chain_keyed = block_on_test(sf_sub.invoke(
         SubmissionPortParams {
@@ -482,10 +471,6 @@ fn invoke_refuses_tls_zero_rtt_payload_ceiling_chain_and_composition_violations(
         oversized_split.unconsumed_signed_intent,
         Some(expected_oversized)
     );
-    assert!(telemetry.events.iter().any(|ev| {
-        ev.get("setting").map(String::as_str)
-            == Some("submission_plan_params.max_call_payload_bytes")
-    }));
 
     assert_eq!(
         err_chain_keyed,

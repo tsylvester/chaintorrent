@@ -1,4 +1,4 @@
-//! Unit tests covering the four pre-dispatch refusal branches of [`call_submission`] (`LC-13@v2`, `LC07@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
+//! Unit tests covering the four pre-dispatch refusal branches of [`call_submission`] (`LC-13@v3`, `LC07@v3`, `RO-01@v3`, `RO-02@v2`, `XA-11@v2`, `X33@v3`).
 
 use std::collections::BTreeMap;
 
@@ -39,7 +39,7 @@ use super::{
     build_submission_call_deps, build_submission_call_params, call_submission,
 };
 
-/// Covers: LC-13@v2, RO-01@v2, RO-02, X33@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: LC-13@v3, RO-01@v3, RO-02@v2, X33@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER
 /// Contract: call_submission refuses an unselected SubmissionIdentifier for both Fresh and ResumeByKey without calling any port, returning whole ValueRefusal UnselectedIdentifier with intact move-only SignedIntentProduct on Fresh and None on ResumeByKey.
 /// Arrange: empty SubmissionCallDeps, Paymaster SubmissionCallParams, a Fresh payload with known SignedIntentProduct, and a ResumeByKey payload.
 /// Act: invoke call_submission for both envelopes via the SubmissionCallFn pointer.
@@ -116,7 +116,7 @@ fn call_submission_refuses_unselected_identifier_with_single_use_recovery() {
     assert_eq!(resume_err.into_unconsumed_signed_intent(), None);
 } // call_submission_refuses_unselected_identifier_with_single_use_recovery
 
-/// Covers: LC-13@v2, RO-02, X33@v2, BRANCH-CALL-FRESH-DISALLOWED-FOR-OPERATION
+/// Covers: LC-13@v3, RO-02@v2, X33@v3, BRANCH-CALL-FRESH-DISALLOWED-FOR-OPERATION
 /// Contract: call_submission refuses Fresh envelopes on QueryReceipt, CompensateProvisional, and FinalizeProvisional ahead of port dispatch while recovering the move-only SignedIntentProduct intact.
 /// Arrange: a bound conforming adapter and plans for QueryReceipt (Resumable), CompensateProvisional (Compensable), and FinalizeProvisional (Compensable) paired with Fresh payloads.
 /// Act: invoke call_submission for all three non-SubmitIntent operations with Fresh envelopes.
@@ -192,7 +192,7 @@ fn call_submission_refuses_fresh_envelope_on_non_submit_operations() {
     assert_eq!(adapter.invocation_count(), 0);
 } // call_submission_refuses_fresh_envelope_on_non_submit_operations
 
-/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-CALL-FRESH-SLOT-FORM-MISMATCH
+/// Covers: LC-13@v3, LC07@v3, RO-01@v3, RO-02@v2, XA-11@v2, X33@v3, BRANCH-CALL-FRESH-SLOT-FORM-MISMATCH
 /// Contract: call_submission checks Fresh slot form descriptors in deterministic slot order (SignedIntent, TlsProfile, SponsorshipEnvelope, QuotaAllowance) ahead of port dispatch and returns the move-only SignedIntentProduct intact on every mismatch.
 /// Arrange: a Sponsored Paymaster Base plan expecting EvmEip712, PinnedMlDsa87Channel, Some(BaseErc4337Paymaster), and Some(AllowedActions), plus four mismatched Fresh payloads exercising each slot in order.
 /// Act: invoke call_submission for each mismatched Fresh payload.
@@ -411,7 +411,7 @@ fn call_submission_refuses_fresh_slot_form_mismatches_in_deterministic_order() {
     );
 } // call_submission_refuses_fresh_slot_form_mismatches_in_deterministic_order
 
-/// Covers: LC-13@v2, XA-11, X33@v2, BRANCH-CALL-RESUME-HEADER-MISMATCH
+/// Covers: LC-13@v3, XA-11@v2, X33@v3, BRANCH-CALL-RESUME-HEADER-MISMATCH
 /// Contract: call_submission checks ResumeByKey tls_profile form descriptor then deduplication_key.chain_id against plan_params ahead of dispatch, refusing mismatches with whole ValueRefusal SubmissionError and unconsumed_signed_intent None.
 /// Arrange: a bound SelfFunded Base QueryReceipt plan plus two ResumeByKey payloads: one with mismatched WebPkiBrowserEndpoint TLS profile and one with mismatched ChainPq deduplication key chain ID.
 /// Act: invoke call_submission for both ResumeByKey payloads.

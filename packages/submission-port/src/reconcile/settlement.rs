@@ -38,7 +38,6 @@ use super::interface::{
     SubmissionReconcileParams, SubmissionReconcilePayload, SubmissionReconcileSettledReceipt,
     SubmissionReconcileSettledRefusal,
 };
-use super::telemetry::emit_retention_persisted_setting_event;
 use super::validation::matches_chain_intent_dedup;
 
 pub(super) const fn store_output_operation_kind(
@@ -438,14 +437,6 @@ pub(super) async fn settle_receipt_outcome(
     };
     let settled = invoke_settle_stage_outcome(ctx.deps, ctx.params, call_payload).await?;
     let _ = extract_released_signed_intent(ctx.params, false, settled.released_unconsumed_inputs)?;
-    emit_retention_persisted_setting_event(
-        ctx.params
-            .store_call_params
-            .plan_params
-            .timing_policy()
-            .retention_duration_millis(),
-        settled.retention_expires_at_unix_millis,
-    );
     let record = Box::new(SubmissionReconcileSettledReceipt {
         stage_key: ctx.payload.stage_key,
         active_fencing_token: ctx.reclaimed.active_fencing_token,
@@ -545,14 +536,6 @@ pub(super) async fn settle_observed_refusal_outcome(
             payload: SubmissionOutcomePayload::ObservedSettlement(observed_outcome),
         })
         .map_err(|err| SubmissionReconcileError::Declaration(Box::new(err)))?;
-    emit_retention_persisted_setting_event(
-        ctx.params
-            .store_call_params
-            .plan_params
-            .timing_policy()
-            .retention_duration_millis(),
-        settled.retention_expires_at_unix_millis,
-    );
     Ok(SubmissionReconcileOutcome::SettledObservedRefusal(
         Box::new(SubmissionReconcileSettledRefusal {
             stage_key: ctx.payload.stage_key,

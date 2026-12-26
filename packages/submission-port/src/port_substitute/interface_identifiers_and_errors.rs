@@ -53,7 +53,7 @@ pub type SubmissionSubstituteDomainAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13, RO-01, RO-02, XA-03, X33, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-DISPLAY, BRANCH-IDENTIFIER-FROM-NAME-VALID, BRANCH-IDENTIFIER-FROM-NAME-UNKNOWN
+/// // Covers: LC-13@v2, RO-01@v2, RO-02@v2, XA-03@v2, X33@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-DISPLAY, BRANCH-IDENTIFIER-FROM-NAME-VALID, BRANCH-IDENTIFIER-FROM-NAME-UNKNOWN
 /// // Contract: SubmissionSubstituteState::ALL is strictly ascending under Ord, every variant maps to a distinct snake-case name() and Display spelling, and try_from_name admits exact spellings while refusing unrecognized text fail-closed.
 /// // Arrange: all variants of SubmissionSubstituteState::ALL plus an unrecognized name "mock_only".
 /// // Act: verify adjacent Ord order, round-trip every variant through name, Display, and try_from_name, and refuse "mock_only".

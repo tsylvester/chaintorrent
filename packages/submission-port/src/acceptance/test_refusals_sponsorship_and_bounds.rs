@@ -334,7 +334,7 @@ fn sponsorship_and_quota_policies_refuse_self_funded_budget_form_and_slot_violat
     assert_refusal_results(cases, results);
 } // sponsorship_and_quota_policies_refuse_self_funded_budget_form_and_slot_violations
 
-/// Covers: IC-05, LC-13, RO-02, BRANCH-ACCEPT-BOUNDS-OPERATION-OR-FINALITY-REFUSED
+/// Covers: IC-05, LC-13@v2, RO-02, BRANCH-ACCEPT-BOUNDS-OPERATION-OR-FINALITY-REFUSED
 /// Contract: bounds, operation, and finality checks refuse plan payload bounds exceeding declaration ceilings, unsupported confirmation tiers, unsupported operations, and SubmitIntent plan-vs-member finality mismatches.
 /// Arrange: six cases covering CallPayloadBoundExceedsDeclaration, ConfirmationTierNotSupported, OperationNotSupported (CompensateProvisional on Terminal and QueryReceipt omitted), and MemberFinalityMismatch in both directions.
 /// Act: invoke admit_submission_composition on each case.

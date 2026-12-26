@@ -251,7 +251,6 @@ mod interface_identifiers_and_errors;
 mod interface_substitute;
 mod invoke_port;
 mod invoke_submit;
-mod invoke_telemetry;
 mod invoke_validate;
 mod mock;
 mod mock_contract;

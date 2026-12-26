@@ -27,7 +27,6 @@ use super::interface::{
     SubmissionSubstituteMemberError, SubmissionSubstituteState,
 };
 use super::interface_substitute::{StoredSubmissionEntry, StoredSubmissionRecord, SubstituteState};
-use super::invoke_telemetry::emit_setting_event;
 use super::invoke_validate::{
     ValidatedInvokeContext, extract_quota_remaining, make_pre_effect_refusal,
 };
@@ -235,8 +234,6 @@ impl SubmissionPortSubstitute {
                     || !sponsorship_ok
                     || !quota_ok
                 {
-                    emit_setting_event("declaration.max_sponsor_units", identifier);
-                    emit_setting_event("submission_plan_params.max_sponsor_units", identifier);
                     return Err(make_pre_effect_refusal(
                         identifier,
                         PreEffectSubmissionDisposition::PreEffectFailure,

@@ -125,7 +125,7 @@ use checks::{
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, LC-13, LC07, RO-01, RO-02, XA-11, X33, BRANCH-ACCEPT-SUBMIT-TERMINAL, BRANCH-ACCEPT-FUNDING-PAID-OR-ACTION-REFUSED
+/// // Covers: IC-05, LC-13@v2, LC07, RO-01, RO-02, XA-11, X33, BRANCH-ACCEPT-SUBMIT-TERMINAL, BRANCH-ACCEPT-FUNDING-PAID-OR-ACTION-REFUSED
 /// // Contract: admit_submission_composition admits a valid SelfFunded nonzero paid Base SubmitIntent and refuses routing that nonzero paid plan to a Sponsored member.
 /// // Arrange: a SelfFunded Terminal member declaration, a Sponsored Terminal member declaration, a SelfFunded NonzeroPaidNative Base plan, and matching input form descriptors.
 /// // Act: call admit_submission_composition against both declarations.

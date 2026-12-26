@@ -48,7 +48,7 @@ use super::super::{
 };
 use super::harness::{block_on_future, build_aligned_base_signed_intent_and_dedup};
 
-/// Covers: XA-03, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: ALL on SubmissionReconcileDomain, SubmissionReconcileAbsencePolicy, and SubmissionReconcileOutcomeKind is strictly ascending under derived Ord and matches BTreeSet iteration order identically.
 /// Arrange: ALL slices and reverse-inserted BTreeSet instances for all three closed enums.
 /// Act: compare adjacent pairs under Ord and collect each BTreeSet into a Vec.
@@ -99,7 +99,7 @@ fn closed_set_all_and_btreeset_orders_are_strictly_ascending() {
     );
 } // closed_set_all_and_btreeset_orders_are_strictly_ascending
 
-/// Covers: XA-03, BRANCH-IDENTIFIER-SPELLING-AND-DISPLAY, BRANCH-OUTCOME-KIND-TERMINALITY, BRANCH-IDENTIFIER-FROM-NAME-VALID, BRANCH-IDENTIFIER-FROM-NAME-UNKNOWN
+/// Covers: XA-03@v2, BRANCH-IDENTIFIER-SPELLING-AND-DISPLAY, BRANCH-OUTCOME-KIND-TERMINALITY, BRANCH-IDENTIFIER-FROM-NAME-VALID, BRANCH-IDENTIFIER-FROM-NAME-UNKNOWN
 /// Contract: Closed reconciliation identifiers map to exact canonical snake-case names, Display equals name(), try_from_name/TryFrom round-trip every valid spelling, non-canonical spellings fail closed with UnknownIdentifierName, and is_terminal_settlement is false solely for StillPendingOnChain.
 /// Arrange: canonical spelling tables and invalid boundary text values across all three closed enums.
 /// Act: evaluate name(), to_string(), try_from_name, TryFrom<&str>, and is_terminal_settlement.
@@ -216,7 +216,7 @@ fn closed_identifiers_spelling_display_terminality_and_boundary_admission() {
     }
 } // closed_identifiers_spelling_display_terminality_and_boundary_admission
 
-/// Covers: XA-03, X33, BRANCH-OUTCOME-KIND-AND-RELEASED-INTENT
+/// Covers: XA-03@v2, X33@v2, BRANCH-OUTCOME-KIND-AND-RELEASED-INTENT
 /// Contract: SubmissionReconcileOutcome::outcome_kind maps every arm to its closed SubmissionReconcileOutcomeKind and into_released_signed_intent moves out the SignedIntentProduct solely on SettledObservedRefusal while returning None on all other arms.
 /// Arrange: all six SubmissionReconcileOutcome variants including a SettledObservedRefusal carrying a move-only EvmEip712 SignedIntentProduct.
 /// Act: inspect outcome_kind() and consume each outcome with into_released_signed_intent().
@@ -318,7 +318,7 @@ impl ISubmissionPort for OpaqueSecretStubPort {
     }
 }
 
-/// Covers: XA-03, X33, BRANCH-DIAGNOSTICS-AND-ERROR-SOURCE
+/// Covers: XA-03@v2, X33@v2, BRANCH-DIAGNOSTICS-AND-ERROR-SOURCE
 /// Contract: Debug on SubmissionReconcileRegisteredMember, SubmissionReconcileSettledRefusal, and SubmissionReconcileOutcome renders metadata and form descriptors alone without private adapter state or signature bytes; SubmissionReconcileError::Display is secret-free; Error::source returns Some solely on the seven callee-error variants.
 /// Arrange: an opaque non-Debug port with a private sentinel, a SettledObservedRefusal carrying a SignedIntentProduct, all seven callee-error variants, and representative reconcile-originated error variants.
 /// Act: format Debug/Display and inspect std::error::Error::source across every constructed value.
@@ -433,7 +433,7 @@ fn diagnostics_hide_adapter_and_signature_bytes_and_error_source_delegates_stric
     }
 } // diagnostics_hide_adapter_and_signature_bytes_and_error_source_delegates_strictly
 
-/// Covers: XA-03, LC-13, X33, BRANCH-MOCK-RECONCILE-VALID
+/// Covers: XA-03@v2, LC-13@v2, X33@v2, BRANCH-MOCK-RECONCILE-VALID
 /// Contract: mock_reconcile_submission_lapsed_lease conforms to ReconcileSubmissionLapsedLeaseFn and returns a ready Send future yielding SettledFromQueryReceipt aligned with params and payload.
 /// Arrange: function pointer coercion to ReconcileSubmissionLapsedLeaseFn, empty deps, Terminal SelfFunded params, and aligned payload.
 /// Act: invoke mock_reconcile_submission_lapsed_lease and decode its returned SubmissionReceipt.

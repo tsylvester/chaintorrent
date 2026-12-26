@@ -1,4 +1,4 @@
-//! Unit tests covering the Fresh and ResumeByKey dispatch branches of [`call_submission`] (`LC-13@v2`, `LC07@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
+//! Unit tests covering the Fresh and ResumeByKey dispatch branches of [`call_submission`] (`LC-13@v3`, `LC07@v3`, `RO-01@v3`, `RO-02@v2`, `XA-11@v2`, `X33@v3`).
 
 use std::collections::BTreeMap;
 
@@ -31,7 +31,7 @@ use super::{
     build_submission_call_params, call_submission,
 };
 
-/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-CALL-DISPATCH-FRESH
+/// Covers: LC-13@v3, LC07@v3, RO-01@v3, RO-02@v2, XA-11@v2, X33@v3, BRANCH-CALL-DISPATCH-FRESH@v2
 /// Contract: call_submission dispatches aligned Fresh SubmitIntent payloads directly to the bound ISubmissionPort without branching on SubmissionIdentifier, returning Ok(SubmissionOutput::Receipt) or propagating whole SubmissionError with opaque member source and recovered SignedIntentProduct intact.
 /// Arrange: a conforming SelfFunded adapter and a fault-injecting Relayer adapter bound into SubmissionCallDeps, plus matching Fresh payloads.
 /// Act: invoke call_submission against both SelfFunded (conforming) and Relayer (member error).
@@ -146,7 +146,7 @@ fn call_submission_dispatches_fresh_and_preserves_output_and_member_source() {
     );
 } // call_submission_dispatches_fresh_and_preserves_output_and_member_source
 
-/// Covers: LC-13@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-CALL-DISPATCH-RESUME-BY-KEY
+/// Covers: LC-13@v3, RO-01@v3, RO-02@v2, XA-11@v2, X33@v3, BRANCH-CALL-DISPATCH-RESUME-BY-KEY@v2
 /// Contract: call_submission dispatches aligned ResumeByKey envelopes across SubmitIntent custody resume, QueryReceipt, CompensateProvisional, and FinalizeProvisional directly to the bound adapter and propagates outputs and member errors unchanged.
 /// Arrange: a conforming Compensable SelfFunded adapter and a fault-injecting Paymaster adapter bound in SubmissionCallDeps, with aligned ResumeByKey payloads across all four operation kinds.
 /// Act: invoke call_submission for SubmitIntent resume, QueryReceipt, CompensateProvisional, FinalizeProvisional, and Paymaster member-error propagation.

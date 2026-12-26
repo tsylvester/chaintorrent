@@ -31,12 +31,12 @@ fn check_kind_for_operation(
     }
 }
 
-/// Reusable four-slot producer-contract runner proving every emitted `ISubmissionPort` output passes receipt-decoder conformance and inherited-property invariants across persisted regressions and every admitted input-form combination (`LC-13@v2`, `LC07@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
+/// Reusable four-slot producer-contract runner proving every emitted `ISubmissionPort` output passes receipt-decoder conformance and inherited-property invariants across persisted regressions and every admitted input-form combination (`LC-13@v3`, `LC07@v3`, `RO-01@v3`, `RO-02@v2`, `XA-11@v2`, `X33@v3`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-PRODUCER-CONTRACT-PASSED@v2
+/// // Covers: LC-13@v3, LC07@v3, RO-01@v3, RO-02@v2, XA-11@v2, X33@v3, BRANCH-PRODUCER-CONTRACT-PASSED@v2
 /// // Contract: run_submission_producer_contract validates runner config, enumerates admitted combinations for both SelfFunded (RO-02) and Sponsored Paymaster (LC07/RO-01) adapters, invokes call_submission over seeded multi-sample valid inputs, and verifies receipt conformance and inherited properties.
 /// // Arrange: compact SelfFunded and Sponsored Paymaster Base SubmissionMemberDeclarations, conforming echo ISubmissionPort adapters, SubmissionCallDeps, and runner params with proptest_cases = 1.
 /// // Act: invoke run_submission_producer_contract for both SelfFunded and Sponsored Paymaster and poll each returned Send future to completion.

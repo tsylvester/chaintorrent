@@ -30,7 +30,6 @@ use super::interface_substitute::{StoredSubmissionEntry, StoredSubmissionRecord,
 use super::invoke_submit::{
     build_replayed_failure_error, derive_deterministic_tx_id, encode_receipt_from_record,
 };
-use super::invoke_telemetry::{build_invoke_span, finalize_outcome, ready_err};
 use super::invoke_validate::make_pre_effect_refusal;
 
 impl SubmissionPortSubstitute {
@@ -340,46 +339,34 @@ impl ISubmissionPort for SubmissionPortSubstitute {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner);
             let active_state = guard.active_state;
-            let span = build_invoke_span(
-                &self.declaration,
-                &params.plan_params,
-                &payload,
-                active_state,
-            );
-            let _entered = span.enter();
             let fencing_token = payload.fencing_token;
 
             match self.check_outer_pre_effect_state(active_state, &params, payload) {
-                Err(err) => ready_err(err),
+                Err(err) => Err(err),
                 Ok(admitted_payload) => {
                     match self.validate_receipt_tls_and_composition(&params, admitted_payload) {
-                        Err(err) => ready_err(err),
-                        Ok(validated) => {
-                            let result = match params.plan_params.operation_kind() {
-                                SubmissionOperationKind::SubmitIntent => self
-                                    .execute_submit_intent(
-                                        &mut guard,
-                                        &params,
-                                        fencing_token,
-                                        validated,
-                                    ),
-                                SubmissionOperationKind::CompensateProvisional
-                                | SubmissionOperationKind::FinalizeProvisional => self
-                                    .execute_provisional_hook(
-                                        &mut guard,
-                                        &params,
-                                        fencing_token,
-                                        validated.deduplication_key,
-                                    ),
-                                SubmissionOperationKind::QueryReceipt => self
-                                    .execute_query_receipt(
-                                        &guard,
-                                        &params,
-                                        validated.deduplication_key,
-                                    ),
-                            };
-                            finalize_outcome(result)
-                        }
+                        Err(err) => Err(err),
+                        Ok(validated) => match params.plan_params.operation_kind() {
+                            SubmissionOperationKind::SubmitIntent => self.execute_submit_intent(
+                                &mut guard,
+                                &params,
+                                fencing_token,
+                                validated,
+                            ),
+                            SubmissionOperationKind::CompensateProvisional
+                            | SubmissionOperationKind::FinalizeProvisional => self
+                                .execute_provisional_hook(
+                                    &mut guard,
+                                    &params,
+                                    fencing_token,
+                                    validated.deduplication_key,
+                                ),
+                            SubmissionOperationKind::QueryReceipt => self.execute_query_receipt(
+                                &guard,
+                                &params,
+                                validated.deduplication_key,
+                            ),
+                        },
                     }
                 }
             }

@@ -29,10 +29,6 @@ use super::settlement::{
     handle_replayed_observed_refusal, handle_settled_receipt_replay,
     settle_observed_refusal_outcome, settle_receipt_outcome, store_output_operation_kind,
 };
-use super::telemetry::{
-    emit_err_outcome_event, emit_lease_reclaimed_setting_event, emit_ok_outcome_event,
-    emit_pending_deadline_setting_event, error_duration_millis, outcome_duration_millis,
-};
 use super::validation::{validate_pre_dispatch, validate_reclaimed_dedup_and_custody};
 
 fn validate_pending_status(
@@ -50,10 +46,6 @@ fn validate_pending_status(
     if pending_status.deduplication_key != payload.deduplication_key {
         return Err(SubmissionReconcileError::PortResponseDeduplicationMismatch);
     }
-    emit_pending_deadline_setting_event(
-        params.submission_plan_params.deadline_millis(),
-        pending_status.observed_at_unix_millis.get(),
-    );
     Ok(SubmissionReconcileOutcome::StillPendingOnChain(Box::new(
         SubmissionReconcilePending {
             stage_key: payload.stage_key,
@@ -150,11 +142,10 @@ fn build_rerun_envelope(
     }
 }
 
-async fn run_reconcile_inner(
+pub(super) async fn execute_reconcile_submission_lapsed_lease(
     deps: &SubmissionReconcileDeps,
     params: SubmissionReconcileParams,
     payload: SubmissionReconcilePayload,
-    last_observed_unix_millis: &mut Option<u64>,
 ) -> SubmissionReconcileReturn {
     let validated = validate_pre_dispatch(deps, &params, &payload)?;
     let resume_payload = build_resume_store_payload(&params, &payload);
@@ -206,16 +197,6 @@ async fn run_reconcile_inner(
         StageResumeDecision::ReclaimedInFlight(reclaimed) => *reclaimed,
     };
 
-    *last_observed_unix_millis = Some(reclaimed.granted_at_unix_millis);
-    emit_lease_reclaimed_setting_event(
-        params
-            .store_call_params
-            .plan_params
-            .timing_policy()
-            .lease_duration_millis(),
-        reclaimed.lease_expires_at_unix_millis,
-    );
-
     let custody_slots = std::mem::take(&mut reclaimed.in_flight_custody_slots);
     let reconstructed_signed_intent = validate_reclaimed_dedup_and_custody(
         &params.submission_plan_params,
@@ -261,12 +242,9 @@ async fn run_reconcile_inner(
             .await
         }
         SubmissionOutput::Pending(pending_status) => {
-            *last_observed_unix_millis = Some(pending_status.observed_at_unix_millis.get());
             validate_pending_status(&params, &payload, &reclaimed, pending_status)
         }
         SubmissionOutput::ObservedRefusal(observed_refusal) => {
-            *last_observed_unix_millis =
-                Some(observed_refusal.observation.observed_at_unix_millis());
             let observation = validate_observed_refusal(&params, &payload, observed_refusal)?;
             settle_observed_refusal_outcome(
                 SettleObservedContext {
@@ -281,7 +259,6 @@ async fn run_reconcile_inner(
         }
         SubmissionOutput::Absent(absent_status) => {
             let observed_at = validate_absent_status(&params, &payload, &absent_status)?;
-            *last_observed_unix_millis = Some(observed_at);
             match params.absence_policy {
                 SubmissionReconcileAbsencePolicy::SettleNoEffectObserved => {
                     let canonical_fact_bytes = payload
@@ -349,13 +326,9 @@ async fn run_reconcile_inner(
                             .await
                         }
                         SubmissionOutput::Pending(pending_status) => {
-                            *last_observed_unix_millis =
-                                Some(pending_status.observed_at_unix_millis.get());
                             validate_pending_status(&params, &payload, &reclaimed, pending_status)
                         }
                         SubmissionOutput::ObservedRefusal(observed_refusal) => {
-                            *last_observed_unix_millis =
-                                Some(observed_refusal.observation.observed_at_unix_millis());
                             let observation =
                                 validate_observed_refusal(&params, &payload, observed_refusal)?;
                             settle_observed_refusal_outcome(
@@ -377,29 +350,4 @@ async fn run_reconcile_inner(
             }
         }
     }
-}
-
-pub(super) async fn execute_reconcile_submission_lapsed_lease(
-    deps: &SubmissionReconcileDeps,
-    params: SubmissionReconcileParams,
-    payload: SubmissionReconcilePayload,
-) -> SubmissionReconcileReturn {
-    let call_started_at_unix_millis = payload.execution_context.call_started_at_unix_millis;
-    let mut last_observed_unix_millis = None;
-    let result = run_reconcile_inner(deps, params, payload, &mut last_observed_unix_millis).await;
-    match &result {
-        Ok(outcome) => {
-            let duration = outcome_duration_millis(outcome, call_started_at_unix_millis);
-            emit_ok_outcome_event(outcome, duration);
-        }
-        Err(error) => {
-            let duration = error_duration_millis(
-                error,
-                last_observed_unix_millis,
-                call_started_at_unix_millis,
-            );
-            emit_err_outcome_event(error, duration);
-        }
-    }
-    result
 }

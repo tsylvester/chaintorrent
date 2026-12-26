@@ -1,4 +1,4 @@
-//! Stateful in-memory [`ISubmissionPort`] test fixture enforcing `X33@v2` replay rejection, monotonic `IntentNonce` floors, realistic virtual clocks, and checked cumulative `QuotaAllowance` spend accounting for [`super::test_stateful_contracts`].
+//! Stateful in-memory [`ISubmissionPort`] test fixture enforcing `X33@v3` replay rejection, monotonic `IntentNonce` floors, realistic virtual clocks, and checked cumulative `QuotaAllowance` spend accounting for [`super::test_stateful_contracts`].
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, PoisonError};

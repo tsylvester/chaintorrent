@@ -188,7 +188,7 @@ fn tls_profile_refuses_zero_rtt_plan_mismatch_and_unaccepted_forms() {
     assert_refusal_results(cases, results);
 } // tls_profile_refuses_zero_rtt_plan_mismatch_and_unaccepted_forms
 
-/// Covers: RO-01, RO-02, LC07, LC-13, IC-05, BRANCH-ACCEPT-FUNDING-PAID-OR-ACTION-REFUSED
+/// Covers: RO-01, RO-02, LC07, LC-13@v2, IC-05, BRANCH-ACCEPT-FUNDING-PAID-OR-ACTION-REFUSED
 /// Contract: funding and action checks refuse nonzero paid plans on Sponsored members ahead of FundingModeMismatch, then general funding-mode mismatch, unaccepted payment class, unsponsorable free-path action (Lock), and unaccepted intent action.
 /// Arrange: six cases isolating NonzeroPaidRequiresSelfFunded, FundingModeMismatch in both directions, PaymentClassNotAccepted, UnsponsorableActionRefused for Lock, and IntentActionNotAccepted.
 /// Act: invoke admit_submission_composition on each case.
@@ -337,7 +337,7 @@ fn funding_paid_and_action_policies_refuse_violations_in_precedence_order() {
     assert_refusal_results(cases, results);
 } // funding_paid_and_action_policies_refuse_violations_in_precedence_order
 
-/// Covers: LC-13, X33, IC-05, BRANCH-ACCEPT-NAMESPACE-OR-INTENT-SLOT-REFUSED
+/// Covers: LC-13@v2, X33, IC-05, BRANCH-ACCEPT-NAMESPACE-OR-INTENT-SLOT-REFUSED
 /// Contract: namespace and signed-intent slot checks refuse unaccepted CAIP-2 namespaces, plan-vs-input signed-intent form mismatches, unaccepted signed-intent forms, missing or mismatched (including secret-backed) single-use slots on SubmitIntent, and any single-use slot on non-submission operations.
 /// Arrange: nine cases covering ChainNamespaceNotAccepted, SignedIntentFormPlanMismatch, SignedIntentFormNotAccepted, MissingSingleUseSignedIntentSlot, wrong public single-use form, secret-backed single-use form, and UnexpectedSingleUseSignedIntentSlot across QueryReceipt, CompensateProvisional, and FinalizeProvisional.
 /// Act: invoke admit_submission_composition on each case.

@@ -15,7 +15,7 @@ use super::interface::{
 use super::submission_error::optional_signed_intent_eq;
 
 impl SubmissionRefusalDetail {
-    /// Returns the total canonical lowercase snake-case identifier for structured `tracing` events without relying on `Debug` text.
+    /// Returns the total canonical lowercase snake-case identifier for diagnostics without relying on `Debug` text.
     #[must_use]
     pub const fn name(&self) -> &'static str {
         match self {

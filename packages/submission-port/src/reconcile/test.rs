@@ -12,5 +12,3 @@ mod precheck_and_inputs;
 mod query_and_rerun;
 #[path = "test_store_and_custody.rs"]
 mod store_and_custody;
-#[path = "test_tracing_harness.rs"]
-mod tracing_harness;

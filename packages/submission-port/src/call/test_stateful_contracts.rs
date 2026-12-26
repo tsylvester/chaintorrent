@@ -1,4 +1,4 @@
-//! Unit tests proving `@v2` stateful-port-safe valid-sample alignment across [`run_submission_producer_contract`] and [`run_submission_consumer_contract`] (`LC-13@v2`, `LC07@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
+//! Unit tests proving `@v2` stateful-port-safe valid-sample alignment across [`run_submission_producer_contract`] and [`run_submission_consumer_contract`] (`LC-13@v3`, `LC07@v3`, `RO-01@v3`, `RO-02@v2`, `XA-11@v2`, `X33@v3`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -36,9 +36,9 @@ use super::{
     run_submission_consumer_contract, run_submission_producer_contract,
 };
 
-/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-PRODUCER-CONTRACT-PASSED@v2, BRANCH-CONSUMER-CONTRACT-PASSED@v2
+/// Covers: LC-13@v3, LC07@v3, RO-01@v3, RO-02@v2, XA-11@v2, X33@v3, BRANCH-PRODUCER-CONTRACT-PASSED@v2, BRANCH-CONSUMER-CONTRACT-PASSED@v2
 /// Contract: run_submission_producer_contract and run_submission_consumer_contract execute sequentially against the same stateful dual-chain Sponsored Paymaster adapter with identical seeds without replay collision, expired timestamp, quota insufficiency, or acting_identity overlap.
-/// Arrange: a dual-chain (Eip155 + ChainPq) Sponsored Paymaster declaration covering all three QuotaAllowance forms wired to one StatefulTestSubmissionAdapter enforcing X33@v2 replay rejection, monotonic IntentNonce floors, unexpired timestamps in 4_102_444_800..=253_402_300_799, plan-aligned sponsorship ceilings, and checked cumulative QuotaAllowance grantee-spend debits.
+/// Arrange: a dual-chain (Eip155 + ChainPq) Sponsored Paymaster declaration covering all three QuotaAllowance forms wired to one StatefulTestSubmissionAdapter enforcing X33@v3 replay rejection, monotonic IntentNonce floors, unexpired timestamps in 4_102_444_800..=253_402_300_799, plan-aligned sponsorship ceilings, and checked cumulative QuotaAllowance grantee-spend debits.
 /// Act: execute run_submission_producer_contract (with two regressions) followed by run_submission_consumer_contract (with one malformed regression) on the same adapter instance using identical seed 77.
 /// Assert: both runners return Ok, producer and consumer acting_identity sets are disjoint and cover both EvmBytes20 and ProtocolBytes64, producer nonces form 1..=N consecutively, consumer nonces strictly increase starting at 1, and sponsorship, quota, and malformed-sibling checks all ran.
 #[test]
@@ -197,7 +197,7 @@ fn stateful_dual_chain_sponsored_port_passes_producer_and_consumer_sequentially_
     assert!(quota_checks > 0);
 } // stateful_dual_chain_sponsored_port_passes_producer_and_consumer_sequentially_with_same_seed
 
-/// Covers: LC-13@v2, LC07@v2, RO-01@v2, RO-02, XA-11, X33@v2, BRANCH-CONSUMER-MALFORMED-REFUSAL-OR-RECOVERY-FAILED@v2, BRANCH-CONSUMER-CONTRACT-PASSED@v2
+/// Covers: LC-13@v3, LC07@v3, RO-01@v3, RO-02@v2, XA-11@v2, X33@v3, BRANCH-CONSUMER-MALFORMED-REFUSAL-OR-RECOVERY-FAILED@v2, BRANCH-CONSUMER-CONTRACT-PASSED@v2
 /// Contract: Stateful adapters validating non-malformed sibling slots reject strictly on the targeted malformed slot with ValueRefusal, and returning PreEffectFailure instead triggers MalformedInputWrongDisposition.
 /// Arrange: a compact Sponsored Paymaster declaration paired with a passing StatefulTestSubmissionAdapter and a fault-injected StatefulTestSubmissionAdapter returning PreEffectFailure on malformed checks.
 /// Act: execute run_submission_consumer_contract against both adapters.
@@ -284,7 +284,7 @@ fn stateful_malformed_sibling_slots_stay_unexpired_distinct_and_plan_sufficient(
     );
 } // stateful_malformed_sibling_slots_stay_unexpired_distinct_and_plan_sufficient
 
-/// Covers: LC-13@v2, RO-02, XA-11, X33@v2, BRANCH-PRODUCER-CONTRACT-PASSED@v2, BRANCH-CONSUMER-CONTRACT-PASSED@v2
+/// Covers: LC-13@v3, RO-02@v2, XA-11@v2, X33@v3, BRANCH-PRODUCER-CONTRACT-PASSED@v2, BRANCH-CONSUMER-CONTRACT-PASSED@v2
 /// Contract: run_submission_producer_contract and run_submission_consumer_contract execute sequentially against the same stateful dual-chain SelfFunded Compensable adapter with identical seeds, keeping acting_identity sets disjoint across EvmBytes20 and ProtocolBytes64 and IntentNonce strictly monotonic.
 /// Arrange: a dual-chain SelfFunded Compensable declaration wired to one StatefulTestSubmissionAdapter enforcing replay rejection, monotonic nonces, and unexpired timestamps in 4_102_444_800..=253_402_300_799.
 /// Act: execute run_submission_producer_contract then run_submission_consumer_contract on the same adapter with seed 123.

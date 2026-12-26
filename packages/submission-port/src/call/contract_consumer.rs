@@ -109,12 +109,12 @@ async fn replay_consumer_regression(
     }
 }
 
-/// Reusable four-slot consumer-contract runner proving accepted related multi-input tuples succeed, every unaccepted closed form-descriptor variant (including secret-backed `SingleUseFormDescriptor`) is refused, declared bounds hold at the limit and refuse just outside, and every malformed encoding under an accepted descriptor fails with `SubmissionDisposition::ValueRefusal` returning move-only `SignedIntentProduct` intact (`LC-13@v2`, `LC07@v2`, `RO-01@v2`, `RO-02`, `XA-11`, `X33@v2`).
+/// Reusable four-slot consumer-contract runner proving accepted related multi-input tuples succeed, every unaccepted closed form-descriptor variant (including secret-backed `SingleUseFormDescriptor`) is refused, declared bounds hold at the limit and refuse just outside, and every malformed encoding under an accepted descriptor fails with `SubmissionDisposition::ValueRefusal` returning move-only `SignedIntentProduct` intact (`LC-13@v3`, `LC07@v3`, `RO-01@v3`, `RO-02@v2`, `XA-11@v2`, `X33@v3`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13@v2, RO-02, XA-11, X33@v2, BRANCH-CONSUMER-CONTRACT-PASSED@v2
+/// // Covers: LC-13@v3, RO-02@v2, XA-11@v2, X33@v3, BRANCH-CONSUMER-CONTRACT-PASSED@v2
 /// // Contract: run_submission_consumer_contract validates config, replays regressions, checks accepted tuples, unaccepted variants, declared bounds, and malformed-encoding ValueRefusal with constant-time-equal move-only SignedIntentProduct recovery.
 /// // Arrange: a compact SelfFunded Base SubmissionMemberDeclaration, a conforming adapter that decodes SignedIntentProduct and TlsProfileDescriptor via receipt decoders and returns SignedIntentProduct on refusal, SubmissionCallDeps, and runner params with proptest_cases = 1.
 /// // Act: invoke run_submission_consumer_contract and poll the returned Send future to completion.

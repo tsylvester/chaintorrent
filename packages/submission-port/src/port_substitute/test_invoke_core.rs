@@ -1,4 +1,4 @@
-//! Unit tests covering explicit `IntentNonce` replay & stale floor, post-effect revert & ambiguous broadcast, and healthy `SubmitIntent` with `tracing` telemetry for [`super::super`].
+//! Unit tests covering explicit `IntentNonce` replay & stale floor, post-effect revert & ambiguous broadcast, and healthy `SubmitIntent` for [`super::super`].
 
 use boundary_wrappers::idempotency_primitives::{
     FencingToken, ObservedServiceSettlementConstructorParamsOverrides, ObservedSettlementFactKind,
@@ -30,10 +30,10 @@ use super::super::{
 use super::fixtures::{
     TEST_INITIAL_UNIX_MILLIS, block_on_test, build_base_chain_id, build_base_intent_and_dedup,
     build_fresh_payload, build_keyed_payload, build_pq_chain_id, build_query_plan,
-    build_valid_tls_profile, with_captured_telemetry,
+    build_valid_tls_profile,
 };
 
-/// Covers: LC-13, X33, BRANCH-INVOKE-NONCE-REPLAY-OR-STALE-REFUSED
+/// Covers: LC-13@v2, X33@v2, BRANCH-INVOKE-NONCE-REPLAY-OR-STALE-REFUSED@v2
 /// Contract: SubmitIntent rejects re-signed/mauled replays with distinct signature bytes at the same explicit IntentNonce, rejects distinct payloads at the same IntentNonce, and enforces enforce_monotonic_nonce_floor against lower stale nonces while returning the unconsumed SignedIntentProduct intact by move.
 /// Arrange: a SelfFunded substitute with enforce_monotonic_nonce_floor == true and one with false; intents at nonce 5 (two signatures + distinct payload) and stale nonce 3.
 /// Act: submit nonce 5, then submit mutated-signature nonce 5, distinct-payload nonce 5, and stale nonce 3 (both monotonic-true and monotonic-false).
@@ -196,11 +196,11 @@ fn invoke_enforces_explicit_intent_nonce_replay_and_monotonic_floor() -> Result<
     Ok(())
 } // invoke_enforces_explicit_intent_nonce_replay_and_monotonic_floor
 
-/// Covers: LC-13, RO-02, XA-03, X33, BRANCH-INVOKE-POST-EFFECT-REVERT-OR-AMBIGUOUS-BROADCAST, BRANCH-INVOKE-SUBMIT-HEALTHY
-/// Contract: SettledPostEffectRevert consumes single-use intent and records ObservedServiceSettlement returning SettledPostEffectFailure; AmbiguousBroadcastInFlight consumes single-use intent and records pending entry returning AmbiguousInFlightFailure; Healthy SubmitIntent derives signature-independent tx_or_operation_id, serves ResumeByKey idempotently, replays observed refusals as ReplayedFailure, leaves SelfFunded unaffected by SponsorPoolDepleted, and emits submission_substitute_invoke tracing telemetry.
+/// Covers: LC-13@v2, RO-02@v2, XA-03@v2, X33@v2, BRANCH-INVOKE-POST-EFFECT-REVERT-OR-AMBIGUOUS-BROADCAST@v2, BRANCH-INVOKE-SUBMIT-HEALTHY@v2
+/// Contract: SettledPostEffectRevert consumes single-use intent and records ObservedServiceSettlement returning SettledPostEffectFailure; AmbiguousBroadcastInFlight consumes single-use intent and records pending entry returning AmbiguousInFlightFailure; Healthy SubmitIntent derives signature-independent tx_or_operation_id, serves ResumeByKey idempotently, replays observed refusals as ReplayedFailure, and leaves SelfFunded unaffected by SponsorPoolDepleted.
 /// Arrange: a SelfFunded substitute exercised across Healthy, SponsorPoolDepleted, SettledPostEffectRevert, and AmbiguousBroadcastInFlight states.
-/// Act: execute Healthy Fresh SubmitIntent (capturing telemetry), Healthy ResumeByKey replay, ResumeByKey against an ObservedRefusal, SponsorPoolDepleted SubmitIntent on SelfFunded, SettledPostEffectRevert SubmitIntent, and AmbiguousBroadcastInFlight SubmitIntent.
-/// Assert: receipt tx_or_operation_id matches input_fingerprint under SUBSTITUTE_TX_ID_DIGEST_KEY, ResumeByKey replays receipt idempotently and refuses observed refusals with ReplayedFailure, post-effect failures consume SignedIntentProduct and record expected entries, and telemetry captures submission_substitute_invoke span and outcome event.
+/// Act: execute Healthy Fresh SubmitIntent, Healthy ResumeByKey replay, ResumeByKey against an ObservedRefusal, SponsorPoolDepleted SubmitIntent on SelfFunded, SettledPostEffectRevert SubmitIntent, and AmbiguousBroadcastInFlight SubmitIntent.
+/// Assert: receipt tx_or_operation_id matches input_fingerprint under SUBSTITUTE_TX_ID_DIGEST_KEY, ResumeByKey replays receipt idempotently and refuses observed refusals with ReplayedFailure, and post-effect failures consume SignedIntentProduct and record expected entries.
 #[test]
 fn invoke_healthy_submit_and_post_effect_revert_or_ambiguous_states() -> Result<(), String> {
     // Arrange
@@ -232,16 +232,14 @@ fn invoke_healthy_submit_and_post_effect_revert_or_ambiguous_states() -> Result<
         .map_err(|e| e.to_string())?
         .as_bytes();
 
-    // Act — Healthy Fresh + ResumeByKey idempotency + telemetry
-    let (fresh_res, telemetry) = with_captured_telemetry(|| {
-        block_on_test(sub.invoke(
-            SubmissionPortParams {
-                plan_params: plan.clone(),
-            },
-            build_fresh_payload(intent_1, tls.clone(), None, None),
-        ))
-    });
-    let fresh_out = fresh_res.map_err(|e| e.to_string())?;
+    // Act — Healthy Fresh + ResumeByKey idempotency
+    let fresh_out = block_on_test(sub.invoke(
+        SubmissionPortParams {
+            plan_params: plan.clone(),
+        },
+        build_fresh_payload(intent_1, tls.clone(), None, None),
+    ))
+    .map_err(|e| e.to_string())?;
     let resume_out = block_on_test(sub.invoke(
         SubmissionPortParams {
             plan_params: plan.clone(),
@@ -423,17 +421,6 @@ fn invoke_healthy_submit_and_post_effect_revert_or_ambiguous_states() -> Result<
         ambig_query,
         SubmissionOutput::Pending(ref status) if status.observed_tier.is_none()
     ));
-    assert!(telemetry.spans.iter().any(|s| {
-        s.name == "submission_substitute_invoke"
-            && s.fields.get("member_identifier").map(String::as_str) == Some("self_funded")
-            && s.fields.get("operation_kind").map(String::as_str) == Some("submit_intent")
-    }));
-    assert!(
-        telemetry
-            .events
-            .iter()
-            .any(|ev| { ev.get("duration_millis").is_some() })
-    );
     assert_eq!(
         build_pq_chain_id().namespace(),
         protocol_products::intent_and_voucher_forms::Caip2ChainNamespace::ChainPq

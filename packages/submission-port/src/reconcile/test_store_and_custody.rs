@@ -47,7 +47,7 @@ use super::harness::{
     settle_stage_with_receipt,
 };
 
-/// Covers: XA-03, LC-13, X33, BRANCH-RECONCILE-STORE-ALREADY-SETTLED-RECEIPT
+/// Covers: XA-03@v2, LC-13@v2, X33@v2, BRANCH-RECONCILE-STORE-ALREADY-SETTLED-RECEIPT@v2
 /// Contract: reconcile_submission_lapsed_lease returns AlreadySettledReceipt without invoking ISubmissionPort when ResumeStageByKey replays an already-settled positive receipt, and refuses RecordedDeduplicationMismatch if the stored deduplication identity disagrees.
 /// Arrange: IdempotencyStorePortSubstitute seeded and settled with a valid Base OnChainCommit receipt, plus a second store settled under a different nonce deduplication identity.
 /// Act: invoke reconcile_submission_lapsed_lease against both stores.
@@ -156,7 +156,7 @@ fn already_settled_receipt_replays_without_calling_submission_port() {
     assert!(port.recorded_calls().is_empty());
 } // already_settled_receipt_replays_without_calling_submission_port
 
-/// Covers: XA-03, LC-13, X33, BRANCH-RECONCILE-STORE-ALREADY-SETTLED-OBSERVED-REFUSAL
+/// Covers: XA-03@v2, LC-13@v2, X33@v2, BRANCH-RECONCILE-STORE-ALREADY-SETTLED-OBSERVED-REFUSAL@v2
 /// Contract: reconcile_submission_lapsed_lease maps IdempotencyStoreRefusalDetail::ReplayedFailure to AlreadySettledObservedRefusal without invoking ISubmissionPort and refuses deduplication identity mismatches.
 /// Arrange: IdempotencyStorePortSubstitute settled with a data-only ObservedServiceSettlement (NoEffectObserved) under aligned deduplication identity, plus a second store settled under a different nonce deduplication identity.
 /// Act: invoke reconcile_submission_lapsed_lease against both stores.
@@ -263,7 +263,7 @@ fn already_settled_observed_refusal_replays_without_calling_submission_port() {
     assert!(port.recorded_calls().is_empty());
 } // already_settled_observed_refusal_replays_without_calling_submission_port
 
-/// Covers: XA-03, BRANCH-RECONCILE-STORE-RESUME-ERROR-OR-UNEXPECTED-OUTPUT
+/// Covers: XA-03@v2, BRANCH-RECONCILE-STORE-RESUME-ERROR-OR-UNEXPECTED-OUTPUT@v2
 /// Contract: reconcile_submission_lapsed_lease preserves non-ReplayedFailure IdempotencyStoreError unchanged across LiveLeaseConflict on an unexpired lease and call_idempotency_store's EmittedOutputForm refusal when a scripted store emits StageLeaseRenewed for ResumeStageByKey.
 /// Arrange: an unexpired in-flight stage on IdempotencyStorePortSubstitute (triggering LiveLeaseConflict) and a scripted store port returning StageLeaseRenewed for ResumeStageByKey.
 /// Act: invoke reconcile_submission_lapsed_lease against both stores.

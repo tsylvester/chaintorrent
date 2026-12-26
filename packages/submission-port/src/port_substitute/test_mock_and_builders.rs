@@ -70,7 +70,7 @@ impl ISubmissionPortContractSubjectFactory for RefusingSubjectFactory {
     }
 }
 
-/// Covers: LC-13, RO-01, RO-02, BRANCH-MOCK-PORT-CONTRACT-VALID
+/// Covers: LC-13@v2, RO-01@v2, RO-02@v2, BRANCH-MOCK-PORT-CONTRACT-VALID
 /// Contract: mock_run_submission_port_contract conforms to RunSubmissionPortContractFn, returns SubmissionPortContractReport on subject preparation success, and maps factory failure onto SubjectPreparation.
 /// Arrange: a valid SubmissionSubstituteSubjectFactory (Paymaster Sponsored) and a RefusingSubjectFactory, plus default runner params and payload.
 /// Act: invoke mock_run_submission_port_contract through a RunSubmissionPortContractFn pointer on both factories.
@@ -125,7 +125,7 @@ fn mock_run_submission_port_contract_reports_or_surfaces_subject_preparation() {
     );
 } // mock_run_submission_port_contract_reports_or_surfaces_subject_preparation
 
-/// Covers: LC-13, RO-02, XA-03, BRANCH-SETUP-VALID
+/// Covers: LC-13@v2, RO-02@v2, XA-03@v2, BRANCH-SETUP-VALID
 /// Contract: all owned-object builders in mock.rs, mock_control.rs, and mock_contract.rs construct valid defaults and apply explicit overrides cleanly.
 /// Arrange: default and overridden invocations across every builder exported by port_substitute.
 /// Act: invoke each builder with Default::default() and verify key fields.
