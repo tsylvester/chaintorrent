@@ -24,7 +24,7 @@ use super::mock::{
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 const fn assert_send<T: Send>() {}
 
-/// Covers: XA-06, XA-10
+/// Covers: XA-06@v3, XA-10@v3
 /// Contract: ClockPortParams, ClockInvocationEnvelope, ClockPortPayload, ClockPortReturn, ClockCallFuture, and dyn IClockPort satisfy Send/Sync thread-safety, Copy semantics on ClockPortParams, and structural PartialEq discrimination across both fields of ClockPortPayload and both variants of ClockInvocationEnvelope.
 /// Arrange: table of ClockPortParams pairs, ClockInvocationEnvelope pairs, and ClockPortPayload pairs constructed via test-support builders covering matching values and single-field/variant differences.
 /// Act: verify compile-time Send + Sync + 'static / Send bounds, reuse a copied ClockPortParams by value across two comparisons, and evaluate PartialEq across all parameter, envelope, and payload rows.
@@ -163,7 +163,7 @@ fn clock_port_types_and_trait_objects_satisfy_send_sync_and_copy_contracts() {
     }
 } // clock_port_types_and_trait_objects_satisfy_send_sync_and_copy_contracts
 
-/// Covers: XA-06, XA-10
+/// Covers: XA-06@v3, XA-10@v3
 /// Contract: build_clock_port_params and build_clock_port_payload supply a matching default WallClockSample Fresh invocation pair and independently apply or preserve plan_params, idempotency_key, and envelope overrides.
 /// Arrange: table of (ClockPortParamsOverrides, ClockPortPayloadOverrides) rows covering default construction, idempotency_key-only override, FreshnessWindowCheck plan_params + envelope override, and RetryBackoffWait plan_params + ResumeByKey envelope override.
 /// Act: invoke build_clock_port_params and build_clock_port_payload for each row and inspect required_authority_scope, requested_form, StageIdempotencyKey accessors, and decoded Fresh request views.

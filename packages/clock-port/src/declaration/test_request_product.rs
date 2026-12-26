@@ -15,7 +15,7 @@ use super::mock::{
     wrap_raw_clock_request_encoding_for_test,
 };
 
-/// Covers: XA-06, XA-10, BRANCH-REQUEST-ENCODE-VALID, BRANCH-REQUEST-PRODUCT-INSPECT-FORM, BRANCH-REQUEST-PRODUCT-ENCODED-LENGTH, BRANCH-REQUEST-DECODE-VALID
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-REQUEST-ENCODE-VALID, BRANCH-REQUEST-PRODUCT-INSPECT-FORM, BRANCH-REQUEST-PRODUCT-ENCODED-LENGTH, BRANCH-REQUEST-DECODE-VALID
 /// Contract: ClockRequestProduct encodes all four request variants into exact V1 frame byte lengths (4, 4, 30, 44) and round-trips through decode_receipt.
 /// Arrange: table of valid WallClockSample, MonotonicSample, FreshnessWindowCheck (capped and uncapped), and RetryBackoffWait EncodeClockRequestParams rows built via build_encode_clock_request_params paired with expected forms, views, and frame lengths.
 /// Act: encode each row via ClockRequestProduct::encode, inspect form() and encoded_byte_length(), and decode under expected_form via decode_receipt.
@@ -124,7 +124,7 @@ fn clock_request_product_encodes_exact_v1_frames_and_decodes_all_variants() {
     }
 } // clock_request_product_encodes_exact_v1_frames_and_decodes_all_variants
 
-/// Covers: XA-06, XA-10, BRANCH-REQUEST-ENCODE-OPERATION-MISMATCH, BRANCH-REQUEST-ENCODE-ZERO-UNIX-ANCHOR, BRANCH-REQUEST-ENCODE-ANCHOR-EXCEEDS-MAX, BRANCH-REQUEST-ENCODE-INVALID-BACKOFF-PARAMS, BRANCH-REQUEST-ENCODE-BACKOFF-MISMATCH
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-REQUEST-ENCODE-OPERATION-MISMATCH, BRANCH-REQUEST-ENCODE-ZERO-UNIX-ANCHOR, BRANCH-REQUEST-ENCODE-ANCHOR-EXCEEDS-MAX, BRANCH-REQUEST-ENCODE-INVALID-BACKOFF-PARAMS, BRANCH-REQUEST-ENCODE-BACKOFF-MISMATCH
 /// Contract: ClockRequestProduct::encode refuses mismatched form/view operations, zero Unix anchors, oversized anchors, invalid retry params, and mismatched backoff waits.
 /// Arrange: table of invalid EncodeClockRequestParams rows built via build_encode_clock_request_params paired with expected errors.
 /// Act: call ClockRequestProduct::encode on each invalid parameter row.
@@ -274,7 +274,7 @@ fn raw_retry_request_bytes(
     bytes
 }
 
-/// Covers: XA-06, XA-10, BRANCH-REQUEST-DECODE-FORM-MISMATCH, BRANCH-REQUEST-DECODE-EXCEEDS-MAX-LENGTH, BRANCH-REQUEST-DECODE-TRUNCATED-HEADER, BRANCH-REQUEST-DECODE-INVALID-MAGIC, BRANCH-REQUEST-DECODE-UNSUPPORTED-VERSION, BRANCH-REQUEST-DECODE-OPERATION-TAG-OR-LENGTH-INVALID, BRANCH-REQUEST-DECODE-CANONICAL-BOUNDS-INVALID, BRANCH-REQUEST-DECODE-SEMANTIC-PAYLOAD-INVALID
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-REQUEST-DECODE-FORM-MISMATCH, BRANCH-REQUEST-DECODE-EXCEEDS-MAX-LENGTH, BRANCH-REQUEST-DECODE-TRUNCATED-HEADER, BRANCH-REQUEST-DECODE-INVALID-MAGIC, BRANCH-REQUEST-DECODE-UNSUPPORTED-VERSION, BRANCH-REQUEST-DECODE-OPERATION-TAG-OR-LENGTH-INVALID, BRANCH-REQUEST-DECODE-CANONICAL-BOUNDS-INVALID, BRANCH-REQUEST-DECODE-SEMANTIC-PAYLOAD-INVALID
 /// Contract: ClockRequestProduct::decode_receipt refuses mismatched descriptors, oversized/truncated buffers, bad magic/version/op/length, non-canonical bounds, and invalid semantic payloads.
 /// Arrange: table of corrupted ClockRequestProduct instances wrapped via wrap_raw_clock_request_encoding_for_test paired with accepted forms and expected errors.
 /// Act: invoke decode_receipt(accepted_form) on each corrupted product row.

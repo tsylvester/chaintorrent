@@ -24,7 +24,7 @@ use super::mock::{
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-06, XA-10, BRANCH-CLOCK-DISPOSITION-SPELLING
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-CLOCK-DISPOSITION-SPELLING
 /// Contract: ClockDisposition::name maps all four closed variants to distinct canonical snake-case spellings.
 /// Arrange: table of all four ClockDisposition variants paired with branch-tagged case names and independent expected spellings.
 /// Act: evaluate ClockDisposition::name across all four rows and collect unique spellings into a BTreeSet.
@@ -67,7 +67,7 @@ fn clock_disposition_name_maps_all_four_variants_to_distinct_canonical_spellings
     assert_eq!(unique_spellings.len(), 4);
 } // clock_disposition_name_maps_all_four_variants_to_distinct_canonical_spellings
 
-/// Covers: XA-06, BRANCH-CLOCK-PRODUCT-SLOT-SPELLING
+/// Covers: XA-06@v3, BRANCH-CLOCK-PRODUCT-SLOT-SPELLING
 /// Contract: ClockProductSlot::name maps RequestInput and TimestampOutput to distinct canonical slot spellings anchored to crate::declaration.
 /// Arrange: table of both closed ClockProductSlot variants paired with branch-tagged case names, independent literal spellings, and declaration slot constants.
 /// Act: evaluate ClockProductSlot::name across both rows and collect unique spellings into a BTreeSet.
@@ -103,7 +103,7 @@ fn clock_product_slot_name_maps_both_slots_to_distinct_declaration_constants() {
     assert_eq!(unique_spellings.len(), 2);
 } // clock_product_slot_name_maps_both_slots_to_distinct_declaration_constants
 
-/// Covers: XA-06, XA-10, BRANCH-CLOCK-REFUSAL-KIND-SPELLING, BRANCH-CLOCK-REFUSAL-DETAIL-KIND
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-CLOCK-REFUSAL-KIND-SPELLING, BRANCH-CLOCK-REFUSAL-DETAIL-KIND
 /// Contract: ClockRefusalDetail::kind classifies every closed refusal detail variant into its corresponding ClockRefusalKind, and ClockRefusalKind::name maps all six kinds to distinct canonical spellings.
 /// Arrange: table covering all six ClockRefusalDetail variants paired with branch-tagged case names, expected ClockRefusalKind values, and independent expected spellings.
 /// Act: evaluate ClockRefusalDetail::kind and ClockRefusalKind::name across every row and collect unique kinds and spellings into BTreeSets.
@@ -183,7 +183,7 @@ fn clock_refusal_kind_and_detail_classify_and_spell_all_six_closed_variants() {
     assert_eq!(unique_spellings.len(), 6);
 } // clock_refusal_kind_and_detail_classify_and_spell_all_six_closed_variants
 
-/// Covers: XA-06, XA-10, BRANCH-CLOCK-CAUSE-FROM-MEMBER-ERROR, BRANCH-CLOCK-CAUSE-EQ-BOTH-MEMBER-SOURCES, BRANCH-CLOCK-CAUSE-EQ-BOTH-REFUSAL-DETAILS, BRANCH-CLOCK-CAUSE-EQ-VARIANT-MISMATCH
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-CLOCK-CAUSE-FROM-MEMBER-ERROR, BRANCH-CLOCK-CAUSE-EQ-BOTH-MEMBER-SOURCES, BRANCH-CLOCK-CAUSE-EQ-BOTH-REFUSAL-DETAILS, BRANCH-CLOCK-CAUSE-EQ-VARIANT-MISMATCH
 /// Contract: ClockErrorCause::from_member_error boxes member errors into Send + Sync + 'static MemberSource arms, and ClockErrorCause::eq treats two MemberSource arms as outer-equal, compares RefusalDetail structurally, and rejects cross-variant pairs in both orders.
 /// Arrange: table of ClockErrorCause pairs covering distinct concrete member sources, matching and differing refusal details, and both cross-variant orderings.
 /// Act: verify ClockErrorCause satisfies Send + Sync + 'static and evaluate PartialEq (left == right) across every row.
@@ -251,7 +251,7 @@ fn clock_error_cause_from_member_error_and_eq_enforce_opaque_and_refusal_rules()
     }
 } // clock_error_cause_from_member_error_and_eq_enforce_opaque_and_refusal_rules
 
-/// Covers: XA-06, BRANCH-CLOCK-ERROR-NEW, BRANCH-CLOCK-ERROR-INSPECT-DISPOSITION, BRANCH-CLOCK-ERROR-REFUSAL-DETAIL-SOME, BRANCH-CLOCK-ERROR-MEMBER-SOURCE-NONE, BRANCH-CLOCK-ERROR-DOWNCAST-REFUSAL-NONE, BRANCH-CLOCK-ERROR-SOURCE-REFUSAL-NONE
+/// Covers: XA-06@v3, BRANCH-CLOCK-ERROR-NEW, BRANCH-CLOCK-ERROR-INSPECT-DISPOSITION, BRANCH-CLOCK-ERROR-REFUSAL-DETAIL-SOME, BRANCH-CLOCK-ERROR-MEMBER-SOURCE-NONE, BRANCH-CLOCK-ERROR-DOWNCAST-REFUSAL-NONE, BRANCH-CLOCK-ERROR-SOURCE-REFUSAL-NONE
 /// Contract: ClockError::new constructs a Send + Sync + 'static error whose refusal-detail arm exposes disposition() and Some(&ClockRefusalDetail) while returning None from member_source(), downcast_member_source(), and Error::source().
 /// Arrange: table of refusal-backed ClockError fixtures spanning all four ClockDisposition variants via ClockError::new and build_clock_error.
 /// Act: verify ClockError satisfies Send + Sync + 'static and inspect disposition(), refusal_detail(), member_source(), downcast_member_source(), and Error::source() on each row.
@@ -327,7 +327,7 @@ fn clock_error_new_and_inspectors_expose_disposition_and_refusal_detail_without_
     }
 } // clock_error_new_and_inspectors_expose_disposition_and_refusal_detail_without_member_source
 
-/// Covers: XA-06, XA-10, BRANCH-CLOCK-CAUSE-FROM-MEMBER-ERROR, BRANCH-CLOCK-ERROR-NEW, BRANCH-CLOCK-ERROR-INSPECT-DISPOSITION, BRANCH-CLOCK-ERROR-REFUSAL-DETAIL-NONE, BRANCH-CLOCK-ERROR-MEMBER-SOURCE-SOME, BRANCH-CLOCK-ERROR-DOWNCAST-MATCH, BRANCH-CLOCK-ERROR-DOWNCAST-TYPE-MISMATCH, BRANCH-CLOCK-ERROR-SOURCE-MEMBER
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-CLOCK-CAUSE-FROM-MEMBER-ERROR, BRANCH-CLOCK-ERROR-NEW, BRANCH-CLOCK-ERROR-INSPECT-DISPOSITION, BRANCH-CLOCK-ERROR-REFUSAL-DETAIL-NONE, BRANCH-CLOCK-ERROR-MEMBER-SOURCE-SOME, BRANCH-CLOCK-ERROR-DOWNCAST-MATCH, BRANCH-CLOCK-ERROR-DOWNCAST-TYPE-MISMATCH, BRANCH-CLOCK-ERROR-SOURCE-MEMBER
 /// Contract: member-sourced ClockError preserves the boxed member error unchanged across member_source(), downcast_member_source(), and Error::source(), reports None for refusal_detail() and mismatched target downcasts, and satisfies outer equality.
 /// Arrange: PreEffectFailure ClockError wrapping SyntheticClockMemberError (RetryBackoffWait, code 409), an independent PreEffectFailure outer ClockError, and an independent expected SyntheticClockMemberError.
 /// Act: inspect disposition(), refusal_detail(), member_source(), matched and mismatched downcast_member_source(), and Error::source().
@@ -383,7 +383,7 @@ fn clock_error_member_source_inspectors_and_downcast_preserve_typed_member_error
     assert_eq!(std_source_downcast, Some(&expected_member));
 } // clock_error_member_source_inspectors_and_downcast_preserve_typed_member_error_fidelity
 
-/// Covers: XA-06, XA-10, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: ClockDisposition, ClockProductSlot, and ClockRefusalKind derive total Ord matching their ALL slices.
 /// Arrange: ALL slices of ClockDisposition, ClockProductSlot, and ClockRefusalKind.
 /// Act: verify strict ascending Ord windows across each ALL slice and collect reversed ALL slices into BTreeSet.

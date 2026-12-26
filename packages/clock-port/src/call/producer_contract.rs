@@ -23,7 +23,9 @@ use super::interface::{
     ClockProducerContractFuture, ClockProducerContractParams, ClockProducerContractPayload,
     ClockProducerContractReport,
 };
-use super::{call_clock, format_request_form_descriptor, format_timestamp_form_descriptor};
+use super::{
+    format_request_form_descriptor, format_timestamp_form_descriptor, read_clock, wait_clock_retry,
+};
 
 impl fmt::Display for ClockContractViolation {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -338,7 +340,7 @@ pub(super) fn synthesize_valid_requests_for_form(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06@v2, XA-10@v2
+/// // Covers: XA-06@v3, XA-10@v3
 /// // Contract: run_clock_producer_contract verifies that a wired WallClockReadOnly member emits conforming WallClock timestamp receipts across generated request samples.
 /// // Arrange: a WallClockReadOnly OsClock member wired via build_wired_clock_member, build_call_clock_deps, and build_clock_producer_contract_deps alongside default producer contract params and payload.
 /// // Act: invoke run_clock_producer_contract(&deps, params, payload) and poll the returned ClockProducerContractFuture with Waker::noop().
@@ -358,18 +360,27 @@ pub(super) fn synthesize_valid_requests_for_form(
 ///     ClockAuthorityScope, ClockDeclarationOverrides, ClockIdentifier, ClockRequestForm,
 ///     ClockTimestampProductOverrides, build_clock_declaration, build_clock_timestamp_product,
 /// };
-/// use clock_port::port::{ClockCallFuture, ClockPortParams, ClockPortPayload, IClockPort};
+/// use clock_port::error::{ClockErrorConstructorParamsOverrides, build_clock_error};
+/// use clock_port::port::{
+///     ClockCallFuture, ClockPortParams, ClockPortPayload, ClockPortReturn, IClockPort,
+/// };
 ///
 /// struct WallClockProducerPort;
 ///
 /// impl IClockPort for WallClockProducerPort {
-///     fn invoke<'a>(
+///     fn read(&self, _params: ClockPortParams, _payload: ClockPortPayload) -> ClockPortReturn {
+///         Ok(build_clock_timestamp_product(
+///             ClockTimestampProductOverrides::default(),
+///         ))
+///     }
+///
+///     fn wait_retry<'a>(
 ///         &'a self,
 ///         _params: ClockPortParams,
 ///         _payload: ClockPortPayload,
 ///     ) -> ClockCallFuture<'a> {
-///         Box::pin(ready(Ok(build_clock_timestamp_product(
-///             ClockTimestampProductOverrides::default(),
+///         Box::pin(ready(Err(build_clock_error(
+///             ClockErrorConstructorParamsOverrides::default(),
 ///         ))))
 ///     }
 /// }
@@ -475,19 +486,20 @@ pub fn run_clock_producer_contract<'a>(
                     "clock-producer",
                     &mut key_step,
                 )?;
-                let timestamp_product = call_clock(
-                    &deps.call_deps,
-                    CallClockParams {
-                        identifier: params.identifier,
-                        plan_params,
-                    },
-                    CallClockPayload {
-                        idempotency_key: child_key,
-                        envelope: ClockInvocationEnvelope::Fresh(request_product),
-                    },
-                )
-                .await
-                .map_err(|error| {
+                let call_params = CallClockParams {
+                    identifier: params.identifier,
+                    plan_params,
+                };
+                let call_payload = CallClockPayload {
+                    idempotency_key: child_key,
+                    envelope: ClockInvocationEnvelope::Fresh(request_product),
+                };
+                let call_result = if accepted_form.is_read() {
+                    read_clock(&deps.call_deps, call_params, call_payload)
+                } else {
+                    wait_clock_retry(&deps.call_deps, call_params, call_payload).await
+                };
+                let timestamp_product = call_result.map_err(|error| {
                     ClockContractViolation::ProducerInvocationErrored {
                         form: accepted_form,
                         error,

@@ -9,17 +9,18 @@ use boundary_wrappers::idempotency_primitives::{
 
 use crate::declaration::{
     ClockDeclaration, ClockDeclarationOverrides, ClockIdentifier, ClockRequestProductOverrides,
-    ClockStagePlanParams, ClockStagePlanParamsOverrides, ClockTimestampProductOverrides,
-    build_clock_declaration, build_clock_request_product, build_clock_stage_plan_params,
-    build_clock_timestamp_product,
+    ClockStagePlanParams, ClockStagePlanParamsOverrides, ClockTimestampForm,
+    ClockTimestampProductOverrides, RetryBackoffBoundsOverrides, build_clock_declaration,
+    build_clock_request_product, build_clock_stage_plan_params, build_clock_timestamp_product,
+    build_retry_backoff_bounds,
 };
 use crate::port::ClockInvocationEnvelope;
 
 use super::interface::{
-    CallClockDeps, CallClockFuture, CallClockParams, CallClockPayload, ClockConsumerContractDeps,
-    ClockConsumerContractParams, ClockConsumerContractPayload, ClockConsumerContractReport,
-    ClockPortHandle, ClockPortMemberTable, ClockProducerContractDeps, ClockProducerContractParams,
-    ClockProducerContractPayload, ClockProducerContractReport,
+    CallClockDeps, CallClockFuture, CallClockParams, CallClockPayload, CallClockReturn,
+    ClockConsumerContractDeps, ClockConsumerContractParams, ClockConsumerContractPayload,
+    ClockConsumerContractReport, ClockPortHandle, ClockPortMemberTable, ClockProducerContractDeps,
+    ClockProducerContractParams, ClockProducerContractPayload, ClockProducerContractReport,
     DEFAULT_CLOCK_CONTRACT_SAMPLES_PER_FORM, DEFAULT_CLOCK_CONTRACT_SEED, WiredClockMember,
 };
 
@@ -102,39 +103,53 @@ pub fn build_call_clock_payload(overrides: CallClockPayloadOverrides) -> CallClo
     }
 }
 
-/// Production-typed standalone function mock satisfying [`super::CallClockFn`] with zero extra parameters.
+/// Production-typed standalone function mock satisfying [`super::ReadClockFn`] with zero extra parameters.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06@v2, XA-10@v2
-/// // Contract: build_wired_clock_member, build_call_clock_deps, build_call_clock_params, and build_call_clock_payload construct matching default inputs accepted by mock_call_clock via CallClockFn.
-/// // Arrange: a unit-struct IClockPort wired through build_wired_clock_member and build_call_clock_deps alongside default CallClockParams, default CallClockPayload, and mock_call_clock assigned to CallClockFn.
-/// // Act: invoke CallClockFn(&deps, params, payload) and poll the returned CallClockFuture once with Waker::noop().
-/// // Assert: deps.members contains ClockIdentifier::OsClock, and the polled CallClockFuture resolves immediately to Ok(build_clock_timestamp_product(ClockTimestampProductOverrides::default())).
+/// // Covers: XA-06@v3, XA-10@v3
+/// // Contract: build_wired_clock_member, build_call_clock_deps, build_call_clock_params, and build_call_clock_payload construct matching default inputs accepted by mock_read_clock via ReadClockFn and mock_wait_clock_retry via WaitClockRetryFn.
+/// // Arrange: a unit-struct IClockPort wired through build_wired_clock_member and build_call_clock_deps alongside default CallClockParams, default CallClockPayload, mock_read_clock assigned to ReadClockFn, and mock_wait_clock_retry assigned to WaitClockRetryFn.
+/// // Act: invoke ReadClockFn(&deps, params, payload) synchronously and poll WaitClockRetryFn(&deps, params, payload) once with Waker::noop().
+/// // Assert: deps.members contains ClockIdentifier::OsClock, mock_read_clock returns Ok(default WallClock product), and mock_wait_clock_retry resolves immediately to Ok(RetryWindowCompleted product).
 /// use std::collections::BTreeMap;
 /// use std::future::ready;
 /// use std::task::{Context, Poll, Waker};
 /// use clock_port::call::{
-///     CallClockDepsOverrides, CallClockFn, CallClockParamsOverrides, CallClockPayloadOverrides,
-///     WiredClockMemberOverrides, build_call_clock_deps, build_call_clock_params,
-///     build_call_clock_payload, build_wired_clock_member, mock_call_clock,
+///     CallClockDepsOverrides, CallClockParamsOverrides, CallClockPayloadOverrides, ReadClockFn,
+///     WaitClockRetryFn, WiredClockMemberOverrides, build_call_clock_deps, build_call_clock_params,
+///     build_call_clock_payload, build_wired_clock_member, mock_read_clock, mock_wait_clock_retry,
 /// };
 /// use clock_port::declaration::{
-///     ClockIdentifier, ClockTimestampProductOverrides, build_clock_timestamp_product,
+///     ClockIdentifier, ClockTimestampForm, ClockTimestampProductOverrides,
+///     RetryBackoffBoundsOverrides, build_clock_timestamp_product, build_retry_backoff_bounds,
 /// };
-/// use clock_port::port::{ClockCallFuture, ClockPortParams, ClockPortPayload, IClockPort};
+/// use clock_port::port::{
+///     ClockCallFuture, ClockPortParams, ClockPortPayload, ClockPortReturn, IClockPort,
+/// };
 ///
 /// struct StubClockPort;
 ///
 /// impl IClockPort for StubClockPort {
-///     fn invoke<'a>(
+///     fn read(&self, _params: ClockPortParams, _payload: ClockPortPayload) -> ClockPortReturn {
+///         Ok(build_clock_timestamp_product(
+///             ClockTimestampProductOverrides::default(),
+///         ))
+///     }
+///
+///     fn wait_retry<'a>(
 ///         &'a self,
 ///         _params: ClockPortParams,
 ///         _payload: ClockPortPayload,
 ///     ) -> ClockCallFuture<'a> {
 ///         Box::pin(ready(Ok(build_clock_timestamp_product(
-///             ClockTimestampProductOverrides::default(),
+///             ClockTimestampProductOverrides {
+///                 form: Some(ClockTimestampForm::RetryWindowCompleted(
+///                     build_retry_backoff_bounds(RetryBackoffBoundsOverrides::default()),
+///                 )),
+///                 view: None,
+///             },
 ///         ))))
 ///     }
 /// }
@@ -150,29 +165,58 @@ pub fn build_call_clock_payload(overrides: CallClockPayloadOverrides) -> CallClo
 /// );
 /// let params = build_call_clock_params(CallClockParamsOverrides::default());
 /// let payload = build_call_clock_payload(CallClockPayloadOverrides::default());
-/// let call_fn: CallClockFn = mock_call_clock;
+/// let read_fn: ReadClockFn = mock_read_clock;
+/// let wait_fn: WaitClockRetryFn = mock_wait_clock_retry;
 /// let mut context = Context::from_waker(Waker::noop());
 ///
 /// // Act
-/// let mut future = call_fn(&deps, params, payload);
-/// let polled = future.as_mut().poll(&mut context);
+/// let read_outcome = read_fn(&deps, params, payload.clone());
+/// let mut wait_future = wait_fn(&deps, params, payload);
+/// let wait_polled = wait_future.as_mut().poll(&mut context);
 ///
 /// // Assert
 /// assert!(deps.members.contains_key(&ClockIdentifier::OsClock));
 /// assert_eq!(
-///     polled,
-///     Poll::Ready(Ok(build_clock_timestamp_product(
+///     read_outcome,
+///     Ok(build_clock_timestamp_product(
 ///         ClockTimestampProductOverrides::default()
+///     ))
+/// );
+/// assert_eq!(
+///     wait_polled,
+///     Poll::Ready(Ok(build_clock_timestamp_product(
+///         ClockTimestampProductOverrides {
+///             form: Some(ClockTimestampForm::RetryWindowCompleted(
+///                 build_retry_backoff_bounds(RetryBackoffBoundsOverrides::default()),
+///             )),
+///             view: None,
+///         }
 ///     )))
 /// );
 /// ```
-pub fn mock_call_clock<'a>(
+pub fn mock_read_clock(
+    _deps: &CallClockDeps,
+    _params: CallClockParams,
+    _payload: CallClockPayload,
+) -> CallClockReturn {
+    Ok(build_clock_timestamp_product(
+        ClockTimestampProductOverrides::default(),
+    ))
+}
+
+/// Production-typed standalone function mock satisfying [`super::WaitClockRetryFn`] with zero extra parameters.
+pub fn mock_wait_clock_retry<'a>(
     _deps: &'a CallClockDeps,
     _params: CallClockParams,
     _payload: CallClockPayload,
 ) -> CallClockFuture<'a> {
     Box::pin(ready(Ok(build_clock_timestamp_product(
-        ClockTimestampProductOverrides::default(),
+        ClockTimestampProductOverrides {
+            form: Some(ClockTimestampForm::RetryWindowCompleted(
+                build_retry_backoff_bounds(RetryBackoffBoundsOverrides::default()),
+            )),
+            view: None,
+        },
     ))))
 }
 

@@ -20,7 +20,8 @@ use crate::error::{
 };
 
 use super::interface::{
-    ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload, IClockPort,
+    ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload, ClockPortReturn,
+    IClockPort,
 };
 use super::mock::{
     ClockPortParamsOverrides, ClockPortPayloadOverrides, build_clock_port_params,
@@ -73,7 +74,84 @@ impl TestCohesiveClockPort {
 }
 
 impl IClockPort for TestCohesiveClockPort {
-    fn invoke<'a>(
+    fn read(&self, params: ClockPortParams, payload: ClockPortPayload) -> ClockPortReturn {
+        let _scope = payload.idempotency_key.scope_kind();
+        let requested_form = params.plan_params.requested_form;
+        if !requested_form.is_read()
+            || !params
+                .plan_params
+                .required_authority_scope
+                .permits_operation(requested_form.operation_kind())
+            || !self
+                .declaration
+                .granted_authority_scope()
+                .permits_scope(params.plan_params.required_authority_scope)
+            || !self.declaration.accepts_request_form(requested_form)
+        {
+            return Err(Self::receipt_refusal());
+        }
+        let request = match payload.envelope {
+            ClockInvocationEnvelope::Fresh(product) => product,
+            ClockInvocationEnvelope::ResumeByKey => return Err(Self::receipt_refusal()),
+        };
+        if !self.declaration.accepts_request_form(request.form())
+            || request.form() != requested_form
+        {
+            return Err(Self::receipt_refusal());
+        }
+        let decoded_view = request
+            .decode_receipt(requested_form)
+            .map_err(Self::value_refusal_from_declaration)?;
+        let output_form = requested_form.expected_output_form();
+        let output_view = match decoded_view {
+            ClockRequestView::WallClockSample => ClockTimestampView::WallClock {
+                unix_millis: self.sampled_unix_millis,
+            },
+            ClockRequestView::MonotonicSample => ClockTimestampView::Monotonic {
+                monotonic_millis: self.sampled_monotonic_millis,
+            },
+            ClockRequestView::FreshnessWindowCheck {
+                anchor_millis,
+                require_nonzero_unix_anchor,
+            } => {
+                let bounds = match output_form {
+                    ClockTimestampForm::FreshnessEvaluated(bounds) => bounds,
+                    ClockTimestampForm::WallClock
+                    | ClockTimestampForm::Monotonic
+                    | ClockTimestampForm::RetryWindowCompleted(_) => {
+                        return Err(Self::receipt_refusal());
+                    }
+                };
+                let evaluated_millis = if require_nonzero_unix_anchor {
+                    self.sampled_unix_millis
+                } else {
+                    self.sampled_monotonic_millis
+                };
+                let evaluation = bounds
+                    .evaluate_freshness(EvaluateFreshnessParams {
+                        anchor_millis,
+                        evaluated_millis,
+                        require_nonzero_unix_anchor,
+                    })
+                    .map_err(Self::value_refusal_from_declaration)?;
+                ClockTimestampView::FreshnessEvaluated {
+                    anchor_millis,
+                    evaluated_unix_millis: self.sampled_unix_millis,
+                    evaluated_monotonic_millis: self.sampled_monotonic_millis,
+                    require_nonzero_unix_anchor,
+                    evaluation,
+                }
+            }
+            ClockRequestView::RetryBackoffWait { .. } => return Err(Self::receipt_refusal()),
+        };
+        ClockTimestampProduct::encode(EncodeClockTimestampParams {
+            form: output_form,
+            view: output_view,
+        })
+        .map_err(Self::value_refusal_from_declaration)
+    }
+
+    fn wait_retry<'a>(
         &'a self,
         params: ClockPortParams,
         payload: ClockPortPayload,
@@ -81,10 +159,11 @@ impl IClockPort for TestCohesiveClockPort {
         Box::pin(async move {
             let _scope = payload.idempotency_key.scope_kind();
             let requested_form = params.plan_params.requested_form;
-            if !params
-                .plan_params
-                .required_authority_scope
-                .permits_operation(requested_form.operation_kind())
+            if requested_form.is_read()
+                || !params
+                    .plan_params
+                    .required_authority_scope
+                    .permits_operation(requested_form.operation_kind())
                 || !self
                     .declaration
                     .granted_authority_scope()
@@ -106,91 +185,54 @@ impl IClockPort for TestCohesiveClockPort {
                 .decode_receipt(requested_form)
                 .map_err(Self::value_refusal_from_declaration)?;
             let output_form = requested_form.expected_output_form();
-            let output_view = match decoded_view {
-                ClockRequestView::WallClockSample => ClockTimestampView::WallClock {
-                    unix_millis: self.sampled_unix_millis,
-                },
-                ClockRequestView::MonotonicSample => ClockTimestampView::Monotonic {
-                    monotonic_millis: self.sampled_monotonic_millis,
-                },
-                ClockRequestView::FreshnessWindowCheck {
-                    anchor_millis,
-                    require_nonzero_unix_anchor,
-                } => {
-                    let bounds = match output_form {
-                        ClockTimestampForm::FreshnessEvaluated(bounds) => bounds,
-                        ClockTimestampForm::WallClock
-                        | ClockTimestampForm::Monotonic
-                        | ClockTimestampForm::RetryWindowCompleted(_) => {
-                            return Err(Self::receipt_refusal());
-                        }
-                    };
-                    let evaluated_millis = if require_nonzero_unix_anchor {
-                        self.sampled_unix_millis
-                    } else {
-                        self.sampled_monotonic_millis
-                    };
-                    let evaluation = bounds
-                        .evaluate_freshness(EvaluateFreshnessParams {
-                            anchor_millis,
-                            evaluated_millis,
-                            require_nonzero_unix_anchor,
-                        })
-                        .map_err(Self::value_refusal_from_declaration)?;
-                    ClockTimestampView::FreshnessEvaluated {
-                        anchor_millis,
-                        evaluated_unix_millis: self.sampled_unix_millis,
-                        evaluated_monotonic_millis: self.sampled_monotonic_millis,
-                        require_nonzero_unix_anchor,
-                        evaluation,
-                    }
-                }
+            let computed_wait_millis = match decoded_view {
                 ClockRequestView::RetryBackoffWait {
                     computed_wait_millis,
                     ..
-                } => {
-                    if computed_wait_millis > self.operational_deadline_millis {
-                        return Err(build_clock_error(ClockErrorConstructorParamsOverrides {
-                            disposition: Some(ClockDisposition::PreEffectFailure),
-                            cause: Some(ClockErrorCause::from_member_error(
-                                build_synthetic_clock_member_error(
-                                    SyntheticClockMemberErrorOverrides {
-                                        operation: Some(ClockOperationKind::RetryBackoffWait),
-                                        diagnostic_code: Some(504_u32),
-                                    },
-                                ),
-                            )),
-                        }));
-                    }
-                    YieldOnce { yielded: false }.await;
-                    let completed_monotonic_millis = self
-                        .sampled_monotonic_millis
-                        .checked_add(computed_wait_millis)
-                        .ok_or_else(|| {
-                            Self::value_refusal_from_declaration(
-                                ClockDeclarationError::TimestampArithmeticOverflow,
-                            )
-                        })?;
-                    ClockTimestampView::RetryWindowCompleted {
-                        started_monotonic_millis: self.sampled_monotonic_millis,
-                        completed_monotonic_millis,
-                        waited_millis: computed_wait_millis,
-                    }
+                } => computed_wait_millis,
+                ClockRequestView::WallClockSample
+                | ClockRequestView::MonotonicSample
+                | ClockRequestView::FreshnessWindowCheck { .. } => {
+                    return Err(Self::receipt_refusal());
                 }
             };
+            if computed_wait_millis > self.operational_deadline_millis {
+                return Err(build_clock_error(ClockErrorConstructorParamsOverrides {
+                    disposition: Some(ClockDisposition::PreEffectFailure),
+                    cause: Some(ClockErrorCause::from_member_error(
+                        build_synthetic_clock_member_error(SyntheticClockMemberErrorOverrides {
+                            operation: Some(ClockOperationKind::RetryBackoffWait),
+                            diagnostic_code: Some(504_u32),
+                        }),
+                    )),
+                }));
+            }
+            YieldOnce { yielded: false }.await;
+            let completed_monotonic_millis = self
+                .sampled_monotonic_millis
+                .checked_add(computed_wait_millis)
+                .ok_or_else(|| {
+                    Self::value_refusal_from_declaration(
+                        ClockDeclarationError::TimestampArithmeticOverflow,
+                    )
+                })?;
             ClockTimestampProduct::encode(EncodeClockTimestampParams {
                 form: output_form,
-                view: output_view,
+                view: ClockTimestampView::RetryWindowCompleted {
+                    started_monotonic_millis: self.sampled_monotonic_millis,
+                    completed_monotonic_millis,
+                    waited_millis: computed_wait_millis,
+                },
             })
             .map_err(Self::value_refusal_from_declaration)
         })
     }
 }
 
-/// Covers: XA-06, XA-10
-/// Contract: &dyn IClockPort shares safely across OS threads and dispatches sendable ClockCallFuture invocations emitting WallClock and Monotonic timestamp products.
+/// Covers: XA-06@v3, XA-10@v3
+/// Contract: &dyn IClockPort shares safely across OS threads and dispatches direct synchronous read invocations emitting WallClock and Monotonic timestamp products.
 /// Arrange: TestCohesiveClockPort behind &dyn IClockPort at unix_millis 1_700_000_020_000 and monotonic_millis 50_000 accepting WallClockSample and MonotonicSample.
-/// Act: invoke &dyn IClockPort inside std::thread::scope for WallClockSample on one worker thread and transfer a MonotonicSample ClockCallFuture across threads to poll on another worker thread.
+/// Act: invoke borrowed_port.read inside std::thread::scope for WallClockSample on one worker thread and MonotonicSample on another worker thread.
 /// Assert: WallClockSample decodes to a 12-byte WallClock { unix_millis: 1_700_000_020_000 } frame and MonotonicSample decodes to a 12-byte Monotonic { monotonic_millis: 50_000 } frame.
 #[test]
 fn dyn_clock_port_dispatches_wall_and_monotonic_samples_across_threads() {
@@ -214,46 +256,42 @@ fn dyn_clock_port_dispatches_wall_and_monotonic_samples_across_threads() {
     // Act
     let (wall_decoded, monotonic_decoded) = std::thread::scope(|scope| {
         let wall_handle = scope.spawn(|| {
-            let mut future = borrowed_port.invoke(
+            match borrowed_port.read(
                 build_clock_port_params(ClockPortParamsOverrides::default()),
                 build_clock_port_payload(ClockPortPayloadOverrides::default()),
-            );
-            let mut context = Context::from_waker(Waker::noop());
-            match future.as_mut().poll(&mut context) {
-                Poll::Ready(Ok(product)) => Some((
+            ) {
+                Ok(product) => Some((
                     product.encoded_byte_length(),
                     product.decode_receipt(ClockTimestampForm::WallClock),
                 )),
-                Poll::Ready(Err(_)) | Poll::Pending => None,
+                Err(_) => None,
             }
         });
-        let mut monotonic_future = borrowed_port.invoke(
-            build_clock_port_params(ClockPortParamsOverrides {
-                plan_params: Some(build_clock_stage_plan_params(
-                    ClockStagePlanParamsOverrides {
-                        required_authority_scope: None,
-                        requested_form: Some(ClockRequestForm::MonotonicSample),
-                    },
-                )),
-            }),
-            build_clock_port_payload(ClockPortPayloadOverrides {
-                idempotency_key: None,
-                envelope: Some(ClockInvocationEnvelope::Fresh(build_clock_request_product(
-                    ClockRequestProductOverrides {
-                        form: Some(ClockRequestForm::MonotonicSample),
-                        view: None,
-                    },
-                ))),
-            }),
-        );
-        let monotonic_handle = scope.spawn(move || {
-            let mut context = Context::from_waker(Waker::noop());
-            match monotonic_future.as_mut().poll(&mut context) {
-                Poll::Ready(Ok(product)) => Some((
+        let monotonic_handle = scope.spawn(|| {
+            match borrowed_port.read(
+                build_clock_port_params(ClockPortParamsOverrides {
+                    plan_params: Some(build_clock_stage_plan_params(
+                        ClockStagePlanParamsOverrides {
+                            required_authority_scope: None,
+                            requested_form: Some(ClockRequestForm::MonotonicSample),
+                        },
+                    )),
+                }),
+                build_clock_port_payload(ClockPortPayloadOverrides {
+                    idempotency_key: None,
+                    envelope: Some(ClockInvocationEnvelope::Fresh(build_clock_request_product(
+                        ClockRequestProductOverrides {
+                            form: Some(ClockRequestForm::MonotonicSample),
+                            view: None,
+                        },
+                    ))),
+                }),
+            ) {
+                Ok(product) => Some((
                     product.encoded_byte_length(),
                     product.decode_receipt(ClockTimestampForm::Monotonic),
                 )),
-                Poll::Ready(Err(_)) | Poll::Pending => None,
+                Err(_) => None,
             }
         });
         (wall_handle.join().ok(), monotonic_handle.join().ok())
@@ -280,10 +318,10 @@ fn dyn_clock_port_dispatches_wall_and_monotonic_samples_across_threads() {
     );
 } // dyn_clock_port_dispatches_wall_and_monotonic_samples_across_threads
 
-/// Covers: XA-06
-/// Contract: &dyn IClockPort dispatches FreshnessWindowCheck requests and separates FreshWithinWindow, StalePastWindow, and ClockRegressionDetected fail-closed under a stricter local policy cap.
+/// Covers: XA-06@v3
+/// Contract: &dyn IClockPort::read dispatches FreshnessWindowCheck requests synchronously and separates FreshWithinWindow, StalePastWindow, and ClockRegressionDetected fail-closed under a stricter local policy cap.
 /// Arrange: TestCohesiveClockPort behind &dyn IClockPort at unix_millis 1_700_000_020_000 and monotonic_millis 50_000 with declared window 60_000 ms and stricter local cap 15_000 ms across a three-row anchor table (1_700_000_005_000, 1_700_000_004_999, and 1_700_000_025_000).
-/// Act: invoke &dyn IClockPort for each anchor row, poll ClockCallFuture via Waker::noop(), and decode the emitted 55-byte ClockTimestampProduct.
+/// Act: invoke borrowed_port.read for each anchor row and decode the emitted 55-byte ClockTimestampProduct.
 /// Assert: each row decodes to its exact independent expected 55-byte V1 frame, anchor, evaluated timestamps, verdict, and unsigned delta_millis (15_000, 15_001, and 5_000).
 #[test]
 fn dyn_clock_port_evaluates_freshness_verdicts_under_stricter_local_cap() {
@@ -328,7 +366,7 @@ fn dyn_clock_port_evaluates_freshness_verdicts_under_stricter_local_cap() {
 
     for (case_name, anchor_millis, expected_verdict, expected_delta_millis) in cases {
         // Act
-        let mut future = borrowed_port.invoke(
+        let actual = match borrowed_port.read(
             build_clock_port_params(ClockPortParamsOverrides {
                 plan_params: Some(build_clock_stage_plan_params(
                     ClockStagePlanParamsOverrides {
@@ -349,10 +387,8 @@ fn dyn_clock_port_evaluates_freshness_verdicts_under_stricter_local_cap() {
                     },
                 ))),
             }),
-        );
-        let mut context = Context::from_waker(Waker::noop());
-        let actual = match future.as_mut().poll(&mut context) {
-            Poll::Ready(Ok(product)) => match product
+        ) {
+            Ok(product) => match product
                 .decode_receipt(ClockTimestampForm::FreshnessEvaluated(freshness_bounds))
             {
                 Ok(ClockTimestampView::FreshnessEvaluated {
@@ -377,7 +413,7 @@ fn dyn_clock_port_evaluates_freshness_verdicts_under_stricter_local_cap() {
                 )
                 | Err(_) => None,
             },
-            Poll::Ready(Err(_)) | Poll::Pending => None,
+            Err(_) => None,
         };
 
         // Assert
@@ -397,10 +433,10 @@ fn dyn_clock_port_evaluates_freshness_verdicts_under_stricter_local_cap() {
     }
 } // dyn_clock_port_evaluates_freshness_verdicts_under_stricter_local_cap
 
-/// Covers: XA-10
-/// Contract: Box<dyn IClockPort> dispatches a non-blocking RetryBackoffWait across Pending and Ready polls on ClockCallFuture and emits a 48-byte RetryWindowCompleted product satisfying checked monotonic addition.
+/// Covers: XA-10@v3
+/// Contract: Box<dyn IClockPort>::wait_retry dispatches a non-blocking RetryBackoffWait across Pending and Ready polls on ClockCallFuture and emits a 48-byte RetryWindowCompleted product satisfying checked monotonic addition.
 /// Arrange: TestCohesiveClockPort inside Box<dyn IClockPort> at monotonic_millis 50_000 with RetryBackoffBounds (base 250 ms, ceiling 10_000 ms, 6 attempts) and attempt 2 with 50 ms jitter (computed_wait_millis 1_050).
-/// Act: invoke Box<dyn IClockPort>, poll ClockCallFuture once expecting Poll::Pending, and poll a second time to decode the completed product.
+/// Act: invoke boxed_port.wait_retry, poll ClockCallFuture once expecting Poll::Pending, and poll a second time to decode the completed product.
 /// Assert: first poll returns Poll::Pending and second poll decodes to a 48-byte RetryWindowCompleted { started_monotonic_millis: 50_000, completed_monotonic_millis: 51_050, waited_millis: 1_050 }.
 #[test]
 fn boxed_dyn_clock_port_completes_multi_poll_retry_backoff_wait() {
@@ -422,7 +458,7 @@ fn boxed_dyn_clock_port_completes_multi_poll_retry_backoff_wait() {
         sampled_monotonic_millis: 50_000_u64,
         operational_deadline_millis: 5_000_u64,
     });
-    let mut retry_future = boxed_port.invoke(
+    let mut retry_future = boxed_port.wait_retry(
         build_clock_port_params(ClockPortParamsOverrides {
             plan_params: Some(build_clock_stage_plan_params(
                 ClockStagePlanParamsOverrides {

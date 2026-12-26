@@ -21,7 +21,7 @@ use super::mock::{
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-06, XA-10, BRANCH-ACCEPT-CLOCK-WALL-CLOCK-SAMPLE, BRANCH-ACCEPT-CLOCK-MONOTONIC-SAMPLE, BRANCH-ACCEPT-CLOCK-FRESHNESS-WINDOW-CHECK, BRANCH-ACCEPT-CLOCK-RETRY-BACKOFF-WAIT
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-ACCEPT-CLOCK-WALL-CLOCK-SAMPLE, BRANCH-ACCEPT-CLOCK-MONOTONIC-SAMPLE, BRANCH-ACCEPT-CLOCK-FRESHNESS-WINDOW-CHECK, BRANCH-ACCEPT-CLOCK-RETRY-BACKOFF-WAIT
 /// Contract: accept_clock_forms admits all four clock request forms under narrower stage authority scopes, inherits non-default XA-06 and XA-10 bounds verbatim, classifies Unix-timestamp eligibility, and reports PublicMultiUse non-irreversible metadata.
 /// Arrange: table of four admitted (params, payload) rows covering WallClockSample, MonotonicSample, FreshnessWindowCheck(90_000, Some(18_000)), and RetryBackoffWait(400, 12_000, 5), each with granted_authority_scope strictly wider than required_authority_scope.
 /// Act: invoke accept_clock_forms(&deps, params, payload) on each row.
@@ -256,7 +256,7 @@ fn accept_clock_forms_admits_all_four_clock_forms_and_inherits_output_descriptor
     }
 } // accept_clock_forms_admits_all_four_clock_forms_and_inherits_output_descriptors
 
-/// Covers: XA-06, XA-10, BRANCH-CLOCK-REFUSAL-SLOT, BRANCH-CLOCK-REFUSAL-DISPLAY, BRANCH-CLOCK-REFUSAL-SOURCE-NONE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-CLOCK-REFUSAL-SLOT, BRANCH-CLOCK-REFUSAL-DISPLAY, BRANCH-CLOCK-REFUSAL-SOURCE-NONE
 /// Contract: ClockCompositionRefusal is Send + Sync + 'static, maps all five closed variants to CLOCK_REQUEST_INPUT_SLOT ("clock_request"), formats secret-free Display text using canonical .name() spellings and numeric bound fields without Debug tokens, and returns None from Error::source.
 /// Arrange: table of all five closed ClockCompositionRefusal variants spanning WallClockSample, MonotonicSample, FreshnessWindowBounds (with Some and None local caps), and RetryBackoffBounds paired with exact independent expected Display strings.
 /// Act: evaluate refused_slot(), Display formatting (to_string()), and Error::source(&refusal) across all five variants.
@@ -344,7 +344,7 @@ fn clock_composition_refusal_reports_clock_request_slot_canonical_display_and_no
     }
 } // clock_composition_refusal_reports_clock_request_slot_canonical_display_and_no_error_source
 
-/// Covers: XA-06, XA-10, BRANCH-ACCEPT-CLOCK-WALL-CLOCK-SAMPLE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-ACCEPT-CLOCK-WALL-CLOCK-SAMPLE
 /// Contract: build_accept_clock_forms_* defaults succeed under accept_clock_forms, mock_accept_clock_forms satisfies AcceptClockFormsFn and matches production defaults, and build_accepted_clock_forms derives coherent output metadata across request form overrides.
 /// Arrange: default-built deps, params, and payload instances alongside AcceptClockFormsFn pointers and AcceptedClockFormsOverrides for XA-06 freshness and XA-10 retry forms.
 /// Act: invoke accept_clock_forms and mock_accept_clock_forms via AcceptClockFormsFn pointers and build overridden AcceptedClockForms descriptors.

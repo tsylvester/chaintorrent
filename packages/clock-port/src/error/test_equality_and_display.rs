@@ -14,7 +14,7 @@ use super::mock::{
     build_synthetic_clock_member_error,
 };
 
-/// Covers: XA-06, XA-10, BRANCH-CLOCK-ERROR-EQ-DISPOSITION-MISMATCH, BRANCH-CLOCK-ERROR-EQ-CAUSE-EVALUATED
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-CLOCK-ERROR-EQ-DISPOSITION-MISMATCH, BRANCH-CLOCK-ERROR-EQ-CAUSE-EVALUATED
 /// Contract: ClockError::eq rejects mismatched dispositions regardless of cause and delegates matching dispositions to ClockErrorCause::eq.
 /// Arrange: table of ClockError pairs built via build_clock_error covering disposition mismatches and matching dispositions across refusal-detail and member-source causes.
 /// Act: evaluate PartialEq (left == right) across every row.
@@ -147,7 +147,7 @@ fn clock_error_partial_eq_evaluates_disposition_before_cause_and_stops_at_opaque
     }
 } // clock_error_partial_eq_evaluates_disposition_before_cause_and_stops_at_opaque_member_boundary
 
-/// Covers: XA-06, XA-10, BRANCH-CLOCK-ERROR-DISPLAY-MEMBER-SOURCE, BRANCH-CLOCK-ERROR-DISPLAY-REFUSAL-DETAIL
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-CLOCK-ERROR-DISPLAY-MEMBER-SOURCE, BRANCH-CLOCK-ERROR-DISPLAY-REFUSAL-DETAIL
 /// Contract: ClockError::fmt renders secret-free diagnostics using canonical .name() spellings and envelope metadata across MemberSource and all six ClockRefusalDetail variants while omitting raw outcome payload bytes.
 /// Arrange: table of member-sourced and refusal-detail ClockError fixtures built via build_clock_error, including a ReplayedFailure envelope carrying sentinel fact bytes.
 /// Act: format each ClockError via std::fmt::Display (to_string()).

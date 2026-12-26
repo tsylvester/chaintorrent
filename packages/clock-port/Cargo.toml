@@ -18,9 +18,7 @@ test-support = [
 [dependencies]
 boundary-wrappers = { path = "../boundary-wrappers" }
 proptest = { workspace = true, optional = true }
-tracing.workspace = true
 
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 proptest.workspace = true
-telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }

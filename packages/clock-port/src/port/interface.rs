@@ -8,13 +8,13 @@ use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 use crate::declaration::{ClockRequestProduct, ClockStagePlanParams, ClockTimestampProduct};
 use crate::error::ClockError;
 
-/// Direct two-arm return alias for [`IClockPort::invoke`] returning either [`ClockTimestampProduct`] on [`crate::declaration::CLOCK_TIMESTAMP_OUTPUT_SLOT`] or [`ClockError`].
+/// Direct two-arm return alias for [`IClockPort::read`] and [`IClockPort::wait_retry`] returning either [`ClockTimestampProduct`] on [`crate::declaration::CLOCK_TIMESTAMP_OUTPUT_SLOT`] or [`ClockError`].
 pub type ClockPortReturn = Result<ClockTimestampProduct, ClockError>;
 
-/// Heap-allocated, pinned, sendable future resolving to [`ClockPortReturn`] for the port borrow lifetime `'a`.
+/// Heap-allocated, pinned, sendable future resolving to [`ClockPortReturn`] for the port borrow lifetime `'a` (returned by [`IClockPort::wait_retry`]).
 pub type ClockCallFuture<'a> = Pin<Box<dyn Future<Output = ClockPortReturn> + Send + 'a>>;
 
-/// Control-parameter struct consumed by [`IClockPort::invoke`] carrying fold-admitted [`ClockStagePlanParams`].
+/// Control-parameter struct consumed by [`IClockPort::read`] and [`IClockPort::wait_retry`] carrying fold-admitted [`ClockStagePlanParams`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ClockPortParams {
     /// Fold-admitted stage plan parameters fixing required authority scope and requested clock input form.
@@ -26,7 +26,7 @@ pub struct ClockPortParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10
+/// // Covers: XA-06@v3, XA-10@v3
 /// // Contract: ClockInvocationEnvelope separates Fresh(ClockRequestProduct) on CLOCK_REQUEST_INPUT_SLOT from key-only ResumeByKey with structural equality.
 /// // Arrange: an encoded MonotonicSample ClockRequestProduct wrapped in ClockInvocationEnvelope::Fresh alongside ClockInvocationEnvelope::ResumeByKey.
 /// // Act: compare Fresh against ResumeByKey and decode the Fresh product under ClockRequestForm::MonotonicSample.
@@ -67,7 +67,7 @@ pub enum ClockInvocationEnvelope {
     ResumeByKey,
 }
 
-/// Owned per-stage invocation payload consumed by [`IClockPort::invoke`] pairing [`StageIdempotencyKey`] with [`ClockInvocationEnvelope`].
+/// Owned per-stage invocation payload consumed by [`IClockPort::read`] and [`IClockPort::wait_retry`] pairing [`StageIdempotencyKey`] with [`ClockInvocationEnvelope`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClockPortPayload {
     /// Owned run- and stage-scoped correlation and issue-time execution key.
@@ -76,17 +76,16 @@ pub struct ClockPortPayload {
     pub envelope: ClockInvocationEnvelope,
 }
 
-/// Cohesive, dynamically dispatchable process-boundary clock port for wall-clock sampling, monotonic sampling, `XA-06` freshness checks, and cancel-safe `XA-10` retry waits.
+/// Cohesive, dynamically dispatchable process-boundary clock port splitting direct no-deadline time reads (`read`) from future-returning deadlined `XA-10` retry waits (`wait_retry`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06
-/// // Contract: &dyn IClockPort evaluates an XA-06 FreshnessWindowCheck under a stricter local policy cap after receipt acceptance and refuses ResumeByKey fail-closed before decode.
+/// // Covers: XA-06@v3
+/// // Contract: &dyn IClockPort::read evaluates an XA-06 FreshnessWindowCheck synchronously with no future or deadline under a stricter local policy cap after receipt acceptance and refuses ResumeByKey fail-closed before decode.
 /// // Arrange: a holder-scoped IClockPort behind &dyn IClockPort at unix_millis 1_700_000_016_000 with declared window 60_000 ms and stricter local cap 15_000 ms, a Fresh anchor 1_700_000_000_000 request, and a ResumeByKey payload.
-/// // Act: invoke &dyn IClockPort with both payloads and poll each ClockCallFuture with Waker::noop().
+/// // Act: invoke port.read(&dyn IClockPort) synchronously with both payloads.
 /// // Assert: Fresh decodes to StalePastWindow with delta_millis 16_000 under the 15_000 ms cap, and ResumeByKey returns Err(ClockError) with ValueRefusal and ReceiptFormRefusal on RequestInput.
-/// use std::task::{Context, Poll, Waker};
 /// use boundary_wrappers::idempotency_primitives::{
 ///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
 ///     StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
@@ -104,7 +103,8 @@ pub struct ClockPortPayload {
 ///     ClockProductSlot, ClockRefusalDetail,
 /// };
 /// use clock_port::port::{
-///     ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload, IClockPort,
+///     ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload,
+///     ClockPortReturn, IClockPort,
 /// };
 ///
 /// struct DeterministicFreshnessClock {
@@ -113,102 +113,104 @@ pub struct ClockPortPayload {
 ///     sampled_monotonic_millis: u64,
 /// }
 ///
+/// fn receipt_refusal() -> ClockError {
+///     ClockError::new(ClockErrorConstructorParams {
+///         disposition: ClockDisposition::ValueRefusal,
+///         cause: ClockErrorCause::RefusalDetail(ClockRefusalDetail::ReceiptFormRefusal {
+///             expected_slot: ClockProductSlot::RequestInput,
+///         }),
+///     })
+/// }
+///
 /// impl IClockPort for DeterministicFreshnessClock {
-///     fn invoke<'a>(
-///         &'a self,
-///         params: ClockPortParams,
-///         payload: ClockPortPayload,
-///     ) -> ClockCallFuture<'a> {
-///         Box::pin(async move {
-///             let refusal = || {
-///                 ClockError::new(ClockErrorConstructorParams {
-///                     disposition: ClockDisposition::ValueRefusal,
-///                     cause: ClockErrorCause::RefusalDetail(
-///                         ClockRefusalDetail::ReceiptFormRefusal {
-///                             expected_slot: ClockProductSlot::RequestInput,
-///                         },
-///                     ),
-///                 })
-///             };
-///             let requested_form = params.plan_params.requested_form;
-///             if !params
+///     fn read(&self, params: ClockPortParams, payload: ClockPortPayload) -> ClockPortReturn {
+///         let requested_form = params.plan_params.requested_form;
+///         if !requested_form.is_read()
+///             || !params
 ///                 .plan_params
 ///                 .required_authority_scope
 ///                 .permits_operation(requested_form.operation_kind())
-///                 || !self
-///                     .declaration
-///                     .granted_authority_scope()
-///                     .permits_scope(params.plan_params.required_authority_scope)
-///                 || !self.declaration.accepts_request_form(requested_form)
-///             {
-///                 return Err(refusal());
-///             }
-///             let request = match payload.envelope {
-///                 ClockInvocationEnvelope::Fresh(product) => product,
-///                 ClockInvocationEnvelope::ResumeByKey => return Err(refusal()),
-///             };
-///             if !self.declaration.accepts_request_form(request.form())
-///                 || request.form() != requested_form
-///             {
-///                 return Err(refusal());
-///             }
-///             let decoded = request.decode_receipt(requested_form).map_err(|err| {
-///                 ClockError::new(ClockErrorConstructorParams {
-///                     disposition: ClockDisposition::ValueRefusal,
-///                     cause: ClockErrorCause::from_member_error(err),
-///                 })
-///             })?;
-///             let output_form = requested_form.expected_output_form();
-///             let bounds = match output_form {
-///                 ClockTimestampForm::FreshnessEvaluated(bounds) => bounds,
-///                 ClockTimestampForm::WallClock
-///                 | ClockTimestampForm::Monotonic
-///                 | ClockTimestampForm::RetryWindowCompleted(_) => return Err(refusal()),
-///             };
-///             let (anchor_millis, require_nonzero_unix_anchor) = match decoded {
-///                 ClockRequestView::FreshnessWindowCheck {
-///                     anchor_millis,
-///                     require_nonzero_unix_anchor,
-///                 } => (anchor_millis, require_nonzero_unix_anchor),
-///                 ClockRequestView::WallClockSample
-///                 | ClockRequestView::MonotonicSample
-///                 | ClockRequestView::RetryBackoffWait { .. } => return Err(refusal()),
-///             };
-///             let evaluated_millis = if require_nonzero_unix_anchor {
-///                 self.sampled_unix_millis
-///             } else {
-///                 self.sampled_monotonic_millis
-///             };
-///             let evaluation = bounds
-///                 .evaluate_freshness(EvaluateFreshnessParams {
-///                     anchor_millis,
-///                     evaluated_millis,
-///                     require_nonzero_unix_anchor,
-///                 })
-///                 .map_err(|err| {
-///                     ClockError::new(ClockErrorConstructorParams {
-///                         disposition: ClockDisposition::ValueRefusal,
-///                         cause: ClockErrorCause::from_member_error(err),
-///                     })
-///                 })?;
-///             let view = ClockTimestampView::FreshnessEvaluated {
+///             || !self
+///                 .declaration
+///                 .granted_authority_scope()
+///                 .permits_scope(params.plan_params.required_authority_scope)
+///             || !self.declaration.accepts_request_form(requested_form)
+///         {
+///             return Err(receipt_refusal());
+///         }
+///         let request = match payload.envelope {
+///             ClockInvocationEnvelope::Fresh(product) => product,
+///             ClockInvocationEnvelope::ResumeByKey => return Err(receipt_refusal()),
+///         };
+///         if !self.declaration.accepts_request_form(request.form())
+///             || request.form() != requested_form
+///         {
+///             return Err(receipt_refusal());
+///         }
+///         let decoded = request.decode_receipt(requested_form).map_err(|err| {
+///             ClockError::new(ClockErrorConstructorParams {
+///                 disposition: ClockDisposition::ValueRefusal,
+///                 cause: ClockErrorCause::from_member_error(err),
+///             })
+///         })?;
+///         let output_form = requested_form.expected_output_form();
+///         let bounds = match output_form {
+///             ClockTimestampForm::FreshnessEvaluated(bounds) => bounds,
+///             ClockTimestampForm::WallClock
+///             | ClockTimestampForm::Monotonic
+///             | ClockTimestampForm::RetryWindowCompleted(_) => return Err(receipt_refusal()),
+///         };
+///         let (anchor_millis, require_nonzero_unix_anchor) = match decoded {
+///             ClockRequestView::FreshnessWindowCheck {
 ///                 anchor_millis,
-///                 evaluated_unix_millis: self.sampled_unix_millis,
-///                 evaluated_monotonic_millis: self.sampled_monotonic_millis,
 ///                 require_nonzero_unix_anchor,
-///                 evaluation,
-///             };
-///             ClockTimestampProduct::encode(EncodeClockTimestampParams {
-///                 form: output_form,
-///                 view,
+///             } => (anchor_millis, require_nonzero_unix_anchor),
+///             ClockRequestView::WallClockSample
+///             | ClockRequestView::MonotonicSample
+///             | ClockRequestView::RetryBackoffWait { .. } => return Err(receipt_refusal()),
+///         };
+///         let evaluated_millis = if require_nonzero_unix_anchor {
+///             self.sampled_unix_millis
+///         } else {
+///             self.sampled_monotonic_millis
+///         };
+///         let evaluation = bounds
+///             .evaluate_freshness(EvaluateFreshnessParams {
+///                 anchor_millis,
+///                 evaluated_millis,
+///                 require_nonzero_unix_anchor,
 ///             })
 ///             .map_err(|err| {
 ///                 ClockError::new(ClockErrorConstructorParams {
 ///                     disposition: ClockDisposition::ValueRefusal,
 ///                     cause: ClockErrorCause::from_member_error(err),
 ///                 })
+///             })?;
+///         let view = ClockTimestampView::FreshnessEvaluated {
+///             anchor_millis,
+///             evaluated_unix_millis: self.sampled_unix_millis,
+///             evaluated_monotonic_millis: self.sampled_monotonic_millis,
+///             require_nonzero_unix_anchor,
+///             evaluation,
+///         };
+///         ClockTimestampProduct::encode(EncodeClockTimestampParams {
+///             form: output_form,
+///             view,
+///         })
+///         .map_err(|err| {
+///             ClockError::new(ClockErrorConstructorParams {
+///                 disposition: ClockDisposition::ValueRefusal,
+///                 cause: ClockErrorCause::from_member_error(err),
 ///             })
 ///         })
+///     }
+///
+///     fn wait_retry<'a>(
+///         &'a self,
+///         _params: ClockPortParams,
+///         _payload: ClockPortPayload,
+///     ) -> ClockCallFuture<'a> {
+///         Box::pin(async move { Err(receipt_refusal()) })
 ///     }
 /// }
 ///
@@ -260,18 +262,15 @@ pub struct ClockPortPayload {
 ///     })?,
 ///     envelope: ClockInvocationEnvelope::ResumeByKey,
 /// };
-/// let mut context = Context::from_waker(Waker::noop());
 ///
 /// // Act
-/// let mut fresh_future = port.invoke(params, fresh_payload);
-/// let fresh_poll = fresh_future.as_mut().poll(&mut context);
-/// let mut resume_future = port.invoke(params, resume_payload);
-/// let resume_poll = resume_future.as_mut().poll(&mut context);
+/// let fresh_result = port.read(params, fresh_payload);
+/// let resume_result = port.read(params, resume_payload);
 ///
 /// // Assert
-/// let decoded_fresh = match fresh_poll {
-///     Poll::Ready(Ok(product)) => Some(product.decode_receipt(ClockTimestampForm::FreshnessEvaluated(bounds))?),
-///     Poll::Ready(Err(_)) | Poll::Pending => None,
+/// let decoded_fresh = match fresh_result {
+///     Ok(product) => Some(product.decode_receipt(ClockTimestampForm::FreshnessEvaluated(bounds))?),
+///     Err(_) => None,
 /// };
 /// assert_eq!(
 ///     decoded_fresh,
@@ -286,23 +285,15 @@ pub struct ClockPortPayload {
 ///         },
 ///     })
 /// );
-/// assert_eq!(
-///     resume_poll,
-///     Poll::Ready(Err(ClockError::new(ClockErrorConstructorParams {
-///         disposition: ClockDisposition::ValueRefusal,
-///         cause: ClockErrorCause::RefusalDetail(ClockRefusalDetail::ReceiptFormRefusal {
-///             expected_slot: ClockProductSlot::RequestInput,
-///         }),
-///     })))
-/// );
+/// assert_eq!(resume_result, Err(receipt_refusal()));
 /// Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 ///
 /// ```
-/// // Covers: XA-10
-/// // Contract: Box<dyn IClockPort> dispatches an XA-10 RetryBackoffWait across a boxed sendable ClockCallFuture using checked monotonic addition and emits RetryWindowCompleted.
+/// // Covers: XA-10@v3
+/// // Contract: Box<dyn IClockPort>::wait_retry dispatches an XA-10 RetryBackoffWait across a boxed sendable ClockCallFuture using checked monotonic addition and emits RetryWindowCompleted.
 /// // Arrange: a holder-scoped IClockPort inside Box<dyn IClockPort> at started_monotonic_millis 10_000 with RetryBackoffBounds (base 200 ms, ceiling 2_000 ms, 5 attempts) and attempt 2 with 50 ms jitter (computed wait 850 ms).
-/// // Act: invoke Box<dyn IClockPort>, poll ClockCallFuture to completion via Waker::noop(), and decode the emitted ClockTimestampProduct.
+/// // Act: invoke port.wait_retry, poll ClockCallFuture to completion via Waker::noop(), and decode the emitted ClockTimestampProduct.
 /// // Assert: decoded view equals RetryWindowCompleted { started_monotonic_millis: 10_000, completed_monotonic_millis: 10_850, waited_millis: 850 } with 48-byte V1 framing.
 /// use std::task::{Context, Poll, Waker};
 /// use boundary_wrappers::idempotency_primitives::{
@@ -321,7 +312,8 @@ pub struct ClockPortPayload {
 ///     ClockProductSlot, ClockRefusalDetail,
 /// };
 /// use clock_port::port::{
-///     ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload, IClockPort,
+///     ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload,
+///     ClockPortReturn, IClockPort,
 /// };
 ///
 /// struct DeterministicRetryClock {
@@ -329,44 +321,48 @@ pub struct ClockPortPayload {
 ///     started_monotonic_millis: u64,
 /// }
 ///
+/// fn receipt_refusal() -> ClockError {
+///     ClockError::new(ClockErrorConstructorParams {
+///         disposition: ClockDisposition::ValueRefusal,
+///         cause: ClockErrorCause::RefusalDetail(ClockRefusalDetail::ReceiptFormRefusal {
+///             expected_slot: ClockProductSlot::RequestInput,
+///         }),
+///     })
+/// }
+///
 /// impl IClockPort for DeterministicRetryClock {
-///     fn invoke<'a>(
+///     fn read(&self, _params: ClockPortParams, _payload: ClockPortPayload) -> ClockPortReturn {
+///         Err(receipt_refusal())
+///     }
+///
+///     fn wait_retry<'a>(
 ///         &'a self,
 ///         params: ClockPortParams,
 ///         payload: ClockPortPayload,
 ///     ) -> ClockCallFuture<'a> {
 ///         Box::pin(async move {
-///             let refusal = || {
-///                 ClockError::new(ClockErrorConstructorParams {
-///                     disposition: ClockDisposition::ValueRefusal,
-///                     cause: ClockErrorCause::RefusalDetail(
-///                         ClockRefusalDetail::ReceiptFormRefusal {
-///                             expected_slot: ClockProductSlot::RequestInput,
-///                         },
-///                     ),
-///                 })
-///             };
 ///             let requested_form = params.plan_params.requested_form;
-///             if !params
-///                 .plan_params
-///                 .required_authority_scope
-///                 .permits_operation(requested_form.operation_kind())
+///             if requested_form.is_read()
+///                 || !params
+///                     .plan_params
+///                     .required_authority_scope
+///                     .permits_operation(requested_form.operation_kind())
 ///                 || !self
 ///                     .declaration
 ///                     .granted_authority_scope()
 ///                     .permits_scope(params.plan_params.required_authority_scope)
 ///                 || !self.declaration.accepts_request_form(requested_form)
 ///             {
-///                 return Err(refusal());
+///                 return Err(receipt_refusal());
 ///             }
 ///             let request = match payload.envelope {
 ///                 ClockInvocationEnvelope::Fresh(product) => product,
-///                 ClockInvocationEnvelope::ResumeByKey => return Err(refusal()),
+///                 ClockInvocationEnvelope::ResumeByKey => return Err(receipt_refusal()),
 ///             };
 ///             if !self.declaration.accepts_request_form(request.form())
 ///                 || request.form() != requested_form
 ///             {
-///                 return Err(refusal());
+///                 return Err(receipt_refusal());
 ///             }
 ///             let decoded = request.decode_receipt(requested_form).map_err(|err| {
 ///                 ClockError::new(ClockErrorConstructorParams {
@@ -381,7 +377,7 @@ pub struct ClockPortPayload {
 ///                 } => computed_wait_millis,
 ///                 ClockRequestView::WallClockSample
 ///                 | ClockRequestView::MonotonicSample
-///                 | ClockRequestView::FreshnessWindowCheck { .. } => return Err(refusal()),
+///                 | ClockRequestView::FreshnessWindowCheck { .. } => return Err(receipt_refusal()),
 ///             };
 ///             let completed_monotonic_millis = self
 ///                 .started_monotonic_millis
@@ -454,7 +450,7 @@ pub struct ClockPortPayload {
 /// let mut context = Context::from_waker(Waker::noop());
 ///
 /// // Act
-/// let mut future = port.invoke(params, payload);
+/// let mut future = port.wait_retry(params, payload);
 /// let polled = future.as_mut().poll(&mut context);
 ///
 /// // Assert
@@ -479,8 +475,11 @@ pub struct ClockPortPayload {
 /// Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 pub trait IClockPort: Send + Sync {
-    /// Executes one holder-scoped clock operation after verifying receipt acceptance against the member's [`crate::declaration::ClockDeclaration`] before decoding [`ClockRequestProduct`].
-    fn invoke<'a>(
+    /// Executes one direct synchronous no-deadline time read (`WallClockSample`, `MonotonicSample`, or `FreshnessWindowCheck`) after verifying receipt acceptance against the member's [`crate::declaration::ClockDeclaration`] before decoding [`ClockRequestProduct`].
+    fn read(&self, params: ClockPortParams, payload: ClockPortPayload) -> ClockPortReturn;
+
+    /// Executes one cancel-safe, deadline-bounded asynchronous `XA-10` retry wait (`RetryBackoffWait`) with zero pre-poll mutation after verifying receipt acceptance against the member's [`crate::declaration::ClockDeclaration`] before decoding [`ClockRequestProduct`].
+    fn wait_retry<'a>(
         &'a self,
         params: ClockPortParams,
         payload: ClockPortPayload,

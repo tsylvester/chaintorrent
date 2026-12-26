@@ -37,11 +37,11 @@ pub(super) fn poll_ready<T>(mut future: Pin<Box<dyn Future<Output = T> + Send + 
     }
 }
 
-/// Covers: XA-06, XA-10, BRANCH-SUBSTITUTE-FAULT-SPELLING, BRANCH-SUBSTITUTE-FAULT-PRE-EFFECT-DISPOSITION, BRANCH-SUBSTITUTE-FAULT-VALUE-REFUSAL-DISPOSITION, BRANCH-SUBSTITUTE-SERVICE-STATE-OPERATIONAL, BRANCH-SUBSTITUTE-SERVICE-STATE-FAULT-LATCH, BRANCH-FAULT-PROBE-MODE-SPELLING
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-SUBSTITUTE-FAULT-SPELLING@v2, BRANCH-SUBSTITUTE-FAULT-PRE-EFFECT-DISPOSITION@v2, BRANCH-SUBSTITUTE-FAULT-VALUE-REFUSAL-DISPOSITION, BRANCH-SUBSTITUTE-SERVICE-STATE-OPERATIONAL, BRANCH-SUBSTITUTE-SERVICE-STATE-FAULT-LATCH@v2, BRANCH-FAULT-PROBE-MODE-SPELLING
 /// Contract: ClockSubstituteFault, ClockSubstituteServiceState, and ClockFaultProbeMode map every closed variant to its canonical snake-case spelling and single-sourced ClockDisposition.
-/// Arrange: all four ClockSubstituteFault variants, all five ClockSubstituteServiceState values, and both ClockFaultProbeMode variants.
+/// Arrange: all three ClockSubstituteFault variants, all four ClockSubstituteServiceState values, and both ClockFaultProbeMode variants.
 /// Act: evaluate name() on every fault, service state, and probe mode alongside disposition() on every fault.
-/// Assert: all fault spellings and dispositions match canonical specifications, all five service-state spellings are distinct and match "operational" plus the four fault names, and probe-mode spellings equal "mandatory" and "omitted_for_live_service".
+/// Assert: all fault spellings and dispositions match canonical specifications, all four service-state spellings are distinct and match "operational" plus the three fault names, and probe-mode spellings equal "mandatory" and "omitted_for_live_service".
 #[test]
 fn identifiers_render_canonical_spellings_and_dispositions() {
     assert_send_sync_static::<ClockPortSubstitute>();
@@ -51,29 +51,21 @@ fn identifiers_render_canonical_spellings_and_dispositions() {
     // Arrange
     let unavailable = ClockSubstituteFault::SourceUnavailable;
     let deadline = ClockSubstituteFault::DeadlineElapsed;
-    let cancelled = ClockSubstituteFault::WaitCancelled;
     let corrupted = ClockSubstituteFault::ReadingCorrupted;
     let service_states = [
         ClockSubstituteServiceState::Operational,
         ClockSubstituteServiceState::FaultLatch(unavailable),
         ClockSubstituteServiceState::FaultLatch(deadline),
-        ClockSubstituteServiceState::FaultLatch(cancelled),
         ClockSubstituteServiceState::FaultLatch(corrupted),
     ];
     let mandatory = ClockFaultProbeMode::Mandatory;
     let omitted = ClockFaultProbeMode::OmittedForLiveService;
 
     // Act
-    let fault_spellings = [
-        unavailable.name(),
-        deadline.name(),
-        cancelled.name(),
-        corrupted.name(),
-    ];
+    let fault_spellings = [unavailable.name(), deadline.name(), corrupted.name()];
     let fault_dispositions = [
         unavailable.disposition(),
         deadline.disposition(),
-        cancelled.disposition(),
         corrupted.disposition(),
     ];
     let state_spellings = service_states.map(ClockSubstituteServiceState::name);
@@ -86,14 +78,12 @@ fn identifiers_render_canonical_spellings_and_dispositions() {
         [
             "source_unavailable",
             "deadline_elapsed",
-            "wait_cancelled",
             "reading_corrupted",
         ]
     );
     assert_eq!(
         fault_dispositions,
         [
-            ClockDisposition::PreEffectFailure,
             ClockDisposition::PreEffectFailure,
             ClockDisposition::PreEffectFailure,
             ClockDisposition::ValueRefusal,
@@ -105,15 +95,14 @@ fn identifiers_render_canonical_spellings_and_dispositions() {
             "operational",
             "source_unavailable",
             "deadline_elapsed",
-            "wait_cancelled",
             "reading_corrupted",
         ]
     );
-    assert_eq!(distinct_state_spellings.len(), 5_usize);
+    assert_eq!(distinct_state_spellings.len(), 4_usize);
     assert_eq!(probe_spellings, ["mandatory", "omitted_for_live_service"]);
 } // identifiers_render_canonical_spellings_and_dispositions
 
-/// Covers: XA-06, BRANCH-SUBSTITUTE-TRY-NEW-ZERO-WALL-CLOCK
+/// Covers: XA-06@v3, BRANCH-SUBSTITUTE-TRY-NEW-ZERO-WALL-CLOCK
 /// Contract: ClockPortSubstitute::try_new rejects initial_wall_unix_millis == 0_u64 below MIN_WALL_CLOCK_UNIX_MILLIS with Err(ClockSubstituteError::ZeroInitialWallClock).
 /// Arrange: ClockPortSubstituteConstructorParams built with initial_wall_unix_millis set to 0_u64.
 /// Act: invoke ClockPortSubstitute::try_new(params).
@@ -138,7 +127,7 @@ fn try_new_rejects_zero_initial_wall_clock() {
     );
 } // try_new_rejects_zero_initial_wall_clock
 
-/// Covers: XA-06, XA-10, BRANCH-SUBSTITUTE-TRY-NEW-TIMESTAMP-OUT-OF-BOUNDS
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-SUBSTITUTE-TRY-NEW-TIMESTAMP-OUT-OF-BOUNDS
 /// Contract: ClockPortSubstitute::try_new validates initial_wall_unix_millis, initial_monotonic_millis, and auto_step_millis in field order against MAX_REPRESENTABLE_CLOCK_MILLIS and rejects values exceeding it.
 /// Arrange: four ClockPortSubstituteConstructorParams cases exceeding MAX_REPRESENTABLE_CLOCK_MILLIS on wall-clock only, monotonic only, auto-step only, and all three fields simultaneously with distinct excesses.
 /// Act: invoke ClockPortSubstitute::try_new on each case.
@@ -213,9 +202,9 @@ fn try_new_rejects_out_of_bounds_timestamps_and_auto_step_in_field_order() {
     );
 } // try_new_rejects_out_of_bounds_timestamps_and_auto_step_in_field_order
 
-/// Covers: XA-10, BRANCH-SUBSTITUTE-TRY-NEW-FAULT-QUEUE-OVERFLOW
+/// Covers: XA-10@v3, BRANCH-SUBSTITUTE-TRY-NEW-FAULT-QUEUE-OVERFLOW
 /// Contract: ClockPortSubstitute::try_new rejects initial queued_faults exceeding MAX_CLOCK_SUBSTITUTE_QUEUED_FAULTS (64) with FaultQueueOverflow.
-/// Arrange: ClockPortSubstituteConstructorParams carrying 65 queued WaitCancelled faults.
+/// Arrange: ClockPortSubstituteConstructorParams carrying 65 queued DeadlineElapsed faults.
 /// Act: invoke ClockPortSubstitute::try_new(params).
 /// Assert: returns Err(ClockSubstituteError::FaultQueueOverflow { actual_count: 65, max_count: MAX_CLOCK_SUBSTITUTE_QUEUED_FAULTS }).
 #[test]
@@ -224,7 +213,7 @@ fn try_new_rejects_fault_queue_exceeding_max_capacity() {
     let oversized_count = MAX_CLOCK_SUBSTITUTE_QUEUED_FAULTS + 1_usize;
     let params = build_clock_port_substitute_constructor_params(
         ClockPortSubstituteConstructorParamsOverrides {
-            queued_faults: Some(vec![ClockSubstituteFault::WaitCancelled; oversized_count]),
+            queued_faults: Some(vec![ClockSubstituteFault::DeadlineElapsed; oversized_count]),
             ..ClockPortSubstituteConstructorParamsOverrides::default()
         },
     );
@@ -242,7 +231,7 @@ fn try_new_rejects_fault_queue_exceeding_max_capacity() {
     );
 } // try_new_rejects_fault_queue_exceeding_max_capacity
 
-/// Covers: XA-06, XA-10, BRANCH-SUBSTITUTE-TRY-NEW-VALID, BRANCH-SUBSTITUTE-INSPECT-DECLARATION, BRANCH-SUBSTITUTE-SNAPSHOT, BRANCH-SUBSTITUTE-DEBUG
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-SUBSTITUTE-TRY-NEW-VALID, BRANCH-SUBSTITUTE-INSPECT-DECLARATION, BRANCH-SUBSTITUTE-SNAPSHOT, BRANCH-SUBSTITUTE-DEBUG
 /// Contract: ClockPortSubstitute::try_new admits boundary timestamps and full 64-entry fault queues, exposes its immutable declaration and snapshot, and formats secret-free Debug output without raw Arc or Mutex internals.
 /// Arrange: ClockPortSubstituteConstructorParams at MIN_WALL_CLOCK_UNIX_MILLIS, MAX_REPRESENTABLE_CLOCK_MILLIS monotonic and auto_step_millis, FaultLatch(SourceUnavailable), couple_retry_wait_to_wall_clock false, and 64 queued faults.
 /// Act: construct ClockPortSubstitute via try_new, read declaration() and snapshot(), and format via Debug.
@@ -299,7 +288,7 @@ fn try_new_initializes_valid_substitute_declaration_snapshot_and_debug() {
     assert!(!debug_rendered.contains("Arc"));
 } // try_new_initializes_valid_substitute_declaration_snapshot_and_debug
 
-/// Covers: XA-06, XA-10, BRANCH-SUBSTITUTE-ADVANCE-VALID, BRANCH-SUBSTITUTE-ADVANCE-OVERFLOW
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-SUBSTITUTE-ADVANCE-VALID, BRANCH-SUBSTITUTE-ADVANCE-OVERFLOW
 /// Contract: advance_clock atomically advances wall-clock and monotonic readings within MAX_REPRESENTABLE_CLOCK_MILLIS and refuses wall-first or monotonic-second overflow without mutating either clock.
 /// Arrange: default ClockPortSubstitute advanced by (2_500, 750) ms, then tested with overflowing wall-clock delta (both overflowing together so wall-first precedence is exercised) and overflowing monotonic delta.
 /// Act: invoke advance_clock for the valid forward step, the dual-overflow step, and the monotonic-only overflow step, then read snapshot().
@@ -360,7 +349,7 @@ fn advance_clock_commits_valid_steps_and_refuses_wall_or_monotonic_overflow_atom
     assert_eq!(preserved_snapshot, expected_snapshot);
 } // advance_clock_commits_valid_steps_and_refuses_wall_or_monotonic_overflow_atomically
 
-/// Covers: XA-06, BRANCH-SUBSTITUTE-REGRESS-ZERO-DELTA, BRANCH-SUBSTITUTE-REGRESS-BELOW-FLOOR, BRANCH-SUBSTITUTE-REGRESS-VALID
+/// Covers: XA-06@v3, BRANCH-SUBSTITUTE-REGRESS-ZERO-DELTA, BRANCH-SUBSTITUTE-REGRESS-BELOW-FLOOR, BRANCH-SUBSTITUTE-REGRESS-VALID
 /// Contract: regress_wall_clock refuses zero delta and steps dropping below MIN_WALL_CLOCK_UNIX_MILLIS while committing valid backward wall-clock steps without altering current_monotonic_millis.
 /// Arrange: ClockPortSubstitute initialized at current_wall_unix_millis 500 and current_monotonic_millis 10_000, with 0 ms, 500 ms (landing at 0 < MIN_WALL_CLOCK_UNIX_MILLIS), and 499 ms (landing at MIN_WALL_CLOCK_UNIX_MILLIS) regression requests.
 /// Act: invoke regress_wall_clock with 0 ms, 500 ms, and 499 ms backward deltas.
@@ -423,11 +412,11 @@ fn regress_wall_clock_refuses_zero_delta_and_below_floor_and_steps_wall_backward
     );
 } // regress_wall_clock_refuses_zero_delta_and_below_floor_and_steps_wall_backward_only
 
-/// Covers: XA-06, XA-10, BRANCH-SUBSTITUTE-SET-SERVICE-STATE, BRANCH-SUBSTITUTE-ENQUEUE-FAULT-VALID, BRANCH-SUBSTITUTE-ENQUEUE-FAULT-OVERFLOW
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-SUBSTITUTE-SET-SERVICE-STATE, BRANCH-SUBSTITUTE-ENQUEUE-FAULT-VALID, BRANCH-SUBSTITUTE-ENQUEUE-FAULT-OVERFLOW
 /// Contract: set_service_state replaces service_state without altering clocks or queued_faults, and enqueue_fault appends FIFO faults up to MAX_CLOCK_SUBSTITUTE_QUEUED_FAULTS while refusing the 65th fault with FaultQueueOverflow.
-/// Arrange: ClockPortSubstitute initialized with 63 queued faults, one additional EnqueueSubstituteFaultParams, a 65th overflow EnqueueSubstituteFaultParams, and a SetSubstituteServiceStateParams latching WaitCancelled.
-/// Act: enqueue the 64th fault, attempt the 65th fault, and latch WaitCancelled via set_service_state.
-/// Assert: 64th enqueue succeeds with queued_fault_count 64, 65th returns Err(FaultQueueOverflow { actual_count: 65, max_count: 64 }) preserving queued_fault_count 64, and set_service_state returns a snapshot with FaultLatch(WaitCancelled) and unchanged clocks and queue depth.
+/// Arrange: ClockPortSubstitute initialized with 63 queued faults, one additional EnqueueSubstituteFaultParams, a 65th overflow EnqueueSubstituteFaultParams, and a SetSubstituteServiceStateParams latching DeadlineElapsed.
+/// Act: enqueue the 64th fault, attempt the 65th fault, and latch DeadlineElapsed via set_service_state.
+/// Assert: 64th enqueue succeeds with queued_fault_count 64, 65th returns Err(FaultQueueOverflow { actual_count: 65, max_count: 64 }) preserving queued_fault_count 64, and set_service_state returns a snapshot with FaultLatch(DeadlineElapsed) and unchanged clocks and queue depth.
 #[test]
 fn set_service_state_and_enqueue_fault_update_state_and_enforce_queue_cap() {
     // Arrange
@@ -443,7 +432,7 @@ fn set_service_state_and_enqueue_fault_update_state_and_enforce_queue_cap() {
     let latch_params =
         build_set_substitute_service_state_params(SetSubstituteServiceStateParamsOverrides {
             service_state: Some(ClockSubstituteServiceState::FaultLatch(
-                ClockSubstituteFault::WaitCancelled,
+                ClockSubstituteFault::DeadlineElapsed,
             )),
         });
 
@@ -473,7 +462,7 @@ fn set_service_state_and_enqueue_fault_update_state_and_enforce_queue_cap() {
         latched_snapshot,
         build_clock_substitute_snapshot(ClockSubstituteSnapshotOverrides {
             service_state: Some(ClockSubstituteServiceState::FaultLatch(
-                ClockSubstituteFault::WaitCancelled,
+                ClockSubstituteFault::DeadlineElapsed,
             )),
             queued_fault_count: Some(MAX_CLOCK_SUBSTITUTE_QUEUED_FAULTS),
             ..ClockSubstituteSnapshotOverrides::default()
@@ -481,7 +470,7 @@ fn set_service_state_and_enqueue_fault_update_state_and_enforce_queue_cap() {
     );
 } // set_service_state_and_enqueue_fault_update_state_and_enforce_queue_cap
 
-/// Covers: XA-06, XA-10, BRANCH-SUBSTITUTE-ERROR-DISPLAY, BRANCH-SUBSTITUTE-ERROR-SOURCE-DECLARATION, BRANCH-SUBSTITUTE-ERROR-SOURCE-NONE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-SUBSTITUTE-ERROR-DISPLAY, BRANCH-SUBSTITUTE-ERROR-SOURCE-DECLARATION, BRANCH-SUBSTITUTE-ERROR-SOURCE-NONE
 /// Contract: ClockSubstituteError renders secret-free Display diagnostics using canonical .name() identifiers and numeric bounds without Debug tokens and exposes Some(&ClockDeclarationError) on declaration-backed variants and None on local variants.
 /// Arrange: all nine closed ClockSubstituteError variants.
 /// Act: format each variant via Display and inspect std::error::Error::source() on each variant.
@@ -511,7 +500,7 @@ fn substitute_error_formats_canonical_names_and_exposes_declaration_error_source
             min_wall_unix_millis: MIN_WALL_CLOCK_UNIX_MILLIS,
         },
         ClockSubstituteError::InjectedFaultTriggered {
-            fault: ClockSubstituteFault::WaitCancelled,
+            fault: ClockSubstituteFault::DeadlineElapsed,
             operation: ClockOperationKind::RetryBackoffWait,
         },
     ];
@@ -542,10 +531,10 @@ fn substitute_error_formats_canonical_names_and_exposes_declaration_error_source
     assert!(local_texts[2].contains("65") && local_texts[2].contains("64"));
     assert!(local_texts[3].contains("5"));
     assert!(local_texts[5].contains("10"));
-    assert!(local_texts[6].contains("wait_cancelled"));
+    assert!(local_texts[6].contains("deadline_elapsed"));
     assert!(local_texts[6].contains("pre_effect_failure"));
     assert!(local_texts[6].contains("retry_backoff_wait"));
-    assert!(!local_texts[6].contains("WaitCancelled"));
+    assert!(!local_texts[6].contains("DeadlineElapsed"));
     assert!(!local_texts[6].contains("RetryBackoffWait"));
     assert!(local_sources_all_none);
     assert!(
@@ -569,7 +558,7 @@ fn substitute_error_formats_canonical_names_and_exposes_declaration_error_source
     );
 } // substitute_error_formats_canonical_names_and_exposes_declaration_error_sources
 
-/// Covers: XA-06, XA-10, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: ClockSubstituteFault, ClockSubstituteServiceState, and ClockFaultProbeMode derive total Ord matching their ALL slices.
 /// Arrange: ALL slices of ClockSubstituteFault, ClockSubstituteServiceState, and ClockFaultProbeMode.
 /// Act: verify strict ascending Ord windows across each ALL slice and collect reversed ALL slices into BTreeSet.

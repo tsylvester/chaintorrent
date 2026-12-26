@@ -32,7 +32,7 @@ pub struct AcceptClockFormsPayload {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BRANCH-ACCEPT-CLOCK-FRESHNESS-WINDOW-CHECK
+/// // Covers: XA-06@v3, BRANCH-ACCEPT-CLOCK-FRESHNESS-WINDOW-CHECK
 /// // Contract: accept_clock_forms inherits XA-06 FreshnessWindowBounds unchanged into ClockTimestampForm::FreshnessEvaluated with PublicMultiUse custody and Unix timestamp eligibility.
 /// // Arrange: OsClock declaration under WallAndMonotonicReadAndWait advertising FreshnessWindowCheck(45_000, Some(12_000)) and a narrower WallAndMonotonicReadOnly stage plan.
 /// // Act: invoke accept_clock_forms for the XA-06 freshness stage plan.
@@ -127,7 +127,7 @@ pub struct AcceptedClockForms {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BRANCH-ACCEPT-CLOCK-INSUFFICIENT-GRANTED-AUTHORITY, BRANCH-CLOCK-REFUSAL-SLOT, BRANCH-CLOCK-REFUSAL-DISPLAY, BRANCH-CLOCK-REFUSAL-SOURCE-NONE
+/// // Covers: XA-06@v3, BRANCH-ACCEPT-CLOCK-INSUFFICIENT-GRANTED-AUTHORITY, BRANCH-CLOCK-REFUSAL-SLOT, BRANCH-CLOCK-REFUSAL-DISPLAY, BRANCH-CLOCK-REFUSAL-SOURCE-NONE
 /// // Contract: accept_clock_forms refuses least-authority handle widening with ClockCompositionRefusal::InsufficientGrantedAuthority naming CLOCK_REQUEST_INPUT_SLOT and canonical .name() spellings.
 /// // Arrange: OsClock declaration restricted to WallClockReadOnly and a stage plan requesting WallAndMonotonicReadOnly.
 /// // Act: invoke accept_clock_forms and inspect refused_slot(), Display formatting, and Error::source.

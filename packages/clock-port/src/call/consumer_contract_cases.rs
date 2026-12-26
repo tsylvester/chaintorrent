@@ -1,4 +1,4 @@
-//! Candidate refusal synthesis, raw boundary frame construction, and dual `call_clock` / `IClockPort::invoke` verification helpers for [`super::consumer_contract`].
+//! Candidate refusal synthesis, raw boundary frame construction, and dual `read_clock`/`wait_clock_retry` and `IClockPort::read`/`IClockPort::wait_retry` verification helpers for [`super::consumer_contract`].
 
 use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 
@@ -14,11 +14,11 @@ use crate::declaration::{
 use crate::error::{ClockDisposition, ClockError, ClockProductSlot, ClockRefusalDetail};
 use crate::port::{ClockInvocationEnvelope, ClockPortParams, ClockPortPayload};
 
-use super::call_clock;
 use super::interface::{
     CallClockDeps, CallClockParams, CallClockPayload, ClockContractViolation, WiredClockMember,
 };
 use super::producer_contract::{derive_contract_sample_key, narrowest_authority_scope_for_form};
+use super::{read_clock, wait_clock_retry};
 
 pub(super) fn is_request_input_receipt_refusal(error: &ClockError) -> bool {
     error.disposition() == ClockDisposition::ValueRefusal
@@ -97,30 +97,74 @@ impl ConsumerVerificationContext<'_> {
         envelope: ClockInvocationEnvelope,
     ) -> Result<bool, ClockContractViolation> {
         let call_key = self.next_key()?;
-        let call_res = call_clock(
-            self.call_deps,
-            CallClockParams {
-                identifier: self.identifier,
-                plan_params,
-            },
-            CallClockPayload {
-                idempotency_key: call_key,
-                envelope: envelope.clone(),
-            },
-        )
-        .await;
+        let call_params = CallClockParams {
+            identifier: self.identifier,
+            plan_params,
+        };
+        let call_payload = CallClockPayload {
+            idempotency_key: call_key,
+            envelope: envelope.clone(),
+        };
         let direct_key = self.next_key()?;
-        let direct_res = self
-            .wired_member
-            .port
-            .invoke(
-                ClockPortParams { plan_params },
-                ClockPortPayload {
-                    idempotency_key: direct_key,
-                    envelope,
-                },
+        let port_params = ClockPortParams { plan_params };
+        let port_payload = ClockPortPayload {
+            idempotency_key: direct_key,
+            envelope,
+        };
+        let (call_res, direct_res) = if plan_params.requested_form.is_read() {
+            (
+                read_clock(self.call_deps, call_params, call_payload),
+                self.wired_member.port.read(port_params, port_payload),
             )
-            .await;
+        } else {
+            (
+                wait_clock_retry(self.call_deps, call_params, call_payload).await,
+                self.wired_member
+                    .port
+                    .wait_retry(port_params, port_payload)
+                    .await,
+            )
+        };
+        Ok(
+            matches!(call_res, Err(ref err) if is_request_input_receipt_refusal(err))
+                && matches!(direct_res, Err(ref err) if is_request_input_receipt_refusal(err)),
+        )
+    }
+
+    pub(super) async fn verify_cross_method_refusal_on_both(
+        &mut self,
+        plan_params: ClockStagePlanParams,
+        envelope: ClockInvocationEnvelope,
+    ) -> Result<bool, ClockContractViolation> {
+        let call_key = self.next_key()?;
+        let call_params = CallClockParams {
+            identifier: self.identifier,
+            plan_params,
+        };
+        let call_payload = CallClockPayload {
+            idempotency_key: call_key,
+            envelope: envelope.clone(),
+        };
+        let direct_key = self.next_key()?;
+        let port_params = ClockPortParams { plan_params };
+        let port_payload = ClockPortPayload {
+            idempotency_key: direct_key,
+            envelope,
+        };
+        let (call_res, direct_res) = if plan_params.requested_form.is_read() {
+            (
+                wait_clock_retry(self.call_deps, call_params, call_payload).await,
+                self.wired_member
+                    .port
+                    .wait_retry(port_params, port_payload)
+                    .await,
+            )
+        } else {
+            (
+                read_clock(self.call_deps, call_params, call_payload),
+                self.wired_member.port.read(port_params, port_payload),
+            )
+        };
         Ok(
             matches!(call_res, Err(ref err) if is_request_input_receipt_refusal(err))
                 && matches!(direct_res, Err(ref err) if is_request_input_receipt_refusal(err)),
@@ -134,30 +178,34 @@ impl ConsumerVerificationContext<'_> {
         corrupt_product: ClockRequestProduct,
     ) -> Result<(), ClockContractViolation> {
         let call_key = self.next_key()?;
-        let call_outcome = call_clock(
-            self.call_deps,
-            CallClockParams {
-                identifier: self.identifier,
-                plan_params,
-            },
-            CallClockPayload {
-                idempotency_key: call_key,
-                envelope: ClockInvocationEnvelope::Fresh(corrupt_product.clone()),
-            },
-        )
-        .await;
+        let call_params = CallClockParams {
+            identifier: self.identifier,
+            plan_params,
+        };
+        let call_payload = CallClockPayload {
+            idempotency_key: call_key,
+            envelope: ClockInvocationEnvelope::Fresh(corrupt_product.clone()),
+        };
         let direct_key = self.next_key()?;
-        let direct_outcome = self
-            .wired_member
-            .port
-            .invoke(
-                ClockPortParams { plan_params },
-                ClockPortPayload {
-                    idempotency_key: direct_key,
-                    envelope: ClockInvocationEnvelope::Fresh(corrupt_product),
-                },
+        let port_params = ClockPortParams { plan_params };
+        let port_payload = ClockPortPayload {
+            idempotency_key: direct_key,
+            envelope: ClockInvocationEnvelope::Fresh(corrupt_product),
+        };
+        let (call_outcome, direct_outcome) = if plan_params.requested_form.is_read() {
+            (
+                read_clock(self.call_deps, call_params, call_payload),
+                self.wired_member.port.read(port_params, port_payload),
             )
-            .await;
+        } else {
+            (
+                wait_clock_retry(self.call_deps, call_params, call_payload).await,
+                self.wired_member
+                    .port
+                    .wait_retry(port_params, port_payload)
+                    .await,
+            )
+        };
         for outcome in [call_outcome, direct_outcome] {
             match outcome {
                 Ok(_) => {
@@ -188,35 +236,41 @@ impl ConsumerVerificationContext<'_> {
         request_product: ClockRequestProduct,
     ) -> Result<(), ClockContractViolation> {
         let call_key = self.next_key()?;
-        let call_output = call_clock(
-            self.call_deps,
-            CallClockParams {
-                identifier: self.identifier,
-                plan_params,
-            },
-            CallClockPayload {
-                idempotency_key: call_key,
-                envelope: ClockInvocationEnvelope::Fresh(request_product.clone()),
-            },
-        )
-        .await
-        .map_err(|error| ClockContractViolation::ProducerInvocationErrored {
-            form: plan_params.requested_form,
-            error,
-        })?;
+        let call_params = CallClockParams {
+            identifier: self.identifier,
+            plan_params,
+        };
+        let call_payload = CallClockPayload {
+            idempotency_key: call_key,
+            envelope: ClockInvocationEnvelope::Fresh(request_product.clone()),
+        };
         let direct_key = self.next_key()?;
-        let direct_output = self
-            .wired_member
-            .port
-            .invoke(
-                ClockPortParams { plan_params },
-                ClockPortPayload {
-                    idempotency_key: direct_key,
-                    envelope: ClockInvocationEnvelope::Fresh(request_product),
-                },
+        let port_params = ClockPortParams { plan_params };
+        let port_payload = ClockPortPayload {
+            idempotency_key: direct_key,
+            envelope: ClockInvocationEnvelope::Fresh(request_product),
+        };
+        let (call_res, direct_res) = if plan_params.requested_form.is_read() {
+            (
+                read_clock(self.call_deps, call_params, call_payload),
+                self.wired_member.port.read(port_params, port_payload),
             )
-            .await
-            .map_err(|error| ClockContractViolation::ProducerInvocationErrored {
+        } else {
+            (
+                wait_clock_retry(self.call_deps, call_params, call_payload).await,
+                self.wired_member
+                    .port
+                    .wait_retry(port_params, port_payload)
+                    .await,
+            )
+        };
+        let call_output =
+            call_res.map_err(|error| ClockContractViolation::ProducerInvocationErrored {
+                form: plan_params.requested_form,
+                error,
+            })?;
+        let direct_output =
+            direct_res.map_err(|error| ClockContractViolation::ProducerInvocationErrored {
                 form: plan_params.requested_form,
                 error,
             })?;

@@ -32,7 +32,7 @@ pub const MAX_CLOCK_SUBSTITUTE_QUEUED_FAULTS: usize = 64_usize;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-SUBSTITUTE-FAULT-SPELLING, BRANCH-SUBSTITUTE-FAULT-PRE-EFFECT-DISPOSITION, BRANCH-SUBSTITUTE-FAULT-VALUE-REFUSAL-DISPOSITION, BRANCH-SUBSTITUTE-SERVICE-STATE-OPERATIONAL, BRANCH-SUBSTITUTE-SERVICE-STATE-FAULT-LATCH, BRANCH-FAULT-PROBE-MODE-SPELLING
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-SUBSTITUTE-FAULT-SPELLING@v2, BRANCH-SUBSTITUTE-FAULT-PRE-EFFECT-DISPOSITION@v2, BRANCH-SUBSTITUTE-FAULT-VALUE-REFUSAL-DISPOSITION, BRANCH-SUBSTITUTE-SERVICE-STATE-OPERATIONAL, BRANCH-SUBSTITUTE-SERVICE-STATE-FAULT-LATCH@v2, BRANCH-FAULT-PROBE-MODE-SPELLING
 /// // Contract: closed substitute fault, service-state, and fault-probe identifiers render distinct snake-case spellings and single-source ClockDisposition classification.
 /// // Arrange: SourceUnavailable and ReadingCorrupted faults, Operational and FaultLatch(DeadlineElapsed) service states, and Mandatory and OmittedForLiveService probe modes.
 /// // Act: inspect name() across all identifiers and disposition() across pre-effect and post-sample faults.
@@ -72,12 +72,10 @@ pub const MAX_CLOCK_SUBSTITUTE_QUEUED_FAULTS: usize = 64_usize;
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ClockSubstituteFault {
-    /// Simulated operating-system hardware or kernel clock/timer unavailability (`"source_unavailable"`).
+    /// Simulated operating-system hardware, pre-epoch, or out-of-range clock fault (`"source_unavailable"`).
     SourceUnavailable,
-    /// Simulated adapter operational deadline expiry before clock sample or retry-wait completion (`"deadline_elapsed"`).
+    /// Simulated adapter operational deadline expiry before `IClockPort::wait_retry` completion (`"deadline_elapsed"`).
     DeadlineElapsed,
-    /// Simulated pre-completion cancellation of an in-flight clock sample or `XA-10` retry wait (`"wait_cancelled"`).
-    WaitCancelled,
     /// Simulated out-of-bounds or post-wait monotonic-regressed raw reading rejected by post-sample encoding (`"reading_corrupted"`).
     ReadingCorrupted,
 }
@@ -100,7 +98,7 @@ pub enum ClockFaultProbeMode {
     OmittedForLiveService,
 }
 
-/// Uniquely owned thread-safe member error emitted by [`ClockPortSubstitute`] constructors, control transitions, and [`crate::port::IClockPort::invoke`].
+/// Uniquely owned thread-safe member error emitted by [`ClockPortSubstitute`] constructors, control transitions, and [`crate::port::IClockPort::read`] / [`crate::port::IClockPort::wait_retry`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ClockSubstituteError {
     /// Initial wall-clock Unix timestamp fell below [`crate::declaration::MIN_WALL_CLOCK_UNIX_MILLIS`] (`0_u64`).
@@ -185,7 +183,7 @@ pub struct ClockPortSubstituteConstructorParams {
     pub queued_faults: Vec<ClockSubstituteFault>,
 }
 
-/// Point-in-time read-only state and telemetry snapshot inspected from [`ClockPortSubstitute`].
+/// Point-in-time read-only state and counter snapshot inspected from [`ClockPortSubstitute`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ClockSubstituteSnapshot {
     /// Current operational or latched-fault service state.
@@ -200,7 +198,7 @@ pub struct ClockSubstituteSnapshot {
     pub couple_retry_wait_to_wall_clock: bool,
     /// Remaining FIFO one-shot fault count in `queued_faults`.
     pub queued_fault_count: usize,
-    /// Saturating count of [`crate::port::IClockPort::invoke`] calls observed on this state core.
+    /// Saturating count of [`crate::port::IClockPort::read`] and polled [`crate::port::IClockPort::wait_retry`] calls observed on this state core.
     pub invocation_count: u64,
     /// Saturating total of `computed_wait_millis` completed across `RetryBackoffWait` calls.
     pub accumulated_retry_wait_millis: u64,
@@ -252,17 +250,17 @@ pub(super) struct ClockSubstituteStateCore {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-SUBSTITUTE-TRY-NEW-VALID, BRANCH-SUBSTITUTE-INSPECT-DECLARATION, BRANCH-SUBSTITUTE-SNAPSHOT, BRANCH-SUBSTITUTE-ADVANCE-VALID, BRANCH-SUBSTITUTE-REGRESS-VALID, BRANCH-SUBSTITUTE-INVOKE-FRESHNESS-WINDOW-CHECK, BRANCH-SUBSTITUTE-INVOKE-RETRY-BACKOFF-WAIT
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-SUBSTITUTE-TRY-NEW-VALID, BRANCH-SUBSTITUTE-INSPECT-DECLARATION, BRANCH-SUBSTITUTE-SNAPSHOT, BRANCH-SUBSTITUTE-ADVANCE-VALID, BRANCH-SUBSTITUTE-REGRESS-VALID, BRANCH-SUBSTITUTE-READ-FRESHNESS-WINDOW-CHECK, BRANCH-SUBSTITUTE-WAIT-RETRY-BACKOFF-COMPLETED
 /// // Contract: cloning ClockPortSubstitute into CallClockDeps shares mutable clocks across instantaneous XA-10 retry waits, advance_clock, and backward XA-06 wall-clock regressions.
 /// // Arrange: default four-form ClockPortSubstitute cloned into CallClockDeps, a 250 ms RetryBackoffWait call, a 100 ms forward step, and a 1_000 ms backward wall-clock regression ahead of a FreshnessWindowCheck anchored at the post-advance wall clock.
-/// // Act: dispatch RetryBackoffWait through call_clock, advance_clock, regress_wall_clock, and dispatch FreshnessWindowCheck through call_clock.
+/// // Act: dispatch RetryBackoffWait through wait_clock_retry, advance_clock, regress_wall_clock, and dispatch FreshnessWindowCheck synchronously through read_clock.
 /// // Assert: retry wait completes with waited_millis 250 without sleeping, wall regression leaves monotonic ticks non-decreasing, FreshnessWindowCheck reports ClockRegressionDetected with delta_millis 1_000, and snapshot() matches expected counters and timestamps.
 /// use std::collections::BTreeMap;
 /// use std::task::{Context, Poll, Waker};
 /// use clock_port::call::{
 ///     CallClockDepsOverrides, CallClockParamsOverrides, CallClockPayloadOverrides,
 ///     WiredClockMemberOverrides, build_call_clock_deps, build_call_clock_params,
-///     build_call_clock_payload, build_wired_clock_member, call_clock,
+///     build_call_clock_payload, build_wired_clock_member, read_clock, wait_clock_retry,
 /// };
 /// use clock_port::declaration::{
 ///     ClockFreshnessVerdict, ClockIdentifier, ClockRequestForm, ClockRequestProductOverrides,
@@ -351,12 +349,11 @@ pub(super) struct ClockSubstituteStateCore {
 /// let mut context = Context::from_waker(Waker::noop());
 ///
 /// // Act
-/// let mut retry_future = call_clock(&deps, retry_params, retry_payload);
+/// let mut retry_future = wait_clock_retry(&deps, retry_params, retry_payload);
 /// let retry_poll = retry_future.as_mut().poll(&mut context);
 /// let advanced_snapshot = substitute.advance_clock(advance_params)?;
 /// let regressed_snapshot = substitute.regress_wall_clock(regress_params)?;
-/// let mut freshness_future = call_clock(&deps, freshness_params, freshness_payload);
-/// let freshness_poll = freshness_future.as_mut().poll(&mut context);
+/// let freshness_result = read_clock(&deps, freshness_params, freshness_payload);
 /// let final_snapshot = substitute.snapshot();
 ///
 /// // Assert
@@ -379,11 +376,11 @@ pub(super) struct ClockSubstituteStateCore {
 ///     regressed_snapshot.current_monotonic_millis,
 ///     DEFAULT_SUBSTITUTE_INITIAL_MONOTONIC_MILLIS + 350_u64
 /// );
-/// let freshness_view = match freshness_poll {
-///     Poll::Ready(Ok(product)) => Some(
+/// let freshness_view = match freshness_result {
+///     Ok(product) => Some(
 ///         product.decode_receipt(ClockTimestampForm::FreshnessEvaluated(freshness_bounds))?,
 ///     ),
-///     Poll::Ready(Err(_)) | Poll::Pending => None,
+///     Err(_) => None,
 /// };
 /// assert_eq!(
 ///     freshness_view,
@@ -433,7 +430,7 @@ pub enum ClockPortContractViolation {
         /// Underlying idempotency key derivation error.
         source: IdempotencyPrimitiveError,
     },
-    /// Valid request under an accepted [`ClockRequestForm`] returned `Err(error)` across [`crate::call::call_clock`] or direct [`crate::port::IClockPort::invoke`].
+    /// Valid request under an accepted [`ClockRequestForm`] returned `Err(error)` across [`crate::call::read_clock`]/[`crate::call::wait_clock_retry`] or direct [`crate::port::IClockPort::read`]/[`crate::port::IClockPort::wait_retry`].
     PositiveInvocationFailed {
         /// Accepted clock request form being verified.
         form: ClockRequestForm,
@@ -528,7 +525,7 @@ pub struct ClockPortContractReport {
     pub verified_member: ClockIdentifier,
     /// Count of accepted [`ClockRequestForm`] descriptors verified.
     pub verified_form_count: usize,
-    /// Total positive multi-sample checks verified across `call_clock` and direct `IClockPort::invoke`.
+    /// Total positive multi-sample checks verified across `read_clock`/`wait_clock_retry` and direct `IClockPort::read`/`IClockPort::wait_retry`.
     pub positive_sample_count: usize,
     /// Total receipt-before-decode and malformed-encoding refusal checks verified.
     pub refusal_check_count: usize,

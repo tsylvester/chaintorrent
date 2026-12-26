@@ -38,7 +38,7 @@ const ALL_FRESHNESS_VERDICTS: [ClockFreshnessVerdict; 3] = [
     ClockFreshnessVerdict::ClockRegressionDetected,
 ];
 
-/// Covers: XA-06, XA-10, BRANCH-CLOCK-ID-SPELLING, BRANCH-CLOCK-ID-FROM-NAME-VALID
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-CLOCK-ID-SPELLING, BRANCH-CLOCK-ID-FROM-NAME-VALID
 /// Contract: ClockIdentifier::name renders "os_clock", from_name admits "os_clock", and declared slot/framing/bound constants match specification.
 /// Arrange: ClockIdentifier::OsClock and declared clock-port framing and representation constants.
 /// Act: read ClockIdentifier::OsClock.name(), call ClockIdentifier::from_name("os_clock"), and compare i64::MAX conversion against MAX_REPRESENTABLE_CLOCK_MILLIS.
@@ -77,7 +77,7 @@ fn clock_identifier_name_and_from_name_round_trip_os_clock_and_anchor_constants(
     assert_eq!(MAX_DECLARED_CLOCK_FORMS, 16_usize);
 } // clock_identifier_name_and_from_name_round_trip_os_clock_and_anchor_constants
 
-/// Covers: XA-06, BRANCH-CLOCK-ID-FROM-NAME-UNKNOWN
+/// Covers: XA-06@v3, BRANCH-CLOCK-ID-FROM-NAME-UNKNOWN
 /// Contract: ClockIdentifier::from_name refuses empty, test-double, case-altered, and whitespace-padded spellings with UnknownClockIdentifierName.
 /// Arrange: table of non-canonical member spellings that differ from "os_clock".
 /// Act: invoke ClockIdentifier::from_name on each unrecognized spelling.
@@ -112,11 +112,11 @@ fn clock_identifier_from_name_refuses_unrecognized_spellings() {
     }
 } // clock_identifier_from_name_refuses_unrecognized_spellings
 
-/// Covers: XA-06, XA-10, BRANCH-OPERATION-KIND-SPELLING, BRANCH-OPERATION-KIND-TAG, BRANCH-OPERATION-KIND-FROM-TAG-VALID
-/// Contract: ClockOperationKind maps all four variants to distinct canonical spellings and 1..=4 framing tags that round-trip via from_tag.
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OPERATION-KIND-SPELLING, BRANCH-OPERATION-KIND-TAG, BRANCH-OPERATION-KIND-FROM-TAG-VALID, BRANCH-OPERATION-KIND-IS-READ-TRUE, BRANCH-OPERATION-KIND-IS-READ-FALSE
+/// Contract: ClockOperationKind maps all four variants to distinct canonical spellings, 1..=4 framing tags that round-trip via from_tag, and the read/wait partition via is_read().
 /// Arrange: all four closed ClockOperationKind variants in declaration order.
-/// Act: evaluate name(), tag(), and ClockOperationKind::from_tag(tag) across all four variants.
-/// Assert: spellings and tags match their canonical literals, are pairwise distinct, and decode back to their originating variants.
+/// Act: evaluate name(), tag(), ClockOperationKind::from_tag(tag), and is_read() across all four variants.
+/// Assert: spellings and tags match their canonical literals, are pairwise distinct, decode back to their originating variants, and is_read() is true for WallClockSample, MonotonicSample, and FreshnessWindowCheck and false for RetryBackoffWait.
 #[test]
 fn operation_kind_name_tag_and_from_tag_round_trip_all_variants() {
     // Arrange
@@ -126,6 +126,7 @@ fn operation_kind_name_tag_and_from_tag_round_trip_all_variants() {
     let spellings = variants.map(ClockOperationKind::name);
     let tags = variants.map(ClockOperationKind::tag);
     let decoded = tags.map(ClockOperationKind::from_tag);
+    let read_flags = variants.map(ClockOperationKind::is_read);
 
     // Assert
     assert_eq!(
@@ -151,9 +152,10 @@ fn operation_kind_name_tag_and_from_tag_round_trip_all_variants() {
             Ok(ClockOperationKind::RetryBackoffWait),
         ]
     );
+    assert_eq!(read_flags, [true, true, true, false]);
 } // operation_kind_name_tag_and_from_tag_round_trip_all_variants
 
-/// Covers: XA-06, BRANCH-OPERATION-KIND-FROM-TAG-UNKNOWN
+/// Covers: XA-06@v3, BRANCH-OPERATION-KIND-FROM-TAG-UNKNOWN
 /// Contract: ClockOperationKind::from_tag refuses zero and out-of-range framing tags with UnknownClockOperationKindTag.
 /// Arrange: table of invalid operation tags (0_u8, 5_u8, 255_u8) paired with their expected error values.
 /// Act: call ClockOperationKind::from_tag on each invalid tag byte.
@@ -188,7 +190,7 @@ fn operation_kind_from_tag_refuses_zero_and_out_of_range_tags() {
     }
 } // operation_kind_from_tag_refuses_zero_and_out_of_range_tags
 
-/// Covers: XA-06, XA-10, BRANCH-AUTHORITY-SCOPE-SPELLING, BRANCH-AUTHORITY-SCOPE-FROM-NAME-VALID
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-AUTHORITY-SCOPE-SPELLING, BRANCH-AUTHORITY-SCOPE-FROM-NAME-VALID
 /// Contract: ClockAuthorityScope::name renders five distinct canonical spellings and ClockAuthorityScope::from_name round-trips every variant.
 /// Arrange: all five closed ClockAuthorityScope variants in declaration order.
 /// Act: evaluate name() and ClockAuthorityScope::from_name(name) across all five variants.
@@ -227,7 +229,7 @@ fn authority_scope_name_and_from_name_round_trip_all_variants() {
     );
 } // authority_scope_name_and_from_name_round_trip_all_variants
 
-/// Covers: XA-06, BRANCH-AUTHORITY-SCOPE-FROM-NAME-UNKNOWN
+/// Covers: XA-06@v3, BRANCH-AUTHORITY-SCOPE-FROM-NAME-UNKNOWN
 /// Contract: ClockAuthorityScope::from_name refuses empty, uppercase, and unrecognized authority spellings with UnknownClockAuthorityScopeName.
 /// Arrange: table of unrecognized authority scope strings.
 /// Act: invoke ClockAuthorityScope::from_name on each unrecognized string.
@@ -264,7 +266,7 @@ fn authority_scope_from_name_refuses_unrecognized_spellings() {
     }
 } // authority_scope_from_name_refuses_unrecognized_spellings
 
-/// Covers: XA-06, XA-10, BRANCH-AUTHORITY-PERMITS-OPERATION-TRUE, BRANCH-AUTHORITY-PERMITS-OPERATION-FALSE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-AUTHORITY-PERMITS-OPERATION-TRUE, BRANCH-AUTHORITY-PERMITS-OPERATION-FALSE
 /// Contract: ClockAuthorityScope::permits_operation grants only each scope's declared clock domains and sleep capability across all 20 pairs.
 /// Arrange: all five ClockAuthorityScope variants paired against all four ClockOperationKind variants with independent expected booleans.
 /// Act: evaluate permits_operation for every (scope, operation) pair.
@@ -288,7 +290,7 @@ fn authority_scope_permits_operation_enforces_exact_least_authority_matrix() {
     assert_eq!(actual_matrix, expected_matrix);
 } // authority_scope_permits_operation_enforces_exact_least_authority_matrix
 
-/// Covers: XA-06, XA-10, BRANCH-AUTHORITY-PERMITS-SCOPE-TRUE, BRANCH-AUTHORITY-PERMITS-SCOPE-FALSE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-AUTHORITY-PERMITS-SCOPE-TRUE, BRANCH-AUTHORITY-PERMITS-SCOPE-FALSE
 /// Contract: ClockAuthorityScope::permits_scope admits reflexive and narrower scopes and denies any scope widening across all 25 pairs.
 /// Arrange: all five ClockAuthorityScope variants paired as (granted, requested) with the independent 5x5 partial-order containment matrix.
 /// Act: evaluate granted.permits_scope(requested) across all 25 (granted, requested) pairs.
@@ -312,7 +314,7 @@ fn authority_scope_permits_scope_enforces_partial_order_containment() {
     assert_eq!(actual_containment, expected_containment);
 } // authority_scope_permits_scope_enforces_partial_order_containment
 
-/// Covers: XA-06, BRANCH-ENCODING-VERSION-SPELLING, BRANCH-ENCODING-VERSION-TAG, BRANCH-ENCODING-VERSION-FROM-TAG-VALID
+/// Covers: XA-06@v3, BRANCH-ENCODING-VERSION-SPELLING, BRANCH-ENCODING-VERSION-TAG, BRANCH-ENCODING-VERSION-FROM-TAG-VALID
 /// Contract: ClockEncodingVersion::V1 renders "v1", emits nonzero framing tag 1_u8, and round-trips through ClockEncodingVersion::from_tag.
 /// Arrange: ClockEncodingVersion::V1.
 /// Act: read V1.name(), V1.tag(), and ClockEncodingVersion::from_tag(1_u8).
@@ -333,7 +335,7 @@ fn encoding_version_name_tag_and_from_tag_round_trip_v1() {
     assert_eq!(decoded, Ok(ClockEncodingVersion::V1));
 } // encoding_version_name_tag_and_from_tag_round_trip_v1
 
-/// Covers: XA-06, BRANCH-ENCODING-VERSION-FROM-TAG-UNSUPPORTED
+/// Covers: XA-06@v3, BRANCH-ENCODING-VERSION-FROM-TAG-UNSUPPORTED
 /// Contract: ClockEncodingVersion::from_tag refuses zero and unrecognized version framing bytes with UnsupportedEncodingVersion.
 /// Arrange: table of unsupported version bytes (0_u8, 2_u8, 255_u8) paired with their expected UnsupportedEncodingVersion errors.
 /// Act: invoke ClockEncodingVersion::from_tag on each unsupported byte.
@@ -370,7 +372,7 @@ fn encoding_version_from_tag_refuses_zero_and_unretained_tags() {
     }
 } // encoding_version_from_tag_refuses_zero_and_unretained_tags
 
-/// Covers: XA-06, BRANCH-FRESHNESS-VERDICT-SPELLING, BRANCH-FRESHNESS-VERDICT-TAG, BRANCH-FRESHNESS-VERDICT-FROM-TAG-VALID
+/// Covers: XA-06@v3, BRANCH-FRESHNESS-VERDICT-SPELLING, BRANCH-FRESHNESS-VERDICT-TAG, BRANCH-FRESHNESS-VERDICT-FROM-TAG-VALID
 /// Contract: ClockFreshnessVerdict maps all three variants to distinct canonical spellings and 1..=3 framing tags that round-trip via from_tag.
 /// Arrange: all three closed ClockFreshnessVerdict variants in declaration order.
 /// Act: evaluate name(), tag(), and ClockFreshnessVerdict::from_tag(tag) across all three variants.
@@ -409,7 +411,7 @@ fn freshness_verdict_name_tag_and_from_tag_round_trip_all_variants() {
     );
 } // freshness_verdict_name_tag_and_from_tag_round_trip_all_variants
 
-/// Covers: XA-06, BRANCH-FRESHNESS-VERDICT-FROM-TAG-UNKNOWN
+/// Covers: XA-06@v3, BRANCH-FRESHNESS-VERDICT-FROM-TAG-UNKNOWN
 /// Contract: ClockFreshnessVerdict::from_tag refuses zero and out-of-range verdict tags with UnknownClockFreshnessVerdictTag.
 /// Arrange: table of unrecognized verdict framing bytes (0_u8, 4_u8, 255_u8) paired with their expected errors.
 /// Act: invoke ClockFreshnessVerdict::from_tag on each unrecognized byte.
@@ -444,7 +446,7 @@ fn freshness_verdict_from_tag_refuses_zero_and_out_of_range_tags() {
     }
 } // freshness_verdict_from_tag_refuses_zero_and_out_of_range_tags
 
-/// Covers: XA-06, XA-10, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: every closed identifier and form descriptor in declaration derives total Ord matching its ALL slice (and ascending u8 tag where present) and orders parameterized form descriptors deterministically in BTreeSet.
 /// Arrange: ALL slices of ClockIdentifier, ClockOperationKind, ClockAuthorityScope, ClockEncodingVersion, and ClockFreshnessVerdict, plus distinct parameterized ClockRequestForm and ClockTimestampForm sequences.
 /// Act: verify strict ascending Ord (and tag) windows across each ALL slice and collect reversed slices into BTreeSet.

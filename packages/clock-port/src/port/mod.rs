@@ -31,8 +31,6 @@
 //! Requirements:
 //! - `XA-06@v3`
 //! - `XA-10@v3`
-//!
-//! Coupled: clock-port/{declaration,error,port,acceptance,call,port_substitute}
 
 mod interface;
 #[cfg(any(test, feature = "test-support"))]

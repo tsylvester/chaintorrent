@@ -1,4 +1,4 @@
-//! Public family-call constants, port-handle and member-table types, four-slot `call_clock` inputs, and `test-support` contract-runner types for [`super`].
+//! Public family-call port-handle and member-table types, four-slot `read_clock` and `wait_clock_retry` inputs, and `test-support` contract-runner types for [`super`].
 
 use std::collections::BTreeMap;
 #[cfg(any(test, feature = "test-support"))]
@@ -23,9 +23,6 @@ use crate::declaration::{ClockDeclaration, ClockIdentifier, ClockStagePlanParams
 use crate::error::{ClockDisposition, ClockError};
 use crate::port::{ClockCallFuture, ClockInvocationEnvelope, ClockPortReturn, IClockPort};
 
-/// Canonical `tracing` span name attached to [`super::call_clock`] (`"clock_port.call"`).
-pub const CLOCK_CALL_SPAN_NAME: &str = "clock_port.call";
-
 /// Uniquely owned thread-safe dynamically dispatchable [`IClockPort`] handle (`zero Arc`, `zero Rc`).
 pub type ClockPortHandle = Box<dyn IClockPort>;
 
@@ -40,24 +37,27 @@ pub struct WiredClockMember {
 /// Deterministic `BTreeMap` table mapping each wired [`ClockIdentifier`] to its holder-scoped [`WiredClockMember`].
 pub type ClockPortMemberTable = BTreeMap<ClockIdentifier, WiredClockMember>;
 
-/// Direct two-arm return alias for [`super::call_clock`] returning either [`crate::declaration::ClockTimestampProduct`] or [`crate::error::ClockError`].
+/// Direct two-arm return alias for [`super::read_clock`] and [`super::wait_clock_retry`] returning either [`crate::declaration::ClockTimestampProduct`] or [`crate::error::ClockError`].
 pub type CallClockReturn = ClockPortReturn;
 
-/// Heap-allocated, pinned, sendable future resolving to [`CallClockReturn`] while borrowing [`CallClockDeps`] for `'a`.
+/// Heap-allocated, pinned, sendable future resolving to [`CallClockReturn`] while borrowing [`CallClockDeps`] for `'a` (returned by [`super::wait_clock_retry`]).
 pub type CallClockFuture<'a> = ClockCallFuture<'a>;
 
-/// Trusted four-slot family-call function-pointer signature matching [`super::call_clock`].
-pub type CallClockFn =
+/// Trusted four-slot synchronous family-call function-pointer signature matching [`super::read_clock`].
+pub type ReadClockFn = fn(&CallClockDeps, CallClockParams, CallClockPayload) -> CallClockReturn;
+
+/// Trusted four-slot future-returning family-call function-pointer signature matching [`super::wait_clock_retry`].
+pub type WaitClockRetryFn =
     for<'a> fn(&'a CallClockDeps, CallClockParams, CallClockPayload) -> CallClockFuture<'a>;
 
-/// Collaborator table consumed by [`super::call_clock`] carrying only constructed holder-scoped [`WiredClockMember`] entries.
+/// Collaborator table consumed by [`super::read_clock`] and [`super::wait_clock_retry`] carrying only constructed holder-scoped [`WiredClockMember`] entries.
 #[derive(Debug)]
 pub struct CallClockDeps {
     /// Deterministically ordered table of wired [`ClockIdentifier`] member handles and declarations.
     pub members: ClockPortMemberTable,
 }
 
-/// Fold-admitted stage-selection parameters consumed by [`super::call_clock`].
+/// Fold-admitted stage-selection parameters consumed by [`super::read_clock`] and [`super::wait_clock_retry`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CallClockParams {
     /// Selected production member [`ClockIdentifier`].
@@ -66,7 +66,7 @@ pub struct CallClockParams {
     pub plan_params: ClockStagePlanParams,
 }
 
-/// Per-run stage invocation payload consumed by [`super::call_clock`].
+/// Per-run stage invocation payload consumed by [`super::read_clock`] and [`super::wait_clock_retry`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CallClockPayload {
     /// Owned run- and stage-scoped correlation and issue-time execution key.
@@ -98,11 +98,11 @@ pub enum ClockContractViolation {
         /// Underlying composition refusal returned by `accept_clock_forms`.
         refusal: ClockCompositionRefusal,
     },
-    /// Valid generated [`crate::declaration::ClockRequestProduct`] under an accepted [`ClockRequestForm`] returned `Err(error)` from [`super::call_clock`].
+    /// Valid generated [`crate::declaration::ClockRequestProduct`] under an accepted [`ClockRequestForm`] returned `Err(error)` from [`super::read_clock`] or [`super::wait_clock_retry`].
     ProducerInvocationErrored {
         /// Accepted clock request form being verified.
         form: ClockRequestForm,
-        /// Underlying family error returned by `call_clock` or `IClockPort::invoke`.
+        /// Underlying family error returned by `read_clock`/`wait_clock_retry` or `IClockPort::read`/`IClockPort::wait_retry`.
         error: ClockError,
     },
     /// Emitted [`crate::declaration::ClockTimestampProduct`] failed [`crate::declaration::ClockTimestampProduct::decode_receipt`].
@@ -236,7 +236,7 @@ pub struct ClockConsumerContractPayload {
 pub struct ClockConsumerContractReport {
     /// Verified member [`ClockIdentifier`].
     pub verified_member: ClockIdentifier,
-    /// Total accepted valid sample count verified across `call_clock` and direct `IClockPort::invoke`.
+    /// Total accepted valid sample count verified across `read_clock`/`wait_clock_retry` and direct `IClockPort::read`/`IClockPort::wait_retry`.
     pub accepted_sample_count: usize,
     /// Total unaccepted descriptor, authority-widening, divergence, and `ResumeByKey` refusals verified.
     pub refused_descriptor_count: usize,

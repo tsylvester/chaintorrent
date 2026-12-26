@@ -18,7 +18,7 @@ use super::mock::{
     build_retry_backoff_bounds_params, build_retry_backoff_delay_params,
 };
 
-/// Covers: XA-06, BRANCH-FRESHNESS-BOUNDS-VALID, BRANCH-FRESHNESS-INSPECT-DECLARED, BRANCH-FRESHNESS-INSPECT-LOCAL-CAP, BRANCH-FRESHNESS-EFFECTIVE-DECLARED, BRANCH-FRESHNESS-EFFECTIVE-CAPPED
+/// Covers: XA-06@v3, BRANCH-FRESHNESS-BOUNDS-VALID, BRANCH-FRESHNESS-INSPECT-DECLARED, BRANCH-FRESHNESS-INSPECT-LOCAL-CAP, BRANCH-FRESHNESS-EFFECTIVE-DECLARED, BRANCH-FRESHNESS-EFFECTIVE-CAPPED
 /// Contract: FreshnessWindowBounds::try_new admits valid windows with or without a stricter local cap and exposes declared, cap, and effective windows.
 /// Arrange: uncapped 120_000 ms bounds and capped 120_000 ms bounds with Some(30_000) local cap at boundary extremes (1 ms and MAX_REPRESENTABLE_CLOCK_MILLIS).
 /// Act: construct FreshnessWindowBounds instances via try_new and read declared_window_millis, stricter_local_cap_millis, and effective_window_millis.
@@ -60,7 +60,7 @@ fn freshness_window_bounds_admits_valid_windows_and_selects_effective_cap() {
     assert_eq!(extreme.effective_window_millis(), 1);
 } // freshness_window_bounds_admits_valid_windows_and_selects_effective_cap
 
-/// Covers: XA-06, BRANCH-FRESHNESS-BOUNDS-ZERO-WINDOW, BRANCH-FRESHNESS-BOUNDS-EXCEEDS-MAXIMUM, BRANCH-FRESHNESS-BOUNDS-ZERO-LOCAL-CAP, BRANCH-FRESHNESS-BOUNDS-LOOSER-LOCAL-CAP
+/// Covers: XA-06@v3, BRANCH-FRESHNESS-BOUNDS-ZERO-WINDOW, BRANCH-FRESHNESS-BOUNDS-EXCEEDS-MAXIMUM, BRANCH-FRESHNESS-BOUNDS-ZERO-LOCAL-CAP, BRANCH-FRESHNESS-BOUNDS-LOOSER-LOCAL-CAP
 /// Contract: FreshnessWindowBounds::try_new refuses zero windows, windows above MAX_REPRESENTABLE_CLOCK_MILLIS, zero local caps, and looser local caps.
 /// Arrange: table of out-of-bounds FreshnessWindowBoundsParams built via build_freshness_window_bounds_params paired with expected errors.
 /// Act: invoke FreshnessWindowBounds::try_new on each invalid parameter row.
@@ -119,7 +119,7 @@ fn freshness_window_bounds_try_new_refuses_invalid_windows_and_caps() {
     }
 } // freshness_window_bounds_try_new_refuses_invalid_windows_and_caps
 
-/// Covers: XA-06, BRANCH-EVALUATE-FRESHNESS-WITHIN-WINDOW, BRANCH-EVALUATE-FRESHNESS-STALE, BRANCH-EVALUATE-FRESHNESS-REGRESSION
+/// Covers: XA-06@v3, BRANCH-EVALUATE-FRESHNESS-WITHIN-WINDOW, BRANCH-EVALUATE-FRESHNESS-STALE, BRANCH-EVALUATE-FRESHNESS-REGRESSION
 /// Contract: FreshnessWindowBounds::evaluate_freshness classifies readings within effective window, stale past effective window, and regressed below anchor.
 /// Arrange: capped FreshnessWindowBounds (declared 50_000 ms, local cap 10_000 ms) and table of in-window, stale, regressed, and zero-monotonic evaluations.
 /// Act: evaluate freshness across each valid EvaluateFreshnessParams case.
@@ -191,7 +191,7 @@ fn freshness_window_bounds_evaluate_freshness_classifies_fresh_stale_and_regress
     }
 } // freshness_window_bounds_evaluate_freshness_classifies_fresh_stale_and_regressed_readings
 
-/// Covers: XA-06, BRANCH-EVALUATE-FRESHNESS-ZERO-UNIX-TIMESTAMP, BRANCH-EVALUATE-FRESHNESS-TIMESTAMP-EXCEEDS-MAX
+/// Covers: XA-06@v3, BRANCH-EVALUATE-FRESHNESS-ZERO-UNIX-TIMESTAMP, BRANCH-EVALUATE-FRESHNESS-TIMESTAMP-EXCEEDS-MAX
 /// Contract: FreshnessWindowBounds::evaluate_freshness refuses zero Unix timestamps when required and timestamps exceeding MAX_REPRESENTABLE_CLOCK_MILLIS.
 /// Arrange: default FreshnessWindowBounds and table of zero-Unix and over-maximum anchor/evaluated timestamp cases.
 /// Act: invoke evaluate_freshness on each invalid EvaluateFreshnessParams row.
@@ -256,7 +256,7 @@ fn freshness_window_bounds_evaluate_freshness_refuses_zero_unix_and_oversized_ti
     }
 } // freshness_window_bounds_evaluate_freshness_refuses_zero_unix_and_oversized_timestamps
 
-/// Covers: XA-06, BRANCH-EXPIRY-DEADLINE-VALID, BRANCH-EXPIRY-DEADLINE-ANCHOR-EXCEEDS-MAX, BRANCH-EXPIRY-DEADLINE-OVERFLOW
+/// Covers: XA-06@v3, BRANCH-EXPIRY-DEADLINE-VALID, BRANCH-EXPIRY-DEADLINE-ANCHOR-EXCEEDS-MAX, BRANCH-EXPIRY-DEADLINE-OVERFLOW
 /// Contract: FreshnessWindowBounds::compute_expiry_deadline returns anchor + effective_window within bounds and refuses oversized anchors or overflow.
 /// Arrange: capped FreshnessWindowBounds (declared 20_000 ms, local cap 5_000 ms), valid anchors, oversized anchor, and overflow-boundary anchor.
 /// Act: call compute_expiry_deadline across valid and out-of-range anchors.
@@ -290,7 +290,7 @@ fn freshness_window_bounds_compute_expiry_deadline_checks_bounds_and_overflow() 
     );
 } // freshness_window_bounds_compute_expiry_deadline_checks_bounds_and_overflow
 
-/// Covers: XA-10, BRANCH-RETRY-BOUNDS-VALID, BRANCH-RETRY-INSPECT-BASE-DELAY, BRANCH-RETRY-INSPECT-MAX-CEILING, BRANCH-RETRY-INSPECT-MAX-ATTEMPTS
+/// Covers: XA-10@v3, BRANCH-RETRY-BOUNDS-VALID, BRANCH-RETRY-INSPECT-BASE-DELAY, BRANCH-RETRY-INSPECT-MAX-CEILING, BRANCH-RETRY-INSPECT-MAX-ATTEMPTS
 /// Contract: RetryBackoffBounds::try_new admits valid XA-10 delays and attempt budgets and exposes base_delay_millis, max_ceiling_millis, and max_attempts.
 /// Arrange: minimum bounds (1 ms, 1 ms, 1 attempt) and maximum ceiling/attempts bounds (500 ms, 3_600_000 ms, 63 attempts).
 /// Act: construct RetryBackoffBounds instances via try_new and inspect all three accessors.
@@ -322,7 +322,7 @@ fn retry_backoff_bounds_admits_valid_delays_and_exposes_accessors() {
     assert_eq!(max_bounds.max_attempts(), 63);
 } // retry_backoff_bounds_admits_valid_delays_and_exposes_accessors
 
-/// Covers: XA-10, BRANCH-RETRY-BOUNDS-ZERO-DELAY, BRANCH-RETRY-BOUNDS-CEILING-EXCEEDS-MAX, BRANCH-RETRY-BOUNDS-BASE-EXCEEDS-CEILING, BRANCH-RETRY-BOUNDS-INVALID-ATTEMPTS
+/// Covers: XA-10@v3, BRANCH-RETRY-BOUNDS-ZERO-DELAY, BRANCH-RETRY-BOUNDS-CEILING-EXCEEDS-MAX, BRANCH-RETRY-BOUNDS-BASE-EXCEEDS-CEILING, BRANCH-RETRY-BOUNDS-INVALID-ATTEMPTS
 /// Contract: RetryBackoffBounds::try_new refuses zero delays, ceilings above 3_600_000 ms, base delays above ceiling, and attempt counts outside 1..=63.
 /// Arrange: table of invalid RetryBackoffBoundsParams rows built via build_retry_backoff_bounds_params paired with expected errors.
 /// Act: invoke RetryBackoffBounds::try_new on each invalid row.
@@ -404,7 +404,7 @@ fn retry_backoff_bounds_try_new_refuses_invalid_delays_and_attempts() {
     }
 } // retry_backoff_bounds_try_new_refuses_invalid_delays_and_attempts
 
-/// Covers: XA-10, BRANCH-COMPUTE-BACKOFF-UNCAPPED, BRANCH-COMPUTE-BACKOFF-CLAMPED-TO-CEILING, BRANCH-COMPUTE-BACKOFF-ATTEMPT-EXCEEDED, BRANCH-COMPUTE-BACKOFF-JITTER-EXCEEDS-CEILING
+/// Covers: XA-10@v3, BRANCH-COMPUTE-BACKOFF-UNCAPPED, BRANCH-COMPUTE-BACKOFF-CLAMPED-TO-CEILING, BRANCH-COMPUTE-BACKOFF-ATTEMPT-EXCEEDED, BRANCH-COMPUTE-BACKOFF-JITTER-EXCEEDS-CEILING
 /// Contract: RetryBackoffBounds::compute_backoff_delay computes exact uncapped backoff, clamps oversized scaling or jitter sums, and refuses invalid attempts or jitter.
 /// Arrange: RetryBackoffBounds (base 300 ms, ceiling 2_000 ms, max_attempts 63) and table of uncapped, scaled-clamped, jitter-clamped, attempt-62, and out-of-range cases.
 /// Act: evaluate compute_backoff_delay across every RetryBackoffDelayParams row.

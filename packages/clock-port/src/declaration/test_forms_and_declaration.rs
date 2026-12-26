@@ -14,11 +14,11 @@ use super::mock::{
     build_freshness_window_bounds, build_retry_backoff_bounds,
 };
 
-/// Covers: XA-06, XA-10, BRANCH-REQUEST-FORM-OPERATION-KIND, BRANCH-REQUEST-FORM-EXPECTED-OUTPUT, BRANCH-TIMESTAMP-FORM-OPERATION-KIND
-/// Contract: ClockRequestForm maps every variant to its ClockOperationKind and inherits bound descriptors deterministically into ClockTimestampForm.
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-REQUEST-FORM-OPERATION-KIND, BRANCH-REQUEST-FORM-IS-READ-TRUE, BRANCH-REQUEST-FORM-IS-READ-FALSE, BRANCH-REQUEST-FORM-EXPECTED-OUTPUT, BRANCH-TIMESTAMP-FORM-OPERATION-KIND
+/// Contract: ClockRequestForm maps every variant to its ClockOperationKind, partitions direct reads vs. retry waits via is_read(), and inherits bound descriptors deterministically into ClockTimestampForm.
 /// Arrange: all four ClockRequestForm variants with distinct FreshnessWindowBounds and RetryBackoffBounds, plus built ClockStagePlanParams.
-/// Act: evaluate operation_kind(), expected_output_form(), and output.operation_kind() across all four variants.
-/// Assert: operation kinds match, expected_output_form preserves FreshnessWindowBounds and RetryBackoffBounds verbatim, and stage plan params retain fields.
+/// Act: evaluate operation_kind(), is_read(), expected_output_form(), and output.operation_kind() across all four variants.
+/// Assert: operation kinds match, is_read() is true for WallClockSample, MonotonicSample, and FreshnessWindowCheck and false for RetryBackoffWait, expected_output_form preserves FreshnessWindowBounds and RetryBackoffBounds verbatim, and stage plan params retain fields.
 #[test]
 fn clock_request_and_timestamp_forms_preserve_operation_kinds_and_inherited_bounds() {
     // Arrange
@@ -44,6 +44,7 @@ fn clock_request_and_timestamp_forms_preserve_operation_kinds_and_inherited_boun
 
     // Act
     let request_ops = request_forms.map(ClockRequestForm::operation_kind);
+    let read_flags = request_forms.map(ClockRequestForm::is_read);
     let output_forms = request_forms.map(ClockRequestForm::expected_output_form);
     let output_ops = output_forms.map(ClockTimestampForm::operation_kind);
 
@@ -57,6 +58,7 @@ fn clock_request_and_timestamp_forms_preserve_operation_kinds_and_inherited_boun
             ClockOperationKind::RetryBackoffWait,
         ]
     );
+    assert_eq!(read_flags, [true, true, true, false]);
     assert_eq!(
         output_forms,
         [
@@ -77,7 +79,7 @@ fn clock_request_and_timestamp_forms_preserve_operation_kinds_and_inherited_boun
     );
 } // clock_request_and_timestamp_forms_preserve_operation_kinds_and_inherited_bounds
 
-/// Covers: XA-06, XA-10, BRANCH-DECLARATION-VALID@v2, BRANCH-DECLARATION-INSPECT-IDENTIFIER, BRANCH-DECLARATION-INSPECT-AUTHORITY-SCOPE, BRANCH-DECLARATION-INSPECT-ACCEPTED-FORMS@v2, BRANCH-DECLARATION-ACCEPTS-FORM-TRUE, BRANCH-DECLARATION-ACCEPTS-FORM-FALSE, BRANCH-DECLARATION-NO-IRREVERSIBLE-EFFECT, BRANCH-DECLARATION-NO-INNER-SELECTIONS, BRANCH-DECLARATION-INSPECT-POST-ADMISSION-FAILURE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-DECLARATION-VALID@v2, BRANCH-DECLARATION-INSPECT-IDENTIFIER, BRANCH-DECLARATION-INSPECT-AUTHORITY-SCOPE, BRANCH-DECLARATION-INSPECT-ACCEPTED-FORMS@v2, BRANCH-DECLARATION-ACCEPTS-FORM-TRUE, BRANCH-DECLARATION-ACCEPTS-FORM-FALSE, BRANCH-DECLARATION-NO-IRREVERSIBLE-EFFECT, BRANCH-DECLARATION-NO-INNER-SELECTIONS, BRANCH-DECLARATION-INSPECT-POST-ADMISSION-FAILURE
 /// Contract: ClockDeclaration::try_new admits up to MAX_DECLARED_CLOCK_FORMS ordered forms in a BTreeSet within scope and exposes all declaration predicates.
 /// Arrange: ClockDeclarationConstructorParams built via build_clock_declaration_constructor_params with 16 ClockRequestForm entries in a BTreeSet under WallAndMonotonicReadOnly and an unaccepted RetryBackoffWait form.
 /// Act: invoke ClockDeclaration::try_new(params) and inspect identifier, authority scope, accepted forms set, accepts_request_form, and static flags.
@@ -131,7 +133,7 @@ fn clock_declaration_admits_max_ascending_forms_and_exposes_all_predicates() {
     assert!(declaration.can_raise_post_admission_refusal_or_failure());
 } // clock_declaration_admits_max_ascending_forms_and_exposes_all_predicates
 
-/// Covers: XA-06, XA-10, BRANCH-DECLARATION-EMPTY-FORMS, BRANCH-DECLARATION-FORMS-EXCEED-MAX, BRANCH-DECLARATION-FORM-EXCEEDS-AUTHORITY-SCOPE, BRANCH-DECLARATION-POST-ADMISSION-FLAG-FALSE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-DECLARATION-EMPTY-FORMS, BRANCH-DECLARATION-FORMS-EXCEED-MAX, BRANCH-DECLARATION-FORM-EXCEEDS-AUTHORITY-SCOPE, BRANCH-DECLARATION-POST-ADMISSION-FLAG-FALSE
 /// Contract: ClockDeclaration::try_new refuses empty, >16, out-of-scope forms, and false post-admission failure flags.
 /// Arrange: table of invalid ClockDeclarationConstructorParams built via build_clock_declaration_constructor_params paired with expected errors.
 /// Act: invoke ClockDeclaration::try_new on each invalid declaration configuration.

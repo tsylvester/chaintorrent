@@ -17,7 +17,7 @@ pub type BorrowedClockMemberError<'a> = &'a (dyn Error + Send + Sync + 'static);
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-CLOCK-DISPOSITION-SPELLING
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-CLOCK-DISPOSITION-SPELLING
 /// // Contract: ClockDisposition::name maps each closed failure disposition variant to its canonical snake-case spelling.
 /// // Arrange: ClockDisposition::ValueRefusal and ClockDisposition::PreEffectFailure.
 /// // Act: render canonical spellings via ClockDisposition::name.
@@ -53,7 +53,7 @@ pub enum ClockDisposition {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BRANCH-CLOCK-PRODUCT-SLOT-SPELLING
+/// // Covers: XA-06@v3, BRANCH-CLOCK-PRODUCT-SLOT-SPELLING
 /// // Contract: ClockProductSlot::name returns the canonical slot constants from clock_port::declaration.
 /// // Arrange: ClockProductSlot::RequestInput and ClockProductSlot::TimestampOutput.
 /// // Act: render both slot spellings via ClockProductSlot::name.
@@ -105,7 +105,7 @@ pub enum ClockRefusalKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BRANCH-CLOCK-REFUSAL-DETAIL-KIND, BRANCH-CLOCK-REFUSAL-KIND-SPELLING
+/// // Covers: XA-06@v3, BRANCH-CLOCK-REFUSAL-DETAIL-KIND, BRANCH-CLOCK-REFUSAL-KIND-SPELLING
 /// // Contract: ClockRefusalDetail::kind classifies each closed refusal detail into its copyable ClockRefusalKind with canonical spelling.
 /// // Arrange: ReceiptFormRefusal on RequestInput and UnselectedIdentifier for ClockIdentifier::OsClock.
 /// // Act: classify both details via ClockRefusalDetail::kind and read each kind's canonical spelling via ClockRefusalKind::name.
@@ -179,7 +179,7 @@ pub struct ClockErrorConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-CLOCK-CAUSE-FROM-MEMBER-ERROR, BRANCH-CLOCK-ERROR-NEW, BRANCH-CLOCK-ERROR-INSPECT-DISPOSITION, BRANCH-CLOCK-ERROR-REFUSAL-DETAIL-NONE, BRANCH-CLOCK-ERROR-MEMBER-SOURCE-SOME, BRANCH-CLOCK-ERROR-DOWNCAST-MATCH, BRANCH-CLOCK-ERROR-DOWNCAST-TYPE-MISMATCH, BRANCH-CLOCK-CAUSE-EQ-BOTH-MEMBER-SOURCES, BRANCH-CLOCK-ERROR-EQ-CAUSE-EVALUATED, BRANCH-CLOCK-ERROR-DISPLAY-MEMBER-SOURCE, BRANCH-CLOCK-ERROR-SOURCE-MEMBER
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-CLOCK-CAUSE-FROM-MEMBER-ERROR, BRANCH-CLOCK-ERROR-NEW, BRANCH-CLOCK-ERROR-INSPECT-DISPOSITION, BRANCH-CLOCK-ERROR-REFUSAL-DETAIL-NONE, BRANCH-CLOCK-ERROR-MEMBER-SOURCE-SOME, BRANCH-CLOCK-ERROR-DOWNCAST-MATCH, BRANCH-CLOCK-ERROR-DOWNCAST-TYPE-MISMATCH, BRANCH-CLOCK-CAUSE-EQ-BOTH-MEMBER-SOURCES, BRANCH-CLOCK-ERROR-EQ-CAUSE-EVALUATED, BRANCH-CLOCK-ERROR-DISPLAY-MEMBER-SOURCE, BRANCH-CLOCK-ERROR-SOURCE-MEMBER
 /// // Contract: ClockError::new boxes a member error into an opaque thread-safe source recoverable by reference via downcast_member_source and Error::source while stopping outer PartialEq at the opaque source boundary.
 /// // Arrange: two PreEffectFailure ClockError instances wrapping distinct ClockDeclarationError variants.
 /// // Act: inspect disposition, refusal_detail, member_source, matched and mismatched downcasts, outer equality, Display text, and std::error::Error::source.
@@ -226,7 +226,7 @@ pub struct ClockErrorConstructorParams {
 /// ```
 ///
 /// ```
-/// // Covers: XA-06, BRANCH-CLOCK-ERROR-REFUSAL-DETAIL-SOME, BRANCH-CLOCK-ERROR-MEMBER-SOURCE-NONE, BRANCH-CLOCK-ERROR-DOWNCAST-REFUSAL-NONE, BRANCH-CLOCK-CAUSE-EQ-BOTH-REFUSAL-DETAILS, BRANCH-CLOCK-CAUSE-EQ-VARIANT-MISMATCH, BRANCH-CLOCK-ERROR-EQ-DISPOSITION-MISMATCH, BRANCH-CLOCK-ERROR-DISPLAY-REFUSAL-DETAIL, BRANCH-CLOCK-ERROR-SOURCE-REFUSAL-NONE
+/// // Covers: XA-06@v3, BRANCH-CLOCK-ERROR-REFUSAL-DETAIL-SOME, BRANCH-CLOCK-ERROR-MEMBER-SOURCE-NONE, BRANCH-CLOCK-ERROR-DOWNCAST-REFUSAL-NONE, BRANCH-CLOCK-CAUSE-EQ-BOTH-REFUSAL-DETAILS, BRANCH-CLOCK-CAUSE-EQ-VARIANT-MISMATCH, BRANCH-CLOCK-ERROR-EQ-DISPOSITION-MISMATCH, BRANCH-CLOCK-ERROR-DISPLAY-REFUSAL-DETAIL, BRANCH-CLOCK-ERROR-SOURCE-REFUSAL-NONE
 /// // Contract: family-level refusal ClockError exposes refusal_detail, reports None for member_source/downcast/Error::source, compares refusal details structurally after disposition, and renders canonical identifier spellings.
 /// // Arrange: ValueRefusal ReceiptFormRefusal on TimestampOutput, an identical ValueRefusal error, a PreEffectFailure error with the same refusal detail, and a ValueRefusal member-sourced error.
 /// // Act: inspect refusal_detail, member_source, downcast_member_source, Error::source, Display output, and outer equality comparisons.

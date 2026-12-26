@@ -1,11 +1,11 @@
-//! Unit tests proving `<ClockPortSubstitute as IClockPort>::invoke` healthy wall-clock and monotonic sampling, `XA-06` freshness evaluations, and instantaneous `XA-10` retry-backoff waits.
+//! Unit tests proving `<ClockPortSubstitute as IClockPort>::read` healthy wall-clock, monotonic, and `XA-06` freshness operations, and `<ClockPortSubstitute as IClockPort>::wait_retry` instantaneous `XA-10` retry-backoff waits.
 
 use std::collections::BTreeMap;
 
 use crate::call::{
     CallClockDepsOverrides, CallClockParamsOverrides, CallClockPayloadOverrides,
     WiredClockMemberOverrides, build_call_clock_deps, build_call_clock_params,
-    build_call_clock_payload, build_wired_clock_member, call_clock,
+    build_call_clock_payload, build_wired_clock_member, read_clock,
 };
 use crate::declaration::{
     ClockFreshnessVerdict, ClockIdentifier, ClockRequestForm, ClockRequestProductOverrides,
@@ -30,13 +30,13 @@ use super::mock::{
 };
 use super::test::poll_ready;
 
-/// Covers: XA-06, BRANCH-SUBSTITUTE-INVOKE-WALL-CLOCK-SAMPLE, BRANCH-SUBSTITUTE-INVOKE-MONOTONIC-SAMPLE
-/// Contract: WallClockSample and MonotonicSample emit canonical V1 products at current readings and then advance both clocks by auto_step_millis.
+/// Covers: XA-06@v3, BRANCH-SUBSTITUTE-READ-WALL-CLOCK-SAMPLE, BRANCH-SUBSTITUTE-READ-MONOTONIC-SAMPLE
+/// Contract: WallClockSample and MonotonicSample emit canonical V1 products synchronously at current readings and then advance both clocks by auto_step_millis.
 /// Arrange: ClockPortSubstitute with auto_step_millis 50 wired into CallClockDeps, plus WallClockSample and MonotonicSample call inputs.
-/// Act: dispatch WallClockSample then MonotonicSample through call_clock and decode both emitted products.
+/// Act: dispatch WallClockSample then MonotonicSample synchronously through read_clock and decode both emitted products.
 /// Assert: WallClockSample decodes to initial wall time, MonotonicSample decodes to initial monotonic time + 50 ms, and final snapshot shows both clocks advanced by 100 ms with invocation_count 2.
 #[test]
-fn invoke_samples_wall_clock_and_monotonic_readings_and_applies_auto_step() {
+fn read_samples_wall_clock_and_monotonic_readings_and_applies_auto_step() {
     // Arrange
     let substitute = build_clock_port_substitute(ClockPortSubstituteConstructorParamsOverrides {
         auto_step_millis: Some(50_u64),
@@ -77,10 +77,8 @@ fn invoke_samples_wall_clock_and_monotonic_readings_and_applies_auto_step() {
     });
 
     // Act
-    let wall_product =
-        poll_ready(call_clock(&deps, wall_params, wall_payload)).expect("wall sample succeeds");
-    let mono_product =
-        poll_ready(call_clock(&deps, mono_params, mono_payload)).expect("mono sample succeeds");
+    let wall_product = read_clock(&deps, wall_params, wall_payload).expect("wall sample succeeds");
+    let mono_product = read_clock(&deps, mono_params, mono_payload).expect("mono sample succeeds");
     let wall_view = wall_product
         .decode_receipt(ClockTimestampForm::WallClock)
         .expect("wall receipt decodes");
@@ -114,13 +112,13 @@ fn invoke_samples_wall_clock_and_monotonic_readings_and_applies_auto_step() {
     );
 } // invoke_samples_wall_clock_and_monotonic_readings_and_applies_auto_step
 
-/// Covers: XA-06, BRANCH-SUBSTITUTE-INVOKE-FRESHNESS-WINDOW-CHECK
-/// Contract: FreshnessWindowCheck evaluates XA-06 freshness against current_wall_unix_millis when require_nonzero_unix_anchor is true and against current_monotonic_millis when false across FreshWithinWindow, StalePastWindow, and ClockRegressionDetected transitions.
+/// Covers: XA-06@v3, BRANCH-SUBSTITUTE-READ-FRESHNESS-WINDOW-CHECK
+/// Contract: FreshnessWindowCheck evaluates XA-06 freshness synchronously against current_wall_unix_millis when require_nonzero_unix_anchor is true and against current_monotonic_millis when false across FreshWithinWindow, StalePastWindow, and ClockRegressionDetected transitions.
 /// Arrange: stationary ClockPortSubstitute with default 60_000 ms FreshnessWindowBounds, a wall-anchor request at initial wall time, a 60_001 ms forward step, a 60_500 ms backward wall regression, and a 0 ms monotonic-anchor request.
-/// Act: evaluate wall freshness before step, after 60_001 ms forward step, after 60_500 ms backward wall regression, and monotonic freshness against anchor 0 ms.
+/// Act: evaluate wall freshness before step, after 60_001 ms forward step, after 60_500 ms backward wall regression, and monotonic freshness against anchor 0 ms via IClockPort::read.
 /// Assert: verdicts equal FreshWithinWindow (delta 0), StalePastWindow (delta 60_001), ClockRegressionDetected (delta 499), and StalePastWindow (delta 70_001 against monotonic 70_001 ms).
 #[test]
-fn invoke_evaluates_freshness_window_checks_across_wall_and_monotonic_anchors() {
+fn read_evaluates_freshness_window_checks_across_wall_and_monotonic_anchors() {
     // Arrange
     let substitute =
         build_clock_port_substitute(ClockPortSubstituteConstructorParamsOverrides::default());
@@ -161,7 +159,8 @@ fn invoke_evaluates_freshness_window_checks_across_wall_and_monotonic_anchors() 
     });
 
     // Act
-    let fresh_view = poll_ready(substitute.invoke(params, wall_payload.clone()))
+    let fresh_view = substitute
+        .read(params, wall_payload.clone())
         .expect("fresh check succeeds")
         .decode_receipt(output_form)
         .expect("fresh receipt decodes");
@@ -173,7 +172,8 @@ fn invoke_evaluates_freshness_window_checks_across_wall_and_monotonic_anchors() 
             },
         ))
         .expect("advance succeeds");
-    let stale_view = poll_ready(substitute.invoke(params, wall_payload.clone()))
+    let stale_view = substitute
+        .read(params, wall_payload.clone())
         .expect("stale check succeeds")
         .decode_receipt(output_form)
         .expect("stale receipt decodes");
@@ -184,11 +184,13 @@ fn invoke_evaluates_freshness_window_checks_across_wall_and_monotonic_anchors() 
             },
         ))
         .expect("regress succeeds");
-    let regressed_view = poll_ready(substitute.invoke(params, wall_payload))
+    let regressed_view = substitute
+        .read(params, wall_payload)
         .expect("regressed check succeeds")
         .decode_receipt(output_form)
         .expect("regressed receipt decodes");
-    let mono_view = poll_ready(substitute.invoke(params, mono_payload))
+    let mono_view = substitute
+        .read(params, mono_payload)
         .expect("monotonic check succeeds")
         .decode_receipt(output_form)
         .expect("monotonic receipt decodes");
@@ -248,13 +250,13 @@ fn invoke_evaluates_freshness_window_checks_across_wall_and_monotonic_anchors() 
     );
 } // invoke_evaluates_freshness_window_checks_across_wall_and_monotonic_anchors
 
-/// Covers: XA-10, BRANCH-SUBSTITUTE-INVOKE-RETRY-BACKOFF-WAIT
-/// Contract: RetryBackoffWait advances monotonic time instantaneously by computed_wait_millis (+ auto_step_millis), advances wall-clock time by computed_wait_millis only when couple_retry_wait_to_wall_clock is true (+ auto_step_millis), and updates accumulated_retry_wait_millis.
+/// Covers: XA-10@v3, BRANCH-SUBSTITUTE-WAIT-RETRY-BACKOFF-COMPLETED
+/// Contract: RetryBackoffWait via wait_retry advances monotonic time instantaneously by computed_wait_millis (+ auto_step_millis), advances wall-clock time by computed_wait_millis only when couple_retry_wait_to_wall_clock is true (+ auto_step_millis), and updates accumulated_retry_wait_millis.
 /// Arrange: two ClockPortSubstitute instances with auto_step_millis 20 — one with couple_retry_wait_to_wall_clock true and one with false — and a 250 ms RetryBackoffWait invocation.
-/// Act: invoke RetryBackoffWait on both substitutes and decode both RetryWindowCompleted products alongside both snapshots.
+/// Act: invoke wait_retry on both substitutes and decode both RetryWindowCompleted products alongside both snapshots.
 /// Assert: both emit RetryWindowCompleted { started: 10_000, completed: 10_250, waited: 250 } and reach monotonic 10_270 ms with accumulated_retry_wait_millis 250, while coupled wall-clock reaches initial + 270 ms and uncoupled wall-clock reaches initial + 20 ms.
 #[test]
-fn invoke_executes_retry_backoff_wait_with_coupled_and_uncoupled_wall_clock() {
+fn wait_retry_executes_retry_backoff_wait_with_coupled_and_uncoupled_wall_clock() {
     // Arrange
     let coupled = build_clock_port_substitute(ClockPortSubstituteConstructorParamsOverrides {
         auto_step_millis: Some(20_u64),
@@ -288,11 +290,11 @@ fn invoke_executes_retry_backoff_wait_with_coupled_and_uncoupled_wall_clock() {
     });
 
     // Act
-    let coupled_view = poll_ready(coupled.invoke(params, payload.clone()))
+    let coupled_view = poll_ready(coupled.wait_retry(params, payload.clone()))
         .expect("coupled retry succeeds")
         .decode_receipt(output_form)
         .expect("coupled retry decodes");
-    let uncoupled_view = poll_ready(uncoupled.invoke(params, payload))
+    let uncoupled_view = poll_ready(uncoupled.wait_retry(params, payload))
         .expect("uncoupled retry succeeds")
         .decode_receipt(output_form)
         .expect("uncoupled retry decodes");

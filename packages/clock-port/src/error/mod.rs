@@ -36,8 +36,6 @@
 //! - `XA-06@v3`
 //! - `XA-10@v3`
 //!
-//! Coupled: clock-port/{declaration,error,port,acceptance,call,port_substitute}
-//!
 //! Branches (`ClockDisposition::name`):
 //! - `BRANCH-CLOCK-DISPOSITION-SPELLING`: Condition: `self` is any closed `ClockDisposition` variant (`ValueRefusal`, `PreEffectFailure`, `SettledPostEffectFailure`, or `AmbiguousInFlightFailure`). Decision: exhaustive `match` maps each variant to `"value_refusal"`, `"pre_effect_failure"`, `"settled_post_effect_failure"`, or `"ambiguous_in_flight_failure"`. Dependency: none. Outcome: returns the variant's canonical `&'static str` spelling.
 //!

@@ -1,8 +1,7 @@
-//! Secret-free `Debug`, `Display`, `std::error::Error`, and synchronous [`IClockPort::invoke`] implementations for [`ClockPortSubstitute`] and [`ClockSubstituteError`].
+//! Secret-free `Debug`, `Display`, `std::error::Error`, and split [`IClockPort::read`] / [`IClockPort::wait_retry`] implementations for [`ClockPortSubstitute`] and [`ClockSubstituteError`].
 
 use std::error::Error;
 use std::fmt;
-use std::future::ready;
 use std::sync::PoisonError;
 
 use crate::acceptance::{
@@ -307,19 +306,25 @@ fn execute_healthy_operation(
     }
 }
 
-impl IClockPort for ClockPortSubstitute {
-    fn invoke<'a>(
-        &'a self,
+impl ClockPortSubstitute {
+    fn execute_operation(
+        &self,
         params: ClockPortParams,
         payload: ClockPortPayload,
-    ) -> ClockCallFuture<'a> {
-        let outcome = match payload.envelope {
+        expect_read: bool,
+    ) -> ClockPortReturn {
+        match payload.envelope {
             ClockInvocationEnvelope::ResumeByKey => {
                 let mut core = self.state.lock().unwrap_or_else(PoisonError::into_inner);
                 core.invocation_count = core.invocation_count.saturating_add(1_u64);
                 Err(request_input_receipt_refusal())
             }
             ClockInvocationEnvelope::Fresh(request_product) => {
+                if params.plan_params.requested_form.is_read() != expect_read {
+                    let mut core = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+                    core.invocation_count = core.invocation_count.saturating_add(1_u64);
+                    return Err(request_input_receipt_refusal());
+                }
                 let accept_deps = AcceptClockFormsDeps {};
                 match accept_clock_forms(
                     &accept_deps,
@@ -359,8 +364,7 @@ impl IClockPort for ClockPortSubstitute {
                                 match active_fault {
                                     Some(
                                         fault @ (ClockSubstituteFault::SourceUnavailable
-                                        | ClockSubstituteFault::DeadlineElapsed
-                                        | ClockSubstituteFault::WaitCancelled),
+                                        | ClockSubstituteFault::DeadlineElapsed),
                                     ) => Err(ClockError::new(ClockErrorConstructorParams {
                                         disposition: fault.disposition(),
                                         cause: ClockErrorCause::from_member_error(
@@ -391,7 +395,20 @@ impl IClockPort for ClockPortSubstitute {
                     }
                 }
             }
-        };
-        Box::pin(ready(outcome))
+        }
+    }
+}
+
+impl IClockPort for ClockPortSubstitute {
+    fn read(&self, params: ClockPortParams, payload: ClockPortPayload) -> ClockPortReturn {
+        self.execute_operation(params, payload, true)
+    }
+
+    fn wait_retry<'a>(
+        &'a self,
+        params: ClockPortParams,
+        payload: ClockPortPayload,
+    ) -> ClockCallFuture<'a> {
+        Box::pin(async move { self.execute_operation(params, payload, false) })
     }
 }

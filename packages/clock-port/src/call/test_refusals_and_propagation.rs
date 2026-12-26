@@ -1,4 +1,4 @@
-//! Unit tests proving `call_clock` input-form receipt refusals, port-error propagation with opaque member downcasting, and output-form receipt refusals.
+//! Unit tests proving `read_clock` and `wait_clock_retry` input-form receipt refusals, cross-method refusals, port-error propagation with opaque member downcasting, and output-form receipt refusals.
 
 use std::collections::BTreeMap;
 use std::sync::mpsc::{TryRecvError, sync_channel};
@@ -18,21 +18,21 @@ use crate::error::{
 };
 use crate::port::ClockInvocationEnvelope;
 
-use super::call_clock;
 use super::mock::{
     CallClockDepsOverrides, CallClockParamsOverrides, CallClockPayloadOverrides,
     WiredClockMemberOverrides, build_call_clock_deps, build_call_clock_params,
     build_call_clock_payload, build_wired_clock_member,
 };
 use super::test::{ScriptedOutcomeClockPort, TestCohesiveClockPort, poll_future_ready};
+use super::{read_clock, wait_clock_retry};
 
-/// Covers: XA-06@v2, BRANCH-CALL-CLOCK-UNSELECTED-IDENTIFIER@v2
-/// Contract: call_clock refuses an unwired ClockIdentifier fail-closed before inspecting payload.envelope or invoking any port handle.
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-READ-CLOCK-UNSELECTED-IDENTIFIER, BRANCH-WAIT-CLOCK-RETRY-UNSELECTED-IDENTIFIER
+/// Contract: read_clock and wait_clock_retry refuse an unwired ClockIdentifier fail-closed before inspecting payload.envelope or invoking any port handle.
 /// Arrange: CallClockDeps built with an empty ClockPortMemberTable, default OsClock CallClockParams, and a ResumeByKey CallClockPayload.
-/// Act: invoke call_clock(&deps, params, payload) and poll to completion.
-/// Assert: outcome equals Err(ClockError) with ValueRefusal and UnselectedIdentifier { identifier: ClockIdentifier::OsClock }, refusal_detail() equals Some(&UnselectedIdentifier { identifier: ClockIdentifier::OsClock }), and member_source() is None.
+/// Act: invoke read_clock(&deps, params, payload) and poll wait_clock_retry(&deps, params, payload) to completion.
+/// Assert: both outcomes equal Err(ClockError) with ValueRefusal and UnselectedIdentifier { identifier: ClockIdentifier::OsClock }, refusal_detail() equals Some(&UnselectedIdentifier { identifier: ClockIdentifier::OsClock }), and member_source() is None.
 #[test]
-fn call_clock_refuses_unwired_identifier_before_envelope_or_acceptance_checks() {
+fn read_and_wait_clock_refuse_unwired_identifier_before_envelope_or_acceptance_checks() {
     // Arrange
     let deps = build_call_clock_deps(BTreeMap::new(), CallClockDepsOverrides::default());
     let params = build_call_clock_params(CallClockParamsOverrides::default());
@@ -49,22 +49,25 @@ fn call_clock_refuses_unwired_identifier_before_envelope_or_acceptance_checks() 
     });
 
     // Act
-    let actual_outcome = poll_future_ready(call_clock(&deps, params, payload));
+    let read_outcome = read_clock(&deps, params, payload.clone());
+    let wait_outcome = poll_future_ready(wait_clock_retry(&deps, params, payload));
 
     // Assert
-    let actual_error = actual_outcome.expect_err("unwired OsClock must refuse fail-closed");
-    assert_eq!(actual_error, expected_error);
-    assert_eq!(actual_error.refusal_detail(), Some(&expected_detail));
-    assert!(actual_error.member_source().is_none());
-} // call_clock_refuses_unwired_identifier_before_envelope_or_acceptance_checks
+    for actual_outcome in [read_outcome, wait_outcome] {
+        let actual_error = actual_outcome.expect_err("unwired OsClock must refuse fail-closed");
+        assert_eq!(actual_error, expected_error);
+        assert_eq!(actual_error.refusal_detail(), Some(&expected_detail));
+        assert!(actual_error.member_source().is_none());
+    }
+} // read_and_wait_clock_refuse_unwired_identifier_before_envelope_or_acceptance_checks
 
-/// Covers: XA-06@v2, XA-10@v2, BRANCH-CALL-CLOCK-RESUME-BY-KEY-REFUSED@v2
-/// Contract: call_clock refuses ClockInvocationEnvelope::ResumeByKey fail-closed on receipt before accept_clock_forms or wired_member.port.invoke.
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-READ-CLOCK-RESUME-BY-KEY-REFUSED, BRANCH-WAIT-CLOCK-RETRY-RESUME-BY-KEY-REFUSED
+/// Contract: read_clock and wait_clock_retry refuse ClockInvocationEnvelope::ResumeByKey fail-closed on receipt before accept_clock_forms or port invocation.
 /// Arrange: wired WallClockReadOnly OsClock member accepting only WallClockSample with an mpsc invocation observer, MonotonicSample stage-plan CallClockParams, and a ResumeByKey CallClockPayload.
-/// Act: invoke call_clock(&deps, params, payload) and poll to completion.
-/// Assert: outcome equals Err(ClockError) with ValueRefusal and ReceiptFormRefusal { expected_slot: ClockProductSlot::RequestInput }, refusal_detail() equals Some(&ReceiptFormRefusal { expected_slot: ClockProductSlot::RequestInput }), member_source() is None, and the port invocation observer channel is empty.
+/// Act: invoke read_clock and wait_clock_retry with ResumeByKey.
+/// Assert: both outcomes equal Err(ClockError) with ValueRefusal and ReceiptFormRefusal { expected_slot: ClockProductSlot::RequestInput }, member_source() is None, and the port invocation observer channel is empty.
 #[test]
-fn call_clock_refuses_resume_by_key_before_form_acceptance_or_port_invocation() {
+fn read_and_wait_clock_refuse_resume_by_key_before_form_acceptance_or_port_invocation() {
     // Arrange
     let (sender, receiver) = sync_channel(4);
     let declaration = build_clock_declaration(ClockDeclarationOverrides {
@@ -116,23 +119,28 @@ fn call_clock_refuses_resume_by_key_before_form_acceptance_or_port_invocation() 
     });
 
     // Act
-    let actual_outcome = poll_future_ready(call_clock(&deps, params, payload));
+    let read_outcome = read_clock(&deps, params, payload.clone());
+    let wait_outcome = poll_future_ready(wait_clock_retry(&deps, params, payload));
 
     // Assert
-    let actual_error = actual_outcome.expect_err("ResumeByKey must refuse fail-closed on receipt");
-    assert_eq!(actual_error, expected_error);
-    assert_eq!(actual_error.refusal_detail(), Some(&expected_detail));
-    assert!(actual_error.member_source().is_none());
+    for actual_outcome in [read_outcome, wait_outcome] {
+        let actual_error =
+            actual_outcome.expect_err("ResumeByKey must refuse fail-closed on receipt");
+        assert_eq!(actual_error, expected_error);
+        assert_eq!(actual_error.refusal_detail(), Some(&expected_detail));
+        assert!(actual_error.member_source().is_none());
+    }
     assert_eq!(receiver.try_recv(), Err(TryRecvError::Empty));
-} // call_clock_refuses_resume_by_key_before_form_acceptance_or_port_invocation
+} // read_and_wait_clock_refuse_resume_by_key_before_form_acceptance_or_port_invocation
 
-/// Covers: XA-06@v2, XA-10@v2, BRANCH-CALL-CLOCK-INPUT-FORM-REFUSED@v2
-/// Contract: call_clock maps all five ClockCompositionRefusal causes on CLOCK_REQUEST_INPUT_SLOT into ValueRefusal ReceiptFormRefusal(RequestInput) before decode and without invoking wired_member.port.invoke.
-/// Arrange: wired WallAndMonotonicReadOnly OsClock member accepting WallClockSample and MonotonicSample with an mpsc invocation observer, paired with a five-row refusal table using truncated 3-byte Fresh payloads across StageScopeDeniesOperation, InsufficientGrantedAuthority, RequestedFormNotDeclared, UnacceptedSlotDescriptor, and InputDivergesFromStagePlan.
-/// Act: invoke call_clock(&deps, params, payload) for each row and poll to completion.
-/// Assert: every row equals Err(ClockError) with ValueRefusal and ReceiptFormRefusal { expected_slot: ClockProductSlot::RequestInput }, refusal_detail() equals Some(&ReceiptFormRefusal { expected_slot: ClockProductSlot::RequestInput }), member_source() is None, and the port invocation observer channel remains empty.
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-READ-CLOCK-WAIT-FORM-REFUSED, BRANCH-WAIT-CLOCK-RETRY-READ-FORM-REFUSED, BRANCH-READ-CLOCK-INPUT-FORM-REFUSED, BRANCH-WAIT-CLOCK-RETRY-INPUT-FORM-REFUSED
+/// Contract: read_clock refuses RetryBackoffWait and all five ClockCompositionRefusal causes before port invocation, and wait_clock_retry refuses read forms and composition refusals before port invocation.
+/// Arrange: wired WallAndMonotonicReadOnly OsClock member accepting WallClockSample and MonotonicSample with an mpsc invocation observer, paired with cross-method and composition refusal tables using truncated 3-byte Fresh payloads.
+/// Act: invoke read_clock for read-refusal and cross-method wait cases, and wait_clock_retry for wait-refusal and cross-method read cases.
+/// Assert: every row equals Err(ClockError) with ValueRefusal and ReceiptFormRefusal { expected_slot: ClockProductSlot::RequestInput }, member_source() is None, and the port invocation observer channel remains empty.
 #[test]
-fn call_clock_refuses_all_five_input_form_acceptance_violations_without_invoking_port() {
+fn read_and_wait_clock_refuse_cross_method_and_input_form_acceptance_violations_without_invoking_port()
+ {
     // Arrange
     let (sender, receiver) = sync_channel(8);
     let undeclared_fresh = ClockRequestForm::FreshnessWindowCheck(build_freshness_window_bounds(
@@ -172,7 +180,25 @@ fn call_clock_refuses_all_five_input_form_acceptance_violations_without_invoking
         )]),
         CallClockDepsOverrides::default(),
     );
-    let cases = [
+    let read_cases = [
+        (
+            "BRANCH-READ-CLOCK-WAIT-FORM-REFUSED: RetryBackoffWait rejected by read_clock",
+            build_call_clock_params(CallClockParamsOverrides {
+                identifier: None,
+                plan_params: Some(build_clock_stage_plan_params(
+                    ClockStagePlanParamsOverrides {
+                        required_authority_scope: Some(ClockAuthorityScope::MonotonicReadAndWait),
+                        requested_form: Some(unaccepted_retry),
+                    },
+                )),
+            }),
+            build_call_clock_payload(CallClockPayloadOverrides {
+                idempotency_key: None,
+                envelope: Some(ClockInvocationEnvelope::Fresh(
+                    wrap_raw_clock_request_encoding_for_test(unaccepted_retry, b"BAD".to_vec()),
+                )),
+            }),
+        ),
         (
             "StageScopeDeniesOperation: WallClockReadOnly stage scope denies MonotonicSample",
             build_call_clock_params(CallClockParamsOverrides {
@@ -261,13 +287,38 @@ fn call_clock_refuses_all_five_input_form_acceptance_violations_without_invoking
             }),
         ),
     ];
+    let wait_cases = [
+        (
+            "BRANCH-WAIT-CLOCK-RETRY-READ-FORM-REFUSED: WallClockSample rejected by wait_clock_retry",
+            build_call_clock_params(CallClockParamsOverrides::default()),
+            build_call_clock_payload(CallClockPayloadOverrides::default()),
+        ),
+        (
+            "BRANCH-WAIT-CLOCK-RETRY-INPUT-FORM-REFUSED: RetryBackoffWait refused by WallAndMonotonicReadOnly declaration",
+            build_call_clock_params(CallClockParamsOverrides {
+                identifier: None,
+                plan_params: Some(build_clock_stage_plan_params(
+                    ClockStagePlanParamsOverrides {
+                        required_authority_scope: Some(ClockAuthorityScope::MonotonicReadAndWait),
+                        requested_form: Some(unaccepted_retry),
+                    },
+                )),
+            }),
+            build_call_clock_payload(CallClockPayloadOverrides {
+                idempotency_key: None,
+                envelope: Some(ClockInvocationEnvelope::Fresh(
+                    wrap_raw_clock_request_encoding_for_test(unaccepted_retry, b"BAD".to_vec()),
+                )),
+            }),
+        ),
+    ];
     let expected_detail = ClockRefusalDetail::ReceiptFormRefusal {
         expected_slot: ClockProductSlot::RequestInput,
     };
 
-    for (case_name, params, payload) in cases {
+    for (case_name, params, payload) in read_cases {
         // Act
-        let actual_outcome = poll_future_ready(call_clock(&deps, params, payload));
+        let actual_outcome = read_clock(&deps, params, payload);
 
         // Assert
         let expected_error = build_clock_error(ClockErrorConstructorParamsOverrides {
@@ -284,16 +335,35 @@ fn call_clock_refuses_all_five_input_form_acceptance_violations_without_invoking
         );
         assert!(actual_error.member_source().is_none(), "{case_name}");
     }
-    assert_eq!(receiver.try_recv(), Err(TryRecvError::Empty));
-} // call_clock_refuses_all_five_input_form_acceptance_violations_without_invoking_port
+    for (case_name, params, payload) in wait_cases {
+        // Act
+        let actual_outcome = poll_future_ready(wait_clock_retry(&deps, params, payload));
 
-/// Covers: XA-06@v2, XA-10@v2, BRANCH-CALL-CLOCK-PORT-ERROR-PROPAGATED@v2
-/// Contract: call_clock surfaces Err(port_error) from wired_member.port.invoke unchanged with intact ClockDisposition, ClockRefusalDetail, and opaque MemberSource downcast fidelity.
-/// Arrange: (1) cohesive OsClock member receiving a malformed WallClockSample request [0, 0, 1, 1], (2) scripted OsClock member yielding once then returning PreEffectFailure wrapping SyntheticClockMemberError(RetryBackoffWait, 504), and (3) scripted OsClock member returning AmbiguousInFlightFailure with RefusalDetail(LiveLeaseConflict).
-/// Act: invoke call_clock(&deps, params, payload) across all three cases and poll each future to completion.
-/// Assert: case 1 equals outer ValueRefusal member-sourced ClockError with member_source().is_some(), refusal_detail().is_none(), and downcast_member_source recovering InvalidDomainMagic { actual_magic: [0, 0] }; case 2 equals outer PreEffectFailure member-sourced ClockError with member_source().is_some(), refusal_detail().is_none(), and downcast_member_source recovering SyntheticClockMemberError(RetryBackoffWait, 504); and case 3 equals outer AmbiguousInFlightFailure ClockError with refusal_detail() Some(&LiveLeaseConflict) and member_source().is_none().
+        // Assert
+        let expected_error = build_clock_error(ClockErrorConstructorParamsOverrides {
+            disposition: Some(ClockDisposition::ValueRefusal),
+            cause: Some(ClockErrorCause::RefusalDetail(expected_detail.clone())),
+        });
+        let actual_error =
+            actual_outcome.expect_err("wait_clock_retry input refusal must fail closed");
+        assert_eq!(actual_error, expected_error, "{case_name}");
+        assert_eq!(
+            actual_error.refusal_detail(),
+            Some(&expected_detail),
+            "{case_name}"
+        );
+        assert!(actual_error.member_source().is_none(), "{case_name}");
+    }
+    assert_eq!(receiver.try_recv(), Err(TryRecvError::Empty));
+} // read_and_wait_clock_refuse_cross_method_and_input_form_acceptance_violations_without_invoking_port
+
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-READ-CLOCK-PORT-ERROR-PROPAGATED, BRANCH-WAIT-CLOCK-RETRY-PORT-ERROR-PROPAGATED
+/// Contract: read_clock and wait_clock_retry surface Err(port_error) unchanged with intact ClockDisposition, ClockRefusalDetail, and opaque MemberSource downcast fidelity.
+/// Arrange: (1) cohesive OsClock member receiving a malformed WallClockSample request [0, 0, 1, 1] on read_clock, (2) scripted OsClock member yielding once then returning PreEffectFailure wrapping SyntheticClockMemberError(RetryBackoffWait, 504) on wait_clock_retry, and (3) scripted OsClock member returning AmbiguousInFlightFailure with RefusalDetail(LiveLeaseConflict) on read_clock.
+/// Act: invoke read_clock and wait_clock_retry across all three cases.
+/// Assert: each case preserves its exact outer ClockError, refusal_detail(), member_source(), and concrete downcast fidelity.
 #[test]
-fn call_clock_propagates_port_errors_unchanged_with_opaque_member_downcast_fidelity() {
+fn read_and_wait_clock_propagate_port_errors_unchanged_with_opaque_member_downcast_fidelity() {
     // Arrange
     let cohesive_declaration = build_clock_declaration(ClockDeclarationOverrides::default());
     let cohesive_deps = build_call_clock_deps(
@@ -324,6 +394,9 @@ fn call_clock_propagates_port_errors_unchanged_with_opaque_member_downcast_fidel
         )),
     });
 
+    let retry_form = ClockRequestForm::RetryBackoffWait(build_retry_backoff_bounds(
+        RetryBackoffBoundsOverrides::default(),
+    ));
     let expected_synthetic_member =
         build_synthetic_clock_member_error(SyntheticClockMemberErrorOverrides {
             operation: Some(ClockOperationKind::RetryBackoffWait),
@@ -368,21 +441,39 @@ fn call_clock_propagates_port_errors_unchanged_with_opaque_member_downcast_fidel
     );
 
     // Act
-    let decode_error_outcome = poll_future_ready(call_clock(
+    let decode_error_outcome = read_clock(
         &cohesive_deps,
         build_call_clock_params(CallClockParamsOverrides::default()),
         malformed_payload,
-    ));
-    let pre_effect_outcome = poll_future_ready(call_clock(
+    );
+    let pre_effect_outcome = poll_future_ready(wait_clock_retry(
         &pre_effect_deps,
-        build_call_clock_params(CallClockParamsOverrides::default()),
-        build_call_clock_payload(CallClockPayloadOverrides::default()),
+        build_call_clock_params(CallClockParamsOverrides {
+            identifier: None,
+            plan_params: Some(build_clock_stage_plan_params(
+                ClockStagePlanParamsOverrides {
+                    required_authority_scope: Some(ClockAuthorityScope::MonotonicReadAndWait),
+                    requested_form: Some(retry_form),
+                },
+            )),
+        }),
+        build_call_clock_payload(CallClockPayloadOverrides {
+            idempotency_key: None,
+            envelope: Some(ClockInvocationEnvelope::Fresh(
+                crate::declaration::build_clock_request_product(
+                    crate::declaration::ClockRequestProductOverrides {
+                        form: Some(retry_form),
+                        view: None,
+                    },
+                ),
+            )),
+        }),
     ));
-    let refusal_outcome = poll_future_ready(call_clock(
+    let refusal_outcome = read_clock(
         &refusal_deps,
         build_call_clock_params(CallClockParamsOverrides::default()),
         build_call_clock_payload(CallClockPayloadOverrides::default()),
-    ));
+    );
 
     // Assert
     let actual_decode_error = decode_error_outcome.expect_err("malformed frame must propagate Err");
@@ -430,15 +521,15 @@ fn call_clock_propagates_port_errors_unchanged_with_opaque_member_downcast_fidel
         Some(&ClockRefusalDetail::LiveLeaseConflict)
     );
     assert!(actual_refusal.member_source().is_none());
-} // call_clock_propagates_port_errors_unchanged_with_opaque_member_downcast_fidelity
+} // read_and_wait_clock_propagate_port_errors_unchanged_with_opaque_member_downcast_fidelity
 
-/// Covers: XA-06@v2, XA-10@v2, BRANCH-CALL-CLOCK-OUTPUT-FORM-REFUSED@v2
-/// Contract: call_clock refuses Ok(timestamp_product) whose form() diverges from accepted_forms.emitted_timestamp_form fail-closed on ClockProductSlot::TimestampOutput.
-/// Arrange: (1) scripted OsClock member returning Monotonic output for an admitted WallClockSample invocation, and (2) scripted OsClock member returning FreshnessEvaluated(90_000, None) output for an admitted FreshnessWindowCheck(60_000, Some(15_000)) invocation.
-/// Act: invoke call_clock(&deps, params, payload) for both output-divergence cases and poll to completion.
-/// Assert: both cases equal Err(ClockError) with ValueRefusal and ReceiptFormRefusal { expected_slot: ClockProductSlot::TimestampOutput }, refusal_detail() equals Some(&ReceiptFormRefusal { expected_slot: ClockProductSlot::TimestampOutput }), and member_source() is None.
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-READ-CLOCK-OUTPUT-FORM-REFUSED, BRANCH-WAIT-CLOCK-RETRY-OUTPUT-FORM-REFUSED
+/// Contract: read_clock and wait_clock_retry refuse Ok(timestamp_product) whose form() diverges from accepted_forms.emitted_timestamp_form fail-closed on ClockProductSlot::TimestampOutput.
+/// Arrange: (1) scripted OsClock member returning Monotonic output for an admitted WallClockSample read_clock invocation, (2) scripted OsClock member returning FreshnessEvaluated(90_000, None) output for an admitted FreshnessWindowCheck(60_000, Some(15_000)) read_clock invocation, and (3) scripted OsClock member returning Monotonic output for an admitted RetryBackoffWait wait_clock_retry invocation.
+/// Act: invoke read_clock and wait_clock_retry across all three output-divergence cases.
+/// Assert: all three cases equal Err(ClockError) with ValueRefusal and ReceiptFormRefusal { expected_slot: ClockProductSlot::TimestampOutput }, refusal_detail() equals Some(&ReceiptFormRefusal { expected_slot: ClockProductSlot::TimestampOutput }), and member_source() is None.
 #[test]
-fn call_clock_refuses_divergent_emitted_output_form_on_timestamp_output_slot() {
+fn read_and_wait_clock_refuse_divergent_emitted_output_form_on_timestamp_output_slot() {
     // Arrange
     let wrong_operation_deps = build_call_clock_deps(
         BTreeMap::from([(
@@ -498,17 +589,40 @@ fn call_clock_refuses_divergent_emitted_output_form_on_timestamp_output_slot() {
         )]),
         CallClockDepsOverrides::default(),
     );
+    let retry_form = ClockRequestForm::RetryBackoffWait(build_retry_backoff_bounds(
+        RetryBackoffBoundsOverrides::default(),
+    ));
+    let wrong_wait_output_deps = build_call_clock_deps(
+        BTreeMap::from([(
+            ClockIdentifier::OsClock,
+            build_wired_clock_member(
+                Box::new(ScriptedOutcomeClockPort::once(
+                    Ok(build_clock_timestamp_product(
+                        ClockTimestampProductOverrides {
+                            form: Some(ClockTimestampForm::Monotonic),
+                            view: Some(ClockTimestampView::Monotonic {
+                                monotonic_millis: 77_000_u64,
+                            }),
+                        },
+                    )),
+                    false,
+                )),
+                WiredClockMemberOverrides::default(),
+            ),
+        )]),
+        CallClockDepsOverrides::default(),
+    );
     let expected_detail = ClockRefusalDetail::ReceiptFormRefusal {
         expected_slot: ClockProductSlot::TimestampOutput,
     };
 
     // Act
-    let wrong_op_outcome = poll_future_ready(call_clock(
+    let wrong_op_outcome = read_clock(
         &wrong_operation_deps,
         build_call_clock_params(CallClockParamsOverrides::default()),
         build_call_clock_payload(CallClockPayloadOverrides::default()),
-    ));
-    let wrong_bounds_outcome = poll_future_ready(call_clock(
+    );
+    let wrong_bounds_outcome = read_clock(
         &wrong_bounds_deps,
         build_call_clock_params(CallClockParamsOverrides {
             identifier: None,
@@ -530,26 +644,40 @@ fn call_clock_refuses_divergent_emitted_output_form_on_timestamp_output_slot() {
                 ),
             )),
         }),
+    );
+    let wrong_wait_outcome = poll_future_ready(wait_clock_retry(
+        &wrong_wait_output_deps,
+        build_call_clock_params(CallClockParamsOverrides {
+            identifier: None,
+            plan_params: Some(build_clock_stage_plan_params(
+                ClockStagePlanParamsOverrides {
+                    required_authority_scope: Some(ClockAuthorityScope::MonotonicReadAndWait),
+                    requested_form: Some(retry_form),
+                },
+            )),
+        }),
+        build_call_clock_payload(CallClockPayloadOverrides {
+            idempotency_key: None,
+            envelope: Some(ClockInvocationEnvelope::Fresh(
+                crate::declaration::build_clock_request_product(
+                    crate::declaration::ClockRequestProductOverrides {
+                        form: Some(retry_form),
+                        view: None,
+                    },
+                ),
+            )),
+        }),
     ));
 
     // Assert
-    let expected_error_first = build_clock_error(ClockErrorConstructorParamsOverrides {
-        disposition: Some(ClockDisposition::ValueRefusal),
-        cause: Some(ClockErrorCause::RefusalDetail(expected_detail.clone())),
-    });
-    let actual_wrong_op =
-        wrong_op_outcome.expect_err("divergent Monotonic output form must refuse fail-closed");
-    assert_eq!(actual_wrong_op, expected_error_first);
-    assert_eq!(actual_wrong_op.refusal_detail(), Some(&expected_detail));
-    assert!(actual_wrong_op.member_source().is_none());
-
-    let expected_error_second = build_clock_error(ClockErrorConstructorParamsOverrides {
-        disposition: Some(ClockDisposition::ValueRefusal),
-        cause: Some(ClockErrorCause::RefusalDetail(expected_detail.clone())),
-    });
-    let actual_wrong_bounds =
-        wrong_bounds_outcome.expect_err("divergent FreshnessEvaluated bounds must refuse");
-    assert_eq!(actual_wrong_bounds, expected_error_second);
-    assert_eq!(actual_wrong_bounds.refusal_detail(), Some(&expected_detail));
-    assert!(actual_wrong_bounds.member_source().is_none());
-} // call_clock_refuses_divergent_emitted_output_form_on_timestamp_output_slot
+    for outcome in [wrong_op_outcome, wrong_bounds_outcome, wrong_wait_outcome] {
+        let expected_error = build_clock_error(ClockErrorConstructorParamsOverrides {
+            disposition: Some(ClockDisposition::ValueRefusal),
+            cause: Some(ClockErrorCause::RefusalDetail(expected_detail.clone())),
+        });
+        let actual_err = outcome.expect_err("divergent emitted output form must refuse");
+        assert_eq!(actual_err, expected_error);
+        assert_eq!(actual_err.refusal_detail(), Some(&expected_detail));
+        assert!(actual_err.member_source().is_none());
+    }
+} // read_and_wait_clock_refuse_divergent_emitted_output_form_on_timestamp_output_slot

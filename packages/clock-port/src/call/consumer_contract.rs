@@ -149,13 +149,13 @@ fn collect_remaining_malformed_requests_for_form(
     }
 }
 
-/// Executes the reusable four-slot `clock-port` consumer-contract runner across `accept_clock_forms`, `call_clock`, and direct `IClockPort::invoke`.
+/// Executes the reusable four-slot `clock-port` consumer-contract runner across `accept_clock_forms`, `read_clock`/`wait_clock_retry`, and direct `IClockPort::read`/`IClockPort::wait_retry`.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06@v2, XA-10@v2
-/// // Contract: run_clock_consumer_contract verifies accepted samples, unaccepted descriptors, authority widening, ResumeByKey, boundary extremes, and malformed ValueRefusal outcomes on a wired WallClockReadOnly member.
+/// // Covers: XA-06@v3, XA-10@v3
+/// // Contract: run_clock_consumer_contract verifies accepted samples, unaccepted descriptors, cross-method refusals, authority widening, ResumeByKey, boundary extremes, and malformed ValueRefusal outcomes on a wired WallClockReadOnly member.
 /// // Arrange: a cohesive WallClockReadOnly OsClock member wired via build_wired_clock_member, build_call_clock_deps, and build_clock_consumer_contract_deps alongside default consumer contract params and payload.
 /// // Act: invoke run_clock_consumer_contract(&deps, params, payload) and poll the returned ClockConsumerContractFuture with Waker::noop().
 /// // Assert: report verified_member equals ClockIdentifier::OsClock, and accepted_sample_count, refused_descriptor_count, boundary_case_count, and malformed_refusal_count are all strictly positive.
@@ -179,7 +179,8 @@ fn collect_remaining_malformed_requests_for_form(
 ///     ClockRefusalDetail, build_clock_error,
 /// };
 /// use clock_port::port::{
-///     ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload, IClockPort,
+///     ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload,
+///     ClockPortReturn, IClockPort,
 /// };
 ///
 /// struct WallOnlyConsumerPort {
@@ -187,11 +188,7 @@ fn collect_remaining_malformed_requests_for_form(
 /// }
 ///
 /// impl IClockPort for WallOnlyConsumerPort {
-///     fn invoke<'a>(
-///         &'a self,
-///         params: ClockPortParams,
-///         payload: ClockPortPayload,
-///     ) -> ClockCallFuture<'a> {
+///     fn read(&self, params: ClockPortParams, payload: ClockPortPayload) -> ClockPortReturn {
 ///         let refusal = || {
 ///             build_clock_error(ClockErrorConstructorParamsOverrides {
 ///                 disposition: Some(ClockDisposition::ValueRefusal),
@@ -203,35 +200,51 @@ fn collect_remaining_malformed_requests_for_form(
 ///             })
 ///         };
 ///         let requested = params.plan_params.requested_form;
-///         if !params
-///             .plan_params
-///             .required_authority_scope
-///             .permits_operation(requested.operation_kind())
+///         if !requested.is_read()
+///             || !params
+///                 .plan_params
+///                 .required_authority_scope
+///                 .permits_operation(requested.operation_kind())
 ///             || !self
 ///                 .declaration
 ///                 .granted_authority_scope()
 ///                 .permits_scope(params.plan_params.required_authority_scope)
 ///             || !self.declaration.accepts_request_form(requested)
 ///         {
-///             return Box::pin(ready(Err(refusal())));
+///             return Err(refusal());
 ///         }
 ///         let ClockInvocationEnvelope::Fresh(request) = payload.envelope else {
-///             return Box::pin(ready(Err(refusal())));
+///             return Err(refusal());
 ///         };
 ///         if !self.declaration.accepts_request_form(request.form()) || request.form() != requested
 ///         {
-///             return Box::pin(ready(Err(refusal())));
+///             return Err(refusal());
 ///         }
 ///         if let Err(decode_err) = request.decode_receipt(requested) {
-///             return Box::pin(ready(Err(build_clock_error(
-///                 ClockErrorConstructorParamsOverrides {
-///                     disposition: Some(ClockDisposition::ValueRefusal),
-///                     cause: Some(ClockErrorCause::from_member_error(decode_err)),
-///                 },
-///             ))));
+///             return Err(build_clock_error(ClockErrorConstructorParamsOverrides {
+///                 disposition: Some(ClockDisposition::ValueRefusal),
+///                 cause: Some(ClockErrorCause::from_member_error(decode_err)),
+///             }));
 ///         }
-///         Box::pin(ready(Ok(build_clock_timestamp_product(
+///         Ok(build_clock_timestamp_product(
 ///             ClockTimestampProductOverrides::default(),
+///         ))
+///     }
+///
+///     fn wait_retry<'a>(
+///         &'a self,
+///         _params: ClockPortParams,
+///         _payload: ClockPortPayload,
+///     ) -> ClockCallFuture<'a> {
+///         Box::pin(ready(Err(build_clock_error(
+///             ClockErrorConstructorParamsOverrides {
+///                 disposition: Some(ClockDisposition::ValueRefusal),
+///                 cause: Some(ClockErrorCause::RefusalDetail(
+///                     ClockRefusalDetail::ReceiptFormRefusal {
+///                         expected_slot: ClockProductSlot::RequestInput,
+///                     },
+///                 )),
+///             },
 ///         ))))
 ///     }
 /// }
@@ -471,6 +484,23 @@ pub fn run_clock_consumer_contract<'a>(
                 .await?
             {
                 return Err(ClockContractViolation::ResumeEnvelopeNotRejected);
+            }
+            increment_counter(&mut ctx.refused_descriptor_count)?;
+
+            let cross_method_req = build_clock_request_product(ClockRequestProductOverrides {
+                form: Some(accepted_form),
+                view: None,
+            });
+            if !ctx
+                .verify_cross_method_refusal_on_both(
+                    plan_params,
+                    ClockInvocationEnvelope::Fresh(cross_method_req),
+                )
+                .await?
+            {
+                return Err(ClockContractViolation::UnacceptedDescriptorPermitted {
+                    attempted_form: accepted_form,
+                });
             }
             increment_counter(&mut ctx.refused_descriptor_count)?;
 

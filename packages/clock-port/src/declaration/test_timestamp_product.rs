@@ -14,7 +14,7 @@ use super::mock::{
     build_retry_backoff_bounds,
 };
 
-/// Covers: XA-06, XA-10, BRANCH-TIMESTAMP-ENCODE-VALID, BRANCH-TIMESTAMP-PRODUCT-INSPECT-FORM, BRANCH-TIMESTAMP-PRODUCT-ENCODED-LENGTH, BRANCH-TIMESTAMP-DECODE-VALID
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-TIMESTAMP-ENCODE-VALID, BRANCH-TIMESTAMP-PRODUCT-INSPECT-FORM, BRANCH-TIMESTAMP-PRODUCT-ENCODED-LENGTH, BRANCH-TIMESTAMP-DECODE-VALID
 /// Contract: ClockTimestampProduct encodes all four timestamp variants into exact V1 frame byte lengths (12, 12, 55, 48) and round-trips through decode_receipt.
 /// Arrange: table of valid WallClock, Monotonic, FreshnessEvaluated (Unix and monotonic anchors), and RetryWindowCompleted EncodeClockTimestampParams rows built via build_encode_clock_timestamp_params paired with expected forms, views, and frame lengths.
 /// Act: encode each row via ClockTimestampProduct::encode, inspect form() and encoded_byte_length(), and decode under expected_form via decode_receipt.
@@ -132,7 +132,7 @@ fn clock_timestamp_product_encodes_exact_v1_frames_and_decodes_all_variants() {
     }
 } // clock_timestamp_product_encodes_exact_v1_frames_and_decodes_all_variants
 
-/// Covers: XA-06, XA-10, BRANCH-TIMESTAMP-ENCODE-OPERATION-MISMATCH, BRANCH-TIMESTAMP-ENCODE-WALL-OR-MONOTONIC-OUT-OF-BOUNDS, BRANCH-TIMESTAMP-ENCODE-FRESHNESS-INVALID, BRANCH-TIMESTAMP-ENCODE-RETRY-OUT-OF-BOUNDS-OR-OVERFLOW, BRANCH-TIMESTAMP-ENCODE-COMPLETION-REGRESSION
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-TIMESTAMP-ENCODE-OPERATION-MISMATCH, BRANCH-TIMESTAMP-ENCODE-WALL-OR-MONOTONIC-OUT-OF-BOUNDS, BRANCH-TIMESTAMP-ENCODE-FRESHNESS-INVALID, BRANCH-TIMESTAMP-ENCODE-RETRY-OUT-OF-BOUNDS-OR-OVERFLOW, BRANCH-TIMESTAMP-ENCODE-COMPLETION-REGRESSION
 /// Contract: ClockTimestampProduct::encode refuses mismatched form/view operations, out-of-bounds readings, inconsistent freshness verdicts, retry overflows, and completion regressions.
 /// Arrange: table of invalid EncodeClockTimestampParams rows built via build_encode_clock_timestamp_params paired with expected errors.
 /// Act: invoke ClockTimestampProduct::encode on each invalid parameter row.

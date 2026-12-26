@@ -42,7 +42,7 @@
 //!     - Implements both `IClockPort::read` (direct synchronous return, no future, no deadline) and `IClockPort::wait_retry` (deferred inside `Box::pin(async move { ... })` so dropping an unpolled `ClockCallFuture` causes ZERO state mutation, ZERO fault consumption, and ZERO clock advancement):
 //!       - `IClockPort::read` enforces receipt-before-decode checks (`ResumeByKey` refusal, `!params.plan_params.requested_form.is_read()` refusal, and `accept_clock_forms` from [`crate::acceptance`]) and `ClockRequestProduct::decode_receipt` before fault consumption or clock advancement, resolves latched `FaultLatch(fault)` ahead of FIFO `queued_faults.pop_front()`, and evaluates `WallClockSample`, `MonotonicSample`, and `FreshnessWindowCheck` at current readings (then stepping both clocks by `auto_step_millis`).
 //!       - `IClockPort::wait_retry` defers all receipt checks (`ResumeByKey` refusal, `params.plan_params.requested_form.is_read()` refusal, and `accept_clock_forms`), decoding, fault consumption, `invocation_count`, and clock advancement inside `Box::pin(async move { ... })`, executing `RetryBackoffWait` instantaneously when polled by advancing monotonic time by `computed_wait_millis` (plus `auto_step_millis`) and wall-clock time by `computed_wait_millis` when `couple_retry_wait_to_wall_clock` is `true` (or `0_u64` when `false`, plus `auto_step_millis`).
-//!       Rationale: coupling `XA-10` retry waits into wall-clock time when enabled lets interleaved retry loops and `XA-06` `τ_soft` / lease-expiry wall-clock checks observe elapsed calendar time without manual `advance_clock` calls or wall-clock sleeps, while `regress_wall_clock` steps only `current_wall_unix_millis` backward so monotonic ticks remain strictly non-decreasing.
+//!         Rationale: coupling `XA-10` retry waits into wall-clock time when enabled lets interleaved retry loops and `XA-06` `τ_soft` / lease-expiry wall-clock checks observe elapsed calendar time without manual `advance_clock` calls or wall-clock sleeps, while `regress_wall_clock` steps only `current_wall_unix_millis` backward so monotonic ticks remain strictly non-decreasing.
 //! - Reusable four-slot `IClockPort` port-contract test runner (`run_clock_port_contract`, returning typed `Result` outcomes inside a named sendable future with zero `panic!`, `unwrap`, or `expect`):
 //!   - Named return, sendable future, and function-pointer aliases: `ClockPortContractReturn` (`Result<ClockPortContractReport, ClockPortContractViolation>`), `ClockPortContractFuture<'a>` (`std::pin::Pin<Box<dyn std::future::Future<Output = ClockPortContractReturn> + Send + 'a>>`), and `RunClockPortContractFn` (`for<'a> fn(&'a ClockPortContractDeps, ClockPortContractParams, ClockPortContractPayload) -> ClockPortContractFuture<'a>`).
 //!   - Uniquely owned thread-safe port-contract error `ClockPortContractViolation` (`Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, omitting `Clone`, `Copy`, and `Hash` because `ClockError` from [`crate::error`] omits `Clone` and `Hash` and `IdempotencyPrimitiveError` and `ClockDeclarationError` omit `Hash`, with zero `Arc` or `Rc`), declaring closed variants sharing zero leading prefix word and zero trailing suffix word:
@@ -82,8 +82,6 @@
 //! Requirements:
 //! - `XA-06@v3`
 //! - `XA-10@v3`
-//!
-//! Coupled: clock-port/{declaration,error,port,acceptance,call,port_substitute}
 //!
 //! Branches (`ClockSubstituteFault::name`):
 //! - `BRANCH-SUBSTITUTE-FAULT-SPELLING@v2`: Condition: `self` is any closed `ClockSubstituteFault` variant (`SourceUnavailable`, `DeadlineElapsed`, or `ReadingCorrupted`). Decision: exhaustive `match` maps each variant to `"source_unavailable"`, `"deadline_elapsed"`, or `"reading_corrupted"`. Dependency: none. Outcome: returns the variant's canonical `&'static str` spelling.
@@ -365,11 +363,10 @@ const fn checked_clock_add(base_millis: u64, delta_millis: u64) -> SubstituteMil
 }
 
 impl ClockSubstituteFault {
-    /// Complete ordered array of all four closed [`ClockSubstituteFault`] variants.
-    pub const ALL: [Self; 4] = [
+    /// Complete ordered array of all three closed [`ClockSubstituteFault`] variants.
+    pub const ALL: [Self; 3] = [
         Self::SourceUnavailable,
         Self::DeadlineElapsed,
-        Self::WaitCancelled,
         Self::ReadingCorrupted,
     ];
 
@@ -379,7 +376,6 @@ impl ClockSubstituteFault {
         match self {
             Self::SourceUnavailable => "source_unavailable",
             Self::DeadlineElapsed => "deadline_elapsed",
-            Self::WaitCancelled => "wait_cancelled",
             Self::ReadingCorrupted => "reading_corrupted",
         }
     }
@@ -388,21 +384,18 @@ impl ClockSubstituteFault {
     #[must_use]
     pub const fn disposition(self) -> ClockDisposition {
         match self {
-            Self::SourceUnavailable | Self::DeadlineElapsed | Self::WaitCancelled => {
-                ClockDisposition::PreEffectFailure
-            }
+            Self::SourceUnavailable | Self::DeadlineElapsed => ClockDisposition::PreEffectFailure,
             Self::ReadingCorrupted => ClockDisposition::ValueRefusal,
         }
     }
 }
 
 impl ClockSubstituteServiceState {
-    /// Complete ordered array of all five closed [`ClockSubstituteServiceState`] values.
-    pub const ALL: [Self; 5] = [
+    /// Complete ordered array of all four closed [`ClockSubstituteServiceState`] values.
+    pub const ALL: [Self; 4] = [
         Self::Operational,
         Self::FaultLatch(ClockSubstituteFault::SourceUnavailable),
         Self::FaultLatch(ClockSubstituteFault::DeadlineElapsed),
-        Self::FaultLatch(ClockSubstituteFault::WaitCancelled),
         Self::FaultLatch(ClockSubstituteFault::ReadingCorrupted),
     ];
 

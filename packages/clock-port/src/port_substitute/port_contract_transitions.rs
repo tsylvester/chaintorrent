@@ -316,15 +316,16 @@ impl PortContractContext<'_> {
                 requested_form: accepted_form,
             };
             let key = self.next_key()?;
-            let outcome = fault_port
-                .invoke(
-                    ClockPortParams { plan_params },
-                    ClockPortPayload {
-                        idempotency_key: key,
-                        envelope: ClockInvocationEnvelope::Fresh(valid_request),
-                    },
-                )
-                .await;
+            let port_params = ClockPortParams { plan_params };
+            let port_payload = ClockPortPayload {
+                idempotency_key: key,
+                envelope: ClockInvocationEnvelope::Fresh(valid_request),
+            };
+            let outcome = if accepted_form.is_read() {
+                fault_port.read(port_params, port_payload)
+            } else {
+                fault_port.wait_retry(port_params, port_payload).await
+            };
             match outcome {
                 Ok(_) => {
                     return Err(ClockPortContractViolation::OuterEdgeFaultMisclassified {

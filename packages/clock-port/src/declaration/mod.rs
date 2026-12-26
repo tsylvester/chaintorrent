@@ -42,8 +42,6 @@
 //! - `XA-06@v3`
 //! - `XA-10@v3`
 //!
-//! Coupled: clock-port/{declaration,error,port,acceptance,call,port_substitute}
-//!
 //! Branches (`ClockIdentifier::name`):
 //! - `BRANCH-CLOCK-ID-SPELLING`: Condition: `self` is any closed `ClockIdentifier` variant (`OsClock`). Decision: exhaustive `match` maps `OsClock` to `"os_clock"`. Dependency: none. Outcome: returns `"os_clock"`.
 //!
@@ -393,6 +391,15 @@ impl ClockOperationKind {
             0_u8 | 5_u8..=u8::MAX => {
                 Err(ClockDeclarationError::UnknownClockOperationKindTag { tag })
             }
+        }
+    }
+
+    /// Reports whether this operation is a direct synchronous no-deadline time read (`true`) rather than a deadlined retry wait (`false`).
+    #[must_use]
+    pub const fn is_read(self) -> bool {
+        match self {
+            Self::WallClockSample | Self::MonotonicSample | Self::FreshnessWindowCheck => true,
+            Self::RetryBackoffWait => false,
         }
     }
 }

@@ -73,7 +73,7 @@ fn raw_scalar_timestamp_bytes(op_tag: u8, millis: u64) -> Vec<u8> {
     bytes
 }
 
-/// Covers: XA-06, XA-10, BRANCH-TIMESTAMP-DECODE-FORM-MISMATCH, BRANCH-TIMESTAMP-DECODE-EXCEEDS-MAX-LENGTH, BRANCH-TIMESTAMP-DECODE-TRUNCATED-HEADER, BRANCH-TIMESTAMP-DECODE-INVALID-MAGIC, BRANCH-TIMESTAMP-DECODE-UNSUPPORTED-VERSION, BRANCH-TIMESTAMP-DECODE-OPERATION-TAG-OR-LENGTH-INVALID, BRANCH-TIMESTAMP-DECODE-CANONICAL-BOUNDS-INVALID, BRANCH-TIMESTAMP-DECODE-SEMANTIC-PAYLOAD-INVALID
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-TIMESTAMP-DECODE-FORM-MISMATCH, BRANCH-TIMESTAMP-DECODE-EXCEEDS-MAX-LENGTH, BRANCH-TIMESTAMP-DECODE-TRUNCATED-HEADER, BRANCH-TIMESTAMP-DECODE-INVALID-MAGIC, BRANCH-TIMESTAMP-DECODE-UNSUPPORTED-VERSION, BRANCH-TIMESTAMP-DECODE-OPERATION-TAG-OR-LENGTH-INVALID, BRANCH-TIMESTAMP-DECODE-CANONICAL-BOUNDS-INVALID, BRANCH-TIMESTAMP-DECODE-SEMANTIC-PAYLOAD-INVALID
 /// Contract: ClockTimestampProduct::decode_receipt refuses mismatched descriptors, oversized/truncated frames, bad magic/version/op/length, non-canonical bounds/verdicts, and invalid semantic payloads.
 /// Arrange: table of corrupted ClockTimestampProduct instances wrapped via wrap_raw_clock_timestamp_encoding_for_test paired with accepted forms and expected errors.
 /// Act: invoke decode_receipt(accepted_form) on each corrupted product row.

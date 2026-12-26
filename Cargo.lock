@@ -1056,8 +1056,6 @@ version = "0.1.0"
 dependencies = [
  "boundary-wrappers",
  "proptest",
- "telemetry-capture",
- "tracing",
 ]
 
 [[package]]

@@ -51,7 +51,7 @@ pub const MAX_DECLARED_CLOCK_FORMS: usize = 16_usize;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BRANCH-CLOCK-ID-SPELLING, BRANCH-CLOCK-ID-FROM-NAME-VALID
+/// // Covers: XA-06@v3, BRANCH-CLOCK-ID-SPELLING, BRANCH-CLOCK-ID-FROM-NAME-VALID
 /// // Contract: ClockIdentifier::name renders "os_clock" and ClockIdentifier::from_name round-trips it.
 /// // Arrange: ClockIdentifier::OsClock.
 /// // Act: render canonical spelling via name() and parse via ClockIdentifier::from_name.
@@ -94,7 +94,7 @@ pub enum ClockOperationKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-AUTHORITY-PERMITS-OPERATION-TRUE, BRANCH-AUTHORITY-PERMITS-OPERATION-FALSE, BRANCH-AUTHORITY-PERMITS-SCOPE-TRUE, BRANCH-AUTHORITY-PERMITS-SCOPE-FALSE
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-AUTHORITY-PERMITS-OPERATION-TRUE, BRANCH-AUTHORITY-PERMITS-OPERATION-FALSE, BRANCH-AUTHORITY-PERMITS-SCOPE-TRUE, BRANCH-AUTHORITY-PERMITS-SCOPE-FALSE
 /// // Contract: ClockAuthorityScope enforces least-authority operation grants and partial-order scope containment.
 /// // Arrange: WallAndMonotonicReadOnly granted scope, WallClockReadOnly narrower scope, and MonotonicReadAndWait sleep-bearing scope.
 /// // Act: inspect operation permissions and scope containment predicates on the granted scope.
@@ -164,7 +164,7 @@ pub struct FreshnessWindowBoundsParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BRANCH-FRESHNESS-BOUNDS-VALID, BRANCH-FRESHNESS-EFFECTIVE-CAPPED, BRANCH-EVALUATE-FRESHNESS-WITHIN-WINDOW, BRANCH-EVALUATE-FRESHNESS-STALE, BRANCH-EXPIRY-DEADLINE-VALID
+/// // Covers: XA-06@v3, BRANCH-FRESHNESS-BOUNDS-VALID, BRANCH-FRESHNESS-EFFECTIVE-CAPPED, BRANCH-EVALUATE-FRESHNESS-WITHIN-WINDOW, BRANCH-EVALUATE-FRESHNESS-STALE, BRANCH-EXPIRY-DEADLINE-VALID
 /// // Contract: FreshnessWindowBounds applies a stricter local policy cap to freshness classification and checked deadline calculation.
 /// // Arrange: declared 60_000 ms window with stricter 15_000 ms local cap, evaluated at +15_000 ms and +15_001 ms from anchor 1_700_000_000_000.
 /// // Act: compute effective window, classify both evaluated readings, and compute the expiry deadline.
@@ -255,7 +255,7 @@ pub struct RetryBackoffBoundsParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-10, BRANCH-RETRY-BOUNDS-VALID, BRANCH-COMPUTE-BACKOFF-UNCAPPED, BRANCH-COMPUTE-BACKOFF-CLAMPED-TO-CEILING
+/// // Covers: XA-10@v3, BRANCH-RETRY-BOUNDS-VALID, BRANCH-COMPUTE-BACKOFF-UNCAPPED, BRANCH-COMPUTE-BACKOFF-CLAMPED-TO-CEILING
 /// // Contract: RetryBackoffBounds computes exact exponential delay plus jitter below ceiling and clamps oversized waits to max_ceiling_millis.
 /// // Arrange: base_delay_millis = 250, max_ceiling_millis = 2_000, max_attempts = 10.
 /// // Act: compute backoff for attempt 2 with 75 ms jitter (250 * 4 + 75 = 1_075) and attempt 5 with 500 ms jitter (clamped to 2_000).
@@ -356,7 +356,7 @@ pub struct ClockDeclarationConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BRANCH-DECLARATION-VALID@v2, BRANCH-DECLARATION-ACCEPTS-FORM-TRUE, BRANCH-DECLARATION-ACCEPTS-FORM-FALSE, BRANCH-DECLARATION-NO-IRREVERSIBLE-EFFECT, BRANCH-DECLARATION-NO-INNER-SELECTIONS, BRANCH-DECLARATION-INSPECT-POST-ADMISSION-FAILURE
+/// // Covers: XA-06@v3, BRANCH-DECLARATION-VALID@v2, BRANCH-DECLARATION-ACCEPTS-FORM-TRUE, BRANCH-DECLARATION-ACCEPTS-FORM-FALSE, BRANCH-DECLARATION-NO-IRREVERSIBLE-EFFECT, BRANCH-DECLARATION-NO-INNER-SELECTIONS, BRANCH-DECLARATION-INSPECT-POST-ADMISSION-FAILURE
 /// // Contract: ClockDeclaration admits an ordered BTreeSet of forms within granted_authority_scope and reports non-irreversible leaf semantics.
 /// // Arrange: OsClock declaration under WallAndMonotonicReadOnly accepting WallClockSample and MonotonicSample.
 /// // Act: construct ClockDeclaration and query accepts_request_form and lifecycle flags.
@@ -444,7 +444,7 @@ pub struct EncodeClockRequestParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-10, BRANCH-REQUEST-ENCODE-VALID, BRANCH-REQUEST-PRODUCT-INSPECT-FORM, BRANCH-REQUEST-PRODUCT-ENCODED-LENGTH, BRANCH-REQUEST-DECODE-VALID
+/// // Covers: XA-10@v3, BRANCH-REQUEST-ENCODE-VALID, BRANCH-REQUEST-PRODUCT-INSPECT-FORM, BRANCH-REQUEST-PRODUCT-ENCODED-LENGTH, BRANCH-REQUEST-DECODE-VALID
 /// // Contract: ClockRequestProduct encodes a conforming RetryBackoffWait view into a 44-byte V1 frame and decodes back to the exact ClockRequestView.
 /// // Arrange: RetryBackoffBounds (base 100 ms, ceiling 5_000 ms, 6 attempts) and attempt 1 with 25 ms jitter (computed wait 225 ms).
 /// // Act: encode ClockRequestProduct, read form() and encoded_byte_length(), and decode via decode_receipt.
@@ -534,7 +534,7 @@ pub struct EncodeClockTimestampParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BRANCH-TIMESTAMP-ENCODE-VALID, BRANCH-TIMESTAMP-PRODUCT-INSPECT-FORM, BRANCH-TIMESTAMP-PRODUCT-ENCODED-LENGTH, BRANCH-TIMESTAMP-DECODE-VALID
+/// // Covers: XA-06@v3, BRANCH-TIMESTAMP-ENCODE-VALID, BRANCH-TIMESTAMP-PRODUCT-INSPECT-FORM, BRANCH-TIMESTAMP-PRODUCT-ENCODED-LENGTH, BRANCH-TIMESTAMP-DECODE-VALID
 /// // Contract: ClockTimestampProduct encodes a conforming WallClock view into a 12-byte V1 frame and decodes back to the exact ClockTimestampView.
 /// // Arrange: ClockTimestampForm::WallClock and unix_millis = 1_700_000_000_123.
 /// // Act: encode ClockTimestampProduct, inspect form() and encoded_byte_length(), and decode via decode_receipt.

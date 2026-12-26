@@ -35,7 +35,7 @@ use super::mock::{
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-06@v2, XA-10@v2
+/// Covers: XA-06@v3, XA-10@v3
 /// Contract: ClockContractViolation is Send + Sync + 'static, renders secret-free canonical .name() spellings in Display without PascalCase Debug tokens across all 11 closed variants, and exposes underlying refusal, error, decode_error, or key_error through Error::source where present.
 /// Arrange: all 11 closed ClockContractViolation variants covering OsClock, ClockCompositionRefusal, ClockError, ClockDeclarationError, FreshnessWindowBounds, RetryBackoffBounds, ClockAuthorityScope, ClockDisposition, and IdempotencyPrimitiveError.
 /// Act: format each variant via Display (to_string()) and inspect Error::source(&violation).
@@ -227,7 +227,7 @@ fn clock_contract_violation_renders_canonical_display_and_exposes_typed_error_so
     );
 } // clock_contract_violation_renders_canonical_display_and_exposes_typed_error_sources
 
-/// Covers: XA-06@v2, XA-10@v2
+/// Covers: XA-06@v3, XA-10@v3
 /// Contract: producer and consumer contract builders supply documented defaults anchored to DEFAULT_CLOCK_CONTRACT_SAMPLES_PER_FORM (16) and DEFAULT_CLOCK_CONTRACT_SEED and independently honor field overrides.
 /// Arrange: default and overridden ClockProducerContract*Overrides and ClockConsumerContract*Overrides fixtures.
 /// Act: invoke build_clock_producer_contract_params, build_clock_producer_contract_payload, build_clock_producer_contract_report, build_clock_consumer_contract_params, build_clock_consumer_contract_payload, and build_clock_consumer_contract_report.

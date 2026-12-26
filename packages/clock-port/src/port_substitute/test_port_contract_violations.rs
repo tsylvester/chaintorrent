@@ -33,7 +33,7 @@ use super::run_clock_port_contract;
 use super::test::poll_ready;
 use super::test_port_contract::{DefectiveContractProbePort, DefectivePortMode};
 
-/// Covers: XA-06, BRANCH-PORT-CONTRACT-POSITIVE-INVOCATION-FAILED, BRANCH-PORT-CONTRACT-RECEIPT-DECODE-FAILED
+/// Covers: XA-06@v3, BRANCH-PORT-CONTRACT-POSITIVE-INVOCATION-FAILED@v2, BRANCH-PORT-CONTRACT-RECEIPT-DECODE-FAILED
 /// Contract: run_clock_port_contract surfaces Err(PositiveInvocationFailed) when a valid sample errors and Err(ClockDeclaration) when an emitted timestamp product fails decode_receipt.
 /// Arrange: (1) target ClockPortSubstitute latched in SourceUnavailable under WallClockSample and (2) DefectiveContractProbePort emitting a 2-byte truncated timestamp frame under WallClockSample.
 /// Act: invoke run_clock_port_contract on both setups.
@@ -142,7 +142,7 @@ fn run_clock_port_contract_detects_positive_invocation_error_and_corrupt_emitted
     );
 } // run_clock_port_contract_detects_positive_invocation_error_and_corrupt_emitted_receipt
 
-/// Covers: XA-06, BRANCH-PORT-CONTRACT-RECEIPT-REFUSAL-VIOLATED, BRANCH-PORT-CONTRACT-MALFORMED-INPUT-MISCLASSIFIED
+/// Covers: XA-06@v3, BRANCH-PORT-CONTRACT-RECEIPT-REFUSAL-VIOLATED@v2, BRANCH-PORT-CONTRACT-MALFORMED-INPUT-MISCLASSIFIED@v2
 /// Contract: run_clock_port_contract rejects ports bypassing receipt-before-decode refusals with ReceiptRefusalViolated and ports accepting or misclassifying corrupt frames with MalformedInputMisclassified.
 /// Arrange: WallClockReadOnly WallClockSample setups using DefectivePortMode::BypassReceiptRefusal, AcceptMalformedRequest, and MisclassifyMalformedAsPreEffect.
 /// Act: invoke run_clock_port_contract on all three defective setups.
@@ -258,7 +258,7 @@ fn run_clock_port_contract_detects_receipt_refusal_and_malformed_input_violation
     );
 } // run_clock_port_contract_detects_receipt_refusal_and_malformed_input_violations
 
-/// Covers: XA-06, XA-10, BRANCH-PORT-CONTRACT-MONOTONIC-REGRESSION, BRANCH-PORT-CONTRACT-FRESHNESS-TRANSITION-VIOLATED, BRANCH-PORT-CONTRACT-RETRY-WAIT-VIOLATED, BRANCH-PORT-CONTRACT-OUTER-EDGE-FAULT-MISCLASSIFIED
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-PORT-CONTRACT-MONOTONIC-REGRESSION@v2, BRANCH-PORT-CONTRACT-FRESHNESS-TRANSITION-VIOLATED@v2, BRANCH-PORT-CONTRACT-RETRY-WAIT-VIOLATED@v2, BRANCH-PORT-CONTRACT-OUTER-EDGE-FAULT-MISCLASSIFIED@v3
 /// Contract: run_clock_port_contract rejects monotonic tick regressions, forged freshness anchors/verdicts, under-waited XA-10 retry durations, and misclassified or operational pre_effect_fault_port handles.
 /// Arrange: four defective setups exercising RegressMonotonicOnSecondRead, IgnoreFreshnessAnchor, UnderWaitOnNonFloorRetry, and an operational plus ValueRefusal pre_effect_fault_port.
 /// Act: invoke run_clock_port_contract across all five setups.

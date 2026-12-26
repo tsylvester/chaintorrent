@@ -224,6 +224,12 @@ impl ClockRequestForm {
         }
     }
 
+    /// Reports whether this input form is a direct synchronous no-deadline time read (`true`) rather than a deadlined retry wait (`false`).
+    #[must_use]
+    pub const fn is_read(self) -> bool {
+        self.operation_kind().is_read()
+    }
+
     /// Computes the deterministic output [`ClockTimestampForm`] on `clock_timestamp` inheriting bounds from `self`.
     #[must_use]
     pub const fn expected_output_form(self) -> ClockTimestampForm {

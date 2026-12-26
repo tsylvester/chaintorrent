@@ -42,7 +42,7 @@ pub struct ClockPortPayloadOverrides {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10
+/// // Covers: XA-06@v3, XA-10@v3
 /// // Contract: build_clock_port_params and build_clock_port_payload supply a matching default WallClockSample Fresh invocation pair and honor explicit RetryBackoffWait overrides.
 /// // Arrange: default ClockPortParamsOverrides and ClockPortPayloadOverrides alongside RetryBackoffWait overrides (base 300 ms, ceiling 4_000 ms, 4 attempts).
 /// // Act: construct default and overridden (ClockPortParams, ClockPortPayload) pairs and decode their Fresh request products.

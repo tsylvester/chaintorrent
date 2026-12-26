@@ -25,7 +25,8 @@ use crate::error::{
     build_clock_error,
 };
 use crate::port::{
-    ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload, IClockPort,
+    ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload, ClockPortReturn,
+    IClockPort,
 };
 
 use super::interface::{
@@ -71,12 +72,13 @@ impl DefectiveContractProbePort {
     }
 }
 
-impl IClockPort for DefectiveContractProbePort {
-    fn invoke<'a>(
-        &'a self,
+impl DefectiveContractProbePort {
+    fn execute_defective(
+        &self,
         params: ClockPortParams,
         payload: ClockPortPayload,
-    ) -> ClockCallFuture<'a> {
+        is_read_method: bool,
+    ) -> ClockPortReturn {
         let requested_form = params.plan_params.requested_form;
         let stale_freshness_bounds = if let ClockRequestForm::FreshnessWindowCheck(bounds) =
             requested_form
@@ -104,24 +106,28 @@ impl IClockPort for DefectiveContractProbePort {
         } else {
             None
         };
-        let outcome = poll_ready(self.delegate.invoke(params, payload));
+        let outcome = if is_read_method {
+            self.delegate.read(params, payload)
+        } else {
+            poll_ready(self.delegate.wait_retry(params, payload))
+        };
         match self.mode {
             DefectivePortMode::EmitTruncatedReceipt => match outcome {
-                Ok(_) => Box::pin(ready(Ok(wrap_raw_clock_timestamp_encoding_for_test(
+                Ok(_) => Ok(wrap_raw_clock_timestamp_encoding_for_test(
                     requested_form.expected_output_form(),
                     vec![0x43_u8, 0x54_u8],
-                )))),
-                Err(err) => Box::pin(ready(Err(err))),
+                )),
+                Err(err) => Err(err),
             },
             DefectivePortMode::BypassReceiptRefusal => match outcome {
-                Err(ref err) if err.refusal_detail().is_some() => Box::pin(ready(Ok(
+                Err(ref err) if err.refusal_detail().is_some() => Ok(
                     build_clock_timestamp_product(ClockTimestampProductOverrides {
                         form: Some(requested_form.expected_output_form()),
                         view: None,
                     }),
-                ))),
-                Ok(product) => Box::pin(ready(Ok(product))),
-                Err(err) => Box::pin(ready(Err(err))),
+                ),
+                Ok(product) => Ok(product),
+                Err(err) => Err(err),
             },
             DefectivePortMode::AcceptMalformedRequest => match outcome {
                 Err(ref err)
@@ -130,15 +136,15 @@ impl IClockPort for DefectiveContractProbePort {
                         Some(ClockSubstituteError::MalformedRequestReceipt { .. })
                     ) =>
                 {
-                    Box::pin(ready(Ok(build_clock_timestamp_product(
+                    Ok(build_clock_timestamp_product(
                         ClockTimestampProductOverrides {
                             form: Some(requested_form.expected_output_form()),
                             view: None,
                         },
-                    ))))
+                    ))
                 }
-                Ok(product) => Box::pin(ready(Ok(product))),
-                Err(err) => Box::pin(ready(Err(err))),
+                Ok(product) => Ok(product),
+                Err(err) => Err(err),
             },
             DefectivePortMode::MisclassifyMalformedAsPreEffect => match outcome {
                 Err(ref err)
@@ -147,17 +153,15 @@ impl IClockPort for DefectiveContractProbePort {
                         Some(ClockSubstituteError::MalformedRequestReceipt { .. })
                     ) =>
                 {
-                    Box::pin(ready(Err(build_clock_error(
-                        ClockErrorConstructorParamsOverrides {
-                            disposition: Some(ClockDisposition::PreEffectFailure),
-                            cause: Some(ClockErrorCause::from_member_error(
-                                ClockSubstituteError::ZeroInitialWallClock,
-                            )),
-                        },
-                    ))))
+                    Err(build_clock_error(ClockErrorConstructorParamsOverrides {
+                        disposition: Some(ClockDisposition::PreEffectFailure),
+                        cause: Some(ClockErrorCause::from_member_error(
+                            ClockSubstituteError::ZeroInitialWallClock,
+                        )),
+                    }))
                 }
-                Ok(product) => Box::pin(ready(Ok(product))),
-                Err(err) => Box::pin(ready(Err(err))),
+                Ok(product) => Ok(product),
+                Err(err) => Err(err),
             },
             DefectivePortMode::RegressMonotonicOnSecondRead => match outcome {
                 Ok(product) => {
@@ -167,7 +171,7 @@ impl IClockPort for DefectiveContractProbePort {
                             .lock()
                             .unwrap_or_else(std::sync::PoisonError::into_inner);
                         *seen = true;
-                        return Box::pin(ready(Ok(product)));
+                        return Ok(product);
                     }
                     if requested_form == ClockRequestForm::MonotonicSample {
                         let is_after_retry = *self
@@ -188,24 +192,24 @@ impl IClockPort for DefectiveContractProbePort {
                             } else {
                                 9_999_u64
                             };
-                            return Box::pin(ready(Ok(build_clock_timestamp_product(
+                            return Ok(build_clock_timestamp_product(
                                 ClockTimestampProductOverrides {
                                     form: Some(ClockTimestampForm::Monotonic),
                                     view: Some(ClockTimestampView::Monotonic {
                                         monotonic_millis: reading,
                                     }),
                                 },
-                            ))));
+                            ));
                         }
                     }
-                    Box::pin(ready(Ok(product)))
+                    Ok(product)
                 }
-                Err(err) => Box::pin(ready(Err(err))),
+                Err(err) => Err(err),
             },
             DefectivePortMode::IgnoreFreshnessAnchor => match (outcome, stale_freshness_bounds) {
                 (Ok(_), Some(bounds)) => {
                     let forged_anchor = DEFAULT_SUBSTITUTE_INITIAL_WALL_UNIX_MILLIS;
-                    Box::pin(ready(Ok(build_clock_timestamp_product(
+                    Ok(build_clock_timestamp_product(
                         ClockTimestampProductOverrides {
                             form: Some(ClockTimestampForm::FreshnessEvaluated(bounds)),
                             view: Some(ClockTimestampView::FreshnessEvaluated {
@@ -221,16 +225,16 @@ impl IClockPort for DefectiveContractProbePort {
                                 ),
                             }),
                         },
-                    ))))
+                    ))
                 }
-                (Ok(product), None) => Box::pin(ready(Ok(product))),
-                (Err(err), Some(_) | None) => Box::pin(ready(Err(err))),
+                (Ok(product), None) => Ok(product),
+                (Err(err), Some(_) | None) => Err(err),
             },
             DefectivePortMode::UnderWaitOnNonFloorRetry => {
                 match (outcome, non_floor_retry_bounds) {
                     (Ok(_), Some(bounds)) => {
                         let floor = bounds.base_delay_millis();
-                        Box::pin(ready(Ok(build_clock_timestamp_product(
+                        Ok(build_clock_timestamp_product(
                             ClockTimestampProductOverrides {
                                 form: Some(ClockTimestampForm::RetryWindowCompleted(bounds)),
                                 view: Some(ClockTimestampView::RetryWindowCompleted {
@@ -239,17 +243,31 @@ impl IClockPort for DefectiveContractProbePort {
                                     waited_millis: floor,
                                 }),
                             },
-                        ))))
+                        ))
                     }
-                    (Ok(product), None) => Box::pin(ready(Ok(product))),
-                    (Err(err), Some(_) | None) => Box::pin(ready(Err(err))),
+                    (Ok(product), None) => Ok(product),
+                    (Err(err), Some(_) | None) => Err(err),
                 }
             }
         }
     }
 }
 
-/// Covers: XA-06, XA-10, BRANCH-PORT-CONTRACT-DEPS-DEBUG, BRANCH-PORT-CONTRACT-VIOLATION-DISPLAY, BRANCH-PORT-CONTRACT-VIOLATION-SOURCE-UNDERLYING, BRANCH-PORT-CONTRACT-VIOLATION-SOURCE-NONE
+impl IClockPort for DefectiveContractProbePort {
+    fn read(&self, params: ClockPortParams, payload: ClockPortPayload) -> ClockPortReturn {
+        self.execute_defective(params, payload, true)
+    }
+
+    fn wait_retry<'a>(
+        &'a self,
+        params: ClockPortParams,
+        payload: ClockPortPayload,
+    ) -> ClockCallFuture<'a> {
+        Box::pin(ready(self.execute_defective(params, payload, false)))
+    }
+}
+
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-PORT-CONTRACT-DEPS-DEBUG, BRANCH-PORT-CONTRACT-VIOLATION-DISPLAY, BRANCH-PORT-CONTRACT-VIOLATION-SOURCE-UNDERLYING, BRANCH-PORT-CONTRACT-VIOLATION-SOURCE-NONE
 /// Contract: ClockPortContractDeps formats secret-free Debug output eliding the opaque fault-port handle, mock_run_clock_port_contract satisfies RunClockPortContractFn, and ClockPortContractViolation renders canonical .name() spellings via Display and exposes Error::source() on underlying-error variants only.
 /// Arrange: ClockPortContractDeps with Some and None fault ports, mock_run_clock_port_contract bound to RunClockPortContractFn, and all eleven closed ClockPortContractViolation variants.
 /// Act: format both ClockPortContractDeps instances via Debug, invoke mock_run_clock_port_contract, and inspect Display and Error::source() across all eleven violation variants.
@@ -365,7 +383,7 @@ fn port_contract_deps_debug_and_violation_display_and_sources_are_secret_free() 
     assert!(!local_texts[5].contains("StalePastWindow"));
 } // port_contract_deps_debug_and_violation_display_and_sources_are_secret_free
 
-/// Covers: XA-06, XA-10, BRANCH-PORT-CONTRACT-VERIFIED
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-PORT-CONTRACT-VERIFIED@v2
 /// Contract: run_clock_port_contract satisfies RunClockPortContractFn and verifies ClockPortSubstitute deterministically across four-form Mandatory mode, OmittedForLiveService mode without a fault port, and narrower least-authority declarations.
 /// Arrange: (1) default four-form Mandatory setup, (2) four-form OmittedForLiveService setup with pre_effect_fault_port None, and (3) WallAndMonotonicReadOnly three-form setup so authority-widening refusal probes also execute.
 /// Act: run run_clock_port_contract twice on setup 1 for determinism and once on setups 2 and 3.
@@ -442,7 +460,7 @@ fn run_clock_port_contract_verifies_substitute_across_mandatory_live_and_narrow_
     assert!(narrow_report.refusal_check_count > 0_usize);
 } // run_clock_port_contract_verifies_substitute_across_mandatory_live_and_narrow_profiles
 
-/// Covers: XA-06, BRANCH-PORT-CONTRACT-UNWIRED-TARGET, BRANCH-PORT-CONTRACT-MISSING-FAULT-PROBE, BRANCH-PORT-CONTRACT-KEY-DERIVATION-FAILED
+/// Covers: XA-06@v3, BRANCH-PORT-CONTRACT-UNWIRED-TARGET, BRANCH-PORT-CONTRACT-MISSING-FAULT-PROBE, BRANCH-PORT-CONTRACT-KEY-DERIVATION-FAILED
 /// Contract: run_clock_port_contract refuses unwired target identifiers, missing fault probes under Mandatory mode, and sample_key_issued_at_unix_millis preceding base_idempotency_key.issued_at_unix_millis().
 /// Arrange: (1) empty CallClockDeps, (2) Mandatory params with pre_effect_fault_port None, and (3) payload whose sample_key_issued_at_unix_millis is 1 ms below base_idempotency_key.issued_at_unix_millis().
 /// Act: invoke run_clock_port_contract on each setup.

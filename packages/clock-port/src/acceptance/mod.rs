@@ -31,8 +31,6 @@
 //! - `XA-06@v3`
 //! - `XA-10@v3`
 //!
-//! Coupled: clock-port/{declaration,error,port,acceptance,call,port_substitute}
-//!
 //! Branches (`accept_clock_forms`):
 //! - `BRANCH-ACCEPT-CLOCK-STAGE-SCOPE-DENIES-OPERATION`: Condition: `!params.plan_params.required_authority_scope.permits_operation(params.plan_params.requested_form.operation_kind())`. Decision: refuses internally inconsistent stage plan parameters whose `requested_form` demands a clock operation denied by `required_authority_scope`. Dependency: `ClockRequestForm::operation_kind` and `ClockAuthorityScope::permits_operation`. Outcome: returns `Err(ClockCompositionRefusal::StageScopeDeniesOperation { required_scope: params.plan_params.required_authority_scope, requested_operation: params.plan_params.requested_form.operation_kind(), requested_form: params.plan_params.requested_form })`.
 //! - `BRANCH-ACCEPT-CLOCK-INSUFFICIENT-GRANTED-AUTHORITY`: Condition: `params.plan_params.required_authority_scope.permits_operation(params.plan_params.requested_form.operation_kind())` holds and `!params.declaration.granted_authority_scope().permits_scope(params.plan_params.required_authority_scope)`. Decision: refuses least-authority handle widening when the stage plan requires authority exceeding `params.declaration.granted_authority_scope()`. Dependency: `ClockRequestForm::operation_kind`, `ClockAuthorityScope::permits_operation`, `ClockDeclaration::granted_authority_scope`, `ClockAuthorityScope::permits_scope`, and `ClockDeclaration::identifier`. Outcome: returns `Err(ClockCompositionRefusal::InsufficientGrantedAuthority { member: params.declaration.identifier(), granted_scope: params.declaration.granted_authority_scope(), required_scope: params.plan_params.required_authority_scope })`.
@@ -95,7 +93,7 @@ pub use self::mock::{
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-10, BRANCH-ACCEPT-CLOCK-RETRY-BACKOFF-WAIT, BRANCH-ACCEPT-CLOCK-INPUT-DIVERGES-FROM-STAGE-PLAN
+/// // Covers: XA-10@v3, BRANCH-ACCEPT-CLOCK-RETRY-BACKOFF-WAIT, BRANCH-ACCEPT-CLOCK-INPUT-DIVERGES-FROM-STAGE-PLAN
 /// // Contract: accept_clock_forms admits an XA-10 RetryBackoffWait stage plan into RetryWindowCompleted and refuses cross-operation MonotonicSample substitution on the same multi-form declaration.
 /// // Arrange: OsClock declaration under MonotonicReadAndWait advertising MonotonicSample and RetryBackoffWait(200, 6_000, 4).
 /// // Act: invoke accept_clock_forms once with matching RetryBackoffWait payload and once with diverging MonotonicSample payload.

@@ -26,7 +26,7 @@ use super::mock_malformed_generators::{
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-06, XA-10, BRANCH-REQUEST-DECODE-VALID, BRANCH-TIMESTAMP-DECODE-VALID
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-REQUEST-DECODE-VALID, BRANCH-TIMESTAMP-DECODE-VALID
 /// Contract: generate_valid_clock_request_products and generate_valid_clock_timestamp_products cover all four closed variants and every emitted product passes decode_receipt.
 /// Arrange: deterministic seeded batches from generate_valid_clock_request_products and generate_valid_clock_timestamp_products plus proptest TestRunner runs.
 /// Act: decode every generated product under its own form descriptor and run proptest conformance checks over both strategies.
@@ -83,7 +83,7 @@ fn valid_clock_product_generators_cover_all_forms_and_pass_receipt_decoders() {
     assert!(ts_prop.is_ok());
 } // valid_clock_product_generators_cover_all_forms_and_pass_receipt_decoders
 
-/// Covers: XA-06, XA-10, BRANCH-REQUEST-DECODE-CANONICAL-BOUNDS-INVALID, BRANCH-REQUEST-DECODE-SEMANTIC-PAYLOAD-INVALID, BRANCH-TIMESTAMP-DECODE-CANONICAL-BOUNDS-INVALID, BRANCH-TIMESTAMP-DECODE-SEMANTIC-PAYLOAD-INVALID
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-REQUEST-DECODE-CANONICAL-BOUNDS-INVALID, BRANCH-REQUEST-DECODE-SEMANTIC-PAYLOAD-INVALID, BRANCH-TIMESTAMP-DECODE-CANONICAL-BOUNDS-INVALID, BRANCH-TIMESTAMP-DECODE-SEMANTIC-PAYLOAD-INVALID
 /// Contract: generate_malformed_clock_request_products and generate_malformed_clock_timestamp_products emit corrupt frames that fail decode_receipt under valid form descriptors.
 /// Arrange: deterministic seeded batches from generate_malformed_clock_request_products and generate_malformed_clock_timestamp_products plus proptest malformed strategies.
 /// Act: invoke decode_receipt(product.form()) on every generated malformed product and run proptest checks over both malformed strategies.
@@ -132,7 +132,7 @@ fn malformed_clock_product_generators_fail_receipt_decoders() {
     assert!(ts_prop.is_ok());
 } // malformed_clock_product_generators_fail_receipt_decoders
 
-/// Covers: XA-06, XA-10, BRANCH-CLOCK-DECLARATION-ERROR-DISPLAY, BRANCH-CLOCK-DECLARATION-ERROR-SOURCE-NONE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-CLOCK-DECLARATION-ERROR-DISPLAY, BRANCH-CLOCK-DECLARATION-ERROR-SOURCE-NONE
 /// Contract: ClockDeclarationError formats all 36 variants with secret-free Display text using canonical .name() spellings and reports None from Error::source.
 /// Arrange: all 36 closed ClockDeclarationError variants paired with branch-tagged case names and expected substring tokens proving canonical identifier rendering.
 /// Act: format each variant via Display (to_string()) and inspect Error::source(&error).

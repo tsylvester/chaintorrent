@@ -15,7 +15,7 @@ use super::mock::{
     build_accept_clock_forms_payload,
 };
 
-/// Covers: XA-06, XA-10, BRANCH-ACCEPT-CLOCK-STAGE-SCOPE-DENIES-OPERATION, BRANCH-ACCEPT-CLOCK-INSUFFICIENT-GRANTED-AUTHORITY
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-ACCEPT-CLOCK-STAGE-SCOPE-DENIES-OPERATION, BRANCH-ACCEPT-CLOCK-INSUFFICIENT-GRANTED-AUTHORITY
 /// Contract: accept_clock_forms refuses stage plans whose required_authority_scope denies requested_form.operation_kind() and refuses stage plans whose required_authority_scope widens declaration.granted_authority_scope().
 /// Arrange: table of five (params, payload, expected_refusal) rows covering operation denials across wall-clock, XA-06 freshness, and XA-10 retry scopes plus handle-authority widening attempts.
 /// Act: invoke accept_clock_forms(&deps, params, payload) on each row.
@@ -162,7 +162,7 @@ fn accept_clock_forms_refuses_stage_scope_operation_denials_and_handle_authority
     }
 } // accept_clock_forms_refuses_stage_scope_operation_denials_and_handle_authority_widening
 
-/// Covers: XA-06, XA-10, BRANCH-ACCEPT-CLOCK-REQUESTED-FORM-NOT-DECLARED, BRANCH-ACCEPT-CLOCK-UNACCEPTED-SLOT-DESCRIPTOR, BRANCH-ACCEPT-CLOCK-INPUT-DIVERGES-FROM-STAGE-PLAN
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-ACCEPT-CLOCK-REQUESTED-FORM-NOT-DECLARED, BRANCH-ACCEPT-CLOCK-UNACCEPTED-SLOT-DESCRIPTOR, BRANCH-ACCEPT-CLOCK-INPUT-DIVERGES-FROM-STAGE-PLAN
 /// Contract: accept_clock_forms refuses stage plans whose requested_form is omitted from declaration.accepted_request_forms(), refuses runtime slot descriptors unaccepted by declaration, and refuses declared slot descriptors that diverge from plan_params.requested_form.
 /// Arrange: table of seven (params, payload, expected_refusal) rows covering omitted operation kinds, XA-06 FreshnessWindowBounds profile mismatches, XA-10 RetryBackoffBounds profile mismatches, unaccepted slot descriptors, and cross-operation/cross-bound stage-plan divergence on multi-form declarations.
 /// Act: invoke accept_clock_forms(&deps, params, payload) on each row.

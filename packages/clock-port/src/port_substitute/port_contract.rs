@@ -168,7 +168,7 @@ impl Error for ClockPortContractViolation {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-PORT-CONTRACT-VERIFIED
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-PORT-CONTRACT-VERIFIED@v2
 /// // Contract: run_clock_port_contract verifies all four clock forms, receipt refusals, malformed-input refusals, freshness and retry transitions, and outer-edge PreEffectFailure classification on ClockPortSubstitute.
 /// // Arrange: default ClockPortContractDeps, ClockPortContractParams with 1 seeded sample per form, and default ClockPortContractPayload.
 /// // Act: invoke run_clock_port_contract and poll the returned ClockPortContractFuture with Waker::noop().

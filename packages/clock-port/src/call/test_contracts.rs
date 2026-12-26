@@ -18,7 +18,8 @@ use crate::error::{
     build_synthetic_clock_member_error,
 };
 use crate::port::{
-    ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload, IClockPort,
+    ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload, ClockPortReturn,
+    IClockPort,
 };
 
 use super::interface::{
@@ -79,30 +80,30 @@ impl DefectiveClockPort {
     }
 }
 
-impl IClockPort for DefectiveClockPort {
-    fn invoke<'a>(
-        &'a self,
-        params: ClockPortParams,
-        payload: ClockPortPayload,
-    ) -> ClockCallFuture<'a> {
+impl DefectiveClockPort {
+    fn defect_override(
+        &self,
+        params: &ClockPortParams,
+        payload: &ClockPortPayload,
+    ) -> Option<ClockPortReturn> {
         let requested_form = params.plan_params.requested_form;
         match self.behavior {
             DefectiveBehavior::CorruptEmittedTimestampBytes => {
-                Box::pin(ready(Ok(wrap_raw_clock_timestamp_encoding_for_test(
+                Some(Ok(wrap_raw_clock_timestamp_encoding_for_test(
                     requested_form.expected_output_form(),
                     vec![0_u8, 1_u8],
-                ))))
+                )))
             }
             DefectiveBehavior::PermitUnacceptedDescriptor => {
                 if !self.declaration.accepts_request_form(requested_form) {
-                    return Box::pin(ready(Ok(build_clock_timestamp_product(
+                    return Some(Ok(build_clock_timestamp_product(
                         ClockTimestampProductOverrides {
                             form: Some(requested_form.expected_output_form()),
                             view: None,
                         },
-                    ))));
+                    )));
                 }
-                self.inner.invoke(params, payload)
+                None
             }
             DefectiveBehavior::PermitAuthorityWidening => {
                 if self.declaration.accepts_request_form(requested_form)
@@ -111,25 +112,25 @@ impl IClockPort for DefectiveClockPort {
                         .granted_authority_scope()
                         .permits_scope(params.plan_params.required_authority_scope)
                 {
-                    return Box::pin(ready(Ok(build_clock_timestamp_product(
+                    return Some(Ok(build_clock_timestamp_product(
                         ClockTimestampProductOverrides {
                             form: Some(requested_form.expected_output_form()),
                             view: None,
                         },
-                    ))));
+                    )));
                 }
-                self.inner.invoke(params, payload)
+                None
             }
             DefectiveBehavior::PermitResumeByKey => {
                 if matches!(payload.envelope, ClockInvocationEnvelope::ResumeByKey) {
-                    return Box::pin(ready(Ok(build_clock_timestamp_product(
+                    return Some(Ok(build_clock_timestamp_product(
                         ClockTimestampProductOverrides {
                             form: Some(requested_form.expected_output_form()),
                             view: None,
                         },
-                    ))));
+                    )));
                 }
-                self.inner.invoke(params, payload)
+                None
             }
             DefectiveBehavior::RejectMaxFreshnessAnchorBound => {
                 if let ClockInvocationEnvelope::Fresh(ref product) = payload.envelope
@@ -138,7 +139,7 @@ impl IClockPort for DefectiveClockPort {
                         ..
                     }) = product.decode_receipt(requested_form)
                 {
-                    return Box::pin(ready(Err(build_clock_error(
+                    return Some(Err(build_clock_error(
                         ClockErrorConstructorParamsOverrides {
                             disposition: Some(ClockDisposition::ValueRefusal),
                             cause: Some(ClockErrorCause::from_member_error(
@@ -148,9 +149,9 @@ impl IClockPort for DefectiveClockPort {
                                 },
                             )),
                         },
-                    ))));
+                    )));
                 }
-                self.inner.invoke(params, payload)
+                None
             }
             DefectiveBehavior::MisclassifyMalformedAsPreEffect => {
                 if let ClockInvocationEnvelope::Fresh(ref product) = payload.envelope
@@ -158,7 +159,7 @@ impl IClockPort for DefectiveClockPort {
                     && product.form() == requested_form
                     && product.decode_receipt(requested_form).is_err()
                 {
-                    return Box::pin(ready(Err(build_clock_error(
+                    return Some(Err(build_clock_error(
                         ClockErrorConstructorParamsOverrides {
                             disposition: Some(ClockDisposition::PreEffectFailure),
                             cause: Some(ClockErrorCause::from_member_error(
@@ -167,9 +168,9 @@ impl IClockPort for DefectiveClockPort {
                                 ),
                             )),
                         },
-                    ))));
+                    )));
                 }
-                self.inner.invoke(params, payload)
+                None
             }
             DefectiveBehavior::AcceptMalformedPayload => {
                 if let ClockInvocationEnvelope::Fresh(ref product) = payload.envelope
@@ -177,20 +178,40 @@ impl IClockPort for DefectiveClockPort {
                     && product.form() == requested_form
                     && product.decode_receipt(requested_form).is_err()
                 {
-                    return Box::pin(ready(Ok(build_clock_timestamp_product(
+                    return Some(Ok(build_clock_timestamp_product(
                         ClockTimestampProductOverrides {
                             form: Some(requested_form.expected_output_form()),
                             view: None,
                         },
-                    ))));
+                    )));
                 }
-                self.inner.invoke(params, payload)
+                None
             }
         }
     }
 }
 
-/// Covers: XA-06@v2, XA-10@v2, BRANCH-CALL-CLOCK-SUCCESS@v2, BRANCH-CALL-CLOCK-UNSELECTED-IDENTIFIER@v2, BRANCH-CALL-CLOCK-PORT-ERROR-PROPAGATED@v2
+impl IClockPort for DefectiveClockPort {
+    fn read(&self, params: ClockPortParams, payload: ClockPortPayload) -> ClockPortReturn {
+        if let Some(overridden) = self.defect_override(&params, &payload) {
+            return overridden;
+        }
+        self.inner.read(params, payload)
+    }
+
+    fn wait_retry<'a>(
+        &'a self,
+        params: ClockPortParams,
+        payload: ClockPortPayload,
+    ) -> ClockCallFuture<'a> {
+        if let Some(overridden) = self.defect_override(&params, &payload) {
+            return Box::pin(ready(overridden));
+        }
+        self.inner.wait_retry(params, payload)
+    }
+}
+
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-READ-CLOCK-SUCCESS, BRANCH-WAIT-CLOCK-RETRY-SUCCESS, BRANCH-READ-CLOCK-UNSELECTED-IDENTIFIER, BRANCH-READ-CLOCK-PORT-ERROR-PROPAGATED
 /// Contract: run_clock_producer_contract satisfies RunClockProducerContractFn, verifies every accepted form of a cohesive OsClock member deterministically across valid samples, and surfaces UnwiredTargetIdentifier, ProducerInvocationErrored, and EmittedReceiptDecodeFailed on defective setups.
 /// Arrange: (1) cohesive four-form OsClock member with max-ceiling deadline, (2) empty CallClockDeps, (3) scripted port returning PreEffectFailure, and (4) defective port emitting a 2-byte truncated timestamp product under WallClock.
 /// Act: invoke run_clock_producer_contract via RunClockProducerContractFn twice on setup 1 with identical seeds and once on setups 2, 3, and 4.
@@ -353,7 +374,7 @@ fn producer_contract_runner_verifies_all_declared_forms_and_detects_violations()
     );
 } // producer_contract_runner_verifies_all_declared_forms_and_detects_violations
 
-/// Covers: XA-06@v2, XA-10@v2, BRANCH-CALL-CLOCK-SUCCESS@v2, BRANCH-CALL-CLOCK-RESUME-BY-KEY-REFUSED@v2, BRANCH-CALL-CLOCK-INPUT-FORM-REFUSED@v2, BRANCH-CALL-CLOCK-PORT-ERROR-PROPAGATED@v2
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-READ-CLOCK-SUCCESS, BRANCH-WAIT-CLOCK-RETRY-SUCCESS, BRANCH-READ-CLOCK-RESUME-BY-KEY-REFUSED, BRANCH-READ-CLOCK-INPUT-FORM-REFUSED, BRANCH-READ-CLOCK-PORT-ERROR-PROPAGATED, BRANCH-READ-CLOCK-WAIT-FORM-REFUSED, BRANCH-WAIT-CLOCK-RETRY-READ-FORM-REFUSED
 /// Contract: run_clock_consumer_contract satisfies RunClockConsumerContractFn, verifies accepted samples, unaccepted descriptors, authority widening, ResumeByKey, boundary extremes, and malformed ValueRefusal outcomes across four-form and restricted-scope members, and detects every defective port classification.
 /// Arrange: cohesive four-form and WallClockReadOnly OsClock setups alongside seven defective setups (unwired target, unaccepted descriptor permitted, authority widening permitted, ResumeByKey permitted, boundary extreme rejected, malformed payload misclassified as PreEffectFailure, and malformed payload accepted).
 /// Act: invoke run_clock_consumer_contract across both valid setups and all seven defective setups.

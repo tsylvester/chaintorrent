@@ -22,11 +22,11 @@ use super::mock::{
 };
 use super::test_dispatch::TestCohesiveClockPort;
 
-/// Covers: XA-06, XA-10
-/// Contract: &dyn IClockPort refuses ResumeByKey, authority-operation mismatches, narrow holder grants, unadvertised forms, and wrapper-form mismatches fail-closed on receipt before decode with ValueRefusal and ReceiptFormRefusal on RequestInput.
-/// Arrange: WallClockReadOnly TestCohesiveClockPort behind &dyn IClockPort accepting only WallClockSample, paired with a five-row refusal table using truncated 3-byte raw frames on Fresh rows so any premature decode would surface MemberSource instead of ReceiptFormRefusal.
-/// Act: invoke &dyn IClockPort across every refusal row and poll each ClockCallFuture with Waker::noop().
-/// Assert: every row returns Poll::Ready(Err(ClockError)) matching outer ValueRefusal ReceiptFormRefusal(RequestInput) with None member_source.
+/// Covers: XA-06@v3, XA-10@v3
+/// Contract: &dyn IClockPort::read refuses ResumeByKey, authority-operation mismatches, narrow holder grants, unadvertised forms, wrapper-form mismatches, and cross-method RetryBackoffWait fail-closed on receipt before decode, and wait_retry refuses WallClockSample fail-closed on receipt before decode.
+/// Arrange: WallClockReadOnly TestCohesiveClockPort behind &dyn IClockPort accepting only WallClockSample, paired with a six-row refusal table for read and a cross-method WallClockSample probe for wait_retry.
+/// Act: invoke read_only_port.read across every read-refusal row and read_only_port.wait_retry for the cross-method read probe.
+/// Assert: every row returns Err(ClockError) matching outer ValueRefusal ReceiptFormRefusal(RequestInput) with None member_source.
 #[test]
 fn dyn_clock_port_refuses_receipt_violations_fail_closed_before_decode() {
     // Arrange
@@ -44,6 +44,9 @@ fn dyn_clock_port_refuses_receipt_violations_fail_closed_before_decode() {
         operational_deadline_millis: 1_500_u64,
     };
     let read_only_port: &dyn IClockPort = &read_only_clock;
+    let retry_form = ClockRequestForm::RetryBackoffWait(build_retry_backoff_bounds(
+        RetryBackoffBoundsOverrides::default(),
+    ));
     let cases = [
         (
             "ResumeByKey envelope refused fail-closed on receipt before decode",
@@ -128,39 +131,65 @@ fn dyn_clock_port_refuses_receipt_violations_fail_closed_before_decode() {
                 )),
             }),
         ),
+        (
+            "cross-method RetryBackoffWait refused by read before decode",
+            build_clock_port_params(ClockPortParamsOverrides {
+                plan_params: Some(build_clock_stage_plan_params(
+                    ClockStagePlanParamsOverrides {
+                        required_authority_scope: Some(ClockAuthorityScope::MonotonicReadAndWait),
+                        requested_form: Some(retry_form),
+                    },
+                )),
+            }),
+            build_clock_port_payload(ClockPortPayloadOverrides {
+                idempotency_key: None,
+                envelope: Some(ClockInvocationEnvelope::Fresh(
+                    wrap_raw_clock_request_encoding_for_test(retry_form, b"BAD".to_vec()),
+                )),
+            }),
+        ),
     ];
-    let mut context = Context::from_waker(Waker::noop());
+
+    let expected_refusal = build_clock_error(ClockErrorConstructorParamsOverrides {
+        disposition: Some(ClockDisposition::ValueRefusal),
+        cause: Some(ClockErrorCause::RefusalDetail(
+            ClockRefusalDetail::ReceiptFormRefusal {
+                expected_slot: ClockProductSlot::RequestInput,
+            },
+        )),
+    });
 
     for (case_name, params, payload) in cases {
         // Act
-        let mut future = read_only_port.invoke(params, payload);
-        let polled = future.as_mut().poll(&mut context);
+        let outcome = read_only_port.read(params, payload);
 
         // Assert
-        let expected_refusal = build_clock_error(ClockErrorConstructorParamsOverrides {
-            disposition: Some(ClockDisposition::ValueRefusal),
-            cause: Some(ClockErrorCause::RefusalDetail(
-                ClockRefusalDetail::ReceiptFormRefusal {
-                    expected_slot: ClockProductSlot::RequestInput,
-                },
-            )),
-        });
-        match polled {
-            Poll::Ready(Err(actual_error)) => {
+        match outcome {
+            Err(actual_error) => {
                 assert!(actual_error.member_source().is_none(), "{case_name}");
                 assert_eq!(actual_error, expected_refusal, "{case_name}");
             }
-            Poll::Ready(Ok(_)) | Poll::Pending => {
-                assert_eq!(polled, Poll::Ready(Err(expected_refusal)), "{case_name}");
+            Ok(_) => {
+                assert_eq!(outcome, Err(expected_refusal), "{case_name}");
+                return;
             }
         }
     }
+
+    // Cross-method: WallClockSample passed to wait_retry refused before decode
+    let mut context = Context::from_waker(Waker::noop());
+    let mut wait_future = read_only_port.wait_retry(
+        build_clock_port_params(ClockPortParamsOverrides::default()),
+        build_clock_port_payload(ClockPortPayloadOverrides::default()),
+    );
+    let wait_polled = wait_future.as_mut().poll(&mut context);
+    assert_eq!(wait_polled, Poll::Ready(Err(expected_refusal)));
 } // dyn_clock_port_refuses_receipt_violations_fail_closed_before_decode
 
-/// Covers: XA-06
-/// Contract: &dyn IClockPort decodes an accepted Fresh request via ClockRequestProduct::decode_receipt and surfaces a malformed V1 frame as ValueRefusal preserving the typed ClockDeclarationError behind opaque member_source.
+/// Covers: XA-06@v3
+/// Contract: &dyn IClockPort::read decodes an accepted Fresh request via ClockRequestProduct::decode_receipt and surfaces a malformed V1 frame as ValueRefusal preserving the typed ClockDeclarationError behind opaque member_source.
 /// Arrange: WallClockReadOnly TestCohesiveClockPort behind &dyn IClockPort and a Fresh WallClockSample request wrapping corrupted domain magic [0, 0, 1, 1].
-/// Act: invoke &dyn IClockPort and poll ClockCallFuture via Waker::noop().
+/// Act: invoke port.read synchronously.
 /// Assert: outcome equals outer ValueRefusal member-sourced ClockError and downcast_member_source recovers InvalidDomainMagic { actual_magic: [0, 0] }.
 #[test]
 fn dyn_clock_port_surfaces_malformed_request_frame_as_value_refusal_member_source() {
@@ -194,18 +223,16 @@ fn dyn_clock_port_surfaces_malformed_request_frame_as_value_refusal_member_sourc
             build_synthetic_clock_member_error(SyntheticClockMemberErrorOverrides::default()),
         )),
     });
-    let mut context = Context::from_waker(Waker::noop());
 
     // Act
-    let mut future = port.invoke(
+    let outcome = port.read(
         build_clock_port_params(ClockPortParamsOverrides::default()),
         malformed_payload,
     );
-    let polled = future.as_mut().poll(&mut context);
 
     // Assert
-    match polled {
-        Poll::Ready(Err(actual_error)) => {
+    match outcome {
+        Err(actual_error) => {
             assert_eq!(actual_error, expected_outer);
             assert_eq!(
                 actual_error.downcast_member_source::<ClockDeclarationError>(),
@@ -214,16 +241,16 @@ fn dyn_clock_port_surfaces_malformed_request_frame_as_value_refusal_member_sourc
                 })
             );
         }
-        Poll::Ready(Ok(_)) | Poll::Pending => {
-            assert_eq!(polled, Poll::Ready(Err(expected_outer)));
+        Ok(_) => {
+            assert_eq!(outcome, Err(expected_outer));
         }
     }
 } // dyn_clock_port_surfaces_malformed_request_frame_as_value_refusal_member_source
 
-/// Covers: XA-10
-/// Contract: Box<dyn IClockPort> classifies an elapsed operational deadline on an XA-10 RetryBackoffWait as PreEffectFailure (never SettledPostEffectFailure or AmbiguousInFlightFailure) carrying the member's uniquely owned opaque error source.
+/// Covers: XA-10@v3
+/// Contract: Box<dyn IClockPort>::wait_retry classifies an elapsed operational deadline on an XA-10 RetryBackoffWait as PreEffectFailure (never SettledPostEffectFailure or AmbiguousInFlightFailure) carrying the member's uniquely owned opaque error source.
 /// Arrange: MonotonicReadAndWait TestCohesiveClockPort inside Box<dyn IClockPort> with a 1_500 ms operational deadline and an admitted RetryBackoffWait (base 500 ms, ceiling 5_000 ms, attempt 2, computed_wait_millis 2_000).
-/// Act: invoke Box<dyn IClockPort> and poll ClockCallFuture via Waker::noop().
+/// Act: invoke wait_port.wait_retry and poll ClockCallFuture via Waker::noop().
 /// Assert: outcome equals outer PreEffectFailure member-sourced ClockError and downcast_member_source recovers SyntheticClockMemberError { operation: RetryBackoffWait, diagnostic_code: 504 }.
 #[test]
 fn boxed_dyn_clock_port_surfaces_elapsed_operational_deadline_as_pre_effect_member_source() {
@@ -258,7 +285,7 @@ fn boxed_dyn_clock_port_surfaces_elapsed_operational_deadline_as_pre_effect_memb
     let mut context = Context::from_waker(Waker::noop());
 
     // Act
-    let mut future = wait_port.invoke(
+    let mut future = wait_port.wait_retry(
         build_clock_port_params(ClockPortParamsOverrides {
             plan_params: Some(build_clock_stage_plan_params(
                 ClockStagePlanParamsOverrides {
