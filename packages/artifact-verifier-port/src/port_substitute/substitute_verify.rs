@@ -3,7 +3,6 @@
 use boundary_wrappers::single_use_wrapper::{
     SingleUseCommitMode, SingleUseCommitParams, SingleUseWrapper,
 };
-use tracing::Instrument as _;
 
 use crate::acceptance::{
     ArtifactVerifierAcceptanceDeps, ArtifactVerifierAcceptanceParams,
@@ -30,12 +29,10 @@ use super::interface_error::{
     ArtifactVerifierSubstituteMemberReason,
 };
 use super::substitute::build_seal_evaluation_pre_effect_error;
-use super::substitute_telemetry::{VerifyLimitEvent, build_verify_span, emit_verify_events};
 use super::substitute_verify_checks::PreCommitVerifyFailure;
 
 struct EvaluatedVerifyOutcome {
     outcome: ArtifactVerifierPortReturn,
-    limit_event: VerifyLimitEvent,
 }
 
 fn member_error(
@@ -83,7 +80,6 @@ fn refuse_member(
             failure.reason,
             unconsumed_single_use_ticket,
         )),
-        limit_event: failure.limit_event,
     }
 }
 
@@ -150,10 +146,7 @@ impl InMemoryArtifactVerifierPortSubstitute {
                         },
                     ),
                 };
-                return EvaluatedVerifyOutcome {
-                    outcome: Err(err),
-                    limit_event: VerifyLimitEvent::None,
-                };
+                return EvaluatedVerifyOutcome { outcome: Err(err) };
             }
         };
 
@@ -174,12 +167,7 @@ impl InMemoryArtifactVerifierPortSubstitute {
                 return refuse_member(
                     &mut state,
                     verifier,
-                    PreCommitVerifyFailure::pre_effect(
-                        reason,
-                        VerifyLimitEvent::ServiceModeUnavailableOrElapsed {
-                            service_mode: mode.name(),
-                        },
-                    ),
+                    PreCommitVerifyFailure::pre_effect(reason),
                     payload.input.single_use_ticket,
                 );
             }
@@ -201,23 +189,15 @@ impl InMemoryArtifactVerifierPortSubstitute {
                             ),
                         },
                     )),
-                    limit_event: VerifyLimitEvent::None,
                 };
             }
         } else if state.observed_execution_fingerprints.len() >= self.max_tracked_execution_keys {
-            let actual =
-                u64::try_from(state.observed_execution_fingerprints.len()).unwrap_or(u64::MAX);
             return refuse_member(
                 &mut state,
                 verifier,
                 PreCommitVerifyFailure::pre_effect(
                     ArtifactVerifierSubstituteMemberReason::TrackedExecutionKeyCapacityReached {
                         max_tracked_execution_keys: self.max_tracked_execution_keys,
-                    },
-                    VerifyLimitEvent::BoundReached {
-                        setting: "max_tracked_execution_keys",
-                        limit: u64::try_from(self.max_tracked_execution_keys).unwrap_or(u64::MAX),
-                        actual,
                     },
                 ),
                 payload.input.single_use_ticket,
@@ -254,7 +234,6 @@ impl InMemoryArtifactVerifierPortSubstitute {
                         verifier,
                         PreCommitVerifyFailure::pre_effect(
                             ArtifactVerifierSubstituteMemberReason::SingleUseTicketCommit(reason),
-                            VerifyLimitEvent::None,
                         ),
                         Some(recovered),
                     );
@@ -276,7 +255,6 @@ impl InMemoryArtifactVerifierPortSubstitute {
                 verified_attestation: pre_commit.verified_attestation,
                 single_use_commit_receipt,
             }),
-            limit_event: VerifyLimitEvent::None,
         }
     }
 }
@@ -287,29 +265,7 @@ impl IArtifactVerifierPort for InMemoryArtifactVerifierPortSubstitute {
         params: ArtifactVerifierPortParams,
         payload: ArtifactVerifierPortPayload,
     ) -> ArtifactVerifierCallFuture<'a> {
-        let verifier_name = self.identifier().name();
-        let span = build_verify_span(verifier_name, &payload);
-        #[cfg(not(target_arch = "wasm32"))]
-        let started_at = std::time::Instant::now();
-
         let evaluated = self.evaluate_verify_artifact(params, payload);
-
-        #[cfg(not(target_arch = "wasm32"))]
-        let duration_micros = u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX);
-        #[cfg(target_arch = "wasm32")]
-        let duration_micros = 0_u64;
-
-        Box::pin(
-            async move {
-                emit_verify_events(
-                    verifier_name,
-                    duration_micros,
-                    evaluated.limit_event,
-                    &evaluated.outcome,
-                );
-                evaluated.outcome
-            }
-            .instrument(span),
-        )
+        Box::pin(async move { evaluated.outcome })
     }
 }

@@ -53,7 +53,7 @@ use super::{
     build_in_memory_artifact_verifier_port_substitute, build_mint_signed_artifact_params,
 };
 
-/// Covers: SI-04, BRANCH-VERIFY-KEY-PAYLOAD-MISMATCH
+/// Covers: SI-04@v3, BRANCH-VERIFY-KEY-PAYLOAD-MISMATCH@v3
 /// Contract: reusing an observed ExecutionStageIdempotencyKey with a conflicting InputFingerprint refuses with ValueRefusal, KeyPayloadMismatch, IssueFreshExecutionKey, and unconsumed ticket.
 /// Arrange: operational substitute with one completed verification under key 0x31 / fingerprint 0x32, then a second call under key 0x31 / fingerprint 0x33 carrying a ticket.
 /// Act: invoke verify_artifact for the conflicting-fingerprint call.
@@ -214,7 +214,7 @@ fn verify_artifact_refuses_reused_execution_key_with_conflicting_fingerprint() {
     assert_eq!(recovered, expected_ticket);
 } // verify_artifact_refuses_reused_execution_key_with_conflicting_fingerprint
 
-/// Covers: SI-04, BRANCH-VERIFY-KEY-TABLE-CAPACITY-REACHED
+/// Covers: SI-04@v3, BRANCH-VERIFY-KEY-TABLE-CAPACITY-REACHED@v4
 /// Contract: verify_artifact refuses inserting a new execution key once observed_execution_fingerprints reaches max_tracked_execution_keys with PreEffectFailure and TrackedExecutionKeyCapacityReached.
 /// Arrange: operational substitute with max_tracked_execution_keys == 1, one recorded call under key 0x41, and a second call under distinct key 0x42 with a ticket.
 /// Act: invoke verify_artifact for key 0x42.

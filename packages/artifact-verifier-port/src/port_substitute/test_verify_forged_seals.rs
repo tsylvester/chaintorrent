@@ -50,7 +50,7 @@ use super::{
     build_in_memory_artifact_verifier_port_substitute, build_mint_signed_artifact_params,
 };
 
-/// Covers: SI-04, S30, BRANCH-VERIFY-FORGED-SIGNATURE-OR-PROVENANCE-REFUSED
+/// Covers: SI-04@v3, S30@v3, BRANCH-VERIFY-FORGED-SIGNATURE-OR-PROVENANCE-REFUSED@v4
 /// Contract: verify_artifact refuses forged signature bytes, forged provenance payload bytes, forged 512-bit provenance seals, and tampered artifact digests via constant-time KMAC256 verification with ValueRefusal and unconsumed tickets.
 /// Arrange: operational substitute and four mutated copies of a minted input flipping one bit in signature_bundle_bytes, artifact_sha512_digest, provenance_payload_bytes, and provenance bundle_digest, plus seal-evaluation PreEffectFailure helper.
 /// Act: invoke verify_artifact on all four tampered inputs and inspect build_seal_evaluation_pre_effect_error.

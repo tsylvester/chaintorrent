@@ -18,7 +18,7 @@ use super::{
     build_mint_signed_artifact_params,
 };
 
-/// Covers: SI-04, BRANCH-MINT-INVALID-SIGNER-OR-PAYLOAD-LENGTH
+/// Covers: SI-04@v3, BRANCH-MINT-INVALID-SIGNER-OR-PAYLOAD-LENGTH
 /// Contract: mint_signed_artifact refuses zero signer key commitment and out-of-range signature or provenance payload byte lengths ahead of KMAC256 generation.
 /// Arrange: substitute and five MintSignedArtifactParams violating signer commitment and lower/upper signature/provenance byte bounds.
 /// Act: call mint_signed_artifact on all five invalid parameter sets.
@@ -111,7 +111,7 @@ fn mint_signed_artifact_refuses_zero_signer_and_out_of_range_payload_lengths() {
     );
 } // mint_signed_artifact_refuses_zero_signer_and_out_of_range_payload_lengths
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-MINT-UPSTREAM-PRODUCT-OR-DIGEST-ERROR
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-MINT-UPSTREAM-PRODUCT-OR-DIGEST-ERROR
 /// Contract: mint_signed_artifact surfaces Declaration refusals (e.g. verifier-OS incompatibility, zero artifact digest, zero signing timestamp) and seal/transcript guards without panicking.
 /// Arrange: operational Sigstore substitute and invalid domain mint params (Authenticode on Linux, zero artifact digest, zero signing timestamp) plus internal transcript-overflow and zero-seal guards.
 /// Act: invoke mint_signed_artifact on the invalid domain params and evaluate internal guard helpers on overflow and all-zero seal bytes.
@@ -187,7 +187,7 @@ fn mint_signed_artifact_surfaces_upstream_declaration_and_seal_errors() {
     );
 } // mint_signed_artifact_surfaces_upstream_declaration_and_seal_errors
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-MINT-VALID-SEALED-PAIR
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-MINT-VALID-SEALED-PAIR
 /// Contract: mint_signed_artifact deterministically derives KMAC256 signature and provenance byte streams across minimum (1B), multi-block (130B), and boundary lengths and produces round-trippable SignedArtifactBundle and ArtifactProvenanceBundle products.
 /// Arrange: operational Sigstore substitute and two MintSignedArtifactParams (1-byte minimum and 130-byte multi-block payloads).
 /// Act: mint both pairs twice and decode receipts on both SignedArtifactBundle and ArtifactProvenanceBundle.

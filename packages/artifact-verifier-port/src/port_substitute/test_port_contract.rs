@@ -20,7 +20,7 @@ use super::{
     run_artifact_verifier_port_contract,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-PORT-CONTRACT-ALL-OBLIGATIONS-VERIFIED
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-PORT-CONTRACT-ALL-OBLIGATIONS-VERIFIED
 /// Contract: run_artifact_verifier_port_contract passes for Sigstore under both TracksSeenExecutionKeys and StatelessAcrossCalls, and matches RunArtifactVerifierPortContractFn alongside mock_run_artifact_verifier_port_contract.
 /// Arrange: default port-contract deps and payloads for Sigstore tracked and stateless modes.
 /// Act: invoke run_artifact_verifier_port_contract under both tracking modes and invoke mock_run_artifact_verifier_port_contract through RunArtifactVerifierPortContractFn.

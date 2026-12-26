@@ -55,7 +55,7 @@ use super::{
     run_artifact_verifier_producer_contract,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-PRODUCER-CONTRACT-EMPTY-OR-UNREGISTERED-REFUSED
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-PRODUCER-CONTRACT-EMPTY-OR-UNREGISTERED-REFUSED
 /// Contract: `run_artifact_verifier_producer_contract` refuses empty case lists with `EmptyCaseList` and missing verifiers with `UnregisteredVerifier`.
 /// Arrange: an empty case payload against registered `Sigstore` deps, and a default non-empty payload against empty deps selecting `AppleNotarization`.
 /// Act: invoke `run_artifact_verifier_producer_contract` via `RunArtifactVerifierProducerContractFn` for both arrangements.
@@ -128,7 +128,7 @@ fn producer_contract_refuses_empty_case_list_and_unregistered_verifier() {
     );
 } // producer_contract_refuses_empty_case_list_and_unregistered_verifier
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-PRODUCER-CONTRACT-CALL-OR-OUTPUT-VIOLATION
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-PRODUCER-CONTRACT-CALL-OR-OUTPUT-VIOLATION
 /// Contract: `run_artifact_verifier_producer_contract` rejects unexpected call failures, output form mismatches, corrupt attestations, all seven `ArtifactVerifierAttestationViolation` variants, single-use commit mismatches, and `usize::checked_add` counter overflow.
 /// Arrange: fault-injected `Sigstore` test ports covering each producer failure mode plus `checked_add_producer_count(usize::MAX, 1)`.
 /// Act: run `run_artifact_verifier_producer_contract` against each faulty port and evaluate `checked_add_producer_count(usize::MAX, 1)`.

@@ -223,7 +223,6 @@ mod mock_fixtures;
 mod port_contract;
 mod substitute;
 mod substitute_fmt;
-mod substitute_telemetry;
 mod substitute_verify;
 mod substitute_verify_checks;
 #[cfg(test)]

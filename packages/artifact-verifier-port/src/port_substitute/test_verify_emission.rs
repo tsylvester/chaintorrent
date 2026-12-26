@@ -62,7 +62,7 @@ use super::{
     build_in_memory_artifact_verifier_port_substitute, build_mint_signed_artifact_params,
 };
 
-/// Covers: SI-04, S30, BRANCH-VERIFY-ATTESTATION-CLOCK-OR-COMMIT-GUARD
+/// Covers: SI-04@v3, S30@v3, BRANCH-VERIFY-ATTESTATION-CLOCK-OR-COMMIT-GUARD@v4
 /// Contract: verify_artifact checks u64::checked_add clock/counter overflow ahead of consuming single_use_ticket, preserving the unconsumed ticket without advancing clock or recording execution key, and returns PreEffectFailure.
 /// Arrange: operational substitute initialized with initial_verification_unix_millis == u64::MAX and verification_tick_step_millis == 1, plus a valid minted input carrying a VerificationSecret ticket.
 /// Act: invoke verify_artifact on the clock-boundary substitute.
@@ -193,7 +193,7 @@ fn verify_artifact_guards_clock_overflow_before_consuming_ticket_or_recording_ke
     assert_eq!(snap.next_verification_unix_millis, u64::MAX);
 } // verify_artifact_guards_clock_overflow_before_consuming_ticket_or_recording_key
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-VERIFY-AUTHENTIC-ATTESTATION-EMITTED
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-VERIFY-AUTHENTIC-ATTESTATION-EMITTED@v3
 /// Contract: verify_artifact emits Authentic Active and RetiredHistorical attestations with advancing deterministic clock, records execution key/fingerprint for idempotent replay, and commits optional SingleUseWrapper under OutputEmission.
 /// Arrange: operational substitute with initial clock 1_700_000_020_000 and step 10, an active-signer input with ticket, a matching replay call under the same key/fingerprint, and a historical-rotated-key input.
 /// Act: invoke verify_artifact across all three calls behind Arc<dyn IArtifactVerifierPort>.

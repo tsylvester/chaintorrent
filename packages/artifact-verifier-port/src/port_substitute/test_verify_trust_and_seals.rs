@@ -51,7 +51,7 @@ use super::{
     build_in_memory_artifact_verifier_port_substitute, build_mint_signed_artifact_params,
 };
 
-/// Covers: SI-04, XA-08, BRANCH-VERIFY-SIGNER-TRUST-OR-REVOCATION-REFUSED
+/// Covers: SI-04@v3, XA-08@v3, BRANCH-VERIFY-SIGNER-TRUST-OR-REVOCATION-REFUSED@v4
 /// Contract: verify_artifact refuses untrusted signer keys, authority-revoked signers, expired/revoked signing timestamps, authority-revoked artifact digests, and below-floor transparency sequences fail-closed with ValueRefusal and unconsumed tickets.
 /// Arrange: operational substitute with untrusted signer, authority-revoked signer, post-retirement timestamp, revoked artifact digest, and sequence below floor 10.
 /// Act: invoke verify_artifact across all six signer/revocation/sequence failure cases.

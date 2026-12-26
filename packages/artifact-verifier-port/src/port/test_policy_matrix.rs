@@ -52,7 +52,7 @@ use super::{
     build_artifact_verifier_port_payload,
 };
 
-/// Covers: IC-02, S30
+/// Covers: IC-02, S30@v2
 /// Contract: target OS, CPU architecture, artifact role, update channel, and release-version downgrade mismatches are refused fail-closed with ValueRefusal, FetchAuthenticCompatibleArtifact recovery action, downcastable member source, and unconsumed SingleUseWrapper recovery.
 /// Arrange: an Arc<dyn IArtifactVerifierPort> paired with a six-case table covering wrong target_os, wrong target_arch, wrong artifact_role, wrong update_channel, downgrade below floor under AllowSameVersionReinstall, and same-version under RequireStrictUpgrade.
 /// Act: build the per-case refusal assertions and invoke verify_artifact for each case through assert_member_value_refusal.
@@ -288,7 +288,7 @@ fn target_matrix_and_downgrade_floor_refusals_fail_closed_and_recover_ticket() {
     }
 } // target_matrix_and_downgrade_floor_refusals_fail_closed_and_recover_ticket
 
-/// Covers: XA-08, S30
+/// Covers: XA-08@v2, S30@v2
 /// Contract: rotated historical keys remain verifiable strictly within their validity window emitting SigningKeyLifecycleState::RetiredHistorical, whereas revoked, pre-validity, post-retirement, and unrecognized signers are refused fail-closed with unconsumed SingleUseWrapper recovery.
 /// Arrange: a trust store holding an Active key, a RetiredHistorical key valid over 1_700_000_000_000..=1_700_000_050_000, and a Revoked key, paired with an in-window historical payload and four refusal cases (SignerRevoked, ExceedsKeyRetirement, PrecedesKeyValidity, UnrecognizedSigner).
 /// Act: invoke verify_artifact through &dyn IArtifactVerifierPort on the in-window historical payload and each refusal case.

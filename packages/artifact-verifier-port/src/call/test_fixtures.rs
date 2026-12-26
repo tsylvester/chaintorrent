@@ -34,7 +34,7 @@ use super::{
     run_artifact_verifier_consumer_contract, run_artifact_verifier_producer_contract,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3
 /// Contract: standalone `mock_call_artifact_verifier`, `mock_run_artifact_verifier_producer_contract`, and `mock_run_artifact_verifier_consumer_contract` match their exact function-pointer aliases and resolve cleanly as `Send` futures.
 /// Arrange: function-pointer bindings for `CallArtifactVerifierFn`, `RunArtifactVerifierProducerContractFn`, and `RunArtifactVerifierConsumerContractFn` with default built arguments.
 /// Act: invoke each function pointer and poll its returned `Send` future to completion.
@@ -98,7 +98,7 @@ fn standalone_function_mocks_match_function_pointer_signatures() {
     );
 } // standalone_function_mocks_match_function_pointer_signatures
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-CALL-VERIFIED-ATTESTATION-EMITTED, BRANCH-PRODUCER-CONTRACT-ALL-CASES-VERIFIED, BRANCH-CONSUMER-CONTRACT-ALL-OBLIGATIONS-VERIFIED
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-CALL-VERIFIED-ATTESTATION-EMITTED@v3, BRANCH-PRODUCER-CONTRACT-ALL-CASES-VERIFIED, BRANCH-CONSUMER-CONTRACT-ALL-OBLIGATIONS-VERIFIED
 /// Contract: default `build_artifact_verifier_call_payload`, `build_artifact_verifier_producer_contract_payload`, and `build_artifact_verifier_consumer_contract_payload` builders emit cross-slot coherent suite and signer commitments accepted by a conforming `Sigstore` verifier.
 /// Arrange: `ArtifactVerifierCallDeps` built around a conforming `Sigstore` port alongside zero-override `call_artifact_verifier`, producer-contract, and consumer-contract parameters and payloads.
 /// Act: execute `call_artifact_verifier`, `run_artifact_verifier_producer_contract`, and `run_artifact_verifier_consumer_contract` over those default built inputs.

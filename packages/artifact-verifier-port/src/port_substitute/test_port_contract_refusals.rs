@@ -33,7 +33,7 @@ use super::{
     build_artifact_verifier_port_contract_payload, run_artifact_verifier_port_contract,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-PORT-CONTRACT-UNREGISTERED-OR-EMPTY-GROUP-REFUSED
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-PORT-CONTRACT-UNREGISTERED-OR-EMPTY-GROUP-REFUSED
 /// Contract: run_artifact_verifier_port_contract refuses unregistered operational or pre-effect verifiers and any empty mandatory port-contract group ahead of execution.
 /// Arrange: empty operational deps, empty pre-effect deps, and payloads emptying each group across ArtifactVerifierPortContractCaseGroup::ALL.
 /// Act: invoke run_artifact_verifier_port_contract across both missing-verifier setups and loop across ArtifactVerifierPortContractCaseGroup::ALL.
@@ -142,7 +142,7 @@ fn port_contract_refuses_unregistered_verifiers_and_empty_case_groups() {
     }
 } // port_contract_refuses_unregistered_verifiers_and_empty_case_groups
 
-/// Covers: SI-04, XA-08, BRANCH-PORT-CONTRACT-FIXTURE-ARRANGEMENT-REFUSED
+/// Covers: SI-04@v3, XA-08@v3, BRANCH-PORT-CONTRACT-FIXTURE-ARRANGEMENT-REFUSED
 /// Contract: run_artifact_verifier_port_contract refuses misarranged historical-rotated-key and key-replay fixtures ahead of execution.
 /// Arrange: valid deps and payloads with malformed historical bundle/provenance, active-signer historical fixture, missing/unexpected conflict case, mismatched replay execution contexts, and same-fingerprint conflict case.
 /// Act: invoke run_artifact_verifier_port_contract on each misarranged fixture.

@@ -28,7 +28,7 @@ use crate::error::{
 
 use super::{ArtifactVerifierPortContractCaseGroup, ArtifactVerifierPortContractError};
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-PORT-CONTRACT-ERROR-DISPLAY-AND-SOURCE-DELEGATE
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-PORT-CONTRACT-ERROR-DISPLAY-AND-SOURCE-DELEGATE
 /// Contract: Display formats secret-free context and Error::source exposes Some(err) across all six delegating variants of ArtifactVerifierPortContractError.
 /// Arrange: ConsumerObligation, HistoricalKeyProducerObligation, HistoricalFixtureDecode, RefusalCaseWrongError, ReplayAcceptedCaseFailed, and ReplayOutputConformanceViolation.
 /// Act: format Display and call Error::source on each delegating error.
@@ -85,7 +85,7 @@ fn port_contract_error_delegating_variants_format_display_and_return_some_source
     }
 } // port_contract_error_delegating_variants_format_display_and_return_some_source
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-PORT-CONTRACT-ERROR-DISPLAY-AND-SOURCE-LOCAL
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-PORT-CONTRACT-ERROR-DISPLAY-AND-SOURCE-LOCAL
 /// Contract: Display renders canonical .name() spellings and SingleUseFormDescriptor metadata alone and Error::source returns None across all ten local variants of ArtifactVerifierPortContractError.
 /// Arrange: all ten local variants of ArtifactVerifierPortContractError.
 /// Act: format Display and inspect Error::source on every local variant.

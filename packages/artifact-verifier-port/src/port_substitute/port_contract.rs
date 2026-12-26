@@ -403,7 +403,7 @@ async fn run_replay_group(
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-04, IC-02, XA-08, S30, BRANCH-PORT-CONTRACT-ALL-OBLIGATIONS-VERIFIED
+/// // Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-PORT-CONTRACT-ALL-OBLIGATIONS-VERIFIED
 /// // Contract: run_artifact_verifier_port_contract verifies all mandatory consumer, historical-key, revocation, forgery, key-replay, and outer-edge PreEffectFailure obligations against InMemoryArtifactVerifierPortSubstitute.
 /// // Arrange: default port-contract deps, Sigstore TracksSeenExecutionKeys params, and complete default port-contract payload.
 /// // Act: poll run_artifact_verifier_port_contract to completion.

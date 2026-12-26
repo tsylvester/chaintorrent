@@ -36,7 +36,7 @@ use super::{
     ArtifactVerifierProducerContractError,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE-DELEGATE
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE-DELEGATE
 /// Contract: every delegating variant of `ArtifactVerifierInputDecodeFailure`, `ArtifactVerifierProducerContractError`, and `ArtifactVerifierConsumerContractError` formats its distinct slot/case/group context alongside its carried error without leaking secret bytes and exposes `Some(source)` from `Error::source`.
 /// Arrange: all 6 `ArtifactVerifierInputDecodeFailure` variants, the 4 delegating `ArtifactVerifierProducerContractError` variants, and the 3 delegating `ArtifactVerifierConsumerContractError` variants (carrying a `VerificationSecret` ticket with ASCII marker `"NO_LEAK_DELEGATE"`), each paired with its distinct expected context prefix.
 /// Act: format each error via `Display` and inspect `Error::source()`.
@@ -226,7 +226,7 @@ fn delegating_contract_errors_format_secret_free_and_expose_error_source() {
     }
 } // delegating_contract_errors_format_secret_free_and_expose_error_source
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE-LOCAL
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE-LOCAL
 /// Contract: every local (non-delegating) variant of `ArtifactVerifierProducerContractError` and `ArtifactVerifierConsumerContractError` formats canonical `.name()` spellings and `SingleUseFormDescriptor` metadata alone and returns `None` from `Error::source`.
 /// Arrange: all 6 local `ArtifactVerifierProducerContractError` variants and all 5 local `ArtifactVerifierConsumerContractError` variants carrying canonical identifiers and form descriptors.
 /// Act: format each variant via `Display` and inspect `Error::source()`.

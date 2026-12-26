@@ -26,7 +26,7 @@ use super::{
     build_in_memory_artifact_verifier_port_substitute,
 };
 
-/// Covers: SI-04, S30, BRANCH-SUBSTITUTE-TRY-NEW-AUTHORITY-SECRET-MATERIAL-REFUSED
+/// Covers: SI-04@v3, S30@v3, BRANCH-SUBSTITUTE-TRY-NEW-AUTHORITY-SECRET-MATERIAL-REFUSED
 /// Contract: try_new refuses any authority_secret whose SecretMaterialKind is not VerificationSecret.
 /// Arrange: constructor params carrying a WrappingKey SecretWrapper.
 /// Act: call InMemoryArtifactVerifierPortSubstitute::try_new.
@@ -59,7 +59,7 @@ fn try_new_refuses_non_verification_secret_material() {
     );
 } // try_new_refuses_non_verification_secret_material
 
-/// Covers: SI-04, S30, BRANCH-SUBSTITUTE-TRY-NEW-ZERO-TEMPORAL-OR-SEQUENCE-REFUSED
+/// Covers: SI-04@v3, S30@v3, BRANCH-SUBSTITUTE-TRY-NEW-ZERO-TEMPORAL-OR-SEQUENCE-REFUSED
 /// Contract: try_new refuses zero minimum_transparency_sequence, zero initial_verification_unix_millis, and zero verification_tick_step_millis.
 /// Arrange: three constructor params each setting one of the three temporal/sequence fields to 0.
 /// Act: call InMemoryArtifactVerifierPortSubstitute::try_new on each configuration.
@@ -109,7 +109,7 @@ fn try_new_refuses_zero_sequence_timestamp_and_tick_step() {
     );
 } // try_new_refuses_zero_sequence_timestamp_and_tick_step
 
-/// Covers: SI-04, XA-08, S30, BRANCH-SUBSTITUTE-TRY-NEW-KEY-BOUND-OR-ZERO-DIGEST-REFUSED
+/// Covers: SI-04@v3, XA-08@v3, S30@v3, BRANCH-SUBSTITUTE-TRY-NEW-KEY-BOUND-OR-ZERO-DIGEST-REFUSED
 /// Contract: try_new refuses max_tracked_execution_keys outside MIN..=MAX and all-zero digests in initial_revoked_artifact_digests.
 /// Arrange: constructor params with 0 keys, MAX + 1 keys, and an all-zero initial revoked artifact digest.
 /// Act: call InMemoryArtifactVerifierPortSubstitute::try_new on all three configurations.
@@ -169,7 +169,7 @@ fn try_new_refuses_out_of_range_key_bounds_and_zero_revocation_digest() {
     );
 } // try_new_refuses_out_of_range_key_bounds_and_zero_revocation_digest
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-SUBSTITUTE-TRY-NEW-VALID-AND-SNAPSHOT
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-SUBSTITUTE-TRY-NEW-VALID-AND-SNAPSHOT
 /// Contract: try_new admits valid constructor params and exposes exact identifier(), declaration(), and initial snapshot().
 /// Arrange: valid constructor params for AppleNotarization with initial revoked signer, non-zero revoked digest, minimum sequence 7, timestamp 5_000, and capacity 1.
 /// Act: construct via try_new and inspect identifier(), declaration(), and snapshot().
@@ -231,7 +231,7 @@ fn try_new_admits_valid_params_and_exposes_exact_initial_snapshot() {
     );
 } // try_new_admits_valid_params_and_exposes_exact_initial_snapshot
 
-/// Covers: SI-04, XA-08, BRANCH-TRANSITION-REVOCATION-ZERO-DIGEST-REFUSED
+/// Covers: SI-04@v3, XA-08@v3, BRANCH-TRANSITION-REVOCATION-ZERO-DIGEST-REFUSED
 /// Contract: apply_transition refuses RevokeArtifactDigest carrying an all-zero digest without mutating authority state.
 /// Arrange: operational substitute with default initial state.
 /// Act: call apply_transition(RevokeArtifactDigest { [0; 64] }) and capture snapshot before and after.
@@ -260,7 +260,7 @@ fn apply_transition_refuses_zero_artifact_digest_without_mutating_state() {
     assert_eq!(after, before);
 } // apply_transition_refuses_zero_artifact_digest_without_mutating_state
 
-/// Covers: XA-08, S30, BRANCH-TRANSITION-NON-MONOTONIC-SEQUENCE-REFUSED
+/// Covers: XA-08@v3, S30@v3, BRANCH-TRANSITION-NON-MONOTONIC-SEQUENCE-REFUSED
 /// Contract: apply_transition refuses zero and backward minimum_transparency_sequence updates without mutating state.
 /// Arrange: operational substitute initialized with minimum_transparency_sequence 10.
 /// Act: attempt AdvanceMinimumTransparencySequence(0) and AdvanceMinimumTransparencySequence(9).
@@ -307,7 +307,7 @@ fn apply_transition_refuses_zero_and_backward_transparency_sequence() {
     assert_eq!(substitute.snapshot(), before);
 } // apply_transition_refuses_zero_and_backward_transparency_sequence
 
-/// Covers: XA-08, S30, BRANCH-TRANSITION-APPLIED-AND-SNAPSHOTTED
+/// Covers: XA-08@v3, S30@v3, BRANCH-TRANSITION-APPLIED-AND-SNAPSHOTTED
 /// Contract: apply_transition applies every valid variant (SetServiceMode, RevokeSignerKey, RevokeArtifactDigest, AdvanceMinimumTransparencySequence, ClearTrackedExecutionKeys) and returns the updated snapshot.
 /// Arrange: operational substitute with default initial state, a signer key id, and a non-zero artifact digest.
 /// Act: apply all five transition variants sequentially (including idempotent equal sequence floor and monotonic advance).

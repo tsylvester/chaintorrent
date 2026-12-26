@@ -71,7 +71,7 @@ use super::{
     run_artifact_verifier_port_contract,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-PORT-CONTRACT-ALL-OBLIGATIONS-VERIFIED
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-PORT-CONTRACT-ALL-OBLIGATIONS-VERIFIED
 /// Contract: run_artifact_verifier_port_contract passes for both Authenticode (Windows) and AppleNotarization (macOS) production verifiers with exact verified case counts and recovered single-use ticket counts.
 /// Arrange: operational and pre-effect port-contract deps plus minted Authenticode and AppleNotarization payloads carrying active, historical, revoked, forged, replay, conflict, and pre-effect cases.
 /// Act: invoke run_artifact_verifier_port_contract for Authenticode and AppleNotarization under TracksSeenExecutionKeys.

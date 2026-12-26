@@ -48,7 +48,7 @@ const VERIFICATION_TICKET_32_FORM: SingleUseFormDescriptor = SingleUseFormDescri
     secret_form: VERIFICATION_SECRET_32_FORM,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30
+/// Covers: SI-04@v2, IC-02, XA-08@v2, S30@v2
 /// Contract: build_artifact_verifier_port_params defaults plan_params via build_artifact_verifier_plan_params, applies explicit plan_params overrides, and preserves Clone and Eq on ArtifactVerifierPortParams.
 /// Arrange: a default ArtifactVerifierPortParams and an overridden Windows Aarch64 AtomicUpdatePackage Rehearsal RequireStrictUpgrade ArtifactVerifierPortParams with custom byte ceilings.
 /// Act: clone both parameter structs and compare equality and projected policy accessors.
@@ -137,7 +137,7 @@ fn build_artifact_verifier_port_params_defaults_and_overrides() {
     );
 } // build_artifact_verifier_port_params_defaults_and_overrides
 
-/// Covers: SI-04, IC-02, XA-08, S30
+/// Covers: SI-04@v2, IC-02, XA-08@v2, S30@v2
 /// Contract: build_artifact_verifier_port_payload defaults execution_context and move-only input, applies field overrides, and compares test-configuration PartialEq across execution_context, signed_bundle, and constant-time SingleUseWrapper bytes.
 /// Arrange: a baseline ArtifactVerifierPortPayload carrying a 16-byte VerificationSecret ticket paired with a table of candidates: identical payload, differing secret bytes under the same form descriptor, differing execution_context fingerprint, and differing signed_bundle artifact length.
 /// Act: evaluate == and != between baseline and each table candidate, and inspect default payload fields.
@@ -314,7 +314,7 @@ fn build_artifact_verifier_port_payload_defaults_overrides_and_test_equality() {
     }
 } // build_artifact_verifier_port_payload_defaults_overrides_and_test_equality
 
-/// Covers: SI-04, S30
+/// Covers: SI-04@v2, S30@v2
 /// Contract: ArtifactVerifierPortPayload Debug rendering surfaces form-descriptor metadata for both VerificationSecret and PresenceConfirmationNonce tickets without leaking raw secret or single-use payload bytes.
 /// Arrange: one payload carrying a VerificationSecret ticket with ASCII bytes "TOP_SECRET_VERIFIER_TOKEN_32BYTE" and one payload carrying a PresenceConfirmationNonce ticket with 32 bytes of 219_u8.
 /// Act: format both payloads via std::fmt::Debug.
@@ -377,7 +377,7 @@ fn artifact_verifier_port_payload_debug_renders_metadata_without_raw_ticket_byte
     assert!(!public_debug.contains("[219, 219"));
 } // artifact_verifier_port_payload_debug_renders_metadata_without_raw_ticket_bytes
 
-/// Covers: S30
+/// Covers: S30@v2
 /// Contract: IArtifactVerifierPort is dyn-compatible and Send + Sync across &dyn, Box<dyn>, and Arc<dyn>, ArtifactVerifierPortParams and ArtifactVerifierPortPayload are Send + Sync + 'static, and ArtifactVerifierCallFuture is Send.
 /// Arrange: generic trait-bound verifier functions enforcing Send, Sync, 'static, and ?Sized bounds alongside built ArtifactVerifierPortParams and ArtifactVerifierPortPayload instances.
 /// Act: evaluate the static trait-bound witnesses and fat-pointer vtable width for &dyn, Box<dyn>, and Arc<dyn> IArtifactVerifierPort, ArtifactVerifierPortParams, ArtifactVerifierPortPayload, and ArtifactVerifierCallFuture<'static>.

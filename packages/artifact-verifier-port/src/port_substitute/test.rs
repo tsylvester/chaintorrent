@@ -107,7 +107,7 @@ pub(super) fn assert_verify_member_refusal(check: VerifyMemberRefusalCheck<'_>) 
     );
 }
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-CLOSED-SET-AND-VALUE-ORDER
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-CLOSED-SET-AND-VALUE-ORDER
 /// Contract: derived Ord ranks every unit closed-set variant in strictly ascending ALL order and orders ArtifactVerifierSubstituteTransition, ArtifactVerifierPortContractParams, and ArtifactVerifierPortContractSuccessReturn deterministically in BTreeSet.
 /// Arrange: ALL arrays across all three unit closed enums plus representative ordered values of transition, params, and success return.
 /// Act: inspect adjacent pair ordering and insert reversed slices into BTreeSets.
@@ -217,7 +217,7 @@ fn closed_sets_and_ordered_structs_follow_canonical_ascending_order() {
     );
 } // closed_sets_and_ordered_structs_follow_canonical_ascending_order
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
 /// Contract: name(self) maps every closed variant of ArtifactVerifierSubstituteServiceMode, KeyFingerprintTrackingExpectation, and ArtifactVerifierPortContractCaseGroup to its distinct canonical snake-case spelling.
 /// Arrange: ALL variants of all three closed enums paired with expected canonical snake-case strings.
 /// Act: collect name(self) across each enum's ALL array.
@@ -275,7 +275,7 @@ fn substitute_closed_identifiers_map_to_distinct_canonical_spellings() {
     );
 } // substitute_closed_identifiers_map_to_distinct_canonical_spellings
 
-/// Covers: S30, BRANCH-MEMBER-ERROR-NEW-AND-ACCESSORS
+/// Covers: S30@v3, BRANCH-MEMBER-ERROR-NEW-AND-ACCESSORS
 /// Contract: ArtifactVerifierSubstituteMemberError::new binds verifier and reason into private fields infallibly and exposes them via verifier() and reason().
 /// Arrange: ArtifactVerifierSubstituteMemberErrorParams for Authenticode with ForgedSignatureBundle.
 /// Act: construct ArtifactVerifierSubstituteMemberError::new and inspect verifier() and reason().

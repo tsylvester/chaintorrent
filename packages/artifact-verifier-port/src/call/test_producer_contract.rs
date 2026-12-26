@@ -72,7 +72,7 @@ use super::{
     build_registered_artifact_verifier_member, run_artifact_verifier_producer_contract,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-PRODUCER-CONTRACT-CASE-ARRANGEMENT-INVALID
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-PRODUCER-CONTRACT-CASE-ARRANGEMENT-INVALID
 /// Contract: `run_artifact_verifier_producer_contract` halts ahead of `call_artifact_verifier` on acceptance refusal and on malformed pre-call input receipts across every product slot.
 /// Arrange: `Sigstore` deps paired with an acceptance-rejected case (`SagaCompensation`) and five cases each corrupting one required or optional input product via its `arb_malformed_*` generator.
 /// Act: execute `run_artifact_verifier_producer_contract` on each invalid arrangement.
@@ -341,7 +341,7 @@ fn producer_contract_rejects_invalid_case_arrangement_before_calling_port() {
     );
 } // producer_contract_rejects_invalid_case_arrangement_before_calling_port
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-PRODUCER-CONTRACT-ALL-CASES-VERIFIED
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-PRODUCER-CONTRACT-ALL-CASES-VERIFIED
 /// Contract: `run_artifact_verifier_producer_contract` verifies multi-case accepted batches across `Active` and `RetiredHistorical` signers, optional `PqKeyCommitment` anchors, and both `VerificationSecret` and `PresenceConfirmationNonce` tickets, returning exact verified and committed counts.
 /// Arrange: conforming `Sigstore` deps and three accepted cases (Active without ticket, RetiredHistorical with `PqKeyCommitment` and `VerificationSecret`, Active `AtomicUpdatePackage` with `PresenceConfirmationNonce`).
 /// Act: invoke `run_artifact_verifier_producer_contract` and poll to completion.

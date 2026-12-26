@@ -282,7 +282,7 @@ impl IArtifactVerifierPort for FaultyPort {
     }
 }
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-PORT-CONTRACT-CONSUMER-OR-HISTORICAL-ROTATION-VIOLATION
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-PORT-CONTRACT-CONSUMER-OR-HISTORICAL-ROTATION-VIOLATION
 /// Contract: run_artifact_verifier_port_contract surfaces ConsumerObligation when consumer baseline fails and HistoricalKeyProducerObligation(AttestationViewViolation { violation: SignerLifecycle }) when historical rotated-key attestation emits Active instead of RetiredHistorical.
 /// Arrange: one port failing consumer baseline (missing single-use commit receipt on call 0) and one port emitting a historical-matched attestation with SigningKeyLifecycleState::Active on call index 4.
 /// Act: invoke run_artifact_verifier_port_contract against both faulty ports.
@@ -368,7 +368,7 @@ fn port_contract_detects_consumer_and_historical_rotated_key_violations() {
     );
 } // port_contract_detects_consumer_and_historical_rotated_key_violations
 
-/// Covers: SI-04, XA-08, S30, BRANCH-PORT-CONTRACT-REVOKED-OR-FORGED-REFUSAL-VIOLATION
+/// Covers: SI-04@v3, XA-08@v3, S30@v3, BRANCH-PORT-CONTRACT-REVOKED-OR-FORGED-REFUSAL-VIOLATION
 /// Contract: run_artifact_verifier_port_contract rejects revoked/forged cases that unexpectedly succeed, forged refusals omitting member_source, and revoked/forged refusals that drop or alter unconsumed SingleUseWrapper tickets.
 /// Arrange: faulty ports at call index 5 (revoked signer) and call index 6 (forged artifact) returning Ok, omitting member_source, dropping ticket, and corrupting ticket bytes.
 /// Act: invoke run_artifact_verifier_port_contract across all four faulty modes plus checked_add overflow guard.

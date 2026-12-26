@@ -221,7 +221,7 @@ pub(super) struct SubstituteAuthorityState {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-04, IC-02, XA-08, S30, BRANCH-SUBSTITUTE-TRY-NEW-VALID-AND-SNAPSHOT, BRANCH-MINT-VALID-SEALED-PAIR, BRANCH-VERIFY-AUTHENTIC-ATTESTATION-EMITTED, BRANCH-TRANSITION-APPLIED-AND-SNAPSHOTTED, BRANCH-VERIFY-SIGNER-TRUST-OR-REVOCATION-REFUSED
+/// // Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-SUBSTITUTE-TRY-NEW-VALID-AND-SNAPSHOT, BRANCH-MINT-VALID-SEALED-PAIR, BRANCH-VERIFY-AUTHENTIC-ATTESTATION-EMITTED@v3, BRANCH-TRANSITION-APPLIED-AND-SNAPSHOTTED, BRANCH-VERIFY-SIGNER-TRUST-OR-REVOCATION-REFUSED@v4
 /// // Contract: InMemoryArtifactVerifierPortSubstitute mints KMAC256-sealed artifacts, emits verified attestations behind Arc<dyn IArtifactVerifierPort>, and refuses subsequent calls after live signer revocation.
 /// // Arrange: a Sigstore substitute, a coherent Linux plan with active signer, and a minted SignedArtifactBundle + ArtifactProvenanceBundle pair.
 /// // Act: verify the minted artifact through Arc<dyn IArtifactVerifierPort>, revoke the signer via apply_transition, and verify a fresh payload signed by the revoked key.

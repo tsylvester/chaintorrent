@@ -50,7 +50,7 @@ use super::{
     call_artifact_verifier,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-CALL-PORT-ERROR-PROPAGATED
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-CALL-PORT-ERROR-PROPAGATED@v4
 /// Contract: when acceptance passes and `IArtifactVerifierPort::verify_artifact` returns `Err(port_error)`, `call_artifact_verifier` propagates `port_error` completely unchanged.
 /// Arrange: `Sigstore` deps whose port returns `TestPortError { code: 404 }` under `PreEffectFailure` preserving the supplied `VerificationSecret` ticket.
 /// Act: invoke `call_artifact_verifier` and poll to completion.
@@ -158,7 +158,7 @@ fn call_propagates_port_error_and_member_source_unchanged() {
     assert_eq!(recovered.expose_secret_bytes(), secret_bytes);
 } // call_propagates_port_error_and_member_source_unchanged
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-CALL-VERIFIED-ATTESTATION-EMITTED
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-CALL-VERIFIED-ATTESTATION-EMITTED@v3
 /// Contract: when acceptance and port verification succeed across a `Send` async suspension point, `call_artifact_verifier` returns the verified `ArtifactVerifierOutput` directly with committed single-use receipt.
 /// Arrange: `Sigstore` deps configured with `YieldOnceBeforeSuccess`, `AtomicUpdatePackage` plan requiring `MlDsa87` rotation anchor and `VerificationSecret` ticket.
 /// Act: invoke `call_artifact_verifier` and poll its `Send` future across `Poll::Pending` to `Poll::Ready`.

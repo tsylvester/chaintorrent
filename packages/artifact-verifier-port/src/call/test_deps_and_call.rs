@@ -56,7 +56,7 @@ fn assert_recovered_ticket_bytes(err: ArtifactVerifierError, expected_bytes: &[u
     assert_eq!(recovered.expose_secret_bytes(), expected_bytes);
 }
 
-/// Covers: SI-04, S30, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: SI-04@v3, S30@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// Contract: `call_artifact_verifier` refuses an unregistered identifier ahead of port dispatch with `PreEffectFailure`, `UnselectedIdentifier`, `VerifyConfigurationAndRetry`, and intact unconsumed `SingleUseWrapper` move recovery.
 /// Arrange: deps registering only `Authenticode`, call params selecting `Sigstore`, and a payload carrying a `VerificationSecret` ticket `"UNSEL_SECRET_16!"`.
 /// Act: invoke `call_artifact_verifier` via `CallArtifactVerifierFn` and poll to completion.
@@ -156,7 +156,7 @@ fn call_refuses_unselected_identifier_and_preserves_single_use_ticket() {
     assert_recovered_ticket_bytes(err, secret_bytes);
 } // call_refuses_unselected_identifier_and_preserves_single_use_ticket
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-CALL-RECEIPT-SLOT-FORM-REFUSED
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-CALL-RECEIPT-SLOT-FORM-REFUSED@v3
 /// Contract: when pre-decode `admit_artifact_verifier_composition` refuses an input slot, `call_artifact_verifier` refuses dispatch with `ValueRefusal`, `ReceiptFormRefusal { verifier: Some(id), slot_form }`, and unconsumed ticket recovery.
 /// Arrange: `Sigstore` deps, Linux plan, payload supplying an incompatible `AuthenticodeSignedBinary` bundle alongside a `PresenceConfirmationNonce` ticket.
 /// Act: invoke `call_artifact_verifier` and poll to completion.
@@ -264,7 +264,7 @@ fn call_refuses_unaccepted_input_slot_ahead_of_port_dispatch() {
     assert_recovered_ticket_bytes(err, nonce_bytes);
 } // call_refuses_unaccepted_input_slot_ahead_of_port_dispatch
 
-/// Covers: IC-02, XA-08, S30, BRANCH-CALL-RECEIPT-STAGE-POLICY-REFUSED
+/// Covers: IC-02@v3, XA-08@v3, S30@v3, BRANCH-CALL-RECEIPT-STAGE-POLICY-REFUSED@v4
 /// Contract: when pre-decode `admit_artifact_verifier_composition` refuses a stage-level invariant (`failed_slot() == None`), `call_artifact_verifier` carries `ArtifactVerifierCompositionRefusal` intact as member source under `ValueRefusal` and preserves any single-use ticket.
 /// Arrange: `Sigstore` deps, Linux plan, and a `SagaCompensation`-scoped execution context carrying a `VerificationSecret` ticket.
 /// Act: invoke `call_artifact_verifier` and poll to completion.

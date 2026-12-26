@@ -25,7 +25,7 @@ use super::{
     build_in_memory_artifact_verifier_port_substitute,
 };
 
-/// Covers: SI-04, S30, BRANCH-SUBSTITUTE-DEBUG-AND-ERROR-SOURCE-DELEGATE
+/// Covers: SI-04@v3, S30@v3, BRANCH-SUBSTITUTE-DEBUG-AND-ERROR-SOURCE-DELEGATE
 /// Contract: Display formats secret-free context delegating to upstream errors and Error::source exposes Some(err) on SecretWrapper/Declaration for ArtifactVerifierSubstituteError and SlotReceiptDecode/VerificationSealEvaluation/AttestationEncoding/SingleUseTicketCommit for ArtifactVerifierSubstituteMemberError.
 /// Arrange: all two delegating ArtifactVerifierSubstituteError variants and all four delegating ArtifactVerifierSubstituteMemberError variants.
 /// Act: format Display and call Error::source on each variant.
@@ -97,7 +97,7 @@ fn substitute_errors_delegate_display_and_error_source_on_wrapped_causes() {
     assert!(mem_displays.iter().all(|s| s.contains("sigstore")));
 } // substitute_errors_delegate_display_and_error_source_on_wrapped_causes
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-SUBSTITUTE-DEBUG-AND-ERROR-SOURCE-LOCAL
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-SUBSTITUTE-DEBUG-AND-ERROR-SOURCE-LOCAL
 /// Contract: Debug on InMemoryArtifactVerifierPortSubstitute omits raw authority_secret bytes while rendering verifier and snapshot metadata, and local variants of ArtifactVerifierSubstituteError and ArtifactVerifierSubstituteMemberError format canonical names and return None from Error::source.
 /// Arrange: substitute holding ASCII marker "SUBSTITUTE_RAW_KEY_SECRET_012345" plus all local variants of ArtifactVerifierSubstituteError and ArtifactVerifierSubstituteMemberError.
 /// Act: format Debug on the substitute and format Display + inspect Error::source across every local error variant.

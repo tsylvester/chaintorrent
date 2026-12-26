@@ -49,7 +49,7 @@ use super::{
     build_in_memory_artifact_verifier_port_substitute, build_mint_signed_artifact_params,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-VERIFY-RECEIPT-SLOT-FORM-REFUSED
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-VERIFY-RECEIPT-SLOT-FORM-REFUSED@v3
 /// Contract: verify_artifact refuses an unaccepted slot form descriptor ahead of decoding, increments refused_call_count without mutating key table or clock, and preserves unconsumed SingleUseWrapper by move.
 /// Arrange: operational Sigstore substitute, Linux plan requiring VerificationSecret, and payload carrying AuthenticodeSignedBinary bundle with ticket.
 /// Act: invoke verify_artifact via Arc<dyn IArtifactVerifierPort>.
@@ -166,7 +166,7 @@ fn verify_artifact_refuses_unaccepted_slot_form_and_recovers_ticket() {
     );
 } // verify_artifact_refuses_unaccepted_slot_form_and_recovers_ticket
 
-/// Covers: IC-02, XA-08, S30, BRANCH-VERIFY-RECEIPT-STAGE-POLICY-REFUSED
+/// Covers: IC-02@v3, XA-08@v3, S30@v3, BRANCH-VERIFY-RECEIPT-STAGE-POLICY-REFUSED@v4
 /// Contract: verify_artifact refuses stage-level composition mismatches (e.g. SagaFinalizer scope) with ValueRefusal carrying intact ArtifactVerifierCompositionRefusal member source and unconsumed ticket.
 /// Arrange: operational Sigstore substitute, valid Linux plan requiring ticket, and execution context with IdempotencyScopeKind::SagaFinalizer.
 /// Act: invoke verify_artifact through Arc<dyn IArtifactVerifierPort>.
@@ -289,7 +289,7 @@ fn verify_artifact_refuses_stage_policy_mismatch_with_composition_refusal_source
     assert_eq!(substitute.snapshot().refused_call_count, 1);
 } // verify_artifact_refuses_stage_policy_mismatch_with_composition_refusal_source
 
-/// Covers: SI-04, S30, BRANCH-VERIFY-OUTER-EDGE-PRE-EFFECT-FAILURE
+/// Covers: SI-04@v3, S30@v3, BRANCH-VERIFY-OUTER-EDGE-PRE-EFFECT-FAILURE@v4
 /// Contract: verify_artifact in VerifierRuntimeUnavailable or ProcessBoundaryDeadlineElapsed refuses with PreEffectFailure, VerifyConfigurationAndRetry, downcastable ArtifactVerifierSubstituteMemberError, and unconsumed ticket without mutating key table or clock.
 /// Arrange: two substitutes initialized in VerifierRuntimeUnavailable and ProcessBoundaryDeadlineElapsed with VerificationSecret tickets.
 /// Act: call verify_artifact on both substitutes.

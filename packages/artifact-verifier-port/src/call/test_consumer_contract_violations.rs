@@ -54,7 +54,7 @@ use super::{
     run_artifact_verifier_consumer_contract,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-FORM-VIOLATION
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-FORM-VIOLATION
 /// Contract: `run_artifact_verifier_consumer_contract` invokes `IArtifactVerifierPort::verify_artifact` directly on `unaccepted_form_cases`, rejecting consumer implementations that admit unaccepted forms or misclassify slot or stage-level composition refusals.
 /// Arrange: a `SkipReceiptAcceptance` faulty port admitting an unaccepted `AuthenticodeSignedBinary` bundle on `Sigstore`, a `MisclassifyReceiptFormSlot` faulty port blaming `ProvenanceBundle` on a `SignedBundle` refusal, and a stage-level `SagaFinalizer` refusal mismatched against `Some(SignedBundle)` at index `1`.
 /// Act: execute `run_artifact_verifier_consumer_contract` across all three violations.
@@ -255,7 +255,7 @@ fn consumer_contract_detects_unaccepted_form_success_and_wrong_error_slot() {
     );
 } // consumer_contract_detects_unaccepted_form_success_and_wrong_error_slot
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-CONSUMER-CONTRACT-REFUSAL-OR-TICKET-RECOVERY-VIOLATION
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-CONSUMER-CONTRACT-REFUSAL-OR-TICKET-RECOVERY-VIOLATION
 /// Contract: `run_artifact_verifier_consumer_contract` rejects refusal cases that succeed, return a non-`ValueRefusal` disposition, drop or mutate unconsumed `SingleUseWrapper` tickets, or overflow counters.
 /// Arrange: faulty ports for `ForceSucceedEvenOnInvalid`, `ReturnPreEffectFailureOnRefusal`, `DropTicketOnRefusal`, and `MutateTicketBytesOnRefusal`, plus `checked_add_consumer_count(usize::MAX, 1)`.
 /// Act: run `run_artifact_verifier_consumer_contract` across each faulty port and evaluate `checked_add_consumer_count(usize::MAX, 1)`.

@@ -63,7 +63,7 @@ use super::{
     run_artifact_verifier_consumer_contract,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-CONSUMER-CONTRACT-EMPTY-GROUP-OR-PRODUCER-FAILURE
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-CONSUMER-CONTRACT-EMPTY-GROUP-OR-PRODUCER-FAILURE
 /// Contract: `run_artifact_verifier_consumer_contract` refuses vacuous omission of any of the four case groups with `EmptyCaseGroup` and wraps accepted-case failures in `ProducerObligation`.
 /// Arrange: four payloads each omitting one mandatory case group, plus a default four-group payload against an unregistered verifier.
 /// Act: execute `run_artifact_verifier_consumer_contract` via `RunArtifactVerifierConsumerContractFn` on all five cases.
@@ -168,7 +168,7 @@ fn consumer_contract_refuses_empty_groups_and_wraps_producer_failures() {
     );
 } // consumer_contract_refuses_empty_groups_and_wraps_producer_failures
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-CONSUMER-CONTRACT-ALL-OBLIGATIONS-VERIFIED
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-CONSUMER-CONTRACT-ALL-OBLIGATIONS-VERIFIED
 /// Contract: `run_artifact_verifier_consumer_contract` verifies all four mandatory obligation groups and returns exact group counts alongside exact recovered single-use ticket count.
 /// Arrange: conforming `Sigstore` deps and a four-group payload (`2` accepted, `2` unaccepted-form with `1` nonce ticket, `1` boundary refusal with `1` secret ticket, `2` malformed/revoked with `1` secret ticket).
 /// Act: invoke `run_artifact_verifier_consumer_contract` and poll to completion.

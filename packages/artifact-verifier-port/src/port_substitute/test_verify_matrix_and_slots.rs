@@ -46,7 +46,7 @@ use super::{
     build_in_memory_artifact_verifier_port_substitute, build_mint_signed_artifact_params,
 };
 
-/// Covers: SI-04, IC-02, XA-08, BRANCH-VERIFY-PLATFORM-DOWNGRADE-OR-CROSS-SLOT-REFUSED
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, BRANCH-VERIFY-PLATFORM-DOWNGRADE-OR-CROSS-SLOT-REFUSED@v4
 /// Contract: verify_artifact refuses target OS/CPU/role/channel matrix mismatches, release-version floor violations, signer commitment mismatches, and compatibility-suite digest mismatches with ValueRefusal and unconsumed tickets.
 /// Arrange: operational substitute with four cases violating target architecture, strict-upgrade release floor, signer commitment cross-slot binding, and compatibility-suite digest binding.
 /// Act: invoke verify_artifact for all four cases.

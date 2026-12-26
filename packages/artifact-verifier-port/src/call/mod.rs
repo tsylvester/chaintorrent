@@ -198,10 +198,6 @@ mod test_harness_faults;
 mod test_producer_contract;
 #[cfg(test)]
 mod test_producer_contract_violations;
-#[cfg(test)]
-mod test_telemetry_harness;
-
-use tracing::Instrument as _;
 
 use crate::acceptance::{
     ArtifactVerifierAcceptanceDeps, ArtifactVerifierAcceptanceParams,
@@ -215,10 +211,6 @@ use crate::error::{
 };
 use crate::port::{
     ArtifactVerifierCallFuture, ArtifactVerifierPortParams, ArtifactVerifierPortPayload,
-};
-
-use self::deps::{
-    CallTelemetryTimer, build_call_span, emit_call_error_event, emit_call_success_event,
 };
 
 #[cfg(any(test, feature = "test-support"))]
@@ -290,7 +282,7 @@ pub use self::mock_contract::{
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-04, IC-02, XA-08, S30, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-RECEIPT-SLOT-FORM-REFUSED
+/// // Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3, BRANCH-CALL-RECEIPT-SLOT-FORM-REFUSED@v3
 /// // Contract: call_artifact_verifier refuses unregistered identifiers and unaccepted bundle forms ahead of port dispatch while preserving unconsumed VerificationSecret tickets.
 /// // Arrange: an empty deps table, a Sigstore deps table, a Linux StandaloneExecutable plan requiring VerificationSecret, and payloads with SigstoreCosignBundle vs AuthenticodeSignedBinary.
 /// // Act: invoke call_artifact_verifier against empty deps and with AuthenticodeSignedBinary against Sigstore, polling both Send futures.
@@ -484,108 +476,86 @@ pub fn call_artifact_verifier<'a>(
     params: ArtifactVerifierCallParams,
     payload: ArtifactVerifierCallPayload,
 ) -> ArtifactVerifierCallFuture<'a> {
-    let verifier_name = params.identifier.name();
-    let span = build_call_span(verifier_name, &payload);
+    Box::pin(async move {
+        let Some(registered) = deps.get(params.identifier) else {
+            return Err(ArtifactVerifierError::from_validated(
+                ValidatedArtifactVerifierErrorParams {
+                    spec: ValidatedArtifactVerifierErrorSpec::PreEffectRefusalDetail(
+                        PreEffectRefusalDetailErrorParams {
+                            disposition: PreEffectArtifactVerifierDisposition::PreEffectFailure,
+                            detail:
+                                RecoverableArtifactVerifierRefusalDetail::UnselectedIdentifier {
+                                    identifier: params.identifier,
+                                },
+                            unconsumed_single_use_ticket: payload.input.single_use_ticket,
+                        },
+                    ),
+                },
+            ));
+        };
 
-    Box::pin(
-        async move {
-            let timer = CallTelemetryTimer::start();
-            let Some(registered) = deps.get(params.identifier) else {
-                let err =
+        let input_forms = payload.input.input_forms();
+        let acceptance = admit_artifact_verifier_composition(
+            &ArtifactVerifierAcceptanceDeps {},
+            ArtifactVerifierAcceptanceParams {
+                declaration: registered.declaration().clone(),
+                plan_params: params.plan_params.clone(),
+            },
+            ArtifactVerifierAcceptancePayload {
+                input_forms,
+                execution_scope: payload
+                    .execution_context
+                    .execution_idempotency_key()
+                    .scope_kind(),
+                declared_provenance: None,
+            },
+        );
+        if let Err(composition_refusal) = acceptance {
+            let err = match composition_refusal.failed_slot() {
+                Some(offending_slot) => {
+                    let slot_form =
+                        ArtifactVerifierSlotForm::from_input_forms(input_forms, offending_slot);
                     ArtifactVerifierError::from_validated(ValidatedArtifactVerifierErrorParams {
                         spec: ValidatedArtifactVerifierErrorSpec::PreEffectRefusalDetail(
                             PreEffectRefusalDetailErrorParams {
-                                disposition:
-                                    PreEffectArtifactVerifierDisposition::PreEffectFailure,
+                                disposition: PreEffectArtifactVerifierDisposition::ValueRefusal,
                                 detail:
-                                    RecoverableArtifactVerifierRefusalDetail::UnselectedIdentifier {
-                                        identifier: params.identifier,
+                                    RecoverableArtifactVerifierRefusalDetail::ReceiptFormRefusal {
+                                        verifier: Some(params.identifier),
+                                        slot_form,
                                     },
                                 unconsumed_single_use_ticket: payload.input.single_use_ticket,
                             },
                         ),
-                    });
-                emit_call_error_event(verifier_name, timer.elapsed_micros(), &err);
-                return Err(err);
+                    })
+                }
+                None => {
+                    ArtifactVerifierError::from_validated(ValidatedArtifactVerifierErrorParams {
+                        spec: ValidatedArtifactVerifierErrorSpec::PreEffectMemberSource(
+                            PreEffectMemberSourceErrorParams {
+                                disposition: PreEffectArtifactVerifierDisposition::ValueRefusal,
+                                verifier: params.identifier,
+                                source: Box::new(composition_refusal),
+                                unconsumed_single_use_ticket: payload.input.single_use_ticket,
+                            },
+                        ),
+                    })
+                }
             };
-
-            let input_forms = payload.input.input_forms();
-            let acceptance = admit_artifact_verifier_composition(
-                &ArtifactVerifierAcceptanceDeps {},
-                ArtifactVerifierAcceptanceParams {
-                    declaration: registered.declaration().clone(),
-                    plan_params: params.plan_params.clone(),
-                },
-                ArtifactVerifierAcceptancePayload {
-                    input_forms,
-                    execution_scope: payload
-                        .execution_context
-                        .execution_idempotency_key()
-                        .scope_kind(),
-                    declared_provenance: None,
-                },
-            );
-            if let Err(composition_refusal) = acceptance {
-                let err = match composition_refusal.failed_slot() {
-                    Some(offending_slot) => {
-                        let slot_form =
-                            ArtifactVerifierSlotForm::from_input_forms(input_forms, offending_slot);
-                        ArtifactVerifierError::from_validated(ValidatedArtifactVerifierErrorParams {
-                            spec: ValidatedArtifactVerifierErrorSpec::PreEffectRefusalDetail(
-                                PreEffectRefusalDetailErrorParams {
-                                    disposition:
-                                        PreEffectArtifactVerifierDisposition::ValueRefusal,
-                                    detail:
-                                        RecoverableArtifactVerifierRefusalDetail::ReceiptFormRefusal {
-                                            verifier: Some(params.identifier),
-                                            slot_form,
-                                        },
-                                    unconsumed_single_use_ticket: payload.input.single_use_ticket,
-                                },
-                            ),
-                        })
-                    }
-                    None => ArtifactVerifierError::from_validated(
-                        ValidatedArtifactVerifierErrorParams {
-                            spec: ValidatedArtifactVerifierErrorSpec::PreEffectMemberSource(
-                                PreEffectMemberSourceErrorParams {
-                                    disposition:
-                                        PreEffectArtifactVerifierDisposition::ValueRefusal,
-                                    verifier: params.identifier,
-                                    source: Box::new(composition_refusal),
-                                    unconsumed_single_use_ticket: payload.input.single_use_ticket,
-                                },
-                            ),
-                        },
-                    ),
-                };
-                emit_call_error_event(verifier_name, timer.elapsed_micros(), &err);
-                return Err(err);
-            }
-
-            let port_outcome = registered
-                .port()
-                .verify_artifact(
-                    ArtifactVerifierPortParams {
-                        plan_params: params.plan_params,
-                    },
-                    ArtifactVerifierPortPayload {
-                        execution_context: payload.execution_context,
-                        input: payload.input,
-                    },
-                )
-                .await;
-            match port_outcome {
-                Ok(output) => {
-                    emit_call_success_event(verifier_name, timer.elapsed_micros(), &output);
-                    Ok(output)
-                }
-                Err(port_error) => {
-                    emit_call_error_event(verifier_name, timer.elapsed_micros(), &port_error);
-                    Err(port_error)
-                }
-            }
+            return Err(err);
         }
-        .instrument(span),
-    )
+
+        registered
+            .port()
+            .verify_artifact(
+                ArtifactVerifierPortParams {
+                    plan_params: params.plan_params,
+                },
+                ArtifactVerifierPortPayload {
+                    execution_context: payload.execution_context,
+                    input: payload.input,
+                },
+            )
+            .await
+    })
 }

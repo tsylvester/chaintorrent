@@ -42,7 +42,7 @@ use super::{
     build_artifact_verifier_port_payload,
 };
 
-/// Covers: SI-04, S30
+/// Covers: SI-04@v2, S30@v2
 /// Contract: tampered bundle/suite digests and exceeded artifact, signature-bundle, or provenance byte ceilings are refused fail-closed with ValueRefusal, downcastable opaque member source, FetchAuthenticCompatibleArtifact recovery action, and exact unconsumed SingleUseWrapper recovery.
 /// Arrange: a Box<dyn IArtifactVerifierPort> with tight byte ceilings (artifact 65_536, signature 64, provenance 64) and a five-case table covering tampered bundle_digest, tampered compatibility_suite_digest, oversized artifact_byte_length, oversized signature_bundle_bytes, and oversized provenance_payload_bytes.
 /// Act: invoke verify_artifact for each case through assert_member_value_refusal, checking outer error equality, recovery_action, opaque member-source downcasting, and unconsumed SingleUseWrapper extraction.

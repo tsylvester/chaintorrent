@@ -38,7 +38,7 @@ use super::{
     run_artifact_verifier_port_contract,
 };
 
-/// Covers: SI-04, BRANCH-PORT-CONTRACT-KEY-REPLAY-OR-CONFLICT-VIOLATION
+/// Covers: SI-04@v3, BRANCH-PORT-CONTRACT-KEY-REPLAY-OR-CONFLICT-VIOLATION
 /// Contract: run_artifact_verifier_port_contract maps UnexpectedCallFailure on initial/replay calls to ReplayAcceptedCaseFailed, other producer violations to ReplayOutputConformanceViolation, and detects conflict-case success and ticket loss.
 /// Arrange: faulty ports faulting call 7 (replay initial), call 8 (replay matching with MemberSource), and call 9 (conflict case).
 /// Act: invoke run_artifact_verifier_port_contract across replay failure, replay conformance violation, conflict success, and conflict ticket loss.
@@ -198,7 +198,7 @@ fn port_contract_detects_key_replay_and_conflict_violations() {
     );
 } // port_contract_detects_key_replay_and_conflict_violations
 
-/// Covers: SI-04, S30, BRANCH-PORT-CONTRACT-OUTER-EDGE-PRE-EFFECT-VIOLATION
+/// Covers: SI-04@v3, S30@v3, BRANCH-PORT-CONTRACT-OUTER-EDGE-PRE-EFFECT-VIOLATION
 /// Contract: run_artifact_verifier_port_contract rejects outer-edge PreEffectFailure ports that unexpectedly succeed, omit Error::source, or lose unconsumed SingleUseWrapper tickets.
 /// Arrange: three faulty pre-effect ports succeeding, returning PreEffectFailure without Error::source, and dropping the single-use ticket.
 /// Act: invoke run_artifact_verifier_port_contract on all three faulty pre-effect deps.

@@ -21,7 +21,7 @@ pub type ArtifactVerifierCallFuture<'a> =
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-04, IC-02, XA-08, S30
+/// // Covers: SI-04@v2, IC-02, XA-08@v2, S30@v2
 /// // Contract: ArtifactVerifierPortParams wraps fold-admitted ArtifactVerifierPlanParams without ArtifactVerifierIdentifier, preserves Clone and Eq, and exposes deterministic expected_output_attestation_form.
 /// // Arrange: a Linux x86_64 AtomicUpdatePackage ArtifactVerifierPlanParams with RequireStrictUpgrade floor, a RetiredHistorical trusted signer, and bounded pre-parse ceilings.
 /// // Act: construct ArtifactVerifierPortParams via struct literal, clone it, and read expected_output_attestation_form().
@@ -98,7 +98,7 @@ pub struct ArtifactVerifierPortParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-04, XA-08, S30
+/// // Covers: SI-04@v2, XA-08@v2, S30@v2
 /// // Contract: ArtifactVerifierPortPayload pairs a narrowed execution context with move-only ArtifactVerifierInput and renders secret-free Debug output omitting raw single-use ticket bytes.
 /// // Arrange: an ArtifactVerifierExecutionContext and an ArtifactVerifierInput carrying a VerificationSecret SingleUseWrapper containing ASCII marker "RAW_VERIFY_SECRET_01".
 /// // Act: construct ArtifactVerifierPortPayload, inspect input_forms(), and format via std::fmt::Debug.
@@ -254,7 +254,7 @@ pub struct ArtifactVerifierPortPayload {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-04, IC-02, XA-08, S30
+/// // Covers: SI-04@v2, IC-02, XA-08@v2, S30@v2
 /// // Contract: IArtifactVerifierPort dispatches behind &dyn, Box<dyn>, and Arc<dyn> returning a Send ArtifactVerifierCallFuture that commits SingleUseWrapper on verified output and recovers it unconsumed with an opaque downcastable member source on revoked-key refusal.
 /// // Arrange: a local dyn-dispatched verifier port evaluating trusted_signers() and SignerKeyTrustRule::evaluate_signing_time, an active signer plan, a revoked signer plan, and VerificationSecret tickets.
 /// // Act: invoke verify_artifact through &dyn IArtifactVerifierPort on the active signer and through Arc<dyn IArtifactVerifierPort> on the revoked signer, polling both Send futures.

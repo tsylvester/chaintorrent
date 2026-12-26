@@ -37,7 +37,7 @@ use super::{
     build_single_artifact_verifier_member_deps_params,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-CLOSED-SET-AND-VALUE-ORDER
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-CLOSED-SET-AND-VALUE-ORDER
 /// Contract: closed-set `ALL` arrays and ordered composite structs rank in strictly ascending derived `Ord` and `BTreeSet` iteration order.
 /// Arrange: equal `EmptyArtifactVerifierCallDepsParams` instances, `ArtifactVerifierAttestationViolation::ALL`, `ArtifactVerifierConsumerCaseGroup::ALL`, and distinct ordered instances of `ArtifactVerifierCallDepsErrorConstructorParams`, `ArtifactVerifierCallDepsError`, `ArtifactVerifierProducerContractSuccessReturn`, and `ArtifactVerifierConsumerContractSuccessReturn`.
 /// Act: insert the equal `EmptyArtifactVerifierCallDepsParams` instances into a `BTreeSet`, compare adjacent pairs with `<`, and insert reversed slices into `BTreeSet`s.
@@ -167,7 +167,7 @@ fn closed_sets_and_ordered_structs_follow_canonical_ascending_order() {
     );
 } // closed_sets_and_ordered_structs_follow_canonical_ascending_order
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-CONTRACT-IDENTIFIER-SPELLING
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-CONTRACT-IDENTIFIER-SPELLING
 /// Contract: `name(self)` maps every closed variant of `ArtifactVerifierAttestationViolation` and `ArtifactVerifierConsumerCaseGroup` to its distinct canonical snake-case spelling.
 /// Arrange: complete `ALL` arrays of `ArtifactVerifierAttestationViolation` and `ArtifactVerifierConsumerCaseGroup` paired with independent expected static spellings.
 /// Act: collect `variant.name()` for every variant in both enums.
@@ -240,7 +240,7 @@ fn contract_identifiers_expose_distinct_canonical_snake_case_spellings() {
     assert_eq!(unique_g.len(), expected_groups.len());
 } // contract_identifiers_expose_distinct_canonical_snake_case_spellings
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-CALL-DIAGNOSTICS-SECRET-AND-PORT-SAFE
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-CALL-DIAGNOSTICS-SECRET-AND-PORT-SAFE
 /// Contract: `Debug` across registration, deps, and `ArtifactVerifierCallPayload` renders identifier/declaration/descriptor metadata alone without requiring `Debug` on `dyn IArtifactVerifierPort` or emitting raw secret or single-use bytes.
 /// Arrange: `RegisteredArtifactVerifierMemberParams`, `RegisteredArtifactVerifierMember`, `ArtifactVerifierCallDepsConstructorParams`, `ArtifactVerifierCallDeps`, and two `ArtifactVerifierCallPayload` instances carrying ASCII secret marker `"RAW_SECRET_MARKER_99"` and public nonce `"RAW_PUBLIC_NONCE_88"`.
 /// Act: format each value via `std::fmt::Debug`.

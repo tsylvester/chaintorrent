@@ -48,7 +48,7 @@ use super::{
     build_artifact_verifier_port_payload,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30
+/// Covers: SI-04@v2, IC-02, XA-08@v2, S30@v2
 /// Contract: IArtifactVerifierPort dispatches behind &dyn, Box<dyn>, and Arc<dyn> returning a Send ArtifactVerifierCallFuture that emits VerifiedArtifactAttestation and commits SingleUseWrapper under OutputEmission.
 /// Arrange: PolicyEnforcingTestPort dispatched through &dyn, Box<dyn>, and Arc<dyn> with matching VerificationSecret plan parameters and valid artifact payloads.
 /// Act: invoke verify_artifact across all three trait-object representations and poll each Send future.
@@ -235,7 +235,7 @@ fn dynamic_dispatch_across_ref_box_and_arc_emits_verified_output_and_commits_tic
     }
 } // dynamic_dispatch_across_ref_box_and_arc_emits_verified_output_and_commits_ticket
 
-/// Covers: SI-04, S30
+/// Covers: SI-04@v2, S30@v2
 /// Contract: pre-decode receipt-form mismatches and reused ExecutionStageIdempotencyKey input-fingerprint conflicts return ValueRefusal with family-level ArtifactVerifierRefusalDetail, zero member_source, and exact unconsumed SingleUseWrapper recovery.
 /// Arrange: a PolicyEnforcingTestPort expecting RequireVerificationSecret; one payload presenting a PresenceConfirmationNonce ticket (wrong slot form), one valid call establishing an ExecutionStageIdempotencyKey fingerprint binding, and a second call reusing that key with a conflicting InputFingerprint.
 /// Act: invoke verify_artifact across all three calls through Box<dyn IArtifactVerifierPort>.

@@ -25,7 +25,7 @@ use super::{
     build_single_artifact_verifier_member_deps_params,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-REGISTERED-MEMBER-NEW-AND-ACCESSORS
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-REGISTERED-MEMBER-NEW-AND-ACCESSORS
 /// Contract: `RegisteredArtifactVerifierMember::new` binds declaration and `Arc<dyn IArtifactVerifierPort>` exposing exact `identifier()`, `declaration()`, and `port()`.
 /// Arrange: canonical `AppleNotarization` declaration paired with an `Arc<dyn IArtifactVerifierPort>` inside built `RegisteredArtifactVerifierMemberParams`.
 /// Act: construct `RegisteredArtifactVerifierMember::new` and read `identifier()`, `declaration()`, and `port()`.
@@ -62,7 +62,7 @@ fn registered_member_binds_declaration_and_port_accessors() {
     assert!(Arc::ptr_eq(member.port(), &port));
 } // registered_member_binds_declaration_and_port_accessors
 
-/// Covers: SI-04, S30, BRANCH-CALL-DEPS-EMPTY-AND-SINGLE-MEMBER
+/// Covers: SI-04@v3, S30@v3, BRANCH-CALL-DEPS-EMPTY-AND-SINGLE-MEMBER
 /// Contract: `ArtifactVerifierCallDeps::empty` yields an empty table from `EmptyArtifactVerifierCallDepsParams` and `from_single_member` keys `params.member` under `params.member.identifier()`.
 /// Arrange: a built `EmptyArtifactVerifierCallDepsParams` and a built `Authenticode` `SingleArtifactVerifierMemberDepsParams`.
 /// Act: construct empty deps via `empty`, construct single-member deps via `from_single_member`, and inspect `get(...)` lookups across all verifiers on `empty` and `Authenticode`/`Sigstore` on `single`.
@@ -121,7 +121,7 @@ fn call_deps_empty_and_single_member_expose_deterministic_lookups() {
     assert!(single_sig.is_none());
 } // call_deps_empty_and_single_member_expose_deterministic_lookups
 
-/// Covers: SI-04, S30, BRANCH-CALL-DEPS-TRY-NEW-KEY-MISMATCH-REFUSED
+/// Covers: SI-04@v3, S30@v3, BRANCH-CALL-DEPS-TRY-NEW-KEY-MISMATCH-REFUSED
 /// Contract: `ArtifactVerifierCallDeps::try_new` refuses any `(map_key, member)` entry where `map_key != member.identifier()`, returning the first ascending-key mismatch with canonical `.name()` `Display` and `None` `Error::source`.
 /// Arrange: `BTreeMap` containing a mismatched `Sigstore -> Authenticode` entry and a second mismatched `AppleNotarization -> Sigstore` entry.
 /// Act: invoke `ArtifactVerifierCallDeps::try_new`, format `Display`, and inspect `Error::source`.
@@ -183,7 +183,7 @@ fn call_deps_try_new_refuses_first_ascending_key_mismatch() {
     assert!(err.source().is_none());
 } // call_deps_try_new_refuses_first_ascending_key_mismatch
 
-/// Covers: SI-04, S30, BRANCH-CALL-DEPS-TRY-NEW-COHERENT-ADMITTED
+/// Covers: SI-04@v3, S30@v3, BRANCH-CALL-DEPS-TRY-NEW-COHERENT-ADMITTED
 /// Contract: `ArtifactVerifierCallDeps::try_new` admits empty maps and multi-member coherent maps in deterministic `BTreeMap` order.
 /// Arrange: built empty constructor params and coherent 3-member constructor params across `Sigstore`, `Authenticode`, and `AppleNotarization`.
 /// Act: construct both tables via `ArtifactVerifierCallDeps::try_new` and inspect `len()`, `is_empty()`, `get`, and `members().keys()`.

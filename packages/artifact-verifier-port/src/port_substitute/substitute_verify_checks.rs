@@ -27,7 +27,6 @@ use super::interface_error::{
     ArtifactVerifierSubstituteError, ArtifactVerifierSubstituteMemberReason,
 };
 use super::substitute::{ProvenanceSealInput, SignatureSealInput};
-use super::substitute_telemetry::VerifyLimitEvent;
 
 pub(super) struct DecodedVerifySlots {
     pub(super) bundle: SignedArtifactBundleView,
@@ -39,7 +38,6 @@ pub(super) struct DecodedVerifySlots {
 pub(super) struct PreCommitVerifyFailure {
     pub(super) disposition: PreEffectArtifactVerifierDisposition,
     pub(super) reason: ArtifactVerifierSubstituteMemberReason,
-    pub(super) limit_event: VerifyLimitEvent,
 }
 
 impl PreCommitVerifyFailure {
@@ -47,43 +45,18 @@ impl PreCommitVerifyFailure {
         Self {
             disposition: PreEffectArtifactVerifierDisposition::ValueRefusal,
             reason,
-            limit_event: VerifyLimitEvent::None,
         }
     }
 
-    pub(super) const fn pre_effect(
-        reason: ArtifactVerifierSubstituteMemberReason,
-        limit_event: VerifyLimitEvent,
-    ) -> Self {
+    pub(super) const fn pre_effect(reason: ArtifactVerifierSubstituteMemberReason) -> Self {
         Self {
             disposition: PreEffectArtifactVerifierDisposition::PreEffectFailure,
             reason,
-            limit_event,
-        }
-    }
-
-    pub(super) const fn ceiling_exceeded(
-        reason: ArtifactVerifierSubstituteMemberReason,
-        setting: &'static str,
-        limit: u64,
-        actual: u64,
-    ) -> Self {
-        Self {
-            disposition: PreEffectArtifactVerifierDisposition::ValueRefusal,
-            reason,
-            limit_event: VerifyLimitEvent::BoundReached {
-                setting,
-                limit,
-                actual,
-            },
         }
     }
 
     pub(super) const fn seal_failure(err: ArtifactVerifierSubstituteError) -> Self {
-        Self::pre_effect(
-            ArtifactVerifierSubstituteMemberReason::VerificationSealEvaluation(err),
-            VerifyLimitEvent::None,
-        )
+        Self::pre_effect(ArtifactVerifierSubstituteMemberReason::VerificationSealEvaluation(err))
     }
 }
 
@@ -160,40 +133,31 @@ fn check_stage_ceilings(
 ) -> Result<(), PreCommitVerifyFailure> {
     let max_artifact = params.plan_params.max_artifact_bytes();
     if slots.bundle.artifact_byte_length > max_artifact {
-        return Err(PreCommitVerifyFailure::ceiling_exceeded(
+        return Err(PreCommitVerifyFailure::value_refusal(
             ArtifactVerifierSubstituteMemberReason::ArtifactBytesExceedPlanCeiling {
                 max_artifact_bytes: max_artifact,
                 actual_artifact_bytes: slots.bundle.artifact_byte_length,
             },
-            "max_artifact_bytes",
-            max_artifact,
-            slots.bundle.artifact_byte_length,
         ));
     }
     let max_sig = params.plan_params.max_signature_bundle_bytes();
     let actual_sig = slots.bundle.signature_bundle_bytes.len();
     if actual_sig > max_sig {
-        return Err(PreCommitVerifyFailure::ceiling_exceeded(
+        return Err(PreCommitVerifyFailure::value_refusal(
             ArtifactVerifierSubstituteMemberReason::SignatureBundleBytesExceedPlanCeiling {
                 max_signature_bundle_bytes: max_sig,
                 actual_signature_bundle_bytes: actual_sig,
             },
-            "max_signature_bundle_bytes",
-            u64::try_from(max_sig).unwrap_or(u64::MAX),
-            u64::try_from(actual_sig).unwrap_or(u64::MAX),
         ));
     }
     let max_prov = params.plan_params.max_provenance_payload_bytes();
     let actual_prov = slots.provenance.provenance_payload_bytes.len();
     if actual_prov > max_prov {
-        return Err(PreCommitVerifyFailure::ceiling_exceeded(
+        return Err(PreCommitVerifyFailure::value_refusal(
             ArtifactVerifierSubstituteMemberReason::ProvenancePayloadBytesExceedPlanCeiling {
                 max_provenance_payload_bytes: max_prov,
                 actual_provenance_payload_bytes: actual_prov,
             },
-            "max_provenance_payload_bytes",
-            u64::try_from(max_prov).unwrap_or(u64::MAX),
-            u64::try_from(actual_prov).unwrap_or(u64::MAX),
         ));
     }
     Ok(())
@@ -411,7 +375,6 @@ impl InMemoryArtifactVerifierPortSubstitute {
         ) else {
             return Err(PreCommitVerifyFailure::pre_effect(
                 ArtifactVerifierSubstituteMemberReason::VerificationClockOrCounterOverflow,
-                VerifyLimitEvent::None,
             ));
         };
 
@@ -437,7 +400,6 @@ impl InMemoryArtifactVerifierPortSubstitute {
             .map_err(|decl_err| {
                 PreCommitVerifyFailure::pre_effect(
                     ArtifactVerifierSubstituteMemberReason::AttestationEncoding(decl_err),
-                    VerifyLimitEvent::None,
                 )
             })?;
 

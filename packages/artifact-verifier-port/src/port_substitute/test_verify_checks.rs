@@ -50,7 +50,7 @@ use super::{
     build_in_memory_artifact_verifier_port_substitute, build_mint_signed_artifact_params,
 };
 
-/// Covers: SI-04, IC-02, XA-08, S30, BRANCH-VERIFY-RECEIPT-DECODE-VALUE-REFUSAL
+/// Covers: SI-04@v3, IC-02@v3, XA-08@v3, S30@v3, BRANCH-VERIFY-RECEIPT-DECODE-VALUE-REFUSAL@v4
 /// Contract: verify_artifact rejects malformed canonical encodings on required slots ahead of signature evaluation with ValueRefusal, exact SlotReceiptDecode member source, and unconsumed ticket.
 /// Arrange: operational Sigstore substitute and two payloads replacing signed_bundle and provenance_bundle with deterministic malformed samples plus tickets.
 /// Act: invoke verify_artifact on both malformed payloads.
@@ -215,7 +215,7 @@ fn verify_artifact_refuses_malformed_slot_encodings_with_value_refusal() {
     }
 } // verify_artifact_refuses_malformed_slot_encodings_with_value_refusal
 
-/// Covers: SI-04, BRANCH-VERIFY-STAGE-BYTE-CEILING-REFUSED
+/// Covers: SI-04@v3, BRANCH-VERIFY-STAGE-BYTE-CEILING-REFUSED@v4
 /// Contract: verify_artifact enforces stage max_artifact_bytes, max_signature_bundle_bytes, and max_provenance_payload_bytes ceilings ahead of cryptographic evaluation with ValueRefusal and unconsumed ticket.
 /// Arrange: operational substitute and three plans tightening max_artifact_bytes, max_signature_bundle_bytes, and max_provenance_payload_bytes below the minted fixture widths.
 /// Act: invoke verify_artifact for each ceiling violation.

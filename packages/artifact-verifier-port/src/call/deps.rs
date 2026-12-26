@@ -2,108 +2,11 @@
 
 use std::collections::BTreeMap;
 use std::error::Error;
-use std::fmt::{self, Debug, Display, Formatter, Write as _};
+use std::fmt::{self, Debug, Display, Formatter};
 use std::sync::Arc;
 
-use crate::declaration::{
-    ArtifactVerifierDeclaration, ArtifactVerifierIdentifier, ArtifactVerifierOutput,
-};
-use crate::error::{ArtifactVerifierError, ArtifactVerifierRefusalDetailKind};
+use crate::declaration::{ArtifactVerifierDeclaration, ArtifactVerifierIdentifier};
 use crate::port::IArtifactVerifierPort;
-
-use super::interface::ArtifactVerifierCallPayload;
-
-pub(super) struct CallTelemetryTimer {
-    #[cfg(not(target_arch = "wasm32"))]
-    started_at: std::time::Instant,
-}
-
-impl CallTelemetryTimer {
-    pub(super) fn start() -> Self {
-        Self {
-            #[cfg(not(target_arch = "wasm32"))]
-            started_at: std::time::Instant::now(),
-        }
-    }
-
-    pub(super) fn elapsed_micros(&self) -> u64 {
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            u64::try_from(self.started_at.elapsed().as_micros()).unwrap_or(u64::MAX)
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            0_u64
-        }
-    }
-}
-
-pub(super) fn encode_lower_hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len().saturating_mul(2));
-    for &byte in bytes {
-        let _ = write!(out, "{byte:02x}");
-    }
-    out
-}
-
-pub(super) fn build_call_span(
-    verifier_name: &'static str,
-    payload: &ArtifactVerifierCallPayload,
-) -> tracing::Span {
-    let exec_key = payload.execution_context.execution_idempotency_key();
-    let execution_scope = exec_key.execution_scope_kind().name();
-    let correlation_id_hex = encode_lower_hex(exec_key.correlation_id());
-    let stage_identity_digest_hex = encode_lower_hex(exec_key.stage_identity_digest());
-    let issued_at_unix_millis = exec_key.issued_at_unix_millis();
-    tracing::info_span!(
-        "artifact_verifier_call",
-        verifier = verifier_name,
-        execution_scope = execution_scope,
-        correlation_id = correlation_id_hex.as_str(),
-        stage_identity_digest = stage_identity_digest_hex.as_str(),
-        issued_at_unix_millis = issued_at_unix_millis,
-    )
-}
-
-pub(super) fn emit_call_success_event(
-    verifier_name: &'static str,
-    duration_micros: u64,
-    output: &ArtifactVerifierOutput,
-) {
-    tracing::info!(
-        verifier = verifier_name,
-        duration_micros = duration_micros,
-        attestation_form = output.output_forms().attestation_form.name(),
-        single_use_ticket_committed = output.single_use_commit_receipt.is_some(),
-        "artifact verifier family call succeeded"
-    );
-}
-
-pub(super) fn emit_call_error_event(
-    verifier_name: &'static str,
-    duration_micros: u64,
-    error: &ArtifactVerifierError,
-) {
-    let disposition = error.disposition().name();
-    let refusal_detail_kind = error
-        .refusal_detail_kind()
-        .map(ArtifactVerifierRefusalDetailKind::name);
-    let refusal_detail = error.refusal_detail().map(ToString::to_string);
-    let recovery_action = error.recovery_action().name();
-    let unconsumed_ticket_form = error
-        .unconsumed_single_use_ticket_form()
-        .map(|form| form.to_string());
-    tracing::warn!(
-        verifier = verifier_name,
-        duration_micros = duration_micros,
-        disposition = disposition,
-        refusal_detail_kind = refusal_detail_kind,
-        refusal_detail = refusal_detail.as_deref(),
-        recovery_action = recovery_action,
-        unconsumed_ticket_form = unconsumed_ticket_form.as_deref(),
-        "artifact verifier family call refused or failed"
-    );
-}
 
 use super::interface::{
     ArtifactVerifierCallDeps, ArtifactVerifierCallDepsConstructorParams,
@@ -255,7 +158,7 @@ impl ArtifactVerifierCallDeps {
     /// # Examples
     ///
     /// ```
-    /// // Covers: SI-04, S30, BRANCH-CALL-DEPS-TRY-NEW-KEY-MISMATCH-REFUSED, BRANCH-CALL-DEPS-TRY-NEW-COHERENT-ADMITTED
+    /// // Covers: SI-04@v3, S30@v3, BRANCH-CALL-DEPS-TRY-NEW-KEY-MISMATCH-REFUSED, BRANCH-CALL-DEPS-TRY-NEW-COHERENT-ADMITTED
     /// // Contract: ArtifactVerifierCallDeps::try_new admits coherent BTreeMap registrations and refuses key-to-declaration mismatches ahead of any runtime family call.
     /// // Arrange: a minimal dyn IArtifactVerifierPort paired with a Sigstore declaration inserted under both Sigstore (coherent) and Authenticode (mismatched).
     /// // Act: construct ArtifactVerifierCallDeps via try_new for the coherent map and for the mismatched map.
