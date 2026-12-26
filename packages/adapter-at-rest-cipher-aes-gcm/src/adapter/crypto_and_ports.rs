@@ -293,7 +293,7 @@ pub(super) fn check_monotonic_elapsed(
         });
     };
     if elapsed_millis > call_deadline_millis {
-        emit_deadline_exceeded_event(call_deadline_millis, elapsed_millis);
+        emit_deadline_exceeded_event(call_deadline_millis);
         return Err(Aes256GcmAtRestErrorCause::CallDeadlineExceeded {
             call_deadline_millis,
             elapsed_millis,
@@ -302,12 +302,10 @@ pub(super) fn check_monotonic_elapsed(
     Ok(elapsed_millis)
 }
 
-pub(super) fn emit_deadline_exceeded_event(call_deadline_millis: u64, elapsed_millis: u64) {
+pub(super) fn emit_deadline_exceeded_event(call_deadline_millis: u64) {
     warn!(
         setting = Aes256GcmAtRestSettingsField::CallDeadlineMillis.name(),
-        call_deadline_millis,
-        elapsed_millis,
-        "at-rest aes-256-gcm operational call deadline exceeded"
+        call_deadline_millis, "at-rest aes-256-gcm operational call deadline exceeded"
     );
 }
 

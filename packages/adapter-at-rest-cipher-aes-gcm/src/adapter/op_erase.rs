@@ -161,7 +161,7 @@ pub(super) async fn execute_erase(
         {
             Ok(inner) => inner,
             Err(_) => {
-                emit_deadline_exceeded_event(call_deadline_millis, call_deadline_millis);
+                emit_deadline_exceeded_event(call_deadline_millis);
                 Err(Aes256GcmAtRestErrorCause::CallDeadlineExceeded {
                     call_deadline_millis,
                     elapsed_millis: call_deadline_millis,

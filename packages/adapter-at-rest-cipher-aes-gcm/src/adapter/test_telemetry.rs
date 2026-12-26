@@ -334,6 +334,8 @@ fn telemetry_captures_error_dispositions_and_setting_named_capacity_and_deadline
     assert!(captured.events.iter().any(|ev| {
         ev.level == tracing::Level::WARN
             && ev.field("setting") == Some(Aes256GcmAtRestSettingsField::CallDeadlineMillis.name())
+            && ev.field("elapsed_millis").is_none()
+            && ev.field("duration_millis").is_none()
             && ev.parent_span_id.is_some()
     }));
     assert!(captured.events.iter().any(|ev| {
