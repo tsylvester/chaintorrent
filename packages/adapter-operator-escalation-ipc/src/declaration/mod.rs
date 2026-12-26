@@ -5,9 +5,9 @@
 //! Every admitted `IpcOperatorEscalationDeclaration` pairs `OperatorEscalationIdentifier::Ipc`'s canonical `Resumable` and `KeyDeduplicated` member declaration (admitting all six `OperatorEscalationAlertFormDescriptor` variants across `HostOnly`, `BaseEvm`, and `ChainPq` profiles with zero secret or single-use custody slots) with a namespace-confined `IdempotencyStoreIdentifier::Redb` stage-table selection whose in-flight lease duration covers the admitted IPC call deadline and a read-only `ClockIdentifier::OsClock` selection confined to `ClockAuthorityScope::WallAndMonotonicReadOnly`, refusing out-of-scope namespaces or deadline-exceeding leases as a distinct secret-free pre-fold declaration refusal separate from runtime family errors.
 //!
 //! Requirements:
-//! - `XA-03`
-//! - `XA-04`
-//! - `RO-05`
+//! - `XA-03@v2`
+//! - `XA-04@v4`
+//! - `RO-05@v2`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants and zero production `Default` on any production type):
 //! - Holder-namespace confinement, lease-headroom, retention, and outcome-slot constants:

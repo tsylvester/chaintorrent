@@ -5,8 +5,8 @@
 //! Every runtime failure originating in `adapter-operator-escalation-ipc` confines platform I/O faults into closed secret-free identifiers (never echoing raw sink endpoints, OS error strings, or frame payloads), preserves inner `IdempotencyStoreError`, `ClockError`, and `OperatorEscalationDeclarationError` values unchanged inside uniquely owned `Box<...>` handles for standard `std::error::Error::source` and typed reference downcasting, projects every failure deterministically onto `OperatorEscalationDisposition`, `DegradedDependencyKind`, `EscalationCompatibilityStatus`, and a non-bypass `OperatorRecoveryAction`, and converts cleanly into `OperatorEscalationTypedFailure::MemberSource` and `OperatorEscalationError`.
 //!
 //! Requirements:
-//! - `XA-04`
-//! - `RO-05`
+//! - `XA-04@v4`
+//! - `RO-05@v2`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants and zero production `Default` on any production type):
 //! - Closed call-phase, transport-phase, clock-operation, transport-failure, receipt-mismatch, settled-outcome-fault, and error-kind identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), each declaring `ALL` in strictly ascending derived `Ord` order, exposing total lowercase snake-case `pub const fn name(self) -> &'static str`, and omitting `std::fmt::Display` so instrumentation and diagnostic rendering route exclusively through `name()` while `Debug` remains diagnostics-only:
