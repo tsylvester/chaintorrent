@@ -151,3 +151,213 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod cause_and_error;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_cause;
+#[cfg(test)]
+mod test_cause_display;
+#[cfg(test)]
+mod test_error_and_lift;
+
+use kem_port::error::KemDisposition;
+
+pub use self::interface::{
+    Bb1Bls12_381ArkworksBindingMismatch, Bb1Bls12_381ArkworksCodecFailure,
+    Bb1Bls12_381ArkworksError, Bb1Bls12_381ArkworksErrorCause, Bb1Bls12_381ArkworksErrorKind,
+    Bb1Bls12_381ArkworksErrorParams, Bb1Bls12_381ArkworksErrorParts,
+    Bb1Bls12_381ArkworksPairingCheckFailure, Bb1Bls12_381ArkworksPreEffectDisposition,
+    Bb1Bls12_381ArkworksRecoveryParams, Bb1Bls12_381ArkworksScalarFailure,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Bb1Bls12_381ArkworksErrorParamsOverrides, Bb1Bls12_381ArkworksErrorPartsOverrides,
+    Bb1Bls12_381ArkworksRecoveryParamsOverrides, build_bb1_bls12_381_arkworks_error,
+    build_bb1_bls12_381_arkworks_error_params, build_bb1_bls12_381_arkworks_error_parts,
+    build_bb1_bls12_381_arkworks_recovery_params,
+};
+
+impl Bb1Bls12_381ArkworksErrorKind {
+    /// Complete ordered array of all eleven closed [`Bb1Bls12_381ArkworksErrorKind`] variants in strictly ascending `Ord` order.
+    pub const ALL: [Self; 11] = [
+        Self::Entropy,
+        Self::Hashing,
+        Self::Kdf,
+        Self::Declaration,
+        Self::KemDeclaration,
+        Self::HolderGrantForbidden,
+        Self::InputEncoding,
+        Self::PairingVerification,
+        Self::ScalarArithmetic,
+        Self::CrossSlotBinding,
+        Self::OutputEncoding,
+    ];
+
+    /// Total canonical lowercase snake-case spelling for this error kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Entropy => "entropy",
+            Self::Hashing => "hashing",
+            Self::Kdf => "kdf",
+            Self::Declaration => "declaration",
+            Self::KemDeclaration => "kem_declaration",
+            Self::HolderGrantForbidden => "holder_grant_forbidden",
+            Self::InputEncoding => "input_encoding",
+            Self::PairingVerification => "pairing_verification",
+            Self::ScalarArithmetic => "scalar_arithmetic",
+            Self::CrossSlotBinding => "cross_slot_binding",
+            Self::OutputEncoding => "output_encoding",
+        }
+    }
+}
+
+impl std::fmt::Display for Bb1Bls12_381ArkworksErrorKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl Bb1Bls12_381ArkworksPreEffectDisposition {
+    /// Complete ordered array of both closed [`Bb1Bls12_381ArkworksPreEffectDisposition`] variants in strictly ascending `Ord` order.
+    pub const ALL: [Self; 2] = [Self::ValueRefusal, Self::PreEffectFailure];
+
+    /// Total canonical lowercase snake-case spelling for this pre-effect disposition.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::ValueRefusal => "value_refusal",
+            Self::PreEffectFailure => "pre_effect_failure",
+        }
+    }
+
+    /// Projects this concrete pre-effect disposition onto its matching [`KemDisposition`] variant.
+    #[must_use]
+    pub const fn to_kem_disposition(self) -> KemDisposition {
+        match self {
+            Self::ValueRefusal => KemDisposition::ValueRefusal,
+            Self::PreEffectFailure => KemDisposition::PreEffectFailure,
+        }
+    }
+}
+
+impl std::fmt::Display for Bb1Bls12_381ArkworksPreEffectDisposition {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl Bb1Bls12_381ArkworksPairingCheckFailure {
+    /// Complete ordered array of all five closed [`Bb1Bls12_381ArkworksPairingCheckFailure`] variants in strictly ascending `Ord` order.
+    pub const ALL: [Self; 5] = [
+        Self::MalformedGroupPoint,
+        Self::IdentityElement,
+        Self::CredentialEquation,
+        Self::CapsuleWellFormedness,
+        Self::TargetGroupEncoding,
+    ];
+
+    /// Total canonical lowercase snake-case spelling for this pairing check failure.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::MalformedGroupPoint => "malformed_group_point",
+            Self::IdentityElement => "identity_element",
+            Self::CredentialEquation => "credential_equation",
+            Self::CapsuleWellFormedness => "capsule_well_formedness",
+            Self::TargetGroupEncoding => "target_group_encoding",
+        }
+    }
+}
+
+impl std::fmt::Display for Bb1Bls12_381ArkworksPairingCheckFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl Bb1Bls12_381ArkworksScalarFailure {
+    /// Complete ordered array of all three closed [`Bb1Bls12_381ArkworksScalarFailure`] variants in strictly ascending `Ord` order.
+    pub const ALL: [Self; 3] = [
+        Self::NonInvertibleDenominator,
+        Self::ZeroBlindingScalar,
+        Self::HashToScalarReduction,
+    ];
+
+    /// Total canonical lowercase snake-case spelling for this scalar arithmetic failure.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::NonInvertibleDenominator => "non_invertible_denominator",
+            Self::ZeroBlindingScalar => "zero_blinding_scalar",
+            Self::HashToScalarReduction => "hash_to_scalar_reduction",
+        }
+    }
+}
+
+impl std::fmt::Display for Bb1Bls12_381ArkworksScalarFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl Bb1Bls12_381ArkworksCodecFailure {
+    /// Complete ordered array of all five closed [`Bb1Bls12_381ArkworksCodecFailure`] variants in strictly ascending `Ord` order.
+    pub const ALL: [Self; 5] = [
+        Self::TruncatedPayload,
+        Self::OversizedPayload,
+        Self::UnsupportedVersionTag,
+        Self::MalformedHeader,
+        Self::UnexpectedByteWidth,
+    ];
+
+    /// Total canonical lowercase snake-case spelling for this slot codec failure.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::TruncatedPayload => "truncated_payload",
+            Self::OversizedPayload => "oversized_payload",
+            Self::UnsupportedVersionTag => "unsupported_version_tag",
+            Self::MalformedHeader => "malformed_header",
+            Self::UnexpectedByteWidth => "unexpected_byte_width",
+        }
+    }
+}
+
+impl std::fmt::Display for Bb1Bls12_381ArkworksCodecFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl Bb1Bls12_381ArkworksBindingMismatch {
+    /// Complete ordered array of all four closed [`Bb1Bls12_381ArkworksBindingMismatch`] variants in strictly ascending `Ord` order.
+    pub const ALL: [Self; 4] = [
+        Self::ParameterSetDigest,
+        Self::DeploymentIdentity,
+        Self::EntitlementIdentity,
+        Self::ScopeBoundary,
+    ];
+
+    /// Total canonical lowercase snake-case spelling for this cross-slot binding mismatch.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::ParameterSetDigest => "parameter_set_digest",
+            Self::DeploymentIdentity => "deployment_identity",
+            Self::EntitlementIdentity => "entitlement_identity",
+            Self::ScopeBoundary => "scope_boundary",
+        }
+    }
+}
+
+impl std::fmt::Display for Bb1Bls12_381ArkworksBindingMismatch {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
