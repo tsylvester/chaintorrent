@@ -65,7 +65,7 @@ use super::mock::{
 };
 use super::test::SyntheticMemberError;
 
-/// Covers: XA-03, BRANCH-PARAMS-MISSING-STAGE-TABLE, BRANCH-PARAMS-MISSING-RESUME-OPERATION, BRANCH-PARAMS-SCAN-LIMIT-OUT-OF-BOUNDS, BRANCH-PARAMS-VALID
+/// Covers: XA-03@v3, BRANCH-PARAMS-MISSING-STAGE-TABLE, BRANCH-PARAMS-MISSING-RESUME-OPERATION, BRANCH-PARAMS-SCAN-LIMIT-OUT-OF-BOUNDS, BRANCH-PARAMS-VALID
 /// Contract: FirstFinderStageReconcileParams::try_new enforces StageLeasesAndOutcomes table admission, ResumeStageByKey operation admission (leaving ListLapsedRecords optional), and 1..=MAX_SCAN_BATCH_RECORDS scan bounds.
 /// Arrange: constructor params missing StageLeasesAndOutcomes, missing ResumeStageByKey, with max_records_per_pass = 0 and MAX_SCAN_BATCH_RECORDS + 1, and a least-authority valid params without ListLapsedRecords.
 /// Act: invoke FirstFinderStageReconcileParams::try_new on each configuration.
@@ -192,7 +192,7 @@ fn reconcile_params_try_new_enforces_table_operation_and_scan_bounds() -> Result
     Ok(())
 } // reconcile_params_try_new_enforces_table_operation_and_scan_bounds
 
-/// Covers: XA-03, FF-04, FF-06, BRANCH-TARGET-KEY-SLOTS-EXCEED-MAXIMUM, BRANCH-TARGET-KEY-INELIGIBLE-CUSTODY-SLOT, BRANCH-TARGET-KEY-VALID, BRANCH-PAYLOAD-ZERO-START-TIMESTAMP, BRANCH-PAYLOAD-VALID
+/// Covers: XA-03@v3, FF-04, FF-06, BRANCH-TARGET-KEY-SLOTS-EXCEED-MAXIMUM, BRANCH-TARGET-KEY-INELIGIBLE-CUSTODY-SLOT, BRANCH-TARGET-KEY-VALID, BRANCH-PAYLOAD-ZERO-START-TIMESTAMP, BRANCH-PAYLOAD-VALID
 /// Contract: FirstFinderReconcileTargetKey::try_new enforces slot count <= MAX_SINGLE_USE_CUSTODY_SLOTS and custody eligibility while preserving repeated valid positional slots, and FirstFinderStageReconcilePayload refuses zero timestamps while admitting nonzero timestamps via try_new and from_nonzero_start.
 /// Arrange: 17-slot target key, MemoryOnly secret custody slot at index 1, valid repeated-slot target key, zero-timestamp payload params, and nonzero payload params.
 /// Act: invoke try_new on target key and payload constructors plus from_nonzero_start.
@@ -327,7 +327,7 @@ fn target_key_and_payload_constructors_validate_custody_slots_and_timestamps() -
     Ok(())
 } // target_key_and_payload_constructors_validate_custody_slots_and_timestamps
 
-/// Covers: XA-03, BRANCH-DEBUG-DISPLAY-AND-SOURCE-SECRET-FREE, BRANCH-REPORT-SUMMARY-PROJECTION
+/// Covers: XA-03@v3, BRANCH-DEBUG-DISPLAY-AND-SOURCE-SECRET-FREE, BRANCH-REPORT-SUMMARY-PROJECTION
 /// Contract: Debug/Display formatting omits private concrete state, Error::source delegates solely on IneligibleCustodiedInputSlot, and report/outcome/unresolvable accessors project exact counts, keys, borrowed errors, and summaries.
 /// Arrange: an opaque non-Debug port holding a sentinel string, validation/source errors, and a report carrying all seven FirstFinderReconcileRecordOutcome variants including a SagaRun unresolvable record and StageError/StoreError records.
 /// Act: format Debug/Display, query Error::source, and query report counts, has_unresolvable_records, unresolvable_summaries, execution_stage_key, stage_error, store_error, and into_cause.

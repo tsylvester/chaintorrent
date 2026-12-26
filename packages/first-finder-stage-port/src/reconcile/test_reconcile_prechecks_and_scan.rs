@@ -35,13 +35,13 @@ use super::mock::{
     build_first_finder_stage_reconcile_params, build_first_finder_stage_reconcile_payload,
 };
 use super::reconcile_first_finder_stage;
-use super::test::{QueueStagePort, QueueStorePort, block_on_future, run_with_tracing_capture};
+use super::test::{QueueStagePort, QueueStorePort, block_on_future};
 
-/// Covers: XA-03, FF-03, BRANCH-RECONCILE-UNSELECTED-STAGE-MEMBER
-/// Contract: When deps.stage_members omits params.stage_member(), reconcile_first_finder_stage refuses ahead of acceptance, store access, and port dispatch with UnselectedIdentifier and emits a zero-duration error telemetry event.
+/// Covers: XA-03@v3, FF-03, BRANCH-RECONCILE-UNSELECTED-STAGE-MEMBER@v3
+/// Contract: When deps.stage_members omits params.stage_member(), reconcile_first_finder_stage refuses ahead of acceptance, store access, and port dispatch with UnselectedIdentifier.
 /// Arrange: empty stage_members map, valid params targeting Bootstrap, and a ScanBatch payload.
-/// Act: run reconcile_first_finder_stage inside tracing capture.
-/// Assert: returns whole expected Err(FirstFinderStageError) (ValueRefusal, RegistryDeploymentAllocation, StageAdmission, CorrectPlanOrFormDeclaration, UnselectedIdentifier(Bootstrap), zero unconsumed inputs), emits span and error outcome event with duration_millis = 0.
+/// Act: invoke reconcile_first_finder_stage.
+/// Assert: returns whole expected Err(FirstFinderStageError) (ValueRefusal, RegistryDeploymentAllocation, StageAdmission, CorrectPlanOrFormDeclaration, UnselectedIdentifier(Bootstrap), zero unconsumed inputs).
 #[test]
 fn reconcile_refuses_unselected_stage_member_before_store_or_port_access() -> Result<(), String> {
     // Arrange
@@ -55,12 +55,10 @@ fn reconcile_refuses_unselected_stage_member_before_store_or_port_access() -> Re
     let payload = build_first_finder_stage_reconcile_payload(Default::default());
 
     // Act
-    let captured = run_with_tracing_capture(|| {
-        block_on_future(reconcile_first_finder_stage(&deps, params, payload))
-    });
+    let outcome = block_on_future(reconcile_first_finder_stage(&deps, params, payload));
 
     // Assert
-    let err = match captured.value {
+    let err = match outcome {
         Err(err) => err,
         Ok(report) => {
             return Err(format!(
@@ -81,21 +79,10 @@ fn reconcile_refuses_unselected_stage_member_before_store_or_port_access() -> Re
     });
     assert_eq!(err, expected);
     assert!(!err.has_unconsumed_inputs());
-    assert!(
-        captured
-            .telemetry
-            .spans
-            .iter()
-            .any(|span| span.name == "first_finder_stage_reconcile")
-    );
-    assert!(captured.telemetry.events.iter().any(|fields| {
-        fields.get("outcome").map(String::as_str) == Some("err")
-            && fields.get("duration_millis").map(String::as_str) == Some("0")
-    }));
     Ok(())
 } // reconcile_refuses_unselected_stage_member_before_store_or_port_access
 
-/// Covers: XA-03, FF-03, BRANCH-RECONCILE-ACCEPTANCE-REFUSED
+/// Covers: XA-03@v3, FF-03, BRANCH-RECONCILE-ACCEPTANCE-REFUSED@v3
 /// Contract: When admit_first_finder_stage_composition refuses the params, reconcile_first_finder_stage boxes FirstFinderStageCompositionRefusal unchanged as opaque member source without touching store or stage ports.
 /// Arrange: wired stage and store ports with params missing collaborator selections (only Ingest wired).
 /// Act: invoke reconcile_first_finder_stage.
@@ -171,7 +158,7 @@ fn reconcile_refuses_non_conformant_composition_preserving_composition_refusal_s
     Ok(())
 } // reconcile_refuses_non_conformant_composition_preserving_composition_refusal_source
 
-/// Covers: XA-03, FF-03, BRANCH-RECONCILE-TARGET-KEY-SCOPE-DISALLOWED
+/// Covers: XA-03@v3, FF-03, BRANCH-RECONCILE-TARGET-KEY-SCOPE-DISALLOWED@v3
 /// Contract: When TargetKey carries an execution scope disallowed by lifecycle_action, reconcile_first_finder_stage fails closed before store dispatch preserving FirstFinderStageReconcileSourceError::TargetKeyScopeDisallowed.
 /// Arrange: Execute params targeting RegistryDeploymentAllocation and a TargetKey carrying SagaCompensation scope.
 /// Act: invoke reconcile_first_finder_stage.

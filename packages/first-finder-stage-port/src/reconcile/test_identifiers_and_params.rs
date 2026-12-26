@@ -21,7 +21,7 @@ use super::mock::{
     FirstFinderUnresolvableSummaryOverrides, build_first_finder_unresolvable_summary,
 };
 
-/// Covers: XA-03, FF-03, FF-04, FF-05, FF-06, FF-07, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v3, FF-03, FF-04, FF-05, FF-06, FF-07, BRANCH-CLOSED-SET-ORDER
 /// Contract: Every closed reconciliation identifier ALL slice is strictly ascending in Ord and wire_code order matching BTreeSet iteration, and FirstFinderDurablePhaseAction and FirstFinderUnresolvableSummary order deterministically.
 /// Arrange: ALL slices for all six closed enums plus reversed FirstFinderDurablePhaseAction and FirstFinderUnresolvableSummary pairs.
 /// Act: check adjacent pairs and round-trip each set through BTreeSet.
@@ -134,7 +134,7 @@ fn closed_set_identifiers_and_value_objects_maintain_strict_canonical_order() {
     assert_eq!(ordered_summaries, vec![summary_early, summary_late]);
 } // closed_set_identifiers_and_value_objects_maintain_strict_canonical_order
 
-/// Covers: XA-03, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: XA-03@v3, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: Every closed reconciliation identifier maps to distinct snake-case spellings and nonzero wire codes, round-trips TryFrom<&str> and TryFrom<u8>, and fails closed on unknown names and 0/out-of-range wire codes.
 /// Arrange: all variants across all six closed identifier enums plus unknown spelling "invalid_token" and wire codes 0_u8 and 250_u8.
 /// Act: invoke name(), try_from_name(), TryFrom<&str>, wire_code(), try_from_wire_code(), and TryFrom<u8> across valid and invalid inputs.

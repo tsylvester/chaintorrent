@@ -55,7 +55,7 @@ fn make_split_deps(
     ))
 }
 
-/// Covers: FF-04, FF-05, FF-06, FF-07, CR-05, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-FORM-VIOLATION
+/// Covers: FF-04@v3, FF-05@v3, FF-06@v3, FF-07@v3, CR-05@v3, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-FORM-VIOLATION
 /// Contract: run_first_finder_stage_consumer_contract reports UnacceptedFormAdmitted, UnacceptedRuntimeSucceeded, UnacceptedRuntimeWrongDisposition, UnacceptedRuntimeNotReceiptFormRefusal, MissingSingleUseRecovery, and SingleUseRecoverySummaryMismatch on defective unaccepted-form checks.
 /// Arrange: one admitted unaccepted case plus five scripted ports exercising runtime Ok, PreEffectFailure, non-ReceiptFormRefusal ValueRefusal, missing unconsumed inputs, and partial-summary unconsumed inputs on Fresh(DurableBootstrap).
 /// Act: invoke run_first_finder_stage_consumer_contract for each violation scenario.
@@ -271,7 +271,7 @@ fn consumer_contract_detects_all_unaccepted_form_and_recovery_violations() {
     );
 } // consumer_contract_detects_all_unaccepted_form_and_recovery_violations
 
-/// Covers: FF-04, FF-05, FF-06, FF-07, CR-05, BRANCH-CONSUMER-CONTRACT-MALFORMED-VALUE-VIOLATION
+/// Covers: FF-04@v3, FF-05@v3, FF-06@v3, FF-07@v3, CR-05@v3, BRANCH-CONSUMER-CONTRACT-MALFORMED-VALUE-VIOLATION
 /// Contract: run_first_finder_stage_consumer_contract reports AcceptedCaseRefused, MalformedInputSucceeded, MalformedInputWrongDisposition, MissingSingleUseRecovery, and SingleUseRecoverySummaryMismatch on defective malformed-value checks.
 /// Arrange: one malformed case refused by acceptance plus four ports returning Ok, PreEffectFailure, ValueRefusal without recovery, and ValueRefusal with partial recovery on a Fresh(DurableBootstrap) malformed case.
 /// Act: invoke run_first_finder_stage_consumer_contract for each violation scenario.

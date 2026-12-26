@@ -220,7 +220,7 @@ impl FirstFinderStageReconcilePayload {
         }
     }
 
-    /// Returns the enclosing [`StageIdempotencyKey`] supplying span attribution.
+    /// Returns the enclosing [`StageIdempotencyKey`] for the store call execution context.
     #[must_use]
     pub const fn run_key(&self) -> StageIdempotencyKey {
         self.run_key

@@ -7,8 +7,6 @@
 //! It exposes `reconcile_first_finder_stage` as the sole lapsed-lease reconciliation entrypoint for `first-finder-stage-port` across both bounded `ListLapsedRecords` batch scans (`ScanBatch`) and targeted single-key recovery (`TargetKey`), reconciling exclusively the five asynchronous durable bootstrap phases (`FF-03` to `FF-07`) while refusing synchronous foreground `ForegroundCasServe` (`FF-02`).
 //! Every pass verifies `FirstFinderStageIdentifier` selection and pre-reconciliation composition admission (`admit_first_finder_stage_composition`), reclaims lapsed `FencingToken` leases exclusively through `call_idempotency_store` (`ResumeStageByKey`), invokes `IFirstFinderStagePort::invoke` solely with key-only `FirstFinderStageInvocationEnvelope::ResumeByKey` payloads so custodied move-only single-use inputs remain under durable store custody until settlement, treats already-settled outputs and data-only observed failures as terminal replays without re-running effects or reconstructing stored errors, skips live-lease conflicts and absent records without escalation, and reports unresolvable records with secret-free summaries and preserved opaque error causes for operator escalation by the completer (`XA-03`).
 //!
-//! Coupled: `crate::call`
-//!
 //! Requirements:
 //! - `XA-03@v3`
 //! - `FF-03`
@@ -255,7 +253,6 @@ mod dispatch_classify;
 mod identifiers;
 mod identifiers_outcomes;
 mod inputs;
-mod instrumentation;
 mod interface;
 mod interface_errors;
 mod interface_identifiers;
@@ -283,20 +280,18 @@ mod test_reconcile_stage;
 #[cfg(test)]
 mod test_reconcile_stage_output;
 #[cfg(test)]
-mod test_stateful_substitute_and_tracing;
+mod test_stateful_substitute;
 
 pub use self::interface::*;
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::*;
-
-use tracing::Instrument;
 
 /// Sole lapsed-lease reconciliation entrypoint for `first-finder-stage-port` across bounded `ListLapsedRecords` batch scans (`ScanBatch`) and targeted single-key recovery (`TargetKey`) over the five asynchronous durable bootstrap phases (`XA-03`, `FF-03` to `FF-07`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, FF-03, FF-04, FF-05, FF-06, FF-07, BRANCH-RECONCILE-UNSELECTED-STAGE-MEMBER
+/// // Covers: XA-03@v3, FF-03, FF-04, FF-05, FF-06, FF-07, BRANCH-RECONCILE-UNSELECTED-STAGE-MEMBER@v3
 /// // Contract: reconcile_first_finder_stage matches ReconcileFirstFinderStageFn, runs inside a Send future, and refuses unselected stage members with ValueRefusal + UnselectedIdentifier ahead of store or port dispatch.
 /// // Arrange: empty FirstFinderStageReconcileDeps, validated FirstFinderStageReconcileParams targeting Bootstrap, and a ScanBatch FirstFinderStageReconcilePayload.
 /// // Act: call reconcile_first_finder_stage through ReconcileFirstFinderStageFn and poll the ready Send future once.
@@ -493,6 +488,7 @@ pub fn reconcile_first_finder_stage<'a>(
     params: FirstFinderStageReconcileParams,
     payload: FirstFinderStageReconcilePayload,
 ) -> FirstFinderStageReconcileFuture<'a> {
-    let span = instrumentation::build_reconcile_span(&params, &payload);
-    Box::pin(dispatch::execute_first_finder_stage_reconcile(deps, params, payload).instrument(span))
+    Box::pin(dispatch::execute_first_finder_stage_reconcile(
+        deps, params, payload,
+    ))
 }

@@ -45,7 +45,7 @@ use super::mock::{
 use super::run_first_finder_stage_producer_contract;
 use super::test::{ScriptedStagePort, assert_send, build_deps_with_bootstrap, poll_ready_once};
 
-/// Covers: FF-01, FF-03, BRANCH-PRODUCER-CONTRACT-INVALID-BATCH
+/// Covers: FF-01@v3, FF-03@v3, BRANCH-PRODUCER-CONTRACT-INVALID-BATCH
 /// Contract: run_first_finder_stage_producer_contract refuses empty batches, batches exceeding MAX_CONTRACT_RUNNER_CASES (256), and cases with invalid (phase, lifecycle_action) port params ahead of stage dispatch.
 /// Arrange: empty batch, 257-case batch, and a single case targeting Terminal EscrowRaceRegistration with FinalizeProvisional.
 /// Act: run run_first_finder_stage_producer_contract on each invalid batch.
@@ -142,7 +142,7 @@ fn producer_contract_refuses_empty_oversized_and_invalid_param_batches() {
     );
 } // producer_contract_refuses_empty_oversized_and_invalid_param_batches
 
-/// Covers: FF-01, FF-04, FF-05, FF-06, FF-07, CR-05, BRANCH-PRODUCER-CONTRACT-ACCEPTANCE-OR-PAYLOAD-MISMATCH
+/// Covers: FF-01@v3, FF-04@v3, FF-05@v3, FF-06@v3, FF-07@v3, CR-05@v3, BRANCH-PRODUCER-CONTRACT-ACCEPTANCE-OR-PAYLOAD-MISMATCH
 /// Contract: run_first_finder_stage_producer_contract returns AcceptedCaseRefused when acceptance refuses a case and PayloadFormBundleMismatch naming the exact mismatched slot across ForegroundIngest, DeploymentBootstrap, EscrowKemAndDelivery, and RegistrationAndSeeding.
 /// Arrange: one acceptance-refused case plus four accepted cases whose Fresh payload disagrees with case.input_forms on each of the four declared input slots in turn.
 /// Act: run run_first_finder_stage_producer_contract on each case.
@@ -343,7 +343,7 @@ fn producer_contract_detects_acceptance_refusal_and_payload_slot_mismatches() {
     }
 } // producer_contract_detects_acceptance_refusal_and_payload_slot_mismatches
 
-/// Covers: FF-01, FF-02, FF-03, FF-04, FF-05, FF-06, FF-07, FF-08, FF-09, CR-05, BRANCH-PRODUCER-CONTRACT-PASS
+/// Covers: FF-01@v3, FF-02@v3, FF-03@v3, FF-04@v3, FF-05@v3, FF-06@v3, FF-07@v3, FF-08@v3, FF-09@v3, CR-05@v3, BRANCH-PRODUCER-CONTRACT-PASS
 /// Contract: run_first_finder_stage_producer_contract aggregates verified case count, distinct emitted output forms, and distinct exercised invocation kinds when all accepted cases conform.
 /// Arrange: a conformant scripted port emitting ForegroundCasServed, BootstrapCompleted, and BootstrapCheckpointRecorded across three cases covering Fresh(ForegroundIngest), Fresh(DurableBootstrap), and ResumeByKey.
 /// Act: invoke run_first_finder_stage_producer_contract, verify Send future, and poll to completion.

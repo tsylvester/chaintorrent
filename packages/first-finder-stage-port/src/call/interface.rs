@@ -36,7 +36,7 @@ pub struct FirstFinderStageCallDepsParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: FF-01, FF-02, FF-03, BRANCH-CALL-DEPS-FROM-MEMBERS-AND-ACCESSORS, BRANCH-CALL-DIAGNOSTICS-SECRET-FREE
+/// // Covers: FF-01@v3, FF-02@v3, FF-03@v3, BRANCH-CALL-DEPS-FROM-MEMBERS-AND-ACCESSORS, BRANCH-CALL-DIAGNOSTICS-SECRET-FREE
 /// // Contract: FirstFinderStageCallDeps::from_members stores dynamically dispatchable port handles under FirstFinderStageIdentifier keys, exposes lookup and cardinality accessors, and formats identifier-only Debug output without leaking concrete types.
 /// // Arrange: an empty FirstFinderStageCallDepsParams and a populated map registering FirstFinderStageIdentifier::Bootstrap.
 /// // Act: construct both maps via FirstFinderStageCallDeps::from_members, query accessors, and format Debug.

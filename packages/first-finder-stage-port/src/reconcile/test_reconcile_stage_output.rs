@@ -46,7 +46,7 @@ use super::test::{
     QueueStagePort, QueueStorePort, block_on_future, expect_reconciled, expect_unresolvable,
 };
 
-/// Covers: XA-03, FF-03, FF-04, FF-05, FF-06, FF-07, BRANCH-RECONCILE-STAGE-OUTPUT-CONFORMANCE-VIOLATION, BRANCH-RECONCILE-STAGE-COMPLETED-OR-CHECKPOINTED
+/// Covers: XA-03@v3, FF-03, FF-04, FF-05, FF-06, FF-07, BRANCH-RECONCILE-STAGE-OUTPUT-CONFORMANCE-VIOLATION@v3, BRANCH-RECONCILE-STAGE-COMPLETED-OR-CHECKPOINTED@v3
 /// Contract: Post-invoke output conformance rejects ForegroundCasServed, mismatched-token BootstrapCheckpointRecorded, and non-conformant BootstrapCompleted with PostInvokeOutputConformance while admitting conformant BootstrapCompleted and BootstrapCheckpointRecorded outputs as Reconciled.
 /// Arrange: five ReclaimedInFlight cases paired with ForegroundCasServed, mismatched-token BootstrapCheckpointRecorded, mismatched-form BootstrapCompleted, conformant BootstrapCompleted, and conformant BootstrapCheckpointRecorded.
 /// Act: invoke reconcile_first_finder_stage across all five cases.

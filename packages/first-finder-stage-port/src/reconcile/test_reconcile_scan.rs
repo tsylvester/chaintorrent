@@ -52,10 +52,9 @@ use super::mock::{
 use super::reconcile_first_finder_stage;
 use super::test::{
     QueueStagePort, QueueStorePort, SyntheticMemberError, block_on_future, expect_unresolvable,
-    run_with_tracing_capture,
 };
 
-/// Covers: XA-03, FF-03, BRANCH-RECONCILE-SCAN-STORE-FAILURE
+/// Covers: XA-03@v3, FF-03, BRANCH-RECONCILE-SCAN-STORE-FAILURE@v3
 /// Contract: When ListLapsedRecords fails across any store disposition, reconcile_first_finder_stage maps store disposition onto FirstFinderStageDisposition and preserves whole IdempotencyStoreError and its inner member source unchanged.
 /// Arrange: store port returning ValueRefusal, PreEffectFailure, SettledPostEffectFailure, and AmbiguousInFlightFailure IdempotencyStoreErrors.
 /// Act: invoke reconcile_first_finder_stage with ScanBatch for all four failure dispositions.
@@ -219,7 +218,7 @@ fn reconcile_scan_store_failure_maps_disposition_and_preserves_store_error() -> 
     Ok(())
 } // reconcile_scan_store_failure_maps_disposition_and_preserves_store_error
 
-/// Covers: XA-03, FF-03, BRANCH-RECONCILE-SCAN-UNEXPECTED-OUTPUT
+/// Covers: XA-03@v3, FF-03, BRANCH-RECONCILE-SCAN-UNEXPECTED-OUTPUT@v3
 /// Contract: When ListLapsedRecords emits a table other than StageLeasesAndOutcomes or a non-LapsedRecordsListed arm, reconcile fails closed with FirstFinderStageReconcileSourceError::UnexpectedStoreScanTable or UnexpectedStoreScanOutput.
 /// Arrange: store port returning LapsedRecordsListedResponse whose output_form names StageLeasesAndOutcomes while table_kind is SagaRuns, plus a StageLeaseRenewed output passed to classify_scan_output.
 /// Act: invoke reconcile_first_finder_stage on the wrong-table response and invoke classify_scan_output on StageLeaseRenewed.
@@ -319,13 +318,13 @@ fn reconcile_scan_refuses_unexpected_store_table_and_unexpected_output_arm() -> 
     Ok(())
 } // reconcile_scan_refuses_unexpected_store_table_and_unexpected_output_arm
 
-/// Covers: XA-03, FF-03, BRANCH-RECONCILE-SCAN-EMPTY-BATCH
-/// Contract: When ListLapsedRecords returns an empty StageLeasesAndOutcomes batch, reconcile invokes neither ResumeStageByKey nor IFirstFinderStagePort::invoke, preserves observed_at_unix_millis and next_cursor, and emits a success outcome event with saturating duration_millis.
+/// Covers: XA-03@v3, FF-03, BRANCH-RECONCILE-SCAN-EMPTY-BATCH@v3
+/// Contract: When ListLapsedRecords returns an empty StageLeasesAndOutcomes batch, reconcile invokes neither ResumeStageByKey nor IFirstFinderStagePort::invoke and preserves observed_at_unix_millis and next_cursor.
 /// Arrange: store port returning empty LapsedRecordsListedResponse at observed_at = start + 250 with next_cursor = Some(cursor).
-/// Act: invoke reconcile_first_finder_stage inside tracing capture.
-/// Assert: returns Ok report with empty records, observed_at_unix_millis = Some(start + 250), preserved next_cursor, single store call, zero stage calls, and telemetry carrying duration_millis = 250 plus reconcile.max_records_per_pass.
+/// Act: invoke reconcile_first_finder_stage.
+/// Assert: returns Ok report with empty records, observed_at_unix_millis = Some(start + 250), preserved next_cursor, single store call, and zero stage calls.
 #[test]
-fn reconcile_scan_empty_batch_returns_empty_report_and_records_duration() -> Result<(), String> {
+fn reconcile_scan_empty_batch_returns_empty_report() -> Result<(), String> {
     // Arrange
     let params = build_first_finder_stage_reconcile_params(Default::default());
     let start_ts = 1_700_000_000_000_u64;
@@ -382,14 +381,10 @@ fn reconcile_scan_empty_batch_returns_empty_report_and_records_duration() -> Res
         });
 
     // Act
-    let captured = run_with_tracing_capture(|| {
-        block_on_future(reconcile_first_finder_stage(&deps, params, payload))
-    });
+    let outcome = block_on_future(reconcile_first_finder_stage(&deps, params, payload));
 
     // Assert
-    let report = captured
-        .value
-        .map_err(|e| format!("expected empty ScanBatch Ok report: {e}"))?;
+    let report = outcome.map_err(|e| format!("expected empty ScanBatch Ok report: {e}"))?;
     assert_eq!(
         report.target_kind,
         FirstFinderReconcileTargetKind::ScanBatch
@@ -399,17 +394,10 @@ fn reconcile_scan_empty_batch_returns_empty_report_and_records_duration() -> Res
     assert_eq!(report.next_cursor, Some(cursor));
     assert_eq!(store_port.call_count(), 1);
     assert_eq!(stage_port.call_count(), 0);
-    assert!(captured.telemetry.events.iter().any(|fields| {
-        fields.get("outcome").map(String::as_str) == Some("ok")
-            && fields.get("duration_millis").map(String::as_str) == Some("250")
-    }));
-    assert!(captured.telemetry.events.iter().any(|fields| {
-        fields.get("setting").map(String::as_str) == Some("reconcile.max_records_per_pass")
-    }));
     Ok(())
-} // reconcile_scan_empty_batch_returns_empty_report_and_records_duration
+} // reconcile_scan_empty_batch_returns_empty_report
 
-/// Covers: XA-03, FF-03, BRANCH-RECONCILE-SCAN-SKIP-SCOPE-MISMATCH, BRANCH-RECONCILE-SCAN-UNEXPECTED-SAGA-KEY
+/// Covers: XA-03@v3, FF-03, BRANCH-RECONCILE-SCAN-SKIP-SCOPE-MISMATCH@v3, BRANCH-RECONCILE-SCAN-UNEXPECTED-SAGA-KEY@v3
 /// Contract: During ScanBatch, non-admitted execution scopes record SkippedScopeMismatch and SagaRun entries or SagaRun-scoped StageLease keys record UnresolvableForEscalation(UnexpectedSagaRunKey) without aborting the batch or invoking ResumeStageByKey or IFirstFinderStagePort.
 /// Arrange: LapsedRecordsListedResponse containing a SagaCompensation StageLease entry, a SagaRun-scoped StageLease entry, and a LapsedRecordEntry::SagaRun entry under an Execute pass.
 /// Act: invoke reconcile_first_finder_stage with ScanBatch.
@@ -529,6 +517,10 @@ fn reconcile_scan_skips_scope_mismatch_and_escalates_unexpected_saga_keys() -> R
         FirstFinderReconcileEscalationReason::UnexpectedSagaRunKey
     );
     assert_eq!(
+        rec1.summary.recommended_recovery_action,
+        FirstFinderRecoveryAction::WaitForActiveLeaseOrInspectStore
+    );
+    assert_eq!(
         rec1.cause,
         FirstFinderReconcileEscalationCause::ProtocolInvariant(
             FirstFinderReconcileEscalationReason::UnexpectedSagaRunKey
@@ -540,6 +532,10 @@ fn reconcile_scan_skips_scope_mismatch_and_escalates_unexpected_saga_keys() -> R
     assert_eq!(
         rec2.summary.escalation_reason,
         FirstFinderReconcileEscalationReason::UnexpectedSagaRunKey
+    );
+    assert_eq!(
+        rec2.summary.recommended_recovery_action,
+        FirstFinderRecoveryAction::WaitForActiveLeaseOrInspectStore
     );
     assert_eq!(store_port.call_count(), 1);
     assert_eq!(stage_port.call_count(), 0);

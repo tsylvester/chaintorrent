@@ -211,7 +211,7 @@ pub(super) fn unexpected_saga_key_outcome(
                 observed_stage_disposition: None,
                 observed_failed_capability: Some(FirstFinderFailedCapability::DurableJobCustody),
                 recommended_recovery_action:
-                    FirstFinderRecoveryAction::CorrectPlanOrFormDeclaration,
+                    FirstFinderRecoveryAction::WaitForActiveLeaseOrInspectStore,
                 observed_store_disposition: None,
                 observed_store_refusal_kind: None,
             },

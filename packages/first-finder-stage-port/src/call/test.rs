@@ -161,7 +161,7 @@ pub(super) fn build_durable_payload_with_canary_secrets(
     })
 }
 
-/// Covers: FF-01, FF-02, FF-03, BRANCH-CALL-DEPS-FROM-MEMBERS-AND-ACCESSORS
+/// Covers: FF-01@v3, FF-02@v3, FF-03@v3, BRANCH-CALL-DEPS-FROM-MEMBERS-AND-ACCESSORS
 /// Contract: FirstFinderStageCallDeps::from_members admits empty and populated member maps behind FirstFinderStageIdentifier keys without exposing concrete types and returns exact lookup results, canonical key sets, and cardinality.
 /// Arrange: an empty FirstFinderStageCallDepsParams and a populated FirstFinderStageCallDepsParams registering Bootstrap.
 /// Act: construct both via FirstFinderStageCallDeps::from_members, clone the populated deps, and query get, contains, registered_identifiers, len, and is_empty.
@@ -212,7 +212,7 @@ fn call_deps_from_members_and_accessors_reflect_empty_and_populated_maps() {
     );
 } // call_deps_from_members_and_accessors_reflect_empty_and_populated_maps
 
-/// Covers: CR-05, BRANCH-CALL-DIAGNOSTICS-SECRET-FREE
+/// Covers: CR-05@v3, BRANCH-CALL-DIAGNOSTICS-SECRET-FREE
 /// Contract: Debug formatting across call deps and all move-only contract case and payload structs renders only closed identifier spellings, form descriptors, and counts with zero concrete type leakage and zero raw secret bytes.
 /// Arrange: canary secret byte 0xA7 placed into DurableBootstrap transient secrets inside every move-only contract case/payload struct alongside populated FirstFinderStageCallDepsParams, FirstFinderStageCallDeps, and FirstFinderStageContractDeps.
 /// Act: format all nine structs with std::fmt::Debug.

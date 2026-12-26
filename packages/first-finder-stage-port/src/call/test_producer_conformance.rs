@@ -63,7 +63,7 @@ fn sample_deterministic<T: std::fmt::Debug>(strategy: proptest::strategy::BoxedS
         .current()
 }
 
-/// Covers: FF-01, FF-02, FF-04, FF-05, FF-07, FF-08, CR-05, BRANCH-PRODUCER-CONTRACT-INVOCATION-OR-OUTPUT-CONFORMANCE-FAILURE
+/// Covers: FF-01@v3, FF-02@v3, FF-04@v3, FF-05@v3, FF-07@v3, FF-08@v3, CR-05@v3, BRANCH-PRODUCER-CONTRACT-INVOCATION-OR-OUTPUT-CONFORMANCE-FAILURE
 /// Contract: run_first_finder_stage_producer_contract reports AcceptedInvocationFailed on member error, EmittedOutputFormDisagreement on mismatched output form, and EmittedProductConformanceFailed naming the exact product slot when any emitted product fails decode_receipt.
 /// Arrange: failing port, output-form-disagreeing port, and nine ports emitting malformed products from protocol-products arb_malformed_* generators across ForegroundPlaintextRoot and all eight BootstrapCompleted product slots.
 /// Act: run run_first_finder_stage_producer_contract against each defective port.

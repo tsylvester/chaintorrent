@@ -73,7 +73,7 @@ pub enum FirstFinderReconcileEscalationCause {
     ProtocolInvariant(FirstFinderReconcileEscalationReason),
 }
 
-/// Copyable, secret-free escalation descriptor summarizing an unresolvable record for completers and telemetry (`XA-03`).
+/// Copyable, secret-free escalation descriptor summarizing an unresolvable record for completers (`XA-03`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct FirstFinderUnresolvableSummary {
     /// Stage or corrupt saga-run [`StageIdempotencyKey`] requiring operator escalation.
@@ -99,7 +99,7 @@ pub struct FirstFinderUnresolvableSummary {
 /// Uniquely owned unresolvable reconciliation record pairing a copyable secret-free [`FirstFinderUnresolvableSummary`] with its preserved [`FirstFinderReconcileEscalationCause`] (`XA-03`).
 #[derive(Debug, PartialEq, Eq)]
 pub struct FirstFinderUnresolvableRecord {
-    /// Copyable secret-free escalation summary for completers and telemetry.
+    /// Copyable secret-free escalation summary for completers.
     pub summary: FirstFinderUnresolvableSummary,
     /// Uniquely owned underlying stage error, store error, or protocol-invariant cause.
     pub cause: FirstFinderReconcileEscalationCause,

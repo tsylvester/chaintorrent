@@ -1,10 +1,10 @@
-//! Shared async polling, synthetic port fixtures, thread-isolated `tracing` capture harness, and function-mock tests for [`super`].
+//! Shared async polling, synthetic port fixtures, and function-mock tests for [`super`].
 
-use std::collections::{BTreeMap, VecDeque};
-use std::fmt::{self, Debug, Display, Formatter};
+use std::collections::VecDeque;
+use std::fmt::{self, Display, Formatter};
 use std::future::Future;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::task::{Context, Poll, Wake, Waker};
 use std::thread;
 
@@ -16,11 +16,6 @@ use idempotency_store_port::port::{
     IIdempotencyStorePort, IdempotencyStoreCallFuture, IdempotencyStorePayload,
     IdempotencyStorePortParams, IdempotencyStorePortReturn,
 };
-use tracing::field::{Field, Visit};
-use tracing::level_filters::LevelFilter;
-use tracing::span::{Attributes, Id, Record};
-use tracing::subscriber::Interest;
-use tracing::{Event, Metadata, Subscriber};
 
 use crate::declaration::FirstFinderStageIdentifier;
 use crate::error::{
@@ -263,160 +258,7 @@ pub(super) fn expect_unresolvable(
     }
 }
 
-#[derive(Clone, Debug)]
-pub(super) struct CapturedSpan {
-    pub(super) name: String,
-    pub(super) fields: BTreeMap<String, String>,
-}
-
-#[derive(Clone, Debug, Default)]
-pub(super) struct CapturedTelemetry {
-    pub(super) spans: Vec<CapturedSpan>,
-    pub(super) events: Vec<BTreeMap<String, String>>,
-}
-
-pub(super) struct TelemetryCapture<T> {
-    pub(super) value: T,
-    pub(super) telemetry: CapturedTelemetry,
-}
-
-#[derive(Default)]
-struct FieldMapVisitor {
-    fields: BTreeMap<String, String>,
-}
-
-impl Visit for FieldMapVisitor {
-    fn record_u64(&mut self, field: &Field, value: u64) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_string());
-    }
-
-    fn record_i64(&mut self, field: &Field, value: i64) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_string());
-    }
-
-    fn record_bool(&mut self, field: &Field, value: bool) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_string());
-    }
-
-    fn record_str(&mut self, field: &Field, value: &str) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_owned());
-    }
-
-    fn record_debug(&mut self, field: &Field, value: &dyn Debug) {
-        self.fields
-            .insert(field.name().to_owned(), format!("{value:?}"));
-    }
-}
-
-struct IdleInterestSubscriber;
-
-impl Subscriber for IdleInterestSubscriber {
-    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
-        Interest::sometimes()
-    }
-
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        false
-    }
-
-    fn max_level_hint(&self) -> Option<LevelFilter> {
-        Some(LevelFilter::TRACE)
-    }
-
-    fn new_span(&self, _span: &Attributes<'_>) -> Id {
-        Id::from_u64(1)
-    }
-
-    fn record(&self, _span: &Id, _values: &Record<'_>) {}
-
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-
-    fn event(&self, _event: &Event<'_>) {}
-
-    fn enter(&self, _span: &Id) {}
-
-    fn exit(&self, _span: &Id) {}
-}
-
-struct RecordingSubscriber {
-    next_id: AtomicU64,
-    captured: Arc<Mutex<CapturedTelemetry>>,
-}
-
-impl Subscriber for RecordingSubscriber {
-    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
-        Interest::always()
-    }
-
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        true
-    }
-
-    fn max_level_hint(&self) -> Option<LevelFilter> {
-        Some(LevelFilter::TRACE)
-    }
-
-    fn new_span(&self, span: &Attributes<'_>) -> Id {
-        let mut visitor = FieldMapVisitor::default();
-        span.record(&mut visitor);
-        self.captured
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .spans
-            .push(CapturedSpan {
-                name: span.metadata().name().to_owned(),
-                fields: visitor.fields,
-            });
-        Id::from_u64(self.next_id.fetch_add(1, Ordering::SeqCst))
-    }
-
-    fn record(&self, _span: &Id, _values: &Record<'_>) {}
-
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-
-    fn event(&self, event: &Event<'_>) {
-        let mut visitor = FieldMapVisitor::default();
-        event.record(&mut visitor);
-        self.captured
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .events
-            .push(visitor.fields);
-    }
-
-    fn enter(&self, _span: &Id) {}
-
-    fn exit(&self, _span: &Id) {}
-}
-
-fn ensure_global_idle_interest() {
-    static INIT: OnceLock<()> = OnceLock::new();
-    let _ = INIT.get_or_init(|| {
-        let _ = tracing::subscriber::set_global_default(IdleInterestSubscriber);
-    });
-}
-
-pub(super) fn run_with_tracing_capture<T>(action: impl FnOnce() -> T) -> TelemetryCapture<T> {
-    ensure_global_idle_interest();
-    let captured = Arc::new(Mutex::new(CapturedTelemetry::default()));
-    let subscriber = RecordingSubscriber {
-        next_id: AtomicU64::new(1),
-        captured: Arc::clone(&captured),
-    };
-    let dispatch = tracing::Dispatch::new(subscriber);
-    let value = tracing::dispatcher::with_default(&dispatch, action);
-    let telemetry = captured
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone();
-    TelemetryCapture { value, telemetry }
-}
-
-/// Covers: XA-03, FF-03, BRANCH-REPORT-SUMMARY-PROJECTION
+/// Covers: XA-03@v3, FF-03, BRANCH-REPORT-SUMMARY-PROJECTION
 /// Contract: mock_reconcile_first_finder_stage matches ReconcileFirstFinderStageFn exactly and returns a report aligned with stage_member, target_phase, lifecycle_action, and target_kind.
 /// Arrange: empty deps, params targeting CompensateProvisional on KemSetupAndEncryption, and a TargetKey payload.
 /// Act: invoke mock_reconcile_first_finder_stage through a ReconcileFirstFinderStageFn function pointer and poll to completion.

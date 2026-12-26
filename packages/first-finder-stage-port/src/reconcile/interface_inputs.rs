@@ -130,7 +130,7 @@ pub enum FirstFinderReconcileTarget {
 /// Boundary constructor parameters for [`FirstFinderStageReconcilePayload::try_new`] (`XA-03`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FirstFinderStageReconcilePayloadConstructorParams {
-    /// Enclosing saga-run or reconciliation [`StageIdempotencyKey`] supplying span attribution.
+    /// Enclosing saga-run or reconciliation [`StageIdempotencyKey`] for the store call execution context.
     pub run_key: StageIdempotencyKey,
     /// Caller `clock-port`-issued start timestamp in Unix milliseconds (`>= MIN_ISSUED_AT_UNIX_MILLIS`).
     pub call_started_at_unix_millis: u64,
@@ -141,7 +141,7 @@ pub struct FirstFinderStageReconcilePayloadConstructorParams {
 /// Validated constructor parameters for infallible [`FirstFinderStageReconcilePayload::from_nonzero_start`] (`XA-03`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FirstFinderStageReconcileNonZeroPayloadParams {
-    /// Enclosing saga-run or reconciliation [`StageIdempotencyKey`] supplying span attribution.
+    /// Enclosing saga-run or reconciliation [`StageIdempotencyKey`] for the store call execution context.
     pub run_key: StageIdempotencyKey,
     /// Caller `clock-port`-issued nonzero start timestamp in Unix milliseconds.
     pub call_started_at_unix_millis: NonZeroU64,
@@ -153,7 +153,7 @@ pub struct FirstFinderStageReconcileNonZeroPayloadParams {
 pub type FirstFinderStageReconcilePayloadReturn =
     Result<FirstFinderStageReconcilePayload, FirstFinderStageReconcileValidationError>;
 
-/// Validated per-run reconciliation payload carrying span run-key attribution, caller `clock-port` start timestamp, and target (`XA-03`).
+/// Validated per-run reconciliation payload carrying the enclosing run key, caller `clock-port` start timestamp, and target (`XA-03`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FirstFinderStageReconcilePayload {
     pub(super) run_key: StageIdempotencyKey,

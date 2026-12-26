@@ -71,7 +71,7 @@ pub(super) fn build_receipt_form_mismatch() -> FirstFinderReceiptFormMismatch {
     .expect("distinct input and output slot forms must build mismatch")
 }
 
-/// Covers: FF-01, FF-03, BRANCH-CONSUMER-CONTRACT-INVALID-BATCH
+/// Covers: FF-01@v3, FF-03@v3, BRANCH-CONSUMER-CONTRACT-INVALID-BATCH
 /// Contract: run_first_finder_stage_consumer_contract refuses empty batches, oversized batches (> 256), and invalid port params across all four consumer sections.
 /// Arrange: payloads with each of the four sections empty, one oversized section (257), and invalid finality-action port params on ConsumerAccepted, ConsumerUnaccepted, and ConsumerMalformed.
 /// Act: run run_first_finder_stage_consumer_contract on each invalid payload.
@@ -257,7 +257,7 @@ fn consumer_contract_refuses_empty_oversized_and_invalid_param_batches() {
     }
 } // consumer_contract_refuses_empty_oversized_and_invalid_param_batches
 
-/// Covers: FF-01, FF-02, FF-04, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OR-BOUND-FAILURE
+/// Covers: FF-01@v3, FF-02@v3, FF-04@v3, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OR-BOUND-FAILURE
 /// Contract: run_first_finder_stage_consumer_contract fails on accepted-case defects (tagged ConsumerAccepted), at-bound refusal (AtBoundFormRefused), and out-of-bound admission (OutOfBoundFormAdmitted).
 /// Arrange: payloads breaking accepted invocation, swapping out-of-bound into at_bound_plan_parameters, and setting out_of_bound_plan_parameters to an admitted bound.
 /// Act: invoke run_first_finder_stage_consumer_contract on each defective payload.
@@ -376,7 +376,7 @@ fn consumer_contract_detects_accepted_and_boundary_bound_failures() {
     );
 } // consumer_contract_detects_accepted_and_boundary_bound_failures
 
-/// Covers: FF-01, FF-02, FF-03, FF-04, FF-05, FF-06, FF-07, FF-08, FF-09, CR-05, BRANCH-CONSUMER-CONTRACT-PASS
+/// Covers: FF-01@v3, FF-02@v3, FF-03@v3, FF-04@v3, FF-05@v3, FF-06@v3, FF-07@v3, FF-08@v3, FF-09@v3, CR-05@v3, BRANCH-CONSUMER-CONTRACT-PASS
 /// Contract: run_first_finder_stage_consumer_contract passes and returns exact verified counts across accepted cases, pre-run + runtime unaccepted cases with ReceiptFormRefusal and single-use recovery, declared-bound pairs, and malformed-value ValueRefusal cases with single-use recovery.
 /// Arrange: a conformant port serving ForegroundCasServed on ForegroundIngest, ReceiptFormRefusal with full eight-slot recovery on RegistryDeploymentAllocation, and ValueRefusal with full eight-slot recovery on KemSetupAndEncryption.
 /// Act: invoke run_first_finder_stage_consumer_contract, verify Send future, and poll to completion.

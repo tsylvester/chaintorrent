@@ -34,7 +34,7 @@ use super::test::{
     poll_ready_once,
 };
 
-/// Covers: FF-01, FF-02, FF-03, BRANCH-CALL-UNSELECTED-IDENTIFIER-WITHOUT-SINGLE-USE
+/// Covers: FF-01@v3, FF-02@v3, FF-03@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER-WITHOUT-SINGLE-USE@v3
 /// Contract: call_first_finder_stage fails closed ahead of port dispatch with ValueRefusal + UnselectedIdentifier and no unconsumed inputs on ForegroundIngest and ResumeByKey envelopes when params.identifier is absent from deps.
 /// Arrange: empty FirstFinderStageCallDeps, Bootstrap call params at ForegroundCasServe and EscrowRaceRegistration, and both Fresh(ForegroundIngest) and ResumeByKey payloads.
 /// Act: invoke call_first_finder_stage for both payloads, verify Send futures, and poll each to completion.
@@ -105,7 +105,7 @@ fn call_unselected_identifier_without_single_use_fails_closed() {
     }
 } // call_unselected_identifier_without_single_use_fails_closed
 
-/// Covers: FF-04, FF-05, FF-06, FF-07, CR-05, BRANCH-CALL-UNSELECTED-IDENTIFIER-RECOVER-SINGLE-USE
+/// Covers: FF-04@v3, FF-05@v3, FF-06@v3, FF-07@v3, CR-05@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER-RECOVER-SINGLE-USE@v3
 /// Contract: call_first_finder_stage fails closed on unselected member with Fresh(DurableBootstrap) and recovers all eight move-only single-use inputs intact via into_unconsumed_inputs().
 /// Arrange: empty FirstFinderStageCallDeps, Bootstrap call params at KemSetupAndEncryption, and a Fresh(DurableBootstrap) payload whose expected single-use forms and expected recovered bundle are built deterministically.
 /// Act: invoke call_first_finder_stage, poll the Send future, inspect summary, and extract unconsumed inputs via into_unconsumed_inputs().
@@ -233,7 +233,7 @@ fn call_unselected_identifier_recovers_all_eight_durable_single_use_inputs() {
     assert_eq!(parts.signed_intents.len(), expected_intent_len);
 } // call_unselected_identifier_recovers_all_eight_durable_single_use_inputs
 
-/// Covers: FF-01, FF-02, FF-03, FF-04, FF-05, FF-06, FF-07, FF-08, FF-09, CR-05, BRANCH-CALL-DISPATCH-FRESH-OR-RESUME-SUCCESS
+/// Covers: FF-01@v3, FF-02@v3, FF-03@v3, FF-04@v3, FF-05@v3, FF-06@v3, FF-07@v3, FF-08@v3, FF-09@v3, CR-05@v3, BRANCH-CALL-DISPATCH-FRESH-OR-RESUME-SUCCESS@v3
 /// Contract: call_first_finder_stage dispatches Fresh(ForegroundIngest), Fresh(DurableBootstrap), and ResumeByKey to the registered dyn IFirstFinderStagePort member and returns Ok(FirstFinderStageOutput) directly and unchanged.
 /// Arrange: a scripted IFirstFinderStagePort returning ForegroundCasServed, BootstrapCompleted, and BootstrapCheckpointRecorded across three calls matching each envelope kind.
 /// Act: invoke call_first_finder_stage for all three invocations, verify Send futures, and poll each to Ready.
@@ -341,7 +341,7 @@ fn call_dispatches_fresh_and_resume_invocations_directly_to_registered_member() 
     assert_eq!(resume_out, expected_checkpoint);
 } // call_dispatches_fresh_and_resume_invocations_directly_to_registered_member
 
-/// Covers: FF-03, FF-04, FF-07, CR-05, BRANCH-CALL-DISPATCH-ERROR-PROPAGATION
+/// Covers: FF-03@v3, FF-04@v3, FF-07@v3, CR-05@v3, BRANCH-CALL-DISPATCH-ERROR-PROPAGATION@v3
 /// Contract: call_first_finder_stage propagates Err(FirstFinderStageError) from the registered member unchanged, preserving opaque member error sources for typed downcasting, closed refusal details, and moved single-use inputs.
 /// Arrange: two scripted ports, one returning PreEffectFailure with SyntheticMemberError(42) and moved DurableBootstrap unconsumed inputs, and one returning PreEffectFailure with LiveLeaseConflict.
 /// Act: invoke call_first_finder_stage against both registered ports and inspect disposition, downcast_member_source_ref, refusal_detail, and into_unconsumed_inputs().

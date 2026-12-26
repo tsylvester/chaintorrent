@@ -47,7 +47,7 @@ use super::test::{
     expect_unresolvable,
 };
 
-/// Covers: XA-03, FF-03, FF-05, FF-07, BRANCH-RECONCILE-STAGE-CONCURRENT-LIVE-LEASE-OR-REPLAYED-FAILURE
+/// Covers: XA-03@v3, FF-03, FF-05, FF-07, BRANCH-RECONCILE-STAGE-CONCURRENT-LIVE-LEASE-OR-REPLAYED-FAILURE@v3
 /// Contract: After reclaiming a lapsed lease, when IFirstFinderStagePort::invoke returns LiveLeaseConflict or ReplayedFailure, reconcile records SkippedLiveLeaseConflict or AlreadySettledObservedFailure without escalation and passes strictly key-only ResumeByKey payload.
 /// Arrange: store port returning ReclaimedInFlight twice and stage port returning LiveLeaseConflict (token 7) then ReplayedFailure(observed_outcome).
 /// Act: invoke reconcile_first_finder_stage twice with TargetKey and inspect recorded stage port payloads.
@@ -223,7 +223,7 @@ fn reconcile_stage_concurrent_live_lease_and_replayed_failure_do_not_escalate() 
     Ok(())
 } // reconcile_stage_concurrent_live_lease_and_replayed_failure_do_not_escalate
 
-/// Covers: XA-03, FF-03, FF-04, FF-05, FF-06, FF-07, BRANCH-RECONCILE-STAGE-PORT-UNRESOLVABLE
+/// Covers: XA-03@v3, FF-03, FF-04, FF-05, FF-06, FF-07, BRANCH-RECONCILE-STAGE-PORT-UNRESOLVABLE@v3
 /// Contract: Other stage port errors map onto KeyPayloadMismatch, AlreadyClaimedSingleUseOutput, or StagePortFailure while preserving whole FirstFinderStageError and opaque member source unchanged for downcasting.
 /// Arrange: store port returning ReclaimedInFlight three times and stage port returning KeyPayloadMismatch, AlreadyClaimedSingleUseOutput, and opaque PreEffectMemberSource(SyntheticMemberError(303)).
 /// Act: invoke reconcile_first_finder_stage for all three stage errors.

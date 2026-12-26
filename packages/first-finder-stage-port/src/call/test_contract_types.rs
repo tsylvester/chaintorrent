@@ -39,7 +39,7 @@ use super::mock::{
 };
 use super::test::{assert_send_sync, poll_ready_once};
 
-/// Covers: FF-01, FF-04, CR-05, BRANCH-CONTRACT-ENUM-ORDER-AND-SPELLING
+/// Covers: FF-01@v3, FF-04@v3, CR-05@v3, BRANCH-CONTRACT-ENUM-ORDER-AND-SPELLING
 /// Contract: FirstFinderStageContractSection::ALL and FirstFinderStageEmittedProductSlot::ALL are strictly ascending in derived Ord, match BTreeSet iteration order, and map every variant to a distinct lowercase snake-case spelling.
 /// Arrange: FirstFinderStageContractSection::ALL and FirstFinderStageEmittedProductSlot::ALL.
 /// Act: collect into BTreeSet, check pairwise strict ascending Ord, and map each variant via name().
@@ -98,7 +98,7 @@ fn contract_closed_enums_preserve_ascending_ord_and_distinct_spellings() {
     );
 } // contract_closed_enums_preserve_ascending_ord_and_distinct_spellings
 
-/// Covers: FF-01, FF-04, CR-05, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
+/// Covers: FF-01@v3, FF-04@v3, CR-05@v3, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
 /// Contract: FirstFinderStageContractViolation formats deterministic secret-free Display text across all 18 variants and delegates Error::source to Some(inner) strictly on InvalidPortParams, AcceptedCaseRefused, and AtBoundFormRefused and None on all remaining variants.
 /// Arrange: one instance of every FirstFinderStageContractViolation variant paired with its expected Display substring and whether source() must be Some.
 /// Act: render Display and inspect std::error::Error::source across all 18 variants.
@@ -298,7 +298,7 @@ fn contract_violation_display_and_error_source_cover_all_variants() {
     }
 } // contract_violation_display_and_error_source_cover_all_variants
 
-/// Covers: FF-01, FF-02, BRANCH-CALL-DISPATCH-FRESH-OR-RESUME-SUCCESS
+/// Covers: FF-01@v3, FF-02@v3, BRANCH-CALL-DISPATCH-FRESH-OR-RESUME-SUCCESS@v3
 /// Contract: standalone function mocks match CallFirstFinderStageFn, FirstFinderStageProducerContractFn, and FirstFinderStageConsumerContractFn with zero extra parameters and return valid default results.
 /// Arrange: function pointers bound to mock_call_first_finder_stage, mock_run_first_finder_stage_producer_contract, and mock_run_first_finder_stage_consumer_contract.
 /// Act: invoke all three function pointers with built defaults and poll each future to completion.

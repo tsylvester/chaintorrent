@@ -62,11 +62,6 @@ pub type ReconcileFirstFinderStageFn = for<'a> fn(
     FirstFinderStageReconcilePayload,
 ) -> FirstFinderStageReconcileFuture<'a>;
 
-pub(super) struct SingleKeyReconcileOutcome {
-    pub(super) record_outcome: FirstFinderReconcileRecordOutcome,
-    pub(super) granted_at_unix_millis: Option<u64>,
-}
-
 pub(super) enum ScanOutputClassification {
     Listed(Box<LapsedRecordsListedResponse>),
     Failed(FirstFinderStageError),

@@ -1,11 +1,8 @@
-//! [`FirstFinderStageCallDeps`] construction/accessors, identifier-only secret-free `Debug`, direct `tracing` instrumentation, and sole [`call_first_finder_stage`] family entrypoint for [`super`].
+//! [`FirstFinderStageCallDeps`] construction/accessors, identifier-only secret-free `Debug`, and sole [`call_first_finder_stage`] family entrypoint for [`super`].
 
 use std::collections::BTreeSet;
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
-use std::time::Instant;
-
-use tracing::Instrument as _;
 
 use crate::declaration::FirstFinderStageIdentifier;
 use crate::error::{
@@ -20,10 +17,8 @@ use crate::port::{
 
 use super::interface::{
     CallFirstFinderStageFn, FirstFinderStageCallDeps, FirstFinderStageCallDepsParams,
-    FirstFinderStageCallParams, FirstFinderStageCallPayload, FirstFinderStageCallReturn,
+    FirstFinderStageCallParams, FirstFinderStageCallPayload,
 };
-
-const HEX_LOWER: [u8; 16] = *b"0123456789abcdef";
 
 impl Debug for FirstFinderStageCallDepsParams {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
@@ -86,73 +81,12 @@ impl FirstFinderStageCallDeps {
     }
 }
 
-fn encode_lower_hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len().saturating_mul(2_usize));
-    for &byte in bytes {
-        let hi = usize::from(byte >> 4);
-        let lo = usize::from(byte & 0x0f);
-        out.push(char::from(HEX_LOWER[hi]));
-        out.push(char::from(HEX_LOWER[lo]));
-    }
-    out
-}
-
-fn make_call_span(
-    params: FirstFinderStageCallParams,
-    payload: &FirstFinderStageCallPayload,
-) -> tracing::Span {
-    let key = payload.idempotency_key();
-    let correlation_id = encode_lower_hex(key.correlation_id());
-    let stage_identity_digest = encode_lower_hex(key.stage_identity_digest());
-    tracing::info_span!(
-        "first_finder_stage_call",
-        idempotency_scope = key.execution_scope_kind().name(),
-        issued_at_unix_millis = key.issued_at_unix_millis(),
-        correlation_id = %correlation_id,
-        stage_identity_digest = %stage_identity_digest,
-        target_phase = params.port_params.target_phase().name(),
-        finality_mode = params.port_params.finality_mode().name(),
-        lifecycle_action = params.port_params.lifecycle_action().name(),
-        member_identifier = params.identifier.name(),
-        invocation_kind = payload.invocation_kind().name(),
-    )
-}
-
-fn emit_outcome_event(duration_micros: u64, outcome: &FirstFinderStageCallReturn) {
-    match outcome {
-        Ok(output) => {
-            let output_form = output.output_form();
-            tracing::info!(
-                duration_micros,
-                output_kind = output.kind().name(),
-                output_form = ?output_form,
-                "first_finder_stage_call_completed"
-            );
-        }
-        Err(error) => {
-            let refusal_detail_kind = error.refusal_detail().map(|detail| detail.kind().name());
-            let unconsumed_inputs_summary = error.unconsumed_inputs_summary();
-            tracing::warn!(
-                duration_micros,
-                disposition = error.disposition().name(),
-                phase = error.phase().name(),
-                failed_capability = error.failed_capability().name(),
-                recovery_action = error.recovery_action().name(),
-                cause_kind = error.cause_kind().name(),
-                refusal_detail_kind,
-                unconsumed_inputs_summary = ?unconsumed_inputs_summary,
-                "first_finder_stage_call_failed"
-            );
-        }
-    }
-}
-
 /// Sole production family call entrypoint into `first-finder-stage-port` supporting `Fresh` and `ResumeByKey` envelopes (`FF-01` to `FF-09`, `CR-05`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: FF-01, FF-02, FF-03, BRANCH-CALL-UNSELECTED-IDENTIFIER-WITHOUT-SINGLE-USE
+/// // Covers: FF-01@v3, FF-02@v3, FF-03@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER-WITHOUT-SINGLE-USE@v3
 /// // Contract: call_first_finder_stage fails closed ahead of dispatch with ValueRefusal + UnselectedIdentifier when params.identifier is absent from deps and returns a Send future resolving directly to Result<FirstFinderStageOutput, FirstFinderStageError>.
 /// // Arrange: an empty FirstFinderStageCallDeps, Bootstrap call params at ForegroundCasServe, and a ResumeByKey payload.
 /// // Act: invoke call_first_finder_stage, assert Send on the future, and poll once to completion.
@@ -279,45 +213,35 @@ pub fn call_first_finder_stage<'a>(
     params: FirstFinderStageCallParams,
     payload: FirstFinderStageCallPayload,
 ) -> FirstFinderStageCallFuture<'a> {
-    let span = make_call_span(params, &payload);
-    Box::pin(
-        async move {
-            let started_at = Instant::now();
-            let outcome = match deps.get(params.identifier) {
-                None => {
-                    let unconsumed_inputs = match payload.into_parts().envelope {
-                        FirstFinderStageInvocationEnvelope::Fresh(
-                            FirstFinderStageFreshInput::DurableBootstrap(durable_input),
-                        ) => Some(durable_input.into_unconsumed_inputs()),
-                        FirstFinderStageInvocationEnvelope::Fresh(
-                            FirstFinderStageFreshInput::ForegroundIngest(_),
-                        )
-                        | FirstFinderStageInvocationEnvelope::ResumeByKey(_) => None,
-                    };
-                    Err(FirstFinderStageError::from_validated(
-                        FirstFinderValidatedErrorParams {
-                            phase: params.port_params.target_phase(),
-                            failed_capability: FirstFinderFailedCapability::StageAdmission,
-                            recovery_action:
-                                FirstFinderRecoveryAction::CorrectPlanOrFormDeclaration,
-                            payload: FirstFinderValidatedErrorPayload::ValueRefusalDetail {
-                                detail: FirstFinderValueRefusalDetail::UnselectedIdentifier {
-                                    identifier: params.identifier,
-                                },
-                                unconsumed_inputs,
+    Box::pin(async move {
+        match deps.get(params.identifier) {
+            None => {
+                let unconsumed_inputs = match payload.into_parts().envelope {
+                    FirstFinderStageInvocationEnvelope::Fresh(
+                        FirstFinderStageFreshInput::DurableBootstrap(durable_input),
+                    ) => Some(durable_input.into_unconsumed_inputs()),
+                    FirstFinderStageInvocationEnvelope::Fresh(
+                        FirstFinderStageFreshInput::ForegroundIngest(_),
+                    )
+                    | FirstFinderStageInvocationEnvelope::ResumeByKey(_) => None,
+                };
+                Err(FirstFinderStageError::from_validated(
+                    FirstFinderValidatedErrorParams {
+                        phase: params.port_params.target_phase(),
+                        failed_capability: FirstFinderFailedCapability::StageAdmission,
+                        recovery_action: FirstFinderRecoveryAction::CorrectPlanOrFormDeclaration,
+                        payload: FirstFinderValidatedErrorPayload::ValueRefusalDetail {
+                            detail: FirstFinderValueRefusalDetail::UnselectedIdentifier {
+                                identifier: params.identifier,
                             },
+                            unconsumed_inputs,
                         },
-                    ))
-                }
-                Some(member) => member.invoke(params.port_params, payload).await,
-            };
-            let duration_micros =
-                u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX);
-            emit_outcome_event(duration_micros, &outcome);
-            outcome
+                    },
+                ))
+            }
+            Some(member) => member.invoke(params.port_params, payload).await,
         }
-        .instrument(span),
-    )
+    })
 }
 
 const _: CallFirstFinderStageFn = call_first_finder_stage;

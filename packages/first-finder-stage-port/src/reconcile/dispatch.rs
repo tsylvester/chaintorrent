@@ -37,13 +37,8 @@ use super::dispatch_classify::{
     classify_stage_error, map_scan_store_error, unexpected_saga_key_outcome,
     verify_post_invoke_output_conformance,
 };
-use super::instrumentation::{
-    emit_error_outcome_event, emit_lapsed_lease_setting_event, emit_max_records_bound_event,
-    emit_success_outcome_event,
-};
 use super::interface::{
     FirstFinderStageReconcileReturn, ResumeOutputClassification, ScanOutputClassification,
-    SingleKeyReconcileOutcome,
 };
 use super::interface_errors::FirstFinderStageReconcileSourceError;
 use super::interface_identifiers::{
@@ -97,7 +92,7 @@ async fn reconcile_single_execution_key(
     run_key: StageIdempotencyKey,
     call_started_at_unix_millis: u64,
     candidate: ResumeCandidate,
-) -> SingleKeyReconcileOutcome {
+) -> FirstFinderReconcileRecordOutcome {
     let exec_key = candidate.exec_key;
     let store_payload = IdempotencyStoreCallPayload {
         execution_context: IdempotencyCallExecutionContext {
@@ -134,21 +129,11 @@ async fn reconcile_single_execution_key(
         Ok(output) => match classify_resume_output(exec_key, candidate.scan_lapsed_token, output) {
             ResumeOutputClassification::Resumed(resp) => resp,
             ResumeOutputClassification::Unresolvable(record_outcome) => {
-                return SingleKeyReconcileOutcome {
-                    record_outcome,
-                    granted_at_unix_millis: None,
-                };
+                return record_outcome;
             }
         },
         Err(store_error) => {
-            return SingleKeyReconcileOutcome {
-                record_outcome: classify_resume_store_error(
-                    exec_key,
-                    candidate.scan_lapsed_token,
-                    store_error,
-                ),
-                granted_at_unix_millis: None,
-            };
+            return classify_resume_store_error(exec_key, candidate.scan_lapsed_token, store_error);
         }
     };
 
@@ -161,26 +146,10 @@ async fn reconcile_single_execution_key(
                 retention_expires_at_unix_millis: settled.retention_expires_at_unix_millis,
                 output_slot_statuses: settled.output_slot_statuses,
             };
-            return SingleKeyReconcileOutcome {
-                record_outcome: FirstFinderReconcileRecordOutcome::AlreadySettledOutputs(Box::new(
-                    summary,
-                )),
-                granted_at_unix_millis: None,
-            };
+            return FirstFinderReconcileRecordOutcome::AlreadySettledOutputs(Box::new(summary));
         }
         StageResumeDecision::ReclaimedInFlight(resumed) => extract_and_drop_reclaimed(resumed),
     };
-
-    emit_lapsed_lease_setting_event(
-        params
-            .store_call_params()
-            .plan_params
-            .timing_policy()
-            .lease_duration_millis(),
-        reclaimed.previous_lapsed_token,
-        Some(reclaimed.reclaimed_fencing_token),
-        exec_key.execution_scope_kind().name(),
-    );
 
     let port_params = FirstFinderStagePortParams::from_validated(FirstFinderValidatedPortParams {
         plan_parameters: params.stage_plan_parameters(),
@@ -201,7 +170,7 @@ async fn reconcile_single_execution_key(
         });
 
     let stage_result = member.port.invoke(port_params, port_payload).await;
-    let outcome = match stage_result {
+    match stage_result {
         Err(stage_error) => classify_stage_error(
             exec_key,
             reclaimed.previous_lapsed_token,
@@ -250,11 +219,6 @@ async fn reconcile_single_execution_key(
                 ))
             }
         }
-    };
-
-    SingleKeyReconcileOutcome {
-        record_outcome: outcome,
-        granted_at_unix_millis: Some(reclaimed.granted_at_unix_millis),
     }
 }
 
@@ -270,19 +234,19 @@ pub(super) async fn execute_first_finder_stage_reconcile(
     let member = match deps.stage_members.get(&params.stage_member()) {
         Some(member) if member.declaration.member() == params.stage_member() => member,
         Some(_) | None => {
-            let error = FirstFinderStageError::from_validated(FirstFinderValidatedErrorParams {
-                phase: raw_phase,
-                failed_capability: FirstFinderFailedCapability::StageAdmission,
-                recovery_action: FirstFinderRecoveryAction::CorrectPlanOrFormDeclaration,
-                payload: FirstFinderValidatedErrorPayload::ValueRefusalDetail {
-                    detail: FirstFinderValueRefusalDetail::UnselectedIdentifier {
-                        identifier: params.stage_member(),
+            return Err(FirstFinderStageError::from_validated(
+                FirstFinderValidatedErrorParams {
+                    phase: raw_phase,
+                    failed_capability: FirstFinderFailedCapability::StageAdmission,
+                    recovery_action: FirstFinderRecoveryAction::CorrectPlanOrFormDeclaration,
+                    payload: FirstFinderValidatedErrorPayload::ValueRefusalDetail {
+                        detail: FirstFinderValueRefusalDetail::UnselectedIdentifier {
+                            identifier: params.stage_member(),
+                        },
+                        unconsumed_inputs: None,
                     },
-                    unconsumed_inputs: None,
                 },
-            });
-            emit_error_outcome_event(&error, 0_u64);
-            return Err(error);
+            ));
         }
     };
 
@@ -296,8 +260,8 @@ pub(super) async fn execute_first_finder_stage_reconcile(
         }) {
             Ok(forms) => forms,
             Err(composition_refusal) => {
-                let error =
-                    FirstFinderStageError::from_validated(FirstFinderValidatedErrorParams {
+                return Err(FirstFinderStageError::from_validated(
+                    FirstFinderValidatedErrorParams {
                         phase: raw_phase,
                         failed_capability: FirstFinderFailedCapability::StageAdmission,
                         recovery_action: FirstFinderRecoveryAction::CorrectPlanOrFormDeclaration,
@@ -306,9 +270,8 @@ pub(super) async fn execute_first_finder_stage_reconcile(
                             source: Box::new(composition_refusal),
                             unconsumed_inputs: None,
                         },
-                    });
-                emit_error_outcome_event(&error, 0_u64);
-                return Err(error);
+                    },
+                ));
             }
         };
 
@@ -324,8 +287,8 @@ pub(super) async fn execute_first_finder_stage_reconcile(
                     scope_kind: exec_key.execution_scope_kind(),
                     lifecycle_action,
                 };
-                let error =
-                    FirstFinderStageError::from_validated(FirstFinderValidatedErrorParams {
+                return Err(FirstFinderStageError::from_validated(
+                    FirstFinderValidatedErrorParams {
                         phase: raw_phase,
                         failed_capability: FirstFinderFailedCapability::StageAdmission,
                         recovery_action: FirstFinderRecoveryAction::CorrectPlanOrFormDeclaration,
@@ -334,9 +297,8 @@ pub(super) async fn execute_first_finder_stage_reconcile(
                             source: Box::new(source),
                             unconsumed_inputs: None,
                         },
-                    });
-                emit_error_outcome_event(&error, 0_u64);
-                return Err(error);
+                    },
+                ));
             }
 
             let candidate = ResumeCandidate {
@@ -346,7 +308,7 @@ pub(super) async fn execute_first_finder_stage_reconcile(
                 custodied_input_slots: target.custodied_input_slots,
                 scan_lapsed_token: None,
             };
-            let single_outcome = reconcile_single_execution_key(
+            let record_outcome = reconcile_single_execution_key(
                 deps,
                 member,
                 &params,
@@ -357,21 +319,15 @@ pub(super) async fn execute_first_finder_stage_reconcile(
             )
             .await;
 
-            let report = FirstFinderStageReconcileReport {
+            Ok(FirstFinderStageReconcileReport {
                 member_identifier: params.stage_member(),
                 target_phase,
                 lifecycle_action,
                 target_kind: FirstFinderReconcileTargetKind::TargetKey,
                 observed_at_unix_millis: None,
-                records: vec![single_outcome.record_outcome],
+                records: vec![record_outcome],
                 next_cursor: None,
-            };
-            let duration_millis = single_outcome
-                .granted_at_unix_millis
-                .map(|ts| ts.saturating_sub(call_started_at_unix_millis))
-                .unwrap_or(0_u64);
-            emit_success_outcome_event(&report, duration_millis);
-            Ok(report)
+            })
         }
         FirstFinderReconcileTarget::ScanBatch(scan) => {
             let scan_payload = IdempotencyStoreCallPayload {
@@ -412,34 +368,15 @@ pub(super) async fn execute_first_finder_stage_reconcile(
                 Ok(output) => match classify_scan_output(raw_phase, output) {
                     ScanOutputClassification::Listed(listed) => listed,
                     ScanOutputClassification::Failed(error) => {
-                        emit_error_outcome_event(&error, 0_u64);
                         return Err(error);
                     }
                 },
                 Err(store_error) => {
-                    let error = map_scan_store_error(raw_phase, store_error);
-                    emit_error_outcome_event(&error, 0_u64);
-                    return Err(error);
+                    return Err(map_scan_store_error(raw_phase, store_error));
                 }
             };
 
-            let entry_count = listed.entries.len();
-            if entry_count >= usize::from(params.max_records_per_pass())
-                || listed.next_cursor.is_some()
-            {
-                emit_max_records_bound_event(
-                    params.max_records_per_pass(),
-                    entry_count,
-                    listed.next_cursor.is_some(),
-                );
-            }
-
-            let lease_duration_millis = params
-                .store_call_params()
-                .plan_params
-                .timing_policy()
-                .lease_duration_millis();
-            let mut records = Vec::with_capacity(entry_count);
+            let mut records = Vec::with_capacity(listed.entries.len());
 
             for entry in listed.entries {
                 match entry {
@@ -450,12 +387,6 @@ pub(super) async fn execute_first_finder_stage_reconcile(
                         ));
                     }
                     LapsedRecordEntry::StageLease(summary) => {
-                        emit_lapsed_lease_setting_event(
-                            lease_duration_millis,
-                            summary.lapsed_fencing_token,
-                            None,
-                            summary.stage_key.scope_kind().name(),
-                        );
                         match summary.stage_key.into_narrowing() {
                             StageIdempotencyKeyNarrowing::SagaRun(corrupt_saga_key) => {
                                 records.push(unexpected_saga_key_outcome(
@@ -488,7 +419,7 @@ pub(super) async fn execute_first_finder_stage_reconcile(
                                     custodied_input_slots,
                                     scan_lapsed_token: Some(summary.lapsed_fencing_token),
                                 };
-                                let single_outcome = reconcile_single_execution_key(
+                                let record_outcome = reconcile_single_execution_key(
                                     deps,
                                     member,
                                     &params,
@@ -498,14 +429,14 @@ pub(super) async fn execute_first_finder_stage_reconcile(
                                     candidate,
                                 )
                                 .await;
-                                records.push(single_outcome.record_outcome);
+                                records.push(record_outcome);
                             }
                         }
                     }
                 }
             }
 
-            let report = FirstFinderStageReconcileReport {
+            Ok(FirstFinderStageReconcileReport {
                 member_identifier: params.stage_member(),
                 target_phase,
                 lifecycle_action,
@@ -513,12 +444,7 @@ pub(super) async fn execute_first_finder_stage_reconcile(
                 observed_at_unix_millis: Some(listed.observed_at_unix_millis),
                 records,
                 next_cursor: listed.next_cursor,
-            };
-            let duration_millis = listed
-                .observed_at_unix_millis
-                .saturating_sub(call_started_at_unix_millis);
-            emit_success_outcome_event(&report, duration_millis);
-            Ok(report)
+            })
         }
     }
 }

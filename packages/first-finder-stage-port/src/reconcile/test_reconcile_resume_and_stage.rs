@@ -50,7 +50,7 @@ use super::test::{
     expect_settled_outputs, expect_unresolvable,
 };
 
-/// Covers: XA-03, FF-03, FF-07, BRANCH-RECONCILE-RESUME-ALREADY-SETTLED-OUTPUTS
+/// Covers: XA-03@v3, FF-03, FF-07, BRANCH-RECONCILE-RESUME-ALREADY-SETTLED-OUTPUTS@v3
 /// Contract: When ResumeStageByKey returns StageResumeDecision::SettledReplay, reconcile records AlreadySettledOutputs without invoking IFirstFinderStagePort::invoke.
 /// Arrange: store port returning StageResumedOrReplay(SettledReplay) with default built settled_fencing_token, settled_at_unix_millis, retention_expires_at_unix_millis, and output_slot_statuses.
 /// Act: invoke reconcile_first_finder_stage with TargetKey.
@@ -133,7 +133,7 @@ fn reconcile_resume_settled_outputs_replays_without_invoking_stage_port() -> Res
     Ok(())
 } // reconcile_resume_settled_outputs_replays_without_invoking_stage_port
 
-/// Covers: XA-03, FF-05, FF-07, BRANCH-RECONCILE-RESUME-ALREADY-SETTLED-FAILURE
+/// Covers: XA-03@v3, FF-05, FF-07, BRANCH-RECONCILE-RESUME-ALREADY-SETTLED-FAILURE@v3
 /// Contract: When ResumeStageByKey returns ReplayedFailure(ObservedSettlementOutcomeRecord), reconcile narrows to data-only ObservedSettlementOutcome and records AlreadySettledObservedFailure without invoking IFirstFinderStagePort.
 /// Arrange: store port returning IdempotencyStoreError::from_replayed_failure carrying an ObservedSettlementOutcomeRecord.
 /// Act: invoke reconcile_first_finder_stage with TargetKey.
@@ -213,7 +213,7 @@ fn reconcile_resume_replayed_failure_records_data_only_settled_failure() -> Resu
     Ok(())
 } // reconcile_resume_replayed_failure_records_data_only_settled_failure
 
-/// Covers: XA-03, FF-03, BRANCH-RECONCILE-RESUME-SKIP-LIVE-LEASE-OR-ABSENT
+/// Covers: XA-03@v3, FF-03, BRANCH-RECONCILE-RESUME-SKIP-LIVE-LEASE-OR-ABSENT@v3
 /// Contract: When ResumeStageByKey returns LiveLeaseConflict or RecordNotFound, reconcile skips without invoking IFirstFinderStagePort and without escalating.
 /// Arrange: store port returning LiveLeaseConflict (active token 5) then RecordNotFound on consecutive calls.
 /// Act: invoke reconcile_first_finder_stage twice with TargetKey.
@@ -331,7 +331,7 @@ fn reconcile_resume_skips_live_lease_conflict_and_absent_record() -> Result<(), 
     Ok(())
 } // reconcile_resume_skips_live_lease_conflict_and_absent_record
 
-/// Covers: XA-03, FF-03, BRANCH-RECONCILE-RESUME-STORE-UNRESOLVABLE
+/// Covers: XA-03@v3, FF-03, BRANCH-RECONCILE-RESUME-STORE-UNRESOLVABLE@v3
 /// Contract: Other store errors on ResumeStageByKey map onto typed escalation reasons preserving whole IdempotencyStoreError intact, and unexpected store output arms map to ProtocolInvariant(UnexpectedStoreOutputArm).
 /// Arrange: store errors for KeyPayloadMismatch, SupersededFencingToken, and AlreadyClaimedSingleUseOutput, plus a StageLeaseRenewed arm passed to classify_resume_output.
 /// Act: invoke reconcile_first_finder_stage for each store error and classify_resume_output for the unexpected arm.

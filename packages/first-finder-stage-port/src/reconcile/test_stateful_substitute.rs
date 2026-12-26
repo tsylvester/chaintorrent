@@ -1,4 +1,4 @@
-//! End-to-end stateful reconciliation tests wiring [`idempotency_store_port::port_substitute::IdempotencyStorePortSubstitute`] behind `call_idempotency_store` with virtual-clock lease lapse and direct `tracing` verification for [`super::reconcile_first_finder_stage`].
+//! End-to-end stateful reconciliation tests wiring [`idempotency_store_port::port_substitute::IdempotencyStorePortSubstitute`] behind `call_idempotency_store` with virtual-clock lease lapse for [`super::reconcile_first_finder_stage`].
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -64,10 +64,7 @@ use super::mock::{
     build_first_finder_stage_reconcile_params, build_first_finder_stage_reconcile_payload,
 };
 use super::reconcile_first_finder_stage;
-use super::test::{
-    QueueStagePort, block_on_future, expect_reconciled, expect_settled_failure,
-    run_with_tracing_capture,
-};
+use super::test::{QueueStagePort, block_on_future, expect_reconciled, expect_settled_failure};
 
 struct AcquiredInFlightStage {
     fencing_token: FencingToken,
@@ -161,14 +158,13 @@ fn acquire_in_flight_stage(
     }
 }
 
-/// Covers: XA-03, FF-03, FF-04, FF-05, FF-06, FF-07, BRANCH-RECONCILE-STAGE-COMPLETED-OR-CHECKPOINTED, BRANCH-RECONCILE-RESUME-SKIP-LIVE-LEASE-OR-ABSENT
-/// Contract: Using real IdempotencyStorePortSubstitute with virtual clock advancement, ScanBatch skips unexpired leases, reclaims lapsed leases monotonically (1 -> 2), invokes stage port key-only with ResumeByKey, and emits span plus timing_policy.lease_duration_millis and reconcile.max_records_per_pass events.
+/// Covers: XA-03@v3, FF-03, FF-04, FF-05, FF-06, FF-07, BRANCH-RECONCILE-STAGE-COMPLETED-OR-CHECKPOINTED@v3, BRANCH-RECONCILE-RESUME-SKIP-LIVE-LEASE-OR-ABSENT@v3
+/// Contract: Using real IdempotencyStorePortSubstitute with virtual clock advancement, ScanBatch skips unexpired leases, reclaims lapsed leases monotonically (1 -> 2), and invokes stage port key-only with ResumeByKey.
 /// Arrange: stateful IdempotencyStorePortSubstitute at T0 with lease_duration = 5_000ms, one in-flight stage lease with encrypted custody slot, and a stage port returning conformant BootstrapCompleted.
-/// Act: run TargetKey before lapse (live lease), advance virtual clock by 6_000ms, and run ScanBatch with max_records_per_pass = 1 under tracing capture.
-/// Assert: pre-lapse TargetKey records SkippedLiveLeaseConflict(1) without calling stage port; post-lapse ScanBatch reclaims token 1 -> 2, invokes stage port with ResumeByKey(token 2, recorded fingerprint), returns Reconciled, and emits the span and setting-named events.
+/// Act: run TargetKey before lapse (live lease), advance virtual clock by 6_000ms, and run ScanBatch with max_records_per_pass = 1.
+/// Assert: pre-lapse TargetKey records SkippedLiveLeaseConflict(1) without calling stage port; post-lapse ScanBatch reclaims token 1 -> 2, invokes stage port with ResumeByKey(token 2, recorded fingerprint), and returns Reconciled.
 #[test]
-fn stateful_substitute_proves_virtual_clock_lapse_monotonic_reclaim_and_tracing()
--> Result<(), String> {
+fn stateful_substitute_proves_virtual_clock_lapse_and_monotonic_reclaim() -> Result<(), String> {
     // Arrange
     let initial_ts = 1_700_000_000_000_u64;
     let store_decl = build_idempotency_store_declaration(Default::default());
@@ -339,9 +335,7 @@ fn stateful_substitute_proves_virtual_clock_lapse_monotonic_reclaim_and_tracing(
             ))),
             ..Default::default()
         });
-    let captured = run_with_tracing_capture(|| {
-        block_on_future(reconcile_first_finder_stage(&deps, params, scan_payload))
-    });
+    let post_lapse = block_on_future(reconcile_first_finder_stage(&deps, params, scan_payload));
 
     // Assert
     let pre_report = pre_lapse
@@ -356,9 +350,8 @@ fn stateful_substitute_proves_virtual_clock_lapse_monotonic_reclaim_and_tracing(
         ]
     );
 
-    let post_report = captured
-        .value
-        .map_err(|e| format!("expected post-lapse Reconciled report: {e}"))?;
+    let post_report =
+        post_lapse.map_err(|e| format!("expected post-lapse Reconciled report: {e}"))?;
     assert_eq!(post_report.reconciled_count(), 1);
     assert_eq!(
         post_report.observed_at_unix_millis,
@@ -392,26 +385,10 @@ fn stateful_substitute_proves_virtual_clock_lapse_monotonic_reclaim_and_tracing(
             return Err("expected ResumeByKey payload".to_owned());
         }
     }
-
-    assert!(captured.telemetry.spans.iter().any(|s| {
-        s.name == "first_finder_stage_reconcile"
-            && s.fields.get("stage_member").map(String::as_str) == Some("bootstrap")
-            && s.fields.get("target_kind").map(String::as_str) == Some("scan_batch")
-    }));
-    assert!(captured.telemetry.events.iter().any(|e| {
-        e.get("setting").map(String::as_str) == Some("timing_policy.lease_duration_millis")
-    }));
-    assert!(captured.telemetry.events.iter().any(|e| {
-        e.get("setting").map(String::as_str) == Some("reconcile.max_records_per_pass")
-    }));
-    assert!(captured.telemetry.events.iter().any(|e| {
-        e.get("outcome").map(String::as_str) == Some("ok")
-            && e.get("duration_millis").map(String::as_str) == Some("500")
-    }));
     Ok(())
-} // stateful_substitute_proves_virtual_clock_lapse_monotonic_reclaim_and_tracing
+} // stateful_substitute_proves_virtual_clock_lapse_and_monotonic_reclaim
 
-/// Covers: XA-03, FF-05, FF-07, BRANCH-RECONCILE-RESUME-ALREADY-SETTLED-FAILURE
+/// Covers: XA-03@v3, FF-05, FF-07, BRANCH-RECONCILE-RESUME-ALREADY-SETTLED-FAILURE@v3
 /// Contract: Using real IdempotencyStorePortSubstitute settled with an ObservedServiceSettlement record, TargetKey reconciliation returns AlreadySettledObservedFailure carrying data-only ObservedSettlementOutcome without invoking IFirstFinderStagePort.
 /// Arrange: stateful IdempotencyStorePortSubstitute where a stage acquires a lease and settles an ObservedServiceSettlement outcome record.
 /// Act: invoke reconcile_first_finder_stage with TargetKey against the settled key.

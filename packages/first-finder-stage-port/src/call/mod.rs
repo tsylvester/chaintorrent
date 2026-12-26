@@ -19,8 +19,6 @@
 //! - `FF-09@v3`
 //! - `CR-05@v3`
 //!
-//! Coupled: `crate::reconcile`
-//!
 //! Architectural surface and owned types (with zero shared prefix or suffix across any closed enum's variants and zero production `Default` implementations):
 //! - Production family-call collaborators, parameters, aliases, and sole entrypoint:
 //!   - `FirstFinderStageCallDepsParams` (`Clone`, `Send + Sync`, identifier-only `std::fmt::Debug` listing only registered `FirstFinderStageIdentifier::name()` spellings without leaking concrete types, zero production `Default`) holding `pub members: BTreeMap<FirstFinderStageIdentifier, Arc<dyn IFirstFinderStagePort>>` over [`crate::declaration`] and [`crate::port`].
