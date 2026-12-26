@@ -5,7 +5,7 @@ use std::error::Error;
 
 use super::{Kmac256ErrorDomain, Kmac256IdentifierAdmissionError, Kmac256RefusalKind};
 
-/// Covers: CR-05, BRANCH-ERROR-IDENTIFIER-SPELLING
+/// Covers: CR-05@v2, BRANCH-ERROR-IDENTIFIER-SPELLING
 /// Contract: every closed variant of Kmac256ErrorDomain and Kmac256RefusalKind maps via name(self) to its distinct canonical lowercase snake-case static spelling.
 /// Arrange: explicit (variant, expected_spelling) tables covering both Kmac256ErrorDomain variants and all seventeen Kmac256RefusalKind variants.
 /// Act: evaluate name() across every variant and collect distinct spellings into BTreeSet collections.
@@ -99,7 +99,7 @@ fn error_identifiers_map_every_variant_to_distinct_canonical_snake_case_spelling
     assert_eq!(distinct_refusal_names.len(), 17_usize);
 } // error_identifiers_map_every_variant_to_distinct_canonical_snake_case_spelling
 
-/// Covers: CR-05, BRANCH-ERROR-IDENTIFIER-WIRE-CODE
+/// Covers: CR-05@v2, BRANCH-ERROR-IDENTIFIER-WIRE-CODE
 /// Contract: every closed variant of Kmac256ErrorDomain (1_u8..=2_u8) and Kmac256RefusalKind (1_u8..=17_u8) maps via wire_code(self) to its distinct ascending nonzero u8 code, reserving 0_u8 outside ALL.
 /// Arrange: Kmac256ErrorDomain::ALL paired with 1_u8..=2_u8 and Kmac256RefusalKind::ALL paired with 1_u8..=17_u8.
 /// Act: project wire_code() over every variant in both ALL slices.
@@ -127,7 +127,7 @@ fn error_identifiers_map_every_variant_to_distinct_ascending_nonzero_wire_code()
     assert!(!actual_refusal_codes.contains(&0_u8));
 } // error_identifiers_map_every_variant_to_distinct_ascending_nonzero_wire_code
 
-/// Covers: CR-05, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME
+/// Covers: CR-05@v2, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME
 /// Contract: try_from_name and TryFrom<&str>::try_from admit every canonical spelling in Kmac256ErrorDomain::ALL and Kmac256RefusalKind::ALL back to its unique variant.
 /// Arrange: explicit (spelling, expected_variant) pairs across Kmac256ErrorDomain and Kmac256RefusalKind.
 /// Act: invoke try_from_name and TryFrom<&str>::try_from across every pair.
@@ -233,7 +233,7 @@ fn error_identifiers_admit_every_known_name_via_try_from_name_and_try_from_str()
     }
 } // error_identifiers_admit_every_known_name_via_try_from_name_and_try_from_str
 
-/// Covers: CR-05, BRANCH-ERROR-IDENTIFIER-REFUSE-UNRECOGNIZED-NAME
+/// Covers: CR-05@v2, BRANCH-ERROR-IDENTIFIER-REFUSE-UNRECOGNIZED-NAME
 /// Contract: try_from_name and TryFrom<&str>::try_from fail closed with Kmac256IdentifierAdmissionError::UnrecognizedName when a boundary spelling is empty, uppercase, padded, or outside ALL.
 /// Arrange: rejected boundary spellings ("", "DOMAIN", " domain ", "cause_kind", "Declaration", "blake3_keyed") alongside valid "domain" and "declaration" controls.
 /// Act: evaluate try_from_name and TryFrom<&str>::try_from on both Kmac256ErrorDomain and Kmac256RefusalKind.
@@ -289,7 +289,7 @@ fn error_identifiers_refuse_unrecognized_names_closed_at_boundary() {
     }
 } // error_identifiers_refuse_unrecognized_names_closed_at_boundary
 
-/// Covers: CR-05, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
+/// Covers: CR-05@v2, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
 /// Contract: try_from_wire_code and TryFrom<u8>::try_from admit every declared nonzero wire code in Kmac256ErrorDomain (1..=2) and Kmac256RefusalKind (1..=17) back to its unique variant.
 /// Arrange: (1_u8..=2_u8) zipped with Kmac256ErrorDomain::ALL and (1_u8..=17_u8) zipped with Kmac256RefusalKind::ALL.
 /// Act: invoke try_from_wire_code and TryFrom<u8>::try_from across every nonzero code.
@@ -335,7 +335,7 @@ fn error_identifiers_admit_every_known_wire_code_via_try_from_wire_code_and_try_
     }
 } // error_identifiers_admit_every_known_wire_code_via_try_from_wire_code_and_try_from_u8
 
-/// Covers: CR-05, BRANCH-ERROR-IDENTIFIER-REFUSE-INVALID-WIRE-CODE
+/// Covers: CR-05@v2, BRANCH-ERROR-IDENTIFIER-REFUSE-INVALID-WIRE-CODE
 /// Contract: try_from_wire_code and TryFrom<u8>::try_from refuse reserved 0_u8 and out-of-range u8 wire codes with Kmac256IdentifierAdmissionError::InvalidWireCode.
 /// Arrange: invalid domain codes [0_u8, 3_u8, u8::MAX] and invalid refusal-kind codes [0_u8, 18_u8, u8::MAX] alongside valid 2_u8 and 17_u8 controls.
 /// Act: evaluate try_from_wire_code and TryFrom<u8>::try_from across all invalid and control codes.
@@ -394,7 +394,7 @@ fn error_identifiers_refuse_zero_and_out_of_range_wire_codes() {
     }
 } // error_identifiers_refuse_zero_and_out_of_range_wire_codes
 
-/// Covers: CR-05, BRANCH-IDENTIFIER-ADMISSION-ERROR-DISPLAY-AND-SOURCE
+/// Covers: CR-05@v2, BRANCH-IDENTIFIER-ADMISSION-ERROR-DISPLAY-AND-SOURCE
 /// Contract: Kmac256IdentifierAdmissionError formats deterministic secret-free diagnostics from domain.name() and the rejected boundary spelling or numeric wire_code without Debug identifier text, reports None from Error::source, and satisfies Send + Sync + 'static.
 /// Arrange: UnrecognizedName and InvalidWireCode instances across Kmac256ErrorDomain::Domain and Kmac256ErrorDomain::RefusalKind plus a Send + Sync + 'static trait witness.
 /// Act: format all four error instances through Display and query Error::source.
@@ -447,7 +447,7 @@ fn identifier_admission_error_formats_secret_free_display_and_reports_no_source(
     assert!(refusal_code_err.source().is_none());
 } // identifier_admission_error_formats_secret_free_display_and_reports_no_source
 
-/// Covers: CR-05, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-05@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: derived PartialOrd and Ord on Kmac256ErrorDomain and Kmac256RefusalKind order every closed set strictly ascending in declaration and wire_code order matching ALL, producing reproducible BTreeSet iteration order.
 /// Arrange: Kmac256ErrorDomain::ALL and Kmac256RefusalKind::ALL alongside reversed and duplicated insertion sequences.
 /// Act: evaluate adjacent pairwise Ord/wire_code ordering over both ALL slices and collect reversed/duplicated sequences into BTreeSet collections.

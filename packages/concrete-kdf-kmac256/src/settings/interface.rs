@@ -15,7 +15,7 @@ pub const KMAC256_DECLARED_SETTING_COUNT: usize = 0_usize;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-JSON-KIND-SPELLING, BRANCH-JSON-KIND-WIRE-CODE, BRANCH-JSON-KIND-FROM-VALUE, BRANCH-JSON-KIND-ADMIT-KNOWN-NAME, BRANCH-JSON-KIND-REFUSE-UNKNOWN-NAME, BRANCH-JSON-KIND-ADMIT-KNOWN-WIRE-CODE, BRANCH-JSON-KIND-REFUSE-UNKNOWN-WIRE-CODE
+/// // Covers: CR-05@v2, BRANCH-JSON-KIND-SPELLING, BRANCH-JSON-KIND-WIRE-CODE, BRANCH-JSON-KIND-FROM-VALUE, BRANCH-JSON-KIND-ADMIT-KNOWN-NAME, BRANCH-JSON-KIND-REFUSE-UNKNOWN-NAME, BRANCH-JSON-KIND-ADMIT-KNOWN-WIRE-CODE, BRANCH-JSON-KIND-REFUSE-UNKNOWN-WIRE-CODE
 /// // Contract: Kmac256SettingsJsonKind classifies serde_json::Value instances without retaining payload data, projects distinct lowercase spellings and nonzero wire codes across 1..=6, admits valid names and codes, and refuses unknown names and reserved 0_u8 codes.
 /// // Arrange: an empty JSON object, a JSON array, canonical "object" spelling, wire code 6_u8, unrecognized "dict" spelling, and reserved 0_u8 wire code.
 /// // Act: classify the JSON values and admit both valid and invalid spellings and wire codes.
@@ -94,7 +94,7 @@ pub type AdmitKmac256SettingsPayloadTryNewReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-PAYLOAD-NON-OBJECT-DOCUMENT, BRANCH-PAYLOAD-UNEXPECTED-KEYS, BRANCH-PAYLOAD-EMPTY-OBJECT-ADMITTED
+/// // Covers: CR-05@v2, BRANCH-PAYLOAD-NON-OBJECT-DOCUMENT, BRANCH-PAYLOAD-UNEXPECTED-KEYS, BRANCH-PAYLOAD-EMPTY-OBJECT-ADMITTED
 /// // Contract: AdmitKmac256SettingsPayload admits an empty JSON object, matches its infallible constructor, and refuses non-object documents and extra keys.
 /// // Arrange: an empty JSON object, a JSON boolean literal, and a non-empty JSON object containing an unexpected key.
 /// // Act: call AdmitKmac256SettingsPayload::try_new on all three documents and AdmitKmac256SettingsPayload::from_empty_object.
@@ -180,7 +180,7 @@ pub type Kmac256SettingsTryNewReturn = Result<Kmac256Settings, Kmac256SettingsCo
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-PAYLOAD-EMPTY-OBJECT-ADMITTED, BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT, BRANCH-ADMIT-SETTINGS-MEMBER-MISMATCH
+/// // Covers: CR-05@v2, BRANCH-PAYLOAD-EMPTY-OBJECT-ADMITTED, BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT@v2, BRANCH-ADMIT-SETTINGS-MEMBER-MISMATCH@v2
 /// // Contract: Kmac256Settings and admit_kmac256_settings admit an empty JSON object for KdfIdentifier::Kmac256 with zero declared settings and refuse mismatched KdfIdentifier::Blake3Keyed selection.
 /// // Arrange: fieldless AdmitKmac256SettingsDeps, KdfIdentifier::Kmac256 and KdfIdentifier::Blake3Keyed parameters, and empty JSON objects.
 /// // Act: invoke admit_kmac256_settings for both member identifiers and inspect admitted settings projections.
@@ -280,7 +280,7 @@ pub type AdmitKmac256SettingsFn = fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-ADMIT-SETTINGS-EXTRA-KEYS, BRANCH-SETTINGS-REFUSAL-DISPLAY-SECRET-FREE, BRANCH-SETTINGS-CLOSED-SET-ORDER
+/// // Covers: CR-05@v2, BRANCH-ADMIT-SETTINGS-EXTRA-KEYS@v2, BRANCH-SETTINGS-REFUSAL-DISPLAY-SECRET-FREE, BRANCH-SETTINGS-CLOSED-SET-ORDER
 /// // Contract: Kmac256SettingsConfigurationRefusal drops untrusted JSON values, formats secret-free Display diagnostics with None Error::source, and orders closed sets strictly along ALL.
 /// // Arrange: a JSON object carrying an unexpected key with a sentinel secret value, and Kmac256SettingsJsonKind::ALL.
 /// // Act: refuse the non-empty settings document via admit_kmac256_settings, format the refusal via Display, query Error::source, and check Kmac256SettingsJsonKind::ALL ordering.

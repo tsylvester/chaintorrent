@@ -35,7 +35,7 @@ use super::{
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-05, BRANCH-SETTINGS-REFUSAL-DISPLAY-SECRET-FREE
+/// Covers: CR-05@v2, BRANCH-SETTINGS-REFUSAL-DISPLAY-SECRET-FREE
 /// Contract: every Kmac256SettingsConfigurationRefusal variant is Send + Sync + 'static, formats a deterministic secret-free Display diagnostic from canonical name() spellings, wire codes, and canonically ordered key names alone (never untrusted JSON values, raw unrecognized names, or Debug identifier text), and returns None from Error::source.
 /// Arrange: all five Kmac256SettingsConfigurationRefusal variants populated with sentinel raw strings and an actual admit_kmac256_settings refusal from a JSON object holding a sentinel secret value.
 /// Act: format each variant via std::fmt::Display and query std::error::Error::source.
@@ -129,7 +129,7 @@ fn configuration_refusal_display_is_secret_free_and_thread_safe_with_no_inner_so
     }
 } // configuration_refusal_display_is_secret_free_and_thread_safe_with_no_inner_source
 
-/// Covers: CR-05, BRANCH-SETTINGS-CLOSED-SET-ORDER
+/// Covers: CR-05@v2, BRANCH-SETTINGS-CLOSED-SET-ORDER
 /// Contract: derived Ord orders Kmac256SettingsJsonKind strictly in declaration and ascending wire_code order matching ALL, and orders every owned settings struct and refusal variant deterministically by declared variant and field order.
 /// Arrange: Kmac256SettingsJsonKind::ALL, built settings value objects and parameter records, and ordered variant/field sequences of Kmac256SettingsConfigurationRefusal.
 /// Act: compare elements through PartialOrd, Ord, wire_code projections, and BTreeSet collection.
@@ -293,7 +293,7 @@ fn assert_malformed_json_document_refused(
     assert_eq!(admit_outcome, Err(expected_refusal));
 }
 
-/// Covers: CR-05, BRANCH-JSON-KIND-REFUSE-UNKNOWN-NAME, BRANCH-JSON-KIND-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-ADMIT-SETTINGS-NON-OBJECT, BRANCH-ADMIT-SETTINGS-EXTRA-KEYS
+/// Covers: CR-05@v2, BRANCH-JSON-KIND-REFUSE-UNKNOWN-NAME, BRANCH-JSON-KIND-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-ADMIT-SETTINGS-NON-OBJECT@v2, BRANCH-ADMIT-SETTINGS-EXTRA-KEYS@v2
 /// Contract: persisted regression fixtures replay ahead of seeded proptest malformed-input generators, and every malformed JSON settings document, kind name, and wire code fails closed with the exact Kmac256SettingsConfigurationRefusal variant.
 /// Arrange: persisted regression slices for JSON documents, kind names, and wire codes, followed by a deterministic ChaCha-seeded TestRunner over arb_malformed_kmac256_settings_json, arb_malformed_json_kind_name, and arb_malformed_json_kind_wire_code.
 /// Act: evaluate every persisted regression fixture first, then generate and evaluate 64 seeded proptest samples per malformed-input strategy.
@@ -425,7 +425,7 @@ fn malformed_regression_fixtures_and_seeded_proptest_generators_fail_closed() {
     }
 } // malformed_regression_fixtures_and_seeded_proptest_generators_fail_closed
 
-/// Covers: CR-05, BRANCH-JSON-KIND-REFUSE-UNKNOWN-NAME
+/// Covers: CR-05@v2, BRANCH-JSON-KIND-REFUSE-UNKNOWN-NAME
 /// Contract: boundary spellings outside Kmac256SettingsJsonKind::ALL fail closed via try_from_name and TryFrom<&str> with UnrecognizedJsonKindName carrying the exact rejected text.
 /// Arrange: persisted malformed JSON document-kind name regression fixtures (empty, padded, uppercase, NUL-suffixed, and non-JSON kind spellings).
 /// Act: invoke Kmac256SettingsJsonKind::try_from_name and Kmac256SettingsJsonKind::try_from on each fixture.
@@ -453,7 +453,7 @@ fn json_kind_try_from_name_refuses_unknown_spellings() {
     }
 } // json_kind_try_from_name_refuses_unknown_spellings
 
-/// Covers: CR-05, BRANCH-JSON-KIND-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: CR-05@v2, BRANCH-JSON-KIND-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: boundary wire codes outside 1_u8..=6_u8 (including reserved 0_u8 and codes >= 7_u8) fail closed via try_from_wire_code and TryFrom<u8> with InvalidJsonKindWireCode.
 /// Arrange: persisted malformed wire-code regression fixtures spanning reserved 0_u8, 7_u8, and u8::MAX.
 /// Act: invoke Kmac256SettingsJsonKind::try_from_wire_code and Kmac256SettingsJsonKind::try_from on each wire code.

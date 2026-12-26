@@ -46,7 +46,7 @@ use super::{
     build_kmac256_kdf_constructor_params,
 };
 
-/// Covers: CR-05, CR-11, BRANCH-CONSTRUCTOR-MEMBER-MISMATCH
+/// Covers: CR-05@v2, CR-11, BRANCH-CONSTRUCTOR-MEMBER-MISMATCH@v2
 /// Contract: Kmac256Kdf::try_new refuses KdfIdentifier::Blake3Keyed by delegating to kmac256_declaration and returning Kmac256Error::Declaration(MemberMismatch).
 /// Arrange: Kmac256KdfConstructorParams overriding member to KdfIdentifier::Blake3Keyed paired with admitted Kmac256Settings.
 /// Act: invoke Kmac256Kdf::try_new on the mismatched constructor parameters.
@@ -74,7 +74,7 @@ fn constructor_refuses_non_kmac256_member() {
     );
 } // constructor_refuses_non_kmac256_member
 
-/// Covers: CR-05, CR-11, BRANCH-CONSTRUCTOR-ADMITTED, BRANCH-CONCRETE-METADATA-ACCESSORS-AND-HANDLE
+/// Covers: CR-05@v2, CR-11, BRANCH-CONSTRUCTOR-ADMITTED@v2, BRANCH-CONCRETE-METADATA-ACCESSORS-AND-HANDLE
 /// Contract: Kmac256Kdf::try_new admits KdfIdentifier::Kmac256 with Kmac256Settings, exposes exact metadata projections, secret-free Debug, KdfPortHandle conversion, and canonical Ord ordering on Kmac256KdfConstructorParams.
 /// Arrange: default Kmac256KdfConstructorParams alongside a Blake3Keyed constructor params record for Ord comparison.
 /// Act: construct Kmac256Kdf via try_new, inspect member/settings/static_declaration/member_declaration, format Debug, order constructor params in BTreeSet, and convert via into_port_handle.
@@ -118,7 +118,7 @@ fn constructor_admits_kmac256_and_projects_metadata_debug_and_handle() {
     assert!(std::sync::Arc::strong_count(&handle) == 1);
 } // constructor_admits_kmac256_and_projects_metadata_debug_and_handle
 
-/// Covers: CR-05, CR-11, BRANCH-DERIVE-RESUME-BY-KEY-REFUSED
+/// Covers: CR-05@v2, CR-11, BRANCH-DERIVE-RESUME-BY-KEY-REFUSED@v2
 /// Contract: Kmac256Kdf::derive refuses KdfInvocationEnvelope::ResumeByKey with ValueRefusal, Kmac256 member attribution, KeyPayloadMismatch detail, and empty KdfUnconsumedInputs.
 /// Arrange: real Kmac256Kdf, a PublisherRoot KdfPortParams, and a ResumeByKey KdfPayload carrying a StageIdempotencyKey.
 /// Act: invoke IKdfPort::derive with the ResumeByKey payload.
@@ -162,7 +162,7 @@ fn derive_refuses_resume_by_key_statelessly() {
     assert!(actual.into_unconsumed_inputs().is_empty());
 } // derive_refuses_resume_by_key_statelessly
 
-/// Covers: CR-05, CR-11, BRANCH-DERIVE-PRE-DECODE-ACCEPTANCE-REFUSAL
+/// Covers: CR-05@v2, CR-11, BRANCH-DERIVE-PRE-DECODE-ACCEPTANCE-REFUSAL@v2
 /// Contract: Kmac256Kdf::derive runs accept_kdf ahead of decoding, maps SecondaryKeyPresenceMismatch onto ReceiptFormRefusal, and recovers both single-use key wrappers unchanged by move.
 /// Arrange: real Kmac256Kdf, a single-key PublisherRoot plan, single-use primary and unexpected secondary keys, plus identical reference wrappers for constant-time recovery comparison.
 /// Act: invoke IKdfPort::derive with the unexpected secondary key and recover unconsumed inputs via into_unconsumed_inputs.
@@ -290,7 +290,7 @@ fn derive_refuses_pre_decode_acceptance_violation_and_recovers_single_use_keys()
     assert_eq!(actual_err.into_unconsumed_inputs(), expected_unconsumed);
 } // derive_refuses_pre_decode_acceptance_violation_and_recovers_single_use_keys
 
-/// Covers: CR-05, CR-11, BRANCH-DERIVE-PRE-DECODE-ACCEPTANCE-REFUSAL
+/// Covers: CR-05@v2, CR-11, BRANCH-DERIVE-PRE-DECODE-ACCEPTANCE-REFUSAL@v2
 /// Contract: Kmac256Kdf::derive refuses classical Blake3KeyedClassical sidecar wrap-suite selection before decoding any key or context product.
 /// Arrange: real Kmac256Kdf, SidecarWrappingMask plan, 32-byte MultiUseSecret key, and SidecarParameterSetGroupContext with wrap_suite Blake3KeyedClassical and BonehBoyenBls12_381Asset credential form.
 /// Act: invoke IKdfPort::derive with the mismatched classical sidecar wrap suite.

@@ -40,7 +40,7 @@ use protocol_products::piece_geometry::{
 
 use super::{Kmac256KdfConstructorParamsOverrides, build_kmac256_kdf};
 
-/// Covers: CR-05, CR-11, BRANCH-DERIVE-SINGLE-KEY-DOMAIN-SEPARATED-SUCCESS
+/// Covers: CR-05@v2, CR-11, BRANCH-DERIVE-SINGLE-KEY-DOMAIN-SEPARATED-SUCCESS@v2
 /// Contract: Kmac256Kdf executes the Option H1 publisher hierarchy (PublisherRoot -> AssetSeed -> PublisherPieceGroupKey), SidecarWrappingMask, and C12-MP FO KemEncapsulatedKey over both SidecarParameterSetGroup and BoundedPublicTranscript with bound provenance inheritance and FieldFrame vs EvmAbi separation.
 /// Arrange: real Kmac256Kdf, 32-byte publisher root seed, deployment/group/parameter-set products across both GroupIndexForm::EvmAbi and GroupIndexForm::FieldFrame, and 64-byte C12-MP FO seed.
 /// Act: derive PublisherRoot, AssetSeed, PublisherPieceGroupKey (EvmAbi and FieldFrame), SidecarWrappingMask, and KemEncapsulatedKey (structured and BoundedPublicTranscript) through call_kdf.

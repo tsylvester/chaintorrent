@@ -142,7 +142,7 @@ fn sample_twelve_direct_declaration_errors() -> [(
     ]
 }
 
-/// Covers: CR-05, CR-11, BRANCH-DECLARATION-ERROR-DISPLAY-SECRET-FREE
+/// Covers: CR-05@v2, CR-11, BRANCH-DECLARATION-ERROR-DISPLAY-SECRET-FREE
 /// Contract: Display on all thirteen Kmac256DeclarationError variants renders deterministic secret-free diagnostics from canonical <Identifier>::name() spellings, byte bounds, or inner KdfDeclarationError Display output without Debug variant names.
 /// Arrange: all twelve direct Kmac256DeclarationError variants plus PortDeclaration wrapping KeyLengthOutOfBounds { actual_bytes: 8, min_bytes: 16, max_bytes: 1024 }.
 /// Act: format each of the thirteen variants through std::fmt::Display.
@@ -186,7 +186,7 @@ fn declaration_error_display_renders_canonical_secret_free_diagnostics_across_al
     assert!(port_rendered.contains(&inner_port_err.to_string()));
 } // declaration_error_display_renders_canonical_secret_free_diagnostics_across_all_variants
 
-/// Covers: CR-05, BRANCH-DECLARATION-ERROR-SOURCE-DELEGATE
+/// Covers: CR-05@v2, BRANCH-DECLARATION-ERROR-SOURCE-DELEGATE
 /// Contract: std::error::Error::source on Kmac256DeclarationError::PortDeclaration returns Some(&inner) recoverable via reference downcasting to KdfDeclarationError.
 /// Arrange: Kmac256DeclarationError::PortDeclaration wrapping KdfDeclarationError::OutputWidthBelowMinimum { actual_bytes: 16, min_bytes: 32 }.
 /// Act: query Error::source and downcast_ref::<KdfDeclarationError>().
@@ -209,7 +209,7 @@ fn declaration_error_source_delegates_to_inner_port_declaration_error() {
     assert_eq!(source_ref, Some(&inner));
 } // declaration_error_source_delegates_to_inner_port_declaration_error
 
-/// Covers: CR-05, CR-11, BRANCH-DECLARATION-ERROR-SOURCE-NONE
+/// Covers: CR-05@v2, CR-11, BRANCH-DECLARATION-ERROR-SOURCE-NONE
 /// Contract: std::error::Error::source returns None on all twelve direct Kmac256DeclarationError variants, and Kmac256DeclarationError satisfies Send + Sync + 'static.
 /// Arrange: all twelve direct Kmac256DeclarationError variants and a Send + Sync + 'static trait-bound witness function.
 /// Act: query Error::source on every direct variant.
@@ -234,7 +234,7 @@ fn declaration_error_source_is_none_for_all_twelve_direct_variants_and_thread_sa
     }
 } // declaration_error_source_is_none_for_all_twelve_direct_variants_and_thread_safe
 
-/// Covers: CR-05, CR-11, BRANCH-DECLARATION-CLOSED-SET-ORDER
+/// Covers: CR-05@v2, CR-11, BRANCH-DECLARATION-CLOSED-SET-ORDER
 /// Contract: derived PartialOrd and Ord on Kmac256StaticDeclaration, Kmac256ValidatedInvocationForms, Kmac256DeclarationDeps, Kmac256DeclarationParams, Kmac256DeclarationPayload, and Kmac256DeclarationSuccessReturn order None before Some(settings), Kmac256 before Blake3Keyed, and lower-wire-code profiles before higher-wire-code profiles deterministically in BTreeSet.
 /// Arrange: paired and duplicate instances across all six owned declaration and slot structs.
 /// Act: insert each struct's instances in reverse and duplicate order into BTreeSet collections and evaluate Ord comparisons.

@@ -115,7 +115,7 @@ const NIST_SP800_185_KMAC256_MATRIX_32K_137M_STREAM544: [u8; 544] = [
     0xEC, 0xD5, 0x72, 0x46, 0xCA, 0x6A, 0xC0, 0xF5, 0x84, 0xE4, 0x7E, 0x85, 0x5C, 0xF4, 0x60, 0x32,
 ];
 
-/// Covers: CR-05, CR-11, E93, BRANCH-DERIVE-SINGLE-KEY-DOMAIN-SEPARATED-SUCCESS
+/// Covers: CR-05@v2, CR-11, E93, BRANCH-DERIVE-SINGLE-KEY-DOMAIN-SEPARATED-SUCCESS@v2
 /// Contract: Kmac256Kdf produces exact bit-for-bit NIST CSRC SP 800-185 KMAC256 Sample #4 (4-byte X, tagged) and Sample #6 (200-byte multi-block X > 136-byte Keccak[512] rate, tagged) through both IKdfPort::derive and call_kdf, while empty S = "" satisfies NIST Sample #5 sponge parity and fails closed at CustomDomainLabel::try_new.
 /// Arrange: real Kmac256Kdf, KdfCallDeps, 32-byte key 0x40..=0x5F, 4-byte X = 0x00..=0x03, 200-byte X = 0x00..=0xC7, customization "My Tagged Application", and empty customization "".
 /// Act: invoke IKdfPort::derive and call_kdf on Sample #4 and Sample #6, evaluate empty-S 200-byte sponge parity against Sample #5, and validate empty CustomDomainLabel::try_new refusal.
@@ -242,7 +242,7 @@ fn cavp_nist_sp800_185_samples_4_5_and_6_match_bit_for_bit() {
     );
 } // cavp_nist_sp800_185_samples_4_5_and_6_match_bit_for_bit
 
-/// Covers: CR-05, CR-11, E93, BRANCH-DERIVE-SINGLE-KEY-DOMAIN-SEPARATED-SUCCESS
+/// Covers: CR-05@v2, CR-11, E93, BRANCH-DERIVE-SINGLE-KEY-DOMAIN-SEPARATED-SUCCESS@v2
 /// Contract: Kmac256Kdf derives bit-for-bit NIST SP 800-185 KMAC256 across 16-byte, 32-byte, and 64-byte keys, empty, single-block, and multi-block inputs, and 256-bit, 384-bit, 512-bit, and multi-block BoundedStream outputs.
 /// Arrange: real Kmac256Kdf and a matrix of (key_len, msg_len, output_width, customization, expected_bytes) cases spanning 16/32/64-byte keys, 0/64/272/137-byte inputs, and Bits256/Bits384/Bits512/BoundedStream(544) outputs paired with frozen independent NIST SP 800-185 KMAC256 known-answer byte literals.
 /// Act: invoke IKdfPort::derive across every case in the matrix.

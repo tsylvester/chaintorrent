@@ -22,7 +22,7 @@ use kdf_port::error::{
 
 use super::Kmac256Error;
 
-/// Covers: CR-05, BRANCH-KMAC256-ERROR-FROM-DECLARATION-ERRORS
+/// Covers: CR-05@v2, BRANCH-KMAC256-ERROR-FROM-DECLARATION-ERRORS
 /// Contract: From<Kmac256DeclarationError> wraps Kmac256DeclarationError unchanged in Kmac256Error::Declaration, and From<KdfDeclarationError> wraps KdfDeclarationError unchanged in Kmac256Error::Declaration(Kmac256DeclarationError::PortDeclaration(_)).
 /// Arrange: a direct MemberMismatch Kmac256DeclarationError and an OutputWidthBelowMinimum KdfDeclarationError.
 /// Act: convert both declaration refusals into Kmac256Error via From::from.
@@ -51,7 +51,7 @@ fn kmac256_error_converts_concrete_and_port_declaration_errors_intact() {
     );
 } // kmac256_error_converts_concrete_and_port_declaration_errors_intact
 
-/// Covers: CR-05, BRANCH-KMAC256-ERROR-INTO-OPAQUE-KDF-MEMBER-AND-CAUSE, BRANCH-KMAC256-ERROR-DOWNCAST-FROM-KDF-ERROR-HIT
+/// Covers: CR-05@v2, BRANCH-KMAC256-ERROR-INTO-OPAQUE-KDF-MEMBER-AND-CAUSE, BRANCH-KMAC256-ERROR-DOWNCAST-FROM-KDF-ERROR-HIT
 /// Contract: into_opaque_member_error and into_kdf_error_cause box Kmac256Error with unique ownership into OpaqueKdfMemberError and KdfErrorCause::OpaqueMemberSource, and downcast_from_kdf_error and downcast_from_cause recover &Kmac256Error (with nested inner source) while KdfError preserves unconsumed single-use inputs by move.
 /// Arrange: an InputDecode Kmac256Error wrapping SyntheticKdfMemberError (detail_code 777), a KeyLengthOutOfBounds Kmac256Error for cause packaging, and matching built KdfUnconsumedInputs fixtures for outer KdfError single-use recovery assertion.
 /// Act: package the first error via into_opaque_member_error into KdfError::pre_effect_member_source, package the second via into_kdf_error_cause, downcast both by reference, and extract unconsumed single-use inputs by value.
@@ -133,7 +133,7 @@ fn kmac256_error_packages_uniquely_owned_opaque_member_error_and_kdf_error_cause
     assert_eq!(recovered_inputs, expected_unconsumed);
 } // kmac256_error_packages_uniquely_owned_opaque_member_error_and_kdf_error_cause_preserving_single_use_recovery
 
-/// Covers: CR-05, BRANCH-KMAC256-ERROR-DOWNCAST-FROM-KDF-ERROR-MISS
+/// Covers: CR-05@v2, BRANCH-KMAC256-ERROR-DOWNCAST-FROM-KDF-ERROR-MISS
 /// Contract: downcast_from_kdf_error returns None when error.member() is None or Some(KdfIdentifier::Blake3Keyed), when cause is FamilyRefusal, or when OpaqueMemberSource wraps a non-Kmac256Error type, and downcast_from_cause returns None on FamilyRefusal or foreign OpaqueMemberSource.
 /// Arrange: an unselected-identifier KdfError (member == None), a Blake3Keyed KdfError carrying a boxed Kmac256Error, a Kmac256 protocol-refusal KdfError (FamilyRefusal), a Kmac256 KdfError carrying SyntheticKdfMemberError, plus FamilyRefusal and foreign OpaqueMemberSource KdfErrorCause values.
 /// Act: invoke downcast_from_kdf_error across all four KdfError cases and downcast_from_cause across both non-matching KdfErrorCause cases.
@@ -195,7 +195,7 @@ fn kmac256_error_downcast_from_kdf_error_and_cause_refuses_mismatched_members_fa
     assert_eq!(miss_cause_foreign, None);
 } // kmac256_error_downcast_from_kdf_error_and_cause_refuses_mismatched_members_family_refusals_and_foreign_sources
 
-/// Covers: CR-05, BRANCH-KMAC256-ERROR-OUTER-EQUALITY
+/// Covers: CR-05@v2, BRANCH-KMAC256-ERROR-OUTER-EQUALITY
 /// Contract: PartialEq::eq on Kmac256Error compares all owned identifiers, KdfOutputWidthDescriptor values, usize bounds, and Kmac256DeclarationError payloads across all seventeen variants, ignores opaque boxed sources when non-opaque fields match on InputDecode/TranscriptFraming/OutputEncode, and returns false on field differences or distinct variant discriminants.
 /// Arrange: seventeen equal (lhs, rhs) variant pairs (using distinct boxed inner sources on the three opaque variants) alongside field-perturbed unequal pairs and cross-variant pairs.
 /// Act: evaluate PartialEq::eq across all equal pairs, field-perturbed pairs, and cross-variant pairs.

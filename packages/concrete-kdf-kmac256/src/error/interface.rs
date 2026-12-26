@@ -14,7 +14,7 @@ pub(super) type InternalIdentifierAdmissionReturn<T> = Result<T, Kmac256Identifi
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-ERROR-IDENTIFIER-WIRE-CODE, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-ERROR-IDENTIFIER-REFUSE-UNRECOGNIZED-NAME, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-ERROR-IDENTIFIER-REFUSE-INVALID-WIRE-CODE, BRANCH-CLOSED-SET-ORDER
+/// // Covers: CR-05@v2, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-ERROR-IDENTIFIER-WIRE-CODE, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-ERROR-IDENTIFIER-REFUSE-UNRECOGNIZED-NAME, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-ERROR-IDENTIFIER-REFUSE-INVALID-WIRE-CODE, BRANCH-CLOSED-SET-ORDER
 /// // Contract: Kmac256ErrorDomain maps Domain and RefusalKind to canonical snake-case spellings and nonzero wire codes 1..=2, round-trips known names and wire codes, refuses unrecognized spellings and 0_u8 wire codes closed, and orders Domain before RefusalKind in BTreeSet.
 /// // Arrange: Kmac256ErrorDomain::Domain and Kmac256ErrorDomain::RefusalKind alongside boundary inputs "refusal_kind", "unknown_domain", 1_u8, and 0_u8.
 /// // Act: inspect name() and wire_code(), admit known and invalid names and wire codes, and collect variants in reverse order into a BTreeSet.
@@ -71,12 +71,12 @@ pub enum Kmac256ErrorDomain {
 pub type Kmac256ErrorDomainAdmissionReturn =
     Result<Kmac256ErrorDomain, Kmac256IdentifierAdmissionError>;
 
-/// Closed identifier classifying every [`Kmac256Error`] variant as a canonical lowercase snake-case identifier for structured instrumentation (`CR-05`).
+/// Closed identifier classifying every [`Kmac256Error`] variant as a canonical lowercase snake-case identifier for secret-free structured classification (`CR-05`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-ERROR-IDENTIFIER-WIRE-CODE, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-CLOSED-SET-ORDER
+/// // Covers: CR-05@v2, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-ERROR-IDENTIFIER-WIRE-CODE, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-CLOSED-SET-ORDER
 /// // Contract: Kmac256RefusalKind exposes all seventeen refusal variants in strictly ascending Ord and nonzero wire-code order (1_u8..=17_u8) and round-trips canonical snake-case names and wire codes.
 /// // Arrange: Kmac256RefusalKind::ALL alongside boundary string "output_bit_length_overflow" and wire code 17_u8.
 /// // Act: admit the boundary string and wire code and collect ALL in reverse order into a BTreeSet.
@@ -151,7 +151,7 @@ pub type Kmac256RefusalKindAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-IDENTIFIER-ADMISSION-ERROR-DISPLAY-AND-SOURCE, BRANCH-ERROR-IDENTIFIER-REFUSE-UNRECOGNIZED-NAME, BRANCH-ERROR-IDENTIFIER-REFUSE-INVALID-WIRE-CODE
+/// // Covers: CR-05@v2, BRANCH-IDENTIFIER-ADMISSION-ERROR-DISPLAY-AND-SOURCE, BRANCH-ERROR-IDENTIFIER-REFUSE-UNRECOGNIZED-NAME, BRANCH-ERROR-IDENTIFIER-REFUSE-INVALID-WIRE-CODE
 /// // Contract: Kmac256RefusalKind boundary admissions refuse unrecognized spellings and 0_u8 with Kmac256IdentifierAdmissionError variants that format secret-free diagnostics from canonical domain.name() and the rejected value without Debug identifier text and return None from Error::source.
 /// // Arrange: boundary refusals returned by Kmac256RefusalKind::try_from_name("legacy_sha256") and Kmac256RefusalKind::try_from_wire_code(0_u8).
 /// // Act: format both refusals via Display and query std::error::Error::source.
@@ -217,7 +217,7 @@ pub enum Kmac256IdentifierAdmissionError {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-KMAC256-ERROR-KIND-MEMBER-AND-DISPOSITION, BRANCH-KMAC256-ERROR-DOMAIN-PROFILE-AND-SLOT-PROJECTIONS, BRANCH-KMAC256-ERROR-INNER-SOURCE-DOWNCAST-HIT, BRANCH-KMAC256-ERROR-INNER-SOURCE-DOWNCAST-MISS-OR-ABSENT, BRANCH-KMAC256-ERROR-FROM-DECLARATION-ERRORS, BRANCH-KMAC256-ERROR-INTO-OPAQUE-KDF-MEMBER-AND-CAUSE, BRANCH-KMAC256-ERROR-DOWNCAST-FROM-KDF-ERROR-HIT, BRANCH-KMAC256-ERROR-DOWNCAST-FROM-KDF-ERROR-MISS, BRANCH-KMAC256-ERROR-OUTER-EQUALITY, BRANCH-KMAC256-ERROR-DISPLAY-SECRET-FREE, BRANCH-KMAC256-ERROR-SOURCE-DELEGATE, BRANCH-KMAC256-ERROR-SOURCE-NONE
+/// // Covers: CR-05@v2, BRANCH-KMAC256-ERROR-KIND-MEMBER-AND-DISPOSITION, BRANCH-KMAC256-ERROR-DOMAIN-PROFILE-AND-SLOT-PROJECTIONS, BRANCH-KMAC256-ERROR-INNER-SOURCE-DOWNCAST-HIT, BRANCH-KMAC256-ERROR-INNER-SOURCE-DOWNCAST-MISS-OR-ABSENT, BRANCH-KMAC256-ERROR-FROM-DECLARATION-ERRORS, BRANCH-KMAC256-ERROR-INTO-OPAQUE-KDF-MEMBER-AND-CAUSE, BRANCH-KMAC256-ERROR-DOWNCAST-FROM-KDF-ERROR-HIT, BRANCH-KMAC256-ERROR-DOWNCAST-FROM-KDF-ERROR-MISS, BRANCH-KMAC256-ERROR-OUTER-EQUALITY, BRANCH-KMAC256-ERROR-DISPLAY-SECRET-FREE, BRANCH-KMAC256-ERROR-SOURCE-DELEGATE, BRANCH-KMAC256-ERROR-SOURCE-NONE
 /// // Contract: Kmac256Error classifies every refusal under KdfIdentifier::Kmac256 and pre-effect ValueRefusal, projects domain_profile/affected_slot/declaration_error, recovers nested opaque sources by reference, converts declaration errors losslessly, packages into KdfError and KdfErrorCause with reference downcasting confined to KdfIdentifier::Kmac256, implements outer PartialEq, formats secret-free Display, and delegates Error::source solely on opaque and declaration variants.
 /// // Arrange: a direct EmptyRequiredContext error, two InputDecode errors wrapping distinct KdfDeclarationError inner sources on PrimaryKey, converted Kmac256DeclarationError and KdfDeclarationError refusals, and a mismatched Blake3Keyed KdfError.
 /// // Act: inspect classification, metadata projections, opaque_inner_source, and inner-source downcasts, package into KdfErrorCause and KdfError::pre_effect_member_source, attempt reference downcasts across cause, Kmac256, and Blake3Keyed outer errors, compare outer equality, format Display, and query Error::source.

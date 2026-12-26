@@ -309,7 +309,7 @@ impl Kmac256Settings {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-ADMIT-SETTINGS-NON-OBJECT, BRANCH-ADMIT-SETTINGS-EXTRA-KEYS, BRANCH-ADMIT-SETTINGS-MEMBER-MISMATCH, BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT
+/// // Covers: CR-05@v2, BRANCH-ADMIT-SETTINGS-NON-OBJECT@v2, BRANCH-ADMIT-SETTINGS-EXTRA-KEYS@v2, BRANCH-ADMIT-SETTINGS-MEMBER-MISMATCH@v2, BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT@v2
 /// // Contract: admit_kmac256_settings admits only an empty JSON object ({}) for KdfIdentifier::Kmac256 and refuses non-object JSON, extra keys, and Blake3Keyed selections with typed configuration refusals.
 /// // Arrange: fieldless AdmitKmac256SettingsDeps, KdfIdentifier::Kmac256 and KdfIdentifier::Blake3Keyed params, an empty JSON object, a JSON null literal, and a non-empty JSON object.
 /// // Act: invoke admit_kmac256_settings across all four intake conditions.
@@ -383,101 +383,21 @@ pub fn admit_kmac256_settings(
     payload: serde_json::Value,
 ) -> AdmitKmac256SettingsReturn {
     let AdmitKmac256SettingsDeps {} = *deps;
-    let _span = tracing::debug_span!(
-        "admit_kmac256_settings",
-        stage = "settings_admission",
-        member = params.member.name()
-    )
-    .entered();
 
     let admitted_payload =
-        match AdmitKmac256SettingsPayload::try_new(AdmitKmac256SettingsPayloadConstructorParams {
+        AdmitKmac256SettingsPayload::try_new(AdmitKmac256SettingsPayloadConstructorParams {
             document: payload,
-        }) {
-            Ok(narrowed) => narrowed,
-            Err(refusal) => {
-                return match refusal {
-                    Kmac256SettingsConfigurationRefusal::NonObjectDocument {
-                        member,
-                        actual_kind,
-                    } => {
-                        tracing::warn!(
-                            requested_member = params.member.name(),
-                            member = member.name(),
-                            actual_kind = actual_kind.name(),
-                            disposition = "configuration_refusal",
-                            "refused non-object kmac256 settings configuration document"
-                        );
-                        Err(Kmac256SettingsConfigurationRefusal::NonObjectDocument {
-                            member,
-                            actual_kind,
-                        })
-                    }
-                    Kmac256SettingsConfigurationRefusal::UnexpectedKeys {
-                        member,
-                        unexpected_keys,
-                    } => {
-                        tracing::warn!(
-                            requested_member = params.member.name(),
-                            member = member.name(),
-                            unexpected_key_count = unexpected_keys.len(),
-                            disposition = "configuration_refusal",
-                            "refused unexpected configuration keys on zero-setting kmac256 member"
-                        );
-                        Err(Kmac256SettingsConfigurationRefusal::UnexpectedKeys {
-                            member,
-                            unexpected_keys,
-                        })
-                    }
-                    Kmac256SettingsConfigurationRefusal::UnrecognizedJsonKindName {
-                        unrecognized_name,
-                    } => Err(
-                        Kmac256SettingsConfigurationRefusal::UnrecognizedJsonKindName {
-                            unrecognized_name,
-                        },
-                    ),
-                    Kmac256SettingsConfigurationRefusal::InvalidJsonKindWireCode { wire_code } => {
-                        Err(
-                            Kmac256SettingsConfigurationRefusal::InvalidJsonKindWireCode {
-                                wire_code,
-                            },
-                        )
-                    }
-                    Kmac256SettingsConfigurationRefusal::MemberMismatch {
-                        expected_member,
-                        actual_member,
-                    } => Err(Kmac256SettingsConfigurationRefusal::MemberMismatch {
-                        expected_member,
-                        actual_member,
-                    }),
-                };
-            }
-        };
+        })?;
 
     match params.member {
-        KdfIdentifier::Blake3Keyed => {
-            let expected_member = KMAC256_MEMBER_IDENTIFIER;
-            let actual_member = KdfIdentifier::Blake3Keyed;
-            tracing::warn!(
-                expected_member = expected_member.name(),
-                actual_member = actual_member.name(),
-                disposition = "configuration_refusal",
-                "refused kmac256 settings admission for mismatched kdf member"
-            );
-            Err(Kmac256SettingsConfigurationRefusal::MemberMismatch {
-                expected_member,
-                actual_member,
-            })
-        }
+        KdfIdentifier::Blake3Keyed => Err(Kmac256SettingsConfigurationRefusal::MemberMismatch {
+            expected_member: KMAC256_MEMBER_IDENTIFIER,
+            actual_member: KdfIdentifier::Blake3Keyed,
+        }),
         KdfIdentifier::Kmac256 => {
             let settings = Kmac256Settings::from_admitted_payload(Kmac256SettingsAdmittedParams {
                 payload: admitted_payload,
             });
-            tracing::debug!(
-                member = settings.member().name(),
-                declared_setting_count = settings.declared_setting_count(),
-                "admitted zero-setting kmac256 configuration document"
-            );
             Ok(AdmitKmac256SettingsSuccessReturn { settings })
         }
     }

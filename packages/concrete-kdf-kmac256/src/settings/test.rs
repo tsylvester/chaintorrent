@@ -21,7 +21,7 @@ use super::{
     invalidate_kmac256_settings_constructor_params, mock_admit_kmac256_settings,
 };
 
-/// Covers: CR-05, BRANCH-JSON-KIND-SPELLING, BRANCH-JSON-KIND-WIRE-CODE, BRANCH-JSON-KIND-FROM-VALUE, BRANCH-JSON-KIND-ADMIT-KNOWN-NAME, BRANCH-JSON-KIND-ADMIT-KNOWN-WIRE-CODE
+/// Covers: CR-05@v2, BRANCH-JSON-KIND-SPELLING, BRANCH-JSON-KIND-WIRE-CODE, BRANCH-JSON-KIND-FROM-VALUE, BRANCH-JSON-KIND-ADMIT-KNOWN-NAME, BRANCH-JSON-KIND-ADMIT-KNOWN-WIRE-CODE
 /// Contract: every closed Kmac256SettingsJsonKind variant projects a distinct canonical lowercase spelling and nonzero wire code across 1..=6, classifies matching serde_json::Value variants, and admits known names and wire codes via try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8>.
 /// Arrange: table of all six Kmac256SettingsJsonKind variants paired with independent expected spellings, nonzero u8 wire codes, and representative serde_json::Value documents.
 /// Act: evaluate ALL, name(), wire_code(), from_json_value(), try_from_name(), TryFrom<&str>, try_from_wire_code(), and TryFrom<u8> across all six rows.
@@ -132,7 +132,7 @@ fn json_kind_spellings_wire_codes_classification_and_admissions_round_trip() {
     }
 } // json_kind_spellings_wire_codes_classification_and_admissions_round_trip
 
-/// Covers: CR-05, BRANCH-PAYLOAD-NON-OBJECT-DOCUMENT
+/// Covers: CR-05@v2, BRANCH-PAYLOAD-NON-OBJECT-DOCUMENT
 /// Contract: AdmitKmac256SettingsPayload::try_new and Kmac256Settings::try_new refuse Null, Bool, Number, String, and Array JSON documents with NonObjectDocument naming KdfIdentifier::Kmac256 and the exact Kmac256SettingsJsonKind.
 /// Arrange: table of all five non-object JSON value kinds corrupted via invalidate_admit_kmac256_settings_payload_constructor_params and invalidate_kmac256_settings_constructor_params and wrapped via build_admit_kmac256_settings_payload_constructor_params and build_kmac256_settings_constructor_params.
 /// Act: call AdmitKmac256SettingsPayload::try_new and Kmac256Settings::try_new for each non-object case.
@@ -218,7 +218,7 @@ fn payload_and_settings_try_new_refuse_non_object_json_documents() {
     }
 } // payload_and_settings_try_new_refuse_non_object_json_documents
 
-/// Covers: CR-05, BRANCH-PAYLOAD-UNEXPECTED-KEYS
+/// Covers: CR-05@v2, BRANCH-PAYLOAD-UNEXPECTED-KEYS
 /// Contract: AdmitKmac256SettingsPayload::try_new and Kmac256Settings::try_new refuse non-empty JSON objects with UnexpectedKeys containing canonically sorted key names and dropping all untrusted JSON values.
 /// Arrange: default, single-key, and multi-key corrupted JSON objects carrying sentinel secret values produced via invalidate_admit_kmac256_settings_payload_constructor_params and invalidate_kmac256_settings_constructor_params.
 /// Act: invoke AdmitKmac256SettingsPayload::try_new and Kmac256Settings::try_new on each non-empty object.
@@ -319,7 +319,7 @@ fn payload_and_settings_try_new_refuse_unexpected_keys_in_canonical_order() {
     }
 } // payload_and_settings_try_new_refuse_unexpected_keys_in_canonical_order
 
-/// Covers: CR-05, BRANCH-PAYLOAD-EMPTY-OBJECT-ADMITTED
+/// Covers: CR-05@v2, BRANCH-PAYLOAD-EMPTY-OBJECT-ADMITTED
 /// Contract: AdmitKmac256SettingsPayload and Kmac256Settings admit an empty JSON object via try_new, agree with infallible from_empty_object and from_admitted_payload constructors, and project KdfIdentifier::Kmac256 and 0 declared settings.
 /// Arrange: empty-object constructor params and typed infallible params built via settings test-support builders.
 /// Act: invoke AdmitKmac256SettingsPayload::try_new, AdmitKmac256SettingsPayload::from_empty_object, Kmac256Settings::try_new, Kmac256Settings::from_admitted_payload, member(), and declared_setting_count().
@@ -356,7 +356,7 @@ fn payload_and_settings_admit_empty_object_and_project_zero_setting_constants() 
     assert_eq!(infallible_settings.declared_setting_count(), 0_usize);
 } // payload_and_settings_admit_empty_object_and_project_zero_setting_constants
 
-/// Covers: CR-05, BRANCH-ADMIT-SETTINGS-NON-OBJECT
+/// Covers: CR-05@v2, BRANCH-ADMIT-SETTINGS-NON-OBJECT@v2
 /// Contract: admit_kmac256_settings narrows untrusted JSON payloads at entry ahead of member dispatch and refuses Null, Bool, Number, String, and Array documents with NonObjectDocument.
 /// Arrange: fieldless deps, both Kmac256 and Blake3Keyed member params, and all five non-object JSON payloads produced via invalidate_admit_kmac256_settings_payload_constructor_params.
 /// Act: invoke admit_kmac256_settings on every (member, non-object JSON) combination.
@@ -422,7 +422,7 @@ fn admit_kmac256_settings_refuses_non_object_payloads_before_member_dispatch() {
     }
 } // admit_kmac256_settings_refuses_non_object_payloads_before_member_dispatch
 
-/// Covers: CR-05, BRANCH-ADMIT-SETTINGS-EXTRA-KEYS
+/// Covers: CR-05@v2, BRANCH-ADMIT-SETTINGS-EXTRA-KEYS@v2
 /// Contract: admit_kmac256_settings refuses non-empty JSON objects at entry ahead of member dispatch with UnexpectedKeys carrying canonically ordered key names and zero raw JSON values.
 /// Arrange: fieldless deps, both Kmac256 and Blake3Keyed member params, and a corrupted JSON object containing extra keys with sentinel secret values produced via invalidate_admit_kmac256_settings_payload_constructor_params.
 /// Act: invoke admit_kmac256_settings for both member identifiers with the non-empty JSON object.
@@ -490,7 +490,7 @@ fn admit_kmac256_settings_refuses_extra_configuration_keys() {
     }
 } // admit_kmac256_settings_refuses_extra_configuration_keys
 
-/// Covers: CR-05, BRANCH-ADMIT-SETTINGS-MEMBER-MISMATCH
+/// Covers: CR-05@v2, BRANCH-ADMIT-SETTINGS-MEMBER-MISMATCH@v2
 /// Contract: when payload narrows to AdmitKmac256SettingsPayload ({}) and params.member is KdfIdentifier::Blake3Keyed, admit_kmac256_settings fails closed with MemberMismatch.
 /// Arrange: fieldless deps, AdmitKmac256SettingsParams overridden to KdfIdentifier::Blake3Keyed, and an empty JSON object ({}).
 /// Act: invoke admit_kmac256_settings(&deps, params, empty_object).
@@ -520,7 +520,7 @@ fn admit_kmac256_settings_refuses_mismatched_blake3_keyed_member() {
     );
 } // admit_kmac256_settings_refuses_mismatched_blake3_keyed_member
 
-/// Covers: CR-05, BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT
+/// Covers: CR-05@v2, BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT@v2
 /// Contract: when payload narrows to AdmitKmac256SettingsPayload ({}) and params.member is KdfIdentifier::Kmac256, admit_kmac256_settings returns Ok(AdmitKmac256SettingsSuccessReturn) with zero declared settings and conforms to AdmitKmac256SettingsFn.
 /// Arrange: fieldless deps, default KdfIdentifier::Kmac256 params, an empty JSON object ({}), and AdmitKmac256SettingsFn function pointers for admit_kmac256_settings and mock_admit_kmac256_settings.
 /// Act: invoke admit_kmac256_settings and mock_admit_kmac256_settings through AdmitKmac256SettingsFn.

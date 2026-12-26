@@ -198,7 +198,7 @@ fn validate_invocation_forms_refuses_q17g_hybrid_half_width_mismatch() {
     );
 } // validate_invocation_forms_refuses_q17g_hybrid_half_width_mismatch
 
-/// Covers: CR-05, CR-11, BRANCH-VALIDATE-INVOCATION-INHERITED-SCOPE-MISMATCH
+/// Covers: CR-05@v2, CR-11, BRANCH-VALIDATE-INVOCATION-INHERITED-SCOPE-MISMATCH
 /// Contract: scoped SingleUseSecret outputs refuse unscoped or cross-scope PrimaryKey inputs with InheritedIdentityScopeMismatch.
 /// Arrange: AssetSeed plan parameters targeting AssetScoped SingleUseSecret paired with (1) an unscoped MultiUseSecret primary key and (2) an EntitlementScoped SingleUseSecret primary key.
 /// Act: invoke Kmac256ValidatedInvocationForms::try_new on both scope-escalating inputs.
@@ -261,7 +261,7 @@ fn validate_invocation_forms_refuses_inherited_single_use_identity_scope_mismatc
     );
 } // validate_invocation_forms_refuses_inherited_single_use_identity_scope_mismatch
 
-/// Covers: CR-05, CR-11, BRANCH-VALIDATE-INVOCATION-ADMITTED
+/// Covers: CR-05@v2, CR-11, BRANCH-VALIDATE-INVOCATION-ADMITTED
 /// Contract: aligned single-key, sidecar, lattice KEM, Alternative D Cat3/Cat5 dual-KEM, Q17g hybrid, and scoped single-use forms succeed via both Kmac256ValidatedInvocationForms::try_new and Kmac256StaticDeclaration::validate_declared_invocation_forms with exact provenance and compatible statement forms.
 /// Arrange: a built Kmac256StaticDeclaration alongside valid invocation-form bundles for PublisherRoot single-key derivation, SidecarWrappingMask Option H1 wrapping, KemEncapsulatedKey (64-byte FO seed), AlternativeDDualKem (both C12MpCat3Asset and C12MpCat5Asset paired with BonehBoyenBls12_381Entitlement), and Q17gHybridKem ((32, 48) shared secrets with AssetScoped SingleUseSecret derivation).
 /// Act: validate each bundle via Kmac256StaticDeclaration::validate_declared_invocation_forms and Kmac256ValidatedInvocationForms::try_new.

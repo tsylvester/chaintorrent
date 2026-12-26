@@ -24,7 +24,7 @@ use super::{
     Kmac256ValidatedInvocationForms, build_kmac256_validate_invocation_forms_params,
 };
 
-/// Covers: CR-05, CR-11, BRANCH-VALIDATE-INVOCATION-PRIMARY-OR-CONTEXT-FORM-INVALID
+/// Covers: CR-05@v2, CR-11, BRANCH-VALIDATE-INVOCATION-PRIMARY-OR-CONTEXT-FORM-INVALID
 /// Contract: Kmac256ValidatedInvocationForms::try_new delegates per-slot validation of primary_key, DualPrfCombine secondary_key, and derivation_context to kdf-port and surfaces KdfDeclarationError intact via PortDeclaration.
 /// Arrange: four cases covering public single-use primary key, undersized primary key, undersized DualPrfCombine secondary key, and non-dual DualKemCapsuleTranscript context.
 /// Act: invoke Kmac256ValidatedInvocationForms::try_new on every invalid slot-form case.
@@ -160,7 +160,7 @@ fn validate_invocation_forms_surfaces_invalid_primary_secondary_or_context_slot_
     }
 } // validate_invocation_forms_surfaces_invalid_primary_secondary_or_context_slot_forms
 
-/// Covers: CR-05, BRANCH-VALIDATE-INVOCATION-UNEXPECTED-SECONDARY-KEY
+/// Covers: CR-05@v2, BRANCH-VALIDATE-INVOCATION-UNEXPECTED-SECONDARY-KEY
 /// Contract: single-key DomainSeparatedDerivation profiles refuse a non-None secondary_key slot with UnexpectedSecondaryKeySlot.
 /// Arrange: PublisherRoot single-key plan parameters paired with slot forms carrying Some(secondary_key_form).
 /// Act: invoke Kmac256ValidatedInvocationForms::try_new.
@@ -243,7 +243,7 @@ fn validate_invocation_forms_refuses_missing_secondary_key_on_dual_prf_mode() {
     );
 } // validate_invocation_forms_refuses_missing_secondary_key_on_dual_prf_mode
 
-/// Covers: CR-05, CR-11, BRANCH-VALIDATE-INVOCATION-CONTEXT-KIND-MISMATCH
+/// Covers: CR-05@v2, CR-11, BRANCH-VALIDATE-INVOCATION-CONTEXT-KIND-MISMATCH
 /// Contract: profiles declaring required_context_kind() == Some(expected) refuse derivation contexts of a different KdfContextKind with ContextKindMismatch.
 /// Arrange: PairingKemHedgeSeed plan parameters (requiring PairwiseSessionTranscript) paired with BoundedPublicTranscript slot forms.
 /// Act: invoke Kmac256ValidatedInvocationForms::try_new.
@@ -286,7 +286,7 @@ fn validate_invocation_forms_refuses_context_kind_mismatch() {
     );
 } // validate_invocation_forms_refuses_context_kind_mismatch
 
-/// Covers: CR-05, CR-11, BRANCH-VALIDATE-INVOCATION-CLASSICAL-WRAP-SUITE-REFUSED
+/// Covers: CR-05@v2, CR-11, BRANCH-VALIDATE-INVOCATION-CLASSICAL-WRAP-SUITE-REFUSED
 /// Contract: Kmac256ValidatedInvocationForms::try_new refuses SidecarWrapSuiteIdentifier::Blake3KeyedClassical sidecar contexts with WrapSuiteMismatch even when paired with classical BonehBoyenBls12_381Asset.
 /// Arrange: SidecarWrappingMask plan parameters paired with BonehBoyenBls12_381Asset primary encapsulated key and a SidecarParameterSetGroup context carrying Blake3KeyedClassical.
 /// Act: invoke Kmac256ValidatedInvocationForms::try_new.
@@ -338,7 +338,7 @@ fn validate_invocation_forms_refuses_classical_blake3_sidecar_wrap_suite() {
     );
 } // validate_invocation_forms_refuses_classical_blake3_sidecar_wrap_suite
 
-/// Covers: CR-05, BRANCH-VALIDATE-INVOCATION-COUNTER-LAYOUT-MISMATCH
+/// Covers: CR-05@v2, BRANCH-VALIDATE-INVOCATION-COUNTER-LAYOUT-MISMATCH
 /// Contract: PublisherPieceGroupKey refuses invocation forms whose DeploymentPieceGroup context CounterLayout disagrees with the target PieceGroupKeyFormDescriptor CounterLayout.
 /// Arrange: PublisherPieceGroupKey plan parameters targeting NinetySixIvThirtyTwo paired with a SixtyFourIvSixtyFour DeploymentPieceGroup context.
 /// Act: invoke Kmac256ValidatedInvocationForms::try_new.
@@ -382,7 +382,7 @@ fn validate_invocation_forms_refuses_piece_group_counter_layout_mismatch() {
     );
 } // validate_invocation_forms_refuses_piece_group_counter_layout_mismatch
 
-/// Covers: CR-05, CR-11, BRANCH-VALIDATE-INVOCATION-SIDECAR-CREDENTIAL-MISMATCH
+/// Covers: CR-05@v2, CR-11, BRANCH-VALIDATE-INVOCATION-SIDECAR-CREDENTIAL-MISMATCH
 /// Contract: SidecarWrappingMask refuses primary key forms whose credential_form() (None on SecretWrapper or Some(different)) disagrees with the SidecarParameterSetGroup context CredentialForm.
 /// Arrange: SidecarWrappingMask plan parameters paired with (1) a raw SecretWrapper primary key (None credential_form) and (2) a C12MpCat3Asset encapsulated primary key against a C12MpCat5Asset Kmac256OptionH1 sidecar context.
 /// Act: invoke Kmac256ValidatedInvocationForms::try_new on both mismatched cases.

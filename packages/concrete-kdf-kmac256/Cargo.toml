@@ -26,7 +26,6 @@ proptest = { workspace = true, optional = true }
 protocol-products = { path = "../protocol-products" }
 serde_json.workspace = true
 tiny-keccak = { workspace = true, features = ["kmac"] }
-tracing.workspace = true
 zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]

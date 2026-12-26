@@ -17,7 +17,7 @@ use kdf_port::error::{
 
 use super::{Kmac256Error, Kmac256RefusalKind};
 
-/// Covers: CR-05, BRANCH-KMAC256-ERROR-DISPLAY-SECRET-FREE
+/// Covers: CR-05@v2, BRANCH-KMAC256-ERROR-DISPLAY-SECRET-FREE
 /// Contract: Display on all seventeen Kmac256Error variants formats deterministic secret-free diagnostic messages strictly from canonical <Identifier>::name() spellings, non-secret byte/bit counts, or inner Display output without Debug PascalCase identifier text.
 /// Arrange: all seventeen Kmac256Error variants paired with their expected canonical snake-case identifier and numeric substrings.
 /// Act: format each of the seventeen variants through std::fmt::Display.
@@ -207,7 +207,7 @@ fn kmac256_error_display_renders_canonical_secret_free_diagnostics_across_all_se
     }
 } // kmac256_error_display_renders_canonical_secret_free_diagnostics_across_all_seventeen_variants
 
-/// Covers: CR-05, BRANCH-KMAC256-ERROR-SOURCE-DELEGATE, BRANCH-KMAC256-ERROR-SOURCE-NONE
+/// Covers: CR-05@v2, BRANCH-KMAC256-ERROR-SOURCE-DELEGATE, BRANCH-KMAC256-ERROR-SOURCE-NONE
 /// Contract: std::error::Error::source returns Some referencing the underlying source on InputDecode, TranscriptFraming, OutputEncode, and Declaration, returns None across all thirteen direct Kmac256Error variants, and Kmac256Error satisfies Send + Sync + 'static.
 /// Arrange: InputDecode, TranscriptFraming, and OutputEncode wrapping SyntheticKdfMemberError, Declaration wrapping Kmac256DeclarationError, all thirteen direct Kmac256Error variants, and a Send + Sync + 'static trait witness.
 /// Act: query Error::source (with reference downcasting on delegating variants) across all seventeen variants.

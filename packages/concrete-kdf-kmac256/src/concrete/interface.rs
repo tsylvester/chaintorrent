@@ -33,7 +33,7 @@ pub type Kmac256KdfTryNewReturn = Result<Kmac256Kdf, Kmac256Error>;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, CR-11, BRANCH-CONSTRUCTOR-MEMBER-MISMATCH, BRANCH-CONSTRUCTOR-ADMITTED, BRANCH-CONCRETE-METADATA-ACCESSORS-AND-HANDLE
+/// // Covers: CR-05@v2, CR-11, BRANCH-CONSTRUCTOR-MEMBER-MISMATCH@v2, BRANCH-CONSTRUCTOR-ADMITTED@v2, BRANCH-CONCRETE-METADATA-ACCESSORS-AND-HANDLE
 /// // Contract: Kmac256Kdf::try_new refuses KdfIdentifier::Blake3Keyed, admits KdfIdentifier::Kmac256 with Kmac256Settings, exposes metadata projections and secret-free Debug, converts to KdfPortHandle, and orders Kmac256KdfConstructorParams deterministically.
 /// // Arrange: admitted Kmac256Settings paired with both KdfIdentifier::Kmac256 and KdfIdentifier::Blake3Keyed constructor parameters.
 /// // Act: call Kmac256Kdf::try_new on both parameter records, inspect accessors and Debug, convert via into_port_handle, and collect params in BTreeSet.
@@ -93,7 +93,7 @@ pub type Kmac256KdfTryNewReturn = Result<Kmac256Kdf, Kmac256Error>;
 /// ```
 ///
 /// ```
-/// // Covers: CR-05, CR-11, E93, BRANCH-DERIVE-SINGLE-KEY-DOMAIN-SEPARATED-SUCCESS, BRANCH-DERIVE-RESUME-BY-KEY-REFUSED
+/// // Covers: CR-05@v2, CR-11, E93, BRANCH-DERIVE-SINGLE-KEY-DOMAIN-SEPARATED-SUCCESS@v2, BRANCH-DERIVE-RESUME-BY-KEY-REFUSED@v2
 /// // Contract: Kmac256Kdf invoked through call_kdf derives bit-for-bit NIST SP 800-185 KMAC256 outputs on Fresh single-key invocations and refuses ResumeByKey with ValueRefusal, KeyPayloadMismatch, and empty unconsumed inputs.
 /// // Arrange: a Kmac256Kdf handle registered in KdfCallDeps, a 512-bit CustomDerivationLabel plan with customization "My Tagged Application", NIST SP 800-185 Sample #4 Fresh inputs (K = 0x40..=0x5F, X = 0x00..=0x03), and a ResumeByKey payload.
 /// // Act: invoke call_kdf for both Fresh and ResumeByKey envelopes.

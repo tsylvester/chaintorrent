@@ -56,7 +56,7 @@ fn sample_from_strategy<T: std::fmt::Debug>(
         .current()
 }
 
-/// Covers: CR-05, CR-11, BRANCH-DERIVE-KEY-INPUT-RECEIPT-DECODE-REFUSAL
+/// Covers: CR-05@v2, CR-11, BRANCH-DERIVE-KEY-INPUT-RECEIPT-DECODE-REFUSAL@v2
 /// Contract: Kmac256Kdf::derive refuses malformed EncapsulatedKeyProduct and SingleUseEncapsulatedKeyProduct on PrimaryKey and SecondaryKey with whole KdfError::pre_effect_member_source carrying Kmac256Error::InputDecode, preserving the inner CapsuleAndKeyFormsError and recovering all unconsumed single-use wrappers in constant time.
 /// Arrange: real Kmac256Kdf, AlternativeDDualKem plan, one case with malformed SingleUseEncapsulatedKeyProduct on PrimaryKey plus valid SecondaryKey, and one case with valid PrimaryKey plus malformed MultiUseEncapsulatedKeyProduct on SecondaryKey.
 /// Act: invoke IKdfPort::derive on both cases, downcast Kmac256Error and inner CapsuleAndKeyFormsError, and extract recovered single-use inputs via into_unconsumed_inputs.
@@ -272,7 +272,7 @@ fn derive_refuses_malformed_primary_and_secondary_key_receipts_with_downcast_and
     );
 } // derive_refuses_malformed_primary_and_secondary_key_receipts_with_downcast_and_recovery
 
-/// Covers: CR-05, CR-11, BRANCH-DERIVE-CONTEXT-EMPTY-OR-EXCEEDS-CEILING-REFUSAL
+/// Covers: CR-05@v2, CR-11, BRANCH-DERIVE-CONTEXT-EMPTY-OR-EXCEEDS-CEILING-REFUSAL@v2
 /// Contract: Kmac256Kdf::derive refuses empty PairwiseSessionTranscript with EmptyRequiredContext and transcripts exceeding KMAC256_MAX_CONTEXT_BYTES with ContextLengthExceedsMaximum while matching whole KdfError equality and recovering single-use key inputs by move in constant time.
 /// Arrange: real Kmac256Kdf, a Q17gHybridKem plan with empty PairwiseSessionTranscript, and an AssetSeed plan with a BoundedPublicTranscript of KMAC256_MAX_CONTEXT_BYTES + 1 bytes carrying a single-use primary key.
 /// Act: invoke IKdfPort::derive on both boundary-violating context inputs, downcast both Kmac256Error values, and extract unconsumed inputs via into_unconsumed_inputs.

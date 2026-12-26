@@ -49,7 +49,7 @@ use super::{
     mock_kmac256_declaration,
 };
 
-/// Covers: CR-05, CR-11, BRANCH-STATIC-DECLARATION-TRY-NEW-MEMBER-MISMATCH
+/// Covers: CR-05@v2, CR-11, BRANCH-STATIC-DECLARATION-TRY-NEW-MEMBER-MISMATCH
 /// Contract: Kmac256StaticDeclaration::try_new refuses KdfIdentifier::Blake3Keyed with MemberMismatch even when suite_kdf and sidecar_wrap_suite match KMAC256.
 /// Arrange: constructor params overriding member to KdfIdentifier::Blake3Keyed alongside default valid constructor params.
 /// Act: invoke Kmac256StaticDeclaration::try_new on both mismatched and matching member inputs.
@@ -82,7 +82,7 @@ fn static_declaration_try_new_refuses_member_mismatch() {
     assert!(admitted.is_ok());
 } // static_declaration_try_new_refuses_member_mismatch
 
-/// Covers: CR-05, CR-11, BRANCH-STATIC-DECLARATION-TRY-NEW-SUITE-MISMATCH
+/// Covers: CR-05@v2, CR-11, BRANCH-STATIC-DECLARATION-TRY-NEW-SUITE-MISMATCH
 /// Contract: Kmac256StaticDeclaration::try_new refuses SuiteKdfIdentifier::Blake3Keyed with SuiteIdentifierMismatch when member is KdfIdentifier::Kmac256.
 /// Arrange: constructor params overriding suite_kdf to SuiteKdfIdentifier::Blake3Keyed alongside default valid constructor params.
 /// Act: invoke Kmac256StaticDeclaration::try_new on both inputs.
@@ -115,7 +115,7 @@ fn static_declaration_try_new_refuses_suite_kdf_mismatch() {
     assert!(admitted.is_ok());
 } // static_declaration_try_new_refuses_suite_kdf_mismatch
 
-/// Covers: CR-05, CR-11, BRANCH-STATIC-DECLARATION-TRY-NEW-WRAP-SUITE-MISMATCH
+/// Covers: CR-05@v2, CR-11, BRANCH-STATIC-DECLARATION-TRY-NEW-WRAP-SUITE-MISMATCH
 /// Contract: Kmac256StaticDeclaration::try_new refuses SidecarWrapSuiteIdentifier::Blake3KeyedClassical with WrapSuiteMismatch when member and suite_kdf match Kmac256.
 /// Arrange: constructor params overriding sidecar_wrap_suite to SidecarWrapSuiteIdentifier::Blake3KeyedClassical alongside default valid constructor params.
 /// Act: invoke Kmac256StaticDeclaration::try_new on both inputs.
@@ -148,7 +148,7 @@ fn static_declaration_try_new_refuses_sidecar_wrap_suite_mismatch() {
     assert!(admitted.is_ok());
 } // static_declaration_try_new_refuses_sidecar_wrap_suite_mismatch
 
-/// Covers: CR-05, CR-11, BRANCH-STATIC-DECLARATION-ADMITTED-NO-SETTINGS
+/// Covers: CR-05@v2, CR-11, BRANCH-STATIC-DECLARATION-ADMITTED-NO-SETTINGS
 /// Contract: pre-settings Kmac256StaticDeclaration construction via try_new and from_admitted_settings projects has_admitted_settings() == false, zero setting and inner-family counts, pure stateless effect policies, and NIST SP 800-185 sponge/byte bound constants.
 /// Arrange: Kmac256StaticDeclarationConstructorParams and Kmac256StaticDeclarationAdmittedParams with admitted_settings overridden to None.
 /// Act: construct both static declarations and query every scalar accessor, associated constant, and bound constant.
@@ -234,7 +234,7 @@ fn static_declaration_admitted_without_settings_projects_scalar_and_sponge_bound
     assert_eq!(KMAC256_MAX_OUTPUT_BITS, KMAC256_MAX_OUTPUT_BYTES * 8_usize);
 } // static_declaration_admitted_without_settings_projects_scalar_and_sponge_bounds
 
-/// Covers: CR-05, CR-11, BRANCH-STATIC-DECLARATION-ADMITTED-WITH-SETTINGS
+/// Covers: CR-05@v2, CR-11, BRANCH-STATIC-DECLARATION-ADMITTED-WITH-SETTINGS
 /// Contract: settings-bound Kmac256StaticDeclaration construction via try_new and from_admitted_settings binds Some(settings), sets has_admitted_settings() == true, and delegates declared_setting_count() to Kmac256Settings::declared_setting_count().
 /// Arrange: admitted Kmac256Settings paired with constructor params and admitted params alongside a counterfactual None-settings static declaration.
 /// Act: construct settings-bound declarations via try_new and from_admitted_settings and compare against the pre-settings declaration.
@@ -272,7 +272,7 @@ fn static_declaration_admitted_with_settings_binds_settings_and_delegates_count(
     assert_eq!(from_try_new.declared_setting_count(), 0_usize);
 } // static_declaration_admitted_with_settings_binds_settings_and_delegates_count
 
-/// Covers: CR-05, CR-11, BRANCH-STATIC-DECLARATION-OPTION-H1-CAPABILITY-SETS
+/// Covers: CR-05@v2, CR-11, BRANCH-STATIC-DECLARATION-OPTION-H1-CAPABILITY-SETS
 /// Contract: all sixteen Option H1 capability-set projections on Kmac256StaticDeclaration emit canonically ordered BTreeSets admitting full post-quantum/hybrid/classical capability domains while excluding DecryptedCredential outputs, Public single-use payloads, and non-dual-entitlement dual-KEM capsules.
 /// Arrange: a built Kmac256StaticDeclaration instance.
 /// Act: invoke all sixteen Option H1 capability-set projection methods.
@@ -360,7 +360,7 @@ fn static_declaration_projects_all_sixteen_option_h1_capability_sets() {
     );
 } // static_declaration_projects_all_sixteen_option_h1_capability_sets
 
-/// Covers: CR-05, BRANCH-DECLARATION-MEMBER-MISMATCH
+/// Covers: CR-05@v2, BRANCH-DECLARATION-MEMBER-MISMATCH@v2
 /// Contract: kmac256_declaration refuses KdfIdentifier::Blake3Keyed in Kmac256DeclarationParams with MemberMismatch while admitting KdfIdentifier::Kmac256.
 /// Arrange: fieldless Kmac256DeclarationDeps, Blake3Keyed params, Kmac256 params, and default declaration payload.
 /// Act: invoke kmac256_declaration for both member selections.
@@ -391,7 +391,7 @@ fn kmac256_declaration_refuses_member_mismatch() {
     assert!(admitted.is_ok());
 } // kmac256_declaration_refuses_member_mismatch
 
-/// Covers: CR-05, CR-11, BRANCH-DECLARATION-COLLECT-PRE-SETTINGS
+/// Covers: CR-05@v2, CR-11, BRANCH-DECLARATION-COLLECT-PRE-SETTINGS@v2
 /// Contract: kmac256_declaration collects the canonical KdfMemberDeclaration and Kmac256StaticDeclaration with admitted_settings == None for pre-settings declaration-graph inspection.
 /// Arrange: fieldless Kmac256DeclarationDeps, Kmac256 params, and payload overriding admitted_settings to None.
 /// Act: invoke kmac256_declaration for the pre-settings payload.
@@ -437,7 +437,7 @@ fn kmac256_declaration_collects_pre_settings_declaration() {
     assert!(!unwrapped.static_declaration.has_admitted_settings());
 } // kmac256_declaration_collects_pre_settings_declaration
 
-/// Covers: CR-05, CR-11, BRANCH-DECLARATION-COLLECT-WITH-ADMITTED-SETTINGS
+/// Covers: CR-05@v2, CR-11, BRANCH-DECLARATION-COLLECT-WITH-ADMITTED-SETTINGS@v2
 /// Contract: kmac256_declaration binds Some(settings) onto Kmac256StaticDeclaration alongside the canonical KdfMemberDeclaration, and mock_kmac256_declaration satisfies Kmac256DeclarationFn.
 /// Arrange: fieldless Kmac256DeclarationDeps, Kmac256 params, admitted Kmac256Settings payload, and Kmac256DeclarationFn function pointers for production and mock_kmac256_declaration.
 /// Act: invoke kmac256_declaration and mock_kmac256_declaration through Kmac256DeclarationFn.

@@ -91,7 +91,7 @@ pub type Kmac256StaticDeclarationTryNewReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, CR-11, BRANCH-STATIC-DECLARATION-TRY-NEW-MEMBER-MISMATCH, BRANCH-STATIC-DECLARATION-TRY-NEW-SUITE-MISMATCH, BRANCH-STATIC-DECLARATION-TRY-NEW-WRAP-SUITE-MISMATCH, BRANCH-STATIC-DECLARATION-ADMITTED-NO-SETTINGS, BRANCH-STATIC-DECLARATION-ADMITTED-WITH-SETTINGS, BRANCH-STATIC-DECLARATION-OPTION-H1-CAPABILITY-SETS
+/// // Covers: CR-05@v2, CR-11, BRANCH-STATIC-DECLARATION-TRY-NEW-MEMBER-MISMATCH, BRANCH-STATIC-DECLARATION-TRY-NEW-SUITE-MISMATCH, BRANCH-STATIC-DECLARATION-TRY-NEW-WRAP-SUITE-MISMATCH, BRANCH-STATIC-DECLARATION-ADMITTED-NO-SETTINGS, BRANCH-STATIC-DECLARATION-ADMITTED-WITH-SETTINGS, BRANCH-STATIC-DECLARATION-OPTION-H1-CAPABILITY-SETS
 /// // Contract: Kmac256StaticDeclaration refuses mismatched member, suite_kdf, and sidecar_wrap_suite identifiers, admits pre-settings and settings-bound declarations, and projects Option H1 capability sets excluding DecryptedCredential outputs and Public single-use payloads.
 /// // Arrange: pre-settings and settings-bound Kmac256StaticDeclaration inputs alongside mismatched Blake3Keyed member, suite_kdf, and sidecar_wrap_suite constructor inputs.
 /// // Act: call Kmac256StaticDeclaration::try_new across all five inputs and inspect scalar and Option H1 capability-set projections.
@@ -235,7 +235,7 @@ pub type Kmac256ValidateInvocationFormsReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, CR-11, BRANCH-VALIDATE-INVOCATION-COUNTER-LAYOUT-MISMATCH, BRANCH-VALIDATE-INVOCATION-ADMITTED
+/// // Covers: CR-05@v2, CR-11, BRANCH-VALIDATE-INVOCATION-COUNTER-LAYOUT-MISMATCH, BRANCH-VALIDATE-INVOCATION-ADMITTED
 /// // Contract: Kmac256ValidatedInvocationForms admits aligned piece-group derivation forms with PieceGroupCounterLayoutAndIdentity provenance and refuses mismatched context vs output CounterLayout values.
 /// // Arrange: PublisherPieceGroupKey plan parameters targeting SixtyFourIvSixtyFour output paired with one matching SixtyFourIvSixtyFour context and one mismatched NinetySixIvThirtyTwo context.
 /// // Act: validate both invocation-form bundles via Kmac256ValidatedInvocationForms::try_new.
@@ -370,7 +370,7 @@ pub type Kmac256DeclarationFn = fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, CR-11, BRANCH-DECLARATION-ERROR-DISPLAY-SECRET-FREE, BRANCH-DECLARATION-ERROR-SOURCE-DELEGATE, BRANCH-DECLARATION-ERROR-SOURCE-NONE, BRANCH-DECLARATION-CLOSED-SET-ORDER
+/// // Covers: CR-05@v2, CR-11, BRANCH-DECLARATION-ERROR-DISPLAY-SECRET-FREE, BRANCH-DECLARATION-ERROR-SOURCE-DELEGATE, BRANCH-DECLARATION-ERROR-SOURCE-NONE, BRANCH-DECLARATION-CLOSED-SET-ORDER
 /// // Contract: Kmac256DeclarationError renders canonical snake-case identifier spellings via Display, delegates Error::source solely on PortDeclaration, and owned declaration records order None before Some(settings).
 /// // Arrange: a direct MemberMismatch error, a PortDeclaration error wrapping EmptyCustomDomainLabel, and pre-settings vs settings-bound Kmac256StaticDeclaration values.
 /// // Act: format both errors via Display, query Error::source, and compare static declaration records under Ord.

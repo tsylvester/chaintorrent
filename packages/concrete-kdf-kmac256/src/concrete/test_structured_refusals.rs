@@ -60,7 +60,7 @@ fn sample_from_strategy<T: std::fmt::Debug>(
         .current()
 }
 
-/// Covers: CR-05, CR-11, BRANCH-DERIVE-STRUCTURED-CONTEXT-RECEIPT-DECODE-REFUSAL
+/// Covers: CR-05@v2, CR-11, BRANCH-DERIVE-STRUCTURED-CONTEXT-RECEIPT-DECODE-REFUSAL@v2
 /// Contract: Kmac256Kdf::derive refuses malformed DeploymentId, GroupIndexProduct, ParameterSetDigest, and CapsuleProduct inside structured contexts with whole KdfError equality, Kmac256Error::InputDecode on DerivationContext, preserved inner typed product errors, and constant-time by-move single-use recovery.
 /// Arrange: real Kmac256Kdf alongside malformed DeploymentId, GroupIndexProduct, ParameterSetDigest, and CapsuleProduct structured-context invocations carrying single-use primary keys.
 /// Act: invoke IKdfPort::derive across all four malformed structured-context cases, downcast Kmac256Error and each inner error type, and extract unconsumed inputs via into_unconsumed_inputs.

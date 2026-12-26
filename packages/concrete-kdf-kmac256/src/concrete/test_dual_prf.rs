@@ -41,7 +41,7 @@ use protocol_products::deployment_identity::{
 
 use super::{Kmac256KdfConstructorParamsOverrides, build_kmac256_kdf};
 
-/// Covers: CR-05, CR-11, E93, BRANCH-DERIVE-DUAL-PRF-COMBINE-SUCCESS
+/// Covers: CR-05@v2, CR-11, E93, BRANCH-DERIVE-DUAL-PRF-COMBINE-SUCCESS@v2
 /// Contract: Kmac256Kdf executes DualPrfCombine for AlternativeDDualKem, Q17gHybridKem, and CustomDualPrfLabel, inheriting bound ParameterSetDigest on AlternativeDDualEntitlement outputs, committing single-use inputs under OutputEmission, and separating swapped (PrimaryKey, SecondaryKey) halves and distinct customizations.
 /// Arrange: real Kmac256Kdf in KdfCallDeps, AlternativeDDualKem single-use halves over DualKemCapsuleTranscript, Q17gHybridKem (32B ML-KEM-1024, 48B P-384) over PairwiseSessionTranscript, and CustomDualPrfLabel with forward vs swapped halves and distinct customizations.
 /// Act: invoke call_kdf across AlternativeDDualKem, Q17gHybridKem, and CustomDualPrfLabel (forward, swapped, and alternate customization).

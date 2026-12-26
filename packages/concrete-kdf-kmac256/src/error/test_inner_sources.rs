@@ -15,7 +15,7 @@ use kdf_port::error::{
 
 use super::{Kmac256Error, Kmac256IdentifierAdmissionError};
 
-/// Covers: CR-05, BRANCH-KMAC256-ERROR-INNER-SOURCE-DOWNCAST-HIT
+/// Covers: CR-05@v2, BRANCH-KMAC256-ERROR-INNER-SOURCE-DOWNCAST-HIT
 /// Contract: opaque_inner_source(&self) returns Some(source_ref) and downcast_inner_source::<E>() returns Some(&E) across InputDecode, TranscriptFraming, and OutputEncode when E matches the boxed dynamic error type.
 /// Arrange: three distinct SyntheticKdfMemberError payloads (detail_code 201, 202, 203) wrapped inside InputDecode, TranscriptFraming, and OutputEncode.
 /// Act: query opaque_inner_source() and downcast_inner_source::<SyntheticKdfMemberError>() on all three opaque variants.
@@ -67,7 +67,7 @@ fn kmac256_error_recovers_matching_opaque_inner_sources_by_reference_across_deco
     assert_eq!(encode_downcast, Some(&inner_encode));
 } // kmac256_error_recovers_matching_opaque_inner_sources_by_reference_across_decode_framing_and_encode_variants
 
-/// Covers: CR-05, BRANCH-KMAC256-ERROR-INNER-SOURCE-DOWNCAST-MISS-OR-ABSENT
+/// Covers: CR-05@v2, BRANCH-KMAC256-ERROR-INNER-SOURCE-DOWNCAST-MISS-OR-ABSENT
 /// Contract: downcast_inner_source::<E>() returns None when E differs from the dynamic error type inside InputDecode, TranscriptFraming, or OutputEncode without altering the boxed source, and both opaque_inner_source and downcast_inner_source::<E>() return None across all fourteen non-opaque Kmac256Error variants.
 /// Arrange: InputDecode, TranscriptFraming, and OutputEncode wrapping SyntheticKdfMemberError alongside all fourteen non-opaque Kmac256Error variants (including Declaration).
 /// Act: attempt mismatched downcast_inner_source::<Kmac256IdentifierAdmissionError>() on the three opaque variants (followed by a matching SyntheticKdfMemberError downcast check) and query opaque_inner_source() and downcast_inner_source::<KdfDeclarationError>() on all fourteen non-opaque variants.

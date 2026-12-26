@@ -17,7 +17,7 @@ use kdf_port::declaration::KdfIdentifier;
 
 use super::{Kmac256KdfConstructorParamsOverrides, build_kmac256_kdf};
 
-/// Covers: CR-05, CR-11, E93, BRANCH-DERIVE-SINGLE-KEY-DOMAIN-SEPARATED-SUCCESS, BRANCH-DERIVE-DUAL-PRF-COMBINE-SUCCESS
+/// Covers: CR-05@v2, CR-11, E93, BRANCH-DERIVE-SINGLE-KEY-DOMAIN-SEPARATED-SUCCESS@v2, BRANCH-DERIVE-DUAL-PRF-COMBINE-SUCCESS@v2
 /// Contract: real Kmac256Kdf wired into KdfCallDeps passes run_kdf_producer_contract across all accepted Option H1 domain profiles, receipt conformance, custody/single-use commit discipline, provenance inheritance, repeatability, and domain separation.
 /// Arrange: real Kmac256Kdf registered under KdfIdentifier::Kmac256 in KdfCallDeps paired with its canonical KdfMemberDeclaration and deterministic ChaCha seed.
 /// Act: invoke run_kdf_producer_contract over KdfProducerContractDeps, KdfProducerContractParams, and empty persisted regressions.
@@ -53,7 +53,7 @@ fn producer_contract_runner_passes_for_kmac256_kdf() {
     assert!(summary.samples_verified >= expected_profiles);
 } // producer_contract_runner_passes_for_kmac256_kdf
 
-/// Covers: CR-05, CR-11, E93, BRANCH-DERIVE-RESUME-BY-KEY-REFUSED, BRANCH-DERIVE-PRE-DECODE-ACCEPTANCE-REFUSAL, BRANCH-DERIVE-KEY-INPUT-RECEIPT-DECODE-REFUSAL, BRANCH-DERIVE-CONTEXT-EMPTY-OR-EXCEEDS-CEILING-REFUSAL, BRANCH-DERIVE-STRUCTURED-CONTEXT-RECEIPT-DECODE-REFUSAL
+/// Covers: CR-05@v2, CR-11, E93, BRANCH-DERIVE-RESUME-BY-KEY-REFUSED@v2, BRANCH-DERIVE-PRE-DECODE-ACCEPTANCE-REFUSAL@v2, BRANCH-DERIVE-KEY-INPUT-RECEIPT-DECODE-REFUSAL@v2, BRANCH-DERIVE-CONTEXT-EMPTY-OR-EXCEEDS-CEILING-REFUSAL@v2, BRANCH-DERIVE-STRUCTURED-CONTEXT-RECEIPT-DECODE-REFUSAL@v2
 /// Contract: real Kmac256Kdf wired into KdfCallDeps passes run_kdf_consumer_contract across accepted tuples, unaccepted descriptor/envelope variants, exact-bound acceptances and outside-bound refusals, and malformed-encoding ValueRefusal with constant-time single-use recovery.
 /// Arrange: real Kmac256Kdf registered under KdfIdentifier::Kmac256 in KdfCallDeps paired with its canonical KdfMemberDeclaration and deterministic ChaCha seed.
 /// Act: invoke run_kdf_consumer_contract over KdfConsumerContractDeps, KdfConsumerContractParams, and empty persisted regressions.

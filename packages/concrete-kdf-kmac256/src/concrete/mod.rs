@@ -106,16 +106,15 @@ use kdf_port::declaration::{KdfIdentifier, KdfMemberDeclaration};
 use kdf_port::error::{
     KdfError, KdfPreEffectDisposition, KdfPreEffectMemberErrorParams,
     KdfPreEffectProtocolRefusalKind, KdfPreEffectProtocolRefusalParams,
-    KdfReceiptFormRefusalErrorParams, KdfRefusalKind, KdfUnconsumedInputs,
+    KdfReceiptFormRefusalErrorParams, KdfUnconsumedInputs,
 };
 use kdf_port::port::{
     IKdfPort, KdfInput, KdfInvocationEnvelope, KdfPayload, KdfPortParams, KdfPortReturn,
 };
 
 use crate::declaration::{
-    Kmac256DeclarationDeps, Kmac256DeclarationError, Kmac256DeclarationParams,
-    Kmac256DeclarationPayload, Kmac256DeclarationSuccessReturn, Kmac256StaticDeclaration,
-    kmac256_declaration,
+    Kmac256DeclarationDeps, Kmac256DeclarationParams, Kmac256DeclarationPayload,
+    Kmac256DeclarationSuccessReturn, Kmac256StaticDeclaration, kmac256_declaration,
 };
 use crate::error::Kmac256Error;
 use crate::settings::Kmac256Settings;
@@ -131,31 +130,6 @@ use self::interface::EncodeTargetOutputParams;
 use self::output_encode::{commit_single_use_inputs, encode_target_output};
 use self::refusal_map::map_composition_refusal;
 use self::sponge::{decode_key_input, decode_optional_secondary_key, evaluate_kmac256};
-
-const LOWER_HEX_CHARS: [char; 16] = [
-    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f',
-];
-
-fn encode_lower_hex(bytes: &[u8]) -> String {
-    let mut encoded = String::with_capacity(bytes.len().saturating_mul(2_usize));
-    for &byte in bytes {
-        let high_nibble = byte.checked_shr(4_u32).unwrap_or(0_u8);
-        let low_nibble = byte & 0x0F_u8;
-        encoded.push(
-            LOWER_HEX_CHARS
-                .get(usize::from(high_nibble))
-                .copied()
-                .unwrap_or('0'),
-        );
-        encoded.push(
-            LOWER_HEX_CHARS
-                .get(usize::from(low_nibble))
-                .copied()
-                .unwrap_or('0'),
-        );
-    }
-    encoded
-}
 
 fn build_member_source_kdf_error(
     params: &KdfPortParams,
@@ -175,23 +149,6 @@ fn build_member_source_kdf_error(
     })
 }
 
-fn emit_derive_failure_event(duration_nanos: u128, error: &KdfError) {
-    let refusal_detail_text = error.refusal_detail().map(ToString::to_string);
-    let member_refusal_kind =
-        Kmac256Error::downcast_from_kdf_error(error).map(|member_err| member_err.kind().name());
-    tracing::warn!(
-        duration_nanos,
-        member_id = KdfIdentifier::Kmac256.name(),
-        disposition = error.disposition().name(),
-        cause_kind = error.cause_kind().name(),
-        refusal_kind = error.refusal_kind().map(KdfRefusalKind::name),
-        member_refusal_kind,
-        refusal_detail = refusal_detail_text.as_deref(),
-        unconsumed_single_use_count = error.unconsumed_inputs().count(),
-        "concrete_kdf_kmac256.derive refused"
-    );
-}
-
 impl Kmac256Kdf {
     /// Constructs a post-fold [`Kmac256Kdf`] adapter bound to [`KdfIdentifier::Kmac256`] and pre-admitted [`Kmac256Settings`] (`CR-05`, `CR-11`).
     pub fn try_new(params: Kmac256KdfConstructorParams) -> Kmac256KdfTryNewReturn {
@@ -207,26 +164,7 @@ impl Kmac256Kdf {
                 admitted_settings: Some(params.settings),
             },
         )
-        .map_err(|decl_err| {
-            if let Kmac256DeclarationError::MemberMismatch {
-                expected_member,
-                actual_member,
-            } = &decl_err
-            {
-                tracing::warn!(
-                    expected_member = expected_member.name(),
-                    actual_member = actual_member.name(),
-                    "concrete_kdf_kmac256.try_new refused member mismatch"
-                );
-            }
-            Kmac256Error::from(decl_err)
-        })?;
-
-        tracing::info!(
-            member_id = KdfIdentifier::Kmac256.name(),
-            declared_setting_count = params.settings.declared_setting_count(),
-            "concrete_kdf_kmac256.try_new admitted"
-        );
+        .map_err(Kmac256Error::from)?;
 
         Ok(Self {
             settings: params.settings,
@@ -419,26 +357,8 @@ impl Debug for Kmac256Kdf {
 impl IKdfPort for Kmac256Kdf {
     fn derive(&self, params: KdfPortParams, payload: KdfPayload) -> KdfPortReturn {
         let stage_key = *payload.stage_key();
-        let run_key = encode_lower_hex(stage_key.correlation_id());
-        let stage_id = encode_lower_hex(stage_key.stage_identity_digest());
-        let scope_kind = stage_key.scope_kind().name();
-        let invocation_kind = payload.invocation_kind().name();
 
-        let span = tracing::info_span!(
-            "concrete_kdf_kmac256.derive",
-            run_key = %run_key,
-            stage_id = %stage_id,
-            scope_kind = scope_kind,
-            member_id = KdfIdentifier::Kmac256.name(),
-            operation_mode = params.operation_mode().name(),
-            domain_profile = params.domain_profile().name(),
-            invocation_kind = invocation_kind
-        );
-        let _entered = span.enter();
-        #[cfg(not(target_arch = "wasm32"))]
-        let started_at = std::time::Instant::now();
-
-        let outcome = match payload.envelope {
+        match payload.envelope {
             KdfInvocationEnvelope::ResumeByKey => Err(KdfError::pre_effect_protocol_refusal(
                 KdfPreEffectProtocolRefusalParams {
                     disposition: KdfPreEffectDisposition::ValueRefusal,
@@ -451,29 +371,6 @@ impl IKdfPort for Kmac256Kdf {
             )),
             KdfInvocationEnvelope::Fresh(boxed_input) => {
                 self.execute_fresh(&params, stage_key, *boxed_input)
-            }
-        };
-
-        #[cfg(not(target_arch = "wasm32"))]
-        let duration_nanos: u128 = started_at.elapsed().as_nanos();
-        #[cfg(target_arch = "wasm32")]
-        let duration_nanos: u128 = 0_u128;
-
-        match outcome {
-            Ok(output) => {
-                tracing::info!(
-                    duration_nanos,
-                    member_id = KdfIdentifier::Kmac256.name(),
-                    output_kind = output.kind().name(),
-                    output_form = %output,
-                    output_bytes = output.declared_output_byte_length(),
-                    "concrete_kdf_kmac256.derive succeeded"
-                );
-                Ok(output)
-            }
-            Err(error) => {
-                emit_derive_failure_event(duration_nanos, &error);
-                Err(error)
             }
         }
     }

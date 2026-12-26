@@ -20,7 +20,7 @@ use kdf_port::error::{
 
 use super::{Kmac256Error, Kmac256RefusalKind};
 
-/// Covers: CR-05, BRANCH-KMAC256-ERROR-KIND-MEMBER-AND-DISPOSITION
+/// Covers: CR-05@v2, BRANCH-KMAC256-ERROR-KIND-MEMBER-AND-DISPOSITION
 /// Contract: every one of the seventeen Kmac256Error variants maps bijectively via kind(&self) to its matching Kmac256RefusalKind variant and fixes member(&self) to KdfIdentifier::Kmac256, pre_effect_disposition(&self) to KdfPreEffectDisposition::ValueRefusal, and disposition(&self) to KdfDisposition::ValueRefusal.
 /// Arrange: all seventeen Kmac256Error variants paired in declaration order with their independent expected Kmac256RefusalKind values.
 /// Act: evaluate kind(), member(), pre_effect_disposition(), and disposition() on every variant.
@@ -190,7 +190,7 @@ fn kmac256_error_maps_all_seventeen_variants_bijectively_to_kind_kmac256_member_
     }
 } // kmac256_error_maps_all_seventeen_variants_bijectively_to_kind_kmac256_member_and_value_refusal_disposition
 
-/// Covers: CR-05, BRANCH-KMAC256-ERROR-DOMAIN-PROFILE-AND-SLOT-PROJECTIONS
+/// Covers: CR-05@v2, BRANCH-KMAC256-ERROR-DOMAIN-PROFILE-AND-SLOT-PROJECTIONS
 /// Contract: domain_profile(&self), affected_slot(&self), and declaration_error(&self) project deterministic metadata across all sixteen non-declaration Kmac256Error variants and every Kmac256DeclarationError and KdfDeclarationError arm inside Kmac256Error::Declaration.
 /// Arrange: table of all sixteen non-declaration Kmac256Error variants and table of seventeen Declaration(Kmac256DeclarationError) variants covering all twelve direct declaration variants, all four profile-bearing KdfDeclarationError variants, and a non-profile KdfDeclarationError variant.
 /// Act: evaluate domain_profile(), affected_slot(), and declaration_error() on every arranged error.
