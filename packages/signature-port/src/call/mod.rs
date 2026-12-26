@@ -182,8 +182,6 @@ mod test_reference_fixtures;
 #[cfg(test)]
 mod test_reference_port;
 
-use tracing::Instrument;
-
 use crate::error::{
     SignatureDisposition, SignatureError, SignatureErrorClassification, SignatureErrorParams,
     SignaturePreEffectDisposition, SignatureRecoverableSignCause, SignatureVerifyCause,
@@ -232,166 +230,103 @@ pub use self::mock_contract::{
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock_producer_runner::run_signature_producer_contract;
 
-use self::projections::{
-    CallElapsedTimer, emit_call_error_event, encode_lower_hex, find_refused_sign_slot,
-    find_refused_verify_slot,
-};
+use self::projections::{find_refused_sign_slot, find_refused_verify_slot};
 
-/// Primary `signature-port` family call entrypoint dispatching `Sign` and `Verify` stages through `&dyn ISignaturePort` inside a structured `signature_call` `tracing` span (`CR-03`, `LC08`, `S40`, `X33`).
+/// Primary `signature-port` family call entrypoint dispatching `Sign` and `Verify` stages through `&dyn ISignaturePort` (`CR-03`, `LC08`, `S40`, `X33`).
 pub fn call_signature<'a>(
     deps: &'a SignatureCallDeps,
     params: SignatureCallParams,
     payload: SignatureCallPayload,
 ) -> SignatureCallFuture<'a> {
-    let run_key_hex = encode_lower_hex(payload.idempotency_key.correlation_id());
-    let stage_id_hex = encode_lower_hex(payload.idempotency_key.stage_identity_digest());
-    let execution_scope = payload.idempotency_key.execution_scope_kind().name();
-    let member_identifier = params.identifier.name();
-    let operation = payload.input.operation().name();
-    let span = tracing::info_span!(
-        "signature_call",
-        run_key = run_key_hex.as_str(),
-        stage_id = stage_id_hex.as_str(),
-        execution_scope = execution_scope,
-        member_identifier = member_identifier,
-        operation = operation,
-    );
-    Box::pin(
-        async move {
-            let timer = CallElapsedTimer::start();
-            let stage_key = payload.idempotency_key.into_stage_idempotency_key();
+    Box::pin(async move {
+        let stage_key = payload.idempotency_key.into_stage_idempotency_key();
 
-            let Some(member) = deps.members.get(&params.identifier) else {
-                let err = match payload.input {
-                    SignatureCallInput::Sign(sign_input) => {
-                        SignatureError::new(SignatureErrorParams {
-                            member_identifier: params.identifier,
-                            stage_idempotency_key: Some(stage_key),
-                            classification: SignatureErrorClassification::SignPreEffect {
-                                disposition: SignaturePreEffectDisposition::PreEffectFailure,
-                                cause: SignatureRecoverableSignCause::UnselectedIdentifier,
-                                unconsumed_signing_material: sign_input
-                                    .signing_material
-                                    .into_single_use(),
+        let Some(member) = deps.members.get(&params.identifier) else {
+            let err = match payload.input {
+                SignatureCallInput::Sign(sign_input) => SignatureError::new(SignatureErrorParams {
+                    member_identifier: params.identifier,
+                    stage_idempotency_key: Some(stage_key),
+                    classification: SignatureErrorClassification::SignPreEffect {
+                        disposition: SignaturePreEffectDisposition::PreEffectFailure,
+                        cause: SignatureRecoverableSignCause::UnselectedIdentifier,
+                        unconsumed_signing_material: sign_input.signing_material.into_single_use(),
+                    },
+                }),
+                SignatureCallInput::Verify(_) => SignatureError::new(SignatureErrorParams {
+                    member_identifier: params.identifier,
+                    stage_idempotency_key: Some(stage_key),
+                    classification: SignatureErrorClassification::Verify {
+                        disposition: SignatureDisposition::PreEffectFailure,
+                        cause: SignatureVerifyCause::UnselectedIdentifier,
+                    },
+                }),
+            };
+            return Err(err);
+        };
+
+        match payload.input {
+            SignatureCallInput::Sign(sign_input) => {
+                let sign_forms = SignatureCallInput::project_sign_forms(&sign_input);
+                if let Some(expected_slot) = find_refused_sign_slot(&params.plan_params, sign_forms)
+                {
+                    return Err(SignatureError::new(SignatureErrorParams {
+                        member_identifier: params.identifier,
+                        stage_idempotency_key: Some(stage_key),
+                        classification: SignatureErrorClassification::SignPreEffect {
+                            disposition: SignaturePreEffectDisposition::ValueRefusal,
+                            cause: SignatureRecoverableSignCause::ReceiptFormRefusal {
+                                expected_slot,
                             },
-                        })
-                    }
-                    SignatureCallInput::Verify(_) => SignatureError::new(SignatureErrorParams {
+                            unconsumed_signing_material: sign_input
+                                .signing_material
+                                .into_single_use(),
+                        },
+                    }));
+                }
+
+                let digital_signature = member
+                    .sign(
+                        SignatureSignParams {
+                            plan_params: params.plan_params,
+                        },
+                        SignatureSignPayload {
+                            idempotency_key: stage_key,
+                            input: sign_input,
+                        },
+                    )
+                    .await?;
+                Ok(SignatureCallOutput::DigitalSignature(digital_signature))
+            }
+            SignatureCallInput::Verify(verify_input) => {
+                let verify_forms = SignatureCallInput::project_verify_forms(&verify_input);
+                if let Some(expected_slot) =
+                    find_refused_verify_slot(&params.plan_params, verify_forms)
+                {
+                    return Err(SignatureError::new(SignatureErrorParams {
                         member_identifier: params.identifier,
                         stage_idempotency_key: Some(stage_key),
                         classification: SignatureErrorClassification::Verify {
-                            disposition: SignatureDisposition::PreEffectFailure,
-                            cause: SignatureVerifyCause::UnselectedIdentifier,
+                            disposition: SignatureDisposition::ValueRefusal,
+                            cause: SignatureVerifyCause::ReceiptFormRefusal { expected_slot },
                         },
-                    }),
-                };
-                emit_call_error_event(&err, timer.elapsed_micros());
-                return Err(err);
-            };
-
-            match payload.input {
-                SignatureCallInput::Sign(sign_input) => {
-                    let sign_forms = SignatureCallInput::project_sign_forms(&sign_input);
-                    if let Some(expected_slot) =
-                        find_refused_sign_slot(&params.plan_params, sign_forms)
-                    {
-                        let err = SignatureError::new(SignatureErrorParams {
-                            member_identifier: params.identifier,
-                            stage_idempotency_key: Some(stage_key),
-                            classification: SignatureErrorClassification::SignPreEffect {
-                                disposition: SignaturePreEffectDisposition::ValueRefusal,
-                                cause: SignatureRecoverableSignCause::ReceiptFormRefusal {
-                                    expected_slot,
-                                },
-                                unconsumed_signing_material: sign_input
-                                    .signing_material
-                                    .into_single_use(),
-                            },
-                        });
-                        emit_call_error_event(&err, timer.elapsed_micros());
-                        return Err(err);
-                    }
-
-                    let sign_outcome = member
-                        .sign(
-                            SignatureSignParams {
-                                plan_params: params.plan_params,
-                            },
-                            SignatureSignPayload {
-                                idempotency_key: stage_key,
-                                input: sign_input,
-                            },
-                        )
-                        .await;
-                    match sign_outcome {
-                        Ok(digital_signature) => {
-                            let form = digital_signature.form_descriptor();
-                            tracing::info!(
-                                duration_micros = timer.elapsed_micros(),
-                                outcome = "ok",
-                                emitted_form = form.name(),
-                                scheme_id = form.scheme_id().name(),
-                                usage_isolation = form.usage_isolation().name(),
-                                "signature call succeeded"
-                            );
-                            Ok(SignatureCallOutput::DigitalSignature(digital_signature))
-                        }
-                        Err(err) => {
-                            emit_call_error_event(&err, timer.elapsed_micros());
-                            Err(err)
-                        }
-                    }
+                    }));
                 }
-                SignatureCallInput::Verify(verify_input) => {
-                    let verify_forms = SignatureCallInput::project_verify_forms(&verify_input);
-                    if let Some(expected_slot) =
-                        find_refused_verify_slot(&params.plan_params, verify_forms)
-                    {
-                        let err = SignatureError::new(SignatureErrorParams {
-                            member_identifier: params.identifier,
-                            stage_idempotency_key: Some(stage_key),
-                            classification: SignatureErrorClassification::Verify {
-                                disposition: SignatureDisposition::ValueRefusal,
-                                cause: SignatureVerifyCause::ReceiptFormRefusal { expected_slot },
-                            },
-                        });
-                        emit_call_error_event(&err, timer.elapsed_micros());
-                        return Err(err);
-                    }
 
-                    let verify_outcome = member
-                        .verify(
-                            SignatureVerifyParams {
-                                plan_params: params.plan_params,
-                            },
-                            SignatureVerifyPayload {
-                                idempotency_key: stage_key,
-                                input: verify_input,
-                            },
-                        )
-                        .await;
-                    match verify_outcome {
-                        Ok(verification_receipt) => {
-                            let form = verification_receipt.form_descriptor();
-                            tracing::info!(
-                                duration_micros = timer.elapsed_micros(),
-                                outcome = "ok",
-                                emitted_form = form.name(),
-                                scheme_id = form.scheme_id().name(),
-                                "signature call succeeded"
-                            );
-                            Ok(SignatureCallOutput::VerificationReceipt(
-                                verification_receipt,
-                            ))
-                        }
-                        Err(err) => {
-                            emit_call_error_event(&err, timer.elapsed_micros());
-                            Err(err)
-                        }
-                    }
-                }
+                let verification_receipt = member
+                    .verify(
+                        SignatureVerifyParams {
+                            plan_params: params.plan_params,
+                        },
+                        SignatureVerifyPayload {
+                            idempotency_key: stage_key,
+                            input: verify_input,
+                        },
+                    )
+                    .await?;
+                Ok(SignatureCallOutput::VerificationReceipt(
+                    verification_receipt,
+                ))
             }
         }
-        .instrument(span),
-    )
+    })
 }

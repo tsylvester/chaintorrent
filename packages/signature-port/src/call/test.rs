@@ -54,7 +54,7 @@ pub(super) fn poll_ready<T>(
     Err("test future did not resolve within 16 polls".into())
 }
 
-/// Covers: CR-03@v3, BRANCH-CALL-DEBUG-SECRET-FREE
+/// Covers: CR-03@v4, BRANCH-CALL-DEBUG-SECRET-FREE
 /// Contract: Debug formatting of SignatureCallDeps, SignatureCallInput, and SignatureCallPayload emits only sorted registered SignatureIdentifier keys and form descriptors with zero raw secret signing-key bytes.
 /// Arrange: SignatureCallDeps registering Secp256k1 and MlDsa87 out of order, plus Persistent and SingleUse SignatureCallPayload values carrying ASCII marker secret bytes.
 /// Act: format SignatureCallDeps, SignatureCallDepsOverrides, SignatureCallInput, and SignatureCallPayload via std::fmt::Debug.
@@ -140,7 +140,7 @@ fn debug_formatting_emits_sorted_member_keys_and_omits_secret_bytes() -> TestUni
     Ok(())
 } // debug_formatting_emits_sorted_member_keys_and_omits_secret_bytes
 
-/// Covers: CR-03@v3, BRANCH-CALL-INPUT-SIGN-PROJECTIONS-AND-RECOVERY
+/// Covers: CR-03@v4, BRANCH-CALL-INPUT-SIGN-PROJECTIONS-AND-RECOVERY
 /// Contract: SignatureCallInput::Sign projects SignatureOperationKind::Sign and persistent or single-use SignatureSignInputForms without consuming single-use custody, and into_unconsumed_signing_material recovers Some only for SingleUse.
 /// Arrange: one Persistent SignatureCallInput::Sign and two equal SingleUse SignatureCallInput::Sign values under MlDsa87IdentitySeed.
 /// Act: inspect operation() and input_forms() on both custody forms, then consume via into_unconsumed_signing_material().
@@ -196,7 +196,7 @@ fn sign_call_input_projects_forms_and_recovers_single_use_material() {
     assert_eq!(su_recovered, Some(expected_su));
 } // sign_call_input_projects_forms_and_recovers_single_use_material
 
-/// Covers: CR-03@v3, BRANCH-CALL-INPUT-VERIFY-PROJECTIONS
+/// Covers: CR-03@v4, BRANCH-CALL-INPUT-VERIFY-PROJECTIONS
 /// Contract: SignatureCallInput::Verify projects SignatureOperationKind::Verify and explicit VerifyingKeyFormDescriptor in SignatureVerifyInputForms (including Secp256k1 without public-key recovery), and returns None from into_unconsumed_signing_material.
 /// Arrange: SignatureCallInput::Verify constructed for Secp256k1 with explicit VerifyingKeyFormDescriptor::Secp256k1.
 /// Act: inspect operation() and input_forms(), then consume via into_unconsumed_signing_material().
@@ -236,7 +236,7 @@ fn verify_call_input_projects_explicit_verifying_key_forms_and_no_recovery() {
     assert_eq!(recovered, None);
 } // verify_call_input_projects_explicit_verifying_key_forms_and_no_recovery
 
-/// Covers: CR-03@v3, BRANCH-CALL-OUTPUT-PROJECTIONS
+/// Covers: CR-03@v4, BRANCH-CALL-OUTPUT-PROJECTIONS
 /// Contract: SignatureCallOutput projects operation(), emitted_form(), and scheme_id() across DigitalSignature and VerificationReceipt variants.
 /// Arrange: DigitalSignature(CompositeMlDsa87P384) and VerificationReceipt(EcdsaP256) SignatureCallOutput values.
 /// Act: evaluate operation(), emitted_form(), and scheme_id() on both variants.
@@ -287,7 +287,7 @@ fn call_output_projects_operation_emitted_form_and_scheme_id() {
     assert_eq!(ver_scheme, SignatureSchemeId::EcdsaP256);
 } // call_output_projects_operation_emitted_form_and_scheme_id
 
-/// Covers: CR-03@v3, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-03@v4, BRANCH-CLOSED-SET-ORDER
 /// Contract: SignatureContractCheckKind::ALL and ReferenceFaultMode variants ascend strictly under Ord and match BTreeSet iteration, and ordered struct bundles (SignatureCallParams, SignatureContractRunnerParams, SignatureProducerContractSuccessReturn, SignatureConsumerContractSuccessReturn) order deterministically by their fields in declared order.
 /// Arrange: SignatureContractCheckKind::ALL reversed into BTreeSet, one sample of each ReferenceFaultMode variant in declared order plus single-field parameter pairs, and pairs of each ordered struct bundle differing in one field.
 /// Act: compare adjacent variants and struct pairs via Ord and collect into BTreeSet.

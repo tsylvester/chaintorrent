@@ -1,4 +1,4 @@
-//! Secret-free `Debug` formatting on [`SignatureCallDeps`], form projections and single-use recovery on [`SignatureCallInput`] and [`SignatureCallOutput`], pre-dispatch slot-form checks, and structured `tracing` outcome telemetry (`CR-03`, `LC08`, `S40`, `X33`).
+//! Secret-free `Debug` formatting on [`SignatureCallDeps`], form projections and single-use recovery on [`SignatureCallInput`] and [`SignatureCallOutput`], and pre-dispatch slot-form checks (`CR-03`, `LC08`, `S40`, `X33`).
 
 use std::fmt::{Debug, Formatter};
 
@@ -11,14 +11,10 @@ use crate::acceptance::{
 };
 use crate::declaration::{
     SignatureOperationKind, SignatureSignInputSlot, SignatureStagePlanParams,
-    SignatureVerifyInputSlot, SigningKeyFormDescriptor, SigningMaterialSlot,
-    SingleUseSigningMaterial,
+    SignatureVerifyInputSlot, SigningMaterialSlot, SingleUseSigningMaterial,
 };
-use crate::error::{SignatureError, SignatureRefusalDetail};
 
 use super::interface::{SignatureCallDeps, SignatureCallInput, SignatureCallOutput};
-
-const HEX_LOWER_ALPHABET: [u8; 16] = *b"0123456789abcdef";
 
 impl Debug for SignatureCallDeps {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
@@ -120,46 +116,6 @@ impl SignatureCallOutput {
     }
 }
 
-pub(super) fn encode_lower_hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len().saturating_mul(2));
-    for &byte in bytes {
-        let hi = usize::from(byte.wrapping_shr(4));
-        let lo = usize::from(byte & 0x0F_u8);
-        if let Some(&hi_ch) = HEX_LOWER_ALPHABET.get(hi) {
-            out.push(char::from(hi_ch));
-        }
-        if let Some(&lo_ch) = HEX_LOWER_ALPHABET.get(lo) {
-            out.push(char::from(lo_ch));
-        }
-    }
-    out
-}
-
-pub(super) struct CallElapsedTimer {
-    #[cfg(not(target_arch = "wasm32"))]
-    started_at: std::time::Instant,
-}
-
-impl CallElapsedTimer {
-    pub(super) fn start() -> Self {
-        Self {
-            #[cfg(not(target_arch = "wasm32"))]
-            started_at: std::time::Instant::now(),
-        }
-    }
-
-    pub(super) fn elapsed_micros(&self) -> u128 {
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            self.started_at.elapsed().as_micros()
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            0_u128
-        }
-    }
-}
-
 pub(super) fn find_refused_sign_slot(
     plan_params: &SignatureStagePlanParams,
     sign_forms: SignatureSignInputForms,
@@ -221,61 +177,4 @@ pub(super) fn find_refused_verify_slot(
         return Some(SignatureVerifyInputSlot::MessageTranscript);
     }
     None
-}
-
-pub(super) fn emit_call_error_event(err: &SignatureError, duration_micros: u128) {
-    let disposition = err.disposition().name();
-    let cause_kind = err.cause_kind().name();
-    let safe_recovery_action = err.safe_recovery_action().name();
-    let unconsumed_signing_key_form = err
-        .unconsumed_signing_key_form()
-        .map_or("none", SigningKeyFormDescriptor::name);
-
-    let (
-        refusal_kind,
-        expected_slot,
-        unselected_identifier,
-        observed_fact_kind,
-        outcome_record_version,
-    ) = match err.refusal_detail() {
-        None => ("none", "none", "none", "none", "none"),
-        Some(detail) => {
-            let rk = detail.kind().name();
-            match detail {
-                SignatureRefusalDetail::ReceiptFormRefusal { expected_slot } => {
-                    (rk, expected_slot.name(), "none", "none", "none")
-                }
-                SignatureRefusalDetail::UnselectedIdentifier { identifier } => {
-                    (rk, "none", identifier.name(), "none", "none")
-                }
-                SignatureRefusalDetail::ReplayedFailure { outcome } => (
-                    rk,
-                    "none",
-                    "none",
-                    outcome.observation().fact_kind().name(),
-                    outcome.record_version().name(),
-                ),
-                SignatureRefusalDetail::LiveLeaseConflict
-                | SignatureRefusalDetail::KeyPayloadMismatch
-                | SignatureRefusalDetail::AlreadyClaimedSingleUseOutput => {
-                    (rk, "none", "none", "none", "none")
-                }
-            }
-        }
-    };
-
-    tracing::warn!(
-        duration_micros = duration_micros,
-        outcome = "err",
-        disposition = disposition,
-        cause_kind = cause_kind,
-        refusal_kind = refusal_kind,
-        expected_slot = expected_slot,
-        unselected_identifier = unselected_identifier,
-        observed_fact_kind = observed_fact_kind,
-        outcome_record_version = outcome_record_version,
-        safe_recovery_action = safe_recovery_action,
-        unconsumed_signing_key_form = unconsumed_signing_key_form,
-        "signature call failed"
-    );
 }

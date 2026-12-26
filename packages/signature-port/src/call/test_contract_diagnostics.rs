@@ -52,7 +52,7 @@ use super::{
     mock_run_signature_consumer_contract, mock_run_signature_producer_contract,
 };
 
-/// Covers: CR-03@v3, BRANCH-CONTRACT-IDENTIFIER-AND-VIOLATION-DIAGNOSTICS
+/// Covers: CR-03@v4, BRANCH-CONTRACT-IDENTIFIER-AND-VIOLATION-DIAGNOSTICS
 /// Contract: SignatureContractCheckKind::name maps all six variants to distinct lowercase snake-case spellings, check_kind() maps every producer, consumer, and sum regression variant to its owning phase, SignatureContractKeypairFixture Debug omits secret bytes, and SignatureContractViolation Debug/Display/Error::source obey secret-free formatting and exact 5-arm source delegation.
 /// Arrange: all six SignatureContractCheckKind variants, all two producer and nine consumer regression sample variants, a keypair fixture with ASCII secret marker bytes, and all ten SignatureContractViolation variants (including Some/None reason variants).
 /// Act: evaluate name(), check_kind(), Debug, Display, and std::error::Error::source() across every variant.
@@ -380,7 +380,7 @@ fn contract_identifiers_fixture_debug_and_violation_diagnostics_are_exact_and_se
     Ok(())
 } // contract_identifiers_fixture_debug_and_violation_diagnostics_are_exact_and_secret_free
 
-/// Covers: CR-03@v3
+/// Covers: CR-03@v4
 /// Contract: test-support builders and standalone function mocks (mock_call_signature, mock_run_signature_producer_contract, mock_run_signature_consumer_contract) satisfy CallSignatureFn, RunSignatureProducerContractFn, and RunSignatureConsumerContractFn and return valid built defaults.
 /// Arrange: default built deps, Sign and Verify call params/payloads, and producer and consumer contract runner params and payloads.
 /// Act: invoke mock_call_signature for Sign and Verify, mock_run_signature_producer_contract, and mock_run_signature_consumer_contract through their typed function-pointer aliases.

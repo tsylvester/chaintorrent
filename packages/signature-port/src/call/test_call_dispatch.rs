@@ -1,4 +1,4 @@
-//! Unit tests for [`super::call_signature`] unselected-identifier and pre-dispatch operation/slot-form refusals, single-use recovery, and `telemetry_capture::capture` `tracing` telemetry (`CR-03`, `LC08`, `S40`, `X33`).
+//! Unit tests for [`super::call_signature`] unselected-identifier and pre-dispatch operation/slot-form refusals and single-use recovery (`CR-03`, `LC08`, `S40`, `X33`).
 
 use boundary_wrappers::idempotency_primitives::{
     CORRELATION_ID_BYTE_LENGTH, ExecutionIdempotencyScopeKind,
@@ -8,8 +8,6 @@ use boundary_wrappers::idempotency_primitives::{
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
-use tracing::Level;
 
 use crate::declaration::{
     DigitalSignatureConstructorParamsOverrides, DigitalSignatureFormDescriptor,
@@ -40,14 +38,13 @@ use super::{
     build_signature_call_payload, call_signature,
 };
 
-/// Covers: CR-03@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
-/// Contract: call_signature refuses an unselected SignatureIdentifier with PreEffectFailure (UnselectedIdentifier) attributed to the widened StageIdempotencyKey, recovers unconsumed SingleUseSigningMaterial on Sign, and emits a secret-free tracing::warn! event inside the signature_call span.
+/// Covers: CR-03@v4, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
+/// Contract: call_signature refuses an unselected SignatureIdentifier with PreEffectFailure (UnselectedIdentifier) attributed to the widened StageIdempotencyKey and recovers unconsumed SingleUseSigningMaterial on Sign.
 /// Arrange: empty SignatureCallDeps, SingleUseSigningMaterial carrying ASCII secret marker bytes for Sign, Verify payload, and ExecutionStageIdempotencyKey under InnerFamilyCall.
-/// Act: arm telemetry_capture::capture::arm on the current thread, invoke call_signature for Sign and Verify, and finish the CaptureGuard.
-/// Assert: Sign and Verify errors equal the whole expected SignatureError values, Sign recovers intact SingleUseSigningMaterial, and captured signature_call spans and linked warn! events carry exact identifier spellings and zero secret bytes.
+/// Act: invoke call_signature for Sign and Verify.
+/// Assert: Sign and Verify errors equal the whole expected SignatureError values and Sign recovers intact SingleUseSigningMaterial.
 #[test]
-fn call_signature_refuses_unselected_identifier_preserving_single_use_and_telemetry()
--> TestUnitReturn {
+fn call_signature_refuses_unselected_identifier_preserving_single_use() -> TestUnitReturn {
     // Arrange
     let deps = build_signature_call_deps(SignatureCallDepsOverrides::default());
     let exec_key = build_execution_stage_idempotency_key(
@@ -113,17 +110,12 @@ fn call_signature_refuses_unselected_identifier_preserving_single_use_and_teleme
     });
 
     // Act
-    let guard = arm(ArmCaptureParams {
-        targets: vec!["signature_port::call".to_owned()],
-        max_records: 8,
-    });
     let sign_err = poll_ready(call_signature(&deps, sign_params, sign_payload))?
         .err()
         .ok_or("expected unselected Sign error")?;
     let verify_err = poll_ready(call_signature(&deps, verify_params, verify_payload))?
         .err()
         .ok_or("expected unselected Verify error")?;
-    let telemetry = guard.finish();
 
     // Assert
     let expected_sign_err = SignatureError::new(SignatureErrorParams {
@@ -149,82 +141,14 @@ fn call_signature_refuses_unselected_identifier_preserving_single_use_and_teleme
         sign_err.into_unconsumed_signing_material(),
         Some(su_expected_recovered)
     );
-
-    assert_eq!(telemetry.spans.len(), 2);
-    assert_eq!(telemetry.events.len(), 2);
-    let first_span = telemetry.spans.first().ok_or("missing first span")?;
-    assert_eq!(first_span.name, "signature_call");
-    assert_eq!(first_span.level, Level::INFO);
-    let expected_run_key = "ab".repeat(CORRELATION_ID_BYTE_LENGTH);
-    let expected_stage_id = "cd".repeat(STAGE_IDENTITY_DIGEST_BYTE_LENGTH);
-    assert_eq!(first_span.field("run_key"), Some(expected_run_key.as_str()));
-    assert_eq!(
-        first_span.field("stage_id"),
-        Some(expected_stage_id.as_str())
-    );
-    assert_eq!(
-        first_span.field("execution_scope"),
-        Some("inner_family_call")
-    );
-    assert_eq!(first_span.field("member_identifier"), Some("ml_dsa_87"));
-    assert_eq!(first_span.field("operation"), Some("sign"));
-    assert_eq!(first_span.enter_count, first_span.exit_count);
-    assert!(first_span.enter_count >= 1);
-
-    let second_span = telemetry.spans.get(1).ok_or("missing second span")?;
-    assert_eq!(second_span.name, "signature_call");
-    assert_eq!(second_span.level, Level::INFO);
-    assert_eq!(second_span.field("member_identifier"), Some("ed25519"));
-    assert_eq!(second_span.field("operation"), Some("verify"));
-    assert_eq!(second_span.enter_count, second_span.exit_count);
-    assert!(second_span.enter_count >= 1);
-
-    let first_event = telemetry.events.first().ok_or("missing first warn event")?;
-    assert_eq!(first_event.level, Level::WARN);
-    assert_eq!(first_event.parent_span_id, Some(first_span.id));
-    assert_eq!(first_event.field("outcome"), Some("err"));
-    assert_eq!(first_event.field("disposition"), Some("pre_effect_failure"));
-    assert_eq!(
-        first_event.field("refusal_kind"),
-        Some("unselected_identifier")
-    );
-    assert_eq!(
-        first_event.field("unselected_identifier"),
-        Some("ml_dsa_87")
-    );
-    assert_eq!(
-        first_event.field("unconsumed_signing_key_form"),
-        Some("ml_dsa_87_identity_seed")
-    );
-
-    let second_event = telemetry.events.get(1).ok_or("missing second warn event")?;
-    assert_eq!(second_event.level, Level::WARN);
-    assert_eq!(second_event.parent_span_id, Some(second_span.id));
-    assert_eq!(second_event.field("outcome"), Some("err"));
-    assert_eq!(
-        second_event.field("disposition"),
-        Some("pre_effect_failure")
-    );
-    assert_eq!(
-        second_event.field("refusal_kind"),
-        Some("unselected_identifier")
-    );
-    assert_eq!(second_event.field("unselected_identifier"), Some("ed25519"));
-    assert_eq!(
-        second_event.field("unconsumed_signing_key_form"),
-        Some("none")
-    );
-
-    let rendered_telemetry = format!("{telemetry:?}");
-    assert!(!rendered_telemetry.contains("UNSELECTED-SECRET-KEY-MARKER-999"));
     Ok(())
-} // call_signature_refuses_unselected_identifier_preserving_single_use_and_telemetry
+} // call_signature_refuses_unselected_identifier_preserving_single_use
 
-/// Covers: CR-03@v3, BRANCH-CALL-OPERATION-OR-SLOT-FORM-REFUSED@v2
-/// Contract: call_signature refuses operation mismatches and slot-form incompatibilities (including X33 zero Secp256k1 rotation authority, LC08 layer scoping, SecretMaterialKind mismatch, MessageTranscript disagreement, and DigitalSignature scheme/isolation mismatch) ahead of port delegation as ValueRefusal (ReceiptFormRefusal), preserving SingleUseSigningMaterial on Sign and emitting tracing::warn! with expected_slot.
+/// Covers: CR-03@v4, BRANCH-CALL-OPERATION-OR-SLOT-FORM-REFUSED@v3
+/// Contract: call_signature refuses operation mismatches and slot-form incompatibilities (including X33 zero Secp256k1 rotation authority, LC08 layer scoping, SecretMaterialKind mismatch, MessageTranscript disagreement, and DigitalSignature scheme/isolation mismatch) ahead of port delegation as ValueRefusal (ReceiptFormRefusal), preserving SingleUseSigningMaterial on Sign.
 /// Arrange: SignatureCallDeps registering all eight reference members, plus Sign and Verify cases violating each pre-dispatch rule.
-/// Act: arm telemetry_capture::capture::arm on the current thread, invoke call_signature across all pre-dispatch refusal cases, and finish the CaptureGuard.
-/// Assert: every case resolves to the exact expected whole SignatureError with ValueRefusal and ReceiptFormRefusal blaming the exact slot, every Sign SingleUse case recovers intact SingleUseSigningMaterial, and captured signature_call spans link to warn! events recording expected_slot.
+/// Act: invoke call_signature across all pre-dispatch refusal cases.
+/// Assert: every case resolves to the exact expected whole SignatureError with ValueRefusal and ReceiptFormRefusal blaming the exact slot, and every Sign SingleUse case recovers intact SingleUseSigningMaterial.
 #[test]
 fn call_signature_refuses_operation_and_slot_form_mismatches_before_port_delegation()
 -> TestUnitReturn {
@@ -345,10 +269,6 @@ fn call_signature_refuses_operation_and_slot_form_mismatches_before_port_delegat
     ];
 
     // Act
-    let guard = arm(ArmCaptureParams {
-        targets: vec!["signature_port::call".to_owned()],
-        max_records: 32,
-    });
     let mut sign_results = Vec::new();
     for (label, id, plan_params, sk_form, msg_form, blamed_slot) in sign_cases {
         let su_call = build_single_use_signing_material(SigningKeyConstructorParamsOverrides {
@@ -426,7 +346,6 @@ fn call_signature_refuses_operation_and_slot_form_mismatches_before_port_delegat
             .ok_or(label)?;
         verify_results.push((label, id, blamed_slot, err));
     }
-    let telemetry = guard.finish();
 
     // Assert
     for (label, id, blamed_slot, su_expected_err, su_expected_rec, err) in sign_results {
@@ -462,42 +381,5 @@ fn call_signature_refuses_operation_and_slot_form_mismatches_before_port_delegat
         });
         assert_eq!(err, expected_err, "case: {label}");
     }
-
-    assert_eq!(telemetry.spans.len(), 8);
-    assert_eq!(telemetry.events.len(), 8);
-    assert!(
-        telemetry
-            .spans
-            .iter()
-            .all(|span| span.name == "signature_call" && span.level == Level::INFO)
-    );
-    assert!(telemetry.events.iter().all(|ev| ev.level == Level::WARN));
-    for (span, event) in telemetry.spans.iter().zip(&telemetry.events) {
-        assert_eq!(event.parent_span_id, Some(span.id));
-    }
-    assert!(
-        telemetry
-            .events
-            .iter()
-            .any(|ev| ev.field("expected_slot") == Some("signing_key"))
-    );
-    assert!(
-        telemetry
-            .events
-            .iter()
-            .any(|ev| ev.field("expected_slot") == Some("verifying_key"))
-    );
-    assert!(
-        telemetry
-            .events
-            .iter()
-            .any(|ev| ev.field("expected_slot") == Some("digital_signature"))
-    );
-    assert!(
-        telemetry
-            .events
-            .iter()
-            .any(|ev| ev.field("expected_slot") == Some("message_transcript"))
-    );
     Ok(())
 } // call_signature_refuses_operation_and_slot_form_mismatches_before_port_delegation
