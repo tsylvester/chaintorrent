@@ -37,7 +37,7 @@ use super::mock::{
 };
 use super::test::{keyed_stage_idempotency_key, poll_ready};
 
-/// Covers: IW-02, IW-04, IW-05, CR-07, BRANCH-INVOKE-PROVISION-ROOT-AND-DEVICE-SECRETS, BRANCH-INVOKE-READ-CUSTODIED-MATERIAL-AND-MISSING-RECORD
+/// Covers: IW-02@v3, IW-04@v3, IW-05@v3, CR-07@v3, BRANCH-INVOKE-PROVISION-ROOT-AND-DEVICE-SECRETS@v3, BRANCH-INVOKE-READ-CUSTODIED-MATERIAL-AND-MISSING-RECORD@v3
 /// Contract: ProvisionRootAuthority and ProvisionDeviceAndEnvelopeSecrets derive deterministic public bindings, encrypt secrets at rest via KMAC256, decrypt custody-protected material cleanly on ReadCustodiedMaterial, and refuse absent records with MissingCustodiedRecord.
 /// Arrange: Healthy substitute, Root ProvisionRootAuthority with publisher seed, Root ProvisionDeviceAndEnvelopeSecrets, and Reader ReadCustodiedMaterial queries.
 /// Act: provision Root authority and device/envelope secrets, read back every non-entitlement record, and read an absent Reader signer record.
@@ -253,7 +253,7 @@ fn invoke_provisions_root_and_device_secrets_and_reads_encrypted_material() {
     );
 } // invoke_provisions_root_and_device_secrets_and_reads_encrypted_material
 
-/// Covers: IW-02, IW-04, CR-07, BRANCH-INVOKE-STORE-ERASED-RZ-ISSUANCE-DIGEST-MISMATCH, BRANCH-INVOKE-STORE-ERASED-RZ-ISSUANCE-COMMITTED
+/// Covers: IW-02@v3, IW-04@v3, CR-07@v3, BRANCH-INVOKE-STORE-ERASED-RZ-ISSUANCE-DIGEST-MISMATCH@v3, BRANCH-INVOKE-STORE-ERASED-RZ-ISSUANCE-COMMITTED@v3
 /// Contract: StoreErasedRzIssuanceSecret refuses digest mismatches with IssuanceParameterSetDigestMismatch and moved single-use inputs, and commits matching secrets under DurableStoreCustody with encrypted read-back.
 /// Arrange: Healthy substitute, one mismatched-digest StoreErasedRzIssuanceSecretRequest, and one valid matching request.
 /// Act: invoke the mismatched request, then invoke the valid request, then read back ErasedRzIssuanceSecret and inspect snapshot.
@@ -385,7 +385,7 @@ fn invoke_guards_issuance_digest_mismatch_and_commits_encrypted_issuance_secret(
     ));
 } // invoke_guards_issuance_digest_mismatch_and_commits_encrypted_issuance_secret
 
-/// Covers: IW-04, IW-05, CR-07, BRANCH-INVOKE-PERSIST-AND-READ-ENTITLEMENT-OR-MISSING-ENVELOPE
+/// Covers: IW-04@v3, IW-05@v3, CR-07@v3, BRANCH-INVOKE-PERSIST-AND-READ-ENTITLEMENT-OR-MISSING-ENVELOPE@v3
 /// Contract: PersistEntitlementEnvelope stores entitlement envelopes for read-back, and absent entitlement reads refuse with MissingCustodiedEntitlementEnvelope so callers recover from chain history.
 /// Arrange: Healthy substitute, one valid PersistEntitlementEnvelopeRequest, and one absent EntitlementId.
 /// Act: persist the envelope, read it back with expected_interval and expected_blob_header, and query the absent entitlement.

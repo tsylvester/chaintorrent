@@ -20,7 +20,6 @@ use idempotency_store_port::port::{
     IdempotencyStoreInput, IdempotencyStorePayload, ResumeStageByKeyRequest,
     SettleStageOutcomeRequest, StageOutcomeSettledResponse, StageResumeDecision,
 };
-use tracing::{Instrument, info, info_span};
 
 use crate::declaration::CustodyStagePlanParams;
 use crate::error::{CustodyDisposition, CustodyError, CustodyRefusalDetail};
@@ -30,8 +29,8 @@ use super::conformance::{
     build_public_settled_output_slots, verify_output_conformance_and_expectations,
 };
 use super::dispatch_validation::{
-    ValidatedPreDispatch, emit_error_outcome, emit_success_outcome, expect_stage_outcome_settled,
-    expect_stage_resumed_or_replay, validate_pre_dispatch,
+    ValidatedPreDispatch, expect_stage_outcome_settled, expect_stage_resumed_or_replay,
+    validate_pre_dispatch,
 };
 use super::interface::{
     CustodyDefinitiveRefusalError, CustodyReconcileDeps, CustodyReconcileError,
@@ -141,13 +140,7 @@ async fn execute_reconcile_custody(
         expected_custody_output_form,
         record_version,
         expected_output_slot_declarations,
-    } = match validate_pre_dispatch(deps, &params, &payload) {
-        Ok(validated) => validated,
-        Err(err) => {
-            emit_error_outcome(&err, 0_u64);
-            return Err(err);
-        }
-    };
+    } = validate_pre_dispatch(deps, &params, &payload)?;
 
     let actual_scope = payload.stage_key.scope_kind();
     let resume_slots = IdempotencyStoreOperationSlotForms::ResumeStageByKey {
@@ -172,28 +165,15 @@ async fn execute_reconcile_custody(
         },
     };
 
-    let resume_output = match call_idempotency_store(
+    let resume_output = call_idempotency_store(
         &deps.idempotency_store,
         params.store_params.clone(),
         resume_payload,
     )
     .await
-    {
-        Ok(out) => out,
-        Err(store_error) => {
-            let err = CustodyReconcileError::IdempotencyStore(Box::new(store_error));
-            emit_error_outcome(&err, 0_u64);
-            return Err(err);
-        }
-    };
+    .map_err(|store_error| CustodyReconcileError::IdempotencyStore(Box::new(store_error)))?;
 
-    let resumed_resp = match expect_stage_resumed_or_replay(resume_output) {
-        Ok(resp) => resp,
-        Err(err) => {
-            emit_error_outcome(&err, 0_u64);
-            return Err(err);
-        }
-    };
+    let resumed_resp = expect_stage_resumed_or_replay(resume_output)?;
 
     let resumed_stage = match resumed_resp.decision {
         StageResumeDecision::SettledReplay(settled_replay) => {
@@ -203,14 +183,11 @@ async fn execute_reconcile_custody(
                 .outcome_record_versions()
                 .contains(&retained_version)
             {
-                let err = CustodyReconcileError::UnsupportedOutcomeRecordVersion {
+                return Err(CustodyReconcileError::UnsupportedOutcomeRecordVersion {
                     record_version: retained_version,
                     identifier: params.custody_identifier,
-                };
-                emit_error_outcome(&err, 0_u64);
-                return Err(err);
+                });
             }
-            emit_success_outcome("already_settled_replay", 0_u64);
             return Ok(CustodyReconcileSuccessReturn::AlreadySettledReplay(
                 Box::new(CustodySettledReplayOutcome {
                     stage_key: payload.stage_key,
@@ -232,20 +209,6 @@ async fn execute_reconcile_custody(
     let recorded_deduplication = resumed_stage.recorded_deduplication;
     drop(resumed_stage.in_flight_custody_slots);
 
-    info!(
-        setting = "timing_policy.lease_duration_millis",
-        lease_duration_millis = params
-            .store_params
-            .plan_params
-            .timing_policy()
-            .lease_duration_millis(),
-        previous_lapsed_token = previous_lapsed_token.sequence(),
-        reclaimed_fencing_token = active_fencing_token.sequence(),
-        granted_at_unix_millis,
-        lease_expires_at_unix_millis,
-        "custody_reconcile_lapsed_lease_reclaimed"
-    );
-
     let dedup_mismatch = payload
         .expected_deduplication
         .as_ref()
@@ -256,11 +219,9 @@ async fn execute_reconcile_custody(
             if !signer_scheme.has_pq_rotation_and_migration_authority()
     );
     if dedup_mismatch || weak_rotation_scheme {
-        let err = CustodyReconcileError::DeduplicationIdentityMismatch {
+        return Err(CustodyReconcileError::DeduplicationIdentityMismatch {
             stage_key: Box::new(payload.stage_key),
-        };
-        emit_error_outcome(&err, granted_at_unix_millis.saturating_sub(started_at));
-        return Err(err);
+        });
     }
 
     let custody_outcome = member
@@ -287,9 +248,9 @@ async fn execute_reconcile_custody(
                 custody_error.refusal_detail(),
                 Some(CustodyRefusalDetail::LiveLeaseConflict { .. })
             ) {
-                let err = CustodyReconcileError::CustodyLiveLeaseConflict(custody_error);
-                emit_error_outcome(&err, granted_at_unix_millis.saturating_sub(started_at));
-                return Err(err);
+                return Err(CustodyReconcileError::CustodyLiveLeaseConflict(
+                    custody_error,
+                ));
             }
             let fact_kind = match custody_error.disposition() {
                 CustodyDisposition::ValueRefusal | CustodyDisposition::PreEffectFailure => {
@@ -299,7 +260,7 @@ async fn execute_reconcile_custody(
                     ObservedSettlementFactKind::RevertedOnServiceState
                 }
                 CustodyDisposition::AmbiguousInFlightFailure => {
-                    let err = CustodyReconcileError::UnresolvableInFlight(Box::new(
+                    return Err(CustodyReconcileError::UnresolvableInFlight(Box::new(
                         CustodyUnresolvableReconcileError {
                             stage_key: payload.stage_key,
                             reclaimed_fencing_token: active_fencing_token,
@@ -307,12 +268,10 @@ async fn execute_reconcile_custody(
                             lease_expires_at_unix_millis,
                             cause: CustodyUnresolvableCause::PortAmbiguous(custody_error),
                         },
-                    ));
-                    emit_error_outcome(&err, granted_at_unix_millis.saturating_sub(started_at));
-                    return Err(err);
+                    )));
                 }
             };
-            match settle_observed_custody_failure(
+            let (settled, custody_err) = settle_observed_custody_failure(
                 ObservedFailureSettlementParams {
                     store_deps: &deps.idempotency_store,
                     store_params: params.store_params,
@@ -329,49 +288,38 @@ async fn execute_reconcile_custody(
                 },
                 custody_error,
             )
-            .await
-            {
-                Ok((settled, custody_err)) => {
-                    let duration = settled.settled_at_unix_millis.saturating_sub(started_at);
-                    let err = match fact_kind {
-                        ObservedSettlementFactKind::NoEffectObserved => {
-                            CustodyReconcileError::DefinitiveNoEffectSettled(Box::new(
-                                CustodyDefinitiveRefusalError {
-                                    stage_key: payload.stage_key,
-                                    settled_fencing_token: settled.settled_fencing_token,
-                                    previous_lapsed_token,
-                                    settled_at_unix_millis: settled.settled_at_unix_millis,
-                                    retention_expires_at_unix_millis: settled
-                                        .retention_expires_at_unix_millis,
-                                    released_single_use_inputs: settled.released_unconsumed_inputs,
-                                    custody_error: custody_err,
-                                },
-                            ))
-                        }
-                        ObservedSettlementFactKind::RevertedOnServiceState
-                        | ObservedSettlementFactKind::CounterpartyStateOccupied
-                        | ObservedSettlementFactKind::DeadlineElapsedUnfulfilled => {
-                            CustodyReconcileError::SettledPostEffectObserved(Box::new(
-                                CustodySettledPostEffectError {
-                                    stage_key: payload.stage_key,
-                                    settled_fencing_token: settled.settled_fencing_token,
-                                    previous_lapsed_token,
-                                    settled_at_unix_millis: settled.settled_at_unix_millis,
-                                    retention_expires_at_unix_millis: settled
-                                        .retention_expires_at_unix_millis,
-                                    custody_error: custody_err,
-                                },
-                            ))
-                        }
-                    };
-                    emit_error_outcome(&err, duration);
-                    return Err(err);
+            .await?;
+            return Err(match fact_kind {
+                ObservedSettlementFactKind::NoEffectObserved => {
+                    CustodyReconcileError::DefinitiveNoEffectSettled(Box::new(
+                        CustodyDefinitiveRefusalError {
+                            stage_key: payload.stage_key,
+                            settled_fencing_token: settled.settled_fencing_token,
+                            previous_lapsed_token,
+                            settled_at_unix_millis: settled.settled_at_unix_millis,
+                            retention_expires_at_unix_millis: settled
+                                .retention_expires_at_unix_millis,
+                            released_single_use_inputs: settled.released_unconsumed_inputs,
+                            custody_error: custody_err,
+                        },
+                    ))
                 }
-                Err(err) => {
-                    emit_error_outcome(&err, granted_at_unix_millis.saturating_sub(started_at));
-                    return Err(err);
+                ObservedSettlementFactKind::RevertedOnServiceState
+                | ObservedSettlementFactKind::CounterpartyStateOccupied
+                | ObservedSettlementFactKind::DeadlineElapsedUnfulfilled => {
+                    CustodyReconcileError::SettledPostEffectObserved(Box::new(
+                        CustodySettledPostEffectError {
+                            stage_key: payload.stage_key,
+                            settled_fencing_token: settled.settled_fencing_token,
+                            previous_lapsed_token,
+                            settled_at_unix_millis: settled.settled_at_unix_millis,
+                            retention_expires_at_unix_millis: settled
+                                .retention_expires_at_unix_millis,
+                            custody_error: custody_err,
+                        },
+                    ))
                 }
-            }
+            });
         }
     };
 
@@ -381,7 +329,7 @@ async fn execute_reconcile_custody(
         expected_custody_output_form,
         &payload.verification_expectation,
     ) {
-        let err = CustodyReconcileError::UnresolvableInFlight(Box::new(
+        return Err(CustodyReconcileError::UnresolvableInFlight(Box::new(
             CustodyUnresolvableReconcileError {
                 stage_key: payload.stage_key,
                 reclaimed_fencing_token: active_fencing_token,
@@ -389,55 +337,34 @@ async fn execute_reconcile_custody(
                 lease_expires_at_unix_millis,
                 cause: CustodyUnresolvableCause::OutputConformance(Box::new(violation)),
             },
-        ));
-        emit_error_outcome(&err, granted_at_unix_millis.saturating_sub(started_at));
-        return Err(err);
+        )));
     }
 
-    let settled_slots = match build_public_settled_output_slots(
+    let settled_slots = build_public_settled_output_slots(
         &custody_output,
         params.custody_plan_params,
         &expected_output_slot_declarations,
-    ) {
-        Ok(slots) => slots,
-        Err(prim_err) => {
-            let err = CustodyReconcileError::IdempotencyPrimitive(prim_err);
-            emit_error_outcome(&err, granted_at_unix_millis.saturating_sub(started_at));
-            return Err(err);
-        }
-    };
-    let envelope =
-        match SettlementOutcomeEnvelope::try_new(SettlementOutcomeEnvelopeConstructorParams {
-            record_version,
-            fencing_token: active_fencing_token,
-            settled_at_unix_millis: settlement_timestamp,
-            payload: SettlementOutcomePayload::OutputProducts {
-                slots: settled_slots,
-            },
-        }) {
-            Ok(env) => env,
-            Err(prim_err) => {
-                let err = CustodyReconcileError::IdempotencyPrimitive(prim_err);
-                emit_error_outcome(&err, granted_at_unix_millis.saturating_sub(started_at));
-                return Err(err);
-            }
-        };
+    )
+    .map_err(CustodyReconcileError::IdempotencyPrimitive)?;
+    let envelope = SettlementOutcomeEnvelope::try_new(SettlementOutcomeEnvelopeConstructorParams {
+        record_version,
+        fencing_token: active_fencing_token,
+        settled_at_unix_millis: settlement_timestamp,
+        payload: SettlementOutcomePayload::OutputProducts {
+            slots: settled_slots,
+        },
+    })
+    .map_err(CustodyReconcileError::IdempotencyPrimitive)?;
     let outcome_record =
-        match IdempotencyOutcomeRecord::try_new(IdempotencyOutcomeRecordConstructorParams {
+        IdempotencyOutcomeRecord::try_new(IdempotencyOutcomeRecordConstructorParams {
             namespace: params.store_params.plan_params.namespace().clone(),
             stage_key: payload.stage_key,
             input_fingerprint: recorded_fingerprint,
             deduplication_identity: recorded_deduplication,
             envelope,
             output_slot_declarations: expected_output_slot_declarations,
-        }) {
-            Ok(record) => record,
-            Err(decl_err) => {
-                let err = CustodyReconcileError::IdempotencyDeclaration(Box::new(decl_err));
-                emit_error_outcome(&err, granted_at_unix_millis.saturating_sub(started_at));
-                return Err(err);
-            }
-        };
+        })
+        .map_err(|decl_err| CustodyReconcileError::IdempotencyDeclaration(Box::new(decl_err)))?;
     let settle_slots = IdempotencyStoreOperationSlotForms::SettleStageOutcome {
         scope_kind: actual_scope,
         record_version,
@@ -461,28 +388,13 @@ async fn execute_reconcile_custody(
         },
     };
     let settle_output =
-        match call_idempotency_store(&deps.idempotency_store, params.store_params, settle_payload)
+        call_idempotency_store(&deps.idempotency_store, params.store_params, settle_payload)
             .await
-        {
-            Ok(out) => out,
-            Err(store_error) => {
-                let err = CustodyReconcileError::IdempotencyStore(Box::new(store_error));
-                emit_error_outcome(&err, granted_at_unix_millis.saturating_sub(started_at));
-                return Err(err);
-            }
-        };
-    let settled = match expect_stage_outcome_settled(settle_output) {
-        Ok(resp) => resp,
-        Err(err) => {
-            emit_error_outcome(&err, granted_at_unix_millis.saturating_sub(started_at));
-            return Err(err);
-        }
-    };
+            .map_err(|store_error| {
+                CustodyReconcileError::IdempotencyStore(Box::new(store_error))
+            })?;
+    let settled = expect_stage_outcome_settled(settle_output)?;
 
-    emit_success_outcome(
-        "reconciled_commit",
-        settled.settled_at_unix_millis.saturating_sub(started_at),
-    );
     Ok(CustodyReconcileSuccessReturn::ReconciledCommit(Box::new(
         CustodyReconciledCommitOutcome {
             stage_key: payload.stage_key,
@@ -500,14 +412,5 @@ pub(super) fn reconcile_custody_impl<'a>(
     params: CustodyReconcileParams,
     payload: CustodyReconcilePayload,
 ) -> CustodyReconcileFuture<'a> {
-    let span = info_span!(
-        "custody_reconcile",
-        run_key_scope = payload.run_key.scope_kind().name(),
-        run_key_issued_at_unix_millis = payload.run_key.issued_at_unix_millis(),
-        stage_namespace = params.store_params.plan_params.namespace().as_str(),
-        stage_operation = params.custody_plan_params.operation_kind().name(),
-        custody_member = params.custody_identifier.name(),
-        store_member = params.store_params.identifier.name(),
-    );
-    Box::pin(execute_reconcile_custody(deps, params, payload).instrument(span))
+    Box::pin(execute_reconcile_custody(deps, params, payload))
 }

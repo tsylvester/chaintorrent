@@ -54,7 +54,7 @@ pub const CUSTODY_PORT_CONTRACT_RETENTION_DURATION_MILLIS: u64 = 300_000_u64;
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-02, IW-04, IW-05, CR-07, XA-03, BRANCH-SUBSTITUTE-CLOSED-SET-ORDER-AND-SPELLING
+/// // Covers: IW-02@v3, IW-04@v3, IW-05@v3, CR-07@v3, XA-03@v3, BRANCH-SUBSTITUTE-CLOSED-SET-ORDER-AND-SPELLING
 /// // Contract: CustodySubstituteState::ALL orders all eight closed states in strictly ascending Ord order with distinct lowercase snake-case name() spellings.
 /// // Arrange: all variants of CustodySubstituteState::ALL reversed.
 /// // Act: collect into a BTreeSet and project name() across each state.
@@ -113,7 +113,7 @@ pub enum CustodySubstituteState {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-02, IW-04, IW-05, CR-07, XA-03, BRANCH-SUBSTITUTE-CLOSED-SET-ORDER-AND-SPELLING
+/// // Covers: IW-02@v3, IW-04@v3, IW-05@v3, CR-07@v3, XA-03@v3, BRANCH-SUBSTITUTE-CLOSED-SET-ORDER-AND-SPELLING
 /// // Contract: CustodyPortContractCheck::ALL orders all ten checks in strictly ascending Ord order with distinct lowercase snake-case name() spellings.
 /// // Arrange: all ten CustodyPortContractCheck::ALL variants reversed.
 /// // Act: collect into a BTreeSet and project name() across each check.

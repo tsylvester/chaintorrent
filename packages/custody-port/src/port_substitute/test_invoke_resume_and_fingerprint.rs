@@ -53,7 +53,7 @@ fn sample_root_provision_input(fill: u8) -> CustodyFamilyInput {
     )))
 }
 
-/// Covers: XA-03, BRANCH-INVOKE-RESUME-BY-KEY-SETTLED-IN-FLIGHT-OR-MISSING
+/// Covers: XA-03@v3, BRANCH-INVOKE-RESUME-BY-KEY-SETTLED-IN-FLIGHT-OR-MISSING@v3
 /// Contract: ResumeByKey over a settled committed key replays the committed output in a recovery-conflict fault state.
 /// Arrange: substitute holding a committed RecoverRootFromHolderSeed under one key, then transitioned to RecoveryPrincipalConflict.
 /// Act: invoke ResumeByKey under the committed key.
@@ -106,7 +106,7 @@ fn invoke_resume_by_key_replays_committed_output_under_fault_state() {
     assert_eq!(resumed, Ok(committed));
 } // invoke_resume_by_key_replays_committed_output_under_fault_state
 
-/// Covers: XA-03, BRANCH-INVOKE-RESUME-BY-KEY-SETTLED-IN-FLIGHT-OR-MISSING
+/// Covers: XA-03@v3, BRANCH-INVOKE-RESUME-BY-KEY-SETTLED-IN-FLIGHT-OR-MISSING@v3
 /// Contract: ResumeByKey naming another operation than the in-flight record under its key is refused with MissingInFlightResumeRecord and keeps the record.
 /// Arrange: substitute holding an interrupted in-flight ProvisionRootAuthority, then transitioned to RecoveryPrincipalConflict.
 /// Act: invoke ResumeByKey under the same key with a RecoverRootFromHolderSeed plan.
@@ -180,7 +180,7 @@ fn invoke_resume_by_key_keeps_in_flight_record_of_another_operation() {
     assert_eq!(snapshot.in_flight_key_count, 1);
 } // invoke_resume_by_key_keeps_in_flight_record_of_another_operation
 
-/// Covers: XA-03, BRANCH-INVOKE-REFUSE-KEY-PAYLOAD-MISMATCH-OR-REPLAYED-FAILURE
+/// Covers: XA-03@v3, BRANCH-INVOKE-REFUSE-KEY-PAYLOAD-MISMATCH-OR-REPLAYED-FAILURE@v3
 /// Contract: a Fresh request differing from the settled one only in chain_recovered_envelopes is refused as KeyPayloadMismatch with its wrappers returned.
 /// Arrange: substitute holding a committed recovery with one chain-recovered envelope under one key, and a second request with none.
 /// Act: invoke the second request under the same key.

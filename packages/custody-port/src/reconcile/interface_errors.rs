@@ -28,7 +28,7 @@ use crate::port::CustodyFamilyOutput;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, IW-02, IW-04, IW-05, BRANCH-RECONCILE-CLOSED-SET-AND-PARAMS-ORDER
+/// // Covers: XA-03@v3, IW-02@v3, IW-04@v3, IW-05@v3, BRANCH-RECONCILE-CLOSED-SET-AND-PARAMS-ORDER
 /// // Contract: CustodyEscalationReason::ALL orders all five closed variants in strictly ascending Ord order with distinct canonical snake-case names.
 /// // Arrange: reversed CustodyEscalationReason::ALL variants.
 /// // Act: insert into a BTreeSet and project name() across ALL.

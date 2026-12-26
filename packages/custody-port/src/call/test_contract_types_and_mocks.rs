@@ -51,7 +51,7 @@ use super::test_support_port::poll_ready;
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-CONTRACT-CLOSED-SET-ORDER-AND-SPELLING
+/// Covers: IW-02@v4, IW-04@v4, IW-05@v4, CR-07@v4, BRANCH-CONTRACT-CLOSED-SET-ORDER-AND-SPELLING
 /// Contract: ALL and name() on CustodyProducerContractCheck, CustodyConsumerContractCheck, and CustodyConsumerCaseExpectation match strictly ascending Ord and distinct snake-case spellings, and ordered contract records sort deterministically in BTreeSet.
 /// Arrange: ALL arrays for all three closed sets and built pairs of ordered contract parameter, return, and summary records differing in one field.
 /// Act: collect name() spellings, verify adjacent Ord pairs and BTreeSet iteration, and insert record pairs into BTreeSet in reverse order.
@@ -213,7 +213,7 @@ fn contract_closed_sets_and_ordered_records_have_canonical_order_and_spellings()
     );
 } // contract_closed_sets_and_ordered_records_have_canonical_order_and_spellings
 
-/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: IW-02@v4, IW-04@v4, IW-05@v4, CR-07@v4, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: Every CustodyProducerContractError and CustodyConsumerContractError variant formats secret-free Display text and exposes Some(source) on callee-error arms and None on local arms.
 /// Arrange: every variant of CustodyProducerContractError (11 variants) and CustodyConsumerContractError (6 variants), carrying marker secret bytes inside unconsumed-input wrappers.
 /// Act: render Display and inspect Error::source() on each variant.
@@ -421,7 +421,7 @@ fn contract_errors_display_secret_free_and_expose_callee_sources() {
     }
 } // contract_errors_display_secret_free_and_expose_callee_sources
 
-/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-CALL-FRESH-AND-RESUME-SUCCESS
+/// Covers: IW-02@v4, IW-04@v4, IW-05@v4, CR-07@v4, BRANCH-CALL-FRESH-AND-RESUME-SUCCESS@v3
 /// Contract: mock_call_custody, mock_run_custody_producer_contract, and mock_run_custody_consumer_contract bind to their exact production function-pointer types and resolve synchronously.
 /// Arrange: function pointers assigned from the three mock functions and built inputs.
 /// Act: invoke each function pointer and poll its returned future.

@@ -30,7 +30,7 @@ use super::test_support_port::{ConfigurableTestCustodyPort, TestPortMode};
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: IW-02@v2, BRANCH-CALL-PARAMS-ORDER
+/// Covers: IW-02@v4, BRANCH-CALL-PARAMS-ORDER
 /// Contract: CustodyCallParams derived Ord orders deterministically by identifier then plan_params across Ord::cmp and BTreeSet insertions.
 /// Arrange: two CustodyCallParams differing in plan_params device role (Root vs Reader).
 /// Act: compare via Ord::cmp and insert into a BTreeSet in reverse order.
@@ -70,7 +70,7 @@ fn custody_call_params_ord_is_deterministic_in_btree_set() {
     assert_send_sync_static::<CustodyCallParams>();
 } // custody_call_params_ord_is_deterministic_in_btree_set
 
-/// Covers: IW-02@v2, IW-04@v2, CR-07@v2, BRANCH-CALL-PAYLOAD-PROJECTIONS-AND-CONVERSIONS
+/// Covers: IW-02@v4, IW-04@v4, CR-07@v4, BRANCH-CALL-PAYLOAD-PROJECTIONS-AND-CONVERSIONS
 /// Contract: CustodyCallPayload delegates is_resume_by_key and operation_kind, moves cleanly into CustodyPortPayload, and recovers unconsumed wrappers by move.
 /// Arrange: Fresh ProvisionRootAuthority payloads, a twin expected CustodyUnconsumedInputs, and a ResumeByKey payload.
 /// Act: query is_resume_by_key/operation_kind on both, move one into CustodyPortPayload, and consume another via into_unconsumed_inputs.
@@ -121,7 +121,7 @@ fn custody_call_payload_projects_flags_and_moves_into_port_or_unconsumed() {
     assert!(recovered_resume.is_empty());
 } // custody_call_payload_projects_flags_and_moves_into_port_or_unconsumed
 
-/// Covers: IW-02@v2, CR-07@v2, BRANCH-CALL-DIAGNOSTIC-DEBUG-SECRET-FREE
+/// Covers: IW-02@v4, CR-07@v4, BRANCH-CALL-DIAGNOSTIC-DEBUG-SECRET-FREE
 /// Contract: CustodyCallMember, CustodyCallDeps, and CustodyCallPayload format secret-free Debug diagnostics without Debug on dyn ICustodyPort, and test PartialEq compares payload wrappers deterministically.
 /// Arrange: a registered CustodyCallMember/CustodyCallDeps over ConfigurableTestCustodyPort, two identical Fresh payloads carrying marker secret bytes, and a third payload carrying distinct secret bytes.
 /// Act: format Debug on member, deps, and payload and compare payload_a against payload_b and payload_c.

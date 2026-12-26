@@ -1,4 +1,4 @@
-//! Pre-dispatch validation, custodied input-slot eligibility/parity checks, and direct workspace `tracing` outcome helpers for [`super::dispatch`].
+//! Pre-dispatch validation and custodied input-slot eligibility/parity checks for [`super::dispatch`].
 
 use std::collections::BTreeSet;
 
@@ -14,7 +14,6 @@ use idempotency_store_port::declaration::{
 use idempotency_store_port::port::{
     IdempotencyStoreOutput, StageOutcomeSettledResponse, StageResumedOrReplayResponse,
 };
-use tracing::{info, warn};
 
 use crate::acceptance::{
     CustodyAcceptanceDeps, CustodyAcceptanceParams, CustodyAcceptancePayload, accept_custody,
@@ -27,7 +26,6 @@ use crate::declaration::{
 use super::interface::{
     CustodyReconcileDeps, CustodyReconcileError, CustodyReconcileMember, CustodyReconcileParams,
     CustodyReconcilePayload, CustodyReconcileSlotRefusal, CustodyReconcileVerificationExpectation,
-    CustodyUnresolvableCause,
 };
 
 pub(super) struct ValidatedPreDispatch<'a> {
@@ -106,151 +104,6 @@ pub(super) fn expect_stage_outcome_settled(
             })
         }
     }
-}
-
-const fn error_outcome_label(error: &CustodyReconcileError) -> &'static str {
-    match error {
-        CustodyReconcileError::ZeroStartTimestamp => "zero_start_timestamp",
-        CustodyReconcileError::UnselectedCustodyMember { .. } => "unselected_custody_member",
-        CustodyReconcileError::ReadOnlyOperationUnsupported { .. } => {
-            "read_only_operation_unsupported"
-        }
-        CustodyReconcileError::ExecutionKeyScopeMismatch { .. } => "execution_key_scope_mismatch",
-        CustodyReconcileError::VerificationExpectationOperationMismatch { .. } => {
-            "verification_expectation_operation_mismatch"
-        }
-        CustodyReconcileError::CustodyAcceptance(_) => "custody_acceptance_refused",
-        CustodyReconcileError::IneligibleCustodiedSlot { .. } => "ineligible_custodied_slot",
-        CustodyReconcileError::IncompatibleExpectedOutcomeForm { .. } => {
-            "incompatible_expected_outcome_form"
-        }
-        CustodyReconcileError::UnsupportedOutcomeRecordVersion { .. } => {
-            "unsupported_outcome_record_version"
-        }
-        CustodyReconcileError::UnexpectedStoreOutputVariant { .. } => {
-            "unexpected_store_output_variant"
-        }
-        CustodyReconcileError::DeduplicationIdentityMismatch { .. } => {
-            "deduplication_identity_mismatch"
-        }
-        CustodyReconcileError::IdempotencyPrimitive(_) => "idempotency_primitive_error",
-        CustodyReconcileError::IdempotencyDeclaration(_) => "idempotency_declaration_error",
-        CustodyReconcileError::IdempotencyStore(_) => "idempotency_store_error",
-        CustodyReconcileError::CustodyLiveLeaseConflict(_) => "custody_live_lease_conflict",
-        CustodyReconcileError::DefinitiveNoEffectSettled(_) => "definitive_no_effect_settled",
-        CustodyReconcileError::SettledPostEffectObserved(_) => "settled_post_effect_observed",
-        CustodyReconcileError::SettlementStoreAfterCustodyFailure(_) => {
-            "settlement_store_after_custody_failure"
-        }
-        CustodyReconcileError::UnresolvableInFlight(unres) => unres.escalation_reason().name(),
-    }
-}
-
-const fn error_disposition_label(error: &CustodyReconcileError) -> &'static str {
-    match error {
-        CustodyReconcileError::ZeroStartTimestamp
-        | CustodyReconcileError::UnselectedCustodyMember { .. }
-        | CustodyReconcileError::ReadOnlyOperationUnsupported { .. }
-        | CustodyReconcileError::ExecutionKeyScopeMismatch { .. }
-        | CustodyReconcileError::VerificationExpectationOperationMismatch { .. }
-        | CustodyReconcileError::CustodyAcceptance(_)
-        | CustodyReconcileError::IneligibleCustodiedSlot { .. }
-        | CustodyReconcileError::IncompatibleExpectedOutcomeForm { .. }
-        | CustodyReconcileError::UnsupportedOutcomeRecordVersion { .. }
-        | CustodyReconcileError::UnexpectedStoreOutputVariant { .. }
-        | CustodyReconcileError::DeduplicationIdentityMismatch { .. }
-        | CustodyReconcileError::IdempotencyPrimitive(_)
-        | CustodyReconcileError::IdempotencyDeclaration(_) => "value_refusal",
-        CustodyReconcileError::IdempotencyStore(err) => err.disposition().name(),
-        CustodyReconcileError::CustodyLiveLeaseConflict(err) => err.disposition().name(),
-        CustodyReconcileError::DefinitiveNoEffectSettled(err) => {
-            err.custody_error.disposition().name()
-        }
-        CustodyReconcileError::SettledPostEffectObserved(err) => {
-            err.custody_error.disposition().name()
-        }
-        CustodyReconcileError::SettlementStoreAfterCustodyFailure(err) => {
-            err.store_error.disposition().name()
-        }
-        CustodyReconcileError::UnresolvableInFlight(err) => match &err.cause {
-            CustodyUnresolvableCause::PortAmbiguous(custody_err) => {
-                custody_err.disposition().name()
-            }
-            CustodyUnresolvableCause::OutputConformance(_) => "ambiguous_in_flight_failure",
-        },
-    }
-}
-
-const fn error_refusal_detail_label(error: &CustodyReconcileError) -> &'static str {
-    match error {
-        CustodyReconcileError::ZeroStartTimestamp
-        | CustodyReconcileError::UnselectedCustodyMember { .. }
-        | CustodyReconcileError::ReadOnlyOperationUnsupported { .. }
-        | CustodyReconcileError::ExecutionKeyScopeMismatch { .. }
-        | CustodyReconcileError::VerificationExpectationOperationMismatch { .. }
-        | CustodyReconcileError::CustodyAcceptance(_)
-        | CustodyReconcileError::IneligibleCustodiedSlot { .. }
-        | CustodyReconcileError::IncompatibleExpectedOutcomeForm { .. }
-        | CustodyReconcileError::UnsupportedOutcomeRecordVersion { .. }
-        | CustodyReconcileError::UnexpectedStoreOutputVariant { .. }
-        | CustodyReconcileError::DeduplicationIdentityMismatch { .. }
-        | CustodyReconcileError::IdempotencyPrimitive(_)
-        | CustodyReconcileError::IdempotencyDeclaration(_) => error_outcome_label(error),
-        CustodyReconcileError::IdempotencyStore(err) => match err.refusal_kind() {
-            Some(kind) => kind.name(),
-            None => "member_source",
-        },
-        CustodyReconcileError::CustodyLiveLeaseConflict(err) => match err.refusal_detail_kind() {
-            Some(kind) => kind.name(),
-            None => "member_source",
-        },
-        CustodyReconcileError::DefinitiveNoEffectSettled(err) => {
-            match err.custody_error.refusal_detail_kind() {
-                Some(kind) => kind.name(),
-                None => "member_source",
-            }
-        }
-        CustodyReconcileError::SettledPostEffectObserved(err) => {
-            match err.custody_error.refusal_detail_kind() {
-                Some(kind) => kind.name(),
-                None => "member_source",
-            }
-        }
-        CustodyReconcileError::SettlementStoreAfterCustodyFailure(err) => {
-            match err.store_error.refusal_kind() {
-                Some(kind) => kind.name(),
-                None => "member_source",
-            }
-        }
-        CustodyReconcileError::UnresolvableInFlight(err) => match &err.cause {
-            CustodyUnresolvableCause::PortAmbiguous(custody_err) => {
-                match custody_err.refusal_detail_kind() {
-                    Some(kind) => kind.name(),
-                    None => "member_source",
-                }
-            }
-            CustodyUnresolvableCause::OutputConformance(violation) => {
-                violation.escalation_reason().name()
-            }
-        },
-    }
-}
-
-pub(super) fn emit_error_outcome(error: &CustodyReconcileError, duration_millis: u64) {
-    warn!(
-        duration_millis,
-        outcome_kind = error_outcome_label(error),
-        disposition = error_disposition_label(error),
-        refusal_detail = error_refusal_detail_label(error),
-        "custody_reconcile_outcome_error"
-    );
-}
-
-pub(super) fn emit_success_outcome(outcome_kind: &'static str, duration_millis: u64) {
-    info!(
-        duration_millis,
-        outcome_kind, "custody_reconcile_outcome_ok"
-    );
 }
 
 const fn is_presence_confirmation_nonce(slot_form: SingleUseCustodySlotForm) -> bool {

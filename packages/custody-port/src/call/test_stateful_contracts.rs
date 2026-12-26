@@ -41,7 +41,7 @@ use super::test_stateful_port::StrictStatefulTestCustodyPort;
 use super::test_support_port::{ConfigurableTestCustodyPort, TestPortMode, poll_ready};
 use super::{run_custody_consumer_contract, run_custody_producer_contract};
 
-/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-PRODUCER-CONTRACT-ALL-CHECKS-PASS@v2
+/// Covers: IW-02@v4, IW-04@v4, IW-05@v4, CR-07@v4, BRANCH-PRODUCER-CONTRACT-ALL-CHECKS-PASS@v2
 /// Contract: run_custody_producer_contract threads active custody state across per-role lifecycle steps, executes full PurgeRevokedDeviceCustody ahead of RecoverRootFromHolderSeed and at end of each pass, and assigns a distinct StageIdempotencyKey to every generated invocation against a strict stateful ICustodyPort.
 /// Arrange: StrictStatefulTestCustodyPort wired under (1) RootAndPairedReaders with sample_count = 2 and (2) ReaderOnly with sample_count = 2.
 /// Act: execute run_custody_producer_contract on both stateful setups and inspect recorded invocation histories.
@@ -216,7 +216,7 @@ fn producer_contract_satisfies_strict_stateful_port_lifecycle_and_distinct_keys(
     assert_eq!(distinct_reader_keys.len(), 12);
 } // producer_contract_satisfies_strict_stateful_port_lifecycle_and_distinct_keys
 
-/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-PASS@v2
+/// Covers: IW-02@v4, IW-04@v4, IW-05@v4, CR-07@v4, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-PASS@v2
 /// Contract: run_custody_consumer_contract satisfies a strict stateful ICustodyPort across multi-pass stateful lifecycle checks, stateful at-bound boundary checks (256-envelope upgrade, staged finalize, active purge, pre-purged 256-envelope recovery), and strictly distinct StageIdempotencyKeys.
 /// Arrange: StrictStatefulTestCustodyPort wired under (1) RootAndPairedReaders with sample_count = 2 and (2) ReaderOnly with sample_count = 2.
 /// Act: execute run_custody_consumer_contract on both stateful setups and inspect invocation histories.
@@ -310,7 +310,7 @@ fn consumer_contract_satisfies_strict_stateful_port_lifecycle_boundaries_and_dis
     assert_eq!(reader_history.len(), 12 + 5);
 } // consumer_contract_satisfies_strict_stateful_port_lifecycle_boundaries_and_distinct_keys
 
-/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, BRANCH-PRODUCER-CONTRACT-CALL-OR-ACCEPTANCE-FAILURE@v2, BRANCH-CONSUMER-CONTRACT-ACCEPTED-CASE-FAILURE@v2
+/// Covers: IW-02@v4, IW-04@v4, IW-05@v4, BRANCH-PRODUCER-CONTRACT-CALL-OR-ACCEPTANCE-FAILURE@v2, BRANCH-CONSUMER-CONTRACT-ACCEPTED-CASE-FAILURE@v2
 /// Contract: both run_custody_producer_contract and run_custody_consumer_contract halt immediately with intact CustodyError and opaque member source when a generated seeded stateful lifecycle step fails.
 /// Arrange: ConfigurableTestCustodyPort in OpaquePreEffectMemberError { generation: 313 } mode with empty regression/supplemental payloads and sample_count = 1.
 /// Act: execute run_custody_producer_contract and run_custody_consumer_contract.

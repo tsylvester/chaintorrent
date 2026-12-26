@@ -42,7 +42,7 @@ use super::mock::{
 };
 use super::test::{keyed_stage_idempotency_key, poll_ready};
 
-/// Covers: IW-02, IW-04, CR-07, XA-03, BRANCH-INVOKE-VERIFY-UPGRADE-IDENTITY-OR-DECRYPTION-FAILURE, BRANCH-INVOKE-VERIFY-UPGRADE-STAGED-AND-FINALIZED
+/// Covers: IW-02@v3, IW-04@v3, CR-07@v3, XA-03@v3, BRANCH-INVOKE-VERIFY-UPGRADE-IDENTITY-OR-DECRYPTION-FAILURE@v3, BRANCH-INVOKE-VERIFY-UPGRADE-STAGED-AND-FINALIZED@v3
 /// Contract: VerifyAndStageInPlaceUpgrade leaves active blobs unretired on UpgradeIdentityMismatch or HeldEnvelopeDecryptionFailed (emitting ValueRefusal on Fresh and SettledPostEffectFailure + ReplayedFailure on ResumeByKey), stages upgraded headers in Healthy state, and FinalizeVerifiedUpgrade retires old blobs and advances active_wrapping_key_generation.
 /// Arrange: Healthy substitute provisioned with Root authority, device/envelope secrets, and one persisted entitlement envelope.
 /// Act: attempt VerifyAndStageInPlaceUpgrade under UpgradeIdentityMismatch and HeldEnvelopeDecryptionFailed (both Fresh and ResumeByKey), then run valid VerifyAndStageInPlaceUpgrade + FinalizeVerifiedUpgrade in Healthy state.
@@ -326,7 +326,7 @@ fn invoke_verifies_upgrade_failure_rollback_and_verified_finalization() {
     assert_eq!(snap_after_final.staged_upgrade_blob_count, 0);
 } // invoke_verifies_upgrade_failure_rollback_and_verified_finalization
 
-/// Covers: IW-02, IW-04, IW-05, CR-07, XA-03, BRANCH-INVOKE-RECOVER-ROOT-BINDING-MISMATCH, BRANCH-INVOKE-RECOVER-ROOT-FROM-HOLDER-SEED-SUCCESS, BRANCH-INVOKE-PURGE-REVOKED-DEVICE-CUSTODY
+/// Covers: IW-02@v3, IW-04@v3, IW-05@v3, CR-07@v3, XA-03@v3, BRANCH-INVOKE-RECOVER-ROOT-BINDING-MISMATCH@v3, BRANCH-INVOKE-RECOVER-ROOT-FROM-HOLDER-SEED-SUCCESS@v3, BRANCH-INVOKE-PURGE-REVOKED-DEVICE-CUSTODY@v3
 /// Contract: RecoverRootFromHolderSeed restores fresh Root custody and archived envelopes, refuses conflicting PreserveBindings recovery with moved seed recovery, and PurgeRevokedDeviceCustody erases blobs and retires wrapping keys.
 /// Arrange: fresh Healthy substitute, one archived RecoveredEntitlementEnvelope, and a conflicting PreserveBindings recovery request.
 /// Act: recover fresh Root profile, read restored entitlement, attempt conflicting PreserveBindings recovery, then purge all Root custody and verify snapshot erasure.

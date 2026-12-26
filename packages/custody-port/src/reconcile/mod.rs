@@ -9,8 +9,6 @@
 //! Rationale: `reconcile_custody` reclaims lapsed stage leases in the caller's or background completer's holder-scoped `IdempotencyNamespace` via `call_idempotency_store` (`ResumeStageByKey`) — distinct from any adapter-internal holder namespace wired at composition time — before invoking `ICustodyPort::invoke` under `CustodyInvocationEnvelope::ResumeByKey`, so monotonic `FencingToken` advancement fences concurrent completers without colliding with an adapter's own holder-scoped store handle and keeps encrypted at-rest single-use custody persisted in [`idempotency_store_port::port`] until `SettleStageOutcome` commits or records a data-only `ObservedServiceSettlement`.
 //! Every gate enforces `SecretCustodyClass::CustodyProtected` from [`boundary_wrappers::secret_wrapper`], keeps `holder_seed`, root authority keys, publisher derivation seeds, and `R_Z`-erased single-use `IssuanceSecretProduct` material confined to `DeviceRole::Root`, refuses `SecretCustodyClass::MemoryOnly` secrets (`DecryptedCredential`, `PieceGroupKey`, un-erased `C12-MP` `TrapdoorSetupIntermediate` setup `R_Z`, and `Q17g` `EphemeralPairingSecret` `dk_pair` and coin `m`) and `Q17g` pairwise pairing algebras across all custody slots, verifies `IW-02` and `IW-04` re-derived commitments and held-envelope decryption expectations before settling upgrade records or retiring old blobs, verifies `IW-05` principal and `ML-DSA-87` rotation-guarded anchor bindings on `Root` recovery, and leaves ambiguous or contract-drifted records unsettled for `plan-orchestrator` operator escalation (`XA-03`).
 //!
-//! Coupled: `crate::call`
-//!
 //! Requirements:
 //! - `XA-03@v3`
 //! - `IW-02@v3`
@@ -250,7 +248,7 @@ pub use self::mock::{
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, IW-02, BRANCH-RECONCILE-REFUSE-ZERO-START-TIMESTAMP, BRANCH-RECONCILE-REFUSE-UNSELECTED-CUSTODY-MEMBER
+/// // Covers: XA-03@v3, IW-02@v3, BRANCH-RECONCILE-REFUSE-ZERO-START-TIMESTAMP@v3, BRANCH-RECONCILE-REFUSE-UNSELECTED-CUSTODY-MEMBER@v3
 /// // Contract: reconcile_custody refuses zero reconcile_started_at_unix_millis ahead of member lookup and refuses an unregistered CustodyIdentifier ahead of any store or custody port call.
 /// // Arrange: empty CustodyReconcileDeps, default ProvisionRootAuthority params, one payload with reconcile_started_at_unix_millis == 0, and one with nonzero start timestamp.
 /// // Act: invoke reconcile_custody on both payloads and poll the returned sendable futures.

@@ -96,7 +96,7 @@ fn sample_member_custody_error(generation: u64) -> CustodyError {
     })
 }
 
-/// Covers: XA-03, IW-02, IW-04, IW-05, BRANCH-RECONCILE-CLOSED-SET-AND-PARAMS-ORDER
+/// Covers: XA-03@v3, IW-02@v3, IW-04@v3, IW-05@v3, BRANCH-RECONCILE-CLOSED-SET-AND-PARAMS-ORDER
 /// Contract: CustodyEscalationReason::ALL yields distinct canonical snake-case names in strictly ascending Ord order, and CustodyReconcileParams and FinalizeUpgradeReconcileExpectation order deterministically in BTreeSet.
 /// Arrange: reversed CustodyEscalationReason::ALL, two CustodyReconcileParams differing in namespace ("stage.alpha" vs "stage.zeta"), and two FinalizeUpgradeReconcileExpectation values differing in principal bytes.
 /// Act: collect names, compare adjacent pairs, and insert all three sets into BTreeSets.
@@ -215,7 +215,7 @@ fn escalation_reason_all_and_reconcile_params_follow_canonical_ord() {
     assert!(fin_low < fin_high);
 } // escalation_reason_all_and_reconcile_params_follow_canonical_ord
 
-/// Covers: XA-03, IW-04, BRANCH-RECONCILE-DIAGNOSTICS-SECRET-FREE
+/// Covers: XA-03@v3, IW-04@v3, BRANCH-RECONCILE-DIAGNOSTICS-SECRET-FREE
 /// Contract: CustodyReconcileMember, CustodyReconcileDeps, outcomes, and error records format secret-free Debug/Display diagnostics without requiring Debug on dyn ICustodyPort and support test-config PartialEq.
 /// Arrange: a non-Debug ICustodyPort with sentinel text, an IssuanceSecretProduct and PresenceConfirmationNonce carrying ASCII marker bytes, and populated outcome/error records.
 /// Act: format Debug and Display across every member, deps, outcome, and error record, and compare equal vs distinct test instances via PartialEq.
@@ -354,7 +354,7 @@ fn diagnostics_format_secret_free_and_support_test_equality() {
     assert_ne!(commit_outcome_a, commit_outcome_other);
 } // diagnostics_format_secret_free_and_support_test_equality
 
-/// Covers: IW-04, XA-03, BRANCH-RECONCILE-RECOVER-RELEASED-SINGLE-USE-INPUTS
+/// Covers: IW-04@v3, XA-03@v3, BRANCH-RECONCILE-RECOVER-RELEASED-SINGLE-USE-INPUTS
 /// Contract: CustodyDefinitiveRefusalError::into_released_single_use_inputs and into_parts move released IssuanceSecretProduct and PresenceConfirmationNonce wrappers and unchanged CustodyError out by value.
 /// Arrange: two CustodyDefinitiveRefusalError instances carrying an IssuanceSecretProduct, a PresenceConfirmationNonce SingleUseWrapper, and a SampleCustodyMemberError-backed CustodyError, plus independent expected single-use inputs and CustodyError.
 /// Act: consume the first via into_released_single_use_inputs() and the second via into_parts().
@@ -439,7 +439,7 @@ fn definitive_refusal_recovers_released_single_use_inputs_and_parts_by_move() {
     );
 } // definitive_refusal_recovers_released_single_use_inputs_and_parts_by_move
 
-/// Covers: XA-03, IW-02, IW-04, IW-05, BRANCH-RECONCILE-COMMITTED-SUCCESS
+/// Covers: XA-03@v3, IW-02@v3, IW-04@v3, IW-05@v3, BRANCH-RECONCILE-COMMITTED-SUCCESS@v3
 /// Contract: mock_reconcile_custody satisfies CustodyReconcileFn with zero extra parameters and emits ReconciledCommit aligned with params.custody_plan_params.operation_kind().
 /// Arrange: CustodyReconcileFn function pointer bound to mock_reconcile_custody, deps, and params for each CustodyOperationKind.
 /// Act: invoke mock_reconcile_custody via CustodyReconcileFn and poll the returned future.

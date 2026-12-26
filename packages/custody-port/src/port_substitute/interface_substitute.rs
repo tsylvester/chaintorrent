@@ -284,7 +284,7 @@ pub struct CustodySubstituteFromFactoryParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-02, CR-07, BRANCH-SETUP-VALID-CONSTRUCTED, BRANCH-CONTROL-TRANSITION-STATE-AND-SNAPSHOT, BRANCH-SUBSTITUTE-DIAGNOSTICS-SECRET-FREE
+/// // Covers: IW-02@v3, CR-07@v3, BRANCH-SETUP-VALID-CONSTRUCTED, BRANCH-CONTROL-TRANSITION-STATE-AND-SNAPSHOT, BRANCH-SUBSTITUTE-DIAGNOSTICS-SECRET-FREE
 /// // Contract: CustodyPortSubstitute::try_new constructs a healthy substitute at generation 1, transitions service states synchronously, and exposes secret-free snapshot and Debug diagnostics.
 /// // Arrange: valid CustodyPortSubstituteConstructorParams with marker wrapping key bytes.
 /// // Act: construct CustodyPortSubstitute via try_new, transition to LockedKeyring, inspect snapshot, and format Debug.

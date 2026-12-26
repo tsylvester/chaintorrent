@@ -29,7 +29,7 @@ use super::mock::{
 };
 use super::test::{empty_unconsumed_inputs, poll_ready};
 
-/// Covers: IW-02, IW-04, IW-05, CR-07, XA-03, BRANCH-SUBSTITUTE-ERROR-SOURCE-DELEGATION
+/// Covers: IW-02@v3, IW-04@v3, IW-05@v3, CR-07@v3, XA-03@v3, BRANCH-SUBSTITUTE-ERROR-SOURCE-DELEGATION
 /// Contract: Error::source returns None on CustodySubstituteSetupError, CustodySubstituteMemberError, and local CustodyPortContractError variants, and Some(source) with intact typed downcasting on callee-error variants; mock_run_custody_port_contract matches RunCustodyPortContractFn.
 /// Arrange: every local and callee-error variant of CustodySubstituteSetupError, CustodySubstituteMemberError, and CustodyPortContractError, plus mock_run_custody_port_contract.
 /// Act: inspect Error::source and typed downcast_ref on every error, and execute mock_run_custody_port_contract through RunCustodyPortContractFn.

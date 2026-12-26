@@ -5,10 +5,6 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use boundary_wrappers::secret_wrapper::{
-    SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
-};
-
 use crate::declaration::{
     CustodyIdentifier, CustodyOperationKind, CustodyOutputSlot, CustodyStagePlanParamsOverrides,
     DeviceRole, build_custody_stage_plan_params,
@@ -32,9 +28,8 @@ use super::mock::{
     build_custody_call_params, build_custody_call_payload,
 };
 use super::test_support_port::{ConfigurableTestCustodyPort, TestPortMode, poll_ready};
-use super::test_telemetry_harness::TelemetryCaptureGuard;
 
-/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-CALL-PROPAGATE-PORT-ERROR-INTACT
+/// Covers: IW-02@v4, IW-04@v4, IW-05@v4, CR-07@v4, BRANCH-CALL-PROPAGATE-PORT-ERROR-INTACT@v3
 /// Contract: call_custody propagates Err(port_error) unchanged, preserving whole outer CustodyError equality, downcast_member_source::<SampleCustodyMemberError>(), and moved unconsumed wrappers.
 /// Arrange: a registered member port configured with TestPortMode::OpaquePreEffectMemberError { generation: 4242 } and a Fresh ProvisionRootAuthority call.
 /// Act: invoke call_custody and inspect the whole returned error, downcast opaque source, and moved unconsumed inputs.
@@ -103,7 +98,7 @@ fn call_custody_propagates_port_error_and_opaque_member_source_intact() {
     assert_eq!(err.into_unconsumed_inputs(), expected_unconsumed);
 } // call_custody_propagates_port_error_and_opaque_member_source_intact
 
-/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-CALL-REFUSE-MALFORMED-OR-MISMATCHED-EMITTED-OUTPUT
+/// Covers: IW-02@v4, IW-04@v4, IW-05@v4, CR-07@v4, BRANCH-CALL-REFUSE-MALFORMED-OR-MISMATCHED-EMITTED-OUTPUT@v3
 /// Contract: call_custody refuses malformed or contract-drifted port outputs fail-closed, using ValueRefusal on read-only ReadCustodiedMaterial and SettledPostEffectFailure on irreversible Fresh and ResumeByKey operations with empty unconsumed inputs.
 /// Arrange: (1) MalformedWrongOutputVariant port on ReadCustodiedMaterial, (2) MismatchedOutputPrincipalForm port on Fresh ProvisionRootAuthority, (3) MalformedWrongOutputVariant port on ResumeByKey FinalizeVerifiedUpgrade.
 /// Act: invoke call_custody on all three cases.
@@ -243,7 +238,7 @@ fn call_custody_refuses_malformed_or_mismatched_emitted_output_with_effect_aware
     assert!(err_resume.into_unconsumed_inputs().is_empty());
 } // call_custody_refuses_malformed_or_mismatched_emitted_output_with_effect_aware_disposition
 
-/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-CALL-FRESH-AND-RESUME-SUCCESS
+/// Covers: IW-02@v4, IW-04@v4, IW-05@v4, CR-07@v4, BRANCH-CALL-FRESH-AND-RESUME-SUCCESS@v3
 /// Contract: call_custody admits conforming CustodyFamilyOutput on both Fresh and ResumeByKey envelopes when pre-invoke and post-invoke verification pass.
 /// Arrange: a Conforming ConfigurableTestCustodyPort registered under Keyring, one Fresh ProvisionRootAuthority call, and one ResumeByKey PurgeRevokedDeviceCustody call.
 /// Act: invoke call_custody on both envelopes.
@@ -295,141 +290,3 @@ fn call_custody_admits_verified_fresh_and_resume_outputs_intact() {
     );
     assert_eq!(port.invoke_count(), 2);
 } // call_custody_admits_verified_fresh_and_resume_outputs_intact
-
-/// Covers: IW-02@v2, CR-07@v2, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER, BRANCH-CALL-FRESH-AND-RESUME-SUCCESS
-/// Contract: call_custody runs inside a span carrying run_key, stage_identifier, and member_identifier, and emits secret-free structured outcome events carrying duration_micros and, on error, disposition and refusal_detail.
-/// Arrange: an unregistered-member call carrying secret marker bytes and a registered Conforming Fresh call.
-/// Act: arm the process-global thread-routed telemetry capture guard, execute both call_custody futures, and finish capture.
-/// Assert: unregistered call matches whole expected CustodyError; both spans carry 64-hex run_key, 128-hex stage_identifier, and member_identifier == "keyring"; error event carries duration_micros, disposition == "value_refusal", refusal_detail_kind == "unselected_identifier", and refusal_detail; success event carries duration_micros; zero raw secret bytes appear.
-#[test]
-fn call_custody_emits_required_span_keys_duration_and_secret_free_refusal_detail() {
-    // Arrange
-    let empty_deps = build_custody_call_deps(CustodyCallDepsOverrides::default());
-    let port = Arc::new(ConfigurableTestCustodyPort::new(TestPortMode::Conforming));
-    let ok_deps = build_custody_call_deps(CustodyCallDepsOverrides {
-        members: Some(BTreeMap::from([(
-            CustodyIdentifier::Keyring,
-            build_custody_call_member(port, CustodyCallMemberOverrides::default()),
-        )])),
-    });
-    let err_payload = build_custody_call_payload(CustodyCallPayloadOverrides {
-        envelope: Some(CustodyInvocationEnvelope::Fresh(Box::new(
-            CustodyFamilyInput::ProvisionRootAuthority(Box::new(
-                build_provision_root_authority_request(ProvisionRootAuthorityRequestOverrides {
-                    holder_seed: Some(build_secret_wrapper(
-                        SecretWrapperConstructorParamsOverrides {
-                            form_descriptor: Some(SecretFormDescriptor::HolderSeed {
-                                declared_byte_length: 32,
-                            }),
-                            secret_bytes: Some(b"TELEMETRY_SECRET_DO_NOT_LEAK_123".to_vec()),
-                        },
-                    )),
-                    ..Default::default()
-                }),
-            )),
-        ))),
-        ..Default::default()
-    });
-    let expected_err = build_custody_error(CustodyErrorConstructorParamsOverrides {
-        disposition: Some(CustodyDisposition::ValueRefusal),
-        member_identifier: Some(Some(CustodyIdentifier::Keyring)),
-        operation_kind: Some(Some(CustodyOperationKind::ProvisionRootAuthority)),
-        cause: Some(CustodyCause::RefusalDetail(
-            CustodyRefusalDetail::UnselectedIdentifier {
-                identifier: CustodyIdentifier::Keyring,
-            },
-        )),
-        unconsumed_inputs: Some(build_custody_unconsumed_inputs(
-            CustodyUnconsumedInputsOverrides {
-                secrets: Some(vec![build_secret_wrapper(
-                    SecretWrapperConstructorParamsOverrides {
-                        form_descriptor: Some(SecretFormDescriptor::HolderSeed {
-                            declared_byte_length: 32,
-                        }),
-                        secret_bytes: Some(b"TELEMETRY_SECRET_DO_NOT_LEAK_123".to_vec()),
-                    },
-                )]),
-                ..Default::default()
-            },
-        )),
-    });
-    let ok_payload = build_custody_call_payload(CustodyCallPayloadOverrides::default());
-
-    // Act
-    let telemetry = TelemetryCaptureGuard::arm();
-    let err_res = poll_ready(call_custody(
-        &empty_deps,
-        build_custody_call_params(CustodyCallParamsOverrides::default()),
-        err_payload,
-    ));
-    let ok_res = poll_ready(call_custody(
-        &ok_deps,
-        build_custody_call_params(CustodyCallParamsOverrides::default()),
-        ok_payload,
-    ));
-    let recorded = telemetry.finish();
-
-    // Assert
-    let actual_err = err_res.expect_err("unselected member must fail");
-    let actual_ok = ok_res.expect("registered conforming call must succeed");
-    assert_eq!(actual_err, expected_err);
-    assert_eq!(
-        actual_ok.operation_kind(),
-        CustodyOperationKind::ProvisionRootAuthority
-    );
-    assert_eq!(recorded.spans.len(), 2);
-    for span in &recorded.spans {
-        assert_eq!(span.name, "custody_port.call_custody");
-        let run_key = span
-            .fields
-            .iter()
-            .find(|f| f.name == "run_key")
-            .map(|f| f.value.as_str())
-            .expect("run_key recorded on span");
-        let stage_id = span
-            .fields
-            .iter()
-            .find(|f| f.name == "stage_identifier")
-            .map(|f| f.value.as_str())
-            .expect("stage_identifier recorded on span");
-        let member_id = span
-            .fields
-            .iter()
-            .find(|f| f.name == "member_identifier")
-            .map(|f| f.value.as_str())
-            .expect("member_identifier recorded on span");
-        assert_eq!(run_key.len(), 64);
-        assert_eq!(stage_id.len(), 128);
-        assert_eq!(member_id, "keyring");
-        assert!(
-            span.fields
-                .iter()
-                .all(|f| !f.value.contains("TELEMETRY_SECRET_DO_NOT_LEAK"))
-        );
-    }
-    assert_eq!(recorded.events.len(), 2);
-    let err_fields = &recorded.events[0];
-    assert!(err_fields.iter().any(|f| f.name == "duration_micros"));
-    assert!(
-        err_fields
-            .iter()
-            .any(|f| f.name == "disposition" && f.value == "value_refusal")
-    );
-    assert!(
-        err_fields
-            .iter()
-            .any(|f| f.name == "refusal_detail_kind" && f.value == "unselected_identifier")
-    );
-    assert!(
-        err_fields
-            .iter()
-            .any(|f| f.name == "refusal_detail" && f.value.contains("keyring"))
-    );
-    assert!(
-        err_fields
-            .iter()
-            .all(|f| !f.value.contains("TELEMETRY_SECRET_DO_NOT_LEAK"))
-    );
-    let ok_fields = &recorded.events[1];
-    assert!(ok_fields.iter().any(|f| f.name == "duration_micros"));
-} // call_custody_emits_required_span_keys_duration_and_secret_free_refusal_detail

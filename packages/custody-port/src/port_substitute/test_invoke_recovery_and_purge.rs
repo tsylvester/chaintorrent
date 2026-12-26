@@ -37,7 +37,7 @@ use super::mock::{
 };
 use super::test::{empty_unconsumed_inputs, keyed_stage_idempotency_key, poll_ready};
 
-/// Covers: IW-05, CR-07, BRANCH-INVOKE-PURGE-REVOKED-DEVICE-CUSTODY
+/// Covers: IW-05@v3, CR-07@v3, BRANCH-INVOKE-PURGE-REVOKED-DEVICE-CUSTODY@v3
 /// Contract: a filtered purge refuses a target header that is not a custodied envelope of the filtered entitlement.
 /// Arrange: Root custody with one persisted envelope, and a filter naming another entitlement.
 /// Act: invoke PurgeRevokedDeviceCustody over the persisted envelope header.
@@ -153,7 +153,7 @@ fn invoke_purge_refuses_target_outside_entitlement_filter() {
     assert_eq!(snapshot.entitlement_envelope_count, 1);
 } // invoke_purge_refuses_target_outside_entitlement_filter
 
-/// Covers: IW-05, CR-07, BRANCH-INVOKE-PURGE-REVOKED-DEVICE-CUSTODY
+/// Covers: IW-05@v3, CR-07@v3, BRANCH-INVOKE-PURGE-REVOKED-DEVICE-CUSTODY@v3
 /// Contract: a filtered purge removes the matching envelope and keeps the active wrapping key.
 /// Arrange: Root custody with one persisted envelope, and a filter naming its entitlement.
 /// Act: invoke PurgeRevokedDeviceCustody over the persisted envelope header.
@@ -261,7 +261,7 @@ fn invoke_purge_removes_the_envelope_matching_the_entitlement_filter() {
     assert_eq!(snapshot.entitlement_envelope_count, 0);
 } // invoke_purge_removes_the_envelope_matching_the_entitlement_filter
 
-/// Covers: IW-04, IW-05, CR-07, BRANCH-INVOKE-RECOVER-ROOT-FROM-HOLDER-SEED-SUCCESS
+/// Covers: IW-04@v3, IW-05@v3, CR-07@v3, BRANCH-INVOKE-RECOVER-ROOT-FROM-HOLDER-SEED-SUCCESS@v3
 /// Contract: a matching PreserveBindings recovery retains every custodied issuance secret.
 /// Arrange: recovered Root custody holding one stored issuance secret.
 /// Act: invoke a second matching recovery under a new key.
@@ -354,7 +354,7 @@ fn invoke_recover_root_retains_custodied_issuance_secrets() {
     assert_eq!(snapshot.encrypted_issuance_secret_count, 1);
 } // invoke_recover_root_retains_custodied_issuance_secrets
 
-/// Covers: IW-05, BRANCH-INVOKE-RECOVER-ROOT-BINDING-MISMATCH
+/// Covers: IW-05@v3, BRANCH-INVOKE-RECOVER-ROOT-BINDING-MISMATCH@v3
 /// Contract: a Root binding with the expected principal and no holder_seed fingerprint is not a conflict.
 /// Arrange: Root custody holding only per-device secrets for the principal the recovery expects.
 /// Act: invoke a PreserveBindings recovery.

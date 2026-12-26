@@ -10,38 +10,10 @@ use protocol_products::envelope_and_pop_forms::EnvelopeSecretKeyFormDescriptor;
 
 use crate::acceptance::CustodyCompositionRefusal;
 use crate::declaration::{CustodyIdentifier, CustodyInputSlot, CustodyOperationKind};
-use crate::error::{
-    CustodyRefusalDetail, CustodyRefusedSlot, CustodyUnconsumedInputs, PreCustodyRefusalDetail,
-};
+use crate::error::{CustodyRefusedSlot, CustodyUnconsumedInputs, PreCustodyRefusalDetail};
 use crate::port::{CustodyFamilyInput, CustodyPortPayload};
 
 use super::interface::{CustodyCallDeps, CustodyCallMember, CustodyCallPayload};
-
-const LOWER_HEX_DIGITS: [char; 16] = [
-    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f',
-];
-
-pub(super) fn encode_lower_hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len().saturating_mul(2));
-    for &byte in bytes {
-        let hi = usize::from(byte >> 4_u8);
-        let lo = usize::from(byte & 0x0F_u8);
-        out.push(LOWER_HEX_DIGITS[hi]);
-        out.push(LOWER_HEX_DIGITS[lo]);
-    }
-    out
-}
-
-pub(super) struct FormatRefusalDetail<'a>(pub(super) Option<&'a CustodyRefusalDetail>);
-
-impl std::fmt::Display for FormatRefusalDetail<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        match self.0 {
-            Some(detail) => std::fmt::Display::fmt(detail, f),
-            None => f.write_str("opaque_member_source"),
-        }
-    }
-}
 
 impl Debug for CustodyCallMember {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {

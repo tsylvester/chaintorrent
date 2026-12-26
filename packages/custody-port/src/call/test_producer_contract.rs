@@ -42,7 +42,7 @@ use super::mock::{
 use super::run_custody_producer_contract;
 use super::test_support_port::{ConfigurableTestCustodyPort, TestPortMode, poll_ready};
 
-/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, BRANCH-PRODUCER-CONTRACT-REFUSE-INVALID-BOUNDS-OR-MEMBER
+/// Covers: IW-02@v4, IW-04@v4, IW-05@v4, BRANCH-PRODUCER-CONTRACT-REFUSE-INVALID-BOUNDS-OR-MEMBER
 /// Contract: run_custody_producer_contract refuses sample_count == 0, sample_count > 64, and unregistered member identifiers ahead of regression replay and generation.
 /// Arrange: empty CustodyCallDeps and params with sample_count = 0, sample_count = 65, and valid sample_count = 2 against empty registry.
 /// Act: invoke run_custody_producer_contract on each case.
@@ -107,7 +107,7 @@ fn producer_contract_refuses_out_of_bounds_sample_count_and_unregistered_member(
     );
 } // producer_contract_refuses_out_of_bounds_sample_count_and_unregistered_member
 
-/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, BRANCH-PRODUCER-CONTRACT-CALL-OR-ACCEPTANCE-FAILURE@v2
+/// Covers: IW-02@v4, IW-04@v4, IW-05@v4, BRANCH-PRODUCER-CONTRACT-CALL-OR-ACCEPTANCE-FAILURE@v2
 /// Contract: run_custody_producer_contract replays regression_cases first and halts with intact Acceptance(..) or Call { summary, source } when a case fails acceptance or call_custody.
 /// Arrange: (1) a regression case requesting unsupported ProtocolBytes64 principal form against an EvmBytes20-only declaration; (2) a port returning OpaquePreEffectMemberError { generation: 77 } on case_index 9.
 /// Act: invoke run_custody_producer_contract on both setups.
@@ -272,7 +272,7 @@ fn producer_contract_halts_on_acceptance_or_call_failure_with_summary() {
     assert_eq!(source.into_unconsumed_inputs(), expected_unconsumed);
 } // producer_contract_halts_on_acceptance_or_call_failure_with_summary
 
-/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-FAILURE
+/// Covers: IW-02@v4, IW-04@v4, IW-05@v4, CR-07@v4, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-FAILURE
 /// Contract: run_custody_producer_contract rejects non-conforming member outputs (malformed emitted PrincipalId receipt decoding, form drift, and bad header role) fail-closed.
 /// Arrange: ports configured with EmitMalformedPrincipalId, MismatchedOutputPrincipalForm, and EmitMismatchedHeaderRole.
 /// Act: run run_custody_producer_contract against each non-conforming port.
@@ -418,7 +418,7 @@ fn producer_contract_detects_output_conformance_failures() {
     assert_eq!(role_err, expected_role_err);
 } // producer_contract_detects_output_conformance_failures
 
-/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-PRODUCER-CONTRACT-ALL-CHECKS-PASS@v2
+/// Covers: IW-02@v4, IW-04@v4, IW-05@v4, CR-07@v4, BRANCH-PRODUCER-CONTRACT-ALL-CHECKS-PASS@v2
 /// Contract: run_custody_producer_contract replays regression and supplemental cases and verifies stateful seeded lifecycle passes across all supported operations and roles, accumulating checked counts.
 /// Arrange: (1) full RootAndPairedReaders Conforming port with 1 regression case, 1 supplemental case, and sample_count = 2; (2) ReaderOnly Conforming port with sample_count = 1.
 /// Act: execute run_custody_producer_contract on both declarations.

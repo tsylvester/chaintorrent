@@ -61,7 +61,7 @@ fn alternate_principal() -> PrincipalId {
     .expect("valid alternate EvmBytes20 principal")
 }
 
-/// Covers: XA-03, IW-02, IW-04, IW-05, BRANCH-RECONCILE-UNRESOLVABLE-OUTPUT-OR-EXPECTATION-VIOLATION
+/// Covers: XA-03@v3, IW-02@v3, IW-04@v3, IW-05@v3, BRANCH-RECONCILE-UNRESOLVABLE-OUTPUT-OR-EXPECTATION-VIOLATION@v3
 /// Contract: reconcile_custody refuses committing outputs that fail form projection, disagree with accepted output form, or violate IW-02/IW-04 upgrade or IW-05 recovery expectations, leaving durable store custody unsettled.
 /// Arrange: lapsed stages in real IdempotencyStorePortSubstitute for (a1) wrong operation output (ProjectedForm), (a2) PurgeRevokedDeviceCustody emitting ProtocolBytes64 principal when EvmBytes20 was accepted (ExpectedFormMismatch), (b) VerifyAndStageInPlaceUpgrade failing held-envelope count, (c) FinalizeVerifiedUpgrade with retired_wrapping_key_generation == 0, and (d) RecoverRootFromHolderSeed with mismatched recovered_principal.
 /// Act: invoke reconcile_custody for each violation scenario.
@@ -471,7 +471,7 @@ fn leaves_custody_unsettled_on_output_conformance_and_expectation_violations() {
     ));
 } // leaves_custody_unsettled_on_output_conformance_and_expectation_violations
 
-/// Covers: XA-03, BRANCH-RECONCILE-PROPAGATE-COMMIT-SETTLEMENT-STORE-ERROR
+/// Covers: XA-03@v3, BRANCH-RECONCILE-PROPAGATE-COMMIT-SETTLEMENT-STORE-ERROR@v3
 /// Contract: when SettleStageOutcome fails after custody_output passes all conformance and expectation checks, reconcile_custody surfaces the IdempotencyStoreError unchanged.
 /// Arrange: lapsed stage in real IdempotencyStorePortSubstitute whose custody port transitions the substitute to PreCustodyUnavailable before returning a valid FinalizeVerifiedUpgradeResponse.
 /// Act: invoke reconcile_custody.

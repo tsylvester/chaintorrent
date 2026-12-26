@@ -56,7 +56,7 @@ pub type CustodyReconcileFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, IW-04, BRANCH-RECONCILE-DIAGNOSTICS-SECRET-FREE
+/// // Covers: XA-03@v3, IW-04@v3, BRANCH-RECONCILE-DIAGNOSTICS-SECRET-FREE
 /// // Contract: CustodyReconcileMember formats declaration metadata via Debug without requiring Debug on dyn ICustodyPort or exposing adapter fields.
 /// // Arrange: a non-Debug ICustodyPort implementer carrying a private sentinel string and a validated Keyring CustodyMemberDeclaration.
 /// // Act: construct CustodyReconcileMember and format it via std::fmt::Debug.
@@ -235,7 +235,7 @@ pub enum CustodyReconcileVerificationExpectation {
 /// Per-reconciliation invocation payload supplying keys, clock start time, expected forms, custodied slot declarations, optional fingerprint/deduplication guards, and verification expectations (`XA-03`, `IW-02`, `IW-04`, `IW-05`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CustodyReconcilePayload {
-    /// Enclosing run or stage [`StageIdempotencyKey`] supplying span attribution.
+    /// Enclosing run or stage [`StageIdempotencyKey`] forwarded to [`idempotency_store_port::call::IdempotencyCallExecutionContext`].
     pub run_key: StageIdempotencyKey,
     /// Stage execution [`StageIdempotencyKey`] identifying the lapsed in-flight record.
     pub stage_key: StageIdempotencyKey,

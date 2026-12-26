@@ -142,7 +142,7 @@ impl ICustodyPortContractSubjectFactory for CheckIndexSabotageFactory {
     }
 }
 
-/// Covers: XA-03, BRANCH-PORT-CONTRACT-REFUSE-INVALID-SAMPLE-COUNT-OR-TIMESTAMP, BRANCH-PORT-CONTRACT-SUBJECT-SETUP-FAILURE
+/// Covers: XA-03@v3, BRANCH-PORT-CONTRACT-REFUSE-INVALID-SAMPLE-COUNT-OR-TIMESTAMP, BRANCH-PORT-CONTRACT-SUBJECT-SETUP-FAILURE
 /// Contract: run_custody_port_contract refuses out-of-bounds sample counts and zero initial timestamps ahead of subject setup, and propagates subject factory errors intact.
 /// Arrange: valid substitute factory and FailingSubjectFactory.
 /// Act: invoke run_custody_port_contract with sample_count = 0, sample_count = 65, initial_unix_millis = 0, and FailingSubjectFactory.
@@ -221,7 +221,7 @@ fn port_contract_refuses_invalid_params_and_propagates_subject_setup_failure() {
     ));
 } // port_contract_refuses_invalid_params_and_propagates_subject_setup_failure
 
-/// Covers: IW-02, IW-04, IW-05, CR-07, XA-03, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
+/// Covers: IW-02@v3, IW-04@v3, IW-05@v3, CR-07@v3, XA-03@v3, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
 /// Contract: run_custody_port_contract passes all ten CustodyPortContractCheck checks against CustodySubstituteSubjectFactory (with fault_controller Some) and against a live-like None fault_controller factory.
 /// Arrange: CustodySubstituteSubjectFactory and LiveLikeNoFaultFactory wrapping it with fault_controller = None.
 /// Act: execute run_custody_port_contract over both factories with sample_count = 1.
@@ -271,7 +271,7 @@ fn port_contract_passes_all_ten_checks_with_and_without_fault_controller() {
     assert!(!live_report.outer_edge_fault_checks_executed);
 } // port_contract_passes_all_ten_checks_with_and_without_fault_controller
 
-/// Covers: IW-02, IW-04, IW-05, CR-07, XA-03, BRANCH-PORT-CONTRACT-PRODUCER-OR-CONSUMER-BASELINE-FAILURE, BRANCH-PORT-CONTRACT-ROLE-ISSUANCE-OR-ENTITLEMENT-VIOLATION, BRANCH-PORT-CONTRACT-UPGRADE-RECOVERY-OR-PURGE-VIOLATION, BRANCH-PORT-CONTRACT-OUTER-EDGE-FAULT-OR-RECOVERY-VIOLATION, BRANCH-PORT-CONTRACT-RECONCILE-OR-STORE-FAILURE
+/// Covers: IW-02@v3, IW-04@v3, IW-05@v3, CR-07@v3, XA-03@v3, BRANCH-PORT-CONTRACT-PRODUCER-OR-CONSUMER-BASELINE-FAILURE, BRANCH-PORT-CONTRACT-ROLE-ISSUANCE-OR-ENTITLEMENT-VIOLATION, BRANCH-PORT-CONTRACT-UPGRADE-RECOVERY-OR-PURGE-VIOLATION, BRANCH-PORT-CONTRACT-OUTER-EDGE-FAULT-OR-RECOVERY-VIOLATION, BRANCH-PORT-CONTRACT-RECONCILE-OR-STORE-FAILURE
 /// Contract: run_custody_port_contract detects and surfaces failures across ProducerBaseline, ConsumerRefusals, RootRoleConfinement, InPlaceUpgradeRollbackAndFinalization, OuterEdgeFaultHandling, and LapsedLeaseReconciliation without masking errors.
 /// Arrange: sabotaged subject factories injecting faults at specific check call indices (0=ProducerBaseline, 1=ConsumerRefusals, 2=RootRoleConfinement, 5=InPlaceUpgrade, 8=OuterEdgeFault, 9=LapsedLeaseReconciliation).
 /// Act: execute run_custody_port_contract against each sabotaged factory.

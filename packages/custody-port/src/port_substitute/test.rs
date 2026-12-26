@@ -107,7 +107,7 @@ pub(super) fn empty_unconsumed_inputs() -> CustodyUnconsumedInputs {
     })
 }
 
-/// Covers: IW-02, IW-04, IW-05, CR-07, XA-03, BRANCH-SUBSTITUTE-CLOSED-SET-ORDER-AND-SPELLING
+/// Covers: IW-02@v3, IW-04@v3, IW-05@v3, CR-07@v3, XA-03@v3, BRANCH-SUBSTITUTE-CLOSED-SET-ORDER-AND-SPELLING
 /// Contract: CustodySubstituteState::ALL, CustodyPortContractCheck::ALL, and all ordered control/contract records maintain strictly ascending Ord ordering and distinct lowercase snake-case spellings.
 /// Arrange: reversed closed-set arrays and single-field-differing ordered control and contract records.
 /// Act: insert into BTreeSets, project name(), and compare adjacent entries.
@@ -310,7 +310,7 @@ fn closed_sets_and_ordered_records_preserve_canonical_ord_and_spelling() {
     assert!(unit_records_ok);
 } // closed_sets_and_ordered_records_preserve_canonical_ord_and_spelling
 
-/// Covers: IW-02, CR-07, BRANCH-SUBSTITUTE-DIAGNOSTICS-SECRET-FREE
+/// Covers: IW-02@v3, CR-07@v3, BRANCH-SUBSTITUTE-DIAGNOSTICS-SECRET-FREE
 /// Contract: Debug and Display formatting across substitute, constructor/factory params, snapshot, prepared subject, deps, and all error types emit metadata and form descriptors while omitting raw secret bytes.
 /// Arrange: substitute, factory, constructor/from-factory params carrying marker wrapping key bytes, snapshot, prepared subject, deps, and every setup/member/contract error variant.
 /// Act: render Debug and Display across every diagnostic surface.

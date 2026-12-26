@@ -5,8 +5,6 @@
 //! Rationale: `run_custody_producer_contract` and `run_custody_consumer_contract` thread active provisioned custody state across per-role lifecycle steps, execute full `PurgeRevokedDeviceCustody` (`entitlement_scope_filter: None`) ahead of fresh-profile `RecoverRootFromHolderSeed` and between seeded passes (where supported), and assign a distinct `StageIdempotencyKey` to every generated invocation because every compliant stateful `ICustodyPort` (`port_substitute` and `adapter-custody-keyring`) refuses reads of unprovisioned records, upgrades carrying unprovisioned commitments, public keys, or headers, finalization of unstaged headers, conflicting `PreserveBindings` root recovery, and conflicting idempotency-key reuse (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //! Every boundary gate enforces `SecretCustodyClass::CustodyProtected` from [`boundary_wrappers::secret_wrapper`], confining `holder_seed`, root authority keys, publisher derivation seeds, and `R_Z`-erased single-use `IssuanceSecretProduct` material strictly to `DeviceRole::Root` while refusing `SecretCustodyClass::MemoryOnly` secrets (`DecryptedCredential`, `PieceGroupKey`, un-erased `C12-MP` `TrapdoorSetupIntermediate` setup `R_Z`, and `Q17g` pairwise `EphemeralPairingSecret` `dk_pair` and coin `m`), OS keystore `WrappingKey` material, and `Q17g` pairwise sync envelopes fail-closed.
 //!
-//! Coupled: `crate::reconcile`
-//!
 //! Requirements:
 //! - `IW-02@v4`
 //! - `IW-04@v4`
@@ -229,8 +227,6 @@ mod test_support_port;
 mod test_support_port_reads;
 #[cfg(test)]
 mod test_support_port_responses;
-#[cfg(test)]
-mod test_telemetry_harness;
 
 use crate::port::CustodyCallFuture;
 
@@ -276,7 +272,7 @@ pub use self::mock::{
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-02@v2, CR-07@v2, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER
+/// // Covers: IW-02@v4, CR-07@v4, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER@v3
 /// // Contract: call_custody refuses an unselected CustodyIdentifier ahead of any port call and returns all unconsumed secret wrappers by move.
 /// // Arrange: an empty CustodyCallDeps map and a Fresh ProvisionRootAuthority payload carrying a HolderSeed SecretWrapper.
 /// // Act: invoke call_custody and poll the returned sendable future to completion.
@@ -397,7 +393,7 @@ pub fn call_custody<'a>(
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-02@v2, IW-04@v2, IW-05@v2, BRANCH-PRODUCER-CONTRACT-REFUSE-INVALID-BOUNDS-OR-MEMBER
+/// // Covers: IW-02@v4, IW-04@v4, IW-05@v4, BRANCH-PRODUCER-CONTRACT-REFUSE-INVALID-BOUNDS-OR-MEMBER
 /// // Contract: run_custody_producer_contract fails closed with SampleCountOutOfBounds when sample_count == 0.
 /// // Arrange: empty CustodyProducerContractDeps and params carrying sample_count == 0.
 /// // Act: invoke run_custody_producer_contract and poll the returned future.
@@ -454,7 +450,7 @@ pub fn run_custody_producer_contract<'a>(
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-02@v2, IW-04@v2, IW-05@v2, BRANCH-CONSUMER-CONTRACT-REFUSE-INVALID-BOUNDS-OR-MEMBER
+/// // Covers: IW-02@v4, IW-04@v4, IW-05@v4, BRANCH-CONSUMER-CONTRACT-REFUSE-INVALID-BOUNDS-OR-MEMBER
 /// // Contract: run_custody_consumer_contract fails closed with UnregisteredMember when identifier is absent from call_deps.
 /// // Arrange: empty CustodyConsumerContractDeps and valid sample_count == 1 for Keyring.
 /// // Act: invoke run_custody_consumer_contract and poll the returned future.

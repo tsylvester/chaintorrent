@@ -50,7 +50,7 @@ fn presence_nonce_slot_form() -> SingleUseCustodySlotForm {
     })
 }
 
-/// Covers: XA-03, BRANCH-RECONCILE-REFUSE-ZERO-START-TIMESTAMP
+/// Covers: XA-03@v3, BRANCH-RECONCILE-REFUSE-ZERO-START-TIMESTAMP@v3
 /// Contract: reconcile_custody refuses reconcile_started_at_unix_millis == 0 ahead of member lookup, acceptance, or store calls.
 /// Arrange: (a) CustodyReconcileDeps with empty custody_members and wired ScriptedStorePort, and (b) wired scripted_reconcile_deps holding both ScriptedCustodyPort and ScriptedStorePort, each paired with a payload having reconcile_started_at_unix_millis = 0.
 /// Act: invoke reconcile_custody on both configurations and poll to completion.
@@ -92,7 +92,7 @@ fn refuses_zero_start_timestamp_ahead_of_member_lookup() {
     assert_eq!(store_port.invoke_count(), 0);
 } // refuses_zero_start_timestamp_ahead_of_member_lookup
 
-/// Covers: IW-02, XA-03, BRANCH-RECONCILE-REFUSE-UNSELECTED-CUSTODY-MEMBER
+/// Covers: IW-02@v3, XA-03@v3, BRANCH-RECONCILE-REFUSE-UNSELECTED-CUSTODY-MEMBER@v3
 /// Contract: reconcile_custody refuses an unregistered CustodyIdentifier ahead of any store or custody port call.
 /// Arrange: CustodyReconcileDeps with an empty custody_members map and params selecting CustodyIdentifier::Keyring.
 /// Act: invoke reconcile_custody and poll to completion.
@@ -116,7 +116,7 @@ fn refuses_unregistered_custody_member_identifier() {
     );
 } // refuses_unregistered_custody_member_identifier
 
-/// Covers: XA-03, BRANCH-RECONCILE-REFUSE-READ-ONLY-OPERATION
+/// Covers: XA-03@v3, BRANCH-RECONCILE-REFUSE-READ-ONLY-OPERATION@v3
 /// Contract: reconcile_custody refuses ReadCustodiedMaterial (ReadOnlyNoIrreversibleEffect) ahead of store reclamation.
 /// Arrange: registered Keyring member, scripted store port, and params planning ReadCustodiedMaterial on Reader.
 /// Act: invoke reconcile_custody and poll to completion.
@@ -153,7 +153,7 @@ fn refuses_read_only_custody_operation() {
     assert_eq!(store_port.invoke_count(), 0);
 } // refuses_read_only_custody_operation
 
-/// Covers: XA-03, BRANCH-RECONCILE-REFUSE-EXECUTION-KEY-SCOPE-MISMATCH
+/// Covers: XA-03@v3, BRANCH-RECONCILE-REFUSE-EXECUTION-KEY-SCOPE-MISMATCH@v3
 /// Contract: reconcile_custody refuses SagaRun keys and stage keys whose IdempotencyScopeKind disagrees with custody_plan_params.execution_scope().
 /// Arrange: registered Keyring member planning StageExecution ProvisionRootAuthority, tested with SagaRun and InnerFamilyCall stage keys.
 /// Act: invoke reconcile_custody for each mismatched scope key.
@@ -196,7 +196,7 @@ fn refuses_execution_key_scope_mismatch() {
     assert_eq!(store_port.invoke_count(), 0);
 } // refuses_execution_key_scope_mismatch
 
-/// Covers: IW-02, IW-04, IW-05, BRANCH-RECONCILE-REFUSE-VERIFICATION-EXPECTATION-OPERATION-MISMATCH
+/// Covers: IW-02@v3, IW-04@v3, IW-05@v3, BRANCH-RECONCILE-REFUSE-VERIFICATION-EXPECTATION-OPERATION-MISMATCH@v3
 /// Contract: reconcile_custody refuses InPlaceUpgrade, FinalizeUpgrade, or RootRecovery verification expectations when paired with a different planned CustodyOperationKind.
 /// Arrange: ProvisionRootAuthority params paired sequentially with InPlaceUpgrade, FinalizeUpgrade, and RootRecovery expectations.
 /// Act: invoke reconcile_custody for each mismatched expectation variant.
@@ -247,7 +247,7 @@ fn refuses_verification_expectation_operation_mismatch() {
     assert_eq!(store_port.invoke_count(), 0);
 } // refuses_verification_expectation_operation_mismatch
 
-/// Covers: IW-02, IW-04, IW-05, XA-03, BRANCH-RECONCILE-REFUSE-CUSTODY-ACCEPTANCE
+/// Covers: IW-02@v3, IW-04@v3, IW-05@v3, XA-03@v3, BRANCH-RECONCILE-REFUSE-CUSTODY-ACCEPTANCE@v3
 /// Contract: reconcile_custody enforces accept_custody against member.declaration and custody_plan_params ahead of store reclamation, surfacing CustodyCompositionRefusal unchanged.
 /// Arrange: Keyring member declaring MayRepeatRequiresPlanAdmission while custody_plan_params sets admits_crash_repetition = false.
 /// Act: invoke reconcile_custody and poll to completion.
@@ -297,7 +297,7 @@ fn refuses_custody_acceptance_failure_ahead_of_store_call() {
     assert_eq!(store_port.invoke_count(), 0);
 } // refuses_custody_acceptance_failure_ahead_of_store_call
 
-/// Covers: IW-04, IW-05, XA-03, BRANCH-RECONCILE-REFUSE-INELIGIBLE-CUSTODIED-SLOT
+/// Covers: IW-04@v3, IW-05@v3, XA-03@v3, BRANCH-RECONCILE-REFUSE-INELIGIBLE-CUSTODIED-SLOT@v3
 /// Contract: reconcile_custody enforces MAX_SINGLE_USE_CUSTODY_SLOTS, custody eligibility (refusing MemoryOnly secrets), and per-operation slot parity across ProvisionRootAuthority, PurgeRevokedDeviceCustody, and StoreErasedRzIssuanceSecret.
 /// Arrange: valid Keyring deps and cases covering >16 slots, MemoryOnly RawWrapper, non-empty slot on ProvisionRootAuthority, duplicate presence nonce on PurgeRevokedDeviceCustody, and missing/mismatched/extra slots on StoreErasedRzIssuanceSecret.
 /// Act: invoke reconcile_custody for each ineligible custodied_input_slots case.
@@ -482,7 +482,7 @@ fn refuses_ineligible_or_mismatched_custodied_input_slots() {
     assert_eq!(store_port.invoke_count(), 0);
 } // refuses_ineligible_or_mismatched_custodied_input_slots
 
-/// Covers: IW-02, IW-04, XA-03, BRANCH-RECONCILE-REFUSE-INCOMPATIBLE-OUTCOME-FORM-OR-VERSION
+/// Covers: IW-02@v3, IW-04@v3, XA-03@v3, BRANCH-RECONCILE-REFUSE-INCOMPATIBLE-OUTCOME-FORM-OR-VERSION@v3
 /// Contract: reconcile_custody refuses ObservedSettlement expected outcome forms and OutputProducts declaring non-PublicMultiUse output slots ahead of store reclamation.
 /// Arrange: valid Keyring deps and two payloads carrying (a) ObservedSettlement expected_outcome_form and (b) OutputProducts with an EncryptedMultiUse slot.
 /// Act: invoke reconcile_custody for each incompatible outcome form.

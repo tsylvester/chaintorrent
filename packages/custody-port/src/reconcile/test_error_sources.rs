@@ -69,7 +69,7 @@ fn sample_member_custody_error(generation: u64) -> CustodyError {
     })
 }
 
-/// Covers: XA-03, IW-02, IW-04, IW-05, BRANCH-RECONCILE-ERROR-SOURCE-DELEGATION
+/// Covers: XA-03@v3, IW-02@v3, IW-04@v3, IW-05@v3, BRANCH-RECONCILE-ERROR-SOURCE-DELEGATION
 /// Contract: escalation_reason() maps every CustodyOutputConformanceViolation and CustodyUnresolvableCause deterministically, and Error::source() delegates callee errors with typed downcasting while returning None on local and data-only arms.
 /// Arrange: every variant of CustodyReconcileSlotRefusal, CustodyOutputConformanceViolation (including ProjectedForm with Declaration vs data-only detail), nested error records, and representative local vs callee-error CustodyReconcileError arms.
 /// Act: evaluate escalation_reason() and Error::source() with typed downcast_ref across every arm.

@@ -1,17 +1,14 @@
-//! Synchronous mutex-guarded [`crate::port::ICustodyPort`] implementation with direct `tracing` instrumentation for [`super::CustodyPortSubstitute`].
+//! Synchronous mutex-guarded [`crate::port::ICustodyPort`] implementation for [`super::CustodyPortSubstitute`].
 
 use std::future::ready;
 use std::sync::PoisonError;
 
 use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
-use tracing::{info, info_span, warn};
 
-use crate::declaration::{
-    CustodyOperationEffectProfile, CustodyOperationKind, CustodyStagePlanParams,
-};
+use crate::declaration::{CustodyOperationEffectProfile, CustodyStagePlanParams};
 use crate::error::{
-    CustodyFailedCapability, CustodyRecoveryAction, CustodyRefusalDetailKind,
-    PreCustodyDisposition, PreCustodyRefusalDetail, ReplayOrClaimRefusalDetail,
+    CustodyFailedCapability, CustodyRecoveryAction, PreCustodyDisposition, PreCustodyRefusalDetail,
+    ReplayOrClaimRefusalDetail,
 };
 use crate::port::{
     CustodyCallFuture, CustodyFamilyInput, CustodyInvocationEnvelope, CustodyPortParams,
@@ -38,30 +35,6 @@ use super::invoke_validation::{
     ambiguous_member_error, empty_unconsumed, is_key_scope_valid, pre_custody_member_error,
     pre_custody_refusal, replay_refusal, validate_fresh_input,
 };
-
-fn emit_invoke_outcome_event(outcome: &InternalInvokeReturn, op: CustodyOperationKind) {
-    match outcome {
-        Ok(output) => {
-            info!(
-                operation = output.operation_kind().name(),
-                outcome = "ok",
-                "custody substitute invocation completed"
-            );
-        }
-        Err(err) => {
-            warn!(
-                operation = op.name(),
-                disposition = err.disposition().name(),
-                refusal_detail_kind = err
-                    .refusal_detail_kind()
-                    .map_or("member_source", CustodyRefusalDetailKind::name),
-                failed_capability = err.failed_capability().name(),
-                recovery_action = err.recovery_action().name(),
-                "custody substitute invocation refused or failed"
-            );
-        }
-    }
-}
 
 fn handle_fresh_invocation(
     sub: &CustodyPortSubstitute,
@@ -288,7 +261,6 @@ fn invoke_sync(
     let plan_params = params.plan_params;
     let id = sub.declaration.identifier();
     let op = plan_params.operation_kind();
-    let is_resume_by_key = payload.envelope.is_resume_by_key();
 
     let mut guard = sub
         .shared_state
@@ -296,104 +268,88 @@ fn invoke_sync(
         .unwrap_or_else(PoisonError::into_inner);
     let active_state = guard.active_state;
 
-    let span = info_span!(
-        "custody_substitute_invoke",
-        member = id.name(),
-        operation = op.name(),
-        device_role = plan_params.device_role().name(),
-        is_resume_by_key,
-        active_state = active_state.name(),
-    );
-    let _entered = span.enter();
+    let key = payload.idempotency_key;
+    if !is_key_scope_valid(plan_params, key.scope_kind()) {
+        return Err(pre_custody_refusal(
+            id,
+            op,
+            PreCustodyDisposition::ValueRefusal,
+            PreCustodyRefusalDetail::InvalidExecutionIdempotencyKey { key },
+            payload.into_unconsumed_inputs(),
+        ));
+    }
 
-    let outcome: InternalInvokeReturn = (|| {
-        let key = payload.idempotency_key;
-        if !is_key_scope_valid(plan_params, key.scope_kind()) {
-            return Err(pre_custody_refusal(
+    let is_read_only =
+        op.effect_profile() == CustodyOperationEffectProfile::ReadOnlyNoIrreversibleEffect;
+    match active_state {
+        CustodySubstituteState::LockedKeyring => {
+            return Err(pre_custody_member_error(
                 id,
                 op,
-                PreCustodyDisposition::ValueRefusal,
-                PreCustodyRefusalDetail::InvalidExecutionIdempotencyKey { key },
+                PreCustodyDisposition::PreEffectFailure,
+                CustodyFailedCapability::WrappingKeyAndUserPresence,
+                CustodyRecoveryAction::UnlockKeystoreOrConfirmPresence,
+                CustodySubstituteMemberError::KeyringLocked {
+                    operation_kind: op,
+                    user_presence_mode: plan_params.user_presence_mode(),
+                },
                 payload.into_unconsumed_inputs(),
             ));
         }
-
-        let is_read_only =
-            op.effect_profile() == CustodyOperationEffectProfile::ReadOnlyNoIrreversibleEffect;
-        match active_state {
-            CustodySubstituteState::LockedKeyring => {
-                return Err(pre_custody_member_error(
-                    id,
-                    op,
-                    PreCustodyDisposition::PreEffectFailure,
-                    CustodyFailedCapability::WrappingKeyAndUserPresence,
-                    CustodyRecoveryAction::UnlockKeystoreOrConfirmPresence,
-                    CustodySubstituteMemberError::KeyringLocked {
-                        operation_kind: op,
-                        user_presence_mode: plan_params.user_presence_mode(),
-                    },
-                    payload.into_unconsumed_inputs(),
-                ));
-            }
-            CustodySubstituteState::BackingStoreOffline => {
-                return Err(pre_custody_member_error(
-                    id,
-                    op,
-                    PreCustodyDisposition::PreEffectFailure,
-                    CustodyFailedCapability::WrappingKeyAndUserPresence,
-                    CustodyRecoveryAction::UnlockKeystoreOrConfirmPresence,
-                    CustodySubstituteMemberError::BackingStoreUnavailable { operation_kind: op },
-                    payload.into_unconsumed_inputs(),
-                ));
-            }
-            CustodySubstituteState::InterruptedInFlight if is_read_only => {
-                return Err(pre_custody_member_error(
-                    id,
-                    op,
-                    PreCustodyDisposition::PreEffectFailure,
-                    CustodyFailedCapability::WrappingKeyAndUserPresence,
-                    CustodyRecoveryAction::UnlockKeystoreOrConfirmPresence,
-                    CustodySubstituteMemberError::BackingStoreUnavailable { operation_kind: op },
-                    payload.into_unconsumed_inputs(),
-                ));
-            }
-            CustodySubstituteState::ContendedLease if !is_read_only => {
-                let active_fencing_token = guard
-                    .in_flight_keys
-                    .get(&key)
-                    .map_or(guard.last_fencing_token, |e| e.fencing_token);
-                return Err(pre_custody_refusal(
-                    id,
-                    op,
-                    PreCustodyDisposition::PreEffectFailure,
-                    PreCustodyRefusalDetail::LiveLeaseConflict {
-                        key,
-                        active_fencing_token,
-                    },
-                    payload.into_unconsumed_inputs(),
-                ));
-            }
-            CustodySubstituteState::Healthy
-            | CustodySubstituteState::UpgradeIdentityMismatch
-            | CustodySubstituteState::HeldEnvelopeDecryptionFailed
-            | CustodySubstituteState::RecoveryPrincipalConflict
-            | CustodySubstituteState::InterruptedInFlight
-            | CustodySubstituteState::ContendedLease => {}
+        CustodySubstituteState::BackingStoreOffline => {
+            return Err(pre_custody_member_error(
+                id,
+                op,
+                PreCustodyDisposition::PreEffectFailure,
+                CustodyFailedCapability::WrappingKeyAndUserPresence,
+                CustodyRecoveryAction::UnlockKeystoreOrConfirmPresence,
+                CustodySubstituteMemberError::BackingStoreUnavailable { operation_kind: op },
+                payload.into_unconsumed_inputs(),
+            ));
         }
-
-        match payload.envelope {
-            CustodyInvocationEnvelope::ResumeByKey => {
-                handle_resume_by_key(sub, &mut guard, plan_params, key)
-            }
-            CustodyInvocationEnvelope::Fresh(input) => {
-                handle_fresh_invocation(sub, &mut guard, plan_params, key, input)
-            }
+        CustodySubstituteState::InterruptedInFlight if is_read_only => {
+            return Err(pre_custody_member_error(
+                id,
+                op,
+                PreCustodyDisposition::PreEffectFailure,
+                CustodyFailedCapability::WrappingKeyAndUserPresence,
+                CustodyRecoveryAction::UnlockKeystoreOrConfirmPresence,
+                CustodySubstituteMemberError::BackingStoreUnavailable { operation_kind: op },
+                payload.into_unconsumed_inputs(),
+            ));
         }
-    })();
+        CustodySubstituteState::ContendedLease if !is_read_only => {
+            let active_fencing_token = guard
+                .in_flight_keys
+                .get(&key)
+                .map_or(guard.last_fencing_token, |e| e.fencing_token);
+            return Err(pre_custody_refusal(
+                id,
+                op,
+                PreCustodyDisposition::PreEffectFailure,
+                PreCustodyRefusalDetail::LiveLeaseConflict {
+                    key,
+                    active_fencing_token,
+                },
+                payload.into_unconsumed_inputs(),
+            ));
+        }
+        CustodySubstituteState::Healthy
+        | CustodySubstituteState::UpgradeIdentityMismatch
+        | CustodySubstituteState::HeldEnvelopeDecryptionFailed
+        | CustodySubstituteState::RecoveryPrincipalConflict
+        | CustodySubstituteState::InterruptedInFlight
+        | CustodySubstituteState::ContendedLease => {}
+    }
 
-    emit_invoke_outcome_event(&outcome, op);
-    drop(guard);
-    outcome
+    match payload.envelope {
+        CustodyInvocationEnvelope::ResumeByKey => {
+            handle_resume_by_key(sub, &mut guard, plan_params, key)
+        }
+        CustodyInvocationEnvelope::Fresh(input) => {
+            handle_fresh_invocation(sub, &mut guard, plan_params, key, input)
+        }
+    }
 }
 
 impl ICustodyPort for CustodyPortSubstitute {

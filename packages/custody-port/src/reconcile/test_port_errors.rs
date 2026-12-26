@@ -49,7 +49,7 @@ use super::{
     build_custody_reconcile_payload, reconcile_custody,
 };
 
-/// Covers: XA-03, BRANCH-RECONCILE-CUSTODY-LIVE-LEASE-CONFLICT
+/// Covers: XA-03@v3, BRANCH-RECONCILE-CUSTODY-LIVE-LEASE-CONFLICT@v3
 /// Contract: reconcile_custody writes zero settlement record and surfaces CustodyError unchanged when ICustodyPort reports LiveLeaseConflict.
 /// Arrange: lapsed stage reclaimed in real IdempotencyStorePortSubstitute and ScriptedCustodyPort returning LiveLeaseConflict.
 /// Act: invoke reconcile_custody.
@@ -113,7 +113,7 @@ fn surfaces_custody_live_lease_conflict_without_settling_store() {
     ));
 } // surfaces_custody_live_lease_conflict_without_settling_store
 
-/// Covers: IW-02, IW-04, IW-05, XA-03, BRANCH-RECONCILE-DEFINITIVE-NO-EFFECT-SETTLED
+/// Covers: IW-02@v3, IW-04@v3, IW-05@v3, XA-03@v3, BRANCH-RECONCILE-DEFINITIVE-NO-EFFECT-SETTLED@v3
 /// Contract: on ValueRefusal or PreEffectFailure from ICustodyPort, reconcile_custody settles NoEffectObserved, erases durable at-rest custody, releases single-use inputs once by move, and preserves opaque member CustodyError.
 /// Arrange: lapsed StoreErasedRzIssuanceSecret stage holding a custodied IssuanceSecretProduct and PresenceConfirmationNonce in real IdempotencyStorePortSubstitute, and ScriptedCustodyPort returning PreEffectFailure with SampleCustodyMemberError.
 /// Act: invoke reconcile_custody and extract released_single_use_inputs via into_parts().
@@ -223,7 +223,7 @@ fn settles_no_effect_observed_and_releases_single_use_inputs_on_pre_effect_failu
     ));
 } // settles_no_effect_observed_and_releases_single_use_inputs_on_pre_effect_failure
 
-/// Covers: IW-02, IW-04, IW-05, XA-03, BRANCH-RECONCILE-SETTLED-POST-EFFECT-OBSERVED
+/// Covers: IW-02@v3, IW-04@v3, IW-05@v3, XA-03@v3, BRANCH-RECONCILE-SETTLED-POST-EFFECT-OBSERVED@v3
 /// Contract: on SettledPostEffectFailure from ICustodyPort, reconcile_custody settles RevertedOnServiceState, erases durable custody without releasing single-use inputs, and preserves CustodyError unchanged.
 /// Arrange: lapsed StoreErasedRzIssuanceSecret stage with custodied slots and ScriptedCustodyPort returning SettledPostEffectFailure.
 /// Act: invoke reconcile_custody.
@@ -298,7 +298,7 @@ fn settles_reverted_on_service_state_on_settled_post_effect_failure() {
     ));
 } // settles_reverted_on_service_state_on_settled_post_effect_failure
 
-/// Covers: XA-03, BRANCH-RECONCILE-SETTLEMENT-STORE-FAILURE-AFTER-CUSTODY-ERROR
+/// Covers: XA-03@v3, BRANCH-RECONCILE-SETTLEMENT-STORE-FAILURE-AFTER-CUSTODY-ERROR@v3
 /// Contract: when SettleStageOutcome fails after an ICustodyPort error, reconcile_custody preserves both custody_error and store_error unchanged in SettlementStoreAfterCustodyFailure.
 /// Arrange: ScriptedStorePort returning ReclaimedInFlight then PreEffectFailure IdempotencyStoreError, paired with ScriptedCustodyPort returning PreEffectFailure CustodyError.
 /// Act: invoke reconcile_custody.
@@ -393,7 +393,7 @@ fn preserves_both_errors_when_settlement_store_fails_after_custody_error() {
     assert_eq!(compound.store_error, make_store_failure());
 } // preserves_both_errors_when_settlement_store_fails_after_custody_error
 
-/// Covers: XA-03, IW-02, IW-04, BRANCH-RECONCILE-UNRESOLVABLE-AMBIGUOUS-PORT-FAILURE
+/// Covers: XA-03@v3, IW-02@v3, IW-04@v3, BRANCH-RECONCILE-UNRESOLVABLE-AMBIGUOUS-PORT-FAILURE@v3
 /// Contract: on AmbiguousInFlightFailure from ICustodyPort, reconcile_custody writes zero settlement record so durable at-rest custody stays persisted and returns UnresolvableInFlight with AmbiguousPortFailure.
 /// Arrange: lapsed StoreErasedRzIssuanceSecret stage with custodied slots in real IdempotencyStorePortSubstitute and ScriptedCustodyPort returning AmbiguousInFlightFailure.
 /// Act: invoke reconcile_custody.

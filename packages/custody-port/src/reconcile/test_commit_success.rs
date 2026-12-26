@@ -35,7 +35,7 @@ use super::{
     reconcile_custody,
 };
 
-/// Covers: XA-03, IW-02, IW-04, IW-05, BRANCH-RECONCILE-COMMITTED-SUCCESS
+/// Covers: XA-03@v3, IW-02@v3, IW-04@v3, IW-05@v3, BRANCH-RECONCILE-COMMITTED-SUCCESS@v3
 /// Contract: reconcile_custody reclaims a lapsed lease, verifies form projection, header/product decode_receipt, and IW-02/IW-04/IW-05 expectations, settles PublicMultiUse OutputProducts under the advanced FencingToken, and subsequent calls replay without re-invoking ICustodyPort.
 /// Arrange: lapsed stages in real IdempotencyStorePortSubstitute across VerifyAndStageInPlaceUpgrade, FinalizeVerifiedUpgrade, and RecoverRootFromHolderSeed with matching verification expectations.
 /// Act: invoke reconcile_custody to commit each stage, then invoke reconcile_custody a second time on the settled RecoverRootFromHolderSeed stage.

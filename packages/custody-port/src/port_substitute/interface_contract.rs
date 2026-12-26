@@ -94,7 +94,7 @@ pub struct CustodySubstituteSubjectFactoryConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-02, XA-03, BRANCH-SETUP-VALID-CONSTRUCTED, BRANCH-FACTORY-PREPARE-SUBJECT-AND-FAULT-CONTROLLER
+/// // Covers: IW-02@v3, XA-03@v3, BRANCH-SETUP-VALID-CONSTRUCTED, BRANCH-FACTORY-PREPARE-SUBJECT-AND-FAULT-CONTROLLER
 /// // Contract: CustodySubstituteSubjectFactory::try_new validates wrapping key and timestamp, exposes accessors, and prepares isolated subjects with a working fault controller.
 /// // Arrange: valid CustodySubstituteSubjectFactoryConstructorParams at initial timestamp 1_700_000_000_000.
 /// // Act: construct the factory via try_new, prepare a Healthy subject, and transition its fault controller to ContendedLease.

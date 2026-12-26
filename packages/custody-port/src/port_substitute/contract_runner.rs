@@ -37,7 +37,7 @@ fn checked_inc_check(count: &mut u16) {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-02, IW-04, IW-05, CR-07, XA-03, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
+/// // Covers: IW-02@v3, IW-04@v3, IW-05@v3, CR-07@v3, XA-03@v3, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
 /// // Contract: run_custody_port_contract runs all ten checks over CustodySubstituteSubjectFactory and returns a CustodyPortContractReport recording 10 verified checks and outer_edge_fault_checks_executed = true.
 /// // Arrange: a CustodySubstituteSubjectFactory wired into CustodyPortContractDeps and params with sample_count = 1.
 /// // Act: invoke run_custody_port_contract and poll the returned boxed Send future to completion.

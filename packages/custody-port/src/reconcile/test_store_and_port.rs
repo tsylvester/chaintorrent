@@ -115,7 +115,7 @@ pub(super) fn issuance_input_form() -> CustodyInputFormDescriptor {
     }
 }
 
-/// Covers: XA-03, BRANCH-RECONCILE-PROPAGATE-RESUME-STORE-ERROR
+/// Covers: XA-03@v3, BRANCH-RECONCILE-PROPAGATE-RESUME-STORE-ERROR@v3
 /// Contract: reconcile_custody propagates ResumeStageByKey store errors unchanged without invoking ICustodyPort.
 /// Arrange: real IdempotencyStorePortSubstitute holding a still-live (non-lapsed) stage lease.
 /// Act: invoke reconcile_custody against the live lease.
@@ -166,7 +166,7 @@ fn propagates_resume_store_error_without_invoking_custody_port() {
     assert_eq!(custody_port.invoke_count(), 0);
 } // propagates_resume_store_error_without_invoking_custody_port
 
-/// Covers: XA-03, BRANCH-RECONCILE-UNEXPECTED-STORE-OUTPUT-VARIANT
+/// Covers: XA-03@v3, BRANCH-RECONCILE-UNEXPECTED-STORE-OUTPUT-VARIANT@v3
 /// Contract: reconcile_custody's exhaustive 8-arm IdempotencyStoreOutput matchers refuse every non-matching store output variant fail-closed with UnexpectedStoreOutputVariant on ResumeStageByKey and SettleStageOutcome, and live call_idempotency_store rejects mismatched port outputs before ICustodyPort runs.
 /// Arrange: a StageLeaseRenewed IdempotencyStoreOutput fed to expect_stage_resumed_or_replay, expect_stage_outcome_settled, and a live ScriptedStorePort wired into reconcile_custody.
 /// Act: evaluate both exhaustive output matchers and invoke reconcile_custody against the mismatched ScriptedStorePort.
@@ -268,7 +268,7 @@ fn refuses_unexpected_store_output_variant_on_resume_and_settle() {
     assert_eq!(custody_port_2.invoke_count(), 1);
 } // refuses_unexpected_store_output_variant_on_resume_and_settle
 
-/// Covers: XA-03, IW-02, BRANCH-RECONCILE-ALREADY-SETTLED-REPLAY
+/// Covers: XA-03@v3, IW-02@v3, BRANCH-RECONCILE-ALREADY-SETTLED-REPLAY@v3
 /// Contract: reconcile_custody returns AlreadySettledReplay directly without invoking ICustodyPort when ResumeStageByKey observes a settled OutputProducts record.
 /// Arrange: real IdempotencyStorePortSubstitute whose stage record is already settled with PublicMultiUse OutputProducts.
 /// Act: invoke reconcile_custody against the settled record.
@@ -370,7 +370,7 @@ fn returns_already_settled_replay_without_reinvoking_custody_port() {
     assert_eq!(custody_port.invoke_count(), 0);
 } // returns_already_settled_replay_without_reinvoking_custody_port
 
-/// Covers: IW-05, XA-03, BRANCH-RECONCILE-REFUSE-RECLAIMED-DEDUPLICATION-MISMATCH
+/// Covers: IW-05@v3, XA-03@v3, BRANCH-RECONCILE-REFUSE-RECLAIMED-DEDUPLICATION-MISMATCH@v3
 /// Contract: reconcile_custody refuses invoking ICustodyPort when reclaimed recorded_deduplication disagrees with expected_deduplication, keeping durable at-rest custody persisted in the store.
 /// Arrange: lapsed StoreErasedRzIssuanceSecret stage recorded with HostResource("custody.dedup.recorded") while payload expects HostResource("custody.dedup.different").
 /// Act: invoke reconcile_custody.

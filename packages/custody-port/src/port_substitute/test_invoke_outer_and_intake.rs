@@ -54,7 +54,7 @@ fn sample_root_provision_input(fill: u8) -> CustodyFamilyInput {
     )))
 }
 
-/// Covers: IW-02, CR-07, XA-03, BRANCH-INVOKE-REFUSE-INVALID-KEY-SCOPE
+/// Covers: IW-02@v3, CR-07@v3, XA-03@v3, BRANCH-INVOKE-REFUSE-INVALID-KEY-SCOPE@v3
 /// Contract: ICustodyPort::invoke refuses scope-mismatched irreversible keys and SagaRun read keys with ValueRefusal + InvalidExecutionIdempotencyKey while recovering unconsumed wrappers by move.
 /// Arrange: Healthy substitute, Root ProvisionRootAuthority with SagaRun key, and Reader ReadCustodiedMaterial with SagaRun key.
 /// Act: invoke both mismatched-scope calls on CustodyPortSubstitute.
@@ -116,7 +116,7 @@ fn invoke_refuses_invalid_key_scope_and_recovers_unconsumed_wrappers() {
     assert!(err_read.into_unconsumed_inputs().is_empty());
 } // invoke_refuses_invalid_key_scope_and_recovers_unconsumed_wrappers
 
-/// Covers: IW-02, CR-07, BRANCH-INVOKE-REFUSE-OUTER-EDGE-KEYRING-LOCKED-OR-OFFLINE
+/// Covers: IW-02@v3, CR-07@v3, BRANCH-INVOKE-REFUSE-OUTER-EDGE-KEYRING-LOCKED-OR-OFFLINE@v3
 /// Contract: LockedKeyring, BackingStoreOffline, and InterruptedInFlight on ReadCustodiedMaterial return PreEffectFailure with downcastable CustodySubstituteMemberError and moved unconsumed wrappers.
 /// Arrange: substitutes in LockedKeyring, BackingStoreOffline, and InterruptedInFlight states.
 /// Act: invoke ProvisionRootAuthority on LockedKeyring and BackingStoreOffline, and ReadCustodiedMaterial on InterruptedInFlight.
@@ -222,7 +222,7 @@ fn invoke_refuses_locked_keyring_and_offline_backing_store_with_recovery() {
     );
 } // invoke_refuses_locked_keyring_and_offline_backing_store_with_recovery
 
-/// Covers: XA-03, CR-07, BRANCH-INVOKE-REFUSE-OUTER-EDGE-CONTENDED-LEASE, BRANCH-INVOKE-REFUSE-OUTER-EDGE-IN-FLIGHT-INTERRUPTED, BRANCH-INVOKE-RESUME-BY-KEY-SETTLED-IN-FLIGHT-OR-MISSING
+/// Covers: XA-03@v3, CR-07@v3, BRANCH-INVOKE-REFUSE-OUTER-EDGE-CONTENDED-LEASE@v3, BRANCH-INVOKE-REFUSE-OUTER-EDGE-IN-FLIGHT-INTERRUPTED@v3, BRANCH-INVOKE-RESUME-BY-KEY-SETTLED-IN-FLIGHT-OR-MISSING@v3
 /// Contract: ContendedLease refuses with PreEffectFailure + LiveLeaseConflict and moved wrappers; InterruptedInFlight stages unsettled work and returns AmbiguousInFlightFailure with empty unconsumed inputs; ResumeByKey completes staged work when Healthy, replays settled outcomes, and refuses unknown or read-only keys with MissingInFlightResumeRecord.
 /// Arrange: substitute starting in ContendedLease, transitioning through InterruptedInFlight to Healthy.
 /// Act: invoke Fresh in ContendedLease, Fresh and ResumeByKey in InterruptedInFlight, duplicate Fresh against in-flight key in Healthy, ResumeByKey in Healthy to settle, second ResumeByKey to replay, and ResumeByKey on unknown/read keys.
@@ -388,7 +388,7 @@ fn invoke_handles_contended_lease_interrupted_in_flight_and_resume_by_key_lifecy
     );
 } // invoke_handles_contended_lease_interrupted_in_flight_and_resume_by_key_lifecycle
 
-/// Covers: IW-02, IW-04, CR-07, XA-03, BRANCH-INVOKE-REFUSE-FRESH-FORM-ACCEPTANCE-OR-RECEIPT-DECODE, BRANCH-INVOKE-REFUSE-KEY-PAYLOAD-MISMATCH-OR-REPLAYED-FAILURE, BRANCH-INVOKE-FRESH-SETTLED-OUTPUT-REPLAY
+/// Covers: IW-02@v3, IW-04@v3, CR-07@v3, XA-03@v3, BRANCH-INVOKE-REFUSE-FRESH-FORM-ACCEPTANCE-OR-RECEIPT-DECODE@v3, BRANCH-INVOKE-REFUSE-KEY-PAYLOAD-MISMATCH-OR-REPLAYED-FAILURE@v3, BRANCH-INVOKE-FRESH-SETTLED-OUTPUT-REPLAY@v3
 /// Contract: Fresh refuses bad receipt digests before mutation, replays identical settled Fresh calls without re-mutating, and refuses divergent Fresh payloads under an occupied key with KeyPayloadMismatch + moved wrappers.
 /// Arrange: Healthy substitute, one mismatched-digest PersistEntitlementEnvelope request, and two ProvisionRootAuthority requests sharing one StageIdempotencyKey.
 /// Act: invoke mismatched PersistEntitlementEnvelope, commit first ProvisionRootAuthority, replay identical ProvisionRootAuthority, then submit distinct holder_seed under the same key.

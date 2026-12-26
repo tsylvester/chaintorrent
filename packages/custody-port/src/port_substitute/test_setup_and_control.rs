@@ -34,7 +34,7 @@ use super::mock::{
     build_transition_custody_substitute_state_payload,
 };
 
-/// Covers: CR-07, XA-03, BRANCH-SETUP-REFUSE-ZERO-INITIAL-TIMESTAMP
+/// Covers: CR-07@v3, XA-03@v3, BRANCH-SETUP-REFUSE-ZERO-INITIAL-TIMESTAMP
 /// Contract: CustodyPortSubstitute::try_new and CustodySubstituteSubjectFactory::try_new reject zero initial timestamps ahead of wrapping-key inspection.
 /// Arrange: constructor params with initial_unix_millis = 0 and a non-WrappingKey secret to prove timestamp precedence.
 /// Act: invoke CustodyPortSubstitute::try_new and CustodySubstituteSubjectFactory::try_new.
@@ -79,7 +79,7 @@ fn setup_refuses_zero_initial_timestamp_ahead_of_wrapping_key_check() {
     );
 } // setup_refuses_zero_initial_timestamp_ahead_of_wrapping_key_check
 
-/// Covers: IW-02, CR-07, BRANCH-SETUP-REFUSE-INVALID-WRAPPING-KEY-FORM
+/// Covers: IW-02@v3, CR-07@v3, BRANCH-SETUP-REFUSE-INVALID-WRAPPING-KEY-FORM
 /// Contract: CustodyPortSubstitute::try_new and CustodySubstituteSubjectFactory::try_new reject non-WrappingKey, MemoryOnly, and wrong-width WrappingKey descriptors.
 /// Arrange: MemoryOnly DecryptedCredential, 32-byte HolderSeed, and 16-byte WrappingKey SecretWrappers with valid nonzero timestamps.
 /// Act: invoke try_new on both CustodyPortSubstitute and CustodySubstituteSubjectFactory for each invalid key form.
@@ -133,7 +133,7 @@ fn setup_refuses_invalid_wrapping_key_forms() {
     }
 } // setup_refuses_invalid_wrapping_key_forms
 
-/// Covers: CR-07, BRANCH-SETUP-REFUSE-ALL-ZERO-WRAPPING-KEY
+/// Covers: CR-07@v3, BRANCH-SETUP-REFUSE-ALL-ZERO-WRAPPING-KEY
 /// Contract: CustodyPortSubstitute::try_new and CustodySubstituteSubjectFactory::try_new refuse all-zero 32-byte WrappingKey material.
 /// Arrange: valid 32-byte WrappingKey SecretWrapper filled with 0_u8 and valid initial timestamp.
 /// Act: invoke try_new on both CustodyPortSubstitute and CustodySubstituteSubjectFactory.
@@ -176,7 +176,7 @@ fn setup_refuses_all_zero_wrapping_key_material() {
     );
 } // setup_refuses_all_zero_wrapping_key_material
 
-/// Covers: IW-02, CR-07, BRANCH-SETUP-VALID-CONSTRUCTED, BRANCH-CONTROL-TRANSITION-STATE-AND-SNAPSHOT
+/// Covers: IW-02@v3, CR-07@v3, BRANCH-SETUP-VALID-CONSTRUCTED, BRANCH-CONTROL-TRANSITION-STATE-AND-SNAPSHOT
 /// Contract: try_new and from_subject_factory initialize at MIN_CUSTODY_KEY_GENERATION with empty tables, transition_service_state swaps active_state synchronously, and inspect_snapshot reports exact counts.
 /// Arrange: valid constructor params and a validated CustodySubstituteSubjectFactory.
 /// Act: construct substitutes via try_new and from_subject_factory, transition active_state through LockedKeyring and back to Healthy, and inspect snapshots.
@@ -262,7 +262,7 @@ fn setup_valid_and_control_transitions_report_exact_snapshot() {
     );
 } // setup_valid_and_control_transitions_report_exact_snapshot
 
-/// Covers: XA-03, BRANCH-FACTORY-REFUSE-ZERO-INITIAL-TIMESTAMP, BRANCH-FACTORY-PREPARE-SUBJECT-AND-FAULT-CONTROLLER
+/// Covers: XA-03@v3, BRANCH-FACTORY-REFUSE-ZERO-INITIAL-TIMESTAMP, BRANCH-FACTORY-PREPARE-SUBJECT-AND-FAULT-CONTROLLER
 /// Contract: prepare_port_contract_subject refuses zero initial_unix_millis with ValueRefusal + opaque CustodySubstituteSetupError::ZeroInitialTimestamp, and prepares isolated subjects with working fault controllers on nonzero timestamps.
 /// Arrange: a validated CustodySubstituteSubjectFactory.
 /// Act: call prepare_port_contract_subject with initial_unix_millis = 0, then with a valid timestamp, and invoke set_fault_state on the returned fault controller.
