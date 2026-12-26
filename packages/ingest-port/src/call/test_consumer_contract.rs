@@ -30,10 +30,9 @@ use super::mock::{
     build_ingest_consumer_contract_payload, build_ingest_contract_seed_corpus,
 };
 use super::run_ingest_consumer_contract;
-use super::test_harness::{TestIngestPort, TestPortFault};
-use super::test_telemetry_harness::poll_send_future;
+use super::test_harness::{TestIngestPort, TestPortFault, poll_send_future};
 
-/// Covers: FF-01, PC-02, LC08, S30, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-VERIFIED
+/// Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-VERIFIED
 /// Contract: run_ingest_consumer_contract replays persisted regressions first, verifies accepted forms and declared bounds, refuses unaccepted descriptors, disallowed scopes, and just-outside-declared-bound plans, and proves ValueRefusal on seeded malformed encodings.
 /// Arrange: conformant TestIngestPort over a narrowed declaration (exposing representable checked_sub(1)/checked_add(1) bounds and an unconfigured policy) plus persisted regression fixtures.
 /// Act: invoke run_ingest_consumer_contract via RunIngestConsumerContractFn.
@@ -86,7 +85,7 @@ fn consumer_contract_verifies_all_five_checks_on_conformant_member() -> Result<(
     Ok(())
 } // consumer_contract_verifies_all_five_checks_on_conformant_member
 
-/// Covers: FF-01, PC-02, LC08, S30, BRANCH-CONSUMER-CONTRACT-VIOLATION
+/// Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-CONSUMER-CONTRACT-VIOLATION
 /// Contract: run_ingest_consumer_contract fails closed with EmptyCorpusCoverage, AcceptedCaseRejected, UnacceptedDescriptorAdmitted, DisallowedScopeAdmitted, OutOfBoundsPlanAdmitted, MalformedInputAdmitted, and WrongMalformedDisposition when any obligation fails.
 /// Arrange: narrowed declaration paired with incomplete corpus and faulty TestIngestPort instances for every consumer violation arm (including persisted regression replay ahead of proptest sampling).
 /// Act: invoke run_ingest_consumer_contract against each faulty configuration.

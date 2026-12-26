@@ -2400,7 +2400,6 @@ dependencies = [
  "package-host-port",
  "proptest",
  "protocol-products",
- "tracing",
 ]
 
 [[package]]

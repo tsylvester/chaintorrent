@@ -31,11 +31,10 @@ use super::mock::{
     build_ingest_producer_contract_params, build_ingest_producer_contract_payload,
 };
 use super::run_ingest_producer_contract;
-use super::test_harness::{TestIngestPort, TestPortFault};
+use super::test_harness::{TestIngestPort, TestPortFault, poll_send_future};
 use super::test_harness_outputs::{build_corrupt_output, build_wrong_form_output};
-use super::test_telemetry_harness::poll_send_future;
 
-/// Covers: FF-01, PC-02, LC08, S30, BRANCH-PRODUCER-CONTRACT-ALL-FORMS-AND-BOUNDS-VERIFIED
+/// Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-PRODUCER-CONTRACT-ALL-FORMS-AND-BOUNDS-VERIFIED
 /// Contract: run_ingest_producer_contract verifies a conformant IIngestPort across every accepted form variant, declared boundary, execution scope, and seeded interior sample, reporting all IngestProducerContractCheck::ALL variants.
 /// Arrange: conformant TestIngestPort, default producer contract params (covering both EcdsaP256Only and EcdsaP256OrP384), and complete seed corpus.
 /// Act: invoke run_ingest_producer_contract via RunIngestProducerContractFn.
@@ -66,7 +65,7 @@ fn producer_contract_verifies_all_forms_bounds_and_seeded_samples() -> Result<()
     Ok(())
 } // producer_contract_verifies_all_forms_bounds_and_seeded_samples
 
-/// Covers: FF-01, PC-02, LC08, S30, BRANCH-PRODUCER-CONTRACT-CORPUS-OR-MEMBER-VIOLATION
+/// Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-PRODUCER-CONTRACT-CORPUS-OR-MEMBER-VIOLATION
 /// Contract: run_ingest_producer_contract fails closed with EmptyCorpusCoverage, DeclarationComposition, or CorpusEncoding when corpus coverage, declaration policy, or seed view encoding is invalid.
 /// Arrange: conformant TestIngestPort paired with (1) empty tarball_requests, (2) missing attestation policy, (3) missing escrow policy, (4) declaration omitting required inner selections, and (5) attestation query with zero observation timestamp.
 /// Act: invoke run_ingest_producer_contract for each invalid input.
@@ -203,7 +202,7 @@ fn producer_contract_rejects_incomplete_corpus_bad_declaration_and_encoding() ->
     Ok(())
 } // producer_contract_rejects_incomplete_corpus_bad_declaration_and_encoding
 
-/// Covers: FF-01, PC-02, LC08, S30, BRANCH-PRODUCER-CONTRACT-CORPUS-OR-MEMBER-VIOLATION
+/// Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-PRODUCER-CONTRACT-CORPUS-OR-MEMBER-VIOLATION
 /// Contract: run_ingest_producer_contract surfaces MemberReturnedFailure (preserving opaque member error downcasting), EmittedFormMismatch, OutputDecodeFailed, and OutputRelationViolated on faulty members.
 /// Arrange: TestIngestPort instances configured with ReturnOpaqueMemberError, EmitWrongOutputForm, EmitCorruptOutputBytes, and EmitProvenanceMismatch.
 /// Act: invoke run_ingest_producer_contract against each faulty member.

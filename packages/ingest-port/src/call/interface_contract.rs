@@ -24,7 +24,7 @@ use crate::port::{
 /// # Examples
 ///
 /// ```
-/// // Covers: FF-01, PC-02, LC08, S30, BRANCH-CLOSED-SET-ORDER, BRANCH-CHECK-IDENTIFIER-SPELLING-AND-DEPS-DEBUG
+/// // Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-CHECK-IDENTIFIER-SPELLING-AND-DEPS-DEBUG
 /// // Contract: IngestProducerContractCheck::ALL is strictly ascending and each variant exposes a distinct canonical snake-case name.
 /// // Arrange: IngestProducerContractCheck::ALL.
 /// // Act: inspect adjacent ordering, collect into BTreeSet, and map .name().
@@ -69,7 +69,7 @@ pub enum IngestProducerContractCheck {
 /// # Examples
 ///
 /// ```
-/// // Covers: FF-01, PC-02, LC08, S30, BRANCH-CLOSED-SET-ORDER, BRANCH-CHECK-IDENTIFIER-SPELLING-AND-DEPS-DEBUG
+/// // Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-CHECK-IDENTIFIER-SPELLING-AND-DEPS-DEBUG
 /// // Contract: IngestConsumerContractCheck::ALL is strictly ascending and each variant exposes a distinct canonical snake-case name.
 /// // Arrange: IngestConsumerContractCheck::ALL.
 /// // Act: inspect adjacent ordering, collect into BTreeSet, and map .name().

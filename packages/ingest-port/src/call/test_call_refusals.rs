@@ -36,16 +36,15 @@ use super::mock::{
     IngestRegisteredMemberOverrides, build_ingest_call_deps, build_ingest_call_params,
     build_ingest_call_payload, build_ingest_registered_member,
 };
-use super::test_harness::TestIngestPort;
-use super::test_telemetry_harness::{poll_send_future, with_captured_call_telemetry};
+use super::test_harness::{TestIngestPort, poll_send_future};
 
-/// Covers: FF-01, PC-02, LC08, S30, BRANCH-CALL-UNSELECTED-IDENTIFIER
-/// Contract: call_ingest refuses dispatch with PreEffectFailure and UnselectedIdentifier when params.identifier is absent from deps.members, emitting secret-free tracing telemetry.
+/// Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
+/// Contract: call_ingest refuses dispatch with PreEffectFailure and UnselectedIdentifier when params.identifier is absent from deps.members.
 /// Arrange: empty IngestCallDeps, valid IngestCallParams for Npm, and valid IngestCallPayload.
-/// Act: invoke call_ingest via CallIngestFn inside with_captured_call_telemetry.
-/// Assert: returns exact whole IngestError with PreEffectFailure, FamilyDispatch, CorrectAdmittedPlanSelection, and UnselectedIdentifier, and records the family-call span and refusal event.
+/// Act: invoke call_ingest via CallIngestFn.
+/// Assert: returns exact whole IngestError with PreEffectFailure, FamilyDispatch, CorrectAdmittedPlanSelection, and UnselectedIdentifier.
 #[test]
-fn call_ingest_refuses_unselected_identifier_with_telemetry() -> Result<(), String> {
+fn call_ingest_refuses_unselected_identifier() -> Result<(), String> {
     // Arrange
     let dispatch: CallIngestFn = call_ingest;
     let deps = build_ingest_call_deps(BTreeMap::new(), IngestCallDepsOverrides::default());
@@ -62,9 +61,7 @@ fn call_ingest_refuses_unselected_identifier_with_telemetry() -> Result<(), Stri
     });
 
     // Act
-    let (actual, captured) =
-        with_captured_call_telemetry(|| poll_send_future(dispatch(&deps, params, payload)));
-    let actual = actual?;
+    let actual = poll_send_future(dispatch(&deps, params, payload))?;
 
     // Assert
     let Err(actual_err) = actual else {
@@ -89,16 +86,10 @@ fn call_ingest_refuses_unselected_identifier_with_telemetry() -> Result<(), Stri
             identifier: IngestIdentifier::Npm,
         })
     );
-    assert!(!captured.span_names().is_empty());
-    assert!(captured.events().iter().any(|ev| {
-        ev.fields.get("disposition").map(String::as_str)
-            == Some(IngestDisposition::PreEffectFailure.name())
-            && ev.fields.get("refusal_detail").map(String::as_str) == Some("unselected_identifier")
-    }));
     Ok(())
-} // call_ingest_refuses_unselected_identifier_with_telemetry
+} // call_ingest_refuses_unselected_identifier
 
-/// Covers: FF-01, PC-02, BRANCH-CALL-DISALLOWED-IDEMPOTENCY-SCOPE
+/// Covers: FF-01@v2, PC-02@v2, BRANCH-CALL-DISALLOWED-IDEMPOTENCY-SCOPE@v2
 /// Contract: call_ingest refuses SagaRun, SagaCompensation, and SagaFinalizer keys before invoking the member port with PreEffectFailure and DisallowedIdempotencyScope.
 /// Arrange: registered conformant TestIngestPort and payloads carrying SagaRun, SagaCompensation, and SagaFinalizer keys.
 /// Act: invoke call_ingest for each disallowed scope.
@@ -159,11 +150,11 @@ fn call_ingest_refuses_disallowed_idempotency_scopes_before_invoke() -> Result<(
     Ok(())
 } // call_ingest_refuses_disallowed_idempotency_scopes_before_invoke
 
-/// Covers: FF-01, PC-02, LC08, S30, BRANCH-CALL-PLAN-OR-DECLARATION-POLICY-REFUSAL
-/// Contract: call_ingest refuses plan and declaration policy violations ahead of IIngestPort::invoke with ValueRefusal, mapped RecoverableIngestRefusalDetail, and setting-named ceiling/deadline/retry tracing events.
-/// Arrange: table of policy-violating (declaration_overrides, plan_overrides, expected_detail, expected_setting_name) cases over a conformant TestIngestPort.
-/// Act: invoke call_ingest for each case under with_captured_call_telemetry.
-/// Assert: every case returns exact ValueRefusal IngestError with zero port invocations and emits the expected setting-named tracing event where a bound is violated.
+/// Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-CALL-PLAN-OR-DECLARATION-POLICY-REFUSAL@v2
+/// Contract: call_ingest refuses plan and declaration policy violations ahead of IIngestPort::invoke with ValueRefusal and mapped RecoverableIngestRefusalDetail.
+/// Arrange: table of policy-violating (declaration_overrides, plan_overrides, expected_detail) cases over a conformant TestIngestPort.
+/// Act: invoke call_ingest for each case.
+/// Assert: every case returns exact ValueRefusal IngestError with zero port invocations.
 #[test]
 fn call_ingest_refuses_plan_and_declaration_policy_violations() -> Result<(), String> {
     // Arrange
@@ -195,7 +186,6 @@ fn call_ingest_refuses_plan_and_declaration_policy_violations() -> Result<(), St
         IngestMemberDeclarationConstructorParamsOverrides,
         IngestStagePlanParamsOverrides,
         RecoverableIngestRefusalDetail,
-        Option<&'static str>,
     )> = vec![
         (
             IngestMemberDeclarationConstructorParamsOverrides {
@@ -212,7 +202,6 @@ fn call_ingest_refuses_plan_and_declaration_policy_violations() -> Result<(), St
                 policy: IngestAttestationSchemePolicy::EcdsaP256OrP384,
                 scheme_id: SignatureSchemeId::EcdsaP384,
             },
-            None,
         ),
         (
             IngestMemberDeclarationConstructorParamsOverrides {
@@ -231,7 +220,6 @@ fn call_ingest_refuses_plan_and_declaration_policy_violations() -> Result<(), St
                     max_bytes: max_ceiling.max_bytes(),
                 },
             },
-            Some("tarball_ceiling"),
         ),
         (
             IngestMemberDeclarationConstructorParamsOverrides {
@@ -250,7 +238,6 @@ fn call_ingest_refuses_plan_and_declaration_policy_violations() -> Result<(), St
                     max_millis: 10_000,
                 },
             },
-            Some("deadline_millis"),
         ),
         (
             IngestMemberDeclarationConstructorParamsOverrides {
@@ -267,7 +254,6 @@ fn call_ingest_refuses_plan_and_declaration_policy_violations() -> Result<(), St
                     max_count: 2,
                 },
             },
-            Some("retry_budget"),
         ),
         (
             IngestMemberDeclarationConstructorParamsOverrides::default(),
@@ -278,7 +264,6 @@ fn call_ingest_refuses_plan_and_declaration_policy_violations() -> Result<(), St
             RecoverableIngestRefusalDetail::DisallowedTlsProfile {
                 actual_form: TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
             },
-            None,
         ),
         (
             IngestMemberDeclarationConstructorParamsOverrides::default(),
@@ -291,7 +276,6 @@ fn call_ingest_refuses_plan_and_declaration_policy_violations() -> Result<(), St
                     actual_scheme: CommitmentSchemeId::Blake3Bao1k,
                 },
             },
-            None,
         ),
         (
             IngestMemberDeclarationConstructorParamsOverrides {
@@ -304,7 +288,6 @@ fn call_ingest_refuses_plan_and_declaration_policy_violations() -> Result<(), St
             RecoverableIngestRefusalDetail::DeclarationOrProductValidation {
                 error: IngestDeclarationError::IncompleteMemberDeclaration,
             },
-            None,
         ),
         (
             IngestMemberDeclarationConstructorParamsOverrides {
@@ -315,7 +298,6 @@ fn call_ingest_refuses_plan_and_declaration_policy_violations() -> Result<(), St
             RecoverableIngestRefusalDetail::DeclarationOrProductValidation {
                 error: IngestDeclarationError::IncompleteMemberDeclaration,
             },
-            None,
         ),
         (
             IngestMemberDeclarationConstructorParamsOverrides {
@@ -334,13 +316,12 @@ fn call_ingest_refuses_plan_and_declaration_policy_violations() -> Result<(), St
             RecoverableIngestRefusalDetail::DeclarationOrProductValidation {
                 error: IngestDeclarationError::IncompleteMemberDeclaration,
             },
-            None,
         ),
     ];
 
     // Act
     let mut results = Vec::with_capacity(cases.len());
-    for (decl_overrides, plan_overrides, expected_detail, expected_setting) in cases {
+    for (decl_overrides, plan_overrides, expected_detail) in cases {
         let port = Arc::new(TestIngestPort::default_conformant());
         let member = build_ingest_registered_member(
             port.clone(),
@@ -365,39 +346,19 @@ fn call_ingest_refuses_plan_and_declaration_policy_violations() -> Result<(), St
                 detail: expected_detail,
                 unconsumed_single_use_inputs: BTreeMap::new(),
             });
-        let (actual, captured) =
-            with_captured_call_telemetry(|| poll_send_future(call_ingest(&deps, params, payload)));
-        let actual = actual?;
-        results.push((
-            actual,
-            expected_err,
-            port.invoke_count(),
-            captured.into_events(),
-            expected_setting,
-        ));
+        let actual = poll_send_future(call_ingest(&deps, params, payload))?;
+        results.push((actual, expected_err, port.invoke_count()));
     }
 
     // Assert
-    for (actual, expected_err, invoke_count, events, expected_setting) in results {
+    for (actual, expected_err, invoke_count) in results {
         assert_eq!(actual, Err(expected_err));
         assert_eq!(invoke_count, 0);
-        assert!(events.iter().any(|ev| {
-            ev.fields
-                .get("refusal_detail")
-                .is_some_and(|detail| !detail.is_empty())
-        }));
-        if let Some(setting_name) = expected_setting {
-            assert!(
-                events.iter().any(|ev| {
-                    ev.fields.get("setting").map(String::as_str) == Some(setting_name)
-                })
-            );
-        }
     }
     Ok(())
 } // call_ingest_refuses_plan_and_declaration_policy_violations
 
-/// Covers: FF-01, PC-02, LC08, S30, BRANCH-CALL-INPUT-RECEIPT-FORM-REFUSAL
+/// Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-CALL-INPUT-RECEIPT-FORM-REFUSAL@v2
 /// Contract: call_ingest refuses operation-slot mismatches, output-arm products on input slots, and disagreed input descriptor parameters ahead of IIngestPort::invoke with ValueRefusal and ReceiptFormRefusal.
 /// Arrange: valid declaration and plan parameters paired with cross-wired, output-arm, ceiling-mismatched, budget-mismatched, and policy-mismatched IngestInput payloads.
 /// Act: invoke call_ingest for each mismatched payload.

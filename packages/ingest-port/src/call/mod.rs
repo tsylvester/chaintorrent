@@ -152,8 +152,6 @@ mod test_harness;
 mod test_harness_outputs;
 #[cfg(test)]
 mod test_producer_contract;
-#[cfg(test)]
-mod test_telemetry_harness;
 
 #[cfg(any(test, feature = "test-support"))]
 pub use contract_consumer::run_ingest_consumer_contract;

@@ -1,4 +1,4 @@
-//! Primary `ingest-port` family call entrypoint [`call_ingest`] with pre-decode receipt gating, intact member error propagation, post-invoke `decode_receipt` verification, and `Send`-safe `tracing` telemetry.
+//! Primary `ingest-port` family call entrypoint [`call_ingest`] with pre-decode receipt gating, intact member error propagation, and post-invoke `decode_receipt` verification.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -25,10 +25,6 @@ use crate::port::{
     ValidateIngestInvocationParams,
 };
 
-use super::deps::{
-    CallTelemetryTimer, build_call_telemetry, emit_composition_refusal_event, emit_error_event,
-    emit_success_event, emit_unselected_member_event,
-};
 use super::interface::{IngestCallDeps, IngestCallParams, IngestCallPayload};
 
 pub(super) const fn to_received_slot_form(
@@ -288,12 +284,12 @@ fn verify_and_decode_output(
     })
 }
 
-/// Sole `ingest-port` family call entrypoint enforcing member lookup, pre-decode composition and receipt gating, intact member error propagation, post-invoke `decode_receipt` verification, and `Send`-safe secret-free `tracing` telemetry (`FF-01`, `PC-02`, `LC08`, `S30`).
+/// Sole `ingest-port` family call entrypoint enforcing member lookup, pre-decode composition and receipt gating, intact member error propagation, and post-invoke `decode_receipt` verification (`FF-01@v2`, `PC-02@v2`, `LC08@v2`, `S30@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: FF-01, PC-02, LC08, S30, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// // Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
 /// // Contract: call_ingest refuses an unregistered IngestIdentifier ahead of any port call with PreEffectFailure and UnselectedIdentifier.
 /// // Arrange: empty IngestCallDeps, valid Npm VerifyReleaseAttestation IngestCallParams, and valid StageExecution IngestCallPayload.
 /// // Act: poll call_ingest's Send future to completion.
@@ -439,13 +435,11 @@ pub fn call_ingest<'a>(
     payload: IngestCallPayload,
 ) -> IngestCallFuture<'a> {
     Box::pin(async move {
-        let timer = CallTelemetryTimer::start();
-        let telemetry = build_call_telemetry(params, &payload);
         let stage_idempotency_key = payload.stage_idempotency_key;
 
         let Some(registered) = deps.members.get(&params.identifier) else {
-            let error =
-                IngestError::from_recoverable_refusal(RecoverableRefusalIngestErrorParams {
+            return Err(IngestError::from_recoverable_refusal(
+                RecoverableRefusalIngestErrorParams {
                     source_id: params.identifier,
                     operation_kind: params.plan_params.operation_kind,
                     stage_idempotency_key: Some(stage_idempotency_key),
@@ -453,9 +447,8 @@ pub fn call_ingest<'a>(
                         identifier: params.identifier,
                     },
                     unconsumed_single_use_inputs: BTreeMap::new(),
-                });
-            emit_unselected_member_event(&telemetry, timer.elapsed_micros(), &error);
-            return Err(error);
+                },
+            ));
         };
 
         let received_input = payload.envelope.input();
@@ -481,22 +474,16 @@ pub fn call_ingest<'a>(
         ) {
             Ok(accepted) => accepted,
             Err(refusal) => {
-                let detail = map_composition_refusal_to_detail(refusal.clone());
-                let error =
-                    IngestError::from_recoverable_refusal(RecoverableRefusalIngestErrorParams {
+                let detail = map_composition_refusal_to_detail(refusal);
+                return Err(IngestError::from_recoverable_refusal(
+                    RecoverableRefusalIngestErrorParams {
                         source_id: params.identifier,
                         operation_kind: params.plan_params.operation_kind,
                         stage_idempotency_key: Some(stage_idempotency_key),
                         detail,
                         unconsumed_single_use_inputs: BTreeMap::new(),
-                    });
-                emit_composition_refusal_event(
-                    &telemetry,
-                    timer.elapsed_micros(),
-                    &refusal,
-                    &error,
-                );
-                return Err(error);
+                    },
+                ));
             }
         };
 
@@ -507,16 +494,15 @@ pub fn call_ingest<'a>(
                 declared_namespace: registered.declaration.namespace(),
                 requested_namespace: params.identifier.namespace(),
             };
-            let error =
-                IngestError::from_recoverable_refusal(RecoverableRefusalIngestErrorParams {
+            return Err(IngestError::from_recoverable_refusal(
+                RecoverableRefusalIngestErrorParams {
                     source_id: params.identifier,
                     operation_kind: params.plan_params.operation_kind,
                     stage_idempotency_key: Some(stage_idempotency_key),
-                    detail: map_composition_refusal_to_detail(refusal.clone()),
+                    detail: map_composition_refusal_to_detail(refusal),
                     unconsumed_single_use_inputs: BTreeMap::new(),
-                });
-            emit_composition_refusal_event(&telemetry, timer.elapsed_micros(), &refusal, &error);
-            return Err(error);
+                },
+            ));
         }
 
         let port_params = IngestPortParams {
@@ -530,37 +516,27 @@ pub fn call_ingest<'a>(
             declaration: &registered.declaration,
             port_params,
         }) {
-            let error = val_err.into_ingest_error(PortValidationIntoIngestErrorParams {
-                source_id: params.identifier,
-                operation_kind: params.plan_params.operation_kind,
-                stage_idempotency_key: Some(stage_idempotency_key),
-                unconsumed_single_use_inputs: BTreeMap::new(),
-            });
-            emit_error_event(&telemetry, timer.elapsed_micros(), &error);
-            return Err(error);
+            return Err(
+                val_err.into_ingest_error(PortValidationIntoIngestErrorParams {
+                    source_id: params.identifier,
+                    operation_kind: params.plan_params.operation_kind,
+                    stage_idempotency_key: Some(stage_idempotency_key),
+                    unconsumed_single_use_inputs: BTreeMap::new(),
+                }),
+            );
         }
 
-        let output = match registered.port.invoke(port_params, port_payload).await {
-            Ok(output) => output,
-            Err(member_error) => {
-                emit_error_event(&telemetry, timer.elapsed_micros(), &member_error);
-                return Err(member_error);
-            }
-        };
+        let output = registered.port.invoke(port_params, port_payload).await?;
 
         let expected_output_form = expected_output_form_from_composition(&accepted);
-        if let Err(output_error) = verify_and_decode_output(
+        verify_and_decode_output(
             &output,
             port_params,
             expected_output_form,
             params,
             stage_idempotency_key,
-        ) {
-            emit_error_event(&telemetry, timer.elapsed_micros(), &output_error);
-            return Err(output_error);
-        }
+        )?;
 
-        emit_success_event(&telemetry, timer.elapsed_micros(), &output);
         Ok(output)
     })
 }

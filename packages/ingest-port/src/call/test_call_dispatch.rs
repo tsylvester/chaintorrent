@@ -1,4 +1,4 @@
-//! Unit tests covering post-dispatch behavior of [`super::call_ingest`]: intact member error propagation, output conformance refusals, verified success across async yields, and secret-free `tracing` telemetry.
+//! Unit tests covering post-dispatch behavior of [`super::call_ingest`]: intact member error propagation, output conformance refusals, and verified success across async yields.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -39,9 +39,8 @@ use super::mock::{
     IngestRegisteredMemberOverrides, build_ingest_call_deps, build_ingest_call_params,
     build_ingest_call_payload, build_ingest_registered_member,
 };
-use super::test_harness::{TestIngestPort, TestPortFault};
+use super::test_harness::{TestIngestPort, TestPortFault, poll_send_future};
 use super::test_harness_outputs::build_corrupt_output;
-use super::test_telemetry_harness::{poll_send_future, with_captured_call_telemetry};
 
 fn extract_corrupt_decode_error(
     output: &IngestOutput,
@@ -81,13 +80,13 @@ fn extract_corrupt_decode_error(
     }
 }
 
-/// Covers: FF-01, PC-02, LC08, S30, BRANCH-CALL-MEMBER-ERROR-PROPAGATED-INTACT
-/// Contract: call_ingest surfaces member Err(IngestError) unchanged, preserving opaque MemberSource downcasting and unconsumed SingleUseWrapper custody by move while emitting setting-named bound/retry events.
+/// Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-CALL-MEMBER-ERROR-PROPAGATED-INTACT@v2
+/// Contract: call_ingest surfaces member Err(IngestError) unchanged, preserving opaque MemberSource downcasting and unconsumed SingleUseWrapper custody by move alongside recoverable refusal details.
 /// Arrange: TestIngestPort instances configured with ReturnOpaqueMemberError (with SingleUseWrapper), ReturnTransientExhausted, and ReturnTarballBoundViolation.
-/// Act: invoke call_ingest against each faulted port inside with_captured_call_telemetry.
-/// Assert: whole outer IngestError matches, opaque SyntheticIngestMemberError downcasts with exact detail_code, SingleUseWrapper recovers intact by move with zero secret bytes in logs, and setting-named events record retry_budget and tarball_ceiling.
+/// Act: invoke call_ingest against each faulted port.
+/// Assert: whole outer IngestError matches, opaque SyntheticIngestMemberError downcasts with exact detail_code, SingleUseWrapper recovers intact by move, and recoverable refusal errors propagate unchanged.
 #[test]
-fn call_ingest_propagates_member_errors_intact_and_records_bound_events() -> Result<(), String> {
+fn call_ingest_propagates_member_errors_intact() -> Result<(), String> {
     // Arrange
     let opaque_port = Arc::new(TestIngestPort::new(
         build_ingest_member_declaration(
@@ -109,11 +108,6 @@ fn call_ingest_propagates_member_errors_intact_and_records_bound_events() -> Res
     let payload = build_ingest_call_payload(IngestCallPayloadOverrides::default());
     let expected_wrapper =
         build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides::default());
-    let secret_hex: String = expected_wrapper
-        .expose_secret_bytes()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
     let expected_opaque_err =
         IngestError::from_pre_effect_member_source(PreEffectMemberIngestErrorParams {
             source_id: params.identifier,
@@ -135,8 +129,6 @@ fn call_ingest_propagates_member_errors_intact_and_records_bound_events() -> Res
     let bound_cases = [
         (
             TestPortFault::ReturnTransientExhausted,
-            "retry_budget",
-            "transient_upstream_exhausted",
             IngestError::from_recoverable_refusal(RecoverableRefusalIngestErrorParams {
                 source_id: params.identifier,
                 operation_kind: params.plan_params.operation_kind,
@@ -151,8 +143,6 @@ fn call_ingest_propagates_member_errors_intact_and_records_bound_events() -> Res
         ),
         (
             TestPortFault::ReturnTarballBoundViolation,
-            "tarball_ceiling",
-            "tarball_byte_bound_violation",
             IngestError::from_recoverable_refusal(RecoverableRefusalIngestErrorParams {
                 source_id: params.identifier,
                 operation_kind: params.plan_params.operation_kind,
@@ -169,11 +159,9 @@ fn call_ingest_propagates_member_errors_intact_and_records_bound_events() -> Res
     ];
 
     // Act
-    let (outcome, captured) =
-        with_captured_call_telemetry(|| poll_send_future(call_ingest(&deps, params, payload)));
-    let outcome = outcome?;
+    let outcome = poll_send_future(call_ingest(&deps, params, payload))?;
     let mut bound_outcomes = Vec::with_capacity(bound_cases.len());
-    for (fault, expected_setting, expected_detail_name, expected_err) in bound_cases {
+    for (fault, expected_err) in bound_cases {
         let fault_port: Arc<dyn crate::port::IIngestPort> = Arc::new(TestIngestPort::new(
             build_ingest_member_declaration(
                 IngestMemberDeclarationConstructorParamsOverrides::default(),
@@ -186,17 +174,8 @@ fn call_ingest_propagates_member_errors_intact_and_records_bound_events() -> Res
             BTreeMap::from([(IngestIdentifier::Npm, fault_member)]),
             IngestCallDepsOverrides::default(),
         );
-        let (res, bound_captured) = with_captured_call_telemetry(|| {
-            poll_send_future(call_ingest(&fault_deps, params, bound_payload.clone()))
-        });
-        let res = res?;
-        bound_outcomes.push((
-            res,
-            expected_err,
-            bound_captured.into_events(),
-            expected_setting,
-            expected_detail_name,
-        ));
+        let res = poll_send_future(call_ingest(&fault_deps, params, bound_payload.clone()))?;
+        bound_outcomes.push((res, expected_err));
     }
 
     // Assert
@@ -219,31 +198,13 @@ fn call_ingest_propagates_member_errors_intact_and_records_bound_events() -> Res
         BTreeMap::from([(IngestInputSlot::TarballFetchRequest, expected_wrapper)])
     );
     assert_eq!(opaque_port.invoke_count(), 1);
-    assert!(!secret_hex.is_empty());
-    assert!(
-        captured
-            .events()
-            .iter()
-            .all(|ev| ev.fields.values().all(|val| !val.contains(&secret_hex)))
-    );
-    assert!(captured.events().iter().any(|ev| {
-        ev.fields.get("refusal_detail").map(String::as_str) == Some("member_source")
-    }));
-    for (res, expected_err, events, expected_setting, expected_detail_name) in bound_outcomes {
+    for (res, expected_err) in bound_outcomes {
         assert_eq!(res, Err(expected_err));
-        assert!(
-            events.iter().any(|ev| {
-                ev.fields.get("setting").map(String::as_str) == Some(expected_setting)
-            })
-        );
-        assert!(events.iter().any(|ev| {
-            ev.fields.get("refusal_detail").map(String::as_str) == Some(expected_detail_name)
-        }));
     }
     Ok(())
-} // call_ingest_propagates_member_errors_intact_and_records_bound_events
+} // call_ingest_propagates_member_errors_intact
 
-/// Covers: FF-01, PC-02, LC08, S30, BRANCH-CALL-OUTPUT-CONFORMANCE-REFUSAL
+/// Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-CALL-OUTPUT-CONFORMANCE-REFUSAL@v2
 /// Contract: call_ingest fails closed at the family exit boundary with ValueRefusal when a member emits a wrong output form descriptor or corrupt canonical bytes failing decode_receipt.
 /// Arrange: TestIngestPort with EmitWrongOutputForm and EmitCorruptOutputBytes across all three operation kinds.
 /// Act: invoke call_ingest for each faulted member.
@@ -359,11 +320,11 @@ fn call_ingest_refuses_non_conformant_member_outputs() -> Result<(), String> {
     Ok(())
 } // call_ingest_refuses_non_conformant_member_outputs
 
-/// Covers: FF-01, PC-02, LC08, S30, BRANCH-CALL-DISPATCH-AND-OUTPUT-VERIFIED-SUCCESS
-/// Contract: call_ingest dispatches valid FetchUpstreamTarball, VerifyReleaseAttestation, and BindEscrowProvenance invocations across async yields without holding non-Send spans across .await and delivers verified IngestOutput directly.
+/// Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-CALL-DISPATCH-AND-OUTPUT-VERIFIED-SUCCESS@v2
+/// Contract: call_ingest dispatches valid FetchUpstreamTarball, VerifyReleaseAttestation, and BindEscrowProvenance invocations across async yields and delivers verified IngestOutput directly.
 /// Arrange: YieldOnceThenSucceed TestIngestPort registered in IngestCallDeps and valid params/payloads across all three operations and both StageExecution and InnerFamilyCall scopes.
-/// Act: invoke call_ingest inside with_captured_call_telemetry and poll the Send future to completion.
-/// Assert: every call returns Ok(output) matching expected_output_form() and emits a completion tracing event naming output_slot.
+/// Act: invoke call_ingest and poll the Send future to completion.
+/// Assert: every call returns Ok(output) matching expected_output_form().
 #[test]
 fn call_ingest_dispatches_and_verifies_outputs_across_operations_and_yields() -> Result<(), String>
 {
@@ -436,18 +397,14 @@ fn call_ingest_dispatches_and_verifies_outputs_across_operations_and_yields() ->
             )),
             envelope: Some(IngestInvocationEnvelope::Fresh(input)),
         });
-        let (output, captured) =
-            with_captured_call_telemetry(|| poll_send_future(call_ingest(&deps, params, payload)));
-        let output = output?.map_err(|e| format!("{e}"))?;
-        completed.push((output, expected_out, captured.into_events()));
+        let output =
+            poll_send_future(call_ingest(&deps, params, payload))?.map_err(|e| format!("{e}"))?;
+        completed.push((output, expected_out));
     }
 
     // Assert
-    for (output, expected_out, events) in completed {
+    for (output, expected_out) in completed {
         assert_eq!(output.form_descriptor(), expected_out);
-        assert!(events.iter().any(|ev| {
-            ev.fields.get("output_slot").map(String::as_str) == Some(output.output_slot().name())
-        }));
     }
     assert_eq!(port.invoke_count(), 3);
     Ok(())

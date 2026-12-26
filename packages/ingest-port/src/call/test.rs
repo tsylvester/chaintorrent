@@ -41,10 +41,9 @@ use super::mock::{
     build_ingest_producer_contract_success, build_ingest_registered_member, mock_call_ingest,
     mock_run_ingest_consumer_contract, mock_run_ingest_producer_contract,
 };
-use super::test_harness::TestIngestPort;
-use super::test_telemetry_harness::{assert_send_sync_static, poll_send_future};
+use super::test_harness::{TestIngestPort, assert_send_sync_static, poll_send_future};
 
-/// Covers: FF-01, PC-02, LC08, S30, BRANCH-CLOSED-SET-ORDER
+/// Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: IngestProducerContractCheck::ALL and IngestConsumerContractCheck::ALL are strictly ascending and match BTreeSet iteration order, and derived Ord on IngestCallParams, IngestProducerContractSuccess, and IngestConsumerContractSuccess is total and deterministic.
 /// Arrange: ALL arrays for both check enums and distinct field variations of IngestCallParams, IngestProducerContractSuccess, and IngestConsumerContractSuccess.
 /// Act: compare adjacent pairs, insert into BTreeSet, and collect sorted vectors.
@@ -139,7 +138,7 @@ fn closed_set_and_record_order_matches_declaration() {
     assert_eq!(cons_sorted, vec![cons_s1, cons_s2]);
 } // closed_set_and_record_order_matches_declaration
 
-/// Covers: FF-01, PC-02, LC08, S30, BRANCH-CHECK-IDENTIFIER-SPELLING-AND-DEPS-DEBUG
+/// Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-CHECK-IDENTIFIER-SPELLING-AND-DEPS-DEBUG
 /// Contract: Check identifiers expose distinct canonical snake-case names and deps structs implement secret-free Debug and Send + Sync + 'static without requiring IIngestPort: Debug.
 /// Arrange: ALL check variants and built IngestRegisteredMember, IngestCallDeps, IngestProducerContractDeps, and IngestConsumerContractDeps over a non-Debug IIngestPort.
 /// Act: collect .name() spellings, format every deps struct via Debug, and check Send + Sync + 'static bounds.
@@ -216,7 +215,7 @@ fn check_identifier_spellings_and_deps_debug_are_canonical() {
     assert!(cons_debug.contains("IngestConsumerContractDeps"));
 } // check_identifier_spellings_and_deps_debug_are_canonical
 
-/// Covers: FF-01, PC-02, LC08, S30, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: Every variant of IngestProducerContractError and IngestConsumerContractError formats canonical secret-free Display text and exposes Some(inner) or None from std::error::Error::source.
 /// Arrange: all 7 IngestProducerContractError variants and all 8 IngestConsumerContractError variants.
 /// Act: render each via Display and inspect Error::source().is_some().
@@ -412,7 +411,7 @@ fn contract_errors_format_canonical_display_and_source() {
     }
 } // contract_errors_format_canonical_display_and_source
 
-/// Covers: FF-01, PC-02, LC08, S30
+/// Covers: FF-01@v2, PC-02@v2, LC08@v2, S30@v2
 /// Contract: mock_call_ingest, mock_run_ingest_producer_contract, and mock_run_ingest_consumer_contract conform to their Fn aliases with zero extra parameters and return aligned outputs.
 /// Arrange: function pointers bound to CallIngestFn, RunIngestProducerContractFn, and RunIngestConsumerContractFn plus built deps, params, and payloads across all three operation kinds.
 /// Act: poll each standalone function mock to completion.

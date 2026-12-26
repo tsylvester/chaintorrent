@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::task::{Context, Poll};
+use std::task::{Context, Poll, Waker};
 
 use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
 use boundary_wrappers::single_use_wrapper::{
@@ -40,6 +40,23 @@ use super::test_harness_outputs::{
 };
 
 const TEST_TARBALL_BYTES: &[u8] = b"\x1f\x8b\x08\x00ingest-port-call-test-tarball-payload";
+const MAX_POLL_STEPS: usize = 8;
+
+/// Polls a `Send` future synchronously with a bounded step cap and zero real-time waits.
+pub(super) fn poll_send_future<F: Future + Send>(fut: F) -> Result<F::Output, String> {
+    fn assert_send<T: Send>(_: &T) {}
+    assert_send(&fut);
+    let mut pinned = Box::pin(fut);
+    let mut cx = Context::from_waker(Waker::noop());
+    for _ in 0..MAX_POLL_STEPS {
+        if let Poll::Ready(output) = Pin::as_mut(&mut pinned).poll(&mut cx) {
+            return Ok(output);
+        }
+    }
+    Err("future did not resolve within bounded poll steps".to_owned())
+}
+
+pub(super) fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
 struct YieldOnce {
     yielded: bool,
