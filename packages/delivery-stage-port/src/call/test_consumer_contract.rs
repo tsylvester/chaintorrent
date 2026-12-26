@@ -160,7 +160,7 @@ pub(super) fn build_valid_consumer_payload(
     }
 }
 
-/// Covers: CD-01, CD-02, CD-04, CD-05, CD-06, CD-08, BRANCH-CONSUMER-EMPTY-OR-UNREGISTERED
+/// Covers: CD-01@v3, CD-02@v3, CD-04@v3, CD-05@v3, CD-06@v3, CD-08@v3, BRANCH-CONSUMER-EMPTY-OR-UNREGISTERED
 /// Contract: run_delivery_stage_consumer_contract checks all four sections for emptiness in DeliveryStageContractSection::ALL order and refuses unregistered members with UnregisteredMember.
 /// Arrange: four payloads each emptying one section in turn, plus empty deps with a non-empty payload.
 /// Act: invoke run_delivery_stage_consumer_contract on all five cases.
@@ -261,7 +261,7 @@ fn consumer_contract_refuses_empty_sections_and_unregistered_member() {
     );
 } // consumer_contract_refuses_empty_sections_and_unregistered_member
 
-/// Covers: CD-01, CD-03, BRANCH-CONSUMER-ACCEPTED-OR-BOUND-FAILED
+/// Covers: CD-01@v3, CD-03@v3, BRANCH-CONSUMER-ACCEPTED-OR-BOUND-FAILED
 /// Contract: run_delivery_stage_consumer_contract surfaces accepted-section delegation failures and BoundAdmitted parity, acceptance, call, and output-defect failures.
 /// Arrange: valid consumer payloads mutated in turn to trigger (a) accepted-section MissingDeclaredFormCoverage, (b) BoundAdmitted PortPlanParamsMismatch, (c) BoundAdmittedAcceptanceRefused, (d) BoundAdmittedCallFailed, and (e) BoundAdmittedOutputDefect.
 /// Act: invoke run_delivery_stage_consumer_contract for each mutation.
@@ -410,7 +410,7 @@ fn consumer_contract_surfaces_accepted_and_bound_admitted_failures() {
     );
 } // consumer_contract_surfaces_accepted_and_bound_admitted_failures
 
-/// Covers: CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, CD-08, BRANCH-CONSUMER-SUCCESS
+/// Covers: CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, CD-08@v3, BRANCH-CONSUMER-SUCCESS
 /// Contract: run_delivery_stage_consumer_contract passes when all four sections (accepted_cases, bound_admitted_cases, refused_form_cases including runtime CD-08 grant refusal, and arb_malformed_* value_refusal_cases) satisfy acceptance, conformance, ValueRefusal, secret-free diagnostics, and KMAC256 single-use move recovery.
 /// Arrange: full 8-form member declaration, conformant port refusing CD-08 entitlement-scope grants and malformed delivery statements with intact move recovery, and a complete 4-section consumer payload.
 /// Act: invoke run_delivery_stage_consumer_contract.

@@ -1,6 +1,7 @@
 //! Production family-call collaborator map, call parameters, direct return/future/function-pointer aliases, and `test-support` contract interface re-exports for [`super`].
 
 use std::collections::BTreeMap;
+use std::fmt::{self, Debug, Formatter};
 
 use crate::declaration::DeliveryStageIdentifier;
 use crate::port::{
@@ -26,12 +27,13 @@ pub use super::interface_contract::{
 /// # Examples
 ///
 /// ```
-/// // Covers: CD-01, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY
+/// // Covers: CD-01@v3, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY
 /// // Contract: DeliveryStageCallDeps is Send + Sync and formats solely the sorted DeliveryStageIdentifier::name keys present in members without exposing port internals or secret material.
 /// // Arrange: an empty DeliveryStageCallDeps collaborator map.
 /// // Act: format DeliveryStageCallDeps via std::fmt::Debug and verify Send + Sync bounds.
 /// // Assert: Debug output names DeliveryStageCallDeps and members with an empty key list and DeliveryStageCallDeps is Send + Sync.
 /// use std::collections::BTreeMap;
+///
 /// use delivery_stage_port::call::DeliveryStageCallDeps;
 ///
 /// fn assert_send_sync<T: Send + Sync>() {}
@@ -54,12 +56,21 @@ pub struct DeliveryStageCallDeps {
     pub members: BTreeMap<DeliveryStageIdentifier, Box<dyn IDeliveryStagePort>>,
 }
 
+impl Debug for DeliveryStageCallDeps {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let member_names: Vec<&'static str> = self.members.keys().map(|id| id.name()).collect();
+        f.debug_struct("DeliveryStageCallDeps")
+            .field("members", &member_names)
+            .finish()
+    }
+}
+
 /// Fixed-plan call parameters selecting a declared delivery-stage member and binding validated [`DeliveryStagePortParams`] (`CD-01` to `CD-06`, `CD-08`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CD-01, CD-03
+/// // Covers: CD-01@v3, CD-03@v3
 /// // Contract: DeliveryStageCallParams binds DeliveryStageIdentifier alongside DeliveryStagePortParams with Copy and total Ord ordering.
 /// // Arrange: a validated ChainPq MintDeliveryForm and Terminal finality declaration inside DeliveryStagePortParams.
 /// // Act: construct DeliveryStageCallParams, copy it by value, and check equality.

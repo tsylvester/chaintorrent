@@ -48,16 +48,16 @@ use super::mock::{
 };
 use super::test_harness::{
     DummyDeliveryMemberError, INITIAL_UNIX_MILLIS, LAPSE_ADVANCE_MILLIS, LEASE_DURATION_MILLIS,
-    ScriptedDeliveryPort, StoreFixture, nonzero_ts, poll_ready, with_captured_telemetry,
+    ScriptedDeliveryPort, StoreFixture, nonzero_ts, poll_ready,
 };
 
-// Covers: XA-03, CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, BRANCH-RECONCILE-INSPECTION-ERROR
-// Contract: Inspection failure after lapsed-lease reclamation preserves DeliveryStageError verbatim (with downcastable opaque member source) without settling store custody, and emits lapsed-lease plus error telemetry.
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-INSPECTION-ERROR@v3
+// Contract: Inspection failure after lapsed-lease reclamation preserves DeliveryStageError verbatim (with downcastable opaque member source) without settling store custody.
 // Arrange: lapsed lease in store and scripted delivery port whose inspect_settlement returns a PreEffectFailure member error with sentinel.
-// Act: invoke reconcile_delivery_stage inside captured telemetry.
-// Assert: resolves to Err(DeliveryStageInspection) carrying reclaimed FencingToken(2), downcasts DummyDeliveryMemberError, omits sentinel from Display/Debug/events, and emits timing_policy.lease_duration_millis event.
+// Act: invoke reconcile_delivery_stage.
+// Assert: resolves to Err(DeliveryStageInspection) carrying reclaimed FencingToken(2), downcasts DummyDeliveryMemberError, and omits sentinel from Display/Debug.
 #[test]
-fn inspection_error_preserves_delivery_error_and_emits_lapsed_lease_event() {
+fn inspection_error_preserves_delivery_error() {
     // Arrange
     let store = StoreFixture::new();
     let stage_key = build_execution_stage_idempotency_key(Default::default());
@@ -111,8 +111,7 @@ fn inspection_error_preserves_delivery_error_and_emits_lapsed_lease_event() {
     };
 
     // Act
-    let (result, telemetry) =
-        with_captured_telemetry(|| poll_ready(reconcile_delivery_stage(&deps, params, payload)));
+    let result = poll_ready(reconcile_delivery_stage(&deps, params, payload));
 
     // Assert
     let err = result.expect_err("inspection error");
@@ -123,19 +122,9 @@ fn inspection_error_preserves_delivery_error_and_emits_lapsed_lease_event() {
     );
     assert!(!format!("{err}").contains(sentinel));
     assert!(!format!("{err:?}").contains(sentinel));
-    let data = telemetry.lock().expect("telemetry");
-    assert!(data.events.iter().any(|ev| {
-        ev.get("governed_setting").map(String::as_str)
-            == Some("timing_policy.lease_duration_millis")
-    }));
-    assert!(
-        data.events
-            .iter()
-            .all(|ev| ev.values().all(|v| !v.contains(sentinel)))
-    );
-} // inspection_error_preserves_delivery_error_and_emits_lapsed_lease_event
+} // inspection_error_preserves_delivery_error
 
-// Covers: XA-03, CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, BRANCH-RECONCILE-SNAPSHOT-OPERATION-OR-TIMESTAMP-DEFECT
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-SNAPSHOT-OPERATION-OR-TIMESTAMP-DEFECT@v3
 // Contract: Snapshot operation mismatch or observation timestamp strictly preceding idempotency_key.issued_at_unix_millis fails closed with NonConformantPortOutput ahead of renewal or settlement.
 // Arrange: lapsed lease in store plus two scripted snapshots: (1) ResaleTransfer operation on Mint reconciliation; (2) Pending snapshot with observed_at_unix_millis < issued_at_unix_millis.
 // Act: invoke reconcile_delivery_stage for each defective snapshot.
@@ -231,11 +220,11 @@ fn snapshot_operation_mismatch_and_pre_issue_timestamp_fail_closed() {
     );
 } // snapshot_operation_mismatch_and_pre_issue_timestamp_fail_closed
 
-// Covers: XA-03, CD-01, CD-02, CD-04, CD-05, BRANCH-RECONCILE-SETTLED-BELOW-MINIMUM-TIER-RENEWED
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-04@v3, CD-05@v3, BRANCH-RECONCILE-SETTLED-BELOW-MINIMUM-TIER-RENEWED@v3
 // Contract: Settled snapshot whose observed_tier falls below minimum_settlement_tier (e.g. Soft < Hard on priced Mint) renews the reclaimed fencing lease and returns StillPending.
 // Arrange: lapsed priced Mint lease (minimum_settlement_tier = Hard) and Settled snapshot reporting observed_tier = Soft.
-// Act: invoke reconcile_delivery_stage inside captured telemetry.
-// Assert: resolves to StillPending with Soft tier and extended lease expiry, and emits timing_policy.lease_duration_millis renewal telemetry.
+// Act: invoke reconcile_delivery_stage.
+// Assert: resolves to StillPending with Soft tier and extended lease expiry.
 #[test]
 fn settled_snapshot_below_minimum_tier_renews_lease_and_returns_still_pending() {
     // Arrange
@@ -285,8 +274,7 @@ fn settled_snapshot_below_minimum_tier_renews_lease_and_returns_still_pending() 
     });
 
     // Act
-    let (result, telemetry) =
-        with_captured_telemetry(|| poll_ready(reconcile_delivery_stage(&deps, params, payload)));
+    let result = poll_ready(reconcile_delivery_stage(&deps, params, payload));
 
     // Assert
     let token2 = FencingToken::initial().advance().expect("token 2");
@@ -305,26 +293,13 @@ fn settled_snapshot_below_minimum_tier_renews_lease_and_returns_still_pending() 
         pending.lease_expires_at_unix_millis,
         now + LEASE_DURATION_MILLIS
     );
-    let data = telemetry.lock().expect("telemetry");
-    let lease_events = data
-        .events
-        .iter()
-        .filter(|ev| {
-            ev.get("governed_setting").map(String::as_str)
-                == Some("timing_policy.lease_duration_millis")
-        })
-        .count();
-    assert!(
-        lease_events >= 2,
-        "expected both reclaim and renew lease events"
-    );
 } // settled_snapshot_below_minimum_tier_renews_lease_and_returns_still_pending
 
-// Covers: XA-03, CD-06, BRANCH-RECONCILE-SETTLED-SINGLE-USE-CUSTODY-UNAVAILABLE
+// Covers: XA-03@v3, CD-06@v3, BRANCH-RECONCILE-SETTLED-SINGLE-USE-CUSTODY-UNAVAILABLE@v3
 // Contract: Read-only Settled snapshot on primary-scope ClaimLineage(IssuanceSecretHandover) refuses to fabricate a live move-only single-use output and returns EscalationRequired(SingleUseOutputCustodyUnavailable).
 // Arrange: lapsed ClaimLineage(IssuanceSecretHandover) lease with single-use claim-once expected_outcome_form and a Settled OutputProducts snapshot.
-// Act: invoke reconcile_delivery_stage inside captured telemetry.
-// Assert: resolves to EscalationRequired with reason SingleUseOutputCustodyUnavailable and observed_tier Hard, emitting escalation telemetry.
+// Act: invoke reconcile_delivery_stage.
+// Assert: resolves to EscalationRequired with reason SingleUseOutputCustodyUnavailable and observed_tier Hard.
 #[test]
 fn settled_snapshot_on_handover_escalates_single_use_custody_unavailable() {
     // Arrange
@@ -423,8 +398,7 @@ fn settled_snapshot_on_handover_escalates_single_use_custody_unavailable() {
     });
 
     // Act
-    let (result, telemetry) =
-        with_captured_telemetry(|| poll_ready(reconcile_delivery_stage(&deps, params, payload)));
+    let result = poll_ready(reconcile_delivery_stage(&deps, params, payload));
 
     // Assert
     let token2 = FencingToken::initial().advance().expect("token 2");
@@ -443,15 +417,9 @@ fn settled_snapshot_on_handover_escalates_single_use_custody_unavailable() {
         DeliveryStageEscalationReason::SingleUseOutputCustodyUnavailable
     );
     assert_eq!(esc.observed_tier, Some(SettlementTierIdentifier::Hard));
-    let data = telemetry.lock().expect("telemetry");
-    assert!(data.events.iter().any(|ev| {
-        ev.get("reconcile_outcome_kind").map(String::as_str) == Some("escalation_required")
-            && ev.get("escalation_reason").map(String::as_str)
-                == Some("single_use_output_custody_unavailable")
-    }));
 } // settled_snapshot_on_handover_escalates_single_use_custody_unavailable
 
-// Covers: XA-03, CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, BRANCH-RECONCILE-SETTLED-SNAPSHOT-NON-CONFORMANT
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-SETTLED-SNAPSHOT-NON-CONFORMANT@v3
 // Contract: Settled snapshot carrying an ObservedSettlement envelope fails with SettledSnapshotCarriesObservedRefusal, and a Settled OutputProducts envelope disagreeing with expected_outcome_form fails with OutcomeEnvelopeDisagreesWithForm.
 // Arrange: lapsed lease plus two defective Settled snapshots: (1) ObservedSettlement envelope; (2) 2-slot OutputProducts envelope against 1-slot expected_outcome_form.
 // Act: invoke reconcile_delivery_stage for each defective snapshot.

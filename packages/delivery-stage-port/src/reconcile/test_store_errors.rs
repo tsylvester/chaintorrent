@@ -164,7 +164,7 @@ impl IDeliveryStagePort for SupersedingInspectPort {
     }
 }
 
-// Covers: XA-03, CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, BRANCH-RECONCILE-STORE-RENEW-OR-SETTLE-ERROR
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-STORE-RENEW-OR-SETTLE-ERROR@v3
 // Contract: Store failure on RenewStageLease or SettleStageOutcome (including SupersededFencingToken or unavailable store) propagates verbatim inside DeliveryStageReconcileError::IdempotencyStore naming the exact store operation kind.
 // Arrange: (1) mid-flight store transition to PreCustodyUnavailable before RenewStageLease; (2) mid-flight store lease supersession before SettleStageOutcome (yielding SupersededFencingToken).
 // Act: invoke reconcile_delivery_stage on both fixtures.

@@ -92,7 +92,7 @@ fn run_single_defect(
     defect
 }
 
-/// Covers: CD-01, CD-02, CD-03, BRANCH-PRODUCER-OUTPUT-DEFECT
+/// Covers: CD-01@v3, CD-02@v3, CD-03@v3, BRANCH-PRODUCER-OUTPUT-DEFECT
 /// Contract: run_delivery_stage_producer_contract detects all eight core delivery and settlement output defects via owning product decode_receipt checks and minimum settlement tier enforcement.
 /// Arrange: defective Mint outputs triggering OutputArmMismatch, EnvelopeReceiptInvalid, StatementReceiptInvalid, ProofReceiptInvalid (relational mismatch), IntervalReceiptInvalid, PaymentAssetMismatch, SettlementTierBelowMinimum, and PqAnchorReceiptInvalid.
 /// Act: invoke run_delivery_stage_producer_contract on each defective output.
@@ -251,7 +251,7 @@ fn producer_contract_detects_core_delivery_and_settlement_defects() {
     );
 } // producer_contract_detects_core_delivery_and_settlement_defects
 
-/// Covers: CD-04, CD-05, CD-06, CD-08, BRANCH-PRODUCER-OUTPUT-DEFECT
+/// Covers: CD-04@v3, CD-05@v3, CD-06@v3, CD-08@v3, BRANCH-PRODUCER-OUTPUT-DEFECT
 /// Contract: run_delivery_stage_producer_contract detects all eight commit-receipt, archive-channel, claim-lineage, outcome-envelope, saga-hook, and handover diagnostic-secret-leak defects.
 /// Arrange: defective outputs covering CommitReceiptsMismatch, ArchiveChannelMismatch, SidecarRootReceiptInvalid, HandedOverSecretReceiptInvalid, RetiredParameterSetReceiptInvalid, OutcomeEnvelopeNonConformant, SagaHookReceiptMismatch, and DiagnosticSecretLeak.
 /// Act: invoke run_delivery_stage_producer_contract on each defective output.

@@ -42,7 +42,7 @@ use super::mock::{
 };
 use super::test_harness::{ScriptedDeliveryPort, StoreFixture, poll_ready};
 
-// Covers: XA-03, CD-06, BRANCH-RECONCILE-EXPECTED-OUTCOME-FORM-INVALID
+// Covers: XA-03@v3, CD-06@v3, BRANCH-RECONCILE-EXPECTED-OUTCOME-FORM-INVALID@v3
 // Contract: Non-OutputProducts expected_outcome_form, non-handover with single-use slot, handover without matching single-use slot, and SagaFinalizer on handover with single-use slot all refuse with ExpectedOutcomeFormInvalid.
 // Arrange: four invalid expected_outcome_form cases across Mint and ClaimLineage(IssuanceSecretHandover).
 // Act: invoke reconcile_delivery_stage on each case.
@@ -254,7 +254,7 @@ fn pre_dispatch_refuses_invalid_expected_outcome_forms() {
     );
 } // pre_dispatch_refuses_invalid_expected_outcome_forms
 
-// Covers: XA-03, BRANCH-RECONCILE-STORE-PLAN-OPERATION-MISSING
+// Covers: XA-03@v3, BRANCH-RECONCILE-STORE-PLAN-OPERATION-MISSING@v3
 // Contract: Missing ResumeStageByKey, RenewStageLease, or SettleStageOutcome in store_call_params.plan_params fails closed in ascending order.
 // Arrange: three store plan configs each omitting one required operation in ascending order.
 // Act: invoke reconcile_delivery_stage for each deficient store plan.

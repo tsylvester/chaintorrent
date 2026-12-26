@@ -204,7 +204,7 @@ pub enum DeliveryStageRecoveryAction {
 pub type DeliveryStageRecoveryActionAdmissionReturn =
     Result<DeliveryStageRecoveryAction, DeliveryStageErrorIdentifierError>;
 
-/// Closed parameterless refusal-kind projection for structured `(disposition, refusal_kind)` instrumentation (`XA-04`).
+/// Closed parameterless refusal-kind projection for structured `(disposition, refusal_kind)` caller diagnostics (`XA-04`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeliveryStageRefusalKind {
     /// Input slot or operation form descriptor refused by receipt acceptance (`"receipt_form"`, wire code `1_u8`).

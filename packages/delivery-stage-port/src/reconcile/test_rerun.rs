@@ -43,16 +43,16 @@ use super::mock::{
 };
 use super::test_harness::{
     DummyDeliveryMemberError, LAPSE_ADVANCE_MILLIS, ScriptedDeliveryPort, StoreFixture, nonzero_ts,
-    poll_ready, with_captured_telemetry,
+    poll_ready,
 };
 
-// Covers: XA-03, CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, BRANCH-RECONCILE-RERUN-TRANSIENT-OR-CONFLICT-ERROR
-// Contract: Admitted key-only rerun emitting PreEffectFailure (including LiveLeaseConflict) preserves DeliveryStageError unchanged inside DeliveryStageRerun and emits reconcile.admit_crash_repetition_rerun telemetry.
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-RERUN-TRANSIENT-OR-CONFLICT-ERROR@v3
+// Contract: Admitted key-only rerun emitting PreEffectFailure (including LiveLeaseConflict) preserves DeliveryStageError unchanged inside DeliveryStageRerun.
 // Arrange: lapsed ReconcileLapsedLease Mint lease with recorded deduplication identity, Absent snapshot, and scripted invoke returning LiveLeaseConflict.
-// Act: invoke reconcile_delivery_stage inside captured telemetry.
-// Assert: resolves to exact Err(DeliveryStageRerun) carrying LiveLeaseConflict and reclaimed fencing token, and emits reconcile.admit_crash_repetition_rerun event.
+// Act: invoke reconcile_delivery_stage.
+// Assert: resolves to exact Err(DeliveryStageRerun) carrying LiveLeaseConflict and reclaimed fencing token.
 #[test]
-fn rerun_pre_effect_or_conflict_error_propagates_and_emits_rerun_event() {
+fn rerun_pre_effect_or_conflict_error_propagates() {
     // Arrange
     let store = StoreFixture::new();
     let stage_key = build_execution_stage_idempotency_key(Default::default());
@@ -124,19 +124,13 @@ fn rerun_pre_effect_or_conflict_error_propagates_and_emits_rerun_event() {
     };
 
     // Act
-    let (result, telemetry) =
-        with_captured_telemetry(|| poll_ready(reconcile_delivery_stage(&deps, params, payload)));
+    let result = poll_ready(reconcile_delivery_stage(&deps, params, payload));
 
     // Assert
     assert_eq!(result.expect_err("rerun conflict"), expected_err);
-    let data = telemetry.lock().expect("telemetry");
-    assert!(data.events.iter().any(|ev| {
-        ev.get("governed_setting").map(String::as_str)
-            == Some("reconcile.admit_crash_repetition_rerun")
-    }));
-} // rerun_pre_effect_or_conflict_error_propagates_and_emits_rerun_event
+} // rerun_pre_effect_or_conflict_error_propagates
 
-// Covers: XA-03, CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, BRANCH-RECONCILE-RERUN-DEFINITIVE-VALUE-OR-REPLAYED-REFUSAL-SETTLED
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-RERUN-DEFINITIVE-VALUE-OR-REPLAYED-REFUSAL-SETTLED@v3
 // Contract: Key-only rerun returning ReplayedFailure (with observed_at >= issued_at) or non-ReplayedFailure ValueRefusal settles strictly data-only ObservedServiceSettlement under the reclaimed fencing token.
 // Arrange: two lapsed leases: (1) rerun returns ReplayedFailure(CounterpartyStateOccupied); (2) rerun returns ValueRefusal member error.
 // Act: invoke reconcile_delivery_stage on both.
@@ -299,7 +293,7 @@ fn rerun_replayed_failure_and_value_refusal_settle_observed_refusal() {
     assert_eq!(settled.observation.observed_at_unix_millis(), now2);
 } // rerun_replayed_failure_and_value_refusal_settle_observed_refusal
 
-// Covers: XA-03, CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, BRANCH-RECONCILE-RERUN-AMBIGUOUS-OR-POST-EFFECT-ESCALATED
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-RERUN-AMBIGUOUS-OR-POST-EFFECT-ESCALATED@v3
 // Contract: Non-ReplayedFailure AmbiguousInFlightFailure or SettledPostEffectFailure from key-only rerun escalates as AmbiguousRerunOutcome.
 // Arrange: two lapsed leases where rerun returns AmbiguousInFlightFailure and SettledPostEffectFailure respectively.
 // Act: invoke reconcile_delivery_stage on both.

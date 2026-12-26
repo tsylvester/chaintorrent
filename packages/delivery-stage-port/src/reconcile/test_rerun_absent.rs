@@ -37,7 +37,7 @@ use super::test_harness::{
     LAPSE_ADVANCE_MILLIS, ScriptedDeliveryPort, StoreFixture, nonzero_ts, poll_ready,
 };
 
-// Covers: XA-03, CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, BRANCH-RECONCILE-ABSENT-SETTLED-NO-EFFECT
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-ABSENT-SETTLED-NO-EFFECT@v3
 // Contract: Absent observation under SingleShotAtomicSettlement OR !admit_crash_repetition_rerun closes the lapsed lease as NoEffectObserved without invoking IDeliveryStagePort::invoke, releasing unconsumed single-use custody by move.
 // Arrange: (1) SingleShotAtomicSettlement Mint with admit_crash_repetition_rerun = true and custodied SignedIntent; (2) IdempotentUnderStageKey Mint with admit_crash_repetition_rerun = false.
 // Act: invoke reconcile_delivery_stage on both with Absent snapshots.
@@ -197,7 +197,7 @@ fn absent_observation_settles_no_effect_when_rerun_disallowed_or_single_shot() {
     );
 } // absent_observation_settles_no_effect_when_rerun_disallowed_or_single_shot
 
-// Covers: XA-03, BRANCH-RECONCILE-ABSENT-MISSING-DEDUPLICATION-ESCALATED
+// Covers: XA-03@v3, BRANCH-RECONCILE-ABSENT-MISSING-DEDUPLICATION-ESCALATED@v3
 // Contract: Absent observation with admit_crash_repetition_rerun == true under ReconcileLapsedLease and recorded_deduplication == None escalates with MissingDeduplicationIdentity without invoking IDeliveryStagePort::invoke.
 // Arrange: lapsed ReconcileLapsedLease Mint lease acquired with with_deduplication = false, and Absent snapshot.
 // Act: invoke reconcile_delivery_stage with admit_crash_repetition_rerun = true.

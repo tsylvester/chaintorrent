@@ -61,7 +61,7 @@ use super::test_harness::{
     poll_ready,
 };
 
-// Covers: XA-03, CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, BRANCH-RECONCILE-RERUN-OUTPUT-NON-CONFORMANT
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-RERUN-OUTPUT-NON-CONFORMANT@v3
 // Contract: Non-conformant rerun results fail closed with exact DeliveryStageReconcilePortDefect across ReplayedFailure pre-issue timestamp, arm mismatch, archive channel mismatch, tier below minimum, handover secret form mismatch, observed refusal inside Ok output, pre-issue settled timestamp, and outcome envelope form disagreement.
 // Arrange: lapsed leases paired with each of the defective rerun responses.
 // Act: invoke reconcile_delivery_stage for each defective rerun case.

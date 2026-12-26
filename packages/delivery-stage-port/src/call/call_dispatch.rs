@@ -1,9 +1,6 @@
 //! Production pre-dispatch parity checks, single-use recovery extraction, and [`call_delivery_stage`] entrypoint (`CD-01` to `CD-06`, `CD-08`).
 
-use std::time::Instant;
-
-use boundary_wrappers::idempotency_primitives::{ExecutionIdempotencyScopeKind, FencingToken};
-use protocol_products::delivery_statements::VerifierForm;
+use boundary_wrappers::idempotency_primitives::ExecutionIdempotencyScopeKind;
 
 use crate::declaration::{
     ClaimLineageMode, DeliveryStageFinalityDeclaration, DeliveryStageFormDescriptor,
@@ -18,9 +15,6 @@ use crate::port::{
     DeliveryStagePortPayload,
 };
 
-use super::call_telemetry::{
-    CallFutureInner, InstrumentedDeliveryStageCallFuture, encode_hex_lower, envelope_kind_name,
-};
 use super::interface::{DeliveryStageCallDeps, DeliveryStageCallFuture, DeliveryStageCallParams};
 
 const fn expected_slot_for_form(form: DeliveryStageFormDescriptor) -> DeliveryStageInputSlot {
@@ -233,12 +227,12 @@ fn is_execution_scope_allowed(
     }
 }
 
-/// Sole production family call entrypoint into `delivery-stage-port` supporting `Fresh` and `ResumeByKey` envelopes with cancel-safe `tracing` instrumentation and move-only single-use input recovery (`CD-01` to `CD-06`, `CD-08`).
+/// Sole production family call entrypoint into `delivery-stage-port` supporting `Fresh` and `ResumeByKey` envelopes with move-only single-use input recovery (`CD-01` to `CD-06`, `CD-08`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CD-01, CD-03, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// // Covers: CD-01@v3, CD-03@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// // Contract: call_delivery_stage refuses an unregistered DeliveryStageIdentifier ahead of member invocation with PreEffectFailure and UnselectedIdentifier.
 /// // Arrange: empty DeliveryStageCallDeps, Terminal Mint DeliveryStageCallParams, and a key-only Mint ResumeByKey payload.
 /// // Act: invoke call_delivery_stage and poll the returned Send future to completion.
@@ -377,29 +371,7 @@ pub fn call_delivery_stage<'a>(
     params: DeliveryStageCallParams,
     payload: DeliveryStagePortPayload,
 ) -> DeliveryStageCallFuture<'a> {
-    let started_at = Instant::now();
     let operation_kind = params.port_params.selected_form.operation_kind();
-    let operation_kind_name = operation_kind.name();
-    let envelope_kind = envelope_kind_name(&payload.envelope);
-    let member_id = params.identifier.name();
-    let correlation_hex = encode_hex_lower(payload.idempotency_key.correlation_id());
-    let stage_digest_hex = encode_hex_lower(payload.idempotency_key.stage_identity_digest());
-
-    let span = tracing::info_span!(
-        "delivery_stage_call",
-        execution_scope_kind = payload.idempotency_key.execution_scope_kind().name(),
-        correlation_id = %correlation_hex,
-        issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis(),
-        has_fencing_token = payload.fencing_token.is_some(),
-        fencing_token_sequence = payload.fencing_token.map(FencingToken::sequence),
-        stage_identity_digest = %stage_digest_hex,
-        operation_kind = operation_kind_name,
-        envelope_kind = envelope_kind,
-        finality_mode = params.port_params.finality.finality_mode().name(),
-        chain_forms = params.port_params.selected_form.chain_forms().name(),
-        verifier_form = params.port_params.expected_verifier_form.map(VerifierForm::name),
-        member_id = member_id,
-    );
 
     let Some(member) = deps.members.get(&params.identifier) else {
         let unconsumed_inputs = recover_unconsumed_inputs(payload.envelope);
@@ -409,14 +381,7 @@ pub fn call_delivery_stage<'a>(
                 identifier: params.identifier,
                 unconsumed_inputs,
             });
-        return Box::pin(InstrumentedDeliveryStageCallFuture {
-            span,
-            started_at,
-            member_id,
-            operation_kind: operation_kind_name,
-            envelope_kind,
-            inner: CallFutureInner::ImmediateErr(Some(error)),
-        });
+        return Box::pin(std::future::ready(Err(error)));
     };
 
     if !envelope_matches_selected_form(&payload.envelope, params.port_params.selected_form) {
@@ -427,14 +392,7 @@ pub fn call_delivery_stage<'a>(
             rejected_form: None,
             unconsumed_inputs,
         });
-        return Box::pin(InstrumentedDeliveryStageCallFuture {
-            span,
-            started_at,
-            member_id,
-            operation_kind: operation_kind_name,
-            envelope_kind,
-            inner: CallFutureInner::ImmediateErr(Some(error)),
-        });
+        return Box::pin(std::future::ready(Err(error)));
     }
 
     if !is_execution_scope_allowed(
@@ -449,27 +407,8 @@ pub fn call_delivery_stage<'a>(
             rejected_form: None,
             unconsumed_inputs,
         });
-        return Box::pin(InstrumentedDeliveryStageCallFuture {
-            span,
-            started_at,
-            member_id,
-            operation_kind: operation_kind_name,
-            envelope_kind,
-            inner: CallFutureInner::ImmediateErr(Some(error)),
-        });
+        return Box::pin(std::future::ready(Err(error)));
     }
 
-    let member_future = {
-        let _entered = span.enter();
-        member.invoke(params.port_params, payload)
-    };
-
-    Box::pin(InstrumentedDeliveryStageCallFuture {
-        span,
-        started_at,
-        member_id,
-        operation_kind: operation_kind_name,
-        envelope_kind,
-        inner: CallFutureInner::MemberFuture(member_future),
-    })
+    member.invoke(params.port_params, payload)
 }

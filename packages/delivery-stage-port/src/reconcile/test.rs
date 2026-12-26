@@ -22,7 +22,7 @@ use super::mock::{
 };
 use super::test_harness::{ScriptedDeliveryPort, nonzero_ts};
 
-// Covers: XA-03, BRANCH-CLOSED-SET-ORDER
+// Covers: XA-03@v3, BRANCH-CLOSED-SET-ORDER
 // Contract: ALL on every owned closed identifier is strictly ascending in Ord and wire_code, agreeing with BTreeSet iteration, and totally ordered parameter/outcome structs order deterministically across single-field differences.
 // Arrange: all five closed identifiers' ALL slices plus pairs of DeliveryStageReconcileParams, ReconciledLiveLease, ReconciledAbsentRecord, ReconciledPendingSettlement, and DeliveryStageReconcileEscalation differing in one field.
 // Act: verify adjacent Ord and wire_code ascent, BTreeSet iteration equality, and struct Ord comparisons.
@@ -128,7 +128,7 @@ fn closed_set_identifiers_and_ordered_structs_follow_canonical_ord() {
     assert!(esc_a < esc_b);
 } // closed_set_identifiers_and_ordered_structs_follow_canonical_ord
 
-// Covers: XA-03, BRANCH-RECONCILE-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+// Covers: XA-03@v3, BRANCH-RECONCILE-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 // Contract: Every closed identifier maps totally to distinct lowercase snake-case spellings and nonzero wire codes 1..=N, round-trips through try_from_name/TryFrom<&str> and try_from_wire_code/TryFrom<u8>, and fails closed on unknown names, 0_u8, and out-of-range codes.
 // Arrange: all five closed identifier enums, invalid name "not_a_variant", reserved 0_u8, and out-of-range 99_u8.
 // Act: round-trip every variant and invoke boundary parsers on invalid inputs.
@@ -277,7 +277,7 @@ fn closed_identifiers_round_trip_spellings_and_wire_codes_and_fail_closed() {
     );
 } // closed_identifiers_round_trip_spellings_and_wire_codes_and_fail_closed
 
-// Covers: XA-03, BRANCH-RECONCILE-OUTCOME-KIND-PROJECTIONS
+// Covers: XA-03@v3, BRANCH-RECONCILE-OUTCOME-KIND-PROJECTIONS
 // Contract: DeliveryStageReconcileOutcomeKind classifies six arms as terminal and EscalationRequired alone as requiring operator escalation.
 // Arrange: every variant of DeliveryStageReconcileOutcomeKind paired with its expected (is_terminal_for_key, requires_operator_escalation) tuple.
 // Act: evaluate both projection methods across all nine variants.
@@ -353,7 +353,7 @@ fn outcome_kind_projections_match_terminal_and_escalation_contract() {
     }
 } // outcome_kind_projections_match_terminal_and_escalation_contract
 
-// Covers: XA-03, BRANCH-RECONCILE-DEPS-DEBUG-KEYS-ONLY
+// Covers: XA-03@v3, BRANCH-RECONCILE-DEPS-DEBUG-KEYS-ONLY
 // Contract: DeliveryStageReconcileDeps formats solely sorted DeliveryStageIdentifier::name keys alongside IdempotencyStoreCallDeps metadata without concrete port internals.
 // Arrange: DeliveryStageReconcileDeps populated with a scripted delivery port under SettlementDelivery.
 // Act: format DeliveryStageReconcileDeps via Debug.
@@ -380,7 +380,7 @@ fn reconcile_deps_debug_renders_keys_only() {
     assert!(rendered.contains("settlement_delivery"));
 } // reconcile_deps_debug_renders_keys_only
 
-// Covers: XA-03, BRANCH-RECONCILE-OUTCOME-KIND-AND-SAFE-DEBUG
+// Covers: XA-03@v3, BRANCH-RECONCILE-OUTCOME-KIND-AND-SAFE-DEBUG
 // Contract: Every DeliveryStageReconcileOutcome arm projects its exact DeliveryStageReconcileOutcomeKind and formats secret-free Debug output.
 // Arrange: all nine DeliveryStageReconcileOutcome variants constructed from test-support builders.
 // Act: query kind() and format Debug across all nine variants.

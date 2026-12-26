@@ -35,14 +35,14 @@ use super::mock::{
 };
 use super::test_harness::{
     LAPSE_ADVANCE_MILLIS, LEASE_DURATION_MILLIS, ScriptedDeliveryPort, StoreFixture, nonzero_ts,
-    poll_ready, with_captured_telemetry,
+    poll_ready,
 };
 
-// Covers: XA-03, CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, BRANCH-RECONCILE-SETTLED-FROM-EXTERNAL-OBSERVATION
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-SETTLED-FROM-EXTERNAL-OBSERVATION@v3
 // Contract: Conformant Settled snapshot satisfying minimum_settlement_tier and expected_outcome_form commits SettleStageOutcome under the reclaimed fencing token and returns SettledFromExternalObservation.
 // Arrange: lapsed Mint lease and conformant Settled-tier Settled snapshot.
-// Act: invoke reconcile_delivery_stage inside captured telemetry, then re-invoke reconcile_delivery_stage to verify durable replay.
-// Assert: first call resolves to SettledFromExternalObservation with FencingToken(2), emits settled_from_external_observation telemetry, and second call short-circuits to AlreadySettledOutputs.
+// Act: invoke reconcile_delivery_stage, then re-invoke reconcile_delivery_stage to verify durable replay.
+// Assert: first call resolves to SettledFromExternalObservation with FencingToken(2), and second call short-circuits to AlreadySettledOutputs.
 #[test]
 fn settled_from_external_observation_commits_durably_and_replays_settled() {
     // Arrange
@@ -103,9 +103,7 @@ fn settled_from_external_observation_commits_durably_and_replays_settled() {
         });
 
     // Act
-    let (result, telemetry) = with_captured_telemetry(|| {
-        poll_ready(reconcile_delivery_stage(&deps, params.clone(), payload))
-    });
+    let result = poll_ready(reconcile_delivery_stage(&deps, params.clone(), payload));
 
     // Assert
     let token2 = FencingToken::initial().advance().expect("token 2");
@@ -121,12 +119,6 @@ fn settled_from_external_observation_commits_durably_and_replays_settled() {
     assert_eq!(settled.observed_tier, SettlementTierIdentifier::Settled);
     assert_eq!(settled.outcome_digest, expected_digest);
     assert_eq!(settled.settled_response.settled_fencing_token, token2);
-    let data = telemetry.lock().expect("telemetry");
-    assert!(data.events.iter().any(|ev| {
-        ev.get("reconcile_outcome_kind").map(String::as_str)
-            == Some("settled_from_external_observation")
-            && ev.get("observed_tier").map(String::as_str) == Some("settled")
-    }));
 
     let replay = poll_ready(reconcile_delivery_stage(&deps, params, replay_payload))
         .expect("settled replay after external commit");
@@ -136,7 +128,7 @@ fn settled_from_external_observation_commits_durably_and_replays_settled() {
     );
 } // settled_from_external_observation_commits_durably_and_replays_settled
 
-// Covers: XA-03, CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, BRANCH-RECONCILE-PENDING-LEASE-RENEWED
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-PENDING-LEASE-RENEWED@v3
 // Contract: Pending snapshot renews the reclaimed fencing lease and returns StillPending without re-running or escalating.
 // Arrange: lapsed Mint lease and Pending snapshot with observed_tier = None.
 // Act: invoke reconcile_delivery_stage.
@@ -210,7 +202,7 @@ fn pending_snapshot_renews_lease_and_returns_still_pending() {
     );
 } // pending_snapshot_renews_lease_and_returns_still_pending
 
-// Covers: XA-03, CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, BRANCH-RECONCILE-OBSERVED-REFUSAL-SETTLED
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-OBSERVED-REFUSAL-SETTLED@v3
 // Contract: ObservedRefusal snapshot settles strictly data-only ObservedServiceSettlement under the reclaimed fencing token, releasing unconsumed single-use custody by move on NoEffectObserved.
 // Arrange: lapsed Mint lease holding a custodied SignedIntentProduct slot, and ObservedRefusal(NoEffectObserved) snapshot.
 // Act: invoke reconcile_delivery_stage.

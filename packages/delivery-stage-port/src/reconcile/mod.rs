@@ -16,8 +16,6 @@
 //! - `CD-05@v3`
 //! - `CD-06@v3`
 //!
-//! Coupled: `crate::call`
-//!
 //! Architectural surface and owned types (zero concrete, adapter, algebraic, or vendor types; zero production `Default` implementations; zero per-function return wrappers; zero shared word prefix or suffix across any closed enum's variants):
 //! - Closed-set identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), each exposing `pub const ALL: [Self; N]` in strictly ascending `Ord` and `wire_code` order, total canonical lowercase snake-case `pub const fn name(self) -> &'static str`, boundary text admission `pub fn try_from_name(name: &str) -> <Identifier>AdmissionReturn` (delegated by `TryFrom<&str>`), distinct nonzero `pub const fn wire_code(self) -> u8` (starting at `1_u8` with `0_u8` reserved and refused so zero-initialized memory and scrubbed buffers never alias a valid variant), and boundary wire-code admission `pub fn try_from_wire_code(wire_code: u8) -> <Identifier>AdmissionReturn` (delegated by `TryFrom<u8>`), returning `Result<Self, DeliveryStageReconcileIdentifierError>` via its named `*AdmissionReturn` alias:
 //!   - `DeliveryStageReconcileDomain` (`DeliveryStageReconcileDomainAdmissionReturn`; `Domain`, `OutcomeKind`, `EscalationReason`, `ErrorKind`, `PortDefect`, spellings `"domain"`, `"outcome_kind"`, `"escalation_reason"`, `"error_kind"`, `"port_defect"`, wire codes `1_u8..=5_u8`) typing unknown-spelling and invalid-wire-code refusals without holding closed-set names as text.
@@ -254,7 +252,6 @@ mod mock;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_outcomes;
 mod settlement;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -266,7 +263,7 @@ mod test_inspect_commit_and_refusal;
 #[cfg(test)]
 mod test_inspect_settlement;
 #[cfg(test)]
-mod test_ports_and_telemetry;
+mod test_ports;
 #[cfg(test)]
 mod test_pre_dispatch;
 #[cfg(test)]

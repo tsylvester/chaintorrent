@@ -28,7 +28,6 @@ use idempotency_store_port::port::{
 };
 
 use super::interface::{DeliveryStageReconcileError, DeliveryStageReconcilePortDefect};
-use super::telemetry::emit_lease_renewed_event;
 
 fn unexpected_store_output_error(
     operation_kind: IdempotencyStoreOperationKind,
@@ -131,14 +130,14 @@ pub(super) async fn call_renew_stage_lease(
             }),
         },
     };
-    let response = match call_idempotency_store(
+    match call_idempotency_store(
         params.store_deps,
         params.store_call_params.clone(),
         call_payload,
     )
     .await
     {
-        Ok(IdempotencyStoreOutput::StageLeaseRenewed(resp)) => *resp,
+        Ok(IdempotencyStoreOutput::StageLeaseRenewed(resp)) => Ok(*resp),
         Ok(
             IdempotencyStoreOutput::StageLeaseOrReplay(_)
             | IdempotencyStoreOutput::StageResumedOrReplay(_)
@@ -147,29 +146,15 @@ pub(super) async fn call_renew_stage_lease(
             | IdempotencyStoreOutput::SagaRunCheckpointed(_)
             | IdempotencyStoreOutput::LapsedRecordsListed(_)
             | IdempotencyStoreOutput::ExpiredRecordsPurged(_),
-        ) => {
-            return Err(unexpected_store_output_error(
-                IdempotencyStoreOperationKind::RenewStageLease,
-                params.store_call_params,
-            ));
-        }
-        Err(store_error) => {
-            return Err(DeliveryStageReconcileError::IdempotencyStore {
-                operation_kind: IdempotencyStoreOperationKind::RenewStageLease,
-                source: Box::new(store_error),
-            });
-        }
-    };
-    emit_lease_renewed_event(
-        params
-            .store_call_params
-            .plan_params
-            .timing_policy()
-            .lease_duration_millis(),
-        params.active_fencing_token,
-        response.lease_expires_at_unix_millis,
-    );
-    Ok(response)
+        ) => Err(unexpected_store_output_error(
+            IdempotencyStoreOperationKind::RenewStageLease,
+            params.store_call_params,
+        )),
+        Err(store_error) => Err(DeliveryStageReconcileError::IdempotencyStore {
+            operation_kind: IdempotencyStoreOperationKind::RenewStageLease,
+            source: Box::new(store_error),
+        }),
+    }
 }
 
 pub(super) struct SettleOutputProductsCallParams<'a> {

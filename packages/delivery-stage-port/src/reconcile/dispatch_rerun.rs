@@ -23,7 +23,6 @@ use super::settlement::{
     SettleObservedCallParams, SettleOutputProductsCallParams, call_settle_observed_settlement,
     call_settle_output_products, synthesize_no_effect_observation,
 };
-use super::telemetry::emit_rerun_admitted_event;
 use super::validation::{
     ReframeOutputProductsParams, ValidateRerunOutputParams, ValidatedPreDispatch,
     reframe_output_products_record, validate_rerun_output,
@@ -153,12 +152,6 @@ pub(super) async fn handle_absent_snapshot(
             None,
         ));
     }
-
-    emit_rerun_admitted_event(
-        pre.operation_kind,
-        crash_repetition,
-        reclaimed.active_fencing_token,
-    );
 
     let invoke_payload = DeliveryStagePortPayload {
         idempotency_key: payload.idempotency_key,

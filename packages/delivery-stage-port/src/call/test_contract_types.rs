@@ -27,7 +27,7 @@ use super::mock::{
 };
 use super::test::{conformant_delivery_port, deps_with_port, poll_to_ready};
 
-/// Covers: CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, CD-08, BRANCH-CONTRACT-CLOSED-SET-ORDER-AND-SPELLING
+/// Covers: CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, CD-08@v3, BRANCH-CONTRACT-CLOSED-SET-ORDER-AND-SPELLING
 /// Contract: DeliveryStageContractSection and DeliveryStageOutputDefect order ALL strictly ascending matching BTreeSet iteration, return distinct lowercase snake-case spellings from name(), and DeliveryStageContractDeps::fmt delegates to DeliveryStageCallDeps::fmt listing keys alone.
 /// Arrange: ALL arrays for DeliveryStageContractSection and DeliveryStageOutputDefect plus DeliveryStageContractDeps wrapping a populated DeliveryStageCallDeps.
 /// Act: check ascending Ord, BTreeSet iteration order, distinct spellings, and Debug formatting on DeliveryStageContractDeps.
@@ -96,7 +96,7 @@ fn contract_closed_sets_order_spellings_and_contract_deps_debug_hold() {
     assert!(!rendered.contains(&forbidden));
 } // contract_closed_sets_order_spellings_and_contract_deps_debug_hold
 
-/// Covers: CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, CD-08, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, CD-08@v3, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: DeliveryStageContractError formats secret-free Display diagnostics from closed identifier names and case indices across all 20 variants and returns Some from Error::source() solely on the 7 wrapped refusal/error variants.
 /// Arrange: all 20 DeliveryStageContractError variants paired with expected source presence and expected diagnostic token.
 /// Act: format each variant via Display and query Error::source().
@@ -282,7 +282,7 @@ fn contract_error_display_and_source_cover_all_twenty_variants() {
     }
 } // contract_error_display_and_source_cover_all_twenty_variants
 
-/// Covers: CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, CD-08
+/// Covers: CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, CD-08@v3
 /// Contract: function mocks match exact production and contract function-pointer aliases and return default built outputs cleanly.
 /// Arrange: call, producer-contract, and consumer-contract builders and function-pointer typed variables.
 /// Act: invoke mock_call_delivery_stage, mock_run_delivery_stage_producer_contract, and mock_run_delivery_stage_consumer_contract.

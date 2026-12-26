@@ -305,7 +305,7 @@ impl_capability_identifier_try_from!(
 );
 
 impl DeliveryStageRefusalDetail {
-    /// Projects this refusal detail onto its parameterless [`DeliveryStageRefusalKind`] for structured instrumentation (`XA-04`).
+    /// Projects this refusal detail onto its parameterless [`DeliveryStageRefusalKind`] for structured diagnostics (`XA-04`).
     #[must_use]
     pub const fn kind(&self) -> DeliveryStageRefusalKind {
         match self {

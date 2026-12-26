@@ -39,7 +39,7 @@ use super::test_fixtures::{
     value_refusal_error_with_recovery,
 };
 
-/// Covers: CD-05, CD-08, BRANCH-CONSUMER-REFUSED-FORM-VIOLATION
+/// Covers: CD-05@v3, CD-08@v3, BRANCH-CONSUMER-REFUSED-FORM-VIOLATION
 /// Contract: run_delivery_stage_consumer_contract refuses unexpectedly admitted refused-form cases, payload/flag mismatches, missing CD-08 runtime coverage, runtime Ok(_), wrong CD-08 refusal detail, and single-use recovery mismatch.
 /// Arrange: valid consumer payloads mutated across each refused-form violation condition.
 /// Act: invoke run_delivery_stage_consumer_contract for each violation.
@@ -175,7 +175,7 @@ fn consumer_contract_detects_all_refused_form_and_cd08_violations() {
     );
 } // consumer_contract_detects_all_refused_form_and_cd08_violations
 
-/// Covers: CD-01, CD-03, BRANCH-CONSUMER-VALUE-REFUSAL-VIOLATION
+/// Covers: CD-01@v3, CD-03@v3, BRANCH-CONSUMER-VALUE-REFUSAL-VIOLATION
 /// Contract: run_delivery_stage_consumer_contract detects ValueRefusal ResumeByKey/parity mismatch, acceptance refusal, runtime Ok(_), wrong disposition, diagnostic secret leak, and single-use recovery mismatch.
 /// Arrange: valid consumer payloads mutated across each ValueRefusal violation condition (including leaking raw IssuanceSecret hex into an opaque member error and dropping single-use recovery).
 /// Act: invoke run_delivery_stage_consumer_contract for each violation.

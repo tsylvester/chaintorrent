@@ -60,7 +60,7 @@ use super::test_harness::{
 };
 use super::test_rerun_settled_and_store::assert_rerun_settled_case;
 
-// Covers: XA-03, CD-06, BRANCH-RECONCILE-RERUN-SETTLED
+// Covers: XA-03@v3, CD-06@v3, BRANCH-RECONCILE-RERUN-SETTLED@v3
 // Contract: Conformant key-only rerun settles durably across multi-use ClaimLineage modes (SidecarAddition, VoluntaryReplacement, ParameterSetRetirement).
 // Arrange: three lapsed-lease cases spanning SidecarAddition, VoluntaryReplacement, and ParameterSetRetirement.
 // Act: invoke reconcile_delivery_stage for each case with directly built deps, params, and payload.
@@ -254,7 +254,7 @@ fn rerun_settles_across_multi_use_claim_lineage_modes() {
     }
 } // rerun_settles_across_multi_use_claim_lineage_modes
 
-// Covers: XA-03, CD-06, BRANCH-RECONCILE-RERUN-SETTLED
+// Covers: XA-03@v3, CD-06@v3, BRANCH-RECONCILE-RERUN-SETTLED@v3
 // Contract: Conformant key-only rerun for ClaimLineage(IssuanceSecretHandover) persists claim-once encrypted single-use output custody claimable once via ClaimSingleUseOutputs.
 // Arrange: lapsed ClaimLineage(IssuanceSecretHandover) lease paired with a conformant handover rerun output carrying a C12MpCat5Asset IssuanceSecretProduct.
 // Act: invoke reconcile_delivery_stage, then claim the persisted single-use output via ClaimSingleUseOutputs on the store substitute.

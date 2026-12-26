@@ -24,7 +24,7 @@ pub type DeliveryStageReconcileDomainAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-CLOSED-SET-ORDER, BRANCH-RECONCILE-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-RECONCILE-OUTCOME-KIND-PROJECTIONS
+/// // Covers: XA-03@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-RECONCILE-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-RECONCILE-OUTCOME-KIND-PROJECTIONS
 /// // Contract: DeliveryStageReconcileOutcomeKind orders canonically in ALL, round-trips spellings and nonzero wire codes, refuses unknown names and 0_u8, and projects terminal/escalation booleans.
 /// // Arrange: DeliveryStageReconcileOutcomeKind::ALL plus an unknown spelling and reserved wire code 0_u8.
 /// // Act: verify ascending Ord, round-trip every spelling and wire code, probe invalid inputs, and query is_terminal_for_key and requires_operator_escalation.

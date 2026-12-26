@@ -22,7 +22,6 @@ boundary-wrappers = { path = "../boundary-wrappers" }
 idempotency-store-port = { path = "../idempotency-store-port" }
 protocol-products = { path = "../protocol-products" }
 subtle = { workspace = true, optional = true }
-tracing.workspace = true
 
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
@@ -30,4 +29,3 @@ idempotency-store-port = { path = "../idempotency-store-port", features = ["test
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 subtle.workspace = true
-telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }

@@ -1,11 +1,10 @@
 //! Shared deterministic test helpers, scripted [`IDeliveryStagePort`] test doubles, and conformant output builders for [`super`].
 
 use std::collections::BTreeMap;
-use std::fmt::{self, Debug, Display, Formatter};
+use std::fmt::{self, Display, Formatter};
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 use std::task::{Context, Poll, Waker};
 
 use boundary_wrappers::idempotency_primitives::ExecutionIdempotencyScopeKind;
@@ -13,9 +12,6 @@ use protocol_products::deployment_identity::{
     IntervalIndexConstructorParamsOverrides, IntervalIndexFormDescriptor, SettlementTierIdentifier,
     build_interval_index,
 };
-use tracing::field::{Field, Visit};
-use tracing::span::{Attributes, Id, Record};
-use tracing::{Event, Metadata, Subscriber};
 
 use crate::declaration::{ClaimLineageMode, DeliveryStageFormDescriptor, DeliveryStageIdentifier};
 use crate::error::{DeliveryStageRecoveredInputs, DeliveryStageRecoveredInputsParams};
@@ -61,119 +57,6 @@ pub(super) fn poll_to_ready<F: Future>(future: F) -> F::Output {
         }
     }
     panic!("test future remained Pending past 8 synchronous polls");
-}
-
-/// Captured span record from a scoped per-test `tracing` subscriber.
-#[derive(Clone, Debug)]
-pub(super) struct CapturedSpan {
-    pub(super) name: String,
-    pub(super) fields: BTreeMap<String, String>,
-}
-
-/// Captured event record from a scoped per-test `tracing` subscriber.
-#[derive(Clone, Debug)]
-pub(super) struct CapturedEvent {
-    pub(super) fields: BTreeMap<String, String>,
-}
-
-/// Per-call captured `tracing` spans, events, and active entered-span depth.
-#[derive(Clone, Debug, Default)]
-pub(super) struct CapturedTelemetry {
-    pub(super) spans: Vec<CapturedSpan>,
-    pub(super) events: Vec<CapturedEvent>,
-    pub(super) enter_count: usize,
-    pub(super) active_depth: usize,
-}
-
-#[derive(Default)]
-struct FieldMapVisitor {
-    fields: BTreeMap<String, String>,
-}
-
-impl Visit for FieldMapVisitor {
-    fn record_u64(&mut self, field: &Field, value: u64) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_string());
-    }
-
-    fn record_i64(&mut self, field: &Field, value: i64) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_string());
-    }
-
-    fn record_bool(&mut self, field: &Field, value: bool) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_string());
-    }
-
-    fn record_str(&mut self, field: &Field, value: &str) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_owned());
-    }
-
-    fn record_debug(&mut self, field: &Field, value: &dyn Debug) {
-        self.fields
-            .insert(field.name().to_owned(), format!("{value:?}"));
-    }
-}
-
-struct ScopedTelemetrySubscriber {
-    next_id: AtomicU64,
-    state: Arc<Mutex<CapturedTelemetry>>,
-}
-
-impl Subscriber for ScopedTelemetrySubscriber {
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        true
-    }
-
-    fn new_span(&self, span: &Attributes<'_>) -> Id {
-        let raw_id = self.next_id.fetch_add(1, Ordering::SeqCst);
-        let mut visitor = FieldMapVisitor::default();
-        span.record(&mut visitor);
-        let mut guard = self.state.lock().expect("telemetry state lock");
-        guard.spans.push(CapturedSpan {
-            name: span.metadata().name().to_owned(),
-            fields: visitor.fields,
-        });
-        Id::from_u64(raw_id)
-    }
-
-    fn record(&self, _span: &Id, _values: &Record<'_>) {}
-
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-
-    fn event(&self, event: &Event<'_>) {
-        let mut visitor = FieldMapVisitor::default();
-        event.record(&mut visitor);
-        let mut guard = self.state.lock().expect("telemetry state lock");
-        guard.events.push(CapturedEvent {
-            fields: visitor.fields,
-        });
-    }
-
-    fn enter(&self, _span: &Id) {
-        let mut guard = self.state.lock().expect("telemetry state lock");
-        guard.enter_count = guard.enter_count.saturating_add(1);
-        guard.active_depth = guard.active_depth.saturating_add(1);
-    }
-
-    fn exit(&self, _span: &Id) {
-        let mut guard = self.state.lock().expect("telemetry state lock");
-        guard.active_depth = guard.active_depth.saturating_sub(1);
-    }
-}
-
-/// Runs `f` under a thread-scoped in-memory `tracing` subscriber that drops immediately on return.
-pub(super) fn capture_with_telemetry<T, F: FnOnce() -> T>(f: F) -> (T, CapturedTelemetry) {
-    let state = Arc::new(Mutex::new(CapturedTelemetry::default()));
-    let subscriber = ScopedTelemetrySubscriber {
-        next_id: AtomicU64::new(1),
-        state: Arc::clone(&state),
-    };
-    let value = tracing::subscriber::with_default(subscriber, f);
-    let captured = state.lock().expect("telemetry state lock").clone();
-    (value, captured)
 }
 
 /// Future that yields `Poll::Pending` `pending_polls` times before returning `value`.

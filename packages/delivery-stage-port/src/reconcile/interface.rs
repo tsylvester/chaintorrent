@@ -1,6 +1,7 @@
 //! Four-slot reconciliation collaborators, plan parameters, payload, named return/future/function aliases, and public re-exports for [`super`].
 
 use std::collections::BTreeMap;
+use std::fmt::{Debug, Formatter};
 use std::future::Future;
 use std::pin::Pin;
 
@@ -53,7 +54,7 @@ pub type DeliveryStageReconcileFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-RECONCILE-DEPS-DEBUG-KEYS-ONLY
+/// // Covers: XA-03@v3, BRANCH-RECONCILE-DEPS-DEBUG-KEYS-ONLY
 /// // Contract: DeliveryStageReconcileDeps formats solely sorted DeliveryStageIdentifier::name keys alongside IdempotencyStoreCallDeps metadata without exposing concrete port internals.
 /// // Arrange: a non-Debug IDeliveryStagePort implementer holding a private sentinel string inserted under SettlementDelivery inside DeliveryStageReconcileDeps.
 /// // Act: format DeliveryStageReconcileDeps via std::fmt::Debug.
@@ -132,6 +133,17 @@ pub struct DeliveryStageReconcileDeps {
     pub delivery_members: BTreeMap<DeliveryStageIdentifier, Box<dyn IDeliveryStagePort>>,
     /// Collaborator map routing all store reads, renewals, and settlements through `call_idempotency_store`.
     pub idempotency_store: IdempotencyStoreCallDeps,
+}
+
+impl Debug for DeliveryStageReconcileDeps {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let delivery_member_names: Vec<&'static str> =
+            self.delivery_members.keys().map(|id| id.name()).collect();
+        f.debug_struct("DeliveryStageReconcileDeps")
+            .field("delivery_members", &delivery_member_names)
+            .field("idempotency_store", &self.idempotency_store)
+            .finish()
+    }
 }
 
 /// Fixed-plan parameters governing [`super::reconcile_delivery_stage`] derived from fold-admitted output forms and store plan parameters (`XA-03`, `CD-01` to `CD-06`).

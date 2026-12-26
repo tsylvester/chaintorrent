@@ -1,7 +1,5 @@
 //! Sole production lapsed-lease delivery settlement reconciliation entrypoint [`reconcile_delivery_stage`] for [`super`].
 
-use std::time::Instant;
-
 use boundary_wrappers::idempotency_primitives::SettlementOutcomeNarrowing;
 use idempotency_store_port::declaration::IdempotencyStoreOperationKind;
 use idempotency_store_port::error::IdempotencyStoreRefusalDetail;
@@ -26,10 +24,6 @@ use super::interface::{
 use super::settlement::{
     RenewLeaseCallParams, ResumeStoreCallParams, SettleOutputProductsCallParams,
     call_renew_stage_lease, call_resume_stage_by_key, call_settle_output_products,
-};
-use super::telemetry::{
-    ReconcileInstrumentationMeta, emit_lease_reclaimed_event, instrument_reconcile_future,
-    make_reconcile_span,
 };
 use super::validation::{
     ReframeOutputProductsParams, ValidatedPreDispatch, minimum_settlement_tier_for_form,
@@ -259,17 +253,6 @@ async fn execute_reconcile(
         StageResumeDecision::ReclaimedInFlight(resumed) => *resumed,
     };
 
-    emit_lease_reclaimed_event(
-        params
-            .store_call_params
-            .plan_params
-            .timing_policy()
-            .lease_duration_millis(),
-        resumed.previous_lapsed_token,
-        resumed.active_fencing_token,
-        resumed.lease_expires_at_unix_millis,
-    );
-
     let reclaimed = ReclaimedLeaseCtx::from_resumed(stage_key, resumed);
     let query = DeliveryStageSettlementQuery {
         idempotency_key: payload.idempotency_key,
@@ -328,7 +311,7 @@ async fn execute_reconcile(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-RECONCILE-UNSELECTED-DELIVERY-MEMBER, BRANCH-RECONCILE-ERROR-PROJECTIONS-DISPLAY-AND-SOURCE
+/// // Covers: XA-03@v3, BRANCH-RECONCILE-UNSELECTED-DELIVERY-MEMBER@v3, BRANCH-RECONCILE-ERROR-PROJECTIONS-DISPLAY-AND-SOURCE
 /// // Contract: reconcile_delivery_stage fails closed ahead of any store or port invocation when delivery_members lacks params.admitted_output_forms.member_id.
 /// // Arrange: empty DeliveryStageReconcileDeps paired with valid Mint DeliveryStageReconcileParams and DeliveryStageReconcilePayload constructed from production APIs.
 /// // Act: invoke reconcile_delivery_stage and poll the boxed Send future to completion.
@@ -518,20 +501,5 @@ pub fn reconcile_delivery_stage<'a>(
     params: DeliveryStageReconcileParams,
     payload: DeliveryStageReconcilePayload,
 ) -> DeliveryStageReconcileFuture<'a> {
-    let started_at = Instant::now();
-    let span = make_reconcile_span(&params, &payload);
-    let meta = ReconcileInstrumentationMeta {
-        span,
-        delivery_member_id: params.admitted_output_forms.member_id.name(),
-        store_member_id: params.store_call_params.identifier.name(),
-        operation_kind: params
-            .admitted_output_forms
-            .admitted_form
-            .operation_kind()
-            .name(),
-        started_at,
-    };
-    let inner: DeliveryStageReconcileFuture<'a> =
-        Box::pin(execute_reconcile(deps, params, payload));
-    instrument_reconcile_future(meta, inner)
+    Box::pin(execute_reconcile(deps, params, payload))
 }

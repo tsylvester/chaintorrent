@@ -15,8 +15,6 @@
 //! - `CD-06@v3`
 //! - `CD-08@v3`
 //!
-//! Coupled: `crate::reconcile`
-//!
 //! Architectural surface — production family call entrypoint (zero concrete, adapter, algebraic, or vendor types; zero `Arc` or `Rc` handles; zero production `Default` implementations; zero per-function return wrappers):
 //! - `DeliveryStageCallDeps` (`Send + Sync`, custom secret-free `std::fmt::Debug` listing solely the sorted `DeliveryStageIdentifier::name` keys present in `members`, zero `Clone`/`Copy`/`Default`):
 //!   - Holds `pub members: BTreeMap<DeliveryStageIdentifier, Box<dyn IDeliveryStagePort>>` over [`crate::declaration`] and [`crate::port`], containing solely the port trait objects `call_delivery_stage` dispatches into with zero declaration or unused collaborator handles.
@@ -195,7 +193,6 @@
 //!   Outcome: resolves to `Ok(DeliveryStageConsumerContractSuccessReturn { accepted_cases_verified, bound_admitted_cases_verified, refused_form_cases_verified, runtime_refused_form_cases_verified, value_refusal_cases_verified, single_use_recoveries_verified, verified_forms, verified_operations })`.
 
 mod call_dispatch;
-mod call_telemetry;
 #[cfg(any(test, feature = "test-support"))]
 mod contract_forms_and_recovery;
 #[cfg(any(test, feature = "test-support"))]

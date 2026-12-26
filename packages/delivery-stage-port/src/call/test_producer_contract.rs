@@ -37,7 +37,7 @@ use super::test_fixtures::{
     unaccepted_evm_mint_plan_params,
 };
 
-/// Covers: CD-01, CD-02, CD-04, CD-05, CD-06, CD-08, BRANCH-PRODUCER-EMPTY-OR-UNREGISTERED
+/// Covers: CD-01@v3, CD-02@v3, CD-04@v3, CD-05@v3, CD-06@v3, CD-08@v3, BRANCH-PRODUCER-EMPTY-OR-UNREGISTERED
 /// Contract: run_delivery_stage_producer_contract refuses empty cases with EmptySection(Accepted) and unregistered members with UnregisteredMember before calling call_delivery_stage.
 /// Arrange: populated deps with empty cases, and empty deps with a non-empty producer payload.
 /// Act: invoke run_delivery_stage_producer_contract on both inputs.
@@ -87,7 +87,7 @@ fn producer_contract_refuses_empty_cases_and_unregistered_member() {
     );
 } // producer_contract_refuses_empty_cases_and_unregistered_member
 
-/// Covers: CD-01, CD-02, CD-03, BRANCH-PRODUCER-PORT-PLAN-MISMATCH
+/// Covers: CD-01@v3, CD-02@v3, CD-03@v3, BRANCH-PRODUCER-PORT-PLAN-MISMATCH
 /// Contract: run_delivery_stage_producer_contract refuses port_params/plan_params mismatches and invalid ResumeByKey operation/scope configurations with PortPlanParamsMismatch(Accepted, case_index).
 /// Arrange: (a) Fresh Mint case with mismatched enforces_delivery_only_ownership_guard on port_params, and (b) Terminal Mint ResumeByKey case carrying SagaFinalizer scope.
 /// Act: invoke run_delivery_stage_producer_contract for both misconfigured suites.
@@ -145,7 +145,7 @@ fn producer_contract_refuses_port_plan_and_resume_scope_mismatches() {
     );
 } // producer_contract_refuses_port_plan_and_resume_scope_mismatches
 
-/// Covers: CD-01, CD-08, BRANCH-PRODUCER-ACCEPTANCE-REFUSED
+/// Covers: CD-01@v3, CD-08@v3, BRANCH-PRODUCER-ACCEPTANCE-REFUSED
 /// Contract: run_delivery_stage_producer_contract validates every Fresh case through admit_delivery_stage_composition ahead of call_delivery_stage and returns ProducerAcceptanceRefused on refusal.
 /// Arrange: a port that panics if invoked and a Fresh case carrying an unaccepted Evm Mint form (aligned with port_params and declared Mint finality).
 /// Act: invoke run_delivery_stage_producer_contract.
@@ -200,7 +200,7 @@ fn producer_contract_refuses_fresh_case_failing_acceptance() {
     );
 } // producer_contract_refuses_fresh_case_failing_acceptance
 
-/// Covers: CD-01, CD-03, BRANCH-PRODUCER-CALL-FAILED
+/// Covers: CD-01@v3, CD-03@v3, BRANCH-PRODUCER-CALL-FAILED
 /// Contract: run_delivery_stage_producer_contract wraps call_delivery_stage Err(error) into ProducerCallFailed preserving disposition, opaque member source downcasting, and moved single-use recovery.
 /// Arrange: a scripted port returning PreEffectFailure with SampleConcreteMemberError and recovered single-use inputs.
 /// Act: invoke run_delivery_stage_producer_contract on an admitted Fresh Mint case.
@@ -272,7 +272,7 @@ fn producer_contract_preserves_call_failure_source_and_recovery() {
     );
 } // producer_contract_preserves_call_failure_source_and_recovery
 
-/// Covers: CD-01, CD-02, CD-04, CD-05, CD-06, CD-08, BRANCH-PRODUCER-MISSING-FORM-COVERAGE
+/// Covers: CD-01@v3, CD-02@v3, CD-04@v3, CD-05@v3, CD-06@v3, CD-08@v3, BRANCH-PRODUCER-MISSING-FORM-COVERAGE
 /// Contract: run_delivery_stage_producer_contract refuses partial or resume-only suites with MissingDeclaredFormCoverage naming the first uncovered declared form in ascending order.
 /// Arrange: full member declaration with only a single Mint Fresh case submitted.
 /// Act: invoke run_delivery_stage_producer_contract.
@@ -311,7 +311,7 @@ fn producer_contract_refuses_missing_declared_form_coverage() {
     );
 } // producer_contract_refuses_missing_declared_form_coverage
 
-/// Covers: CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, CD-08, BRANCH-PRODUCER-SUCCESS
+/// Covers: CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, CD-08@v3, BRANCH-PRODUCER-SUCCESS
 /// Contract: run_delivery_stage_producer_contract passes when every declared form is covered by an admitted Fresh case plus primary ResumeByKey, SagaFinalizer, and SagaCompensation cases, returning exact counts and ordered sets.
 /// Arrange: full member declaration (8 declared forms across all 5 operations and 4 claim-lineage modes, with Compensable ResaleTransfer), all 8 Fresh cases plus 3 ResumeByKey cases (primary Mint resume, Resale SagaFinalizer, Resale SagaCompensation).
 /// Act: invoke run_delivery_stage_producer_contract.

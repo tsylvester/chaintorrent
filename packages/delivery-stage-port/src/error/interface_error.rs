@@ -22,7 +22,7 @@ use super::interface::{
     DeliveryStageRefusalDetail, PreEffectDeliveryDisposition, ReplayedFailureDisposition,
 };
 
-/// Secret-free closed form descriptors projected from [`DeliveryStageRecoveredInputs`] for production outer equality and instrumentation (`CD-01`, `CD-02`, `CD-05`, `CD-06`, `CD-08`, `XA-04`).
+/// Secret-free closed form descriptors projected from [`DeliveryStageRecoveredInputs`] for production outer equality and diagnostics (`CD-01`, `CD-02`, `CD-05`, `CD-06`, `CD-08`, `XA-04`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct DeliveryStageRecoveredInputForms {
     /// Form descriptor of the recovered single-use issuance secret, if present.

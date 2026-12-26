@@ -37,9 +37,8 @@ use idempotency_store_port::port_substitute::{
     build_idempotency_store_port_substitute,
 };
 
-pub(super) use super::test_ports_and_telemetry::{
+pub(super) use super::test_ports::{
     DummyDeliveryMemberError, DummyStoreMemberError, ScriptedDeliveryPort, nonzero_ts, poll_ready,
-    with_captured_telemetry,
 };
 
 pub(super) const INITIAL_UNIX_MILLIS: u64 = 1_700_000_000_000_u64;

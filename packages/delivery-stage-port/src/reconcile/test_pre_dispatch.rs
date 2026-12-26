@@ -33,25 +33,22 @@ use super::mock::{
     DeliveryStageReconcilePayloadOverrides, build_delivery_stage_reconcile_deps,
     build_delivery_stage_reconcile_params, build_delivery_stage_reconcile_payload,
 };
-use super::test_harness::{
-    ScriptedDeliveryPort, StoreFixture, poll_ready, with_captured_telemetry,
-};
+use super::test_harness::{ScriptedDeliveryPort, StoreFixture, poll_ready};
 
-// Covers: XA-03, BRANCH-RECONCILE-UNSELECTED-DELIVERY-MEMBER
-// Contract: Missing delivery member refuses ahead of store or port calls inside the delivery_stage_reconcile span with error_kind = "unselected_delivery_member".
+// Covers: XA-03@v3, BRANCH-RECONCILE-UNSELECTED-DELIVERY-MEMBER@v3
+// Contract: Missing delivery member refuses ahead of store or port calls with UnselectedDeliveryMember.
 // Arrange: empty DeliveryStageReconcileDeps::delivery_members and valid params/payload.
-// Act: invoke reconcile_delivery_stage inside captured tracing subscriber.
-// Assert: resolves to Err(UnselectedDeliveryMember { identifier: SettlementDelivery }) and emits delivery_stage_reconcile span plus unselected_delivery_member error event.
+// Act: invoke reconcile_delivery_stage.
+// Assert: resolves to Err(UnselectedDeliveryMember { identifier: SettlementDelivery }).
 #[test]
-fn pre_dispatch_refuses_unselected_delivery_member_and_emits_telemetry() {
+fn pre_dispatch_refuses_unselected_delivery_member() {
     // Arrange
     let deps = build_delivery_stage_reconcile_deps(Default::default());
     let params = build_delivery_stage_reconcile_params(Default::default());
     let payload = build_delivery_stage_reconcile_payload(Default::default());
 
     // Act
-    let (result, telemetry) =
-        with_captured_telemetry(|| poll_ready(reconcile_delivery_stage(&deps, params, payload)));
+    let result = poll_ready(reconcile_delivery_stage(&deps, params, payload));
 
     // Assert
     assert_eq!(
@@ -60,23 +57,9 @@ fn pre_dispatch_refuses_unselected_delivery_member_and_emits_telemetry() {
             identifier: DeliveryStageIdentifier::SettlementDelivery,
         })
     );
-    let data = telemetry.lock().expect("telemetry lock");
-    assert_eq!(data.active_entered_spans, 0);
-    assert!(
-        data.spans
-            .iter()
-            .any(|(name, fields)| name == "delivery_stage_reconcile"
-                && fields.get("delivery_member_id").map(String::as_str)
-                    == Some("settlement_delivery")
-                && fields.get("store_member_id").map(String::as_str) == Some("redb"))
-    );
-    assert!(data.events.iter().any(|ev| {
-        ev.get("error_kind").map(String::as_str) == Some("unselected_delivery_member")
-            && ev.contains_key("duration_micros")
-    }));
-} // pre_dispatch_refuses_unselected_delivery_member_and_emits_telemetry
+} // pre_dispatch_refuses_unselected_delivery_member
 
-// Covers: XA-03, BRANCH-RECONCILE-ZERO-START-TIMESTAMP
+// Covers: XA-03@v3, BRANCH-RECONCILE-ZERO-START-TIMESTAMP@v3
 // Contract: Zero call_started_at_unix_millis fails closed ahead of any store or delivery port call.
 // Arrange: registered delivery member, valid params, and payload with call_started_at_unix_millis == 0.
 // Act: invoke reconcile_delivery_stage.
@@ -117,7 +100,7 @@ fn pre_dispatch_refuses_zero_start_timestamp() {
     assert!(guard.invoke_calls.is_empty());
 } // pre_dispatch_refuses_zero_start_timestamp
 
-// Covers: XA-03, CD-01, CD-02, CD-03, CD-04, CD-05, CD-06, BRANCH-RECONCILE-INCONSISTENT-ADMITTED-FORMS
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-INCONSISTENT-ADMITTED-FORMS@v3
 // Contract: Every internal inconsistency on admitted_output_forms (operation_kind mismatch, verifier_form mismatch, statement/release incompatibility, Evm paired with PostQuantumOnly, or Handover missing HandedOverIssuanceSecret slot) refuses with AdmittedOutputFormsInconsistent.
 // Arrange: five mutated DeliveryStageOutputForms covering each consistency check.
 // Act: invoke reconcile_delivery_stage for each mutated forms value.
@@ -213,7 +196,7 @@ fn pre_dispatch_refuses_all_inconsistent_admitted_output_forms() {
     }
 } // pre_dispatch_refuses_all_inconsistent_admitted_output_forms
 
-// Covers: XA-03, CD-01, CD-02, CD-03, CD-05, CD-06, BRANCH-RECONCILE-OWNERSHIP-GUARD-MISSING
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-OWNERSHIP-GUARD-MISSING@v3
 // Contract: Ownership-mutating forms with enforces_delivery_only_ownership_guard == false refuse with DeliveryOnlyOwnershipGuardMissing.
 // Arrange: consistent Mint forms with enforces_delivery_only_ownership_guard = false.
 // Act: invoke reconcile_delivery_stage.
@@ -250,7 +233,7 @@ fn pre_dispatch_refuses_missing_delivery_only_ownership_guard() {
     );
 } // pre_dispatch_refuses_missing_delivery_only_ownership_guard
 
-// Covers: XA-03, BRANCH-RECONCILE-EXECUTION-SCOPE-DISALLOWED
+// Covers: XA-03@v3, BRANCH-RECONCILE-EXECUTION-SCOPE-DISALLOWED@v3
 // Contract: Disallowed primary or child-hook execution scopes (e.g., SagaFinalizer on Terminal, or InnerFamilyCall when StageExecution is declared) fail closed with ExecutionScopeDisallowed.
 // Arrange: Terminal Mint declaration paired with SagaFinalizer key, and Compensable Mint declaration paired with InnerFamilyCall key.
 // Act: invoke reconcile_delivery_stage on both mismatched scopes.

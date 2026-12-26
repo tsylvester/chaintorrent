@@ -24,7 +24,7 @@ use crate::port::{
 
 use super::extract_delivery_stage_input_forms;
 
-/// Covers: CD-01, BRANCH-EXTRACT-INPUT-FORMS-MINT
+/// Covers: CD-01@v3, BRANCH-EXTRACT-INPUT-FORMS-MINT
 /// Contract: extract_delivery_stage_input_forms borrows MintDeliveryInput without consuming single-use wrappers and projects all required slots plus PaymentAsset solely when Some.
 /// Arrange: a priced MintDeliveryInput and an unpriced MintDeliveryInput (`payment_asset: None`).
 /// Act: invoke extract_delivery_stage_input_forms on both inputs.
@@ -100,7 +100,7 @@ fn extract_input_forms_projects_mint_priced_and_unpriced_without_consuming() {
     assert_eq!(unpriced_forms.slots.len(), 8);
 } // extract_input_forms_projects_mint_priced_and_unpriced_without_consuming
 
-/// Covers: CD-02, BRANCH-EXTRACT-INPUT-FORMS-RESALE
+/// Covers: CD-02@v3, BRANCH-EXTRACT-INPUT-FORMS-RESALE
 /// Contract: extract_delivery_stage_input_forms projects ResaleTransferInput slots with zero IssuanceSecret, including AuthorEnvelopeKey + PreviousEnvelope solely when chained_envelope is Some and PaymentAsset solely when payment_asset is Some.
 /// Arrange: an unchained priced ResaleTransferInput and a chained unpriced ResaleTransferInput.
 /// Act: invoke extract_delivery_stage_input_forms on both inputs.
@@ -181,7 +181,7 @@ fn extract_input_forms_projects_resale_unchained_and_chained() {
     );
 } // extract_input_forms_projects_resale_unchained_and_chained
 
-/// Covers: CD-05, CD-08, BRANCH-EXTRACT-INPUT-FORMS-GRANT
+/// Covers: CD-05@v3, CD-08@v3, BRANCH-EXTRACT-INPUT-FORMS-GRANT
 /// Contract: extract_delivery_stage_input_forms projects AssetScopeGrantInput slots with zero IssuanceSecret and zero PaymentAsset, including AuthorEnvelopeKey + PreviousEnvelope solely when chained_envelope is Some.
 /// Arrange: an unchained AssetScopeGrantInput and a chained AssetScopeGrantInput.
 /// Act: invoke extract_delivery_stage_input_forms on both inputs.
@@ -228,7 +228,7 @@ fn extract_input_forms_projects_asset_scope_grant_unchained_and_chained() {
     );
 } // extract_input_forms_projects_asset_scope_grant_unchained_and_chained
 
-/// Covers: CD-04, BRANCH-EXTRACT-INPUT-FORMS-ARCHIVE
+/// Covers: CD-04@v3, BRANCH-EXTRACT-INPUT-FORMS-ARCHIVE
 /// Contract: extract_delivery_stage_input_forms projects ArchiveEnvelopePickupInput into solely ParameterSet and TargetInterval with zero single-use slots.
 /// Arrange: a default ArchiveEnvelopePickupInput.
 /// Act: invoke extract_delivery_stage_input_forms.
@@ -254,7 +254,7 @@ fn extract_input_forms_projects_archive_pickup_slots() {
     );
 } // extract_input_forms_projects_archive_pickup_slots
 
-/// Covers: CD-06, CD-08, BRANCH-EXTRACT-INPUT-FORMS-CLAIM-LINEAGE
+/// Covers: CD-06@v3, CD-08@v3, BRANCH-EXTRACT-INPUT-FORMS-CLAIM-LINEAGE
 /// Contract: extract_delivery_stage_input_forms handles all four ClaimLineageInput modes exhaustively, calling MerkleRootProduct::form on SidecarMerkleRoot and projecting exact canonical slot sets without consuming single-use wrappers.
 /// Arrange: SidecarAddition, IssuanceSecretHandover, VoluntaryReplacement, and ParameterSetRetirement Fresh inputs.
 /// Act: invoke extract_delivery_stage_input_forms on all four modes.

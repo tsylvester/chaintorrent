@@ -95,7 +95,7 @@ pub(super) fn assert_rerun_settled_case(
     settled
 }
 
-// Covers: XA-03, CD-01, CD-02, CD-03, CD-04, CD-05, BRANCH-RECONCILE-RERUN-SETTLED
+// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, BRANCH-RECONCILE-RERUN-SETTLED@v3
 // Contract: Conformant key-only rerun settles durably across Mint, ResaleTransfer, AssetScopeGrant, ArchiveEnvelopePickup, Finalized, and Compensated.
 // Arrange: six lapsed-lease cases spanning primary delivery operations and Compensable saga hooks.
 // Act: invoke reconcile_delivery_stage for each case with directly built deps, params, and payload.
