@@ -13,7 +13,7 @@ use super::interface::{
 };
 use super::mock::{OsClockSettingsPayloadCorruptions, invalidate_os_clock_settings_payload};
 
-/// Covers: XA-06, XA-10, BRANCH-SETTING-KEY-SPELLING
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-SETTING-KEY-SPELLING
 /// Contract: named operational bounds, defaults, and pre-scan limits match their anchored clock-port constants, and OsClockSettingKey::name exhaustively maps every closed variant to its distinct canonical spelling.
 /// Arrange: OsClockSettingKey::ALL alongside the declared operational and pre-scan constants.
 /// Act: evaluate OsClockSettingKey::name over every variant in OsClockSettingKey::ALL and inspect the bound constants.
@@ -52,7 +52,7 @@ fn setting_key_name_and_operational_constants_match_declared_bounds() {
     assert_eq!(MAX_AUTHORITY_SCOPE_SPELLING_BYTE_LENGTH, 64_usize);
 } // setting_key_name_and_operational_constants_match_declared_bounds
 
-/// Covers: XA-06, XA-10, BRANCH-SETTING-KEY-FROM-NAME-VALID
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-SETTING-KEY-FROM-NAME-VALID
 /// Contract: OsClockSettingKey::from_name admits "authority_scope" and "call_deadline_millis" into their closed OsClockSettingKey variants.
 /// Arrange: table pairing each canonical key spelling with its expected OsClockSettingKey variant plus an unmapped counterfactual spelling.
 /// Act: call OsClockSettingKey::from_name on each canonical spelling and on the counterfactual spelling.
@@ -85,7 +85,7 @@ fn setting_key_from_name_admits_canonical_spellings() {
     }
 } // setting_key_from_name_admits_canonical_spellings
 
-/// Covers: XA-06, XA-10, BRANCH-SETTING-KEY-FROM-NAME-UNKNOWN
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-SETTING-KEY-FROM-NAME-UNKNOWN
 /// Contract: OsClockSettingKey::from_name refuses empty, non-canonical case, whitespace-padded, and unrecognized key spellings with UnknownSettingKey.
 /// Arrange: table of unrecognized boundary key spellings.
 /// Act: invoke OsClockSettingKey::from_name on each unrecognized spelling.
@@ -130,7 +130,7 @@ fn setting_key_from_name_refuses_unknown_spellings() {
     }
 } // setting_key_from_name_refuses_unknown_spellings
 
-/// Covers: XA-06, XA-10, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: OsClockSettingKey::ALL is strictly ascending under Ord and collecting reversed OsClockSettingKey::ALL into BTreeSet reproduces OsClockSettingKey::ALL.
 /// Arrange: OsClockSettingKey::ALL.
 /// Act: inspect adjacent Ord ordering windows and collect reversed ALL into BTreeSet.
@@ -150,7 +150,7 @@ fn setting_key_satisfies_canonical_closed_set_ord_and_btreeset_order() {
     assert_eq!(collected, all);
 } // setting_key_satisfies_canonical_closed_set_ord_and_btreeset_order
 
-/// Covers: XA-06, XA-10, BRANCH-PAYLOAD-EXPECTED-JSON-OBJECT
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-PAYLOAD-EXPECTED-JSON-OBJECT
 /// Contract: OsClockSettingsPayload::try_from refuses Null, Bool, Number, String, and Array JSON values fail-closed with ExpectedJsonObject.
 /// Arrange: table of non-object corrupted JSON documents built via invalidate_os_clock_settings_payload.
 /// Act: invoke OsClockSettingsPayload::try_from on each non-object JSON document.
@@ -211,7 +211,7 @@ fn payload_try_from_refuses_all_non_object_json_values() {
     }
 } // payload_try_from_refuses_all_non_object_json_values
 
-/// Covers: XA-06, XA-10, BRANCH-PAYLOAD-TOO-MANY-KEYS
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-PAYLOAD-TOO-MANY-KEYS
 /// Contract: OsClockSettingsPayload::try_from enforces MAX_SETTINGS_OBJECT_KEYS ahead of key iteration and returns TooManySettingKeys with exact key counts.
 /// Arrange: table of corrupted JSON objects carrying 3 keys and 4 keys (including unknown keys) built via invalidate_os_clock_settings_payload.
 /// Act: invoke OsClockSettingsPayload::try_from on each oversized JSON object.
@@ -257,7 +257,7 @@ fn payload_try_from_refuses_objects_exceeding_max_settings_keys_ahead_of_key_sca
     }
 } // payload_try_from_refuses_objects_exceeding_max_settings_keys_ahead_of_key_scan
 
-/// Covers: XA-06, XA-10, BRANCH-PAYLOAD-UNKNOWN-KEY
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-PAYLOAD-UNKNOWN-KEY
 /// Contract: OsClockSettingsPayload::try_from validates every key within MAX_SETTINGS_OBJECT_KEYS ahead of value parsing and refuses unrecognized keys with UnknownSettingKey.
 /// Arrange: table of 1-key and 2-key corrupted JSON objects containing unrecognized keys (including one omitting authority_scope and one carrying a non-string authority_scope).
 /// Act: invoke OsClockSettingsPayload::try_from on each corrupted JSON object.
@@ -316,7 +316,7 @@ fn payload_try_from_refuses_unknown_keys_ahead_of_value_parsing() {
     }
 } // payload_try_from_refuses_unknown_keys_ahead_of_value_parsing
 
-/// Covers: XA-06, XA-10, BRANCH-PAYLOAD-MISSING-AUTHORITY-SCOPE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-PAYLOAD-MISSING-AUTHORITY-SCOPE
 /// Contract: OsClockSettingsPayload::try_from refuses JSON objects with only recognized keys when required "authority_scope" is absent.
 /// Arrange: empty JSON object {} and object holding only "call_deadline_millis", built via invalidate_os_clock_settings_payload.
 /// Act: invoke OsClockSettingsPayload::try_from on both documents.

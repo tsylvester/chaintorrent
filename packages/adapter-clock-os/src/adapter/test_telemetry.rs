@@ -1,4 +1,4 @@
-//! Unit tests proving direct `tracing` span attachment (`OS_CLOCK_ADAPTER_SPAN_NAME`), zero span-guard retention across `.await`, outcome events, setting-named deadline events, and `XA-10` retry-wait events via `telemetry_capture::capture::arm` for [`super`].
+//! Unit tests proving structured `tracing` span attachment (`OS_CLOCK_ADAPTER_SPAN_NAME`), zero span-guard retention across `.await`, zero `duration_micros` emission, outcome events, setting-named deadline events, and `XA-10` retry-wait events via `telemetry_capture::capture::arm` for [`super`].
 
 #![allow(clippy::expect_used)]
 
@@ -35,15 +35,15 @@ use super::test::build_paused_runtime;
 const ADAPTER_CAPTURE_TARGET: &str = "adapter_clock_os::adapter";
 const ADAPTER_CAPTURE_MAX_RECORDS: usize = 16_usize;
 
-/// Covers: XA-10, BRANCH-OS-CLOCK-INVOKE-RETRY-BACKOFF-WAIT
-/// Contract: invoke attaches an INFO OS_CLOCK_ADAPTER_SPAN_NAME span carrying only the secret-free (run_key, stage_id, member_id) fields, holds zero span guard across .await, and emits under that span a setting-named retry-wait INFO event and an outcome INFO event.
+/// Covers: XA-10@v3, BRANCH-OS-CLOCK-WAIT-RETRY-SUCCESS
+/// Contract: wait_retry attaches an INFO OS_CLOCK_ADAPTER_SPAN_NAME span carrying only the secret-free (run_key, stage_id, member_id) fields, holds zero span guard across .await, emits under that span a setting-named retry-wait INFO event and an outcome INFO event, and never emits duration_micros.
 /// Arrange: four-form live OsClockAdapter under Tokio's paused virtual clock, a StageIdempotencyKey with known correlation/digest/issued_at, and a RetryBackoffWait reaching max_ceiling_millis (30_000 ms).
 /// Act: arm telemetry_capture::capture::arm, poll the RetryBackoffWait future once (verifying enter_count == exit_count while pending), await completion, and finish capture.
-/// Assert: the first poll is Pending and the await succeeds; the invoke span is recorded while pending with enter_count >= 1 and equal to exit_count; after completion it is named "adapter_clock_os.invoke" at INFO, has enter_count >= 2 and equal to exit_count,
+/// Assert: the first poll is Pending and the await succeeds; the span is recorded while pending with enter_count >= 1 and equal to exit_count; after completion it is named "adapter_clock_os.invoke" at INFO, has enter_count >= 2 and equal to exit_count,
 ///          and has exactly three fields: the expected run_key, the expected hex stage_id, and member_id "os_clock". The retry-wait INFO event under that span carries setting OsClockSettingKey::CallDeadlineMillis.name(), attempt_index "7", waited_millis "30000",
-///          max_ceiling_millis "30000", and at_ceiling "true". The outcome INFO event under that span carries a u64 duration_micros and request_form_operation and output_form_operation "retry_backoff_wait".
+///          max_ceiling_millis "30000", and at_ceiling "true". The outcome INFO event under that span carries request_form_operation and output_form_operation "retry_backoff_wait", and no event records duration_micros.
 #[test]
-fn invoke_emits_span_zero_guard_across_await_and_retry_info_events() {
+fn wait_retry_emits_span_zero_guard_across_await_and_retry_info_events() {
     // Arrange
     let runtime = build_paused_runtime();
     let settings = build_os_clock_settings(OsClockSettingsOverrides {
@@ -74,7 +74,7 @@ fn invoke_emits_span_zero_guard_across_await_and_retry_info_events() {
             settings: Some(settings),
             declaration: Some(declaration),
         });
-        let mut fut = adapter.invoke(
+        let mut fut = adapter.wait_retry(
             build_clock_port_params(ClockPortParamsOverrides {
                 plan_params: Some(build_clock_stage_plan_params(
                     ClockStagePlanParamsOverrides {
@@ -138,6 +138,14 @@ fn invoke_emits_span_zero_guard_across_await_and_retry_info_events() {
     );
     assert_eq!(span.field("member_id"), Some("os_clock"));
 
+    for ev in &telemetry.events {
+        assert_eq!(
+            ev.field("duration_micros"),
+            None,
+            "collector timestamps events; adapter must never emit duration_micros"
+        );
+    }
+
     let retry_event = telemetry
         .events
         .iter()
@@ -157,15 +165,11 @@ fn invoke_emits_span_zero_guard_across_await_and_retry_info_events() {
     let outcome_event = telemetry
         .events
         .iter()
-        .find(|ev| ev.field("duration_micros").is_some())
+        .find(|ev| ev.field("request_form_operation").is_some())
         .expect("outcome INFO event recorded");
     assert_eq!(outcome_event.level, Level::INFO);
     assert_eq!(outcome_event.parent_span_id, Some(span.id));
-    assert!(
-        outcome_event
-            .field("duration_micros")
-            .is_some_and(|raw| raw.parse::<u64>().is_ok())
-    );
+    assert_eq!(outcome_event.field("duration_micros"), None);
     assert_eq!(
         outcome_event.field("request_form_operation"),
         Some("retry_backoff_wait")
@@ -174,16 +178,16 @@ fn invoke_emits_span_zero_guard_across_await_and_retry_info_events() {
         outcome_event.field("output_form_operation"),
         Some("retry_backoff_wait")
     );
-} // invoke_emits_span_zero_guard_across_await_and_retry_info_events
+} // wait_retry_emits_span_zero_guard_across_await_and_retry_info_events
 
-/// Covers: XA-10, BRANCH-OS-CLOCK-INVOKE-CALL-DEADLINE-EXCEEDED@v2
-/// Contract: an exceeded call deadline emits both a setting-named deadline WARN event and a structured outcome WARN event inside OS_CLOCK_ADAPTER_SPAN_NAME.
+/// Covers: XA-10@v3, BRANCH-OS-CLOCK-WAIT-RETRY-CALL-DEADLINE-EXCEEDED
+/// Contract: an exceeded retry-wait call deadline emits both a setting-named deadline WARN event and a structured outcome WARN event (with zero duration_micros) inside OS_CLOCK_ADAPTER_SPAN_NAME.
 /// Arrange: four-form live OsClockAdapter with call_deadline_millis = 400 ms and a 1_050 ms RetryBackoffWait request.
-/// Act: arm telemetry_capture::capture::arm, invoke RetryBackoffWait, and finish capture.
-/// Assert: the call fails; the invoke span is recorded with enter_count >= 1 and equal to exit_count. The deadline WARN event under that span carries setting OsClockSettingKey::CallDeadlineMillis.name(), deadline_millis "400", operation "retry_backoff_wait",
-///          and disposition "pre_effect_failure". The outcome WARN event under that span carries a u64 duration_micros, disposition "pre_effect_failure", cause_kind "member_source", failure_kind "call_deadline_exceeded", and refusal_slot "none".
+/// Act: arm telemetry_capture::capture::arm, invoke wait_retry, and finish capture.
+/// Assert: the call fails; the span is recorded with enter_count >= 1 and equal to exit_count. The deadline WARN event under that span carries setting OsClockSettingKey::CallDeadlineMillis.name(), deadline_millis "400", operation "retry_backoff_wait",
+///          and disposition "pre_effect_failure". The outcome WARN event under that span carries disposition "pre_effect_failure", cause_kind "member_source", failure_kind "call_deadline_exceeded", and refusal_slot "none", and no event records duration_micros.
 #[test]
-fn invoke_emits_setting_named_deadline_and_outcome_warn_events() {
+fn wait_retry_emits_setting_named_deadline_and_outcome_warn_events() {
     // Arrange
     let runtime = build_paused_runtime();
     let settings = build_os_clock_settings(OsClockSettingsOverrides {
@@ -209,7 +213,7 @@ fn invoke_emits_setting_named_deadline_and_outcome_warn_events() {
             declaration: Some(declaration),
         });
         let _ = adapter
-            .invoke(
+            .wait_retry(
                 build_clock_port_params(ClockPortParamsOverrides {
                     plan_params: Some(build_clock_stage_plan_params(
                         ClockStagePlanParamsOverrides {
@@ -246,6 +250,14 @@ fn invoke_emits_setting_named_deadline_and_outcome_warn_events() {
     assert_eq!(span.enter_count, span.exit_count);
     assert!(span.enter_count >= 1_u64);
 
+    for ev in &telemetry.events {
+        assert_eq!(
+            ev.field("duration_micros"),
+            None,
+            "collector timestamps events; adapter must never emit duration_micros"
+        );
+    }
+
     let deadline_event = telemetry
         .events
         .iter()
@@ -270,15 +282,11 @@ fn invoke_emits_setting_named_deadline_and_outcome_warn_events() {
     let outcome_event = telemetry
         .events
         .iter()
-        .find(|ev| ev.field("duration_micros").is_some())
+        .find(|ev| ev.field("request_form_operation").is_some())
         .expect("outcome WARN event recorded");
     assert_eq!(outcome_event.level, Level::WARN);
     assert_eq!(outcome_event.parent_span_id, Some(span.id));
-    assert!(
-        outcome_event
-            .field("duration_micros")
-            .is_some_and(|raw| raw.parse::<u64>().is_ok())
-    );
+    assert_eq!(outcome_event.field("duration_micros"), None);
     assert_eq!(
         outcome_event.field("disposition"),
         Some("pre_effect_failure")
@@ -289,26 +297,28 @@ fn invoke_emits_setting_named_deadline_and_outcome_warn_events() {
         Some("call_deadline_exceeded")
     );
     assert_eq!(outcome_event.field("refusal_slot"), Some("none"));
-} // invoke_emits_setting_named_deadline_and_outcome_warn_events
+} // wait_retry_emits_setting_named_deadline_and_outcome_warn_events
 
-/// Covers: XA-06, BRANCH-OS-CLOCK-INVOKE-CALL-DEADLINE-EXCEEDED@v2
-/// Contract: a call whose elapsed duration exceeds call_deadline_millis emits a setting-named deadline WARN event inside OS_CLOCK_ADAPTER_SPAN_NAME.
-/// Arrange: OperationalDeadlineExpired adapter with call_deadline_millis = 750 ms and a WallClockSample request.
-/// Act: arm telemetry_capture::capture::arm, invoke WallClockSample, and finish capture.
-/// Assert: the call fails; exactly one span, named OS_CLOCK_ADAPTER_SPAN_NAME, and two events are recorded, and the first event is a WARN event under that span carrying setting OsClockSettingKey::CallDeadlineMillis.name(), deadline_millis "750",
-///          operation "wall_clock_sample", and disposition "pre_effect_failure".
+/// Covers: XA-06@v3, BRANCH-OS-CLOCK-READ-WALL-CLOCK-SAMPLE
+/// Contract: synchronous IClockPort::read enters and exits OS_CLOCK_ADAPTER_SPAN_NAME via span.in_scope, emits a structured INFO outcome event carrying canonical operation spellings, and never emits duration_micros.
+/// Arrange: four-form live OsClockAdapter and a WallClockSample request.
+/// Act: arm telemetry_capture::capture::arm, invoke read synchronously, and finish capture.
+/// Assert: exactly one span named OS_CLOCK_ADAPTER_SPAN_NAME (enter_count == 1, exit_count == 1) and one INFO outcome event are recorded under that span with request_form_operation and output_form_operation "wall_clock_sample" and duration_micros absent.
 #[test]
-fn invoke_emits_setting_named_deadline_warn_event_on_elapsed_deadline() {
+fn read_emits_span_and_ok_outcome_event_without_duration_micros() {
     // Arrange
-    let runtime = build_paused_runtime();
     let settings = build_os_clock_settings(OsClockSettingsOverrides {
         authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadAndWait),
-        call_deadline_millis: Some(750_u64),
+        call_deadline_millis: Some(MAX_CALL_DEADLINE_MILLIS),
     });
     let declaration = build_os_clock_declaration(OsClockDeclarationOverrides {
         settings: Some(settings),
         narrowed_authority_scope: Some(None),
         accepted_request_forms: None,
+    });
+    let adapter = build_os_clock_adapter(OsClockAdapterConstructorParamsOverrides {
+        settings: Some(settings),
+        declaration: Some(declaration),
     });
 
     // Act
@@ -316,53 +326,45 @@ fn invoke_emits_setting_named_deadline_warn_event_on_elapsed_deadline() {
         targets: Some(vec![ADAPTER_CAPTURE_TARGET.to_owned()]),
         max_records: Some(ADAPTER_CAPTURE_MAX_RECORDS),
     }));
-    runtime.block_on(async {
-        let adapter = OsClockAdapter::with_test_backend(
-            build_os_clock_adapter_constructor_params(OsClockAdapterConstructorParamsOverrides {
-                settings: Some(settings),
-                declaration: Some(declaration),
-            }),
-            InternalClockBackend::OperationalDeadlineExpired,
+    let _ = adapter
+        .read(
+            build_clock_port_params(ClockPortParamsOverrides::default()),
+            build_clock_port_payload(ClockPortPayloadOverrides::default()),
         )
-        .expect("matching settings and declaration construct adapter");
-        let _ = adapter
-            .invoke(
-                build_clock_port_params(ClockPortParamsOverrides::default()),
-                build_clock_port_payload(ClockPortPayloadOverrides::default()),
-            )
-            .await
-            .expect_err("elapsed call deadline must fail");
-    });
+        .expect("live WallClockSample read succeeds");
     let telemetry = capture.finish();
 
     // Assert
     assert_eq!(telemetry.spans.len(), 1_usize);
-    assert_eq!(telemetry.events.len(), 2_usize);
-    assert_eq!(telemetry.spans[0].name, OS_CLOCK_ADAPTER_SPAN_NAME);
-    let deadline_event = &telemetry.events[0];
-    assert_eq!(deadline_event.level, Level::WARN);
-    assert_eq!(deadline_event.parent_span_id, Some(telemetry.spans[0].id));
+    assert_eq!(telemetry.events.len(), 1_usize);
+    let span = &telemetry.spans[0];
+    assert_eq!(span.name, OS_CLOCK_ADAPTER_SPAN_NAME);
+    assert_eq!(span.level, Level::INFO);
+    assert_eq!(span.enter_count, 1_u64);
+    assert_eq!(span.exit_count, 1_u64);
+    let outcome_event = &telemetry.events[0];
+    assert_eq!(outcome_event.level, Level::INFO);
+    assert_eq!(outcome_event.parent_span_id, Some(span.id));
+    assert_eq!(outcome_event.field("duration_micros"), None);
     assert_eq!(
-        deadline_event.field("setting"),
-        Some(OsClockSettingKey::CallDeadlineMillis.name())
+        outcome_event.field("request_form_operation"),
+        Some("wall_clock_sample")
     );
-    assert_eq!(deadline_event.field("deadline_millis"), Some("750"));
-    assert_eq!(deadline_event.field("operation"), Some("wall_clock_sample"));
     assert_eq!(
-        deadline_event.field("disposition"),
-        Some("pre_effect_failure")
+        outcome_event.field("output_form_operation"),
+        Some("wall_clock_sample")
     );
-} // invoke_emits_setting_named_deadline_warn_event_on_elapsed_deadline
+} // read_emits_span_and_ok_outcome_event_without_duration_micros
 
-/// Covers: XA-06, BRANCH-OS-CLOCK-INVOKE-RESUME-BY-KEY-REFUSED, BRANCH-OS-CLOCK-INVOKE-WALL-CLOCK-BEFORE-UNIX-EPOCH
-/// Contract: a ResumeByKey receipt refusal and a pre-epoch SystemTimeError fault each emit a structured WARN outcome event, carrying refusal_slot or the confined system_time_underflow_millis, inside its own OS_CLOCK_ADAPTER_SPAN_NAME span.
-/// Arrange: four-form adapter with WallClockSystemTimeError { underflow_millis: 42 } backend invoked once with ResumeByKey and once with Fresh WallClockSample.
-/// Act: arm telemetry_capture::capture::arm, invoke both requests inside a paused Tokio runtime, and finish capture.
-/// Assert: both calls fail; exactly two spans, each named OS_CLOCK_ADAPTER_SPAN_NAME, and two events are recorded. The first event is a WARN event under the first span reporting disposition "value_refusal", cause_kind "receipt_form_refusal", failure_kind "none",
+/// Covers: XA-06@v3, BRANCH-OS-CLOCK-READ-RESUME-BY-KEY-REFUSED, BRANCH-OS-CLOCK-READ-WALL-CLOCK-BEFORE-UNIX-EPOCH
+/// Contract: a ResumeByKey receipt refusal and a pre-epoch SystemTimeError fault on read each emit a structured WARN outcome event (without duration_micros), carrying refusal_slot or the confined system_time_underflow_millis, inside its own OS_CLOCK_ADAPTER_SPAN_NAME span.
+/// Arrange: four-form adapter with WallClockSystemTimeError { underflow_millis: 42 } backend invoked synchronously once with ResumeByKey and once with Fresh WallClockSample.
+/// Act: arm telemetry_capture::capture::arm, invoke read on both requests, and finish capture.
+/// Assert: both calls fail; exactly two spans, each named OS_CLOCK_ADAPTER_SPAN_NAME, and two events (neither carrying duration_micros) are recorded. The first event is a WARN event under the first span reporting disposition "value_refusal", cause_kind "receipt_form_refusal", failure_kind "none",
 ///          and refusal_slot "clock_request". The second is a WARN event under the second span reporting disposition "pre_effect_failure", cause_kind "member_source", failure_kind "wall_clock_before_unix_epoch", syscall_diagnostic_kind "system_time_underflow",
 ///          system_time_underflow_millis "42", and refusal_slot "none".
 #[test]
-fn invoke_emits_refusal_slot_and_system_time_underflow_warn_events() {
+fn read_emits_refusal_slot_and_system_time_underflow_warn_events() {
     // Arrange
     let runtime = build_paused_runtime();
     let settings = build_os_clock_settings(OsClockSettingsOverrides {
@@ -392,21 +394,19 @@ fn invoke_emits_refusal_slot_and_system_time_underflow_warn_events() {
         )
         .expect("matching settings and declaration construct adapter");
         let _ = adapter
-            .invoke(
+            .read(
                 build_clock_port_params(ClockPortParamsOverrides::default()),
                 build_clock_port_payload(ClockPortPayloadOverrides {
                     idempotency_key: None,
                     envelope: Some(ClockInvocationEnvelope::ResumeByKey),
                 }),
             )
-            .await
             .expect_err("ResumeByKey must fail");
         let _ = adapter
-            .invoke(
+            .read(
                 build_clock_port_params(ClockPortParamsOverrides::default()),
                 build_clock_port_payload(ClockPortPayloadOverrides::default()),
             )
-            .await
             .expect_err("pre-epoch WallClockSample must fail");
     });
     let telemetry = capture.finish();
@@ -416,6 +416,13 @@ fn invoke_emits_refusal_slot_and_system_time_underflow_warn_events() {
     assert_eq!(telemetry.events.len(), 2_usize);
     assert_eq!(telemetry.spans[0].name, OS_CLOCK_ADAPTER_SPAN_NAME);
     assert_eq!(telemetry.spans[1].name, OS_CLOCK_ADAPTER_SPAN_NAME);
+    for ev in &telemetry.events {
+        assert_eq!(
+            ev.field("duration_micros"),
+            None,
+            "collector timestamps events; adapter must never emit duration_micros"
+        );
+    }
 
     let refusal_event = &telemetry.events[0];
     assert_eq!(refusal_event.level, Level::WARN);
@@ -449,4 +456,4 @@ fn invoke_emits_refusal_slot_and_system_time_underflow_warn_events() {
         Some("42")
     );
     assert_eq!(underflow_event.field("refusal_slot"), Some("none"));
-} // invoke_emits_refusal_slot_and_system_time_underflow_warn_events
+} // read_emits_refusal_slot_and_system_time_underflow_warn_events

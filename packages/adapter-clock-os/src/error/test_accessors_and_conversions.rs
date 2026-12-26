@@ -26,7 +26,7 @@ use super::mock::{
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 const fn assert_copy<T: Copy>() {}
 
-/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ERROR-NEW, BRANCH-OS-CLOCK-ERROR-MEMBER-IDENTIFIER, BRANCH-OS-CLOCK-ERROR-INSPECT-DETAIL, BRANCH-OS-CLOCK-ERROR-INSPECT-KIND, BRANCH-OS-CLOCK-ERROR-INSPECT-DISPOSITION, BRANCH-OS-CLOCK-ERROR-SYSCALL-DIAGNOSTIC-NONE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-ERROR-NEW, BRANCH-OS-CLOCK-ERROR-MEMBER-IDENTIFIER, BRANCH-OS-CLOCK-ERROR-INSPECT-DETAIL, BRANCH-OS-CLOCK-ERROR-INSPECT-KIND, BRANCH-OS-CLOCK-ERROR-INSPECT-DISPOSITION, BRANCH-OS-CLOCK-ERROR-SYSCALL-DIAGNOSTIC-NONE
 /// Contract: OsClockError::new constructs a uniquely owned Copy Send+Sync+'static member error storing detail with syscall_diagnostic == None and exposing member_identifier, detail, kind, and disposition accessors.
 /// Arrange: default builder params plus table of OsClockErrorDetail variants covering ValueRefusal and PreEffectFailure classes.
 /// Act: verify Send+Sync+'static and Copy bounds, construct OsClockError via OsClockError::new and build_os_clock_error, and inspect every read-only accessor.
@@ -69,18 +69,10 @@ fn os_clock_error_new_and_accessors_report_identifier_detail_kind_disposition_an
         (
             "BRANCH-OS-CLOCK-ERROR-NEW: CallDeadlineExceeded",
             OsClockErrorDetail::CallDeadlineExceeded {
-                operation: ClockOperationKind::FreshnessWindowCheck,
+                operation: ClockOperationKind::RetryBackoffWait,
                 deadline_millis: 750_u64,
             },
             OsClockFailureKind::CallDeadlineExceeded,
-            ClockDisposition::PreEffectFailure,
-        ),
-        (
-            "BRANCH-OS-CLOCK-ERROR-NEW: OperationCancelled",
-            OsClockErrorDetail::OperationCancelled {
-                operation: ClockOperationKind::RetryBackoffWait,
-            },
-            OsClockFailureKind::OperationCancelled,
             ClockDisposition::PreEffectFailure,
         ),
         (
@@ -98,15 +90,6 @@ fn os_clock_error_new_and_accessors_report_identifier_detail_kind_disposition_an
                 operation: ClockOperationKind::WallClockSample,
             },
             OsClockFailureKind::ReadingOutOfRange,
-            ClockDisposition::PreEffectFailure,
-        ),
-        (
-            "BRANCH-OS-CLOCK-ERROR-NEW: TimerUnavailable",
-            OsClockErrorDetail::TimerUnavailable {
-                domain: OsClockDomain::RetryTimer,
-                operation: ClockOperationKind::RetryBackoffWait,
-            },
-            OsClockFailureKind::TimerUnavailable,
             ClockDisposition::PreEffectFailure,
         ),
     ];
@@ -155,9 +138,9 @@ fn os_clock_error_new_and_accessors_report_identifier_detail_kind_disposition_an
     }
 } // os_clock_error_new_and_accessors_report_identifier_detail_kind_disposition_and_none_diagnostic
 
-/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ERROR-OPERATION-SOME, BRANCH-OS-CLOCK-ERROR-OPERATION-NONE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-ERROR-OPERATION-SOME@v3, BRANCH-OS-CLOCK-ERROR-OPERATION-NONE
 /// Contract: OsClockError::operation extracts Some(ClockOperationKind) for all local operational/OS variants and UnacceptedRequestForm (via rejected_form.operation_kind()) and returns None for ClockDeclaration.
-/// Arrange: table covering all eight OsClockErrorDetail variants including all four ClockRequestForm variants under UnacceptedRequestForm.
+/// Arrange: table covering all six OsClockErrorDetail variants including all four ClockRequestForm variants under UnacceptedRequestForm.
 /// Act: invoke OsClockError::operation on each built error.
 /// Assert: every row matches its expected Option<ClockOperationKind>.
 #[test]
@@ -215,42 +198,27 @@ fn os_clock_error_operation_returns_some_for_local_and_form_variants_and_none_fo
             None,
         ),
         (
-            "BRANCH-OS-CLOCK-ERROR-OPERATION-SOME: CallDeadlineExceeded",
+            "BRANCH-OS-CLOCK-ERROR-OPERATION-SOME@v3: CallDeadlineExceeded",
             OsClockErrorDetail::CallDeadlineExceeded {
-                operation: ClockOperationKind::FreshnessWindowCheck,
-                deadline_millis: 1_200_u64,
-            },
-            Some(ClockOperationKind::FreshnessWindowCheck),
-        ),
-        (
-            "BRANCH-OS-CLOCK-ERROR-OPERATION-SOME: OperationCancelled",
-            OsClockErrorDetail::OperationCancelled {
                 operation: ClockOperationKind::RetryBackoffWait,
+                deadline_millis: 1_200_u64,
             },
             Some(ClockOperationKind::RetryBackoffWait),
         ),
         (
-            "BRANCH-OS-CLOCK-ERROR-OPERATION-SOME: WallClockBeforeUnixEpoch",
+            "BRANCH-OS-CLOCK-ERROR-OPERATION-SOME@v3: WallClockBeforeUnixEpoch",
             OsClockErrorDetail::WallClockBeforeUnixEpoch {
                 operation: ClockOperationKind::WallClockSample,
             },
             Some(ClockOperationKind::WallClockSample),
         ),
         (
-            "BRANCH-OS-CLOCK-ERROR-OPERATION-SOME: ReadingOutOfRange",
+            "BRANCH-OS-CLOCK-ERROR-OPERATION-SOME@v3: ReadingOutOfRange",
             OsClockErrorDetail::ReadingOutOfRange {
                 domain: OsClockDomain::Monotonic,
                 operation: ClockOperationKind::MonotonicSample,
             },
             Some(ClockOperationKind::MonotonicSample),
-        ),
-        (
-            "BRANCH-OS-CLOCK-ERROR-OPERATION-SOME: TimerUnavailable",
-            OsClockErrorDetail::TimerUnavailable {
-                domain: OsClockDomain::Wall,
-                operation: ClockOperationKind::FreshnessWindowCheck,
-            },
-            Some(ClockOperationKind::FreshnessWindowCheck),
         ),
     ];
 
@@ -267,7 +235,7 @@ fn os_clock_error_operation_returns_some_for_local_and_form_variants_and_none_fo
     }
 } // os_clock_error_operation_returns_some_for_local_and_form_variants_and_none_for_clock_declaration
 
-/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ERROR-FROM-CLOCK-DECLARATION, BRANCH-OS-CLOCK-ERROR-SYSCALL-DIAGNOSTIC-NONE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-ERROR-FROM-CLOCK-DECLARATION, BRANCH-OS-CLOCK-ERROR-SYSCALL-DIAGNOSTIC-NONE
 /// Contract: From<ClockDeclarationError> wraps upstream declaration errors unchanged inside OsClockErrorDetail::ClockDeclaration with ValueRefusal disposition, None operation, None syscall_diagnostic, and Error::source returning Some(&source).
 /// Arrange: table of distinct ClockDeclarationError values.
 /// Act: convert each error via OsClockError::from and inspect detail, disposition, operation, syscall_diagnostic, and Error::source.
@@ -315,7 +283,7 @@ fn os_clock_error_from_clock_declaration_wraps_upstream_refusal_unchanged() {
     }
 } // os_clock_error_from_clock_declaration_wraps_upstream_refusal_unchanged
 
-/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ERROR-INTO-CLOCK-ERROR, BRANCH-CLOCK-ERROR-FROM-OS-CLOCK-ERROR
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-ERROR-INTO-CLOCK-ERROR, BRANCH-CLOCK-ERROR-FROM-OS-CLOCK-ERROR
 /// Contract: OsClockError::into_clock_error and From<OsClockError> for ClockError box self unchanged behind ClockErrorCause::from_member_error with matching disposition, None refusal_detail, and intact downcast_member_source::<OsClockError> recovery.
 /// Arrange: table of ValueRefusal and PreEffectFailure OsClockError values paired with expected outer ClockError fixtures.
 /// Act: convert each OsClockError via into_clock_error() and ClockError::from(), then downcast member source and traverse Error::source.
@@ -349,8 +317,8 @@ fn os_clock_error_into_clock_error_and_from_preserve_disposition_and_opaque_memb
             None,
         ),
         (
-            "BRANCH-OS-CLOCK-ERROR-INTO-CLOCK-ERROR, BRANCH-CLOCK-ERROR-FROM-OS-CLOCK-ERROR: PreEffectFailure TimerUnavailable",
-            OsClockErrorDetail::TimerUnavailable {
+            "BRANCH-OS-CLOCK-ERROR-INTO-CLOCK-ERROR, BRANCH-CLOCK-ERROR-FROM-OS-CLOCK-ERROR: PreEffectFailure ReadingOutOfRange",
+            OsClockErrorDetail::ReadingOutOfRange {
                 domain: OsClockDomain::RetryTimer,
                 operation: ClockOperationKind::RetryBackoffWait,
             },

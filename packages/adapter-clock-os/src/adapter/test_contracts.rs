@@ -6,19 +6,24 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::num::NonZeroUsize;
 
 use clock_port::call::{
-    CallClockDepsOverrides, ClockConsumerContractDepsOverrides,
-    ClockConsumerContractParamsOverrides, ClockConsumerContractPayloadOverrides,
-    ClockProducerContractDepsOverrides, ClockProducerContractParamsOverrides,
-    ClockProducerContractPayloadOverrides, WiredClockMemberOverrides, build_call_clock_deps,
-    build_clock_consumer_contract_deps, build_clock_consumer_contract_params,
-    build_clock_consumer_contract_payload, build_clock_producer_contract_deps,
-    build_clock_producer_contract_params, build_clock_producer_contract_payload,
-    build_wired_clock_member, run_clock_consumer_contract, run_clock_producer_contract,
+    CallClockDepsOverrides, CallClockParamsOverrides, CallClockPayloadOverrides,
+    ClockConsumerContractDepsOverrides, ClockConsumerContractParamsOverrides,
+    ClockConsumerContractPayloadOverrides, ClockProducerContractDepsOverrides,
+    ClockProducerContractParamsOverrides, ClockProducerContractPayloadOverrides,
+    WiredClockMemberOverrides, build_call_clock_deps, build_call_clock_params,
+    build_call_clock_payload, build_clock_consumer_contract_deps,
+    build_clock_consumer_contract_params, build_clock_consumer_contract_payload,
+    build_clock_producer_contract_deps, build_clock_producer_contract_params,
+    build_clock_producer_contract_payload, build_wired_clock_member, read_clock,
+    run_clock_consumer_contract, run_clock_producer_contract, wait_clock_retry,
 };
 use clock_port::declaration::{
-    ClockAuthorityScope, ClockIdentifier, ClockRequestForm, FreshnessWindowBoundsOverrides,
-    RetryBackoffBoundsOverrides, build_freshness_window_bounds, build_retry_backoff_bounds,
+    ClockAuthorityScope, ClockIdentifier, ClockRequestForm, ClockRequestProductOverrides,
+    ClockRequestView, ClockStagePlanParamsOverrides, ClockTimestampForm, ClockTimestampView,
+    FreshnessWindowBoundsOverrides, RetryBackoffBoundsOverrides, build_clock_request_product,
+    build_clock_stage_plan_params, build_freshness_window_bounds, build_retry_backoff_bounds,
 };
+use clock_port::port::ClockInvocationEnvelope;
 use clock_port::port_substitute::{
     ClockFaultProbeMode, ClockPortContractDepsOverrides, ClockPortContractParamsOverrides,
     ClockPortContractPayloadOverrides, build_clock_port_contract_deps,
@@ -38,11 +43,11 @@ use super::mock::{
 };
 use super::test::build_paused_runtime;
 
-/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-INVOKE-WALL-CLOCK-SAMPLE, BRANCH-OS-CLOCK-INVOKE-MONOTONIC-SAMPLE, BRANCH-OS-CLOCK-INVOKE-FRESHNESS-WINDOW-CHECK, BRANCH-OS-CLOCK-INVOKE-RETRY-BACKOFF-WAIT
-/// Contract: genuine OsClockAdapter passes clock_port::call::run_clock_producer_contract across all four accepted forms under Tokio's paused virtual clock.
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-READ-WALL-CLOCK-SAMPLE, BRANCH-OS-CLOCK-READ-MONOTONIC-SAMPLE, BRANCH-OS-CLOCK-READ-FRESHNESS-WINDOW-CHECK, BRANCH-OS-CLOCK-WAIT-RETRY-SUCCESS
+/// Contract: genuine OsClockAdapter wired into CallClockDeps serves direct read_clock and async wait_clock_retry family entrypoints and passes clock_port::call::run_clock_producer_contract across all four accepted forms under Tokio's paused virtual clock.
 /// Arrange: four-form live OsClockAdapter wired into CallClockDeps with MAX_CALL_DEADLINE_MILLIS inside a paused Tokio runtime.
-/// Act: execute run_clock_producer_contract for ClockIdentifier::OsClock.
-/// Assert: returns Ok(report) verifying ClockIdentifier::OsClock across all 4 accepted forms with verified_sample_count of at least 4.
+/// Act: invoke read_clock for WallClockSample, wait_clock_retry for RetryBackoffWait, and run_clock_producer_contract for ClockIdentifier::OsClock.
+/// Assert: read_clock returns a valid WallClock timestamp, wait_clock_retry returns RetryWindowCompleted with waited_millis == 250, and run_clock_producer_contract returns Ok(report) verifying ClockIdentifier::OsClock across all 4 accepted forms with verified_sample_count of at least 4.
 #[test]
 fn os_clock_adapter_passes_clock_producer_contract_under_paused_clock() {
     // Arrange
@@ -56,13 +61,15 @@ fn os_clock_adapter_passes_clock_producer_contract_under_paused_clock() {
         narrowed_authority_scope: Some(None),
         accepted_request_forms: None,
     });
+    let retry_bounds = build_retry_backoff_bounds(RetryBackoffBoundsOverrides::default());
+    let retry_form = ClockRequestForm::RetryBackoffWait(retry_bounds);
     let params =
         build_clock_producer_contract_params(ClockProducerContractParamsOverrides::default());
     let payload =
         build_clock_producer_contract_payload(ClockProducerContractPayloadOverrides::default());
 
     // Act
-    let report = runtime.block_on(async {
+    let (wall_view, retry_view, report) = runtime.block_on(async {
         let adapter = build_os_clock_adapter(OsClockAdapterConstructorParamsOverrides {
             settings: Some(settings),
             declaration: Some(declaration),
@@ -79,22 +86,75 @@ fn os_clock_adapter_passes_clock_producer_contract_under_paused_clock() {
             BTreeMap::from([(identifier, wired)]),
             CallClockDepsOverrides::default(),
         );
+        let wall_product = read_clock(
+            &call_deps,
+            build_call_clock_params(CallClockParamsOverrides::default()),
+            build_call_clock_payload(CallClockPayloadOverrides::default()),
+        )
+        .expect("read_clock succeeds on OsClockAdapter");
+        let retry_product = wait_clock_retry(
+            &call_deps,
+            build_call_clock_params(CallClockParamsOverrides {
+                identifier: Some(ClockIdentifier::OsClock),
+                plan_params: Some(build_clock_stage_plan_params(
+                    ClockStagePlanParamsOverrides {
+                        required_authority_scope: Some(ClockAuthorityScope::MonotonicReadAndWait),
+                        requested_form: Some(retry_form),
+                    },
+                )),
+            }),
+            build_call_clock_payload(CallClockPayloadOverrides {
+                idempotency_key: None,
+                envelope: Some(ClockInvocationEnvelope::Fresh(build_clock_request_product(
+                    ClockRequestProductOverrides {
+                        form: Some(retry_form),
+                        view: Some(ClockRequestView::RetryBackoffWait {
+                            attempt_index: 0_u32,
+                            jitter_millis: 0_u64,
+                            computed_wait_millis: 250_u64,
+                        }),
+                    },
+                ))),
+            }),
+        )
+        .await
+        .expect("wait_clock_retry succeeds on OsClockAdapter");
         let deps = build_clock_producer_contract_deps(
             call_deps,
             ClockProducerContractDepsOverrides::default(),
         );
-        run_clock_producer_contract(&deps, params, payload)
+        let contract_report = run_clock_producer_contract(&deps, params, payload)
             .await
-            .expect("OsClockAdapter passes producer contract")
+            .expect("OsClockAdapter passes producer contract");
+        (
+            wall_product
+                .decode_receipt(ClockTimestampForm::WallClock)
+                .expect("wall receipt decodes"),
+            retry_product
+                .decode_receipt(ClockTimestampForm::RetryWindowCompleted(retry_bounds))
+                .expect("retry receipt decodes"),
+            contract_report,
+        )
     });
 
     // Assert
+    assert!(matches!(
+        wall_view,
+        ClockTimestampView::WallClock { unix_millis } if unix_millis >= 1_u64
+    ));
+    assert!(matches!(
+        retry_view,
+        ClockTimestampView::RetryWindowCompleted {
+            waited_millis: 250_u64,
+            ..
+        }
+    ));
     assert_eq!(report.verified_member, ClockIdentifier::OsClock);
     assert_eq!(report.verified_form_count, 4_usize);
     assert!(report.verified_sample_count >= 4_usize);
 } // os_clock_adapter_passes_clock_producer_contract_under_paused_clock
 
-/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-INVOKE-RESUME-BY-KEY-REFUSED, BRANCH-OS-CLOCK-INVOKE-RECEIPT-FORM-REFUSED, BRANCH-OS-CLOCK-INVOKE-DECODE-VALUE-REFUSAL
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-READ-RESUME-BY-KEY-REFUSED, BRANCH-OS-CLOCK-READ-WAIT-FORM-REFUSED, BRANCH-OS-CLOCK-READ-RECEIPT-FORM-REFUSED, BRANCH-OS-CLOCK-READ-DECODE-VALUE-REFUSAL, BRANCH-OS-CLOCK-WAIT-RETRY-RESUME-BY-KEY-REFUSED, BRANCH-OS-CLOCK-WAIT-RETRY-READ-FORM-REFUSED, BRANCH-OS-CLOCK-WAIT-RETRY-RECEIPT-FORM-REFUSED, BRANCH-OS-CLOCK-WAIT-RETRY-DECODE-VALUE-REFUSAL
 /// Contract: genuine OsClockAdapter passes clock_port::call::run_clock_consumer_contract verifying acceptance, refusal, boundary, and malformed-payload invariants under Tokio's paused virtual clock.
 /// Arrange: four-form live OsClockAdapter wired into CallClockDeps with MAX_CALL_DEADLINE_MILLIS inside a paused Tokio runtime.
 /// Act: execute run_clock_consumer_contract for ClockIdentifier::OsClock.
@@ -152,9 +212,9 @@ fn os_clock_adapter_passes_clock_consumer_contract_under_paused_clock() {
     assert!(report.malformed_refusal_count > 0_usize);
 } // os_clock_adapter_passes_clock_consumer_contract_under_paused_clock
 
-/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-INVOKE-WALL-CLOCK-SAMPLE, BRANCH-OS-CLOCK-INVOKE-MONOTONIC-SAMPLE, BRANCH-OS-CLOCK-INVOKE-FRESHNESS-WINDOW-CHECK, BRANCH-OS-CLOCK-INVOKE-RETRY-BACKOFF-WAIT, BRANCH-OS-CLOCK-INVOKE-CALL-DEADLINE-EXCEEDED@v2
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-READ-WALL-CLOCK-SAMPLE, BRANCH-OS-CLOCK-READ-MONOTONIC-SAMPLE, BRANCH-OS-CLOCK-READ-FRESHNESS-WINDOW-CHECK, BRANCH-OS-CLOCK-READ-READING-OUT-OF-RANGE, BRANCH-OS-CLOCK-WAIT-RETRY-SUCCESS, BRANCH-OS-CLOCK-WAIT-RETRY-READING-OUT-OF-RANGE
 /// Contract: genuine OsClockAdapter passes clock_port::port_substitute::run_clock_port_contract in ClockFaultProbeMode::Mandatory under Tokio's paused virtual clock with a genuine OsClockAdapter pre-effect fault probe.
-/// Arrange: four-form live OsClockAdapter wired into CallClockDeps paired with a four-form OperationalDeadlineExpired OsClockAdapter as pre_effect_fault_port inside a paused Tokio runtime.
+/// Arrange: four-form live OsClockAdapter wired into CallClockDeps paired with a four-form AllReadingsOutOfRange OsClockAdapter as pre_effect_fault_port inside a paused Tokio runtime.
 /// Act: execute run_clock_port_contract with ClockFaultProbeMode::Mandatory.
 /// Assert: returns Ok(report) for ClockIdentifier::OsClock verifying all 4 forms, all 4 fault probes, and positive sample, refusal, and transition counts.
 #[test]
@@ -200,7 +260,7 @@ fn os_clock_adapter_passes_mandatory_clock_port_contract_under_paused_clock() {
                 settings: Some(settings),
                 declaration: Some(declaration),
             }),
-            InternalClockBackend::OperationalDeadlineExpired,
+            InternalClockBackend::AllReadingsOutOfRange,
         )
         .expect("matching settings and declaration construct fault adapter");
         let deps = build_clock_port_contract_deps(ClockPortContractDepsOverrides {
@@ -221,7 +281,7 @@ fn os_clock_adapter_passes_mandatory_clock_port_contract_under_paused_clock() {
     assert_eq!(report.fault_probe_check_count, 4_usize);
 } // os_clock_adapter_passes_mandatory_clock_port_contract_under_paused_clock
 
-/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ADAPTER-TRY-NEW-VALID, BRANCH-OS-CLOCK-INVOKE-WALL-CLOCK-SAMPLE, BRANCH-OS-CLOCK-INVOKE-MONOTONIC-SAMPLE, BRANCH-OS-CLOCK-INVOKE-FRESHNESS-WINDOW-CHECK, BRANCH-OS-CLOCK-INVOKE-RETRY-BACKOFF-WAIT
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-ADAPTER-TRY-NEW-VALID, BRANCH-OS-CLOCK-READ-WALL-CLOCK-SAMPLE, BRANCH-OS-CLOCK-READ-MONOTONIC-SAMPLE, BRANCH-OS-CLOCK-READ-FRESHNESS-WINDOW-CHECK, BRANCH-OS-CLOCK-WAIT-RETRY-SUCCESS
 /// Contract: out-of-band live host-OS run_clock_port_contract passes against live OS wall-clock and real-time Tokio timers with ClockFaultProbeMode::OmittedForLiveService and pre_effect_fault_port None.
 /// Arrange: live non-paused Tokio current-thread runtime and four-form OsClockAdapter with short real-time RetryBackoffBounds (base 1 ms, ceiling 4 ms, 2 attempts).
 /// Act: execute run_clock_port_contract with ClockFaultProbeMode::OmittedForLiveService and pre_effect_fault_port None.

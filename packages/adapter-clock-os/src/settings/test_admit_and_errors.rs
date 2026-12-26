@@ -27,7 +27,7 @@ use super::mock_generators::{
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-06, XA-10, BRANCH-ADMIT-PAYLOAD-REFUSED
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-ADMIT-PAYLOAD-REFUSED
 /// Contract: admit_os_clock_settings narrows untrusted JSON on entry and propagates OsClockSettingsPayload::try_from refusals unchanged before checking holder_scope_ceiling or deadline bounds.
 /// Arrange: fieldless deps, narrow holder_scope_ceiling (WallClockReadOnly), and corrupted JSON documents triggering non-object, too-many-keys, unknown-key, missing-scope, invalid-type, overlong-scope, and unknown-scope refusals.
 /// Act: invoke admit_os_clock_settings on each corrupted document.
@@ -137,7 +137,7 @@ fn admit_os_clock_settings_propagates_payload_refusals_before_ceiling_or_bounds(
     }
 } // admit_os_clock_settings_propagates_payload_refusals_before_ceiling_or_bounds
 
-/// Covers: XA-06, XA-10, BRANCH-ADMIT-AUTHORITY-SCOPE-EXCEEDS-CEILING
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-ADMIT-AUTHORITY-SCOPE-EXCEEDS-CEILING
 /// Contract: admit_os_clock_settings refuses any requested ClockAuthorityScope not permitted by params.holder_scope_ceiling ahead of deadline bounds checking.
 /// Arrange: table of every non-contained (holder_scope_ceiling, requested_scope) pair across ClockAuthorityScope::ALL, including one with out-of-bounds call_deadline_millis (0) to verify check ordering.
 /// Act: invoke admit_os_clock_settings on each widening pair.
@@ -184,7 +184,7 @@ fn admit_os_clock_settings_refuses_every_widening_authority_scope_pair() {
     }
 } // admit_os_clock_settings_refuses_every_widening_authority_scope_pair
 
-/// Covers: XA-06, XA-10, BRANCH-ADMIT-CALL-DEADLINE-OUT-OF-BOUNDS
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-ADMIT-CALL-DEADLINE-OUT-OF-BOUNDS
 /// Contract: admit_os_clock_settings refuses explicit "call_deadline_millis" below MIN_CALL_DEADLINE_MILLIS (0) or above MAX_CALL_DEADLINE_MILLIS (3_600_000) fail-closed.
 /// Arrange: table of out-of-bounds deadlines (0, MAX_CALL_DEADLINE_MILLIS + 1, u64::MAX) paired with an admitting holder_scope_ceiling.
 /// Act: invoke admit_os_clock_settings on each out-of-bounds document.
@@ -239,7 +239,7 @@ fn admit_os_clock_settings_refuses_out_of_bounds_call_deadlines() {
     }
 } // admit_os_clock_settings_refuses_out_of_bounds_call_deadlines
 
-/// Covers: XA-06, XA-10, BRANCH-ADMIT-DEFAULT-CALL-DEADLINE, BRANCH-SETTINGS-INSPECT-AUTHORITY-SCOPE, BRANCH-SETTINGS-INSPECT-CALL-DEADLINE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-ADMIT-DEFAULT-CALL-DEADLINE, BRANCH-SETTINGS-INSPECT-AUTHORITY-SCOPE, BRANCH-SETTINGS-INSPECT-CALL-DEADLINE
 /// Contract: admit_os_clock_settings applies DEFAULT_CALL_DEADLINE_MILLIS (5_000 ms) when "call_deadline_millis" is omitted, and OsClockSettings accessors return the admitted scope and default deadline.
 /// Arrange: valid JSON documents omitting "call_deadline_millis" for each ClockAuthorityScope paired with an admitting holder_scope_ceiling.
 /// Act: invoke admit_os_clock_settings and inspect authority_scope() and call_deadline_millis() on the returned OsClockSettings.
@@ -274,7 +274,7 @@ fn admit_os_clock_settings_applies_default_deadline_when_omitted() {
     }
 } // admit_os_clock_settings_applies_default_deadline_when_omitted
 
-/// Covers: XA-06, XA-10, BRANCH-ADMIT-EXPLICIT-CALL-DEADLINE, BRANCH-SETTINGS-INSPECT-AUTHORITY-SCOPE, BRANCH-SETTINGS-INSPECT-CALL-DEADLINE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-ADMIT-EXPLICIT-CALL-DEADLINE, BRANCH-SETTINGS-INSPECT-AUTHORITY-SCOPE, BRANCH-SETTINGS-INSPECT-CALL-DEADLINE
 /// Contract: admit_os_clock_settings admits explicit call_deadline_millis at MIN_CALL_DEADLINE_MILLIS, interior values, and MAX_CALL_DEADLINE_MILLIS across permitted (ceiling, requested) scope pairs, and the production function and function mock match AdmitOsClockSettingsFn.
 /// Arrange: table of permitted (holder_scope_ceiling, requested_scope, explicit_deadline) tuples plus typed AdmitOsClockSettingsFn bindings for admit_os_clock_settings and mock_admit_os_clock_settings.
 /// Act: invoke admit_os_clock_settings via AdmitOsClockSettingsFn and inspect authority_scope(), call_deadline_millis(), and mock_admit_os_clock_settings defaults.
@@ -347,7 +347,7 @@ fn admit_os_clock_settings_admits_explicit_deadlines_and_matches_function_signat
     );
 } // admit_os_clock_settings_admits_explicit_deadlines_and_matches_function_signature
 
-/// Covers: XA-06, XA-10, BRANCH-CONFIG-REFUSAL-DISPLAY, BRANCH-CONFIG-REFUSAL-SOURCE-CLOCK-DECLARATION, BRANCH-CONFIG-REFUSAL-SOURCE-NONE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-CONFIG-REFUSAL-DISPLAY, BRANCH-CONFIG-REFUSAL-SOURCE-CLOCK-DECLARATION, BRANCH-CONFIG-REFUSAL-SOURCE-NONE
 /// Contract: OsClockConfigurationRefusal is Send + Sync + 'static, formats all nine variants secret-free using canonical OsClockSettingKey::name and ClockAuthorityScope::name spellings without echoing raw JSON text, exposes ClockDeclarationError via Error::source on ClockDeclaration, and returns None on all eight other variants.
 /// Arrange: table of all nine OsClockConfigurationRefusal variants paired with expected canonical tokens and whether Error::source must downcast to ClockDeclarationError.
 /// Act: format each refusal via Display and inspect std::error::Error::source(&refusal).
@@ -471,7 +471,7 @@ fn configuration_refusal_display_and_error_source_cover_all_nine_variants() {
     assert!(!format!("{refusal}").contains(secret_token));
 } // configuration_refusal_display_and_error_source_cover_all_nine_variants
 
-/// Covers: XA-06, XA-10, BRANCH-ADMIT-DEFAULT-CALL-DEADLINE, BRANCH-ADMIT-EXPLICIT-CALL-DEADLINE, BRANCH-ADMIT-PAYLOAD-REFUSED, BRANCH-ADMIT-AUTHORITY-SCOPE-EXCEEDS-CEILING, BRANCH-ADMIT-CALL-DEADLINE-OUT-OF-BOUNDS
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-ADMIT-DEFAULT-CALL-DEADLINE, BRANCH-ADMIT-EXPLICIT-CALL-DEADLINE, BRANCH-ADMIT-PAYLOAD-REFUSED, BRANCH-ADMIT-AUTHORITY-SCOPE-EXCEEDS-CEILING, BRANCH-ADMIT-CALL-DEADLINE-OUT-OF-BOUNDS
 /// Contract: generate_valid_os_clock_settings_documents covers all five ClockAuthorityScope variants, omitted deadlines, and boundary extremes and passes admit_os_clock_settings on every sample, while generate_malformed_os_clock_settings_documents fails admit_os_clock_settings on every sample and proptest strategies hold across shrinking runs.
 /// Arrange: deterministic seeded batches from generate_valid_os_clock_settings_documents and generate_malformed_os_clock_settings_documents plus proptest TestRunner configured with FileFailurePersistence.
 /// Act: run admit_os_clock_settings over every valid and malformed generated sample and drive both proptest strategies.

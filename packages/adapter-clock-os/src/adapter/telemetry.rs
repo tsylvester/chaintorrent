@@ -1,6 +1,4 @@
-//! Direct `tracing` span-field formatting and structured outcome, deadline, and retry-wait event helpers for [`super`].
-
-use std::time::Instant;
+//! Structured `tracing` span-field formatting and outcome, deadline, and retry-wait event helpers for [`super`].
 
 use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 use clock_port::declaration::{ClockOperationKind, RetryBackoffBounds};
@@ -22,18 +20,8 @@ pub(super) fn format_run_key(idempotency_key: &StageIdempotencyKey) -> String {
     )
 }
 
-fn elapsed_duration_micros(started_at: Instant) -> u64 {
-    u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX)
-}
-
-pub(super) fn emit_ok_outcome_event(
-    started_at: Instant,
-    request_op: ClockOperationKind,
-    output_op: ClockOperationKind,
-) {
-    let duration_micros = elapsed_duration_micros(started_at);
+pub(super) fn emit_ok_outcome_event(request_op: ClockOperationKind, output_op: ClockOperationKind) {
     tracing::info!(
-        duration_micros,
         request_form_operation = request_op.name(),
         output_form_operation = output_op.name(),
         "adapter_clock_os.invoke completed"
@@ -41,12 +29,10 @@ pub(super) fn emit_ok_outcome_event(
 }
 
 pub(super) fn emit_err_outcome_event(
-    started_at: Instant,
     request_op: ClockOperationKind,
     output_op: ClockOperationKind,
     error: &ClockError,
 ) {
-    let duration_micros = elapsed_duration_micros(started_at);
     let disposition = error.disposition().name();
     let (cause_kind, refusal_slot) = match error.refusal_detail() {
         Some(detail) => {
@@ -76,7 +62,6 @@ pub(super) fn emit_err_outcome_event(
             None => ("none", "none", None),
         };
     tracing::warn!(
-        duration_micros,
         request_form_operation = request_op.name(),
         output_form_operation = output_op.name(),
         disposition,

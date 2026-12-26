@@ -1,4 +1,4 @@
-//! Named operational call-deadline bounds, shipped defaults, pre-scan intake limits, closed setting-key identifier, narrowed JSON payload, holder-scoped settings value, configuration refusal error, and four-slot admission signature types for [`super`].
+//! Named retry-wait call-deadline bounds, shipped defaults, pre-scan intake limits, closed setting-key identifier, narrowed JSON payload, holder-scoped settings value, configuration refusal error, and four-slot admission signature types for [`super`].
 
 #[cfg(doc)]
 use clock_port::declaration::ClockIdentifier;
@@ -7,13 +7,13 @@ use clock_port::declaration::{
     MAX_RETRY_CEILING_MILLIS, MIN_RETRY_DELAY_MILLIS,
 };
 
-/// Inclusive minimum operational call deadline in milliseconds (`1` ms, anchored to [`MIN_RETRY_DELAY_MILLIS`]), forbidding zero-millisecond deadlines that fail every clock read or wait immediately.
+/// Inclusive minimum retry-wait call deadline in milliseconds (`1` ms, anchored to [`MIN_RETRY_DELAY_MILLIS`]), forbidding zero-millisecond deadlines that fail every `IClockPort::wait_retry` wait immediately.
 pub const MIN_CALL_DEADLINE_MILLIS: u64 = MIN_RETRY_DELAY_MILLIS;
 
-/// Inclusive maximum operational call deadline in milliseconds (`3_600_000` ms, one hour, anchored to [`MAX_RETRY_CEILING_MILLIS`] and strictly `<= MAX_REPRESENTABLE_CLOCK_MILLIS`), bounding every OS clock or timer call to the maximum single `XA-10` retry-backoff wait ceiling.
+/// Inclusive maximum retry-wait call deadline in milliseconds (`3_600_000` ms, one hour, anchored to [`MAX_RETRY_CEILING_MILLIS`] and strictly `<= MAX_REPRESENTABLE_CLOCK_MILLIS`), bounding every `XA-10` retry-backoff wait (`IClockPort::wait_retry`) to the maximum single retry-backoff wait ceiling.
 pub const MAX_CALL_DEADLINE_MILLIS: u64 = MAX_RETRY_CEILING_MILLIS;
 
-/// Shipped default operational call deadline in milliseconds (`5_000` ms, five seconds, within `MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS`), applied exclusively by [`super::admit_os_clock_settings`] when `"call_deadline_millis"` is omitted from the JSON object.
+/// Shipped default retry-wait call deadline in milliseconds (`5_000` ms, five seconds, within `MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS`), applied exclusively by [`super::admit_os_clock_settings`] when `"call_deadline_millis"` is omitted from the JSON object to bound `IClockPort::wait_retry` while direct OS time reads carry no call deadline.
 pub const DEFAULT_CALL_DEADLINE_MILLIS: u64 = 5_000_u64;
 
 /// Pre-scan ceiling on JSON object keys (`2`, matching [`OsClockSettingKey::ALL`]), bounding object inspection to constant time ahead of key iteration.
@@ -33,7 +33,7 @@ const _: () = assert!(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-SETTING-KEY-SPELLING, BRANCH-SETTING-KEY-FROM-NAME-VALID, BRANCH-SETTING-KEY-FROM-NAME-UNKNOWN, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-SETTING-KEY-SPELLING, BRANCH-SETTING-KEY-FROM-NAME-VALID, BRANCH-SETTING-KEY-FROM-NAME-UNKNOWN, BRANCH-CLOSED-SET-ORDER
 /// // Contract: OsClockSettingKey::name renders canonical spellings, from_name admits known spellings and refuses unknown spellings, and ALL is strictly ascending under Ord.
 /// // Arrange: OsClockSettingKey::ALL and an unrecognized key spelling "timeout_ms".
 /// // Act: inspect name(), call from_name() on both canonical spellings and "timeout_ms", and collect reversed ALL into BTreeSet.
@@ -66,7 +66,7 @@ const _: () = assert!(
 pub enum OsClockSettingKey {
     /// Required holder-scoped clock authority key (`"authority_scope"`).
     AuthorityScope,
-    /// Optional operational call-deadline key in milliseconds (`"call_deadline_millis"`).
+    /// Optional retry-wait call-deadline key in milliseconds (`"call_deadline_millis"`, governing `IClockPort::wait_retry` only).
     CallDeadlineMillis,
 }
 
@@ -75,7 +75,7 @@ pub enum OsClockSettingKey {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-PAYLOAD-EXPECTED-JSON-OBJECT, BRANCH-PAYLOAD-TOO-MANY-KEYS, BRANCH-PAYLOAD-UNKNOWN-KEY, BRANCH-PAYLOAD-MISSING-AUTHORITY-SCOPE, BRANCH-PAYLOAD-INVALID-AUTHORITY-SCOPE-TYPE, BRANCH-PAYLOAD-AUTHORITY-SCOPE-TOO-LONG, BRANCH-PAYLOAD-UNKNOWN-AUTHORITY-SCOPE, BRANCH-PAYLOAD-INVALID-CALL-DEADLINE-TYPE, BRANCH-PAYLOAD-VALID
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-PAYLOAD-EXPECTED-JSON-OBJECT, BRANCH-PAYLOAD-TOO-MANY-KEYS, BRANCH-PAYLOAD-UNKNOWN-KEY, BRANCH-PAYLOAD-MISSING-AUTHORITY-SCOPE, BRANCH-PAYLOAD-INVALID-AUTHORITY-SCOPE-TYPE, BRANCH-PAYLOAD-AUTHORITY-SCOPE-TOO-LONG, BRANCH-PAYLOAD-UNKNOWN-AUTHORITY-SCOPE, BRANCH-PAYLOAD-INVALID-CALL-DEADLINE-TYPE, BRANCH-PAYLOAD-VALID
 /// // Contract: OsClockSettingsPayload::try_from narrows valid JSON objects into typed scope and optional u64 deadline while refusing malformed JSON fail-closed.
 /// // Arrange: valid JSON object and representative malformed documents covering every payload refusal branch.
 /// // Act: invoke OsClockSettingsPayload::try_from across the valid document and malformed documents.
@@ -181,7 +181,7 @@ pub struct AdmitOsClockSettingsParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-ADMIT-DEFAULT-CALL-DEADLINE, BRANCH-ADMIT-EXPLICIT-CALL-DEADLINE, BRANCH-SETTINGS-INSPECT-AUTHORITY-SCOPE, BRANCH-SETTINGS-INSPECT-CALL-DEADLINE
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-ADMIT-DEFAULT-CALL-DEADLINE, BRANCH-ADMIT-EXPLICIT-CALL-DEADLINE, BRANCH-SETTINGS-INSPECT-AUTHORITY-SCOPE, BRANCH-SETTINGS-INSPECT-CALL-DEADLINE
 /// // Contract: OsClockSettings is constructed via admit_os_clock_settings and exposes read-only authority_scope() and call_deadline_millis() accessors for both omitted-default and explicit deadlines.
 /// // Arrange: fieldless deps, WallAndMonotonicReadOnly holder ceiling, an omitted-deadline document, and an explicit-deadline document.
 /// // Act: admit both JSON documents via admit_os_clock_settings and inspect authority_scope() and call_deadline_millis().
@@ -231,7 +231,7 @@ pub struct OsClockSettings {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-CONFIG-REFUSAL-DISPLAY, BRANCH-CONFIG-REFUSAL-SOURCE-CLOCK-DECLARATION, BRANCH-CONFIG-REFUSAL-SOURCE-NONE
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-CONFIG-REFUSAL-DISPLAY, BRANCH-CONFIG-REFUSAL-SOURCE-CLOCK-DECLARATION, BRANCH-CONFIG-REFUSAL-SOURCE-NONE
 /// // Contract: OsClockConfigurationRefusal formats secret-free diagnostics, downcasts ClockDeclaration via Error::source, and returns None on local refusal variants.
 /// // Arrange: ExpectedJsonObject local refusal and ClockDeclaration(UnknownClockAuthorityScopeName) refusal.
 /// // Act: format both refusals via Display and inspect std::error::Error::source.

@@ -1,6 +1,6 @@
 //! Private operating-system wall-clock, monotonic, and retry-timer sampling and `#[cfg(test)]` fault-injection backend helpers for [`super::OsClockAdapter`].
 
-use std::time::{Duration, Instant as StdInstant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use clock_port::declaration::ClockOperationKind;
 use tokio::time::Instant as TokioInstant;
@@ -14,7 +14,6 @@ use crate::error::{
 #[cfg(test)]
 use super::interface::InternalClockBackend;
 use super::interface::OsClockAdapter;
-use super::telemetry::emit_deadline_exceeded_event;
 
 struct RawMonotonicReading {
     instant: TokioInstant,
@@ -42,72 +41,6 @@ fn reading_out_of_range_error(
 }
 
 impl OsClockAdapter {
-    #[cfg(not(test))]
-    pub(super) fn check_pre_operation_fault(
-        &self,
-        _operation: ClockOperationKind,
-    ) -> Result<(), OsClockError> {
-        Ok(())
-    }
-
-    #[cfg(test)]
-    pub(super) fn check_pre_operation_fault(
-        &self,
-        operation: ClockOperationKind,
-    ) -> Result<(), OsClockError> {
-        match self.backend {
-            InternalClockBackend::TimerSubsystemFault { domain } => {
-                Err(OsClockError::new(OsClockErrorConstructorParams {
-                    detail: OsClockErrorDetail::TimerUnavailable { domain, operation },
-                }))
-            }
-            InternalClockBackend::Live
-            | InternalClockBackend::FixedReadings { .. }
-            | InternalClockBackend::WallClockSystemTimeError { .. }
-            | InternalClockBackend::WallClockDuration(_)
-            | InternalClockBackend::MonotonicDuration(_)
-            | InternalClockBackend::MonotonicRegression
-            | InternalClockBackend::OperationalDeadlineExpired
-            | InternalClockBackend::RetryInstantAddOverflow
-            | InternalClockBackend::RetryPostWaitMonotonicRegression { .. } => Ok(()),
-        }
-    }
-
-    pub(super) fn check_call_deadline(
-        &self,
-        operation: ClockOperationKind,
-        call_started: StdInstant,
-    ) -> Result<(), OsClockError> {
-        let deadline_millis = self.settings.call_deadline_millis();
-        if self.call_elapsed(call_started) <= Duration::from_millis(deadline_millis) {
-            return Ok(());
-        }
-        emit_deadline_exceeded_event(operation, deadline_millis);
-        Err(OsClockError::new(OsClockErrorConstructorParams {
-            detail: OsClockErrorDetail::CallDeadlineExceeded {
-                operation,
-                deadline_millis,
-            },
-        }))
-    }
-
-    #[cfg(not(test))]
-    fn call_elapsed(&self, call_started: StdInstant) -> Duration {
-        call_started.elapsed()
-    }
-
-    #[cfg(test)]
-    fn call_elapsed(&self, call_started: StdInstant) -> Duration {
-        if matches!(
-            self.backend,
-            InternalClockBackend::OperationalDeadlineExpired
-        ) {
-            Duration::MAX
-        } else {
-            call_started.elapsed()
-        }
-    }
-
     #[cfg(not(test))]
     fn raw_wall_clock_duration(
         &self,
@@ -148,11 +81,10 @@ impl OsClockAdapter {
                 }
             }
             InternalClockBackend::WallClockDuration(duration) => Ok(duration),
+            InternalClockBackend::AllReadingsOutOfRange => Ok(Duration::MAX),
             InternalClockBackend::Live
             | InternalClockBackend::MonotonicDuration(_)
             | InternalClockBackend::MonotonicRegression
-            | InternalClockBackend::TimerSubsystemFault { .. }
-            | InternalClockBackend::OperationalDeadlineExpired
             | InternalClockBackend::RetryInstantAddOverflow
             | InternalClockBackend::RetryPostWaitMonotonicRegression { .. } => {
                 SystemTime::now().duration_since(UNIX_EPOCH).map_err(|err| {
@@ -172,12 +104,10 @@ impl OsClockAdapter {
     ) -> Result<RawMonotonicReading, OsClockError> {
         let now = TokioInstant::now();
         let Some(elapsed) = now.checked_duration_since(self.monotonic_origin) else {
-            return Err(OsClockError::new(OsClockErrorConstructorParams {
-                detail: OsClockErrorDetail::TimerUnavailable {
-                    domain: OsClockDomain::Monotonic,
-                    operation,
-                },
-            }));
+            return Err(reading_out_of_range_error(
+                OsClockDomain::Monotonic,
+                operation,
+            ));
         };
         Ok(RawMonotonicReading {
             instant: now,
@@ -201,14 +131,14 @@ impl OsClockAdapter {
                 instant: TokioInstant::now(),
                 elapsed: duration,
             }),
-            InternalClockBackend::MonotonicRegression => {
-                Err(OsClockError::new(OsClockErrorConstructorParams {
-                    detail: OsClockErrorDetail::TimerUnavailable {
-                        domain: OsClockDomain::Monotonic,
-                        operation,
-                    },
-                }))
-            }
+            InternalClockBackend::AllReadingsOutOfRange => Ok(RawMonotonicReading {
+                instant: TokioInstant::now(),
+                elapsed: Duration::MAX,
+            }),
+            InternalClockBackend::MonotonicRegression => Err(reading_out_of_range_error(
+                OsClockDomain::Monotonic,
+                operation,
+            )),
             InternalClockBackend::RetryPostWaitMonotonicRegression {
                 started_monotonic_millis,
             } => Ok(RawMonotonicReading {
@@ -218,17 +148,13 @@ impl OsClockAdapter {
             InternalClockBackend::Live
             | InternalClockBackend::WallClockSystemTimeError { .. }
             | InternalClockBackend::WallClockDuration(_)
-            | InternalClockBackend::TimerSubsystemFault { .. }
-            | InternalClockBackend::OperationalDeadlineExpired
             | InternalClockBackend::RetryInstantAddOverflow => {
                 let now = TokioInstant::now();
                 let Some(elapsed) = now.checked_duration_since(self.monotonic_origin) else {
-                    return Err(OsClockError::new(OsClockErrorConstructorParams {
-                        detail: OsClockErrorDetail::TimerUnavailable {
-                            domain: OsClockDomain::Monotonic,
-                            operation,
-                        },
-                    }));
+                    return Err(reading_out_of_range_error(
+                        OsClockDomain::Monotonic,
+                        operation,
+                    ));
                 };
                 Ok(RawMonotonicReading {
                     instant: now,

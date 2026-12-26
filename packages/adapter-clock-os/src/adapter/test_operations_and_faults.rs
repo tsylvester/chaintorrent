@@ -37,13 +37,13 @@ use super::mock::{
 };
 use super::test::build_paused_runtime;
 
-/// Covers: XA-06, BRANCH-OS-CLOCK-INVOKE-WALL-CLOCK-SAMPLE, BRANCH-OS-CLOCK-INVOKE-MONOTONIC-SAMPLE
-/// Contract: WallClockSample and MonotonicSample sample the OS wall-clock and monotonic clocks within representable bounds and encode ClockTimestampProducts that decode under their forms.
+/// Covers: XA-06@v3, BRANCH-OS-CLOCK-READ-WALL-CLOCK-SAMPLE, BRANCH-OS-CLOCK-READ-MONOTONIC-SAMPLE
+/// Contract: WallClockSample and MonotonicSample sample the OS wall-clock and monotonic clocks synchronously within representable bounds and encode ClockTimestampProducts that decode under their forms.
 /// Arrange: four-form live OsClockAdapter inside a paused Tokio runtime plus WallClockSample and MonotonicSample requests.
-/// Act: invoke WallClockSample, invoke MonotonicSample, advance Tokio virtual time by 250 ms, and invoke MonotonicSample a second time.
+/// Act: call read for WallClockSample, call read for MonotonicSample, advance Tokio virtual time by 250 ms, and call read for MonotonicSample a second time.
 /// Assert: all three calls succeed and decode under their forms; WallClockSample emits unix_millis in OS_CLOCK_MIN_WALL_CLOCK_UNIX_MILLIS..=OS_CLOCK_MAX_REPRESENTABLE_MILLIS, and the MonotonicSample readings are monotonic_millis 0 and then 250.
 #[test]
-fn invoke_samples_wall_clock_and_monotonic_timestamps_within_bounds() {
+fn read_samples_wall_clock_and_monotonic_timestamps_within_bounds() {
     // Arrange
     let runtime = build_paused_runtime();
     let settings = build_os_clock_settings(OsClockSettingsOverrides {
@@ -62,14 +62,13 @@ fn invoke_samples_wall_clock_and_monotonic_timestamps_within_bounds() {
             declaration: Some(declaration),
         });
         let wall_product = adapter
-            .invoke(
+            .read(
                 build_clock_port_params(ClockPortParamsOverrides::default()),
                 build_clock_port_payload(ClockPortPayloadOverrides::default()),
             )
-            .await
             .expect("live WallClockSample succeeds");
         let first_mono = adapter
-            .invoke(
+            .read(
                 build_clock_port_params(ClockPortParamsOverrides {
                     plan_params: Some(build_clock_stage_plan_params(
                         ClockStagePlanParamsOverrides {
@@ -88,11 +87,10 @@ fn invoke_samples_wall_clock_and_monotonic_timestamps_within_bounds() {
                     ..Default::default()
                 }),
             )
-            .await
             .expect("first MonotonicSample succeeds");
         tokio::time::advance(Duration::from_millis(250_u64)).await;
         let second_mono = adapter
-            .invoke(
+            .read(
                 build_clock_port_params(ClockPortParamsOverrides {
                     plan_params: Some(build_clock_stage_plan_params(
                         ClockStagePlanParamsOverrides {
@@ -111,7 +109,6 @@ fn invoke_samples_wall_clock_and_monotonic_timestamps_within_bounds() {
                     ..Default::default()
                 }),
             )
-            .await
             .expect("second MonotonicSample succeeds");
         (
             wall_product
@@ -144,15 +141,15 @@ fn invoke_samples_wall_clock_and_monotonic_timestamps_within_bounds() {
             monotonic_millis: 250_u64,
         }
     );
-} // invoke_samples_wall_clock_and_monotonic_timestamps_within_bounds
+} // read_samples_wall_clock_and_monotonic_timestamps_within_bounds
 
-/// Covers: XA-06, BRANCH-OS-CLOCK-INVOKE-FRESHNESS-WINDOW-CHECK
-/// Contract: FreshnessWindowCheck samples both wall-clock and monotonic readings, selects wall-clock when require_nonzero_unix_anchor is true and monotonic when false, and classifies FreshWithinWindow, StalePastWindow, and ClockRegressionDetected.
+/// Covers: XA-06@v3, BRANCH-OS-CLOCK-READ-FRESHNESS-WINDOW-CHECK
+/// Contract: FreshnessWindowCheck samples both wall-clock and monotonic readings synchronously, selects wall-clock when require_nonzero_unix_anchor is true and monotonic when false, and classifies FreshWithinWindow, StalePastWindow, and ClockRegressionDetected.
 /// Arrange: four-form adapter with FixedReadings { wall_unix_millis: 1_700_000_060_000, monotonic_millis: 80_000 } and FreshnessWindowBounds (60_000 ms window) across six cases covering all three verdicts in both domains.
-/// Act: invoke FreshnessWindowCheck for all six cases inside a paused Tokio runtime.
+/// Act: invoke read for FreshnessWindowCheck across all six cases.
 /// Assert: every call succeeds and each emitted ClockTimestampProduct decodes to FreshnessEvaluated carrying the request's anchor_millis and require_nonzero_unix_anchor, both sampled readings, and the exact expected verdict and delta_millis.
 #[test]
-fn invoke_evaluates_freshness_window_across_wall_and_monotonic_domains() {
+fn read_evaluates_freshness_window_across_wall_and_monotonic_domains() {
     // Arrange
     let runtime = build_paused_runtime();
     let settings = build_os_clock_settings(OsClockSettingsOverrides {
@@ -169,42 +166,42 @@ fn invoke_evaluates_freshness_window_across_wall_and_monotonic_domains() {
     let mono_now = 80_000_u64;
     let cases = [
         (
-            "wall fresh within window (BRANCH-OS-CLOCK-INVOKE-FRESHNESS-WINDOW-CHECK)",
+            "wall fresh within window (BRANCH-OS-CLOCK-READ-FRESHNESS-WINDOW-CHECK)",
             wall_now.saturating_sub(60_000_u64),
             true,
             ClockFreshnessVerdict::FreshWithinWindow,
             60_000_u64,
         ),
         (
-            "wall stale past window (BRANCH-OS-CLOCK-INVOKE-FRESHNESS-WINDOW-CHECK)",
+            "wall stale past window (BRANCH-OS-CLOCK-READ-FRESHNESS-WINDOW-CHECK)",
             wall_now.saturating_sub(60_001_u64),
             true,
             ClockFreshnessVerdict::StalePastWindow,
             60_001_u64,
         ),
         (
-            "wall clock regression (BRANCH-OS-CLOCK-INVOKE-FRESHNESS-WINDOW-CHECK)",
+            "wall clock regression (BRANCH-OS-CLOCK-READ-FRESHNESS-WINDOW-CHECK)",
             wall_now.saturating_add(500_u64),
             true,
             ClockFreshnessVerdict::ClockRegressionDetected,
             500_u64,
         ),
         (
-            "monotonic fresh within window (BRANCH-OS-CLOCK-INVOKE-FRESHNESS-WINDOW-CHECK)",
+            "monotonic fresh within window (BRANCH-OS-CLOCK-READ-FRESHNESS-WINDOW-CHECK)",
             mono_now.saturating_sub(1_000_u64),
             false,
             ClockFreshnessVerdict::FreshWithinWindow,
             1_000_u64,
         ),
         (
-            "monotonic stale past window (BRANCH-OS-CLOCK-INVOKE-FRESHNESS-WINDOW-CHECK)",
+            "monotonic stale past window (BRANCH-OS-CLOCK-READ-FRESHNESS-WINDOW-CHECK)",
             mono_now.saturating_sub(60_001_u64),
             false,
             ClockFreshnessVerdict::StalePastWindow,
             60_001_u64,
         ),
         (
-            "monotonic clock regression (BRANCH-OS-CLOCK-INVOKE-FRESHNESS-WINDOW-CHECK)",
+            "monotonic clock regression (BRANCH-OS-CLOCK-READ-FRESHNESS-WINDOW-CHECK)",
             mono_now.saturating_add(250_u64),
             false,
             ClockFreshnessVerdict::ClockRegressionDetected,
@@ -228,7 +225,7 @@ fn invoke_evaluates_freshness_window_across_wall_and_monotonic_domains() {
         {
             // Act
             let product = adapter
-                .invoke(
+                .read(
                     build_clock_port_params(ClockPortParamsOverrides {
                         plan_params: Some(build_clock_stage_plan_params(
                             ClockStagePlanParamsOverrides {
@@ -250,7 +247,6 @@ fn invoke_evaluates_freshness_window_across_wall_and_monotonic_domains() {
                         )),
                     }),
                 )
-                .await
                 .expect("freshness check succeeds");
             let decoded = product
                 .decode_receipt(ClockTimestampForm::FreshnessEvaluated(bounds))
@@ -273,15 +269,15 @@ fn invoke_evaluates_freshness_window_across_wall_and_monotonic_domains() {
             );
         }
     });
-} // invoke_evaluates_freshness_window_across_wall_and_monotonic_domains
+} // read_evaluates_freshness_window_across_wall_and_monotonic_domains
 
-/// Covers: XA-10, BRANCH-OS-CLOCK-INVOKE-RETRY-BACKOFF-WAIT
+/// Covers: XA-10@v3, BRANCH-OS-CLOCK-WAIT-RETRY-SUCCESS
 /// Contract: a RetryBackoffWait whose computed wait equals call_deadline_millis succeeds without reporting an under-slept completion, with a fractional sub-millisecond offset elapsed before invocation.
 /// Arrange: four-form live OsClockAdapter with call_deadline_millis = 1_050 ms under Tokio's paused virtual clock advanced by 750 microseconds before invocation, and a 1_050 ms RetryBackoffWait request (attempt 2, jitter 50 ms).
-/// Act: invoke RetryBackoffWait at exact deadline equality inside the paused Tokio runtime.
+/// Act: invoke wait_retry at exact deadline equality inside the paused Tokio runtime.
 /// Assert: resolves to RetryWindowCompleted with started_monotonic_millis == 0, completed_monotonic_millis >= 1_050, and waited_millis == 1_050.
 #[test]
-fn invoke_completes_retry_backoff_wait_at_exact_call_deadline_with_submillis_offset() {
+fn wait_retry_completes_retry_backoff_wait_at_exact_call_deadline_with_submillis_offset() {
     // Arrange
     let runtime = build_paused_runtime();
     let settings = build_os_clock_settings(OsClockSettingsOverrides {
@@ -303,7 +299,7 @@ fn invoke_completes_retry_backoff_wait_at_exact_call_deadline_with_submillis_off
         });
         tokio::time::advance(Duration::from_micros(750_u64)).await;
         let product = adapter
-            .invoke(
+            .wait_retry(
                 build_clock_port_params(ClockPortParamsOverrides {
                     plan_params: Some(build_clock_stage_plan_params(
                         ClockStagePlanParamsOverrides {
@@ -345,15 +341,15 @@ fn invoke_completes_retry_backoff_wait_at_exact_call_deadline_with_submillis_off
     assert_eq!(started_monotonic_millis, 0_u64);
     assert_eq!(waited_millis, 1_050_u64);
     assert!(completed_monotonic_millis >= 1_050_u64);
-} // invoke_completes_retry_backoff_wait_at_exact_call_deadline_with_submillis_offset
+} // wait_retry_completes_retry_backoff_wait_at_exact_call_deadline_with_submillis_offset
 
-/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-INVOKE-CALL-DEADLINE-EXCEEDED@v2
-/// Contract: exceeding call_deadline_millis on RetryBackoffWait or operational timeout expiry on any operation fails closed with PreEffectFailure recovering CallDeadlineExceeded { operation, deadline_millis }.
-/// Arrange: live adapter with call_deadline_millis = 500 ms receiving a 1_050 ms RetryBackoffWait request, plus an OperationalDeadlineExpired adapter with call_deadline_millis = 750 ms receiving WallClockSample, MonotonicSample, FreshnessWindowCheck, and a 250 ms RetryBackoffWait.
-/// Act: invoke both adapters inside a paused Tokio runtime.
-/// Assert: all five calls return the expected whole ClockError with PreEffectFailure, refusal_detail() None, and downcast_member_source::<OsClockError>() equal to CallDeadlineExceeded with exact operation and deadline_millis.
+/// Covers: XA-10@v3, BRANCH-OS-CLOCK-WAIT-RETRY-CALL-DEADLINE-EXCEEDED
+/// Contract: exceeding call_deadline_millis on RetryBackoffWait fails closed with PreEffectFailure recovering CallDeadlineExceeded { operation: RetryBackoffWait, deadline_millis }.
+/// Arrange: live adapter with call_deadline_millis = 500 ms receiving a 1_050 ms RetryBackoffWait request inside a paused Tokio runtime.
+/// Act: invoke wait_retry on the adapter.
+/// Assert: returns the expected whole ClockError with PreEffectFailure, refusal_detail() None, and downcast_member_source::<OsClockError>() equal to CallDeadlineExceeded { operation: RetryBackoffWait, deadline_millis: 500 }.
 #[test]
-fn invoke_refuses_call_deadline_exceeded_as_pre_effect_failure() {
+fn wait_retry_refuses_call_deadline_exceeded_as_pre_effect_failure() {
     // Arrange
     let runtime = build_paused_runtime();
     let retry_settings = build_os_clock_settings(OsClockSettingsOverrides {
@@ -364,52 +360,17 @@ fn invoke_refuses_call_deadline_exceeded_as_pre_effect_failure() {
         settings: Some(retry_settings),
         ..Default::default()
     });
-    let wall_settings = build_os_clock_settings(OsClockSettingsOverrides {
-        authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadAndWait),
-        call_deadline_millis: Some(750_u64),
-    });
-    let wall_declaration = build_os_clock_declaration(OsClockDeclarationOverrides {
-        settings: Some(wall_settings),
-        ..Default::default()
-    });
     let retry_bounds = build_retry_backoff_bounds(RetryBackoffBoundsOverrides::default());
     let retry_form = ClockRequestForm::RetryBackoffWait(retry_bounds);
-    let freshness_form = ClockRequestForm::FreshnessWindowCheck(build_freshness_window_bounds(
-        FreshnessWindowBoundsOverrides::default(),
-    ));
-    let expired_cases = [
-        (
-            ClockRequestForm::MonotonicSample,
-            ClockRequestView::MonotonicSample,
-            ClockOperationKind::MonotonicSample,
-        ),
-        (
-            freshness_form,
-            ClockRequestView::FreshnessWindowCheck {
-                anchor_millis: 1_700_000_000_000_u64,
-                require_nonzero_unix_anchor: true,
-            },
-            ClockOperationKind::FreshnessWindowCheck,
-        ),
-        (
-            retry_form,
-            ClockRequestView::RetryBackoffWait {
-                attempt_index: 0_u32,
-                jitter_millis: 0_u64,
-                computed_wait_millis: 250_u64,
-            },
-            ClockOperationKind::RetryBackoffWait,
-        ),
-    ];
 
     // Act
-    let (retry_err, wall_err, expired_errs) = runtime.block_on(async {
+    let retry_err = runtime.block_on(async {
         let live_adapter = build_os_clock_adapter(OsClockAdapterConstructorParamsOverrides {
             settings: Some(retry_settings),
             declaration: Some(retry_declaration),
         });
-        let retry_out = live_adapter
-            .invoke(
+        live_adapter
+            .wait_retry(
                 build_clock_port_params(ClockPortParamsOverrides {
                     plan_params: Some(build_clock_stage_plan_params(
                         ClockStagePlanParamsOverrides {
@@ -433,50 +394,7 @@ fn invoke_refuses_call_deadline_exceeded_as_pre_effect_failure() {
                 }),
             )
             .await
-            .expect_err("wait exceeding call_deadline_millis must fail");
-
-        let expired_adapter = OsClockAdapter::with_test_backend(
-            build_os_clock_adapter_constructor_params(OsClockAdapterConstructorParamsOverrides {
-                settings: Some(wall_settings),
-                declaration: Some(wall_declaration),
-            }),
-            InternalClockBackend::OperationalDeadlineExpired,
-        )
-        .expect("matching settings and declaration construct adapter");
-        let wall_out = expired_adapter
-            .invoke(
-                build_clock_port_params(ClockPortParamsOverrides::default()),
-                build_clock_port_payload(ClockPortPayloadOverrides::default()),
-            )
-            .await
-            .expect_err("operational deadline expiry must fail");
-        let mut expired_outs = Vec::new();
-        for (form, view, operation) in expired_cases {
-            let out = expired_adapter
-                .invoke(
-                    build_clock_port_params(ClockPortParamsOverrides {
-                        plan_params: Some(build_clock_stage_plan_params(
-                            ClockStagePlanParamsOverrides {
-                                required_authority_scope: None,
-                                requested_form: Some(form),
-                            },
-                        )),
-                    }),
-                    build_clock_port_payload(ClockPortPayloadOverrides {
-                        idempotency_key: None,
-                        envelope: Some(ClockInvocationEnvelope::Fresh(
-                            build_clock_request_product(ClockRequestProductOverrides {
-                                form: Some(form),
-                                view: Some(view),
-                            }),
-                        )),
-                    }),
-                )
-                .await
-                .expect_err("operational deadline expiry must fail on every operation");
-            expired_outs.push((operation, out));
-        }
-        (retry_out, wall_out, expired_outs)
+            .expect_err("wait exceeding call_deadline_millis must fail")
     });
 
     // Assert
@@ -486,12 +404,6 @@ fn invoke_refuses_call_deadline_exceeded_as_pre_effect_failure() {
             deadline_millis: 500_u64,
         }),
     });
-    let expected_wall = build_os_clock_error(OsClockErrorConstructorParamsOverrides {
-        detail: Some(OsClockErrorDetail::CallDeadlineExceeded {
-            operation: ClockOperationKind::WallClockSample,
-            deadline_millis: 750_u64,
-        }),
-    });
     assert_eq!(retry_err, expected_retry.into_clock_error());
     assert_eq!(retry_err.disposition(), ClockDisposition::PreEffectFailure);
     assert_eq!(retry_err.refusal_detail(), None);
@@ -499,43 +411,15 @@ fn invoke_refuses_call_deadline_exceeded_as_pre_effect_failure() {
         retry_err.downcast_member_source::<OsClockError>(),
         Some(&expected_retry)
     );
-    assert_eq!(wall_err, expected_wall.into_clock_error());
-    assert_eq!(wall_err.disposition(), ClockDisposition::PreEffectFailure);
-    assert_eq!(wall_err.refusal_detail(), None);
-    assert_eq!(
-        wall_err.downcast_member_source::<OsClockError>(),
-        Some(&expected_wall)
-    );
-    for (operation, actual_err) in expired_errs {
-        let expected = build_os_clock_error(OsClockErrorConstructorParamsOverrides {
-            detail: Some(OsClockErrorDetail::CallDeadlineExceeded {
-                operation,
-                deadline_millis: 750_u64,
-            }),
-        });
-        let case_name = operation.name();
-        assert_eq!(actual_err, expected.into_clock_error(), "{case_name}");
-        assert_eq!(
-            actual_err.disposition(),
-            ClockDisposition::PreEffectFailure,
-            "{case_name}"
-        );
-        assert_eq!(actual_err.refusal_detail(), None, "{case_name}");
-        assert_eq!(
-            actual_err.downcast_member_source::<OsClockError>(),
-            Some(&expected),
-            "{case_name}"
-        );
-    }
-} // invoke_refuses_call_deadline_exceeded_as_pre_effect_failure
+} // wait_retry_refuses_call_deadline_exceeded_as_pre_effect_failure
 
-/// Covers: XA-10, BRANCH-OS-CLOCK-INVOKE-OPERATION-CANCELLED@v2
-/// Contract: dropping a pending RetryBackoffWait ClockCallFuture leaves the adapter serving a later MonotonicSample on an unadvanced paused clock.
-/// Arrange: live adapter with a pending 1_050 ms RetryBackoffWait future polled once and dropped before timer expiry.
-/// Act: poll the live RetryBackoffWait future once (observing Poll::Pending), drop it, and run a subsequent MonotonicSample.
-/// Assert: the initial poll is Pending, and the MonotonicSample after the drop succeeds, decodes under the Monotonic form, and reads monotonic_millis == 0.
+/// Covers: XA-10@v3, BRANCH-OS-CLOCK-WAIT-RETRY-CANCELLED-ON-DROP
+/// Contract: dropping an unpolled or pending RetryBackoffWait ClockCallFuture cancels cleanly with zero pre-poll mutation and leaves the adapter serving a later MonotonicSample on an unadvanced paused clock.
+/// Arrange: live adapter with one unpolled RetryBackoffWait future dropped immediately and a second 1_050 ms RetryBackoffWait future polled once and dropped before timer expiry.
+/// Act: create and drop an unpolled wait_retry future, poll a second wait_retry future once (observing Poll::Pending), drop it, and run a subsequent synchronous MonotonicSample read.
+/// Assert: the polled future yields Pending, and the MonotonicSample read after both drops succeeds, decodes under the Monotonic form, and reads monotonic_millis == 0.
 #[test]
-fn invoke_is_cancel_safe_on_drop() {
+fn wait_retry_is_cancel_safe_on_unpolled_and_pending_drop() {
     // Arrange
     let runtime = build_paused_runtime();
     let settings = build_os_clock_settings(OsClockSettingsOverrides {
@@ -555,7 +439,32 @@ fn invoke_is_cancel_safe_on_drop() {
             settings: Some(settings),
             declaration: Some(declaration),
         });
-        let mut pending_future = live_adapter.invoke(
+        let unpolled_future = live_adapter.wait_retry(
+            build_clock_port_params(ClockPortParamsOverrides {
+                plan_params: Some(build_clock_stage_plan_params(
+                    ClockStagePlanParamsOverrides {
+                        required_authority_scope: None,
+                        requested_form: Some(retry_form),
+                    },
+                )),
+            }),
+            build_clock_port_payload(ClockPortPayloadOverrides {
+                idempotency_key: None,
+                envelope: Some(ClockInvocationEnvelope::Fresh(build_clock_request_product(
+                    ClockRequestProductOverrides {
+                        form: Some(retry_form),
+                        view: Some(ClockRequestView::RetryBackoffWait {
+                            attempt_index: 2_u32,
+                            jitter_millis: 50_u64,
+                            computed_wait_millis: 1_050_u64,
+                        }),
+                    },
+                ))),
+            }),
+        );
+        drop(unpolled_future);
+
+        let mut pending_future = live_adapter.wait_retry(
             build_clock_port_params(ClockPortParamsOverrides {
                 plan_params: Some(build_clock_stage_plan_params(
                     ClockStagePlanParamsOverrides {
@@ -584,7 +493,7 @@ fn invoke_is_cancel_safe_on_drop() {
         drop(pending_future);
 
         let after_drop = live_adapter
-            .invoke(
+            .read(
                 build_clock_port_params(ClockPortParamsOverrides {
                     plan_params: Some(build_clock_stage_plan_params(
                         ClockStagePlanParamsOverrides {
@@ -603,8 +512,7 @@ fn invoke_is_cancel_safe_on_drop() {
                     ))),
                 }),
             )
-            .await
-            .expect("adapter remains healthy after dropping pending retry wait")
+            .expect("adapter remains healthy after dropping unpolled and pending retry waits")
             .decode_receipt(ClockTimestampForm::Monotonic)
             .expect("monotonic receipt decodes");
         (pending, after_drop)
@@ -618,4 +526,4 @@ fn invoke_is_cancel_safe_on_drop() {
             monotonic_millis: 0_u64,
         }
     );
-} // invoke_is_cancel_safe_on_drop
+} // wait_retry_is_cancel_safe_on_unpolled_and_pending_drop

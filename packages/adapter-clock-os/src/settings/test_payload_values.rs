@@ -14,7 +14,7 @@ use super::mock::{
     invalidate_os_clock_settings_payload,
 };
 
-/// Covers: XA-06, XA-10, BRANCH-PAYLOAD-INVALID-AUTHORITY-SCOPE-TYPE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-PAYLOAD-INVALID-AUTHORITY-SCOPE-TYPE
 /// Contract: OsClockSettingsPayload::try_from refuses non-string "authority_scope" JSON values (Null, Bool, Number, Array, Object) with InvalidSettingValueType { setting: AuthorityScope }.
 /// Arrange: table of corrupted JSON objects setting "authority_scope" to Null, Bool, Number, Array, and Object.
 /// Act: invoke OsClockSettingsPayload::try_from on each corrupted object.
@@ -75,7 +75,7 @@ fn payload_try_from_refuses_non_string_authority_scope_values() {
     }
 } // payload_try_from_refuses_non_string_authority_scope_values
 
-/// Covers: XA-06, XA-10, BRANCH-PAYLOAD-AUTHORITY-SCOPE-TOO-LONG
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-PAYLOAD-AUTHORITY-SCOPE-TOO-LONG
 /// Contract: OsClockSettingsPayload::try_from refuses "authority_scope" strings exceeding MAX_AUTHORITY_SCOPE_SPELLING_BYTE_LENGTH (64 UTF-8 bytes) before identifier lookup.
 /// Arrange: 65-byte ASCII string and 66-byte multibyte UTF-8 string ("é".repeat(33), 33 chars / 66 bytes) set on "authority_scope".
 /// Act: invoke OsClockSettingsPayload::try_from on both corrupted documents.
@@ -120,7 +120,7 @@ fn payload_try_from_refuses_overlong_authority_scope_spellings_by_utf8_byte_leng
     }
 } // payload_try_from_refuses_overlong_authority_scope_spellings_by_utf8_byte_length
 
-/// Covers: XA-06, XA-10, BRANCH-PAYLOAD-UNKNOWN-AUTHORITY-SCOPE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-PAYLOAD-UNKNOWN-AUTHORITY-SCOPE
 /// Contract: OsClockSettingsPayload::try_from refuses unrecognized "authority_scope" strings within 64 bytes and preserves ClockDeclarationError::UnknownClockAuthorityScopeName unchanged and recoverable via Error::source.
 /// Arrange: table of unrecognized spellings including empty text, uppercase variant, unknown identifier, and exact 64-byte boundary string.
 /// Act: invoke OsClockSettingsPayload::try_from on each corrupted document and downcast Error::source on the returned refusal.
@@ -188,7 +188,7 @@ fn payload_try_from_refuses_unknown_authority_scope_and_preserves_declaration_er
     }
 } // payload_try_from_refuses_unknown_authority_scope_and_preserves_declaration_error
 
-/// Covers: XA-06, XA-10, BRANCH-PAYLOAD-INVALID-CALL-DEADLINE-TYPE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-PAYLOAD-INVALID-CALL-DEADLINE-TYPE
 /// Contract: OsClockSettingsPayload::try_from refuses non-u64 "call_deadline_millis" values (null, negative, float, string, bool, array, object, overflowing integer) fail-closed with InvalidSettingValueType { setting: CallDeadlineMillis }.
 /// Arrange: table of corrupted JSON objects covering every non-u64 JSON representation for "call_deadline_millis".
 /// Act: invoke OsClockSettingsPayload::try_from on each corrupted document.
@@ -279,7 +279,7 @@ fn payload_try_from_refuses_all_non_u64_call_deadline_millis_values() {
     }
 } // payload_try_from_refuses_all_non_u64_call_deadline_millis_values
 
-/// Covers: XA-06, XA-10, BRANCH-PAYLOAD-VALID
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-PAYLOAD-VALID
 /// Contract: OsClockSettingsPayload::try_from narrows valid JSON documents across all five ClockAuthorityScope variants with omitted or explicit u64 "call_deadline_millis" into typed OsClockSettingsPayload.
 /// Arrange: table pairing valid JSON objects across all five ClockAuthorityScope variants with omitted deadline, explicit deadline 0 (narrowed before bounds check), and explicit deadline 12_500 against independent expected scopes, deadlines, and built payloads.
 /// Act: invoke OsClockSettingsPayload::try_from on each valid JSON document.

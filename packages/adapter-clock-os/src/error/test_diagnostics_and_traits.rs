@@ -18,7 +18,7 @@ use super::mock::{
     build_os_clock_error, build_os_clock_system_time_error_params,
 };
 
-/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ERROR-FROM-SYSTEM-TIME-UNDERFLOW, BRANCH-OS-CLOCK-ERROR-SYSCALL-DIAGNOSTIC-SOME
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-ERROR-FROM-SYSTEM-TIME-UNDERFLOW, BRANCH-OS-CLOCK-ERROR-SYSCALL-DIAGNOSTIC-SOME
 /// Contract: OsClockError::from_system_time_error confines SystemTimeError::duration() milliseconds inside private OsClockSyscallDiagnostic::SystemTimeUnderflow with WallClockBeforeUnixEpoch detail and PreEffectFailure disposition.
 /// Arrange: default and overridden OsClockSystemTimeErrorParams covering sub-millisecond, exact millisecond, and multi-year representable SystemTimeError deltas.
 /// Act: construct OsClockError via OsClockError::from_system_time_error and inspect detail, disposition, syscall_diagnostic, and Error::source.
@@ -90,7 +90,7 @@ fn from_system_time_error_confines_underflow_millis_without_leaking_stdlib_type(
     }
 } // from_system_time_error_confines_underflow_millis_without_leaking_stdlib_type
 
-/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ERROR-EQ
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-ERROR-EQ
 /// Contract: OsClockError PartialEq compares self.detail == other.detail while excluding private syscall_diagnostic.
 /// Arrange: table of OsClockError pairs comparing identical details with differing or absent syscall_diagnostic against differing detail fields and variants.
 /// Act: evaluate left == right across every row.
@@ -133,14 +133,14 @@ fn os_clock_error_partial_eq_compares_detail_and_ignores_private_syscall_diagnos
             operation: ClockOperationKind::FreshnessWindowCheck,
         }),
     });
-    let timer_without_diag = build_os_clock_error(OsClockErrorConstructorParamsOverrides {
-        detail: Some(OsClockErrorDetail::TimerUnavailable {
+    let range_retry = build_os_clock_error(OsClockErrorConstructorParamsOverrides {
+        detail: Some(OsClockErrorDetail::ReadingOutOfRange {
             domain: OsClockDomain::RetryTimer,
             operation: ClockOperationKind::RetryBackoffWait,
         }),
     });
-    let timer_other_domain = build_os_clock_error(OsClockErrorConstructorParamsOverrides {
-        detail: Some(OsClockErrorDetail::TimerUnavailable {
+    let range_other_domain = build_os_clock_error(OsClockErrorConstructorParamsOverrides {
+        detail: Some(OsClockErrorDetail::ReadingOutOfRange {
             domain: OsClockDomain::Monotonic,
             operation: ClockOperationKind::RetryBackoffWait,
         }),
@@ -166,15 +166,15 @@ fn os_clock_error_partial_eq_compares_detail_and_ignores_private_syscall_diagnos
             false,
         ),
         (
-            "BRANCH-OS-CLOCK-ERROR-EQ: differing TimerUnavailable domains compare unequal",
-            timer_without_diag,
-            timer_other_domain,
+            "BRANCH-OS-CLOCK-ERROR-EQ: differing ReadingOutOfRange domains compare unequal",
+            range_retry,
+            range_other_domain,
             false,
         ),
         (
             "BRANCH-OS-CLOCK-ERROR-EQ: differing detail variants compare unequal",
             wall_without_diag,
-            timer_without_diag,
+            range_retry,
             false,
         ),
     ];
@@ -188,7 +188,7 @@ fn os_clock_error_partial_eq_compares_detail_and_ignores_private_syscall_diagnos
     }
 } // os_clock_error_partial_eq_compares_detail_and_ignores_private_syscall_diagnostic
 
-/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ERROR-DEBUG@v2
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-ERROR-DEBUG@v2
 /// Contract: OsClockError::fmt (Debug) formats struct OsClockError with disposition, kind, and detail while omitting private syscall_diagnostic.
 /// Arrange: pair of OsClockError values with identical WallClockBeforeUnixEpoch details where one carries sentinel SystemTimeUnderflow (888_456) diagnostic and the other carries None.
 /// Act: format both values via std::fmt::Debug.
@@ -227,9 +227,9 @@ fn os_clock_error_debug_formats_public_fields_and_omits_private_syscall_diagnost
     assert!(!with_diag_text.contains("888456"));
 } // os_clock_error_debug_formats_public_fields_and_omits_private_syscall_diagnostic
 
-/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ERROR-DISPLAY
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-ERROR-DISPLAY@v2
 /// Contract: OsClockError::fmt (Display) renders secret-free diagnostics with os_clock, disposition.name(), kind.name(), closed identifier spellings, declared timestamp bounds, and ClockDeclarationError::fmt while omitting private syscall_diagnostic.
-/// Arrange: table covering all eight OsClockErrorDetail variants including a diagnostic-bearing SystemTimeUnderflow (888_456) instance paired with exact expected Display strings.
+/// Arrange: table covering all six OsClockErrorDetail variants including a diagnostic-bearing SystemTimeUnderflow (888_456) instance paired with exact expected Display strings.
 /// Act: format each OsClockError via std::fmt::Display (to_string()).
 /// Assert: every formatted string equals its exact independent diagnostic string and omits private syscall_diagnostic and the sentinel underflow number.
 #[test]
@@ -271,7 +271,7 @@ fn os_clock_error_display_renders_canonical_names_bounds_and_omits_syscall_diagn
             format!("os_clock error (value_refusal, clock_declaration): {upstream_declaration}"),
         ),
         (
-            "BRANCH-OS-CLOCK-ERROR-DISPLAY: CallDeadlineExceeded",
+            "BRANCH-OS-CLOCK-ERROR-DISPLAY@v2: CallDeadlineExceeded",
             build_os_clock_error(OsClockErrorConstructorParamsOverrides {
                 detail: Some(OsClockErrorDetail::CallDeadlineExceeded {
                     operation: ClockOperationKind::RetryBackoffWait,
@@ -282,17 +282,7 @@ fn os_clock_error_display_renders_canonical_names_bounds_and_omits_syscall_diagn
                 .to_owned(),
         ),
         (
-            "BRANCH-OS-CLOCK-ERROR-DISPLAY: OperationCancelled",
-            build_os_clock_error(OsClockErrorConstructorParamsOverrides {
-                detail: Some(OsClockErrorDetail::OperationCancelled {
-                    operation: ClockOperationKind::RetryBackoffWait,
-                }),
-            }),
-            "os_clock error (pre_effect_failure, operation_cancelled): operation=retry_backoff_wait cancelled before completion"
-                .to_owned(),
-        ),
-        (
-            "BRANCH-OS-CLOCK-ERROR-DISPLAY: WallClockBeforeUnixEpoch with confined SystemTimeUnderflow",
+            "BRANCH-OS-CLOCK-ERROR-DISPLAY@v2: WallClockBeforeUnixEpoch with confined SystemTimeUnderflow",
             OsClockError::from_system_time_error(build_os_clock_system_time_error_params(
                 &sentinel_underflow,
                 OsClockSystemTimeErrorParamsOverrides::default(),
@@ -302,7 +292,7 @@ fn os_clock_error_display_renders_canonical_names_bounds_and_omits_syscall_diagn
             ),
         ),
         (
-            "BRANCH-OS-CLOCK-ERROR-DISPLAY: ReadingOutOfRange",
+            "BRANCH-OS-CLOCK-ERROR-DISPLAY@v2: ReadingOutOfRange",
             build_os_clock_error(OsClockErrorConstructorParamsOverrides {
                 detail: Some(OsClockErrorDetail::ReadingOutOfRange {
                     domain: OsClockDomain::Monotonic,
@@ -312,17 +302,6 @@ fn os_clock_error_display_renders_canonical_names_bounds_and_omits_syscall_diagn
             format!(
                 "os_clock error (pre_effect_failure, reading_out_of_range): domain=monotonic operation=monotonic_sample exceeded max_representable_millis={OS_CLOCK_MAX_REPRESENTABLE_MILLIS}"
             ),
-        ),
-        (
-            "BRANCH-OS-CLOCK-ERROR-DISPLAY: TimerUnavailable",
-            build_os_clock_error(OsClockErrorConstructorParamsOverrides {
-                detail: Some(OsClockErrorDetail::TimerUnavailable {
-                    domain: OsClockDomain::RetryTimer,
-                    operation: ClockOperationKind::RetryBackoffWait,
-                }),
-            }),
-            "os_clock error (pre_effect_failure, timer_unavailable): domain=retry_timer operation=retry_backoff_wait timer subsystem unavailable"
-                .to_owned(),
         ),
     ];
 
@@ -340,11 +319,11 @@ fn os_clock_error_display_renders_canonical_names_bounds_and_omits_syscall_diagn
     }
 } // os_clock_error_display_renders_canonical_names_bounds_and_omits_syscall_diagnostic
 
-/// Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ERROR-SOURCE-CLOCK-DECLARATION, BRANCH-OS-CLOCK-ERROR-SOURCE-NONE
-/// Contract: std::error::Error::source exposes Some(&source) solely for OsClockErrorDetail::ClockDeclaration and returns None for all seven local operational and confined OS failure variants.
-/// Arrange: table covering ClockDeclaration plus all seven local OsClockErrorDetail variants (including a confined SystemTimeUnderflow instance).
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-ERROR-SOURCE-CLOCK-DECLARATION, BRANCH-OS-CLOCK-ERROR-SOURCE-NONE@v2
+/// Contract: std::error::Error::source exposes Some(&source) solely for OsClockErrorDetail::ClockDeclaration and returns None for all five local operational and confined OS failure variants.
+/// Arrange: table covering ClockDeclaration plus all five local OsClockErrorDetail variants (including a confined SystemTimeUnderflow instance).
 /// Act: inspect std::error::Error::source on each OsClockError and downcast any present source to ClockDeclarationError.
-/// Assert: ClockDeclaration recovers Some(ClockDeclarationError::ZeroRetryDelay), and all seven local variants return None.
+/// Assert: ClockDeclaration recovers Some(ClockDeclarationError::ZeroRetryDelay), and all five local variants return None.
 #[test]
 fn os_clock_error_source_exposes_only_clock_declaration_and_returns_none_for_local_variants() {
     // Arrange
@@ -381,7 +360,7 @@ fn os_clock_error_source_exposes_only_clock_declaration_and_returns_none_for_loc
             None,
         ),
         (
-            "BRANCH-OS-CLOCK-ERROR-SOURCE-NONE: CallDeadlineExceeded returns None",
+            "BRANCH-OS-CLOCK-ERROR-SOURCE-NONE@v2: CallDeadlineExceeded returns None",
             build_os_clock_error(OsClockErrorConstructorParamsOverrides {
                 detail: Some(OsClockErrorDetail::CallDeadlineExceeded {
                     operation: ClockOperationKind::RetryBackoffWait,
@@ -391,16 +370,7 @@ fn os_clock_error_source_exposes_only_clock_declaration_and_returns_none_for_loc
             None,
         ),
         (
-            "BRANCH-OS-CLOCK-ERROR-SOURCE-NONE: OperationCancelled returns None",
-            build_os_clock_error(OsClockErrorConstructorParamsOverrides {
-                detail: Some(OsClockErrorDetail::OperationCancelled {
-                    operation: ClockOperationKind::RetryBackoffWait,
-                }),
-            }),
-            None,
-        ),
-        (
-            "BRANCH-OS-CLOCK-ERROR-SOURCE-NONE: WallClockBeforeUnixEpoch returns None even with SystemTimeError",
+            "BRANCH-OS-CLOCK-ERROR-SOURCE-NONE@v2: WallClockBeforeUnixEpoch returns None even with SystemTimeError",
             OsClockError::from_system_time_error(build_os_clock_system_time_error_params(
                 &underflow,
                 OsClockSystemTimeErrorParamsOverrides::default(),
@@ -408,21 +378,11 @@ fn os_clock_error_source_exposes_only_clock_declaration_and_returns_none_for_loc
             None,
         ),
         (
-            "BRANCH-OS-CLOCK-ERROR-SOURCE-NONE: ReadingOutOfRange returns None",
+            "BRANCH-OS-CLOCK-ERROR-SOURCE-NONE@v2: ReadingOutOfRange returns None",
             build_os_clock_error(OsClockErrorConstructorParamsOverrides {
                 detail: Some(OsClockErrorDetail::ReadingOutOfRange {
                     domain: OsClockDomain::Wall,
                     operation: ClockOperationKind::WallClockSample,
-                }),
-            }),
-            None,
-        ),
-        (
-            "BRANCH-OS-CLOCK-ERROR-SOURCE-NONE: TimerUnavailable returns None",
-            build_os_clock_error(OsClockErrorConstructorParamsOverrides {
-                detail: Some(OsClockErrorDetail::TimerUnavailable {
-                    domain: OsClockDomain::RetryTimer,
-                    operation: ClockOperationKind::RetryBackoffWait,
                 }),
             }),
             None,

@@ -17,7 +17,7 @@ use super::mock::{
     build_narrow_os_clock_authority_scope_params, build_os_clock_declaration,
 };
 
-/// Covers: XA-06, XA-10, BRANCH-NARROW-AUTHORITY-WIDENING-REFUSED
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-NARROW-AUTHORITY-WIDENING-REFUSED
 /// Contract: OsClockDeclaration::narrow_authority_scope refuses scope widening or incomparable cross-domain scope changes fail-closed before inspecting accepted_request_forms.
 /// Arrange: table of parent declarations and widening/cross-domain narrowing targets paired with None, Some(empty), and Some(unaccepted) request-form overrides.
 /// Act: invoke narrow_authority_scope on each row.
@@ -88,7 +88,7 @@ fn narrow_authority_scope_refuses_widening_and_cross_domain_jumps_before_form_in
     }
 } // narrow_authority_scope_refuses_widening_and_cross_domain_jumps_before_form_inspection
 
-/// Covers: XA-06, XA-10, BRANCH-NARROW-FORM-NOT-IN-PARENT
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-NARROW-FORM-NOT-IN-PARENT
 /// Contract: OsClockDeclaration::narrow_authority_scope scans requested_forms in ascending canonical BTreeSet order and rejects the least offending_form absent from the parent declaration.
 /// Arrange: table covering single absent form, multiple absent forms verifying canonical least selection, and distinct parameterized FreshnessWindowBounds absent from parent.
 /// Act: invoke narrow_authority_scope on each row.
@@ -173,7 +173,7 @@ fn narrow_authority_scope_refuses_least_canonical_form_absent_from_parent() {
     }
 } // narrow_authority_scope_refuses_least_canonical_form_absent_from_parent
 
-/// Covers: XA-06, XA-10, BRANCH-NARROW-CLOCK-DECLARATION-INVALID
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-NARROW-CLOCK-DECLARATION-INVALID
 /// Contract: OsClockDeclaration::narrow_authority_scope fails closed without dropping unpermitted forms, propagating ClockDeclaration::try_new's ClockDeclarationError unchanged on empty requested forms or forms exceeding target_authority_scope.
 /// Arrange: table covering Some(empty), retained parent forms exceeding target_authority_scope (None), and explicit parent-accepted subset exceeding target_authority_scope.
 /// Act: invoke narrow_authority_scope on each row.
@@ -257,7 +257,7 @@ fn narrow_authority_scope_propagates_clock_declaration_invalid_refusals_fail_clo
     }
 } // narrow_authority_scope_propagates_clock_declaration_invalid_refusals_fail_closed
 
-/// Covers: XA-06, XA-10, BRANCH-NARROW-RETAINING-FORMS
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-NARROW-RETAINING-FORMS
 /// Contract: OsClockDeclaration::narrow_authority_scope with accepted_request_forms = None narrows granted_authority_scope while retaining identical accepted_request_forms and minimum_required_authority_scope when all retained forms remain permitted.
 /// Arrange: table of parent declarations and permitted narrower or equal target scopes with accepted_request_forms = None.
 /// Act: invoke narrow_authority_scope on each row.
@@ -349,7 +349,7 @@ fn narrow_authority_scope_retains_forms_and_minimum_scope_when_none_supplied() {
     }
 } // narrow_authority_scope_retains_forms_and_minimum_scope_when_none_supplied
 
-/// Covers: XA-06, XA-10, BRANCH-NARROW-SUBSET-FORMS
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-NARROW-SUBSET-FORMS
 /// Contract: OsClockDeclaration::narrow_authority_scope with Some(requested_forms) forming a non-empty parent subset permitted by target_authority_scope narrows both forms and recomputed minimum_required_authority_scope.
 /// Arrange: table narrowing a full WallAndMonotonicReadAndWait declaration to strict subsets across wall-only, monotonic-only, read-only, and retry-wait scopes, plus default builder narrowing.
 /// Act: invoke narrow_authority_scope on each row.
@@ -458,7 +458,7 @@ fn narrow_authority_scope_narrows_subset_forms_and_recomputes_minimum_scope() {
     );
 } // narrow_authority_scope_narrows_subset_forms_and_recomputes_minimum_scope
 
-/// Covers: XA-06, XA-10, BRANCH-OS-DECL-ERROR-DISPLAY, BRANCH-OS-DECL-ERROR-SOURCE-CLOCK-DECLARATION, BRANCH-OS-DECL-ERROR-SOURCE-NONE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OS-DECL-ERROR-DISPLAY, BRANCH-OS-DECL-ERROR-SOURCE-CLOCK-DECLARATION, BRANCH-OS-DECL-ERROR-SOURCE-NONE
 /// Contract: OsClockDeclarationError is Send + Sync + 'static, formats every variant via Display using closed scope/operation names and delegated ClockDeclarationError text, exposes ClockDeclarationError via Error::source, and returns None on local refusal variants.
 /// Arrange: table covering all three OsClockDeclarationError variants alongside a compile-time Send + Sync + 'static assertion helper.
 /// Act: format each variant via Display and inspect Error::source() with downcast_ref::<ClockDeclarationError>().

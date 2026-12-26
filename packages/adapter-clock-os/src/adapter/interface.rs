@@ -4,11 +4,9 @@
 use std::time::Duration;
 
 use crate::declaration::{OsClockDeclaration, OsClockDeclarationError};
-#[cfg(test)]
-use crate::error::OsClockDomain;
 use crate::settings::OsClockSettings;
 
-/// Direct `tracing` span name attached to every `<OsClockAdapter as IClockPort>::invoke` future (`"adapter_clock_os.invoke"`).
+/// Structured `tracing` span name entered synchronously on `<OsClockAdapter as IClockPort>::read` (`span.in_scope`) and attached to `<OsClockAdapter as IClockPort>::wait_retry` futures (`.instrument(span)`) (`"adapter_clock_os.invoke"`).
 pub const OS_CLOCK_ADAPTER_SPAN_NAME: &str = "adapter_clock_os.invoke";
 
 /// Constructor parameters consumed by [`OsClockAdapter::try_new`], pairing admitted [`OsClockSettings`] with static [`OsClockDeclaration`].
@@ -47,13 +45,8 @@ pub(super) enum InternalClockBackend {
     MonotonicDuration(Duration),
     /// Simulates monotonic clock regression (`checked_duration_since` returning `None`).
     MonotonicRegression,
-    /// Simulates a clock or timer subsystem unavailability fault for the specified [`OsClockDomain`].
-    TimerSubsystemFault {
-        /// Clock domain that observed the timer subsystem fault.
-        domain: OsClockDomain,
-    },
-    /// Simulates an elapsed call duration past the operational call deadline.
-    OperationalDeadlineExpired,
+    /// Simulates out-of-range wall-clock and monotonic readings across all domains (`Duration::MAX`) for mandatory outer-edge `PreEffectFailure` contract probes.
+    AllReadingsOutOfRange,
     /// Simulates `tokio::time::Instant::checked_add` overflow during `RetryBackoffWait` deadline calculation.
     RetryInstantAddOverflow,
     /// Simulates post-wait monotonic regression so `ClockTimestampProduct::encode` returns `ClockDeclarationError::MonotonicCompletionRegression`.
@@ -63,16 +56,16 @@ pub(super) enum InternalClockBackend {
     },
 }
 
-/// Process-boundary operating-system [`clock_port::port::IClockPort`] adapter over non-blocking wall-clock, monotonic, `XA-06` freshness-window, and cancel-safe `XA-10` retry-backoff timers.
+/// Process-boundary operating-system split [`clock_port::port::IClockPort`] adapter providing direct synchronous no-deadline wall-clock, monotonic, and `XA-06` freshness reads alongside a separate deadlined cancel-safe `XA-10` retry-backoff wait.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ADAPTER-TRY-NEW-AUTHORITY-WIDENING-REFUSED, BRANCH-OS-CLOCK-ADAPTER-TRY-NEW-VALID, BRANCH-OS-CLOCK-ADAPTER-INSPECT-SETTINGS, BRANCH-OS-CLOCK-ADAPTER-INSPECT-DECLARATION, BRANCH-OS-CLOCK-ADAPTER-INSPECT-CLOCK-DECLARATION, BRANCH-OS-CLOCK-ADAPTER-DEBUG, BRANCH-OS-CLOCK-INVOKE-WALL-CLOCK-SAMPLE, BRANCH-OS-CLOCK-INVOKE-MONOTONIC-SAMPLE, BRANCH-OS-CLOCK-INVOKE-FRESHNESS-WINDOW-CHECK, BRANCH-OS-CLOCK-INVOKE-RESUME-BY-KEY-REFUSED, BRANCH-OS-CLOCK-INVOKE-RECEIPT-FORM-REFUSED
-/// // Contract: OsClockAdapter::try_new refuses scope widening, constructs an adapter exposing settings/declaration/Debug, executes WallClockSample/MonotonicSample/FreshnessWindowCheck via &dyn IClockPort, and refuses ResumeByKey and unaccepted forms fail-closed on RequestInput.
-/// // Arrange: admitted WallAndMonotonicReadOnly settings, narrower WallClockReadOnly settings, a matching three-form declaration, and WallClockSample, MonotonicSample, FreshnessWindowCheck, ResumeByKey, and undeclared RetryBackoffWait invocations.
-/// // Act: attempt mismatched try_new, construct valid OsClockAdapter, inspect accessors and Debug, and invoke &dyn IClockPort across all five envelopes inside a single-threaded Tokio runtime.
-/// // Assert: mismatched try_new returns AuthorityScopeWideningRefused; accessors return the admitted settings, declaration, and clock declaration; Debug contains "OsClockAdapter", "settings", "declaration", and ".."; WallClockSample decodes with unix_millis >= 1, MonotonicSample decodes as Monotonic, and FreshnessWindowCheck decodes as FreshnessEvaluated with anchor_millis 1; ResumeByKey and undeclared form equal ValueRefusal ReceiptFormRefusal on RequestInput with member_source() None.
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-ADAPTER-TRY-NEW-AUTHORITY-WIDENING-REFUSED, BRANCH-OS-CLOCK-ADAPTER-TRY-NEW-VALID, BRANCH-OS-CLOCK-ADAPTER-INSPECT-SETTINGS, BRANCH-OS-CLOCK-ADAPTER-INSPECT-DECLARATION, BRANCH-OS-CLOCK-ADAPTER-INSPECT-CLOCK-DECLARATION, BRANCH-OS-CLOCK-ADAPTER-DEBUG, BRANCH-OS-CLOCK-READ-WALL-CLOCK-SAMPLE, BRANCH-OS-CLOCK-READ-MONOTONIC-SAMPLE, BRANCH-OS-CLOCK-READ-FRESHNESS-WINDOW-CHECK, BRANCH-OS-CLOCK-READ-RESUME-BY-KEY-REFUSED, BRANCH-OS-CLOCK-READ-WAIT-FORM-REFUSED
+/// // Contract: OsClockAdapter::try_new refuses scope widening, constructs an adapter exposing settings/declaration/Debug, executes WallClockSample/MonotonicSample/FreshnessWindowCheck synchronously via &dyn IClockPort::read, and refuses ResumeByKey and RetryBackoffWait fail-closed on RequestInput.
+/// // Arrange: admitted WallAndMonotonicReadOnly settings, narrower WallClockReadOnly settings, a matching three-form declaration, and WallClockSample, MonotonicSample, FreshnessWindowCheck, ResumeByKey, and RetryBackoffWait invocations.
+/// // Act: attempt mismatched try_new, construct valid OsClockAdapter, inspect accessors and Debug, and invoke &dyn IClockPort::read synchronously across all five envelopes.
+/// // Assert: mismatched try_new returns AuthorityScopeWideningRefused; accessors return the admitted settings, declaration, and clock declaration; Debug contains "OsClockAdapter", "settings", "declaration", and ".."; WallClockSample decodes with unix_millis >= 1, MonotonicSample decodes as Monotonic, and FreshnessWindowCheck decodes as FreshnessEvaluated with anchor_millis 1; ResumeByKey and RetryBackoffWait equal ValueRefusal ReceiptFormRefusal on RequestInput with member_source() None.
 /// use std::collections::BTreeSet;
 /// use adapter_clock_os::adapter::{OsClockAdapter, OsClockAdapterConstructorParams};
 /// use adapter_clock_os::declaration::{
@@ -158,45 +151,41 @@ pub(super) enum InternalClockBackend {
 /// })?;
 /// let debug_text = format!("{adapter:?}");
 /// let port: &dyn IClockPort = &adapter;
-/// let (wall_out, mono_out, fresh_out, resume_err, unaccepted_err) = runtime.block_on(async {
+/// let (wall_out, mono_out, fresh_out, resume_err, wait_on_read_err) = runtime.block_on(async {
 ///     let wall_req = ClockRequestProduct::encode(EncodeClockRequestParams {
 ///         form: ClockRequestForm::WallClockSample,
 ///         view: ClockRequestView::WallClockSample,
 ///     })
 ///     .expect("valid wall request");
-///     let wall = port
-///         .invoke(
-///             ClockPortParams {
-///                 plan_params: ClockStagePlanParams {
-///                     required_authority_scope: ClockAuthorityScope::WallClockReadOnly,
-///                     requested_form: ClockRequestForm::WallClockSample,
-///                 },
+///     let wall = port.read(
+///         ClockPortParams {
+///             plan_params: ClockStagePlanParams {
+///                 required_authority_scope: ClockAuthorityScope::WallClockReadOnly,
+///                 requested_form: ClockRequestForm::WallClockSample,
 ///             },
-///             ClockPortPayload {
-///                 idempotency_key: key,
-///                 envelope: ClockInvocationEnvelope::Fresh(wall_req),
-///             },
-///         )
-///         .await;
+///         },
+///         ClockPortPayload {
+///             idempotency_key: key,
+///             envelope: ClockInvocationEnvelope::Fresh(wall_req),
+///         },
+///     );
 ///     let mono_req = ClockRequestProduct::encode(EncodeClockRequestParams {
 ///         form: ClockRequestForm::MonotonicSample,
 ///         view: ClockRequestView::MonotonicSample,
 ///     })
 ///     .expect("valid monotonic request");
-///     let mono = port
-///         .invoke(
-///             ClockPortParams {
-///                 plan_params: ClockStagePlanParams {
-///                     required_authority_scope: ClockAuthorityScope::MonotonicReadOnly,
-///                     requested_form: ClockRequestForm::MonotonicSample,
-///                 },
+///     let mono = port.read(
+///         ClockPortParams {
+///             plan_params: ClockStagePlanParams {
+///                 required_authority_scope: ClockAuthorityScope::MonotonicReadOnly,
+///                 requested_form: ClockRequestForm::MonotonicSample,
 ///             },
-///             ClockPortPayload {
-///                 idempotency_key: key,
-///                 envelope: ClockInvocationEnvelope::Fresh(mono_req),
-///             },
-///         )
-///         .await;
+///         },
+///         ClockPortPayload {
+///             idempotency_key: key,
+///             envelope: ClockInvocationEnvelope::Fresh(mono_req),
+///         },
+///     );
 ///     let fresh_req = ClockRequestProduct::encode(EncodeClockRequestParams {
 ///         form: freshness_form,
 ///         view: ClockRequestView::FreshnessWindowCheck {
@@ -205,34 +194,30 @@ pub(super) enum InternalClockBackend {
 ///         },
 ///     })
 ///     .expect("valid freshness request");
-///     let fresh = port
-///         .invoke(
-///             ClockPortParams {
-///                 plan_params: ClockStagePlanParams {
-///                     required_authority_scope: ClockAuthorityScope::WallAndMonotonicReadOnly,
-///                     requested_form: freshness_form,
-///                 },
+///     let fresh = port.read(
+///         ClockPortParams {
+///             plan_params: ClockStagePlanParams {
+///                 required_authority_scope: ClockAuthorityScope::WallAndMonotonicReadOnly,
+///                 requested_form: freshness_form,
 ///             },
-///             ClockPortPayload {
-///                 idempotency_key: key,
-///                 envelope: ClockInvocationEnvelope::Fresh(fresh_req),
+///         },
+///         ClockPortPayload {
+///             idempotency_key: key,
+///             envelope: ClockInvocationEnvelope::Fresh(fresh_req),
+///         },
+///     );
+///     let resume = port.read(
+///         ClockPortParams {
+///             plan_params: ClockStagePlanParams {
+///                 required_authority_scope: ClockAuthorityScope::WallClockReadOnly,
+///                 requested_form: ClockRequestForm::WallClockSample,
 ///             },
-///         )
-///         .await;
-///     let resume = port
-///         .invoke(
-///             ClockPortParams {
-///                 plan_params: ClockStagePlanParams {
-///                     required_authority_scope: ClockAuthorityScope::WallClockReadOnly,
-///                     requested_form: ClockRequestForm::WallClockSample,
-///                 },
-///             },
-///             ClockPortPayload {
-///                 idempotency_key: key,
-///                 envelope: ClockInvocationEnvelope::ResumeByKey,
-///             },
-///         )
-///         .await;
+///         },
+///         ClockPortPayload {
+///             idempotency_key: key,
+///             envelope: ClockInvocationEnvelope::ResumeByKey,
+///         },
+///     );
 ///     let retry_bounds = RetryBackoffBounds::try_new(RetryBackoffBoundsParams {
 ///         base_delay_millis: 100_u64,
 ///         max_ceiling_millis: 1_000_u64,
@@ -249,21 +234,19 @@ pub(super) enum InternalClockBackend {
 ///         },
 ///     })
 ///     .expect("valid retry request");
-///     let unaccepted = port
-///         .invoke(
-///             ClockPortParams {
-///                 plan_params: ClockStagePlanParams {
-///                     required_authority_scope: ClockAuthorityScope::MonotonicReadAndWait,
-///                     requested_form: retry_form,
-///                 },
+///     let wait_on_read = port.read(
+///         ClockPortParams {
+///             plan_params: ClockStagePlanParams {
+///                 required_authority_scope: ClockAuthorityScope::MonotonicReadAndWait,
+///                 requested_form: retry_form,
 ///             },
-///             ClockPortPayload {
-///                 idempotency_key: key,
-///                 envelope: ClockInvocationEnvelope::Fresh(retry_req),
-///             },
-///         )
-///         .await;
-///     (wall, mono, fresh, resume, unaccepted)
+///         },
+///         ClockPortPayload {
+///             idempotency_key: key,
+///             envelope: ClockInvocationEnvelope::Fresh(retry_req),
+///         },
+///     );
+///     (wall, mono, fresh, resume, wait_on_read)
 /// });
 ///
 /// // Assert
@@ -309,22 +292,22 @@ pub(super) enum InternalClockBackend {
 ///     })
 /// );
 /// assert!(resume_error.member_source().is_none());
-/// let unaccepted_error = unaccepted_err.unwrap_err();
-/// assert_eq!(unaccepted_error, expected_receipt_refusal);
-/// assert_eq!(unaccepted_error.disposition(), ClockDisposition::ValueRefusal);
+/// let wait_on_read_error = wait_on_read_err.unwrap_err();
+/// assert_eq!(wait_on_read_error, expected_receipt_refusal);
+/// assert_eq!(wait_on_read_error.disposition(), ClockDisposition::ValueRefusal);
 /// assert_eq!(
-///     unaccepted_error.refusal_detail(),
+///     wait_on_read_error.refusal_detail(),
 ///     Some(&ClockRefusalDetail::ReceiptFormRefusal {
 ///         expected_slot: ClockProductSlot::RequestInput,
 ///     })
 /// );
-/// assert!(unaccepted_error.member_source().is_none());
+/// assert!(wait_on_read_error.member_source().is_none());
 /// Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 ///
 /// ```
-/// // Covers: XA-10, BRANCH-OS-CLOCK-INVOKE-RETRY-BACKOFF-WAIT, BRANCH-OS-CLOCK-INVOKE-CALL-DEADLINE-EXCEEDED@v2
-/// // Contract: OsClockAdapter completes RetryBackoffWait within call_deadline_millis and refuses computed_wait_millis > call_deadline_millis fail-closed with CallDeadlineExceeded.
+/// // Covers: XA-10@v3, BRANCH-OS-CLOCK-WAIT-RETRY-SUCCESS, BRANCH-OS-CLOCK-WAIT-RETRY-CALL-DEADLINE-EXCEEDED
+/// // Contract: OsClockAdapter::wait_retry completes RetryBackoffWait within call_deadline_millis and refuses computed_wait_millis > call_deadline_millis fail-closed with CallDeadlineExceeded.
 /// // Arrange: MonotonicReadAndWait adapter with call_deadline_millis = 500 ms and RetryBackoffBounds (base 200 ms, ceiling 1_000 ms, 4 attempts) under Tokio's paused virtual clock.
 /// // Act: invoke RetryBackoffWait for 200 ms (within deadline) and 800 ms (exceeding 500 ms deadline).
 /// // Assert: 200 ms completes with waited_millis == 200 and completed_monotonic_millis >= started_monotonic_millis + 200; 800 ms equals expected PreEffectFailure ClockError with refusal_detail() None and downcasts to expected OsClockError with CallDeadlineExceeded { operation: RetryBackoffWait, deadline_millis: 500 }.
@@ -421,7 +404,7 @@ pub(super) enum InternalClockBackend {
 ///     })
 ///     .expect("valid over-deadline retry request");
 ///     let ok_outcome = adapter
-///         .invoke(
+///         .wait_retry(
 ///             ClockPortParams { plan_params },
 ///             ClockPortPayload {
 ///                 idempotency_key: key,
@@ -430,7 +413,7 @@ pub(super) enum InternalClockBackend {
 ///         )
 ///         .await;
 ///     let deadline_outcome = adapter
-///         .invoke(
+///         .wait_retry(
 ///             ClockPortParams { plan_params },
 ///             ClockPortPayload {
 ///                 idempotency_key: key,

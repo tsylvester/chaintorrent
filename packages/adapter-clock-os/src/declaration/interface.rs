@@ -25,7 +25,7 @@ pub const OS_CLOCK_PERFORMS_IRREVERSIBLE_EFFECT: bool = false;
 /// Static leaf-member invariant (`false`): `adapter-clock-os` invokes zero inner family ports.
 pub const OS_CLOCK_HAS_INNER_FAMILY_SELECTIONS: bool = false;
 
-/// Static process-boundary failure invariant (`true`): OS clock reads and timers can fail post-admission on OS clock/timer errors, operational call-deadline expiry, or receipt-decode value refusals.
+/// Static process-boundary failure invariant (`true`): direct OS clock reads and deadlined retry waits can fail post-admission on pre-epoch or out-of-range OS clock readings, retry-wait call-deadline expiry (`wait_retry` only), or receipt-decode value refusals.
 pub const OS_CLOCK_CAN_RAISE_POST_ADMISSION_FAILURE: bool = true;
 
 const _: () = assert!(OS_CLOCK_MIN_WALL_CLOCK_UNIX_MILLIS == MIN_WALL_CLOCK_UNIX_MILLIS);
@@ -65,7 +65,7 @@ pub struct NarrowOsClockAuthorityScopeParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-DECLARE-ADMITTED-SETTINGS-SCOPE, BRANCH-NARROW-RETAINING-FORMS, BRANCH-NARROW-SUBSET-FORMS, BRANCH-OS-DECL-INSPECT-CLOCK-DECLARATION, BRANCH-OS-DECL-INTO-CLOCK-DECLARATION, BRANCH-OS-DECL-INSPECT-IDENTIFIER, BRANCH-OS-DECL-INSPECT-AUTHORITY-SCOPE, BRANCH-OS-DECL-INSPECT-ACCEPTED-FORMS, BRANCH-OS-DECL-ACCEPTS-FORM-TRUE, BRANCH-OS-DECL-ACCEPTS-FORM-FALSE, BRANCH-OS-DECL-INSPECT-MINIMUM-SCOPE, BRANCH-OS-DECL-NO-IRREVERSIBLE-EFFECT, BRANCH-OS-DECL-NO-INNER-SELECTIONS, BRANCH-OS-DECL-POST-ADMISSION-FAILURE
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-DECLARE-ADMITTED-SETTINGS-SCOPE, BRANCH-NARROW-RETAINING-FORMS, BRANCH-NARROW-SUBSET-FORMS, BRANCH-OS-DECL-INSPECT-CLOCK-DECLARATION, BRANCH-OS-DECL-INTO-CLOCK-DECLARATION, BRANCH-OS-DECL-INSPECT-IDENTIFIER, BRANCH-OS-DECL-INSPECT-AUTHORITY-SCOPE, BRANCH-OS-DECL-INSPECT-ACCEPTED-FORMS, BRANCH-OS-DECL-ACCEPTS-FORM-TRUE, BRANCH-OS-DECL-ACCEPTS-FORM-FALSE, BRANCH-OS-DECL-INSPECT-MINIMUM-SCOPE, BRANCH-OS-DECL-NO-IRREVERSIBLE-EFFECT, BRANCH-OS-DECL-NO-INNER-SELECTIONS, BRANCH-OS-DECL-POST-ADMISSION-FAILURE
 /// // Contract: OsClockDeclaration is constructed via declare_os_clock, supports monotonic narrow_authority_scope retaining or subsetting forms, and exposes read-only accessors and inner ClockDeclaration extraction.
 /// // Arrange: admitted WallAndMonotonicReadAndWait settings, wall/monotonic/freshness/retry request forms, and narrowing targets.
 /// // Act: declare an OsClockDeclaration, narrow it with a subset of forms and by retaining forms, and inspect every accessor.
@@ -163,7 +163,7 @@ pub struct OsClockDeclaration {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-OS-DECL-ERROR-DISPLAY, BRANCH-OS-DECL-ERROR-SOURCE-CLOCK-DECLARATION, BRANCH-OS-DECL-ERROR-SOURCE-NONE
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-OS-DECL-ERROR-DISPLAY, BRANCH-OS-DECL-ERROR-SOURCE-CLOCK-DECLARATION, BRANCH-OS-DECL-ERROR-SOURCE-NONE
 /// // Contract: OsClockDeclarationError formats secret-free diagnostics, exposes ClockDeclarationError via Error::source, and returns None on local refusal variants.
 /// // Arrange: AuthorityScopeWideningRefused local refusal and ClockDeclaration(EmptyAcceptedRequestForms) refusal.
 /// // Act: format both refusals via Display and inspect std::error::Error::source.

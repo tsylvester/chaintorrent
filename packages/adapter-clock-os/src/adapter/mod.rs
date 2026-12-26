@@ -19,7 +19,7 @@
 //!       - Decodes `request_product` exclusively via `ClockRequestProduct::decode_receipt(accepted_forms.accepted_request_form)`, mapping any `ClockDeclarationError` unchanged into `OsClockError::from(source).into_clock_error()` (`ClockDisposition::ValueRefusal`, opaque `OsClockError` recoverable by reference via `ClockError::downcast_member_source::<OsClockError>()`).
 //!       - Samples OS wall-clock readings via `std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)` (validating `OS_CLOCK_MIN_WALL_CLOCK_UNIX_MILLIS..=OS_CLOCK_MAX_REPRESENTABLE_MILLIS` with `u64::try_from`, confining pre-epoch `SystemTimeError` via `OsClockError::from_system_time_error`) and OS monotonic ticks via `tokio::time::Instant::now().checked_duration_since(self.monotonic_origin)` (validating `0..=OS_CLOCK_MAX_REPRESENTABLE_MILLIS` with `u64::try_from`, mapping monotonic `None` or overflow to `OsClockErrorDetail::ReadingOutOfRange`).
 //!       - Evaluates `XA-06` `FreshnessWindowCheck(bounds)` by sampling both wall-clock and monotonic readings, selecting `evaluated_unix_millis` when `require_nonzero_unix_anchor` is `true` and `evaluated_monotonic_millis` when `false`, delegating classification to `FreshnessWindowBounds::evaluate_freshness` (`FreshWithinWindow`, `StalePastWindow`, `ClockRegressionDetected`), and encoding `ClockTimestampView::FreshnessEvaluated` under `ClockEncodingVersion::V1`.
-//!       - Encodes every output exclusively via `ClockTimestampProduct::encode` under `accepted_forms.emitted_timestamp_form` and `ClockEncodingVersion::V1`, confining OS read faults inside `OsClockError` (`WallClockBeforeUnixEpoch`, `ReadingOutOfRange`, classified `ClockDisposition::PreEffectFailure`; post-sample `ClockDeclaration` refusals classified `ClockDisposition::ValueRefusal`) and never emitting `CallDeadlineExceeded`, `SettledPostEffectFailure`, or `AmbiguousInFlightFailure`.
+//!       - Encodes every output exclusively via `ClockTimestampProduct::encode` under `accepted_forms.emitted_timestamp_form` and `ClockEncodingVersion::V1`, confining OS read faults inside `OsClockError` (`WallClockBeforeUnixEpoch`, `ReadingOutOfRange`, classified `ClockDisposition::PreEffectFailure`) and never emitting `CallDeadlineExceeded`, `SettledPostEffectFailure`, or `AmbiguousInFlightFailure`.
 //!     - Implements `<OsClockAdapter as IClockPort>::wait_retry<'a>(&'a self, params: ClockPortParams, payload: ClockPortPayload) -> ClockCallFuture<'a>` returning a cancel-safe `ClockCallFuture<'a>` instrumented via `tracing::Instrument::instrument(span)` with zero pre-poll timer or state mutation:
 //!       - Defers all receipt checks, decoding, deadline checks, monotonic sampling, and sleep registration inside `Box::pin(async move { ... }.instrument(span))` so dropping an unpolled or pending `ClockCallFuture` deregisters the Tokio timer cleanly with zero pre-poll mutation, zero leaked tasks, zero side effects, and zero store custody.
 //!       - Refuses `ClockInvocationEnvelope::ResumeByKey` and any read form (`params.plan_params.requested_form.is_read()`, i.e., `WallClockSample`, `MonotonicSample`, or `FreshnessWindowCheck`) fail-closed on receipt ahead of `accept_clock_forms`, `ClockRequestProduct::decode_receipt`, and any timer call, returning `Err(ClockError)` pairing `ClockDisposition::ValueRefusal` and `ClockErrorCause::RefusalDetail(ClockRefusalDetail::ReceiptFormRefusal { expected_slot: ClockProductSlot::RequestInput })`.
@@ -50,8 +50,6 @@
 //! Requirements:
 //! - `XA-06@v3`
 //! - `XA-10@v3`
-//!
-//! Coupled: adapter-clock-os/{settings,declaration,error,adapter}
 //!
 //! Branches (`OsClockAdapter::try_new`):
 //! - `BRANCH-OS-CLOCK-ADAPTER-TRY-NEW-AUTHORITY-WIDENING-REFUSED`: Condition: `!params.settings.authority_scope().permits_scope(params.declaration.granted_authority_scope())`.
@@ -121,10 +119,6 @@
 //!   Decision: refuses non-representable, overflowing, or regressed clock readings fail-closed via `OsClockError::new` with `OsClockErrorDetail::ReadingOutOfRange { domain, operation }` and maps it via `OsClockError::into_clock_error` inside `span.in_scope`.
 //!   Dependency: `u64::try_from`, `tokio::time::Instant::checked_duration_since`, `OsClockError::new`, `OsClockError::into_clock_error`, `tracing::info_span!`, `tracing::Span::in_scope`, and `tracing::warn!`.
 //!   Outcome: emits a structured `tracing::warn!` outcome event inside `OS_CLOCK_ADAPTER_SPAN_NAME` and synchronously returns `Err(ClockError)` (`ClockDisposition::PreEffectFailure`, `refusal_detail().is_none()`, `downcast_member_source::<OsClockError>()` recovering `OsClockErrorDetail::ReadingOutOfRange { domain, operation }`).
-//! - `BRANCH-OS-CLOCK-READ-POST-SAMPLE-VALUE-REFUSAL`: Condition: `accept_clock_forms`, `request_product.decode_receipt`, and OS clock sampling succeed, and `FreshnessWindowBounds::evaluate_freshness` or `ClockTimestampProduct::encode` returns `Err(source)`.
-//!   Decision: wraps `source` unchanged via `OsClockError::from(source)` and maps it via `OsClockError::into_clock_error` inside `span.in_scope`.
-//!   Dependency: `FreshnessWindowBounds::evaluate_freshness`, `ClockTimestampProduct::encode`, `OsClockError::from`, `OsClockError::into_clock_error`, `tracing::info_span!`, `tracing::Span::in_scope`, and `tracing::warn!`.
-//!   Outcome: emits a structured `tracing::warn!` outcome event inside `OS_CLOCK_ADAPTER_SPAN_NAME` and synchronously returns `Err(ClockError)` (`ClockDisposition::ValueRefusal`, `refusal_detail().is_none()`, `downcast_member_source::<OsClockError>()` recovering `OsClockErrorDetail::ClockDeclaration(source)`).
 //!
 //! Branches (`<OsClockAdapter as IClockPort>::wait_retry`):
 //! - `BRANCH-OS-CLOCK-WAIT-RETRY-RESUME-BY-KEY-REFUSED`: Condition: `payload.envelope` matches `ClockInvocationEnvelope::ResumeByKey` when the returned `ClockCallFuture` is polled (with `OS_CLOCK_PERFORMS_IRREVERSIBLE_EFFECT` equal to `false`).
@@ -182,8 +176,8 @@ mod test_os_faults;
 mod test_telemetry;
 
 use std::fmt;
-use std::time::Instant as StdInstant;
 
+use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 use clock_port::acceptance::{
     AcceptClockFormsDeps, AcceptClockFormsParams, AcceptClockFormsPayload, accept_clock_forms,
 };
@@ -197,7 +191,8 @@ use clock_port::error::{
     ClockRefusalDetail,
 };
 use clock_port::port::{
-    ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload, IClockPort,
+    ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload, ClockPortReturn,
+    IClockPort,
 };
 use tokio::time::{Instant as TokioInstant, sleep_until};
 use tracing::Instrument;
@@ -228,7 +223,6 @@ struct FreshnessExecutionParams {
     output_form: ClockTimestampForm,
     anchor_millis: u64,
     require_nonzero_unix_anchor: bool,
-    call_started: StdInstant,
 }
 
 struct RetryExecutionParams {
@@ -236,7 +230,6 @@ struct RetryExecutionParams {
     output_form: ClockTimestampForm,
     attempt_index: u32,
     computed_wait_millis: u64,
-    call_started: StdInstant,
 }
 
 fn receipt_form_refusal_error(expected_slot: ClockProductSlot) -> ClockError {
@@ -246,6 +239,27 @@ fn receipt_form_refusal_error(expected_slot: ClockProductSlot) -> ClockError {
             expected_slot,
         }),
     })
+}
+
+fn create_adapter_span(idempotency_key: &StageIdempotencyKey) -> tracing::Span {
+    let run_key = format_run_key(idempotency_key);
+    let stage_id = encode_lowercase_hex(idempotency_key.stage_identity_digest());
+    let member_id = OS_CLOCK_IDENTIFIER.name();
+    tracing::info_span!(
+        OS_CLOCK_ADAPTER_SPAN_NAME,
+        run_key = run_key.as_str(),
+        stage_id = stage_id.as_str(),
+        member_id = member_id,
+    )
+}
+
+const fn request_view_operation(view: ClockRequestView) -> ClockOperationKind {
+    match view {
+        ClockRequestView::WallClockSample => ClockOperationKind::WallClockSample,
+        ClockRequestView::MonotonicSample => ClockOperationKind::MonotonicSample,
+        ClockRequestView::FreshnessWindowCheck { .. } => ClockOperationKind::FreshnessWindowCheck,
+        ClockRequestView::RetryBackoffWait { .. } => ClockOperationKind::RetryBackoffWait,
+    }
 }
 
 impl OsClockAdapter {
@@ -299,11 +313,8 @@ impl OsClockAdapter {
     fn execute_wall_clock_sample(
         &self,
         output_form: ClockTimestampForm,
-        call_started: StdInstant,
     ) -> Result<ClockTimestampProduct, OsClockError> {
-        self.check_pre_operation_fault(ClockOperationKind::WallClockSample)?;
         let unix_millis = self.sample_wall_clock(ClockOperationKind::WallClockSample)?;
-        self.check_call_deadline(ClockOperationKind::WallClockSample, call_started)?;
         ClockTimestampProduct::encode(EncodeClockTimestampParams {
             form: output_form,
             view: ClockTimestampView::WallClock { unix_millis },
@@ -314,11 +325,8 @@ impl OsClockAdapter {
     fn execute_monotonic_sample(
         &self,
         output_form: ClockTimestampForm,
-        call_started: StdInstant,
     ) -> Result<ClockTimestampProduct, OsClockError> {
-        self.check_pre_operation_fault(ClockOperationKind::MonotonicSample)?;
         let reading = self.sample_monotonic(ClockOperationKind::MonotonicSample)?;
-        self.check_call_deadline(ClockOperationKind::MonotonicSample, call_started)?;
         ClockTimestampProduct::encode(EncodeClockTimestampParams {
             form: output_form,
             view: ClockTimestampView::Monotonic {
@@ -332,14 +340,9 @@ impl OsClockAdapter {
         &self,
         params: FreshnessExecutionParams,
     ) -> Result<ClockTimestampProduct, OsClockError> {
-        self.check_pre_operation_fault(ClockOperationKind::FreshnessWindowCheck)?;
         let evaluated_unix_millis =
             self.sample_wall_clock(ClockOperationKind::FreshnessWindowCheck)?;
         let monotonic_reading = self.sample_monotonic(ClockOperationKind::FreshnessWindowCheck)?;
-        self.check_call_deadline(
-            ClockOperationKind::FreshnessWindowCheck,
-            params.call_started,
-        )?;
         let evaluated_millis = if params.require_nonzero_unix_anchor {
             evaluated_unix_millis
         } else {
@@ -370,8 +373,6 @@ impl OsClockAdapter {
         &self,
         params: RetryExecutionParams,
     ) -> Result<ClockTimestampProduct, OsClockError> {
-        self.check_pre_operation_fault(ClockOperationKind::RetryBackoffWait)?;
-        self.check_call_deadline(ClockOperationKind::RetryBackoffWait, params.call_started)?;
         let deadline_millis = self.settings.call_deadline_millis();
         if params.computed_wait_millis > deadline_millis {
             emit_deadline_exceeded_event(ClockOperationKind::RetryBackoffWait, deadline_millis);
@@ -418,22 +419,118 @@ impl fmt::Debug for OsClockAdapter {
 }
 
 impl IClockPort for OsClockAdapter {
-    fn invoke<'a>(
+    fn read(&self, params: ClockPortParams, payload: ClockPortPayload) -> ClockPortReturn {
+        let span = create_adapter_span(&payload.idempotency_key);
+        span.in_scope(|| {
+            let planned_request_op = params.plan_params.requested_form.operation_kind();
+            let planned_output_op = params
+                .plan_params
+                .requested_form
+                .expected_output_form()
+                .operation_kind();
+
+            let request_product = match payload.envelope {
+                ClockInvocationEnvelope::ResumeByKey => {
+                    let error = receipt_form_refusal_error(ClockProductSlot::RequestInput);
+                    emit_err_outcome_event(planned_request_op, planned_output_op, &error);
+                    return Err(error);
+                }
+                ClockInvocationEnvelope::Fresh(product) => product,
+            };
+
+            if !params.plan_params.requested_form.is_read() {
+                let error = receipt_form_refusal_error(ClockProductSlot::RequestInput);
+                emit_err_outcome_event(planned_request_op, planned_output_op, &error);
+                return Err(error);
+            }
+
+            let accept_deps = AcceptClockFormsDeps {};
+            let accepted_forms = match accept_clock_forms(
+                &accept_deps,
+                AcceptClockFormsParams {
+                    declaration: self.declaration.clock_declaration().clone(),
+                    plan_params: params.plan_params,
+                },
+                AcceptClockFormsPayload {
+                    request_form: request_product.form(),
+                },
+            ) {
+                Ok(accepted) => accepted,
+                Err(_) => {
+                    let error = receipt_form_refusal_error(ClockProductSlot::RequestInput);
+                    emit_err_outcome_event(planned_request_op, planned_output_op, &error);
+                    return Err(error);
+                }
+            };
+
+            let request_op = accepted_forms.accepted_request_form.operation_kind();
+            let output_op = accepted_forms.emitted_timestamp_form.operation_kind();
+            let request_view =
+                match request_product.decode_receipt(accepted_forms.accepted_request_form) {
+                    Ok(view) => view,
+                    Err(source) => {
+                        let error = OsClockError::from(source).into_clock_error();
+                        emit_err_outcome_event(request_op, output_op, &error);
+                        return Err(error);
+                    }
+                };
+
+            let outcome = match (accepted_forms.accepted_request_form, request_view) {
+                (ClockRequestForm::WallClockSample, ClockRequestView::WallClockSample) => {
+                    self.execute_wall_clock_sample(accepted_forms.emitted_timestamp_form)
+                }
+                (ClockRequestForm::MonotonicSample, ClockRequestView::MonotonicSample) => {
+                    self.execute_monotonic_sample(accepted_forms.emitted_timestamp_form)
+                }
+                (
+                    ClockRequestForm::FreshnessWindowCheck(bounds),
+                    ClockRequestView::FreshnessWindowCheck {
+                        anchor_millis,
+                        require_nonzero_unix_anchor,
+                    },
+                ) => self.execute_freshness_window_check(FreshnessExecutionParams {
+                    bounds,
+                    output_form: accepted_forms.emitted_timestamp_form,
+                    anchor_millis,
+                    require_nonzero_unix_anchor,
+                }),
+                (
+                    ClockRequestForm::WallClockSample
+                    | ClockRequestForm::MonotonicSample
+                    | ClockRequestForm::FreshnessWindowCheck(_)
+                    | ClockRequestForm::RetryBackoffWait(_),
+                    ClockRequestView::WallClockSample
+                    | ClockRequestView::MonotonicSample
+                    | ClockRequestView::FreshnessWindowCheck { .. }
+                    | ClockRequestView::RetryBackoffWait { .. },
+                ) => Err(OsClockError::from(
+                    ClockDeclarationError::FormViewOperationMismatch {
+                        form_operation: request_op,
+                        view_operation: request_view_operation(request_view),
+                    },
+                )),
+            };
+
+            match outcome {
+                Ok(product) => {
+                    emit_ok_outcome_event(request_op, output_op);
+                    Ok(product)
+                }
+                Err(os_error) => {
+                    let error = os_error.into_clock_error();
+                    emit_err_outcome_event(request_op, output_op, &error);
+                    Err(error)
+                }
+            }
+        })
+    }
+
+    fn wait_retry<'a>(
         &'a self,
         params: ClockPortParams,
         payload: ClockPortPayload,
     ) -> ClockCallFuture<'a> {
-        let started_at = StdInstant::now();
-        let run_key = format_run_key(&payload.idempotency_key);
-        let stage_id = encode_lowercase_hex(payload.idempotency_key.stage_identity_digest());
-        let member_id = OS_CLOCK_IDENTIFIER.name();
-        let span = tracing::info_span!(
-            OS_CLOCK_ADAPTER_SPAN_NAME,
-            run_key = run_key.as_str(),
-            stage_id = stage_id.as_str(),
-            member_id = member_id,
-        );
-
+        let span = create_adapter_span(&payload.idempotency_key);
         Box::pin(
             async move {
                 let planned_request_op = params.plan_params.requested_form.operation_kind();
@@ -446,16 +543,17 @@ impl IClockPort for OsClockAdapter {
                 let request_product = match payload.envelope {
                     ClockInvocationEnvelope::ResumeByKey => {
                         let error = receipt_form_refusal_error(ClockProductSlot::RequestInput);
-                        emit_err_outcome_event(
-                            started_at,
-                            planned_request_op,
-                            planned_output_op,
-                            &error,
-                        );
+                        emit_err_outcome_event(planned_request_op, planned_output_op, &error);
                         return Err(error);
                     }
                     ClockInvocationEnvelope::Fresh(product) => product,
                 };
+
+                if params.plan_params.requested_form.is_read() {
+                    let error = receipt_form_refusal_error(ClockProductSlot::RequestInput);
+                    emit_err_outcome_event(planned_request_op, planned_output_op, &error);
+                    return Err(error);
+                }
 
                 let accept_deps = AcceptClockFormsDeps {};
                 let accepted_forms = match accept_clock_forms(
@@ -471,12 +569,7 @@ impl IClockPort for OsClockAdapter {
                     Ok(accepted) => accepted,
                     Err(_) => {
                         let error = receipt_form_refusal_error(ClockProductSlot::RequestInput);
-                        emit_err_outcome_event(
-                            started_at,
-                            planned_request_op,
-                            planned_output_op,
-                            &error,
-                        );
+                        emit_err_outcome_event(planned_request_op, planned_output_op, &error);
                         return Err(error);
                     }
                 };
@@ -488,35 +581,12 @@ impl IClockPort for OsClockAdapter {
                         Ok(view) => view,
                         Err(source) => {
                             let error = OsClockError::from(source).into_clock_error();
-                            emit_err_outcome_event(started_at, request_op, output_op, &error);
+                            emit_err_outcome_event(request_op, output_op, &error);
                             return Err(error);
                         }
                     };
 
                 let outcome = match (accepted_forms.accepted_request_form, request_view) {
-                    (ClockRequestForm::WallClockSample, ClockRequestView::WallClockSample) => self
-                        .execute_wall_clock_sample(
-                            accepted_forms.emitted_timestamp_form,
-                            started_at,
-                        ),
-                    (ClockRequestForm::MonotonicSample, ClockRequestView::MonotonicSample) => self
-                        .execute_monotonic_sample(
-                            accepted_forms.emitted_timestamp_form,
-                            started_at,
-                        ),
-                    (
-                        ClockRequestForm::FreshnessWindowCheck(bounds),
-                        ClockRequestView::FreshnessWindowCheck {
-                            anchor_millis,
-                            require_nonzero_unix_anchor,
-                        },
-                    ) => self.execute_freshness_window_check(FreshnessExecutionParams {
-                        bounds,
-                        output_form: accepted_forms.emitted_timestamp_form,
-                        anchor_millis,
-                        require_nonzero_unix_anchor,
-                        call_started: started_at,
-                    }),
                     (
                         ClockRequestForm::RetryBackoffWait(bounds),
                         ClockRequestView::RetryBackoffWait {
@@ -530,7 +600,6 @@ impl IClockPort for OsClockAdapter {
                             output_form: accepted_forms.emitted_timestamp_form,
                             attempt_index,
                             computed_wait_millis,
-                            call_started: started_at,
                         })
                         .await
                     }
@@ -546,32 +615,19 @@ impl IClockPort for OsClockAdapter {
                     ) => Err(OsClockError::from(
                         ClockDeclarationError::FormViewOperationMismatch {
                             form_operation: request_op,
-                            view_operation: match request_view {
-                                ClockRequestView::WallClockSample => {
-                                    ClockOperationKind::WallClockSample
-                                }
-                                ClockRequestView::MonotonicSample => {
-                                    ClockOperationKind::MonotonicSample
-                                }
-                                ClockRequestView::FreshnessWindowCheck { .. } => {
-                                    ClockOperationKind::FreshnessWindowCheck
-                                }
-                                ClockRequestView::RetryBackoffWait { .. } => {
-                                    ClockOperationKind::RetryBackoffWait
-                                }
-                            },
+                            view_operation: request_view_operation(request_view),
                         },
                     )),
                 };
 
                 match outcome {
                     Ok(product) => {
-                        emit_ok_outcome_event(started_at, request_op, output_op);
+                        emit_ok_outcome_event(request_op, output_op);
                         Ok(product)
                     }
                     Err(os_error) => {
                         let error = os_error.into_clock_error();
-                        emit_err_outcome_event(started_at, request_op, output_op, &error);
+                        emit_err_outcome_event(request_op, output_op, &error);
                         Err(error)
                     }
                 }

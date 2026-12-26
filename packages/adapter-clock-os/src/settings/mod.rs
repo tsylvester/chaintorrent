@@ -27,8 +27,6 @@
 //! - `XA-06@v3`
 //! - `XA-10@v3`
 //!
-//! Coupled: adapter-clock-os/{settings,declaration,error,adapter}
-//!
 //! Branches (`OsClockSettingKey::name`):
 //! - `BRANCH-SETTING-KEY-SPELLING`: Condition: `self` is any closed `OsClockSettingKey` variant (`AuthorityScope` or `CallDeadlineMillis`).
 //!   Decision: exhaustive `match` maps `AuthorityScope` to `"authority_scope"` and `CallDeadlineMillis` to `"call_deadline_millis"`. Dependency: none.
@@ -254,7 +252,7 @@ impl OsClockSettings {
         self.authority_scope
     }
 
-    /// Returns the admitted operational call deadline in milliseconds within `MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS`.
+    /// Returns the admitted retry-wait call deadline in milliseconds within `MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS` (governing `IClockPort::wait_retry` only).
     #[must_use]
     pub const fn call_deadline_millis(&self) -> u64 {
         self.call_deadline_millis
@@ -266,7 +264,7 @@ impl OsClockSettings {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-ADMIT-PAYLOAD-REFUSED, BRANCH-ADMIT-AUTHORITY-SCOPE-EXCEEDS-CEILING, BRANCH-ADMIT-CALL-DEADLINE-OUT-OF-BOUNDS, BRANCH-ADMIT-DEFAULT-CALL-DEADLINE, BRANCH-ADMIT-EXPLICIT-CALL-DEADLINE
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-ADMIT-PAYLOAD-REFUSED, BRANCH-ADMIT-AUTHORITY-SCOPE-EXCEEDS-CEILING, BRANCH-ADMIT-CALL-DEADLINE-OUT-OF-BOUNDS, BRANCH-ADMIT-DEFAULT-CALL-DEADLINE, BRANCH-ADMIT-EXPLICIT-CALL-DEADLINE
 /// // Contract: admit_os_clock_settings propagates payload refusals, refuses scope widening beyond holder_scope_ceiling, refuses out-of-bounds deadlines, applies DEFAULT_CALL_DEADLINE_MILLIS when omitted, and admits valid explicit deadlines.
 /// // Arrange: fieldless deps, WallAndMonotonicReadOnly ceiling, and five JSON documents covering payload refusal, scope widening, zero deadline, omitted deadline, and explicit deadline.
 /// // Act: invoke admit_os_clock_settings on all five documents.

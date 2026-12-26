@@ -36,8 +36,6 @@
 //! - `XA-06@v3`
 //! - `XA-10@v3`
 //!
-//! Coupled: adapter-clock-os/{settings,declaration,error,adapter}
-//!
 //! Branches (`OsClockDomain::name`):
 //! - `BRANCH-OS-CLOCK-DOMAIN-SPELLING`: Condition: `self` is any closed `OsClockDomain` variant (`Wall`, `Monotonic`, or `RetryTimer`).
 //!   Decision: exhaustive `match` maps `Wall` to `"wall"`, `Monotonic` to `"monotonic"`, and `RetryTimer` to `"retry_timer"`. Dependency: none.
@@ -199,16 +197,14 @@ impl OsClockDomain {
 }
 
 impl OsClockFailureKind {
-    /// Complete ordered array of all eight closed [`OsClockFailureKind`] variants.
-    pub const ALL: [Self; 8] = [
+    /// Complete ordered array of all six closed [`OsClockFailureKind`] variants.
+    pub const ALL: [Self; 6] = [
         Self::AuthorityScopeExceeded,
         Self::UnacceptedRequestForm,
         Self::ClockDeclaration,
         Self::CallDeadlineExceeded,
-        Self::OperationCancelled,
         Self::WallClockBeforeUnixEpoch,
         Self::ReadingOutOfRange,
-        Self::TimerUnavailable,
     ];
 
     /// Returns the canonical snake-case spelling for this adapter failure classification.
@@ -219,10 +215,8 @@ impl OsClockFailureKind {
             Self::UnacceptedRequestForm => "unaccepted_request_form",
             Self::ClockDeclaration => "clock_declaration",
             Self::CallDeadlineExceeded => "call_deadline_exceeded",
-            Self::OperationCancelled => "operation_cancelled",
             Self::WallClockBeforeUnixEpoch => "wall_clock_before_unix_epoch",
             Self::ReadingOutOfRange => "reading_out_of_range",
-            Self::TimerUnavailable => "timer_unavailable",
         }
     }
 
@@ -234,10 +228,8 @@ impl OsClockFailureKind {
                 ClockDisposition::ValueRefusal
             }
             Self::CallDeadlineExceeded
-            | Self::OperationCancelled
             | Self::WallClockBeforeUnixEpoch
-            | Self::ReadingOutOfRange
-            | Self::TimerUnavailable => ClockDisposition::PreEffectFailure,
+            | Self::ReadingOutOfRange => ClockDisposition::PreEffectFailure,
         }
     }
 }
@@ -251,10 +243,8 @@ impl OsClockErrorDetail {
             Self::UnacceptedRequestForm { .. } => OsClockFailureKind::UnacceptedRequestForm,
             Self::ClockDeclaration(_) => OsClockFailureKind::ClockDeclaration,
             Self::CallDeadlineExceeded { .. } => OsClockFailureKind::CallDeadlineExceeded,
-            Self::OperationCancelled { .. } => OsClockFailureKind::OperationCancelled,
             Self::WallClockBeforeUnixEpoch { .. } => OsClockFailureKind::WallClockBeforeUnixEpoch,
             Self::ReadingOutOfRange { .. } => OsClockFailureKind::ReadingOutOfRange,
-            Self::TimerUnavailable { .. } => OsClockFailureKind::TimerUnavailable,
         }
     }
 }
@@ -321,10 +311,8 @@ impl OsClockError {
             }
             OsClockErrorDetail::ClockDeclaration(_) => None,
             OsClockErrorDetail::CallDeadlineExceeded { operation, .. }
-            | OsClockErrorDetail::OperationCancelled { operation }
             | OsClockErrorDetail::WallClockBeforeUnixEpoch { operation }
-            | OsClockErrorDetail::ReadingOutOfRange { operation, .. }
-            | OsClockErrorDetail::TimerUnavailable { operation, .. } => Some(operation),
+            | OsClockErrorDetail::ReadingOutOfRange { operation, .. } => Some(operation),
         }
     }
 
@@ -408,11 +396,6 @@ impl fmt::Display for OsClockError {
                 "{member} error ({disposition}, {kind}): operation={} exceeded deadline_millis={deadline_millis}",
                 operation.name()
             ),
-            OsClockErrorDetail::OperationCancelled { operation } => write!(
-                f,
-                "{member} error ({disposition}, {kind}): operation={} cancelled before completion",
-                operation.name()
-            ),
             OsClockErrorDetail::WallClockBeforeUnixEpoch { operation } => write!(
                 f,
                 "{member} error ({disposition}, {kind}): operation={} returned wall clock below min_unix_millis={OS_CLOCK_MIN_WALL_CLOCK_UNIX_MILLIS}",
@@ -421,12 +404,6 @@ impl fmt::Display for OsClockError {
             OsClockErrorDetail::ReadingOutOfRange { domain, operation } => write!(
                 f,
                 "{member} error ({disposition}, {kind}): domain={} operation={} exceeded max_representable_millis={OS_CLOCK_MAX_REPRESENTABLE_MILLIS}",
-                domain.name(),
-                operation.name()
-            ),
-            OsClockErrorDetail::TimerUnavailable { domain, operation } => write!(
-                f,
-                "{member} error ({disposition}, {kind}): domain={} operation={} timer subsystem unavailable",
                 domain.name(),
                 operation.name()
             ),
@@ -441,10 +418,8 @@ impl Error for OsClockError {
             OsClockErrorDetail::AuthorityScopeExceeded { .. }
             | OsClockErrorDetail::UnacceptedRequestForm { .. }
             | OsClockErrorDetail::CallDeadlineExceeded { .. }
-            | OsClockErrorDetail::OperationCancelled { .. }
             | OsClockErrorDetail::WallClockBeforeUnixEpoch { .. }
-            | OsClockErrorDetail::ReadingOutOfRange { .. }
-            | OsClockErrorDetail::TimerUnavailable { .. } => None,
+            | OsClockErrorDetail::ReadingOutOfRange { .. } => None,
         }
     }
 }

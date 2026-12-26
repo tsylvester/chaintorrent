@@ -27,8 +27,6 @@
 //! - `XA-06@v3`
 //! - `XA-10@v3`
 //!
-//! Coupled: adapter-clock-os/{settings,declaration,error,adapter}
-//!
 //! Branches (`declare_os_clock`):
 //! - `BRANCH-DECLARE-AUTHORITY-WIDENING-REFUSED`: Condition: `params.narrowed_authority_scope` is `Some(requested_scope)` and `!params.settings.authority_scope().permits_scope(requested_scope)`.
 //!   Decision: enforces monotonic least-authority narrowing by refusing any scope widening or cross-domain jump past `params.settings.authority_scope()` before declaration construction. Dependency: `OsClockSettings::authority_scope` and `ClockAuthorityScope::permits_scope`.
@@ -167,7 +165,7 @@ use self::lattice::compute_minimum_required_authority_scope;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-DECLARE-AUTHORITY-WIDENING-REFUSED, BRANCH-DECLARE-CLOCK-DECLARATION-INVALID, BRANCH-DECLARE-ADMITTED-SETTINGS-SCOPE, BRANCH-DECLARE-NARROWED-SCOPE
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-DECLARE-AUTHORITY-WIDENING-REFUSED, BRANCH-DECLARE-CLOCK-DECLARATION-INVALID, BRANCH-DECLARE-ADMITTED-SETTINGS-SCOPE, BRANCH-DECLARE-NARROWED-SCOPE
 /// // Contract: declare_os_clock refuses scope widening beyond settings.authority_scope(), propagates ClockDeclarationError on invalid forms, and admits both full-settings and monotonically narrowed declarations.
 /// // Arrange: WallAndMonotonicReadOnly settings and payloads covering widening refusal, empty-form refusal, settings-scope admission, and WallClockReadOnly narrowing.
 /// // Act: invoke declare_os_clock across all four scenarios.
@@ -380,7 +378,7 @@ impl OsClockDeclaration {
     /// # Examples
     ///
     /// ```
-    /// // Covers: XA-06, XA-10, BRANCH-NARROW-AUTHORITY-WIDENING-REFUSED, BRANCH-NARROW-FORM-NOT-IN-PARENT, BRANCH-NARROW-CLOCK-DECLARATION-INVALID, BRANCH-NARROW-RETAINING-FORMS, BRANCH-NARROW-SUBSET-FORMS
+    /// // Covers: XA-06@v3, XA-10@v3, BRANCH-NARROW-AUTHORITY-WIDENING-REFUSED, BRANCH-NARROW-FORM-NOT-IN-PARENT, BRANCH-NARROW-CLOCK-DECLARATION-INVALID, BRANCH-NARROW-RETAINING-FORMS, BRANCH-NARROW-SUBSET-FORMS
     /// // Contract: OsClockDeclaration::narrow_authority_scope refuses scope widening, parent-absent forms, and unpermitted/empty forms fail-closed while admitting valid retained-form and subset-form narrowings.
     /// // Arrange: a WallAndMonotonicReadOnly parent declaration accepting WallClockSample and MonotonicSample.
     /// // Act: attempt widening to WallAndMonotonicReadAndWait, adding an unaccepted FreshnessWindowCheck form, retaining MonotonicSample under WallClockReadOnly, subsetting to WallClockSample, and retaining WallClockSample under WallClockReadOnly.

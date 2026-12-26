@@ -25,7 +25,7 @@ use super::mock::{
     build_declare_os_clock_payload, build_os_clock_declaration, mock_declare_os_clock,
 };
 
-/// Covers: XA-06, XA-10, BRANCH-DECLARE-ADMITTED-SETTINGS-SCOPE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-DECLARE-ADMITTED-SETTINGS-SCOPE
 /// Contract: named adapter identity, timestamp-bound, and static behavioral constants match their anchored boundary-wrappers and clock-port constants, and DeclareOsClockFn binds declare_os_clock and mock_declare_os_clock identically.
 /// Arrange: the declared adapter constants, production declare_os_clock function pointer, and mock_declare_os_clock function pointer.
 /// Act: inspect every constant and invoke both function pointers with built default arguments.
@@ -70,7 +70,7 @@ fn static_constants_and_four_slot_function_signature_match_declared_invariants()
     assert_eq!(prod_result, mock_result);
 } // static_constants_and_four_slot_function_signature_match_declared_invariants
 
-/// Covers: XA-06, XA-10, BRANCH-DECLARE-AUTHORITY-WIDENING-REFUSED
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-DECLARE-AUTHORITY-WIDENING-REFUSED
 /// Contract: declare_os_clock refuses any narrowed_authority_scope not permitted by params.settings.authority_scope() before constructing ClockDeclaration, including cross-domain jumps and empty-form payloads.
 /// Arrange: table of (settings_scope, requested_scope, payload) pairs covering vertical widenings, incomparable cross-domain jumps, and an empty-form payload.
 /// Act: invoke declare_os_clock on each row.
@@ -152,7 +152,7 @@ fn declare_os_clock_refuses_authority_scope_widening_and_cross_domain_jumps() {
     }
 } // declare_os_clock_refuses_authority_scope_widening_and_cross_domain_jumps
 
-/// Covers: XA-06, XA-10, BRANCH-DECLARE-CLOCK-DECLARATION-INVALID
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-DECLARE-CLOCK-DECLARATION-INVALID
 /// Contract: declare_os_clock propagates ClockDeclaration::try_new refusals unchanged when accepted_request_forms is empty, exceeds MAX_DECLARED_CLOCK_FORMS, or contains an operation outside the effective authority scope.
 /// Arrange: table of invalid accepted_request_forms payloads paired with permitted settings/narrowed scopes and expected ClockDeclarationError variants.
 /// Act: invoke declare_os_clock on each row.
@@ -248,7 +248,7 @@ fn declare_os_clock_propagates_clock_declaration_validation_refusals_unchanged()
     }
 } // declare_os_clock_propagates_clock_declaration_validation_refusals_unchanged
 
-/// Covers: XA-06, XA-10, BRANCH-DECLARE-ADMITTED-SETTINGS-SCOPE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-DECLARE-ADMITTED-SETTINGS-SCOPE
 /// Contract: declare_os_clock with narrowed_authority_scope = None admits ClockIdentifier::OsClock at params.settings.authority_scope() and computes the exact join-semilattice minimum_required_authority_scope over every combination of accepted request forms.
 /// Arrange: table covering all distinct join-semilattice operation combinations under WallAndMonotonicReadAndWait and narrower settings scopes with narrowed_authority_scope = None.
 /// Act: invoke declare_os_clock on each row.
@@ -370,7 +370,7 @@ fn declare_os_clock_admits_settings_scope_and_computes_exact_lattice_minimum_sco
     }
 } // declare_os_clock_admits_settings_scope_and_computes_exact_lattice_minimum_scope
 
-/// Covers: XA-06, XA-10, BRANCH-DECLARE-NARROWED-SCOPE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-DECLARE-NARROWED-SCOPE
 /// Contract: declare_os_clock with Some(requested_scope) permitted by params.settings.authority_scope() seals ClockDeclaration at requested_scope and computes the join-semilattice minimum_required_authority_scope.
 /// Arrange: table of permitted (settings_scope, requested_scope, forms, expected_min_scope) narrowings including strict narrowings and equal-scope narrowing.
 /// Act: invoke declare_os_clock on each row.
@@ -465,7 +465,7 @@ fn declare_os_clock_admits_permitted_narrowed_scope() {
     }
 } // declare_os_clock_admits_permitted_narrowed_scope
 
-/// Covers: XA-06, XA-10, BRANCH-OS-DECL-INSPECT-CLOCK-DECLARATION, BRANCH-OS-DECL-INTO-CLOCK-DECLARATION, BRANCH-OS-DECL-INSPECT-IDENTIFIER, BRANCH-OS-DECL-INSPECT-AUTHORITY-SCOPE, BRANCH-OS-DECL-INSPECT-ACCEPTED-FORMS, BRANCH-OS-DECL-ACCEPTS-FORM-TRUE, BRANCH-OS-DECL-ACCEPTS-FORM-FALSE, BRANCH-OS-DECL-INSPECT-MINIMUM-SCOPE, BRANCH-OS-DECL-NO-IRREVERSIBLE-EFFECT, BRANCH-OS-DECL-NO-INNER-SELECTIONS, BRANCH-OS-DECL-POST-ADMISSION-FAILURE
+/// Covers: XA-06@v3, XA-10@v3, BRANCH-OS-DECL-INSPECT-CLOCK-DECLARATION, BRANCH-OS-DECL-INTO-CLOCK-DECLARATION, BRANCH-OS-DECL-INSPECT-IDENTIFIER, BRANCH-OS-DECL-INSPECT-AUTHORITY-SCOPE, BRANCH-OS-DECL-INSPECT-ACCEPTED-FORMS, BRANCH-OS-DECL-ACCEPTS-FORM-TRUE, BRANCH-OS-DECL-ACCEPTS-FORM-FALSE, BRANCH-OS-DECL-INSPECT-MINIMUM-SCOPE, BRANCH-OS-DECL-NO-IRREVERSIBLE-EFFECT, BRANCH-OS-DECL-NO-INNER-SELECTIONS, BRANCH-OS-DECL-POST-ADMISSION-FAILURE
 /// Contract: OsClockDeclaration exposes borrowed and owned ClockDeclaration extraction, identifier, granted and minimum scopes, accepted forms, form membership true/false, and static non-irreversible leaf post-admission-failure invariants.
 /// Arrange: built OsClockDeclaration under WallAndMonotonicReadOnly accepting WallClockSample and FreshnessWindowCheck, plus an unaccepted RetryBackoffWait form and the expected ClockDeclaration.
 /// Act: invoke every read-only accessor on OsClockDeclaration and move out the inner ClockDeclaration via into_clock_declaration().

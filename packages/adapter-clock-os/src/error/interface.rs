@@ -11,7 +11,7 @@ use clock_port::declaration::{
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-OS-CLOCK-DOMAIN-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-DOMAIN-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: OsClockDomain::ALL is strictly ascending under Ord and OsClockDomain::name renders each closed domain's canonical snake-case spelling.
 /// // Arrange: OsClockDomain::ALL in declared order and reversed order.
 /// // Act: render spellings via name() and collect reversed ALL into a BTreeSet.
@@ -46,7 +46,7 @@ pub enum OsClockDomain {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-OS-CLOCK-FAILURE-KIND-SPELLING, BRANCH-OS-CLOCK-FAILURE-KIND-VALUE-REFUSAL, BRANCH-OS-CLOCK-FAILURE-KIND-PRE-EFFECT, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-FAILURE-KIND-SPELLING@v3, BRANCH-OS-CLOCK-FAILURE-KIND-VALUE-REFUSAL, BRANCH-OS-CLOCK-FAILURE-KIND-PRE-EFFECT@v3, BRANCH-CLOSED-SET-ORDER
 /// // Contract: OsClockFailureKind maps every closed variant to its canonical spelling and total ClockDisposition (ValueRefusal or PreEffectFailure) in strictly ascending Ord order.
 /// // Arrange: OsClockFailureKind::AuthorityScopeExceeded, OsClockFailureKind::CallDeadlineExceeded, and OsClockFailureKind::ALL.
 /// // Act: inspect name(), disposition(), and BTreeSet reconstruction from reversed ALL.
@@ -87,16 +87,12 @@ pub enum OsClockFailureKind {
     UnacceptedRequestForm,
     /// Upstream [`clock_port::declaration`] codec or validation refused the invocation or reading (`"clock_declaration"`).
     ClockDeclaration,
-    /// Admitted operational call deadline elapsed before completion (`"call_deadline_exceeded"`).
+    /// Admitted retry-wait call deadline elapsed or was exceeded on `RetryBackoffWait` (`"call_deadline_exceeded"`).
     CallDeadlineExceeded,
-    /// Cancel-safe `IClockPort` invocation was cancelled before completion (`"operation_cancelled"`).
-    OperationCancelled,
     /// OS wall-clock query returned a timestamp before the Unix epoch floor (`"wall_clock_before_unix_epoch"`).
     WallClockBeforeUnixEpoch,
-    /// OS wall-clock or monotonic reading exceeded representable millisecond bounds (`"reading_out_of_range"`).
+    /// OS wall-clock or monotonic reading exceeded representable millisecond bounds or regressed (`"reading_out_of_range"`).
     ReadingOutOfRange,
-    /// OS clock query or async timer subsystem failed with a confined platform error (`"timer_unavailable"`).
-    TimerUnavailable,
 }
 
 /// Closed, heap-free, secret-free failure detail carried by [`OsClockError`] with zero OS or runtime error type leakage.
@@ -104,7 +100,7 @@ pub enum OsClockFailureKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ERROR-DETAIL-KIND
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-ERROR-DETAIL-KIND@v3
 /// // Contract: OsClockErrorDetail::kind classifies every detail variant into its corresponding OsClockFailureKind.
 /// // Arrange: AuthorityScopeExceeded and ReadingOutOfRange details.
 /// // Act: invoke OsClockErrorDetail::kind on both details.
@@ -146,35 +142,23 @@ pub enum OsClockErrorDetail {
     },
     /// Upstream [`ClockDeclarationError`] from receipt decode, `XA-06` freshness evaluation, `XA-10` backoff computation, or timestamp encoding.
     ClockDeclaration(ClockDeclarationError),
-    /// Admitted operational call deadline elapsed before `operation` completed.
+    /// Admitted retry-wait call deadline elapsed or was exceeded on `ClockOperationKind::RetryBackoffWait` (`IClockPort::wait_retry`); never emitted by direct no-deadline time reads.
     CallDeadlineExceeded {
-        /// [`ClockOperationKind`] whose call deadline expired.
+        /// [`ClockOperationKind`] (`RetryBackoffWait`) whose retry-wait call deadline expired.
         operation: ClockOperationKind,
-        /// Elapsed call-deadline budget in milliseconds.
+        /// Elapsed retry-wait call-deadline budget in milliseconds.
         deadline_millis: u64,
-    },
-    /// Cancel-safe `IClockPort` invocation was cancelled before completion with zero side effects.
-    OperationCancelled {
-        /// Cancelled [`ClockOperationKind`].
-        operation: ClockOperationKind,
     },
     /// OS wall-clock query returned a time preceding the Unix epoch or below `OS_CLOCK_MIN_WALL_CLOCK_UNIX_MILLIS`.
     WallClockBeforeUnixEpoch {
         /// [`ClockOperationKind`] that observed a pre-epoch wall-clock reading.
         operation: ClockOperationKind,
     },
-    /// OS wall-clock or monotonic reading exceeded `OS_CLOCK_MAX_REPRESENTABLE_MILLIS` or overflowed checked millisecond conversion.
+    /// OS wall-clock or monotonic reading exceeded `OS_CLOCK_MAX_REPRESENTABLE_MILLIS`, overflowed checked millisecond conversion or retry-wait arithmetic, or observed monotonic underflow.
     ReadingOutOfRange {
-        /// [`OsClockDomain`] whose reading exceeded representable bounds.
+        /// [`OsClockDomain`] whose reading exceeded representable bounds or regressed.
         domain: OsClockDomain,
-        /// [`ClockOperationKind`] whose reading exceeded representable bounds.
-        operation: ClockOperationKind,
-    },
-    /// OS clock query or async timer subsystem failed with a confined OS or runtime error.
-    TimerUnavailable {
-        /// [`OsClockDomain`] whose clock or timer subsystem failed.
-        domain: OsClockDomain,
-        /// [`ClockOperationKind`] whose clock or timer subsystem failed.
+        /// [`ClockOperationKind`] whose reading exceeded representable bounds or regressed.
         operation: ClockOperationKind,
     },
 }
@@ -205,12 +189,12 @@ pub struct OsClockErrorConstructorParams {
     pub detail: OsClockErrorDetail,
 }
 
-/// Uniquely owned, heap-free, secret-free, thread-safe `adapter-clock-os` member error confining OS clock, timer, and call-deadline failures.
+/// Uniquely owned, heap-free, secret-free, thread-safe `adapter-clock-os` member error confining direct read refusals, pre-epoch or out-of-range OS clock readings, and retry-wait call-deadline failures.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ERROR-NEW, BRANCH-OS-CLOCK-ERROR-MEMBER-IDENTIFIER, BRANCH-OS-CLOCK-ERROR-INSPECT-DETAIL, BRANCH-OS-CLOCK-ERROR-INSPECT-KIND, BRANCH-OS-CLOCK-ERROR-INSPECT-DISPOSITION, BRANCH-OS-CLOCK-ERROR-OPERATION-SOME, BRANCH-OS-CLOCK-ERROR-INTO-CLOCK-ERROR, BRANCH-CLOCK-ERROR-FROM-OS-CLOCK-ERROR, BRANCH-OS-CLOCK-ERROR-EQ, BRANCH-OS-CLOCK-ERROR-DEBUG@v2, BRANCH-OS-CLOCK-ERROR-DISPLAY, BRANCH-OS-CLOCK-ERROR-SOURCE-NONE
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-ERROR-NEW, BRANCH-OS-CLOCK-ERROR-MEMBER-IDENTIFIER, BRANCH-OS-CLOCK-ERROR-INSPECT-DETAIL, BRANCH-OS-CLOCK-ERROR-INSPECT-KIND, BRANCH-OS-CLOCK-ERROR-INSPECT-DISPOSITION, BRANCH-OS-CLOCK-ERROR-OPERATION-SOME@v3, BRANCH-OS-CLOCK-ERROR-INTO-CLOCK-ERROR, BRANCH-CLOCK-ERROR-FROM-OS-CLOCK-ERROR, BRANCH-OS-CLOCK-ERROR-EQ, BRANCH-OS-CLOCK-ERROR-DEBUG@v2, BRANCH-OS-CLOCK-ERROR-DISPLAY@v2, BRANCH-OS-CLOCK-ERROR-SOURCE-NONE@v2
 /// // Contract: OsClockError::new constructs a Copy Send+Sync member error with read-only accessors, confined Debug/Display, None Error::source on local faults, and lossless conversion into ClockError via into_clock_error and From<OsClockError>.
 /// // Arrange: CallDeadlineExceeded detail for RetryBackoffWait with deadline_millis = 5_000.
 /// // Act: construct OsClockError, inspect accessors, Debug/Display/Error::source, and convert into ClockError via both into_clock_error and ClockError::from.
@@ -263,7 +247,7 @@ pub struct OsClockErrorConstructorParams {
 /// ```
 ///
 /// ```
-/// // Covers: XA-06, XA-10, BRANCH-OS-CLOCK-ERROR-FROM-CLOCK-DECLARATION, BRANCH-OS-CLOCK-ERROR-OPERATION-NONE, BRANCH-OS-CLOCK-ERROR-SOURCE-CLOCK-DECLARATION, BRANCH-OS-CLOCK-ERROR-DISPLAY, BRANCH-OS-CLOCK-ERROR-INTO-CLOCK-ERROR
+/// // Covers: XA-06@v3, XA-10@v3, BRANCH-OS-CLOCK-ERROR-FROM-CLOCK-DECLARATION, BRANCH-OS-CLOCK-ERROR-OPERATION-NONE, BRANCH-OS-CLOCK-ERROR-SOURCE-CLOCK-DECLARATION, BRANCH-OS-CLOCK-ERROR-DISPLAY@v2, BRANCH-OS-CLOCK-ERROR-INTO-CLOCK-ERROR
 /// // Contract: From<ClockDeclarationError> wraps upstream declaration errors as ValueRefusal with operation() == None and Error::source() exposing the carried ClockDeclarationError unchanged.
 /// // Arrange: ClockDeclarationError::ZeroWallClockTimestamp.
 /// // Act: convert into OsClockError via From, inspect accessors, Error::source, Display, and convert into ClockError.
