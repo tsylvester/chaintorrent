@@ -32,9 +32,6 @@ use crate::port::{
 };
 
 use super::interface::TestSendFuture;
-pub(super) use super::test_telemetry::{
-    CallTelemetrySubscriber, CapturedCallTelemetry, RecordedEvent, RecordedSpan,
-};
 use super::{
     DeterministicTestKemMember, KemCallDepsOverrides, KemCallParamsOverrides,
     KemCallPayloadOverrides, KemConsumerContractCheck, KemContractCaseKind,
@@ -52,7 +49,7 @@ pub(super) fn poll_ready<T>(mut future: TestSendFuture<'_, T>) -> T {
     }
 }
 
-/// Covers: CR-08, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY
+/// Covers: CR-08@v3, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY
 /// Contract: KemCallDeps::fmt for std::fmt::Debug renders only registered KemIdentifier canonical snake-case names in ascending BTreeMap order, including empty maps.
 /// Arrange: one empty KemCallDeps and one KemCallDeps populated out of order with Bb1Bn254Halo2curves, DualC12Bls12_381, and C12MpCat5.
 /// Act: format both KemCallDeps values via std::fmt::Debug.
@@ -91,7 +88,7 @@ fn kem_call_deps_debug_renders_sorted_member_identifiers_only() {
     assert!(!populated_debug.contains("DeterministicTestKemMember"));
 } // kem_call_deps_debug_renders_sorted_member_identifiers_only
 
-/// Covers: CD-08, CR-08, BRANCH-ENVELOPE-OPERATION-AND-INPUT-SLOT-PROJECTIONS
+/// Covers: CD-08@v3, CR-08@v3, BRANCH-ENVELOPE-OPERATION-AND-INPUT-SLOT-PROJECTIONS
 /// Contract: KemInvocationEnvelope::operation and input_slot_forms project all five KemPortInput variants and both KemIdentityBinding arms without consuming wrappers.
 /// Arrange: build Setup, Asset Issue, Entitlement Reissue (with ProtocolBytes64 EntitlementId), Encapsulate, and Asset Decapsulate KemInvocationEnvelope instances.
 /// Act: query operation() and input_slot_forms() on all five envelopes.
@@ -193,7 +190,7 @@ fn kem_invocation_envelope_projects_operations_and_input_slot_forms_across_all_v
     );
 } // kem_invocation_envelope_projects_operations_and_input_slot_forms_across_all_variants
 
-/// Covers: CD-08, CR-08, BRANCH-ENVELOPE-EXTRACT-SINGLE-USE-PRESENT
+/// Covers: CD-08@v3, CR-08@v3, BRANCH-ENVELOPE-EXTRACT-SINGLE-USE-PRESENT
 /// Contract: KemInvocationEnvelope::into_unconsumed_single_use extracts IssuanceSecretProduct on Issue and SingleUseCredentialProduct on Reissue intact by move.
 /// Arrange: build two identical Issue inputs and two identical Reissue inputs so each extracted wrapper compares constant-time equal to its reference twin.
 /// Act: invoke into_unconsumed_single_use on the Issue and Reissue envelopes.
@@ -225,7 +222,7 @@ fn kem_invocation_envelope_extracts_single_use_inputs_by_move_on_issue_and_reiss
     );
 } // kem_invocation_envelope_extracts_single_use_inputs_by_move_on_issue_and_reissue
 
-/// Covers: CR-08, BRANCH-ENVELOPE-EXTRACT-SINGLE-USE-NONE
+/// Covers: CR-08@v3, BRANCH-ENVELOPE-EXTRACT-SINGLE-USE-NONE
 /// Contract: KemInvocationEnvelope::into_unconsumed_single_use returns None across Setup, Encapsulate, and Decapsulate.
 /// Arrange: build Setup, Encapsulate, and Decapsulate KemInvocationEnvelope instances.
 /// Act: invoke into_unconsumed_single_use on all three envelopes.
@@ -254,7 +251,7 @@ fn kem_invocation_envelope_extracts_none_on_setup_encapsulate_and_decapsulate() 
     assert_eq!(decap_res, None);
 } // kem_invocation_envelope_extracts_none_on_setup_encapsulate_and_decapsulate
 
-/// Covers: CR-08, BRANCH-ENVELOPE-AND-PAYLOAD-TEST-EQUALITY
+/// Covers: CR-08@v3, BRANCH-ENVELOPE-AND-PAYLOAD-TEST-EQUALITY
 /// Contract: PartialEq on KemInvocationEnvelope and KemCallPayload compares StageIdempotencyKey and inner KemPortInput values accurately.
 /// Arrange: build two matching Setup payloads, one payload with a distinct StageIdempotencyKey, and one payload carrying an Issue envelope.
 /// Act: compare the envelopes and payloads with `==` and `!=`.
@@ -292,7 +289,7 @@ fn kem_invocation_envelope_and_payload_test_equality_compare_idempotency_key_and
     assert!(!diff_env_equal);
 } // kem_invocation_envelope_and_payload_test_equality_compare_idempotency_key_and_inputs
 
-/// Covers: CR-08, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-08@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: closed sets (TestKemFaultMode, KemContractCaseKind, KemProducerContractCheck, KemConsumerContractCheck) order ALL strictly ascending, and composite records (KemCallParams, KemContractRegressionCase) order deterministically by field order.
 /// Arrange: ALL arrays of all four closed enums plus pairs of KemCallParams and KemContractRegressionCase differing on declared fields.
 /// Act: collect each ALL slice into a BTreeSet and compare composite record pairs under `<`.

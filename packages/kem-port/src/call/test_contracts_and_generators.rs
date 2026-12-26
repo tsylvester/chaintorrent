@@ -53,7 +53,7 @@ fn draw_one<T: std::fmt::Debug>(strategy: &proptest::strategy::BoxedStrategy<T>,
         .current()
 }
 
-/// Covers: CD-08, CR-08, BRANCH-TEST-SUPPORT-FORM-GENERATORS
+/// Covers: CD-08@v3, CR-08@v3, BRANCH-TEST-SUPPORT-FORM-GENERATORS
 /// Contract: all twelve `arb_*`, `arb_unaccepted_*`, and `arb_malformed_*` strategies emit valid related tuples accepted by `accept_kem_forms` and `call_kem`, and negative tuples refused as `KemDisposition::ValueRefusal` with whole-error fidelity and single-use move recovery.
 /// Arrange: deterministic `TestRng` samples (plus identical-seed recovery twins) across `arb_kem_identifier`, `arb_kem_stage_plan_params_for_member`, `arb_kem_identity_binding_for_member_scope`, `arb_kem_setup_input`, `arb_kem_related_*`, `arb_kem_encapsulate_input_for_form`, `arb_kem_port_input_for_plan`, `arb_unaccepted_*`, and `arb_malformed_kem_port_input_for_plan`.
 /// Act: evaluate `accept_kem_forms` and `call_kem` over the sampled positive and negative inputs.
@@ -368,7 +368,7 @@ fn test_support_form_generators_emit_accepted_related_tuples_and_refused_negativ
     );
 } // test_support_form_generators_emit_accepted_related_tuples_and_refused_negative_inputs
 
-/// Covers: CR-08, BRANCH-PRODUCER-CONTRACT-ZERO-CASES-OR-OVERFLOW
+/// Covers: CR-08@v3, BRANCH-PRODUCER-CONTRACT-ZERO-CASES-OR-OVERFLOW
 /// Contract: run_kem_producer_contract refuses zero cases_per_scope and u32 execution counter overflow fail-closed.
 /// Arrange: one KemProducerContractParams with cases_per_scope == 0 and one with cases_per_scope == u32::MAX plus a persisted regression fixture.
 /// Act: invoke run_kem_producer_contract on both configurations.
@@ -421,7 +421,7 @@ fn producer_contract_runner_refuses_zero_cases_and_overflow() {
     );
 } // producer_contract_runner_refuses_zero_cases_and_overflow
 
-/// Covers: CD-08, CR-08, BRANCH-PRODUCER-CONTRACT-VIOLATION
+/// Covers: CD-08@v3, CR-08@v3, BRANCH-PRODUCER-CONTRACT-VIOLATION
 /// Contract: run_kem_producer_contract detects call failures, receipt-conformance violations, and decapsulated key-agreement mismatches, shrinks failing candidates synchronously, and replays persisted regressions first.
 /// Arrange: DeterministicTestKemMember instances configured with ReturnMemberValueRefusal, CorruptEmittedOutputForm, and MismatchDecapsulatedKey on Bb1Bn254Arkworks under deterministic_seed 0xABCD_1234.
 /// Act: execute run_kem_producer_contract against each fault-injected member and replay the minimized regression record ahead of seeded cases.
@@ -545,7 +545,7 @@ fn producer_contract_runner_detects_faults_shrinks_and_replays_persisted_regress
     );
 } // producer_contract_runner_detects_faults_shrinks_and_replays_persisted_regressions
 
-/// Covers: CD-08, CR-08, BRANCH-PRODUCER-CONTRACT-SUCCESS
+/// Covers: CD-08@v3, CR-08@v3, BRANCH-PRODUCER-CONTRACT-SUCCESS
 /// Contract: run_kem_producer_contract succeeds across all seven KemIdentifier::ALL members, replaying persisted regressions (including duplicate entries) before seeded cases and tallying exact counters.
 /// Arrange: healthy DeterministicTestKemMember instances across all seven KemIdentifier::ALL variants and duplicate persisted regression cases.
 /// Act: invoke run_kem_producer_contract on all seven members and verify mock_run_kem_producer_contract matches KemProducerContractFn.

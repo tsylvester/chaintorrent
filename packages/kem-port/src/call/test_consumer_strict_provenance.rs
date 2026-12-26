@@ -180,7 +180,7 @@ impl IKemPort for StrictProvenanceKemMember {
     }
 }
 
-/// Covers: CD-08, CR-08, BRANCH-CONSUMER-CONTRACT-SUCCESS
+/// Covers: CD-08@v3, CR-08@v3, BRANCH-CONSUMER-CONTRACT-SUCCESS
 /// Contract: run_kem_consumer_contract passes against strict cryptographic IKemPort members that refuse all synthetic unissued products, sourcing genuine member-emitted artifacts across positive lifecycle and byte-bound extreme checks.
 /// Arrange: StrictProvenanceKemMember instances for C12MpCat5 (Asset-only), Bb1Bn254Arkworks (Asset + Entitlement), and DualC12Bls12_381 (Entitlement-only), a synthetic KemIssueInput refusal probe, and persisted regressions covering every admitted (operation, scope, delivery_purpose) plus both SingleUseWrapperByteBoundExtreme operations.
 /// Act: probe synthetic Issue refusal directly on StrictProvenanceKemMember, then execute run_kem_consumer_contract across all three members.

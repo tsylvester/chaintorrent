@@ -1,4 +1,4 @@
-//! Unit tests for [`super::call_kem`] pre-dispatch slot-form refusals, opaque member error propagation, single-use move recovery, and secret-free `tracing` failure telemetry.
+//! Unit tests for [`super::call_kem`] pre-dispatch slot-form refusals, opaque member error propagation, and single-use move recovery.
 
 use std::collections::BTreeMap;
 use std::error::Error;
@@ -32,19 +32,18 @@ use crate::port::{
     build_kem_entitlement_identity_binding, build_kem_issue_input, build_kem_reissue_input,
 };
 
-use super::test::{CallTelemetrySubscriber, CapturedCallTelemetry};
-use super::test_refusals::{ExpectedErrTelemetry, assert_err_span_and_event};
+use super::test::poll_ready;
 use super::{
     DeterministicTestKemMember, KemCallDepsOverrides, KemCallParamsOverrides,
     KemCallPayloadOverrides, KemInvocationEnvelope, KemPortMember, TestKemFaultMode,
     build_kem_call_deps, build_kem_call_params, build_kem_call_payload, call_kem,
 };
 
-/// Covers: CD-08, CR-08, BRANCH-CALL-SLOT-FORM-REFUSAL
-/// Contract: call_kem enters the secret-free kem_port.call boundary span, refuses mismatched individual input slot descriptors before member invocation with ReceiptFormRefusal { expected_slot: Some(slot) } and single-use move recovery, and emits a structured WARN refusal event recording slot.name().
+/// Covers: CD-08@v3, CR-08@v3, BRANCH-CALL-SLOT-FORM-REFUSAL@v3
+/// Contract: call_kem refuses mismatched individual input slot descriptors before member invocation with ReceiptFormRefusal { expected_slot: Some(slot) } and single-use move recovery.
 /// Arrange: build KemCallDeps and construct slot-mismatched Issue (IssuanceSecret), Reissue (SourceCredential and IdentityBinding), and Decapsulate (Capsule) payloads against C12MpCat5 Asset plans.
-/// Act: invoke call_kem inside CallTelemetrySubscriber::capture_err_call across all four mismatched slot payloads and extract recovered single-use inputs.
-/// Assert: each refusal equals whole-error KemError::from_receipt_form_refusal with Some(slot), returns any single-use input intact by move, and emits one WARN refusal event inside kem_port.call carrying expected_slot == Some(slot.name()).
+/// Act: invoke call_kem across all four mismatched slot payloads and extract recovered single-use inputs.
+/// Assert: each refusal equals whole-error KemError::from_receipt_form_refusal with Some(slot) and returns any single-use input intact by move.
 #[test]
 fn call_kem_refuses_mismatched_input_slot_forms_with_offending_slot_and_recovery() {
     // Arrange
@@ -75,136 +74,116 @@ fn call_kem_refuses_mismatched_input_slot_forms_with_offending_slot_and_recovery
         build_kem_reissue_input(KemReissueInputOverrides::default()).source_credential;
 
     // Act
-    let CapturedCallTelemetry {
-        outcome: secret_slot_err,
-        span: secret_span,
-        event: secret_event,
-    } = CallTelemetrySubscriber::capture_err_call(|| {
-        call_kem(
-            &deps,
-            build_kem_call_params(KemCallParamsOverrides {
-                identifier: Some(KemIdentifier::C12MpCat5),
-                plan_params: Some(build_kem_stage_plan_params(KemStagePlanParamsOverrides {
-                    operation: Some(KemOperation::Issue),
-                    identity_scope: Some(IdentityScope::Asset),
-                    delivery_purpose: Some(Some(DeliveryPurpose::Mint)),
-                })),
-            }),
-            build_kem_call_payload(KemCallPayloadOverrides {
-                idempotency_key: None,
-                envelope: Some(KemInvocationEnvelope::Fresh(KemPortInput::Issue(
-                    build_kem_issue_input(KemIssueInputOverrides {
-                        issuance_secret: Some(build_issuance_secret_product(
-                            IssuanceSecretProductConstructorParamsOverrides {
-                                form_descriptor: Some(
-                                    IssuanceSecretFormDescriptor::BonehBoyenBn254Asset,
-                                ),
-                                view: None,
-                            },
-                        )),
-                        ..KemIssueInputOverrides::default()
-                    }),
-                ))),
-            }),
-        )
-    });
-
-    let CapturedCallTelemetry {
-        outcome: cred_slot_err,
-        span: cred_span,
-        event: cred_event,
-    } = CallTelemetrySubscriber::capture_err_call(|| {
-        call_kem(
-            &deps,
-            build_kem_call_params(KemCallParamsOverrides {
-                identifier: Some(KemIdentifier::C12MpCat5),
-                plan_params: Some(build_kem_stage_plan_params(KemStagePlanParamsOverrides {
-                    operation: Some(KemOperation::Reissue),
-                    identity_scope: Some(IdentityScope::Asset),
-                    delivery_purpose: Some(Some(DeliveryPurpose::Resale)),
-                })),
-            }),
-            build_kem_call_payload(KemCallPayloadOverrides {
-                idempotency_key: None,
-                envelope: Some(KemInvocationEnvelope::Fresh(KemPortInput::Reissue(
-                    build_kem_reissue_input(KemReissueInputOverrides {
-                        source_credential: Some(build_single_use_credential_product(
-                            SingleUseCredentialProductConstructorParamsOverrides {
-                                form_descriptor: Some(
-                                    CredentialProductFormDescriptor::BonehBoyenBls12_381Asset,
-                                ),
-                                view: None,
-                            },
-                        )),
-                        ..KemReissueInputOverrides::default()
-                    }),
-                ))),
-            }),
-        )
-    });
-
-    let CapturedCallTelemetry {
-        outcome: binding_slot_err,
-        span: binding_span,
-        event: binding_event,
-    } = CallTelemetrySubscriber::capture_err_call(|| {
-        call_kem(
-            &deps,
-            build_kem_call_params(KemCallParamsOverrides {
-                identifier: Some(KemIdentifier::C12MpCat5),
-                plan_params: Some(build_kem_stage_plan_params(KemStagePlanParamsOverrides {
-                    operation: Some(KemOperation::Reissue),
-                    identity_scope: Some(IdentityScope::Asset),
-                    delivery_purpose: Some(Some(DeliveryPurpose::Resale)),
-                })),
-            }),
-            build_kem_call_payload(KemCallPayloadOverrides {
-                idempotency_key: None,
-                envelope: Some(KemInvocationEnvelope::Fresh(KemPortInput::Reissue(
-                    build_kem_reissue_input(KemReissueInputOverrides {
-                        identity_binding: Some(KemIdentityBinding::EntitlementToken(
-                            build_kem_entitlement_identity_binding(
-                                KemEntitlementIdentityBindingOverrides::default(),
+    let secret_slot_err = poll_ready(call_kem(
+        &deps,
+        build_kem_call_params(KemCallParamsOverrides {
+            identifier: Some(KemIdentifier::C12MpCat5),
+            plan_params: Some(build_kem_stage_plan_params(KemStagePlanParamsOverrides {
+                operation: Some(KemOperation::Issue),
+                identity_scope: Some(IdentityScope::Asset),
+                delivery_purpose: Some(Some(DeliveryPurpose::Mint)),
+            })),
+        }),
+        build_kem_call_payload(KemCallPayloadOverrides {
+            idempotency_key: None,
+            envelope: Some(KemInvocationEnvelope::Fresh(KemPortInput::Issue(
+                build_kem_issue_input(KemIssueInputOverrides {
+                    issuance_secret: Some(build_issuance_secret_product(
+                        IssuanceSecretProductConstructorParamsOverrides {
+                            form_descriptor: Some(
+                                IssuanceSecretFormDescriptor::BonehBoyenBn254Asset,
                             ),
-                        )),
-                        ..KemReissueInputOverrides::default()
-                    }),
-                ))),
-            }),
-        )
-    });
+                            view: None,
+                        },
+                    )),
+                    ..KemIssueInputOverrides::default()
+                }),
+            ))),
+        }),
+    ))
+    .expect_err("mismatched IssuanceSecret slot must be refused");
 
-    let CapturedCallTelemetry {
-        outcome: capsule_slot_err,
-        span: capsule_span,
-        event: capsule_event,
-    } = CallTelemetrySubscriber::capture_err_call(|| {
-        call_kem(
-            &deps,
-            build_kem_call_params(KemCallParamsOverrides {
-                identifier: Some(KemIdentifier::C12MpCat5),
-                plan_params: Some(build_kem_stage_plan_params(KemStagePlanParamsOverrides {
-                    operation: Some(KemOperation::Decapsulate),
-                    identity_scope: Some(IdentityScope::Asset),
-                    delivery_purpose: Some(None),
-                })),
-            }),
-            build_kem_call_payload(KemCallPayloadOverrides {
-                idempotency_key: None,
-                envelope: Some(KemInvocationEnvelope::Fresh(KemPortInput::Decapsulate(
-                    build_kem_decapsulate_input(KemDecapsulateInputOverrides {
-                        capsule: Some(build_capsule_product(
-                            CapsuleProductConstructorParamsOverrides {
-                                form_descriptor: Some(CapsuleFormDescriptor::BonehBoyenBn254Asset),
-                                view: None,
-                            },
-                        )),
-                        ..KemDecapsulateInputOverrides::default()
-                    }),
-                ))),
-            }),
-        )
-    });
+    let cred_slot_err = poll_ready(call_kem(
+        &deps,
+        build_kem_call_params(KemCallParamsOverrides {
+            identifier: Some(KemIdentifier::C12MpCat5),
+            plan_params: Some(build_kem_stage_plan_params(KemStagePlanParamsOverrides {
+                operation: Some(KemOperation::Reissue),
+                identity_scope: Some(IdentityScope::Asset),
+                delivery_purpose: Some(Some(DeliveryPurpose::Resale)),
+            })),
+        }),
+        build_kem_call_payload(KemCallPayloadOverrides {
+            idempotency_key: None,
+            envelope: Some(KemInvocationEnvelope::Fresh(KemPortInput::Reissue(
+                build_kem_reissue_input(KemReissueInputOverrides {
+                    source_credential: Some(build_single_use_credential_product(
+                        SingleUseCredentialProductConstructorParamsOverrides {
+                            form_descriptor: Some(
+                                CredentialProductFormDescriptor::BonehBoyenBls12_381Asset,
+                            ),
+                            view: None,
+                        },
+                    )),
+                    ..KemReissueInputOverrides::default()
+                }),
+            ))),
+        }),
+    ))
+    .expect_err("mismatched SourceCredential slot must be refused");
+
+    let binding_slot_err = poll_ready(call_kem(
+        &deps,
+        build_kem_call_params(KemCallParamsOverrides {
+            identifier: Some(KemIdentifier::C12MpCat5),
+            plan_params: Some(build_kem_stage_plan_params(KemStagePlanParamsOverrides {
+                operation: Some(KemOperation::Reissue),
+                identity_scope: Some(IdentityScope::Asset),
+                delivery_purpose: Some(Some(DeliveryPurpose::Resale)),
+            })),
+        }),
+        build_kem_call_payload(KemCallPayloadOverrides {
+            idempotency_key: None,
+            envelope: Some(KemInvocationEnvelope::Fresh(KemPortInput::Reissue(
+                build_kem_reissue_input(KemReissueInputOverrides {
+                    identity_binding: Some(KemIdentityBinding::EntitlementToken(
+                        build_kem_entitlement_identity_binding(
+                            KemEntitlementIdentityBindingOverrides::default(),
+                        ),
+                    )),
+                    ..KemReissueInputOverrides::default()
+                }),
+            ))),
+        }),
+    ))
+    .expect_err("mismatched IdentityBinding slot must be refused");
+
+    let capsule_slot_err = poll_ready(call_kem(
+        &deps,
+        build_kem_call_params(KemCallParamsOverrides {
+            identifier: Some(KemIdentifier::C12MpCat5),
+            plan_params: Some(build_kem_stage_plan_params(KemStagePlanParamsOverrides {
+                operation: Some(KemOperation::Decapsulate),
+                identity_scope: Some(IdentityScope::Asset),
+                delivery_purpose: Some(None),
+            })),
+        }),
+        build_kem_call_payload(KemCallPayloadOverrides {
+            idempotency_key: None,
+            envelope: Some(KemInvocationEnvelope::Fresh(KemPortInput::Decapsulate(
+                build_kem_decapsulate_input(KemDecapsulateInputOverrides {
+                    capsule: Some(build_capsule_product(
+                        CapsuleProductConstructorParamsOverrides {
+                            form_descriptor: Some(CapsuleFormDescriptor::BonehBoyenBn254Asset),
+                            view: None,
+                        },
+                    )),
+                    ..KemDecapsulateInputOverrides::default()
+                }),
+            ))),
+        }),
+    ))
+    .expect_err("mismatched Capsule slot must be refused");
 
     // Assert
     assert_eq!(
@@ -260,82 +239,13 @@ fn call_kem_refuses_mismatched_input_slot_forms_with_offending_slot_and_recovery
         )
     );
     assert_eq!(capsule_slot_err.into_unconsumed_single_use(), None);
-
-    assert_err_span_and_event(
-        &secret_span,
-        &secret_event,
-        &ExpectedErrTelemetry {
-            identifier: "c12_mp_cat5",
-            operation: "issue",
-            envelope_operation: "issue",
-            identity_scope: "asset_scope",
-            delivery_purpose: Some("mint"),
-            disposition: "value_refusal",
-            cause_kind: "refusal_detail",
-            refusal_kind: Some("receipt_form_refusal"),
-            expected_slot: Some("issuance_secret"),
-            has_unconsumed_single_use: true,
-            unconsumed_single_use_kind: Some("issuance_secret"),
-        },
-    );
-    assert_err_span_and_event(
-        &cred_span,
-        &cred_event,
-        &ExpectedErrTelemetry {
-            identifier: "c12_mp_cat5",
-            operation: "reissue",
-            envelope_operation: "reissue",
-            identity_scope: "asset_scope",
-            delivery_purpose: Some("resale"),
-            disposition: "value_refusal",
-            cause_kind: "refusal_detail",
-            refusal_kind: Some("receipt_form_refusal"),
-            expected_slot: Some("source_credential"),
-            has_unconsumed_single_use: true,
-            unconsumed_single_use_kind: Some("single_use_credential"),
-        },
-    );
-    assert_err_span_and_event(
-        &binding_span,
-        &binding_event,
-        &ExpectedErrTelemetry {
-            identifier: "c12_mp_cat5",
-            operation: "reissue",
-            envelope_operation: "reissue",
-            identity_scope: "asset_scope",
-            delivery_purpose: Some("resale"),
-            disposition: "value_refusal",
-            cause_kind: "refusal_detail",
-            refusal_kind: Some("receipt_form_refusal"),
-            expected_slot: Some("identity_binding"),
-            has_unconsumed_single_use: true,
-            unconsumed_single_use_kind: Some("single_use_credential"),
-        },
-    );
-    assert_err_span_and_event(
-        &capsule_span,
-        &capsule_event,
-        &ExpectedErrTelemetry {
-            identifier: "c12_mp_cat5",
-            operation: "decapsulate",
-            envelope_operation: "decapsulate",
-            identity_scope: "asset_scope",
-            delivery_purpose: None,
-            disposition: "value_refusal",
-            cause_kind: "refusal_detail",
-            refusal_kind: Some("receipt_form_refusal"),
-            expected_slot: Some("capsule"),
-            has_unconsumed_single_use: false,
-            unconsumed_single_use_kind: None,
-        },
-    );
 } // call_kem_refuses_mismatched_input_slot_forms_with_offending_slot_and_recovery
 
-/// Covers: CR-08, BRANCH-CALL-PROPAGATE-MEMBER-ERROR
-/// Contract: call_kem emits a secret-free structured WARN failure event inside kem_port.call without formatting opaque member error payloads or raw secret bytes, and surfaces member-originated KemError outcomes unchanged preserving KemDisposition, reference-downcast opaque member sources, and move-recovered KemUnconsumedInput.
+/// Covers: CR-08@v3, BRANCH-CALL-PROPAGATE-MEMBER-ERROR@v3
+/// Contract: call_kem surfaces member-originated KemError outcomes unchanged preserving KemDisposition, reference-downcast opaque member sources, and move-recovered KemUnconsumedInput.
 /// Arrange: wire Bb1Bn254Arkworks with DeterministicTestKemMember::with_fault_mode(ReturnMemberValueRefusal) and build an accepted Bb1Bn254Arkworks Asset Issue Mint payload carrying a 32-byte secret canary IssuanceSecretProduct and matching ParameterSetProduct.
-/// Act: invoke call_kem inside CallTelemetrySubscriber::capture_err_call and inspect disposition, downcast_member_source_ref, Error::source, into_unconsumed_single_use, and captured span/event fields.
-/// Assert: outer error equals KemError::from_value_refusal_member(SampleKemMemberError::AlgebraicInvariantRefused, Some(expected_secret)), both downcast paths recover &SampleKemMemberError::AlgebraicInvariantRefused, the IssuanceSecretProduct is recovered intact, and the WARN event records cause_kind == "member_source" and refusal_kind == None while omitting member error Display/Debug text and secret canary bytes.
+/// Act: invoke call_kem and inspect disposition, downcast_member_source_ref, Error::source, and into_unconsumed_single_use.
+/// Assert: outer error equals KemError::from_value_refusal_member(SampleKemMemberError::AlgebraicInvariantRefused, Some(expected_secret)), both downcast paths recover &SampleKemMemberError::AlgebraicInvariantRefused, and the IssuanceSecretProduct is recovered intact.
 #[test]
 fn call_kem_propagates_member_errors_unchanged_preserving_opaque_source_and_recovery() {
     // Arrange
@@ -434,11 +344,8 @@ fn call_kem_propagates_member_errors_unchanged_preserving_opaque_source_and_reco
     });
 
     // Act
-    let CapturedCallTelemetry {
-        outcome: err,
-        span,
-        event,
-    } = CallTelemetrySubscriber::capture_err_call(|| call_kem(&deps, params, payload));
+    let err = poll_ready(call_kem(&deps, params, payload))
+        .expect_err("fault-injected member must return ValueRefusal");
     let downcast_ref = err.downcast_member_source_ref::<SampleKemMemberError>();
     let std_source_ref = err
         .source()
@@ -467,27 +374,4 @@ fn call_kem_propagates_member_errors_unchanged_preserving_opaque_source_and_reco
             expected_secret_for_extract
         ))
     );
-    assert_err_span_and_event(
-        &span,
-        &event,
-        &ExpectedErrTelemetry {
-            identifier: "bb1_bn254_arkworks",
-            operation: "issue",
-            envelope_operation: "issue",
-            identity_scope: "asset_scope",
-            delivery_purpose: Some("mint"),
-            disposition: "value_refusal",
-            cause_kind: "member_source",
-            refusal_kind: None,
-            expected_slot: None,
-            has_unconsumed_single_use: true,
-            unconsumed_single_use_kind: Some("issuance_secret"),
-        },
-    );
-    let member_display = SampleKemMemberError::AlgebraicInvariantRefused.to_string();
-    for fields in [&span.fields, &event.fields] {
-        assert!(!fields.contains_substring(canary_text));
-        assert!(!fields.contains_substring(&member_display));
-        assert!(!fields.contains_substring("AlgebraicInvariantRefused"));
-    }
 } // call_kem_propagates_member_errors_unchanged_preserving_opaque_source_and_recovery

@@ -79,7 +79,7 @@ impl IKemPort for PreEffectDispositionMember {
     }
 }
 
-/// Covers: CR-08, BRANCH-CONSUMER-CONTRACT-ZERO-CASES-OR-OVERFLOW
+/// Covers: CR-08@v3, BRANCH-CONSUMER-CONTRACT-ZERO-CASES-OR-OVERFLOW
 /// Contract: run_kem_consumer_contract refuses zero cases_per_check and u32 execution counter overflow fail-closed.
 /// Arrange: one KemConsumerContractParams with cases_per_check == 0 and one with cases_per_check == u32::MAX.
 /// Act: invoke run_kem_consumer_contract on both parameter sets.
@@ -124,7 +124,7 @@ fn consumer_contract_runner_refuses_zero_cases_and_overflow() {
     );
 } // consumer_contract_runner_refuses_zero_cases_and_overflow
 
-/// Covers: CD-08, CR-08, BRANCH-CONSUMER-CONTRACT-VIOLATION
+/// Covers: CD-08@v3, CR-08@v3, BRANCH-CONSUMER-CONTRACT-VIOLATION
 /// Contract: run_kem_consumer_contract detects rejected accepted tuples, admitted unaccepted forms/bounds/malformed encodings, wrong failure dispositions, and dropped single-use inputs, shrinking and replaying persisted regressions.
 /// Arrange: ReturnMemberValueRefusal, AdmitUnacceptedInput, DropSingleUseOnRefusal, and PreEffectDispositionMember wired on Bb1Bn254Arkworks under deterministic_seed 0x2468_1357 and persisted regression fixtures.
 /// Act: execute run_kem_consumer_contract across seeded checks and targeted persisted regressions.
@@ -345,7 +345,7 @@ fn consumer_contract_runner_detects_faults_shrinks_and_replays_persisted_regress
     );
 } // consumer_contract_runner_detects_faults_shrinks_and_replays_persisted_regressions
 
-/// Covers: CD-08, CR-08, BRANCH-CONSUMER-CONTRACT-SUCCESS
+/// Covers: CD-08@v3, CR-08@v3, BRANCH-CONSUMER-CONTRACT-SUCCESS
 /// Contract: run_kem_consumer_contract succeeds across all seven KemIdentifier::ALL members across persisted regressions and all five consumer contract checks.
 /// Arrange: healthy DeterministicTestKemMember instances across all seven KemIdentifier::ALL variants and one persisted CD-08 Entitlement Grant regression fixture.
 /// Act: invoke run_kem_consumer_contract on every member and verify mock_run_kem_consumer_contract satisfies KemConsumerContractFn.
@@ -403,7 +403,7 @@ fn consumer_contract_runner_succeeds_across_all_seven_kem_identifiers() {
     assert_eq!(mock_res.identifier, KemIdentifier::C12MpCat5);
 } // consumer_contract_runner_succeeds_across_all_seven_kem_identifiers
 
-/// Covers: CD-08, CR-08, BRANCH-TEST-SUPPORT-IDENTIFIER-SPELLING-DISPLAY-AND-ERROR-FMT
+/// Covers: CD-08@v3, CR-08@v3, BRANCH-TEST-SUPPORT-IDENTIFIER-SPELLING-DISPLAY-AND-ERROR-FMT
 /// Contract: test-support closed identifiers map onto distinct canonical snake-case spellings via name() and Display, Deps Debug omits member internals, and contract errors format secret-free diagnostics while surfacing KemCompositionRefusal on AcceptanceComputationFailed::source.
 /// Arrange: ALL slices of TestKemFaultMode, KemContractCaseKind, KemProducerContractCheck, and KemConsumerContractCheck, contract Deps structs, and every KemProducerContractError and KemConsumerContractError variant.
 /// Act: inspect name(), Display, Debug, and std::error::Error::source across all variants.

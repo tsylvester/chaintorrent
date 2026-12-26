@@ -47,7 +47,7 @@ pub type KemCallFn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-08, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY
+/// // Covers: CR-08@v3, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY
 /// // Contract: KemCallDeps formats only registered KemIdentifier canonical snake-case names in ascending BTreeMap order without requiring Debug on dyn IKemPort.
 /// // Arrange: insert Bb1Bn254Arkworks and C12MpCat5 IKemPort members into KemCallDeps out of declaration order, where the implementing struct carries private non-Debug state.
 /// // Act: format KemCallDeps through std::fmt::Debug.
@@ -144,7 +144,7 @@ pub struct KemCallParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CD-08, CR-08, BRANCH-ENVELOPE-OPERATION-AND-INPUT-SLOT-PROJECTIONS, BRANCH-ENVELOPE-EXTRACT-SINGLE-USE-PRESENT, BRANCH-ENVELOPE-EXTRACT-SINGLE-USE-NONE
+/// // Covers: CD-08@v3, CR-08@v3, BRANCH-ENVELOPE-OPERATION-AND-INPUT-SLOT-PROJECTIONS, BRANCH-ENVELOPE-EXTRACT-SINGLE-USE-PRESENT, BRANCH-ENVELOPE-EXTRACT-SINGLE-USE-NONE
 /// // Contract: KemInvocationEnvelope projects operation and input slot form descriptors without consuming inner wrappers, extracts single-use inputs by move on Issue/Reissue, and returns None on Setup.
 /// // Arrange: one Setup KemInvocationEnvelope and one Issue KemInvocationEnvelope carrying a BonehBoyenBls12_381Asset IssuanceSecretProduct.
 /// // Act: inspect operation() and input_slot_forms(), then call into_unconsumed_single_use() on both envelopes.

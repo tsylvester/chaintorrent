@@ -214,8 +214,6 @@ mod test_dispatch_capsule_and_suspension;
 mod test_refusals;
 #[cfg(test)]
 mod test_slot_and_member_errors;
-#[cfg(test)]
-mod test_telemetry;
 
 #[cfg(any(test, feature = "test-support"))]
 pub use self::interface::{
@@ -264,17 +262,15 @@ pub use self::mock_negative_generators::arb_unaccepted_descriptor_kem_port_input
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock_producer_contract::run_kem_producer_contract;
 
-use tracing::Instrument;
-
-use self::envelope_and_deps::{KemCallTelemetryContext, TelemetryTimer, execute_call_kem_inner};
+use self::envelope_and_deps::execute_call_kem_inner;
 use crate::port::KemPortCallFuture;
 
-/// Routes a credential key-encapsulation invocation through deterministic `BTreeMap` member lookup and pre-dispatch [`crate::acceptance::accept_kem_forms`] validation into the selected [`crate::port::IKemPort`] member, preserving single-use move recovery on every refusal (`CD-08`, `CR-08`).
+/// Routes a credential key-encapsulation invocation through deterministic `BTreeMap` member lookup and pre-dispatch [`crate::acceptance::accept_kem_forms`] validation into the selected [`crate::port::IKemPort`] member, preserving single-use move recovery on every refusal (`CD-08@v3`, `CR-08@v3`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CD-08, CR-08, BRANCH-CALL-STAGE-OR-GRANT-SCOPE-REFUSAL, BRANCH-CALL-DISPATCH-SETUP
+/// // Covers: CD-08@v3, CR-08@v3, BRANCH-CALL-STAGE-OR-GRANT-SCOPE-REFUSAL@v3, BRANCH-CALL-DISPATCH-SETUP@v3
 /// // Contract: call_kem refuses CD-08 holder-assisted Grant under IdentityScope::Entitlement before invoking the member while returning SingleUseCredentialProduct unconsumed by move, and dispatches accepted calls to the wired IKemPort member.
 /// // Arrange: wire Bb1Bn254Arkworks in KemCallDeps, build an Entitlement-scoped Grant Reissue payload carrying a SingleUseCredentialProduct, and build an Asset-scoped Setup payload.
 /// // Act: invoke call_kem on the Entitlement Grant Reissue payload, recover the SingleUseCredentialProduct from KemError, and invoke call_kem on the Asset Setup payload.
@@ -534,17 +530,6 @@ pub fn call_kem<'a>(
     params: KemCallParams,
     payload: KemCallPayload,
 ) -> KemPortCallFuture<'a> {
-    let telemetry_ctx = KemCallTelemetryContext::from_call(&params, &payload);
-    let span = telemetry_ctx.build_span();
     let selected_member = deps.members.get(&params.identifier);
-
-    Box::pin(
-        async move {
-            let timer = TelemetryTimer::start();
-            let outcome = execute_call_kem_inner(selected_member, params, payload).await;
-            telemetry_ctx.emit_outcome_event(timer.elapsed_micros(), &outcome);
-            outcome
-        }
-        .instrument(span),
-    )
+    execute_call_kem_inner(selected_member, params, payload)
 }
