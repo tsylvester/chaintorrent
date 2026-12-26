@@ -208,7 +208,6 @@ mod contract_producer_checks;
 mod contract_types;
 mod dispatch;
 mod dispatch_helpers;
-mod instrumentation;
 mod interface;
 #[cfg(any(test, feature = "test-support"))]
 mod interface_contract;
@@ -232,8 +231,6 @@ mod test_support_ops;
 mod test_support_port;
 #[cfg(test)]
 mod test_support_receipts;
-#[cfg(test)]
-mod test_telemetry;
 
 #[cfg(any(test, feature = "test-support"))]
 pub use self::contract_consumer::run_consumption_stage_consumer_contract;

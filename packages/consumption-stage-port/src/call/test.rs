@@ -56,7 +56,7 @@ use super::test_support_port::{
     plan_aligned_attempt_context,
 };
 
-/// Covers: EC-03, EC-04, EC-05, XA-06, BRANCH-EXTRACT-INPUT-FORMS-AUTHORIZE-ATTEMPT
+/// Covers: EC-03@v3, EC-04@v3, EC-05@v3, XA-06@v3, BRANCH-EXTRACT-INPUT-FORMS-AUTHORIZE-ATTEMPT
 /// Contract: extract_consumption_stage_input_forms projects AuthorizeAttempt inputs into an ordered BTreeSet of AttemptContextFormSummary without mutating caller order.
 /// Arrange: an AuthorizeAttempt input carrying two AttemptContext values.
 /// Act: invoke extract_consumption_stage_input_forms on the borrowed input.
@@ -91,7 +91,7 @@ fn extract_input_forms_projects_authorize_attempt() {
     }
 } // extract_input_forms_projects_authorize_attempt
 
-/// Covers: EC-06, EC-07, CR-01, CR-04, CR-07, CR-08, BRANCH-EXTRACT-INPUT-FORMS-UNWRAP-AND-DECRYPT
+/// Covers: EC-06@v3, EC-07@v3, CR-01@v3, CR-04@v3, CR-07@v3, CR-08@v3, BRANCH-EXTRACT-INPUT-FORMS-UNWRAP-AND-DECRYPT
 /// Contract: extract_consumption_stage_input_forms borrows product form descriptors from UnwrapCredentialAndDecryptGroup, maps sidecar_slice form exhaustively onto MerkleRootForm, and collects single-use descriptors without consuming wrappers.
 /// Arrange: one standard Sidecar-slice unwrap input and one mismatched Ciphertext-slice sidecar input.
 /// Act: invoke extract_consumption_stage_input_forms on both borrowed inputs.
@@ -159,7 +159,7 @@ fn extract_input_forms_projects_unwrap_and_maps_sidecar_root_form_exhaustively()
     }
 } // extract_input_forms_projects_unwrap_and_maps_sidecar_root_form_exhaustively
 
-/// Covers: EC-04, EC-08, CR-07, BRANCH-EXTRACT-INPUT-FORMS-INTERVAL-ZEROIZATION
+/// Covers: EC-04@v3, EC-08@v3, CR-07@v3, BRANCH-EXTRACT-INPUT-FORMS-INTERVAL-ZEROIZATION
 /// Contract: extract_consumption_stage_input_forms projects EvaluateIntervalZeroization attempt context and live single-use forms without consuming live inputs.
 /// Arrange: an EvaluateIntervalZeroization input with one live MemoryOnly single-use decrypt input.
 /// Act: invoke extract_consumption_stage_input_forms on the borrowed input.
@@ -193,7 +193,7 @@ fn extract_input_forms_projects_interval_zeroization() {
     }
 } // extract_input_forms_projects_interval_zeroization
 
-/// Covers: CR-07, BRANCH-CALL-DEPS-DEBUG-SECRET-FREE
+/// Covers: CR-07@v3, BRANCH-CALL-DEPS-DEBUG-SECRET-FREE
 /// Contract: ConsumptionStageCallDeps formats Debug listing only ordered registered ConsumptionStageIdentifier::name spellings.
 /// Arrange: a ConsumptionStageCallDeps registering ConsumptionStageIdentifier::ReadPath and an empty deps map.
 /// Act: format both values with Debug.
@@ -217,7 +217,7 @@ fn call_deps_debug_renders_registered_identifier_names_only() {
     assert!(!empty_debug.contains("read_path"));
 } // call_deps_debug_renders_registered_identifier_names_only
 
-/// Covers: EC-03, EC-07, EC-08, CR-07, BRANCH-CONTRACT-CLOSED-SET-ORDER, BRANCH-CONTRACT-IDENTIFIER-SPELLING
+/// Covers: EC-03@v3, EC-07@v3, EC-08@v3, CR-07@v3, BRANCH-CONTRACT-CLOSED-SET-ORDER, BRANCH-CONTRACT-IDENTIFIER-SPELLING
 /// Contract: ConsumptionStageContractCheck::ALL and ConsumptionStageConformanceDefect::ALL are strictly ascending under derived Ord with distinct canonical lowercase snake-case spellings.
 /// Arrange: ALL slices for ConsumptionStageContractCheck and ConsumptionStageConformanceDefect.
 /// Act: verify adjacent ordering, BTreeSet iteration order, and uniqueness and formatting of name() spellings.
@@ -264,7 +264,7 @@ fn contract_closed_identifiers_preserve_strict_ord_and_canonical_spellings() {
     }
 } // contract_closed_identifiers_preserve_strict_ord_and_canonical_spellings
 
-/// Covers: CR-07, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: CR-07@v3, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: ConsumptionStageContractError renders secret-free Display text for every variant and delegates Error::source() strictly on ProducerInputRejectedByAcceptance and ConsumerBaselineRejectedByAcceptance.
 /// Arrange: representative instances of all 19 ConsumptionStageContractError variants.
 /// Act: format each variant via Display and query Error::source().
@@ -419,7 +419,7 @@ fn contract_error_display_and_source_cover_all_variants() {
     }
 } // contract_error_display_and_source_cover_all_variants
 
-/// Covers: EC-03, CR-07, BRANCH-CALL-DEPS-DEBUG-SECRET-FREE
+/// Covers: EC-03@v3, CR-07@v3, BRANCH-CALL-DEPS-DEBUG-SECRET-FREE
 /// Contract: owned-object builders and exact-signature function mocks conform to ConsumptionStageCallFn, ConsumptionStageProducerContractFn, and ConsumptionStageConsumerContractFn with secret-free Debug.
 /// Arrange: default builders and function pointers typed to all three signature aliases.
 /// Act: invoke all builders, format Debug on move-only contract structs, and execute all three function mocks.

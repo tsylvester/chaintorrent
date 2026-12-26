@@ -35,7 +35,7 @@ use super::test_support_port::{
     PortFaultMode, ReferenceConsumptionStagePort, block_on_future, make_deps_with_port,
 };
 
-/// Covers: EC-03, XA-10, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-COVERAGE
+/// Covers: EC-03@v3, XA-10@v3, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-COVERAGE
 /// Contract: run_consumption_stage_consumer_contract refuses out-of-range sample budgets, empty accepted cases, incomplete operation coverage, missing baseline_unwrap, and unadmitted baseline_unwrap (with Error::source()).
 /// Arrange: conforming member alongside invalid sample counts (0 and 65), empty accepted_cases, partial coverage, None baseline_unwrap, and restricted declaration rejecting baseline_unwrap.
 /// Act: run run_consumption_stage_consumer_contract on each invalid input.
@@ -174,7 +174,7 @@ fn consumer_contract_refuses_invalid_params_coverage_and_unadmitted_baseline() {
     );
 } // consumer_contract_refuses_invalid_params_coverage_and_unadmitted_baseline
 
-/// Covers: EC-03, BRANCH-CONSUMER-CONTRACT-UNSELECTED-IDENTIFIER
+/// Covers: EC-03@v3, BRANCH-CONSUMER-CONTRACT-UNSELECTED-IDENTIFIER
 /// Contract: run_consumption_stage_consumer_contract refuses running against an unregistered member identifier.
 /// Arrange: empty ConsumptionStageCallDeps with valid params and payload.
 /// Act: invoke run_consumption_stage_consumer_contract.
@@ -214,7 +214,7 @@ fn consumer_contract_refuses_unselected_identifier() {
     );
 } // consumer_contract_refuses_unselected_identifier
 
-/// Covers: EC-03, XA-06, BRANCH-CONSUMER-CONTRACT-ACCEPTED-CASE-FAILED
+/// Covers: EC-03@v3, XA-06@v3, BRANCH-CONSUMER-CONTRACT-ACCEPTED-CASE-FAILED
 /// Contract: run_consumption_stage_consumer_contract reports ConsumerAcceptedCaseFailed when an accepted case fails call_consumption_stage.
 /// Arrange: FailAcceptedCaseWithRefusal port and valid consumer payload.
 /// Act: invoke run_consumption_stage_consumer_contract.
@@ -254,7 +254,7 @@ fn consumer_contract_reports_accepted_case_failure() {
     );
 } // consumer_contract_reports_accepted_case_failure
 
-/// Covers: EC-04, EC-06, EC-07, CR-01, CR-04, CR-08, BRANCH-CONSUMER-CONTRACT-MALFORMED-ENCODING-VIOLATION
+/// Covers: EC-04@v3, EC-06@v3, EC-07@v3, CR-01@v3, CR-04@v3, CR-08@v3, BRANCH-CONSUMER-CONTRACT-MALFORMED-ENCODING-VIOLATION
 /// Contract: run_consumption_stage_consumer_contract fails closed with MalformedEncodingAccepted or MalformedEncodingWrongDisposition when a malformed-encoding probe succeeds or returns a non-ValueRefusal disposition.
 /// Arrange: AcceptMalformedEncoding port and MalformedEncodingWrongDisposition port.
 /// Act: run run_consumption_stage_consumer_contract against both faulty ports.
@@ -315,7 +315,7 @@ fn consumer_contract_detects_malformed_encoding_acceptance_and_wrong_disposition
     );
 } // consumer_contract_detects_malformed_encoding_acceptance_and_wrong_disposition
 
-/// Covers: CR-07, EC-08, BRANCH-CONSUMER-CONTRACT-SINGLE-USE-RECOVERY-VIOLATION
+/// Covers: CR-07@v3, EC-08@v3, BRANCH-CONSUMER-CONTRACT-SINGLE-USE-RECOVERY-VIOLATION
 /// Contract: run_consumption_stage_consumer_contract detects dropped or altered MemoryOnly single-use decrypt inputs on ValueRefusal via constant-time equality.
 /// Arrange: DropRecoveredSingleUseOnRefusal port and MutateRecoveredSingleUseOnRefusal port.
 /// Act: run run_consumption_stage_consumer_contract against both faulty ports.
@@ -379,7 +379,7 @@ fn consumer_contract_detects_dropped_and_mutated_single_use_move_recovery() {
     );
 } // consumer_contract_detects_dropped_and_mutated_single_use_move_recovery
 
-/// Covers: EC-03, EC-06, CR-04, BRANCH-CONSUMER-CONTRACT-OPERATION-MISMATCH-OR-PAIRWISE-VIOLATION
+/// Covers: EC-03@v3, EC-06@v3, CR-04@v3, BRANCH-CONSUMER-CONTRACT-OPERATION-MISMATCH-OR-PAIRWISE-VIOLATION
 /// Contract: run_consumption_stage_consumer_contract fails closed with OperationMismatchOrPairwiseAccepted when a member accepts a Q17g pairwise envelope probe.
 /// Arrange: AcceptPairwiseEnvelope port with valid consumer payload.
 /// Act: invoke run_consumption_stage_consumer_contract.
@@ -417,7 +417,7 @@ fn consumer_contract_detects_pairwise_envelope_acceptance() {
     );
 } // consumer_contract_detects_pairwise_envelope_acceptance
 
-/// Covers: CR-07, EC-08, BRANCH-CONSUMER-CONTRACT-DIAGNOSTIC-SECRET-LEAK
+/// Covers: CR-07@v3, EC-08@v3, BRANCH-CONSUMER-CONTRACT-DIAGNOSTIC-SECRET-LEAK
 /// Contract: run_consumption_stage_consumer_contract detects raw MemoryOnly single-use secret bytes leaked in error Debug/Display diagnostics.
 /// Arrange: LeakSecretInErrorDisplay port with valid consumer payload.
 /// Act: invoke run_consumption_stage_consumer_contract.
@@ -455,7 +455,7 @@ fn consumer_contract_detects_diagnostic_secret_leak() {
     );
 } // consumer_contract_detects_diagnostic_secret_leak
 
-/// Covers: EC-03, EC-04, EC-05, EC-06, EC-07, EC-08, CR-01, CR-04, CR-07, CR-08, XA-06, XA-10, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-VARIANT-VIOLATION, BRANCH-CONSUMER-CONTRACT-BOUND-ENFORCEMENT-VIOLATION, BRANCH-CONSUMER-CONTRACT-SUCCESS
+/// Covers: EC-03@v3, EC-04@v3, EC-05@v3, EC-06@v3, EC-07@v3, EC-08@v3, CR-01@v3, CR-04@v3, CR-07@v3, CR-08@v3, XA-06@v3, XA-10@v3, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-VARIANT-VIOLATION, BRANCH-CONSUMER-CONTRACT-BOUND-ENFORCEMENT-VIOLATION, BRANCH-CONSUMER-CONTRACT-SUCCESS
 /// Contract: run_consumption_stage_consumer_contract verifies accepted cases, unaccepted closed descriptor refusals, declared bound admittance and refusal, seeded malformed-encoding refusals across all slots, operation-mismatch and Q17g pairwise refusals, and constant-time single-use move recovery deterministically.
 /// Arrange: conforming ReferenceConsumptionStagePort and a tight-bound declaration (forcing unaccepted variants across multiple closed sets and strict interior policy bounds) paired with a deterministic seed.
 /// Act: execute run_consumption_stage_consumer_contract twice with the same seed.

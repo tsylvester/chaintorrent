@@ -27,7 +27,7 @@ use super::interface_contract::{
 /// # Examples
 ///
 /// ```
-/// // Covers: EC-03, BRANCH-PRODUCER-CONTRACT-EMPTY-OR-INCOMPLETE-COVERAGE
+/// // Covers: EC-03@v3, BRANCH-PRODUCER-CONTRACT-EMPTY-OR-INCOMPLETE-COVERAGE
 /// // Contract: run_consumption_stage_producer_contract refuses an empty case list with ConsumptionStageContractError::EmptyContractCases.
 /// // Arrange: default empty call deps, default member declaration, ReadPath params, and an empty producer contract payload.
 /// // Act: poll run_consumption_stage_producer_contract once with Waker::noop().

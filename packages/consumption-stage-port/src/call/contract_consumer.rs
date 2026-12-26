@@ -57,7 +57,7 @@ fn extract_representative_attempt_context(input: &ConsumptionStageInput) -> Opti
 /// # Examples
 ///
 /// ```
-/// // Covers: EC-03, XA-10, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-COVERAGE
+/// // Covers: EC-03@v3, XA-10@v3, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-COVERAGE
 /// // Contract: run_consumption_stage_consumer_contract refuses sample counts outside 1..=64 with ConsumptionStageContractError::InvalidSampleCount.
 /// // Arrange: default empty call deps, default member declaration, consumer params with malformed_samples_per_slot = 0, and default consumer payload.
 /// // Act: poll run_consumption_stage_consumer_contract once with Waker::noop().

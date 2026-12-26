@@ -1,4 +1,4 @@
-//! Unit tests covering pre-dispatch validation, single-use move recovery, overflow bound trimming, and telemetry of [`super::call_consumption_stage`].
+//! Unit tests covering pre-dispatch validation, single-use move recovery, and overflow bound trimming of [`super::call_consumption_stage`].
 
 #![allow(
     clippy::expect_used,
@@ -31,12 +31,13 @@ use crate::error::{
     ConsumptionStageError, ConsumptionStageRefusalDetail, ConsumptionStageRefusalErrorParams,
 };
 
+use super::call_consumption_stage;
 use super::mock::{
     ConsumptionStageCallDepsOverrides, ConsumptionStageCallParamsOverrides,
     build_consumption_stage_call_deps, build_consumption_stage_call_params,
 };
 use super::test_support_port::{
-    ReferenceConsumptionStagePort, capture_call_telemetry, make_deps_with_port,
+    ReferenceConsumptionStagePort, block_on_future, make_deps_with_port,
     plan_aligned_attempt_context,
 };
 
@@ -81,13 +82,13 @@ fn make_expected_refusal_error(
     .expect("valid expected refusal error")
 }
 
-/// Covers: EC-03, CR-07, BRANCH-CALL-UNSELECTED-IDENTIFIER
-/// Contract: call_consumption_stage refuses unregistered ConsumptionStageIdentifier ahead of member dispatch, moves carried single-use inputs up to MAX_DECRYPT_PIECE_RANGE_COUNT, zeroizes any overflow tail while emitting a bound event, and records secret-free telemetry.
+/// Covers: EC-03@v3, CR-07@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
+/// Contract: call_consumption_stage refuses unregistered ConsumptionStageIdentifier ahead of member dispatch, moves carried single-use inputs up to MAX_DECRYPT_PIECE_RANGE_COUNT, and zeroizes any overflow tail on drop.
 /// Arrange: empty ConsumptionStageCallDeps and an UnwrapCredentialAndDecryptGroup payload carrying MAX_DECRYPT_PIECE_RANGE_COUNT + 2 single-use inputs with a secret canary.
-/// Act: invoke call_consumption_stage under the telemetry harness.
-/// Assert: returns whole-error ValueRefusal with FamilyDispatch, AlignPlanDeclarationAndRetry, UnselectedIdentifier(ReadPath), exactly 1024 recovered inputs starting with the canary, consumption_stage_call span, MAX_DECRYPT_PIECE_RANGE_COUNT bound event, duration_micros, and zero secret leak.
+/// Act: invoke call_consumption_stage and poll to completion.
+/// Assert: returns whole-error ValueRefusal with FamilyDispatch, AlignPlanDeclarationAndRetry, UnselectedIdentifier(ReadPath), and exactly 1024 recovered inputs starting with the canary without leaking secret material in diagnostics.
 #[test]
-fn call_refuses_unselected_identifier_bounds_overflow_and_emits_telemetry() {
+fn call_refuses_unselected_identifier_and_bounds_overflow() {
     // Arrange
     let deps = build_consumption_stage_call_deps(ConsumptionStageCallDepsOverrides::default());
     let params = build_consumption_stage_call_params(ConsumptionStageCallParamsOverrides {
@@ -122,12 +123,10 @@ fn call_refuses_unselected_identifier_bounds_overflow_and_emits_telemetry() {
     });
 
     // Act
-    let captured = capture_call_telemetry(&deps, params, payload);
+    let result = block_on_future(call_consumption_stage(&deps, params, payload));
 
     // Assert
-    let err = captured
-        .value
-        .expect_err("unselected identifier must refuse");
+    let err = result.expect_err("unselected identifier must refuse");
     let mut expected_single_use = Vec::with_capacity(max_count);
     expected_single_use.push(canary_single_use_secret(canary_bytes));
     for _ in 1..max_count {
@@ -146,33 +145,14 @@ fn call_refuses_unselected_identifier_bounds_overflow_and_emits_telemetry() {
     );
     assert_eq!(err, expected);
     assert_eq!(err.unconsumed_single_use_input_count(), max_count);
+    let err_diag = format!("{err:?} {err}");
+    assert!(!err_diag.contains("SECRET_UNSELECTED_CANARY"));
     let recovered = err.into_unconsumed_single_use_inputs();
     assert_eq!(recovered.len(), max_count);
     assert_eq!(recovered[0], canary_single_use_secret(canary_bytes));
-    assert!(
-        captured
-            .telemetry
-            .spans
-            .iter()
-            .any(|s| s.name == "consumption_stage_call"
-                && s.fields.get("member_id").map(String::as_str) == Some("read_path"))
-    );
-    assert!(captured.telemetry.events.iter().any(|e| {
-        e.fields.get("governing_setting").map(String::as_str)
-            == Some("MAX_DECRYPT_PIECE_RANGE_COUNT")
-    }));
-    assert!(
-        captured
-            .telemetry
-            .events
-            .iter()
-            .any(|e| e.fields.contains_key("duration_micros"))
-    );
-    let all_telemetry = format!("{:?}", captured.telemetry);
-    assert!(!all_telemetry.contains("SECRET_UNSELECTED_CANARY"));
-} // call_refuses_unselected_identifier_bounds_overflow_and_emits_telemetry
+} // call_refuses_unselected_identifier_and_bounds_overflow
 
-/// Covers: EC-03, CR-07, BRANCH-CALL-OPERATION-INPUT-MISMATCH
+/// Covers: EC-03@v3, CR-07@v3, BRANCH-CALL-OPERATION-INPUT-MISMATCH@v3
 /// Contract: call_consumption_stage refuses mismatched (plan_params.operation(), payload.input) pairs before member invocation using AttemptContext for AuthorizeAttempt/EvaluateIntervalZeroization and HashCard for UnwrapCredentialAndDecryptGroup while recovering single-use inputs by move.
 /// Arrange: registered ReferenceConsumptionStagePort and mismatched payloads for both AuthorizeAttempt (with Unwrap input carrying canary) and UnwrapCredentialAndDecryptGroup (with AuthorizeAttempt input).
 /// Act: invoke call_consumption_stage for both mismatched pairs.
@@ -225,12 +205,12 @@ fn call_refuses_operation_input_mismatch_with_expected_slot_and_move_recovery() 
     });
 
     // Act
-    let res_auth = capture_call_telemetry(&deps, auth_params, unwrap_payload);
-    let res_unwrap = capture_call_telemetry(&deps, unwrap_params, auth_payload);
+    let res_auth = block_on_future(call_consumption_stage(&deps, auth_params, unwrap_payload));
+    let res_unwrap = block_on_future(call_consumption_stage(&deps, unwrap_params, auth_payload));
 
     // Assert
     assert_eq!(invoke_count.load(Ordering::SeqCst), 0);
-    let err_auth = res_auth.value.expect_err("auth mismatch must refuse");
+    let err_auth = res_auth.expect_err("auth mismatch must refuse");
     let expected_auth = make_expected_refusal_error(
         ConsumptionOperationKind::AuthorizeAttempt,
         ConsumptionFailedCapability::ReceiptValidation,
@@ -244,7 +224,7 @@ fn call_refuses_operation_input_mismatch_with_expected_slot_and_move_recovery() 
     let recovered = err_auth.into_unconsumed_single_use_inputs();
     assert_eq!(recovered, vec![canary_single_use_secret(canary_bytes)]);
 
-    let err_unwrap = res_unwrap.value.expect_err("unwrap mismatch must refuse");
+    let err_unwrap = res_unwrap.expect_err("unwrap mismatch must refuse");
     let expected_unwrap = make_expected_refusal_error(
         ConsumptionOperationKind::UnwrapCredentialAndDecryptGroup,
         ConsumptionFailedCapability::ReceiptValidation,
@@ -257,11 +237,11 @@ fn call_refuses_operation_input_mismatch_with_expected_slot_and_move_recovery() 
     assert_eq!(err_unwrap, expected_unwrap);
 } // call_refuses_operation_input_mismatch_with_expected_slot_and_move_recovery
 
-/// Covers: EC-08, CR-07, BRANCH-CALL-SINGLE-USE-BATCH-EXCEEDS-MAX
-/// Contract: call_consumption_stage refuses single-use batches exceeding MAX_DECRYPT_PIECE_RANGE_COUNT ahead of member invocation, preserves the leading 1024 inputs by move, and emits a MAX_DECRYPT_PIECE_RANGE_COUNT bound event.
+/// Covers: EC-08@v3, CR-07@v3, BRANCH-CALL-SINGLE-USE-BATCH-EXCEEDS-MAX@v3
+/// Contract: call_consumption_stage refuses single-use batches exceeding MAX_DECRYPT_PIECE_RANGE_COUNT ahead of member invocation and preserves the leading 1024 inputs by move.
 /// Arrange: registered port and an EvaluateIntervalZeroization payload carrying 1025 live single-use inputs.
-/// Act: invoke call_consumption_stage under telemetry capture.
-/// Assert: member invoke_count stays 0, returns ValueRefusal with ReceiptFormRefusal(SingleUseDecryptInput), recovers 1024 leading inputs, and emits MAX_DECRYPT_PIECE_RANGE_COUNT bound event.
+/// Act: invoke call_consumption_stage and poll to completion.
+/// Assert: member invoke_count stays 0, returns ValueRefusal with ReceiptFormRefusal(SingleUseDecryptInput), and recovers 1024 leading inputs.
 #[test]
 fn call_refuses_single_use_batch_exceeding_max_and_preserves_leading_entries() {
     // Arrange
@@ -299,13 +279,11 @@ fn call_refuses_single_use_batch_exceeding_max_and_preserves_leading_entries() {
     });
 
     // Act
-    let captured = capture_call_telemetry(&deps, params, payload);
+    let result = block_on_future(call_consumption_stage(&deps, params, payload));
 
     // Assert
     assert_eq!(invoke_count.load(Ordering::SeqCst), 0);
-    let err = captured
-        .value
-        .expect_err("oversized single-use batch must refuse");
+    let err = result.expect_err("oversized single-use batch must refuse");
     let expected_items: Vec<_> = (0..max_count)
         .map(|_| {
             ConsumptionDecryptSingleUseInputs::RawMemoryOnlySecret(
@@ -324,17 +302,13 @@ fn call_refuses_single_use_batch_exceeding_max_and_preserves_leading_entries() {
     );
     assert_eq!(err, expected);
     assert_eq!(err.into_unconsumed_single_use_inputs().len(), max_count);
-    assert!(captured.telemetry.events.iter().any(|e| {
-        e.fields.get("governing_setting").map(String::as_str)
-            == Some("MAX_DECRYPT_PIECE_RANGE_COUNT")
-    }));
 } // call_refuses_single_use_batch_exceeding_max_and_preserves_leading_entries
 
-/// Covers: EC-05, EC-07, CR-01, CR-07, BRANCH-CALL-BATCH-OR-RANGE-OUT-OF-BOUNDS
-/// Contract: call_consumption_stage refuses empty/oversized AuthorizeAttempt batches, zero/oversized page_limit, and out-of-range UnwrapAndDecryptGroup piece_range_count ahead of member invocation while emitting bound events and returning unconsumed single-use inputs unchanged.
+/// Covers: EC-05@v3, EC-07@v3, CR-01@v3, CR-07@v3, BRANCH-CALL-BATCH-OR-RANGE-OUT-OF-BOUNDS@v3
+/// Contract: call_consumption_stage refuses empty/oversized AuthorizeAttempt batches, zero/oversized page_limit, and out-of-range UnwrapAndDecryptGroup piece_range_count ahead of member invocation while returning unconsumed single-use inputs unchanged.
 /// Arrange: registered port, plan_params with max_batch_size=2, empty/oversized AuthorizeAttempt inputs, and piece_range_count 0 and 1025 Unwrap inputs.
 /// Act: invoke call_consumption_stage on each out-of-bounds input.
-/// Assert: member invoke_count stays 0, AuthorizeAttempt refusals report AttemptContext + max_batch_size event, and Unwrap refusals report PieceGeometry + MAX_DECRYPT_PIECE_RANGE_COUNT event with intact single-use recovery.
+/// Assert: member invoke_count stays 0, AuthorizeAttempt refusals report AttemptContext, and Unwrap refusals report PieceGeometry with intact single-use recovery.
 #[test]
 fn call_refuses_batch_size_and_piece_range_out_of_bounds() {
     // Arrange
@@ -409,10 +383,18 @@ fn call_refuses_batch_size_and_piece_range_out_of_bounds() {
     });
 
     // Act
-    let r_empty = capture_call_telemetry(&deps, auth_params.clone(), empty_auth);
-    let r_page = capture_call_telemetry(&deps, auth_params, over_page_auth);
-    let r_zero = capture_call_telemetry(&deps, unwrap_params.clone(), zero_range);
-    let r_over = capture_call_telemetry(&deps, unwrap_params, over_range);
+    let r_empty = block_on_future(call_consumption_stage(
+        &deps,
+        auth_params.clone(),
+        empty_auth,
+    ));
+    let r_page = block_on_future(call_consumption_stage(&deps, auth_params, over_page_auth));
+    let r_zero = block_on_future(call_consumption_stage(
+        &deps,
+        unwrap_params.clone(),
+        zero_range,
+    ));
+    let r_over = block_on_future(call_consumption_stage(&deps, unwrap_params, over_range));
 
     // Assert
     assert_eq!(invoke_count.load(Ordering::SeqCst), 0);
@@ -425,12 +407,9 @@ fn call_refuses_batch_size_and_piece_range_out_of_bounds() {
         },
         Vec::new(),
     );
-    for cap in [r_empty, r_page] {
-        let err = cap.value.expect_err("auth bound violation must refuse");
+    for res in [r_empty, r_page] {
+        let err = res.expect_err("auth bound violation must refuse");
         assert_eq!(err, expected_auth);
-        assert!(cap.telemetry.events.iter().any(|e| {
-            e.fields.get("governing_setting").map(String::as_str) == Some("max_batch_size")
-        }));
     }
     let expected_range = make_expected_refusal_error(
         ConsumptionOperationKind::UnwrapCredentialAndDecryptGroup,
@@ -441,18 +420,12 @@ fn call_refuses_batch_size_and_piece_range_out_of_bounds() {
         },
         vec![canary_single_use_secret(canary_bytes)],
     );
-    for cap in [r_zero, r_over] {
-        let err = cap
-            .value
-            .expect_err("piece range bound violation must refuse");
+    for res in [r_zero, r_over] {
+        let err = res.expect_err("piece range bound violation must refuse");
         assert_eq!(err, expected_range);
         assert_eq!(
             err.into_unconsumed_single_use_inputs(),
             vec![canary_single_use_secret(canary_bytes)]
         );
-        assert!(cap.telemetry.events.iter().any(|e| {
-            e.fields.get("governing_setting").map(String::as_str)
-                == Some("MAX_DECRYPT_PIECE_RANGE_COUNT")
-        }));
     }
 } // call_refuses_batch_size_and_piece_range_out_of_bounds

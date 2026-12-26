@@ -32,10 +32,22 @@ use crate::declaration::{
     MemoryOnlySingleUseDecryptSecret, MemoryOnlySingleUseDecryptSecretParams,
 };
 
-use super::instrumentation::encode_lower_hex;
 use super::interface_contract::{
     ConsumptionStageConsumerBaselineUnwrap, ConsumptionStageContractError,
 };
+
+const LOWER_HEX_DIGITS: [u8; 16] = *b"0123456789abcdef";
+
+fn encode_lower_hex(bytes: &[u8]) -> String {
+    let mut encoded = String::with_capacity(bytes.len().saturating_mul(2));
+    for &byte in bytes {
+        let high = usize::from(byte >> 4);
+        let low = usize::from(byte & 0x0F);
+        encoded.push(char::from(LOWER_HEX_DIGITS[high]));
+        encoded.push(char::from(LOWER_HEX_DIGITS[low]));
+    }
+    encoded
+}
 
 const SPLITMIX_GAMMA: u64 = 0x9E37_79B9_7F4A_7C15_u64;
 const SPLITMIX_MUL_A: u64 = 0xBF58_476D_1CE4_E5B9_u64;

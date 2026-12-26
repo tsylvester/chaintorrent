@@ -46,7 +46,7 @@ use super::test_support_port::{
     plan_aligned_attempt_context,
 };
 
-/// Covers: EC-03, BRANCH-PRODUCER-CONTRACT-EMPTY-OR-INCOMPLETE-COVERAGE
+/// Covers: EC-03@v3, BRANCH-PRODUCER-CONTRACT-EMPTY-OR-INCOMPLETE-COVERAGE
 /// Contract: run_consumption_stage_producer_contract refuses empty cases with EmptyContractCases and partial coverage with the lowest uncovered ConsumptionOperationKind in ascending Ord order.
 /// Arrange: conforming member and declaration admitting all three operations; one empty payload and one payload covering only AuthorizeAttempt.
 /// Act: run run_consumption_stage_producer_contract on both payloads.
@@ -100,7 +100,7 @@ fn producer_contract_refuses_empty_and_incomplete_operation_coverage() {
     );
 } // producer_contract_refuses_empty_and_incomplete_operation_coverage
 
-/// Covers: EC-03, BRANCH-PRODUCER-CONTRACT-UNSELECTED-IDENTIFIER
+/// Covers: EC-03@v3, BRANCH-PRODUCER-CONTRACT-UNSELECTED-IDENTIFIER
 /// Contract: run_consumption_stage_producer_contract refuses running against an unregistered member identifier.
 /// Arrange: empty ConsumptionStageCallDeps with full 3-operation producer payload.
 /// Act: invoke run_consumption_stage_producer_contract.
@@ -138,7 +138,7 @@ fn producer_contract_refuses_unselected_identifier() {
     );
 } // producer_contract_refuses_unselected_identifier
 
-/// Covers: EC-03, EC-06, CR-08, BRANCH-PRODUCER-CONTRACT-INPUT-REJECTED-BY-ACCEPTANCE
+/// Covers: EC-03@v3, EC-06@v3, CR-08@v3, BRANCH-PRODUCER-CONTRACT-INPUT-REJECTED-BY-ACCEPTANCE
 /// Contract: run_consumption_stage_producer_contract rejects producer cases not admitted by declaration via ProducerInputRejectedByAcceptance with Error::source() pointing to the refusal.
 /// Arrange: declaration restricting accepted_hash_card_forms to FirstFinderEscrowPublic while default producer cases use ExplicitPublisherPublicRightsHolder.
 /// Act: invoke run_consumption_stage_producer_contract.
@@ -190,7 +190,7 @@ fn producer_contract_rejects_unadmitted_input_by_acceptance() {
     );
 } // producer_contract_rejects_unadmitted_input_by_acceptance
 
-/// Covers: EC-03, XA-06, XA-10, BRANCH-PRODUCER-CONTRACT-CALL-FAILED
+/// Covers: EC-03@v3, XA-06@v3, XA-10@v3, BRANCH-PRODUCER-CONTRACT-CALL-FAILED
 /// Contract: run_consumption_stage_producer_contract reports ProducerCallFailed when an admitted case fails through call_consumption_stage.
 /// Arrange: ReturnOpaqueMemberError port and valid 3-operation producer payload.
 /// Act: invoke run_consumption_stage_producer_contract.
@@ -228,7 +228,7 @@ fn producer_contract_reports_producer_call_failed() {
     );
 } // producer_contract_reports_producer_call_failed
 
-/// Covers: EC-04, EC-05, EC-06, EC-07, EC-08, CR-01, CR-07, XA-06, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-VIOLATION
+/// Covers: EC-04@v3, EC-05@v3, EC-06@v3, EC-07@v3, EC-08@v3, CR-01@v3, CR-07@v3, XA-06@v3, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-VIOLATION
 /// Contract: run_consumption_stage_producer_contract detects every single non-secret ConsumptionStageConformanceDefect across AuthorizeAttempt, UnwrapCredentialAndDecryptGroup, and EvaluateIntervalZeroization.
 /// Arrange: table of all 13 non-secret ConsumptionStageConformanceDefect variants injected into ReferenceConsumptionStagePort.
 /// Act: run run_consumption_stage_producer_contract for each injected defect.
@@ -321,7 +321,7 @@ fn producer_contract_detects_every_output_conformance_defect() {
     }
 } // producer_contract_detects_every_output_conformance_defect
 
-/// Covers: EC-08, CR-07, BRANCH-PRODUCER-CONTRACT-SECRET-LEAK-IN-DIAGNOSTICS
+/// Covers: EC-08@v3, CR-07@v3, BRANCH-PRODUCER-CONTRACT-SECRET-LEAK-IN-DIAGNOSTICS
 /// Contract: run_consumption_stage_producer_contract detects raw MemoryOnly single-use secret bytes leaked in output Debug diagnostics.
 /// Arrange: Absent-mode UnwrapCredentialAndDecryptGroup producer case paired with LeakSecretInAbsentPlaintextOutput port.
 /// Act: invoke run_consumption_stage_producer_contract.
@@ -506,7 +506,7 @@ fn producer_contract_detects_secret_leak_in_output_diagnostics() {
     );
 } // producer_contract_detects_secret_leak_in_output_diagnostics
 
-/// Covers: EC-03, EC-04, EC-05, EC-06, EC-07, EC-08, CR-01, CR-04, CR-07, CR-08, XA-06, XA-10, BRANCH-PRODUCER-CONTRACT-SUCCESS
+/// Covers: EC-03@v3, EC-04@v3, EC-05@v3, EC-06@v3, EC-07@v3, EC-08@v3, CR-01@v3, CR-04@v3, CR-07@v3, CR-08@v3, XA-06@v3, XA-10@v3, BRANCH-PRODUCER-CONTRACT-SUCCESS
 /// Contract: run_consumption_stage_producer_contract succeeds on a conforming member covering all three operations and returns verified case count and operation set.
 /// Arrange: conforming ReferenceConsumptionStagePort and default 3-operation producer payload.
 /// Act: invoke run_consumption_stage_producer_contract.

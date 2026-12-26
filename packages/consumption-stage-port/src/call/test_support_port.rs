@@ -13,7 +13,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::task::{Context, Poll};
+use std::task::{Context, Poll, Waker};
 
 use protocol_products::capsule_and_key_forms::{
     SingleUseEncapsulatedKeyProductReceiptParams, SingleUsePieceGroupKeyProductReceiptParams,
@@ -52,7 +52,17 @@ use super::test_support_ops::{
 use super::test_support_receipts::{
     build_conforming_decrypt_output, decode_attempt_context_receipts, decode_unwrap_receipts,
 };
-pub(super) use super::test_telemetry::{block_on_future, capture_call_telemetry};
+
+pub(super) fn block_on_future<F: Future>(future: F) -> F::Output {
+    let mut pinned = Box::pin(future);
+    let mut cx = Context::from_waker(Waker::noop());
+    for _ in 0..1_024 {
+        if let Poll::Ready(value) = pinned.as_mut().poll(&mut cx) {
+            return value;
+        }
+    }
+    panic!("test future exceeded 1_024 polls without resolving");
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct OpaqueMemberDiagnosticError {

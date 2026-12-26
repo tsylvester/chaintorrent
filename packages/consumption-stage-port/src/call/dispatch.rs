@@ -1,20 +1,17 @@
-//! Sole exported production `consumption-stage-port` family call entrypoint ([`call_consumption_stage`]) enforcing member registration, operation parity, batch and single-use bounds, move recovery, and poll-scoped `tracing` instrumentation.
-
-use std::time::Instant;
+//! Sole exported production `consumption-stage-port` family call entrypoint ([`call_consumption_stage`]) enforcing member registration, operation parity, batch and single-use bounds, and move recovery.
 
 use crate::declaration::ConsumptionStagePayload;
 use crate::port::ConsumptionStageCallFuture;
 
 use super::dispatch_helpers::execute_consumption_stage_call;
-use super::instrumentation::{instrument_call_future, make_call_span};
 use super::interface::{ConsumptionStageCallDeps, ConsumptionStageCallParams};
 
-/// Sole exported production `consumption-stage-port` family call entrypoint validating member registration, operation/input parity, single-use and batch/range bounds, and output parity inside a poll-scoped `consumption_stage_call` `tracing` span (`EC-03`..`EC-08`, `CR-01`, `CR-04`, `CR-07`, `CR-08`, `XA-06`, `XA-10`).
+/// Sole exported production `consumption-stage-port` family call entrypoint validating member registration, operation/input parity, single-use and batch/range bounds, and output parity (`EC-03`..`EC-08`, `CR-01`, `CR-04`, `CR-07`, `CR-08`, `XA-06`, `XA-10`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: EC-03, EC-04, EC-05, EC-06, EC-07, EC-08, CR-01, CR-04, CR-07, CR-08, XA-06, XA-10, BRANCH-CALL-DEPS-DEBUG-SECRET-FREE, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-OPERATION-INPUT-MISMATCH, BRANCH-CALL-MEMBER-SUCCESS
+/// // Covers: EC-03@v3, EC-04@v3, EC-05@v3, EC-06@v3, EC-07@v3, EC-08@v3, CR-01@v3, CR-04@v3, CR-07@v3, CR-08@v3, XA-06@v3, XA-10@v3, BRANCH-CALL-DEPS-DEBUG-SECRET-FREE, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3, BRANCH-CALL-OPERATION-INPUT-MISMATCH@v3, BRANCH-CALL-MEMBER-SUCCESS@v3
 /// // Contract: call_consumption_stage formats secret-free deps Debug, refuses unregistered members and operation mismatches ahead of dispatch with move recovery, and resolves matching member calls directly to Ok(ConsumptionStageOutput).
 /// // Arrange: an empty ConsumptionStageCallDeps and a populated deps registering a ReadPath IConsumptionStagePort stub, alongside valid AuthorizeAttempt params/payload and a mismatched EvaluateIntervalZeroization payload.
 /// // Act: inspect Debug on populated deps, poll call_consumption_stage on empty deps, poll mismatched payload on registered deps, and poll valid AuthorizeAttempt on registered deps.
@@ -411,11 +408,5 @@ pub fn call_consumption_stage<'a>(
     params: ConsumptionStageCallParams,
     payload: ConsumptionStagePayload,
 ) -> ConsumptionStageCallFuture<'a> {
-    let started_at = Instant::now();
-    let expected_operation = params.plan_params.operation();
-    let member_id = params.identifier.name();
-    let span = make_call_span(&params, &payload);
-    let inner: ConsumptionStageCallFuture<'a> =
-        Box::pin(async move { execute_consumption_stage_call(deps, params, payload).await });
-    instrument_call_future(span, member_id, expected_operation, started_at, inner)
+    Box::pin(execute_consumption_stage_call(deps, params, payload))
 }
