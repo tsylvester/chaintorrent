@@ -5,7 +5,7 @@
 //! Address derivation over `PrincipalIdFormDescriptor` from [`protocol_products::deployment_identity`] belongs exclusively to `chain-forms-port` and subset-only public-key recovery is absent (`exposes_address_derivation == false`, `exposes_public_key_recovery == false`) so `concrete-signature-ml-dsa-87` implements the cohesive `ISignaturePort` surface whole across handshake, `W3C CID v1.0` / `RFC 9964` `AKP` DID, `CT-CLAIM-VOUCHER-V1` attestation, Stage-1 `Base` explicit-context and Day-1 `pq_key_commitment` rotation-guard, and Stage-2 `Chain_PQ` native `0x03` and contract-signer layers (`CR-03`).
 //!
 //! Requirements:
-//! - `CR-03`
+//! - `CR-03@v2`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants and zero `Default` derives on production types):
 //! - Scheme, collaborator, isolation, effect-profile, and single-use transition constants:
@@ -35,7 +35,7 @@
 //!   - Owned-object `<Type>Overrides` (`#[derive(Default)]`) and `build_<type>` builders `MlDsa87DeclarationParamsOverrides` + `build_ml_dsa_87_declaration_params`, `MlDsa87DeclarationFromSettingsParamsOverrides` (`{ pub settings: Option<MlDsa87Settings> }`) + `build_ml_dsa_87_declaration_from_settings_params` (defaulting `settings` via `build_ml_dsa_87_settings(Default::default())` from [`crate::settings`]), and real-instance builder `build_ml_dsa_87_declaration(overrides: MlDsa87DeclarationFromSettingsParamsOverrides) -> MlDsa87Declaration`.
 //!
 //! Branches (`MlDsa87Declaration::new`, `MlDsa87Declaration::from_settings`, `MlDsa87Declaration::settings`, `MlDsa87Declaration::family_declaration`, `MlDsa87Declaration::into_family_declaration`):
-//! - `BRANCH-DECLARATION-CONSTRUCT-AND-FAMILY-PROJECTION`: Condition: `MlDsa87Declaration::new(params)` is evaluated over `MlDsa87DeclarationParams {}`, `MlDsa87Declaration::from_settings(params)` is evaluated over `MlDsa87DeclarationFromSettingsParams { settings }`, or `settings(&self)`, `family_declaration(&self)`, or `into_family_declaration(self)` is evaluated on `MlDsa87Declaration`.
+//! - `BRANCH-DECLARATION-CONSTRUCT-AND-FAMILY-PROJECTION@v2`: Condition: `MlDsa87Declaration::new(params)` is evaluated over `MlDsa87DeclarationParams {}`, `MlDsa87Declaration::from_settings(params)` is evaluated over `MlDsa87DeclarationFromSettingsParams { settings }`, or `settings(&self)`, `family_declaration(&self)`, or `into_family_declaration(self)` is evaluated on `MlDsa87Declaration`.
 //!   Decision: `new` constructs `MlDsa87Settings::new(MlDsa87SettingsParams {})` so pre-fold declaration collection needs no runtime configuration payload and delegates to `from_settings`; `from_settings` seals `params.settings`, constructs `SignatureMemberDeclaration::new(SignatureMemberDeclarationFromSchemeParams { member_identifier: params.settings.member_identifier(), scheme_forms: SignatureSchemeDeclarationForms::MlDsa87 { .. } })` across all four `MlDsa87SigningKeyForm::ALL` variants (`IdentitySeed`, `IdentityExpanded`, `PqAnchorSeed`, `PqAnchorExpanded`) and all seven `MlDsa87AcceptedMessageForm::ALL` variants with zero runtime checks, `unwrap`, `expect`, or `panic!`, and binds fixed `ML_DSA_87_INNER_ENTROPY_IDENTIFIER` (`EntropyIdentifier::Os`) and `32`-byte hedged randomness forms (`CR-03`); `settings`, `family_declaration`, and `into_family_declaration` project or move the stored values.
 //!   Dependency: `MlDsa87Settings::new`, `MlDsa87Settings::member_identifier`, and `SignatureMemberDeclaration::new`.
 //!   Outcome: `new` and `from_settings` return `MlDsa87Declaration`, `settings` returns `MlDsa87Settings` (`member_identifier() == SignatureIdentifier::MlDsa87`), `family_declaration` borrows `&SignatureMemberDeclaration` carrying `BTreeSet::from(SignatureSlotRelation::ALL)` and all scheme-scoped `ML-DSA-87` accepted and emitted slot forms, and `into_family_declaration` moves `SignatureMemberDeclaration`.
@@ -65,7 +65,7 @@
 //!   Decision: obtains `holder_draw_bounds` (`32..=32`), builds `EntropyHandleScope` against `inner_declaration.draw_bounds()` without widening, and narrows `inner_declaration` to `32..=32` via `EntropyDeclaration::try_with_handle_scope`.
 //!   Dependency: `MlDsa87Declaration::holder_entropy_draw_bounds`, `EntropyDeclaration::draw_bounds`, `EntropyHandleScope::try_new`, and `EntropyDeclaration::try_with_handle_scope`.
 //!   Outcome: returns `Ok(EntropyDeclaration)` preserving `inner_declaration`'s metadata with `draw_bounds()` narrowed strictly to `32..=32`.
-//! - `BRANCH-SCOPE-INNER-ENTROPY-EXCEEDS-BOUNDS`: Condition: `inner_declaration` in `scope_inner_entropy_declaration(&self, inner_declaration)` carries `draw_bounds()` that does not enclose `32..=32` (`min_draw_byte_length() > 32` or `max_draw_byte_length() < 32`).
+//! - `BRANCH-SCOPE-INNER-ENTROPY-EXCEEDS-BOUNDS@v2`: Condition: `inner_declaration` in `scope_inner_entropy_declaration(&self, inner_declaration)` carries `draw_bounds()` that does not enclose `32..=32` (`min_draw_byte_length() > 32` or `max_draw_byte_length() < 32`).
 //!   Decision: `EntropyHandleScope::try_new` refuses widening beyond `inner_declaration.draw_bounds()` and surfaces the `EntropyDeclarationError` intact.
 //!   Dependency: `MlDsa87Declaration::holder_entropy_draw_bounds`, `EntropyDeclaration::draw_bounds`, and `EntropyHandleScope::try_new`.
 //!   Outcome: returns `Err(EntropyDeclarationError::HandleScopeExceedsBounds { allowed_bounds: inner_declaration.draw_bounds(), requested_bounds: holder_draw_bounds })`.
@@ -107,7 +107,7 @@
 //!   Decision: delegates injective `b"CT-KEY-COMMIT-V1" || u16be(0x0001) || u32be(2592) || pk` commitment preimage framing to `SignatureSchemeId::frame_commitment_preimage` on `ML_DSA_87_SCHEME_ID` (`CR-03`).
 //!   Dependency: `SignatureSchemeId::frame_commitment_preimage`.
 //!   Outcome: returns `Ok(Vec<u8>)` of exact length `2_614` bytes.
-//! - `BRANCH-COMMITMENT-PREIMAGE-LENGTH-REFUSED`: Condition: `public_key_bytes.len() != ML_DSA_87_VERIFYING_KEY_BYTES` (`2_592`) in `frame_verifying_key_commitment_preimage(&self, public_key_bytes)`.
+//! - `BRANCH-COMMITMENT-PREIMAGE-LENGTH-REFUSED@v2`: Condition: `public_key_bytes.len() != ML_DSA_87_VERIFYING_KEY_BYTES` (`2_592`) in `frame_verifying_key_commitment_preimage(&self, public_key_bytes)`.
 //!   Decision: `SignatureSchemeId::frame_commitment_preimage` rejects out-of-bounds verifying-key byte length ahead of preimage buffer allocation and surfaces `KeyCommitmentError` unchanged.
 //!   Dependency: `SignatureSchemeId::frame_commitment_preimage`.
 //!   Outcome: returns `Err(KeyCommitmentError::PublicKeyLengthOutOfBounds { scheme_id: SignatureSchemeId::MlDsa87, min_bytes: ML_DSA_87_VERIFYING_KEY_BYTES, max_bytes: ML_DSA_87_VERIFYING_KEY_BYTES, actual_bytes: public_key_bytes.len() })`.
