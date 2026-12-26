@@ -36,7 +36,6 @@ use crate::port::{
 };
 
 use super::test::ReferenceTestKdfPort;
-use super::test_unselected_and_telemetry::TelemetryCaptureGuard;
 use super::{
     KdfCallDepsOverrides, KdfCallFn, KdfCallParams, KdfCallParamsOverrides, KdfMemberMap,
     build_kdf_call_deps, build_kdf_call_params, call_kdf, mock_call_kdf,
@@ -84,11 +83,11 @@ impl IKdfPort for FixedErrorPort {
     }
 }
 
-/// Covers: CR-05, CR-11, BRANCH-CALL-SELECTED-MEMBER-ERROR-SURFACED-INTACT
-/// Contract: when the selected IKdfPort member returns Err(error) (either pre-decode FamilyRefusal or post-acceptance OpaqueMemberSource), call_kdf records secret-free failure telemetry and surfaces error unchanged with intact opaque-source downcasting and single-use input recovery.
+/// Covers: CR-05@v3, CR-11@v3, BRANCH-CALL-SELECTED-MEMBER-ERROR-SURFACED-INTACT@v3
+/// Contract: when the selected IKdfPort member returns Err(error) (either pre-decode FamilyRefusal or post-acceptance OpaqueMemberSource), call_kdf surfaces error unchanged with intact opaque-source downcasting and single-use input recovery.
 /// Arrange: Kmac256 wired to FixedErrorPort(emit_opaque_source=true), Blake3Keyed wired to FixedErrorPort(emit_opaque_source=false), and payloads carrying single-use primary keys with sentinel bytes.
-/// Act: invoke call_kdf for Kmac256 (opaque member source) under TelemetryCaptureGuard and invoke call_kdf for Blake3Keyed (receipt form refusal).
-/// Assert: both outcomes equal the whole expected outer KdfError, downcast_member_source recovers SyntheticKdfMemberError(7777), into_unconsumed_inputs recovers the exact single-use primary keys, and failure telemetry records cause_kind="opaque_member_source" and unconsumed_single_use_count="1" while omitting sentinel secret bytes.
+/// Act: invoke call_kdf for Kmac256 (opaque member source) and for Blake3Keyed (receipt form refusal).
+/// Assert: both outcomes equal the whole expected outer KdfError, downcast_member_source recovers SyntheticKdfMemberError(7777), and into_unconsumed_inputs recovers the exact single-use primary keys.
 #[test]
 fn call_kdf_surfaces_selected_member_family_refusal_and_opaque_source_intact() {
     // Arrange
@@ -228,7 +227,6 @@ fn call_kdf_surfaces_selected_member_family_refusal_and_opaque_source_intact() {
         secondary_key: None,
     });
     // Act
-    let telemetry_guard = TelemetryCaptureGuard::arm();
     let opaque_outcome = call_kdf(
         &deps,
         build_kdf_call_params(KdfCallParamsOverrides {
@@ -237,7 +235,6 @@ fn call_kdf_surfaces_selected_member_family_refusal_and_opaque_source_intact() {
         }),
         opaque_payload,
     );
-    let snapshot = telemetry_guard.finish();
     let refusal_outcome = call_kdf(
         &deps,
         build_kdf_call_params(KdfCallParamsOverrides {
@@ -260,24 +257,15 @@ fn call_kdf_surfaces_selected_member_family_refusal_and_opaque_source_intact() {
     if let Err(err) = refusal_outcome {
         assert_eq!(err.into_unconsumed_inputs(), expected_refusal_recovered);
     }
-    assert_eq!(
-        snapshot.event_fields.get("cause_kind"),
-        Some(&"opaque_member_source".to_owned())
-    );
-    assert_eq!(
-        snapshot.event_fields.get("unconsumed_single_use_count"),
-        Some(&"1".to_owned())
-    );
-    assert!(!format!("{snapshot:?}").contains("OPAQUE_ERR_SENTINEL"));
 } // call_kdf_surfaces_selected_member_family_refusal_and_opaque_source_intact
 
-/// Covers: CR-05, CR-11, BRANCH-CALL-SELECTED-MEMBER-OUTPUT-EMITTED
-/// Contract: when the selected IKdfPort member succeeds, call_kdf returns Ok(output) directly and emits a structured success event carrying duration_nanos, output_kind, form-descriptor-only output_form, and output_bytes without leaking secret bytes.
+/// Covers: CR-05@v3, CR-11@v3, BRANCH-CALL-SELECTED-MEMBER-OUTPUT-EMITTED@v3
+/// Contract: when the selected IKdfPort member succeeds, call_kdf returns Ok(output) directly without wrapping or altering the derived output.
 /// Arrange: KdfCallDeps containing both Kmac256 and Blake3Keyed ReferenceTestKdfPort handles, PublisherRoot 512-bit KdfCallParams, and a Fresh payload carrying sentinel primary-key bytes.
-/// Act: invoke call_kdf for Kmac256 under TelemetryCaptureGuard and invoke call_kdf for Blake3Keyed.
-/// Assert: both calls return Ok(KdfOutput) with distinct member-separated 64-byte outputs matching target_output_form, span/event fields match canonical hex and descriptor spellings, and telemetry omits sentinel secret bytes.
+/// Act: invoke call_kdf for Kmac256 and for Blake3Keyed.
+/// Assert: both calls return Ok(KdfOutput) with distinct member-separated 64-byte outputs matching target_output_form.
 #[test]
-fn call_kdf_dispatches_selected_member_and_emits_secret_free_success_telemetry() {
+fn call_kdf_dispatches_selected_member_and_emits_output() {
     // Arrange
     let mut members: KdfMemberMap = BTreeMap::new();
     members.insert(
@@ -340,9 +328,7 @@ fn call_kdf_dispatches_selected_member_and_emits_secret_free_success_telemetry()
     let expected_form = kmac_params.plan_params.target_output_form();
 
     // Act
-    let telemetry_guard = TelemetryCaptureGuard::arm();
     let kmac_out = call_kdf(&deps, kmac_params, kmac_payload);
-    let snapshot = telemetry_guard.finish();
     let blake3_out = call_kdf(&deps, blake3_params, blake3_payload);
 
     // Assert
@@ -354,31 +340,9 @@ fn call_kdf_dispatches_selected_member_and_emits_secret_free_success_telemetry()
         assert_eq!(b_out.form_descriptor(), expected_form);
         assert_ne!(k_out, b_out);
     }
-    assert_eq!(snapshot.span_fields.get("run_key"), Some(&"12".repeat(32)));
-    assert_eq!(snapshot.span_fields.get("stage_id"), Some(&"34".repeat(64)));
-    assert_eq!(
-        snapshot.span_fields.get("member_id"),
-        Some(&"kmac256".to_owned())
-    );
-    assert_eq!(
-        snapshot.span_fields.get("scope_kind"),
-        Some(&"inner_family_call".to_owned())
-    );
-    assert_eq!(
-        snapshot.event_fields.get("output_kind"),
-        Some(&"output_multi_use_secret".to_owned())
-    );
-    assert_eq!(
-        snapshot.event_fields.get("output_bytes"),
-        Some(&"64".to_owned())
-    );
-    assert!(snapshot.event_fields.contains_key("output_form"));
-    assert!(snapshot.event_fields.contains_key("duration_nanos"));
-    let snapshot_dump = format!("{snapshot:?}");
-    assert!(!snapshot_dump.contains("SUCCESS_SENTINEL"));
-} // call_kdf_dispatches_selected_member_and_emits_secret_free_success_telemetry
+} // call_kdf_dispatches_selected_member_and_emits_output
 
-/// Covers: CR-05, CR-11, BRANCH-CALL-DEPS-METADATA-ONLY-DEBUG-AND-ORDERED-PARAMS
+/// Covers: CR-05@v3, CR-11@v3, BRANCH-CALL-DEPS-METADATA-ONLY-DEBUG-AND-ORDERED-PARAMS
 /// Contract: KdfCallDeps formats solely ordered KdfIdentifier::name spellings in std::fmt::Debug without requiring Debug on dyn IKdfPort, KdfCallParams orders deterministically by (identifier, plan_params), and mock_call_kdf matches KdfCallFn returning built target outputs.
 /// Arrange: empty and two-member KdfCallDeps instances, three KdfCallParams values varying identifier and domain_profile, and a PublisherPieceGroupKey KdfCallParams for mock_call_kdf.
 /// Act: format KdfCallDeps via Debug, collect KdfCallParams in reverse order into a BTreeSet, and invoke mock_call_kdf via a KdfCallFn pointer.

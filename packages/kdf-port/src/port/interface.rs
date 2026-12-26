@@ -14,7 +14,7 @@ use protocol_products::piece_geometry::{CounterLayout, GroupIndexProduct};
 use crate::declaration::KdfPlanParams;
 use crate::error::KdfError;
 
-/// Closed invocation-envelope classifier distinguishing fresh derivation inputs from key-only resume envelopes (`CR-05`, `CR-11`).
+/// Closed invocation-envelope classifier distinguishing fresh derivation inputs from key-only resume envelopes (`CR-05@v2`, `CR-11`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KdfInvocationKind {
     /// Fresh invocation carrying a live [`KdfInput`] key and derivation-context bundle (`"fresh"`, wire code `1_u8`).
@@ -23,12 +23,12 @@ pub enum KdfInvocationKind {
     ResumeByKey,
 }
 
-/// Validated port-call control parameters wrapping [`KdfPlanParams`] (`CR-05`, `CR-11`).
+/// Validated port-call control parameters wrapping [`KdfPlanParams`] (`CR-05@v2`, `CR-11`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, CR-11, BRANCH-PORT-PARAMS-PROJECTIONS-AND-KMAC256-ADMISSION, BRANCH-PORT-PARAMS-CLASSICAL-BLAKE3-CONFINEMENT
+/// // Covers: CR-05@v2, CR-11, BRANCH-PORT-PARAMS-PROJECTIONS-AND-KMAC256-ADMISSION, BRANCH-PORT-PARAMS-CLASSICAL-BLAKE3-CONFINEMENT
 /// // Contract: KdfPortParams projects plan parameters, admits Kmac256 across all valid plans, and confines Blake3Keyed strictly to classical single-key derivation plans.
 /// // Arrange: one classical-eligible single-key PublisherRoot KdfPlanParams and one post-quantum dual-PRF AlternativeDDualKem KdfPlanParams.
 /// // Act: wrap each in KdfPortParams and evaluate projections, admits_member, and admits_suite_kdf for Kmac256 and Blake3Keyed.
@@ -159,12 +159,12 @@ pub enum KdfContextInput {
     PairwiseSessionTranscript(PairwiseSessionTranscriptContext),
 }
 
-/// Move-only key-slot carrier holding multi-use or single-use secret or encapsulated-key material (`CR-05`, `CR-11`).
+/// Move-only key-slot carrier holding multi-use or single-use secret or encapsulated-key material (`CR-05@v2`, `CR-11`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, CR-11, BRANCH-KEY-INPUT-MULTI-USE-PROJECTIONS-AND-DROP-RECOVERY, BRANCH-KEY-INPUT-SINGLE-USE-PROJECTIONS-AND-MOVE-RECOVERY, BRANCH-KEY-INPUT-DEBUG-DISPLAY-AND-TEST-CT-EQ
+/// // Covers: CR-05@v2, CR-11, BRANCH-KEY-INPUT-MULTI-USE-PROJECTIONS-AND-DROP-RECOVERY, BRANCH-KEY-INPUT-SINGLE-USE-PROJECTIONS-AND-MOVE-RECOVERY, BRANCH-KEY-INPUT-DEBUG-DISPLAY-AND-TEST-CT-EQ
 /// // Contract: KdfKeyInput projects key-slot metadata and form-descriptor-only diagnostics without exposing secret bytes, drops multi-use material in into_unconsumed_key_input, and recovers single-use material by move.
 /// // Arrange: a 32-byte MultiUseSecret and an AssetScoped 32-byte SingleUseSecret carrying sentinel bytes.
 /// // Act: inspect projections and Debug/Display text, then invoke into_unconsumed_key_input on each.
@@ -239,7 +239,7 @@ pub enum KdfKeyInput {
     SingleUseEncapsulatedKey(SingleUseEncapsulatedKeyProduct),
 }
 
-/// Move-only stage derivation input bundling primary key, optional secondary key, and derivation context (`CR-05`, `CR-11`).
+/// Move-only stage derivation input bundling primary key, optional secondary key, and derivation context (`CR-05@v2`, `CR-11`).
 pub struct KdfInput {
     /// Mandatory primary secret or encapsulated-key slot input.
     pub primary_key: KdfKeyInput,
@@ -249,7 +249,7 @@ pub struct KdfInput {
     pub derivation_context: KdfContextInput,
 }
 
-/// Move-only stage invocation envelope distinguishing fresh key-bearing derivation from key-only resume (`CR-05`).
+/// Move-only stage invocation envelope distinguishing fresh key-bearing derivation from key-only resume (`CR-05@v2`).
 pub enum KdfInvocationEnvelope {
     /// Fresh invocation supplying a boxed live move-only [`KdfInput`].
     Fresh(Box<KdfInput>),
@@ -257,7 +257,7 @@ pub enum KdfInvocationEnvelope {
     ResumeByKey,
 }
 
-/// Move-only family-port call payload pairing a [`StageIdempotencyKey`] with a [`KdfInvocationEnvelope`] (`CR-05`).
+/// Move-only family-port call payload pairing a [`StageIdempotencyKey`] with a [`KdfInvocationEnvelope`] (`CR-05@v2`).
 pub struct KdfPayload {
     /// Per-call stage or inner-call idempotency correlation key.
     pub stage_key: StageIdempotencyKey,
@@ -265,7 +265,7 @@ pub struct KdfPayload {
     pub envelope: KdfInvocationEnvelope,
 }
 
-/// Move-only secret-wrapped derived-key output carrier aligned 1:1 with [`crate::declaration::KdfOutputFormDescriptor`] (`CR-05`, `CR-11`).
+/// Move-only secret-wrapped derived-key output carrier aligned 1:1 with [`crate::declaration::KdfOutputFormDescriptor`] (`CR-05@v2`, `CR-11`).
 pub enum KdfOutput {
     /// Multi-use zeroize-on-drop [`SecretWrapper`] output.
     MultiUseSecret(SecretWrapper),
@@ -281,15 +281,15 @@ pub enum KdfOutput {
     SingleUseEncapsulatedKey(SingleUseEncapsulatedKeyProduct),
 }
 
-/// Direct synchronous two-arm family-port return alias returning [`KdfOutput`] or [`KdfError`] with zero per-function return wrapper (`CR-05`).
+/// Direct synchronous two-arm family-port return alias returning [`KdfOutput`] or [`KdfError`] with zero per-function return wrapper (`CR-05@v2`).
 pub type KdfPortReturn = Result<KdfOutput, KdfError>;
 
-/// Cohesive synchronous dynamically dispatchable `kdf-port` family port trait (`CR-05`, `CR-11`).
+/// Cohesive synchronous dynamically dispatchable `kdf-port` family port trait (`CR-05@v2`, `CR-11`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, CR-11, BRANCH-INPUT-AND-PAYLOAD-FRESH-INSPECTION-AND-RECOVERY, BRANCH-DERIVE-PRE-DECODE-REFUSAL-RECOVERING-SINGLE-USE-INPUTS, BRANCH-DERIVE-COMMIT-SINGLE-USE-AND-EMIT-TARGET-OUTPUT
+/// // Covers: CR-05@v2, CR-11, BRANCH-INPUT-AND-PAYLOAD-FRESH-INSPECTION-AND-RECOVERY, BRANCH-DERIVE-PRE-DECODE-REFUSAL-RECOVERING-SINGLE-USE-INPUTS@v2, BRANCH-DERIVE-COMMIT-SINGLE-USE-AND-EMIT-TARGET-OUTPUT
 /// // Contract: dyn IKdfPort::derive dispatches synchronously with zero concrete types on the trait surface, recovering single-use inputs on pre-decode refusal and committing single-use inputs under OutputEmission on success.
 /// // Arrange: a synchronous IKdfPort implementer behind &dyn IKdfPort, valid 32-byte single-key KdfPortParams, a ResumeByKey payload, an unaccepted Fresh payload carrying a single-use primary key plus unexpected secondary key, and an accepted Fresh payload carrying a single-use primary key.
 /// // Act: invoke derive(&self, params, payload) through &dyn IKdfPort across ResumeByKey refusal, unaccepted Fresh refusal, and accepted Fresh derivation.
@@ -310,8 +310,9 @@ pub type KdfPortReturn = Result<KdfOutput, KdfError>;
 ///     KdfOutputWidthDescriptor, KdfPlanParams, KdfPlanParamsConstructorParams,
 /// };
 /// use kdf_port::error::{
-///     KdfDisposition, KdfError, KdfErrorCause, KdfErrorConstructorParams,
-///     KdfReceiptFormMismatch, KdfRefusalDetail, KdfUnconsumedInputs, KdfUnconsumedKeyInput,
+///     KdfError, KdfPreEffectDisposition, KdfPreEffectProtocolRefusalKind,
+///     KdfPreEffectProtocolRefusalParams, KdfReceiptFormMismatch,
+///     KdfReceiptFormRefusalErrorParams, KdfUnconsumedInputs, KdfUnconsumedKeyInput,
 /// };
 /// use kdf_port::port::{
 ///     BoundedPublicTranscriptContext, IKdfPort, KdfContextInput, KdfInput,
@@ -324,37 +325,33 @@ pub type KdfPortReturn = Result<KdfOutput, KdfError>;
 ///     fn derive(&self, params: KdfPortParams, payload: KdfPayload) -> KdfPortReturn {
 ///         let stage_key = *payload.stage_key();
 ///         let KdfPayload { envelope: KdfInvocationEnvelope::Fresh(input), .. } = payload else {
-///             return Err(
-///                 KdfError::try_new(KdfErrorConstructorParams {
-///                     disposition: KdfDisposition::ValueRefusal,
+///             return Err(KdfError::pre_effect_protocol_refusal(
+///                 KdfPreEffectProtocolRefusalParams {
+///                     disposition: KdfPreEffectDisposition::ValueRefusal,
 ///                     member: Some(KdfIdentifier::Kmac256),
 ///                     domain_profile: Some(params.domain_profile()),
 ///                     stage_key: Some(stage_key),
-///                     cause: KdfErrorCause::FamilyRefusal(KdfRefusalDetail::KeyPayloadMismatch),
+///                     refusal_kind: KdfPreEffectProtocolRefusalKind::KeyPayloadMismatch,
 ///                     unconsumed_inputs: payload.into_unconsumed_inputs(),
-///                 })
-///                 .expect("pre-decode ResumeByKey KdfError satisfies error invariants"),
-///             );
+///                 },
+///             ));
 ///         };
 ///         let input = *input;
 ///         if let Some(secondary_form) = input.slot_forms().secondary_key {
-///             return Err(
-///                 KdfError::try_new(KdfErrorConstructorParams {
-///                     disposition: KdfDisposition::ValueRefusal,
+///             return Err(KdfError::receipt_form_refusal(
+///                 KdfReceiptFormRefusalErrorParams {
+///                     disposition: KdfPreEffectDisposition::ValueRefusal,
 ///                     member: Some(KdfIdentifier::Kmac256),
 ///                     domain_profile: Some(params.domain_profile()),
 ///                     stage_key: Some(stage_key),
-///                     cause: KdfErrorCause::FamilyRefusal(KdfRefusalDetail::ReceiptFormRefusal {
-///                         expected_slot: KdfInputSlot::SecondaryKey,
-///                         mismatch: KdfReceiptFormMismatch::UnexpectedSecondaryKey {
-///                             operation_mode: params.operation_mode(),
-///                             received_form: secondary_form,
-///                         },
-///                     }),
+///                     expected_slot: KdfInputSlot::SecondaryKey,
+///                     mismatch: KdfReceiptFormMismatch::UnexpectedSecondaryKey {
+///                         operation_mode: params.operation_mode(),
+///                         received_form: secondary_form,
+///                     },
 ///                     unconsumed_inputs: input.into_unconsumed_inputs(),
-///                 })
-///                 .expect("pre-decode UnexpectedSecondaryKey KdfError satisfies error invariants"),
-///             );
+///                 },
+///             ));
 ///         }
 ///         if let KdfKeyInput::SingleUseSecret(wrapper) = input.primary_key {
 ///             let _receipt = wrapper
@@ -431,33 +428,33 @@ pub type KdfPortReturn = Result<KdfOutput, KdfError>;
 ///     form_descriptor: primary_single_use_form,
 ///     material: SingleUseMaterial::Secret(accepted_primary_secret),
 /// })?;
-/// let expected_resume_err = KdfError::try_new(KdfErrorConstructorParams {
-///     disposition: KdfDisposition::ValueRefusal,
+/// let expected_resume_err = KdfError::pre_effect_protocol_refusal(
+///     KdfPreEffectProtocolRefusalParams {
+///         disposition: KdfPreEffectDisposition::ValueRefusal,
+///         member: Some(KdfIdentifier::Kmac256),
+///         domain_profile: Some(KdfDomainProfile::PlaintextRootVerificationKey),
+///         stage_key: Some(stage_key),
+///         refusal_kind: KdfPreEffectProtocolRefusalKind::KeyPayloadMismatch,
+///         unconsumed_inputs: KdfUnconsumedInputs::empty(),
+///     },
+/// );
+/// let expected_fresh_err = KdfError::receipt_form_refusal(KdfReceiptFormRefusalErrorParams {
+///     disposition: KdfPreEffectDisposition::ValueRefusal,
 ///     member: Some(KdfIdentifier::Kmac256),
 ///     domain_profile: Some(KdfDomainProfile::PlaintextRootVerificationKey),
 ///     stage_key: Some(stage_key),
-///     cause: KdfErrorCause::FamilyRefusal(KdfRefusalDetail::KeyPayloadMismatch),
-///     unconsumed_inputs: KdfUnconsumedInputs::empty(),
-/// })?;
-/// let expected_fresh_err = KdfError::try_new(KdfErrorConstructorParams {
-///     disposition: KdfDisposition::ValueRefusal,
-///     member: Some(KdfIdentifier::Kmac256),
-///     domain_profile: Some(KdfDomainProfile::PlaintextRootVerificationKey),
-///     stage_key: Some(stage_key),
-///     cause: KdfErrorCause::FamilyRefusal(KdfRefusalDetail::ReceiptFormRefusal {
-///         expected_slot: KdfInputSlot::SecondaryKey,
-///         mismatch: KdfReceiptFormMismatch::UnexpectedSecondaryKey {
-///             operation_mode: KdfOperationMode::DomainSeparatedDerivation,
-///             received_form: KdfKeyInputFormDescriptor::MultiUseSecret {
-///                 secret_form: unexpected_secondary_form,
-///             },
+///     expected_slot: KdfInputSlot::SecondaryKey,
+///     mismatch: KdfReceiptFormMismatch::UnexpectedSecondaryKey {
+///         operation_mode: KdfOperationMode::DomainSeparatedDerivation,
+///         received_form: KdfKeyInputFormDescriptor::MultiUseSecret {
+///             secret_form: unexpected_secondary_form,
 ///         },
-///     }),
+///     },
 ///     unconsumed_inputs: KdfUnconsumedInputs {
 ///         primary_key: Some(KdfUnconsumedKeyInput::SecretMaterial(expected_recovered_single_use)),
 ///         secondary_key: None,
 ///     },
-/// })?;
+/// });
 ///
 /// // Act
 /// let resume_err = port

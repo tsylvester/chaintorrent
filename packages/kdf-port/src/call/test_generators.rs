@@ -42,7 +42,7 @@ use super::{
     call_kdf,
 };
 
-/// Covers: CR-05, CR-11, BRANCH-PROPTEST-FORM-AND-ACCEPTED-INVOCATION-GENERATORS
+/// Covers: CR-05@v3, CR-11@v3, BRANCH-PROPTEST-FORM-AND-ACCEPTED-INVOCATION-GENERATORS
 /// Contract: arb_kdf_key_input_for_form, arb_kdf_context_input_for_form, and arb_kdf_output_for_form refuse invalid descriptors or inverted transcript bounds with KdfDeclarationError and emit valid wrappers/products matching every accepted form kind.
 /// Arrange: invalid PublicUnscoped, out-of-bound key/output, DualKem non-dual capsule, incompatible sidecar wrap suite, and inverted transcript bounds alongside valid MultiUse/SingleUse key, 5 context, and 6 output descriptors.
 /// Act: invoke arb_kdf_key_input_for_form, arb_kdf_context_input_for_form, and arb_kdf_output_for_form across invalid and valid descriptors and sample seeded trees.
@@ -272,7 +272,7 @@ fn proptest_form_generators_reject_invalid_descriptors_and_emit_valid_key_contex
     }
 } // proptest_form_generators_reject_invalid_descriptors_and_emit_valid_key_context_and_output_values
 
-/// Covers: CR-05, CR-11, BRANCH-PROPTEST-FORM-AND-ACCEPTED-INVOCATION-GENERATORS
+/// Covers: CR-05@v3, CR-11@v3, BRANCH-PROPTEST-FORM-AND-ACCEPTED-INVOCATION-GENERATORS
 /// Contract: arb_accepted_kdf_invocation_for_declaration emits Fresh KdfContractInvocationSample instances passing accept_kdf across both canonical Kmac256 and classical Blake3Keyed declarations.
 /// Arrange: canonical Kmac256 and Blake3Keyed declarations and a deterministic ChaCha TestRunner.
 /// Act: sample 16 invocation samples from arb_accepted_kdf_invocation_for_declaration for each member and validate each through reconstruct_producer_payload and accept_kdf.
@@ -329,7 +329,7 @@ fn accepted_invocation_generator_emits_samples_admitted_by_accept_kdf_for_kmac25
     }
 } // accepted_invocation_generator_emits_samples_admitted_by_accept_kdf_for_kmac256_and_blake3
 
-/// Covers: CR-05, CR-11, BRANCH-PROPTEST-MALFORMED-AND-BOUNDARY-INVOCATION-GENERATORS
+/// Covers: CR-05@v3, CR-11@v3, BRANCH-PROPTEST-MALFORMED-AND-BOUNDARY-INVOCATION-GENERATORS
 /// Contract: arb_malformed_kdf_invocation_for_declaration emits secret-safe invocation samples that every conforming IKdfPort refuses with KdfDisposition::ValueRefusal while recovering all unconsumed single-use inputs.
 /// Arrange: canonical Kmac256 and Blake3Keyed declarations, ReferenceTestKdfPort member map, and a deterministic ChaCha TestRunner.
 /// Act: sample 24 malformed/boundary/unaccepted cases per member, format Debug, invoke call_kdf, and compare whole outer KdfError, reference-downcast member source, and recovered KdfUnconsumedInputs against reference inputs.

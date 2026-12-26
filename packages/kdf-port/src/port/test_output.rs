@@ -28,7 +28,7 @@ use crate::declaration::{
 
 use super::KdfOutput;
 
-/// Covers: CR-05, CR-11, BRANCH-OUTPUT-SECRET-WRAPPER-PROJECTIONS
+/// Covers: CR-05@v2, CR-11, BRANCH-OUTPUT-SECRET-WRAPPER-PROJECTIONS
 /// Contract: MultiUseSecret and SingleUseSecret KdfOutput variants project form_descriptor, kind, is_single_use, declared_output_byte_length, custody/material classifications, single_use_scope, identity_scope, and counter_layout (None) without reading secret bytes.
 /// Arrange: a 64-byte PublisherDerivationSeed MultiUseSecret KdfOutput and an AssetScoped 32-byte DerivedKeyMaterial SingleUseSecret KdfOutput.
 /// Act: evaluate every borrow projection on both secret-wrapper KdfOutput variants.
@@ -119,7 +119,7 @@ fn output_secret_wrapper_variants_project_descriptor_custody_and_scope_metadata(
     assert_eq!(single_layout, None);
 } // output_secret_wrapper_variants_project_descriptor_custody_and_scope_metadata
 
-/// Covers: CR-05, CR-11, BRANCH-OUTPUT-PIECE-GROUP-AND-ENCAPSULATED-KEY-PROJECTIONS
+/// Covers: CR-05@v2, CR-11, BRANCH-OUTPUT-PIECE-GROUP-AND-ENCAPSULATED-KEY-PROJECTIONS
 /// Contract: MultiUsePieceGroupKey, SingleUsePieceGroupKey, MultiUseEncapsulatedKey, and SingleUseEncapsulatedKey KdfOutput variants project memory-only custody, PieceGroupKey vs DerivedKeyMaterial material kinds, scopes, capabilities, and counter layouts without touching secret bytes.
 /// Arrange: one KdfOutput for each of the four piece-group and encapsulated-key product variants.
 /// Act: evaluate every borrow projection on all four product-backed KdfOutput variants.
@@ -274,7 +274,7 @@ fn output_piece_group_and_encapsulated_key_variants_project_product_metadata() {
     );
 } // output_piece_group_and_encapsulated_key_variants_project_product_metadata
 
-/// Covers: CR-05, CR-11, BRANCH-OUTPUT-DEBUG-DISPLAY-AND-TEST-CT-EQ
+/// Covers: CR-05@v2, CR-11, BRANCH-OUTPUT-DEBUG-DISPLAY-AND-TEST-CT-EQ
 /// Contract: Debug and Display on KdfOutput delegate exclusively to form-descriptor-only formatting without reading secret bytes, and test-support ct_eq / PartialEq compare matching variants in constant time and reject cross-variant pairs.
 /// Arrange: matching and differing KdfOutput instances across all six variants carrying sentinel secret strings on secret wrappers.
 /// Act: format all six variants via Debug and Display, and compare matching, payload-divergent, and cross-variant pairs via ConstantTimeEq::ct_eq and PartialEq::eq.

@@ -134,7 +134,7 @@ impl IKdfPort for FaultyProducerPort {
     }
 }
 
-/// Covers: CR-05, CR-11, BRANCH-PRODUCER-CONTRACT-VIOLATION-REPORTED-WITH-REGRESSION
+/// Covers: CR-05@v3, CR-11@v3, BRANCH-PRODUCER-CONTRACT-VIOLATION-REPORTED-WITH-REGRESSION
 /// Contract: run_kdf_producer_contract shrinks and reports UnexpectedCallRefusal, OutputFormOrWidthMismatch, BoundProvenanceInheritanceMismatch, NonDeterministicReplayOutput, and UnseparatedCustomizationOutput carrying minimized secret-safe KdfContractRegressionCase fixtures and intact callee errors.
 /// Arrange: five FaultyProducerPort instances targeting refusal, wrong descriptor/width, wrong piece-group provenance, non-deterministic replay, and unseparated customization.
 /// Act: invoke run_kdf_producer_contract against each faulty port across persisted regressions and seeded proptest shrinking.

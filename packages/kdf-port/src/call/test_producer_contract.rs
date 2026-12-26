@@ -30,7 +30,7 @@ use super::{
     build_kdf_seeded_malformed_key_sample, run_kdf_producer_contract,
 };
 
-/// Covers: CR-05, CR-11, BRANCH-PRODUCER-CONTRACT-MISSING-MEMBER-OR-ACCEPTANCE-MISMATCH
+/// Covers: CR-05@v3, CR-11@v3, BRANCH-PRODUCER-CONTRACT-MISSING-MEMBER-OR-ACCEPTANCE-MISMATCH
 /// Contract: run_kdf_producer_contract fails closed before output counting on missing target member, declaration member mismatch, non-Fresh/malformed-key/unconstructible persisted regressions, accept_kdf fold mismatches, and checked counter overflow.
 /// Arrange: empty and Kmac256-wired KdfProducerContractDeps, mismatched Blake3Keyed declaration, ResumeByKey/SeededMalformed/unconstructible regression cases, a DecryptedCredential regression case violating accept_kdf, and usize::MAX counter state.
 /// Act: invoke run_kdf_producer_contract across each pre-flight condition and checked_increment_counter(usize::MAX, 1).
@@ -259,7 +259,7 @@ fn producer_contract_fails_closed_on_missing_member_declaration_mismatch_invalid
     );
 } // producer_contract_fails_closed_on_missing_member_declaration_mismatch_invalid_regression_fold_refusal_and_overflow
 
-/// Covers: CR-05, CR-11, BRANCH-PRODUCER-CONTRACT-CONFORMANCE-AND-DETERMINISM-VERIFIED
+/// Covers: CR-05@v3, CR-11@v3, BRANCH-PRODUCER-CONTRACT-CONFORMANCE-AND-DETERMINISM-VERIFIED
 /// Contract: run_kdf_producer_contract replays persisted regressions ahead of seeded proptest generation and verifies descriptor emission, receipt decoding, custody/commit discipline, provenance inheritance, repeatability, and domain separation across all accepted profiles of Kmac256 and Blake3Keyed.
 /// Arrange: ReferenceTestKdfPort instances for Kmac256 (17 profiles) and Blake3Keyed (9 profiles) with 1 persisted regression case and 2 seeded proptest cases per profile.
 /// Act: invoke run_kdf_producer_contract for Kmac256 and Blake3Keyed.

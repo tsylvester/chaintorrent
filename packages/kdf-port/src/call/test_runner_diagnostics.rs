@@ -47,7 +47,7 @@ use super::{
     build_kdf_secret_key_sample, mock_run_kdf_consumer_contract, mock_run_kdf_producer_contract,
 };
 
-/// Covers: CR-05, CR-11, BRANCH-CONTRACT-CHECK-IDENTIFIERS-AND-ERROR-DISPLAY
+/// Covers: CR-05@v3, CR-11@v3, BRANCH-CONTRACT-CHECK-IDENTIFIERS-AND-ERROR-DISPLAY
 /// Contract: closed contract-check enums ascend strictly with distinct snake-case spellings, KdfPublicSingleUseKeySample Debug omits raw payload bytes, and KdfOutputConformanceSource / KdfContractRunnerError format secret-free Display text and preserve intact Error::source references.
 /// Arrange: ALL slices of KdfProducerContractCheck, KdfConsumerContractCheck, and KdfContractCheck, a KdfPublicSingleUseKeySample holding sentinel ASCII bytes, all 6 KdfOutputConformanceSource variants, all 15 KdfContractRunnerError variants, and mock contract runners.
 /// Act: evaluate name(), BTreeSet ordering, Debug, Display, Error::source(), mock_run_kdf_producer_contract, and mock_run_kdf_consumer_contract.

@@ -26,7 +26,7 @@ use super::{
     build_bounded_public_transcript_context, build_kdf_input, build_kdf_payload,
 };
 
-/// Covers: CR-05, CR-11, BRANCH-INPUT-AND-PAYLOAD-FRESH-INSPECTION-AND-RECOVERY
+/// Covers: CR-05@v2, CR-11, BRANCH-INPUT-AND-PAYLOAD-FRESH-INSPECTION-AND-RECOVERY
 /// Contract: KdfInput, KdfInvocationEnvelope::Fresh, and KdfPayload inspect slot_forms and single-use occupancy (0, 1, or 2) without consuming single-use keys, and extract KdfUnconsumedInputs losslessly by move on into_unconsumed_inputs.
 /// Arrange: KdfInput and Fresh KdfPayload instances covering 0 single-use keys (multi-use primary, None secondary), 1 single-use key (single-use primary or single-use secondary), and 2 single-use keys (both primary and secondary single-use).
 /// Act: evaluate slot_forms, has_secondary_key, has_single_use_keys, single_use_key_count, envelope/payload projections, and into_unconsumed_inputs.
@@ -165,7 +165,7 @@ fn input_and_payload_fresh_inspect_slot_forms_occupancy_and_recover_unconsumed_i
     assert_eq!(dual_recovered, expected_dual_recovered);
 } // input_and_payload_fresh_inspect_slot_forms_occupancy_and_recover_unconsumed_inputs
 
-/// Covers: CR-05, BRANCH-INVOCATION-AND-PAYLOAD-RESUME-BY-KEY
+/// Covers: CR-05@v2, BRANCH-INVOCATION-AND-PAYLOAD-RESUME-BY-KEY
 /// Contract: KdfInvocationEnvelope::ResumeByKey and a ResumeByKey KdfPayload report KdfInvocationKind::ResumeByKey, is_fresh == false, None for input and slot_forms, preserve &stage_key, and return empty KdfUnconsumedInputs.
 /// Arrange: KdfInvocationEnvelope::ResumeByKey standalone and wrapped in a KdfPayload with an explicit StageIdempotencyKey.
 /// Act: evaluate kind, is_fresh, input, slot_forms, stage_key, invocation_kind, and into_unconsumed_inputs.
@@ -210,7 +210,7 @@ fn invocation_envelope_and_payload_resume_by_key_report_empty_slots_and_recovery
     assert_eq!(payload_recovered, KdfUnconsumedInputs::empty());
 } // invocation_envelope_and_payload_resume_by_key_report_empty_slots_and_recovery
 
-/// Covers: CR-05, CR-11, BRANCH-INPUT-AND-PAYLOAD-DEBUG-DISPLAY-AND-TEST-EQ
+/// Covers: CR-05@v2, CR-11, BRANCH-INPUT-AND-PAYLOAD-DEBUG-DISPLAY-AND-TEST-EQ
 /// Contract: KdfInput, KdfInvocationEnvelope, and KdfPayload format secret-free metadata in Debug and Display, and test-support PartialEq compares stage_key, derivation_context, and constant-time key slots accurately.
 /// Arrange: matching and differing Fresh and ResumeByKey KdfPayload instances carrying sentinel secret bytes in primary_key and secondary_key and sentinel bytes in derivation_context.
 /// Act: format KdfInput, KdfInvocationEnvelope, and KdfPayload via Debug and Display, and evaluate PartialEq across identical and differing stage keys, contexts, envelopes, and secret key bytes.

@@ -19,7 +19,7 @@ use super::{
     build_sidecar_parameter_set_group_context,
 };
 
-/// Covers: CR-05, BRANCH-CONTEXT-BOUNDED-AND-PAIRWISE-TRANSCRIPT-PROJECTIONS
+/// Covers: CR-05@v2, BRANCH-CONTEXT-BOUNDED-AND-PAIRWISE-TRANSCRIPT-PROJECTIONS
 /// Contract: BoundedPublicTranscriptContext and PairwiseSessionTranscriptContext report exact byte lengths and ceiling checks (0..=MAX vs 1..=MAX), and KdfContextInput projects transcript descriptors and None for structured product metadata.
 /// Arrange: empty, boundary-maximum, and over-ceiling BoundedPublicTranscriptContext and PairwiseSessionTranscriptContext fixtures wrapped in KdfContextInput.
 /// Act: evaluate byte_length, ceiling predicates, form_descriptor, kind, transcript_byte_length, and structured product projections.
@@ -110,7 +110,7 @@ fn context_transcript_variants_project_descriptors_byte_lengths_and_ceilings() {
     assert_eq!(pairwise_carrier.suite_kdf_identifier(), None);
 } // context_transcript_variants_project_descriptors_byte_lengths_and_ceilings
 
-/// Covers: CR-05, CR-11, BRANCH-CONTEXT-STRUCTURED-PRODUCT-PROJECTIONS
+/// Covers: CR-05@v2, CR-11, BRANCH-CONTEXT-STRUCTURED-PRODUCT-PROJECTIONS
 /// Contract: DeploymentPieceGroupContext, SidecarParameterSetGroupContext, and DualKemCapsuleTranscriptContext project KdfContextFormDescriptor and geometric, credential, capability, wrap-suite, and SuiteKdfIdentifier metadata without decoding private product bytes.
 /// Arrange: DeploymentPieceGroupContext (EvmAbi, NinetySixIvThirtyTwo), SidecarParameterSetGroupContext for Kmac256OptionH1 and Blake3KeyedClassical, and DualKemCapsuleTranscriptContext.
 /// Act: query struct-level form_descriptor / suite_kdf_identifier and KdfContextInput projections on all four structured contexts.
@@ -239,7 +239,7 @@ fn context_structured_product_variants_project_descriptors_and_suite_metadata() 
     assert_eq!(dual_input.suite_kdf_identifier(), None);
 } // context_structured_product_variants_project_descriptors_and_suite_metadata
 
-/// Covers: CR-05, BRANCH-CONTEXT-DEBUG-AND-DISPLAY-METADATA-ONLY
+/// Covers: CR-05@v2, BRANCH-CONTEXT-DEBUG-AND-DISPLAY-METADATA-ONLY
 /// Contract: Debug and Display on every derivation-context struct and KdfContextInput variant emit bounded kind, byte-length, and closed form-descriptor spellings alone without dumping raw transcript bytes.
 /// Arrange: all five context structs and KdfContextInput variants, with sentinel ASCII markers in both byte-transcript structs.
 /// Act: format every context struct and KdfContextInput variant via Debug and Display.

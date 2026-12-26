@@ -20,7 +20,7 @@ use super::{
     build_kdf_seeded_malformed_key_sample, run_kdf_consumer_contract,
 };
 
-/// Covers: CR-05, CR-11, BRANCH-CONSUMER-CONTRACT-ACCEPTED-BOUNDED-AND-MALFORMED-REFUSALS-VERIFIED
+/// Covers: CR-05@v3, CR-11@v3, BRANCH-CONSUMER-CONTRACT-ACCEPTED-BOUNDED-AND-MALFORMED-REFUSALS-VERIFIED
 /// Contract: run_kdf_consumer_contract replays persisted regressions ahead of seeded proptest generation and proves accepted tuples succeed while unaccepted variants, outside-bound widths, and malformed product encodings fail with KdfDisposition::ValueRefusal and full single-use recovery.
 /// Arrange: ReferenceTestKdfPort instances for Kmac256 and Blake3Keyed with persisted accepted, unaccepted (ResumeByKey and PublicSingleUse), and malformed (SeededMalformedEncapsulatedKey) regressions plus 2 seeded proptest cases per check.
 /// Act: invoke run_kdf_consumer_contract for Kmac256 and Blake3Keyed.

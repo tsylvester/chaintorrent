@@ -26,7 +26,7 @@ use crate::error::KdfUnconsumedKeyInput;
 
 use super::KdfKeyInput;
 
-/// Covers: CR-05, CR-11, BRANCH-KEY-INPUT-MULTI-USE-PROJECTIONS-AND-DROP-RECOVERY
+/// Covers: CR-05@v2, CR-11, BRANCH-KEY-INPUT-MULTI-USE-PROJECTIONS-AND-DROP-RECOVERY
 /// Contract: MultiUseSecret and MultiUseEncapsulatedKey KdfKeyInput variants report non-single-use descriptor, custody, and capability metadata on borrow and return None from into_unconsumed_key_input.
 /// Arrange: a 64-byte PublisherDerivationSeed MultiUseSecret and a BonehBoyenBls12_381Asset MultiUseEncapsulatedKey.
 /// Act: evaluate every borrow projection on both multi-use variants and invoke into_unconsumed_key_input.
@@ -128,7 +128,7 @@ fn key_input_multi_use_variants_project_metadata_and_drop_to_none_on_recovery() 
     assert_eq!(multi_encap_recovered, None);
 } // key_input_multi_use_variants_project_metadata_and_drop_to_none_on_recovery
 
-/// Covers: CR-05, CR-11, BRANCH-KEY-INPUT-SINGLE-USE-PROJECTIONS-AND-MOVE-RECOVERY
+/// Covers: CR-05@v2, CR-11, BRANCH-KEY-INPUT-SINGLE-USE-PROJECTIONS-AND-MOVE-RECOVERY
 /// Contract: SingleUseSecret and SingleUseEncapsulatedKey KdfKeyInput variants report single-use custody, scope, and capability metadata on borrow and move intact into Some(KdfUnconsumedKeyInput) on into_unconsumed_key_input.
 /// Arrange: an AssetScoped 32-byte WrappingKey SingleUseSecret and an AlternativeDDualEntitlement SingleUseEncapsulatedKey, alongside expected KdfUnconsumedKeyInput counterparts.
 /// Act: evaluate borrow projections on both single-use variants and consume each via into_unconsumed_key_input.
@@ -255,7 +255,7 @@ fn key_input_single_use_variants_project_metadata_and_recover_by_move() {
     assert_eq!(single_encap_recovered, expected_encap_recovered);
 } // key_input_single_use_variants_project_metadata_and_recover_by_move
 
-/// Covers: CR-05, CR-11, BRANCH-KEY-INPUT-DEBUG-DISPLAY-AND-TEST-CT-EQ
+/// Covers: CR-05@v2, CR-11, BRANCH-KEY-INPUT-DEBUG-DISPLAY-AND-TEST-CT-EQ
 /// Contract: Debug and Display on KdfKeyInput delegate exclusively to form-descriptor-only formatting without reading secret bytes, and test-support ct_eq / PartialEq compare matching arms in constant time and reject cross-arm pairs.
 /// Arrange: matching and differing KdfKeyInput instances across all four variants carrying sentinel secret strings.
 /// Act: format all four variants via Debug and Display, and compare matching, payload-divergent, and cross-arm pairs via ConstantTimeEq::ct_eq and PartialEq::eq.

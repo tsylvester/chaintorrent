@@ -117,7 +117,7 @@ impl IKdfPort for FaultyConsumerPort {
     }
 }
 
-/// Covers: CR-05, CR-11, BRANCH-CONSUMER-CONTRACT-MISSING-MEMBER-OR-VIOLATION-REPORTED
+/// Covers: CR-05@v3, CR-11@v3, BRANCH-CONSUMER-CONTRACT-MISSING-MEMBER-OR-VIOLATION-REPORTED
 /// Contract: run_kdf_consumer_contract fails closed on missing/mismatched member wiring, unconstructible persisted regressions, and acceptance fold mismatches, and shrinks/reports UnexpectedCallRefusal, UnacceptedOrMalformedInputSucceeded, WrongRefusalDisposition, and SingleUseInputRecoveryMismatch with intact callee KdfError sources.
 /// Arrange: empty/mismatched deps, 0-byte PublicSingleUse unconstructible regression, accepted-labeled DecryptedCredential fold-mismatch regression, and four FaultyConsumerPort implementations.
 /// Act: invoke run_kdf_consumer_contract across each wiring, regression, and faulty-port failure condition.

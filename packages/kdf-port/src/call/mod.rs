@@ -106,9 +106,7 @@
 use std::fmt::{Debug, Formatter};
 
 use crate::declaration::KdfIdentifier;
-use crate::error::{
-    KdfError, KdfPreEffectDisposition, KdfRefusalKind, KdfUnselectedIdentifierErrorParams,
-};
+use crate::error::{KdfError, KdfPreEffectDisposition, KdfUnselectedIdentifierErrorParams};
 use crate::port::{KdfPayload, KdfPortParams};
 
 mod interface;
@@ -181,31 +179,6 @@ pub use mock_proptest::{
     arb_kdf_key_input_for_form, arb_kdf_output_for_form,
 };
 
-const LOWER_HEX_CHARS: [char; 16] = [
-    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f',
-];
-
-fn encode_lower_hex(bytes: &[u8]) -> String {
-    let mut encoded = String::with_capacity(bytes.len().saturating_mul(2_usize));
-    for &byte in bytes {
-        let high_nibble = byte.checked_shr(4_u32).unwrap_or(0_u8);
-        let low_nibble = byte & 0x0F_u8;
-        encoded.push(
-            LOWER_HEX_CHARS
-                .get(usize::from(high_nibble))
-                .copied()
-                .unwrap_or('0'),
-        );
-        encoded.push(
-            LOWER_HEX_CHARS
-                .get(usize::from(low_nibble))
-                .copied()
-                .unwrap_or('0'),
-        );
-    }
-    encoded
-}
-
 impl Debug for KdfCallDeps {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         let member_names: Vec<&'static str> = self
@@ -220,53 +193,12 @@ impl Debug for KdfCallDeps {
     }
 }
 
-fn emit_failure_event(duration_nanos: u128, error: &KdfError) {
-    let refusal_detail_text = error.refusal_detail().map(ToString::to_string);
-    tracing::warn!(
-        duration_nanos,
-        disposition = error.disposition().name(),
-        cause_kind = error.cause_kind().name(),
-        refusal_kind = error.refusal_kind().map(KdfRefusalKind::name),
-        refusal_detail = refusal_detail_text.as_deref(),
-        unconsumed_single_use_count = error.unconsumed_inputs().count(),
-        "kdf_port.call failed"
-    );
-}
-
-fn execute_call_kdf(
-    deps: &KdfCallDeps,
-    params: KdfCallParams,
-    payload: KdfPayload,
-) -> KdfCallReturn {
-    let Some(port_handle) = deps.members.get(&params.identifier) else {
-        let stage_key = *payload.stage_key();
-        let domain_profile = params.plan_params.domain_profile();
-        let unconsumed_inputs = payload.into_unconsumed_inputs();
-        return Err(KdfError::unselected_identifier(
-            KdfUnselectedIdentifierErrorParams {
-                disposition: KdfPreEffectDisposition::ValueRefusal,
-                identifier: params.identifier,
-                domain_profile: Some(domain_profile),
-                stage_key: Some(stage_key),
-                unconsumed_inputs,
-            },
-        ));
-    };
-
-    port_handle.derive(
-        KdfPortParams {
-            plan_params: params.plan_params,
-        },
-        payload,
-    )
-}
-
-/// Single `kdf-port` family call entrypoint dispatching synchronous key derivation or dual-PRF combining through `deps.members` inside a `"kdf_port.call"` `tracing` span (`CR-05`, `CR-11`).
+/// Single `kdf-port` family call entrypoint dispatching synchronous key derivation or dual-PRF combining directly through `deps.members` (`CR-05@v3`, `CR-11@v3`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, CR-11, BRANCH-CALL-UNSELECTED-IDENTIFIER-RECOVERING-SINGLE-USE-INPUTS, BRANCH-CALL-SELECTED-MEMBER-OUTPUT-EMITTED, BRANCH-CALL-DEPS-METADATA-ONLY-DEBUG-AND-ORDERED-PARAMS
+/// // Covers: CR-05@v3, CR-11@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER-RECOVERING-SINGLE-USE-INPUTS@v3, BRANCH-CALL-SELECTED-MEMBER-OUTPUT-EMITTED@v3, BRANCH-CALL-DEPS-METADATA-ONLY-DEBUG-AND-ORDERED-PARAMS
 /// // Contract: call_kdf formats metadata-only KdfCallDeps Debug, emits derived KdfOutput directly for selected members, and fails closed via KdfError::unselected_identifier recovering unconsumed single-use inputs by move when an identifier is absent from deps.members.
 /// // Arrange: an IKdfPort implementer registered solely under Kmac256 in KdfCallDeps, a 32-byte PlaintextRootVerificationKey plan, an accepted Fresh payload for Kmac256, and an unselected Blake3Keyed Fresh payload carrying a single-use primary key.
 /// // Act: inspect KdfCallDeps Debug, invoke call_kdf for selected Kmac256, and invoke call_kdf for unselected Blake3Keyed.
@@ -427,45 +359,27 @@ fn execute_call_kdf(
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 pub fn call_kdf(deps: &KdfCallDeps, params: KdfCallParams, payload: KdfPayload) -> KdfCallReturn {
-    let run_key = encode_lower_hex(payload.stage_key().correlation_id());
-    let stage_id = encode_lower_hex(payload.stage_key().stage_identity_digest());
-    let span = tracing::info_span!(
-        "kdf_port.call",
-        run_key = run_key.as_str(),
-        stage_id = stage_id.as_str(),
-        member_id = params.identifier.name(),
-        scope_kind = payload.stage_key().scope_kind().name(),
-        operation_mode = params.plan_params.operation_mode().name(),
-        domain_profile = params.plan_params.domain_profile().name(),
-        invocation_kind = payload.invocation_kind().name(),
-    );
-    let _span_guard = span.enter();
-    #[cfg(not(target_arch = "wasm32"))]
-    let started_at = std::time::Instant::now();
+    let Some(port_handle) = deps.members.get(&params.identifier) else {
+        let stage_key = *payload.stage_key();
+        let domain_profile = params.plan_params.domain_profile();
+        let unconsumed_inputs = payload.into_unconsumed_inputs();
+        return Err(KdfError::unselected_identifier(
+            KdfUnselectedIdentifierErrorParams {
+                disposition: KdfPreEffectDisposition::ValueRefusal,
+                identifier: params.identifier,
+                domain_profile: Some(domain_profile),
+                stage_key: Some(stage_key),
+                unconsumed_inputs,
+            },
+        ));
+    };
 
-    let outcome = execute_call_kdf(deps, params, payload);
-
-    #[cfg(not(target_arch = "wasm32"))]
-    let duration_nanos: u128 = started_at.elapsed().as_nanos();
-    #[cfg(target_arch = "wasm32")]
-    let duration_nanos: u128 = 0_u128;
-
-    match outcome {
-        Ok(output) => {
-            tracing::info!(
-                duration_nanos,
-                output_kind = output.kind().name(),
-                output_form = %output,
-                output_bytes = output.declared_output_byte_length(),
-                "kdf_port.call succeeded"
-            );
-            Ok(output)
-        }
-        Err(error) => {
-            emit_failure_event(duration_nanos, &error);
-            Err(error)
-        }
-    }
+    port_handle.derive(
+        KdfPortParams {
+            plan_params: params.plan_params,
+        },
+        payload,
+    )
 }
 
 #[cfg(test)]

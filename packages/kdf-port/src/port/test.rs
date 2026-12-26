@@ -19,7 +19,7 @@ use crate::declaration::{
 
 use super::{KdfInvocationKind, KdfPortParamsOverrides, build_kdf_port_params};
 
-/// Covers: CR-05, CR-11, BRANCH-INVOCATION-KIND-METADATA-AND-ORDER
+/// Covers: CR-05@v2, CR-11, BRANCH-INVOCATION-KIND-METADATA-AND-ORDER
 /// Contract: KdfInvocationKind exposes canonical snake-case spellings and strictly ascending nonzero u8 wire codes across ALL and BTreeSet, and KdfPortParams orders deterministically by plan_params.
 /// Arrange: KdfInvocationKind::ALL and two distinct KdfPortParams values built for PublisherRoot and AssetSeed.
 /// Act: inspect name(), wire_code(), ALL ordering, BTreeSet ordering, and KdfPortParams::cmp.
@@ -69,7 +69,7 @@ fn invocation_kind_metadata_wire_codes_and_closed_set_ordering() {
     );
 } // invocation_kind_metadata_wire_codes_and_closed_set_ordering
 
-/// Covers: CR-05, CR-11, BRANCH-PORT-PARAMS-PROJECTIONS-AND-KMAC256-ADMISSION
+/// Covers: CR-05@v2, CR-11, BRANCH-PORT-PARAMS-PROJECTIONS-AND-KMAC256-ADMISSION
 /// Contract: KdfPortParams delegates every plan-parameter accessor to plan_params and admits Kmac256 / SuiteKdfIdentifier::Kmac256 across single-key, custom-label, post-quantum, and dual-PRF plans.
 /// Arrange: KdfPortParams instances for PublisherRoot, CustomDerivationLabel with a bounded stream width, and AlternativeDDualKem dual-PRF combining.
 /// Act: evaluate plan-parameter projections, admits_member(Kmac256), and admits_suite_kdf(SuiteKdfIdentifier::Kmac256) on each instance.
@@ -175,7 +175,7 @@ fn port_params_projects_plan_parameters_and_admits_kmac256_on_all_plans() {
     assert_eq!(kmac_admissions, [(true, true), (true, true), (true, true)]);
 } // port_params_projects_plan_parameters_and_admits_kmac256_on_all_plans
 
-/// Covers: CR-05, CR-11, BRANCH-PORT-PARAMS-CLASSICAL-BLAKE3-CONFINEMENT
+/// Covers: CR-05@v2, CR-11, BRANCH-PORT-PARAMS-CLASSICAL-BLAKE3-CONFINEMENT
 /// Contract: KdfPortParams admits Blake3Keyed and SuiteKdfIdentifier::Blake3Keyed strictly on classical-eligible single-key plans with None or classical pairing output capability, refusing DualPrfCombine, post-quantum profiles, and lattice/hybrid output forms.
 /// Arrange: a table of KdfPortParams covering PublisherPieceGroupKey, BLS12-381 and BN254 custom derivations, KemEncapsulatedKey, HolderCustodySubkey, ModuleLweCat5 custom derivation, and AlternativeDDualKem.
 /// Act: evaluate admits_member(Blake3Keyed) and admits_suite_kdf(SuiteKdfIdentifier::Blake3Keyed) across every row.

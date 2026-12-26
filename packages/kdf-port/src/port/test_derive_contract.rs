@@ -22,10 +22,10 @@ use crate::declaration::{
     KdfPlanParamsConstructorParamsOverrides, build_kdf_plan_params,
 };
 use crate::error::{
-    KdfDisposition, KdfError, KdfErrorCause, KdfErrorConstructorParams,
-    KdfErrorConstructorParamsOverrides, KdfReceiptFormMismatch, KdfRefusalDetail,
-    KdfUnconsumedInputs, KdfUnconsumedKeyInput, SyntheticKdfMemberError,
-    SyntheticKdfMemberErrorOverrides, build_kdf_error, build_synthetic_kdf_member_error,
+    KdfError, KdfPreEffectDisposition, KdfPreEffectMemberErrorParams,
+    KdfPreEffectProtocolRefusalKind, KdfPreEffectProtocolRefusalParams, KdfReceiptFormMismatch,
+    KdfReceiptFormRefusalErrorParams, KdfUnconsumedInputs, KdfUnconsumedKeyInput,
+    SyntheticKdfMemberError, SyntheticKdfMemberErrorOverrides, build_synthetic_kdf_member_error,
 };
 
 use super::{
@@ -121,70 +121,68 @@ impl IKdfPort for ContractHarnessKdfPort {
         let stage_key = *payload.stage_key();
         let domain_profile = params.domain_profile();
         let Some(slot_forms) = payload.slot_forms() else {
-            return Err(KdfError::try_new(KdfErrorConstructorParams {
-                disposition: KdfDisposition::ValueRefusal,
-                member: Some(self.member),
-                domain_profile: Some(domain_profile),
-                stage_key: Some(stage_key),
-                cause: KdfErrorCause::FamilyRefusal(KdfRefusalDetail::KeyPayloadMismatch),
-                unconsumed_inputs: payload.into_unconsumed_inputs(),
-            })
-            .expect("valid pre-decode ResumeByKey KdfError"));
+            return Err(KdfError::pre_effect_protocol_refusal(
+                KdfPreEffectProtocolRefusalParams {
+                    disposition: KdfPreEffectDisposition::ValueRefusal,
+                    member: Some(self.member),
+                    domain_profile: Some(domain_profile),
+                    stage_key: Some(stage_key),
+                    refusal_kind: KdfPreEffectProtocolRefusalKind::KeyPayloadMismatch,
+                    unconsumed_inputs: payload.into_unconsumed_inputs(),
+                },
+            ));
         };
         if !params.admits_member(self.member) {
-            return Err(KdfError::try_new(KdfErrorConstructorParams {
-                disposition: KdfDisposition::ValueRefusal,
-                member: Some(self.member),
-                domain_profile: Some(domain_profile),
-                stage_key: Some(stage_key),
-                cause: KdfErrorCause::FamilyRefusal(KdfRefusalDetail::ReceiptFormRefusal {
+            return Err(KdfError::receipt_form_refusal(
+                KdfReceiptFormRefusalErrorParams {
+                    disposition: KdfPreEffectDisposition::ValueRefusal,
+                    member: Some(self.member),
+                    domain_profile: Some(domain_profile),
+                    stage_key: Some(stage_key),
                     expected_slot: KdfInputSlot::PrimaryKey,
                     mismatch: KdfReceiptFormMismatch::OutputFormOrPieceGroupTargetMismatch {
                         target_output_form: params.target_output_form(),
                         piece_group_key_form: None,
                         requested_width: params.output_width(),
                     },
-                }),
-                unconsumed_inputs: payload.into_unconsumed_inputs(),
-            })
-            .expect("valid pre-decode member confinement KdfError"));
+                    unconsumed_inputs: payload.into_unconsumed_inputs(),
+                },
+            ));
         }
         match (
             params.operation_mode().requires_secondary_key(),
             slot_forms.secondary_key,
         ) {
             (false, Some(received_form)) => {
-                return Err(KdfError::try_new(KdfErrorConstructorParams {
-                    disposition: KdfDisposition::ValueRefusal,
-                    member: Some(self.member),
-                    domain_profile: Some(domain_profile),
-                    stage_key: Some(stage_key),
-                    cause: KdfErrorCause::FamilyRefusal(KdfRefusalDetail::ReceiptFormRefusal {
+                return Err(KdfError::receipt_form_refusal(
+                    KdfReceiptFormRefusalErrorParams {
+                        disposition: KdfPreEffectDisposition::ValueRefusal,
+                        member: Some(self.member),
+                        domain_profile: Some(domain_profile),
+                        stage_key: Some(stage_key),
                         expected_slot: KdfInputSlot::SecondaryKey,
                         mismatch: KdfReceiptFormMismatch::UnexpectedSecondaryKey {
                             operation_mode: params.operation_mode(),
                             received_form,
                         },
-                    }),
-                    unconsumed_inputs: payload.into_unconsumed_inputs(),
-                })
-                .expect("valid pre-decode unexpected secondary key KdfError"));
+                        unconsumed_inputs: payload.into_unconsumed_inputs(),
+                    },
+                ));
             }
             (true, None) => {
-                return Err(KdfError::try_new(KdfErrorConstructorParams {
-                    disposition: KdfDisposition::ValueRefusal,
-                    member: Some(self.member),
-                    domain_profile: Some(domain_profile),
-                    stage_key: Some(stage_key),
-                    cause: KdfErrorCause::FamilyRefusal(KdfRefusalDetail::ReceiptFormRefusal {
+                return Err(KdfError::receipt_form_refusal(
+                    KdfReceiptFormRefusalErrorParams {
+                        disposition: KdfPreEffectDisposition::ValueRefusal,
+                        member: Some(self.member),
+                        domain_profile: Some(domain_profile),
+                        stage_key: Some(stage_key),
                         expected_slot: KdfInputSlot::SecondaryKey,
                         mismatch: KdfReceiptFormMismatch::MissingSecondaryKey {
                             operation_mode: params.operation_mode(),
                         },
-                    }),
-                    unconsumed_inputs: payload.into_unconsumed_inputs(),
-                })
-                .expect("valid pre-decode missing secondary key KdfError"));
+                        unconsumed_inputs: payload.into_unconsumed_inputs(),
+                    },
+                ));
             }
             (false, None) | (true, Some(_)) => {}
         }
@@ -206,27 +204,29 @@ impl IKdfPort for ContractHarnessKdfPort {
                 member: Some(self.member),
                 detail_code: Some(self.refusal_detail_code),
             });
-            return Err(KdfError::try_new(KdfErrorConstructorParams {
-                disposition: KdfDisposition::ValueRefusal,
-                member: Some(self.member),
-                domain_profile: Some(domain_profile),
-                stage_key: Some(stage_key),
-                cause: KdfErrorCause::OpaqueMemberSource(Box::new(member_err)),
-                unconsumed_inputs: payload.into_unconsumed_inputs(),
-            })
-            .expect("valid post-acceptance opaque member source KdfError"));
+            return Err(KdfError::pre_effect_member_source(
+                KdfPreEffectMemberErrorParams {
+                    disposition: KdfPreEffectDisposition::ValueRefusal,
+                    member: self.member,
+                    domain_profile: Some(domain_profile),
+                    stage_key: Some(stage_key),
+                    source: Box::new(member_err),
+                    unconsumed_inputs: payload.into_unconsumed_inputs(),
+                },
+            ));
         }
 
         let KdfInvocationEnvelope::Fresh(boxed_input) = payload.envelope else {
-            return Err(KdfError::try_new(KdfErrorConstructorParams {
-                disposition: KdfDisposition::ValueRefusal,
-                member: Some(self.member),
-                domain_profile: Some(domain_profile),
-                stage_key: Some(stage_key),
-                cause: KdfErrorCause::FamilyRefusal(KdfRefusalDetail::KeyPayloadMismatch),
-                unconsumed_inputs: KdfUnconsumedInputs::empty(),
-            })
-            .expect("unreachable ResumeByKey fallback"));
+            return Err(KdfError::pre_effect_protocol_refusal(
+                KdfPreEffectProtocolRefusalParams {
+                    disposition: KdfPreEffectDisposition::ValueRefusal,
+                    member: Some(self.member),
+                    domain_profile: Some(domain_profile),
+                    stage_key: Some(stage_key),
+                    refusal_kind: KdfPreEffectProtocolRefusalKind::KeyPayloadMismatch,
+                    unconsumed_inputs: KdfUnconsumedInputs::empty(),
+                },
+            ));
         };
         let input = *boxed_input;
         Self::commit_key_input(input.primary_key);
@@ -237,7 +237,7 @@ impl IKdfPort for ContractHarnessKdfPort {
     }
 }
 
-/// Covers: CR-05, CR-11, BRANCH-DERIVE-PRE-DECODE-REFUSAL-RECOVERING-SINGLE-USE-INPUTS
+/// Covers: CR-05@v2, CR-11, BRANCH-DERIVE-PRE-DECODE-REFUSAL-RECOVERING-SINGLE-USE-INPUTS@v2
 /// Contract: dyn IKdfPort::derive refuses ResumeByKey and unaccepted pre-decode Fresh receipts with ValueRefusal and FamilyRefusal, recovering all single-use key inputs unchanged by move via KdfError::into_unconsumed_inputs.
 /// Arrange: a classical Blake3Keyed port behind &dyn IKdfPort, a ResumeByKey payload, and a single-key PublisherRoot Fresh payload erroneously supplying both primary and secondary single-use keys.
 /// Act: invoke port.derive(params, payload) through &dyn IKdfPort on both pre-decode refusal cases and extract unconsumed_inputs by move.
@@ -254,16 +254,15 @@ fn dyn_kdf_port_derive_pre_decode_refusal_recovers_all_single_use_inputs() {
         envelope: Some(KdfInvocationEnvelope::ResumeByKey),
         ..KdfPayloadOverrides::default()
     });
-    let expected_resume_err = build_kdf_error(KdfErrorConstructorParamsOverrides {
-        disposition: Some(KdfDisposition::ValueRefusal),
-        member: Some(Some(KdfIdentifier::Blake3Keyed)),
-        domain_profile: Some(Some(KdfDomainProfile::PublisherRoot)),
-        stage_key: Some(Some(*resume_payload.stage_key())),
-        cause: Some(KdfErrorCause::FamilyRefusal(
-            KdfRefusalDetail::KeyPayloadMismatch,
-        )),
-        unconsumed_inputs: Some(KdfUnconsumedInputs::empty()),
-    });
+    let expected_resume_err =
+        KdfError::pre_effect_protocol_refusal(KdfPreEffectProtocolRefusalParams {
+            disposition: KdfPreEffectDisposition::ValueRefusal,
+            member: Some(KdfIdentifier::Blake3Keyed),
+            domain_profile: Some(KdfDomainProfile::PublisherRoot),
+            stage_key: Some(*resume_payload.stage_key()),
+            refusal_kind: KdfPreEffectProtocolRefusalKind::KeyPayloadMismatch,
+            unconsumed_inputs: KdfUnconsumedInputs::empty(),
+        });
 
     let secondary_form = KdfKeyInputFormDescriptor::SingleUseEncapsulatedKey {
         encapsulated_key_form: EncapsulatedKeyFormDescriptor::C12MpCat5Asset,
@@ -300,21 +299,17 @@ fn dyn_kdf_port_derive_pre_decode_refusal_recovers_all_single_use_inputs() {
             ),
         )),
     };
-    let expected_fresh_err = build_kdf_error(KdfErrorConstructorParamsOverrides {
-        disposition: Some(KdfDisposition::ValueRefusal),
-        member: Some(Some(KdfIdentifier::Blake3Keyed)),
-        domain_profile: Some(Some(KdfDomainProfile::PublisherRoot)),
-        stage_key: Some(Some(*fresh_payload.stage_key())),
-        cause: Some(KdfErrorCause::FamilyRefusal(
-            KdfRefusalDetail::ReceiptFormRefusal {
-                expected_slot: KdfInputSlot::SecondaryKey,
-                mismatch: KdfReceiptFormMismatch::UnexpectedSecondaryKey {
-                    operation_mode: KdfOperationMode::DomainSeparatedDerivation,
-                    received_form: secondary_form,
-                },
-            },
-        )),
-        unconsumed_inputs: Some(KdfUnconsumedInputs {
+    let expected_fresh_err = KdfError::receipt_form_refusal(KdfReceiptFormRefusalErrorParams {
+        disposition: KdfPreEffectDisposition::ValueRefusal,
+        member: Some(KdfIdentifier::Blake3Keyed),
+        domain_profile: Some(KdfDomainProfile::PublisherRoot),
+        stage_key: Some(*fresh_payload.stage_key()),
+        expected_slot: KdfInputSlot::SecondaryKey,
+        mismatch: KdfReceiptFormMismatch::UnexpectedSecondaryKey {
+            operation_mode: KdfOperationMode::DomainSeparatedDerivation,
+            received_form: secondary_form,
+        },
+        unconsumed_inputs: KdfUnconsumedInputs {
             primary_key: Some(KdfUnconsumedKeyInput::SecretMaterial(
                 build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides::default()),
             )),
@@ -326,7 +321,7 @@ fn dyn_kdf_port_derive_pre_decode_refusal_recovers_all_single_use_inputs() {
                     },
                 ),
             )),
-        }),
+        },
     });
 
     // Act
@@ -350,7 +345,7 @@ fn dyn_kdf_port_derive_pre_decode_refusal_recovers_all_single_use_inputs() {
     );
 } // dyn_kdf_port_derive_pre_decode_refusal_recovers_all_single_use_inputs
 
-/// Covers: CR-05, CR-11, BRANCH-DERIVE-POST-ACCEPTANCE-MEMBER-REFUSAL-OPAQUE-SOURCE
+/// Covers: CR-05@v2, CR-11, BRANCH-DERIVE-POST-ACCEPTANCE-MEMBER-REFUSAL-OPAQUE-SOURCE@v2
 /// Contract: when a post-acceptance member validation fails prior to single-use commit, dyn IKdfPort::derive wraps the typed member error inside OpaqueMemberSource under ValueRefusal and recovers all unconsumed single-use inputs by move.
 /// Arrange: a Kmac256 port behind &dyn IKdfPort, a PairingKemHedgeSeed plan requiring PairwiseSessionTranscript, and a Fresh payload carrying an empty PairwiseSessionTranscript alongside a single-use primary key.
 /// Act: invoke port.derive(params, payload), assert whole outer KdfError equality, downcast the opaque member error by reference, and extract unconsumed_inputs by move.
@@ -405,20 +400,18 @@ fn dyn_kdf_port_derive_post_acceptance_member_refusal_preserves_opaque_source_an
         )),
         secondary_key: None,
     };
-    let expected_outer_err = build_kdf_error(KdfErrorConstructorParamsOverrides {
-        disposition: Some(KdfDisposition::ValueRefusal),
-        member: Some(Some(KdfIdentifier::Kmac256)),
-        domain_profile: Some(Some(KdfDomainProfile::PairingKemHedgeSeed)),
-        stage_key: Some(Some(*payload.stage_key())),
-        cause: Some(KdfErrorCause::OpaqueMemberSource(Box::new(
-            expected_member_err.clone(),
-        ))),
-        unconsumed_inputs: Some(KdfUnconsumedInputs {
+    let expected_outer_err = KdfError::pre_effect_member_source(KdfPreEffectMemberErrorParams {
+        disposition: KdfPreEffectDisposition::ValueRefusal,
+        member: KdfIdentifier::Kmac256,
+        domain_profile: Some(KdfDomainProfile::PairingKemHedgeSeed),
+        stage_key: Some(*payload.stage_key()),
+        source: Box::new(expected_member_err.clone()),
+        unconsumed_inputs: KdfUnconsumedInputs {
             primary_key: Some(KdfUnconsumedKeyInput::SecretMaterial(
                 build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides::default()),
             )),
             secondary_key: None,
-        }),
+        },
     });
 
     // Act
@@ -435,7 +428,7 @@ fn dyn_kdf_port_derive_post_acceptance_member_refusal_preserves_opaque_source_an
     assert_eq!(actual_err.into_unconsumed_inputs(), expected_unconsumed);
 } // dyn_kdf_port_derive_post_acceptance_member_refusal_preserves_opaque_source_and_single_use_inputs
 
-/// Covers: CR-05, CR-11, BRANCH-DERIVE-COMMIT-SINGLE-USE-AND-EMIT-TARGET-OUTPUT
+/// Covers: CR-05@v2, CR-11, BRANCH-DERIVE-COMMIT-SINGLE-USE-AND-EMIT-TARGET-OUTPUT
 /// Contract: on an accepted Fresh input, dyn IKdfPort::derive commits single-use primary and secondary key inputs once under SingleUseCommitMode::OutputEmission and emits Ok(KdfOutput) matching params.target_output_form().
 /// Arrange: a Kmac256 port behind Box<dyn IKdfPort>, a Q17gHybridKem DualPrfCombine plan targeting a 32-byte SingleUsePieceGroupKey, and a Fresh payload carrying both a SingleUseSecret primary key and a SingleUseEncapsulatedKey secondary key.
 /// Act: invoke boxed_port.derive(params.clone(), payload).
