@@ -108,7 +108,7 @@ impl ICipherPort for MissingCommitReceiptsPort {
     }
 }
 
-/// Covers: CR-01, BRANCH-PRODUCER-CONTRACT-RUNNER
+/// Covers: CR-01@v2, BRANCH-PRODUCER-CONTRACT-RUNNER
 /// Contract: `run_cipher_producer_contract` passes over a conforming seekable checked-overflow `ICipherPort` concrete across regression replay, boundary extremes, and seeded `proptest` samples, and fails with the matching `CipherProducerContractError` variant when an implementation emits the wrong slice form, omits single-use commit artifacts, or violates seekable random-access sub-slice consistency.
 /// Arrange: `ReferenceSeekableCtrPort`, a persisted regression case, `mock_run_cipher_producer_contract` typed as `CipherProducerContractFn`, and defective `WrongEmittedFormPort`, `MissingCommitReceiptsPort`, and `NonSeekableChunkDependentPort` concretes.
 /// Act: invoke `run_cipher_producer_contract` on the conforming port and on each defective port, plus invoke `mock_run_cipher_producer_contract`.
@@ -335,7 +335,7 @@ impl ICipherPort for DroppingSingleUseOnRefusalPort {
     }
 }
 
-/// Covers: CR-01, BRANCH-CONSUMER-CONTRACT-RUNNER
+/// Covers: CR-01@v2, BRANCH-CONSUMER-CONTRACT-RUNNER
 /// Contract: `run_cipher_consumer_contract` passes over conforming `ICipherPort` implementations (both `FamilyRefusal` and `MemberSource` refusal styles) across persisted regression replay, exact bounds (`1`-byte/`15`-byte truncated final slices, `16`-byte aligned group boundaries, `4 MiB` `MAX_CIPHER_SLICE_BYTES`, `u64::MAX` `2^68`-byte counter), unaccepted descriptors, cross-slot mismatches, out-of-bounds alignment/counter overflow, and shrinking malformed products, and returns the exact `CipherConsumerContractError` variant on each class of contract violation.
 /// Arrange: `ReferenceSeekableCtrPort::new()` and `ReferenceSeekableCtrPort::with_member_source()`, persisted valid and corrupted-slot regression cases, `mock_run_cipher_consumer_contract` typed as `CipherConsumerContractFn`, and five defective `ICipherPort` test doubles.
 /// Act: invoke `run_cipher_consumer_contract` on both conforming concretes and all five defective concretes, plus invoke `mock_run_cipher_consumer_contract`.

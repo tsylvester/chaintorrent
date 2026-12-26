@@ -110,7 +110,7 @@ use crate::port::{CipherInvocationEnvelope, CipherPortParams};
 
 use self::dispatch::{
     build_pre_decode_accept_payload, extract_unconsumed_single_use_from_envelope,
-    map_composition_refusal_to_value_cause, record_call_outcome,
+    map_composition_refusal_to_value_cause,
 };
 
 mod dispatch;
@@ -147,8 +147,6 @@ mod test_pre_dispatch_forms;
 mod test_reference_port;
 #[cfg(test)]
 mod test_runner_execution;
-#[cfg(test)]
-mod test_trace_capture;
 
 pub use self::interface::{
     CipherCallDeps, CipherCallFn, CipherCallParams, CipherCallPayload, CipherCallReturn,
@@ -199,12 +197,12 @@ impl Debug for CipherCallDeps {
     }
 }
 
-/// Single `cipher-port` family call entrypoint dispatching constructed [`crate::port::ICipherPort`] members keyed by [`CipherIdentifier`] (`CR-01`).
+/// Single `cipher-port` family call entrypoint dispatching constructed [`crate::port::ICipherPort`] members keyed by [`CipherIdentifier`] (`CR-01@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-01, BRANCH-CALL-DISPATCH-SUCCESS, BRANCH-CALL-RESUME-BY-KEY-REFUSED, BRANCH-CALL-RECEIPT-FORM-REFUSED
+/// // Covers: CR-01@v2, BRANCH-CALL-DISPATCH-SUCCESS@v2, BRANCH-CALL-RESUME-BY-KEY-REFUSED@v2, BRANCH-CALL-RECEIPT-FORM-REFUSED@v2
 /// // Contract: call_cipher dispatches registered ICipherPort members on accepted Fresh payloads, refuses ResumeByKey fail-closed for pure in-process members, and refuses mismatched slot descriptors pre-dispatch while recovering unconsumed single-use inputs by move.
 /// // Arrange: test ICipherPort registered under Aes256Ctr in CipherCallDeps, a SingleUseAllocation Encrypt payload, a ResumeByKey payload, and a Decrypt payload erroneously supplying SingleUseAllocation IV.
 /// // Act: invoke call_cipher on the valid Encrypt payload, on ResumeByKey, and on the mismatched Decrypt payload.
@@ -491,35 +489,6 @@ impl Debug for CipherCallDeps {
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 pub fn call_cipher(
-    deps: &CipherCallDeps,
-    params: CipherCallParams,
-    payload: CipherCallPayload,
-) -> CipherCallReturn {
-    let span = tracing::info_span!(
-        "cipher_port.call_cipher",
-        correlation_id = ?payload.idempotency_key.correlation_id(),
-        stage_scope = payload.idempotency_key.scope_kind().name(),
-        stage_identity_digest = ?payload.idempotency_key.stage_identity_digest(),
-        member = params.identifier.name(),
-        operation = params.plan_params.operation.name(),
-    );
-    let _entered = span.enter();
-
-    #[cfg(not(target_arch = "wasm32"))]
-    let started_at = std::time::Instant::now();
-
-    let outcome = execute_call_cipher(deps, params, payload);
-
-    #[cfg(not(target_arch = "wasm32"))]
-    let elapsed_nanos: u128 = started_at.elapsed().as_nanos();
-    #[cfg(target_arch = "wasm32")]
-    let elapsed_nanos: u128 = 0_u128;
-
-    record_call_outcome(elapsed_nanos, &outcome);
-    outcome
-}
-
-fn execute_call_cipher(
     deps: &CipherCallDeps,
     params: CipherCallParams,
     payload: CipherCallPayload,

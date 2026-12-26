@@ -42,7 +42,7 @@ use super::{
     build_related_cipher_call_sample_spec,
 };
 
-/// Covers: CR-01, BRANCH-CONTRACT-CHECK-SPELLING-AND-ORDER
+/// Covers: CR-01@v2, BRANCH-CONTRACT-CHECK-SPELLING-AND-ORDER
 /// Contract: `CipherProducerContractCheck` and `CipherConsumerContractCheck` map all closed variants in `ALL` to distinct canonical snake-case `name()` and `Display` spellings and order strictly ascending under `Ord`, alongside derived `Ord` on `CipherCallParams`, `CipherProducerContractParams`, and `CipherConsumerContractParams`.
 /// Arrange: reversed `CipherProducerContractCheck::ALL` and `CipherConsumerContractCheck::ALL` inserted into `BTreeSet` collections, plus distinct pairs of `CipherCallParams`, `CipherProducerContractParams`, and `CipherConsumerContractParams`.
 /// Act: collect `BTreeSet` elements, inspect `name()` and `to_string()` across all variants, and sort reversed parameter lists into `BTreeSet`.
@@ -155,7 +155,7 @@ fn contract_check_identifiers_and_params_expose_canonical_spellings_and_total_or
     );
 } // contract_check_identifiers_and_params_expose_canonical_spellings_and_total_order
 
-/// Covers: CR-01, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: CR-01@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: `CipherProducerContractError` and `CipherConsumerContractError` format canonical check, form-descriptor, disposition, refusal-kind, and secret-free spec metadata via `Display`, returning `Some(error)` from `Error::source` solely on carried callee-error arms (`UnexpectedCallRefusal`, `OutputReceiptDecodeFailed`, `AcceptedSampleRefused`) and `None` on all direct violation arms.
 /// Arrange: all six `CipherProducerContractError` variants and all five `CipherConsumerContractError` variants constructed over a built `CipherContractRegressionCase`.
 /// Act: render each error via `to_string()` and query `std::error::Error::source()`.
@@ -340,7 +340,7 @@ fn contract_errors_format_secret_free_diagnostics_and_expose_callee_error_source
     }
 } // contract_errors_format_secret_free_diagnostics_and_expose_callee_error_sources
 
-/// Covers: CR-01, BRANCH-PROPTEST-RELATED-CALL-SAMPLE-BUILDERS
+/// Covers: CR-01@v2, BRANCH-PROPTEST-RELATED-CALL-SAMPLE-BUILDERS
 /// Contract: `build_related_cipher_call_sample_spec`, `build_related_cipher_call_sample`, `arb_related_cipher_call_sample_spec_for_plan`, `arb_related_cipher_call_sample_spec`, `arb_related_cipher_call_sample_for_plan`, and `arb_related_cipher_call_sample` emit cross-slot consistent four-slot call samples passing `accept_cipher_forms`, owning receipt decoders, and `validate_against_window`.
 /// Arrange: deterministic ChaCha `TestRunner`, explicit `(Aes256Ctr, Encrypt, SingleUseAllocation, SingleUseMoveOnly)` `CipherCallParams`, and default built sample.
 /// Act: draw 18 samples from each of the four `arb_related_cipher_call_sample*` strategies plus the default `build_related_cipher_call_sample`, run `accept_cipher_forms`, and decode every slot receipt.

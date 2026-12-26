@@ -1,4 +1,4 @@
-//! Unit tests for pre-dispatch `accept_cipher_forms` refusals in `call_cipher` (`BRANCH-CALL-RECEIPT-FORM-REFUSED`, `CR-01`).
+//! Unit tests for pre-dispatch `accept_cipher_forms` refusals in `call_cipher` (`BRANCH-CALL-RECEIPT-FORM-REFUSED@v2`, `CR-01@v2`).
 
 #![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
@@ -47,7 +47,7 @@ use super::{
     build_cipher_call_params, call_cipher,
 };
 
-/// Covers: CR-01, BRANCH-CALL-RECEIPT-FORM-REFUSED
+/// Covers: CR-01@v2, BRANCH-CALL-RECEIPT-FORM-REFUSED@v2
 /// Contract: when pre-decode `accept_cipher_forms` over borrowed `&CipherInput` slot descriptors fails, `call_cipher` refuses ahead of `ICipherPort::invoke` with exact mapped `ReceiptFormRefusal { slot, reason }` and recovers all unconsumed single-use inputs by move.
 /// Arrange: `CipherCallDeps` registering `NeverCalledPort` (`calls == 0`) and a table of ten pre-dispatch form, layout, operation, custody, and single-use IV wrapper-form mismatch cases.
 /// Act: invoke `call_cipher` once per case and extract unconsumed single-use inputs by move.
@@ -134,7 +134,7 @@ fn call_cipher_refuses_unaccepted_forms_and_custody_mismatches_pre_dispatch() {
     let cases = vec![
         PreDispatchRefusalCase {
             case_name: "unsupported_plan_counter_layout",
-            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED",
+            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED@v2",
             plan_params: CipherPlanParams {
                 counter_layout: CounterLayout::NinetySixIvThirtyTwo,
                 ..su_encrypt_plan
@@ -167,7 +167,7 @@ fn call_cipher_refuses_unaccepted_forms_and_custody_mismatches_pre_dispatch() {
         },
         PreDispatchRefusalCase {
             case_name: "unaccepted_96_32_geometry_form",
-            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED",
+            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED@v2",
             plan_params: su_encrypt_plan,
             payload: build_cipher_port_payload(CipherPortPayloadOverrides {
                 idempotency_key: None,
@@ -195,7 +195,7 @@ fn call_cipher_refuses_unaccepted_forms_and_custody_mismatches_pre_dispatch() {
         },
         PreDispatchRefusalCase {
             case_name: "unaccepted_96_bit_iv_form",
-            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED",
+            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED@v2",
             plan_params: CipherPlanParams {
                 iv_custody_mode: CipherIvCustodyMode::MultiUseDeployment,
                 ..su_encrypt_plan
@@ -232,7 +232,7 @@ fn call_cipher_refuses_unaccepted_forms_and_custody_mismatches_pre_dispatch() {
         },
         PreDispatchRefusalCase {
             case_name: "unaccepted_96_32_key_slot_form",
-            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED",
+            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED@v2",
             plan_params: CipherPlanParams {
                 key_custody_mode: CipherKeyCustodyMode::MultiUseInMemory,
                 ..su_encrypt_plan
@@ -277,7 +277,7 @@ fn call_cipher_refuses_unaccepted_forms_and_custody_mismatches_pre_dispatch() {
         },
         PreDispatchRefusalCase {
             case_name: "unaccepted_96_32_slice_form",
-            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED",
+            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED@v2",
             plan_params: su_encrypt_plan,
             payload: build_cipher_port_payload(CipherPortPayloadOverrides {
                 idempotency_key: None,
@@ -317,7 +317,7 @@ fn call_cipher_refuses_unaccepted_forms_and_custody_mismatches_pre_dispatch() {
         },
         PreDispatchRefusalCase {
             case_name: "decrypt_disallows_single_use_iv_in_plan_and_slot",
-            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED",
+            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED@v2",
             plan_params: decrypt_plan,
             payload: build_cipher_port_payload(CipherPortPayloadOverrides {
                 idempotency_key: None,
@@ -356,7 +356,7 @@ fn call_cipher_refuses_unaccepted_forms_and_custody_mismatches_pre_dispatch() {
         },
         PreDispatchRefusalCase {
             case_name: "encrypt_iv_custody_disagreement",
-            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED",
+            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED@v2",
             plan_params: su_encrypt_plan,
             payload: build_cipher_port_payload(CipherPortPayloadOverrides {
                 idempotency_key: None,
@@ -381,7 +381,7 @@ fn call_cipher_refuses_unaccepted_forms_and_custody_mismatches_pre_dispatch() {
         },
         PreDispatchRefusalCase {
             case_name: "encrypt_key_custody_disagreement",
-            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED",
+            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED@v2",
             plan_params: su_encrypt_plan,
             payload: build_cipher_port_payload(CipherPortPayloadOverrides {
                 idempotency_key: None,
@@ -406,7 +406,7 @@ fn call_cipher_refuses_unaccepted_forms_and_custody_mismatches_pre_dispatch() {
         },
         PreDispatchRefusalCase {
             case_name: "single_use_iv_wrapper_form_mismatch",
-            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED",
+            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED@v2",
             plan_params: su_encrypt_plan,
             payload: build_cipher_port_payload(CipherPortPayloadOverrides {
                 idempotency_key: None,
@@ -434,7 +434,7 @@ fn call_cipher_refuses_unaccepted_forms_and_custody_mismatches_pre_dispatch() {
         },
         PreDispatchRefusalCase {
             case_name: "operation_input_slice_payload_kind_mismatch",
-            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED",
+            branch_tag: "BRANCH-CALL-RECEIPT-FORM-REFUSED@v2",
             plan_params: su_encrypt_plan,
             payload: build_cipher_port_payload(CipherPortPayloadOverrides {
                 idempotency_key: None,

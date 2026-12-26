@@ -1,4 +1,4 @@
-//! Unit tests for `CipherCallDeps::fmt`, `call_cipher` pre-dispatch gates, opaque member error propagation, single-use recovery, and `tracing` span/event instrumentation (`CR-01`).
+//! Unit tests for `CipherCallDeps::fmt`, `call_cipher` pre-dispatch gates, opaque member error propagation, and single-use recovery (`CR-01@v2`).
 
 #![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
@@ -31,7 +31,6 @@ use crate::port::{
 };
 
 use super::test_reference_port::ReferenceSeekableCtrPort;
-use super::test_trace_capture::capture_tracing;
 use super::{
     CipherCallDepsOverrides, CipherCallParamsOverrides, CipherConsumerContractDepsOverrides,
     CipherMemberMap, CipherPortHandle, CipherProducerContractDepsOverrides, build_cipher_call_deps,
@@ -58,7 +57,7 @@ impl ICipherPort for NeverCalledPort {
     }
 }
 
-/// Covers: CR-01, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS
+/// Covers: CR-01@v2, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS
 /// Contract: `CipherCallDeps`, `CipherProducerContractDeps`, and `CipherConsumerContractDeps` format deterministic `CipherIdentifier::name` spellings and static `"Arc<dyn ICipherPort>"` handle markers without requiring `Debug` on `ICipherPort` concretes.
 /// Arrange: empty `CipherCallDeps`, populated `CipherCallDeps` registering non-`Debug` `ReferenceSeekableCtrPort` under `CipherIdentifier::Aes256Ctr`, `CipherProducerContractDeps`, and `CipherConsumerContractDeps`.
 /// Act: format all four dependency structs via `std::fmt::Debug`.
@@ -102,13 +101,13 @@ fn cipher_call_deps_and_contract_deps_format_secret_free_deterministic_identifie
     );
 } // cipher_call_deps_and_contract_deps_format_secret_free_deterministic_identifiers
 
-/// Covers: CR-01, BRANCH-CALL-UNSELECTED-IDENTIFIER
-/// Contract: when `params.identifier` is absent from `deps.members`, `call_cipher` refuses both `Fresh` and `ResumeByKey` envelopes with `CipherError::from_valid` (`ValueRefusal`, `UnselectedIdentifier`), recovers every submitted single-use key and IV wrapper by move, and emits secret-free span and error outcome telemetry.
+/// Covers: CR-01@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
+/// Contract: when `params.identifier` is absent from `deps.members`, `call_cipher` refuses both `Fresh` and `ResumeByKey` envelopes with `CipherError::from_valid` (`ValueRefusal`, `UnselectedIdentifier`) and recovers every submitted single-use key and IV wrapper by move.
 /// Arrange: empty `CipherCallDeps`, a `Fresh` payload carrying ASCII single-use IV `b"IV_ONCE!"` and single-use key `b"RAW_32B_UNSELECTED_SECRET_BYTES!"`, and a `ResumeByKey` payload.
-/// Act: invoke `call_cipher` under `capture_tracing` on both `Fresh` and `ResumeByKey`, and extract unconsumed single-use inputs by move.
-/// Assert: both outcomes equal whole outer `CipherError(ValueRefusal, UnselectedIdentifier { Aes256Ctr })`, `Fresh` recovers both single-use wrappers matching expected wrappers under constant-time equality while `ResumeByKey` has empty recovery, and captured trace span/events record canonical identifiers and zero raw secret or IV bytes.
+/// Act: invoke `call_cipher` on both `Fresh` and `ResumeByKey`, and extract unconsumed single-use inputs by move.
+/// Assert: both outcomes equal whole outer `CipherError(ValueRefusal, UnselectedIdentifier { Aes256Ctr })`, and `Fresh` recovers both single-use wrappers matching expected wrappers under constant-time equality while `ResumeByKey` has empty recovery.
 #[test]
-fn call_cipher_refuses_unselected_identifier_and_recovers_single_use_inputs_with_telemetry() {
+fn call_cipher_refuses_unselected_identifier_and_recovers_single_use_inputs() {
     // Arrange
     let empty_deps = build_cipher_call_deps(CipherCallDepsOverrides::default());
     let plan_params = build_cipher_plan_params(CipherPlanParamsOverrides {
@@ -172,13 +171,10 @@ fn call_cipher_refuses_unselected_identifier_and_recovers_single_use_inputs_with
     });
 
     // Act
-    let ((fresh_err, resume_err), trace) = capture_tracing(|| {
-        let e1 = call_cipher(&empty_deps, params, fresh_payload)
-            .expect_err("unselected identifier must refuse Fresh");
-        let e2 = call_cipher(&empty_deps, params, resume_payload)
-            .expect_err("unselected identifier must refuse ResumeByKey");
-        (e1, e2)
-    });
+    let fresh_err = call_cipher(&empty_deps, params, fresh_payload)
+        .expect_err("unselected identifier must refuse Fresh");
+    let resume_err = call_cipher(&empty_deps, params, resume_payload)
+        .expect_err("unselected identifier must refuse ResumeByKey");
 
     // Assert
     let expected_recovered = CipherRecoveredSingleUseInputs {
@@ -240,22 +236,13 @@ fn call_cipher_refuses_unselected_identifier_and_recovers_single_use_inputs_with
     let actual_recovered = fresh_err.into_unconsumed_single_use_inputs();
     assert!(bool::from(actual_recovered.ct_eq(&expected_recovered)));
     assert_eq!(actual_recovered, expected_recovered);
+} // call_cipher_refuses_unselected_identifier_and_recovers_single_use_inputs
 
-    assert!(!trace.span_fields.is_empty());
-    assert!(!trace.event_fields.is_empty());
-    let rendered_trace = format!("{trace:?}");
-    assert!(rendered_trace.contains("aes_256_ctr"));
-    assert!(rendered_trace.contains("value_refusal"));
-    assert!(rendered_trace.contains("unselected_identifier"));
-    assert!(!rendered_trace.contains("RAW_32B_UNSELECTED_SECRET_BYTES"));
-    assert!(!rendered_trace.contains("IV_ONCE!"));
-} // call_cipher_refuses_unselected_identifier_and_recovers_single_use_inputs_with_telemetry
-
-/// Covers: CR-01, BRANCH-CALL-RESUME-BY-KEY-REFUSED
+/// Covers: CR-01@v2, BRANCH-CALL-RESUME-BY-KEY-REFUSED@v2
 /// Contract: when a registered member has `CipherEffectPosture::PureInProcessTransform`, `call_cipher` refuses `CipherInvocationEnvelope::ResumeByKey` fail-closed ahead of `ICipherPort::invoke` with `ValueRefusal` and `KeyPayloadMismatch`.
 /// Arrange: `CipherCallDeps` registering `NeverCalledPort` (`calls == 0`), `CipherCallParams` for `Aes256Ctr`, and `CipherPortPayload` with `CipherInvocationEnvelope::ResumeByKey`.
-/// Act: invoke `call_cipher` inside `capture_tracing`.
-/// Assert: `NeverCalledPort` records `0` calls, returned error equals whole outer `CipherError(ValueRefusal, KeyPayloadMismatch, empty unconsumed inputs)`, and captured event fields record `key_payload_mismatch`.
+/// Act: invoke `call_cipher`.
+/// Assert: `NeverCalledPort` records `0` calls and the returned error equals whole outer `CipherError(ValueRefusal, KeyPayloadMismatch, empty unconsumed inputs)`.
 #[test]
 fn call_cipher_refuses_resume_by_key_for_pure_in_process_member() {
     // Arrange
@@ -277,9 +264,8 @@ fn call_cipher_refuses_resume_by_key_for_pure_in_process_member() {
     });
 
     // Act
-    let (err, trace) = capture_tracing(|| {
-        call_cipher(&deps, params, payload).expect_err("ResumeByKey must be refused pre-dispatch")
-    });
+    let err =
+        call_cipher(&deps, params, payload).expect_err("ResumeByKey must be refused pre-dispatch");
 
     // Assert
     assert_eq!(calls.load(Ordering::SeqCst), 0);
@@ -292,6 +278,4 @@ fn call_cipher_refuses_resume_by_key_for_pure_in_process_member() {
     });
     assert_eq!(err, expected_err);
     assert!(!err.has_unconsumed_single_use_inputs());
-    let rendered_trace = format!("{:?}", trace.event_fields);
-    assert!(rendered_trace.contains("key_payload_mismatch"));
 } // call_cipher_refuses_resume_by_key_for_pure_in_process_member

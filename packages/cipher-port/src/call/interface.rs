@@ -39,7 +39,7 @@ pub type CipherCallFn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-01, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// // Covers: CR-01@v2, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
 /// // Contract: CipherCallDeps formats registered CipherIdentifier::name spellings without requiring Debug on ICipherPort, and call_cipher refuses unselected identifiers fail-closed via CipherError::from_valid.
 /// // Arrange: non-Debug ICipherPort concrete registered in CipherCallDeps under Aes256Ctr, an empty CipherCallDeps, and a ResumeByKey CipherPortPayload.
 /// // Act: format both CipherCallDeps via Debug and invoke call_cipher against empty CipherCallDeps.

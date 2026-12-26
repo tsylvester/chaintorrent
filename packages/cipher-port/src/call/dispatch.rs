@@ -1,21 +1,16 @@
-//! Private pre-dispatch single-use extraction, pre-decode `accept_cipher_forms` descriptor mapping, exhaustive `CipherCompositionRefusal` translation, and `tracing` outcome telemetry helpers for [`super::call_cipher`] (`CR-01`).
+//! Private pre-dispatch single-use extraction, pre-decode `accept_cipher_forms` descriptor mapping, and exhaustive `CipherCompositionRefusal` translation helpers for [`super::call_cipher`] (`CR-01@v2`).
 
 use boundary_wrappers::single_use_wrapper::SingleUseWrapperError;
-use protocol_products::capsule_and_key_forms::PieceGroupKeyFormDescriptor;
 
 use crate::acceptance::{AcceptCipherFormsPayload, CipherCompositionRefusal};
 use crate::declaration::{
-    CipherDeclarationError, CipherIdentifier, CipherInputSlot, CipherIvCustodyMode,
-    CipherIvFormDescriptor, CipherIvSlotFormDescriptor, CipherKeyCustodyMode,
-    CipherKeySlotFormDescriptor, CipherPlanParams,
+    CipherDeclarationError, CipherInputSlot, CipherIvCustodyMode, CipherIvSlotFormDescriptor,
+    CipherKeyCustodyMode, CipherKeySlotFormDescriptor, CipherPlanParams,
 };
 use crate::error::{
-    CipherReceiptRefusalReason, CipherRecoveredSingleUseInputs, CipherRefusalKind,
-    CipherValueRefusalCause,
+    CipherReceiptRefusalReason, CipherRecoveredSingleUseInputs, CipherValueRefusalCause,
 };
 use crate::port::{CipherInput, CipherInvocationEnvelope, CipherIvSlotInput, CipherKeySlotInput};
-
-use super::interface::CipherCallReturn;
 
 /// Moves any unconsumed [`SingleUsePieceGroupKeyProduct`](protocol_products::capsule_and_key_forms::SingleUsePieceGroupKeyProduct) and [`SingleUseCipherIvProduct`](crate::declaration::SingleUseCipherIvProduct) wrappers out of `envelope` without copying secret bytes.
 pub(super) fn extract_unconsumed_single_use_from_envelope(
@@ -371,55 +366,4 @@ pub(super) fn map_composition_refusal_to_value_cause(
         ),
     };
     CipherValueRefusalCause::ReceiptFormRefusal { slot, reason }
-}
-
-/// Emits a secret-free structured `tracing` outcome event inside [`super::call_cipher`]'s active span.
-pub(super) fn record_call_outcome(elapsed_nanos: u128, outcome: &CipherCallReturn) {
-    match outcome {
-        Ok(output) => {
-            let output_slice_form = output.output_slice.form_descriptor().name();
-            let committed_cipher_iv_form = output
-                .committed_cipher_iv
-                .as_ref()
-                .map(|iv| iv.form_descriptor().name());
-            let has_piece_group_key_commit_receipt =
-                output.piece_group_key_commit_receipt.is_some();
-            let has_initialization_vector_commit_receipt =
-                output.initialization_vector_commit_receipt.is_some();
-            tracing::info!(
-                elapsed_nanos,
-                output_slice_form,
-                committed_cipher_iv_form = ?committed_cipher_iv_form,
-                has_piece_group_key_commit_receipt,
-                has_initialization_vector_commit_receipt,
-                "cipher-port call completed",
-            );
-        }
-        Err(error) => {
-            let disposition = error.disposition().name();
-            let cause_kind = error.cause_kind().name();
-            let member_identifier = error.member_identifier().map(CipherIdentifier::name);
-            let refusal_kind = error.refusal_kind().map(CipherRefusalKind::name);
-            let refusal_detail = error.refusal_detail().map(std::string::ToString::to_string);
-            let unconsumed_key_form = error
-                .unconsumed_inputs()
-                .piece_group_key_form()
-                .map(PieceGroupKeyFormDescriptor::name);
-            let unconsumed_iv_form = error
-                .unconsumed_inputs()
-                .initialization_vector_form()
-                .map(CipherIvFormDescriptor::name);
-            tracing::warn!(
-                elapsed_nanos,
-                disposition,
-                cause_kind,
-                member_identifier = ?member_identifier,
-                refusal_kind = ?refusal_kind,
-                refusal_detail = ?refusal_detail,
-                unconsumed_key_form = ?unconsumed_key_form,
-                unconsumed_iv_form = ?unconsumed_iv_form,
-                "cipher-port call refused",
-            );
-        }
-    }
 }
