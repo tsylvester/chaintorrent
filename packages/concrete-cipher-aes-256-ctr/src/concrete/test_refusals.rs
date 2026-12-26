@@ -55,7 +55,7 @@ fn seeded_runner(seed_byte: u8) -> TestRunner {
     )
 }
 
-/// Covers: CR-01, CR-07, BRANCH-INVOKE-RESUME-BY-KEY-REFUSED
+/// Covers: CR-01, CR-07@v3, BRANCH-INVOKE-RESUME-BY-KEY-REFUSED@v2
 /// Contract: ICipherPort::invoke refuses CipherInvocationEnvelope::ResumeByKey fail-closed as ValueRefusal with KeyPayloadMismatch and empty CipherRecoveredSingleUseInputs.
 /// Arrange: constructed Aes256CtrConcrete port handle and a ResumeByKey CipherPortPayload.
 /// Act: invoke ICipherPort::invoke on ResumeByKey.
@@ -95,7 +95,7 @@ fn resume_by_key_refused_fail_closed_with_key_payload_mismatch()
     Ok(())
 } // resume_by_key_refused_fail_closed_with_key_payload_mismatch
 
-/// Covers: CR-01, CR-07, BRANCH-INVOKE-PRE-DECODE-ACCEPTANCE-REFUSED
+/// Covers: CR-01, CR-07@v3, BRANCH-INVOKE-PRE-DECODE-ACCEPTANCE-REFUSED@v2
 /// Contract: pre-decode accept_cipher_forms refuses CounterLayout::NinetySixIvThirtyTwo, SingleUseAllocation IV on Decrypt, IV/key custody conflicts, and input-slice payload-kind conflicts ahead of receipt decoding while recovering every unconsumed single-use key and IV wrapper intact by move.
 /// Arrange: valid 64/64 single-use IV and single-use key products paired with mismatched plan parameters (NinetySixIvThirtyTwo layout, Decrypt + SingleUseAllocation IV, and Encrypt + Ciphertext input slice).
 /// Act: invoke ICipherPort::invoke on each unaccepted combination and extract recovered single-use wrappers via into_unconsumed_single_use_inputs.
@@ -294,7 +294,7 @@ fn pre_decode_acceptance_refuses_96_32_custody_and_slice_kind_conflicts_recoveri
     Ok(())
 } // pre_decode_acceptance_refuses_96_32_custody_and_slice_kind_conflicts_recovering_single_use
 
-/// Covers: CR-01, CR-07, BRANCH-INVOKE-RECEIPT-DECODE-REFUSED
+/// Covers: CR-01, CR-07@v3, BRANCH-INVOKE-RECEIPT-DECODE-REFUSED@v2
 /// Contract: malformed slot receipts fail closed before counter-window resolution with downcastable Aes256CtrError MemberSource while recovering single-use inputs, and key-custody/key-length/IV-length guards refuse non-MemoryOnly, non-32-byte key, and non-8-byte IV views.
 /// Arrange: deterministic malformed products for each of the four slots plus custody/length test inputs for validate_decoded_key_and_iv_metadata.
 /// Act: invoke ICipherPort::invoke on each malformed slot payload and call validate_decoded_key_and_iv_metadata on custody-protected, 16-byte key, and 12-byte IV inputs.

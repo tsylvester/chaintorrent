@@ -25,7 +25,7 @@ use super::test::{
 };
 use super::{Aes256CtrConcreteOverrides, build_aes_256_ctr_port_handle};
 
-/// Covers: CR-01, CR-07, BRANCH-INVOKE-TRANSFORM-ENCRYPT-OR-DECRYPT-SUCCESS
+/// Covers: CR-01, CR-07@v3, BRANCH-INVOKE-TRANSFORM-ENCRYPT-OR-DECRYPT-SUCCESS@v2
 /// Contract: final deployment slices across 1..=15 bytes truncate the AES-256-CTR keystream to the exact byte length across piece-group boundaries and commit single-use IV and single-use key wrappers strictly under SingleUseCommitMode::OutputEmission.
 /// Arrange: a 2-group deployment (16 KiB group 0 + final 1..=15-byte group 1), single-use IV allocation, and single-use piece-group key for each partial length 1..=15.
 /// Act: encrypt a full 16-byte reference block at group 1 block 1024, then for every partial length 1..=15 encrypt with SingleUseAllocation IV + SingleUseMoveOnly key and decrypt with committed_cipher_iv + SingleUseMoveOnly key.
@@ -207,7 +207,7 @@ fn final_deployment_slices_truncate_keystream_across_1_to_15_bytes_and_piece_gro
     Ok(())
 } // final_deployment_slices_truncate_keystream_across_1_to_15_bytes_and_piece_group_boundaries
 
-/// Covers: CR-01, CR-07, BRANCH-INVOKE-TRANSFORM-ENCRYPT-OR-DECRYPT-SUCCESS
+/// Covers: CR-01, CR-07@v3, BRANCH-INVOKE-TRANSFORM-ENCRYPT-OR-DECRYPT-SUCCESS@v2
 /// Contract: the exact u64::MAX terminal block at 2^68 addressable bytes encrypts and decrypts cleanly for single-block, multi-block (u64::MAX - 1..=u64::MAX), and truncated partial (7-byte) final slices with zero wraparound or carry into the high 64-bit IV.
 /// Arrange: 2^68-byte deployment with 2 GiB piece groups (last group index 0x1f_ffff_ffff), 64-bit IV, and 256-bit key.
 /// Act: encrypt and decrypt (1) single 16-byte block at u64::MAX, (2) 32-byte slice spanning u64::MAX - 1 and u64::MAX, and (3) truncated 7-byte final slice at u64::MAX (deployment extent 2^68 - 9).
@@ -398,7 +398,7 @@ fn exact_u64_max_terminal_block_at_2_pow_68_bytes_encrypts_and_decrypts_without_
     Ok(())
 } // exact_u64_max_terminal_block_at_2_pow_68_bytes_encrypts_and_decrypts_without_wrap
 
-/// Covers: CR-01, CR-07, E93, BRANCH-INVOKE-TRANSFORM-ENCRYPT-OR-DECRYPT-SUCCESS
+/// Covers: CR-01, CR-07@v3, E93, BRANCH-INVOKE-TRANSFORM-ENCRYPT-OR-DECRYPT-SUCCESS@v2
 /// Contract: full aligned 16 KiB (CLASSICAL_DEFAULT_PIECE_GROUP_SIZE_BYTES) and 4 MiB (PQ_DEFAULT_PIECE_GROUP_SIZE_BYTES) piece-group slices encrypt to distinct ciphertext and decrypt back bit-for-bit over the public ICipherPort handle exercised by the E93 benchmark.
 /// Arrange: deterministic 16 KiB and 4 MiB plaintext payloads with matching 64/64 piece geometry, IV, and piece-group key.
 /// Act: invoke Encrypt then Decrypt for both 16 KiB and 4 MiB aligned piece groups.

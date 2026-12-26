@@ -32,7 +32,7 @@ use super::{
     Aes256CtrErrorReason, build_aes_256_ctr_declaration_error_params,
 };
 
-/// Covers: CR-01, CR-07, BRANCH-CLASSIFY-DECLARATION-COUNTER-OVERFLOW
+/// Covers: CR-01, CR-07@v3, BRANCH-CLASSIFY-DECLARATION-COUNTER-OVERFLOW
 /// Contract: Aes256CtrError::from_declaration_error maps CounterBlockOverflow, ExtentExceedsMaxAddressableBytes, BlockOffsetOutOfRange, and ArithmeticOverflow onto Aes256CtrErrorReason::CounterOverflow while preserving unconsumed single-use inputs intact by move.
 /// Arrange: four Aes256CtrDeclarationErrorParams built via build_aes_256_ctr_declaration_error_params for every counter-overflow CipherDeclarationError variant alongside default populated single-use inputs.
 /// Act: classify each row via Aes256CtrError::from_declaration_error, inspect kind/reason/source, and move out unconsumed single-use inputs.
@@ -134,7 +134,7 @@ fn from_declaration_error_classifies_all_four_counter_overflow_variants() {
     }
 } // from_declaration_error_classifies_all_four_counter_overflow_variants
 
-/// Covers: CR-01, CR-07, BRANCH-CLASSIFY-DECLARATION-ALIGNMENT-REFUSAL
+/// Covers: CR-01, CR-07@v3, BRANCH-CLASSIFY-DECLARATION-ALIGNMENT-REFUSAL
 /// Contract: Aes256CtrError::from_declaration_error maps all nine 16-byte alignment, group-bound, layout-disagreement, slice-ceiling, and counter-window CipherDeclarationError variants onto Aes256CtrErrorReason::AlignmentRefusal while preserving unconsumed single-use inputs intact by move.
 /// Arrange: nine Aes256CtrDeclarationErrorParams built via build_aes_256_ctr_declaration_error_params covering every alignment-refusal CipherDeclarationError variant.
 /// Act: classify each row via Aes256CtrError::from_declaration_error, inspect kind/reason/source, and move out unconsumed single-use inputs.
@@ -301,7 +301,7 @@ fn from_declaration_error_classifies_all_nine_alignment_refusal_variants() {
     }
 } // from_declaration_error_classifies_all_nine_alignment_refusal_variants
 
-/// Covers: CR-01, CR-07, BRANCH-CLASSIFY-DECLARATION-WRAPPER-CALLEES
+/// Covers: CR-01, CR-07@v3, BRANCH-CLASSIFY-DECLARATION-WRAPPER-CALLEES
 /// Contract: Aes256CtrError::from_declaration_error preserves SecretWrapper and SingleUseWrapper callee errors unchanged with intact Error::source and move-only single-use recovery.
 /// Arrange: Aes256CtrDeclarationErrorParams for CipherDeclarationError::SecretWrapper and CipherDeclarationError::SingleUseWrapper via build_aes_256_ctr_declaration_error_params.
 /// Act: classify both via Aes256CtrError::from_declaration_error, downcast Error::source, and extract unconsumed single-use inputs.
@@ -366,7 +366,7 @@ fn from_declaration_error_preserves_secret_and_single_use_wrapper_callees() {
     );
 } // from_declaration_error_preserves_secret_and_single_use_wrapper_callees
 
-/// Covers: CR-01, CR-07, BRANCH-CLASSIFY-DECLARATION-INTACT-UPSTREAM
+/// Covers: CR-01, CR-07@v3, BRANCH-CLASSIFY-DECLARATION-INTACT-UPSTREAM
 /// Contract: Aes256CtrError::from_declaration_error preserves all twenty-three remaining CipherDeclarationError variants unchanged under Aes256CtrErrorReason::CipherDeclaration with intact Error::source and move-only single-use recovery.
 /// Arrange: table of all twenty-three remaining CipherDeclarationError variants passed through build_aes_256_ctr_declaration_error_params.
 /// Act: classify every row via Aes256CtrError::from_declaration_error, inspect kind/reason/Error::source downcast, and extract unconsumed single-use inputs.

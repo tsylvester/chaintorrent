@@ -173,7 +173,7 @@ pub(super) fn make_slice_product(
     )?)
 }
 
-/// Covers: CR-01, CR-07, BRANCH-CONCRETE-CONSTRUCT, BRANCH-CONCRETE-ACCESSORS-AND-HANDLE
+/// Covers: CR-01, CR-07@v3, BRANCH-CONCRETE-CONSTRUCT, BRANCH-CONCRETE-ACCESSORS-AND-HANDLE
 /// Contract: Aes256CtrConcrete::new binds an admitted Aes256CtrDeclaration, exposes settings/member/declaration/into_port_handle, satisfies Send + Sync + 'static + Clone + Eq with secret-free vendor-free Debug, and matches mock builders.
 /// Arrange: a validated Aes256CtrDeclaration from build_aes_256_ctr_declaration and mock builders.
 /// Act: construct Aes256CtrConcrete via new and mock builders, query settings/member/declaration, format Debug, and coerce into CipherPortHandle.
@@ -215,7 +215,7 @@ fn concrete_constructor_accessors_handle_and_traits_preserve_declaration() {
     assert!(!debug_text.contains("Aes256 "));
 } // concrete_constructor_accessors_handle_and_traits_preserve_declaration
 
-/// Covers: CR-01, CR-07, BRANCH-INVOKE-TRANSFORM-ENCRYPT-OR-DECRYPT-SUCCESS
+/// Covers: CR-01, CR-07@v3, BRANCH-INVOKE-TRANSFORM-ENCRYPT-OR-DECRYPT-SUCCESS@v2
 /// Contract: ICipherPort::invoke reproduces NIST SP 800-38A F.5.5 AES-256-CTR ciphertext and F.5.6 plaintext bit-for-bit across a 2 GiB piece group under disjoint 64-bit IV || 64-bit big-endian counters and transforms random-access interior sub-slices identically from their starting block index alone.
 /// Arrange: NIST SP 800-38A F.5.5 256-bit key, 64-bit IV f0f1f2f3f4f5f6f7, starting block index 0xf8f9_fafb_fcfd_feff inside a 2 GiB piece group (group_index 0x1f_1f3f_5f7f, group_byte_offset 0x4fdf_eff0), and 64-byte plaintext/ciphertext vectors.
 /// Act: invoke Encrypt on the full 64-byte slice, Decrypt on the emitted ciphertext, and Encrypt on interior sub-slices starting at block +1 (32 bytes) and block +3 (16 bytes).

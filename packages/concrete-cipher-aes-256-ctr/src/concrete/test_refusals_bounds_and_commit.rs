@@ -72,7 +72,7 @@ fn assert_member_value_refusal(
     );
 }
 
-/// Covers: CR-01, CR-07, BRANCH-INVOKE-CROSS-SLOT-IDENTITY-OR-GROUP-MISMATCH
+/// Covers: CR-01, CR-07@v3, BRANCH-INVOKE-CROSS-SLOT-IDENTITY-OR-GROUP-MISMATCH@v2
 /// Contract: disagreeing DeploymentId between IV and key, between IV and slice, or disagreeing GroupIndex between key and slice fail closed with downcastable Aes256CtrError ReceiptRefusal and intact single-use move recovery.
 /// Arrange: valid 64/64 four-slot fixtures with (1) mismatched key DeploymentId, (2) mismatched slice DeploymentId, and (3) mismatched key GroupIndex.
 /// Act: invoke ICipherPort::invoke on all three mismatch cases.
@@ -245,7 +245,7 @@ fn cross_slot_deployment_id_and_group_index_mismatches_refuse_and_recover_single
     Ok(())
 } // cross_slot_deployment_id_and_group_index_mismatches_refuse_and_recover_single_use
 
-/// Covers: CR-01, CR-07, BRANCH-INVOKE-WINDOW-ALIGNMENT-OR-COUNTER-OVERFLOW-REFUSED
+/// Covers: CR-01, CR-07@v3, BRANCH-INVOKE-WINDOW-ALIGNMENT-OR-COUNTER-OVERFLOW-REFUSED@v2
 /// Contract: out-of-range GroupIndex, slice straddling piece-group boundary, slice counter-window disagreement, and checked 64-bit counter wraparound fail closed ahead of keystream initialization with classified Aes256CtrError (AlignmentRefusal / CounterOverflow) and intact single-use move recovery.
 /// Arrange: 1-group 16 KiB deployment with (1) group_index 1 out-of-range, (2) 32-byte slice at offset 16_368 straddling the 16 KiB group boundary, (3) final flag mismatch against non-final window, and (4) checked counter-block wraparound classification at u64::MAX.
 /// Act: invoke ICipherPort::invoke on all three invalid window cases and classify CounterBlockOverflow via Aes256CtrError::from_declaration_error.
@@ -457,7 +457,7 @@ fn window_alignment_and_counter_overflow_refusals_classify_member_error_and_reco
     Ok(())
 } // window_alignment_and_counter_overflow_refusals_classify_member_error_and_recover_single_use
 
-/// Covers: CR-01, CR-07, BRANCH-INVOKE-KEYSTREAM-EXHAUSTION-OR-ENCODE-COMMIT-REFUSED
+/// Covers: CR-01, CR-07@v3, BRANCH-INVOKE-KEYSTREAM-EXHAUSTION-OR-ENCODE-COMMIT-REFUSED@v2
 /// Contract: private ctr stream exhaustion confines cleanly into Aes256CtrErrorReason::KeystreamExhausted with zero vendor type leakage, and post-encode single-use IV or key commit refusals return downcastable Aes256CtrError recovering commit_error.into_unconsumed() paired with any uncommitted sibling wrapper by move.
 /// Arrange: stream-exhaustion metadata, a single-use IV + single-use key pair committed under disallowed HolderAssistedGrantEmission, and a multi-use IV + single-use key pair committed under disallowed DurableStoreCustody.
 /// Act: call map_stream_cipher_error and commit_single_use_inputs_with_mode on both disallowed commit modes, and lift into CipherError.

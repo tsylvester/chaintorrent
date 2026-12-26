@@ -77,13 +77,12 @@ mod interface;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
 mod slot_ops;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
 mod test_bounds_and_truncation;
 #[cfg(test)]
-mod test_contracts_and_telemetry;
+mod test_contracts;
 #[cfg(test)]
 mod test_refusals;
 #[cfg(test)]
@@ -126,7 +125,6 @@ use self::slot_ops::{
     commit_single_use_inputs_with_mode, decode_all_slots, resolve_and_validate_window,
     validate_cross_slot_identities,
 };
-use self::telemetry::{InvokeTimer, build_invoke_span, emit_outcome_event};
 
 pub use self::interface::{Aes256CtrConcrete, Aes256CtrConcreteConstructorParams};
 #[cfg(any(test, feature = "test-support"))]
@@ -177,12 +175,7 @@ impl Aes256CtrConcrete {
 
 impl ICipherPort for Aes256CtrConcrete {
     fn invoke(&self, params: CipherPortParams, payload: CipherPortPayload) -> CipherPortReturn {
-        let span = build_invoke_span(self.declaration.member().name(), &params, &payload);
-        let _entered = span.enter();
-        let timer = InvokeTimer::start();
-        let outcome = self.execute_invoke(params, payload);
-        emit_outcome_event(timer.elapsed_nanos(), &outcome);
-        outcome
+        self.execute_invoke(params, payload)
     }
 }
 

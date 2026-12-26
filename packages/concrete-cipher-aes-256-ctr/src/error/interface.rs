@@ -19,13 +19,13 @@ pub const AES_256_CTR_ERROR_MAX_STACK_BYTES: usize = 64;
 /// Closed-set member error classifier for [`Aes256CtrErrorReason`] and [`Aes256CtrError`]
 /// (`CR-01`, `CR-07`).
 ///
-/// Declares zero numeric error codes so direct workspace instrumentation renders typed lowercase
+/// Declares zero numeric error codes so callers and adapters render typed lowercase
 /// snake-case identifiers without text parsing or `Debug` formatting.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-01, CR-07, BRANCH-ERROR-KIND-ORDER-AND-SPELLING
+/// // Covers: CR-01, CR-07@v3, BRANCH-ERROR-KIND-ORDER-AND-SPELLING
 /// // Contract: Aes256CtrErrorKind maps all nine closed variants to distinct lowercase snake-case spellings and Display output and orders strictly ascending across ALL matching BTreeSet iteration order.
 /// // Arrange: collect Aes256CtrErrorKind::ALL in reverse into a BTreeSet.
 /// // Act: inspect BTreeSet order, name(), and Display output across all nine variants.
@@ -94,7 +94,7 @@ pub enum Aes256CtrErrorKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-01, CR-07, BRANCH-REASON-KIND-PROJECTION, BRANCH-REASON-SOURCE-UPSTREAM, BRANCH-REASON-SOURCE-DIRECT-NONE, BRANCH-REASON-DISPLAY-SECRET-FREE
+/// // Covers: CR-01, CR-07@v3, BRANCH-REASON-KIND-PROJECTION, BRANCH-REASON-SOURCE-UPSTREAM, BRANCH-REASON-SOURCE-DIRECT-NONE, BRANCH-REASON-DISPLAY-SECRET-FREE
 /// // Contract: Aes256CtrErrorReason projects each variant 1:1 onto Aes256CtrErrorKind, exposes intact upstream Error sources on upstream variants while returning None on direct refusals, and formats secret-free Display text.
 /// // Arrange: one upstream SecretWrapper reason and one direct KeystreamExhausted reason.
 /// // Act: query kind(), source(), and Display on both reasons.
@@ -226,7 +226,7 @@ pub(super) struct Aes256CtrErrorInner {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-01, CR-07, BRANCH-ERROR-CONSTRUCT-WITH-RECOVERY, BRANCH-ERROR-CONSTRUCT-FROM-REASON, BRANCH-ERROR-INSPECT-ACCESSORS, BRANCH-ERROR-RECOVER-UNCONSUMED-INPUTS, BRANCH-ERROR-DECOMPOSE-INTO-PARTS, BRANCH-ERROR-EQUALITY-DESCRIPTOR-ONLY, BRANCH-ERROR-SOURCE-AND-SECRET-FREE-DIAGNOSTICS
+/// // Covers: CR-01, CR-07@v3, BRANCH-ERROR-CONSTRUCT-WITH-RECOVERY, BRANCH-ERROR-CONSTRUCT-FROM-REASON, BRANCH-ERROR-INSPECT-ACCESSORS, BRANCH-ERROR-RECOVER-UNCONSUMED-INPUTS, BRANCH-ERROR-DECOMPOSE-INTO-PARTS, BRANCH-ERROR-EQUALITY-DESCRIPTOR-ONLY, BRANCH-ERROR-SOURCE-AND-SECRET-FREE-DIAGNOSTICS
 /// // Contract: Aes256CtrError stores payload behind a pointer-sized box, inspects fixed member/disposition/reason/recovery metadata, compares by reason and slot descriptors, formats secret-free diagnostics, and moves unconsumed single-use inputs intact via into_unconsumed_single_use_inputs and into_parts.
 /// // Arrange: a valid 64-bit SingleUseCipherIvProduct and an Aes256CtrErrorReason::KeyLengthMismatch reason.
 /// // Act: construct via Aes256CtrError::new and Aes256CtrError::from_reason, inspect accessors/size_of/Debug/Display/Error::source/PartialEq, and consume via into_unconsumed_single_use_inputs and into_parts.
@@ -317,7 +317,7 @@ pub(super) struct Aes256CtrErrorInner {
 /// ```
 ///
 /// ```
-/// // Covers: CR-01, CR-07, BRANCH-CLASSIFY-DECLARATION-COUNTER-OVERFLOW, BRANCH-CLASSIFY-DECLARATION-ALIGNMENT-REFUSAL, BRANCH-CLASSIFY-DECLARATION-WRAPPER-CALLEES, BRANCH-CLASSIFY-DECLARATION-INTACT-UPSTREAM, BRANCH-LIFT-INTO-CIPHER-ERROR
+/// // Covers: CR-01, CR-07@v3, BRANCH-CLASSIFY-DECLARATION-COUNTER-OVERFLOW, BRANCH-CLASSIFY-DECLARATION-ALIGNMENT-REFUSAL, BRANCH-CLASSIFY-DECLARATION-WRAPPER-CALLEES, BRANCH-CLASSIFY-DECLARATION-INTACT-UPSTREAM, BRANCH-LIFT-INTO-CIPHER-ERROR
 /// // Contract: Aes256CtrError::from_declaration_error classifies counter-overflow, alignment, wrapper-callee, and remaining declaration errors while preserving single-use inputs, and into_cipher_error lifts losslessly into CipherError for opaque downcast and single-use recovery.
 /// // Arrange: four CipherDeclarationError variants across each classification arm plus a 64-bit SingleUseCipherIvProduct.
 /// // Act: classify each via Aes256CtrError::from_declaration_error and lift the overflow error into CipherError via into_cipher_error.

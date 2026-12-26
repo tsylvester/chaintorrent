@@ -37,7 +37,7 @@ use super::{
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-01, CR-07, BRANCH-LIFT-INTO-CIPHER-ERROR
+/// Covers: CR-01, CR-07@v3, BRANCH-LIFT-INTO-CIPHER-ERROR
 /// Contract: Aes256CtrError::into_cipher_error and CipherError::from move single-use inputs once into a ValueRefusal CipherError carrying an opaque Aes256CtrError::from_reason(reason) member source recoverable via downcast_member_source_ref and Error::source.
 /// Arrange: four presence combinations pairing both direct KeystreamExhausted/KeyLengthMismatch and upstream SecretWrapper reasons with test-support builders.
 /// Act: lift each error via into_cipher_error and CipherError::from, inspect outer equality, downcasts, chained source, and recover single-use inputs.
@@ -196,7 +196,7 @@ fn error_lifts_losslessly_into_cipher_error_with_opaque_downcast_and_single_use_
     }
 } // error_lifts_losslessly_into_cipher_error_with_opaque_downcast_and_single_use_recovery
 
-/// Covers: CR-01, CR-07, BRANCH-ERROR-EQUALITY-DESCRIPTOR-ONLY
+/// Covers: CR-01, CR-07@v3, BRANCH-ERROR-EQUALITY-DESCRIPTOR-ONLY
 /// Contract: Aes256CtrError::eq compares reason plus unconsumed slot presence and closed form descriptors without reading raw secret bytes, whereas Aes256CtrErrorParts::eq distinguishes raw wrapped key and IV contents in constant time under test configurations.
 /// Arrange: pairs of Aes256CtrError built via test-support builders varying secret key bytes, IV bytes, reason, key presence, and IV form (SixtyFourBit vs NinetySixBit).
 /// Act: evaluate PartialEq on Aes256CtrError pairs and decompose matching-form distinct-byte errors into Aes256CtrErrorParts.
@@ -334,7 +334,7 @@ fn error_equality_compares_reason_and_slot_descriptors_while_parts_compares_wrap
     assert_ne!(parts_a, parts_b);
 } // error_equality_compares_reason_and_slot_descriptors_while_parts_compares_wrapped_bytes
 
-/// Covers: CR-01, CR-07, BRANCH-ERROR-SOURCE-AND-SECRET-FREE-DIAGNOSTICS
+/// Covers: CR-01, CR-07@v3, BRANCH-ERROR-SOURCE-AND-SECRET-FREE-DIAGNOSTICS
 /// Contract: Aes256CtrError is Send + Sync + 'static, fits in pointer-sized stack storage <= AES_256_CTR_ERROR_MAX_STACK_BYTES (64), delegates Error::source to reason().source(), and formats Debug and Display with member name and form descriptors alone while omitting raw secret key bytes.
 /// Arrange: an Aes256CtrError carrying SecretWrapperError::EmptyDigestKey alongside a single-use piece-group key containing sentinel ASCII bytes "TOP_SECRET_PIECE_GROUP_KEY_32!!!", plus a direct KeyLengthMismatch error.
 /// Act: evaluate size_of, Send + Sync + 'static bounds, Error::source, Debug, and Display.

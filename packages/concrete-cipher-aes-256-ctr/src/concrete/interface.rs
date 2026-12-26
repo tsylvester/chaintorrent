@@ -37,7 +37,7 @@ pub struct Aes256CtrConcreteConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-01, CR-07, E93, BRANCH-CONCRETE-CONSTRUCT, BRANCH-CONCRETE-ACCESSORS-AND-HANDLE, BRANCH-INVOKE-TRANSFORM-ENCRYPT-OR-DECRYPT-SUCCESS, BRANCH-INVOKE-RESUME-BY-KEY-REFUSED
+/// // Covers: CR-01, CR-07@v3, E93, BRANCH-CONCRETE-CONSTRUCT, BRANCH-CONCRETE-ACCESSORS-AND-HANDLE, BRANCH-INVOKE-TRANSFORM-ENCRYPT-OR-DECRYPT-SUCCESS@v2, BRANCH-INVOKE-RESUME-BY-KEY-REFUSED@v2
 /// // Contract: Aes256CtrConcrete::new binds an admitted 64/64 Aes256CtrDeclaration, exposes settings/member/declaration/into_port_handle, encrypts and decrypts aligned 64/64 slices with post-encode single-use IV and key commits, and refuses ResumeByKey fail-closed.
 /// // Arrange: admit empty JSON {} settings, declare Aes256CtrDeclaration, construct Aes256CtrConcrete, and build a 64/64 PieceGeometryProduct, SingleUseCipherIvProduct, memory-only PieceGroupKeyProduct, and 16-byte Plaintext CipherSliceProduct.
 /// // Act: inspect settings/member/declaration, convert to CipherPortHandle, invoke Encrypt (SingleUseAllocation IV + MultiUseInMemory key), invoke Decrypt (committed_cipher_iv + SingleUseMoveOnly key), and invoke ResumeByKey.

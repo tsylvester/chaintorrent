@@ -28,7 +28,7 @@ use super::{
     build_aes_256_ctr_error_parts,
 };
 
-/// Covers: CR-01, CR-07, BRANCH-ERROR-KIND-ORDER-AND-SPELLING
+/// Covers: CR-01, CR-07@v3, BRANCH-ERROR-KIND-ORDER-AND-SPELLING
 /// Contract: Aes256CtrErrorKind::ALL lists all nine closed variants in strictly ascending derived Ord order matching BTreeSet iteration, and name() plus Display map every variant to its exact distinct lowercase snake-case spelling with zero numeric error codes.
 /// Arrange: reversed BTreeSet over Aes256CtrErrorKind::ALL alongside the nine expected snake-case spellings.
 /// Act: collect BTreeSet order, compare adjacent pairs via Ord, and evaluate name() and Display for every variant.
@@ -76,7 +76,7 @@ fn error_kind_all_orders_strictly_ascending_and_maps_distinct_names_and_display(
     }
 } // error_kind_all_orders_strictly_ascending_and_maps_distinct_names_and_display
 
-/// Covers: CR-01, CR-07, BRANCH-REASON-KIND-PROJECTION, BRANCH-REASON-SOURCE-UPSTREAM, BRANCH-REASON-SOURCE-DIRECT-NONE, BRANCH-REASON-DISPLAY-SECRET-FREE
+/// Covers: CR-01, CR-07@v3, BRANCH-REASON-KIND-PROJECTION, BRANCH-REASON-SOURCE-UPSTREAM, BRANCH-REASON-SOURCE-DIRECT-NONE, BRANCH-REASON-DISPLAY-SECRET-FREE
 /// Contract: Aes256CtrErrorReason::kind maps all nine variants 1:1 onto Aes256CtrErrorKind, source() borrows intact upstream errors on upstream variants and returns None on direct variants and direct ReceiptRefusal reasons, and Display emits secret-free non-empty diagnostics.
 /// Arrange: ten Aes256CtrErrorReason cases spanning all nine variants plus both upstream-carrying and direct ReceiptRefusal reasons.
 /// Act: evaluate kind(), source(), and Display for every case and verify downcast types on upstream sources.
@@ -254,7 +254,7 @@ fn reason_projects_kind_exposes_upstream_sources_and_renders_secret_free_display
     );
 } // reason_projects_kind_exposes_upstream_sources_and_renders_secret_free_display
 
-/// Covers: CR-01, CR-07, BRANCH-ERROR-CONSTRUCT-WITH-RECOVERY, BRANCH-ERROR-CONSTRUCT-FROM-REASON, BRANCH-ERROR-INSPECT-ACCESSORS, BRANCH-ERROR-RECOVER-UNCONSUMED-INPUTS, BRANCH-ERROR-DECOMPOSE-INTO-PARTS
+/// Covers: CR-01, CR-07@v3, BRANCH-ERROR-CONSTRUCT-WITH-RECOVERY, BRANCH-ERROR-CONSTRUCT-FROM-REASON, BRANCH-ERROR-INSPECT-ACCESSORS, BRANCH-ERROR-RECOVER-UNCONSUMED-INPUTS, BRANCH-ERROR-DECOMPOSE-INTO-PARTS
 /// Contract: Aes256CtrError::new, from_reason, and From preserve all four single-use recovery presence combinations intact across read-only accessors, into_unconsumed_single_use_inputs, and into_parts.
 /// Arrange: four presence combinations (neither, key-only, iv-only, both) built through test-support builders plus from_reason and From conversions.
 /// Act: construct errors via new, from_reason, and From, inspect every accessor, and consume via into_unconsumed_single_use_inputs and into_parts.
