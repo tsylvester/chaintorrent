@@ -103,3 +103,198 @@
 //! - `BRANCH-DECLARE-HOLDER-SCOPED-VALID`: Condition: `payload` is `DeclareRedbStoragePayload::HolderScoped(settings)` where `settings.scoped_store_roots()` contains at least one table-owning `ST-02` store root.
 //!   Decision: constructs the static full-capability declaration and monotonically narrows it via `narrow_for_holder_settings(&settings)` to the holder's admitted store roots, derived table/transaction/checkpoint forms, `database_path`, `cache_size_bytes`, and `call_deadline_millis` (`ST-02`, `SW-05@v2`, `XA-03@v2`). Dependency: `StorageDeclaration::try_new` from [`storage_port::declaration`], `RedbStorageDeclaration::narrow_for_holder_settings`, `RedbStorageSettings` accessors from [`crate::settings`].
 //!   Outcome: returns `Ok(DeclareRedbStorageSuccessReturn { declaration })` with `declaration.scope_kind() == RedbStorageDeclarationScopeKind::HolderScoped`.
+
+mod error_fmt;
+mod impls;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_declaration;
+
+use storage_port::declaration::{
+    StorageCheckpointForm, StorageRootIdentifier, StorageTableSchemaForm, StorageTransactionForm,
+};
+
+use crate::settings::{MAX_REDB_CACHE_SIZE_BYTES, MAX_REDB_CALL_DEADLINE_MILLIS};
+
+pub use self::interface::{
+    DeclareRedbStorageDeps, DeclareRedbStorageFn, DeclareRedbStorageParams,
+    DeclareRedbStoragePayload, DeclareRedbStorageReturn, DeclareRedbStorageSuccessReturn,
+    REDB_STORAGE_MAX_OPERATIONS_PER_TRANSACTION, REDB_STORAGE_REQUIRED_CROSS_SLOT_RELATIONS_COUNT,
+    REDB_STORAGE_SUPPORTED_CHECKPOINT_FORMS_COUNT, REDB_STORAGE_SUPPORTED_STORE_ROOTS_COUNT,
+    REDB_STORAGE_SUPPORTED_TABLE_SCHEMAS_COUNT, REDB_STORAGE_SUPPORTED_TRANSACTION_FORMS_COUNT,
+    RedbStorageDeclaration, RedbStorageDeclarationConstructorParams, RedbStorageDeclarationDomain,
+    RedbStorageDeclarationDomainAdmissionReturn, RedbStorageDeclarationError,
+    RedbStorageDeclarationReturn, RedbStorageDeclarationScopeKind,
+    RedbStorageDeclarationScopeKindAdmissionReturn, RedbStorageInnerFamilyKind,
+    RedbStorageInnerFamilyKindAdmissionReturn, RedbStoragePlanAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeclareRedbStorageDepsOverrides, DeclareRedbStorageParamsOverrides,
+    DeclareRedbStorageSuccessReturnOverrides, RedbStorageDeclarationConstructorParamsOverrides,
+    RedbStorageDeclarationOverrides, arb_redb_storage_declaration, build_declare_redb_storage_deps,
+    build_declare_redb_storage_params, build_declare_redb_storage_success_return,
+    build_redb_storage_declaration, build_redb_storage_declaration_constructor_params,
+    mock_declare_redb_storage,
+};
+
+fn build_static_full_capability_declaration() -> RedbStorageDeclarationReturn {
+    let member_declaration = self::impls::build_redb_member_declaration(
+        StorageRootIdentifier::ALL.into_iter().collect(),
+        StorageTableSchemaForm::ALL.into_iter().collect(),
+        StorageTransactionForm::ALL.into_iter().collect(),
+        StorageCheckpointForm::ALL.into_iter().collect(),
+    )?;
+    RedbStorageDeclaration::try_new(RedbStorageDeclarationConstructorParams {
+        scope_kind: RedbStorageDeclarationScopeKind::StaticFullCapability,
+        member_declaration,
+        database_path: None,
+        cache_size_bytes: MAX_REDB_CACHE_SIZE_BYTES,
+        call_deadline_millis: MAX_REDB_CALL_DEADLINE_MILLIS,
+    })
+}
+
+/// Constructs a static full-capability or holder-narrowed [`RedbStorageDeclaration`] for
+/// `StorageIdentifier::Redb` with fixed `ScopedFilesystem` inner backing and zero OS I/O.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-03@v2, SW-05@v2, ST-02, BRANCH-DECLARE-STATIC-FULL-CAPABILITY, BRANCH-DECLARE-HOLDER-SCOPED-VALID, BRANCH-DECLARE-HOLDER-SCOPED-NO-TABLE-SCHEMAS, BRANCH-ADMITS-PLAN-PARAMS-VALID, BRANCH-ADMITS-PLAN-PARAMS-TRANSACTION-REFUSED
+/// // Contract: declare_redb_storage constructs both StaticFullCapability and HolderScoped declarations, refuses Temporary-only roots, and enforces holder-scoped plan admission.
+/// // Arrange: fieldless deps/params, admitted JobStore settings, admitted Temporary-only settings, a valid Jobs transaction plan, and an out-of-scope CasIndex transaction plan.
+/// // Act: invoke declare_redb_storage for static, holder-scoped, and temporary-only payloads, then check admits_plan_params on the holder-scoped declaration.
+/// // Assert: static declaration exposes all 6 roots and 17 schemas, holder declaration admits Jobs while refusing CasIndex with PlanStoreRootOutOfScope, and Temporary-only fails with NoTableSchemasForScopedStoreRoots.
+/// use adapter_storage_redb::declaration::{
+///     DeclareRedbStorageDeps, DeclareRedbStorageParams, DeclareRedbStoragePayload,
+///     REDB_STORAGE_SUPPORTED_STORE_ROOTS_COUNT, REDB_STORAGE_SUPPORTED_TABLE_SCHEMAS_COUNT,
+///     RedbStorageDeclarationError, RedbStorageDeclarationScopeKind, RedbStorageInnerFamilyKind,
+///     declare_redb_storage,
+/// };
+/// use adapter_storage_redb::settings::{
+///     AdmitRedbStorageSettingsDeps, AdmitRedbStorageSettingsParams, admit_redb_storage_settings,
+/// };
+/// use std::collections::BTreeSet;
+/// use storage_port::declaration::{
+///     StoragePlanParams, StoragePlanParamsConstructorParams, StorageRootIdentifier,
+///     StorageSchemaVersion, StorageStageOperationPlan, StorageTableSchemaForm,
+///     StorageTransactionMode,
+/// };
+///
+/// // Arrange
+/// let deps = DeclareRedbStorageDeps {};
+/// let params = DeclareRedbStorageParams {};
+/// let settings_deps = AdmitRedbStorageSettingsDeps {};
+/// let settings_params = AdmitRedbStorageSettingsParams {};
+/// let job_settings = admit_redb_storage_settings(
+///     &settings_deps,
+///     settings_params,
+///     serde_json::json!({
+///         "scoped_store_roots": ["job_store"],
+///         "database_path": "var/lib/chaintorrent/jobs.redb"
+///     }),
+/// )
+/// .expect("job_store settings admit")
+/// .settings;
+/// let temp_only_settings = admit_redb_storage_settings(
+///     &settings_deps,
+///     settings_params,
+///     serde_json::json!({
+///         "scoped_store_roots": ["temporary"],
+///         "database_path": "var/lib/chaintorrent/temp.redb"
+///     }),
+/// )
+/// .expect("temporary settings admit")
+/// .settings;
+/// let jobs_plan = StoragePlanParams::try_new(StoragePlanParamsConstructorParams {
+///     operation_plan: StorageStageOperationPlan::Transaction {
+///         expected_table_schema: StorageTableSchemaForm::Jobs {
+///             schema_version: StorageSchemaVersion::V1,
+///         },
+///         required_mode: StorageTransactionMode::ReadWriteAtomic,
+///         requires_fencing_token: false,
+///         max_batch_operations: 4,
+///     },
+/// })?;
+/// let cas_plan = StoragePlanParams::try_new(StoragePlanParamsConstructorParams {
+///     operation_plan: StorageStageOperationPlan::Transaction {
+///         expected_table_schema: StorageTableSchemaForm::CasIndex {
+///             schema_version: StorageSchemaVersion::V1,
+///         },
+///         required_mode: StorageTransactionMode::ReadOnlySnapshot,
+///         requires_fencing_token: false,
+///         max_batch_operations: 1,
+///     },
+/// })?;
+///
+/// // Act
+/// let static_out =
+///     declare_redb_storage(&deps, params, DeclareRedbStoragePayload::StaticFullCapability)?;
+/// let holder_out = declare_redb_storage(
+///     &deps,
+///     params,
+///     DeclareRedbStoragePayload::HolderScoped(job_settings),
+/// )?;
+/// let temp_err = declare_redb_storage(
+///     &deps,
+///     params,
+///     DeclareRedbStoragePayload::HolderScoped(temp_only_settings),
+/// );
+/// let jobs_admitted = holder_out.declaration.admits_plan_params(&jobs_plan);
+/// let cas_refused = holder_out.declaration.admits_plan_params(&cas_plan);
+///
+/// // Assert
+/// assert_eq!(
+///     static_out.declaration.scope_kind(),
+///     RedbStorageDeclarationScopeKind::StaticFullCapability
+/// );
+/// assert_eq!(
+///     static_out.declaration.member_declaration().scoped_store_roots().len(),
+///     REDB_STORAGE_SUPPORTED_STORE_ROOTS_COUNT
+/// );
+/// assert_eq!(
+///     static_out.declaration.member_declaration().accepted_table_schemas().len(),
+///     REDB_STORAGE_SUPPORTED_TABLE_SCHEMAS_COUNT
+/// );
+/// assert_eq!(
+///     static_out.declaration.declared_inner_families(),
+///     BTreeSet::from([RedbStorageInnerFamilyKind::Filesystem])
+/// );
+/// assert_eq!(
+///     holder_out.declaration.scope_kind(),
+///     RedbStorageDeclarationScopeKind::HolderScoped
+/// );
+/// assert_eq!(
+///     temp_err,
+///     Err(RedbStorageDeclarationError::NoTableSchemasForScopedStoreRoots)
+/// );
+/// assert_eq!(jobs_admitted, Ok(()));
+/// assert_eq!(
+///     cas_refused,
+///     Err(RedbStorageDeclarationError::PlanStoreRootOutOfScope {
+///         store_root: StorageRootIdentifier::PlaintextCas,
+///     })
+/// );
+/// # Ok::<(), RedbStorageDeclarationError>(())
+/// ```
+pub fn declare_redb_storage(
+    deps: &DeclareRedbStorageDeps,
+    params: DeclareRedbStorageParams,
+    payload: DeclareRedbStoragePayload,
+) -> DeclareRedbStorageReturn {
+    let DeclareRedbStorageDeps {} = *deps;
+    let DeclareRedbStorageParams {} = params;
+
+    let static_declaration = build_static_full_capability_declaration()?;
+    let declaration = match payload {
+        DeclareRedbStoragePayload::StaticFullCapability => static_declaration,
+        DeclareRedbStoragePayload::HolderScoped(settings) => {
+            static_declaration.narrow_for_holder_settings(&settings)?
+        }
+    };
+    Ok(DeclareRedbStorageSuccessReturn { declaration })
+}
