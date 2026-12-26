@@ -182,6 +182,7 @@ flowchart TB
 - **Producers:** `chain-port/ledger_views`, `chain-port/declaration`, `chain-port/error`, `chain-port/port`, `chain-port/acceptance`, `chain-port/call`, `chain-port/quorum_view`, `chain-port/port_substitute`
 - **Downstream consumers:**
   - [swarm-and-storage-adapters.md — Import: chain-port](./swarm-and-storage-adapters.md#import-chain-port)
+  - [core-custody-identity-and-sponsored-submission-adapters.md — Import: chain-port](./core-custody-identity-and-sponsored-submission-adapters.md#import-chain-port)
   - [host-custody-and-submission-adapters.md — Import: chain-port](./host-custody-and-submission-adapters.md#import-chain-port)
   - [workflows-and-composition.md — Import: chain-port](./workflows-and-composition.md#import-chain-port)
   - [shells-services-and-release.md — Import: chain-port](./shells-services-and-release.md#import-chain-port)

@@ -269,6 +269,7 @@ flowchart TB
   - [platform-boundary-adapters.md — Import: boundary-wrappers](./platform-boundary-adapters.md#import-boundary-wrappers)
   - [host-lifecycle-keystore-and-firewall-adapters.md — Import: boundary-wrappers](./host-lifecycle-keystore-and-firewall-adapters.md#import-boundary-wrappers)
   - [cas-package-ingest-and-redirect-adapters.md — Import: boundary-wrappers](./cas-package-ingest-and-redirect-adapters.md#import-boundary-wrappers)
+  - [core-custody-identity-and-sponsored-submission-adapters.md — Import: boundary-wrappers](./core-custody-identity-and-sponsored-submission-adapters.md#import-boundary-wrappers)
   - [host-custody-and-submission-adapters.md — Import: boundary-wrappers](./host-custody-and-submission-adapters.md#import-boundary-wrappers)
   - [workflows-and-composition.md — Import: boundary-wrappers](./workflows-and-composition.md#import-boundary-wrappers)
   - [shells-services-and-release.md — Import: boundary-wrappers](./shells-services-and-release.md#import-boundary-wrappers)
@@ -280,6 +281,7 @@ flowchart TB
   - [signature-and-chain-forms-concretes.md — Import: canonical-codec](./signature-and-chain-forms-concretes.md#import-canonical-codec)
   - [swarm-and-storage-adapters.md — Import: canonical-codec](./swarm-and-storage-adapters.md#import-canonical-codec)
   - [platform-boundary-adapters.md — Import: canonical-codec](./platform-boundary-adapters.md#import-canonical-codec)
+  - [core-custody-identity-and-sponsored-submission-adapters.md — Import: canonical-codec](./core-custody-identity-and-sponsored-submission-adapters.md#import-canonical-codec)
   - [host-custody-and-submission-adapters.md — Import: canonical-codec](./host-custody-and-submission-adapters.md#import-canonical-codec)
 
 ### Export: telemetry-capture
@@ -291,6 +293,7 @@ flowchart TB
   - [platform-boundary-adapters.md — Import: telemetry-capture](./platform-boundary-adapters.md#import-telemetry-capture)
   - [host-lifecycle-keystore-and-firewall-adapters.md — Import: telemetry-capture](./host-lifecycle-keystore-and-firewall-adapters.md#import-telemetry-capture)
   - [cas-package-ingest-and-redirect-adapters.md — Import: telemetry-capture](./cas-package-ingest-and-redirect-adapters.md#import-telemetry-capture)
+  - [core-custody-identity-and-sponsored-submission-adapters.md — Import: telemetry-capture](./core-custody-identity-and-sponsored-submission-adapters.md#import-telemetry-capture)
   - [host-custody-and-submission-adapters.md — Import: telemetry-capture](./host-custody-and-submission-adapters.md#import-telemetry-capture)
 
 ### Export: protocol-products
@@ -316,6 +319,7 @@ flowchart TB
   - [platform-boundary-adapters.md — Import: protocol-products](./platform-boundary-adapters.md#import-protocol-products)
   - [host-lifecycle-keystore-and-firewall-adapters.md — Import: protocol-products](./host-lifecycle-keystore-and-firewall-adapters.md#import-protocol-products)
   - [cas-package-ingest-and-redirect-adapters.md — Import: protocol-products](./cas-package-ingest-and-redirect-adapters.md#import-protocol-products)
+  - [core-custody-identity-and-sponsored-submission-adapters.md — Import: protocol-products](./core-custody-identity-and-sponsored-submission-adapters.md#import-protocol-products)
   - [host-custody-and-submission-adapters.md — Import: protocol-products](./host-custody-and-submission-adapters.md#import-protocol-products)
   - [workflows-and-composition.md — Import: protocol-products](./workflows-and-composition.md#import-protocol-products)
   - [shells-services-and-release.md — Import: protocol-products](./shells-services-and-release.md#import-protocol-products)
