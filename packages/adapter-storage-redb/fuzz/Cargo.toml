@@ -1,0 +1,25 @@
+[package]
+name = "adapter-storage-redb-fuzz"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+adapter-storage-redb = { path = "..", features = ["test-support"] }
+libfuzzer-sys = "0.4"
+serde_json = "1.0"
+storage-port = { path = "../../storage-port", features = ["test-support"] }
+
+[[bin]]
+name = "settings"
+path = "fuzz_targets/settings.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]
