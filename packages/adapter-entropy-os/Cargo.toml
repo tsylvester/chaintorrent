@@ -30,3 +30,4 @@ zeroize = { workspace = true, features = ["derive"] }
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 entropy-port = { path = "../entropy-port", features = ["test-support"] }
 proptest.workspace = true
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }

@@ -4,7 +4,6 @@ use std::fmt::Write;
 use std::future::ready;
 #[cfg(test)]
 use std::sync::Mutex;
-use std::time::Instant;
 
 use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 #[cfg(test)]
@@ -258,12 +257,7 @@ fn build_os_entropy_invoke_span(
     )
 }
 
-fn elapsed_duration_micros(started_at: Instant) -> u64 {
-    u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX)
-}
-
 fn emit_handle_scope_bound_reached_event(
-    duration_micros: u64,
     allowed_bounds: EntropyDrawBounds,
     plan_draw_byte_length: usize,
     request_form: EntropyRequestFormDescriptor,
@@ -279,13 +273,11 @@ fn emit_handle_scope_bound_reached_event(
         max_draw_byte_length = max_draw_byte_length,
         plan_draw_byte_length = plan_width,
         request_form = %request_form,
-        duration_micros = duration_micros,
         "OS entropy handle-scope draw bound reached",
     );
 }
 
 fn emit_receipt_form_refusal_event(
-    duration_micros: u64,
     member_id: &'static str,
     request_form: EntropyRequestFormDescriptor,
 ) {
@@ -294,7 +286,6 @@ fn emit_receipt_form_refusal_event(
     };
     tracing::warn!(
         outcome = "err",
-        duration_micros = duration_micros,
         member_id = member_id,
         disposition = EntropyDisposition::ValueRefusal.name(),
         cause_kind = EntropyCauseKind::RefusalDetail.name(),
@@ -306,7 +297,6 @@ fn emit_receipt_form_refusal_event(
 }
 
 fn emit_member_error_warn_event(
-    duration_micros: u64,
     member_id: &'static str,
     error: &EntropyError,
     request_form: EntropyRequestFormDescriptor,
@@ -315,7 +305,6 @@ fn emit_member_error_warn_event(
         .map_or("member_source", OsEntropyError::kind_name);
     tracing::warn!(
         outcome = "err",
-        duration_micros = duration_micros,
         member_id = member_id,
         disposition = error.disposition().name(),
         cause_kind = error.cause_kind().name(),
@@ -326,14 +315,12 @@ fn emit_member_error_warn_event(
 }
 
 fn emit_draw_ok_event(
-    duration_micros: u64,
     member_id: &'static str,
     request_form: EntropyRequestFormDescriptor,
     output_form: EntropyDrawFormDescriptor,
 ) {
     tracing::info!(
         outcome = "ok",
-        duration_micros = duration_micros,
         member_id = member_id,
         request_form = %request_form,
         output_form = %output_form,
@@ -362,7 +349,6 @@ impl OsEntropyAdapter {
         params: EntropyPortParams,
         payload: EntropyPortPayload,
     ) -> EntropyPortReturn {
-        let started_at = Instant::now();
         let EntropyPortPayload {
             idempotency_key,
             envelope: EntropyInvocationEnvelope::Fresh(input),
@@ -380,19 +366,17 @@ impl OsEntropyAdapter {
             },
             EntropyAcceptancePayload { input_forms },
         ) else {
-            let duration_micros = elapsed_duration_micros(started_at);
             let allowed_bounds = self.declaration.allowed_draw_bounds();
             if !allowed_bounds.admits_draw_byte_length(params.plan_params.draw_byte_length)
                 || !allowed_bounds.admits_draw_byte_length(input_forms.request.draw_byte_length())
             {
                 emit_handle_scope_bound_reached_event(
-                    duration_micros,
                     allowed_bounds,
                     params.plan_params.draw_byte_length,
                     input_forms.request,
                 );
             }
-            emit_receipt_form_refusal_event(duration_micros, member_id, input_forms.request);
+            emit_receipt_form_refusal_event(member_id, input_forms.request);
             drop(span_guard);
             return Err(EntropyError::from_refusal_detail(EntropyRefusalParams {
                 disposition: EntropyDisposition::ValueRefusal,
@@ -403,21 +387,14 @@ impl OsEntropyAdapter {
         };
 
         let result = self.execute_accepted_request(input_forms, &input.request);
-        let duration_micros = elapsed_duration_micros(started_at);
         match &result {
             Ok(_) => emit_draw_ok_event(
-                duration_micros,
                 member_id,
                 input_forms.request,
                 computed_output_forms.random_bytes,
             ),
             Err(error) => {
-                emit_member_error_warn_event(
-                    duration_micros,
-                    member_id,
-                    error,
-                    input_forms.request,
-                );
+                emit_member_error_warn_event(member_id, error, input_forms.request);
             }
         }
         drop(span_guard);

@@ -48,7 +48,7 @@ pub(super) enum OsCsprngSource {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-ADAPTER-TRY-NEW-VALID, BRANCH-ADAPTER-TRY-NEW-SCOPE-EXCEEDS-DECLARATION, BRANCH-ADAPTER-INSPECT-IDENTIFIER, BRANCH-ADAPTER-INSPECT-DECLARATIONS, BRANCH-ADAPTER-INSPECT-BOUNDS-AND-SCOPE, BRANCH-ADAPTER-ADMITS-DRAW-WIDTH, BRANCH-ADAPTER-REJECTS-DRAW-WIDTH, BRANCH-ADAPTER-NARROW-VALID, BRANCH-ADAPTER-NARROW-WIDENING-REFUSED, BRANCH-ADAPTER-DEBUG-SECRET-FREE
+/// // Covers: CR-05@v2, BRANCH-ADAPTER-TRY-NEW-VALID, BRANCH-ADAPTER-TRY-NEW-SCOPE-EXCEEDS-DECLARATION, BRANCH-ADAPTER-INSPECT-IDENTIFIER, BRANCH-ADAPTER-INSPECT-DECLARATIONS, BRANCH-ADAPTER-INSPECT-BOUNDS-AND-SCOPE, BRANCH-ADAPTER-ADMITS-DRAW-WIDTH, BRANCH-ADAPTER-REJECTS-DRAW-WIDTH, BRANCH-ADAPTER-NARROW-VALID, BRANCH-ADAPTER-NARROW-WIDENING-REFUSED, BRANCH-ADAPTER-DEBUG-SECRET-FREE
 /// // Contract: OsEntropyAdapter::try_new narrows a FullMemberDomain declaration to settings bounds while refusing settings wider than declaration, exposes monotonic inspection and handle-scope narrowing, and renders secret-free Debug diagnostics.
 /// // Arrange: FullMemberDomain (1..=4096) and explicit 32..=64 declarations, 32..=64 and wider 16..=64 settings, narrower 40..=48 bounds, and widening 16..=48 bounds.
 /// // Act: construct OsEntropyAdapter for 32..=64, attempt construction with 16..=64 settings over 32..=64 declaration, inspect accessors and Debug output, narrow to 40..=48, and attempt widening to 16..=48.
@@ -148,7 +148,7 @@ pub(super) enum OsCsprngSource {
 /// ```
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-INVOKE-DRAW-SUCCESS, BRANCH-INVOKE-RECEIPT-FORM-REFUSAL
+/// // Covers: CR-05@v2, BRANCH-INVOKE-DRAW-SUCCESS@v2, BRANCH-INVOKE-RECEIPT-FORM-REFUSAL@v2
 /// // Contract: OsEntropyAdapter dispatches dynamically as Arc<dyn IEntropyPort> through call_entropy, drawing memory-only SecretRandomBytes outputs for in-scope receipts and refusing out-of-scope receipts with ValueRefusal ReceiptFormRefusal(Request).
 /// // Arrange: a 32..=64 OsEntropyAdapter registered in EntropyCallDeps under EntropyIdentifier::Os, a StageExecution StageIdempotencyKey, an accepted 32-byte request payload, and an out-of-scope 16-byte request payload.
 /// // Act: poll call_entropy for the in-scope 32-byte draw and for the out-of-scope 16-byte draw.

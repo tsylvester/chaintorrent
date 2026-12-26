@@ -52,7 +52,7 @@ pub(super) fn poll_future_to_completion<T>(
     panic!("sendable test future did not resolve within 32 polls")
 }
 
-/// Covers: CR-05, BRANCH-ADAPTER-TRY-NEW-SCOPE-EXCEEDS-DECLARATION
+/// Covers: CR-05@v2, BRANCH-ADAPTER-TRY-NEW-SCOPE-EXCEEDS-DECLARATION
 /// Contract: when params.settings requests draw-width authority wider than params.declaration's active EntropyHandleScope, OsEntropyAdapter::try_new refuses construction with Err(OsEntropyError::DeclarationScope) carrying HandleScopeExceedsBounds intact.
 /// Arrange: default 32..=64 OsEntropyDeclaration paired in table rows with lower-widened 16..=64 settings, upper-widened 32..=128 settings, and disjoint 128..=256 settings.
 /// Act: invoke OsEntropyAdapter::try_new on each widening OsEntropyAdapterConstructorParams case.
@@ -129,7 +129,7 @@ fn try_new_refuses_settings_wider_than_declaration_handle_scope() {
     }
 } // try_new_refuses_settings_wider_than_declaration_handle_scope
 
-/// Covers: CR-05, BRANCH-ADAPTER-TRY-NEW-VALID, BRANCH-ADAPTER-INSPECT-IDENTIFIER, BRANCH-ADAPTER-INSPECT-DECLARATIONS, BRANCH-ADAPTER-INSPECT-BOUNDS-AND-SCOPE
+/// Covers: CR-05@v2, BRANCH-ADAPTER-TRY-NEW-VALID, BRANCH-ADAPTER-INSPECT-IDENTIFIER, BRANCH-ADAPTER-INSPECT-DECLARATIONS, BRANCH-ADAPTER-INSPECT-BOUNDS-AND-SCOPE
 /// Contract: when params.declaration encloses params.settings, OsEntropyAdapter::try_new binds the narrowed effective declaration and OperatingSystemKernel draw source and exposes EntropyIdentifier::Os, full 1..=4096 member metadata, and settings-scoped declaration, bounds, and handle_scope.
 /// Arrange: FullMemberDomain (1..=4096) OsEntropyDeclaration paired with default 32..=64 OsEntropySettings, default built OsEntropyAdapter, and settings-overridden 24..=96 built OsEntropyAdapterConstructorParams.
 /// Act: construct OsEntropyAdapter via OsEntropyAdapter::try_new over FullMemberDomain + 32..=64 settings, build default and 24..=96 instances via test-support builders, and read every inspection accessor.
@@ -214,7 +214,7 @@ fn try_new_narrows_declaration_to_settings_and_exposes_inspection_accessors() {
     ));
 } // try_new_narrows_declaration_to_settings_and_exposes_inspection_accessors
 
-/// Covers: CR-05, BRANCH-ADAPTER-ADMITS-DRAW-WIDTH, BRANCH-ADAPTER-REJECTS-DRAW-WIDTH
+/// Covers: CR-05@v2, BRANCH-ADAPTER-ADMITS-DRAW-WIDTH, BRANCH-ADAPTER-REJECTS-DRAW-WIDTH
 /// Contract: OsEntropyAdapter::admits_draw_byte_length returns true across its active holder-scoped draw bounds and false below, above, or at zero/ceiling widths outside that holder scope.
 /// Arrange: default 32..=64 OsEntropyAdapter and boundary table covering 32, 48, 64 (admitted) and 0, 1, 31, 65, 4096, 4097 (rejected).
 /// Act: evaluate OsEntropyAdapter::admits_draw_byte_length on each candidate draw_byte_length.
@@ -252,7 +252,7 @@ fn admits_draw_byte_length_enforces_holder_handle_scope_endpoints() {
     }
 } // admits_draw_byte_length_enforces_holder_handle_scope_endpoints
 
-/// Covers: CR-05, BRANCH-ADAPTER-NARROW-WIDENING-REFUSED, BRANCH-ADAPTER-NARROW-VALID
+/// Covers: CR-05@v2, BRANCH-ADAPTER-NARROW-WIDENING-REFUSED, BRANCH-ADAPTER-NARROW-VALID
 /// Contract: OsEntropyAdapter::try_narrow_handle_scope narrows holder draw-width authority monotonically while preserving member_draw_bounds and the active OsCsprngSource, and refuses any widening interval with OsEntropyError::DeclarationScope.
 /// Arrange: 32..=64 SeededStream adapter advanced once at 32 bytes, valid narrower sub-interval 40..=48, and widening interval 16..=48.
 /// Act: narrow the seeded adapter to 40..=48, draw 40 bytes from both original and narrowed handles to verify preserved stream state, and attempt widening the narrowed handle to 16..=48.
@@ -307,7 +307,7 @@ fn try_narrow_handle_scope_refuses_widening_and_narrows_monotonically_preserving
     );
 } // try_narrow_handle_scope_refuses_widening_and_narrows_monotonically_preserving_draw_source
 
-/// Covers: CR-05, BRANCH-ADAPTER-DEBUG-SECRET-FREE
+/// Covers: CR-05@v2, BRANCH-ADAPTER-DEBUG-SECRET-FREE
 /// Contract: std::fmt::Debug on OsEntropyAdapter formats struct "OsEntropyAdapter" with non-secret identifier, member_draw_bounds, allowed_draw_bounds, and handle_scope fields while omitting internal OsCsprngSource state and secret material.
 /// Arrange: a 32..=64 SeededStream OsEntropyAdapter seeded with a recognizable 64-bit seed literal.
 /// Act: format the adapter with std::fmt::Debug.
@@ -336,7 +336,7 @@ fn debug_formats_non_secret_adapter_bounds_and_omits_draw_source() {
     assert!(!rendered.contains("9876543210123456789"));
 } // debug_formats_non_secret_adapter_bounds_and_omits_draw_source
 
-/// Covers: CR-05, BRANCH-RESOLVE-ADAPTER-FORMS-REFUSED, BRANCH-RESOLVE-ADAPTER-FORMS-ADMITTED
+/// Covers: CR-05@v2, BRANCH-RESOLVE-ADAPTER-FORMS-REFUSED, BRANCH-RESOLVE-ADAPTER-FORMS-ADMITTED
 /// Contract: resolve_adapter_draw_forms projects pre-validated slot and memory-only secret-wrapper descriptors for admitted holder widths and packages zero, above-ceiling, and out-of-scope refusals into ValueRefusal EntropyError carrying OsEntropyError::DeclarationScope.
 /// Arrange: default 32..=64 OsEntropyDeclaration, admitted width 32, and refused widths 0, 4097, and 16.
 /// Act: evaluate resolve_adapter_draw_forms on admitted width 32 and on each refused width.
@@ -425,7 +425,7 @@ fn resolve_adapter_draw_forms_projects_admitted_forms_and_packages_scope_refusal
     }
 } // resolve_adapter_draw_forms_projects_admitted_forms_and_packages_scope_refusals
 
-/// Covers: CR-05, BRANCH-CSPRNG-FILL-KERNEL-FAILURE, BRANCH-CSPRNG-FILL-SUCCESS
+/// Covers: CR-05@v2, BRANCH-CSPRNG-FILL-KERNEL-FAILURE, BRANCH-CSPRNG-FILL-SUCCESS
 /// Contract: fill_os_csprng_bytes packages kernel or injected getrandom failures as PreEffectFailure EntropyError carrying OsEntropyError::KernelCsprng with exact requested_byte_length, and fills exact requested_byte_length buffers across SeededStream multi-block KMAC256 and OperatingSystemKernel sources.
 /// Arrange: InjectedFailure source with custom error code 17, two independent SeededStream sources seeded with 0x5150_ABCD_0001_0002, and OperatingSystemKernel source.
 /// Act: invoke fill_os_csprng_bytes for 48 bytes on InjectedFailure, two consecutive 100-byte draws on the first SeededStream, one 100-byte draw on the replay SeededStream, and one 32-byte draw on OperatingSystemKernel.
@@ -486,7 +486,7 @@ fn fill_os_csprng_bytes_packages_kernel_failures_and_fills_exact_byte_lengths() 
     assert_eq!(os_bytes.len(), 32);
 } // fill_os_csprng_bytes_packages_kernel_failures_and_fills_exact_byte_lengths
 
-/// Covers: CR-05, BRANCH-ENCODE-ADAPTER-OUTPUT-REFUSED, BRANCH-ENCODE-ADAPTER-OUTPUT-SUCCESS
+/// Covers: CR-05@v2, BRANCH-ENCODE-ADAPTER-OUTPUT-REFUSED, BRANCH-ENCODE-ADAPTER-OUTPUT-SUCCESS
 /// Contract: encode_drawn_entropy_output packages SecretWrapper::try_new and EntropyDrawProduct::encode validation failures into PreEffectFailure EntropyError carrying OsEntropyError::OutputProduct, and wraps admitted raw bytes into memory-only SecretRandomBytes EntropyOutput.
 /// Arrange: default 32-byte OsEntropyResolvedForms, mismatched 48-byte draw_form OsEntropyResolvedForms over 32-byte payload_secret_form, a short 16-byte raw payload, and a valid 32-byte raw payload.
 /// Act: invoke encode_drawn_entropy_output on the short 16-byte payload, on the mismatched draw_form configuration with 32 bytes, and on the aligned 32-byte configuration.

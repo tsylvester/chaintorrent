@@ -43,6 +43,7 @@ dependencies = [
  "proptest",
  "rand_core 0.10.1",
  "serde_json",
+ "telemetry-capture",
  "tracing",
  "zeroize",
 ]
