@@ -27,7 +27,7 @@
 //!     - `UnexpectedMemberIdentifier { expected_member: ChainFormsIdentifier, actual_member: ChainFormsIdentifier }`
 //!     - `NonObjectDocument { actual_kind: SettingsJsonValueKind }`
 //!     - `UnexpectedConfigurationKeys { member_identifier: ChainFormsIdentifier, unexpected_keys: Vec<String>, total_unexpected_keys: usize }`
-//! - Behind `#[cfg(any(test, feature = "test-support"))]`, `Option`-override builders (`*Overrides`, `build_*`) for `AdmitPqChainFormsSettingsDeps`, `AdmitPqChainFormsSettingsParams`, `AdmitPqChainFormsSettingsSuccessReturn`, and `PqChainFormsSettings`, function mock `mock_admit_pq_chain_forms_settings`, shrinking `proptest` malformed-settings generator `arb_malformed_pq_chain_forms_settings_document` (covering all non-object JSON kinds and non-empty objects including documents exceeding `MAX_REPORTED_UNEXPECTED_KEYS` keys), persisted unit-test regression fixtures, and coverage-guided fuzz target `fuzz/fuzz_targets/settings.rs` (`fuzz/Cargo.toml`).
+//! - Behind `#[cfg(any(test, feature = "test-support"))]`, `Option`-override builders (`*Overrides`, `build_*`) for `AdmitPqChainFormsSettingsDeps`, `AdmitPqChainFormsSettingsParams`, `AdmitPqChainFormsSettingsSuccessReturn`, `PqChainFormsSettings`, and `PqChainFormsSettingsRegressionCase` (`PqChainFormsSettingsRegressionCaseOverrides`, `build_pq_chain_forms_settings_regression_case`), function mock `mock_admit_pq_chain_forms_settings`, shrinking `proptest` malformed-settings strategy alias `MalformedPqChainFormsSettingsDocumentStrategy` and generator `arb_malformed_pq_chain_forms_settings_document` (covering all non-object JSON kinds and non-empty objects including documents exceeding `MAX_REPORTED_UNEXPECTED_KEYS` keys), persisted unit-test regression fixtures `persisted_pq_chain_forms_settings_regression_cases`, and coverage-guided fuzz target `fuzz/fuzz_targets/settings.rs` (`fuzz/Cargo.toml`).
 //!
 //! Branches (`admit_pq_chain_forms_settings`):
 //! - `BRANCH-SETTINGS-REFUSE-WRONG-MEMBER-IDENTIFIER`:
@@ -71,3 +71,244 @@
 //!   Decision: exhaustive `match` formats secret-free diagnostic details using `ChainFormsIdentifier::name`, `SettingsJsonValueKind::name`, and bounded sorted unexpected key names, and returns `None` from `Error::source`.
 //!   Dependency: `ChainFormsIdentifier::name` from [`chain_forms_port::declaration`], `SettingsJsonValueKind::name`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a secret-free diagnostic message (`std::fmt::Result`) or returns `None`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+pub use interface::{
+    AdmitPqChainFormsSettingsDeps, AdmitPqChainFormsSettingsFn, AdmitPqChainFormsSettingsParams,
+    AdmitPqChainFormsSettingsReturn, AdmitPqChainFormsSettingsSuccessReturn,
+    MAX_REPORTED_UNEXPECTED_KEYS, PqChainFormsSettings, PqChainFormsSettingsConfigurationRefusal,
+    SettingsJsonValueKind,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use interface::{
+    MalformedPqChainFormsSettingsDocumentStrategy, PqChainFormsSettingsRegressionCase,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    AdmitPqChainFormsSettingsDepsOverrides, AdmitPqChainFormsSettingsParamsOverrides,
+    AdmitPqChainFormsSettingsSuccessReturnOverrides, PqChainFormsSettingsOverrides,
+    PqChainFormsSettingsRegressionCaseOverrides, arb_malformed_pq_chain_forms_settings_document,
+    build_admit_pq_chain_forms_settings_deps, build_admit_pq_chain_forms_settings_params,
+    build_admit_pq_chain_forms_settings_success_return, build_pq_chain_forms_settings,
+    build_pq_chain_forms_settings_regression_case, mock_admit_pq_chain_forms_settings,
+    persisted_pq_chain_forms_settings_regression_cases,
+};
+
+use std::collections::BTreeSet;
+use std::error::Error;
+use std::fmt;
+
+use chain_forms_port::declaration::ChainFormsIdentifier;
+
+impl SettingsJsonValueKind {
+    /// Complete ordered array of all `6` closed [`SettingsJsonValueKind`] variants in strictly ascending `Ord` order.
+    pub const ALL: [Self; 6] = [
+        Self::Null,
+        Self::Boolean,
+        Self::Number,
+        Self::Text,
+        Self::Array,
+        Self::Object,
+    ];
+
+    /// Exhaustive total canonical lowercase spelling for this top-level JSON value kind (`CR-09`, `LC-13`, `LC04`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Null => "null",
+            Self::Boolean => "boolean",
+            Self::Number => "number",
+            Self::Text => "text",
+            Self::Array => "array",
+            Self::Object => "object",
+        }
+    }
+}
+
+impl PqChainFormsSettings {
+    /// Projects the privately bound [`ChainFormsIdentifier::Pq`] member identifier (`CR-09`, `LC-13`, `LC04`).
+    #[must_use]
+    pub const fn member_identifier(self) -> ChainFormsIdentifier {
+        self.member_identifier
+    }
+}
+
+impl fmt::Display for PqChainFormsSettingsConfigurationRefusal {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnexpectedMemberIdentifier {
+                expected_member,
+                actual_member,
+            } => write!(
+                formatter,
+                "unexpected chain-forms member identifier: expected {}, got {}",
+                expected_member.name(),
+                actual_member.name(),
+            ),
+            Self::NonObjectDocument { actual_kind } => write!(
+                formatter,
+                "pq chain-forms settings document must be an empty JSON object {{}}, got {}",
+                actual_kind.name(),
+            ),
+            Self::UnexpectedConfigurationKeys {
+                member_identifier,
+                unexpected_keys,
+                total_unexpected_keys,
+            } => {
+                write!(
+                    formatter,
+                    "{} chain-forms settings document refuses {total_unexpected_keys} unexpected configuration key(s) [",
+                    member_identifier.name(),
+                )?;
+                for (index, key) in unexpected_keys.iter().enumerate() {
+                    if index > 0 {
+                        formatter.write_str(", ")?;
+                    }
+                    formatter.write_str(key)?;
+                }
+                if *total_unexpected_keys > unexpected_keys.len() {
+                    formatter.write_str("] (bounded)")
+                } else {
+                    formatter.write_str("]")
+                }
+            }
+        }
+    }
+}
+
+impl Error for PqChainFormsSettingsConfigurationRefusal {}
+
+fn collect_bounded_unexpected_keys(map: serde_json::Map<String, serde_json::Value>) -> Vec<String> {
+    let mut bounded: BTreeSet<String> = BTreeSet::new();
+    for (key, value) in map {
+        drop(value);
+        if bounded.len() < MAX_REPORTED_UNEXPECTED_KEYS {
+            bounded.insert(key);
+        } else if let Some(largest_key) = bounded.last()
+            && key.as_str() < largest_key.as_str()
+        {
+            let _ = bounded.pop_last();
+            bounded.insert(key);
+        }
+    }
+    bounded.into_iter().collect()
+}
+
+fn refuse_non_object(actual_kind: SettingsJsonValueKind) -> AdmitPqChainFormsSettingsReturn {
+    Err(PqChainFormsSettingsConfigurationRefusal::NonObjectDocument { actual_kind })
+}
+
+/// Validates and admits an untrusted pre-fold `serde_json::Value` configuration document for Stage-2 `Chain_PQ` chain forms (`ChainFormsIdentifier::Pq`), accepting solely `{}` and failing closed on non-`Pq` routing, non-object documents, or any unexpected configuration keys (`CR-09`, `LC-13`, `LC04`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-09, LC-13, LC04, BRANCH-SETTINGS-REFUSE-WRONG-MEMBER-IDENTIFIER, BRANCH-SETTINGS-REFUSE-NON-OBJECT-DOCUMENT, BRANCH-SETTINGS-REFUSE-EXTRA-KEYS, BRANCH-SETTINGS-ADMIT-EMPTY-OBJECT
+/// // Contract: admit_pq_chain_forms_settings accepts {} for Pq, refuses Evm with UnexpectedMemberIdentifier, refuses non-object JSON values with NonObjectDocument, and refuses non-empty objects with bounded ascending UnexpectedConfigurationKeys.
+/// // Arrange: fieldless deps, Pq and Evm params, {}, null, and {"zeta": 1, "alpha": 2}.
+/// // Act: invoke admit_pq_chain_forms_settings over each case.
+/// // Assert: {} succeeds with Pq, Evm returns UnexpectedMemberIdentifier, null returns NonObjectDocument(Null), and {"zeta": 1, "alpha": 2} returns UnexpectedConfigurationKeys with ["alpha", "zeta"] and total 2.
+/// use chain_forms_port::declaration::ChainFormsIdentifier;
+/// use concrete_chain_forms_pq::settings::{
+///     AdmitPqChainFormsSettingsDeps, AdmitPqChainFormsSettingsParams,
+///     PqChainFormsSettingsConfigurationRefusal, SettingsJsonValueKind,
+///     admit_pq_chain_forms_settings,
+/// };
+///
+/// // Arrange
+/// let deps = AdmitPqChainFormsSettingsDeps {};
+/// let pq_params = AdmitPqChainFormsSettingsParams {
+///     member_identifier: ChainFormsIdentifier::Pq,
+/// };
+/// let evm_params = AdmitPqChainFormsSettingsParams {
+///     member_identifier: ChainFormsIdentifier::Evm,
+/// };
+///
+/// // Act
+/// let admitted = admit_pq_chain_forms_settings(&deps, pq_params, serde_json::json!({}))?;
+/// let wrong_member = admit_pq_chain_forms_settings(&deps, evm_params, serde_json::json!({}));
+/// let non_object = admit_pq_chain_forms_settings(&deps, pq_params, serde_json::Value::Null);
+/// let extra_keys = admit_pq_chain_forms_settings(
+///     &deps,
+///     pq_params,
+///     serde_json::json!({ "zeta": 1, "alpha": 2 }),
+/// );
+///
+/// // Assert
+/// assert_eq!(admitted.settings.member_identifier(), ChainFormsIdentifier::Pq);
+/// assert_eq!(
+///     wrong_member,
+///     Err(PqChainFormsSettingsConfigurationRefusal::UnexpectedMemberIdentifier {
+///         expected_member: ChainFormsIdentifier::Pq,
+///         actual_member: ChainFormsIdentifier::Evm,
+///     }),
+/// );
+/// assert_eq!(
+///     non_object,
+///     Err(PqChainFormsSettingsConfigurationRefusal::NonObjectDocument {
+///         actual_kind: SettingsJsonValueKind::Null,
+///     }),
+/// );
+/// assert_eq!(
+///     extra_keys,
+///     Err(PqChainFormsSettingsConfigurationRefusal::UnexpectedConfigurationKeys {
+///         member_identifier: ChainFormsIdentifier::Pq,
+///         unexpected_keys: vec!["alpha".to_owned(), "zeta".to_owned()],
+///         total_unexpected_keys: 2,
+///     }),
+/// );
+/// # Ok::<(), PqChainFormsSettingsConfigurationRefusal>(())
+/// ```
+pub fn admit_pq_chain_forms_settings(
+    deps: &AdmitPqChainFormsSettingsDeps,
+    params: AdmitPqChainFormsSettingsParams,
+    payload: serde_json::Value,
+) -> AdmitPqChainFormsSettingsReturn {
+    let AdmitPqChainFormsSettingsDeps {} = *deps;
+
+    match params.member_identifier {
+        ChainFormsIdentifier::Pq => {}
+        ChainFormsIdentifier::Evm => {
+            return Err(
+                PqChainFormsSettingsConfigurationRefusal::UnexpectedMemberIdentifier {
+                    expected_member: ChainFormsIdentifier::Pq,
+                    actual_member: ChainFormsIdentifier::Evm,
+                },
+            );
+        }
+    }
+
+    match payload {
+        serde_json::Value::Null => refuse_non_object(SettingsJsonValueKind::Null),
+        serde_json::Value::Bool(_) => refuse_non_object(SettingsJsonValueKind::Boolean),
+        serde_json::Value::Number(_) => refuse_non_object(SettingsJsonValueKind::Number),
+        serde_json::Value::String(_) => refuse_non_object(SettingsJsonValueKind::Text),
+        serde_json::Value::Array(_) => refuse_non_object(SettingsJsonValueKind::Array),
+        serde_json::Value::Object(map) => {
+            if map.is_empty() {
+                Ok(AdmitPqChainFormsSettingsSuccessReturn {
+                    settings: PqChainFormsSettings {
+                        member_identifier: ChainFormsIdentifier::Pq,
+                    },
+                })
+            } else {
+                let total_unexpected_keys = map.len();
+                let unexpected_keys = collect_bounded_unexpected_keys(map);
+                Err(
+                    PqChainFormsSettingsConfigurationRefusal::UnexpectedConfigurationKeys {
+                        member_identifier: ChainFormsIdentifier::Pq,
+                        unexpected_keys,
+                        total_unexpected_keys,
+                    },
+                )
+            }
+        }
+    }
+}
+
+const _: AdmitPqChainFormsSettingsFn = admit_pq_chain_forms_settings;
