@@ -1,0 +1,1 @@
+//! Uniquely owned thread-safe `MlweCat5EnvelopeError` preserving inner `EntropyError`, `HashingError`, and `KdfError` failures and returning unconsumed single-use `WrapCoinsProduct` inputs by move over [`crate::declaration`], [`entropy_port::error`], [`hashing_port::error`], [`kdf_port::error`], [`envelope_port::declaration`], and [`envelope_port::error`].

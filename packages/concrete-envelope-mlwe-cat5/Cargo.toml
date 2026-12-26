@@ -46,3 +46,9 @@ kdf-port = { path = "../kdf-port", features = ["test-support"] }
 lattice-capability = { path = "../lattice-capability", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
+
+[[bench]]
+name = "concrete"
+path = "src/concrete/bench.rs"
+harness = false
+required-features = ["test-support"]

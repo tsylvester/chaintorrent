@@ -1,0 +1,1 @@
+//! Zero-setting configuration admission for Category 5 `Module-LWE` recipient bearer-credential envelopes (`EnvelopeIdentifier::MlweCat5`), refusing extra configuration keys over [`envelope_port::declaration`].
