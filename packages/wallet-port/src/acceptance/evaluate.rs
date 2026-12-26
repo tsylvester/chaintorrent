@@ -1,8 +1,4 @@
-//! Pure deterministic pre-fold and pre-decode form acceptance function [`accept_wallet_forms`] instrumented directly via `tracing`.
-
-use protocol_products::intent_and_voucher_forms::SignedIntentFormDescriptor;
-
-use crate::declaration::WalletInputSlot;
+//! Pure deterministic pre-fold and pre-decode form acceptance function [`accept_wallet_forms`].
 
 use super::checks::evaluate_wallet_forms;
 use super::interface::{
@@ -15,7 +11,7 @@ use super::interface::{
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, IW-07, BS32, BRANCH-ACCEPT-INSPECT-ACTIVE-SESSION, BRANCH-ACCEPT-SIGN-EXPLICIT-NONCE-INTENT, BRANCH-EXECUTION-SCOPE-REFUSED, BRANCH-SESSION-AUTH-SECRET-ISOLATION-OR-POLICY-REFUSED
+/// // Covers: IC-05@v3, IW-07@v3, BS32@v3, BRANCH-ACCEPT-INSPECT-ACTIVE-SESSION@v3, BRANCH-ACCEPT-SIGN-EXPLICIT-NONCE-INTENT@v3, BRANCH-EXECUTION-SCOPE-REFUSED@v3, BRANCH-SESSION-AUTH-SECRET-ISOLATION-OR-POLICY-REFUSED@v3
 /// // Contract: accept_wallet_forms admits valid Base EIP-712 SignExplicitNonceIntent and InspectActiveSession configurations into deterministic WalletOutputForms, while refusing SagaCompensation scopes and custody-protected HolderSeed secrets fail-closed.
 /// // Arrange: canonical Eip1193BaseOnly WalletMemberDeclaration, matching Base SignExplicitNonceIntent and InspectActiveSession stage plans, and matching WalletInputForms.
 /// // Act: call accept_wallet_forms on valid SignExplicitNonceIntent, valid InspectActiveSession, a SagaCompensation execution scope, and a HolderSeed session_auth_secret_form.
@@ -228,39 +224,5 @@ pub fn accept_wallet_forms(
     params: AcceptWalletFormsParams,
     payload: AcceptWalletFormsPayload,
 ) -> AcceptWalletFormsReturn {
-    let span = tracing::info_span!(
-        "wallet_port.accept_wallet_forms",
-        member_id = params.declaration.member_id().name(),
-        execution_scope = params.execution_scope.name(),
-        plan_operation = params.plan_params.operation().name(),
-        input_operation = payload.input_forms.operation.name(),
-        target_namespace = params.plan_params.target_chain_id().namespace().name(),
-        session_form = payload.input_forms.session_form.name(),
-    );
-    let _entered = span.enter();
-    match evaluate_wallet_forms(&params, payload) {
-        Ok(output_forms) => {
-            tracing::info!(
-                outcome = "accepted",
-                operation = output_forms.operation.name(),
-                verified_session_form = output_forms.verified_session_form.name(),
-                emitted_signed_intent_form = output_forms
-                    .emitted_signed_intent_form
-                    .map_or("none", SignedIntentFormDescriptor::name),
-                "wallet_forms_accepted"
-            );
-            Ok(output_forms)
-        }
-        Err(refusal) => {
-            tracing::warn!(
-                outcome = "refused",
-                refusal_kind = refusal.refusal_kind().name(),
-                refused_input_slot = refusal
-                    .refused_input_slot()
-                    .map_or("none", WalletInputSlot::name),
-                "wallet_forms_refused"
-            );
-            Err(refusal)
-        }
-    }
+    evaluate_wallet_forms(&params, payload)
 }

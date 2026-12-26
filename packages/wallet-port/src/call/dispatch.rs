@@ -1,10 +1,7 @@
-//! Sole `wallet-port` family call entrypoint [`call_wallet`], secret-free `Debug` for [`WalletRegisteredMember`], and direct `tracing` span wrapper.
+//! Sole `wallet-port` family call entrypoint [`call_wallet`] and secret-free `Debug` for [`WalletRegisteredMember`].
 
 use std::fmt::{self, Debug, Formatter};
-use std::future::Future;
-use std::pin::Pin;
 use std::sync::Arc;
-use std::task::{Context, Poll};
 
 use crate::acceptance::{
     AcceptWalletFormsDeps, AcceptWalletFormsParams, AcceptWalletFormsPayload, accept_wallet_forms,
@@ -18,26 +15,10 @@ use super::dispatch_checks::{
     verify_post_port_output,
 };
 use super::interface::{
-    WalletCallDeps, WalletCallFuture, WalletCallParams, WalletCallPayload, WalletCallReturn,
-    WalletRegisteredMember,
+    WalletCallDeps, WalletCallFuture, WalletCallParams, WalletCallPayload, WalletRegisteredMember,
 };
-use super::telemetry::{CallTelemetryTimer, emit_error_event, encode_lower_hex};
 
 const OPAQUE_PORT_DEBUG_LABEL: &str = "<dyn IWalletPort>";
-
-struct InstrumentedCallFuture<'a> {
-    span: tracing::Span,
-    inner: WalletCallFuture<'a>,
-}
-
-impl Future for InstrumentedCallFuture<'_> {
-    type Output = WalletCallReturn;
-
-    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
-        let span = self.span.clone();
-        span.in_scope(|| self.inner.as_mut().poll(cx))
-    }
-}
 
 impl Debug for WalletRegisteredMember {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
@@ -48,12 +29,12 @@ impl Debug for WalletRegisteredMember {
     }
 }
 
-/// Sole signing-only external wallet family call entrypoint dispatching by [`crate::declaration::WalletIdentifier`] across [`WalletCallDeps`] with `IW-07` secret/single-use isolation, `BS32` namespace/scheme acceptance, direct `tracing` telemetry, and post-port output verification.
+/// Sole signing-only external wallet family call entrypoint dispatching by [`crate::declaration::WalletIdentifier`] across [`WalletCallDeps`] with `IW-07` secret/single-use isolation, `BS32` namespace/scheme acceptance, and post-port output verification.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07@v2, BS32@v2, BRANCH-UNSELECTED-MEMBER
+/// // Covers: IW-07@v4, BS32@v4, BRANCH-UNSELECTED-MEMBER@v3
 /// // Contract: call_wallet refuses an unconfigured WalletIdentifier under the local-custody empty WalletCallDeps profile and preserves any inbound PresenceConfirmationNonce SingleUseWrapper by move.
 /// // Arrange: empty WalletCallDeps, Eip1193 InspectActiveSession WalletCallParams, and a Fresh WalletCallPayload carrying a 16-byte PresenceConfirmationNonce ticket.
 /// // Act: call call_wallet, poll its Send future to Ready, and recover the ticket via into_unconsumed_presence_ticket.
@@ -209,20 +190,8 @@ pub fn call_wallet<'a>(
 ) -> WalletCallFuture<'a> {
     let exec_key = payload.execution_context.execution_idempotency_key();
     let WalletInvocationEnvelope::Fresh(input) = payload.envelope;
-    let correlation_id_hex = encode_lower_hex(exec_key.correlation_id());
-    let stage_identity_digest_hex = encode_lower_hex(exec_key.stage_identity_digest());
-    let span = tracing::info_span!(
-        "wallet_port.call_wallet",
-        correlation_id = correlation_id_hex.as_str(),
-        stage_identity_digest = stage_identity_digest_hex.as_str(),
-        execution_scope = exec_key.execution_scope_kind().name(),
-        issued_at_unix_millis = exec_key.issued_at_unix_millis(),
-        operation = input.operation.name(),
-        member_id = params.identifier.name(),
-    );
 
-    let inner: WalletCallFuture<'a> = Box::pin(async move {
-        let timer = CallTelemetryTimer::start();
+    Box::pin(async move {
         let Some(registered) = deps.members.get(&params.identifier) else {
             return Err(pre_dispatch_refusal(
                 WalletFailedCapability::MemberDispatch,
@@ -232,8 +201,6 @@ pub fn call_wallet<'a>(
                     identifier: params.identifier,
                 },
                 input.presence_ticket,
-                "member_dispatch",
-                timer.elapsed_micros(),
             ));
         };
         if registered.declaration.member_id() != params.identifier {
@@ -248,8 +215,6 @@ pub fn call_wallet<'a>(
                     }),
                 },
                 input.presence_ticket,
-                "member_declaration_key_mismatch",
-                timer.elapsed_micros(),
             ));
         }
 
@@ -263,8 +228,6 @@ pub fn call_wallet<'a>(
                 WalletRecoveryAction::CorrectRequestOrAccessScope,
                 detail,
                 input.presence_ticket,
-                "pre_dispatch_secret_isolation",
-                timer.elapsed_micros(),
             ));
         }
 
@@ -287,15 +250,13 @@ pub fn call_wallet<'a>(
                     recovery_action,
                     detail,
                     input.presence_ticket,
-                    "pre_dispatch_acceptance",
-                    timer.elapsed_micros(),
                 ));
             }
         };
 
         let expected_presence_ticket_form = input_forms.presence_ticket_form;
         let port = Arc::clone(&registered.port);
-        let output = match port
+        let output = port
             .invoke(
                 WalletPortParams {
                     plan_params: params.plan_params,
@@ -305,14 +266,7 @@ pub fn call_wallet<'a>(
                     envelope: WalletInvocationEnvelope::Fresh(input),
                 },
             )
-            .await
-        {
-            Ok(output) => output,
-            Err(wallet_error) => {
-                emit_error_event(&wallet_error, "port_invoke", timer.elapsed_micros());
-                return Err(wallet_error);
-            }
-        };
+            .await?;
 
         verify_post_port_output(
             params.identifier,
@@ -320,9 +274,6 @@ pub fn call_wallet<'a>(
             presence_ticket_policy,
             expected_presence_ticket_form,
             output,
-            timer.elapsed_micros(),
         )
-    });
-
-    Box::pin(InstrumentedCallFuture { span, inner })
+    })
 }

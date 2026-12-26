@@ -47,7 +47,7 @@ use super::test_harness::{
     build_wc_port_contract_deps, poll_ready,
 };
 
-/// Covers: IW-07, BS32, BRANCH-PORT-CONTRACT-INVALID-PARAMS-OR-DECLARATION
+/// Covers: IW-07@v3, BS32@v3, BRANCH-PORT-CONTRACT-INVALID-PARAMS-OR-DECLARATION
 /// Contract: run_wallet_port_contract refuses out-of-range proptest_cases, mismatched declaration member_id, and every active_session admission violation ahead of delegated contracts or port invocation.
 /// Arrange: valid default deps plus invalid params (0 and 257 cases), identifier mismatch, and invalid active_session variants (wrong member, unaccepted form, corrupt receipt, out-of-scope chain/account, unsupported scheme, no compatible action).
 /// Act: invoke run_wallet_port_contract on each invalid input and poll to Ready.
@@ -308,7 +308,7 @@ fn run_wallet_port_contract_refuses_invalid_params_declaration_and_active_sessio
     }
 } // run_wallet_port_contract_refuses_invalid_params_declaration_and_active_session
 
-/// Covers: IW-07, BS32, BRANCH-PORT-CONTRACT-PASS
+/// Covers: IW-07@v3, BS32@v3, BRANCH-PORT-CONTRACT-PASS
 /// Contract: run_wallet_port_contract succeeds across all eight WalletPortContractCheck invariants, delegated producer/consumer contracts, and persisted port_regression_cases for Eip1193 Base, WalletConnect Base, and WalletConnect Chain_PQ (BS32).
 /// Arrange: default Eip1193 deps/payload with persisted inspect and sign port_regression_cases, plus dual-chain WalletConnect deps configured for Base and Chain_PQ active sessions.
 /// Act: invoke run_wallet_port_contract across all three configurations and poll the Send futures to Ready.
@@ -384,7 +384,7 @@ fn run_wallet_port_contract_passes_across_eip1193_and_dual_chain_walletconnect()
     assert!(wc_pq_res.consumer_cases_verified >= 2);
 } // run_wallet_port_contract_passes_across_eip1193_and_dual_chain_walletconnect
 
-/// Covers: IW-07, BS32, BRANCH-PORT-CONTRACT-VIOLATION
+/// Covers: IW-07@v3, BS32@v3, BRANCH-PORT-CONTRACT-VIOLATION
 /// Contract: run_wallet_port_contract halts immediately with the specific WalletPortContractError variant when delegated contracts fail, a refusal port succeeds, a refusal has wrong disposition/detail, or an unconsumed presence ticket is dropped or altered.
 /// Arrange: default passing deps mutated per violation probe: ready port in RejectUserPrompt (delegated ProducerContractFailed), ready port wired as user_rejection_port (ExpectedRefusalSucceeded), MisbehavingWrapperPort returning wrong disposition/detail/dropped/altered tickets, and a regression case with empty presence_ticket_bytes (FixtureConstructionFailed).
 /// Act: invoke run_wallet_port_contract on each misconfigured deps/payload.

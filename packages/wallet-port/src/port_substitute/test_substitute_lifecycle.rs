@@ -35,7 +35,7 @@ use super::mock::{
 };
 use super::test_harness::{build_dual_chain_walletconnect_fixture, poll_ready};
 
-/// Covers: IW-07, BS32, BRANCH-SUBSTITUTE-TRY-NEW-SEED-OR-SESSION-REFUSED
+/// Covers: IW-07@v3, BS32@v3, BRANCH-SUBSTITUTE-TRY-NEW-SEED-OR-SESSION-REFUSED
 /// Contract: WalletPortSubstitute::try_new refuses zero signature_seed, member-mismatched session forms (including Eip1193 + WalletConnectChainPqSignIntent per BS32), unaccepted declaration session forms, malformed active_session receipts, and unsupported signer schemes fail-closed.
 /// Arrange: five invalid WalletPortSubstituteConfig cases covering each try_new refusal path.
 /// Act: invoke WalletPortSubstitute::try_new on each config.
@@ -161,7 +161,7 @@ fn substitute_try_new_refuses_zero_seed_and_declaration_inconsistent_sessions() 
     );
 } // substitute_try_new_refuses_zero_seed_and_declaration_inconsistent_sessions
 
-/// Covers: IW-07, BS32, BRANCH-SUBSTITUTE-TRY-NEW-VALID, BRANCH-SUBSTITUTE-MUTATE-AND-SNAPSHOT
+/// Covers: IW-07@v3, BS32@v3, BRANCH-SUBSTITUTE-TRY-NEW-VALID, BRANCH-SUBSTITUTE-MUTATE-AND-SNAPSHOT
 /// Contract: WalletPortSubstitute::try_new initializes zeroed state and permits out-of-scope active_session within the member namespace, set_active_session validates before mutating, set_response_mode updates mode, poisoned mutexes return StateLockPoisoned, and recorded_calls caps at MAX_WALLET_SUBSTITUTE_RECORDED_CALLS with history_truncated.
 /// Arrange: valid Eip1193 substitute, an out-of-scope Eip155 active_session, an invalid WalletConnect active_session, and a separate substitute whose internal mutex is poisoned.
 /// Act: inspect declaration() and initial snapshot(), update active_session and response_mode, attempt invalid set_active_session, poison a substitute mutex and call mutators/snapshot, and verify recorded_calls cap.

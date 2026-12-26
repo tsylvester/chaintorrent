@@ -30,7 +30,7 @@ use super::mock::{
     build_accept_wallet_forms_params, build_accept_wallet_forms_payload,
 };
 
-/// Covers: IC-05, IW-07, BRANCH-EXECUTION-SCOPE-REFUSED
+/// Covers: IC-05@v3, IW-07@v3, BRANCH-EXECUTION-SCOPE-REFUSED@v3
 /// Contract: accept_wallet_forms refuses SagaRun, SagaCompensation, and SagaFinalizer execution scopes because wallet-port is signing-only non-irreversible and admits only StageExecution and InnerFamilyCall.
 /// Arrange: valid Base Eip1193 declaration, plan params, and input forms paired with each refused IdempotencyScopeKind.
 /// Act: invoke accept_wallet_forms for SagaRun, SagaCompensation, and SagaFinalizer.
@@ -68,7 +68,7 @@ fn refuses_saga_run_compensation_and_finalizer_execution_scopes() {
     }
 } // refuses_saga_run_compensation_and_finalizer_execution_scopes
 
-/// Covers: IC-05, BS32, BRANCH-MEMBER-NAMESPACE-OR-SESSION-MEMBER-REFUSED
+/// Covers: IC-05@v3, BS32@v3, BRANCH-MEMBER-NAMESPACE-OR-SESSION-MEMBER-REFUSED@v3
 /// Contract: accept_wallet_forms refuses Eip1193 declarations targeting Chain_PQ and refuses plan session forms belonging to a different wallet member than the declaration.
 /// Arrange: (1) Eip1193 declaration with a Chain_PQ stage plan; (2) Eip1193 declaration with a WalletConnectBaseEip712 plan; (3) WalletConnect declaration with an Eip1193BaseEip712 plan.
 /// Act: invoke accept_wallet_forms on all three mismatched configurations.
@@ -163,7 +163,7 @@ fn refuses_unsupported_member_namespace_and_plan_session_member_mismatch() {
     );
 } // refuses_unsupported_member_namespace_and_plan_session_member_mismatch
 
-/// Covers: IC-05, IW-07, BRANCH-OPERATION-UNACCEPTED-OR-INPUT-MISMATCH
+/// Covers: IC-05@v3, IW-07@v3, BRANCH-OPERATION-UNACCEPTED-OR-INPUT-MISMATCH@v3
 /// Contract: accept_wallet_forms refuses operations absent from declaration.accepted_operations() and refuses input_forms.operation disagreeing with plan_params.operation().
 /// Arrange: (1) inspect-only declaration with SignExplicitNonceIntent plan; (2) SignExplicitNonceIntent plan with InspectActiveSession input_forms; (3) InspectActiveSession plan with SignExplicitNonceIntent input_forms.
 /// Act: invoke accept_wallet_forms on each of the three configurations.
@@ -237,7 +237,7 @@ fn refuses_unaccepted_operation_and_input_operation_mismatch() {
     );
 } // refuses_unaccepted_operation_and_input_operation_mismatch
 
-/// Covers: IC-05, IW-07, BS32, BRANCH-HOLDER-ACCESS-SCOPE-OR-CALL-BOUNDS-EXCEEDED
+/// Covers: IC-05@v3, IW-07@v3, BS32@v3, BRANCH-HOLDER-ACCESS-SCOPE-OR-CALL-BOUNDS-EXCEEDED@v3
 /// Contract: accept_wallet_forms enforces holder-scoped least-authority WalletAccessScope containment across chains, accounts, contracts, and actions, and refuses plan WalletCallBounds exceeding member deadline, RPC ceiling, or retry ceilings.
 /// Arrange: default Eip1193 declaration paired separately with stage plans exceeding chain, account, target contract, action, signing deadline, RPC response ceiling, and transient retries.
 /// Act: invoke accept_wallet_forms on each out-of-scope or out-of-bounds plan.

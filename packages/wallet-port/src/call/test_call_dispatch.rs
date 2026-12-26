@@ -102,7 +102,7 @@ fn base_sign_plan(
     .expect("valid base sign plan")
 }
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-PORT-INVOKE-ERROR-PROPAGATED
+/// Covers: IW-07@v4, BS32@v4, BRANCH-PORT-INVOKE-ERROR-PROPAGATED@v3
 /// Contract: call_wallet surfaces WalletError from IWalletPort::invoke completely unchanged, preserving opaque MemberSource downcasting, refusal details, and unconsumed SingleUseWrapper recovery.
 /// Arrange: Eip1193 member ports configured to return an opaque SampleWalletMemberError and a live UserPromptRejected refusal, both carrying an inbound PresenceConfirmationNonce ticket.
 /// Act: invoke call_wallet against both ports, inspect metadata, downcast MemberSource, and extract unconsumed_presence_ticket.
@@ -207,7 +207,7 @@ fn call_wallet_propagates_port_errors_and_opaque_member_source_intact() {
     );
 } // call_wallet_propagates_port_errors_and_opaque_member_source_intact
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-POST-PORT-OUTPUT-CONFORMANCE-REFUSED
+/// Covers: IW-07@v4, BS32@v4, BRANCH-POST-PORT-OUTPUT-CONFORMANCE-REFUSED@v3
 /// Contract: call_wallet refuses non-conformant port outputs fail-closed across operation mismatch, session form mismatch, corrupt session receipt, unexpected/missing/wrong-form/corrupt signed_intent, and commit-receipt mismatch with unconsumed_presence_ticket == None and InspectTransportOrReconcileKey.
 /// Arrange: ten faulty TestWalletPort configurations covering every post-port conformance failure mode across InspectActiveSession and SignExplicitNonceIntent.
 /// Act: invoke call_wallet against each faulty port.
@@ -423,7 +423,7 @@ fn call_wallet_refuses_every_non_conformant_port_output_fail_closed() {
     );
 } // call_wallet_refuses_every_non_conformant_port_output_fail_closed
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-CALL-SUCCESS
+/// Covers: IW-07@v4, BS32@v4, BRANCH-CALL-SUCCESS@v3
 /// Contract: call_wallet succeeds across Base Eip1193 InspectActiveSession and Chain_PQ WalletConnect SignExplicitNonceIntent (BS32 ML-DSA-87), verifying output forms, receipts, OutputEmission presence commit receipts, and leaving SignedIntentProduct unconsumed for downstream submission-port.
 /// Arrange: conformant Eip1193 Base member (InspectActiveSession) and conformant WalletConnect Chain_PQ member (SignExplicitNonceIntent with RotationGuardedMlDsa87 PQ anchor and MandatoryConfirmation presence ticket).
 /// Act: invoke call_wallet for both calls and borrow-decode the emitted SignedIntentProduct.

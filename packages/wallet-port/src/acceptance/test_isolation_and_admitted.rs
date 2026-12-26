@@ -31,7 +31,7 @@ use super::mock::{
     build_accept_wallet_forms_params, build_accept_wallet_forms_payload,
 };
 
-/// Covers: IC-05, IW-07, BRANCH-PRESENCE-TICKET-ISOLATION-OR-POLICY-REFUSED
+/// Covers: IC-05@v3, IW-07@v3, BRANCH-PRESENCE-TICKET-ISOLATION-OR-POLICY-REFUSED@v3
 /// Contract: accept_wallet_forms refuses secret-backed SingleUseFormDescriptor tickets with SecretSingleUseTicketForbidden, refuses missing mandatory or non-PresenceConfirmationNonce/scoped public tickets with PresenceTicketPolicyUnsatisfied, and refuses public tickets rejected by a zero-ticket member declaration with PresenceTicketPayloadNotAcceptedByMember.
 /// Arrange: (1) secret-backed Unscoped ticket; (2) MandatoryConfirmation plan with None; (3) PublicUnscoped SignedIntent ticket; (4) PublicUnscoped PresenceConfirmationNonce ticket against a declaration with empty accepted_presence_ticket_payload_kinds.
 /// Act: invoke accept_wallet_forms across all four presence-ticket failure cases.
@@ -152,7 +152,7 @@ fn refuses_secret_policy_violating_and_unaccepted_presence_tickets() {
     );
 } // refuses_secret_policy_violating_and_unaccepted_presence_tickets
 
-/// Covers: IC-05, IW-07, BRANCH-SESSION-AUTH-SECRET-ISOLATION-OR-POLICY-REFUSED
+/// Covers: IC-05@v3, IW-07@v3, BRANCH-SESSION-AUTH-SECRET-ISOLATION-OR-POLICY-REFUSED@v3
 /// Contract: accept_wallet_forms refuses every custody-protected secret and non-VerificationSecret runtime secret in session_auth_secret_form with ForbiddenSecretMaterialInWalletSlot, and refuses VerificationSecret when either member or plan sets NoTransportAuthSecret.
 /// Arrange: custody-protected secrets (RecipientEnvelopeSecret, IssuanceSecret, HolderSeed, PublisherDerivationSeed, IdentitySigningKey, PostQuantumAnchorKey, WrappingKey), MemoryOnly cryptographic secrets (PieceGroupKey, DecryptedCredential), and VerificationSecret under member-disallowed and plan-disallowed policies.
 /// Act: invoke accept_wallet_forms across each secret descriptor and policy combination.
@@ -320,7 +320,7 @@ fn refuses_forbidden_secret_material_and_disallowed_session_auth_secret() {
     );
 } // refuses_forbidden_secret_material_and_disallowed_session_auth_secret
 
-/// Covers: IC-05, IW-07, BS32, BRANCH-DECLARATION-RELATIONS-OR-INHERITANCE-INCOMPLETE
+/// Covers: IC-05@v3, IW-07@v3, BS32@v3, BRANCH-DECLARATION-RELATIONS-OR-INHERITANCE-INCOMPLETE@v3
 /// Contract: accept_wallet_forms refuses member declarations omitting any mandatory WalletCrossSlotRelation or canonical WalletOutputInheritanceRule for the active operation and chain/action profile.
 /// Arrange: declarations individually omitting each required WalletCrossSlotRelation on Base SignExplicitNonceIntent and Chain_PQ, plus declarations omitting a canonical WalletOutputInheritanceRule for SignExplicitNonceIntent and InspectActiveSession.
 /// Act: invoke accept_wallet_forms for each incomplete declaration.

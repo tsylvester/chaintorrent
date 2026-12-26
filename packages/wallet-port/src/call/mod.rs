@@ -9,8 +9,6 @@
 //! - `IW-07@v4`
 //! - `BS32@v4`
 //!
-//! Coupled: `crate::acceptance`
-//!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every enum's variants, zero production `Default`, and zero `Arc`/`Rc` shared ownership inside boundary payloads or errors):
 //! - Production member-registration, four-slot family-call parameter/payload, and direct `Send`-future signature types:
 //!   - `WalletPortHandle = std::sync::Arc<dyn IWalletPort>` over `IWalletPort` from [`crate::port`]:
@@ -180,7 +178,6 @@ mod interface_contract;
 mod mock;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_contract;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -203,10 +200,6 @@ mod test_contract_runners;
 mod test_fixtures;
 #[cfg(test)]
 mod test_harness;
-#[cfg(test)]
-mod test_telemetry;
-#[cfg(test)]
-mod test_telemetry_refusal_summary;
 
 #[cfg(any(test, feature = "test-support"))]
 pub use self::contract_consumer::run_wallet_consumer_contract;

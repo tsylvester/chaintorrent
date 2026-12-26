@@ -20,7 +20,7 @@ use super::interface_contract::{
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07@v2, BS32@v2, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-MEMBER@v2
+/// // Covers: IW-07@v4, BS32@v4, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-MEMBER@v2
 /// // Contract: run_wallet_consumer_contract refuses oversized proptest_cases and unregistered target members ahead of fixture generation or call_wallet execution.
 /// // Arrange: empty WalletCallDeps inside WalletConsumerContractDeps and oversized/unregistered WalletConsumerContractParams.
 /// // Act: invoke run_wallet_consumer_contract and poll both Send futures to Ready.

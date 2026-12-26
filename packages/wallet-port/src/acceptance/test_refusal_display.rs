@@ -32,7 +32,7 @@ use crate::declaration::{
 
 use super::interface::{WalletAcceptanceRefusalKind, WalletCompositionRefusal};
 
-/// Covers: IC-05, IW-07, BS32, BRANCH-REFUSAL-DISPLAY-AND-ERROR-SOURCE
+/// Covers: IC-05@v3, IW-07@v3, BS32@v3, BRANCH-REFUSAL-DISPLAY-AND-ERROR-SOURCE
 /// Contract: WalletCompositionRefusal::fmt writes non-empty secret-free canonical Display text carrying refusal_kind().name() and canonical snake-case tokens (with zero Rust Debug variant names), and std::error::Error::source returns None across all 28 variants (including both Some and None presence-ticket Display arms).
 /// Arrange: table of all 28 WalletCompositionRefusal variants (plus PresenceTicketPolicyUnsatisfied with Some) built directly from builders and forbidden Rust Debug variant-name markers.
 /// Act: format each variant via Display and query std::error::Error::source().

@@ -1,15 +1,9 @@
 //! Closed-set `ALL` arrays and `name()` spellings, secret-free `Display` and `std::error::Error` implementations, and secret-free `Debug` for [`WalletPortContractDeps`] and [`WalletPortSubstitute`].
 
 use std::error::Error;
-use std::fmt::{self, Debug, Display, Formatter, Write as _};
+use std::fmt::{self, Debug, Display, Formatter};
 
-use boundary_wrappers::single_use_wrapper::SingleUseWrapper;
-
-use crate::declaration::{WalletIdentifier, WalletOutput};
-use crate::error::{
-    LiveWalletRefusalDetail, LiveWalletRefusalErrorParams, RecoverableWalletDisposition,
-    WalletError, WalletFailedCapability, WalletRecoveryAction, WalletRefusalDetail,
-};
+use crate::error::{WalletError, WalletRefusalDetail};
 
 use super::interface::{
     WalletPortContractCheck, WalletPortSubstitute, WalletPortSubstituteError,
@@ -328,14 +322,6 @@ impl Debug for WalletPortSubstitute {
     }
 }
 
-pub(super) fn encode_lower_hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len().saturating_mul(2));
-    for &byte in bytes {
-        let _ = write!(out, "{byte:02x}");
-    }
-    out
-}
-
 pub(super) fn summarize_wallet_error_refusal(error: &WalletError) -> String {
     match error.refusal_detail() {
         None => {
@@ -386,107 +372,4 @@ pub(super) fn summarize_wallet_error_refusal(error: &WalletError) -> String {
             WalletRefusalDetail::ReplayedFailure { .. } => "replayed_failure".to_owned(),
         },
     }
-}
-
-pub(super) struct SubstituteTelemetryTimer {
-    #[cfg(not(target_arch = "wasm32"))]
-    started_at: std::time::Instant,
-}
-
-impl SubstituteTelemetryTimer {
-    pub(super) fn start() -> Self {
-        Self {
-            #[cfg(not(target_arch = "wasm32"))]
-            started_at: std::time::Instant::now(),
-        }
-    }
-
-    pub(super) fn elapsed_micros(&self) -> u64 {
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            u64::try_from(self.started_at.elapsed().as_micros()).unwrap_or(u64::MAX)
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            0_u64
-        }
-    }
-}
-
-pub(super) fn emit_substitute_setting_limit_event(
-    member_id: WalletIdentifier,
-    setting: &'static str,
-    limit: u64,
-) {
-    tracing::warn!(
-        member_id = member_id.name(),
-        setting = setting,
-        limit = limit,
-        "wallet_substitute_setting_limit_reached"
-    );
-}
-
-pub(super) fn emit_substitute_refusal_event(
-    error: &WalletError,
-    stage: &'static str,
-    duration_micros: u64,
-) {
-    let summary = summarize_wallet_error_refusal(error);
-    tracing::warn!(
-        outcome = "refused",
-        stage = stage,
-        duration_micros = duration_micros,
-        disposition = error.disposition().name(),
-        failed_capability = error.failed_capability().name(),
-        recovery_action = error.recovery_action().name(),
-        member_id = error.member_id().map_or("none", WalletIdentifier::name),
-        refusal_detail = summary.as_str(),
-        has_member_source = error.has_member_source(),
-        has_unconsumed_presence_ticket = error.unconsumed_presence_ticket().is_some(),
-        "wallet_substitute_error"
-    );
-}
-
-pub(super) struct LiveRefusalEmitParams {
-    pub(super) disposition: RecoverableWalletDisposition,
-    pub(super) failed_capability: WalletFailedCapability,
-    pub(super) member_id: WalletIdentifier,
-    pub(super) recovery_action: WalletRecoveryAction,
-    pub(super) detail: LiveWalletRefusalDetail,
-    pub(super) unconsumed_presence_ticket: Option<SingleUseWrapper>,
-    pub(super) stage: &'static str,
-    pub(super) duration_micros: u64,
-}
-
-pub(super) fn emit_live_refusal(params: LiveRefusalEmitParams) -> WalletError {
-    let wallet_err = WalletError::from_live_refusal(LiveWalletRefusalErrorParams {
-        disposition: params.disposition,
-        failed_capability: params.failed_capability,
-        member_id: Some(params.member_id),
-        recovery_action: params.recovery_action,
-        detail: params.detail,
-        unconsumed_presence_ticket: params.unconsumed_presence_ticket,
-    });
-    emit_substitute_refusal_event(&wallet_err, params.stage, params.duration_micros);
-    wallet_err
-}
-
-pub(super) fn emit_substitute_success_event(
-    output: &WalletOutput,
-    member_id: WalletIdentifier,
-    duration_micros: u64,
-) {
-    tracing::info!(
-        outcome = "succeeded",
-        duration_micros = duration_micros,
-        member_id = member_id.name(),
-        operation = output.operation.name(),
-        verified_session_form = output.verified_session.form_descriptor().name(),
-        emitted_signed_intent_form = output
-            .signed_intent
-            .as_ref()
-            .map_or("none", |intent| intent.form_descriptor().name()),
-        presence_committed = output.presence_commit_receipt.is_some(),
-        "wallet_substitute_succeeded"
-    );
 }

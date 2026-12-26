@@ -42,7 +42,7 @@ use super::test_fixtures::{
 };
 use super::test_harness::{TestPortBehavior, TestWalletPort, poll_ready};
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-MEMBER@v2
+/// Covers: IW-07@v4, BS32@v4, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-MEMBER@v2
 /// Contract: run_wallet_consumer_contract refuses zero or oversized proptest_cases, unregistered target members, and miskeyed declarations ahead of execution.
 /// Arrange: zero case count, MAX + 1 case count, empty WalletCallDeps, and miskeyed Eip1193 -> WalletConnect declaration.
 /// Act: invoke run_wallet_consumer_contract across all four invalid configurations.
@@ -127,7 +127,7 @@ fn consumer_contract_refuses_invalid_params_and_misconfigured_members() {
     );
 } // consumer_contract_refuses_invalid_params_and_misconfigured_members
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-CONSUMER-CONTRACT-PASS@v2
+/// Covers: IW-07@v4, BS32@v4, BRANCH-CONSUMER-CONTRACT-PASS@v2
 /// Contract: run_wallet_consumer_contract passes across conformant Base Eip1193 and dual-chain WalletConnect members, proving accepted forms/bounds succeed, unaccepted descriptors/BS32/IW-07 secrets refuse with ValueRefusal, outside-bounds refuse with ValueRefusal, and malformed encodings refuse with ValueRefusal while returning presence_ticket intact.
 /// Arrange: conformant Eip1193 Base member and conformant dual-chain WalletConnect member plus persisted admitted and refusal regression cases.
 /// Act: invoke run_wallet_consumer_contract for both members with proptest_cases = 2.
@@ -246,7 +246,7 @@ fn consumer_contract_passes_for_conformant_base_and_dual_chain_members() {
     assert!(dual_res.cases_verified >= 24);
 } // consumer_contract_passes_for_conformant_base_and_dual_chain_members
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-CONSUMER-CONTRACT-VIOLATION
+/// Covers: IW-07@v4, BS32@v4, BRANCH-CONSUMER-CONTRACT-VIOLATION
 /// Contract: run_wallet_consumer_contract halts with the exact WalletConsumerContractError when fixture construction fails, an admitted case is refused, a malformed encoding succeeds, a refusal returns non-ValueRefusal disposition, or an unconsumed presence ticket is lost.
 /// Arrange: five faulty setups covering FixtureConstructionFailed, AcceptedBoundOrFormRefused, UnacceptedOrMalformedSucceeded, UnexpectedRefusalDisposition, and UnconsumedPresenceTicketLostOrAltered.
 /// Act: invoke run_wallet_consumer_contract against each faulty setup.
@@ -445,7 +445,7 @@ fn invoke_expected_refusal_case(
     (err, expected)
 }
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-CONSUMER-CONTRACT-PASS@v2
+/// Covers: IW-07@v4, BS32@v4, BRANCH-CONSUMER-CONTRACT-PASS@v2
 /// Contract: build_outside_declared_bounds_cases emits recoverable-ticket refusal cases for same-chain out-of-scope CAIP-10 accounts (AccountOutsideMemberScope) and unsupported / non-ML-DSA-87 signing schemes (UnsupportedSigningScheme and BS32 ML-DSA-87 enforcement), and Chain_PQ-only WalletConnect passes run_wallet_consumer_contract.
 /// Arrange: canonical Base Eip1193, Chain_PQ-only WalletConnect, and dual-chain WalletConnect declarations and conformant ports.
 /// Act: generate outside-declared-bounds cases for all three declarations, execute the targeted account and scheme refusal cases through call_wallet, and run run_wallet_consumer_contract for Chain_PQ-only WalletConnect.

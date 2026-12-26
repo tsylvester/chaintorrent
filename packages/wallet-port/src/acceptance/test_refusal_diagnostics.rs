@@ -32,7 +32,7 @@ use crate::declaration::{
 
 use super::interface::{WalletAcceptanceRefusalKind, WalletCompositionRefusal};
 
-/// Covers: IC-05, IW-07, BS32, BRANCH-REFUSAL-CLASSIFICATION-AND-SLOT-PROJECTION
+/// Covers: IC-05@v3, IW-07@v3, BS32@v3, BRANCH-REFUSAL-CLASSIFICATION-AND-SLOT-PROJECTION
 /// Contract: WalletCompositionRefusal::refusal_kind and refused_input_slot map every one of the 28 variants onto its exact WalletAcceptanceRefusalKind (covering all 14 kinds) and exact Option<WalletInputSlot> (covering all 6 input slots).
 /// Arrange: table of all 28 WalletCompositionRefusal variants constructed directly from builders paired with their expected WalletAcceptanceRefusalKind and Option<WalletInputSlot>.
 /// Act: evaluate refusal_kind() and refused_input_slot() across all 28 entries.

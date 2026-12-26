@@ -15,7 +15,7 @@ use super::interface_contract::{
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07@v2, BS32@v2, BRANCH-PRODUCER-CONTRACT-INVALID-PARAMS-OR-MEMBER@v2
+/// // Covers: IW-07@v4, BS32@v4, BRANCH-PRODUCER-CONTRACT-INVALID-PARAMS-OR-MEMBER@v2
 /// // Contract: run_wallet_producer_contract refuses zero proptest_cases and unregistered target members ahead of fixture generation or call_wallet execution.
 /// // Arrange: empty WalletCallDeps inside WalletProducerContractDeps and zero/unregistered WalletProducerContractParams.
 /// // Act: invoke run_wallet_producer_contract and poll both Send futures to Ready.

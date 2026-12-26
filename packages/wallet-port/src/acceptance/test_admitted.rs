@@ -27,7 +27,7 @@ use super::mock::{
     build_accept_wallet_forms_params, build_accept_wallet_forms_payload,
 };
 
-/// Covers: IC-05, IW-07, BS32, BRANCH-ACCEPT-INSPECT-ACTIVE-SESSION
+/// Covers: IC-05@v3, IW-07@v3, BS32@v3, BRANCH-ACCEPT-INSPECT-ACTIVE-SESSION@v3
 /// Contract: accept_wallet_forms admits valid InspectActiveSession inputs across Base Eip1193 and Chain_PQ WalletConnect under both StageExecution and InnerFamilyCall scopes and returns WalletOutputForms with emitted_signed_intent_form: None matching plan_params.expected_output_forms().
 /// Arrange: (1) Base Eip1193 InspectActiveSession under InnerFamilyCall with inspect-only declaration relations/rules and public presence ticket + VerificationSecret; (2) Chain_PQ WalletConnect InspectActiveSession under StageExecution.
 /// Act: invoke accept_wallet_forms on both valid InspectActiveSession configurations.
@@ -145,7 +145,7 @@ fn admits_valid_inspect_active_session_across_base_and_chain_pq() {
     );
 } // admits_valid_inspect_active_session_across_base_and_chain_pq
 
-/// Covers: IC-05, IW-07, BS32, BRANCH-ACCEPT-SIGN-EXPLICIT-NONCE-INTENT
+/// Covers: IC-05@v3, IW-07@v3, BS32@v3, BRANCH-ACCEPT-SIGN-EXPLICIT-NONCE-INTENT@v3
 /// Contract: accept_wallet_forms admits valid SignExplicitNonceIntent inputs across Eip1193 Base, WalletConnect Base, and WalletConnect Chain_PQ (including RotatePqKeyCommitment with RotationGuardedMlDsa87 and MandatoryConfirmation) and emits EvmEip712 on Base and PqNativeMlDsa87 on Chain_PQ.
 /// Arrange: (1) WalletConnect Base SignExplicitNonceIntent; (2) WalletConnect Chain_PQ SignExplicitNonceIntent; (3) Base Eip1193 RotatePqKeyCommitment with MlDsa87 and RotationGuardedMlDsa87 anchor.
 /// Act: invoke accept_wallet_forms across all three valid signing configurations.

@@ -27,7 +27,7 @@ use crate::declaration::{
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, IW-07, BS32, BRANCH-CLOSED-SET-ORDER, BRANCH-REFUSAL-KIND-SPELLING-AND-WIRE-CODE, BRANCH-REFUSAL-KIND-ADMIT-KNOWN-NAME, BRANCH-REFUSAL-KIND-REFUSE-UNKNOWN-NAME, BRANCH-REFUSAL-KIND-ADMIT-KNOWN-WIRE-CODE, BRANCH-REFUSAL-KIND-REFUSE-UNKNOWN-WIRE-CODE
+/// // Covers: IC-05@v3, IW-07@v3, BS32@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-REFUSAL-KIND-SPELLING-AND-WIRE-CODE, BRANCH-REFUSAL-KIND-ADMIT-KNOWN-NAME, BRANCH-REFUSAL-KIND-REFUSE-UNKNOWN-NAME, BRANCH-REFUSAL-KIND-ADMIT-KNOWN-WIRE-CODE, BRANCH-REFUSAL-KIND-REFUSE-UNKNOWN-WIRE-CODE
 /// // Contract: WalletAcceptanceRefusalKind::ALL is strictly ascending in Ord and wire_code 1_u8..=14_u8, round-trips names and wire codes, and refuses unknown spellings and reserved wire code 0_u8.
 /// // Arrange: all 14 closed WalletAcceptanceRefusalKind variants plus unrecognized name and reserved wire code 0_u8.
 /// // Act: inspect ALL order, call try_from_name/try_from_wire_code across every variant, and test unknown boundaries.
@@ -146,7 +146,7 @@ pub type AcceptWalletFormsFn = fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, IW-07, BS32, BRANCH-REFUSAL-CLASSIFICATION-AND-SLOT-PROJECTION, BRANCH-REFUSAL-DISPLAY-AND-ERROR-SOURCE
+/// // Covers: IC-05@v3, IW-07@v3, BS32@v3, BRANCH-REFUSAL-CLASSIFICATION-AND-SLOT-PROJECTION, BRANCH-REFUSAL-DISPLAY-AND-ERROR-SOURCE
 /// // Contract: WalletCompositionRefusal maps every variant to its canonical WalletAcceptanceRefusalKind and Option<WalletInputSlot>, renders secret-free Display text, and returns None from std::error::Error::source.
 /// // Arrange: one slot-bound SessionSlotFormMismatch refusal and one non-slot ExecutionScopeUnsupported refusal.
 /// // Act: inspect refusal_kind(), refused_input_slot(), Display text, and Error::source() on both refusals.

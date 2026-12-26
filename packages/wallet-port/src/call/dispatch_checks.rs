@@ -1,4 +1,4 @@
-//! Telemetry helpers, pre-dispatch isolation and exhaustive composition-refusal mapping, and post-port output conformance verification for [`super::dispatch::call_wallet`].
+//! Pre-dispatch isolation and exhaustive composition-refusal mapping, and post-port output conformance verification for [`super::dispatch::call_wallet`].
 
 use protocol_products::intent_and_voucher_forms::{
     IntentActionKind, SignedIntentFormDescriptor, SignedIntentReceiptParams,
@@ -21,7 +21,6 @@ use crate::error::{
 };
 
 use super::interface::WalletCallReturn;
-use super::telemetry::{emit_error_event, emit_success_event};
 
 pub(super) fn map_isolation_declaration_error(
     error: WalletDeclarationError,
@@ -365,37 +364,30 @@ pub(super) fn pre_dispatch_refusal(
     recovery_action: WalletRecoveryAction,
     detail: LiveWalletRefusalDetail,
     unconsumed_presence_ticket: Option<SingleUseWrapper>,
-    stage: &'static str,
-    duration_micros: u64,
 ) -> WalletError {
-    let error = WalletError::from_live_refusal(LiveWalletRefusalErrorParams {
+    WalletError::from_live_refusal(LiveWalletRefusalErrorParams {
         disposition: RecoverableWalletDisposition::ValueRefusal,
         failed_capability,
         member_id: Some(member_id),
         recovery_action,
         detail,
         unconsumed_presence_ticket,
-    });
-    emit_error_event(&error, stage, duration_micros);
-    error
+    })
 }
 
 fn post_port_refusal(
     member_id: WalletIdentifier,
     expected_operation: WalletOperationKind,
     detail: LiveWalletRefusalDetail,
-    duration_micros: u64,
 ) -> WalletError {
-    let error = WalletError::from_live_refusal(LiveWalletRefusalErrorParams {
+    WalletError::from_live_refusal(LiveWalletRefusalErrorParams {
         disposition: RecoverableWalletDisposition::ValueRefusal,
         failed_capability: WalletFailedCapability::for_operation(expected_operation),
         member_id: Some(member_id),
         recovery_action: WalletRecoveryAction::InspectTransportOrReconcileKey,
         detail,
         unconsumed_presence_ticket: None,
-    });
-    emit_error_event(&error, "post_port_output_conformance", duration_micros);
-    error
+    })
 }
 
 pub(super) fn verify_post_port_output(
@@ -404,7 +396,6 @@ pub(super) fn verify_post_port_output(
     presence_ticket_policy: WalletPresenceTicketPolicy,
     expected_presence_ticket_form: Option<SingleUseFormDescriptor>,
     output: WalletOutput,
-    duration_micros: u64,
 ) -> WalletCallReturn {
     if output.operation != expected_output_forms.operation {
         return Err(post_port_refusal(
@@ -415,7 +406,6 @@ pub(super) fn verify_post_port_output(
                     received: output.operation,
                 },
             },
-            duration_micros,
         ));
     }
     if output.verified_session.form_descriptor() != expected_output_forms.verified_session_form {
@@ -427,7 +417,6 @@ pub(super) fn verify_post_port_output(
                     slot: WalletOutputSlot::VerifiedSessionBinding,
                 },
             },
-            duration_micros,
         ));
     }
     if let Err(err) = output
@@ -442,7 +431,6 @@ pub(super) fn verify_post_port_output(
             LiveWalletRefusalDetail::DeclarationValidation {
                 error: Box::new(err),
             },
-            duration_micros,
         ));
     }
 
@@ -457,7 +445,6 @@ pub(super) fn verify_post_port_output(
                             slot: WalletOutputSlot::SignedIntent,
                         },
                     },
-                    duration_micros,
                 ));
             }
         }
@@ -470,7 +457,6 @@ pub(super) fn verify_post_port_output(
                         expected_form,
                         actual_form: None,
                     },
-                    duration_micros,
                 ));
             }
             Some(signed_intent) => {
@@ -483,7 +469,6 @@ pub(super) fn verify_post_port_output(
                             expected_form,
                             actual_form: Some(actual_form),
                         },
-                        duration_micros,
                     ));
                 }
                 if let Err(err) = signed_intent.decode_receipt(SignedIntentReceiptParams {
@@ -495,7 +480,6 @@ pub(super) fn verify_post_port_output(
                         LiveWalletRefusalDetail::DeclarationValidation {
                             error: Box::new(WalletDeclarationError::IntentAndVoucherForms(err)),
                         },
-                        duration_micros,
                     ));
                 }
             }
@@ -519,10 +503,8 @@ pub(super) fn verify_post_port_output(
                         .map(|receipt| receipt.form_descriptor),
                 },
             },
-            duration_micros,
         ));
     }
 
-    emit_success_event(&output, member_id, duration_micros);
     Ok(output)
 }

@@ -20,7 +20,7 @@ use super::mock::{
     build_accept_wallet_forms_params, build_accept_wallet_forms_payload, mock_accept_wallet_forms,
 };
 
-/// Covers: IC-05, IW-07, BS32, BRANCH-CLOSED-SET-ORDER
+/// Covers: IC-05@v3, IW-07@v3, BS32@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: WalletAcceptanceRefusalKind::ALL and BTreeSet iteration match in strictly ascending Ord and wire_code order (1..=14), and AcceptWalletFormsDeps/Params/Payload order deterministically by declared fields.
 /// Arrange: WalletAcceptanceRefusalKind::ALL plus pairs of AcceptWalletFormsDeps, AcceptWalletFormsParams, and AcceptWalletFormsPayload differing by single fields.
 /// Act: compare adjacent ALL pairs, collect into BTreeSet, and compare struct instances via Ord::cmp.
@@ -73,7 +73,7 @@ fn refusal_kind_and_acceptance_inputs_preserve_canonical_ordering() {
     assert!(payload_inspect < payload_sign);
 } // refusal_kind_and_acceptance_inputs_preserve_canonical_ordering
 
-/// Covers: IC-05, IW-07, BS32, BRANCH-REFUSAL-KIND-SPELLING-AND-WIRE-CODE, BRANCH-REFUSAL-KIND-ADMIT-KNOWN-NAME, BRANCH-REFUSAL-KIND-ADMIT-KNOWN-WIRE-CODE
+/// Covers: IC-05@v3, IW-07@v3, BS32@v3, BRANCH-REFUSAL-KIND-SPELLING-AND-WIRE-CODE, BRANCH-REFUSAL-KIND-ADMIT-KNOWN-NAME, BRANCH-REFUSAL-KIND-ADMIT-KNOWN-WIRE-CODE
 /// Contract: every WalletAcceptanceRefusalKind maps to a distinct lowercase snake-case spelling and nonzero wire code 1..=14 and round-trips through try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8>.
 /// Arrange: canonical table of all 14 (variant, expected_name, expected_code) triples.
 /// Act: evaluate name(), wire_code(), try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> across all 14 entries.
@@ -173,7 +173,7 @@ fn refusal_kind_spellings_and_wire_codes_round_trip() {
     }
 } // refusal_kind_spellings_and_wire_codes_round_trip
 
-/// Covers: IC-05, IW-07, BS32, BRANCH-REFUSAL-KIND-REFUSE-UNKNOWN-NAME, BRANCH-REFUSAL-KIND-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: IC-05@v3, IW-07@v3, BS32@v3, BRANCH-REFUSAL-KIND-REFUSE-UNKNOWN-NAME, BRANCH-REFUSAL-KIND-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: try_from_name and TryFrom<&str> refuse empty, uppercase, whitespace-padded, and unknown spellings; try_from_wire_code and TryFrom<u8> refuse reserved 0_u8 and codes > 14_u8.
 /// Arrange: invalid name samples and invalid wire-code samples (0_u8, 15_u8, 255_u8).
 /// Act: invoke try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> across every invalid sample.
@@ -229,7 +229,7 @@ fn refusal_kind_refuses_unknown_names_and_wire_codes() {
     }
 } // refusal_kind_refuses_unknown_names_and_wire_codes
 
-/// Covers: IC-05, IW-07, BS32, BRANCH-ACCEPT-SIGN-EXPLICIT-NONCE-INTENT
+/// Covers: IC-05@v3, IW-07@v3, BS32@v3, BRANCH-ACCEPT-SIGN-EXPLICIT-NONCE-INTENT@v3
 /// Contract: default acceptance builders compose a mutually admitted configuration for accept_wallet_forms, mock_accept_wallet_forms conforms to AcceptWalletFormsFn, and WalletCompositionRefusal is Send + Sync + 'static and compact (< 128 bytes).
 /// Arrange: default builders from mock.rs and function pointers typed as AcceptWalletFormsFn.
 /// Act: invoke both accept_wallet_forms and mock_accept_wallet_forms via AcceptWalletFormsFn and check WalletCompositionRefusal trait bounds and byte size.

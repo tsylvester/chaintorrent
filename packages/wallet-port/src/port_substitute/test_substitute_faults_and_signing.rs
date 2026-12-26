@@ -38,7 +38,7 @@ use super::test_harness::{
     build_dual_chain_walletconnect_fixture, make_presence_ticket, poll_ready,
 };
 
-/// Covers: IW-07, BS32, BRANCH-SUBSTITUTE-INVOKE-PRE-EFFECT-TRANSPORT-OR-DEADLINE-FAULT
+/// Covers: IW-07@v3, BS32@v3, BRANCH-SUBSTITUTE-INVOKE-PRE-EFFECT-TRANSPORT-OR-DEADLINE-FAULT@v3
 /// Contract: TransportUnavailable, SigningDeadlineExceeded, and a poisoned internal state lock raise PreEffectFailure with downcastable opaque WalletSubstituteTransportError and intact by-move presence_ticket recovery.
 /// Arrange: substitute switched between TransportUnavailable and SigningDeadlineExceeded, plus a separate substitute with a poisoned mutex.
 /// Act: invoke IWalletPort::invoke on all three, downcast opaque member source via downcast_member_source::<WalletSubstituteTransportError>, and recover presence_ticket.
@@ -198,7 +198,7 @@ fn invoke_raises_pre_effect_transport_deadline_and_poison_faults_with_downcast_a
     assert_eq!(snap.pre_effect_fault_count, 2);
 } // invoke_raises_pre_effect_transport_deadline_and_poison_faults_with_downcast_and_ticket_recovery
 
-/// Covers: IW-07, BS32, BRANCH-SUBSTITUTE-INVOKE-RPC-RESPONSE-CEILING-EXCEEDED, BRANCH-SUBSTITUTE-INVOKE-USER-PROMPT-REJECTED
+/// Covers: IW-07@v3, BS32@v3, BRANCH-SUBSTITUTE-INVOKE-RPC-RESPONSE-CEILING-EXCEEDED@v3, BRANCH-SUBSTITUTE-INVOKE-USER-PROMPT-REJECTED@v3
 /// Contract: ExceedRpcResponseCeiling trips WalletCallBounds::admit_raw_rpc_response_bytes with PreEffectFailure and WalletRpcResponseExceedsCeiling, while RejectUserPrompt returns ValueRefusal with UserPromptRejected carrying intent_nonce on signing and None on inspection.
 /// Arrange: substitute exercised under ExceedRpcResponseCeiling and then RejectUserPrompt for both InspectActiveSession and SignExplicitNonceIntent, each carrying a PresenceConfirmationNonce ticket.
 /// Act: invoke all three calls, recover presence tickets, and read snapshot().
@@ -354,7 +354,7 @@ fn invoke_handles_rpc_response_ceiling_and_user_prompt_rejection() {
     assert_eq!(snap.rejected_prompt_count, 2);
 } // invoke_handles_rpc_response_ceiling_and_user_prompt_rejection
 
-/// Covers: IW-07, BS32, BRANCH-SUBSTITUTE-INVOKE-INSPECT-ACTIVE-SESSION-SUCCESS, BRANCH-SUBSTITUTE-INVOKE-SIGN-EXPLICIT-NONCE-INTENT-SUCCESS
+/// Covers: IW-07@v3, BS32@v3, BRANCH-SUBSTITUTE-INVOKE-INSPECT-ACTIVE-SESSION-SUCCESS@v3, BRANCH-SUBSTITUTE-INVOKE-SIGN-EXPLICIT-NONCE-INTENT-SUCCESS@v3
 /// Contract: WalletPortSubstitute serves InspectActiveSession and deterministic non-zero SignExplicitNonceIntent on Chain_PQ ct_signIntent (4,627-byte ML-DSA-87 over 64-byte principals per BS32), preserving unsigned intent frames unchanged, committing presence tickets via OutputEmission, and recording signed nonces by account.
 /// Arrange: dual-chain WalletConnect substitute connected to Chain_PQ active_session, one InspectActiveSession call, and two identical SignExplicitNonceIntent calls carrying PresenceConfirmationNonce tickets.
 /// Act: invoke inspection and both signing calls, decode emitted SignedIntentProducts, compare encode_unsigned_frame and deterministic signatures, and read snapshot().

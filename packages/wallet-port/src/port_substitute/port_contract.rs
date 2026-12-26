@@ -134,7 +134,7 @@ fn validate_port_active_session(
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, BS32, BRANCH-PORT-CONTRACT-INVALID-PARAMS-OR-DECLARATION, BRANCH-PORT-CONTRACT-PASS
+/// // Covers: IW-07@v3, BS32@v3, BRANCH-PORT-CONTRACT-INVALID-PARAMS-OR-DECLARATION, BRANCH-PORT-CONTRACT-PASS
 /// // Contract: run_wallet_port_contract refuses invalid case counts ahead of execution and passes across all eight WalletPortContractCheck invariants against default WalletPortSubstitute handles.
 /// // Arrange: default WalletPortContractDeps and WalletPortContractPayload, plus one zero-case params and one valid params.
 /// // Act: invoke run_wallet_port_contract on both params and poll both Send futures to Ready.

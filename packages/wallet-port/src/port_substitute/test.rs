@@ -30,7 +30,7 @@ use super::mock::{
 };
 use super::test_harness::poll_ready;
 
-/// Covers: IW-07, BS32, BRANCH-CLOSED-SET-AND-PARAMS-ORDER
+/// Covers: IW-07@v3, BS32@v3, BRANCH-CLOSED-SET-AND-PARAMS-ORDER
 /// Contract: every closed-set enum ALL array ascends strictly in Ord and matches BTreeSet iteration order, and WalletPortContractParams and WalletPortContractSuccessReturn order deterministically by declared fields.
 /// Arrange: ALL arrays for all four closed-set enums plus pairs of WalletPortContractParams and WalletPortContractSuccessReturn differing in a single field.
 /// Act: insert reversed ALL slices into BTreeSets and compare adjacent elements and record pairs via Ord::cmp.
@@ -108,7 +108,7 @@ fn closed_sets_and_contract_records_preserve_canonical_ord_order() {
     assert!(ret_a < ret_b);
 } // closed_sets_and_contract_records_preserve_canonical_ord_order
 
-/// Covers: IW-07, BS32, BRANCH-CLOSED-SET-SPELLING
+/// Covers: IW-07@v3, BS32@v3, BRANCH-CLOSED-SET-SPELLING
 /// Contract: every closed-set enum name(self) maps each variant to its distinct canonical lowercase snake-case &'static str spelling.
 /// Arrange: ALL slices of WalletSubstituteResponseMode, WalletSubstituteTransportFaultKind, WalletSubstituteCallOutcome, and WalletPortContractCheck.
 /// Act: map name() across every ALL slice.
@@ -168,7 +168,7 @@ fn closed_sets_return_canonical_snake_case_spellings() {
     );
 } // closed_sets_return_canonical_snake_case_spellings
 
-/// Covers: IW-07, BS32, BRANCH-ERROR-DISPLAY-SOURCE-AND-DEPS-DEBUG
+/// Covers: IW-07@v3, BS32@v3, BRANCH-ERROR-DISPLAY-SOURCE-AND-DEPS-DEBUG
 /// Contract: Display and Error::source on WalletSubstituteTransportError, WalletPortSubstituteError, and WalletPortContractError render secret-free canonical diagnostics and expose source() exclusively on InvalidActiveSession (substitute), ProducerContractFailed, and ConsumerContractFailed; WalletPortContractDeps Debug renders static opaque-port labels.
 /// Arrange: every variant of WalletSubstituteTransportError, WalletPortSubstituteError, and WalletPortContractError plus default WalletPortContractDeps.
 /// Act: format Display/Debug and inspect std::error::Error::source() across every variant.
@@ -398,7 +398,7 @@ fn error_display_source_and_contract_deps_debug_are_secret_free_and_exact() {
     assert!(!deps_debug.contains("signature_seed"));
 } // error_display_source_and_contract_deps_debug_are_secret_free_and_exact
 
-/// Covers: IW-07, BS32, BRANCH-SUBSTITUTE-TRY-NEW-VALID, BRANCH-PORT-CONTRACT-PASS
+/// Covers: IW-07@v3, BS32@v3, BRANCH-SUBSTITUTE-TRY-NEW-VALID, BRANCH-PORT-CONTRACT-PASS
 /// Contract: all test-support builders produce valid aligned fixtures and mock_run_wallet_port_contract satisfies WalletPortContractFn returning the default success summary.
 /// Arrange: default overrides for every builder in mock.rs plus WalletPortContractFn pointer binding to mock_run_wallet_port_contract.
 /// Act: invoke every builder and poll mock_run_wallet_port_contract.

@@ -23,7 +23,7 @@ use super::interface::WalletPortContractCheck;
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, BS32, BRANCH-ERROR-DISPLAY-SOURCE-AND-DEPS-DEBUG
+/// // Covers: IW-07@v3, BS32@v3, BRANCH-ERROR-DISPLAY-SOURCE-AND-DEPS-DEBUG
 /// // Contract: WalletPortContractDeps formats ready_member alongside static opaque-port labels via Debug without exposing concrete adapter internals or secret bytes.
 /// // Arrange: default WalletPortContractDeps constructed by build_wallet_port_contract_deps.
 /// // Act: format deps via std::fmt::Debug.
@@ -120,7 +120,7 @@ pub struct WalletPortContractSuccessReturn {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, BS32, BRANCH-ERROR-DISPLAY-SOURCE-AND-DEPS-DEBUG
+/// // Covers: IW-07@v3, BS32@v3, BRANCH-ERROR-DISPLAY-SOURCE-AND-DEPS-DEBUG
 /// // Contract: WalletPortContractError formats secret-free diagnostics via Display and returns Some from std::error::Error::source exclusively on ProducerContractFailed and ConsumerContractFailed while returning None on local variants including InvalidActiveSession.
 /// // Arrange: InvalidActiveSession and ProducerContractFailed errors.
 /// // Act: format both via Display and inspect std::error::Error::source().

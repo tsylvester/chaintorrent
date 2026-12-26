@@ -1,8 +1,4 @@
-//! [`crate::port::IWalletPort`] implementation for [`WalletPortSubstitute`] with direct `tracing` span instrumentation and secret-free structured outcome events.
-
-use std::future::Future;
-use std::pin::Pin;
-use std::task::{Context, Poll};
+//! [`crate::port::IWalletPort`] implementation for [`WalletPortSubstitute`].
 
 use boundary_wrappers::idempotency_primitives::{ExecutionStageIdempotencyKey, InputFingerprint};
 use boundary_wrappers::single_use_wrapper::{
@@ -19,19 +15,15 @@ use crate::declaration::{
     WalletOutput, WalletSessionBindingReceiptParams, WalletSigningRequestView,
 };
 use crate::error::{
-    LiveWalletRefusalDetail, RecoverableMemberWalletErrorParams, RecoverableWalletDisposition,
-    WalletError, WalletFailedCapability, WalletRecoveryAction, WalletRefusedSlot,
+    LiveWalletRefusalDetail, LiveWalletRefusalErrorParams, RecoverableMemberWalletErrorParams,
+    RecoverableWalletDisposition, WalletError, WalletFailedCapability, WalletRecoveryAction,
+    WalletRefusedSlot,
 };
 use crate::port::{
     IWalletPort, WalletInvocationEnvelope, WalletPortCallFuture, WalletPortCallReturn,
     WalletPortParams, WalletPortPayload,
 };
 
-use super::diagnostics::{
-    LiveRefusalEmitParams, SubstituteTelemetryTimer, emit_live_refusal,
-    emit_substitute_refusal_event, emit_substitute_setting_limit_event,
-    emit_substitute_success_event, encode_lower_hex,
-};
 use super::interface::{
     WalletPortSubstitute, WalletPortSubstituteInnerState, WalletSubstituteCallOutcome,
     WalletSubstituteResponseMode, WalletSubstituteTransportError,
@@ -77,14 +69,14 @@ impl AuditBase {
     }
 }
 
-fn record_and_emit_locked_refusal(
+fn record_and_build_locked_refusal(
     state: &mut WalletPortSubstituteInnerState,
     audit: AuditBase,
     outcome: WalletSubstituteCallOutcome,
-    params: LiveRefusalEmitParams,
+    params: LiveWalletRefusalErrorParams,
 ) -> WalletError {
     record_call(state, audit.into_meta(false, outcome));
-    emit_live_refusal(params)
+    WalletError::from_live_refusal(params)
 }
 
 impl WalletPortSubstitute {
@@ -94,8 +86,6 @@ impl WalletPortSubstitute {
         recovery_action: WalletRecoveryAction,
         detail: LiveWalletRefusalDetail,
         unconsumed_presence_ticket: Option<SingleUseWrapper>,
-        stage: &'static str,
-        duration_micros: u64,
     ) -> WalletError {
         if let Ok(mut guard) = self.state.lock() {
             record_call(
@@ -106,15 +96,13 @@ impl WalletPortSubstitute {
                 ),
             );
         }
-        emit_live_refusal(LiveRefusalEmitParams {
+        WalletError::from_live_refusal(LiveWalletRefusalErrorParams {
             disposition: RecoverableWalletDisposition::ValueRefusal,
             failed_capability: WalletFailedCapability::ReceiptAndIsolationGate,
-            member_id: self.declaration.member_id(),
+            member_id: Some(self.declaration.member_id()),
             recovery_action,
             detail,
             unconsumed_presence_ticket,
-            stage,
-            duration_micros,
         })
     }
 
@@ -123,7 +111,6 @@ impl WalletPortSubstitute {
         params: WalletPortParams,
         payload: WalletPortPayload,
     ) -> WalletPortCallReturn {
-        let timer = SubstituteTelemetryTimer::start();
         let member_id = self.declaration.member_id();
         let exec_key = payload.execution_context.execution_idempotency_key();
         let input_fingerprint = payload.execution_context.input_fingerprint();
@@ -157,8 +144,6 @@ impl WalletPortSubstitute {
                 WalletRecoveryAction::CorrectRequestOrAccessScope,
                 detail,
                 input.presence_ticket,
-                "isolation_gate",
-                timer.elapsed_micros(),
             ));
         }
 
@@ -178,8 +163,6 @@ impl WalletPortSubstitute {
                 recovery_action,
                 detail,
                 input.presence_ticket,
-                "acceptance_gate",
-                timer.elapsed_micros(),
             ));
         }
 
@@ -196,8 +179,6 @@ impl WalletPortSubstitute {
                     recovery_action,
                     detail,
                     input.presence_ticket,
-                    "receipt_decode_or_cross_slot_gate",
-                    timer.elapsed_micros(),
                 ));
             }
         };
@@ -216,8 +197,8 @@ impl WalletPortSubstitute {
         let deadline_millis = params.plan_params.call_bounds().signing_deadline_millis();
 
         let Ok(mut state) = self.state.lock() else {
-            let wallet_err =
-                WalletError::from_recoverable_member_error(RecoverableMemberWalletErrorParams {
+            return Err(WalletError::from_recoverable_member_error(
+                RecoverableMemberWalletErrorParams {
                     disposition: RecoverableWalletDisposition::PreEffectFailure,
                     failed_capability: op_capability,
                     member_id,
@@ -229,38 +210,31 @@ impl WalletPortSubstitute {
                         deadline_millis,
                     },
                     unconsumed_presence_ticket: input.presence_ticket,
-                });
-            emit_substitute_refusal_event(
-                &wallet_err,
-                "state_lock_poisoned",
-                timer.elapsed_micros(),
-            );
-            return Err(wallet_err);
+                },
+            ));
         };
 
-        let locked_value_refusal = |state: &mut WalletPortSubstituteInnerState,
-                                    audit: AuditBase,
-                                    outcome: WalletSubstituteCallOutcome,
-                                    recovery_action: WalletRecoveryAction,
-                                    detail: LiveWalletRefusalDetail,
-                                    ticket: Option<SingleUseWrapper>,
-                                    stage: &'static str| {
-            record_and_emit_locked_refusal(
-                state,
-                audit,
-                outcome,
-                LiveRefusalEmitParams {
-                    disposition: RecoverableWalletDisposition::ValueRefusal,
-                    failed_capability: op_capability,
-                    member_id,
-                    recovery_action,
-                    detail,
-                    unconsumed_presence_ticket: ticket,
-                    stage,
-                    duration_micros: timer.elapsed_micros(),
-                },
-            )
-        };
+        let locked_value_refusal =
+            |state: &mut WalletPortSubstituteInnerState,
+             audit: AuditBase,
+             outcome: WalletSubstituteCallOutcome,
+             recovery_action: WalletRecoveryAction,
+             detail: LiveWalletRefusalDetail,
+             ticket: Option<SingleUseWrapper>| {
+                record_and_build_locked_refusal(
+                    state,
+                    audit,
+                    outcome,
+                    LiveWalletRefusalErrorParams {
+                        disposition: RecoverableWalletDisposition::ValueRefusal,
+                        failed_capability: op_capability,
+                        member_id: Some(member_id),
+                        recovery_action,
+                        detail,
+                        unconsumed_presence_ticket: ticket,
+                    },
+                )
+            };
 
         match state.response_mode {
             WalletSubstituteResponseMode::TransportUnavailable
@@ -282,14 +256,7 @@ impl WalletPortSubstitute {
                     audit.into_meta(false, WalletSubstituteCallOutcome::PreEffectFaultRaised),
                 );
                 drop(state);
-                if fault == WalletSubstituteTransportFaultKind::PromptDeadlineElapsed {
-                    emit_substitute_setting_limit_event(
-                        member_id,
-                        "signing_deadline_millis",
-                        deadline_millis,
-                    );
-                }
-                let wallet_err = WalletError::from_recoverable_member_error(
+                return Err(WalletError::from_recoverable_member_error(
                     RecoverableMemberWalletErrorParams {
                         disposition: RecoverableWalletDisposition::PreEffectFailure,
                         failed_capability: op_capability,
@@ -303,41 +270,28 @@ impl WalletPortSubstitute {
                         },
                         unconsumed_presence_ticket: input.presence_ticket,
                     },
-                );
-                emit_substitute_refusal_event(
-                    &wallet_err,
-                    "pre_effect_transport_fault",
-                    timer.elapsed_micros(),
-                );
-                return Err(wallet_err);
+                ));
             }
             WalletSubstituteResponseMode::ExceedRpcResponseCeiling => {
                 let decl_err = trigger_rpc_response_ceiling_error(&params.plan_params);
-                let max_rpc_bytes =
-                    u64::from(params.plan_params.call_bounds().max_rpc_response_bytes());
                 state.pre_effect_fault_count = state.pre_effect_fault_count.saturating_add(1_u64);
                 record_call(
                     &mut state,
                     audit.into_meta(false, WalletSubstituteCallOutcome::PreEffectFaultRaised),
                 );
                 drop(state);
-                emit_substitute_setting_limit_event(
-                    member_id,
-                    "max_rpc_response_bytes",
-                    max_rpc_bytes,
-                );
-                return Err(emit_live_refusal(LiveRefusalEmitParams {
-                    disposition: RecoverableWalletDisposition::PreEffectFailure,
-                    failed_capability: op_capability,
-                    member_id,
-                    recovery_action: WalletRecoveryAction::InspectTransportOrReconcileKey,
-                    detail: LiveWalletRefusalDetail::DeclarationValidation {
-                        error: Box::new(decl_err),
+                return Err(WalletError::from_live_refusal(
+                    LiveWalletRefusalErrorParams {
+                        disposition: RecoverableWalletDisposition::PreEffectFailure,
+                        failed_capability: op_capability,
+                        member_id: Some(member_id),
+                        recovery_action: WalletRecoveryAction::InspectTransportOrReconcileKey,
+                        detail: LiveWalletRefusalDetail::DeclarationValidation {
+                            error: Box::new(decl_err),
+                        },
+                        unconsumed_presence_ticket: input.presence_ticket,
                     },
-                    unconsumed_presence_ticket: input.presence_ticket,
-                    stage: "rpc_response_ceiling",
-                    duration_micros: timer.elapsed_micros(),
-                }));
+                ));
             }
             WalletSubstituteResponseMode::RejectUserPrompt => {
                 state.rejected_prompt_count = state.rejected_prompt_count.saturating_add(1_u64);
@@ -353,7 +307,6 @@ impl WalletPortSubstitute {
                         intent_nonce,
                     },
                     input.presence_ticket,
-                    "user_prompt_rejected",
                 ));
             }
             WalletSubstituteResponseMode::AdmitAndSign => {}
@@ -377,7 +330,6 @@ impl WalletPortSubstitute {
                             error: Box::new(decl_err),
                         },
                         input.presence_ticket,
-                        "live_session_decode",
                     ));
                 }
             };
@@ -399,7 +351,6 @@ impl WalletPortSubstitute {
                     actual_account: Box::new(live_view.active_account),
                 },
                 input.presence_ticket,
-                "active_session_chain_or_account_mismatch",
             ));
         }
 
@@ -415,7 +366,6 @@ impl WalletPortSubstitute {
                     },
                 },
                 input.presence_ticket,
-                "active_session_form_mismatch",
             ));
         }
 
@@ -443,7 +393,6 @@ impl WalletPortSubstitute {
                     signer_commitment_form: input_forms.signer_commitment_form,
                 },
                 input.presence_ticket,
-                "active_session_signer_mismatch",
             ));
         }
 
@@ -463,7 +412,6 @@ impl WalletPortSubstitute {
                             },
                         },
                         input.presence_ticket,
-                        "missing_signing_request",
                     ));
                 };
                 let signature_bytes =
@@ -482,7 +430,6 @@ impl WalletPortSubstitute {
                                 error: Box::new(decl_err),
                             },
                             input.presence_ticket,
-                            "assemble_signed_intent",
                         ));
                     }
                 }
@@ -506,7 +453,6 @@ impl WalletPortSubstitute {
                             },
                         },
                         Some(commit_err.into_unconsumed()),
-                        "ticket_commit",
                     ));
                 }
             },
@@ -537,28 +483,12 @@ impl WalletPortSubstitute {
         record_call(&mut state, audit.into_meta(committed, outcome));
         drop(state);
 
-        let output = WalletOutput {
+        Ok(WalletOutput {
             operation,
             verified_session,
             signed_intent,
             presence_commit_receipt,
-        };
-        emit_substitute_success_event(&output, member_id, timer.elapsed_micros());
-        Ok(output)
-    }
-}
-
-struct InstrumentedSubstituteFuture<'a> {
-    span: tracing::Span,
-    inner: WalletPortCallFuture<'a>,
-}
-
-impl Future for InstrumentedSubstituteFuture<'_> {
-    type Output = WalletPortCallReturn;
-
-    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
-        let span = self.span.clone();
-        span.in_scope(|| self.inner.as_mut().poll(cx))
+        })
     }
 }
 
@@ -568,21 +498,6 @@ impl IWalletPort for WalletPortSubstitute {
         params: WalletPortParams,
         payload: WalletPortPayload,
     ) -> WalletPortCallFuture<'a> {
-        let exec_key = payload.execution_context.execution_idempotency_key();
-        let WalletInvocationEnvelope::Fresh(ref input) = payload.envelope;
-        let correlation_id_hex = encode_lower_hex(exec_key.correlation_id());
-        let stage_identity_digest_hex = encode_lower_hex(exec_key.stage_identity_digest());
-        let span = tracing::info_span!(
-            "wallet_port.substitute.invoke",
-            correlation_id = correlation_id_hex.as_str(),
-            stage_identity_digest = stage_identity_digest_hex.as_str(),
-            execution_scope = exec_key.execution_scope_kind().name(),
-            issued_at_unix_millis = exec_key.issued_at_unix_millis(),
-            operation = input.operation.name(),
-            member_id = self.declaration.member_id().name(),
-        );
-        let inner: WalletPortCallFuture<'a> =
-            Box::pin(async move { self.execute_sync(params, payload) });
-        Box::pin(InstrumentedSubstituteFuture { span, inner })
+        Box::pin(async move { self.execute_sync(params, payload) })
     }
 }

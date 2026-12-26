@@ -9,8 +9,6 @@
 //! - `IW-07@v3`
 //! - `BS32@v3`
 //!
-//! Coupled: `crate::call`
-//!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Closed refusal-classification identifier `WalletAcceptanceRefusalKind` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), paired with `WalletAcceptanceRefusalKindAdmissionReturn = Result<WalletAcceptanceRefusalKind, WalletCompositionRefusal>`:
 //!   - Variants (`ALL: [Self; 14]` in strictly ascending `Ord` and `wire_code` order `1_u8..=14_u8`, with `0_u8` reserved and refused so zero-initialized or scrubbed bytes never alias a valid classification):

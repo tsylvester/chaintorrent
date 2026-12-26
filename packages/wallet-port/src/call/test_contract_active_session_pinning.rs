@@ -39,7 +39,7 @@ use super::test_fixtures::{
 };
 use super::test_harness::poll_ready;
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-PRODUCER-CONTRACT-PASS@v2
+/// Covers: IW-07@v4, BS32@v4, BRANCH-PRODUCER-CONTRACT-PASS@v2
 /// Contract: When active_session is Some, run_wallet_producer_contract pins session_binding, plan_params (form, chain, account, singleton scheme, scheme-compatible allowed_actions, width-matched allowed_target_contracts), WalletSigningRequest, and optional HandshakeKeyCommitment to active_session, omitting HandshakeKeyCommitment when no accepted commitment form admits active_view.signer_scheme.
 /// Arrange: dual-chain WalletConnect pinned to Base (Secp256k1) and to Chain_PQ (MlDsa87) on stateful pinned TestWalletPort handles, plus an Eip1193 declaration accepting only PostQuantumOrHybridHandshake commitment forms.
 /// Act: run run_wallet_producer_contract with Some(active_session) and None on the pinned port, and inspect build_seeded_producer_case outputs across all three pinned declarations.
@@ -251,7 +251,7 @@ fn producer_contract_pins_active_session_and_optional_handshake_commitment() {
     assert!(eip_case_odd.signer_key_commitment.is_none());
 } // producer_contract_pins_active_session_and_optional_handshake_commitment
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-CONSUMER-CONTRACT-PASS@v2
+/// Covers: IW-07@v4, BS32@v4, BRANCH-CONSUMER-CONTRACT-PASS@v2
 /// Contract: When active_session is Some, run_wallet_consumer_contract pins admitted boundary cases (including optional aligned HandshakeKeyCommitment) and non-session-mutating refusal baseline sessions to active_session so malformed-slot and refusal gates execute rather than active-session mismatch.
 /// Arrange: dual-chain WalletConnect declaration pinned to Base and Chain_PQ active sessions on stateful pinned TestWalletPort handles.
 /// Act: run run_wallet_consumer_contract with Some(active_session) and None on the pinned port, inspect admitted boundary cases and non-session-mutating malformed refusal cases, and execute malformed signing_request / signer_key_commitment / pq_rotation_anchor cases through call_wallet on the pinned port.

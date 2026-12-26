@@ -27,7 +27,7 @@ pub const MAX_WALLET_CONTRACT_PROPTEST_CASES: u32 = 256_u32;
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07@v2, BS32@v2, BRANCH-CLOSED-SET-AND-PARAMS-ORDER, BRANCH-CONTRACT-CHECK-SPELLING
+/// // Covers: IW-07@v4, BS32@v4, BRANCH-CLOSED-SET-AND-PARAMS-ORDER, BRANCH-CONTRACT-CHECK-SPELLING
 /// // Contract: WalletProducerContractCheck::ALL ascends strictly in Ord, matches BTreeSet iteration order, and maps every variant to its canonical snake-case spelling.
 /// // Arrange: WalletProducerContractCheck::ALL.
 /// // Act: collect reversed ALL into a BTreeSet and project name() across all four variants.
@@ -134,7 +134,7 @@ pub struct WalletProducerContractSuccessReturn {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07@v2, BS32@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE@v2
+/// // Covers: IW-07@v4, BS32@v4, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE@v2
 /// // Contract: WalletProducerContractError renders secret-free diagnostics via Display and returns Some on VerifiedSessionConformanceFailed / SignedIntentConformanceFailed while returning None on local variants including InvalidActiveSession.
 /// // Arrange: local InvalidProptestCaseCount and InvalidActiveSession errors alongside a VerifiedSessionConformanceFailed error wrapping WalletDeclarationError::EmptyProductEncoding.
 /// // Act: format all three via Display and inspect std::error::Error::source().
@@ -288,7 +288,7 @@ pub type WalletProducerContractFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07@v2, BS32@v2, BRANCH-CLOSED-SET-AND-PARAMS-ORDER, BRANCH-CONTRACT-CHECK-SPELLING
+/// // Covers: IW-07@v4, BS32@v4, BRANCH-CLOSED-SET-AND-PARAMS-ORDER, BRANCH-CONTRACT-CHECK-SPELLING
 /// // Contract: WalletConsumerContractCheck::ALL ascends strictly in Ord, matches BTreeSet iteration order, and maps every variant to its canonical snake-case spelling.
 /// // Arrange: WalletConsumerContractCheck::ALL.
 /// // Act: collect reversed ALL into a BTreeSet and project name() across all four variants.
@@ -450,7 +450,7 @@ pub struct WalletConsumerContractSuccessReturn {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07@v2, BS32@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE@v2
+/// // Covers: IW-07@v4, BS32@v4, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE@v2
 /// // Contract: WalletConsumerContractError renders secret-free diagnostics from canonical check, disposition, and active-session reason text via Display and returns None from std::error::Error::source across all variants including InvalidActiveSession.
 /// // Arrange: WalletConsumerContractError::UnexpectedRefusalDisposition carrying PreEffectFailure and WalletConsumerContractError::InvalidActiveSession carrying secret-free form diagnostic text.
 /// // Act: format Display and inspect std::error::Error::source() on both variants.

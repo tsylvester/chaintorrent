@@ -26,7 +26,7 @@ use super::mock::{
     build_accept_wallet_forms_params, build_accept_wallet_forms_payload,
 };
 
-/// Covers: IC-05, IW-07, BS32, BRANCH-SESSION-SLOT-FORM-REFUSED
+/// Covers: IC-05@v3, IW-07@v3, BS32@v3, BRANCH-SESSION-SLOT-FORM-REFUSED@v3
 /// Contract: accept_wallet_forms refuses payload.input_forms.session_form when it disagrees with plan_params.expected_session_form() ahead of receipt decoding.
 /// Arrange: valid Base Eip1193 declaration and stage plan paired with WalletConnectBaseEip712 and WalletConnectChainPqSignIntent session_form payloads.
 /// Act: invoke accept_wallet_forms on both mismatched session-slot payloads.
@@ -73,7 +73,7 @@ fn refuses_mismatched_session_slot_form() {
     }
 } // refuses_mismatched_session_slot_form
 
-/// Covers: IC-05, IW-07, BS32, BRANCH-SIGNING-REQUEST-SLOT-FORM-REFUSED
+/// Covers: IC-05@v3, IW-07@v3, BS32@v3, BRANCH-SIGNING-REQUEST-SLOT-FORM-REFUSED@v3
 /// Contract: accept_wallet_forms refuses an unexpected signing_request_form on InspectActiveSession, a missing signing_request_form on SignExplicitNonceIntent, and an incompatible signing_request_form on SignExplicitNonceIntent across Base and Chain_PQ.
 /// Arrange: (1) InspectActiveSession with Some(BaseEip712); (2) SignExplicitNonceIntent with None; (3) Base SignExplicitNonceIntent with Some(ChainPqSignIntent); (4) Chain_PQ SignExplicitNonceIntent with Some(BaseEip712).
 /// Act: invoke accept_wallet_forms across all four invalid request-slot configurations.
@@ -191,7 +191,7 @@ fn refuses_unexpected_missing_and_mismatched_signing_request_slot() {
     );
 } // refuses_unexpected_missing_and_mismatched_signing_request_slot
 
-/// Covers: IC-05, BS32, BRANCH-SIGNING-SCHEME-OR-COMMITMENT-SLOT-REFUSED
+/// Covers: IC-05@v3, BS32@v3, BRANCH-SIGNING-SCHEME-OR-COMMITMENT-SLOT-REFUSED@v3
 /// Contract: accept_wallet_forms refuses planned signature schemes absent from declaration.supported_signing_schemes(), unaccepted signer_commitment_form descriptors, and signer_commitment_form descriptors disjoint from plan allowed_signing_schemes().
 /// Arrange: (1) Base plan requesting Ed25519 against Secp256k1-only declaration; (2) payload carrying PostQuantumOrHybridHandshake against AnySchemeSigner-only declaration; (3) declaration accepting PostQuantumOrHybridHandshake paired with Secp256k1-only plan and PostQuantumOrHybridHandshake commitment.
 /// Act: invoke accept_wallet_forms across all three scheme/commitment failure configurations.
@@ -276,7 +276,7 @@ fn refuses_unsupported_signing_scheme_and_incompatible_signer_commitment() {
     );
 } // refuses_unsupported_signing_scheme_and_incompatible_signer_commitment
 
-/// Covers: IC-05, BS32, BRANCH-PQ-ROTATION-ANCHOR-SLOT-REFUSED
+/// Covers: IC-05@v3, BS32@v3, BRANCH-PQ-ROTATION-ANCHOR-SLOT-REFUSED@v3
 /// Contract: accept_wallet_forms enforces plan_params.pq_anchor_requirement() (InitialOrRotatedMlDsa87 on Chain_PQ and RotationGuardedMlDsa87 on RotatePqKeyCommitment) and refuses occupied pq_rotation_anchor_form descriptors absent from declaration.accepted_pq_anchor_forms().
 /// Arrange: (1) Chain_PQ plan with pq_rotation_anchor_form: None; (2) RotatePqKeyCommitment plan with InitialMlDsa87Anchor; (3) Base plan with NotRequired policy and InitialMlDsa87Anchor against a declaration with empty accepted_pq_anchor_forms.
 /// Act: invoke accept_wallet_forms across all three PQ-anchor failure cases.

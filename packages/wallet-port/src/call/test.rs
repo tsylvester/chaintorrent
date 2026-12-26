@@ -55,7 +55,7 @@ use super::test_fixtures::{
 use super::test_harness::{TestPortBehavior, TestWalletPort, poll_ready};
 use super::{call_wallet, run_wallet_consumer_contract, run_wallet_producer_contract};
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-CLOSED-SET-AND-PARAMS-ORDER
+/// Covers: IW-07@v4, BS32@v4, BRANCH-CLOSED-SET-AND-PARAMS-ORDER
 /// Contract: WalletCallParams, WalletProducerContractCheck::ALL, WalletConsumerContractCheck::ALL, and contract parameter/success structs order strictly ascending by Ord and match BTreeSet iteration order.
 /// Arrange: WalletCallParams pairs differing by identifier and plan_params, both check ALL arrays, and parameter/success structs differing by single fields.
 /// Act: compare adjacent pairs, insert into BTreeSet in reverse order, and collect back into Vec.
@@ -200,7 +200,7 @@ fn closed_sets_and_params_maintain_canonical_ascending_ord_order() {
     assert!(cons_ret_low < cons_ret_high);
 } // closed_sets_and_params_maintain_canonical_ascending_ord_order
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-CONTRACT-CHECK-SPELLING
+/// Covers: IW-07@v4, BS32@v4, BRANCH-CONTRACT-CHECK-SPELLING
 /// Contract: WalletProducerContractCheck::name and WalletConsumerContractCheck::name map every closed variant to its distinct canonical snake-case &'static str spelling.
 /// Arrange: WalletProducerContractCheck::ALL and WalletConsumerContractCheck::ALL.
 /// Act: project name() across both arrays and collect into BTreeSets.
@@ -240,7 +240,7 @@ fn contract_check_names_return_distinct_canonical_spellings() {
     assert_eq!(cons_unique.len(), cons_all.len());
 } // contract_check_names_return_distinct_canonical_spellings
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-REGISTERED-MEMBER-DEBUG-METADATA
+/// Covers: IW-07@v4, BS32@v4, BRANCH-REGISTERED-MEMBER-DEBUG-METADATA
 /// Contract: WalletRegisteredMember and WalletCallDeps format declaration metadata and an opaque port label deterministically via Debug without requiring IWalletPort: Debug or leaking adapter internals.
 /// Arrange: WalletCallDeps holding Eip1193 and WalletConnect WalletRegisteredMember entries backed by non-Debug TestWalletPort handles.
 /// Act: format individual WalletRegisteredMember and WalletCallDeps via std::fmt::Debug.
@@ -287,7 +287,7 @@ fn registered_member_and_call_deps_debug_render_secret_free_metadata() {
     assert!(eip_idx < wc_idx);
 } // registered_member_and_call_deps_debug_render_secret_free_metadata
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE@v2
+/// Covers: IW-07@v4, BS32@v4, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE@v2
 /// Contract: Every WalletProducerContractError and WalletConsumerContractError variant (including InvalidActiveSession) formats secret-free canonical diagnostics on Display and delegates Error::source exclusively on VerifiedSessionConformanceFailed and SignedIntentConformanceFailed.
 /// Arrange: all 12 WalletProducerContractError variants and all 10 WalletConsumerContractError variants.
 /// Act: format Display and inspect std::error::Error::source() on every variant.
@@ -461,7 +461,7 @@ fn contract_errors_format_secret_free_display_and_exact_error_source() {
     assert!(cons_results[8].0.contains("presence_confirmation_nonce"));
 } // contract_errors_format_secret_free_display_and_exact_error_source
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-CALL-SUCCESS, BRANCH-PRODUCER-CONTRACT-PASS@v2, BRANCH-CONSUMER-CONTRACT-PASS@v2
+/// Covers: IW-07@v4, BS32@v4, BRANCH-CALL-SUCCESS@v3, BRANCH-PRODUCER-CONTRACT-PASS@v2, BRANCH-CONSUMER-CONTRACT-PASS@v2
 /// Contract: Owned-object builders, Send+Sync bounds, and standalone function mocks conform to WalletCallFn, WalletProducerContractFn, and WalletConsumerContractFn signatures.
 /// Arrange: function pointer assignments and default builder calls across all family-call and contract-runner builders.
 /// Act: invoke every default builder and poll mock_call_wallet, mock_run_wallet_producer_contract, and mock_run_wallet_consumer_contract.

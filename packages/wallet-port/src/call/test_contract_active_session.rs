@@ -155,7 +155,7 @@ pub(super) fn run_cons(
     ))
 }
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-PRODUCER-CONTRACT-INVALID-PARAMS-OR-MEMBER@v2, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-MEMBER@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE@v2
+/// Covers: IW-07@v4, BS32@v4, BRANCH-PRODUCER-CONTRACT-INVALID-PARAMS-OR-MEMBER@v2, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-MEMBER@v2, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE@v2
 /// Contract: run_wallet_producer_contract and run_wallet_consumer_contract refuse every active_session violating any of the eight declaration admission invariants ahead of sample generation or port invocation, returning secret-free InvalidActiveSession with Error::source() == None.
 /// Arrange: eight (declaration, invalid_active_session) pairs exercising member mismatch, unaccepted session form, corrupt receipt decode, out-of-scope chain, out-of-scope account, unsupported signer scheme, zero scheme-compatible allowed action, and zero width-matched allowed contract.
 /// Act: invoke both run_wallet_producer_contract and run_wallet_consumer_contract for each invalid pair and inspect port invocation counts, Display text, and Error::source().

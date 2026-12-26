@@ -33,7 +33,7 @@ use super::test_fixtures::{
 };
 use super::test_harness::{TestPortBehavior, TestWalletPort, poll_ready};
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-PRODUCER-CONTRACT-INVALID-PARAMS-OR-MEMBER@v2
+/// Covers: IW-07@v4, BS32@v4, BRANCH-PRODUCER-CONTRACT-INVALID-PARAMS-OR-MEMBER@v2
 /// Contract: run_wallet_producer_contract refuses zero or oversized proptest_cases, unregistered target members, and miskeyed declarations ahead of fixture generation or call_wallet execution.
 /// Arrange: zero case count, MAX + 1 case count, empty WalletCallDeps, and miskeyed Eip1193 -> WalletConnect declaration.
 /// Act: invoke run_wallet_producer_contract across all four invalid configurations.
@@ -141,7 +141,7 @@ fn producer_contract_refuses_invalid_params_and_misconfigured_members() {
     );
 } // producer_contract_refuses_invalid_params_and_misconfigured_members
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-PRODUCER-CONTRACT-PASS@v2
+/// Covers: IW-07@v4, BS32@v4, BRANCH-PRODUCER-CONTRACT-PASS@v2
 /// Contract: run_wallet_producer_contract passes across conformant Base Eip1193 and dual-chain WalletConnect members, proving persisted regressions and seeded samples verify with deterministic case counts.
 /// Arrange: conformant Eip1193 Base member (with MemoryOnlyVerificationToken) and dual-chain WalletConnect member plus one persisted regression case.
 /// Act: invoke run_wallet_producer_contract for both members with proptest_cases = 2.
@@ -236,7 +236,7 @@ fn producer_contract_passes_for_conformant_base_and_dual_chain_members() {
     assert!(dual_res.cases_verified >= 9);
 } // producer_contract_passes_for_conformant_base_and_dual_chain_members
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-PRODUCER-CONTRACT-VIOLATION
+/// Covers: IW-07@v4, BS32@v4, BRANCH-PRODUCER-CONTRACT-VIOLATION
 /// Contract: run_wallet_producer_contract halts with the exact WalletProducerContractError on fixture generation failure, refused accepted call, unsigned-field alteration, or counter overflow.
 /// Arrange: regression fixture with empty presence_ticket_bytes (SeedGenerationFailed), port refusing valid calls (AcceptedCallRefused), port altering unsigned intent nonce (UnsignedFieldsAltered), and u32::MAX counter increment check (CaseCounterOverflow).
 /// Act: invoke run_wallet_producer_contract across each faulty setup and invoke checked_increment_case_count on u32::MAX.
@@ -327,7 +327,7 @@ fn producer_contract_detects_every_violation_mode() {
     assert!(overflow_res.is_none());
 } // producer_contract_detects_every_violation_mode
 
-/// Covers: IW-07@v2, BS32@v2, BRANCH-PRODUCER-CONTRACT-PASS@v2
+/// Covers: IW-07@v4, BS32@v4, BRANCH-PRODUCER-CONTRACT-PASS@v2
 /// Contract: Seeded producer cases exercise both PqKeyCommitmentFormDescriptor variants under NotRequired, all 2-element accepted_signer_commitment_forms, and propagate sampled non-constant signer_key_commitment identically across session_binding, signing_request, and signer_key_commitment.
 /// Arrange: Base Eip1193 declaration with both PqKeyCommitmentFormDescriptor variants (under NotRequired) and Chain_PQ WalletConnect declaration with 2-element accepted_signer_commitment_forms ([PostQuantumOrHybridHandshake, AnySchemeSigner]).
 /// Act: invoke select_pq_anchor_form and build_seeded_producer_case across case_index 0..4 for both declarations, decode each tuple's signer_key_commitment, and run run_wallet_producer_contract with proptest_cases = 4.

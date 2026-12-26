@@ -36,7 +36,7 @@ pub const MAX_WALLET_PORT_CONTRACT_CASES: u32 = 256_u32;
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, BS32, BRANCH-CLOSED-SET-AND-PARAMS-ORDER, BRANCH-CLOSED-SET-SPELLING
+/// // Covers: IW-07@v3, BS32@v3, BRANCH-CLOSED-SET-AND-PARAMS-ORDER, BRANCH-CLOSED-SET-SPELLING
 /// // Contract: WalletSubstituteResponseMode::ALL ascends strictly in Ord, matches BTreeSet iteration order, and maps every variant to its canonical lowercase snake-case spelling.
 /// // Arrange: WalletSubstituteResponseMode::ALL.
 /// // Act: insert reversed ALL into a BTreeSet and map name() across all five variants.
@@ -115,7 +115,7 @@ pub enum WalletSubstituteCallOutcome {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, BS32, BRANCH-CLOSED-SET-AND-PARAMS-ORDER, BRANCH-CLOSED-SET-SPELLING
+/// // Covers: IW-07@v3, BS32@v3, BRANCH-CLOSED-SET-AND-PARAMS-ORDER, BRANCH-CLOSED-SET-SPELLING
 /// // Contract: WalletPortContractCheck::ALL ascends strictly in Ord, matches BTreeSet iteration order, and maps all eight variants to distinct lowercase snake-case spellings.
 /// // Arrange: WalletPortContractCheck::ALL.
 /// // Act: collect reversed ALL into a BTreeSet and map name() across every variant.
@@ -324,7 +324,7 @@ pub(super) struct WalletPortSubstituteInnerState {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-07, BS32, BRANCH-SUBSTITUTE-TRY-NEW-VALID, BRANCH-SUBSTITUTE-MUTATE-AND-SNAPSHOT, BRANCH-SUBSTITUTE-INVOKE-INSPECT-ACTIVE-SESSION-SUCCESS, BRANCH-SUBSTITUTE-INVOKE-SIGN-EXPLICIT-NONCE-INTENT-SUCCESS
+/// // Covers: IW-07@v3, BS32@v3, BRANCH-SUBSTITUTE-TRY-NEW-VALID, BRANCH-SUBSTITUTE-MUTATE-AND-SNAPSHOT, BRANCH-SUBSTITUTE-INVOKE-INSPECT-ACTIVE-SESSION-SUCCESS@v3, BRANCH-SUBSTITUTE-INVOKE-SIGN-EXPLICIT-NONCE-INTENT-SUCCESS@v3
 /// // Contract: WalletPortSubstitute::try_new constructs a stateful IWalletPort substitute that serves InspectActiveSession and SignExplicitNonceIntent while recording signed nonces and committed presence tickets in snapshot().
 /// // Arrange: a default Eip1193 WalletPortSubstitute, an InspectActiveSession call, and a SignExplicitNonceIntent call carrying a 16-byte PresenceConfirmationNonce ticket.
 /// // Act: invoke both operations via IWalletPort::invoke, poll both Send futures to Ready, and read snapshot().

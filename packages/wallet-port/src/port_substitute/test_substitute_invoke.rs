@@ -47,7 +47,7 @@ use super::test_harness::{
     build_dual_chain_walletconnect_fixture, make_presence_ticket, poll_ready,
 };
 
-/// Covers: IW-07, BS32, BRANCH-SUBSTITUTE-INVOKE-ISOLATION-OR-ACCEPTANCE-REFUSED
+/// Covers: IW-07@v3, BS32@v3, BRANCH-SUBSTITUTE-INVOKE-ISOLATION-OR-ACCEPTANCE-REFUSED@v3
 /// Contract: IWalletPort::invoke refuses forbidden custody secrets (IW-07) and unsupported Eip1193 Chain_PQ namespaces (BS32) ahead of decoding, recording ReceiptOrIsolationRefused and preserving presence_ticket by move.
 /// Arrange: default Eip1193 substitute, one invocation carrying SecretFormDescriptor::RecipientEnvelopeSecret, and one invocation targeting a Chain_PQ WalletStagePlanParams, both carrying a PresenceConfirmationNonce ticket.
 /// Act: invoke IWalletPort::invoke on both cases, recover tickets via into_unconsumed_presence_ticket, and read snapshot().
@@ -166,7 +166,7 @@ fn invoke_refuses_forbidden_secret_isolation_and_bs32_acceptance_with_ticket_rec
         && !call.presence_ticket_committed));
 } // invoke_refuses_forbidden_secret_isolation_and_bs32_acceptance_with_ticket_recovery
 
-/// Covers: IW-07, BS32, BRANCH-SUBSTITUTE-INVOKE-RECEIPT-DECODE-OR-CROSS-SLOT-REFUSED
+/// Covers: IW-07@v3, BS32@v3, BRANCH-SUBSTITUTE-INVOKE-RECEIPT-DECODE-OR-CROSS-SLOT-REFUSED@v3
 /// Contract: IWalletPort::invoke refuses malformed slot receipts, cross-slot contract scope violations, and mismatched HandshakeKeyCommitment signer commitments without consuming presence_ticket.
 /// Arrange: default Eip1193 substitute and three requests: malformed WalletSigningRequest, signing request targeting an unallowed EVM contract, and HandshakeKeyCommitment disagreeing with session signer_key_commitment.
 /// Act: invoke IWalletPort::invoke for all three cases and recover presence_ticket from each error.
@@ -356,7 +356,7 @@ fn invoke_refuses_receipt_decode_and_cross_slot_violations_with_ticket_recovery(
     assert_eq!(snap.chain_or_account_mismatch_count, 0);
 } // invoke_refuses_receipt_decode_and_cross_slot_violations_with_ticket_recovery
 
-/// Covers: IW-07, BS32, BRANCH-SUBSTITUTE-INVOKE-ACTIVE-SESSION-CHAIN-OR-ACCOUNT-MISMATCH
+/// Covers: IW-07@v3, BS32@v3, BRANCH-SUBSTITUTE-INVOKE-ACTIVE-SESSION-CHAIN-OR-ACCOUNT-MISMATCH@v3
 /// Contract: live active_session chain/account mismatch increments chain_or_account_mismatch_count and returns ChainOrAccountMismatch (SwitchChainOrAccount), while same-account live signer commitment mismatch records ReceiptOrIsolationRefused without incrementing chain_or_account_mismatch_count and returns SignerAuthority.
 /// Arrange: Eip1193 substitute first switched to chain eip155:10, then switched back to default chain/account with a rotated signer_key_commitment.
 /// Act: invoke IWalletPort::invoke under both states with PresenceConfirmationNonce tickets and inspect snapshot().
