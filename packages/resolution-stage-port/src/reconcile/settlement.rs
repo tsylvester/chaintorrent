@@ -136,10 +136,12 @@ pub(super) fn classify_stage_error(stage_error: &ResolutionStageError) -> StageE
             Some(ResolutionStageRefusalDetail::ReplayedFailure { outcome }) => {
                 StageErrorAction::SettleObservation(outcome.observation().clone())
             }
-            Some(
-                ResolutionStageRefusalDetail::LiveLeaseConflict
-                | ResolutionStageRefusalDetail::AlreadyClaimedSingleUseOutput,
-            ) => StageErrorAction::DeferForRetry,
+            Some(ResolutionStageRefusalDetail::LiveLeaseConflict) => {
+                StageErrorAction::DeferForRetry
+            }
+            Some(ResolutionStageRefusalDetail::AlreadyClaimedSingleUseOutput) => {
+                StageErrorAction::EscalateUnresolvable
+            }
             Some(
                 ResolutionStageRefusalDetail::ReceiptFormRefusal { .. }
                 | ResolutionStageRefusalDetail::UnselectedIdentifier { .. }

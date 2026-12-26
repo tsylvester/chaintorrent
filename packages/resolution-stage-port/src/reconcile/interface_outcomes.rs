@@ -87,7 +87,7 @@ pub struct ReconciledLiveLeaseConflict {
     pub store_error: Box<IdempotencyStoreError>,
 }
 
-/// Move-only per-record outcome payload when `IResolutionStagePort::invoke` returned a retryable pre-effect failure or lease/claim conflict while durable custody stays in flight (`XA-03`, `PR-10`, `PR-11`).
+/// Move-only per-record outcome payload when `IResolutionStagePort::invoke` returned a retryable pre-effect failure or live lease conflict while durable custody stays in flight (`XA-03`, `PR-10`, `PR-11`).
 #[derive(Debug, PartialEq, Eq)]
 pub struct ReconciledDeferredRetry {
     /// Prior lapsed [`FencingToken`] superseded by reclamation.

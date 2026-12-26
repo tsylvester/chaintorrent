@@ -4,7 +4,7 @@ use std::error::Error;
 use std::sync::Arc;
 
 use boundary_wrappers::idempotency_primitives::{
-    ObservedServiceSettlementConstructorParamsOverrides, ObservedSettlementFactKind,
+    FencingToken, ObservedServiceSettlementConstructorParamsOverrides, ObservedSettlementFactKind,
     ObservedSettlementOutcomeConstructorParamsOverrides, build_observed_service_settlement,
     build_observed_settlement_outcome,
 };
@@ -252,13 +252,13 @@ fn observed_failure_settlement_releases_single_use_inputs_once_and_validates_tim
     ));
 } // observed_failure_settlement_releases_single_use_inputs_once_and_validates_timestamps
 
-/// Covers: XA-03@v3, PR-10, PR-11, BRANCH-RECONCILE-RECORD-PORT-DEFERRED-FOR-RETRY@v3, BRANCH-RECONCILE-RECORD-PORT-UNRESOLVABLE-FOR-ESCALATION@v3, BRANCH-RECONCILE-PASS-COMPLETE@v3
-/// Contract: PreEffectFailure and ValueRefusal(LiveLeaseConflict | AlreadyClaimedSingleUseOutput) defer for retry leaving durable custody unsettled; AmbiguousInFlightFailure and non-ReplayedFailure SettledPostEffectFailure escalate preserving stage_error unchanged; and a multi-record ScanLapsedBatch that saturates scan_batch_limit preserves ascending stage_key order and retains earlier released_unconsumed_inputs even when a later entry is unresolvable.
+/// Covers: XA-03@v3, PR-10, PR-11, BRANCH-RECONCILE-RECORD-PORT-DEFERRED-FOR-RETRY@v4, BRANCH-RECONCILE-RECORD-PORT-UNRESOLVABLE-FOR-ESCALATION@v4, BRANCH-RECONCILE-PASS-COMPLETE@v3
+/// Contract: PreEffectFailure and ValueRefusal(LiveLeaseConflict) defer for retry leaving durable custody unsettled; AmbiguousInFlightFailure, non-ReplayedFailure SettledPostEffectFailure, and ValueRefusal(AlreadyClaimedSingleUseOutput) escalate preserving stage_error unchanged; and a multi-record ScanLapsedBatch that saturates scan_batch_limit preserves ascending stage_key order and retains earlier released_unconsumed_inputs even when later entries are unresolvable.
 /// Boundary: resolution-stage-port::reconcile -> IdempotencyStorePortSubstitute & IResolutionStagePort.
-/// Mocked: stateful IdempotencyStorePortSubstitute and ScriptedStagePort scripted across four lapsed keys in one saturated batch.
-/// Arrange: four lapsed records in ascending key order (0x81..=0x84), scan_batch_limit == 4, scripted to return: (1) definitive no-effect ValueRefusal releasing SignedIntentProduct, (2) PreEffectFailure with SentinelMemberError { code: 12 }, (3) ValueRefusal(LiveLeaseConflict), and (4) AmbiguousInFlightFailure with SentinelMemberError { code: 99 }.
+/// Mocked: stateful IdempotencyStorePortSubstitute and ScriptedStagePort scripted across five lapsed keys in one saturated batch.
+/// Arrange: five lapsed records in ascending key order (0x81..=0x85), scan_batch_limit == 5, scripted to return: (1) definitive no-effect ValueRefusal releasing SignedIntentProduct, (2) PreEffectFailure with SentinelMemberError { code: 12 }, (3) ValueRefusal(LiveLeaseConflict), (4) AmbiguousInFlightFailure with SentinelMemberError { code: 99 }, and (5) ValueRefusal(AlreadyClaimedSingleUseOutput).
 /// Act: run one ScanLapsedBatch reconciliation pass.
-/// Assert: entries are ordered 0x81 < 0x82 < 0x83 < 0x84, entry 0 retains released SignedIntentProduct intact, entries 1 and 2 are DeferredForRetry (with SentinelMemberError { code: 12 } preserved), and entry 3 is UnresolvableForEscalation (with SentinelMemberError { code: 99 } preserved).
+/// Assert: entries are ordered 0x81 < 0x82 < 0x83 < 0x84 < 0x85, entry 0 retains released SignedIntentProduct intact, entries 1 and 2 are DeferredForRetry (with SentinelMemberError { code: 12 } preserved), and entries 3 and 4 are UnresolvableForEscalation (with SentinelMemberError { code: 99 } and AlreadyClaimedSingleUseOutput preserved and requires_operator_escalation() == true).
 #[test]
 fn multi_record_batch_defers_escalates_saturates_and_preserves_earlier_released_custody() {
     // Arrange
@@ -269,11 +269,13 @@ fn multi_record_batch_defers_escalates_saturates_and_preserves_earlier_released_
     let k2 = make_exec_key(0x82, TEST_BASE_UNIX_MILLIS);
     let k3 = make_exec_key(0x83, TEST_BASE_UNIX_MILLIS);
     let k4 = make_exec_key(0x84, TEST_BASE_UNIX_MILLIS);
+    let k5 = make_exec_key(0x85, TEST_BASE_UNIX_MILLIS);
     let expected_intent = make_evm_signed_intent();
     let _ = seed_in_flight_stage(&sub, ns, run_key, k1, vec![make_evm_signed_intent()]);
     let _ = seed_in_flight_stage(&sub, ns, run_key, k2, Vec::new());
     let _ = seed_in_flight_stage(&sub, ns, run_key, k3, Vec::new());
     let _ = seed_in_flight_stage(&sub, ns, run_key, k4, Vec::new());
+    let _ = seed_in_flight_stage(&sub, ns, run_key, k5, Vec::new());
     advance_store_past_lease(&sub);
 
     let make_err_no_effect = || {
@@ -325,21 +327,38 @@ fn multi_record_batch_defers_escalates_saturates_and_preserves_earlier_released_
         .expect("valid AmbiguousInFlightFailure")
     };
 
+    let make_err_already_claimed = || {
+        ResolutionStageError::try_from_refusal(ResolutionStageRefusalErrorParams {
+            disposition: ResolutionStageDisposition::ValueRefusal,
+            operating_mode: ResolutionOperatingMode::DefaultHedged,
+            operation_kind: ResolutionStageOperationKind::EnqueueGrantRequestBatch,
+            failed_capability: ResolutionFailedCapability::GrantRequestBatching,
+            recovery_action: ResolutionRecoveryAction::WaitForKeyRegistrationOrChainAvailability,
+            detail: ResolutionStageRefusalDetail::AlreadyClaimedSingleUseOutput,
+            unconsumed_single_use_inputs: ResolutionStageUnconsumedSingleUseInputs::empty(),
+        })
+        .expect("valid AlreadyClaimedSingleUseOutput")
+    };
+
     let expected_err_no_effect = make_err_no_effect();
     let expected_err_pre_effect = make_err_pre_effect();
     let expected_err_live_conflict = make_err_live_conflict();
     let expected_ambiguous_cause =
         ResolutionStageUnresolvableCause::ResolutionStage(Box::new(make_err_ambiguous()));
+    let expected_already_claimed_cause =
+        ResolutionStageUnresolvableCause::ResolutionStage(Box::new(make_err_already_claimed()));
+    let expected_token_2 = FencingToken::initial().advance().expect("token 2");
 
     let stage = ScriptedStagePort::new(vec![
         Err(make_err_no_effect()),
         Err(make_err_pre_effect()),
         Err(make_err_live_conflict()),
         Err(make_err_ambiguous()),
+        Err(make_err_already_claimed()),
     ]);
     let deps = make_deps_with_ports(Arc::new(sub), stage);
     let mut params = make_grant_batch_params(ns);
-    params.scan_batch_limit = 4_u16;
+    params.scan_batch_limit = 5_u16;
 
     // Act
     let report = poll_ready(reconcile_resolution_stage(
@@ -354,10 +373,10 @@ fn multi_record_batch_defers_escalates_saturates_and_preserves_earlier_released_
     .expect("multi-record batch completes without dropping earlier outcomes");
 
     // Assert
-    assert_eq!(report.entries.len(), 4);
+    assert_eq!(report.entries.len(), 5);
     assert_eq!(report.settled_observed_failure_count(), 1);
     assert_eq!(report.deferred_count(), 2);
-    assert_eq!(report.unresolvable_count(), 1);
+    assert_eq!(report.unresolvable_count(), 2);
     assert!(report.has_unresolvable_entries());
     assert_eq!(
         report
@@ -365,7 +384,7 @@ fn multi_record_batch_defers_escalates_saturates_and_preserves_earlier_released_
             .iter()
             .map(|e| e.stage_key)
             .collect::<Vec<_>>(),
-        vec![k1, k2, k3, k4]
+        vec![k1, k2, k3, k4, k5]
     );
     let entries = report.into_entries();
     let mut iter = entries.into_iter();
@@ -414,5 +433,14 @@ fn multi_record_batch_defers_escalates_saturates_and_preserves_earlier_released_
         );
     } else {
         panic!("expected UnresolvableForEscalation at index 3");
+    }
+    let entry4 = iter.next().expect("entry 4");
+    assert!(entry4.requires_operator_escalation());
+    if let ResolutionStageReconcileOutcome::UnresolvableForEscalation(rec) = entry4.outcome {
+        assert_eq!(rec.previous_lapsed_token, Some(FencingToken::initial()));
+        assert_eq!(rec.reclaimed_fencing_token, Some(expected_token_2));
+        assert_eq!(rec.cause, expected_already_claimed_cause);
+    } else {
+        panic!("expected UnresolvableForEscalation at index 4");
     }
 } // multi_record_batch_defers_escalates_saturates_and_preserves_earlier_released_custody
