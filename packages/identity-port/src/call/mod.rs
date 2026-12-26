@@ -1,24 +1,19 @@
 //! Single `identity-port` family call entrypoint and `test-support` producer and consumer contract runners over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], [`protocol_products::envelope_and_pop_forms`], and [`protocol_products::compatibility_suite`].
 //!
 //! This family-port call folder owns the sole production entrypoint `call_identity` into the non-irreversible in-process `identity-port` family alongside reusable `test-support` producer-contract (`run_identity_producer_contract`) and consumer-contract (`run_identity_consumer_contract`) test runners consumed by concrete `identity-port` packages (`publisher_authority`, `escrow`, and any further concrete member).
-//! Callers never receive a concrete implementation, adapter, or callback: every invocation enters `call_identity` over dynamically dispatchable `IIdentityPort` handles from [`crate::port`] keyed by `IdentityIdentifier` in `IdentityCallDeps`, propagates `IdentityPortOutput` from [`crate::declaration`] or concrete-independent `IdentityError` from [`crate::error`] directly with zero per-function return wrapper, instruments every call and outcome through the direct `tracing` facade without formatting raw secret bytes, and preserves move-only `SingleUseWrapper` invariants from [`boundary_wrappers::single_use_wrapper`] alongside custody-protected capability separation from [`boundary_wrappers::secret_wrapper`].
-#![cfg_attr(
-    test,
-    doc = "",
-    doc = " Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` instrumentation verification via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
-)]
+//! Callers never receive a concrete implementation, adapter, or callback: every invocation enters `call_identity` over dynamically dispatchable `IIdentityPort` handles from [`crate::port`] keyed by `IdentityIdentifier` in `IdentityCallDeps`, propagates `IdentityPortOutput` from [`crate::declaration`] or concrete-independent `IdentityError` from [`crate::error`] directly with zero per-function return wrapper, and preserves move-only `SingleUseWrapper` invariants from [`boundary_wrappers::single_use_wrapper`] alongside custody-protected capability separation from [`boundary_wrappers::secret_wrapper`].
 //!
 //! Requirements:
-//! - `IW-01@v2`
-//! - `IW-03@v2`
-//! - `PC-01@v2`
-//! - `PC-02@v2`
-//! - `S42@v2`
+//! - `IW-01@v3`
+//! - `IW-03@v3`
+//! - `PC-01@v3`
+//! - `PC-02@v3`
+//! - `S42@v3`
 //!
 //! Architectural surface — production family call entrypoint (zero concrete types, zero vendor types, zero per-function return wrappers):
 //! - `IdentityCallDeps` (`Clone`, custom `std::fmt::Debug`, `Send + Sync + 'static`):
 //!   - Holds `pub members: BTreeMap<IdentityIdentifier, Arc<dyn IIdentityPort>>` keyed by the totally ordered closed `IdentityIdentifier` from [`crate::declaration`] over dynamically dispatchable `IIdentityPort` handles from [`crate::port`].
-//!   - Holds zero declarations, zero logger/metrics adapters, zero concrete handles, and zero unused collaborators (`deps` carries strictly the member map that `call_identity` dispatches into).
+//!   - Holds zero declarations, zero concrete handles, and zero unused collaborators (`deps` carries strictly the member map that `call_identity` dispatches into).
 //!   - Custom `std::fmt::Debug` renders solely the sorted registered `IdentityIdentifier` keys without inspecting concrete state or secrets.
 //!   - Rationale (`BTreeMap` and `Arc<dyn IIdentityPort>`): `BTreeMap` gives deterministic ordered membership over closed `IdentityIdentifier` keys without hash-order nondeterminism, while `Arc<dyn IIdentityPort>` lets composition roots share one constructed `Send + Sync` port handle across stages without leaking concrete types or forcing concrete state to implement `Clone`.
 //! - Family call return, future, function-type, and primary entrypoint:
@@ -28,8 +23,6 @@
 //!   - `pub fn call_identity<'a>(deps: &'a IdentityCallDeps, params: IdentityCallParams, payload: IdentityCallPayload) -> IdentityCallFuture<'a>`:
 //!     - Accepts `deps: &'a IdentityCallDeps`, `params: IdentityCallParams` (`identifier: IdentityIdentifier`, `plan_params: IdentityPlanParams` from [`crate::declaration`]), and `payload: IdentityCallPayload` (`idempotency_key: StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`] plus fresh `input: IdentityPortInput` from [`crate::declaration`]).
 //!     - Performs zero branching on `IdentityIdentifier` variants, so adding a further `identity-port` concrete member changes nothing in `identity-port/call`.
-//!     - Runs every invocation inside a direct `tracing` span carrying the run key (`payload.idempotency_key.scope_kind().name()`, `payload.idempotency_key.issued_at_unix_millis()`, correlation and stage identity digests), stage operation (`params.plan_params.operation.name()`), authority posture (`params.plan_params.authority_posture.name()`), chain forms (`params.plan_params.chain_forms.name()`), and member identifier (`params.identifier.name()`), emitting a secret-free structured `tracing` outcome event inside that span with elapsed instrumentation duration plus either the emitted output operation and product form descriptor or the error's `IdentityDisposition`, failed capability (`operation`, `capability_layer`), `IdentityRecoveryAction`, `has_member_source`, and closed refusal-detail/form-descriptor summary (never formatting raw secret bytes and never reading OS wall-clock time for domain logic).
-//!     - `#[cfg(test)]` verification of `"identity_port.call_identity"` spans and `WARN`/`INFO` structured outcome events uses exclusively `telemetry_capture::capture::arm` (target `"identity_port::call"`, bounded `max_records`, zero local subscriber or harness).
 //!     - Holds zero lock guards across `.await` points and performs zero blocking work inside the returned future.
 //!     - Rationale (no `ResumeByKey`, no `reconcile`, no `port_substitute`): `identity-port` is strictly non-irreversible (`IdentityFinalityMode::NonIrreversible`) and in-process, performing zero irreversible side effects and wrapping zero OS or outside-service boundaries; `IdentityCallPayload` therefore carries fresh `IdentityPortInput` directly without a `ResumeByKey` arm, and the package carries neither `reconcile` nor `port_substitute` (nor any mock variant on `IdentityIdentifier`).
 //!
@@ -71,17 +64,17 @@
 //!   - Consumer-contract builders and mock: `IdentityConsumerContractDepsOverrides` and `build_identity_consumer_contract_deps`; `IdentityConsumerContractParamsOverrides` and `build_identity_consumer_contract_params<'a>(declaration: &'a IdentityMemberDeclaration, overrides: IdentityConsumerContractParamsOverrides) -> IdentityConsumerContractParams<'a>` (taking borrowed `declaration` as leading handed parameter ahead of `overrides`); `IdentityConsumerContractPayloadOverrides` and `build_identity_consumer_contract_payload`; `IdentityConsumerContractReportOverrides` and `build_identity_consumer_contract_report`; plus `mock_run_identity_consumer_contract` matching `IdentityConsumerContractFn` with zero extra parameters.
 //!
 //! Branches (`call_identity`):
-//! - `BRANCH-CALL-UNSELECTED-IDENTIFIER@v2`: Condition: `deps.members.get(&params.identifier)` is `None`.
-//!   Decision: enters the direct `tracing` family-call span carrying `payload.idempotency_key` (`scope_kind().name()`, `issued_at_unix_millis()`, correlation and stage identity digests), `params.plan_params.operation.name()`, `params.plan_params.authority_posture.name()`, `params.plan_params.chain_forms.name()`, and `params.identifier.name()`, constructs `IdentityError::from_recoverable_refusal` with `IdentityRecoverableDisposition::ValueRefusal`, `operation: params.plan_params.operation`, `capability_layer: IdentityCapabilityLayer::PrincipalAccount`, `recovery_action: IdentityRecoveryAction::SelectAdmittedIdentityMember`, `detail: IdentityRecoverableRefusalDetail::UnselectedIdentifier { identifier: params.identifier }`, and empty `unconsumed_single_use_inputs`, and emits a secret-free structured `tracing` outcome event carrying elapsed instrumentation duration, disposition, and refusal identifier.
-//!   Dependency: `IdentityError::from_recoverable_refusal` from [`crate::error`], `IdentityPlanParams` / `IdentityIdentifier` / `IdentityCapabilityLayer` from [`crate::declaration`], `StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`], and `tracing`.
+//! - `BRANCH-CALL-UNSELECTED-IDENTIFIER@v3`: Condition: `deps.members.get(&params.identifier)` is `None`.
+//!   Decision: constructs `IdentityError::from_recoverable_refusal` with `IdentityRecoverableDisposition::ValueRefusal`, `operation: params.plan_params.operation`, `capability_layer: IdentityCapabilityLayer::PrincipalAccount`, `recovery_action: IdentityRecoveryAction::SelectAdmittedIdentityMember`, `detail: IdentityRecoverableRefusalDetail::UnselectedIdentifier { identifier: params.identifier }`, and empty `unconsumed_single_use_inputs`.
+//!   Dependency: `IdentityError::from_recoverable_refusal` from [`crate::error`] and `IdentityPlanParams` / `IdentityIdentifier` / `IdentityCapabilityLayer` from [`crate::declaration`].
 //!   Outcome: returns `IdentityCallFuture<'a>` resolving directly to `Err(IdentityError)` (`ValueRefusal`, `UnselectedIdentifier { identifier: params.identifier }`, zero unconsumed single-use inputs).
-//! - `BRANCH-CALL-MEMBER-SUCCESS@v2`: Condition: `deps.members.get(&params.identifier)` is `Some(member)` and `member.invoke(IdentityPortParams { plan_params: params.plan_params }, payload)` resolves to `Ok(output)`.
-//!   Decision: enters the direct `tracing` family-call span holding zero lock guards across `.await`, constructs `IdentityPortParams { plan_params: params.plan_params }` from `params` without branching on `IdentityIdentifier` variants, delegates to `IIdentityPort::invoke`, and emits a secret-free structured `tracing` outcome event carrying elapsed instrumentation duration, `output.operation().name()`, and the emitted product's `form_descriptor().name()`.
-//!   Dependency: `IIdentityPort::invoke` from [`crate::port`], `IdentityPortOutput::operation` and product `form_descriptor` accessors from [`crate::declaration`], and `tracing`.
+//! - `BRANCH-CALL-MEMBER-SUCCESS@v3`: Condition: `deps.members.get(&params.identifier)` is `Some(member)` and `member.invoke(IdentityPortParams { plan_params: params.plan_params }, payload)` resolves to `Ok(output)`.
+//!   Decision: constructs `IdentityPortParams { plan_params: params.plan_params }` from `params` without branching on `IdentityIdentifier` variants and delegates to `IIdentityPort::invoke` while holding zero lock guards across `.await`.
+//!   Dependency: `IIdentityPort::invoke` from [`crate::port`] and `IdentityPortParams` from [`crate::declaration`].
 //!   Outcome: returns `IdentityCallFuture<'a>` resolving directly to `Ok(output)` unchanged with zero per-function return wrapper.
-//! - `BRANCH-CALL-MEMBER-ERROR@v2`: Condition: `deps.members.get(&params.identifier)` is `Some(member)` and `member.invoke(IdentityPortParams { plan_params: params.plan_params }, payload)` resolves to `Err(error)`.
-//!   Decision: enters the direct `tracing` family-call span holding zero lock guards across `.await`, delegates to `IIdentityPort::invoke`, and emits a secret-free structured `tracing` outcome event carrying elapsed instrumentation duration, `error.disposition().name()`, `error.operation().name()`, `error.capability_layer().name()`, `error.recovery_action().name()`, `error.has_member_source()`, and form-descriptor-only refusal/single-use summaries without reading raw secret bytes.
-//!   Dependency: `IIdentityPort::invoke` from [`crate::port`], `IdentityError` accessors from [`crate::error`], and `tracing`.
+//! - `BRANCH-CALL-MEMBER-ERROR@v3`: Condition: `deps.members.get(&params.identifier)` is `Some(member)` and `member.invoke(IdentityPortParams { plan_params: params.plan_params }, payload)` resolves to `Err(error)`.
+//!   Decision: constructs `IdentityPortParams { plan_params: params.plan_params }` from `params` without branching on `IdentityIdentifier` variants and delegates to `IIdentityPort::invoke` while holding zero lock guards across `.await`.
+//!   Dependency: `IIdentityPort::invoke` from [`crate::port`], `IdentityPortParams` from [`crate::declaration`], and `IdentityError` from [`crate::error`].
 //!   Outcome: returns `IdentityCallFuture<'a>` resolving directly to `Err(error)` unchanged, preserving `IdentityDisposition`, uniquely owned opaque `member_source` for reference downcasting, closed `IdentityRefusalDetail`, and any moved unconsumed `SingleUseWrapper` inputs.
 //!
 //! Branches (`IdentityCallDeps::fmt` for `std::fmt::Debug`):
@@ -233,9 +226,8 @@ impl Debug for IdentityCallDeps {
 /// Sole production family call entrypoint into the non-irreversible in-process `identity-port` family.
 ///
 /// Dispatches exclusively over [`crate::port::IIdentityPort`] handles registered in [`IdentityCallDeps`]
-/// keyed by [`IdentityIdentifier`] with zero branching on member variants, emits secret-free structured
-/// `tracing` span and outcome events, and propagates [`crate::declaration::IdentityPortOutput`] or [`IdentityError`] directly
-/// with zero per-function return wrapper.
+/// keyed by [`IdentityIdentifier`] with zero branching on member variants and propagates
+/// [`crate::declaration::IdentityPortOutput`] or [`IdentityError`] directly with zero per-function return wrapper.
 ///
 /// # Examples
 ///
