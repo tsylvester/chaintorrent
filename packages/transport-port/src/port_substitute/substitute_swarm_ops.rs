@@ -215,34 +215,6 @@ pub(super) fn build_missing_or_unseeded_error(
     )))
 }
 
-pub(super) fn emit_substitute_outcome_event(
-    elapsed_micros: u64,
-    member_name: &'static str,
-    op_name: &'static str,
-    result: &InternalBoxedPortReturn,
-) {
-    match result {
-        Ok(output) => {
-            tracing::info!(
-                elapsed_micros,
-                member_identifier = member_name,
-                operation_kind = op_name,
-                emitted_output_operation = output.operation_kind().name(),
-                "transport port substitute call completed"
-            );
-        }
-        Err(error) => {
-            tracing::warn!(
-                elapsed_micros,
-                member_identifier = member_name,
-                operation_kind = op_name,
-                disposition = error.disposition().name(),
-                "transport port substitute call refused or interrupted"
-            );
-        }
-    }
-}
-
 pub(super) fn synthesize_streaming_pieces_beyond_outboard_ceiling(
     target: &SwarmObjectTarget,
     piece_indices: &[PieceIndex],

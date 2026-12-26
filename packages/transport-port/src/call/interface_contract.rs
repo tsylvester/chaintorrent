@@ -36,7 +36,7 @@ pub type TransportContractDomainAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, BRANCH-CONTRACT-IDENTIFIER-METADATA-AND-ORDER, BRANCH-CONTRACT-IDENTIFIER-BOUNDARY-ADMISSION
+/// // Covers: SW-01@v4, BRANCH-CONTRACT-IDENTIFIER-METADATA-AND-ORDER, BRANCH-CONTRACT-IDENTIFIER-BOUNDARY-ADMISSION
 /// // Contract: TransportContractDomain and TransportContractPhase map each closed variant to distinct canonical spellings and nonzero wire codes in strictly ascending ALL order and refuse unknown boundary inputs fail-closed.
 /// // Arrange: TransportContractDomain::ALL and TransportContractPhase::ALL, plus unrecognized spelling "unknown_phase" and reserved wire code 0_u8.
 /// // Act: project name and wire_code, admit valid spellings/codes via try_from_name and try_from_wire_code, and evaluate boundary refusals.

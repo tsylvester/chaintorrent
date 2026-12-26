@@ -43,7 +43,7 @@ use super::{
     build_transport_simulated_swarm, run_transport_port_contract,
 };
 
-/// Covers: SW-01@v2, EC-02@v2, BRANCH-PORT-CONTRACT-TRANSLATION-OR-MULTI-HOMED-VIOLATION@v2
+/// Covers: SW-01@v4, EC-02@v4, BRANCH-PORT-CONTRACT-TRANSLATION-OR-MULTI-HOMED-VIOLATION@v4
 /// Contract: run_transport_port_contract halts with whole-equal NonDeterministicRootToLocatorTranslation when repeat TranslateRootToLocator calls diverge and halts with whole-equal MultiHomedObjectDivergence when multi-homed compatible locators bound to one bytes64-root-keyed object yield divergent piece bytes.
 /// Arrange: narrowed Rqbit declaration, deterministic sample_params (samples_per_form = 1), ScriptedDefectMode::ALL, and two post-consumer defective subject ports (NonDeterministicTranslationPostConsumer and DivergeMultiHomedPieceBytesPostConsumer).
 /// Act: inspect ScriptedDefectMode::ALL ordering and execute run_transport_port_contract against both defective subject configurations.
@@ -234,7 +234,7 @@ fn run_transport_port_contract_detects_translation_and_multi_homed_violations() 
     );
 } // run_transport_port_contract_detects_translation_and_multi_homed_violations
 
-/// Covers: SW-01@v2, EC-02@v2, BRANCH-PORT-CONTRACT-INCREMENTAL-OR-SCOPE-GATE-VIOLATION@v2
+/// Covers: SW-01@v4, EC-02@v4, BRANCH-PORT-CONTRACT-INCREMENTAL-OR-SCOPE-GATE-VIOLATION@v4
 /// Contract: run_transport_port_contract halts on inconsistent incremental seed-staging counts, invalid sequential missing-piece remaining counts, and lax or misclassified direct narrowed holder-scope gates.
 /// Arrange: narrowed Rqbit declaration, deterministic sample_params (samples_per_form = 1), and a four-case table of incremental and scope-gate defect configurations paired with whole expected TransportPortContractViolation outcomes.
 /// Act: execute run_transport_port_contract over each row and recover the opaque member source on the misclassified scope-gate row.

@@ -26,7 +26,7 @@ use super::{
     build_transport_simulated_swarm,
 };
 
-/// Covers: SW-01@v2, EC-02@v2, BRANCH-OBJECT-KEY-FROM-TARGET, BRANCH-SWARM-NEW-AND-CATALOG-SNAPSHOT
+/// Covers: SW-01@v4, EC-02@v4, BRANCH-OBJECT-KEY-FROM-TARGET, BRANCH-SWARM-NEW-AND-CATALOG-SNAPSHOT
 /// Contract: SimulatedSwarmObjectKey::from_target unites RootScopedCiphertext and DeploymentCiphertext targets sharing one bytes64 MerkleRoot and geometry while isolating HeaderSidecar targets, and TransportSimulatedSwarm::new and inspect_catalog snapshot staged object keys and deduplicated locator counts accurately across shared substitute handles.
 /// Arrange: an empty TransportSimulatedSwarm shared across two TransportPortSubstitute handles, RootScopedCiphertext and DeploymentCiphertext targets sharing one bytes64 root, and an independent HeaderSidecar target sharing the raw 64-byte root digest under MerkleObjectRole::Sidecar.
 /// Act: inspect the initial empty catalog, stage the RootScopedCiphertext target on peer A with BitTorrentV1, stage the DeploymentCiphertext target on peer B with MerkleStreamNative, stage the HeaderSidecar target on peer A, and inspect the resulting catalog snapshot.

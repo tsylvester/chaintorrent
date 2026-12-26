@@ -35,7 +35,7 @@ use super::{
     build_transport_call_params, build_transport_call_payload, call_transport, mock_call_transport,
 };
 
-/// Covers: SW-01@v2, BRANCH-CALL-PARAMS-ORDER
+/// Covers: SW-01@v4, BRANCH-CALL-PARAMS-ORDER
 /// Contract: TransportCallParams orders deterministically by identifier then plan_params, projects expected_input_form and computed_output_form deterministically, and aligns default call builders and mock_call_transport.
 /// Arrange: three distinct TransportCallParams across TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding, default built payload, and mock_call_transport typed as CallTransportFn.
 /// Act: collect the three TransportCallParams in reverse order into a BTreeSet, project expected_input_form and computed_output_form, and invoke mock_call_transport.
@@ -101,7 +101,7 @@ fn transport_call_params_orders_canonically_and_aligns_default_builders() {
     );
 } // transport_call_params_orders_canonically_and_aligns_default_builders
 
-/// Covers: SW-01@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: SW-01@v4, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// Contract: when params.identifier is absent from deps.members, call_transport refuses dispatch ahead of wrapper decoding with ValueRefusal and UnselectedIdentifier.
 /// Arrange: an empty TransportCallDeps and default Rqbit AcquireVerifiedPieces TransportCallParams and TransportCallPayload.
 /// Act: invoke call_transport against the empty member table.
@@ -151,7 +151,7 @@ fn call_transport_refuses_unselected_identifier_without_port_invocation() {
     );
 } // call_transport_refuses_unselected_identifier_without_port_invocation
 
-/// Covers: SW-01@v2, BRANCH-CALL-INPUT-ENVELOPE-FORM-MISMATCH
+/// Covers: SW-01@v4, BRANCH-CALL-INPUT-ENVELOPE-FORM-MISMATCH@v3
 /// Contract: when payload.envelope.form() disagrees with params.plan_params.expected_input_form(), call_transport refuses dispatch ahead of port invocation with ValueRefusal and InputEnvelopeForm mismatch.
 /// Arrange: populated TransportCallDeps with invocation counter, AcquireVerifiedPieces TransportCallParams, and a mismatched TranslateRootToLocator TransportCallPayload.
 /// Act: invoke call_transport with the mismatched input envelope form.
@@ -229,7 +229,7 @@ fn call_transport_refuses_input_envelope_form_mismatch_ahead_of_port_invocation(
     );
 } // call_transport_refuses_input_envelope_form_mismatch_ahead_of_port_invocation
 
-/// Covers: SW-01@v2, BRANCH-CALL-PORT-ERROR-PROPAGATED
+/// Covers: SW-01@v4, BRANCH-CALL-PORT-ERROR-PROPAGATED@v3
 /// Contract: when ITransportPort::invoke resolves to Err(port_error), call_transport propagates port_error intact with its disposition and boxed opaque member source recoverable via downcast_member_source_ref while proving TransportCallFuture is Send across .await.
 /// Arrange: populated TransportCallDeps wired to a port raising PreEffectFailure over SyntheticTransportMemberError(code 4_207), aligned AcquireVerifiedPieces params and payload.
 /// Act: assert static Send on call_transport's future and poll call_transport to completion.
@@ -285,7 +285,7 @@ fn call_transport_propagates_port_error_and_opaque_member_source_unchanged() {
     );
 } // call_transport_propagates_port_error_and_opaque_member_source_unchanged
 
-/// Covers: SW-01@v2, BRANCH-CALL-OUTPUT-ENVELOPE-FORM-MISMATCH
+/// Covers: SW-01@v4, BRANCH-CALL-OUTPUT-ENVELOPE-FORM-MISMATCH@v3
 /// Contract: when ITransportPort::invoke emits an output whose form() disagrees with params.plan_params.computed_output_form(), call_transport refuses the emitted output with ValueRefusal and OutputEnvelopeForm mismatch.
 /// Arrange: populated TransportCallDeps wired to a port emitting ObjectStagedForSeeding output for an AcquireVerifiedPieces call.
 /// Act: invoke call_transport over aligned AcquireVerifiedPieces params and payload.

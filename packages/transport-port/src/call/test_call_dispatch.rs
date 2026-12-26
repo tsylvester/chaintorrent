@@ -1,4 +1,4 @@
-//! Unit tests for `call_transport` emitted output receipt and request-binding conformance refusals and structured `"transport_port.call"` span dispatch (`SW-01`).
+//! Unit tests for `call_transport` emitted output receipt and request-binding conformance refusals and cohesive operation dispatch (`SW-01@v4`).
 
 #![allow(clippy::expect_used)]
 
@@ -35,14 +35,13 @@ use super::test::{
     ConformantTestTransportPort, TestPortBehavior, drive_bounded_future,
     synthesize_locator_for_target,
 };
-use super::test_telemetry_harness::with_captured_call_telemetry;
 use super::{
     TransportCallDepsOverrides, TransportCallParamsOverrides, TransportCallPayloadOverrides,
     build_transport_call_deps, build_transport_call_params, build_transport_call_payload,
     call_transport,
 };
 
-/// Covers: SW-01@v2, BRANCH-CALL-OUTPUT-CONFORMANCE-OR-BINDING-REFUSAL
+/// Covers: SW-01@v4, BRANCH-CALL-OUTPUT-CONFORMANCE-OR-BINDING-REFUSAL@v3
 /// Contract: when a member emits an output matching computed_output_form that fails output receipt validation or disagrees with the request's target, active locator, piece selection, or registered locators, call_transport refuses it with ValueRefusal and DeclarationValidation at EmittedOutput.
 /// Arrange: four cases covering malformed emitted output receipt, TranslateRootToLocator target disagreement, AcquireVerifiedPieces unrequested active locator, and StageVerifiedObjectForSeeding registered-locators mismatch.
 /// Act: invoke call_transport for each case against a port emitting that case's offending output.
@@ -208,13 +207,13 @@ fn call_transport_refuses_emitted_output_conformance_and_request_binding_violati
     }
 } // call_transport_refuses_emitted_output_conformance_and_request_binding_violations
 
-/// Covers: SW-01@v2, BRANCH-CALL-DISPATCH-SUCCESS
-/// Contract: call_transport dispatches TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding to the selected ITransportPort inside a "transport_port.call" span, validates output receipt and request binding, and emits structured completion events.
-/// Arrange: populated TransportCallDeps with a conformant Rqbit test port, aligned stage plan parameters and envelopes for all three cohesive TransportOperationKind operations, and process-global thread-routed telemetry capture (`with_captured_call_telemetry`).
-/// Act: invoke call_transport across TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding inside `with_captured_call_telemetry`.
-/// Assert: all three calls return Ok(output) whose form() equals computed_output_form() and passes validate_receipt, all three recorded spans name "transport_port.call" with member_identifier "rqbit", execution_scope "stage_execution", 64-char correlation_id, 128-char stage_identity_digest, and operation_kind matching each dispatched operation, and all three structured completion events record elapsed_micros, member_identifier "rqbit", operation_kind, and verified_output_operation.
+/// Covers: SW-01@v4, BRANCH-CALL-DISPATCH-SUCCESS@v3
+/// Contract: call_transport dispatches TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding to the selected ITransportPort, validates output receipt and request binding, and returns each authenticated output directly.
+/// Arrange: populated TransportCallDeps with a conformant Rqbit test port and aligned stage plan parameters and envelopes for all three cohesive TransportOperationKind operations.
+/// Act: invoke call_transport across TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding.
+/// Assert: all three calls return Ok(output) whose form() equals computed_output_form() and passes validate_receipt.
 #[test]
-fn call_transport_dispatches_all_cohesive_operations_inside_structured_span() {
+fn call_transport_dispatches_all_cohesive_operations_successfully() {
     // Arrange
     let port: SharedTransportPort = Arc::new(ConformantTestTransportPort::new(
         build_transport_declaration(Default::default()),
@@ -266,13 +265,10 @@ fn call_transport_dispatches_all_cohesive_operations_inside_structured_span() {
     let _ = build_transport_object_target_form(TransportObjectTargetFormOverrides::default());
 
     // Act
-    let ((translate_res, acquire_res, seed_res), captured) = with_captured_call_telemetry(|| {
-        (
-            drive_bounded_future(call_transport(&deps, translate_params, translate_payload)),
-            drive_bounded_future(call_transport(&deps, acquire_params, acquire_payload)),
-            drive_bounded_future(call_transport(&deps, seed_params, seed_payload)),
-        )
-    });
+    let translate_res =
+        drive_bounded_future(call_transport(&deps, translate_params, translate_payload));
+    let acquire_res = drive_bounded_future(call_transport(&deps, acquire_params, acquire_payload));
+    let seed_res = drive_bounded_future(call_transport(&deps, seed_params, seed_payload));
 
     // Assert
     let translate_out = translate_res.expect("TranslateRootToLocator succeeds");
@@ -305,82 +301,4 @@ fn call_transport_dispatches_all_cohesive_operations_inside_structured_span() {
             })
             .is_ok()
     );
-
-    let expected_operations = [
-        "translate_root_to_locator",
-        "acquire_verified_pieces",
-        "stage_verified_object_for_seeding",
-    ];
-    let span_names: Vec<&str> = captured
-        .spans
-        .iter()
-        .map(|(name, _)| name.as_str())
-        .collect();
-    assert_eq!(
-        span_names,
-        vec![
-            "transport_port.call",
-            "transport_port.call",
-            "transport_port.call",
-        ]
-    );
-    assert_eq!(captured.events.len(), expected_operations.len());
-    for ((_, span_fields), expected_operation) in captured.spans.iter().zip(expected_operations) {
-        assert_eq!(
-            span_fields
-                .strings
-                .get("member_identifier")
-                .map(String::as_str),
-            Some("rqbit")
-        );
-        assert_eq!(
-            span_fields
-                .strings
-                .get("execution_scope")
-                .map(String::as_str),
-            Some("stage_execution")
-        );
-        assert_eq!(
-            span_fields.strings.get("correlation_id").map(String::len),
-            Some(64)
-        );
-        assert_eq!(
-            span_fields
-                .strings
-                .get("stage_identity_digest")
-                .map(String::len),
-            Some(128)
-        );
-        assert_eq!(
-            span_fields
-                .strings
-                .get("operation_kind")
-                .map(String::as_str),
-            Some(expected_operation)
-        );
-    }
-    for (event_fields, expected_operation) in captured.events.iter().zip(expected_operations) {
-        assert!(event_fields.u64s.contains_key("elapsed_micros"));
-        assert_eq!(
-            event_fields
-                .strings
-                .get("member_identifier")
-                .map(String::as_str),
-            Some("rqbit")
-        );
-        assert_eq!(
-            event_fields
-                .strings
-                .get("operation_kind")
-                .map(String::as_str),
-            Some(expected_operation)
-        );
-        assert_eq!(
-            event_fields
-                .strings
-                .get("verified_output_operation")
-                .map(String::as_str),
-            Some(expected_operation)
-        );
-    }
-} // call_transport_dispatches_all_cohesive_operations_inside_structured_span
+} // call_transport_dispatches_all_cohesive_operations_successfully

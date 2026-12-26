@@ -18,7 +18,7 @@ use super::interface::{TransportPortContractPhase, TransportSubstituteDomain};
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, EC-02@v2, BRANCH-PORT-VIOLATION-DISPLAY-SECRET-FREE, BRANCH-PORT-VIOLATION-SOURCE-DELEGATE, BRANCH-PORT-VIOLATION-SOURCE-LOCAL
+/// // Covers: SW-01@v4, EC-02@v4, BRANCH-PORT-VIOLATION-DISPLAY-SECRET-FREE, BRANCH-PORT-VIOLATION-SOURCE-DELEGATE, BRANCH-PORT-VIOLATION-SOURCE-LOCAL
 /// // Contract: TransportPortContractViolation formats secret-free canonical diagnostics via Display, returns None from Error::source on local variants, and exposes wrapped TransportError causes unchanged for member-source downcasting.
 /// // Arrange: a local ZeroSamplesPerFormConfigured violation and a PortOperationFailed violation wrapping a TransportError over SyntheticTransportMemberError.
 /// // Act: format both violations through Display, query Error::source, and downcast TransportError and SyntheticTransportMemberError.

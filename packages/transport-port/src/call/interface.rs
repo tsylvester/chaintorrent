@@ -19,7 +19,7 @@ pub type TransportMemberMap = BTreeMap<TransportIdentifier, SharedTransportPort>
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// // Covers: SW-01@v4, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// // Contract: TransportCallDeps formats secret-free member identifier spellings via Debug and call_transport refuses an unwired TransportIdentifier with ValueRefusal and UnselectedIdentifier.
 /// // Arrange: empty TransportCallDeps, a TranslateRootToLocator TransportStagePlanParams, and a RootScopedCiphertext empty-object translation envelope.
 /// // Act: render TransportCallDeps through Debug and poll call_transport against the empty member table.
@@ -200,7 +200,7 @@ pub struct TransportCallDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, BRANCH-CALL-PARAMS-ORDER
+/// // Covers: SW-01@v4, BRANCH-CALL-PARAMS-ORDER
 /// // Contract: TransportCallParams projects expected_input_form and computed_output_form deterministically without reading runtime payload bytes and orders deterministically by identifier then plan_params.
 /// // Arrange: two TransportCallParams values under TransportIdentifier::Rqbit for TranslateRootToLocator and AcquireVerifiedPieces.
 /// // Act: project expected_input_form and computed_output_form and collect both parameters into a BTreeSet in reverse order.

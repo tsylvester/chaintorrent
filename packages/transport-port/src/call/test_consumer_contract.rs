@@ -41,7 +41,7 @@ use super::{
     build_transport_call_deps, run_transport_consumer_contract,
 };
 
-/// Covers: SW-01@v2, BRANCH-CONSUMER-CONTRACT-PRECONDITION-OR-ACCEPTED-FAILURE@v2
+/// Covers: SW-01@v4, BRANCH-CONSUMER-CONTRACT-PRECONDITION-OR-ACCEPTED-FAILURE@v2
 /// Contract: run_transport_consumer_contract refuses zero samples_per_form, disjoint (declaration, holder_scope) matrices, pre-run acceptance refusals, fixture-preparation failures, accepted-dispatch failures, and secret-safe fingerprint computation failures.
 /// Arrange: narrowed AcquireVerifiedPieces consumer contract parameters paired with zero samples, disjoint locator scopes, SagaRun execution scope, a failing peer_seed_port, a failing call_deps member port, and an empty fingerprint_digest_key.
 /// Act: invoke run_transport_consumer_contract across all six failure scenarios.
@@ -312,7 +312,7 @@ fn run_transport_consumer_contract_refuses_preconditions_accepted_failures_and_b
     );
 } // run_transport_consumer_contract_refuses_preconditions_accepted_failures_and_bad_fingerprints
 
-/// Covers: SW-01@v2, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-OR-BOUNDARY-OR-MALFORMED-LEAK
+/// Covers: SW-01@v4, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-OR-BOUNDARY-OR-MALFORMED-LEAK
 /// Contract: run_transport_consumer_contract fails with InvalidPayloadAcceptedByPort when a port accepts an unaccepted, out-of-bounds, or malformed input, and fails with WrongRefusalDisposition when a port classifies such an input outside TransportDisposition::ValueRefusal.
 /// Arrange: narrowed Rqbit TransportDeclaration (excluding HeaderSidecar and RootScopedCiphertext), one port bypassing capability/receipt refusals, and one port misclassifying refusals as PreEffectFailure.
 /// Act: invoke run_transport_consumer_contract against both defective ports.
@@ -453,7 +453,7 @@ fn run_transport_consumer_contract_detects_accepted_invalid_payloads_and_wrong_d
     );
 } // run_transport_consumer_contract_detects_accepted_invalid_payloads_and_wrong_dispositions
 
-/// Covers: SW-01@v2, BRANCH-CONSUMER-CONTRACT-VERIFIED@v2
+/// Covers: SW-01@v4, BRANCH-CONSUMER-CONTRACT-VERIFIED@v2
 /// Contract: run_transport_consumer_contract verifies accepted multi-input and exact-bound samples across StageExecution and InnerFamilyCall, secret-safe InputFingerprint determinism and separation, unaccepted closed descriptor/scope/identifier refusals, out-of-bounds ValueRefusal cases, and persisted regression plus seeded malformed ValueRefusal cases.
 /// Arrange: narrowed Rqbit TransportDeclaration admitting three stage forms (TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding) while leaving remaining closed descriptor variants unaccepted, conformant member and companion seeder ports, samples_per_form = 1, and default secret-bearing fingerprinting payload.
 /// Act: invoke run_transport_consumer_contract.

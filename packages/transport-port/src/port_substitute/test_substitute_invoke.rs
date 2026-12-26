@@ -47,7 +47,7 @@ use super::{
     build_transport_simulated_swarm,
 };
 
-/// Covers: SW-01@v2, BRANCH-SUBSTITUTE-NEW-EXPLICIT-STATE, BRANCH-SUBSTITUTE-SET-SERVICE-STATE, BRANCH-SUBSTITUTE-INSPECT-TARGET-ABSENT
+/// Covers: SW-01@v4, BRANCH-SUBSTITUTE-NEW-EXPLICIT-STATE, BRANCH-SUBSTITUTE-SET-SERVICE-STATE, BRANCH-SUBSTITUTE-INSPECT-TARGET-ABSENT
 /// Contract: TransportPortSubstitute::new seals explicit initial service state and zero invocation count, set_service_state atomically swaps active_state and returns the prior state, and inspect_target_state reports zero staged or locally verified pieces for an absent target.
 /// Arrange: an explicit DisconnectFault initial state, a TransportSimulatedSwarm, a TransportPortSubstitute constructed via TransportPortSubstitute::new, and an unstaged SwarmObjectTarget.
 /// Act: inspect the absent target via inspect_target_state and replace the service state twice via set_service_state.
@@ -108,7 +108,7 @@ fn substitute_new_set_service_state_and_absent_target_inspection_preserve_explic
     assert_eq!(prior_second, TransportSubstituteServiceState::HealthySwarm);
 } // substitute_new_set_service_state_and_absent_target_inspection_preserve_explicit_state
 
-/// Covers: SW-01@v2, BRANCH-INVOKE-HOLDER-SCOPE-REFUSAL
+/// Covers: SW-01@v4, BRANCH-INVOKE-HOLDER-SCOPE-REFUSAL@v3
 /// Contract: TransportPortSubstitute::invoke increments recorded_invocation_count and enforces least-authority TransportHolderScope across AllowedOperations, AllowedObjectKinds, AllowedLocatorKinds, and AllowedPeerDialPolicies ahead of wrapper decoding.
 /// Arrange: four TransportPortSubstitute instances restricting operations, object kinds, locator kinds, and peer dial policies respectively, plus a valid AcquireVerifiedPieces payload.
 /// Act: invoke each scoped substitute with a plan parameter violating its restricted holder-scope capability field and inspect recorded_invocation_count.
@@ -246,7 +246,7 @@ fn invoke_enforces_least_authority_holder_scope_before_decoding_wrappers() {
     assert_eq!(op_inspection.recorded_invocation_count, 1);
 } // invoke_enforces_least_authority_holder_scope_before_decoding_wrappers
 
-/// Covers: SW-01@v2, EC-02@v2, BRANCH-INVOKE-PRE-DECODE-ACCEPTANCE-REFUSAL, BRANCH-INVOKE-INPUT-RECEIPT-VALIDATION-REFUSAL
+/// Covers: SW-01@v4, EC-02@v4, BRANCH-INVOKE-PRE-DECODE-ACCEPTANCE-REFUSAL@v3, BRANCH-INVOKE-INPUT-RECEIPT-VALIDATION-REFUSAL@v3
 /// Contract: TransportPortSubstitute::invoke maps pre-decode accept_transport_composition refusals into input_envelope_form_refusal, slot_relation_refusal, or input_slot_capability_refusal ahead of wrapper decoding while deferring empty-vector count bounds and malformed encodings to validate_receipt at TransportReceiptBoundary::InputEnvelope.
 /// Arrange: a BitTorrentV1-only TransportPortSubstitute, a mismatched TranslateRootToLocator envelope under AcquireVerifiedPieces plan parameters, an IncompletePieceCoverageForTranslation composition refusal, a SagaRun execution context, and malformed regression fixtures whose outer form matches their dispatch plan.
 /// Act: invoke the substitute with mismatched envelope form, unaccepted MerkleStreamNative locator kind, unsupported SagaRun scope, and malformed/empty-vector regression fixtures, and map IncompletePieceCoverageForTranslation via map_composition_refusal_to_transport_error.

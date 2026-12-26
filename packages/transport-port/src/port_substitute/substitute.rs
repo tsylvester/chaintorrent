@@ -5,7 +5,6 @@ use std::fmt::{Debug, Formatter};
 use std::future::ready;
 use std::mem::replace;
 use std::sync::{Mutex, PoisonError};
-use std::time::Instant;
 
 use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 use protocol_products::piece_geometry::PieceIndex;
@@ -43,8 +42,7 @@ use super::substitute_helpers::{
 };
 use super::substitute_swarm_ops::{
     BuildAcquisitionOutputInput, build_missing_or_unseeded_error, build_seed_disconnect_progress,
-    build_verified_acquisition_output, check_holder_scope_gate, emit_substitute_outcome_event,
-    execute_seed_staging_on_swarm,
+    build_verified_acquisition_output, check_holder_scope_gate, execute_seed_staging_on_swarm,
 };
 
 #[derive(Default)]
@@ -64,7 +62,7 @@ struct SubstituteRuntimeState {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, EC-02@v2, BRANCH-SUBSTITUTE-NEW-EXPLICIT-STATE, BRANCH-INVOKE-TRANSLATE-ROOT-TO-LOCATOR
+/// // Covers: SW-01@v4, EC-02@v4, BRANCH-SUBSTITUTE-NEW-EXPLICIT-STATE, BRANCH-INVOKE-TRANSLATE-ROOT-TO-LOCATOR@v3
 /// // Contract: TransportPortSubstitute::new constructs an explicit-state ITransportPort substitute that translates an authenticated 0-byte SwarmObjectTarget into a canonical BitTorrentV1 SwarmLocatorProduct.
 /// // Arrange: HealthySwarm TransportPortSubstituteConstructorParams, a TranslateRootToLocator TransportPortParams, and a 0-byte translation TransportPortPayload.
 /// // Act: construct TransportPortSubstitute::new and poll ITransportPort::invoke.
@@ -327,15 +325,6 @@ impl TransportPortSubstitute {
             }
         };
 
-        tracing::warn!(
-            member_identifier = self.declaration.identifier().name(),
-            operation_kind = plan.operation_kind().name(),
-            interruption_reason = rule.reason.name(),
-            verified_piece_count = progress.verified_piece_count(),
-            remaining_piece_count = progress.remaining_piece_count(),
-            "transport port substitute interrupted transfer at verified piece boundary"
-        );
-
         TransportError::resumable_transfer_interrupted(
             TransportResumableTransferInterruptedParams {
                 member_identifier: Some(self.declaration.identifier()),
@@ -525,14 +514,6 @@ impl TransportPortSubstitute {
                 offending_piece_index,
             } => {
                 let target: &SwarmObjectTarget = payload.envelope.target();
-                tracing::warn!(
-                    member_identifier = member.name(),
-                    operation_kind = op.name(),
-                    wire_framing = rule.wire_framing.name(),
-                    verification_authority = self.declaration.verification_authority().name(),
-                    failure_reason = rule.failure_reason.name(),
-                    "transport port substitute rejected corrupted piece via post-transport streaming Merkle check"
-                );
                 Err(Box::new(TransportError::piece_merkle_verification_refusal(
                     TransportPieceMerkleVerificationRefusalParams {
                         member_identifier: Some(member),
@@ -565,28 +546,9 @@ impl ITransportPort for TransportPortSubstitute {
         params: TransportPortParams,
         payload: TransportPortPayload,
     ) -> TransportPortCallFuture<'a> {
-        let started_at = Instant::now();
-        let member_name = self.declaration.identifier().name();
-        let op_name = params.plan_params.operation_kind().name();
-        let scope_name = payload
-            .execution_context
-            .idempotency_key
-            .scope_kind()
-            .name();
-        let span = tracing::info_span!(
-            "transport_port_substitute_invoke",
-            member_identifier = member_name,
-            stage_operation = op_name,
-            execution_scope = scope_name
-        );
-        let outcome = {
-            let _entered = span.enter();
-            let result = self.invoke_synchronously(params, payload);
-            let elapsed_micros =
-                u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX);
-            emit_substitute_outcome_event(elapsed_micros, member_name, op_name, &result);
-            result.map_err(|boxed| *boxed)
-        };
+        let outcome = self
+            .invoke_synchronously(params, payload)
+            .map_err(|boxed| *boxed);
         Box::pin(ready(outcome))
     }
 }

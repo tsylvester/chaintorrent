@@ -225,9 +225,6 @@ mod test_violation_and_preconditions;
 mod violation_fmt;
 
 use std::fmt::{Debug, Formatter};
-use std::time::Instant;
-
-use tracing::Instrument;
 
 use crate::call::{
     RunTransportConsumerContractDeps, RunTransportConsumerContractParams,
@@ -333,7 +330,7 @@ impl Debug for RunTransportPortContractDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01, EC-02, BRANCH-PORT-CONTRACT-PRECONDITION-REFUSAL
+/// // Covers: SW-01@v4, EC-02@v4, BRANCH-PORT-CONTRACT-PRECONDITION-REFUSAL@v3
 /// // Contract: run_transport_port_contract refuses an unwired subject TransportIdentifier in call_deps fail-closed with SubjectMemberMissingFromCallDeps before claiming port conformance.
 /// // Arrange: empty TransportCallDeps, healthy collaborator TransportPortSubstitute handles, and default RunTransportPortContractParams and RunTransportPortContractPayload.
 /// // Act: poll run_transport_port_contract to completion.
@@ -392,165 +389,141 @@ pub fn run_transport_port_contract<'a>(
     params: RunTransportPortContractParams,
     payload: RunTransportPortContractPayload,
 ) -> RunTransportPortContractFuture<'a> {
-    let span = tracing::info_span!(
-        "run_transport_port_contract",
-        member_identifier = params.identifier.name()
-    );
-    Box::pin(
-        async move {
-            let started_at = Instant::now();
-            if params.declaration.identifier() != params.identifier {
-                return Err(
-                    TransportPortContractViolation::DeclarationIdentifierMismatch {
-                        expected_identifier: params.identifier,
-                        declared_identifier: params.declaration.identifier(),
-                    },
-                );
-            }
-            if params.sample_params.samples_per_form == 0 {
-                return Err(
-                    TransportPortContractViolation::ZeroSamplesPerFormConfigured {
-                        identifier: params.identifier,
-                    },
-                );
-            }
-            let Some(subject_port) = deps.call_deps.members.get(&params.identifier) else {
-                return Err(
-                    TransportPortContractViolation::SubjectMemberMissingFromCallDeps {
-                        identifier: params.identifier,
-                    },
-                );
-            };
-
-            let all_declaration_plans = collect_admitted_plans(&params.declaration, None);
-            let disallowed_by_narrowed: Vec<TransportStagePlanParams> = all_declaration_plans
-                .into_iter()
-                .filter(|plan| {
-                    !params
-                        .narrowed_holder_scope
-                        .permits_stage_plan_params(*plan)
-                })
-                .collect();
-            if disallowed_by_narrowed.is_empty() {
-                return Err(
-                    TransportPortContractViolation::NarrowedHolderScopeDoesNotRestrictDeclaration {
-                        identifier: params.identifier,
-                    },
-                );
-            }
-
-            let admitted_plans =
-                collect_admitted_plans(&params.declaration, params.holder_scope.as_ref());
-            let Some(primary_network_pair) = find_primary_network_pair(&admitted_plans) else {
-                return Err(
-                    TransportPortContractViolation::NoNetworkFormAdmittedForPortVerification {
-                        identifier: params.identifier,
-                    },
-                );
-            };
-
-            let producer_summary = run_transport_producer_contract(
-                &RunTransportProducerContractDeps {
-                    call_deps: deps.call_deps.clone(),
-                    peer_seed_port: deps.peer_seed_port.clone(),
+    Box::pin(async move {
+        if params.declaration.identifier() != params.identifier {
+            return Err(
+                TransportPortContractViolation::DeclarationIdentifierMismatch {
+                    expected_identifier: params.identifier,
+                    declared_identifier: params.declaration.identifier(),
                 },
-                RunTransportProducerContractParams {
-                    identifier: params.identifier,
-                    declaration: params.declaration.clone(),
-                    holder_scope: params.holder_scope.clone(),
-                    sample_params: params.sample_params,
-                },
-                RunTransportProducerContractPayload {
-                    execution_context: payload.execution_context,
-                    seed_peer_endpoints: payload.seed_peer_endpoints.clone(),
-                },
-            )
-            .await
-            .map_err(|violation| {
-                TransportPortContractViolation::ProducerOrConsumerContract(Box::new(violation))
-            })?;
-
-            let consumer_summary = run_transport_consumer_contract(
-                &RunTransportConsumerContractDeps {
-                    call_deps: deps.call_deps.clone(),
-                    peer_seed_port: deps.peer_seed_port.clone(),
-                },
-                RunTransportConsumerContractParams {
-                    identifier: params.identifier,
-                    declaration: params.declaration.clone(),
-                    holder_scope: params.holder_scope.clone(),
-                    sample_params: params.sample_params,
-                },
-                RunTransportConsumerContractPayload {
-                    execution_context: payload.execution_context,
-                    seed_peer_endpoints: payload.seed_peer_endpoints.clone(),
-                    fingerprint_digest_key: payload.fingerprint_digest_key.clone(),
-                    fingerprint_secret_context: payload.fingerprint_secret_context.clone(),
-                },
-            )
-            .await
-            .map_err(|violation| {
-                TransportPortContractViolation::ProducerOrConsumerContract(Box::new(violation))
-            })?;
-
-            let phase_ctx = PortPhaseContext {
-                deps,
-                subject_port,
-                params: &params,
-                payload: &payload,
-                admitted_plans: &admitted_plans,
-            };
-
-            let verified_translation_determinism_count =
-                verify_translation_determinism_and_isolation(
-                    &phase_ctx,
-                    primary_network_pair.seed_plan,
-                    primary_network_pair.acquire_plan,
-                )
-                .await?;
-            let verified_multi_homed_object_count =
-                verify_multi_homed_shared_object_transfer(&phase_ctx, primary_network_pair).await?;
-            let verified_incremental_window_count =
-                verify_incremental_staging_and_window_acquisition(&phase_ctx, primary_network_pair)
-                    .await?;
-            let verified_holder_scope_refusal_count = verify_holder_scope_and_direct_port_gate(
-                &phase_ctx,
-                primary_network_pair,
-                &disallowed_by_narrowed,
-            )
-            .await?;
-            let verified_piece_corruption_refusal_count =
-                verify_corrupted_piece_merkle_refusal(&phase_ctx, primary_network_pair).await?;
-            let verified_resumable_interruption_count =
-                verify_interruption_and_missing_window_resume(&phase_ctx, primary_network_pair)
-                    .await?;
-
-            let elapsed_micros =
-                u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX);
-            tracing::info!(
-                elapsed_micros,
-                member_identifier = params.identifier.name(),
-                verified_translation_determinism_count,
-                verified_multi_homed_object_count,
-                verified_incremental_window_count,
-                verified_piece_corruption_refusal_count,
-                verified_resumable_interruption_count,
-                verified_holder_scope_refusal_count,
-                "transport port contract suite completed cleanly"
             );
-
-            Ok(RunTransportPortContractSuccessReturn {
-                identifier: params.identifier,
-                producer_summary,
-                consumer_summary,
-                verified_translation_determinism_count,
-                verified_multi_homed_object_count,
-                verified_incremental_window_count,
-                verified_piece_corruption_refusal_count,
-                verified_resumable_interruption_count,
-                verified_holder_scope_refusal_count,
-            })
         }
-        .instrument(span),
-    )
+        if params.sample_params.samples_per_form == 0 {
+            return Err(
+                TransportPortContractViolation::ZeroSamplesPerFormConfigured {
+                    identifier: params.identifier,
+                },
+            );
+        }
+        let Some(subject_port) = deps.call_deps.members.get(&params.identifier) else {
+            return Err(
+                TransportPortContractViolation::SubjectMemberMissingFromCallDeps {
+                    identifier: params.identifier,
+                },
+            );
+        };
+
+        let all_declaration_plans = collect_admitted_plans(&params.declaration, None);
+        let disallowed_by_narrowed: Vec<TransportStagePlanParams> = all_declaration_plans
+            .into_iter()
+            .filter(|plan| {
+                !params
+                    .narrowed_holder_scope
+                    .permits_stage_plan_params(*plan)
+            })
+            .collect();
+        if disallowed_by_narrowed.is_empty() {
+            return Err(
+                TransportPortContractViolation::NarrowedHolderScopeDoesNotRestrictDeclaration {
+                    identifier: params.identifier,
+                },
+            );
+        }
+
+        let admitted_plans =
+            collect_admitted_plans(&params.declaration, params.holder_scope.as_ref());
+        let Some(primary_network_pair) = find_primary_network_pair(&admitted_plans) else {
+            return Err(
+                TransportPortContractViolation::NoNetworkFormAdmittedForPortVerification {
+                    identifier: params.identifier,
+                },
+            );
+        };
+
+        let producer_summary = run_transport_producer_contract(
+            &RunTransportProducerContractDeps {
+                call_deps: deps.call_deps.clone(),
+                peer_seed_port: deps.peer_seed_port.clone(),
+            },
+            RunTransportProducerContractParams {
+                identifier: params.identifier,
+                declaration: params.declaration.clone(),
+                holder_scope: params.holder_scope.clone(),
+                sample_params: params.sample_params,
+            },
+            RunTransportProducerContractPayload {
+                execution_context: payload.execution_context,
+                seed_peer_endpoints: payload.seed_peer_endpoints.clone(),
+            },
+        )
+        .await
+        .map_err(|violation| {
+            TransportPortContractViolation::ProducerOrConsumerContract(Box::new(violation))
+        })?;
+
+        let consumer_summary = run_transport_consumer_contract(
+            &RunTransportConsumerContractDeps {
+                call_deps: deps.call_deps.clone(),
+                peer_seed_port: deps.peer_seed_port.clone(),
+            },
+            RunTransportConsumerContractParams {
+                identifier: params.identifier,
+                declaration: params.declaration.clone(),
+                holder_scope: params.holder_scope.clone(),
+                sample_params: params.sample_params,
+            },
+            RunTransportConsumerContractPayload {
+                execution_context: payload.execution_context,
+                seed_peer_endpoints: payload.seed_peer_endpoints.clone(),
+                fingerprint_digest_key: payload.fingerprint_digest_key.clone(),
+                fingerprint_secret_context: payload.fingerprint_secret_context.clone(),
+            },
+        )
+        .await
+        .map_err(|violation| {
+            TransportPortContractViolation::ProducerOrConsumerContract(Box::new(violation))
+        })?;
+
+        let phase_ctx = PortPhaseContext {
+            deps,
+            subject_port,
+            params: &params,
+            payload: &payload,
+            admitted_plans: &admitted_plans,
+        };
+
+        let verified_translation_determinism_count = verify_translation_determinism_and_isolation(
+            &phase_ctx,
+            primary_network_pair.seed_plan,
+            primary_network_pair.acquire_plan,
+        )
+        .await?;
+        let verified_multi_homed_object_count =
+            verify_multi_homed_shared_object_transfer(&phase_ctx, primary_network_pair).await?;
+        let verified_incremental_window_count =
+            verify_incremental_staging_and_window_acquisition(&phase_ctx, primary_network_pair)
+                .await?;
+        let verified_holder_scope_refusal_count = verify_holder_scope_and_direct_port_gate(
+            &phase_ctx,
+            primary_network_pair,
+            &disallowed_by_narrowed,
+        )
+        .await?;
+        let verified_piece_corruption_refusal_count =
+            verify_corrupted_piece_merkle_refusal(&phase_ctx, primary_network_pair).await?;
+        let verified_resumable_interruption_count =
+            verify_interruption_and_missing_window_resume(&phase_ctx, primary_network_pair).await?;
+
+        Ok(RunTransportPortContractSuccessReturn {
+            identifier: params.identifier,
+            producer_summary,
+            consumer_summary,
+            verified_translation_determinism_count,
+            verified_multi_homed_object_count,
+            verified_incremental_window_count,
+            verified_piece_corruption_refusal_count,
+            verified_resumable_interruption_count,
+            verified_holder_scope_refusal_count,
+        })
+    })
 }

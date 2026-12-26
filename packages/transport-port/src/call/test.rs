@@ -484,7 +484,7 @@ impl ITransportPort for ConformantTestTransportPort {
     }
 }
 
-/// Covers: SW-01@v2, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS
+/// Covers: SW-01@v4, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS
 /// Contract: TransportCallDeps::fmt renders deterministic ascending canonical TransportIdentifier::name() spellings across empty and populated member tables without exposing private adapter state.
 /// Arrange: an empty TransportCallDeps and a populated TransportCallDeps holding a ConformantTestTransportPort carrying a private secret sentinel under TransportIdentifier::Rqbit.
 /// Act: format both TransportCallDeps instances with std::fmt::Debug.

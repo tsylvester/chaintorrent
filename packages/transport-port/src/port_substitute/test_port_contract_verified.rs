@@ -46,7 +46,7 @@ use super::{
     build_transport_simulated_swarm, run_transport_port_contract,
 };
 
-/// Covers: SW-01@v2, EC-02@v2, BRANCH-PORT-CONTRACT-VERIFIED@v2
+/// Covers: SW-01@v4, EC-02@v4, BRANCH-PORT-CONTRACT-VERIFIED@v4
 /// Contract: run_transport_port_contract verifies producer and consumer contracts, TranslateRootToLocator determinism and ciphertext-versus-sidecar target isolation, multi-homed compatible-locator shared-object retrieval, incremental multi-window staging and acquisition, direct least-authority holder-scope and receipt gating, post-transport streaming Merkle corrupted-piece refusal, and interrupted-window PreEffectFailure resumption over TransportPortSubstitute.
 /// Arrange: a multi-protocol Rqbit declaration admitting DeploymentCiphertext, HeaderSidecar, and RootScopedCiphertext across BitTorrentV1 and MerkleStreamNative, executed both in single-substitute in-place mode (peer_seed_port: None) and in companion seeder/leecher mode sharing one TransportSimulatedSwarm (peer_seed_port: Some).
 /// Act: execute run_transport_port_contract across both in-place and companion-seeded TransportPortSubstitute topologies.
@@ -235,7 +235,7 @@ fn run_transport_port_contract_verifies_substitute_in_place_and_across_shared_pe
     }
 } // run_transport_port_contract_verifies_substitute_in_place_and_across_shared_peer_swarm
 
-/// Covers: SW-01@v2, EC-02@v2, BRANCH-PORT-CONTRACT-CORRUPTION-OR-RESUME-VIOLATION@v2
+/// Covers: SW-01@v4, EC-02@v4, BRANCH-PORT-CONTRACT-CORRUPTION-OR-RESUME-VIOLATION@v4
 /// Contract: run_transport_port_contract fails closed when corrupted_piece_port accepts a corrupted piece or misclassifies its refusal outside ValueRefusal PieceMerkleVerificationRefusal, or when interrupted_transfer_port fails to interrupt, misclassifies its interruption outside PreEffectFailure, or reports invalid TransportResumableWindowProgress.
 /// Arrange: narrowed Rqbit declaration, healthy subject and narrowed-scope ports, and a five-case table of defective corruption and interruption collaborator configurations paired with whole expected TransportPortContractViolation outcomes.
 /// Act: execute run_transport_port_contract across all five corruption and interruption-resume violation cases.

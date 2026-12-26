@@ -49,7 +49,7 @@ use super::{
     build_transport_call_deps, run_transport_producer_contract,
 };
 
-/// Covers: SW-01@v2, BRANCH-PRODUCER-CONTRACT-PRECONDITION-REFUSAL
+/// Covers: SW-01@v4, BRANCH-PRODUCER-CONTRACT-PRECONDITION-REFUSAL
 /// Contract: run_transport_producer_contract refuses zero samples_per_form with ZeroSamplesPerFormConfigured and disjoint (declaration, holder_scope) capability sets with NoAdmittedStageForms before claiming producer conformance.
 /// Arrange: empty call deps, zero-sample RunTransportProducerContractParams, and disjoint RunTransportProducerContractParams where declaration accepts only BitTorrentV1 while holder_scope permits only MerkleStreamNative.
 /// Act: invoke run_transport_producer_contract on both misconfigured parameter sets.
@@ -118,7 +118,7 @@ fn run_transport_producer_contract_refuses_invalid_preconditions() {
     );
 } // run_transport_producer_contract_refuses_invalid_preconditions
 
-/// Covers: SW-01@v2, BRANCH-PRODUCER-CONTRACT-DISPATCH-OR-OUTPUT-VIOLATION@v2
+/// Covers: SW-01@v4, BRANCH-PRODUCER-CONTRACT-DISPATCH-OR-OUTPUT-VIOLATION@v2
 /// Contract: run_transport_producer_contract halts at the first pre-run acceptance refusal, peer-seeder fixture failure, producer dispatch failure, emitted output form disagreement, or output conformance rejection carrying the intact cause under its TransportContractPhase.
 /// Arrange: narrowed single-form AcquireVerifiedPieces and TranslateRootToLocator producer contract parameters paired with SagaRun execution scope, a failing peer_seed_port, a failing member port, a wrong-form-emitting port, and a cross-target-emitting port.
 /// Act: invoke run_transport_producer_contract across all five violation scenarios.
@@ -416,7 +416,7 @@ fn run_transport_producer_contract_surfaces_acceptance_fixture_dispatch_and_outp
     );
 } // run_transport_producer_contract_surfaces_acceptance_fixture_dispatch_and_output_violations
 
-/// Covers: SW-01@v2, BRANCH-PRODUCER-CONTRACT-VERIFIED@v2
+/// Covers: SW-01@v4, BRANCH-PRODUCER-CONTRACT-VERIFIED@v2
 /// Contract: run_transport_producer_contract verifies pre-run acceptance, fixture staging, call_transport dispatch, output receipt validation, and request-to-output conformance across all admitted cohesive operations for both in-place (peer_seed_port: None) and companion-seeder (peer_seed_port: Some) configurations.
 /// Arrange: narrowed Rqbit TransportDeclaration admitting three stage configurations (TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding), samples_per_form = 1, conformant member and companion seeder ports, and a global-unicast seed_peer_endpoints payload.
 /// Act: invoke run_transport_producer_contract under peer_seed_port: None and under peer_seed_port: Some(seeder_port).
