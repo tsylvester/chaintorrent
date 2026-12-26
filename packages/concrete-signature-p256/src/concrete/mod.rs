@@ -173,7 +173,6 @@ mod interface;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
 mod sign;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]

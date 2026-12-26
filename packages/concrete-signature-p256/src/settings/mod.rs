@@ -191,7 +191,7 @@ fn narrow_empty_object_payload(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, LC08, BRANCH-ADMIT-EMPTY-OBJECT, BRANCH-REFUSE-NON-OBJECT, BRANCH-REFUSE-EXTRA-KEYS
+/// // Covers: CR-03@v2, LC08, BRANCH-ADMIT-EMPTY-OBJECT, BRANCH-REFUSE-NON-OBJECT, BRANCH-REFUSE-EXTRA-KEYS
 /// // Contract: admit_p256_settings admits {} into P256Settings, refuses non-object JSON values with ExpectedEmptyObject, and refuses non-empty JSON objects with UnexpectedConfigurationKeys in ascending BTreeSet order.
 /// // Arrange: fieldless AdmitP256SettingsDeps and AdmitP256SettingsParams alongside {}, [] and {"extra": true}.
 /// // Act: invoke admit_p256_settings over each JSON document.
@@ -237,33 +237,7 @@ pub fn admit_p256_settings(
     let AdmitP256SettingsParams {} = params;
 
     match narrow_empty_object_payload(payload) {
-        Ok(AdmitP256SettingsPayload {}) => {
-            tracing::debug!(
-                member_identifier = SignatureIdentifier::P256.name(),
-                "admitted empty-object p256 settings configuration document"
-            );
-            Ok(P256Settings { _seal: () })
-        }
-        Err(refusal) => {
-            match &refusal {
-                P256SettingsError::ExpectedEmptyObject { actual_kind } => {
-                    tracing::warn!(
-                        member_identifier = SignatureIdentifier::P256.name(),
-                        actual_kind = actual_kind.name(),
-                        disposition = "expected_empty_object",
-                        "refused non-object p256 settings configuration document"
-                    );
-                }
-                P256SettingsError::UnexpectedConfigurationKeys { unexpected_keys } => {
-                    tracing::warn!(
-                        member_identifier = SignatureIdentifier::P256.name(),
-                        unexpected_key_count = unexpected_keys.len(),
-                        disposition = "unexpected_configuration_keys",
-                        "refused p256 settings configuration document with unexpected keys"
-                    );
-                }
-            }
-            Err(refusal)
-        }
+        Ok(AdmitP256SettingsPayload {}) => Ok(P256Settings { _seal: () }),
+        Err(refusal) => Err(refusal),
     }
 }

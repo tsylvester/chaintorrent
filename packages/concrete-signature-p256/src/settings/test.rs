@@ -20,7 +20,7 @@ use crate::settings::{
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-03, LC08, BRANCH-ADMIT-EMPTY-OBJECT, BRANCH-MEMBER-IDENTIFIER-P256
+/// Covers: CR-03@v2, LC08, BRANCH-ADMIT-EMPTY-OBJECT, BRANCH-MEMBER-IDENTIFIER-P256
 /// Contract: when payload is an empty JSON object {}, admit_p256_settings admits P256Settings bound to SignatureIdentifier::P256, and mock_admit_p256_settings matches AdmitP256SettingsFn returning the same admitted value.
 /// Arrange: built AdmitP256SettingsDeps, AdmitP256SettingsParams, AdmitP256SettingsFn bindings for admit_p256_settings and mock_admit_p256_settings, and an empty JSON object {}.
 /// Act: invoke admit_p256_settings and mock_admit_p256_settings through AdmitP256SettingsFn and read member_identifier().
@@ -47,7 +47,7 @@ fn admit_p256_settings_admits_empty_json_object() {
     assert_eq!(member.name(), "p256");
 } // admit_p256_settings_admits_empty_json_object
 
-/// Covers: CR-03, LC08, BRANCH-REFUSE-NON-OBJECT, BRANCH-MEMBER-IDENTIFIER-P256
+/// Covers: CR-03@v2, LC08, BRANCH-REFUSE-NON-OBJECT, BRANCH-MEMBER-IDENTIFIER-P256
 /// Contract: when payload is Null, Bool, Number, String, or Array, admit_p256_settings fails closed with ExpectedEmptyObject carrying the exact P256NonObjectJsonKind while discarding raw JSON values.
 /// Arrange: five-row case table spanning Null, Bool(false), Number(256), String("SENSITIVE_P256_RAW_SECRET"), and Array(["SENSITIVE_P256_RAW_SECRET"]) with built deps and params.
 /// Act: invoke admit_p256_settings across each non-object JSON payload and inspect member_identifier(), source(), Display, and Debug.
@@ -116,7 +116,7 @@ fn admit_p256_settings_refuses_every_non_object_json_kind_without_leaking_values
     }
 } // admit_p256_settings_refuses_every_non_object_json_kind_without_leaking_values
 
-/// Covers: CR-03, LC08, BRANCH-REFUSE-EXTRA-KEYS, BRANCH-MEMBER-IDENTIFIER-P256
+/// Covers: CR-03@v2, LC08, BRANCH-REFUSE-EXTRA-KEYS, BRANCH-MEMBER-IDENTIFIER-P256
 /// Contract: when payload is a non-empty JSON object, admit_p256_settings discards all associated JSON values and fails closed with UnexpectedConfigurationKeys holding the key names in deterministic ascending BTreeSet order.
 /// Arrange: JSON object inserting out-of-order keys "zeta_timeout", "clef_\u{00e9}", "", and "alpha_entropy_port" carrying secret-like values "SENSITIVE_P256_VALUE_9999".
 /// Act: invoke admit_p256_settings over the non-empty JSON object and inspect the returned error's key order, member_identifier(), source(), Display, and Debug.
@@ -181,7 +181,7 @@ fn admit_p256_settings_refuses_extra_keys_in_ascending_order_without_leaking_val
     assert!(!debug_rendered.contains("SENSITIVE_P256_VALUE_9999"));
 } // admit_p256_settings_refuses_extra_keys_in_ascending_order_without_leaking_values
 
-/// Covers: CR-03, LC08, BRANCH-NON-OBJECT-JSON-KIND-NAME
+/// Covers: CR-03@v2, LC08, BRANCH-NON-OBJECT-JSON-KIND-NAME
 /// Contract: P256NonObjectJsonKind::ALL lists all five non-object kinds in strictly ascending Ord order and name() maps each variant to its distinct static lowercase spelling.
 /// Arrange: P256NonObjectJsonKind::ALL and a reversed copy collected into a BTreeSet.
 /// Act: evaluate name() on every variant in ALL, collect distinct spellings into a BTreeSet, and check adjacent Ord comparisons.
@@ -225,7 +225,7 @@ fn p256_non_object_json_kind_all_ordering_and_distinct_names() {
     assert_eq!(distinct_spellings.len(), 5);
 } // p256_non_object_json_kind_all_ordering_and_distinct_names
 
-/// Covers: CR-03, LC08, BRANCH-MEMBER-IDENTIFIER-P256
+/// Covers: CR-03@v2, LC08, BRANCH-MEMBER-IDENTIFIER-P256
 /// Contract: owned settings types support canonical total ordering and builder construction, and member_identifier() on P256Settings and both P256SettingsError variants returns SignatureIdentifier::P256.
 /// Arrange: built AdmitP256SettingsDeps, AdmitP256SettingsParams, AdmitP256SettingsPayload, P256Settings, three ordered P256SettingsFuzzRegressionCase fixtures, and both P256SettingsError variants.
 /// Act: compare owned structs under Ord, deduplicate fieldless values in BTreeSet, and call member_identifier() on settings and both error variants.
@@ -286,7 +286,7 @@ fn p256_settings_owned_types_ordering_and_member_identifier_projection() {
     assert_eq!(extra_keys_id, SignatureIdentifier::P256);
 } // p256_settings_owned_types_ordering_and_member_identifier_projection
 
-/// Covers: CR-03, LC08, BRANCH-REFUSE-NON-OBJECT, BRANCH-REFUSE-EXTRA-KEYS, BRANCH-MEMBER-IDENTIFIER-P256
+/// Covers: CR-03@v2, LC08, BRANCH-REFUSE-NON-OBJECT, BRANCH-REFUSE-EXTRA-KEYS, BRANCH-MEMBER-IDENTIFIER-P256
 /// Contract: static persisted P256_SETTINGS_FUZZ_REGRESSION_CORPUS fixtures replay ahead of newly generated seeded arb_malformed_p256_settings proptest samples, and every replayed or generated malformed document is refused closed with the exact expected P256SettingsError.
 /// Arrange: P256_SETTINGS_FUZZ_REGRESSION_CORPUS, default built P256SettingsFuzzRegressionCase, deterministic ChaCha-seeded TestRunner, and arb_malformed_p256_settings() strategy.
 /// Act: replay every persisted regression fixture first, then generate and admit 192 seeded malformed serde_json::Value samples tracking observed kinds and extra-key shape categories.

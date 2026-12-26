@@ -99,7 +99,7 @@ pub(super) fn encode_canonical_der_signature(r: &[u8], s: &[u8]) -> Vec<u8> {
     der
 }
 
-/// Covers: CR-03, LC08, BRANCH-SIGN-PERSISTENT-SUCCESS, BRANCH-VERIFY-SUCCESS
+/// Covers: CR-03@v2, LC08, BRANCH-SIGN-PERSISTENT-SUCCESS@v2, BRANCH-VERIFY-SUCCESS@v2
 /// Contract: RFC 6979 Section A.2.5 P-256 SHA-256 signing matches exact low-S normalized r || s for "sample" and exact r || s for "test", and verify admits both fixed 64-byte r || s and canonical ASN.1 DER including high-S signatures under EmptyExternalStandard.
 /// Arrange: RFC 6979 A.2.5 scalar x, uncompressed public key, "sample" and "test" UpstreamIngestEmptyContext messages, and canonical ASN.1 DER encoding of the original high-S "sample" signature.
 /// Act: sign "sample" and "test" via ISignaturePort::sign, and verify the emitted low-S fixed signatures plus the external high-S ASN.1 DER signature via ISignaturePort::verify.

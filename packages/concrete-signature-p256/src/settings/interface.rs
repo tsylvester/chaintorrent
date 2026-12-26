@@ -34,7 +34,7 @@ pub struct AdmitP256SettingsPayload {}
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, LC08, BRANCH-ADMIT-EMPTY-OBJECT, BRANCH-MEMBER-IDENTIFIER-P256
+/// // Covers: CR-03@v2, LC08, BRANCH-ADMIT-EMPTY-OBJECT, BRANCH-MEMBER-IDENTIFIER-P256
 /// // Contract: admit_p256_settings admits {} into P256Settings whose member_identifier() projects SignatureIdentifier::P256.
 /// // Arrange: fieldless AdmitP256SettingsDeps and AdmitP256SettingsParams with an empty JSON object {}.
 /// // Act: call admit_p256_settings(&deps, params, serde_json::json!({})) and read member_identifier().
@@ -70,7 +70,7 @@ pub struct P256Settings {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, LC08, BRANCH-NON-OBJECT-JSON-KIND-NAME
+/// // Covers: CR-03@v2, LC08, BRANCH-NON-OBJECT-JSON-KIND-NAME
 /// // Contract: P256NonObjectJsonKind::ALL enumerates all five closed non-object JSON kinds in strictly ascending Ord order and name() maps each variant to its distinct static lowercase spelling.
 /// // Arrange: P256NonObjectJsonKind::ALL.
 /// // Act: map name() across every variant in ALL and check adjacent Ord comparisons.
@@ -108,7 +108,7 @@ pub enum P256NonObjectJsonKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, LC08, BRANCH-REFUSE-NON-OBJECT, BRANCH-REFUSE-EXTRA-KEYS, BRANCH-MEMBER-IDENTIFIER-P256
+/// // Covers: CR-03@v2, LC08, BRANCH-REFUSE-NON-OBJECT, BRANCH-REFUSE-EXTRA-KEYS, BRANCH-MEMBER-IDENTIFIER-P256
 /// // Contract: admit_p256_settings refuses non-object JSON values with ExpectedEmptyObject and non-empty JSON objects with UnexpectedConfigurationKeys in ascending BTreeSet order, projecting SignatureIdentifier::P256 and never rendering JSON values.
 /// // Arrange: fieldless deps and params with null, a string holding secret-like text, and an object holding out-of-order extra keys with secret-like values.
 /// // Act: invoke admit_p256_settings on each invalid document, inspect member_identifier(), source(), and Display.

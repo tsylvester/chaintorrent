@@ -1321,9 +1321,7 @@ dependencies = [
  "protocol-products",
  "serde_json",
  "signature-port",
- "telemetry-capture",
  "tiny-keccak",
- "tracing",
  "zeroize",
 ]
 

@@ -30,7 +30,7 @@ use crate::declaration::{
 use super::test::{P256TestKeypair, poll_ready};
 use super::{P256SignatureConcreteParamsOverrides, build_p256_signature_concrete};
 
-/// Covers: CR-03, IW-07, LC-13, LC08, BRANCH-SIGN-PERSISTENT-SUCCESS, BRANCH-SIGN-SINGLE-USE-SUCCESS, BRANCH-VERIFY-SUCCESS
+/// Covers: CR-03@v2, IW-07, LC-13, LC08, BRANCH-SIGN-PERSISTENT-SUCCESS@v2, BRANCH-SIGN-SINGLE-USE-SUCCESS@v2, BRANCH-VERIFY-SUCCESS@v2
 /// Contract: P256SignatureConcrete wired under SignatureIdentifier::P256 in SignatureCallDeps passes the reusable signature-port producer contract runner across all admitted message forms and persistent/single-use custody modes for both compressed and uncompressed key fixtures.
 /// Arrange: SignatureCallDeps registering Arc::new(build_p256_signature_concrete(..)) under SignatureIdentifier::P256, runner params bound to concrete.member_declaration(), and real P-256 compressed and uncompressed keypair fixtures.
 /// Act: execute run_signature_producer_contract for compressed and uncompressed key fixtures.
@@ -124,7 +124,7 @@ fn p256_concrete_passes_signature_port_producer_contract_runner() {
     }
 } // p256_concrete_passes_signature_port_producer_contract_runner
 
-/// Covers: CR-03, IW-07, LC-13, LC08, BRANCH-SIGN-REFUSE-UNACCEPTED-FORM, BRANCH-SIGN-REFUSE-SIGNING-KEY-RECEIPT-DECODE, BRANCH-SIGN-REFUSE-MESSAGE-RECEIPT-DECODE, BRANCH-SIGN-REFUSE-CONTEXT-OUTSIDE-STAGE-BOUNDS, BRANCH-SIGN-REFUSE-EXCLUDED-KEY-COMMITMENT, BRANCH-VERIFY-REFUSE-UNACCEPTED-FORM, BRANCH-VERIFY-REFUSE-VERIFYING-KEY-RECEIPT-DECODE, BRANCH-VERIFY-REFUSE-MESSAGE-RECEIPT-DECODE, BRANCH-VERIFY-REFUSE-DIGITAL-SIGNATURE-RECEIPT-DECODE, BRANCH-VERIFY-REFUSE-CONTEXT-OUTSIDE-STAGE-BOUNDS, BRANCH-VERIFY-REFUSE-EXCLUDED-KEY-COMMITMENT, BRANCH-VERIFY-REFUSE-SIGNER-KEY-COMMITMENT-MISMATCH, BRANCH-VERIFY-REFUSE-VERIFICATION-FAILED
+/// Covers: CR-03@v2, IW-07, LC-13, LC08, BRANCH-SIGN-REFUSE-UNACCEPTED-FORM@v2, BRANCH-SIGN-REFUSE-SIGNING-KEY-RECEIPT-DECODE@v2, BRANCH-SIGN-REFUSE-MESSAGE-RECEIPT-DECODE@v2, BRANCH-SIGN-REFUSE-CONTEXT-OUTSIDE-STAGE-BOUNDS@v2, BRANCH-SIGN-REFUSE-EXCLUDED-KEY-COMMITMENT@v2, BRANCH-VERIFY-REFUSE-UNACCEPTED-FORM@v2, BRANCH-VERIFY-REFUSE-VERIFYING-KEY-RECEIPT-DECODE@v2, BRANCH-VERIFY-REFUSE-MESSAGE-RECEIPT-DECODE@v2, BRANCH-VERIFY-REFUSE-DIGITAL-SIGNATURE-RECEIPT-DECODE@v2, BRANCH-VERIFY-REFUSE-CONTEXT-OUTSIDE-STAGE-BOUNDS@v2, BRANCH-VERIFY-REFUSE-EXCLUDED-KEY-COMMITMENT@v2, BRANCH-VERIFY-REFUSE-SIGNER-KEY-COMMITMENT-MISMATCH@v2, BRANCH-VERIFY-REFUSE-VERIFICATION-FAILED@v2
 /// Contract: P256SignatureConcrete wired under SignatureIdentifier::P256 in SignatureCallDeps passes the reusable signature-port consumer contract runner across accepted forms, unaccepted descriptors, narrowed bounds, exclusions, malformed encodings, tampered values, and single-use move recovery.
 /// Arrange: SignatureCallDeps registering Arc::new(build_p256_signature_concrete(..)) under SignatureIdentifier::P256, runner params bound to concrete.member_declaration(), and a real P-256 keypair fixture.
 /// Act: execute run_signature_consumer_contract.

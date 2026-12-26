@@ -1,22 +1,20 @@
 //! Private deterministic `ECDSA P-256` verification execution with pre-decode receipt
-//! acceptance, exact `CT-KEY-COMMIT-V1` commitment checking, fixed `64`-byte and canonical
-//! `64..=72`-byte `ASN.1 DER` decoding (admitting standard high-`S`), and secret-free `tracing`
-//! telemetry for [`super`] (`CR-03`, `IW-07`, `LC-13`, `LC08`).
+//! acceptance, exact `CT-KEY-COMMIT-V1` commitment checking, and fixed `64`-byte and canonical
+//! `64..=72`-byte `ASN.1 DER` decoding (admitting standard high-`S`) for [`super`] (`CR-03`,
+//! `IW-07`, `LC-13`, `LC08`).
 
 use signature_port::acceptance::{
     SignatureAcceptanceDeps, SignatureAcceptanceParams, SignatureAcceptancePayload,
     SignatureInputForms, SignatureVerifyInputForms, accept_signature_forms,
 };
 use signature_port::declaration::{
-    DigitalSignatureReceiptParams, SignatureMessageReceiptParams, SignatureOperationKind,
+    DigitalSignatureReceiptParams, SignatureMessageReceiptParams,
     SignatureVerificationConstructorParams, SignatureVerificationProduct,
     SignatureVerificationView, VerifyingKeyReceiptParams,
 };
-use signature_port::error::SignatureError;
 use signature_port::port::{
     SignatureVerifyFuture, SignatureVerifyInput, SignatureVerifyParams, SignatureVerifyPayload,
 };
-use tracing::Instrument as _;
 
 use crate::declaration::{
     P256_COLLABORATOR_SET, P256_SCHEME_ID, P256_SIGNATURE_FORM, P256_VERIFICATION_FORM,
@@ -32,7 +30,6 @@ use super::crypto::{
     verify_p256_signature, verify_verifying_key_commitment,
 };
 use super::interface::{InternalP256VerifyOutcome, P256SignatureConcrete};
-use super::telemetry::{TelemetryTimer, build_concrete_span, emit_err_event, emit_ok_event};
 
 fn make_verify_error(reason: P256VerifyErrorReason) -> Box<P256Error> {
     Box::new(P256Error::new(P256ErrorParams {
@@ -195,41 +192,16 @@ pub(super) fn execute_verify<'a>(
     params: SignatureVerifyParams,
     payload: SignatureVerifyPayload,
 ) -> SignatureVerifyFuture<'a> {
-    let span = build_concrete_span(&payload.idempotency_key, SignatureOperationKind::Verify);
-    Box::pin(
-        async move {
-            let timer = TelemetryTimer::start();
-            let SignatureVerifyPayload {
-                idempotency_key,
-                input,
-            } = payload;
+    Box::pin(async move {
+        let SignatureVerifyPayload {
+            idempotency_key,
+            input,
+        } = payload;
 
-            match verify_inner(concrete, &params, &input) {
-                Ok(product) => {
-                    emit_ok_event(
-                        SignatureOperationKind::Verify,
-                        P256_VERIFICATION_FORM.name(),
-                        timer.elapsed_micros(),
-                    );
-                    Ok(product)
-                }
-                Err(member_err) => {
-                    let member_err = *member_err;
-                    let reason_kind = member_err.reason_kind();
-                    let lifted: SignatureError =
-                        member_err.into_signature_error(P256IntoSignatureErrorParams {
-                            stage_idempotency_key: Some(idempotency_key),
-                        });
-                    emit_err_event(
-                        SignatureOperationKind::Verify,
-                        reason_kind,
-                        &lifted,
-                        timer.elapsed_micros(),
-                    );
-                    Err(lifted)
-                }
-            }
-        }
-        .instrument(span),
-    )
+        verify_inner(concrete, &params, &input).map_err(|member_err| {
+            (*member_err).into_signature_error(P256IntoSignatureErrorParams {
+                stage_idempotency_key: Some(idempotency_key),
+            })
+        })
+    })
 }

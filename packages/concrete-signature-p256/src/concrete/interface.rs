@@ -18,7 +18,7 @@ use crate::settings::P256Settings;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, LC08, BRANCH-CONCRETE-PARAMS-CANONICAL-ORDER
+/// // Covers: CR-03@v2, LC08, BRANCH-CONCRETE-PARAMS-CANONICAL-ORDER
 /// // Contract: P256SignatureConcreteParams orders deterministically by admitted P256Settings and deduplicates identically inside BTreeSet.
 /// // Arrange: two P256SignatureConcreteParams values constructed from admitted P256Settings over {}.
 /// // Act: compare with Ord::cmp and collect both into a BTreeSet.
@@ -66,7 +66,7 @@ pub struct P256SignatureConcreteParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, IW-07, LC-13, LC08, BRANCH-NEW-P256-SIGNATURE-CONCRETE, BRANCH-ACCESS-SETTINGS-AND-DECLARATION, BRANCH-CONCRETE-DEBUG-SECRET-FREE
+/// // Covers: CR-03@v2, IW-07, LC-13, LC08, BRANCH-NEW-P256-SIGNATURE-CONCRETE, BRANCH-ACCESS-SETTINGS-AND-DECLARATION, BRANCH-CONCRETE-DEBUG-SECRET-FREE
 /// // Contract: P256SignatureConcrete::new infallibly seals admitted P256Settings into P256Declaration, exposes settings(), declaration(), and member_declaration(), and formats secret-free Debug without vendor names.
 /// // Arrange: admitted P256Settings from admit_p256_settings over {} wrapped in P256SignatureConcreteParams.
 /// // Act: construct P256SignatureConcrete::new(params), read settings(), declaration(), member_declaration(), and format via Debug.

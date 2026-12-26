@@ -111,8 +111,8 @@ pub enum P256VerifyDeclarationStage {
     VerificationOutputEncode,
 }
 
-/// Compact secret-free closed failure kind for structured diagnostics and `tracing` fields over
-/// deterministic `RFC 6979` `ECDSA P-256` (`CR-03`, `LC08`).
+/// Compact secret-free closed failure kind for structured diagnostics over deterministic
+/// `RFC 6979` `ECDSA P-256` (`CR-03`, `LC08`).
 ///
 /// # Examples
 ///

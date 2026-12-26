@@ -21,8 +21,7 @@ impl P256SignDeclarationStage {
         Self::SingleUseMaterialCommit,
     ];
 
-    /// Total canonical lowercase snake-case spelling for secret-free diagnostics and `tracing`
-    /// fields (`CR-03`, `LC08`).
+    /// Total canonical lowercase snake-case spelling for secret-free diagnostics (`CR-03`, `LC08`).
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -44,8 +43,7 @@ impl P256VerifyDeclarationStage {
         Self::VerificationOutputEncode,
     ];
 
-    /// Total canonical lowercase snake-case spelling for secret-free diagnostics and `tracing`
-    /// fields (`CR-03`, `LC08`).
+    /// Total canonical lowercase snake-case spelling for secret-free diagnostics (`CR-03`, `LC08`).
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -76,8 +74,7 @@ impl P256ErrorKind {
         Self::VerificationFailed,
     ];
 
-    /// Total canonical lowercase snake-case spelling for secret-free diagnostics and `tracing`
-    /// fields (`CR-03`, `LC08`).
+    /// Total canonical lowercase snake-case spelling for secret-free diagnostics (`CR-03`, `LC08`).
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {

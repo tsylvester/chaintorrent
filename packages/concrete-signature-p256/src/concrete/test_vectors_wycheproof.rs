@@ -49,7 +49,7 @@ use super::test::{compute_ct_key_commitment, decode_hex, poll_ready};
 use super::test_vectors::{encode_canonical_der_signature, encode_der_uint, rfc6979_a25_keypair};
 use super::{P256SignatureConcreteParamsOverrides, build_p256_signature_concrete};
 
-/// Covers: CR-03, LC08, BRANCH-VERIFY-SUCCESS, BRANCH-VERIFY-REFUSE-INVALID-SIGNATURE-ENCODING, BRANCH-VERIFY-REFUSE-INVALID-VERIFYING-KEY-ENCODING, BRANCH-VERIFY-REFUSE-VERIFICATION-FAILED
+/// Covers: CR-03@v2, LC08, BRANCH-VERIFY-SUCCESS@v2, BRANCH-VERIFY-REFUSE-INVALID-SIGNATURE-ENCODING@v2, BRANCH-VERIFY-REFUSE-INVALID-VERIFYING-KEY-ENCODING@v2, BRANCH-VERIFY-REFUSE-VERIFICATION-FAILED@v2
 /// Contract: verify disambiguates exact 64-byte canonical ASN.1 DER signatures starting with [0x30, 0x3E, 0x02], rejects Wycheproof non-canonical DER encodings (trailing bytes, long-form length, unnecessary leading zero, negative integer, zero r, and r >= n) as InvalidSignatureEncoding, rejects off-curve SEC1 points as InvalidVerifyingKeyEncoding, and isolates cross-domain and cross-layer transcripts as VerificationFailed.
 /// Arrange: RFC 6979 A.2.5 keypair, a cryptographically valid P-256 signature over b"abc" whose canonical ASN.1 DER encoding is exact 64 bytes starting with [0x30, 0x3E, 0x02], six Wycheproof invalid DER mutations, an off-curve uncompressed SEC1 point, and ClaimVoucher/BaseIntent signatures testing cross-domain and cross-layer substitution.
 /// Act: invoke ISignaturePort::verify over each valid and invalid case.

@@ -1,6 +1,6 @@
 //! Private deterministic `RFC 6979` `ECDSA P-256` signing execution with pre-decode receipt
-//! acceptance, single-use pre-effect move recovery, `CT-KEY-COMMIT-V1` commitment binding, and
-//! secret-free `tracing` telemetry for [`super`] (`CR-03`, `IW-07`, `LC-13`, `LC08`).
+//! acceptance, single-use pre-effect move recovery, and `CT-KEY-COMMIT-V1` commitment binding
+//! for [`super`] (`CR-03`, `IW-07`, `LC-13`, `LC08`).
 
 use boundary_wrappers::single_use_wrapper::{SingleUseCommitMode, SingleUseCommitParams};
 use signature_port::acceptance::{
@@ -10,14 +10,12 @@ use signature_port::acceptance::{
 };
 use signature_port::declaration::{
     DigitalSignatureConstructorParams, DigitalSignatureProduct, DigitalSignatureView,
-    SignatureMessageReceiptParams, SignatureOperationKind, SigningKeyReceiptParams,
-    SigningMaterialSlot, SingleUseSigningMaterial,
+    SignatureMessageReceiptParams, SigningKeyReceiptParams, SigningMaterialSlot,
+    SingleUseSigningMaterial,
 };
-use signature_port::error::SignatureError;
 use signature_port::port::{
     SignatureSignFuture, SignatureSignInput, SignatureSignParams, SignatureSignPayload,
 };
-use tracing::Instrument as _;
 
 use crate::declaration::{
     P256_COLLABORATOR_SET, P256_KEY_USAGE_ISOLATION, P256_SCHEME_ID, P256_SIGNATURE_FORM,
@@ -33,7 +31,6 @@ use super::crypto::{
     verify_signing_key_commitment,
 };
 use super::interface::{InternalP256CommitOutcome, InternalP256SignOutcome, P256SignatureConcrete};
-use super::telemetry::{TelemetryTimer, build_concrete_span, emit_err_event, emit_ok_event};
 
 fn make_sign_error(
     reason: P256SignErrorReason,
@@ -255,41 +252,16 @@ pub(super) fn execute_sign<'a>(
     params: SignatureSignParams,
     payload: SignatureSignPayload,
 ) -> SignatureSignFuture<'a> {
-    let span = build_concrete_span(&payload.idempotency_key, SignatureOperationKind::Sign);
-    Box::pin(
-        async move {
-            let timer = TelemetryTimer::start();
-            let SignatureSignPayload {
-                idempotency_key,
-                input,
-            } = payload;
+    Box::pin(async move {
+        let SignatureSignPayload {
+            idempotency_key,
+            input,
+        } = payload;
 
-            match sign_inner(concrete, &params, input) {
-                Ok(product) => {
-                    emit_ok_event(
-                        SignatureOperationKind::Sign,
-                        P256_SIGNATURE_FORM.name(),
-                        timer.elapsed_micros(),
-                    );
-                    Ok(product)
-                }
-                Err(member_err) => {
-                    let member_err = *member_err;
-                    let reason_kind = member_err.reason_kind();
-                    let lifted: SignatureError =
-                        member_err.into_signature_error(P256IntoSignatureErrorParams {
-                            stage_idempotency_key: Some(idempotency_key),
-                        });
-                    emit_err_event(
-                        SignatureOperationKind::Sign,
-                        reason_kind,
-                        &lifted,
-                        timer.elapsed_micros(),
-                    );
-                    Err(lifted)
-                }
-            }
-        }
-        .instrument(span),
-    )
+        sign_inner(concrete, &params, input).map_err(|member_err| {
+            (*member_err).into_signature_error(P256IntoSignatureErrorParams {
+                stage_idempotency_key: Some(idempotency_key),
+            })
+        })
+    })
 }

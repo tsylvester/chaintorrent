@@ -1,6 +1,6 @@
 //! Intake `ISignaturePort::sign` refusal tests for [`super`] covering pre-decode acceptance
-//! refusals, signing-key and message receipt-decode refusals, single-use move recovery, and
-//! secret-free `WARN` telemetry (`CR-03`, `IW-07`, `LC-13`, `LC08`).
+//! refusals, signing-key and message receipt-decode refusals, and single-use move recovery
+//! (`CR-03`, `IW-07`, `LC-13`, `LC08`).
 
 use boundary_wrappers::idempotency_primitives::{
     StageIdempotencyKeyConstructorParamsOverrides, build_stage_idempotency_key,
@@ -17,32 +17,31 @@ use signature_port::declaration::{
     build_signing_key_receipt_params, build_single_use_signing_material,
 };
 use signature_port::error::{
-    SignatureDisposition, SignatureErrorCause, SignatureErrorConstructorParamsOverrides,
-    SignatureRefusalDetail, build_signature_error,
+    SignatureErrorCause, SignatureErrorConstructorParamsOverrides, SignatureRefusalDetail,
+    build_signature_error,
 };
 use signature_port::port::{
     ISignaturePort, SignatureSignInputOverrides, SignatureSignParamsOverrides,
     SignatureSignPayloadOverrides, build_signature_sign_input, build_signature_sign_params,
     build_signature_sign_payload,
 };
-use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
 
 use crate::declaration::{P256_MEMBER_IDENTIFIER, P256_SIGNING_KEY_FORM};
 use crate::error::{
-    P256Error, P256ErrorClassification, P256ErrorKind, P256ErrorParamsOverrides,
-    P256SignDeclarationStage, P256SignErrorReason, build_p256_error,
+    P256Error, P256ErrorClassification, P256ErrorParamsOverrides, P256SignDeclarationStage,
+    P256SignErrorReason, build_p256_error,
 };
 
-use super::test::{CONCRETE_TELEMETRY_TARGET, draw_first, poll_ready};
+use super::test::{draw_first, poll_ready};
 use super::{P256SignatureConcreteParamsOverrides, build_p256_signature_concrete};
 
-/// Covers: CR-03, IW-07, LC-13, LC08, BRANCH-SIGN-REFUSE-UNACCEPTED-FORM
-/// Contract: pre-decode accept_signature_forms refuses wrong operation, wrong signing-key scheme, disallowed layer role, and disallowed context policy ahead of decode_receipt while recovering unconsumed SingleUseSigningMaterial by move and emitting a secret-free WARN event.
+/// Covers: CR-03@v2, IW-07, LC-13, LC08, BRANCH-SIGN-REFUSE-UNACCEPTED-FORM@v2
+/// Contract: pre-decode accept_signature_forms refuses wrong operation, wrong signing-key scheme, disallowed layer role, and disallowed context policy ahead of decode_receipt while recovering unconsumed SingleUseSigningMaterial by move.
 /// Arrange: built P256SignatureConcrete and four unaccepted Sign payloads (Verify plan, Ed25519 key, PqAnchorRotationAndMigration layer, and ClaimVoucher with EmptyExternalStandard).
-/// Act: invoke ISignaturePort::sign under telemetry capture for each unaccepted payload.
-/// Assert: every call equals expected whole SignatureError (ValueRefusal, ReceiptFormRefusal { expected_slot }, stage_idempotency_key, and unconsumed SingleUseSigningMaterial), has member_source() == None, recovers intact SingleUseSigningMaterial by move, and emits one WARN event carrying disposition == "value_refusal", reason_kind == "signature_acceptance", and expected_slot.
+/// Act: invoke ISignaturePort::sign for each unaccepted payload.
+/// Assert: every call equals expected whole SignatureError (ValueRefusal, ReceiptFormRefusal { expected_slot }, stage_idempotency_key, and unconsumed SingleUseSigningMaterial), has member_source() == None, and recovers intact SingleUseSigningMaterial by move.
 #[test]
-fn sign_refuses_unaccepted_forms_before_decode_recovering_single_use_and_emitting_warn() {
+fn sign_refuses_unaccepted_forms_before_decode_recovering_single_use() {
     // Arrange
     let concrete = build_p256_signature_concrete(P256SignatureConcreteParamsOverrides::default());
     let port: &dyn ISignaturePort = &concrete;
@@ -126,10 +125,6 @@ fn sign_refuses_unaccepted_forms_before_decode_recovering_single_use_and_emittin
 
     for (label, plan, key_form, msg, expected_slot) in cases {
         // Act
-        let guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-            targets: Some(vec![String::from(CONCRETE_TELEMETRY_TARGET)]),
-            max_records: Some(32),
-        }));
         let outcome = poll_ready(port.sign(
             build_signature_sign_params(SignatureSignParamsOverrides {
                 plan_params: Some(plan),
@@ -147,7 +142,6 @@ fn sign_refuses_unaccepted_forms_before_decode_recovering_single_use_and_emittin
                 })),
             }),
         ));
-        let telemetry = guard.finish();
 
         // Assert
         let Err(err) = outcome else {
@@ -180,30 +174,10 @@ fn sign_refuses_unaccepted_forms_before_decode_recovering_single_use_and_emittin
             )),
             "{label}",
         );
-
-        assert_eq!(telemetry.spans.len(), 1, "{label}");
-        assert_eq!(telemetry.events.len(), 1, "{label}");
-        let event = &telemetry.events[0];
-        assert_eq!(event.level, tracing::Level::WARN, "{label}");
-        assert_eq!(
-            event.field("disposition"),
-            Some(SignatureDisposition::ValueRefusal.name()),
-            "{label}",
-        );
-        assert_eq!(
-            event.field("reason_kind"),
-            Some(P256ErrorKind::SignatureAcceptance.name()),
-            "{label}",
-        );
-        assert_eq!(
-            event.field("expected_slot"),
-            Some(expected_slot.name()),
-            "{label}",
-        );
     }
-} // sign_refuses_unaccepted_forms_before_decode_recovering_single_use_and_emitting_warn
+} // sign_refuses_unaccepted_forms_before_decode_recovering_single_use
 
-/// Covers: CR-03, LC08, BRANCH-SIGN-REFUSE-SIGNING-KEY-RECEIPT-DECODE
+/// Covers: CR-03@v2, LC08, BRANCH-SIGN-REFUSE-SIGNING-KEY-RECEIPT-DECODE@v2
 /// Contract: when borrow-only SigningMaterialSlot::decode_receipt fails under accepted P256_SIGNING_KEY_FORM, sign preserves SingleUseSigningMaterial unconsumed and lifts P256SignErrorReason::SignatureDeclaration with stage SigningKeyReceiptDecode.
 /// Arrange: malformed EcdsaP256IdentityScalar SingleUseSigningMaterial drawn deterministically from arb_malformed_single_use_signing_material alongside a valid UpstreamIngestEmptyContext message.
 /// Act: invoke ISignaturePort::sign over the malformed single-use material.
@@ -302,7 +276,7 @@ fn sign_refuses_malformed_signing_key_receipt_and_recovers_single_use() {
     );
 } // sign_refuses_malformed_signing_key_receipt_and_recovers_single_use
 
-/// Covers: CR-03, LC08, BRANCH-SIGN-REFUSE-MESSAGE-RECEIPT-DECODE
+/// Covers: CR-03@v2, LC08, BRANCH-SIGN-REFUSE-MESSAGE-RECEIPT-DECODE@v2
 /// Contract: when SignatureMessageProduct::decode_receipt fails after signing-key decode, sign preserves SingleUseSigningMaterial unconsumed and lifts P256SignDeclarationStage::MessageReceiptDecode.
 /// Arrange: valid SingleUseSigningMaterial and malformed UpstreamIngestEmptyContext SignatureMessageProduct drawn deterministically from arb_malformed_signature_message_product.
 /// Act: invoke ISignaturePort::sign over the malformed message product.

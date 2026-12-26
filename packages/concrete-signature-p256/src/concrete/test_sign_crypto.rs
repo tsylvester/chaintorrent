@@ -31,27 +31,26 @@ use signature_port::port::{
     SignatureSignPayloadOverrides, build_signature_sign_input, build_signature_sign_params,
     build_signature_sign_payload,
 };
-use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
 
 use crate::declaration::{
     P256_KEY_USAGE_ISOLATION, P256_MEMBER_IDENTIFIER, P256_SCHEME_ID, P256_SIGNATURE_FORM,
     P256_SIGNING_KEY_FORM,
 };
 use crate::error::{
-    P256Error, P256ErrorClassification, P256ErrorKind, P256ErrorParamsOverrides,
-    P256SignDeclarationStage, P256SignErrorReason, build_p256_error,
+    P256Error, P256ErrorClassification, P256ErrorParamsOverrides, P256SignDeclarationStage,
+    P256SignErrorReason, build_p256_error,
 };
 
 use super::crypto::frame_p256_transcript;
 use super::sign::{commit_single_use_material, encode_digital_signature_output};
-use super::test::{CONCRETE_TELEMETRY_TARGET, P256TestKeypair, poll_ready};
+use super::test::{P256TestKeypair, poll_ready};
 use super::{P256SignatureConcreteParamsOverrides, build_p256_signature_concrete};
 
-/// Covers: CR-03, BRANCH-SIGN-REFUSE-INVALID-SIGNING-KEY-SCALAR
+/// Covers: CR-03@v2, BRANCH-SIGN-REFUSE-INVALID-SIGNING-KEY-SCALAR@v2
 /// Contract: when the decoded 32-byte SEC1 scalar is >= P-256 curve order n, sign confines the vendor scalar refusal into P256SignErrorReason::InvalidSigningKeyScalar and recovers SingleUseSigningMaterial.
 /// Arrange: SingleUseSigningMaterial carrying [0xFF; 32] (>= n) and a valid UpstreamIngestEmptyContext message.
-/// Act: invoke ISignaturePort::sign under telemetry capture.
-/// Assert: returns expected whole SignatureError carrying downcastable whole P256Error with InvalidSigningKeyScalar, recovers intact SingleUseSigningMaterial by move, and emits one WARN event carrying reason_kind == "invalid_signing_key_scalar".
+/// Act: invoke ISignaturePort::sign over the invalid signing key.
+/// Assert: returns expected whole SignatureError carrying downcastable whole P256Error with InvalidSigningKeyScalar and recovers intact SingleUseSigningMaterial by move.
 #[test]
 fn sign_refuses_scalar_ge_curve_order_and_recovers_single_use() {
     // Arrange
@@ -82,10 +81,6 @@ fn sign_refuses_scalar_ge_curve_order_and_recovers_single_use() {
         build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides::default());
 
     // Act
-    let guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-        targets: Some(vec![String::from(CONCRETE_TELEMETRY_TARGET)]),
-        max_records: Some(32),
-    }));
     let outcome = poll_ready(port.sign(
         build_signature_sign_params(SignatureSignParamsOverrides {
             plan_params: Some(plan),
@@ -103,7 +98,6 @@ fn sign_refuses_scalar_ge_curve_order_and_recovers_single_use() {
             })),
         }),
     ));
-    let telemetry = guard.finish();
 
     // Assert
     let Err(err) = outcome else {
@@ -149,15 +143,9 @@ fn sign_refuses_scalar_ge_curve_order_and_recovers_single_use() {
             },
         )),
     );
-    assert_eq!(telemetry.events.len(), 1);
-    assert_eq!(telemetry.events[0].level, tracing::Level::WARN);
-    assert_eq!(
-        telemetry.events[0].field("reason_kind"),
-        Some(P256ErrorKind::InvalidSigningKeyScalar.name()),
-    );
 } // sign_refuses_scalar_ge_curve_order_and_recovers_single_use
 
-/// Covers: CR-03, LC-13, BRANCH-SIGN-REFUSE-SIGNING-KEY-COMMITMENT-MISMATCH
+/// Covers: CR-03@v2, LC-13, BRANCH-SIGN-REFUSE-SIGNING-KEY-COMMITMENT-MISMATCH@v2
 /// Contract: when a valid signing scalar's SigningKeyView::public_key_commitment matches neither the compressed nor the uncompressed CT-KEY-COMMIT-V1 commitment of its derived public point, sign refuses with SigningKeyCommitmentMismatch and recovers SingleUseSigningMaterial.
 /// Arrange: valid P-256 scalar paired with a mismatched 64-byte public_key_commitment.
 /// Act: invoke ISignaturePort::sign over SingleUseSigningMaterial.
@@ -260,7 +248,7 @@ fn sign_refuses_mismatched_signing_key_commitment_and_recovers_single_use() {
     );
 } // sign_refuses_mismatched_signing_key_commitment_and_recovers_single_use
 
-/// Covers: CR-03, LC08, BRANCH-SIGN-REFUSE-CRYPTOGRAPHIC-SIGNING-FAILURE, BRANCH-SIGN-REFUSE-OUTPUT-ENCODE, BRANCH-SIGN-REFUSE-SINGLE-USE-COMMIT
+/// Covers: CR-03@v2, LC08, BRANCH-SIGN-REFUSE-CRYPTOGRAPHIC-SIGNING-FAILURE@v2, BRANCH-SIGN-REFUSE-OUTPUT-ENCODE@v2, BRANCH-SIGN-REFUSE-SINGLE-USE-COMMIT@v2
 /// Contract: defensive transcript-framing overflow maps to SigningFailed, DigitalSignatureProduct::try_new failure maps to DigitalSignatureOutputEncode preserving SingleUseSigningMaterial, and SingleUseSigningMaterial::commit refusal maps to SingleUseMaterialCommit preserving SingleUseSigningMaterial intact.
 /// Arrange: 256-byte overlong domain_context for frame_p256_transcript, an invalid all-zero signer_key_commitment DigitalSignatureView for encode_digital_signature_output, and SingleUseSigningMaterial with HolderAssistedGrantEmission commit mode for commit_single_use_material.
 /// Act: invoke frame_p256_transcript, encode_digital_signature_output, and commit_single_use_material directly.
@@ -364,7 +352,7 @@ fn defensive_sign_framing_output_encode_and_commit_refusal_paths_preserve_single
     );
 } // defensive_sign_framing_output_encode_and_commit_refusal_paths_preserve_single_use
 
-/// Covers: CR-03, IW-07, LC-13, LC08, BRANCH-SIGN-PERSISTENT-SUCCESS, BRANCH-SIGN-SINGLE-USE-SUCCESS
+/// Covers: CR-03@v2, IW-07, LC-13, LC08, BRANCH-SIGN-PERSISTENT-SUCCESS@v2, BRANCH-SIGN-SINGLE-USE-SUCCESS@v2
 /// Contract: persistent and single-use signing succeed across all four admitted P256 message forms and both compressed- and uncompressed-derived key commitments, emitting deterministic RFC 6979 low-S fixed 64-byte r || s DigitalSignatureProduct receipts.
 /// Arrange: built P256SignatureConcrete, valid P-256 keypair, and messages across ClaimVoucherNonEmptyContext, BaseChainExplicitContextIntent, UpstreamIngestEmptyContext, and UpstreamIngestNonEmptyContext.
 /// Act: sign each message twice with persistent custody (compressed and uncompressed commitments) and once with single-use custody.

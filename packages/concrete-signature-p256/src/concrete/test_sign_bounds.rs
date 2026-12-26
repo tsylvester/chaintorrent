@@ -32,7 +32,7 @@ use crate::error::{
 use super::test::{P256TestKeypair, poll_ready};
 use super::{P256SignatureConcreteParamsOverrides, build_p256_signature_concrete};
 
-/// Covers: CR-03, LC08, BRANCH-SIGN-REFUSE-CONTEXT-OUTSIDE-STAGE-BOUNDS
+/// Covers: CR-03@v2, LC08, BRANCH-SIGN-REFUSE-CONTEXT-OUTSIDE-STAGE-BOUNDS@v2
 /// Contract: when decoded message domain_context falls outside narrowed declared_context_bounds, sign refuses ahead of cryptography with DomainContextOutsideStageBounds and recovers SingleUseSigningMaterial.
 /// Arrange: narrowed 8..=16 byte stage plan on BaseChainExplicitContextIntent and messages with 7-byte and 17-byte domain contexts.
 /// Act: invoke ISignaturePort::sign for both out-of-bounds context lengths.
@@ -142,7 +142,7 @@ fn sign_refuses_domain_context_outside_narrowed_stage_bounds() {
     }
 } // sign_refuses_domain_context_outside_narrowed_stage_bounds
 
-/// Covers: CR-03, BRANCH-SIGN-REFUSE-EXCLUDED-KEY-COMMITMENT
+/// Covers: CR-03@v2, BRANCH-SIGN-REFUSE-EXCLUDED-KEY-COMMITMENT@v2
 /// Contract: when SigningKeyView::public_key_commitment appears in disallowed_component_commitments, sign refuses with ExcludedKeyCommitment and recovers SingleUseSigningMaterial.
 /// Arrange: valid P-256 SingleUseSigningMaterial and a stage plan placing its compressed public_key_commitment inside disallowed_component_commitments.
 /// Act: invoke ISignaturePort::sign with SingleUseSigningMaterial bound to the excluded commitment.

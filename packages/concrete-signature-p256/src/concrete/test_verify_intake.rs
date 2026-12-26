@@ -1,7 +1,7 @@
 //! Intake `ISignaturePort::verify` refusal tests for [`super`] covering pre-decode acceptance
 //! refusals across all three input slots, verifying-key/message/signature receipt-decode
-//! refusals, narrowed stage context bounds, excluded key commitments, cross-slot commitment and
-//! layer/context mismatches, and secret-free `WARN` telemetry (`CR-03`, `IW-07`, `LC-13`, `LC08`).
+//! refusals, narrowed stage context bounds, excluded key commitments, and cross-slot commitment
+//! and layer/context mismatches (`CR-03`, `IW-07`, `LC-13`, `LC08`).
 
 use std::collections::BTreeSet;
 
@@ -25,32 +25,31 @@ use signature_port::declaration::{
     build_verifying_key_receipt_params, build_verifying_key_view,
 };
 use signature_port::error::{
-    SignatureDisposition, SignatureErrorCause, SignatureErrorConstructorParamsOverrides,
-    SignatureRefusalDetail, build_signature_error,
+    SignatureErrorCause, SignatureErrorConstructorParamsOverrides, SignatureRefusalDetail,
+    build_signature_error,
 };
 use signature_port::port::{
     ISignaturePort, SignatureVerifyInputOverrides, SignatureVerifyParamsOverrides,
     SignatureVerifyPayloadOverrides, build_signature_verify_input, build_signature_verify_params,
     build_signature_verify_payload,
 };
-use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
 
 use crate::declaration::{
     P256_MEMBER_IDENTIFIER, P256_SCHEME_ID, P256_SIGNATURE_FORM, P256_VERIFYING_KEY_FORM,
 };
 use crate::error::{
-    P256Error, P256ErrorClassification, P256ErrorKind, P256ErrorParamsOverrides,
-    P256VerifyDeclarationStage, P256VerifyErrorReason, build_p256_error,
+    P256Error, P256ErrorClassification, P256ErrorParamsOverrides, P256VerifyDeclarationStage,
+    P256VerifyErrorReason, build_p256_error,
 };
 
-use super::test::{CONCRETE_TELEMETRY_TARGET, P256TestKeypair, draw_first, poll_ready};
+use super::test::{P256TestKeypair, draw_first, poll_ready};
 use super::{P256SignatureConcreteParamsOverrides, build_p256_signature_concrete};
 
-/// Covers: CR-03, IW-07, LC-13, LC08, BRANCH-VERIFY-REFUSE-UNACCEPTED-FORM
-/// Contract: pre-decode accept_signature_forms refuses wrong operation, wrong verifying-key form, wrong signature form, and disallowed layer role ahead of decode_receipt, mapping each to ReceiptFormRefusal { expected_slot } and emitting WARN telemetry.
+/// Covers: CR-03@v2, IW-07, LC-13, LC08, BRANCH-VERIFY-REFUSE-UNACCEPTED-FORM@v2
+/// Contract: pre-decode accept_signature_forms refuses wrong operation, wrong verifying-key form, wrong signature form, and disallowed layer role ahead of decode_receipt, mapping each to ReceiptFormRefusal { expected_slot }.
 /// Arrange: built P256SignatureConcrete and four unaccepted Verify payloads spanning Sign plan, Ed25519 verifying key, Ed25519 signature, and HandshakeAndContent message/plan.
-/// Act: invoke ISignaturePort::verify under telemetry capture for each case.
-/// Assert: every call equals expected whole SignatureError (ValueRefusal, ReceiptFormRefusal { expected_slot }, stage_idempotency_key, no unconsumed signing material), has member_source() == None, and emits one WARN event carrying disposition == "value_refusal", reason_kind == "signature_acceptance", and expected_slot.
+/// Act: invoke ISignaturePort::verify for each case.
+/// Assert: every call equals expected whole SignatureError (ValueRefusal, ReceiptFormRefusal { expected_slot }, stage_idempotency_key, no unconsumed signing material) and has member_source() == None.
 #[test]
 fn verify_refuses_unaccepted_forms_across_all_three_input_slots() {
     // Arrange
@@ -151,10 +150,6 @@ fn verify_refuses_unaccepted_forms_across_all_three_input_slots() {
 
     for (label, plan, vk, m, s, expected_slot) in cases {
         // Act
-        let guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-            targets: Some(vec![String::from(CONCRETE_TELEMETRY_TARGET)]),
-            max_records: Some(32),
-        }));
         let outcome = poll_ready(port.verify(
             build_signature_verify_params(SignatureVerifyParamsOverrides {
                 plan_params: Some(plan),
@@ -170,7 +165,6 @@ fn verify_refuses_unaccepted_forms_across_all_three_input_slots() {
                 )),
             }),
         ));
-        let telemetry = guard.finish();
 
         // Assert
         let Err(err) = outcome else {
@@ -188,28 +182,10 @@ fn verify_refuses_unaccepted_forms_across_all_three_input_slots() {
         assert_eq!(err, expected_outer, "{label}");
         assert!(err.member_source().is_none(), "{label}");
         assert!(!err.has_unconsumed_signing_material(), "{label}");
-        assert_eq!(telemetry.events.len(), 1, "{label}");
-        let event = &telemetry.events[0];
-        assert_eq!(event.level, tracing::Level::WARN, "{label}");
-        assert_eq!(
-            event.field("disposition"),
-            Some(SignatureDisposition::ValueRefusal.name()),
-            "{label}",
-        );
-        assert_eq!(
-            event.field("reason_kind"),
-            Some(P256ErrorKind::SignatureAcceptance.name()),
-            "{label}",
-        );
-        assert_eq!(
-            event.field("expected_slot"),
-            Some(expected_slot.name()),
-            "{label}",
-        );
     }
 } // verify_refuses_unaccepted_forms_across_all_three_input_slots
 
-/// Covers: CR-03, LC08, BRANCH-VERIFY-REFUSE-VERIFYING-KEY-RECEIPT-DECODE, BRANCH-VERIFY-REFUSE-MESSAGE-RECEIPT-DECODE, BRANCH-VERIFY-REFUSE-DIGITAL-SIGNATURE-RECEIPT-DECODE
+/// Covers: CR-03@v2, LC08, BRANCH-VERIFY-REFUSE-VERIFYING-KEY-RECEIPT-DECODE@v2, BRANCH-VERIFY-REFUSE-MESSAGE-RECEIPT-DECODE@v2, BRANCH-VERIFY-REFUSE-DIGITAL-SIGNATURE-RECEIPT-DECODE@v2
 /// Contract: malformed verifying-key, message, and digital-signature receipts fail closed in exact decode order with their corresponding P256VerifyDeclarationStage variants.
 /// Arrange: valid P-256 verify tuple alongside deterministic malformed VerifyingKeyProduct, SignatureMessageProduct, and DigitalSignatureProduct samples.
 /// Act: invoke ISignaturePort::verify replacing each slot with its malformed sample in turn.
@@ -361,7 +337,7 @@ fn verify_refuses_malformed_verifying_key_message_and_signature_receipts() {
     }
 } // verify_refuses_malformed_verifying_key_message_and_signature_receipts
 
-/// Covers: CR-03, LC08, BRANCH-VERIFY-REFUSE-CONTEXT-OUTSIDE-STAGE-BOUNDS, BRANCH-VERIFY-REFUSE-EXCLUDED-KEY-COMMITMENT, BRANCH-VERIFY-REFUSE-SIGNER-KEY-COMMITMENT-MISMATCH, BRANCH-VERIFY-REFUSE-SIGNATURE-LAYER-OR-CONTEXT-MISMATCH
+/// Covers: CR-03@v2, LC08, BRANCH-VERIFY-REFUSE-CONTEXT-OUTSIDE-STAGE-BOUNDS@v2, BRANCH-VERIFY-REFUSE-EXCLUDED-KEY-COMMITMENT@v2, BRANCH-VERIFY-REFUSE-SIGNER-KEY-COMMITMENT-MISMATCH@v2, BRANCH-VERIFY-REFUSE-SIGNATURE-LAYER-OR-CONTEXT-MISMATCH@v2
 /// Contract: post-decode verify checks enforce narrowed declared_context_bounds, disallowed_component_commitments exclusion, cross-slot signer commitment equality, and cross-slot layer/context agreement in order.
 /// Arrange: valid P-256 BaseChainExplicitContextIntent verify inputs plus variations for narrowed bounds (10..=20 vs 5-byte ctx), excluded verifying-key commitment, mismatched signer commitment, and mismatched signature layer/context.
 /// Act: invoke ISignaturePort::verify for each variation.

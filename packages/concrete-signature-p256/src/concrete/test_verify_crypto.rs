@@ -34,26 +34,25 @@ use signature_port::port::{
     build_signature_sign_payload, build_signature_verify_input, build_signature_verify_params,
     build_signature_verify_payload,
 };
-use telemetry_capture::capture::{ArmCaptureParamsOverrides, arm, build_arm_capture_params};
 
 use crate::declaration::{
     P256_MEMBER_IDENTIFIER, P256_SCHEME_ID, P256_SIGNATURE_FORM, P256_SIGNING_KEY_FORM,
     P256_VERIFICATION_FORM, P256_VERIFYING_KEY_FORM,
 };
 use crate::error::{
-    P256Error, P256ErrorClassification, P256ErrorKind, P256ErrorParamsOverrides,
-    P256VerifyDeclarationStage, P256VerifyErrorReason, build_p256_error,
+    P256Error, P256ErrorClassification, P256ErrorParamsOverrides, P256VerifyDeclarationStage,
+    P256VerifyErrorReason, build_p256_error,
 };
 
-use super::test::{CONCRETE_TELEMETRY_TARGET, P256TestKeypair, poll_ready};
+use super::test::{P256TestKeypair, poll_ready};
 use super::verify::encode_verification_output;
 use super::{P256SignatureConcreteParamsOverrides, build_p256_signature_concrete};
 
-/// Covers: CR-03, LC-13, LC08, BRANCH-VERIFY-REFUSE-INVALID-VERIFYING-KEY-ENCODING, BRANCH-VERIFY-REFUSE-VERIFYING-KEY-COMMITMENT-MISMATCH, BRANCH-VERIFY-REFUSE-INVALID-SIGNATURE-ENCODING, BRANCH-VERIFY-REFUSE-VERIFICATION-FAILED, BRANCH-VERIFY-REFUSE-OUTPUT-ENCODE
+/// Covers: CR-03@v2, LC-13, LC08, BRANCH-VERIFY-REFUSE-INVALID-VERIFYING-KEY-ENCODING@v2, BRANCH-VERIFY-REFUSE-VERIFYING-KEY-COMMITMENT-MISMATCH@v2, BRANCH-VERIFY-REFUSE-INVALID-SIGNATURE-ENCODING@v2, BRANCH-VERIFY-REFUSE-VERIFICATION-FAILED@v2, BRANCH-VERIFY-REFUSE-OUTPUT-ENCODE@v2
 /// Contract: verify confines invalid SEC1 points to InvalidVerifyingKeyEncoding, rejects compressed/uncompressed commitment substitution as VerifyingKeyCommitmentMismatch, confines malformed fixed/DER signatures to InvalidSignatureEncoding, confines signature/message mismatches to VerificationFailed, and maps SignatureVerificationProduct::try_new errors to VerificationOutputEncode.
 /// Arrange: invalid SEC1 verifying key (bad tag 0x05), valid compressed SEC1 point carrying uncompressed commitment, malformed 64-byte all-zero-r and 66-byte non-canonical DER signatures, tampered message, and invalid all-zero SignatureVerificationView.
-/// Act: invoke ISignaturePort::verify on each case (capturing telemetry on VerificationFailed) and invoke encode_verification_output directly.
-/// Assert: every verify case equals expected whole SignatureError and downcastable whole P256Error without vendor type leakage, VerificationFailed emits one WARN event carrying reason_kind == "verification_failed", and encode_verification_output equals expected whole P256Error with VerificationOutputEncode and ZeroPublicKeyCommitment.
+/// Act: invoke ISignaturePort::verify on each case and invoke encode_verification_output directly.
+/// Assert: every verify case equals expected whole SignatureError and downcastable whole P256Error without vendor type leakage, and encode_verification_output equals expected whole P256Error with VerificationOutputEncode and ZeroPublicKeyCommitment.
 #[test]
 fn verify_confines_crypto_point_commitment_encoding_mismatch_and_output_encode_refusals() {
     // Arrange
@@ -251,10 +250,6 @@ fn verify_confines_crypto_point_commitment_encoding_mismatch_and_output_encode_r
 
     for (label, vk, target_msg, target_sig, expected_reason) in cases {
         // Act
-        let guard = arm(build_arm_capture_params(ArmCaptureParamsOverrides {
-            targets: Some(vec![String::from(CONCRETE_TELEMETRY_TARGET)]),
-            max_records: Some(32),
-        }));
         let outcome = poll_ready(port.verify(
             build_signature_verify_params(SignatureVerifyParamsOverrides {
                 plan_params: Some(plan.clone()),
@@ -270,7 +265,6 @@ fn verify_confines_crypto_point_commitment_encoding_mismatch_and_output_encode_r
                 )),
             }),
         ));
-        let telemetry = guard.finish();
 
         // Assert
         let Err(err) = outcome else {
@@ -288,7 +282,7 @@ fn verify_confines_crypto_point_commitment_encoding_mismatch_and_output_encode_r
             cause: Some(SignatureErrorCause::MemberSource(Box::new(
                 build_p256_error(P256ErrorParamsOverrides {
                     classification: Some(P256ErrorClassification::Verify {
-                        reason: expected_reason.clone(),
+                        reason: expected_reason,
                     }),
                 }),
             ))),
@@ -300,14 +294,6 @@ fn verify_confines_crypto_point_commitment_encoding_mismatch_and_output_encode_r
             Some(&expected_member),
             "{label}",
         );
-        if expected_reason == P256VerifyErrorReason::VerificationFailed {
-            assert_eq!(telemetry.events.len(), 1);
-            assert_eq!(telemetry.events[0].level, tracing::Level::WARN);
-            assert_eq!(
-                telemetry.events[0].field("reason_kind"),
-                Some(P256ErrorKind::VerificationFailed.name()),
-            );
-        }
     }
 
     // Act & Assert: VerificationOutputEncode defensive path
@@ -325,7 +311,7 @@ fn verify_confines_crypto_point_commitment_encoding_mismatch_and_output_encode_r
     assert_eq!(*encode_p256_err, expected_encode_err);
 } // verify_confines_crypto_point_commitment_encoding_mismatch_and_output_encode_refusals
 
-/// Covers: CR-03, IW-07, LC-13, LC08, BRANCH-VERIFY-SUCCESS
+/// Covers: CR-03@v2, IW-07, LC-13, LC08, BRANCH-VERIFY-SUCCESS@v2
 /// Contract: verify succeeds for both 33-byte compressed and 65-byte uncompressed SEC1 verifying keys across all four admitted P256 message forms, emitting signature-byte-free SignatureVerificationProduct preserving explicit IntentNonce and VoucherNonce replay bindings.
 /// Arrange: built P256SignatureConcrete, valid P-256 keypair, and signed messages across all four admitted forms under both compressed and uncompressed verifying keys.
 /// Act: invoke ISignaturePort::verify for each combination and decode the emitted SignatureVerificationProduct.
