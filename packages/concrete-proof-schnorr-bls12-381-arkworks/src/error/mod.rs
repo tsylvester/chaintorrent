@@ -141,3 +141,196 @@
 //!   Decision: normalizes `context.member_identifier` unconditionally to `Some(DeliveryProofIdentifier::SchnorrBls12_381Arkworks)` while preserving `operation`, `purpose`, and `verifier_form`, boxes `error` unchanged as `DeliveryProofMemberSource`, and passes `DeliveryProofErrorConstructorParams { context, envelope: DeliveryProofFailureEnvelope::PreEffectWithMember { source, unconsumed_inputs } }` to `DeliveryProofError::new` (`CR-09`, `CD-01`, `CD-02`).
 //!   Dependency: `SchnorrBls12_381ArkworksError::pre_effect_disposition` and `DeliveryProofError::new` from [`proof_port::error`].
 //!   Outcome: returns `DeliveryProofError` with `DeliveryProofDisposition::PreEffectFailure`, `context.member_identifier == Some(DeliveryProofIdentifier::SchnorrBls12_381Arkworks)`, intact reference recovery via `downcast_member_source::<SchnorrBls12_381ArkworksError>()`, and moved `unconsumed_inputs` recoverable via `into_unconsumed_inputs()`.
+
+mod diagnostics_and_equality;
+mod interface;
+mod member_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_failure_and_lift;
+#[cfg(test)]
+mod test_member_error;
+#[cfg(test)]
+mod test_member_error_eq_and_display;
+
+use std::fmt;
+
+use proof_port::declaration::DeliveryProofIdentifier;
+use proof_port::error::{
+    DeliveryProofDisposition, DeliveryProofError, DeliveryProofErrorConstructorParams,
+    DeliveryProofErrorContext, DeliveryProofFailureEnvelope, DeliveryProofMemberSource,
+    DeliveryProofPreEffectDisposition, DeliveryProofUnconsumedInputDescriptors,
+    DeliveryProofUnconsumedInputs,
+};
+
+pub use self::interface::{
+    LiftSchnorrBls12_381ArkworksErrorDeps, LiftSchnorrBls12_381ArkworksErrorFn,
+    LiftSchnorrBls12_381ArkworksErrorParams, LiftSchnorrBls12_381ArkworksErrorPayload,
+    LiftSchnorrBls12_381ArkworksErrorReturn, SchnorrBls12_381ArkworksArithmeticStage,
+    SchnorrBls12_381ArkworksError, SchnorrBls12_381ArkworksFailure,
+    SchnorrBls12_381ArkworksFailureParams, SchnorrBls12_381ArkworksFailureParts,
+    SchnorrBls12_381ArkworksSlotRefusalKind, SchnorrBls12_381ArkworksVerificationStage,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    LiftSchnorrBls12_381ArkworksErrorDepsOverrides,
+    LiftSchnorrBls12_381ArkworksErrorParamsOverrides,
+    LiftSchnorrBls12_381ArkworksErrorPayloadOverrides, SchnorrBls12_381ArkworksFailureOverrides,
+    SchnorrBls12_381ArkworksFailureParamsOverrides, SchnorrBls12_381ArkworksFailurePartsOverrides,
+    build_lift_schnorr_bls12_381_arkworks_error_deps,
+    build_lift_schnorr_bls12_381_arkworks_error_params,
+    build_lift_schnorr_bls12_381_arkworks_error_payload, build_schnorr_bls12_381_arkworks_failure,
+    build_schnorr_bls12_381_arkworks_failure_params,
+    build_schnorr_bls12_381_arkworks_failure_parts,
+};
+
+impl PartialEq for SchnorrBls12_381ArkworksFailureParams {
+    fn eq(&self, other: &Self) -> bool {
+        self.error == other.error
+            && self.unconsumed_inputs.descriptors() == other.unconsumed_inputs.descriptors()
+    }
+}
+
+impl Eq for SchnorrBls12_381ArkworksFailureParams {}
+
+impl PartialEq for SchnorrBls12_381ArkworksFailureParts {
+    fn eq(&self, other: &Self) -> bool {
+        self.error == other.error
+            && self.unconsumed_inputs.descriptors() == other.unconsumed_inputs.descriptors()
+    }
+}
+
+impl Eq for SchnorrBls12_381ArkworksFailureParts {}
+
+impl PartialEq for SchnorrBls12_381ArkworksFailure {
+    fn eq(&self, other: &Self) -> bool {
+        self.error == other.error
+            && self.unconsumed_inputs.descriptors() == other.unconsumed_inputs.descriptors()
+    }
+}
+
+impl Eq for SchnorrBls12_381ArkworksFailure {}
+
+impl fmt::Display for SchnorrBls12_381ArkworksFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{} (unconsumed_inputs={})",
+            self.error, self.unconsumed_inputs
+        )
+    }
+}
+
+impl PartialEq for LiftSchnorrBls12_381ArkworksErrorPayload {
+    fn eq(&self, other: &Self) -> bool {
+        self.failure == other.failure
+    }
+}
+
+impl Eq for LiftSchnorrBls12_381ArkworksErrorPayload {}
+
+impl SchnorrBls12_381ArkworksFailure {
+    /// Constructs a move-only [`SchnorrBls12_381ArkworksFailure`] moving `params.error` and `params.unconsumed_inputs` into private custody (`CD-01`, `CD-02`, `CR-09`).
+    #[must_use]
+    pub fn new(params: SchnorrBls12_381ArkworksFailureParams) -> Self {
+        Self {
+            error: params.error,
+            unconsumed_inputs: params.unconsumed_inputs,
+        }
+    }
+
+    /// Constructs a move-only [`SchnorrBls12_381ArkworksFailure`] paired with [`DeliveryProofUnconsumedInputs::none`] (`CD-01`, `CD-02`, `CR-09`).
+    #[must_use]
+    pub fn without_unconsumed_inputs(error: SchnorrBls12_381ArkworksError) -> Self {
+        Self {
+            error,
+            unconsumed_inputs: DeliveryProofUnconsumedInputs::none(),
+        }
+    }
+
+    /// Borrows the preserved [`SchnorrBls12_381ArkworksError`] without consuming `self`.
+    #[must_use]
+    pub const fn error(&self) -> &SchnorrBls12_381ArkworksError {
+        &self.error
+    }
+
+    /// Classifies the preserved member error onto [`DeliveryProofPreEffectDisposition`].
+    #[must_use]
+    pub fn pre_effect_disposition(&self) -> DeliveryProofPreEffectDisposition {
+        self.error.pre_effect_disposition()
+    }
+
+    /// Projects the preserved member error onto [`DeliveryProofDisposition`].
+    #[must_use]
+    pub fn disposition(&self) -> DeliveryProofDisposition {
+        self.error.disposition()
+    }
+
+    /// Returns `true` when this failure carries one or more unconsumed single-use inputs.
+    #[must_use]
+    pub const fn has_unconsumed_inputs(&self) -> bool {
+        self.unconsumed_inputs.has_unconsumed_inputs()
+    }
+
+    /// Projects non-secret form descriptors for every unconsumed single-use input slot without consuming `self`.
+    #[must_use]
+    pub fn unconsumed_input_descriptors(&self) -> DeliveryProofUnconsumedInputDescriptors {
+        self.unconsumed_inputs.descriptors()
+    }
+
+    /// Consumes `self` by value and moves out [`DeliveryProofUnconsumedInputs`] intact (`CD-01`, `CD-02`, `CR-09`).
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> DeliveryProofUnconsumedInputs {
+        self.unconsumed_inputs
+    }
+
+    /// Consumes `self` by value and moves out [`SchnorrBls12_381ArkworksFailureParts`] intact (`CD-01`, `CD-02`, `CR-09`).
+    #[must_use]
+    pub fn into_parts(self) -> SchnorrBls12_381ArkworksFailureParts {
+        SchnorrBls12_381ArkworksFailureParts {
+            error: self.error,
+            unconsumed_inputs: self.unconsumed_inputs,
+        }
+    }
+
+    /// Lifts `self` into concrete-independent [`DeliveryProofError`], unconditionally normalizing `context.member_identifier` to `Some(DeliveryProofIdentifier::SchnorrBls12_381Arkworks)` (`CD-01`, `CD-02`, `CR-09`).
+    #[must_use]
+    pub fn into_delivery_proof_error(
+        self,
+        mut context: DeliveryProofErrorContext,
+    ) -> DeliveryProofError {
+        context.member_identifier = Some(DeliveryProofIdentifier::SchnorrBls12_381Arkworks);
+        let disposition = self.error.pre_effect_disposition();
+        let source: DeliveryProofMemberSource = Box::new(self.error);
+        let unconsumed_inputs = self.unconsumed_inputs;
+        let envelope = match disposition {
+            DeliveryProofPreEffectDisposition::ValueRefusal => {
+                DeliveryProofFailureEnvelope::ValueRefusalWithMember {
+                    source,
+                    unconsumed_inputs,
+                }
+            }
+            DeliveryProofPreEffectDisposition::PreEffectFailure => {
+                DeliveryProofFailureEnvelope::PreEffectWithMember {
+                    source,
+                    unconsumed_inputs,
+                }
+            }
+        };
+        DeliveryProofError::new(DeliveryProofErrorConstructorParams { context, envelope })
+    }
+}
+
+/// Four-slot standalone lifting function delegating `payload.failure.into_delivery_proof_error(params.context)` (`CD-01`, `CD-02`, `CR-09`).
+#[must_use]
+pub fn lift_schnorr_bls12_381_arkworks_error(
+    deps: &LiftSchnorrBls12_381ArkworksErrorDeps,
+    params: LiftSchnorrBls12_381ArkworksErrorParams,
+    payload: LiftSchnorrBls12_381ArkworksErrorPayload,
+) -> LiftSchnorrBls12_381ArkworksErrorReturn {
+    let _ = deps;
+    payload.failure.into_delivery_proof_error(params.context)
+}
