@@ -48,7 +48,7 @@ use super::{
     build_ipc_port_substitute,
 };
 
-/// Covers: XA-02, XA-09, BRANCH-INVOKE-UNEXPECTED-OR-MISSING-PRESENCE-NONCE, BRANCH-INVOKE-OPERATION-NOT-PERMITTED, BRANCH-INVOKE-INSUFFICIENT-CALLER-AUTHORITY
+/// Covers: XA-02@v2, XA-09@v2, BRANCH-INVOKE-UNEXPECTED-OR-MISSING-PRESENCE-NONCE, BRANCH-INVOKE-OPERATION-NOT-PERMITTED, BRANCH-INVOKE-INSUFFICIENT-CALLER-AUTHORITY
 /// Contract: invoke enforces operation allowlisting, caller authority isolation ahead of missing presence checks, and exact presence-slot correspondence.
 /// Arrange: four calls covering OperationNotPermitted, InsufficientCallerAuthority (unconfirmed ControlPrincipal on IdentityCreate), missing presence nonce, and unexpected presence nonce on PackageResolve.
 /// Act: invoke a Normal substitute on all four calls.
@@ -247,7 +247,7 @@ fn invoke_enforces_operation_allowlist_authority_and_presence_slot_correspondenc
     assert_error_and_recovery("unexpected_presence_nonce", e_unexp, expected_unexp_err);
 } // invoke_enforces_operation_allowlist_authority_and_presence_slot_correspondence
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-INVOKE-CONTROL-PRINCIPAL-IDENTITY-OR-AUTH-FAILED, BRANCH-INVOKE-MUTATING-KEY-OR-FINGERPRINT-MISMATCH
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-INVOKE-CONTROL-PRINCIPAL-IDENTITY-OR-AUTH-FAILED, BRANCH-INVOKE-MUTATING-KEY-OR-FINGERPRINT-MISMATCH
 /// Contract: invoke refuses mismatched installing principals, rejected OS peer credentials, wrong VerificationSecret tokens, and mismatched mutating idempotency keys or fingerprints with intact recovery.
 /// Arrange: five requests exercising PrincipalIdentityMismatch, PeerCredentialsRejected, wrong token bytes, wrong StageIdempotencyKey, and wrong InputFingerprint.
 /// Act: invoke Normal and PeerCredentialsRejected substitutes.

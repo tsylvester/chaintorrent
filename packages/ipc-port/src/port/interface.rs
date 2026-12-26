@@ -43,7 +43,7 @@ pub struct IpcPresenceEscalationBinding {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, XA-02, XA-09
+/// // Covers: XA-01@v2, XA-02@v2, XA-09@v2
 /// // Contract: IpcPortAuthorityBinding orders PackageCallerOnly < ControlPrincipalOnly < ControlPrincipalWithPresence in monotonic privilege sequence while sealing authority-specific bindings per variant.
 /// // Arrange: PackageCallerOnly, ControlPrincipalOnly, and ControlPrincipalWithPresence bindings over an EvmBytes20 installing principal and DaemonDesktopDialog presence surface.
 /// // Act: insert all three bindings out of order into a BTreeSet and collect into a Vec.
@@ -142,7 +142,7 @@ pub struct IpcPortParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, XA-02, XA-09
+/// // Covers: XA-01@v2, XA-02@v2, XA-09@v2
 /// // Contract: IpcInput bundles move-only control-principal and single-use presence-nonce custody while rendering form-descriptor-only Debug text free of raw token and nonce bytes.
 /// // Arrange: an inbound IdentityCreate frame, a ControlPrincipalTokenFile caller principal carrying ASCII token bytes "SECRET_TOKEN_BYTES_32_CHARS_LONG", and a SingleUsePresenceNonce carrying ASCII nonce bytes "PRESENCE_NONCE_BYTES_32_CHARS!!!".
 /// // Act: construct IpcInput, format it with Debug, and inspect form descriptors via receipt decoders.
@@ -304,7 +304,7 @@ pub enum IpcPresenceConfirmationOutcome {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-02, XA-09
+/// // Covers: XA-02@v2, XA-09@v2
 /// // Contract: IpcOutput pairs an Outbound IpcFrameEnvelopeProduct with IpcPresenceConfirmationOutcome::Confirmed carrying a consent-trace-backed presence receipt and an OutputEmission single-use commit receipt.
 /// // Arrange: an Outbound IdentityCreate frame envelope, a DaemonConfirmedPresenceReceipt product with consent_trace_recorded == true, and a SingleUseCommitReceipt under OutputEmission.
 /// // Act: assemble IpcOutput, clone it, and decode both carried products via decode_receipt.
@@ -428,7 +428,7 @@ pub type IpcCallFuture<'a> = Pin<Box<dyn Future<Output = IpcPortReturn> + Send +
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, XA-02, XA-09
+/// // Covers: XA-01@v2, XA-02@v2, XA-09@v2
 /// // Contract: IIpcPort dispatches dynamically via Arc<dyn IIpcPort>, refusing unaccepted inbound frame forms before decode with unconsumed move-only input recovery and admitting read-only PackageResolve calls with IpcPresenceConfirmationOutcome::NotRequired.
 /// // Arrange: a dyn-dispatched IIpcPort implementer, PackageCallerOnly IpcPortParams admitting AnyLocalCaller Inbound/Outbound frames, a matching PackageResolve payload, and an unaccepted ControlPrincipal inbound frame payload.
 /// // Act: invoke both payloads through Arc<dyn IIpcPort> and poll the returned Send futures.

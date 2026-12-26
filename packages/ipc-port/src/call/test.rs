@@ -40,7 +40,7 @@ use super::{
     run_ipc_producer_contract,
 };
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-CALL-TYPES-TOTAL-ORDER
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-CALL-TYPES-TOTAL-ORDER
 /// Contract: IpcCallParams, IpcContractRunnerParams, IpcProducerContractReport, and IpcConsumerContractReport derive deterministic total Ord with single-field tie-breaking across every declared field, and function-pointer aliases match real and mock entrypoints.
 /// Arrange: equal clones and single-field tie-breaking chains covering every declared field of IpcCallParams, IpcContractRunnerParams, IpcProducerContractReport, and IpcConsumerContractReport, plus CallIpcFn / RunIpcProducerContractFn / RunIpcConsumerContractFn bindings.
 /// Act: compare equal clones and adjacent tie-break pairs via PartialEq/Ord, insert each chain out of order into BTreeSet, and invoke standalone function mocks through their function-pointer aliases.
@@ -359,7 +359,7 @@ fn call_params_and_contract_records_preserve_canonical_total_order_and_fn_aliase
     Ok(())
 } // call_params_and_contract_records_preserve_canonical_total_order_and_fn_aliases
 
-/// Covers: XA-01, BRANCH-CALL-DEPS-DEBUG-MEMBER-KEYS
+/// Covers: XA-01@v2, BRANCH-CALL-DEPS-DEBUG-MEMBER-KEYS
 /// Contract: IpcCallDeps::fmt renders registered IpcIdentifier keys in ascending BTreeMap order for zero, one, and multiple members without requiring Debug on dyn IIpcPort.
 /// Arrange: empty IpcCallDeps, single-member NamedPipe IpcCallDeps, and two-member IpcCallDeps with NamedPipe inserted ahead of UnixSocket.
 /// Act: format all three IpcCallDeps values through std::fmt::Debug.
@@ -398,7 +398,7 @@ fn call_deps_debug_renders_registered_member_keys_in_ascending_order() {
     );
 } // call_deps_debug_renders_registered_member_keys_in_ascending_order
 
-/// Covers: XA-01, XA-09, BRANCH-CALL-PAYLOAD-INTO-PORT-PAYLOAD-AND-DEBUG
+/// Covers: XA-01@v2, XA-09@v2, BRANCH-CALL-PAYLOAD-INTO-PORT-PAYLOAD-AND-DEBUG
 /// Contract: IpcCallPayload renders form-descriptor-only Debug text free of raw token and nonce bytes and converts by move into IpcPortPayload preserving every field and test equality.
 /// Arrange: two identical IpcCallPayload instances carrying identifiable ASCII VerificationSecret token bytes and PresenceConfirmationNonce bytes.
 /// Act: compare via PartialEq, format via Debug, and consume one payload via into_port_payload().

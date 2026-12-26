@@ -23,7 +23,7 @@ use super::mock::{
 use super::test_consumer_contract::{ConsumerViolationCase, evaluate_consumer_violation_cases};
 use super::test_harness::{ConformingTestPort, HarnessFault};
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-DESCRIPTOR-OR-BOUND-VIOLATION
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-DESCRIPTOR-OR-BOUND-VIOLATION
 /// Contract: run_ipc_consumer_contract detects rejected accepted inputs, admitted unaccepted inbound descriptors, rejected at-bound frames, and admitted expired presence nonces at the exact expiry boundary.
 /// Arrange: bounded UnixSocket declaration paired with ConformingTestPort instances injecting RejectAcceptedInput, AdmitUnacceptedInboundForm, RejectAtBoundFrame, and AdmitExpiredNonce wired directly via build_ipc_call_deps.
 /// Act: poll run_ipc_consumer_contract against each faulty port.
@@ -172,7 +172,7 @@ fn consumer_contract_detects_unaccepted_descriptor_and_bound_violations() -> Res
     Ok(())
 } // consumer_contract_detects_unaccepted_descriptor_and_bound_violations
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-CONSUMER-CONTRACT-VALUE-REFUSAL-OR-RECOVERY-VIOLATION
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-CONSUMER-CONTRACT-VALUE-REFUSAL-OR-RECOVERY-VIOLATION
 /// Contract: run_ipc_consumer_contract detects admitted malformed encodings, non-ValueRefusal refusal dispositions, missing recovered control principals, and missing recovered presence nonces.
 /// Arrange: bounded UnixSocket declaration paired with ConformingTestPort instances injecting AdmitMalformedFrame, WrongRefusalDisposition, DropRecoveredPrincipal, and DropRecoveredNonce wired directly via build_ipc_call_deps.
 /// Act: poll run_ipc_consumer_contract against each faulty port.

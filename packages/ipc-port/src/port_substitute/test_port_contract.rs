@@ -79,7 +79,7 @@ impl IIpcPort for DropRecoveryOnRefusalPort {
     }
 }
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-PORT-CONTRACT-ALL-OBLIGATIONS-CONFORM
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-PORT-CONTRACT-ALL-OBLIGATIONS-CONFORM
 /// Contract: run_ipc_port_contract conforms across every IpcIdentifier member on default IpcPortSubstitute scenarios and mock_run_ipc_port_contract matches RunIpcPortContractFn.
 /// Arrange: default IpcPortContractDeps, IpcContractFixturePayload, and runner params for both UnixSocket and NamedPipe.
 /// Act: run run_ipc_port_contract for each member and run mock_run_ipc_port_contract through a RunIpcPortContractFn pointer.
@@ -131,7 +131,7 @@ fn port_contract_runner_conforms_for_all_members_and_mock_matches_fn_type() {
     assert_eq!(mock_report.member_id, IpcIdentifier::UnixSocket);
 } // port_contract_runner_conforms_for_all_members_and_mock_matches_fn_type
 
-/// Covers: XA-01, XA-02, BRANCH-PORT-CONTRACT-MISSING-SCENARIO-OR-MEMBER
+/// Covers: XA-01@v2, XA-02@v2, BRANCH-PORT-CONTRACT-MISSING-SCENARIO-OR-MEMBER
 /// Contract: run_ipc_port_contract refuses missing IpcSubstituteServiceState scenarios and unregistered member bindings in deterministic ascending order.
 /// Arrange: one deps map omitting DeadlineExceeded and one deps map removing UnixSocket from PreEffectTransportFault.
 /// Act: invoke run_ipc_port_contract on both defective scenario maps.
@@ -185,7 +185,7 @@ fn port_contract_runner_refuses_missing_scenario_or_unregistered_member() {
     );
 } // port_contract_runner_refuses_missing_scenario_or_unregistered_member
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-PORT-CONTRACT-PRODUCER-OR-CONSUMER-FAILURE
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-PORT-CONTRACT-PRODUCER-OR-CONSUMER-FAILURE
 /// Contract: run_ipc_port_contract propagates ProducerContract and ConsumerContract violations when Normal fails producer or consumer checks.
 /// Arrange: one run with sample_count_per_form == 0 (failing producer validation) and one run where Normal passes all valid producer calls while stripping unconsumed-input recovery on consumer refusals.
 /// Act: invoke run_ipc_port_contract on both defective setups.
@@ -245,7 +245,7 @@ fn port_contract_runner_propagates_producer_and_consumer_violations() {
     );
 } // port_contract_runner_propagates_producer_and_consumer_violations
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-PORT-CONTRACT-OUTER-EDGE-OR-FAULT-VIOLATION
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-PORT-CONTRACT-OUTER-EDGE-OR-FAULT-VIOLATION
 /// Contract: run_ipc_port_contract rejects outer-edge scenarios that erroneously succeed, misclassify IpcDisposition, return wrong cause, or drop unconsumed input recovery.
 /// Arrange: four scenario maps corrupting InboundQueueSaturated (Normal port), DeadlineExceeded (wrong disposition), PreEffectTransportFault (refusal detail instead of MemberSource), and PeerCredentialsRejected (dropped unconsumed inputs).
 /// Act: invoke run_ipc_port_contract on each corrupted scenario map.
@@ -384,7 +384,7 @@ fn port_contract_runner_detects_outer_edge_and_fault_violations() {
     );
 } // port_contract_runner_detects_outer_edge_and_fault_violations
 
-/// Covers: XA-02, XA-09, BRANCH-PORT-CONTRACT-PRESENCE-STATE-TRANSITION-VIOLATION
+/// Covers: XA-02@v2, XA-09@v2, BRANCH-PORT-CONTRACT-PRESENCE-STATE-TRANSITION-VIOLATION
 /// Contract: run_ipc_port_contract rejects PresencePromptRejected handlers that erroneously succeed or drop recovered SingleUsePresenceNonce custody.
 /// Arrange: two scenario maps replacing PresencePromptRejected with a Normal substitute (erroneous success) and with an AlwaysRefusePort dropping recovered inputs.
 /// Act: invoke run_ipc_port_contract on both scenario maps.

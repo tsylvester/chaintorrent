@@ -39,7 +39,7 @@ pub type IpcPortMemberMap = BTreeMap<IpcIdentifier, SharedIpcPort>;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, BRANCH-CALL-DEPS-DEBUG-MEMBER-KEYS
+/// // Covers: XA-01@v2, BRANCH-CALL-DEPS-DEBUG-MEMBER-KEYS
 /// // Contract: IpcCallDeps formats its registered IpcIdentifier keys in deterministic ascending BTreeMap order without requiring Debug on dyn IIpcPort.
 /// // Arrange: an empty IpcCallDeps and an IpcCallDeps holding both UnixSocket and NamedPipe handles inserted out of order.
 /// // Act: format both IpcCallDeps values through std::fmt::Debug.
@@ -101,7 +101,7 @@ pub struct IpcCallDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, BRANCH-CALL-TYPES-TOTAL-ORDER
+/// // Covers: XA-01@v2, BRANCH-CALL-TYPES-TOTAL-ORDER
 /// // Contract: IpcCallParams derives total deterministic Ord ordering identifier ahead of port_params.
 /// // Arrange: two IpcCallParams values carrying UnixSocket and NamedPipe over identical PackageCallerOnly port parameters.
 /// // Act: insert both values out of order into a BTreeSet and collect into a Vec.
@@ -184,7 +184,7 @@ pub struct IpcCallParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, XA-09, BRANCH-CALL-PAYLOAD-INTO-PORT-PAYLOAD-AND-DEBUG
+/// // Covers: XA-01@v2, XA-09@v2, BRANCH-CALL-PAYLOAD-INTO-PORT-PAYLOAD-AND-DEBUG
 /// // Contract: IpcCallPayload formats form-descriptor-only Debug text free of raw token and nonce bytes and converts by move into IpcPortPayload.
 /// // Arrange: an IpcCallPayload carrying a ControlPrincipalTokenFile token "SECRET_TOKEN_BYTES_32_CHARS_LONG" and a SingleUsePresenceNonce "PRESENCE_NONCE_BYTES_32_CHARS!!!".
 /// // Act: format the payload via Debug and consume it via into_port_payload().

@@ -28,7 +28,7 @@ use super::mock::{
 use super::test_harness::{ConformingTestPort, HarnessFault};
 use super::test_producer_contract::{ProducerViolationCase, evaluate_producer_violation_cases};
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-VIOLATION
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-VIOLATION
 /// Contract: run_ipc_producer_contract halts with the exact output-conformance violation whenever accept_ipc_forms refuses a declared combination, call_ipc rejects an accepted input, or emitted outbound frames, presence receipts, or commit receipts violate conformance.
 /// Arrange: an ambiguous-outbound declaration plus ConformingTestPort instances configured with each output-conformance HarnessFault wired directly via build_ipc_call_deps.
 /// Act: poll run_ipc_producer_contract against each faulty configuration.

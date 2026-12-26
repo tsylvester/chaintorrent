@@ -18,7 +18,7 @@ use super::{
     build_ipc_port_substitute_constructor_params, build_ipc_substitute_ledger_snapshot,
 };
 
-/// Covers: XA-01, BRANCH-SUBSTITUTE-TRY-NEW-INVALID-DIGEST-KEY
+/// Covers: XA-01@v2, BRANCH-SUBSTITUTE-TRY-NEW-INVALID-DIGEST-KEY
 /// Contract: IpcPortSubstitute::try_new refuses non-VerificationSecret fingerprint_digest_key fail-closed.
 /// Arrange: constructor params with a CipherState fingerprint_digest_key.
 /// Act: invoke IpcPortSubstitute::try_new.
@@ -52,7 +52,7 @@ fn try_new_refuses_non_verification_secret_digest_key() {
     );
 } // try_new_refuses_non_verification_secret_digest_key
 
-/// Covers: XA-01, XA-02, BRANCH-SUBSTITUTE-TRY-NEW-INVALID-CONTROL-TOKEN
+/// Covers: XA-01@v2, XA-02@v2, BRANCH-SUBSTITUTE-TRY-NEW-INVALID-CONTROL-TOKEN
 /// Contract: IpcPortSubstitute::try_new refuses malformed control_auth_tokens entries (wrong material kind, too short, too long, or wrapper form mismatch) in deterministic ascending BTreeMap order.
 /// Arrange: five constructor params violating material kind, min token length, max token length, map-key vs wrapper form equality, and two invalid entries ordered by SecretFormDescriptor.
 /// Act: call IpcPortSubstitute::try_new on each case.
@@ -173,7 +173,7 @@ fn try_new_refuses_invalid_or_mismatched_control_auth_tokens() {
     }
 } // try_new_refuses_invalid_or_mismatched_control_auth_tokens
 
-/// Covers: XA-02, BRANCH-SUBSTITUTE-TRY-NEW-MISSING-DECLARED-TOKEN
+/// Covers: XA-02@v2, BRANCH-SUBSTITUTE-TRY-NEW-MISSING-DECLARED-TOKEN
 /// Contract: IpcPortSubstitute::try_new refuses declarations declaring ControlPrincipalTokenFile forms absent from control_auth_tokens.
 /// Arrange: default constructor params with control_auth_tokens cleared to empty BTreeMap.
 /// Act: invoke IpcPortSubstitute::try_new.
@@ -201,7 +201,7 @@ fn try_new_refuses_missing_declared_control_auth_token() {
     );
 } // try_new_refuses_missing_declared_control_auth_token
 
-/// Covers: XA-01, BRANCH-SUBSTITUTE-TRY-NEW-RESPONSE-BODY-TOO-LARGE
+/// Covers: XA-01@v2, BRANCH-SUBSTITUTE-TRY-NEW-RESPONSE-BODY-TOO-LARGE
 /// Contract: IpcPortSubstitute::try_new refuses response_payload_body exceeding MAX_IPC_PAYLOAD_BODY_BYTES.
 /// Arrange: default constructor params with response_payload_body of MAX_IPC_PAYLOAD_BODY_BYTES + 1 bytes.
 /// Act: invoke IpcPortSubstitute::try_new.
@@ -231,7 +231,7 @@ fn try_new_refuses_oversized_response_payload_body() {
     );
 } // try_new_refuses_oversized_response_payload_body
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-SUBSTITUTE-TRY-NEW-VALID-AND-DEBUG, BRANCH-SUBSTITUTE-LEDGER-SNAPSHOT-VALID
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-SUBSTITUTE-TRY-NEW-VALID-AND-DEBUG, BRANCH-SUBSTITUTE-LEDGER-SNAPSHOT-VALID
 /// Contract: valid constructor params build IpcPortSubstitute exposing declaration, service_state, seeded ledger_snapshot, and secret-free Debug metadata.
 /// Arrange: constructor params with distinct ASCII token and digest key secrets and one pre-seeded consumed nonce digest.
 /// Act: construct IpcPortSubstitute, read declaration(), service_state(), ledger_snapshot(), and Debug strings of both params and substitute.
@@ -296,7 +296,7 @@ fn try_new_valid_exposes_accessors_snapshot_and_secret_free_debug() {
     assert!(sub_debug.contains("response_payload_body_len: 7"));
 } // try_new_valid_exposes_accessors_snapshot_and_secret_free_debug
 
-/// Covers: XA-01, BRANCH-SUBSTITUTE-LEDGER-SNAPSHOT-POISONED
+/// Covers: XA-01@v2, BRANCH-SUBSTITUTE-LEDGER-SNAPSHOT-POISONED
 /// Contract: ledger_snapshot refuses a poisoned internal Mutex fail-closed without panicking.
 /// Arrange: a valid IpcPortSubstitute whose internal ledger Mutex is poisoned via catch_unwind.
 /// Act: invoke substitute.ledger_snapshot().

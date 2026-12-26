@@ -28,7 +28,7 @@ use super::{
     IpcPresenceConfirmationOutcome, build_ipc_input, build_ipc_port_params, build_ipc_port_payload,
 };
 
-/// Covers: XA-02, XA-09
+/// Covers: XA-02@v2, XA-09@v2
 /// Contract: IIpcPort enforces presence-nonce presence, deterministic TTL expiry against observed_at_unix_millis, rejection recovery prior to single-use commit, and subsequent approval committing the recovered SingleUsePresenceNonce once under OutputEmission.
 /// Arrange: rejecting and approving Arc<dyn IIpcPort> probes, a table of four pre-commit refusal cases (missing nonce, unexpected nonce on read-only StatusHealth, expired TTL, and declined prompt) paired with whole expected IpcError and IpcUnconsumedInputs values, plus a live IdentityCreate payload rejected once then retried with its recovered move-only inputs.
 /// Act: invoke each refusal case through Arc<dyn IIpcPort>, and invoke the rejecting probe on the live payload to recover unconsumed caller_principal and presence_nonce by move and re-invoke the approving probe.

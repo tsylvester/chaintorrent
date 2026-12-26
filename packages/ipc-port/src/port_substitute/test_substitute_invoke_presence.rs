@@ -31,7 +31,7 @@ use super::{
     build_ipc_port_substitute, build_ipc_substitute_transport_error,
 };
 
-/// Covers: XA-02, XA-09, BRANCH-INVOKE-PRESENCE-BINDING-OR-TTL-REFUSAL, BRANCH-INVOKE-PRESENCE-PROMPT-REJECTED
+/// Covers: XA-02@v2, XA-09@v2, BRANCH-INVOKE-PRESENCE-BINDING-OR-TTL-REFUSAL, BRANCH-INVOKE-PRESENCE-PROMPT-REJECTED
 /// Contract: invoke refuses mismatched presence bindings, pre-issue/expired TTL observations, and operator prompt rejections strictly before single-use commit with full input recovery.
 /// Arrange: three presence calls (mismatched operation binding, observed_at == expires_at, and PresencePromptRejected service state).
 /// Act: invoke Normal and PresencePromptRejected substitutes.
@@ -162,7 +162,7 @@ fn invoke_refuses_presence_binding_ttl_and_prompt_rejection_without_consuming_no
     assert_eq!(snap.completed_call_count, 0);
 } // invoke_refuses_presence_binding_ttl_and_prompt_rejection_without_consuming_nonce
 
-/// Covers: XA-01, XA-02, BRANCH-INVOKE-OUTBOUND-FRAME-BOUND-OR-ENCODE-REFUSAL
+/// Covers: XA-01@v2, XA-02@v2, BRANCH-INVOKE-OUTBOUND-FRAME-BOUND-OR-ENCODE-REFUSAL
 /// Contract: outbound frame form refusal and outbound frame pre-parse size refusal occur before single-use nonce commit and preserve unconsumed inputs.
 /// Arrange: a substitute with an oversized 70_000-byte response_payload_body (70_146-byte mutating V1 frame exceeding 65_536-byte outbound ceiling) and a request omitting the emitted outbound form from params.
 /// Act: invoke both calls against Normal substitutes.
@@ -246,7 +246,7 @@ fn invoke_refuses_outbound_form_and_bound_failures_before_commit() {
     assert_error_and_recovery("outbound_form_unaccepted", e_form, expected_form_err);
 } // invoke_refuses_outbound_form_and_bound_failures_before_commit
 
-/// Covers: XA-01, BRANCH-INVOKE-LEDGER-POISON-OR-COUNTER-OVERFLOW
+/// Covers: XA-01@v2, BRANCH-INVOKE-LEDGER-POISON-OR-COUNTER-OVERFLOW
 /// Contract: invoke refuses a poisoned ledger Mutex with LedgerLockPoisoned member source and completed_call_count == u64::MAX with ArithmeticOverflow, preserving unconsumed inputs before commit.
 /// Arrange: one substitute with poisoned ledger Mutex and one substitute with completed_call_count set to u64::MAX.
 /// Act: invoke both substitutes with valid presence payloads and downcast the poisoned member source.

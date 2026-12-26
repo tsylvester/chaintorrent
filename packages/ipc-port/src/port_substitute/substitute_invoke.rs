@@ -1,14 +1,13 @@
-//! [`IIpcPort`] implementation for [`super::IpcPortSubstitute`], enforcing outer-edge states, pre-commit outbound product validation, single-use nonce consumption, `consent_trace` recording, and workspace `tracing` instrumentation.
+//! [`IIpcPort`] implementation for [`super::IpcPortSubstitute`], enforcing outer-edge states, pre-commit outbound product validation, single-use nonce consumption, and `consent_trace` recording.
 
 use boundary_wrappers::idempotency_primitives::MIN_ISSUED_AT_UNIX_MILLIS;
 use boundary_wrappers::single_use_wrapper::{SingleUseCommitMode, SingleUseCommitParams};
-use tracing::Instrument;
 
 use crate::declaration::{
     IpcDeclarationError, IpcFrameBoundFormDescriptor, IpcFrameDirection,
     IpcFrameEnvelopeConstructorParams, IpcFrameEnvelopeProduct, IpcFrameEnvelopeView,
     IpcPresenceReceiptConstructorParams, IpcPresenceReceiptProduct, IpcPresenceReceiptView,
-    IpcSlotIdentifier, PreParseFrameSizeCheckParams, SingleUsePresenceNonce,
+    IpcSlotIdentifier, PreParseFrameSizeCheckParams,
 };
 use crate::error::{
     IpcError, IpcLiveRefusalDetail, IpcPostCustodyDisposition, IpcPreEffectDisposition,
@@ -25,10 +24,6 @@ use super::interface::{
     IpcSubstituteServiceState, IpcSubstituteTransportError,
 };
 use super::interface_contract::{PreparedPresenceReceipt, ValidatedInvokeRequest};
-use super::telemetry::{
-    InvokeSpanMetadata, build_invoke_span, compute_duration_millis, emit_invoke_refusal_event,
-    emit_invoke_success_event,
-};
 
 fn map_outbound_decl_error(decl_err: IpcDeclarationError) -> IpcLiveRefusalDetail {
     if let IpcDeclarationError::FrameSizeExceedsPreParseBound {
@@ -393,35 +388,6 @@ impl IpcPortSubstitute {
 
 impl IIpcPort for IpcPortSubstitute {
     fn invoke<'a>(&'a self, params: IpcPortParams, payload: IpcPortPayload) -> IpcCallFuture<'a> {
-        let duration_millis = compute_duration_millis(
-            payload.idempotency_key.issued_at_unix_millis(),
-            payload.observed_at_unix_millis,
-        );
-        let span = build_invoke_span(InvokeSpanMetadata {
-            idempotency_key: payload.idempotency_key,
-            member_id: self.declaration.member_id(),
-            service_state: self.service_state,
-            endpoint_label: params.plan_params.endpoint_label().as_str(),
-            request_deadline_millis: params.plan_params.request_deadline_millis(),
-            inbound_frame_form: payload.input.inbound_frame.form_descriptor(),
-            caller_principal_form: payload.input.caller_principal.form_descriptor(),
-            presence_nonce_form: payload
-                .input
-                .presence_nonce
-                .as_ref()
-                .map(SingleUsePresenceNonce::form_descriptor),
-        });
-
-        Box::pin(
-            async move {
-                let result = self.execute_invoke(params, payload);
-                match &result {
-                    Ok(output) => emit_invoke_success_event(output, duration_millis),
-                    Err(error) => emit_invoke_refusal_event(error, duration_millis),
-                }
-                result
-            }
-            .instrument(span),
-        )
+        Box::pin(async move { self.execute_invoke(params, payload) })
     }
 }

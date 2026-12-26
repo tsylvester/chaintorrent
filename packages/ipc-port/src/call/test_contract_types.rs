@@ -25,7 +25,7 @@ use crate::error::{
 use super::interface::{IpcCallDeps, IpcCallParams, IpcCallPayload, IpcContractViolation};
 use super::mock::{IpcContractFixturePayloadOverrides, build_ipc_contract_fixture_payload};
 
-/// Covers: XA-01, XA-09, BRANCH-CONTRACT-FIXTURE-PAYLOAD-SECRET-FREE-DEBUG
+/// Covers: XA-01@v2, XA-09@v2, BRANCH-CONTRACT-FIXTURE-PAYLOAD-SECRET-FREE-DEBUG
 /// Contract: IpcContractFixturePayload delegates SecretWrapper formatting to form-descriptor-only Debug without exposing raw token or digest-key bytes, and compares secret fields via constant-time PartialEq.
 /// Arrange: two IpcContractFixturePayload fixtures carrying identifiable ASCII secret bytes in control_auth_tokens and fingerprint_digest_key, plus a third fixture with different token bytes.
 /// Act: format via Debug and compare all three via PartialEq.
@@ -111,7 +111,7 @@ struct RenderedDirectViolationCase {
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
 /// Contract: every closed IpcContractViolation variant formats a secret-free Display summary from canonical spellings and exposes std::error::Error::source solely for the five wrapped variants.
 /// Arrange: all 22 closed IpcContractViolation variants covering fixture, acceptance, bound, dispatch, producer output, and consumer recovery violations alongside expected canonical substrings.
 /// Act: format every variant through Display.

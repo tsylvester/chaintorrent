@@ -34,7 +34,7 @@ use super::interface::IpcSubstituteServiceState;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, BRANCH-CONTRACT-DEPS-DEBUG-SCENARIO-KEYS
+/// // Covers: XA-01@v2, BRANCH-CONTRACT-DEPS-DEBUG-SCENARIO-KEYS
 /// // Contract: IpcPortContractDeps formats its scenario keys in ascending BTreeMap IpcSubstituteServiceState order without requiring Debug on dyn IIpcPort.
 /// // Arrange: an empty IpcPortContractDeps and a default populated IpcPortContractDeps covering all seven service states.
 /// // Act: format both values through std::fmt::Debug.

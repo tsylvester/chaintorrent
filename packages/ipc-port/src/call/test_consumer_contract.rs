@@ -63,7 +63,7 @@ where
     Ok(evaluated)
 }
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-CONSUMER-CONTRACT-INVALID-FIXTURE
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-CONSUMER-CONTRACT-INVALID-FIXTURE
 /// Contract: run_ipc_consumer_contract refuses invalid runner parameters, principal-form mismatches, non-VerificationSecret digest keys, missing control auth tokens, unregistered members, zero-combination declarations, and sample-encoding timestamp overflow fail-closed.
 /// Arrange: valid declaration and conforming port paired with each invalid fixture or wiring variation in turn.
 /// Act: poll run_ipc_consumer_contract for each invalid case.
@@ -239,7 +239,7 @@ fn consumer_contract_refuses_every_invalid_fixture_and_wiring_precondition() -> 
     Ok(())
 } // consumer_contract_refuses_every_invalid_fixture_and_wiring_precondition
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-CONSUMER-CONTRACT-ALL-OBLIGATIONS-CONFORM
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-CONSUMER-CONTRACT-ALL-OBLIGATIONS-CONFORM
 /// Contract: run_ipc_consumer_contract verifies accepted relational cases, unaccepted closed descriptor refusals, exact bound checks, persisted minimal regressions, seeded malformed encodings, and runtime value refusals with intact move-only recovery.
 /// Arrange: full multi-tier UnixSocket declaration constructed directly via build_ipc_member_declaration and wired via build_ipc_call_deps to a conforming ConformingTestPort with sample_count_per_form == 2.
 /// Act: poll run_ipc_consumer_contract.

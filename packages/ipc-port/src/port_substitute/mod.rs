@@ -219,7 +219,6 @@ mod port_contract_scenarios;
 mod substitute_config;
 mod substitute_invoke;
 mod substitute_validate;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]

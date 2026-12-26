@@ -50,7 +50,7 @@ use super::{
     build_ipc_substitute_transport_error,
 };
 
-/// Covers: XA-02, XA-09, BRANCH-INVOKE-CONFIRMED-PRESENCE-SUCCESS, BRANCH-INVOKE-PRESENCE-NONCE-ALREADY-CLAIMED
+/// Covers: XA-02@v2, XA-09@v2, BRANCH-INVOKE-CONFIRMED-PRESENCE-SUCCESS@v2, BRANCH-INVOKE-PRESENCE-NONCE-ALREADY-CLAIMED
 /// Contract: confirmed presence commits the single-use nonce once, records consent_trace and consumed digest, and refuses any replay of the identical nonce digest with AlreadyClaimedSingleUseOutput and recovered inputs.
 /// Arrange: a Normal substitute, a token-file PeerCredentialsRejected substitute, and two identical presence payloads carrying the same nonce bytes.
 /// Act: invoke first call (and a token-file call on PeerCredentialsRejected), then replay identical nonce on the Normal substitute.
@@ -185,7 +185,7 @@ fn invoke_confirms_presence_once_records_ledger_and_refuses_replay() {
     ));
 } // invoke_confirms_presence_once_records_ledger_and_refuses_replay
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-INVOKE-POST-CUSTODY-TRANSPORT-FAULT, BRANCH-INVOKE-NON-PRESENCE-SUCCESS
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-INVOKE-POST-CUSTODY-TRANSPORT-FAULT@v2, BRANCH-INVOKE-NON-PRESENCE-SUCCESS@v2
 /// Contract: PostCustodyTransportFault consumes presence custody and returns SettledPostEffectFailure with empty unconsumed inputs; non-presence calls return NotRequired and record ControlPrincipalUnprotected consent traces when required.
 /// Arrange: a PostCustodyTransportFault substitute with a presence payload, a Normal substitute with a PackageResolve payload and a SettingsSetUnprotected payload, plus an unpolled future for cancel safety.
 /// Act: drop the unpolled future, then poll PostCustodyTransportFault, PackageResolve, and SettingsSetUnprotected.

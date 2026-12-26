@@ -409,7 +409,7 @@ impl IIpcPort for ProbeIpcPort {
     }
 }
 
-/// Covers: XA-01, XA-02, XA-09
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2
 /// Contract: IIpcPort dispatches dynamically via Arc<dyn IIpcPort>, admitting PackageResolve for a PackageCallerOnly caller with NotRequired and refusing unprivileged escalation to StatusHealth with InsufficientCallerAuthority while returning unconsumed caller_principal intact by move.
 /// Arrange: an Arc<dyn IIpcPort> probe, PackageCallerOnly params admitting PackageResolve, and a higher-tier params set where a PackageCallerOnly caller attempts StatusHealth.
 /// Act: invoke both payloads through Arc<dyn IIpcPort> and poll the Send futures.

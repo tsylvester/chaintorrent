@@ -65,7 +65,7 @@ impl IIpcPort for ScriptedPort {
     }
 }
 
-/// Covers: XA-01, XA-09, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: XA-01@v2, XA-09@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
 /// Contract: call_ipc refuses unregistered IpcIdentifier values fail-closed with ValueRefusal, member_id None, UnselectedIdentifier, and intact move-only input recovery.
 /// Arrange: an empty IpcCallDeps, NamedPipe IpcCallParams, and two identical move-only IpcCallPayload values (one dispatched, one held as expected recovery baseline).
 /// Act: poll call_ipc(&deps, params, payload) and extract unconsumed inputs by move.
@@ -115,7 +115,7 @@ fn call_ipc_refuses_unselected_identifier_and_recovers_unconsumed_inputs() -> Re
     Ok(())
 } // call_ipc_refuses_unselected_identifier_and_recovers_unconsumed_inputs
 
-/// Covers: XA-01, XA-09, BRANCH-CALL-ZERO-OBSERVED-TIMESTAMP
+/// Covers: XA-01@v2, XA-09@v2, BRANCH-CALL-ZERO-OBSERVED-TIMESTAMP@v2
 /// Contract: call_ipc refuses observed_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS prior to calling IIpcPort::invoke with ValueRefusal, member_id Some(identifier), BoundaryDeclaration(ZeroTimestamp), and intact unconsumed inputs.
 /// Arrange: a registered ConformingTestPort for UnixSocket and an IpcCallPayload carrying observed_at_unix_millis == 0.
 /// Act: poll call_ipc(&deps, params, payload) and inspect both the returned IpcError and the port's invoke_count.
@@ -182,7 +182,7 @@ fn call_ipc_refuses_zero_observed_timestamp_before_invoking_member() -> Result<(
     Ok(())
 } // call_ipc_refuses_zero_observed_timestamp_before_invoking_member
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-CALL-MEMBER-REFUSAL-OR-FAILURE-PROPAGATED
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-CALL-MEMBER-REFUSAL-OR-FAILURE-PROPAGATED@v2
 /// Contract: call_ipc surfaces member family refusals and opaque MemberSource failures unchanged, preserving downcast_member_source::<E>() and move-only into_unconsumed_inputs() recovery.
 /// Arrange: two registered ScriptedPort members, one returning PreParseFrameBoundExceeded with unconsumed inputs and one returning an opaque SampleIpcMemberError with unconsumed inputs.
 /// Act: poll call_ipc against both members, downcast the opaque member source, and extract unconsumed inputs from each error.
@@ -304,7 +304,7 @@ fn call_ipc_propagates_member_refusal_and_opaque_member_source_unchanged() -> Re
     Ok(())
 } // call_ipc_propagates_member_refusal_and_opaque_member_source_unchanged
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-CALL-MEMBER-SUCCESS-NON-PRESENCE, BRANCH-CALL-MEMBER-SUCCESS-CONFIRMED-PRESENCE
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-CALL-MEMBER-SUCCESS-NON-PRESENCE@v2, BRANCH-CALL-MEMBER-SUCCESS-CONFIRMED-PRESENCE@v2
 /// Contract: call_ipc returns Ok(IpcOutput) directly for both NotRequired and Confirmed presence outcomes with zero per-function return wrapper.
 /// Arrange: two registered ScriptedPort members returning NotRequired and Confirmed IpcOutput values respectively.
 /// Act: poll call_ipc for each registered member.

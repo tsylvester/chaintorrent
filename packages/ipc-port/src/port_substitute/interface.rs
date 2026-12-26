@@ -41,7 +41,7 @@ pub type IpcSubstituteDomainAdmissionReturn = Result<IpcSubstituteDomain, IpcSub
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, XA-02, XA-09, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-NAME-VALID, BRANCH-IDENTIFIER-ADMIT-WIRE-CODE-VALID
+/// // Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-NAME-VALID, BRANCH-IDENTIFIER-ADMIT-WIRE-CODE-VALID
 /// // Contract: IpcSubstituteServiceState orders ALL in strictly ascending Ord and wire_code sequence and round-trips canonical names and nonzero wire codes.
 /// // Arrange: all seven variants from IpcSubstituteServiceState::ALL.
 /// // Act: inspect name(), wire_code(), try_from_name(), and try_from_wire_code(), and collect reversed ALL into a BTreeSet.
@@ -238,7 +238,7 @@ pub(super) struct IpcSubstituteLedgerState {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, XA-02, XA-09, BRANCH-SUBSTITUTE-TRY-NEW-VALID-AND-DEBUG, BRANCH-SUBSTITUTE-LEDGER-SNAPSHOT-VALID
+/// // Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-SUBSTITUTE-TRY-NEW-VALID-AND-DEBUG, BRANCH-SUBSTITUTE-LEDGER-SNAPSHOT-VALID
 /// // Contract: IpcPortSubstitute::try_new initializes secret-free Debug metadata and an empty initial ledger snapshot.
 /// // Arrange: default IpcPortSubstituteConstructorParams with Normal service state.
 /// // Act: construct IpcPortSubstitute via try_new, read declaration(), service_state(), ledger_snapshot(), and Debug output.

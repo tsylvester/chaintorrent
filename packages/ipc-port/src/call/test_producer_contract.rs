@@ -63,7 +63,7 @@ where
     Ok(evaluated)
 }
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-PRODUCER-CONTRACT-INVALID-FIXTURE
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-PRODUCER-CONTRACT-INVALID-FIXTURE
 /// Contract: run_ipc_producer_contract refuses invalid runner parameters, mismatched installing principals, wrong digest key material, missing control auth tokens, unregistered members, empty combination declarations, and sample-encoding timestamp overflow fail-closed.
 /// Arrange: valid declaration and conforming port paired with each invalid fixture or wiring variation in turn.
 /// Act: poll run_ipc_producer_contract for each invalid case.
@@ -239,7 +239,7 @@ fn producer_contract_refuses_every_invalid_fixture_and_wiring_precondition() -> 
     Ok(())
 } // producer_contract_refuses_every_invalid_fixture_and_wiring_precondition
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-PRODUCER-CONTRACT-ALL-ACCEPTED-FORMS-CONFORM
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-PRODUCER-CONTRACT-ALL-ACCEPTED-FORMS-CONFORM
 /// Contract: run_ipc_producer_contract verifies multi-sample conformance deterministically across AnyLocalCaller, ControlPrincipal (OsPeerCredentials and UserOnlyTokenFile), and ControlPrincipalWithLocalPresence (Base EvmBytes20 and Chain_PQ ProtocolBytes64 across declared surfaces).
 /// Arrange: full multi-tier NamedPipe declaration constructed directly via build_ipc_member_declaration and wired via build_ipc_call_deps to fresh ConformingTestPort instances for two identical seeded runs with sample_count_per_form == 2.
 /// Act: poll run_ipc_producer_contract twice with identical seed and fixture payload.

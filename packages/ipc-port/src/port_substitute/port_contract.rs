@@ -412,7 +412,7 @@ async fn verify_pre_parse_oversized_on_normal(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, XA-02, XA-09, BRANCH-PORT-CONTRACT-ALL-OBLIGATIONS-CONFORM
+/// // Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-PORT-CONTRACT-ALL-OBLIGATIONS-CONFORM
 /// // Contract: run_ipc_port_contract verifies all seven service-state scenarios over IpcPortSubstitute and returns a conforming IpcPortContractReport.
 /// // Arrange: default IpcPortContractDeps, IpcContractRunnerParams (1 sample per form), and IpcContractFixturePayload.
 /// // Act: invoke run_ipc_port_contract and poll the returned Send future.

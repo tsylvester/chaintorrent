@@ -59,7 +59,7 @@ impl IIpcPort for MarkerPort {
     }
 }
 
-/// Covers: XA-01, XA-02, XA-09
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2
 /// Contract: every exported boundary record is Send + Sync + 'static, IpcCallFuture is Send, and IIpcPort is dynamically dispatchable across &dyn IIpcPort, Box<dyn IIpcPort>, and Arc<dyn IIpcPort>.
 /// Arrange: concrete MarkerPort implementing IIpcPort wrapped behind a reference, Box<dyn IIpcPort>, and Arc<dyn IIpcPort>.
 /// Act: evaluate compile-time Send + Sync + 'static trait bounds and object-safe dyn trait coercions.
@@ -94,7 +94,7 @@ fn port_types_satisfy_send_sync_static_and_dyn_object_safety_bounds() {
     assert_eq!(Arc::strong_count(&shared), 1);
 } // port_types_satisfy_send_sync_static_and_dyn_object_safety_bounds
 
-/// Covers: XA-01, XA-02, XA-09
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2
 /// Contract: IpcPortAuthorityBinding orders PackageCallerOnly < ControlPrincipalOnly < ControlPrincipalWithPresence monotonically and orders same-variant bindings by single-field differences, IpcControlPrincipalBinding infers expected_token_secret_form for ControlPrincipalTokenFile forms unless explicitly overridden, and IpcPortParams deduplicates and orders deterministically in BTreeSet.
 /// Arrange: PackageCallerOnly, ControlPrincipalOnly (peer-creds plus explicit-None and inferred-Some token-file variants differing in expected_token_secret_form alone), and ControlPrincipalWithPresence bindings plus corresponding IpcPortParams instances inserted out of order with duplicates.
 /// Act: build bindings and params via mock builders, inspect expected_token_secret_form, and collect both authority bindings and port params into BTreeSet collections.
@@ -199,7 +199,7 @@ fn authority_bindings_and_port_params_order_monotonically_and_honor_overrides() 
     );
 } // authority_bindings_and_port_params_order_monotonically_and_honor_overrides
 
-/// Covers: XA-01, XA-02, XA-09
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2
 /// Contract: build_ipc_input and build_ipc_port_payload produce internally aligned idempotency, fingerprint, and TTL defaults, align default inputs to custom idempotency keys, support constant-time Eq in test builds, and never leak raw VerificationSecret token bytes or PresenceConfirmationNonce bytes via Debug.
 /// Arrange: two default payloads, one custom-key payload with correlation_id [0x99; 32], and a token-file + presence-nonce payload containing recognizable ASCII token and nonce secrets.
 /// Act: decode default and custom-key frames and nonces, recompute expected InputFingerprint, compare payloads for equality, and format the secret-bearing payload with Debug.
@@ -362,7 +362,7 @@ fn ipc_input_and_payload_builders_align_defaults_and_redact_secret_and_nonce_deb
     assert!(debug_text.contains("DaemonIssuedPendingNonce"));
 } // ipc_input_and_payload_builders_align_defaults_and_redact_secret_and_nonce_debug
 
-/// Covers: XA-02, XA-09
+/// Covers: XA-02@v2, XA-09@v2
 /// Contract: build_ipc_confirmed_presence_output and build_ipc_output default to an Outbound frame paired with Confirmed(presence_receipt with consent_trace_recorded == true, commit_receipt with OutputEmission), while honoring NotRequired and custom outbound frame overrides and preserving Clone, Eq, and Hash.
 /// Arrange: default confirmed IpcOutput, a NotRequired read-only PackageResolve IpcOutput, and a default IpcConfirmedPresenceOutput.
 /// Act: clone and hash outputs into a HashSet and decode the default outbound frame and presence receipt via decode_receipt.

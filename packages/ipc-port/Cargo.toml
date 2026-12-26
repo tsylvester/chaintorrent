@@ -22,7 +22,6 @@ boundary-wrappers = { path = "../boundary-wrappers" }
 proptest = { workspace = true, optional = true }
 protocol-products = { path = "../protocol-products" }
 subtle = { workspace = true, optional = true }
-tracing.workspace = true
 
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }

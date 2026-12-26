@@ -149,7 +149,6 @@ mod interface_contract;
 mod mock;
 #[cfg(any(test, feature = "test-support"))]
 mod producer_contract;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -202,7 +201,6 @@ use std::fmt::{Debug, Formatter};
 use std::sync::Arc;
 
 use boundary_wrappers::idempotency_primitives::MIN_ISSUED_AT_UNIX_MILLIS;
-use tracing::Instrument;
 
 use crate::declaration::IpcDeclarationError;
 use crate::error::{
@@ -210,11 +208,6 @@ use crate::error::{
     PreEffectRefusalErrorParams,
 };
 use crate::port::{IpcCallFuture, IpcPortPayload};
-
-use self::telemetry::{
-    CallSpanMetadata, build_call_ipc_span, compute_duration_millis, emit_call_refusal_event,
-    emit_call_success_event,
-};
 
 struct MemberIdsDebug<'a>(&'a IpcPortMemberMap);
 
@@ -245,12 +238,12 @@ impl IpcCallPayload {
     }
 }
 
-/// Sole `ipc-port` family call entrypoint resolving the selected [`crate::declaration::IpcIdentifier`] member in `deps.members`, validating caller-supplied `observed_at_unix_millis`, attaching a secret-free workspace `tracing` span via [`tracing::Instrument::instrument`], and delegating to [`crate::port::IIpcPort::invoke`] (`XA-01`, `XA-02`, `XA-09`).
+/// Sole `ipc-port` family call entrypoint resolving the selected [`crate::declaration::IpcIdentifier`] member in `deps.members`, validating caller-supplied `observed_at_unix_millis`, and delegating to [`crate::port::IIpcPort::invoke`] (`XA-01`, `XA-02`, `XA-09`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, XA-02, XA-09, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-ZERO-OBSERVED-TIMESTAMP, BRANCH-CALL-MEMBER-SUCCESS-NON-PRESENCE
+/// // Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2, BRANCH-CALL-ZERO-OBSERVED-TIMESTAMP@v2, BRANCH-CALL-MEMBER-SUCCESS-NON-PRESENCE@v2
 /// // Contract: call_ipc refuses unregistered identifiers and zero observed timestamps with unconsumed-input recovery, and returns member Ok(IpcOutput) outcomes directly.
 /// // Arrange: an in-memory IIpcPort registered for UnixSocket returning NotRequired for PackageResolve, an empty IpcCallDeps, and conforming PackageResolve payloads.
 /// // Act: poll call_ipc for an unregistered NamedPipe call, a zero-timestamp UnixSocket call, and a valid UnixSocket call.
@@ -441,28 +434,11 @@ pub fn call_ipc<'a>(
     payload: IpcCallPayload,
 ) -> IpcCallFuture<'a> {
     let selected_member = deps.members.get(&params.identifier).map(Arc::clone);
-    let duration_millis = compute_duration_millis(
-        payload.idempotency_key.issued_at_unix_millis(),
-        payload.observed_at_unix_millis,
-    );
-    let span = build_call_ipc_span(CallSpanMetadata {
-        idempotency_key: payload.idempotency_key,
-        member_id: params.identifier,
-        endpoint_label: params.port_params.plan_params.endpoint_label().as_str(),
-        request_deadline_millis: params.port_params.plan_params.request_deadline_millis(),
-        inbound_frame_form: payload.input.inbound_frame.form_descriptor(),
-        caller_principal_form: payload.input.caller_principal.form_descriptor(),
-        presence_nonce_form: payload
-            .input
-            .presence_nonce
-            .as_ref()
-            .map(crate::declaration::SingleUsePresenceNonce::form_descriptor),
-    });
 
-    Box::pin(
-        async move {
-            let Some(member) = selected_member else {
-                let error = IpcError::from_pre_effect_refusal(PreEffectRefusalErrorParams {
+    Box::pin(async move {
+        let Some(member) = selected_member else {
+            return Err(IpcError::from_pre_effect_refusal(
+                PreEffectRefusalErrorParams {
                     disposition: IpcPreEffectDisposition::ValueRefusal,
                     member_id: None,
                     refusal_detail: IpcLiveRefusalDetail::UnselectedIdentifier {
@@ -472,13 +448,13 @@ pub fn call_ipc<'a>(
                         control_principal: Some(payload.input.caller_principal),
                         presence_nonce: payload.input.presence_nonce,
                     },
-                });
-                emit_call_refusal_event(&error, duration_millis);
-                return Err(error);
-            };
+                },
+            ));
+        };
 
-            if payload.observed_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS {
-                let error = IpcError::from_pre_effect_refusal(PreEffectRefusalErrorParams {
+        if payload.observed_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS {
+            return Err(IpcError::from_pre_effect_refusal(
+                PreEffectRefusalErrorParams {
                     disposition: IpcPreEffectDisposition::ValueRefusal,
                     member_id: Some(params.identifier),
                     refusal_detail: IpcLiveRefusalDetail::BoundaryDeclaration(
@@ -488,20 +464,12 @@ pub fn call_ipc<'a>(
                         control_principal: Some(payload.input.caller_principal),
                         presence_nonce: payload.input.presence_nonce,
                     },
-                });
-                emit_call_refusal_event(&error, 0_u64);
-                return Err(error);
-            }
-
-            let result = member
-                .invoke(params.port_params, payload.into_port_payload())
-                .await;
-            match &result {
-                Ok(output) => emit_call_success_event(output, duration_millis),
-                Err(error) => emit_call_refusal_event(error, duration_millis),
-            }
-            result
+                },
+            ));
         }
-        .instrument(span),
-    )
+
+        member
+            .invoke(params.port_params, payload.into_port_payload())
+            .await
+    })
 }

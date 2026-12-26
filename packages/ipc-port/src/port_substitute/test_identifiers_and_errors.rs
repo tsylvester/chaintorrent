@@ -27,7 +27,7 @@ use super::{
     build_ipc_substitute_ledger_snapshot, build_ipc_substitute_transport_error,
 };
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: closed-set ALL arrays and IpcConsentTraceMode rank strictly ascending under Ord, wire_code, and BTreeSet iteration.
 /// Arrange: reversed slices of IpcSubstituteDomain::ALL, IpcSubstituteServiceState::ALL, IpcSubstituteFaultStage::ALL, and four IpcConsentTraceMode values varying across variant, surface, and nonce_digest.
 /// Act: collect reversed closed-set arrays and unordered IpcConsentTraceMode values into BTreeSets.
@@ -116,7 +116,7 @@ fn closed_sets_and_consent_trace_mode_preserve_canonical_order() {
     }
 } // closed_sets_and_consent_trace_mode_preserve_canonical_order
 
-/// Covers: XA-01, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-NAME-VALID, BRANCH-IDENTIFIER-ADMIT-NAME-UNKNOWN, BRANCH-IDENTIFIER-ADMIT-WIRE-CODE-VALID, BRANCH-IDENTIFIER-ADMIT-WIRE-CODE-UNKNOWN
+/// Covers: XA-01@v2, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-NAME-VALID, BRANCH-IDENTIFIER-ADMIT-NAME-UNKNOWN, BRANCH-IDENTIFIER-ADMIT-WIRE-CODE-VALID, BRANCH-IDENTIFIER-ADMIT-WIRE-CODE-UNKNOWN
 /// Contract: every closed-set identifier round-trips exact names and nonzero wire codes and refuses unknown names, 0_u8, and out-of-range wire codes.
 /// Arrange: all variants across IpcSubstituteDomain, IpcSubstituteServiceState, and IpcSubstituteFaultStage plus invalid spellings and wire codes.
 /// Act: invoke name(), wire_code(), try_from_name / TryFrom<&str>, and try_from_wire_code / TryFrom<u8>.
@@ -256,7 +256,7 @@ fn closed_set_identifiers_round_trip_and_refuse_invalid_inputs() {
     }
 } // closed_set_identifiers_round_trip_and_refuse_invalid_inputs
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-CONTRACT-DEPS-DEBUG-SCENARIO-KEYS
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-CONTRACT-DEPS-DEBUG-SCENARIO-KEYS
 /// Contract: IpcPortContractDeps formats scenario keys in ascending IpcSubstituteServiceState order across empty, partial, and complete maps without requiring Debug on dyn IIpcPort.
 /// Arrange: empty, partial (two states inserted out of order), and complete default IpcPortContractDeps.
 /// Act: format all three through std::fmt::Debug and verify default owned builders.
@@ -303,7 +303,7 @@ fn contract_deps_debug_orders_scenario_keys_and_builders_compose() {
     assert_eq!(report.member_id, IpcIdentifier::UnixSocket);
 } // contract_deps_debug_orders_scenario_keys_and_builders_compose
 
-/// Covers: XA-01, XA-02, XA-09, BRANCH-SUBSTITUTE-ERRORS-DISPLAY-AND-SOURCE
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-SUBSTITUTE-ERRORS-DISPLAY-AND-SOURCE
 /// Contract: IpcSubstituteTransportError, IpcSubstituteConfigError, and IpcPortContractViolation format secret-free Display text and return Some(inner) from Error::source solely on wrapping variants.
 /// Arrange: every variant of IpcSubstituteTransportError, IpcSubstituteConfigError, and IpcPortContractViolation paired with its expected canonical Display fragment and Error::source presence.
 /// Act: format each variant via Display and inspect std::error::Error::source().

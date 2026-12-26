@@ -39,7 +39,7 @@ use super::{
     build_ipc_presence_escalation_binding,
 };
 
-/// Covers: XA-01, XA-02, XA-09
+/// Covers: XA-01@v2, XA-02@v2, XA-09@v2
 /// Contract: IIpcPort pre-decode form refusals, disallowed operations, installing-principal mismatches, and mutating KeyPayloadMismatch refusals return exact ValueRefusal NamedPipe IpcError outcomes while preserving move-only caller_principal and presence_nonce intact by move.
 /// Arrange: a Box<dyn IIpcPort> probe and a table of four refusal scenarios covering ReceiptFormRefusal(InboundFrame), OperationNotPermitted, PrincipalIdentityMismatch, and KeyPayloadMismatch paired with whole expected IpcError and IpcUnconsumedInputs values.
 /// Act: invoke each scenario through Box<dyn IIpcPort>.
@@ -240,7 +240,7 @@ fn dyn_iipc_port_refuses_form_operation_identity_and_fingerprint_mismatches_with
     }
 } // dyn_iipc_port_refuses_form_operation_identity_and_fingerprint_mismatches_with_recovery
 
-/// Covers: XA-01, XA-09
+/// Covers: XA-01@v2, XA-09@v2
 /// Contract: IIpcPort propagates opaque platform member errors intact for reference-based downcasting, recovering move-only inputs on PreEffectFailure and carrying zero unconsumed inputs on SettledPostEffectFailure.
 /// Arrange: pre-effect and post-custody faulting &dyn IIpcPort probes wrapping SampleIpcMemberError values with distinct detail codes alongside whole expected outer IpcError, SampleIpcMemberError, and IpcUnconsumedInputs values.
 /// Act: invoke both probes through &dyn IIpcPort.
